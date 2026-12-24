@@ -3,14 +3,15 @@
 // holder of the state; everything here is a function of it. The shell records the run itself, from the setup and the
 // action keys (packages/shell/src/session/record.ts), so a game's engine carries no recorder.
 //
-// The client template (docs/yard/harness/X5-shell.md section 3): a game's T7 copies this folder to
+// The client template (docs/yard/harness/X5-shell.md section 3): `pnpm yard new` copies this folder to
 // yard/games/<id>/client/, where every path below reaches the same files. Every file is .tsx so the harness's own
 // TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, foldEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, continueRetired, createLog, encSim, foldPlayerEvents, gameForRun, legalAction, mechState, modulesOf, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
+import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
 
 /** What a cell of the run layer's grid holds: a fight, a find (goods or a lesson), a rest, or the way on. */
@@ -31,10 +32,11 @@ export type Dug = { readonly col: number; readonly what: CellKind };
 
 /**
  * What a view holds before an action: a card picked up, waiting for its target; the rows of the grid dug so far (kept
- * over a reload); a rest just taken, shown on its own page until the next step; and how many pictures of the scenes the
- * run plays now the player has gone on from (views.tsx `sceneOver`), none again after each step.
+ * over a reload); a rest just taken, shown on its own page until the next step; how many pictures of the scenes the
+ * run plays now the player has gone on from (views.tsx `sceneOver`), none again after each step; and the card in play
+ * that did something last in the step replayed, for its plaque to light.
  */
-export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number };
+export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly fired: Fired | null };
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" };
 
 /** What the views draw from (Slice.model). */
@@ -50,6 +52,8 @@ export type Model = {
   readonly rest: { readonly heal: number } | null;
   /** The pictures of the scenes the run plays now that the player has gone on from. */
   readonly scene: number;
+  /** The card in play that did something last in the step replayed. */
+  readonly fired: Fired | null;
   readonly shell: ShellState;
 };
 
@@ -98,17 +102,55 @@ function reveals(e: GameEvent): boolean {
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
 
+/** A card came off the unseen pile, or the pile was shuffled. */
+const drew = (e: GameEvent): boolean => e.e === "shuffled" || (e.e === "cardMoved" && (e.from === "unseen" || e.to === "revealed"));
+
+/** A count one of the game's modules keeps (core `CountDef`: its `counts`), as it stands: one number, or one on each foe by uid. */
+export type Count = { readonly id: string; readonly name: string; readonly says: string; readonly of: number | null; readonly n: number | Readonly<Record<number, number>> };
+
+/**
+ * What the page adds to the observation. `tries`: what each card played now would leave each foe with, played on a copy:
+ * the health of every foe, by action key and foe. `counts`: every count the game's modules declare.
+ */
+export type Tried = Observation & { readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[] };
+
+function countsOf(state: GameState): readonly Count[] {
+  if (state.screen.screen !== "encounter") return [];
+  const es = encSim({ game: played(state), state, log: createLog(false) });
+  return modulesOf(es.game).flatMap((m) => (m.counts ?? []).map((c) => ({ id: c.id, name: c.name, says: c.says, of: c.of ?? null, n: c.read(es, mechState(es, m)) })));
+}
+
+function triesOf(state: GameState): Tried["tries"] {
+  if (state.screen.screen !== "encounter") return {};
+  const g = played(state);
+  const before = observe(g, state);
+  const out: Record<string, Record<number, number>> = {};
+  for (const l of before.legal) {
+    if (l.action.t !== "play") continue;
+    const r = step(g, state, l.action);
+    // A play that draws is not told: what comes off the pile is not hers to know yet.
+    if (!r.ok || walk(r.events, drew)) continue;
+    const after = observe(g, r.state).screen;
+    out[l.key as string] = Object.fromEntries((before.screen as Extract<Observation["screen"], { view: "encounter" }>).enemies.map((e) => [e.uid, after.view === "encounter" ? (after.enemies.find((x) => x.uid === e.uid)?.hp ?? 0) : 0]));
+  }
+  return out;
+}
+
 const played = (state: GameState) => gameForRun(game, state.run);
 
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
 export const engine: Engine<Shape> = {
+  // Not raised as the game grows: a run saved under another number is refused before `migrateSave` is asked.
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
+  // A run saved by an earlier build goes on where this one can still show it and play it (the game says `anyBuild`): a
+  // game changes several times a day while somebody is in the middle of a run.
+  migrateSave: (state) => continueRetired(game, state as GameState),
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => observe(played(state), state),
+  observe: (state) => ({ ...observe(played(state), state), tries: triesOf(state), counts: countsOf(state) }) as Observation,
   // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for
   // cards with symbols; the scaffold's cards have none, so a spend changes nothing, and the template draws no control
   // for it (every action offered has its control: packages/shell/gfx/run.ts). A game whose cards spend draws it.
@@ -123,7 +165,7 @@ export const engine: Engine<Shape> = {
   },
   present: (state) => playerView(state),
   // The game's own statuses: a fight's start and a foe coming in hold each of them at 0, as the engine gives them (X4c).
-  fold: (view, event) => foldEvents(view, [{ block: "play", label: "", children: [event] }], statusTableOf(game)),
+  fold: (view, event) => foldPlayerEvents(view, [{ block: "play", label: "", children: [event] }], statusTableOf(game)),
   differ: (a, b) => {
     const keys = (Object.keys(a) as (keyof View)[]).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
@@ -157,7 +199,7 @@ export const engine: Engine<Shape> = {
       return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [] };
     },
     // A cold open counts as seen once started, so abandoning the run for a new one does not deal it again (rule 150).
-    started: (profile, state) => (profile.coldOpensSeen.includes(state.run.coldOpen) ? profile : { ...profile, coldOpensSeen: [...profile.coldOpensSeen, state.run.coldOpen] }),
+    started: (profile, state) => withOpenStarted(profile, state.run.coldOpen),
     afterRun: (profile, state) => profileAfterRun(profile, state),
   },
   // No `pack`: the state is the pack's and every key is the pack's, so a player of the sim plays this engine as it is

@@ -1,8 +1,11 @@
 /** A draft as the server tells it (`src/server/routes/draft.py`): one page, whatever was asked. */
 import { TableError } from '../../../api';
+import { keepCode, lessonAt, lessonIn, read, write } from '../../../memory';
+import type { Dealt } from '../../../opening';
 import { countRun } from '../../../record';
-import type { Level } from '../../../types';
+import type { Level, Visitor } from '../../../types';
 import type { Card, Colour } from '../../../magic';
+import { SEED } from './tutorial';
 
 /** A card as it lies in a pack; it is known by its name, for there is one of each. */
 export type PackCard = Card & { rarity: string; value: number };
@@ -39,6 +42,8 @@ interface Always {
   picks: { made: number; of: number };
   least: number;
   cards: Record<string, PackCard>;
+  /** The person's own AI, when it drafts and plays in their place and they watch. */
+  guest: Visitor | null;
 }
 
 export interface Picking extends Always {
@@ -73,7 +78,12 @@ export interface Settled extends Always {
 
 export type Run = Picking | Settled;
 
+let begun: Run | null = null;
+/** The draft that was begun on the page before, as long as nothing has been asked of it: it is there at once, and nobody waits for it twice. */
+export const handed = (id: string): Run | null => (begun?.id === id ? begun : null);
+
 async function ask<T = Run>(path: string, body?: unknown): Promise<T> {
+  begun = null;
   const answer = await fetch(`/api/draft${path}`, body === undefined ? undefined : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
   });
@@ -85,7 +95,7 @@ async function ask<T = Run>(path: string, body?: unknown): Promise<T> {
 }
 
 export const draft = {
-  begin: (level: Level) => ask('', { level }),
+  begin: (level: Level, guest = false, seed?: number) => ask('', { level, guest, seed }).then(keepCode).then((run) => (begun = run)),
   look: (id: string) => ask(`/${id}`),
   pick: (id: string, cards: string[], made: number) => ask(`/${id}/pick`, { cards, made }),
   build: (id: string, deck: Lists) => ask(`/${id}/deck`, deck),
@@ -95,36 +105,46 @@ export const draft = {
 
 export const runOf = (id: string): string => `/draft/draft/run/${id}`;
 
-/** The draft this browser was last at, for the door. */
+/** Deals the draft the tutorial is given in. */
+export const learn = async (): Promise<Dealt> => {
+  const { id } = await draft.begin('regular', false, SEED);
+  return { to: runOf(id), enter: () => lessonIn('draft', id) };
+};
+const isTutorial = (run: Pick<Run, 'id'>): boolean => lessonAt('draft') === run.id;
+
+/** The drafts this browser left standing, for the door: the one it was last at is the first. */
 const KEPT = 'hyperdraft:draft:run';
 export interface Kept {
   id: string;
   level: Level;
   /** How far it has come, in words. */
   at: string;
+  /** It has not come further than the tutorial: another one may take its place. */
+  learns?: boolean;
 }
-/** Remembers where the draft stands. One that was left standing here and is over now goes into the record. */
+export function allKept(): Kept[] {
+  const was = read<Kept[] | Kept | null>(KEPT, null); // until 2026-12-24 it was one
+  return Array.isArray(was) ? was : was ? [was] : [];
+}
+export const kept = (): Kept | null => allKept()[0] ?? null;
+export const unkeep = (id: string): void => write(KEPT, allKept().filter((k) => k.id !== id));
+/** Remembers where the draft stands. One that was left standing here and is over now goes into the record. One that is begun takes the place
+ * of the one played last, as a match does; the tutorial takes only another tutorial's, and what stands goes on standing. */
 export function keep(run: Run): void {
-  if (run.phase === 'over' && kept()?.id === run.id) countRun('draft', { id: run.id, level: run.level, won: run.record[0], lost: run.record[1] });
-  try {
-    if (run.phase === 'over') localStorage.removeItem(KEPT);
-    else localStorage.setItem(KEPT, JSON.stringify({ id: run.id, level: run.level, at: whereOf(run) } satisfies Kept));
-  } catch { /* a private window remembers nothing */ }
-}
-export function kept(): Kept | null {
-  try {
-    return JSON.parse(localStorage.getItem(KEPT) ?? 'null') as Kept | null;
-  } catch {
-    return null;
+  const all = allKept(), others = all.filter((k) => k.id !== run.id), here = others.length < all.length;
+  if (run.phase === 'over') {
+    if (here && !run.guest) countRun('draft', { id: run.id, level: run.level, won: run.record[0], lost: run.record[1] });
+    return unkeep(run.id);
   }
+  const learns = isTutorial(run) && run.phase === 'pick' && run.round === 1;
+  const stand = here ? others : learns ? others.filter((k) => !k.learns) : others.slice(1);
+  write(KEPT, [{ id: run.id, level: run.level, at: learns ? `Tutorial, ${run.pool.length} cards taken` : whereOf(run), learns }, ...stand]);
 }
-export const unkeep = (): void => {
-  try {
-    localStorage.removeItem(KEPT);
-  } catch { /* nothing kept */ }
-};
 
-export function whereOf(run: Run): string {
+/** The person's place by its name: theirs, or the AI's that sits in it. */
+export const nameAt = (run: Run, row: { seat: number; name: string }): string => (row.seat === 0 && run.guest ? run.guest.name ?? 'Your AI' : row.name);
+
+function whereOf(run: Run): string {
   if (run.phase === 'pick') return `Pack ${run.round} of ${run.rounds}, ${run.pool.length} cards taken`;
   const [won, lost] = run.record;
   if (run.phase === 'over') return `Over, ${won}–${lost}`;

@@ -4,11 +4,11 @@ Feed three or four times in one turn and strike on the back of it. Everything he
 
 Most turns before that: grow anything to its second form with a Storm Glass, and let Cogbubble hand its lights to whoever needs one to grow.
 
-Be quick. Of the matches that end within five turns each you win more than half, of those longer than nine one in five.
+Be quick. When the first vast one on the table is yours you win six matches in ten, when it is theirs four.
 
 ## What to keep
 
-Bellows, until you hold three cards you can spare. One Storm Glass for the vast form. Deep Breath for when the hand is empty: play everything else first. Undertow and Temper for the blow that ends it.
+Bellows, until you hold three cards you can spare. One Storm Glass for the vast form. Deep Breath for when the hand is empty: play everything else first. Undertow and Temper for the blow that ends it. Lullaby for the turn their large one would fell yours: it sleeps through it, and you get to strike again.
 
 ## Lines
 
@@ -28,6 +28,6 @@ Your small ones have three or four health. Do not leave a Sizzle in front with t
 
 Two forms that both ask for rain and ember compete for one glass. Finish one first.
 
-## Against The Fen King's Court
+## Against The Red Tent
 
-They eat what you fell, and whoever lost a creature has the next turn. Fell the last candle, or fell when nobody over there grows from that ghost.
+The quickest opponent you have: most of these matches end within five turns each. They live off what is hurt; Sip does three to it. Step the hurt one back while that costs a light or none, and put a whole one in front.

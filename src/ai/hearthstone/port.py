@@ -58,6 +58,20 @@ def hidden(s: Stone) -> bool:
     return s.down and not s.card.seen
 
 
+def may_be(x: Stone, trap: str) -> bool:
+    """Whether nobody across the table can tell that this stone is not that trap: one that would have sprung by now is not it."""
+    return hidden(x) and trap not in x.past
+
+
+def traps_of(s: Side) -> dict[str, int]:
+    """What the hidden stones of this side may be, with how many of each nobody across the table has seen; none without one."""
+    if not any(hidden(x) for x in s.hearth):
+        return {}
+    unseen = (*s.deck, *(c for c in s.hand if not c.seen), *(x.card for x in s.hearth if hidden(x)))
+    all = Counter(c.key for c in unseen if c.d.is_trap and any(may_be(x, c.key) for x in s.hearth))
+    return dict(sorted(all.items(), key=lambda kn: CARDS[kn[0]].name))
+
+
 def redeal(g: Game, me: int, rng: random.Random) -> None:
     """Deal again, in place, everything ``me`` cannot see, from ``rng`` alone: its own deck, and the enemy's deck, the
     cards of its hand nobody has shown, and its hidden stones, each of which is some trap."""
@@ -78,7 +92,7 @@ def redeal(g: Game, me: int, rng: random.Random) -> None:
         for i in down:
             card = traps.pop()
             pool.remove(card)
-            foe.hearth[i] = Stone(card._replace(id=foe.hearth[i].card.id), True)
+            foe.hearth[i] = foe.hearth[i]._replace(card=card._replace(id=foe.hearth[i].card.id))
     for i in hand:
         foe.hand[i] = pool.pop()._replace(id=foe.hand[i].id)
     foe.deck = [c._replace(id=ids.pop()) for c in pool]
@@ -228,8 +242,11 @@ class HearthPort:
         card = next(c for c in s.hand if c.id == m.src)
         name = self._held(s, card) if self.person else card.d.name
         if kind == "burn":
-            return self._burned(name, card) + (f", Ember{on}" if on else "")
+            none = card.d.ember_may if not on and card.d.ember_target and g.targets(card.d.ember_target, g.active) else ""
+            return self._burned(name, card) + (f", Ember{on}" if on else f": {none.lower()}" if none else "")
         option = f": {card.d.options[m.option].text.replace('{', '').replace('}', '')}" if m.option >= 0 else ""
+        if card.d.may and not on and g.targets(card.d.target, g.active, card.d.target_if):
+            on = f": {card.d.may.lower()}"
         return f"Play {name}{option}{on}"
 
     def _burned(self, name: str, card: Card) -> str:
@@ -244,10 +261,9 @@ class HearthPort:
         if m.kind == "toss":
             return False
         if g.phase == "main" and any(hidden(s) for s in g.sides[1 - g.active].hearth):
-            if m.kind == "attack":
-                return True
-            if m.kind == "play" and (card := next((c for c in g.sides[g.active].hand if c.id == m.src), None)) \
-                    is not None and card.d.kind == MINION:
+            card = next((c for c in g.sides[g.active].hand if c.id == m.src), None) if m.kind == "play" else None
+            sets_off = "attack" if m.kind == "attack" else "played" if card is not None and card.d.kind == MINION else None
+            if any(CARDS[trap].trap[0] == sets_off for trap in traps_of(g.sides[1 - g.active])):
                 return True
         look = g.clone()
         look.do(m)

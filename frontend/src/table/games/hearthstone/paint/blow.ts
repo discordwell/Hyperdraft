@@ -20,9 +20,12 @@ type X = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 type P = [number, number];
 
 export const HIT = 0.24;
+/** How long one is drawn, in ms, and after how many it lands. */
+export const LONG = 640;
+export const HIT_MS = LONG * HIT;
 const LEAD = '#1b1215';
 /** Hot, plain and deep glass. */
-const GLASS: Record<Look, [string, string, string]> = {
+export const GLASS: Record<Look, [string, string, string]> = {
   Mage: ['#f2fbff', '#8fd0ff', '#3f6fe6'], Warrior: ['#fff3cc', '#ffb340', '#d6451c'], Hunter: ['#fbffdc', '#c5dc4e', '#5f8a26'],
   Paladin: ['#fffdea', '#ffdb62', '#e89a14'], Priest: ['#ffffff', '#ecd9ff', '#a97ff0'], Rogue: ['#f7f0ff', '#a88bea', '#46307c'],
   Shaman: ['#f2ffff', '#74e8f2', '#1a94c4'], Warlock: ['#ffe3f4', '#f0459a', '#7a0f49'], Druid: ['#f6ffdf', '#8ade5c', '#2c8238'],
@@ -249,4 +252,40 @@ export function drawBlow(x: X, blow: Blow, t: number) {
   }
   x.restore();
   x.globalAlpha = 1;
+}
+
+/** A stone of the hearth on its way into a hero: it lifts out of its bed, burning, and goes in. */
+export interface Thrown {
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  picture: ImageBitmap | null;
+  size: [number, number];
+  /** How far its way bends to one side, as a share of its length. */
+  bend: number;
+}
+
+export function drawThrown(x: X, { from, to, picture, size: [w, h], bend }: Thrown, t: number) {
+  const [hot, plain] = GLASS.Dragon, dx = to.x - from.x, dy = to.y - from.y, by = { x: from.x + dx * 0.3 - dy * bend, y: from.y + dy * 0.3 + dx * bend - h };
+  const way = (s: number): P => [(1 - s) ** 2 * from.x + 2 * s * (1 - s) * by.x + s * s * to.x, (1 - s) ** 2 * from.y + 2 * s * (1 - s) * by.y + s * s * to.y];
+  const s = t ** 1.7, [px, py] = way(s);
+  x.save();
+  // Its tail: where it has just been.
+  for (let i = 9; i > 0; i--) {
+    const [a, b] = way(Math.max(0, s - i * 0.035 * Math.min(1, t * 2)));
+    x.globalAlpha = 0.5 * (1 - i / 10);
+    x.fillStyle = i % 2 ? plain : hot;
+    x.beginPath();
+    x.arc(a, b, w * 0.34 * (1 - i / 13), 0, Math.PI * 2);
+    x.fill();
+  }
+  x.translate(px, py);
+  x.save();
+  shine(x, w * 1.7, plain, 0.9);
+  x.restore();
+  x.globalAlpha = 1;
+  x.rotate(s * 5);
+  const grown = 1 + 0.75 * Math.sin(Math.PI * Math.min(1, t * 1.1));
+  if (picture) x.drawImage(picture, (-w * grown) / 2, (-h * grown) / 2, w * grown, h * grown);
+  else piece(x, [[0, -h / 2], [w / 2, 0], [0, h / 2], [-w / 2, 0]], hot, 1);
+  x.restore();
 }

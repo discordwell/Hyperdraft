@@ -24,7 +24,24 @@ function before(caseId: string, filled: boolean): Observation {
   return { ...o, screen: { ...o.screen, optional: { ...o.screen.optional, filled } } };
 }
 
+describe("the receipt says what the case paid", () => {
+  it("counts what the step that closes the case pays as it fills (the Tin Derby's odds)", () => {
+    const s = firstTurnSession(noir, "the_tin_derby");
+    const closing = [
+      { block: "turnEnd", label: "end", children: [{ e: "stepFilled", step: "honest_mistake", optional: false }, { e: "gold", delta: 42 }, ...won(false)] } as unknown as EventBlock,
+    ];
+    expect(receiptOf(closing, s.obs(), s.obs())?.gold).toBe(42);
+  });
+});
+
 describe("the receipt keeps the optional step's pay", () => {
+  // Regression (a player's log, 2026-12-22): The Pot's slip said +60, and +20 beside it for his dice, which were in the 60.
+  it("does not say again what went into the case's own pay (The Pot's dice)", () => {
+    const o = before("the_pot", true);
+    expect(o.screen.view === "encounter" && o.screen.optional!.rewardParts.map((p) => p.part)).toEqual(["mech"]);
+    expect(receiptOf(won(false), o, o)?.optional?.parts).toEqual([]);
+  });
+
   it("a step filled on an earlier turn, or by the closing step, is on the receipt with its pay; one left empty is not", () => {
     for (const caseId of ["rosa_hears_things", "the_jungle_under_the_viaduct", "a_truck_off_pier_nine_act1"]) {
       const earlier = before(caseId, true);

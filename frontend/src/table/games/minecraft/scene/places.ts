@@ -14,19 +14,28 @@ export interface Places {
   w: number;
   h: number;
   phone: boolean;
+  /** Two side by side have no room for the signs beside their numbers. */
+  tight: boolean;
   L: Layout;
   cam: Camera;
   /** Where the painting of the empty land lies that stands there first. */
   painted: Box;
   square(who: Who, q: number): P3;
-  /** The `i`th of `n` of a side in a lane; the last stands nearest the middle. */
-  mob(who: Who, lane: number, i: number, n: number): P3;
+  /** The `i`th of `n` of a side in a lane; the last stands nearest the middle. `joined`: their player is in the lane with them. */
+  mob(who: Who, lane: number, i: number, n: number, joined?: boolean): P3;
   /** Where a mob's numbers stand: on a wide screen all in one line along the front of the lane, on a tall one at its own feet (null). */
   line(lane: number): number | null;
+  /** Where the ground ends and the foot of the page begins, with the hand in it. */
+  foot: number;
+  /** Numbers stand no lower than this: under it lie the buttons. */
+  floor: number;
   node(who: Who, lane: number): P3;
   home(who: Who): P3;
-  /** Where a player stands who mines a lane, or strikes down it. */
-  out(who: Who, lane: number, mines: boolean): P3;
+  /**
+   * Where a player stands who mines a lane, or strikes down it, with so many mobs of theirs there. On a wide screen at the front of them, no
+   * nearer the middle than they must, for the other may stand there too; seen from behind at the outer edge, where nobody's face is.
+   */
+  out(who: Who, lane: number, mines: boolean, mobs?: number): P3;
   torch(lane: number): P3;
   /** Where the sun or the moon stands when `station` turns of its half day are gone, and how large it is. */
   sun(station: number): { x: number; y: number; r: number };
@@ -50,8 +59,9 @@ const DESK = {
 const PHONE = {
   mobs: [
     [[29, 0.5]], [[28, 0.25], [28, 0.76]], [[17, 0.5], [30, 0.24], [30, 0.77]], [[17, 0.26], [17, 0.75], [30, 0.25], [30, 0.75]],
-    [[13, 0.6], [22, 0.26], [22, 0.75], [32, 0.25], [32, 0.75]],
   ],
+  /** So many as they close up to when their player stands behind them. */
+  joined: [[[29, 0.5]], [[28, 0.25], [28, 0.76]], [[22, 0.36], [32, 0.25], [32, 0.75]], [[22, 0.26], [26, 0.75], [32, 0.25], [33, 0.75]]],
   yaw: [-42, -96],
   size: { you: 0.86, folk: 0.76, built: 0.7, tall: 0.74, node: 0.56 },
 };
@@ -76,8 +86,12 @@ function paintedBox(w: number, h: number): Box {
   return { left: (w - of.w * k) / 2, top: isPhone(w) ? (h - of.h * k) * MIDDLE : h - of.h * k, width: of.w * k, height: of.h * k };
 }
 
+/** Board and all: a phone on its side. Numbers are smaller there (minecraft.css, at 500 px of the whole window). */
+const LOW = 460;
 /** A window this narrow is seen from behind your own base. */
 export const isPhone = (w: number) => w < 700;
+/** A phone, held upright or on its side: cards are too small there for their names (minecraft.css asks the same of the window). */
+export const isSmall = () => isPhone(window.innerWidth) || window.innerHeight <= 500;
 
 export function placesOf(w: number, h: number): Places {
   const phone = isPhone(w);
@@ -90,6 +104,7 @@ export function placesOf(w: number, h: number): Places {
       return camera({ ...o, cy: h + 3 - camera(o).project(foot)[1] });
     })();
   const set = phone ? PHONE : DESK;
+  const foot = phone ? h : cam.project(L.at(L.cx, L.H[2], L.d))[1];
   const along = (who: Who, x: number) => (who === 'you' ? x : L.lane - x) / L.lane;
   const lift = (p: P3, cells: number): P3 => [p[0], p[1] + cells / U, p[2]];
   /** Four corners of a piece of ground, at its foot and `high` cells up, seen from here. */
@@ -102,21 +117,24 @@ export function placesOf(w: number, h: number): Places {
     return hull([...ground, ...far]);
   };
   return {
-    w, h, phone, L, cam, size: set.size, painted: paintedBox(w, h),
+    w, h, phone, tight: phone ? w <= 380 : h <= LOW, L, cam, size: set.size, painted: paintedBox(w, h),
     square: (who, q) => L.square(side(who), q),
-    mob: (who, lane, i, n) => {
-      const row = set.mobs[Math.min(set.mobs.length, Math.max(1, n)) - 1];
+    mob: (who, lane, i, n, joined = false) => {
+      const rows = phone && joined ? PHONE.joined : set.mobs;
+      const row = rows[Math.min(rows.length, Math.max(1, n)) - 1];
       const [x, v] = row[Math.min(i, row.length - 1)];
       return L.spot(lane, along(who, x), v);
     },
-    line: (lane) => (phone ? null : cam.project(L.spot(lane, 0.5, [1, 1, 0.68][lane]))[1]),
+    line: (lane) => (phone ? null : Math.min(cam.project(L.spot(lane, 0.5, [1, 1, 0.68][lane]))[1], foot - (h <= LOW ? 20 : 26))),
+    foot,
+    floor: phone ? h - 192 : h,
     node: (who, lane) => (phone ? L.spot(lane, along(who, who === 'you' ? 7 : 6), lane === 1 ? 0.13 : 0.2) : L.spot(lane, along(who, 15), 0.24)),
     home: (who) => (phone ? L.spot(1, along(who, 4), 0.62) : L.spot(1, along(who, 2), 0.8)),
-    out: (who, lane, mines) => (phone ? L.spot(lane, along(who, mines ? 13 : 29), mines ? 0.62 : 0.5) : L.spot(lane, along(who, mines ? 12 : 51), 0.8)),
+    out: (who, lane, mines, mobs = 0) => (phone ? L.spot(lane, along(who, mobs ? 6 : mines ? 13 : 29), mobs ? 0.79 : mines ? 0.62 : 0.5) : L.spot(lane, along(who, mines ? 12 : [45, 45, 48, 49][mobs] ?? 51), 0.8)),
     torch: (lane) => L.spot(lane, 0.5 - 4.5 / L.lane, 0.1),
     sun: (station) => {
       const k = (station % 4) / 3;
-      return phone ? { x: 24 + 74 * k, y: 26 - Math.sin(k * Math.PI) * 6, r: 13 } : { x: w * (0.36 + 0.28 * k), y: 72 - Math.sin(k * Math.PI) * 24, r: 34 };
+      return phone ? { x: 24 + 74 * k, y: 26 - Math.sin(k * Math.PI) * 6, r: 13 } : { x: w * (0.36 + 0.28 * k), y: 54 - Math.sin(k * Math.PI) * 20, r: 30 };
     },
     yaw: (who) => set.yaw[side(who)],
     squareBox: (who, q) => {

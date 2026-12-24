@@ -7,7 +7,7 @@ from typing import Any, Iterable, Optional
 from src.ai.core.port import Action
 from src.ai.core.seeds import bot_rng
 from src.ai.kindling import registry
-from src.ai.kindling.port import PORT, SIDE, KindlingGame, heard, move_id
+from src.ai.kindling.port import HAND, PORT, SIDE, KindlingGame, heard, move_id
 from src.ai.kindling.quick import play_on
 from src.cards.kindling import BOOK, DECKS, words
 from src.engine import kindling_core as C
@@ -17,13 +17,14 @@ from src.table.games._ladder import deal_from
 from src.table.telling import short, value
 
 LINES = 10  # for an AI at the table to choose from
+AHEAD = 2  # turns a line is played on: the quick player defends badly, and after six it calls a match won that one in four still loses
 KIND = {C.KIN: "creature", C.CHARM: "charm", C.PLACE: "place"}
 MARKS = ("asleep", "held", "burns", "guard", "damage_up")  # what a round mark at a creature stands for
 
 
-def _haunt(id: str) -> dict[str, str]:
+def _haunt(id: str, mine: bool = True) -> dict[str, str]:
     h = BOOK.haunts[id]
-    return {"name": h.name, "text": words.haunt(h)}
+    return {"name": h.name, "text": words.haunt(h, mine)}
 
 
 def _printed_attack(a: C.Attack) -> dict[str, Any]:
@@ -31,28 +32,82 @@ def _printed_attack(a: C.Attack) -> dict[str, Any]:
             "text": words.attack_more(a)}
 
 
-def printed(card: Card) -> dict[str, Any]:
-    """A card as it is printed: in a hand, in the used pile, or as a form that could be grown into."""
+def printed(card: Card, mine: bool = True) -> dict[str, Any]:
+    """A card as it is printed: in a hand, in the used pile, or as a form that could be grown into. One of the other side's (not
+    ``mine``) brings ``across`` as well: its words for the one who reads it from here."""
     out = {"name": card.name, "form": card.id, "kind": KIND[card.kind], "art": card.art, "text": words.text(card)}
+    if not mine and (turned := words.across(card)):
+        out["across"] = turned
     if card.lights:
         out["gives"] = list(card.lights)
     if card.kind == C.KIN:
         out |= {"size": words.size(card), "health": card.health, "attacks": [_printed_attack(a) for a in card.attacks],
-                "powers": [words.power(p) for p in card.powers], "haunt": _haunt(card.haunt), "family": card.family,
+                "powers": [words.power(p) for p in card.powers], "haunt": _haunt(card.haunt, mine), "family": card.family,
                 "grows_into": [f.id for f in BOOK.grows.get(card.id, ())]}
         if card.needs:
             out["needs"] = list(card.needs)
     return out
 
 
-def _attack(st: State, side: int, b: Being, a: C.Attack) -> dict[str, Any]:
-    """An attack as it would strike now, whoever's it is."""
-    foe = st.sides[1 - side].front
-    n = C.force(st, side, b, a)
-    cost = C.cost(st, side, a)
-    lacks = max(0, cost - len(b.lights))
-    return {"name": a.name, "cost": cost, "lights_short": lacks, "damage": n * a.times, "times": a.times,
-            "fells": foe is not None and n * a.times >= C.left(st, foe), "text": words.attack_more(a)}
+def _counted(st: State, side: int, b: Being, a: C.Attack) -> int:
+    """What of a blow is the attack's own: printed, or counted now."""
+    return C.mirrored(st, side) if a.hit == C.MIRROR else C.amount(st, side, b, a.hit)
+
+
+def _elsewhere(st: State, side: int, b: Being, a: C.Attack) -> Optional[int]:
+    """What an attack takes from somebody it picks, where it does nothing to the one in front (Collect the Hurt); 0 while there is nobody. None: it is no such attack."""
+    does = next((d.n for d in a.does if d.op == "hurt" and d.who == "target"), None) if a.hit == 0 else None
+    if does is None:
+        return None
+    foe = st.sides[1 - side]
+    safe = foe.front is not None and C.own(st, foe.front, "bench safe")
+    return does if any(not safe or x == foe.front.id for x in C.aimed(st, side, a.aim, b)) else 0
+
+
+def _in_hand(st: State, side: int, id: str, card: Card) -> dict[str, Any]:
+    """A card one could lay now: an attack that counts something has counted it already. ``acts_on``: whom of one's own a charm does
+    something to that is let go anywhere on the table; over those the page keeps playing it apart from feeding it."""
+    out, b = printed(card), Being(id, card, st.turn)
+    if mine := C.speaks_of(st, side, card):
+        out["acts_on"] = mine
+    for a, said in zip(card.attacks, out.get("attacks", ())):
+        there = _elsewhere(st, side, b, a)
+        said["damage"] = max(0, _counted(st, side, b, a)) if there is None else there
+    return out
+
+
+def _more(st: State, side: int, b: Being, a: C.Attack) -> list[tuple[str, int]]:
+    """What adds to an attack's own damage, each by the name of what gives it: the same that ``C.force`` adds up."""
+    s, new = st.sides[side], b.stood == st.turn
+    out: dict[str, int] = {}
+    for d in a.does:
+        if d.op == "harder" and C.holds(st, side, b, d.when):
+            out[d.when if d.n != C.ALL else "falls"] = C.amount(st, side, b, d.n)
+    own = {"claws", *["claws when hurt"] * bool(b.hurt), *["claws when new"] * new}
+    all_of = {"all claws", *["small claws"] * (b.form.size == 1), *["all claws when new"] * new}
+    gives = [(b.form.name, b.form.powers, own), *((BOOK.haunts[g].name, BOOK.haunts[g].powers, own) for g in b.gifts),
+             *((x.form.name, x.form.powers, all_of) for x in s.beings())]
+    if st.place is not None:
+        gives.append((st.place[1].name, st.place[1].powers, all_of))
+    for name, powers, ways in gives:
+        n = sum(d.n if isinstance(d.n, int) and d.n else 1 for p in powers if p.when == "always" for d in p.does if d.op in ways)
+        if n:
+            out[name] = out.get(name, 0) + n
+    if b.rage:
+        out["Temper"] = b.rage
+    return list(out.items())
+
+
+def _attack(st: State, side: int, b: Being, a: C.Attack, mine: bool, grown: Optional[Being] = None) -> dict[str, Any]:
+    """An attack as it would strike now, whoever's it is; ``says``: that number in words, and what it is made of. ``grown``: who would become ``b`` to strike so."""
+    foe, holds, cost = st.sides[1 - side].front, len((grown or b).lights), C.cost(st, side, a)
+    there, own, more = _elsewhere(st, side, b, a), _counted(st, side, b, a), _more(st, side, b, a)
+    blows = C.blows(st, side, b, a) if there is None else (there,)
+    less = C.own(st, foe, "hide") + C.aura(st, 1 - side, "all hide") + foe.guard if foe is not None and own > 0 else 0
+    count = C.count(st, side, b, a.hit.what) if isinstance(a.hit, C.Per) and a.hit != C.MIRROR else 0
+    return {"name": a.name, "cost": cost, "lights_short": max(0, cost - holds), "damage": sum(blows), "times": a.times,
+            "fells": foe is not None and there is None and sum(blows) >= C.left(st, foe), "text": words.attack_more(a),
+            "says": words.strikes(a, blows, own, count, more, foe.form.name if foe else "", less, cost, holds, mine, grown is not None)}
 
 
 def _ghost_gives(st: State, form: Card) -> tuple[str, ...]:
@@ -60,27 +115,55 @@ def _ghost_gives(st: State, form: Card) -> tuple[str, ...]:
     return form.ghost_lights + form.ghost_lights[:1] * C.aura(st, st.active, "ghost light")
 
 
-def _being(st: State, side: int, b: Being) -> dict[str, Any]:
-    form, t = b.form, C.traits(st, b)
+def _being(st: State, side: int, b: Being, mine: bool, usable: set[tuple[str, int]]) -> dict[str, Any]:
+    """A creature in play. ``usable``: the powers that can be used now, by who has them and which."""
+    form = b.form
     out: dict[str, Any] = {
         "name": form.name, "form": form.id, "kind": "creature", "size": words.size(form), "art": form.art, "family": form.family,
         "health": C.left(st, b), "full_health": C.health(st, b), "lights": list(b.lights),
-        "attacks": [_attack(st, side, b, a) for a in form.attacks],
-        "powers": [words.power(p) for n, p in enumerate(form.powers)], "haunts": [_haunt(g) for g in b.gifts],
+        "attacks": [_attack(st, side, b, a, mine) for a in form.attacks],
+        "powers": [words.power(p) for p in form.powers], "haunts": [_haunt(g, mine) for g in b.gifts],
         "candles_if_it_falls": max(1, form.size - C.own(st, b, "dim")),
-        "ghost": {"gives": list(_ghost_gives(st, form)), "haunt": _haunt(form.haunt)["name"]},
+        "ghost": {"gives": list(_ghost_gives(st, form)), "haunt": BOOK.haunts[form.haunt].name},
         "text": words.text(form),
     }
-    grows = [{"form": f.id, "name": f.name, "short_of": list(C.lacking(b.lights, f.needs)), "ready": not C.why_not_grow(st, b, f)}
-             for f in C.forms(st, b)]
-    if grows:
+    if not mine and (turned := words.across(form)):
+        out["across"] = turned
+    if grows := [_grows(st, side, b, f, mine) for f in C.forms(st, b)]:
         out["can_become"] = grows
-    if t.once:
-        out["powers_left"] = sum(n not in b.used for n in range(len(t.once)))
     state = {"asleep": b.asleep, "held": b.stuck, "burns": b.burn, "guard": b.guard, "damage_up": b.rage,
              "came_this_turn": b.came == st.turn, "grew_this_turn": b.grew == st.turn}
     marks = {k: words.mark(k, int(v), side == st.active) for k, v in state.items() if v and k in MARKS}
+    if can := sorted(n for id, n in usable if id == b.id):
+        out["powers_left"] = len(can)
+        marks["power"] = " ".join(f"{words.power(C.traits(st, b).once[n])} It still can this turn." for n in can)
     return out | {k: v for k, v in state.items() if v} | ({"marks": marks} if marks else {})
+
+
+def _looms(b: Being, cards: dict[str, Any], mine: bool) -> dict[str, Any]:
+    """The cards of what it may become, where they are not as printed: an attack that counts something has counted it for this creature, and
+    one of theirs is read from here. ``look`` in ``can_become`` names them."""
+    out = {}
+    for f in cards[b.id].get("can_become", ()):
+        form = BOOK.cards[f["form"]]
+        card = printed(form, mine)
+        counted = [a for a in card["attacks"] if a["damage"] is None]
+        if counted and "attack" in f:
+            card["attacks"][-1]["damage"] = f["attack"]["damage"]
+        if counted or "across" in card:
+            f["look"] = f"{b.id}_{form.id}"
+            out[f["look"]] = card
+    return out
+
+
+def _grows(st: State, side: int, b: Being, form: Card, mine: bool) -> dict[str, Any]:
+    """A form it may become, with what it would have left there and how its best attack would strike."""
+    then, x = C.grown(st, side, b, form)
+    out = {"form": form.id, "name": form.name, "short_of": list(C.lacking(b.lights, form.needs)), "ready": not C.why_not_grow(st, b, form),
+           "health": C.left(then, x)}
+    if form.attacks:
+        out["attack"] = _attack(then, side, x, form.attacks[-1], mine, b)
+    return out
 
 
 def _half(st: State, i: int) -> dict[str, Any]:
@@ -114,35 +197,41 @@ def board(game: KindlingGame, seat: str) -> dict[str, Any]:
     st, me = game.st, SIDE[seat]
     you, foe = _half(st, me), _half(st, 1 - me)
     you["hand"] = [h[0] for h in st.sides[me].hand]
+    turn = C.to_move(st)
+    if turn == (me, "main"):  # nobody is told of the other side's hand
+        you["can_lay"] = any(m.kind == "lay" for m in C.moves(st))
     cards: dict[str, Any] = {}
     seen: list[Card] = []
+    usable = {(m.source, m.n) for m in C.moves(st) if m.kind == "power"} if turn == (me, "main") else set()
     for i, s in enumerate(st.sides):
         for b in s.beings():
-            cards[b.id] = _being(st, i, b)
+            cards[b.id] = _being(st, i, b, i == me, usable)
             seen.append(b.form)
+            cards |= _looms(b, cards, i == me)
         for id, form, _ in s.ghosts:
             gives = _ghost_gives(st, form)
             cards[id] = {"name": f"Ghost of {form.name}", "form": form.id, "kind": "ghost", "size": words.size(form), "art": form.art,
                          "gives": list(gives), "haunt": _haunt(form.haunt),
-                         "text": f"Fed to a creature, it gives {words.lights(gives)}. That creature keeps this for good: {words.haunt(BOOK.haunts[form.haunt])}"}
+                         "text": f"Fed to a creature, it gives {words.lights(gives)}. {words.ghost(BOOK.haunts[form.haunt])}"}
         for id, card in s.pile:
-            cards[id] = printed(card)
+            cards[id] = printed(card, i == me)
     for id, card in st.sides[me].hand:
-        cards[id] = printed(card)
+        cards[id] = _in_hand(st, me, id, card)
         seen.append(card)
-    turn = C.to_move(st)
     out = {
         "turn": (st.turn + 1) // 2, "whose": "over" if turn is None else "you" if turn[0] == me else "foe",
         "deciding": None if turn is None else turn[1], "no_attack_yet": st.turn == 1 and st.phase != "open", "you": you, "foe": foe,
     }
+    if turn is not None and turn[1] != "open":  # whose front falls says who comes, also in the other's turn
+        out |= {"turn_of": "you" if st.active == me else "foe", "attack_may_come": st.turn > 1 and not st.ending}
     if st.place is not None:
         id, card, owner = st.place
-        cards[id] = printed(card)
+        cards[id] = printed(card, owner == me)
         out["place"], out["place_laid_by"] = id, "you" if owner == me else "foe"
     if st.looking and turn == (me, "take"):
         out["looking"] = [h[0] for h in st.looking]
         for id, card in st.looking:
-            cards[id] = printed(card)
+            cards[id] = _in_hand(st, me, id, card)
             seen.append(card)
     return out | {"cards": cards | _offspring(seen)}
 
@@ -189,6 +278,10 @@ def tell(board: dict[str, Any]) -> str:
     """The position in lines, for an AI. It is also given previews, where a value may be ``{"unsure": true}``."""
     cards = board["cards"]
     lines = [f"Turn {value(board['turn'])}. " + ("The side that begins cannot attack yet." if board.get("no_attack_yet") is True else "")]
+    if board.get("deciding") == "promote" and board.get("turn_of") in ("you", "foe"):
+        who, whose = ("You", "Your") if board["turn_of"] == "you" else ("They", "Their")
+        lines.append((f"{whose} turn. {who} have not attacked yet, " if board.get("attack_may_come") is True else f"{whose} turn ends, ")
+                     + ("and you say who comes to your front." if board.get("whose") == "you" else "and they say who comes to their front."))
     if "place" in board:
         c = cards.get(board["place"], {}) if isinstance(board["place"], str) else {}
         lines.append(f"Place, for both: {value(c.get('name', '?'))}")
@@ -215,13 +308,17 @@ def tell(board: dict[str, Any]) -> str:
 
 
 class Kindling(TableGame):
-    id, name, port = "kindling", "Kindling", PORT
+    id, name, port, hand = "kindling", "Kindling", PORT, HAND
+    passing = {"State.events": None, "KindlingGame.last": []}
 
     def decks(self) -> list[Deck]:
         return [Deck(d.id, d.name, d.line, d.art) for d in DECKS.values()]
 
     def first_match(self) -> tuple[str, str]:
-        return "dawn", "storm"  # the evenest of the short pairings, and the lead changes hands in two of three
+        return "dawn", "storm"  # short, leans a little to the newcomer, and the lead changes hands in two of three
+
+    def printed(self) -> dict[str, Any]:
+        return {**BOOK.cards, "the whole book": BOOK}
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
@@ -239,13 +336,14 @@ class Kindling(TableGame):
         return [card.name for _, card in game.st.sides[SIDE[seat]].deck]
 
     def play_out(self, game: KindlingGame, seat: str, seed: int) -> float:
-        return play_on(game.st, SIDE[seat], bot_rng(seed))
+        return play_on(game.st, SIDE[seat], bot_rng(seed), AHEAD)
 
     def lines(self, game: KindlingGame, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
         bot = self.bot(seat, deck, "hard", seed)
         bot.clock = time.monotonic
         said = []
-        for line, _ in bot.ranked(game.st, seconds)[:LINES]:
+        won = bot.sure(game.st)
+        for line in [won] if won else [line for line, _ in bot.ranked(game.st, seconds)[:LINES]]:
             world, moves = game.copied(), []
             PORT.redeal(world, seat, bot_rng(seed))
             for move in map(move_id, line):

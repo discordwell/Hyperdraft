@@ -39,6 +39,18 @@ def steady(state: GameState) -> Iterator[None]:
         _here.state, _here.answers = before
 
 
+@contextmanager
+def supposing() -> Iterator[None]:
+    """While this is open a position may be changed to see what then could be done, and changed back: what is worked out
+    meanwhile is not kept, and what was kept is not used."""
+    before = _here.state, _here.answers
+    _here.state, _here.answers = None, {}
+    try:
+        yield
+    finally:
+        _here.state, _here.answers = before
+
+
 def answers(state: GameState) -> Optional[dict]:
     """What this thread has worked out while listing ``state``; None when it is not listing it."""
     return _here.answers if _here.state is state else None

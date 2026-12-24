@@ -242,6 +242,10 @@ const GLASS: Readonly<Record<string, { readonly who: string; readonly ref?: stri
   // Act 3's arrivals at the glass (BUILD-WORDS §4 The seams): the super and the motorman, from their portraits.
   super: { who: "A stocky, balding man in his fifties with a fleshy, unshaven face, a white sleeveless undershirt and black braces.", ref: "bust.super.png" },
   motorman: { who: "A stout, ruddy man in his forties with a clipped brown moustache, a peaked grey motorman's cap with a small nickel badge and a buttoned grey jacket.", ref: "bust.motorman.png" },
+  // Harrow art (2026-12-20; act2.pictures.md line 9, seams.pictures.md): Act 2's arrival for Down Number Nine and the
+  // Steward's Report, Nell Pacek behind the glass in her husband's pit coat, from her portrait. The client drew her own
+  // figure frosted until this was painted (her-mark.test.ts glassFigure).
+  nell: { who: "Nell Pacek, a lean, hard-faced woman of thirty-eight, her dark hair pinned back under a knotted headscarf of strong cornflower blue, a man's black pit coat too big for her with its collar turned up.", ref: "bust.nell.png" },
 };
 const GLASS_REF = "The reference image is a head-and-shoulders portrait of this person. Paint the same person, matching the hair, hat, clothes and colours, now as described below. This is a new image, not an edit of the reference.";
 
@@ -273,6 +277,11 @@ const PROPS: Readonly<Record<string, string>> = {
     "A tall brass oil lamp standing on its own round foot, lit, its glass chimney clear and its small flame a flat, hard-edged shape of white and pale lemon yellow with no glow and no halo, a small brass plate on its foot left plain; the brass a sickly ochre gone wrong in its shadows.",
   pawn_ticket:
     "A small stiff pawn ticket of pale buff card with a punched hole and a short loop of string, one corner torn off, its face a plain empty band where a number and a name go; no letters, words, numbers or marks anywhere.",
+  // Harrow art (2026-12-20; act2.pictures.md line 10): Pour Night's note in its lead card's corner, a sheet torn from a
+  // ruled pad and laid flat, its rules left blank for the miner's block capitals set in code (set-words.ts,
+  // new:lead:a2_6_pour_night:note); the plain note above is crumpled and already scribbled on.
+  "note.pour_night":
+    "A single sheet torn from a cheap ruled writing pad, lying flat and seen straight on, a little creased, its top edge ragged where it was torn from the pad: pale cream paper with nine faint blue-grey ruled lines straight across it and one thin red margin line down near its left edge, the ruled lines left completely clean and empty; no letters, words, numbers or marks anywhere.",
 };
 
 /** The two shops (§5.2), each with its counter painted empty for the wares the client lays on it. */

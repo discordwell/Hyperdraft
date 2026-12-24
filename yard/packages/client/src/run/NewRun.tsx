@@ -15,22 +15,24 @@
 // choice: the first game since 2026-12-08 (the owner, BRIEF 5.19: "we shouldn't have two selectors for 'sort of more
 // powerful' and 'even more powerful' ... I like the regular and hard selections").
 
-import type { TuningName } from "@yard/core";
+import type { ReactNode } from "react";
+import type { Difficulty, TuningName } from "@yard/core";
 import { variantsOf, withNamedTuning } from "@yard/core";
 import { RECORD_NOTICE } from "@yard/protocol";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { givesUpWords } from "../shared/session/past.ts";
 import { slotEnvelope } from "../shared/session/save.ts";
-import { skin } from "../shared/theme/skin.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { Words } from "../shared/ui/Words.tsx";
+import { openWiki } from "../shared/wiki/store.ts";
 import { Fact } from "./parts.tsx";
-import { TitleBackdrop } from "./Title.tsx";
-
-/** The wiki's difficulty page, beside the wiki's index (a theme token). */
-export const DIFFICULTY_HREF = `${skin.wikiHref.replace(/index\.html$/, "")}rules/difficulty.html`;
+import { Tally } from "./Streak.tsx";
+import { Folder } from "./Bench.tsx";
+import { NightCover } from "./Title.tsx";
 
 /** One variant on the new-run screen: its title, its sentence as a tooltip, lit when chosen. */
 function VariantOption(props: { readonly name: TuningName; readonly title: string; readonly about: string; readonly chosen: boolean; readonly onChoose: () => void }) {
-  const tip = useTip({ title: props.title, line: props.about });
+  const tip = useTip({ page: null, title: props.title, line: props.about });
   return (
     <button
       type="button"
@@ -41,11 +43,20 @@ function VariantOption(props: { readonly name: TuningName; readonly title: strin
       data-variant={props.name}
       data-chosen={props.chosen ? "true" : undefined}
       onClick={props.onChoose}
-      // Chosen is paper on the ink, apart from the spot fill of REGULAR, the one button that starts the run.
+      // Chosen is paper on the ink, apart from the spot fill of the difficulty he played last.
       style={{ flex: 1, padding: "8px 12px", fontSize: "var(--fs-lg)", whiteSpace: "nowrap", ...(props.chosen ? { background: "var(--paper)", color: "var(--on-paper)", borderColor: "var(--paper)" } : {}) }}
     >
       {props.title.toUpperCase()}
     </button>
+  );
+}
+
+/** What pressing REGULAR or HARD loses: the run in the save's one slot. */
+function Replaces(props: { readonly children: ReactNode }) {
+  return (
+    <p className="serif" data-region="replaces" style={{ margin: 0, fontSize: "var(--fs-sm)", borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 10 }}>
+      {props.children}
+    </p>
   );
 }
 
@@ -54,27 +65,35 @@ export function NewRun() {
   const snap = useSnap();
   const slot = slotEnvelope(snap.save);
   const env = slot !== null && slot.state.screen.screen !== "over" ? slot : null;
+  const gone = store.givesUp();
+  const costs = gone === null ? null : givesUpWords(gone.difficulty, gone.ends);
   const variants = variantsOf(store.pageGame);
   // The start's numbers as the chosen variant sets them.
   const game = snap.variant === null ? store.pageGame : withNamedTuning(store.pageGame, snap.variant);
   const economy = game.content.economy;
   const deck = game.content.starterDeck.length;
-  const hard = useTip({ title: "Hard", line: "Enemies come in a turn earlier, and you have to follow the first lead ringed in red.", below: true });
-  const option = { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, padding: "12px 18px", textAlign: "left", fontSize: "calc(var(--fs-xl) * 1.3)" } as const;
+  const hard = useTip({ page: "t:hard", title: "Hard", line: `Enemies come in a turn earlier, a ${game.content.cards[game.content.hardJunk]!.name} is in your deck for good, and you have to follow the first lead ringed in red.`, below: true });
+  // The lit one is what he played last (two runs by hand, 2026-12-22, F47).
+  const last = snap.past.last[0]?.difficulty ?? "regular";
+  const lit = (d: Difficulty) => (d === last ? { className: "spot-fill", style: { borderColor: "var(--spot)" } } : { style: {} });
+  const option = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, padding: "12px 18px", textAlign: "left", fontSize: "calc(var(--fs-xl) * 1.3)" } as const;
   return (
-    <TitleBackdrop region="new-run">
+    <NightCover region="new-run">
       <div className="col" style={{ gap: 14, marginTop: "auto", maxWidth: 400 }}>
         {/* What the run starts with, over the choice that starts it. */}
         <div className="row new-run-start" style={{ gap: 18, alignItems: "center" }}>
-          <Fact sym="heart" n={economy.maxHp} tone="paper" size={24} tip={{ title: `${economy.maxHp} HP`, line: "" }} />
+          <Fact sym="heart" n={economy.maxHp} tone="paper" size={24} tip={{ page: "t:hp", title: `${economy.maxHp} HP`, line: "" }} />
           <Fact sym="coin" n={economy.startGold} tone="paper" size={24} tip={{ title: `${economy.startGold} gold`, line: "" }} />
-          <Fact sym="deck" n={deck} tone="paper" size={24} tip={{ title: `${deck} cards`, line: "" }} />
+          <Fact sym="deck" n={deck} tone="paper" size={24} tip={{ page: "t:deck", title: `${deck} cards`, line: "" }} />
         </div>
         {env !== null && (
-          <p className="serif" data-region="replaces" style={{ margin: 0, fontSize: "var(--fs-sm)", borderLeft: "var(--stroke) solid var(--spot)", paddingLeft: 10 }}>
-            A new run throws away the one you're on: Act {env.state.run.act}, day {env.state.run.day}, HP {env.state.run.hp} of {env.state.run.maxHp}.
-          </p>
+          <Replaces>
+            <Words text={`A new run throws away the one you're on: Act ${env.state.run.act}, day ${env.state.run.day}, HP ${env.state.run.hp} of ${env.state.run.maxHp}.${costs === null ? "" : ` ${costs}`}`} />
+          </Replaces>
         )}
+        {/* A saved run this build can't open is still in the slot, and the new run takes its place (the hosted phone build,
+            2026-12-20: NEW RUN over one gave no warning). */}
+        {snap.save.kind === "stale" && <Replaces>A new run throws away your saved one, which this version can't open.</Replaces>}
         {variants.length > 1 && (
           <div role="radiogroup" aria-label="Game version" data-region="variants" className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
             {variants.map((v) => (
@@ -82,18 +101,21 @@ export function NewRun() {
             ))}
           </div>
         )}
-        <button type="button" data-control="regular" className="spot-fill" style={{ ...option, borderColor: "var(--spot)" }} onClick={() => store.newRun("regular")}>
+        <button type="button" data-control="regular" className={lit("regular").className} style={{ ...option, ...lit("regular").style }} onClick={() => store.newRun("regular")}>
           REGULAR
+          <Tally n={snap.past.streaks.regular.now} />
         </button>
         <div className="row" style={{ gap: 10, alignItems: "stretch", flexWrap: "nowrap" }}>
-          <button type="button" {...hard} data-control="hard" style={{ ...option, flex: 1 }} onClick={() => store.newRun("hard")}>
+          <button type="button" {...hard} data-control="hard" className={lit("hard").className} style={{ ...option, flex: 1, ...lit("hard").style }} onClick={() => store.newRun("hard")}>
             HARD
+            <Tally n={snap.past.streaks.hard.now} />
           </button>
           {/* "?" and not RULES: the variants' two buttons took NEW RUN to 41 words, over its 40 (words.ts RUN_TARGETS). */}
-          <a href={DIFFICULTY_HREF} target="_blank" rel="noreferrer" className="link" aria-label="The difficulty page" title="The wiki's difficulty page" style={{ fontSize: "var(--fs-lg)", display: "flex", alignItems: "center", padding: "0 10px" }}>
-            ? ↗
-          </a>
+          <button type="button" data-control="hard-rules" aria-label="What Hard changes" onClick={() => openWiki("t:hard")} style={{ flex: "none" }}>
+            ?
+          </button>
         </div>
+        <Folder />
         {/* Once, before this profile's first run, where the page records (docs/yard/site/DESIGN.md 4.4; BUILD-WORDS W10). */}
         {/* Its room is kept on later visits, hidden, so the buttons stand where they stood: the words build's screen look
             (2026-12-09) found every button 60 px higher on the second visit, the same click landing on the start row. */}
@@ -108,6 +130,6 @@ export function NewRun() {
           BACK
         </button>
       </div>
-    </TitleBackdrop>
+    </NightCover>
   );
 }

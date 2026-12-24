@@ -1,8 +1,9 @@
 // Building and running examples. Unit: protocol (U7).
 
-import type { Game } from "../rules.ts";
+import type { Game, Sim } from "../rules.ts";
 import type { ForcedRoll, GameState, RunState } from "../state.ts";
 import { SCHEMA } from "../state.ts";
+import { cloneState } from "../engine/clone.ts";
 import type { EventBlock, LogEntry } from "../events.ts";
 import type { Action } from "../actions.ts";
 import type { CardUid } from "../ids.ts";
@@ -16,6 +17,8 @@ import { startEncounter } from "../engine/encounter.ts";
 import { actionKey, finishEndedEncounters, legalAction, step } from "../engine/step.ts";
 import { payloadForecast } from "../engine/forecast.ts";
 import { initialRun } from "../run/new-run.ts";
+import { ensureMap, mapRulesOf, playSceneAct, standOnStop } from "../run/map.ts";
+import { createLog } from "../engine/log.ts";
 import { foldEventsUntilLast, projectView } from "../view.ts";
 import { statusTableOf } from "../statuses.ts";
 import { observe } from "../observe.ts";
@@ -43,6 +46,12 @@ export type ExampleReport = {
   readonly events: readonly EventBlock[];
 };
 
+/** The game for the start of an example whose enemies have been in the room a turn (`ExampleSetup.acting`). */
+export function alreadyActing(game: Game): Game {
+  const { firstInWait: _waits, ...tuning } = game.content.tuning;
+  return { ...game, content: { ...game.content, tuning } };
+}
+
 /**
  * The example's starting state: initialRun with the setup's deck (each card at its `tier` where given), HP, gold,
  * relics and flags; forced rolls from `shuffles` (rngKeys.shuffle(enc, i+1)), `picks` (rngKeys.statedIntent), `coins`
@@ -60,8 +69,10 @@ export function buildExampleState(game: Game, setup: ExampleSetup): GameState {
   const enc = encounterKey(setup.case, street);
 
   const forced: Partial<Record<RngKey, ForcedRoll>> = {};
+  // The case's own cards (CaseDef `shuffledIn`) are made after the deck's, and lie under the stated order of the first draw pile.
+  const lent = (def.shuffledIn ?? []).map((_, i) => (setup.deck.length + i + 1) as CardUid);
   setup.shuffles.forEach((order, i) => {
-    forced[rngKeys.shuffle(enc, i + 1)] = { forced: "order", uids: order.map((l) => cardLabel(labels, l)) };
+    forced[rngKeys.shuffle(enc, i + 1)] = { forced: "order", uids: [...order.map((l) => cardLabel(labels, l)), ...(i === 0 ? lent : [])] };
   });
   for (const pick of setup.picks) {
     const who = pick.actor === "scene" ? ({ actor: "scene" } as const) : ({ actor: "enemy", uid: enemyLabel(labels, pick.actor) } as const);
@@ -93,7 +104,7 @@ export function buildExampleState(game: Game, setup: ExampleSetup): GameState {
 
   if (setup.kit !== undefined) run.kit = setup.kit.map((f) => ({ ...f, from: "carried" as const, elite: false }));
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
-  const sim = { game, state, log: quietLog };
+  const sim = { game: setup.acting === true ? alreadyActing(game) : game, state, log: quietLog };
   startEncounter(sim, { caseId: setup.case, soured: false, street });
   finishEndedEncounters(sim);
   return state;
@@ -113,7 +124,10 @@ function placeRun(game: Game, run: RunState, act: ActNo, mech: Readonly<Record<M
   if (Object.keys(next).length > 0) run.mech = next;
 }
 
-function toAction(labels: Labels, a: ExampleAction | MechAction): Action {
+/** A module action the step takes (MechAction `hub`, `choose`); `stop` and `scene` are played beside it (`betweenFights`). */
+type StepMechAction = Exclude<MechAction, { readonly do: "stop" | "scene" }>;
+
+function toAction(labels: Labels, a: ExampleAction | StepMechAction): Action {
   switch (a.do) {
     case "play":
       return { t: "play", card: cardLabel(labels, a.card), target: a.target === null ? null : enemyLabel(labels, a.target) };
@@ -126,6 +140,33 @@ function toAction(labels: Labels, a: ExampleAction | MechAction): Action {
     case "choose":
       return { t: "chooseCard", card: cardLabel(labels, a.card) };
   }
+}
+
+/**
+ * A move of an example between fights that is no action of the step (MechAction `stop`, `scene`; last-train A1): played on
+ * a copy as the run's own path plays it (run/map.ts `standOnStop`, `playSceneAct`), its events logged in a block of the
+ * day as a board action's are, and a fight it starts settled as the step settles one. What was wrong instead, as text.
+ */
+function betweenFights(game: Game, state: GameState, a: Extract<MechAction, { readonly do: "stop" | "scene" }>): { readonly state: GameState; readonly events: readonly EventBlock[] } | string {
+  const screen = state.screen.screen;
+  if (screen === "encounter" || screen === "over") return `${a.do} plays between fights, and the run is on the ${screen} screen`;
+  if (a.do === "stop" && state.run.lastEncounter?.result !== "victory") return "stop plays after the example's fight is won";
+  const rules = mapRulesOf(game);
+  if (rules === null) return `${a.do} needs a run on a map, and the game has none`;
+  const scene = a.do === "scene" ? (rules.scenes ?? []).find((x) => x.id === a.id) : undefined;
+  if (a.do === "scene" && scene === undefined) return `the map has no row scene ${a.id}`;
+  if (scene !== undefined && scene.act !== state.run.act) return `the row scene ${scene.id} plays in act ${scene.act}, and the run is in act ${state.run.act}`;
+  const sim: Sim = { game, state: cloneState(state), log: createLog(true) };
+  sim.log.open("day", a.do);
+  if (a.do === "stop") standOnStop(sim, a.kind);
+  else if (scene !== undefined) {
+    // It shows as it plays, until the next action (MapState.scenes), as on the day its row is reached.
+    ensureMap(sim).scenes = [scene.id];
+    playSceneAct(sim, scene);
+  }
+  sim.log.close();
+  finishEndedEncounters(sim);
+  return { state: sim.state, events: sim.log.take() };
 }
 
 // ---------------------------------------------------------------------------
@@ -198,10 +239,19 @@ function failsMechCheck(game: Game, check: MechCheck, state: GameState, labels: 
     }
     case "can": {
       // Legal as the step judges it: listed, or a scry's answer or an end of the turn the module takes off its menu.
+      if (check.do.do === "stop" || check.do.do === "scene") return `can judges an action the step takes, and ${check.do.do} is played beside it`;
       const key = actionKey(toAction(labels, check.do));
       const legal = legalAction(game, state, key) !== null;
       return differs(`can ${key} ${legal}`, `can ${key} ${check.is}`);
     }
+    case "offered": {
+      // The page's list of the modules' offers (observe's `hub`), on whatever screen lists them.
+      const screen = observe(game, state).screen;
+      const names = screen.view === "board" || screen.view === "reward" ? (screen.hub ?? []).map((h) => h.name) : [];
+      return differs(`offered [${names.join(", ")}]`, `offered [${check.are.join(", ")}]`);
+    }
+    case "inDeck":
+      return differs(`inDeck ${check.card} ${state.run.deck[cardLabel(labels, check.card)] !== undefined}`, `inDeck ${check.card} ${check.is}`);
   }
   if (state.screen.screen !== "encounter") return "no encounter";
   const es = encSim({ game, state, log: quietLog });
@@ -256,17 +306,27 @@ export function runExample(game: Game, example: ModuleExample): ExampleReport {
     const s = example.script[at]!;
     try {
       if ("act" in s) {
-        const action = toAction(labels, s.act);
-        const result = step(game, state, action);
-        if (!result.ok) {
-          const why = result.rejected.reason === "illegal" ? `rejected ${result.rejected.key}` : "rejected: the run is over";
-          failures.push({ at, check: null, actual: why });
-          return report();
+        let next: { readonly state: GameState; readonly events: readonly EventBlock[] };
+        if (s.act.do === "stop" || s.act.do === "scene") {
+          const moved = betweenFights(game, state, s.act);
+          if (typeof moved === "string") {
+            failures.push({ at, check: null, actual: moved });
+            return report();
+          }
+          next = moved;
+        } else {
+          const result = step(game, state, toAction(labels, s.act));
+          if (!result.ok) {
+            const why = result.rejected.reason === "illegal" ? `rejected ${result.rejected.key}` : "rejected: the run is over";
+            failures.push({ at, check: null, actual: why });
+            return report();
+          }
+          next = result;
         }
         prior = state;
-        state = result.state;
-        lastEvents = result.events;
-        events.push(...result.events);
+        state = next.state;
+        lastEvents = next.events;
+        events.push(...next.events);
       } else if ("expect" in s) {
         const view = projectView(state);
         // Only some checks need what the player sees.

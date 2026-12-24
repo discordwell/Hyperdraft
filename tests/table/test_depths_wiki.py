@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 from src.cards.depths.fleets import CARDS, FLEETS, KEYWORDS
 from src.engine import depths_core as C
@@ -23,8 +24,9 @@ def test_the_wiki_is_whole_and_says_what_the_board_says():
     page = wiki.build()
     assert proof_faults(page) == []
     assert {c.key.name for c in page.cards} == set(CARDS)
-    terms = client_source("games/depths/terms.json")
-    assert json.loads(terms) == dict(KEYWORDS.values())
+    terms, words = (json.loads(client_source(f"games/depths/{name}.json")) for name in ("terms", "words"))
+    assert terms == dict(KEYWORDS.values())
+    assert {**words, **terms} == {g.term: g.sentence for g in page.glossary}, "a word touched on the board says what it says here"
 
 
 def test_dark_and_seen_as_the_wiki_tells_it():
@@ -162,6 +164,18 @@ def test_guarding_as_the_wiki_tells_it():
     assert {m.kind for m in C.moves(s)} == {"look", "let"}
     C.do(s, Move("look", targets=("Stalker",)))
     assert "guard" in {m.kind for m in C.moves(s)}
+    s = sea({"Old Campaigner": MID}, {"Bathyscaphe": MID})
+    s.boats["f0"].loaded = s.boats["f1"].loaded = False
+    for boat in ("Old Campaigner", "Bathyscaphe"):
+        s.find(s.boats[boat])
+    fired = s.copy()
+    had = s.sides[0].torpedoes = fired.sides[0].torpedoes = 0
+    C.do(fired, Move("fire", "Old Campaigner", ("Bathyscaphe",)))
+    assert fired.sides[0].torpedoes == had + 1 and fired.shot is None, "it has no power to fire back with: nobody is asked"
+    s.active, s.boats["Shadow Vector"] = 1, C.Boat("Shadow Vector", CARDS["Shadow Vector"], 1, MID)
+    C.do(s, Move("fire", "Shadow Vector", ("Old Campaigner",)))
+    C.do(s, Move("guard", "Old Campaigner", ("Shadow Vector",)))
+    assert s.boats["Shadow Vector"].damage == CARDS["Old Campaigner"].power and s.sides[0].torpedoes == had
 
 
 def test_winning_as_the_wiki_tells_it():
@@ -172,9 +186,14 @@ def test_winning_as_the_wiki_tells_it():
     assert kinds(s, "f0") == {"dive", "rise"}
     s.find(s.boats["f1"])
     assert fires(s, "f0") == {"f1"}
-    C.do(s, Move("fire", "f0", ("f1",)))
+    at_once = s.copy()
+    C.do(at_once, Move("fire", "f0", ("f1",)))
+    assert at_once.winner == 0, "it is lost whatever f1 fires back: nobody is asked"
+    s.put(1, CARDS["Deep Lurker"], MID, "Deep Lurker")
+    s.find(s.boats["Deep Lurker"])
+    C.do(s, Move("fire", "f0", ("Deep Lurker",)))
     C.do(s, Move("guard", "f1", ("f0",)))
-    assert s.winner == 0 and all(s.boats[f].left <= 0 for f in C.FLAG_IDS)
+    assert s.winner == 0 and s.boats["f1"].left <= 0 < s.boats["f0"].left, "the shot that ends the match is the last"
 
 
 def test_the_start_as_the_wiki_tells_it():
@@ -183,6 +202,18 @@ def test_the_start_as_the_wiki_tells_it():
     assert (len(first.hand), len(second.hand)) == (C.HAND + 1, C.HAND + C.SECOND_CARDS), "the first has drawn for its turn"
     assert (second.torpedoes, second.sonar) == (C.SECOND_TORPEDOES, C.SECOND_SONAR)
     assert {len(f.cards) for f in FLEETS.values()} == {wiki.constants()["DECK"]}
+
+
+def test_the_signs_as_the_wiki_tells_it():
+    """Every sign the table can draw is explained, and none that it cannot."""
+    source, page = client_source("games/depths/signs.tsx"), wiki.build()
+    table = source[source.index("export const SIGNS"):]
+    drawn = re.findall(r"^  (\w+): \(", table[:table.index("\n};")], re.M)
+    told = " ".join(next(s for s in page.manual if s.id == "signs").paragraphs)
+    assert sorted(set(re.findall(r"\{(\w+)", told))) == sorted(drawn)
+    assert re.findall(r"\{pennant:(\d)\}(\w+)", told) == [(str(d), name) for d, name in enumerate(C.DEPTH_NAMES) if d]
+    links = {word.lower() for g in page.glossary for word in g.term.split()}
+    assert not links & set(drawn), "the page makes a link of each of its words, also in the middle of a sign's name"
 
 
 def test_the_words_on_boats_as_the_wiki_tells_it():

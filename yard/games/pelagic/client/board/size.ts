@@ -1,0 +1,44 @@
+// How big each animal is in the water, in the stage's units, from its own drawing's proportions: about one weight of
+// body for every follower and kin, more for Maren, a hunter and a boss, so none is lost beside another.
+
+import { subjectOf } from "../../skin/cast.ts";
+import { eyeOf, profile } from "../../skin/profile.ts";
+
+export type Size = { readonly w: number; readonly h: number };
+export type Role = "maren" | "fish" | "kin" | "hunter" | "boss";
+
+/** Each role's body (the square root of its drawing's box) and the most it may be across and high. */
+const BODY: Readonly<Record<Role, { readonly body: number; readonly w: number; readonly h: number }>> = {
+  maren: { body: 252, w: 280, h: 244 },
+  fish: { body: 97, w: 156, h: 100 },
+  kin: { body: 93, w: 160, h: 106 },
+  hunter: { body: 238, w: 384, h: 220 },
+  boss: { body: 268, w: 410, h: 246 },
+};
+
+/** Those whose drawing is not all body: Broadbill's sword is as long again as he is, and Glim's lamp stands off her. */
+const OF_THEIR_OWN: Readonly<Record<string, Partial<Record<Role, (typeof BODY)[Role]>>>> = {
+  broadbill: { boss: { body: 330, w: 560, h: 246 } },
+  glim: { boss: { body: 330, w: 410, h: 276 } },
+};
+
+const known = new Map<string, Size>();
+
+export function sizeOf(art: string, role: Role): Size {
+  const key = `${role}/${art}`;
+  let size = known.get(key);
+  if (size === undefined) {
+    const subject = subjectOf(art);
+    const { w, h } = subject === null ? { w: 2, h: 1 } : profile(subject.id, "blue", true);
+    const b = OF_THEIR_OWN[subject?.id ?? ""]?.[role] ?? BODY[role];
+    const k = Math.min(b.body / Math.sqrt(w * h), b.w / w, b.h / h);
+    known.set(key, (size = { w: w * k, h: h * k }));
+  }
+  return size;
+}
+
+/** Where an animal's near eye is on its drawing, from its middle in its own widths and heights, and how big; null: none is seen. */
+export const eyeAt = (art: string): { readonly x: number; readonly y: number; readonly r: number } | null => {
+  const subject = subjectOf(art);
+  return subject === null ? null : eyeOf(subject.id);
+};

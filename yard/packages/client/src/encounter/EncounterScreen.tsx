@@ -19,12 +19,18 @@ import { EncounterTeach, TEACH_CSS } from "../run/teach/Teach.tsx";
 import { CaseBand } from "./CaseBand.tsx";
 import { ChoiceBanner } from "./ChoiceBanner.tsx";
 import { FirstFightDemo } from "./Demo.tsx";
+import { Lessons } from "./Lessons.tsx";
 import { dragOf, parkedAt } from "./drag.ts";
+import { handPlaces } from "./hand-places.ts";
 import { AimLayer } from "./AimLayer.tsx";
 import { DragLayer } from "./DragLayer.tsx";
 import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
+import { RoomTake } from "./RoomTake.tsx";
+import { FaceUp } from "./FaceUp.tsx";
+import { Favors } from "./Favors.tsx";
 import { FxLayer } from "./fx/FxLayer.tsx";
 import { fxOf } from "./fx/fx.ts";
+import { PhoneHand } from "./PhoneHand.tsx";
 import { Hand } from "./Hand.tsx";
 import { InPlayRail } from "./InPlayRail.tsx";
 import { LabelLayer } from "./LabelLayer.tsx";
@@ -38,10 +44,12 @@ import type { ScreenPlan } from "./plan.ts";
 import { heartOf } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryPanel } from "./ScryPanel.tsx";
+import { SaysLine } from "./Says.tsx";
+import { Tune } from "./Tune.tsx";
 import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
-import { aimOf, clearTags, hpCuts, playAfter, statusGhosts } from "./targeting.ts";
+import { aimOf, clearTags, hpCuts, playAfter, sentOff, statusGhosts } from "./targeting.ts";
 import { WayChips, sceneIntent } from "./WayChips.tsx";
 import { comingRewrites } from "./band.ts";
 
@@ -80,48 +88,57 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   // VERIFY-client defect 9): every plate showed its cut and none looked focused.
   const shownOptions = snap.aiming !== null ? options.filter((o) => o.target === aim.focus) : dragging?.target != null ? options.filter((o) => o.target === dragging.target) : options;
   const cuts = hpCuts(settled ? session : null, shownOptions);
+  const off = sentOff(settled ? session : null, shownOptions);
   // Regression (2026-12-03, VERIFY-client defect 14): the play preview drew the HP cut but no ghost status chip.
   const ghosts = statusGhosts(settled ? session : null, shownOptions);
   const clears = clearTags(settled ? session : null, shownOptions, m?.pv.enemies ?? []);
   const playKey = dragging?.target != null ? (options.find((o) => o.target === dragging.target)?.key ?? null) : options.length === 1 ? options[0]!.key : snap.aiming !== null && aim.focus !== null ? (aim.keys.get(aim.focus) ?? null) : null;
   const after = settled ? playAfter(session, playKey) : null;
   // A dragged card that names a target stands lifted in its place over the stage (AimLayer's line runs from it).
-  const parked = m !== null && dragging !== null ? parkedAt(m, dragging, options, snap.staging.spend) : null;
+  const parked = m !== null && dragging !== null ? parkedAt(m, dragging, options, snap.staging.spend, handPlaces(store).of(m)) : null;
   const reducedMotion = motionLevel(snap.settings.motion, reduced) === "off";
   const roomIntent = m === null ? null : roomIntentOf(snap, m.enc);
   const scene: StageScene | null = useMemo(
-    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, stage: snap.stage, roomIntent })),
-    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, m?.augie.pose, snap.stage, reducedMotion, roomIntent],
+    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, lying: m.lying, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, stage: snap.stage, roomIntent, intents: snap.intents })),
+    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, m?.augie.pose, snap.stage, reducedMotion, roomIntent, snap.intents],
   );
   if (m === null || scene === null) return null;
   const spendable = store.spendable();
   return (
     <div data-region="encounter" className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
-      <StageCanvas key={snap.session} rect={m.layout.backdrop} scale={props.frame.scale} scene={scene} />
+      <StageCanvas key={snap.session} rect={m.layout.backdrop} scale={props.frame.scale} form={props.frame.form} scene={scene} />
       {/* The band the figures act in: no drawing of its own, the region a dropped card plays in. */}
       <div data-region="stage" aria-hidden="true" style={at(m.layout.stage, { pointerEvents: "none" })} />
-      <RunBar fight style={at(m.layout.runBar)} />
+      {/* On a phone the bar stands over the strip's chips and their tap pads, which reach up into it (verify r1: a
+          waiting foe's chip took the taps meant for Deck and Log, the case band's took Relics'). */}
+      <RunBar fight compact={m.layout.phone === true} style={at(m.layout.runBar, m.layout.phone === true ? { zIndex: "var(--z-preview)" } : undefined)} />
       <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, sceneIntent(m, plan, snap.intents), snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
       <InPlayRail m={m} />
+      <Favors m={m} />
       <Standers m={m} reduced={reducedMotion} />
+      <FaceUp m={m} />
       {/* Under the plates and chips, so the line never hides a number it crosses. */}
       {settled && <AimLayer m={m} options={options} aim={aim} drag={dragging} parked={parked} />}
       <SceneChips m={m} plan={plan} reduced={reducedMotion} />
       <EnemyHits m={m} aim={aim} reduced={reducedMotion} />
-      <Enemies m={m} aim={aim} cut={cuts} ghostChips={ghosts} clears={clears} plan={plan} reduced={reducedMotion} />
+      {settled && dragging === null && <RoomTake m={m} />}
+      <Enemies m={m} aim={aim} cut={cuts} off={off} ghostChips={ghosts} clears={clears} plan={plan} reduced={reducedMotion} />
       {/* After the enemies, so the page reads and Tab reaches them in the order they act: the room, the wave, who a spend brings. */}
       <WayChips m={m} plan={plan} reduced={reducedMotion} />
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
       <LineBubble m={m} />
+      <SaysLine m={m} />
+      <Tune m={m} reduced={reducedMotion} />
       <div data-region="bottom" style={at(m.layout.bottom, { pointerEvents: "none" })} />
       <LeftColumn m={m} after={after} reduced={reducedMotion} />
-      <Hand m={m} />
+      {m.layout.phone === true ? <PhoneHand m={m} /> : <Hand m={m} />}
       <SpendClip m={m} plan={plan?.plan ?? null} after={after} reduced={reducedMotion} />
       <ScryPanel m={m} />
       <ChoiceBanner m={m} />
       <FxLayer act={m.act} />
       <FirstFightDemo m={m} reduced={reducedMotion} />
+      <Lessons m={m} reduced={reducedMotion} />
       <DragLayer m={m} spendable={spendable} parked={parked} reduced={reducedMotion} />
       {snap.inspect !== null && <EncounterInspect m={m} target={snap.inspect} />}
       <EncounterTeach m={m} />

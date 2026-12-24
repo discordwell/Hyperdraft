@@ -175,6 +175,12 @@ class Drafter:
         self.tags = Tags()
         self.seen: dict[str, float] = {c: 0.0 for c in COLORS}     # how good each colour is that is still coming round
 
+    def copied(self) -> "Drafter":
+        other = Drafter(0, 0.0, self.eye)
+        other.taste, other.pool, other.seen = self.taste, self.pool[:], dict(self.seen)
+        other.tags.gives, other.tags.wants = dict(self.tags.gives), dict(self.tags.wants)
+        return other
+
     def depth(self) -> dict[str, float]:
         out = {c: 0.0 for c in COLORS}
         for n in self.pool:
@@ -205,17 +211,21 @@ class Drafter:
             v -= 0.3 * max(0, late - 3) if c.mv >= 5 else 0.0
         return v
 
-    def choose(self, pack: Sequence[str], take: int, part: float, number: int) -> list[str]:
-        depth = self.depth()
-        best = max(PAIRS, key=lambda p: (depth[p[0]] + depth[p[1]] + 0.6 * sum(max(0, self.eye.worth[n] - 2) for n in self.pool
+    def leaning(self, depth: dict[str, float]) -> tuple[str, str]:
+        """The two colours it is in, the deeper one first."""
+        pair = max(PAIRS, key=lambda p: (depth[p[0]] + depth[p[1]] + 0.6 * sum(max(0, self.eye.worth[n] - 2) for n in self.pool
                                          if len(COLOURS[n]) == 2 and set(COLOURS[n]) == set(p)), p))
-        best = tuple(sorted(best, key=lambda c: -depth[c]))
-        out = []
-        left = list(pack)
-        for _ in range(min(take, len(left))):
-            pick = max(left, key=lambda n: (self.worth(n, depth, best, part), n))
-            left.remove(pick)
-            out.append(pick)
+        return (pair[0], pair[1]) if depth[pair[0]] >= depth[pair[1]] else (pair[1], pair[0])
+
+    def liking(self, pack: Sequence[str], part: float) -> dict[str, float]:
+        """What each card of a pack is worth to it now."""
+        depth = self.depth()
+        best = self.leaning(depth)
+        return {n: self.worth(n, depth, best, part) for n in pack}
+
+    def choose(self, pack: Sequence[str], take: int, part: float, number: int) -> list[str]:
+        likes = self.liking(pack, part)
+        out = sorted(pack, key=lambda n: (likes[n], n), reverse=True)[:take]
         if number:                          # what others let through says what they are not taking
             for n in pack:
                 for c in COLOURS[n]:

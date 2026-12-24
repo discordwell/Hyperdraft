@@ -14,7 +14,7 @@
 // `BeastSound`. This file is pure: the client imports it, and the report reads it through table.ts.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { Beat, BedAt, PageKind } from "../../../packages/shell/src/game.ts";
+import type { Beat, BedAt, PageKind, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../content/keys.ts";
 import type { DareEvent } from "../mechanics/dare/index.ts";
@@ -32,10 +32,10 @@ export const SOUNDS = [
   // The cage's bars
   "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // The door, and a thing caged
-  "door.shut", "door.held", "door.burst", "door.locked", "cell.head",
+  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "cell.head",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
-  "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle",
+  "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
   // Prize money and dares
   "cash.register", "cash.double", "coins.in", "coins.out", "dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat",
   // His body
@@ -72,6 +72,12 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   mech: "picked",
   arrived: "picked",
   defeated: "picked",
+  // Nobody of this game gets up again.
+  stoodUp: "silent",
+  keptOut: "silent",
+  moved: "silent",
+  favor: "silent",
+  answered: "silent",
   encounterStarted: ["fight.start"],
   encounterEnded: "picked",
   runEnded: "picked",
@@ -120,6 +126,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   pieceRefused: "silent",
   leadArrived: "silent",
   leadGone: "silent",
+  relicWorn: "silent",
 };
 
 /**
@@ -135,7 +142,11 @@ type ModuleSounds<E extends string, S> = { readonly [K in E]: S } & { readonly [
  */
 export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   ran: "thing.runs",
-  shut: "door.shut",
+  // A thing's own rule at work (mechanics/cage/foes): so far each of them is one getting out of the cage.
+  sign: "thing.runs",
+  // Heard as the door hits, 0.3 s on, on the cue its cell falls shut by (`slam`). It was heard as he set off for the door
+  // (2026-12-22).
+  shut: null,
   held: "door.held",
   burst: "door.burst",
   locked: "door.locked",
@@ -153,9 +164,18 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   megaphone: "show.megaphone",
   louder: "show.louder",
   taken: "bars.taken",
-  broken: "bars.broken",
+  // A4 r3 (the integrator; LN704): a thing getting out breaks bars with its hit, where a burst took every bar at once.
+  breaks: "bars.broken",
+  // A4 r3 (cage/field.ts): the antimemetic field takes a card from his hand, heard as a discard.
+  field: "card.discard",
+  // The deals' (cage/deals.ts): the cards that come back are heard as they are dealt, and one gone for good as it is played.
+  back: null,
+  gone: null,
+  // The ones asleep in the cage, up at once.
+  woken: "thing.found",
   paid: "cash.register",
   paidMixed: "cash.double",
+  paidRungs: "cash.register",
   // A card word that did nothing: a dud.
   idle: "ui.dud",
   // The trophies that gain Hype are the crowd as any Hype is; the ones that change the noise each have their own.
@@ -170,12 +190,44 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   earplugs: "show.muffled",
   megaphoneHit: "megaphone.blast",
   spareKey: "keys.jingle",
+  // A4 r1 (the fixer): a room's optional step done is the crowd's cheer; what it pays is heard as its own event (a heal,
+  // prize money, a card to pick).
+  step: "crowd.wild",
+  // A4 r3 (the act-three author; mechanics/cage/gate.ts): the Doorman's keys as he unlocks his own cell; going into
+  // SCP-3125's room, the script's lines and the spiders fading are heard as their own beats (the arrival, the captions).
+  unlocked: "keys.jingle",
+  // A4 r3 (the act-one author; LN703): SCP-173 kept still by a look loses its move, as a prize's thing does, and so does
+  // SCP-035 as it falls off somebody; SCP-096 looked at comes at him.
+  watched: "thing.prized", fell: "thing.prized",
+  faced: "thing.lunge",
+  entered: null,
+  script: null,
+  derealized: null,
+  // The Hard tuning (2026-12-22): the Doorman's door swinging back on him; the Fright it and a cell give him is heard as
+  // Fright landing.
+  swung: "door.held",
+  allOne: null,
+  // 2026-12-22: a key hung on his ring is one small clink, and one turned is the whole ring.
+  keyHung: "keys.clink",
+  keyTurned: "keys.jingle",
 };
+
+/**
+ * What the door sounds like as it hits, as big as the slam is drawn (client/skin/foe-bodies.ts `slamOf`): 0 for a door on
+ * one thing, 1 on five or more. The door itself falls lower the more it shuts on, and from two things up the floor
+ * under it is heard too, louder with each (the coordinator, 2026-12-22: the slam climbs in sound as it does in size).
+ */
+export function slam(force: number): readonly (SoundAsk & { readonly sound: BeastSound })[] {
+  const door = { sound: "door.shut", rate: 1 - 0.2 * force, dip: 3 + 6 * force } as const;
+  return force === 0 ? [door] : [door, { sound: "door.quake", rate: 1.15 - 0.3 * force, gain: 10 * (force - 1) }];
+}
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */
 export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
   taken: "dare.drumroll",
   won: "dare.won",
+  // The bars a won dare keeps for the next fight.
+  ahead: "bars.up",
   lost: "dare.lost",
   owed: "dare.lost",
   last: "dare.lost",
@@ -217,9 +269,10 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
       return e.amount > 0 && through <= 0 ? "hit.blocked" : "hit.beast";
     }
     case "hp":
-      // A thing's Fright is the cage's loss of its nerve (LN36): every one lands as a fright. His own losses are heard
+      // A thing's Fright is the cage's loss of its nerve (LN36): every one lands as a fright, and nerve it came in without
+      // (mechanics/cage/port.ts `nerveGone`) is none. His own losses are heard
       // through what took them (a hit, a held door, a forfeit); a thing's nerve given back through the burst or the calm.
-      if (e.unit.unit === "enemy") return e.delta < 0 ? "fright.land" : null;
+      if (e.unit.unit === "enemy") return e.delta < 0 && e.cause === "bleeding" ? "fright.land" : null;
       return e.cause === "heal" && e.delta > 0 ? "heal" : null;
     case "block":
       return e.unit.unit === "player" && e.delta > 0 ? "block.up" : null;

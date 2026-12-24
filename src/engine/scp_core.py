@@ -17,7 +17,7 @@ The rules in one breath:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional, Sequence
 
 from src.engine import faults
 
@@ -30,12 +30,12 @@ WALL, SHOT, ALARM = "wall", "shot", "alarm"  # what a closed door does to thieve
 ACTIONS = [4, 3]
 GAIN = 2
 START_MONEY = 5
-START_HAND = [5, 6]  # the guards go first, and the thieves live by their hand
+START_HAND = 5
 HAND_LIMIT = 6
 CELLS = 4  # places 1..CELLS; place 0 is the office
 OFFICE = 0
 DOORS_EACH = 3
-TARGET = [6, 8]
+TARGET = [6, 9]
 LIE_BURNS = 1  # and one more for each heat
 MOST_HEAT = 5  # on one laid card
 BAIL = 2  # what the Hostile Benefactor takes for each card a lie would burn
@@ -92,19 +92,35 @@ def book(card: Card) -> Card:
 class Cell:
     __slots__ = ("card", "heat", "doors", "laid", "moved")
 
+    card: int
+    heat: int
+    doors: list[int]
+    laid: int
+    moved: int
+
     def __init__(self, card: int = -1, heat: int = 0, doors: Iterable[int] = (), laid: int = -1, moved: int = -1):
         self.card, self.heat, self.doors, self.laid, self.moved = card, heat, list(doors), laid, moved
 
     def clone(self) -> "Cell":
-        c = Cell.__new__(Cell)
-        c.card, c.heat, c.doors, c.laid, c.moved = self.card, self.heat, self.doors[:], self.laid, self.moved
-        return c
+        return Cell(self.card, self.heat, self.doors, self.laid, self.moved)
 
 
 class Run:
     """A break-in under way. ``path`` is its doors, the first met first; ``at`` the one they stand before."""
 
     __slots__ = ("place", "path", "at", "heat", "met", "purse", "passed_by", "trapped", "dark", "called", "asked")
+
+    place: int
+    path: list[int]
+    at: int
+    heat: int
+    met: int
+    purse: int
+    passed_by: list[int]
+    trapped: bool
+    dark: bool
+    called: bool
+    asked: bool
 
     def __init__(self, place: int, path: list[int]):
         self.place, self.path = place, path
@@ -119,8 +135,8 @@ class Run:
         self.asked = False
 
     def clone(self) -> "Run":
-        r = Run.__new__(Run)
-        r.place, r.path, r.at, r.heat, r.met, r.purse = self.place, self.path[:], self.at, self.heat, self.met, self.purse
+        r = Run(self.place, self.path[:])
+        r.at, r.heat, r.met, r.purse = self.at, self.heat, self.met, self.purse
         r.passed_by, r.trapped, r.dark, r.called, r.asked = self.passed_by[:], self.trapped, self.dark, self.called, self.asked
         return r
 
@@ -130,6 +146,32 @@ class Site:
 
     __slots__ = ("cards", "half", "rng", "turn", "seat", "acts", "money", "score", "hand", "deck", "gone", "won",
                  "cells", "table", "shut", "plus", "marks", "seen", "watch", "run", "asks", "once", "flags", "over", "log")
+
+    cards: tuple[Card, ...]
+    half: int
+    rng: Any  # 64 bits
+    turn: int
+    seat: int
+    acts: int
+    money: list[int]
+    score: list[int]
+    hand: list[list[int]]
+    deck: list[list[int]]
+    gone: list[list[int]]
+    won: list[list[int]]
+    cells: list[Cell]
+    table: list[list[int]]
+    shut: set[int]
+    plus: dict[int, int]
+    marks: set[int]
+    seen: set[int]
+    watch: list[bool]
+    run: Optional[Run]
+    asks: list[tuple]
+    once: set
+    flags: dict[str, int]
+    over: Optional[tuple[int, str]]
+    log: Optional[list[dict[str, Any]]]
 
     # ------------------------------------------------------------------ making and copying
     def clone(self) -> "Site":
@@ -267,6 +309,7 @@ class Site:
         for cell in self.cells:
             if door in cell.doors:
                 cell.doors.remove(door)
+                self.seen.discard(door)
                 self.discard(door)
                 self.tell("wreck", card=door)
 
@@ -422,7 +465,7 @@ class Site:
             return [("drop", c) for c in self.hand[seat]]
         return [("pick", x) for x in self.asks[-1][3]]
 
-    def _targets(self, c: int) -> Optional[list]:
+    def _targets(self, c: int) -> Optional[Sequence]:  # not a list: compiled, a card that tripped (its answer is ()) ended the match
         """What a card may be pointed at when it is played or used; None when it takes no target."""
         f = self.cards[c].on.get("targets")
         return None if f is None else f(self, c)
@@ -833,6 +876,7 @@ class Site:
         if self.seat == THIEVES:
             for d in [d for d in self.shut if "reopens" in self.cards[d].on]:
                 self.shut.remove(d)
+                self.seen.add(d)  # they saw it closed, and know which door it is
         self.start_turn(1 - self.seat)
 
     def start_turn(self, side: int) -> None:
@@ -901,7 +945,7 @@ def deal(guards: tuple[Card, list[Card]], thieves: tuple[Card, list[Card]], seed
     s.plus, s.marks, s.seen, s.watch = {}, set(), set(), [False, False]
     s.run, s.asks, s.once, s.flags, s.over = None, [], set(), {}, None
     for side in (GUARDS, THIEVES):
-        s.draw(side, START_HAND[side])
+        s.draw(side, START_HAND)
         for c, f in s.hook(side, "start"):
             f(s, c)
     s.log = None

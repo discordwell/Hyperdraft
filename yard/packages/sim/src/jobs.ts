@@ -15,6 +15,8 @@ import type { CaseBoard, CaseHarvestJob, CaseReplay, CaseReplayJob } from "./cas
 import type { AnswerJob, AnswerProbe, AskFight, AskJob } from "./fight-asks.ts";
 import { answerJob, askJob } from "./fight-asks.ts";
 import { caseHarvestJob, caseReplayJob } from "./case-bench.ts";
+import type { ArmJob, ArmRow, BoardRun, BoardRunJob } from "./added-cards.ts";
+import { armJob, boardRunJob } from "./added-cards.ts";
 import type { BuildFight, CensusRun, CensusRunsJob, FightBuildsJob } from "./damage-census.ts";
 import { censusRunsJob, fightBuildsJob } from "./damage-census.ts";
 import { benchJob } from "./bench.ts";
@@ -26,6 +28,11 @@ import type { Task, TaskResult } from "./task.ts";
 import type { FightEndsReplay, FightEndsReplayJob, FightEndsRunsJob, FightTurns } from "./fight-ends-read.ts";
 import { fightEndsReplayJob, fightEndsRunsJob } from "./fight-ends-read.ts";
 import { runTask } from "./task.ts";
+import type { DeckRun, DeckScore, DeckScoreJob, DeckStartsJob } from "./deck-score.ts";
+import { deckScore, deckStarts } from "./deck-score.ts";
+import type { CardPriceJob } from "./card-price.ts";
+import { cardPrice } from "./card-price.ts";
+import { readinessJob } from "./readiness.ts";
 
 /** Each kind's input and result. */
 export type JobMap = {
@@ -42,6 +49,8 @@ export type JobMap = {
   spread: [SpreadJob, SpreadRow[]];
   caseHarvest: [CaseHarvestJob, CaseBoard[]];
   caseReplay: [CaseReplayJob, CaseReplay[]];
+  boardRun: [BoardRunJob, BoardRun];
+  armRow: [ArmJob, ArmRow];
   asks: [AskJob, AskFight[]];
   answers: [AnswerJob, AnswerProbe[]];
   censusRuns: [CensusRunsJob, CensusRun[]];
@@ -51,6 +60,10 @@ export type JobMap = {
   frameTake: [FrameTakeJob, Frame[]];
   fightEndsRuns: [FightEndsRunsJob, { readonly seed: number; readonly fights: readonly FightTurns[] }[]];
   fightEndsReplay: [FightEndsReplayJob, FightEndsReplay];
+  deckStarts: [DeckStartsJob, DeckRun];
+  deckScore: [DeckScoreJob, DeckScore & { readonly seconds: number }];
+  cardPrice: [CardPriceJob, Awaited<ReturnType<typeof cardPrice>>];
+  readiness: [DeckScoreJob, Awaited<ReturnType<typeof readinessJob>>];
 };
 
 export type JobKind = keyof JobMap;
@@ -85,6 +98,10 @@ export function runJob(job: Job): Promise<unknown> {
       return caseHarvestJob(job.input);
     case "caseReplay":
       return caseReplayJob(job.input);
+    case "boardRun":
+      return boardRunJob(job.input);
+    case "armRow":
+      return armJob(job.input);
     case "asks":
       return askJob(job.input);
     case "answers":
@@ -103,5 +120,13 @@ export function runJob(job: Job): Promise<unknown> {
       return fightEndsRunsJob(job.input);
     case "fightEndsReplay":
       return fightEndsReplayJob(job.input);
+    case "deckStarts":
+      return deckStarts(job.input);
+    case "deckScore":
+      return deckScore(job.input);
+    case "cardPrice":
+      return cardPrice(job.input);
+    case "readiness":
+      return readinessJob(job.input);
   }
 }

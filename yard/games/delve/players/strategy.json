@@ -1,0 +1,2825 @@
+{
+ "game": "delve-probe",
+ "act": 1,
+ "difficulty": "hard",
+ "lab": {
+  "seeds": [
+   1,
+   2
+  ],
+  "pilot": {
+   "bot": {
+    "bot": "t2",
+    "policy": "games/delve/players/run-policy.json"
+   },
+   "rules": []
+  },
+  "gauntlet": [
+   "delve_a1_ring@70",
+   "delve_fight_2@68",
+   "delve_fight_6@70",
+   "delve_fight_7@70"
+  ]
+ },
+ "uses": [
+  {
+   "card": "delve_rampart",
+   "use": "play",
+   "worth": 8
+  },
+  {
+   "card": "delve_pail",
+   "use": "play",
+   "worth": 7.31
+  },
+  {
+   "card": "delve_fold",
+   "use": "play",
+   "worth": 6.53
+  },
+  {
+   "card": "delve_hurdle",
+   "use": "play",
+   "worth": 6.29
+  },
+  {
+   "card": "delve_shalewall",
+   "use": "play",
+   "worth": 5.29
+  },
+  {
+   "card": "delve_cavein",
+   "use": "play",
+   "worth": 4.92
+  },
+  {
+   "card": "delve_raisecourse",
+   "use": "play",
+   "worth": 3.71
+  },
+  {
+   "card": "delve_penin",
+   "use": "play",
+   "worth": 3.66
+  },
+  {
+   "card": "delve_mallet",
+   "use": "play",
+   "worth": 3.27
+  },
+  {
+   "card": "delve_crust",
+   "use": "play",
+   "worth": 3.22
+  },
+  {
+   "card": "delve_turf",
+   "use": "play",
+   "worth": 2.85
+  },
+  {
+   "card": "delve_cairn",
+   "use": "play",
+   "worth": 2.81
+  },
+  {
+   "card": "delve_moonstone",
+   "use": "play",
+   "worth": 2.11
+  },
+  {
+   "card": "delve_niche",
+   "use": "play",
+   "worth": 2.11
+  },
+  {
+   "card": "delve_grain",
+   "use": "play",
+   "worth": 1.97
+  },
+  {
+   "card": "delve_walling",
+   "use": "play",
+   "worth": 1.96
+  },
+  {
+   "card": "delve_hail",
+   "use": "play",
+   "worth": 1.7
+  },
+  {
+   "card": "delve_shim",
+   "use": "play",
+   "worth": 1.66
+  },
+  {
+   "card": "delve_temper",
+   "use": "play",
+   "worth": 1.64
+  },
+  {
+   "card": "delve_behindwall",
+   "use": "play",
+   "worth": 1.53
+  },
+  {
+   "card": "delve_drill",
+   "use": "play",
+   "worth": 1.38
+  },
+  {
+   "card": "delve_glowworm",
+   "use": "play",
+   "worth": 1.07
+  },
+  {
+   "card": "delve_anvil",
+   "use": "play",
+   "worth": 0.92
+  },
+  {
+   "card": "delve_tailings",
+   "use": "play",
+   "worth": 0.84
+  },
+  {
+   "card": "delve_prop",
+   "use": "play",
+   "worth": 0.81
+  },
+  {
+   "card": "delve_drillline",
+   "use": "play",
+   "worth": 0.72
+  },
+  {
+   "card": "delve_scoring",
+   "use": "play",
+   "worth": 0.53
+  },
+  {
+   "card": "delve_hone",
+   "use": "play",
+   "worth": 0.4
+  },
+  {
+   "card": "delve_holdsplit",
+   "use": "play",
+   "worth": 0.34
+  },
+  {
+   "card": "delve_hatchet",
+   "use": "play",
+   "worth": 0.32
+  },
+  {
+   "card": "delve_behindstones",
+   "use": "play",
+   "worth": 0.29
+  },
+  {
+   "card": "delve_freezethaw",
+   "use": "play",
+   "worth": 0.28
+  },
+  {
+   "card": "delve_rebuild",
+   "use": "play",
+   "worth": 0.19
+  },
+  {
+   "card": "delve_spalling",
+   "use": "play",
+   "worth": 0.18
+  },
+  {
+   "card": "delve_lode",
+   "use": "play",
+   "worth": 0.11
+  },
+  {
+   "card": "delve_spit",
+   "use": "play",
+   "worth": 0.07
+  },
+  {
+   "card": "delve_digin",
+   "use": "play",
+   "worth": 0.06
+  },
+  {
+   "card": "delve_edgeonedge",
+   "use": "play",
+   "worth": 0.04
+  }
+ ],
+ "upgrades": [],
+ "values": [
+  {
+   "card": "delve_rampart",
+   "shell": 8,
+   "best": null,
+   "worth": 8,
+   "seeds": 2
+  },
+  {
+   "card": "delve_pail",
+   "shell": 7.31,
+   "best": null,
+   "worth": 7.31,
+   "seeds": 2
+  },
+  {
+   "card": "delve_fold",
+   "shell": 6.53,
+   "best": null,
+   "worth": 6.53,
+   "seeds": 2
+  },
+  {
+   "card": "delve_hurdle",
+   "shell": 6.29,
+   "best": null,
+   "worth": 6.29,
+   "seeds": 2
+  },
+  {
+   "card": "delve_shalewall",
+   "shell": 5.29,
+   "best": null,
+   "worth": 5.29,
+   "seeds": 2
+  },
+  {
+   "card": "delve_cavein",
+   "shell": 4.92,
+   "best": null,
+   "worth": 4.92,
+   "seeds": 2
+  },
+  {
+   "card": "delve_raisecourse",
+   "shell": 3.71,
+   "best": null,
+   "worth": 3.71,
+   "seeds": 2
+  },
+  {
+   "card": "delve_penin",
+   "shell": 3.66,
+   "best": null,
+   "worth": 3.66,
+   "seeds": 2
+  },
+  {
+   "card": "delve_mallet",
+   "shell": 3.27,
+   "best": null,
+   "worth": 3.27,
+   "seeds": 2
+  },
+  {
+   "card": "delve_crust",
+   "shell": 3.22,
+   "best": null,
+   "worth": 3.22,
+   "seeds": 2
+  },
+  {
+   "card": "delve_turf",
+   "shell": 2.85,
+   "best": null,
+   "worth": 2.85,
+   "seeds": 2
+  },
+  {
+   "card": "delve_cairn",
+   "shell": 2.81,
+   "best": null,
+   "worth": 2.81,
+   "seeds": 2
+  },
+  {
+   "card": "delve_moonstone",
+   "shell": 2.11,
+   "best": null,
+   "worth": 2.11,
+   "seeds": 2
+  },
+  {
+   "card": "delve_niche",
+   "shell": 2.11,
+   "best": null,
+   "worth": 2.11,
+   "seeds": 2
+  },
+  {
+   "card": "delve_grain",
+   "shell": 1.97,
+   "best": null,
+   "worth": 1.97,
+   "seeds": 2
+  },
+  {
+   "card": "delve_walling",
+   "shell": 1.96,
+   "best": null,
+   "worth": 1.96,
+   "seeds": 2
+  },
+  {
+   "card": "delve_hail",
+   "shell": 1.7,
+   "best": null,
+   "worth": 1.7,
+   "seeds": 2
+  },
+  {
+   "card": "delve_shim",
+   "shell": 1.66,
+   "best": null,
+   "worth": 1.66,
+   "seeds": 2
+  },
+  {
+   "card": "delve_temper",
+   "shell": 1.64,
+   "best": null,
+   "worth": 1.64,
+   "seeds": 2
+  },
+  {
+   "card": "delve_behindwall",
+   "shell": 1.53,
+   "best": null,
+   "worth": 1.53,
+   "seeds": 2
+  },
+  {
+   "card": "delve_drill",
+   "shell": 1.38,
+   "best": null,
+   "worth": 1.38,
+   "seeds": 2
+  },
+  {
+   "card": "delve_glowworm",
+   "shell": 1.07,
+   "best": null,
+   "worth": 1.07,
+   "seeds": 2
+  },
+  {
+   "card": "delve_anvil",
+   "shell": 0.92,
+   "best": null,
+   "worth": 0.92,
+   "seeds": 2
+  },
+  {
+   "card": "delve_tailings",
+   "shell": 0.84,
+   "best": null,
+   "worth": 0.84,
+   "seeds": 2
+  },
+  {
+   "card": "delve_prop",
+   "shell": 0.81,
+   "best": null,
+   "worth": 0.81,
+   "seeds": 2
+  },
+  {
+   "card": "delve_drillline",
+   "shell": 0.72,
+   "best": null,
+   "worth": 0.72,
+   "seeds": 2
+  },
+  {
+   "card": "delve_scoring",
+   "shell": 0.53,
+   "best": null,
+   "worth": 0.53,
+   "seeds": 2
+  },
+  {
+   "card": "delve_hone",
+   "shell": 0.4,
+   "best": null,
+   "worth": 0.4,
+   "seeds": 2
+  },
+  {
+   "card": "delve_holdsplit",
+   "shell": 0.34,
+   "best": null,
+   "worth": 0.34,
+   "seeds": 2
+  },
+  {
+   "card": "delve_hatchet",
+   "shell": 0.32,
+   "best": null,
+   "worth": 0.32,
+   "seeds": 2
+  },
+  {
+   "card": "delve_behindstones",
+   "shell": 0.29,
+   "best": null,
+   "worth": 0.29,
+   "seeds": 2
+  },
+  {
+   "card": "delve_freezethaw",
+   "shell": 0.28,
+   "best": null,
+   "worth": 0.28,
+   "seeds": 2
+  },
+  {
+   "card": "delve_rebuild",
+   "shell": 0.19,
+   "best": null,
+   "worth": 0.19,
+   "seeds": 2
+  },
+  {
+   "card": "delve_spalling",
+   "shell": 0.18,
+   "best": null,
+   "worth": 0.18,
+   "seeds": 2
+  },
+  {
+   "card": "delve_lode",
+   "shell": 0.11,
+   "best": null,
+   "worth": 0.11,
+   "seeds": 2
+  },
+  {
+   "card": "delve_spit",
+   "shell": 0.07,
+   "best": null,
+   "worth": 0.07,
+   "seeds": 2
+  },
+  {
+   "card": "delve_digin",
+   "shell": 0.06,
+   "best": null,
+   "worth": 0.06,
+   "seeds": 2
+  },
+  {
+   "card": "delve_edgeonedge",
+   "shell": 0.04,
+   "best": null,
+   "worth": 0.04,
+   "seeds": 2
+  },
+  {
+   "card": "delve_adze",
+   "shell": -0.05,
+   "best": null,
+   "worth": -0.05,
+   "seeds": 2
+  },
+  {
+   "card": "delve_cast",
+   "shell": -0.31,
+   "best": null,
+   "worth": -0.31,
+   "seeds": 2
+  },
+  {
+   "card": "delve_sledge",
+   "shell": -0.35,
+   "best": null,
+   "worth": -0.35,
+   "seeds": 2
+  },
+  {
+   "card": "delve_door",
+   "shell": -0.35,
+   "best": null,
+   "worth": -0.35,
+   "seeds": 2
+  },
+  {
+   "card": "delve_swing",
+   "shell": -0.37,
+   "best": null,
+   "worth": -0.37,
+   "seeds": 2
+  },
+  {
+   "card": "delve_ambush",
+   "shell": -0.39,
+   "best": null,
+   "worth": -0.39,
+   "seeds": 2
+  },
+  {
+   "card": "delve_lightroom",
+   "shell": -0.41,
+   "best": null,
+   "worth": -0.41,
+   "seeds": 2
+  },
+  {
+   "card": "delve_crowbar",
+   "shell": -0.41,
+   "best": null,
+   "worth": -0.41,
+   "seeds": 2
+  },
+  {
+   "card": "delve_guide",
+   "shell": -0.51,
+   "best": null,
+   "worth": -0.51,
+   "seeds": 2
+  },
+  {
+   "card": "delve_standing",
+   "shell": -0.56,
+   "best": null,
+   "worth": -0.56,
+   "seeds": 2
+  },
+  {
+   "card": "delve_findgrain",
+   "shell": -0.65,
+   "best": null,
+   "worth": -0.65,
+   "seeds": 2
+  },
+  {
+   "card": "delve_echo",
+   "shell": -0.65,
+   "best": null,
+   "worth": -0.65,
+   "seeds": 2
+  },
+  {
+   "card": "delve_hammer",
+   "shell": -0.68,
+   "best": null,
+   "worth": -0.68,
+   "seeds": 2
+  },
+  {
+   "card": "delve_runcrack",
+   "shell": -0.69,
+   "best": null,
+   "worth": -0.69,
+   "seeds": 2
+  },
+  {
+   "card": "delve_sap",
+   "shell": -0.79,
+   "best": null,
+   "worth": -0.79,
+   "seeds": 2
+  },
+  {
+   "card": "delve_topple",
+   "shell": -0.8,
+   "best": null,
+   "worth": -0.8,
+   "seeds": 2
+  },
+  {
+   "card": "delve_peg",
+   "shell": -0.81,
+   "best": null,
+   "worth": -0.81,
+   "seeds": 2
+  },
+  {
+   "card": "delve_prospector",
+   "shell": -0.83,
+   "best": null,
+   "worth": -0.83,
+   "seeds": 2
+  },
+  {
+   "card": "delve_doubleshift",
+   "shell": -0.86,
+   "best": null,
+   "worth": -0.86,
+   "seeds": 2
+  },
+  {
+   "card": "delve_longshift",
+   "shell": -0.87,
+   "best": null,
+   "worth": -0.87,
+   "seeds": 2
+  },
+  {
+   "card": "delve_weakspot",
+   "shell": -0.87,
+   "best": null,
+   "worth": -0.87,
+   "seeds": 2
+  },
+  {
+   "card": "delve_featherplug",
+   "shell": -0.89,
+   "best": null,
+   "worth": -0.89,
+   "seeds": 2
+  },
+  {
+   "card": "delve_salt",
+   "shell": -0.95,
+   "best": null,
+   "worth": -0.95,
+   "seeds": 2
+  },
+  {
+   "card": "delve_noon",
+   "shell": -0.99,
+   "best": null,
+   "worth": -0.99,
+   "seeds": 2
+  },
+  {
+   "card": "delve_gap",
+   "shell": -0.99,
+   "best": null,
+   "worth": -0.99,
+   "seeds": 2
+  },
+  {
+   "card": "delve_kit",
+   "shell": -1.01,
+   "best": null,
+   "worth": -1.01,
+   "seeds": 2
+  },
+  {
+   "card": "delve_split",
+   "shell": -1.01,
+   "best": null,
+   "worth": -1.01,
+   "seeds": 2
+  },
+  {
+   "card": "delve_shatter",
+   "shell": -1.06,
+   "best": null,
+   "worth": -1.06,
+   "seeds": 2
+  },
+  {
+   "card": "delve_wedge",
+   "shell": -1.08,
+   "best": null,
+   "worth": -1.08,
+   "seeds": 2
+  },
+  {
+   "card": "delve_flaws",
+   "shell": -1.08,
+   "best": null,
+   "worth": -1.08,
+   "seeds": 2
+  },
+  {
+   "card": "delve_staggered",
+   "shell": -1.14,
+   "best": null,
+   "worth": -1.14,
+   "seeds": 2
+  },
+  {
+   "card": "delve_aside",
+   "shell": -1.18,
+   "best": null,
+   "worth": -1.18,
+   "seeds": 2
+  },
+  {
+   "card": "delve_drawedge",
+   "shell": -1.19,
+   "best": null,
+   "worth": -1.19,
+   "seeds": 2
+  },
+  {
+   "card": "delve_gad",
+   "shell": -1.19,
+   "best": null,
+   "worth": -1.19,
+   "seeds": 2
+  },
+  {
+   "card": "delve_buttress",
+   "shell": -1.26,
+   "best": null,
+   "worth": -1.26,
+   "seeds": 2
+  },
+  {
+   "card": "delve_counterweight",
+   "shell": -1.28,
+   "best": null,
+   "worth": -1.28,
+   "seeds": 2
+  },
+  {
+   "card": "delve_auger",
+   "shell": -1.32,
+   "best": null,
+   "worth": -1.32,
+   "seeds": 2
+  },
+  {
+   "card": "delve_clear",
+   "shell": -1.32,
+   "best": null,
+   "worth": -1.32,
+   "seeds": 2
+  },
+  {
+   "card": "delve_burst",
+   "shell": -1.33,
+   "best": null,
+   "worth": -1.33,
+   "seeds": 2
+  },
+  {
+   "card": "delve_landslide",
+   "shell": -1.33,
+   "best": null,
+   "worth": -1.33,
+   "seeds": 2
+  },
+  {
+   "card": "delve_counting",
+   "shell": -1.33,
+   "best": null,
+   "worth": -1.33,
+   "seeds": 2
+  },
+  {
+   "card": "delve_readstones",
+   "shell": -1.33,
+   "best": null,
+   "worth": -1.33,
+   "seeds": 2
+  },
+  {
+   "card": "delve_paydirt",
+   "shell": -1.33,
+   "best": null,
+   "worth": -1.33,
+   "seeds": 2
+  },
+  {
+   "card": "delve_getbehind",
+   "shell": -1.33,
+   "best": null,
+   "worth": -1.33,
+   "seeds": 2
+  },
+  {
+   "card": "delve_dazzle",
+   "shell": -1.34,
+   "best": null,
+   "worth": -1.34,
+   "seeds": 2
+  },
+  {
+   "card": "delve_breakguard",
+   "shell": -1.35,
+   "best": null,
+   "worth": -1.35,
+   "seeds": 2
+  },
+  {
+   "card": "delve_dowsing",
+   "shell": -1.37,
+   "best": null,
+   "worth": -1.37,
+   "seeds": 2
+  },
+  {
+   "card": "delve_drive",
+   "shell": -1.39,
+   "best": null,
+   "worth": -1.39,
+   "seeds": 2
+  },
+  {
+   "card": "delve_luckyfind",
+   "shell": -1.39,
+   "best": null,
+   "worth": -1.39,
+   "seeds": 2
+  },
+  {
+   "card": "delve_cairnhammer",
+   "shell": -1.39,
+   "best": null,
+   "worth": -1.39,
+   "seeds": 2
+  },
+  {
+   "card": "delve_ineyes",
+   "shell": -1.4,
+   "best": null,
+   "worth": -1.4,
+   "seeds": 2
+  },
+  {
+   "card": "delve_follow",
+   "shell": -1.41,
+   "best": null,
+   "worth": -1.41,
+   "seeds": 2
+  },
+  {
+   "card": "delve_mark",
+   "shell": -1.46,
+   "best": null,
+   "worth": -1.46,
+   "seeds": 2
+  },
+  {
+   "card": "delve_barrow",
+   "shell": -1.53,
+   "best": null,
+   "worth": -1.53,
+   "seeds": 2
+  },
+  {
+   "card": "delve_wind",
+   "shell": -1.54,
+   "best": null,
+   "worth": -1.54,
+   "seeds": 2
+  },
+  {
+   "card": "delve_wedgecairn",
+   "shell": -1.55,
+   "best": null,
+   "worth": -1.55,
+   "seeds": 2
+  },
+  {
+   "card": "delve_heirloom",
+   "shell": -1.65,
+   "best": null,
+   "worth": -1.65,
+   "seeds": 2
+  },
+  {
+   "card": "delve_heaped",
+   "shell": -1.8,
+   "best": null,
+   "worth": -1.8,
+   "seeds": 2
+  },
+  {
+   "card": "delve_muffle",
+   "shell": -2.08,
+   "best": null,
+   "worth": -2.08,
+   "seeds": 2
+  },
+  {
+   "card": "delve_gatepost",
+   "shell": -2.25,
+   "best": null,
+   "worth": -2.25,
+   "seeds": 2
+  },
+  {
+   "card": "delve_capstone",
+   "shell": -2.26,
+   "best": null,
+   "worth": -2.26,
+   "seeds": 2
+  },
+  {
+   "card": "delve_mirror",
+   "shell": -2.26,
+   "best": null,
+   "worth": -2.26,
+   "seeds": 2
+  },
+  {
+   "card": "delve_motherlode",
+   "shell": -2.26,
+   "best": null,
+   "worth": -2.26,
+   "seeds": 2
+  },
+  {
+   "card": "delve_claimcairn",
+   "shell": -2.57,
+   "best": null,
+   "worth": -2.57,
+   "seeds": 2
+  },
+  {
+   "card": "delve_throughstone",
+   "shell": -2.76,
+   "best": null,
+   "worth": -2.76,
+   "seeds": 2
+  },
+  {
+   "card": "delve_commission",
+   "shell": -2.86,
+   "best": null,
+   "worth": -2.86,
+   "seeds": 2
+  },
+  {
+   "card": "delve_hush",
+   "shell": -3.15,
+   "best": null,
+   "worth": -3.15,
+   "seeds": 2
+  },
+  {
+   "card": "delve_eyes",
+   "shell": -3.17,
+   "best": null,
+   "worth": -3.17,
+   "seeds": 2
+  },
+  {
+   "card": "delve_cart",
+   "shell": -3.48,
+   "best": null,
+   "worth": -3.48,
+   "seeds": 2
+  },
+  {
+   "card": "delve_waymark",
+   "shell": -3.67,
+   "best": null,
+   "worth": -3.67,
+   "seeds": 2
+  },
+  {
+   "card": "delve_brittle",
+   "shell": -5.53,
+   "best": null,
+   "worth": -5.53,
+   "seeds": 2
+  },
+  {
+   "card": "delve_bar",
+   "shell": -5.78,
+   "best": null,
+   "worth": -5.78,
+   "seeds": 2
+  },
+  {
+   "card": "delve_faultline",
+   "shell": -5.98,
+   "best": null,
+   "worth": -5.98,
+   "seeds": 2
+  },
+  {
+   "card": "delve_shake",
+   "shell": -7.17,
+   "best": null,
+   "worth": -7.17,
+   "seeds": 2
+  }
+ ],
+ "pairs": [
+  {
+   "a": "delve_crust",
+   "b": "delve_drillline",
+   "beyond": 3.67,
+   "overBetter": 7.23,
+   "seeds": 1
+  },
+  {
+   "a": "delve_drillline",
+   "b": "delve_grain",
+   "beyond": 3.27,
+   "overBetter": 5.92,
+   "seeds": 1
+  },
+  {
+   "a": "delve_drillline",
+   "b": "delve_shim",
+   "beyond": 2.75,
+   "overBetter": 6.17,
+   "seeds": 1
+  },
+  {
+   "a": "delve_crust",
+   "b": "delve_grain",
+   "beyond": 2.63,
+   "overBetter": 5.27,
+   "seeds": 1
+  },
+  {
+   "a": "delve_fold",
+   "b": "delve_grain",
+   "beyond": 1.77,
+   "overBetter": 4.42,
+   "seeds": 1
+  },
+  {
+   "a": "delve_shalewall",
+   "b": "delve_fold",
+   "beyond": 1.58,
+   "overBetter": 6.71,
+   "seeds": 1
+  },
+  {
+   "a": "delve_shim",
+   "b": "delve_grain",
+   "beyond": 1.5,
+   "overBetter": 4.15,
+   "seeds": 1
+  },
+  {
+   "a": "delve_cavein",
+   "b": "delve_shim",
+   "beyond": 1.38,
+   "overBetter": 4.79,
+   "seeds": 1
+  },
+  {
+   "a": "delve_hurdle",
+   "b": "delve_fold",
+   "beyond": 0.27,
+   "overBetter": 5.4,
+   "seeds": 1
+  },
+  {
+   "a": "delve_shim",
+   "b": "delve_anvil",
+   "beyond": 0.13,
+   "overBetter": 3.25,
+   "seeds": 1
+  },
+  {
+   "a": "delve_cavein",
+   "b": "delve_grain",
+   "beyond": 0.1,
+   "overBetter": 2.75,
+   "seeds": 1
+  }
+ ],
+ "builds": [
+  {
+   "seed": 1,
+   "text": "3x delve_brace+, delve_cairnhammer, delve_cavein, delve_chisel+, delve_fold, delve_gap, delve_lamp, delve_mattock+, delve_pail, delve_penin+, 3x delve_pick+, delve_rubble, delve_spit+, delve_wall+; relics: delve_annex, delve_doublehook",
+   "blind": true,
+   "value": 68.84,
+   "wins": 1,
+   "turns": 1.67,
+   "dealt": 59.68
+  },
+  {
+   "seed": 2,
+   "text": "3x delve_brace+, delve_chisel+, delve_hatchet, delve_lamp+, delve_mattock+, delve_pail, 3x delve_pick+, delve_rampart, delve_rubble, delve_temper; relics: delve_heavypack, delve_annex",
+   "blind": true,
+   "value": 69.5,
+   "wins": 1,
+   "turns": 1,
+   "dealt": 87
+  }
+ ],
+ "claims": [
+  {
+   "kind": "card-high",
+   "subject": [
+    "delve_pail"
+   ],
+   "claim": "worth far more than its peers (2 copies in the shell)",
+   "rule": "take delve_pail when it is offered"
+  },
+  {
+   "kind": "card-high",
+   "subject": [
+    "delve_hurdle"
+   ],
+   "claim": "worth far more than its peers (2 copies in the shell)",
+   "rule": "take delve_hurdle when it is offered"
+  },
+  {
+   "kind": "card-high",
+   "subject": [
+    "delve_rampart"
+   ],
+   "claim": "worth far more than its peers (2 copies in the shell)",
+   "rule": "take delve_rampart when it is offered"
+  },
+  {
+   "kind": "card-high",
+   "subject": [
+    "delve_shalewall"
+   ],
+   "claim": "worth far more than its peers (2 copies in the shell)",
+   "rule": "take delve_shalewall when it is offered"
+  },
+  {
+   "kind": "card-high",
+   "subject": [
+    "delve_cavein"
+   ],
+   "claim": "worth far more than its peers (2 copies in the shell)",
+   "rule": "take delve_cavein when it is offered"
+  },
+  {
+   "kind": "never-play",
+   "subject": [
+    "delve_commission"
+   ],
+   "claim": "the pilot loses by playing it: never play it",
+   "rule": "hold delve_commission and do not play it"
+  },
+  {
+   "kind": "never-play",
+   "subject": [
+    "delve_shake"
+   ],
+   "claim": "the pilot loses by playing it: never play it",
+   "rule": "hold delve_shake and do not play it"
+  },
+  {
+   "kind": "never-play",
+   "subject": [
+    "delve_bar"
+   ],
+   "claim": "the pilot loses by playing it: never play it",
+   "rule": "hold delve_bar and do not play it"
+  },
+  {
+   "kind": "never-play",
+   "subject": [
+    "delve_brittle"
+   ],
+   "claim": "the pilot loses by playing it: never play it",
+   "rule": "hold delve_brittle and do not play it"
+  },
+  {
+   "kind": "relic-high",
+   "subject": [
+    "delve_glowglass"
+   ],
+   "claim": "worth far more than other relics",
+   "rule": "take delve_glowglass when it is offered"
+  },
+  {
+   "kind": "relic-high",
+   "subject": [
+    "delve_plumb"
+   ],
+   "claim": "worth far more than other relics",
+   "rule": "take delve_plumb when it is offered"
+  },
+  {
+   "kind": "relic-high",
+   "subject": [
+    "delve_crook"
+   ],
+   "claim": "worth far more than other relics",
+   "rule": "take delve_crook when it is offered"
+  },
+  {
+   "kind": "relic-high",
+   "subject": [
+    "delve_echostone"
+   ],
+   "claim": "worth far more than other relics",
+   "rule": "take delve_echostone when it is offered"
+  },
+  {
+   "kind": "relic-high",
+   "subject": [
+    "delve_box"
+   ],
+   "claim": "worth far more than other relics",
+   "rule": "take delve_box when it is offered"
+  },
+  {
+   "kind": "relic-high",
+   "subject": [
+    "delve_bargain"
+   ],
+   "claim": "worth far more than other relics",
+   "rule": "take delve_bargain when it is offered"
+  },
+  {
+   "kind": "relic-high",
+   "subject": [
+    "delve_annex"
+   ],
+   "claim": "worth far more than other relics",
+   "rule": "take delve_annex when it is offered"
+  },
+  {
+   "kind": "relic-high",
+   "subject": [
+    "delve_doublehook"
+   ],
+   "claim": "worth far more than other relics",
+   "rule": "take delve_doublehook when it is offered"
+  },
+  {
+   "kind": "relic-high",
+   "subject": [
+    "delve_heavypack"
+   ],
+   "claim": "worth far more than other relics",
+   "rule": "take delve_heavypack when it is offered"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_sledge"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_sledge"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_drive"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_drive"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_swing"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_swing"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_grain"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_grain"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_prop"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_prop"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_cairn"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_cairn"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_hone"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_hone"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_topple"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_topple"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_dazzle"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_dazzle"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_pail"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_pail"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_muffle"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_muffle"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_burst"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_burst"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_temper"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_temper"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_fold"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_fold"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_lightroom"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_lightroom"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_lode"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_lode"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_waymark"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_waymark"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_standing"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_standing"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_wedgecairn"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_wedgecairn"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_heaped"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_heaped"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_guide"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_guide"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_capstone"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_capstone"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_landslide"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_landslide"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_behindstones"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_behindstones"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_counting"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_counting"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_readstones"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_readstones"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_turf"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_turf"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_hurdle"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_hurdle"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_rampart"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_rampart"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_buttress"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_buttress"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_gatepost"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_gatepost"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_rebuild"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_rebuild"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_raisecourse"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_raisecourse"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_behindwall"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_behindwall"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_staggered"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_staggered"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_penin"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_penin"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_anvil"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_anvil"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_mark"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_mark"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_drawedge"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_drawedge"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_adze"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_adze"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_hatchet"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_hatchet"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_hammer"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_hammer"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_crowbar"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_crowbar"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_edgeonedge"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_edgeonedge"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_heirloom"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_heirloom"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_glowworm"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_glowworm"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_moonstone"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_moonstone"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_niche"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_niche"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_mirror"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_mirror"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_ineyes"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_ineyes"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_noon"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_noon"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_cast"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_cast"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_eyes"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_eyes"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_auger"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_auger"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_follow"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_follow"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_gad"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_gad"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_dowsing"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_dowsing"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_cart"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_cart"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_motherlode"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_motherlode"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_tailings"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_tailings"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_echo"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_echo"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_ambush"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_ambush"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_hush"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_hush"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_paydirt"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_paydirt"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_shake"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_shake"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_featherplug"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_featherplug"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_wedge"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_wedge"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_drill"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_drill"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_bar"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_bar"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_brittle"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_brittle"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_split"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_split"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_shatter"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_shatter"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_runcrack"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_runcrack"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_holdsplit"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_holdsplit"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_faultline"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_faultline"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_scoring"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_scoring"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_drillline"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_drillline"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_freezethaw"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_freezethaw"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_spalling"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_spalling"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_shim"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_shim"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_doubleshift"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_doubleshift"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_longshift"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_longshift"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_gap"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_gap"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_kit"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_kit"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_barrow"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_barrow"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_aside"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_aside"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_wind"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_wind"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_spit"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_spit"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_hail"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_hail"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_getbehind"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_getbehind"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_salt"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_salt"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_peg"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_peg"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_sap"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_sap"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_findgrain"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_findgrain"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_weakspot"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_weakspot"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_door"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_door"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_cavein"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_cavein"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_luckyfind"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_luckyfind"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_commission"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_commission"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_crust"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_crust"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_clear"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_clear"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_digin"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_digin"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_counterweight"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_counterweight"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_breakguard"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_breakguard"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_throughstone"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_throughstone"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_cairnhammer"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_cairnhammer"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_claimcairn"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_claimcairn"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_walling"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_walling"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_shalewall"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_shalewall"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_mallet"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_mallet"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_prospector"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_prospector"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_flaws"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_flaws"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_pick"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_pick"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_mattock"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_mattock"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_chisel"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_chisel"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_brace"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_brace"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_wall"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_wall"
+  },
+  {
+   "kind": "upgrade-null",
+   "subject": [
+    "delve_lamp"
+   ],
+   "claim": "its upgrade changes nothing",
+   "rule": "spend no upgrade on delve_lamp"
+  }
+ ],
+ "ladder": {
+  "rungs": [
+   {
+    "rung": "random",
+    "what": "random play (the job, A5 r2 p0)",
+    "seeds": "confirm[0..300), Hard",
+    "runs": 300,
+    "won": 0,
+    "wonInterval": [
+     0,
+     1.3
+    ],
+    "reachedFinalBoss": 0,
+    "finalBossInterval": [
+     0,
+     1.3
+    ],
+    "reachedAct3": 0,
+    "stalled": 0
+   },
+   {
+    "rung": "greedy",
+    "what": "greedy play (the job)",
+    "seeds": "confirm[0..300), Hard",
+    "runs": 300,
+    "won": 0,
+    "wonInterval": [
+     0,
+     1.3
+    ],
+    "reachedFinalBoss": 1,
+    "finalBossInterval": [
+     0.1,
+     1.9
+    ],
+    "reachedAct3": 1,
+    "stalled": 0
+   },
+   {
+    "rung": "search",
+    "what": "the one-turn search on the prior run policy (the job)",
+    "seeds": "confirm[0..300), Hard",
+    "runs": 300,
+    "won": 6,
+    "wonInterval": [
+     0.9,
+     4.3
+    ],
+    "reachedFinalBoss": 7,
+    "finalBossInterval": [
+     1.1,
+     4.7
+    ],
+    "reachedAct3": 7,
+    "stalled": 0
+   },
+   {
+    "rung": "reference",
+    "what": "the search with the game's leaf and its drafter, games/delve/players/run-policy.json (the job)",
+    "seeds": "confirm[0..300), Hard",
+    "runs": 300,
+    "won": 153,
+    "wonInterval": [
+     45.4,
+     56.6
+    ],
+    "reachedFinalBoss": 181,
+    "finalBossInterval": [
+     54.7,
+     65.7
+    ],
+    "reachedAct3": 186,
+    "stalled": 0
+   },
+   {
+    "rung": "rollouts",
+    "what": "the reference with rollouts in its fights (C3, bounded; the job: seeds 0 to 99 were played before the bound and again with it, A5 r2 p1, alike run for run but the seconds)",
+    "seeds": "confirm[0..300), Hard",
+    "runs": 300,
+    "won": 206,
+    "wonInterval": [
+     63.2,
+     73.7
+    ],
+    "reachedFinalBoss": 232,
+    "finalBossInterval": [
+     72.3,
+     81.7
+    ],
+    "reachedAct3": 236,
+    "stalled": 1
+   }
+  ],
+  "steps": [
+   {
+    "upper": "greedy",
+    "lower": "random",
+    "won": {
+     "diff": 0,
+     "interval": [
+      0,
+      0
+     ],
+     "pairs": 300
+    },
+    "finalBoss": {
+     "diff": 0.3,
+     "interval": [
+      -0.3,
+      1
+     ],
+     "pairs": 300
+    },
+    "fightsReached": {
+     "diff": 2.4,
+     "interval": [
+      2.3,
+      2.6
+     ],
+     "pairs": 300
+    }
+   },
+   {
+    "upper": "search",
+    "lower": "greedy",
+    "won": {
+     "diff": 2,
+     "interval": [
+      0.4,
+      3.6
+     ],
+     "pairs": 300
+    },
+    "finalBoss": {
+     "diff": 2,
+     "interval": [
+      0.2,
+      3.8
+     ],
+     "pairs": 300
+    },
+    "fightsReached": {
+     "diff": 0.4,
+     "interval": [
+      0.1,
+      0.7
+     ],
+     "pairs": 300
+    }
+   },
+   {
+    "upper": "reference",
+    "lower": "search",
+    "won": {
+     "diff": 49,
+     "interval": [
+      43.2,
+      54.8
+     ],
+     "pairs": 300
+    },
+    "finalBoss": {
+     "diff": 58,
+     "interval": [
+      52.3,
+      63.7
+     ],
+     "pairs": 300
+    },
+    "fightsReached": {
+     "diff": 6.3,
+     "interval": [
+      5.8,
+      6.9
+     ],
+     "pairs": 300
+    }
+   },
+   {
+    "upper": "rollouts",
+    "lower": "reference",
+    "won": {
+     "diff": 17.7,
+     "interval": [
+      12.5,
+      22.8
+     ],
+     "pairs": 300
+    },
+    "finalBoss": {
+     "diff": 17,
+     "interval": [
+      12.2,
+      21.8
+     ],
+     "pairs": 300
+    },
+    "fightsReached": {
+     "diff": 1.4,
+     "interval": [
+      1,
+      1.8
+     ],
+     "pairs": 300
+    }
+   }
+  ],
+  "measure": "won, reached the final boss (The King), fights reached a run; paired by seed, 95% intervals"
+ },
+ "bosses": [
+  {
+   "case": "delve_fight_6",
+   "name": "The Ice Cave",
+   "tier": "elite",
+   "act": 1,
+   "beats": "Kill it fast: 70 HP and a Crush of 23. Breath of Rime freezes the rightmost free blocks for the next Work, so plan that Work one or two blocks short; meet Crush with a Brace or a standing wall. It was the A3 reference's top killer (43 of 176 in the job's runs); this round's reference dies there in 15 of 166.",
+   "foes": "The Thaw (70 HP): Breath of Rime 7 that freezes 2 free blocks, Crush 23, Shards 7 x3",
+   "itsTurns": "health taken 156, Block spent 22, answered (bare it took health, a card or money) 18, set-up that came due 6, a card lost 4",
+   "reference": {
+    "met": 166,
+    "deaths": 15,
+    "hpLost": 21.7,
+    "turns": 7.7
+   },
+   "lessHpLostWith": [
+    {
+     "card": "delve_aside",
+     "hp": -14.4,
+     "runs": 17
+    },
+    {
+     "card": "delve_fold",
+     "hp": -14.3,
+     "runs": 102
+    },
+    {
+     "card": "delve_pail",
+     "hp": -14,
+     "runs": 52
+    },
+    {
+     "card": "delve_wedge",
+     "hp": -13.4,
+     "runs": 26
+    },
+    {
+     "card": "delve_lode",
+     "hp": -13.3,
+     "runs": 20
+    }
+   ]
+  },
+  {
+   "case": "delve_a1_ring",
+   "name": "The Stone Ring",
+   "tier": "elite",
+   "act": 1,
+   "beats": "Take the stones down one at a time from the front before Face In stacks their Rise; Chisel strikes the farthest. Do not sit behind a growing wall: the reference stalled here twice in 300 runs, laying Shim and Brace for 100 turns.",
+   "foes": "three Standing Stones (30 HP each): Face In (6 block, Rise 1), Lean 8, Topple 10 that batters walls",
+   "itsTurns": "health taken 116, set-up that came due 42, Block spent 32, answered (bare it took health, a card or money) 18, set-up that never came due 12, a card lost 2",
+   "reference": {
+    "met": 174,
+    "deaths": 26,
+    "hpLost": 21.8,
+    "turns": 7.9
+   },
+   "lessHpLostWith": [
+    {
+     "card": "delve_mallet",
+     "hp": -17.5,
+     "runs": 71
+    },
+    {
+     "card": "delve_cavein",
+     "hp": -16.8,
+     "runs": 50
+    },
+    {
+     "card": "delve_fold",
+     "hp": -16.4,
+     "runs": 110
+    },
+    {
+     "card": "delve_spit",
+     "hp": -15.1,
+     "runs": 42
+    },
+    {
+     "card": "delve_scoring",
+     "hp": -14.5,
+     "runs": 30
+    }
+   ]
+  },
+  {
+   "case": "delve_fight_7",
+   "name": "The Great Tor",
+   "tier": "boss",
+   "act": 1,
+   "beats": "Damage a Work enough to cut through Gather's block (its turns spend Block more than anything else); guard Slam with a Brace, since Batter strikes walls twice as hard.",
+   "foes": "The Great Tor (123 HP): Slam 22, Gather (10 block, Rise 2), Batter 14 that batters walls, Hail 11 x2",
+   "itsTurns": "Block spent 162, set-up that came due 75, health taken 72, a card lost 48, answered (bare it took health, a card or money) 38, set-up that never came due 19, nothing 2",
+   "reference": {
+    "met": 258,
+    "deaths": 31,
+    "hpLost": 18.4,
+    "turns": 7.8
+   },
+   "lessHpLostWith": [
+    {
+     "card": "delve_fold",
+     "hp": -19.3,
+     "runs": 169
+    },
+    {
+     "card": "delve_wedgebag",
+     "hp": -14.2,
+     "runs": 48
+    },
+    {
+     "card": "delve_lode",
+     "hp": -14,
+     "runs": 30
+    },
+    {
+     "card": "delve_walling",
+     "hp": -13.6,
+     "runs": 91
+    },
+    {
+     "card": "delve_heavypack",
+     "hp": -13.1,
+     "runs": 91
+    }
+   ]
+  },
+  {
+   "case": "delve_fight_13",
+   "name": "The Thing in the Lake",
+   "tier": "elite",
+   "act": 2,
+   "beats": "Its turns are mostly health taken: race it with damage before Coil's Rise stacks, and guard with Braces, not walls (Lunge passes walls, Thrash batters them).",
+   "foes": "Lake Serpent (225 HP): Coil (12 block, Rise 3), Strike 29, Thrash 12 x2 that batters walls, Lunge 16 that passes walls",
+   "itsTurns": "health taken 432, Block spent 60, set-up that came due 50, answered (bare it took health, a card or money) 6, set-up that never came due 2",
+   "reference": {
+    "met": 139,
+    "deaths": 6,
+    "hpLost": 8.4,
+    "turns": 5.4
+   },
+   "lessHpLostWith": [
+    {
+     "card": "delve_fold",
+     "hp": -11.7,
+     "runs": 94
+    },
+    {
+     "card": "delve_bargain",
+     "hp": -8.3,
+     "runs": 17
+    },
+    {
+     "card": "delve_lode",
+     "hp": -8,
+     "runs": 16
+    },
+    {
+     "card": "delve_hone",
+     "hp": -6.8,
+     "runs": 19
+    },
+    {
+     "card": "delve_pail",
+     "hp": -6.2,
+     "runs": 43
+    }
+   ]
+  },
+  {
+   "case": "delve_a2_foreman",
+   "name": "The Foreman",
+   "tier": "elite",
+   "act": 2,
+   "beats": "Strike the Foreman, not the Watch he calls: he is the fight. Guard Drive with a Brace.",
+   "foes": "Foreman (188 HP): Heft the Hammer (10 block, Rise 3), Drive 22 that batters walls, Sweep 11 x2, Bellow (calls a Watch)",
+   "itsTurns": "health taken 404, set-up that came due 20, Block spent 12, a card lost 2, answered (bare it took health, a card or money) 2",
+   "reference": {
+    "met": 127,
+    "deaths": 4,
+    "hpLost": 5.5,
+    "turns": 5.2
+   },
+   "lessHpLostWith": [
+    {
+     "card": "delve_fold",
+     "hp": -7.5,
+     "runs": 90
+    },
+    {
+     "card": "delve_raisecourse",
+     "hp": -6.4,
+     "runs": 36
+    },
+    {
+     "card": "delve_feltboots",
+     "hp": -6.2,
+     "runs": 15
+    },
+    {
+     "card": "delve_adze",
+     "hp": -6.1,
+     "runs": 45
+    },
+    {
+     "card": "delve_spit",
+     "hp": -5.8,
+     "runs": 39
+    }
+   ]
+  },
+  {
+   "case": "delve_fight_14",
+   "name": "The Mason",
+   "tier": "boss",
+   "act": 2,
+   "beats": "A long fight: build damage that grows (Cairns and Drive Home, the Fold behind walls) before it, since 375 HP behind 16 to 24 block a turn outlasts plain hits. Guard Break (31) and Spear (passes walls) with Braces.",
+   "foes": "The Mason (375 HP): Set a Stone (16 block, Rise 3), Spear 14 x2 that passes walls, Call the Watch, Stand and Jab (24 block, Rise 4, 7), Break 31 that batters walls",
+   "itsTurns": "health taken 49, answered (bare it took health, a card or money) 22, Block spent 16, nothing 4",
+   "reference": {
+    "met": 215,
+    "deaths": 29,
+    "hpLost": 29.8,
+    "turns": 5.5
+   },
+   "lessHpLostWith": [
+    {
+     "card": "delve_fold",
+     "hp": -14.6,
+     "runs": 154
+    },
+    {
+     "card": "delve_annex",
+     "hp": -14.1,
+     "runs": 30
+    },
+    {
+     "card": "delve_prop",
+     "hp": -12.4,
+     "runs": 84
+    },
+    {
+     "card": "delve_noon",
+     "hp": -11.9,
+     "runs": 32
+    },
+    {
+     "card": "delve_spit",
+     "hp": -10.1,
+     "runs": 70
+    }
+   ]
+  },
+  {
+   "case": "delve_fight_306",
+   "name": "The Lamp-thief",
+   "tier": "elite",
+   "act": 3,
+   "beats": "Its turns are almost all health taken: bring guard that is not a wall (Snatch passes walls) and enough damage to beat 30 block on Slip Away turns.",
+   "foes": "Lamp-thief (420 HP): Snatch 9 x3 that passes walls, Cosh 22 that batters walls, Slip Away (8, 30 block, Rise 3)",
+   "itsTurns": "health taken 644, Block spent 30",
+   "reference": {
+    "met": 116,
+    "deaths": 1,
+    "hpLost": 16.7,
+    "turns": 3.8
+   },
+   "lessHpLostWith": [
+    {
+     "card": "delve_vest",
+     "hp": -7.7,
+     "runs": 19
+    },
+    {
+     "card": "delve_bellows",
+     "hp": -6.4,
+     "runs": 13
+    },
+    {
+     "card": "delve_bargain",
+     "hp": -5.8,
+     "runs": 13
+    },
+    {
+     "card": "delve_ropebell",
+     "hp": -5.6,
+     "runs": 13
+    },
+    {
+     "card": "delve_everlit",
+     "hp": -5.5,
+     "runs": 15
+    }
+   ]
+  },
+  {
+   "case": "delve_fight_19",
+   "name": "The Shield-bearer",
+   "tier": "elite",
+   "act": 3,
+   "beats": "Fell the Mender first, before Tend's Rise stacks; the Shield-bearer's 60 block on Shield Wall turns is wasted damage, so hit hardest on the other turns.",
+   "foes": "Mender (288 HP): Hammer 22, Tend (8, 20 block, Rise 3), Tongs 11 x3; Shield-bearer (240 HP): Shield Bash 24, Shield Wall (10, 60 block), Shove 14 x2",
+   "itsTurns": "health taken 446, Block spent 2",
+   "reference": {
+    "met": 113,
+    "deaths": 3,
+    "hpLost": 13.7,
+    "turns": 4.6
+   },
+   "lessHpLostWith": [
+    {
+     "card": "delve_loudhammer",
+     "hp": -10.5,
+     "runs": 14
+    },
+    {
+     "card": "delve_crust",
+     "hp": -9.1,
+     "runs": 29
+    },
+    {
+     "card": "delve_cavein",
+     "hp": -8.4,
+     "runs": 44
+    },
+    {
+     "card": "delve_grain",
+     "hp": -8,
+     "runs": 31
+    },
+    {
+     "card": "delve_strap",
+     "hp": -7.8,
+     "runs": 14
+    }
+   ]
+  },
+  {
+   "case": "delve_fight_20",
+   "name": "The King",
+   "tier": "boss",
+   "act": 3,
+   "beats": "Carry the kit pieces in: the shield-bearer's shield stops Call the Rows' blows, the song stops his miners, the menders' bucket stops his mend. Guard The Great Blow (48, passes walls) with Braces, and bring damage that grows: 750 HP.",
+   "foes": "The King (750 HP) and two Hall Miners (80 HP): Call the Rows (19 x2 unless you hold the shield, a Hall Miner unless you hold the song, Rise 4, mends 20 unless you hold the bucket), The Great Blow 48 that passes walls",
+   "itsTurns": "health taken 30, Block spent 26, answered (bare it took health, a card or money) 20, nothing 8, set-up that came due 7, a card lost 1, set-up that never came due 1",
+   "reference": {
+    "met": 181,
+    "deaths": 28,
+    "hpLost": 33.8,
+    "turns": 5.7
+   },
+   "lessHpLostWith": [
+    {
+     "card": "delve_annex",
+     "hp": -18.2,
+     "runs": 30
+    },
+    {
+     "card": "delve_bargain",
+     "hp": -12.7,
+     "runs": 23
+    },
+    {
+     "card": "delve_saddle",
+     "hp": -10.3,
+     "runs": 26
+    },
+    {
+     "card": "delve_feltboots",
+     "hp": -9.1,
+     "runs": 20
+    },
+    {
+     "card": "delve_rampart",
+     "hp": -8.9,
+     "runs": 63
+    }
+   ]
+  }
+ ],
+ "drafter": {
+  "policy": "games/delve/players/run-policy.json",
+  "about": {
+   "made": "2026-12-17",
+   "by": "pnpm sim:fit's fitWeights on the labels its stopped round saved (A3 r2)",
+   "flags": "game=delve t2 policy=games/delve/players/run-policy.json hard",
+   "labels": "612 decisions from 40 runs of dev[5000..5040) in 1 round, stopped at 612 of 828 labels under a load of 100 or more",
+   "lambda": 10,
+   "benchActs": 0,
+   "held": [
+    "rest",
+    "restLow"
+   ],
+   "drafter": "each card's own weight has added 8 times its worth a copy in HP left, read by the lab at seeds 1 (act 1, hard; packages/discover/bin/draft.ts)"
+  },
+  "calibration": {
+   "what": "the drafter's scale, on 100 Hard dev runs each (dev[0..100)), t2 with each policy; won, and paired against the A3 fit by seed",
+   "arms": [
+    {
+     "policy": "the A3 fit",
+     "won": 30
+    },
+    {
+     "policy": "card weights set to 4 x the lab's worth a copy",
+     "won": 36,
+     "againstFit": "+6.0 [-4.7, +16.7]"
+    },
+    {
+     "policy": "card weights set to 8 x the worth",
+     "won": 42
+    },
+    {
+     "policy": "the fit + 4 x the worth",
+     "won": 50,
+     "againstFit": "+20.0 [+8.9, +31.1]"
+    },
+    {
+     "policy": "the fit + 8 x the worth (chosen)",
+     "won": 54,
+     "againstAdd4": "+4.0 [-3.3, +11.3]"
+    }
+   ]
+  }
+ }
+}

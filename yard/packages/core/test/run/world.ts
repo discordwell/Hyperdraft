@@ -269,7 +269,7 @@ export function skipRewards(s: TestSim): void {
   while (s.state.screen.screen === "reward") {
     const head = s.state.screen.queue[0];
     if (head === undefined) throw new Error("empty reward queue on screen");
-    rewardAction(s, head.choice === "card" ? { t: "skipCard" } : { t: "takeRelic", relic: head.options[0]! });
+    rewardAction(s, head.choice === "card" ? { t: "skipCard" } : head.choice === "thing" ? { t: "takeThing", at: 0 } : { t: "takeRelic", relic: head.options[0]! });
   }
 }
 

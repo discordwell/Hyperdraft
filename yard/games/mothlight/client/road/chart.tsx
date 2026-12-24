@@ -1,0 +1,301 @@
+// The sea chart an act is travelled on: every stop and every way on from the first look, the way behind marked by the
+// lamps left burning, and as much of the dark water shown as the lantern reaches.
+
+import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { MapStopView, MapView } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP } from "../../../../packages/core/src/index.ts";
+import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.ts";
+import { hashId, svgUrl } from "../../../../packages/shell/src/art/seed.ts";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { stopPage, thingPage } from "../wiki.tsx";
+import { game } from "../../content/index.ts";
+import type { Lantern } from "../../mechanics/wick.ts";
+import { darkShort } from "../../mechanics/wick.ts";
+import { art } from "../art.tsx";
+import { HIGH, Mark, Painted, Place, paint, pictureOf, upgradeWord, wideOf } from "./place.tsx";
+import type { Point } from "./skin/chart.ts";
+import { PLACES, chartArt } from "./skin/chart.ts";
+import { night, roadStyle, shadowText, warm } from "./skin/look.ts";
+import { MARKS, markOf } from "./skin/marks.ts";
+import { lighthouse } from "./skin/pictures/stands.ts";
+import type { RoadView } from "./view.ts";
+
+const FIRST_X = 214, LAST_X = 1392, BEACON = { x: 1588, y: 356 };
+/** The lighthouse at the end: how high it is drawn, and its lamp from the headland. */
+const TALL = 280, LAMP = 34 - TALL * 0.82;
+/** How long Pip takes to the next stop, and a beacon to light and sweep its chart. */
+export const SAIL_MS = 420, SWEEP_MS = 2600;
+
+export type Spots = Readonly<Record<string, Point>>;
+
+/** Where each stop stands: rows from the west, each row bent a little out of line, never far enough to cross a course. */
+export function spotsOf(map: Pick<MapView, "stops" | "rows">, seed: number, wide: number): Spots {
+  const k = wide / 1728;
+  const last = map.stops.find(s => s.kind === LAST_STOP);
+  const counts = new Map<number, number>();
+  for (const s of map.stops) counts.set(s.row, (counts.get(s.row) ?? 0) + 1);
+  return Object.fromEntries(map.stops.map(s => {
+    if (s.id === last?.id) return [s.id, { x: BEACON.x * k - 46, y: BEACON.y + 66 }];
+    const n = counts.get(s.row)!, gap = n === 2 ? 236 : n === 3 ? 206 : 166;
+    const h = hashId(`${seed}:${s.id}`), swing = Math.sin(s.row * 0.9 + (seed % 7)) * 34;
+    return [s.id, { x: (FIRST_X + (s.row * (LAST_X - FIRST_X)) / Math.max(1, map.rows - 1)) * k + (h % 41) - 20, y: HIGH / 2 + 4 + swing + (s.col - (n - 1) / 2) * gap + ((h >> 8) % 37) - 18 }];
+  }));
+}
+
+const beacons = new Map<string, string>();
+export const beaconOf = (act: number, lit: boolean): string => { const key = `${act}${lit}`, known = beacons.get(key) ?? svgUrl(lighthouse(act as 1 | 2 | 3, lit)); beacons.set(key, known); return known; };
+
+const START = (k: number): Point => ({ x: 84 * k, y: HIGH / 2 + 20 });
+
+/** A beacon lit in an act before this one, far off to the west. */
+const farBeacon = (i: number): Point => ({ x: 58 + i * 44, y: 318 - i * 78 });
+
+/** The course from one stop to the next, bent as a boat takes it and stopping short of both marks. */
+export function course(a: Point, b: Point, from: number, to: number): string {
+  const dx = b.x - a.x, dy = b.y - a.y, long = Math.hypot(dx, dy) || 1, u = { x: dx / long, y: dy / long }, bow = ((Math.round(a.x + b.y) % 3) - 1) * 9;
+  const p = { x: a.x + u.x * from, y: a.y + u.y * from }, q = { x: b.x - u.x * to, y: b.y - u.y * to };
+  return `M${p.x.toFixed(1)} ${p.y.toFixed(1)}C${(p.x + (q.x - p.x) * 0.38).toFixed(1)} ${(p.y + (q.y - p.y) * 0.16 + bow).toFixed(1)} ${(p.x + (q.x - p.x) * 0.62).toFixed(1)} ${(p.y + (q.y - p.y) * 0.84 + bow).toFixed(1)} ${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+}
+
+/** Every stop reached from here on, this one with them. */
+export function onFrom(map: MapView, from: readonly string[]): Set<string> {
+  const seen = new Set<string>(), todo = [...from];
+  for (let id = todo.pop(); id !== undefined; id = todo.pop()) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    for (const [a, b] of map.paths) if (a === id) todo.push(b);
+  }
+  return seen;
+}
+
+/** Every stop ahead on a way through this one: what leads to it from here, and what it leads to. */
+function through(map: MapView, ahead: ReadonlySet<string>, id: string): Set<string> {
+  const on = onFrom(map, [id]), row = map.stops.find(s => s.id === id)!.row;
+  for (const s of [...map.stops].sort((a, b) => b.row - a.row)) if (s.row < row && ahead.has(s.id) && map.paths.some(([a, b]) => a === s.id && on.has(b))) on.add(s.id);
+  return on;
+}
+
+/** The stop the mouse points at. Pointing starts with its first move: a chart that opens under a mouse at rest is pointed at nowhere, though the browser says the mouse has come over a stop. */
+export const pointedAt = (e: Pick<MouseEvent, "movementX" | "movementY" | "target">, was: string | null): string | null =>
+  e.movementX === 0 && e.movementY === 0 ? was : (e.target as Element).closest<HTMLElement>("[data-stop]")?.dataset["stop"] ?? null;
+
+export const sentence = (s: string): string => (s === "" ? "" : s[0]!.toUpperCase() + s.slice(1) + ".");
+
+/** What pointing at a stop says. */
+export function wordsOf(s: MapStopView, map: MapView, road: RoadView, act: number): { readonly title: string; readonly lines: readonly string[] } {
+  const does = game.content.map!.kinds[s.kind]?.does.does;
+  const foes = road.foes[s.id];
+  if (s.kind === LAST_STOP) return { title: foes ?? map.kinds[s.kind]!, lines: [act === 3 ? "The last beacon is dark." : "Keeps the beacon dark.", sentence(s.says)] };
+  if (s.kind === UNKNOWN_STOP) return { title: map.kinds[s.kind]!, lines: ["A choice, or an ambush.", "A lit lantern shows which."] };
+  if (does === "event") return { title: s.name ?? map.kinds[s.kind]!, lines: s.says.split("\n") };
+  if (does === "either") return { title: map.kinds[s.kind]!, lines: [`Rest, or ${upgradeWord(game.content.economy.studyUpgrades)}.`] };
+  if (does === "fence") return { title: map.kinds[s.kind]!, lines: ["Sells five cards and three relics, and takes a card out of your deck."] };
+  return { title: foes === undefined ? map.kinds[s.kind]! : `${map.kinds[s.kind]}: ${foes}`, lines: s.says.split("; ").map(sentence) };
+}
+
+export type ChartProps = {
+  readonly box: DesignBox;
+  readonly map: MapView;
+  readonly road: RoadView;
+  readonly lantern: Lantern;
+  readonly act: number;
+  /** The legal key that goes to each stop; none for a chart that is only looked at. */
+  readonly open: Readonly<Record<string, ActionKey>>;
+  readonly moving: boolean;
+  /** A word of what the last stop did ("+19 health"), beside Pip. */
+  readonly note?: string | null;
+  /** The act's beacon has just been lit: it sweeps the chart, then `onLit`. */
+  readonly onLit?: (() => void) | undefined;
+};
+
+/** Pip sails to a stop picked by hand before the run goes there; a key goes at once. */
+export function useSail(moving: boolean) {
+  const store = useStore();
+  const [sailing, setSailing] = useState<string | null>(null);
+  const sent = useRef(false);
+  const sail = (id: string, key: ActionKey, byHand: boolean) => {
+    if (sent.current) return;
+    const go = () => { sent.current = false; setSailing(null); store.send({ kind: "act", key }); };
+    if (!byHand || !moving) return go();
+    sent.current = true;
+    setSailing(id);
+    setTimeout(go, SAIL_MS);
+  };
+  return { sailing, sail };
+}
+
+/** `onLit`, once the beacon just lit has swept the chart. */
+export function useSweep(onLit: (() => void) | undefined, moving: boolean): void {
+  const lit = onLit !== undefined;
+  useEffect(() => {
+    if (onLit === undefined) return;
+    const t = setTimeout(onLit, moving ? SWEEP_MS : 700);
+    return () => clearTimeout(t);
+  }, [lit]);
+}
+
+/** What waits at the stops in reach is painted while the player looks at the chart, and the page the next fight may end the run on. */
+export function usePaintedAhead(map: MapView, road: RoadView, act: number): void {
+  const near = ["lost", ...map.next.flatMap(id => { const s = map.stops.find(stop => stop.id === id)!; return s.kind === LAST_STOP ? (act === 3 ? ["won"] : []) : ["cove", "shop", "wreck"].includes(s.kind) ? [s.kind] : s.kind === "dark" ? [road.dark[id]] : []; }).filter(id => id !== undefined)].join();
+  useEffect(() => {
+    const t = setTimeout(() => near.split(",").forEach(id => void paint(pictureOf(id, act))), 500);
+    return () => clearTimeout(t);
+  }, [near, act]);
+}
+
+export function Chart(props: ChartProps): ReactNode {
+  const { map, road, act } = props;
+  const wide = wideOf(props.box), k = wide / 1728;
+  const { seed, ways } = road.drawn;
+  const spots = useMemo(() => spotsOf(map, seed, wide), [map.stops.map(s => s.id).join(), seed, wide]);
+  const [over, setOver] = useState<string | null>(null);
+  const picture = useMemo(() => {
+    const legs = [...map.stops.filter(s => s.row === 0).map(s => [START(k), spots[s.id]!] as const), ...ways.map(([a, b]) => [spots[a]!, spots[b]!] as const)];
+    const keep = [...Object.values(spots), START(k), ...Array.from({ length: act - 1 }, (_, i) => farBeacon(i)), ...legs.flatMap(([p, q]) => [0.2, 0.4, 0.6, 0.8].map(t => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t })))];
+    return { key: `chart-${act}-${seed}-${Math.round(wide)}`, svg: () => chartArt(act, seed, wide, HIGH, keep, { x: BEACON.x * k, y: BEACON.y }) };
+  }, [spots, act]);
+  const { sailing, sail } = useSail(props.moving);
+  const lit = props.onLit !== undefined;
+  useSweep(props.onLit, props.moving);
+  usePaintedAhead(map, road, act);
+
+  const at = map.at === null ? START(k) : spots[map.at]!;
+  const pip = sailing === null ? at : spots[sailing]!;
+  const ahead = onFrom(map, map.next.length > 0 ? map.next : map.at === null ? [] : [map.at]);
+  const taken = map.stops.filter(s => s.been === "taken").map(s => s.id);
+  const way = over === null || !ahead.has(over) ? null : through(map, ahead, over);
+  const reach = road.reach === 0 ? 190 : (road.reach * (LAST_X - FIRST_X) * k) / 8 + 84;
+  /** The lantern's own warm light stays near Pip; how far it shows is the sea clearing around it. */
+  const pool = 170 + Math.min(4, road.reach) * 34;
+  const place = game.content.acts[act - 1]!.name;
+  return (
+    <Place box={props.box} region="chart">
+      <style>{roadStyle}</style>
+      <div className={props.moving ? "road-moving" : undefined} style={{ position: "absolute", inset: 0 }} onPointerDown={lit ? props.onLit : undefined} onMouseMove={e => setOver(was => pointedAt(e, was))} onMouseLeave={() => setOver(null)}>
+        <Painted of={picture} />
+        <Names act={act} k={k} />
+        <div style={{ position: "absolute", inset: 0, background: `radial-gradient(circle ${reach * 1.9}px at ${pip.x}px ${pip.y}px, ${night(0)} 40%, ${night(0.34)} 60%, ${night(0.6)} 100%)`, opacity: lit ? 0 : 1, transition: "opacity 1.2s" }} />
+        {road.reach > 0 && <div style={{ position: "absolute", left: pip.x - pool, top: pip.y - 20 - pool, width: pool * 2, height: pool * 2, background: `radial-gradient(closest-side, ${warm(0.62)}, ${warm(0.26)} 26%, ${warm(0.09)} 58%, transparent)`, transition: `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`, pointerEvents: "none" }} />}
+        <svg width={wide} height={HIGH} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }} fill="none" strokeLinecap="round">
+          {map.stops.filter(s => s.row === 0).map(s => {
+            const gone = taken.includes(s.id);
+            const faint = map.at !== null && !gone;
+            return faint ? null : <Course key={s.id} d={course(START(k), spots[s.id]!, 14, 36)} gone={gone} on={way?.has(s.id) === true} dim={way !== null && !way.has(s.id)} />;
+          })}
+          {map.paths.map(([a, b]) => {
+            const i = taken.indexOf(a), gone = i >= 0 && taken[i + 1] === b;
+            const live = (a === map.at && map.next.includes(b)) || ahead.has(a);
+            const on = way !== null && way.has(b) && (way.has(a) || a === map.at);
+            return <Course key={`${a}>${b}`} path={`${a}>${b}`} d={course(spots[a]!, spots[b]!, gone ? 24 : 36, b === map.stops.at(-1)!.id ? 30 : gone ? 24 : 38)} gone={gone} on={on} dim={!live || (way !== null && !on)} />;
+          })}
+        </svg>
+        <Beacons act={act} k={k} lit={lit} moving={props.moving} />
+        {map.stops.map(s => (
+          <Stop key={s.id} stop={s} map={map} at={spots[s.id]!} words={wordsOf(s, map, road, act)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at}
+            dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onGo={sail} />
+        ))}
+        <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`, pointerEvents: "none" }}>
+          <div className="road-bob"><img src={art.figure?.("hero", "idle") ?? ""} alt="" style={{ position: "absolute", height: 84, left: -42, top: -92, filter: `drop-shadow(0 0 ${road.reach > 0 ? 16 : 5}px ${warm(road.reach > 0 ? 0.85 : 0.35)})` }} /></div>
+          {props.note != null && <span role="status" style={{ position: "absolute", left: 0, top: -124, transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: 24, color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
+        </div>
+        <header style={{ position: "absolute", left: 54, top: 46, textShadow: shadowText }}>
+          <h2 className="display" style={{ fontSize: 44, lineHeight: 1, margin: 0, color: "var(--pale)" }}>{place}</h2>
+          <p style={{ margin: "8px 0 0", fontSize: 18, color: "var(--soft)" }}>{["The first of three beacons", "The second of three beacons", "The last beacon"][act - 1]}</p>
+        </header>
+        <Key map={map} />
+        <Light road={road} lit={props.lantern.lit} act={props.act} all={road.row >= map.stops.at(-1)!.row - 1} dark={map.stops.some(s => ahead.has(s.id) && s.been === undefined && [UNKNOWN_STOP, "dark", "ambush"].includes(s.kind))} />
+      </div>
+    </Place>
+  );
+}
+
+function Course(props: { readonly d: string; readonly path?: string; readonly gone: boolean; readonly on: boolean; readonly dim: boolean }) {
+  if (props.gone) return <g><path d={props.d} stroke={warm(0.22)} strokeWidth={9} /><path data-path={props.path} d={props.d} stroke="var(--warm)" strokeWidth={2.4} /></g>;
+  return <path data-path={props.path} d={props.d} stroke={props.on ? "var(--warm)" : "var(--pale)"} strokeOpacity={props.on ? 1 : props.dim ? 0.2 : 0.62} strokeWidth={props.on ? 3.6 : 2.8} strokeDasharray="1 9" style={{ transition: "stroke-opacity .2s" }} />;
+}
+
+function Stop(props: { readonly stop: MapStopView; readonly map: MapView; readonly at: Point; readonly words: { readonly title: string; readonly lines: readonly string[] }; readonly actionKey: ActionKey | undefined; readonly here: boolean; readonly dim: boolean; readonly onGo: (id: string, key: ActionKey, byHand: boolean) => void }) {
+  const s = props.stop, open = props.actionKey !== undefined, last = s.kind === LAST_STOP, gone = s.been === "taken";
+  const store = useStore();
+  const { title, lines } = props.words;
+  const tip = useTip({ title, line: lines.length > 1 ? "" : lines[0] ?? "", ...(lines.length > 1 ? { extra: { key: s.id + lines.join(), node: <div style={{ display: "grid", gap: 5, fontSize: 15, lineHeight: 1.3 }}>{lines.map(l => <span key={l}>{l}</span>)}</div> } } : {}) }, { page: thingPage(title) ?? stopPage(s.kind) });
+  const harder = s.kind === "hard" || s.kind === "ambush";
+  /** Dark water the lantern has shown. */
+  const shown = !props.dim && s.been === undefined && (s.kind === "dark" || s.kind === "ambush");
+  const size = gone ? 34 : s.kind === "hard" ? 58 : open ? 54 : 46;
+  const met = shown && s.kind === "dark" ? s.name : undefined;
+  const word = met ?? props.map.kinds[s.kind] ?? s.kind;
+  const look: CSSProperties = { left: props.at.x, top: props.at.y, width: last ? 150 : size + 14, height: last ? 300 : size + 14, ...(last ? { marginTop: -120, marginLeft: 46 } : {}), opacity: gone ? 1 : s.been === "passed" ? 0.16 : props.dim ? 0.3 : 1, color: harder && !gone ? "var(--danger)" : "var(--pale)" };
+  const attrs = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" as const } : {}) };
+  const body = <>
+    {(gone || shown) && <span className="road-lamp" style={gone ? undefined : { opacity: 0.6 }} />}
+    {open && <span className="road-ring" style={last ? { inset: "240px auto auto -1px", width: 60, height: 60 } : undefined} />}
+    {!last && <Mark svg={gone ? MARKS["lamp"]! : markOf(s.kind)} size={size} style={{ filter: `drop-shadow(0 0 5px ${night(0.95)})` }} />}
+    {(open || last || met !== undefined) && <span className="road-word display" style={{ ...(last ? { top: 300, left: 29 } : {}), color: met === undefined ? "var(--pale)" : "var(--warm)" }}>{last ? props.words.title : word}</span>}
+  </>;
+  return open ? (
+    <button type="button" className="road-stop" data-open="" {...tip} {...attrs} data-action-key={props.actionKey} data-action-name={store.nameOf(props.actionKey)} data-control={`stop-${s.id}`} aria-label={`${word}. ${title}`} style={look}
+      onClick={e => props.onGo(s.id, props.actionKey!, e.detail !== 0)}>{body}</button>
+  ) : (
+    <div className="road-stop" {...tip} {...attrs} role="img" aria-label={gone ? `${word}, passed` : word} style={look}>{body}</div>
+  );
+}
+
+/** The lighthouse at the end of the chart, dark until its keeper falls, and far behind Pip the ones already lit. */
+function Beacons(props: { readonly act: number; readonly k: number; readonly lit: boolean; readonly moving: boolean }) {
+  const x = BEACON.x * props.k, y = BEACON.y;
+  return (
+    <div aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+      {Array.from({ length: props.act - 1 }, (_, i) => (
+        <div key={i} style={{ position: "absolute", left: farBeacon(i).x - 17, top: farBeacon(i).y - 17 }}>
+          <span className="road-lamp" style={{ left: 17, top: -9 }} />
+          <img src={beaconOf(i + 1, true)} alt="" style={{ position: "absolute", left: 0, top: -18, height: 74 }} />
+        </div>
+      ))}
+      {props.lit && <>
+        <div style={{ position: "absolute", left: x, top: y + LAMP, width: 0, height: 0, transform: "rotate(-20deg)", animation: props.moving ? `road-sweep ${SWEEP_MS}ms cubic-bezier(.4,0,.3,1) both` : undefined }}>
+          <div style={{ position: "absolute", right: 0, top: -260, width: 1900, height: 520, background: `linear-gradient(270deg, ${warm(0.75)}, ${warm(0.2)} 40%, ${warm(0.05)})`, clipPath: "polygon(100% 50%, 0 0, 0 100%)" }} />
+        </div>
+        <div style={{ position: "absolute", left: x - 170, top: y + LAMP - 170, width: 340, height: 340, borderRadius: "50%", background: `radial-gradient(circle, ${warm(0.95)}, ${warm(0.3)} 26%, transparent 68%)`, animation: props.moving ? "road-kindle .7s ease-out both" : undefined }} />
+      </>}
+      <img src={beaconOf(props.act, props.lit)} alt="" style={{ position: "absolute", left: x - TALL * 0.232, top: y + 34 - TALL * 0.946, height: TALL, filter: `drop-shadow(0 0 10px ${night(0.9)})` }} />
+    </div>
+  );
+}
+
+function Names(props: { readonly act: number; readonly k: number }) {
+  return <svg aria-hidden="true" width="100%" height={HIGH} style={{ position: "absolute", left: 0, top: 0 }}>
+    {(PLACES[props.act] ?? []).map(p => <text key={p.text} x={p.x * props.k} y={p.y} transform={`rotate(${p.turn ?? 0} ${p.x * props.k} ${p.y})`} textAnchor="middle" fill="var(--soft)" fillOpacity=".7" fontStyle="italic" fontSize="20" letterSpacing="3">{p.text}</text>)}
+  </svg>;
+}
+
+/** What the marks mean, in the order they are met; an ambush is named once one has been seen. */
+function Key({ map }: { readonly map: MapView }) {
+  const kinds = ["fight", "hard", "cove", "shop", "wreck", UNKNOWN_STOP, "dark", "ambush"].filter(kind => map.stops.some(s => s.kind === kind) && (kind !== "dark" || !map.stops.some(s => s.kind === UNKNOWN_STOP)));
+  return (
+    <div data-region="key" style={{ position: "absolute", left: 54, bottom: 42, display: "flex", gap: 24, fontSize: 16, color: "var(--pale)", textShadow: shadowText }}>
+      {kinds.map(kind => <span key={kind} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: kind === "hard" || kind === "ambush" ? "var(--danger)" : undefined }}><Mark svg={markOf(kind)} size={26} /><span style={{ color: "var(--pale)" }}>{map.kinds[kind]}</span></span>)}
+    </div>
+  );
+}
+
+/** What the lantern does for the way ahead: what it shows of the dark water, and what its own dark costs past Act 1. Nothing where neither is so. */
+export function lightSaid({ lit, act, road: { reach, never, short }, dark, all }: { readonly lit: number; readonly act: number; readonly road: Pick<RoadView, "reach" | "never" | "short">; /** There is dark water ahead. */ readonly dark: boolean; /** The light reaches the beacon. */ readonly all: boolean }): string | null {
+  if (lit > 0) return !dark ? null : all ? "Your lantern shows all the water to the beacon." : `Your lantern shows the next ${reach} rows.`;
+  if (never) return null;
+  const lights = `Win with 1 energy left and it ${dark ? "shows what waits in the dark water" : "is lit"}.`;
+  return act > 1 ? `Your lantern is out. ${darkShort(short)}. ${lights}` : dark ? `Your lantern is out. ${lights}` : null;
+}
+
+/** What the lantern shows, and what waits in the fights ahead. */
+function Light(props: { readonly road: RoadView; readonly lit: number; readonly act: number; readonly dark: boolean; readonly all: boolean }) {
+  const { road, lit } = props, said = lightSaid(props);
+  return (
+    <div style={{ position: "absolute", right: 54, bottom: 40, width: 470, textAlign: "right", fontSize: 17, lineHeight: 1.35, textShadow: shadowText }}>
+      {road.omens.map(o => <p key={o} style={{ margin: "0 0 6px", color: "var(--pale)" }}>{sentence(o)}</p>)}
+      {said !== null && <p data-region="light" style={{ margin: 0, color: lit > 0 ? "var(--warm)" : "var(--soft)" }}>{said}</p>}
+    </div>
+  );
+}

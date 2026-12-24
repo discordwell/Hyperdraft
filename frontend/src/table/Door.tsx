@@ -1,26 +1,32 @@
-/** `/draft/<game>`: a game's door. The even first match is picked already, so one press plays; any two decks can be. */
+/** `/draft/<game>`: a game's door. The even first match is picked already, or the decks played last, so one press plays. */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { DRAFT, playOf } from '../routes';
+import { late } from '../anew';
+import { DRAFT, playOf, wikiOf } from '../routes';
 import { isOldGame } from '../shelf/openMatch';
+import { gamesHere } from './ahead';
 import { table as server } from './api';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
-import { keepPicked, lastPicked, leftMatches } from './memory';
+import { dealLesson } from './lesson-steps';
+import { introSeen, keepPicked, lastPicked, leftMatches, lessonAt } from './memory';
 import type { GameModule } from './module';
 import { NOT_OPENED, useOpening } from './opening';
-import { LEVEL_WORDS, type Deck, type GameOnTable, type Level, type Who } from './types';
+import { levelFor } from './record';
+import type { Deck, GameOnTable, Level, Who } from './types';
 import { Painting } from './kit/face';
+import { BookSign } from './kit/icons';
+import { Ways } from './Ways';
 import { GuestRecord, WonWith, YourRecord } from './YourRecord';
 
-const OldDoor = lazy(() => import('../shelf/OldDoor'));
+const OldDoor = lazy(late(() => import('../shelf/OldDoor')));
 
 export default function DoorPage() {
   const { game: id = '' } = useParams();
   const loaded = useGameModule(id);
-  const [games, setGames] = useState<GameOnTable[] | 'failed' | null>(null);
+  const [games, setGames] = useState<GameOnTable[] | 'failed' | null>(gamesHere);
   useEffect(() => {
     let live = true;
-    server.games().then((all) => live && setGames(all), () => live && setGames('failed'));
+    server.games().then((all) => live && setGames(all), () => live && setGames((had) => had ?? 'failed'));
     return () => {
       live = false;
     };
@@ -41,13 +47,12 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
   const [was] = useState(() => {
     const last = lastPicked(game.id);
     const there = (deck: string) => served.decks.some((d) => d.id === deck);
-    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: last?.level ?? 'hard' };
+    return last && there(last.you) && there(last.foe) ? last : { ...served.first, level: levelFor(game.id) };
   });
   const [you, setYou] = useState(was.you);
   const [foe, setFoe] = useState(was.foe);
-  const [level, setLevel] = useState<Level>(was.level);
-  const [asked] = useSearchParams(); // the shelf's "Hook it up" comes with ?guest=foe
-  const [guest, setGuest] = useState<Who | null>(asked.get('guest') === 'foe' ? 'foe' : null);
+  const [asked] = useSearchParams(), hookUp = asked.get('guest') === 'foe'; // from the shelf's "Hook it up"
+  const [watch, setWatch] = useState(false);
   const { busy, failed, open } = useOpening();
   const left = leftMatches()[game.id];
   const decks = useMemo(() => new Map(served.decks.map((d) => [d.id, d])), [served]);
@@ -62,16 +67,15 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
       if (across) setOther(across);
     }
   };
-  const play = () => {
+  const [isNew] = useState(() => lessonAt(game.id) === undefined && !introSeen(game.id) && !lastPicked(game.id));
+  const { lesson, learn: begin = lesson && (() => dealLesson(game.id, lesson)) } = game;
+  const learn = begin && (() => open('lesson', begin));
+  const play = (level: Level, guest?: Who) => {
     keepPicked(game.id, { you, foe, level });
-    open(game.id, async () => ({ to: playOf((await server.open({ game: game.id, deck: you, foe_deck: foe, level, guest: guest ?? undefined })).id) }));
-  };
-  const choose = (next: Level) => { // the way in on top and the ready decks below ask for one and the same
-    setLevel(next);
-    keepPicked(game.id, { you, foe, level: next });
+    open(game.id, async () => ({ to: playOf((await server.open({ game: game.id, deck: you, foe_deck: foe, level, guest })).id) }));
   };
   const { Picture, DoorTop } = game;
-  const [ready, setReady] = useState(!DoorTop || guest !== null);
+  const [ready, setReady] = useState(!DoorTop || hookUp);
   const seats = useRef<HTMLElement>(null);
   useEffect(() => { // the ready decks open under the game's own way in
     if (DoorTop && ready) seats.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -84,40 +88,36 @@ function Door({ game, served }: { game: GameModule; served: GameOnTable }) {
       <div className="t-door-picture" aria-hidden>
         {Picture ? <Picture you={you} foe={foe} /> : <Painting art={decks.get(you)?.art} width={1280} />}
       </div>
-      <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link to={`${DRAFT}/${game.id}/wiki`}>Wiki</Link>}</nav>
+      <nav className="t-door-nav"><Link to={DRAFT}>All card games</Link>{game.wiki && <Link className="t-button t-door-wiki" to={wikiOf(game.id)}><BookSign /> Wiki</Link>}</nav>
       <header className="t-door-head">
         <h1>{game.name}</h1>
         <p>{game.line}</p>
         {game.grewFrom && <small>It grew out of {game.grewFrom}.</small>}
         {game.credit && <small className="t-credit">{game.credit}</small>}
-        <div className="t-door-record"><YourRecord game={game.id} level={level} /><GuestRecord game={game.id} /></div>
+        <div className="t-door-record"><YourRecord game={game.id} level={was.level} /><GuestRecord game={game.id} /></div>
       </header>
       {DoorTop && (
         <div className="t-door-top">
-          <DoorTop level={level} onLevel={choose} />
+          <DoorTop level={was.level} onLevel={(level) => keepPicked(game.id, { you, foe, level })} isNew={isNew} onLearn={learn} busy={busy !== null} />
           <div className="t-door-ready">
             <button type="button" className="t-button" aria-expanded={ready} onClick={() => setReady(!ready)}>Play a deck that is ready</button>
             {!ready && goOn}
           </div>
+          {!ready && failed && <p role="alert">{NOT_OPENED}</p>}
         </div>
       )}
       {ready && <><section className="t-door-seats" ref={seats}>
-        <Seat title={guest === 'you' ? 'Your AI plays' : 'You play'} decks={served.decks} chosen={you} onPick={(d) => pick('you', d)} game={game} yours />
+        <Seat title={watch ? 'Your AI plays' : 'You play'} decks={served.decks} chosen={you} onPick={(d) => pick('you', d)} game={game} yours />
         <span className="t-door-v" aria-hidden>v</span>
         <Seat title="Against" decks={served.decks} chosen={foe} onPick={(d) => pick('foe', d)} game={game} />
       </section>
       <footer className="t-door-foot">
         {goOn}
-        <div className="t-level" role="radiogroup" aria-label="How well it plays">
-          {served.levels.map((l) => (
-            <button key={l} type="button" role="radio" aria-checked={guest !== 'foe' && l === level} className="t-button" onClick={() => { choose(l); if (guest === 'foe') setGuest(null); }}>{LEVEL_WORDS[l]}</button>
-          ))}
-          <button type="button" role="radio" aria-checked={guest === 'foe'} className="t-button" title="Claude or another AI, on your own account" onClick={() => setGuest(guest === 'foe' ? null : 'foe')}>Your own AI</button>
+        <div className="t-door-ai">
+          <button type="button" className={`t-button ${hookUp ? 't-main' : ''}`} title="Play against Claude or another AI, on your own account" disabled={busy !== null} onClick={() => play(was.level, 'foe')}>Your own AI</button>
+          <label className="t-watch"><input type="checkbox" checked={watch} onChange={(e) => setWatch(e.target.checked)} /> My AI plays, I watch</label>
         </div>
-        {guest !== 'foe' && (
-          <label className="t-watch"><input type="checkbox" checked={guest === 'you'} onChange={(e) => setGuest(e.target.checked ? 'you' : null)} /> My AI plays, I watch</label>
-        )}
-        <button type="button" className="t-button t-main t-start" disabled={busy !== null} onClick={play}>Play</button>
+        <Ways levels={served.levels} busy={busy !== null} isNew={isNew} onPlay={(l) => play(l, watch ? 'you' : undefined)} onLearn={DoorTop ? undefined : learn} />
         {failed && <p role="alert">{NOT_OPENED}</p>}
       </footer></>}
     </main>

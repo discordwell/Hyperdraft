@@ -32,6 +32,8 @@ export interface McCard {
   keywords: string[];
   says: string;
   text: string;
+  /** What it says on a card of theirs, to you who read it (kit/sides.ts). */
+  across?: string;
   [key: string]: unknown;
 }
 
@@ -51,6 +53,9 @@ export interface LaneNow {
   foe: Ground;
 }
 
+/** A square of a base. Boards of 24 December 2026, before 06:00, have an id there. */
+export type At = number | string;
+
 export interface Side {
   id: string;
   health: number;
@@ -68,7 +73,14 @@ export interface Side {
   acted: boolean;
   /** A lane's name, or "home". */
   stands: string;
+  /** Out in a lane where they can be struck, past every wall: nobody guards them there. */
+  open?: boolean;
   bed: string | null;
+  /** The square of the monster in their base that keeps the Bed from waking them. */
+  kept_awake_by?: At | null;
+  /** What its strike at the other base meets first, by lane: the square of a piece, or null: the other player. `climbs`: of a mob that passes over blocks.
+   * The steps of a match kept from before 24 December 2026 are without it. */
+  meets?: Record<'walks' | 'climbs', (At | null)[]>;
   base: { piece: string | null; lit: boolean }[];
   crafts?: Record<string, Mats>;
   [key: string]: unknown;
@@ -84,8 +96,38 @@ export interface McBoard extends Board {
   cards: Record<string, McCard>;
 }
 
+/** Whether whoever goes from one place of the board to another has fallen. */
+export const dies = (from: string, to: string | null): boolean => /mobs|base|bed/.test(from) && (to === null || /graveyard/.test(to));
+/** Who stands on that square of this base. */
+export const standsAt = (side: Side, at: At | null | undefined): string | null => (typeof at === 'number' ? side.base[at].piece : at ?? null);
+/** At 0 they wake in a Bed: one stands, and nothing there keeps them awake. */
+export const wakes = (side: Side): boolean => side.bed !== null && side.kept_awake_by == null;
 export const other = (who: Who): Who => (who === 'you' ? 'foe' : 'you');
 export const MOBS = new Set<Kind>(['folk', 'monster']);
 
+/** A torch has no numbers: one hit puts it out. */
+export const bare = (card: McCard): boolean => card.name === 'Torch';
+
 /** A card a preview may leave half said: only one with a name is drawn. */
 export const known = (card: unknown): card is McCard => typeof (card as McCard | undefined)?.name === 'string';
+/** Blows itself up as it strikes: from the contact on there is nothing left of it. */
+export const blasts = (card: unknown): boolean => known(card) && (card.name === 'Creeper' || card.name === 'Hidden Creeper');
+
+/** A torch flies so long from the hand that throws it to where it burns, ms at the common pace. */
+export const TOSS_MS = 300;
+/** A Bed breaks, and with it goes the second life: ms at the common pace. The blow is on its way to it, theirs and yours; the picture
+ * of the contact; its pieces fly; and then the world stands still, for so long. In that stillness, so far into it, the heart cracks. */
+export const BED_MS = { comes: { foe: 620, you: 480 }, met: 90, flies: 110, still: 500, cracks: 130 } as const;
+/** Somebody falls and does not wake: ms at the common pace. The blow is on its way to them, theirs and yours; the picture of the contact,
+ * which alone has the colour of a wound; the world stands still with what it struck off in the air; and then they fall and lie there. */
+export const LAST_MS = { comes: { foe: 620, you: 480 }, flies: 110, still: 420, falls: 880 } as const;
+/** Whose Bed, and on which square it stands. */
+export interface BedAt { who: Who; q: number }
+
+/** How the largest come: out of the ground that breaks open, down out of the sky, or as a weight that falls. */
+export type Coming = 'ground' | 'sky' | 'falls';
+export const comingOf = (card: unknown): Coming | undefined => (
+  !known(card) || !MOBS.has(card.kind) || (card.attack ?? 0) + (card.max_health ?? card.health ?? 0) < 10 ? undefined
+    : card.keywords.includes('Flies') ? 'sky' : card.kind === 'monster' ? 'ground' : 'falls');
+/** So long, ms at the common pace, until it stands there, has been seen close and has roared. What it does comes after that. */
+export const COMING_MS: Record<Coming, number> = { ground: 1250, sky: 1100, falls: 760 };

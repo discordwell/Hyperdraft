@@ -120,12 +120,14 @@ if [ -n "${DEPLOY_REF}" ]; then
   if ! EXPECT_SHA="$(git -C "${SCRIPT_DIR}" rev-parse "${DEPLOY_REF}" 2>/dev/null)"; then
     echo "  ERROR: ref '${DEPLOY_REF}' not found — aborting"; exit 1
   fi
+  bash "${SCRIPT_DIR}/scripts/deploy/clear-old-stages.sh"
   STAGE="$(mktemp -d)"
-  # art-runs/ (YARD's pictures, 3+ GB in Git LFS) is never shipped: the rsync
-  # below excludes it and publish.sh seeds what a game reads (make
-  # seed-yard-art). Left in, git-lfs's smudge filter would write all of it
-  # into the stage on every deploy.
-  git -C "${SCRIPT_DIR}" archive "${DEPLOY_REF}" -- . ':(exclude)art-runs' | tar -x -C "${STAGE}"
+  # The art is never shipped: the rsync below excludes all three folders, the
+  # host has its own (make seed-art, make seed-yard-art). Left in, git-lfs's
+  # smudge filter would write 7 GB of it into the stage on every deploy.
+  git -C "${SCRIPT_DIR}" archive "${DEPLOY_REF}" -- . ':(exclude)art-runs' \
+    ':(exclude)assets/card_art' ':(exclude)frontend/public/scp-art' | tar -x -C "${STAGE}"
+  mkdir -p "${STAGE}/assets" "${STAGE}/frontend/public"   # the art's parents stay, so --delete has nothing to say of them
   # GUARD (fail-closed): the staged tree must carry the expected commit's content
   # before anything ships — proves we deploy ${DEPLOY_REF}, not stale/working state.
   if ! diff -q <(git -C "${SCRIPT_DIR}" show "${DEPLOY_REF}:src/cards/set_registry.py") \

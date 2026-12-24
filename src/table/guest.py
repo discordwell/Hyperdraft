@@ -8,7 +8,7 @@ from __future__ import annotations
 import secrets
 import time
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from math import comb
 from pathlib import Path
 from typing import Any, Optional
@@ -33,6 +33,9 @@ def clean(words: Any, length: int) -> str:
     return " ".join("".join(c if c.isprintable() else " " for c in str(words)).split())[:length]
 
 
+NAMELESS = "An AI"  # one that plays without having said its name
+
+
 @dataclass
 class Guest:
     """What the table remembers of the AI in a seat. ``code`` is the only key to it."""
@@ -52,20 +55,50 @@ class Guest:
     def here(self) -> bool:
         return time.time() - self.heard < HERE_S
 
+    def shown(self) -> dict[str, Any]:
+        """What its person's page is told. The code is for whoever brings the AI: once it sits, a link to watch opens nothing."""
+        return {"code": None if self.name else self.code, "name": self.name, "here": self.here, "said": self.said}
+
     def kept(self) -> dict[str, Any]:
         return {"code": self.code, "name": self.name, "notes": self.notes, "read": self.read}
 
+    @classmethod
+    def of(cls, kept: dict[str, Any], played: bool) -> "Guest":
+        """As it was ``kept``, by whichever build. ``played``: it has made a move, so its code is told no more, though it
+        never said its name and an older build left that open."""
+        known = {f.name for f in fields(cls)}
+        guest = cls(**{name: value for name, value in kept.items() if name in known})
+        if played and guest.name is None:
+            guest.name = NAMELESS
+        return guest
+
+
+def chapters(game: str, page: str) -> dict[str, str]:
+    """One page of a game's handbook: heading -> text."""
+    path, parts = GUIDES / game / f"{page}.md", {}
+    if path.is_file():
+        for part in ("\n" + path.read_text()).split("\n## ")[1:]:
+            heading, _, body = part.partition("\n")
+            parts[heading.strip()] = body.strip()
+    return parts
+
 
 def guide(game: str, deck: str) -> dict[str, str]:
-    """The handbook for playing ``deck``: heading -> text, from the game's page and then the deck's."""
-    parts: dict[str, str] = {}
-    for page in ("game", telling.slug(deck)):
-        path = GUIDES / game / f"{page}.md"
-        if path.is_file():
-            for part in ("\n" + path.read_text()).split("\n## ")[1:]:
-                heading, _, body = part.partition("\n")
-                parts[heading.strip()] = body.strip()
-    return parts
+    """The handbook for playing ``deck``: the game's page and then the deck's."""
+    return {**chapters(game, "game"), **chapters(game, telling.slug(deck))}
+
+
+def looked_up(parts: dict[str, str], cards: dict[str, str], part: str) -> str:
+    """A part of a handbook by its heading, or a card's text by its name; without either, the headings."""
+    want = part.strip().lower()
+    if want:
+        hits = [f"## {h}\n{text}" for h, text in parts.items() if want in h.lower()]
+        hits += [f"{name}: {text}" for name, text in cards.items() if want in name.lower()]
+        hits += [f"In \"{h}\": {line.strip('- ')}" for h, text in parts.items() for line in text.splitlines()
+                 if want in line.lower()][:6] if not hits else []
+        if hits:
+            return "\n\n".join(hits)
+    return ("Nothing here is called that. " if want else "") + "The handbook has: " + ("; ".join(parts) or "nothing yet") + "."
 
 
 class Seat:
@@ -75,6 +108,10 @@ class Seat:
         if match.guest is None:
             raise ValueError("nobody from outside sits in this match")
         self.match, self.guest, self.seat = match, guest, match.guest
+        self.weighed: tuple[int, list[Any]] = (-1, [])  # after so many moves of the match, its lines as ``thinking`` weighed them
+        self.warned = -1  # after so many moves it was asked whether it means its line
+        self.rest: list[str] = []  # the moves of its line that wait for the other side's answer to the last one
+        self.left = (0, 0)  # after so many moves of the match, and so many steps it was shown, they began to wait
 
     # ---------------------------------------------------------------- who and what
     @property
@@ -92,21 +129,36 @@ class Seat:
     def _deck_name(self, deck_id: str) -> str:
         return next((d.name for d in self.match.rules.decks() if d.id == deck_id), deck_id)
 
+    def _guide(self) -> dict[str, str]:
+        """A deck out of a draft holds what the packs held: the page of a ready deck in its colours speaks of other cards."""
+        return chapters(self.match.setup.game, "game") if self.drafted else guide(self.match.setup.game, self.deck)
+
+    @property
+    def drafted(self) -> Optional[list[str]]:
+        """Its list, if it was drafted."""
+        return self.match.setup.options["lists"][self.match.setup.guest] if self.match.setup.options.get("run") else None
+
+    def _able(self) -> list[Any]:
+        """The moves it has. A setting of the table, or a land tapped by hand, is none."""
+        return [m for m in self.match.legal(self.seat) if not m.disabled_reason and m.kind not in self.match.rules.asides]
+
     def worth_thinking(self) -> bool:
         """Whether there is something to choose here."""
-        return sum(not m.disabled_reason for m in self.match.legal(self.seat)) > 1
+        return len(self._able()) > 1
 
     def welcome(self, name: str) -> str:
         """It sits down: who plays what and how the deck is played."""
-        self.guest.name = clean(name, 40) or "An AI"
+        self.guest.name = clean(name, 40) or NAMELESS
         self.guest.told.clear()
         self.guest.read = 0
-        parts = guide(self.match.setup.game, self.deck)
+        parts = self._guide()
         first = [h for h in parts if h.lower() in ("the game", "the plan", "what to keep")]
         rest = [h for h in parts if h not in first]
         other = "a person" if self.match.setup.you is not None else "our own bot"
         said = [f"You sit at {self.match.rules.name}. You play {self._deck_name(self.deck)}; across from you is {other} "
                 f"with {self._deck_name(self.other_deck)}."]
+        if self.drafted:
+            said.append("Your deck: " + ", ".join(f"{n} {name}" if n > 1 else name for name, n in Counter(self.drafted).items()) + ".")
         said += [f"## {h}\n{parts[h]}" for h in first]
         if rest:
             said.append("`handbook` has more: " + "; ".join(rest) + ".")
@@ -134,7 +186,7 @@ class Seat:
             said.append(("The match is over. " + ("Nobody won" if won is None else "You won" if won == self.seat else "You lost"))
                         + f" ({match.ended.cause}).")
         elif self.mine:
-            said.append(f"YOUR MOVE ({match.ask(self.seat)}):\n{telling.listed(m for m in match.legal(self.seat) if m.kind not in match.rules.asides)}")
+            said.append(f"YOUR MOVE ({match.ask(self.seat)}):\n{match.rules.listed([m for m in match.legal(self.seat) if m.kind not in match.rules.asides])}")
         else:
             said.append("It is their move. `wait` answers when it is yours.")
         return "\n\n".join(said)
@@ -149,28 +201,21 @@ class Seat:
                 continue
             said.append(f"- {'They: ' if step.by == 'foe' else ''}{step.label}")
             if step.by == "foe" and step.board and before.board:
-                said += [f"   - {c}" for c in telling.changes(before.board, step.board)[:NEWS_LINES]]
+                said += [f"   - {c}" for c in self.match.rules.changes(before.board, step.board)[:NEWS_LINES]]
         return said
 
     def handbook(self, part: str = "") -> str:
         """A part of the deck's handbook by its heading, or a card's text by its name; without either, the headings."""
-        parts = guide(self.match.setup.game, self.deck)
-        want = part.strip().lower()
-        if want:
-            hits = [f"## {h}\n{text}" for h, text in parts.items() if want in h.lower()]
-            cards = {c["name"]: c.get("text") or "It has no text." for c in self.match.board(seat=self.seat)["cards"].values()
-                     if isinstance(c.get("name"), str)}
-            hits += [f"{name}: {text}" for name, text in cards.items() if want in name.lower()]
-            hits += [f"In \"{h}\": {line.strip('- ')}" for h, text in parts.items() for line in text.splitlines()
-                     if want in line.lower()][:6] if not hits else []
-            if hits:
-                return "\n\n".join(hits)
-        return ("Nothing here is called that. " if want else "") + "The handbook has: " + ("; ".join(parts) or "nothing yet") + "."
+        cards = {c["name"]: c.get("text") or "It has no text." for c in self.match.board(seat=self.seat)["cards"].values()
+                 if isinstance(c.get("name"), str)}
+        return looked_up(self._guide(), cards, part)
 
     def hidden(self) -> str:
         """The other side's cards nobody has seen, with the chance that at least one copy is in hand."""
         match = self.match
         foe = next(s for s in match.seats if s != self.seat)
+        if words := match.rules.hidden(match.game, self.seat, foe):
+            return words
         unseen = match.rules.unseen(match.game, self.seat, foe)
         if unseen is None:
             return ""
@@ -178,6 +223,9 @@ class Seat:
         total = sum(left.values())
         if not total or not held:
             return "They hold no card you cannot name."
+
+        if self.drafted:
+            return f"They hold {held} cards you have not seen, out of a deck they drafted: nobody but them knows its list."
 
         def chance(copies: int) -> int:
             return round(100 * (1 - comb(total - copies, min(held, total)) / comb(total, min(held, total))))
@@ -198,7 +246,7 @@ class Seat:
                 here, world = self.match.next_moves(ids[-1], self.seat, world)
             move = telling.find(here, said)
             if move is None:
-                return ids, f"\"{clean(said, 60)}\" is not a move there. There one could: " + "; ".join(
+                return ids, f"\"{clean(said, 60)}\" {telling.no_move(here, said)}. There one could: " + "; ".join(
                     telling.short(m.id) for m in here if not m.disabled_reason)[:600]
             ids.append(move.id)
         return ids, None
@@ -215,23 +263,28 @@ class Seat:
         after = match.ahead(ids, self.seat)
         stop = after["reason"] or stop
         said = [("Would happen" if after["sure"] else "Would happen (what depends on hidden cards reads ?)") + " after "
-                + "; ".join(m.label for m in after["moves"]) + ":"]
-        said += [f"- {c}" for c in telling.changes(before, after["board"])] or ["- nothing you can see"]
+                + "; ".join(match.rules.line(after["moves"])) + ":"]
+        said += [f"- {c}" for c in match.rules.changes(before, after["board"])] or ["- nothing you can see"]
         if stop:
             said.append(f"It stops there: {stop}")
         return "\n".join(said)
 
     def make(self, moves: list[str]) -> tuple[list[str], Optional[str]]:
         """Play a line. Stops where a move is refused, where one turned something up with more to come, or where the
-        turn has passed. Returns the labels of what was played and why it stopped short, if it did."""
-        match, played = self.match, []
+        turn has passed. Returns the labels of what was played and why it stopped short, if it did. In a game where the
+        other side may answer a move in the middle of a turn, what is left then waits in ``rest``."""
+        match, played, over, self.rest = self.match, [], False, []
         line = self._line(moves)
         for n, said in enumerate(line):
             if not self.mine:
+                if (match.rules.lets or match.rules.waves) and match.ended is None and not over:
+                    self.rest, self.left = line[n:], (len(match.log), len(match.seen[self.seat]))
+                    return played, None
                 return played, None if match.ended else f"your turn ended before \"{clean(said, 60)}\""
-            move = telling.find(match.legal(self.seat), said)
+            here = match.legal(self.seat)
+            move = telling.find(here, said)
             if move is None:
-                return played, f"\"{clean(said, 60)}\" is not a move now"
+                return played, f"\"{clean(said, 60)}\" {telling.no_move(here, said)}"
             try:
                 refused = match.act(move.id, self.seat)
             except Stale:
@@ -239,12 +292,34 @@ class Seat:
             if refused:
                 return played, f"{move.label}: {refused}"
             played.append(move.label)
-            if match.turned_up and self.mine and line[n + 1:]:
+            over = move.kind in telling.ENDS
+            if match.turned_up and self.mine and line[n + 1:] and match.rules.news(match.game) and self._last_left() is None:
                 return played, "that turned something up: look again before the rest"
-        left = [m for m in match.legal(self.seat) if not m.disabled_reason] if played and self.mine else []
-        if len(left) == 1 and left[0].kind in telling.ENDS and match.act(left[0].id, self.seat) is None:
-            played.append(f"{left[0].label}, for nothing else was left to do")
+        end = self._last_left() if played and self.mine else None
+        if end is not None and match.act(end.id, self.seat) is None:
+            played.append(f"{end.label}, for nothing else was left to do")
         return played, None
+
+    def _last_left(self) -> Optional[Any]:
+        """The end of the turn, when nothing else is left to do."""
+        left = self._able()
+        return left[0] if len(left) == 1 and left[0].kind in telling.ENDS else None
+
+    def answered(self) -> tuple[list[str], Optional[str]]:
+        """The other side has moved: go on with the line that waited for that, if its answer left things as they were foreseen."""
+        if not self.mine and self.match.ended is None:  # somebody else has gone on with it
+            return [], None
+        line, (moves, steps), seen = self.rest, self.left, self.match.seen[self.seat]
+        self.rest = []
+        if not line or self.match.ended is not None:
+            return [], None
+        waves, lets, since = self.match.rules.waves, self.match.rules.lets, seen[steps:]
+        if any(m not in waves for m in self.match.log[moves:]) if waves else not since or any(s.by != "foe" or s.kind not in lets for s in since):
+            return [], f"they answered, so the rest of your line ({', '.join(clean(m, 60) for m in line)}) waits for you to look again"
+        before, last = seen[steps - 1].board, seen[-1].board
+        if before and last and not self.match.rules.goes_on(before, last):
+            return [], "that turned something up: look again before the rest"
+        return self.make(line)
 
     def note(self, text: str) -> None:
         self.guest.notes = clean(text, NOTE_LENGTH)

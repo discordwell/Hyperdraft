@@ -6,32 +6,36 @@ Fire in this order: boats without Pack first, Wolf Cubs and Flagship Fenris afte
 
 ## What to keep
 
-Saturation Strike for the turn with four or more shots at the Flagship. Quick Reload for a Hammerhead or The Ace that has just fired. Wolf Admiral for a turn when everybody has fired: launch it then and they all fire again.
+Saturation Strike for the turn with four or more shots at the Flagship. Quick Reload for a Hammerhead or The Ace that has just fired. Wolf Admiral for a turn when everybody has fired: launch it then, they all fire again, and it fires last itself, with everything the two volleys gave it. Kill the guards with the first volley, even with bad shots, and hit the Flagship with the second.
 
 ## Lines
 
-Sea Scout finds a Flagship at any depth for 1 Torpedo and no Sonar. Launch it first, then fire.
+Sea Scout finds a Flagship at any depth for 1 Torpedo and no Sonar, Periscope Sweep for 1 Sonar and a card. Do that first, then fire.
 
 With Echo Repeater in the water a boat you find loses its torpedo: look at the likely guards before the big shots.
 
-The Ace loads again whenever it sinks something: feed it wounded boats, then its last shot goes to the Flagship.
+The Ace loads again whenever you fire it and it sinks something: feed it wounded boats, then its last shot goes to the Flagship.
 
 Hammerhead at a 1 hull boat sends the rest of its damage into the Flagship, wherever that lies, seen or not.
 
 Coastal Raider hits for 4 from the Surface, and is seen there. Rise, fire, and dive again next turn.
 
-Wolfpack Doctrine comes on top of Pack: a boat that has Pack then gains 2 for each earlier shot, and a second Doctrine adds 1 more to everybody. Three shots a turn already repay it.
+Wolfpack Doctrine comes on top of Pack: a boat that has Pack then gains 2 for each earlier shot, and a second Doctrine adds 1 more to everybody. Three shots a turn already repay its 3 Torpedoes.
 
 ## Traps
 
 Distance eats small shots. Against a Flagship at Deep or Crush go down with the pack first, one depth a turn, or use Long Hunter, whose torpedo loses nothing.
 
-One Charge Pattern at your depth sinks a whole pack of Cubs. Against Deep Strike split the pack over two depths until the turn you strike.
+One Charge Pattern at your depth sinks everything there with 4 hull or less: Cubs, Pack Leader, Echo Repeater, Wolf Admiral. It costs Deep Strike 1 Torpedo, they have three, and it does not reach the Surface. Against Deep Strike split the pack over two depths until the turn you strike.
 
 ## Against Silent Hunter
 
-Look at the dearest shape every turn: a Phantom left alone grows by 1 each turn. Do not walk into the depth where two cheap shapes lie; one is a mine.
+End it by round 5: you win three in four of those, after that they win three in five. Look at the dearest shape every turn: a Phantom left alone grows by 1 each turn. Do not walk into the depth where two cheap shapes lie; one may be a mine. Two looks a turn at shapes that turn out to be decoys lose the match: strike with what you see.
 
 ## Against Carrier
 
-Its boats are always seen. Kill Light Carrier first, then guards; Drones only when a shot is left over.
+Its boats are always seen. Kill Light Carrier first, then guards; Drones only when a shot is left over. Up to round 5 you win two in three, after it they do, so once Aurora is found every shot goes there.
+
+## Against Deep Strike
+
+A match that ends by round 5 is yours, of the longer ones they win three in five. Strike before Leviathan has mended and the Bathyscaphes lie in between. It dives out of sight each turn: keep a Sea Scout or a Sweep in hand for the turn you fire.

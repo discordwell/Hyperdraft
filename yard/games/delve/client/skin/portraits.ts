@@ -1,0 +1,52 @@
+import { INK as I } from "../skin.tsx";
+import { cached, Model } from "./voxels.ts";
+import { tool } from "./tools.ts";
+
+// The two shopkeepers look in toward the wares. Marl keeps his measuring
+// pole. Their busts stop at the apron, just under the hand holding the tool.
+export function villager(who: string, standing = false) {
+  const smith = who === "smith", trader = who === "trader";
+  const m = new Model();
+  const b = m.add.bind(m);
+  const hair = smith ? I.greyHair : trader ? I.hair : I.beard;
+  const cloth = smith ? I.dress : trader ? I.mantleDeep : I.wood;
+  b(cloth,0,0,0,15,12,8,"weave");
+  b(smith ? I.apron : trader ? I.pack : I.oak,1,0,-1,11,10,1,"hide");
+  b(cloth,13,3,0,6,9,6,"weave");
+  b(I.paperDim,13,3,-1,6,3,7,"weave");
+  b(I.skin,14,0,0,4,3,4,"hide");
+  b(trader ? I.amber : I.brass,0,10,-1,14,2,9,"weave");
+  b(hair,0,12,0,14,13,11,"hide");
+  b(I.skin,0,12,-1,11,10,2,"hide");
+  b(hair,0,21,-2,5,3,2,"hide");
+  b(hair,9,19,-2,3,6,3,"hide");
+  for (const x of [1,7]) {
+    b(I.eye,x,16,-2,3,3,1);
+    b(I.key,x,16,-3,2,3,1);
+    b(hair,x,20,-2,3,1,2,"hide");
+  }
+  b(I.furDeep,4,13,-2,3,1,1);
+  if (smith) {
+    b(I.iron,7,24,4,7,5,5,"hide");
+    b(I.brass,7,24,4,7,1,5,"steel");
+    b(I.copper,0,15,-3,4,1,1,"steel");
+    b(I.copper,6,15,-3,5,1,1,"steel");
+  } else if (trader) {
+    b(I.scarf,-2,22,-1,18,3,13,"weave");
+    b(I.dress,1,24,0,13,4,11,"weave");
+    b(I.gold,12,15,0,2,3,2,"steel");
+    b(I.crown,4,9,-2,3,3,1,"steel");
+  } else {
+    b(I.greyHair,0,9,-2,10,5,1,"hide");
+    b(I.beard,2,7,-3,6,5,2,"hide");
+    b(I.oak,-2,22,-2,18,3,14,"grain");
+  }
+  m.joint(-4,4,0,() => tool(m, smith ? "hammer" : trader ? "lamp" : "staff", I.slateLight));
+  b(I.skin,-5,2,-1,5,4,4,"hide");
+  if (standing) for (const x of [1,9]) {
+    b(cloth,x,-9,1,5,9,6,"weave");
+    b(I.peat,x,-10,-1,5,4,8,"hide");
+  }
+  return m;
+}
+export const host = cached(3, who => villager(who).project(true));

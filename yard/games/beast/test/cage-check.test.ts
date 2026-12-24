@@ -144,11 +144,19 @@ describe("20.3's breaks of cage.check, each planted as JSON and caught", () => {
     expect(found(withThing("guard", (d) => firstMoveAdds(d, [cut(10), cut(9)])), "thing", "cuts 19 bars, more than the starter's cards put up (18)")).toBeDefined();
   });
 
-  it("break: an enemy word A4 has not built, caught by cage.check", () => {
-    const open = { op: "mech", id: CAGE, ev: "open", n: 0 } as Op;
-    expect(found(withThing("moth", (d) => firstMoveAdds(d, [open])), "thing", "says open to the cage, a word A4 builds and T4 has not")).toBeDefined();
+  it("break: an enemy word the cage does not know, caught by cage.check", () => {
     const lock = { op: "mech", id: CAGE, ev: "lock", n: 0 } as Op;
     expect(found(withThing("moth", (d) => firstMoveAdds(d, [lock])), "thing", "says lock to the cage, which knows only")).toBeDefined();
+  });
+
+  // A4 (2026-12-19) built `open` and `forget`: each is bounded as section 9 and the gate's row ask (G2-gate-row) say.
+  it("break: a door to the gate for no room, and a forgetting past section 9, caught by cage.check", () => {
+    const word = (ev: string, n: number): Op => ({ op: "mech", id: CAGE, ev, n }) as Op;
+    expect(found(withThing("moth", (d) => firstMoveAdds(d, [word("open", 0)])), "thing", "opens the gate while fewer than 0 are on the board")).toBeDefined();
+    expect(found(withThing("moth", (d) => firstMoveAdds(d, [word("open", 4)])), "thing", "opens the gate while fewer than 4 are on the board")).toBeDefined();
+    expect(found(withThing("counting", (d) => firstMoveAdds(d, [word("forget", 40)])), "thing", "forgets 40 Fright, more than the starter lands on one thing in a turn (28)")).toBeDefined();
+    expect(found(withThing("moth", (d) => firstMoveAdds(d, [word("forget", 8)])), "thing", "forgets its whole nerve (8)")).toBeDefined();
+    expect(cageCheck(withThing("counting", (d) => firstMoveAdds(d, [word("forget", 10)])))).toEqual([]);
   });
 
   it("a card that takes a thing's move, and a dare card, are used up, caught by cage.check", () => {

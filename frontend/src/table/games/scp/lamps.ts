@@ -36,26 +36,33 @@ const hot = (p: number): Colour => [6.6 * p * p, 0.72 * p * p * p, 1.6 * p * p];
 export interface Mood {
   /** Heat a previewed move would leave, by place. */
   heat?: (place: number) => number | null;
-  /** Curtains drawn aside or shut for the moment, by place. */
+  /** The curtain that is drawn aside for a moment: they look behind it. */
   aside?: number | null;
   flame?: { x: number; y: number } | null;
+  /** Who has won, once that is seen: the house turns red behind the thieves, and goes dark over them. */
+  won?: 'thieves' | 'guards' | null;
+  /** The guards have won, and the last lamp has gone out (`Fallen`). */
+  dark?: boolean;
+  /** The cell the thieves have won with, until they are off: the only white light that is left. */
+  robbed?: number | null;
 }
 
 export function houseLights(board: Scp, mood: Mood = {}): Lit {
   const thieves = board.you.side === 'thieves', places = placesOf(board), mine = board.active === 'you';
-  const day = mood.flame ? 0.5 : mine === thieves ? 0.74 : 0.9; // a little dimmer than paper, and darker when the thieves are out
+  const locks = mood.won === 'guards' && !thieves; // their own victory: they have made their round, and the monsters are lit
+  const day = mood.won === 'guards' ? (mood.dark ? 0.13 : 0.8) : mood.flame ? 0.5 : mine === thieves ? 0.74 : 0.9; // a little dimmer than paper, and darker when the thieves are out
   const lamps: Colour[] = [[1.86 * day, 1.68 * day, 1.36 * day], [0.36, 0.46, 0.58], mine === thieves ? [2.5, 2.6, 2.1] : [3.6, 3.6, 2.9], [2.5, 2.2, 1.5]];
   const curtains: Lit['curtains'] = [[0, 0, 1, 0]], spill = [0];
   for (let p = 1; p < places.length; p++) {
     const cell = places[p], card = cell.card === null ? undefined : board.cards[cell.card], sees = known(card);
     const heat = mood.heat?.(p) ?? cell.heat, power = POWER[Math.max(0, Math.min(5, heat))];
     if (cell.card === null) {
-      lamps.push([0.05, 0.06, 0.07]);
+      lamps.push(mood.robbed === p ? [3.4, 3.5, 3.1] : [0.05, 0.06, 0.07]);
       curtains.push([0, power, p, 0.06]);
       spill.push(0);
     } else {
-      const seen = mood.aside === p ? 0.12 : 1;
-      const cover = !sees ? seen : thieves ? 0.16 : 0.36;
+      const shown = locks && sees && card.kind === 'monster';
+      const cover = !sees ? 1 : shown ? 0 : mood.aside === p ? 0.04 : thieves ? 0.16 : 0.36;
       const h = hot(power), white: Colour = [2.0, 2.1, 2.0], much = sees ? 0.35 : 1;
       lamps.push([white[0] * (sees ? 1 : 0) + h[0] * much, white[1] * (sees ? 1 : 0) + h[1] * much, white[2] * (sees ? 1 : 0) + h[2] * much]);
       curtains.push([cover, Math.max(0.05, power), p, heat ? 0.07 : 0.24]);
@@ -63,18 +70,30 @@ export function houseLights(board: Scp, mood: Mood = {}): Lit {
     }
   }
   lamps.push(mood.flame ? [0.8, 1.4, 1.5] : mine === thieves ? [1.5, 2.6, 2.75] : [1.0, 1.75, 1.9]);
+  if (mood.dark) {
+    lamps[1] = [0.13, 0.15, 0.19];
+    if (!locks) lamps[2] = lamps[3] = [0.3, 0.04, 0.06];
+    lamps[lamps.length - 1] = locks ? [0.2, 0.42, 0.5] : [2.7, 0.2, 0.3]; // over the water
+  }
+  if (mood.won === 'thieves') { // only the alarm is left; the water stays theirs
+    const k = thieves ? 1 : 0.62;
+    lamps[0] = [0.86 * k, 0.045 * k, 0.075 * k];
+    lamps[1] = [0.2 * k, 0.025 * k, 0.04 * k];
+    lamps[2] = lamps[3] = [0.9, 0.12, 0.16];
+    lamps[lamps.length - 1] = thieves ? [0.95, 1.7, 1.8] : [0.5, 0.62, 0.7];
+  }
   const doors: [number, number][] = places.flatMap((cell) => Array.from({ length: 3 }, (_, i): [number, number] => {
     const id = cell.doors[i];
     if (id === undefined) return [0, 0];
     return board.cards[id]?.shut ? [1, 0] : [0, 1];
   }));
-  return { lamps, doors, curtains, spill, flame: mood.flame ?? null };
+  return { lamps, doors, curtains, spill, flame: mood.flame ?? null, strips: [0, 2, lamps.length - 1], shift: mood.won === 'guards' ? mood.won : board.active, struck: mood.won === 'thieves' };
 }
 
 /** The corridor: before a shut door, before an open one, and when something is let out. */
 export function hallLights(state: 'shut' | 'open' | 'last', heat: number): Lit {
   const p = POWER[Math.max(0, Math.min(5, heat))];
-  if (state === 'shut') return { lamps: [[0.1, 0.1, 0.1], [0.17, 0.2, 0.22], [3.3, 3.3, 2.7], [0, 0, 0], [3.2, 0.26, 0.62], [3.0, 0.12, 0.16]] };
-  if (state === 'open') return { lamps: [[0.1, 0.1, 0.1], [0.17, 0.2, 0.22], [2.5, 2.6, 2.2], [0.5, 0.16, 0.2], [0.4, 0.05, 0.1], [0, 0, 0]] };
-  return { lamps: [[0.08, 0.08, 0.08], [0.15, 0.18, 0.2], [1.7, 1.8, 1.55], [0.6 + 2.4 * p, 0.12 + 0.2 * p, 0.2 + 0.45 * p], [0, 0, 0], [0, 0, 0]] };
+  if (state === 'shut') return { strips: [2], shift: state, lamps: [[0.1, 0.1, 0.1], [0.17, 0.2, 0.22], [3.3, 3.3, 2.7], [0, 0, 0], [3.2, 0.26, 0.62], [3.0, 0.12, 0.16]] };
+  if (state === 'open') return { strips: [2], shift: state, lamps: [[0.1, 0.1, 0.1], [0.17, 0.2, 0.22], [2.5, 2.6, 2.2], [0.5, 0.16, 0.2], [0.4, 0.05, 0.1], [0, 0, 0]] };
+  return { strips: [2], shift: state, lamps: [[0.08, 0.08, 0.08], [0.15, 0.18, 0.2], [1.7, 1.8, 1.55], [0.6 + 2.4 * p, 0.12 + 0.2 * p, 0.2 + 0.45 * p], [0, 0, 0], [0, 0, 0]] };
 }

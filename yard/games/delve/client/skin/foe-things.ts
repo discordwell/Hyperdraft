@@ -1,0 +1,103 @@
+// What a foe has of its own on Wren's course (2026-12-22, the foes' round): the Stone Hound's head, a stone let fall on a
+// block, the crack one is broken by. Each is a small model of the same blocks as the foe on the stage, standing by its foot: its corner (0, 0, 0) is
+// the middle of the edge it stands on. foe-things.tsx puts them over the blocks.
+
+import { INK as I } from "../skin.tsx";
+import { headOf, standIn } from "./cast.ts";
+import { tool } from "./tools.ts";
+import { Model, Raster, cached } from "./voxels.ts";
+
+const at = (x: number, y: number, build: (m: Model) => void) => (m: Model) => m.joint(x, y, 0, () => build(m));
+
+/** What `build` adds, tipped back `deg` about (x, y). */
+function tipped(m: Model, x: number, y: number, deg: number, build: () => void) {
+  const a = deg*Math.PI/180, c = Math.cos(a), s = Math.sin(a);
+  m.turn({ o: [x,y,0], axes: [[c,s,0],[-s,c,0],[0,0,1]] }, build);
+}
+
+const MODELS = {
+  /** The Hound's head and neck, over the edge of its block; and with its teeth in it. */
+  hound: at(-8, 9, m => headOf(m, "delve_hound", { nod: -4 })),
+  "hound-bites": at(-8, 7, m => headOf(m, "delve_hound", { nod: -16, jaw: 3 })),
+  /** A hewn stone as it fell, on one corner in its own chips, wider than the block's edge: it shows round a card laid over it. */
+  stone: m => {
+    const b = m.add.bind(m);
+    tipped(m, -9,1, 11, () => {
+      b(I.granite, -4,0,0, 25,17,12, "rock", 1);
+      b(I.stone, -4,17,0, 21,2,12, "rock");
+      b(I.stone, -5,3,-1, 2,11,13, "rock", -1);
+      b(I.basalt, 5,6,-1, 2,6,1, "rock");
+      b(I.basalt, 7,10,-1, 6,2,1, "rock");
+      b(I.basalt, 13,5,-1, 2,6,1, "rock");
+    });
+    b(I.granite, 9,0,-4, 6,4,5, "rock", 2);
+    b(I.stone, -17,0,-3, 5,3,5, "rock");
+    b(I.granite, -11,0,-5, 4,2,3, "rock", 2);
+  },
+  /** The ground split where the Great Digger will come up, its edges heaved: it shows round a card laid over it. */
+  crack: m => {
+    const b = m.add.bind(m);
+    for (const [x, y, w, h] of [[-2,0,5,5],[-5,4,5,5],[-2,8,5,5],[1,12,5,5],[-3,16,5,4],[-9,7,5,2],[-13,8,5,2],[5,14,5,2],[9,15,6,2]] as const) b(I.coal, x,y,0, w,h,1);
+    b(I.granite, -9,0,-3, 7,3,4, "rock", 1);
+    b(I.granite, 4,0,-4, 8,4,5, "rock", 2);
+    b(I.stone, -16,0,-2, 6,2,4, "rock");
+    b(I.stone, 13,0,-3, 5,3,4, "rock", -1);
+    b(I.granite, -1,19,-2, 4,3,3, "rock", 1);
+  },
+  /** The Crawler, its feet on the edge of what lies on its block. */
+  crawler: at(-11, 0, m => standIn(m, "enemy/delve_crawler", "idle")),
+  /** A Hall Miner on her course, with his pick, as he stands on the stage. */
+  man: at(-7, 0, m => standIn(m, "enemy/delve_hallminer", "idle")),
+  /** A King's Miner's pick, its point driven in and its haft up. */
+  pick: m => {
+    const b = m.add.bind(m);
+    tipped(m, -4,9, 128, () => {
+      const p = m.add.bind(m);
+      p(I.oak, -1.5,-30,0, 3,31,3, "grain");
+      p(I.copper, -2,-29,-.5, 4,7,4, "weave", 2);
+      p(I.brass, -2.5,-3,-1, 5,6,5, "steel");
+      p(I.iron, -8,-2,0, 16,4,3, "steel");
+      p(I.iron, -13,-3,0, 6,4,3, "steel");
+      p(I.rime, -17,-4,.5, 5,3,2, "steel");
+      p(I.iron, 8,-3,0, 4,4,3, "steel");
+    });
+    // The stone it has broken up about its point.
+    b(I.granite, -1,-3,-4, 5,4,4, "rock");
+    b(I.basalt, 5,-2,-3, 6,3,5, "rock");
+    b(I.granite, 10,-1,-2, 4,3,3, "rock", 1);
+  },
+} as const satisfies Record<string, (m: Model) => void>;
+
+export type FoeThing = keyof typeof MODELS;
+export const FOE_THINGS = Object.keys(MODELS) as readonly FoeThing[];
+/** A thing as it is drawn: its picture's size in cells, and where its foot is in it, from the left and up from its lowest cell. */
+export type Drawn = { readonly svg: string; readonly w: number; readonly h: number; readonly x: number; readonly y: number };
+
+export function standing(kind: FoeThing) {
+  const m = new Model();
+  MODELS[kind](m);
+  return m.stand();
+}
+
+const picture = (r: Raster): string => `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${r.w} ${r.h}" preserveAspectRatio="none" shape-rendering="crispEdges">${r.paths()}</svg>`;
+
+const drawn = cached(24, (kind): Drawn => {
+  const { raster, x, y } = standing(kind as FoeThing);
+  return { svg: picture(raster), w: raster.w, h: raster.h, x, y };
+});
+/** The thing drawn, one unit of its picture to a cell: whoever draws it gives it its size. */
+export const foeThing: (kind: FoeThing) => Drawn = drawn;
+
+/**
+ * The Shield-bearer's shield, `w` cells by `h`, stood behind the blocks it covers: its rim shows round them, its face
+ * over a bare one.
+ */
+export const shield = cached(8, (size): Drawn => {
+  const [w, h] = size.split("x").map(Number) as [number, number], r = new Raster(w+3, h+2);
+  const b = (...box: Parameters<Raster["box"]>) => r.box(...box);
+  b(0,0,1, w,h,2, I.slateDeep, "steel");
+  b(3,h*.42,.6, w-6,h*.2,1, I.wine, "weave");
+  for (const [x, y, wide, high] of [[0,h-4,w,4],[0,0,w,4],[0,0,4,h],[w-4,0,4,h]] as const) b(x,y,0, wide,high,3, I.iron, "steel");
+  for (let x = 1; x < w-3; x += Math.max(8, (w-5)/Math.round(w/14))) for (const y of [1,h-3]) b(x,y,-1, 2,2,1, I.brass, "steel");
+  return { svg: picture(r), w: r.w, h: r.h, x: 0, y: 0 };
+});

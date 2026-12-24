@@ -1,0 +1,47 @@
+:root { --sky: #e3d8f6; --road: #7a6bb5; --deep: #4a3d85; --ink: #2a2050; --cream: #fbf3e4; --sign: #ffc22e; --hull: #1f7a5c; --brass: #e0a244; --mint: #58dcae; --red: #ec4a66; }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: linear-gradient(#efe6fb, var(--sky) 380px); font: 500 16px/1.35 Barlow, sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 28px 24px 60px; }
+h1, h2, button { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 700; }
+h1 { margin: 0; font-size: 34px; letter-spacing: .01em; }
+h2 { margin: 34px 0 10px; font-size: 21px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+header label { display: inline-flex; align-items: center; gap: 8px; margin-left: 18px; font-weight: 500; }
+.yard { margin-top: 18px; border-radius: 14px; background: linear-gradient(#cdbdf0, #b9a7e6 62%, var(--road) 62%, var(--deep)); padding: 14px 24px 20px; }
+.yard svg { display: block; width: 100%; height: auto; max-height: 300px; }
+.horn { transform-box: fill-box; transform-origin: 50% 0; transition: opacity .2s; }
+.horn[data-on=false] { opacity: .22; }
+.horn.blow { animation: blow .5s ease-out; }
+.ring { fill: none; stroke: var(--cream); stroke-width: 5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.ring.blow { animation: ring .7s ease-out; }
+@keyframes blow { 0% { transform: scale(1) } 18% { transform: scale(1.28, 1.42) } 100% { transform: scale(1) } }
+@keyframes ring { 0% { opacity: .95; transform: scale(.3) } 100% { opacity: 0; transform: scale(2.6) } }
+.wheel { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center; margin-top: 12px; }
+.size { color: var(--cream); display: grid; gap: 6px; }
+.size span { display: flex; justify-content: space-between; font-weight: 600; }
+.size button { all: unset; cursor: pointer; padding: 2px 0; font: 600 16px Barlow, sans-serif; color: var(--cream); opacity: .75; }
+.size button[aria-current=true] { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
+input[type=range] { width: 100%; accent-color: var(--sign); height: 26px; margin: 0; }
+header input[type=range] { width: 120px; accent-color: var(--deep); }
+.both { color: var(--cream); display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+.both input { width: 22px; height: 22px; accent-color: var(--sign); }
+button { cursor: pointer; border: 0; border-radius: 9px; padding: 10px 15px 11px; min-height: 44px; font-size: 19px; line-height: 1.1; color: var(--ink); background: var(--cream); box-shadow: 0 3px 0 #a897d6; }
+button:hover { background: #fff; }
+button:active, button.on { transform: translateY(2px); box-shadow: 0 1px 0 #a897d6; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+#honk { background: var(--sign); font-size: 40px; padding: 16px 40px 19px; box-shadow: 0 6px 0 #a8700a; border: 4px solid var(--ink); }
+#honk:active { transform: translateY(5px); box-shadow: 0 1px 0 #a8700a; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.turn { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px 28px; }
+.turn h3 { margin: 0 0 8px; font: 600 16px Barlow, sans-serif; }
+.whole { margin-bottom: 18px; }
+.turn > :last-child { grid-column: 1 / -1; }
+.places { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.place { border-radius: 12px; padding: 14px; display: grid; gap: 9px; align-content: start; color: var(--ink); }
+.place b { font: 700 20px "Barlow Condensed", sans-serif; }
+.place button { text-align: left; }
+.place button.on { background: var(--mint); }
+button.waits { opacity: .65; }
+.wide { background: var(--mint); }
+@media (max-width: 720px) { .wheel { grid-template-columns: 1fr; } main { padding: 16px 14px 40px; } header label { margin: 0 16px 0 0; } #honk { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .horn.blow, .ring.blow { animation: none; } }

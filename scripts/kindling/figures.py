@@ -5,6 +5,7 @@ rembg's ``birefnet-general-lite`` (or the model that ``cuts.json`` names for it)
     python scripts/kindling/figures.py <paintings> <alphas> [card id ...]
 
 Writes ``frontend/src/table/games/kindling/figures/<id>.webp``, ``<id>.shadow.webp``, ``<id>.ghost.webp`` and ``figures.json``.
+After it runs ``feet.py``, for those whose painting ends before they do.
 """
 from __future__ import annotations
 

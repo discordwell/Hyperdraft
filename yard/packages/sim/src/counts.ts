@@ -33,6 +33,7 @@ import type { Action, CountDef, CountGate, CountMove, CountSource, EncSim, Event
 import { COUNT_GATES, cloneState, contentHash, createLog, mechState, modulesOf, payloadsOf, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
 import { playMeasuredRun } from "./harness.ts";
+import { isMove } from "./moves.ts";
 import { newStats } from "./metrics.ts";
 import { simIn } from "./model.ts";
 
@@ -553,8 +554,9 @@ export function readCounts(game: Game, bot: Bot, arm: string, o: CountsOptions):
         // A choice a card's play pauses for (a give-away's pick from the hand, a scry) is that card's play: what it raises,
         // the card raised (beast A3 r1: Give It Away's pick read as the turn raising Used up).
         const enc = seen.before.screen.enc;
-        const choosing = seen.action.t !== "play" && seen.action.t !== "endTurn" && enc.pending !== null && enc.piles.resolving !== null ? enc.piles.resolving : null;
-        const by: CountSource = seen.action.t === "play" || choosing !== null ? "card" : "turn";
+        const choosing = !isMove(seen.action) && seen.action.t !== "endTurn" && enc.pending !== null && enc.piles.resolving !== null ? enc.piles.resolving : null;
+        // An act in the turn is the player's own doing, as a card's play is, and no card's.
+        const by: CountSource = isMove(seen.action) || choosing !== null ? "card" : "turn";
         const card = seen.action.t === "play" ? (seen.before.run.deck[seen.action.card]?.card ?? null) : choosing !== null ? (seen.before.run.deck[choosing]?.card ?? null) : null;
         const a: Taken = { ok: true, state: seen.after, events: seen.events };
         // Each count as the turn's end leaves it, before the foes' turn: a count raised there is read for what it does in
@@ -635,7 +637,7 @@ export function readCounts(game: Game, bot: Bot, arm: string, o: CountsOptions):
             continue;
           }
           // What it does: taken away on a copy, the same action taken.
-          if (was === null || sum(was) <= 0 || (seen.action.t !== "play" && seen.action.t !== "endTurn")) continue;
+          if (was === null || sum(was) <= 0 || (!isMove(seen.action) && seen.action.t !== "endTurn")) continue;
           t.tried++;
           const gone = takeAway(game, seen.before, seen.action, c);
           const moves = movesOf(game, seen.action, a, gone, refs, c);

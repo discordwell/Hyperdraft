@@ -4,7 +4,7 @@ import { ground, treeSheet, tuft, type GroundPlan } from './ground';
 import { figure, type Cut } from './weave';
 
 export type Job =
-  | { what: 'figure'; art: string; cut: Cut; k: number; seed: number }
+  | { what: 'figure'; art: string; cut: Cut; k: number; seed: number; cloth: string }
   | { what: 'ground'; plan: GroundPlan }
   | { what: 'tree'; h: number; dyes: Dye[]; k: number; seed: number }
   | { what: 'tuft'; w: number; dyes: Dye[]; k: number; seed: number };
@@ -31,7 +31,7 @@ function painting(art: string): Promise<ImageBitmap> {
 
 async function work(job: Job): Promise<{ on: OffscreenCanvas; off?: OffscreenCanvas }> {
   switch (job.what) {
-    case 'figure': return figure(await painting(job.art), job.cut, job.k, job.seed);
+    case 'figure': return figure(await painting(job.art), job.cut, job.k, job.seed, job.cloth);
     case 'ground': return { on: ground(job.plan) };
     case 'tree': return { on: treeSheet(job.h, job.dyes, job.k, job.seed) };
     case 'tuft': return { on: tuft(job.w, job.dyes, job.k, job.seed) };

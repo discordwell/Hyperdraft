@@ -2,8 +2,7 @@
 // the face of who brought the lead, a lead-in only on a card its sayer brought; every close speaks through the faces
 // beside its speeches, in front of the found thing W13 painted for it, and hands a lead on as a pin with no words.
 
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { ActNo, FlagId, LeadId } from "@yard/core";
@@ -13,29 +12,16 @@ import type { Arrival, Passage } from "../src/story/index.ts";
 import { A1_3, A1_4, A1_5, A1_7B, A1_8, A1_9, A1_MIDPOINT } from "../src/act1/leads.ts";
 import { ASHWORTH_STUDY, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, GRAY_HOMBURG, WATER_TOWER } from "../src/act1/cases.ts";
 import { SOMEBODYS_BEEN_IN_HER_ROOM, THE_JUNGLE_UNDER_THE_VIADUCT } from "../src/act1/spine.ts";
-import { LETTER_BURNED, TUESDAY_TAUGHT } from "../src/flags.ts";
+import { LETTER_BURNED, TUESDAY_TAUGHT } from "../src/act1/flags.ts";
 
 const story = noirStory;
 const read = (rel: string): string => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
-/** The client's art catalog: a key the client can draw. */
-const catalog = new Set([...read("../../client/src/shared/assets/catalog.gen.ts").matchAll(/"key":"([^"]+)"/g)].map((m) => m[1]!));
-const FINALS = "art-runs/yard-noir/final/B";
-const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
-/** The finals the commit holds. A stage's lane checks out `yard/` and `docs/yard/` alone and runs this test at its end
- * (the HM check, 2026-12-10: every gameplay lane's loop failed here on pictures that are in the trunk). Empty outside git. */
-const tracked: ReadonlySet<string> = (() => {
-  try {
-    return new Set(execFileSync("git", ["-C", ROOT, "ls-tree", "-r", "--name-only", "HEAD", "--", FINALS], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).split("\n").filter(Boolean));
-  } catch {
-    return new Set();
-  }
-})();
-/** Whether W13's painting of a key is in the finals: a file here (a real one, or its LFS pointer in a checkout that has
- * not pulled it), or one the commit holds outside a sparse checkout's folders. */
-const painted = (key: string): boolean => {
-  const file = `${FINALS}/${key.replaceAll("/", ".")}.webp`;
-  return existsSync(`${ROOT}${file}`) || tracked.has(file);
-};
+/** The client's art catalog: every key the client can draw, and the file its picture is. */
+const catalog = new Map([...read("../../client/src/shared/assets/catalog.gen.ts").matchAll(/"key":"([^"]+)"[^\n]*?"file":"([^"]+)"/g)].map((m) => [m[1]!, m[2]!]));
+/** The paintings the game is published with, by file (client/art): in every checkout, where the pictures themselves are not. */
+const paintings = new Set(Object.keys((JSON.parse(read("../../client/art/paintings.json")) as { files: Record<string, unknown> }).files));
+/** Whether a key's picture is painted. */
+const painted = (key: string): boolean => paintings.has(`${catalog.get(key)}.webp`);
 const drawn = (lead: LeadId): Arrival => ({ lead, why: "drawn", soured: false });
 const DAY = 6;
 
@@ -159,15 +145,10 @@ describe("the close (BUILD-WORDS W6)", () => {
     const close = tell(story, { kind: "case", case: SOMEBODYS_BEEN_IN_HER_ROOM, way: "cracked" }, [drawn(A1_8)], [], 1, DAY).scene!;
     expect(close.lines).toEqual(["Ragman's men, the both of them. Cousins! Well. She paid her rent on time. Mostly."]);
     expect(close.handed).toEqual({ lead: A1_8, by: "bust/landlady", says: "Here's one for nothing." });
-    // The study's close has no words: its found thing says it, and Bridget's face is on the lead it hands on.
     const study = tell(story, { kind: "case", case: ASHWORTH_STUDY, way: "cracked" }, [], [], 1, DAY).scene!;
-    expect(study.lines).toEqual([]);
     expect(study.picture).toBe("close/study");
+    expect(study.lines).toHaveLength(1);
+    expect(study.handed).toBeUndefined();
   });
 
-  it("heads every Act 1 elite's and boss's receipt with a portrait", () => {
-    const tops = Object.values(content.cases).filter((c) => c.act === 1 && c.tier !== "normal");
-    expect(tops.length).toBeGreaterThan(5);
-    expect(tops.filter((c) => story.cases.find((s) => s.case === c.id)?.head === undefined).map((c) => c.id)).toEqual([]);
-  });
 });

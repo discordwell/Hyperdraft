@@ -1,5 +1,5 @@
 // The frames record's rounds, kept as each ends (loops/frames.ts): a record stopped part way (its own budget in a graphics
-// loop, a stage's end, a person's ^C) resumes at the round after the last one kept, and plays what it would have played,
+// loop, a person's ^C) resumes at the round after the last one kept, and plays what it would have played,
 // since each round's seeds and its cases follow from the rounds before it. One file a round in a folder keyed like the
 // record's cache, written whole or not at all; the folder goes once the record is.
 

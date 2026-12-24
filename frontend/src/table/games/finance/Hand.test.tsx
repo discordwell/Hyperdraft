@@ -12,7 +12,7 @@ it('draws a card that a preview says will be drawn and does not name', () => {
   };
   const board = { turn: 3, you: { hand: ['owl'], cash: 4 }, foe: {}, cards } as unknown as Board;
   const play = {
-    game: { Face: () => null }, board, table: { moves: [], beats: [], yours: true }, hold: null, raised: null, preview: null, aim: null, asked: { spots: new Map(), whole: [] },
+    game: { Face: () => null }, board, table: { moves: [], beats: [], yours: true }, hold: null, raised: null, preview: null, aim: null, asked: { spots: new Map(), whole: [] }, gathered: new Set(),
     zone: () => [{ id: 'owl', ghost: false }, { id: 'next', ghost: true }], card: (id: string) => cards[id], bind: () => () => {}, el: () => null, standing: () => null, open: () => false,
   } as unknown as Play;
   render(<Here.Provider value={play}><Hand /></Here.Provider>);

@@ -25,12 +25,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 
 def player(rules: Any, seat: str, deck: str, ask: argparse.Namespace, seed: int, tally: dict[str, float]):
-    from src.table.thinking import Weighed, best, weigh
+    from src.table.thinking import Weighed, best, look_twice, weigh
     queue: list[str] = []
 
     def move(game: Any, n: int) -> Any:
         port = rules.hand  # it sits where a person sits: that is what the lines are spelled for
-        able = [a for a in port.legal(game, port.decision(game)) if not a.disabled_reason]
+        able = [a for a in port.legal(game, port.decision(game)) if not a.disabled_reason and a.kind not in rules.asides]
         if len(able) == 1:
             queue.clear()  # or a planned "end" left over would end the next turn before it began
             return able[0]
@@ -43,8 +43,11 @@ def player(rules: Any, seat: str, deck: str, ask: argparse.Namespace, seed: int,
         if ask.time:  # just what ``think`` does with so many seconds
             fared = best(rules, game, seat, deck, ask.time, seed + n)
         else:
-            lines = rules.lines(game, seat, deck, ask.search, seed + n)
+            won = rules.sure(game, seat, ask.search, seed + n)
+            lines = [won] if won else rules.lines(game, seat, deck, ask.search, seed + n)
             fared = weigh(rules, game, seat, lines, seed + n, tries=ask.tries) if len(lines) > 1 and ask.tries else [Weighed(line) for line in lines]
+            if rules.at_risk(game, seat):
+                fared = look_twice(rules, game, seat, fared, seed + n, deals=8)
         if not fared:  # it has nothing to say: the bot's own way out is to end the turn
             return able[-1]
         line = fared[0].line
@@ -56,6 +59,7 @@ def player(rules: Any, seat: str, deck: str, ask: argparse.Namespace, seed: int,
         if first := next((a for a in able if a.id == line[0].id), None):
             return first
         raise ValueError(f"a line begins with {line[0].id} ({line[0].label}), which is not one of {[a.id for a in able]}")
+    move.queue = queue
     return move
 
 
@@ -75,7 +79,7 @@ def work(job: tuple[int, argparse.Namespace]) -> tuple[dict[str, list[float]], d
         theirs = mine if ask.same else theirs
         seed = rng.getrandbits(30)
         for me in (0, 1) if rules.seat_for(mine) is None else (rules.seat_for(mine),):
-            dealt = rules.deal(Setup(ask.game, (mine, theirs) if me == 0 else (theirs, mine), None, ask.against, seed))
+            dealt = rules.deal(Setup(ask.game, (mine, theirs) if me == 0 else (theirs, mine), None, ask.against, seed, guest=me))
             seat, foe = dealt.seats[me], dealt.seats[1 - me]
             mover = player(rules, seat, mine, ask, seed, tally)
             bot, port = rules.bot(foe, theirs, ask.against, seed), rules.port
@@ -86,7 +90,10 @@ def work(job: tuple[int, argparse.Namespace]) -> tuple[dict[str, list[float]], d
                 if d.seat == seat:
                     rules.hand.apply(dealt.game, mover(dealt.game, n))
                 else:
-                    port.apply(dealt.game, bot.decide(dealt.game, d, port))
+                    answer = bot.decide(dealt.game, d, port)
+                    port.apply(dealt.game, answer)
+                    if answer.kind not in rules.lets and rules.lets:  # a guest is told of it and thinks again
+                        mover.queue.clear()
             over = port.outcome(dealt.game)
             won[mine].append(0.5 if over is None or over.winner is None else float(over.winner == seat))
     return dict(won), dict(tally)
@@ -106,6 +113,7 @@ def main() -> None:
     ask.add_argument("--search", type=float, default=2.0, help="seconds for finding the lines")
     ask.add_argument("--seconds", type=float, default=60.0)
     ask.add_argument("--procs", type=int, default=3)
+    ask.add_argument("--seed", type=int, default=1, help="another one deals other matches")
     ask.add_argument("--decks", default="", help="only these for the thinker")
     ask.add_argument("--same", action="store_true", help="the same deck on both sides, which leaves out who has the better one")
     ask.add_argument("--record", help="a file to add the result to, one JSON a line")
@@ -113,7 +121,7 @@ def main() -> None:
     if ask.time:
         ask.tries = 0
     with multiprocessing.get_context("spawn").Pool(ask.procs) as pool:
-        parts = pool.map(work, [(n + 1, ask) for n in range(ask.procs)])
+        parts = pool.map(work, [(ask.seed + n, ask) for n in range(ask.procs)])
     won: dict[str, list[float]] = defaultdict(list)
     tally: dict[str, float] = defaultdict(float)
     for w, t in parts:

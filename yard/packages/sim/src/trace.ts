@@ -68,7 +68,8 @@ const specOf = (skill: SkillName) => parseFlags(splitFlags(SKILLS[skill].flags))
  * result, which the digest holds, so a gate recorded before it keeps its lines while the play is the same.
  */
 function statsResult(s: Stats): unknown {
-  const { cost, seconds, botSeconds, stalled: _stalled, ...rest } = s;
+  // The deck's size at each boss (2026-12-19) is read from the actions the digest holds: left out, as `stalled` is.
+  const { cost, seconds, botSeconds, stalled: _stalled, bossDeckSum: _decks, bossDeckN: _deckRuns, ...rest } = s;
   return { ...rest, cost: { decisions: cost.decisions, searches: cost.searches } };
 }
 
@@ -97,7 +98,7 @@ function traceRun(game: Game, skill: SkillName, seed: number, difficulty: Diffic
   });
   // A run's growth (growth.ts) is read from the keys of its actions, which the digest holds, and a watch reads again
   // what was played: both are left out, so a gate recorded before them keeps its lines while the play is the same.
-  const { seconds, botSeconds, growth: _growth, watch: _watch, ...result } = row;
+  const { seconds, botSeconds, growth: _growth, watch: _watch, bossDecks: _bossDecks, ...result } = row;
   if (last.state !== null) ended?.(last.state);
   d.update(JSON.stringify(last.state));
   d.update(JSON.stringify(result));

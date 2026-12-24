@@ -7,7 +7,9 @@
 import { describe, expect, it } from "vitest";
 import type { Beat, FigureId, Swing, Weight } from "../../src/game.ts";
 import type { DirectorEnv, Rig } from "../../src/stage/director.ts";
-import { BLEND, CLASS, COIL, Director, RAISE_MS, REACH, STRIDE, beat, own, walkMs } from "../../src/stage/director.ts";
+import { CLASS } from "../../src/stage/classes.ts";
+import { TURNED } from "../../src/stage/light.ts";
+import { BLEND, COIL, Director, RAISE_MS, REACH, STRIDE, beat, own, walkMs } from "../../src/stage/director.ts";
 import { motionLevel } from "../../src/stage/level.ts";
 import type { Body, MotionLevel, Sample } from "../../src/stage/rig.ts";
 import { IDLES, REST_BODY, STAND_IN_LEAN, deformAt, sample } from "../../src/stage/rig.ts";
@@ -106,6 +108,22 @@ function blow(cast: Cast & { readonly height: number }, o: { readonly swing?: Sw
   d.beat(hit("hero", amount, { blocked: o.blocked ?? false, by: r.weight }), lead, dur);
   return { d, r, t: lead, dur, slot: r.slot.final(), hero: rig(d, "hero").slot.final() };
 }
+
+describe("a figure that has acted (StageFigure.turned)", () => {
+  it("lies over the way it faces with its light lower, eased in while the scene moves and at once with motion off, and stands up again", () => {
+    const d = stage([{ id: "foe", turned: false }]);
+    expect([look(d, "foe", 0).rotation, look(d, "foe", 0).value].map(Math.abs)).toEqual([0, 1]);
+    d.place(scene([{ id: "foe", turned: true }]), 100);
+    // It faces left, so it leans that way; the hero beside it stands.
+    const over = look(d, "foe", 5000);
+    expect([over.rotation, over.value]).toEqual([-TURNED.lean, TURNED.light]);
+    expect(Math.abs(look(d, "foe", 110).rotation)).toBeLessThan(TURNED.lean / 2);
+    expect(Math.abs(look(d, "hero", 5000).rotation)).toBe(0);
+    expect(look(d, "foe", 110, { level: "off" }).rotation).toBe(-TURNED.lean);
+    d.place(scene([{ id: "foe", turned: false }]), 6000);
+    expect([look(d, "foe", 9000).rotation, look(d, "foe", 9000).value].map(Math.abs)).toEqual([0, 1]);
+  });
+});
 
 describe("the idles", () => {
   it("breathe each class at its own depth and rate, the chest over planted feet and the head with it", () => {

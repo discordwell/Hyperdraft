@@ -24,10 +24,10 @@ export function Glyph({ type }: { type: Type }) {
   return <svg viewBox="0 0 24 24" aria-hidden className="pk-glyph">{SHAPES[type]}</svg>;
 }
 
-/** An Energy as a bead. `empty`: a place in a cost that nothing fills yet. */
+/** An Energy as a bead. `empty`: a place in a cost that nothing fills yet. What stands around it says what it is there for. */
 export function Bead({ type, empty, className = '', style }: { type: Type; empty?: boolean; className?: string; style?: CSSProperties }) {
   return (
-    <i className={`pk-bead ${className}`} data-type={type} data-empty={empty ? '' : undefined} title={type}
+    <i className={`pk-bead ${className}`} data-type={type} data-empty={empty ? '' : undefined}
       style={{ '--bead': COLOURS[type], ...style } as CSSProperties}>
       <Glyph type={type} />
     </i>
@@ -69,19 +69,32 @@ export function Coin({ heads }: { heads: boolean }) {
   return <span className="pk-coin" data-heads={heads ? '' : undefined}>{side(true)}{side(false)}</span>;
 }
 
+/** Damage counters, as the number they take: an orange disc, as they are laid down. */
+export const Counters = ({ n }: { n: number }) => <span className="pk-counter">{n}</span>;
+/** Beside a number: Weakness has doubled it. */
+export const WeakSign = () => <svg viewBox="0 0 24 24" aria-hidden className="pk-weak"><path d="M12.0 0.4L14.2 5.3L18.8 2.6L17.7 7.9L23.0 8.4L19.0 12.0L23.0 15.6L17.7 16.1L18.8 21.4L14.2 18.7L12.0 23.6L9.8 18.7L5.2 21.4L6.3 16.1L1.0 15.6L5.0 12.0L1.0 8.4L6.3 7.9L5.2 2.6L9.8 5.3Z" /></svg>;
+
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 export const PersonSign = () => <svg viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="7.5" r="4.2" fill="currentColor" /><path d="M4 21c0-5 3.5-7.6 8-7.6s8 2.6 8 7.6Z" fill="currentColor" /></svg>;
 export const FlagSign = () => <svg viewBox="0 0 24 24" aria-hidden><path d="M6 21.5V3" {...line} /><path d="M7 4c4-2 7 2 12 0v9c-5 2-8-2-12 0Z" fill="currentColor" /></svg>;
 export const SwapSign = () => <svg viewBox="0 0 24 24" aria-hidden><path d="M20 8.5H5m4-4.5L4.5 8.5 9 13M4 16h15m-4-4.5 4.5 4.5-4.5 4.5" {...line} /></svg>;
-export const EyeSign = () => <svg viewBox="0 0 24 24" aria-hidden><path d="M2.5 12C5 7.5 8.3 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.8 6.5-9.5 6.5S5 16.5 2.5 12Z" {...line} /><circle cx="12" cy="12" r="3" fill="currentColor" /></svg>;
 
-/** What lies on a Pokémon, as a round mark: the two rings of sleep, a skull and so on are drawn, never spelled. */
+/** What lies on a Pokémon, as a round mark. None is the sign of an Energy, which is round too: no bolt, no single flame, no drop. */
 export const CONDITIONS: Record<string, { colour: string; sign: ReactNode }> = {
   Asleep: { colour: '#5b6fb8', sign: <path d="M8 6h8l-8 12h8" {...line} /> },
-  Paralyzed: { colour: '#d9a400', sign: <path d="M13.5 3 7 13h4.5L10 21l7-10h-4.5Z" fill="currentColor" /> },
+  Paralyzed: { colour: '#a87400', sign: <path d="M2.5 13.5 6.4 7l3.8 10.5L14 6.5l3.7 11 3.8-6.5" {...line} /> },
   Confused: { colour: '#c4508f', sign: <path d="M12 12c0-2 3-2 3 .5S12 16 9.5 14 8 7 12.5 7s6 4 5 7.5S12 20 8 18" {...line} /> },
-  Poisoned: { colour: '#7b3fa0', sign: <path d="M12 4c2.3 3.6 5 6.2 5 9.8a5 5 0 0 1-10 0C7 10.2 9.7 7.6 12 4Zm-2 9.5h.1m3.9 0h.1" {...line} /> },
-  Burned: { colour: '#dd4a1f', sign: <path d="M12.6 3c.5 3-3 5-4.5 7.5C5.5 15 8.5 20 12.3 20s6-3.5 5-7c-.5-1.7-1.3-2.6-1.8-4-.5 1-1 1.5-1.7 1.9.6-3 .5-5.6-1.2-7.9Z" fill="currentColor" /> },
+  Poisoned: { colour: '#7b3fa0', sign: <path d="M12 2.8a8.4 8.4 0 0 0-8.4 8.3c0 2.7 1.3 4.6 3.2 5.8v2.9c0 .8.6 1.4 1.4 1.4h7.6c.8 0 1.4-.6 1.4-1.4v-2.9c1.9-1.2 3.2-3.1 3.2-5.8A8.4 8.4 0 0 0 12 2.8ZM8.5 9.3a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6Zm7 0a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6ZM12 14.6l1.4 2.6h-2.8Z" fill="currentColor" fillRule="evenodd" /> },
+  Burned: { colour: '#d2401a', sign: <path d="M3 21C1.8 16.2 3.2 13 4.8 9.2c1.2 1.5 1.9 2.7 2.2 4.3C8.3 10.2 9.4 7 11.2 2.2c2.2 3.3 3.5 6.8 3.9 10.8 1-1.5 1.7-3.1 2.3-5.3 2.7 4.2 4.7 8.5 3.6 13.3Z" fill="currentColor" /> },
 };
 
 export const ConditionSign = ({ name }: { name: string }) => <svg viewBox="0 0 24 24" aria-hidden>{CONDITIONS[name]?.sign}</svg>;
+
+/** What another card laid on it until a turn is over: square, where a Special Condition is round. The claws of an attack and the arrows of a retreat, barred; and one Energy more to pay. */
+const bar = <path d="M4 20 20 4" stroke="#ff6a5e" strokeWidth="3.4" strokeLinecap="round" />;
+export const MARK_SIGNS: Record<string, ReactNode> = {
+  "Can't attack": <><path d="M7.5 3.5C9 9 8.5 15 5.5 20.5M13 3c1.5 6 1 12-2 18M18.5 3.5c1.5 5.5 1 11.5-2 17" {...line} />{bar}</>,
+  "Can't retreat": <><path d="M20 8.5H5m4-4.5L4.5 8.5 9 13M4 16h15m-4-4.5 4.5 4.5-4.5 4.5" {...line} />{bar}</>,
+  'Attacks and retreat cost 1 more': <><path d="M2 12h8M6 8v8" {...line} strokeWidth={3} /><path d="m13.5 8 4-3v14.5" {...line} strokeWidth={3} /></>,
+};
+export const MarkSign = ({ note }: { note: string }) => <svg viewBox="0 0 24 24" aria-hidden>{MARK_SIGNS[note]}</svg>;

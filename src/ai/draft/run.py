@@ -1,14 +1,16 @@
-"""One draft, from the first pack to the last match: a seed, the picks, the deck and three results.
+"""One draft, from the first pack to the last match: the packs, the picks, the deck and three results.
 
 Everything a run shows is worked out from that record, so it can be left at any point and taken up again after a
-restart. The three others draft, build and (against each other) play by themselves; they answer the same way every time.
+restart, also under a cube or three others that have changed since. The three others draft, build and (against each other)
+play by themselves; they answer the same way every time.
 
 Three rounds, everybody plays everybody, winners meet winners first. Whoever wins takes one card out of the deck they
 beat, a copy: the loser keeps theirs."""
 from __future__ import annotations
 
 import random
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
+from itertools import zip_longest
 from typing import Any, Optional
 
 from src.ai.draft.drafter import COLOURS, EYES, SPELLS, Drafter, best_deck, whole
@@ -25,21 +27,31 @@ NOT_NOW = {"pick": "The draft is not over.", "play": "Finish the match first.", 
 
 @dataclass
 class Run:
-    """What is kept. ``pools`` are what the four took, once the packs are empty, and what they won; ``deck`` is None until
-    then. ``matches`` has one entry a round: whom, which match, won or not (None while it is played), and the card the
-    winner took ("" while the person has not chosen, None for none); ``others`` the same between the three."""
+    """What is kept. ``packs`` are the packs as they were dealt, and ``theirs`` what the three others took at each pick; a
+    draft begun before 2026-12-22 has neither until it is taken up again. ``pools`` are what the four took, once the packs
+    are empty, and what they won; ``deck`` is None until then. ``matches`` has one entry a round: whom, which match, won or
+    not (None while it is played), and the card the winner took ("" while the person has not chosen, None for none);
+    ``others`` the same between the three. With a ``guest`` "the person" is an AI of theirs, and they watch."""
 
     id: str
     seed: int
     level: str = "regular"
+    packs: Optional[list[list[str]]] = None
     picks: list[list[str]] = field(default_factory=list)
+    theirs: list[list[list[str]]] = field(default_factory=list)
     pools: Optional[list[list[str]]] = None
     deck: Optional[dict[str, Any]] = None       # {"spells": [names], "lands": {"W": 9, "R": 8}}
     matches: list[dict[str, Any]] = field(default_factory=list)
     others: list[dict[str, Any]] = field(default_factory=list)
+    guest: Optional[dict[str, Any]] = None      # the AI from outside that drafts and plays here in the person's place
 
     def kept(self) -> dict[str, Any]:
         return asdict(self)
+
+    @classmethod
+    def of(cls, kept: dict[str, Any]) -> "Run":
+        """The run of ``kept``, which may have been written by an older or a newer build."""
+        return cls(**{f.name: kept[f.name] for f in fields(cls) if f.name in kept})
 
 
 class Refused(ValueError):
@@ -50,15 +62,22 @@ class Drafting:
     """A run with its table standing where the picks have brought it."""
 
     def __init__(self, run: Run):
-        """Raises ``Refused`` when today's packs are not the ones the picks were made from, or a card has left them since."""
-        if any(name not in COLOURS for pool in run.pools or () for name in pool):
+        """Raises ``Refused`` when a card of the draft is no longer known, or when nobody wrote down its packs and today's are
+        others."""
+        if run.packs is None and run.pools is None:
+            run.packs = R.deal_packs(run.seed, CUBE, colour_of)
+        if any(name not in COLOURS for pile in run.pools or run.packs for name in pile):
             raise Refused("Some of these cards are not in the packs any more.")
         self.run, self.eye = run, EYES[run.level]        # how the three others look at a card
+        self.guest: Any = None      # the AI that sits in the person's place, as the server knows it
+        self.asked = 0.0            # when somebody last asked for it, by the server's clock
         self.packs: list[list[str]] = []        # what lay in front of the person at each pick so far
         self.pod: Optional[R.Pod] = None if run.pools else R.Pod(
-            R.deal_packs(run.seed, CUBE, colour_of), [Drafter(f"{run.seed} {name}", eye=self.eye) for name in NAMES])
-        for names in run.picks if self.pod else ():
-            self._take(names)
+            run.packs, [Drafter(f"{run.seed} {name}", eye=self.eye) for name in NAMES])
+        if self.pod:
+            theirs, run.theirs = run.theirs, []
+            for names, took in zip_longest(run.picks, theirs):
+                self._take(names, took)
 
     # ---------------------------------------------------------------- the packs
     def pick(self, names: list[str]) -> None:
@@ -71,10 +90,10 @@ class Drafting:
             self.pod = None
             self.run.deck = self.suggested()
 
-    def _take(self, names: list[str]) -> None:
+    def _take(self, names: list[str], theirs: Optional[list[list[str]]] = None) -> None:
         pack = list(self.pod.pack)
         try:
-            self.pod.pick(names)
+            self.run.theirs.append(self.pod.pick(names, theirs))
         except ValueError as why:
             raise Refused(str(why)) from why
         self.packs.append(pack)

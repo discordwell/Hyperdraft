@@ -31,6 +31,6 @@ Two landfall cards are enough on the table. Sapling Nursery is what they cannot 
 
 The Chocobo and the Cub will be burned. Hold the second landfall card until a land can follow at once.
 
-## What some three hundred matches showed
+## What the matches showed
 
-Its wins came on turn 11 in the middle, counting both sides' turns. Lands that go on coming decide it: with Icetill Explorer cast it won 21 of 30, with Sapling Nursery 18 of 27, without the Explorer 17 of 40. Bristly Bill alone draws the kill spell and did not help (16 of 35): play him with a land to follow at once. Golgari and Mono-Red are the hard opponents.
+Its wins came on turn 14 in the middle, counting both sides' turns. Lands that go on coming decide it: with Icetill Explorer cast it won 39 of 58, without 23 of 47; with Sapling Nursery 32 of 48. Bristly Bill helps when a land follows at once (37 of 56). Simic is the hard opponent (7 of 20), and Mono-Red is close.

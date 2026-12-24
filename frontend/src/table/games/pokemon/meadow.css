@@ -1,0 +1,34 @@
+/* The meadow (Meadow.tsx). `--s` is a unit of its 1728 by 894 sheet, which fills the window as the sheets of the other places do. */
+.pk-place[data-meadow]::after { background: none; }
+.pk-m { position: absolute; inset: 0; container-type: size; overflow: hidden; }
+.pk-m-sheet { --s: max(100cqw / 1728, 100cqh / 894); position: absolute; left: calc(50% - 864 * var(--s)); top: calc(50% - 447 * var(--s)); width: calc(1728 * var(--s)); height: calc(894 * var(--s)); background: linear-gradient(#7fc3e6, #c4e6ef 26%, #f4faec 37%); }
+.pk-m-sheet > * { position: absolute; left: 0; width: 100%; }
+.pk-place .pk-m svg { inset: auto; filter: none; }
+.pk-place .pk-m-sheet > svg { left: 0; }
+/* The light grows late in twelve steps, whenever a Prize card is taken. */
+.pk-m-eve, .pk-place .pk-m-late { opacity: var(--late); transition: opacity 3s steps(12); }
+.pk-m-eve { top: 0; height: 37%; background: linear-gradient(#7f8fc6, #c79dbd 34%, #f2a78c 60%, #ffbe74 84%, #ffd694); }
+.pk-m-sun { left: calc(764 * var(--s)); width: calc(200 * var(--s)); height: calc(200 * var(--s)); background: radial-gradient(closest-side, #fffdf0 23%, rgb(255 248 210 / .62) 26%, rgb(255 242 190 / .3) 44%, rgb(255 240 185 / .1) 70%, transparent); transform: translateY(calc((var(--late) * 176 - 40) * var(--s))); transition: transform 3s steps(12); }
+.pk-place .pk-m-clouds { top: 0; height: calc(200 * var(--s)); animation: pk-sky 90s steps(180) infinite alternate; will-change: transform; }
+.pk-place .pk-m :is(.pk-m-land, .pk-m-late) { top: calc(100 * var(--s)); height: calc(794 * var(--s)); }
+.pk-place .pk-m .pk-m-birds { left: calc(300 * var(--s)); top: calc(250 * var(--s)); width: calc(150 * var(--s)); height: calc(67 * var(--s)); opacity: 0; }
+/* The near edge. Its front breathes when the clouds move and never between: both take two steps a second. The back of it lies still until a gust: one more sheet that moves cost two thousandths of a second for every picture (2026-12-23). */
+.pk-m-grass { display: flex; bottom: 0; height: calc(200 * var(--s)); }
+.pk-m-grass[data-row='1'] { transform-origin: 50% 100%; animation: pk-m-breath 6s steps(12) infinite alternate; will-change: transform; }
+.pk-place .pk-m-grass > svg { position: static; flex: none; width: calc(204.8 * var(--s)); height: 100%; margin: 0 calc(-16 * var(--s)); overflow: visible; transform-origin: 50% 100%; }
+.pk-m-hare { left: calc(1262 * var(--s)); bottom: calc(24 * var(--s)); width: calc(82 * var(--s)); height: calc(109 * var(--s)); overflow: hidden; }
+.pk-m-hare > div { position: absolute; inset: 0; }
+.pk-place .pk-m-hare svg { inset: 0; width: 100%; height: 100%; }
+.pk-m-hare [data-ear] { transform-origin: 46% 38%; animation: pk-m-ear 11s steps(1) infinite; }
+@keyframes pk-m-breath { from { transform: skewX(.9deg); } to { transform: skewX(-.9deg); } }
+@keyframes pk-m-ear { 0%, 100% { transform: none; } 62% { transform: rotate(-9deg); } 63.6% { transform: rotate(-3deg); } 65% { transform: rotate(-11deg); } 78% { transform: none; } }
+/* its foot in the shade; on a phone it stands before the hand, and the shade goes down behind that */
+.pk-m-grass[data-row='1']::after { content: ''; position: absolute; left: 0; bottom: 0; width: 100%; height: 25%; background: linear-gradient(rgb(55 108 70 / 0), #376c46); }
+@media (max-width: 700px) { /* the hare sits where nothing lies */
+  .pk-m-grass { bottom: calc(126 * var(--s)); }
+  .pk-m-grass[data-row='1']::after { bottom: calc(-128 * var(--s)); height: calc(176 * var(--s)); background: linear-gradient(rgb(55 108 70 / 0), #376c46 28%, #2f5f3e); }
+  .pk-m-hare { left: calc(836 * var(--s)); bottom: calc(168 * var(--s)); width: calc(43 * var(--s)); height: calc(57 * var(--s)); }
+  .pk-m-hare > div { scale: -1 1; }
+  .pk-m-hare [data-ear] { animation: none; } /* turned round, an ear that moves is one more pass for every picture (3 for 2, 2026-12-23) */
+}
+@media (prefers-reduced-motion: reduce) { .pk-place .pk-m-clouds, .pk-m-grass[data-row], .pk-m-hare [data-ear] { animation: none; } .pk-m-eve, .pk-m-sun, .pk-place .pk-m-late { transition: none; } }

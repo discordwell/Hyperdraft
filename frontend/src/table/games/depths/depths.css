@@ -4,24 +4,38 @@
   --dp-sea: linear-gradient(#e6dfae, #9fb4b4 22.4%, #7fb09a 22.6%, #3d8482 40%, #12405a 62%, #082134 84%, #03101b); } /* until the painted one is dry */
 .t-table[data-game=depths][data-page=match] .t-strip { background: linear-gradient(rgb(10 24 31 / .82), rgb(10 24 31 / .5)); }
 .t-table[data-game=depths] .t-strip-name, .t-table[data-game=depths] .t-strip-turn { font: 400 17px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; color: var(--dp-salt); }
-.t-table[data-game=depths] .t-banner span { background: none; color: #fff7dc; font: 400 74px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; text-shadow: 0 3px 0 #17262c, 0 0 34px #04202a, 0 0 8px #04202a; }
+.t-table[data-game=depths] .t-banner span { background: none; box-shadow: none; color: #fff7dc; font: 400 74px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; text-shadow: 0 3px 0 #17262c, 0 0 34px #04202a, 0 0 8px #04202a; }
 
 /* ---- the water */
 .dp { position: absolute; inset: -40px 0 0; overflow: hidden; overflow: clip; background: var(--dp-sea); color: var(--dp-salt); }
 .dp-sea { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .dp-depth { position: absolute; left: 0; pointer-events: none; }
-.dp-depth[data-can] { pointer-events: auto; }
+.dp-depth:is([data-can], [data-poor]) { pointer-events: auto; }
 .dp .dp-depth::after { display: none; }
+/* The water of a depth takes a boat wherever it is let go. Over a boat only my own half does (the box of the depth itself):
+   what lies in the other half is fired at, or says why it cannot be. */
+.dp-open { position: absolute; inset: 0 auto 0 0; }
+.dp-near { position: absolute; }
 .dp-depth-name { position: absolute; translate: 0 -50%; font: 400 22px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .04em; opacity: 0; transition: opacity .2s; text-shadow: 0 1px 6px #06202a; }
-.t-play[data-holding] .dp-depth[data-can] .dp-depth-name { opacity: .75; }
+.t-play[data-holding] .dp-depth:is([data-can], [data-poor]) .dp-depth-name { opacity: .75; }
 .t-play[data-holding] .dp-depth[data-aimed] .dp-depth-name { opacity: 1; }
+.dp-mark { position: absolute; width: 34px; height: 54px; margin: -28px 0 0 -6px; }
 .dp-step { position: absolute; width: 74px; height: 74px; margin: -37px 0 0 -37px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(rgb(12 34 42 / .8), rgb(12 34 42 / 0) 70%); animation: t-in .15s; }
 .dp-step svg { width: 38px; fill: none; stroke: var(--dp-salt); stroke-width: 5; }
-.dp-step[data-down] svg { transform: scaleY(-1); }
+.dp-step[data-down] svg:first-child { transform: scaleY(-1); }
+.dp-step .dp-again { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 74px; height: 74px; stroke-width: 4; } .dp-step .dp-again circle:not(:last-child) { display: none; } .dp-step .dp-again circle:last-child { stroke-width: 4; opacity: 1; } /* the arrow is in its middle */
 .dp-depth[data-aimed] .dp-step svg { stroke: #ffe2a0; }
+.t-table .dp-step > .dp-plate { position: absolute; left: 78%; top: 50%; translate: 0 -50%; } /* what it costs */
+.dp-depth[data-poor] .dp-step > * { opacity: .5; }
+.dp-boat > .dp-again, .dp-boat + .dp-again, .dp-sea-tap { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
+.dp-boat:not([data-told], [data-lensed]) > .dp-again, .dp-boat + .dp-again { top: calc(var(--s0) * -.72); } /* over its numbers, where they are not over the finger */
+.dp-boat[data-lowest]:not([data-told], [data-lensed]) > .dp-again, .dp-boat[data-lowest] + .dp-again { top: calc(var(--s0) * -1.5); }
+.dp-sea-tap { z-index: 21; pointer-events: none; }
+.dp-boat[data-lensed] > .dp-again { stroke: none; fill: none; filter: none; } .dp-boat[data-lensed] > .dp-again circle { fill: none; } /* the glass lies over it, and has a ring of its own */
 
 /* A Flagship breaks and goes down: nothing else is there while it does. */
 .dp > :is(.dp-hand, .dp-purse, .dp-controls, .dp-foe, .dp-orders, .dp-sun, .dp-hint, .dp-boat) { transition: opacity .5s; }
+.t-table:has(.dp[data-lost]) .t-turns { opacity: 0; transition: opacity .5s; }
 .dp[data-lost] > :is(.dp-hand, .dp-purse, .dp-controls, .dp-foe, .dp-orders, .dp-sun, .dp-hint, .dp-boat) { opacity: 0; pointer-events: none; }
 
 /* ---- plates */
@@ -29,27 +43,36 @@
 .dp-plate b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--s) * .74)/1 var(--dp-face); }
 .dp-plate[data-is=power] b { color: #f6ead2; padding-right: .24em; }
 .dp-plate[data-is=power][data-foe] b { padding: 0 0 0 .24em; }
-.dp-plate[data-is=power][data-spent] b { color: #cbb3a2; opacity: .75; }
+.dp-plate[data-tube=spent] b { color: #cbb3a2; opacity: .75; }
+.dp-plate[data-tube=fires] { filter: drop-shadow(0 0 3px #ffe7a6) drop-shadow(0 0 7px rgb(255 214 120 / .9)); }
+.dp-sand { position: absolute; right: -10%; top: -34%; height: 72%; width: auto; }
+.dp-plate[data-foe] .dp-sand { right: auto; left: -10%; }
 .dp-plate[data-is=hull] b { color: var(--dp-ink); padding-bottom: .12em; }
 .dp-plate[data-is=torpedo] b { color: #1d1507; font-size: calc(var(--s) * .72); padding-left: .1em; }
 .dp-plate[data-is=torpedo] { height: calc(var(--s) * .87); }
 .dp-plate[data-is=sonar] b { color: #dcf3e2; }
-.dp-plate[data-then] { --s: calc(var(--big, var(--s0)) * 1.28); }
-.dp-plate[data-then] b { color: #8e2715; }
+.dp-plate[data-then] { --s: calc(var(--big, var(--s0)) * .86); } .dp-plate[data-then=none] { --s: calc(var(--big, var(--s0)) * 1.28); }
+.dp-plate[data-went] { animation: dp-goes-in .2s ease-in both; }
+@keyframes dp-unguards { from, 30% { opacity: 1; } 30% { scale: 1.16; } to { opacity: 0; translate: 0 120%; rotate: 24deg; } }
+@keyframes dp-goes-in { to { opacity: 0; translate: -120% 0; scale: .7; } }
+.dp-hull[data-came] > .dp-plate:first-child { animation: t-counts .22s; }
+.dp-plate[data-is=hull][data-then] b { color: #8e2715; }
 .dp-plate[data-maybe] b { color: #ffb39a; }
 .dp-plate[data-maybe] svg { height: .8em; width: auto; }
-.dp-plate[data-was] { --s: calc(var(--s0) * .72); opacity: .8; }
 .dp-price { display: inline-flex; align-items: center; gap: calc(var(--s) * .08); }
 .dp-eye { height: calc(var(--s) * .6); width: auto; filter: drop-shadow(0 1px 3px rgb(2 8 12 / .8)); }
 .dp-eye[data-then] { height: calc(var(--s) * .86); animation: t-in .15s; }
 .dp-to { height: calc(var(--s) * .5); width: auto; }
 .dp-guard { height: calc(var(--s) * 1.12); width: auto; filter: drop-shadow(0 2px 4px #06202a); }
-.dp-loss { display: inline-flex; flex-direction: column; align-items: center; gap: .06em; font: 400 calc(var(--s) * .95)/1 var(--dp-face); color: #f6efd8; text-shadow: 0 2px 6px #04202a, 0 0 3px #04202a; }
-
-.dp-loss small { font-size: max(13px, .34em); line-height: 1; text-transform: uppercase; letter-spacing: .03em; }
+.dp-guard[data-goes] { opacity: 0; } /* it fires, and cannot guard any more */
+.dp-maybe { display: inline-flex; }
+.dp-loss { display: inline-flex; align-items: center; gap: .1em; font: 400 calc(var(--s) * .95)/1 var(--dp-face); color: #f6efd8; text-shadow: 0 2px 6px #04202a, 0 0 3px #04202a; }
+.dp-loss svg { height: .86em; width: auto; }
+.dp-again { width: calc(var(--s0) * 1.9); height: calc(var(--s0) * 1.9); overflow: visible; fill: none; stroke: #ffe2a0; stroke-width: 4; filter: drop-shadow(0 0 3px #06202a) drop-shadow(0 1px 5px #06202a); pointer-events: none; }
+.dp-again circle { transform-origin: 30px 30px; } .dp-again circle:first-child { fill: #ffe2a0; } .dp-again circle:last-child { stroke-width: 2.4; opacity: .7; }
 
 /* ---- boats: the frame's marks are the water's business here */
-.dp-boat { position: absolute; left: 0; top: 0; cursor: default; will-change: transform; }
+.dp-boat { position: absolute; left: 0; top: 0; cursor: default; will-change: transform; transform-origin: 0 0; }
 .dp .dp-boat::after { display: none; }
 .dp .dp-boat[data-acting] { scale: 1; }
 .dp-boat:focus-visible { outline: 3px dotted var(--dp-salt); outline-offset: 4px; border-radius: 50%; }
@@ -57,19 +80,24 @@
 .dp-boat[data-dark]:has(.dp-look:not([data-off])) { cursor: pointer; }
 .dp-boat[data-spot] { cursor: crosshair; }
 .t-play[data-holding] .dp-boat:not([data-spot], [data-held=tap], [data-held=click]) { pointer-events: none; }
+.t-play[data-holding] .dp[data-held=boat] .dp-boat[data-side=foe] { pointer-events: auto; } /* what it cannot fire at says why */
 .dp-tags { position: absolute; left: 50%; bottom: 0; translate: -50% 38%; display: flex; align-items: center; justify-content: center; gap: 6px; transform: translate(var(--dx, 0px), var(--dy, 0px)); transition: opacity .2s, transform .18s; white-space: nowrap; }
 .dp-boat[data-side=you] .dp-tags { left: 54%; }
 .dp-boat[data-side=foe] .dp-tags { left: 46%; flex-direction: row-reverse; }
 .dp-boat[data-side=foe] .dp-hull { flex-direction: row; }
+.dp-sea[data-empty] ~ * .dp-tags { opacity: 0; } /* no numbers before there are boats */
 .dp-boat:not([data-seen=hull]) .dp-tags { bottom: 50%; translate: -50% 50%; }
+.dp-boat[data-lowest][data-seen=hull] .dp-tags, .dp-ghost[data-lowest] .dp-tags { bottom: auto; top: 0; translate: -50% -38%; } /* below them lies the hand */
 .dp-boat[data-quiet] .dp-tags { opacity: .3; }
+.dp-boat[data-quiet] .dp-tags:has(.dp-guard) { opacity: 1; } .dp-boat[data-quiet] .dp-tags:has(.dp-guard) > :not(.dp-guard) { opacity: .3; } /* who is left to guard is seen while another fires */
 .dp-boat[data-lensed] .dp-tags { opacity: 0; }
 .dp-boat[data-flag] .dp-hull { --s: calc(var(--s0) * 1.42); --big: calc(var(--s0) * 1.3); }
 .dp-boat[data-small] { --s: calc(var(--s0) * .82); }
 .dp-boat[data-small][data-flag] .dp-hull { --s: calc(var(--s0) * 1.05); }
-.dp-hull { display: inline-flex; align-items: center; gap: 5px; }
+:is(.dp-hull, .dp-power) { display: inline-flex; align-items: center; gap: 5px; }
 .dp-boat .t-fate { inset: auto; left: 50%; top: 50%; translate: -50% -50%; background: none; font-size: calc(var(--s) * 1.5); filter: drop-shadow(0 2px 6px #04141c); }
 .dp-boat:has(.dp-plate[data-then]) .t-fate { top: 24%; }
+.dp-boat[data-saved] .t-fate { display: none; }
 .dp-look { position: relative; display: inline-grid; place-items: center; padding: 0; min-height: 0; background: none; border-radius: 50%; }
 .dp-look .dp-plate { height: calc(var(--s) * 1.28); }
 .dp-look .dp-plate b { font-size: calc(var(--s) * .92); }
@@ -78,71 +106,125 @@
 .dp-paid { --s: calc(var(--s0) * .62); opacity: .66; }
 .dp-ghost { opacity: 1 !important; }
 .dp-rider { will-change: transform; position: absolute; left: 0; top: 0; z-index: 22; pointer-events: none; }
-.dp-shot { position: absolute; width: 150px; height: 96px; margin: -48px 0 0 -90px; pointer-events: auto; }
+.dp-shot { position: absolute; width: 150px; height: 96px; margin: -48px 0 0 -90px; pointer-events: none; }
+.t-play[data-holding] .dp-shot { pointer-events: auto; } /* until a boat is held, the boats under it are what is touched */
 .dp .dp-shot::after { border-radius: 50%; }
 .dp-blow { position: absolute; left: 0; top: 0; translate: -50% -50%; display: flex; align-items: center; gap: 7px; --s: calc(var(--card) * .4); }
 .dp-blow { pointer-events: none; }
+/* What a shot under a finger comes to stands over the finger, and nothing of it under the thumb. */
+.dp-comes { --s: var(--answer); --big: calc(var(--answer) * 1.2); gap: 5px; }
+.dp-comes > svg:not(.dp-to), .dp-comes .dp-plate svg { filter: drop-shadow(0 2px 5px #04202a); } .dp-comes > svg:not(.dp-to) { height: var(--answer); width: auto; }
+.dp-cost { display: inline-flex; align-items: center; gap: 3px; margin-left: calc(var(--answer) * .3); }
+.dp-cost .dp-guard { height: calc(var(--answer) * .74); }
+.dp-boat[data-told] :is(.dp-tags, .t-fate) { opacity: 0; }
+/* It would be found, and that costs nothing. */
+.dp-boat[data-dark][data-spot] .dp-eye { height: calc(var(--s) * 1.05); }
+/* What a blow took, over the tower of who it struck (losses.ts). */
+.dp-took { z-index: 24; }
+.dp-took b { position: absolute; translate: -50% -62%; font: 400 52px/1 var(--dp-face); scale: calc(.86 + .5 * var(--much)); white-space: nowrap; color: #fff; -webkit-text-stroke: 9px #7d2413; paint-order: stroke fill; animation: dp-took .5s cubic-bezier(.2, .8, .3, 1) both; }
+.dp-took[data-way=good] b { -webkit-text-stroke-color: #1f5f55; }
+@keyframes dp-took { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(1.2); } 34%, 74% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-20px); } }
 
 /* ---- light, orders, purses */
 .dp-sun { all: unset; position: absolute; z-index: 8; width: 44px; height: 44px; margin: -22px 0 0 -22px; cursor: help; transition: top 1.5s cubic-bezier(.4, 0, .3, 1); filter: drop-shadow(0 0 10px rgb(255 226 150 / .5)); }
-.dp-sun svg { width: 100%; height: 100%; overflow: visible; }
-.dp-sun b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 23px/1 var(--dp-face); color: #2a1f0a; }
+.dp-disc { position: relative; display: block; width: 100%; height: 100%; font: 400 23px/1 var(--dp-face); }
+.dp-disc svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.dp-disc b { position: absolute; inset: 0; display: grid; place-items: center; font: inherit; color: #2a1f0a; }
 .dp-orders { position: absolute; z-index: 9; top: 54px; left: 66px; display: flex; gap: 10px; }
 .dp-orders[data-side=foe] { left: auto; right: 26px; top: 104px; flex-direction: row-reverse; }
+.dp-goes { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+.dp-goes > .dp-face { position: absolute; left: 0; top: 0; } /* the stage carries it (`carry`) */
+.t-table[data-game=depths]:has(.dp[data-own-spent]) .t-moving > .t-hand-card { display: none; } /* it has gone there already, and not to the wrecks */
 .dp-order { width: 58px; height: 58px; border-radius: 1px; box-shadow: 0 0 0 2px #d9cfb4, 0 5px 14px rgb(1 5 9 / .5); }
 .dp .dp-order[data-acting] { scale: 1.12; }
-.dp-flag { display: flex; align-items: center; gap: 8px; font: 400 19px/1 var(--dp-face); text-transform: uppercase; text-shadow: 0 1px 5px #06202a; }
-.dp-flag i { font-style: normal; }
-.dp-foe { --s: 32px; position: absolute; z-index: 9; right: 30px; top: 52px; display: flex; align-items: center; gap: 16px; }
+.dp-flag { display: flex; align-items: center; --s: calc(var(--s0) * 1.1); }
+@media (prefers-reduced-motion: no-preference) {
+  .dp-again circle:last-child { animation: dp-taps 1.1s ease-out infinite; }
+  .dp-lens[data-armed]::after { animation: dp-taps 1.1s ease-out infinite; }
+  .dp-flag { transform-origin: 0 50%; animation: dp-stamp .32s cubic-bezier(.2, .9, .3, 1); }
+  .dp-boat[data-side=you] .dp-guard { animation: t-in .15s; } .dp-boat .dp-guard[data-goes] { animation: dp-unguards .5s cubic-bezier(.5, 0, .9, .5); }
+  .dp-boat[data-dark][data-spot] .dp-eye { animation: t-in .15s, dp-calls 1.1s .15s ease-in-out infinite alternate; }
+  .dp-boat .dp-eye[data-open]:not([data-then]) { animation: dp-wakes .22s .38s cubic-bezier(.2, .9, .3, 1) backwards; } /* you are seen when their sound has reached you */
+  .dp-boat[data-side=foe][data-seen=hull] .dp-tags { animation: dp-read .2s .38s backwards; } /* first the boat comes out of the dark, then its numbers */
+}
+@keyframes dp-taps { from { transform: scale(.62); opacity: 1; } to { transform: scale(1.08); opacity: .15; } }
+@keyframes dp-calls { to { transform: scale(1.28); } }
+@keyframes dp-read { from { opacity: 0; } }
+@keyframes dp-wakes { from { transform: scaleY(.24); } }
+@keyframes dp-stamp { from { opacity: 0; scale: 1.9; } }
+.dp-foe { --s: 32px; position: absolute; z-index: 13; right: 30px; top: 52px; display: flex; align-items: center; gap: 16px; pointer-events: none; } /* over a boat at the Surface, as it is drawn */
+.dp:not([data-lost]) > .dp-foe > * { pointer-events: auto; }
 .dp-foe > span { display: inline-flex; align-items: center; }
 .dp-chart { height: calc(var(--s) * 1.12); width: auto; display: block; }
 .dp-count .dp-chart + .dp-chart { margin-left: calc(var(--s) * -.62); }
 .dp-count .t-stat { margin-left: 7px; font: 400 27px/1 var(--dp-face); color: var(--dp-salt); text-shadow: 0 1px 4px #0a1a20; }
+.dp-lost { position: absolute; z-index: 2; inset: 0 -9px -8px 0; } /* its number too */
 .dp .t-pile-count { background: none; padding: 0; right: -9px; bottom: -8px; min-width: 0; color: var(--dp-salt); font: 400 20px/1 var(--dp-face); text-shadow: 0 1px 3px #06181f, 0 0 4px #06181f, 0 0 2px #06181f; }
 .dp-purse { position: absolute; z-index: 9; left: 24px; bottom: 18px; display: flex; align-items: center; gap: 20px; }
 .dp-dial, .dp-rack { all: unset; position: relative; cursor: help; }
 .dp-dial { width: 98px; height: 98px; border-radius: 50%; background: center / cover; box-shadow: 0 0 0 5px #6d5327, 0 0 0 7px #241a0a, 0 10px 20px rgb(1 5 9 / .7); }
 .dp-dial b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 56px/1 var(--dp-face); color: #f3fbee; text-shadow: 0 0 10px #04282b, 0 2px 3px #04282b, 0 0 3px #04282b; }
+/* what is held would leave so much */
+.dp-dial em, .dp-rack em { position: absolute; right: -8px; top: -12px; min-width: 1.3em; padding: .02em .25em .06em; border-radius: .3em; background: #7d2413; color: #fbead0; text-align: center; font: 400 32px/1.1 var(--dp-face); box-shadow: 0 2px 6px rgb(1 5 9 / .6); }
 .dp-dial { touch-action: none; }
 .dp-dial[data-out] { background-image: none !important; background-color: #0a1d24; box-shadow: 0 0 0 5px #6d5327, 0 0 0 7px #241a0a, inset 0 6px 18px #000; }
 .dp-lens { position: fixed; z-index: 60; left: 0; top: 0; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; visibility: hidden; pointer-events: none; display: grid; place-items: center; box-shadow: 0 0 0 5px #8a6b35, 0 0 0 7px #241a0a, 0 14px 26px rgb(1 5 9 / .6), inset 0 0 26px rgb(120 226 196 / .5); }
 .dp-lens[data-out] { visibility: visible; }
 .dp-lens::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--glass) center / cover; opacity: .82; transition: opacity .12s; }
 .dp-lens[data-over]::before { opacity: .5; }
+.dp-lens[data-armed]::after { content: ''; position: absolute; inset: -20px; border-radius: 50%; border: 4px solid #ffe2a0; } /* nothing has happened yet: the next tap looks */
 .dp-lens b { position: relative; font: 400 60px/1 var(--dp-face); color: #f3fbee; text-shadow: 0 0 10px #04282b, 0 2px 3px #04282b, 0 0 3px #04282b; }
 .dp-lens[data-poor] b { color: #ff9c7e; }
-.dp-rack { width: 150px; height: 98px; }
+.dp-rack { width: 162px; height: 98px; }
 .dp-rack > b { position: absolute; right: 0; top: 50%; translate: 0 -50%; min-width: 1em; text-align: center; font: 400 56px/1 var(--dp-face); text-shadow: 0 2px 5px #04101a, 0 0 2px #04101a; }
-[data-change] > b { color: #ffd38a !important; }
-.dp-tubes i { position: absolute; left: calc(var(--c) * 22px + var(--o) * 8px); bottom: calc(var(--i) * 19px); width: 84px; height: 21px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 86 40' preserveAspectRatio='none'%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23f0d493'/%3E%3Cstop offset='.3' stop-color='%23cda253'/%3E%3Cstop offset='1' stop-color='%236b4a1c'/%3E%3C/linearGradient%3E%3Cg stroke='%23241704' stroke-width='2.6' stroke-linejoin='round'%3E%3Cpath d='M22 8L13 1H5L11 14V26L5 39H13L22 32Z' fill='%2386612a'/%3E%3Cpath d='M20 5H60C74 5 82 13 82 20S74 35 60 35H20Z' fill='url(%23b)'/%3E%3C/g%3E%3Cpath d='M64 6C76 7 81 14 81 20S76 33 64 34Z' fill='%238f3423'/%3E%3Cpath d='M25 11H60' stroke='%23fff6d6' stroke-opacity='.7' stroke-width='2.4'/%3E%3C/svg%3E") center / 100% 100%; transition: opacity .15s; }
+.dp-tubes i { position: absolute; left: calc(var(--c) * 18px + var(--o) * 8px); bottom: calc(var(--i) * 19px); width: 84px; height: 21px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 86 40' preserveAspectRatio='none'%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23f0d493'/%3E%3Cstop offset='.3' stop-color='%23cda253'/%3E%3Cstop offset='1' stop-color='%236b4a1c'/%3E%3C/linearGradient%3E%3Cg stroke='%23241704' stroke-width='2.6' stroke-linejoin='round'%3E%3Cpath d='M22 8L13 1H5L11 14V26L5 39H13L22 32Z' fill='%2386612a'/%3E%3Cpath d='M20 5H60C74 5 82 13 82 20S74 35 60 35H20Z' fill='url(%23b)'/%3E%3C/g%3E%3Cpath d='M64 6C76 7 81 14 81 20S76 33 64 34Z' fill='%238f3423'/%3E%3Cpath d='M25 11H60' stroke='%23fff6d6' stroke-opacity='.7' stroke-width='2.4'/%3E%3C/svg%3E") center / 100% 100%; transition: opacity .15s; }
 .dp-tubes i[data-gone] { opacity: .2; }
+.dp-tubes i[data-paid] { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) { /* what is paid leaves by the nose, what comes is pushed in from behind, one after another */
+  .dp-tubes i { animation: dp-racked .26s calc(var(--i) * 40ms) cubic-bezier(.2, .9, .3, 1) backwards; }
+  .dp-tubes i[data-paid] { animation: dp-paid .3s calc(var(--n) * 40ms) ease-in backwards; }
+  .dp-dial b, .dp-rack > b { animation: t-counts .24s ease-out; }
+}
+@keyframes dp-racked { from { opacity: 0; transform: translateX(-34px); } }
+@keyframes dp-paid { from { visibility: visible; opacity: 1; } to { visibility: visible; opacity: 0; transform: translateX(64px); } }
 .dp-piles { --s: 34px; display: flex; flex-direction: column; gap: 12px; }
 
 /* ---- the hand: its tips, until you come near */
-.dp-hand.t-hand { position: absolute; z-index: 16; left: 366px; right: 266px; bottom: 0; width: auto; max-width: 1000px; height: 96px; margin: 0 auto; --t-card-w: var(--card); }
+.dp-hand.t-hand { position: absolute; z-index: 16; left: 366px; right: 266px; bottom: 0; width: auto; max-width: 1000px; height: 155px; margin: 0 auto; --t-card-w: var(--card); }
 .dp-hand .t-hand-card { aspect-ratio: 1; bottom: auto; top: 0; transform-origin: 50% 80%; border-radius: 2px; }
-.dp-hand .t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { transform: translate(var(--up-x), -88px) scale(1.16); }
+.dp-hand .t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { transform: translate(var(--up-x), -38px) scale(1.16); }
 .dp .dp-hand .t-hand-card::after { display: none; }
 .dp-hand .t-hand-card[data-can=no] .dp-face > :is(.t-painting, .dp-face-name) { filter: brightness(.5) saturate(.6); }
+.dp-hand .t-hand-card[data-can=no] .dp-face-boat { filter: brightness(.68) saturate(.5); } /* still known by its shape */
 .dp-hand .t-hand-card:not([data-can=use]) .dp-face-worth, .dp-hand .t-hand-card[data-can=no] .dp-face-price { opacity: .78; }
 .t-play:not([data-holding]):not([data-watching]) .dp-hand .t-hand-card[data-can=use] .dp-face { box-shadow: 0 0 0 2px #f6dd95, 0 0 18px rgb(255 220 140 / .5), 0 10px 22px rgb(1 5 9 / .7); }
-.t-play[data-watching] .dp-hand { transform: translateY(26px); }
-.dp:is([data-held=boat], [data-shot]) .dp-hand { transform: translateY(58px); } /* it is not needed now, and the water below is */
+.t-play[data-watching] .dp-hand { transform: translateY(64px); }
+.dp:is([data-held=boat], [data-shot]) .dp-hand { transform: translateY(108px); } /* it is not needed now, and the water below is */
 .dp-hand { transition: transform .25s; }
 
 .dp-face { --s: calc(100cqw * .235); container-type: inline-size; position: relative; width: 100%; aspect-ratio: 1; border-radius: 2px; box-shadow: 0 0 0 2px #d9cfb4, 0 10px 22px rgb(1 5 9 / .7); background: #0f2a35; color: var(--dp-salt); }
 .dp-face .t-painting { position: absolute; inset: 0; border-radius: 1px; filter: brightness(1.55) contrast(.94); }
+.dp-face-behind { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 1px; background: linear-gradient(#2d7a80, #0c2f40); }
+.dp-face-behind img { width: 88%; }
+.dp-face-behind svg { height: 46%; }
+/* In the hand the boat itself lies on its painting, the one that will swim in the sea: known by its shape before its name is read. */
+.dp-face-boat { position: absolute; inset: 0; overflow: hidden; border-radius: 1px; }
+.dp-face-boat img { position: absolute; top: 47%; max-width: none; translate: 0 -50%; filter: brightness(1.7) drop-shadow(0 0 5px rgb(178 232 222 / .5)); }
+.dp-face:has(.dp-face-boat) .t-painting { filter: brightness(1.15) contrast(.9) blur(2.5px); }
 .dp-face-price, .dp-face-worth, .dp-face .dp-reach { --s: 23.5cqw; position: absolute; }
+/* What a boat costs and what one gets for it stand at one edge, the left one: a fan leaves that free of every card. */
 .dp-face-price { left: -5cqw; top: -8cqw; display: flex; }
-.dp-face-worth { right: -5cqw; top: 22cqw; display: flex; flex-direction: column; align-items: flex-end; gap: 1.5cqw; }
-.dp-face-name { position: absolute; inset: auto 0 0; padding: 14cqw 3cqw 4cqw; font: 400 13.5cqw/1 var(--dp-face); text-transform: uppercase; text-align: center; background: linear-gradient(transparent, rgb(4 14 20 / .86) 65%); }
-.dp-reach { left: 3cqw; bottom: 20cqw; display: grid; gap: 1.6cqw; }
-.dp-reach i { width: 9cqw; height: 2.8cqw; border-radius: 1cqw; background: rgb(4 14 20 / .6); box-shadow: 0 0 0 .7cqw rgb(4 14 20 / .5); }
+.dp-face-worth { --s: 21cqw; left: -4cqw; top: 13cqw; display: flex; flex-direction: column; align-items: flex-start; gap: 1cqw; }
+.dp-face-name { position: absolute; inset: auto 0 0; padding: 10cqw 3cqw 18cqw 5cqw; font: 400 13.5cqw/1 var(--dp-face); text-transform: uppercase; background: linear-gradient(transparent, rgb(4 14 20 / .86) 65%); }
+/* The five depths as steps down, from the Surface on. */
+.dp-reach { z-index: 1; left: 5cqw; bottom: 12.5cqw; display: flex; gap: 1.6cqw; }
+.dp-reach i { width: 6.6cqw; height: 2.8cqw; border-radius: 1cqw; background: rgb(150 180 180 / .28); }
+.dp-reach i:nth-child(2) { translate: 0 1.1cqw; } .dp-reach i:nth-child(3) { translate: 0 2.2cqw; } .dp-reach i:nth-child(4) { translate: 0 3.3cqw; } .dp-reach i:nth-child(5) { translate: 0 4.4cqw; }
 .dp-reach i[data-on] { background: #a7e0d0; }
 .dp-face[data-size=large] :is(.dp-face-price, .dp-face-worth) { --s: 17cqw; }
 .dp-face[data-size=large] .dp-face-price { left: 2cqw; top: 2cqw; }
-.dp-face[data-size=large] .dp-face-worth { right: 2cqw; top: auto; bottom: 2cqw; flex-direction: row; }
-.dp-face[data-size=large] .dp-reach { bottom: 4cqw; }
+.dp-face[data-size=large] .dp-face-worth { left: 2cqw; top: 19cqw; }
+.dp-face[data-size=large] .dp-reach { left: 3cqw; bottom: 9cqw; }
 .dp-face[data-size=tiny] :is(.dp-face-price, .dp-face-worth, .dp-reach, .dp-face-name) { display: none; }
 .dp-face[data-back] { background: linear-gradient(#2d7a80, #0c2f40); }
 .dp-face[data-back] svg { position: absolute; inset: 0; }
@@ -153,7 +235,6 @@
 .dp-controls .t-end { width: 128px; height: 128px; }
 .dp-controls .t-undo { width: 78px; height: 78px; font-size: 20px; flex-direction: column; flex-wrap: nowrap; gap: 0; }
 .dp-controls .t-undo span { font: 700 26px/.8 var(--t-font); }
-.dp-controls .t-undo small { display: none; }
 .dp-controls .t-button[aria-disabled=true] { opacity: 1; filter: grayscale(.7) brightness(.5); }
 .dp-controls .t-pause { width: 78px; height: 78px; font-size: 20px; }
 
@@ -166,26 +247,43 @@
 .t-table[data-game=depths]:has(.dp-ghost) .t-held { display: none; }
 .t-table[data-game=depths] .t-line :is(g path, circle) { fill: #f1ead3; stroke: #17262c; }
 .t-table[data-game=depths] .t-held-card { width: 150px; }
-.t-table[data-game=depths] .t-float { font: 400 52px/1 var(--dp-face); -webkit-text-stroke: 9px #7d2413; }
+.t-table[data-game=depths] .t-float { font: 400 52px/1 var(--dp-face); text-transform: uppercase; -webkit-text-stroke: 9px #7d2413; }
 .t-table[data-game=depths] .t-float[data-way=good] { -webkit-text-stroke-color: #1f5f55; }
 .t-table[data-game=depths] .t-note { background: #e9e1ca; color: #14242b; border-radius: 2px; font-weight: 500; font-size: 16px; }
-.t-table[data-game=depths] .t-choice { background: #e9e1ca; }
-.t-table[data-game=depths] .t-inspect-face { padding: 14px 10px; }
-.t-table[data-game=depths] .t-inspect-name { font: 400 28px/1 var(--dp-face); text-transform: uppercase; }
+/* Two portholes, and the board's own button to put the boat back. */
+.t-table[data-game=depths] .t-choice { padding: 0; background: none; box-shadow: none; }
+.t-table[data-game=depths] .t-choice-close { display: none; }
+.t-table[data-game=depths] .t-choice-row { gap: 18px; overflow: visible; }
+.t-table[data-game=depths] .t-choice-one { width: 136px; height: 136px; padding: 0; border-radius: 50%; color: #fff4d2; background: radial-gradient(circle at 42% 34%, #1d5563, #0c2f3d 58%, #061a24); box-shadow: inset 0 0 0 5px #b59a58, inset 0 0 0 7px #2a2210, inset 0 0 26px 8px rgb(2 10 15 / .7), 0 12px 26px rgb(1 5 9 / .7); }
+.t-table[data-game=depths] .t-choice-one:is(:hover, :focus-visible, [data-aimed]) { background: radial-gradient(circle at 42% 34%, #2f7f86, #124456 58%, #08222e); }
+.t-table[data-game=depths] .t-choice-one .t-again-word { position: absolute; bottom: -10px; margin: 0; padding: 4px 9px; border-radius: 3px; font: 400 17px/1 var(--dp-face); text-transform: uppercase; }
+.dp-way { --s: 40px; position: relative; display: grid; justify-items: center; gap: 9px; font: 400 25px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .03em; }
+.dp-way .dp-eye { height: 30px; }
+.dp-way .dp-plate { position: absolute; top: -34px; right: -26px; }
+/* What is said under a card of theirs stands on black glass, in the letters of the sea's own signs. */
+.t-table[data-game=depths] .t-announce-words { background: rgb(5 20 28 / .95); color: var(--dp-salt); font: 400 20px/1.16 var(--dp-face); text-transform: uppercase; letter-spacing: .035em; }
 
-/* Their card is held up low in the middle, where the fewest boats lie; a shape in the dark has nothing to read. */
-.t-table[data-game=depths] .t-announce-card { left: 50%; top: auto; bottom: 118px; width: 218px; translate: -50% 0; }
-.t-table[data-game=depths] .t-announce-card:has(.dp-face[data-back]) { display: none; }
-.t-table[data-game=depths] .t-announce-words { margin-top: 0; border-radius: 0 0 3px 3px; }
+/* Their card is held up in the sky on their side, beside what they hold, its words to the left of it: no boat lies there. A shape in the dark has nothing to read. */
+.t-table[data-game=depths] .t-announce-card { left: auto; right: 336px; top: calc(var(--t-strip) + 8px); display: flex; flex-direction: row-reverse; align-items: flex-end; width: max-content; translate: none; }
+.t-table[data-game=depths] .t-announce-face { flex: none; width: clamp(132px, 21vh, 210px); }
+.t-table[data-game=depths] .t-announce-card:has(.t-announce-face > .dp-face[data-back]) { display: none; }
+.t-table[data-game=depths] .t-announce-words { max-width: 230px; margin: 0; border-radius: 3px 0 0 3px; }
 
 /* ---- the door */
 .dp-door { position: relative; display: block; overflow: hidden; background: var(--dp-sea); }
 .dp-door canvas { position: absolute; inset: 0; width: 100%; height: 100%; animation: t-in .5s; }
 .dp-door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(6 22 32 / .28), rgb(6 22 32 / 0) 34%); }
+/* they ride in it, each in a time of its own */
+@media (prefers-reduced-motion: no-preference) {
+  .dp-door .dp-pic-hull { animation: dp-ride 5.6s ease-in-out infinite alternate; }
+  .dp-door .dp-pic-hull[data-dark] { animation: dp-drift 13s ease-in-out infinite alternate; }
+}
+@keyframes dp-ride { from { translate: 0 -5px; rotate: -.7deg; } to { translate: 0 6px; rotate: .6deg; } }
+@keyframes dp-drift { from { translate: 22px 5px; rotate: .5deg; } to { translate: -22px -5px; rotate: -.4deg; } }
 .t-table[data-game=depths] .t-door-head h1 { font: 400 clamp(64px, 9vw, 132px)/.86 var(--dp-face); text-transform: uppercase; letter-spacing: .01em; color: #fff9e4; text-shadow: 0 3px 0 rgb(12 36 46 / .7), 0 0 40px rgb(8 34 44 / .55); }
 .t-table[data-game=depths] .t-door-head > p { font-weight: 600; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 16px rgb(8 30 40 / .8); }
 .t-table[data-game=depths] .t-door-head > .t-door-record { align-self: start; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 14px rgb(8 30 40 / .8); }
-.t-table[data-game=depths] .t-door-nav a { color: #fff9e4; text-shadow: 0 1px 3px rgb(8 30 40 / .9); }
+.t-table[data-game=depths] .t-door-nav a:not(.t-button) { color: #fff9e4; text-shadow: 0 1px 3px rgb(8 30 40 / .9); }
 .t-table[data-game=depths] .t-seat-words strong { font: 400 clamp(30px, 3.4vw, 52px)/.95 var(--dp-face); text-transform: uppercase; }
 .t-table[data-game=depths] .t-seat-words { text-shadow: 0 1px 4px rgb(3 18 26 / .9); }
 
@@ -194,12 +292,19 @@
 .t-table[data-game=depths] .t-seat-deck > span { font: 400 17px/1 var(--dp-face); text-transform: uppercase; letter-spacing: .02em; }
 
 .t-table[data-game=depths] .t-over > :is(h1, h2) { font: 400 58px/1 var(--dp-face); text-transform: uppercase; }
-.wiki-pictures .t-intro-picture:has(.dp-pic) { background: linear-gradient(#8fbfa4 0, #4a8d86 22%, #1c5668 46%, #0b2c42 74%, #06182a); }
-.wiki-pictures .dp-pic { width: auto; height: 100%; max-width: 100%; }
-.dp-wiki-price { --s: 30px; --dp-face: Draft, 'DIN Condensed', 'Arial Narrow', sans-serif; --dp-ink: #0d1a20; }
+.dp-inline { white-space: nowrap; }
+/* In the wiki a sign lies on a little of the water it is made for. */
+.dp-chip { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; min-width: 34px; height: 38px; margin: 2px .4em 2px 0; padding: 0 5px; border-radius: 4px; background: linear-gradient(#1d5560, #0e3341); color: #f1ead3; }
+.dp-chip > svg:not([class]) { height: 26px; width: auto; } .dp-chip .dp-pennant { height: 34px; width: auto; } .dp-chip .dp-disc { width: 26px; height: 26px; margin: 0 4px; font-size: 14px; } .dp-chip .dp-chart { height: 28px; width: auto; }
+.dp-chip .dp-again { width: 32px; height: 32px; } .dp-chip .dp-reach { position: static; gap: 3px; translate: 0 -4px; } .dp-chip .dp-reach i { width: 13px; height: 6px; border-radius: 2px; }
+.dp-chip { --s: 28px !important; --s0: 28px; }
+.dp-wiki-price, .dp-chip { --s: 30px; --dp-face: Draft, 'DIN Condensed', 'Arial Narrow', sans-serif; --dp-ink: #0d1a20; }
 
 /* ---- the introduction */
 .dp-pic { --s: 34px; position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 2px; background: linear-gradient(#8fbfa4 0, #4a8d86 22%, #1c5668 46%, #0b2c42 74%, #06182a); }
+.t-intro-picture:has(.dp-pic) { animation: none; } /* the sea stays from page to page, and the boats come up in it */
+.dp-pic .dp-pic-hull { animation: dp-come .42s cubic-bezier(.2, .8, .3, 1) backwards; }
+@keyframes dp-come { from { opacity: 0; translate: -22px 4px; } }
 .dp-pic-hull { position: absolute; }
 .dp-pic-hull[data-dark] { filter: brightness(0) opacity(.86) blur(3px); }
 .dp-pic-at { position: absolute; translate: -50% -50%; display: flex; align-items: center; gap: 6px; }
@@ -208,7 +313,10 @@
 .dp-pic-path path { fill: none; stroke: #f4f1dc; stroke-width: 5; stroke-dasharray: .1 13; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 
 /* ---- the phone */
-@media (max-width: 699px) {
+@media (max-width: 699px), (max-height: 479px) {
+  .t-table[data-game=depths] .t-float, .dp-took b { font-size: 42px; -webkit-text-stroke-width: 7px; }
+  .dp-door .dp-pic-hull:not([data-dark]) { left: 25% !important; top: 77% !important; width: 40% !important; } /* above the bar */
+  .dp-door .dp-pic-hull[data-dark] { left: 78% !important; top: 74.5% !important; }
   .dp-tags { gap: 3px; }
   .dp-foe { --s: 23px; right: 10px; top: 45px; gap: 11px; }
   .dp-count .t-stat { font-size: 20px; margin-left: 4px; }
@@ -218,28 +326,53 @@
   .dp-orders[data-side=foe] { right: 8px; top: 76px; }
   .dp-order { width: 32px; height: 32px; }
   .dp-sun { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
-  .dp-sun b { font-size: 16px; }
+  .dp-disc { font-size: 16px; }
   .dp-hand.t-hand { left: 12px; right: 12px; height: 112px; bottom: 92px; }
   .dp-hand .t-hand-card { bottom: auto; }
+  .dp-face-boat img[data-slim] { translate: -17% -50%; } /* only the left half of a card is seen here: its tower lies in it */
+  .t-play[data-watching] .dp-hand { transform: translateY(26px); }
   .dp-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -46px) scale(1.4); }
   .dp-purse { left: 10px; bottom: 10px; gap: 12px; }
   .dp-dial { width: 60px; height: 60px; box-shadow: 0 0 0 3px #6d5327, 0 0 0 4px #241a0a; }
-  .dp-dial b, .dp-rack > b { font-size: 36px; }
+  .dp-dial b, .dp-rack > b { font-size: 36px; } .dp-dial em, .dp-rack em { font-size: 22px; right: -4px; top: -9px; }
   .dp-lens { width: 84px; height: 84px; margin: -72px 0 0 -42px; }
   .dp-lens b { font-size: 44px; }
-  .dp-rack { width: 84px; height: 60px; }
-  .dp-tubes i { width: 50px; height: 13px; bottom: calc(var(--i) * 11.5px); left: calc(var(--c) * 11px + var(--o) * 5px); }
+  .dp-rack { width: 92px; height: 60px; }
+  .dp-tubes i { width: 50px; height: 13px; bottom: calc(var(--i) * 11.5px); left: calc(var(--c) * 8px + var(--o) * 4px); }
   .dp-piles { --s: 24px; gap: 8px; }
   .dp-controls.t-controls { position: absolute; right: 8px; bottom: 8px; gap: 8px; }
   .dp-controls .t-button { min-height: 0; padding: 0; font-size: 20px; }
   .dp-controls .t-end { width: 78px; height: 78px; }
   .dp-controls .t-undo { width: 50px; height: 50px; font-size: 13px; }
   .dp-controls .t-undo span { font-size: 16px; }
+  .t-table[data-game=depths] .t-choice { bottom: 200px; }
+  .t-table[data-game=depths] .t-choice-one { width: 92px; height: 92px; }
+  .dp-way { --s: 30px; gap: 6px; font-size: 16.5px; }
+  .dp-way .dp-eye { height: 24px; }
+  .dp-way .dp-plate { top: -24px; right: -16px; }
   .dp-hint { right: 10px; bottom: 208px; font-size: 18px; max-width: 200px; }
-  .t-table[data-game=depths] .t-announce-card { bottom: 210px; width: 170px; }
+  .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--up-x), -12px) scale(1.12); } /* what it may go for lies behind it */
+  .t-table[data-game=depths] .t-announce-card { display: block; left: auto; right: 8px; top: auto; bottom: 210px; width: 170px; } .t-table[data-game=depths] .t-announce-face { width: auto; } .t-table[data-game=depths] .t-announce-words { max-width: none; margin: 0 0 0 -60px; border-radius: 3px; }
   .dp-shot { width: 104px; height: 76px; margin: -38px 0 0 -60px; }
+  .t-table[data-game=depths] .t-banner { padding-top: 24vh; } /* in the open water under the boats */
   .t-table[data-game=depths] .t-banner span { font-size: 48px; }
   .dp-depth-name { font-size: 16px; }
+  .dp-mark { width: 26px; height: 40px; margin: -20px 0 0 -4px; }
   .dp-step { width: 56px; height: 56px; margin: -28px 0 0 -28px; }
-  .dp-step svg { width: 28px; }
+  .dp-step svg { width: 28px; } .dp-step .dp-again { width: 56px; height: 56px; }
+}
+@media (max-width: 379px) { /* the numbers of your deck and wrecks end before the button beside them */
+  .dp-purse { left: 8px; gap: 8px; }
+  .dp-controls.t-controls { gap: 6px; }
+  .dp-controls .t-undo { width: 48px; height: 48px; }
+}
+/* A phone on its side: the hand has all the width between the purse and the buttons. */
+@media (min-width: 700px) and (max-height: 479px) {
+  .dp-hand.t-hand { left: 234px; right: 150px; height: 95px; bottom: 0; }
+  .dp-face[data-size=hand] .dp-reach { bottom: 25cqw; } .dp-face[data-size=hand] .dp-face-name { padding-bottom: 32cqw; } /* the foot of a card lies below the window's edge there */
+  .t-play[data-watching] .dp-hand { transform: translateY(34px); }
+  .dp-hint { bottom: 96px; }
+  .dp[data-asks] .dp-hand .t-hand-card[data-held=tap] { transform: translate(var(--x), 4px); }
+  .t-table[data-game=depths] .t-choice { bottom: 110px; }
+  .t-table[data-game=depths] .t-announce-card { bottom: 96px; }
 }

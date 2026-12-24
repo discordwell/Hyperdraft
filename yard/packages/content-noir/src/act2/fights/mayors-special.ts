@@ -1,0 +1,80 @@
+// The Mayor's Special (docs/yard/four-dollars/fights.md, 29): Act 2's other boss. Hale campaigns off the back of a train on
+// election eve, and is worth as much as the people clapping for him: each of them mends him and lengthens his speech. They
+// do nothing to you. The paymaster's book, read into his own microphone, sends them all home.
+
+import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
+import { caseId, enemyId, stepKey } from "@yard/core";
+import { LAST_WAVE_TURN, action, attack, cycle, defeat, exposes, fleeAll, heHesitates, later, says, step, summon, symbols, together, wave } from "../../dsl.ts";
+import { TORPEDO } from "../enemies.ts";
+import type { Fight } from "../fight.ts";
+import { PAYROLL_FIGURE, PLATES_READ, RANG_BOSS, SURVEY_READ } from "../flags.ts";
+
+export const MAYORS_SPECIAL = caseId("the_mayors_special");
+/** Hale on the stump, with his own health and moves; he is drawn as himself. */
+const HALE = enemyId("mayor_hale_special");
+const BANDSMAN = enemyId("bandsman");
+const LADY = enemyId("committee_lady");
+const WISHER = enemyId("well_wisher");
+const BOOK = stepKey("into_his_own_microphone");
+
+/** What one person clapping is worth to him. */
+const MENDS = 8;
+/** What each other person in the room puts on his speech. */
+const EACH = 7;
+/** How many well-wishers the halts bring aboard at once. */
+const WISHERS = 2;
+
+const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
+const claps = action("claps", "Claps for Him", [{ op: "mend", amount: MENDS, target: { sel: "named", enemy: HALE } }]);
+const clapper = (id: EnemyId, name: string, hp: number): EnemyDef => ({ id, name, acts: [2], role: "support", hp, triggers: [], pattern: cycle([], [claps]) });
+
+const people: readonly EnemyDef[] = [
+  {
+    id: HALE, name: "Mayor Hale", acts: [2], role: "boss", hp: 227, triggers: [],
+    pattern: cycle([], [
+      // 12, and EACH for each other person in the room.
+      action("speech_to_the_folks", "Speech", [attack({ base: 5, per: EACH, of: { count: "enemies" } })], "club"),
+      action("cuts_the_ribbon", "Cuts the Ribbon", [attack(18, 2)], "knife"),
+    ]),
+  },
+  clapper(BANDSMAN, "Bandsman", 14),
+  clapper(LADY, "Committee Lady", 16),
+  clapper(WISHER, "Well-Wisher", 16),
+];
+
+const rolling = action("rolling", "Rolling", []);
+const halt = action("a_halt", "A Halt", [summon(WISHER, 1, WISHERS)]);
+
+export const mayorsSpecial: Fight = {
+  kase: {
+    id: MAYORS_SPECIAL, name: "The Mayor's Special", act: 2, tier: "boss", street: false,
+    mech: says(`Everyone clapping mends him ${MENDS}, and puts ${EACH} on his speech.`, `Each clap: mends ${MENDS}, speech +${EACH}`),
+    place: { plate: "bg/case/the_mayors_special", mirror: false, ways: [] },
+    opening: { who: { by: "enemy", enemy: HALE }, says: "Clap, folks! Every hand does me good." },
+    people: [],
+    enemies: [slot(HALE), slot(BANDSMAN), slot(LADY), slot(TORPEDO), later(RANG_BOSS, TORPEDO)],
+    waves: [wave([slot(TORPEDO), slot(TORPEDO)], LAST_WAVE_TURN.boss)],
+    // Somebody gets on at every halt, every other turn, until the book is read.
+    scene: { name: "The Special", pattern: cycle([], [rolling, halt], [{ when: { swap: "stepFilled", step: BOOK }, from: halt, to: action("straight_through", "Straight Through", []) }]), at: { x: 0.2, lift: 0.42 } },
+    beats: [
+      together(step("through_the_gun_car", "Through the gun car", [symbols(3, "boot", "key")], { at: 0.3, pose: "boot", startProgress: [{ flag: SURVEY_READ, amount: 1 }] })),
+      together(
+        step(BOOK, "The paymaster's book, into his own microphone", [symbols(4, "lens", "book")], {
+          at: 0.34, pose: "book", startProgress: [{ flag: PAYROLL_FIGURE, amount: 2 }], onFill: [fleeAll(BANDSMAN), fleeAll(LADY), fleeAll(WISHER)],
+          line: { who: { by: "enemy", enemy: HALE }, says: "Mr. Ashworth has been very generous to this city." },
+        }),
+        step("stop_the_train", "Stop the train", [symbols(4, "boot", "key")], { at: 0.12, pose: "boot", faces: "left", startProgress: [{ flag: PLATES_READ, amount: 1 }], onFill: [heHesitates(HALE), exposes(HALE, 3)] }),
+        step("defeat_hale_on_the_special", "Defeat Mayor Hale", [defeat(HALE)], { at: 0.36, pose: "boot" }),
+      ),
+    ],
+    optional: null, rival: null, onClose: [], followUps: [],
+  },
+  enemies: people,
+  leads: [],
+  spot: { district: "flats", spot: [0.2, 0.3] },
+  story: {
+    speaker: "bust/bandsman", knows: [],
+    cracked: ["We kept playing till he hit the floor, mister. Nobody told us to stop."],
+    hands: {},
+  },
+};

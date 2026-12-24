@@ -3,7 +3,7 @@
     {
       "id": "cage.nerve",
       "by": "cage",
-      "text": "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, or a card lets a thing out.",
+      "text": "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, a thing gets out some other way, or a thing's own rule or move takes it off.",
       "kind": "behaviour",
       "examples": [
         "past-nerve"
@@ -12,7 +12,7 @@
     {
       "id": "cage.push",
       "by": "cage",
-      "text": "Once in the cage, a thing pushes the bars with its own push, shown on it. Keter things push hardest.",
+      "text": "Once in the cage, a thing pushes the bars with its own push, shown on it, whatever its class. Some push harder or softer for what you do or for who is in there with them, and it says how on them. A thing pushes half as hard once a turn, however many cards say so.",
       "kind": "behaviour",
       "examples": [
         "push-by-class"
@@ -21,7 +21,7 @@
     {
       "id": "cage.panic",
       "by": "cage",
-      "text": "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off.",
+      "text": "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off: Duck leaves each thing half its panic, rounded down, and any other calm leaves none on what it calms.",
       "kind": "exact",
       "examples": [
         "panic-duck",
@@ -31,7 +31,7 @@
     {
       "id": "cage.hand",
       "by": "cage",
-      "text": "You draw five cards a turn. There is no energy: every card is free, and no card is played twice in a turn.",
+      "text": "You draw five cards a turn. There is no energy: every card is free, and no card is played twice in a turn, unless something gives it back to you.",
       "kind": "pile",
       "examples": [
         "hand-five",
@@ -75,7 +75,7 @@
     {
       "id": "cage.loud",
       "by": "cage",
-      "text": "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. A quiet card frightens nothing.",
+      "text": "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. Some things do not hear it, and it says when on them. A quiet card frightens nothing. A noise that makes no panic frightens a thing as far as its nerve, and no further.",
       "kind": "behaviour",
       "examples": [
         "loud-everything"
@@ -84,7 +84,7 @@
     {
       "id": "cage.run-in",
       "by": "cage",
-      "text": "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. No card can aim at a thing in the cage.",
+      "text": "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. Some wait, and some go along with another, whatever their Fright, and it says so on them. No card can aim at a thing in the cage.",
       "kind": "exact",
       "examples": [
         "run-in"
@@ -93,7 +93,7 @@
     {
       "id": "cage.door",
       "by": "cage",
-      "text": "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight. The cell takes every bar, and a new cage stands. An empty cage keeps its bars.",
+      "text": "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight. Some get out as the door shuts, or are held only by bars that stood before this turn, and you see it before you end your turn. The cell takes every bar, and a new cage stands. An empty cage keeps its bars.",
       "kind": "exact",
       "examples": [
         "door-shuts",
@@ -106,7 +106,7 @@
     {
       "id": "cage.short",
       "by": "cage",
-      "text": "If the bars are short, you choose. Hold the door: you lose 2 health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: every bar is gone, and everything in it gets out at half its nerve, rounded down, with no panic, Cornered.",
+      "text": "If the bars are short, you choose. Hold the door: you lose 2 health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run or keep nobody in. Or let the cage burst: everything in it gets out at half its nerve, rounded down, with no panic, Cornered. On the things' turn, each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you. Bars it does not break stay up.",
       "kind": "exact",
       "examples": [
         "hold-door",
@@ -121,7 +121,7 @@
     {
       "id": "cage.cornered",
       "by": "cage",
-      "text": "A Cornered thing hits half again as hard for each time it got out of the cage, until it is caged.",
+      "text": "A Cornered thing hits half again as hard for each burst it got out in, until it is caged.",
       "kind": "stacks",
       "examples": [
         "burst",
@@ -130,9 +130,18 @@
       "twice": "cornered-twice"
     },
     {
+      "id": "cage.out",
+      "by": "cage",
+      "text": "Some things get out without a burst, or let another out, and each says so on it. What gets out that way is loose at half its nerve, or at the Fright it had if that is less, with no panic, and it is not Cornered for it. A thing gets out that way twice in a fight at most.",
+      "kind": "exact",
+      "examples": [
+        "slips-out"
+      ]
+    },
+    {
       "id": "cage.their-turn",
       "by": "cage",
-      "text": "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move.",
+      "text": "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move, and so does a thing Cut to Black stops.",
       "kind": "behaviour",
       "examples": [
         "their-turn",
@@ -142,7 +151,7 @@
     {
       "id": "cage.count",
       "by": "cage",
-      "text": "A thing that counts raises its count after each of its moves, a move a prize takes too. Each of its hits lands harder by its count.",
+      "text": "A thing that counts raises its count after each of its moves, a move a prize takes too, unless its own rule says which moves count. Each of its hits lands harder by its count.",
       "kind": "exact",
       "examples": [
         "count-prize"
@@ -172,6 +181,15 @@
       "twice": "big-noise-twice"
     },
     {
+      "id": "cage.winds",
+      "by": "cage",
+      "text": "A thing that winds up hits nobody that turn. Its sign says what it hits for, and if that is next turn or the turn after next.",
+      "kind": "exact",
+      "examples": [
+        "winds-up"
+      ]
+    },
+    {
       "id": "cage.hider",
       "by": "cage",
       "text": "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it.",
@@ -181,21 +199,72 @@
       ]
     },
     {
+      "id": "cage.still",
+      "by": "cage",
+      "text": "SCP-173 cannot move while you look at it, and you look at it while the last card you played this turn was aimed at it. Play anything else, and it has its move back. A card's Loud alone is not a look.",
+      "kind": "exact",
+      "examples": [
+        "still-watched"
+      ]
+    },
+    {
+      "id": "cage.shy",
+      "by": "cage",
+      "text": "SCP-096 must not be looked at. It only sobs until you aim a card at it, and from then on it runs at you every turn. A card's Loud alone is not a look.",
+      "kind": "exact",
+      "examples": [
+        "shy-faced"
+      ]
+    },
+    {
+      "id": "cage.field",
+      "by": "cage",
+      "text": "An antimemetic field shows on the thing that has it, and says how often it takes a card: every card you play, or every second card you play in a turn, as the Grey Man's does. While that thing is on the board, each such card discards a random card from your hand once it is done. A field ends when its thing is shut in.",
+      "kind": "exact",
+      "examples": [
+        "field-grey"
+      ]
+    },
+    {
+      "id": "cage.bag",
+      "by": "cage",
+      "text": "The last boss checks your bag: it counts the cards in your deck each time it comes in, and 25 are free. For each card over that, each of its hits lands 1 harder until it is shut in. No card takes that off it.",
+      "kind": "exact",
+      "examples": [
+        "bag-checked"
+      ]
+    },
+    {
       "id": "cage.picks",
       "by": "cage",
-      "text": "A card you aim can go on any loose thing. A card that says which thing it takes picks that thing itself, and it cannot be played while no thing fits.",
+      "text": "A card you aim can go on any loose thing, and something else may step in front of it. One that acts on it twice or more counts each time as a card you aim at it, and its Loud lands once. A card that says which thing it takes picks that thing itself, and it cannot be played while no thing fits.",
       "kind": "exact",
       "examples": [
         "hundred-days",
         "hundred-empty",
-        "last-one-in"
+        "last-one-in",
+        "hits-aimed"
       ],
-      "edge": "On an empty cage A Hundred Days is refused, while Slam the Door, Peer Pressure, Head Count, Mixed Company and Reaction Shot play and do nothing but their Loud. A card that is used up and would do nothing at all is refused, so it is not spent for nothing: Squeeze In on an empty cage; Go Viral at no Hype, and Make Some Noise! with its power already down, where the card is quiet or its noise would frighten nothing (a card of Loud 1 under Indoor Voice). A card you aim is never refused for what it would do to its thing, which you pick after."
+      "edge": "On an empty cage A Hundred Days is refused, while Slam the Door, Peer Pressure, Head Count, Mixed Company and Reaction Shot play and do nothing but their Loud, and Cage Match does no more than put up its bars while fewer than two things push in the cage. A card that is used up and would do nothing at all is refused, so it is not spent for nothing: Squeeze In on an empty cage; Go Viral at no Hype, and Make Some Noise! with its power already down, where the card is quiet or its noise would frighten nothing (a card of Loud 1 under Indoor Voice). A card you aim is never refused for what it would do to its thing, which you pick after."
+    },
+    {
+      "id": "cage.one-hand",
+      "by": "cage",
+      "text": "In some Unknown rooms you get one hand, and everything outside your cage is asleep. A card that frightens a thing wakes it, and noise does not. As your turn ends the door shuts as in any fight. Whatever bursts out hits you once, and so does the hardest of those awake outside. Then the room is over. It pays what its signs say, for what you shut in or for how hard your cage pushed as the door shut: every sign you reach, and no other prize money or cards. A sign for a second card is for the last one of your deck you played there. Frighten nothing, and you have walked on.",
+      "kind": "exact",
+      "examples": [
+        "one-hand-rungs",
+        "one-hand-wakes",
+        "one-hand-bursts",
+        "one-hand-inside",
+        "one-hand-push",
+        "one-hand-copy"
+      ]
     },
     {
       "id": "cage.win",
       "by": "cage",
-      "text": "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count.",
+      "text": "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count. You then choose from one card more than your fullest cell held: two at least, five at most, and always three after a Hard fight or a boss. A cell holds what is shut in it, whether the door or A Hundred Days shut it. Nothing gets out of a cell unless a thing says so on it, and that thing says what happens then.",
       "kind": "exact",
       "examples": [
         "last-bursts",
@@ -206,24 +275,26 @@
     {
       "id": "dare.bet",
       "by": "dare",
-      "text": "A dare card bets that the next door you shut holds a number of things or more. It is used up when played.",
+      "text": "A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that no panic is in the cage as it shuts. It is used up when played.",
       "kind": "behaviour",
       "examples": [
         "dare-met",
+        "dare-tight",
         "dare-used-up"
       ]
     },
     {
       "id": "dare.door",
       "by": "dare",
-      "text": "A dare is judged by the next door that shuts after you take it, held or not, in the middle of a turn or at its end. Of two doors after it in one turn the first judges it, and a door shut before you took it never does.",
+      "text": "A dare is judged by the next door that shuts after you take it, held or not, in the middle of a turn or at its end. Of two doors after it in one turn the first judges it, and a door shut before you took it never does. A Hundred Days' door takes no bars, so it never wins a bet on bars to spare.",
       "kind": "exact",
       "examples": [
         "dare-held",
         "dare-slam",
         "dare-after-slam",
         "dare-hundred",
-        "dare-slam-empty"
+        "dare-slam-empty",
+        "dare-loose"
       ]
     },
     {
@@ -239,10 +310,13 @@
     {
       "id": "dare.won",
       "by": "dare",
-      "text": "Won, a dare pays 5 prize money for each thing it bets on.",
+      "text": "Won, a dare pays 5 prize money for each thing it bets on, 15 for a bet on bars to spare, or 10 for a bet on no panic. Some also put 14 bars up as your next fight starts.",
       "kind": "exact",
       "examples": [
-        "dare-met"
+        "dare-met",
+        "dare-tight",
+        "dare-ahead",
+        "dare-ahead-up"
       ]
     },
     {
@@ -281,7 +355,7 @@
     {
       "id": "dare.cage",
       "by": "dare",
-      "text": "A dare never touches the cage: it costs you health, or pays you prize money.",
+      "text": "A dare never touches the cage. It costs you health, or pays you prize money, and some also leave bars for your next fight.",
       "kind": "behaviour",
       "examples": [
         "forfeit-bars"
@@ -324,7 +398,7 @@
     },
     {
       "n": 4,
-      "text": "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage: everything in it falls back to its nerve.",
+      "text": "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage halfway: each thing's panic is halved, rounded down. A calm he finds takes all of it from what it calms.",
       "rules": [
         "cage.push",
         "cage.panic"
@@ -358,7 +432,7 @@
     },
     {
       "n": 7,
-      "text": "A burst takes every bar and lets everything out at half its nerve with no panic, Cornered once more. Nothing it lets out can run back in without being frightened again.",
+      "text": "A burst lets everything out at half its nerve with no panic, Cornered once more. On the things' turn each hit of what got out breaks the bars still up first, a bar a point, and only the rest reaches him; bars it does not break stay up. Nothing it lets out can run back in without being frightened again.",
       "rules": [
         "cage.short",
         "cage.cornered"
@@ -381,7 +455,7 @@
     },
     {
       "n": 9,
-      "text": "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize takes a thing's move; a card that gives one is used up, and a boss that counts still counts the move he loses.",
+      "text": "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize or Cut to Black takes a thing's move; a card that takes one is used up, and a boss that counts still counts the move he loses.",
       "rules": [
         "cage.their-turn",
         "cage.count"
@@ -418,7 +492,7 @@
     },
     {
       "n": 12,
-      "text": "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn.",
+      "text": "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn, unless something gives it back to him.",
       "rules": [
         "cage.hand",
         "cage.put-back"
@@ -510,7 +584,11 @@
         "dare-clears-owed",
         "dare-slam-clears",
         "dare-owed-lands",
-        "dare-last-fight"
+        "dare-last-fight",
+        "dare-tight",
+        "dare-loose",
+        "dare-ahead",
+        "dare-ahead-up"
       ]
     },
     {

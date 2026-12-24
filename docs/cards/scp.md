@@ -6,11 +6,9 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 
 ## The rules
 
-**The start.** The guards have 5 cards and go first, the thieves have 6. Both have 5 money.
-
 **The site.** Four cells and an office. In front of each stands a corridor for up to three doors.
 
-**The guards win with 6 points, the thieves with 8.** A monster is worth its points to whichever side ends up with it.
+**The guards win with 6 points, the thieves with 9.** A monster is worth its points to whichever side ends up with it.
 
 **The guards** have 4 actions a turn. They lay cards face down in cells: any card, a monster or not. A laid card that is not a monster is a lie. They put heat on laid cards, 1 for each action and 5 at most on one card. When a monster has as much heat as it needs, and has lain there since an earlier turn, they lock it up: it leaves the cell and scores. They set doors face down in the corridors, also before the office.
 
@@ -37,14 +35,14 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 
 **The guards:** which cell gets a monster and which a lie, how hot to make each, and which door to pay for when somebody stands before it. Heat locks a monster up sooner. On a lie it burns more, and it looks the same.
 
-**The thieves:** which cell is worth opening. A hot card that has waited a night is either nearly locked up or a trap. Every card in hand is one more lie they can survive.
+**The thieves:** which cell is worth opening. A hot card that has waited a round is either nearly locked up or a trap. Every card in hand is one more lie they can survive.
 
 ## The decks
 
 | Site | Boss | What it wants |
 |---|---|---|
 | The Long Corridor | Warden Vela Cross: the first door closed each turn costs 2 less | One cell behind three doors, and the big monsters in it |
-| The Black Files | Director Ana Vale: a lie that is opened or looked at brings 2 money | Full cells, and lies hot enough to burn the thieves out |
+| The Black Files | Director Ana Vale: a lie that is opened brings 2 money, one that is only looked at a card | Full cells, and lies hot enough to burn the thieves out |
 | The Night Shift | Captain Nora Rem: each break-in puts 1 heat on every other laid card | Small monsters in every cell, locked up the next turn |
 | The Second Chance | Chairwoman Inez Salt: when a monster is stolen, 2 money and a card | To lose a monster early, get strong on it (the Aftercare Ward warms what it lays), and take it back |
 
@@ -72,5 +70,5 @@ The rules are in `src/engine/scp_core.py`, the cards in `src/cards/scp/guards.py
 
 - `plan.ts` holds the places (from `scripts/scp-house`, which also bakes the light), for the desk and for the phone.
 - `glow.ts` lights the house and the corridor in WebGL from the baked pictures. It draws only when something changes. Without a graphics card it draws coarsely first and finely once nothing has moved for 0.7 s.
-- `House.tsx`, `Near.tsx` (what is yours), `Corridor.tsx` (a break-in), `Reveal.tsx` (the curtain torn open), `Blow.tsx` (how each of the thieves gets past a door), `Says.tsx` (what a number is, for whoever points at it).
+- `House.tsx`, `Near.tsx` (what is yours), `Corridor.tsx` (a break-in), `Reveal.tsx` (the curtain torn open), `Blow.tsx` (how each of the thieves gets past a door), `words.ts` (what a sign or a number says to whoever points at it), `manual.tsx` (every sign in the middle of a sentence, for the wiki's chapter "The signs").
 - `words.ts` turns the rules' account of a move into what is shown. Its `TERMS` are the wiki's glossary, word for word (`tests/table/test_scp_wiki.py`).

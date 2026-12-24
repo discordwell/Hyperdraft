@@ -1,0 +1,159 @@
+{
+ "play": [
+  "Each side has six candles, one creature in front and up to four on the bench. Damage stays on a creature, and it falls when it has no health left. When a small creature of yours falls, one of your candles goes out, for a grown one two, for a vast one three. With no candle left you have lost.",
+  "You draw two cards at the start of your turn. Lay small creatures on the bench, and play charms, which do what they say once. Once a turn you may feed a creature: burn any card from your hand, and its light stays with that creature.",
+  "When a small creature holds the lights a grown form asks for, it can grow into it, and later from grown to vast. You do not draw these forms: they are there from the start. A creature cannot grow in the turn it came, nor twice in one turn.",
+  "Once a turn the creature in front can step back for one from the bench. That costs a grown one a light and a vast one two. Last, your creature in front attacks theirs, and that ends your turn. Small creatures attack for free, larger ones must hold some lights and usually keep them.",
+  "A fallen creature usually leaves a ghost. Either side can feed it to a creature instead of a card. It gives one to three lights and a small lasting power.",
+  "The hard part is that every card is also food: you choose which one to give up and who gets its light. The first vast creature usually comes between the second and the fifth turn, and most matches last five to nine turns a side."
+ ],
+ "ways": [
+  {
+   "name": "Have the first vast creature",
+   "lines": [
+    "Keep small creatures in front and feed one on the bench until it is vast. Having the first vast one is an advantage. In The Old Orchard, a [Twiglet] on the bench finds a leaf light by itself and [Lamplighter] adds a sun light, so it can grow into [Twinbough]. Feed it a [Blossom Stone] that same turn, and next turn it can become [Threesister]."
+   ],
+   "cards": [
+    "Twiglet",
+    "Lamplighter",
+    "Twinbough",
+    "Blossom Stone",
+    "Threesister"
+   ]
+  },
+  {
+   "name": "Pull a hurt creature to the front",
+   "lines": [
+    "When they step a hurt large creature back, bring it forward with [Undertow] or [Follow the Lantern] and attack it. Keep one for their last two or three candles, when that can end the match."
+   ],
+   "cards": [
+    "Undertow",
+    "Follow the Lantern"
+   ]
+  },
+  {
+   "name": "Attack from the first turns",
+   "lines": [
+    "In The Red Tent, put out candles before they have a vast creature. A [Ringmistress] on the bench gives your small creatures' attacks 2 more damage. Save [Temper] and [Firecracker] for a turn in which they make a creature fall. If your opponent still has five candles by your fifth turn, grow a [Grand Finale]. He does 3 damage to every other creature as he comes, yours too."
+   ],
+   "cards": [
+    "Ringmistress",
+    "Temper",
+    "Firecracker",
+    "Grand Finale"
+   ]
+  },
+  {
+   "name": "Attack with whoever has just arrived",
+   "lines": [
+    "In First Light, bring [Gryphon Rider] forward with [Changing of the Guard], and it does 2 damage as it arrives. Then step it back for a [Helmbeak] with two lights, who attacks for 5 in the turn he comes to the front."
+   ],
+   "cards": [
+    "Gryphon Rider",
+    "Changing of the Guard",
+    "Helmbeak"
+   ]
+  }
+ ],
+ "mistakes": [
+  "Leaving a hurt vast creature in front until it falls. Step it back for a small one. It must still hold two lights for that, but its fall would cost three candles.",
+  "Leaving a grown creature in front with two candles left when their next attack could fell it. Its fall puts out both, and you have lost. Step it back for a small one, which costs only one.",
+  "Feeding the one in front when their next attack will fell it. The lights go with it; only [Mossling] passes them on. Feed one on the bench.",
+  "Giving every creature a light or two. Feed one until it has the form you want. A vast form needs four lights, and you usually feed once a turn.",
+  "Leaving the ghost of your own large creature on the table. It gives two or three lights for one feeding. After their attack your turn comes first, and they can take what you leave.",
+  "Having nobody on the bench. If your front falls and you hold no creature either, their next attack puts out a candle.",
+  "Leaving a creature small to save its lights for the vast form. Growing uses no lights up. On the bench, take the first step early, because a creature grows only once a turn.",
+  "Feeding a crystal when a single light would do. Keep it for the turn in which its two lights finish a form.",
+  "Feeding a grown creature and then stepping it back. Stepping back costs it its newest light, the one you just gave. Step first, then feed.",
+  "Drawing extra cards all through a long match. With an empty deck you lose a candle at the start of each of your turns. Stop once you have what you need."
+ ],
+ "helps": {
+  "storm": "They can feed four cards in one turn, so a [Sizzle] may grow and attack for 7 at once. Fell it while it is small, and keep a small creature in front when they hold many cards.",
+  "orchard": "They heal, so small attacks achieve little. Grow a vast one before they do. [The Quiet Judge] fells whoever is in front and already hurt. He grows from [Gatepaw], so once they have one, keep your hurt large ones on the bench.",
+  "fen": "[The Fen King] is fed every ghost at once and hits harder for each, so feed your own ghosts to someone before he comes. [Webmother] stops you from stepping back, even from their bench, so bring a large one forward only if it can survive there. [Slip Away] and [Changing of the Guard] still work.",
+  "thieves": "[Light Fingers] takes two lights from any of your creatures. Grow in the turn you have the lights, because the form stays when they are taken. Attack early, because they are weak until they have a vast one.",
+  "tent": "They attack from the first turn, and [Sip] and [Alley Reaper] do more to whoever is hurt. Step a hurt creature back for an unhurt one, best one with 5 or 6 health. Grow a vast one early.",
+  "dawn": "[Gryphon Rider] and [Helmbeak] can do 7 damage in one turn by coming to the front one after the other. [Follow the Lantern] or the attack of [Eightlet] holds their front in place, and only [Sunplume] frees it. [Acornguard] in front does 2 damage to each one that comes."
+ },
+ "asks": [
+  {
+   "ask": "Which card should I feed?",
+   "answer": "One whose light is still missing in a cup of the shadow you want. Give up a second copy, or a card you will not need in your next two turns.",
+   "also": [
+    "which card should i burn",
+    "what should i feed",
+    "which card do i give up",
+    "what do i burn"
+   ]
+  },
+  {
+   "ask": "How do I beat a big one?",
+   "answer": "Damage stays on it, so wear it down over several turns. Meanwhile put small ones in front, who cost you one candle each, and grow your own on the bench.",
+   "also": [
+    "how do i beat a big dragon",
+    "beat the huge red dragon",
+    "kill a vast creature",
+    "their creature is too strong",
+    "it is too big to kill",
+    "how do i win against the wyrm",
+    "against a big creature"
+   ]
+  },
+  {
+   "ask": "Feed one creature or several?",
+   "answer": "One, until it has the form you want. A vast form needs four lights, and you usually feed once a turn.",
+   "also": [
+    "feed one creature or all of them",
+    "spread the lights",
+    "who should i feed"
+   ]
+  },
+  {
+   "ask": "Who should stand in front?",
+   "answer": "A small one, while you grow another on the bench: if it falls, only one candle goes out.",
+   "also": [
+    "who should go in front first",
+    "which creature do i put in front",
+    "who do i start with in front"
+   ]
+  },
+  {
+   "ask": "Grow first, or attack first?",
+   "answer": "Grow first. The attack ends your turn, and the larger form can attack at once if it holds the lights for it.",
+   "also": [
+    "attack before growing",
+    "should i grow or attack"
+   ]
+  },
+  {
+   "ask": "Which deck is good to begin with?",
+   "answer": "The Old Orchard: its bench gains light without being fed. In matches on Regular it won most often.",
+   "also": [
+    "easiest deck",
+    "which deck should i start with",
+    "best deck for a beginner",
+    "which deck is best",
+    "simplest deck"
+   ]
+  },
+  {
+   "ask": "How do I grow faster?",
+   "answer": "Feed cards with two lights and the ghosts of large creatures. A creature on the bench can be fed too, and keeps its lights while others fight.",
+   "also": [
+    "fill the cups faster",
+    "get more lights",
+    "how to fill the glasses",
+    "grow quicker"
+   ]
+  },
+  {
+   "ask": "How do I hit harder?",
+   "answer": "Grow the one in front and give it the lights its attack asks for. A ghost with the haunt Claw makes its attacks stronger for good.",
+   "also": [
+    "do more damage",
+    "stronger attack",
+    "my attack is too weak"
+   ]
+  }
+ ]
+}

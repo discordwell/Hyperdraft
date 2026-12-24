@@ -3,8 +3,7 @@
 // example and its coverage floor, never the first game's files in their place. A game whose wiki module exports none is
 // refused by name; one whose manifest names none is built from its own pack (HO-B, pack.ts).
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
@@ -12,9 +11,10 @@ import { wikiFrom } from "../bin/which-game.ts";
 import { checkRulesCurrent, readBaseline } from "../src/checks.ts";
 import { wikiGame } from "../src/game.ts";
 import { BIBLE_PATH, NO_EXAMPLE_PATH, RULES_JSON_PATH, loadNoExample, loadRules } from "../src/rules.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 let dir: string;
-beforeEach(() => void (dir = mkdtempSync(join(tmpdir(), "yard-wiki-"))));
+beforeEach(() => void (dir = testDir("yard-wiki-")));
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe("a game's wiki", () => {

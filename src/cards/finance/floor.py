@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import Callable, Optional
 
 from src.engine.finance_core import (
-    CARDS, DEFAULTS, FAST, FIXTURE, FLOOR_MOST, GEAR, HIDDEN, INSURED, ONE_DAY, ORDER, SLIPS, TRADER, TRAMPLES, Ask, Card, Floor, Piece,
+    CARDS, DEFAULTS, FAST, FIXTURE, FLOOR_MOST, GEAR, HIDDEN, INSURED, LEAVE, ONE_DAY, ORDER, SLIPS, TRADER, TRAMPLES, Ask, Card, Floor, Piece,
     ready_again,
 )
 
@@ -24,6 +24,23 @@ def _aim(whose: str, ok: Optional[Callable] = None) -> Callable:
         sides = {"mine": (seat,), "theirs": (1 - seat,), "any": (1 - seat, seat)}[whose]
         return [(p.id,) for i in sides for p in f.seats[i].floor if ok is None or ok(f, p)]
     return targets
+
+
+NOBODY = {"mine": "You have no Trader", "theirs": "They have no Trader", "any": "Nobody has a Trader"}
+FULL = "Your floor is full"
+
+
+def _on(whose: str, ok: Optional[Callable] = None, none: str = "", room: bool = False) -> dict[str, Callable]:
+    """What a card is played on, one of ``_aim``'s Traders, and what it says while there is none: that nobody stands there, or
+    ``none``, what each of them lacks. ``room``: one more Trader comes to your floor for it."""
+    aim = _aim(whose, ok)
+
+    def full(f: Floor, seat: int) -> bool:
+        return room and len(f.seats[seat].floor) >= FLOOR_MOST
+
+    def aimless(f: Floor, seat: int) -> str:
+        return NOBODY[whose] if not _aim(whose)(f, seat) else FULL if full(f, seat) else none
+    return {"aim": (lambda f, seat: [] if full(f, seat) else aim(f, seat)) if room else aim, "aimless": aimless}
 
 
 def _two_of_mine(f: Floor, seat: int, first: Callable = lambda p: True) -> list[tuple[str, ...]]:
@@ -63,8 +80,7 @@ def _fixture(name: str, cost: int, text: str, house: str = "", **more) -> Card:
 def _gear(name: str, cost: int, attack: int, health: int, credit: int, text: str, house: str = "", words: tuple = (),
           **more) -> Card:
     """Worn by the Trader it is played on, which has its numbers and keywords as its own."""
-    more.setdefault("aim", _aim("mine"))
-    return Card(name, GEAR, cost, attack, health, credit, text, house, frozenset(words), **more)
+    return Card(name, GEAR, cost, attack, health, credit, text, house, frozenset(words), **(_on("mine") | more))
 
 
 def _draws(n: int = 1) -> Callable:
@@ -90,13 +106,21 @@ _trader("Night Owl", 3, 2, 3, 2, "When it comes, draw a card.", play=_draws())
 
 
 def _groundhog(f, me, aims):
-    f.tape[f.day + 1] = f.tape[f.day]
-    f.tell("tape", day=f.day + 2, rate=f.tape[f.day])
+    if aims != LEAVE:
+        f.tape[f.day + 1] = f.tape[f.day]
+        f.tell("tape", day=f.day + 2, rate=f.tape[f.day])
 
 
-_trader("Groundhog", 2, 2, 2, 1, "When it comes, tomorrow's Rate becomes the same as today's.", play=_groundhog)
+def _tomorrow(f, seat):
+    """The Rates as the weather cards show them, before a Dove or the like makes them another for one side."""
+    return f"Rate {f.tape[f.day]} tomorrow", f"leave the Rate at {f.tape[f.day + 1]}"
 
-_order("Foreclose", 1, "Destroy a Trader with 3 or more Debt.", _destroy, aim=_aim("any", lambda f, p: p.debt >= 3))
+
+_trader("Groundhog", 2, 2, 2, 1, "When it comes, you may make tomorrow's Rate the same as today's.", play=_groundhog,
+        aim=lambda f, seat: [(), LEAVE] if f.tape[f.day + 1] != f.tape[f.day] else _nobody, ways=_tomorrow)
+
+_order("Foreclose", 1, "Destroy a Trader with 3 or more Debt.", _destroy,
+       **_on("any", lambda f, p: p.debt >= 3, "No Trader has 3 or more Debt"))
 
 
 def _short_sale(f, me, aims):
@@ -104,11 +128,12 @@ def _short_sale(f, me, aims):
     f.hurt(p, 4 if p.debt else 2)
 
 
-_order("Short Sale", 1, "2 damage to a Trader; 4 if it has Debt.", _short_sale, aim=_aim("any"))
-_order("Forced Sale", 3, "Destroy a Trader.", _destroy, aim=_aim("any"))
+_order("Short Sale", 1, "2 damage to a Trader; 4 if it has Debt.", _short_sale, **_on("any"))
+_order("Forced Sale", 3, "Destroy a Trader.", _destroy, **_on("any"))
 
 
-_gear("Umbrella", 1, 0, 1, 0, "", words=(INSURED,), aim=_aim("mine", lambda f, p: not p.has(INSURED)))
+_gear("Umbrella", 1, 0, 1, 0, "", words=(INSURED,),
+      **_on("mine", lambda f, p: not p.has(INSURED), "All your Traders are insured"))
 
 
 def _audit_aim(f, seat):
@@ -128,7 +153,8 @@ def _audit(f, me, aims):
     f.draw(me.seat)
 
 
-_order("Audit", 1, "Destroy a fixture or a face-down order. Draw a card.", _audit, aim=_audit_aim)
+_order("Audit", 1, "Destroy a fixture or a face-down order. Draw a card.", _audit, aim=_audit_aim,
+       aimless="There is no fixture, and no face-down order of theirs")
 
 
 def _crash(f, me, aims):
@@ -164,7 +190,7 @@ _trader("Stag", 3, 3, 3, 2, "The first time you borrow each turn, draw a card.",
 def _charge(f, me):
     for p in f.seats[me.seat].floor:
         if p is not me and p.debt and p.id in f.sent:
-            f.for_now(p, 2)
+            f.for_now(p, 2, by=me.id)
 
 
 _trader("Charging Bull", 4, 5, 5, 3, "When it attacks, the Traders with Debt beside it get +2 Attack this turn.", BULL,
@@ -178,7 +204,7 @@ def _moon(f, me, aims):
 
 
 _order("To the Moon", 2, "Double the Debt on a Trader of yours. You get the Cash.", _moon, BULL,
-       aim=_aim("mine", lambda f, p: p.debt > 0))
+       **_on("mine", lambda f, p: p.debt > 0, "None of your Traders has Debt"))
 
 
 _gear("Rocket Boots", 2, 0, 0, 3, "", BULL, (FAST,))
@@ -191,11 +217,13 @@ def _bailout(f, me, aims):
         f.clear(p)
 
 
-_order("Bailout", 2, "Wipe out all your Debt.", _bailout, BULL, aim=lambda f, seat: _nobody if _owes(f, seat) else [])
+_order("Bailout", 2, "Wipe out all your Debt.", _bailout, BULL, aim=lambda f, seat: _nobody if _owes(f, seat) else [],
+       aimless="You have no Debt")
 
 
 TOO_BIG = 8
-_fixture("Too Big to Fail", 2, f"While you have {TOO_BIG} Debt or more, your Rate is 0.", BULL,
+_fixture("Too Big to Fail", 2, f"While you have {TOO_BIG} Debt or more, your Rate is 0 and none of it falls due.", BULL, single=True,
+         bails=lambda f, me, debt: debt >= TOO_BIG,
          rate=lambda f, me, seat: -99 if seat == me.seat and f.seats[seat].debt >= TOO_BIG else 0)
 
 
@@ -206,7 +234,7 @@ def _buyout(f, me, aims):
 
 
 _order("Buyout", 4, "Take one of their Traders. It gets Debt equal to its cost.", _buyout, BULL,
-       aim=lambda f, seat: _aim("theirs")(f, seat) if len(f.seats[seat].floor) < FLOOR_MOST else [])
+       **_on("theirs", room=True))
 
 
 def _merger(f, me, aims):
@@ -227,7 +255,7 @@ def _merger(f, me, aims):
 
 
 _order("Merger", 1, "Two Traders of yours become one: the first, with the numbers and Debt of both.", _merger, BULL,
-       aim=_two_of_mine)
+       aim=_two_of_mine, aimless="You need two Traders")
 
 # ---------------------------------------------------------------- Bear Raid: make their Debt hurt
 
@@ -257,7 +285,7 @@ def _toxic(f, me, aims):
 
 
 _order("Toxic Loan", 1, "Put 3 Debt on one of their Traders. They get no Cash. Draw a card.", _toxic, BEAR,
-       aim=_aim("theirs"))
+       **_on("theirs"))
 
 
 def _hound(f, me, aims):
@@ -276,7 +304,7 @@ def _margin_call(f, me, aims):
 
 
 _order("Margin Call", 1, "Each of their Traders takes 1 damage for each Debt on it.", _margin_call, BEAR,
-       aim=lambda f, seat: _nobody if _owes(f, 1 - seat) else [])
+       aim=lambda f, seat: _nobody if _owes(f, 1 - seat) else [], aimless="They have no Debt")
 
 
 def _downgrade(f, me, aims):
@@ -285,16 +313,16 @@ def _downgrade(f, me, aims):
     f.grow(p, -3, 0)
 
 
-_order("Downgrade", 1, "A Trader has 3 less Attack and no more Credit, for good.", _downgrade, BEAR, aim=_aim("theirs"))
+_order("Downgrade", 1, "A Trader has 3 less Attack and no more Credit, for good.", _downgrade, BEAR, **_on("theirs"))
 
 
 def _compound(f, me):
-    for p in f.seats[_foe(me)].floor:
-        if not p.debt:
-            f.indebt(p, 1)
+    clean = [p for p in f.seats[_foe(me)].floor if not p.debt]
+    if clean:
+        f.indebt(max(clean, key=f.attack), 2, by=me.id)
 
 
-_fixture("Compound Interest", 2, "When your turn starts, each of their Traders without Debt gets 1, and no Cash.", BEAR,
+_fixture("Compound Interest", 2, "When your turn starts, their strongest Trader without Debt gets 2 Debt and no Cash.", BEAR,
          turn_start=_compound)
 _fixture("Bear Market", 2, "Their Traders without Debt have 2 less Attack.", BEAR,
          aura=lambda f, me, p: (-2, 0) if p.seat != me.seat and not p.debt else (0, 0))
@@ -327,7 +355,7 @@ _order("Rate Hike", 0, "Until your next turn the Rate is 2 higher.", _hike, BEAR
 # ---------------------------------------------------------------- Old Money: owe nothing
 
 _trader("Squirrel", 1, 1, 2, 0, "When your turn starts and you have no Debt, it gets +1/+1.", CAT,
-        turn_start=lambda f, me: None if _owes(f, me.seat) else f.grow(me, 1, 1))
+        turn_start=lambda f, me: None if _owes(f, me.seat) else f.grow(me, 1, 1, me.id))
 
 
 def _piggy_save(f, me):
@@ -345,9 +373,11 @@ def _piggy_break(f, me, aims):
 
 
 _fixture("Piggy Bank", 1, "Cash you do not spend goes in, up to 6. Break it: a Trader of yours gets +1/+1 for each, for good.",
-         CAT, turn_end=_piggy_save, use=_piggy_break, use_aim=lambda f, seat, me: _aim("mine")(f, seat) if me.mark else [])
+         CAT, turn_end=_piggy_save, use=_piggy_break, use_aim=lambda f, seat, me: _aim("mine")(f, seat) if me.mark else [],
+         aimless=lambda f, seat: NOBODY["mine"] if not f.seats[seat].floor else "There is no Cash in it yet",
+        across="Cash they do not spend goes in, up to 6. They can break it: a Trader of theirs gets +1/+1 for each, for good.")
 _trader("Cash Cow", 3, 2, 5, 1, "When your turn starts, you get 1 more Cash.", CAT,
-        turn_start=lambda f, me: f.cash(me.seat, 1))
+        turn_start=lambda f, me: f.cash(me.seat, 1, me.id))
 _trader("Golden Goose", 3, 1, 5, 1, "When your turn ends and you have no Debt, draw a card.", CAT,
         turn_end=lambda f, me: None if _owes(f, me.seat) else f.draw(me.seat))
 _trader("Fat Cat", 4, 4, 5, 0, "When your turn ends and you have no Debt, gain 3 Capital.", CAT,
@@ -366,7 +396,7 @@ def _clean(f: Floor, seat: int) -> int:
 
 _order("Dividend", 2, "Draw a card for each Trader of yours without Debt, 3 at most.",
        lambda f, me, aims: f.draw(me.seat, min(3, _clean(f, me.seat))), CAT,
-       aim=lambda f, seat: _nobody if _clean(f, seat) else [])
+       aim=lambda f, seat: _nobody if _clean(f, seat) else [], aimless="You have no Trader without Debt")
 _trader("Elephant", 7, 7, 8, 0, "Costs 1 less for each Trader of yours without Debt.", CAT, (TRAMPLES,),
         price=lambda f, seat: 7 - _clean(f, seat))
 
@@ -401,9 +431,9 @@ def _lemmings(f, me, aims):
 
 
 _order("Lemmings", 2, "Three Lemmings 1/1 come to your floor.", _lemmings, VULTURE,
-       aim=lambda f, seat: _nobody if len(f.seats[seat].floor) < FLOOR_MOST else [])
+       aim=lambda f, seat: _nobody if len(f.seats[seat].floor) < FLOOR_MOST else [], aimless=FULL)
 _trader("Vulture", 3, 2, 3, 2, "Whenever another Trader dies, it gets +1/+1.", VULTURE,
-        any_dies=lambda f, me, dead, debt: f.grow(me, 1, 1))
+        any_dies=lambda f, me, dead, debt: f.grow(me, 1, 1, me.id))
 
 
 def _hyena(f, me, dead, debt):
@@ -421,7 +451,8 @@ def _magpie(f, me, aims):
 
 
 _trader("Magpie", 2, 2, 2, 1, "Once a turn: another Trader of yours dies and you draw a card.", VULTURE,
-        use=_magpie, use_aim=lambda f, seat, me: [(p.id,) for p in f.seats[seat].floor if p is not me])
+        use=_magpie, use_aim=lambda f, seat, me: [(p.id,) for p in f.seats[seat].floor if p is not me],
+        aimless="You have no other Trader")
 _trader("Zombie Company", 4, 3, 4, 6, "When it dies, they pay its Debt.", VULTURE, (DEFAULTS,),
         dies=lambda f, me, debt: f.lose(_foe(me), debt, me.card.name, me.id))
 
@@ -448,7 +479,7 @@ def _bounce(f, me, aims):
 
 
 _order("Dead Cat Bounce", 2, "A dead Trader of yours comes back, Fast. It dies when your turn ends.", _bounce, VULTURE,
-       aim=_bounce_aim)
+       aim=_bounce_aim, aimless=lambda f, seat: FULL if len(f.seats[seat].floor) >= FLOOR_MOST else "There is no Trader in your discard")
 
 
 def _default(f, me, aims):
@@ -459,7 +490,7 @@ def _default(f, me, aims):
     f.lose(_foe(me), n + 2, me.card.name)
 
 
-_order("Default", 1, "A Trader of yours dies. They pay its Debt, and 2 more.", _default, VULTURE, aim=_aim("mine"))
+_order("Default", 1, "A Trader of yours dies. They pay its Debt, and 2 more.", _default, VULTURE, **_on("mine"))
 
 
 def _estate(f, me, dead, debt):
@@ -494,17 +525,17 @@ def _chapter(f, me, aims):
 
 
 _order("Chapter Eleven", 2, "A Trader of yours starts over, as if it just came. Its Debt is gone. Draw a card.", _chapter,
-       VULTURE, aim=_aim("mine"))
+       VULTURE, **_on("mine"))
 
 # ---------------------------------------------------------------- Quick Money: one fast attacker
 
 _trader("Hare", 1, 2, 2, 0, "", HARE, (FAST,))
-_trader("Hummingbird", 2, 2, 1, 1, "When it takes Capital, you get 1 Cash.", HARE, (SLIPS,), hits=lambda f, me, n: f.cash(me.seat, 1))
+_trader("Hummingbird", 2, 2, 1, 1, "When it takes Capital, you get 1 Cash.", HARE, (SLIPS,), hits=lambda f, me, n: f.cash(me.seat, 1, me.id))
 
 
 def _fox(f, me, seat, card):
     if seat == me.seat:
-        f.for_now(me, 2)
+        f.for_now(me, 2, by=me.id)
 
 
 _trader("Fox", 2, 2, 3, 1, "Whenever you play an order, it gets +2 Attack this turn.", HARE, ordered=_fox)
@@ -512,7 +543,7 @@ _trader("Fox", 2, 2, 3, 1, "Whenever you play an order, it gets +2 Attack this t
 
 def _wolf(f, me):
     if len(f.sent) == 1:
-        f.for_now(me, 3)
+        f.for_now(me, 3, by=me.id)
 
 
 _trader("Lone Wolf", 3, 4, 4, 2, "When it attacks alone, it gets +3 Attack this turn.", HARE, attacks=_wolf)
@@ -542,7 +573,8 @@ _order("Hot Tip", 1, "Look at your next 3 cards. Take one; the others go to the 
 _trader("Grasshopper", 1, 2, 2, 0, "Slips past in a turn in which you have played an order.", HARE,
         gives=lambda f, me: (SLIPS,) if f.active == me.seat and f.seats[me.seat].orders else ())
 _order("After Hours", 1, "A Trader of yours is ready again, and you can attack once more.",
-       lambda f, me, aims: ready_again(f, _at(f, aims)), HARE, aim=_aim("mine", lambda f, p: p.spent))
+       lambda f, me, aims: ready_again(f, _at(f, aims)), HARE,
+       **_on("mine", lambda f, p: p.spent, "None of your Traders has attacked this turn"))
 
 
 def _dump(f, me, aims):
@@ -553,7 +585,7 @@ def _dump(f, me, aims):
     f.lose(_foe(me), n, me.card.name)
 
 
-_order("Pump and Dump", 2, "A Trader of yours dies. They lose Capital equal to its Attack.", _dump, HARE, aim=_aim("mine"))
+_order("Pump and Dump", 2, "A Trader of yours dies. They lose Capital equal to its Attack.", _dump, HARE, **_on("mine"))
 
 
 def _split(f, me, aims):
@@ -567,8 +599,8 @@ def _split(f, me, aims):
         f.indebt(q, half)
 
 
-_order("Stock Split", 2, "A Trader of yours becomes two of the same. They share its Debt.", _split, HARE,
-       aim=lambda f, seat: _aim("mine")(f, seat) if len(f.seats[seat].floor) < FLOOR_MOST else [])
+_order("Stock Split", 2, "A Trader of yours becomes two of the same. The two share its Debt.", _split, HARE,
+       **_on("mine", room=True))
 
 
 def _bluff(f, me, aims):
@@ -576,9 +608,9 @@ def _bluff(f, me, aims):
     f.draw(me.seat)
 
 
-_order("Bluff", 1, "One of their Traders cannot block this turn. Draw a card.", _bluff, HARE, aim=_aim("theirs"))
+_order("Bluff", 1, "One of their Traders cannot block this turn. Draw a card.", _bluff, HARE, **_on("theirs"))
 _order("Overdraft", 0, "Put 3 Debt on a Trader of yours, over its Credit too. You get the Cash.",
-       lambda f, me, aims: f.indebt(_at(f, aims), 3, cash=True), HARE, aim=_aim("mine"))
+       lambda f, me, aims: f.indebt(_at(f, aims), 3, cash=True), HARE, **_on("mine"))
 
 
 def _ticker(f, me, seat, card):
@@ -609,12 +641,12 @@ def _more(f: Floor, seat: int) -> bool:
 
 
 _trader("Pilot Fish", 1, 1, 2, 0, "When your turn starts and you have more Traders than they do, you get 1 more Cash.", POOL,
-        turn_start=lambda f, me: f.cash(me.seat, 1) if _more(f, me.seat) else None)
+        turn_start=lambda f, me: f.cash(me.seat, 1, me.id) if _more(f, me.seat) else None)
 _trader("Anglerfish", 2, 1, 3, 1, "When it comes, draw the next face-down order in your library.", POOL, play=_angler)
 
 
 def _sting(f, me, other):
-    f.indebt(other, 2)
+    f.indebt(other, 2, by=me.id)
 
 
 _trader("Jellyfish", 2, 0, 5, 1, "Whoever fights it gets 2 Debt and no Cash.", POOL, fights=_sting)
@@ -641,7 +673,7 @@ def _pool(f, me, seat, card):
         f.draw(seat)
 
 
-_hidden("Piranhas", 2, "When they attack: 5 damage to their strongest attacker.", "attack",
+_hidden("Piranhas", 2, "When they play a Trader: 5 damage to it.", "comes",
         lambda f, me, what: f.hurt(what, 5))
 _hidden("Riptide", 2, "When they attack: their strongest attacker goes back to their hand.", "attack",
         lambda f, me, what: f.leave(what, "hand"))
@@ -663,24 +695,24 @@ _hidden("Poison Pill", 1, "When they attack: each attacker gets 3 Debt, and no C
 # ---------------------------------------------------------------- the decks
 
 DECKS: dict[str, dict[str, int]] = {
-    "Bull Run": {"Day Trader": 2, "Bull Calf": 2, "Dove": 2, "Stag": 2, "Golden Calf": 2, "Charging Bull": 2, "Unicorn": 2,
-                 "Groundhog": 2, "To the Moon": 2, "Rocket Boots": 2, "Golden Parachute": 1, "Merger": 2,
-                 "Bailout": 2, "Buyout": 2, "Umbrella": 1, "Too Big to Fail": 2},
-    "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Hedgehog": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 2, "Toxic Loan": 2,
-                  "Margin Call": 2, "Downgrade": 2, "Rate Hike": 2, "Compound Interest": 2, "Bear Market": 2, "Foreclose": 2,
-                  "Short Sale": 2, "Forced Sale": 2},
-    "Old Money": {"Squirrel": 2, "Cash Cow": 2, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2, "Landlord": 2,
-                  "Elephant": 2, "Piggy Bank": 2, "Trust Fund": 2, "Monopoly": 2, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
+    "Bull Run": {"Day Trader": 2, "Bull Calf": 2, "Dove": 2, "Stag": 2, "Golden Calf": 2, "Charging Bull": 1, "Unicorn": 2,
+                 "Night Owl": 1, "Groundhog": 2, "To the Moon": 2, "Rocket Boots": 2, "Golden Parachute": 2, "Merger": 2,
+                 "Bailout": 2, "Buyout": 2, "Umbrella": 1, "Too Big to Fail": 1},
+    "Bear Raid": {"Bear Cub": 2, "Weasel": 2, "Hedgehog": 2, "Bloodhound": 2, "Grizzly": 2, "Black Swan": 1, "Toxic Loan": 2,
+                  "Margin Call": 2, "Downgrade": 1, "Rate Hike": 2, "Compound Interest": 1, "Night Owl": 2, "Bear Market": 2, "Audit": 1,
+                  "Foreclose": 2, "Short Sale": 2, "Forced Sale": 2},
+    "Old Money": {"Day Trader": 1, "Squirrel": 2, "Hedgehog": 1, "Night Owl": 1, "Cash Cow": 1, "Golden Goose": 2, "Fat Cat": 2, "Hawk": 2,
+                  "Landlord": 2, "Elephant": 2, "Piggy Bank": 1, "Trust Fund": 2, "Monopoly": 1, "Dividend": 2, "Hot Tip": 2, "Short Sale": 2,
                   "Forced Sale": 2, "Crash": 2},
-    "Vulture Fund": {"Cockroach": 2, "Lemmings": 2, "Vulture": 2, "Hyena": 2, "Magpie": 2, "Zombie Company": 2,
-                     "Phoenix": 2, "Night Owl": 2, "Dead Cat Bounce": 2, "Default": 2, "Chapter Eleven": 2, "Estate Sale": 2,
-                     "Crash": 2, "Short Sale": 2, "Forced Sale": 2},
-    "Quick Money": {"Hare": 2, "Grasshopper": 2, "Hummingbird": 2, "Fox": 2, "Lone Wolf": 2, "Cheetah": 2, "Overdraft": 2,
-                    "After Hours": 2, "Bluff": 2, "Hot Tip": 2, "Stock Split": 2, "Ticker": 2, "Short Sale": 2, "Pump and Dump": 2,
-                    "Umbrella": 2},
+    "Vulture Fund": {"Day Trader": 1, "Cockroach": 2, "Hedgehog": 1, "Lemmings": 2, "Vulture": 2, "Hyena": 2, "Magpie": 2,
+                     "Zombie Company": 2, "Phoenix": 1, "Night Owl": 2, "Dead Cat Bounce": 2, "Default": 2, "Chapter Eleven": 2, "Estate Sale": 2,
+                     "Crash": 1, "Short Sale": 2, "Forced Sale": 2},
+    "Quick Money": {"Hare": 2, "Day Trader": 1, "Grasshopper": 1, "Hummingbird": 2, "Fox": 2, "Lone Wolf": 2, "Cheetah": 1,
+                    "Overdraft": 2, "After Hours": 2, "Bluff": 2, "Hot Tip": 2, "Stock Split": 2, "Ticker": 2, "Short Sale": 2, "Pump and Dump": 2,
+                    "Umbrella": 2, "Forced Sale": 1},
     "The Deep End": {"Pilot Fish": 2, "Anglerfish": 2, "Jellyfish": 2, "Loan Shark": 2, "Pike": 2, "Crocodile": 2, "Whale": 2,
                      "Dark Pool": 2, "Piranhas": 2, "Riptide": 2, "Tripwire": 2, "Undertow": 2, "Poison Pill": 2,
-                     "Foreclose": 2, "Audit": 1, "Short Sale": 1},
+                     "Foreclose": 1, "Forced Sale": 1, "Audit": 1, "Short Sale": 1},
 }
 
 
@@ -691,12 +723,12 @@ def deck(name: str) -> list[Card]:
 assert all(sum(d.values()) == 30 for d in DECKS.values())
 
 DECK_LINE = {
-    "Bull Run": "Borrow everything today and win before the bill comes.",
-    "Bear Raid": "Lend them money, then call it in.",
-    "Old Money": "Owe nothing, draw more, and own the place in the end.",
-    "Vulture Fund": "Your dead pay, and somebody else covers their Debt.",
-    "Quick Money": "One fast attacker and a handful of tricks.",
-    "The Deep End": "Orders lie face down in the water until they come too close.",
+    "Bull Run": "Borrow on every Trader: each Debt gives you Cash and 1 Attack now. You pay for it every turn, so win fast.",
+    "Bear Raid": "Put Debt on their Traders, so that they pay for it every turn. Then destroy the Traders that have it.",
+    "Old Money": "Do not borrow. While you have no Debt your Traders grow, draw cards and bring you Capital.",
+    "Vulture Fund": "Let your small Traders die. Their deaths draw you cards, make others stronger and cost them Capital.",
+    "Quick Money": "Attack from your first turns. Cheap orders make a Trader hit harder, attack twice or get past theirs.",
+    "The Deep End": "Lay orders face down. They go off when the enemy attacks, borrows or plays a Trader.",
 }
 DECK_FACE = {"Bull Run": "charging-bull", "Bear Raid": "grizzly", "Old Money": "fat-cat", "Vulture Fund": "vulture",
              "Quick Money": "cheetah", "The Deep End": "loan-shark"}

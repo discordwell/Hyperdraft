@@ -1,0 +1,243 @@
+// <Words>: any sentence of a game's rules the shell draws for a player (a card's rules, a popout's line, a reason), with
+// the game's terms marked (the YARD kit's design 2.2; game.ts `GameWords.terms`). A line of the story (Caption.tsx, an
+// introduction) is no such sentence and is drawn as text: its "door" is a door, not the game's term. Each term is found
+// by the wiki's registry and drawn `[data-term="<id>"]`. A game that gives no terms gets its sentence back as plain text, not a node
+// more (cards still mark their keywords as they always did: Card.tsx `RulesText`).
+//
+// How a term answers (the kit's GRAMMAR.md, its seven rules; ui/Tip.tsx keeps the chain):
+// - On the page: resting the mouse on it opens its popout (rule 1), a right click holds it (rule 2), and a click opens
+//   its page in the game's wiki panel (rule 6), but for a term inside a thing that acts: a hand card, an offered card,
+//   a control's label. That click is the thing's (a hand card is picked up: LN503). The owner, 2026-12-19: "if I hover
+//   over them it pulls up a popout and if I click on the keyword it opens up the wiki page for that mechanic."
+// - A finger: a tap opens the popout, held. Inside a card or a control a term claims no press at all: the card or
+//   control acts on its tap as it always has, and a hold opens its words, held, where each term goes on in.
+// - Inside a held explanation (`InWord`): marked; the mouse resting on it opens its own beside it, a finger's tap opens
+//   it in its place, and a click (a second tap) opens its page (rules 3 and 4).
+// - The keys: a term is no tab stop on the game's pages (a hand of cards would bury the page's controls under them). The
+//   hold key holds the explanation of the thing focused, whose words are tab stops; the Rules control (RunBar.tsx,
+//   Settings.tsx, Title.tsx) opens the panel, where every term is a button to its page.
+
+import type { MouseEvent, PointerEvent, ReactNode } from "react";
+import { useContext, useRef, useSyncExternalStore } from "react";
+import type { CompiledTerm } from "../../../wiki/src/registry.ts";
+import { findTerms } from "../../../wiki/src/registry.ts";
+import { INPUT_ATTR } from "../app/input.ts";
+import { openWiki } from "../wiki/store.ts";
+import { termNamed, termPage, useTerms } from "../wiki/terms.ts";
+import { installCardCss } from "./card/style.ts";
+import { EXPLAIN_DEPTH, ExplainContext } from "./explain.ts";
+import type { Held, TipProps, TipWords } from "./Tip.tsx";
+import { ACTING, tips, useTip } from "./Tip.tsx";
+
+/** How a term in a sentence answers: a popout and a page (`tip`), a button to its page (`link`), or marked alone (`mark`). */
+export type TermWay = "tip" | "link" | "mark";
+
+/** What a finger's press on a term inside it is: the card's, or the control's (read when pressed: Tip.tsx imports this file). */
+const pressedBy = (): string => `[data-card], ${ACTING}`;
+
+/** Whether a word on the page stands in a card or a control. */
+const inActing = (el: Element): boolean => el.parentElement?.closest(pressedBy()) != null;
+
+/**
+ * A word's own handlers on the page (a term's, a keyword's), from its anchor's (`useTip`): where it stands in a card or a
+ * control it takes no press of its own, no click, no finger's tap or hold and no right click; they are the card's or
+ * the control's, whose held explanation holds the word to go in to (the kit's GRAMMAR.md rules 3 and 6). The owner,
+ * LN528: the right click and the hold on an offered card are for its upgrades, and no unit takes them for anything else.
+ * Only the mouse resting on it shows its own explanation there (rule 1). As it is drawn it says so (`data-tip-acts`,
+ * Tip.tsx `actsOf`): a tap on it while an explanation is held closes that and presses nothing (rule 5).
+ */
+export function wordOnPage<T extends Pick<TipProps, "onPointerDown" | "onPointerUp" | "onContextMenu">>(tip: T): T & { readonly ref: (el: HTMLElement | null) => void } {
+  return {
+    ...tip,
+    ref: (el: HTMLElement | null) => {
+      if (el !== null) el.setAttribute("data-tip-acts", String(inActing(el)));
+    },
+    onPointerDown: (e: PointerEvent<HTMLElement>) => void (e.pointerType !== "mouse" && inActing(e.currentTarget) ? undefined : tip.onPointerDown(e)),
+    onPointerUp: (e: PointerEvent<HTMLElement>) => void (e.pointerType !== "mouse" && inActing(e.currentTarget) ? undefined : tip.onPointerUp(e)),
+    onContextMenu: (e: MouseEvent<HTMLElement>) => void (inActing(e.currentTarget) ? undefined : tip.onContextMenu(e)),
+  };
+}
+
+/**
+ * The handlers of a part of a card that has words of its own (its kind, its rarity's mark): as a word's on the page, so
+ * a right click anywhere on an offered card is for its upgrades. Regression (a game of the yard's reward page, 2026-12-22): one
+ * on the kind, in the middle of the card, held what the kind means.
+ */
+export function useCardPart(words: TipWords): ReturnType<typeof wordOnPage<TipProps>> {
+  return wordOnPage(useTip(words, { focusable: false, acts: true }));
+}
+
+// A word inside an explanation (`.kw-in`) is underlined by its own text decoration, never by the card's `.kw` border:
+// under a finger its padding is 14 px deep, and the border stood at the padding's foot. The border stays, unseen, so the
+// word's reach keeps its height (44 px under a finger). Regression (the kit's
+// shell-things verify r1, 2026-12-20): a dotted line struck through "UPGRADED" and ran under an upgrade's sentences.
+const LINK_CSS = `
+.kw-link { display: inline; padding: 0; margin: 0; border: none; border-bottom: 1px dotted currentColor; border-radius: 0; background: none; color: inherit; font: inherit; text-transform: inherit; cursor: pointer; min-height: 0; min-width: 0; }
+.kw-link:hover { border-bottom-style: solid; }
+.kw-in { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.kw.kw-in:not(.kw-chip) { border-bottom-color: transparent; }
+.kw-in:hover, .kw-in[data-in-open] { text-decoration-style: solid; }
+.kw-in[data-in-open] { text-decoration-thickness: 2px; }
+:root[${INPUT_ATTR}="touch"] .kw-in:not(.kw-chip), [data-form="phone"] .kw-in:not(.kw-chip) { padding: 14px 3px; margin: 0 -3px; }
+`;
+let installed = false;
+function installWordsCss(): void {
+  installCardCss();
+  if (installed || typeof document === "undefined") return;
+  installed = true;
+  const el = document.createElement("style");
+  el.id = "yard-words";
+  el.textContent = LINK_CSS;
+  document.head.appendChild(el);
+}
+
+/** A term in a sentence, as `way` says it answers (`TermWay`). */
+export function TermWord(props: { readonly text: string; readonly term: CompiledTerm; readonly way?: TermWay | undefined }) {
+  installWordsCss();
+  const at = useContext(ExplainContext);
+  const page = termPage(props.term.id);
+  const way = props.way ?? "tip";
+  if (way === "link")
+    return (
+      <button type="button" className="kw kw-link" data-term={props.term.id} data-wiki-link={page} onClick={() => openWiki(page)}>
+        {props.text}
+      </button>
+    );
+  if (way === "mark")
+    return (
+      <span className="kw" data-keyword={props.term.name} data-term={props.term.id}>
+        {props.text}
+      </span>
+    );
+  // Inside an explanation: held, it goes on in (rule 3); only shown, it is marked and does nothing (no pointer reaches it).
+  if (at !== null)
+    return at.held ? (
+      <InWord text={props.text} words={{ title: props.term.name, line: props.term.short }} page={page} depth={at.depth} term={props.term.id} />
+    ) : (
+      <span className="kw" data-keyword={props.term.name} data-term={props.term.id}>
+        {props.text}
+      </span>
+    );
+  return <TipTerm text={props.text} term={props.term} />;
+}
+
+function TipTerm(props: { readonly text: string; readonly term: CompiledTerm }) {
+  // Its page is read from its mark (`data-term`; Tip.tsx `pageOfOpen`): a mouse's click on it goes there where it stands
+  // in nothing that acts (Tip.tsx `clickGoesToPage`, rule 6), and its held popout has a way there (rule 4).
+  const tip = wordOnPage(useTip({ title: props.term.name, line: props.term.short }, { focusable: false }));
+  return (
+    <span className="kw" data-keyword={props.term.name} data-term={props.term.id} {...tip}>
+      {props.text}
+    </span>
+  );
+}
+
+/**
+ * A word inside a held explanation of `depth` (the kit's GRAMMAR.md rules 3 and 4): marked, and a tab stop. The mouse
+ * resting on it opens its own explanation beside this one (a sibling's gives way to it); a finger's tap, or the keys'
+ * focus, opens it in its place; a click, a second tap on it once open, or Enter opens its page (`page`), where the build
+ * holds one. On the deepest level it opens nothing more, and still goes to its page.
+ */
+export function InWord(props: { readonly text: string; readonly words: TipWords; readonly page: string | null; readonly depth: number; readonly term?: string | undefined; readonly keyword?: string | undefined; readonly chip?: { readonly finger: boolean } | undefined }) {
+  installWordsCss();
+  const id = useRef(0);
+  if (id.current === 0) id.current = tips.id();
+  const by = useRef("");
+  const ref = useRef<HTMLSpanElement>(null);
+  const chain = useSyncExternalStore(tips.subscribe, tips.chain, tips.chain);
+  const open = chain[props.depth]?.el === ref.current && ref.current !== null;
+  const held = (el: HTMLElement): Held => ({ id: id.current, words: props.words, el, from: el, page: props.page });
+  const deepest = props.depth >= EXPLAIN_DEPTH;
+  return (
+    <span
+      ref={ref}
+      className={props.chip !== undefined ? "kw kw-in kw-chip" : "kw kw-in"}
+      data-in-word={props.depth}
+      data-in-open={open ? "" : undefined}
+      data-keyword={props.keyword ?? props.words.title}
+      data-term={props.term}
+      data-in-page={props.page ?? undefined}
+      data-tip-term={props.chip !== undefined ? props.term : undefined}
+      tabIndex={0}
+      style={props.chip === undefined ? undefined : { display: "inline-flex", alignItems: "center", minHeight: props.chip.finger ? 44 : 28, minWidth: props.chip.finger ? 44 : 0, padding: "0 10px", border: "var(--stroke) solid var(--line)", borderRadius: "var(--radius)", fontSize: "var(--fs-sm)", textDecorationLine: "none" }}
+      aria-expanded={deepest ? undefined : open}
+      onPointerEnter={(e) => e.pointerType === "mouse" && tips.overWord(props.depth, held(e.currentTarget))}
+      onPointerLeave={(e) => e.pointerType === "mouse" && tips.outWord(props.depth, id.current)}
+      onPointerDown={(e) => {
+        by.current = e.pointerType;
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        const el = e.currentTarget;
+        // A finger's first tap goes in; its second, on the word already open, goes to the page (rule 4 by finger).
+        if (by.current !== "mouse" && e.detail > 0 && !deepest && !tips.opener(props.depth + 1, el)) {
+          tips.goIn(props.depth + 1, held(el), "touch");
+          return;
+        }
+        tips.wiki(props.page);
+      }}
+      onFocus={(e) => {
+        if (!deepest && e.currentTarget.matches(":focus-visible")) tips.goIn(props.depth + 1, held(e.currentTarget), "keys");
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        e.stopPropagation();
+        tips.wiki(props.page);
+      }}
+    >
+      {props.text}
+    </span>
+  );
+}
+
+/**
+ * A sentence with its terms marked; `not` is a term left plain (the one whose own popout this is); `way` is how its
+ * terms answer (`TermWay`, default `tip`). Without the game's terms, the text alone.
+ */
+export function Words(props: { readonly text: string; readonly not?: string | undefined; readonly way?: TermWay | undefined }): ReactNode {
+  const terms = useTerms();
+  if (terms === null) return props.text;
+  const hits = findTerms(terms, props.text).filter((h) => h.term.id !== props.not);
+  if (hits.length === 0) return props.text;
+  const out: ReactNode[] = [];
+  let at = 0;
+  for (const h of hits) {
+    if (h.start > at) out.push(props.text.slice(at, h.start));
+    out.push(<TermWord key={h.start} text={props.text.slice(h.start, h.end)} term={h.term} way={props.way} />);
+    at = h.end;
+  }
+  if (at < props.text.length) out.push(props.text.slice(at));
+  return <>{out}</>;
+}
+
+/**
+ * The terms a held explanation lists under its words (Tip.tsx `TipLayer`), each a word that goes on in (`InWord`): those
+ * marked in what it opened for (a hand card held by its control), and the term its title names (a status chip's "Cracks
+ * 2"), but not the term whose page it is (`own`), nor, for the mouse, those its words mark already (`said`). A finger
+ * gets every one, each a chip a finger wide: its words' own marks are a line's height.
+ */
+export function PopoutTerms(props: { readonly from: HTMLElement | undefined; readonly title: string; readonly said: string; readonly own: string | null; readonly depth: number; readonly finger: boolean }): ReactNode {
+  const terms = useTerms();
+  if (terms === null) return null;
+  const from = typeof props.from?.querySelectorAll === "function" ? props.from : null;
+  const marked = new Set(findTerms(terms, props.said).map((h) => h.term.id));
+  const named = termNamed(terms, props.title);
+  const ids = [
+    ...[...(from?.querySelectorAll("[data-term]") ?? [])].map((el) => el.getAttribute("data-term") ?? ""),
+    ...(named === null ? [] : [named.id]),
+    ...(props.finger ? [...marked] : []),
+  ].filter((id, i, all) => id !== "" && termPage(id) !== props.own && all.indexOf(id) === i && terms.byId.has(id) && (props.finger || !marked.has(id)));
+  if (ids.length === 0) return null;
+  return (
+    <div data-tip-terms="" style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: 6 }}>
+      {ids.map((id) => {
+        const t = terms.byId.get(id)!;
+        return (
+          <InWord key={id} text={t.name.replace(/ N$/, "")} words={{ title: t.name, line: t.short }} page={termPage(id)} depth={props.depth} term={id} chip={{ finger: props.finger }} />
+        );
+      })}
+    </div>
+  );
+}

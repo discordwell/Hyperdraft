@@ -1,4 +1,4 @@
-// The design box every page shares (SPEC §3.1 `Layout`, §5.4; game.ts `DesignBox`): one pure
+// The design box every page shares (SPEC §3.1 `Layout`, §5.4; `DesignBox`): one pure
 // function from the viewport to a design box. Between 1024 by 768 and 1440 by
 // 900 the box is the viewport and rectangles interpolate; a side past that
 // range keeps its nearest in-range size and the box scales uniformly to fit the
@@ -6,15 +6,23 @@
 // or 768 high. Only a viewport the box would shrink below 60% of itself in asks
 // for landscape. React and Pixi both place from these rectangles, so a sprite
 // and its plate never disagree. A game may also lay its pages out in a phone's
-// box (`Form`, `FORMS`, `boxOf`), the same rule over a phone's range.
+// box (`Form`, `FORMS`, `boxOf`), the same rule over a phone's range, and may
+// ask for a desk box as wide as the window (`WIDEST`, `boxFor` `fills`).
+//
+// It imports page.ts alone, which imports nothing: a client of its own takes this file whole, and folders with no page
+// in them (a game's bible, the art tools) read it through that client with no DOM in their types.
 
-import type { DesignBox } from "../game.ts";
-import type { Rect, Size } from "../page.ts";
+import type { Point, Rect, Size } from "../page.ts";
 
-export type { DesignBox, Rect, Size };
+export type { Rect, Size };
 
 export const WIDE: Size = { w: 1440, h: 900 };
 export const NARROW: Size = { w: 1024, h: 768 };
+/**
+ * The widest desk box of a game that fills the window (game.ts `GameClient.fillsWindow`): a window of 2 by 1. A wider one
+ * keeps a band of ground at each side, past which no page has anything to say.
+ */
+export const WIDEST = 1800;
 /**
  * The smallest the box is drawn, as a share of its design size: below it (a phone, a window a few hundred pixels
  * across) the client asks for landscape.
@@ -27,6 +35,32 @@ export const MIN_SCALE = 0.6;
  * top of each layout function; the shell gives a game only the forms it lists.
  */
 export type Form = "desk" | "phone";
+
+/** The design box: its size in design pixels, and how it maps onto the window. */
+export type DesignBox = {
+  readonly size: Size;
+  readonly scale: number;
+  readonly offset: Point;
+  /**
+   * 0 at 1024 wide, 1 at 1440 (clamped), in the desk form: rectangles interpolate between their narrow and wide places.
+   * It says nothing of the width past 1440 (`GameClient.fillsWindow`): `size.w` does.
+   */
+  readonly fx: number;
+  /** 0 at 768 high, 1 at 900 (clamped). */
+  readonly fy: number;
+  /**
+   * The form it is laid out for: every box `boxFor` and `boxOf` make says it; absent means desk,
+   * so a box written out by hand (a test's) is a desk box. In the phone form `fx` and `fy` are 0 at its narrow size and 1
+   * at its wide (`FORMS.phone`), so `between()` works in either.
+   */
+  readonly form?: Form;
+  /**
+   * How far the window reaches past the box, in design px: at its sides for a game whose stage is drawn out to them
+   * (`StageTable.bleeds`), and above and below too in the phone form of one whose pages are (`GameClient.bleeds`), under
+   * a notch and a home bar: a place for scenery, where nothing is read or pressed. Absent: the box is all there is.
+   */
+  readonly bleed?: { readonly left: number; readonly right: number; readonly top?: number; readonly bottom?: number };
+};
 
 /** A form's range: the box is the viewport between `narrow` and `wide`, scales below `narrow` down to `minScale`, then asks. */
 export type FormRange = { readonly narrow: Size; readonly wide: Size; readonly minScale: number };
@@ -47,9 +81,9 @@ export const FORMS: Readonly<Record<Form, FormRange>> = {
 };
 
 /**
- * Why no box is drawn: `landscape`, a desk-only game's window too small (the ask today's games have always shown);
- * `turn`, a phone-form game's window held upright that would fit turned; `small`, a phone-form game's window too small
- * either way.
+ * Why no box is drawn: `landscape`, a desk-only game's window held upright that would fit turned; `turn`, a phone-form
+ * game's window held upright that would fit turned; `small`, a window too small either way (`boxOf`; `boxFor`, one
+ * form alone, names a desk window that does not fit `landscape` as it always has).
  */
 export type BoxResult = { readonly ok: true; readonly box: DesignBox } | { readonly ok: false; readonly reason: "landscape" | "turn" | "small" };
 
@@ -68,11 +102,17 @@ const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.m
  * box's, shorter than any layout is drawn for, and the box clipped the bottom of every screen; and a window shorter than
  * 700 (a laptop's browser, or one at 125%) showed only the landscape ask. The desk box is what it always was, to the
  * bit (test/forms.test.ts holds it to a frozen copy of the function before the phone form).
+ *
+ * `fills` is a game's that asks for its window whole (game.ts `GameClient.fillsWindow`): where a window is wider than the
+ * desk box's shape, the box is widened to it, up to `WIDEST`, its height and scale as they were, so nothing but the
+ * width changes; `fx` stays 1 there, so a page places by `size.w`. Regression (the owner's window, 2026-12-22): at 1728
+ * by 934 a plain band 117 px wide stood at each side of every page.
  */
-export function boxFor(viewport: Size, form: Form = "desk"): BoxResult {
+export function boxFor(viewport: Size, form: Form = "desk", fills = false): BoxResult {
   const { narrow, wide, minScale } = FORMS[form];
-  const size = { w: clamp(viewport.w, narrow.w, wide.w), h: clamp(viewport.h, narrow.h, wide.h) };
-  const scale = Math.min(viewport.w / size.w, viewport.h / size.h);
+  const held = { w: clamp(viewport.w, narrow.w, wide.w), h: clamp(viewport.h, narrow.h, wide.h) };
+  const scale = Math.min(viewport.w / held.w, viewport.h / held.h);
+  const size = fills && form === "desk" && held.w * scale < viewport.w ? { w: Math.min(WIDEST, viewport.w / scale), h: held.h } : held;
   if (scale < minScale) return { ok: false, reason: form === "desk" ? "landscape" : viewport.h > viewport.w ? "turn" : "small" };
   return {
     ok: true,
@@ -90,23 +130,33 @@ export function boxFor(viewport: Size, form: Form = "desk"): BoxResult {
 /** A game that names no forms lays out the desk box alone. */
 export const DESK_ONLY: readonly Form[] = ["desk"];
 
+/** How far the window goes past each side of a box, in the box's own px. */
+function past(viewport: Size, { size, scale, offset }: DesignBox): Insets {
+  const over = (px: number) => Math.max(0, px) / scale;
+  return { top: over(offset.y), right: over(viewport.w - offset.x - size.w * scale), bottom: over(viewport.h - offset.y - size.h * scale), left: over(offset.x) };
+}
+
 /**
  * The box a game gets: its first form that fits the window inside its insets, placed inside them. None fitting, a
- * game without the phone form asks for landscape as it always has; a phone-form game held upright that would fit turned
- * gets `turn`, else `small`.
+ * window held upright that would fit turned is asked to turn (`turn` for a phone-form game, `landscape` for a desk-only
+ * one); any other, a window already on its side among them, gets `small`, which never asks for a turn. `fills`: a desk
+ * box as wide as the window (`boxFor`). `bleeds`: a phone's box says how far the window goes past it (`DesignBox.bleed`).
  */
-export function boxOf(viewport: Size, forms: readonly Form[], insets: Insets = NO_INSETS): BoxResult {
+export function boxOf(viewport: Size, forms: readonly Form[], insets: Insets = NO_INSETS, fills = false, bleeds = false): BoxResult {
   const room = { w: Math.max(0, viewport.w - insets.left - insets.right), h: Math.max(0, viewport.h - insets.top - insets.bottom) };
   const list = forms.length === 0 ? DESK_ONLY : forms;
   for (const form of list) {
-    const r = boxFor(room, form);
+    const r = boxFor(room, form, fills);
     if (!r.ok) continue;
-    if (insets.left === 0 && insets.top === 0) return r;
-    return { ok: true, box: { ...r.box, offset: { x: r.box.offset.x + insets.left, y: r.box.offset.y + insets.top } } };
+    const box = insets.left === 0 && insets.top === 0 ? r.box : { ...r.box, offset: { x: r.box.offset.x + insets.left, y: r.box.offset.y + insets.top } };
+    return { ok: true, box: bleeds && form === "phone" ? { ...box, bleed: past(viewport, box) } : box };
   }
-  if (!list.includes("phone")) return { ok: false, reason: "landscape" };
+  // Regression (the YARD kit, 2026-12-20; the hosted King Below at 844 by 390 and 932 by 430): a desk-only game asked a
+  // phone already held on its side to "turn the device to landscape". An ask to turn is given only to a window held
+  // upright that would fit turned; every other window that fits no form is `small`.
   const turned = { w: room.h, h: room.w };
-  return room.h > room.w && list.some((f) => boxFor(turned, f).ok) ? { ok: false, reason: "turn" } : { ok: false, reason: "small" };
+  if (!(room.h > room.w && list.some((f) => boxFor(turned, f).ok))) return { ok: false, reason: "small" };
+  return { ok: false, reason: list.includes("phone") ? "turn" : "landscape" };
 }
 
 /**

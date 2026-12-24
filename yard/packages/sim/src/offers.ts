@@ -12,11 +12,11 @@ import type { RunPolicy } from "./policy.ts";
 import type { RunVariant } from "./run-policy.ts";
 import { hubLeave, runChoice } from "./run-policy.ts";
 
-/** How a player answers an offer it may leave (core HubActs.leave): take each listed, or leave every one. Absent: it judges. */
+/** How a player answers an offer it may leave (core HubActs.leave, HubOffer.leave): take each listed, or leave every one. Absent: it judges. */
 export type OfferRule = "take" | "leave";
 
 /** Whether a legal action is a module's offer the player may leave. */
-const leavable = (game: Game, l: Observation["legal"][number]): boolean => l.action.t === "mech" && hubLeave(game, l.action.id) !== null;
+const leavable = (game: Game, obs: Observation, l: Observation["legal"][number]): boolean => hubLeave(game, obs, l) !== null;
 
 /** `inner` with every leavable offer taken, the first listed first, or left; everything else as `inner` plays it. */
 export class OfferRuleBot implements Bot {
@@ -36,12 +36,12 @@ export class OfferRuleBot implements Bot {
     this.inner.reset();
   }
   decide(obs: Observation, model: PublicModel): Decision {
-    const offers = obs.legal.filter((l) => leavable(this.game, l));
+    const offers = obs.legal.filter((l) => leavable(this.game, obs, l));
     if (offers.length === 0) return this.inner.decide(obs, model);
     if (this.rule === "take") return { key: offers[0]!.key, steps: 0, search: null };
     const d = this.inner.decide(obs, model);
     if (!offers.some((l) => l.key === d.key)) return d;
-    const away = runChoice(this.game, obs, this.policy.run, this.policy.variant).find((s) => !leavable(this.game, s.legal));
+    const away = runChoice(this.game, obs, this.policy.run, this.policy.variant).find((s) => !leavable(this.game, obs, s.legal));
     return away === undefined ? d : { key: away.legal.key, steps: d.steps, search: null };
   }
 }

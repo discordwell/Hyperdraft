@@ -1,0 +1,9 @@
+/* A slip of the same paper as the cards, pinned to the wall under the cloth. */
+.t-table[data-game=kindling] .t-lesson { background: linear-gradient(#33463f, #c9b78f 7px, #d5c39a); }
+.t-table[data-game=kindling] .t-lesson > p { position: relative; border-radius: 3px; background: linear-gradient(168deg, #fdf6e4, #f3e5c6 70%, #e6d2b0); box-shadow: 0 1px 0 #fffdf2 inset, 0 5px 12px #2a22403d, 0 1px 3px #2a224066; }
+.t-table[data-game=kindling] .t-lesson > p::before { content: ''; position: absolute; left: 50%; top: 2px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3cf, #c99a45 45%, #7d5520); box-shadow: 1px 3px 3px #2a224077; }
+.t-table[data-game=kindling] .t-lesson > .t-button { background: #2b2f4a22; color: #2b2f4a; }
+@media (min-width: 701px) {
+  .t-table[data-game=kindling] .t-lesson > p { rotate: -.4deg; padding: 14px 40px 12px; }
+  .t-table[data-game=kindling] .t-lesson-steps { --t-ink: #2b2f4a; }
+}

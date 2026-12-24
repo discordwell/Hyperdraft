@@ -1,10 +1,14 @@
 {
- "commit": "6ba2c6e96b4c93a632d3b837f55e90563bcc0c0c",
+ "commit": "d095ce3d5de916e572035bd145ef14e1e70d83d4",
  "art": null,
  "note": "Early access, still being tuned",
  "yes": {
   "said": "okay very nice; go ahead and deploy pelagic I'm excited to play it!",
   "at": "2026-12-21T04:10:00Z"
  },
- "moved": "2026-12-22T03:22:04Z"
+ "moved": "2026-12-24T09:44:28Z",
+ "news": {
+  "said": "Aim the light at any strike",
+  "at": "2026-12-24T09:44:28Z"
+ }
 }

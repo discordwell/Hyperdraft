@@ -4,7 +4,7 @@ Owe nothing and outlast them. Your cards pay for having no Debt at the end of th
 
 ## What to keep
 
-Squirrel, Cash Cow, Golden Goose, Trust Fund. A Short Sale against a fast deck.
+Short Sale, Squirrel, Trust Fund, Landlord. The Goose is slow: one, never two. Landlord or Cash Cow on turn two is your best start.
 
 ## Lines
 
@@ -25,3 +25,11 @@ One turn of Debt is allowed to win or to live: borrow, and have it repaid before
 A single Debt at the end of the turn switches off Goose, Cat and Squirrel. Poison Pill and Jellyfish put it there against your will: keep a Cash to repay.
 
 Nine cards fit in the hand. With two Geese, spend first and draw after.
+
+## Against the other decks
+
+- Bull Run: even. All they do is attack, so everything early is a blocker. Live to a Crash or an Elephant: where one was played you won seven of ten.
+- Bear Raid: long, and a good match. Repay what they lend you at once, for one Debt switches off half your cards, and let Elephants finish it.
+- Vulture Fund: even. Hyena costs you more than any other Trader. Crash is your best card: they won most matches in which it stayed in the hand.
+- Quick Money: a little worse for you. They hit hardest at the start, so block from the first turn. Where you lived to play a Crash or an Elephant you won two of three.
+- The Deep End: even, and long. You borrow little, so Tripwire and Loan Shark wait in vain. Elephant wins it: where none came you mostly lost.

@@ -5,20 +5,21 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EnemyUid } from "../../../../packages/core/src/index.ts";
+import { legalAction, step } from "../../../../packages/core/src/index.ts";
 import { TARGETS } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import { cageCounts } from "../../mechanics/cage/counts.ts";
 import { famOf, trophyRule } from "../../mechanics/cage/ops/index.ts";
-import { COMMENTARY, ON_CAMERA_RULE, onCameraOf } from "../../mechanics/cage/ops/show.ts";
+import { COMMENTARY, onCameraOf } from "../../mechanics/cage/ops/show.ts";
 import { SHOW_KINDS } from "../../mechanics/cage/pool/show.ts";
 import { applyCardEv, endOfTurn, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth, cageValue } from "../../mechanics/cage/value.ts";
 import { cageCardText } from "../../mechanics/cage/words.ts";
 import type { CardInfo } from "../../mechanics/types.ts";
 import { cageIn, deckOf, edit, endTurn, fightOf, fixture, inHand, play, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
-import { countRefs, readCount, withCount } from "../../../../packages/sim/src/counts.ts";
+import { countRefs, movesOf, readCount, withCount } from "../../../../packages/sim/src/counts.ts";
 import type { Room, RoomOpts, ThingSpec } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
 import { cardFaults, plays, says, spikeFaults, trophyRuleFaults, wordsOf } from "./kit.ts";
@@ -96,7 +97,7 @@ describe("On Camera: each card whose Fright or Loud reaches it gives Hype, one f
       r.s.hype = 3;
       showOf(r).cam["1"] = 2;
       const hype = hypeOf(r, () => playKind(r, "thumbnail", 1, undefined, tier));
-      expect([tier, r.fright(1), hype, r.hero.block, onCameraOf(r.s, 1)]).toEqual([tier, num("thumbnail", tier, "scare") + loudOf("thumbnail", tier), 2, (3 + 2) * num("thumbnail", tier, "blockByHype"), 3]);
+      expect([tier, r.fright(1), hype, r.hero.block, onCameraOf(r.s, 1)]).toEqual([tier, num("thumbnail", tier, "scare") + loudOf("thumbnail", tier), 2, (3 + 2) * num("thumbnail", tier, "blockByHype"), 2 + num("thumbnail", tier, "onCamera")]);
     }
   });
 
@@ -133,11 +134,21 @@ describe("On Camera: each card whose Fright or Loud reaches it gives Hype, one f
   for (const tier of TIERS) {
     it(`Like and Subscribe puts every loose thing On Camera, and its own Loud pays for each (${tier})`, () => {
       const r = room([BIG, BIG, { nerve: 8, push: 3, fright: 8 }], { inside: [3] });
-      const floor = tier === "base" ? 0 : num("like_sub", "upgraded", "hype");
-      expect(hypeOf(r, () => playKind(r, "like_sub", null, undefined, tier))).toBe(floor + 2);
-      expect([onCameraOf(r.s, 1), onCameraOf(r.s, 2), onCameraOf(r.s, 3)]).toEqual([1, 1, 0]);
+      // The better face (2026-12-22) gives 1 for each On Camera on the board besides: the two it puts on, the 2 one loose
+      // thing had, and the 3 on the thing in the cage. Its own Loud pays for each thing it reaches, the caged one too.
+      showOf(r).cam = { "1": 2, "3": 3 };
+      const [loose, board] = [3 + 1, 3 + 1 + 3];
+      expect(hypeOf(r, () => playKind(r, "like_sub", null, undefined, tier))).toBe(tier === "base" ? board : board + num("like_sub", tier, "hypeByCamera") * board);
+      expect([onCameraOf(r.s, 1) + onCameraOf(r.s, 2), onCameraOf(r.s, 3)]).toEqual([loose, 3]);
     });
   }
+
+  it("Hype Man gives 2 Hype and 2 more for each loose thing, 3 more on its better face; what is in the cage gives none", () => {
+    for (const tier of TIERS) {
+      const r = room([BIG, BIG, { nerve: 8, push: 3, fright: 8 }], { inside: [3] });
+      expect([tier, hypeOf(r, () => playKind(r, "hype_man", null, undefined, tier))]).toEqual([tier, 2 + 2 * (tier === "base" ? 2 : 3)]);
+    }
+  });
 
   it("a door that shuts on a thing ends its On Camera", () => {
     const r = room([{ nerve: 8, push: 2 }, BIG]);
@@ -158,9 +169,19 @@ describe("Live Stream: Hype at each turn's start for each On Camera on a loose t
     showOf(r).cam["3"] = 5;
     playKind(r, "live_stream");
     expect(hypeOf(r, () => turnStartRules(r.s, r.port, r.ctx, 2))).toBe(num("live_stream", "base", "stream") * 2);
-    playKind(r, "live_stream", null, undefined, "upgraded");
-    expect(hypeOf(r, () => turnStartRules(r.s, r.port, r.ctx, 3))).toBe((num("live_stream", "base", "stream") + num("live_stream", "upgraded", "stream")) * 2);
+    playKind(r, "live_stream");
+    expect(hypeOf(r, () => turnStartRules(r.s, r.port, r.ctx, 3))).toBe(2 * num("live_stream", "base", "stream") * 2);
     expect(ownEvents(r)).toContain("show:stream:4");
+  });
+
+  // The owner's example of the size of a better face (LN734): 1 Hype a turn more.
+  it("the better face gives 1 Hype at each turn's start whatever is On Camera, and 1 more for each On Camera on a loose thing", () => {
+    const r = room([BIG, { nerve: 8, push: 3, fright: 8 }], { inside: [2] });
+    playKind(r, "live_stream", null, undefined, "upgraded");
+    expect(hypeOf(r, () => turnStartRules(r.s, r.port, r.ctx, 2))).toBe(1);
+    showOf(r).cam = { "1": 2, "2": 5 };
+    expect(hypeOf(r, () => turnStartRules(r.s, r.port, r.ctx, 3))).toBe(1 + 2);
+    expect(ownEvents(r).filter((e) => e.startsWith("show:stream"))).toEqual(["show:stream:1", "show:stream:3"]);
   });
 
   it("is worth nothing at a turn's start with nothing On Camera, and says nothing", () => {
@@ -173,13 +194,18 @@ describe("Live Stream: Hype at each turn's start for each On Camera on a loose t
 
 // A3 r2 (judge-bold B18): all the big noise, and it stays in the hand until the loud turn (it read half, and was played
 // on the quiet turn for its floor: content.dud-census, +0.00).
-describe("Going Live: all the big noise this turn as Hype, and it waits in the hand", () => {
+describe("Going Live: the big noise this turn as Hype, and it waits in the hand", () => {
   for (const tier of TIERS) {
     it(`gives its floor and all the big noise (${tier})`, () => {
       const r = room([BIG], { s: { noise: 9 } });
       expect(hypeOf(r, () => playKind(r, "going_live", null, undefined, tier))).toBe(num("going_live", tier, "hype") + 9);
     });
   }
+  // 2026-12-22: at one and a half times the noise two of them made 127 Hype here, the Volume and the Show feeding each other.
+  it("two of them after Superfan and Hype Man, all at their better faces on three loose things, give about 80 Hype", () => {
+    const r = room([BIG, BIG, BIG]);
+    expect(hypeOf(r, () => (["superfan", "hype_man", "going_live", "going_live"] as const).forEach((k) => playKind(r, k, null, undefined, "upgraded")))).toBe(81);
+  });
   it("stays in the hand as the turn ends where it is not played (core pocket)", () => {
     const def = game.content.cards[kindId("going_live")]!;
     if (def.type === "junk") throw new Error("Going Live is a card of the pack");
@@ -187,43 +213,48 @@ describe("Going Live: all the big noise this turn as Hype, and it waits in the h
   });
 });
 
-describe("The Front Row: at each turn's start, all the Hype spent for Block (B10)", () => {
-  it("spends all the Hype for 1 Block each; a second copy doubles the Block and spends the Hype once (F4)", () => {
-    const r = room([BIG]);
+describe("The Front Row: as much Block as each Hype he gains (the cards round, 2026-12-22; B10 before it)", () => {
+  /** Block and Hype that `f` gave. */
+  const gave = (r: Room, f: () => void): readonly [number, number] => {
+    const b = r.hero.block;
+    const h = hypeOf(r, f);
+    return [r.hero.block - b, h];
+  };
+
+  it("gives as much Block as a card gives Hype, the Hype kept; a second copy as much again (F4)", () => {
+    const r = room([BIG], { s: { hype: 4 } });
+    expect(gave(r, () => playKind(r, "front_row"))).toEqual([0, 0]);
+    const hype = num("turn_it_up", "base", "hype");
+    expect(gave(r, () => playKind(r, "turn_it_up"))).toEqual([hype, hype]);
     playKind(r, "front_row");
-    r.s.hype = 10;
-    const b0 = r.hero.block;
-    turnStartRules(r.s, r.port, r.ctx, 2);
-    expect([r.hero.block - b0, r.s.hype]).toEqual([10 * num("front_row", "base", "hypeBlock"), 0]);
-    playKind(r, "front_row");
-    r.s.hype = 10;
-    const b1 = r.hero.block;
-    turnStartRules(r.s, r.port, r.ctx, 3);
-    expect([r.hero.block - b1, r.s.hype]).toEqual([20 * num("front_row", "base", "hypeBlock"), 0]);
+    expect(gave(r, () => playKind(r, "turn_it_up"))).toEqual([2 * hype, hype]);
+    expect(ownEvents(r).filter((e) => e.startsWith("show:front"))).toEqual([`show:front:${hype}`, `show:front:${2 * hype}`]);
   });
 
-  it("spends before Live Stream pays, so the stream's Hype is his to use this turn", () => {
+  it("the better face gives 1 more once a card, however often that card pays Hype: On Camera pays for each thing it reaches", () => {
+    const paid = (tier: "base" | "upgraded"): readonly [number, number] => {
+      const r = room([BIG, BIG, BIG]);
+      showOf(r).cam = { "1": 1, "2": 1, "3": 1 };
+      playKind(r, "front_row", null, undefined, tier);
+      return gave(r, () => playKind(r, "lights_out"));
+    };
+    expect([paid("base"), paid("upgraded")]).toEqual([[3, 3], [4, 3]]);
+    // A card that gives none gets none.
     const r = room([BIG]);
-    showOf(r).cam["1"] = 3;
-    playKind(r, "front_row");
-    playKind(r, "live_stream");
-    r.s.hype = 7;
-    const b0 = r.hero.block;
-    turnStartRules(r.s, r.port, r.ctx, 2);
-    expect([r.hero.block - b0, r.s.hype]).toEqual([7, 3]);
+    playKind(r, "front_row", null, undefined, "upgraded");
+    expect(gave(r, () => playKind(r, "lights_out"))).toEqual([0, 0]);
   });
 
-  it("under Confetti Cannon spends half, and with no Hype does nothing and says nothing", () => {
-    const r = room([BIG], { ctx: ctxOf({}, ["confetti"]) });
-    playKind(r, "front_row");
-    r.s.hype = 9;
-    const b0 = r.hero.block;
-    turnStartRules(r.s, r.port, r.ctx, 2);
-    expect([r.hero.block - b0, r.s.hype]).toEqual([4, 5]);
-    r.s.hype = 0;
-    const said = r.events.length;
-    turnStartRules(r.s, r.port, r.ctx, 3);
-    expect(r.events.slice(said).filter((e) => e.ev === "idle" || e.ev.startsWith("show:"))).toEqual([]);
+  it("hears Hype that is no card's, a turn's start's and a door's, and adds nothing more to it", () => {
+    for (const tier of TIERS) {
+      const r = fakeRoom([BIG, { nerve: 8, push: 3, fright: 8 }], { inside: [2], s: { bars: 9 }, ctx: ctxOf({}, ["ring_light"]) });
+      playKind(r, "front_row", null, undefined, tier);
+      showOf(r).stream = 1;
+      showOf(r).cam["1"] = 3;
+      expect([tier, gave(r, () => turnStartRules(r.s, r.port, r.ctx, 2))]).toEqual([tier, [3, 3]]);
+      const [block, hype] = gave(r, () => endOfTurn(r.s, r.port, "press", r.ctx));
+      expect([tier, block, hype > 0]).toEqual([tier, hype, true]);
+    }
   });
 });
 
@@ -236,15 +267,15 @@ describe("Superfan: each card that gives Hype is Loud 1 more for each Hype it gi
     expect(r.fright(1)).toBe(loudOf("superfan") + own);
     let f = r.fright(1);
     playKind(r, "hype_man");
-    expect(r.fright(1) - f).toBe(loudOf("hype_man") + num("hype_man", "base", "hype"));
+    expect(r.fright(1) - f).toBe(loudOf("hype_man") + num("hype_man", "base", "hype") + num("hype_man", "base", "hypeByLoose"));
     f = r.fright(1);
     playKind(r, "surprise", 1);
     expect(r.fright(1) - f).toBe(num("surprise", "base", "scare") + loudOf("surprise"));
     playKind(r, "superfan");
     f = r.fright(1);
-    playKind(r, "wait_for_it");
-    expect(r.fright(1) - f).toBe(2 * num("wait_for_it", "base", "hype"));
-    expect(ownEvents(r)).toContain(`show:fan:${2 * num("wait_for_it", "base", "hype")}`);
+    playKind(r, "reaction_shot");
+    expect(r.fright(1) - f).toBe(2 * num("reaction_shot", "base", "hype"));
+    expect(ownEvents(r)).toContain(`show:fan:${2 * num("reaction_shot", "base", "hype")}`);
   });
 
   it("reads the Hype a card gave by its own operations, On Camera's among them", () => {
@@ -254,6 +285,34 @@ describe("Superfan: each card that gives Hype is Loud 1 more for each Hype it gi
     const f = r.fright(1);
     playKind(r, "surprise", 1);
     expect(r.fright(1) - f).toBe(num("surprise", "base", "scare") + loudOf("surprise") + 4);
+  });
+});
+
+describe("Superfan's better face: each card that gives Hype gives 1 more, and is louder by it (the cards round, 2026-12-22)", () => {
+  it("adds 1 to the first Hype a card gives, its own among them, and lifts its Loud by what it gave", () => {
+    const r = room([BIG]);
+    expect(hypeOf(r, () => playKind(r, "superfan", null, undefined, "upgraded"))).toBe(2 + 1);
+    expect(r.fright(1)).toBe(loudOf("superfan", "upgraded") + 2 + 1);
+    let f = r.fright(1);
+    expect(hypeOf(r, () => playKind(r, "reaction_shot"))).toBe(2 + 1);
+    expect(r.fright(1) - f).toBe(2 + 1);
+    // Two Hype words on one card are one card's.
+    f = r.fright(1);
+    expect(hypeOf(r, () => playKind(r, "hype_man"))).toBe(2 + 2 + 1);
+    expect(r.fright(1) - f).toBe(loudOf("hype_man") + 2 + 2 + 1);
+    expect(ownEvents(r).filter((e) => e === "show:more:1")).toHaveLength(3);
+  });
+
+  it("adds nothing to a card that gives none, nor to Hype at a turn's start; a second copy adds its own", () => {
+    const r = fakeRoom([BIG]);
+    playKind(r, "superfan", null, undefined, "upgraded");
+    expect(hypeOf(r, () => playKind(r, "surprise", 1))).toBe(0);
+    showOf(r).stream = 1;
+    showOf(r).cam["1"] = 2;
+    expect(hypeOf(r, () => turnStartRules(r.s, r.port, r.ctx, 2))).toBe(2);
+    showOf(r).cam = {};
+    playKind(r, "superfan", null, undefined, "upgraded");
+    expect(hypeOf(r, () => playKind(r, "reaction_shot"))).toBe(2 + 2);
   });
 });
 
@@ -285,7 +344,7 @@ describe("Premiere Night: all the Hype on one thing", () => {
   });
 });
 
-describe("Running Commentary (boss trophy): a card that gave Hype and frightened draws a card; its Hype cards are Loud 2 more", () => {
+describe("Running Commentary (boss trophy): a card that gave Hype and frightened by itself draws a card; its Hype cards are Loud 2 more", () => {
   const held = ctxOf({}, ["commentary"]);
 
   it("a Hype card frightens and draws a card after it, Loud 2 more; a card that gives no Hype does neither", () => {
@@ -295,10 +354,30 @@ describe("Running Commentary (boss trophy): a card that gave Hype and frightened
     expect([r.fright(1), r.hero.hand - hand]).toEqual([loudOf("hype_man") + COMMENTARY.loud, COMMENTARY.draw]);
     playKind(r, "surprise", 1);
     expect([r.fright(1), r.hero.hand - hand]).toEqual([loudOf("hype_man") + COMMENTARY.loud + num("surprise", "base", "scare") + loudOf("surprise"), COMMENTARY.draw]);
-    // A quiet Hype card is Loud 2, so it frightens, and draws.
-    playKind(r, "wait_for_it");
-    expect(r.hero.hand - hand).toBe(2 * COMMENTARY.draw);
-    expect(ownEvents(r)).toEqual(["show:price:2", "show:drew:1", "show:price:2", "show:drew:1"]);
+    // Regression (2026-12-22): a Quiet Hype card frightens by the Loud the trophy adds, and drew a card for it, so the
+    // trophy's price paid for itself. It frightens still, and draws nothing.
+    const before = r.fright(1);
+    playKind(r, "reaction_shot");
+    expect([r.fright(1) - before, r.hero.hand - hand]).toEqual([COMMENTARY.loud, COMMENTARY.draw]);
+    expect(ownEvents(r)).toEqual(["show:price:2", "show:drew:1", "show:price:2"]);
+  });
+
+  it("a Quiet Hype card under Superfan makes a noise of its own, and draws", () => {
+    const r = room([BIG], { ctx: held });
+    showOf(r).fan = 1;
+    const hand = r.hero.hand;
+    playKind(r, "reaction_shot");
+    expect(r.hero.hand - hand).toBe(COMMENTARY.draw);
+  });
+
+  it("an aimed scare that gives Hype draws under Indoor Voice too, where its own Loud 1 makes no noise", () => {
+    const r = room([BIG], { ctx: ctxOf({}, ["commentary", "indoor"]) });
+    const hand = r.hero.hand;
+    playKind(r, "turn_it_up");
+    const drew = r.hero.hand - hand;
+    playKind(r, "shout_out", 1);
+    // Turn It Up draws by its own words alone; Shout-Out's scare counts.
+    expect([ownEvents(r).filter((e) => e.startsWith("show:drew")).length, r.hero.hand - hand - drew]).toEqual([1, COMMENTARY.draw]);
   });
 
   it("a Hype card whose noise reaches nothing draws nothing", () => {
@@ -311,7 +390,7 @@ describe("Running Commentary (boss trophy): a card that gave Hype and frightened
   it("is worded from its numbers, and worth more than nothing to a run", () => {
     const rule = trophyRule("commentary")!;
     expect(rule.by.part).toBe("P-show");
-    expect(rule.text(game)).toBe("Each card that gives Hype and frightens a thing draws you a card after it. Price: each card that gives Hype is Loud 2 more.");
+    expect(rule.text(game)).toBe("Each card that gives Hype and frightens a thing draws you a card after it. Price: each card that gives Hype is Loud 2 more, and that Loud alone draws nothing.");
     expect(rule.worth(game)).toBeGreaterThan(0);
   });
 });
@@ -338,7 +417,8 @@ describe("On Camera's count on the screen (LN172, LN229)", () => {
     // Hype, so On Camera's Hype lands in a deck of its makers, and its sentence and claims say so; the referee's G3: as
     // Block, so the claim is Block's.
     expect(def.says).toBe("Thumbnail Face and Like and Subscribe put it On Camera. Every card that reaches it gives me Hype, one for each, and my cards that read Hype turn it into Fright or Block.");
-    expect(def.claims.does).toEqual([{ move: "count", when: "card" }, { move: "guards", when: "card" }]);
+    // A4 r2: and a foe's health, the move play shows most past the Hype, as "into Fright" says.
+    expect(def.claims.does).toEqual([{ move: "count", when: "card" }, { move: "hurts", when: "card" }, { move: "guards", when: "card" }]);
   });
 
   it("reads each thing's On Camera and sets it as a card would", () => {
@@ -362,6 +442,25 @@ describe("On Camera's count on the screen (LN172, LN229)", () => {
     s = play(s, inHand(s, "thumbnail")[0]!, a).state;
     expect(readCount(fixture, s, ref)).toEqual({ [a]: 1, [b]: 0 });
   });
+
+  // A4 r2 (content.counts-explained, LN172): the sentence says its Hype turns into Fright or Block, and its claims said
+  // Block alone while play showed a foe's health most. Each move it claims shows on a fixture fight, taken away: The
+  // Unboxing on the Eyes On Camera 2 frightens by the Hype it gives (a foe's health, and Hype moves); Thumbnail Face's
+  // Block reads it (Block).
+  for (const [k, move] of [["unboxing", "hurts"], ["unboxing", "count"], ["thumbnail", "guards"]] as const)
+    it(`what its sentence says shows when it is taken away: ${KINDS[k].name}, ${move}`, () => {
+      const s0 = fightOf("eyes", [k, "surprise", "surprise", "surprise", "surprise"]);
+      const eyes = thingAt(s0, 0);
+      const s = edit(edit(s0, (es) => toHand(es, deckOf(s0, k)[0]!)), (es, c) => def.set(es, c as never, 2, eyes));
+      const ref = countRefs(fixture).find((c) => c.key === "cage.onCamera")!;
+      const l = legalAction(fixture, s, `play:${inHand(s, k)[0]}:e${eyes}`)!;
+      const a = step(fixture, s, l.action, { events: true });
+      const b = step(fixture, withCount(fixture, s, ref, 0), l.action, { events: true });
+      if (!a.ok || !b.ok) throw new Error(`${k} was refused`);
+      const moves = movesOf(fixture, l.action, { ok: true, state: a.state, events: a.events }, { ok: true, state: b.state, events: b.events }, countRefs(fixture), ref);
+      expect(def.claims.does).toContainEqual({ move, when: "card" });
+      expect(moves).toContainEqual(expect.objectContaining({ move, when: "card" }));
+    });
 });
 
 // ---- the words ----------------------------------------------------------------------------------------------------
@@ -372,13 +471,19 @@ describe("the Show's words, as the cage renders them", () => {
   it("say each new word as it plays", () => {
     // A3 r2: it reads Hype too, so a deck of On Camera's makers holds a reader of what On Camera makes; the referee's G3:
     // as Block, not as The Unboxing's Fright.
-    expect(text("thumbnail")).toBe(`Frighten a thing 5. Gain 1 Block for each Hype. Put it On Camera: ${ON_CAMERA_RULE}. Loud 1.`);
-    expect(text("like_sub")).toBe("Put every loose thing On Camera: each card whose Fright or Loud reaches one gives you 1 Hype for each On Camera on it. Loud 2.");
-    expect(text("live_stream")).toBe("For the rest of the fight, at each turn's start, gain 1 Hype for each On Camera on a loose thing. Gain 2 Hype. Used up. Loud 1.");
+    expect(text("thumbnail")).toBe("Frighten a thing 5. Gain 1 Block for each Hype. Put it On Camera. Loud 1.");
+    expect(text("like_sub")).toBe("Put every loose thing On Camera. Loud 2.");
+    expect(text("live_stream")).toBe("This fight, gain 1 Hype each turn for each On Camera on a loose thing. Gain 2 Hype. Used up. Loud 1.");
     // A3 r2 (page.look-alike): its floor and its reader one clause, so it does not open "Gain # Hype." as the Hype cards that do not stay do.
-    expect(text("going_live")).toBe("Gain 1 Hype, and Hype equal to all the big noise this turn. Draw a card. Not played, it stays in your hand as your turn ends. Quiet.");
-    expect(text("front_row")).toBe("For the rest of the fight, at each turn's start, spend all your Hype: gain 1 Block for each Hype spent. Used up. Loud 2.");
-    expect(text("superfan")).toBe("For the rest of the fight, each card that gives Hype is Loud 1 more for each Hype it gives. Gain 2 Hype. Used up. Loud 2.");
+    expect(text("going_live")).toBe("Gain 1 Hype, and Hype equal to all the big noise. Draw a card. Unplayed, it stays in your hand. Quiet.");
+    expect([text("front_row"), text("front_row", 1)]).toEqual(["This fight, each time you gain Hype, gain as much Block. Used up. Loud 2.", "This fight, each time you gain Hype, gain as much Block, and 1 more once a card. Used up. Loud 2."]);
+    expect(text("superfan")).toBe("This fight, each card that gives Hype is Loud 1 more for each Hype it gives. Gain 2 Hype. Used up. Loud 2.");
+    // The cards round's better faces, 2026-12-22.
+    expect(text("hype_man", 1)).toBe("Gain 2 Hype, and 3 more for each loose thing. Loud 3.");
+    expect(text("like_sub", 1)).toBe("Put every loose thing On Camera, and gain 1 Hype for each On Camera out there. Loud 2.");
+    expect(text("live_stream", 1)).toBe("This fight, gain 1 Hype each turn, and 1 more for each On Camera on a loose thing. Gain 2 Hype. Used up. Loud 1.");
+    expect(text("superfan", 1)).toBe("This fight, each card that gives Hype gives 1 more, and is Loud 1 more for each Hype it gives. Gain 2 Hype. Used up. Loud 2.");
+    expect(text("reaction_shot", 1)).toBe("Gain 5 Block. Gain 2 Hype, and one and a half times the panic in the cage as Hype, then calm the cage. Quiet.");
     expect(text("premiere")).toBe("Spend all your Hype: frighten a thing 6 for each Hype spent. Loud 3.");
   });
 
@@ -435,16 +540,13 @@ describe("the Show's words played through the engine (the fixture's game)", () =
     expect(cageIn(s).hype).toBe(2);
   });
 
-  it("The Front Row's Block comes at the next turn's start and lasts that turn", () => {
-    let s = opening("eyes_alone", ["front_row", "hype_man"]);
-    s = play(s, inHand(s, "front_row")[0]!).state;
-    s = play(s, inHand(s, "hype_man")[0]!).state;
-    const hype = cageIn(s).hype;
-    expect(hype).toBe(num("hype_man", "base", "hype"));
+  it("The Front Row's Block comes with a Hype card's Hype, and with Live Stream's at the turn's start it lasts that turn", () => {
+    let s = opening("eyes_alone", ["front_row", "live_stream", "hype_man"]);
+    for (const k of ["front_row", "live_stream", "hype_man"] as const) s = play(s, inHand(s, k)[0]!).state;
+    expect([read(s).enc.player.block, cageIn(s).hype]).toEqual([2 + 4, 2 + 4]);
+    s = edit(s, (es, c) => void (famOf(c, "show").cam[String(es.enc.enemies[0]!.uid)] = 2));
     s = endTurn(s, "press").state;
-    expect(s.screen.screen).toBe("encounter");
-    if (s.screen.screen !== "encounter") return;
-    expect([s.screen.enc.player.block, cageIn(s).hype]).toEqual([hype, 0]);
+    expect([read(s).enc.player.block, cageIn(s).hype]).toEqual([2, 6 + 2]);
   });
 
   it("Running Commentary draws a card after a Hype card that frightens", () => {

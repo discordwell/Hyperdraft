@@ -18,6 +18,8 @@ import { Fact } from "./parts.tsx";
 
 /** The symbol a day off is drawn with, on the calendar and its tile: Rest's heal, Study's upgrade, the Fence's coin. */
 export const OFF_DUTY_SYM = { rest: "heal", study: "upgrade", fence: "coin" } as const satisfies { readonly [K in OffDutyKind]: string };
+/** The page of the game's wiki that says what each day off does. */
+export const OFF_DUTY_PAGE = { rest: "t:rest", study: "t:study", fence: "t:fence" } as const satisfies { readonly [K in OffDutyKind]: string };
 
 /**
  * A case's id from the name the journal keeps (the title of the lead followed into it, else the case's own:
@@ -33,7 +35,7 @@ export function caseNamed(content: Content, name: string): CaseId | null {
 
 /** A small picture with its words as a tooltip: a past day's case, or a lead on its last day. */
 function Thumb(props: { readonly content: Content; readonly caseId: CaseId; readonly act: number; readonly title: string; readonly line: string; readonly elite?: boolean; readonly data?: Record<string, string> }) {
-  const tip = useTip({ title: props.title, line: props.line });
+  const tip = useTip({ title: props.title, line: props.line, page: props.elite === true ? "t:elite" : "t:lead" });
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   return (
     <span {...tip} {...data} className="cal-thumb" data-elite={props.elite === true ? "true" : undefined} role="img" aria-label={`${props.title}: ${props.line}`}>
@@ -47,10 +49,10 @@ function PastDay(props: { readonly day: number; readonly what: DayDone | undefin
   if (w === undefined) return null;
   if (w.kind !== "case") {
     const name = OFF_DUTY_LABEL[w.kind];
-    return <Fact sym={OFF_DUTY_SYM[w.kind]} tone="paper" size={22} tip={{ title: `Day ${props.day}: ${name}`, line: "" }} data={{ what: w.kind }} />;
+    return <Fact sym={OFF_DUTY_SYM[w.kind]} tone="paper" size={22} tip={{ page: OFF_DUTY_PAGE[w.kind], title: `Day ${props.day}: ${name}`, line: "" }} data={{ what: w.kind }} />;
   }
   const id = caseNamed(props.content, w.name);
-  if (id === null) return <Fact sym="tick" tone="paper" size={22} tip={{ title: `Day ${props.day}`, line: w.name }} data={{ what: "case" }} />;
+  if (id === null) return <Fact sym="tick" tone="paper" size={22} tip={{ page: "t:case", title: `Day ${props.day}`, line: w.name }} data={{ what: "case" }} />;
   return <Thumb content={props.content} caseId={id} act={props.act} title={`Day ${props.day}`} line={w.name} data={{ what: "case" }} />;
 }
 
@@ -59,7 +61,7 @@ export function Calendar(props: { readonly board: BoardView; readonly content: C
   const run = (snap.shown ?? snap.obs)!.run;
   const done = daysDone(snap.journal, run.act);
   // Rule 107: the act's late case, fixed on the day before the boss's.
-  const late = props.content.acts.find((a) => a.act === run.act)?.lateCase ?? null;
+  const late = props.board.ahead?.days.find((d) => d.kind === "late")?.case ?? null;
   const lateName = late === null ? null : (props.content.cases[late]?.name ?? null);
   return (
     <div data-region="calendar" className="cal" data-narrow={props.narrow ? "true" : undefined} aria-label={`Day ${run.day} of ${DAYS_PER_ACT}`}>
@@ -94,7 +96,7 @@ export function Calendar(props: { readonly board: BoardView; readonly content: C
                 })}
               </span>
             )}
-            {boss && !past && leads.length === 0 && <Fact sym="ko" tone={today ? "ink" : "paper"} size={24} tip={{ title: "The boss", line: "" }} data={{ what: "boss" }} />}
+            {boss && !past && leads.length === 0 && <Fact sym="ko" tone={today ? "ink" : "paper"} size={24} tip={{ page: "t:boss", title: props.board.ahead?.people.boss.title ?? "The boss", line: "" }} data={{ what: "boss" }} />}
             {lateDay && !past && leads.length === 0 && <span className="cal-tags"><Thumb content={props.content} caseId={late} act={run.act} title={lateName} line="" data={{ what: "late-case" }} /></span>}
           </div>
         );

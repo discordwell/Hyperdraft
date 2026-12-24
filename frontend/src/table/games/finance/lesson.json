@@ -1,0 +1,19 @@
+{
+  "seed": 97,
+  "before": [{ "kind": "keep" }],
+  "later": "Do anything else you like, then end your turn.",
+  "steps": [
+    { "say": "Hire a Trader, because you can borrow on each one.", "do": { "kind": "play", "card": ["Bull Calf", "Dove", "Groundhog"] }, "or": [{ "kind": "play" }] },
+    { "say": "Borrow on it at the pump to give it 1 more Attack.", "do": { "kind": "borrow" } },
+    { "say": "Hire another with the Cash you borrowed.", "do": { "kind": "play", "card": ["Day Trader", "Bull Calf", "Dove", "Groundhog"] }, "or": [{ "kind": "play" }],
+      "else": [{ "say": "Spend the Cash you borrowed on another card.", "do": { "kind": "play" } }] },
+    { "say": "End your turn, and pay today’s Rate for each Debt.", "do": { "kind": "end" } },
+    { "say": "Each Debt has made it stronger, so attack with it.", "do": { "kind": "fight" },
+      "else": [{ "say": "Drag it forward into the street to attack.", "do": { "kind": "send" } }] },
+    { "say": "Pay a Debt back before a day with a high Rate.", "do": { "kind": "repay" },
+      "else": [
+        { "say": "You cannot pay any back today, so end your turn.", "do": { "kind": "end" }, "if": { "you.debt": 1 } },
+        { "say": "You owe nothing now, so borrow once more.", "do": { "kind": "borrow" } }
+      ] }
+  ]
+}

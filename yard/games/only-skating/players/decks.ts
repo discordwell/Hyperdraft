@@ -1,192 +1,217 @@
-// The forks' populations (unit forks; bible/forks.json `population`), and what a deck is, read.
+// The forks' decks (unit forks; bible/forks.json `population`): the deck plans a whole run drafts by, the kits a placed
+// player and a waiter fight with, the 540 census's decks, and what a deck is, read. Nothing here plays.
 //
-// - The starter.
-// - Each route's deck with its partners and parts (synthesis 15.4; the T3 simulation's `ROUTES` for the page's pack, its
-//   names read as the pack's: long_rail is Pop Out, tre_flip Roll Away, method_air Hang On, indy Tail Grab, nose_guard
-//   Shrine Nose), and its scaler alone (the starter and three copies).
-// - Random hands: a scaler and three cards that are no scaler, drawn by the hand's number (15.4's 48 hands).
-// - The starter with one spin card or one grab (15.6's riding table).
-// - Each route's deck at an act's size and five cards smaller (fork draw-grows).
-// - A spin deck with none, one and two Scout the Spot (fork scout-twice).
+// - **Deck plans** (synthesis 11.3, 13.2): a strict one-kind deck of each kind, one kind
+//   and a splash of each kind, and an even mix. A plan says which offered card a run takes (`planTakes`, `planWant`);
+//   players/forks.ts's plan drafter asks it at every card it would take. No plan drafts a plain card, so the plans differ
+//   only in their kinds.
+// - **Kits**: a plan's deck at an act's size, with its parts, as a run that went well would hold it (LN626): the placed
+//   player's at each act's boss and at the Last Park, and the waiters' (LN644: a grind waiter and a Hands waiter).
+// - **The 540 census** (fork spin-on; LN512, LN646): the starter with one 540 and no card after, beside the starter
+//   alone, a dead card in its place, two 540s, and Long Rail in its place.
 //
-// A deck is read for its half turns and the routes it holds (LN347's wins by route). Nothing here plays.
+// Every card is read from the game it is played in (its `mech.line`, mechanics/line/data.ts), so an arm that sets a
+// card's symbols by path is read as it plays.
 
+import type { CardDef, Game } from "../../../packages/core/src/index.ts";
+import { CENSUS_DEAD } from "../../../packages/discover/src/census.ts";
 import type { CardKey, PartKey } from "../content/keys.ts";
-import { CARD_KEYS, STARTER } from "../content/keys.ts";
-import { KINDS } from "../mechanics/line/cards.ts";
-import type { Gift } from "../mechanics/types.ts";
-import { mix, unit } from "../../../packages/sim/src/index.ts";
+import { STARTER } from "../content/keys.ts";
+import { blessingDef } from "../mechanics/debt/blessings.ts";
+import { cardLineOf, symbolsAt } from "../mechanics/line/data.ts";
+import type { Bar, BarRead, BlessingId, Kind } from "../mechanics/types.ts";
+import { BLESSINGS, KINDS, emptyBar, kindsOn, leadOf } from "../mechanics/types.ts";
 
-// ---- the routes -------------------------------------------------------------------------------------------------------
+// ---- a card, read in a game ---------------------------------------------------------------------------------------------
 
-/** The plan's four archetypes and the Held Line, Hang On read on the ride with grabs to keep it (synthesis 7; T5 closed fork hold-reader on its cut). */
-export const ROUTES = ["long-line", "seven-twenty", "quick-line", "bargain", "held-line"] as const;
-export type RouteName = (typeof ROUTES)[number];
+/** A card as the plans read it: what it prints at a tier, the kind the pool files it under, its points. */
+export type CardRead = { readonly id: string; readonly bar: BarRead; readonly kinds: readonly Kind[]; readonly kind: Kind | null; readonly points: number };
 
-export type RouteDeck = {
-  /** The route's scaler: its reader, or for the 720 the spin card the simulation read in its place (the 360). */
-  readonly scaler: CardKey;
-  /** With two copies of the scaler, the partner deck of 15.4. */
-  readonly partners: readonly CardKey[];
-  readonly parts: readonly PartKey[];
-  /** Gifts owed as a fight starts: the Bargain reads Owe It on three gifts held (15.4). */
-  readonly gifts: readonly Gift[];
-  /** The route's cards in the order an act's deck grows by them (fork draw-grows): the scaler and the partners first. */
-  readonly grows: readonly CardKey[];
-};
+/** The rarities a reward or the shop offers. */
+const OFFERED: ReadonlySet<string> = new Set(["common", "uncommon", "rare"]);
 
-export const ROUTE_DECKS: Readonly<Record<RouteName, RouteDeck>> = {
-  "long-line": {
-    scaler: "pop_out",
-    partners: ["fifty_fifty", "fifty_fifty", "boardslide", "nosegrind", "crooked_grind", "stalefish"],
-    parts: ["organ_pipe_trucks", "slate_grip_tape"],
-    gifts: [],
-    grows: ["pop_out", "fifty_fifty", "boardslide", "pop_out", "nosegrind", "fifty_fifty", "crooked_grind", "stalefish", "boardslide", "lockdown", "nosegrind"],
-  },
-  "seven-twenty": {
-    scaler: "three_sixty",
-    partners: ["three_sixty", "wind_up", "kick_turn", "frontside_180", "scout_the_spot", "scout_the_spot"],
-    parts: ["bell_metal_bearings"],
-    gifts: [],
-    grows: ["three_sixty", "frontside_180", "wind_up", "three_sixty", "kick_turn", "scout_the_spot", "three_sixty", "five_forty", "scout_the_spot", "kick_turn", "late_flip"],
-  },
-  "quick-line": {
-    scaler: "roll_away",
-    partners: ["heelflip", "heelflip", "kickflip", "kickflip", "pressure_flip", "late_flip"],
-    parts: ["shrine_nose"],
-    gifts: [],
-    grows: ["roll_away", "kickflip", "heelflip", "roll_away", "kickflip", "heelflip", "pressure_flip", "late_flip", "kickflip", "melon", "heelflip"],
-  },
-  bargain: {
-    scaler: "owe_it",
-    partners: ["ask_them", "borrowed_air", "three_sixty", "kick_turn", "frontside_180"],
-    parts: ["cracked_deck"],
-    gifts: ["speed", "luck", "nerve"],
-    grows: ["owe_it", "ask_them", "borrowed_air", "owe_it", "three_sixty", "kick_turn", "frontside_180", "wind_up", "owe_it", "nosegrind", "melon"],
-  },
-  "held-line": {
-    scaler: "hang_on",
-    partners: ["stalefish", "tail_grab", "melon", "boardslide"],
-    parts: ["slate_grip_tape"],
-    gifts: [],
-    grows: ["hang_on", "stalefish", "tail_grab", "hang_on", "melon", "boardslide", "stalefish", "tail_grab", "fifty_fifty", "lockdown", "melon"],
-  },
-};
+const reads = new WeakMap<Game["content"], Map<string, CardRead | null>>();
 
-// ---- the decks --------------------------------------------------------------------------------------------------------
-
-/** A deck as a fight starts: its cards, the parts held, and the gifts owed. */
-export type DeckSpec = { readonly cards: readonly CardKey[]; readonly parts: readonly PartKey[]; readonly gifts: readonly Gift[] };
-
-/** A deck's size at each act (the T3 simulation's `act_deck`). */
-export const ACT_SIZE: Readonly<Record<1 | 2 | 3, number>> = { 1: 13, 2: 17, 3: 21 };
-
-/** Cards fork draw-grows takes off an act's deck for its smaller self (forks.json: "five cards smaller"). */
-export const SMALLER_BY = 5;
-
-const plain = (cards: readonly CardKey[]): DeckSpec => ({ cards, parts: [], gifts: [] });
-
-/** An act's deck of a route: the starter and the route's cards to the act's size; `less`, the last five of them gone (never below the starter). */
-export function actDeck(route: RouteName, act: 1 | 2 | 3, less: boolean): DeckSpec {
-  const r = ROUTE_DECKS[route];
-  const k = ACT_SIZE[act] - STARTER.length;
-  return { cards: [...STARTER, ...r.grows.slice(0, less ? Math.max(0, k - SMALLER_BY) : k)], parts: [], gifts: [] };
+/** A card of the game read at a tier (0 unless given), or null for a card with no line data (a dead card, a junk card). */
+export function cardRead(game: Game, id: string, tier = 0): CardRead | null {
+  let m = reads.get(game.content);
+  if (m === undefined) reads.set(game.content, (m = new Map()));
+  const key = `${id}@${tier}`;
+  if (m.has(key)) return m.get(key)!;
+  const def = (game.content.cards as Readonly<Record<string, CardDef>>)[id];
+  const line = def === undefined ? null : cardLineOf(game, def);
+  const out: CardRead | null = line === null ? null : { id, bar: symbolsAt(line, tier), kinds: kindsOn(symbolsAt(line, tier)), kind: line.kind, points: line.points[Math.min(tier, 1)] ?? 0 };
+  m.set(key, out);
+  return out;
 }
 
-/** The spin deck of fork scout-twice: the 720's partners without their Scouts, and then `n` of them. */
-export function spinDeck(n: 0 | 1 | 2): DeckSpec {
-  const r = ROUTE_DECKS["seven-twenty"];
-  const cards: CardKey[] = [...STARTER, r.scaler, r.scaler, ...r.partners.filter((c) => c !== "scout_the_spot"), ...Array.from({ length: n }, () => "scout_the_spot" as const)];
-  return { cards, parts: [], gifts: [] };
+/** Every card a reward or the shop can offer, read at tier 0, in the content's order. */
+export function poolOf(game: Game): readonly CardRead[] {
+  return Object.values(game.content.cards as Readonly<Record<string, CardDef>>)
+    .filter((d) => OFFERED.has(d.rarity))
+    .flatMap((d) => {
+      const c = cardRead(game, d.id);
+      return c === null ? [] : [c];
+    });
 }
 
-function named(): Readonly<Record<string, DeckSpec>> {
-  const out: Record<string, DeckSpec> = { starter: plain(STARTER) };
-  for (const name of ROUTES) {
-    const r = ROUTE_DECKS[name];
-    out[name] = { cards: [...STARTER, r.scaler, r.scaler, ...r.partners], parts: r.parts, gifts: r.gifts };
-    out[`${name}-alone`] = plain([...STARTER, r.scaler, r.scaler, r.scaler]);
-    for (const act of [1, 2, 3] as const) {
-      out[`${name}-act${act}`] = actDeck(name, act, false);
-      out[`${name}-act${act}-less`] = actDeck(name, act, true);
-    }
+/** The symbols a deck prints, card by card at its tier: what the bar can be built from. */
+export function deckBar(game: Game, deck: readonly { readonly card: string; readonly tier: number }[]): Bar {
+  const out = emptyBar();
+  for (const c of deck) {
+    const r = cardRead(game, c.card, c.tier);
+    if (r !== null) for (const k of KINDS) out[k] += r.bar[k];
   }
-  // 15.6's riding table.
-  out["ride-pop-out"] = plain([...STARTER, "pop_out"]);
-  out["ride-pop-out-grinds"] = plain([...STARTER, "pop_out", "fifty_fifty", "boardslide"]);
-  out["ride-360"] = plain([...STARTER, "three_sixty"]);
-  out["ride-360-kick-turn"] = plain([...STARTER, "three_sixty", "kick_turn"]);
-  out["ride-tail-grab"] = plain([...STARTER, "tail_grab"]);
-  for (const n of [0, 1, 2] as const) out[`spin-scout-${n}`] = spinDeck(n);
   return out;
 }
 
-export const DECKS: Readonly<Record<string, DeckSpec>> = named();
-export const DECK_NAMES: readonly string[] = Object.keys(DECKS);
-export type DeckName = string;
+/** A deck's lead kind: the kind it prints most of, more than any other; null for a tie or a deck of plain cards. */
+export const deckLead = (bar: BarRead): Kind | null => leadOf(bar, 1);
 
-/** A named deck's spec; refused for a name the forks do not build. */
-export function deckSpec(name: DeckName): DeckSpec {
-  const d = DECKS[name];
-  if (d === undefined) throw new Error(`players/decks.ts: no deck "${name}" (${DECK_NAMES.length} are built)`);
-  return d;
-}
+// ---- deck plans ---------------------------------------------------------------------------------------------------------
 
-export function deckOf(name: string): readonly CardKey[] {
-  return deckSpec(name).cards;
-}
+export type Family = "strict" | "splash" | "mix";
+export type PlanName = "mix" | `strict-${Kind}` | `splash-${Kind}`;
 
-/**
- * The deck whose size pairs fights across arms: a fight's shuffle is keyed by it, so two decks of one size meet the
- * same shuffles. Every deck pairs by its own size.
- */
-export const pairOf = (name: DeckName): string => `size-${deckSpec(name).cards.length}`;
+/** Every plan, in the order a population lists them. */
+export const PLANS: readonly PlanName[] = [...KINDS.map((k): PlanName => `strict-${k}`), ...KINDS.map((k): PlanName => `splash-${k}`), "mix"];
 
-// ---- random hands (15.4) ----------------------------------------------------------------------------------------------
+export const familyOf = (p: PlanName): Family => (p === "mix" ? "mix" : p.startsWith("strict-") ? "strict" : "splash");
+export const planKind = (p: PlanName): Kind | null => (p === "mix" ? null : (p.slice(p.indexOf("-") + 1) as Kind));
+export const isPlanName = (s: string): s is PlanName => (PLANS as readonly string[]).includes(s);
 
-/** 15.4's random hands: 48 of them (bible/forks.json's populations). */
-export const HANDS = 48;
+/** Tricks of the other kinds a splash deck holds at most, two-kind tricks with its own kind not counted (LN510: "splash a bit"). */
+export const SPLASH = 3;
 
-/** The pool's cards that are no scaler: no reader (the plan's seven scalers are the readers), no starter card. */
-export const FILLER: readonly CardKey[] = CARD_KEYS.filter((k) => KINDS[k].rarity !== "starter" && KINDS[k].reader === undefined);
-
-/** Hand `i` of a scaler: the scaler and three filler cards, drawn by the hand's number and the scaler alone (the same hand on every arm and pool). */
-export function handOf(scaler: CardKey, i: number): readonly CardKey[] {
-  const salt = Array.from(scaler).reduce((h, c) => mix(h, c.charCodeAt(0)), 0x5eed);
-  return [scaler, ...Array.from({ length: 3 }, (_, j) => FILLER[Math.floor(unit(mix(salt, i, j)) * FILLER.length)]!)];
-}
-
-// ---- a deck, read ------------------------------------------------------------------------------------------------------
-
-/** Cards a route's scaler needs beside it to count as held (my threshold: a reader with two of what it reads). */
-export const LEAST_FEEDS = 2;
-
-const kindOf = (c: string): string | null => (KINDS as Readonly<Record<string, { readonly trick?: { readonly kind: string | null } } | undefined>>)[c]?.trick?.kind ?? null;
-const halfOf = (c: string): number => (KINDS as Readonly<Record<string, { readonly half?: number } | undefined>>)[c]?.half ?? 0;
-const holdOf = (c: string): number => (KINDS as Readonly<Record<string, { readonly hold?: number } | undefined>>)[c]?.hold ?? 0;
-
-/**
- * The half turns a deck holds: its spin cards', one for each Wind Up, and one for Bell-Metal Bearings (the weighing's
- * reading, debt/weigh.ts `canTurn720`). Five or more is a deck that can turn a 720 in one landing (15.8: "decks that
- * never held five half turns").
- */
-export function deckHalves(cards: readonly string[], parts: readonly string[]): number {
-  const spin = cards.reduce((n, c) => n + halfOf(c) + (c === "wind_up" ? 1 : 0), 0);
-  return spin + (parts.includes("bell_metal_bearings") ? 1 : 0);
-}
-
-/**
- * The routes a deck holds (LN347): a reader with `LEAST_FEEDS` cards of what it reads (Pop Out and grinds, Roll Away
- * and flips, Hang On and Hold that keeps a ride), the 720 at `halvesFor` half turns, the Bargain's Owe It with a gift taken in the run.
- */
-export function routesOf(cards: readonly string[], parts: readonly string[], giftsTaken: number, halvesFor: number): RouteName[] {
-  const has = (c: string) => cards.includes(c);
-  const count = (f: (c: string) => boolean) => cards.filter(f).length;
-  const out: RouteName[] = [];
-  if (has("pop_out") && count((c) => kindOf(c) === "grind") >= LEAST_FEEDS) out.push("long-line");
-  if (deckHalves(cards, parts) >= halvesFor) out.push("seven-twenty");
-  if (has("roll_away") && count((c) => kindOf(c) === "flip") >= LEAST_FEEDS) out.push("quick-line");
-  if (has("owe_it") && giftsTaken > 0) out.push("bargain");
-  if (has("hang_on") && count((c) => holdOf(c) > 0) >= LEAST_FEEDS) out.push("held-line");
+/** The symbols of each kind a deck's cards print. */
+const heldBar = (deck: readonly CardRead[]): Bar => {
+  const out = emptyBar();
+  for (const c of deck) for (const k of KINDS) out[k] += c.bar[k];
   return out;
+};
+
+/** The kinds a deck prints least of. */
+const leastKinds = (deck: readonly CardRead[]): readonly Kind[] => {
+  const b = heldBar(deck);
+  const least = Math.min(...KINDS.map((k) => b[k]));
+  return KINDS.filter((k) => b[k] === least);
+};
+
+/**
+ * Whether the plan takes this card into this deck (its cards read, the starter's included). A plain card: never. Strict:
+ * a trick that prints its kind alone. Splash: a trick that prints its kind, or another trick while the deck holds fewer
+ * than `SPLASH` tricks with none of its kind. The mix: a trick that prints a kind the deck prints least of.
+ */
+export function planTakes(plan: PlanName, c: CardRead, deck: readonly CardRead[]): boolean {
+  if (c.kind === null || c.kinds.length === 0) return false;
+  const k = planKind(plan);
+  switch (familyOf(plan)) {
+    case "strict":
+      return c.kinds.length === 1 && c.kinds[0] === k;
+    case "splash":
+      return c.kinds.includes(k!) || deck.filter((d) => d.kinds.length > 0 && !d.kinds.includes(k!)).length < SPLASH;
+    case "mix":
+      return leastKinds(deck).some((x) => c.kinds.includes(x));
+  }
 }
+
+/** How much the plan wants a card it takes (more is better): symbols of its kind first (the mix: of the kinds held least), then all symbols, then points. */
+export function planWant(plan: PlanName, c: CardRead, deck: readonly CardRead[]): number {
+  const k = planKind(plan);
+  const own = k === null ? leastKinds(deck).reduce((n, x) => n + c.bar[x], 0) : c.bar[k];
+  const all = KINDS.reduce((n, x) => n + c.bar[x], 0);
+  return own * 1000 + all * 50 + c.points;
+}
+
+/** The card the plan takes of those offered, or null for none: the one it wants most, the first offered on a tie. */
+export function planPick(plan: PlanName, offered: readonly CardRead[], deck: readonly CardRead[]): CardRead | null {
+  let best: CardRead | null = null;
+  let bestWant = -Infinity;
+  for (const c of offered) {
+    if (!planTakes(plan, c, deck)) continue;
+    const w = planWant(plan, c, deck);
+    if (w > bestWant) [best, bestWant] = [c, w];
+  }
+  return best;
+}
+
+// ---- kits -----------------------------------------------------------------------------------------------------------------
+
+export type Act = 1 | 2 | 3 | 4;
+
+/** A deck's size at each act's boss (the T3 simulation's `act_deck`, and four more at the Last Park). */
+export const ACT_SIZE: Readonly<Record<Act, number>> = { 1: 13, 2: 17, 3: 21, 4: 25 };
+
+/** Copies of one card a kit holds at most. */
+export const KIT_COPIES = 2;
+
+/**
+ * A plan's deck at a size: the starter, then the card the plan wants most of the pool's, one at a time, `KIT_COPIES` of
+ * a card at most; it stops short when the plan takes nothing more. Cards by id.
+ */
+export function kitDeck(game: Game, plan: PlanName, size: number): string[] {
+  const pool = poolOf(game);
+  const deck: string[] = [...STARTER];
+  const read: CardRead[] = deck.flatMap((id) => {
+    const r = cardRead(game, id);
+    return r === null ? [] : [r];
+  });
+  while (deck.length < size) {
+    const left = pool.filter((c) => deck.filter((d) => d === c.id).length < KIT_COPIES);
+    const c = planPick(plan, left, read);
+    if (c === null) break;
+    deck.push(c.id);
+    read.push(c);
+  }
+  return deck;
+}
+
+/** Each kind's two parts (synthesis 6.3), the mix's two, and the run's that a long run picks up. */
+export const KIND_PARTS: Readonly<Record<Kind | "mix", readonly [PartKey, PartKey]>> = {
+  spin: ["bell_metal_bearings", "brass_kicktail"],
+  grind: ["organ_trucks", "toe_caps"],
+  hands: ["slate_tape", "wire_pads"],
+  flip: ["folded_deck", "shrine_nose"],
+  mix: ["patchwork_deck", "marble_bearings"],
+};
+
+/** The parts a kit holds at an act: one of its own at Act 1, both at Act 2, Night Wheels beside them at Act 3, and both gods' parts at the Last Park. */
+export function kitParts(plan: PlanName, act: Act): PartKey[] {
+  const own = KIND_PARTS[planKind(plan) ?? "mix"];
+  return [...own.slice(0, act === 1 ? 1 : 2), ...(act >= 3 ? (["night_wheels"] as const) : []), ...(act >= 4 ? (["gods_wheels", "cracked_deck"] as const) : [])];
+}
+
+/** The blessings a kit holds: two an act up to `act` (LN612), its own god's first (a plan's kind is its god), then the rest in their order. */
+export function kitBlessings(plan: PlanName, act: Act): { readonly id: BlessingId; readonly god: Kind }[] {
+  const k = planKind(plan);
+  const all = BLESSINGS.map((id) => ({ id, god: blessingDef(id).god }));
+  const ordered = [...all.filter((b) => b.god === k), ...all.filter((b) => b.god !== k)];
+  return ordered.slice(0, 2 * act);
+}
+
+// ---- the waiters (LN644) ---------------------------------------------------------------------------------------------------
+
+/** The two waiters the god-tricks fork reads: a grind deck and a Hands deck, each strict. */
+export const WAITERS = ["grind", "hands"] as const;
+export type Waiter = (typeof WAITERS)[number];
+export const waiterPlan = (w: Waiter): PlanName => `strict-${w}`;
+
+// ---- the 540 census (LN512, LN646) -----------------------------------------------------------------------------------------
+
+/**
+ * The census's decks: what each adds to the starter. `540-two-spins` is the 540 with its spins set to two
+ * (players/forks.ts sets it by path).
+ */
+export const CENSUS = ["starter", "540", "540-two-spins", "dead", "two-540s"] as const;
+export type CensusDeck = (typeof CENSUS)[number];
+
+export const CENSUS_ADDS: Readonly<Record<CensusDeck, readonly string[]>> = {
+  starter: [],
+  "540": ["five_forty" satisfies CardKey],
+  "540-two-spins": ["five_forty" satisfies CardKey],
+  dead: [CENSUS_DEAD],
+  "two-540s": ["five_forty", "five_forty"] satisfies CardKey[],
+};
+
+/** The spins the 540 prints in `540-two-spins`. */
+export const TWO_SPINS = 2;

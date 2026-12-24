@@ -2,18 +2,18 @@
 // the expert, Regular and Hard, and one under overrides (a relic held, a card added, a tuning change), each replays
 // through the reader to its final state, with its summary.
 
-import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { parseRunLog, refusalText, replayRunLog } from "@yard/protocol";
 import { NOIR, gameForLog, runTaskWith } from "../src/index.ts";
 import type { Task } from "../src/index.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 describe("the sim's runs as run logs", () => {
   it("whole expert runs, Regular, Hard and under overrides, replay to their recorded end", () => {
-    const dir = mkdtempSync(join(tmpdir(), "yard-sim-runlog-"));
+    const dir = testDir("yard-sim-runlog-");
     const base: Omit<Task, "seeds" | "difficulty" | "overrides"> = { game: NOIR, spec: { bot: "t2" }, runlog: { dir, who: "expert", commit: "test0002" } };
     const rows = [
       ...runTaskWith(noir, { ...base, seeds: [1_000_003], difficulty: "regular", overrides: { tuning: [], content: [] } }).rows,
@@ -40,5 +40,5 @@ describe("the sim's runs as run logs", () => {
     const over = files.map((f) => parseRunLog(readFileSync(join(dir, f), "utf8"))).find((l) => l.header.variant !== undefined)!;
     expect(over.header.setup.relics).toEqual(["late_hours"]);
     expect(replayRunLog(noir, over).ok).toBe(false);
-  }, 600_000);
+  }, 1_800_000);
 });

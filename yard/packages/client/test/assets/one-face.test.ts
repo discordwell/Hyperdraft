@@ -11,15 +11,17 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { noir, noirCity, noirStory } from "@yard/content-noir";
 import { artIdOf, buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { castFigure, initAssets } from "../../src/shared/assets/resolve.ts";
-import { ALT_FIGURES, CAST, PAINTED_IN, POSE_OF, WAITING_FIGURES } from "../../src/assets/cast.ts";
+import { ALT_FIGURES, CAST, CAST_AS, PAINTED_IN, POSE_OF, WAITING_FIGURES, WEARS } from "../../src/assets/cast.ts";
 import { PERSON_FACE_FIGURE, PERSON_HEADS } from "../../src/shared/assets/heads.ts";
-import { figureIn } from "../../src/stage/scene.ts";
+import { BODIES, PEOPLE, POSES } from "../../src/assets/arrived.gen.ts";
+import { figureIn } from "../../src/shared/assets/figure-in.ts";
 import { contactOf } from "../../src/run/hub/places.ts";
 import { KEEPER } from "../../src/run/hub/District.tsx";
 
 const content = noir.content;
 const rows = buildCatalog(content);
-const personRows = rows.filter((r) => r.kind === "person");
+// The wiki's rows of the new fights' own paintings (`own/`) stand on no stage.
+const personRows = rows.filter((r) => r.kind === "person" && !r.key.startsWith("own/"));
 const FINALS = new URL("../../../../../art-runs/yard-noir/final/B/", import.meta.url);
 
 /**
@@ -29,15 +31,16 @@ const FINALS = new URL("../../../../../art-runs/yard-noir/final/B/", import.meta
 const UNDRAWN: Readonly<Record<string, string>> = {
   // The split's ruling 12: content's person Mayor Hale stands in no case, and removing him moves every record's digest.
   "person/hale": "the person Mayor Hale, defined for no case (ruling 12)",
-  // A voice painted whole to stand at her leads' doorways (catalog.ts HUB_FIGURES); no lead's pin names her now.
-  "person/housekeeper": "a station's figure no lead's pin names",
-  // Content stands the landlady plain in her one case; the client draws her own case's pose of her there (stage/scene.ts
-  // CASE_FIGURES), and the story check reads her own row for it.
-  "person/landlady": "her one case draws her caught mid-word (CASE_FIGURES)",
 };
 
-/** Whose figure a person row is: a pose's person (POSE_OF), else the row's own id. */
-const ownerOf = (contentId: string): string => (POSE_OF as Readonly<Record<string, string>>)[contentId] ?? contentId;
+/**
+ * Whose own row the game draws elsewhere while their own cases stand them on a pose of it: the landlady is caught mid-word in her one
+ * case (stage/scene.ts CASE_FIGURES), and others wear her plain figure.
+ */
+const POSED_AT_HOME: readonly string[] = ["landlady"];
+
+/** Whose figure a person row is: a pose's person (POSE_OF), whoever another dress of hers is (Mrs. Sabo's for supper, by `wears`), else the row's own id. */
+const ownerOf = (contentId: string): string => (POSE_OF as Readonly<Record<string, string>>)[contentId] ?? (contentId in content.people ? contentId : (WEARS[contentId] ?? contentId));
 
 /** Every staged person in every case and beat, with the figure the stage draws them as. */
 function staged(): { readonly caseId: string; readonly who: string; readonly figure: string }[] {
@@ -109,6 +112,8 @@ describe("one person, one look (story v2 C12)", () => {
     expect(pairs.length).toBeGreaterThan(20);
     const figures = new Map<string, Set<string>>();
     for (const { enemy, name } of pairs) figures.set(name, new Set([...(figures.get(name) ?? []), castFigure(enemy, name, new Set()) ?? `char.${artIdOf(enemy)}`]));
+    // Two of a kind who are two people (cast.ts CAST_AS) are each the kind until he has a body of his own.
+    for (const name of Object.keys(CAST_AS)) figures.delete(name);
     // A name for a person (cast.ts CAST) is one man; a name for a job is the table's to keep on two kinds (ruling 6).
     const people = [...figures].filter(([name]) => CAST[name] != null);
     expect(people.map(([name]) => name).sort()).toEqual(["Fritz Haller", "Leon Hatch", "Stanley Kowalczyk"]);
@@ -120,9 +125,11 @@ describe("one person, one look (story v2 C12)", () => {
   });
 
   it("stands no person on another person's painting", () => {
-    // Each painting a person row shows is one person's: their own figure or a pose of it.
+    // Each painting a person row shows is one person's: their own figure or a pose of it. One whose body is not made yet
+    // stands in another's by the cast's own list (cast.ts WEARS), and by nothing else.
     const ownerOfFile = new Map<string, string>();
     for (const r of personRows) {
+      if (r.file === `person.${WEARS[r.contentId]}`) continue;
       const had = ownerOfFile.get(r.file);
       expect(had === undefined || had === ownerOf(r.contentId), `${r.file} is ${had}'s and ${ownerOf(r.contentId)}'s`).toBe(true);
       ownerOfFile.set(r.file, ownerOf(r.contentId));
@@ -142,7 +149,7 @@ describe("one person, one look (story v2 C12)", () => {
       if (own.length > 1) faults.push(`${p} keeps ${own.length} figures of their own`);
       // Where the stage stands a person, their own figure is one of the paintings it stands them on.
       const shown = new Set(staged().filter((s) => s.who === p).map((s) => personRows.find((r) => r.key === s.figure)!.file));
-      if (own.length === 1 && shown.size > 0 && UNDRAWN[own[0]!.key] === undefined && !shown.has(own[0]!.file)) faults.push(`${p}'s own figure ${own[0]!.file} is not the ${[...shown].join(", ")} the stage stands them on`);
+      if (own.length === 1 && shown.size > 0 && UNDRAWN[own[0]!.key] === undefined && !POSED_AT_HOME.includes(p) && !shown.has(own[0]!.file)) faults.push(`${p}'s own figure ${own[0]!.file} is not the ${[...shown].join(", ")} the stage stands them on`);
     }
     // Every pose is a pose of someone content stands.
     for (const f of ALT_FIGURES) if (content.people[POSE_OF[f] as keyof typeof content.people] === undefined) faults.push(`${f} is a pose of ${POSE_OF[f]}, whom content does not know`);
@@ -163,4 +170,11 @@ describe("one person, one look (story v2 C12)", () => {
     const fileOf = (key: string | null) => rows.find((r) => r.key === key)?.file;
     for (const r of personRows) expect(files.has(r.file) || (r.parent !== null && files.has(fileOf(r.parent) ?? "")) || STAND_INS.includes(r.key), r.key).toBe(true);
   });
+});
+
+// Colonel Bixby, 2026-12-22: his painting came before his body, and he sat in his fight as a flat picture beside 3D people.
+it("nobody painted for the new fights stands as a flat painting: until he has a body he borrows another's", () => {
+  const painted = new Set([...Object.keys(POSES).map((name) => `char.${name}.idle`), ...PEOPLE.map((name) => `person.${name}`)]);
+  const flat = rows.filter((r) => (r.kind === "char" || r.kind === "person") && !r.key.startsWith("own/") && painted.has(r.file) && !BODIES.includes(r.file));
+  expect(flat.map((r) => r.key)).toEqual([]);
 });

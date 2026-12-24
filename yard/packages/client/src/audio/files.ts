@@ -1,11 +1,27 @@
 // Where the audio files live in the static site, and the index that says which
 // exist. tools/audio/render-sfx.ts and music.ts write public/audio/index.json;
 // the engine reads it when it starts, so it never requests a file that is not
-// there.
+// there. A build holds the index and names the files by their content
+// (shared/assets/carried.ts).
 
-import type { BedId } from "./beds.ts";
+import { SOUNDS, fileAt } from "../shared/assets/carried.ts";
+
+export type BedId =
+  | "once-in-a-while"
+  | "stay-around"
+  | "drunken-saloon"
+  | "moil"
+  | "spy-loop"
+  | "passenger"
+  | "ambient-horror"
+  | "shadows-gather"
+  | "rain"
+  | "bar"
+  | "room-tone";
 
 export type BedFormat = "webm" | "m4a";
+/** The effects are rendered as WAV; FLAC is the same samples in two thirds of the bytes, with nothing added at either end. */
+export type SfxFormat = "flac" | "wav";
 
 /** One music or ambience file, as tools/audio/music.ts checked and measured it (manifest.gen.ts). */
 export type AudioFile = {
@@ -36,15 +52,24 @@ export type AudioFile = {
 export type AudioIndex = {
   /** Each rendered cue and its variant count. */
   readonly sfx: Readonly<Record<string, number>>;
+  /** What every rendered effect is there as, the lightest first. */
+  readonly sfxAs: readonly SfxFormat[];
   /** Each bed on disk and its formats. */
   readonly beds: Readonly<Record<string, readonly BedFormat[]>>;
 };
 
-export const INDEX_URL = "audio/index.json";
+const NOTHING: AudioIndex = { sfx: {}, sfxAs: ["wav"], beds: {} };
 
-export const sfxUrl = (id: string, variant: number): string => `audio/sfx/${id}.${variant}.wav`;
+/** The index: the build's own, or the file beside the page. */
+export const audioIndex = async (): Promise<AudioIndex> => {
+  if (SOUNDS !== null) return SOUNDS as AudioIndex;
+  const r = await fetch("audio/index.json").catch(() => null);
+  return r?.ok === true ? ((await r.json().catch(() => NOTHING)) as AudioIndex) : NOTHING;
+};
 
-export const bedUrl = (id: string, format: BedFormat): string => `audio/music/${id}.${format}`;
+export const sfxUrl = (id: string, variant: number, format: SfxFormat): string => fileAt(`audio/sfx/${id}.${variant}.${format}`);
+
+export const bedUrl = (id: string, format: BedFormat): string => fileAt(`audio/music/${id}.${format}`);
 
 /** WebM Opus first, AAC in .m4a where the browser cannot play it (SPEC §8.8), by canPlayType. */
 export const BED_TYPES: Readonly<Record<BedFormat, string>> = { webm: 'audio/webm; codecs="opus"', m4a: 'audio/mp4; codecs="mp4a.40.2"' };

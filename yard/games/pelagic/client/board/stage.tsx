@@ -1,0 +1,196 @@
+// The fight's stage (packages/shell/src/game.ts `Theatre`), the game's own: four canvases, one over another. The sea is
+// the depth's 3D place, which only drifts; the water is painted with a 2D pen under the animals (places, lanes, ink); the
+// animals are the game's 3D figures on a clear canvas; and the last is painted over them (a defender's arm, food,
+// bubbles). The page's numbers ride on the animals above it all (live.ts). It draws the scene the page shows (live.ts
+// `show`), moves it by the replay's clock and beats, and says who stands in their place.
+
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { FigureId, StageProbe, StageProps } from "../../../../packages/shell/src/game.ts";
+import { StageClock } from "../../../../packages/shell/src/stage/driver.ts";
+import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
+import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
+import { depthOf } from "../../skin/places.ts";
+import { coast, svg } from "../../skin/sea.ts";
+import { makesWebgl2 } from "../../skin/theatre.ts";
+import type { Cast } from "./cast.ts";
+import { cast3d, castFlat, onSheet } from "./cast.ts";
+import { figuresNow, order, paintOver, paintUnder } from "./draw.ts";
+import { live } from "./live.ts";
+import type { Sea } from "./sea.ts";
+import { sea3d } from "./sea.ts";
+
+/** The sea is drawn this seldom, in ms: it drifts a hair a second. */
+const DRIFT_MS = 90;
+/** With nobody moving and nothing held, a frame this seldom is enough for the idle breath. */
+const IDLE_MS = 30;
+
+const fill = { position: "absolute", inset: 0, width: "100%", height: "100%", display: "block" } as const;
+
+export function WaterStage(props: StageProps) {
+  const latest = useRef(props);
+  latest.current = props;
+  const { rect, backdrop } = props.scene;
+  const sea = useRef<HTMLCanvasElement>(null);
+  const under = useRef<HTMLCanvasElement>(null);
+  const cast = useRef<HTMLCanvasElement>(null);
+  const over = useRef<HTMLCanvasElement>(null);
+  // Whether this browser draws 3D now; where it does not, the same animals' flat drawings and the place's flat picture.
+  const [solid, setSolid] = useState(makesWebgl2);
+  const act = depthOf(backdrop);
+
+  useLayoutEffect(() => {
+    const [c1, c2, c3, c4] = [sea.current, under.current, cast.current, over.current];
+    const g = c2?.getContext("2d") ?? null;
+    const o = c4?.getContext("2d") ?? null;
+    if (c2 === null || c3 === null || c4 === null || g === null || o === null) return;
+    let place: Sea | null = null;
+    let animals: Cast;
+    try {
+      animals = solid ? cast3d(c3, act, backdrop.includes("broadbill")) : castFlat(c3, act);
+      place = solid && c1 !== null ? sea3d(c1, backdrop) : null;
+    } catch (error) {
+      console.warn("The fight's 3D did not start; drawing it flat", error);
+      setSolid(false);
+      return;
+    }
+    const { clock, replay } = latest.current;
+    const time = new StageClock(clock, replay);
+    let on = true;
+    let at = time.now();
+    let shown = -1e9;
+    let drifted = -1e9;
+    let renders = 0;
+    let present = "";
+    let facts: StageProbe = { t: 0, acting: null, figures: [], moving: false, renders: 0 };
+
+    const telling = (): boolean => replay.progress() !== null;
+    const draw = (): void => {
+      const p = latest.current;
+      const s = live.scene;
+      const now = time.now();
+      const level = levelOf(p.motion());
+      const held = p.frozen && p.holding?.() !== true;
+      if (s === null) return;
+      s.calm = level === "off" || held;
+      s.telling = telling;
+      if (s.calm && level === "off") {
+        s.step(Math.max(0, now - at) / 1000);
+        if (replay.progress() === null) s.settle();
+      } else if (held) s.settle();
+      else {
+        // Never a leap: a page that slept wakes where it was.
+        let dt = Math.min(0.12, Math.max(0, now - at) / 1000);
+        for (; dt > 0; dt -= 0.034) s.step(Math.min(dt, 0.034));
+      }
+      at = now;
+      const { w, h } = latest.current.scene.rect;
+      const ratio = stageResolution(devicePixelRatio || 1, p.scale, p.form ?? "desk", "three", w);
+      const pen = Math.min(p.form === "phone" ? 2.5 : 2, (devicePixelRatio || 1) * p.scale);
+      for (const c of [c2, c4]) {
+        const W = Math.round(w * pen);
+        const H = Math.round(h * pen);
+        if (c.width !== W) c.width = W;
+        if (c.height !== H) c.height = H;
+      }
+      animals.size(w, h, ratio);
+      if (place !== null) {
+        const sized = place.size(w, h, Math.min(ratio, 1.25));
+        if (sized || clock.now() - drifted > DRIFT_MS) {
+          place.draw(s.calm ? 0 : now / 1000);
+          drifted = clock.now();
+        }
+      }
+      const k = (c2.height / h) * s.m.k;
+      const q = s.calm ? 0 : s.mood.quake;
+      const dx = q * Math.sin(s.clock * 71) * 7;
+      const dy = q * Math.cos(s.clock * 63) * 5;
+      for (const [pencil, paint, more] of [[g, paintUnder, "under"], [o, paintOver, "over"]] as const) {
+        pencil.setTransform(1, 0, 0, 1, 0, 0);
+        pencil.clearRect(0, 0, c2.width, c2.height);
+        pencil.setTransform(k, 0, 0, k, dx * k, dy * k);
+        paint(pencil, s, act);
+        live.painter?.[more](pencil, s, act);
+      }
+      const list = order(s);
+      animals.draw(figuresNow(s), s.m);
+      s.tip = animals.tip();
+      s.marks = animals.marks();
+      live.ride();
+      renders++;
+      facts = {
+        t: now,
+        acting: null,
+        moving: s.moving(),
+        renders,
+        figures: list.map((a) => ({ id: a.id, pose: a.hit > 0.3 ? "hit" : a.strike > 0.3 || a.coil > 0.3 ? "attack" : "idle", x: a.x * s.m.k, y: (a.y + a.h / 2) * s.m.k, skew: 0, rotation: a.rot, rise: 0, flash: a.hit > 0.5, alpha: a.fade, box: { x: (a.x - a.w / 2) * s.m.k, y: (a.y - a.h / 2) * s.m.k, w: a.w * s.m.k, h: a.h * s.m.k } })),
+      };
+      const ids = [...s.actors.values()].filter((a) => !a.gone).map((a) => a.id);
+      if (ids.join() !== present) {
+        present = ids.join();
+        p.onPresent(ids);
+      }
+    };
+    live.onStage(() => {
+      if (latest.current.frozen) draw();
+    });
+    onSheet(draw);
+    const reach = (who: FigureId): number => (who === "hero" ? 60 : 0);
+    replay.setReach(reach);
+    replay.setGoing((who, how) => (who === "hero" ? 1900 : how === "flee" ? 900 : 560));
+    replay.setPlaced(() => live.scene === null || live.scene.placed());
+    const off = replay.subscribe((d) => {
+      const s = live.scene;
+      if (s === null) return;
+      if (d.snap) {
+        for (const b of d.beats) s.play(b, 0);
+        s.settle();
+      } else {
+        const factor = replay.progress()?.factor ?? 1;
+        for (const b of d.beats) s.play(b, d.dur / (factor || 1) / 1000);
+      }
+      if (latest.current.frozen) draw();
+    });
+    draw();
+    latest.current.onApi({ ready: async () => {}, probe: () => facts, draw });
+    clock.loop(() => {
+      if (!on) return false;
+      const s = live.scene;
+      if (s !== null && !(latest.current.frozen && latest.current.holding?.() !== true)) {
+        const quick = s.hand !== null || replay.progress() !== null || s.moving() || s.clock - s.touched < 1.2;
+        if (quick || clock.now() - shown >= IDLE_MS) {
+          draw();
+          shown = clock.now();
+        }
+      }
+      return true;
+    });
+    const lost = (): void => setSolid(false);
+    c3.addEventListener("webglcontextlost", lost);
+    return () => {
+      on = false;
+      c3.removeEventListener("webglcontextlost", lost);
+      off();
+      live.onStage(null);
+      onSheet(() => {});
+      replay.setReach(null);
+      replay.setGoing(null);
+      replay.setPlaced(null);
+      latest.current.onApi(null);
+      animals.destroy();
+      place?.destroy();
+    };
+  }, [solid, backdrop, act]);
+
+  useEffect(() => {
+    if (props.frozen) live.draw();
+  });
+
+  return (
+    <div data-region="stage" data-flat={solid ? undefined : ""} aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, overflow: "hidden" }}>
+      {solid ? <canvas key="sea" ref={sea} data-cinema="fight" data-coast={backdrop} style={fill} /> : <div style={fill} dangerouslySetInnerHTML={{ __html: svg({ w: rect.w, h: rect.h }, 1600, 800, coast(backdrop)) }} />}
+      <canvas ref={under} style={fill} />
+      <canvas key={solid ? "solid" : "flat"} ref={cast} style={fill} />
+      <canvas ref={over} style={fill} />
+    </div>
+  );
+}

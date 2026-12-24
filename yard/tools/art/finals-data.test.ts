@@ -8,8 +8,7 @@
 // Run: pnpm exec vitest run --config tools/art/vitest.config.ts (from yard/). Needs python3 with Pillow and scipy.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Content, Game } from "../../packages/core/src/index.ts";
@@ -20,6 +19,7 @@ import { COUNTING_RECIPE, tablesFromData } from "./catalog.ts";
 import type { Manifest } from "./finals.ts";
 import { DETECTIVE_HEIGHT, MANIFEST, SPRITE_PX_PER_UNIT, loadFinalsTable, makeFinals, tableFromArt } from "./finals.ts";
 import { SIZE } from "./jobs.ts";
+import { testDir } from "../../packages/tmp/src/test.ts";
 
 const YARD = resolve(import.meta.dirname, "../..");
 const attack = (amount: number) => ({ op: "damage", amount, times: 1, target: { sel: "player" } });
@@ -95,7 +95,7 @@ print(json.dumps({p.split("/")[-1]: {"size": list(Image.open(p).size), "box": Im
 `;
 
 describe("pnpm art:finals on a game whose table is its content and data", () => {
-  const root = mkdtempSync(join(tmpdir(), "yard-finals-data-"));
+  const root = testDir("yard-finals-data-");
   const raw = join(root, "art", "raw", "print");
   const out = join(root, "art", "final", "print");
   mkdirSync(raw, { recursive: true });
@@ -192,7 +192,7 @@ describe("a game read through its manifest", () => {
     const { table, source } = await loadFinalsTable(fixtureManifest("lamp-lit"));
     expect(source).toBe("the content alone (yard/games/lamp-lit/art/tables.ts does not exist)");
     expect(table.styles).toBeNull();
-    const root = mkdtempSync(join(tmpdir(), "yard-finals-lit-"));
+    const root = testDir("yard-finals-lit-");
     mkdirSync(join(root, "raw"), { recursive: true });
     const rep = makeFinals({ table, style: "print", from: join(root, "raw"), out: join(root, "out"), j: 1 });
     expect(rep.written).toEqual([]);
@@ -200,7 +200,7 @@ describe("a game read through its manifest", () => {
   });
 
   it("runs the command on a game with no art tables and no art run, loading no first-game module", () => {
-    const root = mkdtempSync(join(tmpdir(), "yard-finals-stub-"));
+    const root = testDir("yard-finals-stub-");
     mkdirSync(join(root, "raw"), { recursive: true });
     const trap = join(YARD, "packages/sim/test/fixtures/game-trap.ts");
     const r = spawnSync(process.execPath, ["--import", trap, "tools/art/finals.ts", "--game", "stub", "plain", "--from", join(root, "raw"), "--out", join(root, "out"), "-j", "1"], { cwd: YARD, encoding: "utf8", env: { ...process.env, YARD_GAME_TRAP: "content-noir,games/four-dollars,packages/client" } });

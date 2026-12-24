@@ -6,7 +6,7 @@
 // The train that plays the fight (LN223, LN280's second number; synthesis 13.2) is read two ways, printed side by side:
 //   - literal (the T3 referee's reading): from the first turn on which ending every turn with nothing played still wins;
 //   - strict (draft-2's, the document's): the same, counted only where the foes still held half their health then.
-// A later turn "differs from doing nothing" when the player played, laid or highballed on it; the turns read are the
+// A later turn "differs from doing nothing" when the player played, laid or pulled the lever on it; the turns read are the
 // first such turn's and every one after it in the fight.
 
 import type { CardKey } from "../content/keys.ts";
@@ -50,8 +50,8 @@ export function reached(f: FightRecord): { readonly at: number | null; readonly 
   return { at: f.turns[i]!.turn, strict: f.turns[i]!.share >= 0.5 };
 }
 
-/** A turn's best play differed from doing nothing: it played, laid or highballed. */
-export const differs = (t: TurnRecord): boolean => t.played > 0 || t.laid.length > 0 || t.highball;
+/** A turn's best play differed from doing nothing: it played, laid or pulled the lever. */
+export const differs = (t: TurnRecord): boolean => t.played > 0 || t.laid.length > 0 || t.lever !== "end";
 
 export type PlaysItself = {
   /** The share of fights reaching the state, by act, each reading. */
@@ -206,7 +206,7 @@ export function firstFire(r: Records, w: Windows, line: number) {
   };
 }
 
-/** Fork highball: by act, highballs a fight and the share of turns taking one that does not end the fight. */
+/** Fork highball: by act, the lever's pulls a fight, how many of them Wide open, and the share of turns with one that does not end the fight. */
 export function highball(r: Records) {
   const fights = allFights(r);
   return byAct((a) => {
@@ -214,8 +214,9 @@ export function highball(r: Records) {
     const turns = fs.flatMap((f) => f.turns.map((t, i) => ({ t, ends: f.won && i === f.turns.length - 1 })));
     return {
       fights: fs.length,
-      aFight: mean(fs.map((f) => f.turns.filter((t) => t.highball).length)),
-      notEnding: shareOf(turns.filter((x) => x.t.highball && !x.ends).length, turns.length),
+      aFight: mean(fs.map((f) => f.turns.filter((t) => t.lever !== "end").length)),
+      wide: mean(fs.map((f) => f.turns.filter((t) => t.lever === "wide").length)),
+      notEnding: shareOf(turns.filter((x) => x.t.lever !== "end" && !x.ends).length, turns.length),
     };
   });
 }

@@ -1,12 +1,21 @@
 import type { Step } from '../../types';
+import { PACES, readPace } from '../../memory';
 import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { Table } from './Board';
-import { Face } from './Face';
+import { comesFor, fallsFor } from './doing';
+import { cutAhead, Ending } from './Ending';
+import { emberOf, Face, signsOf, wordsOf } from './Face';
+import { ends } from './Fall';
+import { withSigns } from './manual';
 import { BurnScreen, FightScreen, DeckWindow, DoorWindow } from './Screens';
 import TERMS from './terms.json';
+import { WayPane } from './Way';
 import type { Hearthstone } from './types';
+import lesson from './lesson.json';
 import './hearthstone.css';
+import './read.css';
+import './lesson.css';
 
 function tell(step: Step<Hearthstone>, before: Hearthstone) {
   const card = (id: string | null | undefined) => (id ? step.board.cards[id] ?? before.cards[id] : undefined)?.name ?? 'a card';
@@ -32,35 +41,53 @@ export default defineGame<Hearthstone>({
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   name: 'Nine Fires',
   grewFrom: 'Hearthstone',
-  line: 'Burn your cards to pay for the others.',
+  line: 'Burn one of your cards each turn: the burned ones pay for those you play. Bring their hero to 0 Health.',
   theme: {
     '--t-ground': '#453d3a', '--t-ink': '#f6ecd9', '--t-panel': '#f1e8d6', '--t-panel-ink': '#2b2224', '--t-accent': '#8e1527',
-    '--t-accent-ink': '#fff6e2', '--t-can': '#ffd873', '--t-aim': '#d1142f', '--t-good': '#1d7f4c', '--t-bad': '#b51028', '--t-radius': '7px',
-    '--t-display': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
-    '--t-font': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
+    '--t-accent-ink': '#fff6e2', '--t-turn-foe': '#9cc4ff', '--t-can': '#ffd873', '--t-aim': '#d1142f', '--t-good': '#1d7f4c', '--t-bad': '#b51028', '--t-radius': '7px',
+    '--t-display': "'Nine Fires', 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
+    '--t-font': "'Nine Fires Text', 'Iowan Old Style', 'Palatino Linotype', Palatino, P052, 'URW Palladio L', Georgia, serif",
   },
+  drifts: 'floats', // a pane held to the light turns in it; in step with the fire (Face.tsx)
   Board: Table,
+  dealsItself: true,
   Face,
   Picture: DoorWindow,
   DeckFace: DeckWindow,
   terms: TERMS,
+  signs: withSigns,
   wiki: true,
-  about: (card) => ({
-    text: card.text,
+  about: (card, id, board) => ({
+    text: wordsOf(card),
+    now: signsOf(card, id, board),
+    announced: board?.foe?.hearth.includes(id) ? emberOf(card) : undefined, // what burns is not answered: only what its fire does is told
     line: [card.class, card.tribe || card.kind.charAt(0).toUpperCase() + card.kind.slice(1)].join(' · '),
     terms: card.armor ? ['Armor'] : card.keywords ?? [],
     wiki: card.kind === 'hero' ? `deck-${slug(card.class)}` : `card-src-cards-hearth-${slug(card.class)}-${slug(card.name)}`,
   }),
-  reminder: (board) => (board.you.burns_left <= 0 ? null : board.you.stones && !board.you.tended ? 'You can still burn or take back' : 'You can still burn a card'),
   intro: [
-    { title: 'Burn a card for mana', text: 'Once a turn, drag a card into the fire. It becomes a stone that gives 1 mana every turn, and nine fit. Or take a stone back instead: it costs less now.', picture: <BurnScreen /> },
-    { title: 'Bring the hero to 0', text: 'Drag a minion onto what it should attack: light shines through every one that can. Cards go fast. Once your deck is empty, every draw takes your oldest stone.', picture: <FightScreen /> },
+    { title: 'Burn a card for mana', text: 'Once a turn, drag a card from your hand into the fire. It becomes a stone, and every stone gives you 1 mana each turn. You pay for your other cards with that mana.', picture: <BurnScreen /> },
+    { title: 'Bring their hero to 0 Health', text: 'Drag a minion onto their hero to attack, or onto one of their minions. A minion that can attack has fire around it. One you have just played must wait a turn.', picture: <FightScreen /> },
   ],
+  lesson,
   tell,
+  // What their turn ends with is a kill of yours: your cards are drawn once its glass is down, for it falls over just the place where they come.
+  // And whoever steps out of the fire stands before anything else begins.
+  leaves: (step, before, next) => Math.max(comesFor(before, step, next), next?.by === 'foe' && next.kind === 'end' ? fallsFor(before, step) : 0) / PACES[readPace()],
+  ends: (steps) => { cutAhead(steps); return ends(steps); }, // the words are cut while he falls
+  Ending,
   turnName: (board) => (board.phase === 'mulligan' ? 'Opening hand' : `Turn ${board.turn}`),
   banner: (board) => (board.phase === 'mulligan' ? null : 'Your turn'),
   endWord: (move) => (move.kind === 'done' ? move.label : 'End turn'),
+  pickWord: (move) => ({ hearth: 'Burn it', hand: 'Take it back', table: 'Bring it out' }[move.source === null ? '' : move.placement ?? ''] ?? move.label),
+  // Each way of a card is held up as it will stand there: nothing is left to look at first. So it is with your own stones, one of which you take back.
+  // A way that draws cannot be taken back, so a finger points it out before it takes it.
+  atOnce: (move, _board, touch) => (move.modes.length > 0 && !(touch && move.chance)) || (!touch && move.kind === 'pick' && move.placement === 'hand' && !move.chance),
+  modeName: (move, board) => { const way = board.cards[move.source ?? '']?.ways?.[move.modes[0]]; return way && <WayPane way={way} />; },
+  again: (id, board, touch) => touch && id === board.you.power,
+  refusal: (own) => (own.find((m) => m.kind !== 'burn') ?? own[0]).why_not!, // that nothing more goes into the fire this turn is seen on the fire
+  stopWord: (move) => { const none = move.label.split(': ').pop()!; return none[0].toUpperCase() + none.slice(1); },
   cause: (over, _last, _page, whose) => (over.won === null ? over.cause : over.cause.replace(/^the /, `${whose(over.won ? 'foe' : 'you')} `)),
   emptyDeck: 'With no cards left, every draw takes back your oldest stone. Without a stone it hurts your hero: 1, then 2, then 3.',
-  dies: (from, to) => /minions|weapon/.test(from) && (to === null || /graveyard/.test(to)),
+  dies: (from, to) => /minions|weapon/.test(from) && (to === null || /graveyard|hearth/.test(to)), // into a hearth: "When this dies, it becomes a stone"
 });

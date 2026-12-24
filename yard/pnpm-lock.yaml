@@ -235,6 +235,8 @@ importers:
         specifier: workspace:*
         version: link:../content-noir
 
+  packages/tmp: {}
+
   packages/wiki:
     dependencies:
       '@yard/content-noir':

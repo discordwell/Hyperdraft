@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 
 import pytest
@@ -14,6 +15,7 @@ from src.table.match import Match
 from src.wiki import mtg as wiki
 from src.wiki.checks import proof_faults
 from tests.client import client_source
+from tests.magic_signs import drawn, marked_as_words, told, words
 from tests.table.mtg_table import Passer, do, foe_moves, labels, lay, names, table
 
 ELVES, SENTINEL, CUB, WALL = "Llanowar Elves", "Sentinel of the Nameless City", "Badgermole Cub", "Demon Wall"  # 1/1; 3/3 vigilance; 2/2; 3/3
@@ -92,7 +94,7 @@ def test_lands_as_the_wiki_tells_it():
         assert may(table({"board": [colour] * 2, "hand": ["Spider Manifestation"]}, {}), "Cast Spider"), "{R/G}: either pays"
 
     match = table({"hand": ["Breeding Pool"]}, {})
-    do(match, "Play Breeding Pool"), do(match, "Yes")
+    do(match, "Play Breeding Pool"), do(match, "Breeding Pool: Pay 2 life")
     assert side(match)["life"] == 18 and side(match)["mana"]["total"] == 1
     many = table({"board": ["Forest"] * 3, "hand": ["Blooming Marsh"]}, {})
     few = table({"board": ["Forest"] * 2, "hand": ["Blooming Marsh"]}, {})
@@ -144,15 +146,15 @@ def test_the_cards_as_the_wiki_tells_it():
     assert names(match, "foe", "others") == [] and side(match, "foe")["life"] == 20
 
     match = table({"board": [("Bristly Bill, Spine Sower", {"counters": {"+1/+1": 3}}), "Forest", "Forest"], "hand": ["Bristly Bill, Spine Sower"]}, {})
-    do(match, "Cast Bristly Bill")
-    assert card(match, "Bristly Bill, Spine Sower")["power"] == ALL_CARDS["Bristly Bill, Spine Sower"].characteristics.power, "the new one stays"
+    do(match, "Cast Bristly Bill"), do(match, "Choose your Bristly Bill, Spine Sower (2 of 2)")
+    assert card(match, "Bristly Bill, Spine Sower")["power"] == ALL_CARDS["Bristly Bill, Spine Sower"].characteristics.power, "the one you choose stays"
 
     grown = (SENTINEL, {"counters": {"+1/+1": 2}, "damage": 1})
     match = table({"board": [grown, "Island"] + ["Forest"] * 3, "hand": ["Boomerang Basics"]}, {})
     do(match, "Cast Boomerang Basics on your Sentinel"), do(match, f"Cast {SENTINEL}")
     again = card(match, SENTINEL)
     assert again["power"] == 3 and not again.get("counters") and not may(match, "Attack them")
-    assert names(match, "you", "others") == ["Map Token"], "what it does when it enters, it does again"
+    assert names(match, "you", "others") == ["Map"], "what it does when it enters, it does again"
 
     match = table({"board": ["Swamp"] * 8, "hand": ["Unholy Annex"]}, {})
     do(match, "Cast Unholy Annex")
@@ -195,7 +197,7 @@ def test_casting_as_the_wiki_tells_it():
     for wary in (False, True):
         match = table({"board": ["Forest", "Mountain"], "hand": [ELVES, "Shock"]}, {})
         if wary:
-            do(match, "Keep priority")
+            do(match, "Stop after your own spells")
         do(match, f"Cast {ELVES}")
         assert bool(match.board()["stack"]) is wary, "asked after one's own spells too"
 
@@ -254,6 +256,28 @@ def test_winning_as_the_wiki_tells_it():
     both = table({"board": ["Mountain"] * 4 + ["Steam Vents"], "hand": ["Sunspine Lynx"], "life": 1}, {"life": 1, "board": ["Steam Vents"]})
     do(both, "Cast Sunspine Lynx")
     assert both.ended and both.ended.winner is None
+
+
+def test_the_signs_as_the_wiki_tells_it():
+    """Every sign the table can draw stands in the chapter, and no other; and what it says of the numbers is so."""
+    book = wiki.build()
+    printed = "\n".join((c.rules_text or "").lower() for c in book.cards).replace("’", "'")
+    here = {word for word in words() if re.search(rf"\b{word}\b(?! except)", printed)}
+    assert "double strike" in here and "shadow" not in here
+    assert told(book) == drawn("mtg", here)
+    assert not marked_as_words(book)
+    does = client_source("games/mtg/Signs.tsx").split("export const DOES")[1].split("}")[0]
+    assert {f"does{key.capitalize()}" for key in re.findall(r"^  (\w+):", does, re.M)} <= told(book)
+    beads = re.findall(r"step: '(\w+)'[^\n]*large: true", client_source("games/mtg/Cord.tsx"))
+    assert set(beads) == set(re.findall(r"bead\('(\w+)'\)", client_source("games/mtg/manual.tsx")))
+    # A counter is in the numbers already, damage is off them, and one that has just come waits.
+    match = table({"board": [(ELVES, {"counters": {"+1/+1": 2}}), "Mountain"], "hand": ["Shock"]}, {})
+    assert (card(match, ELVES)["power"], card(match, ELVES)["toughness"], card(match, ELVES)["base"]) == (3, 3, [1, 1])
+    do(match, f"Cast Shock on your {ELVES}")
+    assert (card(match, ELVES)["toughness"], card(match, ELVES)["damage"]) == (3, 2)
+    match = table({"board": ["Forest"], "hand": [ELVES]}, {})
+    do(match, f"Cast {ELVES}")
+    assert card(match, ELVES)["sick"] and not may(match, "Attack")
 
 
 def test_the_words_as_the_wiki_tells_them():

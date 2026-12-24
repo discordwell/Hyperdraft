@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from pathlib import Path
 
 from test_cat_house import PLACE, Table, fight
@@ -46,7 +47,7 @@ def test_too_many_at_the_bowl_as_the_wiki_tells_it():
     assert E.sick(full.h, 1) and full.scores[1] == E.SICK_POINTS * (E.BOWL_HOLDS + 2)
     five = Table("sneaky:1", "sneaky:2", lies=FULL + " sneaky:8@bowl")
     assert five.scores[0] == wiki.constants()["ILL"]
-    five.h.leave(five.h.lie[0][E.BOWL][0], 0, E.BOWL)
+    five.h.leave(five.h.lie[0][E.BOWL][0], 0, E.BOWL, sent_by=five.h.lie[0][E.BOWL][1])
     assert not E.sick(five.h, 0) and five.scores[0] == wiki.constants()["FULL"]
     mine = Table("sneaky:1", "sneaky:9", lies=FULL).trick("sneaky:1", "bowl", "sneaky:9")
     assert not E.sick(mine.h, 0)
@@ -86,10 +87,10 @@ def test_your_hand_as_the_wiki_tells_it():
     h = E.deal(((HEADS["karen"], plain), (HEADS["karen"], plain)), 5)
     assert len(h.hand[0]) == E.HAND
     while h.phase != E.OVER:
-        if h.phase == E.LEAD and h.round == E.HAND + 1:
-            assert len(h.hand[0]) == len(h.hand[1]) == E.HAND
+        if h.phase == E.LEAD and h.round == E.HALF + 1:
+            assert len(h.hand[0]) == len(h.hand[1]) == E.HAND - E.HALF + E.MORE
         E.play(h, rng.choice(E.legal(h)))
-    assert not h.hand[0] and len(h.library[0]) == len(plain) - 2 * E.HAND
+    assert len(h.hand[0]) == E.HAND + E.MORE - E.ROUNDS and len(h.library[0]) == len(plain) - E.HAND - E.MORE
     back = Table("phantom sneaky:0", "sneaky:1 sneaky:2").trick("phantom", "couch", "sneaky:1").h
     assert len(back.hand[0]) == 2 and back.seen[1]  # she is back, and they know it
 
@@ -104,6 +105,20 @@ def test_heads_as_the_wiki_tells_it():
     assert not any(h.key in CATS for h in HEADS.values())
 
 
+def test_the_signs_as_the_wiki_tells_it():
+    """Every sign the page can draw, on a card or on the table, is told in the wiki, and it tells of no other."""
+    names = lambda says: set(re.findall(r"\{(\w+)", says))
+    used = set().union(*(names(says) for of in (*(c.power for c in CATS.values()), *HEADS.values()) for says in (of.says, of.theirs)))
+    book = wiki.build()
+    told = set().union(*map(names, next(s for s in book.manual if s.id == "signs").paragraphs))
+    drawn = lambda file, sign: set(re.findall(sign, (SCREEN / file).read_text(encoding="utf-8"), re.M))
+    painted, on_table = drawn("paint/marks.ts", r"^  (\w+): \(g"), drawn("AsOnTable.tsx", r"\b(\w+): (?:\(n?\) =>|patch\()")
+    assert used <= painted and len(on_table) > 10
+    assert told == painted | on_table
+    assert not told & {entry.term.lower() for entry in book.glossary}, "the wiki marks a word of the rules before it draws the sign"
+    assert all(c.power.says.startswith("{") and "{" not in c.power.text for c in CATS.values())
+
+
 def test_the_wiki_shows_every_cat_and_each_section_is_played():
     page = wiki.build()
     assert proof_faults(page) == []
@@ -113,4 +128,4 @@ def test_the_wiki_shows_every_cat_and_each_section_is_played():
 def test_the_introduction_shows_the_numbers_of_the_rules():
     assert json.loads((SCREEN / "rules.json").read_text(encoding="utf-8")) == {
         "rounds": E.ROUNDS, "hand": E.HAND, "couch": E.Head.couch_gives, "sunbeam": E.SUN_POINTS, "bowl": E.BOWL_POINTS,
-        "holds": E.BOWL_HOLDS, "sick": E.SICK_POINTS}
+        "holds": E.BOWL_HOLDS, "sick": E.SICK_POINTS, "leads": E.SLEEK_LEADS, "words": {g.term: g.sentence for g in wiki.build().glossary}}

@@ -36,7 +36,7 @@ Moonlight Shuriken takes two small Pokémon at once. Manaphy on the Bench by the
 
 ## Against Miraidon
 
-A hard one. Amp You Very Much takes two Prize cards for a small Pokémon: Knock Iron Hands ex Out before it has four Energy. Iron Thorns ex does not trouble you, for none of yours has a Rule Box.
+Amp You Very Much takes two Prize cards for a small Pokémon: Knock Iron Hands ex Out before it has four Energy. Iron Thorns ex does not trouble you, for none of yours has a Rule Box.
 
 ## Against Dragapult
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 
 from src.cards.finance.floor import DECKS, deck
 from src.engine import finance_core as C
@@ -107,7 +108,7 @@ def test_a_turn_as_the_wiki_tells_it():
     for _ in range(2 * C.CASH_MOST + 2):
         seen.append(f.seats[f.active].cash)
         do(f, "end")
-    assert seen == [min(C.CASH_MOST, i // 2 + 1) for i in range(2 * C.CASH_MOST + 2)]
+    assert seen == [min(C.CASH_MOST, C.FIRST_CASH + i // 2) for i in range(2 * C.CASH_MOST + 2)]
     f = table([("Unicorn", 0)], hand=["Fox"] * C.HAND_MOST, cash=5, library=[], tape=[0] * 9)
     do(f, "borrow", "Unicorn", 2)
     assert f.seats[0].cash == 7
@@ -168,3 +169,20 @@ def test_the_start_and_the_end_as_the_wiki_tells_it():
     f.lose(0, 2)
     f.settle()
     assert f.winner == 1                                       # even: the one whose turn it is not
+
+
+def test_the_signs_as_the_wiki_tells_it():
+    """Whatever the street can draw as a sign stands in the chapter: every one of `signs.tsx`, each word of a Trader, each
+    weather, and the strips of a banner."""
+    chapter = next(s for s in wiki.build().manual if s.id == "signs")
+    told = set(re.findall(r"\{(\w+)", " ".join(chapter.paragraphs)))
+    drawing, street = client_source("games/finance/Told.tsx"), client_source("games/finance/signs.tsx")
+    table_ = drawing[drawing.index("const SIGNS"):]
+    assert told == set(re.findall(r"^  (\w+): ", table_[:table_.index("\n};")], re.M))
+    signs = set(re.findall(r"^export (?:function|const) ([A-Z]\w+)", street, re.M)) - {"Drawn", "Fitted"}
+    assert signs and {s for s in signs if f"<{s}" not in drawing} == set()
+    words = re.findall(r"^  (\w+): \{ title", street, re.M)
+    assert set(C.KEYWORDS) <= set(words) and [w for w in words if f'of="{w}"' not in drawing] == []
+    assert {int(r) for r in re.findall(r"flag\((\d)\)", drawing)} == set(C.RATES)
+    strips = re.findall(r'className="(fi-(?:gold|black|red))"', client_source("games/finance/Street.tsx"))
+    assert len(strips) == 3 and [s for s in strips if f'"{s}"' not in drawing] == []

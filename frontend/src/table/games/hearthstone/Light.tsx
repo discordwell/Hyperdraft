@@ -2,11 +2,12 @@
  *  spread wide, into the wall's own picture, and only when something is lit or goes dark: laid over it by the page it would be
  *  blended anew for every flicker of the fire. */
 import { useEffect, useRef } from 'react';
+import { still } from '../../kit/motion';
 import { bake, baked, useBaked, type Job } from './bake';
 import { beds, type Box, type Layout } from './layout';
 import { jobOf, useScale } from './Pane';
 import { field, room } from './stage';
-import { known, type Hearthstone } from './types';
+import { arrived, known, type Hearthstone } from './types';
 
 const SMALL = 14; // units in one pixel of the light
 const DEPTH = 0.5, COLOUR = 1.7;
@@ -27,7 +28,7 @@ function rays(l: Layout, board: Hearthstone, k: number): Ray[] {
     const step = Math.min(l.pane[0] + 20, l.window.w / Math.max(1, side.minions.length)), middle = l.window.x + l.window.w / 2;
     side.minions.forEach((id, i) => {
       const c = board.cards[id];
-      if (known(c)) put(jobOf(c.art, 'pane', edge, k, l.pane), { x: middle + (i - (side.minions.length - 1) / 2) * step - l.pane[0] / 2, y: l.half[who].y + 12, w: l.pane[0], h: l.pane[1] }, c.can_attack ? 1 : 0.35);
+      if (known(c)) put(jobOf(c.art, 'pane', edge, k, l.pane), { x: middle + (i - (side.minions.length - 1) / 2) * step - l.pane[0] / 2, y: l.half[who].y + 12, w: l.pane[0], h: l.pane[1] }, c.can_attack ? 1 : arrived(board, who, c) ? 0.74 : 0.35);
     });
     const lit = now ? Math.min(side.stones - side.dim_now, side.mana - 1) : side.stones - side.dim_next, places = beds(l.trough[who], side.stones_max), [w, h] = l.trough[who].bed;
     side.hearth.forEach((id, i) => {
@@ -78,12 +79,21 @@ function light(all: Ray[], l: Layout, leans: number): HTMLCanvasElement | null {
 }
 
 export function Wall({ l, board }: { l: Layout; board: Hearthstone }) {
-  const own = useRef<HTMLCanvasElement>(null), k = useScale();
+  const own = useRef<HTMLCanvasElement>(null), old = useRef<HTMLCanvasElement>(null), k = useScale();
   const stone = useBaked(room(l))?.on;
   const all = rays(l, board, k), leans = board.active === 'you' ? 1 : -1, lit = JSON.stringify([all, leans]);
   useEffect(() => {
     const sheet = own.current;
     if (!sheet || !stone) return;
+    // The light it had goes slowly, and lies over the new one until then.
+    const was = old.current;
+    if (was?.animate && !still() && sheet.dataset.lit && sheet.width === stone.width) {
+      was.width = sheet.width;
+      was.height = sheet.height;
+      was.getContext('2d')?.drawImage(sheet, 0, 0);
+      const fades = was.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 460, easing: 'ease-in-out', fill: 'forwards' });
+      fades.onfinish = () => { was.width = 0; };
+    }
     sheet.width = stone.width;
     sheet.height = stone.height;
     const x = sheet.getContext('2d');
@@ -100,6 +110,7 @@ export function Wall({ l, board }: { l: Layout; board: Hearthstone }) {
       x.globalAlpha = DEPTH;
       x.imageSmoothingQuality = 'high';
       x.drawImage(falls, 0, 0, sheet.width, sheet.height);
+      sheet.dataset.lit = '';
     };
     draw();
     let waiting = 0;
@@ -113,5 +124,10 @@ export function Wall({ l, board }: { l: Layout; board: Hearthstone }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lit, l, stone]);
-  return <canvas ref={own} className="hs-wall" aria-hidden />;
+  return (
+    <>
+      <canvas ref={own} className="hs-wall" aria-hidden />
+      <canvas ref={old} width={0} height={0} className="hs-wall" aria-hidden />
+    </>
+  );
 }

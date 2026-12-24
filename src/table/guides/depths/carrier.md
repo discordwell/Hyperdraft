@@ -1,10 +1,10 @@
 ## The plan
 
-Hold the Surface. Light Carrier brings a Drone every turn and must live; Escort Frigates guard any shot anywhere and pay with 5 hull. Your shots lose nothing to distance, so every Drone is 1 damage a turn to whatever you can see. Find the Flagship and hit it from the Surface every turn until it is gone. Every Drone you lose gives Aurora 1 Sonar for the next look.
+Hold the Surface. Light Carrier brings a Drone every turn and must live; Escort Frigates guard any shot anywhere and pay with 5 hull. Your shots lose nothing to distance, so every Drone is 1 damage a turn to whatever you can see. Find the Flagship and hit it from the Surface every turn until it is gone. Every Drone you lose gives Aurora 1 Torpedo, so a swept Surface pays for the next boats.
 
 ## What to keep
 
-Ditching Run for a boat that is about to be sunk anyway, or a Drone that has fired: 4 damage, and nobody can guard it. Air Cover until you have three Drones. Fleet Admiral until the light has sunk a depth or two: each depth is 1 power for every Drone.
+Ditching Run for a boat that is about to be sunk anyway, or a Drone that has fired: 4 damage, and nobody can guard it. Air Cover until you have three Drones. Fleet Admiral until the light has sunk a depth or two: each depth is 1 power for every Drone. Fleet Admiral, Fleet Carrier and Hunter-Killer win more matches than anything small: keep Torpedoes for them.
 
 ## Lines
 
@@ -12,7 +12,9 @@ Dawn Sortie shows a whole depth for good and feeds Fleet Admiral. Star Shell sho
 
 With Hunter-Killer in play every boat you find takes 2 damage, by a look, a Recon Drone or a Periscope Sweep.
 
-Ditching a Drone that has fired is 4 damage for 1 Torpedo, and 1 Sonar back.
+Ditching a Drone that has fired is 4 damage for nothing: the Torpedo it costs comes back from Aurora.
+
+Patrol Bomber takes 1 Sonar from the enemy each time it fires. Fire it first, at anything: against Deep Strike and Silent Hunter that is a dive or a look less.
 
 Crash Boat hits for 4 once. Fire it at a Flagship no farther than Mid.
 
@@ -24,10 +26,18 @@ There is room for 6 boats at the Surface and nearly everything of yours lives th
 
 Everything of yours is seen, and aircraft cannot guard. What no ship guards gets shot, dearest first: keep one Frigate loaded on their turn and do not fire it for 1 damage.
 
-One Charge Pattern at the Surface sinks every Drone. Against Deep Strike put your Torpedoes into ships, not into Drones.
-
 Aurora should hide at Mid or Deep. The Surface is no place for a Flagship.
+
+## Against Wolfpack
+
+Hold until round 6: up to then they win two in three, after it you win three in four. Guard with Frigates, spend everything on boats, and race only when Fleet Admiral or Fleet Carrier has come. Under 16 hull count its loaded boats twice: a Wolf Admiral that comes after they have fired loads them all again. A match that stood at 98% was lost to that.
+
+## Against Deep Strike
+
+You win a little less than half, short matches or long ones. Hunter-Killer, of which you have three, hurts them each time they hide and are found again. Charge Pattern cannot reach the Surface, only an Aurora below it; Triton's wave can. Leviathan mends as it dives: hit it with everything in one turn, not a little in each.
 
 ## Against Silent Hunter
 
 Look every turn, at the dearest shape first. A Phantom that is found early is a small boat.
+
+Sink a Jammer Boat before anything else: each one takes 1 power from every aircraft, all that a plain Drone has. With a Listening Post at the Surface, launch Drones a turn before you need them.

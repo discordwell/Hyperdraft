@@ -6,7 +6,7 @@ import random
 import pytest
 
 from src.ai.core.fork import fork_for_seat
-from src.ai.yugioh import bot
+from src.ai.yugioh import bot, win
 from src.ai.yugioh.port import HAND, PORT, SEATS, DuelGame, new_game
 from src.cards.yugioh.core_decks import DECKS
 from src.engine import yugioh_core as Y
@@ -36,6 +36,15 @@ def test_a_card_answers_from_the_turn_after_it_was_set():
     assert s.at("their Luster Dragon") == "grave" and s.at("Sangan") == "field" and s.life == (8000, 8000)
 
 
+def test_the_end_of_their_turn_does_not_stop_for_a_card_that_could_only_hit_your_own():
+    """2026-12-24: "Their turn ends / Let it happen", for a Typhoon whose only target was the Snatch Steal of its own side."""
+    def asked(**more) -> tuple:
+        return Scene(theirs=["Sangan"], backs=["Mystical Space Typhoon"], up=["Snatch Steal"], first=1, **more).do("end").asked
+    assert asked() == (0, "main")
+    assert asked(their_backs=["Dark Hole"]) == (0, "respond")
+    assert Scene(backs=["Mystical Space Typhoon"], up=["Snatch Steal"]).can("play", "Mystical Space Typhoon", "Snatch Steal"), "in your own turn it goes"
+
+
 def test_an_answer_can_be_answered():
     s = Scene(mine=["Luster Dragon"], theirs=["Sangan"], backs=["Seven Tools of the Bandit"], their_backs=["Mirror Force"])
     s.do("attack", "Luster Dragon", "their Sangan").do("answer", "their Mirror Force")
@@ -63,6 +72,71 @@ def test_a_summon_closes_the_battle_and_a_quick_card_does_not():
     assert s.can("attack", "Spear Dragon")
     s.do("summon", "Mystic Tomato")
     assert not s.moves("attack")
+
+
+def test_the_table_says_which_moves_end_the_battle_for_monsters_that_could_still_attack():
+    """Snatch Steal after the first of three attacks took the other two, and nothing had said so (2026-12-22)."""
+    s = Scene(mine=["Sangan", "Luster Dragon"], theirs=["Spirit Reaper/def", "Kuriboh"], hand=["Snatch Steal", "Book of Moon", "Kuriboh"])
+
+    def ends() -> list[str]:
+        return GAME.board(DuelGame(s.d), "p1")["ends_battle"]
+    assert ends() == []  # no battle is on
+    s.do("attack", "Luster Dragon", "their Kuriboh")
+    said = ends()
+    assert "play:Snatch Steal:their Spirit Reaper" in said and "summon:Kuriboh:" in said
+    assert not any(m.startswith(("play:Book of Moon", "attack", "end", "turn:Sangan")) for m in said)
+    s.do("attack", "Sangan", "their Spirit Reaper")
+    assert ends() == []  # nobody is left to attack
+
+
+@pytest.mark.parametrize("scene, move", [
+    (dict(mine=["Thousand-Eyes Restrict"], theirs=["Caius the Shadow Monarch"]), ("use", "Thousand-Eyes Restrict", "their Caius the Shadow Monarch")),
+    (dict(hand=["Snatch Steal"], theirs=["Caius the Shadow Monarch"]), ("play", "Snatch Steal", "their Caius the Shadow Monarch")),
+    (dict(hand=["Premature Burial"], grave=["Caius the Shadow Monarch"]), ("play", "Premature Burial", "Caius the Shadow Monarch")),
+    (dict(backs=["Call of the Haunted"], grave=["Caius the Shadow Monarch"]), ("play", "Call of the Haunted", "Caius the Shadow Monarch")),
+])
+def test_a_card_that_holds_a_monster_says_what_holds_now(scene, move):
+    """A swallowed monster still told what it does when it is summoned, and Call of the Haunted that it answers an attack (2026-12-23)."""
+    s = Scene(**scene).do(*move)
+    board = GAME.board(DuelGame(s.d), "p1")
+    card, = (board["cards"][b] for b in board["you"]["backs"] if b)
+    assert s.d.name[card["holds"]] in card["says"] and "{" not in card["says"]
+    assert card["text"] == Y.CARDS[card["name"]].text  # by which it is known whether it has been read
+    assert not card["answers"] and not card["tributes"]
+
+
+def test_the_table_says_which_monsters_would_not_attack_this_turn():
+    """After the last attack a king aimed at the field still read "Attack 2400" (2026-12-23)."""
+    def late(s: Scene) -> list[str]:
+        return GAME.board(DuelGame(s.d), "p1")["no_attack"]
+    s = Scene(mine=["Luster Dragon"], theirs=["Sangan"], hand=["Mobius the Frost Monarch", "Kuriboh", "Book of Moon"])
+    assert late(s) == []
+    s.do("attack", "Luster Dragon", "their Sangan")
+    assert late(s) == ["Mobius the Frost Monarch", "Kuriboh"]
+    s.do("summon", "Mobius the Frost Monarch", "Luster Dragon")
+    assert not s.moves("attack") and late(s) == ["Kuriboh"]
+    assert late(Scene(hand=["Mobius the Frost Monarch", "Kuriboh"], up=["their Gravity Bind"])) == ["Mobius the Frost Monarch"]
+
+
+def test_a_raised_card_shows_what_it_does_while_another_could_go_on_top():
+    """Magic Cylinder showed no number under their life as long as Chain Strike lay there too (2026-12-23)."""
+    def asked(what: str, *theirs: str) -> Scene:
+        s = Scene(theirs=["Luster Dragon", "Sangan"], backs=["Magic Cylinder", "Just Desserts", "Chain Strike"], their_backs=theirs, first=1, plain=False)
+        return s.do(what, "their Luster Dragon" if what == "attack" else "")
+
+    def life(s: Scene, *line: str) -> tuple[int, bool, int]:
+        """Their life after a line that is only looked at, whether that is sure, and how many answers are left to add to it."""
+        game = fork_for_seat(DuelGame(s.d), "p1", HAND, random.Random(1))
+        for card in line:
+            move = next(m for m in HAND.legal(game, HAND.decision(game)) if m.source == card)
+            result, sure = GAME.foresee(game, move, "p1")
+            assert result.ok
+        return GAME.board(game, "p1")["foe"]["life"], sure, sum(m.kind == "answer" for m in HAND.legal(game, HAND.decision(game)))
+    s = asked("attack")
+    assert life(s, "Magic Cylinder") == (8000 - 1900, True, 1)
+    assert life(s, "Magic Cylinder", "Chain Strike")[0] == life(s.do("answer", "Magic Cylinder"), "Chain Strike")[0] == 8000 - 1900 - 800
+    assert life(asked("end"), "Just Desserts") == (8000 - 1000, True, 1)
+    assert life(asked("attack", "Seven Tools of the Bandit"), "Magic Cylinder") == (8000 - 1900, False, 1)  # they may have an answer
 
 
 @pytest.mark.parametrize("decks", [("goat", "warrior"), ("burn", "monarch"), ("dragon", "goat")])
@@ -162,6 +236,53 @@ def test_a_bot_does_not_throw_its_monster_away_to_end_the_turn_sooner():
     assert [bot.think(s.d, 0, random.Random(n), bot.HARD)[0] for n in range(3)] == ["end"] * 3
 
 
+def turn_of_hard(s: Scene, seed: int, mind: bot.Mind = bot.HARD) -> Y.Duel:
+    """The duel at the end of this turn: Hard has played it, and the other side let everything happen."""
+    d, rng = s.d.copy(), random.Random(seed)
+    while d.over is None and d.turn == s.d.turn and d.ask.seat == 0:
+        Y.take(d, bot.think(d, 0, rng, mind))
+        while d.over is None and d.turn == s.d.turn and d.ask.seat == 1:
+            Y.take(d, next((m for m in Y.moves(d) if m == Y.PASS), Y.moves(d)[0]))
+    return d
+
+
+def test_hard_takes_a_win_that_needs_a_small_monster_to_clear_the_way():
+    """Raiza would have won, but she struck the Serpent herself and nobody was left to strike the player (seen in a match, 2026-12-22)."""
+    s = Scene(mine=["Raiza the Storm Monarch", "Treeborn Frog/def"], hand=["Spirit Reaper", "Torrential Tribute"], backs=["Brain Control"],
+              theirs=["Sinister Serpent/set"], life=(8500, 2400), their_grave=["Man-Eater Bug", "Chaos Sorcerer"], plain=False)
+    s.d.known = frozenset(["their Sinister Serpent"])
+    assert [turn_of_hard(s, n).over for n in range(8)] == [(0, "life")] * 8
+
+
+def test_hard_does_not_end_its_turn_dead_to_what_lies_open():
+    """The Cannon had a charge and would have two: 2000 of its 1700 life, with Heavy Storm in hand (seen in a match, 2026-12-22)."""
+    s = Scene(mine=["Lava Golem", "Ojama Token/def", "Ojama Token/def", "Ojama Token/def", "Elemental HERO Wildheart"], up=["The A. Forces", "their Wave-Motion Cannon"],
+              hand=["Marauding Captain", "Marauding Captain", "Warrior Lady of the Wasteland", "Heavy Storm", "D.D. Warrior Lady", "Ring of Destruction"],
+              theirs=["Spirit Reaper/def", "Giant Germ/set"], their_hand=["Stealth Bird"], their_deck=["Giant Germ", "Giant Germ", "Solar Flare Dragon"],
+              grave=["Exiled Force", "Command Knight"], their_grave=["Des Koala", "Des Koala", "Marshmallon"], life=(1700, 6500), plain=False)
+    s.d.spell("their Wave-Motion Cannon").mark = 1
+    assert ["their Wave-Motion Cannon" in turn_of_hard(s, n).grave[1] for n in range(4)] == [True] * 4
+
+
+@pytest.mark.parametrize("lies, elsewhere, sure", [("Trade-In", "Pot of Greed", True), ("Trade-In", "Mirror Force", False), ("Mirror Force", "Trade-In", False)])
+def test_a_win_is_sure_only_when_no_card_of_their_deck_could_stop_it(lies, elsewhere, sure):
+    """And what truly lies face-down makes no difference: nobody has seen it."""
+    s = Scene(mine=["Luster Dragon"], their_backs=[lies], their_deck=[elsewhere], life=(8000, 1900), plain=False)
+    assert (win.winning(s.d, 2000)[0] is not None) is sure
+
+
+def test_the_search_for_a_win_stops_when_its_moves_or_the_seconds_are_used_up():
+    """Four attackers before four face-down cards: one attack led to more positions than the memory held (seen in a match,
+    2026-12-23). Here it is 7,477 without the bound."""
+    s = Scene(mine=["Elemental HERO Stratos", "Elemental HERO Wildheart", "Elemental HERO Stratos", "Command Knight"], theirs=["Gravekeeper's Spy/set"],
+              their_backs=["Torrential Tribute", "Book of Moon", "Compulsory Evacuation Device", "Brain Control"], their_deck=["Enemy Controller"] * 3,
+              life=(8000, 3000), plain=False)
+    line, tried = win.winning(s.d, 2000)
+    assert line is None and tried < 2100
+    open_field = Scene(mine=["Luster Dragon"], life=(8000, 1900), plain=False).d
+    assert win.winning(open_field, 2000)[0] and win.winning(open_field, 2000, lambda: True)[0] is None
+
+
 def test_what_wrong_guesses_ruled_out_still_leaves_a_spell_or_trap():
     """With nothing left that fitted, a face-down card was dealt as any card at all, and a Kuriboh there broke the match."""
     s = Scene(mine=["Luster Dragon"], their_backs=["Mirror Force", "Trade-In"], their_hand=["Kuriboh"] * 3, plain=False)
@@ -186,6 +307,39 @@ def test_a_sorcerer_does_not_banish_a_sheep_of_his_own():
     assert s.can("use", "Chaos Sorcerer", "Sheep Token")
     tried = [m[2] for m in bot.worth_trying(s.d, 0, s.moves()) if m[0] == "use"]
     assert tried == [("their Luster Dragon",)]
+
+
+def test_a_sheep_that_was_stood_up_lies_down_before_a_king():
+    """Hard left it standing at 0 and took 2400 (2026-12-23): it knew from standing Sheep up that turning one is bad."""
+    s = Scene(mine=["Sheep Token/atk", "Sheep Token/def", "Sheep Token/def"], theirs=["Mobius the Frost Monarch", "Gravekeeper's Spy"],
+              hand=["Spirit Reaper", "Chaos Sorcerer"], their_hand=["Gravekeeper's Guard", "Treeborn Frog"],
+              deck=DECKS["goat"].main[:25], their_deck=DECKS["monarch"].main[:25])
+    s.d.summoned = True
+    assert [bot.think(s.d, 0, random.Random(n), bot.HARD) for n in range(4)] == [("turn", "Sheep Token", ())] * 4
+
+
+@pytest.mark.parametrize("hand", [["Luster Dragon", "The White Stone of Legend", "Stamping Destruction", "Snatch Steal", "Blizzard Dragon"],
+                                  ["Luster Dragon", "Torrential Tribute", "Ancient Rules", "The White Stone of Legend", "Blue-Eyes White Dragon"]])
+def test_hard_does_not_end_its_turn_with_a_weak_monster_before_a_king(hand):
+    """It ended the turn at once, with The White Stone at 300 before 2400 and five cards in hand (a match on 2026-12-24): the quick
+    player would have gone on after any other move and spoiled something."""
+    s = Scene(mine=["Blue-Eyes White Dragon/def", "The White Stone of Legend"], theirs=["Mobius the Frost Monarch"], hand=hand, grave=["Masked Dragon", "Mirror Force", "Trade-In"],
+              their_hand=["Brain Control", "Lightning Vortex", "Treeborn Frog", "Sangan"], deck=DECKS["dragon"].main[:25], their_deck=DECKS["monarch"].main[:25], life=(7200, 8000))
+    s.d.phase, s.d.mon("Blue-Eyes White Dragon").moved = "battle", s.d.turn
+    for n in range(3):
+        d = turn_of_hard(s, n)
+        kings = [m for m in d.mons(1) if m.card.name.startswith("Mobius")]
+        assert not kings or all(m.pos != Y.ATK or m.card.name != "The White Stone of Legend" for m in d.mons(0))
+
+
+def test_hard_keeps_a_monster_between_itself_and_the_blow_even_when_it_is_losing():
+    """At 2100 before two attackers it spent its summon on Exiled Force and stood there with an empty field (a match on 2026-12-24): what is
+    usually done counted for as much as in an open match, and no move could make up for it any more."""
+    hand, spent = ["Command Knight", "Exiled Force", "Don Zaloog", "Don Zaloog"], ["Elemental HERO Wildheart", "Premature Burial", "Reinforcement of the Army"]
+    s = Scene(hand=hand, theirs=["Dekoichi the Battlechanted Locomotive", "Blade Knight"], their_hand=["Sangan"], their_backs=["Mystical Space Typhoon", "Snatch Steal"],
+              grave=spent, their_grave=["Heavy Storm", "Book of Moon"], deck=[n for n in DECKS["warrior"].main if n not in hand + spent], their_deck=DECKS["goat"].main[5:],
+              life=(2100, 8000), turn=9, plain=False)
+    assert sum(bool(turn_of_hard(s, n).mons(0)) for n in range(8)) >= 6  # it was 0
 
 
 def test_a_monster_that_struck_on_its_own_turn_may_strike_for_whoever_takes_it():
@@ -226,10 +380,14 @@ def test_a_monster_lands_where_the_table_says():
         for verb, at in (("summon", up), ("set", down)):
             assert Scene(mine=row, hand=["Mataza the Zapper"]).do(verb, "Mataza the Zapper").d.field[0][at].card.name == "Mataza the Zapper"
         s = Scene(mine=["Sangan"], up=["The A. Forces"] * standing, hand=["The A. Forces"])
-        up, down = Y.next_places(s.d.back[0][:Y.SLOTS], True)
+        up, down = Y.next_places(s.d.back[0][:Y.SLOTS])
         assert Y.COLUMNS[up] < Y.COLUMNS[down] or standing == 4 and up == down
         new = s.d.hand[0][0]
         assert s.do("play" if standing % 2 else "set", new).d.back[0][up if standing % 2 else down].id == new
+    # The first card up from the hand comes to the middle: a monster to attack, and a spell to be played and not to lie face-down (2026-12-24).
+    assert Y.COLUMNS[Y.next_places([None] * Y.SLOTS)[0]] == 2
+    # Where a face-down card lies does not say what it is.
+    assert [Scene(hand=[name]).do("set", name).d.back[0].index(None) for name in ("Mirror Force", "Pot of Greed")] == [0, 0]
 
 
 @pytest.mark.parametrize("mine, theirs, up, most", [

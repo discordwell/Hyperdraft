@@ -6,7 +6,7 @@ import type { LookInput } from "../../src/stage/look.ts";
 import { GRADES, WATER, gradeMatrix, lookOf, mixGrade } from "../../src/stage/look.ts";
 import { profileLine } from "../../src/encounter/LineBubble.tsx";
 import { HOW_SYMBOL } from "../../src/shared/theme/symbols.ts";
-import { strandLine } from "../../src/run/Over.tsx";
+import { strandLine } from "../../src/run/again.ts";
 
 // Strand's warning as the words table moves it to Section Four's opening (2026-12-09).
 const strand = { who: { by: "person" as const, person: "strand" as never }, says: "This is company business, Mr. Sloane. Go home." };
@@ -38,9 +38,9 @@ describe("Acts 2 and 3's look", () => {
   // The words table (2026-12-09) words Strand's won line without the count, and shows it only on a profile that has lost
   // a run, whose Room 9 set "keep this one" up (BUILD-WORDS W10).
   it("gives Strand's line on the won screen to a profile that has lost a run, and to no other", () => {
-    expect(strandLine({ deaths: [{ act: 1 }] })).toBe("That'll do, Mr. Sloane. We'll keep this one.");
-    expect(strandLine({ deaths: [{ act: 2 }, { act: 3 }] })).toBe("That'll do, Mr. Sloane. We'll keep this one.");
-    expect(strandLine({ deaths: [] })).toBeNull();
+    expect(strandLine({ deaths: [{ act: 1 }] }, null)).toBe("That'll do, Mr. Sloane. We'll keep this one.");
+    expect(strandLine({ deaths: [{ act: 2 }, { act: 3 }] }, null)).toBe("That'll do, Mr. Sloane. We'll keep this one.");
+    expect(strandLine({ deaths: [] }, null)).toBeNull();
   });
 });
 
@@ -56,6 +56,7 @@ describe("the flood's level", () => {
       mirror: false,
       dark: false,
       ways: [],
+      windows: [],
       people: [],
       augieHeight: 340,
     }) as unknown as LookInput;
@@ -84,6 +85,7 @@ describe("Dunne's hat", () => {
       mirror: false,
       dark: false,
       ways: [],
+      windows: [],
       people: [],
       augieHeight: 340,
     }) as unknown as LookInput;
@@ -123,6 +125,7 @@ describe("the rite's pieces", () => {
       mirror,
       dark: false,
       ways: [],
+      windows: [],
       people: [],
       augieHeight: 340,
     }) as unknown as LookInput;

@@ -10,21 +10,15 @@
 // The slice keeps what is done (`Local.hintsDone`) on the device, across runs and reloads (`Slice.device`; ask
 // G2-device-flags).
 //
-// Where a hint stands (the G2 fight unit, 2026-12-12): on the ground right of Work, on the course's row, the one room of
-// the fight's page that holds no figure, number, card or control while the course is shorter than its cap. What each
-// names stands to its left on that row (the blocks, Work, the seam's face on the last block), and its arrow points there.
-// A fight with no room there (a course at its cap) shows none.
+// The shell's guide draws them (client/wiki.tsx `tutorial`, the YARD kit's design 2.5): these are its moments and words,
+// and the page draws no hint of its own (delve-wiki, 2026-12-21).
 
-import type { ReactNode } from "react";
-import type { Committed, Rect } from "../../../packages/shell/src/game.ts";
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
+import type { Committed } from "../../../packages/shell/src/game.ts";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { DelveEvent, DelveObs, Hint, HintId, Model, Shape } from "./shape.tsx";
-import { HERO, HINT_IDS } from "./shape.tsx";
-import type { FightLayout } from "./table.tsx";
-import { EDGE, pageObs } from "./table.tsx";
+import { HINT_IDS } from "./shape.tsx";
+import { pageObs } from "./table.tsx";
 
 /** Each hint's words and where it points, by id (shape.tsx `HINT_IDS`), in the order they show. */
 export const HINTS: Readonly<Record<HintId, Omit<Hint, "id">>> = {
@@ -85,12 +79,12 @@ function momentOf(id: HintId, o: DelveObs, opening: boolean): Hint | null {
  * The hint the fight's page shows now, or null: the first not done whose moment this is. None while a Work plays, none
  * off a fight's player turn, and none past the run's first fight (screens.json: "Hints inside the first night's fight
  * and the first dig", the first dig being that fight's seam): `lay` and `work` on its first turn, `dig` once a card in
- * the hand can dig.
+ * the hand can dig. `again`: the player asked for the guide again (Settings), so any fight shows them, done or not.
  */
-export function hintNow(m: Pick<Model, "obs" | "shown" | "view" | "hintsDone">): Hint | null {
+export function hintNow(m: Pick<Model, "obs" | "shown" | "view" | "hintsDone">, again = false): Hint | null {
   const o = pageObs(m);
-  if (o === null || o.turn === null || (m.view?.fired ?? 0) > 0 || !firstFightOf(o.inner)) return null;
-  const done = m.hintsDone ?? [];
+  if (o === null || o.turn === null || (m.view?.fired ?? 0) > 0 || (!again && !firstFightOf(o.inner))) return null;
+  const done = again ? [] : (m.hintsDone ?? []);
   const screen = o.inner.screen;
   const opening = screen.view === "encounter" && screen.turn <= 1;
   for (const id of HINT_IDS) {
@@ -109,49 +103,6 @@ const isDig = (e: DelveEvent): boolean => e.e === "mech" && e.by === COURSE && (
 
 /** The hints done once a step is taken: those done before, and each this step did. */
 export function hintsAfter(step: Pick<Committed<Shape>, "action" | "shown">, done: readonly HintId[]): readonly HintId[] {
-  const did = (id: HintId): boolean => (id === "lay" ? step.action.t === "lay" : id === "work" ? step.action.t === "work" : events(step.shown).some(isDig));
+  const did = (id: HintId): boolean => (id === "lay" ? step.action.t === "lay" || step.action.t === "move" : id === "work" ? step.action.t === "work" : events(step.shown).some(isDig));
   return HINT_IDS.filter((h) => done.includes(h) || did(h));
-}
-
-/** The gap from Work to a hint, and a hint's least and most width. */
-const HINT_GAP = 16;
-export const HINT_W = { least: 160, most: 300 } as const;
-
-/**
- * Where a hint stands on the fight's page: the ground right of Work, on the course's row, from the cells' top to their
- * foot; null where that room is narrower than a hint (a course at its cap).
- */
-export function hintRoom(l: Pick<FightLayout, "work" | "course" | "size">): Rect | null {
-  const x = l.work.x + l.work.w + HINT_GAP;
-  const w = Math.min(HINT_W.most, l.size.w - EDGE - x);
-  return w < HINT_W.least ? null : { x, y: l.course.y + l.course.marks, w, h: l.course.cell };
-}
-
-/** The arrow toward what a hint names: the blocks, Work and the seam's face stand at the room's left, the hand under it. */
-const ARROW: Readonly<Record<"hand" | "work" | "face" | "block", string>> = { hand: "↓", work: "←", face: "←", block: "←" };
-
-/**
- * A hint drawn in its room (`hintRoom`, which the fight's layout gives), its arrow toward what it names: a note in the
- * tooltip's inks, which takes no press and holds no control. As a fight opens it waits for Wren and fades in with her
- * parts, on the shell's own clock (presence.ts `arrivedStyle`), so it never pops in and the page rests once it is in: a
- * fade of its own (the Web Animations API) still ran when the frames photographed the page, and two photographs of one
- * page differed (the G2 fight unit, 2026-12-12).
- */
-export function HintMark(props: { readonly hint: Hint; readonly at: Rect }): ReactNode {
-  const arrived = useArrived(HERO);
-  const { at, hint } = props;
-  const arrow = ARROW[typeof hint.at === "string" ? hint.at : "block"];
-  return (
-    <div data-hint-room={hint.id} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, display: "flex", alignItems: "center", pointerEvents: "none", zIndex: "var(--z-live)" }}>
-      <div role="note" data-hint={hint.id} style={{ display: "inline-flex", alignItems: "center", gap: 8, maxWidth: "100%", boxSizing: "border-box", padding: "6px 12px", background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 8, fontSize: "var(--fs-md)", lineHeight: 1.3, ...arrivedStyle(arrived) }}>
-        <span aria-hidden="true" style={{ flex: "none", fontSize: "var(--fs-lg)", lineHeight: 1 }}>
-          {arrow}
-        </span>
-        <span aria-hidden="true" style={{ flex: "none", display: "inline-flex" }}>
-          <Glyph name="hint" size={18} />
-        </span>
-        <span>{hint.words}</span>
-      </div>
-    </div>
-  );
 }

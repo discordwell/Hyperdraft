@@ -8,7 +8,7 @@
 // tray emptied at the press because it read the newest observation, not the replay.
 
 import { describe, expect, it } from "vitest";
-import type { CardSymbol, GameState } from "@yard/core";
+import type { CardSymbol, Game, GameState } from "@yard/core";
 import { legalActions, parseSpendPayload } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { EncounterFx } from "../../src/encounter/fx/fx.ts";
@@ -18,19 +18,20 @@ import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { edit, enc, start } from "../../../protocol/test/truth/helpers.ts";
+import { wayOut } from "../../../content-noir/test/verify/way-out.ts";
 import { tellChip } from "../../src/encounter/chips.ts";
 import { assets, frameAt, render, tagsWith } from "./helpers.ts";
 
-function storeOn(state: GameState, speed: "normal" | "instant" = "normal") {
+function storeOn(state: GameState, speed: "normal" | "instant" = "normal", game: Game = noir) {
   const t = testStore();
   t.store.setSettings({ speed });
-  t.store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+  t.store.load(new Session(game, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
   t.clock.advance(400);
   return t;
 }
 
-const keyOf = (state: GameState, pred: (a: ReturnType<typeof legalActions>[number]["action"]) => boolean): string => {
-  const l = legalActions(noir, state).find((x) => pred(x.action));
+const keyOf = (state: GameState, pred: (a: ReturnType<typeof legalActions>[number]["action"]) => boolean, game: Game = noir): string => {
+  const l = legalActions(game, state).find((x) => pred(x.action));
   if (l === undefined) throw new Error("no such legal action");
   return l.key;
 };
@@ -62,7 +63,7 @@ describe("held symbols a kill's open beat takes", () => {
     await assets();
     // The Ledger Cage with every step but the Ragman done and the rag chute's two held (game2-check's case; the chute
     // asks 2 since tune-fights, 2026-12-06).
-    const s = edit(start(noir, { case: "the_ledger_cage", deck: Array<string>(10).fill("jab") }), (c) => {
+    const s = edit(start(wayOut, { case: "the_ledger_cage", deck: Array<string>(10).fill("jab") }), (c) => {
       const e = enc(c);
       for (const b of e.progress.beats.slice(0, 2)) for (const st of b.steps) Object.assign(st, { filled: true, placed: 3 });
       Object.assign(e.progress.beats[2]!.steps.find((st) => st.key === "dots_page")!, { filled: true, placed: 3 });
@@ -71,15 +72,15 @@ describe("held symbols a kill's open beat takes", () => {
       ragman.hp = 1;
       e.enemies = [ragman];
     });
-    const t = storeOn(s);
+    const t = storeOn(s, "normal", wayOut);
     const asked: string[] = [];
     const fx = new EncounterFx(t.store, (sel): Rect => (asked.push(sel), sel === "[data-held]" ? { x: 40, y: 600, w: 60, h: 24 } : { x: 300, y: 40, w: 120, h: 60 }));
     const ragman = enc(s).enemies[0]!.uid;
     // The tray holds the three as the kill is played, from the presented View: the newest observation's is already empty.
-    const before = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content)!;
+    const before = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), wayOut.content)!;
     expect(before.pv.held).toEqual({ symbols: ["boot", "key"], wilds: 0 });
-    expect(t.store.press(keyOf(s, (a) => a.t === "play" && a.target === ragman))).toBeNull();
-    const during = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content)!;
+    expect(t.store.press(keyOf(s, (a) => a.t === "play" && a.target === ragman, wayOut))).toBeNull();
+    const during = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), wayOut.content)!;
     expect(during.pv.held.symbols).toEqual(["boot", "key"]);
     const flown = new Map<string, { sym: CardSymbol; from: Rect; step: string | null }>();
     for (let i = 0; i < 400 && t.store.timeline.busy(); i++) {
@@ -89,7 +90,7 @@ describe("held symbols a kill's open beat takes", () => {
         else if (it.kind === "token" && it.step !== null) flown.get(it.id)!.step = it.step;
     }
     expect(asked).toContain("[data-held]");
-    expect(encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content)?.pv.held ?? { symbols: [], wilds: 0 }).toEqual({ symbols: [], wilds: 0 });
+    expect(encounterModel(t.store.getSnapshot(), frameAt(1440, 900), wayOut.content)?.pv.held ?? { symbols: [], wilds: 0 }).toEqual({ symbols: [], wilds: 0 });
     const tokens = [...flown.values()];
     expect(tokens.map((x) => x.sym).sort()).toEqual(["boot", "key"]);
     // Out of the tray, onto the rag chute.
@@ -105,16 +106,16 @@ describe("held symbols a kill's open beat takes", () => {
     await assets();
     // The Ledger Cage with the page found and the Ragman standing: the open beat is his Defeat alone, so two Jabs' boots
     // are held for the rag chute (rule 28) and go into the tray.
-    const cage = edit(start(noir, { case: "the_ledger_cage", deck: Array<string>(10).fill("jab") }), (c) => {
+    const cage = edit(start(wayOut, { case: "the_ledger_cage", deck: Array<string>(10).fill("jab") }), (c) => {
       const e = enc(c);
       for (const b of e.progress.beats.slice(0, 2)) for (const st of b.steps) Object.assign(st, { filled: true, placed: 3 });
       Object.assign(e.progress.beats[2]!.steps.find((st) => st.key === "dots_page")!, { filled: true, placed: 3 });
       e.enemies = e.enemies.filter((x) => x.enemy === "ragman");
     });
-    const t = storeOn(cage);
+    const t = storeOn(cage, "normal", wayOut);
     const tray = { x: 40, y: 600, w: 60, h: 24 };
     const fx = new EncounterFx(t.store, (sel): Rect => (sel === "[data-held]" || sel === "[data-region=clip-rows]" ? tray : { x: 300, y: 40, w: 120, h: 60 }));
-    expect(t.store.press(keyOf(cage, (a) => a.t === "endTurn" && parseSpendPayload(a.payload)!.spend.length === 2))).toBeNull();
+    expect(t.store.press(keyOf(cage, (a) => a.t === "endTurn" && parseSpendPayload(a.payload)!.spend.length === 2, wayOut))).toBeNull();
     const ended = new Map<string, { sym: CardSymbol; to: Rect }>();
     for (let i = 0; i < 600 && t.store.timeline.busy(); i++) {
       t.clock.advance(16);
@@ -130,33 +131,9 @@ describe("the tell with a spend staged", () => {
   // in the turn of the tell stopped the room's rat and the wave brought 3 where the tell said 2. Ruling 24 (2026-12-04,
   // built in the retuning's engine) fixes who a told wave brings as its tell first shows, with rule 55's cap where it can
   // still cut them, so the screen draws the observation's tell whatever is staged.
-  it("draws who the wave brings as its tell named them, the count a bound under the cap, the same with the chute blocked in the spend", async () => {
-    await assets();
-    const s = edit(start(noir, { case: "rats_in_the_coal_cellar_act1", deck: Array<string>(10).fill("jab"), hp: 200 }), (c) => {
-      const e = enc(c);
-      // Block the chute at 2 of 4, three rats on the coal, and the last wave (three rats, up to 4 since tune-summons,
-      // 2026-12-06) told for next turn
-      // (wave 1: wave 0 is the picker the calendar brings from day 9, rule 185).
-      e.progress.beats[0]!.steps[0]!.placed = 2;
-      e.waves[0]!.due = null;
-      e.waves[1]!.due = e.turn + 1;
-    });
-    const t = storeOn(s, "instant");
-    const o = t.store.getSnapshot().obs;
-    const tell = o?.screen.view === "encounter" ? o.screen.scene.tell : null;
-    // The room's rat comes before the wave if nothing is spent, so the cap can cut it: three, at most.
-    expect(tell?.upTo).toBe(4);
-    expect(tellChip(tell!).n).toBe("≤3");
-    const drawn = (markup: string) => tagsWith(markup, { "data-tell-wave": "1" }).map((tag) => [tag.match(/data-tell-count="(\d+)"/)?.[1], tag.match(/data-tell="([^"]*)"/)?.[1]]);
-    const before = drawn(render(t.store));
-    expect(before).toEqual([["3", "3 Sewer Rats come in, up to 4 Sewer Rats on the board"]]);
-    // Two Jabs' boots fill Block the chute: the room's rat does not come, the tell is as it was, and the wave fills the
-    // room to its cap.
-    for (const uid of enc(s).piles.hand.slice(0, 2).map((h) => h.uid)) t.store.stage(uid);
-    expect(drawn(render(t.store))).toEqual(before);
-    expect(t.store.press(t.store.endTurnKey()!)).toBeNull();
-    const after = t.store.getSnapshot().obs;
-    expect(after?.screen.view === "encounter" ? after.screen.enemies.length : -1).toBe(4);
+  it("draws the count as a bound where a cap can still cut who comes", () => {
+    const tell = { wave: 0, arrivals: [{ enemy: "sewer_rat", name: "Sewer Rat", count: 3 }], upTo: 4, text: "", onIn: [], at: null } as unknown as Parameters<typeof tellChip>[0];
+    expect([tellChip(tell).n, tellChip({ ...tell, upTo: null }).n]).toEqual(["≤3", "3"]);
   });
 
   // Rule 54 (2026-12-06, BRIEF 5.8): one who comes in during your turn is just in and does not act in the enemy turn

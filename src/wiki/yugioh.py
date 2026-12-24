@@ -14,7 +14,7 @@ from src.cards.yugioh import core_cards
 from src.cards.yugioh.core_decks import DECKS
 from src.engine import yugioh_core as Y
 from src.engine.yugioh_core import CARDS, Card
-from src.table.games.yugioh import picture
+from src.table.games.yugioh import MOMENTS, picture
 
 from . import render, schema
 
@@ -28,10 +28,17 @@ def _levels(tributes: int) -> list[int]:
 
 def constants() -> dict[str, object]:
     size, = {len(d.main) for d in DECKS.values()}
+    lady = CARDS["D.D. Warrior Lady"]  # her numbers stand on the signs that have one
     return {
         "LIFE": Y.START_LP, "HAND": _WORDS[Y.START_HAND], "KEEP": _WORDS[Y.HAND_LIMIT], "PLACES": _WORDS[Y.SLOTS], "COST": Y.GUESS_COST,
         "DECK": size, "FREE": _levels(0)[-1], "COSTS_ONE": " and ".join(map(str, _levels(1))), "COSTS_TWO": _levels(2)[0],
+        "ATK": lady.atk, "DEF": lady.df,
     }
+
+
+def _answered() -> list[str]:
+    """The moments that a card of some deck answers."""
+    return [m for m in MOMENTS if any(m in CARDS[name].answers for deck in DECKS.values() for name in deck.main + deck.extra)]
 
 
 # id, heading, paragraphs, questions, the test that plays it
@@ -115,6 +122,23 @@ MANUAL = (
         ("What if both lose their last life at once?", "Nobody wins."),
         ("Can I have more than {LIFE} life?", "Yes."),
     ), "test_the_start_and_the_end_as_the_wiki_tells_it"),
+    ("signs", "The signs", (
+        "Point at a sign, or rest a finger on it, and it is said in words.",
+        "On a monster: {{red:blade {ATK}}}it stands in attack, {{solid:blade {ATK}}}it can still attack this turn, {{blue:shield {DEF}}}it stands in defence, "
+        "{{blue:shield ?}}nobody has seen it yet. {{red:blade {ATK} up}}ATK is higher than printed, {{red:blade {ATK} down}}lower. {{plain:waits}}It cannot attack now. "
+        "{{plain:charge}}A charge it can give up.",
+        "What a card answers: " + ", ".join(f"{{{{plain:{'blade' if m == 'attack' else m}}}}}{MOMENTS[m]}" for m in _answered()) + ".",
+        "On a face-down card: {{plain:waits}}it works from the next turn on, {{went:blade {ATK} by}}it let this attack pass, {{solid:asks}}you may guess at it, "
+        "{{out:blade}}somebody guessed this and was wrong. {{plain:neither}}Neither an attack nor a summon. The stamp on a guess: {{blue:yes}}right, {{red:no}}wrong.",
+        "On a card that stays: {{plain:clock}}so many turns are left, {{plain:charge}}so many charges. A cord leads to the monster that it holds.",
+        "At a life: {{red:blade {ATK}}}what the monsters there can take from it, {{solid:skull}}all that is left of it. {{solid:-{ATK}}}This is lost now, "
+        "{{open:-{ATK}}}this if nothing answers. {{blue:spared}}Battle takes nothing from it this turn.",
+        "At the piles: {{plain:grave}}the graveyard, {{plain:banished}}out of the match, {{plain:deck}}what waits outside your deck. A red number on a deck: it is nearly empty.",
+        "In your hand: {{plain:give}}it costs a Tribute, one for each of these. {{plain:spell}}Let go here, a spell is played now. {{plain:ended}}What you do there ends your attacks for this turn. {{red:no}}On a card that is being played: it is undone.",
+    ), (
+        ("What do cracks in a card say?", "It would break by what you are about to do, or by this attack, if nothing answers."),
+        ("Why is there a number on some signs of a face-down card?", "It is the ATK of the strongest monster that it let pass."),
+    ), "test_the_signs_as_the_wiki_tells_it"),
 )
 
 # term, sentence, the test that plays it
@@ -133,13 +157,10 @@ GLOSSARY = (
     ("Quick", "Can also be played in the battle, or set face-down as an answer.", _TURN),
     ("Equip", "Lies in your small row and works on one monster. When that monster goes, so does this.", _CARDS),
     ("Continuous", "Stays on the field, and works for as long as it does.", _CARDS),
+    ("Frozen", "It can neither attack nor change how it stands.", _WORDS_TEST),
     ("Counter", "A trap that undoes what is just being played or summoned.", _WORDS_TEST),
 )
 
-MOMENTS = {
-    "attack": "an attack", "summon": "a summon", "end": "the end of a turn", "chain": "another card being played", "spell": "a spell", "trap": "a trap",
-    "stays": "a card that stays", "hit": "being hit itself", "saves": "your monsters about to be destroyed",
-}
 _SUBS = {"quick": "Quick", "continuous": "Continuous", "equip": "Equip", "counter": "Counter", "field": "Field"}
 
 

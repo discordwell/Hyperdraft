@@ -39,7 +39,7 @@ def pick(st: State, rng: random.Random, kept: Collection[str] = ()) -> Move:
                 or _charm(st, who, side, foe, hand, rng) or _step(st, who, side, foe) or _rest(st, who, side, foe, hand)
                 or _attack(st, who, side) or Move("end"))
     if kind == "promote":
-        return Move("promote", max(side.bench, key=lambda b: _stands(st, who, b)).id)
+        return Move("promote", max(side.bench, key=lambda b: _sent(st, who, b)).id)
     held = st.looking if kind == "take" else [h for h in side.hand if h[1].kind == C.KIN]
     return Move(kind, max(held, key=lambda h: h[1].health + rng.random() * 6)[0])
 
@@ -48,10 +48,15 @@ def _force(st: State, who: int, b: Being) -> int:
     return max((C.force(st, who, b, a) * a.times for a in b.form.attacks if len(b.lights) >= C.cost(st, who, a)), default=0)
 
 
+def _lands(st: State, b: Being) -> int:
+    """What ``b`` does to the enemy in front by coming forward."""
+    return sum(d.n for p in C.traits(st, b).on.get("came", ()) for d in p.does if d.op == "hurt")
+
+
 def _arrives(st: State, who: int, b: Being) -> int:
     """What ``b`` could take from the enemy in front if it came forward now."""
     stood, b.stood = b.stood, st.turn
-    n = _force(st, who, b) + sum(d.n for p in C.traits(st, b).on.get("came", ()) for d in p.does if d.op == "hurt")
+    n = _force(st, who, b) + _lands(st, b)
     b.stood = stood
     return n
 
@@ -65,6 +70,16 @@ def _stands(st: State, who: int, b: Being) -> float:
     return does - blow(st, who, b, takes, (0.3 if fells else 0.7) if mine else 0.9)
 
 
+def _sent(st: State, who: int, b: Being) -> float:
+    """How well ``b`` would do in the place of one that fell. It strikes in a turn to come, never now."""
+    front = st.sides[1 - who].front
+    lands = _lands(st, b) if front is not None else 0
+    now, later = blow(st, 1 - who, front, lands, 1.0), 0.0
+    if front is None or lands < C.left(st, front):
+        later = blow(st, 1 - who, front, lands + _force(st, who, b), 0.4) - 0.4 * now
+    return now + later - blow(st, who, b, reach(st, 1 - who, 1), 0.9)
+
+
 def _grow(st: State, side: Side, rng: random.Random) -> Optional[Move]:
     best, found = -1.0, None
     for b in side.beings():
@@ -74,6 +89,12 @@ def _grow(st: State, side: Side, rng: random.Random) -> Optional[Move]:
                 if v > best:
                     best, found = v, Move("grow", b.id, form=f.id)
     return found
+
+
+def feeding(st: State, rng: random.Random) -> Optional[Move]:
+    """What the side to move would feed now, if anything. Not each time the same."""
+    who = C.to_move(st)[0]
+    return _feed(st, who, st.sides[who], st.sides[who].hand, rng)
 
 
 def _feed(st: State, who: int, side: Side, hand: list[Held], rng: random.Random) -> Optional[Move]:

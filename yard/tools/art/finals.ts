@@ -39,8 +39,7 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Manifest as GameManifest } from "../../packages/core/node/manifest.ts";
@@ -51,6 +50,7 @@ import type { Polygon, StageCut } from "./cuts.ts";
 import type { Picture, Skip } from "./jobs.ts";
 import { SIZE, isSkip } from "./jobs.ts";
 import type { Facing } from "./people.ts";
+import { removeDir, tempDir } from "../../packages/tmp/src/index.ts";
 
 export type Box = readonly [left: number, top: number, right: number, bottom: number];
 export type Size = readonly [width: number, height: number];
@@ -193,8 +193,11 @@ export type CharacterLayout = {
   readonly poses: ReadonlyMap<string, Placement>;
 };
 
-/** One character's poses on one canvas, scaled so the idle figure is `idlePx` tall. */
-export function layoutCharacter(idlePx: number, poses: ReadonlyMap<string, Figure>): CharacterLayout {
+/** The least room a character's canvas has: left of the feet's middle and right of it, above their baseline and below it. */
+export type Room = { readonly left: number; readonly right: number; readonly above: number; readonly below: number };
+
+/** One character's poses on one canvas, scaled so the idle figure is `idlePx` tall; `least` is room the canvas has whatever the poses need. */
+export function layoutCharacter(idlePx: number, poses: ReadonlyMap<string, Figure>, least: Room = { left: 0, right: 0, above: 0, below: 0 }): CharacterLayout {
   const idle = poses.get("idle");
   if (idle === undefined) throw new Error("no idle pose to take the scale from");
   if ((idle.drawn ?? 1) !== 1) throw new Error("the idle sets the scale; it cannot be drawn at another");
@@ -204,13 +207,14 @@ export function layoutCharacter(idlePx: number, poses: ReadonlyMap<string, Figur
     const w = Math.max(1, Math.round((f.box[2] - f.box[0]) * s));
     const h = Math.max(1, Math.round((f.box[3] - f.box[1]) * s));
     const feet = Math.min(w, Math.max(0, Math.round((f.feetX - f.box[0]) * s)));
-    const stand = Math.min(h, Math.max(1, Math.round((f.box[3] - (f.lift ?? 0) - f.box[1]) * s)));
+    const stand = Math.max(1, Math.round((f.box[3] - (f.lift ?? 0) - f.box[1]) * s));
     return { pose, box: f.box, w, h, feet, stand };
   });
-  const anchor = PAD + Math.max(...placed.map((p) => p.feet));
-  const baseline = PAD + Math.max(...placed.map((p) => p.stand));
-  const below = Math.max(...placed.map((p) => p.h - p.stand));
-  const canvas: Size = [anchor + Math.max(...placed.map((p) => p.w - p.feet)) + PAD, baseline + below + PAD];
+  const anchor = Math.max(least.left, PAD + Math.max(...placed.map((p) => p.feet)));
+  const baseline = Math.max(least.above, PAD + Math.max(...placed.map((p) => p.stand)));
+  const right = Math.max(least.right, Math.max(...placed.map((p) => p.w - p.feet)) + PAD);
+  const below = Math.max(least.below, Math.max(...placed.map((p) => p.h - p.stand)) + PAD);
+  const canvas: Size = [anchor + right, baseline + below];
   return {
     scale,
     canvas,
@@ -434,8 +438,12 @@ export function makeFinals(o: {
    * renders, where the model is the truth of a figure's size (tools/art/built/build.ts).
    */
   readonly heights?: Readonly<Record<string, Height>>;
+  /** The least room of a character's canvas by content id and its idle's height in pixels (arrivals: one that later poses fit into). */
+  readonly room?: (id: string, idlePx: number) => Room;
   /** The middle of a figure's feet in its raw picture, by row key, over the one measured from its alpha: the built route's, from the model. */
   readonly feet?: Readonly<Record<string, number>>;
+  /** How far under the lowest of a figure the floor lies, in its raw picture's pixels, by row key: one who hangs over it. */
+  readonly hangs?: Readonly<Record<string, number>>;
 }): Report {
   const t = o.table;
   const heightOf = (id: string): Height | undefined => o.heights?.[id] ?? t.height(id);
@@ -464,7 +472,7 @@ export function makeFinals(o: {
   }
   const matteDir = siblingOf(o.from, "matte");
   const warnings: string[] = [];
-  const work = mkdtempSync(join(tmpdir(), "yard-finals-"));
+  const work = tempDir("yard-finals-");
   try {
     const inputs = rows.filter((r) => r.parent === null && finish(r) !== null && existsSync(join(o.from, `${r.file}.png`)));
     const measured = python<Measured>(
@@ -494,7 +502,8 @@ export function makeFinals(o: {
       // A fall in several pieces stands on its largest piece (finals.py stand): its feet there, its lowest row on the baseline.
       // The built route's feet, from the model, stand over both measures from the alpha.
       const feetX = isFigure(r) && heightOf(r.contentId)?.anchor === "body" && x.body_x !== undefined ? x.body_x : (o.feet?.[r.key] ?? x.stand_x ?? x.feet_x);
-      const lift = x.lift === undefined ? {} : { lift: x.lift };
+      const hangs = o.hangs?.[r.key];
+      const lift = hangs !== undefined ? { lift: -hangs } : x.lift === undefined ? {} : { lift: x.lift };
       const d = drawnScale[r.key];
       if (d === undefined) return { box: x.box, feetX, ...lift };
       const sha = createHash("sha256").update(readFileSync(join(o.from, `${r.file}.png`))).digest("hex");
@@ -521,7 +530,8 @@ export function makeFinals(o: {
         warnings.push(`${id}: no idle pose, so no scale; its ${list.length} poses are left out`);
         continue;
       }
-      const lay = layoutCharacter(h.share * heroHeight * SPRITE_PX_PER_UNIT, figures);
+      const idlePx = h.share * heroHeight * SPRITE_PX_PER_UNIT;
+      const lay = layoutCharacter(idlePx, figures, o.room?.(id, idlePx));
       // An enemy painted under this figure's id (the table's aliases) gets the same files under its own name.
       const enemies = Object.keys(aliases).filter((e) => aliases[e] === id);
       for (const r of list) {
@@ -531,8 +541,10 @@ export function makeFinals(o: {
         push(r, p);
         for (const e of enemies) push({ ...r, file: `char.${e}.${pose}` }, p);
       }
+      // One who hangs over the floor is as tall as his head stands over it: what is laid over his head goes by that.
+      const height = (figures.get("idle")!.lift ?? 0) < 0 ? (lay.baseline - lay.poses.get("idle")!.at[1]) / SPRITE_PX_PER_UNIT : h.share * heroHeight;
       const lifted = Object.entries(t.lifts?.(id) ?? {}).filter(([pose]) => lay.poses.has(pose));
-      characters[id] = { height: round4(h.share * heroHeight), canvas: lay.canvas, baseline: lay.baseline, anchor: lay.anchor, facing: list[0]!.facing, poses: [...lay.poses.keys()], ...(lifted.length === 0 ? {} : { lifts: Object.fromEntries(lifted) }) };
+      characters[id] = { height: round4(height), canvas: lay.canvas, baseline: lay.baseline, anchor: lay.anchor, facing: list[0]!.facing, poses: [...lay.poses.keys()], ...(lifted.length === 0 ? {} : { lifts: Object.fromEntries(lifted) }) };
       for (const e of enemies) characters[e] = characters[id];
     }
     // A character that wears another's art (the first game's Debtor on the Mugger) gets that one's entry.
@@ -627,7 +639,7 @@ export function makeFinals(o: {
     const mattes = { existing: measured.filter((x) => x.matte === "existing").length, made: measured.filter((x) => x.matte === "made").length };
     return { written, removed, kept, warnings, mattes, manifest, missing };
   } finally {
-    rmSync(work, { recursive: true, force: true });
+    removeDir(work);
   }
 }
 

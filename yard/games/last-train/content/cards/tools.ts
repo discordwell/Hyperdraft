@@ -1,0 +1,219 @@
+// Tools: the cards any train can use.
+
+import type { CardRows } from "../../mechanics/train/cards.ts";
+
+export const TOOLS_CARDS = {
+  rivet_gun: {
+    name: "Rivet Gun", rarity: "common", cost: [1, 1], paint: "azure",
+    played: [[{ do: "hit", n: 5, timesPer: "laid" }], [{ do: "hit", n: 7, timesPer: "laid" }]],
+    coupled: [
+      [{ do: "hit", n: 3 }, { do: "on", hears: "coupled", who: "others", then: [{ do: "activate", who: "self" }] }],
+      [{ do: "hit", n: 5 }, { do: "on", hears: "coupled", who: "others", then: [{ do: "activate", who: "self" }] }],
+    ],
+  },
+  // The sight is the player's own (mechanics/types.ts `TrainState.aim`), so a Semaphore marks a foe and does not point the train.
+  semaphore: { name: "Semaphore", rarity: "uncommon", cost: [0, 0], paint: "bone", played: [[{ do: "flag", n: 2 }], [{ do: "flag", n: 3 }]], coupled: [[{ do: "flag", n: 1 }], [{ do: "flag", n: 1, to: "all" }]] },
+  cattle_prod: {
+    name: "Cattle Prod", rarity: "common", cost: [1, 1], paint: "azure",
+    played: [
+      [{ do: "hit", n: 5 }, { do: "flag", n: 1 }],
+      [{ do: "hit", n: 7 }, { do: "flag", n: 2 }],
+    ],
+    coupled: [
+      [{ do: "if", when: { count: "flagged" }, then: [{ do: "hit", n: 6 }], else: [{ do: "hit", n: 2 }] }],
+      [{ do: "if", when: { count: "flagged" }, then: [{ do: "hit", n: 9 }], else: [{ do: "hit", n: 2 }] }],
+    ],
+    own: { coupled: "Deal {hit#2} damage; {hit} to a Flagged foe." },
+  },
+  rattle_the_rails: {
+    name: "Rattle the Rails", rarity: "common", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "block", n: 5 }, { do: "rattle", n: 1 }],
+      [{ do: "block", n: 8 }, { do: "rattle", n: 2 }],
+    ],
+    coupled: [
+      [{ do: "rattle", n: 1 }],
+      [{ do: "rattle", n: 1, to: "all" }],
+    ],
+  },
+  sand_the_rails: {
+    name: "Sand the Rails", rarity: "common", cost: [0, 0], paint: "bone",
+    played: [
+      [{ do: "drag", n: "none" }, { do: "block", n: 4 }],
+      [{ do: "drag", n: "none" }, { do: "block", n: 7 }],
+    ],
+    coupled: [
+      [{ do: "drag", n: -1 }, { do: "block", n: 2 }],
+      [{ do: "drag", n: -2 }, { do: "block", n: 3 }],
+    ],
+  },
+  moving_violation: {
+    name: "Moving Violation", rarity: "common", cost: [1, 1], paint: "azure",
+    played: [
+      [{ do: "if", when: { count: "goesForTrain" }, then: [{ do: "hit", n: 13 }], else: [{ do: "hit", n: 7 }] }],
+      [{ do: "if", when: { count: "goesForTrain" }, then: [{ do: "hit", n: 18 }], else: [{ do: "hit", n: 9 }] }],
+    ],
+    coupled: [
+      [{ do: "if", when: { count: "named" }, then: [{ do: "hit", n: 6 }], else: [{ do: "hit", n: 3 }] }],
+      [{ do: "if", when: { count: "named" }, then: [{ do: "hit", n: 9 }], else: [{ do: "hit", n: 3 }] }],
+    ],
+    own: { played: "Deal {hit#2} damage; {hit} to a foe that is going for one of your carriages." },
+  },
+  cow_pie: {
+    name: "Cow Pie", rarity: "common", cost: [0, 0], paint: "azure",
+    played: [
+      [{ do: "hit", n: 3 }, { do: "rattle", n: 1 }],
+      [{ do: "hit", n: 5 }, { do: "rattle", n: 1 }],
+    ],
+    coupled: [
+      [{ do: "while", what: "softer", n: 4 }],
+      [{ do: "while", what: "softer", n: 7 }],
+    ],
+  },
+  full_freight: {
+    name: "Full Freight", rarity: "common", cost: [2, 2], paint: "azure",
+    played: [
+      [{ do: "if", when: { count: "full" }, then: [{ do: "hit", n: 20 }], else: [{ do: "hit", n: 12 }] }],
+      [{ do: "if", when: { count: "full" }, then: [{ do: "hit", n: 28 }], else: [{ do: "hit", n: 17 }] }],
+    ],
+    coupled: [
+      [{ do: "if", when: { count: "full" }, then: [{ do: "hit", n: 9 }], else: [{ do: "hit", n: 5 }] }],
+      [{ do: "if", when: { count: "full" }, then: [{ do: "hit", n: 13 }], else: [{ do: "hit", n: 7 }] }],
+    ],
+  },
+  axle_grease: {
+    name: "Axle Grease", rarity: "common", cost: [0, 0], paint: "bone",
+    played: [
+      [{ do: "while", what: "freeLays", till: "turnEnd", uses: 2 }],
+      [{ do: "while", what: "freeLays", till: "turnEnd", uses: 3 }],
+    ],
+    coupled: [
+      [{ do: "while", what: "freeLays", first: 1 }],
+      [{ do: "while", what: "freeLays", first: 2 }],
+    ],
+  },
+  get_off_my_train: {
+    name: "Get Off My Train", rarity: "common", cost: [1, 1], paint: "azure",
+    played: [
+      [{ do: "hit", n: 9 }, { do: "throwOff" }],
+      [{ do: "hit", n: 13 }, { do: "throwOff" }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 4, to: "aboard" }, { do: "while", what: "worksBoarded" }],
+      [{ do: "hit", n: 7, to: "aboard" }, { do: "while", what: "worksBoarded" }],
+    ],
+    own: { played: "Deal {hit} damage and throw the foe off your carriage.", coupled: "Deal {hit} damage to every foe aboard. Carriages with a foe aboard still activate." },
+  },
+  buffalo_gun: {
+    name: "Buffalo Gun", rarity: "uncommon", cost: [2, 2], paint: "azure",
+    played: [
+      [{ do: "hit", n: 18 }, { do: "flag", n: 1 }],
+      [{ do: "hit", n: 25 }, { do: "flag", n: 1 }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 13 }, { do: "sitOut", who: "self" }],
+      [{ do: "hit", n: 19 }, { do: "sitOut", who: "self" }],
+    ],
+  },
+  buffalo_wings: {
+    name: "Buffalo Wings", rarity: "uncommon", cost: [1, 1], paint: "azure",
+    played: [
+      [{ do: "hit", n: 8, to: "all" }],
+      [{ do: "hit", n: 11, to: "all" }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 2, to: "all" }, { do: "on", hears: "felled", then: [{ do: "hit", n: 12, to: "all" }] }],
+      [{ do: "hit", n: 2, to: "all" }, { do: "on", hears: "felled", then: [{ do: "hit", n: 18, to: "all" }] }],
+    ],
+    own: { coupled: "Deal {hit} damage to every foe. Whenever a foe falls, deal {hit#2} damage to every other." },
+  },
+  raise_the_steaks: {
+    name: "Raise the Steaks", rarity: "uncommon", cost: [0, 0], paint: "jade",
+    played: [
+      [{ do: "energy", n: 3 }, { do: "strength", n: 1, to: "all" }],
+      [{ do: "energy", n: 4 }, { do: "strength", n: 1, to: "all" }],
+    ],
+    coupled: [
+      [{ do: "energy", n: 2 }, { do: "strength", n: 1, to: "all" }],
+      [{ do: "energy", n: 2 }, { do: "draw", n: 1 }, { do: "strength", n: 1, to: "all" }],
+    ],
+  },
+  train_robbery: {
+    name: "Train Robbery", rarity: "uncommon", cost: [1, 1], paint: "azure",
+    played: [
+      [{ do: "hit", n: 11, fells: [{ do: "scrip", n: 12 }] }],
+      [{ do: "hit", n: 15, fells: [{ do: "scrip", n: 18 }] }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 3 }, { do: "on", hears: "felled", then: [{ do: "scrip", n: 5 }] }],
+      [{ do: "hit", n: 3 }, { do: "on", hears: "felled", then: [{ do: "scrip", n: 8 }] }],
+    ],
+    own: { played: "Deal {hit} damage. If this fells the foe, gain {scrip} money." },
+  },
+  tune_up: {
+    name: "Tune-Up", rarity: "uncommon", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "tune", who: { first: 2 } }, { do: "draw", n: 1 }],
+      [{ do: "tune", who: { first: 3 } }, { do: "draw", n: 1 }],
+    ],
+    coupled: [
+      [{ do: "while", what: "tuned", who: "sides" }],
+      [{ do: "while", what: "tuned", who: "others" }],
+    ],
+  },
+  copycow: {
+    name: "Copycow", rarity: "uncommon", cost: [1, 1], paint: "jade",
+    played: [
+      [{ do: "copy", who: "front", n: 1 }],
+      [{ do: "copy", who: "front", n: 2 }],
+    ],
+    coupled: [
+      [{ do: "while", what: "mirror", n: 1 }],
+      [{ do: "while", what: "mirror", n: 2 }],
+    ],
+  },
+  yardmaster: {
+    name: "Yardmaster", rarity: "rare", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "couple", from: "draw", n: 3 }],
+      [{ do: "couple", from: "draw", n: 5 }],
+    ],
+    coupled: [
+      [{ do: "on", hears: "turnStart", then: [{ do: "couple", from: "draw", n: 1 }] }],
+      [{ do: "on", hears: "turnStart", then: [{ do: "couple", from: "draw", n: 2 }] }],
+    ],
+  },
+  loading_dock: {
+    name: "Loading Dock", rarity: "rare", cost: [1, 1], paint: "bone",
+    played: [
+      [{ do: "couple", from: "hand", n: "all", times: 2 }],
+      [{ do: "couple", from: "hand", n: "all", times: 2 }],
+    ],
+    coupled: [
+      [{ do: "while", what: "laidTimes", n: 3 }],
+      [{ do: "while", what: "laidTimes", n: 4 }],
+    ],
+  },
+  golden_calf: {
+    name: "Golden Calf", rarity: "rare", cost: [1, 1], paint: "pink",
+    played: [
+      [{ do: "spend", what: "scrip", n: 30, then: [{ do: "hit", n: 30 }] }],
+      [{ do: "spend", what: "scrip", n: 30, then: [{ do: "hit", n: 45 }] }],
+    ],
+    coupled: [
+      [{ do: "hit", n: 1, per: "scrip", every: 25 }],
+      [{ do: "hit", n: 1, per: "scrip", every: 15 }],
+    ],
+  },
+  high_steaks: {
+    name: "High Steaks", rarity: "rare", cost: [0, 0], paint: "jade",
+    played: [
+      [{ do: "loseHealth", n: 3 }, { do: "draw", n: 3 }, { do: "energy", n: 1 }],
+      [{ do: "loseHealth", n: 3 }, { do: "draw", n: 5 }, { do: "energy", n: 1 }],
+    ],
+    coupled: [
+      [{ do: "loseHealth", n: 1 }, { do: "energy", n: 1 }, { do: "draw", n: 1 }],
+      [{ do: "loseHealth", n: 1 }, { do: "energy", n: 1 }, { do: "draw", n: 2 }],
+    ],
+  },
+} satisfies CardRows;

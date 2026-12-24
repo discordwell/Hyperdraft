@@ -167,7 +167,7 @@ door("lastdoor", "Last-Door Protocol", "core/last-door-protocol",
 door("hallway", "The Recursive Hallway", "core/recursive-hallway",
      "1 stronger each time it is broken.", door=WALL, strength=4, cost=1, _when_broken=_grow)
 door("labyrinth", "The Bureaucratic Labyrinth", "core/bureaucratic-labyrinth",
-     "As strong as the thieves have cards in hand.", door=WALL, strength=1, cost=1,
+     "1 stronger for each card in the thieves' hand.", door=WALL, strength=1, cost=1,
      _strong=lambda s, c, p: len(s.hand[THIEVES]))
 door("lattice", "The Silver Lattice", "szb/szb-silver-lattice-anomaly",
      "Breaking it wrecks it.", door=WALL, strength=6, cost=1, _when_broken=lambda s, c: s.wreck(c))
@@ -186,7 +186,7 @@ door("siren", "The Leaked Siren", "szb/szb-leaked-siren-anomaly",
      "It also puts 1 heat on every other laid card.", door=ALARM, strength=4, cost=1, bite=1, _bit=_sirens)
 door("theater", "The Blindfold Theater", "szb/szb-blindfold-theater-anomaly",
      "After it there is no turning back.", door=ALARM, strength=4, cost=1, bite=1, _bit=_no_way_back)
-FRONT = door("front", "The Front Desk", "core/site-19-intake-wing", "", door=WALL, strength=4, cost=0)
+FRONT = door("front", "The Front Desk", "core/site-19-intake-wing", "It cannot be wrecked.", door=WALL, strength=4, cost=0)
 
 
 # ------------------------------------------------------------------ posts: they stay
@@ -387,8 +387,8 @@ def _swept(s, c, place, x):
 VELA = boss("vela", "Warden Vela Cross", "kbo/kbo-hero-warden-vela-cross",
             "The first door you close each turn costs 2 less.", _price=_first_close)
 VALE = boss("vale", "Director Ana Vale", "acw/acw-hero-director-ana-vale",
-            "When the thieves open a lie or look at one, gain 2 money.", _lie=lambda s, c, x, heat: s.gain(GUARDS, 2),
-            _look=lambda s, c, x: s.gain(GUARDS, 2) if s.cards[x].kind != MONSTER else None)
+            "When the thieves open a lie, gain 2 money. When they only look at one, draw a card.",
+            _lie=lambda s, c, x, heat: s.gain(GUARDS, 2), _look=lambda s, c, x: s.draw(GUARDS) if s.cards[x].kind != MONSTER else None)
 REM = boss("rem", "Captain Nora Rem", "oar/oar-hero-captain-nora-rem",
            "When the thieves break in, every other laid card gets 1 heat.",
            _run=lambda s, c, p: [s.heat(q, 1) for q in s.laid() if q != p])

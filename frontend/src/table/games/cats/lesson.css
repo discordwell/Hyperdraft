@@ -1,0 +1,10 @@
+/* A collar's ribbon with a stitch along each edge, its ends cut to a swallow's tail. */
+.t-table[data-game=cats] .t-lesson > p { border-radius: 0; color: #fff8ea; box-shadow: none; clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 50%, 100% 100%, 0 100%, 13px 50%);
+  background: repeating-linear-gradient(90deg, #ffd9c9 0 8px, transparent 8px 14px) 0 4px / 100% 2px no-repeat, repeating-linear-gradient(90deg, #ffd9c9 0 8px, transparent 8px 14px) 0 calc(100% - 4px) / 100% 2px no-repeat, linear-gradient(#c94669, #b03154); }
+@media (min-width: 701px) { .t-table[data-game=cats] .t-lesson > p { margin-top: 4px; padding: 11px 42px 13px; } }
+@media (max-width: 700px) {
+  .t-table[data-game=cats] .t-lesson > p { margin-top: 2px; padding: 15px 20px 5px 25px; font-size: 17px; line-height: 1.02; }
+  .t-table[data-game=cats] .t-lesson-steps { --t-panel-ink: #fff8ea; left: 33px; top: 10px; }
+}
+/* The cat the ribbon speaks of glows on the blanket, as the house's usable cats do. */
+.t-table[data-game=cats]:has(.t-lesson) .cats-thing[data-where=hand][data-can=use]:not([data-held]) .cats-act { filter: drop-shadow(0 0 3px #fff3bd) drop-shadow(0 0 9px #ffc93c); }

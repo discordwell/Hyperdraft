@@ -1,18 +1,25 @@
-"""What a cat may meet, and what comes of it: for a cat you lead before it is answered, and for an answer to a cat under
-the blanket. Everything is tried out with the rules themselves, against each cat ``me`` cannot rule out, so nothing here
-knows a card or a rule, and nothing hidden is used: the true deal is never read.
+"""What a cat may meet, and what comes of it: for a cat you lead before it is answered, for an answer to a cat under the
+blanket, and for any answer after which one side has something to choose. Everything is tried out with the rules
+themselves, against each cat ``me`` cannot rule out, so nothing here knows a card or a rule, and nothing hidden is used:
+the true deal is never read.
+
+What the winner may choose is counted as its own best choice, with the span from letting it be to whatever else somebody
+might want. What only hurts the one who chooses is left out: it would read as a danger.
 
 A bet is plain values for the board::
 
     {"rivals": [["knives", 8, True], ...],   # their cat by its key, its number here, whether it beats yours
      "won": {"you": {"points": [3, 6, 8], "better": [0, 0, 0]}, "foe": {...}},   # what each house changes by: the least,
-     "lost": {...}}                                                   # the usual and the most. None: it cannot come to that
+     "lost": {...},                                                   # the usual and the most. None: it cannot come to that
+     "asks": ["foe"],                         # who may have something to choose then
+     "answered": {"you": {"points": 3, "better": 0}, "foe": {...}}}   # of a lead: what each house changes by when they answer it well
 """
 from __future__ import annotations
 
 import random
-from typing import Any, Iterator, Optional
+from typing import Any, Optional
 
+from src.ai.cat_house.port import covered
 from src.engine import cat_house as E
 
 
@@ -30,34 +37,77 @@ def _brought(h: E.House, me: int, best: int, other: int, winner: int) -> list[Op
     return (sorted(h.library[me]) if winner == me else [c for c in E.unknown(h, me) if c not in (best, other)]) or [None]
 
 
-def _ends(w: E.House) -> Iterator[E.House]:
-    """The trick once the cats are home, at each place the winner may pick. What it may choose after that is left alone."""
-    if w.phase == E.PLACE:
-        for place in E.legal(w):
-            there = w.copy()
-            E.play(there, place)
-            yield from _ends(there)
-    elif w.phase == E.CHOOSE:
-        E.play(w, E.PASS)
-        yield w
-    else:
-        yield w
+Worth = tuple[int, ...]
+
+
+#: How likely it is at least that they hold an answer as good for them as the one a lead is told by. In matches of Hard
+#: against Hard (more than 1000 leads) what stood over a cat for its own house was then kept or bettered 95 times of 100,
+#: and no more came to the other house 95 times of 100. By the middle of all answers it was 52 and 80 of 100. With nothing
+#: but what is sure whatever they answer, two of three leads would promise nothing.
+LIKELY = 0.3
+#: What it is worth to a house, in points, that its cats are 1 better.
+BETTER_IS = 0.5
+
+
+def swing(end: Worth) -> float:
+    """How good for ``me`` what changed is."""
+    return end[0] - end[2] + BETTER_IS * (end[1] - end[3])
+
+
+def _answered(h: E.House, me: int, met: dict[int, Worth]) -> dict[str, dict[str, int]]:
+    """What comes of a lead when they answer it as well as they can: by their best cat among as many as they hold, drawn
+    from those ``me`` cannot rule out, so that with a chance of ``LIKELY`` they hold one that is as good for them. ``met``:
+    what comes of each cat they may answer with, once everybody has chosen."""
+    hand = h.hand[1 - me]
+    seen = {c for c in hand if h.seen[me] >> c & 1}
+    held, left, none = len(hand) - len(seen), len(met) - len(seen), 1.0
+    for cat in sorted(met, key=lambda cat: (swing(met[cat]), cat)):
+        none = 0.0 if cat in seen else none * (left - held) / left
+        left -= cat not in seen
+        if 1 - none >= LIKELY:
+            break
+    end = met[cat]
+    return {"you": {"points": end[0], "better": end[1]}, "foe": {"points": end[2], "better": end[3]}}
+
+
+def ends(w: E.House, me: int) -> tuple[Worth, list[Worth]]:
+    """What ``w`` comes to once its winner has chosen all it may: with the best choice, and with each it may want."""
+    if w.phase not in (E.PLACE, E.CHOOSE):
+        worth = _worth(w, me)
+        return worth, [worth]
+    winner, plain, found = w.trick.winner, w.trick.place if w.phase == E.PLACE else E.PASS, {}
+    for move in E.legal(w):
+        then = w.copy()
+        E.play(then, move)
+        best, open_ = ends(then, me)
+        mine, theirs = (best[:2], best[2:]) if winner == me else (best[2:], best[:2])
+        good = (*mine, -theirs[0], -theirs[1], len(then.hand[winner]))
+        if move == plain or good not in found:
+            found[good] = move == plain, best, open_
+    wanted = {good: best for good, (_, best, _) in found.items()}
+    keep = [one for good, one in found.items()
+            if one[0] or not any(all(a >= b for a, b in zip(other, good)) for other in wanted if other != good)]
+    top = max(wanted, key=lambda good: (good[0] + good[2], good[1] + good[3], good[4]))
+    return wanted[top], [worth for _, _, open_ in keep for worth in open_]
 
 
 def bet(h: E.House, me: int, cat: int, place: Optional[int] = None) -> dict[str, Any]:
-    """What may come of ``cat``: led for ``place``, or as the answer to the cat under the blanket."""
+    """What may come of ``cat``: led for ``place``, or as the answer to the cat on the floor."""
     leads = place is not None
+    against = ([(c, place) for c in answers(h, me)] if leads else E.covers(h, me) if covered(h, me)
+               else [(h.trick.lead, h.trick.place)])
     met: dict[int, list[tuple[int, bool]]] = {}
-    ends: dict[bool, list[list[tuple[int, ...]]]] = {True: [], False: []}  # by whether you win, a list for each cat met
+    come: dict[bool, list[list[tuple[Worth, list[Worth]]]]] = {True: [], False: []}  # by whether you win, a list for each cat met
+    asks, answered = set(), {}
     was = _worth(h, me)
-    for rival, at in [(c, place) for c in answers(h, me)] if leads else E.covers(h, me):
+    for rival, at in against:
         lead, answer = (cat, rival) if leads else (rival, cat)
         first, numbers, _ = E.compare(h, lead, answer, at)
         wins = first == leads
         met.setdefault(rival, []).append((numbers[leads], not wins))
         best, other = (lead, answer) if first else (answer, lead)
         winner, here = me if wins else 1 - me, []
-        ends[wins].append(here)
+        come[wins].append(here)
         for friend in _brought(h, me, best, other, winner):
             w = h.copy()
             w.phase, w.trick.lead, w.trick.place = E.ANSWER, lead, at
@@ -66,10 +116,26 @@ def bet(h: E.House, me: int, cat: int, place: Optional[int] = None) -> dict[str,
             if friend is not None:
                 w.library[winner].append(friend)
             E.play(w, 4 * answer)
-            here += [tuple(a - b for a, b in zip(_worth(end, me), was)) for end in _ends(w)]
+            if w.phase in (E.PLACE, E.CHOOSE):
+                asks.add("you" if wins else "foe")
+            best_end, open_ = ends(w, me)
+            here.append((_since(best_end, was), [_since(end, was) for end in open_]))
+        answered[rival] = sorted(best for best, _ in here)[len(here) // 2]
     rivals = [[h.cats[c].key, _one({n for n, _ in seen}), _one({b for _, b in seen})] for c, seen in met.items()]
     rivals.sort(key=lambda r: ({True: 0, None: 1, False: 2}[r[2]], -(r[1] or 0), r[0]))
-    return {"rivals": rivals, "won": _spans(ends[True]), "lost": _spans(ends[False])}
+    return {"rivals": rivals, "won": _spans(come[True]), "lost": _spans(come[False]), "asks": sorted(asks)} | (
+        {"answered": _answered(h, me, answered)} if leads else {})
+
+
+def asks(h: E.House, me: int, cat: int) -> bool:
+    """Whether somebody has something to choose once ``cat`` has answered the cat they lead in sight."""
+    w = h.copy()
+    E.play(w, 4 * cat)
+    return w.phase in (E.PLACE, E.CHOOSE)
+
+
+def _since(now: Worth, was: Worth) -> Worth:
+    return tuple(a - b for a, b in zip(now, was))
 
 
 def _one(values: set) -> Any:
@@ -80,10 +146,12 @@ def _worth(h: E.House, me: int) -> tuple[int, ...]:
     return E.score(h, me), E.better(h, me), E.score(h, 1 - me), E.better(h, 1 - me)
 
 
-def _spans(ends: list[list[tuple[int, ...]]]) -> Optional[dict[str, dict[str, list[int]]]]:
-    if not ends:
+def _spans(met: list[list[tuple[Worth, list[Worth]]]]) -> Optional[dict[str, dict[str, list[int]]]]:
+    if not met:
         return None
     middle = lambda values: sorted(values)[len(values) // 2]
-    spans = [[min(min(met) for met in cats), middle([middle(met) for met in cats]), max(max(met) for met in cats)]
-             for cats in ([[end[i] for end in met] for met in ends] for i in range(4))]
+    spans = []
+    for i in range(4):
+        every = [end[i] for cat in met for _, open_ in cat for end in open_]
+        spans.append([min(every), middle([middle([best[i] for best, _ in cat]) for cat in met]), max(every)])
     return {"you": {"points": spans[0], "better": spans[1]}, "foe": {"points": spans[2], "better": spans[3]}}

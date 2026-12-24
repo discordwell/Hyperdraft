@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import { caseOfDay } from "../../src/run/Over.tsx";
+import { caseOfDay } from "../../src/run/Statement.tsx";
 
 describe("every day of the run's account finds its case's picture", () => {
   it("the four tiles the look found black name their cases", () => {

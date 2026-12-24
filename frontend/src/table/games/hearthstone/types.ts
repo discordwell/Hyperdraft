@@ -7,7 +7,10 @@ export interface Card {
   class: string;
   tribe: string;
   text: string;
-  /** The text taken apart: in play, when burned, as a stone, as a trap. */
+  /** Of a card of theirs whose words name a side: the same as you read them (kit/sides.ts), whole and what it does when burned. */
+  across?: string;
+  ember_across?: string | null;
+  /** The text taken apart, as it is printed (its signs are read from these): in play, when burned, as a stone, as a trap. */
   in_play: string;
   ember: string | null;
   glow: string | null;
@@ -24,11 +27,22 @@ export interface Card {
   printed_health?: number;
   keywords?: string[];
   can_attack?: boolean;
+  /** It came since its side's turn began. */
+  new?: boolean;
+  /** What a card that counts something, or asks whether something is so, comes to if it is played now. */
+  now?: number | string;
+  /** Why its cost, Attack or Health is not what is printed on it. */
+  why?: string;
   frozen?: boolean;
   hurt?: boolean;
   art: string;
+  /** What stands there, or what it does, once it is played or used in each of its ways, in the order of `Move.modes`. */
+  ways?: Way[];
   [key: string]: unknown;
 }
+
+/** One of the two of "Choose one": a minion as it will stand, or a spell that does this. */
+export type Way = Pick<Card, 'name' | 'kind' | 'art' | 'text' | 'attack' | 'health' | 'printed_attack' | 'printed_health' | 'keywords'>;
 
 export interface Side {
   class: string;
@@ -37,8 +51,15 @@ export interface Side {
   power_used: boolean;
   life: number;
   armor: number;
-  /** The most that what stands on the other side can deal to this hero in that side's turn, now or next. */
+  /** The most that what stands on the other side and its hero power can deal to this hero in that side's turn, now or next. */
   threat: number;
+  /** So much of it the other side's hero power brings. */
+  threat_by_power?: number;
+  /** Yours only: how much more they can deal in that turn with one card that lies face up in their hearth, and which. */
+  threat_from_their_hearth?: number;
+  threat_from_their_hearth_by?: string | null;
+  /** What blows have dealt to the hero in this turn, also what was more than he had left. */
+  damage_this_turn?: number;
   mana: number;
   mana_next_turn: number;
   stones: number;
@@ -58,8 +79,9 @@ export interface Side {
   next_turn_draw_takes: number;
   next_turn_draw_hurts: number;
   /** What a stone of theirs that lies face down may be. */
-  traps_unseen: { name: string; text: string; left: number }[];
+  traps_unseen: { name: string; text: string; across?: string; left: number; /** The stones that may be this one: it would not have sprung yet. */ may: string[] }[];
   minions: string[];
+  minions_max: number;
   graveyard: string[];
   [key: string]: unknown;
 }
@@ -91,3 +113,15 @@ export interface Hearthstone extends Board {
 
 /** Whether this card can be known: a preview that turns something up may only say that it is there. */
 export const known = (card: Card | undefined): card is Card => typeof card?.name === 'string';
+
+/** One of yours that came this turn and can do nothing yet: it keeps most of its light until you end the turn, for it is what you have
+ * just done and not one that is spent. Those that can attack have all of it. */
+export const arrived = (board: Hearthstone, who: 'you' | 'foe', card: Card): boolean => who === 'you' && board.active === 'you' && !!card.new && !card.can_attack;
+
+/** What a side's hero loses in blows between two boards, also what is more than he has left. In a preview any number may be open. */
+export function dealt(was: Hearthstone, now: Hearthstone, who: 'you' | 'foe'): number {
+  const sum = (n: unknown) => (typeof n === 'number' ? n : 0), a = was[who], b = now[who];
+  if (typeof b.life !== 'number' || typeof b.armor !== 'number') return 0;
+  const before = was.turn === now.turn && was.active === now.active ? sum(a.damage_this_turn) : 0; // it counts anew each turn
+  return Math.max(a.life + a.armor - b.life - b.armor, sum(b.damage_this_turn) - before, 0);
+}

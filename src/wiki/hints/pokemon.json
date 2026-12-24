@@ -1,0 +1,82 @@
+{
+ "play": [
+  "Your Active Pokémon stands in front, and only it attacks. Up to five more wait on your Bench. When one of their Pokémon has no Hit Points left, it is Knocked Out and you take one of your six Prize cards, or two for a Pokémon ex. Take the last one and you win.",
+  "First you draw a card. Then, in any order, you put Basic Pokémon on your Bench, evolve Pokémon that were in play before this turn by putting the next card on top, play Items and use Abilities. Once each you may also attach an Energy card from your hand, play a Supporter, play a Stadium, and retreat: you discard Energy to swap the Pokémon in front with one from the Bench. Attack last, because that ends your turn.",
+  "A Pokémon can attack only with enough Energy attached to it. Energy and damage both stay on it. Most strong attacks need two or three Energy, so most decks have cards that attach more than your one a turn.",
+  "The hard part is preparing the next turn. Your attacker is often Knocked Out in their turn, so put Energy on a second attacker on your Bench in time.",
+  "Both sides mostly build in their first turn or two, then trade Knock Outs. A match often takes five to eight turns each. The first Knock Out is a real advantage."
+ ],
+ "ways": [
+  {
+   "name": "Attack before they are ready",
+   "lines": [
+    "In the Miraidon deck, [Miraidon ex] puts two Lightning Pokémon on your Bench and [Electric Generator] can attach up to two Energy to Pokémon there. None has to evolve, so you can attack early."
+   ],
+   "cards": [
+    "Miraidon ex",
+    "Electric Generator"
+   ]
+  },
+  {
+   "name": "Knock Out almost anything in one attack",
+   "lines": [
+    "In the Chien-Pao deck, get [Baxcalibur] into play first. With it you may attach all the Water Energy in your hand. [Chien-Pao ex] in front finds two more each turn and does 60 damage for each one you discard."
+   ],
+   "cards": [
+    "Baxcalibur",
+    "Chien-Pao ex"
+   ]
+  },
+  {
+   "name": "Hit the Bench as well",
+   "lines": [
+    "In the Dragapult deck, evolve [Dreepy] up to [Dragapult ex]. It does 200 damage in front and puts six damage counters (60 damage) on their Bench. Use those to Knock Out a small Pokémon now or with your next attack."
+   ],
+   "cards": [
+    "Dreepy",
+    "Dragapult ex"
+   ]
+  },
+  {
+   "name": "Attack twice every turn",
+   "lines": [
+    "In the Festival deck, fill your Bench, play [Festival Grounds] and attack with [Dipplin]. With five on the Bench it does 100 damage, twice, for one Energy. None of your Pokémon is an ex, so they usually need six Knock Outs."
+   ],
+   "cards": [
+    "Festival Grounds",
+    "Dipplin"
+   ]
+  },
+  {
+   "name": "Hold the front while you build",
+   "lines": [
+    "In the Gardevoir deck, put [Mimikyu] in front: attacks of Pokémon ex do no damage to it. Behind it each [Kirlia] discards a card and draws two every turn. Discard Psychic Energy, for [Gardevoir ex] attaches as much of it as you like from the discard pile, at 20 damage each. Then attack with Gardevoir ex."
+   ],
+   "cards": [
+    "Mimikyu",
+    "Kirlia",
+    "Gardevoir ex"
+   ]
+  }
+ ],
+ "mistakes": [
+  "Ending a turn with only one Pokémon in play. If it is Knocked Out, you lose. Get a second one onto the Bench first.",
+  "Attaching no Energy because the Pokémon in front has enough. Put it on the one that will attack next, so that it is ready in time.",
+  "Putting down only one [Charmander], [Frigibax], [Ralts] or [Dreepy]. Put down two on your first turn if you can, for one is easily Knocked Out.",
+  "Playing [Professor's Research] with useful cards in hand. It discards your hand. Play your Pokémon, Energy and Items first.",
+  "Not attacking because it would not Knock Out anything. Damage stays, so two attacks can Knock Out what one cannot.",
+  "Putting [Fezandipiti ex] or [Mew ex] on the Bench as soon as you draw it. They can bring it to the front with [Boss's Orders] and take two Prize cards for it. If you have others there, wait until you can use its Ability.",
+  "Playing [Boss's Orders] without a plan. It is your only Supporter this turn. Use it to Knock Out what it brings to the front, or to move a Pokémon that blocks you.",
+  "Attacking [Mimikyu] with a Pokémon ex. That does no damage. Attack with a Pokémon that is not an ex, or put damage counters on it.",
+  "Saving good cards in hand while you are ahead. [Iono] replaces your hand with one card for each Prize card you have left. Play what you can use first.",
+  "Using the Ability of [Dusclops] or [Dusknoir] when they need one more Prize card. It Knocks Out your own Pokémon, which gives them that card and the match. Use it earlier."
+ ],
+ "helps": {
+  "Charizard": "[Charizard ex] brings three Energy from the deck when it evolves, and does 30 more damage for each Prize card you have taken. Use [Boss's Orders] to Knock Out [Charmander] before it evolves. Your Bench is not safe either: [Dusknoir] can put 13 damage counters (130 damage) on a Pokémon there.",
+  "Chien-Pao": "With [Baxcalibur] in play they can Knock Out nearly anything in one attack. Knock Out [Frigibax] early, or bring out Baxcalibur with [Boss's Orders]. [Radiant Greninja] can Knock Out two small Pokémon at once; [Manaphy] protects your Bench from it.",
+  "Miraidon": "They attack early, but nearly all their Pokémon give you two Prize cards. While [Iron Thorns ex] is in front, your Pokémon ex and [Radiant Greninja] have no Abilities. Bring another of theirs to the front with [Boss's Orders] before you use them. [Iron Hands ex] can take two Prize cards for a Pokémon that is worth only one.",
+  "Gardevoir": "They need the cards that [Kirlia] draws, so Knock Out [Ralts] and Kirlia early. Get past [Mimikyu] with [Boss's Orders], or attack it with a Pokémon that is not an ex, such as [Raikou], [Drakloak] or [Baxcalibur].",
+  "Dragapult": "[Dragapult ex] also Knocks Out small Pokémon on your Bench, such as [Applin], [Frigibax] and [Duskull]. Evolve them soon. [Manaphy] does not stop its damage counters, but [Battle Cage] does. Knock Out [Dreepy] and [Drakloak] before they evolve. They also have one [Mimikyu]: attack it with a Pokémon that is not an ex.",
+  "Festival": "[Dipplin] attacks twice while [Festival Grounds] is in play. Replace that Stadium with [Artazon] or [Battle Cage], or discard it with the attack of [Chi-Yu], and they must find another. Dipplin has only 80 HP, and each hit does 20 less for every Pokémon you Knock Out on their Bench. [Mimikyu] does not help: they have no Pokémon ex."
+ }
+}

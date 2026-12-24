@@ -10,9 +10,8 @@
  * always empty here.
  *
  * A game's rules are its sheet, `data/rulesSheets/<game>.md`, while that
- * file exists. A game's wiki unit deletes its sheet; from then on the same
- * slide-over shows the game's wiki (`WikiBody`, from `/api/wiki/<game>`),
- * with a link that opens the full page in a new tab. The slide-over never
+ * file exists. A game without one shows how it is played out of its wiki,
+ * with a link that opens the wiki in a new tab. The slide-over never
  * navigates, so a live match is never left.
  *
  * The panel is paper / ink / sodium per HD-PAL-01. The body renders a
@@ -21,8 +20,6 @@
  */
 
 import {
-  Suspense,
-  lazy,
   useCallback,
   useEffect,
   useMemo,
@@ -34,6 +31,8 @@ import { matchPath, useLocation } from 'react-router-dom';
 import { useQuestionMark } from '../../hooks/useQuestionMark';
 import { LAB_ENGINES, getLabEngine, type LabEngineMeta } from './engineMeta';
 import { type GameModeId } from '../brand/modes';
+import { bare } from '../../wiki/entries';
+import { useEntries } from '../../wiki/load';
 
 // The sheets, by game id, read at build time. Globbed rather than imported
 // one by one, so a deleted sheet is a missing key, not a broken import.
@@ -49,8 +48,11 @@ const SHEETS: RulesSheets = Object.fromEntries(
   Object.entries(SHEET_FILES).map(([path, md]) => [path.replace(/^.*\/([^/]+)\.md$/, '$1'), md]),
 );
 
-// The wiki body loads with the wiki page's chunk, only when a game has no sheet.
-const WikiBody = lazy(() => import('../../pages/DraftWiki').then((m) => ({ default: m.WikiBody })));
+/** How a game is played, step by step, out of its wiki. */
+function HowItPlays({ game }: { game: string }) {
+  const wiki = useEntries(game), how = wiki.state === 'ready' ? wiki.entries.how : null;
+  return <MarkdownView md={[...(how?.turn ?? []), ...(how?.hard ?? []), ...(how?.run ?? [])].map(({ head, text }) => `## ${head}\n\n${bare(text)}`).join('\n\n')} />;
+}
 
 // ────────────────────────────────────────────────────────────────────────
 // Shared state: whether the sheet is open, and which game's sheet the page
@@ -485,9 +487,7 @@ export function RulesSheet({ engineId, sheets = SHEETS }: RulesSheetProps = {}) 
             >
               Full wiki ↗
             </a>
-            <Suspense fallback={null}>
-              <WikiBody game={engine.id} sheetNote={false} />
-            </Suspense>
+            <HowItPlays game={engine.id} />
           </>
         )}
 

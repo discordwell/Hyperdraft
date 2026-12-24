@@ -17,7 +17,7 @@ import { at } from "../place.ts";
 import { arrivedStyle, useArrived } from "../presence.ts";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
-import { BlockShield, HpBar, HpNumbers, StatusRow, usePlateText } from "./PlateParts.tsx";
+import { BlockShield, HpAfter, HpBar, HpNumbers, StatusRow, usePlateText } from "./PlateParts.tsx";
 
 /** The shield's words where the game gives none (GameWords.block): Block, taken off a hit before health. */
 export const BLOCK_WORDS = { word: "Block", line: "Taken off a hit before health." } as const;
@@ -34,6 +34,8 @@ export function Plate(props: {
   readonly u?: number | undefined;
   /** The key a press on it sends (a target), or null. */
   readonly actionKey?: string | null | undefined;
+  /** Every tooltip stands clear of it (`data-tip-clear`, ui/Tip.tsx `placeTip`): its numbers are what the player weighs. */
+  readonly clear?: boolean | undefined;
   readonly style?: CSSProperties | undefined;
 }) {
   const p = props.plate;
@@ -42,7 +44,8 @@ export function Plate(props: {
   const arrived = useArrived(p.figure);
   const health = `${p.hp} of ${p.maxHp}`;
   const block = useStore().game.words.block;
-  const tip = useTip({ title: props.name, line: p.tip ?? `Health ${health}.` }, { focusable: props.actionKey == null });
+  // A foe is a thing with a page where the game names it (`PlateModel.page`, `e:<foe>`; the kit's GRAMMAR.md).
+  const tip = useTip({ title: props.name, line: p.tip ?? `Health ${health}.` }, { focusable: props.actionKey == null, ...(p.page === undefined ? {} : { page: p.page }) });
   const fs = usePlateText();
   const phone = useForm() === "phone";
   const hpRow = (
@@ -53,10 +56,11 @@ export function Plate(props: {
         </span>
       )}
       {p.block > 0 && <BlockShield figure={p.figure} n={p.block} u={u} tip={BLOCK_TIP(p.block, block)} />}
-      <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={u} />
-      <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={12 * u} label={`${props.name}: health ${health}`} />
+      {p.instead?.drawn ?? <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={u} />}
+      {(p.instead === undefined || p.instead.bar === true) && <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={12 * u} label={`${props.name}: health ${health}`} after={p.after?.hp ?? undefined} {...(p.soon === undefined ? {} : { soon: p.soon })} {...(p.part === undefined ? {} : { part: p.part })} />}
     </>
   );
+  const after = p.after === undefined ? null : <HpAfter figure={p.figure} after={p.after} u={u} />;
   const statuses = <StatusRow figure={p.figure} statuses={p.statuses} u={u} />;
   // On a phone the box is short: the statuses stand in the health's row, after its bar, so a plate is one row in a
   // tap's height (a tap shows who it is), and wraps to a second only when its statuses leave the bar too short. On a
@@ -64,17 +68,25 @@ export function Plate(props: {
   const body = phone ? (
     <span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 * u, width: "100%", textAlign: "left" }}>
       {hpRow}
+      {after}
       {statuses}
     </span>
   ) : (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
       <span style={{ display: "flex", alignItems: "center", gap: 6 * u }}>{hpRow}</span>
-      {statuses}
+      {after === null ? (
+        statuses
+      ) : (
+        <span style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 6 * u }}>
+          {statuses}
+          {after}
+        </span>
+      )}
     </span>
   );
   const place: CSSProperties = props.rect === undefined ? {} : at(props.rect, { height: undefined, minHeight: props.rect.h });
   return (
-    <div {...(props.actionKey == null ? tip : {})} data-plate-of={p.figure} data-plate-owner={p.owner} className="plate" role="group" aria-label={`${props.name}, health ${health}`} style={{ ...place, display: "flex", alignItems: "flex-start", padding: 3 * u, zIndex: "var(--z-live)", ...(phone ? { minHeight: Math.max(PHONE.tap, props.rect?.h ?? 0), alignItems: "center" } : {}), ...props.style, ...arrivedStyle(arrived) }}>
+    <div {...(props.actionKey == null ? tip : {})} data-plate-of={p.figure} data-plate-owner={p.owner} data-tip-clear={props.clear === true ? "" : undefined} className="plate" role="group" aria-label={`${props.name}, ${p.instead?.said ?? `health ${health}`}`} style={{ ...place, display: "flex", alignItems: "flex-start", padding: 3 * u, zIndex: "var(--z-live)", ...(phone ? { minHeight: Math.max(PHONE.tap, props.rect?.h ?? 0), alignItems: "center" } : {}), ...props.style, ...arrivedStyle(arrived) }}>
       {props.actionKey != null ? (
         <ActionButton actionKey={props.actionKey} tip={tip} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: phone ? PHONE.tap : 0 }}>
           {body}

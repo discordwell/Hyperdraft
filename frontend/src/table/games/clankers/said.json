@@ -4,8 +4,25 @@
   "mounts": "Room for parts on a chassis. Each part takes one, a few big guns take two.",
   "yard": "The strip between the workshops, where everything lies that came off a robot. On your turn you may weld any of it for 1 compute.",
   "exhaust": "It can neither attack nor block until its owner’s next turn begins.",
-  "exhausted": "It can neither attack nor block until its owner’s next turn begins."
+  "exhausted": "It can neither attack nor block until its owner’s next turn begins.",
+  "Drone": "A part that can also be built alone, for 1 more, and then attack at once. Once a turn it may climb on or off a robot."
  },
+ "ahead": {
+  "open": "If nobody blocks, this workshop {left}.",
+  "back": "If all of them attack next turn and your ready robots block, this workshop {left}.",
+  "end": "At the end of this turn, with all that fires then, this workshop {left}.",
+  "stands": "As the attack stands, {what}."
+ },
+ "compute": {
+  "you": "It pays for everything, and what you do not spend is gone.",
+  "foe": "It pays for everything, and what they do not spend is gone."
+ },
+ "deck": {
+  "you": "As your turn begins you draw until you hold six. When the deck is empty you draw no more.",
+  "foe": "As their turn begins they draw until they hold six. When the deck is empty they draw no more."
+ },
+ "overtime": "From then on whoever starts a turn loses 3 workshop, and more each time.",
+ "hand": "As their turn begins they draw until they hold six.",
  "numbers": {
   "workshop": 40,
   "yard": 1
@@ -26,7 +43,7 @@
   "Tungsten Carapace": {
    "kind": "armour",
    "power": 1,
-   "body": 10,
+   "body": 8,
    "art": "/api/pic/clankers/CLAN/tungsten_carapace.png"
   },
   "Sparkbot": {

@@ -10,6 +10,7 @@ research.md's own table, and the hero's own word the planted belongs/own.txt.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -226,8 +227,8 @@ class Folder:
     def tags(self, *names: str) -> subprocess.CompletedProcess:
         return run("tags.py", "--dir", str(self.root), *(str(self.root / n) for n in names))
 
-    def belongs(self, *args: str) -> subprocess.CompletedProcess:
-        return run("belongs.py", *args, "--dir", str(self.root))
+    def belongs(self, *args: str, words: Path | None = None) -> subprocess.CompletedProcess:
+        return run("belongs.py", *args, "--dir", str(self.root), env={"YARD_DICT": str(words)} if words else {})
 
     def entries(self, *args: str) -> subprocess.CompletedProcess:
         return run("entries.py", "check", "--dir", str(self.root), *args)
@@ -236,8 +237,8 @@ class Folder:
         return run("titles.py", *args, "--dir", str(self.root))
 
 
-def run(tool: str, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, "-B", str(TOOLS / tool), *args], capture_output=True, text=True)
+def run(tool: str, *args: str, env: dict[str, str] = {}) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, "-B", str(TOOLS / tool), *args], capture_output=True, text=True, env={**os.environ, **env})
 
 
 def kinds(r: subprocess.CompletedProcess) -> list[str]:
@@ -619,20 +620,23 @@ class Belongs(unittest.TestCase):
 
     def test_a_common_word_alone_fails_lint_unless_the_row_says_why(self) -> None:
         # Ask T1-lint-common-word (2026-12-13): "train" planted on a train game's list passed lint, and "cowmen", the
-        # plural of a cattleman, sat on another; the research contract's rule 7 says never a common word alone.
+        # plural of a cattleman, sat on another; the research contract's rule 7 says never a common word alone. The
+        # dictionary is the test's own: one machine's lists "cowman" and another's does not.
+        words = self.f.top / "words"
+        words.write_text("cowman\nhearthstone\norb\nplanted\ntrain\n", encoding="utf-8")
         for match, ok in (("train", False), ("trains", False), ("cowmen", False), ("a planted orb", True), ("wurmgames", True)):
             with self.subTest(match=match):
                 row = {"id": "genre-1", "name": "A work", "kind": "name", "owner": "a video game (A Work)", "match": [match], "instead": "", "why": "[read R1]"}
                 self.f.belongs_file("genre", {"unit": "genre", "written": "2026-12-13", "rows": [row]})
-                out = self.f.belongs("lint").stdout.splitlines()
+                out = self.f.belongs("lint", words=words).stdout.splitlines()
                 self.assertEqual(out == [], ok, out)
         row["match"], row["common"] = ["hearthstone"], "[judged] the work's title, no plain word in a card game's words"
         self.f.belongs_file("genre", {"unit": "genre", "written": "2026-12-13", "rows": [row]})
-        self.assertEqual(self.f.belongs("lint").stdout, "")
+        self.assertEqual(self.f.belongs("lint", words=words).stdout, "")
 
     def test_with_no_dictionary_the_common_word_rule_says_it_read_nothing(self) -> None:
         r = subprocess.run([sys.executable, "-B", str(TOOLS / "belongs.py"), "lint", "--dir", str(self.f.root)], capture_output=True, text=True,
-                           env={**__import__("os").environ, "YARD_DICT": str(self.f.top / "no-such-dictionary")})
+                           env={**os.environ, "YARD_DICT": str(self.f.top / "no-such-dictionary")})
         self.assertEqual(r.returncode, 1)
         self.assertIn("no dictionary", r.stdout)
 

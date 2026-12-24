@@ -1,7 +1,8 @@
-"""How a match of SCP stands, as the guards' chance to win it: a logistic sum of what can be counted on the table.
+"""How a match of SCP stands at the start of a turn, as the guards' chance to win it: a small net over what can be counted on the table.
 
 ``facts`` reads the true position, face-down cards included, so it is only asked about worlds a bot has dealt itself.
-``WEIGHTS`` were fitted to the ends of 5,760 matches of the searching bot against itself; one row for each side to move.
+The net (``net.json``, 24 cells) was taught by the ends of matches the searching bot played against itself. A second one
+(``guest.json``), which looks further from where the match is going to be, reads the lines of a visiting AI.
 """
 from __future__ import annotations
 
@@ -9,7 +10,9 @@ import json
 import math
 from pathlib import Path
 
-from src.engine.scp_core import CREW, GUARDS, MONSTER, OFFICE, TARGET, THIEVES, Site
+from src.engine.scp_core import ACTIONS, ALARM, CREW, GUARDS, MONSTER, OFFICE, SHOT, TARGET, THIEVES, WALL, Site
+
+DOORS = (WALL, SHOT, ALARM)
 
 NAMES = ("one", "g_score", "t_score", "g_near", "t_near", "g_money", "t_money", "g_hand", "g_monsters", "t_hand", "t_thin",
          "t_bare", "laid", "ready", "lies", "hot_lies", "doors", "shut", "office", "wall", "shot", "alarm", "crew", "gear",
@@ -61,14 +64,78 @@ def facts(s: Site) -> list[float]:
             (len(s.table[THIEVES]) - 1 - crew) * .25, (len(s.table[GUARDS]) - 1) * .25, float(s.watch[0]) - float(s.watch[1])]
 
 
-_ROWS = json.loads(Path(__file__).with_name("weights.json").read_text())
-WEIGHTS = [[_ROWS[side][name] for name in NAMES] for side in ("guards", "thieves")]
+MORE = ("their turn", "t_money 4", "t_money 10", "t_money 30", "g_money 4", "g_money 10", "g_money 30", "round", "next", "next wins",
+        "bare", "bare lies", "best wall", "best shot", "best alarm", "crew in hand", "known lies", "known monsters",
+        "vela", "vale", "rem", "salt", "graves", "redline", "kane", "ilya")
+_BOSSES = MORE[-8:]
 
 
-def guards_chance(s: Site) -> float:
+def _between(v: float, low: float, high: float) -> float:
+    return 0.0 if v < low else 1.0 if v > high else (v - low) / (high - low)
+
+
+def more(s: Site) -> list[float]:
+    """What the plain facts leave out: money past what anybody can use, what the guards can lock up next turn, what stands open."""
+    cards, seen = s.cards, s.seen
+    acts = s.acts if s.seat == GUARDS else max(1, ACTIONS[GUARDS] + s.flags.get("fewer", 0))
+    ready: list[tuple[int, int]] = [(0, 0)]  # (actions, points) of every set of monsters that can be locked up next turn
+    bare = bare_lies = known_lies = known = 0
+    for p in range(1, len(s.cells)):
+        cell = s.cells[p]
+        c = cell.card
+        if c < 0:
+            continue
+        worth = cards[c].worth
+        if cards[c].kind == MONSTER:
+            cost = max(0, s.need(c, p) - cell.heat) + 1
+            ready += [(a + cost, w + worth) for a, w in ready if a + cost <= acts]
+            bare += 0 if cell.doors else worth
+            known += worth if c in seen else 0
+        else:
+            bare_lies += not cell.doors
+            known_lies += c in seen
+    left = max(1, TARGET[GUARDS] - s.score[GUARDS])
+    soon = max(w for _a, w in ready)
+    best = dict.fromkeys(DOORS, 0)
+    for c in s.table[THIEVES]:
+        for kind in cards[c].breaks:
+            best[kind] = max(best[kind], cards[c].power + 1)
+    out = [float(s.seat)]
+    for side in (THIEVES, GUARDS):
+        n = s.money[side]
+        out += [_between(n, 0, 4), _between(n, 4, 10), _between(n, 10, 30)]
+    out += [s.turn / 60, min(1.0, soon / left), float(soon >= left), bare * .2, bare_lies * .25, *(best[k] * .2 for k in DOORS),
+            sum(cards[c].kind == CREW for c in s.hand[THIEVES]) * .2, known_lies * .25, known * .2]
+    bosses = {cards[s.table[GUARDS][0]].key, cards[s.table[THIEVES][0]].key}
+    return out + [float(b in bosses) for b in _BOSSES]
+
+
+Net = tuple[float, list[float], list[tuple[list[float], float, float]]]
+
+
+def taught(file: str) -> Net:
+    """A net from its file: its base, what each number says by itself, and the cells."""
+    net = json.loads(Path(__file__).with_name(file).read_text())
+    return net["base"], net.get("straight") or [], list(zip(net["in"], net["bias"], net["out"]))
+
+
+NET: Net = taught("net.json")
+
+
+def _dot(row: list[float], f: list[float], z: float) -> float:
+    for w, x in zip(row, f):
+        z += w * x
+    return z
+
+
+def guards_chance(s: Site, net: Net = NET) -> float:
     if s.over is not None:
         return 1.0 if s.over[0] == GUARDS else 0.0
-    z = 0.0
-    for w, f in zip(WEIGHTS[s.seat], facts(s)):
-        z += w * f
+    f = facts(s) + more(s)
+    base, straight, cells = net
+    z = _dot(straight, f, base)
+    for row, bias, weight in cells:
+        u = _dot(row, f, bias)
+        if u > 0:
+            z += weight * u
     return 1 / (1 + math.exp(-z)) if z > -40 else 0.0

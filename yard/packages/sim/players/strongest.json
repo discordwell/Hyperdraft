@@ -1,0 +1,86 @@
+{
+  "v": 1,
+  "games": {
+    "beast": {
+      "player": "strongest --ahead 4,4,600",
+      "build": "c5669bca4490cc225a06b435695bb26f74a5c5b1",
+      "wins": {"won": 19, "of": 30},
+      "flags": "--ahead 4,4,600",
+      "tried": [
+        {"laid": "--ahead 4,4,600", "on": "strongest", "build": "c5669bca4490cc225a06b435695bb26f74a5c5b1", "pairs": 30, "own": 11, "with": 19, "points": 26.7, "interval": [8.0, 45.3], "p": 0.021}
+      ]
+    },
+    "delve": {
+      "player": "strongest",
+      "build": "8f10293604328be2b764119bfcc9eb43972c944d",
+      "wins": {"won": 46, "of": 60},
+      "flags": "--bot t2 --ahead 4,4,600",
+      "tried": [
+        {"laid": "--route priced-rests", "on": "strongest --bot t2", "build": "20d57f6171353d90f23d22bf1e4a8a2f707f7eac", "pairs": 60, "own": 19, "with": 9, "points": -16.7, "interval": [-27.3, -6.1], "p": 0.006},
+        {"laid": "--bot t2 --boss-c3 4,6,4", "on": "strongest --bot t2", "build": "20d57f6171353d90f23d22bf1e4a8a2f707f7eac", "pairs": 60, "own": 19, "with": 19, "points": 0.0, "interval": [-6.6, 6.6], "p": 1},
+        {"laid": "--draft trials", "on": "strongest --bot t2 --max-steps 5000", "build": "2a30fb78fccdfe0cbb5f19aeacb74dd58bc50fb3", "pairs": 120, "own": 51, "with": 68, "points": 14.2, "interval": [4.5, 23.8], "p": 0.008, "again": {"pairs": 60, "own": 30, "with": 34}},
+        {"laid": "--ahead 4,4,600", "on": "strongest --bot t2", "build": "9369f519a4f52b425549ee87bcaa20917bd91dfe", "pairs": 60, "own": 15, "with": 24, "points": 15.0, "interval": [3.8, 26.2], "p": 0.022},
+        {"laid": "--ahead 4,4,600", "on": "strongest --bot t2 --max-steps 5000 --draft trials", "build": "d2778e9ff1fe4a7f01246e0b3489adf094d2abae", "pairs": 60, "own": 28, "with": 45, "points": 28.3, "interval": [15.2, 41.5], "p": 0.0002},
+        {"laid": "--draft trials", "on": "strongest", "build": "8f10293604328be2b764119bfcc9eb43972c944d", "pairs": 60, "own": 33, "with": 46, "points": 21.7, "interval": [7.0, 36.3], "p": 0.011}
+      ]
+    },
+    "four-dollars": {
+      "player": "strongest",
+      "build": "2ae7125d2807ab7057fae22a4183536e1e9505f9",
+      "wins": {"won": 16, "of": 29},
+      "tried": [
+        {"laid": "--route priced-rests", "on": "strongest", "build": "2ae7125d2807ab7057fae22a4183536e1e9505f9", "pairs": 29, "own": 16, "with": 18, "points": 6.9, "interval": [-14.7, 28.5], "p": 0.754}
+      ]
+    },
+    "last-train": {
+      "player": "strongest --bot t2 --max-steps 5000",
+      "build": "22f16ea82329da4b281535e7783f8268cb75f2ca",
+      "wins": {"won": 34, "of": 60},
+      "tried": [
+        {"laid": "--route priced-rests", "on": "strongest", "build": "43b4bb6024c5978b8ebf20d6a9b4f1bdf2f62079", "pairs": 59, "own": 15, "with": 17, "points": 3.4, "interval": [-10.0, 16.8], "p": 0.804},
+        {"laid": "--bot t2 --boss-c3 4,6,4", "on": "strongest", "build": "43b4bb6024c5978b8ebf20d6a9b4f1bdf2f62079", "pairs": 31, "own": 7, "with": 11, "points": 12.9, "interval": [-4.7, 30.5], "p": 0.289},
+        {"laid": "--draft trials", "on": "strongest --bot t2 --max-steps 5000", "build": "22f16ea82329da4b281535e7783f8268cb75f2ca", "pairs": 60, "own": 10, "with": 34, "points": 40.0, "interval": [25.1, 54.9], "p": 0.00001}
+      ]
+    },
+    "mothlight": {
+      "player": "expert",
+      "build": "f11bbef8dc1855ed4a7435713c288a1481eb0506",
+      "wins": {"won": 151, "of": 350},
+      "flags": "--bot t2 --boss-c3 4,6,4",
+      "tried": [
+        {"laid": "--bot t2 --boss-c3 4,6,4", "on": "strongest", "build": "f11bbef8dc1855ed4a7435713c288a1481eb0506", "pairs": 300, "own": 43, "with": 65, "points": 7.3, "interval": [3.2, 11.5], "p": 0.001},
+        {"laid": "--route priced-rests", "on": "strongest", "build": "f11bbef8dc1855ed4a7435713c288a1481eb0506", "pairs": 400, "own": 57, "with": 69, "points": 3.0, "interval": [-0.6, 6.6], "p": 0.134},
+        {"laid": "--route priced-rests", "on": "expert", "build": "f11bbef8dc1855ed4a7435713c288a1481eb0506", "pairs": 200, "own": 88, "with": 97, "points": 4.5, "interval": [-2.9, 11.9], "p": 0.289},
+        {"laid": "--ahead 4,4,600", "on": "strongest --bot t2", "build": "283945b63c6f27d5d9a53e656a95068a5677a936", "pairs": 30, "own": 10, "with": 17, "points": 23.3, "interval": [7.9, 38.7], "p": 0.016},
+        {"laid": "--ahead 4,4,600", "on": "strongest --bot t2", "build": "27695b2f934a64510152016283a8a77c0789dfc7", "pairs": 30, "own": 9, "with": 14, "points": 16.7, "interval": [0.2, 33.2], "p": 0.125},
+        {"laid": "--ahead 4,4,600", "on": "strongest --bot t2", "build": "680b4a81a9e3f6240fcae11d78c365927ed53957", "pairs": 30, "own": 9, "with": 10, "points": 3.3, "interval": [-8.1, 14.8], "p": 1},
+        {"laid": "--ahead 4,4,600", "on": "strongest --bot t2", "build": "9dea9fcba02a539abe071e250a0155bcb9e9f59c", "pairs": 30, "own": 4, "with": 6, "points": 6.7, "interval": [-2.4, 15.7], "p": 0.5},
+        {"laid": "--route bold", "on": "strongest --bot t2 --ahead 4,4,600", "build": "f371d472fe4d804a98ee1499644d12b9273f98b8", "pairs": 30, "own": 8, "with": 15, "points": 23.3, "interval": [3.3, 43.3], "p": 0.065},
+        {"laid": "--route bold", "on": "strongest --bot t2 --ahead 4,4,600", "build": "4e654036304fbffd18c40e1ef8514f465536cab9", "pairs": 30, "own": 3, "with": 9, "points": 20.0, "interval": [5.7, 34.3], "p": 0.031}
+      ]
+    },
+    "only-skating": {
+      "player": "strongest --bot t2 --ahead 4,4,600",
+      "build": "c5669bca4490cc225a06b435695bb26f74a5c5b1",
+      "wins": {"won": 51, "of": 60},
+      "flags": "--bot t2 --ahead 4,4,600",
+      "tried": [
+        {"laid": "--route priced-rests", "on": "strongest --bot t2", "build": "6eb4f64fbeacfbeaaa0187412304d8fd2d2fac47", "pairs": 60, "own": 30, "with": 28, "points": -3.3, "interval": [-19.4, 12.8], "p": 0.839},
+        {"laid": "--bot t2 --boss-c3 4,6,4", "on": "strongest --bot t2", "build": "6eb4f64fbeacfbeaaa0187412304d8fd2d2fac47", "pairs": 38, "own": 16, "with": 19, "points": 7.9, "interval": [-5.7, 21.5], "p": 0.453},
+        {"laid": "--ahead 4,4,600", "on": "strongest --bot t2", "build": "c5669bca4490cc225a06b435695bb26f74a5c5b1", "pairs": 60, "own": 38, "with": 51, "points": 21.7, "interval": [8.4, 34.9], "p": 0.004}
+      ]
+    },
+    "pelagic": {
+      "player": "strongest --bot t2 --max-steps 5000",
+      "build": "8053f23db7f00d7a7bf789393f311389f07c06c4",
+      "wins": {"won": 28, "of": 30},
+      "tried": [
+        {"laid": "--route priced-rests", "on": "strongest --bot t2 --max-steps 5000", "build": "be1e8bb2e137dc7708fc48069d397fcd8b34e634", "pairs": 40, "own": 22, "with": 32, "points": 25.0, "interval": [9.7, 40.3], "p": 0.006, "numbers": "route/pelagic.json"},
+        {"laid": "--route priced-rests", "on": "strongest --bot t2 --max-steps 5000", "build": "da4a68b1582d444e438b6467cc86811ee047efe7", "pairs": 28, "own": 6, "with": 11, "points": 17.9, "interval": [0.2, 35.5], "p": 0.125, "numbers": "route/pelagic.json"},
+        {"laid": "--route priced-rests", "on": "strongest", "build": "6ba2c6e96b4c93a632d3b837f55e90563bcc0c0c", "pairs": 12, "own": 12, "with": 11, "points": -8.3, "interval": [-24.7, 8.0], "p": 1, "numbers": "route/pelagic.json"},
+        {"laid": "--draft trials", "on": "strongest --bot t2 --max-steps 5000", "build": "a4530e9e2134a2ca25c58a46f1836cfb8d3f49c0", "pairs": 30, "own": 16, "with": 12, "points": -13.3, "interval": [-37.7, 11.1], "p": 0.424},
+        {"laid": "--route bold", "on": "strongest --bot t2 --max-steps 5000", "build": "8053f23db7f00d7a7bf789393f311389f07c06c4", "pairs": 30, "own": 20, "with": 28, "points": 26.7, "interval": [6.1, 47.2], "p": 0.039}
+      ]
+    }
+  }
+}

@@ -2,13 +2,15 @@
 // phrases every operation's text shares: amounts, counts and units.
 // Unit: operations and text (U2).
 
+import type { EnemyDef } from "../content.ts";
 import type { Amount, Count, Sel } from "../ops.ts";
 import type { Game, TextCtx } from "../rules.ts";
 import type { StatusKey } from "../statuses.ts";
 import { CLASSIC_STATUSES, statusNameIn, statusTableOf } from "../statuses.ts";
 import type { EnemyId } from "../ids.ts";
-import { enemyDef } from "../engine/lookup.ts";
+import { cardDef, enemyDef } from "../engine/lookup.ts";
 import { evalAmount, selectUnits } from "../engine/interpreter.ts";
+import { blockWord, encounterWord, pluralOf, wordsOf } from "./words.ts";
 
 /** "1 card", "2 cards". */
 export function plural(n: number, one: string, many: string): string {
@@ -24,6 +26,9 @@ function joinList(items: readonly string[], conj: string): string {
 export function andList(items: readonly string[]): string {
   return joinList(items, "and");
 }
+
+/** An amount counted off the enemies, right after "to all enemies": the second time they are "them". */
+export const EACH_ENEMY = new RegExp("for each enemy(?! )");
 
 /** "a", "a or b", "a, b or c". */
 export function orList(items: readonly string[]): string {
@@ -99,27 +104,30 @@ export function enemyName(tc: TextCtx, id: EnemyId): string {
   return name.startsWith("The ") ? name.slice("The ".length) : name;
 }
 
-/** "Goon" -> "Goons". */
+/** "Goon" -> "Goons", "Dead Man" -> "Dead Men", "Committee Lady" -> "Committee Ladies". */
 export function enemyNames(tc: TextCtx, id: EnemyId): string {
-  return `${enemyName(tc, id)}s`;
+  const name = enemyName(tc, id);
+  return name.endsWith("Man") || name.endsWith("man") ? `${name.slice(0, -2)}en` : pluralOf(name);
 }
+
+/** Whether an enemy reads by name alone: an elite, a boss, or anyone whose name is his own. */
+export const goesByName = (def: EnemyDef): boolean => def.named === true || def.role === "elite" || def.role === "boss";
 
 /** "1 Sewer Rat", "2 Sewer Rats"; one enemy named with an article reads "the Peacoat", and one of a kind (an elite or a boss) by name alone: "Big Sal". */
 export function enemyCount(tc: TextCtx, id: EnemyId, n: number): string {
   const def = enemyDef(tc.game.content, id);
   const name = def.name;
-  if (n === 1) return name.startsWith("The ") ? midSentence(name) : def.role === "elite" || def.role === "boss" ? name : `1 ${name}`;
+  if (n === 1) return name.startsWith("The ") ? midSentence(name) : goesByName(def) ? name : `1 ${name}`;
   return `${n} ${enemyNames(tc, id)}`;
 }
 
 /**
- * A named selector as a noun: an elite or a boss is one of a kind and reads by name ("the Ragman", "Big Sal"), any
+ * A named selector as a noun: one of a kind reads by name ("the Ragman", "Big Sal"), any
  * other enemy as `each` of its kind ("each Debtor"), a cast name as itself.
  */
 export function namedPhrase(tc: TextCtx, sel: { readonly enemy: EnemyId; readonly cast?: string }, each: "each" | "every"): string {
   if (sel.cast !== undefined) return sel.cast;
-  const role = enemyDef(tc.game.content, sel.enemy).role;
-  return role === "elite" || role === "boss" ? enemyCount(tc, sel.enemy, 1) : `${each} ${enemyName(tc, sel.enemy)}`;
+  return goesByName(enemyDef(tc.game.content, sel.enemy)) ? enemyCount(tc, sel.enemy, 1) : `${each} ${enemyName(tc, sel.enemy)}`;
 }
 
 /** How a unit selector reads as an object: "the target", "it", "you", "itself", "all enemies", "each Goon". */
@@ -163,29 +171,80 @@ export function eachPhrase(tc: TextCtx, c: Count): string {
     case "differentStatusesOn":
       return `different status on ${c.target.sel === "player" ? "you" : unitPhrase(tc, c.target)}`;
     case "statusStacks": {
-      const name = gameStatusName(tc.game, c.status);
-      return c.target.sel === "player" ? `${name} you have` : c.target.sel === "subject" ? `${name} on it` : `${name} on the target`;
+      const name = `${c.every === undefined ? "" : `${c.every} `}${gameStatusName(tc.game, c.status)}`;
+      return c.target.sel === "player" ? `${name} you have` : c.target.sel === "self" ? `${name} it has` : c.target.sel === "subject" ? `${name} on it` : `${name} on the target`;
     }
     case "filledSteps":
       return "filled step";
+    case "timesPlayed":
+      return `${cardDef(tc.game.content, c.card).name} you've played this ${encounterWord(wordsOf(tc.game))}`;
+    case "stepsLeft":
+      return "step still to fill";
+    case "symbolsOnCase":
+      return "symbol on the case";
+    case "drinksThisEncounter":
+      return `Drink card you've played this ${encounterWord(wordsOf(tc.game))}`;
+    case "dealt":
+      return c.over === true ? "damage left over" : "damage dealt";
+    case "onEnemies":
+      return `${gameStatusName(tc.game, c.status)} on any enemy`;
+    case "quiet":
+      return "enemy not about to attack";
+    case "blows":
+      return "hit coming at you";
+    case "blow":
+      return "damage it is about to do";
+    case "tookFromYou":
+      return "health it took";
+    case "met":
+      return `enemy you've met this ${encounterWord(wordsOf(tc.game))}`;
+    case "inHand":
+      return "other card in your hand";
+    case "deed":
+      return "point of it";
     case "meterFilled":
       return "box of the meter filled";
     case "enemiesNamed":
-      return `${enemyName(tc, c.enemy)} on the board`;
+      return enemyName(tc, c.enemy);
     case "enemies":
-      return "enemy on the board";
+      return "enemy";
+    case "beaten":
+      return c.only === "down" ? "man you've put down here" : "man you've beaten here";
+    case "litWindows":
+      return "lit window";
+    case "topCost":
+      return "energy your next card costs";
+    case "tagged":
+      return "tag";
+    case "taken":
+      return "card of yours he holds";
+    case "aboutToAttack":
+      return "enemy about to attack";
+    case "comingIn":
+      return "enemy coming in next turn";
+    case "turn":
+      return `turn of this ${encounterWord(wordsOf(tc.game))}`;
     case "energy":
       return "energy you have";
     case "playedThisTurn":
       return c.only === "drink" ? "Drink card you played this turn" : "card you played this turn";
     case "pairedInHand":
       return "Paired card in your hand";
+    case "held":
+      return "card you're still holding";
     case "exhausted":
-      return "card Exhausted this encounter";
+      return `card Exhausted this ${c.in === "turn" ? "turn" : encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
-      return "card you have scried this encounter";
+      return `card you have scried this ${encounterWord(wordsOf(tc.game))}`;
+    case "spentThisEncounter":
+      return `card you have spent this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return "point of your spend limit";
+    case "block":
+      return `${blockWord(wordsOf(tc.game))} you have`;
+    // A module that keeps a count words the cards that read it (Mechanic.cardText); this is the count's bare name.
+    case "mech":
+      return c.of;
   }
 }
 
@@ -202,28 +261,79 @@ export function equalPhrase(tc: TextCtx, c: Count): string {
       return `the number of different statuses on ${c.target.sel === "player" ? "you" : unitPhrase(tc, c.target)}`;
     case "statusStacks": {
       const name = gameStatusName(tc.game, c.status);
-      return c.target.sel === "player" ? `your ${name}` : c.target.sel === "subject" ? `its ${name}` : `the target's ${name}`;
+      const whose = c.target.sel === "player" ? `your ${name}` : c.target.sel === "subject" || c.target.sel === "self" ? `its ${name}` : `the target's ${name}`;
+      return c.every === undefined ? whose : `1 for each ${c.every} of ${whose}`;
     }
     case "filledSteps":
       return "the number of filled steps";
+    case "timesPlayed":
+      return `how often you've played ${cardDef(tc.game.content, c.card).name} this ${encounterWord(wordsOf(tc.game))}`;
+    case "stepsLeft":
+      return "the number of steps still to fill";
+    case "symbolsOnCase":
+      return "the number of symbols on the case";
+    case "drinksThisEncounter":
+      return `the number of Drink cards you've played this ${encounterWord(wordsOf(tc.game))}`;
+    case "dealt":
+      return c.over === true ? "what was left over" : "the damage dealt";
+    case "onEnemies":
+      return `all the ${gameStatusName(tc.game, c.status)} on enemies`;
+    case "quiet":
+      return "the number of enemies not about to attack";
+    case "blows":
+      return "the number of hits coming at you";
+    case "blow":
+      return "what the target is about to do to you";
+    case "tookFromYou":
+      return "the health it took";
+    case "met":
+      return `the number of enemies you've met this ${encounterWord(wordsOf(tc.game))}`;
+    case "inHand":
+      return "the number of other cards in your hand";
+    case "deed":
+      return "what it came to";
     case "meterFilled":
       return "the number of the meter's boxes filled";
     case "enemiesNamed":
-      return `the number of ${enemyNames(tc, c.enemy)} on the board`;
+      return `the number of ${enemyNames(tc, c.enemy)}`;
     case "enemies":
-      return "the number of enemies on the board";
+      return "the number of enemies";
+    case "beaten":
+      return c.only === "down" ? "the number of men you've put down here" : "the number of men you've beaten here";
+    case "litWindows":
+      return "the number of lit windows";
+    case "topCost":
+      return "what your next card costs";
+    case "tagged":
+      return "the number of relics he has tagged";
+    case "taken":
+      return "the number of your cards he holds";
+    case "aboutToAttack":
+      return "the number of enemies about to attack";
+    case "comingIn":
+      return "the number of enemies coming in next turn";
+    case "turn":
+      return `the number of turns this ${encounterWord(wordsOf(tc.game))} has taken`;
     case "energy":
       return "your energy";
     case "playedThisTurn":
       return c.only === "drink" ? "the number of Drink cards you played this turn" : "the number of cards you played this turn";
     case "pairedInHand":
       return "the number of Paired cards in your hand";
+    case "held":
+      return "the number of cards you're still holding";
     case "exhausted":
-      return "the number of cards Exhausted this encounter";
+      return `the number of cards Exhausted this ${c.in === "turn" ? "turn" : encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
-      return "the number of cards you have scried this encounter";
+      return `the number of cards you have scried this ${encounterWord(wordsOf(tc.game))}`;
+    case "spentThisEncounter":
+      return `the number of cards you have spent this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return "your spend limit";
+    case "block":
+      return `your ${blockWord(wordsOf(tc.game))}`;
+    case "mech":
+      return c.of;
   }
 }
 
@@ -241,8 +351,16 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if your window holds ${n} ${more} cards`;
     case "drunk":
       return `if your Drunk is ${n} ${less}`;
+    case "comingIn":
+      return `if ${n} ${more} enemies are coming in next turn`;
+    case "turn":
+      return `if it is turn ${n} ${atLeast ? "or later" : "or sooner"}`;
     case "energy":
       return `if you have ${n} ${less} energy`;
+    case "block":
+      return `if you have ${n} ${less} ${blockWord(wordsOf(tc.game))}`;
+    case "mech":
+      return `if ${c.of} is ${n} ${less}`;
     case "playedThisTurn":
       // V2's drink filter (2026-12-03, Breath Mints): "if you played no Drink card this turn".
       if (c.only === "drink") return !atLeast && n === 0 ? "if you played no Drink card this turn" : `if you played ${n} ${more} Drink cards this turn`;
@@ -250,24 +368,69 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "statusStacks": {
       const name = gameStatusName(tc.game, c.status);
       if (c.target.sel === "player") return `if you have ${n} ${more} ${name}`;
-      return `if ${c.target.sel === "subject" ? "it" : "the target"} has ${n} ${more} ${name}`;
+      return `if ${c.target.sel === "subject" || c.target.sel === "self" ? "it" : "the target"} has ${n} ${more} ${name}`;
     }
     case "enemies":
-      return `if ${n} ${more} enemies are on the board`;
+      return !atLeast && n === 1 ? "if there is only one enemy" : `if there are ${n} ${more} enemies`;
+    case "beaten":
+      return c.only === "down" && !atLeast && n === 0 ? "if you've put nobody down" : `if you've beaten ${n} ${more} men here`;
+    case "litWindows":
+      return `if ${n} ${more} windows are lit`;
+    case "topCost":
+      return `if your next card costs ${n} ${more}`;
+    case "tagged":
+      return `if ${n} ${more} of your relics are tagged`;
+    case "taken":
+      return `if he holds ${n} ${more} of your cards`;
+    case "aboutToAttack":
+      return atLeast && n === 1 ? "if an enemy is about to attack" : !atLeast && n === 0 ? "if no enemy is about to attack" : `if ${n} ${more} enemies are about to attack`;
     case "enemiesNamed":
-      return `if ${n} ${more} ${enemyNames(tc, c.enemy)} are on the board`;
+      // A person with a name of his own is there or he is not: "if Mr. Osgood is standing".
+      if (goesByName(enemyDef(tc.game.content, c.enemy)) && n === (atLeast ? 1 : 0)) return `if ${enemyCount(tc, c.enemy, 1)} is ${atLeast ? "" : "not "}standing`;
+      if (n === (atLeast ? 1 : 0)) return `if there is ${atLeast ? "still a" : "no"} ${enemyName(tc, c.enemy)}`;
+      return `if there are ${n} ${more} ${enemyNames(tc, c.enemy)}`;
     case "pairedInHand":
       return `if ${n} ${more} cards in your hand are Paired`;
+    case "held":
+      return `if you're still holding ${n} ${more} cards`;
     case "exhausted":
-      return `if ${n} ${more} cards are Exhausted this encounter`;
+      return `if ${n} ${more} cards are Exhausted this ${c.in === "turn" ? "turn" : encounterWord(wordsOf(tc.game))}`;
     case "scriedThisEncounter":
-      return `if you have scried ${n} ${more} cards this encounter`;
+      return `if you have scried ${n} ${more} cards this ${encounterWord(wordsOf(tc.game))}`;
+    case "spentThisEncounter":
+      return `if you have spent ${n} ${more} cards this ${encounterWord(wordsOf(tc.game))}`;
     case "spendLimit":
       return `if your spend limit is ${n} ${less}`;
     case "filledSteps":
       return `if ${n} ${more} steps are filled`;
+    case "timesPlayed":
+      return `if you've played ${cardDef(tc.game.content, c.card).name} ${n} ${more} times this ${encounterWord(wordsOf(tc.game))}`;
+    case "stepsLeft":
+      return !atLeast && n === 1 ? "if only 1 step is still to fill" : `if ${n} ${more} steps are still to fill`;
+    case "symbolsOnCase":
+      return `if ${n} ${more} symbols are on the case`;
+    case "drinksThisEncounter":
+      return `if you've played ${n} ${more} Drink cards this ${encounterWord(wordsOf(tc.game))}`;
+    case "dealt":
+      return `if ${n} ${less} damage was ${c.over === true ? "left over" : "dealt"}`;
+    case "onEnemies":
+      return `if enemies have ${n} ${more} ${gameStatusName(tc.game, c.status)} between them`;
+    case "quiet":
+      return `if ${n} ${more} enemies are not about to attack`;
+    case "blows":
+      return `if ${n} ${more} hits are coming at you`;
+    case "blow":
+      return `if it is about to do ${n} ${more} damage to you`;
+    case "tookFromYou":
+      return atLeast && n === 1 ? `if it gets through your ${blockWord(wordsOf(tc.game))}` : `if it took ${n} ${less} health`;
+    case "met":
+      return `if you've met ${n} ${more} enemies this ${encounterWord(wordsOf(tc.game))}`;
+    case "inHand":
+      return `if you hold ${n} ${more} other cards`;
+    case "deed":
+      return `if it came to ${n} ${more}`;
     case "meterFilled":
-      return `if ${n} ${more} of the meter's boxes are filled`;
+      return c.page === true ? `if you owe ${n} ${more}` : `if ${n} ${more} of the meter's boxes are filled`;
     case "differentStatusesOn":
       return `if ${c.target.sel === "player" ? "you have" : `${unitPhrase(tc, c.target)} has`} ${n} ${more} different statuses`;
     case "differentSymbols": {
@@ -280,17 +443,46 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
 
 /**
  * V10: how many times a hit lands, after its amount: "" once, "twice",
- * "3 times"; a count reads "once for each <this>" outside combat and, in it,
- * the number it comes to, or its words at 0 (countedShown).
+ * "3 times"; a count reads "once for each <this>", or ", and again for each
+ * <this>" after a hit it always has, outside combat and, in it, the number it
+ * comes to, or its words at 0 (countedShown), and in the hand both: "3 times
+ * (once for each turn of this encounter)".
  */
 export function hitsPhrase(tc: TextCtx, hits: Amount): string {
   if (typeof hits === "number") return hits === 1 ? "" : times(hits);
   const shown = countedShown(tc, hits);
-  if (shown !== null) return shown === 1 ? "" : times(shown);
-  const { base, per, of } = hits;
-  const each = per === 1 ? `once for each ${eachPhrase(tc, of)}` : `${per} times for each ${eachPhrase(tc, of)}`;
-  return base === 0 ? each : `${times(base)}, plus ${each}`;
+  return shown === null ? hitsRule(tc, hits) : words(shown === 1 ? "" : times(shown), besideHits(tc, hits));
 }
+
+/** How a count of hits is worked out: "once for each turn of this encounter"; after a hit it always has, ", and again for each filled step", "twice, and again for each filled step". */
+function hitsRule(tc: TextCtx, hits: Exclude<Amount, number>): string {
+  const { base, per, of } = hits;
+  if (base === 0) return `${times(per)} for each ${eachPhrase(tc, of)}`;
+  return `${base === 1 ? "" : times(base)}, and ${per === 1 ? "again" : `${times(per)} more`} for each ${eachPhrase(tc, of)}`;
+}
+
+/** The rule of a counted number of hits in brackets, to stand beside it on a card in your hand; nothing anywhere else. */
+export function besideHits(tc: TextCtx, hits: Amount): string {
+  if (tc.inHand !== true || typeof hits === "number") return "";
+  return `(${hits.base === 1 ? "once" : ""}${hitsRule(tc, hits)})`;
+}
+
+/** The rule of a counted amount in brackets, to stand beside its number on a card in your hand; nothing anywhere else. */
+export function besideAmount(tc: TextCtx, amount: Amount): string {
+  if (tc.inHand !== true || typeof amount === "number") return "";
+  const { base, per, of } = amount;
+  if (equals(amount)) return `(equal to ${equalPhrase(tc, of)})`;
+  return `(${base === 0 ? "" : `${base}, ${per < 0 ? "minus" : "plus"} `}${Math.abs(per)} for each ${eachPhrase(tc, of)})`;
+}
+
+/** What is a height and not things you count off: Grit, Block, Drunk, energy. */
+const HEIGHTS: ReadonlySet<Count["count"]> = new Set(["statusStacks", "block", "drunk", "energy", "spendLimit", "topCost", "deed", "meterFilled", "dealt", "blow", "tookFromYou", "onEnemies", "mech"]);
+
+/** Whether an amount is said as "equal to" its count. Things are counted off one by one, as you would aloud: "draw 1 card for each enemy about to attack". */
+const equals = ({ base, per, of }: Exclude<Amount, number>): boolean => base === 0 && per === 1 && HEIGHTS.has(of.count);
+
+/** Whether an amount reads "Exposed equal to the target's Shaken" here, its words and not its number. */
+export const saysEqual = (tc: TextCtx, amount: Amount): boolean => typeof amount !== "number" && equals(amount) && countedShown(tc, amount) === null;
 
 /**
  * The number an amount comes to now, when the text is shown in combat and the
@@ -302,7 +494,7 @@ export function shownAmount(tc: TextCtx, amount: Amount): number | null {
   const combat = tc.combat;
   if (combat === null || combat.countsUnknown === true) return null;
   const of = amount.of;
-  if ((of.count === "differentStatusesOn" || of.count === "statusStacks") && selectUnits(combat.es, of.target, combat.ctx).length === 0) return null;
+  if ((of.count === "differentStatusesOn" || of.count === "statusStacks" || of.count === "blow") && selectUnits(combat.es, of.target, combat.ctx).length === 0) return null;
   return evalAmount(combat.es, amount, combat.ctx);
 }
 
@@ -323,13 +515,14 @@ function countedShown(tc: TextCtx, amount: Exclude<Amount, number>): number | nu
  * your window", "4 damage, plus 4 for each different status on the target",
  * "Grit equal to your Drunk". `noun` takes the count: (n) => "card"/"cards".
  * `fix` turns a known number into the shown number (computeHit for damage).
- * `after` goes right after the noun: "2 damage to you".
+ * `after` goes right after the noun: "2 damage to you". In the hand the number
+ * comes first and its rule beside it: "9 damage (3 for each card in your window)".
  */
 export function quantity(
   tc: TextCtx,
   amount: Amount,
   noun: (n: number) => string,
-  opts: { readonly fix?: (n: number) => number; readonly after?: string } = {},
+  opts: { readonly fix?: (n: number) => number; readonly after?: string; /** What it counts out is things too: "1 card for each Drunk you have". */ readonly things?: true } = {},
 ): string {
   const after = opts.after ?? "";
   const known = (shown: number) => {
@@ -337,16 +530,18 @@ export function quantity(
     return words(`${n}`, noun(n), after);
   };
   if (typeof amount === "number") return known(amount);
-  const shown = countedShown(tc, amount);
-  if (shown !== null) return known(shown);
+  // At 0 the words say what the card waits on (countedShown), unless the number shown is not 0: an attack's Grit on a
+  // count of 0 (the doubled pool's review, 2026-12-20: Stiff-Arm at 0 Block and 5 Grit read its words and dealt 5).
+  const shown = shownAmount(tc, amount);
+  if (shown !== null && (shown !== 0 || (opts.fix !== undefined && opts.fix(0) !== 0))) return words(known(shown), besideAmount(tc, amount));
   const { base, per, of } = amount;
-  if (base === 0 && per === 1) return words(noun(2), after, "equal to", equalPhrase(tc, of));
+  if (equals(amount) && opts.things !== true) return words(noun(2), after, "equal to", equalPhrase(tc, of));
   if (base === 0) return words(`${per}`, noun(per), after, "for each", eachPhrase(tc, of));
   const more = per < 0 ? `minus ${-per}` : `plus ${per}`;
   return `${words(`${base}`, noun(base), after)}, ${more} for each ${eachPhrase(tc, of)}`;
 }
 
-/** Joins the non-empty parts with spaces. */
+/** Joins the non-empty parts with spaces; a part that opens with a comma sits against the one before it. */
 export function words(...parts: readonly string[]): string {
-  return parts.filter((p) => p !== "").join(" ");
+  return parts.filter((p) => p !== "").join(" ").replaceAll(" ,", ",");
 }

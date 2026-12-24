@@ -1,0 +1,25 @@
+{
+  "seed": 1922,
+  "later": "Do anything else you like, then end your turn.",
+  "steps": [
+    { "say": "Drag a monster onto the table, because only monsters attack.", "do": { "kind": "summon" } },
+    { "say": "Drag up the lit spell, and your warriors grow stronger.", "do": { "kind": "play", "card": "The A. Forces" }, "or": [{ "kind": "play" }] },
+    { "say": "You can summon only once a turn, so end your turn.", "do": { "kind": "end" }, "if": { "you.done": true },
+      "else": [
+        { "say": "Lay your trap face-down, and you can use it in their turn.", "do": { "kind": "set", "card": "you.can_lay" } },
+        { "say": "Summon a monster too, because you may summon once a turn.", "do": { "kind": "summon" } }
+      ] },
+    { "say": "The way is free, so drag your monster onto their life points.", "do": { "kind": "attack", "card": "you.striker", "at": "foe" }, "or": [{ "kind": "attack" }], "if": { "you.can_summon": false },
+      "else": [
+        { "say": "Drag your monster onto theirs, and the weaker one is destroyed.", "do": { "kind": "attack", "card": "you.striker", "at": "foe.prey" }, "if": { "you.can_summon": false } },
+        { "say": "Summon before you attack, because a summon ends your attacks.", "do": { "kind": "summon" } }
+      ] },
+    { "say": "Touch their face-down card, because a right guess destroys it.", "do": { "kind": "guess" } }
+  ],
+  "else": [
+    { "say": "Take the monster you want to summon next.", "do": { "kind": "pick" }, "if": { "asks.what": "take" } },
+    { "say": "You can keep six cards, so throw away the one you need least.", "do": { "kind": "pick" }, "if": { "asks.what": "limit" } },
+    { "say": "Choose one of them.", "do": { "kind": "pick" } },
+    { "say": "Your card can answer this, so use it or let it happen.", "do": { "kind": ["answer", "pass"] } }
+  ]
+}

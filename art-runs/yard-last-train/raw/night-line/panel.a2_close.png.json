@@ -1,0 +1,32 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/panel.a2_close.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows the Devil, a very tall gentleman, here in a new long black frock coat over his waistcoat, the second shows the locomotive, the third shows the two old oxen, each with half of one yoke, and a wheel of the Company Town, the fourth shows the spotted cow in the open cab, and the Company Town, a town on great wheels. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nSide-on at night on the pale slag flats under an iron-blue sky full of white steam. At the right of the picture the Company Town, a whole town of sheds and chimneys on great iron wheels, has sat down in the slag like a tired animal, its furnaces going dark. Oxen climb out of its great wheels and walk toward the train. In front, a long slate-blue steam locomotive with raspberry-pink driving wheels and its cars run toward screen-left, a small brown-and-white spotted cow standing in its open cab; on the flat deck of the last car two old oxen stand side by side, one brown and one thin and grey, each with half of one broken wooden yoke on his neck. On a low ridge on the horizon, a very tall gentleman sits a huge charcoal horse, watching without a word, in a new long black frock coat of deep charcoal slate open over a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat; his long shadow reaches all the way down the slag to the line. He and his horse are small enough to stand whole in the middle of the picture's height, his hat well below the top: the top fifth of the picture is only sky and steam, and the train's rails lie no lower than four fifths of the way down, with open slag under them.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.engine.idle.png",
+   "sha256": "a38dd798629b04d468e435007778d19066d1356ab7bd6b65985d2f63dcc49772"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.villain.idle.png",
+   "sha256": "94c1fae297f9734f0d4b11fee0e0b71bf840f74d63d2f9b1a339308d887f787e"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/panel.a2_late.png",
+   "sha256": "7f30b8f7baac1ce88a7f53b9c68ed9b6572cdd90cc02d10c409885ed82c8c9ff"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/panel.a2_open.png",
+   "sha256": "b75ba35f4e661ab658bd4a35956c1cd6ed773198984aad083eec0e5ca04cc4a6"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "1200788224616c90f56c91f8099afd3cf91514703c66d34808571609b56c6a5f",
+ "generation_id": "ca71ed69-649f-4760-a3ba-b8ecd04f3ae2",
+ "session_rollout": "~/.codex/sessions/2026/12/22/rollout-2026-12-22T02-53-13-01a29d2b-5534-70d0-af79-199817d6ea85.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a29d2b-5534-70d0-af79-199817d6ea85/exec-5a5fcf1d-3d10-4b71-9a36-5d6802570f7a.png",
+ "wall_seconds": 449.2,
+ "tool_seconds": 323.8
+}

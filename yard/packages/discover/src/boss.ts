@@ -253,13 +253,18 @@ function labFights(game: Game, spec: BotSpec, difficulty: Difficulty, caseId: st
   for (let k = 0; k < n; k++) {
     const base = fightStart(game, start.build, { case: caseId, difficulty, hp: start.hp * BOSS_LAB_HEALTH }, 7_000_000 + k);
     const state = flags.length === 0 ? base : encounterState(game, { caseId: caseId as CaseId, difficulty, soured: false, deck: start.build.deck.map(([card, upgraded]) => ({ card: card as CardId, upgraded })), relics: [], flags: flags as FlagId[], hp: start.hp * BOSS_LAB_HEALTH }, 7_000_000 + k);
-    const book = new BossBook(game, { seed: 7_000_000 + k, day: 0, shuffle: k });
-    book.openOn(state);
-    bot.reset();
-    playRead(game, state, bot, book);
-    for (const f of book.fights("player", route)) out.push(f.fight);
+    out.push(...fightRead(game, state, bot, route, k).map((f) => f.fight));
   }
   return out;
+}
+
+/** A fight played on from `state`, as it stands, to its end, and read for the boss. */
+export function fightRead(game: Game, state: GameState, bot: Bot, route = "", shuffle = 0): { readonly case: string; readonly fight: BossFight }[] {
+  const book = new BossBook(game, { seed: state.run.seed, day: 0, shuffle });
+  book.openOn(state);
+  bot.reset();
+  playRead(game, state, bot, book);
+  return book.fights("player", route);
 }
 
 /** One board's fight read for the boss reading, the deck it was met with kept for its route. */
@@ -396,7 +401,7 @@ function kindOf(t: BossTurn, read: TurnRead): string {
   return "answered (bare it took health, a card or money)";
 }
 
-export function judgeBoss(m: BossMeasured, line: BossLine): readonly BossRead[] {
+export function judgeBoss(m: Pick<BossMeasured, "cases">, line: BossLine): readonly BossRead[] {
   return m.cases.map((c) => {
     const read = (fs: readonly BossFight[]) => fs.map((f) => ({ f, reads: turnReads(f.foe, line.dueWithin) }));
     const after = (rs: ReturnType<typeof read>) => rs.flatMap((r) => r.f.foe.map((t, i) => ({ t, read: r.reads[i]! })).filter((x) => x.t.turn > line.setup && x.read !== "none"));

@@ -70,7 +70,9 @@ for g in games:
     base = f"/roguelike/{gid}/"
     try:
         page = get(base).decode()
-        scripts = re.findall(r'src="\./(assets/[^"]+\.js)"', page)
+        # A page starts its script by a tag of its own, or, since the still first picture (23 December 2026), names it in
+        # a preload link and starts it once that picture stands (data-early-script).
+        scripts = re.findall(r'<(?:script|link [^>]*data-early-script)\b[^>]*?(?:src|href)="\./(assets/[^"]+\.js)"', page)
         if not scripts:
             say("FAIL", f"{gid}: {base} is not the game's page (its published build is not whole?)")
             continue

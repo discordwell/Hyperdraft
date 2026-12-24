@@ -1,19 +1,31 @@
 import { useEffect, useRef } from 'react';
 import { slug } from '../../kit/Inspect';
+import { toReader } from '../../kit/sides';
 import { defineGame } from '../../module';
-import { Bits, Picture, Sign } from './art';
-import { beat, tell } from './beats';
-import type { Kind, McBoard } from './board';
+import { Bits, Picture, Sign, ahead, landOf, picture } from './art';
+import { beat, goesOn, tell } from './beats';
+import { MOBS, STUFFS, bare, dies, type Kind, type McBoard, type McCard } from './board';
+import { Ending } from './Ending';
 import { Face } from './Face';
-import { isPhone } from './scene/places';
+import { isPhone, isSmall } from './scene/places';
 import { SKY, paintSky } from './scene/sky.js';
 import { prepare } from './scene/stage';
+import { usesOf, withSigns } from './signs';
 import { World } from './World';
 import words from './words.json';
+import lesson from './lesson.json';
 import './minecraft.css';
+import './read.css';
+import './lesson.css';
 
 const KINDS: Record<Kind, string> = { folk: 'Folk', monster: 'Monster', block: 'Block', building: 'Building', gear: 'Gear', event: 'Event', player: 'Player' };
 const COMES: Partial<Record<string, string>> = { light: 'comes into the light', dark: 'comes into the dark' }; // where it comes into both, its text says so
+
+/** What the plate under a card in the world says, and first of all of it: the sign in the blade's place, and its numbers. */
+const plateOf = (card: McCard): (string | null)[] => [
+  card.frozen ? 'Frozen' : card.tired ? 'Tired' : null,
+  bare(card) ? null : `${MOBS.has(card.kind) ? `Attack ${card.attack}, health` : 'Health'} ${card.health} of ${card.max_health}`,
+];
 
 /** Who stands behind the figure on a deck's picture. */
 const COMPANY: Record<string, [string, string]> = {
@@ -21,11 +33,17 @@ const COMPANY: Record<string, [string, string]> = {
   miner: ['Ender Dragon', 'stuff diamond'],
   raider: ['Ravager', 'Creeper'],
   compleated: ['Vorinclex, Voice of Hunger', 'Phyrexian Walker'],
-  horrors: ['The Old Watcher', 'Cave Dweller'],
+  horrors: ['Lost Soul', 'Cave Dweller'],
 };
 
-/** Behind the door: a morning in this world. */
-function Morning() {
+/** What the first moment of a match shows, whatever is dealt: the land, what you own and can craft, and the two first pages. */
+const FIRST = (phone: boolean) => [
+  landOf(phone),
+  ...[...STUFFS.map((s) => `stuff ${s}`), 'Torch', 'Wall', 'Iron Sword', 'Bed', 'figure miner', 'figure raider foe', 'Zombie', 'Creeper'].map(picture),
+];
+
+/** Behind the door: a morning in this world. While a deck is being chosen, what its cards show is fetched. */
+function Morning({ you, foe }: { you: string; foe: string }) {
   const own = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const paint = () => {
@@ -35,9 +53,14 @@ function Morning() {
     };
     paint();
     prepare(isPhone(window.innerWidth));
+    ahead(FIRST(isPhone(window.innerWidth)));
     window.addEventListener('resize', paint);
     return () => window.removeEventListener('resize', paint);
   }, []);
+  useEffect(() => {
+    const timer = setTimeout(() => ahead([you, foe].flatMap((deck) => (words.decks as Record<string, string[]>)[deck] ?? []).map(picture)), 600); // the door itself comes first
+    return () => clearTimeout(timer);
+  }, [you, foe]);
   return <canvas ref={own} className="mc-door" />;
 }
 
@@ -76,36 +99,47 @@ function Night() {
 export default defineGame<McBoard>({
   id: 'minecraft',
   name: 'Minecraft',
-  line: 'Dig by day, hold your base by night.',
+  line: 'Dig for materials, build, and send your mobs at their base. At night, monsters can come onto any square you left dark.',
   theme: {
     '--t-ground': '#d9ecec', '--t-ink': '#231a33', '--t-panel': '#fff6df', '--t-panel-ink': '#231a33', '--t-accent': '#2c7a45', '--t-accent-ink': '#fffaf0',
     '--t-can': '#ffd45a', '--t-aim': '#e23245', '--t-good': '#1f8f4d', '--t-bad': '#c3203a', '--t-display': "Blockhand, 'Geist', sans-serif", '--t-radius': '3px', '--t-card-w': '124px',
   },
+  drifts: 'heavy', // a block
   Board: World,
   Face,
+  Ending,
   Picture: Morning,
   DeckFace: ({ deck }) => <span className="mc-deck" data-deck={deck.id}>{COMPANY[deck.id]?.map((of) => <Picture key={of} of={of} className="mc-company" />)}<Picture of={`figure ${deck.id}`} /></span>,
-  terms: words.keywords,
+  terms: { ...words.keywords, Tired: words.spoken.Tired, Frozen: words.spoken.Frozen },
+  says: (_, where) => (where === 'hand' && !isSmall() ? ['name'] : []),
   spoken: words.spoken,
+  plain: ['Bed', 'Folk', 'Monster', 'Mob', 'Guard', 'Dark', 'Block', 'Building', 'Gear', 'Graveyard'],
   wiki: true,
+  signs: withSigns,
+  uses: ({ name }) => usesOf(name),
   about: (card) => ({
-    text: card.says,
+    text: toReader({ text: card.says || (card.keywords.includes('Bed') ? words.keywords.Bed : ''), across: card.across }),
     line: [
-      KINDS[card.kind], /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : COMES[card.comes ?? ''],
+      ...(card.side ? plateOf(card) : []), KINDS[card.kind], bare(card) ? null : /block|building/.test(card.kind) ? 'takes strikes for what is behind it' : card.side ? null : COMES[card.comes ?? ''],
       card.kind === 'folk' && card.comes === 'light' && card.keywords.includes('Worker') ? 'works in the light' : null,
     ].filter(Boolean).join(' · '),
-    terms: card.keywords,
+    terms: [...(card.frozen ? ['Frozen'] : card.tired ? ['Tired'] : []), ...card.keywords.filter((k) => k !== 'Bed')],
     wiki: `card-src-cards-minecraft-world-${slug(card.name)}`,
   }),
-  reminder: 'Monsters come where it is dark and empty',
   calmDeck: true,
+  emptyDeck: 'An empty deck costs you nothing: you draw no more, that is all.',
+  ends: (steps) => (steps[steps.length - 1]?.label === 'conceded' ? 500 : 1000), // they fall and jump (`Stage.fell`)
   intro: [
-    { title: 'You stand in it yourself', text: 'Once a turn, pick yourself up. Put down on the forest, you bring home wood. Put down on their wall, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },
-    { title: 'Then night falls', text: 'Monsters can come onto any square that is dark and empty, inside your base too. Light a torch, or build there. They are after your Bed: it is your second life.', picture: <Night /> },
+    { title: 'You are a figure on the board', text: 'Once a turn, drag yourself somewhere. In the forest you get wood. On a mob or a wall of theirs, you strike it. Out there they can strike you too, until your next turn.', picture: <Day /> },
+    { title: 'At night, monsters come', text: 'At night they can put a monster on any dark, empty square of your base. A torch lights the squares around it. When your health is gone you wake up in your Bed, once. Without a Bed you have lost.', picture: <Night /> },
   ],
+  // Whom a Skinwalker becomes, where a Wall goes up: Undo takes it back. A finger sees first what comes of it.
+  atOnce: (move, { asked }, touch) => !touch && !move.chance && asked?.seat === 'you',
   beat,
+  goesOn,
+  lesson,
   tell,
   banner: (board) => (board.clock.turns_until_next === 1 && board.clock.now === 'day' ? 'Your turn. Night is next' : 'Your turn'),
   cause: (over) => (/oil/.test(over.cause) ? (over.won ? 'They are compleated' : 'You are compleated') : over.won ? 'They fell, with no Bed to wake in' : 'You fell, with no Bed to wake in'),
-  dies: (from, to) => /mobs|base/.test(from) && (to === null || /graveyard/.test(to)),
+  dies,
 });

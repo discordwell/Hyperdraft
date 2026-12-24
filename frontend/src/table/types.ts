@@ -1,5 +1,4 @@
 /** What the server's table says (`src/server/routes/table.py`). One shape, `Page`, answers every request. */
-import type { Sound } from './sound';
 
 export type Who = 'you' | 'foe';
 
@@ -12,6 +11,8 @@ export const isUnsure = (v: unknown): v is Unsure => typeof v === 'object' && v 
 /** Every game's board has the two sides and its cards by id; the rest is the game's own (`src/table/games/<id>.py`). */
 export interface Board {
   turn: number;
+  /** Whose turn it is, in a game where the other side may answer in it. */
+  active?: Who | null;
   you: Record<string, unknown>;
   foe: Record<string, unknown>;
   cards: Record<string, { name: string } & Record<string, unknown>>;
@@ -51,6 +52,10 @@ export type Beat = {
   set?: Record<string, unknown>;
   /** A card held up with its words while this beat lasts. The source of a beat of kind `trap`, `spring` or `secret` is, by itself. */
   shows?: string;
+  /** The card it shows is only seen, not read: it takes the time of `lasts`, whatever its words are. */
+  glance?: boolean;
+  /** What the played card is for where that is none of the things: a key of `el`. Held up, it goes on toward there. */
+  toward?: string;
   /** How long it stays, against the others: 2 is twice as long. */
   lasts?: number;
   /** What is used in this step does it before everybody's eyes: its card is held up only while it has words nobody has read. */
@@ -61,14 +66,14 @@ export type Beat = {
    * Default: made of the names and numbers above. Null: the step's own line has said it. */
   says?: string | null;
   by?: Who;
-  /** Which of the nine sounds it makes; null for none. Default: what its numbers say (`heard.ts`). */
-  sound?: Sound | null;
+  /** The voice it is heard with (`audio/types.ts`); null for none. Default: what its numbers say (`heard.ts`). */
+  sound?: string | null;
 } & Record<string, unknown>;
 
 export interface Step<B extends Board = Board> {
   n: number;
   by: Who | null;
-  /** The move's kind, or the table's own: `deal`, `undo`, `fault`, `over`. */
+  /** The move's kind, `alone` for one that nobody chose, or the table's own: `deal`, `undo`, `fault`, `over`. */
   kind: string;
   label: string;
   source: string | null;
@@ -91,9 +96,14 @@ export type Level = 'regular' | 'hard';
 export const LEVEL_WORDS: Readonly<Record<Level, string>> = { regular: 'Regular', hard: 'Hard' };
 
 /** The seat of an AI from outside. `code` lets it in; `name` is null until it has sat down. */
-export interface Guest {
+export interface Guest extends Visitor {
   side: Who;
-  code: string;
+}
+
+/** A person's own AI in a seat of theirs, at a match or at a draft. */
+export interface Visitor {
+  /** What opens the seat; told until somebody sits in it. */
+  code: string | null;
   name: string | null;
   /** Heard from in the last two minutes. */
   here: boolean;
@@ -151,5 +161,7 @@ export interface OpenMatch {
   level?: Level;
   /** The side an AI from outside plays; with `you`, the page watches it. */
   guest?: Who;
+  /** The deal; without one, chance. A lesson is given in a deal of its own. */
+  seed?: number;
   options?: Record<string, unknown>;
 }

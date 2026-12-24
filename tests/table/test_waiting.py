@@ -13,24 +13,27 @@ from src.table import store
 from tests.table.test_match import begin
 
 
-@pytest.mark.parametrize("saved", [True, False])
-async def test_a_person_waiting_while_the_opponents_last_move_is_saved_gets_the_move_at_once(saved, monkeypatch):
+@pytest.mark.parametrize("failure", [None, OSError("the disk is full"), TypeError("this cannot be written")])
+async def test_a_person_waiting_while_the_opponents_last_move_is_saved_gets_the_move_at_once(failure, monkeypatch):
     """The steps were all told before the wait began, so no step ends it: it used to run out, 25 seconds, at the end
     of an opponent's turn. It did so again when that save failed (2026-12-22)."""
     match = begin("hearthstone", 3)
     while match.turn_of != "foe":
         match.act(next(a.id for a in reversed(match.legal()) if not a.disabled_reason))
 
-    def save(*_) -> None:
+    def save(*_):
+        now = match.now
         time.sleep(0.4)
-        if not saved:
-            raise OSError("the disk is full")
+        if failure:
+            raise failure
+        return now
     monkeypatch.setattr(store, "save", save)
     seated = table._seated[match.id] = table.Seated(match)
     try:
         seated.drive()
-        while match.turn_of == "foe":
-            await asyncio.sleep(0.01)
+        async with asyncio.timeout(60):
+            while match.turn_of == "foe":
+                await asyncio.sleep(0.01)
         assert seated.thinking  # its last move is made and is being saved
         started = time.monotonic()
         page = await table.look(match.id, since=len(match.steps) - 1, wait=20)
@@ -38,6 +41,32 @@ async def test_a_person_waiting_while_the_opponents_last_move_is_saved_gets_the_
         assert page["turn"] == "you" and page["moves"]
     finally:
         del table._seated[match.id]
+
+
+@pytest.mark.parametrize("breaks", [1, 99])
+async def test_a_bots_turn_that_breaks_goes_on_or_the_person_is_told(breaks, monkeypatch, tmp_path):
+    """The bot's task ended in the log and the page waited for ever (2026-12-22)."""
+    monkeypatch.setattr(store, "FOLDER", tmp_path)
+    match, left = begin("hearthstone", 3), [breaks]
+    while match.turn_of != "foe":
+        match.act(next(a.id for a in reversed(match.legal()) if not a.disabled_reason))
+    step = match.foe_step
+
+    def foe_step():
+        if left[0]:
+            left[0] -= 1
+            raise RuntimeError("no thought came")
+        return step()
+    monkeypatch.setattr(match, "foe_step", foe_step)
+    seated = table._seated[match.id] = table.Seated(match)
+    try:
+        seated.drive()
+        async with asyncio.timeout(60):
+            while (page := await table.look(match.id, since=len(match.steps) - 1, wait=5))["turn"] == "foe":
+                pass
+    finally:
+        del table._seated[match.id]
+    assert page["over"]["broke"] if breaks > 1 else page["turn"] == "you" and page["moves"]
 
 
 @pytest.mark.parametrize("a_play_out, weighed", [(0.05, True), (30.0, False)])

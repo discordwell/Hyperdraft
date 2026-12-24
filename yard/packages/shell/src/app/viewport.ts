@@ -24,59 +24,21 @@
 
 import { useSyncExternalStore } from "react";
 import type { Insets } from "../layout/screens.ts";
-import { NO_INSETS } from "../layout/screens.ts";
+import type { Viewport } from "./window.ts";
+import { insetProbe, readWindow } from "./window.ts";
 
-export type Viewport = {
-  readonly w: number;
-  readonly h: number;
-  readonly dpr: number;
-  /** The safe-area insets in CSS px: zero on a desk's screen and wherever the page is not drawn under the device's own parts. */
-  readonly insets: Insets;
-  /** Held upright (taller than wide). */
-  readonly upright: boolean;
-};
+export type { Viewport };
 
 const listeners = new Set<() => void>();
 let current: Viewport | null = null;
 let queued = false;
 let stopWatching: (() => void) | null = null;
-let probe: HTMLElement | null = null;
 
 /** A turn's size may come late on iOS: read again this long after it. */
 const TURN_SETTLE_MS = 300;
 
-/** The probe padded by the safe-area insets (made once, outside React's tree). */
-function insetProbe(): HTMLElement | null {
-  if (probe !== null && probe.isConnected) return probe;
-  if (typeof document === "undefined" || document.body === null) return null;
-  probe = document.createElement("div");
-  probe.setAttribute("aria-hidden", "true");
-  probe.dataset["insetProbe"] = "";
-  probe.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)";
-  document.body.appendChild(probe);
-  return probe;
-}
-
-function readInsets(): Insets {
-  const p = insetProbe();
-  if (p === null) return NO_INSETS;
-  const s = getComputedStyle(p);
-  const px = (v: string): number => {
-    const n = parseFloat(v);
-    return Number.isFinite(n) && n > 0 ? n : 0;
-  };
-  const r = { top: px(s.paddingTop), right: px(s.paddingRight), bottom: px(s.paddingBottom), left: px(s.paddingLeft) };
-  return r.top === 0 && r.right === 0 && r.bottom === 0 && r.left === 0 ? NO_INSETS : r;
-}
-
-function read(): Viewport {
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  return { w, h, dpr: window.devicePixelRatio || 1, insets: readInsets(), upright: h > w };
-}
-
 function snapshot(): Viewport {
-  current ??= read();
+  current ??= readWindow();
   return current;
 }
 
@@ -88,7 +50,7 @@ function changed(): void {
   queued = true;
   requestAnimationFrame(() => {
     queued = false;
-    const next = read();
+    const next = readWindow();
     const was = snapshot();
     if (next.w === was.w && next.h === was.h && next.dpr === was.dpr && sameInsets(next.insets, was.insets)) return;
     current = next;
@@ -147,7 +109,7 @@ function subscribe(fn: () => void): () => void {
 }
 
 /** The window as it is now, unkept: a render to markup (a test's, in Node with a window given) reads it each time. */
-const serverSnapshot = (): Viewport => read();
+const serverSnapshot = (): Viewport => readWindow();
 
 /** The window now, re-rendering in the frame it changes. */
 export function useViewport(): Viewport {

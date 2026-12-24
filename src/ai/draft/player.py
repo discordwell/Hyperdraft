@@ -1,7 +1,8 @@
 """The draft's opponent at the table: one seat that answers every question of a match.
 
 ``bot.Mind`` finds the few things worth doing; ``Player.surest`` plays each of them on to the end of the match many times,
-on deals of what the seat cannot see (``quick.play_out``), and keeps the one that wins most."""
+on deals of what the seat cannot see (``quick.play_out``), and keeps the one that wins most. Before that ``sure`` looks for
+a win this turn that nothing on the table stops, and after it whether what was chosen leaves the seat dead."""
 from __future__ import annotations
 
 import math
@@ -9,12 +10,18 @@ import random
 import time
 from typing import Any, Callable, Optional, Sequence
 
-from src.ai.draft import quick
-from src.ai.draft.bot import LEVELS, PASS, Mind, missed, sensible, signature
+from src.ai.draft import quick, sure
+from src.ai.draft.bot import LEVELS, LOOKED, PASS, Mind, answers, missed, sensible, signature
 from src.engine import draft_core as D
 
+OTHERS = 24         # lines looked at for one that lives
+A_LOOK = 0.3        # seconds a look at what is certain may take
+
+
 def land_first(g: D.Game, line: list[tuple]) -> list[tuple]:
-    """The same turn with its land played before anything else, if it is in hand by now."""
+    """The same turn with its land played before anything else, if it is in hand by now and nothing is being asked."""
+    if g.ask.kind != "main":
+        return line
     lands = [m for m in line if m[0] == "land" and m[1] in g.hand[g.ask.seat]]
     return lands + [m for m in line if m not in lands]
 
@@ -49,6 +56,11 @@ class Player:
         if len(a.options) == 1:
             return ("pick", a.options[0])
         mind = Mind(g, self.seat, self.level, self.dice, self.clock)
+        certain = self.level.get("certain")
+        if certain and not self.follows(g) and (move := sure.winning(mind.root, self.seat, certain, self.late(mind))) is not None and (
+                D.check_attack(g, move[1]) is None if move[0] == "attack" else move in D.moves(g)):
+            self.line = []
+            return move
         if a.kind == "attack":
             return self.attack(g, mind)
         if a.kind == "block":
@@ -57,6 +69,8 @@ class Player:
             return ("pick", mind.order(g, a))
         if a.window in ("cleanup", "bottom") or a.prompt == "Discard":
             return ("pick", mind.worst(g, a))
+        if a.prompt in LOOKED:
+            return ("pick", mind.looked_at(g, a))
         if a.kind == "respond":
             moves = sensible(g, self.seat, D.priority_moves(g, self.seat))
             if not moves or self.level.get("own") and g.active != self.seat:
@@ -66,7 +80,7 @@ class Player:
             return self.choose(g, mind, [PASS] + moves, 0.35, "respond")
         if g.active == self.seat and g.step in ("main1", "main2"):
             return self.main(g, mind)
-        return self.choose(g, mind, [("pick", o) for o in a.options], 0.0, "pick")
+        return self.choose(g, mind, [("pick", o) for o in answers(g, a)], 0.0, "pick")
 
     def choose(self, g: D.Game, mind: Mind, moves: list[tuple], care: float, what: str) -> tuple:
         """One answer among several: the best few by the position they lead to, then the one that wins most."""
@@ -111,20 +125,47 @@ class Player:
             D.apply(h, move)
         return h
 
+    def now(self, g: D.Game) -> tuple:
+        """What a plan is good for: a new turn, a card seen or one of theirs played makes it think again."""
+        return g.turn, g.peeks[self.seat], len(g.hand[1 - self.seat])
+
+    def follows(self, g: D.Game) -> bool:
+        """Whether the next step of its plan can be played here."""
+        return g.ask.kind == "main" and bool(self.line) and self.mark == self.now(g) and self.line[0] in D.moves(g)
+
     def main(self, g: D.Game, mind: Mind) -> tuple:
-        mark = (g.turn, g.peeks[self.seat], len(g.hand[1 - self.seat]))
-        if self.line and self.mark == mark:
-            legal = D.moves(g)
-            if self.line[0] in legal:
-                return self.line.pop(0)
+        if self.follows(g):
+            return self.line.pop(0)
         line = mind.plan()
         if self.level.get("plays") and "main" in self.level.get("where", "main"):
             few = few_lines(g, line, mind, self.level["lines"])
             line = few[self.surest(g, [way for _, way in few], [v for v, _ in few])][1]
-        self.line, self.mark = land_first(g, line), mark
+        self.line, self.mark = land_first(g, self.alive(mind, line)), self.now(g)
         if not any(m[0] == "land" for m in self.line) and (land := self.spare_land(g)):
             return land
         return self.line.pop(0)
+
+    def late(self, mind: Mind) -> Callable[[], bool]:
+        until = min(self.clock() + A_LOOK, mind.stop_at)
+        return lambda: self.clock() > until
+
+    def alive(self, mind: Mind, line: list[tuple]) -> list[tuple]:
+        """``line``, or where the other side's next turn is then a sure win, the best one found after which it is not."""
+        look = self.level.get("ahead")
+        end = next((h for _, way, h in mind.lines if way == line), None)
+        late = self.late(mind)
+        if not look or end is None or end.over is not None or not sure.dies(end, self.seat, look, late):
+            return line
+        met = {signature(end)}
+        for _, way, end in sorted(mind.lines, key=lambda e: -e[0]):
+            if signature(end) in met:
+                continue
+            met.add(signature(end))
+            if len(met) > OTHERS or late():
+                break
+            if sure.dies(end, self.seat, look, late) is False:
+                return way
+        return line
 
     def spare_land(self, g: D.Game) -> Optional[tuple]:
         """A land in hand that could lie on the table goes there."""
@@ -135,10 +176,22 @@ class Player:
         must = D.must_attack(g)
         first = mind.attack(mind.root, self.seat)
         tries = [first]
-        for other in (tuple(must), tuple(able), tuple(i for i in first if i in must or i != (first or (None,))[0])):
+        ways = [tuple(must), tuple(able), tuple(i for i in first if i in must or i != (first or (None,))[0])]
+        sphere = [i for i in able if g.obj[i].card.name == "Myr Battlesphere"]
+        if sphere:      # the Myr that stay home are tapped for it
+            ways.append(tuple(i for i in first or able if i in must or i in sphere or "Myr" not in g.obj[i].card.subs))
+        for other in ways:
             if other not in tries and D.check_attack(g, other) is None:
                 tries.append(other)
-        return self.choose(g, mind, [("attack", t) for t in tries], 0.1, "attack")
+        best = self.choose(g, mind, [("attack", t) for t in tries], 0.1, "attack")
+        look, late = self.level.get("ahead"), self.late(mind)
+
+        def dies(move: tuple) -> Optional[bool]:
+            return sure.dies(mind.roll(mind.after(mind.root, move), False), self.seat, look, late)
+        if not look or not dies(best):
+            return best
+        others = [m for _, m in mind.ranked([("attack", t) for t in tries], 0.1) if m != best]
+        return next((m for m in others if dies(m) is False), best)
 
     def block(self, g: D.Game, mind: Mind) -> tuple:
         first = mind.block(mind.root)
@@ -147,6 +200,8 @@ class Player:
             fewer = first[:n] + first[n + 1:]
             if fewer not in tries and D.check_blocks(g, fewer) is None:
                 tries.append(fewer)
+        if not self.level.get("near"):
+            tries += [more for more in mind.others(first) if more not in tries]
         return self.choose(g, mind, [("block", t) for t in tries], 0.1, "block")
 
 

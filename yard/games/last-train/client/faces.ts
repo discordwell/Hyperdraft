@@ -8,6 +8,7 @@
 // Hammer's picture went to a hairline, Bellows's to a strip.
 
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
+import { TAKE_OUT_FACES } from "../../../packages/shell/src/ui/TakeOut.tsx";
 
 /** A face's width over its height: the hand's 134 by 196. */
 export const FACE_RATIO = 196 / 134;
@@ -27,6 +28,13 @@ export function drawerFace(box: DesignBox): { readonly w: number; readonly h: nu
   const w = Math.floor((inner - DRAWER_GAP) / 2);
   return { w, h: Math.round(w * FACE_RATIO) };
 }
+
+/**
+ * A card of the deck opened to take one out at the shop, as wide as the shell's page draws it: on the desk this game's
+ * shape; on a phone, where it shows its name and its picture alone, no taller than they are, so a row stands whole on the
+ * smallest one.
+ */
+export const OUT_FACE = { desk: { w: TAKE_OUT_FACES.desk.small.w, h: Math.round(TAKE_OUT_FACES.desk.small.w * FACE_RATIO) }, phone: { w: TAKE_OUT_FACES.phone.small.w, h: 108 } } as const;
 
 /** A card on the Cash Cow's crate at its full size, and a fitting's width beside it; the crate shrinks both to fit a narrow page. */
 export const SHOP_CARD = { w: 150, h: 212 } as const;

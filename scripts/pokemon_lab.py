@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 with contextlib.redirect_stdout(io.StringIO()):
     from src.ai.core.seeds import bot_rng, seed_for
     from src.ai.pokemon import registry
-    from src.ai.pokemon.bot import EFFORTS, TAUGHT, Bot
+    from src.ai.pokemon.bot import EFFORTS, Bot
     from src.ai.pokemon.policy import Policy, kept
     from src.ai.pokemon.port import PORT, SEATS
     from src.ai.pokemon.think import Effort
@@ -44,7 +44,7 @@ LAST_TURN = 120
 
 def maker(spec: str) -> Any:
     level, _, rest = spec.partition(":")
-    effort, policy, value = dataclasses.asdict(EFFORTS[level]), Policy(kept(TAUGHT[level])), Value()
+    effort, policy, value = dataclasses.asdict(EFFORTS[level]), Policy(), Value()
     for part in filter(None, rest.split(",")):
         k, v = part.split("=")
         if k == "policy":

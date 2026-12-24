@@ -32,7 +32,7 @@ export const habitAndEnergy: RunExample = {
     after({ check: "turn", is: 1 }),
     expect({ check: "turn", is: 2 }, { check: "pile", pile: "habits", is: ["Filing"] }, { check: "hand", is: ["Duck", "RoughUp", "Jab", "SweetTalk"] }),
     endTurn("Jab", "SweetTalk"),
-    after({ check: "hp", is: 69 }, { check: "block", is: 0 }),
+    after({ check: "hp", is: 67 }, { check: "block", is: 0 }),
   ],
 };
 
@@ -117,16 +117,16 @@ export const greasePalm: RunExample = {
   title: "A spend limit raised for one turn",
   teaches: [24],
   setup: inCase(NINTH, {
-    deck: [card("Grease", "grease_palm"), card("JabA", "jab"), card("SweetTalk", "sweet_talk"), card("JabB", "jab"), card("Duck", "duck"), card("Snoop", "snoop")],
+    deck: [card("FastTalk", "fast_talk"), card("JabA", "jab"), card("SweetTalk", "sweet_talk"), card("JabB", "jab"), card("Duck", "duck"), card("Snoop", "snoop")],
     shuffles: [
-      ["Grease", "JabA", "SweetTalk", "JabB", "Duck", "Snoop"],
-      ["Grease", "JabA", "SweetTalk", "JabB", "Duck", "Snoop"],
+      ["FastTalk", "JabA", "SweetTalk", "JabB", "Duck", "Snoop"],
+      ["FastTalk", "JabA", "SweetTalk", "JabB", "Duck"],
     ],
     enemies: ninthFoes,
   }),
   script: [
     expect({ check: "spendLimit", is: 2 }),
-    play("Grease"),
+    play("FastTalk"),
     expect({ check: "spendLimit", is: 3 }),
     endTurn("JabA", "SweetTalk", "JabB"),
     after({ check: "case", steps: ["done", [1, 5]] }),
@@ -148,7 +148,7 @@ export const fillAndWildBooks: RunExample = {
   }),
   script: [
     play("Deduce"),
-    expect({ check: "case", steps: [[1, 2], [0, 5]] }, { check: "pile", pile: "exhausted", is: ["Deduce"] }),
+    expect({ check: "case", steps: [[1, 2], [0, 5]] }, { check: "pile", pile: "discard", is: ["Deduce"] }),
     // Case File's lens finishes What they took; its book, made wild, goes on Run them off, which takes no book.
     endTurn("CaseFile", "Snoop"),
     after({ check: "case", steps: ["done", [1, 5]] }),
@@ -202,11 +202,11 @@ export const stackTheDeck: RunExample = {
   teaches: [87, 89],
   setup: inCase(NINTH, {
     deck: [
-      card("PeepholeA", "peephole"), card("PeepholeB", "peephole"), card("Stack", "stack_the_deck"), card("Jab", "jab"), card("Duck", "duck"),
+      card("PeepholeA", "peephole"), card("PeepholeB", "peephole"), card("Clipping", "clipping"), card("Jab", "jab"), card("Duck", "duck"),
       card("Snoop", "snoop"), card("SweetTalk", "sweet_talk"), card("CaseFile", "case_file"), card("Gumshoe", "gumshoe"), card("RoughUp", "rough_up"),
       card("Shot", "shot_of_rye"), card("JabB", "jab"),
     ],
-    shuffles: [["PeepholeA", "PeepholeB", "Stack", "Jab", "Duck", "Snoop", "SweetTalk", "CaseFile", "Gumshoe", "RoughUp", "Shot", "JabB"]],
+    shuffles: [["PeepholeA", "PeepholeB", "Clipping", "Jab", "Duck", "Snoop", "SweetTalk", "CaseFile", "Gumshoe", "RoughUp", "Shot", "JabB"]],
     enemies: ninthFoes,
   }),
   script: [
@@ -220,11 +220,9 @@ export const stackTheDeck: RunExample = {
     // Gumshoe goes in front, and Sweet Talk, kept by the first scry, is discarded now.
     scry("Gumshoe", "Snoop", "CaseFile"),
     expect({ check: "pile", pile: "window", is: ["Gumshoe", "Snoop", "CaseFile"] }, { check: "pile", pile: "discard", is: ["PeepholeA", "SweetTalk", "PeepholeB"] }),
-    play("Stack"),
-    expect({ check: "scry", window: ["Gumshoe", "Snoop", "CaseFile"], revealed: ["RoughUp", "Shot", "JabB"] }),
-    scry("Gumshoe", "Snoop", "CaseFile", "RoughUp", "Shot", "JabB"),
+    play("Clipping"),
     act({ do: "choose", card: "Jab" }),
-    expect({ check: "pile", pile: "window", is: ["Jab", "Gumshoe", "Snoop", "CaseFile", "RoughUp", "Shot", "JabB"] }, { check: "hand", is: ["Duck"] }),
+    expect({ check: "pile", pile: "window", is: ["Jab", "Gumshoe", "Snoop", "CaseFile"] }, { check: "hand", is: ["Duck"] }),
   ],
 };
 
@@ -236,18 +234,16 @@ export const conArtist: RunExample = {
   teaches: [64, 66, 79, 156],
   setup: inCase(NINTH, {
     relics: [relicId("swizzle_stick")],
-    deck: [card("ConArtist", "con_artist"), card("MutualFriend", "mutual_friend"), card("Bourbon", "bourbon"), card("LowBlow", "low_blow"), card("Duck", "duck")],
-    shuffles: [["ConArtist", "MutualFriend", "Bourbon", "LowBlow", "Duck"]],
+    deck: [card("ConArtist", "con_artist"), card("BuyHimADrink", "buy_him_a_drink"), card("LowBlow", "low_blow"), card("Duck", "duck"), card("Jab", "jab")],
+    shuffles: [["ConArtist", "BuyHimADrink", "LowBlow", "Duck", "Jab"]],
     enemies: ninthFoes,
   }),
   script: [
     play("ConArtist"),
-    play("MutualFriend", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 17 }, { check: "status", unit: "Mugger", status: "exposed", is: 2 }),
-    play("Bourbon"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 12 }, { check: "enemyHp", enemy: "Pickpocket", is: 13 }, { check: "status", unit: "Mugger", status: "exposed", is: 3 }),
+    play("BuyHimADrink", "Mugger"),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 17 }, { check: "enemyHp", enemy: "Pickpocket", is: 13 }, { check: "status", unit: "Mugger", status: "exposed", is: 3 }),
     play("LowBlow", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 3 }, { check: "status", unit: "Mugger", status: "exposed", is: 3 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 8 }, { check: "status", unit: "Mugger", status: "exposed", is: 3 }),
   ],
 };
 
@@ -307,12 +303,12 @@ export const bluff: RunExample = {
     enemies: ninthFoes,
   }),
   script: [
-    expect({ check: "intent", actor: "Pickpocket", is: "Jostle 5" }),
+    expect({ check: "intent", actor: "Pickpocket", is: "Jostle 6" }),
     play("Bluff", "Pickpocket"),
     // The Mugger still swings for 3 (tune-attrition, 2026-12-05: he swings from his first turn).
-    expect({ check: "intent", actor: "Pickpocket", is: "Hesitate" }, { check: "incoming", is: 3 }),
+    expect({ check: "intent", actor: "Pickpocket", is: "Hesitate" }, { check: "incoming", is: 4 }),
     endTurn(),
-    after({ check: "hp", is: 67 }),
+    after({ check: "hp", is: 66 }),
     expect({ check: "turn", is: 2 }, { check: "intent", actor: "Pickpocket", is: "Duck Away: gains 6 Block" }),
   ],
 };
@@ -325,19 +321,19 @@ export const nextTurn: RunExample = {
   title: "Effects that wait for next turn",
   teaches: [162],
   setup: inCase(NINTH, {
-    deck: [card("FireEscape", "fire_escape"), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop"), card("SweetTalk", "sweet_talk")],
+    deck: [card("HotToddy", "hot_toddy"), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop"), card("SweetTalk", "sweet_talk")],
     shuffles: [
-      ["FireEscape", "Jab", "Duck", "Snoop", "SweetTalk"],
-      ["Jab", "Duck", "Snoop", "SweetTalk", "FireEscape"],
+      ["HotToddy", "Jab", "Duck", "Snoop", "SweetTalk"],
+      ["Jab", "Duck", "Snoop", "SweetTalk", "HotToddy"],
     ],
     enemies: ninthFoes,
   }),
   script: [
     expect({ check: "nextTurn", are: [] }),
-    play("FireEscape"),
-    expect({ check: "block", is: 5 }, { check: "nextTurn", are: ["Next turn: gain 5 Block"] }),
+    play("HotToddy"),
+    expect({ check: "block", is: 0 }, { check: "nextTurn", are: ["Next turn: gain 8 Block"] }),
     endTurn(),
-    expect({ check: "turn", is: 2 }, { check: "block", is: 5 }, { check: "nextTurn", are: [] }),
+    expect({ check: "turn", is: 2 }, { check: "block", is: 8 }, { check: "nextTurn", are: [] }),
   ],
 };
 

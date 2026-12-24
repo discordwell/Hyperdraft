@@ -1,14 +1,14 @@
 {
   "Capital": "What you live on. At 0 you are out.",
   "Cash": "What you spend on cards. It fills up every turn, 1 more each time, up to 5.",
-  "Debt": "Borrowed on a Trader: 1 Cash at once, and 1 more Attack while it hangs there. It costs the Rate every turn, and 1 Capital if the Trader dies.",
+  "Debt": "Each one is 1 more Attack, and costs the Rate at the end of its side's turn.",
   "Credit": "How much Debt a Trader can carry.",
-  "Rate": "What each Debt costs you when you end your turn. The next three days are known.",
+  "Rate": "What each Debt costs at the end of its side's turn. The next three days are known.",
   "Attack": "What it hits for. Every Debt on it is 1 more.",
   "Health": "What it can take in one turn before it dies.",
   "Spent": "It has attacked, and cannot block until its side's next turn.",
   "Fast": "Can attack the turn it comes.",
   "Slips past": "Cannot be blocked.",
-  "Tramples": "What its blocker cannot take goes on to their Capital.",
+  "Tramples": "What its blocker cannot take hits the Capital behind it.",
   "Insured": "The first time it would die it stays, and its Debt is wiped out."
 }

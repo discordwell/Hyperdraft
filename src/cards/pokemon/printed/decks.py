@@ -64,8 +64,8 @@ DECKS: dict[str, dict[str, int]] = {
         "Chien-Pao ex": 3, "Frigibax": 4, "Arctibax": 2, "Baxcalibur": 3, "Radiant Greninja": 1, "Iron Bundle": 2,
         "Mew ex": 1,
         "Irida": 4, "Iono": 2, "Boss's Orders": 2, "Professor's Research": 1,
-        "Buddy-Buddy Poffin": 3, "Nest Ball": 3, "Ultra Ball": 3, "Rare Candy": 3, "Superior Energy Retrieval": 4,
-        "Super Rod": 1, "Earthen Vessel": 1, "Switch": 1, "Prime Catcher": 1,
+        "Buddy-Buddy Poffin": 3, "Nest Ball": 3, "Ultra Ball": 3, "Rare Candy": 3, "Superior Energy Retrieval": 3,
+        "Counter Catcher": 1, "Super Rod": 1, "Earthen Vessel": 1, "Switch": 1, "Prime Catcher": 1,
         "Artazon": 2, "Water Energy": 13,
     },
     "Miraidon": {
@@ -85,7 +85,7 @@ DECKS: dict[str, dict[str, int]] = {
         "Psychic Energy": 8, "Darkness Energy": 2,
     },
     "Dragapult": {
-        "Dreepy": 4, "Drakloak": 4, "Dragapult ex": 3, "Bloodmoon Ursaluna ex": 1, "Manaphy": 1,
+        "Dreepy": 4, "Drakloak": 4, "Dragapult ex": 2, "Bloodmoon Ursaluna ex": 1, "Mimikyu": 1, "Manaphy": 1,
         "Arven": 3, "Crispin": 3, "Iono": 3, "Boss's Orders": 3, "Professor's Research": 1,
         "Buddy-Buddy Poffin": 4, "Ultra Ball": 4, "Nest Ball": 2, "Rare Candy": 2, "Night Stretcher": 2,
         "Super Rod": 1, "Counter Catcher": 1, "Earthen Vessel": 2, "Switch": 2,
@@ -104,12 +104,12 @@ DECKS: dict[str, dict[str, int]] = {
 
 # One sentence for the shelf, and the card on the box.
 LINES: dict[str, str] = {
-    "Charizard": "Brings its own fire, and hits harder with every Prize card the other side takes.",
-    "Chien-Pao": "Throws all the Water on the table into one blow.",
-    "Miraidon": "Fast and simple: big Basics, charged from the top of the deck.",
-    "Gardevoir": "Draws its strength from the discard pile, and pays in pain.",
-    "Dragapult": "Hits the front and scatters damage behind it.",
-    "Festival": "Small Pokémon that attack twice while the festival lasts.",
+    "Charizard": "Evolve Charmander into Charizard ex: it brings its own Fire Energy, and does more damage for each Prize card they have taken.",
+    "Chien-Pao": "With Baxcalibur in play, attach all the Water Energy in your hand. Then discard it for one huge attack.",
+    "Miraidon": "Strong Pokémon that need no evolving. Miraidon ex puts them onto your Bench, and you attack early.",
+    "Gardevoir": "Discard Energy, and Gardevoir ex attaches it again, as often as you like. Each one costs that Pokémon 20 HP.",
+    "Dragapult": "Evolve Dreepy into Dragapult ex. Its attack does 200 damage, and 60 more on their Bench where you want it.",
+    "Festival": "Keep the Stadium Festival Grounds in play. While it is there, Dipplin and Seaking attack twice each turn.",
 }
 FACES: dict[str, str] = {
     "Charizard": "Charizard ex", "Chien-Pao": "Chien-Pao ex", "Miraidon": "Miraidon ex", "Gardevoir": "Gardevoir ex",

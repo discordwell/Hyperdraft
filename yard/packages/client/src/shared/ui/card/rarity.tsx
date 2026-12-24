@@ -12,6 +12,8 @@ import type { ReactNode } from "react";
 import { useId } from "react";
 import type { CardId, Content, Rarity } from "@yard/core";
 import { useTip } from "../Tip.tsx";
+import { useTapPad } from "../TapPad.tsx";
+import { useForm } from "../../layout/phone.ts";
 
 /** The rarities a face marks. */
 export type Marked = "uncommon" | "rare";
@@ -45,8 +47,8 @@ const GLYPH: { readonly [M in Marked]: string } = {
 
 /** The corner's leg as a share of the card's width, and its least, in px: an uncommon's small, a rare's large. */
 const LEG: { readonly [M in Marked]: { readonly share: number; readonly min: number } } = {
-  uncommon: { share: 0.17, min: 22 },
-  rare: { share: 0.23, min: 28 },
+  uncommon: { share: 0.17, min: 16 },
+  rare: { share: 0.23, min: 22 },
 };
 
 /** The corner's leg on a face `w` wide; `fit`, the largest a rare's may be, scales both down alike (a plaque a line high). */
@@ -62,10 +64,18 @@ export function rarityCornerRoom(r: Rarity, w: number, fit?: number): number {
 }
 
 /** What a mark's tooltip says: the legend, where a player points. */
-export const RARITY_WORDS: { readonly [M in Marked]: { readonly title: string; readonly line: string } } = {
-  uncommon: { title: "Uncommon", line: "" },
-  rare: { title: "Rare", line: "A boss offers only rares." },
+export const RARITY_WORDS: { readonly [M in Marked]: { readonly title: string; readonly line: string; readonly page: string } } = {
+  uncommon: { title: "Uncommon", line: "", page: "t:card-reward" },
+  rare: { title: "Rare", line: "A boss offers only rares.", page: "t:rare-pity" },
 };
+
+/** A rarity in a sentence, for words that say it where its corner takes no tap (a phone's IN PLAY plaque). */
+export function raritySaid(r: Rarity): string {
+  const m = marked(r);
+  if (m === null) return "";
+  const w = RARITY_WORDS[m];
+  return w.line === "" ? `${w.title}.` : `${w.title}. ${w.line}`;
+}
 
 /**
  * The printed corner on a face's top right: a right triangle in the rarity's ink, its long side ruled in the frame's
@@ -73,36 +83,42 @@ export const RARITY_WORDS: { readonly [M in Marked]: { readonly title: string; r
  * the face draws in the same ink, `rarityFrame`) and is cut by the frame's round corner (`radius`) or by skin A's
  * Attack cut (`cut`, px). Pointing at it says what it means: the legend, where a player looks.
  */
-export function RarityCorner(props: { readonly rarity: Rarity; readonly w: number; readonly radius: number; readonly cut?: number | undefined; readonly fit?: number }) {
+export function RarityCorner(props: { readonly rarity: Rarity; readonly w: number; readonly radius: number; readonly cut?: number | undefined; readonly fit?: number; readonly quiet?: boolean }) {
   const m = marked(props.rarity);
   const tip = useTip(m === null ? { title: "", line: "" } : RARITY_WORDS[m], { focusable: false });
+  // On a phone the corner is pressed as a tap's size: its triangle is drawn inside a box that holds the pad, since the
+  // triangle's own clip would cut the pad (DESIGN 1.1 sizes; unit hermark-phone, verify r1: a raised card's corner was
+  // pressed in 16 by 16). `quiet`: drawn only, its holder's words say it (an IN PLAY plaque on a phone).
+  const phone = useForm() === "phone";
+  const pad = useTapPad(phone && props.quiet !== true);
   if (m === null) return null;
   const L = leg(m, props.w, props.fit);
   const g = L * 0.42;
   const c = Math.min(props.cut ?? 0, L - 1);
+  const clip = { overflow: "hidden", borderTopRightRadius: props.radius, clipPath: c > 0 ? `polygon(0 0, ${L - c}px 0, 100% ${c}px, 100% 100%)` : "polygon(0 0, 100% 0, 100% 100%)" } as const;
+  const svg = (
+    <svg width={L} height={L} viewBox={`0 0 ${L} ${L}`} style={{ display: "block" }} aria-hidden="true">
+      <path d={`M0 0H${L}V${L}Z`} style={{ fill: INK[m].fill }} />
+      <path d={`M0 0L${L} ${L}`} style={{ stroke: "var(--card-frame)", strokeWidth: 1.5 }} />
+      <path d={GLYPH[m]} transform={`translate(${L - g - L * 0.12 - (c > 0 ? c * 0.35 : 0)} ${L * 0.12 + (c > 0 ? c * 0.35 : 0)}) scale(${g / 10})`} style={{ fill: INK[m].glyph }} />
+    </svg>
+  );
+  if (phone && props.quiet === true)
+    return (
+      <span data-rarity-mark={m} aria-hidden="true" style={{ position: "absolute", right: 0, top: 0, width: L, height: L, zIndex: 1, pointerEvents: "none", ...clip }}>
+        {svg}
+      </span>
+    );
+  if (phone)
+    return (
+      <span {...tip} data-rarity-mark={m} role="img" aria-label={RARITY_WORDS[m].title} style={{ ...pad.style, position: "absolute", right: 0, top: 0, width: L, height: L, zIndex: 1 }}>
+        <span style={{ position: "absolute", inset: 0, ...clip }}>{svg}</span>
+        {pad.node}
+      </span>
+    );
   return (
-    <span
-      {...tip}
-      data-rarity-mark={m}
-      role="img"
-      aria-label={RARITY_WORDS[m].title}
-      style={{
-        position: "absolute",
-        right: 0,
-        top: 0,
-        width: L,
-        height: L,
-        overflow: "hidden",
-        borderTopRightRadius: props.radius,
-        zIndex: 1,
-        clipPath: c > 0 ? `polygon(0 0, ${L - c}px 0, 100% ${c}px, 100% 100%)` : "polygon(0 0, 100% 0, 100% 100%)",
-      }}
-    >
-      <svg width={L} height={L} viewBox={`0 0 ${L} ${L}`} style={{ display: "block" }} aria-hidden="true">
-        <path d={`M0 0H${L}V${L}Z`} style={{ fill: INK[m].fill }} />
-        <path d={`M0 0L${L} ${L}`} style={{ stroke: "var(--card-frame)", strokeWidth: 1.5 }} />
-        <path d={GLYPH[m]} transform={`translate(${L - g - L * 0.12 - (c > 0 ? c * 0.35 : 0)} ${L * 0.12 + (c > 0 ? c * 0.35 : 0)}) scale(${g / 10})`} style={{ fill: INK[m].glyph }} />
-      </svg>
+    <span {...tip} data-rarity-mark={m} role="img" aria-label={RARITY_WORDS[m].title} style={{ position: "absolute", right: 0, top: 0, width: L, height: L, overflow: "hidden", borderTopRightRadius: props.radius, zIndex: 1, clipPath: clip.clipPath }}>
+      {svg}
     </span>
   );
 }

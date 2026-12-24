@@ -1,0 +1,775 @@
+{
+  "command": "node games/pelagic/skin/render.ts",
+  "frames": 36,
+  "rendered": [
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.maren.idle.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "idle"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.maren.attack.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "attack"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.maren.hit.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "hit"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.bosun.idle.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "idle"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.bosun.attack.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "attack"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.bosun.hit.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "hit"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.whisk.idle.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "idle"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.whisk.attack.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "attack"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.whisk.hit.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "hit"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.hollis.idle.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "idle"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.hollis.attack.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "attack"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.hollis.hit.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "hit"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.agnes.idle.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "idle"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.agnes.attack.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "attack"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.agnes.hit.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "hit"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.carmine.idle.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "idle"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.carmine.attack.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "attack"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.carmine.hit.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "hit"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.carmine.leave.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "leave"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.pack_squid.idle.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "idle"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.pack_squid.attack.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "attack"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.pack_squid.hit.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "hit"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.pack_squid.leave.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "leave"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.gulper.idle.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "idle"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.gulper.attack.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "attack"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.gulper.hit.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "hit"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.gulper.leave.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "leave"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.isopod.idle.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "idle"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.isopod.attack.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "attack"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.isopod.hit.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "hit"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.isopod.leave.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "leave"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.broadbill.idle.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "idle"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.broadbill.attack.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "attack"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.broadbill.hit.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "hit"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.broadbill.leave.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "leave"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.glim.idle.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "idle"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.glim.attack.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "attack"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.glim.hit.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "hit"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.glim.leave.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "leave"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.hairy_crab.idle.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "idle"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.hairy_crab.attack.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "attack"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.hairy_crab.hit.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "hit"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/char.hairy_crab.leave.png",
+      "kind": "char",
+      "width": 1024,
+      "height": 1024,
+      "pose": "leave"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/person.hollis.png",
+      "kind": "person",
+      "width": 1024,
+      "height": 1024,
+      "pose": "idle"
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/card.lanternfish.png",
+      "kind": "card",
+      "width": 800,
+      "height": 600,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/card.ink.png",
+      "kind": "card",
+      "width": 800,
+      "height": 600,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/card.comb_jelly.png",
+      "kind": "card",
+      "width": 800,
+      "height": 600,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/card.snow.png",
+      "kind": "card",
+      "width": 800,
+      "height": 600,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/card.hairy_crab.png",
+      "kind": "card",
+      "width": 800,
+      "height": 600,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/card.jet.png",
+      "kind": "card",
+      "width": 800,
+      "height": 600,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/relic.bottle.png",
+      "kind": "relic",
+      "width": 512,
+      "height": 512,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/relic.shell.png",
+      "kind": "relic",
+      "width": 512,
+      "height": 512,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/bg.blue.ledge.png",
+      "kind": "bg",
+      "width": 1920,
+      "height": 1080,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/bg.sparks.canyon.png",
+      "kind": "bg",
+      "width": 1920,
+      "height": 1080,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/bg.bottom.plain.png",
+      "kind": "bg",
+      "width": 1920,
+      "height": 1080,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/bg.bottom.ribs.png",
+      "kind": "bg",
+      "width": 1920,
+      "height": 1080,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/panel.parts.png",
+      "kind": "panel",
+      "width": 1440,
+      "height": 900,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/scenes/intro-1-1024x768.png",
+      "kind": "scenes",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/scenes/a1-late-1024x768.png",
+      "kind": "scenes",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/scenes/a1-boss-out-1024x768.png",
+      "kind": "scenes",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/scenes/a2-open-1024x768.png",
+      "kind": "scenes",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/scenes/a2-call-1024x768.png",
+      "kind": "scenes",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/scenes/a3-end-1024x768.png",
+      "kind": "scenes",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/fight-blue-1024x768.png",
+      "kind": "screens",
+      "width": 1024,
+      "height": 768,
+      "pose": null,
+      "words": 24,
+      "ms": 18.14999999995861
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/fight-blue-1024x768.png",
+      "kind": "mask",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/fight-sparks-1024x768.png",
+      "kind": "screens",
+      "width": 1024,
+      "height": 768,
+      "pose": null,
+      "words": 24,
+      "ms": 17.397222222139437,
+      "stageMs": 27.008333333250548,
+      "buffer": [
+        1024,
+        518
+      ]
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/fight-sparks-1024x768.png",
+      "kind": "mask",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/fight-bottom-1024x768.png",
+      "kind": "screens",
+      "width": 1024,
+      "height": 768,
+      "pose": null,
+      "words": 24,
+      "ms": 38.74444444436166
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/fight-bottom-1024x768.png",
+      "kind": "mask",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/boss-broadbill-1024x768.png",
+      "kind": "screens",
+      "width": 1024,
+      "height": 768,
+      "pose": null,
+      "words": 23,
+      "ms": 16.827777777901954
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/boss-broadbill-1024x768.png",
+      "kind": "mask",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/boss-glim-1024x768.png",
+      "kind": "screens",
+      "width": 1024,
+      "height": 768,
+      "pose": null,
+      "words": 24,
+      "ms": 37.67499999991722
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/boss-glim-1024x768.png",
+      "kind": "mask",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/boss-carmine-1024x768.png",
+      "kind": "screens",
+      "width": 1024,
+      "height": 768,
+      "pose": null,
+      "words": 25,
+      "ms": 24.60000000004139
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/boss-carmine-1024x768.png",
+      "kind": "mask",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/run-1024x768.png",
+      "kind": "screens",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/run-1024x768.png",
+      "kind": "mask",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/gang-1024x768.png",
+      "kind": "screens",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/gang-1024x768.png",
+      "kind": "mask",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/home-1024x768.png",
+      "kind": "screens",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/home-1024x768.png",
+      "kind": "mask",
+      "width": 1024,
+      "height": 768,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/scenes/intro-1-2560x1440.png",
+      "kind": "scenes",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/scenes/a1-late-2560x1440.png",
+      "kind": "scenes",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/scenes/a1-boss-out-2560x1440.png",
+      "kind": "scenes",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/scenes/a2-open-2560x1440.png",
+      "kind": "scenes",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/scenes/a2-call-2560x1440.png",
+      "kind": "scenes",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/scenes/a3-end-2560x1440.png",
+      "kind": "scenes",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/fight-blue-2560x1440.png",
+      "kind": "screens",
+      "width": 2560,
+      "height": 1440,
+      "pose": null,
+      "words": 24,
+      "ms": 37.07222222226361
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/fight-blue-2560x1440.png",
+      "kind": "mask",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/fight-sparks-2560x1440.png",
+      "kind": "screens",
+      "width": 2560,
+      "height": 1440,
+      "pose": null,
+      "words": 24,
+      "ms": 37.638888888888886,
+      "stageMs": 49.763888888888886,
+      "buffer": [
+        2048,
+        863
+      ]
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/fight-sparks-2560x1440.png",
+      "kind": "mask",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/fight-bottom-2560x1440.png",
+      "kind": "screens",
+      "width": 2560,
+      "height": 1440,
+      "pose": null,
+      "words": 24,
+      "ms": 55.861111111111114
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/fight-bottom-2560x1440.png",
+      "kind": "mask",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/boss-broadbill-2560x1440.png",
+      "kind": "screens",
+      "width": 2560,
+      "height": 1440,
+      "pose": null,
+      "words": 23,
+      "ms": 36.666666666666664
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/boss-broadbill-2560x1440.png",
+      "kind": "mask",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/boss-glim-2560x1440.png",
+      "kind": "screens",
+      "width": 2560,
+      "height": 1440,
+      "pose": null,
+      "words": 24,
+      "ms": 57.941666666625274
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/boss-glim-2560x1440.png",
+      "kind": "mask",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/boss-carmine-2560x1440.png",
+      "kind": "screens",
+      "width": 2560,
+      "height": 1440,
+      "pose": null,
+      "words": 25,
+      "ms": 47.713888888764714
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/boss-carmine-2560x1440.png",
+      "kind": "mask",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/run-2560x1440.png",
+      "kind": "screens",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/run-2560x1440.png",
+      "kind": "mask",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/gang-2560x1440.png",
+      "kind": "screens",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/gang-2560x1440.png",
+      "kind": "mask",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/home-2560x1440.png",
+      "kind": "screens",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    },
+    {
+      "path": "art-runs/yard-pelagic/final/lime-mat/screens/masks/home-2560x1440.png",
+      "kind": "mask",
+      "width": 2560,
+      "height": 1440,
+      "pose": null
+    }
+  ]
+}

@@ -1,0 +1,163 @@
+{
+ "unit": "growth",
+ "written": "2026-12-19",
+ "rows": [
+  {
+   "id": "growth-1",
+   "name": "Dominion, the deck-building card game",
+   "kind": "name",
+   "owner": "a board game (Dominion)",
+   "match": [],
+   "look": "the title Dominion used as this game's name, a mode's, a set's or a card's, above all on a game of cards bought into a deck",
+   "instead": "a title of Pelagic's own",
+   "why": "The work's title; a dictionary word, so the row is checked by eye [read R17; judged]."
+  },
+  {
+   "id": "growth-2",
+   "name": "Treasure cards Copper, Silver and Gold, worth 1, 2 and 3 coins and bought from a basic supply on the table all game (Copper for nothing), beside a starter of seven Coppers and three Estates",
+   "kind": "mechanic",
+   "owner": "a board game (Dominion)",
+   "match": [],
+   "instead": "basic sources of Pelagic's own mana, in its own words, pulled into the deck by its own rule (LN2005), never a ladder of coin cards bought with coins",
+   "why": "Dominion's resource ladder, which a later stage asking for a better basic source could copy whole [read R17; read: docs/yard/beast/research/growth.md R10]."
+  },
+  {
+   "id": "growth-3",
+   "name": "Star Realms",
+   "kind": "name",
+   "owner": "a board game (Star Realms)",
+   "match": [
+    "star realms"
+   ],
+   "instead": "a title of Pelagic's own",
+   "why": "The work's title [read R20]."
+  },
+  {
+   "id": "growth-4",
+   "name": "The trade row, Star Realms' name for the five face-up cards offered to both players",
+   "kind": "phrase",
+   "owner": "a board game (Star Realms)",
+   "match": [
+    "trade row"
+   ],
+   "instead": "a row of offered cards named in Pelagic's own words",
+   "why": "Star Realms' rules term for its market [read R20]."
+  },
+  {
+   "id": "growth-5",
+   "name": "A random trade row of five, refilled as cards are bought, beside a pile of Explorers always for sale at 2 that give 2 Trade",
+   "kind": "mechanic",
+   "owner": "a board game (Star Realms)",
+   "match": [],
+   "instead": "offers by Pelagic's own rule (LN2008, LN2031), and any better basic source set by its own mana",
+   "why": "Star Realms' offer and its always-available better source [read R20; read: docs/yard/last-train/research/growth.md R12]."
+  },
+  {
+   "id": "growth-6",
+   "name": "Hero Realms and its Fire Gems, always for sale beside the market",
+   "kind": "name",
+   "owner": "a board game (Hero Realms)",
+   "match": [
+    "hero realms",
+    "fire gem"
+   ],
+   "instead": "a title of Pelagic's own, and sources named in its own words",
+   "why": "The work's title and the card it keeps for sale beside its market [read R21]."
+  },
+  {
+   "id": "growth-7",
+   "name": "Ascension: Chronicle of the Godslayer",
+   "kind": "name",
+   "owner": "a board game (Ascension: Deckbuilding Game)",
+   "match": [
+    "chronicle of the godslayer"
+   ],
+   "look": "the title Ascension used as this game's name or a mode's, above all on a game of cards bought from a row",
+   "instead": "a title of Pelagic's own",
+   "why": "The work's first set's title; 'Ascension' alone is a dictionary word, checked by eye [read R18, R19; judged]."
+  },
+  {
+   "id": "growth-8",
+   "name": "After each boss, three bundles of three cards, each drawn from one of a class's twelve themed buckets; a bucket taken comes more often after, its key card in the first bundle (Dungeon Run)",
+   "kind": "mechanic",
+   "owner": "a video game (Hearthstone)",
+   "match": [],
+   "instead": "rewards that lean to the deck's colours by a stated weight and never to nothing (LN2031), by a rule of Pelagic's own, never themed three-card bundles from class buckets",
+   "why": "Dungeon Run's reward, which a later stage asking how rewards lean could copy whole [read R1, R2]."
+  },
+  {
+   "id": "growth-9",
+   "name": "A run's deck drafted one card in three, 25 times, held to the first faction for four picks, forced to a second at the sixth, then locked to those two, with 15 power added by the game (Eternal's Forge)",
+   "kind": "mechanic",
+   "owner": "a video game (Eternal Card Game)",
+   "match": [],
+   "instead": "offers that lean to the deck's colours and never lock (LN2031), and sources set by the player's own button (LN2006)",
+   "why": "Forge's draft and its power, the nearest read to a game that sets a deck's sources for the player [read R8]."
+  },
+  {
+   "id": "growth-10",
+   "name": "A side deck of ten free resource cards, drawn instead of the main deck when the player chooses and sacrificed to pay (Inscryption's Squirrels)",
+   "kind": "mechanic",
+   "owner": "a video game (Inscryption)",
+   "match": [],
+   "instead": "basic mana in the one deck with the spells (LN2028)",
+   "why": "Inscryption's free resource outside the deck, the nearest read to a free basic source [read: docs/yard/beast/research/growth.md R20]."
+  },
+  {
+   "id": "growth-11",
+   "name": "Card choices shown face down with only the cost, or only the tribe, visible (Inscryption's Cost Choice and Tribe Choice)",
+   "kind": "mechanic",
+   "owner": "a video game (Inscryption)",
+   "match": [],
+   "instead": "offers shown by Pelagic's own rule, leaning by a stated weight (LN2031)",
+   "why": "Two of Inscryption's card choice variants, a way to steer offers without seeing them [read R24]."
+  },
+  {
+   "id": "growth-12",
+   "name": "Copies of a card allowed by the deck's size (one under 20 cards, two under 40, three under 60, four from 60), and a short deck padded with random basic lands for a duel and taken back after",
+   "kind": "mechanic",
+   "owner": "a video game (Magic: The Gathering (MicroProse, 1997))",
+   "match": [],
+   "instead": "a deck size and copy rule of Pelagic's own, if any, set by its own reasons",
+   "why": "Shandalar's two deck limits, which a later stage pricing a thin deck could copy whole [read R9]."
+  },
+  {
+   "id": "growth-13",
+   "name": "After the first combat, three options of two copies of another champion and two copies each of two cards of the champion's archetype (Path of Champions' Reinforcement)",
+   "kind": "mechanic",
+   "owner": "a video game (Legends of Runeterra)",
+   "match": [],
+   "instead": "rewards by Pelagic's own rule (LN2008, LN2031)",
+   "why": "Path of Champions' fixed reward node [read R5]."
+  },
+  {
+   "id": "growth-14",
+   "name": "A relic sold only in shops that opens card rewards to every class's cards and colorless cards (Slay the Spire's Prismatic Shard)",
+   "kind": "mechanic",
+   "owner": "a video game (Slay the Spire)",
+   "match": [],
+   "instead": "a second colour reached by the stated weight of LN2031, never a bought item that opens every colour",
+   "why": "Slay the Spire's one way out of its class-locked rewards [read R22]."
+  },
+  {
+   "id": "growth-15",
+   "name": "A run of two clans, a primary and an allied, with drafts offering one card of each",
+   "kind": "mechanic",
+   "owner": "a video game (Monster Train)",
+   "match": [],
+   "instead": "colours the deck holds by the player's own picks, with rewards leaning by a stated weight (LN2031)",
+   "why": "Monster Train's clan pair and its draft [read R23]."
+  },
+  {
+   "id": "growth-16",
+   "name": "Dicey Dungeons",
+   "kind": "name",
+   "owner": "a video game (Dicey Dungeons)",
+   "match": [
+    "dicey dungeons"
+   ],
+   "instead": "a title of Pelagic's own; dice as a resource are any game's",
+   "why": "The work's title; its starters and slots are beast's reading [read: docs/yard/beast/research/growth.md R18, R19]."
+  }
+ ]
+}

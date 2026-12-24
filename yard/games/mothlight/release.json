@@ -1,6 +1,10 @@
 {
- "commit": "f11bbef8dc1855ed4a7435713c288a1481eb0506",
+ "commit": "b414d9228d7c463237bf5bca3ed5f3bba994b578",
  "art": null,
  "note": "Early access, still being tuned",
- "moved": "2026-12-22T09:37:31Z"
+ "moved": "2026-12-24T09:59:14Z",
+ "news": {
+  "said": "Dark cards stay dark",
+  "at": "2026-12-24T09:59:14Z"
+ }
 }

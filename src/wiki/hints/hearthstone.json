@@ -1,0 +1,162 @@
+{
+ "play": [
+  "You win by bringing the other hero from 30 life to 0, with minions that attack and spells that deal damage. Cards cost mana. Your hearth gives 1 mana a turn, and more for every card you burn in it.",
+  "You draw two cards at the start of your turn. Then you usually burn one card from your hand: it becomes a stone in your hearth and gives 1 mana, now and in every later turn. With your mana you play cards and use your hero power, once a turn. What you do not spend is lost.",
+  "Minions that came in earlier turns can attack once each, either an enemy minion or the enemy hero. Two minions that fight both take damage. Then you end your turn.",
+  "A burned card gets 1 cheaper with every turn in the hearth. In place of burning you can take one back and play it for the lower price, but its stone and the mana are then gone. Some cards also do something when burned (Ember), or for as long as they are a stone (Glow). The Hunter's Traps go off on the enemy's turn.",
+  "The hard part is choosing what to burn: what you cannot pay for soon goes into the hearth, what you can play in the next two turns stays.",
+  "In the first four turns small minions fight each other. From about the fifth turn large cards come back out of the hearths. Most matches end between your sixth and your twelfth turn."
+ ],
+ "ways": [
+  {
+   "name": "A large minion early",
+   "lines": [
+    "Burn an expensive minion on your first turn and another card every turn. [Red Sky Dragon] then costs 4 on your fifth turn, and you can just pay that. It deals 3 damage to all other minions, your own too. The Druid is fastest, with [Sapling Rite] and [Awaken]."
+   ],
+   "cards": [
+    "Red Sky Dragon",
+    "Sapling Rite",
+    "Awaken"
+   ]
+  },
+  {
+   "name": "Many small soldiers",
+   "lines": [
+    "The Paladin's hero power summons a Retainer, a 1/1 soldier, for 3 mana. Each Glow in your hearth makes it 1 cheaper: burn [Candle Priestess], [Banner Bearer] and [Drill Captain], and it is free. Use it every turn."
+   ],
+   "cards": [
+    "Candle Priestess",
+    "Banner Bearer",
+    "Drill Captain"
+   ]
+  },
+  {
+   "name": "Burning as an attack",
+   "lines": [
+    "As the Mage, play [Sky Dancer], which deals 3 damage with each burn, or [Mirror Twin], which doubles your Embers. Clear the enemy side with them until [The Moon Queen] is cheap: she repeats every Ember in your hearth, at random enemies."
+   ],
+   "cards": [
+    "Sky Dancer",
+    "Mirror Twin",
+    "The Moon Queen"
+   ]
+  },
+  {
+   "name": "One last blow",
+   "lines": [
+    "Hurt the enemy hero with minions, then finish with a spell. Taunt does not stop it. The Warlock's [The Last Fire] deals 2 damage for each of your stones, the Warrior's [Molten Steel] the printed cost of the stone it melts."
+   ],
+   "cards": [
+    "The Last Fire",
+    "Molten Steel"
+   ]
+  }
+ ],
+ "mistakes": [
+  "Burning nothing because every card looks useful. Burn a card nearly every turn in your first five turns. You draw two cards a turn, so mana is scarcer than cards.",
+  "Burning the cheap cards and holding the expensive ones. Burn the expensive ones. They get cheaper only in the hearth, and the cheap ones you can play now.",
+  "Never looking at the enemy's hearth. Its face-up stones show what can come back, and at what cost. Most decks can melt one with [Stone Breaker].",
+  "Taking a card back and not playing it in the same turn. Leave it in the hearth until you can. There it gives mana and gets cheaper.",
+  "Putting every minion on the table at once. Every deck has a card that hurts them all, such as [Red Sky Dragon] or [Break of Day]. When you are ahead, keep one or two in your hand.",
+  "Never taking anything back. From about the fifth turn, a large minion you can play at once is worth more than one more stone.",
+  "Playing cards first and burning last. Burn first, because the mana is there at once. Play first only what gains from a burn, such as [Smoke Drinker].",
+  "Leaving an enemy [Smoke Drinker] alone because it is small. It gains 1 Attack for good whenever either of you burns a card. Kill it soon.",
+  "Taking a card back before spending any mana. That costs you 1 mana this turn. Pay for something else first, and you lose none.",
+  "Saving your large cards for a very long match. After about twelve turns your deck is empty. Each draw then takes back a stone, and its mana is gone."
+ ],
+ "helps": {
+  "Mage": "Its Embers kill small minions, and it gains from a long match, so attack early. Kill [Sky Dancer] and [Mirror Twin] at once.",
+  "Warrior": "[Finishing Cut] destroys any hurt minion for 1 mana, so do not let a large one be hurt only to kill a small one. [Shield Rush] deals all its Armor as damage: keep more life than that.",
+  "Hunter": "A face-down stone is a Trap. [Snare] sends home the next minion that attacks and [Jaws] deals 4 damage to the next you play, so begin with a small one. [Powder Keg] hurts all your minions when you attack its hero: attack its minions first.",
+  "Paladin": "Kill the Retainers while they are small. If [Candle Priestess] lies in its hearth, leave one weak minion alive: an empty side brings two new Retainers when your turn ends.",
+  "Priest": "[Speaker for the Ashes] copies a minion from your hearth into play. It costs 7 mana, or less after some turns in the hearth, so take your largest one back and play it before then. The Priest is weak early: attack from the start.",
+  "Rogue": "It is most dangerous in the first seven turns, so play Taunt minions early. [Smoke Bomb] and [Silent Visitor] remove a minion of any size: two middling ones are safer than a large one.",
+  "Shaman": "After it Dims many stones it has little mana for a turn: attack then. [Tide Dragon] can deal 8 damage to your hero in the turn it comes. A Taunt minion takes at least half of that.",
+  "Warlock": "It pays with its own life, so hit its hero whenever you can. Late in the match keep more life than twice its stones because of [The Last Fire]. It costs 8 mana, or less after some turns in the hearth.",
+  "Druid": "It does little in its first three turns: attack then. Save the cards that remove a minion of any size for the very large ones that come later."
+ },
+ "asks": [
+  {
+   "ask": "What should I burn?",
+   "answer": "What you cannot pay for soon, and the expensive cards first: each turn in the hearth makes them 1 cheaper. Keep what you can play in the next two turns.",
+   "also": [
+    "which card should i burn first",
+    "which card do i burn",
+    "what goes into the fire",
+    "what do i put in the hearth",
+    "burn cheap or expensive cards"
+   ]
+  },
+  {
+   "ask": "When should I take a card back?",
+   "answer": "When you can play it in the same turn. From about the fifth turn a large minion you can play at once is worth more than one more stone.",
+   "also": [
+    "when is it worth taking a card back",
+    "should i take it back or burn another",
+    "is taking back good"
+   ]
+  },
+  {
+   "ask": "How do I beat a large minion?",
+   "answer": "Damage stays on it, so attack it with several minions over a turn or two. Or use a card that kills a minion of any size, and keep such a card for the large ones. A minion with Taunt holds it off your hero.",
+   "also": [
+    "how do i beat a big minion",
+    "how do i kill a big dragon",
+    "their 8/8 is too strong",
+    "giant monster",
+    "how do i deal with a huge minion"
+   ]
+  },
+  {
+   "ask": "Should I attack the minions or the hero?",
+   "answer": "Attack a minion when yours lives through it, or when it takes a better one with it. If their side is empty or yours is the stronger one, attack the hero.",
+   "also": [
+    "hit the minions or go for the face",
+    "who should i attack",
+    "when should i attack the hero",
+    "what should i attack"
+   ]
+  },
+  {
+   "ask": "Which hero is best for a beginner?",
+   "answer": "The Paladin. The Tutorial teaches him, and he won most often when we let the decks play each other on Regular. You burn a card each turn and fill your side with small soldiers.",
+   "also": [
+    "best hero for beginners",
+    "which class should i play first",
+    "easiest deck",
+    "which deck should i start with",
+    "best class"
+   ]
+  },
+  {
+   "ask": "How do I get many small soldiers?",
+   "answer": "Play the Paladin. His hero power brings a Retainer, a 1/1 soldier, every turn, and each Glow in your hearth makes it 1 cheaper. Burn [Candle Priestess], [Banner Bearer] and [Drill Captain], and it is free.",
+   "also": [
+    "how do i get lots of little soldiers",
+    "more minions on my side",
+    "get more attackers",
+    "summon many minions"
+   ]
+  },
+  {
+   "ask": "How do I make my minions larger?",
+   "answer": "Cards with an arrow and two numbers do that, such as [Golden Oath]. Play them on a minion that can attack this turn.",
+   "also": [
+    "make my minions bigger",
+    "make my minion stronger",
+    "buff a minion",
+    "more attack for my minion"
+   ]
+  },
+  {
+   "ask": "All my minions died at once. What can I do?",
+   "answer": "Every deck has a card that hurts all minions, such as [Red Sky Dragon] or [Break of Day]. When you are ahead, keep one or two minions in your hand.",
+   "also": [
+    "why did all my minions die at once",
+    "one card killed my whole side",
+    "they swept my board",
+    "board wipe"
+   ]
+  }
+ ]
+}

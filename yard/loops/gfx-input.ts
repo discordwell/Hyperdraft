@@ -1,6 +1,5 @@
 // `pnpm gfx:input`: the graphics loop's interaction checks (BRIEF 5.6), after a change to input. Owned by the graphics
-// side (README.md). Builds the game's client, runs the resize sweep (loops/resize.ts, which writes the record
-// `screen.resize-sweep` reads), then the client's input specs (Playwright, four workers, port 4831): for the first
+// side (README.md). Builds the game's client, runs the resize sweep (loops/resize.ts), then the client's input specs (Playwright, four workers, port 4831): for the first
 // game packages/client/gfx/input/ (drag and click to play and to spend, aim and its tag, the kill guard, tooltips by
 // hover, focus and long press, keys, touch, the drawers, a lead turned over, an upgrade, the Fence, motion stepped on
 // a clock the test holds), over its recorded frames (recorded first when loops/frames.jsonl is missing); for a game

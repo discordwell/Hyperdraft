@@ -1,19 +1,28 @@
 """How a Depths bot judges a position and finds its turn.
 
 It works on copies of the ``Sea`` in which everything it cannot see has been dealt again (``redeal``), so it knows no
-more than a person in its seat. A turn is found in two passes: a beam over its own moves, where each shot is answered
-as well as the other side can; then, for the best few ends of the turn, the other side's best shots back.
+more than a person in its seat. A turn is found in three passes: a beam over its own moves, where each shot is answered
+as well as the other side can; then, for the best few ends of the turn, the other side's best shots back; and the best
+few of those are played on, for some turns of both sides, in many deals (``carry_on``), the worse half dropping out
+each round. What a position is worth is learned (``judge.py``).
+
+Two things are looked for by themselves, since the beam may not reach them (``win.py``): a win this turn that nothing can stop,
+before anything else; and at the end whether the best line leaves the other side such a win in what is in sight.
 """
 from __future__ import annotations
 
-import math
 import random
-from typing import Callable, NamedTuple, Optional
+from typing import Any, Callable, NamedTuple, Optional
 
-from src.engine.depths_core import BOAT, CRUSH, FLAG_IDS, MINE, Boat, Held, Move, Sea, do, moves, to_move
+from src.ai.depths.judge import JUDGE, chance
+from src.ai.depths.win import END, Win, different, doomed, is_now, may_be, place, shapes_of
+from src.engine.depths_core import Boat, Card, Held, Move, Sea, do, moves, to_move
 
-WIN = 1000.0
-FUSS = 0.08  # what each move of a line must be good for: no boat goes up and down for nothing
+WIN = 100.0
+FUSS = 0.008  # what each move of a line must be good for: no boat goes up and down for nothing
+TIRED = 0.001  # the same once the line is played on, in chance to win
+LONGEST = 14  # moves of a turn that begins as it comes
+EAGER = 0.02  # what a move must be good for in the quick player's eyes
 
 
 class Effort(NamedTuple):
@@ -23,96 +32,32 @@ class Effort(NamedTuple):
     ends: int       # ends of the turn that are played on into the other side's
     worlds: int     # deals of what it cannot see
     steps: int      # moves in a turn
-    ahead: int = 1  # turns of shots it plays on after its own
-
-
-# ------------------------------------------------------------------ judging
-class Taste(NamedTuple):
-    """What things are worth, in hull of a Flagship."""
-
-    flag_low: float = 0.06      # more for each hull below 12, squared
-    flag_dark: float = 1.5
-    flag_loaded: float = 0.4
-    flag_stuck: float = 1.2     # seen, and at the lowest depth it reaches: it cannot dive out of sight
-    boat: float = 0.5
-    power: float = 1.15
-    hull: float = 0.55
-    reach: float = 0.25         # the damage it could do to the enemy Flagship after one move
-    dark: float = 0.6
-    loaded: float = 0.25
-    near: float = 0.25          # loaded and by its own Flagship, so it can guard it
-    card: float = 1.4
-    torpedo: float = 0.6
-    sonar: float = 0.4
-
-
-TASTE = Taste()
-
-
-def boat_value(sea: Sea, boat: Boat) -> float:
-    t, card, seen = TASTE, boat.card, sea.seen(boat)
-    if card.kind == MINE:
-        return 4.0 if any(b.side != boat.side and b.depth == boat.depth for b in sea.boats.values()) else 1.8
-    if boat.id in FLAG_IDS:
-        left = max(0, boat.left)
-        hidden = t.flag_dark if not seen else -t.flag_stuck if boat.depth == card.floor else 0
-        return left - t.flag_low * max(0, 12 - left) ** 2 + hidden + (t.flag_loaded if boat.loaded else 0)
-    power = sea.power(boat)
-    theirs, ours = sea.boats[FLAG_IDS[1 - boat.side]], sea.boats[FLAG_IDS[boat.side]]
-    value = t.boat + t.power * power + t.hull * min(boat.left, 8) + card.worth
-    value += t.reach * (power if "homing" in card.keys else max(0, power - max(0, abs(boat.depth - theirs.depth) - 1)))
-    if "silent" in card.keys:
-        value += 0.6
-    if not seen:
-        value += t.dark
-    if boat.loaded:
-        value += t.loaded + (t.near if abs(boat.depth - ours.depth) <= 1 else 0)
-    return value
+    lines: int = 0  # the best of them that are then played on (0: the best is taken as it is) ...
+    tries: int = 0  # ... so many times in all
+    ahead: int = 3  # ... for so many turns of either side, and judged there
+    rolls: int = 0  # turns looked at beside those of the beam, which begin with a few shots as they come
+    wins: int = 0   # positions looked into for a win this turn that nothing can stop, before all else
+    sight: int = 0  # the same to see whether a line leaves the other side such a win next turn
 
 
 def value(sea: Sea, me: int) -> float:
-    """The position as it stands, for side ``me``."""
-    if sea.winner is not None:
-        return WIN if sea.winner == me else -WIN
-    t, totals = TASTE, [0.0, 0.0]
-    for i, side in enumerate(sea.sides):
-        totals[i] = (t.card * len(side.hand) + t.torpedo * (min(side.torpedoes, 7) + 0.3 * max(0, side.torpedoes - 7))
-                     + t.sonar * (min(side.sonar, 6) + 0.25 * max(0, side.sonar - 6)))
-        for held in side.standing:
-            totals[i] += 1.1 * (held.card.torpedoes + held.card.sonar) + held.card.worth
-        if side.unanswerable and sea.active == i:  # good only for the shots still to come this turn
-            totals[i] += 0.5 * sum(sea.power(b) for b in sea.boats.values() if b.side == i and b.loaded and not b.fresh)
-    for boat in sea.boats.values():
-        totals[boat.side] += boat_value(sea, boat)
-    return totals[me] - totals[1 - me]
+    """What the position is worth to side ``me`` if the turn ended here: the logarithm of its odds to win. The judge has
+    learned from positions at the start of a turn, so that is what it is asked about: what is left over now can only be
+    used a turn later."""
+    if sea.winner is None:
+        sea = sea.copy()
+        do(sea, END)
+        if sea.winner is None:
+            return JUDGE.value(sea, me)
+    return WIN if sea.winner == me else -WIN
 
 
 # ------------------------------------------------------------------ looking
-def _likeness(sea: Sea, id_: str) -> object:
-    boat = sea.boats.get(id_)
-    if boat is None:
-        return id_
-    return (boat.side, boat.card.name, boat.depth, boat.damage, boat.found, boat.loaded, boat.moved, boat.fresh,
-            boat.extra)
-
-
-def different(sea: Sea, listed: list[Move]) -> list[Move]:
-    """One move of each kind: two Drones side by side are one choice, and so are two copies of a card."""
-    held = {h.id: h.card.name for h in sea.sides[sea.active].hand}
-    met, kept = set(), []
-    for move in listed:
-        like = (move.kind, held.get(move.source) or _likeness(sea, move.source),
-                tuple(_likeness(sea, t) for t in move.targets), move.depth, move.dark)
-        if like not in met:
-            met.add(like)
-            kept.append(move)
-    return kept
-
-
-def _key(sea: Sea) -> tuple:
-    me = sea.sides[sea.active]
-    return (tuple(sorted(_likeness(sea, i) for i in sea.boats)), tuple((s.torpedoes, s.sonar, len(s.hand), len(s.standing), s.shots) for s in sea.sides),
-            tuple(sorted(h.card.name for h in me.hand)), sea.light, sea.lit, me.unanswerable, sea.active)
+def weighed(sea: Sea) -> list[Move]:
+    """What a turn may go on with: one move of each kind, and none that takes the Flagship up once its torpedo is spent. It cannot guard
+    then nor fire, higher up it is only seen the sooner, and before its next shot it can still rise."""
+    flag = sea.flagship(sea.active)
+    return different(sea, [m for m in moves(sea) if flag.loaded or m.kind != "rise" or m.source != flag.id])
 
 
 def answered(sea: Sea) -> Sea:
@@ -159,7 +104,7 @@ def shots_back(sea: Sea, limit: int = 6) -> Sea:
                 continue
             for after in tried:
                 worth = value(after, foe)
-                if worth > now + 0.3 and (best is None or worth > best[0]):
+                if worth > now + 0.03 and (best is None or worth > best[0]):
                     best = (worth, after)
         if best is None:
             break
@@ -167,38 +112,40 @@ def shots_back(sea: Sea, limit: int = 6) -> Sea:
     return sea
 
 
+def _assigned(shapes: list[Boat], pool: list[Card]) -> Optional[list[Card]]:
+    """A card of the ``pool`` for each shape, taken out of it: the first that leaves one for all the others."""
+    if not shapes:
+        return []
+    tried = set()
+    for i, card in enumerate(pool):
+        if card.name in tried or not may_be(card, shapes[0]):
+            continue
+        tried.add(card.name)
+        left = pool[:i] + pool[i + 1:]
+        rest = _assigned(shapes[1:], left)
+        if rest is not None:
+            pool[:] = left
+            return [card] + rest
+    return None
+
+
 def redeal(sea: Sea, seat: int, rng: random.Random) -> None:
     """Deal everything ``seat`` cannot see again, in place: the enemy's hand, library and unknown boats (each gets a
-    card that could have been launched there at the price that was paid), and the order of its own library."""
+    card that it may be), and the order of its own library. Nothing of the true cards stays where it was but by chance."""
     theirs = sea.sides[1 - seat]
-    shapes = sorted((b for b in sea.boats.values() if b.side != seat and not b.known), key=lambda b: (-b.depth, b.contact))
-    hidden = [h.card for h in theirs.library] + [h.card for h in theirs.hand] + [b.card for b in shapes]
-    hidden.sort(key=lambda c: c.name)
-    for _ in range(20):
-        pool = hidden[:]
-        rng.shuffle(pool)
-        dealt = []
-        for shape in shapes:
-            paid = shape.card.torpedoes, shape.card.sonar
-            card = next((c for c in pool if c.kind in (BOAT, MINE) and (c.torpedoes, c.sonar) == paid
-                         and c.floor >= shape.depth >= c.top and not c.shows), None)
-            if card is None:
-                break
-            pool.remove(card)
-            dealt.append(card)
-        else:
-            for shape, card in zip(shapes, dealt):
-                shape.card = card
-                # A shape has been dark since its launch, so it has grown at the end of each turn of its side since.
-                shape.extra = (sea.turn - shape.since + 1) // 2 if card.kind == BOAT and "secret" in card.keys else 0
-            break
-    else:  # nothing else fits these shapes together
-        pool = [h.card for h in theirs.library] + [h.card for h in theirs.hand]
-        rng.shuffle(pool)
+    shapes = shapes_of(sea, 1 - seat)
+    pool = [h.card for h in theirs.library] + [h.card for h in theirs.hand] + [b.card for b in shapes]
+    pool.sort(key=lambda c: c.name)
+    rng.shuffle(pool)
+    dealt = _assigned(shapes, pool)
+    if dealt is None:  # what lies there fits, so this is a mistake in ``may_be``: even then it is not told
+        dealt = [pool.pop() for _ in shapes]
+    for shape, card in zip(shapes, dealt):
+        is_now(shape, card, sea.turn)
     theirs.library = [Held(h.id, card) for h, card in zip(theirs.library, pool)]
     theirs.hand = [Held(h.id, card) for h, card in zip(theirs.hand, pool[len(theirs.library):])]
     mine = sea.sides[seat]
-    cards = [h.card for h in mine.library]
+    cards = sorted([h.card for h in mine.library], key=lambda c: c.name)
     rng.shuffle(cards)
     mine.library = [Held(h.id, card) for h, card in zip(mine.library, cards)]
     sea._gather_auras()
@@ -209,6 +156,7 @@ class Thinker:
 
     def __init__(self, seat: int, effort: Effort, rng: random.Random):
         self.seat, self.effort, self.rng = seat, effort, rng
+        self.win: Optional[Win] = None  # what is known of a sure win in this turn
 
     def world(self, sea: Sea) -> Sea:
         world = sea.copy()
@@ -218,36 +166,103 @@ class Thinker:
     def deal(self, sea: Sea) -> None:
         redeal(sea, self.seat, self.rng)
 
-    def turn(self, sea: Sea, late: Callable[[], bool] = lambda: False) -> list[Move]:
-        """The moves of the turn from here, the last of them ``end`` unless it wins."""
-        return self.lines(sea, 1, late)[0]
+    def sure(self, sea: Sea, late: Callable[[], bool] = lambda: False) -> Optional[Move]:
+        """The next move of a line that wins this turn whatever is hidden and whatever the other side answers, if it finds one."""
+        if self.win is not None and self.win.turn == sea.turn:
+            move = self.win.move(sea)
+            if move is not None:
+                return move
+        self.win = Win(sea)
+        if not self.win.found(sea, self.effort.wins, late):
+            return None
+        short = Win(sea, short=True)
+        if short.found(sea, self.effort.wins // 2, late):
+            self.win = short
+        return self.win.move(sea)
 
-    def lines(self, sea: Sea, n: int, late: Callable[[], bool] = lambda: False) -> list[list[Move]]:
-        """The best ``n`` ways to go on, best first: a turn of its own, or one answer to a shot."""
+    def turn(self, sea: Sea, late: Callable[[], bool] = lambda: False, last: Optional[Callable[[], bool]] = None) -> list[Move]:
+        """The moves of the turn from here, the last of them ``end`` unless it wins."""
+        return self.lines(sea, 1, late, last)[0]
+
+    def lines(self, sea: Sea, n: int, late: Callable[[], bool] = lambda: False,
+              last: Optional[Callable[[], bool]] = None) -> list[list[Move]]:
+        """The best ``n`` ways to go on, best first: a turn of its own, or one answer to a shot. After ``late`` it only looks
+        whether the best of them leaves its Flagship to what is in sight, until ``last``."""
         if sea.shot is not None:
-            return [[move] for move in self.answers(sea)[:n]]
+            return [[move] for move in self.answers(sea, late)[:n]]
         root = self.world(sea)
-        ends = sorted(self._beam(root, late), key=lambda e: -e[0])[:self.effort.ends]
-        if ends[0][2].winner == self.seat:
+        kept = sorted(self._beam(root, late), key=lambda e: -e[0])
+        if late():
+            kept.insert(0, self._finished(kept[0]))
+        ends = kept[:self.effort.ends]
+        if n == 1 and ends[0][2].winner == self.seat:  # in this deal: who asks for more lines weighs it against them
             return [ends[0][1]]
         others = [self.world(sea) for _ in range(self.effort.worlds - 1)]
-        judged = []
-        for _, line, after in ends:
+        judged, met, at = [], set(), root
+        for nth in range(len(ends) + self.effort.rolls):
             if judged and late():
                 break
+            if nth < len(ends):
+                line, after = ends[nth][1], ends[nth][2]
+            else:
+                if (nth - len(ends)) % 4 == 0:
+                    at = self.world(sea)
+                line, after = self._rolled(at)
+            if tuple(line) in met:
+                continue
+            met.add(tuple(line))
             worths = [self._played_on(after.copy())]
             worths += [self._played_on(self._replayed(world, line)) for world in others]
             judged.append((sum(worths) / len(worths) - FUSS * len(line), line))
         judged.sort(key=lambda j: -j[0])
-        return [line + [Move("end")] for _, line in judged[:n]]
+        found = [line for _, line in judged]
+        if self.effort.lines > 1 and len(found) > 1:
+            found = self._tried(sea, found[:self.effort.lines], late) + found[self.effort.lines:]
+        if self.effort.sight:
+            safe = self._safe(root, found + [line for _, line, _ in kept[self.effort.ends:]], last or late)
+            found = safe + [line for line in found if line not in safe]
+        return [line + [END] for line in found[:n]]
+
+    def _safe(self, root: Sea, lines: list[list[Move]], late: Callable[[], bool]) -> list[list[Move]]:
+        """The first of these lines after which the other side has no sure win in what the seat sees of it, or none."""
+        for i, line in enumerate(lines):
+            if i and late():
+                break
+            after = self._replayed(root, line)
+            if after.winner is None and not doomed(after, self.effort.sight, late):
+                return [line]
+        return []
+
+    def _tried(self, sea: Sea, found: list[list[Move]], late: Callable[[], bool]) -> list[list[Move]]:
+        """These lines, best first by how they go on: every line meets the same deals, and the worse half drops out."""
+        alive, sums, deals = list(range(len(found))), [0.0] * len(found), 0
+        rounds = (len(found) - 1).bit_length()
+        out: list[int] = []
+        for _ in range(rounds):
+            for _ in range(max(1, self.effort.tries // rounds // len(alive))):
+                if late():
+                    break
+                world = self.world(sea)
+                for i in alive:
+                    after = self._replayed(world, found[i])
+                    if after.winner is None and sea.shot is None:
+                        do(after, END)
+                    sums[i] += carry_on(after, self.seat, self.effort.ahead) * (1 - TIRED * len(found[i]))
+                deals += 1
+            alive.sort(key=lambda i: -sums[i])
+            half = (len(alive) + 1) // 2
+            alive, out = alive[:half], alive[half:] + out
+        return [found[i] for i in alive + out]
 
     def _played_on(self, sea: Sea) -> float:
-        """What the position is worth after the other side's shots back, and its own after those."""
-        for _ in range(self.effort.ahead):
-            if sea.winner is None:
-                do(sea, Move("end"))
-                sea = shots_back(sea)
-        return value(sea, self.seat)
+        """What the position is worth after the other side's shots back. Lost is lost, but the better position before them is
+        still the better one: they may not see it."""
+        before = value(sea, self.seat)
+        if sea.winner is None:
+            do(sea, END)
+            sea = shots_back(sea)
+        after = value(sea, self.seat)
+        return after if after > -WIN else 0.1 * before - WIN
 
     def _replayed(self, world: Sea, line: list[Move]) -> Sea:
         sea = world.copy()
@@ -262,19 +277,19 @@ class Thinker:
         """Every place the turn could stop at that the beam kept: (value, line, position)."""
         me = self.seat
         kept = front = [(value(root, me), [], root)]
-        met = {_key(root)}
+        met = {place(root)}
         for _ in range(self.effort.steps):
             grown = []
             for _, line, sea in front:
                 if late():
                     break
-                for move in different(sea, moves(sea)):
+                for move in weighed(sea):
                     if move.kind == "end":
                         continue
                     after = sea.copy()
                     do(after, move)
                     after = answered(after)
-                    key = _key(after)
+                    key = place(after)
                     if key not in met:
                         met.add(key)
                         grown.append((value(after, me) - FUSS * (len(line) + 1), line + [move], after))
@@ -285,10 +300,36 @@ class Thinker:
             front = [g for g in grown[:self.effort.beam] if g[2].winner is None]
         return kept
 
-    def answer(self, sea: Sea) -> Move:
-        return self.answers(sea)[0]
+    def _finished(self, cut: tuple[float, list[Move], Sea]) -> tuple[float, list[Move], Sea]:
+        """The best line of a beam that ran out of time, gone on with as the quick player would: no turn ends because the clock did."""
+        _, line, at = cut
+        while at.winner is None and len(line) < LONGEST and (move := quick_move(at)).kind != "end":
+            at = at.copy()
+            do(at, move)
+            at, line = answered(at), line + [move]
+        return value(at, self.seat) - FUSS * len(line), line, at
 
-    def answers(self, sea: Sea) -> list[Move]:
+    def _rolled(self, root: Sea) -> tuple[list[Move], Sea]:
+        """A turn that begins with a few shots, or moves, as they come and goes on like the quick player's. A volley is a poorer place
+        at each of its shots until the card is played that loads the boats again: no beam keeps it to its end."""
+        at, line, first = root.copy(), [], self.rng.randint(1, 5)
+        while at.winner is None and len(line) < LONGEST:
+            listed = [m for m in weighed(at) if m.kind != "end"]
+            if listed and len(line) < first and self.rng.random() < 0.8:
+                move = self.rng.choice([m for m in listed if m.kind == "fire"] or listed)
+            else:
+                move = quick_move(at)
+            if move.kind == "end":
+                break
+            do(at, move)
+            at = answered(at)
+            line.append(move)
+        return line, at
+
+    def answer(self, sea: Sea, late: Callable[[], bool] = lambda: False) -> Move:
+        return self.answers(sea, late)[0]
+
+    def answers(self, sea: Sea, late: Callable[[], bool] = lambda: False) -> list[Move]:
         """Guard, look or let it through, best first by how the rest of the enemy's shots then go."""
         listed = moves(sea)
         if len(listed) == 1:
@@ -301,26 +342,38 @@ class Thinker:
                 do(after, move)
                 after = answered(after)
                 totals[i] += value(shots_back(after, 4), self.seat)
-        return [listed[i] for i in sorted(range(len(listed)), key=lambda i: (-totals[i], i))]
+        ranked = [listed[i] for i in sorted(range(len(listed)), key=lambda i: (-totals[i], i))]
+        if self.effort.lines > 1:
+            ranked[:self.effort.lines] = [line[0] for line in self._tried(sea, [[m] for m in ranked[:self.effort.lines]], late)]
+        return ranked
 
 
-def play_out(sea: Sea, seat: int, turns: int = 8) -> float:
-    """``seat``'s chance to win from here: both sides take the best next move they see for ``turns`` turns, and what
-    then stands is judged. Uses ``sea`` up."""
+def quick_move(sea: Sea) -> Move:
+    """The best next move by the look of the position right after it."""
+    me = to_move(sea)
+    listed = weighed(sea) if sea.shot is None else moves(sea)
+    now, best = value(sea, me) + EAGER, None
+    for move in listed:
+        if move.kind == "end":
+            continue
+        after = sea.copy()
+        do(after, move)
+        worth = value(answered(after), me)
+        if worth > now or sea.shot is not None and best is None:
+            now, best = worth, move
+    return best or END
+
+
+def carry_on(sea: Sea, seat: int, turns: int) -> float:
+    """``seat``'s chance to win when both sides make the best next move they see for ``turns`` turns. Uses ``sea`` up."""
     until = sea.turn + turns
     while sea.winner is None and sea.turn < until:
-        me = to_move(sea)
-        listed = different(sea, moves(sea)) if sea.shot is None else moves(sea)
-        now, best = value(sea, me) + 0.2, None
-        for move in listed:
-            if move.kind == "end":
-                continue
-            after = sea.copy()
-            do(after, move)
-            worth = value(answered(after), me)
-            if worth > now or sea.shot is not None and best is None:
-                now, best = worth, move
-        do(sea, best or Move("end"))
+        do(sea, quick_move(sea))
     if sea.winner is not None:
         return float(sea.winner == seat)
-    return 1 / (1 + math.exp(-value(sea, seat) / 10))
+    return chance(JUDGE.value(sea, seat))
+
+
+def play_out(sea: Sea, seat: int) -> float:
+    """``seat``'s chance to win from here. Uses ``sea`` up."""
+    return carry_on(sea, seat, 8)

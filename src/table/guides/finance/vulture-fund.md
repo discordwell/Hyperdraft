@@ -4,7 +4,7 @@ Everybody of yours is worth more dead. Fill the floor with small ones, let them 
 
 ## What to keep
 
-Cockroach, Lemmings, Magpie, Hyena. Estate Sale with any two bodies.
+Short Sale and Zombie Company before all others, then Estate Sale, Magpie, Night Owl, and one of Hyena or Vulture. Send back Phoenix and Default.
 
 ## Lines
 
@@ -23,3 +23,11 @@ Chapter Eleven wipes a Debt and draws; on a Night Owl it draws twice.
 Vulture and Hyena come first, the deaths after.
 
 Your board looks wide and blocks badly. Against big attackers trade early, before Elephants and Unicorns stand.
+
+## Against the other decks
+
+- Bull Run: a little worse for you. They attack wider than you can block. Zombie Company is your best card, and Dead Cat Bounce brings back whichever they feared most.
+- Bear Raid: a little better for you. They kill what owes, and yours that owe make them pay when they die: Zombie Company and Default are at their best.
+- Old Money: even. Hyena takes more from them than any other card. Play Short Sale early.
+- Quick Money: even. Pump and Dump costs you ten Capital a match, so kill the one that owes before it comes. The Crash and Zombie Company help most.
+- The Deep End: even. Zombie Company does not mind their traps, and Dead Cat Bounce brings back what they caught.

@@ -24,11 +24,12 @@ def constants() -> dict[str, object]:
     hull, = {f.flagship.hull for f in FLEETS.values()}
     deck, = {len(f.cards) for f in FLEETS.values()}
     return {
-        "DEPTHS": _WORDS[len(C.DEPTHS)], "NAMES": f"{', '.join(DEPTH_NAMES[:-1])} and {DEPTH_NAMES[-1]}", "ROOM": _WORDS[C.ROOM],
+        "DEPTHS": _WORDS[len(C.DEPTHS)], "NAMES": f"{', '.join(DEPTH_NAMES[:-1])} and {DEPTH_NAMES[-1]}", "ROOM": _WORDS[C.ROOM], "ROOM_FIRST": _WORDS[C.ROOM].capitalize(),
         "LIGHT_EVERY": _WORDS[C.LIGHT_EVERY], "TOP": DEPTH_NAMES[C.SURFACE], "BOTTOM": DEPTH_NAMES[C.CRUSH], "ALL_LIT": C.CRUSH * C.LIGHT_EVERY + 1,
         "TORPEDOES": C.TORPEDOES, "SONAR": C.SONAR, "CAP": C.CAP, "HAND_FULL": _WORDS[C.HAND_FULL], "DEALT_FIRST": _WORDS[C.HAND],
         "DEALT_SECOND": _WORDS[C.HAND + C.SECOND_CARDS], "MORE_TORPEDOES": C.SECOND_TORPEDOES, "MORE_SONAR": C.SECOND_SONAR,
-        "HULL": hull, "DECK": deck, "STARTS": DEPTH_NAMES[C.FLAG_STARTS], "ONE": 1,
+        "HULL": hull, "DECK": deck, "STARTS": DEPTH_NAMES[C.FLAG_STARTS], "ONE": 1, "SURFACE": DEPTH_NAMES[C.SURFACE], "PERISCOPE": DEPTH_NAMES[C.PERISCOPE], "MID": DEPTH_NAMES[C.MID], "DEEP": DEPTH_NAMES[C.DEEP],
+        "PERISCOPE_AT": C.PERISCOPE, "MID_AT": C.MID, "DEEP_AT": C.DEEP, "CRUSH_AT": C.CRUSH,
     }
 
 
@@ -55,7 +56,7 @@ MANUAL = (
         ("What is a round?", "One turn of each side."),
         ("Does the light reach the bottom?", "In round {ALL_LIT}, unless a card holds it up. From then on nothing can hide."),
         ("Can the light come back up?", "By one card: Nightfall."),
-        ("How many boats fit at one depth?", "{ROOM} of yours, and {ROOM} of theirs."),
+        ("How many boats fit at one depth?", "{ROOM_FIRST} of yours, and {ROOM} of theirs."),
     ), "test_the_light_as_the_wiki_tells_it"),
     ("turn", "A turn", (
         "You draw a card, get {TORPEDOES} Torpedoes and {SONAR} Sonar, and each of your boats loads a torpedo. Then do as much as you can pay for, in any "
@@ -91,6 +92,8 @@ MANUAL = (
         ("What if the distance takes all of its power?", "Then it cannot fire at that boat."),
         ("Does damage go away?", "Only when a card repairs it."),
         ("Can it fire in the turn it is launched?", "Only with Quick."),
+        ("Which of my boats can fire now?", "Those with a gold edge round their red number. One under a sandglass was launched this turn, and waits. A hollow one "
+         "has fired."),
     ), "test_firing_as_the_wiki_tells_it"),
     ("guarding", "Guarding", (
         "A torpedo that comes at one of your boats can be taken by another. The guard must lie at a depth the torpedo passes, from the boat that fired to the "
@@ -104,11 +107,30 @@ MANUAL = (
         ("Can a dark boat guard?", "Yes, and it is seen then."),
         ("What if I do not see who fired?", "A Silent boat can fire and stay dark. You must pay to look at it before anybody can guard."),
         ("Can anybody guard against the shot of a guard?", "No."),
+        ("Does a guard do what its card does “when you fire it”?", "No. It fires back, and that is all."),
+        ("Why was I not asked about a shot?", "No boat of yours could have changed what came of it."),
     ), "test_guarding_as_the_wiki_tells_it"),
+    ("signs", "The signs", (
+        "On the table stand signs and numbers. Point at one, or rest a finger on it, to read what it says there.",
+        "On a boat: {{plate}}how much hull it has left, and the water in it is what it has lost. {{head}}its power. {{ready}}With a gold edge it can fire now. "
+        "{{sand}}Under a sandglass it was launched this turn, and waits for the next. {{hollow}}Hollow, it has fired.",
+        "Who sees it: {{open}}they see your boat, {{shut}}they see only a shadow. On a shadow of theirs {{glass}}is what a look costs, and {{brass}}what they paid for it.",
+        "What will come of it: {{to}}stands between what is and what will be, {{skull}}means that a boat sinks. {{dashed}}Dashed is what may come of it, if another boat steps in. "
+        "{{depths}}is what a shot loses on its way. {{again}}Nothing has happened yet: one more tap there does it.",
+        "At a shot: {{shield}}this boat can take it and fire back. {{asks}}Perhaps this one can: nobody knows what lies there. {{later}}This one can as soon as you have found who fired. "
+        "{{nobody}}Nobody can guard this turn. While you choose what to fire, {{shield}}stands on each of your own boats that can guard on their turn, and one that fires loses it.",
+        "The water: {{sun}}the light reaches down to here, and in so many rounds it goes one depth deeper. {{pennant:{PERISCOPE_AT}}}{PERISCOPE}, {{pennant:{MID_AT}}}{MID}, "
+        "{{pennant:{DEEP_AT}}}{DEEP}, {{pennant:{CRUSH_AT}}}{BOTTOM}.",
+        "Beside it: {{glass}}Sonar, {{brass}}Torpedoes, {{chart}}a deck, or a hand, {{wreck}}boats that have sunk and orders that are done. "
+        "On a card {{reach}}says which depths the boat can go to, from the {SURFACE} on the left to {BOTTOM} on the right.",
+    ), (
+        ("Why does my boat lose its shield while I aim with it?", "It will have no torpedo left, so it cannot guard before your next turn."),
+        ("Why does a dashed number stand on my own boat while I aim?", "Somebody of theirs may step in and fire back. It is the hull that your boat may be left with."),
+    ), "test_the_signs_as_the_wiki_tells_it"),
     ("winning", "Winning", (
         "Sink the enemy Flagship. It has {HULL} hull, and is a boat like the others: it hides, moves, fires and guards.",
     ), (
-        ("What if both Flagships sink in one exchange of fire?", "The side that fired first wins."),
+        ("What if both Flagships would sink in one exchange of fire?", "The side that fired first wins. Its shot lands first, and nothing is fired back."),
         ("Do I see their Flagship at the start?", "You know that it lies at {STARTS}. To fire at it you must find it."),
     ), "test_winning_as_the_wiki_tells_it"),
     ("start", "The start", (
@@ -118,14 +140,14 @@ MANUAL = (
     ), (), "test_the_start_as_the_wiki_tells_it"),
 )
 
-_DARK, _LIGHT, _TURN, _LAUNCH, _, _FIRING, _GUARDING, _WINNING, _START = (section[4] for section in MANUAL)
+_DARK, _LIGHT, _TURN, _LAUNCH, _, _FIRING, _GUARDING, _, _WINNING, _START = (section[4] for section in MANUAL)
 GLOSSARY = (
     ("Torpedoes", "What boats and orders cost. {TORPEDOES} more each turn, up to {CAP}.", _TURN),
     ("Sonar", "What it costs to look and to dive. {SONAR} more each turn, up to {CAP}.", _TURN),
     ("Dark", "Not seen by the other side. Nobody can fire at it.", _DARK),
     ("Look", "Pay Sonar to see a dark boat: {ONE} for each depth between it and the light.", _DARK),
     ("Find", "See a boat that was dark. It stays seen until it dives.", _DARK),
-    ("Light", "Everything in it is seen by both sides. It sinks one depth every {LIGHT_EVERY} rounds.", _LIGHT),
+    ("The light", "Everything in it is seen by both sides. It sinks one depth every {LIGHT_EVERY} rounds.", _LIGHT),
     ("Load", "Put a torpedo in the tube. Each boat loads at the start of its side’s turn.", _FIRING),
     ("Power", "How hard its torpedo hits at its own depth.", _FIRING),
     ("Hull", "How much damage it can take before it sinks.", _FIRING),

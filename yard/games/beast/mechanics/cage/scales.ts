@@ -5,9 +5,11 @@
 //
 // By card word: `scareByHype`, `barsByHype`, `reveal`, `cooldown`, `megaphone`, `doubleHype`: "your Hype".
 // `scareByNoise`, `barsByNoise`: "the big noise this turn". `amp`: "loud cards of 3 or more". `double`, `rattle`,
-// `behind`, `drawByBars`: "your bars". `scareByPush`, `barsByPush`: "the push in the cage". `drawByHeads`: "heads in
-// the cage" (A3 r1, synthesis 9.2: a Special Guest counts more than one). `barsByClasses`: "classes in the cage". `hypeByPanic`: "panic in the cage". `scareByStatuses`: "statuses
-// on it". `doubleFright`: "its Fright". `drawByDrawn`: "cards drawn this turn". Every other word: none.
+// `blockByBars`: "your bars". `scareByPush`, `barsByPush`: "the push in the cage". `drawByHeads`: "heads in
+// the cage" (A3 r1, synthesis 9.2: a Special Guest counts more than one). `barsByClasses`: "classes in the cage".
+// `hypeByPanic`, `barsByCalm`, `drawByCalm`: "panic in the cage" (a calm's pay is counted by the panic it takes off).
+// `scareByStatuses`: "kinds of mark on it". `doubleFright`: "its Fright". Every other
+// word: none.
 
 import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
 import type { ScalesCount } from "../types.ts";
@@ -27,17 +29,17 @@ export const GROWS_WITH: Readonly<Record<string, ScalesCount>> = {
   amp: "loud cards of 3 or more",
   double: "your bars",
   rattle: "your bars",
-  behind: "your bars",
-  drawByBars: "your bars",
+  blockByBars: "your bars",
   drawByHype: "your Hype",
   scareByPush: "the push in the cage",
   barsByPush: "the push in the cage",
   drawByHeads: "heads in the cage",
   barsByClasses: "classes in the cage",
   hypeByPanic: "panic in the cage",
-  scareByStatuses: "statuses on it",
+  barsByCalm: "panic in the cage",
+  drawByCalm: "panic in the cage",
+  scareByStatuses: "kinds of mark on it",
   doubleFright: "its Fright",
-  drawByDrawn: "cards drawn this turn",
 };
 
 /** The counts a card grows with, each once, in `SCALES_COUNTS`'s order; none for a card that grows with nothing. */
@@ -51,7 +53,7 @@ export function cageScales(game: Game, card: CardDef): readonly ScalesCount[] {
     for (const op of face.effect) {
       if (op.op !== "mech" || op.id !== CAGE) continue;
       const count = GROWS_WITH[op.ev] ?? pool[op.ev];
-      if (count !== undefined) read.add(count);
+      if (count !== undefined) for (const c of [count].flat()) read.add(c);
     }
   return SCALES_COUNTS.filter((c) => read.has(c));
 }

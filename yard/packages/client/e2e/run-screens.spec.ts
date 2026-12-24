@@ -23,7 +23,7 @@ test("a lost Hard run: Room 9, its days, and AGAIN on Hard", async ({ page }) =>
   const over = await hooks(page, (y) => y.observation());
   expect(over.screen).toEqual({ view: "over", result: "lost" });
   await expect(page.locator("body")).toHaveAttribute("data-screen", "room9");
-  await page.locator("[data-control=room9-next]").click();
+  await page.locator("[data-control=statement]").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
   const days = page.locator("[data-region=account] [data-day-tile]");
   expect(await days.count()).toBeGreaterThan(0);

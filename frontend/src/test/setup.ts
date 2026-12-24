@@ -11,7 +11,12 @@
  */
 
 import '@testing-library/jest-dom/vitest';
+import { configure } from '@testing-library/react';
 import { beforeEach } from 'vitest';
+
+// What a `findBy…` or `waitFor` waits for may be a part of the page that is loaded only when it is asked for: on a full
+// machine that took over the second it is given otherwise (the Cats wiki, 2026-12-22).
+configure({ asyncUtilTimeout: 5_000 });
 
 class MemoryStorage implements Storage {
   private items = new Map<string, string>();

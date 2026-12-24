@@ -4,15 +4,20 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { Clock, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
-import { DEFAULT_SETTINGS, KEY, introScreens, storageKey } from "../game.ts";
+import type { Clock, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
+import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, storageKey } from "../game.ts";
+import type { Checks } from "../hooks/checks.ts";
+import { checksOf, fetchChecks } from "../hooks/checks.ts";
 import type { RunLogBox } from "../session/runlog.ts";
+import type { Beater, GivenUp, Past, PastRun, RunEnd, RunSaid } from "../session/past.ts";
+import { withRun } from "../session/past.ts";
 import type { KeyValueStore } from "../session/save.ts";
-import { parseSettings, readSettings, readSlot, writeSettings } from "../session/save.ts";
+import { bringBack, firstPast, parseSettings, readLast, readSettings, readSlot, storedPast, writeLast, writePast, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
+import type { Settling } from "../ui/settle.ts";
 import { onLook } from "./looks.ts";
 
 /** Why a press behind the run's introduction is refused. */
@@ -21,8 +26,26 @@ export const INTRO_OPEN = "the introduction is drawn over the page";
 /** SPEC §6.10: how long controls that commit ignore presses after a replay the player did not start. */
 export const INERT_MS = 300;
 
+/** How long a replay waits at most for its scene (`Views.waits`), in ms: a stage that never draws never stops a fight. */
+export const WAIT_MOST_MS = 12_000;
+
 /** The shell's drawer: the game's are named by the game (Views.drawers). */
 export const SETTINGS_DRAWER = "settings";
+
+/** The engines `goesOn` has asked, once each. */
+const asked = new WeakSet<object>();
+
+/**
+ * Throws, in development and in a test, for an engine that gives no `contentHash` for one of its deals: a run on it is
+ * saved, and refused as another build's once the page is loaded again. A deal's tuning is none of the `variants`.
+ * Regression (Only Skating, 2026-12-23): a player's second run, on a deal, could not be gone on with.
+ */
+function goesOn<G extends GameShape>(engine: GameClient<G>["engine"]): void {
+  if (asked.has(engine)) return;
+  asked.add(engine);
+  const lost = (engine.deals?.list ?? []).filter((d) => engine.contentHash(d.tuning) === null);
+  if (lost.length > 0) throw new Error(`contentHash knows no ${lost.map((d) => d.tuning).join(", ")}: a run on that deal is refused after a reload (core's knownVariant knows them)`);
+}
 
 /** Everything React draws from, rebuilt on every change. */
 export type Snapshot<G extends GameShape> = {
@@ -31,6 +54,8 @@ export type Snapshot<G extends GameShape> = {
   /** The newest observation, and the legal actions on it. */
   readonly obs: ObsOf<G> | null;
   readonly legal: readonly Legal<G>[];
+  /** The observation the page is drawn from while a step plays (§3.4): the step's first until a cut, then the newest. */
+  readonly shown: ObsOf<G> | null;
 };
 
 export type StoreDeps<G extends GameShape> = {
@@ -48,6 +73,8 @@ export type StoreDeps<G extends GameShape> = {
   readonly variant?: string | null;
   /** The page's address is told the variant a new run plays, when the page names one. */
   readonly onVariant?: (name: string) => void;
+  /** The page's address is told the start it opens (Engine.starts), so a reload opens it again and its link can be passed on; null as the page leaves it. */
+  readonly onStart?: (name: string | null) => void;
   /** The client a new run's record names, or null (a test). */
   readonly clientInfo?: () => ClientInfo | null;
   /** The skin the page's address names (`?skin=`), or null: the page draws with it over the saved setting. */
@@ -57,9 +84,21 @@ export type StoreDeps<G extends GameShape> = {
    * shows one tuning, Regular and Hard the only choice, and a variant is played by the page's address alone.
    */
   readonly inTuning?: boolean;
+  /** The build wrote the page a run is planned from beside this one (packages/wiki/src/plan/): the title and the wiki lead to it. */
+  readonly planned?: boolean;
   /** The build's commit (app/build.ts), for the page's title and a variant's mark; null when unknown. */
   readonly commit?: string | null;
+  /** The runs played on this page are nobody's (a page under test hooks): they count in no row and among no last runs. */
+  readonly uncounted?: boolean;
 };
+
+/**
+ * A run's end as its page says it: whether it was won (null for a frame's, whose last step this page never saw), where,
+ * what beat it, and what it did to the count (null: it does not count).
+ */
+export type Ended = { readonly won: boolean | null; readonly where: string | null; readonly by: Beater | null; readonly end: RunEnd | null };
+
+const NOT_SAID: RunSaid = { where: null, by: null };
 
 /** What this device keeps across runs (Slice.device), as stored under `yard.<ns>.device`, or null. */
 function readDevice(storage: KeyValueStore | null, ns: Namespace): { raw: unknown; text: string | null } {
@@ -82,11 +121,19 @@ export class Store<G extends GameShape> {
   readonly errors: string[] = [];
   /** Whether the new-run page offers the game's named tunings (StoreDeps.inTuning). */
   readonly inTuning: boolean;
+  /** Whether a run of the game can be planned from a page of its own (StoreDeps.planned). */
+  readonly planned: boolean;
   /** The build's commit (StoreDeps.commit, or `nameCommit` once the file beside the page answers), or null. */
   commit: string | null;
+  /** What only a page under test reads of the game: null on a player's page as the site has it. */
+  checks: Checks<G> | null;
   private readonly deps: StoreDeps<G>;
+  /** The last step the player took in this session (`lastStep`). */
+  private lastCommitted: Committed<G> | null = null;
   private session: Session<G> | null = null;
   private snap: Snapshot<G>;
+  /** The start on the page (`openStart`), or null. */
+  private started: string | null = null;
   private readonly listeners = new Set<() => void>();
   private screen: ShellState["screen"] = "title";
   /** The observation the presented page draws from (§3.4): a step's first until a cut, then the newest. */
@@ -108,6 +155,12 @@ export class Store<G extends GameShape> {
   private pageVariant: string | null;
   /** The new-run page's choice (ShellState.variant). */
   private variantChoice: string | null;
+  /** The difficulty of the last run started here (session/save.ts `readLast`): the new-run page opens on it. */
+  private last: Difficulty;
+  /** The pages are drawn as for a player who has won on Hard and plays there, whatever the profile says (`openDeals`). */
+  private dealsOpen = false;
+  /** The runs this browser remembers (session/past.ts): as stored when a page opens, and with each run counted since. */
+  private pastNow: Past;
   /** What the stage does for the page, while one draws (StageProps.onApi). */
   stageApi: StageApi | null = null;
   /**
@@ -121,17 +174,46 @@ export class Store<G extends GameShape> {
   private present: ReadonlySet<FigureId> | null = null;
   /** The page the last step that left nothing to undo was taken on (`nothingToUndo`), or null this session. */
   private keptOn: string | null = null;
+  /**
+   * The game's slice as it stood before each step an undo can take back, by the session's undo frame (index n: the
+   * frame the session's depth n + 1 stands on); a hole where the session's frame came from a save. An undo brings the
+   * page back as it stood: a game's opening scene of a fight, gone through, came back over the page when its first
+   * play was undone, since the play's `onStep` had counted no picture of it seen (2026-12-19).
+   */
+  private undoLocals: (LocalOf<G> | undefined)[] = [];
+  /**
+   * What the replay playing waits for (`ReplayerDeps.held`): the player, at a panel that holds it (`Views.over`), or the
+   * scene (`Views.waits`), and since when.
+   */
+  private wait: { readonly for: "panel" | "scene"; readonly since: number } | null = null;
+  /** Whether the player has pressed to go on from a scene this replay waited for: it holds to the replay's end. */
+  private hurried = false;
+  /** Where the replay stood at the player's last press to hurry one on, or null before any. */
+  hurriedAt: ReplayProgress | null = null;
+  /** Whether this replay has waited for its scene as long as it may: it waits for it no more. */
+  private waited = false;
+  /** When each figure that stands in its place came to stand there (`setPresent`), on the page's clock. */
+  private readonly stoodAt = new Map<FigureId, number>();
+  /** Whether a stage draws the fights (the app's parts): with none, every figure stands. */
+  hasStage = false;
+  /** When each control came into the open, of a game whose controls settle before they take a press (ui/settle.ts); else null. */
+  settling: Settling | null = null;
 
   constructor(deps: StoreDeps<G>) {
     this.deps = deps;
     this.game = deps.game;
+    if (deps.strict) goesOn<G>(deps.game.engine);
+    this.checks = checksOf(deps.game);
     this.inTuning = deps.inTuning === true;
+    this.planned = deps.planned === true;
     this.commit = deps.commit ?? null;
     this.settings = readSettings(deps.storage, deps.game.ns);
     this.skin = deps.game.skin.pick(deps.skinFromAddress ?? null, this.settings.skin);
     this.pageVariant = this.knownVariant(deps.variant ?? null);
     this.slot = this.readSave();
     this.variantChoice = this.firstChoice();
+    this.last = readLast(deps.storage, deps.game.ns);
+    this.pastNow = firstPast(deps.storage, deps.game.ns);
     this.device = readDevice(deps.storage, deps.game.ns);
     this.local = this.withDevice(deps.game.slice.init());
     this.replayer = deps.replayer({
@@ -140,6 +222,7 @@ export class Store<G extends GameShape> {
       cues: deps.game.cues,
       obs: () => this.session?.obs() ?? null,
       motion: () => this.settings.motion,
+      held: () => this.held(),
       strict: deps.strict,
     });
     this.replayer.setSpeed(this.settings.speed);
@@ -159,6 +242,89 @@ export class Store<G extends GameShape> {
   get recordNotice(): boolean {
     const box = this.deps.runlog ?? null;
     return box !== null && box.sending && !box.started;
+  }
+
+  /** The difficulty the new-run page opens on: what the player started last in this browser, Regular for someone new. */
+  get lastDifficulty(): Difficulty {
+    return this.dealsOpen ? "hard" : this.last;
+  }
+
+  // -------------------------------------------------------------------------
+  // The runs this browser remembers (session/past.ts)
+
+  /** His wins in a row and his last runs, as they stand now. */
+  get past(): Past {
+    return this.pastNow;
+  }
+
+  /**
+   * Whether a run counts: a player's own, of the game as it is. Not one played under test hooks, nor one of a variant
+   * the page's address names or named when it started (a game in tuning offers its own on the new-run page, and those
+   * count). A run under one of the game's deals is the game as it is, and counts.
+   */
+  private counts(variant: string | null): boolean {
+    return this.deps.uncounted !== true && this.pageVariant === null && (this.inTuning || variant === null || variant === this.defaultVariant() || this.dealNamed(variant) !== null);
+  }
+
+  /** Counts a run, over what is stored now: another tab may have counted one since this page read it. */
+  private remember(run: Omit<PastRun, "at">): RunEnd {
+    const r = withRun(storedPast(this.deps.storage, this.game.ns) ?? this.pastNow, { ...run, at: new Date().toISOString() });
+    this.pastNow = r.past;
+    writePast(this.deps.storage, this.game.ns, r.past);
+    return r.end;
+  }
+
+  private said(obs: ObsOf<G>, end: Committed<G> | null): RunSaid {
+    return this.game.runSaid?.(obs, end) ?? NOT_SAID;
+  }
+
+  /** The run on the page as its ending says it, or null while it goes on. */
+  ended(): Ended | null {
+    const s = this.session;
+    if (s === null || !s.over()) return null;
+    const step = this.lastCommitted?.ended == null ? null : this.lastCommitted;
+    const end = s.runKept()?.end ?? null;
+    const won = step !== null ? step.ended === "won" : s.isWon() ? true : null;
+    const { where, by } = this.said(s.obs(), step);
+    // Nothing beat a run that was won, whatever last hit him in it.
+    return { won, where, by: won === true ? null : by, end };
+  }
+
+  /**
+   * The run a new one takes the place of: the one on the page, else the one in the slot; null when there is none, or it
+   * has ended. `counts`: giving it up is a run lost, since its first fight has begun.
+   */
+  private leaving(): { readonly obs: ObsOf<G>; readonly difficulty: Difficulty; readonly counts: boolean } | null {
+    // A start is no run: the run it left waiting in the slot is the one given up.
+    const s = this.started === null ? this.session : null;
+    if (s !== null) return s.mode !== "run" || s.over() ? null : { obs: s.obs(), difficulty: s.runKept()?.difficulty ?? this.last, counts: s.runKept()?.fought === true && this.counts(s.variant()) };
+    const env = this.slot.env;
+    if (env === null || this.isOver(env.state)) return null;
+    return { obs: this.game.engine.observe(env.state), difficulty: env.run?.difficulty ?? this.last, counts: (env.run?.fought === true || this.opensOnFight(env.state)) && this.counts(env.variant) };
+  }
+
+  /** The run a new one gives up, for the new-run page to say so before he presses; null when it gives up none. */
+  givesUp(): GivenUp | null {
+    const run = this.leaving();
+    return run === null ? null : { where: this.said(run.obs, null).where, difficulty: run.difficulty, ends: run.counts ? this.pastNow.streaks[run.difficulty].now : 0 };
+  }
+
+  /** Whether a saved state's page is a fight: the first fight of a run left the moment it began, or of a save that says nothing of it. */
+  private opensOnFight(state: G["state"]): boolean {
+    try {
+      const { engine, slice, views } = this.game;
+      const obs = engine.observe(state);
+      const shell = this.shellState();
+      return views.route(slice.model({ obs, shown: obs, view: engine.present(state), legal: engine.legal(obs), local: slice.init(), shell, profile: this.profileNow() }), shell).view === "fight";
+    } catch {
+      return false;
+    }
+  }
+
+  /** The run's first fight has begun once a page of it is a fight: from there, leaving the run for a new one loses it. */
+  private noteFight(): void {
+    const s = this.session;
+    if (s !== null && s.mode === "run" && s.runKept()?.fought !== true && this.pageNow() === "fight") s.keepRun(this.last, { fought: true });
   }
 
   /** The shell's one clock (SPEC §1 #18): the replay and the stage run on it. */
@@ -181,6 +347,14 @@ export class Store<G extends GameShape> {
     if (commit === this.commit) return;
     this.commit = commit;
     this.emit();
+  }
+
+  /** Has the game's frames and facts here (hooks/hooks.ts), and draws the page again with what they say of it. */
+  async wantChecks(): Promise<Checks<G>> {
+    if (this.checks !== null) return this.checks;
+    this.checks = await fetchChecks(this.game);
+    this.emit();
+    return this.checks;
   }
 
   private emit(): void {
@@ -214,11 +388,42 @@ export class Store<G extends GameShape> {
     }
   }
 
+  /** Reads whether the replay waits now, and tells the page when that changed. */
+  private held(): boolean {
+    const now = this.waitsFor();
+    if (now === (this.wait?.for ?? null)) return now !== null;
+    this.wait = now === null ? null : { for: now, since: this.deps.clock.now() };
+    queueMicrotask(() => this.emit());
+    return now !== null;
+  }
+
+  private waitsFor(): "panel" | "scene" | null {
+    if (this.screen !== "game" || this.session === null) return null;
+    const m = this.modelNow();
+    if (this.game.views.over(m)?.holds === true) return "panel";
+    // A held clock moves no figure to its place, and nothing is waited for.
+    const waits = this.game.views.waits;
+    if (waits === undefined || this.waited || this.deps.clock.frozen()) return null;
+    const now = this.deps.clock.now();
+    const w = this.wait?.for === "scene" ? this.wait : null;
+    if (w !== null && now - w.since > WAIT_MOST_MS) {
+      this.waited = true;
+      return null;
+    }
+    const stood = (id: FigureId): number | null => {
+      if (!this.hasStage) return Number.POSITIVE_INFINITY;
+      const at = this.stoodAt.get(id);
+      return at === undefined ? null : now - at;
+    };
+    return waits(m, { stood, hurried: this.hurried }) ? "scene" : null;
+  }
+
   private shellState(): ShellState {
     const s = this.session;
     return {
       screen: this.screen,
-      busy: this.replayer.busy(),
+      // A replay that waits behind a panel is the player's to go on from: the page is at rest.
+      busy: this.replayer.busy() && this.wait?.for !== "panel",
       replayKind: this.replayer.kind(),
       inert: this.isInert(),
       drawer: this.drawer,
@@ -240,10 +445,15 @@ export class Store<G extends GameShape> {
   private build(): Snapshot<G> {
     const shell = this.shellState();
     const obs = this.session?.obs() ?? null;
+    return { shell, model: this.modelNow(shell), obs, legal: this.session?.legal() ?? [], shown: this.shownObs ?? obs };
+  }
+
+  /** The game's model of this moment. */
+  private modelNow(shell: ShellState = this.shellState()): ModelOf<G> {
+    const obs = this.session?.obs() ?? null;
     const legal = this.session?.legal() ?? [];
     const view: ViewOf<G> | null = this.session === null ? null : this.replayer.view();
-    const model = this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal, local: this.local, shell });
-    return { shell, model, obs, legal };
+    return this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal, local: this.local, shell, profile: this.profileNow() });
   }
 
   // -------------------------------------------------------------------------
@@ -273,7 +483,7 @@ export class Store<G extends GameShape> {
 
   /** Whether a press is a skip now: a replay the player did not start is playing (§6.10). */
   interceptsInput(): boolean {
-    return this.replayer.busy() && this.replayer.kind() === "other";
+    return this.replayer.busy() && this.replayer.kind() === "other" && this.wait?.for !== "panel";
   }
 
   private isInert(): boolean {
@@ -310,6 +520,11 @@ export class Store<G extends GameShape> {
         this.skip();
         return null;
       case "undo":
+        // §6.10: during a replay the player did not start, a press only skips (UNDO stays live through it).
+        if (this.interceptsInput()) {
+          this.skip();
+          return "skipped";
+        }
         return this.undo() ? null : "nothing to undo";
       case "cancel":
         this.cancel();
@@ -321,8 +536,13 @@ export class Store<G extends GameShape> {
         this.look(input.what);
         return null;
       case "newRun":
-        this.newRun(input.difficulty, { variant: input.variant });
+        // The ending's control stands where the presses that skipped the last replay fell: it waits out the still moment
+        // after it, as an action does, so no such press throws the ending away.
+        if (input.again === true && this.screen === "game" && (this.replayer.busy() || this.isInert())) return "inert";
+        this.newRun(input.difficulty, { variant: input.variant, intro: input.again !== true });
         return null;
+      case "start":
+        return this.openStart(input.name) ? null : "no such start";
       case "continue":
         return this.continueRun() ? null : "no save to continue";
       case "title":
@@ -359,20 +579,34 @@ export class Store<G extends GameShape> {
 
   private afterCommit(r: Accepted<G>): void {
     const c = r.committed;
+    this.lastCommitted = c;
     // A step that leaves nothing to undo, and the page it was taken on (read before this step's snapshot is built).
-    if (this.session?.undoDepth() === 0) this.keptOn = this.pageNow();
+    const depth = this.session?.undoDepth() ?? 0;
+    if (depth === 0) this.keptOn = this.pageNow();
+    // The slice before this step, beside the session's frame of it, for an undo of it to bring back.
+    this.undoLocals = this.undoLocals.slice(0, Math.max(0, depth - 1));
+    if (depth > 0) this.undoLocals[depth - 1] = this.local;
     this.status = null;
     this.announce = c.lines;
     this.shownObs = c.before;
     this.lastKind = r.kind;
     this.local = this.game.slice.onStep?.(c, this.local) ?? this.local;
     this.saveKept();
+    this.hurried = false;
+    this.waited = false;
+    const s = this.session;
+    // Once a run: the end is kept with the run's save (Envelope.run), which its ending reads after a reload too.
+    if (c.ended !== null && s !== null && s.mode === "run" && s.runKept()?.end === undefined && this.counts(s.variant())) {
+      const difficulty = s.runKept()?.difficulty ?? this.last;
+      const { where, by } = this.said(c.after, c);
+      s.keepRun(difficulty, { end: this.remember({ won: c.ended === "won", difficulty, where, by: c.ended === "won" ? null : (by?.name ?? null) }) });
+    }
     this.replayer.play({ shown: c.shown, expected: r.expected, kind: r.kind, panels: this.game.cues.panels(c), before: c.before });
     this.emit();
   }
 
   private onCue(d: Delivered<EventOf<G>>): void {
-    this.local = this.game.slice.onCue?.(d, this.local) ?? this.local;
+    this.local = this.game.slice.onCue?.(d, this.local, this.replayer.view()) ?? this.local;
     // A cut is the picture changing: the page draws the newest observation from here.
     if (d.beats.some((b) => b.beat === "cut")) this.shownObs = this.session?.obs() ?? null;
     if (!d.snap) this.emit();
@@ -390,6 +624,7 @@ export class Store<G extends GameShape> {
     if (this.lastKind === "other") this.holdInert();
     this.saveKept();
     this.emit();
+    this.noteFight();
   }
 
   private holdInert(): void {
@@ -417,9 +652,30 @@ export class Store<G extends GameShape> {
     this.emit();
   }
 
+  /**
+   * A finger's tap on a control during a replay the player did not start (App.tsx): the replay jumps to its end, and
+   * the still moment after it holds as after any other skip, until `goOn` lets the tap's own press through.
+   */
+  skipToEnd(): void {
+    if (this.wait?.for === "scene") this.hurried = true;
+    else if (this.replayer.busy()) this.replayer.finish("waits");
+    this.emit();
+  }
+
+  /** The still moment after a replay is over at once: the tap that ended the replay presses what it landed on. */
+  goOn(): void {
+    this.inertUntil = 0;
+    this.emit();
+  }
+
   /** A press or Space during a replay: the first plays the rest at 4 times speed, the second jumps to the end. */
   skip(): void {
-    this.replayer.skip();
+    // A replay that waits for its scene goes on as soon as the scene lets it: there is nothing yet to play faster.
+    if (this.wait?.for === "scene") this.hurried = true;
+    else {
+      this.hurriedAt = this.replayer.progress() ?? this.hurriedAt;
+      this.replayer.skip();
+    }
     this.emit();
   }
 
@@ -430,7 +686,8 @@ export class Store<G extends GameShape> {
     const held = this.drawer === null ? (this.game.slice.cancel?.(this.local) ?? null) : null;
     if (this.drawer !== null) this.drawer = null;
     else if (held !== null) this.local = held;
-    else if (this.replayer.busy()) this.replayer.finish();
+    else if (this.wait?.for === "scene") this.hurried = true;
+    else if (this.replayer.busy() && this.wait === null) this.replayer.finish("waits");
     this.emit();
   }
 
@@ -448,18 +705,37 @@ export class Store<G extends GameShape> {
     return this.keptOn !== null && this.keptOn === this.pageNow() ? "kept" : "yet";
   }
 
+  /**
+   * The step an undo would take back, by its action's name on the page it was taken on, or null for none. Regression (a
+   * player's look, 2026-12-22): named on the page after it, where its card had left the hand, it read "card 24, Coal Car".
+   */
+  undoName(): string | null {
+    return this.session?.undoName() ?? null;
+  }
+
   undo(): boolean {
     // Nothing is taken back behind the run's introduction: the player has not seen the page (ask T7-intro-keys).
     if (this.introOpen) return false;
+    const held = this.game.slice.undo?.(this.local) ?? null;
+    if (held !== null) {
+      this.local = held;
+      this.emit();
+      return true;
+    }
     const s = this.session;
-    const key = s?.undoKey() ?? null;
-    if (s === null || key === null || !s.undo()) return false;
+    const name = s?.undoName() ?? null;
+    if (s === null || name === null || !s.undo()) return false;
+    const before = this.undoLocals[s.undoDepth()];
+    this.undoLocals = this.undoLocals.slice(0, s.undoDepth());
+    // What was held as the step was taken (the card it played) is not in the player's hand again. Regression (a player's
+    // look, 2026-12-22): a card played by a click and taken back stood picked up, and the next click played it again.
+    if (before !== undefined) this.local = this.withDevice(this.game.slice.cancel?.(before) ?? before);
     this.replayer.reset(s.view());
     this.shownObs = s.obs();
     this.status = null;
     // The live region says what was taken back, by the action's name as the game says it (ask T7-undo-said, the second
-    // game's slice, 2026-12-09: an undo changed the page and a screen reader heard nothing). The action is legal again.
-    this.announce = [`Taken back: ${s.nameOf(key)}.`];
+    // game's slice, 2026-12-09: an undo changed the page and a screen reader heard nothing).
+    this.announce = [`Taken back: ${name}.`];
     this.local = this.game.slice.onSettle?.(s.obs(), this.local) ?? this.local;
     this.saveKept();
     this.emit();
@@ -478,6 +754,9 @@ export class Store<G extends GameShape> {
     const same = next === null ? this.present === null : this.present !== null && next.size === this.present.size && [...next].every((x) => this.present!.has(x));
     if (same) return;
     this.present = next;
+    const now = this.deps.clock.now();
+    for (const id of [...this.stoodAt.keys()]) if (next?.has(id) !== true) this.stoodAt.delete(id);
+    for (const id of next ?? []) if (!this.stoodAt.has(id)) this.stoodAt.set(id, now);
     this.emit();
   }
 
@@ -510,8 +789,39 @@ export class Store<G extends GameShape> {
   // -------------------------------------------------------------------------
   // Starting and leaving
 
+  /** The tuning a run may play by this name, a deal's among them; null for a name the game has none by. */
   private knownVariant(name: string | null | undefined): string | null {
-    return name == null ? null : (this.game.engine.variants.find((v) => v.name === name)?.name ?? null);
+    return name == null ? null : (this.game.engine.variants.find((v) => v.name === name)?.name ?? this.dealNamed(name)?.tuning ?? null);
+  }
+
+  /** The deal a run plays by its tuning's name, or null for a run with none. */
+  dealNamed(tuning: string | null): Deal | null {
+    return (tuning !== null && this.game.engine.deals?.list.find((d) => d.tuning === tuning)) || null;
+  }
+
+  /** The deal the current run plays, or null. */
+  deal(): Deal | null {
+    return this.dealNamed(this.session?.variant() ?? null);
+  }
+
+  /** The tuning a run with no deal plays: the new-run page's choice. */
+  withoutDeal(): string | null {
+    return this.dealNamed(this.variantChoice) === null ? this.variantChoice : this.defaultVariant();
+  }
+
+  /** The game's deals as the player stands with them: those laid out for a run on Hard now, and every one of them on the wall. Null for a game with none. */
+  dealsNow(): { readonly offered: readonly Deal[]; readonly wall: readonly DealMark[] } | null {
+    const { deals } = this.game.engine;
+    if (deals === undefined) return null;
+    const profile = this.dealsOpen ? deals.opened(this.profileNow()) : this.profileNow();
+    return { offered: deals.offered(profile), wall: deals.wall(profile) };
+  }
+
+  /** The pages drawn, or no longer drawn, as for a player who has won on Hard and plays there (a frame tagged `deals`, page.ts DEALS_TAG). */
+  openDeals(on: boolean): void {
+    if (this.dealsOpen === on) return;
+    this.dealsOpen = on;
+    this.emit();
   }
 
   private defaultVariant(): string | null {
@@ -521,26 +831,33 @@ export class Store<G extends GameShape> {
   /** The new-run page's first choice: the page's variant, else the saved run's, else the game's default (null with none). */
   private firstChoice(): string | null {
     if (this.pageVariant !== null) return this.pageVariant;
-    return this.knownVariant(this.slot.env?.variant) ?? this.defaultVariant();
+    // A saved run's deal was taken for that run alone.
+    const saved = this.knownVariant(this.slot.env?.variant);
+    return (this.dealNamed(saved) === null ? saved : null) ?? this.defaultVariant();
   }
 
   /** The slot as the title reads it. A run of another variant than the page names is kept in the slot and not offered. */
   private readSave(): SaveRead<G> {
     const engine = this.game.engine;
-    if (this.deps.storage === null) return { view: { kind: "none" }, profile: null, env: null };
-    const o = readSlot<G>(this.deps.storage, expectOf(this.game));
+    const { storage } = this.deps;
+    if (storage === null) return { view: { kind: "none" }, profile: null, env: null };
+    const expect = expectOf(this.game);
+    const o = readSlot<G>(storage, expect);
+    const over = (env: Envelope<G>): boolean => this.isOver(env.state) && env.won !== true;
+    // No run here to go on with: one that was set aside may be this build's to open.
+    if ((o.kind !== "ok" || over(o.envelope)) && bringBack<G>(storage, expect, (env) => !over(env), o.kind === "ok" ? o.envelope.profile : o.kind === "stale" ? o.profile : null)) return this.readSave();
     if (o.kind === "none") return { view: { kind: "none" }, profile: null, env: null };
-    if (o.kind === "stale") return { view: { kind: "stale", why: o.why }, profile: o.profile, env: null };
+    if (o.kind === "stale") return { view: { kind: "stale", why: o.why, said: o.said }, profile: o.profile, env: null };
     const env = o.envelope;
-    if (this.pageVariant !== null && (env.variant ?? this.defaultVariant()) !== this.pageVariant) {
+    if (this.pageVariant !== null && this.dealNamed(env.variant) === null && (env.variant ?? this.defaultVariant()) !== this.pageVariant) {
       const title = engine.variants.find((v) => v.name === env.variant)?.title ?? env.variant ?? "the default";
-      return { view: { kind: "stale", why: `the save plays ${title}` }, profile: env.profile, env: null };
+      return { view: { kind: "stale", why: `the save plays ${title}`, said: SAVE_REFUSED.plays(title) }, profile: env.profile, env: null };
     }
     // A run that has ended is not offered: CONTINUE would open its last page, whose only control goes back to the
     // title (ask T7-title-pages). Its profile is kept for the next run. A won run is offered still: its ending is
     // pictures and a summary, and CONTINUE opens them where the player was (ask G2-won-reload).
-    if (this.isOver(env.state) && env.won !== true) return { view: { kind: "none" }, profile: env.profile, env: null };
-    return { view: { kind: "ok", variant: env.variant }, profile: env.profile, env };
+    if (over(env)) return { view: { kind: "none" }, profile: env.profile, env: null };
+    return { view: { kind: "ok", variant: env.variant, ...(env.won === true ? { won: true } : {}) }, profile: env.profile, env };
   }
 
   /** Whether a saved run has ended: nothing is legal in it. */
@@ -554,8 +871,18 @@ export class Store<G extends GameShape> {
 
   /** The profile a new run starts from: a finished run's on its session, else the slot's read again by the engine. */
   private profileNow(): ProfileOf<G> {
-    if (this.session !== null && this.session.mode === "run") return this.session.profile;
-    return this.slot.profile === null ? this.game.engine.profiles.fresh : this.game.engine.profiles.parse(this.slot.profile);
+    const { deals } = this.game.engine;
+    const p = this.session !== null && this.session.mode === "run" ? this.session.profile : this.slotProfile();
+    // A player whose history says he won on Hard before profiles kept it is offered deals at once.
+    return deals !== undefined && this.deps.runlog?.history().some((r) => r.difficulty === "hard" && r.result === "won") === true ? deals.opened(p) : p;
+  }
+
+  /** The slot's profile, read again by the engine: fresh with none, and beside a save it refuses, what `refused` makes of it. */
+  private slotProfile(): ProfileOf<G> {
+    const { profiles } = this.game.engine;
+    if (this.slot.profile === null) return profiles.fresh;
+    const kept = profiles.parse(this.slot.profile);
+    return this.slot.view.kind === "stale" ? (profiles.refused?.(kept) ?? kept) : kept;
   }
 
   private keptNow(): unknown {
@@ -569,12 +896,15 @@ export class Store<G extends GameShape> {
 
   /**
    * A new run under `opts.variant`, else the new-run page's choice. A run started under another variant than the
-   * page's address names moves the address with it, so a reload loads it.
+   * page's address names moves the address with it, so a reload loads it; a deal is one run's, and moves neither the
+   * address nor the page's choice. `intro` false: no introduction (the ending's AGAIN).
    */
-  newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly mode?: "run" | "fixture"; readonly variant?: string | null } = {}): void {
+  newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly mode?: "run" | "fixture"; readonly variant?: string | null; readonly intro?: boolean } = {}): void {
     const mode = opts.mode ?? "run";
     const variant = this.knownVariant(opts.variant) ?? this.variantChoice;
     const profile = this.profileNow();
+    const gone = mode === "run" ? this.leaving() : null;
+    if (gone?.counts === true) this.remember({ won: false, difficulty: gone.difficulty, where: this.said(gone.obs, null).where, by: null, left: true });
     // A run left for a new one is abandoned, and its record kept (BRIEF 5.13).
     if (mode === "run" && this.session?.mode === "run") this.session.abandon();
     const run = mode === "run";
@@ -585,15 +915,19 @@ export class Store<G extends GameShape> {
     );
     if (run) {
       this.slot = { view: { kind: "none" }, profile: session.profile, env: null };
-      this.variantChoice = variant;
-      if (variant !== null && this.pageVariant !== null && variant !== this.pageVariant) {
-        this.pageVariant = variant;
-        this.deps.onVariant?.(variant);
+      this.last = difficulty;
+      writeLast(this.deps.storage, this.game.ns, difficulty);
+      if (this.dealNamed(variant) === null) {
+        this.variantChoice = variant;
+        if (variant !== null && this.pageVariant !== null && variant !== this.pageVariant) {
+          this.pageVariant = variant;
+          this.deps.onVariant?.(variant);
+        }
       }
     }
     this.begin(session, this.game.slice.init());
     // A new run opens with the game's introduction, when it has one (L109).
-    if (run && this.game.words.intro !== undefined) this.openIntro();
+    if (run && opts.intro !== false && this.game.words.intro !== undefined) this.openIntro();
   }
 
   /**
@@ -634,6 +968,22 @@ export class Store<G extends GameShape> {
     return true;
   }
 
+  /** Opens one of the game's starts by its name (Engine.starts); false for a name the game has none by. */
+  openStart(name: string): boolean {
+    const starts = this.game.engine.starts ?? {};
+    if (!Object.hasOwn(starts, name)) return false;
+    this.begin(Session.fixture(this.game, starts[name]!(this.deps.randomSeed() >>> 0), this.profileNow()), this.game.slice.init());
+    this.nameStart(name);
+    return true;
+  }
+
+  /** The start on the page, told to its address as it changes. */
+  private nameStart(name: string | null): void {
+    if (this.started === name) return;
+    this.started = name;
+    this.deps.onStart?.(name);
+  }
+
   /** Opens a state as a fixture (a frame's save, a test): nothing is written or recorded. */
   loadFixture(state: G["state"]): void {
     this.begin(Session.fixture(this.game, state, this.profileNow()), this.game.slice.init());
@@ -641,9 +991,12 @@ export class Store<G extends GameShape> {
 
   private begin(session: Session<G>, local: LocalOf<G>): void {
     if (this.replayer.busy()) this.replayer.finish();
+    this.nameStart(null);
     this.session = session;
     this.sessions++;
+    this.lastCommitted = null;
     this.keptOn = null;
+    this.undoLocals = [];
     this.screen = "game";
     this.clearUi();
     this.shownObs = session.obs();
@@ -653,17 +1006,36 @@ export class Store<G extends GameShape> {
     this.local = this.game.slice.onSettle?.(session.obs(), fresh) ?? fresh;
     this.saveKept();
     this.emit();
+    this.noteFight();
   }
 
   toTitle(): void {
     if (this.replayer.busy()) this.replayer.finish();
     this.screen = "title";
+    this.nameStart(null);
     this.session = null;
+    this.undoLocals = [];
     this.shownObs = null;
     this.local = this.withDevice(this.game.slice.init());
     this.slot = this.readSave();
+    this.pastNow = storedPast(this.deps.storage, this.game.ns) ?? this.pastNow;
     this.clearUi();
     this.emit();
+  }
+
+  /** The last step the player took in this session, or null before one (the first fight's guide reads it: wiki/Tutorial.tsx). */
+  lastStep(): Committed<G> | null {
+    return this.lastCommitted;
+  }
+
+  /** This device's store, or null for none (a fixture's, a test's): the first fight's guide keeps its flag in it. */
+  deviceStore(): KeyValueStore | null {
+    return this.deps.storage;
+  }
+
+  /** The session's mode ("run" or "fixture"), or null on the title. */
+  sessionMode(): "run" | "fixture" | null {
+    return this.session?.mode ?? null;
   }
 
   /** The variant the page plays (`?variant=`), or null for the default: the variant its scripted frames are of. */
@@ -672,6 +1044,8 @@ export class Store<G extends GameShape> {
   }
 
   openNewRun(): void {
+    // The new-run page is about the run in the slot from here, not the start he came from.
+    if (this.started !== null) this.toTitle();
     this.screen = "newRun";
     this.variantChoice = this.firstChoice();
     this.emit();

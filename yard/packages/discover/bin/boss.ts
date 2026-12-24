@@ -49,7 +49,7 @@ console.log(`boss: ${isId ? gameArg : ref.export} on ${difficulty}; the boards o
 // A game's people's recorded runs (a game the shell draws): the boards of fights the player's own runs never reach, and
 // each fight as the person played it.
 const recorded = isId ? await (async () => {
-  const { recordedBoards } = await import("../../../harness/checks/fights/run.ts");
+  const { recordedBoards } = await import("../src/recorded-boards.ts");
   const { readManifest } = await import("../../core/node/manifest.ts");
   const r = await recordedBoards(game, readManifest(gameArg), YARD, { people: true });
   console.log(`boss: ${r.boards.length} boards from people's recorded runs, ${r.people.length} fights as they played them`);

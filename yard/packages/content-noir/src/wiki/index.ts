@@ -7,9 +7,9 @@ import { glossary } from "./glossary.ts";
 import { playerRules, playerSectionTitles } from "./rules.ts";
 
 export const wiki: WikiData = {
-  // The owner, 2026-12-08 (BRIEF 5.17): the hook is Ida's carbon, and the title follows it (story v3, title.md).
-  title: "Her Mark",
-  tagline: "Harrow, 1931. A detective deckbuilder in three acts: you play Augie Sloane.",
+  // The owner, 2026-12-20: the title is "Harrow, 1931" (it was "Her Mark").
+  title: "Harrow, 1931",
+  tagline: "A detective deckbuilder in three acts: you play Augie Sloane.",
   terms: glossary,
   rules: playerRules,
   sectionTitles: playerSectionTitles,

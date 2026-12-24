@@ -1,7 +1,10 @@
 import { expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { bossCase } from "../../../../packages/core/src/index.ts";
 import { Session } from "../../../../packages/shell/src/session/session.ts";
 import { readSlot } from "../../../../packages/shell/src/session/save.ts";
 import type { Shape } from "../engine.tsx";
+import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 
 it("resumes the same hand, then plays the same turn after a reload", () => {
@@ -13,7 +16,8 @@ it("resumes the same hand, then plays the same turn after a reload", () => {
   };
   const setup = { seed: 1, difficulty: "regular", variant: null } as const;
   const session = Session.newRun<Shape>(client, setup, { mode: "run", store, profile: client.engine.profiles.fresh });
-  for (const key of ["takeRelic:moth_jar", "play:1:e1", "play:6"]) expect(session.act(key).ok).toBe(true);
+  const press = (what: RegExp) => expect(session.act(session.obs().legal.find((l) => what.test(l.key))?.key ?? "").ok, String(what)).toBe(true);
+  for (const what of [/^takeRelic:/, /^travel/, /^play:\d+:e1$/, /^play:\d+$/]) press(what);
   const loaded = readSlot<Shape>(store, { game: client.ns, schema: client.engine.schema, contentHash: client.engine.contentHash });
   if (loaded.kind !== "ok") throw new Error(loaded.kind);
   const resumed = Session.resume<Shape>(client, loaded.envelope, { store });
@@ -30,4 +34,18 @@ it("reads the payment before a card refunds energy", () => {
   ] }])).toBe(1);
   expect(paid("energy", [{ e: "energy", delta: 1, after: 4 }])).toBe(0);
   expect(paid("gold", [])).toBeUndefined();
+});
+
+it("no act ends on the same boss two runs in a row, across a reload of the page", () => {
+  const { engine } = client;
+  let profile = engine.profiles.fresh;
+  let before: readonly string[] = [];
+  for (let run = 1; run <= 6; run++) {
+    const state: GameState = engine.newRun({ seed: run, difficulty: "hard", variant: null }, profile);
+    const met = ([2, 3] as const).map((act) => bossCase(game, { ...state.run, act }));
+    expect(met.filter((c) => before.includes(c))).toEqual([]);
+    before = met;
+    const over = { ...state, run: { ...state.run, closed: met } };
+    profile = engine.profiles.parse(JSON.parse(JSON.stringify(engine.profiles.afterRun(profile, over, "won"))));
+  }
 });

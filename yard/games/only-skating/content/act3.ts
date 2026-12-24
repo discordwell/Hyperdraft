@@ -1,79 +1,85 @@
-// Act 3, The Deep End (unit acts, T4 round 1): its foes at the T3 simulation's numbers (`sim7.py` `F`; content/keys.ts
-// `FOES`, each with its `sim` key), its fights on the story's page (content/keys.ts `FIGHTS` of act 3: each case keyed
-// by its page key, its foes the simulation's nearest case of the same party and spot, its `mech.line.spot` and its
-// `marks`, LN361), its boss, and its leads and act as a map run names them. The builders are content/act2.ts's, whose
-// header says how a move is written.
+// Act 3, The Deep End (T4 unit acts, round 4, 2026-12-20): its foes at the T3 simulation's numbers as T5 left them
+// (content/keys.ts `FOES`, each with its `sim` key), refit to the line that is never lost (mechanic synthesis 2.12), its
+// fights on the story's page (content/act1.ts builds each fight and the act), its boss, and its leads and act. The foe
+// builders are content/act2.ts's, whose header says how a move is written.
 //
 // Where the pack is not the simulation, and why:
-// - The Levy hit 1 harder for each other trooper standing, through core's count, and take coin by the hit word `loot`
-//   (as in Act 2).
-// - The Forewarned's second hit is 8. The simulation's also took a card off her next hand; the page's table (4.1) gives
-//   them only their hiding, and the contract has no word for it. Their hiding is the line's (`intentHidden`, by party),
-//   and a trait on each says it where its intent would stand.
-// - The Oathless hand her *Sign Here* through the debt's `sign` (types.ts `DebtFoeEv`). Their hits are the simulation's
-//   bases; the debt puts its Dues on them, 3 for each debt she owes (mechanics/debt/fight.ts `DUES_PER_DEBT`, by party).
-// - *The Bailiffs* (a3-early) fight the pack's one Bailiff (content/keys.ts `bailiff`, content/act1.ts), three of him,
-//   as the simulation's case does, at his face's size; collecting no debt, each wears the debt's Dues, 2 for each debt
-//   she owes, and felling one pays none.
-// - Lord Alabaster's last act is "Off the floor, please" at 16 and 4 more each time he says it (round 2's boss acts),
-//   each its own action showing its number, and a trait says it on him, as the Cook's cleaver; no other hit of his grows
-//   (promise 30). His Attendant comes in one at a time (T5 fixer: four at once walled every starter run).
+// - The Levy hit 1 harder for each other trooper standing, through core's count, and take coin by the hit word `loot`.
+// - The Forewarned's second hit is 7. Their hiding is the line's (`lineIntentHidden`, by party), and a trait on each
+//   says it where its intent would stand (2.13: the one thing hidden, and its answer).
+// - The Oathless hand her *Sign Here* through the debt's `sign`, and every hit of theirs is 3 harder for each debt she
+//   owes through the hit word `oath` (2.12; types.ts `HitFlag`).
+// - *The Bailiffs* (a3-early) are three gods' (content/gods.ts), each in his god's coin. Collecting no debt, they let
+//   none go and felling one pays none. The debt sizes each by the act, his hook doubling each turn he stands
+//   (mechanics/debt/bailiff.ts `sizePlaced`): the fight is a race.
+// - Lord Alabaster (the Scab's buyer, 2.12) holds Block in the pool: the floor heaves up as a wall with a hit of 9.
+//   Round 1's heave took two tricks off a riding line, which types.ts no longer holds. His sand takes 6 off her next
+//   landing. His last act is "Off the floor, please" at 16 and 4 more each time, each its own action showing its number,
+//   and a trait says it on him; no other hit of his grows. His Attendant comes in one at a time (T5 fixer).
 
-import type { NonEmpty } from "../../../packages/core/src/index.ts";
-import type { ActPack, FoeKey } from "./keys.ts";
-import { LEVY } from "./act1.ts";
+import type { ActionId, NonEmpty } from "../../../packages/core/src/index.ts";
+import type { Later } from "./act1.ts";
+import { LEVY, actPackOf, onceClear } from "./act1.ts";
 import type { Foe } from "./act2.ts";
-import { actPackOf, castName, hit, move, onDebt, onLine, block, summon } from "./act2.ts";
+import { block, calls, castName, foeDefOf, hit, move, onDebt, onLine, summon } from "./act2.ts";
+import { BAILIFF_OF } from "./gods.ts";
+import type { ActPack, FoeKey } from "./keys.ts";
 
 /** What a Forewarned foe shows where its intent would stand (core trait, rule 188): its move is hidden while her line rides. */
 const FOREWARNED = { id: "forewarned", name: "Forewarned", says: "Its move is hidden while your line rides. Land, and the next turn shows it." } as const;
 
-/** Act 3's six, at the simulation's numbers but where the header says. */
+/** Act 3's foes, the first six at the simulation's numbers but where the header says. */
 export const FOES3: readonly Foe[] = [
-  // sim `attendant3`: 44 health; polish 8 (two tricks), rope 9, a hit of 11. T5 fixer (finding 1): 40, and 7, 8, 10.
+  // sim `attendant3`: a polish of two tricks, a rope, a hit; two of them stand in half the act's fights, so each is light.
   {
-    key: "deep_attendant", name: "Gallery Attendant", hp: 40, data: { party: "keepers" },
-    cycle: [move("Polish", "club", [hit(7), onLine("polish", 2)]), move("Rope It Off", "club", [hit(8), onLine("rope")]), move("Sweep", "club", [hit(10)])],
+    key: "deep_attendant", name: "Gallery Attendant", hp: 34, data: { party: "keepers" },
+    cycle: [move("Polish", "club", [hit(6), onLine("polish", 2)]), move("Rope It Off", "club", [hit(7), onLine("rope")]), move("Sweep", "club", [hit(9)])],
   },
-  // sim `mummer`: 38 health; the cue (8, bails a riding line through Block), Block 12, a hit of 10. T5 fixer: 34, 7, 9.
+  // sim `mummer`: 34 health (T5 fixer); the cue (7, doubled on a riding line), Block 12, a hit of 9.
   {
     key: "mummer", name: "Mummer", hp: 34, data: { party: "troupe" },
     cycle: [move("Your Cue", "club", [hit(7, { flags: ["cue"] })]), move("Take a Bow", null, [block(12)]), move("Slapstick", "club", [hit(9)])],
   },
-  // sim `forewarned`: 48 health, hidden while her line rides; 12, then 8. T5 fixer (finding 1): 42, 10, 7.
+  // sim `forewarned`: hidden while her line rides; a hard hit, then a lighter one.
   {
-    key: "seer", name: "Long Mask", hp: 42, data: { party: "seers" }, traits: [FOREWARNED],
-    cycle: [move("Foreseen", "knife", [hit(10)]), move("Turn Back", "reach", [hit(7)])],
+    key: "seer", name: "Long Mask", hp: 38, data: { party: "seers" }, traits: [FOREWARNED],
+    cycle: [move("Foreseen", "knife", [hit(9)]), move("Turn Back", "reach", [hit(7)])],
   },
-  // sim `trooper3`: 30 health; 8 taking coin, then 11, each 1 more for each other trooper standing. T5 fixer (finding
-  // 1): 26 health, 5 and 7; three of them at the Long Way hit for 30 and more a turn and ended every starter run there.
+  // sim `trooper3`: 26 health (T5 fixer); 5 taking coin, then 7, each 1 more for each other trooper standing.
   {
     key: "deep_trooper", name: "Footsore Trooper", hp: 26, data: { party: "conscripts" }, traits: [LEVY("Footsore Trooper")],
     cycle: [move("Snatch the Bag", "knife", [hit(5, { flags: ["loot"], perOwn: true })]), move("Bayonet", "knife", [hit(7, { perOwn: true })])],
   },
-  // sim `oathless`: 150 health; the offer (Sign Here into her hand), 22, 16. T5 fixer (finding 1): 110, 18, 14.
-  // T5 r2 (looker-rules finding 5, band fights.safe-wait, LN180): the great swing is 3 more each time.
+  // The critic goes after the order of her tricks: on her next turn one of the same kind as the one before it scores
+  // nothing. The answer is a hand of two kinds, played in turns, or a landing before he has his say.
   {
-    key: "oathless", name: "Oathless Knight", hp: 110, data: { party: "turncoats" },
-    // T5 r2 (looker-rules finding 9): his Dues grow his hits as she owes more, Sign Here at once; the trait says so.
+    key: "critic", name: "Critic", hp: 42, data: { party: "troupe", habit: { does: "long", n: 6, hits: 3 } },
+    cycle: [move("Seen It", "reach", [hit(7), onLine("heckle")]), move("Two Stars", "knife", [hit(6, { times: 2 })]), move("Sharpen His Pen", null, [block(10)])],
+  },
+  // The framer goes after her best trick: he takes it off a riding line, and it scores only if she lands on him.
+  {
+    key: "framer", name: "Picture Framer", hp: 44, data: { party: "keepers" },
+    cycle: [move("Frame It", "reach", [hit(9), onLine("frame")]), move("Hang It Up", "club", [hit(13)]), move("Straighten It", "club", [hit(5), block(8)])],
+  },
+  // sim `oathless`: 110 health (T5 fixer); the offer (Sign Here into her hand), the great swing of 18 and 3 more each
+  // time (T5 r2, LN180), the backswing of 14; every hit 3 more for each debt she owes.
+  {
+    key: "oathless", name: "Oathless Knight", hp: 145, data: { party: "turncoats", getsUp: true, habit: { does: "learns", n: 5 } },
     traits: [
       { id: "oathbreaker", name: "Oathbreaker", says: "His Great Swing hits 3 more each time he swings it." },
-      { id: "sworn", name: "Sworn to Collect", says: "His hits are 3 more for each debt you owe, Sign Here's too." },
+      { id: "sworn", name: "Sworn to Collect", says: "His hits are 3 more for each debt you owe." },
     ],
-    cycle: [move("Offer the Pen", null, [onDebt("sign")]), move("Great Swing", "club", [hit(18)], 3), move("Backswing", "club", [hit(14)])],
+    cycle: [move("Offer the Pen", null, [onDebt("sign"), calls]), move("Great Swing", "club", [hit(18, { flags: ["oath"] })], 3), move("Backswing", "club", [hit(14, { flags: ["oath"] })])],
   },
-  // sim `lord` (round 2's boss acts): 240 health; the floor heaves for 9 (two tricks off a riding line), sand for 6 that
-  // takes 6 off her next landing, an Attendant comes in, "Off the floor, please" for 16 and 4 more each time. T5 fixer
-  // (finding 1): 125 health and one Attendant at a time; at 240 with four no starter run passed him, and a 720 deck
-  // fells him in two or three turns at either size.
+  // sim `lord` (round 2's boss acts, T5 fixer's 125 health and one Attendant at a time): the floor heaves up (9, Block
+  // 10), sand for 6 that takes 6 off her next landing, an Attendant called with a point of his cane (8), "Off the
+  // floor, please" for 16 and 4 more each time.
   {
-    key: "lord", name: castName("boss-3"), hp: 125, data: { party: "keepers", role: "boss" },
+    key: "lord", name: castName("boss-3"), hp: 150, data: { party: "keepers", role: "boss", habit: { does: "seen", n: 2 }, getsUp: true },
     traits: [{ id: "patience", name: "Patience", says: "Each time he says \"Off the floor, please\" it hits 4 more." }],
     cycle: [
-      move("The Floor Heaves", "earth", [hit(9), onLine("heave", 2)]),
+      move("The Floor Heaves", "earth", [hit(9), block(10)]),
       move("Fill It In", "earth", [hit(6), onLine("sand", 6)]),
-      // T5 r3 (looker-screen S2, looker-rules finding 9, LN74): with his one Attendant standing the call brought no one
-      // and the screen said it did nothing, a boss's turn idle; he points with his cane as he calls.
       move("Call an Attendant", "reach", [summon("deep_attendant", 1), hit(8)]),
       move("Off the Floor, Please", "reach", [hit(16)], 4),
     ],
@@ -88,19 +94,72 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   // sim `plaza`; *More Attendants* is the Attendants at a rail, which the simulation has not: `attendants`.
   "a3-ledges": ["deep_attendant", "mummer"],
   "a3-seen": ["deep_attendant", "deep_attendant"],
-  // sim `forewarned`, `ditch`, `oathless`, `bailiffs`; *The Play, Again* is `the_play`.
+  // sim `forewarned`, `ditch`, `oathless`; *The Play, Again* is `the_play`.
   "a3-masks": ["seer", "seer"],
   "a3-ditch": ["deep_attendant", "deep_trooper"],
   "a3-oath": ["oathless"],
-  "a3-early": ["bailiff", "bailiff", "bailiff"],
+  // Fights of the page the simulation has not. The critic beside a Mummer: play in turns, and do not ride on his cue.
+  "a3-review": ["critic", "mummer"],
+  // The framer beside an Attendant: one takes the last trick of a riding line, then the other frames the best of the rest.
+  "a3-hook": ["deep_attendant", "framer"],
+  // A mask that hides its move while she rides, behind two who hit harder for each other: fell them blind, or land to see.
+  "a3-blind": ["deep_trooper", "deep_trooper", "seer"],
+  // A hit that doubles each turn he stands, and one that doubles on a riding line: no turn to spare, and none to ride.
+  "a3-next": ["mummer", BAILIFF_OF.grind],
+  // Two framers, two tricks taken: she can land on one.
+  "a3-bids": ["framer", "framer"],
+  "a3-private": ["critic", "framer"],
+  // sim `bailiffs`: three gods' Bailiffs, so the fight shows each one's coin (the header).
+  "a3-early": [BAILIFF_OF.grind, BAILIFF_OF.hands, BAILIFF_OF.flip],
   "a3-rewrite": ["mummer", "mummer"],
   // sim `long_way`, `stairs_of_old`, `lord`.
   "a3-lost": ["deep_trooper", "deep_trooper", "deep_trooper"],
   "a3-famous": ["deep_attendant", "seer"],
-  "a3-boss": ["lord"],
+  // The carts first, over the edge after her; the lord waits on the coping until they are off his floor.
+  "a3-boss": ["deep_attendant", "deep_attendant"],
+};
+
+/** Who steps in once a plain fight's room is cleared, as in Act 2 (content/act2.ts `WAVES2`). */
+const WAVES3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
+  "a3-first-brooms": ["deep_attendant"],
+  "a3-first-play": ["mummer"],
+  "a3-ledges": ["deep_attendant"],
+  "a3-seen": ["framer"],
+  "a3-masks": ["seer"],
+  "a3-ditch": ["deep_trooper", "deep_trooper"],
+  "a3-review": ["critic"],
+  "a3-hook": ["deep_attendant"],
+  "a3-next": ["mummer"],
+  "a3-bids": ["critic"],
+  // The play's new ending.
+  "a3-rewrite": ["critic"],
+  "a3-lost": ["deep_trooper", "deep_trooper"],
+  "a3-famous": ["deep_attendant"],
+};
+
+/** The worst each of them does, by the move's name. */
+const WORST: Readonly<Partial<Record<FoeKey, string>>> = { oathless: "Great Swing", critic: "Two Stars", framer: "Hang It Up", lord: "Off the Floor, Please" };
+/** Those moves, the first time each is made: what whoever comes last opens on. */
+const AT_THEIR_WORST: Readonly<Partial<Record<FoeKey, ActionId>>> = Object.fromEntries(
+  FOES3.flatMap((f) => (WORST[f.key] === undefined ? [] : [[f.key, foeDefOf(f).pattern.actions.find((a) => a.name === WORST[f.key])!.id]])),
+);
+
+/**
+ * Who comes later in the hard fights and to the lord. Health asks nothing of a line that multiplies, so these ask it how
+ * often it lands: a landing has only those who stand there. Whoever comes last opens on the worst he does, seen as he
+ * comes in, so the turn he is met on is the one that has to answer it.
+ */
+const LATER3: Readonly<Record<string, readonly Later[]>> = {
+  // Three knights, one behind the other: the first calls the next with his pen, and a cleared room brings him too. She
+  // takes them one landing each, or rides until two stand there and pays with their swings.
+  "a3-oath": [{ foes: ["oathless"], opensOn: AT_THEIR_WORST }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }],
+  // The guests are out, the gallery's own come for her, and then whoever has it to write up.
+  "a3-private": [{ foes: ["deep_attendant", "deep_attendant", "deep_attendant"] }, { foes: ["critic", "framer", "critic"], opensOn: AT_THEIR_WORST }],
+  // Two Attendants with the carts, his guests, and then himself, with what he came down to say.
+  "a3-boss": [{ foes: ["critic", "framer", "critic"] }, { foes: ["lord"], opensOn: AT_THEIR_WORST }],
 };
 
 /** Act 3, as the story's act card names it. Its midpoint is *The Bailiffs*, the plain fight nearest the act's middle row. */
 export function act3(): ActPack {
-  return actPackOf(3, "The Deep End", FOES3, ROOMS3, "a3-early");
+  return actPackOf(3, "The Deep End", FOES3.map(foeDefOf), ROOMS3, "a3-early", { ...onceClear(WAVES3), ...LATER3 });
 }

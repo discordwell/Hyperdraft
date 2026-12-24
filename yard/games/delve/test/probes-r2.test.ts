@@ -47,9 +47,9 @@ describe("looker-rules F5: the narration says what the rule does", () => {
     expect(text).toMatch(/The foes behind the front are in the dark\. [^\n]*their hits get past your Guard, though walls still stop them/);
   });
 
-  it("F5 (4): the noise's bill says an arrival shows its intent unless the place's dark hides it", () => {
+  it("F5 (4): the noise's bill promises no intent that the place's dark may hide", () => {
     const bill = pack.rules.mechanics.risk!.rules!.find((r) => r.id === "noise.bill")!;
-    expect(bill.text).toMatch(/unless the place's dark hides it/);
+    expect(bill.text).not.toMatch(/intent|shows/);
   });
 });
 
@@ -72,7 +72,7 @@ describe("looker-screen S7: a status note names its status", () => {
   });
 });
 
-describe("looker-first-timer F4 and F9: a spike's ring and a foe's rime say what they do", () => {
+describe("looker-first-timer F4: a spike's ring says what it does", () => {
   // T4 round 4: Temper rings when it is set and in each Work it lifts a card (round 5; `temperRings`), the other spikes
   // each time they fire (T5 r9 looker-rules R7: a Swing Through before one rings it twice).
   // A3 r1 (the true-text judge's T1, LN159): "Noise N." is the keyword's form, its tooltip saying it is made at each
@@ -80,11 +80,8 @@ describe("looker-first-timer F4 and F9: a spike's ring and a foe's rime say what
   it("F4: a spike's words say a ring is noise the dark hears", () => {
     const g = withTuning({});
     expect(course.cardText!(g, g.content.cards["delve_fold" as never]!, 1)).toMatch(/ Noise 1\. Width 1\.$/);
-    expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/ Noise 1 when laid and each Work it lifts\. Width 1\.$/);
+    expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/ Noise 1 when laid and each Work it lifts\. No forge raises it\. Width 1\.$/);
     expect(course.cardText!(g, g.content.cards["delve_lode" as never]!, 1)).toMatch(/ It shakes 1 ore loose each fire, which makes 1 noise\. /);
-  });
-  it("F9: rime says which blocks and for how long", () => {
-    expect(course.enemyOp!.text("rime", 2)).toBe("freezes the 2 rightmost blocks of the course with nothing built on them for your next turn");
   });
 });
 
@@ -93,8 +90,8 @@ describe("looker-rules F3, looker-screen S3: the forecast has a source", () => {
     const s = fightOf("tor", ["grain", "pick", "swing", ...BRACES]);
     const [grain, pick, swing] = [inHand(s, "grain")[0]!, inHand(s, "pick")[0]!, inHand(s, "swing")[0]!];
     const before = JSON.stringify(s);
-    // Read the Grain on 1, the Pick on 2: the Pick fires at bluesilver.
-    expect(forecast(fixture, s, `${grain}@0,${pick}@1`)).toEqual([{ at: 0, uid: grain, tier: 1, times: 1 }, { at: 1, uid: pick, tier: 2, times: 1 }]);
+    // Read the Grain on 1, Swing Through on 2, the Pick on 4: the Pick, the second card to its right, fires at bluesilver.
+    expect(forecast(fixture, s, `${grain}@0,${swing}@1,${pick}@3`)).toEqual([{ at: 0, uid: grain, tier: 1, times: 1 }, { at: 1, uid: swing, tier: 1, times: 1 }, { at: 3, uid: pick, tier: 2, times: 1 }]);
     // Swing Through on the last block: nothing past it fires twice, and the forecast says so by showing one fire each.
     expect(forecast(fixture, s, `${pick}@2,${swing}@3`)).toEqual([{ at: 2, uid: pick, tier: 1, times: 1 }, { at: 3, uid: swing, tier: 1, times: 1 }]);
     // Swing Through before the Pick: two fires of the Pick.

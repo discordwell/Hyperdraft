@@ -7,14 +7,14 @@
 import { describe, expect, it } from "vitest";
 import { cloneState, moduleRelicText, newRun, relicId, rngKeys, rollCardOffer, seed } from "../../../../packages/core/src/index.ts";
 import { PREFIX } from "../../mechanics/cage/cards.ts";
-import { STATUS_LIST, applyCardEv, statusesOn } from "../../mechanics/cage/rules.ts";
+import { STATUS_LIST, applyCardEv, statusNames, statusesOn } from "../../mechanics/cage/rules.ts";
 import { cellPay } from "../../mechanics/cage/value.ts";
 import { cageCounts } from "../../mechanics/cage/counts.ts";
 import { cageOpText, cageView } from "../../mechanics/cage/words.ts";
 import { BUILT_TROPHY_KEYS, DARE_TROPHIES } from "../../mechanics/types.ts";
 import { game } from "../../content/index.ts";
 import { NAN_DRAWS, NAN_TEN } from "../../content/relics.ts";
-import { trophyId } from "../../content/keys.ts";
+import { STARSTRUCK, trophyId } from "../../content/keys.ts";
 import { ctxOf, fakeRoom, playFace, playKind } from "../helpers/fake-room.ts";
 import { cageIn, edit, fightOf, fixture, read } from "../helpers/cage-fixture.ts";
 import type { Json } from "../../../../packages/core/src/index.ts";
@@ -41,14 +41,14 @@ describe("P-rules: the probe's words as the pool changes them", () => {
     expect(r.fright(1) - before).toBe(5 * 3);
   });
 
-  // B3: landed Loud is times 2 to the copies of Louder! played this turn.
-  it("two Louder! this turn: Hello, Everybody!'s Loud 2 lands four times over, its own Fright once", () => {
+  // B3, and the cards round (2026-12-22): copies of Louder! add, so two make a Loud land three times and not four.
+  it("two Louder! this turn: Hello, Everybody!'s Loud 2 lands three times over, its own Fright once", () => {
     const r = fakeRoom([BIG]);
     playKind(r, "louder", null);
     playKind(r, "louder", null);
     const before = r.fright(1);
     playKind(r, "hello", null);
-    expect(r.fright(1) - before).toBe(2 + 2 * 4);
+    expect(r.fright(1) - before).toBe(2 + 2 * 3);
   });
 
   // B4: an aimed card frightens its target the copies of Megaphone played this turn times his Hype more.
@@ -98,19 +98,19 @@ describe("P-rules: the probe's words as the pool changes them", () => {
 
 describe("P-rules: the probe's words and trophies, the rest of what the pool changes", () => {
   // B6: each Starstruck stacks, and it lasts until the thing is caged, as its words say.
-  it("B6: two Selfies leave two Starstruck on a thing, and the words say until it is caged", () => {
+  it("B6: two Selfies leave two Starstruck on a thing, and the note says until it is caged", () => {
     const r = fakeRoom([BIG]);
     const SELFIE = { aimed: true, ops: [["scare", 4], ["star", 0]], loud: 0 } as const;
     playFace(r, SELFIE, 1);
     playFace(r, SELFIE, 1);
     expect(r.thing(1).stars).toBe(2);
-    expect(cageOpText("star", 0, () => "")).toMatch(/until it is caged/);
+    expect(game.statuses!.find((d) => d.id === STARSTRUCK)!.note).toMatch(/until it is caged/);
   });
 
   // B4 and B3: Megaphone and Louder! count their copies this turn; Make Some Noise! and Scaffolding for the fight (F4).
   it("F4: every probe power and this turn's switch counts its copies", () => {
     const r = fakeRoom([BIG]);
-    for (const ev of ["amp", "scaffold", "megaphone", "louder"] as const) for (let i = 0; i < 3; i++) applyCardEv(r.s, r.port, ev, 0, null, r.ctx);
+    for (const ev of ["amp", "scaffold", "megaphone", "louder"] as const) for (let i = 0; i < 3; i++) applyCardEv(r.s, r.port, ev, 1, null, r.ctx);
     expect([r.s.powers.amp, r.s.powers.scaffold, r.s.megaphone, r.s.louder]).toEqual([3, 3, 3, 3]);
   });
 
@@ -129,10 +129,8 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
     expect(cageCounts().find((c) => c.id === "panic")!.says).toMatch(/a scare bigger than the nerve it has left, or noise once it is full/);
   });
 
-  // TT-0.4: Never Seen This Before's words name the statuses its rule counts, from one list.
-  it("TT-0.4: the words for statuses on it name the list the rule counts, and the rule counts each of them", () => {
-    const words = cageOpText("scareByStatuses", 6, () => "6");
-    for (const x of STATUS_LIST) expect([x.name, words.includes(x.name)]).toEqual([x.name, true]);
+  // 2026-12-22: a card says "each kind of mark on it", and the word's own page names the list (test/pool/aims.test.ts).
+  it("TT-0.4: the rule counts each of the cage's own marks", () => {
     const r = fakeRoom([BIG]);
     r.s.cornered["1"] = 1;
     r.s.spooked.push(1);
@@ -143,9 +141,8 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
 
   // A3 r1's integrator: the list held the cage's four alone, so a thing Creeped Out, Jittery, On Camera or a Special
   // Guest counted none of them, and the words named four of eight (TT-0.4; P-rules' report, item 2).
-  it("TT-0.4: the families' marks join the list, in the words and in the count", () => {
-    const words = cageOpText("scareByStatuses", 6, () => "6");
-    for (const name of ["Jittery", "On Camera", "Creeped Out", "Special Guest"]) expect([name, words.includes(name)]).toEqual([name, true]);
+  it("TT-0.4: the families' marks join the list and the count", () => {
+    expect(statusNames()).toEqual(["Cornered", "Spooked", "Starstruck", "a prize", "Jittery", "On Camera", "Creeped Out", "Special Guest"]);
     const r = fakeRoom([BIG, { nerve: 60, push: 3, hit: 4 }]);
     for (const k of ["peekaboo", "thumbnail", "under_bed", "plus_one"] as const) playKind(r, k, 1);
     expect(statusesOn(r.s, r.port.things()[0]!)).toBe(4);
@@ -197,10 +194,12 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
     const defs = cage.counts!.filter((d) => d.on === "foe" && !own.has(d.id) && !statuses.has(d.id));
     expect(defs.length).toBeGreaterThan(0);
     for (const d of defs) {
-      const s = edit(fightOf("moths", []), (es, c) => d.set(es, c as unknown as Json, 2, es.enc.enemies[0]!.uid));
+      // A thing is a Special Guest or it is not (2026-12-22); the other marks stack.
+      const n = d.id === "guest" ? 1 : 2;
+      const s = edit(fightOf("moths", []), (es, c) => d.set(es, c as unknown as Json, n, es.enc.enemies[0]!.uid));
       const v = cage.observe!(read(s), cageIn(s) as unknown as Json) as unknown as CageView;
       const chip = v.things[0]!.family.find((m) => m.id === d.id);
-      expect([d.id, chip?.n, chip?.name, /^[A-Z].*\.$/.test(chip?.tip ?? "")]).toEqual([d.id, 2, d.name, true]);
+      expect([d.id, chip?.n, chip?.name, /^[A-Z].*\.$/.test(chip?.tip ?? "")]).toEqual([d.id, n, d.name, true]);
       expect([d.id, v.things[1]!.family.some((m) => m.id === d.id)]).toEqual([d.id, false]);
     }
     const spooked = edit(fightOf("moths", []), (es, c) => void c.spooked.push(es.enc.enemies[0]!.uid, es.enc.enemies[0]!.uid));

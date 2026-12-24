@@ -10,13 +10,21 @@
 // default), its content hash is the tuned content's, so a save, a replay and the trace each know which game they
 // belong to. Callers pick the game a state plays under with `gameForRun`.
 
-import type { Content } from "./content.ts";
+import type { CardDef, Carves, Content, DealRules } from "./content.ts";
+import { indexById } from "./content.ts";
 import type { NonEmpty } from "./symbols.ts";
+import type { LegalAction } from "./actions.ts";
 import type { Game } from "./rules.ts";
 import type { GameState, RunState } from "./state.ts";
 import { contentHash } from "./rng.ts";
+import type { Json } from "./mechanic.ts";
+import { initEncMech, initRunMech } from "./mechanic.ts";
 import { observe } from "./observe.ts";
-import { legalActions } from "./engine/step.ts";
+import { cloneState } from "./engine/clone.ts";
+import { showMovesGone } from "./engine/intents.ts";
+import { createLog } from "./engine/log.ts";
+import { encSim } from "./engine/lookup.ts";
+import { legalActions, step } from "./engine/step.ts";
 
 /** A tuning's name as a save, a replay and a flag spell it ("extra-loose"). */
 export type TuningName = string;
@@ -32,12 +40,25 @@ export type NamedTuning = {
   readonly about: string;
   /** Dotted content paths ("cards.bad_temper.base.cost") and the value each takes. The default's is empty. */
   readonly sets: Readonly<Record<string, TuningValue>>;
+  /** Made to measure the game with, by whoever names it (`--tuning core-ash`): no player is offered it. */
+  readonly measure?: true;
+  /** A deal the player takes at a run's start, by its id (deals.ts), and not a tuning of the game: `title` is its name, `about` its face. */
+  readonly deal?: string;
+  /** What a run under that deal is never offered, by id (deals.ts `DealFile.leaves`). */
+  readonly leaves?: readonly string[];
+  /** The cards only a run under that deal holds (deals.ts `DealFile.adds`). */
+  readonly adds?: readonly CardDef[];
+  /** That a run under that deal starts with a big deck and cuts it down (deals.ts `DealFile.carves`). */
+  readonly carves?: Carves;
+  /** What that deal changes past the pack's numbers (deals.ts `DealFile.rules`). */
+  readonly rules?: DealRules;
 };
 
 /**
- * A tuning the game had before it was folded into the content or dropped (the first game's loose and extra loose,
- * 2026-12-08, BRIEF 5.19: "we shouldn't have two selectors"): its name as a state spelled it (null for the default of
- * its day, which a state did not spell) and the content hash its states carried.
+ * A build the owner played whose runs go on: a tuning the game had before it was folded into the content or dropped (the
+ * first game's loose and extra loose, 2026-12-08, BRIEF 5.19: "we shouldn't have two selectors"), or the content a hosted
+ * build had before the pool changed (the first game's before its doubled pool, 2026-12-20). Its name as a state spelled it
+ * (null for the default of its day, which a state did not spell) and the content hash its states carried.
  */
 export type RetiredTuning = { readonly name: TuningName | null; readonly contentHash: string };
 
@@ -46,6 +67,16 @@ export type Tunings = {
   readonly base: Content;
   /** Every tuning the game offers, the default first (it sets nothing). */
   readonly list: NonEmpty<NamedTuning>;
+  /** What the game asks of its deals past laying three out after a win on Hard (deals.ts); absent for a game that asks nothing. */
+  readonly asks?: DealAsks;
+};
+
+export type DealAsks = {
+  /**
+   * A run lost on Hard in this act, or a later one, lays one deal out for the next, and each such run one more, up to
+   * three. (2026-12-23, asked for so: with one run on Hard in ten won, half the players had met no deal in six runs.)
+   */
+  readonly lostIn: number;
 };
 
 function isLeaf(v: unknown): v is number | string | boolean {
@@ -102,14 +133,17 @@ export function tuningFaults(base: Content, t: NamedTuning): string[] {
     else if (!sameKind(old, value)) out.push(`${t.name}: ${path} holds a ${kindOf(old)} and cannot take ${JSON.stringify(value)} (a tuning changes numbers and words, never the content's structure)`);
     else if (JSON.stringify(old) === JSON.stringify(value)) out.push(`${t.name}: ${path} is already ${JSON.stringify(value)}`);
   }
+  for (const id of t.leaves ?? []) if (!Object.hasOwn(base.cards, id) && !Object.hasOwn(base.relics, id)) out.push(`${t.name}: it leaves out ${id}, which is no card or relic`);
+  for (const { id } of t.adds ?? []) if (Object.hasOwn(base.cards, id)) out.push(`${t.name}: it adds ${id}, which is a card already`);
   return out;
 }
 
-/** The content under a tuning. Fails on any of tuningFaults. */
+/** The content under a tuning; under a deal, it names the deal (`Content.deal`). Fails on any of tuningFaults. */
 export function applyTuning(base: Content, t: NamedTuning): Content {
   const faults = tuningFaults(base, t);
   if (faults.length > 0) throw new Error(`tuning ${t.name} does not apply:\n  ${faults.join("\n  ")}`);
-  let content: unknown = base;
+  let content: unknown = t.deal === undefined ? base : { ...base, deal: t.deal, ...(t.leaves === undefined ? {} : { notOffered: t.leaves }), ...(t.carves === undefined ? {} : { carves: t.carves }), ...(t.rules === undefined ? {} : { dealRules: t.rules }) };
+  if (t.adds !== undefined) content = { ...(content as Content), cards: { ...base.cards, ...indexById(t.adds) } };
   for (const [path, value] of Object.entries(t.sets)) content = setContentPath(content, path.split("."), value);
   return content as Content;
 }
@@ -155,6 +189,13 @@ export function runTuning(game: Game): { readonly tuning?: TuningName } {
   return name === null || name === defaultTuning(game) ? {} : { tuning: name };
 }
 
+/** A run's state as it would stand under the named tuning (null for the default) on that difficulty: for a page drawn of a run nobody played. */
+export function stateUnder(game: Game, state: GameState, tuning: TuningName | null, difficulty: RunState["difficulty"]): GameState {
+  const { tuning: _was, ...run } = state.run;
+  const under = gameForRun(game, tuning === null ? {} : { tuning });
+  return { ...state, contentHash: contentHash(under.content), run: { ...run, difficulty, ...runTuning(under) } };
+}
+
 /** The game a run plays under: the game under the tuning its state names (the default when it names none). */
 export function gameForRun(game: Game, run: Pick<RunState, "tuning">): Game {
   const name = run.tuning ?? defaultTuning(game);
@@ -162,26 +203,92 @@ export function gameForRun(game: Game, run: Pick<RunState, "tuning">): Game {
 }
 
 /**
- * A state saved under one of the game's retired tunings (Game.retired), moved onto the game as it is: the state's own
- * numbers stay (an enemy in a fight keeps its HP, a rolled offer its cards) and every card, relic and enemy still to
- * come is read from the content as it is. Its content hash becomes the game's and the tuning it named goes (the game's
- * own then plays it). Null when the state carries none of the retired hashes, names a tuning other than that hash's,
- * or names a card or relic the content no longer has, or cannot be shown or played on it: such a save is another
- * build's (the one-tuning check, 2026-12-08: Her Mark renamed the relic four_dollars to float, and a loose save that
- * held it was continued and then threw "unknown relic four_dollars" as it was shown).
+ * A state saved by an earlier build of the game, moved onto the game as it is: the state's own numbers stay (an enemy in
+ * a fight keeps its HP, a rolled offer its cards) and every card, relic and enemy still to come is read from the content
+ * as it is; a foe about to make a move that is gone makes the one its pattern has there now, and what a
+ * module did not keep yet it starts anew. A state of a retired build (Game.retired) goes on as the game's own, and the tuning it named goes. A game
+ * with `anyBuild` takes a state of any other build too, under the tuning or the deal its run was started with, where the
+ * game still has it. Null when the state is this build's, or a build's the game does not take, when it names a tuning,
+ * a card, a relic or a fight ahead that is gone, or cannot be shown or played on: such a save is another build's (the one-tuning check,
+ * 2026-12-08: Her Mark renamed the relic four_dollars to float, and a loose save that held it was continued and then
+ * threw "unknown relic four_dollars" as it was shown; the Beast's lead, 2026-12-22: a run with a deal was refused, and a
+ * save that is shown may still throw at its first action, so each is taken once on a copy).
  */
 export function continueRetired(game: Game, state: GameState): GameState | null {
-  const was = game.retired?.find((r) => r.contentHash === state.contentHash);
-  if (was === undefined || (state.run.tuning ?? null) !== was.name) return null;
+  const named = state.run.tuning ?? null;
+  const listed = game.retired?.find((r) => r.contentHash === state.contentHash);
+  if (listed === undefined ? game.anyBuild !== true : listed.name !== named) return null;
+  if (listed === undefined && named !== null && game.tunings?.list.some((t) => t.name === named) !== true) return null;
+  // A run that names none stays on the game it is asked under: a caller may have put that under the run's deal itself.
+  const under = listed === undefined && named !== null ? withNamedTuning(game, named) : game;
+  const hash = contentHash(under.content);
+  if (state.contentHash === hash) return null;
   const { tuning: _dropped, ...run } = state.run;
-  const moved: GameState = { ...state, contentHash: contentHash(game.content), run: { ...run, ...runTuning(game) } };
-  const { cards, relics } = game.content;
-  if (!Object.values(moved.run.deck).every((c) => Object.hasOwn(cards, c.card)) || !moved.run.relics.every((r) => Object.hasOwn(relics, r))) return null;
+  const moved = (): GameState => cloneState({ ...state, contentHash: hash, run: { ...run, ...runTuning(under) } });
+  if (!stillHere(under.content, state.run)) return null;
+  // As it was saved, if it plays so: a module may have dropped a field on purpose, and is not given it again.
+  return playedOn(under, moved()) ?? playedOn(under, filledIn(under, moved()));
+}
+
+/** Whether the content has every card and relic the run holds, and every lead and case it names that is still ahead of it. */
+function stillHere(content: Content, run: RunState): boolean {
+  const dealt = Object.entries(run.deal?.places ?? {}).flatMap(([act, p]) => (Number(act) < run.act || p === undefined ? [] : [p]));
+  const leads = [...run.leads.map((l) => l.lead), run.tip, run.nextLead, ...dealt.flatMap((p) => [p.midpoint, ...(p.elites ?? []), ...(p.openings ?? [])])];
+  const cases = [...(run.map?.stops ?? []).map((s) => s.case ?? undefined), ...Object.values(run.map?.dealt ?? {}), ...dealt.flatMap((p) => [p.boss, p.late])];
+  const has = (of: object, ids: readonly (string | undefined)[]): boolean => ids.every((id) => id === undefined || Object.hasOwn(of, id));
+  return has(content.cards, Object.values(run.deck).map((c) => c.card)) && has(content.relics, run.relics) && has(content.leads, leads) && has(content.cases, cases);
+}
+
+/** The state where this game can show it and take each of its legal actions, and each of the next turn's first ones, and counts right in all of them, else null. */
+function playedOn(game: Game, state: GameState): GameState | null {
+  const shows = (s: GameState): boolean => counts(s) && counts(observe(game, s));
+  const after = (s: GameState, l: LegalAction): GameState | null => {
+    const r = step(game, s, l.action, { events: false });
+    return r.ok && shows(r.state) ? r.state : null;
+  };
+  const goesOn = (s: GameState): boolean => legalActions(game, s).every((l) => after(s, l) !== null);
   try {
-    observe(game, moved);
-    legalActions(game, moved);
+    if (state.screen.screen === "encounter") showMovesGone(encSim({ game, state, log: createLog(false) }));
+    if (!shows(state) || !goesOn(state)) return null;
+    // A turn saved with nothing left to play breaks at the next one's first card (Only Skating's lead, 2026-12-23).
+    const end = legalActions(game, state).find((l) => l.action.t === "endTurn");
+    const next = end === undefined ? state : after(state, end);
+    return next !== null && (next === state || goesOn(next)) ? state : null;
   } catch {
     return null;
   }
-  return moved;
+}
+
+/** That no number in it, and none its words say, is NaN: what a sum makes of a number the save lacks ("Deal NaN damage", Moult's lead, 2026-12-23). */
+function counts(x: unknown): boolean {
+  if (typeof x === "number") return !Number.isNaN(x);
+  if (typeof x === "string") return !/\bNaN\b/.test(x);
+  return typeof x !== "object" || x === null || Object.values(x).every(counts);
+}
+
+/** What a module keeps now and did not when the run was saved (Last Train's lead, 2026-12-22), as it keeps it at a run's and a fight's start. */
+function filledIn(game: Game, state: GameState): GameState {
+  const { run, screen } = state;
+  try {
+    run.mech = lacking(run.mech, initRunMech(game, cloneState(state).run));
+    if (screen.screen === "encounter") {
+      const es = encSim({ game, state: cloneState(state), log: createLog(false) });
+      delete es.enc.mech;
+      screen.enc.mech = lacking(screen.enc.mech, initEncMech(es));
+    }
+  } catch {
+    // A module that cannot start from this run: it is another build's, and `playedOn` says so.
+  }
+  return state;
+}
+
+const isRecord = (x: Json | undefined): x is Readonly<Record<string, Json>> => typeof x === "object" && x !== null && !Array.isArray(x);
+
+function lacking(was: Record<string, Json> | undefined, start: Record<string, Json> | undefined): Record<string, Json> {
+  const out: Record<string, Json> = { ...was };
+  for (const [id, fresh] of Object.entries(start ?? {})) {
+    const own = out[id];
+    out[id] = isRecord(own) && isRecord(fresh) ? { ...fresh, ...own } : (own ?? fresh);
+  }
+  return out;
 }

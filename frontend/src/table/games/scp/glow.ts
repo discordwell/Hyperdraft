@@ -11,7 +11,8 @@ export type Colour = [number, number, number];
 export interface Baked {
   lamps: string[];
   colour: string;
-  shape: string;
+  /** Which way every spot faces and how deep it lies, for a flame and for water. A corridor has neither. */
+  shape?: string;
   max: number[];
   depth: number;
   tall: number[];
@@ -38,6 +39,11 @@ export interface Lit {
   spill?: number[];
   /** Light carried in the hand, in units. */
   flame?: { x: number; y: number } | null;
+  /** The strip lights, by their place in `lamps`: they start when the picture is first seen, and stutter when `shift` changes. */
+  strips?: number[];
+  shift?: string;
+  /** All of it changes in one blow. */
+  struck?: boolean;
 }
 
 const VERTEX = '#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0,1);}';
@@ -71,9 +77,9 @@ void main(){
  vec2 B=PW-P0-SIZE,lo=max(-p,0.),hi=max(p-SIZE,0.),e0=.6/SIZE*PW;  // past the plan its border goes on, to and fro
  vec2 m=clamp(clamp(p,vec2(0),SIZE)-(P0-abs(mod(lo,2.*P0)-P0))+(B-abs(mod(hi,2.*B)-B))+P0,e0,PW-e0);
  vec2 b=vec2(m.x/PW.x,m.y/(PW.y*TT));
- vec3 ge=texture(G,b).rgb,al=paint(b),s;
+ vec3 al=paint(b),s;
  ${f ? `
- float d=ge.b*DM;if(d<7.)d=0.;vec2 W=C.xy+(p-C.xy)*(C.z+d)/C.z;
+ vec3 ge=texture(G,b).rgb;float d=ge.b*DM;if(d<7.)d=0.;vec2 W=C.xy+(p-C.xy)*(C.z+d)/C.z;
  float wn=smoothstep(WY-7.,WY-1.,W.y)*smoothstep(4.,12.,d),wet=step(.02,wn);
  vec2 w=b+wet*(SIZE.x<900.?.3:1.)*vec2((sin(W.y*.9-d*.21+t*1.7)+.7*sin(d*.11+t*1.1+p.x*.015))*2.2/PW.x*.8,sin(d*.13+p.x*.03+t*1.4)*.8/(PW.y*TT));w=clamp(w,vec2(.001),vec2(.999,.999/TT));
  s=lit(w);
@@ -115,11 +121,13 @@ void main(){
  float fr=(K.w+warm)*(.62-.38*dh)*(.55+.45*hh)*weave*top*(1.-.35*v),k=smoothstep(0.,1.2,R.x+w-p.x)*smoothstep(0.,.8,p.y-R.y);
  o=vec4(min(ramp(val*top)+vec3(.92,.2,.29)*fr,1.)*k,1.-shade*(1.-k));}`;
 
+const values = ({ lamps, doors = [], curtains = [], spill = [] }: Lit): number[] => [...lamps.flat(), ...doors.flat(), ...curtains.flat(), ...spill];
 const near = (a: number, b: number) => Math.abs(a - b) < 0.004;
 
-/** A program, and where its values go. */
+/** A program, and where its values go. It is only handed over here: the graphics card makes it beside the page, and whoever asks anything of it waits. */
 class Program {
   private at = new Map<string, WebGLUniformLocation | null>();
+  private used = false;
   readonly own: WebGLProgram;
 
   constructor(readonly g: WebGL2RenderingContext, fragment: string) {
@@ -128,17 +136,46 @@ class Program {
       const s = g.createShader(kind)!;
       g.shaderSource(s, src);
       g.compileShader(s);
-      if (!g.getShaderParameter(s, g.COMPILE_STATUS) && !g.isContextLost()) throw new Error(g.getShaderInfoLog(s) ?? 'shader');
       g.attachShader(own, s);
     }
     g.bindAttribLocation(own, 0, 'a');
     g.linkProgram(own);
+  }
+
+  get made(): boolean {
+    const asks = this.g.getExtension('KHR_parallel_shader_compile');
+    return !asks || !!this.g.getProgramParameter(this.own, asks.COMPLETION_STATUS_KHR);
+  }
+
+  /** `first`: the values that stay as they are. */
+  use(first?: (own: Program) => void): this {
+    const { g, own, used } = this;
+    if (!used && !g.getProgramParameter(own, g.LINK_STATUS) && !g.isContextLost()) throw new Error((g.getAttachedShaders(own) ?? []).map((s) => g.getShaderInfoLog(s)).join() || 'shader');
     g.useProgram(own);
+    this.used = true;
+    if (!used) first?.(this);
+    return this;
   }
 
   u(name: string) {
     if (!this.at.has(name)) this.at.set(name, this.g.getUniformLocation(this.own, name));
     return this.at.get(name)!;
+  }
+}
+
+/** The page gets its turn. */
+const breath = (ms = 0) => new Promise<void>((go) => setTimeout(go, ms));
+
+type Picture = HTMLImageElement | ImageBitmap;
+/** Out of the file itself it is decoded beside the page. An `<img>` is decoded once more where it is handed over, and the page stands still for it. */
+async function picture(src: string): Promise<Picture> {
+  try {
+    return await createImageBitmap(await (await fetch(src)).blob());
+  } catch {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return img;
   }
 }
 
@@ -159,6 +196,12 @@ export class Glow {
   private rest = 0;
   private on = true;
   private drawn = false;
+  /** When the strip lights last started or stuttered, and how bright each was before its turn came. */
+  private blinks = -1e9;
+  private dark = 0;
+  /** The flame's light: it flares when it is struck and dies down where it was. */
+  private burns = 0;
+  private flameAt = { x: 0, y: 0 };
   ready = false;
 
   constructor(private canvas: HTMLCanvasElement, private baked: Baked, private plan: Plan, private fittings?: Fittings) {
@@ -169,31 +212,38 @@ export class Glow {
   }
 
   async load(): Promise<void> {
-    const { lamps, colour, shape } = this.baked;
-    const pictures = await Promise.all([...lamps, colour, shape].map(async (src) => {
-      const img = new Image();
-      img.src = src;
-      await img.decode();
-      return img;
-    }));
+    const { lamps, colour, shape } = this.baked, first = this.gl ? [this.program('pack'), this.program('walls'), ...(this.fittings ? [this.program('door'), this.program('cloth')] : [])] : [];
+    const pictures = await Promise.all([...lamps, colour, ...(shape ? [shape] : [])].map(picture));
     if (this.gone) return;
     if (!this.gl) return this.plain(pictures[lamps.length]);
-    this.build(pictures);
+    await this.build(pictures);
+    for (let n = 0; n < 100 && !this.gone && !first.every((p) => p.made); n++) await breath(10);
+    if (this.gone) return;
     this.ready = true;
     this.wake();
+    if (!this.fittings || this.slow) return;
+    await breath(900);
+    if (!this.gone) for (const lit of ['walls lit', 'door lit'] as const) this.program(lit); // the first match is not to wait for them
+  }
+
+  /** The picture stands: the numbers come with it, and the page is turned to it. */
+  private seen() {
+    this.canvas.setAttribute('data-lit', '');
+    this.canvas.removeAttribute('data-arriving');
   }
 
   /** Without a graphics card: the plaster by daylight. */
-  private plain(colour: HTMLImageElement) {
+  private plain(colour: Picture) {
     const x = this.canvas.getContext('2d'), k = this.view, { size, bleed } = this.plan;
     if (!x) return;
     const w = size[0] + bleed[0] + bleed[2], h = size[1] + bleed[1] + bleed[3], tall = this.baked.tall.reduce((a, b) => a + b, 0), dpr = this.canvas.width / Math.max(1, this.canvas.clientWidth);
     x.drawImage(colour, 0, 0, colour.width, colour.height / tall, (k.x - bleed[0] * k.u) * dpr, (k.y - bleed[1] * k.u) * dpr, w * k.u * dpr, h * k.u * dpr);
-    this.canvas.setAttribute('data-lit', '');
+    this.seen();
     this.ready = true;
   }
 
-  private build(pictures: HTMLImageElement[]) {
+  /** One picture at a time: together they held the page for 120 to 200 ms, the corridor's when the first card was just being lifted. */
+  private async build(pictures: Picture[]) {
     const g = this.gl!, n = this.baked.lamps.length;
     g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
     g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
@@ -205,26 +255,33 @@ export class Glow {
       for (const [q, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, q, v);
       return own;
     };
-    const pack = new Program(g, PACK), into = g.createFramebuffer();
+    const pack = this.program('pack'), into = g.createFramebuffer(), kept: WebGLTexture[] = [];
     g.activeTexture(g.TEXTURE0);
-    const kept = pictures.map((img, i) => {
+    for (const [i, img] of pictures.entries()) {
+      if (i) await breath();
+      if (this.gone) return;
       const raw = texture();
       g.texImage2D(g.TEXTURE_2D, 0, g.RGB8, g.RGB, g.UNSIGNED_BYTE, img);
-      if (i > n) return raw; // the shape is no colour
+      if (i > n) {
+        kept.push(raw); // the shape is no colour
+        continue;
+      }
       const layers = i < n ? 3 : 1, w = img.width, h = Math.round(img.height / layers), own = texture();
       g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, null);
       g.bindFramebuffer(g.FRAMEBUFFER, into);
       g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, own, 0);
       g.bindTexture(g.TEXTURE_2D, raw);
       g.viewport(0, 0, w, h);
+      pack.use();
       g.uniform2f(pack.u('Z'), w, h);
       g.uniform1f(pack.u('N'), layers);
       g.drawArrays(g.TRIANGLES, 0, 3);
       g.deleteTexture(raw);
-      return own;
-    });
+      kept.push(own);
+    }
     g.bindFramebuffer(g.FRAMEBUFFER, null);
     g.deleteFramebuffer(into);
+    for (const own of pictures) if ('close' in own) own.close();
     kept.forEach((own, i) => {
       g.activeTexture(g.TEXTURE0 + i);
       g.bindTexture(g.TEXTURE_2D, own);
@@ -232,35 +289,31 @@ export class Glow {
     g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
   }
 
-  private walls(door: boolean, flame: boolean): Program {
-    const { baked, plan, fittings: f, gl } = this, g = gl!, key = `${door} ${flame}`, had = this.made.get(key);
-    if (had) {
-      g.useProgram(had.own);
-      return had;
-    }
-    const p = new Program(g, walls(baked.max.length, f, door, flame)), [l, t, r, b] = plan.bleed, n = baked.lamps.length;
-    this.made.set(key, p);
-    for (let i = 0; i < n + 2; i++) g.uniform1i(p.u(i < n ? `S${i}` : i === n ? 'A' : 'G'), i);
-    g.uniform2f(p.u('PW'), plan.size[0] + l + r, plan.size[1] + t + b);
-    g.uniform2f(p.u('P0'), l, t);
-    g.uniform2f(p.u('SIZE'), plan.size[0], plan.size[1]);
-    g.uniform3fv(p.u('C'), plan.cam);
-    g.uniform1f(p.u('TT'), baked.tall.reduce((x, y) => x + y, 0));
-    g.uniform1f(p.u('DM'), baked.depth);
-    g.uniform1fv(p.u('M'), baked.max);
-    if (!f) return p;
-    g.uniform2f(p.u('TS'), baked.tall[1] ?? 0, baked.tall[2] ?? 0);
-    g.uniform4fv(p.u('CR'), f.crop);
-    g.uniform4fv(p.u('HO'), f.holes.flat());
-    g.uniform1f(p.u('WY'), f.water);
+  private program(of: 'pack' | 'cloth' | 'walls' | 'door' | 'walls lit' | 'door lit'): Program {
+    const had = this.made.get(of);
+    if (had) return had;
+    const p = new Program(this.gl!, of === 'pack' ? PACK : of === 'cloth' ? CURTAIN : walls(this.baked.max.length, this.fittings, of.startsWith('door'), of.endsWith('lit')));
+    this.made.set(of, p);
     return p;
   }
 
-  private cloth(): Program {
-    const had = this.made.get('cloth') ?? new Program(this.gl!, CURTAIN);
-    this.made.set('cloth', had);
-    this.gl!.useProgram(had.own);
-    return had;
+  private walls(door: boolean, flame: boolean): Program {
+    const { baked, plan, fittings: f, gl } = this, g = gl!, [l, t, r, b] = plan.bleed, n = baked.lamps.length;
+    return this.program(`${door ? 'door' : 'walls'}${flame ? ' lit' : ''}` as const).use((p) => {
+      for (let i = 0; i < n + 2; i++) g.uniform1i(p.u(i < n ? `S${i}` : i === n ? 'A' : 'G'), i);
+      g.uniform2f(p.u('PW'), plan.size[0] + l + r, plan.size[1] + t + b);
+      g.uniform2f(p.u('P0'), l, t);
+      g.uniform2f(p.u('SIZE'), plan.size[0], plan.size[1]);
+      g.uniform3fv(p.u('C'), plan.cam);
+      g.uniform1f(p.u('TT'), baked.tall.reduce((x, y) => x + y, 0));
+      g.uniform1f(p.u('DM'), baked.depth);
+      g.uniform1fv(p.u('M'), baked.max);
+      if (!f) return;
+      g.uniform2f(p.u('TS'), baked.tall[1] ?? 0, baked.tall[2] ?? 0);
+      g.uniform4fv(p.u('CR'), f.crop);
+      g.uniform4fv(p.u('HO'), f.holes.flat());
+      g.uniform1f(p.u('WY'), f.water);
+    });
   }
 
   /** The board's size in pixels, and where the plan lies in it. */
@@ -279,11 +332,55 @@ export class Glow {
   }
 
   set(lit: Lit) {
+    const { flame, shift } = this.lit ?? {};
+    if (lit.flame && !this.slow) {
+      if (!flame) this.burns = calm() ? 1 : 2.1; // it is struck
+      this.flameAt = lit.flame;
+    }
+    if (shift !== undefined && lit.shift !== shift) this.stutter();
     this.lit = this.slow ? { ...lit, flame: null } : lit; // a glow of the style sheet's stands for the flame
     const was = this.goal;
-    this.goal = [...lit.lamps.flat(), ...(lit.doors ?? []).flat(), ...(lit.curtains ?? []).flat(), ...(lit.spill ?? [])];
-    if (!this.now || this.slow || !this.on || calm()) this.now = [...this.goal];
-    if (this.lit.flame || was.length !== this.goal.length || was.some((v, i) => v !== this.goal[i])) this.wake();
+    this.goal = values(lit);
+    if (!this.now || this.slow || !this.on || lit.struck || calm()) this.now = [...this.goal];
+    if (this.lit.flame || flame || was.length !== this.goal.length || was.some((v, i) => v !== this.goal[i])) this.wake();
+  }
+
+  /** The strip lights go out for a blink and come back, as they do when somebody throws a switch elsewhere in the house. */
+  private stutter() {
+    if (!this.on || !this.drawn || this.slow || calm()) return;
+    this.blinks = performance.now();
+    this.dark = 1;
+    this.wake();
+  }
+
+  /** How much light a strip gives now: all of it, unless it is starting or stuttering. */
+  private strip(ms: number, i: number): number {
+    const t = ms - this.blinks - i * 34;
+    return t >= 470 ? 1 : t < 0 ? this.dark : t < 55 ? 0.3 : t < 120 ? 0.92 : t < 205 ? 0.42 : t < 250 ? 1.12 : t < 300 ? 0.8 : 1;
+  }
+
+  /** This place in another light, as a still picture on `into`, which covers the `part` of the board: a corridor that is left behind,
+   *  or seen through a door, `far` times as large about the point `eye`. False while there is nothing to show. */
+  copy(lit: Lit, into: HTMLCanvasElement, part: { x: number; y: number; w: number; h: number }, far = 1, eye = { x: 0, y: 0 }): boolean {
+    const pen = this.gl && this.ready && !this.gone ? into.getContext('2d') : null;
+    if (!pen) return false;
+    const { lit: own, now, blinks, view } = this, k = this.canvas.width / Math.max(1, this.canvas.clientWidth);
+    Object.assign(this, { lit, now: values(lit), blinks: -1e9, view: { u: view.u * far, x: eye.x + (view.x - eye.x) * far, y: eye.y + (view.y - eye.y) * far } });
+    this.draw(performance.now());
+    Object.assign(into, { width: Math.round(part.w * k), height: Math.round(part.h * k) });
+    pen.drawImage(this.canvas, part.x * k, part.y * k, part.w * k, part.h * k, 0, 0, into.width, into.height);
+    Object.assign(this, { lit: own, now, blinks, view });
+    if (now) this.draw(performance.now()); // before anybody has seen it
+    return true;
+  }
+
+  /** In this light from this picture on: it is another place, and nothing changes in it. */
+  cut(lit: Lit) {
+    this.lit = lit;
+    this.goal = values(lit);
+    this.now = [...this.goal];
+    this.blinks = -1e9;
+    if (this.gl && this.ready && !this.gone) this.draw(performance.now());
   }
 
   /** Whether anybody sees it. What nobody sees is drawn once, to be there, and then no more. */
@@ -312,12 +409,15 @@ export class Glow {
 
   private tick = (ms: number) => {
     if (this.gone || !this.now) return;
-    const { goal } = this, moving = !!this.lit.flame || this.now.some((v, i) => v !== goal[i]);
+    if (!this.drawn && this.on && !calm()) this.blinks = ms; // the lights come on
+    const { goal } = this, blinking = ms - this.blinks < 700, moving = !!this.lit.flame || this.burns > 0 || blinking || this.now.some((v, i) => v !== goal[i]);
     const again = this.on && (moving || (this.tired < 4 && !calm()));
     // Water and cloth move a little when nothing else does, unless this machine finds it hard.
     if (this.last && ms - this.last < (moving ? 0 : 60)) return void (this.frame = requestAnimationFrame(this.tick));
     const dt = this.last ? Math.min(200, ms - this.last) : 16, k = 1 - Math.exp(-dt / 110);
     this.now = this.now.map((v, i) => (near(v, goal[i]) ? goal[i] : v + (goal[i] - v) * k));
+    const burn = this.lit.flame ? 1 : 0;
+    this.burns = near(this.burns, burn) ? burn : this.burns + (burn - this.burns) * (1 - Math.exp(-dt / 75));
     this.tired = dt > 140 ? this.tired + 1 : Math.max(0, this.tired - 0.25);
     this.last = again ? ms : 0;
     this.sharp(moving && this.tired > 2 ? 0.4 : 1);
@@ -326,14 +426,19 @@ export class Glow {
   };
 
   private draw(ms: number) {
-    if (!this.drawn) this.canvas.setAttribute('data-lit', '');
+    if (!this.drawn) this.seen();
     this.drawn = true;
     const g = this.gl!, { lit, now, canvas, view, fittings: f } = this, dpr = canvas.width / Math.max(1, canvas.clientWidth), t = (ms / 1000) % 1000;
     const v: Colour = [view.x * dpr, view.y * dpr, view.u * dpr];
     let at = 0;
     const take = (n: number) => now!.slice(at, at += n);
-    const lamps = take(lit.lamps.length * 3), doors = f ? take(f.slots.length * 2) : [], cloths = f ? take(f.places.length * 4) : [], spill = f ? take(f.places.length) : [];
-    const flicker = 1 + 0.07 * Math.sin(t * 21) + 0.05 * Math.sin(t * 37 + 1), flame: Colour = lit.flame ? [lit.flame.x, lit.flame.y, flicker] : [0, 0, 0];
+    const lamps = take(lit.lamps.length * 3);
+    lit.strips?.forEach((lamp, i) => {
+      const k = this.strip(ms || performance.now(), i);
+      for (let c = 0; c < 3; c++) lamps[lamp * 3 + c] *= k;
+    });
+    const doors = f ? take(f.slots.length * 2) : [], cloths = f ? take(f.places.length * 4) : [], spill = f ? take(f.places.length) : [];
+    const flicker = 1 + 0.07 * Math.sin(t * 21) + 0.05 * Math.sin(t * 37 + 1), burns = this.slow ? 0 : this.burns, flame: Colour = burns > 0 ? [this.flameAt.x, this.flameAt.y, flicker * burns] : [0, 0, 0];
     const hot = spill.flatMap((n, i) => (n > 0.01 ? [i] : []));
     const common = (p: Program) => {
       g.uniform2f(p.u('Z'), canvas.width, canvas.height);
@@ -342,7 +447,7 @@ export class Glow {
       g.uniform1f(p.u('t'), t);
     };
     const wall = (door: boolean) => {
-      const p = this.walls(door, !!lit.flame);
+      const p = this.walls(door, burns > 0);
       common(p);
       g.uniform3fv(p.u('T'), lamps);
       if (!f) return p;
@@ -374,7 +479,7 @@ export class Glow {
       });
     }
     g.enable(g.BLEND);
-    const p = this.cloth();
+    const p = this.program('cloth').use();
     common(p);
     f.places.forEach((r, i) => {
       if (cloths[4 * i] < 0.02) return;

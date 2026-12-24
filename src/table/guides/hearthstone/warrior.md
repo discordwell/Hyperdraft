@@ -1,16 +1,18 @@
 ## The plan
 
-Melt what you burned into armour, steel and fire.
+Melt cards you have burned to gain Armor and deal damage: as much as the card costs.
 
-Early, burn the dearest card you hold. The Old River and Red Sky Dragon are there to be melted as much as to be played: in the hearth they are 10 and 8 damage waiting for Molten Steel.
+Early, burn what is dear. The Old River and Red Sky Dragon are there to be melted as much as to be played: in the hearth they are 10 and 8 damage waiting for Molten Steel.
 
-In the middle, hold the table with hurt: Ring of the Hammer damages everything by 1, which grows Red Mask and opens Finishing Cut. With Forge Maiden in play each melt lets you burn one card more: the stone is replaced at once. Anvil Brute melts a stone and hits a minion for its price at once. Smelt turns a stone into Armor and a card; Shield Rush then deals all your Armor to one minion.
+In the middle, hold the table with hurt: Ring of the Hammer damages everything by 1, which grows Red Mask and opens Finishing Cut. With Forge Maiden in play each melt lets you burn one card more: the stone is replaced at once. Anvil Brute melts a stone and hits a minion for its price at once. Plate Up after a melt burns the top card of your deck: the stone is replaced and the fire stays full. Smelt turns a stone into Armor and a card. Shield Rush spends all your Armor as damage, on a minion or on the hero.
 
-Late, count Molten Steel: 2 mana, damage equal to the printed cost of the stone you melt, to any target. Two of them with two dear stones are 16 to 18 damage. Ember Blade has +1 Attack for each stone you have melted.
+Late, end it: you win six in ten of the matches that end before your tenth turn, and fewer than four in ten of the longer ones. Count Molten Steel: 2 mana, damage equal to the printed cost of the stone you melt, to any target. Two of them with two dear stones are 16 to 18 damage. Smelt on The Old River and then Shield Rush is 10 or more for 2 mana, with what Armor you had on top. Ember Blade has +1 Attack for each stone you have melted.
 
 ## What to keep
 
-Forge Maiden, Red Mask, Ring of the Hammer, and one card of 8 or more to burn on turn one.
+Red Sky Dragon and Ashborn Falconer (6 and 5 more matches won in 100).
+
+Burn something dear first: Red Sky Dragon or The Old River.
 
 ## Lines
 
@@ -24,4 +26,4 @@ Forge Maiden, Red Mask, Ring of the Hammer, and one card of 8 or more to burn on
 
 - Each melt is a mana less every turn. Before you have six stones, melt only to save yourself or for a card that cannot wait.
 - The printed cost counts, not the cheaper one: an old dear stone melts for just as much.
-- Shield Rush does not use the Armor up.
+- Shield Rush leaves you without Armor. Use it to kill the hero, or a minion you cannot let live.

@@ -2,7 +2,7 @@
 
 Grow more stones than anyone, then play what nobody should afford.
 
-Early, Sapling Rite is a second stone in one turn. Burn the giants first: The Old River gets 2 cheaper a turn, and Forest Kirin's Glow takes 2 more off every card that costs 7 or more.
+Early, Sapling Rite is a second stone in one turn, and that card is 3 cheaper already. Burn the giants first: The Old River gets 2 cheaper a turn, and Forest Kirin's Glow takes 2 more off every card that costs 7 or more. In play he takes 4 off. Your power burns the top card of your deck as well: with it you soon have a stone or two more than anyone. It uses up your deck, so stop when the hearth is full.
 
 In the middle, hold the table with Wild Swing and The Woods Walk until the first giant. Awaken brings any minion straight out of the hearth for 5, whatever it costs, and it attacks minions at once.
 
@@ -10,7 +10,9 @@ Late, a giant a turn, taken back and played in the same turn. Ember Mountain cos
 
 ## What to keep
 
-Sapling Rite, Forest Kirin to burn, one giant to burn. Spring Rain wants a hearth with something in it: keep it only beside a giant.
+Sapling Rite above all: matches begun with it were won 9 more in 100 than the others. Put Shape Walker back (10 fewer).
+
+Burn something dear first: Awaken, The Old River or The Green Star.
 
 ## Lines
 
@@ -22,6 +24,6 @@ Sapling Rite, Forest Kirin to burn, one giant to burn. Spring Rain wants a heart
 
 ## Traps
 
-- Each giant you take back is a mana less. After three of them you have one good turn left.
+- Each giant you take back is a mana less. After three of them you have one good turn left, and of the matches of ten turns each and more you win only four in ten.
 - You do little in the first three turns: do not let life fall below 15 for a better hearth.
 - What the giants do when played does not happen with Awaken: play The Green Star from the hand.

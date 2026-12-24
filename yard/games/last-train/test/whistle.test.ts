@@ -5,10 +5,13 @@
 import { describe, expect, it } from "vitest";
 import type { CardKey } from "../content/keys.ts";
 import { playCard } from "../mechanics/train/acts.ts";
-import { layCost } from "../mechanics/train/payload.ts";
-import { fireCar, runTrain } from "../mechanics/train/run.ts";
-import { couple, whistle } from "../mechanics/train/whistle.ts";
+import { couple } from "../mechanics/train/couple.ts";
+import { layCost } from "../mechanics/train/lays.ts";
+import { fireCar, freshTurn, runTrain } from "../mechanics/train/run.ts";
+import { nothingNext, turnStarts } from "../mechanics/train/turn.ts";
+import { whistle } from "../mechanics/train/whistle.ts";
 import type { FoeRole, TrainCtx, TrainTuning, Trouble, Whistle } from "../mechanics/types.ts";
+import { countOf } from "../mechanics/types.ts";
 import type { FakeFight } from "./helpers/fake-port.ts";
 import { addCard, fakeCtx, fakeFight, onFlatcar } from "./helpers/fake-port.ts";
 
@@ -24,12 +27,12 @@ function fight(foes: readonly Foe[] = GANG, tuning: Partial<TrainTuning> = {}): 
   const f = fakeFight(foes);
   return { f, ctx: fakeCtx(f, { flatcars: 4, tuning }) };
 }
-const car = (ctx: TrainCtx, f: FakeFight, flatcar: number, uid: number, key: CardKey): number => {
-  addCard(f, uid, key);
+const car = (ctx: TrainCtx, f: FakeFight, flatcar: number, uid: number, key: CardKey, tier = 0): number => {
+  addCard(f, uid, key, tier);
   onFlatcar(ctx, f, flatcar, uid);
   return uid;
 };
-const held = (f: FakeFight, uid: number, key: CardKey): number => {
+const held = (f: FakeFight, uid: number, key: CardKey | "cinder"): number => {
   addCard(f, uid, key);
   f.hand.push(uid);
   return uid;
@@ -37,14 +40,16 @@ const held = (f: FakeFight, uid: number, key: CardKey): number => {
 const fired = (f: FakeFight): number[] => f.log.flatMap((e) => (e.e === "mech" && e.ev === "fire" ? [e.about?.flatcar ?? 0] : []));
 const told = (f: FakeFight, ev: string): number[] => f.log.flatMap((e) => (e.e === "mech" && e.ev === ev ? [e.n] : []));
 const hp = (f: FakeFight, foe = 100): number => f.foes.find((x) => x.uid === foe)!.hp;
-const plain = (...lays: (readonly [number, number])[]): Whistle => ({ lays: lays.map(([card, flatcar]) => ({ card, flatcar })), highball: false });
+const plain = (...lays: (readonly [number, number])[]): Whistle => ({ lays: lays.map(([card, flatcar]) => ({ card, flatcar })), lever: "end" });
+/** The lever pulled with nothing laid. */
+const pull = (lever: "highball" | "wide"): Whistle => ({ lays: [], lever });
 
 // ---- promise 3 -----------------------------------------------------------------------------------------------------
 
 /**
  * Promise 3's example, section 9's turn 1: the train is bare; Daisy holds Coal Shovel, Steam Hammer, Headbutt and two
  * Braces, lays the shovel on flatcar 1 and the hammer on flatcar 2, and plays a Brace. At the whistle both couple and
- * fire in flatcar order: 2 Heat, then the hammer spends it for 12. The payload names the hammer first.
+ * fire in flatcar order: 3 Heat, then the hammer spends 2 for 16. The payload names the hammer first.
  */
 function turnOne(blow: Blow): void {
   const { f, ctx } = fight();
@@ -55,13 +60,13 @@ function turnOne(blow: Blow): void {
   blow(ctx, plain([hammer, 2], [shovel, 1]));
   expect(ctx.s.cars).toEqual({ 1: shovel, 2: hammer });
   expect(fired(f)).toEqual([1, 2]);
-  expect([ctx.s.heat, hp(f), f.energy, f.block]).toEqual([0, 63, 1, 5]);
+  expect([ctx.s.heat, hp(f), f.energy, f.block]).toEqual([1, 59, 1, 5]);
   expect(f.coupled).toEqual([shovel, hammer]);
 }
 
-describe("promise 3: at the whistle the laid cards couple and each fires once, in flatcar order", () => {
-  it("promise 3: section 9's turn 1, Heat 2 then 12", () => turnOne(whistle));
-  it("break: coupling fires out of flatcar order, caught by promise 3", () => {
+describe("promise 3: at the whistle the laid cards couple and each activates once, in carriage order", () => {
+  it("promise 3: section 9's turn 1, Heat 3 then 16", () => turnOne(whistle));
+  it("break: coupling activates out of carriage order, caught by promise 3", () => {
     const inPayloadOrder: Blow = (ctx, w) => {
       w.lays.forEach((lay, nth) => {
         ctx.port.spendEnergy(layCost(ctx, lay.card, nth));
@@ -75,7 +80,7 @@ describe("promise 3: at the whistle the laid cards couple and each fires once, i
 
 // ---- promise 9 -----------------------------------------------------------------------------------------------------
 
-/** Promise 9's example: a highball costs 2 energy, runs the whole train again at the whistle through Drag 2, and leaves Drag 0. */
+/** Promise 9's example: a highball costs 1 energy, runs the whole train again at the whistle through Drag 2, and leaves Drag 0. */
 function highballs(blow: Blow): void {
   const { f, ctx } = fight();
   car(ctx, f, 1, 1, "coal_shovel");
@@ -83,14 +88,14 @@ function highballs(blow: Blow): void {
   car(ctx, f, 3, 3, "headbutt");
   car(ctx, f, 4, 4, "brace");
   ctx.s.drag = 2;
-  blow(ctx, { lays: [], highball: true });
+  blow(ctx, pull("highball"));
   expect(fired(f)).toEqual([1, 2, 3, 4]);
-  expect([f.energy, ctx.s.drag, ctx.s.turn.highballs, told(f, "highball")]).toEqual([1, 0, [4], [4]]);
-  expect([ctx.s.heat, hp(f), f.block]).toEqual([0, 61, 2]);
+  expect([f.energy, ctx.s.drag, ctx.s.turn.highballs, told(f, "highball")]).toEqual([2, 0, [4], [4]]);
+  expect([ctx.s.heat, hp(f), f.block]).toEqual([1, 57, 2]);
 }
 
-describe("promise 9: a highball costs 2 energy, runs the whole train again at the whistle, ignores Drag and clears it", () => {
-  it("promise 9: a highball through Drag 2 runs every car and leaves Drag 0", () => highballs(whistle));
+describe("promise 9: a highball costs 1 energy, runs the whole train again at the whistle, ignores Drag and clears it", () => {
+  it("promise 9: a highball through Drag 2 runs every carriage and leaves Drag 0", () => highballs(whistle));
   it("break: a highball that leaves Drag, caught by promise 9", () => {
     const leavesDrag: Blow = (ctx, w) => {
       const drag = ctx.s.drag;
@@ -108,28 +113,28 @@ describe("promise 9: a highball costs 2 energy, runs the whole train again at th
     ctx.s.heat = 2;
     ctx.s.drag = 1;
     f.draws = [addCard(f, 50, "headbutt")];
-    // The run: Coal Shovel, Heat 4; Steam Hammer, 12 and Heat 2; the crew sits out and draws nothing.
+    // The run: Coal Shovel, Heat 5; Steam Hammer, 16 and Heat 3; the crew sits out and draws nothing.
     runTrain(ctx, "run");
-    expect([ctx.s.heat, hp(f), f.hand]).toEqual([2, 39, []]);
-    // She plays a Headbutt (33) and highballs with her last 2 energy.
+    expect([ctx.s.heat, hp(f), f.hand]).toEqual([3, 35, []]);
+    // She plays a Headbutt (29) and highballs with 1 of her last 2 energy; the card the crew draws waits for the next turn.
     playCard(ctx, held(f, 4, "headbutt"), 100);
     ctx.port.spendEnergy(1);
-    whistle(ctx, { lays: [], highball: true });
-    expect([ctx.s.heat, hp(f), f.hand, f.energy, ctx.s.drag, told(f, "highball")]).toEqual([2, 21, [4, 50], 0, 0, [3]]);
+    whistle(ctx, pull("highball"));
+    expect([ctx.s.heat, hp(f), f.hand, ctx.s.next.draw, f.energy, ctx.s.drag, told(f, "highball")]).toEqual([4, 13, [4], 1, 1, 0, [3]]);
   });
 });
 
 // ---- the whistle's other steps -------------------------------------------------------------------------------------
 
 describe("the whistle", () => {
-  it("couples without a first fire under firesAtCoupling false", () => {
+  it("couples and activates nothing under firesAtCoupling false", () => {
     const { f, ctx } = fight(GANG, { firesAtCoupling: false });
     held(f, 1, "coal_shovel");
     whistle(ctx, plain([1, 3]));
     expect([ctx.s.cars, ctx.s.heat, f.energy, told(f, "couple")]).toEqual([{ 3: 1 }, 0, 2, [0]]);
   });
 
-  it("lets a coupling's first fire, and what it fires, past the Drag", () => {
+  it("a laid card activates as it couples, and activates others, past the Drag", () => {
     const { f, ctx } = fight();
     car(ctx, f, 1, 1, "coal_shovel");
     car(ctx, f, 2, 2, "headbutt");
@@ -139,16 +144,16 @@ describe("the whistle", () => {
     expect([fired(f), hp(f)]).toEqual([[2, 3], 73]);
   });
 
-  it("sends a coupled car to the hand when a card is laid on it (Swing Coupling)", () => {
+  it("sends a coupled carriage to the hand when a card is laid on it (Swing Coupling)", () => {
     const { f, ctx } = fight();
     f.fittings.add("swing_coupling");
     car(ctx, f, 1, 1, "brace");
     held(f, 2, "coal_shovel");
     whistle(ctx, plain([2, 1]));
-    expect([ctx.s.cars, f.hand, ctx.s.heat]).toEqual([{ 1: 2 }, [1], 2]);
+    expect([ctx.s.cars, f.hand, ctx.s.heat]).toEqual([{ 1: 2 }, [1], 3]);
   });
 
-  it("under carHit: hold, a car couples with its Hold, which rides a swap and leaves with its car", () => {
+  it("under carHit: hold, a carriage couples with its Hold, which rides a swap and leaves with its carriage", () => {
     const { f, ctx } = fight(GANG, { carHit: "hold", hold: 10 });
     car(ctx, f, 1, 1, "headbutt");
     held(f, 2, "brace");
@@ -163,11 +168,11 @@ describe("the whistle", () => {
     expect([ctx.s.cars, ctx.s.holds]).toEqual([{ 1: 1, 2: 3 }, { 2: 10 }]);
   });
 
-  it("stops at the coupling fire that wins the fight: no highball is paid or run", () => {
+  it("stops at the laid card that wins the fight: no highball is paid or run", () => {
     const { f, ctx } = fight([{ key: "rail_gang", hp: 12, at: "ahead" }]);
     ctx.s.heat = 2;
     held(f, 1, "steam_hammer");
-    whistle(ctx, { lays: [{ card: 1, flatcar: 1 }], highball: true });
+    whistle(ctx, { lays: [{ card: 1, flatcar: 1 }], lever: "highball" });
     expect([hp(f), f.energy, ctx.s.turn.highballs]).toEqual([0, 2, []]);
   });
 
@@ -179,7 +184,7 @@ describe("the whistle", () => {
     car(ctx, f, 1, 1, "headbutt");
     ctx.s.turn.boilers = 1;
     ctx.s.heat = 10;
-    whistle(ctx, { lays: [], highball: true });
+    whistle(ctx, pull("highball"));
     expect([hp(f, 100), hp(f, 101), f.log.some((e) => e.e === "sendOff"), f.hp]).toEqual([0, 0, true, 80]);
   });
 
@@ -205,8 +210,173 @@ describe("the whistle", () => {
     car(ctx, f, 2, 2, "open_her_up");
     car(ctx, f, 3, 3, "brace");
     playCard(ctx, held(f, 4, "open_her_up"), null);
-    whistle(ctx, { lays: [], highball: true });
+    whistle(ctx, pull("highball"));
     // Each run: the shovel, Open Her Up and the brace it fires behind it, which fires again in its turn; it throws 1.
-    expect([told(f, "highball"), told(f, "throw"), f.energy]).toEqual([[3, 3], [2], 2]);
+    expect([told(f, "highball"), told(f, "throw"), f.energy]).toEqual([[3, 3], [2], 3]);
+  });
+});
+
+// ---- the lever at Wide open ----------------------------------------------------------------------------------------
+
+describe("Wide open sets the whole train alight and then runs it as a highball does", () => {
+  // Regression (every pair of fittings tried on three trains, 2026-12-22): at 2 energy with Bigger Whistle, a free lay from
+  // Flying Switch beside it, Wide open ended the Company Town on turn 2.
+  it("costs 3, with Bigger Whistle too: every carriage activates twice, the Drag goes and the ash hears a highball", () => {
+    for (const [fits, cost] of [
+      [[], 3],
+      [["bigger_whistle"], 3],
+    ] as const) {
+      const { f, ctx } = fight();
+      for (const fit of fits) f.fittings.add(fit);
+      car(ctx, f, 1, 1, "coal_shovel");
+      car(ctx, f, 2, 2, "headbutt");
+      ctx.s.drag = 2;
+      whistle(ctx, pull("wide"));
+      expect([3 - f.energy, fired(f), ctx.s.heat, hp(f), ctx.s.drag]).toEqual([cost, [1, 1, 2, 2], 6, 71, 0]);
+      expect([told(f, "wide"), told(f, "highball")]).toEqual([[2], [2]]);
+      // Lit by the lever: this turn's end has counted once, and the next burns them up.
+      expect(ctx.s.alight).toEqual({ 1: 1, 2: 1 });
+    }
+  });
+
+  it("sets alight a card laid this turn too, and leaves the count of one alight already", () => {
+    const { f, ctx } = fight();
+    f.energy = 4;
+    car(ctx, f, 1, 1, "brace");
+    ctx.s.alight = { 1: 1 };
+    held(f, 2, "headbutt");
+    whistle(ctx, { lays: [{ card: 2, flatcar: 2 }], lever: "wide" });
+    // The Headbutt as it couples, once; then each carriage twice. The Brace's time is up.
+    expect([fired(f), told(f, "wide"), ctx.s.alight, ctx.s.cars]).toEqual([[2, 1, 1, 2, 2], [1], { 2: 1 }, { 2: 2 }]);
+  });
+});
+
+// ---- the end of the turn, in order ---------------------------------------------------------------------------------
+
+describe("the start of a fight", () => {
+  // Regression (a whole run of the measuring player, 2026-12-23): the cows a run brings to a fight stood in the cab and no
+  // event said so, so the page, which follows the events, showed fewer until the turn was over.
+  it("tells the cows the run brings into the cab, once, before the fight's fittings add theirs", () => {
+    const { f, ctx } = fight();
+    ctx.s.cab = 2;
+    f.fittings.add("salt_lick");
+    f.turn = 1;
+    turnStarts(ctx);
+    expect([told(f, "cab"), ctx.s.cab]).toEqual([[2, 2], 4]);
+    f.turn = 2;
+    turnStarts(ctx);
+    expect(told(f, "cab")).toEqual([2, 2]);
+  });
+});
+
+describe("the end of the turn, in order", () => {
+  it("couples, highballs, burns for the boiler, burns up carriages, burns the Cinders held, then tells the ash and what waits", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "mail_car");
+    car(ctx, f, 2, 2, "coal_shovel");
+    ctx.s.alight = { 2: 1 };
+    ctx.s.turn.boilers = 1;
+    ctx.s.heat = 5;
+    held(f, 3, "blowdown");
+    held(f, 4, "cinder");
+    whistle(ctx, { lays: [{ card: 3, flatcar: 3 }], lever: "highball" });
+    const steps = f.log.flatMap((e) => (e.e === "mech" && !["firing", "fire", "heat"].includes(e.ev) ? [`${e.ev} ${e.n}`] : e.e === "hit" ? [`hit ${e.n}`] : []));
+    // Blowdown gives 1 energy as it couples and 1 in the highball, and throws a Cinder each time; the Mail Car draws 1.
+    // 5 Heat and 6 more: 2 for the boiler.
+    expect(steps).toEqual(["couple 0", "boiler 2", "burnUp 0", "hit 3", "burned 1", "held 1", "highball 3", "throw 2", "later 1", "laterEnergy 2"]);
+    expect([f.hp, hp(f), f.burned, f.discard]).toEqual([78, 72, [4], [2]]);
+  });
+
+  it("a carriage lit in the player's turn burns up as the next turn ends, one a foe lit as this one does", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "brace");
+    car(ctx, f, 2, 2, "brace");
+    playCard(ctx, held(f, 9, "kerosene"), null);
+    ctx.s.alight["1"] = 1;
+    whistle(ctx, plain());
+    expect([ctx.s.cars, ctx.s.alight, hp(f)]).toEqual([{ 2: 2 }, { 2: 1 }, 72]);
+    ctx.s.turn = freshTurn();
+    whistle(ctx, plain());
+    expect([ctx.s.cars, ctx.s.alight, hp(f)]).toEqual([{}, {}, 69]);
+  });
+
+  it("burning up destroys a carriage: its words for that run, then every foe takes 3, credited to it, and its cows climb on", () => {
+    const { f, ctx } = fight([...GANG, { key: "heeler", hp: 30, at: "alongside" }]);
+    car(ctx, f, 1, 1, "powder_car");
+    car(ctx, f, 2, 2, "brace");
+    ctx.s.alight = { 1: 1 };
+    ctx.s.cows = { 1: 1 };
+    whistle(ctx, plain());
+    expect(f.log.flatMap((e) => (e.e === "hit" ? [[e.foe, e.n, e.by]] : []))).toEqual([
+      [100, 19, 1],
+      [101, 19, 1],
+      [100, 3, 1],
+      [101, 3, 1],
+    ]);
+    expect([ctx.s.cows, ctx.s.turn.hitFoes]).toEqual([{ 2: 1 }, [100, 101]]);
+  });
+
+  it("a carriage lit once the fires are counted, by one that burned up, has the next turn's end alone", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "brace");
+    car(ctx, f, 2, 2, "kerosene");
+    car(ctx, f, 3, 3, "dead_mans_switch");
+    ctx.s.alight = { 3: 1 };
+    whistle(ctx, plain());
+    expect([ctx.s.cars, ctx.s.alight]).toEqual([{ 1: 1, 2: 2 }, { 1: 1 }]);
+  });
+
+  it("the Cinders held burn before the foes act, and an Ash Blanket's Block is there for them", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "ash_blanket");
+    held(f, 5, "cinder");
+    held(f, 6, "cinder");
+    whistle(ctx, plain());
+    expect([f.hand, f.burned, f.block, told(f, "held")]).toEqual([[], [5, 6], 12, [2]]);
+  });
+
+  it("under the ash's arm stay no Cinder burns as the turn ends", () => {
+    const f = fakeFight();
+    const ctx = fakeCtx(f, { ash: { cinders: "stay" } });
+    held(f, 5, "cinder");
+    whistle(ctx, plain());
+    expect([f.hand, told(f, "held")]).toEqual([[5], []]);
+  });
+
+  it("nothing the train gives is lost: cards and energy as the turn ends wait for the next, and count as drawn now", () => {
+    const { f, ctx } = fight();
+    car(ctx, f, 1, 1, "dining_car");
+    held(f, 2, "mail_car");
+    f.draws = [addCard(f, 50, "brace")];
+    ctx.s.turn.count.drawn = 2;
+    whistle(ctx, plain([2, 2]));
+    // The Mail Car's card is the turn's third, so the Dining Car pays: both wait.
+    expect([ctx.s.next, f.hand, f.energy]).toEqual([{ ...nothingNext(), draw: 1, energy: 1 }, [], 2]);
+    expect([countOf(ctx.s.turn, "drawn"), countOf(ctx.s.turn, "drawnPast")]).toEqual([3, 1]);
+    expect([told(f, "later"), told(f, "laterEnergy")]).toEqual([[1], [1]]);
+    // A carriage a foe sets off in its own turn: kept too, and told as it comes.
+    fireCar(ctx, 2, { activated: false, by: null, how: "hand" });
+    expect([ctx.s.next.draw, told(f, "later")]).toEqual([2, [1, 1]]);
+  });
+
+  it("every step stops once the fight is won, but for what the ash hears", () => {
+    const { f, ctx } = fight([{ key: "heeler", hp: 2, at: "alongside" }]);
+    car(ctx, f, 1, 1, "headbutt");
+    car(ctx, f, 2, 2, "brace");
+    ctx.s.alight = { 2: 1 };
+    ctx.s.turn.boilers = 1;
+    ctx.s.heat = 10;
+    held(f, 3, "cinder");
+    whistle(ctx, pull("highball"));
+    expect([f.hp, ctx.s.cars, f.hand, told(f, "held"), told(f, "highball")]).toEqual([80, { 1: 1, 2: 2 }, [3], [], [1]]);
+  });
+
+  it("the next card coupled takes the cows in the cab", () => {
+    const { f, ctx } = fight();
+    ctx.s.cab = 2;
+    held(f, 1, "headbutt");
+    held(f, 2, "brace");
+    whistle(ctx, plain([1, 1], [2, 2]));
+    expect([ctx.s.cab, ctx.s.cows, hp(f)]).toEqual([0, { 1: 2 }, 75 - 4]);
   });
 });

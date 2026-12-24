@@ -1,25 +1,41 @@
-// The debt's run state (unit debt-hub; 11.2 `run`): no debts as a run starts; as a fight is won, the fight's debts,
-// free gifts and let-offs written back (fight.ts `debtRunOfFight`: a beaten Bailiff's debt paid and his gift gone, a
-// let-off counted), and the offer under way closed, since no offer outlives the stop it stands at: one left open is kept
-// in `offers` as it stood. `carried`: "debts: 2" beside the coin on every screen, with the fight's own count on a
-// fight's screen; nothing while she owes none. Fork gift-size's rising bar reads `letOff`. Fork offer's `unasked` arm
-// gives its gift through the hub (hub.ts), as the run stands at the stash or a Rest (LN318).
+// The debt between fights: the run's state made, a fight's state written back as it closes, Regrowth's health, and the
+// carried line. Unit `debt-fight`.
 
 import type { EncSim, Game, RunState } from "../../../../packages/core/src/index.ts";
+import { healRun } from "../../../../packages/core/src/index.ts";
+import { gods } from "../../bible/story.ts";
 import type { DebtRun, DebtState } from "../types.ts";
-import { debtRunOfFight } from "./fight.ts";
-import { answered } from "./hub.ts";
+import { answerPassed } from "./hub.ts";
+import { debtTuning } from "./tuning.ts";
 
 export function debtRunInit(_game: Game, _run: RunState): DebtRun {
-  return { owed: [], free: [], letOff: 0, nextId: 1, offer: null, offers: [] };
+  return { blessings: [], owed: [], letGo: [], seen: [], nextId: 1, offer: null, offers: [] };
 }
 
+/**
+ * The fight's state written back to the run (a lost fight's too, so the over screen reads the run as it stood). A won
+ * fight then pays Regrowth its heal; its most health came as it was taken (`hub.ts`). Won or lost, every offer she passed
+ * since her last fight is answered once (`hub.ts` `answerPassed`), so an offer she moved on from is counted as one she
+ * walked on from (LN322, LN594).
+ */
 export function debtRunClose(es: EncSim, s: DebtState | null, r: DebtRun): DebtRun {
-  const offers = r.offer !== null && !r.offer.ended ? [...r.offers, answered(es.run.act, r.offer)] : r.offers;
-  return { ...r, ...(s === null ? {} : debtRunOfFight(s, es.run)), offer: null, offers };
+  const before = r ?? debtRunInit(es.game, es.run);
+  if (s === null) return before;
+  const next: DebtRun = {
+    ...before,
+    blessings: s.blessings.map((b) => ({ ...b })),
+    owed: s.owed.map((d) => ({ ...d })),
+    letGo: [...s.letGo],
+    seen: [...s.seen],
+    nextId: s.nextId,
+  };
+  if (es.enc.outcome === "victory" && next.blessings.some((b) => b.id === "regrowth")) healRun(es, debtTuning(es.game).blessings.regrowth?.["heal"] ?? 0);
+  return answerPassed(es.game, es.run, next);
 }
 
+/** "owes 2: the Kick, the Catch", or null. In a fight, the fight's copy, so a debt let go stops showing at once. */
 export function debtCarried(_game: Game, r: DebtRun | null, fight?: { readonly es: EncSim; readonly s: DebtState | null }): string | null {
-  const n = fight?.s?.owed.length ?? r?.owed.length ?? 0;
-  return n === 0 ? null : `debts: ${n}`;
+  const owed = fight?.s?.owed ?? r?.owed ?? [];
+  if (owed.length === 0) return null;
+  return `owes ${owed.length}: ${owed.map((d) => gods[d.god].name).join(", ")}`;
 }

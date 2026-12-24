@@ -2,13 +2,14 @@
 // Unit: run layer (U5).
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CaseDef, EnemyDef } from "../../src/index.ts";
+import type { CaseDef, EnemyDef, RelicDef, RelicId } from "../../src/index.ts";
 import { actionId, cardId, enemyId, relicId, seed } from "../../src/ids.ts";
 import { effectiveCase, enemyMaxHp, symbolsWay, healAfterCase, healBetweenActs, leadLifespan } from "../../src/run/difficulty.ts";
 import { hasFlag, setFlag } from "../../src/run/flags.ts";
 import { caseSteps } from "../../src/query.ts";
 import { withTuning } from "../../src/rules.ts";
-import { NEW_PROFILE, initialRun, newRun, profileAfterRun } from "../../src/run/new-run.ts";
+import type { Profile } from "../../src/run/new-run.ts";
+import { NEW_PROFILE, initialRun, newRun, profileAfterRun, withOpenStarted } from "../../src/run/new-run.ts";
 import { resetFakes, rolls, script, started } from "./fakes.ts";
 import { C, F, mkAct, mkCase, mkLead, sim, sym, world } from "./world.ts";
 
@@ -27,6 +28,7 @@ const cases = [
   mkCase("street3", { steps: [[sym(2, "boot")], [sym(3, "lens")], [sym(3, "key")], [sym(1, "lips")]] }),
   mkCase("run_off", { steps: [[{ goal: "defeat", enemy: enemyId("ragpicker") }, sym(5, "boot", "lips")]] }),
   mkCase("sal", { tier: "elite", steps: [[sym(3, "key", "lips")], [{ goal: "defeat", enemy: enemyId("big_sal") }], [sym(3, "lens", "book")]] }),
+  mkCase("own", { steps: [[{ ...sym(3, "boot"), hardCount: 5 }]] }),
   mkCase("waves", { waves: [2, [3, 4], [4, 5], null] }),
 ];
 const game = world({ cases, acts: [mkAct(), mkAct({ act: 2, coldOpens: ["cold"] }), mkAct({ act: 3, coldOpens: ["cold"] })] });
@@ -54,6 +56,18 @@ describe("Hard (rules 131-137)", () => {
     expect([healAfterCase(game, regular), healAfterCase(game, hard)]).toEqual([5, 3]);
     // 39 missing: 75% is 29.25, 50% is 19.5.
     expect([healBetweenActs(game, regular), healBetweenActs(game, hard)]).toEqual([29, 19]);
+    // An act that states its own share gives that back as it begins.
+    const into = { ...game.content.acts[1]!, healsIn: { regular: 5000, hard: 0 } };
+    expect([healBetweenActs(game, regular, into), healBetweenActs(game, hard, into)]).toEqual([19, 0]);
+  });
+
+  it("an act that states its own heal after a fight gives that back, and every other act the economy's", () => {
+    const more: RelicDef = { id: relicId("more"), name: "More", rarity: "common", passives: { triggers: [], statics: [{ mod: "economy", field: "healAfterCase", delta: 2 }] } };
+    const own = world({ cases, relics: [more], acts: [mkAct(), { ...mkAct({ act: 2 }), healAfterCase: { regular: 4, hard: 1 } }, mkAct({ act: 3 })] });
+    const healed = (difficulty: "regular" | "hard", relics: RelicId[] = []) => ([1, 2, 3] as const).map((act) => healAfterCase(own, { ...runAt(difficulty, act), relics }));
+    expect([healed("regular"), healed("hard")]).toEqual([[5, 4, 5], [3, 1, 3]]);
+    // What a relic adds counts from the act's own number.
+    expect(healed("hard", [more.id])).toEqual([5, 3, 5]);
   });
 
   it("rule 135: on Hard the starting deck holds Hangover", () => {
@@ -72,6 +86,11 @@ describe("Hard (rules 131-137)", () => {
   it("rule 136: a step whose other way is Defeat counts by its symbol way", () => {
     const def = effectiveCase(game, runAt("hard", 2), C("run_off"), false);
     expect(def.beats[0]!.steps[0].goals).toEqual([{ goal: "defeat", enemy: "ragpicker" }, sym(6, "boot", "lips")]);
+  });
+
+  it("a step with a number of its own for Hard asks that on Hard, in every act, and what it prints on Regular", () => {
+    const at = (d: "regular" | "hard", act: 1 | 2) => sizes(effectiveCase(game, runAt(d, act), C("own"), false));
+    expect([at("regular", 1), at("hard", 1), at("hard", 2)]).toEqual([[3], [5], [6]]);
   });
 
   it("rule 137: on Hard, elites and bosses have 10% more HP, rounded up", () => {
@@ -182,9 +201,17 @@ describe("a new run (rules 98, 128, 130, 150)", () => {
       expect(rolls).toEqual([]);
     });
 
-    it("with a profile that has seen them all, the next in turn by runs played", () => {
-      const all = [C("cold"), C("cold_b"), C("cold_c")];
-      expect([3, 4, 5, 6].map((runsPlayed) => open({ profile: { runsPlayed, coldOpensSeen: all } }))).toEqual(["cold", "cold_b", "cold_c", "cold"]);
+    // Runs given up count as started and never as played, so the turn is not taken from the runs played (2026-12-22).
+    it("with a profile that has seen them all, the one started longest ago, so none twice running, though every run is given up", () => {
+      let profile: Profile = NEW_PROFILE;
+      const opened = Array.from({ length: 7 }, () => {
+        const c = open({ profile });
+        profile = withOpenStarted(profile, C(c));
+        return c;
+      });
+      expect(opened).toEqual(["cold", "cold_b", "cold_c", "cold", "cold_b", "cold_c", "cold"]);
+      expect(profile.runsPlayed).toBe(0);
+      expect(open({ profile: { runsPlayed: 3, coldOpensSeen: [C("cold_c"), C("cold"), C("cold_b")] } })).toBe("cold_c");
     });
 
     it("with no profile, as in a simulation, a roll on the seed's coldOpen stream", () => {
@@ -200,8 +227,8 @@ describe("a new run (rules 98, 128, 130, 150)", () => {
     it("after a run, the profile counts it and has seen its cold open, once", () => {
       const state = newRun(g, { seed: seed(1), difficulty: "regular", profile: NEW_PROFILE });
       const after = profileAfterRun(NEW_PROFILE, state);
-      expect(after).toEqual({ runsPlayed: 1, coldOpensSeen: ["cold"] });
-      expect(profileAfterRun(after, state)).toEqual({ runsPlayed: 2, coldOpensSeen: ["cold"] });
+      expect(after).toEqual({ runsPlayed: 1, coldOpensSeen: ["cold"], met: { cold: 1 } });
+      expect(profileAfterRun(after, state)).toEqual({ runsPlayed: 2, coldOpensSeen: ["cold"], met: { cold: 2 } });
       expect(open({ profile: after })).toBe("cold_b");
     });
   });

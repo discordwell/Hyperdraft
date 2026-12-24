@@ -89,7 +89,8 @@ MANUAL = (
         "Creatures, sorceries, artifacts and enchantments are cast on your own turn, before or after the attack. An instant can be cast at any time, "
         "on their turn too.",
         "What is cast does not happen at once: the other side may answer. Answers happen first, the last one cast before the others.",
-        "You are asked when you hold something that can answer. With “Ask me” beside the big button you are asked every time.",
+        "You are asked when you hold something that can answer: when they attack, at the end of their turn, and when an answer would do less afterwards. "
+        "With “Ask me” beside the big button you are asked every time.",
     ), (
         ("What if a spell’s target is gone when it happens?", "Then nothing happens. The spell is spent."),
         ("Can I still use a creature’s ability when they kill it?", "Yes, in answer. What you used happens even when the creature is gone."),
@@ -126,6 +127,29 @@ MANUAL = (
         ("Can I have more than {LIFE} life?", "Yes, as much as you can gain."),
         ("What if both fall to {ZERO} at once?", "Nobody wins."),
     ), "test_winning_as_the_wiki_tells_it"),
+    # Drawn by `frontend/src/table/games/draft/manual.tsx`, which has every sign of the match by its name.
+    ("signs", "The signs of a match", (
+        "Each sign and what it means. In a match, point at one or rest a finger on it, and it says what it means there.",
+        "Mana: {{W}}\u00a0white, {{U}}\u00a0blue, {{B}}\u00a0black, {{R}}\u00a0red, {{G}}\u00a0green. {{{TWO}}}\u00a0is two mana of any colour, {{X}}\u00a0is as much as you choose to pay, {{R/W}}\u00a0is either of the "
+        "two, and {{T}}\u00a0means that the card is tapped for it.",
+        "A land: {{open}}its window is open, it has mana for you. {{shut}}With the blind down it is tapped.",
+        "A player: {{die:{LIFE}}}your life, {{die:{LIFE}:foe}}theirs. After the arrow stands what an attack, or the card you hold, will leave of it: "
+        "{{later:{TWO}:down}}less, {{later:{LIFE}:up}}more, {{ends}}nothing. {{lamp}}The lamp is lit when the match waits for you.",
+        "A creature: {{plate:{TWO}/{TWO}}}how much damage it deals, and how much kills it. {{plate:{TWO}/{TWO}:up}}Blue is more than printed, "
+        "{{plate:{ONE}/{ONE}:down}}red is less. {{ball:{TWO}}}Its +{ONE}/+{ONE} counters, which are in its numbers already. {{wound:{ONE}}}Damage it has taken this turn.",
+        "What a creature has: {{isFlying}}flying, {{isReach}}reach, {{isFirstStrike}}first strike, {{isDoubleStrike}}double strike, {{isDeathtouch}}deathtouch, "
+        "{{isLifelink}}lifelink, {{isTrample}}trample, {{isVigilance}}vigilance, {{isHaste}}haste, {{isMenace}}menace, {{isIndestructible}}indestructible, "
+        "{{isShadow}}shadow, {{isDefender}}defender, {{isProwess}}prowess, {{isEvolve}}evolve, {{isRegenerate}}regenerate.",
+        "How it stands: {{snail}}it came this turn and cannot attack yet, {{isMustAttack}}it has to attack, {{isCantBlock}}it cannot block, {{isCantBeBlocked}}nobody can block it, "
+        "{{isCantBeBlockedByPowerOrLess}}nobody with power {TWO} or less can block it, {{isStaysTapped}}it will not stand up next turn, "
+        "{{isGoesBack}}it is only borrowed, {{isEvoked}}it leaves once it has done its thing.",
+        "In a fight: {{damage:{TWO}}}so much gets through to you, {{damage:{TWO}:foe}}and so much to them. {{crack}}It dies. {{gone}}It is exiled. {{perhaps}}It may die: that depends on what "
+        "is still to be chosen. {{takes:{ONE}}}It takes so much damage and lives.",
+        "On a card: {{tick}}it is chosen, {{crossed}}the spell is countered.",
+    ), (
+        ("Why is the skull on a mana sign?", "There it is black mana. Behind the arrow at a player’s life it means that nothing is left."),
+        ("Why do the numbers change while I hold a card?", "They show what they will be if you play it there."),
+    ), "test_the_signs_as_the_wiki_tells_it"),
 )
 
 _FIGHT, _CARDS, _CAST, _WORD = MANUAL[6][4], MANUAL[7][4], MANUAL[5][4], "test_the_words_as_the_wiki_tells_them"
@@ -151,6 +175,7 @@ KEYWORDS = (
     ("Trample", "What is left over after killing the blockers hits the player.", _WORD),
     ("Vigilance", "Does not tap to attack, so it can still block.", _WORD),
     ("Haste", "Can attack and tap the turn it comes.", _WORD),
+    ("Exert", "It does more now, and does not stand up when your next turn begins.", _WORD),
     ("Flash", "Can be cast at any time an instant could.", _WORD),
     ("Menace", "Only two or more creatures together can block it.", _WORD),
     ("Indestructible", "Damage and “destroy” do not kill it.", _WORD),
@@ -161,7 +186,7 @@ KEYWORDS = (
     ("Undying", "When it dies without a +{ONE}/+{ONE} counter, it comes back with one.", _WORD),
     ("Mentor", "When it attacks, another attacker with less power gets a +{ONE}/+{ONE} counter.", _WORD),
     ("Battle cry", "When it attacks, every other attacker gets +{ONE}/+{ZERO}.", _WORD),
-    ("Ninjutsu", "When nobody blocks one of your attackers, pay this: the attacker goes back to your hand and the ninja attacks in its place.", _WORD),
+    ("Ninjutsu", "When nobody blocks one of your attackers, pay this: the attacker returns to your hand and the ninja attacks in its place.", _WORD),
     ("Changeling", "Counts as every kind of creature.", _WORD),
     ("Delve", "Cards of your graveyard can be exiled to pay for it, {ONE} each.", _WORD),
     ("Cascade", "Turn cards up until one costs less. Cast that one free.", _WORD),

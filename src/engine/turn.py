@@ -867,11 +867,11 @@ def check_planeswalker_zero_loyalty_sbas(state: GameState, pipeline=None) -> lis
 #
 # Implementation notes:
 #  - Tokens with the Legendary supertype participate (W16+ pendant cards).
-#  - Choice rule: for the simple SBA helper we keep the highest-loyalty
-#    planeswalker (so PWs whose ult just fired aren't penalized) or the
-#    most-recent ETB (highest entered_zone_at) for non-PW legends. Tests
-#    can override by setting ``state._legend_rule_keep_picker`` to a
-#    callable ``(controller, name, candidates_list) -> chosen``.
+#  - Which one stays is its controller's choice (``_keep_which``) where the
+#    caller lets the check ask. Unasked, a planeswalker with the most loyalty
+#    stays, then the one with the most counters, then the newest. Tests can
+#    override that with ``state._legend_rule_keep_picker``, a callable
+#    ``(controller, name, candidates_list) -> chosen``.
 # -----------------------------------------------------------------------------
 
 def tokens_cease(state: GameState) -> None:
@@ -886,14 +886,17 @@ def tokens_cease(state: GameState) -> None:
                                if oid not in state.objects or not state.objects[oid].state.is_token]
 
 
-def check_legend_rule_sbas(state: GameState, pipeline=None) -> list[Event]:
+def check_legend_rule_sbas(state: GameState, pipeline=None, ask: bool = False) -> list[Event]:
     """Apply the legend rule: for each player, group legendary permanents on
     the battlefield by name; if a player controls 2+ in a group, keep one and
-    destroy the rest.
+    destroy the rest. With ``ask`` a player who is not a bot of the engine's chooses which to keep: the choice is left
+    pending and nothing leaves before the answer. While another choice is open the check waits.
 
     Returns OBJECT_DESTROYED events emitted (or constructed when no pipeline).
     Idempotent.
     """
+    if ask and (state.pending_choice is not None or state.aiming):
+        return []
     from collections import defaultdict
     events: list[Event] = []
     battlefield = state.zones.get('battlefield')
@@ -930,38 +933,34 @@ def check_legend_rule_sbas(state: GameState, pipeline=None) -> list[Event]:
         else:
             kept = None
 
+        went: list[Event] = []
         if kept is None:
-            # Default: keep most-recent ETB (highest entered_zone_at). For PWs,
-            # break ties by highest current loyalty so a freshly-resolved
-            # ultimate doesn't lose to its sibling.
-            from .types import CardType
-            def _rank(o):
-                ts = getattr(o, "entered_zone_at", 0) or 0
-                loyalty = 0
-                if CardType.PLANESWALKER in o.characteristics.types:
-                    loyalty = int(o.state.counters.get("loyalty", 0))
-                return (ts, loyalty)
-            kept = max(objs, key=_rank)
-
-        for obj in objs:
-            if obj is kept:
-                continue
-            evt = Event(
-                type=EventType.OBJECT_DESTROYED,
-                payload={'object_id': obj.id, 'reason': 'legend_rule',
-                         'kept_id': kept.id, 'name': name},
-                source=obj.id,
-                controller=controller,
-            )
+            kept = max(objs, key=lambda o: (sum(o.state.counters.values()), getattr(o, "entered_zone_at", 0) or 0))
+            if ask:
+                from .pending_choice_helpers import create_choice_and_resolve
+                went = create_choice_and_resolve(
+                    state, choice_type="legend_rule", player_id=controller, source_id=kept.id,
+                    prompt=f"You may have only one {name}: choose which stays", options=[{"id": o.id, "label": name} for o in objs],
+                    handler=_keep_which, heuristic_pick=kept.id,
+                )
+                if state.pending_choice is not None:
+                    return events
+        for evt in went or _legends_leave(objs, kept, name):
             events.append(evt)
-            marker = Event(
-                type=EventType.LEGEND_RULE_TRIGGERED,
-                payload={'object_id': obj.id, 'kept_id': kept.id, 'name': name},
-                source=obj.id,
-                controller=controller,
-            )
-            events.append(marker)
             if pipeline is not None:
                 pipeline.emit(evt)
-                pipeline.emit(marker)
     return events
+
+
+def _keep_which(choice, selected, state: GameState) -> list[Event]:
+    """The answer to the legend rule: all but the chosen one go to the graveyard."""
+    picks = {str(p["id"] if isinstance(p, dict) else p) for p in selected}
+    objs = [state.objects[o["id"]] for o in choice.options if o["id"] in state.objects]
+    return _legends_leave(objs, next((o for o in objs if o.id in picks), objs[0]), objs[0].name)
+
+
+def _legends_leave(objs: list, kept, name: str) -> list[Event]:
+    return [Event(type=kind, source=obj.id, controller=kept.controller,
+                  payload={'object_id': obj.id, 'kept_id': kept.id, 'name': name, **why})
+            for obj in objs if obj is not kept
+            for kind, why in ((EventType.OBJECT_DESTROYED, {'reason': 'legend_rule'}), (EventType.LEGEND_RULE_TRIGGERED, {}))]

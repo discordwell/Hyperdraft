@@ -4,6 +4,7 @@
 
 import type { Skin, SpotAct } from "./skin.ts";
 import { KEYCAP_CSS } from "../app/input.ts";
+import { TOUCH_CSS } from "./touch.ts";
 
 function spotVars(skin: Skin, act: SpotAct): string {
   const s = skin.color.acts[act];
@@ -178,7 +179,7 @@ body {
   background: var(--ground); color: var(--paper);
   font-family: var(--font-body); font-size: var(--fs-md); line-height: var(--lh-body);
 }
-#root { position: relative; width: 100vw; height: 100vh; overflow: clip; }
+#root { position: relative; width: 100vw; height: 100vh; height: 100dvh; overflow: clip; }
 h1, h2, h3, .display { font-family: var(--font-display); font-weight: 400; letter-spacing: var(--track-display); text-transform: uppercase; margin: 0; }
 .type { font-family: var(--font-type); }
 button {
@@ -186,7 +187,11 @@ button {
   min-height: var(--tap-min); min-width: var(--tap-min); padding: 4px 12px; cursor: pointer;
   background: var(--btn); color: var(--on-btn); border: var(--stroke-hair) solid var(--btn-frame); border-radius: var(--radius);
 }
-button:hover:not(:disabled) { outline: 2px solid var(--spot); }
+${TOUCH_CSS}
+[data-form="phone"] input[type="range"] { min-height: 44px; }
+/* A tap pad (ui/TapPad.tsx) reaches past its part only where nothing acts: inside a button or another part that acts
+   on a tap, the part keeps its drawn size, so the pad never takes the press its button would have. */
+:is(button, [role="button"], a[href], [data-tip-acts="true"]) [data-tip] > [data-tap-pad] { display: none; }
 button:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; box-shadow: 0 0 0 1px var(--ink); }
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
 button[data-selected="true"], [data-selected="true"] > .face { background: var(--spot); color: var(--on-spot); }

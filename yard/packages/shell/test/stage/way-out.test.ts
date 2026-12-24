@@ -1,0 +1,52 @@
+// A figure that steps out of a way open on another's body (game.ts `WayOut`; the beast game's Doorman, 2026-12-22), and
+// one that names none, which walks in from the stage's edge as every arrival did before.
+
+import { describe, expect, it } from "vitest";
+import type { WayOut } from "../../src/game.ts";
+import { Director } from "../../src/stage/director.ts";
+import { DOORWAY, beatTimings } from "../../src/stage/timing.ts";
+import { scene, tableEnv } from "./fixture.ts";
+
+const DOOR = 900;
+const PLACE = 1180;
+const OUT: WayOut = { of: "e1", ahead: 0.2, up: 0.25, fits: 0.3 };
+
+/** `e1` stands, and `e2` comes in beside it. */
+function comes(out?: WayOut): Director {
+  const d = new Director(tableEnv());
+  d.enters = true;
+  d.place(scene([{ id: "e1", x: DOOR }]), 0);
+  for (let t = 0; t <= 3000; t += 16) d.present(t);
+  d.beat({ beat: "arrive", who: "e2", from: "right", ...(out === undefined ? {} : { out }) }, 3000, 350, []);
+  d.place(scene([{ id: "e1", x: DOOR }, { id: "e2", x: PLACE }]), 3016, true);
+  return d;
+}
+
+describe("a way in out of another's body", () => {
+  it("comes out small in the opening, stands there, and walks to its place at its own size", () => {
+    const d = comes(OUT);
+    const [door, r] = [d.rigs.get("e1")!, d.rigs.get("e2")!];
+    const stands = 3000 + DOORWAY.out + DOORWAY.blinks / 2;
+    const opening = DOOR + door.side * OUT.ahead * door.height;
+    expect(r.whole.at(3000)).toBeCloseTo(0);
+    expect(r.slot.at(stands)).toBeCloseTo(opening);
+    expect(r.lift.at(stands)).toBeCloseTo(-OUT.up * door.height);
+    expect(r.whole.at(stands) * r.height).toBeCloseTo(OUT.fits * door.height);
+    expect(d.present(stands)).not.toContain("e2");
+    const there = r.slot.endsAt();
+    expect([r.slot.at(there), r.whole.at(there), r.lift.at(there)]).toEqual([PLACE, 1, 0]);
+    expect(d.present(there)).toContain("e2");
+  });
+
+  it("changes nothing for one that names no way, or a way on one who is not there", () => {
+    for (const out of [undefined, { ...OUT, of: "nobody" }]) {
+      const r = comes(out).rigs.get("e2")!;
+      for (let t = 3000; t < 5000; t += 16) expect([r.whole.at(t), r.lift.at(t)]).toEqual([1, 0]);
+      expect(r.slot.at(3000)).toBeGreaterThan(PLACE + 200);
+      expect(r.slot.final()).toBe(PLACE);
+    }
+    const at = { level: "light" } as Parameters<typeof beatTimings.arrive>[1];
+    expect(beatTimings.arrive({ beat: "arrive", who: "e2", from: "right" }, at)).toMatchObject({ dur: 350 });
+    expect(beatTimings.arrive({ beat: "arrive", who: "e2", from: "right", out: OUT }, at).dur).toBeGreaterThan(350);
+  });
+});

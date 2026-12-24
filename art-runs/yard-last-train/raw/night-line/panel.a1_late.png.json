@@ -1,0 +1,32 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/panel.a1_late.png",
+ "prompt": "The reference images show who and what is in this picture: the first shows Daisy, a brown-and-white dairy cow, the second shows the locomotive, the third shows Buck, an old brown ox with half a wooden yoke, the fourth shows the crane car with the hook. Draw those same people and places, each person matching that person's face, hair, build, clothes and colours and each place its layout, things and colours, exactly unless the scene below says otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nSide-on at dusk on the pale dead grass of the Low Country, two railway tracks run side by side. On the nearer track a long slate-blue steam locomotive with raspberry-pink driving wheels pulls away toward screen-left at the left of the picture, a brown-and-white dairy cow with a lemon-yellow ear tag on its open footplate looking back over her shoulder. At the right, on the farther track, a black crane car has swung its long jib across, and its big iron hook has hold of the train's last car, a bare flat car, and lifts it clear of the rails, tilted. An old brown ox with long pale horns and a broken half of a wooden yoke on his neck stands braced on the tilting deck, his head up, calling after her. Every person, animal and train is on four legs, on two feet or on rails, whole and inside the middle band of the picture: above them only sky and below them only ground. The cattle are all real cattle, on four legs.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.engine.idle.png",
+   "sha256": "a38dd798629b04d468e435007778d19066d1356ab7bd6b65985d2f63dcc49772"
+  },
+  {
+   "path": "art-runs/yard-last-train/final/night-line/char.hook_car.idle.webp",
+   "sha256": "892041e36485f060f51ce67507468d0c340ddcaa8bb88a52e3e486e4d98aa0b2"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.ox.idle.png",
+   "sha256": "d2f91e81fca903a618a20f38485262ea5e81109dee930914d9121b2cfea0afbe"
+  },
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/sheet.player.png",
+   "sha256": "6bc7a22f838294ade443d530c0c6b023ec301b5f4f4f088a73904bdbf2e07724"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "1e81c0add99f627366b5803ca7571d0b4991094f558daab342644eca99069b5d",
+ "generation_id": "41bb817c-09ef-421f-b8ed-1fd18d1c0c33",
+ "session_rollout": "~/.codex/sessions/2026/12/22/rollout-2026-12-22T01-47-22-01a29cef-0f52-7852-85da-13160a22d70d.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a29cef-0f52-7852-85da-13160a22d70d/exec-0adf567a-405a-4d1d-ae39-49342e8beb8a.png",
+ "wall_seconds": 143.1,
+ "tool_seconds": 95.4
+}

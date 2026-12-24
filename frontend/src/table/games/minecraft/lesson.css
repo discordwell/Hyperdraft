@@ -1,0 +1,8 @@
+/* An oak sign, made of the same squares as everything here. */
+.t-table[data-game=minecraft] .t-lesson > p { border-radius: 0; color: #2b1a0c; font: 400 22px/1.1 Blockhand, monospace; box-shadow: inset 0 4px 0 #dcb57c, inset 0 -5px 0 #8a6138, inset 4px 0 0 #cda26a, inset -4px 0 0 #a87a49, 0 0 0 3px #231a33, 0 9px 0 rgb(35 26 51 / .22);
+  background: linear-gradient(90deg, #a5774599 0 28px, transparent 28px 96px, #a5774566 96px 132px, transparent 132px) 0 12px / 172px 5px repeat, #c1935a; }
+.t-table[data-game=minecraft]:has(.mc[data-asked]) .t-lesson { visibility: hidden; } /* a card asks something that the lesson knows nothing of */
+.t-table[data-game=minecraft] .t-lesson-steps i { border-radius: 0; }
+.t-table[data-game=minecraft] .t-lesson > .t-button { border-radius: 0; font: 400 18px/1 Blockhand, monospace; }
+@media (min-width: 701px) { .t-table[data-game=minecraft] .t-lesson > p { margin-top: 3px; padding: 13px 24px 14px; } }
+@media (max-width: 700px) { .t-table[data-game=minecraft] .t-lesson > p { margin-left: 3px; padding: 15px 9px 7px 12px; font-size: 16px; line-height: 1.05; } .t-table[data-game=minecraft] .t-lesson-steps { left: 21px; top: 8px; } }

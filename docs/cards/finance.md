@@ -8,7 +8,7 @@ The rules live in `src/engine/finance_core.py`, the cards and decks in `src/card
 
 **Start.** 40 Capital each, five cards, and two more for whoever goes second. Before the first turn you may swap any of your cards, once.
 
-**Your turn.** Your Cash fills up: 1 on your first turn, then 1 more each turn, up to 5. You draw a card. Then play cards, borrow, repay and attack in any order. Cash you do not spend is gone.
+**Your turn.** Your Cash fills up: 2 on your first turn, then 1 more each turn, up to 5. You draw a card. Then play cards, borrow, repay and attack in any order. Cash you do not spend is gone.
 
 **Borrow.** Every Trader has Credit. Put Debt on it, up to that much, from the moment it comes. Each Debt gives you 1 Cash now and is +1 Attack on that Trader for as long as it lies there.
 
@@ -55,7 +55,7 @@ How much to borrow today, on whom, and whether you will be able to stand the bil
 - **Red is money owed, black is an attack, gold is Cash.** Nothing else on the board has these colours.
 - **The Rate is the weather**, and the four flags over the street are the days, today first. The red slips under a flag are the bills of both sides on that day (gold edge yours, blue edge theirs), with a star where one would ruin them. The day's street is one of four pictures. Where a card has moved the Rate for everybody who has yet to pay, the flag shows what is paid, with the day's own struck out beside it; where one side alone pays another Rate, its slip says so.
 - **Capital is a hanging banner.** What the attack lined up now and the coming bill would take is torn off below it, black and red, and the number over the tear is what is left. Both banners do it all the time, theirs too.
-- **Every move is a place**: a Trader held over the pump borrows one Debt after another until it is let go, over the coin it pays back the same way, up the street it attacks, back to your side it is called back, onto an attacker it blocks (`PLACE` in `src/ai/finance/port.py`). The slips and the pin under a Trader do the same with one click at a desk.
+- **Every move is a place**: a Trader laid on the pump borrows one Debt, and one more for each pull down on the handle (`pull.ts`; time alone borrows nothing), on the coin it pays back the same way, up the street it attacks, back to your side it is called back, onto an attacker it blocks (`PLACE` in `src/ai/finance/port.py`). The slips and the pin under a Trader do the same with one click at a desk: a red slip pays back one, an open place takes as much as fills it. A slip with a lock on it was taken this turn and cannot be paid back yet; touched, it says so. What a Trader in the hand may not do, the coin, the pump and the street say when it is held over them.
 - **Every blow is seen** (`Blows.tsx`): a Trader goes to what it hits and strikes in the way of its kind, one of seven. A balloon that dies bursts into scraps. An order or gear flies as its own picture to each thing it is for.
 - **Nothing moves while you hold a card**, and at rest little does: the balloons sway in steps and the rain falls fifteen times a second, so that a computer without a graphics card draws the fullest street, eight against seven, some 39 times a second.
 - A preview is of what happens when no face-down order springs, and it says it is not sure (`sure` is false) where one lies that might.

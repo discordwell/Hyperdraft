@@ -4,23 +4,32 @@ from __future__ import annotations
 import random
 import re
 import time
-from collections import Counter
+from functools import lru_cache
 from itertools import combinations
 from typing import Any, Optional, Sequence
 
 from src.ai.core.port import Action, Result
 from src.ai.hearthstone import registry
-from src.ai.hearthstone.judge import judge
-from src.ai.hearthstone.bot import carried_on, keeps, tried, turns
-from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, hidden, redeal
-from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, HEARTH_MAX, KEYWORDS, LIFE, MINION, POISON, SHIELD,
-                                         STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, Side, words)
+from src.ai.hearthstone.judge import GUIDE, judge
+from src.ai.hearthstone.bot import MORE, carried_on, keeps, slain, standing, tried, turns
+from src.ai.hearthstone.port import HAND, PORT, SEATS, Hearth, hidden, may_be, redeal, traps_of
+from src.ai.hearthstone.win import Eyes, _unknown, veiled
+from src.engine.hearthstone_core import (BOARD_MAX, CARDS, CHARGE, DRAWS, END, HAND_MAX, HEARTH_MAX, KEYWORDS, LIFE, MINION, POISON, SHIELD,
+                                         STEALTH, TAUNT, WEAPON, WINDFURY, Card, Def, Game, Minion, Move, Option, boosted, words)
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
 
 LINES, WIDTH, NODES = 8, 14, 1600  # turns weighed for a visiting AI, and how widely they are looked for
+SURE = 12000  # positions looked at for a win this turn, and for what a turn leaves the other side to win by
 AHEAD = 4  # turns of either side a line is played on before the judge says who stands better
+BLOW = 16  # with more life than this above what stands ready against it, a hero fell in the next turn 1 time in 200
+REPLY = 3000  # positions looked at for the other side's win after one of the best lines
+THROWS_STONES = "last_fire"  # the stones it melts are its blow, and are seen to go into the hero one after another
+# Cards whose words count something, or ask whether something is so: what the rules make of them now (``_comes_to``) stands on them.
+# Each says where it is seen: the enemy hero's loss, armor won, minions brought, or what the card itself has become.
+COUNTS = {"aimed_shot": "hurt", "red_cut": "hurt", "shield_rush": "hurt", "last_fire": "hurt", "iron_wall": "armor", "loose_the_hounds": "board",
+          "strike_force": "board", "ember_blade": "blade", "lone_shadow": "body"}
 _PART = re.compile(r"\b(Ember|Glow|Trap): ")
 
 
@@ -28,9 +37,10 @@ def picture(d: Def) -> str:
     return f"/api/pic/card/beyond/{d.art}.png"
 
 
-def printed(d: Def, bonus: int = 0) -> dict[str, Any]:
-    """A card's words, whole and taken apart: what it does in play, when burned, as a stone, and as a trap."""
-    text = words(d, bonus)
+def printed(d: Def, bonus: int = 0, across: bool = False) -> dict[str, Any]:
+    """A card's words, whole and taken apart: what it does in play, when burned, as a stone, and as a trap; as they are printed,
+    or as the other side reads them (``across``)."""
+    text = words(d, bonus, across)
     parts = _PART.split(text)
     out = {"text": text, "in_play": parts[0].strip(), "ember": None, "glow": None, "trap": None}
     for name, text in zip(parts[1::2], parts[2::2]):
@@ -41,16 +51,39 @@ def printed(d: Def, bonus: int = 0) -> dict[str, Any]:
     return out
 
 
+def turned(d: Def, bonus: int = 0) -> dict[str, Any]:
+    """What a card of the other side's brings besides its printed words: the same with "you" for whoever reads them
+    (``kit/sides.ts``), whole and what it does when burned. Nothing where they do not differ."""
+    said = printed(d, bonus, across=True)
+    return {"across": said["text"], "ember_across": said["ember"]} if d.across else {}
+
+
+def _way(d: Def, o: Option, bonus: int, atk: int, hp: int) -> dict[str, Any]:
+    """What stands there once ``d`` is played, or used, this way: the minion it brings, or ``d`` itself with what the way gives it."""
+    text = boosted(o.text, bonus)
+    if o.calls:
+        d = CARDS[o.calls]
+        atk, hp, text = d.atk, d.hp, words(d)
+    more_atk, more_hp, kw = o.gives
+    body = {"attack": atk + more_atk, "health": hp + more_hp, "printed_attack": d.atk, "printed_health": d.hp,
+            "keywords": [k for k, bit in KEYWORDS.items() if (d.kw | kw) & bit]} if d.kind == MINION else {}
+    return {"name": d.name, "kind": d.kind, "art": picture(d), "text": text, **body}
+
+
 class Hearthstone(TableGame):
     # owner 2026-12-22, on its name: "Nine Fires is a good name."
     id, name, port, hand = "hearthstone", "Nine Fires", PORT, HAND
     looks = 8  # of three deals all agreed one time in nine on what one card in three decides
+    passing = {"Game.log": None}
 
     def decks(self) -> list[Deck]:
         return [Deck(cls, cls, CARDS[f"hero_{cls}"].text, picture(CARDS[f"hero_{cls}"])) for cls in registry.CLASSES]
 
     def first_match(self) -> tuple[str, str]:
-        return "Paladin", "Warrior"
+        return "Paladin", "Druid"
+
+    def printed(self) -> dict[str, Any]:
+        return CARDS
 
     def deal(self, setup: Setup) -> Dealt:
         return deal_from(registry, setup)
@@ -60,9 +93,9 @@ class Hearthstone(TableGame):
         g, me = game.core, SEATS.index(seat)
         cards: dict[str, Any] = {}
 
-        def show(id: int, d: Def, **more: Any) -> str:
-            cards[str(id)] = {"name": d.name, "kind": d.kind, "class": d.cls, "cost": d.cost, "art": picture(d),
-                              "tribe": d.tribe, **printed(d, more.pop("bonus", 0)), **more}
+        def show(id: int, d: Def, mine: bool = True, bonus: int = 0, **more: Any) -> str:
+            cards[str(id)] = {"name": d.name, "kind": d.kind, "class": d.cls, "cost": d.cost, "art": picture(d), "tribe": d.tribe,
+                              **printed(d, bonus), **({} if mine else turned(d, bonus)), **more}
             return str(id)
 
         def side(i: int) -> dict[str, Any]:
@@ -70,15 +103,33 @@ class Hearthstone(TableGame):
             bonus = g.spell_damage(i)
             hero, power = CARDS[f"hero_{s.cls}"], CARDS[s.cls]
 
+            def ways(d: Def, atk: int = 0, hp: int = 0) -> dict[str, Any]:
+                return {"ways": [_way(d, o, bonus, atk, hp) for o in d.options]} if own and d.options else {}
+
             def card(c: Card, **more: Any) -> str:
                 d = c.d
                 size = d.size(g, i) if d.size else (d.atk + c.atk, d.hp + c.hp)
                 body = {"attack": size[0], "health": size[1]} if d.kind in (MINION, WEAPON) else {}
-                return show(c.id, d, bonus=bonus, printed_cost=d.cost, **body, **more)
+                if body and not d.size:
+                    body.update(printed_attack=d.atk, printed_health=d.hp)
+                return show(c.id, d, own, bonus, printed_cost=d.cost, **body, **ways(d, *size), **more)
+
+            def counted(c: Card, id: str) -> str:
+                if c.key in COUNTS and (now := _comes_to(g, i, c)) is not None:
+                    if isinstance(now, tuple):
+                        cards[id].update(attack=now[0], health=now[1])
+                        now = now[0] if c.d.kind == WEAPON else f"{now[0]}/{now[1]}"
+                    cards[id]["now"] = now
+                return id
 
             def held(c: Card) -> str:
                 id = card(c)
                 cards[id]["cost"] = g.cost(i, c)
+                return because(counted(c, id), _cheaper(g, i, c), [(c.atk, c.hp, "on it")])
+
+            def because(id: str, costs: list[tuple[int, str]], body: list[tuple[int, int, str]]) -> str:
+                if why := _why(costs, body):
+                    cards[id]["why"] = why
                 return id
 
             def stone(x: Any) -> str:
@@ -86,41 +137,49 @@ class Hearthstone(TableGame):
                     return str(x.card.id)
                 id = card(x.card)
                 cards[id]["cost"] = _taken_back(g, i, x.card)
-                return id
+                return counted(x.card, id)
 
             def unit(m: Minion) -> str:
                 d = CARDS[m.key]
                 why = g.ready(i, m)
-                return show(m.id, d, bonus=bonus, attack=g.attack_of(i, m), health=max(0, m.hp), max_health=m.top,
-                            printed_attack=d.atk, printed_health=d.hp, hurt=m.hp < m.top,
+                return because(show(m.id, d, own, bonus, attack=g.attack_of(i, m), health=max(0, m.hp), max_health=m.top,
+                            **({} if d.size else {"printed_attack": d.atk, "printed_health": d.hp}), hurt=m.hp < m.top,
                             keywords=[k for k, bit in KEYWORDS.items() if m.kw & bit], frozen=bool(m.frozen),
-                            can_attack=why is None and i == g.active and bool(g.prey(i, m)), new=m.sick, token=d.token)
+                            can_attack=why is None and i == g.active and bool(g.prey(i, m)), new=m.sick, token=d.token),
+                            [], _stronger(g, i, m))
 
             weapon = None
             if s.weapon is not None:
                 weapon = card(s.weapon)
                 cards[weapon].update(attack=s.blade[0], health=s.blade[1])
+                because(weapon, [], [(s.blade[0] - s.weapon.d.atk, 0, "on it")])
+            strikers = _strikers(g, i, me)
+            threat = _most(strikers, i) if strikers else 0
+            fire, by = _fire(strikers, i, threat) if own and strikers else (0, None)
             short = max(0, DRAWS - len(s.deck))  # cards its next turn draws that the deck has not: its oldest stones, then blood
             return {
                 "seat": SEATS[i], "class": s.cls,
-                "hero": show(s.hero_id, hero, attack=g.hero_attack(i) if i == g.active else s.hero_atk, health=s.life,
+                "hero": show(s.hero_id, hero, own, attack=g.hero_attack(i) if i == g.active else s.hero_atk, health=s.life,
                              max_health=LIFE, armor=s.armor, frozen=bool(s.hero_frozen),
                              can_attack=i == g.active and g.hero_ready(i) is None),
-                "power": show(s.power_id, power, bonus=0, power_cost=g.power_cost(i),
-                              options=[o.text for o in power.options]),
-                "power_used": s.power_used, "life": s.life, "armor": s.armor, "threat": _threat(g, i),
+                "power": show(s.power_id, power, own, power_cost=g.power_cost(i), **ways(power)),
+                "power_used": s.power_used, "life": s.life, "armor": s.armor, "threat": threat,
+                "threat_by_power": threat - _blows(strikers, i) if strikers else 0,
+                **({"threat_from_their_hearth": fire, "threat_from_their_hearth_by": by} if own else {}),
+                "damage_this_turn": s.hurt,
                 "mana": s.mana, "mana_next_turn": g.mana_next(i),
                 "stones": len(s.hearth), "stones_max": HEARTH_MAX,
                 "hearth": [stone(x) for x in s.hearth], "face_down": [str(x.card.id) for x in s.hearth if x.down],
-                "tended": bool(s.tended), "burns_left": g.burns_left(i),
+                "tended": not g.may_take(i), "burns_left": g.burns_left(i),
                 "dim_now": s.dimmed, "dim_next": s.dim, "melted": s.melted, "taken_back": s.taken, "spell_damage": bonus,
                 "weapon": weapon,
                 "hand": [held(c) for c in s.hand if own or c.seen], "hand_size": len(s.hand),
                 "deck": len(s.deck), "next_empty_draw": s.tired + 1,
                 "next_turn_draw_takes": min(short, len(s.hearth)),
                 "next_turn_draw_hurts": sum(range(s.tired + 1, s.tired + 1 + max(0, short - len(s.hearth)))),
-                "traps_unseen": [] if own else [{"name": CARDS[k].name, "text": printed(CARDS[k])["trap"], "left": n}
-                                                for k, n in _traps(s).items()],
+                "traps_unseen": [] if own else [{"name": CARDS[k].name, "text": printed(CARDS[k])["trap"],
+                                                 "across": printed(CARDS[k], across=True)["trap"], "left": n, "may": [str(x.card.id) for x in s.hearth if may_be(x, k)]}
+                                                for k, n in traps_of(s).items()],
                 "minions": [unit(m) for m in s.board], "minions_max": BOARD_MAX,
                 "graveyard": [card(c) for c in s.grave], "played_this_turn": s.played,
             }
@@ -132,6 +191,8 @@ class Hearthstone(TableGame):
                 asked.update(what=g.ask.what, into=g.ask.into or None, skip=g.ask.skip or None, at=[str(i) for i in g.ask.at],
                              cards=[str(c.id) if str(c.id) in cards else show(c.id, c.d) for c in g.ask.cards])
         you, foe = side(me), side(1 - me)
+        for id in (asked or {}).get("cards", ()):  # one that lies in their graveyard comes to who chooses it
+            cards[id] = {k: v for k, v in cards[id].items() if k not in ("across", "ember_across")}
         # A card's place is the first one it is named in, so what only points at cards comes after the sides.
         return {"turn": (g.turn + 1) // 2, "active": "you" if g.active == me else "foe", "phase": g.phase,
                 "you": you, "foe": foe, "ask": asked,
@@ -161,11 +222,9 @@ class Hearthstone(TableGame):
         what it does to the one that moves: "dies", "back" to the hand, or the damage it takes; and to the hero."""
         me = SEATS.index(seat)
         foe, moves = game.core.sides[1 - me], HAND.moves(action)
-        left = _traps(foe)
+        left = traps_of(foe)
 
-        lies = next(s.card.id for s in foe.hearth if hidden(s))
-
-        def after(key: Optional[str]) -> Game:
+        def after(key: Optional[str], lies: int = 0) -> Game:
             g = game.core.clone()
             stones = g.sides[1 - me].hearth
             for i, s in enumerate(stones):
@@ -179,7 +238,8 @@ class Hearthstone(TableGame):
         calm, out = after(None), []
         mover = int(action.source or 0)
         for key in left:
-            g = after(key)
+            lies = next(s.card.id for s in foe.hearth if may_be(s, key))
+            g = after(key, lies)
             if not any(e["what"] == "trap" and e["card"] == lies for e in g.log or []):
                 continue
             (_, was), (_, now) = calm.minion(mover), g.minion(mover)
@@ -204,6 +264,7 @@ class Hearthstone(TableGame):
         shown = self.board(before, seat)  # what the beats so far have shown
         mover, own = action.source, {action.source, *action.targets, None}
         blow, told = -1, -1  # the last entry of the blow itself; up to where everything is shown
+        thrown = self._thrown(before, log, action)
 
         def name(g: Game, id: int) -> str:
             who, m = g.minion(id)
@@ -224,7 +285,8 @@ class Hearthstone(TableGame):
                     show("attack", blow, source=mover, targets=list(action.targets), says=None)
             elif not out and at > 0:
                 lands = any(e["what"] == "lands" and str(e["id"]) == mover for e in log[:at])
-                show("lands" if lands else "does", at - 1, source=mover, down=True, says=None)
+                rises = lands and any(str(x.card.id) == mover for x in before.core.sides[me].hearth)  # out of the fire takes longer
+                show("lands" if lands else "does", at - 1, source=mover, down=True, says=None, **({"lasts": 1.25} if rises else {}))
 
         for i, e in enumerate(log):
             what, src = e["what"], str(e["src"]) if e.get("src") else None
@@ -245,6 +307,10 @@ class Hearthstone(TableGame):
                         was, card = shown, shown["cards"].get(src or "", {}).get("name")
                         show("hit", i, source=src, targets=[str(e["id"])], says=f"{card}: {says}" if card else says)
                         out[-1]["was"] = was
+            elif i in thrown:
+                hero = thrown[i][0]
+                show("stone", i, source=str(e["card"]), into=str(hero), of=len(thrown), says=None, down=True, lasts=0.62)
+                self._landed(shown, out[-1]["set"], "you" if e["at"].owner(hero) == me else "foe", thrown[i][1])
             elif what == "trap":
                 first(i)
                 show("trap", i, source=str(e["card"]), by=by, says=f"springs the trap {next(c.d.name for s in e['at'].sides[e['seat']].hearth if (c := s.card).id == e['card'])}")
@@ -262,6 +328,26 @@ class Hearthstone(TableGame):
             beat.pop("was", None)
         return out[:16]
 
+    @staticmethod
+    def _thrown(before: Hearth, log: list[dict[str, Any]], action: Action) -> dict[int, tuple[int, int]]:
+        """The entries of the stones a card throws at a hero: whom, and what those thrown before it have dealt as it goes."""
+        g, me = before.core, before.core.active
+        if not any(str(c.id) == action.source and c.key == THROWS_STONES for c in (*g.sides[me].hand, *(x.card for x in g.sides[me].hearth))):
+            return {}
+        end, hit = next(((i, e) for i, e in enumerate(log) if e["what"] == "hit" and str(e.get("src")) == action.source), (0, None))
+        stones = [i for i, e in enumerate(log[:end]) if e["what"] == "melt" and e["seat"] == me]
+        return {i: (hit["id"], hit["n"] * n // len(stones)) for n, i in enumerate(stones)}
+
+    @staticmethod
+    def _landed(shown: dict[str, Any], put: dict[str, Any], who: str, n: int) -> None:
+        """So much of a blow has landed on a hero: written into the board as it is shown, and into the beat's ``set``."""
+        side = shown[who]
+        off = min(side["armor"], n)
+        now = {"armor": side["armor"] - off, "life": max(0, side["life"] - n + off), "damage_this_turn": side["damage_this_turn"] + n}
+        hero = {**shown["cards"][side["hero"]], "armor": now["armor"], "health": now["life"]}
+        shown[who], shown["cards"] = {**side, **now}, {**shown["cards"], side["hero"]: hero}
+        put |= {f"{who}.{k}": v for k, v in now.items()} | {f"cards.{side['hero']}": hero}
+
     # ── for an AI in a seat ──────────────────────────────────────────────────
     def heard(self, game: Hearth, action: Action) -> str:
         return PORT.words(game, action)
@@ -275,25 +361,58 @@ class Hearthstone(TableGame):
         return {"cards": sorted(c.d.name for c in [*s.deck, *held, *(x.card for x in s.hearth if hidden(x))]), "held": len(held)}
 
     def play_out(self, game: Hearth, seat: str, seed: int) -> float:
-        return carried_on(game.core, SEATS.index(seat), judge(), AHEAD)
+        return carried_on(game.core, SEATS.index(seat), judge(GUIDE), AHEAD)
 
     def try_line(self, game: Hearth, seat: str, line: Sequence[Action], seed: int) -> float:
         moves = [m for a in line for m in HAND.moves(a)]
-        return tried(game.core, SEATS.index(seat), tuple(moves), judge(), AHEAD, seed)
+        return tried(game.core, SEATS.index(seat), tuple(moves), judge(GUIDE), AHEAD, seed)
+
+    def glance(self, game: Hearth, seat: str) -> float:
+        """A long turn has many ways to go: with other matches beside it, the best line was tried fewer than a hundred times in one
+        turn of seven, and its chance known to five points or worse."""
+        return 2.0 if game.core.phase == "main" else 1.0
+
+    def at_risk(self, game: Hearth, seat: str) -> bool:
+        g, me = game.core, SEATS.index(seat)
+        return (strikers := _strikers(g, me, me)) is not None and g.sides[me].life + g.sides[me].armor <= _most(strikers, me) + BLOW
+
+    def refuted(self, game: Hearth, seat: str, line: Sequence[Action], seed: int) -> Optional[bool]:
+        """Whether the other side kills right after ``line``, in a deal where playing on did not see it."""
+        return slain(game.core, SEATS.index(seat), tuple(m for a in line for m in HAND.moves(a)), judge(GUIDE), REPLY, seed)
+
+    def sure(self, game: Hearth, seat: str, seconds: float, seed: int) -> tuple[Action, ...]:
+        until = time.monotonic() + seconds
+        if game.core.phase != "main" or game.core.seat != SEATS.index(seat):
+            return ()
+        won = Eyes(game.core, lambda: time.monotonic() >= until).winning(SURE)
+        return self._said(self._dealt(game, seat, seed), won) if won else ()
 
     def lines(self, game: Hearth, seat: str, deck: str, seconds: float, seed: int) -> list[tuple[Action, ...]]:
-        until, me, out = time.monotonic() + seconds, SEATS.index(seat), []
+        now, me = time.monotonic(), SEATS.index(seat)
+        dealt = self._dealt(game, seat, seed)
+        if game.core.phase == "mulligan":
+            return [self._said(dealt, moves) for moves in keeps(game.core, me)]
+        found = turns(dealt.core, me, judge(GUIDE), MORE * LINES, WIDTH, NODES, lambda: time.monotonic() >= now + seconds / 2)
+        eyes = Eyes(game.core, lambda: time.monotonic() >= now + seconds)
+        return [self._said(dealt, moves) for moves in standing(eyes, found, LINES, SURE) or found[:LINES]]
+
+    @staticmethod
+    def _dealt(game: Hearth, seat: str, seed: int) -> Hearth:
         dealt = game.copied()
-        redeal(dealt.core, me, random.Random(seed))
-        found = keeps(game.core, me) if game.core.phase == "mulligan" else turns(
-            dealt.core, me, judge(), LINES, WIDTH, NODES, lambda: time.monotonic() >= until)
-        for moves in found:
-            world, line = dealt.copied(), []  # the deal they were found in: another may have no such move
-            for move in moves:
-                line.append(HAND.action(world, move))
-                world.core.do(move)
-            out.append(tuple(line))
-        return out
+        redeal(dealt.core, SEATS.index(seat), random.Random(seed))
+        return dealt
+
+    @staticmethod
+    def _said(dealt: Hearth, moves: Sequence[Move]) -> tuple[Action, ...]:
+        """The moves in words, up to the first that turns something up in this deal: in another the next may not be there."""
+        world, line = dealt.copied(), []
+        for move in moves:
+            line.append(HAND.action(world, move))
+            world.core.blind = False
+            world.core.do(move)
+            if world.core.blind:
+                break
+        return tuple(line)
 
     def tell(self, board: dict[str, Any]) -> str:
         cards, say = board["cards"], telling.value
@@ -301,6 +420,9 @@ class Hearthstone(TableGame):
 
         def name(id: Any) -> str:
             return say(cards[id].get("name", "?")) if isinstance(id, str) and id in cards else "?"
+
+        def counts(c: dict[str, Any]) -> str:
+            return f", comes to {say(c['now'])} now" if "now" in c else ""
 
         def body(id: Any) -> str:
             c = cards.get(id) if isinstance(id, str) else None
@@ -313,7 +435,7 @@ class Hearthstone(TableGame):
         def stone(id: Any, down: list) -> str:
             if id in down:
                 return "a trap, face down" if id not in cards else f"{name(id)} (face down)"
-            return f"{name(id)} (costs {say(cards[id]['cost'])} taken back)" if isinstance(id, str) and id in cards else "?"
+            return f"{name(id)} (costs {say(cards[id]['cost'])} taken back{counts(cards[id])})" if isinstance(id, str) and id in cards else "?"
 
         def side(who: str, s: dict[str, Any]) -> list[str]:
             weapon = f", weapon {body(s['weapon'])}" if isinstance(s.get("weapon"), str) else ""
@@ -332,7 +454,7 @@ class Hearthstone(TableGame):
             if c is None:
                 return "?"
             size = f", {say(c['attack'])}/{say(c['health'])}" if "attack" in c else ""
-            return f"{name(id)} (" + ("burn it to set it)" if c.get("trap") else f"{say(c['cost'])} mana{size})")
+            return f"{name(id)} (" + ("burn it to set it)" if c.get("trap") else f"{say(c['cost'])} mana{size}{counts(c)})")
 
         you, foe, ask = board["you"], board["foe"], board.get("ask")
         head = {"mulligan": "Choose what to put back.", "over": "The match is over."}.get(
@@ -343,7 +465,9 @@ class Hearthstone(TableGame):
         for who, s, by in (("you", you, "They"), ("their hero", foe, "You")):
             if isinstance(s.get("threat"), int) and s["threat"] > 0:
                 when = "still this turn" if (board.get("active") == "you") == (s is foe) else "next turn"
-                out.append(f"  {by} can deal {s['threat']} to {who} {when} with what is in play.")
+                out.append(f"  {by} can deal {s['threat']} to {who} {when} with what is in play{' and the hero power' if s.get('threat_by_power') else ''}.")
+        if isinstance(fire := you.get("threat_from_their_hearth"), int) and fire > 0:
+            out.append(f"  They can deal {fire}{' more' if you.get('threat') else ''} to you with {name(you['threat_from_their_hearth_by'])}, taken back from their hearth.")
         if board.get("answers"):
             does = {None: "does not touch it", "dies": "kills it", "back": "sends it back to the hand"}
             out.append("This is how it goes if no hidden trap springs. It could be: " + "; ".join(
@@ -356,43 +480,116 @@ class Hearthstone(TableGame):
         return "\n".join(out)
 
 
-def _traps(s: Side) -> dict[str, int]:
-    """What the hidden stones of this side may be, with how many of each nobody across the table has seen; none without one."""
-    if not any(hidden(x) for x in s.hearth):
-        return {}
-    unseen = (*s.deck, *(c for c in s.hand if not c.seen), *(x.card for x in s.hearth if hidden(x)))
-    return dict(sorted(Counter(c.key for c in unseen if c.d.is_trap).items(), key=lambda kn: CARDS[kn[0]].name))
+def _strikers(g: Game, seat: int, eyes: int) -> Optional[Game]:
+    """The turn in which the other side can next strike at this hero, the one that is on or its next one, as ``eyes`` see it; None
+    if there is none. Only what is sure counts: no card nobody has seen, and no trap on this side to save the hero."""
+    if g.phase != "main":
+        return None
+    w, _ = veiled(g, eyes)
+    w.ask, w.later = None, ()
+    own = w.sides[seat]
+    own.hearth = [x._replace(down=False) for x in own.hearth]
+    if w.active == seat:
+        w.do(END)
+    return None if w.over else w
 
 
-def _threat(g: Game, seat: int) -> int:
-    """The most that what stands on the other side can deal to this hero, in that side's turn if it is on, else in its next
-    one: the Taunts before the hero have to be killed first."""
-    foe, now = 1 - seat, g.active != seat
-    s, blows = g.sides[foe], []  # one entry a blow: to the hero, to a minion
+def _most(w: Game, seat: int) -> int:
+    """The most the side whose turn it is can deal to this hero with what stands there, its weapon and its power, on top of what it
+    has dealt by now."""
+    return max(n.sides[seat].hurt - w.sides[seat].hurt + _blows(n, seat) for n in _powered(w, seat))
+
+
+def _powered(w: Game, seat: int) -> list[Game]:
+    """``w`` as it is, and after each use of the hero power that could bring this hero down sooner, as far as its mana pays for it."""
+    foe, out = 1 - seat, [w]
+    if w.over or w.ask is not None or w.power_refusal(foe) is not None:
+        return out
+    if CARDS[w.sides[foe].cls].aim == "own":  # healing: whoever is hurt
+        s = w.sides[foe]
+        at = {m.id for m in s.board if m.hp < m.top} | ({s.hero_id} if s.life < LIFE else set())
+    else:  # the hero, or who stands before him
+        at = {w.sides[seat].hero_id, *(m.id for m in w.sides[seat].board if m.kw & TAUNT)}
+    for move in w.powers(foe):
+        if (not move.target or move.target in at) and (n := _surely(w, move)) is not None:
+            out.append(n)
+    return out
+
+
+def _blows(w: Game, seat: int) -> int:
+    """The most that is left for this hero of what can strike at him now: the Taunts before him have to be killed first."""
+    foe = 1 - seat
+    s, blows = w.sides[foe], []  # one entry a blow: to the hero, to a minion
     for m in s.board:
-        n = g.attack_of(foe, m) - (0 if now else m.temp)
-        if now and (g.ready(foe, m) is not None or m.sick and not m.kw & CHARGE) or m.frozen or n <= 0 or g.still(m):
+        if w.ready(foe, m) is None:
+            n = w.attack_of(foe, m)
+            hero = 0 if m.sick and not m.kw & CHARGE else n
+            blows += [(hero, LIFE if m.kw & POISON else n)] * ((2 if m.kw & WINDFURY else 1) - m.swings)
+    if w.hero_ready(foe) is None:
+        blows.append((w.hero_attack(foe),) * 2)
+    walls = [(m.hp, bool(m.kw & SHIELD)) for m in w.sides[seat].board if m.kw & TAUNT and not m.kw & STEALTH and m.hp > 0]
+    return _through(tuple(sorted(blows)), tuple(walls))
+
+
+@lru_cache(4096)
+def _through(left: tuple[tuple[int, int], ...], walls: tuple[tuple[int, bool], ...]) -> int:
+    """The most of these blows that is left for the hero once some of them have brought down every wall."""
+    if not walls:
+        return sum(n for n, _ in left)
+    (hp, shield), *more = walls
+    best, tried = 0, set()
+    for size in range(1 + shield, len(left)):
+        for used in combinations(range(len(left)), size):
+            hits = tuple(sorted(left[i][1] for i in used))
+            if hits not in tried and sum(hits[shield:]) >= hp > sum(hits[shield + 1:]):  # none is wasted on it
+                best = max(best, _through(tuple(b for i, b in enumerate(left) if i not in used), tuple(more)))
+            tried.add(hits)
+    return best
+
+
+def _fire(w: Game, seat: int, threat: int) -> tuple[int, Optional[str]]:
+    """What the side whose turn it is can deal to this hero beyond ``threat`` with the one card it may take back out of its hearth
+    and play; and that card. Only what lies open counts, and only what is sure: a stone face up, the mana that turn begins
+    with, and no card that throws a die."""
+    foe, hurt = 1 - seat, w.sides[seat].hurt
+    best: tuple[int, Optional[str]] = (threat, None)
+    if not w.may_take(foe) or w.sides[seat].life <= 0:
+        return 0, None
+    # Mana that the power has used is not lost with the stone. Whoever let it burn a second card may have fallen in the power's blow.
+    starts = [n for n in _powered(w, seat) if not n.over and n.ask is None and n.may_take(foe)]
+    for stone in w.sides[foe].hearth:
+        if stone.down:
             continue
-        blows += [(n, LIFE if m.kw & POISON else n)] * ((2 if m.kw & WINDFURY else 1) - (m.swings if now else 0))
-    swing = (s.blade[0] if s.weapon is not None else 0) + (s.hero_atk if now else 0)
-    if swing > 0 and not s.hero_frozen and not (now and s.swings):
-        blows.append((swing, swing))
-    walls = [(m.hp, bool(m.kw & SHIELD)) for m in g.sides[seat].board if m.kw & TAUNT and not m.kw & STEALTH and m.hp > 0]
+        for start in starts:
+            taken = start.clone()
+            s = taken.sides[foe]
+            s.hand = s.hand[:HAND_MAX - 1]  # a full hand makes room by playing one
+            if all(x.card.id != stone.card.id for x in s.hearth):
+                continue
+            taken.do(Move("take", stone.card.id))
+            card = next(c for c in taken.sides[foe].hand if c.id == stone.card.id)
+            if taken.play_refusal(foe, card) is not None:
+                continue
+            dealt = lambda n: n.sides[seat].hurt - hurt + _most(n, seat)
+            for move in taken.plays(foe, card):
+                n = _surely(taken, move)
+                while n is not None:
+                    best = max(best, (dealt(n), str(card.id)), key=lambda b: b[0])
+                    # What it asks then is answered the worst way for the hero, but not with a card nobody has seen.
+                    ask = n.ask if n.ask is not None and n.ask.seat == foe else None
+                    picks = () if ask is None else ask.at or [c.id for c in ask.cards if not _unknown(c)]
+                    after = [x for i in picks if (x := _surely(n, Move("pick", i))) is not None]
+                    n = max(after, key=dealt, default=None)
+    return best[0] - threat, best[1]
 
-    def through(left: tuple[tuple[int, int], ...], wall: int) -> int:
-        if wall == len(walls):
-            return sum(n for n, _ in left)
-        hp, shield = walls[wall]
-        best, tried = 0, set()
-        for size in range(1 + shield, len(left)):
-            for used in combinations(range(len(left)), size):
-                hits = tuple(sorted(left[i][1] for i in used))
-                if hits not in tried and sum(hits[shield:]) >= hp > sum(hits[shield + 1:]):  # none is wasted on it
-                    best = max(best, through(tuple(b for i, b in enumerate(left) if i not in used), wall + 1))
-                tried.add(hits)
-        return best
 
-    return through(tuple(sorted(blows)), 0)
+def _surely(g: Game, move: Move) -> Optional[Game]:
+    """``g`` after this move; None if a die was thrown for it, or if a hero had fallen before it."""
+    if g.over:
+        return None
+    n = g.clone()
+    n.do(move)
+    return n if n.rng == g.rng else None
 
 
 def _changed(was: dict[str, Any], now: dict[str, Any]) -> dict[str, Any]:
@@ -408,6 +605,78 @@ def _taken_back(g: Game, seat: int, card: Card) -> int:
     look = g.clone()
     look.take_back(seat, card.id)
     return look.cost(seat, next((c for c in look.sides[seat].hand if c.id == card.id), card))
+
+
+def _cheaper(g: Game, seat: int, card: Card) -> list[tuple[int, str]]:
+    """Why a card in ``seat``'s hand does not cost what is printed on it: how much less, and by what. They sum to the difference."""
+    s, d = g.sides[seat], card.d
+    parts = [(card.less, "from lying in the hearth" if card.less > 0 else "since a trap sent it back")]
+    if d.price is not None:
+        parts.append((d.price(g, seat, card), "from its own words"))
+    parts += [(on["price"](g, seat, m, card), f"from {m.d.name}") for m in s.board if (on := m.d.on) and "price" in on]
+    parts += [(glow["price"](g, seat, x, card), f"from the Glow of {x.card.d.name}") for x in s.hearth
+              if not x.down and (glow := x.card.d.glow) and "price" in glow]
+    left, out = d.cost, []
+    for n, by in parts:  # nothing costs less than nothing
+        n = min(n, left)
+        left -= n
+        out += [(n, by)] if n else []
+    return out
+
+
+def _stronger(g: Game, seat: int, m: Minion) -> list[tuple[int, int, str]]:
+    """Why a minion's Attack and Health are not what is printed on it: how much more of each, and by what."""
+    d = CARDS[m.key]
+    if d.size is not None:  # its words say what it is
+        return []
+    out = [(m.atk - d.atk, m.top - d.hp, "on it"), (m.temp, 0, "this turn")]
+    s = g.sides[seat]
+    out += [(aura(g, seat, o, m), 0, f"from {'its own words' if o is m else CARDS[o.key].name}") for o in s.board if (aura := CARDS[o.key].aura)]
+    out += [(aura(g, seat, x, m), 0, f"from the Glow of {x.card.d.name}") for x in s.hearth if not x.down and (aura := x.card.d.glow_aura)]
+    return [part for part in out if part[0] or part[1]]
+
+
+def _why(costs: Sequence[tuple[int, str]], body: Sequence[tuple[int, int, str]]) -> str:
+    """The parts in words: "Costs 2 more than printed, since a trap sent it back." and "+4/+4 on it, +1 Attack from Banner Bearer." """
+    out, less = [], sum(n for n, _ in costs)
+    if less:
+        same = [(n if less > 0 else -n, by) for n, by in costs]
+        out.append(f"Costs {abs(less)} {'less' if less > 0 else 'more'} than printed" + (f", {same[0][1]}." if len(same) == 1 else ": " + ", ".join(
+            f"{n} {by}" if n > 0 else f"{-n} {'more' if less > 0 else 'less'} {by}" for n, by in same) + "."))
+    summed: dict[str, list[int]] = {}
+    for a, h, by in body:
+        n = summed.setdefault(by, [0, 0])
+        n[0], n[1] = n[0] + a, n[1] + h
+    parts = [(f"{a:+d}/{h:+d}" if a and h else f"{a:+d} Attack" if a else f"{h:+d} Health") + f" {by}" for by, (a, h) in summed.items() if a or h]
+    return "\n".join(out + ([", ".join(parts) + "."] if parts else []))
+
+
+def _comes_to(g: Game, seat: int, card: Card) -> Any:
+    """What this card of ``seat``'s would do if it were played now, out of its hand or its hearth, whatever it costs and at the enemy
+    hero if it can choose: the number that ``COUNTS`` says, a body as (Attack, Health); None while it cannot be played."""
+    if g.over:
+        return None
+    w = g.clone()
+    own, foe, sees = w.sides[seat], w.sides[1 - seat], COUNTS[card.key]
+    w.phase, w.ask, w.later = "main", None, ()
+    if w.active != seat:  # nothing is played yet in its next turn
+        w.active, own.played = seat, 0
+    foe.life, foe.hearth = 999, [x._replace(down=False) for x in foe.hearth]  # nobody falls of it, and no trap springs
+    if all(c.id != card.id for c in own.hand):
+        own.hand = []
+        w.take_back(seat, card.id)
+        card = next(c for c in own.hand if c.id == card.id)
+    own.mana = 99
+    if w.play_refusal(seat, card) is not None:
+        return None
+    ways = w.plays(seat, card)
+    before = {"hurt": foe.hurt, "armor": own.armor, "board": len(own.board)}
+    w.do(next((m for m in ways if m.target == foe.hero_id), ways[0]))
+    if sees == "blade":
+        return tuple(own.blade)
+    if sees == "body":
+        return next(((m.atk, m.hp) for m in own.board if m.id == card.id), None)
+    return {"hurt": foe.hurt, "armor": own.armor, "board": len(own.board)}[sees] - before[sees]
 
 
 GAME = Hearthstone()
