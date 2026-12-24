@@ -109,11 +109,11 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words) {
     return c.about.length > 0 ? `Turn ${turn}. You kept ${cards(c)} in your hand.` : `Turn ${turn}. You did not ${all(c.now, "do")}.`;
   };
   /** What would have done it, and what that turn would have come to. */
-  const other = (c: Change<G>, came: string | null): string => {
+  const other = (c: Change<G>, came: string | null, justNamed = true): string => {
     if (c.kind === "order") return `It would have been better to ${listed(c.now.map((x) => step(x).do))}, in this order${came === null ? "" : `: ${came}`}.`;
     if (c.now.length === 0) return came === null ? "It would have been better to leave that out." : `Without that, ${came}.`;
     // The card that was just named is "it".
-    const named = c.now.length === 1 && c.about.length === 1 && (c.kind === "other" || c.kind === "more") ? card(c.now[0]!.on, c.about[0]!) : null;
+    const named = justNamed && c.now.length === 1 && c.about.length === 1 && (c.kind === "other" || c.kind === "more") ? card(c.now[0]!.on, c.about[0]!) : null;
     const it = (x: string): string => (named === null ? x : x.replace(named, "it"));
     const instead = c.was.length === 0 ? "" : " instead";
     return came === null ? `It would have been better to ${it(all(c.now, "do"))}${instead}.` : `Had you ${it(all(c.now, "done"))}${instead}, ${came}.`;
@@ -135,8 +135,8 @@ export function lines<G extends GameShape>(r: Rules<G>, words: Words) {
       const how = c.now.length === 0 ? `had you not ${all(c.was, "done")}` : `had you ${all(c.now, "done")}${c.was.length === 0 ? "" : " instead"}`;
       return short === null ? `Your last turn could have been lived through, ${how}.` : `In your last turn you were ${short} health short: ${how}, you would have lived through it.`;
     },
-    /** "Show me": what its two ways are called, and what stands beside them. */
-    ways: { was: "AS YOU PLAYED IT", now: "THE OTHER WAY" },
+    /** "Show me": what its two ways are called, and what stands beside them, each read by itself. */
+    ways: (turn: number, c: Change<G>, came: string | null) => [{ over: "AS YOU PLAYED IT", says: what(turn, c) }, { over: "THE OTHER WAY", says: other(c, came, false) }] as const,
   };
 }
 export type Lines<G extends GameShape> = ReturnType<typeof lines<G>>;

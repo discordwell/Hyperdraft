@@ -161,6 +161,8 @@ export type FightRow = {
   readonly foe: string;
   /** The turn it comes in, where it does not stand there from the first. */
   readonly from?: number;
+  /** Its health in this fight, where that goes by the fight (its page then says the least and the most). */
+  readonly health?: { readonly regular: string; readonly hard?: string };
   readonly regular: Course;
   /** Left out where Hard changes nothing. */
   readonly hard?: Course;
@@ -176,6 +178,10 @@ export type FightEntry = {
   /** Where, if not on the road: "at the fence", "on the way to the depot". */
   readonly where?: string;
   readonly rows: readonly FightRow[];
+  /** The other ways this fight can open, each whole like `rows`: luck picks one of them all as it begins, and what follows is sure. */
+  readonly or?: readonly (readonly FightRow[])[];
+  /** What else is true of this fight: who comes once these have fallen, how it grows late in the act. */
+  readonly lines?: readonly Marked[];
   readonly waits?: Waits;
 };
 
@@ -194,11 +200,19 @@ export type FoeEntry = Entry & {
   readonly exact?: readonly Marked[];
   /** What is said of it only behind a press of its own: a second life, a last form. */
   readonly later?: readonly Marked[];
+  /** What the game's own book tells of it, a paragraph each: a bestiary's leaf, a file's page. It is read for its own sake. */
+  readonly told?: readonly Marked[];
   /** The fights it stands in, the likeliest first. A foe that stands in none has `alone`. */
   readonly fights: readonly string[];
-  readonly alone?: Omit<FightRow, "foe">;
+  readonly alone?: Omit<FightRow, "foe" | "health">;
   readonly words?: readonly string[];
 };
+
+/** Every course the wiki tells: each foe's in each fight on both difficulties, and that of a foe no fight sends. */
+export const coursesIn = (e: Pick<Entries, "fights" | "foes">): readonly Course[] =>
+  [...e.fights.flatMap((f) => [f.rows, ...(f.or ?? [])].flat()), ...e.foes.flatMap((f) => f.alone ?? [])].flatMap((r) => [r.regular, ...(r.hard === undefined ? [] : [r.hard])]);
+/** Every sign in a course, over all its turns. */
+export const signsIn = (c: Course): readonly TurnSign[] => [...c.turns, ...(c.then?.moves ?? [])].flatMap((t) => t.signs);
 
 export type RelicEntry = Entry & {
   readonly text: Marked;
@@ -442,11 +456,12 @@ export function entryFaults(e: Entries): string[] {
   const fights = new Map(e.fights.map((f) => [f.id, f]));
   for (const f of e.fights) {
     if (f.rows.length === 0) out.push(`fight ${f.id}: nobody stands in it`);
-    leads(`fight ${f.id}`, f.rows.map((r) => `e:${r.foe}`));
+    leads(`fight ${f.id}`, [f.rows, ...(f.or ?? [])].flat().map((r) => `e:${r.foe}`));
+    texts(`fight ${f.id}`, ...(f.lines ?? []));
   }
   for (const f of e.foes) {
     const where = `e:${f.id}`;
-    texts(where, ...(f.exact ?? []), ...(f.later ?? []));
+    texts(where, ...(f.exact ?? []), ...(f.later ?? []), ...(f.told ?? []));
     words(where, f.words);
     if (f.rule.trim() === "") out.push(`${where}: no sentence says what makes it another foe than the rest`);
     if (f.fights.length === 0 && f.alone === undefined) out.push(`${where}: nothing says what it does turn by turn`);

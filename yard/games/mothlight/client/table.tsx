@@ -2,6 +2,8 @@ import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, P
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
+import { meantOf } from "../../../packages/wiki/src/meant.ts";
+import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import type { Stood } from "./engine.tsx";
 import { hatched, seated } from "./hatch.ts";
@@ -245,6 +247,14 @@ export function intentOf(i: IntentView | null, hidden: boolean, page?: string, m
   if (i.hesitate) return { chips: [{ glyph: "hesitate", n: null, times: 1, tip: statusHelp.Hesitate }], unread: false };
   const arms = marks.find((m) => m.id === "arms");
   return { chips: i.parts.map((p) => chipOf(p, i, page)).map((c) => (arms !== undefined && c.glyph === "hit" ? { ...c, tip: `${c.tip} ${arms.says}` } : c)), unread: false };
+}
+
+/** What a foe's signs say of its next move, for the wiki's tables of turns. */
+export function meantBy(o: Observation, foe: number): readonly Meant[] | null {
+  const e = o.screen.view === "encounter" ? o.screen.enemies.find((x) => (x.uid as unknown as number) === foe) : undefined;
+  const means = e === undefined ? null : intentOf(e.intent, false);
+  if (e?.intent == null || means === null) return null;
+  return meantOf(means.chips, e.intent.name, ({ glyph }) => (glyph === "guard" || glyph === "grit" ? { tone: "quiet" } : {}));
 }
 
 type Presented = NonNullable<View["encounter"]>;

@@ -241,7 +241,10 @@ ${cornerStyle}
 /* The story a run begins with (story.tsx): over the sea, its words on the dark of the water. The page it lies over waits: what is dealt on it is dealt when the story is told. */
 .story { position: absolute; inset: 0; color: var(--paper); font-family: var(--font-body); font-weight: 500; }
 .story-sky { overflow: hidden; }
+/* The sea goes dark, and the first picture comes up out of that: one through the other, Pip stood in it twice (from film, 2026-12-24). */
+.story-sky::before { content: ""; position: absolute; inset: 0; background: rgb(${NIGHT}); animation: page-dark 240ms ease-in both; }
 .story-picture { position: absolute; inset: 0; animation: story-in 620ms ease-out both; }
+.story-picture:first-child { animation-delay: 210ms; }
 .story-picture > * { animation: story-nears 14s ease-out both; }
 .story-picture[data-next] { animation: none; opacity: 0; }
 .story-picture[data-next] > * { animation: none; }
