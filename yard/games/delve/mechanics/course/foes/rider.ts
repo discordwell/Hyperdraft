@@ -9,7 +9,7 @@
 // than a harder one"). Of 32 recorded fights 18 had cost at most 5 health and two their run. Played again with this, seven cost at most 5.
 
 import { climber } from "./climber.ts";
-import { type Foe, type FoeCtx, inHerWork } from "./foe.ts";
+import { type Foe, type FoeCtx, inHerWork, ranOff } from "./foe.ts";
 
 /** What it jumps at her for, Regular and Hard: its Scratch's number, past her walls. On Hard its Grab from up there lands for as much. */
 export const JUMP = [8, 14] as const;
@@ -39,7 +39,7 @@ export const rider: Foe = {
   more: [
     `On Regular it makes ${MOUNTS} as the fight opens, and strikes nobody that turn. On Hard it sits up there already, and Grabs from turn one.`,
     "It jumps the moment the Shell-Beast falls. A hit on it before that counts, and so does one blow on every foe that fells the Shell-Beast; one after it doesn't. Cracks are no hit. The Guard you have by then meets the jump.",
-    "It doesn't jump when it has lost its move, or when the Shell-Beast falls outside your Work. In a turn it has jumped in, it only Scratches.",
+    "It doesn't jump when it has lost its move, or when the Shell-Beast falls outside your Work or drops down a hole. In a turn it has jumped in, it only Scratches.",
     "From your next turn on, it Grabs and Scratches as it does in any other room.",
   ],
   readies: (x) => {
@@ -68,7 +68,8 @@ export const rider: Foe = {
   sees: (x, { was }) => {
     const { by = -1, hit, work } = own(x), { turn } = x.es.enc;
     // What strikes as her next turn starts (Get Behind the Wall) is no Work of that turn yet, and what strikes back in the foes' is none at all.
-    if (was.enemy !== MOUNT || !inHerWork(x) || work !== turn || hit === turn) return;
+    // One she drops down a hole (See You Downstairs, 2026-12-24) is not felled: the Climber stands where it stood, and doesn't jump.
+    if (was.enemy !== MOUNT || ranOff(x.es) || !inHerWork(x) || work !== turn || hit === turn) return;
     x.strike("jumps", by < 0 ? { foe: x.foe } : { card: by });
     knows(x, { jumped: turn });
     if (x.move !== MOUNTS) x.show("Scratch");

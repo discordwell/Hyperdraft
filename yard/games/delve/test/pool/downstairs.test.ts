@@ -136,6 +136,11 @@ describe("See You Downstairs", () => {
     expect(line(asShown(nextTurn(f, t.next, [null])).next).map((e) => e.uid)).toEqual([f.foes[1]]);
   });
 
+  it("leaves nobody behind for the elder Mender on Hard either, who gets up at once whoever falls to her Work", () => {
+    const f = fight([HOLE, null], [{ key: "bearer" }, { key: "tender2" }], { hard: true }), after = press(f).next;
+    expect([line(after).map((e) => e.uid), runOf(after).down!.map((d) => d.kind)]).toEqual([[f.foes[1]], ["delve_bearer"]]);
+  });
+
   it("joins no deck where what she breaks is hers to keep", () => {
     const state = newRun(game, { seed: seed(1), difficulty: "hard", tuning: "deal-you-broke-it" }), dealt = gameForRun(game, state.run);
     const f = fight([HOLE, "pick", null, null, null], [STRIKES, { ...WOLF, hp: 1 }, WOLF], { game: dealt, before: (_es, c) => void (c.stood = []) }), before = Object.keys(f.s.run.deck).length;
