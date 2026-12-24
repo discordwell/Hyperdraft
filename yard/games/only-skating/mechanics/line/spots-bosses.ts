@@ -434,8 +434,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // goes under their plank. Their two places are the fight's own first two, so it is known which end is empty.
   "a2-plank": {
     says: (hard) => `Whoever has more health left hits you: ${PLANK.level[+hard]}, plus 1 for each ${PLANK.each[+hard]} he has more.`,
-    rule: (hard) => `As your turn ends one of the two hits you: whoever has more health left, for ${PLANK.level[+hard]}, and 1 more for each ${PLANK.each[+hard]} health he has more than his brother. The other does nothing. While they are level it is the left one, for ${PLANK.level[+hard]}. A landing hits the one it is on and goes no further, whatever is left of it. With one of them down, the other has all he has left more. Block stops it. It is over when both are down.`,
-    more: "The other does nothing, and a landing hits only the one you land on. Block stops the blow, and with one of them down all the other has left is more.",
+    rule: (hard) => `As your turn ends one of the two hits you: whoever has more health left, for ${PLANK.level[+hard]}, and 1 more for each ${PLANK.each[+hard]} health he has more than his brother. The other does nothing. While they are level it is the left one, for ${PLANK.level[+hard]}. What is left of a landing never goes on into a brother, only into whoever else is there. With one of them down, the other has all he has left more. Block stops it. It is over when both are down.`,
+    more: "The other does nothing, and what's left of a landing never goes on into him. Block stops the blow, and with one of them down all the other has left is more.",
     name: "Level them",
     thing: "plank",
     sign: (h, at) => {
@@ -444,7 +444,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     },
     pays: [],
     place: true,
-    stopsAtOne: true,
+    // Never from the one into the other, nor from a Bailiff into either: only into whoever is no brother.
+    restSkips: (at, uid) => kindOf(at.es, "brother").includes(uid),
     allFight: true,
     again: true,
     boss: "brother",
@@ -492,7 +493,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     sign: (h, at) => {
       const [wants, on] = [lords(LORD.wants, h), at?.now.n ?? 0];
       const n = at === null ? 1 : marksLeft(at);
-      return figure(on < wants ? `${on}/${wants}` : on, n === 0 ? [] : [strikes(n * lords(LORD.him, h)), costs(n * (at === null ? lords<readonly number[]>(LORD.her, h)[0]! : offHer(at)))]);
+      // Marks that are all rubbed out first cost her nothing, and it says so: there are marks there, and a mark costs her.
+      return figure(on < wants ? `${on}/${wants}` : on, n === 0 ? (on === 0 ? [] : [costs(0)]) : [strikes(n * lords(LORD.him, h)), costs(n * (at === null ? lords<readonly number[]>(LORD.her, h)[0]! : offHer(at)))]);
     },
     pays: [],
     place: true,
@@ -537,9 +539,8 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     things: (at) => ({ sand1: filled(at) > 0 ? 1 : 0, sand2: filled(at) > 1 ? 1 : 0 }),
     chalked: ({ now }) => [now.n],
     note: (at) => {
-      if (wanting(at) > 0) return `${wanting(at)} more and you can land on him`;
-      const rubbed = at.now.n - marksLeft(at);
-      return rubbed === 0 ? null : `the cloths rub out ${rubbed}`;
+      const rubbed = at.now.n - marksLeft(at), says = [...(wanting(at) > 0 ? [`${wanting(at)} more and you can land on him`] : []), ...(rubbed === 0 ? [] : [`his Attendants rub ${rubbed} out first`])];
+      return says.length === 0 ? null : says.join("; ");
     },
     stands: (at, uid) => {
       const left = FILLS - filled(at);
