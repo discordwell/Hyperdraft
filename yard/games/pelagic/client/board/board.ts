@@ -21,6 +21,7 @@ import { ahead, orderOf } from "../turn.tsx";
 import type { Fate } from "./fate.ts";
 import { fateOf } from "./fate.ts";
 import type { Pt } from "./measure.ts";
+import { clamp } from "./measure.ts";
 import type { FoodPart } from "./heap.ts";
 import { foodParts } from "./heap.ts";
 import type { Own, Tail } from "./own.ts";
@@ -432,14 +433,15 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const ha = h === undefined ? undefined : after?.foes[h.uid as number];
   // Of several bodies the hunter's own is what is left of all the health once each part's is off it (mechanics/fall/parts.ts).
   const ownBody = ((): Hunter["body"] => {
-    if (h === undefined || fall.hunter?.own?.word !== "parts") return null;
+    const body = fall.hunter?.body ?? null;
+    if (h === undefined || body === null) return null;
     const uid = h.uid as number;
     const parts = foes.filter((e) => e !== h && foeOf(game, e.enemy)?.part === true);
-    const now = Math.max(0, hpNow(h) - parts.reduce((n, e) => n + hpNow(e), 0));
+    // What a part loses is off it a moment before it is off all of them, and is never the own body's to have.
+    const now = clamp(hpNow(h) - parts.reduce((n, e) => n + hpNow(e), 0), 0, body.left);
     const left = after === null && key === null ? now : Math.max(0, (after?.foes[uid]?.hp ?? key?.foes[uid]?.hp ?? h.hp) - parts.reduce((n, e) => n + (after?.foes[e.uid as number]?.hp ?? key?.foes[e.uid as number]?.hp ?? e.hp), 0));
-    const amount = fall.strikes.find((x) => x.foe === uid)?.n ?? 0;
-    const plate: PlateNumbers = { power: amount, toughness: now, powerIs: "printed", toughnessIs: "printed" };
-    return { plate, then: playing || begun ? null : other(bodyThen(uid, plate, left, amount > 0), plate) };
+    const plate: PlateNumbers = { power: body.power, toughness: now, powerIs: fall.hunter!.own!.now === null ? "printed" : "more", toughnessIs: "printed" };
+    return { plate, then: playing || begun ? null : other(bodyThen(uid, plate, left, body.power > 0), plate) };
   })();
   const leaves = leavesBy(out);
   const eats = h === undefined ? null : (out?.eats.find((x) => x.foe === (h.uid as number)) ?? null);

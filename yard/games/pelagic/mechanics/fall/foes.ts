@@ -11,7 +11,7 @@
 
 import type { ActionDef, EffectSource, EncSim, EnemyId, EnemyState, EnemyUid, Game, MechFault, Mechanic, Op } from "../../../../packages/core/src/index.ts";
 import {
-  actionDef, addEnemy, arrivalOrigin, cardId, caseSlots, changeStacks, dealHit, defeatEnemies, enemyByUid, enemyDef, enemyId, healEnemy, opsIn, patternOf, showEnemyIntent,
+  actionDef, addEnemy, arrivalOrigin, cardId, caseSlots, changeStacks, dealHit, loseHp, defeatEnemies, enemyByUid, enemyDef, enemyId, healEnemy, opsIn, patternOf, showEnemyIntent,
 } from "../../../../packages/core/src/index.ts";
 import { STATUS } from "../../content/keys.ts";
 import { fallOf } from "../state.ts";
@@ -141,7 +141,7 @@ function hunterLost(es: EncSim, s: FallState, e: EnemyState, lost: number, cause
 export function partLoses(es: EncSim, s: FallState, lost: number, cause: Cause): void {
   const hunter = hunterOf(es);
   if (lost <= 0 || hunter === null) return;
-  dealHit(es, FALL_SOURCE, null, { unit: "enemy", uid: hunter.uid }, lost, false);
+  loseHp(es, { unit: "enemy", uid: hunter.uid }, lost, FALL_SOURCE);
   hunterLost(es, s, hunter, lost, cause);
 }
 
