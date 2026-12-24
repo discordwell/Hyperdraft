@@ -882,6 +882,8 @@ export class Director {
     const swaps = r.art !== was, swap = this.swapAt(t), hair = HAIR_PX * this.scale();
     const lower = Math.abs(r.feetY - y), taller = swaps ? 0 : Math.abs(r.height - f.height);
     if (r.looks.goes === "at once" && swap === null && r.leaveAt === null) {
+      // What it was doing it did where it stood.
+      if (r.slot.final() !== x || r.feetY !== y) r.acts = [];
       r.slot.place(x);
       r.dy.place(0);
       r.grow.place(1);

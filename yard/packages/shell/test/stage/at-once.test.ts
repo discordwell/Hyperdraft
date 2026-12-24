@@ -27,3 +27,14 @@ it("is in its new place at once, and is as still there as a picture", () => {
   expect(seen({}, 3000).slice(0, 3)).toEqual([600, 700, 400]);
   expect(seen({}, 3000, true)[4], "any other breathes").not.toBe(0);
 });
+
+it("ends a move of its own as it goes: that was made where it stood", () => {
+  const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "own", defeat: "stays", goes: "at once" }), pictured: () => true, plays: () => true });
+  const place = (f: StageFigure, t: number) => d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f] }, t);
+  place(figure(1000, 300, 100), 0);
+  d.beat({ beat: "pose", who: "e1", pose: "waves", ms: 1000 }, 5000, 0);
+  const moving = (t: number) => d.actAt(d.rigs.get("e1")!, t) !== null;
+  expect([moving(5400), (place(figure(1000, 300, 100), 5400), moving(5410))]).toEqual([true, true]);
+  place(figure(600, 700, 400), 5500);
+  expect(moving(5510)).toBe(false);
+});
