@@ -119,8 +119,8 @@ export type TextCtx = {
    */
   readonly voice?: "you" | "it";
   /**
-   * A card in your hand: a counted number keeps its rule beside it ("Draw 2 cards (1 for each enemy about to attack)"),
-   * so the card says what it grows with and not only what it comes to now.
+   * A card in your hand: it says what playing it now does and no more (Fill what goes anywhere), and names what it will
+   * take or change places with. How a counted number is worked out is said beside it (`HandCardView.rule`).
    */
   readonly inHand?: true;
   /** The thing being worded lowers the spend limit, so one card may be all there is to spend (rule 29). */

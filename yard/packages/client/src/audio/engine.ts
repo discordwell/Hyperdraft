@@ -5,6 +5,7 @@
 // the tune giving way) are mixer.ts's. It never feeds anything back into the game.
 
 import type { Settings, Volumes } from "../shared/session/save.ts";
+import { spare } from "../shared/app/spare.ts";
 import { ahead } from "../shared/assets/ahead.ts";
 import { AGAIN_MS, again, bytes } from "../shared/assets/retry.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
@@ -68,8 +69,6 @@ const AIRS_KEPT = 3;
 /** What is heard all the time, and drawn first: the hand, the page and the case, what is swung and what a fist does. */
 const OFTEN = (id: SoundId): boolean => /^(?:card|ui|sym|case|swing|step)\.|^blow\.(?:fist|club)|^guard\.blunt|^hurt/.test(id);
 const isAir = (id: BedId | AirId): id is AirId => id.startsWith("air.");
-/** Resolves when the page has a moment to spare, and at the latest soon. */
-const idle = (): Promise<void> => new Promise((go) => (typeof requestIdleCallback === "function" ? requestIdleCallback(() => go(), { timeout: 200 }) : setTimeout(go, 12)));
 /** SPEC §8.7: a skip ramps playing sounds out over 20 ms. */
 const FADE = 0.02;
 /** A take drawn within this much of its moment still plays, s; one of a page or a thing in it, which is there to be looked at, within longer. */
@@ -273,6 +272,8 @@ export class AudioEngine {
   private readonly policy = new VoicePolicy();
   private readonly playing = new Map<number, Playing>();
   private dip: Dip | null = null;
+  /** Whether the sounds are being drawn, or are there. */
+  private drawing = false;
   private settings: Settings;
   private beds: Beds = { music: null, ambience: null, rain: false };
   private drunk = 0;
@@ -287,7 +288,7 @@ export class AudioEngine {
 
   constructor(settings: Settings) {
     this.settings = settings;
-    this.takes = new Takes((channels, length, rate) => new OfflineAudioContext(channels, length, rate), idle);
+    this.takes = new Takes((channels, length, rate) => new OfflineAudioContext(channels, length, rate), spare);
   }
 
   context(): AudioContext | null {
@@ -361,14 +362,26 @@ export class AudioEngine {
     const probe = document.createElement("audio");
     this.format = probe.canPlayType(BED_TYPES.webm) !== "" ? "webm" : "m4a";
     void ctx.resume();
-    void this.takes
-      .open(async () => (await again(() => import("./patches.ts"))).PATCHES)
-      .then(() => this.takes.all(OFTEN))
-      .catch((e: unknown) => this.noteError(`sounds: ${String(e)}`));
+    this.draw();
     void audioIndex().then((j) => {
       this.index = j;
       this.setBeds(this.beds, true);
     });
+  }
+
+  /**
+   * Draws the sounds, and the air of the place he is in, as the page has moments to spare: with the first press, or before
+   * it on a page whose first press lifts a card. To draw takes no press, only to be heard does.
+   */
+  draw(): void {
+    if (this.drawing) return;
+    this.drawing = true;
+    void this.takes
+      .open(async () => (await again(() => import("./patches.ts"))).PATCHES)
+      .then(() => this.takes.all(OFTEN))
+      .catch((e: unknown) => this.noteError(`sounds: ${String(e)}`));
+    const { ambience } = this.beds;
+    if (this.ctx === null && ambience !== null && isAir(ambience)) void this.air(ambience);
   }
 
   // -------------------------------------------------------------------------
@@ -422,7 +435,7 @@ export class AudioEngine {
   air(id: AirId): Promise<AudioBuffer | null> {
     let p = this.airs.get(id);
     this.airs.delete(id);
-    p ??= again(() => import("./airs.ts")).then((m) => m.drawAir((channels, length, rate) => new OfflineAudioContext(channels, length, rate), id)).catch((e: unknown) => {
+    p ??= again(() => import("./airs.ts")).then((m) => m.drawAir((channels, length, rate) => new OfflineAudioContext(channels, length, rate), id, spare)).catch((e: unknown) => {
       this.noteError(`${id}: ${String(e)}`);
       return null;
     });

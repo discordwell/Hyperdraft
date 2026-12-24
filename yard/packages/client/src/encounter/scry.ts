@@ -248,7 +248,9 @@ const PHONE_CARD = 84;
  * "THE LON" and "C O" beside an empty strip of the page.
  */
 function phoneScry(l: Pick<EncounterLayout, "stage" | "bottom">, shown: number, by: boolean): ScryGeometry {
-  const [pad, badge, gap, rowGap] = [8, 24, 8, 8];
+  const [pad, badge, gap, rowGap] = [10, 24, 8, 8];
+  /** Between the row and the tray. */
+  const aside = 12;
   // Its line is a tap tall, so its reset and DONE are (DESIGN 1.1 sizes; verify r1: DONE was 36).
   const head = 52;
   const apart = by ? 20 : 0;
@@ -256,7 +258,7 @@ function phoneScry(l: Pick<EncounterLayout, "stage" | "bottom">, shown: number, 
   const n = Math.max(1, shown);
   const side = 6;
   const wide = l.stage.w - 2 * side;
-  const fitW = (tray: number) => (wide - 2 * pad - tray - 16 - apart - (n + lead - 1) * gap) / (n + lead);
+  const fitW = (tray: number) => (wide - 2 * pad - tray - aside - apart - (n + lead - 1) * gap) / (n + lead);
   const trayFor = (cw: number) => Math.round(Math.max(84, Math.min(112, cw + 16)));
   const tray = trayFor(Math.min(PHONE_CARD, fitW(84)));
   const w = Math.floor(Math.min(PHONE_CARD, fitW(tray)));
@@ -265,7 +267,7 @@ function phoneScry(l: Pick<EncounterLayout, "stage" | "bottom">, shown: number, 
   const top = Math.min(l.stage.y + 8, foot - round - PHONE_CARD);
   const card = { w, h: Math.floor(foot - top - round) };
   const rowX = pad + lead * (w + gap) + apart;
-  const panelW = Math.min(wide, Math.max(640, rowX + pad + n * w + (n - 1) * gap + 16 + tray));
+  const panelW = Math.min(wide, Math.max(640, rowX + pad + n * w + (n - 1) * gap + aside + tray));
   const x = Math.round(l.stage.x + (l.stage.w - panelW) / 2);
   return { panel: { x, y: top, w: panelW, h: foot - top }, card, rows: 1, perRow: n, rowX, by: by ? { x: pad, y: pad + head + badge, w, h: card.h } : null, pad, head, badge, gap, rowGap, tray };
 }

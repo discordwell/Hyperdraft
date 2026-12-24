@@ -154,6 +154,9 @@ export function effectSentences(at: PartCtx, effect: Effect): string[] {
   return out;
 }
 
+/** For each of those sentences, whether a number in it is counted off something (ops.ts `Amount`), and so moves as you play. */
+export const countedSentences = (effect: Effect): boolean[] => groups(effect).map((g) => /"per":/.test(JSON.stringify(g.kind === "statuses" ? g.ops : g.op)));
+
 /**
  * What is left of an attack that will miss (rule 167), each operation with its part: "miss" once, where its first damage
  * stands, and the rest of what it does. A hit after that one, and what waits for a hit to defeat somebody, say nothing.

@@ -33,7 +33,10 @@ function play(n: number, sturdy: boolean, says: Set<string>): { readonly over: b
     const l = readSave(store, noir);
     if (l.kind !== "ok") throw new Error("no save");
     state = { ...l.envelope.state, run: { ...l.envelope.state.run, hp: 900, maxHp: 900 } };
-    s = Session.resume(noir, { ...l.envelope, state, rec: "off" }, store, null);
+    const env: Envelope = { ...l.envelope, state, rec: "off" };
+    // Saved as he now is, or his very first page would not be the one he comes back to.
+    store.setItem(SAVE_KEY, JSON.stringify(env));
+    s = Session.resume(noir, env, store, null);
   }
   const r = rand(n * 17 + 3);
   const seen = () => whole(s, store.getItem(SAVE_KEY)!);

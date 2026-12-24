@@ -6,7 +6,7 @@ const asked = {
   "cold-ignore": ["can I skip a lead"], "draw-many": ["do cards stay in my hand", "how many cards do I draw"], "energy-save": ["can I save energy"], "first-do": ["what do I do first"],
   "first-turn": ["do they attack on turn 1"], "fist-what": ["what is the fist"], "getup-why": ["why did he get up again"], "hard-what": ["what changes on hard"], "hp-back": ["how do I heal"],
   "intent-more": ["why did I lose more health than it said"], "justin-arrow": ["why is his number gray"], "lead-dots": ["what does the number on the calendar mean"],
-  lemon: ["what does the lemon mean"], "lose-keep": ["do I lose my deck when I die", "what happens when I die"], "money-how": ["how do I get money"], "need-everyone": ["do I have to kill everyone"],
+  "sour-look": ["what does the yellow plant mean"], "lose-keep": ["do I lose my deck when I die", "what happens when I die"], "money-how": ["how do I get money"], "need-everyone": ["do I have to kill everyone"],
   "paired-chain": ["what is the chain"], "play-cant": ["why can't I play this card"], "play-or-spend": ["what is the difference between play and spend"],
   "remove-how": ["how do I get rid of a bad card", "how do I remove a card"], "run-long": ["how long is a run"], "save-run": ["is my game saved"], "shop-sell": ["can I sell cards"],
   snowflake: ["what does the snowflake mean"], "spend-gone": ["is my card gone when I spend it"], "spend-how": ["how do I use a card's symbols"], "spend-two": ["why can't I spend more than 2 cards"],

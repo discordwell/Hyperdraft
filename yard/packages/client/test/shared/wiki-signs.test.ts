@@ -1,7 +1,7 @@
 // The questions the wiki answers about a sign on the screen or about the save (games/four-dollars/wiki/questions.ts), each
 // proved by what the client draws or keeps, and by what the engine then does; those about UNDO are wiki-undo.test.ts'. The
 // others are played by the game's own test (games/four-dollars/test/wiki-questions.test.ts), which reads the names given to
-// `proves` here: a question proved in neither place fails there. A drawing's words ("the lemon") hold for the drawing as it is: `drawn` keeps a piece of
+// `proves` here: a question proved in neither place fails there. A drawing's words ("the wilted plant") hold for the drawing as it is: `drawn` keeps a piece of
 // its path, so one drawn anew fails here until its question has been read again.
 
 import type { ReactElement } from "react";
@@ -76,8 +76,10 @@ function drawn(markup: string, name: SymbolName, piece: string): void {
   expect(SYMBOLS[name].svg, `${name} is still drawn as its question says`).toContain(piece);
   expect(markup, `${name} is on the screen`).toContain(piece);
 }
-const JOKER = "M5.6 14.6C5.6 10.2 5 7.6 3 7.8C3.8 3.2 9 2.2 12 7.2C15 2.2 20.2 3.2 21 7.8C19 7.6 18.4 10.2 18.4 14.6z";
-const LEMON = "M.6 14.2c1.2-.2 2-.9 2.6-2.2";
+/** The lens, the first of the four in it. */
+const FOUR = "M5.4 .8a4.7 4.7 0 1 0 0 9.4";
+/** The flower that hangs its head. */
+const WILTED = "M3.4 5.2C5.5 5.3 6.9 6.9 6.9 9";
 const SNOWFLAKE = "M12 1.6v20.8M9 3.4l3 3 3-3";
 
 // ---- a fight or a map on the page --------------------------------------------------------------------------------------------
@@ -115,7 +117,7 @@ const page = (store: Store, what: ReactElement): string => renderToStaticMarkup(
 
 describe("the questions the wiki answers about what is on the screen", () => {
   proves("wild-look", () => {
-    drawn(renderToStaticMarkup(createElement(Symbols, { symbols: ["wild"] })), "wild", JOKER);
+    drawn(renderToStaticMarkup(createElement(Symbols, { symbols: ["wild"] })), "wild", FOUR);
     // A Bathtub Gin's wild goes on the first step of every case that opens with one step for symbols, whichever it asks for.
     const gins = ["G1", "G2", "G3", "G4", "G5"];
     const asked = new Set<string>();
@@ -166,7 +168,7 @@ describe("the questions the wiki answers about what is on the screen", () => {
     const kinds = new Set(Object.values(noir.content.leads).map((l) => l.cold.cold));
     expect([...kinds].sort()).toEqual(["consequence", "sour", "vanish"]);
     expect(await cardOf(SORKIN, 7)).not.toContain("data-cold=");
-    drawn(await cardOf(SAL, 7), "sour", LEMON);
+    drawn(await cardOf(SAL, 7), "sour", WILTED);
     drawn(await cardOf(TAR, 7), "consequence", SNOWFLAKE);
   });
 
@@ -177,9 +179,9 @@ describe("the questions the wiki answers about what is on the screen", () => {
     expect(after(SORKIN).flags).toEqual(run({ at: "morning", day: 6 }, [open(MIDPOINT, 11)]).run.flags);
   });
 
-  proves("lemon", async () => {
-    drawn(await cardOf(SAL, 7), "sour", LEMON);
-    // His money and his relic as before, and so many cards fewer. Regressions: the lemon, the soured lead's sign and the
+  proves("sour-look", async () => {
+    drawn(await cardOf(SAL, 7), "sour", WILTED);
+    // His money and his relic as before, and so many cards fewer. Regressions: the sign of a lead that sours, the soured lead's sign and the
     // lead's days said it pays no card; then "3 cards, not 5", which was one off with a relic that changes the offer, and
     // "2 more days" for the one day it has on Hard (2026-12-24).
     const offers = (l: LeadView): number => l.pays[0]!.takes[0]!.slots.length;
@@ -194,7 +196,7 @@ describe("the questions the wiki answers about what is on the screen", () => {
     }));
     expect(new Set(seen.map(([whole]) => whole)).size).toBe(3);
     expect(seen.map(([, fewer]) => fewer)).toEqual(Array(6).fill(SOUR_FEWER));
-    // Whatever sours is a hard case's, so this holds for every lemon there is.
+    // Whatever sours is a hard case's, so this holds for every lead that sours.
     const sours = Object.values(noir.content.leads).filter((l) => l.cold.cold === "sour");
     expect(sours.length).toBeGreaterThan(5);
     expect(sours.every((l) => l.target.kind === "case" && noir.content.cases[l.target.case]!.tier === "elite")).toBe(true);
