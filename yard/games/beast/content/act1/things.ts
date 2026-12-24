@@ -99,7 +99,7 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   scp_939: { name: "SCP-939", role: "boss", nerve: 68, push: 23, cls: "keter", moves: [move("Follow Your Voice", "bite", 10), move("Come Closer", "bite", 10), move("Bite Down", "bite", 12)], each: EACH_LOUD },
   // SCP-2006, the act's third boss (2026-12-24): a card it has seen before frightens it half as much (mechanics/cage/foes/
   // scp_2006.ts), so it has less nerve than the other two. It hits every second turn alone, and says so the turn before.
-  scp_2006: { name: "SCP-2006", role: "boss", nerve: 52, push: 23, cls: "keter", moves: [winds("Gather Itself", 20), move("Drop the Sheet", "reach", 20)] },
+  scp_2006: { name: "SCP-2006", role: "boss", nerve: 60, push: 23, cls: "keter", moves: [winds("Gather Itself", 20), move("Drop the Sheet", "reach", 20)] },
 };
 
 /** A move's operations: its hit, if any, then the cage's word it says (a build is a call and hits nothing). */
