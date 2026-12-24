@@ -8,7 +8,7 @@ import { End } from './End';
 import { backWords, CallBack, Connect, drafterWords, guestWords, quietWords, Said } from './Guest';
 import { Intro } from './Intro';
 import { LessonSlip, Taught } from './Lesson';
-import { dealLesson } from './lesson';
+import { dealLesson } from './lesson-steps';
 import { Dressed, Plain, Waiting, useGameModule } from './LoadGame';
 import { Log, nameOf, standing, teller } from './Log';
 import { PACES, codeOf, endLesson, forget, introSeen, isLeft, keepPicked, leftMatches, lessonAt, markIntro, readPace, remember, writePace, type Pace } from './memory';

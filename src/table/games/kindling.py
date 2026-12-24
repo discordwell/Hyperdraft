@@ -198,6 +198,8 @@ def board(game: KindlingGame, seat: str) -> dict[str, Any]:
     you, foe = _half(st, me), _half(st, 1 - me)
     you["hand"] = [h[0] for h in st.sides[me].hand]
     turn = C.to_move(st)
+    if turn == (me, "main"):  # nobody is told of the other side's hand
+        you["can_lay"] = any(m.kind == "lay" for m in C.moves(st))
     cards: dict[str, Any] = {}
     seen: list[Card] = []
     usable = {(m.source, m.n) for m in C.moves(st) if m.kind == "power"} if turn == (me, "main") else set()

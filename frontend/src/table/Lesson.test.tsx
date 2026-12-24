@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Board, GameOnTable, Move, Page, Step } from './types';
 import DoorPage from './Door';
 import { Controls, Hand, Thing } from './kit';
-import { follow, type Lesson } from './lesson';
+import { follow, type Lesson } from './lesson-steps';
 import MatchPage from './Match';
 import { beginLesson, keepPicked } from './memory';
 import { defineGame, loadGame } from './module';

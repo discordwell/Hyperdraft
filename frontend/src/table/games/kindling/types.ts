@@ -92,6 +92,8 @@ export interface Side {
   hand?: string[];
   cards_to_feed?: number;
   can_step_back?: boolean;
+  /** Of your own, in your turn: a creature of the hand has room on the table. The lesson asks. */
+  can_lay?: boolean;
   lights_to_step_back?: number;
   lights_waiting?: Light[];
   [key: string]: unknown;
