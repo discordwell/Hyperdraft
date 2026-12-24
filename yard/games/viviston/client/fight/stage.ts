@@ -2276,7 +2276,7 @@ export class Stage {
     if (walled(v)) this.wall ??= new Niches();
     if (this.wall !== null) { const head = v.foes.find((f) => f.kind === HAS_WALL); const shakes = this.wall.draw(g, v, this.page, this.now, this.passed, this.o.calm, head !== undefined && rules.caught(v, head), head === undefined, this.entry?.rises(this.now)); if (shakes > 0) this.jolt(shakes); this.wall.leaves(t, this.page, 1); }
     const slab = standing.find((f) => f.kind === HANGS), hung = slab === undefined ? null : this.p(slab.id), back = this.o.her.under(this.w * 0.475)?.y ?? this.sky.foot + 90 * this.k, shaken = slab === undefined ? hung : this.jitter(slab.id);
-    this.slabs.draw(g, slab, hung === null ? null : { x: hung.x + (shaken?.x ?? 0), y: hung.y + (shaken?.y ?? 0) }, this.sky, back, this.now, this.o.calm, { alpha: slab !== undefined && about !== null && !about.has(slab.id) ? 0.7 : 1, comes: this.entry?.drawn(this.now) ?? null });
+    if (this.slabs.draw(g, slab, hung === null ? null : { x: hung.x + (shaken?.x ?? 0), y: hung.y + (shaken?.y ?? 0) }, this.sky, back, this.now, this.o.calm, { alpha: slab !== undefined && about !== null && !about.has(slab.id) ? 0.7 : 1, comes: this.entry?.drawn(this.now) ?? null }) && slab !== undefined) this.voice({ t: "sinks", id: slab.id, n: until(slab) });
     this.lates(t, v); this.ships(v, standing, lands, about);
     const weapons = (): void => {
       this.strikes.draw(g, this.now, this.o.calm ? 0 : this.now, (id) => this.p(id), this.astray, z, (id) => (about !== null && !about.has(id) ? 0.45 : 1), (id) => metalOf(foeOf(v, id)?.kind ?? "picket"));

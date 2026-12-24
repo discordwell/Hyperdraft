@@ -38,7 +38,7 @@ type Piece = { readonly cell: number; readonly x: number; readonly y: number; re
 export class Blocks {
   private art: HTMLImageElement | null = null;
   /** How near it is, 0 on the first turn to 1 on the last; and the step it is just making. */
-  private near: number | null = null; private step: { readonly from: number; readonly to: number; readonly t: number } | null = null;
+  private near: number | null = null; private step: { readonly from: number; readonly to: number; readonly t: number } | null = null; private sets = false;
   /** Since when it falls, and since when what is left of it drifts off. */
   private fell: number | null = null; private apart: { readonly t: number; readonly all: readonly Piece[]; readonly on: number | null } | null = null;
   /** When each block came loose. */
@@ -48,6 +48,7 @@ export class Blocks {
   /** Seen by the turn that begins: one step nearer. */
   private steps(f: Foe, now: number, calm: boolean): number {
     const to = 1 - left(f) / WAITS, is = this.near;
+    this.sets = is !== null && to > (this.step?.to ?? is);
     if (is === null || calm) { this.step = null; return (this.near = to); }
     if (to !== (this.step?.to ?? is)) this.step = { from: is, to, t: now };
     if (this.step === null) return is;
@@ -79,10 +80,10 @@ export class Blocks {
     const im = this.art; if (im === null) return; const row = Math.floor(cell / COLS), col = cell % COLS, w = im.naturalWidth / COLS, h = im.naturalHeight / ROWS, s = k * (CELL.w + CELL.left + CELL.right) / w;
     g.drawImage(im, col * w, row * h, w, h, x - CELL.left * k, y - CELL.top * k, w * s, h * s);
   }
-  /** `at`: its middle, as it hangs and shakes there; `back`: how high the line of her back is there. */
-  draw(g: CanvasRenderingContext2D, f: Foe | undefined, at: Spot | null, room: Room, back: number, now: number, calm: boolean, how: { readonly alpha: number; readonly comes: Drawn | null }): void {
+  /** `at`: its middle, as it hangs and shakes there; `back`: how high the line of her back is there. True: with this picture it sets out one step nearer. */
+  draw(g: CanvasRenderingContext2D, f: Foe | undefined, at: Spot | null, room: Room, back: number, now: number, calm: boolean, how: { readonly alpha: number; readonly comes: Drawn | null }): boolean {
     if (this.apart !== null) this.scatters(g, now, calm);
-    if (f === undefined || at === null) return;
+    if (f === undefined || at === null) return false;
     const near = this.steps(f, now, calm), { k } = this.lies(room), w = CELL.w * k, h = CELL.h * k, x0 = at.x - (COLS * w) / 2, y0 = at.y - (ROWS * h) / 2 + this.down(now) * Math.max(0, back - room.foot + 0.12 * h), { line, joints, stone } = how.comes ?? WHOLE, gone = loose(f), there = new Set(this.there(f));
     if (gone < this.went.size) this.went.clear(); for (let n = this.went.size; n < gone; n++) this.went.set(n, now);
     g.save(); g.globalAlpha = how.alpha * stone;
@@ -105,7 +106,7 @@ export class Blocks {
     // Before it lets go, and as it falls, all of its joints are lit.
     const all = Math.max(joints, near >= 1 && this.step === null ? 0.35 : 0, this.fell === null ? 0 : 1); if (all > 0) { g.globalAlpha = how.alpha; for (const cell of there) this.joint(g, x0 + (cell % COLS) * w, y0 + Math.floor(cell / COLS) * h, w, h, 1, k, 0.7 * all); }
     if (line > 0) { const wide = COLS * w * line; g.globalAlpha = how.alpha; g.strokeStyle = `rgba(${GOLD},.95)`; g.lineWidth = Math.max(1.5, 2.4 * k); g.shadowColor = `rgba(${GOLD},.9)`; g.shadowBlur = 16 * k; g.beginPath(); g.moveTo(at.x - wide / 2, y0 + ROWS * h); g.lineTo(at.x + wide / 2, y0 + ROWS * h); g.stroke(); }
-    g.restore();
+    g.restore(); return this.sets;
   }
   /** Round a block, from its lower corner on: so much of it, 0 to 1. */
   private joint(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, how: number, k: number, strong = 1): void {
