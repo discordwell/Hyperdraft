@@ -47,6 +47,9 @@ export const knockedAt = (leaf: number, harm: number, t: number): readonly numbe
   const u = t / knocksFor(harm), deep = 0.075 + 0.0085 * Math.min(20, harm), IN = 0.08, way = u <= 0 || u >= 1 ? 0 : u < IN ? Math.sin((Math.PI / 2) * (u / IN)) : Math.exp(-4.4 * (u - IN)) * Math.cos(8 * (u - IN)) * (1 - smooth((u - 0.8) / 0.2));
   return all(true, (i) => (i === leaf ? deep * way : /* the other one over the same bay */ i === (leaf ^ 1) ? 0.4 * deep * way : 0));
 };
+/** The two leaves over a bay rise for what she swallows and fall shut behind it, while all the others lie: `t` seconds after they began, and it is inside after `lead` (asked for so, 2026-12-24). Added to how far they are shut. */
+export const GULPS = 1.4;
+export const gulpedAt = (leaf: number, t: number, lead: number): readonly number[] => { const u = t / lead, out = -0.94 * smooth((u - 0.1) / 0.32) * (1 - smooth((u - 1) / 0.28) ** 2); return all(true, (i) => (i === leaf || i === (leaf ^ 1) ? out : 0)); };
 /** So long after the leaves beside it stand an arm over her back comes up, and it takes so long. */
 const COMES = { after: 0.1, runs: 0.42 } as const;
 /** How far an arm that stands there has come up, `t` seconds after they began to rise: not at all as long as a leaf beside it is on its way. */

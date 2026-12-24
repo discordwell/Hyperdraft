@@ -34,6 +34,7 @@ const SOON: Readonly<Record<string, readonly [its: string, until: string]>> = {
   cargoVise: ['cargo-vise', 'jaw'],
   inTow: ['in-tow', 'pair-line'],
   deadAhead: ['arm-dead-ahead', 'arm-locking-tendon'], falseRib: ['arm-false-rib', 'arm-training-fibre'],
+  softSpot: ['arm-thin-skin', 'arm-callus'], gullet: ['arm-gullet', 'arm-feeding-palm'],
   pileUp: ['pile-up', 'wound-plug'], convoyLine: ['convoy-line', 'pair-line'], burningGlass: ['burning-glass', 'reprisal'],
 };
 /**

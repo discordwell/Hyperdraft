@@ -326,6 +326,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   bleeds?(c: C, a: W, n: N, b: number, rib: number): number;
   /** What comes off a wound. For a part: a wound it holds. `by`: "hands" for the squeeze, "part" for anybody's words. */
   closes?(c: C, a: W, n: N, x: number, rib: number, by: "hands" | "part"): number;
+  /** A blunt blow of `x` has got through to her: so much of a wound opens there in its place, and it takes no blood. The first hand that answers more than 0 does it, so two of them do it once. Asked for the page as well: it changes nothing (`bruised` acts). */
+  bruises?(c: C, a: Hand, n: N, x: number, rib: number, by: string): number;
   /** What a hit that reaches her opens. */
   wounds?(c: C, a: W, n: N, x: number, rib: number, by: string): number;
   /** Grip it loses at the end of the turn: 1, or 0 while a hand holds it. Less than 0: it gains. */
@@ -424,6 +426,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   /** Any wound closed. `held`: a hand was on it. */
   anyClosed?(c: C, a: W, n: N, rib: number, was: number, held: boolean): void;
   wounded?(c: C, a: W, n: N, rib: number, x: number, by: string): void;
+  /** It has made a wound of `x` of a blunt blow (`bruises`), and that wound is open. */
+  bruised?(c: C, a: Hand, n: N, x: number, rib: number, by: string): void;
   /** Her wounds got smaller by `x` this turn, by hands and by parts: once, after the squeeze and before they bleed. */
   mended?(c: C, a: W, n: N, x: number): void;
   /** She lost blood. */
@@ -658,6 +662,8 @@ export interface C {
   openWounds(): readonly number[];
   /** A rib with no wound and nothing in front of it, then one with no wound; null when there is none. */
   bareRib(): number | null;
+  /** Her bays that hold no container and no wreck, and have a cubicle for one. What a hand has out of there leaves its bay empty. */
+  emptyBays(): readonly number[];
   /** What drifts. */
   adrift(): readonly SeenThing[];
   /** What every wound would bleed now, added up. */
@@ -710,6 +716,8 @@ export interface C {
   enter(kind: string): SeenFoe | undefined;
   /** It goes off, with what it has. No wreck. */
   leave(f: SeenFoe): void;
+  /** This hand puts it into the bay it stands before: it is gone, with no wreck, and what it had taken drifts. */
+  swallow(a: Hand, f: SeenFoe): void;
   /** Whoever is still to come, by its slot, is there with the how manieth turn from now. */
   comesIn(slot: number, turns: number, harder?: number): void;
   /** It takes this thing, out of a hand too, or off her back. */
@@ -810,6 +818,8 @@ export interface C {
   stand(x: SeenThing, rib: number | null, ends?: number): void;
   /** It stands in a cubicle again, its own if that is free. There, a wreck counts as held when the fight ends. With no cubicle free nothing happens, and the answer is false. */
   stow(x: SeenThing): boolean;
+  /** A new container in every free cubicle of this bay. */
+  fills(rib: number): void;
   /** Its hands throw it up: it comes down on this rib or this foe as the turn ends, or `later` ends of turns after. */
   loft(x: SeenThing, on: number | string, later?: number): void;
   /** It carries this hand's words from now on. */
