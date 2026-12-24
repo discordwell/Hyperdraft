@@ -3,7 +3,7 @@
 // where it stands there.
 
 import { TITLE_PHONE } from "../shared/layout/run-phone.ts";
-import { FIRST, frontCss } from "./front.ts";
+import { ROW, frontCss } from "./front.ts";
 
 export const PAGE_CSS = `.run-screen { position: absolute; inset: 0; background: var(--ink); color: var(--paper); }`;
 
@@ -14,7 +14,7 @@ export const WORDS_CSS = `.kicker { font-family: var(--font-display); text-trans
 .spot-fill { background: var(--spot); color: var(--on-spot); }`;
 
 export const TITLE_CSS = `/* The title at a desk (TitlePage.tsx): its words on the picture itself, in the dark at its left. \`--k\`: how large they are
-   on this page against 1728 by 934. Every row's letters begin under the name's, the yellow bar's a little inside it. */
+   on this page against 1728 by 934. Every row begins under the name, its letters a little inside it. */
 ${frontCss((n) => `calc(${n}px * var(--k))`)}
 .front-room { position: absolute; left: 0; top: calc(470px * var(--k)); bottom: calc(60px * var(--k)); width: calc(700px * var(--k)); }
 .front-side { position: absolute; inset: 0; }
@@ -27,26 +27,33 @@ ${frontCss((n) => `calc(${n}px * var(--k))`)}
 .front-menu > .tellers-ask { font-size: max(15px, calc(17px * var(--k))); }
 .front-menu > .folder { padding-block: calc(4px * var(--k)) calc(12px * var(--k)); }
 .front-small { gap: calc(16px * var(--k)); }
+/* Each of the choices is a whole row as wide as the lit one, dark where it is not lit, and a yellow bar slides over it under
+   the pointer; the small row under them is bare letters (the lead's look at the desk, 2026-12-24: as bare words of WIKI's
+   size REGULAR and HARD did not look like what the page is for). */
 button.front-choice, a.front-choice {
   position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: calc(24px * var(--k)); text-align: left; text-decoration: none; white-space: nowrap;
-  min-height: calc(50px * var(--k)); min-width: 0; padding: 0 calc(14px * var(--k)); margin-left: calc(-14px * var(--k)); border: 0; border-radius: 0; background: none; color: var(--paper);
-  font-family: var(--font-display); font-size: calc(33px * var(--k)); letter-spacing: var(--track-display); text-transform: uppercase; line-height: 1;
+  width: calc(${ROW.wide}px * var(--k)); min-height: calc(${ROW.high}px * var(--k)); min-width: 0; padding: 0 calc(20px * var(--k)); border: 0; border-radius: 0;
+  background: color-mix(in srgb, var(--ink) 80%, transparent); box-shadow: inset 0 0 0 var(--stroke-hair) var(--line); color: var(--paper);
+  font-family: var(--font-display); font-size: calc(42px * var(--k)); letter-spacing: var(--track-display); text-transform: uppercase; line-height: 1;
 }
-.front-choice[data-small] { font-size: max(17px, calc(26px * var(--k))); min-height: calc(40px * var(--k)); }
-.front-small .front-choice + .front-choice { margin-left: 0; }
-.front-choice[data-first] { width: calc(${FIRST.wide}px * var(--k)); min-height: calc(${FIRST.high}px * var(--k)); padding: 0 calc(20px * var(--k)); margin-left: 0; font-size: calc(42px * var(--k)); background: var(--spot); color: var(--on-spot); --cut: var(--spot); }
+.front-choice[data-first] { background: var(--spot); box-shadow: none; color: var(--on-spot); --cut: var(--spot); }
+.front-menu > .front-choice[data-control="continue"] { min-height: calc(74px * var(--k)); font-size: calc(48px * var(--k)); }
+.front-choice[data-small] { width: auto; min-height: calc(40px * var(--k)); padding: 0 calc(14px * var(--k)); background: none; box-shadow: none; font-size: max(17px, calc(26px * var(--k))); }
+.front-menu > .front-choice[data-small], .front-small > .front-choice:first-child { margin-left: calc(-14px * var(--k)); }
 .front-choice:not([data-first])::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--spot); transform: translateX(-101%); transition: transform calc(90ms * var(--pace)) var(--ease-out); }
 .front-choice:not([data-first]) { transition: color calc(90ms * var(--pace)) linear, translate calc(90ms * var(--pace)) var(--ease-out); }
 .front-choice:not([data-first]):is(:hover, :focus-visible) { color: var(--on-spot); filter: none; }
 .front-choice:not([data-first]):is(:hover, :focus-visible)::before { transform: none; }
+/* One yellow bar at a time: while the pointer or the keys are on another, the lit one waits in the dark. */
+.front-menu:has(> .front-choice:not([data-first], [data-small], [data-asks]):is(:hover, :focus-visible)) > .front-choice[data-first] { background: color-mix(in srgb, var(--ink) 80%, transparent); box-shadow: inset 0 0 0 var(--stroke-hair) var(--line); color: var(--paper); }
 .front .front-choice:hover { outline: none; }
 /* REGULAR or HARD turned into the question: a slip of paper slides in over it, in the same place and no larger. */
 .front-choice::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--paper); transform: translateX(-101%); }
 .front-choice[data-asks]::after { transform: none; transition: transform calc(120ms * var(--pace)) var(--ease-out); }
 .front-choice[data-asks], .front-choice[data-asks]:is(:hover, :focus-visible) { color: var(--on-paper); }
 .front-asks { display: flex; flex-direction: column; justify-content: center; gap: 2px; white-space: nowrap; line-height: 1; }
-.front-choice .front-asks { font-size: calc(27px * var(--k)); }
-.front-asks > span { font-family: var(--font-body); font-size: max(13px, calc(16px * var(--k, 1))); letter-spacing: normal; text-transform: none; }
+.front-choice .front-asks { font-size: calc(30px * var(--k)); }
+.front-asks > span { font-family: var(--font-body); font-size: max(13px, calc(18px * var(--k, 1))); letter-spacing: normal; text-transform: none; }
 .front-asked { background: var(--paper); color: var(--on-paper); border-color: var(--paper); }
 [data-form="phone"] .front-asks { gap: 1px; font-size: var(--fs-lg); }
 [data-form="phone"] .front-asks > span { font-size: 12.5px; }

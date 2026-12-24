@@ -16,7 +16,8 @@ import { words } from "../shared/theme/symbols.ts";
 import { Symbols } from "../shared/ui/Glyph.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { cardName, cardWords } from "../shared/ui/card/words.ts";
+import { Plus } from "../shared/ui/card/Name.tsx";
+import { cardName, cardWords, plusOf } from "../shared/ui/card/words.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { PHONE } from "../shared/layout/phone.ts";
 import { liftToSpend } from "./drag.ts";
@@ -51,7 +52,7 @@ function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonl
       aria-pressed={spends ? lifted : undefined}
       aria-label={spends ? `Lift ${name} from the window` : `${name}, seen ${i === 0 ? "on top" : `${i + 1} down`}`}
       {...(spends ? { "data-spend": uid, onClick: lift } : {})}
-      style={{ ...pad.style, display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${4 * u}px`, borderRadius: 4, background: "var(--card)", color: "var(--on-card)", border: `1.5px ${staged ? "dashed" : "solid"} var(--card-frame)`, opacity: staged ? 0.6 : 1, ...(lifted ? { outline: "var(--stroke-heavy) solid var(--spot)" } : {}) }}
+      style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${f !== null && plusOf(f) !== "" ? 13 : 4 * u}px 0 ${4 * u}px`, borderRadius: 4, background: "var(--card)", color: "var(--on-card)", border: `1.5px ${staged ? "dashed" : "solid"} var(--card-frame)`, opacity: staged ? 0.6 : 1, ...(lifted ? { outline: "var(--stroke-heavy) solid var(--spot)" } : {}) }}
     >
       <span className="display" style={{ fontSize: Math.max(12, 18 * u), lineHeight: 1, minWidth: 10 }}>
         {f?.cost ?? "✕"}
@@ -62,6 +63,7 @@ function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonl
           <Sym name="spend" size={Math.max(12, 16 * u)} />
         </button>
       )}
+      {f !== null && <Plus face={f} corner />}
       {pad.node}
     </span>
   );

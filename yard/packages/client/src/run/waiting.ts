@@ -5,7 +5,7 @@
 import { COVER_WIDE, TITLE_AUGIE, TITLE_SHAPE } from "../shared/layout/title-picture.ts";
 import { phoneTitleMenu, TITLE_PHONE } from "../shared/layout/run-phone.ts";
 import { skin } from "../shared/theme/skin.ts";
-import { FIRST, frontCss, shade } from "./front.ts";
+import { ROW, frontCss, shade } from "./front.ts";
 import { TITLE_TINY } from "./title-still.gen.ts";
 
 const name = skin.title.name;
@@ -21,7 +21,7 @@ const css = `
 ${frontCss((n) => `calc(${n} * var(--u))`)}
 .front-name h1 { margin-top: 0; margin-bottom: 0; font-family: "League Gothic", Impact, sans-serif; font-weight: 400; letter-spacing: ${skin.trackDisplay}; text-transform: uppercase; }
 .front-name { padding-top: calc(48 * var(--u)); }
-[data-loading] { position: absolute; left: calc(64 * var(--u)); bottom: calc(${FIRST_UP} * var(--u)); width: calc(${FIRST.wide} * var(--u)); height: calc(${FIRST.high} * var(--u)); overflow: hidden; background: color-mix(in srgb, ${light} 16%, transparent); }
+[data-loading] { position: absolute; left: calc(64 * var(--u)); bottom: calc(${FIRST_UP} * var(--u)); width: calc(${ROW.wide} * var(--u)); height: calc(${ROW.high} * var(--u)); overflow: hidden; background: color-mix(in srgb, ${light} 16%, transparent); }
 [data-loading] i { display: block; width: 40%; height: 100%; background: color-mix(in srgb, ${light} 34%, transparent); animation: waits 1.3s ease-in-out infinite alternate; }
 @keyframes waits { to { transform: translateX(150%); } }
 @media (prefers-reduced-motion: reduce) { [data-loading] i { animation-duration: 6s; } }
