@@ -415,7 +415,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     thing: "pot",
     sign: (h, at) => {
       const heat = at === null ? heatOf(0, h) : at.now.n;
-      return heat === 0 ? figure(null, [], { rests: true }) : figure(`${heat}+`, [wordsOnly(strikes(heat)), ...(splash(heat) === 0 ? [] : [costs(splash(heat))])]);
+      return heat === 0 ? figure(null, [], { rests: true }) : figure(`${heat}+`, [strikes(heat), ...(splash(heat) === 0 ? [] : [costs(splash(heat))]), { does: "grows", n: `${heat + POT.grows[+h]!}` }]);
     },
     pays: [],
     allFight: true,

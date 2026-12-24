@@ -156,11 +156,11 @@ export const showsTricks = (s: Pick<ReturnType<typeof sumOf>, "points" | "times"
  * stood alone in the middle of the wall, and after a landing the sum that was, for as long as the page took to draw.
  */
 export const noSum = (v: Pick<LineView, "cards" | "points">): boolean => v.cards.length === 0 && v.points.tricks === 0;
-/** The line's sum in words, as the bar writes it, and what it lands for where every foe would take the same: "9 ×2.33 +4 = 25". */
-export function sumWords(v: Pick<LineView, "times" | "points" | "lands">): string {
+/** The line's sum in words, as the bar writes it, and what it lands for where every foe would take the same, or nobody can be landed on: "9 ×2.33 +4 = 25". */
+export function sumWords(v: Pick<LineView, "times" | "points" | "lands" | "comes">): string {
   const s = sumOf(v);
   const written = !showsTricks(s) ? figure(s.plain) : `${figure(s.points)}${s.times === 1 ? "" : ` ×${figure(s.times)}`}${s.plain > 0 ? ` +${figure(s.plain)}` : ""}`;
-  const deals = [...new Set(v.lands.map((l) => l.landing.deals))];
+  const deals = v.lands.length === 0 && v.comes !== null ? [v.comes.deals] : [...new Set(v.lands.map((l) => l.landing.deals))];
   return deals.length !== 1 || String(deals[0]) === written ? written : `${written} = ${whole(deals[0]!)}`;
 }
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */

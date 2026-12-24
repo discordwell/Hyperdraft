@@ -175,7 +175,7 @@ export const hints: Hints = {
     lord_right: "Keep Shell for the turn after the leg has come down. It and the Lord of the Left Seam then hit you three times each.",
     lord_nape: "Hit the other two first, because this one cannot fall before the leg has come down once.",
     kings_leg: "On the turn it comes down, make no hit harder than the hardest blow the Lords show. Then it lands on one of them.",
-    kings_tongue: "It shows this turn's order and the next one, so plan a turn ahead. Put on Shell the turn before nobody may, and moult the turn before nobody may do that.",
+    kings_tongue: "Each order holds for two turns, so from the second turn on there are always two. The guards come only once a turn. If you have to break one, do it first and with Shell on, and after that do all you like.",
     dowager_1: "When it climbs out, break the empty one in front of it in the same turn, with small hits. Then use your biggest hits on the Dowager, because it is Cracked.",
     dowager_2: "Do the same again when this one climbs out. Break the empty one first and it gets no Shell and stays Cracked.",
     dowager_3: `This one cannot fall before it has struck you once. That is ${hits("dowager_3", "stick")} in all, in the turn after it has climbed out, so have Shell for it before you break the one before. If you moult in the turn it climbs out, it comes for you at once instead, for ${hits("dowager_3", "lunge")}.`,

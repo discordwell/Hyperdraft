@@ -10,7 +10,7 @@ import { soot } from './materials.ts';
 const POT = { mouth: .372, bottom: .335, high: .4, thick: .02, lip: .03, at: [-.135, 2.135, -.035], tips: [13, 0, 5] } as const;
 /** Its two ears stand out so far, and are of wire so thick. */
 const EAR = { r: .085, wire: .024, low: .17 } as const;
-const IRON = 0x6d7886;
+const IRON = 0xc8b89a;
 
 /** Hung on `body`'s head, where it has one. */
 export function wearsPot(body: T.Object3D): void {
@@ -21,7 +21,7 @@ export function wearsPot(body: T.Object3D): void {
   const wall: [number, number][] = [[0, high], [bottom-round, high], [bottom-round*.35, high-round*.18], [bottom, high-round], [mouth-.012, lip*1.6], [mouth+lip*.7, lip*1.3], [mouth+lip, lip*.5], [mouth+lip*.7, -lip*.1], [mouth, 0], [mouth-thick, lip], [bottom-thick, high-round], [0, high-thick]];
   const grain = soot().clone();
   grain.repeat.set(3, 1.4);
-  const iron = new T.MeshStandardMaterial({ color: IRON, metalness: .55, roughness: .62, map: grain, roughnessMap: grain, bumpMap: grain, bumpScale: 1.6, side: T.DoubleSide });
+  const iron = new T.MeshStandardMaterial({ color: IRON, metalness: .5, roughness: .55, map: grain, roughnessMap: grain, bumpMap: grain, bumpScale: 1.6, side: T.DoubleSide });
   const pot = new T.Group(), part = (shape: T.BufferGeometry): T.Mesh => {
     const mesh = new T.Mesh(shape, iron);
     // What stands on him is no cloth of his, and takes no dye (the shell's cinema/figure/copy.ts, by its name).

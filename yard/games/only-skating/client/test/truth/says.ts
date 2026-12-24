@@ -6,6 +6,7 @@
 import type { CardUid, EnemyId, Game, GameEvent, GameState, LogEntry } from "../../../../../packages/core/src/index.ts";
 import { endTurnPlan, legalActions, legalAction, step } from "../../../../../packages/core/src/index.ts";
 import { FOE_EV } from "../../../mechanics/line/foes.ts";
+import { CAUGHT } from "../../../mechanics/line/observe.ts";
 import type { EndPrice, Landing, LandPrice, LineView, SpotDone, ThingPrice } from "../../../mechanics/types.ts";
 import { KINDS, LINE, LINE_EV } from "../../../mechanics/types.ts";
 import { rideLine } from "../../bill-words.ts";
@@ -113,6 +114,14 @@ function seen(where: string, x: string, names: readonly string[], read: boolean)
   forms.set(f, { ...at, n: at.n + 1, read: at.read || read });
 }
 
+/** A sentence that names a hurt of hers. */
+const HURTS = /you lose \d+ (?:more )?health|(?:hits?|bites) you|lands on you/;
+/** Bail Money has caught her this turn: her end of it, and their turn after it, take no health of her. */
+function spared(kind: string, x: string, d: Did, out: Out): void {
+  const lost = d.evs.flatMap((y) => (y.at !== "start" && y.e.e === "hp" && y.e.unit.unit === "player" && y.e.delta < 0 ? [-y.e.delta] : []));
+  if (lost.length > 0) out(`${kind}/caught`, `"${x}", and she lost ${lost}`);
+}
+
 // ---- the ends of the turn ---------------------------------------------------------------------------------------------------
 
 type Look = { readonly g: Game; readonly s: GameState; readonly o: SkateObs; readonly line: LineView; readonly mech: FightMech; readonly out: Out };
@@ -216,7 +225,10 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
   for (const x of sentences(e.words)) {
     let m: RegExpExecArray | null, read = true;
     const uids = (name: string): number[] => (o.screen.view === "encounter" ? o.screen.enemies.filter((f) => f.name.toLowerCase() === name.toLowerCase()).map((f) => f.uid as number) : []);
-    if (heads && (/^[\d"(×+ ]/.test(x) || /^(Sand|The mark) takes /.test(x))) read = true;
+    if (x === CAUGHT) spared("land", x, d, out);
+    // What would have hurt her is told, and the last word on it is that nothing does.
+    else if (p.words.endsWith(CAUGHT) && HURTS.test(x)) read = true;
+    else if (heads && (/^[\d"(×+ ]/.test(x) || /^(Sand|The mark) takes /.test(x))) read = true;
     else if ((m = /^(.+) stands at (\d+)\.$/.exec(x)) !== null) {
       // Where what comes first has felled him, the landing is on the next one, and that one is named.
       if (foe !== null && hp.get(foe) !== Number(m[2]) && !(felled.has(foe) && [...hp.values()].includes(Number(m[2]))) && !won && !dead) out("land/stands-at", `"${x}", and he stood at ${hp.get(foe)}`);
@@ -319,11 +331,14 @@ function landSays({ g, s, out, o }: Look, e: End, p: LandPrice | ThingPrice, d: 
   // What it takes off each of them that still stands: what his bar then says.
 }
 
+/** Lines of the log that only tell of something, and hit nobody. */
+const TOLD_ONLY: ReadonlySet<string> = new Set([LINE_EV.fired, LINE_EV.stopped, LINE_EV.fixed, LINE_EV.spotLost, FOE_EV.paid]);
+
 /** What those who have just stepped in hit her for there and then: before the place, or anybody in it, does something of its own. */
 function afterWave(d: Did): number {
   const at = d.evs.findIndex((x) => x.e.e === "waveIn"), on = d.evs.slice(at + 1);
   // What hits her before any of them has fallen, or anybody more comes in.
-  const ends = on.findIndex((x) => x.act !== null || x.at !== d.evs[at]?.at || x.e.e === "defeated" || x.e.e === "waveIn" || (x.e.e === "mech" && x.e.by === LINE && x.e.ev !== LINE_EV.fired && x.e.ev !== LINE_EV.stopped && x.e.ev !== FOE_EV.paid));
+  const ends = on.findIndex((x) => x.act !== null || x.at !== d.evs[at]?.at || x.e.e === "defeated" || x.e.e === "waveIn" || (x.e.e === "mech" && x.e.by === LINE && !TOLD_ONLY.has(x.e.ev)));
   return at < 0 ? 0 : sum((ends < 0 ? on : on.slice(0, ends)).flatMap((x) => (x.e.e === "hit" && x.e.target.unit === "player" ? [x.e.amount] : [])));
 }
 
@@ -385,7 +400,9 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
   }
   for (const x of sentences(p.words)) {
     let m: RegExpExecArray | null, read = true;
-    if (/^Ride on: /.test(x)) {
+    if (x === CAUGHT) spared("ride", x, d, out);
+    else if (p.words.includes(CAUGHT) && HURTS.test(x)) read = true;
+    else if (/^Ride on: /.test(x)) {
       if ((m = /and (\d+) energy next turn/.exec(x)) !== null && now !== null && now.player.energy !== Number(m[1])) out("ride/energy", `"${x}", and she has ${now.player.energy}`);
       if ((m = /and spend (\d+) Grip/.exec(x)) !== null && Number(m[1]) !== line(d, LINE_EV.grip, "start").length) out("ride/spends", `"${x}", and ${line(d, LINE_EV.grip, "start").length} went`);
       if ((m = /wipe out: (\d+) more/.exec(x)) !== null && Number(m[1]) !== fallsOf(d)) out("ride/falls", `"${x}", and it was ${line(d, LINE_EV.wipedOut).map((y) => y.n)}`);
@@ -421,7 +438,7 @@ function rideSays({ g, s, out, o, line: v }: Look, e: End, p: EndPrice, d: Did):
       if (sum(line(d, FOE_EV.torn).map((y) => y.n)) !== Number(m[1])) out("ride/torn", `"${x}"`);
     } else if ((m = /^The line loses (.+)\.$/.exec(x)) !== null) read = true;
     else if (/^Last Rail keeps your Block\.$/.test(x)) {
-      const over = d.evs.findIndex((y) => y.at === "start"), fell = d.evs.slice(Math.max(0, over)).some((y) => y.e.e === "block" && y.e.unit.unit === "player" && y.e.delta < 0 && y.e.after === 0);
+      const over = d.evs.findIndex((y) => y.at === "start"), after = d.evs.slice(Math.max(0, over)).map((y) => y.e), fell = after.some((e, i) => e.e === "block" && e.unit.unit === "player" && e.delta < 0 && e.after === 0 && after[i - 1]?.e !== "hit");
       if (fell && !won) out("ride/keeps-block", `"${x}", and it fell`);
     } else if ((m = /^Dead Hang: (?:(\d+) more hanging, )?(\d+) (?:in all|hanging)\.$/.exec(x)) !== null) {
       if (after !== null && Number(m[2]) !== after.held && !won) out("ride/dead-hang", `"${x}", and ${after.held} hangs`);
@@ -575,7 +592,8 @@ export function cardHolds(l: Look, key: string, answer: (n: number) => number): 
   const stay = Object.keys(then.costs).filter((uid) => comes.costs[uid] !== undefined && l.o.screen.view === "encounter" && l.o.screen.hand.some((h) => String(h.uid) === uid));
   // The kinds that shine for it have their four or lead a ride once it is played, or have landed with it.
   const landed = new Set(line(d, LINE_EV.ultimate).map((y) => KINDS[y.n])), is = mechOf(engine.observe(to))?.line;
-  for (const k of then.leaps) if (!landed.has(k) && is?.stars.includes(k) !== true && is?.lead !== k) l.out("held/leaps", `${name}: ${k} is said to come to its four, and the bar is ${JSON.stringify(is?.bar)}`);
+  // (A card that asks something lands it once it has its answer.)
+  if ((encOf(d.to)?.pending ?? null) === null) for (const k of then.leaps) if (!landed.has(k) && is?.stars.includes(k) !== true && is?.lead !== k) l.out("held/leaps", `${name}: ${k} is said to come to its four, and the bar is ${JSON.stringify(is?.bar)}`);
   const { leaps, ...numbers } = then;
   // A trick lights up for going back on her draw pile only where a landing would not put it there without this card.
   const sooner = new Set(Object.values(numbersOf(l.o)?.ends ?? {}).flatMap((e) => (typeof e === "object" ? Object.keys(e.back) : [])));
