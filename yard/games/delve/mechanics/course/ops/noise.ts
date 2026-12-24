@@ -11,15 +11,17 @@
 //     lowers the fight's noise by `n` (noise/index.ts `workNoise`, rule noise.hush), so the course writes no noise;
 //   - `braceDoor` (Brace the Door, 2026-12-22): Guard for the foes standing, and who this Work wakes, or who waited here,
 //     comes in a turn later: the noise holds the one who waited at once (`holdsDoor`), and at the course's `barred` the
-//     other as the Work ends.
+//     other as the Work ends;
+//   - `bone` (Throw It a Bone, 2026-12-24): the noise wakes who sleeps here, or turns who is up (`throwsBone`); where his hits
+//     go then is asked as each comes (course/index.ts `beforeBlock`).
 
 import type { EncSim } from "../../../../../packages/core/src/index.ts";
 import { emitMech } from "../../../../../packages/core/src/index.ts";
 import type { About } from "../../types.ts";
 import { COURSE } from "../../types.ts";
-import { holdsDoor, marksOf } from "../../noise/index.ts";
+import { holdsDoor, marksOf, throwsBone } from "../../noise/index.ts";
 import { NOISE_TUNING, noiseNumber } from "../../noise/tuning.ts";
-import { countWords, rise } from "./counts.ts";
+import { countWords, rise, timesWord } from "./counts.ts";
 import { SCALES } from "../scales.ts";
 import { sizeAt, stepsAt } from "../tiers.ts";
 import { is, reachedDo } from "./family.ts";
@@ -48,7 +50,7 @@ export function climbed(n: number): number {
  */
 const ringsSaid = (n: number): string => noiseNumber((n * NOISE_TUNING.ring) / NOISE_TUNING.unit);
 
-export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor"> = {
+export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor" | "bone"> = {
   repeat: {
     part: "P-noise",
     fields: { at: is.word("next"), count: is.counted, climb: is.opt((v) => v === true) },
@@ -104,6 +106,15 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor"> = {
     worth: () => 0,
     scales: () => [SCALES.foes],
   },
+  bone: {
+    part: "P-noise",
+    fields: { times: is.whole },
+    fire: (op, x) => x.port.throwBone(stepsAt(op.times, x.s.tier)),
+    words: (op, s) => `Wake what sleeps here. It hits the front foe instead of you, ${s.n(op.times) === 1 ? "" : `${timesWord(s.n(op.times))} as hard, `}and leaves when the rest are down`,
+    // What it keeps off her and does to the others is priced where the noise prices who it woke (noise `value`).
+    worth: () => 0,
+    scales: () => [],
+  },
 };
 
 /**
@@ -111,11 +122,12 @@ export const NOISE_OPS: Family<"repeat" | "noise" | "hush" | "braceDoor"> = {
  * writes: the marks through the noise's exports, and a hush as the course's public event `hushed`, which
  * the noise hears as the Work ends (its `turnEnd`).
  */
-export const noisePort = (es: EncSim): PortSlice<"marks" | "hush" | "holdBack"> => ({
+export const noisePort = (es: EncSim): PortSlice<"marks" | "hush" | "holdBack" | "throwBone"> => ({
   marks: () => marksOf(es),
   hush: (n) => emitMech(es, COURSE, "hushed", n),
   holdBack: () => {
     holdsDoor(es);
     emitMech(es, COURSE, "barred", 1);
   },
+  throwBone: (times) => throwsBone(es, times),
 });

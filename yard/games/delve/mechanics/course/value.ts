@@ -23,7 +23,7 @@ import { caseHere, enemyMaxHp, starterTier } from "../../../../packages/core/src
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Place, Road, Tier, Who } from "../types.ts";
 import { PLACES, placeIndex } from "../types.ts";
 import type { OneMore } from "../noise/index.ts";
-import { arrivalCost } from "../noise/index.ts";
+import { arrivalCost, turnedTimes } from "../noise/index.ts";
 import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
 import { counted, driveTimes, foldGives, perCount, temperTiers } from "./standing.ts";
 import { moveHit } from "./foes/hits.ts";
@@ -612,6 +612,8 @@ export function courseValue(es: EncSim, was: CourseState, oreShare = 1, leaf: Le
   let threat = 0;
   let foeHp = 0;
   for (const e of es.enc.enemies) {
+    // One she has thrown a bone (2026-12-24) neither hits her nor has to fall.
+    if (turnedTimes(es, e.uid) > 0) continue;
     const h = meanHit(es.game.content.enemies[e.enemy], es.run.difficulty);
     threat += h;
     foeHp += e.hp + e.block / 2;

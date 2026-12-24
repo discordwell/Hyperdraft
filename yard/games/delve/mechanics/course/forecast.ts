@@ -266,11 +266,11 @@ export function forecastWork(game: Game, state: GameState, payload: string): { r
 
 /**
  * What the foes' turn after the Work does to them and to the walls, and what it leaves Wren: each hit it deals a foe, in
- * order, by the walls they strike (Bounce Back), by the block she burnt (Burn That Bridge), by a thing of hers a foe pushed off the end (Runaway Cart), by its own gas as that goes off, or, as Wren's next turn starts, by her Guard (Get Behind the Wall); each wall it strikes, with the health it leaves it and, where it brings it down with a Rebuild standing, the
+ * order, by the walls they strike (Bounce Back), by the block she burnt (Burn That Bridge), by a thing of hers a foe pushed off the end (Runaway Cart), by a foe she threw a bone (`from`, Throw It a Bone), by its own gas as that goes off, or, as Wren's next turn starts, by her Guard (Get Behind the Wall); each wall it strikes, with the health it leaves it and, where it brings it down with a Rebuild standing, the
  * tiers it comes back higher; and the Guard she starts her next turn with.
  */
 export type FoesTurn = {
-  readonly hits: readonly { readonly foe: number; readonly amount: number; readonly by: "wall" | "guard" | "gas" | "gap" | "cart" }[];
+  readonly hits: readonly { readonly foe: number; readonly amount: number; readonly by: "wall" | "guard" | "gas" | "gap" | "cart" | "bone"; readonly from?: number }[];
   readonly walls: readonly { readonly uid: number; readonly health: number; readonly back: number }[];
   readonly guard: number;
   /** The health each foe's Cracks take as its turn starts, with those a foe before it left it (Fault Line). */
@@ -287,7 +287,7 @@ export type FoesTurn = {
  * Work leaves it. A hidden move does nothing there, as in Incoming.
  */
 export function foesTurn(game: Game, state: GameState, payload: string, after: GameState): FoesTurn {
-  const hits: { foe: number; amount: number; by: "wall" | "guard" | "gas" | "gap" | "cart" }[] = [], rolls: { uid: number; works: number; hits: number }[] = [];
+  const hits: { foe: number; amount: number; by: "wall" | "guard" | "gas" | "gap" | "cart" | "bone"; from?: number }[] = [], rolls: { uid: number; works: number; hits: number }[] = [];
   const left = encSim({ game, state: after, log: createLog(false) });
   const signs: FoeSign[] = [], bites: { foe: number; n: number }[] = [];
   // While a block she burnt is a gap no hit comes to a wall, so what hits a foe there is that (Burn That Bridge).
@@ -298,6 +298,8 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
   let guard = left.enc.player.block;
   // The foe whose own gas goes off now, until that has struck it.
   let burst: number | null = null;
+  // The foe she threw a bone whose hit on another comes next.
+  let turned: number | null = null;
   // The foes a cart pushed off the end has hit, once one is off: the next hit on each is its.
   let run: Set<number> | null = null;
   forecastTurn(encSim({ game, state, log: createLog(false) }), {
@@ -310,12 +312,14 @@ export function foesTurn(game: Game, state: GameState, payload: string, after: G
       if (e.e === "hit" && e.target.unit === "enemy") {
         const foe = e.target.uid as number;
         const cart = run !== null && !run.has(foe);
-        hits.push({ foe, amount: e.amount, by: foe === burst ? "gas" : cart ? "cart" : by });
+        hits.push({ foe, amount: e.amount, ...(turned !== null ? { by: "bone", from: turned } : { by: foe === burst ? "gas" : cart ? "cart" : by }) });
+        turned = null;
         if (cart) run!.add(foe);
         if (foe === burst) burst = null;
       }
       if (e.e === "hp" && e.unit.unit === "enemy" && e.cause === "bleeding") bites.push({ foe: e.unit.uid as number, n: -e.delta });
       if (e.e === "block" && e.unit.unit === "player") guard = e.after;
+      if (e.e === "mech" && e.by === COURSE && e.ev === "turnsOn") turned = e.about!.foe!;
       if (e.e === "mech" && e.by === COURSE && e.ev === "rolledOff") {
         rolls.push({ uid: e.about!.card!, works: 0, hits: e.n });
         run = new Set();

@@ -816,6 +816,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     if (ev === "passedOn") return `The ${n} Cracks of what fell go on to ${foe}.`;
     if (ev === "behind") return `${n} of ${foe}'s blow comes from behind you.`;
     if (ev === "wallHits") return `${card ?? "A wall"}${at} hits ${foe}.`;
+    if (ev === "turnsOn") return `${foe} turns on the front foe.`;
     if (ev === "bridged") return `${foe}'s hit of ${n} falls into the gap${a.block === undefined ? "" : ` at block ${a.block + 1}`}.`;
     if (ev === "packed") return `The ${n} ore ${foe} carried ${n === 1 ? "is" : "are"} yours.`;
     return null;

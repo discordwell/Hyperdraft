@@ -392,7 +392,9 @@ export type PoolOp =
   /** S43: the fight's noise falls by `n` (Hush). */
   | { readonly op: "hush"; readonly n: Whole }
   /** Guard `size` for each foe standing and each arrival the noise has told; each told comes a turn later, once ever (Brace the Door; `Told.held`). */
-  | { readonly op: "braceDoor"; readonly size: Size };
+  | { readonly op: "braceDoor"; readonly size: Size }
+  /** 2026-12-24: who sleeps by the seam wakes with this Work, or who is up or waits here is turned: for the rest of the fight what the noise brings stands behind the others, hits the front one of them in Wren's place `times` as hard, and leaves once they are down (Throw It a Bone; noise/index.ts `throwsBone`). */
+  | { readonly op: "bone"; readonly times: Whole };
 
 /** An op's name. */
 export type OpName = CourseOp["op"];
@@ -1064,6 +1066,8 @@ export type PoolPort = {
   readonly hush: (n: number) => void;
   /** Who this Work wakes, or who waited here, comes in a turn later (Brace the Door). */
   readonly holdBack: () => void;
+  /** Who the noise woke, or wakes for this, hits the front foe in Wren's place from now on, `times` as hard (Throw It a Bone). */
+  readonly throwBone: (times: number) => void;
 };
 
 /** The port's verbs from before the pool. */
@@ -1217,6 +1221,7 @@ export const COURSE_EVENTS = {
   lamped: "walls beside a Lamp Niche hold a light while they stand (n: the walls; about: the card that lit them)",
   again: "after the Work everything standing fires once more (n: the things that fire)",
   hushed: "the fight's noise fell (n: the noise)",
+  turnsOn: "a foe she threw a bone hits the front foe in Wren's place (n: how hard; about: the foe who hits)",
   bridged: "a foe's hit fell into the gap of a burnt block, and struck neither Wren nor a wall (n: what it was for; about: the foe, the card that burnt the block, and the block)",
   gone: "a burnt block is gone, and the course has closed up over it (n: 1; about: the card that burnt it, and the block it was)",
   rolled: "a thing that rolls went on to its next block (n: the blocks it has gone so far; about: the thing, and the block it stands on now)",
@@ -1241,6 +1246,7 @@ export type CourseEvent = keyof typeof COURSE_EVENTS;
 export const NOISE_EVENTS = {
   marked: "the fight's noise passed a mark (n: the noise level now)",
   arrived: "who the noise woke came in (n: his level)",
+  bone: "what sleeps here, or came for the noise, hits the front foe in Wren's place for the rest of the fight (n: how many times as hard)",
   forward: "who waited with the act's boss stepped in front of him in the middle of her Work (n: his level)",
   neverCame: "the fight was won with this many woken and not in (n: how many)",
   waits: "a fight was won, and who was woken and not in went on to wait with the act's boss (n: how many)",

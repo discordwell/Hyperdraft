@@ -375,7 +375,8 @@ export function laidCards(es: EncSim, row: readonly Laid[], t: CourseTuning): La
 /** The front foe: the first that stands in the line (2.8), or null for an empty line. One that hangs over a block stands in none (2026-12-22, types.ts `FoeState.hangs`). */
 export const frontOf = (es: EncSim): EnemyUid | null => firstInLine(es, () => true);
 
-function firstInLine(es: EncSim, of: (e: EnemyState) => boolean): EnemyUid | null {
+/** The first foe in the line that answers `of`. */
+export function firstInLine(es: EncSim, of: (e: EnemyState) => boolean): EnemyUid | null {
   const foes = (es.enc.mech?.[COURSE] as unknown as CourseState | undefined)?.foes;
   return es.enc.enemies.find((e) => foes?.[e.uid]?.hangs !== true && of(e))?.uid ?? null;
 }

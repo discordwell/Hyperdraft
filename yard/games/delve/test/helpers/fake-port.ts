@@ -149,6 +149,7 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
       marks: () => f.marks,
       hush: (n) => pool("hush", n),
       holdBack: () => pool("holdBack"),
+      throwBone: (times) => pool("throwBone", times),
       arrived: () => f.arrived.filter((a) => f.foes.some((x) => x.uid === a && x.hp > 0)),
     },
     stacks: new Map(),

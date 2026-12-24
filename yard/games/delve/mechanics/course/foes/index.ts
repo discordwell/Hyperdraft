@@ -7,7 +7,7 @@ import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyD
 import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
-import { comesForward, drawnIn, workNoise } from "../../noise/index.ts";
+import { comesForward, drawnIn, staysBehind, turnedTimes, workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
 import { withBehind } from "../behind.ts";
 import { caseData, courseOf, dataFn, workRules } from "../data.ts";
@@ -174,6 +174,8 @@ export function movesNow(es: EncSim, e: EnemyState): readonly (readonly PartView
 
 /** Whether a foe's move shows in the dark: what it does to Wren's own things is never hidden (rule light.hall). */
 export function seenInDark(es: EncSim, c: CourseState, uid: FoeRef): boolean {
+  // One she has thrown a bone (2026-12-24) hides nothing from her.
+  if (turnedTimes(es, uid) > 0) return true;
   const e = enemyByUid(es, uid as EnemyUid);
   const me = c.foes?.[uid], foe = foeOf(me);
   if (e === null || me === undefined || foe === undefined || e.intent === null) return false;
@@ -211,7 +213,7 @@ export function meets(es: EncSim, c: CourseState | null, e: EnemyState, n: numbe
 }
 
 /** How much of `n` health that is no hit of hers a foe loses by its own rule (foe.ts `loses`): its Cracks, all at once, or one who falls on it. */
-function losesOf(es: EncSim, foe: FoeRef, n: number): number {
+export function losesOf(es: EncSim, foe: FoeRef, n: number): number {
   const a = n <= 0 ? null : asked(es, courseOf(es), foe);
   return a?.foe.loses === undefined ? n : a.foe.loses(a.x, n);
 }
@@ -395,7 +397,10 @@ const stopped = (es: EncSim, c: CourseState, hit: FoeHit): boolean =>
 
 /** What the engine asks of a foe (core `FoeRules`), answered by the table. */
 export const FOE_RULES: FoeRules = {
-  came: (es, s, foe) => enter(es, stateOf(s), foe),
+  came: (es, s, foe) => {
+    enter(es, stateOf(s), foe);
+    staysBehind(es);
+  },
   gone: (es, s, foe, was) => {
     const c = stateOf(s);
     const a = asked(es, c, foe, was.was);

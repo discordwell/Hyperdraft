@@ -158,6 +158,8 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   burnt: null,
   putBack: "course.loosed",
   bridged: null,
+  // Heard as the hit it is.
+  turnsOn: null,
   gone: null,
   rolled: null,
   rolledOff: null,
@@ -237,6 +239,7 @@ const NOISE_SOUND: { readonly [K in NoiseEvent]: DelveSound | null } = {
   arrived: null,
   neverCame: null,
   forward: null,
+  bone: "noise.stirs",
   waits: "noise.tell",
 };
 
