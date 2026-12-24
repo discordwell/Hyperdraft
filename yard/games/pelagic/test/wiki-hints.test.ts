@@ -214,12 +214,14 @@ const HELPED: Readonly<Record<string, Proof>> = {
     const [MOUTH, TENTACLE, BROOD] = ["kin-mouth-1", "kin-tentacle-1", "kin-brood-1"] as const;
     const at = { ...hard, hunt: "boss-1d", floor: ["sperm-whale^20", "wreckfish^20", "rockfish"] };
     const all = (w: Water): number => sum(fallView(w.es, w.s).strikes.map((x) => x.n ?? 0));
+    // The mouth and the tentacle, which strike the same every turn for themselves.
+    const kin = (w: Water): number => sum(shown(w, "kin"));
     // With the brood left alive they strike harder every turn. Without it they strike 3 harder each, once.
     const lives = on(at);
     const sunk = on(at).end([["sperm-whale", `s@${BROOD}`]]);
-    const early = all(sunk);
+    const early = kin(sunk);
     expect(until(sunk, 6).kin).toHaveLength(2);
-    expect([all(sunk), all(until(lives, 5)) < all(until(lives, 6)), all(until(lives, 8)) > early]).toEqual([early, true, true]);
+    expect([kin(sunk), kin(until(lives, 5)) < kin(until(lives, 6)), kin(until(lives, 8)) > early]).toEqual([early, true, true]);
     // The last ones in one turn: nobody is left to strike.
     const last = on(at).end([["sperm-whale", `s@${BROOD}`]]);
     const sail = shown(last);

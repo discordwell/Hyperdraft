@@ -85,10 +85,11 @@ describe("a hunter's page", () => {
       const says: number[] = [];
       const last = own?.word === "breath" ? own.at : 10;
       for (let turn = 2; turn <= last; turn++) {
+        const own4 = own?.word === "parts" ? fallView(w.es, w.s).strikes.length : 0;
         w.end();
         lost.push(w.hurt);
-        // Of one that is four, the three sent away have fallen, and its own strike is so much harder for each.
-        says.push(told(key, turn) + (own?.word === "parts" ? 3 * own.each : 0));
+        // Of one that is four, the three sent away have fallen, and each strike of its own is so much harder for each.
+        says.push(told(key, turn) + (own?.word === "parts" ? 3 * own.each * own4 : 0));
         if (w.state.screen.screen === "encounter") w.clear();
         if (w.state.screen.screen === "encounter") bare();
       }
