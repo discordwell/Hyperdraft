@@ -15,7 +15,7 @@
 | `card:<uid>:<bay>:<far>` | a mine only: lays it on that bay, and it goes `far` spaces out from there, 1 to 3. The key's `to` is `{ cell }`, the place where it will lie when this turn has ended. Without `far` it is 1, and `to` is the bay. While it lies in the bay, `lies` of that bay is its place, and moves when her orders move her | the bay is open and empty, and nothing lies on that place |
 | `card:<uid>:<bay>` | lays a ship, a torpedo, a mine or a gun on a bay. It leaves when the turn ends; flights that "leave at once" are out at once, and can be sent in the same turn | the bay is open and empty |
 | `card:<uid>:<foe id>` | an order card for a foe (Grapple); `card:<uid>:him` on the other great ship | at once |
-| `card:<uid>:me` | an order card for her or for all (Scramble, Recall, Again, Run Again, Full Burn) | at once |
+| `card:<uid>:me` | an order card for her or for all (Scramble, Recall, Again, Run Again, Full Burn, Barrel Roll) | at once |
 | `card:<uid>:w-1`, `w1` | Swing Now, to port or to starboard | at once |
 | `card:<uid>:bow` | a Torpedo, a Slow Torpedo or a Spread goes into the tube at her bow. `to: { own: [the middle of her bow], beside: [the spaces right before it], tube: true }` | leaves straight ahead when the turn ends |
 | `send:<ship id>:c<x>,<y>` | the ship goes there now. **It keeps that place beside her, next to a foe too: there it works on the foe and stands in its way.** (Until 03:55 a ship beside a foe was always with that foe, and so never in its way.) | once a turn, for nothing |
@@ -60,6 +60,7 @@
 | `new { piece, bay }` | a ship, a torpedo or a mine has left its bay |
 | `work { id, to, n, how }` | a ship of hers does its work; the `hit` it makes follows. `how`: `hit`, `clear`, `guard`, `shove`, `pull`, `board`, `send` |
 | `gone { id, why }` | for a ship: `destroyed`, `fuel`, `home`. For a foe also `taken` (boarded), `crushed`, `left` |
+| `roll { id }` | a great ship has rolled about her own length: what lay in bay 0, 1, 2 lies in 3, 4, 5 and the other way round, already in the state that comes with it |
 | `home { id, bay, card }` | a ship is aboard, at the moment it is sent. `bay: null`: called back from anywhere |
 | `shut { bay, why }` | a bay was hit and is shut next turn. One that has fired is too: its `gun` says it |
 

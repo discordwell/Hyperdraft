@@ -7,6 +7,7 @@
 //   drift { way, with }: the rubble moves a space, and whoever hides in it goes along
 //   parts { id, piece }: he breaks in two, and `piece` is his back (../shadow/ends/halves.mjs)
 //   plates { at }: he has pushed ice onto these cells (../shadow/ends/shuts.mjs)
+//   roll  { id }: a great ship rolls about her own length, and her bays have changed sides
 //   push  { with }                     held { id, by }                      new { piece }                      gone { id, why }     dies { id, then, half }: a great ship is lost; then: the half of him that is he from here on; half: it was only that, and he fights on     order { is, text, ... }
 // `with`: [{ id, to, f, crash }] what is carried along; `does`: [{ f, ...hit or gone }]; f: how far through the act, 0 to 1.
 export function acts(events, bodies) {
@@ -44,6 +45,7 @@ export function acts(events, bodies) {
     else if (e.t === 'home') { push({ do: 'home', id: e.id, bay: e.bay }); now = null }
     else if (e.t === 'gone' && e.why === 'home') now = null // it is aboard
     else if (e.t === 'new') { at.set(e.piece.id, e.piece.at); now = push({ do: 'new', piece: e.piece, bay: e.bay, of: e.his ? 'him' : 'me' }) }
+    else if (e.t === 'roll') { push({ do: 'roll', id: e.id }); now = null }
     else if (e.t === 'order') { push({ do: 'order', ...e }); now = null }
   }
   for (let i = 0; i < out.length; i++) { const a = out[i], j = a.do === 'work' ? out.findIndex((b, k) => k > i && b.do === 'work' && b.id === a.to && a.does.some((d) => d.t === 'gone' && d.id === b.id)) : -1; if (j > 0) a.same = out.splice(j, 1)[0] } // both shoot at once by the rules, so whoever is lost has shot in the same moment, and not after it

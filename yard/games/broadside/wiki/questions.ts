@@ -224,6 +224,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:hold": [
     { id: "fire-after-hold", q: "Do my guns fire by themselves the turn after Hold Fire?", a: `No. You still have to press Fire that turn, for one order. ${card("hold")} only lets your guns reach ${word(num("hold", "reach"))} spaces then and bring ${num("hold", "adds")} more.`, also: ["do I still have to press Fire after Hold Fire", "does Hold Fire shoot next turn", "what does Hold Fire do next turn"] },
   ],
+  "c:roll": [
+    { id: "roll-and-pod", q: "Does Barrel Roll save a bay that a Boarding Pod holds?", a: `Yes. The ${card("boat")} stays at her side and has to begin again, at the bay that comes round to it. The bay it held is open again on the other side.`, also: ["how do I keep a Boarding Pod from taking my bay", "can I roll away from a Boarding Pod", "what does Barrel Roll do to a shut bay"] },
+  ],
   "c:grapple": [
     { id: "grapple-off", q: "How do I get rid of the Grapple on my ship?", a: `Send a ship that hits to the ${card("grapple")}: one hit breaks it, and she goes ahead that same turn. Left alone, it lets go after ${word(num("grapple", "turns"))} turns.`, also: ["held by the Grapple, what now", "why can't my ship move", "what can break the hook on me", "if I break his Grapple, do I still move this turn"] },
     { id: "swing-waits", q: "What happens to the swing I ordered when he grapples me?", a: `It waits as long as the ${card("grapple")} holds her. In the turn in which you break it she goes ahead, and she swings the turn after.`, also: ["do I swing at once when the Grapple is gone", "is my swing lost when he holds me"] },
