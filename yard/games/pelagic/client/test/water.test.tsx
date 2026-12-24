@@ -20,6 +20,7 @@ import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { strikesOn } from "../../mechanics/fall/block.ts";
+import type { Given } from "../../test/helpers/water.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
@@ -38,11 +39,11 @@ import { INKED, atTheTop, attackers, berth, fishScale, fishSize, folds, ghostsAt
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
-import type { Model, Msg, OrderChoice, PgState, Shape } from "../shape.tsx";
+import type { Model, Msg, OrderChoice, PgObs, PgState, Shape } from "../shape.tsx";
 import { DROP, FIG, KEY, VALUE, mechOf } from "../shape.tsx";
-import { inkKey } from "../play.ts";
+import { colourInk, givePlace, giveInk, inkKey, inkOf, inkSoFar, placesAsked } from "../play.ts";
 import { isHunter, layoutFor } from "../table.tsx";
-import { NO_DRAFT, orderOf, putAt, sameOrder } from "../turn.tsx";
+import { NO_DRAFT, idleInk, orderOf, putAt, sameOrder } from "../turn.tsx";
 
 const start = (seed: number): PgState => engine.newRun({ seed, difficulty: "regular", variant: null }, engine.profiles.fresh);
 
@@ -943,6 +944,51 @@ describe("a follower let go on an empty place", () => {
       // The place was that card's alone.
       expect(placesOfSix(spots, b.fish).size).toBe(b.fish.length);
     }
+  });
+});
+
+describe("an ink that is still being told", () => {
+  const inking = (given: Given) => {
+    const w = new Water(given);
+    const m = modelOf({ inner: w.state, draft: NO_DRAFT, spending: false });
+    const fall = mechOf(m.obs)!.fall;
+    return { w, m, fall, t: (m.obs as PgObs).turn! };
+  };
+  // Regression (played, 2026-12-24): of Cuttlefish+ in all three arms "nothing on the board tells what a colour will do. Only
+  // when the third arm is filled does it all come at once, and with it the cards are gone."
+  it("shows what is chosen so far with the colour pointed at, and which colour would do nothing", () => {
+    const { m, fall, t } = inking({ hunt: "a2-seal", hand: ["cuttlefish+"], fight: { inks: 2 } });
+    const open = giveInk(fall, fall.hand[0]!, [], null);
+    expect([open.length, inkSoFar(fall, open)]).toEqual([3, null]);
+    const one = colourInk(fall, open, 0, "heat");
+    expect(inkOf(fall, one)).toBeNull();
+    const seen = boardOf(m, { t: "key", key: inkSoFar(fall, one)!, soFar: true })!;
+    expect(seen.kin.map((k) => k.dies)).toEqual(seen.kin.map(() => "now"));
+    expect(seen.kin.length).toBeGreaterThan(0);
+    // With the small ones gone and the hunter asleep there is nothing for a light to stop.
+    const idle = (arms: typeof open, i: number) => COLOURS.filter((c) => idleInk(t, inkSoFar(fall, colourInk(fall, arms, i, c))!));
+    expect([idle(open, 0), idle(one, 1)]).toEqual([[], ["glow"]]);
+    // The last choice is the ink itself.
+    const last = colourInk(fall, colourInk(fall, one, 1, "drift"), 2, "heat");
+    expect(boardOf(m, { t: "key", key: inkSoFar(fall, last)!, soFar: true })!.kin.map((k) => k.dies)).toEqual(boardOf(m, { t: "key", key: inkOf(fall, last)! })!.kin.map((k) => k.dies));
+  });
+
+  // Regression (played, 2026-12-24): Vampire Squid doubled two Drift on a full floor, and "all six get a ring and nothing else:
+  // not that ghosts are coming, not how many of mine must sink".
+  it("shows each place given with its ghost and who sinks for it, before every ghost has one", () => {
+    const { w, m, fall } = inking({ hunt: "a2-seal", floor: ["krill", "rockfish", "grouper", "vampire-squid", "krill", "moray"], hand: ["source-drift", "source-drift"], fight: { inks: 1 } });
+    let arms = fall.hand.reduce<ReturnType<typeof giveInk>>((all, h) => giveInk(fall, h, all, null), []);
+    expect(placesAsked(fall, arms).more).toBe(4);
+    const of = (name: string) => w.follower(name).id;
+    for (const [i, id] of [of("rockfish"), of("grouper"), of("moray")].entries()) {
+      arms = givePlace(arms, id);
+      expect(inkOf(fall, arms)).toBeNull();
+      const b = boardOf(m, { t: "key", key: inkSoFar(fall, arms)!, soFar: true })!;
+      expect(b.fish.filter((f) => f.dies === "now").length).toBe(i + 1);
+      expect([b.ghosts.length, placesAsked(fall, arms).more]).toEqual([i + 1, 3 - i]);
+    }
+    expect(placesAsked(fall, givePlace(arms, of("moray"))).more, "pressed again, it is taken back").toBe(2);
+    expect(inkOf(fall, givePlace(arms, of("vampire-squid")))).not.toBeNull();
   });
 });
 
