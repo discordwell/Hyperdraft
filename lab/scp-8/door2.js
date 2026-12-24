@@ -1,6 +1,0 @@
-const out = []; const names = ['The Long Corridor', 'The Black Files', 'The Night Shift', 'The Second Chance', 'The Graves Job', 'The Red Rite', 'The Wrecking Crew', "The Serpent's Hand"]
-for (const [w, h] of [[360, 640], [390, 844], [1728, 934]]) { if (w > 1000) await mouse(w, h); else await fresh(w, h); await page().goto(`${B}/draft/scp`); await wait(3500)
-  for (const n of names) { const b = page().getByText(n, { exact: false }); const ok = await page().evaluate((n) => { const e = [...document.querySelectorAll('button, label, [role=radio]')].filter((x) => x.textContent.replace(/\s+/g, ' ').includes(n) && x.getBoundingClientRect().width < 200)[0]; if (!e) return false; e.scrollIntoView({ block: 'nearest', inline: 'center' }); e.click(); return true }, n); await wait(500)
-    out.push(`${w} ${ok} ` + await page().evaluate(() => { const s = document.querySelector('.t-seat-words'), r = s.getBoundingClientRect(), p = s.querySelector('p').getBoundingClientRect(), k = s.parentElement.getBoundingClientRect(); return `${s.querySelector('strong').textContent}: words ${Math.round(r.height)} of ${Math.round(k.height)}, line ${Math.round(p.height)}, page ${document.documentElement.scrollWidth}x${document.documentElement.scrollHeight}` }))
-    if (n === 'The Black Files' || n === 'The Wrecking Crew') await shot(`d-${w}-${n.split(' ')[1]}`) } }
-return out.join('\n')

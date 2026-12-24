@@ -18,3 +18,218 @@ Step 4 of 4 | That was a lie, which burned your cards, so draw one, because with
 the slip is gone
 
 == scp desk
+      SCP: Subvert Round 1 of 30 The Black Files draws a card The Graves Job v The Bla | Now it is their turn.
+Step 1 of 4 | Each turn you have three matches, so play Agent No-Name, who can break a door. | lit 1, 1 not there: [data-move="play:49"]:not([data-ghost], [data-raised
+Step 1 of 4 | Each turn you have three matches, so play Agent No-Name, who can break a door. | lit 1, 1 not there: [data-move="play:49"]:not([data-ghost], [data-raised
+
+== pokemon phone
+Step 1 of 6 | Choose Miraidon ex to fight first, and it stands in front. | lit 1, 1 not there: [data-move="pick|a24"]:not([data-ghost], [data-raise
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Miraidon ex there. | lit 1, 1 not there: [data-move="pick|a08"]:not([data-ghost], [data-raise
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Iron Hands ex there. | lit 1, 1 not there: [data-move="pick|a42"]:not([data-ghost], [data-raise
+      Festival puts Applin on the Bench | Now it is their turn.
+      Pokémon Turn 1 Your turn | Give Miraidon ex an Energy card, which you may do once each turn.
+
+== draft phone
+the first match bc570d431c254d3e
+Step 1 of 5 | Keep this hand if two or more of its cards are lands. | lit 1
+Step 1 of 5 | Drag a land onto the table, because lands pay for your cards. | lit 1, 1 not there: [data-move="[\"land\",\"c20\"]"]:not([data-ghost], [
+Step 2 of 5 | Your lands cannot pay for a creature yet, so end your turn. | lit 1
+Step 2 of 5 | Play a land first, because you may play one each turn. | lit 3, 3 not there: [data-move="[\"land\",\"c7\"]"]:not([data-ghost], [d,[data-move="[\"land\",\"c25\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c19\"]"]:not([data-ghost], [
+Step 2 of 5 | Drag Wall of Omens onto the table, and your lands pay for it. | lit 1, 1 not there: [data-move="[\"cast\",\"c30\",\"hand\",[],0,false,0]
+Step 3 of 5 | New creatures attack from your next turn on, so end your turn. | lit 1
+      Ada casts Boros Elite | Now it is their turn.
+Step 4 of 5 | Play a land first, because you may play one each turn. | lit 3, 3 not there: [data-move="[\"land\",\"c25\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c19\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c4\"]"]:not([data-ghost], [d
+Step 4 of 5 | Drag Rishkar, Peema Renegade onto the table, and it can attack from your next turn on. | lit 1, 1 not there: [data-move="[\"cast\",\"c36\",\"hand\",[],0,false,0]
+      Draft Turn 3 Your choice | Answer this as you like.
+Step 4 of 5 | Do anything else you like, then end your turn. | lit 1
+      Ada casts Serendib Efreet | Now it is their turn.
+Step 4 of 5 | Play a land first, because you may play one each turn. | lit 3, 3 not there: [data-move="[\"land\",\"c19\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c4\"]"]:not([data-ghost], [d,[data-move="[\"land\",\"c32\"]"]:not([data-ghost], [
+Step 4 of 5 | Drag Rishkar, Peema Renegade to the middle, and it is ready to attack. | lit 1, 1 not there: [data-move="send:c36"]:not([data-ghost], [data-raise
+Step 4 of 5 | Press Attack, because you win when their life is 0. | lit 1
+Step 5 of 5 | Drag Steel Leaf Champion onto the table, and it can block in their next turn. | lit 1, 1 not there: [data-move="[\"cast\",\"c10\",\"hand\",[],0,false,0]
+CROWDED -2..38 in -15..44, dots to 57, 15.5px
+Step 5 of 5 | Do anything else you like, then end your turn. | lit 1
+      Ada casts Loxodon Warhammer | Now it is their turn.
+Step 5 of 5 | Play a land first, because you may play one each turn. | lit 2, 2 not there: [data-move="[\"land\",\"c4\"]"]:not([data-ghost], [d,[data-move="[\"land\",\"c32\"]"]:not([data-ghost], [
+CROWDED -3..37 in -16..44, dots to 57, 16px
+Step 5 of 5 | Drag Banisher Priest onto the table, and it can block in their next turn. | lit 1, 1 not there: [data-move="[\"cast\",\"c28\",\"hand\",[],0,false,0]
+      Draft Turn 5 Your choice | Answer this as you like.
+Step 5 of 5 | Do anything else you like, then end your turn. | lit 1
+CROWDED 50..91 in 37..97, dots to 57, 16px
+      Ada uses Loxodon Warhammer on their own Serendib Efreet | Now it is their turn.
+Step 5 of 5 | Play a land first, because you may play one each turn. | lit 1, 1 not there: [data-move="[\"land\",\"c32\"]"]:not([data-ghost], [
+Step 5 of 5 | Drag Jadelight Ranger onto the table, and it can block in their next turn. | lit 1, 1 not there: [data-move="[\"cast\",\"c17\",\"hand\",[],0,false,0]
+the slip is gone
+
+== draft desk
+the first match d8ffe0b920d74c76
+Step 1 of 5 | Keep this hand if two or more of its cards are lands. | lit 1
+Step 1 of 5 | Drag a land onto the table, because lands pay for your cards. | lit 1, 1 not there: [data-move="[\"land\",\"c20\"]"]:not([data-ghost], [
+Step 2 of 5 | Your lands cannot pay for a creature yet, so end your turn. | lit 1
+Step 2 of 5 | Play a land first, because you may play one each turn. | lit 3, 3 not there: [data-move="[\"land\",\"c7\"]"]:not([data-ghost], [d,[data-move="[\"land\",\"c25\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c19\"]"]:not([data-ghost], [
+Step 2 of 5 | Drag Wall of Omens onto the table, and your lands pay for it. | lit 1, 1 not there: [data-move="[\"cast\",\"c30\",\"hand\",[],0,false,0]
+Step 3 of 5 | New creatures attack from your next turn on, so end your turn. | lit 1
+      Draft Turn 2 Ada casts Boros Elite Counters v Ada, Regular | Now it is their turn.
+Step 4 of 5 | Play a land first, because you may play one each turn. | lit 3, 3 not there: [data-move="[\"land\",\"c25\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c19\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c4\"]"]:not([data-ghost], [d
+Step 4 of 5 | Drag Rishkar, Peema Renegade onto the table, and it can attack from your next turn on. | lit 1, 1 not there: [data-move="[\"cast\",\"c36\",\"hand\",[],0,false,0]
+      Draft Turn 3 Your choice Counters v Ada, Regular | Answer this as you like.
+Step 4 of 5 | Do anything else you like, then end your turn. | lit 1
+      Draft Turn 3 Ada casts Serendib Efreet Counters v Ada, Regular | Now it is their turn.
+Step 4 of 5 | Play a land first, because you may play one each turn. | lit 3, 3 not there: [data-move="[\"land\",\"c19\"]"]:not([data-ghost], [,[data-move="[\"land\",\"c4\"]"]:not([data-ghost], [d,[data-move="[\"land\",\"c32\"]"]:not([data-ghost], [
+Step 4 of 5 | Drag Rishkar, Peema Renegade to the middle, and it is ready to attack. | lit 1, 1 not there: [data-move="send:c36"]:not([data-ghost], [data-raise
+Step 4 of 5 | Press Attack, because you win when their life is 0. | lit 1
+Step 5 of 5 | Drag Steel Leaf Champion onto the table, and it can block in their next turn. | lit 1, 1 not there: [data-move="[\"cast\",\"c10\",\"hand\",[],0,false,0]
+Step 5 of 5 | Do anything else you like, then end your turn. | lit 1
+      Draft Turn 4 Ada casts Loxodon Warhammer Counters v Ada, Regular | Now it is their turn.
+Step 5 of 5 | Play a land first, because you may play one each turn. | lit 2, 2 not there: [data-move="[\"land\",\"c4\"]"]:not([data-ghost], [d,[data-move="[\"land\",\"c32\"]"]:not([data-ghost], [
+Step 5 of 5 | Drag Banisher Priest onto the table, and it can block in their next turn. | lit 1, 1 not there: [data-move="[\"cast\",\"c28\",\"hand\",[],0,false,0]
+      Draft Turn 5 Your choice Counters v Ada, Regular | Answer this as you like.
+Step 5 of 5 | Do anything else you like, then end your turn. | lit 1
+      Draft Turn 5 Ada uses Loxodon Warhammer on their own Serendib Efreet Counters v  | Now it is their turn.
+Step 5 of 5 | Play a land first, because you may play one each turn. | lit 1, 1 not there: [data-move="[\"land\",\"c32\"]"]:not([data-ghost], [
+Step 5 of 5 | Drag Jadelight Ranger onto the table, and it can block in their next turn. | lit 1, 1 not there: [data-move="[\"cast\",\"c17\",\"hand\",[],0,false,0]
+the slip is gone
+
+== pokemon desk
+Step 1 of 6 | Choose Miraidon ex to fight first, and it stands in front. | lit 1, 1 not there: [data-move="pick|a24"]:not([data-ghost], [data-raise
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Miraidon ex there. | lit 1, 1 not there: [data-move="pick|a08"]:not([data-ghost], [data-raise
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Iron Hands ex there. | lit 1, 1 not there: [data-move="pick|a42"]:not([data-ghost], [data-raise
+      Pokémon Turn 1 Festival puts Applin on the Bench Miraidon v Festival, Regular | Now it is their turn.
+Step 2 of 6 | Give Miraidon ex an Energy card, which you may do once each turn. | lit 1, 1 not there: [data-move="energy|a26|a24"]:not([data-ghost], [data
+Step 3 of 6 | Touch the red Ability of Miraidon ex, which puts two Pokémon onto your Bench. | lit 1, 1 not there: [data-thing="a24:ability"]:not([data-ghost], [data-r
+Step 3 of 6 | Touch the red Ability of Miraidon ex, which puts two Pokémon onto your Bench. | lit 1, 1 not there: [data-thing="a24:ability"]:not([data-ghost], [data-r
+Step 4 of 6 | Take two, and they come straight to your Bench. | lit 4
+Step 4 of 6 | Take two, and they come straight to your Bench. | lit 4
+Step 4 of 6 | Play Electric Generator, which looks for Energy in your deck for your Bench. | lit 1, 1 not there: [data-move="play|a58"]:not([data-ghost], [data-raise
+Step 4 of 6 | Give the Energy you found to a Pokémon on your Bench. | lit 4
+Step 4 of 6 | Give the Energy you found to a Pokémon on your Bench. | lit 4
+STUCK
+
+== depths phone
+Step 1 of 5 | A shadow is a boat of theirs, so touch one and spend Sonar to see it. | lit 1
+Step 1 of 5 | A shadow is a boat of theirs, so touch one and spend Sonar to see it. | lit 1
+Step 2 of 5 | Drag Flagship Fenris onto a boat you see, and you win when their Flagship sinks. | lit 1, 1 not there: [data-move="fire:f0:f1"]:not([data-ghost], [data-rai
+Step 3 of 5 | Do anything else you like, then end your turn. | lit 1
+      Silent Hunter dives Flagship to Deep | Now it is their turn.
+Step 3 of 5 | They see a boat that has fired, so drag Flagship Fenris deeper to hide. | lit 1, 1 not there: [data-move="dive:f0"]:not([data-ghost], [data-raised
+CROWDED 32..68 in 16..74, dots to 57, 18.5px
+Step 4 of 5 | Launch Pack Runner as deep as your Flagship, where it can take a hit for it. | lit 1, 1 not there: [data-move="launch:a1@3"]:not([data-ghost], [data-ra
+Step 5 of 5 | Do anything else you like, then end your turn. | lit 1
+      Silent Hunter looks at Deep and finds your Flagship | Now it is their turn.
+the slip is gone
+
+== yugioh phone
+      Dragons ends the turn | Now it is their turn.
+Step 1 of 6 | Drag Elemental HERO Wildheart onto the table, because only monsters attack. | lit 1, 1 not there: [data-move="summon:c0000048:"]:not([data-ghost], [da
+CROWDED 5..33 in -14..44, dots to 57, 13px
+Step 2 of 6 | Drag The A. Forces onto the table, and your warriors grow stronger. | lit 1, 1 not there: [data-move="play:c000003c:"]:not([data-ghost], [data
+Step 3 of 6 | Do anything else you like, then end your turn. | lit 1
+      Dragons sets a card face-down | Now it is their turn.
+Step 4 of 6 | Summon Don Zaloog first, then attack. | lit 1, 1 not there: [data-move="summon:c000004a:"]:not([data-ghost], [da
+Step 4 of 6 | No monster is in the way, so drag Elemental HERO Wildheart onto their life points. | lit 1, 1 not there: [data-move="attack:c0000048:"]:not([data-ghost], [da
+Step 5 of 6 | Touch their face-down card and say what it is, because a right guess destroys it. | lit 2, 6 not there: [data-move="guess:c000001d:attack"]:not([data-ghost],[data-move="guess:c000001d:summon"]:not([data-ghost],[data-move="guess:c000001d:neither"]
+DARK YU-GI-OH! Your turn 2 | Touch their face-down card and say what it is, because a right guess destroys it. | [
+  '[data-move="guess:c000001d:attack"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:summon"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:neither"]:not([data-ghost], [data-r'
+] c000003e,c0000039,c0000042,c0000043,Put back
+Step 5 of 6 | Touch their face-down card and say what it is, because a right guess destroys it. | lit 2, 6 not there: [data-move="guess:c000001d:attack"]:not([data-ghost],[data-move="guess:c000001d:summon"]:not([data-ghost],[data-move="guess:c000001d:neither"]
+DARK YU-GI-OH! Your turn 2 | Touch their face-down card and say what it is, because a right guess destroys it. | [
+  '[data-move="guess:c000001d:attack"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:summon"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:neither"]:not([data-ghost], [data-r'
+] c000003e,c0000039,c0000042,c0000043,Put back
+Step 5 of 6 | Touch their face-down card and say what it is, because a right guess destroys it. | lit 2, 6 not there: [data-move="guess:c000001d:attack"]:not([data-ghost],[data-move="guess:c000001d:summon"]:not([data-ghost],[data-move="guess:c000001d:neither"]
+DARK YU-GI-OH! Your turn 2 | Touch their face-down card and say what it is, because a right guess destroys it. | [
+  '[data-move="guess:c000001d:attack"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:summon"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:neither"]:not([data-ghost], [data-r'
+] c000003e,c0000039,c0000042,c0000043,Put back
+Step 5 of 6 | Touch their face-down card and say what it is, because a right guess destroys it. | lit 2, 6 not there: [data-move="guess:c000001d:attack"]:not([data-ghost],[data-move="guess:c000001d:summon"]:not([data-ghost],[data-move="guess:c000001d:neither"]
+DARK YU-GI-OH! Your turn 2 | Touch their face-down card and say what it is, because a right guess destroys it. | [
+  '[data-move="guess:c000001d:attack"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:summon"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:neither"]:not([data-ghost], [data-r'
+] c000003e,c0000039,c0000042,c0000043,Put back
+Step 5 of 6 | Touch their face-down card and say what it is, because a right guess destroys it. | lit 2, 6 not there: [data-move="guess:c000001d:attack"]:not([data-ghost],[data-move="guess:c000001d:summon"]:not([data-ghost],[data-move="guess:c000001d:neither"]
+DARK YU-GI-OH! Your turn 2 | Touch their face-down card and say what it is, because a right guess destroys it. | [
+  '[data-move="guess:c000001d:attack"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:summon"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:neither"]:not([data-ghost], [data-r'
+] c000003e,c0000039,c0000042,c0000043,Put back
+Step 5 of 6 | Touch their face-down card and say what it is, because a right guess destroys it. | lit 2, 6 not there: [data-move="guess:c000001d:attack"]:not([data-ghost],[data-move="guess:c000001d:summon"]:not([data-ghost],[data-move="guess:c000001d:neither"]
+DARK YU-GI-OH! Your turn 2 | Touch their face-down card and say what it is, because a right guess destroys it. | [
+  '[data-move="guess:c000001d:attack"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:summon"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:neither"]:not([data-ghost], [data-r'
+] c000003e,c0000039,c0000042,c0000043,Put back
+Step 5 of 6 | Touch their face-down card and say what it is, because a right guess destroys it. | lit 2, 6 not there: [data-move="guess:c000001d:attack"]:not([data-ghost],[data-move="guess:c000001d:summon"]:not([data-ghost],[data-move="guess:c000001d:neither"]
+DARK YU-GI-OH! Your turn 2 | Touch their face-down card and say what it is, because a right guess destroys it. | [
+  '[data-move="guess:c000001d:attack"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:summon"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:neither"]:not([data-ghost], [data-r'
+] c000003e,c0000039,c0000042,c0000043,Put back
+Step 5 of 6 | Touch their face-down card and say what it is, because a right guess destroys it. | lit 2, 6 not there: [data-move="guess:c000001d:attack"]:not([data-ghost],[data-move="guess:c000001d:summon"]:not([data-ghost],[data-move="guess:c000001d:neither"]
+DARK YU-GI-OH! Your turn 2 | Touch their face-down card and say what it is, because a right guess destroys it. | [
+  '[data-move="guess:c000001d:attack"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:summon"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:neither"]:not([data-ghost], [data-r'
+] c000003e,c0000039,c0000042,c0000043,Put back
+Step 5 of 6 | Touch their face-down card and say what it is, because a right guess destroys it. | lit 2, 6 not there: [data-move="guess:c000001d:attack"]:not([data-ghost],[data-move="guess:c000001d:summon"]:not([data-ghost],[data-move="guess:c000001d:neither"]
+DARK YU-GI-OH! Your turn 2 | Touch their face-down card and say what it is, because a right guess destroys it. | [
+  '[data-move="guess:c000001d:attack"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:summon"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:neither"]:not([data-ghost], [data-r'
+] c000003e,c0000039,c0000042,c0000043,Put back
+Step 5 of 6 | Touch their face-down card and say what it is, because a right guess destroys it. | lit 2, 6 not there: [data-move="guess:c000001d:attack"]:not([data-ghost],[data-move="guess:c000001d:summon"]:not([data-ghost],[data-move="guess:c000001d:neither"]
+DARK YU-GI-OH! Your turn 2 | Touch their face-down card and say what it is, because a right guess destroys it. | [
+  '[data-move="guess:c000001d:attack"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:summon"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:neither"]:not([data-ghost], [data-r'
+] c000003e,c0000039,c0000042,c0000043,Put back
+Step 5 of 6 | Touch their face-down card and say what it is, because a right guess destroys it. | lit 2, 6 not there: [data-move="guess:c000001d:attack"]:not([data-ghost],[data-move="guess:c000001d:summon"]:not([data-ghost],[data-move="guess:c000001d:neither"]
+DARK YU-GI-OH! Your turn 2 | Touch their face-down card and say what it is, because a right guess destroys it. | [
+  '[data-move="guess:c000001d:attack"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:summon"]:not([data-ghost], [data-ra',
+  '[data-move="guess:c000001d:neither"]:not([data-ghost], [data-r'
+] c000003e,c0000039,c0000042,c0000043,Put back
+Step 5 of 6 | Touch their face-down card and say what it is, because a right guess destroys it. | lit 2, 6 not there: [data-move="guess:c000001d:attack"]:not([data-ghost],[data-move="guess:c000001d:summon"]:not([data-ghost],[data-move="guess:c000001d:neither"]
+
+== cats phone
+Step 1 of 5 | They played first, so answer with Maximum Carnage, because the bigger number takes both cats home. | lit 1, 1 not there: [data-move="answer:p2c01"]:not([data-ghost], [data-r
+Step 2 of 5 | Now you play first, so play The Brigadier for the couch, which makes your other cats better. | lit 1, 1 not there: [data-move="lead:p2c07:couch"]:not([data-ghost], [da
+CROWDED 6..39 in -10..46, dots to 61, 14px
+Step 3 of 5 | They played first, so answer with Empress Pomf, who takes both cats home. | lit 1, 1 not there: [data-move="answer:p2c05"]:not([data-ghost], [data-r
+Step 3 of 5 | Play The Landlord for the sunbeam, where each cat gives 2 points. | lit 1, 1 not there: [data-move="lead:p2c02:sunbeam"]:not([data-ghost], [
+Step 4 of 5 | Their cat is hidden, so answer with a cat you do not mind losing. | lit 2, 2 not there: [data-move="answer:p2c09"]:not([data-ghost], [data-r,[data-move="answer:p2c12"]:not([data-ghost], [data-r
+DARK You answer with Loud Kevin | Their cat is hidden, so answer with a cat you do not mind losing. | [] Next
+      You answer with Loud Kevin | Their cat is hidden, so answer with a cat you do not mind losing.
+Step 4 of 5 | Play any cat you like, for any place you like. | lit 6, 18 not there: [data-move="lead:p2c12:couch"]:not([data-ghost], [da,[data-move="lead:p2c12:sunbeam"]:not([data-ghost], [,[data-move="lead:p2c12:bowl"]:not([data-ghost], [dat,[data-move="lead:
+DARK Couch Empire takes The Landlord from your bowl | Play any cat you like, for any place you like. | [] Next
+Step 5 of 5 | After ten rounds the house with more points wins, so play on as you like. | lit 5, 5 not there: [data-move="answer:p2c10"]:not([data-ghost], [data-r,[data-move="answer:p2c03"]:not([data-ghost], [data-r,[data-move="answer:p2c00"]:not([data-ghost],
+CROWDED 3..43 in -10..46, dots to 61, 17px
+DARK Cats Round 8 of 10 Your turn | After ten rounds the house with more points wins, so play on as you like. | [] 
+the slip is gone
+
+== finance phone
+Step 1 of 6 | Drag Groundhog onto the table, because you can borrow on each Trader. | lit 1, 1 not there: [data-move="[\"play\",\"s0c27\",[]]"]:not([data-ghos
+Step 2 of 6 | Drag Groundhog onto the pump, and each Debt gives it 1 more Attack. | lit 2
+Step 3 of 6 | A Debt gives you Cash too, so play Umbrella with it. | lit 1, 1 not there: [data-move="[\"play\",\"s0c22\",[\"s0c27\"]]"]:not([
+Step 3 of 6 | A Debt gives you Cash too, so play Umbrella with it. | lit 1, 1 not there: [data-move="[\"play\",\"s0c22\",[\"s0c27\"]]"]:not([
+Step 4 of 6 | End your turn, and pay today’s Rate for each Debt. | lit 1
+      Old Money plays Monopoly | Now it is their turn.
+Step 5 of 6 | Drag Groundhog forward into the street, to attack with it. | lit 2
+Step 5 of 6 | Press Attack, because you win when their Capital is 0. | lit 1
+Step 6 of 6 | Touch a red Debt to pay it back, before a day with a high Rate. | lit 2
+Step 6 of 6 | Touch a red Debt to pay it back, before a day with a high Rate. | lit 1
+the slip is gone
+
+== clankers phone
+Step 1 of 6 | Build Smelter Frame, because you weld things onto a robot. | lit 1, 1 not there: [data-move="build c48"]:not([data-ghost], [data-rais
+Step 2 of 6 | Do anything else you like, then end your turn. | lit 1
+Step 2 of 6 | Weld Modular Railgun on your robot, and it works at once. | lit 1, 1 not there: [data-move="weld c61 c48"]:not([data-ghost], [data-r
+Step 3 of 6 | Weld Lugnut Cradle over the gun, because what is outside is hit first. | lit 1, 1 not there: [data-move="weld c73 c48"]:not([data-ghost], [data-r
+Step 4 of 6 | You can still pay for Buzzsaw Arm, so weld it on too. | lit 1, 1 not there: [data-move="weld c58 c48"]:not([data-ghost], [data-r
+Step 4 of 6 | You can still pay for Buzzsaw Arm, so weld it on too. | lit 1, 1 not there: [data-move="weld c58 c48"]:not([data-ghost], [data-r
+STUCK
+

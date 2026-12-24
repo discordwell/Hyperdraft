@@ -1,0 +1,95 @@
+== pokemon phone
+Step 1 of 6 | Choose Miraidon ex to fight first, and it stands in front. | lit 1, 1 not there: [data-move="pick|a24"]:not([data-ghost], [data-raise
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Miraidon ex there. | lit 1, 1 not there: [data-move="pick|a08"]:not([data-ghost], [data-raise
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Iron Hands ex there. | lit 1, 1 not there: [data-move="pick|a42"]:not([data-ghost], [data-raise
+      Festival puts Applin on the Bench | Now it is their turn.
+Step 2 of 6 | Give Miraidon ex an Energy card, which you may do once each turn. | lit 1, 1 not there: [data-move="energy|a26|a24"]:not([data-ghost], [data
+Step 3 of 6 | Touch the red Ability of Miraidon ex, which puts two Pokémon onto your Bench. | lit 1, 1 not there: [data-thing="a24:ability"]:not([data-ghost], [data-r
+Step 3 of 6 | Touch the red Ability of Miraidon ex, which puts two Pokémon onto your Bench. | lit 1, 1 not there: [data-thing="a24:ability"]:not([data-ghost], [data-r
+Step 4 of 6 | Take two, and they come straight to your Bench. | lit 4
+Step 4 of 6 | Take two, and they come straight to your Bench. | lit 4
+Step 4 of 6 | Play Electric Generator, which looks for Energy in your deck for your Bench. | lit 1, 1 not there: [data-move="play|a58"]:not([data-ghost], [data-raise
+Step 4 of 6 | Touch a Pokémon on your Bench to give it the Energy, then press Attach. | lit 4
+Step 4 of 6 | Do anything else you like, then end your turn. | lit 1
+      Festival attaches Grass Energy to Applin | Now it is their turn.
+Step 4 of 6 | Energy stays on a Pokémon, so give Miraidon ex another one this turn. | lit 1, 1 not there: [data-move="energy|a22|a24"]:not([data-ghost], [data
+Step 5 of 6 | Play Electric Generator, which looks for Energy in your deck for your Bench. | lit 1, 1 not there: [data-move="play|a19"]:not([data-ghost], [data-raise
+Step 5 of 6 | Touch a Pokémon on your Bench to give it the Energy, then press Attach. | lit 4
+Step 5 of 6 | Do anything else you like, then end your turn. | lit 1
+Step 5 of 6 | An attack needs all its Energy first, so give Miraidon ex one more. | lit 1, 1 not there: [data-move="energy|a05|a24"]:not([data-ghost], [data
+CROWDED 49..89 in 37..95, dots to 57, 16px
+Step 5 of 6 | Drag the attack of Miraidon ex onto their Pokémon last, because it ends your turn. | lit 2
+      Festival sends in Applin | Now it is their turn.
+Step 6 of 6 | You took a Prize card for the Knock Out, and with six of them you win. | lit 10, 16 not there: [data-move="play|a30"]:not([data-ghost], [data-raise,[data-move="energy|a31|a24"]:not([data-ghost], [data,[data-move="energy|a31|a08"]:not([data-ghost]
+the slip is gone
+
+== pokemon desk
+Step 1 of 6 | Choose Miraidon ex to fight first, and it stands in front. | lit 1, 1 not there: [data-move="pick|a24"]:not([data-ghost], [data-raise
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Miraidon ex there. | lit 1, 1 not there: [data-move="pick|a08"]:not([data-ghost], [data-raise
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Iron Hands ex there. | lit 1, 1 not there: [data-move="pick|a42"]:not([data-ghost], [data-raise
+      Pokémon Turn 1 Festival puts Applin on the Bench Miraidon v Festival, Regular | Now it is their turn.
+Step 2 of 6 | Give Miraidon ex an Energy card, which you may do once each turn. | lit 1, 1 not there: [data-move="energy|a26|a24"]:not([data-ghost], [data
+Step 2 of 6 | Touch a Pokémon on your Bench to give it the Energy, then press Attach. | lit 2
+Step 2 of 6 | Give Miraidon ex an Energy card, which you may do once each turn. | lit 1, 1 not there: [data-move="energy|a26|a24"]:not([data-ghost], [data
+Step 3 of 6 | Touch the red Ability of Miraidon ex, which puts two Pokémon onto your Bench. | lit 1, 1 not there: [data-thing="a24:ability"]:not([data-ghost], [data-r
+Step 3 of 6 | Touch the red Ability of Miraidon ex, which puts two Pokémon onto your Bench. | lit 1, 1 not there: [data-thing="a24:ability"]:not([data-ghost], [data-r
+Step 4 of 6 | Take two, and they come straight to your Bench. | lit 4
+Step 4 of 6 | Take two, and they come straight to your Bench. | lit 4
+Step 4 of 6 | Do anything else you like, then end your turn. | lit 1
+      Pokémon Turn 2 Festival attaches Grass Energy to Applin Miraidon v Festival, Reg | Now it is their turn.
+Step 4 of 6 | Energy stays on a Pokémon, so give Miraidon ex another one this turn. | lit 1, 1 not there: [data-move="energy|a22|a24"]:not([data-ghost], [data
+Step 5 of 6 | Do anything else you like, then end your turn. | lit 1
+Step 5 of 6 | An attack needs all its Energy first, so give Miraidon ex one more. | lit 1, 1 not there: [data-move="energy|a05|a24"]:not([data-ghost], [data
+Step 5 of 6 | Drag the attack of Miraidon ex onto their Pokémon last, because it ends your turn. | lit 2
+      Pokémon Turn 4 Festival sends in Applin Miraidon v Festival, Regular | Now it is their turn.
+Step 6 of 6 | You took a Prize card for the Knock Out, and with six of them you win. | lit 9, 19 not there: [data-move="play|a30"]:not([data-ghost], [data-raise,[data-move="energy|a31|a24"]:not([data-ghost], [data,[data-move="energy|a31|a08"]:not([data-ghost],
+the slip is gone
+
+== scp desk
+      SCP: Subvert Round 1 of 30 The Black Files draws a card The Graves Job v The Bla | Now it is their turn.
+Step 1 of 4 | Each turn you have three matches, so play Agent No-Name, who can break a door. | lit 1, 1 not there: [data-move="play:49"]:not([data-ghost], [data-raised
+Step 2 of 4 | Carry a match to a cell to break in, though its card may be a lie. | lit 1
+Step 2 of 4 | Carry a match to a cell to break in, though its card may be a lie. | lit 1, 1 not there: [data-move="run:1"]:not([data-ghost], [data-raised],
+Step 2 of 4 | The door is closed, so let Agent No-Name break it, for money. | lit 2
+Step 2 of 4 | The door is closed, so let Agent No-Name break it, for money. | lit 2
+Step 2 of 4 | Open the cell, for a monster to steal or a lie. | lit 1
+Step 3 of 4 | Do anything else you like, then end your turn. | lit 1
+      SCP: Subvert Round 2 of 30 The Black Files draws a card The Graves Job v The Bla | Now it is their turn.
+Step 3 of 4 | Break in again, because 9 points win the match. | lit 1
+Step 3 of 4 | Break in again, because 9 points win the match. | lit 1
+STUCK
+
+== yugioh phone
+      Dragons ends the turn | Now it is their turn.
+Step 1 of 6 | Drag Elemental HERO Wildheart onto the table, because only monsters attack. | lit 1, 1 not there: [data-move="summon:c0000048:"]:not([data-ghost], [da
+Step 2 of 6 | Drag The A. Forces onto the table, and your warriors grow stronger. | lit 1, 1 not there: [data-move="play:c000003c:"]:not([data-ghost], [data
+Step 3 of 6 | Do anything else you like, then end your turn. | lit 1
+      Dragons sets a card face-down | Now it is their turn.
+Step 4 of 6 | Summon Don Zaloog first, then attack. | lit 1, 1 not there: [data-move="summon:c000004a:"]:not([data-ghost], [da
+Step 4 of 6 | No monster is in the way, so drag Elemental HERO Wildheart onto their life points. | lit 1, 1 not there: [data-move="attack:c0000048:"]:not([data-ghost], [da
+CROWDED 60..103 in 45..109, dots to 57, 13px
+Step 5 of 6 | Touch their face-down card and say what it is, because a right guess destroys it. | lit 2, 6 not there: [data-move="guess:c000001d:attack"]:not([data-ghost],[data-move="guess:c000001d:summon"]:not([data-ghost],[data-move="guess:c000001d:neither"]
+CROWDED 60..103 in 45..110, dots to 57, 13px
+Step 6 of 6 | Do anything else you like, then end your turn. | lit 1
+Step 6 of 6 | Summon Marauding Captain first, then attack. | lit 1, 1 not there: [data-move="summon:c0000042:"]:not([data-ghost], [da
+CROWDED 33..67 in 16..74, dots to 57, 16px
+Step 6 of 6 | Drag Elemental HERO Wildheart onto their life points, because you win when none are left. | lit 1, 1 not there: [data-move="attack:c0000048:"]:not([data-ghost], [da
+the slip is gone
+
+== clankers phone
+Step 1 of 6 | Build Smelter Frame, because you weld things onto a robot. | lit 1, 1 not there: [data-move="build c48"]:not([data-ghost], [data-rais
+Step 2 of 6 | Do anything else you like, then end your turn. | lit 1
+Step 2 of 6 | Weld Modular Railgun on your robot, and it works at once. | lit 1, 1 not there: [data-move="weld c61 c48"]:not([data-ghost], [data-r
+Step 3 of 6 | Weld Lugnut Cradle over the gun, because what is outside is hit first. | lit 1, 1 not there: [data-move="weld c73 c48"]:not([data-ghost], [data-r
+Step 4 of 6 | You can still pay for Buzzsaw Arm, so weld it on too. | lit 1, 1 not there: [data-move="weld c58 c48"]:not([data-ghost], [data-r
+Step 4 of 6 | You can still pay for Buzzsaw Arm, so weld it on too. | lit 1, 1 not there: [data-move="weld c58 c48"]:not([data-ghost], [data-r
+Step 4 of 6 | End your turn, and your robot can stand in their way. | lit 1
+      Mirth welds Tickle-Saw on Affection-Bot | Now it is their turn.
+Step 4 of 6 | They attack, so drag Smelter Frame in the way of one of theirs. | lit 1, 3 not there: [data-move="block c48 c15"]:not([data-ghost], [data-,[data-move="block c48 c81"]:not([data-ghost], [data-,[data-move="block c48 c82"]:not([data-ghost], [data-
+CROWDED -1..35 in -14..44, dots to 56, 16px
+Step 5 of 6 | Press the button, and they fight. | lit 1
+Step 5 of 6 | What was shot off lies in the yard, so weld Buzzsaw Arm on. | lit 1, 1 not there: [data-move="yard c58 c48"]:not([data-ghost], [data-r
+Step 6 of 6 | Drag Smelter Frame forward, to attack with it. | lit 1, 1 not there: [data-move="send c48"]:not([data-ghost], [data-raise
+Step 6 of 6 | Press Attack, because you win when nothing is left of their workshop. | lit 1
+the slip is gone
+

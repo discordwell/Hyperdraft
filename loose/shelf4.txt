@@ -1,1 +1,7 @@
 far: three heavy things run on machine 1, yours waits for a place
+✓ built in 24.82s
+finance: turn7-played, 92 KB and 29 KB
+pokemon: turn3, 44 KB and 17 KB
+kindling: turn6-played, 87 KB and 25 KB
+depths: turn5, 76 KB and 22 KB
+old beside new: /tmp/tmp.8ciFEVoBq9/sheet.png
