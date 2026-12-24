@@ -304,9 +304,12 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
     }
     return at;
   };
+  // A move that only Hard or the case's own rule brings into the order is in no fight the statements are held against
+  // (simulate.ts plays Regular's), so what replaces it is said and not counted.
+  const its = ownMoves(pattern);
   for (const s of pattern.swaps) {
     swapsBack.push([s.to, root(s.from)]);
-    claims.push({ kind: "swap", swap: s, order });
+    if (its.has(root(s.from))) claims.push({ kind: "swap", swap: s, order });
     const from = actionOf(pattern, s.from).name;
     const flagBefore = order.slice(0, order.indexOf(s)).find((o) => o.from === s.from && o.to !== s.to && o.when.swap !== "stepFilled");
     const named = flagBefore === undefined ? from : `${from} (unless ${actionOf(pattern, flagBefore.to).name} does)`;
@@ -334,7 +337,6 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   // wind-ups, 2026-12-22), or further on in it. One that every fight has so is told in the order itself.
   const starts = actor === "enemy" ? startsOf(game, pattern) : [];
   const openings = starts.filter((o) => o.moves.length > 0);
-  const its = ownMoves(pattern);
   const some = openings.filter((o) => (here ? o.moves.some((id) => its.has(id)) : o.who !== "all"));
   const at = (o: Opening): ActionId | undefined => orderFrom(pattern, o.from)[0];
   // One made before its order that its order begins with is made twice (the Fence Walker's Step Over, 2026-12-23).
