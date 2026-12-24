@@ -87,6 +87,8 @@ const TOPPLED = 860, CROSSED = 1120;
 const SLAMS = 870, CLANGS = 1120;
 /** One as heavy as three who sits down: his knees give and what he held is on the floor; he is; and what rolled away from him lies flat, last of all. All of it is over while his fight is still on the page, which goes 1500 ms after the blow, and he falls only once the blow has let go of him, where a game holds its boss's last blow: with that hold the first two are when the biggest of its falls are heard. */
 const GIVES = 540, SITS = 930, ROLLED = 1140;
+/** One who is set down on something: he sits. */
+const PERCHED = 420;
 /** One who settles in a heap: his head is down last, as what comes next has begun. */
 const HEAP = 480;
 /** One who comes down on his hands: on his knees, and on those. */
@@ -235,6 +237,16 @@ export const FALLS = {
     at(ms) {
       const gives = soft(part(ms, 40, GIVES)), down = part(ms, GIVES - 40, SITS), sits = 0.24 * gives + 0.76 * down * down, jars = jar(ms, SITS, 190);
       return { ...UP, sinks: { legs: sits * (1 - 0.05 * jars), trunk: 0.3 * sits + 0.7 * soft(part(ms, SITS - 160, SITS + 210)) - 0.25 * jars, head: 0.25 * gives + 0.75 * soft(part(ms, SITS - 40, SITS + 270)) - 0.2 * jars, hands: soft(part(ms, 160, SITS + 40)) }, spreads: soft(part(ms, 160, SITS + 40)), drops: part(ms, 120, GIVES) ** 1.7, rolls: part(ms, 0, ROLLED / 0.94) };
+    },
+  },
+  /** One who has something under him to sit on, as high as his knees: off his feet by the blow, his arms up, and down on that with all of himself, his hands between his knees; and his head goes last. What he held stays in his hand. */
+  perches: {
+    knocks: [{ at: PERCHED, hard: 1.2 }],
+    keeps: /./, stays: true,
+    ends: { hips: { ahead: -0.04, down: 0.19, faces: 66 }, trunk: { bent: 15, turned: 0 }, head: { faces: 58, down: 16 }, front: { ahead: 0.09, up: 0, heel: 0, out: 0.19, sole: 8 }, back: { ahead: -0.09, up: 0.01, heel: 0, out: 0.17, sole: 8 }, hand: { at: -96, out: 0.8, aside: 0.16, up: 0 }, holds: -64, other: { at: -84, out: 0.62, aside: -0.04, up: 0 } },
+    at(ms) {
+      const off = Math.sin(Math.PI * part(ms, 0, PERCHED)), down = part(ms, 0.35 * PERCHED, PERCHED) ** 1.6, jars = jar(ms, PERCHED, 210);
+      return { ...UP, sinks: { legs: down * (1 - 0.08 * jars), trunk: 0.8 * down + 0.2 * soft(part(ms, PERCHED, PERCHED + 200)) + 0.3 * jars, head: 0.35 * down - 0.4 * off + 0.65 * soft(part(ms, PERCHED, PERCHED + 260)) - 0.3 * jars, hands: soft(part(ms, 0.5 * PERCHED, PERCHED + 120)), holds: soft(part(ms, 0.5 * PERCHED, PERCHED + 120)) } };
     },
   },
   /** For one on many legs (crawl.ts): flung over on to its back, where it rocks, its legs still running, and shuts over its belly. `over`: how far round it is, 1 on its back; `close`: how far it is shut. */
