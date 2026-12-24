@@ -13,7 +13,7 @@ import { lineTuning } from "../mechanics/line/tuning.ts";
 import { LINE_EV } from "../mechanics/types.ts";
 import type { BlessingId } from "../mechanics/types.ts";
 import type { FightOpts } from "./helpers/fight.ts";
-import { edit, endTurn, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
+import { edit, endTurn, flat, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { spotFight, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
 
@@ -225,6 +225,18 @@ describe("what a ride brings about at the place is said as it comes, whatever of
     const him = read(game, s).enc.enemies[0]!.uid as number, { says, state } = rides(s);
     expect(says).toContain(`Every foe takes ${400 - healthIn(state, him)}.`);
   });
+});
+
+it("a ride that mends her is said to cost what it costs", () => {
+  // Ghost Ride does the Salad Grind before it again as she rides, and that heals.
+  const has = plantHand(game, spotFight("a1-first-boots", { hp: 30 }, ["salad_grind", "ghost_ride", ...Array.from({ length: 8 }, () => "ollie")]), ["salad_grind", "ghost_ride"]);
+  const s = edit(game, ["salad_grind", "ghost_ride"].reduce((x, k) => play(game, x, inHand(game, x, k)[0]!).state, has), (es) => {
+    es.enc.player.block = 0;
+    for (const e of es.enc.enemies) e.justIn = false;
+  });
+  const { state, events } = endTurn(game, s, "ride");
+  expect(flat(events).some((e) => e.e === "hp" && e.cause === "heal")).toBe(true);
+  expect(viewOf(s).ride.takes).toBe(s.run.hp - state.run.hp);
 });
 
 it("Grip a trick of hers spends in their turn is not said to be taken off her", () => {
