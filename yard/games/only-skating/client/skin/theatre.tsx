@@ -21,7 +21,7 @@ import { makeShots } from './shots.ts';
 import { given } from './given.ts';
 import { buildAt, paintedFor } from './materials.ts';
 import { lampAt } from './lamp.ts';
-import { bodiesHere } from './figures.ts';
+import { bodied, hasBody } from './figures.ts';
 
 export { step, type Step };
 
@@ -183,7 +183,6 @@ function cinema(mode: Step): Cinema & { step: Step } {
   const ranks = new Map<string, number>();
   // The title keeps the light of the still that stands before it.
   let light: 'picture' | 'lamp' = 'lamp';
-  let bodied = bodiesHere();
   return {
     step: mode,
     makeCast(key) {
@@ -193,14 +192,13 @@ function cinema(mode: Step): Cinema & { step: Step } {
         return fightCast(key, mode, rank);
       });
       const stands = bodied(key, drawn);
-      if (stands === null) return drawn();
+      if (stands === null) return { ...drawn(), stale: () => hasBody(key) };
       buildAt('stage', () => paintedFor(light, () => given(stands.root, heroGodsOf(key) ?? [])));
       return stands;
     },
     makeWorld(name, title) {
       ranks.clear();
       light = title ? 'picture' : 'lamp';
-      bodied = bodiesHere();
       return paintedFor(light, () => {
         const world = makeWorld(name, title, mode);
         return title ? world : withStreet(withMachine(world, name, mode));
