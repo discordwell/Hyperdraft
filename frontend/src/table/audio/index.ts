@@ -5,7 +5,7 @@
  */
 import { read, write } from '../memory';
 import type { Player } from './player';
-import type { Cue, FrameVoice, Palette, Place } from './types';
+import { PASSING, type Cue, type FrameVoice, type Palette, type Place } from './types';
 
 export type { Cue, FrameVoice, Moment, Palette, Place, Room, Voice } from './types';
 
@@ -103,7 +103,7 @@ export function listen(): void {
   });
 }
 
-let said = 0;
+let said = 0, passed = 0; // of those that were said, what the pointer made
 /** How often something was to be heard, so that one can tell whether anything has been since. */
 export const saidSoFar = (): number => said;
 /** What waits for its thing to touch the table (`touch`). */
@@ -140,9 +140,26 @@ export function say(voice: FrameVoice | (string & {}), { theirs = false, touch, 
     return;
   }
   said++;
+  if (PASSING.has(voice)) passed++;
   if (!soundOn() || document.hidden) return;
   if (!picture && (cue.after ?? 0) < SOON) player?.play({ voice, ...cue }, theirs);
   else fromItsPicture(cue.after ?? 0, (after) => player?.play({ voice, ...cue, after }, theirs));
+}
+
+const ASK_MS = 60, STILL_MS = 260, WAITS_MS = 3200;
+/** Lets a voice be heard when all that has been said is over and nothing new comes for a moment; after three seconds of other sounds it has
+ * missed its time. Returns how to call it off. */
+export function sayAfterAll(voice: FrameVoice): () => void {
+  const until = performance.now() + WAITS_MS;
+  let had = said - passed, still = performance.now(), timer: ReturnType<typeof setTimeout>;
+  const ask = () => {
+    const now = performance.now();
+    if (said - passed !== had || waiting.size || player?.rings()) [had, still] = [said - passed, now];
+    if (now - still >= STILL_MS) say(voice);
+    else if (now < until) timer = setTimeout(ask, ASK_MS);
+  };
+  timer = setTimeout(ask, ASK_MS);
+  return () => clearTimeout(timer);
 }
 
 /** It will be said in a moment: it is drawn by then, however short the person has been here. */

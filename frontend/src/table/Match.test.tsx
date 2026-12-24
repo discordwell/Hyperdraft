@@ -2191,6 +2191,14 @@ describe('a match in the page', () => {
     expect(recordOf('small').matches.hard).toMatchObject({ played: 2, lost: 1 });
   });
 
+  // Kindling's said "Their turn ends" over "Who comes to the front?" (2026-12-24).
+  it('says in its strip that the choice is yours, in whoever\'s turn', async () => {
+    first = page([step(0, board({ active: 'foe' }))], { ask: 'choice', moves: ['bolt', 'rock'].map((id) => move(`take ${id}`, { kind: 'pick', targets: [id] })) });
+    render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+    await screen.findByLabelText('Rock');
+    expect(document.querySelector('.t-strip-said')).toHaveTextContent('Your choice');
+  });
+
   it('says over the board that the match goes on under cards that have changed', async () => {
     first = page([step(0, board()), step(1, board(), { by: null, kind: 'still', label: 'The game was updated' })]);
     await sit();
