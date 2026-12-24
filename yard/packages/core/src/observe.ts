@@ -1394,8 +1394,9 @@ function closingSays(es: EncSim, ends: StepKey): { readonly fall: { readonly key
  * fills with him on the floor, once nothing but beating people is left. Null for one who stays down, or whose fall ends the case.
  */
 function risesSays(es: EncSim, step: StepDef): string | null {
-  const goal = step.goals[0];
-  if (step.goals.length > 1 || goal.goal !== "defeat" || typeof goal.enemy !== "string" || es.enc.tier === "normal" || everybodyRises(es)) return null;
+  // Where symbols do as well, beating him is no way through before then either.
+  const goal = step.goals.find((g) => g.goal === "defeat");
+  if (goal === undefined || typeof goal.enemy !== "string" || es.enc.tier === "normal" || everybodyRises(es)) return null;
   if (!mayGetUp(es, goal.enemy) || fallEnds(es, goal.enemy)) return null;
   const open = progressSteps(es.enc.progress).filter((s) => !s.filled);
   return open.every((s) => s.def.goals.some((g) => g.goal === "defeat")) ? null : `${enemyDef(es.game.content, goal.enemy).name} gets up again until every other step is done.`;

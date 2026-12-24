@@ -10,7 +10,8 @@ import { Screen } from "../../src/shared/app/App.tsx";
 import { beatOf } from "../../src/shared/app/seam.ts";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Store } from "../../src/shared/app/store.ts";
-import { firstTurnSession, seamSession } from "../../src/shared/hooks/fixtures.ts";
+import { leaves } from "../../src/shared/app/air.ts";
+import { exampleSession, firstTurnSession, seamSession } from "../../src/shared/hooks/fixtures.ts";
 import { FrameContext } from "../../src/shared/layout/phone.ts";
 import type { Frame } from "../../src/shared/layout/screens.ts";
 import { hisPlaces } from "../../src/shared/layout/his.ts";
@@ -32,7 +33,7 @@ function page(store: Store, frame: Frame = frameAt(1728, 934)): string {
   const layers = [
     createElement(Screen, { key: "screen", frame }),
     createElement(Beats, { key: "beats", beat: beatOf(s.seam, s.cutscene), next: () => undefined }),
-    createElement(Corner, { key: "corner" }),
+    createElement(Corner, { key: "corner", over: null }),
     createElement(Drawers, { key: "drawers", kind: s.drawer }),
   ];
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(FrameContext.Provider, { value: frame }, ...layers)));
@@ -183,5 +184,22 @@ describe("the corner of every page of a run", () => {
         store.openDrawer(null);
       }
     }
+  });
+});
+
+// Regression: the leaf had a night's whole rest at once, while the large bar beside it still filled.
+describe("his health on the leaf", () => {
+  it("leaves out what is still on its way to it, and has it as it lands", () => {
+    const t = testStore();
+    t.store.load(exampleSession(noir, "a-full-board", 0));
+    const says = (): number => Number(/class="leaf-hp" data-hp="(\d+)"/.exec(page(t.store))?.[1]);
+    const whole = says();
+    expect(whole).toBeGreaterThan(18);
+    const lands = leaves("heart", 18);
+    expect(says()).toBe(whole - 18);
+    lands(10);
+    expect(says()).toBe(whole - 8);
+    lands();
+    expect(says()).toBe(whole);
   });
 });

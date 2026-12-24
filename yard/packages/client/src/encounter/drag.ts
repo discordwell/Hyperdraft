@@ -342,6 +342,15 @@ export function drop(store: Store, m: EncounterModel, s: Pick<DragState, "uid" |
   return store.press(key) === null ? "played" : "refused";
 }
 
+/**
+ * A press in the room with the card `uid` raised: it goes where the marks say at that point, as one let go there does.
+ * Regression (2026-12-24): a card that names nobody was played by a press on the man who waited for its symbol, though his
+ * ring was lit as for his answer.
+ */
+export function pressedAt(store: Store, m: EncounterModel, uid: CardUid, client: Point): ReturnType<typeof drop> {
+  return drop(store, m, { uid, from: "hand", ...designPoint(client.x, client.y), ...under(m, placesOf(store, m, uid), client, false) });
+}
+
 /** Regression (a player, 2026-12-23): a pitched card dragged out of its slot sprang back into it. */
 function takenOut(store: Store, uid: CardUid): "returned" {
   store.unstage(uid);

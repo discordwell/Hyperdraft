@@ -12,6 +12,8 @@ const card = (id: string, symbols: string[], f: ReturnType<typeof face>) => ({ i
 const SWEEP = card("test_sweep", ["key", "lens"], face(900, "allEnemies"));
 /** Puts one man down; pitched, a word or a line in a book. */
 const PUNCH = card("test_punch", ["lips", "book"], face(60, "chosen"));
+/** The same blow, and it works both of the Other Mr. Sloane's first steps. */
+const KNOWS = card("test_knows", ["lips", "key"], face(900, "allEnemies"));
 /** Costs two, hits for nine, and covers you for five. */
 const HEAVY = card("test_heavy", ["boot"], { cost: 2, keywords: [], effect: [{ op: "damage", amount: 9, times: 1, target: { sel: "chosen" } }, { op: "block", amount: 5 }] } as unknown as ReturnType<typeof face>);
 /** A lens and a key, and it costs two. */
@@ -28,7 +30,7 @@ const GRITS = card("test_grits", ["lips"], { cost: 0, keywords: [], effect: [{ o
 /** Makes him Hesitate; and turns him on his own. */
 const HOLDS = card("test_holds", ["lips"], { cost: 0, keywords: [], effect: [{ op: "changeIntent", target: { sel: "chosen" }, to: "hesitate" }] } as unknown as ReturnType<typeof face>);
 const FRIEND = card("test_friend", ["lips"], { cost: 0, keywords: [], effect: [{ op: "turnAround", target: { sel: "chosen" } }] } as unknown as ReturnType<typeof face>);
-const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [FLURRY.id]: FLURRY, [GRITS.id]: GRITS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND } } };
+const game: Game = { ...noir, content: { ...noir.content, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [KNOWS.id]: KNOWS, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [FLURRY.id]: FLURRY, [GRITS.id]: GRITS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND } } };
 
 const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular", length = 20): GameState =>
   buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
@@ -423,6 +425,19 @@ describe("Act 3's elites", () => {
       // And from then on it is yours, and he has what your cards give him in his own hands.
       const mine = act(settled, `play:${seen(settled).hand[0]!.uid}:e${him(settled).uid}`);
       expect([seen(mine).block, him(mine).block]).toEqual([5, 2 * 5 - 9]);
+    });
+
+    // Regression (somebody new to him, 2026-12-24): his step said "Defeat him, or 13 of any symbol: whichever comes first", and
+    // beaten on turn 3 he lay there and the fight went on.
+    it("beaten before the first two steps are done he gets up again, and his own step says so until they are", () => {
+      const his = (x: GameState) => seen(x).beats[1]!.steps[0]!.onFill;
+      const until = "The Other Mr. Sloane gets up again until every other step is done.";
+      let s = start(CASE, KNOWS, [], 9000);
+      expect(his(s)).toContain(until);
+      expect(seen(sweep(s)).down).toHaveLength(1);
+      while (!seen(s).beats[0]!.steps.every((x) => x.filled)) s = pitch(s, 2);
+      expect(his(s) ?? "").not.toContain(until);
+      expect(observe(game, sweep(s)).screen.view).not.toBe("encounter");
     });
 
     it("gives back what you gave him this turn, and keeps what is his own", () => {

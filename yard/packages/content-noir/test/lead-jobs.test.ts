@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, JobId } from "@yard/core";
-import { SCHEMA, cardUid, caseId, contentHash, createLog, endTurnPlan, initialRun, leadId, legalActions, newRun, nobodyCalls, observe, progressSteps, publicSample, seed, spendAction, spendPayload, startEncounter, step } from "@yard/core";
+import { SCHEMA, cardUid, caseId, contentHash, createLog, enemyDef, encSim, endTurnPlan, initialRun, leadId, legalActions, newRun, nobodyCalls, observe, progressSteps, publicSample, seed, spendAction, spendPayload, startEncounter, step, touchable } from "@yard/core";
 import { CASH_UP_FRONT, ERRAND, EVIDENCE, LESSON, NEIGHBOR, OLD_FILE, QUIET_JOB, RUSH_JOB, noir } from "../src/index.ts";
 import { packs } from "../src/acts.ts";
 import { act, edit, enc, end, setHand } from "./verify/helpers.ts";
@@ -189,5 +189,103 @@ describe("the kinds of lead", () => {
   it("A Lesson upgrades the card that closes the case for good", () => {
     const after = closed(follow(board(LESSON)));
     expect([after.run.deck[1 as never]!.tier, after.run.deck[2 as never]!.tier]).toEqual([0, 1]);
+  });
+});
+
+// Regression (2026-12-24, a player's question proved on the page): Five on the Stairs says "Only the front man can be hit,
+// and only he hits", and the man more of Cash Up Front hit from the back of the line, where no card could be aimed at him.
+describe("the man more a kind of lead brings stands in the place's own order", () => {
+  /** That lead followed, come as `id`, `turns` turns on at full health. */
+  const inside = (lead: string, id: JobId, act_: 1 | 2 | 3, turns: number, waited = 4): GameState => {
+    const here = board(id, { waited, day: 9, lead });
+    here.run.act = act_;
+    nobodyCalls(noir, here.run);
+    let s = follow(here);
+    for (let t = 1; t < turns; t++) s = end(noir, edit(s, (c) => { c.run.hp = c.run.maxHp; }), []);
+    return s;
+  };
+  const see = (s: GameState) => {
+    const { screen } = observe(noir, s);
+    if (screen.view !== "encounter") throw new Error("the fight is over");
+    return screen;
+  };
+  const hitters = (s: GameState): readonly number[] => see(s).incoming.bySource.flatMap((x) => (x.actor === null || x.total === 0 ? [] : [x.actor]));
+  const reached = (s: GameState): readonly number[] => touchable(encSim({ game: noir, state: s, log: createLog(false) })).map((e) => e.uid);
+
+  it("on the stairs he waits like the rest of them until he is in front, and then he hits and can be hit", () => {
+    let s = inside("a1_five_on_the_stairs", CASH_UP_FRONT, 1, 1);
+    const goon = enc(s).enemies.find((e) => e.enemy === "goon")!.uid;
+    expect(enc(s).enemies.at(-1)!.uid).toBe(goon);
+    for (let t = 2; t <= 5; t++) {
+      s = end(noir, edit(s, (c) => { c.run.hp = c.run.maxHp; }), []);
+      expect([hitters(s), reached(s)], `turn ${t}`).toEqual([[enc(s).enemies[0]!.uid], [enc(s).enemies[0]!.uid]]);
+      // 4, and 2 for each of the five behind him: the goon is one of them.
+      expect(see(s).incoming.total).toBe(14);
+    }
+    // The man before him falls, and he is in front at once.
+    const line = enc(s).enemies;
+    const two = edit(setHand(s, [1]), (c) => {
+      (enc(c) as { enemies: unknown[] }).enemies = structuredClone([line[0]!, line.at(-1)!]);
+      enc(c).enemies[0]!.hp = 1;
+      c.run.deck[1 as never] = { ...c.run.deck[1 as never]!, card: "jab" as never };
+    });
+    const front = act(noir, two, { t: "play", card: 1 as never, target: enc(two).enemies[0]!.uid }).state;
+    expect([hitters(front), reached(front)]).toEqual([[goon], [goon]]);
+  });
+
+  it("nobody hits you whom no card can reach, whatever the lead came as; only in the light's own dark do they", () => {
+    let hits = 0;
+    for (const p of packs) for (const [id, kinds] of Object.entries(p.jobs ?? {})) for (const k of kinds) {
+      const kind = noir.content.jobs!.kinds[k]!;
+      if ((kind.more === undefined && kind.waits === undefined) || id === "the_breakwater_light") continue;
+      const lead = Object.values(noir.content.leads).find((l) => l.target.kind === "case" && l.target.case === id);
+      if (lead === undefined) continue;
+      let s = inside(lead.id, k, p.act.act, 1);
+      for (let t = 1; t < 7 && s.screen.screen === "encounter"; t++) {
+        const out = hitters(s).filter((uid) => !reached(s).includes(uid) && enemyDef(noir.content, enc(s).enemies.find((e) => e.uid === uid)!.enemy).untouchable !== true);
+        expect(out, `${id} as ${k}, turn ${t}`).toEqual([]);
+        hits += hitters(s).length;
+        s = end(noir, edit(s, (c) => { c.run.hp = c.run.maxHp; }), []);
+      }
+    }
+    expect(hits).toBeGreaterThan(50);
+  });
+
+  it("on the ward a noisy turn holds him still with the others", () => {
+    // Three visitors' turn, and he came in with the last of them.
+    const s = edit(inside("a1_visiting_hours", NEIGHBOR, 1, 4), (c) => { enc(c).player.energy = 20; enc(c).turnState.played = 0; });
+    const goon = enc(s).enemies.find((e) => e.enemy === "goon")!.uid;
+    expect(hitters(s)).toContain(goon);
+    const need = enc(s).enemies.length + 1;
+    const loud = act(noir, edit(setHand(s, [1]), (c) => { c.run.deck[1 as never] = { ...c.run.deck[1 as never]!, card: "duck" as never }; enc(c).turnState.played = need - 1; }), { t: "play", card: 1 as never, target: null }).state;
+    expect(hitters(loud)).toEqual([]);
+    expect(end(noir, loud, []).run.hp).toBe(loud.run.hp);
+  });
+
+  it("in the Roxy he can't see you while the picture runs, and does nothing till it is out", () => {
+    // A long picture: thirty cards more in the draw pile.
+    const dark = end(noir, edit(inside("a2_49_the_roxy", OLD_FILE, 2, 1), (c) => {
+      for (let uid = 100; uid < 130; uid++) {
+        c.run.deck[uid as never] = { ...c.run.deck[1 as never]!, card: "jab" as never };
+        enc(c).piles.unseen.push(cardUid(uid));
+      }
+    }), []);
+    const extra = enc(dark).enemies.filter((e) => enemyDef(noir.content, e.enemy).pattern!.ruled !== true).map((e) => e.uid);
+    expect(extra.length).toBeGreaterThan(0);
+    expect(hitters(dark).filter((uid) => extra.includes(uid as never))).toEqual([]);
+    expect(see(dark).enemies.filter((e) => extra.includes(e.uid)).map((e) => e.traits?.find((t) => t.id === "cant_see_you")?.says)).toEqual(extra.map(() => "Once your draw pile is empty, he can."));
+    // The last of the picture run out: everybody can.
+    const out = end(noir, edit(dark, (c) => { c.run.hp = c.run.maxHp; enc(c).piles.discard.push(...enc(c).piles.unseen.splice(0)); }), []);
+    expect(see(out).enemies.filter((e) => e.traits?.some((t) => t.id === "cant_see_you"))).toEqual([]);
+    expect(enc(out).enemies.filter((e) => extra.includes(e.uid)).map((e) => e.intent?.action)).not.toContain("hesitate");
+  });
+
+  it("at Lindauer's he comes nearer step by step like the dummies, and a scry holds him with them", () => {
+    const s = edit(inside("a3_63_after_hours_at_lindauers", CASH_UP_FRONT, 3, 4), (c) => { c.run.hp = c.run.maxHp; });
+    const him = see(s).enemies.find((e) => e.enemy === "masked_guest")!;
+    expect(him.traits?.map((t) => t.id)).toContain("steps_off");
+    const far = (x: GameState): number | undefined => see(x).enemies.find((e) => e.uid === him.uid)?.traits?.find((t) => t.id === "steps_off")?.n;
+    const scried = edit(s, (c) => { enc(c).scried += 1; });
+    expect([far(s)! - far(end(noir, s, []))!, far(s)! - far(end(noir, scried, []))!]).toEqual([1, 0]);
   });
 });

@@ -85,6 +85,16 @@ describe("the bodies made from the paintings", () => {
     for (const pose of Object.keys(body.acts).filter((p) => p.startsWith("attack"))) expect(-reachIn(body, pose, -1).left, pose).toBeGreaterThan(0.17 * body.tall);
   });
 
+  // Regression (2026-12-24): the mark of a punch was looked for at his shoe, as if the blow were a kick.
+  it("his punch ends at his fist, with either hand", async () => {
+    for (const [file, side] of [["char.augie.boot", "right"], ["char.augie.boot.left", "left"]] as const) {
+      const body = await bodyIn(file);
+      const end = reachIn(body, "boot", 1, true).strikes[side];
+      expect(end.up / body.tall, file).toBeGreaterThan(0.6);
+      expect(Math.abs(end.x) / body.tall, file).toBeGreaterThan(0.2);
+    }
+  });
+
   // Regression (2026-12-23): one beaten man in four hung with his legs in the air, his trunk half upright, for the fall was
   // one set of turns added to however he stood at rest. Whoever he is, he falls with his lowest point on the floor and lies
   // on seat and shoulders. High with his head lies only who has a load or a chair under his back, and a rat, who is as long as high.
