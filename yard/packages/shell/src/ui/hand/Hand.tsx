@@ -528,6 +528,7 @@ export function Hand(props: HandProps) {
       blocked: () => latest.current.blocked,
       aims: aims(held),
       over: (x, y) => latest.current.under(uid, x, y),
+      stands: (over) => latest.current.stands(uid, over),
       onDrop: (_, over, held) => latest.current.drop(uid, over, held),
       onLost: () => latest.current.lost(uid),
       ...(held !== null && !lifts(held) ? { refuse: (at) => latest.current.cantGo(held, at) } : {}),
@@ -542,6 +543,11 @@ export function Hand(props: HandProps) {
       const spots = spotsOf(card, wanted(card), markedOf(uid));
       const over = spotUnder(spots, row, props.table.rect, x - o.x, y - o.y);
       return aims(card) ? aimedOver(spots, over) : over;
+    },
+    stands: (uid: number, over: string): Rect | null => {
+      const card = cardAt(uid), o = designRect(root.current);
+      const s = card === null ? undefined : spotsOf(card, wanted(card), markedOf(uid)).find((x) => x.id === over);
+      return s === undefined ? null : { ...s.rect, x: o.x + s.rect.x, y: o.y + s.rect.y };
     },
     drop: (uid: number, over: string | null, at: { readonly x: number; readonly y: number }): "taken" | "none" => {
       const card = cardAt(uid);
@@ -843,6 +849,9 @@ export function Hand(props: HandProps) {
   const raisedRect: Rect | null = raised === null ? null : { ...raised.rect, x: row.x + raised.rect.x, y: row.y + raised.rect.y };
   // Over the card that is up, as it is seen: none while another one is raised beside it.
   const hintOver = up === null || dragged ? null : raisedRect !== null ? (raisedIsUp ? raisedRect : null) : lookRect !== null && looked?.uid === up.uid ? lookRect : { ...rectOf(up.uid), y: rectOf(up.uid).y - LIFT };
+  /** What to do next with it, over the card and over none of the table's places: moved along to leave them in sight, or not said where they leave it no room. Regression (a player's look, 2026-12-24): it stood on the health of the foe behind the card. */
+  const hintAt = hintOver === null ? null : placeLook(hintOver, HINT, page, hintOver.y - (input === "keys" && lookRect === null && raisedRect === null ? 16 : 6), (props.places ?? []).map((p) => p.rect), hintOver.w / 2);
+  const hinted = hintAt !== null && !(props.places ?? []).some((p) => meets(hintAt, p.rect));
   const pad = scrolls ? SCROLL_PAD : 0;
   const readMore = (): void => {
     const el = zone.current;
@@ -999,8 +1008,8 @@ export function Hand(props: HandProps) {
       <div ref={setHost} style={{ display: "contents" }} />
       {/* What stands in the row is no place for a note while a card is raised over it: the note goes beside the card. */}
       {raised !== null && <div data-tip-clear="" aria-hidden="true" style={at(row)} />}
-      {hintOver !== null && (!ownLook || beside) && (
-        <div data-where-it-goes="" data-words="prompt" style={{ position: "absolute", left: Math.max(4, Math.min(page.w - HINT.w - 4, hintOver.x + hintOver.w / 2 - HINT.w / 2)), top: hintOver.y - HINT.h - (input === "keys" && lookRect === null && raisedRect === null ? 16 : 6), width: HINT.w, height: HINT.h, zIndex: "calc(var(--z-live) + 3)", display: "grid", placeItems: "center" }}>
+      {hinted && (!ownLook || beside) && (
+        <div data-where-it-goes="" data-words="prompt" style={{ ...at(hintAt), zIndex: "calc(var(--z-live) + 3)", display: "grid", placeItems: "center" }}>
           <span style={{ padding: "0 9px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--focus)", borderRadius: "var(--radius)", fontSize: 15, lineHeight: "22px", whiteSpace: "nowrap" }}>{whereItGoes(input, only)}</span>
         </div>
       )}
