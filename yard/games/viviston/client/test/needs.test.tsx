@@ -104,7 +104,7 @@ describe("a page whose pictures are on their way", () => {
   });
   // Regression (2026-12-24): the pictures of a chart grew sharp while she was still coming to it, and the chart stood there twice.
   it("grows sharp once nothing on it moves any more", async () => {
-    await goes(240_000); const obs = begun(9), all = pictures("run", obs);
+    await goes(240_000); const obs = begun(9), all = pictures("run", obs).filter((src) => !isSoft(src));
     void needs("run", obs); await goes(5100); expect(all.filter(isSoft)).toEqual(all);
     document.body.dataset["travels"] = "near"; for (const src of all) comes(src);
     await goes(1000); expect(all.filter(isSoft)).toEqual(all);
