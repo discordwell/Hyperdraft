@@ -229,8 +229,9 @@ export interface GameModule<B extends Board = Board> {
   endSays?: (move: Move, board: B) => string | undefined;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
-  /** Whether one click on a thing that answers the game's question is the whole answer: Undo takes it back. `touch`: it is
-   * a finger, which has seen nothing yet of what it does. Default: the first click points it out, and the button or the next one gives it. */
+  /** Whether one click on a thing that answers the game's question, or whose one use asks for nothing (a hero's power), is the whole move: Undo
+   * takes it back. `touch`: it is a finger, which has seen nothing yet of what it does. Default: the first click points it out, or takes the
+   * thing up, and the button or the next one does it. */
   atOnce?: (move: Move, board: B, touch: boolean) => boolean;
   /** Whether a card let go on its place, with one way left to go on (the only monster there is to be given up for it), takes that by itself:
    * Undo takes it back. Default: it is asked for, as with several. */

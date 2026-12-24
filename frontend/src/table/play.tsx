@@ -118,6 +118,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [inHand, setInHand] = useState(true); // what is held comes from the hand
   const [gathered, setGathered] = useState<ReadonlySet<string>>(NONE); // the cards marked for `game.gathers`
   const [plan, setPlan] = useState<Plan>(NO_PLAN); // for `game.lays`
+  const usedAt = useRef<{ id: string | null; at: number }>({ id: null, at: 0 }); // what one click has used, and when
   const markedAt = useRef(0); // when it was, or what is held was taken up
   const shownAt = useRef<{ spot: Spot; x: number; y: number } | null>(null); // where a finger last aimed what is held
   const askedAt = useRef(0); // when the board that asks this came up
@@ -639,6 +640,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (id !== null) keep(id, 'thing', touch, at);
       return;
     }
+    if (id !== null && id === usedAt.current.id && at - usedAt.current.at <= TWICE_MS) return; // the second of two quick ones
     if (gather(id)) return;
     if (laysOn(id)) {
       if (at > askedAt.current) lay(id); // one on its way before the question was seen is no answer to it
@@ -708,8 +710,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
       make(s.marked!);
       return;
     }
-    const pays = id === null ? null : tapOf(s.moves, id);
-    if (pays) make(pays);
+    const lone = id === null ? null : loneOf(s.moves, { source: id, picked: [] }, nowhere);
+    const uses = id === null ? null : tapOf(s.moves, id) ?? (lone && lone.placement === null && !s.hold && s.board !== null && game.atOnce?.(lone, s.board, touch) ? lone : null);
+    if (uses) {
+      usedAt.current = { id, at };
+      make(uses);
+    }
     else if (id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null)) take(id);
     else if (athome(x, y)) drop();
     else if (s.hold && hasThings(s.asked)) {
