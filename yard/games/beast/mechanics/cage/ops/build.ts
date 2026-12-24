@@ -601,8 +601,6 @@ const grows: Family["grows"] = {
   brawl: "the push in the cage",
   tug: "the push of what is loose",
   barsNextByHeads: "things in the cage",
-  jam: "the push in the cage",
-  jamLeast: "the push in the cage",
   drawByCells: "cells shut this fight",
   barsByDrew: "cells shut this fight",
   barsByCaught: "things shut in this run",
