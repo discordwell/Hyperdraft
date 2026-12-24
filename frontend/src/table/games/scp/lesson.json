@@ -1,5 +1,5 @@
 {
-  "seed": 20343,
+  "seed": 20186,
   "later": "Do anything else you like, then end your turn.",
   "steps": [
     { "say": "Play Agent No-Name, who can break their door.", "do": { "kind": "play", "card": "Agent No-Name" } },

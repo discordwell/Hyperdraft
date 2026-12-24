@@ -74,5 +74,86 @@
   "thieves": "[Light Fingers] takes two lights from any of your creatures. Grow in the turn you have the lights, because the form stays when they are taken. Attack early, because they are weak until they have a vast one.",
   "tent": "They attack from the first turn, and [Sip] and [Alley Reaper] do more to whoever is hurt. Step a hurt creature back for an unhurt one, best one with 5 or 6 health. Grow a vast one early.",
   "dawn": "[Gryphon Rider] and [Helmbeak] can do 7 damage in one turn by coming to the front one after the other. [Follow the Lantern] or the attack of [Eightlet] holds their front in place, and only [Sunplume] frees it. [Acornguard] in front does 2 damage to each one that comes."
- }
+ },
+ "asks": [
+  {
+   "ask": "Which card should I feed?",
+   "answer": "One whose light is still missing in a cup of the shadow you want. Give up a second copy, or a card you will not need in your next two turns.",
+   "also": [
+    "which card should i burn",
+    "what should i feed",
+    "which card do i give up",
+    "what do i burn"
+   ]
+  },
+  {
+   "ask": "How do I beat a big one?",
+   "answer": "Damage stays on it, so wear it down over several turns. Meanwhile put small ones in front, who cost you one candle each, and grow your own on the bench.",
+   "also": [
+    "how do i beat a big dragon",
+    "beat the huge red dragon",
+    "kill a vast creature",
+    "their creature is too strong",
+    "it is too big to kill",
+    "how do i win against the wyrm",
+    "against a big creature"
+   ]
+  },
+  {
+   "ask": "Feed one creature or several?",
+   "answer": "One, until it has the form you want. A vast form needs four lights, and you usually feed once a turn.",
+   "also": [
+    "feed one creature or all of them",
+    "spread the lights",
+    "who should i feed"
+   ]
+  },
+  {
+   "ask": "Who should stand in front?",
+   "answer": "A small one, while you grow another on the bench: if it falls, only one candle goes out.",
+   "also": [
+    "who should go in front first",
+    "which creature do i put in front",
+    "who do i start with in front"
+   ]
+  },
+  {
+   "ask": "Grow first, or attack first?",
+   "answer": "Grow first. The attack ends your turn, and the larger form can attack at once if it holds the lights for it.",
+   "also": [
+    "attack before growing",
+    "should i grow or attack"
+   ]
+  },
+  {
+   "ask": "Which deck is good to begin with?",
+   "answer": "The Old Orchard: its bench gains light without being fed. In matches on Regular it won most often.",
+   "also": [
+    "easiest deck",
+    "which deck should i start with",
+    "best deck for a beginner",
+    "which deck is best",
+    "simplest deck"
+   ]
+  },
+  {
+   "ask": "How do I grow faster?",
+   "answer": "Feed cards with two lights and the ghosts of large creatures. A creature on the bench can be fed too, and keeps its lights while others fight.",
+   "also": [
+    "fill the cups faster",
+    "get more lights",
+    "how to fill the glasses",
+    "grow quicker"
+   ]
+  },
+  {
+   "ask": "How do I hit harder?",
+   "answer": "Grow the one in front and give it the lights its attack asks for. A ghost with the haunt Claw makes its attacks stronger for good.",
+   "also": [
+    "do more damage",
+    "stronger attack",
+    "my attack is too weak"
+   ]
+  }
+ ]
 }

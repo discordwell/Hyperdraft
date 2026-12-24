@@ -183,7 +183,7 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
         out.update(warped=parse_warp_cost(text).to_string())
     if obj.zone == ZoneType.BATTLEFIELD:
         out.update(
-            damage=obj.state.damage, tapped=bool(obj.state.tapped), on=obj.state.attached_to,
+            damage=obj.state.damage, tapped=bool(obj.state.tapped), on=obj.state.attached_to, held=_held(state, obj),
             keywords=[said for k, said in SAID.items() if has_ability(obj, k, state)],
             counters={str(k): v for k, v in sorted(obj.state.counters.items(), key=lambda kv: str(kv[0])) if v and k != "loyalty"},
             level=_level(obj), ward=_ward(game, obj),
@@ -197,12 +197,21 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
 
 
 _HOLDS = re.compile(r"until this \w+ leaves the battlefield")
+_WITH = re.compile(r"exiled with this \w+")
 
 
 def _held_by(state: Any, obj: Any) -> Optional[str]:
     """Who keeps this card in exile for as long as they stand."""
     there = (state.objects[i] for i in state.zones["battlefield"].objects)
     return next((o.name for o in there if obj.id in o.state.exiled_with_source and _HOLDS.search(getattr(o.card_def, "text", "") or "")), None)
+
+
+def _held(state: Any, obj: Any) -> list[str]:
+    """The cards it keeps in exile, or that it counts there."""
+    text = getattr(obj.card_def, "text", "") or ""
+    if not (_HOLDS.search(text) or _WITH.search(text)):
+        return []
+    return [i for i in state.zones["exile"].objects if i in obj.state.exiled_with_source and not state.objects[i].state.face_down]
 
 
 _WARD = re.compile(r"^Ward[ —]+(?:Pay |Waterbend )?(.+?)\.?(?: \(|$)", re.M)      # its price, as printed

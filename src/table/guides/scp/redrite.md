@@ -12,7 +12,7 @@ Good: the Borrowed Lock, the Volunteer Bell, the Debt Chapel. The Broken Curfew 
 
 - The Last Shepherd takes back two of what burned.
 - Rook Team Helix is 3 stronger against every door after the first. Walk through the outer door for 2 cards and let Helix break the inner one: so you get into a cell with two closed doors.
-- The Counterfeit Oracle goes to the hottest cell: a lie burns nothing and pays its heat. You use it twice a match against the Black Files.
+- The Counterfeit Oracle goes to the hottest cell: a lie burns nothing and pays its heat. You have three.
 - The Hostile Benefactor lets a lie take your money first, 2 for each card. Play it when you have more money than cards.
 - The Debt Chapel pays 1 money for each burned card. Play it before the first burn.
 - The Volunteer King takes a shot for the others and is gone. He costs nothing.
@@ -26,6 +26,6 @@ Good: the Borrowed Lock, the Volunteer Bell, the Debt Chapel. The Broken Curfew 
 
 ## Against the sites
 
-The Long Corridor is your best match, 56 wins in 100: go for the cell with the fewest doors. The Night Shift is even. The Black Files and the Second Chance are the hard ones, four wins in ten. What the Files burn pays you, but four crews in ten burn out there: count your hand before the third break-in of a turn.
+All four matches are even. Against the Long Corridor go for the cell with the fewest doors. What the Files burn pays you, but four crews in ten burn out there: count your hand before the third break-in of a turn.
 
 The Second Chance takes two monsters back. What a Report brings back lies face up behind the doors they can still pay for: take it again before the next lock-up, and keep the Borrowed Lock for that turn.
