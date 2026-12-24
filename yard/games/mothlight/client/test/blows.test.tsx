@@ -7,6 +7,7 @@ import { game } from "../../content/index.ts";
 import { fight, play, withEnergy } from "../../test/table.ts";
 import client from "../index.tsx";
 import type { Shape } from "../engine.tsx";
+import { outcomeOf } from "../outcome.tsx";
 import { blowOf } from "../skin/blows.ts";
 import { aimsOf, bringsOf, say, struckOf } from "../skin/light.ts";
 import type { Box } from "../skin/numbers.ts";
@@ -128,6 +129,16 @@ it("lands a blow on all on one frame, though one of them falls to it, and what a
   const five = told(withEnergy(fight(["stream+", ...wall], { room: "1_quay", foes: [300] }), 9), "play:1:e1").filter(({ b }) => b.beat === "hit");
   expect(five.length).toBeGreaterThanOrEqual(3);
   expect((five.at(-1)!.at - five[0]!.at) / (five.length - 1)).toBeLessThanOrEqual(250);
+});
+
+// Regression (a film of a killing blow, 2026-12-24): the page said "−1 falls" of a card, and −10 flew off the foe.
+it("says of a card held over a foe the number that flies off it, though less health is left", () => {
+  for (const [card, foes] of [["beam", [1, 70]], ["stream+", [300]], ["stream+", [7]], ["groundswell", [5, 70]], ["spines", [2]]] as const) {
+    const state = withEnergy(fight([card, ...wall], { room: "1_nets", foes: [...foes] }), 9), obs = client.engine.observe(state), key = obs.legal.find((l) => l.key.startsWith("play:1"))!.key;
+    const flies = (who: string) => told(state, key).reduce((n, { b }) => n + (b.beat === "hit" && b.who === who && !b.blocked ? b.amount : 0), 0), said = outcomeOf(obs, key)!;
+    expect(flies("e1"), card).toBeGreaterThan(0);
+    foes.forEach((_, i) => expect(said.foes[i + 1]?.lost ?? 0, `${card}, foe ${i + 1} of ${foes.join()}`).toBe(flies(`e${i + 1}`)));
+  }
 });
 
 // Marked from film, 2026-12-23: a mark stood in its row half a second before its sign got there, and a foe who got nothing was touched too.

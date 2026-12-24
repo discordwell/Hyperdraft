@@ -515,7 +515,8 @@ function triggerSentence(tc: TextCtx, trigger: Trigger): string {
       if (cond === "" && only?.op === "setPaired") return sentence(body);
       return `Whenever you draw a card, ${cond}${body}.`;
     case "cardDrawnPaired":
-      return `Whenever a card you draw becomes Paired, ${cond}${body}.`;
+      // The card you draw and the one it pairs with both become Paired, and the hook is for the first alone (engine/pairs.ts).
+      return `Whenever a card in your hand becomes Paired, ${cond}${body}. A pair you draw counts once.`;
     case "statusApplied": {
       const status = trigger.status === undefined ? "a status" : gameStatusName(tc.game, trigger.status);
       if (trigger.by === "enemy") return `Whenever an enemy applies ${status} to ${trigger.to === "enemy" ? "an enemy" : "you"}, ${cond}${body}.`;
@@ -556,6 +557,8 @@ function triggerSentence(tc: TextCtx, trigger: Trigger): string {
       return `Whenever an enemy arrives, ${cond}${body}.`;
     case "enemyAttacked":
       return `Whenever an enemy attacks you, ${cond}${body}.`;
+    case "firstHit":
+      return `The first time you are hit in a ${encounterWord(words)}, ${cond}${body} first.`;
     case "playerStepFilled":
       return `Whenever ${trigger.optional ? "the optional step" : "a step"} fills, ${cond}${body}.`;
     case "caseClosed":

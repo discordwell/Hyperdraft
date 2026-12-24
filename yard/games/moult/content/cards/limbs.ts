@@ -1,7 +1,7 @@
 // The cards that spend her limbs, or count the ones she has lost.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { card, does, draw, energy, hit, just, lasts, on, own, rule, scale, shell, some } from "./kit.ts";
+import { card, does, draw, energy, hit, just, lasts, might, on, own, rule, scale, shell, some } from "./kit.ts";
 
 const missing = own("limbsLost");
 
@@ -14,8 +14,10 @@ export const limbCards: CardDef[] = [
   card("chew", "Something to Chew", "uncommon", 1, (up) => [up ? does("feedAll") : does("feed", 1, true)], ["Lose a limb. A foe eats it instead of making its move. Not one that ate last turn. A boss eats two.", "Every foe eats a limb of yours instead of making its move, while you have one to spare. Not one that ate last turn. A boss eats two."], { limb: true, fed: true }),
   card("one", "Down to the One Claw", "uncommon", 2, (up) => [hit(8, scale(missing, 1)), ...(up ? [draw(just(missing))] : [])], ["Deal #0 damage, and again for each limb you are missing*0.", "Deal #0 damage, and again for each limb you are missing*0. Draw a card for each."]),
   card("after", "The Arm as Well", "uncommon", 0, (up) => [does("limb"), does("again", up ? just(missing) : 1)], ["Lose a limb. Your next attack this turn happens twice.", "Lose a limb. Your next attack this turn happens once more for each limb you are missing%1."], { limb: true }),
+  // New (the owner's order, 2026-12-24).
+  lasts("newone", "You Should See the New One", "common", 1, () => [], (up) => [on("regrown", [might(up ? just(own("limbsLeft")) : 2)])], ["When a limb grows back, gain #t0.0 Might.", "When a limb grows back, gain 1 Might for each limb you have%t0.0."]),
   lasts("holding", "Still Holding", "uncommon", 1, () => [], (up) => [on("limb", [does(up ? "gripMight" : "grip", 4)])], ["A limb you lose stays shut on a foe: #t0.0 damage at the end of each turn.", "A limb you lose stays shut on a foe: #t0.0 damage at the end of each turn.{ Might adds to it.}"]),
   lasts("milk", "Milk Claws", "rare", 1, () => [], (up) => [rule("milk", up ? 2 : 1)], ["After a moult each hit of your next attack lands twice.", "After a moult each hit of your next two attacks lands twice."]),
-  lasts("twogrew", "Two Grew Back", "rare", 1, () => [], (up) => [rule("grows", up ? 2 : 1)], ["When you moult, grow one more limb.", "When you moult, grow two more limbs."]),
+  lasts("twogrew", "Two Grew Back", "rare", 1, () => [], (up) => [rule("grows", up ? 2 : 1)], ["The first time you moult each turn, grow one more limb.", "The first time you moult each turn, grow two more limbs."]),
   lasts("miss", "Shan't Miss It", "rare", 1, () => [], (up) => [on("gone", [draw(up ? 3 : 2)])], "When you lose a limb, an old shell, or a card for the fight, draw #t0.0 cards."),
 ];
