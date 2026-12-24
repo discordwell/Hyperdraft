@@ -25,6 +25,7 @@ import { FELT_MS, SINK_MS } from "../fell.ts";
 import { BURIED_MS, TAKEN_MS } from "../pace.ts";
 import type { Stands } from "../passages.ts";
 import { fliesTo, givenOver, opens, seaSays } from "../passages.ts";
+import { onStall } from "../stall.ts";
 import { Drift } from "./drift.ts";
 import type { Aims, Does, Mood } from "./light.ts";
 import { holdOf } from "./heft.ts";
@@ -36,6 +37,7 @@ import { PASSAGE, wayAt } from "./places.ts";
 import { HUSH_MS, TORN_MS, makeQuake } from "./quake.ts";
 import { COMES, makeRises, fromTheSea } from "./rise.ts";
 import { seatOn } from "./scenes/cove-plan.ts";
+import { seatAboard } from "./scenes/shop-plan.ts";
 import type { Said } from "./scenes/stay.ts";
 import { makeStay } from "./scenes/stay.ts";
 import type { Lights, Stand } from "./show.ts";
@@ -393,7 +395,7 @@ export function Crossing(props: StageProps) {
     const inScene = ({ x, y, high }: Stands) => { const r = surface!.getBoundingClientRect(), k = r.width / latest.current.scene.rect.w; return { x: (x - r.left) / k, y: (y - r.top) / k, height: high / k }; };
     /** Where he is in the place he stays in, in the stage's own px. */
     const seated = (place: Place, does: Does) => {
-      const { w, h } = latest.current.scene.rect, unit = 5 / h, { x, y, size } = seatOn(place, w * unit / 2, does), height = size / (UNIT * unit);
+      const { w, h } = latest.current.scene.rect, unit = 5 / h, { x, y, size } = place.startsWith("shop") ? seatAboard() : seatOn(place, w * unit / 2, does), height = size / (UNIT * unit);
       return { feet: { x: w / 2 + x / unit, y: h / 2 - y / unit + height * MIDDLE }, height };
     };
     seaSays((asleep) => {
@@ -633,6 +635,8 @@ export function Crossing(props: StageProps) {
       end.ask();
     });
     addEventListener("pointerdown", hurry, { capture: true });
+    // What her page moves or points at is drawn on a still page too.
+    const deaf = onStall(() => { if (active && !slept && !rests() && stay.at(driver.time.now())?.place.startsWith("shop") === true) end.ask(); });
     update.current();
     latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
     clock.loop(() => {
@@ -665,6 +669,7 @@ export function Crossing(props: StageProps) {
     return () => {
       active = false;
       removeEventListener("pointerdown", hurry, { capture: true });
+      deaf();
       standsHome(false);
       seaSays(null);
       graphics.stop();

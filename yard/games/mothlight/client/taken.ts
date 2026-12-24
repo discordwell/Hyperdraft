@@ -5,6 +5,7 @@
 import { play } from "./audio/hand.ts";
 import { DEED } from "./road/skin/deeds.ts";
 import { sew } from "./sewn.ts";
+import { moved } from "./stall.ts";
 import type { Sum } from "./sums.ts";
 import { holds, saidOf } from "./sums.ts";
 import { TURNS, copyOf, fly, middle } from "./turning.ts";
@@ -81,7 +82,7 @@ export function takeAway(pressed: Element, page: HTMLElement, pace: number, over
 
 /** The fire takes what it was given. */
 function flare(at: Element | null, pace: number): void {
-  if (at instanceof HTMLElement && typeof at.animate === "function") at.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.15, offset: 0.25 }, { opacity: 0, scale: 1.4 }], { duration: 520 * pace, easing: "ease-out" });
+  if (at instanceof HTMLElement && typeof at.animate === "function") moved("flares", at.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.15, offset: 0.25 }, { opacity: 0, scale: 1.4 }], { duration: 520 * pace, easing: "ease-out" }));
 }
 
 /** One button after another in a purse, no two that follow each other alike. */

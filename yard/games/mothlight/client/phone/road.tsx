@@ -43,7 +43,7 @@ import { Painted, RelicPicture, pictureOf, upgradeWord, useLightOut } from "../r
 import { SELL, lightSale } from "../road/sale.ts";
 import { ROAD, night, roadStyle, warm } from "../road/skin/look.ts";
 import { wayStyle } from "../road/skin/way-line.ts";
-import { Hung, Laid, Rail, Shade, litOf } from "../road/trader.tsx";
+import { Hung, Laid, Rail, Shade, goodsOf, useTrader } from "../road/trader.tsx";
 import { Plank } from "../plank.tsx";
 import type { AnswerView, ChoiceView } from "../road/view.ts";
 import { WayLine } from "../road/way-line.tsx";
@@ -93,10 +93,10 @@ function Ground(props: { readonly box: DesignBox; readonly of?: Picture; readonl
 }
 
 /** One card of the deck to burn, over the page that asked; copies of one card in a pile. */
-function BurnPage(props: PageProps & { readonly region: string; readonly ground: ReactNode; /** Its picture is dark enough to read on as it is. */ readonly dark?: true; readonly title: ReactNode; readonly cards: readonly CardView[]; readonly deed: ReactNode; readonly keyFor: (uid: number) => ActionKey | null; readonly back: () => void }) {
+function BurnPage(props: PageProps & { readonly region: string; readonly open?: boolean; readonly ground: ReactNode; /** Its picture is dark enough to read on as it is. */ readonly dark?: true; readonly title: ReactNode; readonly cards: readonly CardView[]; readonly deed: ReactNode; readonly keyFor: (uid: number) => ActionKey | null; readonly back: () => void }) {
   const cards = pilesOf(props.cards).map(({ card: c, uids }): Dealt => ({ copies: uids.slice(1).map(props.keyFor), face: faceOf(c), k: props.keyFor(c.uid), deed: props.deed }));
   return (
-    <Shore box={props.box} model={props.model} bar={props.bar} region={props.region} ground={props.ground} quiet={props.dark !== true} strip wide head={props.title === undefined ? undefined : <h2>{props.title}</h2>} foot={<button type="button" className="quiet" data-control="back" onClick={props.back}>Back</button>}>
+    <Shore box={props.box} model={props.model} bar={props.bar} region={props.region} open={props.open === true} ground={props.ground} quiet={props.dark !== true} strip wide head={props.title === undefined ? undefined : <h2>{props.title}</h2>} foot={<button type="button" className="quiet" data-control="back" onClick={props.back}>Back</button>}>
       <Deal zone="burn" cards={cards} fit={fitCards(Math.max(1, cards.length), roomOf(props.box, false), unitOf(props.box), true)} />
     </Shore>
   );
@@ -118,7 +118,7 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
   // How many lights there were as the sale was asked for: sold, the next one is asked for anew.
   const [asked, setAsked] = useState(0);
   const light = lightSale(legal, { lit: props.lights }), selling = light !== null && asked === light.lights;
-  const hold = useBelow(40);
+  const hold = useBelow(40), hers = useTrader(act), goods = goodsOf(stock, gold, props.sold, light !== null);
   const burnKey = (uid: number) => keyOf(legal, (a) => a.t === "removeCard" && a.card === uid);
   const short = gold < stock.removalPrice, pace = paceOf(model);
   // Her stern stays until the card is seen to burn there; Back does not wait for it.
@@ -128,7 +128,7 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
     return () => clearTimeout(burned);
   }, [burning, stock.removalUsed]);
   if (burning && (stock.removalUsed ? pace > 0 : !short))
-    return <BurnPage {...props} region="fence" ground={<Stern box={box} act={act} stop={stop} />} dark title={stock.removalUsed ? undefined : <span className="ph-deed">Remove a card <Money n={stock.removalPrice} size={17} /></span>} deed={<>Remove it</>} cards={props.deck.filter((c) => burnKey(c.uid) !== null)} keyFor={burnKey} back={() => setBurning(false)} />;
+    return <BurnPage {...props} region="fence" open={hers.open} ground={<Stern box={box} act={act} stop={stop} aboard={hers} goods={goods} />} dark title={stock.removalUsed ? undefined : <span className="ph-deed">Remove a card <Money n={stock.removalPrice} size={17} /></span>} deed={<>Remove it</>} cards={props.deck.filter((c) => burnKey(c.uid) !== null)} keyFor={burnKey} back={() => setBurning(false)} />;
   const finds = stock.relics.filter((r) => !r.sold);
   const relic = (id: string | null) => keyOf(legal, (a) => a.t === "buyRelic" && a.relic === id);
   const buying = stock.relics.find((r) => r.relic === picked && !r.sold);
@@ -140,10 +140,11 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
       model={model}
       bar={bar}
       region="fence"
+      open={hers.open}
       wide
       strip
       ground={
-        <Aboard box={box} act={act} stop={stop} lit={litOf(stock.cards, gold)} seen={hold.ref} past={hold.past}>
+        <Aboard box={box} act={act} stop={stop} aboard={hers} goods={goods} seen={hold.ref} past={hold.past}>
           {stock.cards.map((c, i) => (
             <Hung key={i} i={i} form="phone" tag={low} act={act} out={c.price > gold} sold={c.sold} price=<Money n={c.price} size={17} />>
               <DealCard at={FACE.phone} size={card.w / FACE.phone.w} zone="shop" face={faceOf(c.card, 2000 + i)} k={c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card)} deed={<>Buy <Money n={c.price} size={17} /></>} />

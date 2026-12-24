@@ -7,10 +7,10 @@ import { LAST_STOP, bossCase, caseAt, caseDef, openStops } from "../../../packag
 import { stateOf } from "./outcome.tsx";
 import { played } from "./played.ts";
 
-/** The coves among those stops, by the name the stage knows them by (skin/places.ts). */
-export function covesAhead(obs: object | null): readonly string[] {
-  const state = obs === null ? undefined : stateOf(obs);
-  return state?.run.map === undefined || !openStops(played(state), state.run).some((stop) => stop.kind === "cove") ? [] : [`cove-${state.run.act}`];
+/** The coves and the trading boats among those stops, by the name the stage knows them by (skin/places.ts). */
+export function placesAhead(obs: object | null): readonly string[] {
+  const state = obs === null ? undefined : stateOf(obs), open = state?.run.map === undefined ? [] : openStops(played(state), state.run);
+  return ["cove", "shop"].flatMap((kind) => (open.some((stop) => stop.kind === kind) ? [`${kind}-${state!.run.act}`] : []));
 }
 
 const known = new WeakMap<object, readonly EnemyId[]>();

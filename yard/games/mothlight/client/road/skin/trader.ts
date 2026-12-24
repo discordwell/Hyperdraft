@@ -64,6 +64,8 @@ export const traderStyle = `
 .trader-sways{position:absolute;left:0;top:0;transform-origin:0 0}
 .trader-hangs{position:absolute;transform-origin:50% 0;transition:rotate .22s,translate .22s}
 .trader-slot[data-sold] .trader-hangs{opacity:0;pointer-events:none}
+.trader-tops,.trader-halo,.trader-cloth,.trader-peg,.trader-glow,.trader-lamp,.trader-rail,.trader-layer[data-lamp]{transition:opacity .52s ease-in-out}
+.trader[data-goes] :is(.trader-tops,.trader-halo,.trader-cloth,.trader-peg,.trader-glow,.trader-lamp,.trader-rail,.trader-layer[data-lamp]),.road-flare:not([data-drawn]):is(.trader *){opacity:0!important}
 .trader-halo{position:absolute;left:-34%;right:-34%;top:-16%;bottom:-22%;background:radial-gradient(closest-side,${warm(0.62)} 48%,${warm(0.2)} 72%,transparent)}
 .trader-cloth{position:absolute;inset:0}
 .trader .trader-pick{position:absolute;display:block;padding:0;border:0;background:none;box-shadow:none;min-width:0;min-height:0;color:inherit;text-transform:none;letter-spacing:0;text-align:center;font-family:var(--font-body);font-weight:500;filter:none}
