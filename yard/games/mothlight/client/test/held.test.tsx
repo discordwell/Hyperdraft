@@ -40,7 +40,7 @@ it("says on both sides whose Block changes hands, and what a drink takes from Pi
   Object.assign(enc(s).enemies[2]!, { block: 5 });
   enc(s).player.statuses.grit = 6;
   const eaten = outcomeOf(obsOf(s), "play:1")!, drunk = outcomeOf(obsOf(s), "play:2")!;
-  expect([eaten.gets, eaten.foes[1]!.gets, eaten.foes[2], eaten.foes[3]!.gets]).toEqual([[{ glyph: "guard", n: 13 }], [{ glyph: "guard", n: -8 }], undefined, [{ glyph: "guard", n: -5 }]]);
+  expect([eaten.gets, eaten.foes[1]!.gets, eaten.foes[2]!.gets, eaten.foes[3]!.gets]).toEqual([[{ glyph: "guard", n: 13 }], [{ glyph: "guard", n: -8 }], [{ glyph: "exposed", n: 1 }], [{ glyph: "guard", n: -5 }]]);
   expect(drunk.gets).toEqual([{ glyph: "grit", n: 6 - 8 }]);
 });
 
@@ -73,4 +73,12 @@ it("says the energy the next turn starts with while it is owed, and that is what
     expect(next).toBeLessThan(5);
   }
   expect(afterAll(obsOf(fight(["fold", ...FILL], { room: "1_shore" })), ["play:1"])!.next).toBeNull();
+});
+
+it("says of a boss who would get up again with how much health he does, and not that he falls (2026-12-24)", () => {
+  const king = (energy: number) => withEnergy(fight(["ember", ...FILL], { room: "1_beacon", foes: [5] }), energy), key = "play:1:e1";
+  const up = outcomeOf(obsOf(king(2)), key)!.foes[1]!, now = page(play(king(2), key)).enemies.map((e) => e.hp);
+  expect([up.falls, up.up, up.lost]).toEqual([false, now[0], 11]);
+  expect(outcomeOf(obsOf(king(3)), key)!.foes[1]).toMatchObject({ falls: true });
+  expect(outcomeOf(obsOf(king(3)), key)!.foes[1]).not.toHaveProperty("up");
 });

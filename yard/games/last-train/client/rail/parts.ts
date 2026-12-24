@@ -28,13 +28,19 @@ export type Load = { readonly card: number; readonly who: FigureId; readonly ali
 export type Aboard = { readonly loads: readonly Load[]; readonly cab: number };
 export const NOBODY: Aboard = { loads: [], cab: 0 };
 
-/** What rides the train as its rules keep it (mechanics `TrainState`): by card uid as text, and the cows in the cab. */
-export type Riding = { readonly alight: Readonly<Record<string, number>>; readonly cows: Readonly<Record<string, number>>; readonly cab: number };
+/**
+ * What rides the train as its rules keep it (mechanics `TrainState`): by card uid as text, and the cows in the cab.
+ * `copies`: the cards whose carriages a foe has cast a copy of (rail/copies.ts), each 1; absent for none.
+ */
+export type Riding = { readonly alight: Readonly<Record<string, number>>; readonly cows: Readonly<Record<string, number>>; readonly cab: number; readonly copies?: Readonly<Record<string, number>> };
 
 /** An empty train's. */
 export const NO_RIDING: Riding = { alight: {}, cows: {}, cab: 0 };
 
 const less = (r: Readonly<Record<string, number>>, card: string): Readonly<Record<string, number>> => (r[card] === undefined ? r : Object.fromEntries(Object.entries(r).filter(([k]) => k !== card)));
+
+/** `r` with these copies: none of them is no word of them, as the rules' own state is read (engine.tsx `trainOn`). */
+export const withCopies = ({ copies: _was, ...r }: Riding, copies: Readonly<Record<string, number>>): Riding => (Object.keys(copies).length === 0 ? r : { ...r, copies });
 
 /** What rides it after the train tells `ev` of a card, `n` with it: the page plays a step event by event (engine.tsx `fold`). */
 export function ridingAfter(r: Riding, ev: string, card: number | undefined, n: number): Riding {
@@ -51,6 +57,10 @@ export function ridingAfter(r: Riding, ev: string, card: number | undefined, n: 
       return { ...r, cows: r.cows[k] === undefined ? {} : { [k]: r.cows[k] }, cab: card === undefined ? r.cab : 0 };
     case "out":
       return { ...r, alight: less(r.alight, k) };
+    case "cast":
+      return card === undefined ? r : withCopies(r, { ...r.copies, [k]: 1 });
+    case "melts":
+      return withCopies(r, less(r.copies ?? {}, k));
     // The next card coupled takes the cab's cows: it is told as `cows`, just after.
     case "couple":
       return { ...r, cab: 0 };
@@ -102,6 +112,8 @@ export type Going = {
   readonly out: boolean;
   /** One of them falls by a way of his own (rail/falls.ts): the track he ran on lies there still. */
   readonly falls: boolean;
+  /** The row the far bank of a river lies at (rail/river.ts); 0 for none. */
+  readonly shore: number;
   /** How far the dark has come over the land as an act's last boss lies in it (rail/falls.ts), 0 to 1. */
   readonly dark: number;
   /** 0 cruising to 1 at a highball's height: what blurs, streaks and throws sparks. */

@@ -7,6 +7,7 @@
 
 import type { TrainCtx } from "../types.ts";
 import { playCard } from "./acts.ts";
+import { foesThere, hitProblem } from "./aim.ts";
 import { cinderHit } from "./family/play.ts";
 
 export const flingPayload = (foe: number): string => `cinder:${foe}`;
@@ -21,11 +22,11 @@ export function flungAt(payload: string): number | null {
 export function flingProblem(ctx: TrainCtx, foe: number): string | null {
   if (cinderHit(ctx) === null) return "nothing lets you play a Cinder now";
   if (ctx.port.pan() === 0) return "your ash pan is empty";
-  return ctx.port.foes().some((f) => f.uid === foe) ? null : "that foe is not in this fight now";
+  return hitProblem(ctx, foe);
 }
 
 export const flingMenu = (ctx: TrainCtx): string[] =>
-  ctx.port.pan() === 0 || cinderHit(ctx) === null || ctx.port.hand().some((c) => c.cinder) ? [] : ctx.port.foes().map((f) => flingPayload(f.uid));
+  ctx.port.pan() === 0 || cinderHit(ctx) === null || ctx.port.hand().some((c) => c.cinder) ? [] : foesThere(ctx).map((f) => flingPayload(f.uid));
 
 export function fling(ctx: TrainCtx, foe: number): void {
   const cinder = ctx.port.takeCinder();

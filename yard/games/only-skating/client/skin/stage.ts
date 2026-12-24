@@ -27,11 +27,6 @@ export function stage(w: number, h: number, step: Step = defaultStep) {
 }
 export type Stage = ReturnType<typeof stage>;
 
-/** Stands the camera back from a scene's people, `up` by that much and `along` it: under 1 it steps up to them. The page trims a scene's picture to a wide strip, about an eighth off its top and foot, and no head may be lost to it. */
-export function standBack(s: Stage, by: number, up: number, along = 0) {
-  s.eye.zoom = 1/by; s.eye.position.set(along, up, s.eye.position.z); s.eye.updateProjectionMatrix();
-}
-
 // One lineup unit always projects to 810 pixels. Derive one window
 // from the union of an id's poses. Neither the pivot nor the ground follows
 // a swinging weapon, a falling body or an airborne deck.

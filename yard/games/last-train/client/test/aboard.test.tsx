@@ -16,7 +16,6 @@ import { sceneOf } from "../scene.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { FIG, pageObs } from "../shape.tsx";
 import { carsNumbered, enemyPlate } from "../table.tsx";
-import { CARRIAGE_SHORT } from "../wiki.tsx";
 import { attr, boxOf, redraw, tagsWith } from "./page-at.tsx";
 
 const SIZES = [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const;
@@ -84,11 +83,22 @@ describe("the train as it fights", () => {
       }
   });
 
-  it("says on the caboose that the train is a carriage short, while the Hangman has one, and only then", () => {
+  // Regression (a player's run on Hard, 2026-12-23): Mabel's stop gave a carriage, the fight after it had as many as the one
+  // before, and nothing in the fight said why: the Hangman had one.
+  it("says on the caboose, at an empty carriage and at a carriage's number how many carriages there are and can be, and that the Hangman has one while he does", () => {
     for (const [form, size] of SIZES)
       for (const taken of [true, false]) {
-        const [caboose] = tagsWith(redraw(fought([], false, taken), size, form).markup, { "data-figure-said": "caboose" });
-        expect(JSON.stringify(caboose).includes(CARRIAGE_SHORT), `${form} ${taken}`).toBe(taken);
+        const store = fought(["mabel"], false, taken);
+        const { model, markup } = redraw(store, size, form);
+        const { count } = pageObs(model as Model)!;
+        expect(count).toMatchObject({ most: 8, why: taken ? [{ by: "hangman" }] : [] });
+        const words = `${count!.has} of 8 carriages.${taken ? " The Hangman has one of yours until you beat him." : ""}`;
+        const said = (attrs: Readonly<Record<string, string | null>>): string[] => tagsWith(markup, attrs).map((t) => attr(t, "data-tip-line") ?? "");
+        const [caboose] = said({ "data-figure-said": "caboose" });
+        const free = said({ "data-free-flatcar": null });
+        const numbers = said({ "data-flatcar-number": null });
+        expect(free.length, form).toBeGreaterThan(0);
+        for (const line of [caboose!, ...free, ...numbers]) expect(line.endsWith(`\n${words}`), `${form} ${taken}: ${line}`).toBe(true);
       }
   });
 

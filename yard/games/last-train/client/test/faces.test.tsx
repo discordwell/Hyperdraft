@@ -135,6 +135,14 @@ describe("a card's ticket, at every size the client draws one", () => {
     for (const s of [{ ...handFace(5, box), foot: FOOT }, { ...offered(box), foot: 0 }, { ...offered(box, 4), foot: 0 }]) expect(FACES.filter((f) => (sizeOn(f, s.w, s.h, s.foot) ?? 0) < WORDS_READ.desk).map((f) => `${f.card} on ${s.w} by ${s.h}`)).toEqual([]);
   });
 
+  // Where a lay is free (Flying Switch, a card back in the hand with a Knuckle Coupler) every card of the hand may say so.
+  it.each([...SIZE_GRID, [1728, 934] as const].map(([w, h]) => ({ w, h })))("holds them whole in the hand with a free lay said too, at $w by $h", ({ w, h }) => {
+    const free = FACES.map((f) => f.text.replace(/\bPlay or couple: /, "Play for 1, or couple for 0: ").replace(/\bCouple: /, "Couple for 0: ")).map((text, i) => ({ ...FACES[i]!, text, marks: marksOf(text) }));
+    const s = handFace(5, boxOf(w, h));
+    expect(free.filter((f) => sizeOn(f, s.w, s.h, FOOT) === null).map((f) => f.title)).toEqual([]);
+    if (w === 1728) expect(free.filter((f) => sizeOn(f, s.w, s.h, FOOT)! < WORDS_READ.desk).map((f) => f.title)).toEqual([]);
+  });
+
   // A card that needs more has too many words: fewer say it better than smaller ones.
   it.each([{ words: 206, lines: 6 }, { words: 167, lines: 7 }])("has no card with more words than $lines lines, $words wide", ({ words, lines }) => {
     const taken = (f: FaceWords): number => linesOf(f.text, high(f, words, WORDS_READ.desk), WORDS_READ.desk);

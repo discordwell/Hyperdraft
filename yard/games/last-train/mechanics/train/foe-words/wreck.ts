@@ -93,18 +93,22 @@ export const WRECK_WORDS: Readonly<Record<Extract<FoeWord, "tip" | "cut" | "kick
   },
 };
 
-export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "calls" | "then" | "keeps" | "twice">, FoeTraitRow>> = {
+export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "calls" | "then" | "throws" | "keeps" | "twice">, FoeTraitRow>> = {
   mad: { says: ({ mad }) => `When another of its kind falls it goes mad, and gains ${mad} Strength.` },
   herd: {
     says: ({ herd }) =>
       `If it falls it stampedes, and you lose ${herd!.stampede} health. Beat every other foe, and ${herd!.spared === 1 ? "1 cow rides" : `${herd!.spared} cows ride`} with you for the rest of the run.`,
-    more: "Your carriages leave it alone while another foe stands, unless you set your sight on it.",
+    more: () => "Your carriages leave it alone while another foe stands, unless you set your sight on it.",
   },
   calls: { says: ({ calls }, nameOf) => `It can call in ${nameOf(calls!.foe)} with ${calls!.hp} health, one at a time.` },
   // Where the one it becomes will stand is said before it falls: that carriage sits out, and a train of one has no other.
   // Regression (a look at the Devil, 2026-12-23): a train that felled the horse in three turns with one carriage coupled
   // read only that the fight wasn't over, and was dead a turn later.
   then: { says: ({ then }) => `When it falls, the fight isn't over: it climbs aboard your back carriage with ${then!.hp} health.` },
+  throws: {
+    says: ({ throws }) => `At half its health it throws one of its houses in front of your train, with ${throws!.hp} of its own health in it. When your next turn ends you run into it, and it hits you for the health it has left.`,
+    more: () => `It lands after the pass that opens your next turn. It comes even if the Town falls first, and the fight isn't won until it is gone. Damage and Block count the same against it.`,
+  },
   // Every foe of that kind has it, the one that holds among them where it is of the kind itself.
   keeps: { says: ({ keeps }, nameOf) => `It holds each carriage it takes until it falls, and ${nameOf(keeps!).replace(/^an? /, "every ")} has ${TRAIN_TUNING.hangmanStep} more Strength for each one held.` },
   twice: { says: () => "It makes two moves each turn." },
