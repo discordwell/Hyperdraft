@@ -122,7 +122,7 @@ function coatOf({ map, long, matted = false, deep = .5, mottle = .3, glitter = 0
       .replace('vColor.rgb * polish.y', 'vColor.rgb * napTint * polish.y')
       .replace('outgoingLight *= diffuse;', `${glitter > 0 ? `
         vec2 grain = vStrand * 1.5; float bit = napChance(floor(grain) + 5.);
-        if (bit < napGlitter && length(fract(grain) - .5) < .46) {
+        if (bit < napGlitter && fwidth(vStrand.x) < 2.5 * fwidth(vStrand.y) + .01 && length(fract(grain) - .5) < .46) {
           vec3 hue = bit < napGlitter * .4 ? vec3(1., .3, .62) : bit < napGlitter * .7 ? vec3(1., .82, .3) : vec3(.35, .95, .9);
           float winks = pow(.5 + .5 * sin(napChance(floor(grain)) * 90. + dot(normal, vec3(31., 23., 0.)) + dot(vViewPosition.xy, vec2(9., 7.))), 6.);
           outgoingLight = mix(outgoingLight, hue * (.55 + 2.2 * winks), .85);

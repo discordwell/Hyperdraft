@@ -44,8 +44,8 @@ const feathers = (): THREE.DataTexture => (plumage ??= drawn(W, H, (round, along
   if (along < .93) {
     const v = (along - .62) / .3;
     // Black, with a white line from over its eye, round its cheek and under its chin; pink and bare from the beak to over the eye.
-    const cheek = sqrt(((turn - .72) / .78) ** 2 + ((v - .44) / .3) ** 2), line = smooth(cheek, .92, 1.02) * (1 - smooth(cheek, 1.2, 1.34)) * smooth(turn, .34, .5), under = smooth(.17 - v, -.02, .05) * (1 - smooth(turn, 1.7, 2.1));
-    const bare = 1 - smooth(sqrt(((turn - .44) / .46) ** 2 + ((v - .625 - .05 * (turn - .44)) / .118) ** 2) + .12 * (cloud(round * 50, v * 12) - .5), .82, 1.02);
+    const cheek = sqrt(((turn - .72) / .78) ** 2 + ((v - .44) / .3) ** 2), line = smooth(cheek, .88, .98) * (1 - smooth(cheek, 1.26, 1.42)) * smooth(turn, .34, .5), under = smooth(.17 - v, -.02, .05) * (1 - smooth(turn, 1.7, 2.1));
+    const bare = 1 - smooth(sqrt(((turn - .4) / .44) ** 2 + ((v - .615 - .12 * (turn - .4)) / .085) ** 2) + .12 * (cloud(round * 50, v * 12) - .5), .82, 1.02);
     return [...mixed(mixed(mixed(BLACK, SHEEN, .2 * smooth(v, .3, .9)), WHITE, min(1, line + under)), bare > 0 ? mixed(PINK, FLUSH, cloud(round * 90, v * 30)) : PINK, bare), .75 * (1 - bare)];
   }
   // Its flippers: black without, white within but for their edge and a few specks.
@@ -72,8 +72,8 @@ type Stand = {
   readonly puffed: number;
 };
 const RESTS: Stand = { at: [0, 0, 0, .02, 0, 0], head: [-.12, -.25, .08, 0], wings: [[.16, .08], [.16, .08]], jaw: 0, feet: [[1, 0, 0], [0, 0, 0]], puffed: 0 };
-/** It asks. */
-const ASKS: Stand = { ...RESTS, at: [-1.5, 0, 1, .1, 0, -.18], head: [-.52, -.3, .2, 1.6], wings: [[.62, .34], [.5, .3]], jaw: .5 };
+/** It asks, one flipper up, as somebody does who would like to say something. */
+const ASKS: Stand = { ...RESTS, at: [-1.5, 0, 1, .08, -.03, -.18], head: [-.52, -.3, .2, 1.6], wings: [[1.95, .5], [.3, .16]], jaw: .5 };
 /** As it goes off: drawn up to all its height, its eyes shut. */
 const GOES_OFF: Stand = { ...RESTS, head: [-.3, 0, 0, 2.4], wings: [[.05, .1], [.05, .1]], at: [0, 0, 0, -.04, 0, 0] };
 const STRUCK: Stand = { ...RESTS, at: [2.5, 0, -1, -.2, .06, 0], head: [-.5, .2, -.2, .4], wings: [[1.05, -.2], [.9, -.2]], jaw: .75, feet: [[4, 0, -.25], [-1, 0, 0]] };
@@ -182,7 +182,7 @@ export const penguin: Build = kit => {
     if (side > 0) for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + .5);
     pelt.shape(shape, { ...WING, round: 16, along: 26 }, () => [0, -1, -.3]);
     pelt.finish(blade, { ...nap, long: .3, layers: 2 }, -.2, .05);
-    return { side, wing, pelt };
+    return { side, wing, blade, pelt };
   });
   const feet = sides.map(side => { const one = joint(stands, side * 5, 1.4, 2); foot(one); one.scale.setScalar(.88); return one; });
   const ankle = joint(feet[1]!, 0, 1.7, -.4);
@@ -202,7 +202,7 @@ export const penguin: Build = kit => {
   let boomed: number | null = null, armed = true, fled: number | null = null, slid: number | null = null;
   const beads: Bead[] = SPINE.map(() => [0, 0, 0, 0, 0]);
   kit.move((time, attack, hit) => {
-    const ready = kit.stands('braced', time), penned = kit.stands('penned', time) * (1 - mood.down), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * (1 - mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), fright = min(1, max(0, mood.flees));
+    const ready = kit.stands('braced', time), penned = kit.stands('penned', time) * (1 - mood.down), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * (1 - mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), fright = min(1, abs(mood.flees));
     if (blow > .72 && armed) { boomed = time; armed = false; }
     if (blow < .1) armed = true;
     // It runs its first steps on its feet, slips, and is there on its belly; and it takes a moment to get up.
@@ -216,7 +216,7 @@ export const penguin: Build = kit => {
     let so = between(RESTS, { ...RESTS, at: [-3 * goes, 0, 0, .02, 0, .3 * (goes < .5 && lap > .5 ? 1 - goes : 0)], head: [-.12 - .5 * sees, -.25 - .3 * sees, .08 + .5 * tilts, 1.4 * sees] }, free);
     // It asks, twice, and then it waits.
     const said = (time * .36) % 1, speaks = said < .42 ? max(0, sin(said / .42 * PI * 4)) ** .7 : 0;
-    so = between(so, { ...ASKS, jaw: .06 + .6 * speaks, head: [ASKS.head[0] - .1 * speaks, ASKS.head[1], ASKS.head[2] + (said > .5 ? .3 * ease(said, .5, .58) * (1 - ease(said, .9, .98)) : 0), ASKS.head[3]] }, ready);
+    so = between(so, { ...ASKS, wings: [[1.95 + .22 * speaks, .5], ASKS.wings[1]], jaw: .06 + .6 * speaks, head: [ASKS.head[0] - .1 * speaks, ASKS.head[1], ASKS.head[2] + (said > .5 ? .3 * ease(said, .5, .58) * (1 - ease(said, .9, .98)) : 0), ASKS.head[3]] }, ready);
     const looks = sin(time * .55), coo = max(0, sin(time * 2.3)) ** 6;
     so = between(so, { ...COOS, head: [COOS.head[0] - .2 * coo, -.75 * looks, .16 * looks, 2 + coo], jaw: .5 * coo, wings: [[.3 + .3 * coo, .2], [.3 + .3 * coo, .2]] }, penned);
     // Against the bars, breast first, with a push of its flippers.
@@ -231,7 +231,8 @@ export const penguin: Build = kit => {
 
     const shakes = hit * .2 * sin(time * 44) + steps * .12 * sin(beat) + fright * (1 - slips) * .16 * sin(time * 34), breath = sin(time * (sleeps > .5 ? 1.1 : 1.9)), [x, y, z, ahead, side, turned] = so.at;
     stands.position.set(x, 0, z);
-    stands.rotation.set(0, turned, 0);
+    // Out of a cage that burst it goes the other way.
+    stands.rotation.set(0, turned + 2.7 * min(1, 1.6 * max(0, -mood.flees)), 0);
     trunk.position.set(0, 3 + y + .35 * abs(sin(beat)) * steps, 0);
     trunk.rotation.set(ahead, 0, side + shakes);
     SPINE.forEach(([up, front, wide, deep], i) => {
@@ -247,9 +248,11 @@ export const penguin: Build = kit => {
     jaw.rotation.x = so.jaw * .62;
     beaks.rotation.x = -so.jaw * .16;
     tail.rotation.set(.1 + .12 * breath, .4 * wags * sin(time * 26) * free + .5 * hit * sin(time * 50), 0);
-    for (const [k, { side: hand, wing, pelt }] of wings.entries()) {
+    for (const [k, { side: hand, wing, blade, pelt }] of wings.entries()) {
       const [out, swung] = so.wings[k as 0 | 1]!, flaps = hit * .35 * sin(time * 40 + k) + fright * (1 - slips) * .22 * sin(time * 30 + k * 2) + .02 * breath;
       wing.rotation.set(-swung, 0, hand * (out + flaps), 'ZXY');
+      // Held up, it shows its pale inside.
+      blade.rotation.y = hand * 2.1 * max(0, min(1, out - 1));
       pelt.wears(mood.pale, attack);
     }
     for (const [k, one] of feet.entries()) {

@@ -266,7 +266,7 @@ function bucket(kit: Parameters<Build>[0], on: Piece) {
 export const gorilla: Build = kit => {
   const { joint, mood } = kit, who = kit.who % 2;
   kit.turn(-.52);
-  const all = joint(kit.body), rig = joint(all), felt = { map: skinOf(who), long: .95, layers: 5, matted: true, deep: .5, glitter: .016 };
+  const all = joint(kit.body), rig = joint(all), felt = { map: skinOf(who), long: .95, layers: 5, matted: true, deep: .5, glitter: .007 };
   const hide = new Pelt(), back = hide.limb(34, 34, { ...TORSO, round: 76, along: 56 }), arms = ARMS.map((part, k) => hide.limb(22, 20, { ...part, round: 34, along: 40 - k }, .4)), legs = LEGS.map((part) => hide.limb(18, 20, { ...part, round: 38, along: 30 }, .4));
   hide.finish(rig, felt, -.85, .05);
 
@@ -330,13 +330,17 @@ export const gorilla: Build = kit => {
   flakes.frustumCulled = false; flakes.visible = false;
   all.add(flakes);
 
-  let flew: { readonly at: number; readonly what: 'pebble' | 'pail' | 'glitter' } | null = null, armed = true, sorry = 0, sorrow: number | null = null, was = 0, fell: number | null = null;
+  let flew: { readonly at: number; readonly what: 'pebble' | 'pail' | 'glitter' } | null = null, armed = true, sorry = 0, sorrow: number | null = null, was = 0, scared = -9, went = -9, fell: number | null = null;
   const beads: Bead[] = [], own = floor(kit.who / 2) * 2.7;
   kit.move((time, attack, hit) => {
     const dt = max(0, min(.1, time - was)), at = time === 0 ? 0 : time + own; was = time;
     const first = kit.stands('braced', time), second = kit.stands('braced_2', time), third = kit.stands('braced_3', time), penned = kit.stands('penned', time) * (1 - mood.down), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time) * (1 - mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), fright = min(1, abs(mood.flees));
     // What has it sorry (foe-acts.ts `sorry`) runs its blow below nothing; it stays so until it has been in the cage a while.
     if (attack < -.05) sorrow = time;
+    // One that sets out with no scare since its own blow goes by itself: it is sorry from its first step.
+    if (hit > .05) scared = time;
+    if (fright > 0 && flew !== null && time - flew.at < 2 && scared < flew.at) sorrow = time;
+    if (fright > 0) went = time;
     const grieves = sorrow !== null && time - sorrow < (penned > .5 ? 1.2 : 6) ? 1 : 0;
     sorry = time === 0 ? (attack < 0 ? 1 : 0) : sorry + (grieves - sorry) * min(1, dt * 14);
     // Which blow it strikes is the one it stood ready for.
@@ -368,10 +372,13 @@ export const gorilla: Build = kit => {
       so = between(so, sorry > .4 ? SORRY : gallops, fright);
     }
     so = between(so, SORRY, sorry * (1 - mood.down) * (1 - hit));
-    const walks = sorry * fright;
+    // The act for it takes the place of its flight on the way, so it goes on walking for as long as a way takes.
+    const walks = sorry * max(fright, time - went < 1 ? 1 - ease(time - went, .8, 1) : 0);
 
     // It rolls about its own length, and lies on whatever is down then.
     const rolls = so.rolls, over = 43 * (1 - cos(rolls)) / 2 + 14 * sin(rolls), bob = fright * (1 - sorry) * 3.4 * max(0, sin(beat + 1.2)) + walks * .8 * abs(sin(step));
+    // Out of a cage that burst it runs the other way, its face still to the lens.
+    all.rotation.y = 2.1 * min(1, 1.6 * max(0, -mood.flees));
     rig.rotation.set(rolls, 0, hit * .1 * sin(time * 17));
     rig.position.set(hit * 1.6 * sin(time * 15), over + bob, 0);
     beads.length = 0;

@@ -252,7 +252,7 @@ export const suit: Build = kit => {
   // A shirt and a tie in the opening, lapels, two buttons, a pocket with a handkerchief, cuffs.
   const w = .5 + .5 * broad, out = 7.7 * w + .7;
   chest.shape(linen, onChest(plate([[-4, 25.4], [0, 23.9], [4, 25.4], [3.4, 18], [.4, 8.6], [-.4, 8.6], [-3.4, 18]], .8, .15)), 0, 0, out);
-  for (const side of sides) { const leaf: [number, number][] = [[.1, 24.2], [2.4, 21.2], [4.4, 24.4], [4.1, 26.4], [2, 26.2]]; chest.shape(linen, onChest(plate(side > 0 ? leaf : leaf.map(([x, y]): [number, number] => [-x, y]).reverse(), .7, .15)), 0, 0, out + .5); }
+  for (const side of sides) { const leaf: [number, number][] = [[.3, 24.4], [1.7, 22.2], [3.5, 24.2], [3.9, 26.2], [2.2, 26.2]]; chest.shape(linen, onChest(plate(side > 0 ? leaf : leaf.map(([x, y]): [number, number] => [-x, y]).reverse(), .7, .15)), 0, 0, out + .5); }
   chest.shape(linen, loft([[24, 4.4, 4.2, -.5], [27.2, 3.7, 3.9, -.4]], { round: 22 }), 0, 0, 0);
   chest.shape(silk, onChest(plate([[-.7, 23], [.7, 23], [1.45, 11.4], [0, 9.2], [-1.45, 11.4]], .7, .15)), 0, 0, out + .4);
   chest.shape(silk, onChest(plate([[-.9, 22.2], [.9, 22.2], [1.35, 24.2], [-1.35, 24.2]], 1.4, .35)), 0, 0, out + .55);
@@ -277,6 +277,8 @@ export const suit: Build = kit => {
     own: (p, now) => {
       const t = now.time;
       if (washes > .01) p = toward(p, like(WIPES, { head: [WIPES.head[0] + .1 * sin(t * 6.4), WIPES.head[1], WIPES.head[2]], hands: [[-3.4 + .5 * sin(t * 6.4), 28.4 + 1.6 * sin(t * 6.4), 13, .5, -.8, .2, -.1, -.2, -1], WIPES.hands[1]] }), washes);
+      // While something goes through him he does nothing: he is not there.
+      if (now.attack < 0) p = toward(p, FOLDED, min(1, -4 * now.attack));
       if (seconds > .01) p = toward(toward(p, LEANS, seconds), BOWS, seconds * max(0, now.attack) * (1 - held));
       if (held > .01) p = toward(p, like(HOLDS, { chest: [.12 + .1 * heave(t * 1000) * kit.stands('shoves', t), -.05, 0], head: [-.04, .3 + .5 * sin(t * .5), .05 * sin(t * .7)] }), held);
       return p;
@@ -387,7 +389,7 @@ export const suit: Build = kit => {
     if (gone > 0) so = between(so, { ...AIMS, ears: 1, head: [AIMS.head[0] + 3, AIMS.head[1] - 3, AIMS.head[2], .3, .1, 0] }, gone);
 
     const bob = runs * 1.8 * max(0, sin(time * 25 + 1));
-    cat.rotation.y = TURN - .04 * sin(time * 1.7) + .16 - .3 * runs;
+    cat.rotation.y = TURN - .04 * sin(time * 1.7) + .16 - .3 * runs + 2.6 * min(1, 1.6 * max(0, -mood.flees));
     cat.position.set(1 + 9 * sleeps, bob, 9 + 21 * sleeps);
     cat.scale.set(...breed.size);
     beads.length = 0;
@@ -425,7 +427,7 @@ export const suit: Build = kit => {
     if (shown(gun, bites > .05)) { gun.scale.setScalar(bites); gun.position.set(0, -3, out2 + .3); }
     for (const p of slits) p.scale.x = 1 + 1.7 * max(hit, .6 * runs, .4 * max(aim, looks));
     // His hair stands up with hers.
-    for (const p of furred) { p.wears(mood.pale, attack, 2.6 * puffs); p.mesh!.visible = there > .5; }
+    for (const p of furred) { p.wears(mood.pale, attack, 2.6 * puffs); p.mesh!.visible = there > .3; }
 
     // Her shadow lies on the floor before her, her legs up.
     const lies = time === 0 ? 1e-4 : 1;
