@@ -687,13 +687,17 @@ export function Lever(props: LeverProps) {
     const timer = setTimeout(() => setRests(true), PULL_SEEN);
     return () => clearTimeout(timer);
   }, [props.rest]);
-  // The way on comes under a mouse that ended the turn before it. Regression (films, 2026-12-23): all a won fight held out
-  // went grey as it came, as if it were being left.
-  const [found] = useState(() => (one ? mouseAt() : null));
-  const press = useRef<LastPress>({ at: found });
+  const press = useRef<LastPress>({ at: null });
   /** Where the pointer last pressed the lever, until it has gone from there for something else; and whether that press is lost. */
   const pressed = useRef<LastPress & { lost: boolean }>({ at: null, lost: false });
   usePointerMoves((p) => (strays(press.current, p), strays(pressed.current, p, GONE)));
+  // The way on comes under a mouse that pressed what stood there before it, a turn's end or the opening's CONTINUE, which
+  // Buck's page lies under until it is left. Regressions: all a won fight held out went grey as it came, as if it were being
+  // left (films, 2026-12-23); and so did Buck's three cards on every first visit (2026-12-24).
+  const under = one && snap.shell.intro;
+  useLayoutEffect(() => {
+    if (one && !under) press.current.at = mouseAt();
+  }, [under]);
   /**
    * Regression (played by mouse, 2026-12-23): clicks on END TURN to hurry the turn on, the mouse still, ran on into the
    * lesson's offer of that turn, and the next of them ended the turn after it: the offer was gone unread.

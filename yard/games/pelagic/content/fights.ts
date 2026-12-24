@@ -5,9 +5,8 @@
 // - `every`: one more of these as each turn of hers starts, from turn 2 on.
 // - `food`: what the fall opens on: the whale's in Carmine's fight, a heap for the Rattails, a few pieces for the Tiger Shark, nothing in any other.
 // - `kit`: Carmine's alone, where who comes to the whale stands on Maren's side (content/kit.ts).
-// - `deeds`: Bring everyone through and Don't get touched where nothing is said. Win in a crowd is the Blue Shark's, where
-//   the story places it. Glim's reads Don't get touched alone, since Whisk is gone there. Carmine's reads none: a deed pays
-//   catch, and his fight ends the run.
+// - `deeds`: Bring everyone through and Don't get touched where nothing is said. Glim's reads Don't get touched alone, since
+//   Whisk is gone there. Carmine's reads none: a deed pays catch, and his fight ends the run.
 
 import type { CaseDef, Json } from "../../../packages/core/src/index.ts";
 import { caseId } from "../../../packages/core/src/index.ts";
@@ -57,7 +56,7 @@ export const FIGHT_SPECS: Readonly<Record<FightKey, FightSpec>> = {
   "a1-gannets": { name: "From Above", kin: {}, every: "kin-gannet" },
   "a1-mackerel": { name: "From Underneath", kin: {} },
   "a1-long": { name: "The Long One", kin: { 1: "kin-thread", 3: "kin-thread", 5: "kin-thread" } },
-  "a1-shark": { name: "Blue Shark", kin: {}, deeds: [...EVERY, "crowd"] },
+  "a1-shark": { name: "Blue Shark", kin: {} },
   "a1-biggest": { name: "Carmine's Biggest", kin: { 1: "kin-squid", 2: "kin-squid", 4: "kin-squid", 6: "kin-squid" } },
   "a1-thresher": { name: "Mind the Tail", kin: {} },
   "a1-humpback": { name: "The Closing Ring", kin: {} },

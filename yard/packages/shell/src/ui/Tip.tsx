@@ -1183,6 +1183,9 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
     },
     onPointerLeave: (e) => {
       if (e.pointerType !== "mouse") return;
+      // A press that goes off it is no click on it, wherever it is let go. Regression (a game's line pulled at and put back,
+      // 2026-12-24): the wiki opened over the fight.
+      by.current = "";
       tips.unhover(id.current);
     },
     onPointerMove: (e) => {

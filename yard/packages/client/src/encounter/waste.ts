@@ -29,3 +29,18 @@ export function struckOn(lost: SymbolPool, spent: readonly Shown[], wasted: read
   const symbols = left.filter((s): s is Sym => s !== "wild");
   return { on, rest: { symbols, wilds: left.length - symbols.length } };
 }
+
+/** So many of one symbol, on several cards; `lost`: they go nowhere. */
+export type Summed = { readonly symbol: CardSymbol; readonly n: number; readonly lost: boolean };
+
+/**
+ * What several cards give together, each symbol once with its number, and what of it is struck last. Regression (a first
+ * player's evening, 2026-12-24): after a long turn a ticket for each card stood under the slot in three rows, and the edge
+ * of the case file cut the third.
+ */
+export function summed(cards: readonly Shown[], on: Struck["on"]): readonly Summed[] {
+  const all = cards.flatMap((c) => c.symbols.map((symbol, i) => ({ symbol, lost: on.get(c.uid)?.has(i) === true })));
+  return [false, true].flatMap((lost) =>
+    [...new Set(all.filter((s) => s.lost === lost).map((s) => s.symbol))].map((symbol) => ({ symbol, n: all.filter((s) => s.lost === lost && s.symbol === symbol).length, lost })),
+  );
+}

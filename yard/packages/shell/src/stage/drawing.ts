@@ -50,12 +50,13 @@ export function svgUrl(svg: string): string {
 
 /**
  * An image as a canvas: a drawing made in code (an SVG) is rasterized at `k` times its size so its alpha survives the
- * upload. `mirrored`: left for right (`turnsAbout`), so all that is measured on it is as it is drawn.
+ * upload. `mirrored`: left for right (`turnsAbout`), so all that is measured on it is as it is drawn. Not `shown`: the page
+ * stands without it (art/coming.ts `askFor`).
  */
-export function raster(url: string, k = url.startsWith("data:image/svg") ? 2 : 1, mirrored = false): Promise<HTMLCanvasElement> {
+export function raster(url: string, k = url.startsWith("data:image/svg") ? 2 : 1, mirrored = false, shown = true): Promise<HTMLCanvasElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    const over = askFor(url);
+    const over = askFor(url, shown && "stage");
     img.decoding = "async";
     img.onload = () => {
       hasLanded(url);

@@ -1,10 +1,12 @@
 import * as T from 'three';
 import { writtenFrom } from '../../mechanics/line/spots-bosses.ts';
+import { DARK, STRIKES_LIT } from '../boss-comes.ts';
 import { HEAD } from '../hammers.ts';
 import { eased } from '../plank.ts';
 import { asked } from '../spot-play.ts';
 import { batches } from './batches.ts';
 import { DIE } from './below/names.ts';
+import type { Shaken } from './dust.ts';
 import { glow } from './citykit.ts';
 import { both, box, canvas, group, rod, v, weather, type Pt } from './materials.ts';
 import { letters } from './museum.ts';
@@ -36,6 +38,12 @@ const LANDED: readonly [Stand, Stand] = [
   { hips: [-10, 56, 6], bow: .42, lean: .2, turn: -.34, head: .1, fists: [[-108, 36, 52], [76, 100, 14]], shafts: [1.5, -.3] },
   { hips: [-12, 55, 6], bow: .46, lean: .16, turn: -.8, head: .16, fists: [[-90, 92, -8], [-62, 36, 76]], shafts: [.3, 1.5] },
 ];
+/** Before he is lit: sat back in his arch with his head down, the left hammer off the ground a hand's breadth, and that one lifted to be set down. Once it is down he bends forward, his head into the light, and sits as he waits. */
+const UNLIT: Stand = { ...WAITS, bow: -.1, head: -.3, fists: [[-85, 97, 30], [85, 91, 30]] };
+const LIFTED: Stand = { ...UNLIT, lean: -.06, fists: [[-88, 118, 34], [85, 90, 30]], shafts: [-.12, -.1] };
+const SET_DOWN: Stand = { ...WAITS, hips: [-3, 59, 3], bow: .34, lean: .06, head: .3, fists: [[-88, 78, 42], [86, 88, 36]], shafts: [.12, -.1] };
+/** How long he takes from the blow to sit up again, s. */
+const SITS_UP = .75;
 const between = (a: Stand, b: Stand, t: number): Stand => ({
   hips: blend(a.hips, b.hips, t), bow: mix(a.bow, b.bow, t), lean: mix(a.lean, b.lean, t), turn: mix(a.turn, b.turn, t), head: mix(a.head, b.head, t),
   fists: [blend(a.fists[0], b.fists[0], t), blend(a.fists[1], b.fists[1], t)], shafts: [mix(a.shafts[0], b.shafts[0], t), mix(a.shafts[1], b.shafts[1], t)],
@@ -169,9 +177,9 @@ export function giantRig(key: string) {
   const far = (name: string): number => { const a = asked.get(name); return a !== undefined && 'at' in a ? a.at : 0; };
 
   /** `a`: into his blow, -1 drawn back for it to 1 as it lands; `h`: into being hit; `u`: how far he has come down. */
-  function put(t: number, a: number, h: number, u: number, recovers = false): void {
+  function put(t: number, a: number, h: number, u: number, recovers = false, own?: Stand): void {
     (['hammer_lands', 'hammer_rides'] as const).forEach((name, i) => { const now = asked.get(name); if (now !== undefined && now !== seen[i] && !('at' in now)) which = i; seen[i] = now; });
-    let one = WAITS;
+    let one = own ?? WAITS;
     if (a !== 0) one = between(WAITS, a < 0 ? DRAWN[which as 0 | 1] : LANDED[which as 0 | 1], recovers ? .3 : Math.min(1.08, Math.abs(a)));
     const breath = Math.sin(t*1.15), calm = 1-Math.min(1, Math.abs(a)), k = bent(a);
     body.position.set(one.hips[0]+5*h, one.hips[1]+.5*breath-3*h, one.hips[2]-6*h);
@@ -194,7 +202,7 @@ export function giantRig(key: string) {
       lay(sleeve, shoulder, elbow); lay(fore, elbow, fist);
       hammer.position.set(...fist); hammer.rotation.set(.04, 0, one.shafts[i]!+(-.06*s*Math.max(0, rise)+.02*Math.sin(t*.9+i))*calm+.1*h*s);
       knob.scale.setScalar(big); knob.position.y = TOP-20*big;
-      writes[i]!(u > .25 ? 0 : n, rise);
+      writes[i]!(u > .25 || dark ? 0 : n, rise);
     });
     legs.forEach(({ thigh, shin, foot }, i) => {
       const s = both[i]!, ankle: Pt = [s*54, 12, 4], hip = at(body.matrix, s*23, -8, 2), knee = bend(hip, ankle, LEG, [s*7, 1.5, 6]);
@@ -202,7 +210,7 @@ export function giantRig(key: string) {
     });
     base.position.x = -.01*k;
     out.on = (.62+.05*Math.sin(t*2.1))*(1-u)+1.5*u; out.mesh.scale.set(1+.9*u, 1+.8*u, 1);
-    for (const e of eyes) e.visible = u < .12;
+    for (const e of eyes) e.visible = u < .12 && !dark;
     if (u === 0) return;
     // Course by course he comes down to either side of the way out, and it is open.
     parts.forEach((p, i) => {
@@ -213,13 +221,23 @@ export function giantRig(key: string) {
       p.quaternion.copy(was.turn).slerp(turn, f);
     });
   }
-  let gone = false;
+  let gone = false, dark = false, litAt = -9;
   const pose = (move: Move, t: number, a = +(move === 'attack'), h = +(move === 'hit')): void => { out.mesh.visible = false; put(t, a, h, +(move === 'defeat'), move === 'recover'); };
-  const animate = (t: number, a: number, h: number, act?: { readonly name: string; readonly at: number } | null): void => {
+  const animate = (t: number, a: number, h: number, act?: { readonly name: string; readonly at: number } | null, told?: { readonly mood?: Readonly<Record<string, number>> | undefined } | null): void => {
     if (act?.name === DIE) { gone = true; put(t, 0, 0, act.at); return; }
+    const was = dark;
+    dark = told?.mood?.[DARK] === 1;
+    if (was && !dark && t > 0) litAt = t;
+    if (dark) {
+      const up = act?.name === STRIKES_LIT ? act.at : 0;
+      put(t, 0, 0, 0, false, up < .6 ? between(UNLIT, LIFTED, bent(up/.6)) : between(LIFTED, SET_DOWN, ((up-.6)/.4)**2)); return;
+    }
+    const lit = (t-litAt)/SITS_UP;
+    if (t > 0 && lit >= 0 && lit < 1 && a === 0) { put(t, 0, h, 0, false, between(SET_DOWN, WAITS, lit*lit*(3-2*lit))); return; }
     put(t, gone ? 0 : a, gone ? 0 : h, +gone);
   };
   animate(0, 0, 0);
   const rest = new T.Box3(new T.Vector3(-.7, -.5, -.28), new T.Vector3(.7, .5, .34));
-  return { root, rest, pose, animate, plays: (name: string) => name === DIE };
+  // What the hammer he sets down shakes out of the arch and off the ground.
+  return { root, rest, pose, animate, plays: (name: string) => name === DIE || name === STRIKES_LIT, shakes: [{ at: -.5, up: 0, size: 1 }, { at: -.3, up: .92, size: .5 }, { at: .25, up: .95, size: .5 }] as readonly Shaken[] };
 }

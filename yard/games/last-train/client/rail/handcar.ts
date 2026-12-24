@@ -14,8 +14,8 @@ import { SHOVED } from "./parts.ts";
 import type { Going, Standing } from "./parts.ts";
 import { TROLLEY_DECK } from "./ride.ts";
 
-/** Px of the stage: how thick the deck is, its wheels' size, how far they stand in from its ends, and how far it lies out past his boots. */
-const DECK = { thick: 6, wheel: 12, in: 13, past: 18, lamp: 9 } as const;
+/** Px of the stage: how thick the deck is, how far its top lies behind his soles, whose painting ends a little over his feet's row, its wheels' size, how far they stand in from its ends, and how far it lies out past his boots. */
+const DECK = { thick: 6, under: 3, wheel: 12, in: 13, past: 18, lamp: 9 } as const;
 /** How far the deck goes down under a man who leaps off or comes down, and how it springs back, a second. */
 const DIP = { by: 6, dies: 11, swings: 26, ms: 420 } as const;
 /** He is off it once he is so high over it, or so far along from it, as shares of his height; a knock takes it along at most so many px. */
@@ -26,6 +26,8 @@ const FOLLOWS = { him: 45, home: 150 } as const;
 const SLOWS = 260;
 
 export type Parts = Readonly<Record<"plank" | "lamp" | "flange" | "silver", Texture>>;
+/** Where the deck of the man whose place is `at` lies: its wheels are on the rail, at his row of the ground, whatever lifts him off it. */
+const deckOf = (at: Standing): number => (at.row === undefined ? at.y : at.row - TROLLEY_DECK);
 /** The man as he is drawn this frame: where his feet are, his boots' middle from there where he stands at rest (null in another pose), and their span; `behind`: how far the car has yet to roll to be under him, px; `struck`: when he was last scratched, or null. */
 export type Man = { readonly x: number; readonly y: number; readonly boots: number | null; readonly span: number; readonly behind?: number; readonly struck?: number | null };
 
@@ -61,9 +63,9 @@ class Handcar {
     this.lamp = part("lamp", this.deck);
     this.plank = part("plank", this.deck);
     this.lamp.scale.set(0.25);
-    this.lamp.position.set(DECK.lamp - this.long / 2, -9);
+    this.lamp.position.set(DECK.lamp - this.long / 2, -9 - DECK.under);
     this.plank.setSize(this.long, DECK.thick);
-    this.plank.position.set(0, DECK.thick / 2);
+    this.plank.position.set(0, DECK.thick / 2 - DECK.under);
     this.wheels = [-1, 1].map((side) => ({ side, rim: part("flange", this.root), mark: part("silver", this.root) }));
     for (const { side, rim, mark } of this.wheels) {
       for (const s of [rim, mark]) {
@@ -79,14 +81,15 @@ class Handcar {
     this.boots = man.boots ?? this.boots;
     const along = man.x - at.x;
     const { behind = 0 } = man;
-    const on = behind < 1 && at.y - man.y < OFF.up * at.h && Math.abs(along - this.off) < OFF.along * at.h;
+    const deck = deckOf(at);
+    const on = behind < 1 && deck - man.y < OFF.up * at.h && Math.abs(along - this.off) < OFF.along * at.h;
     const struck = man.struck ?? null;
     if (on !== this.manned || (struck !== null && struck !== this.struck)) this.dipped = g.clock;
     this.struck = struck;
     this.manned = on;
     const to = on ? Math.max(-OFF.pushed, Math.min(OFF.pushed, along)) : 0;
     this.off += (to - this.off) * (1 - Math.exp(-g.dt / (on ? FOLLOWS.him : FOLLOWS.home)));
-    this.at = { x: at.x + this.boots + this.off + behind, y: at.y };
+    this.at = { x: at.x + this.boots + this.off + behind, y: deck };
     this.draw(g, this.off + behind);
   }
 

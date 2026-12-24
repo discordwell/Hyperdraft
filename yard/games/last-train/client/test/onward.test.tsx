@@ -13,8 +13,11 @@ import { standing } from "../../test/helpers/road-stops.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { ARM_LANDS, GOES, NAMES, arrives, countAt, dragsTakeNothing, drinks, gaveBy, layerOf, opensAt, opensFor, shownNow } from "../going.ts";
+import { lastFoe } from "../land.tsx";
 import { NEAR_CSS } from "../near-css.ts";
+import { offerLay } from "../offer.ts";
 import { picturesOver, route } from "../pages.tsx";
+import { HARD } from "../said.ts";
 import { stageScene } from "../scene.tsx";
 import type { Local, LtEvent, LtObs, LtState, LtView, Model, Shape } from "../shape.tsx";
 import { ART, FIG, keptDeck, pageObs } from "../shape.tsx";
@@ -114,6 +117,34 @@ describe("the last blow", () => {
     }
     const takes = take(WON.state, engine.observe(WON.state).legal.find((l) => (l.key as string).startsWith("takeCard:"))!.key as ActionKey);
     expect(slice.onStep!(takes.step, slice.init()).land).toMatchObject({ obs: { inner: { screen: { view: "reward" } } }, view: null });
+  });
+
+  // Regression (a stranger's film, 2026-12-24): the Gun Van and the Mail Engine went to half their size as they turned over.
+  it("lets a wide one lie as large as it stood where the page has the room, off the tickets and whole on the page", () => {
+    const stood = engine.present(WON.fight);
+    const view = { ...stood, inner: { ...stood.inner, encounter: { ...stood.inner.encounter!, enemies: [] } } };
+    const { screen } = WON.step.before.inner;
+    const hard = { ...WON.step.before, inner: { ...WON.step.before.inner, screen: { ...screen, case: { ...(screen as Extract<typeof screen, { view: "encounter" }>).case, id: [...HARD][0]! } } } } as LtObs;
+    for (const [form, size] of [["desk", { w: 1728, h: 934 }], ["phone", { w: 844, h: 390 }]] as const)
+      for (const kind of ["gun_car", "mail_engine", "cold_front"] as const) {
+        const box = boxAt(size, form);
+        const pageOf = (obs: LtObs) => ({ ...pageAfter(fall + 1), land: { obs, view, fallen: [{ uid: 99, kind }], fell: 99 } }) as Model;
+        const page = pageOf(WON.step.before);
+        const at = (m: Model) => {
+          const lain = stageScene(m, box, "reward")!.figures.find((f) => f.lies !== undefined)!;
+          const { from, to } = lain.lies!, tall = LIES[kind][4]!, way = lain.faces === "left" ? 1 : -1;
+          const ends = [from, to].map((x) => lain.feet.x + way * x * tall * lain.height);
+          return { height: lain.height, left: Math.min(...ends), right: Math.max(...ends) };
+        };
+        const { height, left, right } = at(page);
+        const { screen: pays } = pageObs(page)!.inner;
+        const row = offerLay(box, 0, { tickets: pays.view === "reward" && pays.choice.choice === "card" ? pays.choice.options.length : 0 }).tickets.at(-1)!;
+        expect(left, `${kind}, ${form}`).toBeGreaterThan(row.x + row.w);
+        expect(right, `${kind}, ${form}`).toBeLessThanOrEqual(size.w);
+        if (form === "desk") expect(height / lastFoe(page, box).foe!.height, kind).toBeGreaterThan(0.9);
+        // Beside three fittings there is less.
+        if (kind === "gun_car") expect(at(pageOf(hard)).height, form).toBeLessThan(0.85 * height);
+      }
   });
 
   // Regression (a film of a won fight, 2026-12-23): only the last foe of a fight came up out of the blow that felled him,

@@ -27,6 +27,7 @@ import { Sheet } from "../sheet/Sheet.tsx";
 import { INK } from "../skin.tsx";
 import { Standing } from "../staged.tsx";
 import { picturesOver } from "../pages.tsx";
+import { asTextTo } from "../text.ts";
 import { PHONE_FACE } from "./pages.tsx";
 import { BAR_H, FOOT, GAP, SIDE, TAP } from "./rect.tsx";
 
@@ -94,14 +95,16 @@ export function PhoneOwes(props: { readonly owes: readonly string[] }) {
   );
 }
 
-/** A control of the column: a tap tall, the column wide. */
-const COLUMN_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", minWidth: 0, minHeight: TAP + 4, padding: "4px 8px", justifyContent: "center", fontSize: asText(14), lineHeight: 1.2, flex: "none" };
+/** A control of the column: a tap tall, the column wide, its words on one line. */
+const COLUMN_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", minWidth: 0, minHeight: TAP + 4, padding: "4px 8px", justifyContent: "center", fontSize: asTextTo(14, 16), lineHeight: 1.2, flex: "none" };
 
 /** The Berth's choice in the column: its heading, and each card it can take, whole, one under another; then the carriages the one picked may ride, over it. */
 function BerthPick(props: { readonly berth: readonly BerthItem[]; readonly o: Observation }) {
+  // Larger words have the column's whole width: beside the picture, which the bar has too, they took five lines and left the card's under the window's foot.
+  const larger = useTextPx()(1) > 1;
   return (
     <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-      <BerthHead berth={props.berth} o={props.o} style={{ height: "auto", minHeight: TAP, minWidth: TAP }}>
+      <BerthHead berth={props.berth} o={props.o} bare={larger} style={{ height: "auto", minHeight: TAP, minWidth: TAP }}>
         <span style={{ fontSize: asText(13), whiteSpace: "normal", lineHeight: 1.2 }}>
           <Words text={berthTitle(props.berth, props.o)} />
         </span>

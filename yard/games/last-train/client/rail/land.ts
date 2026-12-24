@@ -6,7 +6,7 @@ import type { ArtTable } from "../../../../packages/shell/src/game.ts";
 import type { Going, Land } from "./parts.ts";
 import { SHOVED } from "./parts.ts";
 import { BAND } from "../layout.tsx";
-import { TROLLEY_DECK, gaitOf, onRails } from "./ride.ts";
+import { onRails } from "./ride.ts";
 import { CUTS } from "./land-cuts.ts";
 import { FROM, SKY, airAt, farAt, nearAt } from "./lies.ts";
 
@@ -178,12 +178,12 @@ export const goesBy = (y: number, g: { readonly rail: number; readonly height: n
 /** Whether the title stands on it. */
 const moonlit = (g: Going): boolean => g.page === "title";
 const middle = (g: Going) => (g.view.left + g.view.right) * .5;
-const railed = new Map<string, number | null>();
+const railed = new Map<string, boolean>();
 
-/** How far under a foe's feet the rail lies that it goes on, or null for one that goes on none; kept: it is asked of every foe every frame. */
-function railUnder(art: string): number | null {
+/** `onRails`, kept: it is asked of every foe every frame. */
+function railUnder(art: string): boolean {
   let on = railed.get(art);
-  if (on === undefined) railed.set(art, (on = onRails(art) ? (gaitOf(art) === "trolley" ? TROLLEY_DECK : 0) : null));
+  if (on === undefined) railed.set(art, (on = onRails(art)));
   return on;
 }
 
@@ -543,8 +543,7 @@ function wayside(act: Act, back: Container, front: Container, art: Sheet, add: A
 /** The row of the track that those who roll beside the train run on, infinity where nobody does. It lies on the ground, whatever lifts one of them off it. */
 export const trackUnder = (g: Pick<Going, "standing" | "rail">): number =>
   Math.min(...g.standing.flatMap((f) => {
-    const down = railUnder(f.art);
-    return down === null || f.row === undefined || f.row <= g.rail + 40 ? [] : [f.row + down];
+    return f.row === undefined || f.row <= g.rail + 40 || !railUnder(f.art) ? [] : [f.row];
   }));
 
 /** A track of its own under those who roll beside the train; `lay` answers the row it lies on, 0 while there is none. */
@@ -633,8 +632,12 @@ function country(act: Act, images: Images, program: GlProgram, aloft: Container)
   };
 }
 
-/** How long the land takes to come over the painting that stood in for it, ms, where that has been looked at for `seen` ms on the same page: before that it is there at once. */
-const COMES = { ms: 550, seen: 250 } as const;
+/**
+ * How long the land takes to come over the painting that stood in for it, ms, where that has been looked at for `seen` ms:
+ * before that it is there at once. `turn`: as a page opens, which shows more of the same strip, the painting's own fence
+ * and track under it, lower than the land's. They are gone before the hole in the page that goes is wide enough to show them.
+ */
+const COMES = { ms: 550, turn: 150, seen: 250 } as const;
 
 /** `aloft`: what stands in its sky, before the clouds and behind the country (heaven.ts). */
 export function makeLand(_art: ArtTable, aloft: Container): Land {
@@ -646,8 +649,10 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
   let loaded = false;
   let pending: Promise<void>[] = [];
   let asks = 0;
-  /** The page it was last drawn on, how long the painting has stood there in its place, ms, and how much of the land has come over that, of 1. */
+  /** The page it was last drawn on, and for how long, ms. */
   let page: Going["page"] | null = null;
+  let here = 0;
+  /** How long the painting has stood in its place, ms, on whatever page, for the strip over the chart is the fight's own, and how much of the land has come over that, of 1. */
   let bare = 0;
   let come = 1;
   /** Gives up what is asked for again. */
@@ -708,9 +713,10 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
     },
     ready: () => showing !== null && loaded && come === 1,
     draw(g) {
-      if (g.page !== page) [page, bare, come] = [g.page, 0, 1];
+      if (g.page !== page) [page, here] = [g.page, 0];
+      here += g.dt;
       if (showing === null) bare += g.dt;
-      else come = g.moving ? Math.min(1, come + g.dt / COMES.ms) : 1;
+      else come = g.moving ? Math.min(1, come + g.dt / (here > COMES.seen ? COMES.ms : COMES.turn)) : 1;
       back.alpha = front.alpha = come * come * (3 - 2 * come);
       showing?.draw(g);
     },

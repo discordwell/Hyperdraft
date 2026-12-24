@@ -46,7 +46,7 @@ export type Gait = "paws" | "hooves" | "air" | "legs" | "wheels" | "trolley";
  * say. The other parts are art/take-in.ts's alone, which takes what is of one picture away with that picture.
  */
 export type Rig = "engine" | "town" | "model" | "horse";
-type Foe = { readonly gait?: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: boolean; readonly strikes?: "right"; readonly burst?: boolean; readonly star?: boolean; readonly rope?: boolean; readonly foot?: number | Readonly<Record<string, number>>; readonly back?: number; readonly lies?: Readonly<Record<string, number>>; readonly throws?: "hook" | Missile; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>>; readonly hat?: Hat };
+type Foe = { readonly gait?: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: Rig; readonly round?: true | "painted"; readonly strikes?: "right"; readonly burst?: boolean; readonly star?: boolean; readonly rope?: boolean; readonly foot?: number | Readonly<Record<string, number>>; readonly back?: number; readonly lies?: Readonly<Record<string, number>>; readonly throws?: "hook" | Missile; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>>; readonly hat?: Hat };
 /** Left, top, right and bottom. */
 type Corners = readonly [number, number, number, number];
 /** What a foe wears on its head, in the px of the painting of its rest: the `box` round it, its outline (`cut`), and what of that its head is painted over (`under`), in the colour of the brim there. */
@@ -87,11 +87,11 @@ export function paintedFacing(art: string, pose: string): "left" | "right" | nul
   const foe = foeOf(art);
   if (foe === undefined || foe.lies !== undefined) return null;
   if (foe.strikes !== undefined) return pose === "attack" ? foe.strikes : null;
-  return foe.round === true ? "right" : "left";
+  return foe.round === undefined ? "left" : "right";
 }
 /** Whether a foe beside the train rolls on rails of its own. */
 export const onRails = (art: string): boolean => foeOf(art)?.rails === true || gaitOf(art) === "trolley";
-/** How high a trolley's deck stands over its rail, in stage px. */
+/** How high a trolley's deck stands over its rail, in stage px: its wheels are on the row of the ground its man has his place at, and he stands so much higher. */
 export const TROLLEY_DECK = 11;
 
 type Jolt = { readonly at: number; readonly from: number; readonly size: number };

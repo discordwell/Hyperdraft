@@ -157,10 +157,24 @@ describe("a foe's hover", () => {
       const turn = turnAhead(both, s, `${o.hand[0]!.uid}@1,${o.hand[1]!.uid}@2${lever}`)!;
       return o.enemies.filter((e) => String(e.enemy) === "sawyer").map((e) => enemyPlate(e, null, false, [], turn).intent!.chips[0]!.tip!);
     };
-    const each = "Timber: destroys your back carriage, if you Highball this turn.";
+    const each = "Timber: destroys your back carriage, if you Highball or go Wide open this turn.";
     expect(tips(":hb")).toEqual([each, `${each} Another foe takes carriage 2 first, so it takes none.`]);
     const none = `${each}\nNothing comes of it this turn.`;
     expect(tips("")).toEqual([none, none]);
+  });
+
+  // Regression (a stranger's look, 2026-12-24): on the turn the Foreman would fell her, before a Sawyer saws, the saw's sign
+  // was lit with the lever at rest, as if she lost a carriage by ending her turn.
+  it("says nothing comes of a saw without a Highball on a turn she falls in too", () => {
+    const s = fightStart(game, { caseId: fight("a3_saws"), deck: Array.from({ length: 10 }, () => ({ card: card("headbutt"), tier: 0 })), hp: 3, maxHp: 80, flatcars: 4, seed: 5 });
+    const o = observe(game, s).screen as unknown as { readonly enemies: readonly EnemyView[]; readonly hand: readonly { readonly uid: number }[] };
+    const saw = (lever: string) => {
+      const turn = turnAhead(game, s, `${o.hand[0]!.uid}@1${lever}`)!;
+      expect([turn.daisy.falls, turn.acts.map((a) => a.foe)]).toEqual([true, [o.enemies[0]!.uid]]);
+      return enemyPlate(o.enemies.find((e) => String(e.enemy) === "sawyer")!, null, false, [], turn).intent!.chips[0]!;
+    };
+    expect([saw("").idle, saw("").tip]).toEqual([true, expect.stringContaining("Nothing comes of it this turn.")]);
+    expect(saw(":hb").idle).toBeUndefined();
   });
 });
 
@@ -281,13 +295,14 @@ describe("what a foe has of its own", () => {
   it("is a badge on its plate for every foe that has any, each with a sign of its own and its rule", async () => {
     const { badgeOf } = await import("../table.tsx");
     const signs = new Map<string, string>();
-    for (const [kind, d] of Object.entries(game.content.enemies)) {
+    for (const [kind, difficulty] of Object.keys(game.content.enemies).flatMap((k) => (["regular", "hard"] as const).map((d) => [k, d] as const))) {
+      const data = foeDataOf(game, enemyId(kind), difficulty)!;
       // What the Company Town throws is on its bar, at half its health (ahead.test.tsx holds it there).
       // What the Riverboat Queen bets stands over her as a count, beside what she hits for (queen.test.tsx).
       // What Doctor Sulfur hands her is in her hand (show.test.tsx).
-      const { at: _at, role: _role, town: _town, throws: _throws, bets: _bets, bottles: _bottles, ...own } = (d.mech as Record<string, Record<string, unknown>>)[TRAIN]!;
-      const badge = badgeOf(foeDataOf(game, enemyId(kind)));
-      expect([kind, badge?.signs.length ?? 0, badge?.rules.length ?? 0]).toEqual([kind, Object.keys(own).length, Object.keys(own).length]);
+      const { at: _at, role: _role, town: _town, throws: _throws, bets: _bets, bottles: _bottles, ...own } = data;
+      const badge = badgeOf(data);
+      expect([kind, badge?.signs.length ?? 0, badge?.rules.length ?? 0], difficulty).toEqual([kind, Object.keys(own).length, Object.keys(own).length]);
       for (const s of badge?.signs ?? []) {
         expect(Object.keys(glyphs), kind).toContain(s.glyph);
         signs.set(s.glyph, s.title);

@@ -296,7 +296,7 @@ function roleName(role: FoeRole, otherwise: string): string {
 }
 
 /** What a foe has of its own, as the badge on its plate says it: a sign for each, and their rules. */
-export type BadgeSign = (typeof TRAIT_SIGNS)[keyof typeof TRAIT_SIGNS] & { readonly n: number | string | null; /** What that comes to as the lever stands, where it changes. */ readonly then?: number };
+export type BadgeSign = (typeof TRAIT_SIGNS)[keyof typeof TRAIT_SIGNS] & { readonly n: number | string | null; /** What that comes to as the lever stands, where it changes. */ readonly then?: number; /** It is what happens as the lever stands. */ readonly lit?: true };
 export type Badge = { readonly signs: readonly BadgeSign[]; readonly rules: readonly string[] };
 const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /, "the ") : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
 /**
@@ -304,15 +304,20 @@ const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /
  * player's run on Hard, 2026-12-23): it was read off the foe's row, whose numbers are Regular's, so the Devil was said to
  * come back with 179 health and came with 210.
  */
-export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside" | "acts"> | null = null): Badge | null {
+export function badgeOf(data: FoeData | null | undefined, up = false, turn: Pick<TurnAhead, "beside" | "acts" | "light"> | null = null, uid: number | null = null): Badge | null {
   if (data == null) return null;
   // What it throws at half its health is said on its bar (`barMarkOf`).
-  const { throws: _onItsBar, ...own } = data;
+  const { throws: _onItsBar, ...has } = data;
+  // Regression (a stranger's look, 2026-12-24): beside a plate that said he would be at half his health, and so in the dark, his
+  // sign promised the full moon that comes next in his order.
+  const own = has.moon?.then === undefined || turn?.light == null ? has : { ...has, moon: { ...has.moon, then: turn.light } };
   const traits = traitsOf(own);
   const goes = turn?.acts.find((a) => a.comesBack !== undefined)?.comesBack ?? turn?.beside;
   const then = own.beside === undefined || goes == null || goes === own.beside.n ? {} : { then: goes };
+  // It moves before the Highball the lever stands at.
+  const first = turn?.acts.some((a) => a.foe === uid && a.first === true) === true;
   const says = up ? [COMING_DOWN] : foeTraitsSay(own, (k) => one(foeTable[k]?.name ?? k));
-  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...traitSign(t, own), n: traitNumber(t, own), ...(t === "beside" ? then : {}) })), rules: then.then === undefined ? says : [...says, `As the lever stands: ${then.then}.`] };
+  return traits.length === 0 ? null : { signs: traits.map((t) => ({ ...traitSign(t, own), n: traitNumber(t, own), ...(t === "beside" ? then : {}), ...(t === "quick" && first ? { lit: true as const } : {}) })), rules: then.then === undefined ? says : [...says, `As the lever stands: ${then.then}.`] };
 }
 
 /** A foe's own things where the replay has got to: the places beside it and the light of the moon behind it change as the turn plays (shape.tsx `LtView`). */
@@ -351,7 +356,7 @@ export type BarMark = { readonly hp: number; readonly glyph: string; readonly n:
 export function barMarkOf(data: FoeData | null | undefined, maxHp: number, view: Pick<LtView, "thrown"> | null, bet: Bet | undefined): BarMark | null {
   if (bet?.on === "damage") return { hp: changesAt(maxHp), glyph: BET_SIGNS.block, n: null, title: HER_CHANGE, line: "A bet you haven't met by then is off. From then on she bets on your Block instead of your damage." };
   if (data?.beside !== undefined && data.beside.back === undefined) return { hp: halfOf(maxHp), ...TRAIT_SIGNS.beside, n: null, title: HIS_HALF, line: "He doesn't attack that turn. He drops back along your whole train, and all your carriages are beside him.\nHis next dinner is three turns later." };
-  if (data?.moon?.cord === "held") return { hp: halfOf(maxHp), glyph: "moon-dark" satisfies MoonGlyph, n: null, title: LAMP_OUT, line: "A hit that takes him there takes no more than that. Nothing more can hurt him that turn, and the next turn is a dark one." };
+  if (data?.moon?.cord === "held") return { hp: halfOf(maxHp), glyph: "moon-dark" satisfies MoonGlyph, n: null, title: LAMP_OUT, line: "A hit that takes him there takes no more than that. Nothing more can hurt him, and your next turn is a dark one." };
   if (data?.throws === undefined || (view?.thrown != null && view.thrown.foe !== null)) return null;
   // Each sentence on a line of its own.
   return { hp: Math.floor(maxHp / 2), ...TRAIT_SIGNS.throws, n: data.throws.hp, line: foeTraitsSay({ at: data.at, throws: data.throws }, String).join(" ").replaceAll(". ", ".\n") };
@@ -523,7 +528,7 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: 
       const glyph = foeSign(p.ev)?.glyph ?? "act";
       // Every bottle of his has been drunk: there is nothing for him to drink.
       if (p.ev === "drinks" && p.n === 0) return { glyph, n: 0, times: 1, idle: true, tip: said("you drank every bottle, so he drinks nothing") };
-      const comes = act === null ? null : comesOfWord(p.ev, act);
+      const comes = act !== null ? comesOfWord(p.ev, act) : takes.none === true ? 0 : null;
       if (comes === 0) return { glyph, n: signNumber(p.ev, p.n) === null ? null : 0, times: 1, idle: true, tip: `${said(trainLine(p.ev, p.n, p.text, null))}${takes.says === "" ? `\n${IDLE_SIGN}` : takes.says}` };
       const n = comes ?? p.n;
       const tip = p.ev === "drag" ? `${said(trainLine(p.ev, n, p.text))} ${drags ?? DRAG_RULE}` : `${said(trainLine(p.ev, n, p.text, holds))}${isTakes(glyph) ? takes.says : ""}`;
@@ -545,18 +550,20 @@ export function townWork(turn: TurnAhead | null, uid: number): number | null | u
   return turn!.arrives.find((x) => foeRole(x.key) === "model")?.came;
 }
 
-/** What becomes of a carriage a foe means to take, where the turn does not go by the move's own words: a sentence more, and the damage a carriage that stands takes of it. */
-type Taking = { readonly says: string; readonly n: number | null };
+/** What becomes of a carriage a foe means to take, where the turn does not go by the move's own words: a sentence more, and the damage a carriage that stands takes of it; `none`: it would find none. */
+type Taking = { readonly says: string; readonly n: number | null; readonly none?: true };
 const AS_SAID: Taking = { says: "", n: null };
 
 /**
  * A foe that takes a carriage takes none where another has taken it first, or where the carriage stands. Regressions (a
  * player's run on Hard, 2026-12-23): two Sawyers each said they destroy the back carriage, and one carriage went; (a look
- * at the Devil, the same day): he said he destroys the carriage he stands on, a Cowlossus, for eleven turns.
+ * at the Devil, the same day): he said he destroys the carriage he stands on, a Cowlossus, for eleven turns; (a stranger's
+ * look, 2026-12-24): a Sawyer's sign was lit with the lever at rest on the turn the Foreman would fell her before he saws.
  */
 function takingOf(turn: TurnAhead | null, uid: number): Taking {
   const i = turn?.acts.findIndex((a) => a.foe === uid) ?? -1;
-  if (i < 0 || turn!.acts[i]!.takes !== null) return AS_SAID;
+  if (i < 0) return turn?.misses.includes(uid) === true ? { ...AS_SAID, none: true } : AS_SAID;
+  if (turn!.acts[i]!.takes !== null) return AS_SAID;
   const { wears } = turn!.acts[i]!;
   if (wears !== null) return wears.n === 0 ? { says: ` Carriage ${wears.flatcar} can't be destroyed now.`, n: null } : { says: ` Carriage ${wears.flatcar} takes ${wears.n} damage of it and isn't destroyed yet.`, n: wears.n };
   const first = turn!.acts.slice(0, i).find((a) => a.takes !== null);
@@ -673,7 +680,7 @@ export function intentOf(i: IntentView | null, hidden: boolean, drags: string | 
 }
 
 /** What a word that counts something comes to now, as its own clause ends: "(9 now)". */
-const NOW = / \((\d+) now\)/;
+export const NOW = / \((\d+) now\)/;
 
 /**
  * The signs over a foe with what each says of itself alone, the rule of a hit on a carriage and what a Drag will hold left
@@ -835,6 +842,7 @@ export type TrainCard = {
   /** The foe it is, by its kind, where one joined the train; null for a card. */
   readonly hired: string | null;
   readonly sits: FlatcarView["sits"];
+  readonly unstopped?: FlatcarView["unstopped"];
   /** The cows aboard its carriage, and how many of the player's turns' ends it has left where it is alight (null: it is not). */
   readonly cows: number;
   /** What the cows give each of its damage and Block numbers, and what else of it they add to (mechanics/train/view.ts `gives`). */
@@ -846,6 +854,9 @@ export type TrainCard = {
   /** Whether its fire goes out then, and leaves it. */
   readonly goesOut: boolean;
 };
+
+/** Whether a carriage is drawn in the dark: it sits out, and that stops something of what it does. */
+export const isDark = (c: Pick<TrainCard, "sits" | "unstopped">): boolean => c.sits !== null && c.unstopped !== true;
 
 /** What holds a card laid this turn where it is: a card played since has counted it, or a foe has climbed onto it. */
 export type StaysFor = "counted" | "foe";
@@ -874,7 +885,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const f = i + 1;
     const uid = m.view?.cars[String(f)];
     const held = views.map((vs) => vs.find((x) => x.flatcar === f && x.card?.uid === uid)).find((x) => x !== undefined) ?? null;
-    const coupled: TrainCard | null = uid === undefined ? null : { ...card(uid), line: held?.chip ?? "", sits: held?.sits ?? null, cows: held?.cows ?? 0, herd: held?.herd ?? 0, alight: held?.alight ?? null, goesOut: held?.goesOut === true, ...works(held) };
+    const coupled: TrainCard | null = uid === undefined ? null : { ...card(uid), line: held?.chip ?? "", sits: held?.sits ?? null, ...(held?.unstopped === true ? { unstopped: true as const } : {}), cows: held?.cows ?? 0, herd: held?.herd ?? 0, alight: held?.alight ?? null, goesOut: held?.goesOut === true, ...works(held) };
     const lay = m.view?.lays.find((l) => l.flatcar === f) ?? null;
     const lift = lay === null ? null : (m.legal.find((l) => l.key === liftKey(lay.card))?.key ?? null);
     const laid = lay === null ? null : card(lay.card);
