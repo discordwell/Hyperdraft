@@ -38,13 +38,14 @@ def test_the_packs_as_the_wiki_tells_it():
     run = Drafting(Run("a" * 16, 11))
     dealt = [n for pack in run.pod.packs for n in pack]
     assert len(CUBE) == len(set(CUBE)) and len(dealt) == len(set(dealt)) == SEATS * PACKS * SIZE
-    opened, ways = list(run.pod.pack), []
+    opened, ways, back = list(run.pod.pack), [], []
     for number in range(PACKS * SIZE // TAKE):
         if number % (SIZE // TAKE) == 0:
             here = [list(p) for p in run.pod.front]
         if number == SEATS:
             assert set(run.pod.pack) < set(opened) and len(run.pod.pack) == SIZE - SEATS * TAKE
             assert set(run.gone()) == set(opened) - set(run.pod.pack) - set(run.run.picks[0])
+        back.append(bool(run.gone()))
         colours = [row["colours"] for row in run.around()]
         assert all(len(c) == 2 for c in colours) if number >= SIZE // TAKE else not any(colours)
         run.pick(run.pod.pack[:TAKE])
@@ -52,6 +53,7 @@ def test_the_packs_as_the_wiki_tells_it():
             ways.append(next(k for k, p in enumerate(here) if set(run.pod.pack) < set(p)))
     assert ways == [SEATS - 1, 1, SEATS - 1], "from one neighbour, from the other, from the first again"
     assert len(run.pool) == PACKS * SIZE
+    assert back == ([False] * SEATS + [True] * (SIZE // TAKE - SEATS)) * PACKS and wiki.constants()["BACK"] == wiki._WORDS[SIZE // TAKE - SEATS]
 
 
 def test_the_deck_as_the_wiki_tells_it(drafted):
