@@ -3,8 +3,9 @@
 
 import type { Observation } from "../../rules/observe.ts";
 import type { Fight } from "../fight/seam.ts";
+import { ownKey } from "../keys.ts";
 
-const KEY = "yard.look.viviston.lesson";
+const KEY = ownKey("lesson");
 let seen = ((): boolean => { try { return localStorage.getItem(KEY) !== null; } catch { return false; } })();
 let asked = false;
 const hears = new Set<() => void>();

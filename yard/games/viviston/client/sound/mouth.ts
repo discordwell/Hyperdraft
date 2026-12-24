@@ -11,7 +11,7 @@ import { readSettings } from "../../../../packages/shell/src/session/save.ts";
 import type { Shape } from "../engine.ts";
 import type { Make } from "./bays.ts";
 import { AHEAD, bayOf } from "./bays.ts";
-import { OPENED, SHUTS, STANDS } from "./appeal.ts";
+import { OPENED } from "./appeal.ts";
 import type { Bite } from "./bites.ts";
 import type { Its } from "./bosses.ts";
 import { SOUND, hand, tell } from "./index.ts";
@@ -318,6 +318,8 @@ export const sound = {
   // The last ships that have sounds of their own (bosses.ts; asked for so, 2026-12-23).
   /** One of them is there, or is broken: `momentsOf(kind)` says with which. */
   great: (id: Its, how: How = {}): void => say(id, { dip: 9, ...how }),
+  /** The hook of the Capstan goes into her, before anybody has seen whose it is. */
+  hooked: (how: How = {}): void => say("capstan.hooked", { dip: 6, ...how }),
   /** The Capstan winds one length in, and so many are left then, of five: each lower and louder. */
   hauls: (left: number): void => say("capstan.hauls", { rate: mix(0.86, 1.06, left / 5), gain: mix(1.5, -2, left / 5), dip: 5 }),
   /** Her hands hold the chain: nothing moves. */
@@ -338,8 +340,8 @@ export const sound = {
   eaten(of: Fruit, i = 0): void { const after = i * RIPENS * 1.6; say("fruit.eaten", { after, gain: -2 * i, dip: 3 }); say(`fruit.${of}`, { after: after + 1000 * EATEN, rate: 0.75, gain: -1 - 2 * i }); },
   /** And one that still hung there as it was broken falls to her, the `i`th of them. */
   falls: (of: Fruit, i: number, how: How = {}): void => say(`fruit.${of}`, { gain: 1, ...how, after: (how.after ?? 0) + i * RIPENS * 1.4 }),
-  /** The three that Appeal has in its wall, as she remembers them, each a moment before its niche shuts on it: far off, and a shade lower. Said with its coming. */
-  cases(of: readonly Case[]): void { for (const [i, { by, whose }] of of.slice(0, 3).entries()) recalls(by, whose, { after: 1000 * (STANDS + (i + 1) * SHUTS) - 260, gain: -9 }); },
+  /** One of the three that Appeal has in its wall is seen in its niche: with what it struck her, as she remembers it, far off and a shade lower; and the niche shuts on it. */
+  tried({ by, whose }: Case): void { recalls(by, whose, { gain: -9 }); say("appeal.shuts", { after: 260 }); },
   /** One of them is let out: its niche opens, and it is there with what it struck her with before (`OPENED` s later). */
   retried({ by, whose }: Case): void { say("appeal.opens", { dip: 6 }); const after = 1000 * OPENED; theirs("comes", { whose, after, gain: 1, rate: shade(whose) }); recalls(by, whose, { after: after + 380, gain: -5 }); },
   /** Appeal mends whoever is out: near, if a hand of hers lies on that ship, and else far off. */

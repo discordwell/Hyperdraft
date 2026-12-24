@@ -286,7 +286,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
     }
     case "drink": case "heal": v.blood = Math.min(v.max, v.blood + n); break;
     case "grow": if (thing !== undefined) thing.n = e.now ?? thing.n + n; else if (foe !== undefined) { foe.hull += n; s.counts(id, n); break; } if (s.owes(id)) break; say(at(id), `${n < 0 ? "−" : "+"}${Math.abs(n)}`, n < 0 ? "#ffb3a5" : "#a9ecc6"); break;
-    case "change": if (thing !== undefined) { thing.kind = e.kind ?? thing.kind; thing.n = n; bits(at(id), "#e8dccb", 8); } break;
+    case "change": if (thing !== undefined) { s.offBough(id, true); thing.kind = e.kind ?? thing.kind; thing.n = n; bits(at(id), "#e8dccb", 8); } break;
     case "bundle": if (thing !== undefined) thing.n = n; break;
     case "into": v.things = v.things.filter((q) => q.id !== id); break;
     case "knit": if (rib !== null) { open(e.left ?? 0); } break;
@@ -298,7 +298,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
       break;
     }
     case "gun": if (!seen.has(e)) s.marks(id, at(e.to ?? ""), "#ffe6a3"); break;
-    case "act": if (e.act === "graze") s.rubs(e.by ?? id); break;
+    case "act": if (e.act === "graze") s.rubs(e.by ?? id); else if (e.act === "haul") s.jolt(0.5); break;
     case "won": s.homeward(); break;
     case "goes": s.dies(); break;
     // A light of Viviston goes out: the row at the top shows it now, and not when the turn is over.
@@ -324,7 +324,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
     case "land": { /* a missile is seen as it comes down: its blow needs no mark (asked for so, 2026-12-23) */ const hit = later.find((q) => HITS.has(q.e.t)); if (s.her.rests === true && hit !== undefined) seen.add(hit.e); break; }
     case "enter": { const f = foeOf(next, id); if (foe === undefined && f !== undefined) { v.foes.push(structuredClone(f));
         // Whoever was known to come later comes from where its outline stood.
-        const late = (v.comes ?? []).find((q) => q.kind === f.kind && q.slot === f.slot); if (late !== undefined) { v.comes = v.comes!.filter((q) => q !== late); s.comesIn(id, late.slot); break; }
+        const late = (v.comes ?? []).find((q) => q.kind === f.kind && q.slot === (e.behind ?? f.slot)); if (late !== undefined) { v.comes = v.comes!.filter((q) => q !== late); s.comesIn(id, late.slot); break; }
         // Whoever is called comes from the ship that called; others from beyond the top.
         const by = later.find((q) => q.e.t === "call" && q.e.id === id)?.e.by;
         stands(by != null && s.pos.has(by) ? at(by) : { x: s.middle.x, y: -160 * z }, id);
@@ -346,7 +346,7 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
     // A hand carries it in: it is hers when it stands there (asked for so, 2026-12-23).
     case "stow": if (thing !== undefined) { thing.rib = null; thing.left = null; if (e.arm !== undefined && e.rack !== undefined && !s.calmly) s.stows(e.arm, id, e.rack, takes / 1000); else { thing.home = ribAt; Object.assign(thing, { rack: e.rack }); if (e.arm !== undefined) setHand(v, e.arm, { on: null, ...stowed(e.rack) }); } } break;
     case "stowed": if (thing !== undefined) { thing.home = ribAt; Object.assign(thing, { rack: e.rack }); } setHand(v, e.arm, { on: null, ...stowed(e.rack) }); s.opens(e.arm ?? ""); break;
-    case "gone": if (thing !== undefined) { /* a missile bursts where it struck */ if (s.dived(id)) { const p = at(id); bits(p, "#ffb27a", 26); s.add({ k: "ring", x: p.x, y: p.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); } else if (!s.flies(id)) bits(at(id), "#b99b7c", 12); v.things = v.things.filter((q) => q.id !== id); for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: null }); } break;
+    case "gone": if (thing !== undefined) { if (thing.kind === "fruit") s.offBough(id, !later.some((q) => q.e.t === "spent" || q.e.t === "mend" || q.e.t === "pull")); else /* a missile bursts where it struck */ if (s.dived(id)) { const p = at(id); bits(p, "#ffb27a", 26); s.add({ k: "ring", x: p.x, y: p.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); } else if (!s.flies(id)) bits(at(id), "#b99b7c", 12); v.things = v.things.filter((q) => q.id !== id); for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: null }); } break;
     default: break;
   }
 }

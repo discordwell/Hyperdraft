@@ -71,10 +71,12 @@ describe("a run", () => {
     for (const seed of seeds(10)) {
       wander(seed, (s) => {
         if (s.place.at === "fight") return;
-        expect(quick.observe(otherDice(s))).toEqual(quick.observe(s));
+        // Which lights of the city go when is the dice's own from the first day on, and tells nothing of what is to come (asked for so, 2026-12-24).
+        const seen = (of: RunState): unknown => ({ ...quick.observe(of), city: 0 });
+        expect(seen(otherDice(s))).toEqual(seen(s));
         for (const a of quick.legal(s).slice(0, 6)) {
           const r = must(s, a.key);
-          if (!r.reveals) expect(quick.observe(must(otherDice(s), a.key).state)).toEqual(quick.observe(r.state));
+          if (!r.reveals) expect(seen(must(otherDice(s), a.key).state)).toEqual(seen(r.state));
         }
       });
     }

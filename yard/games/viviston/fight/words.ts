@@ -4,6 +4,7 @@
 import { fill } from "../rules/fill.ts";
 import type { Known } from "./engine.ts";
 import { Fight, heldBy, newFoe, RULES } from "./engine.ts";
+import { fullHull } from "./types.ts";
 import type { Act, Card, Face, Foe, Part, SeenFoe, State, Thing, ThingKind } from "./types.ts";
 
 export { fill };
@@ -29,7 +30,7 @@ export function said(p: Part, way: Face, text: string): string {
   return fill(text, { ...n, grip, places });
 }
 
-const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Missile", plate: "Plate", gun: "Weapon", scrap: "Scrap" };
+const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Missile", plate: "Plate", gun: "Weapon", scrap: "Scrap", fruit: "Fruit" };
 /** Ribs are counted from her bow. */
 /** By what is seen: she lies with her head to the right, and a player took the last rib for the first (2026-12-22). */
 const RIB = ["the bay nearest her head", "the second bay from her head", "the middle bay", "the second bay from her tail", "the bay nearest her tail"] as const;
@@ -136,9 +137,9 @@ export const cardText = (k: Known, c: Pick<Card, "card" | "way" | "learned">): s
 /** Who is still to come: what is always said of its kind, what it will do in its first turn if the dice do not choose that, and when that is (asked for so, 2026-12-23). */
 function late(k: Known, s: State, x: NonNullable<State["comes"]>[number]): Told {
   const kind = k.foes.get(x.kind); if (kind === undefined) return { title: k.book.name(x.kind), words: "" };
-  const f = new Fight(k, structuredClone(s)), it = newFoe("", x.kind, kind, x.slot, Math.round(kind.hull * (s.hulls ?? 1))), turn = s.turn + x.in;
+  const f = new Fight(k, structuredClone(s)), it = newFoe("", x.kind, kind, x.slot, fullHull(kind, s.hulls ?? 1) + (x.blood ?? 0)), turn = s.turn + x.in;
   const does = new Set([0, 1, 2, 3, 4, 5].map((n) => plans(k, s, it, f.planned(it, kind.plan(it, turn, (below) => n % below, kind.n, f), turn).map((a) => ({ ...a, ...(a.rib === undefined ? {} : { rib: null }) })))));
-  return { title: k.book.name(x.kind), words: fill(kind.text, { ...kind.n, hits: s.hits }), now: [x.in <= 1 ? "Comes next turn." : `Comes in ${x.in} turns.`, does.size === 1 ? [...does][0]! : ""].filter((q) => q !== "").join(" ") };
+  return { title: k.book.name(x.kind), words: fill(kind.text, { ...kind.n, hits: s.hits }), now: [...(x.sent === true && (x.blood ?? 0) > 0 ? [`Took ${x.blood} blood from us in this run. We get it back when it breaks.`] : []), x.in <= 1 ? "Comes next turn." : `Comes in ${x.in} turns.`, does.size === 1 ? [...does][0]! : ""].filter((q) => q !== "").join(" ") };
 }
 
 /** Anything by its id: a hand, wherever it is, a foe or a shot of it, a thing, a wound, a person; `late` and its place: who is still to come. */
@@ -166,6 +167,8 @@ export function tell(k: Known, s: State, id: string): Told {
     };
   }
   const x = f.thing(id);
+  const by = x?.kind === "fruit" ? s.foes.find((g) => g.id === x.by) : undefined, fruit = by && x?.of != null ? k.foes.get(by.kind)?.fruits?.[x.of] : undefined;
+  if (x && by && fruit) { const n = k.foes.get(by.kind)?.n; return { title: `${fruit.name}, ${x.n}`, words: fill(fruit.text, { ...n, x: x.n, hits: s.hits }), now: fruit.when(x, n) }; }
   if (x) {
     const held = s.arms.some((a) => heldBy(a).includes(id));
     const goes = x.land !== null ? `Lands ${x.air > 0 ? `in ${x.air + 1} turns` : "this turn"}, on ${typeof x.land === "number" ? RIB[x.land] : nameOf(k, s, x.land)}.`

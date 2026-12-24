@@ -10,10 +10,10 @@ import type { Ev, Fight, Foe } from "./seam.ts";
 
 /** What happens to several within this of each other happens to them at once. ms */
 const ATONCE = 700;
-/** The first three of the Muster fall off it so long after one another (`apart` in entry.ts). ms */
-const PARTS = 240;
+/** The first four of the Muster fall off it so long after one another (`apart` in entry.ts). ms */
+const PARTS = 200;
 /** From when a case of Appeal is broken until the wall it stood in splits. ms */
-const SPLITS = 700;
+const SPLITS = 250;
 /** From when the Orchard is broken until the first of what still hung on it falls to her, and until it is put away; and between two that are. ms */
 const FALLS = 1400, LIES = 420, EACH = 300;
 
@@ -59,7 +59,8 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
   // The Capstan: so many lengths of its chain are still out; and when its press shut, for the chain runs out again with that.
   let out = 0, shut = -Infinity, waiting: string | null = null;
   const capstan = (e: Ev): boolean => {
-    if (is(e.by, "chain") && waiting === e.by && (e.t === "batter" || e.t === "block" || e.t === "blank")) shut = performance.now();
+    if (e.t === "hooked") { sound.hooked(); return true; }
+    if (e.by != null && waiting === e.by && (e.t === "batter" || e.t === "block" || e.t === "blank")) shut = performance.now();
     if (e.t === "act" && e.act === "haul") { if (performance.now() - shut > 4000) sound.hauls(out); return true; }
     if (!is(e.id, "chain")) return false;
     if (e.t === "caught") sound.stands();
@@ -71,7 +72,7 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
   const muster = (e: Ev): boolean => {
     if (e.t === "enter" && e.kind === "muster") { sound.loose(nth("loose")); return true; }
     // As it comes it is one ship, until the first three fall off it.
-    if (e.t === "parts" && is(e.id, "muster")) { for (const i of [0, 1, 2]) sound.loose(i, { after: i * PARTS }); return true; }
+    if (e.t === "parts" && is(e.id, "muster")) { for (const i of [0, 1, 2, 3]) sound.loose(i, { after: i * PARTS }); return true; }
     // The last of the twelve has an end of its own (bosses.ts).
     if (e.t !== "break" || e.why !== undefined || !is(e.id, "muster")) return false;
     sound.one(small); return true;
@@ -82,7 +83,8 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
   const caseOf = (kind: string): Case => ({ by: isOfNewLook(kind) ? biteOf(kind) : weaponOf(kind), whose: peopleOf(kind) ?? "melk" });
   const appeal = (e: Ev): boolean => {
     if (wall === null) return false;
-    if (e.t === "pushes" && e.id === wall) { sound.cases(cases); return false; }
+    // As it comes, each of the three is seen in its niche; the first of them is let out at once.
+    if (e.t === "niche" || e.t === "lets") { const one = cases[e.at ?? 0]; if (one !== undefined) sound[e.t === "lets" ? "retried" : "tried"](one); return true; }
     if (e.t === "enter" && due.has(e.kind ?? "")) { sound.retried(caseOf(e.kind ?? "")); return true; }
     if (e.t === "mend") { sound.mends(held.has(e.id ?? "") || held.has(wall)); return true; }
     // With each of the three a third of the wall goes; with the last of them all of it, and that says so itself.
@@ -108,9 +110,9 @@ export function great(caught: (f: Fight, x: Foe) => boolean): Great {
       return [orchard, capstan, muster, appeal].some((it) => it(e));
     },
     waits: (f) => {
-      const x = f.over !== null ? undefined : f.foes.find((q) => q.kind === "chain"), was = out; out = x?.hull ?? 0;
-      // One length is left, and nobody holds it. In the board after that the chain has run out again, and that is told before its press has shut.
-      return (waiting = x !== undefined && ((x.hull === 1 && !caught(f, x)) || (waiting === x.id && x.hull > was)) ? x.id : null);
+      const x = f.over !== null ? undefined : f.foes.find((q) => q.kind === "chain"), ship = f.foes.find((q) => q.kind === "capstan"), was = out; out = x?.hull ?? 0;
+      // One length is left, and nobody holds it: the ship behind it waits. In the board after that the chain has run out again, and that is told before its press has shut.
+      return (waiting = x !== undefined && ship !== undefined && ((x.hull === 1 && !caught(f, x)) || (waiting === ship.id && x.hull > was)) ? ship.id : null);
     },
   };
 }

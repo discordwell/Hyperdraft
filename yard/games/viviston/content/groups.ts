@@ -9,7 +9,7 @@ const hard = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "
 const boss = (act: number, ...foes: readonly string[]): Group => ({ act, rank: "boss", foes });
 
 /** The ship at this place of the group comes on this turn, and is seen from the start as an outline (asked for so, 2026-12-23). */
-const later = (group: Group, foe: number, turn: number): Group => ({ ...group, arrives: { foe, turn } });
+const later = (group: Group, foe: number, turn: number): Group => ({ ...group, arrives: [{ foe, turn }] });
 
 export const GROUPS: Readonly<Record<string, Group>> = {
   // Three plain corvettes, for the trial of the new look alone (asked for so, 2026-12-23): of no act, so no chart draws it.
@@ -46,6 +46,10 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   handsToYourself: hard(1, "handsToYourself"),
 
   usualChannels: boss(1, "usualChannels"),
+  // The hands that hold it off are the ones that close wounds.
+  capstan: boss(1, "capstan", "chain"),
+  // Twelve small ones by fours, on turns 1 to 3 (asked for so, 2026-12-24).
+  muster: { ...boss(1, ...Array.from({ length: 12 }, () => "muster")), arrives: Array.from({ length: 8 }, (_, i) => ({ foe: 4 + i, turn: 2 + Math.floor(i / 4) })) },
 
   // One hull can't be finished alone, and hands are in one place.
   ringBothEnds: soft(2, "boom", "boom"),
@@ -77,6 +81,7 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   leastSaid: hard(2, "leastSaid"),
 
   properDistance: boss(2, "properDistance", "cable"),
+  orchard: boss(2, "orchard"),
 
   // By the Roads she has a way of doing things. Each of these takes one away, and there is a way round each.
   // Many small hands: one is a hand a turn, and the other costs us while we send them.
@@ -108,5 +113,6 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   wipeYourFeet: hard(3, "wipeYourFeet"),
   weDontDoThatHere: hard(3, "weDontDoThatHere"),
 
+  appeal: { ...boss(3, "appeal"), back: ["picket", "cutter", "monitor"] },
   everythingInItsPlace: boss(3, "everythingInItsPlace", "station", "station", "station", "station"),
 };

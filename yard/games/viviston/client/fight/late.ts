@@ -2,12 +2,25 @@
 // outline, far back, small and without a light, its engine a point; with each turn it is nearer, and it has a dot for each
 // turn it still needs. As it comes it is here in half a second, with all its light, and only then its signs come up.
 
+import { RULES } from "../../fight/engine.ts";
 import type { Fight, Foe } from "./seam.ts";
 
 /** What its outline is called, by the place that is kept for it. */
 export const lateAs = (slot: number): string => `late${slot}`;
 /** The place of an outline; null: this is none. */
 export const lateSlot = (id: string): number | null => (/^late\d+$/.test(id) ? Number(id.slice(4)) : null);
+/** Where there are more of them than the row has places, they wait behind it in ranks of four, plate to plate, so that all of it is one great ship that comes apart (asked for so, 2026-12-23). */
+export const isBehind = (slot: number): boolean => slot >= RULES.row;
+export const ABREAST = 4;
+/** The outlines behind the row, by their places in it: `rank` 0 is the one that comes next, `file` counts across it. */
+export const ranks = (f: Fight): readonly { readonly id: string; readonly rank: number; readonly file: number; readonly in: number }[] => {
+  const all = (f.comes ?? []).filter((q) => isBehind(q.slot)), first = Math.min(...all.map((q) => Math.floor(q.slot / ABREAST)));
+  return all.map((q) => ({ id: lateAs(q.slot), rank: Math.floor(q.slot / ABREAST) - first, file: q.slot % ABREAST, in: q.in }));
+};
+/** How large those of a rank are seen, as a part of how large they will be. */
+export const rankSize = (rank: number): number => [0.6, 0.53, 0.47, 0.42][rank] ?? 0.4;
+/** How large each is while all of them are still the one great ship over her (asked for so, 2026-12-24). */
+export const GREAT = 1.25;
 /** They have their places among the ships as if they were there. */
 export const lateFoes = (f: Fight): readonly Foe[] => (f.comes ?? []).map(({ kind, slot }) => ({ id: lateAs(slot), kind, slot, hull: 1, max: 1, rib: null, tame: false, acts: [] }));
 
