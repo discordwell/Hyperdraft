@@ -5,7 +5,7 @@
 import { DEPTHS, SIDES, howSeen, type Card, type DepthsBoard, type Seen } from '../board-state';
 import type { Who } from '../../../types';
 import { LOWEST, crowds, lain } from './crowd';
-import { hullOf } from './hulls';
+import { hullOf, type Hull } from './hulls';
 import { clamp, mix } from './maths';
 
 export interface Metrics {
@@ -121,6 +121,15 @@ const grips = (all: Map<string, Berth>, m: Metrics): Map<string, Berth> => {
     if (a !== b && a.depth === b.depth && Math.abs(a.y - b.y) < m.pitch * 0.3) a.grip = Math.min(a.grip, Math.max(m.phone ? 34 : 48, Math.abs(a.x - b.x)));
   }
   return all;
+};
+
+/** A Flagship lies here along the width when a match begins. */
+const flagWants = (m: Metrics, who: Who): number => (who === 'you' ? mix(m.left, m.middle, 0.34) : mix(m.middle, m.right, 0.62));
+const MID = 2; // where both begin (`FLAG_STARTS` in depths_core.py)
+/** The middle of her picture then, and how wide it is: from the door she goes there. */
+export const beginsAt = (m: Metrics, who: Who, hull: Hull): { x: number; y: number; w: number } => {
+  const w = hull.long * m.boat, half = w / 2;
+  return { x: who === 'you' ? Math.max(m.left + half, flagWants(m, who)) : Math.min(m.right - half, flagWants(m, who)), y: m.band[MID] + (0.5 - hull.mid) * w * (hull.h / hull.w), w };
 };
 
 export class Berths {
@@ -278,7 +287,7 @@ export class Berths {
     if (known !== undefined) return known;
     const [from, to] = who === 'you' ? [m.left, m.middle] : [m.middle, m.right];
     const flag = id === 'f0' || id === 'f1';
-    let best = who === 'you' ? mix(from, to, 0.34) : mix(from, to, 0.62);
+    let best = flagWants(m, who);
     if (!flag) {
       let most = -Infinity;
       for (let i = 0; i <= 12; i++) {
