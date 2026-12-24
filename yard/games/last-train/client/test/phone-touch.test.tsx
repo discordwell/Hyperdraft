@@ -1,6 +1,6 @@
 // What a hand card let go does here, on the desk and on a phone, by the shell's one rule (ui/hand/plays.ts) over this
-// game's ways and places. Regression (LN503, and the owner again on 2026-12-22): an attack let go on the open ground
-// with one foe standing sprang back to the hand. A carriage takes only a card let go right on it. A targeted play taken
+// game's ways and places. An attack is aimed, and let go anywhere but over a foe or a carriage it lies as before (the owner,
+// 2026-12-24; from 2026-12-22 until then the one foe standing took it from the open ground). A carriage takes only a card let go right on it. A targeted play taken
 // back by UNDO brings the fight back as it stood, the card in the hand. From yard/:
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/phone-touch.test.tsx
 
@@ -9,8 +9,9 @@ import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { Model } from "../shape.tsx";
 import { DROP, pageObs } from "../shape.tsx";
 import type { Then } from "../../../../packages/shell/src/ui/hand/plays.ts";
-import { dropCard, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
+import { aimedOver, dropCard, spotsOf } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { aspectOf } from "../art.tsx";
+import { needsFoe } from "../fight.tsx";
 import { laysOf, layoutOfModel, placesOf, playsOf, presentedHand, stageDrop, waysOf } from "../table.tsx";
 import { PHONES, drawnAt, onPhone, redraw, scripted, tagsWith } from "./page-at.tsx";
 
@@ -19,7 +20,7 @@ afterEach(() => setInputKind("mouse", undefined));
 const FIGHTS = scripted.filter((f) => f.id.startsWith("fight") && f.save !== null).map((f) => f.id);
 
 /** Every hand card of every fight frame on a phone and on the desk, with what letting it go somewhere does. */
-function* cards(): Generator<{ readonly id: string; readonly model: Model; readonly uid: number; readonly letGo: (over: string | null) => Then }> {
+function* cards(): Generator<{ readonly id: string; readonly model: Model; readonly uid: number; readonly aims: boolean; readonly letGo: (over: string | null) => Then }> {
   for (const [size, form] of [[PHONES[1]!, "phone"], [{ w: 1440, h: 900 }, "desk"]] as const)
     for (const id of FIGHTS) {
       const { model, box } = drawnAt(id, size, form);
@@ -27,28 +28,34 @@ function* cards(): Generator<{ readonly id: string; readonly model: Model; reado
       if (l === null) continue;
       for (const h of presentedHand(model)?.hand ?? []) {
         const uid = h.uid as unknown as number;
-        const card = { ways: waysOf(model.legal, uid) };
+        const card = { ways: waysOf(model.legal, uid) }, aims = needsFoe(String(h.card), h.tier);
         const places = [{ name: DROP.stage, rect: stageDrop(l), says: "" }, ...placesOf(l, { name: "", lays: laysOf(model.legal, uid) }, new Map(), () => "")];
-        yield { id: `${id} on a ${form}, card ${uid}`, model, uid, letGo: (over) => dropCard(card, spotsOf(card, places), over, { up: false, marked: [] }) };
+        const spots = spotsOf(card, places);
+        yield { id: `${id} on a ${form}, card ${uid}`, model, uid, aims, letGo: (over) => dropCard(card, spots, aims ? aimedOver(spots, over) : over, { up: false, marked: [] }) };
       }
     }
 }
 
 describe("a hand card let go", () => {
-  it("on the open ground is played where it has one way to be played, carriages or none, and stays up where it has several", () => {
-    let [sole, several] = [0, 0];
-    for (const { id, model, uid, letGo } of cards()) {
+  // The owner, 2026-12-24, of a card that needs a foe: let go over a foe it is the blow, and anywhere else "the card lies as
+  // before". One foe alone on the page had taken it from anywhere until then.
+  it("on the open ground is played where it needs no foe, and goes back where it needs one, though one stands alone", () => {
+    let [needs, plain] = [0, 0];
+    for (const { id, model, uid, aims, letGo } of cards()) {
       const plays = playsOf(model.legal, uid);
-      if (plays.length === 1) {
-        if (plays[0]!.target !== null) sole++;
+      if (aims) {
+        if (plays.length === 1) needs++;
+        expect(letGo(DROP.stage), id).toEqual({ t: "back" });
+      } else if (plays.length === 1) {
+        plain++;
         expect(letGo(DROP.stage), id).toEqual({ t: "play", key: plays[0]!.key });
       } else {
-        if (plays.length > 1) several++;
-        expect(letGo(DROP.stage), id).toEqual(plays.length + laysOf(model.legal, uid).length > 0 ? { t: "up", marked: [] } : { t: "back" });
+        const lays = laysOf(model.legal, uid).length;
+        expect([plays.length, letGo(DROP.stage)], id).toEqual([0, lays > 0 ? { t: "up", marked: [] } : { t: "back" }]);
       }
     }
-    expect(sole).toBeGreaterThan(0);
-    expect(several).toBeGreaterThan(0);
+    expect(needs).toBeGreaterThan(0);
+    expect(plain).toBeGreaterThan(0);
   });
 
   it("is played at the foe or laid on the carriage it is let go over, and goes back over the hand", () => {

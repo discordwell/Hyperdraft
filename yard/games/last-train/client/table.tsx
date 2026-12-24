@@ -26,6 +26,7 @@ import { hasOwnCar } from "./art.tsx";
 import { TRAIT_SIGNS, foeSign, signNumber } from "./foe-signs.ts";
 import { RIDER_TALL, trainInFight } from "./road.tsx";
 import { DROP_UNDER, INTENT, trainLayout } from "./layout.tsx";
+import { markOf } from "./held.ts";
 import type { Place, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { isPhoneLayout, phoneFoeDrop, phoneTrainLayout } from "./phone/fight.tsx";
 import { daisyAfter, daisyAfterLine, foeAfter, foeAfterLine } from "./ahead.tsx";
@@ -219,7 +220,8 @@ export function dropsOf(l: TrainLayout): readonly { readonly name: string; reado
 /**
  * The places of the table a hand card can go besides the open ground: each carriage, where only a card let go right on it
  * or pressed onto it is laid, and each foe. `held`: the card held, by its name and the lays it has; `loaded`: the card on
- * each carriage that has one, by name. A foe on a carriage the card can't be laid on takes it on the carriage too.
+ * each carriage that has one, by name. A foe takes a card where the mark round him is, and on no ground beside him: a card is
+ * aimed at him, and let go anywhere else it "lies as before" (the owner, 2026-12-24). A foe on a carriage the card can't be laid on takes it on the carriage too.
  * Regression (a player's run, 2026-12-22): three Headbutts dropped on the carriage under the Brand Inspector went back to
  * the hand with no word why.
  */
@@ -236,10 +238,16 @@ export function placesOf(l: TrainLayout, held: { readonly name: string; readonly
     if (foe === undefined) return [];
     const under = foe.place.at === "aboard" ? foe.place.flatcar : null;
     const deck = held.lays.some((x) => x.flatcar === under) ? undefined : l.cars.find((c) => c.flatcar === under)?.drop;
-    return [{ name: d.name, says: foeName(foe.uid), rect: deck === undefined ? d.rect : around(d.rect, deck) }];
+    const own = within(d.rect, markOf(l, d)!);
+    return [{ name: d.name, says: foeName(foe.uid), rect: deck === undefined ? own : around(own, deck) }];
   });
 }
 
+/** What two boxes share. */
+function within(a: Rect, b: Rect): Rect {
+  const [x, y] = [Math.max(a.x, b.x), Math.max(a.y, b.y)];
+  return { x, y, w: Math.max(0, Math.min(a.x + a.w, b.x + b.w) - x), h: Math.max(0, Math.min(a.y + a.h, b.y + b.h) - y) };
+}
 /** The box round two. */
 function around(a: Rect, b: Rect): Rect {
   const x = Math.min(a.x, b.x);

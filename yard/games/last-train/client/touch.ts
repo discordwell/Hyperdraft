@@ -30,6 +30,7 @@ import { mapIsPage } from "./chart.tsx";
 import { CLOSES_HEARD, COMES_HEARD, OWED_HEARD, PAID_HEARD, PULLED_HEARD, TAGGED_HEARD, aboardHeard, kindOf } from "./going.ts";
 import { INTRO } from "./intro.ts";
 import { RIDER_TALL } from "./road.tsx";
+import { ROPED_HEARD } from "./rope.ts";
 import type { Model } from "./shape.tsx";
 import { CONTROL, FALLS_HOME_MS, ZONE } from "./shape.tsx";
 import { presentedHand } from "./table.tsx";
@@ -98,7 +99,7 @@ const sinks = (on: Touched, a: Ask | null): boolean => on.kind === "control" && 
 export const LEVER_HEARD = { grip: "lever:grip", tooth: "lever:tooth", falls: "lever:falls", keyed: "lever:keyed" } as const;
 const LIFTED: Readonly<Record<string, Ask>> = { [LEVER_HEARD.grip]: GRIP, [LEVER_HEARD.tooth]: ask("lever.notch", { gain: -7 }) };
 
-/** What the page itself moves, by what is said of it (going.ts): what a fight paid comes up, its money gets to the bar, a page that stood still closes on the chart, a slip of what is owed is written, the lever goes over as she goes on from an offer, her card lies on a station's reader, a rider lands on the train and says so, the tallest of them lowest. */
+/** What the page itself moves, by what is said of it (going.ts): what a fight paid comes up, its money gets to the bar, a page that stood still closes on the chart, a slip of what is owed is written, the lever goes over as she goes on from an offer, her card lies on a station's reader, a rider lands on the train and says so, the tallest of them lowest; and the rope of a card that is aimed takes hold, small and quiet, for it does so at every foe it passes. */
 const MOVED: Readonly<Record<string, Ask>> = {
   [COMES_HEARD]: ask("hand.slide", { gain: -7 }),
   [PAID_HEARD]: ask("scrip.in"),
@@ -106,6 +107,7 @@ const MOVED: Readonly<Record<string, Ask>> = {
   [OWED_HEARD]: ask("hand.mark"),
   [PULLED_HEARD]: ask("lever.drop"),
   [TAGGED_HEARD]: ask("hand.tags"),
+  [ROPED_HEARD]: ask("hand.latch", { rate: 1.35, gain: -9 }),
   ...Object.fromEntries((Object.keys(RIDER_TALL) as RiderKey[]).flatMap((key) => {
     const [lands, moo] = aboardHeard(key);
     return [[lands, ask("train.couple", { rate: 0.86, gain: -3 })], [moo, ask("cow.moo", { rate: 0.6 + 0.11 / RIDER_TALL[key], gain: 3, after: 90 })]];
