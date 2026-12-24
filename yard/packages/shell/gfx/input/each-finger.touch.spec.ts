@@ -28,7 +28,7 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(thrown, "the page throws nothing").toEqual([]));
 
-/** `seen`: what heard a click since it was asked last, and "told" for a press said to be a control's. */
+/** `seen`: what heard a click since it was asked last, "told" for a press said to be a control's, and what a click says pressed it where that is no finger. */
 async function open(page: Page, installed: boolean): Promise<{ readonly seen: () => Promise<string[]> }> {
   await page.setContent(HTML);
   await page.addScriptTag({ content: `${code}window.each = each;` });
@@ -36,7 +36,10 @@ async function open(page: Page, installed: boolean): Promise<{ readonly seen: ()
     const w = window as unknown as Win;
     w.seen = [];
     if (installed) w.each.tapEach(() => void w.seen.push("told"));
-    document.addEventListener("click", (e) => void w.seen.push((e.target as Element).id || "page"));
+    document.addEventListener("click", (e) => {
+      const by = (e as PointerEvent).pointerType;
+      w.seen.push((e.target as Element).id || "page", ...(installed && by === "mouse" ? [by] : []));
+    });
   }, installed);
   return {
     seen: async () => {
@@ -58,6 +61,8 @@ test("one tap after another is one click each, soon after it or long", async ({ 
   await page.touchscreen.tap(ONE.x, ONE.y);
   await page.touchscreen.tap(TWO.x, TWO.y);
   expect(await seen()).toEqual(["two", "one", "two"]);
+  await page.mouse.click(ONE.x, ONE.y);
+  expect(await seen(), "a mouse's is its own").toEqual(["one", "mouse"]);
 });
 
 test.describe("two at once", () => {
