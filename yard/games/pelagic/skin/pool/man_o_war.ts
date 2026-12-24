@@ -9,7 +9,7 @@ import type { Joint, Knot } from '../sculpt.ts'
 import { flesh, limber, plump, type Told } from './hunters_blue.ts'
 import type { Made } from './make.ts'
 
-const { sin, cos, max, abs, PI } = Math
+const { sin, cos, max, min, abs, PI } = Math
 const { lerp, clamp, smoothstep: ease } = T.MathUtils
 const GLASS = '#8db4f0', DEEP = '#4453c8', NIGHT = '#28318c', ROSE = '#ef6ba6', PINK = '#ffb3cf', LILAC = '#c3a8f2', CREAM = '#fff0c2'
 /** The foam where she lies in the water: skin/foot.ts leaves it white. */
@@ -76,8 +76,9 @@ function sail({ body, moves }: Rig) {
     return j
   })
   const eye = look(boat.joint(58, 6, 31), 17.5, '#a9c6f6', '#ffcf4a')
-  moves.push(({ t, breath, strike, coil, recoil, sink, leave }: Told) => {
-    const live = 1 - sink, swell = sin(t * 1.25) * live, calm = 1 - max(strike, coil, recoil, sink)
+  moves.push(({ t, breath, strike, coil, recoil, leave, ...m }: Told) => {
+    // As she lies down (goes.ts `sleeps`) she is not told to sink all the way, and her sail falls together.
+    const sink = min(1, m.sink * 2.4), live = 1 - sink, swell = sin(t * 1.25) * live, calm = 1 - max(strike, coil, recoil, sink)
     boat.rotation.set(.1 * sin(t * .9) * live + .12 * recoil, .22 - .12 * strike, .05 * sin(t * 1.25 - .8) * live + .26 * coil - .62 * strike + .34 * recoil + .22 * sink)
     boat.scale.set(1 + .02 * breath - .05 * coil + .06 * strike, 1 + .03 * breath + .07 * coil - .1 * recoil - .34 * sink, 1)
     boat.position.set(18 * strike - 16 * coil - 10 * recoil, 3.6 * swell + 8 * coil - 12 * strike - 16 * sink, 0)
@@ -153,6 +154,8 @@ function sting({ body, moves }: Rig) {
   const on = (u: number, out = 0): [number, number, number] => { const a = u * TURNS * 2 * PI, r = round(u) + out; return [r * sin(a), -high * u, r * cos(a)] }
   coilOf.tube('#3a4ad0', Array.from({ length: 100 }, (_, i): Knot => { const u = i / 99, r = lerp(7, 10, sin(PI * u)); return [...on(u), r, r] }), 0, '#7f9cf4', 1)
   // The beads on it are what burns.
+  coilOf.detail = false
+  coilOf.smooth = true
   for (let i = 1; i < 30; i++) { const u = i / 30, [x, y, z] = on(u, 5.4); coilOf.oval(i % 2 ? '#a7e3ff' : '#ff8fbd', x, y - 1.6, z, 6, 6, 6, 0, 1) }
   const barb = spring.joint()
   barb.detail = true
@@ -189,6 +192,7 @@ function brood({ body, moves }: Rig) {
     j.smooth = true
     j.oval(coat, 0, 0, 0, r, r * 1.04, r * .96, 0, 0, under)
     // The hem of the bell it will be, and what hangs out of it.
+    j.smooth = false
     for (let k = 0; k < 5; k++) { const a = -PI / 2 + (k - 2) * .42; j.oval(under, r * .9 * cos(a), r * .94 * sin(a), r * .24, r * .2, r * .24, r * .2) }
     const seen = z > -5
     return { j, x, y, z, i, eye: seen ? look(j.joint(r * .22, r * .1, r * .72), r * .44, coat, i % 3 === 1 ? '#ff8f6a' : '#5fd0c8', false) : null }
