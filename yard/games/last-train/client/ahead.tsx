@@ -718,21 +718,35 @@ export function NowBlock(props: { readonly gained: number; readonly plate: Rect 
   );
 }
 
+/** How many cards her hand holds. */
+const HAND_CAP = game.content.economy.handCap;
+/** All she will draw, in words: "Next turn you draw 3 cards". */
+const drawnWords = ({ n, sure }: NonNullable<TurnAhead["next"]["drawn"]>): string => `Next turn you draw ${sure ? "" : "at least "}${n === 0 ? "no cards" : n === 1 ? "1 card" : `${n} cards`}`;
+/** The sign of a draw that a full hand ends, as hot as the mark of a carriage that burns up. */
+const HOT = {
+  row: { padding: "1px 5px", marginLeft: -5, borderRadius: 4, background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", opacity: 1 },
+  corner: { background: "var(--game-ink-raspberry)", color: "var(--game-ink-white)", borderColor: "var(--game-ink-white)" },
+} as const satisfies Readonly<Record<"row" | "corner", CSSProperties>>;
 /**
  * A count kept for next turn, small beside the count it joins: the cards by the draw pile, the energy by the gauge.
  * `back`: the cards that come back to the hand by then, burned carriages' above all, by a hand of their own beside the
- * draw's. `corner`: over the corner of its plate, on a phone.
+ * draw's. `drawn`: where she keeps her hand (against the Devil in the moon, or by the Baggage Car), all the cards she will
+ * draw, for a hand is full at some number and the draw ends there; hot once it does. Regression (a player's look,
+ * 2026-12-24): she kept nine cards, drew one, and nothing had said so before. `corner`: over the corner of its plate, on a phone.
  */
-export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: number; readonly back?: number; readonly corner?: boolean }) {
-  const { n, back = 0 } = props;
-  const more = n === 0 ? [] : [props.of === "draw" ? (n === 1 ? "1 more card" : `${n} more cards`) : `${n} more energy`];
+export function NextTurn(props: { readonly of: "draw" | "energy"; readonly n: number; readonly back?: number; readonly drawn?: TurnAhead["next"]["drawn"]; readonly corner?: boolean }) {
+  const { n, back = 0, drawn = null } = props;
+  const all = drawn === null ? null : countWords(drawn.n, drawn.sure);
+  const hot = drawn?.full === true;
+  const more = drawn !== null ? [drawnWords(drawn)] : n === 0 ? [] : [props.of === "draw" ? (n === 1 ? "1 more card" : `${n} more cards`) : `${n} more energy`];
   const what = [...more, ...(back === 0 ? [] : [back === 1 ? "1 card back in your hand" : `${back} cards back in your hand`])].join(", ");
-  const tip = useTip({ title: what, line: back === 0 ? "Kept for the start of your next turn." : "There as your next turn starts, before you draw." }, { focusable: false, page: "t:next-turn" });
-  if (n === 0 && back === 0) return null;
+  const line = drawn !== null ? `You keep the cards you don't use, and your hand holds ${HAND_CAP} at most.` : back === 0 ? "Kept for the start of your next turn." : "There as your next turn starts, before you draw.";
+  const tip = useTip({ title: what, line }, { focusable: false, page: "t:next-turn" });
+  if (n === 0 && back === 0 && drawn === null) return null;
   return (
-    <span {...tip} data-next-turn={props.of} data-n={n} data-back={back} role="img" aria-label={`${what} next turn`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 15.5, lineHeight: 1, opacity: 0.85, whiteSpace: "nowrap", ...(props.corner === true ? { position: "absolute", right: -5, top: -8, padding: "2px 4px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)", fontSize: 12, opacity: 1 } : {}) }}>
+    <span {...tip} data-next-turn={props.of} data-n={n} data-back={back} {...(all === null ? {} : { "data-drawn": all })} {...(hot ? { "data-full": "" } : {})} role="img" aria-label={drawn === null ? `${what} next turn` : what} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 15.5, lineHeight: 1, opacity: 0.85, whiteSpace: "nowrap", ...(props.corner === true ? { position: "absolute", right: -5, top: -8, padding: "2px 4px", borderRadius: 5, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)", fontSize: 12, opacity: 1 } : {}), ...(hot ? HOT[props.corner === true ? "corner" : "row"] : {}) }}>
       <Glyph name="later" size={props.corner === true ? 10 : 13} />
-      {n > 0 && `+${n}`}
+      {all !== null ? all : n > 0 && `+${n}`}
       {back > 0 && <Glyph name="hand" size={props.corner === true ? 10 : 13} />}
       {back > 0 && `+${back}`}
     </span>
