@@ -12,9 +12,9 @@ import type { G } from "./skin-paint.ts";
 import { LOSS, TAKES, dots } from "./skin-paint.ts";
 import { ghostsAt } from "./stand.ts";
 
-/** How far before its end a strike is met by them, and how thin their lines are, of the others' (`dots`). */
+/** How far before its end a strike is met by them, and how small the dots of those that strike back are: with five that wait and four strikes there are twenty lines. */
 const MET = 26;
-const QUIET = 0.6;
+const SMALL = 0.62;
 
 export function paintAnswers(g: G, s: Scene): void {
   const { board: b, m } = s;
@@ -32,10 +32,10 @@ export function paintAnswers(g: G, s: Scene): void {
     if (who === null || s.hand?.id === x.follower) continue;
     const lands = along(l.way.way, l.way.way.len - MET);
     const side = { x: who.x + Math.sign(lands.x - who.x) * who.r, y: who.y };
-    const alpha = QUIET * clamp(l.open);
-    if (x.does === "hit") dots(g, lands, side, 30, s.clock, LOSS, alpha + 0.25);
+    const alpha = clamp(l.open);
+    if (x.does === "hit") dots(g, lands, side, 30, s.clock, LOSS, 0.85 * alpha);
     // One that does not find that foe strikes all the same, and nothing comes of it.
-    else dots(g, side, lands, 30, s.clock, C.foam, x.n === 0 ? alpha * 0.45 : alpha);
+    else dots(g, side, lands, 30, s.clock, C.foam, (x.n === 0 ? 0.3 : 0.75) * alpha, SMALL);
   }
   const to = b.maren.gives ? b.ghosts.map((x) => pale.get(x.id)).find((q) => q !== undefined) : undefined;
   if (to !== undefined) dots(g, { x: M.x - M.w * 0.42, y: M.y + M.h * 0.12 }, { x: to.x + 48, y: to.y }, 26, s.clock, TAKES, 0.95);
