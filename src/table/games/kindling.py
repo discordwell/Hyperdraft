@@ -7,7 +7,7 @@ from typing import Any, Iterable, Optional
 from src.ai.core.port import Action
 from src.ai.core.seeds import bot_rng
 from src.ai.kindling import registry
-from src.ai.kindling.port import PORT, SIDE, KindlingGame, heard, move_id
+from src.ai.kindling.port import HAND, PORT, SIDE, KindlingGame, heard, move_id
 from src.ai.kindling.quick import play_on
 from src.cards.kindling import BOOK, DECKS, words
 from src.engine import kindling_core as C
@@ -65,8 +65,11 @@ def _elsewhere(st: State, side: int, b: Being, a: C.Attack) -> Optional[int]:
 
 
 def _in_hand(st: State, side: int, id: str, card: Card) -> dict[str, Any]:
-    """A card one could lay now: an attack that counts something has counted it already."""
+    """A card one could lay now: an attack that counts something has counted it already. ``acts_on``: whom of one's own a charm does
+    something to that is let go anywhere on the table; over those the page keeps playing it apart from feeding it."""
     out, b = printed(card), Being(id, card, st.turn)
+    if mine := C.speaks_of(st, side, card):
+        out["acts_on"] = mine
     for a, said in zip(card.attacks, out.get("attacks", ())):
         there = _elsewhere(st, side, b, a)
         said["damage"] = max(0, _counted(st, side, b, a)) if there is None else there
@@ -195,6 +198,8 @@ def board(game: KindlingGame, seat: str) -> dict[str, Any]:
     you, foe = _half(st, me), _half(st, 1 - me)
     you["hand"] = [h[0] for h in st.sides[me].hand]
     turn = C.to_move(st)
+    if turn == (me, "main"):  # nobody is told of the other side's hand
+        you["can_lay"] = any(m.kind == "lay" for m in C.moves(st))
     cards: dict[str, Any] = {}
     seen: list[Card] = []
     usable = {(m.source, m.n) for m in C.moves(st) if m.kind == "power"} if turn == (me, "main") else set()
@@ -303,7 +308,7 @@ def tell(board: dict[str, Any]) -> str:
 
 
 class Kindling(TableGame):
-    id, name, port = "kindling", "Kindling", PORT
+    id, name, port, hand = "kindling", "Kindling", PORT, HAND
     passing = {"State.events": None, "KindlingGame.last": []}
 
     def decks(self) -> list[Deck]:

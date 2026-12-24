@@ -101,6 +101,8 @@ class Minecraft(TableGame):
                     "stands": "home" if s.out is None else C.LANES[s.out], "bed": rest.id if rest else None,
                     "kept_awake_by": awake.id if awake else None,  # while it stands there the Bed wakes nobody
                     "open": s.out is not None and "you" in C.lane_targets(w, 1 - i, s.out),  # out there, and guarded by nobody
+                    "meets": {how: [next((p.id for p in C.column(w, 1 - i, n, how == "climbs")), SEATS[1 - i]) for n in range(3)]
+                              for how in ("walks", "climbs")},  # what a strike of this side at the other base meets first, by lane
                     "base": [{"piece": piece(w.pieces[p]) if p else None, "lit": C.square_lit(w, i, q)} for q, p in enumerate(w.grid[i])]}
             if own:
                 told["crafts"] = {name: _named(C.recipe_cost(w, i, name)) for name in C.RECIPES}
@@ -182,7 +184,7 @@ class Minecraft(TableGame):
 _YOU = (
     (r"\bthe other player's (?=events)", "your "), (r"\bthe other player's", "yours"), (r"\bthe other player has\b", "you have"),
     (r"\bthe other player (get|take|draw)s\b", r"you \1"), (r"\bthe other base\b", "your base"),
-    (r"\bthe player\b", "you"), (r"\benemy mob\b", "mob of yours"),
+    (r"\bthe player\b", "you"), (r"\ban enemy (mob or building|mob|block)\b", r"a \1 of yours"), (r"\benemy mob\b", "mob of yours"),
     (r"\blit for you\b", "lit for them"),  # the folk of a Beacon
     (r"^dig\b", "they dig"), (r"^mine\b", "they mine"),
 )

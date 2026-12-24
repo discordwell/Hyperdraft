@@ -764,6 +764,19 @@ def test_damage_is_seen_to_come_from_somewhere():
     assert beats[1]["sources"] == ["Triton"] and "Bathyscaphe" not in beats[1]["targets"]
 
 
+def test_every_blow_of_a_card_is_told_with_the_boat_it_comes_out_of():
+    """On 2026-12-24 a dive done twice struck once for 3 and 3, and the barrels of two ships fell out of nowhere, as one."""
+    s = sea({"Black Demon": MID})
+    s.sides[0].standing = [Held("d", CARDS["Twin Screws"])]
+    told = [(e["sources"], e["targets"]) if e["kind"] == "strike" else e["n"] for e in _seen_of(s, "dive:Black Demon")]
+    assert told == [(["Black Demon"], ["f1"]), 3] * 2
+    s = sea({"Hunter-Killer": SURFACE}, {"Triton": DEEP})
+    other = s.put(0, CARDS["Hunter-Killer"], SURFACE, "the other")
+    told = [e for e in _seen_of(s, "look:Triton")]
+    assert [e["kind"] for e in told] == ["strike", "hurt"] * 2
+    assert [e["sources"] for e in told if e["kind"] == "strike"] == [["Hunter-Killer"], [other.id]]
+
+
 def test_an_order_to_dive_is_told_as_one():
     """On 2026-12-23 Dive Order took two and a half seconds: each boat waited for all that came of the one before it."""
     s = sea({"Black Demon": MID, "Pressure Hull Veteran": PERISCOPE, "Wolf Cub": SURFACE}, hand=("Dive Order",))
@@ -817,6 +830,36 @@ def test_a_guest_reads_the_same_whatever_is_hidden(seed, decks):
         moves = [m for m in listed if m.kind != "end"]
         assert match.act(rng.choice(moves if moves and rng.random() < 0.7 else listed).id, match.guest) is None
     assert looked > 2
+
+
+@pytest.mark.parametrize("seed", [1, 6, 11])
+def test_a_boat_that_wears_no_shield_can_never_guard(seed):
+    """What a shot under the pointer makes of the boat that fires, and who is told that it can guard on the other side's turn."""
+    foretold, guards = 0, 0
+    for game, d in _walk(seed, 150):
+        side = 0 if d.seat == "p1" else 1
+        sea, boats = game.sea, board(game, d.seat)["cards"]
+        if sea.shot is not None:
+            stands = {m.source for m in C.moves(sea) if m.kind == "guard"}
+            assert all(boats[id_]["steps_in"] for id_ in stands)
+            guards += len(stands)
+            continue
+        for boat in sea.of(side):
+            for target, aim in boats[boat.id].get("aims", {}).items():
+                after = sea.copy()
+                C.do(after, Move("fire", boat.id, (target,)))
+                if after.shot is None:  # nobody could step in
+                    here = board(DepthsGame(after), d.seat)["cards"].get(boat.id)
+                    assert aim["steps_in"] == bool(here and here.get("steps_in"))
+                    foretold += 1
+    assert foretold and guards
+
+
+def test_an_ace_that_sinks_a_boat_can_guard_again():
+    s = sea({"The Ace": MID, "Wolf Cub": MID}, {"Rubber Decoy": MID})
+    s.boats["Rubber Decoy"].found = s.boats["Rubber Decoy"].known = True
+    cards = board(DepthsGame(s), "p1")["cards"]
+    assert cards["The Ace"]["aims"]["Rubber Decoy"]["steps_in"] and not cards["Wolf Cub"]["aims"]["Rubber Decoy"]["steps_in"]
 
 
 def test_a_dark_shape_is_never_dealt_as_what_it_cannot_be():

@@ -4,6 +4,7 @@ import { say } from '../audio';
 import { usePlay } from '../kit';
 import { heavyOf } from '../kit/carry';
 import { copyOf, still, type Lands } from '../kit/motion';
+import { exiledOf, goesAway, takesIn } from './away';
 import { Bits, burst, ring, scrap } from './bits';
 import { clockOf, isLast, useFallen } from './clock';
 import { flares, gives, jolts, weigh } from './felt';
@@ -159,7 +160,8 @@ export function Blows() {
     const by = does === 'burn' && top.targets.length > 1 && /creature you control\b.*\bdeals damage equal to its power to/is.test((top.card && card(top.card)?.text) || '') ? top.targets[0] : null;
     const item = el(`thing:${top.id}`), source = by ? el(`thing:${by}`) : item ?? (top.card ? el(`thing:${top.card}`) : null), from = source && lay(by ?? (item ? top.id : top.card!));
     const lands = beatMs * Number(beat!.there ?? 1), wind = Math.min(150, beatMs * 0.32), hits = top.targets.filter((t) => t !== by && lay(t)), first = hits[0] && lay(hits[0]);
-    if (first) say(does, { after: Math.max(0, lands - (does === 'kill' ? 70 : 0)) / 1000, pan: pan(first.x) });
+    const out = coming ? exiledOf(board, coming.board, top.text) : null;
+    if (first) say(does === 'kill' && hits.every((t) => out?.has(t)) ? 'back' : does, { after: Math.max(0, lands - (does === 'kill' ? 70 : 0)) / 1000, pan: pan(first.x) });
     if (still() || !first) return;
     let strikes: Animation | null = null;
     const gone: Animation[] = [];
@@ -229,12 +231,19 @@ export function Blows() {
   }, []);
 
   // What has died is torn in two where the frame has laid a copy of it; what is new is put down on the table with its weight.
-  const was = useRef<{ n: number; there: Set<string>; lands: Set<string>; stack: Set<string>; active: string } | null>(null);
+  const was = useRef<{ n: number; there: Set<string>; lands: Set<string>; stack: Set<string>; active: string; board: MagicBoard; bodies: Map<string, HTMLElement> } | null>(null);
   useEffect(() => {
     const there = new Set((['you', 'foe'] as const).flatMap((who) => [...board[who].creatures, ...board[who].others])), lands = new Set([...board.you.lands, ...board.foe.lands]), before = was.current, n = step?.n ?? 0;
-    was.current = { n, there, lands, stack: new Set(board.stack.map((i) => i.id)), active: board.active };
+    was.current = { n, there, lands, stack: new Set(board.stack.map((i) => i.id)), active: board.active, board, bodies: new Map([...there].flatMap((id) => { const body = el(`thing:${id}`); return body ? [[id, body] as const] : []; })) };
     let nth = 0;
-    for (const gone of document.querySelectorAll<HTMLElement>('.t-moving > .mx-unit[data-gone=dies]:not([data-torn], [data-down])')) {
+    for (const [id, by] of before && !lookingBack ? exiledOf(before.board, board, before.board.stack[0]?.text ?? '') : []) {
+      const body = before!.bodies.get(id), who = board.you.exile.includes(id) ? 'you' : board.foe.exile.includes(id) ? 'foe' : null, holder = by ? el(`thing:${by}`) : null, place = holder ?? (who && el(`zone:${who}.exile`)), after = nth++ * 80;
+      if (!body?.closest('.t-moving') || body.dataset.flung || still()) continue;
+      goesAway(body, place, after);
+      takesIn(holder?.querySelector<HTMLElement>('.mx-unit-in') ?? place, after, !holder && !!who && board[who].exile.length === 1);
+    }
+    nth = 0;
+    for (const gone of document.querySelectorAll<HTMLElement>('.t-moving > .mx-unit[data-gone=dies]:not([data-torn]):not([data-down]):not([data-flung]):not([data-to$=exile])')) {
       const r = gone.getBoundingClientRect(), home = own.current?.getBoundingClientRect(), after = nth++ * 90;
       gone.dataset.torn = '';
       say('tear', { after: after / 1000, pan: pan(r.left + r.width / 2) });

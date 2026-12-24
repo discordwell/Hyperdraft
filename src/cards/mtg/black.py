@@ -131,6 +131,7 @@ def deepcavern_bat_setup(obj: GameObject, state: GameState) -> list[Interceptor]
         # Store reference to exiled card for return trigger
         exiled_card_ref['id'] = card_id
         exiled_card_ref['owner'] = card.owner
+        obj.state.exiled_with_source = [card_id]
 
         # Exile the card
         return [Event(

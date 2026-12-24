@@ -3,10 +3,11 @@
  * on a card drawn in a panel. (On a thing of the board a long press is one of what a finger may turn out to be doing: `play.tsx`.)
  */
 import { useEffect, type MutableRefObject } from 'react';
-import type { Look } from './here';
+import type { Grip, Look } from './here';
+import { TABLE, type Spot } from './kit/acting';
 import { toldAt, boxOf, hushed, signOn, within, type Asked } from './kit/signs';
 
-const REST_MS = 40; // a mouse that has not gone further than `REST` px in this time has come to rest on what it points at
+const REST_MS = 24; // a mouse that has not gone further than `REST` px in this time has come to rest on what it points at
 const SIGN_MS = 260; // a sign is asked, and not only passed over
 const REST = 4;
 const SLIPS = 10; // px a finger that holds a sign may wander
@@ -32,7 +33,7 @@ export const dataset = (el: Element | null, name: string) => el?.closest<HTMLEle
 export function useReading({ parts: [mount, panels], live, pointer, isCard, setLooking, setRaised, drop }: {
   /** The board, and what lies over it. */
   parts: [HTMLElement | null, HTMLElement | null];
-  live: MutableRefObject<{ hold: unknown; looking: Look | null }>;
+  live: MutableRefObject<{ hold: unknown; by?: Grip | null; aim?: Spot | null; looking: Look | null }>;
   /** There is something to read of this id. */
   isCard: (id: string) => boolean;
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
@@ -47,7 +48,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       const card = readable(el);
       return card && isCard(card.id) ? card : null;
     };
-    const asked = (x: number, y: number, touch: boolean) => page && toldAt(page, x, y, touch, isCard);
+    const asked = (x: number, y: number, touch: boolean) => (page && Number.isFinite(x) ? toldAt(page, x, y, touch, isCard) : null); // a card can be focused before any mouse has moved
     /** What the mouse points at while that is told of: a sign, or what a card wears outside of itself (a mob's plate). Nothing: a card is read that is itself under the mouse. */
     let on: Element | null = null;
     const show = (it: Asked) => {
@@ -56,9 +57,11 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
     };
     /** What is drawn uppermost where the mouse has come to rest, whatever it lets the pointer through to. */
     const tell = () => {
-      const { hold, looking } = live.current;
-      if (hold || looking?.pinned || looking?.at?.matches('.t-hand-card')) return;
+      const { hold, by, aim, looking } = live.current;
+      if (looking?.pinned || looking?.at?.matches('.t-hand-card')) return;
+      if (hold && (by === 'drag' || (aim && aim !== TABLE))) return; // what is being aimed at has its own answer there
       const it = asked(at.x, at.y, false);
+      if (hold && it && !('sign' in it)) return; // some signs stand only while a card is taken up (Depths' shields): a mouse at rest can ask them too
       if (it && ('sign' in it ? it.sign !== looking?.at : it.id !== looking?.id || signOn(it) !== (looking.on ?? null))) show(it);
     };
     /** Still on it, and nothing else has come to lie over it there. */
@@ -72,29 +75,42 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
     let press: ReturnType<typeof setTimeout> | undefined;
     let pressed = false; // the click that ends a long press is not one
     let next: string | null = null; // the card a hover is about to open
-    /** A card of the hand comes up at once, anything else as soon as the mouse rests on it. */
-    const soon = (card: ReturnType<typeof readable>) => {
+    let waits = 0;
+    const stop = () => {
       clearTimeout(hover);
+      waits++;
+      next = null;
+    };
+    /**
+     * A card opens as soon as the mouse rests on it. One of the hand makes its neighbours move aside: opened on the way over it, it would
+     * lie under the place that the mouse was sent to. For the same reason the one that is open stays so until the mouse rests on another.
+     */
+    const soon = (card: ReturnType<typeof readable>) => {
       const s = live.current;
+      if (card && next === card.id && !s.hold) return;
+      stop();
       if (s.looking?.pinned) return;
       next = card && !s.hold ? card.id : null;
       const open = () => {
         next = null;
         const t = live.current;
         if (!card || t.hold || t.looking?.pinned || !card.at.isConnected) return;
+        if (dataset(card.at, 'hand') !== null) setRaised(card.id);
         const it = card.at.matches('.t-hand-card') ? null : asked(at.x, at.y, false);
         if (it && ('sign' in it || it.id !== card.id)) return show(it); // that lies over it
         on = null;
         setLooking({ ...card, pinned: false });
       };
-      if (card && !s.hold) {
-        if (s.looking?.id === card.id) return;
-        if (card.at.matches('.t-hand-card')) return open();
-      }
-      if (s.looking && s.looking.id !== card?.id && !(s.looking.id === '' && !card)) setLooking(null); // whether it still is on a sign, `move` says
+      if (card && !s.hold && s.looking?.id === card.id) return stop();
+      const beside = card?.at.matches('.t-hand-card') && s.looking?.at?.matches('.t-hand-card');
+      if (s.looking && s.looking.id !== card?.id && !beside && !(s.looking.id === '' && !card)) setLooking(null); // whether it still is on a sign, `move` says
       if (!card || s.hold) return;
+      const mine = ++waits;
       const rests = (x: number, y: number) => {
-        hover = setTimeout(() => (Math.hypot(at.x - x, at.y - y) > REST ? rests(at.x, at.y) : open()), REST_MS);
+        // A page tells of the mouse once in a picture it draws: a slow one is given two of them, or every mouse seems to rest.
+        hover = setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (mine === waits) (Math.hypot(at.x - x, at.y - y) > REST ? rests(at.x, at.y) : open());
+        })), REST_MS);
       };
       rests(at.x, at.y);
     };
@@ -133,7 +149,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       if (e.pointerType !== 'mouse') return;
       const target = e.target as Element;
       const still = e.clientX === at.x && e.clientY === at.y;
-      setRaised(dataset(target, 'hand') !== null ? dataset(target, 'thing') : null);
+      if (dataset(target, 'hand') === null) setRaised(null);
       const same = cardAt(target)?.id;
       if (on && !e.buttons && dataset(target, 'hand') === null && stays(e.clientX, e.clientY)) {
         const it = asked(e.clientX, e.clientY, false);
@@ -160,7 +176,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
     /** A finger that lies still since it went down. */
     let rests: { pointer: number; x: number; y: number; at: number } | null = null;
     const down = (e: PointerEvent) => {
-      clearTimeout(hover);
+      stop();
       up();
       pressed = false;
       pointer.current.touch = e.pointerType !== 'mouse';
@@ -206,7 +222,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
       e.preventDefault();
       if (live.current.hold) drop();
       else if (!pointer.current.touch) { // a long press has done it already
-        clearTimeout(hover);
+        stop();
         const it = card?.at.matches('.t-hand-card') ? null : asked(e.clientX, e.clientY, false);
         setLooking(it ? lookOf(it, true) : card && { ...card, pinned: true });
       }
@@ -226,7 +242,7 @@ export function useReading({ parts: [mount, panels], live, pointer, isCard, setL
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
     return () => {
-      clearTimeout(hover);
+      stop();
       clearTimeout(asks);
       up();
       hush(null);

@@ -3,7 +3,7 @@ import { PACES, readPace } from '../../memory';
 import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { Table } from './Board';
-import { fallsFor } from './doing';
+import { comesFor, fallsFor } from './doing';
 import { cutAhead, Ending } from './Ending';
 import { emberOf, Face, signsOf, wordsOf } from './Face';
 import { ends } from './Fall';
@@ -71,14 +71,15 @@ export default defineGame<Hearthstone>({
   lesson,
   tell,
   // What their turn ends with is a kill of yours: your cards are drawn once its glass is down, for it falls over just the place where they come.
-  leaves: (step, before, next) => (next?.by === 'foe' && next.kind === 'end' ? fallsFor(before, step) / PACES[readPace()] : 0),
+  // And whoever steps out of the fire stands before anything else begins.
+  leaves: (step, before, next) => Math.max(comesFor(before, step, next), next?.by === 'foe' && next.kind === 'end' ? fallsFor(before, step) : 0) / PACES[readPace()],
   ends: (steps) => { cutAhead(steps); return ends(steps); }, // the words are cut while he falls
   Ending,
   turnName: (board) => (board.phase === 'mulligan' ? 'Opening hand' : `Turn ${board.turn}`),
   banner: (board) => (board.phase === 'mulligan' ? null : 'Your turn'),
   endWord: (move) => (move.kind === 'done' ? move.label : 'End turn'),
   pickWord: (move) => ({ hearth: 'Burn it', hand: 'Take it back', table: 'Bring it out' }[move.source === null ? '' : move.placement ?? ''] ?? move.label),
-  again: (id, board) => id === board.you.power,
+  again: (id, board, touch) => touch && id === board.you.power,
   refusal: (own) => (own.find((m) => m.kind !== 'burn') ?? own[0]).why_not!, // that nothing more goes into the fire this turn is seen on the fire
   stopWord: (move) => { const none = move.label.split(': ').pop()!; return none[0].toUpperCase() + none.slice(1); },
   cause: (over, _last, _page, whose) => (over.won === null ? over.cause : over.cause.replace(/^the /, `${whose(over.won ? 'foe' : 'you')} `)),

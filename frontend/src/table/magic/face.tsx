@@ -1,4 +1,5 @@
-/** A card as it is printed: the real one, and its words in its colour until its picture has come. In a hand its cost stands at the edge that is always in view. */
+/** A card as it is printed: the real one, and its words in its colour until its picture has come. In a hand its cost stands at the edge that is always in view;
+ *  elsewhere only one that is not the printed one, over that: what an X was, a kicker, a discount. */
 import type { FaceProps } from '../module';
 import { CardBack, Painting } from '../kit';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
@@ -27,6 +28,7 @@ export function Face({ card, size }: FaceProps<Card>) {
       <span className="mx-blank" aria-hidden><b>{card.name}</b><Cost of={card.cost} /><small>{card.line}</small><p>{withSigns(card.text)}</p>{card.power !== undefined && <strong>{card.power}/{card.toughness}</strong>}</span>
       <Painting art={drawn(card.face)} width={WIDTH[size]} alt={card.name} />
       {size === 'hand' && card.cost && <Cost of={card.cost} className={`mx-face-cost ${card.printed ? 'mx-changed' : ''}`} />}
+      {size !== 'hand' && card.printed && <Cost of={card.cost} className="mx-face-paid mx-changed" />}
       {(size === 'hand' || (size === 'large' && usual)) && card.power !== undefined && <strong className="mx-face-pt">{card.power}/{card.toughness}</strong>}
       {size === 'hand' && card.prize && <span className="mx-won">Won</span>}
     </div>

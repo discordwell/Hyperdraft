@@ -1,11 +1,13 @@
 """Every game's wiki, as the site builds it. This directory also runs against the compiled cores, where a number read off a
 compiled class (`Def.mellow`) is "<attribute 'mellow' of 'Def' objects>" and stood like that in a rule (2026-12-23)."""
 
+import json
 import re
 
 import pytest
 
-from src.server.routes.wiki import WIKI_GAMES, get_wiki, get_loader
+from src.server.routes.wiki import WIKI_GAMES, get_entries, get_wiki, get_loader
+from src.wiki import entries, hints
 
 NO_WORDS = re.compile(r"<[a-z]+ [^<>]*(?:'| at 0x)[^<>]*>|\{[A-Z_]{3,}\}")  # an object's own name, or a number nobody filled in
 
@@ -14,3 +16,35 @@ NO_WORDS = re.compile(r"<[a-z]+ [^<>]*(?:'| at 0x)[^<>]*>|\{[A-Z_]{3,}\}")  # an
 def test_a_wiki_says_words_and_numbers_only(game):
     said = get_wiki(game, get_loader()).model_dump_json()
     assert NO_WORDS.findall(said) == []
+
+
+@pytest.mark.parametrize("game", sorted(WIKI_GAMES))
+def test_hints_name_cards_and_decks_that_are_there(game):
+    wiki = get_wiki(game, get_loader())
+    if wiki.hints is None:
+        pytest.skip("no hints yet")
+    assert hints.faults(wiki, wiki.hints) == []
+
+
+@pytest.mark.parametrize("game", sorted(WIKI_GAMES))
+def test_the_file_for_every_games_wiki_leads_where_it_says(game):
+    made = json.loads(get_entries(game).body)
+    assert entries.faults(made) == []
+    assert made["cards"] and made["decks"] and made["words"] and made["signs"] and made["asks"]
+    said = get_wiki(game, get_loader()).hints
+    assert len(entries.STEPS[game]) == len(said.play)  # a line that is added needs its heading (src/wiki/steps.json)
+    assert [s for part in made["how"].values() for s in part if not s["head"]] == []
+
+
+def test_a_word_in_a_decks_name_or_in_a_sign_is_no_link():
+    made = json.loads(get_entries("cats").body)
+    couch = next(p for p in made["plans"] if p["name"] == "Take the couch and keep it")["text"][0]
+    assert couch.startswith("In Couch Empire each cat on your [[t:couch|couch]] makes")
+    robot = next(p for p in json.loads(get_entries("clankers").body)["pages"] if p["id"] == "signs")["text"][1]
+    assert "[slot weapon]" in robot and "[[t:mounts|mounts]]" in robot
+
+
+def test_the_chapter_of_signs_is_a_list_of_signs():
+    signs = {s["sign"]: s for s in json.loads(get_entries("kindling").body)["signs"]}
+    assert signs["{claw}"] == {"sign": "{claw}", "name": "Claw", "line": "Its attacks do 1 more damage"}
+    assert signs["{heart 7}"] == {"sign": "{heart 7}", "name": "Its health", "line": "At a creature"}

@@ -9,7 +9,7 @@ import { loadGame } from '../../module';
 import recorded from '../../recorded/depths.json';
 import { forecast } from './Board';
 import type { DepthsBeat } from './beats';
-import type { Card, DepthsBoard } from './board';
+import type { Card, DepthsBoard } from './board-state';
 
 vi.mock('./scene/stage', () => ({ Stage: class { start() {} stop() {} set() {} follow() {} settle() {} raise() {} carry() {} lands() {} darkIn() { return 0; } foresee() {} berth() { return null; } where() { return null; } no() {} tipAt() { return null; } } }));
 beforeAll(async () => { await loadGame('depths'); }, 30_000);
@@ -105,7 +105,7 @@ it('says on a phone that what is shown is not done yet, until the second tap doe
 });
 
 const boat = (name: string, more: Partial<Card>): Card => ({ ...dealt.cards.f0, flagship: false, name, power: 1, hull: 1, left: 1, depth: 0, seen: true, ...more });
-const shot = { damage: 1, loss: 0, hull_left: { f1: 24 }, guards: {} };
+const shot = { damage: 1, loss: 0, hull_left: { f1: 24 }, steps_in: false, guards: {} };
 const among = (more: Partial<DepthsBoard> = {}): DepthsBoard => ({
   ...dealt, ...more, you: { ...dealt.you, boats: ['f0', 'd1', 'w1', 's1'] },
   cards: { ...dealt.cards, f0: { ...dealt.cards.f0, power: 1 }, d1: boat('Drone', { fresh: true, aims: { f1: shot } }), w1: boat('Escort Frigate', { fresh: true, waits: true }), s1: boat('Wolf Cub', { loaded: false }) },
@@ -143,7 +143,7 @@ it('what a torpedo of yours will do stands beside the hull until it hits, and go
 
 // On 2026-12-23 five numbers and a cross stood under the thumb that aimed, and what stood free above said only what the distance took.
 it('says over the finger what a shot comes to and what it may cost, and leaves the boat under it bare', async () => {
-  const aim = { damage: 2, loss: 1, hull_left: { f1: 23 }, guards: { f1: { takes: 2, back: 3, hull_left: { f0: (dealt.cards.f0.left ?? 25) - 3 } } } };
+  const aim = { damage: 2, loss: 1, hull_left: { f1: 23 }, steps_in: false, guards: { f1: { takes: 2, back: 3, hull_left: { f0: (dealt.cards.f0.left ?? 25) - 3 } } } };
   const seen = { ...dealt, cards: { ...dealt.cards, f0: { ...dealt.cards.f0, aims: { f1: aim } }, f1: { ...dealt.cards.f1, seen: true, known: true, left: 25, hull: 25 } } };
   const sent = open(seen, [{ ...move('fire', 'f0', 'Flagship fires'), targets: ['f1'] as never[] }]);
   tap(await flagship(), 100, height(2));
@@ -238,6 +238,34 @@ it('says how one guards at the first shot, and never again', async () => {
   open(theirs(guards), asked);
   await screen.findByLabelText('Drone');
   expect(shield('w1')).not.toBeNull();
+  expect(document.querySelector('.dp-hint')).toBeNull();
+});
+
+// On 2026-12-24 a new player lost a match with a boat beside the Flagship that had fired, and so could not guard: nothing had said so. The shield
+// of the boat that fires meant another thing as well: that somebody of theirs may step in.
+it('while I aim, my boats that can guard on their turn wear a shield, and the one that fires loses it; what it means is told once', async () => {
+  localStorage.clear();
+  const aim = { ...shot, guards: { f1: { takes: 1, back: 2, hull_left: { f0: 20 } } } }, sea = among();
+  Object.assign(sea.cards, { f0: { ...sea.cards.f0, steps_in: true, aims: { f1: aim } }, d1: { ...sea.cards.d1, steps_in: false }, w1: { ...sea.cards.w1, steps_in: true }, s1: { ...sea.cards.s1, steps_in: false }, f1: { ...sea.cards.f1, seen: true, known: true, left: 25, hull: 25 } });
+  const worn = () => ['f0', 'w1', 'd1', 's1'].filter((id) => shield(id) && shield(id)!.dataset.goes === undefined);
+  open(sea, [{ ...move('fire', 'f0', 'Flagship fires'), targets: ['f1'] as never[] }, move('end', null, 'End turn')]);
+  const boat = await flagship();
+  expect(worn()).toEqual([]);
+  tap(boat, 100, height(2));
+  await waitFor(() => expect(worn()).toEqual(['f0', 'w1']));
+  expect(document.querySelector('.dp-hint')).toBeNull();
+  const target = document.querySelector<HTMLElement>('[data-thing=f1]')!;
+  document.elementFromPoint = () => target;
+  await act(async () => tap(target, 300, height(2)));
+  expect(worn()).toEqual(['w1']);
+  expect(document.querySelector('.dp-hint')?.textContent).toMatch(/one that has fired cannot/i);
+  cleanup();
+  localStorage.setItem('hyperdraft:depths:aimed', 'true');
+  open(sea, [{ ...move('fire', 'f0', 'Flagship fires'), targets: ['f1'] as never[] }]);
+  tap(await flagship(), 100, height(2));
+  document.elementFromPoint = () => document.querySelector('[data-thing=f1]');
+  await act(async () => tap(document.querySelector('[data-thing=f1]')!, 300, height(2)));
+  expect(shield('f1')).not.toBeNull();
   expect(document.querySelector('.dp-hint')).toBeNull();
 });
 

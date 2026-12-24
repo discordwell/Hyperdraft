@@ -58,6 +58,8 @@ export interface Card {
   haunt?: Haunt;
   grows_into?: string[];
   needs?: Need[];
+  /** Of a charm in the hand that aims at nobody: which of your creatures it does something to now. */
+  acts_on?: string[];
   /** In play only, from here on. */
   full_health?: number;
   lights?: Light[];
@@ -90,6 +92,8 @@ export interface Side {
   hand?: string[];
   cards_to_feed?: number;
   can_step_back?: boolean;
+  /** Of your own, in your turn: a creature of the hand has room on the table. The lesson asks. */
+  can_lay?: boolean;
   lights_to_step_back?: number;
   lights_waiting?: Light[];
   [key: string]: unknown;

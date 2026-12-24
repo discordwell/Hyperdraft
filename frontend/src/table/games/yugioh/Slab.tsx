@@ -1,11 +1,13 @@
 /** The blocks everything is made of: a top with a picture, the sides one sees, and two shadows, for noon and for dusk. */
-import { createContext, useContext, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Stat, usePlay } from '../../kit';
+import { POINTER } from '../../here';
 import { openTo } from '../../kit/acting';
 import { pic } from '../../kit/face';
 import { courtOf, solid, type Block, type Court, type Solid } from './layout';
 import { ready } from './paintings';
 import { Crack, MOMENTS, Sign, Spiral, guessSign, inOrder, passedBy } from './signs';
+import type { Move } from '../../types';
 import type { Card, Clash, DuelBoard } from './types';
 
 export const Place3 = createContext<Court>(courtOf(1728, 894));
@@ -41,13 +43,46 @@ export function Chip({ children, tone, solid: full, className = '', label, say }
   return <span className={`yg-chip ${className}`} data-tone={tone} data-solid={full ? '' : undefined} aria-label={label} data-say={say}>{children}</span>;
 }
 
+const ends = (board: DuelBoard, moves: readonly Move[]) => moves.length > 0 && moves.every((m) => board.ends_battle?.includes(m.id));
+
+const ENDS: Record<string, string> = { summon: 'Summoning', set: 'Laying it', play: 'Playing it', use: 'Using it', flip: 'Turning it up', turn: 'Turning it' };
+/** What doing this now costs you, where it ends the battle while a monster of yours could still attack. */
+// lead, 2026-12-24 (polish-13): "Summoning now ends your attacks for this turn."
+export const endsWords = (kind: string): string => `${ENDS[kind] ?? 'That'} now ends your attacks for this turn.`;
+
+/** The same for what you hold, let go at this place; null where it costs nothing. A spell that is played has no place of its own. */
+export function useEnds(way: string | null): string | null {
+  const { board, hold, aimed, table } = usePlay<DuelBoard>(), at = (m: Move) => (m.placement ?? 'play') === way;
+  const may = way === null ? [] : aimed && at(aimed) ? [aimed] : hold ? openTo(table.moves, hold).filter(at) : [];
+  return ends(board, may) ? endsWords(may[0].kind) : null;
+}
+
 /** Your monsters that could still attack and will not once the card in your hand is played: it ends the battle. */
 export function useStopped(): string[] {
   const { board, hold, aimed, table } = usePlay<DuelBoard>();
-  if (!board.ends_battle?.length) return [];
   const may = aimed ? [aimed] : hold ? openTo(table.moves, hold) : [];
-  if (!may.length || !may.every((m) => board.ends_battle!.includes(m.id))) return [];
+  if (!ends(board, may)) return [];
   return board.you.monsters.filter((id): id is string => id !== null && id !== may[0].source && board.cards[id].ready === true);
+}
+
+const RESTS_MS = 500;
+/** What it costs, under the pointer that rests where the card would be let go. Who has touched a card with a finger finds the same by resting on the sign. */
+export function EndsSays() {
+  const { board, hold, by, aimed, sent, note } = usePlay<DuelBoard>();
+  const words = hold && by !== 'tap' && !sent && aimed && ends(board, [aimed]) ? endsWords(aimed.kind) : null;
+  useEffect(() => {
+    if (!words) return;
+    let said = false;
+    const rests = setTimeout(() => {
+      said = true;
+      note(words, POINTER);
+    }, RESTS_MS);
+    return () => {
+      clearTimeout(rests);
+      if (said) note(null);
+    };
+  }, [words, note]);
+  return null;
 }
 
 /** The number a monster stands by: with a blade while it stands to strike, solid red while it still can this turn; with a shield while it guards. */

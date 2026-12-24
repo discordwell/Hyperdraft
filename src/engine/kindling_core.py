@@ -432,6 +432,12 @@ def blows(st: State, side: int, b: Being, a: Attack) -> tuple[int, ...]:
     return out
 
 
+def strikes(st: State, side: int, a: Attack) -> bool:
+    """Whether this attack of the front would do anything but take the turn, and lights of its own: a candle, a wound, or what else it says."""
+    b, foe = st.sides[side].front, st.sides[1 - side].front
+    return foe is None or any(blows(st, side, b, a)) or any(d.op != "harder" and (d.op, d.who) != ("unlight", "self") for d in a.does)
+
+
 def mirrored(st: State, side: int) -> int:
     """The hardest any of theirs could hit, whatever lights it holds, wherever it stands."""
     return max((amount(st, 1 - side, b, a.hit) * a.times for b in st.sides[1 - side].beings() for a in b.form.attacks if a.hit != MIRROR),
@@ -662,6 +668,16 @@ def playable(st: State, side: int, card: Card) -> bool:
         if d.who == "front" and me.front is None:
             return False
     return True
+
+
+def speaks_of(st: State, side: int, card: Card) -> list[str]:
+    """Which of its own creatures a charm that aims at nobody would do something to now."""
+    if card.kind != CHARM or card.aim or not card.does or not playable(st, side, card):
+        return []
+    me, out = st.sides[side], []
+    for d in card.does:
+        out += [x for x in me.beings() if x is me.front or x.lights] if d.op == "gather" else _whom(st, side, None, d.who, ())
+    return [b.id for b in me.beings() if any(b is x for x in out)]
 
 
 def _plays(st: State, side: int, id: str, card: Card) -> list[Move]:

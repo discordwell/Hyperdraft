@@ -1,14 +1,14 @@
 {
- "commit": "d5958ca90f7126a6c62da01c62158ec3d591d583",
+ "commit": "77366d44b365e8192fc6f0bb71f46940bda0bb39",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T23:11:08Z",
+ "moved": "2026-12-24T04:53:24Z",
  "news": {
-  "said": "Plainer words on cards",
-  "at": "2026-12-23T23:11:08Z"
+  "said": "New bosses: SCP-2006, SCP-1471",
+  "at": "2026-12-24T04:53:24Z"
  }
 }

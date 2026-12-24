@@ -45,7 +45,7 @@ MANUAL = (
     ("site", "The site", (
         "There are {CELLS} cells and an office. Before each of them is room for {DOORS} doors.",
         "What is in a cell is behind a curtain. It may be a monster, or it may be a lie: any other card. The guards know which. The "
-        "thieves only see how much heat is on it, and how many nights it has been there.",
+        "thieves only see how much heat is on it, and how many rounds it has been there.",
     ), (
         ("Can the thieves tell a lie from a monster?", "Not by looking at the curtain. A lie can be heated just the same."),
         ("What is in the office?", "The guards' hand."),
@@ -53,7 +53,7 @@ MANUAL = (
     ("guards", "The guards' turn", (
         "You draw a card and have {GUARDS_ACT} actions. With one action you lay a card in an empty cell, or put a door before a place, "
         "or play a card, or put {ONE} heat on a laid card, or gain {GAIN} money, or draw a card.",
-        "When a monster has the heat it needs, one more action locks it up. It must have been in its cell since an earlier turn. It "
+        "When a monster has the heat it needs, one more action locks it up, but not in the turn it was laid. It "
         "leaves the cell and you have its points.",
         "A door goes up open and unseen, and costs nothing yet. You pay for it when the thieves stand before it.",
     ), (
@@ -102,7 +102,7 @@ MANUAL = (
         "Both sides have {{coin}}money, {{card}}cards, {{deck}}a deck and {{bin}}what they have thrown away. {{bulb}}One action of the guards, "
         "{{match}}one of the thieves, {{glass}}the rounds that are left.",
         "In a cell: {{curtain}}a laid card, {{flame:{TWO_HEAT}}}the heat on it, {{flame:{ONE}/{NEEDS}}}how much of what a monster needs is there, "
-        "{{ash:{BURNS}}}how many cards a lie burns, {{moon}}a night it has been there, {{dashed}}it still has to stay for one, {{eye}}the thieves have seen it.",
+        "{{ash:{BURNS}}}how many cards a lie burns, {{moon}}a round it has been there, {{dashed}}it was laid this turn and cannot be locked up yet, {{eye}}the thieves have seen it.",
         "The points: {{padlock}}monsters locked up, {{opened}}monsters stolen. On a monster {{padlock}}is what it is worth, to either side.",
         "The doors and their strength: {{brick:{FRONT_STRENGTH}}}a wall, {{target:{NEEDS}}}a shot, {{siren:{TWO_HEAT}}}an alarm. "
         "{{price:{TWO_HEAT}}}Behind the bar is what closing it costs.",
@@ -123,7 +123,7 @@ GLOSSARY = (
     ("Heat", "Red light behind a curtain. A monster with enough heat can be locked up. A lie burns one card more for each heat on it.", "guards"),
     ("Lie", "A laid card that is not a monster. Whoever opens it burns cards.", "behind"),
     ("Burn", "The thieves lose cards from their hand, at random. If they must burn a card and have none, the guards win.", "behind"),
-    ("Lock up", "Take a monster with enough heat out of its cell and score it for the guards. It must have stayed there for a night first.", "guards"),
+    ("Lock up", "Take a monster with enough heat out of its cell and score it for the guards, but not in the turn it was laid.", "guards"),
     ("Wall", "Nobody walks through a closed wall. It must be broken.", "break-in"),
     ("Shot", "Walking on through it burns cards.", "break-in"),
     ("Alarm", "Walking on through it puts heat on what is behind it.", "break-in"),
@@ -151,7 +151,7 @@ def _stats(card: C.Card) -> dict[str, int | str]:
     if card.door:
         return {"Strength": card.strength, **({"Burns" if card.door == C.SHOT else "Heat": card.bite} if card.bite else {})}
     if card.kind == C.CREW:
-        return {"Power": card.power, "Breaks": " and ".join(card.breaks)}
+        return {"Power": card.power, **({"Breaks": " and ".join(card.breaks)} if card.breaks else {})}
     return {}
 
 
