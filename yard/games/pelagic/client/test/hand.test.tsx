@@ -241,7 +241,7 @@ describe("the tooltip of a card", () => {
     const m = modelOf({ inner: new Water({ hunt: "a1-gannets", hand: ["sixgill-shark"], kin: ["kin-isopod-1"] }).state, draft: NO_DRAFT, spending: false });
     const { fall } = mechOf(m.obs)!;
     const view = fall.hand[0]!;
-    const plays = playsOf(view, (key) => ahead(m.obs.turn!, { t: "key", key }) !== null, []);
+    const plays = playsOf(view, (key) => ahead(m.obs!.turn!, { t: "key", key }) !== null, []);
     for (const { form, sizes } of GRIDS)
       for (const [w, h] of sizes) {
         const l = layoutFor(m, boxOf(w, h, form))!;
