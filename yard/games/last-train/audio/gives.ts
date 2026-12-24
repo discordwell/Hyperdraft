@@ -15,7 +15,7 @@ function scuff(s: Synth, at: number, dur: number, peak: number, stones: number):
 
 export const GIVES = {
   // A handcar rolls back under him: its wheels knock over the joint, the fore ones and then the hind ones, and it rings.
-  "gives.handcar": fx(330, -5.5, (s) => {
+  "gives.handcar": fx(330, -4, (s) => {
     const hind = s.between(0.085, 0.12);
     for (const [at, k] of [[0, 1], [hind, 0.62]] as const) {
       knock(s, at, 1500, 0.6 * k, 0.01);
@@ -54,10 +54,10 @@ export const GIVES = {
     }
   }),
   // A man on foot: a boot drags, and the other comes down hard.
-  "gives.boots": fx(300, -3, (s) => {
+  "gives.boots": fx(300, -5, (s) => {
     scuff(s, 0, 0.12, 0.8, 5);
     const down = s.between(0.14, 0.175);
-    push(s, down, 165, 88, 0.06, 0.8);
+    push(s, down, 165, 88, 0.06, 0.4);
     s.burst({ at: down, dur: 0.04, type: "lowpass", freq: 1500, to: 600, q: 0.8, attack: 0.001, peak: 0.8 });
   }),
   // A bird out of the air: it beats twice, hard, to stay up.

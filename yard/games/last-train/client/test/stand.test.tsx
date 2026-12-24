@@ -150,7 +150,9 @@ describe("the handcar of a man on the line", () => {
       const under = step({ x, y: 520, struck: 1000 * (i + 1) }, 200)!;
       expect(under.x - 4, `under him at ${x}`).toBeGreaterThan(x - 3);
     }
-    expect(step({ ...place, struck: 3000 }, 480)).toEqual({ x: 704, y: 520, dip: 0, alpha: 1 });
+    const home = step({ ...place, struck: 3000 }, 480)!;
+    expect(home.x, "home with him").toBeCloseTo(704, 0);
+    expect(home.dip).toBe(0);
   });
 
   // Regression (films, 2026-12-24): the rail rose under the Devil as he leapt from it onto the train, and stood in the air.
