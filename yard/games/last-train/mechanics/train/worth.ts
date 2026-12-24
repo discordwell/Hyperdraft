@@ -90,7 +90,8 @@ export function trainCardWorth(_game: Game, card: CardDef, tier: number): number
   const d = card.type === "junk" ? null : cardData(card);
   if (d === null) return 0;
   const at = tier > 0 ? 1 : 0;
-  return Math.max(actsWorth(d.played[at]), actsWorth(d.coupled[at]) * ACTIVATIONS + THINS);
+  const free = d.lays?.[at] === 0 ? PRICE.energy : 0;
+  return Math.max(actsWorth(d.played[at]), actsWorth(d.coupled[at]) * ACTIVATIONS + THINS + free);
 }
 
 // ---- a fitting ------------------------------------------------------------------------------------------------------
