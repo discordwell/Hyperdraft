@@ -144,8 +144,8 @@ const men = (n: number): Does => ({ call: "unpaid", n, upTo: MEN });
 const WAGON = {
   doors: move("Shut the Doors", null, block(DOORS), men(3)),
   // Every plate that is off makes it more (mechanics/line/spots-bosses.ts `GUN`).
-  first: move("Cannon", "gun", hit(6), men(4)),
-  shot: move("Cannon", "gun", hit(6), men(MEN)),
+  first: move("Cannon", "gun", hit(3), men(4)),
+  shot: move("Cannon", "gun", hit(3), men(MEN)),
 };
 
 /** The Unbending turn round slowly, and the plate swings with them: a hit as they turn (T5 finding 9 and LN74). */
@@ -215,7 +215,7 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   // Two men stand before it, and more each turn: what they do to it is its place's (mechanics/line/spots-bosses.ts).
   pay_wagon: {
     name: "The Pay Wagon",
-    hp: 280,
+    hp: 250,
     first: [WAGON.doors, WAGON.first],
     cycle: [WAGON.shot],
     traits: [

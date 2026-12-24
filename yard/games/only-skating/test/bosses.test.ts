@@ -158,7 +158,7 @@ describe("the Pay Wagon", () => {
     expect(foes(s, "unpaid").map((e) => e.hp)).toEqual([18, 18]);
     expect(viewOf(s).lands.map((l) => l.foe)).toEqual(foes(s, "unpaid").map((e) => e.uid));
     const after = endTurn(game, s, `land:${one(s, "unpaid").uid}`).state;
-    expect(one(after, "pay_wagon").hp).toBe(470 - 64);
+    expect(one(after, "pay_wagon").hp).toBe(420 - 64);
   });
   it("loses a plate to each man she stops, and each man goes home paid or not: the ride says how many before she takes it", () => {
     for (const [block, off] of [[0, 0], [2, 1], [9, 2]] as const) {
@@ -166,7 +166,7 @@ describe("the Pay Wagon", () => {
       const { trick, signs } = viewOf(s).ride;
       expect([trick?.n ?? 0, (signs ?? []).map((x) => x.foe)]).toEqual([off * 40, foes(s, "unpaid").slice(0, off).map((e) => e.uid)]);
       const after = ride(s);
-      expect(one(after, "pay_wagon").hp).toBe(470 - off * 40);
+      expect(one(after, "pay_wagon").hp).toBe(420 - off * 40);
       expect(foes(after, "unpaid").map((e) => e.uid).filter((u) => foes(s, "unpaid").some((e) => e.uid === u))).toEqual([]);
     }
   });
@@ -184,7 +184,7 @@ describe("the Pay Wagon", () => {
   const shot = (s: GameState): number => (observe(game, s).screen as unknown as { enemies: { enemy: string; intent: { parts: { part: string; perHit?: number }[] } }[] }).enemies.find((e) => e.enemy === foe("pay_wagon"))!.intent.parts.find((p) => p.part === "hit")?.perHit ?? 0;
   it("fires every turn from turn 2, harder for each plate that was off as her turn began, and that is the number over it", () => {
     for (const difficulty of ["hard", "regular"] as const) {
-      const at = (plates: number) => (difficulty === "hard" ? 10 : 2) + plates * GUN[difficulty];
+      const at = (plates: number) => (difficulty === "hard" ? 5 : 2) + plates * GUN[difficulty];
       // More on it than nine plates take off.
       let s = edit(game, start("a1-boss", difficulty), (es) => void (es.enc.enemies.at(-1)!.hp = 2000));
       expect(shot(s)).toBe(0);
@@ -207,7 +207,7 @@ describe("the Pay Wagon", () => {
   });
   it("is a plate worth more to a new player: on Regular her little Block stops a man who hits for 1", () => {
     const s = having(start("a1-boss", "regular"), 2);
-    expect([one(s, "pay_wagon").hp, one(s, "unpaid").hp, viewOf(s).ride.trick?.n]).toEqual([280, 12, 140]);
+    expect([one(s, "pay_wagon").hp, one(s, "unpaid").hp, viewOf(s).ride.trick?.n]).toEqual([250, 12, 140]);
   });
   it("is the end of the fight when it is down, whoever still stands; and the landing says so first", () => {
     const s = edit(game, having(start("a1-boss"), 0, 30), (es) => void (es.enc.enemies.at(-1)!.hp = 10));
@@ -228,7 +228,7 @@ describe("the Pay Wagon", () => {
     expect([first!, last!].map((l) => [l.landing.fells.length, l.landing.trick?.n, l.landing.trick?.name])).toEqual([[1, 40, "A plate off"], [1, 40, "A plate off"]]);
     expect(last!.words).toContain(`A plate comes off: the Pay Wagon loses 40 health, and hits ${GUN.hard} harder from your next turn.`);
     const after = endTurn(game, s, `land:${last!.foe}`).state;
-    expect(one(after, "pay_wagon").hp).toBe(470 - 40 - (last!.landing.hurts[one(s, "pay_wagon").uid] ?? 0));
+    expect(one(after, "pay_wagon").hp).toBe(420 - 40 - (last!.landing.hurts[one(s, "pay_wagon").uid] ?? 0));
     const all = having(start("a1-boss"), 9, 60);
     expect(viewOf(all).lands[0]!.landing.trick).toBeUndefined();
   });
