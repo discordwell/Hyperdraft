@@ -79,11 +79,11 @@ function movesOf(name: string, turns: number): string[][] {
 }
 
 describe("the one more foe on Hard", () => {
-  it("is in every fight of Acts 2 and 3 but the bosses', the two whose own second wave comes by a turn, Watch on the Shelf, Crawlers, The Low Gallery and A Mender at the Wall, and in none of Act 1", () => {
+  it("is in every fight of Acts 2 and 3 but the bosses', the two whose own second wave comes by a turn, Watch on the Shelf, Crawlers and The Low Gallery, and in none of Act 1", () => {
     const with_ = Object.values(game.content.cases).filter((c) => c.hardWaves !== undefined);
-    expect(with_.map((c) => c.name).sort()).toEqual([...ALL, ...MIDDLE_ROOMS, ["The Lamp-thief"]].map(([name]) => name).sort());
+    expect(with_.map((c) => c.name).sort()).toEqual([...ALL, ...MIDDLE_ROOMS, ["The Lamp-thief"], ["A Mender at the Wall"]].map(([name]) => name).sort());
     const none = Object.values(game.content.cases).filter((c) => c.act > 1 && c.hardWaves === undefined);
-    expect(none.map((c) => c.name).sort()).toEqual(["Shell and Eel", "Stone Hounds", "The King", "The King in His House", "The King in Gold", "The Mason", "Bad Air", "The Geode", "Watch on the Shelf", "Crawlers", "The Low Gallery", "A Mender at the Wall"].sort());
+    expect(none.map((c) => c.name).sort()).toEqual(["Shell and Eel", "Stone Hounds", "The King", "The King in His House", "The King in Gold", "The Mason", "Bad Air", "The Geode", "Watch on the Shelf", "Crawlers", "The Low Gallery"].sort());
   });
 
   it.each(ALL)("%s on Hard: one more %s is named on turn one, and stands all of turn two with his move in sight", (name, who) => {
@@ -158,6 +158,29 @@ describe("the one more foe on Hard", () => {
   it.each(ROOMS)("%s on Hard: a Work that fells the first ends no fight, and nothing of it strikes %s", (name, who) => {
     const own = ownOf(felled(open(name, "hard")));
     expect(own.map((e) => [game.content.enemies[e.enemy]!.name, e.hp === e.maxHp, e.justIn])).toEqual([[who, true, false]]);
+  });
+
+  // As asked, 2026-12-24: a question "from turn three on that belongs to who stands there", and none strikes in the turn he comes.
+  it.each([
+    ["A Mender at the Wall", ["King's Miner", "Mender"], ["King's Miner", "Mender"], "King's Miner"],
+  ] as const)("%s on Hard: one more comes last, there all of turn three without a move, and is named on turn one; cleared before, the room brings him in; on Regular nobody", (name, one, two, last) => {
+    const by = (difficulty: Difficulty) => {
+      let s = open(name, difficulty);
+      return Array.from({ length: 4 }, (_, i) => {
+        // The second of the two sits turn one out (content/act3/fights.ts `turnOne`).
+        const now = ownOf(s).map((e) => `${game.content.enemies[e.enemy]!.name}${i > 0 && e.justIn ? ", just in" : ""}`);
+        s = bareTurn(whole(s));
+        return now;
+      });
+    };
+    expect(by("hard")).toEqual([one, two, [...two, `${last}, just in`], [...two, last]]);
+    expect(by("regular")).toEqual(Array.from({ length: 4 }, () => one));
+    const joins = (fightOf(open(name, "hard"))!.mech?.["course"] as { joins?: readonly { name: string; turn: number }[] }).joins!;
+    expect(joins.at(-1)).toMatchObject({ name: last, turn: 3 });
+    let s = open(name, "hard");
+    const others = two.length - one.length;
+    for (let i = 0; i <= others; i++) s = felled(s);
+    expect(ownOf(s).map((e) => [game.content.enemies[e.enemy]!.name, e.hp === e.maxHp, e.justIn])).toEqual([[last, true, false]]);
   });
 
   it("an ordinary room cleared on turn one still brings in its own second wave, and then the one more", () => {

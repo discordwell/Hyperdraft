@@ -114,7 +114,7 @@ describe("the King in gold", () => {
 
   // As asked, 2026-12-24: "A first plate of 16. That a row without a small hit and without Guard loses on the third turn is right on Hard".
   it("on Hard strikes for 72 past her walls on turn three, less each small hit, and on Regular for 24", () => {
-    const third = (hard: boolean, rows: readonly Row[]) => {
+    const third = (hard: boolean, rows: readonly Parameters<typeof nextTurn>[2][]) => {
       let f = foeFight([{ key: "kinggold" }], rows[0]!, { len: 6, hard, lit: true, before: (es) => void (es.run.hp = es.run.maxHp = 999) }), lost = 0;
       for (const [i, row] of rows.entries()) { if (i > 0) f = nextTurn(f, f.s, row); const turn = asShown(f); lost = turn.lost; f = { ...f, s: turn.next }; }
       return lost;

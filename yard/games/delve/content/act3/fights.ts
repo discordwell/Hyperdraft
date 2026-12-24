@@ -26,7 +26,7 @@ import { actionId, caseId } from "../../../../packages/core/src/index.ts";
 import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { KIT, gives } from "../kit.ts";
-import { second } from "../second.ts";
+import { LAST, second } from "../second.ts";
 import { BOSS_SAYS } from "../told.ts";
 import type { TurnOne } from "../turn-one.ts";
 import type { Act3Key, InActThree } from "./foes.ts";
@@ -62,6 +62,8 @@ export type Act3Fight = {
   readonly hardTurn?: number;
   /** What they do first, by their place among them (as `turnOne`). */
   readonly hardOpens?: TurnOne;
+  /** Who comes in last on Hard, once the room is cleared of the others or on turn three, which they sit out (content/second.ts `LAST`). */
+  readonly hardThen?: readonly Act3Key[];
   /** The keeper's thing it gives as it closes (story 7.4), said on its map stop before it is chosen. */
   readonly gives?: Piece;
   /** Its seam where it is not the Old Country's plain one (tuning seamMetal and seamOre). */
@@ -76,9 +78,11 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // A Miner in front of a Mender, who gets him up again (2026-12-22, the foes' design: a Mender alone asks nothing).
   // 2026-12-22: the Mender sits turn one out. His Hammer came on turn two with the pick under her thickest wall, and no row
   // met both: 15 of the 35 health the room took on Hard went there, and 5 of 18 fights were lost.
-  // Nobody comes in on Hard (2026-12-24): a second Miner made it the dearest room of the act, 37 health in seven whole runs
-  // and two of them ended, where an ordinary room is asked for at about 18. With nobody it took 20 over eleven doors, not 27.
-  { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["household", "tender"], turnOne: { 1: "waits" }, hard: [] },
+  // On Hard one more Miner comes when the first two are down, or on turn three, and strikes from turn four (2026-12-24, as
+  // asked: a question "from turn three on that belongs to who stands there"): a Mender still standing then has two to get
+  // up, so she fells him before. Striking from turn two that Miner made it the dearest room of the act, 37 health in seven
+  // whole runs and two of them ended; with nobody it took the strongest 13, and three of five meetings nothing.
+  { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["household", "tender"], turnOne: { 1: "waits" }, hard: [], hardThen: ["household"] },
   // Two Lamp-eaters together, both past every wall, so one light does not quiet both (2026-12-22, the foes' critic: in
   // order, one light a turn bought the whole fight and nobody lost any health in it). Together they strike half as hard
   // (mechanics/course/foes/hungry.ts).
@@ -174,11 +178,12 @@ function caseOf(f: Act3Fight): CaseDef {
   const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain), ...(f.kind === "boss" && !f.foes.includes("stowe") ? { unless: KIT.song } : {}) };
   // Who else comes on Hard (content/second.ts).
   const joins = f.hard ?? (f.kind === "elite" ? [HALL_SENDS.plain] : f.kind === "normal" && f.by === undefined ? [f.foes[0]!] : []);
+  const hardWaves: WaveDef[] = [...(joins.length === 0 ? [] : [second(act3Slots(joins, f.hardOpens), f.hardTurn)]), ...(f.hardThen === undefined ? [] : [{ ...second(act3Slots(f.hardThen), LAST), hardLate: true as const }])];
   const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.hardBy === undefined ? {} : { hardTurn: f.hardBy }) }];
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-    opening: f.kind === "boss" ? { ...BOSS_SAYS.king, who: { by: "enemy", enemy: act3FoeId(f.foes.at(-1)!) } } : null, people: [], enemies: act3Slots(f.foes, f.turnOne), waves, ...(joins.length === 0 ? {} : { hardWaves: [second(act3Slots(joins, f.hardOpens), f.hardTurn)] }),
+    opening: f.kind === "boss" ? { ...BOSS_SAYS.king, who: { by: "enemy", enemy: act3FoeId(f.foes.at(-1)!) } } : null, people: [], enemies: act3Slots(f.foes, f.turnOne), waves, ...(hardWaves.length === 0 ? {} : { hardWaves: hardWaves as [WaveDef, ...WaveDef[]] }),
     scene: { name: ACT3_PLACE_NAME, pattern: null },
     beats: [],
     optional: null, rival: null,
