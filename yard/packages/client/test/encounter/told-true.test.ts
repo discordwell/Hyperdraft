@@ -65,10 +65,10 @@ describe("a card that draws", () => {
     ] as const) {
       const s = holding(held, DECK);
       const face = enc(open(s)).hand.find((h) => h.card === "case_file")!;
-      expect([face.text, face.rule, drawn(s)], `${held} held`).toEqual([`Draw ${n} card${n === 1 ? "" : "s"}.`, why, n]);
+      expect([face.text, face.rule, drawn(s)], `${held} held`).toEqual([`Draw ${n} card${n === 1 ? "" : "s"}. Once a turn.`, why, n]);
     }
     const last = holding(5, DECK.slice(0, 6));
     const face = enc(open(last)).hand.find((h) => h.card === "case_file")!;
-    expect([face.text, face.rule, drawn(last)]).toEqual(["Draw 1 card.", "Draw 3 cards. You have only 1 more to draw.", 1]);
+    expect([face.text, face.rule, drawn(last)]).toEqual(["Draw 1 card. Once a turn.", "Draw 3 cards. You have only 1 more to draw.", 1]);
   });
 });
