@@ -9,7 +9,7 @@ Three bosses and two hard fights got a new idea: the Pay Wagon, Suet the Cook, L
 Velvet and the Receiver keep theirs, because it is right. Numbers are for Hard as the page shows them, with the act's level
 already in; Regular's stand beside them.
 
-**In the game:** the Pay Wagon, the Town Clock, Suet, the Prizefighter, the Two Brothers, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
+**In the game:** the Pay Wagon, the Town Clock, the Giant at the Gate, Suet, the Prizefighter, the Two Brothers, Lord Alabaster and a second way he fights, the Last Park and Old No. Their sections say what stands.
 **Not yet:** the Huntsman, whose section is still a plan.
 
 Beside a number stands where it comes from. **Counted:** 28 whole runs of the careful player on Hard. **Tried:** the
@@ -263,6 +263,27 @@ Counted as built, by the careful player, each deck against the Pay Wagon as well
   twelve ended there, one of them after ten turns. A small deck is hurt by the turns, not by the hour, so its share on Regular
   is less than the other bosses' (`GENTLER`, `content/level.ts`).
 - Block is worth nothing here but for riding on: the decks that pay the Wagon least pay the Clock most.
+
+## The Giant at the Gate (`a1-giant`, the third boss of Act 1): built
+> **One hammer if you land, one if you ride on. The one that hits gets heavier.**
+- **On the stage, before a card:** the only way out of the city, and a man of the gate's own stones sat in it, the
+  portcullis on his back and battlements on his shoulders. He holds a hammer up on either side with a number on each: the
+  left one on the side of LAND, the right one on the side of RIDE ON. Between his feet is the light at the far end of the way
+  out (`skin/giant.ts`; the square is the Town Clock's own, `skin/spots/gate-clock.ts`, with the gate nearer to her).
+- **The rule** (`HAMMERS`): both hammers begin at 8 (4 on Regular), and that is the least either ever is. As her turn ends he
+  hits her once: with the left one if it ended on a landing, with the right one if she rode on, with an empty line too. The
+  one that hit is 8 heavier from then on (4 on Regular) and the other 4 lighter (2). Block stops it. He doesn't close in: what
+  riding costs here is the hammer. A landing her turn goes on after is no end of it. A turn he loses changes neither.
+- **It asks, each turn, for a price:** the ride she wants for a longer line is 8, 16, 24, 32, and while she takes it the other
+  hammer waits at 8 for the landing. Landing every turn is as dear. So one end or the other is cheap now, and what she
+  takes now is dear the next time.
+- **What she sees as she plays:** the hammer of the end she points at goes up over him and its number lights, and the other
+  sinks. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
+  is, the larger is its head.
+- **His end:** he comes apart into the stones he was built of, to the left and to the right, and the way between is open.
+- **There:** 800 health on Hard, 520 on Regular.
+- **To make it harder or easier:** `harder`, and then his health. Without `lighter` a small deck is always dead: two hammers
+  that only grow are more than it can outlast.
 
 ## 2. Suet the Cook (`a2-boss`): built
 > **He's behind four pots. Land a pot's heat to tip it on them all. A bigger landing tips the next one too.**
@@ -689,6 +710,7 @@ every sign that stood and into him, and he never got up: 8 health.
 | | What grows | His great blow, and since when she reads it | It asks a small deck | It asks a big deck | Moves he gets to make, today and with this |
 |---|---|---|---|---|---|
 | The Pay Wagon | the queue, and the gun | its guns, every turn, 10 and 4 for each plate off: over its head | stand there behind Block | through them, or wait? | 1, then 2 |
+| The Giant at the Gate | the hammer that hit her last | that hammer: both stand on the stage with their numbers from turn 1 | land now for the light one, or ride once more? | how often can it ride? | built new: one a turn |
 | Suet the Cook | each next pot | the dip, 3 for each 100 of heat: the heat from turn 1, his hand on her a turn before | now, or hotter? | how many at once: the last one brings his cleaver, twice every turn | 0 or 1, then 5 |
 | The Prizefighter | his one blow, with what she has taken off him and what waits in her line | that blow, over his head, live with every card | Block or points, this turn? | is it enough to fell him? | built new: one a turn |
 | The Two Brothers | what one of them has more than the other | that blow, over his head, and on LAND before she lands | which of the two? | Block for the turn after? | built new: one a turn, never both |

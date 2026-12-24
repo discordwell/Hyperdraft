@@ -54,7 +54,7 @@ const ROOT = join(import.meta.dirname, "../../../../..");
 const STYLE = "vigil";
 const ENEMIES = Object.keys(game.content.enemies);
 /** Those a figure is built for in code, by the cast's own names; whoever has a body out of a file (bodies.ts) has none. */
-const BUILT = ["scuff", "wheels", "levy", "unbending", "attendant", "pay_wagon", "town_clock", "receiver", "prizefighter", "brother", ...BELOW_IDS];
+const BUILT = ["scuff", "wheels", "levy", "unbending", "attendant", "pay_wagon", "town_clock", "receiver", "prizefighter", "brother", "giant", ...BELOW_IDS];
 /** The foes of the pack whose party is not built yet: each draws the plain stand-in (the packet's glance table). */
 const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "bought", "privateer", "huntsman", "seer"];
 
@@ -111,7 +111,7 @@ describe("the kept look, vigil", () => {
 
   // 2026-12-24: the Prizefighter's cut-out for the map was his legs. The window was measured before his size was in it.
   it("takes the whole of a foe drawn in code into his portrait, as large as he is", () => {
-    for (const id of ["prizefighter", "town_clock"]) expect(portraitWindow(id, ["idle", "attack", "hit"]).baseline, id).toBeGreaterThan(0.75 * heights[id]! * portraitDensity);
+    for (const id of ["prizefighter", "town_clock", "giant"]) expect(portraitWindow(id, ["idle", "attack", "hit"]).baseline, id).toBeGreaterThan(0.75 * heights[id]! * portraitDensity);
   });
 
   // A stranger's report (2026-12-24): he stood bent and harmless under a 56, and with both fists up under a small number.

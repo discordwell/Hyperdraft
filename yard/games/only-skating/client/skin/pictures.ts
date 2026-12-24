@@ -308,14 +308,14 @@ export const heights: Record<string, number> = {
   crawler:.47, swarm_mother:1.1, bought:.92, privateer:1, huntsman:1.15, mummer:.96, critic:1.24, seer:1.12,
   knight:1.72, knight_captain:1.72, oathless:1.72,
   attendant:1.35, deep_attendant:1.35, framer:1.12, crater_attendant:1.35, lord:1.38,
-  brute:1.64, cook:1.64, bailiff:1.47, receiver:1.95, holder:1.95, velvet:1.14, villain:1.14, mentor:.96, pay_wagon:1.92, town_clock:2.1, prizefighter:2.05, brother:1.5,
+  brute:1.64, cook:1.64, bailiff:1.47, receiver:1.95, holder:1.95, velvet:1.14, villain:1.14, mentor:.96, pay_wagon:1.92, town_clock:2.1, giant:2, prizefighter:2.05, brother:1.5,
   many:1.42, handful:.5, bedtime:1.66, quiet:1.5, inspector:1.36, lost:1.1, old_no:2.05, no_spin:1.24, no_grind:1.24, no_hands:1.24, no_flip:1.24
 };
 export function lineup(s:Stage) {
   ground(s,'art/holy-ground');
   const rows=[
     ['mentor','player','villain','trooper','sergeant','front_trooper','deep_trooper','knight','knight_captain','oathless'],
-    ['pay_wagon','town_clock','brute','cook','prizefighter','brother','bailiff','attendant','crater_attendant','deep_attendant','lord','receiver']
+    ['pay_wagon','town_clock','giant','brute','cook','prizefighter','brother','bailiff','attendant','crater_attendant','deep_attendant','lord','receiver']
   ].map(keys=>keys.map(key=>{
     const height=heights[key]!,actor=s.place(key,0,0,height);
     const b=new T.Box3().setFromObject(actor,true);

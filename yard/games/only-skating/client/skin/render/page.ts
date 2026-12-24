@@ -39,7 +39,7 @@ add(`char.player.${TITLE_STILL.pose}`, 'figure', Math.round(640*TITLE_STILL.wide
 // Velvet is the last fight's foe (story 7.4): she hangs at 1 health, where she cannot fall.
 portraits('villain', ['idle','sit','attack','hit','hang']);
 for (const id of ['trooper','sergeant','front_trooper','deep_trooper','knight','knight_captain','oathless',
-  'attendant','crater_attendant','deep_attendant','framer','lord','brute','cook','prizefighter','brother','bailiff','pay_wagon','town_clock','receiver']) {
+  'attendant','crater_attendant','deep_attendant','framer','lord','brute','cook','prizefighter','brother','bailiff','pay_wagon','town_clock','giant','receiver']) {
   portraits(id, ['idle','attack','hit']);
 }
 // T7 r5 fixer (2026-12-20): the twelve parties that drew as the plain figure on the Theatre, once each has a height.

@@ -384,6 +384,8 @@ function ofHit(uid: number, cue: EventCue): boolean {
  * with what is seen (skin/cast.ts `strongbox`).
  */
 type BossMove = { readonly sounds: readonly SoundAsk[]; readonly ms: number };
+/** The Giant lifts the hammer her turn ended on: a stone off the ground. */
+const LIFTS: BossMove = { sounds: [{ sound: "foe.breech", rate: 0.6, gain: -3 }], ms: 260 };
 const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /** By its own count, `SpotMoved`'s `n`. */ ((n: number) => BossMove)>>>> = {
   "a1-boss": {
     "": { sounds: [{ sound: "foe.breech", rate: 0.7, after: 215 }, { sound: "foe.block", rate: 0.62, after: 480 }], ms: 780 },
@@ -391,6 +393,8 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
   },
   // The iron man has the bell, and it comes over the square to her (skin/clock.ts `ON`; spot-board.tsx `Struck`).
   "a1-clock": { bell: { sounds: [{ sound: "clock.strikes", after: STRUCK.on }], ms: STRUCK.there } },
+  // One of his two hammers goes up over him, and his blow follows (skin/giant.ts).
+  "a1-giant": { hammer_lands: LIFTS, hammer_rides: LIFTS },
   // The next pot is pushed in along the road and set down on the fire.
   "a2-boss": { "": { sounds: [{ sound: "foe.breech", rate: 0.55, gain: -4 }, { sound: "case.floor", rate: 0.55, after: 500 }], ms: 640 } },
   // His floor: the marks count as the turn ends, and a cart of sand goes over all of them.

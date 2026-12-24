@@ -276,7 +276,7 @@ export const LEAST_HERO = 1 / 14;
 /** The least the tallest of a fight's foes is, up to three of them. */
 const LEAST_FOE = 1 / 7;
 /** Whose face is the fight: as large as the page has room for up to so much of its height, and what he does beside him, so far from his middle in shares of his height. Velvet stands last, on her perch: what she does is on the side nobody stands on. */
-const FACES: Readonly<Record<string, { readonly high: number; readonly side: number }>> = { town_clock: { high: 0.32, side: 0.3 }, prizefighter: { high: 0.32, side: 0.3 } };
+const FACES: Readonly<Record<string, { readonly high: number; readonly side: number }>> = { town_clock: { high: 0.32, side: 0.3 }, giant: { high: 0.32, side: 0.3 }, prizefighter: { high: 0.32, side: 0.3 } };
 
 function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, perch: Perched, /** Whoever stands under the signs at the page's corner: his intent is under them. */ low: ReadonlySet<number>): FightLayout {
   const { w: W, h: H } = box.size;

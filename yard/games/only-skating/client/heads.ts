@@ -35,6 +35,7 @@ export const HEADS: Readonly<Partial<Record<string, HeadBox>>> = {
   bedtime: { x: 91, y: 12, side: 220 },
   bought: { x: 90, y: 0, side: 118 },
   framer: { x: 231, y: 0, side: 123 },
+  giant: { x: 140, y: 40, side: 140 },
   huntsman: { x: 124, y: 2, side: 132 },
   inspector: { x: 78, y: 0, side: 183 },
   knight: { x: 196, y: 0, side: 123 },

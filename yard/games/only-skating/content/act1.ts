@@ -225,6 +225,8 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
   },
   // A tower: it makes no move of its own, and what it does to her is its place's (mechanics/line/spots-bosses.ts).
   town_clock: { name: "The Town Clock", hp: 357, cycle: [move("Strikes the Hour", null)] },
+  // Which of his two hammers hits her, and for how much, is his place's (mechanics/line/spots-bosses.ts `HAMMERS`).
+  giant: { name: "The Giant at the Gate", hp: 476, cycle: [move("Hammer", "club", hit(5))] },
   // Whoever the Pay Wagon owes: one hit, for his money (mechanics/line/spots-bosses.ts).
   unpaid: { name: "Unpaid Trooper", hp: TROOPER_HP, traits: [{ id: "back_pay", name: "Back Pay", says: backPay(false), hardSays: backPay(true) }], cycle: [move("Take His Pay", "club", hit(2, "loot"))] },
   // The undercity's: each has a habit that goes after how she skates, and its moves are only hits. They hit half as hard
@@ -296,6 +298,8 @@ export const SPOT_KINDS: Readonly<Record<string, readonly Kind[]>> = {
   // The Pay Wagon runs on the Carver's power (story `gods.spin.bought`).
   "a1-boss": ["hands", "spin"],
   "a1-clock": ["spin", "grind"],
+  // The beam that barred the gate lies before him: a rail to grind, and to flip off.
+  "a1-giant": ["grind", "flip"],
   // Act 2: firsts spin 6, flip 4, grind 4, Hands 3; worn in all, flip 8, grind 8, Hands 8, spin 7.
   "a2-first-scouts": ["flip", "hands"],
   "a2-first-swarm": ["flip", "grind"],
@@ -563,6 +567,7 @@ export const ACT1_ROOMS: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a1-bridge": ["knight"], // closed_bridge
   "a1-boss": ["unpaid", "unpaid", "pay_wagon"], // the first of the queue
   "a1-clock": ["town_clock"], // nobody else
+  "a1-giant": ["giant"], // nobody has room beside him
   // The undercity: a clock that wants her down at once beside an inspector who takes only big landings, and a hush on her
   // third trick beside a trunk that eats what she does not play.
   "a1-under-robe": ["many"],
