@@ -153,13 +153,12 @@ describe("the title", () => {
 
   // Regression (2026-12-22): a browser with no 3D had the box of a missing picture where Scuff rides, her final named by
   // a key the table has none under.
-  it("has the city's plate and her own final under the 3D, and her drawing until it comes", () => {
+  it("has the city's plate and her own final under the 3D, and nobody in her place until it comes", () => {
     const html = title(store(null));
     const keys = [...html.matchAll(/data-art="([^"]+)"/g)].map((m) => m[1]!);
     expect(keys).toHaveLength(2);
     for (const key of keys) expect(art.picture(key), key).not.toBeNull();
-    const size = { w: 400, h: 400 };
-    expect(art.standIn(keys[1]!)(size)).toBe(art.standIn("hero")(size));
+    expect(art.standIn(keys[1]!)({ w: 400, h: 400 })).not.toContain("<path");
   });
 
   // Regression (2026-12-23): the hand that came up with her was a gray box with a line through it until its picture came.
