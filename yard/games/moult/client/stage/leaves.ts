@@ -73,6 +73,7 @@ export const LEAVES: Readonly<Record<string, Pic>> = {
   "foe/number-nine/empty": { url: new URL("../pictures/book/foe/number-nine/empty.webp", import.meta.url).href, w: 1114, h: 1209, foot: [0.495, 0.999], tall: 1 },
   "foe/number-nine/shut": { url: new URL("../pictures/book/foe/number-nine/shut.webp", import.meta.url).href, w: 999, h: 1312, foot: [0.499, 0.999], tall: 1.085 },
   "foe/petitioner/rest": { url: new URL("../pictures/book/foe/petitioner/rest.webp", import.meta.url).href, w: 517, h: 516, foot: [0.726, 0.999], tall: 1 },
+  "foe/pismire/bite": { url: new URL("../pictures/book/foe/pismire/bite.webp", import.meta.url).href, w: 661, h: 367, foot: [0.543, 0.999], tall: 1.014 },
   "foe/pismire/rest": { url: new URL("../pictures/book/foe/pismire/rest.webp", import.meta.url).href, w: 755, h: 387, foot: [0.613, 0.999], tall: 1 },
   "foe/queue-1/rest": { url: new URL("../pictures/book/foe/queue-1/rest.webp", import.meta.url).href, w: 566, h: 1118, foot: [0.492, 0.999], tall: 1 },
   "foe/queue-2/rest": { url: new URL("../pictures/book/foe/queue-2/rest.webp", import.meta.url).href, w: 381, h: 989, foot: [0.561, 0.999], tall: 1 },
