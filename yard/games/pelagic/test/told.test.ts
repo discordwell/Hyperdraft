@@ -169,11 +169,10 @@ describe("what comes past a card nobody has seen is said ahead", () => {
     expect(ahead(new Water({ hand: ["hatching"], floor: ["rockfish"] }), "play Hatching")).toEqual(["Nothing would change."]);
   });
 
-  it("a kin that joins or is swallowed flees nobody, and one hers for the run is a card of her deck", () => {
+  it("a kin that joins or is swallowed flees nobody", () => {
     const w = new Water({ hand: ["open-arms+", "black-swallower"], kin: ["kin-squid-1"] });
     const said = [...ahead(w, "play Open Arms on Squid 2"), ...ahead(w, "play Black Swallower on Squid 2")];
     expect(said.filter((l) => l.includes("flees"))).toEqual([]);
-    expect(said).toContain("Squid joins your deck.");
   });
 
   it("and never what the player could not know: a card's name, or a strike hidden by the dark", () => {

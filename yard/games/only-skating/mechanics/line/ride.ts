@@ -31,7 +31,7 @@ import { habitsAtTurnStart } from "./habits.ts";
 import { LINE_SOURCE, owedBy } from "./landing.ts";
 import { interestAtTurnStart } from "./park.ts";
 import { partBlock, partDid } from "./parts.ts";
-import { spotDrags, spotFell, spotQuiet, spotRides, spotTurnStarts, would } from "./spots.ts";
+import { landsNow, spotDrags, spotFell, spotQuiet, spotRides, spotTurnStarts, would } from "./spots.ts";
 import { staleTurns } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 
@@ -475,7 +475,8 @@ export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
   // A foe's hit is heard whether her Block stopped it or not; the health it took, by what rides with her.
   if (hit.source.src === "enemy") {
     if (holds(es, "crossed_ledger")) owes(s, hit.source.enemy, hit.amount);
-    fire(es, s, "hit", { foe: hit.source.enemy });
+    // Her tricks answer a hit while they ride. One that comes back at her out of a landing finds them coming down (Suet's hot fat: Kick Out landed the whole line on him once more).
+    fire(es, s, "hit", { foe: hit.source.enemy }, landsNow() ? [] : s.cards);
   }
   if (lost <= 0) return;
   fire(es, s, "hurt", { lost });

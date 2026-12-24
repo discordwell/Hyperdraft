@@ -48,7 +48,11 @@ const asItIs = (page: Page): Promise<string> =>
     return JSON.stringify([y.observation(), parts, counted], null, 1);
   });
 
-/** Where a finger beside it would press something of the page: the middle of each control under it, whatever would spend something first. */
+/**
+ * Where a finger beside it would press something of the page: the middle of each control under it, whatever would spend
+ * something first; then what he is choosing from, which stands beside the open map itself and leads back to the choice
+ * (client/src/run/hub/OnOffer.tsx): on a phone the shop's wares leave nothing of the page to press.
+ */
 const under = (page: Page): Promise<readonly (Point & { readonly on: string })[]> =>
   page.evaluate(() => {
     const beside = document.querySelector<HTMLElement>("[data-beside]")!;
@@ -62,7 +66,12 @@ const under = (page: Page): Promise<readonly (Point & { readonly on: string })[]
       beside.style.pointerEvents = "";
       return e.contains(hit) ? [{ ...p, on: e.dataset["actionKey"] ?? e.getAttribute("aria-label") ?? e.textContent ?? "", spends: e.dataset["actionKey"] !== undefined }] : [];
     });
-    return at.sort((a, b) => Number(b.spends) - Number(a.spends)).map(({ x, y, on }) => ({ x, y, on: on.slice(0, 40) }));
+    const offered = [...document.querySelectorAll<HTMLElement>("[data-offered]")].flatMap((e) => {
+      const r = e.getBoundingClientRect();
+      const p = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      return e.contains(document.elementFromPoint(p.x, p.y)) ? [{ ...p, on: `${e.getAttribute("aria-label")}, on offer` }] : [];
+    });
+    return [...at.sort((a, b) => Number(b.spends) - Number(a.spends)), ...offered].map(({ x, y, on }) => ({ x, y, on: on.slice(0, 40) }));
   });
 
 /** Opens it, presses beside it over up to `most` things of the page, once and twice quickly, and says what came of it. */
