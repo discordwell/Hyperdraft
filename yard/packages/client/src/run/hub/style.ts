@@ -360,6 +360,9 @@ export const HUB_CSS = `
 /* Each page slides over the one before it as the opening's do, and its painting comes a little closer for as long as it stands. */
 .cutscene[data-over] { pointer-events: none; }
 .cutscene .act-card { animation: none; }
+/* The corner's tabs hang beside its picture on a phone and over it on a desk. Regression (a stranger on a phone, 2026-12-24): they lay on the picture's corner. */
+.cutscene .pic-room { box-sizing: border-box; padding-top: calc(var(--his-head) - 4px); }
+[data-form="phone"] .cutscene .pic-room { padding: 0 calc(var(--his-signs) - 8px) 0 0; }
 /* The next act is a larger thing than the next page: it is seen to come, and its number after it. */
 .cutscene[data-region="act-beat"] .laid[data-laid="comes"] { animation-duration: calc(480ms * var(--pace)); animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1); }
 .cutscene .act-word { animation-delay: calc(420ms * var(--pace)); }

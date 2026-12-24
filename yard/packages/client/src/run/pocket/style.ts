@@ -73,5 +73,7 @@ export const PAD_CSS = `
 .pad[data-pad="phone"] .pad-boxes path { stroke-width: 3.8; }
 .pad[data-pad="phone"] .pad-say { font-size: 14px; line-height: 17px; }
 .pad[data-pad="phone"] .pad-foot { grid-column: 1 / -1; margin-top: 6px; padding-top: 0; }
+.pad .pad-asks { color: var(--mark); text-align: right; }
+.pad[data-pad="phone"] .pad-asks { grid-column: 1 / -1; }
 .pad[data-pad="phone"] .pad-foot > * { padding: 0 8px; text-underline-offset: 4px; }
 `;

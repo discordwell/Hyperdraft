@@ -99,10 +99,11 @@ describe("the title", () => {
   });
 });
 
+/** What the button that goes on says, piece by piece. */
+const onward = (markup: string): string[] => [...(/data-control="continue".*?<\/button>/s.exec(markup)?.[0] ?? "").matchAll(/>([^<>]+)/g)].map((m) => m[1]!);
 // Regression (a stranger's thumb, 2026-12-24): after the first act's boss CONTINUE said DAY 1, 70/70, as it does of a new
 // run, and he believed the act was lost.
 describe("the run to go on with", () => {
-  const row = (markup: string): string[] => [...(/data-control="continue".*?<\/button>/s.exec(markup)?.[0] ?? "").matchAll(/>([^<>]+)/g)].map((m) => m[1]!);
   it("says its act, how hard it is and who tells it, before the game has come and after", () => {
     const at = (tuning: `deal-${string}` | null, act: number): string[] => {
       const storage = memoryStore();
@@ -110,16 +111,38 @@ describe("the run to go on with", () => {
       store.newRun(tuning === null ? "regular" : "hard", tuning === null ? {} : { tuning });
       const { hp, maxHp } = store.getSnapshot().obs!.run;
       saved(storage, (env) => { env.state.run.act = act; });
-      const says = row(render(open(storage)));
-      expect(row(first(storage)), "before the game has come").toEqual(says);
-      return says.filter((x) => x !== `${hp}` && x !== `${maxHp}` && x !== "/");
+      const says = onward(render(open(storage)));
+      expect(onward(first(storage)), "before the game has come").toEqual(says);
+      expect(says).toContain(`${hp}/${maxHp}`);
+      return says.filter((x) => x !== `${hp}/${maxHp}`);
     };
-    expect(at(null, 1)).toEqual(["CONTINUE", "ACT ", "1", "DAY ", "1", "Regular"]);
-    expect(at(null, 2)).toEqual(["CONTINUE", "ACT ", "2", "DAY ", "1", "Regular"]);
+    expect(at(null, 1)).toEqual(["CONTINUE", "ACT 1", "DAY 1", "Regular"]);
+    expect(at(null, 2)).toEqual(["CONTINUE", "ACT 2", "DAY 1", "Regular"]);
     for (const [id, w] of Object.entries(WITNESSES)) {
       const teller = at(`deal-${id}`, 1).at(-1)!;
       expect(w.name.replaceAll(".", ""), id).toContain(teller);
     }
+  });
+});
+
+describe("a run given up in the menu", () => {
+  it("is over and counted, leaves nothing to go on with or to ask about, and keeps what he knows", () => {
+    const storage = memoryStore();
+    const store = open(storage);
+    store.newRun("regular");
+    store.markNamed("bust/sorkin");
+    const lost = store.getSnapshot().past.last.length;
+    store.giveUp();
+    for (const s of [store, open(storage)]) {
+      const { screen, save, past, profile } = s.getSnapshot();
+      expect([screen, save.kind, past.last.length - lost]).toEqual(["title", "none", 1]);
+      expect(past.last[0]).toMatchObject({ won: false, left: true });
+      expect(profile.named).toContain("bust/sorkin");
+      expect(onward(render(s))).toEqual([]);
+    }
+    expect(storedFacts(storage as unknown as Storage, new URLSearchParams())).toMatchObject({ run: null, givesUp: null, fresh: false });
+    pressTitle(store, "regular");
+    expect(store.getSnapshot().screen).toBe("encounter");
   });
 });
 

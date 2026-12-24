@@ -3,7 +3,7 @@
 
 import { useState } from "react";
 import { AskLayer, DesignBox, useFrame } from "../shared/app/frame.tsx";
-import { PLAYER_KEY, SAVE_KEY, SETTINGS_KEY } from "../shared/session/keys.ts";
+import { PLAYER_KEY, SAVE_KEY, SETTINGS_KEY, isLeft } from "../shared/session/keys.ts";
 import { recordsRuns, runlogAt } from "../shared/session/records.ts";
 import { firstPast } from "../shared/session/past.ts";
 import type { TitleRun } from "./starts.ts";
@@ -23,6 +23,15 @@ export function savedRun(raw: string | null): TitleRun | null {
   }
 }
 
+/** The slot, or null where it holds no run: he has given up the last. */
+function runKept(raw: string | null): string | null {
+  try {
+    return isLeft(JSON.parse(raw ?? "null")) ? null : raw;
+  } catch {
+    return raw;
+  }
+}
+
 /** The title's facts as the browser's storage has them, for a page at `address`: what the game's own title will say of them (Title.tsx). */
 export function storedFacts(storage: Storage | null, address: URLSearchParams): Omit<TitleFacts, "press"> {
   const read = (key: string): string | null => {
@@ -32,7 +41,7 @@ export function storedFacts(storage: Storage | null, address: URLSearchParams): 
       return null;
     }
   };
-  const saved = read(SAVE_KEY);
+  const saved = runKept(read(SAVE_KEY));
   const run = savedRun(saved);
   const past = firstPast(storage);
   let kept: { readonly lessons?: unknown; readonly record?: unknown } = {};

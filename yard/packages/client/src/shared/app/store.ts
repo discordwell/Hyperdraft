@@ -1187,6 +1187,16 @@ export class Store {
     return run === null ? null : { difficulty: run.difficulty, ends: this.pastNow.streaks[run.difficulty].now };
   }
 
+  /** He gives up the run he is in, with no other to take its place: it counts as one left for another does (`newRun`), and he is at the title. */
+  giveUp(): void {
+    const s = this.session;
+    if (s === null || s.mode !== "run") return;
+    const gone = this.leaving();
+    if (gone !== null) this.remember(false, gone, true);
+    s.giveUp();
+    this.toTitle();
+  }
+
   /** The client as a new run's record names it (@yard/protocol ClientInfo): the speed, the primary pointer, the window. */
   private clientInfo(): ClientInfo {
     const coarse = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;

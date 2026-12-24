@@ -15,7 +15,8 @@ import type { Game, GameState, TuningName } from "@yard/core";
 import type { RecorderState } from "@yard/protocol";
 import { SCHEMA, contentHash, continueRetired, gameForRun, migrateSave, tuningOf } from "@yard/core";
 import type { JournalEntry } from "./journal.ts";
-import { SAVE_KEY, SETTINGS_KEY, STORAGE_PREFIX } from "./keys.ts";
+import type { LeftSlot } from "./keys.ts";
+import { SAVE_KEY, SETTINGS_KEY, STORAGE_PREFIX, isLeft } from "./keys.ts";
 import type { Eve } from "./eve.ts";
 import type { ClientProfile } from "./profile.ts";
 import { NEW_CLIENT_PROFILE, parseProfile } from "./profile.ts";
@@ -97,7 +98,7 @@ export function envelopeOf(game: Game, state: GameState, journal: readonly Journ
 }
 
 /** Writes the slot. Returns the error text when storage throws; the game keeps playing either way. */
-export function writeSave(store: KeyValueStore, env: Envelope): string | null {
+export function writeSave(store: KeyValueStore, env: Envelope | LeftSlot): string | null {
   try {
     store.setItem(SAVE_KEY, JSON.stringify(env));
     return null;
@@ -136,6 +137,7 @@ export function readSave(store: KeyValueStore, game: Game, page: TuningName | nu
   if (typeof parsed !== "object" || parsed === null) return { kind: "stale", profile: NEW_CLIENT_PROFILE };
   const env = parsed as Partial<Envelope>;
   const profile = parseProfile(env.profile);
+  if (isLeft(parsed)) return { kind: "none", profile };
   if (env.v !== 1 || env.state === undefined || typeof env.state !== "object" || env.state === null) return { kind: "stale", profile };
   // A save of an older schema this build can read is read as this build's (core migrateSave; X4 gave cards a tier).
   let state: GameState;

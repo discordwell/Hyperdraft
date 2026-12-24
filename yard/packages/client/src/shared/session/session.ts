@@ -812,6 +812,12 @@ export class Session {
     this.save();
   }
 
+  /** The run is given up and none takes its place: its record is kept, and of the slot his profile alone. */
+  giveUp(): void {
+    this.abandon();
+    if (this.store !== null) this.saveError = writeSave(this.store, { v: 1, left: true, profile: this.profile });
+  }
+
   /** The page is being hidden: what is settled goes now, by beacon. */
   pageHidden(): void {
     if (this.box === null) return;
