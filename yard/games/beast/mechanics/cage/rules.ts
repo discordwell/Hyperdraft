@@ -1251,7 +1251,9 @@ export function turnStartRules(s: CageState, port: CagePort, ctx: RuleCtx, turn:
   s.noise = 0;
   s.louder = 0;
   s.megaphone = 0;
-  s.drawn = 0;
+  // Clipboard's cards come before the first deal. Regression (2026-12-24): Extra! Extra! did not count them.
+  s.drawn = turn === 1 ? port.handSize() : 0;
+  delete s.tookNow;
   s.popperCount = 0;
   if (s.stored !== undefined) s.stored.awake = false;
   delete s.loudest;

@@ -20,7 +20,7 @@ import type { TrophyKey } from "../../mechanics/types.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import { betterBlock, cardSays as says, dare, face as faceOf, loud, more } from "../../wiki/pack.ts";
 import { EXTRA, HYPE } from "../../wiki/questions.ts";
-import type { Proofs, Step } from "../helpers/proof.ts";
+import type { Play, Proofs, Step } from "../helpers/proof.ts";
 import { HP, WON, bars, block, board, card, choose, end, events, gold, hp, now, play, seen, thing, turn } from "../helpers/proof.ts";
 
 // ---- the setups --------------------------------------------------------------------------------------------------------
@@ -555,6 +555,23 @@ export const PROOFS: Proofs = {
         ],
       },
     ],
+  },
+  "extra-card": {
+    says: "fact",
+    shows: "Extra! Extra! frightens its thing 4 where five cards were dealt and no more. It is 3 more for each of Clipboard's two on the first turn, for one Quiet on Set! drew, and for the card out of the box. The hand Wait For It kept adds none.",
+    plays: ((): Play[] => {
+      const by = (extra: number, first: readonly DeckEntry[], script: readonly Step[] = [], more: Partial<ExampleSetup> = {}): Play => ({
+        setup: EYES([...first, card("Extra", "previously_on"), ...rest(8, "More")], more),
+        script: [...script, ...plays("Extra>Eyes"), now(...thing(0, { fright: says("previously_on", "scare") + extra * says("previously_on", "scareByDrawn") }))],
+      });
+      return [
+        by(0, rest(4)),
+        by(2, rest(4), [], held("clipboard")),
+        by(1, [card("Set", "quiet_set"), ...rest(3)], plays("Set")),
+        by(1, [card("Box", "cardboard_box"), ...rest(4)], [...plays("Box"), choose("Rest1"), end()]),
+        by(0, [card("Wait", "wait_for_it"), ...rest(4)], [...plays("Wait"), end()]),
+      ];
+    })(),
   },
   "night-shift-extra": {
     says: "yes",

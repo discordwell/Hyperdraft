@@ -915,6 +915,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: [`Does ${cardName("go_viral")} give Block with ${cardName("front_row")}?`, `Does ${cardName("go_viral")} get louder with ${cardName("superfan")}?`, "Is doubled Hype Hype a card gives?"],
     },
   ],
+  [c("previously_on")]: [
+    {
+      id: "extra-card",
+      q: "What counts as an extra card?",
+      a: `Every card that comes to your hand in a turn beyond the ${numberWord(game.content.tuning.draw)} you are dealt, whatever brings it: a card that draws, ${trophy("clipboard")} in your first turn, or the ${cardName("cardboard_box")}. The hand ${cardName("wait_for_it")} keeps doesn't count.`,
+      also: ["Which cards are extra cards?", `Does ${trophy("clipboard")} count for ${cardName("previously_on")}?`, `Is a card from the ${cardName("cardboard_box")} an extra card?`, `What does ${cardName("previously_on")} count?`],
+    },
+  ],
   [c("night_shift")]: [
     {
       id: "night-shift-extra",

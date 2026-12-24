@@ -375,6 +375,16 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
   const cardName = (uid: number): string => cardSaid(es, uid as CardUid);
   const find = (uid: number): EnemyState | undefined => es.enc.enemies.find((e) => e.uid === uid);
   const by: EffectSource | undefined = card === null ? undefined : { src: "card", card, attack: false };
+  const cage = (): CageState | undefined => es.enc.mech?.[CAGE] as unknown as CageState | undefined;
+  /** The one place his extra cards are counted (`CageState.drawn`): what `come` brings to his hand. Returns how many came. */
+  const extra = (come: () => void): number => {
+    const before = es.enc.piles.hand.length;
+    come();
+    const got = es.enc.piles.hand.length - before;
+    const s = cage();
+    if (s !== undefined) s.drawn += got;
+    return got;
+  };
   const lose = (uid: number, n: number, from: EffectSource | undefined): number => {
     const e = find(uid);
     if (e === undefined || n <= 0) return 0;
@@ -413,12 +423,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     count: (uid, n) => {
       if (n > 0 && find(uid) !== undefined) changeStacks(es, enemyUnit(uid), COUNTED, n);
     },
-    draw: (n) => {
-      const got = n > 0 && !drawsNothing(es.game) ? drawBelowPutBack(es, n) : 0;
-      const s = es.enc.mech?.[CAGE] as unknown as CageState | undefined;
-      if (s !== undefined) s.drawn += got;
-      return got;
-    },
+    draw: (n) => extra(() => void (n > 0 && !drawsNothing(es.game) && drawBelowPutBack(es, n))),
     block: (n) => addBlock(es, PLAYER, n),
     hurt: (n) => {
       if (n > 0) loseHp(es, PLAYER, n);
@@ -487,11 +492,18 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     cardName,
     hand: () => es.enc.piles.hand.flatMap((h) => cardInfo(es, h.uid) ?? []),
     deck: () => [...es.enc.piles.hand.map((h) => h.uid), ...es.enc.piles.window, ...es.enc.piles.unseen, ...es.enc.piles.discard].flatMap((uid) => cardInfo(es, uid) ?? []),
-    take: (uid) => toExhausted(es, uid as CardUid),
+    take: (uid) => {
+      toExhausted(es, uid as CardUid);
+      const s = cage();
+      if (s !== undefined) (s.tookNow ??= []).push(uid);
+    },
     remake: (uid, to, n) => remake(es, uid as CardUid, to, n),
     biggestOn: (uid) => biggestOn(es, uid as CardUid),
     give: (cards) => {
-      for (const uid of cards) toHandOrDiscard(es, uid as CardUid);
+      // One it took this turn has come this turn once already.
+      const back = (uid: number): boolean => cage()?.tookNow?.includes(uid) === true;
+      const into = (uid: number): void => toHandOrDiscard(es, uid as CardUid);
+      for (const uid of cards) if (back(uid)) into(uid); else extra(() => into(uid));
     },
     // The last cell's are the last the chassis caged: each comes in now, and is among the caged no more.
     letOut: (kinds) => {
@@ -502,6 +514,10 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       });
     },
     handToBox: (box) => handToBox(es, box),
-    fromBox: (uids) => outOfBox(es, uids),
+    fromBox: (uids, kept) => {
+      const own = uids.length - kept;
+      extra(() => outOfBox(es, uids.slice(0, own)));
+      outOfBox(es, uids.slice(own));
+    },
   };
 }
