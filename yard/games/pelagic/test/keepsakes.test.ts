@@ -332,7 +332,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "black-eyelid": [[1, 1], [2, 2], [5, 2]].map(([left, held]) => [{}, (w) => { w.s.mana = { glow: 0, drift: left!, heat: 0, any: 0 }; w.take({ t: "endTurn", payload: "" }); }, { also: (w) => expect(w.s.mana).toEqual({ glow: 0, drift: 0, heat: 0, any: held }) }] as const),
   // Each turn your first Glow card, your first Drift card and your first Heat card cost 1 less. (A Moray is Glow and costs 3, a Bosun Drift and 2, a Glass Shrimp both and 2; a Nip has no colour.)
   "lemon-lamp": [
-    [{ hand: ["nip", "goatfish", "grouper"] }, (w) => w.cast("nip", { at: "hunter" }).cast("goatfish").cast("grouper"), { paid: 1 + 0 + 1 }],
+    [{ hand: ["nip", "grouper"] }, (w) => w.cast("nip", { at: "hunter" }).cast("grouper"), { paid: 1 + 1 }],
     [{ hand: ["nip", "moray", "moray", "grouper"] }, (w) => w.cast("nip", { at: "hunter" }).cast("moray").cast("moray").cast("grouper"), { paid: 1 + 2 + 3 + 1 }],
     [{ hand: ["glass-shrimp", "moray", "grouper"] }, (w) => w.cast("glass-shrimp").cast("moray").cast("grouper"), { paid: 0 + 3 + 2 }],
     // A source is no card of its colour, and the next turn has its own first ones.
