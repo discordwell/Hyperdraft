@@ -255,8 +255,9 @@ export function nextFrom(game: Game, here: Here): Next {
   return {
     now: [],
     near: [...here.seam, ...here.offered, ...(here.dayOff ? nights(here.act) : []), ...home(here.act), ...leads.flatMap((l) => l.card)],
-    soon: [...shelf, ...scenes.flatMap((s) => s.opens), ...(leads.length > 0 ? [] : bringers(content, here.act))],
-    far: [...evening, ...shop, ...stock, "duty/study", ...nights(here.act), ...scenes.flatMap((s) => s.later), ...inHand(here.deck), ...cards(here.deck)],
+    // The card he has just taken may be dealt in the very next fight: 12 KB, and no picture of a day off goes before it.
+    soon: [...shelf, ...scenes.slice(0, 1).flatMap((s) => s.opens), ...inHand(here.deck), ...scenes.slice(1).flatMap((s) => s.opens), ...(leads.length > 0 ? [] : bringers(content, here.act))],
+    far: [...evening, ...shop, ...stock, "duty/study", ...nights(here.act), ...scenes.flatMap((s) => s.later), ...cards(here.deck)],
   };
 }
 
