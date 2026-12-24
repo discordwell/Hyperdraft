@@ -49,8 +49,10 @@ const GIVES: { readonly [K in Kind]: { readonly glyph?: GlyphName; readonly n: s
  */
 const DESK = { x: 28, y: 22, h: 50, thing: 34, n: 34, near: 9, end: [11, 13], mark: 30, markN: 30, gap: 9, pad: 12, price: 40, pay: 26, payN: 26, said: { h: 98, thing: 48, n: 44, end: [18, 20], words: 35, pad: [20, 24] } } as const;
 const TOUCH = { x: 10, y: 7, h: 36, thing: 23, n: 23, near: 6, end: [7, 8], mark: 19, markN: 19, gap: 6, pad: 7, price: 28, pay: 17, payN: 18, said: { h: 56, thing: 28, n: 26, end: [10, 10], words: 20, pad: [11, 14] } } as const;
-type Size = typeof DESK | typeof TOUCH;
+type Size = { readonly [K in keyof typeof DESK]: K extends "said" ? (typeof DESK | typeof TOUCH)["said"] : K extends "end" ? readonly [number, number] : number };
 const sizeOf = (box: Pick<DesignBox, "form">): Size => (box.form === "phone" ? TOUCH : DESK);
+/** What three or four kinds that count for more are drawn at: all of them stand clear of whoever is first in the Last Park. */
+const CLOSE = { desk: { ...DESK, mark: 25, markN: 27, gap: 6 }, phone: { ...TOUCH, mark: 16, markN: 16, gap: 4 } } as const;
 /** On a phone the press reaches past the sign, up to the page's edge and under it, to a finger's 44. */
 const REACH = { up: 7, down: 4 } as const;
 
@@ -341,7 +343,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
                 {(costs || marks.length > 0) && paying && <Stroke size={z} />}
                 <Pays pays={pays} either={row?.either === true} size={z} off={goes} />
                 {(costs || marks.length > 0 || paying) && kinds.length > 0 && <Stroke size={z} />}
-                {kinds.map((k) => <Favours key={k} line={line} kind={k} size={z} struck={spotEaten(spot)} />)}
+                {kinds.map((k) => <Favours key={k} line={line} kind={k} size={kinds.length > 2 ? CLOSE[p ? "phone" : "desk"] : z} struck={spotEaten(spot)} />)}
               </>
             ) : undefined}
           </Strip>

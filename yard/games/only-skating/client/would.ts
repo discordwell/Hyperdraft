@@ -16,7 +16,7 @@ import { game } from "../content/index.ts";
 import { engine, stateOf } from "./engine.tsx";
 import type { Bill, BillPart, Blow } from "./bill.ts";
 import { billNumbers } from "./bill.ts";
-import { alsoFall, leavesAt, sumOf, upAt } from "./line.tsx";
+import { leavesAt, sumOf, upAt } from "./line.tsx";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import type { TimesPart } from "../mechanics/types.ts";
@@ -25,21 +25,6 @@ import { DROP, mechOf, pageObs } from "./shape.tsx";
 import { wouldDo } from "./spot-board.tsx";
 
 type Maybe<T> = T | typeof UNSURE;
-
-/** What riding on takes off them: each kind of foe it takes as much from, with how much off each, how many they are, and how many of those it puts down. */
-type RideHurts = readonly { readonly foe: string; readonly n: number; readonly of: number; readonly down: number }[];
-function rideHurts(e: Pick<End, "took">, foeOf: (uid: number) => string): RideHurts {
-  const out: { foe: string; n: number; of: number; down: number }[] = [];
-  for (const t of e.took) {
-    const n = t.hp + (t.healed ?? 0), foe = foeOf(t.uid);
-    if (n <= 0) continue;
-    const down = t.goes === true || (t.falls && (t.up === undefined || t.twice === true)) ? 1 : 0;
-    const same = out.find((x) => x.foe === foe && x.n === n);
-    if (same === undefined) out.push({ foe, n, of: 1, down });
-    else Object.assign(same, { of: same.of + 1, down: same.down + down });
-  }
-  return out;
-}
 
 /** What one end of the turn comes to, as its button says it. */
 export type EndNumbers = {
@@ -51,17 +36,10 @@ export type EndNumbers = {
   readonly down: Maybe<boolean>;
   /** He is out of the fight with it, and hasn't fallen (`Took.goes`). */
   readonly goes: Maybe<boolean>;
-  /** How many others go down with him. */
-  readonly also: N;
   readonly wins: Maybe<boolean>;
   readonly goesOn: Maybe<boolean>;
-  readonly letsGo: N;
-  /** The tricks in it, where it is the longest line of the run; 0 where it is not. */
-  readonly longest: N;
   /** It does the spot's trick. */
   readonly trick: Maybe<boolean>;
-  /** What riding on takes off them; nothing for a landing. */
-  readonly hurts: Maybe<RideHurts>;
   readonly after: Maybe<End["after"]>;
   /** What it takes off her for certain where the rest is hidden (`End.own`). */
   readonly own: N;
@@ -103,10 +81,10 @@ export function numbersOf(o: SkateObs): Numbers | null {
   if (o.screen.view !== "encounter" || mech === null) return null;
   const v = mech.line;
   const trick = v.spot.trick;
-  const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp])), foes = new Map(o.screen.enemies.map((e) => [e.uid as number, e.enemy]));
+  const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.goes === true || (on?.falls === true && (on.up === undefined || on.twice === true)), goes: on?.goes === true, also: alsoFall(e).length, wins: e.wins, goesOn: e.goesOn === true, letsGo: e.letsGo, longest: e.longest ?? 0, trick: e.trick !== undefined, hurts: e.kind === "ride" ? rideHurts(e, (uid) => String(foes.get(uid) ?? "")) : [], after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on?.goes === true || (on?.falls === true && (on.up === undefined || on.twice === true)), goes: on?.goes === true, wins: e.wins, goesOn: e.goesOn === true, trick: e.trick !== undefined, after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
   });
   return {
     hp: o.run.hp,
@@ -396,4 +374,4 @@ export function endThen(w: Would | null, key: string): { readonly now: EndNumber
   const then = w.then.ends[key];
   return { now, then: then === undefined ? null : then === UNSURE ? NOTHING_SURE : then };
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, also: 0, wins: false, goesOn: false, letsGo: 0, longest: 0, own: 0, trick: false, hurts: UNSURE, after: UNSURE, gains: 0, bill: UNSURE };
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, wins: false, goesOn: false, own: 0, trick: false, after: UNSURE, gains: 0, bill: UNSURE };

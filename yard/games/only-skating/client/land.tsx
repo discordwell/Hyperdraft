@@ -36,8 +36,15 @@ const LOOKS = {
   crowd: { h: 36, f: 30, pad: [6, 38], price: 42, priceF: 29, over: 36, out: 18, part: 22 },
   crowdPhone: { h: 26, f: 19, pad: [4, 20], price: 28, priceF: 19, over: 20, out: 10, part: 0 },
 } as const;
+/** How wide LAND is written, of its size. */
+const WORD = 1.89;
+/** How wide a strip is with the longest price a fight writes on it, three figures and whoever goes down with them, in the drawn page's px. */
+export const landWide = (look: LandLook): number => {
+  const z = LOOKS[look], word = look === "crowd" || look === "crowdPhone" ? z.f : WORD * z.f;
+  return z.pad[0] + word + z.pad[1] + 2 * z.price - z.over - z.out;
+};
 /** Which of them the narrowest of the columns, `wide` drawn px across, has room for: they are all alike. */
-export const landLook = (wide: number, phone: boolean): LandLook => (phone ? (wide < 104 ? "crowdPhone" : "phone") : wide < 140 ? "crowd" : wide < 208 ? "tight" : "wide");
+export const landLook = (wide: number, phone: boolean): LandLook => (phone ? (wide < landWide("phone") ? "crowdPhone" : "phone") : wide < landWide("tight") ? "crowd" : wide < 208 ? "tight" : "wide");
 const small = (look: LandLook): boolean => look === "phone" || look === "crowdPhone";
 /** How much over its top a finger's press on it reaches: his bar is over it, and her cards begin under it. */
 const REACH = 15;

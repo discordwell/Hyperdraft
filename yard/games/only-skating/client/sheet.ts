@@ -143,7 +143,7 @@ const FOES = '.plate[data-plate-owner="enemy"]';
 const LAID = { desk: `[data-form="desk"] [data-region="fight"] ${FOES} :has(> :first-child > [data-hp-bar])`, phone: `[data-form="phone"] [data-region="fight"] ${FOES} :has(> [data-hp-bar])` } as const;
 /** That row, and what stands in it: on a desk the kit has it a row deeper. */
 const row = (of: string, form: keyof typeof LAID): string => { const at = LAID[form], its = form === "desk" ? `${at} > :first-child` : at; return `
-${at} { display: grid !important; grid-template-columns: auto var(--foe-wide); gap: 0 var(--foe-gap) !important; justify-content: center; align-content: end; align-items: end; height: var(--foe-feet); }
+${at} { display: grid !important; grid-template-columns: auto var(--foe-wide); gap: 0 var(--foe-gap) !important; justify-content: center; align-content: end; align-items: end !important; height: var(--foe-feet); }
 ${form === "desk" ? `${its} { display: contents !important; }` : ""}
 ${its} > [data-hp] { grid-area: 1 / 1; line-height: 0.86 !important; margin-bottom: calc(-0.07em - 3px) !important; }
 ${its} > [data-hp-bar] { grid-area: 1 / 2; min-width: 0 !important; width: 100%; }
@@ -190,7 +190,7 @@ ${ON} { flex: 1; height: 100%; min-height: 0; box-sizing: border-box; padding: 0
 /* Red paint on the stone, worn (the owner's sheet, 2026-12-24: these reds), in a trough that is dark where it has run out. */
 [data-region="fight"] ${FOES} [data-hp-bar] { height: var(--foe-bar) !important; border: none !important; border-radius: 0 !important; background: #0a0d13 !important; box-shadow: inset 0 2px 3px #000, 0 1px 0 rgba(150,178,210,.28); }
 [data-region="fight"] ${FOES} [data-hp-bar] > span:not([data-hp-lost], [data-hp-soon], [data-hp-cut]) { background: linear-gradient(#f04a5c, #e02c42 35%, #b81c30) !important; mask: ${WEAR}; }
-[data-region="fight"] ${FOES} { padding: 0 !important; border: none; }
+[data-region="fight"] ${FOES} { align-items: flex-start !important; padding: 0 !important; border: none; }
 [data-region="fight"] ${FOES} > button { display: flex; align-items: flex-start; padding: 0 !important; }
 ${row(`${LAID.desk} > [data-status-row] { grid-area: 1 / 2; min-height: 0 !important; width: max-content; justify-self: center; margin: -40px -60px var(--foe-bar) !important; padding-bottom: 2px; flex-wrap: nowrap !important; }`, "desk")}
 ${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 0; bottom: calc(100% + var(--iron)); width: max-content; max-width: 100%; }`, "phone")}

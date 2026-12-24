@@ -493,7 +493,7 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
   // As wide each as it was drawn, about his own middle; closer than that all of them are narrow, so that they read alike.
   const roomy = bounds.every(({ lo, hi }) => hi - lo >= COLUMN.w * u - 1);
   const columns = bounds.map(({ lo, hi }, i): Rect => {
-    const w = Math.round(Math.min((roomy ? COLUMN.w : COLUMN.tight) * u, hi - lo)), x = feetX[i]!;
+    const w = Math.floor(Math.min((roomy ? COLUMN.w : COLUMN.tight) * u, hi - lo) - 1), x = feetX[i]!;
     return { x: Math.round(Math.min(Math.max(x - w / 2, lo), hi - w)), y: stoneY, w, h: stands - stoneY };
   });
   // Her stone and theirs meet at the first of them, and each two of theirs half way between.

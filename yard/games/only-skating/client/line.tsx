@@ -49,7 +49,7 @@ import { markGlyph } from "./place-marks.ts";
 import { marginOf } from "./margins.ts";
 import type { Numbers } from "./would.ts";
 import type { End, FightLayout, GlyphName, Kind, LineTurn, LineView, Took } from "./shape.tsx";
-import { CONTROL, DROP, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph } from "./shape.tsx";
+import { CONTROL, DROP, FIG, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, ultimatesOn } from "./shape.tsx";
 
 /** The uid the line's drag carries: no card of a run has it (core numbers cards from 1). */
 export const LINE_UID = 0;
@@ -227,7 +227,7 @@ export function lotsIn(l: NextLine, room: number, phone: boolean): number {
 }
 
 /** Who is next in along a desk's top: how far down it reaches, the least and the most it takes on a narrow page and on a wide one; how high a foe's signs stand over their foot and what his debt asks over those, and how far they reach to a side where they are four; in px. */
-const NEXT_IN = { down: 53, room: [226, 283], row: 27, asks: 24, half: 104 } as const;
+const NEXT_IN = { down: 53, room: [226, 283], row: 72, asks: 24, half: 104 } as const;
 /** How much lower a foe's row of signs may stand than 6 over his crown to clear who is next in (4 of it are his crown's), and the air it leaves under them where that is enough. */
 const LOWERS = 10, AIR = 4;
 /**
@@ -330,6 +330,14 @@ const sumW = (sum: Sum): number => {
   return Math.max(SUM_W, parts.reduce((n, w) => n + w + GAP, 27 - GAP));
 };
 const SUM_W = 156;
+/** Four of a kind in the line (LN509): landed, whoever on, that is an Ultimate. Its sign stands before the total, and the words are the line's own. */
+export function UltimateSign(props: { readonly bar: LineView["bar"]; readonly px: number }) {
+  const kinds = ultimatesOn(props.bar, ULTIMATE_AT);
+  return kinds.length === 0 ? null : <span data-ultimate-sign={kinds.join(" ")} style={{ display: "inline-flex", flex: "none", color: "var(--game-spin)" }}><Glyph name="ultimate" size={props.px} /></span>;
+}
+/** What the line says of it. */
+export const ultimateWords = (bar: LineView["bar"]): string => ultimatesOn(bar, ULTIMATE_AT).map((k) => ` Four ${KIND_NAME[k].many}: landed, that is an ${ULTIMATE}.`).join("");
+const ULTIMATE_PX = 26;
 /** The size the counts are written at, which the widths of a figure and a sign are for. */
 const COUNT_PX = 20;
 
@@ -337,8 +345,8 @@ const COUNT_PX = 20;
  * The room the row takes beside its chips: its padding, and the points with their multiplier and the plain
  * cards' once dealt. Every number has a longest form (sum.tsx `figure`), so it has a most.
  */
-export function countsW(v: Pick<LineView, "times" | "points">, dealt: boolean): number {
-  return 24 + (dealt ? sumW(sumOf(v)) : 32) + GAP;
+export function countsW(v: Pick<LineView, "times" | "points" | "bar">, dealt: boolean): number {
+  return 24 + (dealt ? sumW(sumOf(v)) + (ultimatesOn(v.bar, ULTIMATE_AT).length > 0 ? ULTIMATE_PX + GAP : 0) : 32) + GAP;
 }
 /** The room of what stands past the sum: Grip while it matters, what Dead Hang holds, and the sand. */
 export const marksW = (v: Pick<LineView, "held" | "marks" | "grip">, grips: boolean): number =>
@@ -684,7 +692,7 @@ export function Line(props: { readonly line: LineView; /** How far along the pag
   const sum = sumOf(v);
   const tip = useTip({
     title: named,
-    line: open ? (ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn.") : "Every card you play goes in here. Nothing hits until you land it.",
+    line: open ? (ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or ride on." : "Ride on to end your turn.") + ultimateWords(v.bar) : "Every card you play goes in here. Nothing hits until you land it.",
   });
   const lift = (e: ReactPointerEvent<HTMLDivElement>) => {
     tip.onPointerDown(e);
@@ -732,6 +740,7 @@ export function Line(props: { readonly line: LineView; /** How far along the pag
           {piled.length > 0 && <MoreChip cards={piled} />}
           {gets !== null && !props.cards.some((c) => c.uid === gets.uid) && <Place key="next" gets={gets} w={shown.w} />}
         </span>
+        {props.dealt && <UltimateSign bar={v.bar} px={ULTIMATE_PX} />}
         {props.dealt ? (
           <span style={{ display: "inline-flex", alignItems: "center", gap: 5, flex: "none", minWidth: sumW(sum), boxSizing: "content-box" }}>
             {showsTricks(sum) ? <Tricks line={v} then={then?.points} /> : <Comes n={then?.points} not={0} sign="" />}
@@ -819,8 +828,6 @@ export function afterLine(end: Pick<End, "after">, hp: number | null = null): st
 /** The health the foe it is landed on gets back up with after it, or null where he stands or stays down. */
 export const upAt = (e: Pick<End, "foe" | "took">): number | null => e.took.find((x) => x.uid === e.foe)?.up ?? null;
 
-/** The others an end puts down for good, by what a landing carries on, her Bailiffs' hands or anything else of its step. */
-export const alsoFall = (e: Pick<End, "foe" | "took">): readonly number[] => e.took.filter((t) => t.uid !== e.foe && (t.goes === true || (t.falls && (t.up === undefined || t.twice === true)))).map((t) => t.uid);
 
 /** What a landing leaves the foe it is landed on at, as it hits (what their turn mends comes after). */
 export const leavesAt = (e: Pick<End, "foe" | "took">, hp: number): number => {
