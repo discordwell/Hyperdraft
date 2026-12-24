@@ -7,7 +7,7 @@ import { foeOf } from "../../mechanics/fall/data.ts";
 import type { OwnRule } from "../../mechanics/types.ts";
 import type { HuntPart } from "../../wiki/foes.ts";
 import { owedBy } from "../../wiki/foes.ts";
-import type { Board, Hunter } from "../board/board.ts";
+import type { Hunter } from "../board/board.ts";
 import type { Sign } from "../board/signs.ts";
 import { beadsOf, signOf } from "../board/signs.ts";
 import type { GlyphName } from "../shape.tsx";
@@ -40,7 +40,7 @@ const ownOf = (id: string): OwnRule | null => foeOf(game, id as never)?.own ?? n
 export function ruleSign(id: string, hunt: readonly HuntPart[], hard: boolean): Sign | null {
   const rule = ownOf(id);
   if (rule === null) return null;
-  const sign = signOf({ hunter: still(id, rule, hunt, hard), turn: 1, fish: [], kin: [], lanes: [] } as unknown as Board);
+  const sign = signOf({ hunter: still(id, rule, hunt, hard), turn: 1, fish: [], kin: [], lanes: [], comes: [], outcome: null });
   // Where nothing is counted yet, no number stands.
   const parts = (side: Sign["left"]): Sign["left"] => side.map((p) => (p.n === "0" && p.most === undefined ? { ...p, n: undefined } : p));
   if (sign === null) return null;
