@@ -34,14 +34,14 @@ function to(R, kind, seed0 = 1, act = 0) {
 }
 
 for (const { id, rules, words } of toys) {
-  const T = rules.ROAD, all = road(rules), acts = T.acts.map((_, i) => all.act(i)), fights = [...new Set([...acts.flatMap((a) => [...(a.first ?? []), ...a.kinds.flat(), ...a.captains, ...a.end]), ...Object.values(T.again ?? {})])]
+  const T = rules.ROAD, all = road(rules), acts = T.acts.map((_, i) => all.act(i)), fights = [...new Set([...acts.flatMap((a) => [...(a.first ?? []), ...a.kinds.flat(), ...a.captains, ...a.end]), ...Object.values(T.again ?? {}), ...Object.values(T.harder ?? {})])]
   test(`${id}: every id its ROAD names is there, and has its words`, () => {
     const cards = [...Object.keys(T.cards), ...Object.entries(all.REFITTED).flat(), 'jammed'], parts = Object.keys(all.PARTS); assert.equal(T.trades.length, 3)
     for (const c of cards) { assert.ok(rules.NAMES[c], `NAMES has no ${c}`); assert.ok(words.cards[c]?.text, `WORDS.cards has no text for ${c}`) }
     for (const [plain, better] of Object.entries(all.REFITTED)) { assert.equal(words.cards[better].name, `${words.cards[plain].name}+`, `${better} has another name`); /* the owner, 2026-12-24: "Little + next to the card title!" */ assert.ok(fresh(words.cards[plain].text, words.cards[better].text).some(([, how]) => how), `${better} reads like ${plain}`) }
     for (const p of parts) { assert.ok((words.parts?.[p] ?? words.cards[p])?.text, `no words for the part ${p}`); assert.ok(['small', 'great'].includes(all.PARTS[p]), p) }
     for (const [c, [kind, rarity]] of Object.entries(T.cards)) assert.ok([0, 1, 2].includes(kind) && ['plain', 'seldom', 'old'].includes(rarity), `${c} is ${kind}, ${rarity}`)
-    for (const [n, a] of acts.entries()) { for (const id of [...a.captains, ...a.end, ...(n ? Object.values(T.again ?? {}) : [])]) { const c = all.captain(id); assert.ok(c.name && c.hull > 0, id); assert.ok(new Set(c.deck).size >= CAPTAIN.cards && c.deck.every((q) => rules.NAMES[q]), `the deck of ${id}`); assert.ok(c.parts.every((p) => all.PARTS[p]), `the parts of ${id}`); for (const q of c.deck /* a part of his can be ahead of its act: Held Fire has a Throttle in act 1 and leaves it (the lead, letter 44, 24 December 2026) */) assert.ok((T.from?.[q] ?? 1) <= n + 1, `${id} brings ${q} in act ${n + 1}`) } assert.ok(a.kinds.length === 3 && a.kinds.every((k) => k.length) && a.captains.length && a.end.length, 'somebody waits everywhere') }
+    for (const [n, a] of acts.entries()) { for (const id of [...a.captains, ...a.end, ...(n ? Object.values(T.again ?? {}) : [])].flatMap((id) => [id, T.harder?.[id]].filter(Boolean))) { const c = all.captain(id); assert.ok(c.name && c.hull > 0, id); assert.ok(new Set(c.deck).size >= CAPTAIN.cards && c.deck.every((q) => rules.NAMES[q]), `the deck of ${id}`); assert.ok(c.parts.every((p) => all.PARTS[p]), `the parts of ${id}`); for (const q of c.deck /* a part of his can be ahead of its act: Held Fire has a Throttle in act 1 and leaves it (the lead, letter 44, 24 December 2026) */) assert.ok((T.from?.[q] ?? 1) <= n + 1, `${id} brings ${q} in act ${n + 1}`) } assert.ok(a.kinds.length === 3 && a.kinds.every((k) => k.length) && a.captains.length && a.end.length, 'somebody waits everywhere') }
     for (const f of fights) assert.ok(all.lineup(f), `no fight ${f}`)
   })
   test(`${id}: every fight begins with what she brings, whatever part she has`, () => {
@@ -140,14 +140,15 @@ test('no offer of a short fight shows a card left lying at one of the last two, 
     for (const c of now) if (late.includes(c)) assert.ok(Object.keys(full.ROAD.cards).every((q) => full.ROAD.from?.[q] > 1 || full.ROAD.cards[q][0] !== full.ROAD.cards[c][0] || late.includes(q) || now.includes(q)), `run ${seed}: ${c} came again after ${late}, and there were others`)
   }) }
 })
-test('no captain waits twice on one way or abreast, in any act, and nobody comes again whom she has met; whoever is met an act later than his own comes in his later form', () => {
-  const later = full.ROAD.again, first = (id) => Object.keys(later).find((q) => later[q] === id) ?? id; let grown = 0
-  for (let seed = 1; seed <= 12; seed++) goes(R, R.start(seed), (v) => v.act === 2, dice(seed, 'faces'), (s) => {
+test('no captain waits twice on one way or abreast, in any act, and nobody comes again whom she has met; whoever is met an act later than his own comes in his later form, and on Hard, and only there, in the one he has there', () => {
+  const later = full.ROAD.again, harder = full.ROAD.harder, as = (forms, id) => Object.keys(forms).find((q) => forms[q] === id) ?? id, first = (id) => as(later, as(harder, id)); let grown = 0, sharper = 0; assert.ok(![0, 1, 2].some((n) => R.act(n).end.some((id) => harder[id])), 'nobody deals the one at an end in another form')
+  for (let seed = 1; seed <= 12; seed++) for (const hard of seed > 8 ? ['hard', 'regular'] : ['hard']) goes(R, R.start(seed, hard), (v) => v.act === 2, dice(seed, 'faces'), (s) => {
     if (s.at || s.place !== 'stop') return; const rows = s.chart.rows.map((row) => row.map((q) => q.kind === 'captain' && q.id)), met = s.log.map((q) => first(q.id)), alike = (l) => { const ids = l.filter(Boolean).map(first); assert.equal(new Set(ids).size, ids.length, `seed ${seed}, act ${s.act + 1}: ${ids}`) }
     rows.forEach(alike); for (const way of ways(s.chart)) alike(way.map((l, r) => rows[r][l])); assert.ok(!rows.flat().some((q) => q && met.includes(first(q))), `seed ${seed}, act ${s.act + 1}`)
-    for (const q of rows.flat().filter((q) => q && !R.act(s.act).captains.includes(q))) { assert.ok(!later[q], `${q} in act ${s.act + 1} as he was`); if (first(q) !== q) grown++ }
+    for (const { id } of s.chart.rows.flat().filter((q) => q.id)) { assert.ok(hard === 'hard' ? !harder[id] : as(harder, id) === id, `${id} on ${hard}`); if (as(harder, id) !== id) sharper++ } // captains and short fights
+    for (const q of rows.flat().filter((q) => q && !R.act(s.act).captains.includes(as(harder, q)))) { assert.ok(!later[q], `${q} in act ${s.act + 1} as he was`); if (first(q) !== q) grown++ }
   })
-  assert.ok(grown, 'in twelve runs nobody was met later than in his own act')
+  assert.ok(grown, 'in twelve runs nobody was met later than in his own act'); assert.ok(sharper || !Object.keys(harder).length, 'nobody came in the form for Hard')
 })
 test('a captain who is beaten leaves one card of three or none, uncommon, rare or refitted, and besides that his part, his yard crew, or neither; whoever has got away leaves steel and no choice', () => {
   const good = (c) => full.ROAD.cards[R.plain(c)][1] !== 'plain' || R.plain(c) !== c
