@@ -43,7 +43,7 @@ import { StatusRow } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { TAKES_CLICKS, TAKES_RIGHT_CLICK, TIP_OVER, TIP_SPARE, focusQuietly, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAKES_CLICKS, TAKES_RIGHT_CLICK, TIP_HOVER_MS, TIP_OVER, TIP_SPARE, focusQuietly, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { inputKind, useInputKind } from "../../../packages/shell/src/app/input.ts";
 import type { HandKey } from "../../../packages/shell/src/ui/hand/now.ts";
 import { HAND_KEYS, takeHandKeys } from "../../../packages/shell/src/ui/hand/now.ts";
@@ -1984,6 +1984,16 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const dragOver = drag === null ? null : drag.over !== null && drag.over.startsWith("e") ? Number(drag.over.slice(1)) : null;
   const heldKey = drag !== null ? previewKey(m.legal, drag.uid, dragOver) : previewKey(m.legal, m.aim, aimedOver);
   useEffect(() => props.send({ kind: "local", msg: { t: "over", on: playsOn, play: heldKey } }), [playsOn, heldKey]);
+  // As asked, 2026-12-24: a place the card in the air can't go to says why in one line once it is pointed at. No hover opens
+  // while a card is in the air, so it said so only where the card was let go.
+  const pointsAt = drag !== null ? dragOver : aimedOver, airAt = useRef(inAir);
+  airAt.current = inAir;
+  const cantGo = inAir === null || pointsAt === null ? null : staysOutOn(m, inAir.uid, DROP.thing(pointsAt));
+  useEffect(() => {
+    if (cantGo === null) return;
+    const rests = setTimeout(() => airAt.current !== null && saysWhyAt(cantGo, airAt.current.at ?? airAt.current), TIP_HOVER_MS);
+    return () => clearTimeout(rests);
+  }, [cantGo, pointsAt]);
   if (o === null || enc === null || l === null) return null;
   const v = m.view?.encounter ?? null;
   const dealt = v !== null;
