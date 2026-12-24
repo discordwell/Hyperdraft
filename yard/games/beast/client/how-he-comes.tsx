@@ -9,12 +9,11 @@ import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { WAYS } from "../content/act3/ways.ts";
-import { caseDataOf } from "../mechanics/cage/data.ts";
 import type { GateWay } from "../mechanics/types.ts";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { look } from "./art.tsx";
-import { bagOf } from "./bag.tsx";
 import { lastActOf, lastCaseOf } from "./behind.ts";
+import { comesTip, wayIn } from "./boss-says.ts";
 import { corners, underCorners } from "./corners.ts";
 import { layerOf } from "./grid.tsx";
 import type { PlanGeometry } from "./plan-lies.ts";
@@ -55,13 +54,7 @@ export function lastRooms(map: MapFacts): readonly MapStopFacts[] {
 /** How the Doorman comes at this run's last fight, or null in a game where he does not. */
 export function wayOf(o: BeastObs): GateWay | null {
   const g = gameAt(o), last = lastCaseOf(g, o, lastActOf(g));
-  return last === undefined ? null : (caseDataOf(g, last.id).gate?.comes ?? null);
-}
-
-/** What he says of himself when pointed at. */
-export function comesTip(o: BeastObs, way: GateWay): { readonly title: string; readonly line: string } {
-  const bag = bagOf(o);
-  return { title: "Your last fight: the Doorman", line: `${WAYS[way].says}${bag === null ? "" : ` He lets ${bag.free} cards in free, and each one over makes every hit of his 1 harder.`}` };
+  return wayIn(g, last);
 }
 
 // ---- what stands in his door --------------------------------------------------------------------------------------------
@@ -151,11 +144,11 @@ export function DoormanComes(props: { readonly way: GateWay; readonly w: number;
 /** Him on a map, at `at`; nothing in a game where he does not stand at the end. */
 export function HowHeComes(props: { readonly o: BeastObs; readonly at: Rect | null }) {
   const way = wayOf(props.o);
-  const tip = useTip(way === null ? { title: "", line: "" } : comesTip(props.o, way), { focusable: false, page: foePage(BOSSES_LATER.enemies.doorman) });
+  const tip = useTip(way === null ? { title: "", line: "" } : comesTip(gameAt(props.o), way), { focusable: false, page: foePage(BOSSES_LATER.enemies.doorman) });
   if (way === null || props.at === null) return null;
   const { x, y, w, h } = props.at;
   return (
-    <div {...tip} role="img" aria-label={`${comesTip(props.o, way).title}. ${WAYS[way].says}`} data-region="how-he-comes" data-comes={way} style={{ position: "absolute", left: x, top: y, width: w, height: h }}>
+    <div {...tip} role="img" aria-label={`${comesTip(gameAt(props.o), way).title}. ${WAYS[way].says}`} data-region="how-he-comes" data-comes={way} style={{ position: "absolute", left: x, top: y, width: w, height: h }}>
       <DoormanComes way={way} w={w} h={h} />
     </div>
   );
