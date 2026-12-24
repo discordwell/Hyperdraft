@@ -38,7 +38,7 @@ const GAMES: readonly CardGame[] = [
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
     news: { said: 'You see the cards that are destroyed face-down', at: '2026-12-24T04:42:48Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
-    news: { said: 'The last blow of a match is seen close', at: '2026-12-24T06:54:24Z' } },
+    news: { said: 'The Builder holds up better against monsters', at: '2026-12-24T10:40:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
     news: { said: 'See how many cats yours beats', at: '2026-12-24T02:35:26Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
