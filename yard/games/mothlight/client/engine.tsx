@@ -6,7 +6,7 @@ import type { ActionKey, Engine, FigureId, Legal, Log, ShellState, Variant } fro
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
 import type { Lantern } from "../mechanics/wick.ts";
-import { lanternOf } from "../mechanics/wick.ts";
+import { lanternOf, wickOf } from "../mechanics/wick.ts";
 import type { Locks } from "./locks.tsx";
 import type { PlayedCard } from "./flight.tsx";
 import type { Flares, Gust } from "./line.ts";
@@ -107,6 +107,9 @@ function named(obs: MothObs, key: string): string {
   return key.startsWith("endTurn") ? "End turn" : key === "offDuty:study" ? "Practise" : spoken;
 }
 
+/** The lantern as it is now: in a fight a card may have put it out (Blow Out the Lamp), and the run hears of it at its end. */
+const litNow = (state: GameState, { screen }: Observation): Lantern => ({ ...lanternOf(state.run), ...(screen.view === "encounter" ? { lit: wickOf(screen)?.lit ?? 0 } : {}) });
+
 export const engine: Engine<Shape> = {
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : knownVariant(game, variant) === null ? null : contentHash(gameForRun(game, { tuning: variant }).content)),
@@ -119,7 +122,7 @@ export const engine: Engine<Shape> = {
   observe: (state) => {
     const obs = observe(played(state), state);
     const owned = obs.run.deck.filter((c) => state.run.deck[c.uid]!.lifetime !== "encounter");
-    return readFrom({ ...obs, owned, lantern: lanternOf(state.run), road: roadView(played(state), state), turnEnd: turnEndOf(state) }, state);
+    return readFrom({ ...obs, owned, lantern: litNow(state, obs), road: roadView(played(state), state), turnEnd: turnEndOf(state) }, state);
   },
   legal: (obs) => obs.legal.flatMap((l) => (l.action.t === "endTurn" && l.action.payload !== "" ? [] : [{ key: l.key as string as ActionKey, action: l.action }])),
   step: (state, key) => {

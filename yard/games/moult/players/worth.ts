@@ -19,7 +19,7 @@ export type Rates = { d: number; h: number; b: number; e: number };
 const USUAL: Readonly<Record<string, number>> = {
   holds: 35, room: 14, shedNow: 8, shedLast: 15, shedMost: 22, shedFight: 45, dropped: 13, droppedFives: 2.4, droppedHalfAgain: 20, stretch: 1.3, stretchFar: 2.2, knocked: 9, knockedAll: 13, halfWorn: 7,
   moultsNow: 0.5, moults: 2.5, moulted: 0.4, limbsLost: 1, limbsLeft: 3, limbsFight: 5, already: 0.5, cast: 14, castTens: 1.2, castHalf: 7, standing: 11, anyCast: 0.8, soft: 0.35, shelled: 0.65,
-  slips: 0.3, grips: 0.7, coming: 13, hitsComing: 2, aimCracked: 0.4, numb: 0.5, came: 10, block: 14, blow: 11, blows: 13, playedThisTurn: 2, energy: 1.2, inHand: 3, exhausted: 2, turn: 3, enemies: 1.6,
+  slips: 0.3, grips: 0.7, coming: 13, hitsComing: 2, aimCracked: 0.4, aimNext: 6, numb: 0.5, came: 10, block: 14, blow: 11, blows: 13, playedThisTurn: 2, energy: 1.2, inHand: 3, exhausted: 2, turn: 3, enemies: 1.6,
 };
 /** Of a turn, how often a lasting card's answer comes. */
 const OFTEN: Readonly<Record<string, number>> = {
@@ -27,7 +27,7 @@ const OFTEN: Readonly<Record<string, number>> = {
 };
 /** What a rule of hers that holds is worth a turn, in energy; -: it costs her. */
 const RULES: Readonly<Record<string, number>> = {
-  moults: 0.7, freeMoult: 0.6, strained: -0.2, rate: 1.2, keeps: 0.6, holds: 0.1, noShell: 0, riveted: 0, dear: 0, barely: 0, unhealed: -0.1, worse: 0.1, often: 0.3, firstFree: 0.5, per: 0.5, softCheap: 0.8, softHurt: -0.6, softFree: 0.4, nest: 0.5, nestKnocked: 0.4, milk: 0.3, oil: 0.5, spare: 0.3, wedge: 0.1, stout: 0.3, unsmelt: 0.5,
+  moults: 0.7, freeMoult: 0.6, strained: -0.2, rate: 1.2, keeps: 0.6, holds: 0.1, noShell: 0, riveted: 0, dear: 0, barely: 0, unhealed: -0.1, worse: 0.1, often: 0.3, firstFree: 0.5, per: 0.5, softCheap: 0.8, softHurt: -0.6, softFree: 0.4, nest: 0.5, nestKnocked: 0.4, milk: 0.3, oil: 0.5, spare: 0.3, wedge: 0.1, stout: 0.3, unsmelt: 0.5, sets: 0.25,
 };
 
 type N = { readonly n: number; readonly m: number };
