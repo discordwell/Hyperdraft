@@ -4,7 +4,7 @@
 
 import { type CardInDeck, type Dice, type FightAct, type FightDoor, die, loose, newDice, some } from "../../../packages/run/src/index.ts";
 import { words } from "../content/words.ts";
-import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, across, add, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heldBy, inIt, isThing, leave, levels, loadOf, lowest, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, slope, strengthOf, strike, tell, timesFrom, turnOver, wantIn } from "./beam.ts";
+import { type Body, type Count, ENDS, type End, type Fight, type Just, type Log, MID, PLACES, START, type Shown, type Stay, TOP, across, add, back, canNow, clone, comeOver, crack, doNow, dropIn, furtherNow, go, health, heldBy, inIt, isThing, leave, levels, loadOf, lowest, mirror, mount, onIt, over, people, plan, prop, pull, put, rewind, signOf, sing, slope, strengthOf, strike, tell, timesFrom, turnOver, wantIn, ride, X, lit } from "./beam.ts";
 import { CARDS, PLAYED, type Per, type Piano, type Which } from "./cards.ts";
 import { CAGE, KINDS, LATER, TRIPS, laterOn } from "./foes.ts";
 
@@ -291,6 +291,18 @@ function fills(f: Fight): number {
   let v = 70 * lift.gone;
   if (!lift.here) return v + 8;
   const could = f.who.reduce((n, w) => n + (w.inside === undefined && (w.place >= 0 || w.side === 1) ? w.weight : 0.5 * w.weight), 0);
+  if (X.eye > 0) {
+    // What the rungs of her end will say as the next turn begins: whether one pull fills it.
+    let best = 0;
+    const n = clone(f); fresh(n);
+    for (let to = START - 1; to >= 1; to--) {
+      const g = clone(n);
+      pull(g, 1, to, null);
+      const near = g.lift!.gone > lift.gone ? 1 : 0.5 * Math.max(0, 1 - Math.abs(signOf(f) - lit(g)) / 4);
+      best = Math.max(best, near);
+    }
+    return v + X.eye * best + 2 * Math.min(signOf(f), could) - X.want * people(f).reduce((n, w) => n + w.want, 0);
+  }
   v += 7 * Math.min(signOf(f), could);
   for (const w of people(f)) v += Math.min(4, w.want * 0.06);
   return v;
@@ -316,7 +328,7 @@ export const door: FightDoor<Fight> = {
       draw: some(die(dice, "draw"), deck.map((c) => c.uid), Infinity), hand: [], gone: [],
     };
     const first = die(dice, "sides")() < 0.5 ? 1 : 0, mine = own as { readonly late?: boolean; readonly floor?: number } | undefined, more = f.cage !== undefined ? wantIn(f) : rules.foeHits * wants(mine?.floor ?? 0);
-    foes.filter((id) => KINDS[id]!.way !== "lift").forEach((id, i) => add(f, id, ((first + i) % 2) as End, Math.round(KINDS[id]!.want * (foes.includes("lift") ? 1 : more))));
+    foes.filter((id) => KINDS[id]!.way !== "lift").forEach((id, i) => add(f, id, ((first + i) % 2) as End, Math.round(KINDS[id]!.want * (foes.includes("lift") ? X.wantx[rules.foeHits < 1 ? 1 : 0]! : more))));
     // After noon everybody is home: one more of them on every floor.
     if (mine?.late === true) add(f, some(die(dice, "late"), ["boy", "aunt", "sitter"], 1)[0]!, first === 0 ? 1 : 0, Math.round(40 * more));
     // Everybody is on it already, each at his own end: there is something to do in the first turn.
@@ -356,6 +368,7 @@ export const door: FightDoor<Fight> = {
       // One that moves nobody is not counted: he pulls on.
       if (pull(f, does.end, does.to, log)) f.tips--;
     } else play(f, does.uid, does.aim, log);
+    if (X.wait) ride(f, log);
     if (log.length === 0) log.push({ fight: clone(f), ev: { t: "stay" }, ms: 160 });
     return { state: f, events: log.map((m) => ({ ...m, fight: see(m.fight) })), reveals: f.hand.length > was.hand.length - ("uid" in does ? 1 : 0) };
   },
@@ -386,7 +399,7 @@ export const door: FightDoor<Fight> = {
     const reads = readers(f);
     for (const c of Object.keys(reads) as Count[]) v += AHEAD * reads[c] * f.made[c];
     // What pays by the numbers over heads is worth as much as there is left of them, and nothing by the lift, where only weight counts.
-    const left = f.lift !== null ? 0 : f.cage !== undefined ? 0.6 : Math.min(1, [...f.who, ...f.waits].reduce((n, w) => n + w.want, 0) / 220);
+    const left = f.lift !== null ? X.tune : f.cage !== undefined ? 0.6 : Math.min(1, [...f.who, ...f.waits].reduce((n, w) => n + w.want, 0) / 220);
     return v + (Object.keys(EACH) as Stay[]).reduce((n, what) => n + EACH[what] * f.stay[what] * (what === "straps" || what === "round" ? 1 : left), 0);
   },
   guess: (f, seed) => ({ ...clone(f), dice: newDice(seed), draw: some(loose(seed), f.draw, Infinity) }),

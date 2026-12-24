@@ -9,6 +9,7 @@ import type { Group } from "../../../packages/run/src/index.ts";
  * it slopes more than 4 (beam.ts `CLINGS`). `sleep`: goes to the middle and sleeps there, a wall: whoever runs into him takes from him and does not wake him. `lift`: it is no body on the
  * board, it stands at her end, and is fought in one of two ways (beam.ts `Lift`, `Cage`).
  */
+const ENV = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 export type Way = "settle" | "put" | "play" | "jump" | "tug" | "rope" | "sleep" | "lift" | "none";
 export type Kind = {
   readonly name: string;
@@ -54,7 +55,7 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   party: { act: 1, rank: "hard", foes: ["sailor", "sitter", "aunt"] }, // 5.8, 23.1 (8% won)
   meeting: { act: 1, rank: "hard", foes: ["boy", "boy", "widow"] }, // 5.3, 22.6 (15% won)
   // The lift, one way or the other: a run meets one of the two.
-  lift: { act: 1, rank: "boss", foes: ["lift", "sitter", "boy"] }, // 3.1, 3.1
+  lift: { act: 1, rank: "boss", foes: ["lift", ...(ENV["FOES"]?.split(".") ?? ["sitter", "boy"])] }, // 3.1, 3.1
   step: { act: 1, rank: "boss", foes: ["cage", "sitter", "boy", "widow"] },
 };
 
@@ -77,7 +78,7 @@ export type Trip = { readonly takes: number; readonly lets: readonly string[]; r
  * Whoever comes with it is too light to fill it: it takes one more who got out, a man who has sat long enough, or crates. So one lets them come, and
  * carries them, or throws what there is at once with something heavy behind it.
  */
-export const TRIPS: readonly Trip[] = [
+export const TRIPS: readonly Trip[] = ENV["TRIPS"] !== undefined ? ENV["TRIPS"].split("/").map((t) => ((p) => ({ takes: Number(p[0]), lets: p[1]!.split("."), then: p[2]!.split(".") }))(t.split(":"))) : [
   { takes: 9, lets: ["sitter", "boy"], then: ["widow", "boy"] },
   { takes: 10, lets: ["boy", "aunt", "aunt"], then: ["keeper", "sitter"] },
   { takes: 10, lets: ["widow", "keeper", "boy"], then: ["aunt", "sitter"] },
@@ -89,8 +90,8 @@ export const TRIPS: readonly Trip[] = [
  */
 export const CAGE = { stops: [2, 4, 3, 1, 5, 4], squares: 24, then: ["aunt", "widow", "sitter", "boy", "widow"], want: 3.5 } as const;
 /** After so many turns each time one more gets out: on Hard, and on Regular. With one every second turn, two trips of 8 and 18 squares both ways cost a thinking player half a rung in two turns, and a stranger said the end fell flat (12-24; ~ 1.6 and 2.7 rungs in four to five turns now). */
-export const RISES = { hard: 1, regular: 2 } as const;
+export const RISES = { hard: Number(ENV["RH"] ?? 1), regular: Number(ENV["RR"] ?? 2) };
 /** And that in words. */
 export const everySo = (turns: number): string => (turns === 1 ? "Every turn" : `Every ${turns} turns`);
 /** So many of them it lets out at most. */
-export const MOST = 5;
+export const MOST = Number(ENV["MOST"] ?? 5);
