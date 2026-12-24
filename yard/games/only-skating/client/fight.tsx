@@ -517,7 +517,7 @@ export function lineChips(v: LineView, o: SkateObs, wiped: Wiped = []): LineChip
       gone[k] -= n;
       return n === 0 ? [] : [[k, n]];
     }));
-    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, off, ...(c.into === undefined ? {} : { into: c.into }), put: c.put, ...lies(smallCard(held)), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(closes === 0 ? {} : { closes: { n: v.closing.next, by: closes } }), ...(fx.some((x) => x.on === "ride") ? { rides: true as const } : {}), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }), ...(goes?.uid === c.uid && !c.plain ? { loses: goes.loses } : {}), ...(wiped.includes(c.uid) && !v.cards.slice(i + 1).some((x) => x.uid === c.uid) ? { wiped: true as const } : {}) };
+    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, off, ...(c.into === undefined ? {} : { into: c.into }), put: c.put, ...lies(smallCard(held)), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(closes === 0 ? {} : { closes: { n: v.times.parts.find((p) => p.what === "closing")?.n ?? 0, by: closes } }), ...(fx.some((x) => x.on === "ride") ? { rides: true as const } : {}), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }), ...(goes?.uid === c.uid && !c.plain ? { loses: goes.loses } : {}), ...(wiped.includes(c.uid) && !v.cards.slice(i + 1).some((x) => x.uid === c.uid) ? { wiped: true as const } : {}) };
   });
 }
 
@@ -538,7 +538,7 @@ export function laidChips(v: LineView, o: SkateObs, wiped: Wiped, then: Numbers[
   const lights = (c: LineChip, was: LineChip): LineChip => ({ ...c, ...(lit(c, was) ? { lit: true as const } : {}), ...(c.points < was.points ? { had: was.points } : {}) });
   if (then === null || then.cards === UNSURE) return round || back.size > 0 ? now.map((c) => lights(c, c)) : now;
   const known = then.cards.flatMap((c) => (c === UNSURE ? [] : [c])), bar = KINDS.some((k) => then.bar[k] === UNSURE) ? v.bar : (then.bar as Bar);
-  const chips = lineChips({ ...v, cards: known, bar, closing: { ...v.closing, next: then.closing === UNSURE ? v.closing.next : then.closing } }, o), laid: LineChip[] = [];
+  const chips = lineChips({ ...v, cards: known, bar, times: { ...v.times, parts: then.parts === UNSURE ? v.times.parts : then.parts } }, o), laid: LineChip[] = [];
   let next = 0;
   for (const c of now) laid.push(chips[next]?.uid === c.uid ? lights(chips[next++]!, c) : { ...c, goes: true });
   const unknown = then.cards.length - known.length;

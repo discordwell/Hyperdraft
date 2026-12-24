@@ -29,15 +29,16 @@ import { partDid } from "./parts.ts";
 import { lapEnds, lapRides } from "./ride.ts";
 import { KIND_WORD } from "./say.ts";
 import { spotDrawn, spotJoined, spotMinds, spotNumbers, spotPlayed, spotStops } from "./spots.ts";
-import { playCounts, shareNext, shareNow, worn, wornBar, wornOps } from "./stale.ts";
+import { playCounts, shareNext, shareNow, worn, wornBar, wornOps, wornStep } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
 import { numberWord, trickOpWords } from "./words.ts";
 
 const PLAYER = { unit: "player" } as const;
 
-/** What a reader pays now at a tier: its step times its count (`effects.ts` `COUNTS`), rounded down (Lean On It: half the Block of the grind tricks in the line). */
-export function readerPays(es: EncSim, s: LineState, by: CardUid, r: Reader, tier: number): number {
-  const pays = Math.floor(r.per[tier > 0 ? 1 : 0] * COUNTS[r.count].read(atNow(es, s, by)) + 1e-9);
+/** What a reader pays now at a tier: its step times its count (`effects.ts` `COUNTS`), rounded down, at this share of itself (stale.ts `wornStep`). */
+export function readerPays(es: EncSim, s: LineState, by: CardUid, r: Reader, tier: number, share: number): number {
+  const per = r.per[tier > 0 ? 1 : 0], n = COUNTS[r.count].read(atNow(es, s, by));
+  const pays = per > 1 ? wornStep(per, share) * n : worn(Math.floor(per * n + 1e-9), share);
   const at = dataOf(es, by);
   return r.pays === "block" ? pays : pays * countsTimes(es.game, at !== null && barSize(symbolsHere(es, s, at.d, tier)) > 0);
 }
@@ -88,7 +89,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, share: number, 
   points += nose + cracked + heavy + local + (s.notches[uid] ?? 0) + (s.honed?.[uid] ?? 0);
   let read = 0;
   if (d.reader !== undefined) {
-    const pays = worn(readerPays(es, s, uid, d.reader, tier), share);
+    const pays = readerPays(es, s, uid, d.reader, tier, share);
     if (d.reader.pays === "block") addBlock(es, PLAYER, pays);
     else read = pays;
   }
@@ -377,7 +378,7 @@ export function readerNow(es: EncSim, s: LineState, card: CardUid): AmountNow | 
   }
   const at = dataOf(es, card);
   const share = es.run.deck[card] === undefined ? 1 : shareNext(es, s, card);
-  if (at?.d.reader !== undefined) return { n: worn(readerPays(es, s, card, at.d.reader, at.tier), share), after: countSaid(at.d.reader.count) };
+  if (at?.d.reader !== undefined) return { n: readerPays(es, s, card, at.d.reader, at.tier, share), after: countSaid(at.d.reader.count) };
   const face = es.run.deck[card] === undefined ? null : faceOf(es.game, es.run, card);
   const block = (face?.effect ?? []).reduce((n, op) => n + (op.op === "block" && typeof op.amount === "number" ? worn(op.amount, share) : 0), 0);
   const print = at === null ? emptyBar() : wornBar(printOf(es, s, at.d, at.tier), share);

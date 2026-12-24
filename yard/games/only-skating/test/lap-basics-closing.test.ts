@@ -189,8 +189,14 @@ describe("Any Second Now", () => {
     const landed = plantHand(game, played(["kickflip", "stomp"]), ["any_second_now"], 3);
     expect(handText(landed, "any_second_now")).toContain("(0 now)");
     expect(part_(cast(landed, "any_second_now").state, "closing")).toBe(0);
-    const roped = at(["any_second_now"], { parts: ["velvet_rope"] });
-    expect(handText(roped, "any_second_now")).toContain("(0 now)");
-    expect(part_(cast(roped, "any_second_now").state, "closing")).toBe(0);
+  });
+
+  // Regression: under the Velvet Rope it said "(0 now)" and added nothing before the first ride, while a lap in that moment met a hit of 2.
+  it("counts the hit they would close in with, whatever keeps it off her on her first ride", () => {
+    const s = played(["any_second_now", "ollie_180"], { parts: ["velvet_rope"] });
+    expect(part_(s, "closing")).toBe(2);
+    expect(handText(at(["any_second_now"], { parts: ["velvet_rope"] }), "any_second_now")).toContain("(2 now)");
+    expect(hp(ride(edit(game, s, (es) => void (es.enc.player.block = 0))))).toBe(hp(s));
+    expect(part_(ride(s), "closing")).toBe(4);
   });
 });

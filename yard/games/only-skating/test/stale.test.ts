@@ -10,10 +10,12 @@ import { game as pack } from "../content/index.ts";
 import { PONY_TIMES } from "../mechanics/line/boards.ts";
 import { POOL } from "../mechanics/line/cards.ts";
 import { glanceOf } from "../mechanics/line/glance.ts";
-import { PRINTED } from "../mechanics/line/data.ts";
+import { PRINTED, cardFxOf } from "../mechanics/line/data.ts";
+import { clauseWords } from "../mechanics/line/effects.ts";
 import { lineObserve } from "../mechanics/line/observe.ts";
+import { wornFx } from "../mechanics/line/stale.ts";
 import { SPENT } from "../mechanics/line/words.ts";
-import { edit, endTurn, fightOf, lineIn, play, read } from "./helpers/fight.ts";
+import { edit, endTurn, fightOf, flat, lineIn, play, read } from "./helpers/fight.ts";
 import type { LineView } from "../mechanics/types.ts";
 import { LoopFinder } from "../../../packages/sim/src/index.ts";
 import { testFight, withTestFoes } from "./helpers/foes.ts";
@@ -87,7 +89,7 @@ describe("the same trick again in one line", () => {
     };
     const said = (k: CardKey): readonly string[] => times(at([k]), k, 3).map((s) => text(s, k));
     expect(said("scout")).toEqual(["Draw 1 card.", "Draw 1 card.", SPENT]);
-    expect(said("manual").slice(0, 2)).toEqual([expect.stringContaining("Draw half a card for each kind"), expect.stringContaining("Draw a quarter of a card for each kind")]);
+    expect(said("manual").slice(0, 2)).toEqual([expect.stringContaining("Draw 1 card for every 2 kinds"), expect.stringContaining("Draw 1 card for every 4 kinds")]);
     expect(said("mixtape").map((x) => [/draw/i.test(x), /energy/.test(x)])).toEqual([[true, true], [false, false], [false, false]]);
     const icons = (k: CardKey, worn: number): readonly number[] => {
       const { draw, energy } = glanceOf(game, game.content.cards[cardId(k)]!, 0, { ...PRINTED, worn: { 1: worn } }, 1);
@@ -318,6 +320,16 @@ describe("a turn that only goes on", () => {
       }
     }
   });
+});
+
+// Regression: a stale Handrail said "gain 2.5 Block", and gave 5 for two rides' worth.
+it("says no half of a number, whatever the share, and gives what it says", () => {
+  const halves = CARD_KEYS.flatMap((k) => [0, 1].flatMap((tier) => (cardFxOf(game.content.cards[cardId(k)]!) === null ? [] : [0.5, 0.25].flatMap((share) => wornFx(cardFxOf(game.content.cards[cardId(k)]!)!.fx, share)[tier]!.map((c) => clauseWords(c, false)).filter((t) => /\d\.\d/.test(t)).map((t) => `${k}: ${t}`)))));
+  expect(halves).toEqual([]);
+  const s = edit(game, again(again(at(["handrail"], ["handrail"]), "handrail"), "handrail"), (es) => void (es.enc.player.block = 0));
+  const given = flat(endTurn(game, s, "ride").events as never).flatMap((e) => (e.e === "block" && e.unit.unit === "player" && e.delta > 0 ? [e.delta] : []));
+  const says = [1, 0.5].map((share) => Number(/gain (\d+) Block/i.exec(clauseWords(wornFx(cardFxOf(game.content.cards[cardId("handrail")]!)!.fx, share)[1]![0]!, false))![1]));
+  expect(given.slice(0, 2)).toEqual(says.map((n) => n * line(s).bar.grind));
 });
 
 describe("a line that goes on for ever", () => {
