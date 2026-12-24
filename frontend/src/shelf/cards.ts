@@ -26,7 +26,7 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'A creature’s card feeds whoever you drop it on', at: '2026-12-24T16:37:25Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Mark all the cards you discard, then press once', at: '2026-12-24T17:12:35Z' } },
+    news: { said: 'Point at a deck to see the five cards that make it', at: '2026-12-24T17:37:16Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire. Burn one of your cards each turn: the burned ones pay for those you play.',
     news: { said: 'Fire burns behind the window of the deck you choose', at: '2026-12-24T17:34:17Z' } },
@@ -48,7 +48,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'The curtain of the door opens onto the table', at: '2026-12-24T17:27:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'The wiki lists your robots, theirs and the yard', at: '2026-12-24T16:51:38Z' } },
+    news: { said: 'Swarm Surge wakes your whole side at once', at: '2026-12-24T17:38:53Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
     news: { said: 'At the end you see what their envelopes held', at: '2026-12-24T15:41:28Z' } },
 ];

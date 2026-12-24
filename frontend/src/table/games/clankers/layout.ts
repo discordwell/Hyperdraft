@@ -34,6 +34,10 @@ export function hallFor(width: number, height: number): Hall {
 /** Yours stand right of the middle, theirs left. */
 export const across = (hall: Hall, who: Who, d: number): number => hall.mid + (who === 'you' ? 1 : -1) * d;
 
+/** So far from the edge of the hall every number stays (a phone's right edge cut two of them; critic-13b, 2026-12-24). In a crowd, whose
+ * numbers are small, less: it needs the floor. */
+export const EDGE = 8;
+
 export interface Spot {
   x: number;
   /** Its feet. */
@@ -409,7 +413,7 @@ function seen(hall: Hall, board: Clankers, places: Map<string, Spot>): Map<strin
   const all = [...places].flatMap(([id, spot]) => {
     const card = board.cards[id];
     if (!card) return [];
-    const figure = sizeOf(card, spot).w / 2, reach = Math.min(hall.w / 2, Math.max((spot.spread + 1.13) * spot.r, hall.phone ? Math.min(figure + 1, hall.w / 2 - Math.abs(spot.x - hall.w / 2) + Math.min(5, spot.r / 2)) : 0));
+    const figure = sizeOf(card, spot).w / 2, reach = Math.min(hall.w / 2, Math.max((spot.spread + 1.13) * spot.r + Math.max(1, Math.min(EDGE, (spot.r - 12) * 3)), hall.phone ? Math.min(figure + 1, hall.w / 2 - Math.abs(spot.x - hall.w / 2) + Math.min(5, spot.r / 2)) : 0));
     const x = Math.max(reach, Math.min(hall.w - reach, spot.x)), wide = Math.min(spot.wide, 2 * (Math.min(x, hall.w - x) - (hall.phone ? 1 : 4))), { w, h } = sizeOf(card, { h: spot.h, wide }); // it steps in a little, and what still sticks out is drawn smaller
     return [{ id, w, h, spot: { ...spot, x, wide } }];
   });
