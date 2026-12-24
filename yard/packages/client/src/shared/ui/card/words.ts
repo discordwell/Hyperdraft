@@ -44,8 +44,11 @@ export function cardWords(f: CardFaceView, now?: CardNow) {
   return { title: cardName(f), line: [ruleOf(f), cardLine(f)].filter((x) => x !== "").join(" "), page: `c:${f.card}`, card: f, ...(marks.length === 0 ? {} : { marks }) };
 }
 
+/** Whether its mark is a miss to be explained: one that hits the whole room instead says so itself (Drunk and Disorderly). */
+export const doesMiss = (miss: HandCardView["miss"]): boolean => miss !== null && miss !== "sweeps";
+
 /** The marks on a hand card's face. */
-export const cardNow = (f: CardView | HandCardView, paired: boolean): CardNow => ("playable" in f ? { miss: f.miss !== null, dead: f.deadSymbols.length > 0, refused: f.refused, paired } : { miss: false, dead: false, refused: false, paired });
+export const cardNow = (f: CardView | HandCardView, paired: boolean): CardNow => ("playable" in f ? { miss: doesMiss(f.miss), dead: f.deadSymbols.length > 0, refused: f.refused, paired } : { miss: false, dead: false, refused: false, paired });
 
 /** The face of a hand card while it is aimed at somebody: its numbers as they land on him (core `HandCardView.against`). */
 export function aimedFace(f: CardView | HandCardView | null, target: number | null): CardView | HandCardView | null {

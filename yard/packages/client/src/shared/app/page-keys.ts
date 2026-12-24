@@ -53,6 +53,12 @@ export function pageKey(e: KeyboardEvent, store: Store): void {
     e.preventDefault();
     return;
   }
+  // Z on every page between two cases, while a page is still telling what he takes back and over the pictures that came of it too; a fight has its own (encounter/keys.ts).
+  if (e.key.toLowerCase() === "z" && s.drawer === null && undoThere(s)) {
+    store.undo();
+    e.preventDefault();
+    return;
+  }
   // A cutscene (rule 186, the notebook's): any key goes on, Esc ends it. The seam's heal and act card: any key goes on.
   if (s.cutscene !== null && s.drawer === null) {
     store.advanceCutscene(e.key === "Escape");
@@ -61,12 +67,6 @@ export function pageKey(e: KeyboardEvent, store: Store): void {
   }
   if (s.seam !== null && s.drawer === null && (s.seam.phase === "heal" || s.seam.phase === "act")) {
     store.advanceSeam();
-    e.preventDefault();
-    return;
-  }
-  // Z on every page between two cases, while a page is still telling what he takes back too; a fight has its own (encounter/keys.ts).
-  if (e.key.toLowerCase() === "z" && s.drawer === null && undoThere(s)) {
-    store.undo();
     e.preventDefault();
     return;
   }

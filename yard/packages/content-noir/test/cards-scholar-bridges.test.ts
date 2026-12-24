@@ -532,6 +532,15 @@ describe("bridges, the doubled pool", () => {
       expect([hp(thrown, 2), enc(thrown).pending, enc(thrown).turnState.torn]).toEqual([200 - 38, null, undefined]);
     });
 
+    it("says in the hand what it deals and what each symbol adds as they would land, Exposed counted", () => {
+      const s = edit(built(false), (c) => {
+        enc(c).enemies = enc(c).enemies.filter((e) => e.uid === 2);
+        enc(c).enemies[0]!.statuses.exposed = 2;
+      });
+      const screen = observe(G, s).screen;
+      expect(screen.view === "encounter" && screen.hand[0]!.text).toContain("Deal 12 damage, plus 15 for each");
+    });
+
     it("asks nothing with nothing on the open steps, or where it will miss", () => {
       expect(hp(play(G, begin(["the_murder_weapon"], { case: "sb_two" }), 1, 2), 2)).toBe(192);
       const s = play(G, edit(built(false), (c) => void (enc(c).piles.hand[0]!.miss = true)), 1, 2);
@@ -541,6 +550,15 @@ describe("bridges, the doubled pool", () => {
     it("upgraded, what it took goes back where it came off when it puts him down, and only then", () => {
       const blow = (up: boolean, him: number) => placed(done(tear(tear(play(G, built(up), 1, him), "left"), "right")).state);
       expect([blow(false, 1), blow(true, 1), blow(true, 2)]).toEqual([[1, 0], [2, 1], [1, 0]]);
+    });
+
+    // Regression (a player, 2026-12-24): Double Shift's second blow counted the first one's symbols too, and with nobody left to hit put them back a second time.
+    it("done twice, each blow counts and gives back its own symbols alone, and with nobody left to hit takes none", () => {
+      const twice = (up: boolean) => edit(built(up), (c) => void (enc(c).turnState.nextPlayTwice = true));
+      const first = done(tear(play(G, twice(false), 1, 2), "left"));
+      expect(hits(done(tear(first.state, "left")).events)).toEqual([18]);
+      const gone = done(tear(play(G, twice(true), 1, 1), "left")).state;
+      expect([enc(gone).pending, placed(gone)]).toEqual([null, [2, 1]]);
     });
   });
 

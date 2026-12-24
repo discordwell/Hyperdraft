@@ -2,6 +2,7 @@
 // beside him, and looks at what is pointed at. He is the body the fights are fought with (pip.ts).
 
 import * as THREE from "three";
+import { takesUp } from "../held.ts";
 import { makePip } from "../pip.ts";
 import type { Making } from "./shop.ts";
 import { lampsIn } from "./shop.ts";
@@ -22,6 +23,7 @@ export function pipAboard({ she, light, lamps, onFrame }: Making): void {
     edged(o.material as THREE.Material, light, j.wings.some((w) => w.children[0] === o) ? 0.5 : 0);
     if (o.material instanceof THREE.MeshStandardMaterial) lampsIn(o.material, lamps);
   });
+  const looks = takesUp(pip, () => {});
   root.position.set(...on(SEAT.x, SEAT.y, SEAT.z));
   root.rotation.y = turn;
   root.scale.setScalar(SEAT.size);
@@ -29,6 +31,7 @@ export function pipAboard({ she, light, lamps, onFrame }: Making): void {
   const now = { yaw: 0, nod: 0, last: -9 }, home = root.position.clone(), way = new THREE.Vector3();
   onFrame(({ time, guest, doing, gaze, keen, keeper: { tips, shakes } }) => {
     root.visible = guest !== null && guest.shown > 0.01;
+    looks();
     if (guest === null) return;
     const dt = abs(time - now.last), eased = dt > 0.5 ? 1 : 1 - exp(-8 * dt), breath = sin(time * 1.6), low = guest.worn * 0.16, air = 1 - ramp(doing.comes, 0.72, 1), hop = max(0, sin(tips * PI)), up = max(hop, air), beat = sin(time * 24) * up;
     now.last = time;

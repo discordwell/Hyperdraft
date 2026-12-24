@@ -27,6 +27,7 @@ import { stageReach, stageStands } from "./reach.ts";
 import { stageResolution } from "./resolution.ts";
 import { motionLevel } from "./level.ts";
 import type { StageScene } from "./scene.ts";
+import { unmade } from "./unmade.ts";
 
 /** What the director reads from the game: the poses of §8.2 and whether an act is an attack. */
 export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
@@ -144,6 +145,10 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       const stops = [store.timeline.subscribe((d) => a.onCue(d)), store.timeline.onDrop(() => a.anew())];
       unsubscribe = () => stops.forEach((stop) => stop());
       void a.ready().then(() => !cancelled && stageStands(store).set(true));
+    }).catch((e: unknown) => {
+      // Built and then unable to stand its first scene: the plain picture is better than an empty canvas.
+      unmade("stage for the fight", e);
+      if (!cancelled) setFailed(true);
     });
     return () => {
       cancelled = true;

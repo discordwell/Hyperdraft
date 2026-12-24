@@ -202,6 +202,35 @@ export const HUB_CSS = `
 .map-sheet[data-drawer="going"] { animation: map-goes calc(110ms * var(--pace)) var(--ease-in) forwards; pointer-events: none; }
 @keyframes map-comes { from { opacity: 0; translate: 0 -18px; } }
 @keyframes map-goes { to { opacity: 0; translate: 0 -18px; } }
+/* What he is choosing from, clipped to the map's right edge (OnOffer.tsx). */
+.on-offer { position: absolute; isolation: isolate; display: flex; flex-direction: column; }
+/* Its own ground: the page under it holds the same things, larger, and would show through between them. */
+.on-offer::before { content: ""; position: absolute; z-index: -1; inset: -7px -10px -8px -14px; background: var(--ink); }
+.on-offer-cards, .on-offer-rest { display: grid; align-items: start; }
+.on-offer-it { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 0; border: none; background: none; box-shadow: none; color: inherit; text-transform: none; letter-spacing: normal; }
+.on-offer-it:is(:hover, :focus-visible) { outline: 3px solid var(--spot); outline-offset: 2px; }
+.on-offer .price { padding: 2px 8px; background: var(--ink); font-size: var(--fs-lg); }
+.on-offer-clip { position: absolute; z-index: 2; left: -21px; top: 26px; width: 15px; rotate: -90deg; fill: none; stroke-linecap: round; overflow: visible; pointer-events: none; }
+.on-offer-slip { box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 2px 10px; align-items: start; padding: 10px 12px; background: var(--paper); color: var(--on-paper); --cut: var(--paper); font: var(--fs-sm)/1.3 var(--font-body); text-align: left; box-shadow: 3px 4px 0 color-mix(in srgb, var(--ink) 60%, transparent); }
+.on-offer-slip > :not(.on-offer-mark) { grid-column: 2; }
+.on-offer-slip b { font: normal var(--fs-md)/1.1 var(--font-display); letter-spacing: 0.03em; }
+.on-offer-slip [data-side="pays"] { color: var(--mark); }
+.on-offer-slip[data-answer="true"] { display: flex; flex-direction: column; gap: 3px; }
+.on-offer-mark { position: relative; width: 48px; height: 48px; grid-row: 1 / span 3; overflow: hidden; }
+.on-offer-marks { display: flex; gap: 6px; align-items: center; }
+.on-offer-slip[data-brief="true"] { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; padding: 6px 4px; text-align: center; }
+.on-offer-slip[data-brief="true"] > * { grid-column: 1; grid-row: auto; }
+.on-offer-slip[data-brief="true"] b { font-size: var(--fs-sm); }
+[data-form="phone"] .on-offer .price { padding: 0 4px; font-size: var(--fs-sm); }
+[data-form="phone"] .on-offer-it { gap: 1px; }
+/* A card without its words says its kind by the colour of its name. */
+.on-offer-cards[data-wordless="true"] .enc-type-tag { display: none; }
+[data-form="phone"] .on-offer-slip { grid-template-columns: 36px minmax(0, 1fr); gap: 0 8px; padding: 5px 8px; font-size: 12px; line-height: 1.2; }
+[data-form="phone"] .on-offer-mark { width: 36px; height: 36px; }
+[data-form="phone"] .on-offer-slip[data-brief="true"] { grid-template-columns: minmax(0, 1fr); padding: 3px; }
+[data-form="phone"] .on-offer-slip[data-brief="true"] .on-offer-mark { width: 24px; height: 24px; }
+[data-form="phone"] .on-offer-slip[data-brief="true"] b { font-size: 11px; }
+[data-form="phone"] .on-offer-clip { left: -15px; top: 16px; width: 9px; }
 .map-sheet :is(.map-district, .building .sign, .d-name) { cursor: default; }
 .here { position: absolute; width: 54px; height: 54px; transform: translate(-50%, -50%); border-radius: 50%; border: 4px solid var(--mark); background: var(--paper); box-shadow: 0 0 0 5px color-mix(in srgb, var(--mark) 40%, transparent), 0 3px 8px color-mix(in srgb, var(--ink) 50%, transparent); }
 .here > .face { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }

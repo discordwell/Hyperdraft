@@ -46,7 +46,7 @@ const holding = (s: GameState, ...ids: readonly string[]): GameState =>
 /** His health, nothing in its way and nothing on him; his step asks what it would. */
 const at = (s: GameState, man: string, hp: number): GameState => edit(s, (c) => {
   const he = enc(c).enemies.find((x) => x.enemy === man)!;
-  he.hp = hp; he.block = 0; he.statuses = {};
+  he.hp = hp; he.block = 0; he.statuses = { grit: 0, exposed: 0, shaken: 0, bleeding: 0 };
   for (const x of progressSteps(enc(c).progress)) for (const g of x.def.goals) if (g.goal === "symbols" && g.worth !== undefined) (g as { count: number }).count = Math.ceil(hp / A_SYMBOL);
 });
 const lies = (s: GameState, key: string, n: number): GameState => edit(s, (c) => { progressSteps(enc(c).progress).find((x) => x.key === key)!.placed = n; });
@@ -119,7 +119,7 @@ describe("any symbol on the man himself", () => {
     expect([3, 2].map((laid) => closed(play(noir, royce(24, laid, "deduce"), inHand(royce(24, laid, "deduce"))[0]!)))).toEqual([true, false]);
     const bleeds = (n: number): boolean => closed(end(noir, edit(royce(24, 3), (c) => { him(c, man)!.statuses.bleeding = n; }), []));
     expect([bleeds(6), bleeds(5)]).toEqual([true, false]);
-    // The Old One-Two: 6 off him, then the card at its right on him, which is a spend more than the turn has.
+    // The Old One-Two: 6 off him, then the card beside it on him, which is a spend more than the turn has.
     const hit = throws(royce(24, 2, "the_old_one_two", "duck"), man);
     expect([on(hit, step), closed(act(noir, hit, { t: "chooseCard", card: cardUid(inHand(hit)[0]!) }).state)]).toEqual([[2, 3], true]);
   });

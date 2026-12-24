@@ -46,6 +46,8 @@ import { followActs } from "../wiki/reached.ts";
 import { cardFaceOf, wordsOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
 import { METRICS, PHONE } from "../theme/css.ts";
+import { asText } from "../theme/text.ts";
+import { useTextPx } from "./text-px.ts";
 import type { TipExtra } from "./tip-extra.ts";
 export type { TipExtra };
 
@@ -174,6 +176,21 @@ const TIP_ACTS = "data-tip-acts";
  * clicked on a thing, opened the thing's page and was not played.
  */
 export const TAKES_CLICKS = "data-takes-clicks";
+
+/**
+ * Whose the right click is, where it does not hold the explanation of what is under it: "taken" on what does something
+ * else by it (a card that shows its better face, a room while a card is picked up), "outer" on a word or a mark that
+ * leaves it to the card or the control it stands in (Words.tsx `wordOnPage`). No hover there says it keeps it open.
+ */
+export const RIGHT_CLICK = "data-right-click";
+export const TAKES_RIGHT_CLICK = { [RIGHT_CLICK]: "taken" } as const;
+
+/** While something is taken up, the right click puts it back wherever it is made (CardList.tsx `usePutBack`). */
+let puttingBack = 0;
+export function rightClickPutsBack(): () => void {
+  puttingBack++;
+  return () => void puttingBack--;
+}
 
 /** Where the tooltips listen: the window and the document (the page's, or a test's). */
 export type TipsOn = { readonly win: EventTarget | null; readonly doc: EventTarget | null };
@@ -1451,7 +1468,8 @@ export function placeOn(anchor: Box, tip: { readonly w: number; readonly h: numb
 /**
  * The attribute of a part of the page that says where the words of what is in it stand (`placeAt`): `"side"`, beside it at its
  * own top, left of it before right; `"foot 552"`, over what they explain with their foot at that height of the page, in design
- * px, for what lies under that, and `"foot 552 10 390"` between those two as well. Where that is taken they stand as any others do.
+ * px, for what lies under that, and `"foot 552 10 390"` between those two as well. Where that is taken they stand as any others do,
+ * unless they would hide more of what is kept clear there than between those two, or at the page's foot (`placeLeast`).
  */
 export const TIP_STANDS = "data-tip-stands";
 
@@ -1470,6 +1488,21 @@ export function placeAt(says: string | null, anchor: Box, part: Box, tip: { read
   // Over it; else to a side by the least that leaves clear what is.
   const xs = [mid, ...kept.flatMap((c) => [c.x - GAP - tip.w, c.x + c.w + GAP])].map((x) => Math.max(from, Math.min(to, x))).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
   return xs.map((x) => ({ x, y })).find(free) ?? null;
+}
+
+/**
+ * Of `other` and the best places between the two a part says (`"foot 552 10 390"`), the one that hides least of what is kept clear: words too
+ * tall for the room over that height stand on what lies under it there, sooner than on what she weighs them against, and at the page's own foot
+ * where that hides less by more than a tenth of a part. Regression (2026-12-24, on a phone, a finger held on RIDE ON): its explanation lay over
+ * two of the three LANDs and the bars, and by a place's own thing over the price of landing on that.
+ */
+export function placeLeast(says: string | null, anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], other: { readonly x: number; readonly y: number }): { readonly x: number; readonly y: number } {
+  const [way, foot, from, to] = (says ?? "").split(" ").map((x, i) => (i === 0 ? x : Number(x))) as [string, number?, number?, number?];
+  if (way !== "foot" || foot === undefined || from === undefined || to === undefined || anchor.y < foot - GAP) return other;
+  const y = Math.max(GAP, Math.min(foot, room.h - GAP) - tip.h), low = Math.max(GAP, room.h - GAP - tip.h), mid = anchor.x + anchor.w / 2 - tip.w / 2;
+  const weigh = (at: { readonly x: number; readonly y: number }): number => hidesWhole({ ...at, ...tip }, clear) + (meets({ ...at, ...tip }, anchor) ? WHOLE : 0) + (at.y === low && low !== y ? WHOLE / 10 : 0);
+  const xs = [mid, ...[anchor, ...clear].flatMap((c) => [c.x - GAP - tip.w, c.x + c.w + GAP])].map((x) => Math.max(from, Math.min(to - tip.w, x))), near = [y, low].flatMap((top) => xs.map((x) => ({ x, y: top })));
+  return near.reduce((a, b) => (weigh(b) < weigh(a) ? b : a), other);
 }
 
 /** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */
@@ -1558,10 +1591,12 @@ function hasHeld(store: { deviceStore(): KeyValueStore | null; readonly game: { 
 }
 
 /**
- * Whether a hover here may say how the mouse holds it: not in the run's bar, whose numbers are each said whole in a
- * sentence or two (as asked, 2026-12-23). A card or a thing in the room says it.
+ * Whether a hover on `el` may say that a right click keeps it open: only where one does (`RIGHT_CLICK`), and not in the
+ * run's bar, whose numbers are each said whole in a sentence or two (as asked, 2026-12-23). Regression (as asked,
+ * 2026-12-24): it stood under the words on an offered card, whose right click opens the better card and closes them.
  */
-const mayTeach = (el: Element): boolean => el.closest('[data-region="run-bar"]') === null;
+const mayTeach = (el: Element): boolean =>
+  puttingBack === 0 && el.getAttribute(RIGHT_CLICK) !== "outer" && el.closest(`[data-region="run-bar"], [${RIGHT_CLICK}="taken"]`) === null && el.querySelectorAll(`[${RIGHT_CLICK}="taken"]`).length === 0;
 
 /** How many explanations a mouse opens on a page before how to hold one has been said often enough, though none was held. */
 const SAID_ENOUGH = 12;
@@ -1614,7 +1649,7 @@ export function faceSizes(phone: boolean, own: FaceSize | undefined, wide = 0): 
  * `drawn`: how much larger they are drawn from there, to stand as the card itself does (`CardSlots.upgrade`); null for a
  * game that leaves them to the shell.
  */
-type Faces = { readonly at: number; readonly size: FaceSize; readonly drawn: number | null; readonly larger: (() => void) | undefined };
+export type Faces = { readonly at: number; readonly size: FaceSize; readonly drawn: number | null; readonly larger: (() => void) | undefined; /** Each says its pluses alone (`CardSlots.upgradePlus`). */ readonly plus?: boolean };
 
 /** How many times `own` a card `wide` screen px wide stands at, on a page drawn at `scale`: never less than once. */
 export const drawnAs = (own: { readonly w: number }, wide: number, scale: number): number => (wide > 0 && scale > 0 ? Math.max(1, wide / scale / own.w) : 1);
@@ -1630,7 +1665,7 @@ function lettersOf(card: Element): CSSProperties {
 export const against = (card: CardFace, ups: readonly CardFace[]): readonly CardFace[] =>
   ups.map((u, i) => {
     const before = ups[i - 1] ?? card;
-    return u.was !== undefined ? u : { ...u, was: { text: before.text, cost: before.cost, ...(before.first === undefined ? {} : { first: before.first }) } };
+    return u.was !== undefined ? u : { ...u, was: { text: before.text, cost: before.cost, ...(before.first === undefined ? {} : { first: before.first }), of: before } };
   });
 
 /**
@@ -1638,7 +1673,7 @@ export const against = (card: CardFace, ups: readonly CardFace[]): readonly Card
  * explanation, sideways. Regression (LN528, 2026-12-22): on a phone each stood at 96 by 134 whatever it said, and the
  * last lines of one game's longer cards, a third of them, were cut off inside the face with no way to read them.
  */
-function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly faces: Faces; readonly letters: CSSProperties }) {
+export function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly faces: Faces; readonly letters: CSSProperties }) {
   const { size } = props.faces;
   const drawn = props.faces.drawn ?? 1;
   return (
@@ -1646,7 +1681,7 @@ function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly faces
       {props.ups.map((u, i) => (
         <div key={i} data-upgrade={i + 1} style={{ flex: "none", ...(drawn === 1 ? {} : { width: size.w * drawn, height: size.h * drawn }) }}>
           <div style={drawn === 1 ? undefined : { width: size.w, height: size.h, transform: `scale(${drawn})`, transformOrigin: "0 0" }}>
-            <Card face={u} w={size.w} h={size.h} tips kindWord={props.faces.drawn !== null} onCut={props.faces.larger} readAt={PHONE.rules} />
+            <Card face={u} w={size.w} h={size.h} tips kindWord={props.faces.drawn !== null} onCut={props.faces.larger} readAt={PHONE.rules} {...(props.faces.plus === true ? { reads: { title: "" } } : {})} />
           </div>
         </div>
       ))}
@@ -1660,12 +1695,12 @@ function UpgradeFaces(props: { readonly ups: readonly CardFace[]; readonly faces
  * upgrade." for a card at its top (rule 7). One explanation a card: never a second beside it.
  */
 function CardSection(props: { /** One part of it, where a slip has the two beside each other (`Skin.tips.slip`). */ readonly part?: "words" | "faces"; readonly face: CardFace; readonly ups: readonly CardFace[] | null; readonly words: boolean; readonly phone: boolean; readonly faces: Faces; readonly letters: CSSProperties }) {
-  const { ups, part } = props;
+  const { ups, part } = props, px = useTextPx();
   // Beside its words the card's own name, with its mark of an upgrade, says what it is.
   const said = ups?.length === 1 ? EXPLAIN_WORDS.upgraded : EXPLAIN_WORDS.upgrades;
   const upgrades = ups !== null && ups.length > 0 && (
     <div data-upgrades="" {...(part === "faces" ? { role: "group", "aria-label": said } : { style: { marginTop: 6 } })}>
-      {part === undefined && <div className="small" style={{ fontSize: props.phone ? PHONE.text : HINT, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
+      {part === undefined && <div className="small" style={{ fontSize: props.phone ? asText(PHONE.text) : HINT, marginBottom: 4, textTransform: "uppercase", letterSpacing: "var(--track-display)" }}>
         {said}
       </div>}
       <UpgradeFaces key={props.faces.at} ups={ups} faces={props.faces} letters={props.letters} />
@@ -1675,8 +1710,8 @@ function CardSection(props: { /** One part of it, where a slip has the two besid
   return (
     <div data-explain-card={props.face.title} style={{ marginTop: 4 }}>
       {props.words && wordsOf(props.face) !== "" && (
-        <div data-explain-words="" style={{ fontSize: props.phone ? PHONE.rules + 1 : "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
-          <RulesText text={wordsOf(props.face)} size={props.phone ? PHONE.rules + 1 : METRICS.deskSize.sm} tips={true} names="after" />
+        <div data-explain-words="" style={{ fontSize: props.phone ? asText(PHONE.rules + 1) : "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+          <RulesText text={wordsOf(props.face)} size={px(props.phone ? PHONE.rules + 1 : METRICS.deskSize.sm)} tips={true} names="after" />
         </div>
       )}
       {ups?.length === 0 && (
@@ -1694,7 +1729,7 @@ const PAD = { y: 7, x: 10 } as const;
 /** A slip's edge has none: its band and its body keep their own. */
 const NO_PAD = { y: 0, x: 0 } as const;
 /** What a note says of itself (that it can be held, that what follows are upgrades), smaller than what it is about. */
-const HINT = "min(var(--fs-xs), 14px)";
+const HINT = `min(var(--fs-xs), ${asText(14)})`;
 /**
  * How far past its foot a held explanation may reach with nothing to read there: a marked word on its last line is 14 px
  * deeper to a finger than its letters (Words.tsx, `.kw-in`), and `PAD.y` holds half of that. A line is 17 px at the least.
@@ -1711,11 +1746,12 @@ const FADE_H = 26;
 const FADE = `linear-gradient(to top, black ${PAD.y}px, transparent)`;
 
 /**
- * The last line of a held explanation fades out where more is below it, and nothing else says so (2026-12-23, as asked).
+ * The last line of a held explanation fades out where more is below it, and nothing else says so (2026-12-23, as asked);
+ * so does the way back's list (ui/WayBack.tsx). It is the last thing in the box that scrolls, whose inner edge is `pad`.
  * Regression (a game's first act played by finger at 844 by 390, 2026-12-23): a foe's words ended at the window's foot on
  * a whole line, and read as all there was. The fade is the explanation's own ground, whatever a game's skin makes of it.
  */
-function FootFades({ pad = PAD }: { readonly pad?: { readonly y: number; readonly x: number } }): ReactNode {
+export function FootFades({ pad = PAD }: { readonly pad?: { readonly x: number; readonly y: number } }): ReactNode {
   const foot = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
   const read = () => {
@@ -1811,7 +1847,7 @@ function Explanation(props: {
     marked?.setAttribute("data-held-card", "");
     return () => marked?.removeAttribute("data-held-card");
   }, [marked]);
-  const faces: Faces = { at, drawn, size: sizes[Math.min(at, sizes.length - 1)] ?? sizes[0], larger: at + 1 < sizes.length ? () => setGrown({ of, at: at + 1 }) : undefined };
+  const faces: Faces = { at, drawn, size: sizes[Math.min(at, sizes.length - 1)] ?? sizes[0], larger: at + 1 < sizes.length ? () => setGrown({ of, at: at + 1 }) : undefined, plus: props.phone && store?.skin.card?.upgradePlus === true };
   // A slip has a held card's upgrades at the right of its words, where it says how wide it is so.
   const aside = slip?.card !== undefined && cardShown && (ups?.length ?? 0) > 0;
   const widest = aside ? `${slip.card}px` : slip === null || (ups?.length ?? 0) > 0 || (o.words.extra?.wide ?? 0) > 0 ? widthFor(ups?.length ?? 0, faces.size.w * (drawn ?? 1), o.words.extra?.wide) : `${slip.wide}px`;
@@ -2111,7 +2147,7 @@ export function TipLayer() {
         const weighed = root.el.matches("[data-term]") ? null : root.el.closest(`[${TIP_ON}]`);
         const onIt = weighed === null ? null : placeOn(rel(weighed.getBoundingClientRect()), size, room, [...seen.querySelectorAll(`[${TIP_ON}]`)].filter((x) => x !== weighed).map((x) => rel(x.getBoundingClientRect())));
         const says = root.el.closest(`[${TIP_STANDS}]`), its = says === null ? null : placeAt(says.getAttribute(TIP_STANDS), anchor, rel(says.getBoundingClientRect()), size, room, clear);
-        const p = level ?? off ?? onIt ?? (over || offer !== null ? null : its) ?? (over ? placeOver(anchor, size, room, clear) : offer !== null ? placeOffered(anchor, size, room, clear, spare()) : placeSparing(anchor, size, room, clear, spare(), beside));
+        const p = level ?? off ?? onIt ?? (over || offer !== null ? null : its) ?? (over ? placeOver(anchor, size, room, clear) : offer !== null ? placeOffered(anchor, size, room, clear, spare()) : placeLeast(says === null ? null : says.getAttribute(TIP_STANDS), anchor, size, room, clear, placeSparing(anchor, size, room, clear, spare(), beside)));
         if (p === null) break;
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;
@@ -2159,7 +2195,7 @@ export function TipLayer() {
           phone={phone}
           input={input}
           slip={slip}
-          teach={store?.skin.tips?.sayHold !== false && terms !== null && mayTeach(o.el) && findTerms(terms, o.words.line).length > 0 && !hasHeld(store)}
+          teach={store?.skin.tips?.sayHold !== false && terms !== null && mayTeach(o.from ?? o.el) && findTerms(terms, o.words.line).length > 0 && !hasHeld(store)}
           back={phone && (o.depth ?? 1) > 1}
           closes={i === 0 && (phone || o.by === "touch" || input === "touch" || o.by === "mouse" || o.by === "keys")}
         />

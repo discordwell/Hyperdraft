@@ -236,12 +236,12 @@ const COUNTS = (): void => {
   document.fonts?.addEventListener("loadingdone", (e) => { for (const f of (e as any).fontfaces) add(`face ${f.family} ${f.weight} ${f.style}`); });
 };
 
-const NOTED = ["-*", "toplevel", "devtools.timeline", "disabled-by-default-devtools.timeline", "blink.user_timing", "v8", "v8.execute", "disabled-by-default-v8.cpu_profiler", "disabled-by-default-v8.compile", "cc", "gpu"];
+const NOTED = ["-*", "toplevel", "devtools.timeline", "disabled-by-default-devtools.timeline", "blink.user_timing", "v8", "v8.execute", "disabled-by-default-v8.cpu_profiler", "disabled-by-default-v8.compile"];
 const n = (x: number) => x.toFixed(1).padStart(7);
 
 async function one(b: Browser, base: string, name: string, act: Act): Promise<void> {
   const ctx = await b.newContext({ viewport: { width: 1728, height: 934 } });
-  const p = await ctx.newPage(), errs: string[] = [], file = `${opt.out}/${name.replace(/\W+/g, "-")}`;
+  const began = performance.now(), p = await ctx.newPage(), errs: string[] = [], file = `${opt.out}/${name.replace(/\W+/g, "-")}`;
   p.on("pageerror", (e) => errs.push(e.message.slice(0, 200)));
   await p.addInitScript(COUNTS);
   await p.goto(`${base}index.html?hooks=1&sharp=${opt.sharp}`);
@@ -282,7 +282,7 @@ async function one(b: Browser, base: string, name: string, act: Act): Promise<vo
     const mark = (what: string, end: string) => all.find((e) => e.name === `w:${what}:${end}`)?.ts;
     times.push({ parts, made, read: new Map(parts.flatMap((what) => { const [from, to] = [mark(what, "from"), mark(what, "to")]; return from === undefined || to === undefined ? [] : [[what, read(all, from, to)] as const]; })) });
   }
-  console.log(`\n== ${name}${errs.length > 0 ? `  ERRORS ${errs.join(" | ")}` : ""}`);
+  console.log(`\n== ${name} (${Math.round((performance.now() - began) / 1000)} s)${errs.length > 0 ? `  ERRORS ${errs.join(" | ")}` : ""}`);
   const [one, two] = times as [(typeof times)[0], (typeof times)[0]];
   for (const what of one.parts) {
     const first = one.read.get(what), second = two.read.get(what);

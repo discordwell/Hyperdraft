@@ -291,36 +291,30 @@ test("a card dragged at a target lies on him before it is let go, his ring is wh
   }
 });
 
-// Screen look 2, defect 10 (2026-12-04): while an aimed card was dragged, the SPEND ON THE CASE frame round the band's
-// whole strip ran through Big Sal's Block and Grit chips, and PLAY ON A TARGET sat under them. The drag test above held
-// the dragged card off the target's parts, never the zones' frames off the chips. Here a Jab is dragged at Big Sal (his
-// chips stand in the band's strip) and at a Goon in the crowd of five, at three sizes: no piece of a frame crosses a chip row.
-test("while an aimed card is dragged, no drop zone's frame crosses a chip row, at three sizes", async ({ page }) => {
-  for (const [id, who] of [["v2-crowd5", "big_sal"], ["v2-crowd5", "goon"]] as const) {
-    for (const size of SIZES) {
-      const errors = await open(page, id, size, { freeze: false });
-      const e = encOf(await hooks(page, (y) => y.observation()));
-      const target = e.enemies.find((x) => x.enemy === who)!.uid;
-      const uid = e.hand.find((h) => h.card === "jab")!.uid;
-      const from = (await page.locator(`[data-hand-uid="${uid}"]`).boundingBox())!;
-      const body = (await page.locator(`[data-enemy-hit="${target}"]`).boundingBox())!;
-      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(from.x + from.width / 2, from.y - 40, { steps: 4 });
-      await page.mouse.move(body.x + body.width / 2, body.y + body.height * 0.6, { steps: 8 });
-      await expect(page.locator(`[data-aim-ring="${target}"][data-aim-solid=true]`)).toHaveCount(1);
-      const found = await page.evaluate(() => {
-        const rows = [...document.querySelectorAll("[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]")].map((x) => x.getBoundingClientRect());
-        const cross = (a: DOMRect | { left: number; top: number; right: number; bottom: number }, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-        const out: string[] = [];
-        for (const run of document.querySelectorAll("[data-room-run]")) for (const row of rows) if (cross(run.getBoundingClientRect(), row)) out.push("the room's frame crosses a chip row");
-        return out;
-      });
-      expect([...new Set(found)], `${id} at ${size.width}, aiming at ${who}`).toEqual([]);
-      await snap(page, `aim-zones-${who}`, size);
-      await page.mouse.up();
-      expect(errors).toEqual([]);
-    }
+// Screen look 2, defect 10 (2026-12-04): while a card was dragged, the frame of the place it goes ran through Big Sal's Block
+// and Grit chips, and the frame's word sat under them; and played on a desk, 2026-12-24: the room's frame through the men's
+// signs and boxes. Here a card that names nobody is held over the crowd of five, at three sizes: the room is framed, and
+// no piece of its frame lies on a sign or a box.
+test("the room's frame round a card that names nobody crosses no man's signs and no box, at three sizes", async ({ page }) => {
+  for (const size of SIZES) {
+    const errors = await open(page, "v2-crowd5", size, { freeze: false });
+    const uid = (await hooks(page, (y) => y.observation())).legal.flatMap((l) => (l.action.t === "play" && l.action.target === null ? [l.action.card] : []))[0]!;
+    const from = (await page.locator(`[data-hand-uid="${uid}"]`).boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + from.width / 2, from.y - 40, { steps: 4 });
+    await page.mouse.move(size.width * 0.3, size.height * 0.4, { steps: 8 });
+    await expect(page.locator("[data-zone=play][data-hot=true]")).toHaveCount(1);
+    const found = await page.evaluate(() => {
+      const runs = [...document.querySelectorAll("[data-room-run]")].map((x) => x.getBoundingClientRect());
+      const things = [...document.querySelectorAll("[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips], [data-enemy-uid], [data-region=player-plate]")].map((x) => x.getBoundingClientRect());
+      return { runs: runs.length, on: runs.filter((a) => things.some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length };
+    });
+    expect(found.runs, `at ${size.width}`).toBeGreaterThan(3);
+    expect(found.on, `at ${size.width}`).toBe(0);
+    await snap(page, "room-frame", size);
+    await page.mouse.up();
+    expect(errors).toEqual([]);
   }
 });
 

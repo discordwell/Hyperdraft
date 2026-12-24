@@ -14,7 +14,7 @@
 
 import type { Form } from "../layout/screens.ts";
 import { ATTR } from "../page.ts";
-import type { LitThing, Part, Stands } from "./lit-thing.ts";
+import type { LitThing, Part, Pile, Stands } from "./lit-thing.ts";
 
 /** What a client's page says of a thing on it. */
 export type LitOn = {
@@ -109,6 +109,25 @@ export function cardsIn(obs: unknown): ReadonlyMap<string, CardAt> {
   };
   look(obs);
   return found;
+}
+
+/**
+ * What lies in the piles of the fight that the game lets one look into, by its own names for them (`GameWords.drawers`):
+ * each by its cards' names, so that nobody reads off it what is drawn next. `seen`: the observation of the chassis. The
+ * draw pile is said by its number alone there, so it is what of the deck lies nowhere else, and is left out where the two
+ * do not agree.
+ */
+export function pilesIn(seen: unknown, names: Readonly<Record<string, string>>): readonly Pile[] {
+  type Card = { readonly uid: number; readonly card: string; readonly name: string; readonly tier?: number };
+  const { run, screen } = (seen ?? {}) as { readonly run?: { readonly deck?: readonly Card[] }; readonly screen?: { readonly view?: string; readonly unseenCount?: number } & Readonly<Partial<Record<"hand" | "window" | "discard" | "exhausted" | "habits", readonly Card[]>>> };
+  if (screen?.view !== "encounter") return [];
+  const { hand = [], window = [], discard = [], exhausted = [], habits = [] } = screen;
+  const away = new Set([...hand, ...discard, ...exhausted, ...habits].map((c) => c.uid)), draw = (run?.deck ?? []).filter((c) => !away.has(c.uid));
+  const lies = { draw: draw.length === (screen.unseenCount ?? 0) + window.length ? draw : [], discard, burned: exhausted };
+  return (["draw", "discard", "burned"] as const).flatMap((of): readonly Pile[] => {
+    const name = names[of], cards = [...lies[of]].sort((a, b) => a.name.localeCompare(b.name) || (a.tier ?? 0) - (b.tier ?? 0));
+    return name === undefined || cards.length === 0 ? [] : [{ name, things: cards.map((c) => ({ to: `c:${c.card}`, tier: c.tier ?? 0 })) }];
+  });
 }
 
 /** Where words and numbers can be read on it, in shares of `box`. */

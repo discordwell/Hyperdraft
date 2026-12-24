@@ -85,6 +85,9 @@ it("draws one who does nothing as the pause, whatever the reason, and over one w
   // The Flatfoot looks the other way on his second turn; Agnes Bloor stands at the counter all night.
   expect(rows("last_call_at_the_gilded_bell", 2)).toEqual(["fist", "fist", "hesitate"]);
   expect(rows("nobody_move", 2)).toEqual(["gun"]);
+  // Regression (2026-12-24): of the men who wait in line on the stairs only one who came along with the five wore it.
+  expect(rows("five_on_the_stairs", 2)).toEqual(["fist", "hesitate", "hesitate", "hesitate", "hesitate"]);
+  expect(rows("after_hours_at_lindauers", 2)).toEqual(["hesitate", "hesitate", "reach"]);
 });
 
 // Regression (a reader, 2026-12-24): at Dutch Albrecht's Funeral four men's "+1" and "if you hit him" chips ran into one
