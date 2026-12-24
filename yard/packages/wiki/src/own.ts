@@ -62,8 +62,12 @@ export type OwnStop = { readonly id: string; readonly name: string; readonly lin
  * order the kit gives, for a game whose module does more on a turn than a move's words say (Pelagic, 2026-12-22: "Strike
  * 4" lands for 5, since the hunter Grew on turn 1, and the page said both). Absent, after them. The enemy's health, its
  * traits and its own rules stand whatever the place.
+ *
+ * `signs`: the pictures the fight's page shows for what the part tells, in their order, over its sentences.
  */
-export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number; readonly place?: "first" | "moves" };
+export type OwnPart = { readonly title: string; readonly lines: readonly string[]; readonly act?: number; readonly place?: "first" | "moves"; readonly signs?: readonly OwnSign[] };
+/** One picture of a game's page with its number and what it says: `glyphs`, names of the client's glyph set. */
+export type OwnSign = { readonly glyphs: readonly string[]; readonly n: string; readonly says: string };
 
 /** An enemy's own parts by where they stand on its page. `moves` with none: the kit lists its moves and their order. */
 export function placed(parts: readonly OwnPart[]): { readonly first: readonly OwnPart[]; readonly moves: readonly OwnPart[]; readonly after: readonly OwnPart[] } {

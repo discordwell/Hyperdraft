@@ -7,6 +7,7 @@ import type { FaceWords } from "../mechanics/course/words.ts";
 import { digFace, faceWords } from "../mechanics/course/words.ts";
 import { kindNamed } from "../mechanics/course/who.ts";
 import type { Struck } from "../mechanics/course/forecast.ts";
+import { byStruck } from "../mechanics/course/forecast.ts";
 import type { LaidCounts } from "./table.tsx";
 import { COUNTED_HITS, withRise } from "./table.tsx";
 
@@ -60,12 +61,10 @@ function turned({ first: printed, rest }: FaceWords, first: string): FaceWords {
   return { first, rest: first === printed || n === undefined || !MORE.test(open) ? rest : [`${n}${/^(?:then|\d)/.test(open) ? "," : ""} ${open}`, ...more] };
 }
 
-/** The hits of the Work as laid, on the foe that takes the most of them: "12", "5\u00d73" for the same one again where its words do not say how often, and what they come to where they differ. */
+/** The hits of the Work as laid, on the foe, or the piece of one, that takes the most of them: "12", "5\u00d73" for the same one again where its words do not say how often, and what they come to where they differ. */
 function hits(dealt: readonly Struck[], { first, rest }: FaceWords): string {
-  const by = new Map<number, Struck[]>();
-  for (const d of dealt) by.set(d.foe, [...(by.get(d.foe) ?? []), d]);
   const sum = (all: readonly Struck[]): number => all.reduce((a, b) => a + b.amount, 0);
-  const most = [...by.values()].reduce((a, b) => (sum(b) > sum(a) ? b : a)), n = most[0]!.amount;
+  const most = byStruck(dealt).reduce((a, b) => (sum(b) > sum(a) ? b : a)), n = most[0]!.amount;
   if (most.some((d) => d.amount !== n)) return `${sum(most)}`;
   // Hammer's words say "twice"; how often Landslide hits goes by its Cairns, and its words say the rule.
   const fires = new Set(most.map((d) => d.fire)).size, says = first !== "" && !first.includes("\u00d7") && !/\bwith (?:one|two)\b/.test(rest[0] ?? "");

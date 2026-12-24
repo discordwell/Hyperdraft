@@ -5,15 +5,17 @@
 // fights, its modules' rules, its statuses and its words). A game whose manifest names no wiki is built from its pack
 // alone, never as another game's; a wiki module that exports neither is refused by name.
 
-import { pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type { Game, Manifest } from "@yard/core";
 import { ManifestError, gameArg, onCore, packUrl, pathIn, readManifest } from "../../core/node/manifest.ts";
 import type { WikiGame } from "../src/build.ts";
 import type { PackWikiData } from "../src/pack.ts";
 import { loadTerms } from "../src/load-terms.ts";
 import { packWiki } from "../src/pack.ts";
-import type { Cells, Draw, DrawSmall, FaceArt } from "../src/pictures.ts";
-import { CARD_CELLS, cardIn, cellsPicture, faceGlyph, finalName, finalsIn, glyphPicture, pointersIn, svgOf } from "../src/pictures.ts";
+import type { Cells, Draw, DrawSmall, FaceArt, Imaged } from "../src/pictures.ts";
+import { CARD_CELLS, cardIn, cellsImage, cellsPicture, faceGlyph, finalName, finalsIn, framed, glyphPicture, pointersIn, svgOf } from "../src/pictures.ts";
+import { keptBy } from "./kept.ts";
 
 /** Where a game's wiki came from: the module its manifest names (its whole wiki, or its data on its pack), or its pack alone. */
 export type WikiFrom = { readonly manifest: Manifest; readonly game: WikiGame; readonly from: "module" | "pack" };
@@ -49,7 +51,8 @@ async function onPack(manifest: Manifest, what: string, data: PackWikiData): Pro
   const art = manifest.art;
   if (art === undefined) return { ...wiki, finals: files };
   const dir = pathIn(manifest, `${art.run}/final/${art.style}`);
-  return { ...wiki, finals: new Map([...finalsIn(dir), ...files]), pointers: pointersIn(dir), ...(data.drawings === undefined ? {} : { drawings: data.drawings }) };
+  const cards = data.cardPictures === undefined ? null : await cardDrawer(manifest, pathIn(manifest, data.cardPictures));
+  return { ...wiki, finals: new Map([...finalsIn(dir), ...files]), pointers: pointersIn(dir), ...(data.drawings === undefined ? {} : { drawings: data.drawings }), ...cards };
 }
 
 /** A glyph as a client's glyph set gives it (shell game.ts `GameClient.glyphs`): an SVG body on a 24 by 24 grid, and its name. */
@@ -94,13 +97,37 @@ export function drawOf(manifest: Pick<Manifest, "id">, what: string, client: Dra
   };
 }
 
+const YARD = fileURLToPath(new URL("../../../", import.meta.url));
+/** What a card's picture is made with beside the files its drawing is loaded from: how it is written, and the packages' versions. */
+const WRITTEN_WITH = ["packages/wiki/src/pictures.ts", "packages/shell/node/icons.ts", "pnpm-lock.yaml"].map((f) => join(YARD, f));
+
+/**
+ * The pictures of the cards alone, drawn by a module of the game's own (pack.ts `PackWikiData.cardPictures`) loaded as its
+ * client is, and kept from one build to the next (kept.ts).
+ */
+async function cardDrawer(manifest: Manifest, module: string): Promise<{ readonly draw: Draw; readonly drawSmall: DrawSmall }> {
+  const { loadClientPart } = await import("../../shell/node/load.ts");
+  const { picturesCache } = await import("../../shell/node/pictures.ts");
+  const { part: wiki, files } = await loadClientPart<NonNullable<DrawingClient["wiki"]>>(manifest, module);
+  if (wiki.cardPicture === undefined) throw new ManifestError(`${manifest.id}'s wiki draws its cards with ${module}, which exports no \`cardPicture\` (packages/shell/src/game.ts WikiParts)`);
+  const keep = keptBy<Imaged>([...files, ...WRITTEN_WITH], join(picturesCache(join(YARD, "packages/shell")), `wiki-${manifest.id}`));
+  const drawn = (key: string, of: { readonly w: number; readonly h: number }, size: { readonly w: number; readonly h: number }): string | null => {
+    const picture = keep(`${finalName(key)}.${of.w}x${of.h}`, () => {
+      const cells = cellsOf({ wiki }, key, of);
+      return cells === null ? null : { w: cells.w, h: cells.h, image: cellsImage(cells) };
+    });
+    return picture === null ? null : framed(picture, size);
+  };
+  return { draw: (key, size) => drawn(key, CARD_CELLS.face, size), drawSmall: (key) => drawn(key, CARD_CELLS.small, CARD_CELLS.small) };
+}
+
 /** The small pictures of the cards a client draws in cells: the page a run is planned from has all of them (2026-12-23). */
-export const smallOf = (client: DrawingClient): DrawSmall => (key) => {
+export const smallOf = (client: Pick<DrawingClient, "wiki">): DrawSmall => (key) => {
   const cells = cellsOf(client, key, CARD_CELLS.small);
   return cells === null ? null : cellsPicture(cells, CARD_CELLS.small);
 };
 
-const cellsOf = (client: DrawingClient, key: string, { w, h }: { readonly w: number; readonly h: number }): Cells | null => {
+const cellsOf = (client: Pick<DrawingClient, "wiki">, key: string, { w, h }: { readonly w: number; readonly h: number }): Cells | null => {
   const card = cardIn(key);
   return card === null ? null : (client.wiki?.cardPicture?.(card, w, h) ?? null);
 };

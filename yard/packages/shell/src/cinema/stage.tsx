@@ -44,6 +44,8 @@ export function makeStage(style:Cinema) {
   const flash = useRef<HTMLDivElement>(null);
   const [failed,fail] = useState(unavailable);
   const update = useRef<() => void>(() => {});
+  // Who was alive in the quiet picture it drew last (`StageScene.quiet`): with the next one in another place, they stand there.
+  const alive = useRef<readonly string[]>([]);
   const {rect,backdrop} = props.scene;
   useLayoutEffect(() => {
     const frame = whole.current;
@@ -51,10 +53,14 @@ export function makeStage(style:Cinema) {
     const {clock,replay,table} = latest.current;
     const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true,
       plays:(who,name)=>scene.plays(who,name),
+      gait:who=>{ const rig = director.rigs.get(who); return rig === undefined ? null : scene.gait(who,rig.art); },
+      front:(who,pose,using=null)=>{ const rig = director.rigs.get(who), reach = rig !== undefined && pose.startsWith("attack") ? scene.reach(who,rig.art,using) : null; return rig === undefined || reach === null ? null : reach*UNIT*rig.height; },
       drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; },
       renamed:(was,who)=>scene.rename(was,who)});
     const director = driver.director;
     director.enters = true;
+    director.there = alive.current;
+    driver.stands = latest.current.stands?.() === true;
     let scene:ReturnType<typeof world>, on:Easel;
     try {
       on = easels.take();
@@ -101,6 +107,7 @@ export function makeStage(style:Cinema) {
       const idle = !current.frozen && !reduced;
       const stamp = driver.time.now();
       const {quiet} = current.scene;
+      alive.current = quiet?.alive ?? [];
       since = quiet === undefined ? null : since ?? stamp;
       const held = since ?? stamp, slow = held + (stamp-held)*QUIET.pace;
       const time = idle ? held/1000 : 0;
@@ -185,9 +192,9 @@ export function makeStage(style:Cinema) {
     update.current = () => {
       const current = latest.current;
       director.travels = current.scene.travels ?? null;
-      driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under,current.clears);
-      // A quiet scene the stage begins on has nobody coming in; one it falls quiet in plays out what was under way.
-      if ((current.scene.quiet !== undefined && renders === 0) || (current.frozen && !current.holding?.())) director.snap();
+      // Nobody comes into a scene it begins on quiet, or in a fight long under way; one that falls quiet later plays out what was under way.
+      driver.place(current.scene,levelOf(current.motion()) === "off",replay.progress() !== null,current.under,current.clears,current.jump ?? null);
+      if (current.frozen && !current.holding?.()) director.snap();
       draw();
     };
     // Outside React's own calls a throw reaches no boundary: the painted stage takes this one's place from here.
@@ -209,7 +216,7 @@ export function makeStage(style:Cinema) {
     });
     const unsubscribe = replay.subscribe(cue => { driver.onCue(cue); end.ask(); });
     update.current();
-    latest.current.onApi({ready:async () => {},probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled});
+    latest.current.onApi({ready:async () => {},probe:()=>{ end.settle(); return facts; },draw,travelled:()=>travelled,drawnAt:(who)=>{ const f = facts.figures.find((x)=>x.id===who); return f?.box ? {x:f.x,y:f.y,w:f.box.w} : null; }});
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
@@ -233,10 +240,10 @@ export function makeStage(style:Cinema) {
       told.carry(new Map(),latest.current.onAway);
       update.current = () => {};
       scene.destroy();
-      easels.back(on);
+      easels.back(on,latest.current.form === "phone",scene.own());
     };
   },[failed,backdrop]);
-  useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form,props.under,props.clears]);
+  useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form,props.under,props.clears,props.jump]);
   if (failed) return <StandardStage {...props} />;
   return <div ref={whole} data-region="stage" aria-hidden="true" style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h+(props.scene.below ?? 0),overflow:"hidden",transformOrigin:"0 0"}}>
     <div ref={flash} style={{position:"absolute",inset:0,opacity:0,background:FLASH_LIGHT}} />

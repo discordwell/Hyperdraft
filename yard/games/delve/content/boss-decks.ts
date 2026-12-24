@@ -119,3 +119,52 @@ export const ACT_ONE_DECKS: readonly BossDeck[] = [
     shows: ["featherplug+", "drill+", "chisel+"],
   },
 ];
+
+/** Before a boss of Act 2: what a run came to The Mason with. */
+export const ACT_TWO_DECKS: readonly BossDeck[] = [
+  {
+    id: "walls",
+    kind: "mason",
+    // prettier-ignore
+    cards: [
+      "brace", "brace", "brace+", "cavein", "chisel++", "crust", "gap", "lamp", "lightroom", "peg+", "pick++", "pick++", "raisecourse+",
+      "rampart+", "rebuild+", "rubble", "spit", "throughstone++", "wall++", "walling++",
+    ],
+    keepsakes: ["colours", "sunstone"],
+    kit: [],
+    fought: ["delve_fight_10", "delve_a2_lamp"],
+    gold: 42,
+    health: 65,
+    shows: ["wall++", "rampart+", "walling++"],
+  },
+  {
+    id: "light",
+    kind: "lamplight",
+    // prettier-ignore
+    cards: [
+      "brace", "brace+", "brace++", "chisel++", "dazzle++", "doubleshift", "doubleshift+", "glowworm+", "grain++", "lamp", "lamp", "lightroom",
+      "mattock++", "pick++", "pick++", "prospector", "rubble", "shim", "wall++", "wind",
+    ],
+    keepsakes: ["saltpouch", "doublehook", "vest", "tooth", "coldchisel"],
+    kit: [],
+    fought: ["delve_fight_8", "delve_a2_foreman", "delve_a2_lamp", "delve_fight_13"],
+    gold: 80,
+    health: 70,
+    shows: ["lamp", "dazzle++", "glowworm+"],
+  },
+  {
+    id: "cairns",
+    kind: "cairn",
+    // prettier-ignore
+    cards: [
+      "brace", "brace", "brace++", "capstone++", "chisel++", "claimcairn+", "counting+", "drive", "lamp", "landslide", "landslide", "mattock++",
+      "peg", "pick++", "pick++", "prop++", "readstones++", "rubble", "spit", "wall++", "wall++", "wedgecairn", "wedgecairn+",
+    ],
+    keepsakes: ["crackedbell", "masonplumb", "pocketmirror", "saltpouch"],
+    kit: [],
+    fought: ["delve_fight_11", "delve_a2_foreman", "delve_a2_lamp", "delve_fight_13"],
+    gold: 155,
+    health: 61,
+    shows: ["capstone++", "wedgecairn+", "drive"],
+  },
+];

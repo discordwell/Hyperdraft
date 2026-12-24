@@ -1,7 +1,8 @@
 // What the things' own rules say (2026-12-22): the line of each sign, in the log and the text game as it happens and on
 // the page's marks before it does, and the sentences more than one thing's rule needs.
 
-import type { FoeSign, SignKind, Slip } from "../../types.ts";
+import type { Fire, FoeSign, SignKind, Slip } from "../../types.ts";
+import { litIn } from "./gate_fire.ts";
 import { MEMORY } from "./scp_079.ts";
 
 /** The card of his hand a thing is behind, and the one it goes to next, null for none. */
@@ -22,6 +23,7 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   letOut: ({ on }) => `A bear of ${on}'s lets it out again as the door shuts.`,
   walksIn: ({ who }) => `Not one sound this turn, so ${who} walks into the cage by itself.`,
   rams: ({ who, n }) => `A door shut without ${who}, and it rams you for ${n}.`,
+  strikes: ({ who, n }) => `${who} is right behind you, and hits you for ${n}.`,
   cuts: ({ who, on, n }) => `${who} cuts you for ${n}: ${on} left in your hand.`,
   sits: ({ who }) => `${who} sits and stares, and does nothing.`,
   types: ({ who, on, n }) => `${who} types ${on}, and its noise lands again: Loud ${n}.`,
@@ -51,10 +53,17 @@ const WORDS: Readonly<Record<SignKind, (x: { readonly who: string; readonly on: 
   refines: ({ who, on }) => `${who} hands ${on} out upgraded, for this fight.`,
   doubles: ({ who, on, n }) => `${who} hands ${on} out as two, each Loud ${n} more, for this fight.`,
   wrecks: ({ who, on }) => `${who} grinds ${on} up. It's gone for this fight.`,
+  feeds: ({ on, n }) => `The fire burns ${on}, which is gone for this fight, and he hits ${n} harder from now on.`,
   halves: ({ who, on }) => `${who} hands ${on} out with half its numbers, for this fight.`,
   leaves: ({ who, on }) => `${who} hands ${on} out as it was. It's upgraded already.`,
   winds: ({ who, n }) => `${who} winds up, and hits for ${n} next turn.`,
   windsLong: ({ who, n }) => `${who} winds up, and hits for ${n} the turn after next.`,
+  lays: ({ who }) => `${who} lays an egg, and half of it goes into the egg.`,
+  hatches: ({ who }) => `An egg of ${who} hatches.`,
+  learns: ({ who, on }) => `${who} has seen ${on} now, so the next time it scares it half as much.`,
+  chainOff: ({ who, n }) => `A chain comes off ${who}, and it pushes ${n} harder.`,
+  leans: ({ who, n }) => `${who} pushes, and ${n} ${n === 1 ? "bar breaks" : "bars break"}.`,
+  breaksIn: ({ who, n }) => `The bars give, and ${who} comes at you with all it pushes: ${n}.`,
   tomorrow: ({ who }) => `${who} waits. It runs in with your next turn's first card.`,
 };
 
@@ -99,12 +108,23 @@ const slipText = (x: Asking): readonly string[] => {
   return [`His slip asks for ${signs.map((s) => (s === "loud" ? "Loud" : s)).join(", ")}, and ${so}.`];
 };
 
-type Asking = { readonly plain?: true; readonly foe?: { readonly says: string; readonly misses?: true; readonly memory?: number; readonly behind?: Behind; readonly slip?: Slip }; readonly worn?: true; readonly inCage: boolean };
+/** Which card burns now, and what the fire would take from each of the hand (cage/foes/gate_fire.ts). */
+const fireText = (x: Asking): readonly string[] => {
+  const fire = x.foe?.fire;
+  if (fire === undefined) return [];
+  const lit = litIn(fire), takes = fire.hand.map((c) => `${c.n} from ${c.name}`);
+  return [
+    ...(lit === null ? [] : [`${lit.name} burns as the turn ends, for ${lit.n}.`]),
+    ...(takes.length === 0 ? [] : [`From your hand it would take ${takes.length === 1 ? takes[0]! : `${takes.slice(0, -1).join(", ")} and ${takes.at(-1)!}`}.`]),
+  ];
+};
+
+type Asking = { readonly plain?: true; readonly foe?: { readonly says: string; readonly misses?: true; readonly memory?: number; readonly behind?: Behind; readonly slip?: Slip; readonly fire?: Fire }; readonly worn?: true; readonly inCage: boolean };
 
 /** What a thing asks of him, a sentence each, as its hover and the text game say it: its rule, what that does to his next card, and that it is worn out. */
 export const asksText = (x: Asking): readonly string[] => [
   ...(x.plain === true ? [PLAIN] : []),
-  ...(x.foe === undefined ? [] : [x.foe.says, ...(x.foe.misses === true ? [MISSES] : []), ...memoryText(x), ...behindText(x), ...slipText(x)]),
+  ...(x.foe === undefined ? [] : [x.foe.says, ...(x.foe.misses === true ? [MISSES] : []), ...memoryText(x), ...behindText(x), ...slipText(x), ...fireText(x)]),
   ...(x.worn === true ? [WORN] : []),
 ];
 

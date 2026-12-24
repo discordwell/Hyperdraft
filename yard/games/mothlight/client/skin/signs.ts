@@ -1,6 +1,6 @@
 // The signs of what lasts (Exposed, Bleeding, Shaken, Flame). What brings one is seen to get to a body; there its sign
 // comes up, goes down to its place on the plate, and is a mark there as it lands. What adds to a blow jumps where it
-// stands: Pip's Flame, a foe's Exposed, the Block or the energy a card counts.
+// stands: Pip's Flame, a foe's Exposed, the Block or the energy a card counts; and so does a foe's rule that halves it.
 
 import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
@@ -31,10 +31,11 @@ function placeOf(who: FigureId, glyph: string, late: number): { readonly x: numb
   return row !== null ? inside(r, 44 * late) : { x: r.x + 24 + 44 * late, y: r.y + r.h - 14 };
 }
 
-const WHERE: Readonly<Record<Adds["what"], (who: FigureId) => Element | null>> = {
-  grit: (who) => chipOf(who, "grit"), exposed: (who) => chipOf(who, "exposed"), bleeding: (who) => chipOf(who, "bleeding"),
+/** Where what is no mark on a plate stands. */
+const WHERE: Readonly<Partial<Record<Adds["what"], (who: FigureId) => Element | null>>> = {
   block: (who) => document.querySelector(`[data-value-of="${who}.block"]`)?.parentElement ?? null,
   energy: () => document.querySelector('[data-value-of="energy"]'),
+  red: () => document.querySelector('[data-in-play="moth_red"]'),
 };
 
 export function makeSigns() {
@@ -90,8 +91,23 @@ export function makeSigns() {
     },
     /** Something that adds to a blow says so, `after` from now. */
     adds({ what }: Adds, who: FigureId, after: number, pace: number) {
-      const el = WHERE[what](who);
+      const el = WHERE[what] === undefined ? chipOf(who, what) : WHERE[what](who);
       if (el !== null && typeof el.animate === "function") jumps(el, 1.55, after, pace);
+    },
+    /** The last `n` lights lift off the water and go to `body`, which draws them: its tide only took a number down (filmed 2026-12-24). */
+    ebbs(who: FigureId, n: number, body: Box, ms: number) {
+      const on = host(), lit = [...document.querySelectorAll('.lights .light[data-lit] .light-flame')].slice(-n), to = { x: body.x + body.w / 2, y: body.y + 0.45 * body.h }, pulls = chipOf(who, "foe-pulls");
+      if (on === null || typeof on.animate !== "function") return;
+      if (pulls !== null) jumps(pulls, 1.6, 0, ms / 700);
+      lit.forEach((light, i) => {
+        const r = designRect(light), from = { x: r.x + r.w / 2, y: r.y + r.h * 0.8 }, el = document.createElement("i"), x = to.x - from.x, y = to.y - from.y, late = i * 90;
+        el.className = "spent-light";
+        Object.assign(el.style, { left: `${from.x}px`, top: `${from.y}px` });
+        // It is lifted straight up first, and drawn faster the nearer it comes.
+        put(el, on, [0, 0.2, 0.4, 0.6, 0.8, 1].map((u): Keyframe => ({ translate: `${x * u ** 2.2}px ${y * u ** 1.3 - 70 * Math.sin(Math.PI * u)}px`, scale: 1.5 - 0.8 * u, opacity: u === 1 ? 0.5 : 1 })), { duration: ms, delay: late, easing: "ease-in" });
+        glows(from, 0.8, late, ms * 0.6);
+        glows(to, 2.2, late + ms * 0.94, ms * 0.8);
+      });
     },
     clear() { for (const el of [...live]) el.remove(); live = new Set(); },
   };

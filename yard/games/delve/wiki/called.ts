@@ -18,6 +18,8 @@ export const CALLED: Readonly<Record<string, string>> = {
   // mechanics/course/foes/badger.ts `moveFor`.
   badger_2: "Once your Work has brought him down to a notch, instead: ",
   badger_3: "While he is asleep, instead: ",
+  // mechanics/course/foes/toad.ts `moveFor`.
+  toad_4: "While its gas lies over two blocks or more as your turn starts, instead: ",
   delver_3: OLD_SAVE,
   shell_1: OLD_SAVE,
   foreman_1: OLD_SAVE,

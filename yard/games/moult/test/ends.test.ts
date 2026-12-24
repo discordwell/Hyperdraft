@@ -10,7 +10,7 @@ import { endCost } from "../mechanics/ends.ts";
 
 const cards = Object.values(game.content.cards).filter((c) => ["attack", "skill", "habit"].includes(c.type)).map((c) => c.id), relics = Object.keys(game.content.relics), rooms = Object.keys(game.content.cases);
 /** Where there is something she cannot know: a man with two claws of which one is empty, and beasts that lay grubs in her cards. */
-const UNSURE = ["a2_door", "a2_locks", "a2_drill", "a2_panels"];
+const UNSURE = ["a2_door", "a2_locks", "a2_drill", "a2_panels"], SURE = (room: string): boolean => !UNSURE.includes(room);
 
 /** Her health as the fight stood when it was last a fight: what is won with it mends her after. */
 function hpAfter(was: number, went: { readonly state: GameState; readonly events: readonly EventBlock[] }): number {
@@ -34,7 +34,9 @@ function fight(room: string, nth: number): readonly string[] {
     if (!went.ok) continue;
     if (said !== null) {
       const hp = hpAfter(was, went), lost = was - hp, right = hp <= 0 ? said.dies !== null : said.dies !== "yes" && said.least <= lost && lost <= said.most;
-      if (!right || (said.least !== said.most && !UNSURE.includes(room))) wrong.push(`${room}, turn ${state.screen.enc.turn}, health ${was}: said ${JSON.stringify(said)}, lost ${lost}`);
+      // The Shell she wakes with, where there is a next turn.
+      const wakes = went.state.screen.screen === "encounter" ? went.state.screen.enc.player.block : null, shell = said.shell, wears = wakes === null ? shell === undefined || !SURE(room) : shell !== undefined && shell.least <= wakes && wakes <= shell.most;
+      if (!right || !wears || ((said.least !== said.most || shell?.least !== shell?.most) && SURE(room))) wrong.push(`${room}, turn ${state.screen.enc.turn}, health ${was}, Shell ${state.screen.enc.player.block}: said ${JSON.stringify(said)}, lost ${lost}, woke with ${wakes} Shell`);
     }
     state = went.state;
     // She goes on: what counts is each turn's end.
@@ -43,7 +45,7 @@ function fight(room: string, nth: number): readonly string[] {
   return wrong;
 }
 
-describe("what End turn costs her is what it said", () => {
+describe("what End turn costs her, and the Shell she wakes with, are what it said", () => {
   it.each([...UNSURE, ...rooms.filter((r) => !UNSURE.includes(r))].map((r, i) => [r, i] as const))("%s", (room, i) => expect(fight(room, i)).toEqual([]));
 });
 

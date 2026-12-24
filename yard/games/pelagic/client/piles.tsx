@@ -7,20 +7,23 @@ import type { CardView } from "../../../packages/core/src/index.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { faceOf } from "./cards.tsx";
 import { Sources, inOrder } from "./deck.tsx";
 import type { Side } from "./gathered.tsx";
-import { Gathered, called, gatheredLay, kindsIn } from "./gathered.tsx";
-import { useCardTip } from "./meant.ts";
+import { Gathered, gatheredLay, kindsIn } from "./gathered.tsx";
+import { called, useCardTip } from "./meant.ts";
 import { paceOf } from "./pace.ts";
 import type { PgObs, Shape } from "./shape.tsx";
 import { pageObs, placeOf } from "./shape.tsx";
 
 type Kind = "draw" | "spent";
-export const PILE_WORDS: Readonly<Record<Kind, { readonly head: string; readonly none: string }>> = {
-  draw: { head: "Still to draw", none: "Your deck is empty: the spent pile is shuffled back into it." },
-  spent: { head: "Spent", none: "Nothing is spent yet." },
-};
+export const PILE_WORDS: Readonly<Record<Kind, { readonly head: string }>> = { draw: { head: "Still to draw" }, spent: { head: "Spent" } };
+/** By an empty deck's 0. Regression (a stranger, 2026-12-24: "Whisk came in and showed me no cards, though two lie in the spent pile"). */
+const EMPTY = { title: "Shuffles next", line: "Your deck is empty: the spent pile is shuffled back into it. What you played this turn stays spent until your next turn." } as const;
+function Empty() {
+  return <span {...useTip(EMPTY)} className="gathered-word" data-words="empty">{EMPTY.title}</span>;
+}
 
 /** Her piles in a fight: what is still to draw is all that went down with her and lies nowhere else. Their order is nobody's to know. */
 export function pilesOf(o: PgObs): Readonly<Record<Kind, readonly CardView[]>> {
@@ -42,7 +45,7 @@ export function Piles(props: ViewProps<Shape>) {
   const kinds = { draw: kindsIn(piles.draw.filter((c) => !plain(c))), spent: kindsIn(piles.spent.filter((c) => !plain(c))) };
   const side = (kind: Kind): Side => {
     const sources = piles[kind].filter(plain);
-    const marks = sources.length > 0 && <Sources plain={sources.map((c) => ({ uid: c.uid as number, card: c.card as string }))} line={sources.length === 1 ? "1 source" : `${sources.length} sources`} why={PILE_WORDS[kind].head} phone={phone} />;
+    const marks = kind === "draw" && piles.draw.length === 0 ? <Empty /> : sources.length > 0 && <Sources plain={sources.map((c) => ({ uid: c.uid as number, card: c.card as string }))} line={sources.length === 1 ? "1 source" : `${sources.length} sources`} why={PILE_WORDS[kind].head} phone={phone} />;
     return {
       name: kind,
       zone: `pile-${kind}`,
@@ -51,7 +54,6 @@ export function Piles(props: ViewProps<Shape>) {
       count: piles[kind].length,
       ...(phone ? { beside: marks } : {}),
       under: phone ? null : marks,
-      none: piles[kind].length === 0 ? PILE_WORDS[kind].none : null,
       swims: kind === "draw",
     };
   };

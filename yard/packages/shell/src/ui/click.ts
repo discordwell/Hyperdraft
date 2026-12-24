@@ -46,6 +46,17 @@ export function swallowReleaseClick(on: EventTarget = window, pass?: (e: Event) 
 }
 
 /**
+ * The click a press was meant as, where the browser makes none (ui/kept-click.ts), one that lands elsewhere (ui/drag.ts) or
+ * one too early (ui/kept-press.ts): a true one, which every guard on a press's click meets as it would the browser's.
+ * `mark` has it before it is made.
+ */
+export function clickFor(on: EventTarget, at: Pick<PointerEvent, "clientX" | "clientY">, mark?: (click: Event) => void): void {
+  const click = new MouseEvent("click", { bubbles: true, cancelable: true, view: window, detail: 1, clientX: at.clientX, clientY: at.clientY });
+  mark?.(click);
+  on.dispatchEvent(click);
+}
+
+/**
  * Presses `el` as a finger lifts from it after a hold that opened nothing (Tip.tsx `slowPress`). Some browsers send a
  * click after a touch held that long and some send none: where none has come once the lift has been heard, this one is it,
  * and one that comes later presses nothing more.
@@ -57,7 +68,7 @@ export function pressAtLift(el: Element, at: { readonly clientX: number; readonl
   setTimeout(() => {
     on.removeEventListener("click", heard, { capture: true });
     if (came || !el.isConnected) return;
-    el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1, clientX: at.clientX, clientY: at.clientY }));
+    clickFor(el, at);
     swallowReleaseClick(on);
   }, 0);
 }

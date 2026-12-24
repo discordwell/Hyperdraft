@@ -328,6 +328,8 @@ export type ShownIntent = {
   hesitate: boolean;
   /** On a forecast's copy alone: the player cannot see it, so its effect does not run there (forecast.ts). */
   unseen?: true;
+  /** A swap made it a blow in the middle of your turn: he showed none as the turn began (engine/intents.ts `aboutToSwing`). */
+  turned?: true;
 };
 
 export type EnemyState = {
@@ -361,6 +363,8 @@ export type EnemyState = {
   exposedFresh: boolean;
   /** How many times it has been beaten and got up again (EnemyDef.getsUp); absent, never. */
   falls?: number;
+  /** The move it shows next is stopped already, a turn before it (engine/answer.ts): it Hesitates then, and this is gone. */
+  nextStopped?: true;
 };
 
 /** Somebody beaten who gets up again (engine/down.ts), and the turn he stands on. */
@@ -525,12 +529,14 @@ export type TurnState = {
   margin?: readonly Sym[];
   /**
    * Ask T3-played-out (Tuning.playedStaysOut): the cards whose play has finished this turn, which a shuffle leaves in the
-   * discard pile until the turn ends. A deal whose cards are free (content `DealRules` playsFree) keeps it too, and none of
-   * these is played again. Absent while neither does.
+   * discard pile until the turn ends. A deal whose cards are free (content `DealRules` playsFree) keeps it too, and so does
+   * a card played once a turn (Keyword `onceATurn`); none of these is played again. Absent while none does.
    */
   out?: CardUid[];
   /** Cards a module uses up as their play finishes, whatever their face says (zones.ts `useUpAsPlayed`). Absent while none is. */
   usedUp?: CardUid[];
+  /** The health the attack being made on you has taken so far; absent outside an enemy's move. */
+  tookFromYou?: number;
 };
 
 /** The turn state every player turn starts with (rule 24). */
@@ -668,8 +674,6 @@ export type EncounterState = {
   roomLeft?: number;
   /** The symbols each thing in play that waits for a first one (the `symbolSpent` hook) has had, by Habit card or relic. Absent for none. */
   symbolsSeen?: Readonly<Record<string, readonly Sym[]>>;
-  /** The health the attack being made on you has taken so far; absent outside an enemy's move. */
-  tookFromYou?: number;
   /** Those lying where they fell, who will get up (engine/down.ts); absent until somebody has. */
   down?: DownState[];
   /** The favors still to be thrown in this fight, and the card each is thrown as (engine/favors.ts); absent when nobody owes you one. */

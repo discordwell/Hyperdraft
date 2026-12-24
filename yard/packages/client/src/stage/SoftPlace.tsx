@@ -8,6 +8,7 @@ import { plateOf, resolveAsset } from "../shared/assets/resolve.ts";
 import { tinyOf } from "../shared/assets/tiny.ts";
 import { encounterLayout } from "../shared/layout/encounter.ts";
 import type { Frame, Rect } from "../shared/layout/screens.ts";
+import { shadeCss, shadeStops } from "./shade.ts";
 
 export type Place = { readonly plateKey: string; readonly act: number; readonly mirror: boolean; readonly picture: Rect };
 
@@ -30,6 +31,18 @@ export function SoftPlace(props: { readonly place: Place; readonly painted: bool
 
 /** Who stands in the row moves nobody's place: the picture's rectangle is the window's alone. */
 const NOBODY = { heights: [1], tallest: 1, hand: 5, spendSlots: 2, augie: 0.2 } as const;
+
+/** What a fight leaves behind it: its place with nobody in it, and the shade under the table, each where the stage drew it, so that nothing moves as the stage goes. */
+export function PlaceAfter(props: { readonly frame: Frame; readonly plateKey: string; readonly act: number; readonly mirror: boolean }) {
+  const { picture, bottom, unit } = encounterLayout(props.frame, NOBODY);
+  const st = shadeStops({ bandTop: bottom.y, unit, picture });
+  return (
+    <>
+      <SoftPlace place={{ plateKey: props.plateKey, act: props.act, mirror: props.mirror, picture }} painted onHere={() => undefined} />
+      <div style={{ position: "absolute", left: 0, right: 0, top: st.top, bottom: 0, background: shadeCss(st) }} />
+    </>
+  );
+}
 
 /** The fight's place, while the fight's own screen is on its way. */
 export function ComingFight(props: { readonly frame: Frame; readonly onHere: () => void }) {

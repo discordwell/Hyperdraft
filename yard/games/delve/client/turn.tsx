@@ -139,7 +139,7 @@ type Forecast = ReturnType<typeof forecastWork>;
  */
 export function dealtOf(p: Preview | null, which: "dealt" | "stopped" = "dealt"): Record<number, Struck[]> {
   const out: Record<number, Struck[]> = {};
-  for (const d of p?.[which] ?? []) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire, foe: d.foe });
+  for (const d of p?.[which] ?? []) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire, foe: d.foe, ...(d.piece === undefined ? {} : { piece: d.piece }) });
   return out;
 }
 

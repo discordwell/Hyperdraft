@@ -12,7 +12,7 @@
 //                                                      (`__yard.loadSave`, ?hooks=1): a fight of a real run, to play by hand;
 //                                                      with a MOVE after K, as somebody is first about to do that
 //   node tools/level/bench.ts worth ROW BOARDS CASE N [K/OF]   what each answer is worth in health: on N of the case's boards, every turn
-//                                                      somebody's move could be answered is played on both ways, four times each
+//                                                      somebody's move could be answered is played on both ways, DEALS=4 times each
 //   node tools/level/bench.ts sum FILE...              one line a case, softest first; --kinds: one a kind of fight
 //   node tools/level/bench.ts first FILE...            one line a case: how often it is over by the end of turn 2, and as which
 //                                                      turn ended the room had first done each kind of thing to you
@@ -22,7 +22,7 @@
 // ANSWER=always: whoever plays answers each move he can as he ends his turn, with the poorest card that will do: what an answer is worth, beside a run without.
 
 import { appendFileSync, readFileSync } from "node:fs";
-import type { Action, CaseId, EncSim, GameEvent, GameState, RunState } from "../../packages/core/src/index.ts";
+import type { Action, ActionDef, CaseId, EncSim, GameEvent, GameState, RunState } from "../../packages/core/src/index.ts";
 import { SCHEMA, aboutToAttack, answersTo, caseDef, contentHash, createLog, effectiveSymbols, encSim, finishEndedEncounters, legalAction, newRun, observe, seed, startEncounter, step, withNamedTuning } from "../../packages/core/src/index.ts";
 import { noir as pack } from "../../packages/content-noir/src/index.ts";
 import { parseFlags } from "../../packages/sim/src/cli.ts";
@@ -42,9 +42,9 @@ type Row = keyof typeof ROWS;
 const difficulty = process.env["REGULAR"] === "1" ? "regular" : "hard";
 /** The last act a run of `take` plays. */
 const ACTS = Number(process.env["ACTS"] ?? 3);
-const player = (row: string): Bot => {
+const player = (row: string, game = noir): Bot => {
   if (!(row in ROWS)) throw new Error(`no player ${row}: ${Object.keys(ROWS).join(", ")}`);
-  return makeBot(noir, parseFlags(ROWS[row as Row] as unknown as string[]).spec);
+  return makeBot(game, parseFlags(ROWS[row as Row] as unknown as string[]).spec);
 };
 
 export type Kind = "opening" | "midpoint" | "late" | "ordinary" | "hard" | "boss";
@@ -84,28 +84,44 @@ function poorest(state: GameState): Action | null {
   return all.sort((x, y) => effectiveSymbols(es, x.card!).length - effectiveSymbols(es, y.card!).length)[0] ?? null;
 }
 
-/** Every turn of a fight in which somebody could be given a card, played on from there with the poorest that will do and without: the health each way costs. */
-function worth(from: GameState, bot: Bot, tell: (o: object) => void): void {
-  const choice = (state: GameState): Action => legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key)!.action;
-  const on = (state: GameState, a: Action): GameState => { const r = step(noir, state, a, { events: false }); if (!r.ok) throw new Error("rejected"); return r.state; };
-  const here = (state: GameState) => (state.screen.screen === "encounter" && state.screen.enc.caseId === id ? state.screen.enc : null);
+/** The game in which nobody can be stopped: how a turn goes in which he is let. */
+const unanswered = (() => {
+  const bare = (a: ActionDef): ActionDef => { const { answer: _, ...rest } = a; return rest; };
+  const enemies = Object.fromEntries(Object.entries(noir.content.enemies).map(([id, e]) => [id, { ...e, pattern: { ...e.pattern, actions: e.pattern.actions.map(bare) } }]));
+  return { ...noir, content: { ...noir.content, enemies } } as unknown as typeof noir;
+})();
+
+/** Every turn of a fight in which somebody could be given a card, played on from there both ways, each over DEALS deals: the health each costs.
+ *  He is given what the player gives him, or the poorest card that will do as the turn ends; and let for this turn and no longer. */
+function worth(from: GameState, bot: Bot, letting: Bot, tell: (o: object) => void): void {
+  const DEALS = Number(process.env["DEALS"] ?? 4);
+  const pick = (game: typeof noir, who: Bot, state: GameState): Action => legalAction(game, state, who.decide(observe(game, state), publicModel(game, state)).key)!.action;
+  const choice = (state: GameState): Action => pick(noir, bot, state);
+  const on = (state: GameState, a: Action, game = noir): GameState => { const r = step(game, state, a, { events: false }); if (!r.ok) throw new Error("rejected"); return r.state; };
   const id = from.screen.screen === "encounter" ? from.screen.enc.caseId : null;
+  const here = (state: GameState) => (state.screen.screen === "encounter" && state.screen.enc.caseId === id ? state.screen.enc : null);
   const left = (state: GameState, first: Action | null): number => {
-    let s = first === null ? state : on(state, first);
+    let s = state;
+    if (first !== null) s = on(s, first);
+    else { const { turn } = here(s)!; letting.reset(); while (here(s)?.turn === turn) s = on(s, pick(unanswered, letting, s), unanswered); }
     for (let i = 0; i < 3000 && here(s) !== null; i++) s = on(s, choice(s));
     return Math.max(0, s.run.hp);
   };
-  let state = from;
+  let state = from, open = 0;
   for (let i = 0; i < 3000 && here(state) !== null; i++) {
-    const enc = here(state)!; const a = choice(state); const card = a.t === "endTurn" ? poorest(state) : null;
+    const enc = here(state)!; const a = choice(state);
+    if (poorest(state) !== null) open = enc.turn;
+    const card = a.t === "answer" ? a : a.t === "endTurn" ? poorest(state) : null;
     if (card !== null && card.t === "answer") {
-      const again = [0, 1, 2, 3].map((k) => { const s = structuredClone(state) as { run: { seed: number } }; s.run.seed = (s.run.seed + k * 7919) >>> 0; return s as unknown as GameState; });
+      const again = Array.from({ length: DEALS }, (_, k) => { const s = structuredClone(state) as { run: { seed: number } }; s.run.seed = (s.run.seed + k * 7919) >>> 0; return s as unknown as GameState; });
       const mean = (v: readonly number[]): number => Math.round((v.reduce((x, y) => x + y, 0) / v.length) * 10) / 10;
-      const [given, kept] = [mean(again.map((s) => left(s, card))), mean(again.map((s) => left(s, a)))];
-      tell({ turn: enc.turn, hp: state.run.hp, move: enc.enemies.find((e) => e.uid === card.enemy)!.intent!.action, card: state.run.deck[card.card!]?.card ?? null, steps: enc.progress.beats.flatMap((b) => b.steps).map((x) => `${x.key} ${x.filled ? "full" : x.placed}`).join(", "), given, kept, worth: Math.round((given - kept) * 10) / 10 });
-    }
+      const [givens, kepts] = [again.map((s) => left(s, card)), again.map((s) => left(s, null))];
+      const [given, kept] = [mean(givens), mean(kepts)];
+      tell({ turn: enc.turn, hp: state.run.hp, move: enc.enemies.find((e) => e.uid === card.enemy)!.intent!.action, card: state.run.deck[card.card!]?.card ?? null, steps: enc.progress.beats.flatMap((b) => b.steps).map((x) => `${x.key} ${x.filled ? "full" : x.placed}`).join(", "), given, kept, worth: Math.round((given - kept) * 10) / 10, own: a.t === "answer", dead: [givens.filter((x) => x === 0).length, kepts.filter((x) => x === 0).length] });
+    } else if (a.t === "endTurn" && open === enc.turn) tell({ turn: enc.turn, spentIt: true });
     state = on(state, a);
   }
+  tell({ over: true, turns: from.screen.screen === "encounter" ? open : 0, cost: from.run.hp - Math.max(0, state.run.hp) });
 }
 
 /** Plays the fight the state stands in to its end. */
@@ -257,10 +273,12 @@ if (mode === "take") {
 } else if (mode === "worth") {
   const [row, file, what, n, part = "0/1"] = rest as [string, string, string, string, string?];
   const [k, of] = part.split("/").map(Number) as [number, number];
-  const bot = player(row); const own = boardsOf(boardsIn(file), what);
-  for (let i = k; i < Math.min(own.length, Number(n)); i += of) {
+  const [bot, letting] = [player(row), player(row, unanswered)]; const own = boardsOf(boardsIn(file), what);
+  // Spread over the act's days, as in play.
+  for (let j = k; j < Math.min(own.length, Number(n)); j += of) {
+    const i = Math.floor((j * own.length) / Math.min(own.length, Number(n)));
     bot.reset();
-    worth(begun(own[i]!, what === HOUSE ? houseOf(own[i]!) : what), bot, (o) => print({ row, c: what, board: i, day: own[i]!.day, ...o }));
+    worth(begun(own[i]!, what === HOUSE ? houseOf(own[i]!) : what), bot, letting, (o) => print({ row, c: what, board: i, day: own[i]!.day, ...o }));
   }
 } else if (mode === "state") {
   const [file, id, k, move] = rest as [string, string, string, string | undefined];

@@ -18,7 +18,7 @@ import type { Term } from "../glossary.ts";
 import { familiarLine, slugOf, termAnchor, termPath } from "../glossary.ts";
 import type { CardFacts, EnemyFacts, IntentIcon, Model, PersonFacts, RelicFacts } from "../model.ts";
 import { RARITY_ORDER, relicRarity } from "../model.ts";
-import type { Cite, OwnPart, OwnStop } from "../own.ts";
+import type { Cite, OwnPart, OwnSign, OwnStop } from "../own.ts";
 import { heldApart, placed } from "../own.ts";
 import type { Question } from "../registry.ts";
 import { pageOf } from "../registry.ts";
@@ -132,7 +132,13 @@ const upTab = (model: Model): string => `<button type="button" class="up-tab" ar
 
 /** A game's own parts on a page (own.ts `OwnPart`): each a heading and its sentences, its words linked. */
 function partsOf(model: Model, from: string, parts: readonly OwnPart[]): string {
-  return parts.map((p) => `\n<h2>${esc(p.title)}</h2>\n${p.lines.map((l) => `<p>${rich(l, ro(model, from))}</p>`).join("")}`).join("");
+  return parts.map((p) => `\n<h2>${esc(p.title)}</h2>\n${signsOf(p.signs ?? [])}${p.lines.map((l) => `<p>${rich(l, ro(model, from))}</p>`).join("")}`).join("");
+}
+
+/** The pictures of a part, each with its number and what it says. */
+function signsOf(signs: readonly OwnSign[]): string {
+  if (signs.length === 0) return "";
+  return `<ul class="own-signs">${signs.map((s) => `<li><span class="own-sign">${s.glyphs.map((g) => glyph(g)).join("")}${s.n === "" ? "" : `<b>${esc(s.n)}</b>`}</span> ${esc(s.says)}</li>`).join("")}</ul>`;
 }
 
 /** A foe's traits as a part of its page; none for a foe with none. */
@@ -370,8 +376,8 @@ function cardsIndex(model: Model): string {
   const pool = hasEnergyPool(model.game);
   const rarities = RARITY_ORDER.filter((r) => sorted.some((c) => c.def.rarity === r));
   const kws = model.terms.filter((t) => model.cards.some((c) => c.terms.includes(t))).sort((x, y) => x.name.localeCompare(y.name));
-  const controls = `<form class="filters" data-gallery-for="cards" onsubmit="return false">
-<button type="button" class="fold" aria-expanded="true">Filter and sort</button>
+  const controls = `<form class="filters folded" data-gallery-for="cards" onsubmit="return false">
+<button type="button" class="fold" aria-expanded="false">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="name or text"></label>
 ${manyDecks(model) ? `${select("deck", "Deck", decks.map((d) => [d, deckName(model, d)]))}\n` : ""}${headed(model) ? "" : select("type", "Type", typesOf(sorted).map((t) => [t, t]))}
 ${pool ? select("cost", "Cost", costs.map((c) => [String(c), String(c)])) : ""}
@@ -515,8 +521,8 @@ function relicsIndex(model: Model): string {
   const sorted = [...model.relics].sort((x, y) => RARITY_ORDER.indexOf(x.def.rarity) - RARITY_ORDER.indexOf(y.def.rarity) || x.def.name.localeCompare(y.def.name));
   const rarities = RARITY_ORDER.filter((r) => sorted.some((x) => x.def.rarity === r));
   const kws = model.terms.filter((t) => model.relics.some((r) => r.terms.includes(t))).sort((x, y) => x.name.localeCompare(y.name));
-  const controls = `<form class="filters" data-gallery-for="relics" onsubmit="return false">
-<button type="button" class="fold" aria-expanded="true">Filter and sort</button>
+  const controls = `<form class="filters folded" data-gallery-for="relics" onsubmit="return false">
+<button type="button" class="fold" aria-expanded="false">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="name or text"></label>
 ${select("rarity", "Rarity", rarities.map((r) => [r, cap(relicRarity(r))]))}
 ${select("kw", "Keyword", kws.map((t) => [t.id, t.name]))}
@@ -642,8 +648,8 @@ function enemiesIndex(model: Model): string {
   // A box for each act folded away, so that opening one opens no later one.
   const away = [...new Set(list.filter((e) => e.spoiler).map((e) => firstMet(e.def)))].sort((x, y) => x - y);
   const acts = [...new Set(list.flatMap((e) => e.def.acts))].sort();
-  const controls = `<form class="filters" data-gallery-for="enemies" onsubmit="return false">
-<button type="button" class="fold" aria-expanded="true">Filter and sort</button>
+  const controls = `<form class="filters folded" data-gallery-for="enemies" onsubmit="return false">
+<button type="button" class="fold" aria-expanded="false">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="${model.own.foe === undefined ? "name or intent" : "name"}"></label>
 ${select("act", "Act", acts.map((n) => [String(n), `Act ${n}`]))}
 ${select("role", "Role", kinds)}
@@ -724,7 +730,7 @@ function caseBody(model: Model, from: string, c: CaseFacts): string {
   const steps = c.steps
     .map(
       (s) =>
-        `<li data-step="${esc(s.key)}"><strong>${esc(s.name)}</strong>: ${rich(s.text, ro(model, from))}${s.onFill === null ? "" : `<br><span class="on-fill">${richFlags(model, from, s.onFill)}<!--/on-fill--></span>`}${s.startsWith.length === 0 ? "" : `<br><span class="muted small">It ${rich(s.startsWith.join("; it "), ro(model, from))}.</span>`}${s.together.length === 0 ? "" : `<br><span class="muted small">${s.any ? `This or ${esc(s.together.map((t) => `“${t}”`).join(" or "))}: any one is enough.` : `Open together with ${esc(s.together.map((t) => `“${t}”`).join(" and "))}, in any order.`}</span>`}</li>`,
+        `<li data-step="${esc(s.key)}"><strong>${esc(s.name)}</strong>: ${rich(s.text, ro(model, from))}${s.onFill === null ? "" : `<br><span class="on-fill">${richFlags(model, from, s.onFill)}<!--/on-fill--></span>`}${s.hardOnFill === undefined ? "" : `<br><span>On Hard: ${richFlags(model, from, s.hardOnFill)}</span>`}${s.startsWith.length === 0 ? "" : `<br><span class="muted small">It ${rich(s.startsWith.join("; it "), ro(model, from))}.</span>`}${s.together.length === 0 ? "" : `<br><span class="muted small">${s.any ? `This or ${esc(s.together.map((t) => `“${t}”`).join(" or "))}: any one is enough.` : `Open together with ${esc(s.together.map((t) => `“${t}”`).join(" and "))}, in any order.`}</span>`}</li>`,
     )
     .join("");
   const enemyIds = [...new Set(caseSlots(d).map((s) => s.enemy))];

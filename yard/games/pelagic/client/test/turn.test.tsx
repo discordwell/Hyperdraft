@@ -16,6 +16,7 @@ import { game } from "../../content/index.ts";
 import { ready } from "../../mechanics/fall/floor.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import { FALL, FALL_EV, payloadText } from "../../mechanics/types.ts";
+import { FALL_TUNING } from "../../mechanics/fall/tuning.ts";
 import { engine } from "../engine.tsx";
 import type { FallPayload, OrderChoice, PgObs, PgState } from "../shape.tsx";
 import { KEY, mechOf, readKey } from "../shape.tsx";
@@ -289,9 +290,10 @@ describe("the spend step", () => {
     const open = go(eats, KEY.spendOpen).state;
     const named = go(open, KEY.spend(nip)).state;
     expect([open, named, go(named, KEY.spend(nip)).state].map((x) => spendOf(x)!.marked)).toEqual([[], [nip], []]);
-    // Eight kept, and the next turn's two.
+    // Eight kept, and the next turn's own.
+    const next = 8 + FALL_TUNING.draw.perTurn;
     const holds = (x: PgState) => quiet(go(x, engine.observe(x).turn!.end.key).state.inner).enc.piles.hand.map((h) => h.uid as number);
-    expect([holds(open).length, holds(open).includes(nip), holds(named).length, holds(named).includes(nip)]).toEqual([10, true, 10, false]);
+    expect([holds(open).length, holds(open).includes(nip), holds(named).length, holds(named).includes(nip)]).toEqual([next, true, next, false]);
     // A turn of the pack's that names it is made by the same presses.
     const key = `endTurn:${payloadText({ orders: [{ follower: grouper, kind: "e" }], spend: [nip] })}`;
     expect(engine.pack!.route(before, [key])).toEqual([KEY.order(grouper, { kind: "e" }), KEY.spendOpen, KEY.spend(nip), key]);

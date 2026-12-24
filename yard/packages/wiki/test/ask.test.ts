@@ -253,6 +253,16 @@ describe("the ask file of a game the shell draws", () => {
 
   // Regression (the reading of Harrow's answers, 2026-12-22): the site's ask called every game's relics trophies, since the
   // file said only that a page is of that kind.
+  // The Beast's text builder, 2026-12-24: its rules' ids hold words its screen no longer uses ("Nerve"), and they were titles.
+  it("titles a rule by its own title, where it has one, and otherwise by the last part of its id", async () => {
+    const m = readManifest("stub");
+    const pack = await packGame(m);
+    const { mechanics } = pack.rules;
+    const named = { ...pack, rules: { ...pack.rules, mechanics: { ...mechanics, defining: { ...mechanics.defining, rules: mechanics.defining.rules.map((r) => (r.id === "case.spend" ? { ...r, title: "Paying for a card" } : r)) } } } };
+    const title = (g: typeof pack): string => shellAskFile(g, "stub", m.title, terms).pages.find((p) => p.id === "u:case.spend")!.title;
+    expect([title(pack), title(named)]).toEqual(["Spend", "Paying for a card"]);
+  });
+
   it("says what its game calls a relic, for one and for many", async () => {
     const m = readManifest("stub");
     const pack = await packGame(m);

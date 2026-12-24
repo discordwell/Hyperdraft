@@ -4,8 +4,13 @@ import { describe, expect, it } from "vitest";
 import { enemyId, observe } from "../../../packages/core/src/index.ts";
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
+import type { Turn } from "../content/foes.ts";
+import { EASIER, HUNTER_SPECS } from "../content/foes.ts";
 import { FIGHTS } from "../content/keys.ts";
+import { wholeCost } from "../mechanics/fall/data.ts";
 import { foeMark, powerOf } from "../mechanics/fall/floor.ts";
+import { TURNED } from "../mechanics/fall/foes.ts";
+import { costNow } from "../mechanics/fall/mana.ts";
 import { ahead } from "../mechanics/fall/ahead.ts";
 import { kinBlocks, strikesOn } from "../mechanics/fall/block.ts";
 import { endAhead, fallNarrate, fallView } from "../mechanics/fall/observe.ts";
@@ -17,6 +22,9 @@ import { Water, saidAs } from "./helpers/water.ts";
 const own = (w: Water) => fallView(w.es, w.s).hunter!.own!;
 /** What the hunter's strikes come to with her orders standing so. */
 const comes = (w: Water, orders: readonly Order[] = []): readonly number[] => strikesOn(w.es, w.s, orders).flatMap((x) => (typeof x.ref === "string" ? [x.amount] : []));
+
+/** What a turn of a hunter's strikes for on Regular, before it has grown. */
+const written = (turn: Turn): readonly number[] => turn.flatMap((m) => (m.does === "strike" ? [m.n - EASIER.strike] : []));
 
 const parsed = (text: string): readonly Order[] => ((p) => ("refused" in p ? [] : p.orders))(parsePayload(text));
 
@@ -143,18 +151,19 @@ describe("the Thresher", () => {
 });
 
 describe("the Hooded Seal", () => {
+  const [waking, after] = HUNTER_SPECS["a2-seal"]!.awake!.map(written) as [readonly number[], readonly number[]];
   // With no kin beside it, so that nothing blocks a strike at it and all that lands is its own.
   const asleep = (): Water => alone(new Water({ hunt: "a2-seal", floor: ["grouper^1", "rockfish"] }));
 
   it("sleeps until a blow of 3 or more lands on it, and shows the strikes that would come of the orders as they stand", () => {
     const w = asleep();
     const [striker, guard] = w.s.followers.map((f) => f.id) as [number, number];
-    expect([own(w).now, comes(w)]).toEqual(["It is asleep. A hit of 3 or more wakes it, or turn 5.", []]);
-    expect(comes(w, [{ follower: striker, kind: "s" }])).toEqual([12, 6, 3]);
+    expect([own(w).now, comes(w)]).toEqual(["A hit of 3 or more wakes it, or turn 5.", []]);
+    expect(comes(w, [{ follower: striker, kind: "s" }])).toEqual(waking);
     // One may be set before a strike that only the other's order brings, whichever is said first, and it stands there.
     expect(fallEndTurn.problem(w.es, `${guard}:g>h`)).toBeNull();
     const heard = saidAs(w, () => w.end([["grouper", "s"], ["rockfish", "g>h"]]));
-    expect([heard.includes("The hunter wakes."), w.hurt, own(w).now, comes(w)]).toEqual([true, 9, "It is awake.", [7, 5, 4]]);
+    expect([heard.includes("The hunter wakes."), w.hurt, own(w).now, comes(w)]).toEqual([true, waking[1]! + waking[2]!, "It is awake.", after]);
   });
 
   // Regression (three players by hand, 2026-12-23): the first list the game offers struck, so it told 32 damage of a hunter that slept.
@@ -175,10 +184,10 @@ describe("the Hooded Seal", () => {
   it("wakes by itself on turn 5, and never strikes on turn 1", () => {
     const w = asleep();
     while (w.es.enc.turn < 5) alone(w.end());
-    expect([w.es.enc.turn, w.hurt, own(w).now, comes(w)]).toEqual([5, 0, "It is awake.", [12, 6, 3]]);
+    expect([w.es.enc.turn, w.hurt, own(w).now, comes(w)]).toEqual([5, 0, "It is awake.", waking]);
     const first = alone(new Water({ hunt: "a2-seal", first: "set", floor: ["grouper^1"] }));
     first.end([["grouper", "s"]]);
-    expect([first.hurt, first.dealt > 0, comes(first)]).toEqual([0, true, [12, 6, 3]]);
+    expect([first.hurt, first.dealt > 0, comes(first)]).toEqual([0, true, waking]);
   });
 
   // Regression (a blind player, 2026-12-22): the Cracked Stone's 1 for each source laid woke it on turn 1, and its plate
@@ -186,7 +195,7 @@ describe("the Hooded Seal", () => {
   it("sleeps through a scratch, and woken on turn 1 says so and hunts from turn 2", () => {
     const scratched = alone(new Water({ hunt: "a2-seal", first: "set", hand: ["source-heat"], keepsakes: ["cracked-stone"] }));
     scratched.cast("source-heat");
-    expect([scratched.dealt, own(scratched).now, comes(scratched)]).toEqual([1, "It is asleep. A hit of 3 or more wakes it, or turn 5.", []]);
+    expect([scratched.dealt, own(scratched).now, comes(scratched)]).toEqual([1, "A hit of 3 or more wakes it, or turn 5.", []]);
     const woken = alone(new Water({ hunt: "a2-seal", first: "set", hand: ["jet"] }));
     const hunts = (): number | undefined => fallView(woken.es, woken.s).hunter!.stages.find((x) => x.stage === 2)?.from;
     expect(hunts()).toBe(5);
@@ -200,7 +209,7 @@ describe("the Oarfish", () => {
     const w = alone(new Water({ hunt: "a2-oarfish", floor: ["sperm-whale", "krill"], stung: 7 }));
     const said = comes(w);
     w.end([["sperm-whale", "s"], ["krill", "s"]]);
-    expect([said, w.dealt]).toEqual([[7, 4], 4 + 2 + 4]);
+    expect([said, w.dealt]).toEqual([written(HUNTER_SPECS["a2-oarfish"]!.turns[1]!).map((n) => n + 1), 4 + 2 + 4]);
   });
 });
 
@@ -282,17 +291,17 @@ describe("the Cold Squid", () => {
     const each = comes(w).at(-1)!;
     expect([w.kin.length, w.food, own(w).count, comes(w)]).toEqual([all - 1, 3, { n: 1, of: null, what: "eaten" }, [...before, each]]);
     expect(own(w).now).toBe(`Each of those is a light strike of ${each}.`);
+    const next = written(HUNTER_SPECS["a2-first-cold"]!.turns[2]!).length;
     w.end();
-    expect(comes(w).length).toBe(3);
+    expect(comes(w).length).toBe(next + 1);
   });
   it("one that a guard sinks in the hunt's own turn strikes from the next, and the plan says so", () => {
     const w = new Water({ hunt: "a2-first-cold", floor: ["wreckfish"] });
     const plan = [["wreckfish", "g>kin-squid-2"]] as const;
     const kin = w.foe("kin-squid-2");
     expect(endAhead(w.es, `${w.follower("wreckfish").id}:g>${kin}`)!.own!.count!.n).toBe(1);
-    const n = comes(w).length;
     w.end(plan);
-    expect([own(w).count!.n, comes(w).length]).toEqual([1, n + 1]);
+    expect([own(w).count!.n, comes(w).length]).toEqual([1, written(HUNTER_SPECS["a2-first-cold"]!.turns[2]!).length + 1]);
   });
 });
 
@@ -475,12 +484,12 @@ describe("the Hairy Crab's Wavers", () => {
 describe("The One That Hasn't Eaten", () => {
   const said = (w: Water): number => Number(/\d+/.exec(own(w).says));
   it("gets the health it says for each of hers it sinks, and nothing for one who sinks by her own doing", () => {
-    const w = new Water({ hunt: "a3-unfed", floor: ["krill", "goatfish", "ghost"], hand: ["krill", "krill", "krill", "krill"] });
+    const w = new Water({ hunt: "a3-unfed", floor: ["krill", "goatfish", "goatfish"], hand: ["krill", "krill", "krill", "krill"] });
     for (let i = 0; i < 4; i++) w.cast("krill");
     w.es.enc.enemies[0]!.hp -= 20;
     expect([w.floor.length, w.dealt, own(w).count]).toMatchObject([6, 20, { n: 0, what: "health gained" }]);
-    const heard = saidAs(w, () => w.end([["goatfish", "g>h"], ["ghost", "g>h2"]]));
-    expect([w.dealt, own(w).count!.n, own(w).figure, heard.filter((x) => /^The hunter eats (Whisk|Ghost) /.test(x)).length]).toEqual([20 - 2 * said(w), 2 * said(w), 2, 2]);
+    const heard = saidAs(w, () => w.end([["goatfish", "g>h"], ["goatfish", "g>h2"]]));
+    expect([w.dealt, own(w).count!.n, own(w).figure, heard.filter((x) => /^The hunter eats Whisk /.test(x)).length]).toEqual([20 - 2 * said(w), 2 * said(w), 2, 2]);
   });
 
   // Regression (two players by hand, 2026-12-23): at full health it was fed for nothing, so whoever sank early cost her nothing.
@@ -543,7 +552,7 @@ describe("the Lizardfish", () => {
 
 describe("the Phantom Jelly", () => {
   it("brings one more arm down as each turn ends, and none on a turn she inks: told before the turn ends, and struck with in the next", () => {
-    const deep = (): Water => new Water({ hunt: "a3-phantom", floor: ["wreckfish"], hand: ["scraps", "scraps", "rockfish"], health: 400 });
+    const deep = (): Water => new Water({ hunt: "a3-phantom", first: "set", floor: ["wreckfish"], hand: ["scraps", "scraps", "rockfish"], health: 400 });
     const stays = "next arm stays up in the ink";
     const [plain, w] = [deep(), deep()];
     const arms = (x: Water): readonly number[] => [own(x).count!.n, own(x).next!, endAhead(x.es, "")!.own!.count!.n];
@@ -552,7 +561,7 @@ describe("the Phantom Jelly", () => {
     expect(heard.filter((x) => x.includes(stays))).toHaveLength(1);
     expect(arms(w)).toEqual([3, 3, 3]);
     const [without, held]: [number[], number[]] = [[], []];
-    for (let turn = 3; turn <= 4; turn++) {
+    for (let turn = 2; turn <= 3; turn++) {
       for (const x of [plain, w]) x.end();
       without.push(comes(plain).length);
       held.push(comes(w).length);
@@ -594,7 +603,8 @@ describe("the Goosebeak", () => {
     expect(left(w)).toEqual([4, "It goes up for air after turn 6, and you win."]);
   });
   it("goes up the moment its last breath is spent, and shows the turn before that it will", () => {
-    const w = new Water({ hunt: "a3-goosebeak", floor: ["sperm-whale^20", "leatherback^9", "wreckfish^9"], health: 400 }).end();
+    const w = new Water({ hunt: "a3-goosebeak", floor: ["sperm-whale^20", "leatherback^20", "wreckfish^20"], health: 400 }).end();
+    (w.state.run as { hp: number }).hp = 400;
     for (; own(w).count!.n > 1; w.end([["sperm-whale", "g>h"], ["leatherback", "g>h2"], ["wreckfish", "g>h2"]]));
     expect([w.es.enc.turn, own(w).now]).toEqual([5, "It goes up for air this turn, and you win."]);
     // The rest of its strikes do not come.
@@ -672,6 +682,12 @@ describe("the Hagfish Knot", () => {
     alone(w).end([["sperm-whale", "e"]]);
     expect([view().slimed, view().now.power > power]).toEqual([false, true]);
   });
+
+  it("slimes whoever guards against it and lives, and nobody who only waits", () => {
+    const w = alone(new Water({ hunt: "a3-first-slime", floor: ["sperm-whale^9", "rockfish"] }));
+    w.end([["sperm-whale", "g>h"]]);
+    expect(fallView(w.es, w.s).followers.map((f) => f.slimed)).toEqual([true, false]);
+  });
 });
 
 describe("Broadbill", () => {
@@ -715,6 +731,7 @@ describe("Broadbill", () => {
   // Regression (who played him by hand, 2026-12-22): nobody could tell on turn 3 that the sword comes again, and how hard, so waiting was no choice.
   it("says from turn 1 when his sword comes, and from then on what it strikes for the turn after, as long as he has it", () => {
     const w = new Water({ hunt: "boss-1", first: "dealt" });
+    (w.state.run as { hp: number }).hp = 400;
     const of = (): number | undefined => fallView(w.es, w.s).strikes.find((x) => x.flags.includes("sword"))?.n ?? undefined;
     const from: number[] = [];
     let next: number | null = null;
@@ -774,7 +791,7 @@ describe("Gloves", () => {
     expect([w.kin.length, own(w).now]).toEqual([before + 2, "He cannot stop bleeding."]);
     expect(new Set(pack(w).map(String))).toEqual(new Set(["true,true"]));
     // With all three of his strikes stopped they are at him alone, and nobody of hers has touched him.
-    w.s.followers = new Water({ floor: ["sperm-whale", "sperm-whale", "sperm-whale"] }).s.followers;
+    w.s.followers = new Water({ floor: ["sperm-whale^9", "sperm-whale^9", "sperm-whale^9"] }).s.followers;
     const walls = strikesOn(w.es, w.s, []).flatMap((x) => (typeof x.ref === "string" ? [x.ref] : [])).map((ref, i) => `${w.s.followers[i]!.id}:g>${ref}`).join(",");
     expect(new Set(pack(w, walls).map(String))).toEqual(new Set(["false,true"]));
     alone(w);
@@ -807,6 +824,75 @@ describe("Gloves", () => {
   });
 });
 
+describe("the Bull Sea Lion", () => {
+  /** The card he will take by the plan, by its name. */
+  const takes = (w: Water, text = ""): string | null => {
+    const v = endAhead(w.es, text)!.steals;
+    return v === null ? null : (fallView(w.es, w.s).hand.find((c) => c.card === v.card)?.name ?? "a card nobody has seen");
+  };
+  const has = (w: Water): readonly string[] => fallView(w.es, w.s).loot.map((x) => x.name);
+  const costs = (w: Water): readonly (readonly [string, number])[] => fallView(w.es, w.s).hand.map((c) => [c.name, wholeCost(costNow(w.es, w.s, c.card))]);
+  const half = (w: Water, over = 0): Water => {
+    (w.es.enc.enemies[0]! as { hp: number }).hp = Number(/^At (\d+) health/.exec(own(w).later!)![1]) + over;
+    return w;
+  };
+
+  it("takes the most expensive card she still holds as his turn begins, says which before, and has it with him", () => {
+    const w = new Water({ hunt: "boss-1c", hand: ["nip", "grouper", "sperm-whale", "source-glow"], health: 200 });
+    expect([takes(w), has(w)]).toEqual(["Sperm Whale", []]);
+    // Played, it is not there to be taken: the next one is.
+    w.cast("sperm-whale");
+    expect(takes(w)).toBe("Bosun");
+    const heard = saidAs(w, () => w.end());
+    expect([has(w), heard.filter((x) => /^Bull Sea Lion takes Bosun\b.* out of your hand\.$/.test(x)).length]).toEqual([["Bosun"], 1]);
+  });
+
+  it("of two that cost the same he takes the one she has held longest, a source last of all, and out of an empty hand nothing", () => {
+    const alike = new Water({ hunt: "boss-1c", hand: ["source-glow", "moray", "grouper", "moray"], health: 200 });
+    const [, first] = alike.es.enc.piles.hand.map((h) => h.uid as number);
+    const dear = (k: string): number => costs(alike).find(([name]) => name === k)![1];
+    expect([dear("Moray") >= dear("Bosun"), endAhead(alike.es, "")!.steals]).toEqual([true, { card: first }]);
+    expect(takes(new Water({ hunt: "boss-1c", hand: ["source-glow", "nip"], health: 200 }))).toBe("Nip");
+    expect(takes(new Water({ hunt: "boss-1c", hand: ["source-glow"], health: 200 }))).toMatch(/Glow|Source|Lantern/);
+    expect(takes(new Water({ hunt: "boss-1c", hand: [], health: 200 }))).toBe(null);
+  });
+
+  const eight = Array.from({ length: 8 }, () => "nip");
+  it("at his mark in her turn he drops them all at once: they are in her hand and cost nothing until they are cast, and he takes no more", () => {
+    const w = new Water({ hunt: "boss-1c", hand: ["sperm-whale", "grouper"], deck: [...eight, "eelpout"], health: 200 });
+    w.end().end();
+    expect([has(w), w.hand.filter((k) => k !== "nip")]).toEqual([["Sperm Whale", "Bosun"], []]);
+    half(w, 2).give("eelpout");
+    w.s.fall = 4;
+    const paid = w.cast("eelpout").paid;
+    expect([has(w), costs(w).filter(([k]) => k !== "Nip"), own(w).turned, takes(w)]).toEqual([[], [["Sperm Whale", 0], ["Bosun", 0]], w.es.enc.turn + 1, null]);
+    w.cast("sperm-whale");
+    expect([w.paid - paid, w.floor.length]).toEqual([0, 2]);
+    // It is worth no more to him to be hit again, and what she did not cast costs nothing in the next turn too.
+    w.end([]);
+    expect([own(w).now, costs(w).filter(([k]) => k !== "Nip")]).toEqual(["He takes no more.", [["Bosun", 0]]]);
+  });
+
+  it("what he drops as her turn ends is not over the limit of her hand, and none of it is spent", () => {
+    const w = new Water({ hunt: "boss-1c", hand: ["sperm-whale", "grouper"], deck: [...eight, ...eight], health: 200, floor: ["krill"] });
+    w.end().end();
+    while (w.hand.length < 8) w.give("nip");
+    half(w, 1);
+    w.end([["krill", "s"]]);
+    expect([w.spent, w.hand.filter((k) => ["grouper", "sperm-whale"].includes(k))]).toEqual([[], ["grouper", "sperm-whale"]]);
+  });
+
+  it("the orders that turn him say so before the turn ends, with how hard he strikes in the next", () => {
+    const w = half(new Water({ hunt: "boss-1c", floor: ["krill"], health: 200 }), 1);
+    const orders = `${w.follower("krill").id}:s`;
+    const said = endAhead(w.es, orders)!;
+    expect([said.steals, endAhead(w.es, "")!.own!.turned]).toEqual([null, null]);
+    w.take({ t: "endTurn", payload: orders });
+    const [first, second, third] = comes(w);
+    expect(said.own!.now).toBe(`He takes no more. Next turn he strikes for ${first}, ${second} and ${third}.`);
+  });
+});
+
 describe("Auntie Glim", () => {
   /** Who is in her mouth, and whether for the whole fight. */
   const inside = (w: Water): readonly unknown[] => fallView(w.es, w.s).mouth.map((m) => [m.name, m.stays]);
@@ -827,7 +913,9 @@ describe("Auntie Glim", () => {
   });
 
   it("lets them all out as her light goes out, as big as they were, and frenzies in the dark", () => {
+    const dark = (turn: number, grown: number): readonly number[] => written(HUNTER_SPECS["boss-2"]!.turned!.turns[turn]!).map((n) => n + grown);
     const w = alone(toGo(new Water({ hunt: "boss-2", floor: ["grouper^2", "krill", "rockfish^3"] }), 5));
+    (w.state.run as { hp: number }).hp = 400;
     w.end([["grouper", "s"]]);
     alone(w);
     expect([own(w).count, own(w).turned]).toMatchObject([{ n: 1, what: "health to go" }, null]);
@@ -836,9 +924,9 @@ describe("Auntie Glim", () => {
     expect(endAhead(w.es, `${last}:s`)).toMatchObject({ enters: [], own: { turned: 4, now: "Her light is out: she strikes three times more this turn." } });
     w.end([["rockfish", "s"]]);
     expect(w.floor).toEqual(["krill 1/1", "rockfish 5/5", "grouper 4/5"]);
-    expect([w.kin, inside(w), fallView(w.es, w.s).arrivals, comes(w)]).toEqual([[], [["Whisk", true]], [], [8, 10, 4]]);
+    expect([w.kin, inside(w), fallView(w.es, w.s).arrivals, comes(w)]).toEqual([[], [["Whisk", true]], [], dark(0, 1)]);
     w.end();
-    expect(comes(w)).toEqual([14, 7, 5]);
+    expect(comes(w)).toEqual(dark(1, 2));
   });
 
   // Four careful players put her light out with everybody at once and paid next to nothing for it (2026-12-23).
@@ -966,13 +1054,14 @@ describe("Carmine", () => {
   it("eats the smallest creature, his own or hers, and strikes with its power that turn alone; the turn shows it as it will be", () => {
     const w = alone(carmine(["krill", "grouper^2"]));
     const small = w.follower("krill").id;
-    expect([comes(w), endAhead(w.es, "")!.meals]).toEqual([[6, 4], [{ who: { f: small }, n: 1 }]]);
+    const fed = written(HUNTER_SPECS["boss-3"]!.turns[1]!).map((n) => n + 2);
+    expect([comes(w), endAhead(w.es, "")!.meals]).toEqual([fed, [{ who: { f: small }, n: 1 }]]);
     const food = w.food;
     const heard = saidAs(w, () => w.end());
-    expect([heard.includes(`The hunter: Carmine eats Krill ${small}, 1/1: +1 on each of his strikes this turn.`), w.floor, w.food, w.hurt]).toEqual([true, ["grouper 4/5"], food, 10]);
+    expect([heard.includes(`The hunter: Carmine eats Krill ${small}, 1/1: +1 on each of his strikes this turn.`), w.floor, w.food, w.hurt]).toEqual([true, ["grouper 4/5"], food, fed.reduce((a, b) => a + b)]);
     // It is no growth of his: that would stay.
     const h = w.foe("hunter") as number;
-    expect([w.s.foes[String(h)]!.growth, comes(alone(carmine(["krill", "grouper^2"])))]).toEqual([1, [6, 4]]);
+    expect([w.s.foes[String(h)]!.growth, comes(alone(carmine(["krill", "grouper^2"])))]).toEqual([1, fed]);
     // Of two the same his own goes first.
     const pack = carmine(["grouper"]);
     expect([pack.kin, pack.floor]).toEqual([["kin-pack-3 2/3", "kin-pack-3 2/3"], ["grouper 2/3"]]);
@@ -995,6 +1084,7 @@ describe("Carmine", () => {
 
   it("nothing hurts him for the rest of the turn he falls in, and the orders the game sets send nobody after him; the next turn hurts", () => {
     const w = alone(carmine(["grouper^3", "moray^3", "rockfish^3"], 1));
+    (w.state.run as { hp: number }).hp = 400;
     const up = fallView(w.es, w.s).hunter!.second!.now;
     const strikers = (text: string): number => parsed(text).filter((o) => o.kind === "s").length;
     expect(fallEndTurn.menu(w.es).map(strikers)).toContain(1);
@@ -1007,6 +1097,7 @@ describe("Carmine", () => {
   // Four players of whole runs had the body he rises in down before it had a turn of its own (2026-12-23).
   it("risen he loses no more than 45 in a turn, whatever hurts him, says how much it is, and jets off; the body before it goes down however hard it is struck", () => {
     const w = alone(new Water({ hunt: "boss-3", floor: ["sperm-whale^100", "krill", "krill", "krill", "krill", "krill"], hand: ["nip"], sources: ["source-glow", "source-drift", "source-heat"], health: 100 }));
+    (w.state.run as { hp: number }).hp = 400;
     const all = (): string => w.s.followers.map((f) => `${f.id}:s`).join(",");
     expect([own(w).count, own(w).later]).toEqual([null, expect.stringContaining("Then each turn he strikes three times, eats two and one for each he ate, and takes 45 at most.")]);
     w.take({ t: "endTurn", payload: all() });
@@ -1028,6 +1119,7 @@ describe("Carmine", () => {
 
   it("rises as he falls with his pack in him, and eats two a turn and one more for each; nothing more comes to him", () => {
     const w = carmine(["fry", "fry", "fry", "grouper^3", "moray", "rockfish"], 1);
+    (w.state.run as { hp: number }).hp = 400;
     // Two of the three are blocked, and the third fells him.
     const strike = w.s.followers.slice(0, 3).map((f) => `${f.id}:s`).join(",");
     expect(endAhead(w.es, strike)).toMatchObject({ own: { turned: 3, now: "He has risen: he eats four a turn, and strikes 1 harder each turn. He takes 45 damage a turn at most, then jets away. Next turn his strikes are light." }, meals: [] });
@@ -1043,5 +1135,115 @@ describe("Carmine", () => {
     expect([heavy(), next()]).toEqual([false, "heavy"]);
     w.end();
     expect([w.floor, heavy(), next()]).toEqual([[], true, "light"]);
+  });
+});
+
+describe("Carmine at the whale", () => {
+  const eater = (floor: readonly string[], food = 20): Water => alone(new Water({ hunt: "boss-3b", floor, health: 200, food }));
+  const { turns } = HUNTER_SPECS["boss-3b"]!;
+  const growth = (w: Water): number => fallView(w.es, w.s).hunter!.growth;
+  const eat = (w: Water): Order[] => w.s.followers.map((f) => ({ follower: f.id, kind: "e" as const }));
+  const told = (o: readonly Order[]): string => o.map((x) => `${x.follower}:${x.kind}`).join(",");
+
+  it("eats eight of it and is stronger for good for every two, in the strikes of the same turn; what hers eat first he does not get", () => {
+    for (const [eaters, his] of [[0, 8], [1, 6], [2, 4], [4, 0]] as const) {
+      const w = eater(["grouper^3", "rockfish^3", "goatfish^3", "moray^3"]);
+      const orders = eat(w).slice(0, eaters);
+      // On turn 1 he has had his first.
+      const had = growth(w);
+      const strikes = written(turns[1]!).map((n) => n + had + his / 2);
+      const end = endAhead(w.es, told(orders))!;
+      expect([comes(w, orders), end.eats.map((x) => x.n), end.left]).toEqual([strikes, [his], 20 - 2 * eaters - his]);
+      w.take({ t: "endTurn", payload: told(orders) });
+      expect([had, w.food, growth(w)]).toEqual([4, 20 - 2 * eaters - his, had + his / 2]);
+      // It stays in every strike of the next turn, with its own meal on top.
+      expect(comes(w)).toEqual(written(turns[2]!).map((n) => n + had + his / 2 + 4));
+    }
+  });
+
+  it("frenzies from the turn after the last of it is eaten, by him or by hers, and no more of his pack come; then he eats what sinks", () => {
+    for (const hers of [false, true]) {
+      const w = eater(["grouper^3", "rockfish^3"], 4);
+      const orders = hers ? eat(w) : [];
+      expect([own(w).turned, own(w).later]).toEqual([null, "When nothing is left of the whale he frenzies."]);
+      expect(endAhead(w.es, told(orders))!.own!.turned).toBe(w.es.enc.turn + 1);
+      const heard = saidAs(w, () => w.take({ t: "endTurn", payload: told(orders) }));
+      expect(heard).toContain("Nothing is left of the whale, and he frenzies from the next turn.");
+      const view = fallView(w.es, w.s);
+      expect([view.hunter!.stage, view.arrivals, view.strikes.every((x) => x.flags.includes("through"))]).toEqual([3, [], true]);
+      w.s.fall = 2;
+      expect(endAhead(w.es, "")!.eats.map((x) => x.n)).toEqual([2]);
+    }
+  });
+
+  it("with Blot he eats nothing on a turn she inks", () => {
+    const w = alone(new Water({ hunt: "boss-3b", floor: ["grouper^3"], hand: ["krill"], keepsakes: ["blot"], health: 200, food: 20 }));
+    expect(endAhead(w.es, "")!.left).toBe(12);
+    w.ink("krill");
+    const [had, { left, eats }] = [growth(w), endAhead(w.es, "")!];
+    expect([left, eats.map((x) => [x.n, x.kept])]).toEqual([20, [[0, true]]]);
+    w.end();
+    expect(growth(w)).toBe(had);
+  });
+});
+
+describe("Carmine's ink over her draw pile", () => {
+  const { own: rule, turns } = HUNTER_SPECS["boss-3c"]!;
+  const { cards, each } = rule as Extract<NonNullable<typeof rule>, { readonly word: "inks" }>;
+  const DECK = ["krill", "krill", "krill", "coelacanth", "sperm-whale", "nip", "scraps", "wreckfish", "goatfish", "goatfish"];
+  /** Her third turn: three krill are drawn, and what lay under them is under his ink. */
+  const third = (given: Partial<ConstructorParameters<typeof Water>[0]> = {}): Water => {
+    const w = alone(new Water({ hunt: "boss-3c", health: 400, deck: DECK, ...given }));
+    // What her first two turns did to a deck that is not this one.
+    w.es.enc.shuffles = 1;
+    delete w.s.flags[TURNED];
+    w.s.inked = [];
+    return w.end();
+  };
+  const under = (w: Water): readonly string[] => fallView(w.es, w.s).covered.map((c) => c.name);
+  const told = (w: Water, f: () => void): readonly string[] => saidAs(w, f).map((x) => x.replace(/ #\d+/, ""));
+  const lacks = (w: Water, orders = ""): readonly number[] => endAhead(w.es, orders)!.covers.map((c) => c.lacks);
+
+  it("lies over the next two she would draw, and they are gone for the fight as his turn begins", () => {
+    const w = third();
+    expect([under(w), w.deck.slice(0, 3), lacks(w)]).toEqual([["Coelacanth", "Sperm Whale"], ["coelacanth", "sperm-whale", "nip"], [each, 2 * each]]);
+    const heard = told(w, () => w.end());
+    expect(heard.filter((x) => /under his ink/.test(x))).toEqual(["Coelacanth is gone under his ink, for this fight.", "Sperm Whale is gone under his ink, for this fight."]);
+    expect([w.deck, w.spent, fallView(w.es, w.s).inked.map((c) => c.name)]).toEqual([["goatfish", "goatfish"], [], ["Coelacanth", "Sperm Whale"]]);
+    expect(w.hand).toEqual(expect.arrayContaining(["nip", "scraps", "wreckfish"]));
+    expect([cards, comes(w)]).toEqual([2, written(turns[3]!)]);
+  });
+
+  it("each so much he is hurt in the turn clears one, the next to be drawn first, and she draws it", () => {
+    const w = third({ floor: ["sperm-whale^30", "sperm-whale^1"] });
+    const [great, small] = w.s.followers.map((f) => powerOf(w.es, w.s, f)) as [number, number];
+    const [one, both] = [`${w.s.followers[0]!.id}:s`, w.s.followers.map((f) => `${f.id}:s`).join()];
+    expect([lacks(w), lacks(w, one), lacks(w, both)]).toEqual([[each, 2 * each], [Math.max(0, each - great), Math.max(0, 2 * each - great)], [0, Math.max(0, 2 * each - great - small)]]);
+    w.es.enc.enemies[0]!.hp = 400;
+    const saved = lacks(w, one).map((n) => n === 0);
+    expect(saved[0]).toBe(true);
+    const heard = told(w, () => w.take({ t: "endTurn", payload: one }));
+    expect(heard).toContain("His ink comes off Coelacanth, which stays on your draw pile.");
+    expect(w.hand).toContain("coelacanth");
+    expect(w.hand.includes("sperm-whale")).toBe(saved[1]);
+  });
+
+  it("what she draws or looks at in her turn is out of it, and with Blot so is all of it on a turn she inks", () => {
+    const drawn = third({ hand: ["nine-brains"] }).cast("nine-brains");
+    expect([drawn.hand.includes("coelacanth"), under(drawn), lacks(drawn)]).toEqual([true, ["Sperm Whale"], [each - 1]]);
+    const looked = third({ hand: ["feather-star"] }).cast("feather-star").pick("sperm-whale");
+    expect([looked.hand.includes("sperm-whale"), looked.spent, under(looked), lacks(looked)]).toEqual([true, ["coelacanth", "nip"], [], []]);
+    const inked = third({ hand: ["krill"], keepsakes: ["blot"] }).ink("krill");
+    expect([under(inked).length, lacks(inked)]).toEqual([2, []]);
+    expect(inked.end().hand).toEqual(expect.arrayContaining(["coelacanth", "sperm-whale"]));
+  });
+
+  it("frenzies from the turn after her draw pile has run out", () => {
+    const w = third({ deck: ["krill", "krill", "krill", "coelacanth", "sperm-whale"] });
+    w.es.run.hp = 200;
+    expect([under(w).length, own(w).turned, own(w).later, endAhead(w.es, "")!.own!.turned]).toEqual([2, null, "When your draw pile runs out he frenzies.", w.es.enc.turn + 1]);
+    expect(told(w, () => w.end())).toContain("Your draw pile has run out, and he frenzies from the next turn.");
+    const view = fallView(w.es, w.s);
+    expect([view.hunter!.stage, view.arrivals, view.strikes.every((x) => x.flags.includes("through"))]).toEqual([3, [], true]);
   });
 });

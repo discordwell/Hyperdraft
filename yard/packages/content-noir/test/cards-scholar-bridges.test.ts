@@ -86,15 +86,15 @@ describe("bible part 4 sections 5 and 6: printed card lines", () => {
     ["Make the Connection", "common", 1, "skill", ["lips"], "Draw 1 card, plus 1 for each filled step.", "Draw 1 card, plus 1 for each filled step. If 2 or more steps are filled, get a Hunch."],
     [
       "Lateral Thinking", "uncommon", 1, "skill", ["book", "wild"],
-      "Draw 2 cards. If the other cards in your hand show 4 or more different symbols, gain 1 energy.",
-      "Draw 2 cards. If the other cards in your hand show 4 or more different symbols, gain 1 energy and your spend limit is 1 higher this turn.",
+      "Draw 2 cards. If the other cards in your hand show 4 or more different symbols, gain 1 energy. Once a turn.",
+      "Draw 2 cards. If the other cards in your hand show 4 or more different symbols, gain 1 energy and your spend limit is 1 higher this turn. Once a turn.",
     ],
     ["Process of Elimination", "uncommon", 1, "skill", ["lens", "book"], "Exhaust up to 2 cards from your hand. Draw 2 cards.", "Exhaust up to 2 cards from your hand. Draw 1 card for each card Exhausted this case."],
     [
       "Train of Thought", "uncommon", 1, "habit", ["book"],
       "Whenever you get a Hunch, next turn, gain 1 energy and draw 1 card.", "Costs 0. Whenever you get a Hunch, next turn, gain 1 energy and draw 1 card.",
     ],
-    ["Loose Thread", "uncommon", 1, "skill", ["boot", "lips", "key"], "Draw 1 card. Spent: next turn, draw 2 cards.", "Costs 0. Draw 1 card. Spent: next turn, draw 2 cards."],
+    ["Loose Thread", "uncommon", 1, "skill", ["boot", "lips", "key"], "Draw 1 card. Spent: next turn, draw 2 cards.", "Costs 0. Draw 1 card. Once a turn. Spent: next turn, draw 2 cards."],
     ["Method", "uncommon", 1, "habit", ["wild"], "The first time you spend each symbol, Fill 1.", "The first time you spend each symbol, Fill 1 and gain 1 Grit."],
     [
       "Throw the Book at Him", "uncommon", 1, "attack", ["book"],
@@ -590,8 +590,8 @@ describe("bridges, the doubled pool", () => {
     for (const card of ["spotter", "stool_pigeon", "cast_a_wide_net"]) {
       for (const partner of ["long_way_round", "dead_to_rights", "filing_system"]) expect(loopOf(G.content, [card, partner]), `${card} + ${partner}`).toBe(null);
     }
-    // Spotter beside Long Way Round only replaces itself: at break-even it is a loop, past it none.
-    expect(loopOf(G.content, ["spotter", "long_way_round"], true)).not.toBe(null);
+    // Spotter beside Long Way Round would replace itself: it is played once a turn.
+    expect(loopOf(G.content, ["spotter", "long_way_round"], true)).toBe(null);
     const planted: Content = { ...G.content, cards: { ...G.content.cards, [cardId("sb_cash")]: cash("sb_cash", 2) } };
     expect(loopOf(planted, ["spotter", "long_way_round", "sb_cash"])).toBe(null);
   });

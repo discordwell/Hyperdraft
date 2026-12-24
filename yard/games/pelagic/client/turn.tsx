@@ -21,6 +21,7 @@ import { kinBlocks, strikesAhead, strikesOn } from "../mechanics/fall/block.ts";
 import { has, powerOf, theHunter, toughnessOf } from "../mechanics/fall/floor.ts";
 import type { FallView, FollowerView } from "../mechanics/fall/observe.ts";
 import { endOf as endRead, fallView } from "../mechanics/fall/observe.ts";
+import { fallCanPlay } from "../mechanics/fall/play.ts";
 import { deedDone, fightDeeds } from "../mechanics/fall/run.ts";
 import { ownHeeds } from "../mechanics/fall/own.ts";
 import { goingFirst } from "../mechanics/fall/hand.ts";
@@ -357,6 +358,7 @@ function nowOf(inner: GameState, a: { readonly told: readonly Told[]; readonly a
     hers,
     foes,
     hand: { in: h1.filter((c) => !h0.includes(c) && known(c)), out: h0.filter((c) => !h1.includes(c) && c !== card) },
+    plays: es.enc.piles.hand.flatMap((h) => (known(h.uid as number) && fallCanPlay(es, s1, h.uid) === null ? [h.uid as number] : [])),
     unknown: a.unknown,
     won: es.enc.outcome === "victory",
   };
@@ -435,6 +437,7 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     }),
     enters: end?.enters ?? [],
     meals: end?.meals ?? [],
+    steals: end?.steals ?? null,
     pack: end?.pack ?? [],
     arrivals: end?.arrivals ?? [],
     eats: end?.eats ?? [],

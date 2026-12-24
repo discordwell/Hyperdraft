@@ -31,7 +31,7 @@ function obsOf(s: LtState): LtObs {
     const ctx = ctxOf(es, s.inner.screen.enc.mech![TRAIN] as unknown as TrainState);
     const train = sc.mech!["train"] as unknown as TrainView;
     lays = train.flatcars.flatMap((f) => (f.laid === null ? [] : [{ card: f.laid.uid, flatcar: f.flatcar }]));
-    fight = { train, ash: (sc.mech!["ash"] ?? null) as unknown as AshView | null, energy: sc.energy, highballCost: highballCost(ctx), end: null, highball: null, wide: null, pulls: { highball: { energy: 0, cinders: 0, why: null }, wide: { energy: 0, cinders: 0, why: null } }, makes: { passes: 1, alight: 2, turns: 1 }, unreached: {}, fewerCinders: 0, aim: null, aimed: [], foes: {} };
+    fight = { train, ash: (sc.mech!["ash"] ?? null) as unknown as AshView | null, energy: sc.energy, highballCost: highballCost(ctx), end: null, highball: null, wide: null, pulls: { highball: { energy: 0, cinders: 0, why: null, would: null }, wide: { energy: 0, cinders: 0, why: null, would: null } }, makes: { passes: 1, alight: 2, turns: 1 }, unreached: {}, fewerCinders: 0, aim: null, foes: {} };
   }
   return { inner, lays, seam: s.seam, fight, legal: [] };
 }
@@ -130,7 +130,7 @@ describe("the facts of a fight", () => {
 });
 
 describe("the facts between fights", () => {
-  it("say the run's money and health on every page of a run, and the water tower's heal on the board", () => {
+  it("say the run's money and health on every page of a run, and a station's heal on its page", () => {
     for (const f of all) {
       if (f.save === null) continue;
       const o = obsOf(f.save as LtState);

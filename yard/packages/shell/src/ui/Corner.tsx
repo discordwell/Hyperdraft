@@ -4,7 +4,7 @@
 // the hand is laid on, and over an open drawer, so that the press that opened the map shuts it.
 
 import type { ReactNode } from "react";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CornerSign } from "../app/corner.ts";
 import { CORNER_CONTROL, CORNER_KEY, onTheMap } from "../app/corner.ts";
 import { useForm } from "../app/box.ts";
@@ -18,10 +18,16 @@ import type { OwnButton } from "./RunBar.tsx";
 import { RulesButton, SettingsButton } from "./RunBar.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
+import { UndoHere } from "./UndoButton.tsx";
 
 /** What a sign of the corner that opens a drawer is told: the drawer, where the game calls it otherwise, what pointing at it says, and the game's drawing in the shell's place. */
 type DrawerButton = OwnButton & { readonly opens?: string; readonly tip?: TipWords };
 
+/**
+ * A press on it is taken back by the same press, so a finger's is its own while an explanation is open (ui/Tip.tsx
+ * `tapWhilePinned`). Regression (a player's look at a phone, 2026-12-24): she read what a stop of the open map is and
+ * pressed the map's sign to go back to her cards, and the first press shut the words alone: the sign seemed dead.
+ */
 function DrawerSign(props: DrawerButton & { readonly sign: "deck" | "map"; readonly label: string; readonly words: TipWords; readonly here: boolean; readonly plain: ReactNode }) {
   const store = useStore();
   const opens = props.opens ?? props.sign;
@@ -33,6 +39,7 @@ function DrawerSign(props: DrawerButton & { readonly sign: "deck" | "map"; reado
     <button
       type="button"
       {...tip}
+      data-tip-through=""
       data-control={CORNER_CONTROL[props.sign]}
       aria-label={props.label}
       {...(props.here ? { "aria-pressed": true } : { "aria-expanded": open, onClick: closes(() => store.send({ kind: "drawer", open: opens })) })}
@@ -95,6 +102,39 @@ export function Corner(props: { readonly deck?: Parameters<typeof DeckButton>[0]
   );
 }
 
+/**
+ * UNDO beside what stands at the page's top right, at its free end, so that the four signs stand where they stand without
+ * it: left of a row, under a column. `fight`: the page is a fight, whose table has its own place for it.
+ */
+function WithUndo(props: { readonly fight: boolean; readonly children?: ReactNode }) {
+  const signs = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const at = signs.current!;
+    const reads = (): void => setSize((was) => (was.w === at.offsetWidth && was.h === at.offsetHeight ? was : { w: at.offsetWidth, h: at.offsetHeight }));
+    reads();
+    const watch = new ResizeObserver(reads);
+    watch.observe(at);
+    return () => watch.disconnect();
+  }, []);
+  const column = size.h > size.w;
+  return (
+    <div style={{ display: "flex", flexDirection: column ? "column" : "row-reverse", alignItems: column ? "center" : "flex-start" }}>
+      <div ref={signs}>{props.children}</div>
+      <UndoHere fight={props.fight} h={column ? 0 : size.h} />
+    </div>
+  );
+}
+
+/** UNDO at the top right of a page with no corner: a lost run's, which it leads back out of into the fight. */
+export function UndoAlone(props: { readonly fight: boolean; readonly inert: boolean }) {
+  return (
+    <div data-region="undo" data-at-once="" inert={props.inert} style={{ position: "absolute", top: 0, right: 0, zIndex: LAYER.page, padding: 6 }}>
+      <WithUndo fight={props.fight} />
+    </div>
+  );
+}
+
 /** Where the corner lies: over a card held up to be read, under what a panel over the page covers, and over an open drawer. */
 const LAYER = { page: "calc(var(--z-inspect) + 1)", panel: "calc(var(--z-live) + 2)", drawer: "calc(var(--z-dialog) + 1)" } as const;
 
@@ -106,7 +146,7 @@ const LAYER = { page: "calc(var(--z-inspect) + 1)", panel: "calc(var(--z-live) +
  * It is live over the game's own drawers and the shell's settings. A page of settings of the game's own (`Views.settings`)
  * holds its own way out, and lies over it.
  */
-export function CornerLayer(props: { readonly box: DesignBox; readonly panel: "covers" | "bar" | null; readonly inert: boolean }) {
+export function CornerLayer(props: { readonly box: DesignBox; readonly fight: boolean; readonly panel: "covers" | "bar" | null; readonly inert: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const send = useMemo(() => sendOf(store), [store]);
@@ -132,7 +172,9 @@ export function CornerLayer(props: { readonly box: DesignBox; readonly panel: "c
   const V = store.game.views.corner!;
   return (
     <div ref={el} data-region="corner" data-at-once="" inert={props.inert || under} style={{ position: "absolute", top: 0, right: 0, zIndex: under ? LAYER.panel : drawer !== null ? LAYER.drawer : LAYER.page }}>
-      <V box={props.box} model={snap.model} send={send} />
+      <WithUndo fight={props.fight}>
+        <V box={props.box} model={snap.model} send={send} />
+      </WithUndo>
     </div>
   );
 }

@@ -5,6 +5,7 @@
 
 import type { CSSProperties } from "react";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { AskWay } from "../mechanics/feats.ts";
 import type { FightMech, Kind } from "./shape.tsx";
 import { KINDS, godGlyph, kindGlyph } from "./shape.tsx";
@@ -67,16 +68,22 @@ function Way(props: { readonly way: AskWay; readonly then: WayThen | undefined; 
   );
 }
 
-/** The feats that pay a debt, over the line as it lies: the one this landing pays him with alone, once it does. */
-export function Asks(props: { readonly ways: readonly AskWay[]; readonly then: AsksThen; readonly px: number; readonly style?: CSSProperties }) {
-  const paying = props.ways.filter((w) => w.pays);
-  const ways = paying.length > 0 ? paying : props.ways;
+/** Between two things of which one is had or asked. */
+export const Or = (props: { readonly h: number }) => <span aria-hidden="true" data-or="" style={{ width: 0, height: props.h, borderLeft: "2px solid currentColor", opacity: 0.35, transform: "rotate(16deg)", flex: "none" }} />;
+
+/** The feats that pay a debt, over the line as it lies: the one this landing pays him with alone, once it does. In words under the pointer, and why a way that is struck, or gone, pays nothing. */
+export function Asks(props: { readonly debt: Pick<FightMech["debt"]["owed"][number], "ways" | "asks" | "shut">; readonly then: AsksThen; readonly px: number; readonly style?: CSSProperties }) {
+  const { asks, shut } = props.debt;
+  const paying = props.debt.ways.filter((w) => w.pays);
+  const ways = paying.length > 0 ? paying : props.debt.ways;
+  // Regression (2026-12-23, a stranger's first runs): the short way was struck, and gone in the next fight, and nothing said why.
+  const tip = useTip({ title: "What pays this debt", line: `${asks} ${shut ?? "Then the debt is gone, and its Bailiff with it."}` }, { focusable: false });
   const then: readonly WayThen[] = props.then === null || props.then === UNSURE ? [] : props.then;
   return (
-    <span data-asks="" aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap", lineHeight: 1, color: "var(--paper)", filter: "drop-shadow(0 1px 1px var(--ink))", ...props.style }}>
+    <span {...tip} data-asks="" role="img" aria-label={asks} style={{ pointerEvents: "auto", display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap", lineHeight: 1, color: "var(--paper)", filter: "drop-shadow(0 1px 1px var(--ink))", ...props.style }}>
       {ways.map((w, i) => (
         <span key={w.feat} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-          {i > 0 && <span style={{ fontSize: Math.round(props.px * 0.75), opacity: 0.8 }}>or</span>}
+          {i > 0 && <Or h={props.px} />}
           <Way way={w} then={then.find((x) => x !== UNSURE && x.feat === w.feat)} px={props.px} />
         </span>
       ))}
@@ -95,7 +102,7 @@ export function AsksElsewhere(props: { readonly debt: FightMech["debt"]; readonl
         d.stands !== null || d.ways.length === 0 ? [] : [
           <span key={d.id} data-debt-asks={d.id} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
             <GodOf god={d.god} px={props.px} />
-            <Asks ways={d.ways} then={props.then?.[String(d.id)] ?? null} px={props.px} />
+            <Asks debt={d} then={props.then?.[String(d.id)] ?? null} px={props.px} />
           </span>,
         ],
       )}

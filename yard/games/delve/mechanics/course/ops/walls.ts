@@ -54,7 +54,7 @@ function wallHits(x: WorkCtx, w: Built, foes: readonly FoeRef[], amount: number,
     if (!x.foes("every").includes(foe)) continue;
     x.port.emit("wallHits", amount, { card: w.uid, block: w.at, foe });
     if (i === 0 && lost > 0) x.port.emit("robbed", lost, { card: w.uid, block: w.at });
-    x.strike(w.uid, [foe], () => amount, { block: w.at, ...(foes.length > 1 ? { sweeps: true } : {}) });
+    x.strike(w.uid, [foe], () => amount, { block: w.at, ...x.sweep(foes) });
     if (x.port.over()) return;
   }
 }

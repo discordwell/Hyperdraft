@@ -101,7 +101,7 @@ export const nightCourt: CaseDef = {
   people: [{ who: DESK_SERGEANT, at: 0.05 }, { who: JUNE, at: 0.34 }],
   enemies: [slot(NIGHTBIRD), slot(PICKPOCKET)],
   waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the lawyer's man" }, ownStep: null }, slot(PICKPOCKET)], LAST_WAVE_TURN.normal)],
-  mech: says("The desk sergeant is watching. You can't lay a hand on the Nightbird until June has told her story.", "Hear June's story first", { rule: { id: "under_his_eye", who: NIGHTBIRD, until: stepKey("junes_story") } }),
+  mech: says("The desk sergeant is watching. You can't hit the Nightbird until you have filled “June's story”.", "Hit her after June's story", { pic: "under_his_eye" }, { rule: { id: "under_his_eye", who: NIGHTBIRD, until: stepKey("junes_story") } }),
   scene: { name: "Night Court", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: June tells what she saw before she goes anywhere with
