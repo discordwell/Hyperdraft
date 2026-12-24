@@ -254,6 +254,36 @@ describe("a picture the page stands without", () => {
     expect(then).toHaveBeenCalledTimes(1);
     expect(not).not.toHaveBeenCalled();
   });
+
+  // Regression (a first visit measured, 2026-12-24): the wiki's files, asked for behind a title, let go a painting that had all but come.
+  it("leaves room between two for what is asked for though nobody waits for it yet", async () => {
+    const l = line(), ahead = new Ahead(l.deps), said: string[] = [];
+    await ahead.between().then(() => said.push("none on its way"));
+    ahead.next(() => ["painting", "card"]);
+    await looks(QUIET_LOOKS);
+    void ahead.between().then(() => said.push("the painting is here"));
+    await looks(3);
+    expect([l.asked, said]).toEqual([["painting"], ["none on its way"]]);
+    await l.lands("painting");
+    expect([l.asked, l.letGo, said]).toEqual([["painting"], [], ["none on its way", "the painting is here"]]);
+    l.page(["the wiki"]);
+    await looks(QUIET_LOOKS + 1);
+    expect(l.asked).toEqual(["painting"]);
+    l.page([]);
+    await looks(QUIET_LOOKS + 1);
+    expect(l.asked).toEqual(["painting", "card"]);
+  });
+
+  it("holds nobody up once the one on its way is let go", async () => {
+    const l = line(), ahead = new Ahead(l.deps), said = vi.fn();
+    ahead.next(() => ["painting"]);
+    await looks(QUIET_LOOKS);
+    void ahead.between().then(said);
+    l.page(["a card he took"]);
+    await looks(1);
+    expect(l.letGo).toEqual(["painting"]);
+    expect(said).toHaveBeenCalledOnce();
+  });
 });
 
 describe("a game that gives no order of its own", () => {

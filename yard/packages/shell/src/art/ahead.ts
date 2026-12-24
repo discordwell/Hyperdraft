@@ -55,6 +55,8 @@ export class Ahead {
   private dry = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private calm = 0;
+  /** Who waits for the picture on its way to be over (`between`). */
+  private waiting: (() => void)[] = [];
   private readonly deps: AheadDeps;
 
   constructor(deps: AheadDeps = BROWSER) {
@@ -68,13 +70,26 @@ export class Ahead {
     if (this.timer === null) this.later();
   }
 
+  /** Resolves once no picture is on its way: what nobody waits for yet is asked for between two, or the one on its way would be let go for it and fetched twice. */
+  between(): Promise<void> {
+    return this.flying === null ? Promise.resolve() : new Promise((go) => this.waiting.push(go));
+  }
+
+  /** The picture on its way is over, here or let go: whether anyone waited for that. */
+  private over(): boolean {
+    this.flying = null;
+    const go = this.waiting.splice(0);
+    for (const f of go) f();
+    return go.length > 0;
+  }
+
   /** Lets go of the picture on its way and asks for no more. */
   stop(): void {
     this.list = () => [];
     if (this.timer !== null) clearTimeout(this.timer);
     this.timer = null;
     this.flying?.got.cancel();
-    this.flying = null;
+    this.over();
   }
 
   private later(ms = LOOK_MS): void {
@@ -90,7 +105,7 @@ export class Ahead {
       const mine = whole(this.flying.url);
       if (waits.length === 0 || waits.every((u) => whole(u) === mine)) return this.later();
       this.flying.got.cancel();
-      this.flying = null;
+      this.over();
     }
     this.calm = waits.length === 0 ? this.calm + 1 : 0;
     if (this.calm < QUIET_LOOKS) return this.later();
@@ -105,7 +120,7 @@ export class Ahead {
     this.flying = { url, got };
     void got.done.then((came) => {
       if (this.flying?.got !== got) return;
-      this.flying = null;
+      const asked = this.over();
       if (!came) {
         this.failed.set(url, (this.failed.get(url) ?? 0) + 1);
         if (this.timer !== null) clearTimeout(this.timer);
@@ -113,7 +128,7 @@ export class Ahead {
       }
       hasLanded(url);
       this.dry = 0;
-      if (this.deps.awaited().length === 0) this.fetchNext();
+      if (!asked && this.deps.awaited().length === 0) this.fetchNext();
       if (this.timer === null) this.later();
     });
     if (this.timer === null) this.later();
