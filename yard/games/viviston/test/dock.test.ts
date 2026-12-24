@@ -15,7 +15,7 @@ import { NAMED, listed } from "../look/list-lay.ts";
 import { partIn, partOf } from "../look/parts.ts";
 import { SHOTS } from "../look/shots.ts";
 import { PEOPLE } from "../content/people.ts";
-import { berthed, berthsOf, idles } from "../look/stows.ts";
+import { berthed, berthsBy, berthsOf, idles } from "../look/stows.ts";
 import { cargoIn } from "../rules/cubicles.ts";
 import type { Observation } from "../rules/observe.ts";
 import { begin, quick, wander } from "./quick.ts";
@@ -181,4 +181,9 @@ describe("where her containers stand at a dock", () => {
     // Each stays in the bay of its own crane as long as there is room.
     for (let i = 0; i < 40; i++) { const it = idles(hold, berths, i)!; expect(bay(it.to)).toBe(bay(it.from)); }
   });
+});
+
+it("what is left of a wreck stands in the very cubicle that it was let go of over, and nobody else moves for it (asked for so, 2026-12-24)", () => {
+  const hold = { all: 16, parts: 0, containers: 5 }, was = berthsOf(hold), free = berthsOf({ ...hold, containers: 16 }).filter((n) => !was.includes(n));
+  for (const at of free) expect(berthsBy({ ...hold, containers: 6 }, [{ fate: "strip", at }, { fate: null }], was)).toEqual([...was, at]);
 });

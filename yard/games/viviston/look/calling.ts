@@ -2,6 +2,7 @@
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import type { Arms, Reach, Spot } from '../client/fight/arms-types.ts';
 import type { Stand } from '../client/her-layer.tsx';
+import { TAKES as LIGHT } from '../client/fight/ink.ts';
 import { bear, her, placeOf, under } from '../client/her-layer.tsx';
 import { opening } from '../client/move/pace.ts';
 import { sound } from '../client/sound/mouth.ts';
@@ -15,6 +16,8 @@ import { footAt } from './stand.ts';
 const MS = { there: 110, reaches: 250, goes: 380, lays: 170, back: 240, folds: 260, after: 38, leaves: 170, sinks: 200, /** what has come to her waits so long for its pictures, and one that is later than that comes in by itself, over so long */ waits: 500, comes: 220 } as const;
 /** What hangs from her hand hangs this far beyond and below the middle of its palm, in half palms. */
 const WEB = { x: 0.67, y: 0.86 } as const;
+/** A place that takes what is pulled: whose answer it is, its middle, half of it across and up, and how it is turned; null: it is round. */
+type Opens = { readonly id: string; readonly at: Spot; readonly half: readonly [number, number]; readonly turn: number | null };
 /** From this far on a pulled thing has come away, in lengths of hers; and how near to a folded hand of hers the pointer has it, in half palms. */
 const AWAY = 0.05, TAKES = 1.7;
 /** How high a container is for its width. */
@@ -92,13 +95,33 @@ export class Calling {
   /** She does it alone, and gives the answer when it is done; false: it is no deed of a hand, or something is in her hand already. `box`: the last container of hers. */
   does(id: string, box: number | null, gives: () => void): boolean {
     const deed = this.deed(id); if (deed === null || this.carried !== null || this.how.calm || this.how.pace() === 0) return false;
-    if (deed.takes === 'box') return box !== null && this.takes({ is: 'box', box }, null, id, gives);
-    return this.takes(deed.takes === 'thing' ? { is: 'thing', id } : { is: 'hand', arm: (deed.by === undefined ? undefined : this.works[deed.by]) ?? this.reaching(deed.to) }, null, id, gives);
+    if (deed.takes === 'box') return box !== null && this.begin({ is: 'box', box }, null, id, gives);
+    return this.begin(deed.takes === 'thing' ? { is: 'thing', id } : { is: 'hand', arm: (deed.by === undefined ? undefined : this.works[deed.by]) ?? this.reaching(deed.to) }, null, id, gives);
   }
   /** The pointer has it. */
-  pulls(taken: Taken, at: Spot): boolean { return (this.carried === null || this.carried.goes?.there === false) && this.takes(taken, at, taken.is === 'thing' ? taken.id : null, null); }
-  moves(at: Spot): void { if (this.carried !== null && this.carried.goes === null) this.carried.to = at; }
-  /** What the pointer has. */ has(): Taken['is'] | null { return this.carried !== null && this.carried.goes === null ? this.carried.takes : null; }
+  /** `may`: the answers that can be given now. */
+  pulls(taken: Taken, at: Spot, may: readonly string[]): boolean { this.may = may; this.aims = null; return (this.carried === null || this.carried.goes?.there === false) && this.begin(taken, at, taken.is === 'thing' ? taken.id : null, null); }
+  /** `over`: the answer whose words it is over. */
+  moves(at: Spot, over: string | null): void { const c = this.carried; if (c === null || c.goes !== null) return; c.to = at; this.aims = this.away() ?? (over !== null && this.deed(over)?.takes === c.takes ? over : this.over(at)); }
+  private may: readonly string[] = []; private aims: string | null = null;
+  /** Whether this answer takes what the pointer has. */ takes(id: string): boolean { return this.opens().some((o) => o.id === id); }
+  /** The answer that is given if it is let go of now. */ aimed(): string | null { return this.aims; }
+  /** Every place that takes what the pointer has: where the container is wanted, where her hand is, where the thing goes; none is too small for a finger (asked for so, 2026-12-24). */
+  private opens(): readonly Opens[] {
+    const c = this.carried; if (c === null || c.goes !== null) return []; const its = c.id === null ? null : this.deed(c.id), size = PALM * this.long * this.large();
+    return Object.entries(this.moment?.deeds ?? {}).flatMap(([id, d]): Opens[] => {
+      if (d.takes !== c.takes || !this.may.includes(id)) return []; if (d.takes === 'box') { const high = (d.n ?? 1) * HIGH * d.wide; return [{ id, at: { x: d.to.x + (Math.sin(d.turn) * high) / 2, y: d.to.y - (Math.cos(d.turn) * high) / 2 }, half: [d.wide / 2 + 4, high / 2 + 4], turn: d.turn }]; }
+      if (d.takes === 'thing' && (its?.takes !== 'thing' || far(d.from, its.from) >= 2)) return []; const r = Math.max(30, d.takes === 'thing' ? d.r : 0.8 * size); return [{ id, at: d.to, half: [r, r], turn: null }];
+    });
+  }
+  private over(p: Spot): string | null { return this.opens().map((o) => ({ id: o.id, far: far(o.at, p), in: Math.abs(p.x - o.at.x) < o.half[0] + 18 && Math.abs(p.y - o.at.y) < o.half[1] + 18 })).filter((o) => o.in).toSorted((a, b) => a.far - b.far)[0]?.id ?? null; }
+  /** All of them in the one quiet light of a fight, and the one it would go to filled (asked for so, 2026-12-24). */
+  private lights(): void {
+    const { g } = this; for (const { id, at, half: [x, y], turn } of this.opens()) {
+      const hot = id === this.aims; g.save(); g.translate(at.x, at.y); g.rotate(turn ?? 0); g.beginPath(); if (turn === null) g.arc(0, 0, x, 0, 2 * Math.PI); else g.roundRect(-x, -y, 2 * x, 2 * y, 5);
+      g.fillStyle = hot ? LIGHT.bright : LIGHT.fill; g.fill(); g.shadowColor = LIGHT.line; g.shadowBlur = 16 * this.dots; g.strokeStyle = hot ? '#ffffff' : LIGHT.edge; g.lineWidth = hot ? 3 : 2; g.stroke(); g.restore();
+    }
+  }
   /** The answer whose thing the pointer has pulled away from where it was. Two may be about the same thing: then the way it was pulled says which. */
   away(): string | null {
     const c = this.carried, deed = c?.id == null ? null : this.deed(c.id); if (c === null || deed?.takes !== 'thing' || far(c.to, deed.from) < AWAY * this.long) return null;
@@ -110,7 +133,7 @@ export class Calling {
     const c = this.carried; if (c === null || c.goes !== null) return; if (id !== null) { c.id = id; c.gives = gives; } else { this.quiet(); sound.skin(); }
     c.goes = { since: performance.now(), from: c.at, ms: id === null ? MS.back : MS.lays, there: id !== null };
   }
-  private takes(taken: Taken, at: Spot | null, id: string | null, gives: (() => void) | null): boolean {
+  private begin(taken: Taken, at: Spot | null, id: string | null, gives: (() => void) | null): boolean {
     const box = taken.is === 'box' ? taken.box : null, deed = id === null ? null : this.deed(id), by = deed?.takes === 'thing' && deed.by !== undefined ? this.works[deed.by] : undefined, home = this.home(box, id) ?? (taken.is === 'hand' ? (this.palms.get(taken.arm) ?? this.rest(taken.arm)?.palm ?? null) : null); if (home === null) return false;
     const now = performance.now(), k = this.how.pace(), arm = taken.is === 'hand' ? taken.arm : (by ?? this.free([home.x, ...(deed === null ? [] : [deed.to.x])])), reach = taken.is === 'hand' || by !== undefined ? 0 : at === null ? MS.reaches : MS.there;
     this.carried = { id, takes: taken.is, box, arm, since: now, reach, start: this.palms.get(arm) ?? null, at: home, to: at ?? home, out: false, sinks: null, goes: at !== null ? null : { since: now + reach * k, from: home, ms: deed?.ms ?? MS.goes, there: true }, done: null, gives }; return true;
@@ -148,7 +171,7 @@ export class Calling {
     const moment = (this.moment = call.at({ ...room, now: how.calm ? 0 : t / 1000, of: placeOf }, time, moved)), busy = carried !== null;
     if (call.wound !== undefined && this.from >= 0 && (moment.wound ?? call.wound[1]) !== this.open) { this.open = moment.wound ?? call.wound[1]; bear({ wounds: { [call.wound[0]]: this.open } }); }
     if (moment.lit !== undefined && moment.lit !== burns.goal()) burns.set(moment.lit);
-    /* what is only pressed is seen too as it is pointed at */ for (const id of new Set([...Object.keys(moment.deeds), ...this.near.keys(), ...(this.pointed === null ? [] : [this.pointed])])) { const was = this.near.get(id) ?? 0, to = (busy ? carried.id : this.pointed) === id ? 1 : 0; this.near.set(id, how.calm ? to : was + (to - was) * (1 - Math.exp(-dt / 90))); }
+    /* what is only pressed is seen too as it is pointed at */ for (const id of new Set([...Object.keys(moment.deeds), ...this.near.keys(), ...(this.pointed === null ? [] : [this.pointed])])) { const was = this.near.get(id) ?? 0, to = (busy ? (carried.goes === null ? this.aims : null) ?? carried.id : this.pointed) === id ? 1 : 0; this.near.set(id, how.calm ? to : was + (to - was) * (1 - Math.exp(-dt / 90))); }
     moment.hands?.forEach(({ near }, i) => { if (this.works[i] === undefined) this.works[i] = this.free([near + 1e-3 * this.long], 0); });
     const reaches: Reach[] = [], stirs = busy || this.pointed === null ? null : this.stirs(this.pointed);
     for (let i = 0; i < this.many; this.palms.set(i, reaches.findLast((r) => r.id === `call${i}`)?.palm ?? { x: 0, y: 0 }), i++) {
@@ -167,8 +190,8 @@ export class Calling {
     const near = (id: string): number => this.near.get(id) ?? 0, art = (name: string): HTMLImageElement | HTMLCanvasElement => this.seen(name, now), { behind } = this;
     if (moment.behind !== undefined) { behind.setTransform(dots, 0, 0, dots, 0, 0); behind.clearRect(0, 0, innerWidth, innerHeight); behind.imageSmoothingQuality = 'high'; behind.save(); /* what ends behind her is not seen under her */ if (moment.beside !== true) { behind.beginPath(); behind.rect(0, 0, innerWidth, (ship.under(this.mid)?.y ?? innerHeight) + 0.1 * this.long); behind.clip(); } moment.behind(behind, art, near); behind.restore(); }
     moment.draw?.(g, art, (i) => this.arms.web?.(`call${this.works[i]}`) ?? null, near, (i) => this.wrist(this.works[i]));
-    for (const [id, deed] of Object.entries(moment.deeds)) if (deed.takes === 'box' && deed.bare !== true && carried?.done == null) this.waits(deed, Math.max(near(id), carried?.box != null ? 0.7 : 0), clamp(time / 1500 - 0.6));
-    if (carried !== null && carried.box !== null) this.hangs(carried, now, k);
+    for (const [id, deed] of Object.entries(moment.deeds)) if (deed.takes === 'box' && deed.bare !== true && carried?.done == null && (carried === null || carried.goes !== null)) this.waits(deed, Math.max(near(id), carried?.box != null ? 0.7 : 0), clamp(time / 1500 - 0.6));
+    this.lights(); if (carried !== null && carried.box !== null) this.hangs(carried, now, k);
   }
   /** A picture as it is seen now: not here yet, coming in, or there. */
   private seen(name: string, now: number): HTMLImageElement | HTMLCanvasElement {
