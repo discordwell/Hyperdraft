@@ -244,13 +244,13 @@ export const beasts3: EnemyDef[] = [
   }),
   // Her squire: in the apron with the boathook till turn five, then in what she handed over, with the health that is left.
   beast("loy_squire", "Loy, your squire", {
-    acts, hp: 1500, role: "boss",
-    moves: [move("hook", "Boathook", "reach", strikes(14, 2))],
-    rules: [{ is: "offers", times: 3, on: 5 }, { is: "steps" }], grows: { hook: 4 },
+    acts, hp: 2400, role: "boss",
+    moves: [move("hook", "Boathook", "reach", strikes(20, 2))],
+    rules: [{ is: "offers", times: 3, on: 5 }, { is: "steps" }], grows: { hook: 5 },
   }),
   beast("loy_dressed", "Loy in your Shell", {
-    acts, hp: 1500, role: "boss",
-    moves: [move("all", "All you handed over", "club", strikes(40)), move("cuts", "Cut, Cut", "hatchet", strikes(30, 2))],
+    acts, hp: 2400, role: "boss",
+    moves: [move("all", "Your old claw", "club", strikes(100)), move("cuts", "Cut, Cut", "hatchet", strikes(36, 2))],
     order: { opener: ["all"], cycle: ["cuts"] },
     rules: [{ is: "dressed", all: "all" }, { is: "steps" }], grows: { cuts: 4 },
   }),

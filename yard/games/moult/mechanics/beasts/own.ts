@@ -220,6 +220,9 @@ export const comesNext = (what: string, hits: readonly Blow[]): NextBlow => ({ i
  * them, and on the turn before the one kept the door and the other had 40 in the claw (2026-12-23).
  */
 export const nextBlow = (a: At, move: string, kept?: Partial<Own>): readonly FoeTrait[] => { const { name, each } = a.opens(a.e.enemy as string, move, kept); return [comesNext(name, each)]; };
+/** A blow more than a turn off, told from the first turn on. */
+export type LaterBlow = FoeTrait & { readonly n: number; readonly turns: number };
+export const later = (name: string, turns: number, n: number): LaterBlow => ({ id: "inTurns", name, n, turns, says: `${name}: ${n} damage.` });
 /** The quarter of its health that some keep whatever she deals them. */
 export const quarterOf = (e: Pick<EnemyState, "maxHp">): number => Math.ceil(e.maxHp / 4);
 /** That quarter as a mark: what no hit takes it below. */

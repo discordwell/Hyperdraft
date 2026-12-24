@@ -13,7 +13,7 @@ import { LEFT, LOY as SAYS, brokeFlag } from "../../content/story.ts";
 import { TUNING, atCast } from "../moult.ts";
 import { hasStruck } from "./king.ts";
 import type { At, Beasts, Blow, Coming, DeedOf, Table } from "./own.ts";
-import { PLAYER, SELF, becomes, breaksBy, comesNext, counted, isRest, might, notBelow, pick, plates, quarterOf, risesAs, say, unit, whole, yourTurn } from "./own.ts";
+import { PLAYER, SELF, becomes, breaksBy, comesNext, counted, isRest, later, might, notBelow, pick, plates, quarterOf, risesAs, say, unit, whole, yourTurn } from "./own.ts";
 
 /** The first of the shells and the last. Those between them are of the bosses she broke (`shellsOf`). */
 export const SHELLS = { king: "loy_king", hers: "loy_her" } as const;
@@ -285,7 +285,7 @@ export const LOY: Table<LoyRule> = {
       if (a.es.enc.turn < r.on) return offered(a);
       withdrawn(a);
       becomes(a.es, a.e, DRESSED, a.e.hp, null, a.e.maxHp);
-      say(a, "gets_in", a.mine.n, null);
+      say(a, "pullsOn", a.mine.n, a.mine.n > 0 ? "Loy puts on all you handed over." : null);
       plates(a.es, a.e, a.mine.n, "offers");
     },
     given(a, r, n) {
@@ -299,8 +299,8 @@ export const LOY: Table<LoyRule> = {
     marks(a, r) {
       const { name, each } = a.opens(DRESSED, undefined, a.mine), turns = r.on - a.es.enc.turn;
       return [
-        { id: "handed", name: "Handed over", n: a.mine.n, says: `Loy has ${a.mine.n} of your Shell.` },
-        ...(turns <= 1 ? [comesNext(name, each)] : [{ id: "inTurns", name, n: each[0]!.n, turns, says: `In ${counted(turns, "turn")}: ${each[0]!.n} damage.` }]),
+        { id: "handed", name: "Handed over", n: a.mine.n, says: a.mine.n === 0 ? "Nothing yet." : `Loy has ${a.mine.n} of your Shell.` },
+        ...(turns <= 1 ? [comesNext(name, each)] : [later(name, turns, each[0]!.n)]),
       ];
     },
     worth: (a) => -a.mine.n * HANDED,

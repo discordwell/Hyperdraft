@@ -203,7 +203,7 @@ function OnTheWay(props: { readonly more: NonNullable<BeastsView["more"]>; reado
 /** The man himself, sitting on the floor: nothing is under him, and over him only that he leaves, on the turn he does. */
 const MAN = "loy";
 /** The rules by which what a foe will do hangs on the cards she plays (mechanics/beasts/loy.ts). */
-const BY_CARDS: ReadonlySet<string> = new Set(["follows"]);
+const BY_CARDS: ReadonlySet<string> = new Set(["follows", "offers"]);
 
 /** What it does if the turn ends now, all of it in one sign: three men carried a dozen between them (a player, 2026-12-23). */
 function Means(props: { readonly plate: PlateModel; readonly intent: Intent | null; readonly name: string; readonly style: CSSProperties }) {
