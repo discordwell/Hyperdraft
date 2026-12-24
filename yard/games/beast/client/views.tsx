@@ -1231,8 +1231,8 @@ export const workOf = (o: Observation | null): DeckWork => (o?.screen.view === "
 /** The page's picture word, and what a card on it says a press does; Ruth's says what the card is now in its place. */
 export const PAGE_WORK: Readonly<Record<DeckWork, { readonly glyph: GlyphName; readonly press: string; readonly act: string; readonly says: (title: string) => string }>> = {
   upgrade: { glyph: "page", press: "Click it to see it made better.", act: "MAKE BETTER", says: (title) => title },
-  remove: { glyph: "gone", press: "Click it to take it out of your deck.", act: "TAKE OUT", says: (title) => `Take ${title} out of your deck` },
-  copy: { glyph: "deck", press: "Click it to take a second one.", act: "TAKE A SECOND", says: (title) => `Take a second ${title}` },
+  remove: { glyph: "gone", press: "Click it to see it whole. The button there takes it out of your deck.", act: "TAKE OUT", says: (title) => `Take ${title} out of your deck` },
+  copy: { glyph: "deck", press: "Click it to see it whole. The button there gives you a second one.", act: "TAKE A SECOND", says: (title) => `Take a second ${title}` },
 };
 
 /**
