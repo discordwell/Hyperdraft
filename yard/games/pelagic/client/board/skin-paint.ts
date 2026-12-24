@@ -648,6 +648,8 @@ export function rim(cx: number, cy: number, rx: number, ry: number, square: numb
   return path;
 }
 
+/** A place that takes what is held. */
+const TAKES = "#c3e670";
 /** `lit`: a held fish may go here. `over`: it is here. `rest`: how much shows with nothing held, a shade in the water. `gap`: a hole in a lane's current. */
 export function pool(g: G, path: Path2D, c: Pt, r: number, lit: number, over: number, rest = 0, gap = false): void {
   const show = Math.max(rest, lit);
@@ -660,9 +662,12 @@ export function pool(g: G, path: Path2D, c: Pt, r: number, lit: number, over: nu
     g.fill(path);
   }
   const light = 0.13 * lit + 0.2 * over;
-  if (gap) {
-    g.globalAlpha = smooth(0.5, 0.64, lit) * (0.86 - 0.86 * over);
-    g.fillStyle = "#c3e670";
+  // While a fish is held, green is where it may go (the owner, 2026-12-24: "we should show highlights of the acceptable
+  // positions"): full in the way of a strike, where it matters most, and a wash of it in the large places.
+  const takes = smooth(0.5, 0.64, lit) * (1 - over);
+  if (takes > 0.01) {
+    g.globalAlpha = takes * (gap ? 0.86 : 0.2);
+    g.fillStyle = TAKES;
     g.fill(path);
     g.globalAlpha = 1;
   }
@@ -679,8 +684,8 @@ export function pool(g: G, path: Path2D, c: Pt, r: number, lit: number, over: nu
   g.lineWidth = 5.5 + 2.5 * lit + 3 * over;
   g.stroke(path);
   g.globalAlpha = Math.max(0.5 * rest, 0.95 * lit * (0.72 + 0.28 * over));
-  g.strokeStyle = C.foam;
-  g.lineWidth = 2 + 1.2 * lit + 2 * over;
+  g.strokeStyle = takes > 0.5 ? TAKES : C.foam;
+  g.lineWidth = 2 + 1.2 * lit + (gap ? 0 : 1.2 * takes) + 2 * over;
   if (lit < 0.05) g.setLineDash([2, 9]);
   g.lineCap = "round";
   g.stroke(path);

@@ -202,10 +202,14 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
     if (p.order === "g" || shows < 0.02 || (p.key.startsWith("s@") && p.lit < 0.02)) continue;
     pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * (p.order === "e" ? 40 : 54)), { x: p.cx, y: p.cy }, Math.max(p.rx, p.ry), p.lit, p.on, b.planning ? 1 : 0.5 * shows);
   }
-  const show = b.planning ? 1 : 0.4 * shows;
-  sign(g, "attack", m.zone.l + (attackers === 0 ? (m.zone.r - m.zone.l) * 0.42 : 70), attackers === 0 ? m.zone.cy : m.zone.t + 34, attackers === 0 ? 34 : 17, show * (attackers === 0 ? 0.72 : 0.5) * (1 - 0.6 * mood.hold), clock);
-  sign(g, "wait", m.wait.x, m.wait.y - m.wait.ry + 26, 21, show * 0.62, clock);
-  sign(g, "bed", m.food.x - (feeds === 0 ? 190 : 214), m.food.y - (feeds === 0 ? 14 : 44), feeds === 0 ? 26 : 17, show * 0.66, clock);
+  // The picture of each stands out while what is held may go there, and steps back where it may not.
+  const show = (key: string, rest: number): number => {
+    const takes = mood.hold * clamp(1.5 * (s.places.get(key)?.lit ?? 0));
+    return (b.planning ? 1 : 0.4 * shows) * lerp(rest * (1 - 0.6 * mood.hold), 1, takes);
+  };
+  sign(g, "attack", m.zone.l + (attackers === 0 ? (m.zone.r - m.zone.l) * 0.42 : 70), attackers === 0 ? m.zone.cy : m.zone.t + 34, attackers === 0 ? 34 : 17, show("s", attackers === 0 ? 0.72 : 0.5), clock);
+  sign(g, "wait", m.wait.x, m.wait.y - m.wait.ry + 26, 21, show("w", 0.62), clock);
+  sign(g, "bed", m.food.x - (feeds === 0 ? 190 : 214), m.food.y - (feeds === 0 ? 14 : 44), feeds === 0 ? 26 : 17, show("bed", 0.66), clock);
 
   paintOwnUnder(g, s, act);
   paintBottomWater(g, s);
