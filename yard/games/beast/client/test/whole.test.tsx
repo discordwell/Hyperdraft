@@ -8,7 +8,7 @@ import type { EndingSlot } from "../../../../packages/core/src/index.ts";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
 import type { ArtTable, Size } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
-import { PLATE, artWith, dayOneCell, togetherCell } from "../art.tsx";
+import { PLATE, art, artWith, dayOneCell, togetherCell } from "../art.tsx";
 import type { Box } from "../framing.ts";
 import { PAGE_KEPT } from "../framing.ts";
 import { INTRO } from "../intro.ts";
@@ -37,7 +37,7 @@ const lying = (files: readonly string[]) => wholesIn(Object.fromEntries(files.ma
 const keyOf = (file: string): string => Object.keys(lying([file]))[0]!;
 
 const DESK: Size = { w: 1705, h: 661 }, PHONE: Size = { w: 488, h: 340 }, ROW: Size = { w: 72, h: 44 };
-const drawn = (art: ArtTable, key: string, size: Size = DESK): string => art.standIn(key)(size);
+const drawn = (table: ArtTable, key: string, size: Size = DESK): string => table.standIn(key)(size);
 const OLD = /data-who-painted="player"/;
 /** The page whose own painting a page is drawn on, itself where it has one. */
 const under = (key: string): string => (DRAWN_ON[key] === undefined ? key : under(DRAWN_ON[key]!.page));
@@ -59,6 +59,10 @@ describe("a story's page painted whole", () => {
   it("is ordered for every page with the old painted Beast on it that isn't another's painting drawn on", () => {
     const ordered = JOBS.map((j) => keyOf(j.file));
     expect(PAGES.filter((key) => key !== DAY_ONE && OLD.test(BEFORE.get(key)!) && !ordered.includes(under(key)))).toEqual([]);
+  });
+
+  it("has a painting under every page the game shows", () => {
+    expect(PAGES.filter((key) => !drawn(art, key).includes("<image "))).toEqual([]);
   });
 
   it("keeps in its frame what the order says must stay in it", () => {
@@ -101,7 +105,7 @@ describe("a story's page painted whole", () => {
   });
 
   it("makes day one of the painted morning and his first mark until day one is painted itself", () => {
-    expect(dayOneCell({})).not.toContain("data-whole");
+    expect(dayOneCell({})).toBeNull();
     const morning = dayOneCell(lying(["whole.scene.a3-end-morning.webp"]))!;
     expect(morning).toContain('href="/whole.scene.a3-end-morning.webp"');
     expect(morning).toContain("M700 150L690 268");
@@ -111,13 +115,11 @@ describe("a story's page painted whole", () => {
     const wholes = lying(["whole.panel.together.webp"]);
     for (const size of [DESK, PHONE]) {
       const [x, y, w] = /viewBox="([^"]+)"/.exec(drawn(artWith(wholes), ART.together, size))![1]!.split(" ").map(Number) as [number, number, number];
-      const at = togetherCell(size, wholes), k = size.w / w;
+      const at = togetherCell(size), k = size.w / w;
       const [left, top, right] = PAGE_KEPT[ART.together]!["the cage's upper rail"]!;
       expect(Math.abs(at.x / k + x - left), "its left").toBeLessThan(15);
       expect(Math.abs((at.x + at.w) / k + x - right), "its right").toBeLessThan(15);
       expect(Math.abs(at.y / k + y - top), "its top").toBeLessThan(15);
     }
-    // In a frame of the painting's own shape the cage stands where the game draws it.
-    expect(togetherCell(PLATE, wholes)).toEqual(togetherCell(PLATE, {}));
   });
 });
