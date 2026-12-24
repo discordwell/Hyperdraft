@@ -1,8 +1,8 @@
 // End-of-turn spending (rules 21-29, 7, 10, 167) and Fill (rule 38).
 // Unit: case track (U3).
 
-import type { CardSymbol, CardUid, EncSim, EventLog, HandCard, SentTo, StepKey, StepState, Payroll, Sym, Tuning } from "@yard/core";
-import { SCREEN_SEED, callWave, canPractise, choosable, cloneState, defeatEnemy, effectiveSymbols, encSim, faceOf, firstSeen, hasStatic, inSymbolOrder, lying, noteSpent, openSteps, provoke, putAway, redrawPiles, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
+import type { CardSymbol, CardUid, EncSim, HandCard, SentTo, StepKey, StepState, Payroll, Sym, Tuning } from "@yard/core";
+import { SCREEN_SEED, callWave, canPractise, choosable, cloneState, createLog, defeatEnemy, effectiveSymbols, encSim, faceOf, firstSeen, hasStatic, inSymbolOrder, lying, noteSpent, openSteps, provoke, putAway, redrawPiles, settle as settleFight, spendLimit, staticTotal, staticsOf, stepSize, takeAway, workStep } from "@yard/core";
 import { holdable, holdsNow, planPlacementDetail, spareTake, symbolGoalOf, takeSize } from "./place.ts";
 import type { Pool, Take, Wish } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
@@ -317,13 +317,9 @@ export function fillsNow(es: EncSim, n: number): number {
   const wilds = roomLets(es, n);
   if (wilds <= 0) return 0;
   if (openRoom(es) > wilds && openSteps(es.enc.progress).every((s) => s.def.payroll === undefined)) return wilds;
-  let lost = 0;
-  const log: EventLog = { enabled: true, emit: (e) => void (e.e === "symbolsLost" && (lost += e.wilds)), open() {}, close() {}, take: () => [] };
   const state = cloneState(es.state, es.game);
   redrawPiles(state, SCREEN_SEED);
-  const sim = encSim({ game: es.game, state, log });
-  const went = placePool(sim, { symbols: [], wilds }, false);
-  return sim.enc.outcome === null ? wilds - lost : went.wilds;
+  return wilds - placePool(encSim({ game: es.game, state, log: createLog(false) }), { symbols: [], wilds }, false).over;
 }
 
 /** How many symbols the steps open now still ask. */
@@ -363,10 +359,13 @@ export function placeHeld(es: EncSim): void {
   turnState.placed = counted;
 }
 
-/** How many of a pool's symbols and wilds went onto the case: on its steps, held for the later ones, or on the optional step first where the case could use them (rule 29). */
-type Went = { readonly symbols: number; readonly wilds: number };
-const NONE: Went = { symbols: 0, wilds: 0 };
-const plus = (a: Went, t: Take): Went => ({ symbols: a.symbols + t.symbols.length, wilds: a.wilds + t.wilds });
+/**
+ * How many of a pool's symbols and wilds went onto the case: on its steps, held for the later ones, or on the optional step
+ * first where the case could use them (rule 29). `over`: how many of the pool nothing took, lost or left as the case closed.
+ */
+type Went = { readonly symbols: number; readonly wilds: number; readonly over: number };
+const NONE: Went = { symbols: 0, wilds: 0, over: 0 };
+const plus = (a: Went, t: Take): Went => ({ ...a, symbols: a.symbols + t.symbols.length, wilds: a.wilds + t.wilds });
 
 /**
  * Places a pool (rules 27, 33, 42, 183): plan, then put the plan's placements
@@ -448,9 +447,9 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean, spent = 0, wi
   if (subs > 0) {
     es.log.emit({ e: "floor", wilds: subs });
     const more = placePool(es, { symbols: rest.symbols.slice(subs * n), wilds: rest.wilds + subs }, false, spent);
-    return { symbols: went.symbols + more.symbols, wilds: went.wilds + more.wilds };
+    return { symbols: went.symbols + more.symbols, wilds: went.wilds + more.wilds, over: more.over };
   }
-  if (es.enc.outcome !== null) return went;
+  if (es.enc.outcome !== null) return { ...went, over: takeSize(rest) };
   // Rule 28: on a placement that holds, the held symbols and the rest together, as many as the later steps still need,
   // are held; the rest is lost. On any other the held stay as they were and the whole rest is lost (ruling 16).
   const progress = es.enc.progress;
@@ -465,7 +464,7 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean, spent = 0, wi
   }
   if (added > 0) {
     es.enc.turnState.placed = true;
-    went = { symbols: went.symbols + keep.symbols.length - before.symbols.length, wilds: went.wilds + keep.wilds - before.wilds };
+    went = { ...went, symbols: went.symbols + keep.symbols.length - before.symbols.length, wilds: went.wilds + keep.wilds - before.wilds };
   }
   const waste = without(all, keep);
   const spare = spareTake(progress, waste);
@@ -477,7 +476,7 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean, spent = 0, wi
     ruleOf(es)?.wasted?.(es, ruleState(es), lostN);
     for (let i = 0; i < Math.min(lostN, spent); i++) fireAtOnce(es, { on: "symbolLost" });
   }
-  return went;
+  return { ...went, over: lostN };
 }
 
 /** Symbols and wilds on the optional step; filled, it gives its reward at once (rule 43). */
