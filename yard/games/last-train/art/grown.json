@@ -867,6 +867,19 @@
     "hit": "he rocks back on the heels of his small feet like a wardrobe about to fall, his cap knocked up off his head, the pole bent and the velvet bag turned inside out, six round pale steel coins flying up out of it; his smile is gone"
    }
   },
+  "bessemer": {
+   "name": "Old Bessemer",
+   "like": "train",
+   "wide": true,
+   "who": "Old Bessemer, the Devil's oldest furnace, got up on wheels, which eats the hot ash other engines drop",
+   "look": "One gigantic pear-shaped iron pot, round in the belly and narrower at its open mouth, hangs by two short thick pins between two heavy upright posts on a long low wagon with six small solid wheels. The pot is by far the biggest thing here, and stands well above its posts. Its round mouth is at the top, tipped a little toward screen-left, with a thick plain lip, and in it lies one steady lemon-white glow. Three broad iron hoops go round its belly like the hoops of a barrel. Behind the pot, on the same wagon at screen-right, stands one thin-spoked wheel two thirds as high as the pot, with nobody in it, and a rod goes from its hub to one fat pair of bellows under the pot. It is read by its silhouette: a giant egg in a cradle, with a wheel behind it. No face, no boiler, no stack, no cab, no driver. The pot is slate iron, posts, wheel and lip pale steel, the bellows deep plum; the three hoops are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "poses": {
+    "idle": "level on its wheels, heading toward screen-left, the pot hanging almost upright and quite still, its mouth just turned toward screen-left as if it had smelled something",
+    "attack": "the contact frame of a pour: the wagon level and in the same place, the pot swung far over on its two pins until its open mouth points straight at screen-left, and out of the mouth one thick tongue of lemon-white molten iron leaps toward screen-left; the bellows squeezed flat and the wheel spinning",
+    "hit": "struck from screen-left: the pot knocked back on its two pins until its mouth points up and toward screen-right, lumps of white-hot iron jumping from the lip, the two front wheels of the wagon just off the line and its tail low",
+    "burst": "it has just burst: the pot upright and swollen, a third fatter in the belly than at rest, with jagged splits all over its near side that shine lemon-white; the middle hoop has snapped and flies off toward the upper left as one open raspberry-pink ring; out of the mouth stands one straight flame, lemon-white with a pale blue edge"
+   }
+  },
   "brand_inspector": {
    "name": "The Brand Inspector",
    "like": "imp",
@@ -2212,6 +2225,12 @@
    "relic.knuckle_coupler": "032e02f317d8",
    "relic.salvage_hook": "b6dbc1bef60c",
    "relic.sand_dome": "a89468ac8652"
+  },
+  "bosses": {
+   "char.bessemer.attack": "17d09c56f159",
+   "char.bessemer.burst": "1838a64e2398",
+   "char.bessemer.hit": "84bd7b86ef73",
+   "char.bessemer.idle": "f65f258b65bd"
   }
  },
  "refused": {}

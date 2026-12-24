@@ -22,6 +22,7 @@ import type { Action, CardFaceView, EndingPanel, EnemyView, GameEvent, GameState
 import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Difficulty, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
+import type { TrainCount } from "../mechanics/train/carriages.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { StopAhead, StopNow } from "../mechanics/road/stops.ts";
 import { layOf, layPayload, liftOf, liftPayload } from "../mechanics/train/lays.ts";
@@ -187,6 +188,8 @@ export type LtObs = {
   readonly berths?: readonly Berthed[];
   /** The flatcars the next fight starts with (runstate.ts `fightFlatcars`): the train the map's strip draws. */
   readonly flatcars?: number;
+  /** How many carriages her train has and can have, and why (carriages.ts), in a fight too. Absent: a run with no train. */
+  readonly count?: TrainCount;
   /** The carriages of the run's train (the train module's run state), for the page the run ends on. Absent: not known. */
   readonly carriages?: number;
   /** The start this is. Absent: a run of his own. */
@@ -546,9 +549,9 @@ export const GLYPHS = [
   "heat", "drag", "cinder", "cows", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
-  "freeze", "turn", "rob", "halve", "tip", "cut", "kick",
+  "freeze", "turn", "rob", "halve", "ash", "tip", "cut", "kick",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
-  "air", "pricks", "twice", "mends", "mad", "then",
+  "air", "pricks", "twice", "mends", "mad", "then", "bursts",
   // the turn as it is laid out (ahead.tsx)
   "falls", "then-falls", "later", "aim", "light", "in-the-way",
   // Rattled, on a foe's plate by the status's id

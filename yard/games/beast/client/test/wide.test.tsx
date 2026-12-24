@@ -81,7 +81,7 @@ describe("the first fight's words in a wide window", () => {
     const intents: Rect[] = l.things.map((t) => l.stands.get(t.figure)!.intent).map((p) => ({ x: p.x - INTENT_REACH, y: p.y - INTENT_ROOM, w: 2 * INTENT_REACH, h: INTENT_ROOM }));
     const fight = [...l.things.map((t) => t.box), ...l.lines.values(), ...intents, l.heroPlate, l.plate, l.piles.draw, l.piles.discard, l.exhausted];
     for (const [i, card] of cards.entries()) {
-      const at = { ...guidePlace(card, { w: 260, h: 62 }, { x: 182, y: 16, w: 66, h: 28 }, box.size, cards, fight), w: 260, h: 62 };
+      const at = { ...guidePlace(card, { w: 260, h: 62 }, box.size, cards, fight), w: 260, h: 62 };
       for (const r of [...fight, ...cards]) expect(at.x < r.x + r.w && r.x < at.x + at.w && at.y < r.y + r.h && r.y < at.y + at.h, `from card ${i + 1}, over ${JSON.stringify(r)}`).toBe(false);
     }
   });

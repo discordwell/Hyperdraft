@@ -88,7 +88,7 @@ const screens: Intro = {
 const withScreens = { ...tiny, words: { ...tiny.words, intro: screens } };
 
 describe("the pictures of a story's way", () => {
-  it("are told once in a browser, by a run and no frame, and again once the lesson is asked for", () => {
+  it("are told once in a browser, by a run and no frame, and again once the story is asked for", () => {
     const { store } = testStore({ game: withScreens });
     const told = () => [...(store.getSnapshot().shell.told ?? [])];
     store.newRun("regular", { mode: "fixture" });
@@ -99,7 +99,12 @@ describe("the pictures of a story's way", () => {
     expect(told()).toEqual(["home"]);
     store.newRun("regular");
     expect([told(), store.tells]).toEqual([["home"], true]);
-    store.tellAgain();
+    store.toTitle();
+    store.readStory();
+    expect(store.getSnapshot().shell.intro).toBe(true);
+    store.closeIntro();
+    expect(store.getSnapshot().shell.screen).toBe("title");
+    store.newRun("regular", { intro: false });
     expect([told(), store.tells]).toEqual([[], false]);
   });
 });

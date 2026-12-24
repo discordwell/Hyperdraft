@@ -25,6 +25,7 @@ import { KINDS } from "../../mechanics/train/cards.ts";
 import { PAINT, DRAW } from "../skin.tsx";
 import type { Comer } from "../arrival.ts";
 import { Arrival } from "./arrival.ts";
+import { goesOff } from "./blast.ts";
 import { Bearing } from "./bearing.ts";
 import { Cows } from "./cows.ts";
 import { Drives } from "./drives.ts";
@@ -218,6 +219,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   };
   const scaleNow = (): number => running.engine / FULL_ENGINE;
   const railNow = (): number => (moving ? trip.value(engineAt).rail : running.rail);
+  /** The middle of a furnace's pot, by Old Bessemer's picture. */
+  const belly = (id: FigureId): Point => {
+    const s = figure(id) ?? inPlace(id);
+    return s === null ? { x: 0, y: 0 } : { x: s.x - 0.16 * s.w, y: s.y - 0.69 * s.h };
+  };
   /** Where a shot leaves the train, and where a blow from there meets a foe: on his body, where the shell's star bursts. */
   const muzzle = (id: FigureId): Point => {
     const s = figure(id);
@@ -337,6 +343,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         lost.couples(at, () => inPlace(who), high, t, k);
         return true;
       }
+      case "bursts":
+        if (at === null) return true;
+        goesOff(marks, () => belly(who), 0.3 * at.h, t, k);
+        ride.jolt(9);
+        return true;
       case "hollow":
         ride.kick(who, place(who) ?? 0, 9);
         thud(marks, t, () => inPlace(who), 2, k);
@@ -386,8 +397,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (!travel.arriving) travel.arrives(0, 0);
       } else if (travel.arriving) travel.lives();
       land.back.visible = land.front.visible = light.root.visible = seen === null;
-      if (running.over !== undefined) travel.dies(now);
-      else if (seen === null && was.page !== running.page || was.fight !== running.fight) travel.lives();
+      travel.fire(running.over === undefined, (seen === null && was.page !== running.page) || was.fight !== running.fight, now);
       travel.stand(running.stands === 1, now);
       // A fight is won: she comes to a stand beside what fell, and past the wreck of a boss.
       if (running.stands === 1 && was.stands !== 1 && was.page === "fight" && !now) travel.pulls(falls.behind({ rail: running.rail, height: view.height, scale: running.engine / FULL_ENGINE, right: view.right }));
