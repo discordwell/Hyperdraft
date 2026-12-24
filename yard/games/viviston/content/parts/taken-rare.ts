@@ -355,10 +355,11 @@ export const churchOrgan = part({
         flew.push({ id: x.id, n: x.n, pays: x.memo["pays"] });
         c.hurl(x.id, f.id);
       }
+      const { twice } = n;
       if (has(a, "churchOrgan", "metal")) for (const x of c.s.things.filter((y) => y.kind === "wreck" && y.home !== null).reverse()) {
         const f = at();
         if (!f) break;
-        c.hurl(x.id, f.id, n.twice);
+        c.hurl(x.id, f.id, twice);
       }
       // What is left of one is made whole again; what broke is there anew.
       if (has(a, "churchOrgan", "own") && !c.foe(t.to)) for (const { id, n, pays } of flew.reverse()) {

@@ -83,8 +83,13 @@ describe("the player who knows what every part saves", () => {
   it.each([
     ["sling", "metal"], ["bigLoudOne", "own"], ["letterbox", "own"], ["politeCough", "own"], ["oneWithButtons", "metal"], ["sorryGun", "own"], ["palm", "own"],
   ] as const)("grows %s the way that was measured to save more: %s", (id, way) => {
-    const s = { ...run.newRun({ seed: 1, difficulty: "hard" }), deck: [{ uid: "a", id, level: 0, way: null, from: "start" }] satisfies CardInDeck[] };
+    const s = { ...run.newRun({ seed: 1, difficulty: "hard" }), deck: ["a", ...(id === "palm" ? ["b"] : [])].map((uid): CardInDeck => ({ uid, id, level: 0, way: null, from: "start" })) };
     expect(bestFurther(s, HABITS)).toMatchObject({ uid: "a", way });
+  });
+  it("pairs two Palms and no third: five have two pairs in them", () => {
+    const palms = (...ways: (Way | null)[]) => ({ ...run.newRun({ seed: 1, difficulty: "hard" }), deck: ways.map((way, i): CardInDeck => ({ uid: `p${i}`, id: "palm", level: way ? 1 : 0, way, from: "start" })) });
+    expect(bestFurther(palms("own", null, null, null, null), HABITS)?.way).toBe("own");
+    expect(bestFurther(palms("own", "own", null, null, null), HABITS)?.way).toBe("metal");
   });
   it("has a number for every part that can be found, and none thinks less of a part grown further", () => {
     for (const { id } of Object.values(PARTS).filter((p) => p.rarity !== "burden")) {

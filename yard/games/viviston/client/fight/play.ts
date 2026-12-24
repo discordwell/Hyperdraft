@@ -12,6 +12,7 @@ import type { Ev, Fight, Hand, Thing } from "./seam.ts";
 import { foeOf, goesIn, handOf, holds, thingOf } from "./seam.ts";
 import { CLENCH, LANDS, rows } from "./rows.ts";
 import type { Stage } from "./stage.ts";
+import { FALLS, HANGS, LIES } from "./blocks.ts";
 
 /** Milliseconds until the next thing happens. What is not here takes no time. */
 const TAKES: Readonly<Record<string, number>> = { strike: 200, hurt: 190, break: 260, squeeze: CLENCH, knit: 170, bleed: 230, drink: 150, grow: 130, gun: 210, land: 0, block: 300, wound: 330, batter: 330, lob: 230, claw: 230, slip: 110, blank: 260, blast: 420, unknown: 240, city: 260, enter: 380, lost: DEATH.over, leave: 320, seize: 320, snatch: 260, drops: 200, stick: 300, stow: 340, cut: 220, mend: 200, dark: 520, act: 260, loft: 200, change: 140 };
@@ -92,7 +93,7 @@ export function gathered(told: readonly Ev[]): Gathered {
     const at = (unit: readonly Ev[]): number => unit[0]!.rib ?? 0; units.sort((a, b) => at(a) - at(b));
     // Side by side they are one swing along her, from her head on as the ships lie, bow first, that lands in each of them in turn; strewn each is a blow of its own (asked for so, 2026-12-23).
     const swing = units.every((u, n) => n === 0 || at(u) - at(units[n - 1]!) === 1);
-    units.forEach((unit, n) => { const all = unit.filter(hits); for (const e of all) { quick.set(e, (n === units.length - 1 ? RAINED : RAINS) / all.length); if (n > 0) goesOn.add(e); if (n > 0 && swing) sweeps.add(e); } });
+    units.forEach((unit, n) => { const all = unit.filter(hits); for (const e of all) { quick.set(e, (n === units.length - 1 ? RAINED : /* one that falls on her is on all of her at once */ told.some((q) => q.t === "act" && q.act === FALLS_ON && q.by === by) ? 0 : RAINS) / all.length); if (n > 0) goesOn.add(e); if (n > 0 && swing) sweeps.add(e); } });
     const all = units.flat(), lost = all.filter(burns); events.push(...all.filter((e) => !burns(e)), ...lost.slice(-1).map((e) => ({ ...e, n: lost.reduce((sum, q) => sum + (q.n ?? 0), 0) }))); i = end;
   }
   // Its missiles leave a ship one after the other, and it does not take longer for the many (asked for so, 2026-12-23).
@@ -106,18 +107,20 @@ type Beat = { readonly at: number; readonly e: Ev; readonly takes: number; reado
 /** So many ms longer than the others this ship is on its way to its first blow of a turn. The page, the board and what is said beside it are told the same. */
 export type Longer = (by: string, /** Not that, but how long it needs to tear itself out of her hands, or to end. */ of?: "comes" | "tears" | "ends") => number;
 const NOBODY: Longer = () => 0;
+/** Sentence lets go, and falls on her in its own time; and what is left of it lies there for a while before it comes apart (asked for so, 2026-12-24). */
+const FALLS_ON = "falls", ENDS = "ends", falling = (e: Ev): number => (e.t !== "act" ? 0 : e.act === FALLS_ON ? 1000 * FALLS : e.act === ENDS ? 1000 * LIES : 0);
 /** In the order they were told in; what burns her may come sooner than what was told before it. */
 export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief = false, longer: Longer = NOBODY): { readonly list: readonly Beat[]; readonly ms: number } {
   const { events, quick, goesOn } = gathered(told_);
   // What somebody aboard gives to a hand grows on the way there: nothing waits for that.
   const given = new Set(gifts(events).map((g) => g.grows)), { flies, along } = tosses(events), broken = shatters(events), off = goesOff(events), row = rows(events), within = new Map([...broken].flatMap(([e, b]) => b.with.map((q) => [q, e] as const)));
-  const takes = (e: Ev): number => { const far = flies.get(e), hands = row.get(e); if (hands !== undefined) return hands.takes - hands.soon; return far !== undefined ? far + HIT : given.has(e) || along.has(e) || within.has(e) || off.has(e) ? 0 : quick.has(e) ? quick.get(e)! : broken.get(e)?.on === true ? THROUGH : e.t === "won" ? wins(e, events) : ofItself(e); };
+  const takes = (e: Ev): number => { const far = flies.get(e), hands = row.get(e); if (hands !== undefined) return hands.takes - hands.soon; return falling(e) > 0 ? falling(e) : far !== undefined ? far + HIT : given.has(e) || along.has(e) || within.has(e) || off.has(e) ? 0 : quick.has(e) ? quick.get(e)! : broken.get(e)?.on === true ? THROUGH : e.t === "won" ? wins(e, events) : ofItself(e); };
   if (events.every((e) => QUIET.has(e.t) || (e.t === "stow" && e.arm === undefined) || (TAKES[e.t] === undefined && e.t !== "won" && !flies.has(e)) || given.has(e))) return { list: [], ms: 0 };
   // What she won goes home at its own pace, however much came before it; and so she dies, one wound after another.
-  const dies = events.some((e) => e.t === "lost"), slow = (e: Ev): boolean => LAST.has(e.t) || (dies && e.t === "bleed" && e.rib != null);
+  const dies = events.some((e) => e.t === "lost"), slow = (e: Ev): boolean => LAST.has(e.t) || falling(e) > 0 || (dies && e.t === "bleed" && e.rib != null);
   const own = (e: Ev): number => (slow(e) ? 0 : takes(e)), sum = (some: readonly Ev[]): number => some.reduce((n, e) => n + own(e), 0), k = Math.min(1, MOST / Math.max(1, sum(events)));
   // The first blow needs its time to come in. What burns her runs meanwhile, and the rest makes good what it can: a turn is hardly longer for it (asked for by the lead, 2026-12-23).
-  const first = events.findIndex((e, i) => HITS.has(e.t) || e.t === "land" || e.t === "blast" || cuts(events, i) !== null || (e.t === "seize" && events[0]?.t !== "throw")), before = first < 0 ? 0 : sum(events.slice(0, first)) * k, waits = first < 0 ? 0 : Math.max(0, (events[first]!.t === "land" ? DIVES : COMES) - before), all = sum(events) * k + TAIL, early = new Map<Ev, number>(); let meanwhile = before;
+  const first = events.findIndex((e, i) => HITS.has(e.t) || e.t === "land" || e.t === "blast" || cuts(events, i) !== null || (e.t === "seize" && events[0]?.t !== "throw")), before = first < 0 ? 0 : sum(events.slice(0, first)) * k, waits = first < 0 || events.some((e) => falling(e) > 0) ? 0 : Math.max(0, (events[first]!.t === "land" ? DIVES : COMES) - before), all = sum(events) * k + TAIL, early = new Map<Ev, number>(); let meanwhile = before;
   events.forEach((e, i) => { const burns = i > first && ((e.t === "act" && e.act === "graze") || (e.t === "bleed" && e.rib == null && events[i - 1]?.act === "graze")), t = own(e) * k; if (burns && meanwhile + t <= before + waits) { early.set(e, meanwhile); meanwhile += t; } });
   const after = first < 0 ? 0 : sum(events.slice(first).filter((e) => !early.has(e))) * k, brisk = waits === 0 ? 1 : Math.max(events.filter((e) => HITS.has(e.t)).length > 1 ? BRISK : ALONE, Math.min(1, (1.1 * all - TAIL - before - waits) / Math.max(1, after)));
   // A great one that tears itself loose has all to itself for that: first it stands open, then the hands that were on it fly off one after the other (asked for so, 2026-12-23).
@@ -135,6 +138,7 @@ export function beats(told_: readonly Ev[], leaves: Leaves | null = null, brief 
     if (e === last) { more.push({ at, e: { t: "lull", n: still }, takes: 0 }); at += still; }
     // A great one has its own end, and only then what was won goes home.
     if (e.t === "won" && !brief) at += Math.max(0, ...events.flatMap((q) => (q.t === "break" ? [longer(q.id ?? "", "ends")] : [])));
+    if (e.act === FALLS_ON && e.t === "act") more.push({ at: at + falling(e) - 1, e: { t: "falls", id: e.by ?? "", n: events.reduce((n, q) => n + (HITS.has(q.t) && q.by === e.by ? (q.n ?? 0) : 0), 0) }, takes: 0 });
     if (e.t === "lost") more.push(...DEATH.beats.map((ms, n): Beat => ({ at: at + ms, e: { t: "heart", n }, takes: 0 })), { at: at + DEATH.goes, e: { t: "goes" }, takes: 0 });
     if (far !== undefined) thrown.set(e, { at, pace });
     const tears_ = flings.get(e); if (tears_?.first === true) more.push({ at, e: { t: "tears", id: e.from ?? "", n: longer(e.from ?? "", "tears") }, takes: 0 });
@@ -202,7 +206,7 @@ const HITS: ReadonlySet<string> = new Set(["wound", "batter", "block", "blank"])
 /** The hits that are a ship's own blow: not those of a missile that comes down now, nor of a ship that has just gone off. */
 function blows(events: readonly Ev[]): ReadonlySet<Ev> {
   const out = new Set<Ev>(); let own = true;
-  for (const e of events) if (e.t === "land" || e.t === "blast") own = false; else if (e.t === "aim" || e.t === "act") own = true; else if (HITS.has(e.t) && own) out.add(e);
+  for (const e of events) if (e.t === "land" || e.t === "blast" || (e.t === "act" && e.act === FALLS_ON)) own = false; else if (e.t === "aim" || e.t === "act") own = true; else if (HITS.has(e.t) && own) out.add(e);
   return out;
 }
 /** A throw, and that whoever it was thrown at keeps it. */
@@ -278,6 +282,8 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
     }
     case "make": {
       if (thing !== undefined) break;
+      // A block of Sentence comes out of its own place in the wall.
+      const wall = thingOf(next, id)?.of === HANGS ? v.foes.find((f) => f.kind === HANGS) : undefined; if (wall !== undefined) { v.things.push(aThing(id, "wreck", n, { of: HANGS, left: thingOf(next, id)?.left ?? null })); s.sheds(id, wall); break; }
       const from = later.find((q) => q.e.wreck === id)?.e.id, there = thingOf(next, id), arm = typeof e.in === "string" ? e.in : null;
       v.things.push(aThing(id, e.kind ?? "scrap", n, { of: there?.of ?? foeOf(v, from)?.kind ?? null, rib: ribAt }));
       stands(from !== undefined ? at(from) : arm !== null ? at(arm) : (rib ?? s.middle), id);
@@ -298,7 +304,8 @@ function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, 
       break;
     }
     case "gun": if (!seen.has(e)) s.marks(id, at(e.to ?? ""), "#ffe6a3"); break;
-    case "act": if (e.act === "graze") s.rubs(e.by ?? id); else if (e.act === "haul") s.jolt(0.5); break;
+    case "act": if (e.act === FALLS_ON) { s.letsFall(); /* it is seen as it comes down */ for (const q of later) if (HITS.has(q.e.t) && q.e.by === e.by) seen.add(q.e); } else if (e.act === "graze") s.rubs(e.by ?? id); else if (e.act === "haul") s.jolt(0.5); break;
+    case "falls": s.liesOn(id, n); break;
     case "won": s.homeward(); break;
     case "goes": s.dies(); break;
     // A light of Viviston goes out: the row at the top shows it now, and not when the turn is over.
