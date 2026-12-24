@@ -28,6 +28,7 @@ import type { FoeNow } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { DigOn } from "../mechanics/course/digon.ts";
 import type { Dig } from "../mechanics/course/dug.ts";
+import type { KingComes } from "../content/act3/ways.ts";
 import type { Waiting } from "../mechanics/course/hard-rooms.ts";
 import type { ArrivalView, NoiseView } from "../mechanics/noise/index.ts";
 import type { DugStop, FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
@@ -141,6 +142,8 @@ export type DelveObs = {
   readonly atNext?: AtNext;
   /** On a run with a map: whose head each hard room and the boss's stop shows. */
   readonly heads?: MapHeads;
+  /** On a run with a map: how The King comes at the end of it (content/act3/ways.ts). */
+  readonly king?: KingComes;
   /** On the page after a fight won, never a boss's: the face she may dig on in, open or dug out; absent on every other page. */
   readonly face?: OpenFace;
   /**
@@ -194,11 +197,7 @@ export type Next = {
  * What Guard does, where a player meets it: the keyword's words and Wren's tag when the row gives her Guard (T7 r7 fixer,
  * 2026-12-10, looker-first-timer F4: nothing said what Guard does).
  */
-const GUARD_DOES = "Guard takes a hit before your walls and your health do.";
-export const GUARD_LINE = `${GUARD_DOES} It's gone at the start of your next turn.`;
-
-/** What Guard does where some of it stays to her next turn (2026-12-22, Standing Stone). */
-export const guardKeptLine = (kept: number): string => `${GUARD_DOES} You start your next turn with ${kept} of it.`;
+export const GUARD_LINE = "Guard takes a hit before your walls and your health do. It's gone at the start of your next turn.";
 
 /** An act's number as a word, as an opening and a line say it ("Act two"). */
 export const ORDINAL: readonly string[] = ["", "one", "two", "three", "four", "five"];

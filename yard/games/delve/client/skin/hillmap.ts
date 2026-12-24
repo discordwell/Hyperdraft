@@ -7,11 +7,13 @@
 //
 // It is drawn front on and by parts, as the last page is.
 
+import type { KingsWay } from "../../content/act3/ways.ts";
 import { GROUND, INK as I, tone } from "../skin.tsx";
 import { onGrid, tallOf } from "./cast.ts";
 import type { Seat, Stop } from "./cut.ts";
 import { B, DEEP, PLACE, bedsOf, cellsOf, darker, foes, furnish, grid, hollowed, mid, seat, stamp, thinRock, within } from "./cut.ts";
 import { implement } from "./equipment.ts";
+import { kingPicture } from "./king-comes.ts";
 import { fir, house, lampPost, star } from "./land.ts";
 import { Raster, noise, type Lives } from "./voxels.ts";
 
@@ -27,7 +29,7 @@ export type Room = About & {
   /** Which event it was, where she has been. */
   readonly event?: string;
   /** Who waits there, by his art's key, and the box he stands in, clear of the room's sign. He is drawn as himself, in the dark. */
-  readonly waits?: { readonly art: string; readonly box: About };
+  readonly waits?: { readonly art: string; readonly box: About; /** The King: how he comes. */ readonly way?: KingsWay };
 };
 /** A way from a room to one it leads to, by their places in `rooms`. */
 export type Way = { readonly from: number; readonly to: number; readonly state: RoomState };
@@ -211,7 +213,13 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
   // Who waits where the map tells it: himself, in the dark of his room.
   for (const { waits, state, stop } of hill.rooms) {
     if (waits === undefined || (state !== "next" && state !== "ahead")) continue;
-    const { art, box } = waits;
+    const { art, box, way } = waits;
+    if (way !== undefined) {
+      const pic = kingPicture(way, box.w, box.h);
+      stamp(r, pic, box.x - pic.w / 2, box.y - box.h / 2, darker(state === "next" ? 0 : 1));
+      yield;
+      continue;
+    }
     let tall = stop === "boss" ? box.h : Math.min(box.h, Math.max(Math.round(box.h * 0.7), tallOf(art))), pic = onGrid(art, "idle", tall);
     if (pic.w > box.w) pic = onGrid(art, "idle", (tall = Math.max(8, Math.floor((tall * box.w) / pic.w))));
     stamp(r, pic, box.x - pic.w / 2, box.y - box.h / 2, darker(state === "next" ? 2 : 3));

@@ -48,9 +48,10 @@ export const KIT_FLAGS: readonly FlagDef[] = [
  */
 // A4 r3 fixer (2026-12-19; LN443): the horn's said "no miners come to his fight", and the rank he opens with
 // (act3/foes.ts `KING.rankAtStart`) stands by him whatever the kit holds; the horn stops his call alone.
+// 2026-12-24: it then said "no more miners join his fight", and one steps in at each notch and noise wakes one, horn or no horn.
 export const KIT_DOES: Readonly<Record<Piece, string>> = {
   dew: "His menders can't patch the King up in his fight.",
-  song: "Nobody answers the King's call: no more miners join his fight.",
+  song: "The King calls no miners after his blows. They still step in at each notch of his health, and noise still wakes one.",
   colour: "Its stolen light shows every foe in the King's fight, and what each will do.",
   warmth: "It takes the King's first blow.",
 };

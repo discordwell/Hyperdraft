@@ -41,7 +41,7 @@ export function wordsNow(c: Stands): FaceWords {
   return first.startsWith("Guard ") && guard > 0 ? turned(said, `Guard ${guard}`) : said;
 }
 
-/** A card's words with its counts as they stand, or as printed where they come to the printed number, or to none for a card that opens on no number (Light the Room under three lights). */
+/** A card's words with its counts as they stand, or as printed where they come to the printed number, or to none for a card that opens on no number. */
 function standing(data: CourseCardData, { tier, t, own, counted, rise }: Stands): FaceWords {
   const printed = faceWords(data, tier, t, own);
   const now = counted === undefined ? printed : faceWords(data, tier, t, own, { ...counted, rise });

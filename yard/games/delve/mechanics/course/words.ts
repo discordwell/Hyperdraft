@@ -5,7 +5,7 @@
 // roads' counts (rounds 5 and 6, LN92) from course/standing.ts, and what stands beside the course. Owned by the T4 unit
 // "course".
 
-import type { CardDef, Game, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
+import type { CardDef, Game, Json, MechEvent, PartView, Words } from "../../../../packages/core/src/index.ts";
 import { starterTier } from "../../../../packages/core/src/index.ts";
 import type { BehindView, Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeState, JoinView, Place, Size, StatusWord, Tier, WallData, Who, Whole } from "../types.ts";
 import { COURSE, FROM_HAND, TIER_NAMES } from "../types.ts";
@@ -13,7 +13,7 @@ import type { Counted } from "./forecast.ts";
 import { noiseNumber, noiseTuning } from "../noise/tuning.ts";
 import { cardData, cardWidth } from "./data.ts";
 import { isLent, risesWith } from "./deals.ts";
-import { FED_WORDS, countWords, guardRiseOf, tierPerTiers, timesWord } from "./ops/counts.ts";
+import { FED_WORDS, countNouns, countWords, guardRiseOf, tierPerTiers, timesWord } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
 import { REACHED, reachedDo } from "./ops/family.ts";
 import { oneOf } from "./ops/status.ts";
@@ -234,6 +234,11 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
       if (before.op === "tier" || before.op === "tierPer") return `, the next one ${n} more`;
       if (before.op === "twice") return `, and the next one gains ${levels(n)}`;
     }
+  }
+  // Light the Room: the next card always, and from so many lights on every card after it, on top of that. Short, since a list and a slab hold every word of a card.
+  if (op.op === "tierPer" && op.per === "rise" && before.op === "tier" && before.at === "next") {
+    const from = op.from ?? 1, all = (k: number) => `+${tierPerTiers(settled(op, say.own), k)}`;
+    return `. With ${numberWord(from)} ${countNouns(op.count, say)[1]}, all ${all(from)}; with ${numberWord(from + 1)}, ${all(from + 1)}`;
   }
   if (op.op === "tierPer" && op.per !== "rise" && op.from === undefined && before.op === "tier") {
     // Read the Stones: every card a level, the next one more for each Cairn. Night Eyes: the next card a level, and more for each foe in the dark.
@@ -521,6 +526,11 @@ function firstNow(data: CourseCardData, tier: number, t: CourseTuning, own: Tier
       return k === undefined ? null : `${n(op.per) * k} ${statusName(op.status)}`;
     case "tier":
     case "tierPer": {
+      // Light the Room: what it gives every card after it, once enough is lit; until then its words, the next card's level.
+      if (op.op === "tier" && next?.op === "tierPer" && next.per === "rise" && next.at !== op.at) {
+        const all = tierPerTiers(settled(next, own), now[next.count] ?? 0);
+        return all === 0 ? null : `+${all} ${all === 1 ? "level" : "levels"}`;
+      }
       const same = [op, next].filter((o) => o !== undefined && (o.op === "tier" || o.op === "tierPer") && o.at === op.at);
       if (!same.some((o) => o!.op === "tierPer" && now[o.count] !== undefined)) return null;
       const up = same.reduce((sum, o) => sum + (o!.op === "tier" ? n(o!.n) : o!.op === "tierPer" ? tierPerTiers(settled(o!, own), now[o!.count] ?? 0) : 0), 0);
@@ -1011,9 +1021,10 @@ export type CourseView = {
   /**
    * Each standing foe front to back: its name, whether it is the front one, lit, a night thing, and what it snaps back
    * for (0 for none). Never its intent: the chassis shows or hides that. `says` (2026-12-22): the question it asks, in
-   * one sentence; absent for a foe that asks none. `snapsPast`: its snap goes past any wall. `counts`: its move, or the number of it, is read from her row.
+   * one sentence; absent for a foe that asks none. `brief`: the same in one sentence where `says` is more. `moves`: what each move of its order does as the game stands, in
+   * that order; absent while the dark hides its move. `snapsPast`: its snap goes past any wall. `counts`: its move, or the number of it, is read from her row.
    */
-  readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly snapsPast?: true; readonly says?: string; readonly has?: string; readonly counts?: true } & Partial<Omit<FoeState, "own">>)[];
+  readonly foes: readonly ({ readonly uid: number; readonly name: string; readonly front: boolean; readonly lit: boolean; readonly night: boolean; readonly snaps: number; readonly snapsPast?: true; readonly says?: string; readonly brief?: string; readonly has?: string; readonly moves?: readonly (readonly PartView[])[]; readonly counts?: true } & Partial<Omit<FoeState, "own">>)[];
   /** A row of the hand as the text game types one, cards named as the actions name them; null when nothing can be laid. */
   readonly example: string | null;
   /** 2026-12-23: the hole behind Wren, in a fight where blows come from it (behind.ts). */

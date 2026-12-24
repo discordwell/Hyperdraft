@@ -129,10 +129,10 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
   });
 
   // The design's own fight against him (its fight 20), turn 1.
-  it("Chisel and Hail strike for 48 a hit, and the Chisel, the first, shakes one light out", () => {
+  it("the Chisel beside Light the Room strikes for 60 and Hail for 48 a hit, and the Chisel, the first, shakes one light out", () => {
     const f = fight([{ kind: "moonstone", tier: 2 }, { kind: "lightroom", tier: 2 }, { kind: "chisel", tier: 2 }, { kind: "hail", tier: 2 }, { kind: "wall", tier: 2 }, { kind: "brace", tier: 2 }], { len: 7 });
     const turn = asShown(f);
     expect(turn.signs.filter((x) => x.kind === "shakes").map((x) => x.on)).toEqual([{ card: uid(f, 2) }]);
-    expect([turn.hits.reduce((a, [, n]) => a + n, 0), sack(turn.next, f)]).toEqual([144, 5]);
+    expect([turn.hits.map(([, n]) => n), sack(turn.next, f)]).toEqual([[60, 48, 48], 5]);
   });
 });
