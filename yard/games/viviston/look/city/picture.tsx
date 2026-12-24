@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } fro
 import { pace } from '../../client/move/pace.ts';
 import { type Turning, burns, lampAt, windowAt } from './burns.ts';
 import type { Nearness } from '../../client/berths.ts';
-import { CITY, GLOWS, type Light, burning, dark, lamp, lamps, lights, nearIn, quarterOf, round, unlit } from './draw.ts';
+import { CITY, type Light, burning, comes, dark, has, lamp, nearIn, sheetOf, unlit } from './draw.ts';
 import { staysOf } from './order.ts';
 
 /** So far the glow of its outermost lights goes over its edge, in a city 1000 wide. */
@@ -16,7 +16,7 @@ let sheet: HTMLCanvasElement | null = null;
 function lay(g: CanvasRenderingContext2D, q: number, { near, px, fine }: Of, strong?: (one: Light) => number): void {
   sheet ??= document.createElement('canvas');
   // It begins on a whole dot, or it would be put down a little blurred.
-  const k = px * fine, at = round(quarterOf(q), near === 'far' ? 60 : GLOWS), x = Math.floor((at.x + OVER) * k), y = Math.floor((at.y + OVER) * k), s = sheet.getContext('2d')!;
+  const k = px * fine, at = sheetOf(near, q), x = Math.floor((at.x + OVER) * k), y = Math.floor((at.y + OVER) * k), s = sheet.getContext('2d')!;
   sheet.width = Math.ceil(at.w * k) + 1; sheet.height = Math.ceil(at.h * k) + 1; s.setTransform(k, 0, 0, k, OVER * k - x, OVER * k - y); burning(s, q, px, near, strong);
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.drawImage(sheet, x, y); g.restore();
 }
@@ -28,9 +28,9 @@ function stillOf({ near, px, fine, of }: Of, on: readonly number[]): HTMLCanvasE
   const k = px * fine, made = Object.assign(document.createElement('canvas'), { width: Math.ceil(WIDE * k), height: Math.ceil(HIGH * k) }), g = made.getContext('2d')!;
   if (on.length > 0) g.drawImage(stillOf({ near, px, fine, of }, []), 0, 0);
   g.setTransform(k, 0, 0, k, OVER * k, OVER * k);
-  if (on.length === 0) { dark(g, lights(), px, near); for (const at of lamps(of)) unlit(g, at, px, near); }
+  if (on.length === 0) { dark(g, near); for (let q = 0; q < of; q++) unlit(g, q, px, near); }
   for (const q of on) lay(g, q, { near, px, fine, of });
-  for (const q of on) lamp(g, q, lamps(of)[q]!, px, near);
+  for (const q of on) lamp(g, q, px, near);
   stills.set(key, made); if (stills.size > 12) stills.delete(stills.keys().next().value!);
   return made;
 }
@@ -49,8 +49,9 @@ export class CityCanvas {
   private at: readonly number[] = []; private from: readonly number[] = []; private goal: readonly number[] = []; private had: readonly number[] = [];
   private since = 0; private quick = 0; private key = ''; private painted = '';
   constructor(canvas: HTMLCanvasElement = document.createElement('canvas')) { this.canvas = canvas; }
-  /** Draws it as it is at this moment, and says whether it goes on changing. */
+  /** Draws it as it is at this moment, and says whether it goes on changing. Before its picture is here there is nothing to be seen. */
   draw({ near, px, fine, of, drawn, lit, to }: Shows): boolean {
+    if (!has(near)) { void comes(near); return false; }
     const stays = staysOf(drawn, of), t = performance.now(), busy = burns.busy(), key = [drawn, of, lit, to, busy].join(), hails = busy ? burns.hails() : 0;
     if (key !== this.key) { this.goal = stays.map((n) => (n < Math.min(lit, to) ? 1 : n < lit ? LOW : n < to && !busy ? BEGINS : 0)); this.from = this.key === '' ? this.goal : this.at; this.since = t; this.key = key; this.quick = EASES * pace(); }
     const on = this.quick <= 0 ? 1 : Math.min(1, (t - this.since) / this.quick), same = [key, near, px, fine].join();
@@ -67,11 +68,11 @@ export class CityCanvas {
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, c.width, c.height); g.drawImage(still, 0, 0); g.setTransform(k, 0, 0, k, OVER * k, OVER * k);
     for (const q of burn) {
       const turn = turns[q] ?? null, at = this.at[q]!; if (turn === null ? at === 1 || at < 0.004 : false) continue;
-      const inner = nearIn(q, of);
+      const inner = nearIn(near, q);
       lay(g, q, { near, px, fine, of }, (one) => (turn === null ? at : does(q, turn, windowAt(turn, inner.get(one)!))));
-      lamp(g, q, lamps(of)[q]!, px, near, turn === null ? at : does(q, turn, lampAt(turn)));
+      lamp(g, q, px, near, turn === null ? at : does(q, turn, lampAt(turn)));
     }
-    if (hails > 0) for (const q of burn) if (this.at[q] === 1) lamp(g, q, lamps(of)[q]!, px, near, 1 + 1.5 * hails);
+    if (hails > 0) for (const q of burn) if (this.at[q] === 1) lamp(g, q, px, near, 1 + 1.5 * hails);
     return busy || on < 1;
   }
 }
@@ -83,7 +84,7 @@ export const useBurning = (now: number): number => useSyncExternalStore(burns.su
 export function CityPicture({ near = 'far', w, shown, of, drawn, lit, to = lit, style }: { readonly near?: Nearness; readonly w: number; readonly shown: number; readonly of: number; readonly drawn: number; readonly lit: number; readonly to?: number | undefined; readonly style?: CSSProperties }): ReactNode {
   const ref = useRef<HTMLCanvasElement>(null), city = useRef<CityCanvas | null>(null), px = w / 1000, shows = useRef<Shows | null>(null), frame = useRef(0);
   const go = useMemo(() => (): void => { cancelAnimationFrame(frame.current); if (city.current !== null && shows.current !== null && city.current.draw(shows.current)) frame.current = requestAnimationFrame(go); }, []);
-  useLayoutEffect(() => { if (ref.current === null) return; if (city.current?.canvas !== ref.current) city.current = new CityCanvas(ref.current); shows.current = { near, px, fine: Math.min(2, devicePixelRatio) * shown, of, drawn, lit, to }; go(); }, [near, px, shown, of, drawn, lit, to]);
+  useLayoutEffect(() => { if (ref.current === null) return; if (city.current?.canvas !== ref.current) city.current = new CityCanvas(ref.current); shows.current = { near, px, fine: Math.min(2, devicePixelRatio) * shown, of, drawn, lit, to }; if (has(near)) go(); else void comes(near).then(go); }, [near, px, shown, of, drawn, lit, to]);
   useEffect(() => { const off = burns.starts(go); return () => { off(); cancelAnimationFrame(frame.current); }; }, []);
   return <span aria-hidden="true" style={{ position: 'relative', display: 'block', flex: 'none', width: w, height: w * CITY, ...style }}><canvas ref={ref} style={{ position: 'absolute', left: -OVER * px, top: -OVER * px, width: WIDE * px, height: HIGH * px, pointerEvents: 'none' }} /></span>;
 }
