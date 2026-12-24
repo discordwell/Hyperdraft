@@ -266,7 +266,7 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
     expect(pools.get("open")).toEqual(["catcher", "drains", "wheels"].map((key) => pieceCaseId({ key })));
     expect(ACT_ONE.act.coldOpens).toEqual(pools.get("open"));
     expect(pools.get("middle")!.map((c) => caseOf(c).name)).toEqual(["The Night Shift's Lockers", "The Barricade", "A Thousand Crates"]);
-    expect(pools.get("post")!.map((c) => caseOf(c).name)).toEqual(["Cell Nine", "The Fox Breacher", "Ten Thousand Years"]);
+    expect(pools.get("post")!.map((c) => caseOf(c).name)).toEqual(["Cell Nine", "Knock, Knock", "Click, Click"]);
     // A4 r3 (LN703, LN729): the three famous SCPs, SCP-173 before the middle room; the Grey Man is the boss (LN701).
     expect(pools.get("hard")!.map((c) => caseOf(c).name)).toEqual(["Keep Looking", "Don't Look", "Bear Hugs"]);
     expect(caseOf(ACT_ONE.act.boss.fallback).name).toBe("The Grey Man");
@@ -276,7 +276,7 @@ describe("the rooms each kind deals in Act 1 (story 7.1)", () => {
   // no pool's.
   it("deals the pool's nine Fight and ten Unknown pieces as he enters, each no lower than the bible's row for it", () => {
     expect(pools.get("fight")!.map((c) => caseOf(c).name).sort()).toEqual(
-      ["The Coat Rack", "The Laundry", "Two Guards", "D-Class", "The Drain", "Two Chairs", "The Showers", "Side by Side", "The Gym"].sort(),
+      ["The Coat Rack", "The Laundry", "Two Guards", "D Block", "Behind the Shields", "The Escort", "The Showers", "Side by Side", "The Gym"].sort(),
     );
     expect(pools.get("odd")!.map((c) => caseOf(c).name).sort()).toEqual(
       ["The Tenant", "The Prize Cupboard", "The Room With No Door", "The Padded Cell", "The Mirror", "One Wish", "Feeding Time", "Lost Property", "Room for One More", "The Service Lift"].sort(),

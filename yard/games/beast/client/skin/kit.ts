@@ -167,6 +167,8 @@ export type Mood = {
  * stands. The kit turns the whole body by `turn` toward him, sways it, tips it on a hit and leans it into an attack.
  */
 export type Kit = {
+  /** Which of several people in the same clothes he is, from 0 (prisoners.ts). */
+  readonly who: number;
   /** The figure's root piece: shape on it, or on joints hung from it. */
   readonly body: Piece;
   /** A new piece hung from `parent` at a point, to move in a motion (its position, rotation and scale). */

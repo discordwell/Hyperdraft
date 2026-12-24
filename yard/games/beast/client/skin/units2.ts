@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Build, Piece, Point } from './kit.ts';
 import { sides } from './kit.ts';
 import { drill, like } from './drill.ts';
-import { crop, face, glasses, SKINS } from './face.ts';
+import { crop, face, glasses, SKINS, type Looks } from './face.ts';
 import { block, cloth, dome, hard, lit, loft, man, plate, rod, shown, strap, type Hold, type Pose } from './man.ts';
 import { AIMED, EASY, FOX, carrier, fist, helmet, hood, legs, open, shirt, type Look } from './mtf.ts';
 import { skirt } from './staff.ts';
@@ -237,7 +237,18 @@ const HEAVY: Pose = like(EASY, {
   hips: [0, 49, 0], pelvis: [.02, -.1, 0], chest: [.06, 0, 0], head: [0, 0, 0], feet: [[-10, -2, 0, -.35, 0], [10, 3, 0, .3, 0]], free: [1, 1],
   hands: [[-19, 0, 8, .1, -.9, .4, 1, 0, 0], [19, 0, 8, -.1, -.9, .4, -1, 0, 0]], elbows: [[-1, -.1, -.6], [1, -.1, -.6]],
 });
+/** Four of them in Lab Four are four people: who looks out of the glass, and how he stands while he waits. */
+const HATTERS: readonly { readonly looks: Looks; readonly hair: number; readonly easy: Pose }[] = [
+  { looks: { skin: SKINS.warm, lean: .5, jaw: .4, old: .8, beard: .7, brows: 0x3c2d22, nose: .5 }, hair: 0x4b3a2b, easy: HEAVY },
+  // His hands on the straps of what is on his back.
+  { looks: { skin: SKINS.dark, lean: .3, jaw: .7, brows: 0x14100d, nose: .4 }, hair: 0x14100d, easy: like(HEAVY, { hips: [-2, 49, -1], pelvis: [.02, .2, 0], chest: [0, .12, .04], head: [.05, -.35, 0], hands: [[-9, 27, 12, .3, .5, -.4, -.3, 0, 1], [9, 27, 12, -.3, .5, -.4, .3, 0, 1]], elbows: [[-1, -.4, .1], [1, -.4, .1]] }) },
+  // Reads what the box on his chest says.
+  { looks: { skin: SKINS.pale, lean: .8, jaw: .2, old: .3, brows: 0x9a5a2c, nose: .8 }, hair: 0xa35a28, easy: like(HEAVY, { chest: [.12, -.1, -.03], head: [.32, .05, 0], hands: [[-7, 14, 15, .5, .5, .5, .1, -.6, .8], [19, 1, 7, -.1, -.9, .4, -1, 0, 0]], elbows: [[-1, -.4, .2], [1, -.1, -.6]] }) },
+  // Looks behind him.
+  { looks: { skin: SKINS.brown, lean: .4, jaw: .5, old: .9, beard: 1, brows: 0xb9b5ac, nose: .6 }, hair: 0xb9b5ac, easy: like(HEAVY, { hips: [2, 49, 0], pelvis: [.02, .15, 0], chest: [.04, .3, .04], head: [0, .75, 0], hands: [[-20, 2, 6, .1, -.9, .4, 1, 0, 0], [15, 3, 13, -.3, -.6, .6, -.8, .3, 0]] }) },
+];
 const hatter: Build = kit => {
+  const { looks, hair, easy } = HATTERS[kit.who]!;
   const him = man(kit, .45), look = SEALED, { chest, head, pelvis } = him;
   legs(him, look, { pads: false, loose: 1.42 }); shirt(him, look, { pads: false, broad: 1.1, loose: 1.3, collar: false });
   // Taped at the wrist and the ankle, sealed down the front, two hoses over the shoulders to what is on his back.
@@ -260,15 +271,15 @@ const hatter: Build = kit => {
   head.shape(rim, new THREE.TorusGeometry(8.6, 1.3, 9, 44).scale(1, 1, 1.9), 0, 8, 11.6);
   for (let k = 0; k < 8; k++) head.ball(drum, 8.6 * cos(k * PI / 4 + .4), 8 + 8.6 * sin(k * PI / 4 + .4), 13.8, .55);
   const inside = kit.joint(head, 0, 1.7, 10.4); inside.scale.set(.88, .88, .5);
-  const speaks = face(kit, inside, { skin: SKINS.warm, lean: .5, jaw: .4, old: .8, beard: .7, brows: 0x3c2d22, stern: -1.2, nose: .5 });
-  crop(inside, 0x4b3a2b, { thick: .3, brow: .2 });
+  const speaks = face(kit, inside, { ...looks, stern: -1.2 });
+  crop(inside, hair, { thick: .3, brow: .2 });
   const fog = kit.joint(head, 0, 7, 13.8); fog.shape(lit(0xdfe9ea, .3), new THREE.SphereGeometry(4.4, 22, 10).scale(1, .8, .08), 0, 0, 0);
   kit.face(head);
   const TWO: Hold = [-15, 31, 13, .02, 1, .05, .1, 0, 1];
   // Two fingers up: the rest of that hand folded down.
   const two = kit.joint(him.hands[0]); for (const x of [-1.9, .7]) two.cord(look.glove, 1.05, [x * .7, 1, .2], [x, 5, 0], [x * 1.25, 9.4, 0]); two.ball(look.glove, 1.6, 2, 1.6, 2, 1.6, 1.4);
   drill(kit, him, {
-    easy: HEAVY, calm: .7,
+    easy, calm: .7,
     ready: like(HEAVY, { hips: [0, 47.6, -3], pelvis: [0, -.3, 0], chest: [-.04, -.25, 0], head: [.02, .5, 0], hands: [[-17, 22, 6, .1, .8, .4, .3, 0, 1], [14, 18, 15, -.2, .7, .6, -.4, 0, 1]], elbows: [[-1, -.1, -.4], [1, -.3, -.2]] }),
     blow: like(HEAVY, { hips: [0, 47, 6], pelvis: [.08, .1, 0], chest: [.3, .1, 0], head: [-.1, -.1, 0], feet: [[-10, -10, 0, -.2, .4], [10, 11, 0, .15, 0]], hands: [[-9, 15, 27, .1, .1, 1, .3, -1, 0], [10, 15, 26, -.1, .1, 1, -.3, -1, 0]], elbows: [[-1, 0, -.3], [1, 0, -.3]] }),
     hit: like(HEAVY, { hips: [-1, 48, -5], chest: [-.14, 0, -.06], head: [.05, .1, .05], feet: [[-10, -9, 0, -.4, 0], [10, 3, 1, .3, -.1]], hands: [[-17, 16, 12, .3, .7, .4, .1, .1, 1], [4, 32, 17, -.7, .5, 0, 0, 0, -1]], elbows: [[-1, 0, -.2], [1, -.1, .2]] }),

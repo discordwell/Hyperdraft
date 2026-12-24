@@ -5,7 +5,6 @@ import { KNEELS, drill, like } from './drill.ts';
 import { crop, face, glasses, SKINS, type Looks } from './face.ts';
 import { block, cloth, folds, hanging, hard, letters, lit, loft, man, plate, rod, shown, strap, type Hold, type Man, type Pose, type Ring } from './man.ts';
 import { EASY, legs, open, shirt, type Look } from './mtf.ts';
-import { prisonerOf } from './prisoners.ts';
 
 // Whoever else is at the Site when the Mobile Task Forces come in (2026-12-24): prisoners in orange, a young doctor with
 // his files, and Dr. Gears. They stand on the same bones as the soldiers (man.ts), in what they wear to work.
@@ -61,8 +60,8 @@ const SIT: Pose = like(LOOSE, {
 });
 
 /** A D-class: an ordinary thin man in an orange jumpsuit a size too big, an open cuff on one wrist, his number across him. */
-const prisoner = (kit: Kit, which: number): void => {
-  const who = PRISONERS[which % 3]!, him = man(kit, .62), look = { ...ORANGE, glove: who.looks.skin };
+const prisoner: Build = kit => {
+  const who = PRISONERS[kit.who]!, him = man(kit, .62), look = { ...ORANGE, glove: who.looks.skin };
   legs(him, look, { pads: false, loose: 1.02, shoes: slipOn });
   shirt(him, look, { pads: false, broad: .96, loose: 1.06, collar: false });
   const speaks = face(kit, him.head, who.looks);
@@ -232,6 +231,4 @@ const gears: Build = kit => {
   });
 };
 
-export const STAFF_FIGURES: Readonly<Record<string, Build>> = { chair: researcher, office_chair: researcher, a2_head: gears };
-/** A D-class, by the key he stands as: three of them are three different men. */
-export const prisonerBuild = (key: string): Build => kit => prisoner(kit, prisonerOf(key));
+export const STAFF_FIGURES: Readonly<Record<string, Build>> = { hall_moth: prisoner, chair: researcher, office_chair: researcher, a2_head: gears };

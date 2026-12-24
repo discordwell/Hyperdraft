@@ -15,14 +15,14 @@ const name = (): string => "Surprise!";
 const aimed = (f: FoeFight, at: number, on = at) => aimSays(turn(f), turn(f).previews[`play:${f.hand[0]}:e${f.things[at]}`] ?? null, f.things[on]!, name);
 
 describe("what a card held says of the things' rules", () => {
-  it("SCP-966 in the air say that it misses, and those on the floor do not", () => {
+  it("says that every second card misses SCP-966, and which", () => {
     const f = foeFight(["shoes", "shoes"], ["surprise"]);
-    expect([aimed(f, 0), aimed(f, 1)]).toEqual([{ misses: false, line: "" }, { misses: true, line: `Your card misses ${lineOf(f, 1).name}, up out of its reach.` }]);
+    expect([aimed(f, 0), aimed(f, 1)]).toEqual([{ misses: false, line: "" }, { misses: true, line: `Your card misses ${lineOf(f, 1).name}.` }]);
   });
 
-  it("an Researcher says what rolls on, and to whom", () => {
+  it("a Researcher says what he passes on, and to whom", () => {
     const f = foeFight([{ key: "chair", fright: 7 }, "monitor"], ["surprise"]);
-    expect(aimed(f, 0).line).toBe("Researcher rolls 5 Fright on to The Hall Monitor.");
+    expect(aimed(f, 0).line).toBe("Researcher passes 5 Fright on to The Hall Monitor.");
     expect(playIn(f, 0, 0).said).toEqual([aimed(f, 0).line]);
   });
 

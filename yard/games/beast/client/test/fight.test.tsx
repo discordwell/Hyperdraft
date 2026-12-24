@@ -255,11 +255,11 @@ describe("the fight's layout", () => {
     const m: Model = { ...r.model, obs, shown: obs };
     // The resize sweep's step: the window's edge dragged 20 px a frame. A piece may move 1 px and 1.2 px a pixel of it.
     const STEP = 20;
-    // Down to 1100 wide: narrower, the boss's row changes how it is shared in one step, whoever lies on the floor (shares.ts `sharesOf`).
+    // Regression (2026-12-24): narrower than 1100 the row changed how it is shared in one step (shares.ts `sharesOf`).
     for (const h of [900, 768]) {
       let last: ReadonlyMap<string, number> | null = null;
       let laid = 0;
-      for (let w = 1800; w >= 1100; w -= STEP) {
+      for (let w = 1800; w >= 1000; w -= STEP) {
         const l = fightLayout(DRESS, m, boxAt(w, h, true))!;
         laid += l.fallen.length;
         const now = new Map([...l.fallen, ...l.things].map((p) => [p.figure as string, p.box.x + p.box.w / 2]));
@@ -610,7 +610,7 @@ describe("a door shut on the things in the cage", () => {
   // Regression (G2 r2 p0, the looker-rules 1 and the first-timer 8, 2026-12-17): a won fight's cells paid the square of
   // their heads, and the pay and its reason were in the page's live region alone.
   it("draws on the reward page what a door on two paid as the fight closed: two times two, and the prize money", () => {
-    let s = fightOf("mirror", STARTER, ["surprise", "surprise", "surprise", "surprise", "put_up_bars"]);
+    let s = fightOf("wheels", STARTER, ["surprise", "surprise", "surprise", "surprise", "put_up_bars"]);
     const ms = encOf(s).enemies.map((e) => e.uid as unknown as number);
     expect(ms.length).toBe(2);
     for (let i = 0; i < 4 && !ms.every((u) => cageOf(engine.observe(s))!.things.find((x) => x.uid === u)?.inCage === true); i++) {
@@ -1034,7 +1034,7 @@ describe("a thing that holds a prize", () => {
     const boss = lost(thingId("grey"));
     expect(boss.glyph).toBe("lost");
     expect(boss.tip).toMatch(/loses his next move\. That move still adds \d+ to his hits\./);
-    expect(lost(thingId("moth")).tip).toBe("It holds a prize, so it loses its next move.");
+    expect(lost(thingId("moth")).tip).toBe("He holds a prize, so he loses his next move.");
     for (const t of [boss.tip, lost(thingId("moth")).tip]) expect(t).not.toMatch(/does nothing/);
   });
 });

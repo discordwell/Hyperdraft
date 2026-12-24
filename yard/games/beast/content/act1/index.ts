@@ -179,8 +179,9 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "prizes", scene: "a1-prizes", kind: "odd", things: ["shoes", "shoes"], people: [RUTH_BEHIND] },
   // One hand long: three asleep on what other people lost.
   { key: "lost", scene: "a1-lost", kind: "odd", oneHand: "lost", things: ["chair", "tapper", "rats"] },
-  // The Fox Captain, and two D-class who run after anyone (2026-12-24): scare him, and the three push 14 for 9 prize money.
-  { key: "showers", scene: "a1-showers", kind: "fight", things: ["captain", "moth", "moth"], people: [RUTH_BEHIND] },
+  // Two D-class who run after anyone, and the Fox Captain behind them (2026-12-24): scare him, and the three push 14 for 9
+  // prize money. He raises his hand for two turns, so his blow and theirs are not on one turn.
+  { key: "showers", scene: "a1-showers", kind: "fight", things: ["moth", "moth", "captain"], inTurn: true, people: [RUTH_BEHIND] },
   // The moth round the fire door's sign, the guard behind it at the door.
   { key: "fire_door", scene: "a1-fire-door", kind: "odd", things: ["moth", "guard"], people: [RUTH_BEHIND] },
   // The thing in the wall, alone.

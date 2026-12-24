@@ -189,14 +189,14 @@ describe("the ask box, asked in a player's own words", () => {
       ["t:hold-the-door", "Can I pay health to shut the door?"],
       ["u:cage.hand", "How many cards do I draw?", "Is there mana or energy?", "What does a card cost?"],
       ["u:cage.win", "How do I win a fight?"],
-      ["e:beast_moth", "What does the moth do?"],
+      ["e:beast_moth", "What does the prisoner do?"],
       ["e:beast_guard", "What does the guard do?"],
       ["e:beast_scp_173", "How do I beat SCP 173?", "what is 173"],
       ["e:beast_grey", "How much health does the grey man have?"],
     ] as const)
       for (const q of asked) expect([q, first(q).pages[0], first(q).named], q).toEqual([q, page, true]);
     // A thing is answered with what it does. Regression (2026-12-22): "Nerve 8." was all of it.
-    for (const [q, id] of [["What does the moth do?", "beast_moth"], ["How do I beat SCP 173?", "beast_scp_173"]] as const) for (const a of game.content.enemies[id as keyof typeof game.content.enemies]!.pattern.actions) expect(first(q).answer).toContain(`\n${a.name}: `);
+    for (const [q, id] of [["What does the prisoner do?", "beast_moth"], ["How do I beat SCP 173?", "beast_scp_173"]] as const) for (const a of game.content.enemies[id as keyof typeof game.content.enemies]!.pattern.actions) expect(first(q).answer).toContain(`\n${a.name}: `);
     expect(first("How do I heal?").answer).toContain(`${game.content.economy.restHeal / 100}%`);
   });
 });
@@ -311,8 +311,8 @@ describe("the signs the answers name, as the pages draw them", () => {
 
   it("next-move: a hit's fist has its number, and 2×4 is what two hits of 4 say", () => {
     for (const [on, markup] of drawnOn(onOwnMoves(roomWith("third_chair", FIVE("put_up_bars"))))) {
-      expect(signOver(markup, "e1"), on).toEqual({ glyph: "hit", n: "4", times: "2", said: "2×4" });
-      expect(signOver(markup, "e2"), on).toEqual({ glyph: "hit", n: "5", times: "1", said: "5" });
+      expect(signOver(markup, "e2"), on).toEqual({ glyph: "hit", n: "4", times: "2", said: "2×4" });
+      expect(signOver(markup, "e3"), on).toEqual({ glyph: "hit", n: "5", times: "1", said: "5" });
     }
     expect(answerOf("next-move")).toContain("2×4 is two hits of 4");
   });
@@ -323,7 +323,8 @@ describe("the signs the answers name, as the pages draw them", () => {
     if (!r.ok) throw new Error("the turn did not end");
     const next = drawnOn(r.state);
     drawnOn(s).forEach(([on, markup], i) => {
-      for (const e of ["e1", "e2"]) {
+      // The second D-Class: the first shoves on turn one, and the captain strikes a turn later.
+      for (const e of ["e2"]) {
         const [now, then] = [signOver(markup, e), signOver(next[i]![1], e)];
         expect([now.glyph, then.glyph], `${on}, ${e}`).toEqual(["winds", "hit"]);
         expect(now.n, `${on}, ${e}`).toBe(then.n);

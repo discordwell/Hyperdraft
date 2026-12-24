@@ -14,14 +14,14 @@ import { SCP_2006_FIGURE } from './scp_2006.ts';
 import { SCP_1471_FIGURE } from './scp_1471.ts';
 import { SCP_3199_FIGURE } from './scp_3199.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
-import { STAFF_FIGURES, prisonerBuild } from './staff.ts';
+import { STAFF_FIGURES } from './staff.ts';
 import { UNITS_ONE } from './units1.ts';
 import { UNITS_TWO } from './units2.ts';
 import { UNITS_THREE } from './units3.ts';
 import { NUMBERS_ONE } from './numbers1.ts';
 import { NUMBERS_TWO } from './numbers2.ts';
 import { NUMBERS_THREE } from './numbers3.ts';
-import { prisonerOf } from './prisoners.ts';
+import { whoOf } from './prisoners.ts';
 import { makeGiant } from './scp_2317.ts';
 import { WON, type Won } from './acts.ts';
 import { actGoes, buildHero, type Hero } from './hero.ts';
@@ -249,10 +249,10 @@ export function makeCast(key: string, close = false): Figure {
     return !measured || way === undefined ? 0 : into(way, last);
   };
   const stands: Kit['stands'] = (so, time) => wears(so, time) * (1 - blow);
-  const build = kind === 'hall_moth' ? prisonerBuild(key) : FIGURES[kind];
+  const build = FIGURES[kind];
   if (build !== undefined) {
     const face: Kit['face'] = (head, aside = 0) => { faces.push({ head, own: head.quaternion.clone(), to: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), aside) }); };
-    const kit: Kit = { body, joint, eyes, face, gone: share => { gone.value = share; root.userData['gone'] = share; }, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, wears, mood, turn: value => { turn = value; }, facing };
+    const kit: Kit = { who: whoOf(key), body, joint, eyes, face, gone: share => { gone.value = share; root.userData['gone'] = share; }, lids, line, hand, move: motion => { motions.push(motion); }, goes: way => { goes = way; }, stands, wears, mood, turn: value => { turn = value; }, facing };
     build(kit);
   } else if (kind === 'hero') {
     turn = .35;
@@ -465,7 +465,7 @@ export function makeCast(key: string, close = false): Figure {
   measured = true;
   const becomes = (next: string): boolean => {
     const [figure, stances] = unstanced(next);
-    if (figure !== unstanced(key)[0] || prisonerOf(next) !== prisonerOf(key)) return false;
+    if (figure !== unstanced(key)[0] || whoOf(next) !== whoOf(key)) return false;
     for (const so of new Set([...ways.keys(), ...stances])) {
       const way = ways.get(so), on = stances.includes(so);
       if (way?.on === on) continue;

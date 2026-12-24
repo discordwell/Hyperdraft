@@ -429,7 +429,7 @@ const LO = (n: number): DeckEntry => card(`LightsOut${n}`, "lights_out");
 
 const hundredDays: ModuleExample = {
   id: "hundred-days",
-  title: "Two chairs and a Site Security in a cage 5 bars short: A Hundred Days shuts the guard, the hardest pusher, in a cell of its own for a hundred days, and the 6 bars stay up",
+  title: "Two Researchers and Site Security in a cage 5 bars short: A Hundred Days shuts Site Security, the hardest pusher, in a cell of its own for a hundred days, and the 6 bars stay up",
   teaches: [],
   setup: room("chairs", [LO(1), LO(2), card("Hundred", "hundred_days"), B(1), S(1), S(2), S(3), B(2), B(3)], { C1: 1, C2: 2, G: 3 }),
   script: [
@@ -509,7 +509,7 @@ const hiderFound: ModuleExample = {
 
 const windsUp: ModuleExample = {
   id: "winds-up",
-  title: "Of three moths one hits on turn one and two wind up for 10 each: that turn they hit nobody, and the next they hit for the 10 they said",
+  title: "Of three D-Class one hits on turn one and two wind up for 10 each: that turn they hit nobody, and the next they hit for the 10 they said",
   teaches: [],
   setup: room("moths", [D(1), B(1), D(2), B(2), D(3), S(1), S(2), S(3), S(4), B(3)], { M1: 1, M2: 2, M3: 3 }),
   script: [

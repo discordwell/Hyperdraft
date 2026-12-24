@@ -16,11 +16,16 @@ import { numberWord, rungPays } from "../mechanics/cage/words.ts";
 import type { OneHand, Rung } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
+import { unitOf } from "../content/units.ts";
 import { bossHeals, hardMore, hardNerve, share } from "./pack.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-/** A name after "a", by its sound: "an Red Right Hand", "a Site Security" (W1 r2, looker-rules F13: "a Red Right Hand"). */
-const aName = (name: string): string => `${/^[AEIOU]/i.test(name) ? "an" : "a"} ${name}`;
+/** Names that stand by themselves: a number, a person, and a unit or a team called by its own. The rest are kinds of people or things. */
+const BY_ITSELF = /^(The |SCP-|D-\d|Dr\. |O-5|●|(Site Security|Law's Left Hand|Hammer Down|Little Bear)$)/;
+/** A name after "a", by its sound: "an Angle Grinder", "a Red Right Hand" (W1 r2, looker-rules F13), but "SCP-610". */
+const aName = (name: string): string => (BY_ITSELF.test(name) ? name : `${/^[AEIOU]/i.test(name) ? "an" : "a"} ${name}`);
+/** A name as a sentence says it: "the Researcher", "SCP-650", "The Grey Man", "Law's Left Hand". */
+export const theName = (name: string): string => (BY_ITSELF.test(name) ? name : `the ${name}`);
 const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 const pct = (bps: number): string => `${bps / 100}%`;
 
@@ -30,7 +35,7 @@ const caseOf = (game: Game, id: string): CaseDef | undefined => game.content.cas
 const thingSaid = (game: Game, id: string): string => {
   const e = enemyOf(game, id);
   const name = e?.name ?? id;
-  return /^The /.test(name) || e?.role === "elite" || e?.role === "boss" ? name : `the ${name}`;
+  return e?.role === "elite" || e?.role === "boss" ? name : theName(name);
 };
 
 /** The ids of every thing a case's room holds: its first wave's, every later wave's, and what its calls bring in. */
@@ -213,6 +218,8 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   const t = thingDataOf(game, enemyId);
   if (t === null) return [];
   const lines = [...ruleOf(enemyId), ...pageRules(enemyId), `${staysIn(enemyId) ? "" : `In the cage it pushes the bars with ${t.push}.${hardPushSaid(game, enemyId, t.push)} `}Its class is ${cap(t.cls)}.`];
+  const unit = unitOf(enemyId);
+  if (unit !== null) lines.push(`Mobile Task Force ${unit.number}, ${unit.name}.`);
   if (t.hides === true) lines.push("It hides: its intent shows once a card is aimed at it.");
   else {
     const rooms = hidesIn(game, enemyId);

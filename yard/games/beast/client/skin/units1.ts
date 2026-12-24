@@ -119,7 +119,7 @@ const shield: Build = kit => {
   const down = like(SHIELDED, { ...KNEELS, chest: [.24, .1, 0], tool: [-7, 8, 17, -.28, -.05, 0], hands: [SHIELDED.hands[0], [10, 6, 17, -.2, .3, 1, -.7, 0, .5]] });
   drill(kit, him, {
     easy: SHIELDED,
-    ready: like(SHIELDED, { hips: [2, 42, -5], pelvis: [.06, -.5, 0], chest: [.14, -.2, 0], head: [.05, .6, 0], tool: [-13, -1, 15, -.2, .62, .04] }),
+    ready: like(SHIELDED, { hips: [2, 44.5, -8], pelvis: [.06, -.3, 0], chest: [.14, -.3, 0], head: [.05, .5, 0], tool: [-12, -1, 25, -.14, .42, .04] }),
     blow: like(SHIELDED, { hips: [0, 43, 9], pelvis: [.12, .1, 0], chest: [.26, .1, 0], head: [-.1, -.1, 0], feet: [[-8, -11, 0, -.3, .5], [8, 15, 0, .1, 0]], tool: [-5, 6, 25, -.4, -.2, -.05], hands: [SHIELDED.hands[0], [16, 10, -6, .6, .3, -.5, -.4, 0, 1]] }),
     hit: like(SHIELDED, { hips: [2, 42, -8], pelvis: [-.05, -.2, 0], chest: [-.12, -.1, -.03], head: [.2, .2, 0], feet: [[-9, -15, 0, -.5, 0], [8, 2, 0, .1, 0]], tool: [-6, 4, 14, -.45, .2, .08], hands: [SHIELDED.hands[0], [20, 12, -4, .75, .5, -.4, -.4, 0, 1]] }),
     // On his back as he runs.

@@ -154,8 +154,8 @@ describe.each(["regular", "hard"] as const)("The Old Watchtower on %s", (difficu
     const blow = signs(third)[0]!.hits;
     expect(blow).toBeGreaterThan(10);
     expect([first, second, third].map((s) => view(s).enemies[0]!.intent!.text)).toEqual([
-      `Uncurl: winds up, and hits for ${blow} the turn after next`,
-      `Uncurl: winds up, and hits for ${blow} next turn`,
+      `Click, Click: winds up, and hits for ${blow} the turn after next`,
+      `Click, Click: winds up, and hits for ${blow} next turn`,
       `The Clicking Stops ${blow}`,
     ]);
   });

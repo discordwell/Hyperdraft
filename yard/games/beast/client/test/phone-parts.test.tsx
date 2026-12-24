@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { STARSTRUCK } from "../../content/keys.ts";
 import { MARKS } from "../../mechanics/cage/words.ts";
+import { asWho } from "../who.ts";
 import type { CageThing } from "../../mechanics/cage/words.ts";
 import { statusWords } from "../cage.tsx";
 import { PILE_OPENS, PILE_TIPS } from "../fight.tsx";
@@ -173,7 +174,7 @@ describe("a thing's chips on a phone", () => {
     const chips = lineChips(chair, { block: 2, statuses: { [STARSTRUCK]: 1 } as never }, client.words.block, null, null);
     const rows = chipRows(chips);
     expect(rows.map((r) => r.title)).toEqual([chips[0]!.tip.title, "Push: 3", "Hiding", "Jumpy", statusWords(STARSTRUCK, 1).title]);
-    expect(rows[2]!.line).toBe(MARKS.hiding.tip);
+    expect(rows[2]!.line).toBe(asWho("Researcher", MARKS.hiding.tip));
     expect(chips.find((c) => c.key === "push")?.field).toBe("push:e1");
     expect(chips.find((c) => c.key === `status-${STARSTRUCK}`)?.attrs).toEqual({ "data-status-of": "e1", "data-status": "starstruck" });
     expect(lineChips({ ...chair, marks: [] }, null, client.words.block, null, null).map((c) => c.key)).toEqual(["push"]);

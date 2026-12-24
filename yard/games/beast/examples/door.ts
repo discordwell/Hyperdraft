@@ -275,7 +275,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // ---- cage.short, cage.cornered (promises 7, 8) -------------------------------------------------------------------
   {
     id: "burst",
-    title: "A burst lets the moth out at half the Fright it breaks at, with no extra push and harder hits, and its first hit breaks the bars, a bar a point, before any of it reaches you; Surprise! sends it back in",
+    title: "A burst lets the D-Class out at half the Fright it breaks at, with no extra push and harder hits, and its first hit breaks the bars, a bar a point, before any of it reaches you; Surprise! sends it back in",
     teaches: [],
     setup: fight(TENANT, [
       card("Cover", "take_cover"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars"), card("Hello", "hello"),
@@ -328,7 +328,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "cornered-twice",
-    title: "A second burst counts on top of the first: the moth hits half again as hard after one burst, twice as hard after two",
+    title: "A second burst counts on top of the first: the D-Class hits half again as hard after one burst, twice as hard after two",
     teaches: [],
     setup: fight(TENANT, [
       card("DuckA", "duck"), card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars"), card("Hello", "hello"),
@@ -360,7 +360,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   // is quiet, and the next turn's bars shut it in.
   {
     id: "tenant-burst",
-    title: "The Tenant on Hard: 8 bars, the moth frightened 6 past what it breaks at, the burst leaves it at half of that with no extra push, its hit breaks 6 of the bars and 2 stay up, and the next turn shuts it in",
+    title: "The Tenant on Hard: 8 bars, the D-Class frightened 6 past what it breaks at, the burst leaves it at half of that with no extra push, its hit breaks 6 of the bars and 2 stay up, and the next turn shuts it in",
     teaches: [],
     // No Duck in the deck: the first hand's rule would move it up over a card the line plays.
     setup: fight(TENANT, [
@@ -414,7 +414,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "prize-move",
-    title: "A moth holding a prize loses its move while the other two wind up, and the prize is used up",
+    title: "A D-Class holding a prize loses its move while the other two wind up, and the prize is used up",
     teaches: [],
     setup: fight(MOTHS, [card("Prize", "prize"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars")], {
       enemies: THREE_MOTHS,
@@ -605,7 +605,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "one-hand-inside",
-    title: "Three are in the cage already in Room for One More: two scares put the chair in with them and frighten all three again, and three sheets of bars shut the door on four, for 10 prize money",
+    title: "Three are in the cage already in Room for One More: two scares put the Researcher in with them and frighten all three again, and three sheets of bars shut the door on four, for 10 prize money",
     teaches: [],
     setup: fight(ONE_MORE, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("BarsA", "put_up_bars"), card("BarsB", "put_up_bars"), card("BarsC", "put_up_bars")], { enemies: THREE_INSIDE }),
     script: [
@@ -623,7 +623,7 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "one-hand-push",
-    title: "In The Service Lift the shut cage's push is the prize: a chair with extra push and a moth push 10, twelve bars hold them, and that wins what the first two signs pay",
+    title: "In The Service Lift the shut cage's push is the prize: a Researcher with extra push and a D-Class push 10, twelve bars hold them, and that wins what the first two signs pay",
     teaches: [],
     setup: fight(LIFT, [card("SurpriseA", "surprise"), card("SurpriseB", "surprise"), card("SurpriseC", "surprise"), card("Bars", "put_up_bars")], { enemies: { Chair: 1, Moth: 2, Guard: 3 } }),
     script: [

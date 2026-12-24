@@ -15,17 +15,14 @@ import { stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
 import type { OneHand, Rung } from "../mechanics/types.ts";
 import { bossHeals } from "./pack.ts";
-import { firstHit, mapStops, prizeOf, runParts, stepPays } from "./parts.ts";
+import { firstHit, mapStops, prizeOf, runParts, stepPays, theName } from "./parts.ts";
 
 const { cases, enemies, firstChoice, relics } = game.content;
 const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 const foe = (id: string): Address => `e:${id}`;
 /** A thing as a sentence names it: "the Researcher", "SCP-650". */
-const thing = (id: string): string => {
-  const name = enemies[id as keyof typeof enemies]!.name;
-  return /^The /.test(name) ? name : `the ${name}`;
-};
+const thing = (id: string): string => theName(enemies[id as keyof typeof enemies]!.name);
 const things = (c: CaseDef): string[] => c.enemies.map((s) => s.enemy as string);
 /** Who is in a room, each kind once: "SCP-610 (two of them) and Law's Left Hand". */
 const whoIn = (ids: readonly string[]): string =>

@@ -9,8 +9,8 @@ import { thingFigure } from "./shape.tsx";
 /**
  * Widths that fill `span`, one for each of `wants`: each its want, with what is left shared evenly, when they all fit;
  * else the kept ones (`keep`: an old thing, packet section 9: "the furniture gives way, never the cage and never an old
- * thing") their whole want, none under `least`, and the rest their want times one measure, none under `least`, when that fits; else each its
- * want times one measure for all, none under `least`; else the span shared evenly. Regression (the looker-rules, T7 r1
+ * thing") their whole want, none under `least`, and the rest their want times one measure, none under `least`, when that fits; else the
+ * rest `least`, and the kept ones what is left; else the span shared evenly. Regression (the looker-rules, T7 r1
  * p1, 2026-12-11): in the boss's fight of three the Counting Man, "huge, humped and heavy", stood shorter than the Beast.
  */
 export function sharesOf(span: number, wants: readonly number[], least: number, keep: readonly boolean[] = []): readonly number[] {
@@ -22,7 +22,11 @@ export function sharesOf(span: number, wants: readonly number[], least: number, 
   const kept = wants.reduce((a, x, i) => a + (keep[i] === true ? Math.max(least, x) : 0), 0);
   const others = wants.filter((_, i) => keep[i] !== true).length;
   const plain = (k: number) => wants.map((x, i) => (keep[i] === true ? Math.max(least, x) : Math.max(least, x * k)));
-  const at = keep.some((x) => x) && others > 0 && kept + least * others <= span && plain(1).reduce((a, b) => a + b, 0) > span ? plain : (k: number) => wants.map((x) => Math.max(least, x * k));
+  // Where a kept one's want and the least of the rest are more than there is, the kept one gives way from there on, so
+  // nobody's place jumps as a window is drawn narrower (2026-12-24: 44 px in one step of 20, once SCP-173 was a man's height).
+  const last = (k: number) => wants.map((x, i) => (keep[i] === true ? Math.max(least, x * k) : least));
+  const tight = keep.some((x) => x) && others > 0 && plain(1).reduce((a, b) => a + b, 0) > span;
+  const at = !tight ? (k: number) => wants.map((x) => Math.max(least, x * k)) : kept + least * others <= span ? plain : last;
   const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
   let k = 1;
   if (sum(at(1)) > span) {
