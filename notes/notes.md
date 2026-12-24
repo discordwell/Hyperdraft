@@ -492,3 +492,5 @@
 - 21:35 The whole suite on the first head for link 88 found a real fault: Why did I lose read a turn wrong whenever her Dazzle lay elsewhere than where it came down. The page now fixes a light as soon as it comes down (link 88's own change), and the look back used the same function. Mended in lookback/turns.ts `standing`.
 - 21:43 LINK 88 = e25ac95a09. Who joins for the last fight is told on the sand as the hunt is won (a stranger saw three little fish on the rope and nothing told what or why). Two lines there no longer lie over the rules of the cards offered.
 - 21:47 Landed on yard-trunk a2b5fdee11 (link 88 with 136 commits of the trunk). In shared packages only UNDO's list is ours.
+- 22:14 LINK 89 = 6c637d6367: the trunk's mend for taps on an iPhone, Bosun's plate on a phone.
+- 22:14 ADDENDUM-300 (a beginner on Regular, link 88): Act 2's plain fights take 9.4 where they took 17.9; runs still end in Act 2, now with the bosses (54 health) and the hard fights (28). Regular stays as it is for now: 298 says so, and the owner wants bosses hard. It is these two that are eased if he wants a beginner in Act 3.
