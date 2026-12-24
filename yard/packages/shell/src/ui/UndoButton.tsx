@@ -16,7 +16,7 @@ import { undoStands } from "../game.ts";
 import type { Leads } from "../session/stood.ts";
 import { PHONE } from "../theme/css.ts";
 import { whenHeld } from "./hold.ts";
-import { tips, useTip } from "./Tip.tsx";
+import { TAKES_RIGHT_CLICK, tips, useTip } from "./Tip.tsx";
 
 /**
  * What the button's tooltip says (docs/yard/harness/WORDS.md): where one press leads (the owner, 2026-12-24: "Back to
@@ -129,7 +129,7 @@ function Plain(props: { readonly style?: CSSProperties }) {
   };
   // A finger's hold opens the way back in place of the words, which it says itself; with nothing to go to, the words say why.
   return (
-    <button type="button" {...tip} {...(on ? { ...hold, onPointerLeave: (e: PointerEvent<HTMLButtonElement>) => (hold.onPointerLeave?.(e), tip.onPointerLeave(e)), onPointerMove: (e: PointerEvent<HTMLButtonElement>) => (hold.onPointerMove?.(e), e.pointerType === "mouse" && tip.onPointerMove(e)) } : {})} data-control="undo" disabled={!on} aria-label="Undo" aria-haspopup={on ? "menu" : undefined} aria-expanded={on ? shell.way === true : undefined} onClick={click} style={{ position: "relative", ...LOOK, fontSize: phone ? 12 : 13, touchAction: "manipulation", WebkitTouchCallout: "none", userSelect: "none", ...props.style }}>
+    <button type="button" {...tip} {...(on ? { ...TAKES_RIGHT_CLICK, ...hold, onPointerLeave: (e: PointerEvent<HTMLButtonElement>) => (hold.onPointerLeave?.(e), tip.onPointerLeave(e)), onPointerMove: (e: PointerEvent<HTMLButtonElement>) => (hold.onPointerMove?.(e), e.pointerType === "mouse" && tip.onPointerMove(e)) } : {})} data-control="undo" disabled={!on} aria-label="Undo" aria-haspopup={on ? "menu" : undefined} aria-expanded={on ? shell.way === true : undefined} onClick={click} style={{ position: "relative", ...LOOK, fontSize: phone ? 12 : 13, touchAction: "manipulation", WebkitTouchCallout: "none", userSelect: "none", ...props.style }}>
       <svg width={18} height={18} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", ...grey }}>
         <path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" }} />
       </svg>
