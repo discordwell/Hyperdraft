@@ -3,7 +3,7 @@
 import type { Cue, Palette, Room, Voice } from '../../audio';
 import type { Synth } from '../../audio/synth';
 import { pumped } from './blow';
-import { list, type Card, type FinanceBoard } from './types';
+import { list, rateOn, type Card, type FinanceBoard } from './types';
 
 const db = (n: number) => 10 ** (n / 20);
 
@@ -201,7 +201,7 @@ const storm: Room = { seconds: 41, level: -21, draw(s) {
 /** A Trader is heard as it comes down (`Trader.tsx`); before that, the card they hold up. */
 const PLAYED: Record<Card['kind'], Cue[] | null> = { trader: null, gear: [{ voice: 'order' }], order: [{ voice: 'order' }], hidden: [{ voice: 'envelope' }], fixture: [{ voice: 'plank', after: 0.28 }] };
 
-const rateOf = (board: FinanceBoard) => { const day = board.tape?.[0]; return day?.your_rate ?? day?.their_rate ?? day?.rate ?? 1; };
+const rateOf = (board: FinanceBoard) => rateOn(board.tape?.[0], board.active) ?? 1;
 const weather = (rate: number) => ['street', ...(rate >= 2 ? ['rain'] : []), ...(rate >= 3 ? ['storm'] : [])];
 
 export default {

@@ -121,8 +121,8 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const loses = beat?.ends === true ? beat.by as Who : board.you.capital <= 0 ? 'you' : board.foe.capital <= 0 ? 'foe' : null;
   /** As soon as it is seen. */
   const wins = won ?? (out && !table.lookingBack && !(board.you.capital <= 0 && board.foe.capital <= 0) ? board.you.capital > 0 : null);
-  /** The weather is the day's Rate. But whoever wins has the sun, and whoever is out the rain. */
-  const rate = wins === true ? 0 : wins === false ? 3 : Math.min(3, rateOn(then?.tape?.[0]) ?? rateOn(board.tape[0]) ?? 1);
+  /** The weather is what whoever's turn it is pays today. But whoever wins has the sun, and whoever is out the rain. */
+  const rate = wins === true ? 0 : wins === false ? 3 : Math.min(3, rateOn(then?.tape?.[0], board.active) ?? rateOn(board.tape[0], board.active) ?? 1);
 
   // Where each balloon stood last: its scraps fly from there. A string of them goes off from the left to the right.
   const stood = useRef(new Map<string, Stood>());

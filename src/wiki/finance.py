@@ -67,12 +67,12 @@ MANUAL = (
         "The Rate is what one Debt costs you when you end your turn: {RATE_LEAST} in the sun, {RATE_MOST} in a storm. Your bill is your Debts "
         "times today's Rate, and it is paid in Capital.",
         "The flags over the street show today's Rate and the next {AHEAD} days'. The red slips under them are what each side would pay on that day "
-        "for the Debts it has now.",
+        "if nobody does anything more.",
     ), (
         ("Who pays when?", "Each side at the end of its own turn. A day is one turn of each side, and both pay that day's Rate.", "when is the rate paid", "when do i pay for my debt", "does the rate count for both", "do they pay too", "when does the bill come"),
         ("Can a bill beat me?", "Yes. At {ZERO} Capital you are out, whoever's turn it is.", "can i die from debt", "can i lose by paying", "what happens at 0 capital", "lose on my own turn", "can i kill myself", "did i just kill myself", "i lost in my own turn", "do my own cards hurt me"),
         ("How are the Rates chosen?", "The first two days are {ONE}. After that every {SIX} days have {BAG}, in any order.", "which rate comes next", "is the rate random", "how high can the rate go", "what rates are there"),
-        ("Can a Rate change?", "Some cards change it, for both sides or for one. The flags and the slips change with it.", "why is my rate higher than theirs", "why did the rate go up", "change the rate", "why do i pay more than the rate says"),
+        ("Can a Rate change?", "Some cards change it, for both sides or for one. The flag of today shows what the side whose turn it is pays. Where a side pays another Rate on a later day, that Rate hangs under the flag.", "why is my rate higher than theirs", "why did the rate go up", "change the rate", "why do i pay more than the rate says"),
         ("Why did I lose Capital at the end of my turn?", "You paid today’s Rate for every Debt you have. The red end of your banner shows it before.",
          "why did i lose capital at the end of my turn", "why do i lose life when i end my turn", "red bit at the bottom of my flag",
          "what is the red number at my flag", "what is my bill", "how much will i pay at the end of my turn",
