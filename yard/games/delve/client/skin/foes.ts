@@ -162,7 +162,7 @@ export const BLOW: Readonly<Record<BlowName, Motion<Blow>>> = BLOWS;
 /** Each foe's blow, and what it does when it strikes at no one. A foe with no row takes its family's (cast.ts). */
 export const FOE_BLOWS: Readonly<Record<string, readonly [strikes: BlowName, else_: BlowName]>> = {
   wolf: ["bite", "howl"], dam: ["bite", "howl"], gnawer: ["nip", "howl"], hungry: ["gulp", "howl"], hound: ["gore", "howl"], thief: ["snatch", "howl"],
-  bear: ["maul", "roar"], thaw: ["gore", "roar"],
+  bear: ["maul", "roar"], badger: ["maul", "roar"], thaw: ["gore", "roar"],
   stone: ["slam", "stand"], ringstone: ["slam", "stand"], tor: ["slam", "stand"], pebble: ["roll", "stand"],
   noonman: ["chop", "stand"], delver: ["chop", "stand"], delver2: ["chop", "stand"], hallminer: ["chop", "stand"], watch: ["jab", "stand"], maren: ["chop", "stand"], foreman: ["chop", "stand"],
   hod: ["jab", "stand"], tender: ["jab", "stand"], tender2: ["jab", "stand"], stowe: ["jab", "stand"],

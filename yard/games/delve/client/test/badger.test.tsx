@@ -48,7 +48,7 @@ function head(state: DelveState, form: keyof typeof BOXES) {
   if (!b.ok) throw new Error("no box");
   const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
   const from = page.indexOf("data-head-of="), mine = page.slice(from, page.indexOf("data-plate-of=", from));
-  const chips = [...mine.matchAll(/data-chip-glyph="([^"]*)" data-chip-n="([^"]*)"(.*?)(?=data-chip-glyph|data-turns|$)/gs)].map((m) => [m[1], Number(m[2]), /<title>Asleep<\/title>/.test(m[3]!) ? "asleep" : null]);
+  const chips = [...mine.matchAll(/data-chip-glyph="([^"]*)" data-chip-n="([^"]*)"(.*?)(?=data-chip-glyph|data-turns|$)/gs)].map((m) => [m[1], Number(m[2]), /data-glyph="asleep"/.test(m[3]!) ? "asleep" : null]);
   return { chips, turns: /data-turns="(\d+)"[^>]*>([^<]*)</.exec(mine)?.slice(1) ?? null };
 }
 

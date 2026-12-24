@@ -5,7 +5,7 @@
 // the shell's starts (`Engine.starts`): for looking and trying, it counts in no row of wins, it is written nowhere, and the
 // run she has under way stays as it was. A reload opens the same start again.
 
-import type { CaseId, EnemyId, FlagId, GameState, MapState, MapStop, StopId } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseId, EnemyId, FlagId, GameState, MapState, MapStop, StopId } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, cardId, createLog, dealOnEntry, enemyId, ensureMap, flagId, newRun, relicId, seed } from "../../../packages/core/src/index.ts";
 import { IDS as ACT_ONE } from "../content/act1/index.ts";
 import { act3FightId } from "../content/act3/fights.ts";
@@ -23,7 +23,7 @@ import type { DelveObs, DelveState, Place } from "./shape.tsx";
 export type BossPage = {
   /** The name it goes by in its address: `?variant=king`. */
   readonly page: string;
-  readonly act: number;
+  readonly act: ActNo;
   readonly fight: CaseId;
   readonly foe: EnemyId;
   /** The room he waits in, as his fight has it. */

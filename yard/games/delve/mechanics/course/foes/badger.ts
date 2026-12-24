@@ -1,6 +1,6 @@
-// The Badger (2026-12-24, as asked: "Three times he digs in, falls asleep and heals. Digging or a hit wakes him, angrier
-// than before. So you choose how long you get ready."): one of the bosses of Act 1. At each notch of his health he digs
-// in in place of his blow. Asleep he strikes nobody and heals, until her Work wakes him or his turns are up.
+// The Badger (2026-12-24): one of the bosses of Act 1. At each notch of his health he digs in in place of his blow. Asleep
+// he strikes nobody and heals, until her Work wakes him, angrier each time, or his turns are up: she picks how long she has
+// to get ready.
 //
 // Why nobody waits for ever: a sleep left alone gives him back about all she took from one notch to the next, and he is
 // up by himself after it. Each notch sends him down once, so what he has healed is taken again and there is no new sleep.
@@ -54,7 +54,7 @@ export const badger: Foe = {
     "He digs in on his own turn, in place of his blow, when your Work has brought him down to a notch.",
     "Any hit wakes him, from a card or from a thing that stands, and so does any noise your Work makes: ore dug and rings, less what a card takes off. Then he strikes that same turn. Cracks do not wake him.",
     `Left alone he is up by himself after ${BADGER.sleeps} turns, and hits no harder than before.`,
-    "Each notch sends him down once, though he heals back over it. If one Work takes him past two, he sleeps twice, with a blow between.",
+    "Each notch sends him down once, though he heals back over it. Down past two at once, he strikes after his sleep, and digs in again if he is still below the second.",
   ],
   has: (me) => (me.asleep === undefined ? null : `He is asleep. Woken now he strikes for ${me.asleep.woken}. Left alone he is up in ${me.asleep.turns === 1 ? "1 turn" : `${me.asleep.turns} turns`}.`),
   shows: moveFor,
