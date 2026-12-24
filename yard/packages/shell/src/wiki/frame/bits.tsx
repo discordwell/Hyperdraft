@@ -335,7 +335,9 @@ export function SmallAsks(props: { readonly on: string; readonly title?: string;
   const at = all.findIndex((a) => a.id === props.asked);
   const [more, setMore] = useState(false);
   const lit = useRef<HTMLDivElement>(null);
-  useEffect(() => lit.current?.scrollIntoView({ block: "center" }), [props.asked]);
+  useEffect(() => {
+    lit.current?.scrollIntoView({ block: "center" });
+  }, [props.asked]);
   if (all.length === 0) return null;
   const shown = more || at >= FEW ? all : all.slice(0, FEW);
   return (

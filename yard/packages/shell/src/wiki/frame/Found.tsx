@@ -59,7 +59,10 @@ export function Found(props: { readonly found: Results | null; readonly chosen: 
   const { w } = useFrame();
   const { found, chosen } = props;
   const list = useRef<HTMLDivElement>(null);
-  useEffect(() => list.current?.querySelector(`[data-n="${chosen}"]`)?.scrollIntoView({ block: "nearest" }), [chosen, found]);
+  // (A browser's scrolling may answer with a promise, which React would take for the way to undo this.)
+  useEffect(() => {
+    list.current?.querySelector(`[data-n="${chosen}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [chosen, found]);
   if (found === null || found.order.length === 0)
     return (
       <div className="wk-found" data-wk-found="">
