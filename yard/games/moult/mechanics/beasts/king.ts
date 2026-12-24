@@ -275,10 +275,14 @@ export const KING: Table<KingRule> = {
     fell: goesOff,
     marks: (a, r) => ((n) => (n > 0 ? [{ id: "primed", name: "The match is lit", n, says: `Kill it now and it fires ${n} as it falls.` }] : []))(shotOf(a, r)),
   },
+  // n: limbs of hers it has sewn on. 2026-12-24: a good deck grew its limb back every turn and was paid 3 health for it, up to 21 turns long, in each room it stands in.
   barbers: {
-    words: { name: "Trims you", says: (r) => `Each turn it takes a limb off you and you heal ${r.heals}. When you have none to spare, it uses the razor.` },
+    words: { name: "Trims you", says: (r) => `Each turn it sews one of your limbs on itself and hits once more for it, and you heal ${r.heals}. With none to spare, it uses the razor.` },
     live: true,
     put: (a) => (spare(a) ? null : "razor"),
+    again: (a, _r, move, times) => (move === "razor" ? times : times + a.mine.n),
+    marks: ({ mine }) => (mine.n > 0 ? [{ id: "sewnOn", name: "Limbs of yours", n: mine.n, says: `${mine.n} sewn on.` }] : []),
+    worth: ({ mine }) => -3 * mine.n,
   },
   // done: it has sewn her up, which it does once; in: she is still sewn. 2026-12-23: strong hands put on Shell on turn 1 and broke the room with one great moult on turn 2, before it had done anything.
   sews: {
@@ -520,6 +524,7 @@ export const KING_DEEDS = {
   trims: {
     says: (n) => `takes a limb off you (you heal ${n})`,
     does(a, now) {
+      a.mine.n += 1;
       say(a, "trims", 1, "Takes a limb.");
       pushEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }, { op: "heal", amount: now }], SELF, null);
     },

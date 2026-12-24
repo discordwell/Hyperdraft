@@ -163,7 +163,7 @@ export const hints: Hints = {
     courser: `When it stops to look, end that turn in ${rule("courser", "courses").under} Shell or hit it once for ${rule("courser", "courses").least} or more. It does not come for you when it smells a moult, so you can moult on that turn for the Might and then hit it.`,
     doorhead: `Keep each hit on it under ${rule("doorhead", "doors").least} and it stays open, so you can reach the foe behind it. On a turn when its blow would hurt too much, shut it with one hit of ${rule("doorhead", "doors").least} or more.`,
     master_gunner: "Moult on the turn after he has fired, when there is least in his claw. Kill him on a turn when he loads. On a turn when he fires, have Shell on before you kill him.",
-    barber_surgeon: "Make your big moult before you end a turn in Shell. If he has sewn you up, make the next moult a small one, or kill him first and the moult costs you nothing.",
+    barber_surgeon: "Every limb you grow back is one more for him to sew on, so kill him first and be quick. Make your big moult before you end a turn in Shell. If he has sewn you up, make the next moult a small one, or kill him first and the moult costs you nothing.",
     taster: "Play the card you need least first each turn. A moult is no card, so you can moult before that.",
     headsman: "When he Sways, see that another foe has lost more health than you have. Then he cuts that one.",
     petitioner: `Leave it alone until you can kill it in one turn. Until then don't moult, and end your turns in less than ${rule("petitioner", "begs").deep} Shell. It gains health every turn, so don't leave it long.`,

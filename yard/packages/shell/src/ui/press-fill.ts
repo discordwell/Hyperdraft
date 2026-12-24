@@ -10,8 +10,19 @@ export const FILLS = "data-press-fills";
 
 /** What a press is answered within shows no filling, ms: on a good line nobody sees one. */
 export const FILLS_AFTER_MS = 250;
-/** How long what is still to come takes to go pale, ms, and how much of the control's strength it keeps, in hundredths. */
-const PALES_MS = 200, PALE = 40;
+/** How long what is still to come takes to go pale, ms. */
+const PALES_MS = 200;
+/**
+ * How much of the control's strength that keeps, in hundredths. More than the page before the script leaves its other controls
+ * (node/early.ts `EARLY_CSS`), so that the one he pressed is told from them at once, and enough to read its name by before a
+ * dark ground: at 40 a light button's pale part was all but black there (the makers of one game, 2026-12-24).
+ */
+export const PALE = 60;
+/**
+ * How much of it is bright from the first, before anything is here: until the first file landed, the one he pressed was the
+ * darkest of its row, though it is the one that is lit (the makers of two games, 2026-12-24).
+ */
+export const FIRST = 0.15;
 /** How quickly what is seen goes after what is known, ms: a file that lands moves it on, and no step is seen. */
 const FOLLOWS_MS = 300;
 
@@ -62,7 +73,7 @@ export function fillPress(control: () => HTMLElement | null, done: () => number,
       on = { it, can: world.can(it) };
       if (on.can) it.setAttribute(FILLS, "");
     }
-    if (on.can) Object.assign(it.style, laid(shown, Math.max(PALE, 100 - ((100 - PALE) * (now - from - FILLS_AFTER_MS)) / PALES_MS)));
+    if (on.can) Object.assign(it.style, laid(FIRST + (1 - FIRST) * shown, Math.max(PALE, 100 - ((100 - PALE) * (now - from - FILLS_AFTER_MS)) / PALES_MS)));
   };
   world.frame(look);
   return { whole: () => ((over = true), bright()), ends: () => ((over = true), unmarked()) };
