@@ -138,7 +138,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | Pressed Men | `doors` | 2: his men still up | a landing that fells the Sergeant with one of them up | **over**; **gate** −100, 50 for each of them, off whoever waits at the gate | health off whoever waits at the gate |
 | The Holy Stair | `steps` | =1: tricks a landing must have | exactly one trick on the line | none: it only pays | a second card |
 | Sisters on the Stair | `flight` | >24: the landing to beat, once there is one; before that 0/3 | a landing bigger than that | none: it only pays | a Throw |
-| The Wrights' Shrine | `wheels` | 2/3: tricks on the line, of the three it wants | three or more, first and last of one kind | none: it only pays | 25 coin |
+| The Wrights' Shrine | `wheels` | 2/3: tricks on the line, of the three it wants, and beside it the kind they have to end with; with three and another kind last it stays 2/3, in red | three or more, first and last of one kind | none: it only pays | 25 coin |
 | Wrights | `wheel` | 2: turns he must still stand; his picture of her trick once he has it | he has it | **takes a trick**, until he has one | a Fix |
 | Wanted | `poster` | none | while she has not played the kind | **not here** (a flip); **does not hit** | a free first turn at every Provost this act |
 | The Bell Tower | `great-bell` | 3: bells still up (their own numbers are chalked on them) | one, two or three tricks on the line, and that bell still up | **hits them** 18 | one more part to pick from at the next hard fight |

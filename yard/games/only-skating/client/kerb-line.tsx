@@ -12,7 +12,7 @@
 
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import type { ActionKey, FigureId, Point } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, FigureId, Point, Rect } from "../../../packages/shell/src/game.ts";
 import { andList, capitalize } from "../../../packages/core/src/index.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { DragBack, DragState } from "../../../packages/shell/src/ui/drag.ts";
@@ -33,6 +33,7 @@ import { lineInTheAir } from "./hand-moves.tsx";
 import { KIND_NAME, LINE_UID, landingAt, landings, sumOf, ultimateWords, useTermTip } from "./line.tsx";
 import type { N, Takes } from "./num.tsx";
 import { Taking, UNSURE, WORSE_ON_PAPER } from "./num.tsx";
+import { GOES_UP, ON_HEAD, hopped, onItsHead } from "./on-head.ts";
 import { PACE, pageRate } from "./pace.ts";
 import { markGlyph } from "./place-marks.ts";
 import type { FightLayout, Kind, LineTurn, LineView } from "./shape.tsx";
@@ -379,7 +380,7 @@ const LIES = "0 3px 2px rgba(9,11,16,.6)";
  * Her line. A press on it and a drag onto a foe lands it there (the foe's `data-drop`); a drop anywhere else springs back.
  * With nothing open to land it on, it is not lifted. `cards`: as she looks at a card, with that card on it.
  */
-export function Line(props: { readonly line: LineView; readonly lies: FightLayout["line"]; readonly phone?: boolean; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** What it would be with what she looks at. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null; /** The card of her hand she looks at, by its uid: where it lies in the line already, it comes up there. */ readonly same?: number | null; /** The foe she points at. */ readonly on?: number | null; /** A px of the page as drawn. */ readonly k: number; /** The card held goes on it: how its place at the end is marked (takes.tsx). */ readonly takes?: Taken | null }) {
+export function Line(props: { readonly line: LineView; readonly lies: FightLayout["line"]; readonly phone?: boolean; /** On a phone, the card of her hand that is up. */ readonly up?: Rect | null; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** What it would be with what she looks at. */ readonly then?: Numbers["line"] | null; readonly gets?: Gets | null; /** The card of her hand she looks at, by its uid: where it lies in the line already, it comes up there. */ readonly same?: number | null; /** The foe she points at. */ readonly on?: number | null; /** A px of the page as drawn. */ readonly k: number; /** The card held goes on it: how its place at the end is marked (takes.tsx). */ readonly takes?: Taken | null }) {
   const { line: v, lies, cards, turn, k, phone = false } = props, then = props.dealt ? (props.then ?? null) : null, gets = props.gets ?? null;
   const ground: Ground = phone ? "phone" : lies.on, g = GROUND[ground], long = lies.w / k;
   const ends = landings(turn), tally = tallyOf(v, props.on ?? null), bar = then?.bar ?? v.bar;
@@ -387,7 +388,8 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
   // A card on its way there has its place at the end, where nothing of it is seen yet.
   const waits = gets !== null && gets.open && !cards.some((c) => c.uid === gets.uid), bare = then === null && v.cards.length === 0;
   // The cards end before the total and before the sum that stands over it.
-  const takes = Math.max(totalOf(then?.total ?? tally.total, bar, ground).wide, sumWide(then ?? { ...sumOf(v), ...tally }, bare, ground)) + 12;
+  const sums = Math.max(totalOf(then?.total ?? tally.total, bar, ground).wide, sumWide(then ?? { ...sumOf(v), ...tally }, bare, ground)), takes = sums + 12;
+  const hop = onItsHead(props.up ?? null, { x: lies.x + lies.w - sums * k, w: sums * k, foot: lies.y + lies.h });
   const { pile, rest } = piled(cards, long, ground, takes), piles = pile.length > 0 ? 1 : 0, n = held + piles + rest.length;
   const { step, seen } = lieIn(n + (waits ? 1 : 0), long, ground, takes), next = lieIn(n + 1, long, ground, takes);
   const terms = useTerms(), best = turn?.ends.find((e) => e.longest !== undefined)?.longest, words = lineWords(v, cards, tally, ends.size > 0, phone, best === undefined ? 0 : (handAt(lineTuning(game), best)?.coin ?? 0));
@@ -454,7 +456,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
           {gets !== null && props.takes != null && <TakesSlot place={ZONE.line} takes={props.takes} phone={phone} style={{ ...place(...end), transition: "none", zIndex: n + 2 }} />}
         </span>
         {props.dealt && (
-          <span style={{ position: "absolute", right: 0, bottom: u(below), width: 0, height: 0, zIndex: 40, ...(lifted ? LIFTED : LIES_THERE) }}>
+          <span {...{ [ON_HEAD]: hop }} style={{ position: "absolute", right: 0, bottom: u(below), width: 0, height: 0, translate: hopped(hop), ...(lifted ? LIFTED : LIES_THERE), zIndex: 40 }}>
             {phone ? <Comes line={v} tally={tally} then={then} ground={ground} empty={empty} bar={bar} /> : (
               <TotalTold words={{ title: `Your line: ${whole(tally.total)}`, line: `${sumSaid(v, tally)}${ultimateWords(v.bar)}` }}>
                 <Comes line={v} tally={tally} then={then} ground={ground} empty={empty} bar={bar} />
@@ -468,7 +470,7 @@ export function Line(props: { readonly line: LineView; readonly lies: FightLayou
 }
 
 /** What of it is seen on the stone while it is in the air, and when it has come back. */
-const LIFTED: CSSProperties = { opacity: 0.25 }, LIES_THERE: CSSProperties = { transition: "opacity var(--short) var(--ride-ease)" };
+const LIFTED: CSSProperties = { opacity: 0.25 }, LIES_THERE: CSSProperties = { transition: `opacity var(--short) var(--ride-ease), ${GOES_UP}` };
 /** How long it is in the air at the most, in px of the page as drawn, and between its last card and its total. */
 const HELD = { air: { long: 270, gap: 12 }, airPhone: { long: 170, gap: 7 } } as const;
 
