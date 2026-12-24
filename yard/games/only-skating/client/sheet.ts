@@ -210,6 +210,10 @@ ${OVER}:active { transform: translateY(2px); }
 /* On a phone too they stand on her side, beside what the foes will do, in one row; the last step's stand low, by the shell. */
 [data-region="lesson"][data-form="phone"]:not([data-low]) { left: ${marginOf(0, true)}px; transform: none; max-width: calc(48% - ${marginOf(0, true)}px); }
 [data-region="lesson"][data-form="phone"]:not([data-low]) > span { flex-direction: column; align-items: flex-start; gap: 0; }
+/* While a card is up the stage is one place to play it (fight.tsx StageTake), her words over it too: a thumb beside SKIP ended the lesson (played by thumb, 2026-12-24). Once a step is played its one button goes on, with no SKIP under the same thumb. */
+body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] { pointer-events: none; }
+body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] button { opacity: 0.4; }
+[data-region="lesson"][data-form="phone"][data-good] [data-is="skip"] { display: none; }
 /* While she lands, the sum at her side (sum.tsx) is the only one: the stone is empty (the owner's sheet, 2026-12-24). */
 [data-region="fight"] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { transition: opacity 120ms linear; }
 [data-region="fight"][data-lands] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { opacity: 0; }
