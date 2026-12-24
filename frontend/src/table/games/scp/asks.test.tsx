@@ -35,6 +35,14 @@ it('keeps the plate where what one picks stands on the board itself', async () =
   await waitFor(() => expect(house.querySelector('.scp-asks')).not.toBeNull(), { timeout: 4000 });
 });
 
+// It asked with one button in a box over the hand, and to show the cell was hidden behind a press on it (2026-12-24).
+it('asks The Press Conference with both answers side by side, and with nothing else', async () => {
+  const answer = (id: string, label: string, placement: string | null): Move => ({ ...pick('x'), id, label, source: null, placement, chance: placement !== null });
+  const house = await stands((board) => ({ ...board, question: { who: 'you', kind: 'press', card: board.you.graveyard[0], cards: [] } }), () => [answer('pick:0/1', 'Show them cell 1', 'cell/1'), answer('pick:1/1', 'Pay them 4 money', null)]);
+  await waitFor(() => expect(house.querySelectorAll('.scp-answers button')).toHaveLength(2), { timeout: 4000 });
+  expect(document.querySelector('.t-choice')).toBeNull();
+});
+
 // The Midnight Directive gave them seven actions, and their lamps said that none was left (2026-12-24).
 it('says how many actions their next turn begins with, while it is yours', async () => {
   const house = await stands((board) => ({ ...board, foe: { ...board.foe, actions: 0, actions_next: 7 } }));

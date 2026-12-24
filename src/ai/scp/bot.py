@@ -89,13 +89,26 @@ def _adds_nothing(s: Site, c: int) -> bool:
         any(kind in x.breaks and x.power >= card.power for x in there) for kind in card.breaks)
 
 
+def _leads_nowhere(s: Site, place: int) -> bool:
+    """Whether a break-in there can only end at a closed door that nobody can pass, and turning back brings nothing either."""
+    w = s.clone()
+    w.do(("run", place))
+    if w.run is None or w.to_move() != (THIEVES, "door") or w.moves() != [("back",)]:
+        return False
+    w.do(("back",))
+    return w.money[THIEVES] <= s.money[THIEVES] and len(w.hand[THIEVES]) <= len(s.hand[THIEVES])
+
+
 def needless(s: Site, m: tuple) -> bool:
     """A move that spends something on what is known or empty, and so on nothing. Those of a match on Hard (2026-12-24): heat on a lie the
-    thieves had seen, The Burning Elevator on a door before an empty cell which the crew went through for nothing, and a second Chief Sato."""
+    thieves had seen, The Burning Elevator on a door before an empty cell which the crew went through for nothing, a second Chief Sato, and
+    a break-in that stood before the Front Desk with nobody to break it."""
     turn = s.to_move()
-    if turn is None or m[0] not in ("heat", "play", "pick"):
+    if turn is None or m[0] not in ("heat", "play", "pick", "run"):
         return False
     seat, kind = turn
+    if m[0] == "run":
+        return _leads_nowhere(s, m[1])
     if m[0] == "heat":
         return _heat_is_lost(s, m[1])
     if m[0] == "pick":  # whom the Embassy sends for
@@ -207,17 +220,32 @@ def think(s: Site, seat: int, r: random.Random, budget: Budget, clock: Optional[
     return order[0], sorted(((sums[m] / tries[m], m) for m in left), key=lambda t: -t[0])
 
 
+# Whoever has ended a turn looks at a house where nothing happens until the first thing they do: that took two seconds, up to eight times a
+# turn of theirs (2026-12-24). What comes after it is thought out while the thing before is still seen, and money or a card is not seen for long.
+FIRST, NEXT = 0.5, 1.2  # seconds for each, on the table's clock
+AT_ONCE = 0.3  # by then the other side has only just moved
+BRIEF = ("gain", "draw")
+
+
 class Bot:
     def __init__(self, seat: str, level: str, rng: random.Random, **changes: Any):
         self.seat, self.level, self.rng = seat, level, rng
         self.budget = replace(LEVELS[level][SEATS.index(seat)], **changes)
         self.clock: Optional[Callable[[], float]] = None  # the table gives it one; a measured match has none
+        self.did = ""  # the kind of its last move
 
     def move(self, s: Site) -> tuple:
         """One that surely wins, if there is one, else the best of those that do not lose in plain sight."""
+        chosen = self._chosen(s)
+        self.did = chosen[0]
+        return chosen
+
+    def _chosen(self, s: Site) -> tuple:
         seat, sure, left, budget = SEATS.index(self.seat), self.budget.sure, choices(s), self.budget
+        began = self.clock() if self.clock else 0.0
+        if self.clock:
+            budget = replace(budget, seconds=min(budget.seconds, FIRST if began < AT_ONCE or self.did in BRIEF else NEXT))
         if sure and len(left) > 1:
-            began = self.clock() if self.clock else 0.0
             win = winning(s, seat, sure)
             if win is not None:
                 return win

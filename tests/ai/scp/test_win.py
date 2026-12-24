@@ -144,3 +144,19 @@ def test_the_guards_put_a_door_before_the_office_that_is_walked_into(seed):
                  runs=1, office="lowalarm")
     s.acts = 2
     assert len(turn_of_hard(s, seed).cells[C.OFFICE].doors) == 3
+
+
+@pytest.mark.parametrize("since, did, within", [(0.0, "", 0.6), (2.0, "lay", 1.4), (2.0, "gain", 0.6)])
+def test_the_first_thing_of_a_turn_is_soon_decided(since, did, within):
+    """Two seconds went by before anything was seen of a turn of theirs (critic, 2026-12-24). What follows may take as long as the thing before it is seen."""
+    s = standing("nightshift", "serpent", 13, (0, 3), (6, 4), ("mold knife lattice drill", "sato oracle press"), ("intake", "helix cross"),
+                 ("broadcast", "sprint"), {2: ("curfew", 2, 9, "labyrinth")})
+    now = [since]
+
+    def clock() -> float:  # it goes on by a hundredth whenever it is looked at, and it is looked at before every deal that is tried
+        now[0] += .01
+        return now[0]
+
+    bot = Bot("guards", "hard", random.Random(1))
+    bot.clock, bot.did = clock, did
+    assert bot.move(s) in s.moves() and now[0] - since < within

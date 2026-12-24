@@ -12,7 +12,7 @@ interface Behind {
   heat: number;
   card: Card;
 }
-type Raw = { what: string; winner?: string; card?: string | null; worth?: number; behind?: Behind[] };
+type Raw = { what: string; winner?: string; card?: string | null; place?: string; worth?: number; behind?: Behind[] };
 
 /** The last step in which the thieves stood at this curtain and turned back, since the card that is there now was laid. */
 export function turnedBack(steps: readonly Step<Scp>[], place: string): Step<Scp> | null {
@@ -30,30 +30,45 @@ function Opened({ card, late, children }: { card: Card; late: number; children: 
   return <span className="scp-story-one" style={{ animationDelay: `${1.3 + late * 0.28}s` }}><Painting art={card.art} width={240} focus={focusOf(card)} alt="" /><em>{card.name}</em>{children}</span>;
 }
 
+/** The cards that were opened and lie there still: they burned the thieves out, or could not be carried away. */
+function openedYet(raws: readonly Raw[]): Set<string> {
+  const open = new Set<string>();
+  for (const { what, card, place } of raws) {
+    if (what === 'open' && card && place && placeNumber(place)) open.add(card);
+    else if ((what === 'steal' || what === 'slips') && card) open.delete(card);
+  }
+  return open;
+}
+
 export function Story({ steps, onRound }: { steps: readonly Step<Scp>[]; onRound: (n: number) => void }) {
   const last = steps[steps.length - 1]?.board, raws = steps.flatMap((s) => s.beats as unknown as Raw[]);
   const told = raws.filter((b) => b.what === 'over').pop();
   if (!last || !told) return null; // given up
-  const guards = sideOf(last, 'guards') === 'you', behind = told.behind ?? [];
-  if (!behind.length) { // every curtain has been opened: then the last one
-    const open = raws.filter((b) => b.what === 'steal' || b.what === 'lock' || b.what === 'lie').pop(), card = open?.card ? last.cards[open.card] : undefined;
-    if (!open || !known(card) || (told.winner === 'you' && open.what !== 'lie')) return null; // what won it hangs on the wall itself (`Ending`)
-    return <div className="scp-story"><p>The last curtain</p><div><Opened card={card} late={0}><b data-lie={open.what === 'lie' ? '' : undefined}>{open.what === 'lie' ? 'A lie' : `${open.what === 'steal' ? 'Stolen' : 'Locked up'} +${open.worth}`}</b></Opened></div></div>;
+  const guards = sideOf(last, 'guards') === 'you', open = openedYet(raws), came = raws.filter((b) => ['steal', 'lock', 'lie'].includes(b.what)).pop();
+  const turned = raws.filter((b) => b.what === 'open').pop(), stays = turned && raws.lastIndexOf(turned) > (came ? raws.lastIndexOf(came) : -1) ? turned.card : undefined;
+  const behind = (told.behind ?? []).map((at, i) => ({ ...at, late: i, id: last.cells[placeNumber(at.place) - 1]?.card ?? '' }));
+  // It stood under "Behind the other curtains", and was the one that had just burned them out (2026-12-24).
+  const final = behind.filter(({ id }) => id === stays && open.has(id)), never = behind.filter(({ id }) => !open.has(id));
+  if (!final.length && !never.length) { // every curtain has been opened: then the last one
+    const card = came?.card ? last.cards[came.card] : undefined;
+    if (!came || !known(card) || (told.winner === 'you' && came.what !== 'lie')) return null; // what won it hangs on the wall itself (`Ending`)
+    return <div className="scp-story"><section><p>The last curtain</p><div><Opened card={card} late={0}><b data-lie={came.what === 'lie' ? '' : undefined}>{came.what === 'lie' ? 'A lie' : `${came.what === 'steal' ? 'Stolen' : 'Locked up'} +${came.worth}`}</b></Opened></div></section></div>;
   }
-  return (
-    <div className="scp-story">
-      <p>{guards ? 'What they never opened' : 'Behind the other curtains'}</p>
+  const row = (head: string, all: typeof behind) => all.length > 0 && (
+    <section>
+      <p>{head}</p>
       <div>
-        {behind.map(({ place, heat, card }, i) => {
+        {all.map(({ place, heat, card, late }) => {
           const back = turnedBack(steps, place), lie = card.kind !== 'monster';
           return (
-            <Opened key={place} card={card} late={i}>
+            <Opened key={place} card={card} late={late}>
               <b data-lie={lie ? '' : undefined}>{lie ? 'A lie' : `Worth ${card.worth}`}{heat > 0 && <span><Sign is="heat" />{heat}</span>}</b>
               {back && <button type="button" onClick={() => onRound(back.n)}>{guards ? 'They' : 'You'} turned back in round {back.board.turn}</button>}
             </Opened>
           );
         })}
       </div>
-    </div>
+    </section>
   );
+  return <div className="scp-story">{row('The last curtain', final)}{row(guards ? 'What they never opened' : 'Behind the other curtains', never)}</div>;
 }

@@ -56,7 +56,7 @@ export interface EndingProps<B extends Board = Board> {
   did: { id: string; card: CardOf<B> } | null;
   /** The game's own `Story`. Null: it has none. */
   story: ReactElement | null;
-  /** One small line: the last matches, the streak, the best. Null in a watched match and in a run. */
+  /** One small line: a sign for each of the last matches (`sign.ts` of the game), and how many were won in a row. Null in a watched match and in a run. */
   record: ReactElement | null;
   /** What most people press: "Again on Regular", "Again against Claude", "To the next match". It has the focus. `.t-end-again` in CSS. */
   again: ReactElement;
@@ -149,8 +149,8 @@ export interface GameModule<B extends Board = Board> {
    * then the page does without them. What they are, in a few words. */
   seasoned?: { kinds: readonly string[]; are: string };
 
-  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. `going`: a match has been asked for and is on its way. `picks`: the decks lie there to be picked, and not only a `DoorTop`. */
-  Picture?: ComponentType<{ you: string; foe: string; going?: boolean; picks?: boolean }>;
+  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. `going`: a match has been asked for and is on its way. `picks`: the decks lie there to be picked, and not only a `DoorTop`. `decks`: all there are to pick, for a door where they stand in the picture itself. */
+  Picture?: ComponentType<{ you: string; foe: string; going?: boolean; picks?: boolean; decks?: Deck[] }>;
   /** Paints that picture ahead, where the game draws it itself: the shelf stands until it is done, and the box that was pressed opens into the
    * picture and not into the ground. Whoever pressed waits for it: end it yourself when it takes long. */
   paints?: () => Promise<unknown>;

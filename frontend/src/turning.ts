@@ -58,6 +58,7 @@ export async function stands(frozen = false, most = PICTURES_MS, page = STAND_MS
   for (const img of document.querySelectorAll('img')) {
     const src = img.currentSrc || img.src;
     if (!src || ready.get(img) === src || !seen(img)) continue;
+    img.loading = 'eager'; // the browser fetches a `lazy` one when it next draws, and under the picture of the old page it draws nothing
     pictures.push(Promise.resolve(img.decode?.()).then(() => void ready.set(img, src)));
   }
   for (const el of document.querySelectorAll('#root *')) {
