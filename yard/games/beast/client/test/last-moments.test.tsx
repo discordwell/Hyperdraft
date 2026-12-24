@@ -16,6 +16,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { soundOf } from "../../audio/cues.ts";
+import { FIGHT_TURNS } from "../../content/act3/script.ts";
 import { game } from "../../content/index.ts";
 import type { DareState } from "../../mechanics/types.ts";
 import { DARE } from "../../mechanics/types.ts";
@@ -23,19 +24,21 @@ import { edit } from "../../test/helpers/cage-fixture.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { audio } from "../audio.ts";
 import { GOING } from "../beats.tsx";
+import { HEAD } from "../corners.ts";
 import { DRESS } from "../dress.tsx";
-import { endsNow } from "../fight.tsx";
+import { endsNow, scriptRoom } from "../fight.tsx";
 import client from "../index.tsx";
 import { boxOf, freeAt } from "../numbers.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { WALKS_OFF } from "../room-door.ts";
+import { spotsNow } from "../script-stage.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
 import { stanced } from "../skin/foe-acts.ts";
 import { LEAVES } from "../skin/acts.ts";
 import { ROOM_DOOR_ART } from "../skin/names.ts";
 import type { CagedScene } from "../skin/theatre.tsx";
-import { cagedOf, encounterOf, fightLayout, sceneWith, wonByThisStep } from "../table.tsx";
+import { cagedOf, encounterOf, fightLayout, sceneWith, standing, wonByThisStep } from "../table.tsx";
 import { atTheDoor, cageBursts, caught, caughtPart, press } from "./last-room.ts";
 
 const FRAME = 50;
@@ -216,4 +219,26 @@ it("offers no end of a turn from GO IN until the turn in that room begins", () =
   expect(walks.length).toBeGreaterThan(20);
   for (const p of walks) expect(offered(p), `${p.at} ms`).toEqual([]);
   expect(offered(pages.at(-1)!)).toEqual(["press"]);
+});
+
+// As asked (2026-12-24): the machine's window opened at the picture's top right, under the strip's keys and over his health and the
+// prices of the cells he had shut.
+it("opens the machine's window under the strip and over no number and no sign that counts, on every turn", () => {
+  const e = client.engine, { shell } = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: createReplayer }).getSnapshot().model;
+  const boxes = ([[1728, 934], [1440, 900], [1280, 720], [1024, 768], [844, 390], [712, 300]] as const).map(([w, h]) => boxFor({ w, h }, w < 900 ? "phone" : "desk"));
+  let s = press(atTheDoor(), "endTurn:enter");
+  for (let turn = 1; turn <= Math.max(...FIGHT_TURNS); turn++) {
+    const obs = e.observe(s), m = { legal: [], aim: null, rest: null, scene: 0, shell, view: e.present(s), obs, shown: obs, told: null } as unknown as Model;
+    const things = standing(m).map((x) => ({ uid: x.uid as unknown as number, enemy: x.enemy as string }));
+    const enemyOf = (uid: number): string => [...things, ...cagedOf(m)].find((x) => x.uid === uid)!.enemy;
+    for (const b of boxes) {
+      if (!b.ok) throw new Error("no box");
+      const l = fightLayout(DRESS, m, b.box)!, { spots, clear } = spotsNow(scriptRoom({ m, l, things, enemyOf, g: game }), null);
+      const at = spots.machine, size = `${b.box.size.w} by ${b.box.size.h}, turn ${turn}`;
+      if (process.env["SHOWS"] !== undefined) console.log(size, JSON.stringify(at), JSON.stringify(spots.lid), JSON.stringify(clear.filter((r) => r.x < at.x + at.w && at.x < r.x + r.w && r.y < at.y + at.h && at.y < r.y + r.h)));
+      if (!("phone" in l)) expect(at.y, size).toBeGreaterThanOrEqual(HEAD);
+      expect(clear.filter((r) => r.x < at.x + at.w && at.x < r.x + r.w && r.y < at.y + at.h && at.y < r.y + r.h), size).toEqual([]);
+    }
+    s = press(edit(s, (es) => void (es.run.hp = es.run.maxHp), game) as BeastState, "endTurn:press");
+  }
 });

@@ -134,6 +134,7 @@ import type { Come } from "./first-use.ts";
 import { comeBy, unlessCome } from "./first-use.ts";
 import { Tape } from "./tape.tsx";
 import { ScriptOver, inCut, GateSays } from "./script-stage.tsx";
+import type { ScriptRoom } from "./script-stage.tsx";
 import { Fear } from "./low-health.tsx";
 import { PhoneFight } from "./phone/play.tsx";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
@@ -1296,6 +1297,18 @@ export function cellBoxOf(props: { readonly m: Model; readonly l: Pick<FightLayo
   return cellBox({ stands: cell.map((f) => props.l.stands.get(f)!), enemies: cell.map((f) => props.enemyOf(props.l.things.find((t) => t.figure === f)?.uid ?? -1)), g: props.g });
 }
 
+/**
+ * What the last room's lines are laid by, on either form: under the strip at the picture's top, and off the numbers and the
+ * signs that stand on the stage: the shut cells with their prices, the cage, his plate and what stands by it, the plates.
+ */
+export function scriptRoom(props: { readonly m: Model; readonly l: FightLayout; readonly things: ScriptRoom["things"]; readonly enemyOf: (uid: number) => string; readonly g: Game }): ScriptRoom {
+  const { l, things } = props, { window: w, stage } = l;
+  const counts = [...cellGroups(props.m).flatMap((_, i) => cellBoxOf(props, i) ?? []), l.cage, l.counts, l.dares, l.heroPlate, l.after, ...l.lines.values()];
+  if (!("phone" in l)) return { l, things, counts, room: { ...w, y: w.y + HEAD, h: w.h - HEAD } };
+  const { caption, intents } = (l as PhoneFightLayout).phone;
+  return { l, things, phone: true, counts: [...counts, ...intents.values()], room: { x: 0, y: caption.y, w: stage.x + stage.w, h: stage.y + stage.h - caption.y } };
+}
+
 const motionOff = (m: Model): boolean => levelOf(m.shell.settings.motion) === "off";
 
 /**
@@ -2428,7 +2441,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <div key={i} data-tip-clear="" data-line-clear="" aria-hidden="true" style={{ ...at(r), pointerEvents: "none" }} />
       ))}
       {said.length > 0 && <Captions {...captionsAt(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
-      <ScriptOver m={m} cut={cut} l={l} things={things} room={l.window} />
+      <ScriptOver m={m} cut={cut} {...scriptRoom({ m, l, things, enemyOf, g: played })} />
       <GateSays m={m} l={l} px={20} w={420} />
       <RoomLight m={m} l={l} />
       <Lamps m={m} l={l} />
