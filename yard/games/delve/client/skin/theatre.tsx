@@ -629,11 +629,11 @@ ${phone ? "" : `  ${OTHERS}{min-height:36px;font-size:16px;padding-top:4px;paddi
 
 export const mineStyle = `
   .mine-title{position:absolute;inset:0;background:${I.coal};color:${I.paper}}
-  .mine-title h1{font:900 70px/1 Georgia,serif!important;letter-spacing:.04em;color:${I.gold};text-shadow:0 5px ${I.bark}}
+  .mine-title h1{font:400 70px/1 var(--font-display)!important;letter-spacing:.04em;color:${I.gold};text-shadow:0 5px ${I.bark}}
   .mine-title [data-words=story]{line-height:1.55;max-width:380px!important}
   .mine-title button:not([data-deal]){background:${I.peat}!important;border:2px solid ${I.brass}!important;border-radius:0!important;color:${I.paper}!important;letter-spacing:.14em}
   .mine-title button:not([data-deal]):hover,.mine-title button:not([data-deal]):focus-visible{background:${I.oak}!important}
-  .mine-title h2{font:900 48px/1 Georgia,serif!important;letter-spacing:.04em;color:${I.gold};text-shadow:0 4px ${I.bark}}
+  .mine-title h2{font:400 48px/1 var(--font-display)!important;letter-spacing:.04em;color:${I.gold};text-shadow:0 4px ${I.bark}}
   .mine-title button[data-selected=true]{background:${I.oak}!important;border-color:${I.gold}!important}
   .mine-title .small{line-height:1.55;text-shadow:0 2px ${I.bark}}
   /* The wagers laid out take the whole of the entrance: the page's words stand over its left half without them. */

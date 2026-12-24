@@ -22,7 +22,7 @@
 import type { CSSProperties, ComponentType, ReactNode } from "react";
 import { createElement, memo, useMemo, useState } from "react";
 import type { CardFaceView, CardView, FenceView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
-import { relicsOffered } from "../../../packages/core/src/index.ts";
+import { cardLabel, relicsOffered } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, GameClient, Legal, Rect, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
@@ -30,7 +30,6 @@ import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
 import { Descent, Garden, firstStyle, minePhoneStyle, mineStyle, nameStyle, newRunStyle } from "./skin/theatre.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { CardsLevel } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { AgainButton, ChooseButton, QUIET, useEndingOffer } from "../../../packages/shell/src/ui/Again.tsx";
@@ -120,7 +119,7 @@ type Props = ViewProps<Shape>;
 export const PAD = 16;
 export const CARD = { w: 152, h: 212 } as const;
 /** A card offered after a fight, or on the first morning, on a desk: where one meets it for the first time, so it stands larger than any other and its words with it (as asked, 2026-12-23). `most`: across, with `least`'s shape. */
-export const OFFERED = { least: { w: 176, h: 220 }, most: 244, laid: 188, words: 16.5 } as const;
+export const OFFERED = { least: { w: 176, h: 220 }, most: 244, laid: 188 } as const;
 /** What a card offered `r` large is laid out at before it is drawn at its size: with the room for it, its words stand a quarter larger than a hand card's. */
 export function offeredAt(r: { readonly w: number; readonly h: number }): { readonly w: number; readonly h: number } {
   return { w: OFFERED.laid, h: Math.round((OFFERED.laid * r.h) / r.w) };
@@ -130,7 +129,6 @@ export function offeredAt(r: { readonly w: number; readonly h: number }): { read
 export const firstOffer = (h: number): Size => (h < 860 ? OFFERED.least : { w: OFFERED.most, h: Math.round((OFFERED.most * OFFERED.least.h) / OFFERED.least.w) });
 /** How the face of a ware is drawn, and of a card offered; the page before sets them by the same (faces.ts). */
 export const wareFace = (face: CardFace, { w, h }: Size): FaceAhead => ({ face, w, h, tips: true, kindWord: false });
-export const offeredFace = (face: CardFace, at: Size): FaceAhead => ({ ...wareFace(face, at), textLeast: at.w === OFFERED.laid ? OFFERED.words : undefined });
 
 /** The page's observation: the one presented (a step's first, until a cut). */
 export const pageObs = (m: Model): DelveObs | null => m.shown ?? m.obs;
@@ -158,7 +156,7 @@ export function OfferedCard(props: { readonly takes?: readonly string[]; readonl
   return (
     <Peekable change={{ adds: props.takes ?? [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={at.w} h={at.h}>
       <ActionButton actionKey={props.k} tip={tip} attrs={props.attrs} style={bare}>
-        <Card {...offeredFace(f.face, at)} zone={ZONE.reward} />
+        <Card {...wareFace(f.face, at)} zone={ZONE.reward} />
       </ActionButton>
     </Peekable>
   );
@@ -828,7 +826,6 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
       )}
       {cards.length > 0 && (
         <div data-zone={ZONE.reward} data-glide="" {...OFFERS} style={{ position: "absolute", left: 0, top: 0 }}>
-          <CardsLevel>
           {cards.map(({ partner, ...c }, i) => {
             const r = places.offers[i]!;
             return (
@@ -837,7 +834,6 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
               </Slab>
             );
           })}
-          </CardsLevel>
         </div>
       )}
       {relics.length > 0 && (
@@ -906,11 +902,9 @@ function OpeningReward(props: Props) {
       </div>
       {cards.length > 0 && (
         <div className="row" data-zone={ZONE.reward} data-glide="" {...OFFERS} style={{ position: "relative", justifyContent: "center", gap: 18 }}>
-          <CardsLevel>
           {cards.map(({ partner, ...c }) =>
             partner === null ? <SmallCard key={c.uid} layout={offeredAt(first)} size={first}><OfferedCard face={c.face} uid={c.uid} k={c.key} o={o.inner} size={offeredAt(first)} attrs={OTHERS_CLEAR} /></SmallCard> : <OfferedPair key={c.uid} pair={{ ...c, partner }} o={o.inner} box={pairBox} />,
           )}
-          </CardsLevel>
         </div>
       )}
       {/* A relic offered (a boss's, or a harder fight's once one pays it): its picture, name and what it does, the button that takes it, as the client template draws it. */}
@@ -1360,9 +1354,9 @@ export function GoneCard(props: { readonly card: CardView; readonly o: Observati
   const size = props.size ?? SMALL;
   const f = faceOf(c, c.uid, props.o);
   const layout = props.size ?? SMALL_LAYOUT;
-  const tip = useTip(props.says ?? goneWords(c.name), { focusable: false });
+  const tip = useTip(props.says ?? goneWords(cardLabel(c)), { focusable: false });
   return (
-    <span {...tip} role="img" aria-label={`${c.name} is out of your deck`} data-removed={String(c.uid)} style={{ position: "relative", display: "block", flex: "none", width: size.w, height: size.h, ...REMOVE_RING }}>
+    <span {...tip} role="img" aria-label={`${cardLabel(c)} is out of your deck`} data-removed={String(c.uid)} style={{ position: "relative", display: "block", flex: "none", width: size.w, height: size.h, ...REMOVE_RING }}>
       <span style={{ display: "block", opacity: 0.45 }}>
         <SmallCard layout={layout} size={size}>
           <Card face={f.face} w={layout.w} h={layout.h} zone="removed" kindWord={false} short="sentences" />

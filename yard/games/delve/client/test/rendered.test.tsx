@@ -2267,7 +2267,7 @@ describe("a card the course never lays (looker-rules 5)", () => {
     expect(junk.length).toBeGreaterThan(0);
     const o = engine.observe(firstFight()).inner;
     for (const [id, d] of junk) {
-      const f = faceOf({ uid: 0 as never, card: id as never, name: d.name, text: "", type: d.type, rarity: d.rarity, tier: 1 } as never, 0, o);
+      const f = faceOf({ uid: 0 as never, card: id as never, name: d.name, text: "", type: d.type, rarity: d.rarity, tier: 1, tierMark: { word: null, plus: 0 } } as never, 0, o);
       expect(f.face.text, d.name).not.toContain("{glyph:width}");
     }
   });

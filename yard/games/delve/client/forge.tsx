@@ -21,7 +21,7 @@ import { LISTED, STRIP, Strip, changed, markedNew, useListed } from "./listed.ts
 import type { Say } from "./listed.tsx";
 import { usePace } from "./lively.ts";
 import { Peekable, nextFace } from "./peek.tsx";
-import { textW, wrap } from "./phone/rect.tsx";
+import { lineW, wrap } from "./phone/rect.tsx";
 import { Raising, StruckSheet, struck } from "./raise.tsx";
 import type { Stone } from "./raise.tsx";
 import type { DelveObs, Raised } from "./shape.tsx";
@@ -68,7 +68,7 @@ export function onLedge(o: DelveObs, tiles: readonly ForgeTile[], raised: Raised
   const stands = forgeStands(o, tiles, raised?.places), first = stands.slice(0, raised?.opened ?? stands.length);
   const fit = Math.max(1, Math.floor((room + GAP) / (FORGE_W + GAP))), cols = Math.max(1, Math.ceil(first.length / Math.max(1, Math.ceil(first.length / fit))));
   const inner = FORGE_W - STRIP.pic - STRIP.round;
-  const tall = first.map((t) => Math.max(LEDGE_ROW, 14 + 18 * (textW(nameOf(t).length, STRIP.name, "display") + TAKES_W > inner ? 2 : 1) + 18.3 * wrap(textOf(saysOf(t, o.inner)), STRIP.words, inner).lines));
+  const tall = first.map((t) => Math.max(LEDGE_ROW, 14 + 18 * (lineW(nameOf(t), STRIP.name, "display") + TAKES_W > inner ? 2 : 1) + 18.3 * wrap(textOf(saysOf(t, o.inner)), STRIP.words, inner).lines));
   const rows = Array.from({ length: Math.ceil(tall.length / cols) }, (_, i) => Math.max(...tall.slice(i * cols, (i + 1) * cols)));
   return { cols, w: FORGE_W, h: Math.ceil(rows.reduce((a, h) => a + h + GAP, 0) - GAP + 4) };
 }
@@ -265,7 +265,7 @@ export function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly ra
   const placed = (t: ForgeStand, i: number): Placed => {
     const says = saysOf(t, o.inner);
     // Two lines of its words, as wide as they break to with some to spare, and its name's line.
-    const w = row ? STRIP.pic + STRIP.round + Math.ceil(Math.max(textW(textOf(says).length + 8, STRIP.words) / 2, textW(nameOf(t).length, STRIP.name, "display") + TAKES_W)) : lay.w;
+    const w = row ? STRIP.pic + STRIP.round + Math.ceil(Math.max(lineW(textOf(says), STRIP.words) / 2 + 4 * STRIP.words, lineW(nameOf(t), STRIP.name, "display") + TAKES_W)) : lay.w;
     return { o: o.inner, says, named: i === 0, w, narrow };
   };
   // A phone's one row stands on its ledge and has no room under it for a shelf.

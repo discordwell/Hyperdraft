@@ -8,8 +8,8 @@
 // right, the rim of the light at the right edge where told arrivals wait; the plates under the figures' feet; the course
 // along the floor from Wren toward the foes, the Work at its far end; the hand under it, and her piles on the belt under that.
 
-import type { CardFaceView, CaseId, EncounterView, EnemyId, EnemyView, IntentView, MapView, MovesView, Observation, Op, PartView, RunState, Statuses } from "../../../packages/core/src/index.ts";
-import { actionDef, enemyMaxHp, gameForRun, onDifficulty } from "../../../packages/core/src/index.ts";
+import type { CardFaceView, CaseId, EncounterView, EnemyId, EnemyView, IntentView, MapView, MovesView, Observation, Op, PartView, RunState, Statuses, TierMark } from "../../../packages/core/src/index.ts";
+import { actionDef, cardLabel, enemyMaxHp, gameForRun, onDifficulty, tierMark } from "../../../packages/core/src/index.ts";
 import { CLASS } from "../../../packages/shell/src/stage/classes.ts";
 import { boxFor } from "../../../packages/shell/src/layout/screens.ts";
 import type { DropTarget } from "../../../packages/shell/src/ui/drag.ts";
@@ -33,6 +33,7 @@ import type { Grows } from "../mechanics/course/words.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
 import { wordsNow } from "./face-words.ts";
 import { NAMED_PX, pinnedOf } from "./skin.tsx";
+import { DIGIT_EM } from "./type.ts";
 import { KEEP, faceTiers, hitsMore, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperStep, toppleHits } from "../mechanics/course/standing.ts";
@@ -128,6 +129,12 @@ export function noiseOf(o: DelveObs | null): NoiseView | null {
 
 /** The pack as this run plays it (a variant's numbers). */
 export const playedGame = (o: Observation) => gameForRun(game, o.run.tuning === null ? {} : { tuning: o.run.tuning.name });
+
+/** What stands behind the name of `c` at another level: a + for each raise over the starter's level, none for one under it. */
+export function markAt(c: CardFaceView, tier: number, o: Observation): TierMark {
+  const g = playedGame(o), def = g.content.cards[c.card];
+  return def === undefined ? c.tierMark : tierMark(g, def, tier);
+}
 
 // ---- the layout ---------------------------------------------------------------------------------------------------
 
@@ -262,8 +269,6 @@ export const READ = 15.5;
 const UNDO_W = 58, UNDO_LOW = 36;
 /** The band over the hand's cards. */
 const HAND_OVER = 9;
-/** The least size the words of a hand card grown past that are drawn at, in design px (Card `textLeast`): the owner reads his hand without hovering it. */
-export const HAND_WORDS = 14;
 /** What a window wider than 1440 design px gives a hand card, at the most, and how fast. */
 const HAND_GROWS = { w: 56, h: 47, perPx: 0.25 } as const;
 /**
@@ -1702,9 +1707,6 @@ const STATUS_TOP = 34;
 
 /** The gap between chips on a status line. */
 export const LINE_GAP = 3;
-/** A digit's width in the display face, as a share of its size. */
-const DIGIT_EM = 0.62;
-
 /** A chip's width at scale `u`, as the shell's ChipFace draws it: its frame, its padding, its glyph, and a number of `digits` (0: none), no smaller than `least`. */
 export function chipWidth(u: number, digits: number, least = 0): number {
   return 2 * 1.5 * u + 2 * 5 * u + Math.max(12, 20 * u) + (digits === 0 ? 0 : 2 * u + digits * DIGIT_EM * Math.max(18 * u, least));
@@ -2081,6 +2083,12 @@ function nobodySaid(data: CourseCardData | null, counted: Counted | undefined): 
   return none === null ? "" : ` ${NOBODY[none].words}`;
 }
 
+/** A card of the run by its name and its pluses (core `cardLabel`), as every sentence names it; null for none. */
+export function labelOf(o: Pick<Observation, "run">, uid: number): string | null {
+  const c = o.run.deck.find((x) => (x.uid as unknown as number) === uid);
+  return c === undefined ? null : cardLabel(c);
+}
+
 /** A card the page draws: its face and the sentence its tooltip says. */
 export type Faced = { readonly face: CardFace; readonly said: { readonly title: string; readonly line: string } };
 
@@ -2153,10 +2161,11 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   // Honed, it gains more each time it activates, and nothing that lasts goes unsaid (LN456).
   const words = now === null || honed === 0 ? now : { ...now, rest: [...now.rest, `Gains ${levels(honed)} each time.`] };
   return {
-    // Not drawn as upgraded: every card has a tier (the starter's is slate), and its frame says it by its notches.
+    // A + for each raise of its own behind its name (as asked, 2026-12-24: "cards should show if they have an upgrade or not. Little +
+    // next to the card title!"), never for what a Work lifts it by: its frame's notches say that. Not `upgraded`, which draws a second line in the frame.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
-    face: { uid, id: c.card, tier: c.tier, title: c.name, ...(words === null ? { first: "", text: says } : { first: words.first, text: words.rest.join("\n") }), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(tier) }) },
-    said: { title: c.name, line: `${says}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${more > 0 ? ` Your keepsakes add ${more} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}${data === null || raised ? "" : ` ${tierSaid(tier)}`}` },
+    face: { uid, id: c.card, tier: c.tier, title: c.name, plus: c.tierMark.plus, ...(words === null ? { first: "", text: says } : { first: words.first, text: words.rest.join("\n") }), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: pinnedOf(tier) }) },
+    said: { title: cardLabel(c), line: `${says}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${more > 0 ? ` Your keepsakes add ${more} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}${data === null || raised ? "" : ` ${tierSaid(tier)}`}` },
   };
 }
 
@@ -2461,7 +2470,7 @@ export function besideShown(m: Pick<Model, "obs" | "shown" | "view">): readonly 
   const deck = newest.inner.run.deck, played = playedGame(o.inner);
   const setThere = (uid: number): CourseView["beside"][number] | undefined => {
     const c = deck.find((x) => (x.uid as unknown as number) === uid), data = c === undefined ? null : cardData(played, c.card);
-    return c !== undefined && data !== null && goesBeside(data, courseTuning(played)) ? { uid, name: c.name, n: 0, grows: 0 } : undefined;
+    return c !== undefined && data !== null && goesBeside(data, courseTuning(played)) ? { uid, name: cardLabel(c), n: 0, grows: 0 } : undefined;
   };
   const taken = newest === o ? [] : (o.turn?.after.signs ?? []).flatMap(({ kind, on }) => {
     if ((kind !== "takes" && kind !== "eats") || !("light" in on) || next.some((b) => b.uid === on.light)) return [];
@@ -2635,7 +2644,7 @@ export function faceCoverCard(o: DelveObs): { readonly uid: number; readonly nam
   // the course after their Work, a wall or a Cairn keeps its block (rule course.stands; standing.ts `goesBeside`). The
   // page kept a rule of its own, every light on the Fell only, and said a light laid there covers the seam where the
   // Work moved it off (LN106, the owner's LN87; yard/notes/delve-why/fix-face-cover.patch).
-  return laid !== undefined && card !== undefined && turn.after.onFace === laid.uid ? { uid: laid.uid, name: card.name } : null;
+  return laid !== undefined && card !== undefined && turn.after.onFace === laid.uid ? { uid: laid.uid, name: cardLabel(card) } : null;
 }
 
 /** The name of the card laid on the seam's face that will stand there and cover it, or null. */
@@ -2659,7 +2668,7 @@ export function laidWalls(o: DelveObs): ReadonlyMap<number, Outcome["walls"][num
     const fires = turn.fires.filter((f) => f.uid === l.uid);
     const after = turn.after.walls.find((w) => w.at === l.at);
     if (card === undefined || wall === undefined || fires.length === 0 || after === undefined) continue;
-    if (after.back > 0 || after.robbed !== undefined || after.health !== sizeAt(t, wall.health, Math.max(...fires.map((f) => f.tier)))) out.set(l.at, { name: card.name, ...after });
+    if (after.back > 0 || after.robbed !== undefined || after.health !== sizeAt(t, wall.health, Math.max(...fires.map((f) => f.tier)))) out.set(l.at, { name: cardLabel(card), ...after });
   }
   return out;
 }
@@ -2684,7 +2693,7 @@ function onFace(o: DelveObs): { readonly turn: CourseTurn; readonly uid: number;
   if (turn === null || face === undefined) return null;
   const laid = o.row.find((l) => l.at <= face.at && l.at + (turn.widths[l.uid] ?? 1) - 1 >= face.at);
   const card = laid === undefined ? undefined : o.inner.run.deck.find((c) => (c.uid as unknown as number) === laid.uid);
-  return laid === undefined || card === undefined ? null : { turn, uid: laid.uid, card: card.card, name: card.name };
+  return laid === undefined || card === undefined ? null : { turn, uid: laid.uid, card: card.card, name: cardLabel(card) };
 }
 
 /** The keepsakes the run holds, by id, as the Work's rules carry them (course/keepsakes.ts `withHeld`). */
