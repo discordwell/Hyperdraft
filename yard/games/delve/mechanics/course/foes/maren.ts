@@ -37,7 +37,7 @@ const dugSince = ({ c, me }: Pick<FoeCtx, "c" | "me">): number => oreDugOf(c) - 
 
 export const maren: Foe = {
   says: (hard) => `Each turn all that stands on your blocks moves a block right, and off the end. Some turns he lays ${STEPS} steps there, and next turn treads each for ${TREADS_FOR[hard ? 1 : 0]}, past walls. Any card laid on one breaks it. Each ore you dig takes ${ORE_OFF_BREAK} off his ${BREAK}.`,
-  brief: () => `Each turn all that stands on your blocks moves one right, and each ore you dig takes ${ORE_OFF_BREAK} off his ${BREAK}.`,
+  brief: (hard) => `Each turn all on your blocks moves one right; each ore dug takes ${ORE_OFF_BREAK} off his ${BREAK}. Cards on his steps break them, or he treads each for ${TREADS_FOR[hard ? 1 : 0]}.`,
   more: [
     "It all moves at once, before his blow, whether or not things touch. A wall that is down moves too, and a wall keeps its health.",
     "What has fallen off is thrown down like anything else. Things beside the blocks do not move, and a card that leaves its block after the Work is gone before he pushes.",

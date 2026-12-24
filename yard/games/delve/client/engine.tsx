@@ -386,7 +386,7 @@ function faceOf(g: Game, state: GameState): { readonly face?: OpenFace } {
   const d = digOnHere(g, state.run, state.run.mech?.[COURSE] ?? null, hubAtOf(state) ?? undefined);
   const s = state.screen;
   const last = s.screen === "reward" && s.queue.length + s.later.length <= 1;
-  return d === null ? {} : { face: { ...(last ? { last: true as const } : {}), ore: d.ore, metal: d.metal, loud: d.loud, wait: d.wait, more: d.more, made: d.made, left: d.left, steps: d.steps, own: d.own, boss: THE_BOSS, ...(d.made === 0 ? grewOf(g, state) : {}) } };
+  return d === null ? {} : { face: { ...(last ? { last: true as const } : {}), ore: d.ore, metal: d.metal, wait: d.wait, more: d.more, made: d.made, left: d.left, own: d.own, boss: THE_BOSS, ...(d.made === 0 ? grewOf(g, state) : {}) } };
 }
 
 /** The ore a plain fight chosen on the map pays beyond what is dug in it (course/forge.ts `plainPay`), as the pages draw and say it; null for any other fight. */
