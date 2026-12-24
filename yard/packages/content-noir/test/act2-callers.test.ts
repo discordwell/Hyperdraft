@@ -1,8 +1,8 @@
 // Who calls in Act 2 (fights.md 9), and what an answer does to the cases after it, to one sort of case, and to Act 3.
 
 import { describe, expect, it } from "vitest";
-import type { RelicId } from "@yard/core";
-import { cardDef, leadId, legalActions, observe } from "@yard/core";
+import type { FlagId } from "@yard/core";
+import { cardDef, casesOfLead, leadId, legalActions, midpointsOf, observe } from "@yard/core";
 import { DROWNED_MEN } from "../src/act2/flags.ts";
 import { CLEAR, act, fight, firstClear, list, morningsOf, noir, says, seen, won } from "./callers-kit.ts";
 
@@ -59,10 +59,22 @@ describe("callers in Act 2", () => {
     expect(Object.keys(act(s, ":cut").run.deck)).toHaveLength(Object.keys(s.run.deck).length - 1);
   });
 
-  it("what Doc told you is two of the missing men, found, in Act 3's Reading Room", () => {
-    const s = act(morning("docs_table", { hp: 20 }), ":men");
+  // Regression (2026-12-24): only the Reading Room had them, and half the runs have Lot Thirty-One in its place, where his answer brought nothing.
+  it("what Doc told you is two of the missing men, found, at whichever midpoint Act 3 has", () => {
+    const doc = morning("docs_table", { hp: 20 });
+    const s = act(doc, ":men");
     expect(s.run.flags).toContain(DROWNED_MEN);
-    const steps = (flags: readonly (typeof DROWNED_MEN)[]) => JSON.stringify(fight("the_reading_room", [] as RelicId[], { flags }).screen);
-    expect(steps([DROWNED_MEN])).not.toBe(steps([]));
+    const later = list.find((c) => c.id === "docs_table")!.ways.find((w) => w.id === "men")!.later!;
+    for (const lead of midpointsOf(noir.content.acts.at(-1)!)) for (const id of casesOfLead(noir, lead)) {
+      const placed = (flags: readonly FlagId[]) => seen(fight(id, [], { flags })).beats.flatMap((b) => b.steps).reduce((n, x) => n + x.placed, 0);
+      expect([id, placed([DROWNED_MEN]) - placed([])]).toEqual([id, 2]);
+      expect(later).toContain(noir.content.cases[id]!.name.replace(/^The /, ""));
+    }
+  });
+
+  // Regression (2026-12-24): the answer stood shut for a deck of starting cards, though it takes any card.
+  it("Miss Toole cuts for a starting card too, and has no best card to take from who holds none", () => {
+    const open = legalActions(noir, morning("miss_toole_trades")).map((l) => l.key.split(":").at(-1));
+    expect([open.includes("give"), open.includes("cut")]).toEqual([false, true]);
   });
 });

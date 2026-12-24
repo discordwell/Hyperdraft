@@ -121,6 +121,14 @@ describe("a finger that slides along a hand read at once", () => {
     expect(said.lifted).toBeNull();
   });
 
+  // Regression (played by a machine by finger at 1024 by 768, 2026-12-24): the card was drawn anew under the finger, and the browser made no click.
+  it("draws nothing anew under a tap that slips on its card, and reads the next one it comes to however near", () => {
+    expect(held([[159, 332]], 12, "atOnce").read).toEqual([]);
+    expect(held([[141, 325]], 12, "atOnce").read).toEqual([]);
+    expect(held([[168, 330]], 12, "atOnce").read).toEqual([12]);
+    expect(held([[195, 330], [205, 330]], 12, "atOnce").read).toEqual([12, 13]);
+  });
+
   it("takes the card that is up once it goes out of the row by its top", () => {
     expect(held([[150, 280]], 12, "atOnce").lifted).toBe(12);
     const said = held([[350, 326], [380, 250]], 11, "atOnce");

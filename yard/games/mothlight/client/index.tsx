@@ -9,6 +9,7 @@ import { art, stage } from "./art.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { cues } from "./beats.tsx";
+import { foes } from "./cast.ts";
 import { heard } from "./audio/cues.ts";
 import { audio } from "./audio/index.ts";
 import type { Shape } from "./engine.tsx";
@@ -66,7 +67,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
     hard: "Stronger foes, less healing, and a card in your deck that can't be played.",
     block: { word: "Block", line: saysOf("block").line },
   },
-  wiki: { cardFace, thingPage, why, meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
+  wiki: { cardFace, thingPage, why, meant: meantBy, foes, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS) },
   lesson,
   engine,
   // The way back has a line for each fight and stop, behind the sign it has on the chart.

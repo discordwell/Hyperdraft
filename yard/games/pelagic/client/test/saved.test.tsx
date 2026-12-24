@@ -13,7 +13,7 @@ import { turnsOf } from "../../../../packages/lookback/src/fight.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
-import { rules } from "../lookback/turns.ts";
+import { rules } from "../lookback/rules.ts";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { mechOf, readKey } from "../shape.tsx";
 import { NO_DRAFT, ahead } from "../turn.tsx";

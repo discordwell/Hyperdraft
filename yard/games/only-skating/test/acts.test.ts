@@ -128,7 +128,7 @@ function actsInOrder(d: EnemyDef): { readonly name: string; readonly hit: number
 
 const PACK = packOf([act1(), act2(), act3()], bailiffDefs());
 const BOSSES = (Object.keys(FOES) as FoeKey[]).filter((k) => FOES[k].kind === "boss");
-/** The page's fights and its three bosses, the Last Park aside (content/park.ts, test/park.test.ts). */
+/** The page's fights and its bosses, the Last Park aside (content/park.ts, test/park.test.ts). */
 const PAGE = FIGHT_KEYS.filter((k) => FIGHTS[k]!.act !== 4);
 
 describe("the parties' acts in their fights (2.12)", () => {
@@ -183,8 +183,8 @@ describe("the parties' acts in their fights (2.12)", () => {
   });
 
   it("makes every act of each boss take health or bring someone in", () => {
-    expect(BOSSES).toEqual(["pay_wagon", "cook", "lord"]);
-    for (const k of BOSSES) expect([k, idleActs(PACK.enemies[foe(k)]!)]).toEqual([k, []]);
+    // What the Town Clock takes is its place's: it strikes the hour after its own act (bosses.test.ts).
+    for (const k of BOSSES) expect([k, idleActs(PACK.enemies[foe(k)]!)]).toEqual([k, k === "town_clock" ? ["Strikes the Hour"] : []]);
     // A boss that only armours on one of its acts is caught.
     const wagon = PACK.enemies[foe("pay_wagon")]!;
     const idle: EnemyDef = { ...wagon, pattern: { ...wagon.pattern, actions: [...wagon.pattern.actions, { id: wagon.pattern.actions[0]!.id, name: "Idle", effect: [{ op: "gainBlock", amount: 5, target: { sel: "self" } }] }] as unknown as EnemyDef["pattern"]["actions"] } };

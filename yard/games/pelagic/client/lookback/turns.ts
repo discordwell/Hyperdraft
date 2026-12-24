@@ -11,7 +11,6 @@ import type { ActionKey, GameShape } from "../../../../packages/shell/src/engine
 import type { FightKept } from "../../../../packages/shell/src/lookback/kept.ts";
 import { statesOf } from "../../../../packages/shell/src/lookback/kept.ts";
 import type { Shown } from "../../../../packages/shell/src/lookback/talk.ts";
-import { game } from "../../content/index.ts";
 import { refsOn, strikesOn } from "../../mechanics/fall/block.ts";
 import { handThen } from "../../mechanics/fall/payload.ts";
 import { partsOf } from "../../mechanics/fall/parts.ts";
@@ -192,6 +191,3 @@ export function toPage(fight: FightKept<Shape>, { state, ways }: Shown): Shown {
   };
   return { state: { ...from, stands: true } satisfies PgState, ways: ways.map((w) => ({ ...w, keys: pressed(w.keys) })) };
 }
-
-/** `full`: with 600 steps in place of 1500 the player won 48 of 88 fights on Hard where it wins 69, and the strongest there is 78 (2026-12-24). */
-export const rules: Rules<LookShape> = { engine: turns, game, page: { from: (f) => fromPage(f as FightKept<Shape>), to: (f, shown) => toPage(f as FightKept<Shape>, shown) }, full: true };

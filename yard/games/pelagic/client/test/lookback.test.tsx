@@ -23,8 +23,8 @@ import { fallOf } from "../../mechanics/state.ts";
 import type { Deck } from "../../players/decks.ts";
 import { fightStart } from "../../players/record.ts";
 import client from "../index.tsx";
-import { END, rules } from "../lookback/turns.ts";
-import { words } from "../lookback/words.ts";
+import { rules } from "../lookback/rules.ts";
+import { END } from "../lookback/turns.ts";
 import type { PgState, Shape } from "../shape.tsx";
 import { readKey } from "../shape.tsx";
 import { quiet } from "../turn.tsx";
@@ -37,7 +37,7 @@ const page: Rules<Shape> = { engine, game };
 async function told(kept: FightKept<Shape>): Promise<Told> {
   const fight = rules.page!.from(kept), turns = turnsOf(rules, fight) ?? [], all: Told[] = [];
   let ms = 0;
-  await lookBack(rules, fight, words, { now: () => ms, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => ((ms += job.t === "play" ? 900 : 0), answer(rules, turns, job))) });
+  await lookBack(rules, fight, { now: () => ms, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => ((ms += job.t === "play" ? 900 : 0), answer(rules, turns, job))) });
   const { show, ...last } = all.at(-1)!;
   expect(last.end).not.toBeNull();
   return { ...last, ...(show === undefined ? {} : { show: rules.page!.to(kept, show) }) };
@@ -123,7 +123,7 @@ it("a practised card has the one name in both lines, the name the page writes", 
   // Two turns played, and the third only ended.
   const one = turnOf(base), two = turnOf(one.end), fight = kept(base, [...one.keys, ...two.keys, engine.observe(two.end).turn!.end.key]);
   const part = turnsOf(rules, rules.page!.from(fight))!.at(-1)!.parts[0]!;
-  const left = everyChange(rules, part, 0).filter((c) => c.kind === "more" && c.about.length === 1), says = left.map((c) => lines(rules, words).ways(3, { change: c, stood: part.taken.at(-1)!.on, comes: null, goesOn: false }).map((w) => w.says));
+  const left = everyChange(rules, part, 0).filter((c) => c.kind === "more" && c.about.length === 1), says = left.map((c) => lines(rules).ways(3, { change: c, stood: part.taken.at(-1)!.on, comes: null, goesOn: false }).map((w) => w.says));
   const practised = says.filter(([, other]) => other!.includes("+"));
   expect(practised.length).toBeGreaterThan(0);
   for (const [his] of practised) expect(his).toMatch(/^Turn 3\. You kept [^()]+\+ in your hand\.$/);
@@ -155,7 +155,7 @@ it("a turn with a card that opens a look is gone through to its end, where it is
 
   // How the plays come out is given: the second turn wins with Whisk in it, and nothing after it does.
   const whisks = whisk(1), all: Told[] = [];
-  await lookBack(rules, rules.page!.from(fight), words, { now: () => 0, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => {
+  await lookBack(rules, rules.page!.from(fight), { now: () => 0, tell: (t) => all.push(t), ask: async (_doing, _of, jobs) => jobs.map((job) => {
     if (job.t === "look") return answer(rules, turns, job);
     const won = job.turn < 1 || (job.turn === 1 && (job.keys.length === 0 || job.keys.some((k) => whisks.has(cardIn(k)))));
     return { won, hp: won ? 5 : 0, turns: 1 };

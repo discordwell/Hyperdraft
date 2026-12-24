@@ -132,14 +132,19 @@ export const unionHallTheLastRally: CaseDef = {
   // stood on him. Dunne is off the reverse shot, as the art run staged it: his shout comes from the floor with his face
   // beside it (the told last wave stood on him there, and three names under figures were a word too many).
   people: [{ who: DUNNE, at: 0.34 }],
-  // Rule 185: from day 5 a second Union Man stands in the first wave and another Goon comes with the squad; from day 9 a
-  // Torpedo comes on turn 2.
-  enemies: [slot(PICKET_CAPTAIN), slot(SANDHOG), later(SPECIAL_POLICE, PICKET_CAPTAIN)],
+  // Rule 185: from day 5 a second Union Man stands in the first wave and a Goon comes last; from day 9 a Torpedo comes on
+  // turn 2 with the Precinct Dick.
+  // The second Union Man is two moves ahead of the first, so there is one Picket Sign on turn 3 and one on turn 4, not two at once.
+  enemies: [slot(PICKET_CAPTAIN), slot(SANDHOG), { ...later(SPECIAL_POLICE, PICKET_CAPTAIN), skip: 2 }],
   waves: [
-    // On Hard the last men come a turn sooner, right behind him, so he puts the drum in first: turn 2 is the hall's own, and his bullets fly beside theirs.
-    wave([{ ...later(STRIKE_BROKEN, TORPEDO), hardAtIt: RELOAD.id }], 2),
-    // Lint 8 (a wave on its own): a Precinct Dick, not section 5's Goon, beside the Torpedo; a Goon's Grab under a Spray shows 34.
-    wave([slot(TORPEDO), slot(PRECINCT_DICK), later(SPECIAL_POLICE, GOON)], LAST_WAVE_TURN.normal, undefined, { via: BACK_DOORS }),
+    // The squad comes one at a time from turn 2 on, so a deck that is done by turn 3 has met some of it and nobody meets it
+    // all at once. On Hard the Torpedo puts the drum in first, so turn 3 is his.
+    wave([{ ...later(STRIKE_BROKEN, TORPEDO), hardAtIt: RELOAD.id }, slot(PRECINCT_DICK)], 2),
+    // One drum in the hall at a time: whoever has put the first Torpedo down gets the second, gun up, and whoever leaves him
+    // standing gets no second burst on top of his.
+    wave([slot(TORPEDO)], 4, 1, { via: BACK_DOORS }),
+    // After the bursts: a Goon's Grab under a Spray is too much for one turn.
+    wave([later(SPECIAL_POLICE, GOON)], 5, undefined, { via: BACK_DOORS }),
   ],
   scene: { name: "The Union Hall", pattern: null },
   beats: [

@@ -1,0 +1,145 @@
+// The box that stops a man, on a phone. Regression (a player at Lindauer's on turn 5, 2026-12-24): with five men in the
+// room the Doorway's box lay wholly under the next man's 17, where a finger read his blow; and the raised card had PLAY and
+// SPEND beside it, and no press for the stop.
+
+import { beforeAll, describe, expect, it } from "vitest";
+import type { CardUid, CaseId, GameState } from "@yard/core";
+import { spendAction, step } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import { answerFor, stopsOf } from "../../src/encounter/answer.ts";
+import { stepsOf } from "../../src/encounter/beats.ts";
+import type { Chip } from "../../src/encounter/chips.ts";
+import { intentChips } from "../../src/encounter/chips.ts";
+import { SPILLS, rowFit } from "../../src/encounter/IntentChips.tsx";
+import type { EncounterModel } from "../../src/encounter/model.ts";
+import { encounterModel } from "../../src/encounter/model.ts";
+import { AHEAD } from "../../src/encounter/ways.ts";
+import type { Store } from "../../src/shared/app/store.ts";
+import { firstTurnState } from "../../src/shared/hooks/fixtures.ts";
+import type { Rect } from "../../src/shared/layout/screens.ts";
+import { overlaps } from "../../src/shared/layout/screens.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { Session } from "../../src/shared/session/session.ts";
+import { edit, enc as stateOf, end } from "../../../protocol/test/truth/helpers.ts";
+import { testStore } from "../shared/store-runs.ts";
+import { assets, enc, phoneFrame, render } from "./helpers.ts";
+
+beforeAll(assets);
+
+function on(state: GameState): Store {
+  const { store, clock } = testStore();
+  store.load(new Session(noir, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+  clock.advance(400);
+  return store;
+}
+
+/** A digit of the chips' letters is no wider than this of its size. */
+const DIGIT = 0.36;
+const wide = (n: number | string, size: number): number => String(n).length * DIGIT * size;
+const row = (widths: readonly number[], gap: number): number => widths.reduce((a, b) => a + b, 0) + gap * Math.max(0, widths.length - 1);
+
+/** How wide a chip is drawn at `u` (shared/ui/Sym.tsx SymChip, with its rider and what it takes). */
+function chipW(c: Chip, u: number): number {
+  let w = 4 + 42 * u;
+  if (c.faces.length > 0) w += (13 + 22 * c.faces.length) * u;
+  if ((c.times ?? 1) > 1) w += 3 * u + wide(`${c.times}x`, Math.max(12, 20 * u));
+  if (c.n !== null) w += 3 * u + wide(c.n, 34 * u);
+  if (c.n !== null && c.byThen !== null) w += 3 + 8 * u + Math.max(14, 16 * u) + (c.byThen.stacks > 0 ? u + wide(c.byThen.stacks, Math.max(15, 17 * u)) : 0);
+  w += 28 * u * (c.takes?.length ?? 0);
+  for (const r of c.riders) w += 4 + 41 * u + wide(r.stacks, 25 * u);
+  return w;
+}
+
+/** The box's width at `u`, with what stands before it (AnswerSlot.tsx). */
+const boxW = (u: number, gold: number | null): number => Math.max(38 * u, 6 + 36 * u + (gold === null ? 0 : 3 * u + wide(gold, 28 * u))) + 2 * u;
+
+/** Where a man's row stands, and the box in it, with `lids` over the stage. */
+function rowOf(m: EncounterModel, i: number, lids: readonly Rect[]): { readonly row: Rect; readonly box: Rect | null; readonly k: number } {
+  const l = m.layout, u = l.u, slot = l.chips[i]!, e = m.enc.enemies.find((x) => x.uid === m.pv.enemies[i]!.uid)!;
+  const ctx = { actor: e.statuses, you: m.pv.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
+  const own = row([...(e.justIn ? [26 * u] : []), ...(e.intent === null ? [4 + 42 * u] : intentChips(e.intent, ctx).map((c) => chipW(c, u)))], 6 * u);
+  const parts: number[] = [];
+  let box: { readonly at: number; readonly w: number } | null = null;
+  const now = e.justIn ? (e.intent?.stop ?? null) : answerFor(m, e.uid);
+  if (now !== null) {
+    parts.push(boxW(u, now.gold));
+    box = { at: 0, w: parts[0]! };
+  }
+  if (!e.justIn && e.next != null) {
+    const s = u * AHEAD, before = 26 * s + row(intentChips(e.next, ctx).map((c) => chipW(c, s)), 3 * s), stop = e.next.stop === undefined ? 0 : boxW(s, e.next.stop.gold);
+    if (box === null && stop > 0) box = { at: before, w: stop };
+    parts.push(before + stop);
+  }
+  const tail = row(parts, 6 * u);
+  const f = rowFit({ own, tail, high: (42 + 6 + 44) * u }, 6 * u, slot, 24 * u, lids, i === 0 ? SPILLS : 0);
+  const w = f.natural * f.k, h = (f.lines === 2 ? 92 : 44) * u * f.k;
+  const x = slot.x + (slot.align === "end" || w > slot.w ? slot.w - w : slot.align === "start" ? f.from - slot.x : Math.max(f.from - slot.x, Math.min(slot.w - w, slot.over - slot.x - w / 2)));
+  const from = f.lines === 2 ? x + (Math.max(own, tail) - tail) * f.k * (slot.align === "end" ? 1 : slot.align === "start" ? 0 : 0.5) : x + (own + 6 * u) * f.k;
+  return { row: { x, y: slot.foot - h, w, h }, box: box === null ? null : { x: from + box.at * f.k, y: slot.foot - h, w: box.w * f.k, h: 44 * u * f.k }, k: f.k };
+}
+
+describe("on a phone, in every room with four and more men, through nine turns on Hard", () => {
+  it("the box to press lies under no sign and over none, wherever the case's file ends", { timeout: 120_000 }, () => {
+    const bad = new Set<string>();
+    let boxes = 0, least = 1;
+    for (const id of Object.keys(noir.content.cases)) {
+      const def = noir.content.cases[id as CaseId]!;
+      if (def.enemies.length + def.waves.reduce((n, w) => n + w.enemies.length, 0) < 4) continue;
+      let state = edit(firstTurnState(noir, id, { hard: true }), (s) => void Object.assign(stateOf(s).player, { hp: 100_000, maxHp: 100_000 }));
+      for (let turn = 1; turn <= 9; turn++) {
+        const m = encounterModel(on(state).getSnapshot(), phoneFrame(), noir.content);
+        if (m === null) break;
+        const { band, runBar } = m.layout;
+        if (m.pv.enemies.length >= 4)
+          for (const to of [0, 200, 320, 400, 430, 460, 500, 540, band.w]) {
+            const lids = [{ ...band, w: to }, runBar];
+            const rows = m.pv.enemies.map((_, i) => rowOf(m, i, lids));
+            rows.forEach(({ box, k }, i) => {
+              if (box === null) return;
+              boxes++;
+              least = Math.min(least, k);
+              const on = [...lids, ...rows.flatMap((r, j) => (j === i ? [] : [r.row]))].findIndex((r) => overlaps({ x: box.x + 0.5, y: box.y + 0.5, w: box.w - 1, h: box.h - 1 }, r));
+              // Nor out of his own stretch, where the next man's signs may be wider next turn.
+              const { x, w } = m.layout.chips[i]!;
+              if (on >= 0 || box.x + box.w > x + w + 0.5) bad.add(`${id}, turn ${turn}, the file to ${to}: man ${i + 1}'s box on ${on < 0 ? "the next man's side" : (["the file", "the buttons"][on] ?? "a man's signs")}, at ${k.toFixed(2)}`);
+            });
+          }
+        const next = step(noir, state, spendAction([]), { events: false });
+        if (!next.ok || next.state.screen.screen !== "encounter" || next.state.screen.enc.pending !== null) break;
+        state = next.state;
+      }
+    }
+    expect([...bad]).toEqual([]);
+    expect(boxes).toBeGreaterThan(500);
+    expect(least).toBeGreaterThan(0.5);
+  });
+});
+
+describe("a card raised on a phone whose symbol stops somebody", () => {
+  /** The Raid Wagon on Hard, whose sergeant shows his move on the case a turn early and is stopped by lips, and what stands beside a raised card there. */
+  const beside = (card: string): { readonly markup: string; readonly store: Store; readonly uid: number } => {
+    const store = on(firstTurnState(noir, "the_raid_wagon_act2", { hard: true, cards: Array<string>(12).fill(card) }));
+    const uid = enc(store).hand.find((h) => h.card === card)!.uid;
+    store.select(uid);
+    const markup = render(store, phoneFrame());
+    return { markup: markup.slice(markup.indexOf("data-card-controls")), store, uid };
+  };
+  const pressed = (markup: string): string[] => [...markup.matchAll(/data-action-key="(answer:[^"]*)"/g)].map((x) => x[1]!);
+
+  it("has STOP beside PLAY and SPEND, and it gives him the card", () => {
+    const { markup, store, uid } = beside("sweet_talk");
+    const him = enc(store).enemies.find((e) => e.answerAhead != null)!.uid;
+    expect(markup).toMatch(/data-stop-press="\d+"[^>]*>STOP/);
+    expect(markup).toContain("SPEND ▸");
+    expect(pressed(markup)).toEqual([`answer:e${him}:${uid}:ahead`]);
+    store.press(pressed(markup)[0]!);
+    expect(enc(store).enemies.find((e) => e.uid === him)!.answerAhead ?? null).toBeNull();
+    expect(enc(store).hand.map((h) => h.uid)).not.toContain(uid);
+  });
+
+  it("has none where nobody waits for its symbol", () => {
+    const { markup } = beside("jab");
+    expect(markup).not.toContain("data-stop-press");
+    expect(markup).toContain("data-control=\"put-back\"");
+  });
+});

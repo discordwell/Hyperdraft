@@ -9,7 +9,6 @@ import type { Rules, Turn } from "./fight.ts";
 import { turnsOf } from "./fight.ts";
 import type { Job } from "./look.ts";
 import { answer, lookBack } from "./look.ts";
-import type { Words } from "./words.ts";
 
 /** What of a worker's own scope is used. */
 export type Port = { postMessage(m: FromWorker): void; onmessage: ((e: { readonly data: unknown }) => void) | null };
@@ -17,7 +16,7 @@ export type Port = { postMessage(m: FromWorker): void; onmessage: ((e: { readonl
 /** Whether this is a worker: a test in Node may import a game's worker file for what it holds, and serves nobody. */
 const here = (): Port | null => ("WorkerGlobalScope" in globalThis ? (globalThis as unknown as Port) : null);
 
-export function serve<G extends GameShape>(r: Rules<G>, words: Words<G> = {}, port: Port | null = here()): void {
+export function serve<G extends GameShape>(r: Rules<G>, port: Port | null = here()): void {
   if (port === null) return;
   let turns: readonly Turn<G>[] = [], ids = 0;
   const waits = new Map<number, (came: unknown) => void>();
@@ -29,7 +28,7 @@ export function serve<G extends GameShape>(r: Rules<G>, words: Words<G> = {}, po
         turns = turnsOf(r, fight) ?? [];
         port.postMessage({ t: "ready" });
         if (m.lead)
-          lookBack(r, fight, words, {
+          lookBack(r, fight, {
             now: () => performance.now(),
             tell: ({ show, ...told }) => port.postMessage({ t: "told", told: { ...told, ...(show === undefined ? {} : { show: r.page?.to(m.fight, show) ?? show }) } }),
             ask: (doing, of, jobs, first = false) => {

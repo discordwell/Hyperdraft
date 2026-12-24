@@ -1,0 +1,132 @@
+// The corner of every page of a run: his deck, the city's map, the wiki and the menu, four paper tabs at the page's top
+// right, in that order and always at the same place. App.tsx draws them once, over whatever page he is on, so they never
+// move as one page goes and the next comes. The owner, 2026-12-24: "You should always have a map button that you can pull
+// up because sometimes when you're taking a card, you have to decide on the map." Their order is the same in every
+// game of ours. The casebook hangs left of them where a page has no other way to it.
+
+import type { ReactNode } from "react";
+import { useState } from "react";
+import { useSnap, useStore } from "../app/context.tsx";
+import type { DrawerKind, Snapshot } from "../app/store.ts";
+import { useFrameNow } from "../layout/phone.ts";
+import { openWiki } from "../wiki/store.ts";
+import { Sym } from "./Sym.tsx";
+import type { TipWords } from "./Tip.tsx";
+import { useTip } from "./Tip.tsx";
+
+/** What hangs in the corner, from left to right. */
+const SIGNS = ["casebook", "deck", "map", "rules", "settings"] as const;
+export type Sign = (typeof SIGNS)[number];
+
+/** Those of them that a page has. The last page has no city any more, and a lesson never had one. */
+export function signsOf(s: Pick<Snapshot, "screen" | "obs" | "mode" | "prologue" | "seam" | "cutscene" | "hub">, phone: boolean): readonly Sign[] {
+  if (s.screen === "title" || s.screen === "tellers" || s.obs === null || s.prologue !== null) return [];
+  const over = s.screen === "over";
+  const scene = s.cutscene !== null || (s.seam !== null && s.seam.phase !== "close");
+  const has: Readonly<Record<Sign, boolean>> = {
+    // At home it lies on the desk. A phone's fight has no room for it: there the menu has it (run/Settings.tsx).
+    casebook: !over && !scene && !(s.screen === "board" && s.hub.at === "office") && !(phone && s.screen === "encounter"),
+    deck: !over,
+    map: !over && s.mode !== "guided",
+    rules: true,
+    settings: true,
+  };
+  return SIGNS.filter((sign) => has[sign]);
+}
+
+/** The sign a key presses, on any page that has it: M the map, D the deck; in a fight D is the draw pile's, and K his deck's. */
+export function signOf(key: string, screen: Snapshot["screen"]): "deck" | "map" | undefined {
+  const k = key.toLowerCase();
+  return k === "m" ? "map" : k === "k" || (k === "d" && screen !== "encounter") ? "deck" : undefined;
+}
+
+/** Whether a press or a key in a fight is the corner's own: it changes nothing there. */
+export const ofTheCorner = (e: Event): boolean => (e instanceof KeyboardEvent ? signOf(e.key, "encounter") !== undefined : e.target instanceof Element && e.target.closest('[data-region="corner"]') !== null);
+
+/** One of them: a tab of paper from the page's top edge. */
+function Tab(props: { readonly sign: Sign; readonly tip: Omit<TipWords, "page">; readonly open?: boolean; readonly onClick: () => void; readonly children: ReactNode }) {
+  const tip = useTip({ page: null, ...props.tip });
+  return (
+    <button type="button" {...tip} className="paper-tab" data-control={props.sign} data-open={props.open === true ? "true" : undefined} aria-label={props.tip.title} onClick={props.onClick}>
+      <span>{props.children}</span>
+    </button>
+  );
+}
+
+/**
+ * Whether the signs lie over what is open, so that the press that brought it takes it away: over the map always, over a
+ * drawer where its head leaves them room (Drawer.tsx). The menu's pad lies over them.
+ */
+export const overDrawer = (open: DrawerKind | null, phone: boolean): boolean => open === "map" || (open !== null && open !== "settings" && open !== "credits" && !phone);
+
+const LINES = { fill: "none", stroke: "currentColor", strokeWidth: 3, strokeLinejoin: "round" } as const;
+
+/** The block of cards that lies on his desk, with the rubber band round it. */
+const DeckSign = () => (
+  <svg viewBox="0 0 30 28" aria-hidden="true">
+    <path d="M10 2.5h17.5V21" {...LINES} />
+    <path d="M3 7.5h18.5v18H3z" fill="currentColor" stroke="currentColor" strokeWidth={3} strokeLinejoin="round" />
+    <path d="M1.5 17h21.5" stroke="var(--mark)" strokeWidth={3.6} />
+  </svg>
+);
+
+/** A folded map with a pin in it. */
+const MapSign = () => (
+  <svg viewBox="0 0 32 28" aria-hidden="true">
+    <path d="M2.5 6.5 11 3l10 3.5L29.5 3v18.5L21 25l-10-3.5L2.5 25zM11 3v18.5M21 6.5V25" {...LINES} />
+    <circle cx={16} cy={11} r={5} fill="var(--mark)" stroke="var(--slip)" strokeWidth={1.6} />
+  </svg>
+);
+
+const MenuSign = () => (
+  <svg viewBox="0 0 28 24" aria-hidden="true">
+    <path d="M2 4h24M2 12h24M2 20h24" stroke="currentColor" strokeWidth={4} />
+  </svg>
+);
+
+export function Corner() {
+  const store = useStore();
+  const snap = useSnap();
+  const phone = useFrameNow()?.form === "phone";
+  // What a turn finds out is counted once it has been told.
+  const now = store.unread().size;
+  const [told, setTold] = useState(now);
+  if (!snap.busy && told !== now) setTold(now);
+  const signs = signsOf(snap, phone);
+  if (signs.length === 0) return null;
+  const n = Math.min(told, now);
+  const { drawer } = snap;
+  const drawn: Readonly<Record<Sign, () => ReactNode>> = {
+    casebook: () => (
+      <Tab key="casebook" sign="casebook" tip={{ title: "Casebook", line: "What you have found out.", key: "C" }} open={drawer === "casebook"} onClick={() => store.openDrawer("casebook")}>
+        <Sym name="casebook" size={34} />
+        {n > 0 && <small>{n}</small>}
+      </Tab>
+    ),
+    deck: () => (
+      <Tab key="deck" sign="deck" tip={{ title: "Deck", line: "", key: snap.screen === "encounter" ? "K" : "D" }} open={drawer === "deck"} onClick={() => store.openDrawer("deck")}>
+        <DeckSign />
+      </Tab>
+    ),
+    map: () => (
+      <Tab key="map" sign="map" tip={{ title: "Map", line: "", key: "M" }} open={drawer === "map" || (snap.screen === "board" && snap.hub.at === "map")} onClick={() => store.toggleMap()}>
+        <MapSign />
+      </Tab>
+    ),
+    rules: () => (
+      <Tab key="rules" sign="rules" tip={{ title: "Wiki", line: "" }} onClick={() => openWiki()}>
+        ?
+      </Tab>
+    ),
+    settings: () => (
+      <Tab key="settings" sign="settings" tip={{ title: "Menu", line: "" }} onClick={() => store.openDrawer("settings")}>
+        <MenuSign />
+      </Tab>
+    ),
+  };
+  return (
+    <div className="paper-tabs" data-region="corner" data-on-paper={drawer !== null && drawer !== "map" ? "true" : undefined} style={{ zIndex: overDrawer(drawer, phone) ? "calc(var(--z-dialog) + 1)" : "calc(var(--z-flight) + 2)" }}>
+      {signs.map((sign) => drawn[sign]())}
+    </div>
+  );
+}

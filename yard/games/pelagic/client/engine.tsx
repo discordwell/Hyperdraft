@@ -20,7 +20,7 @@
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, andList, bossCase, contentHash, continueRetired, foldPlayerEvents, gameForRun, legalAction, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
-import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Did, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS } from "../content/keys.ts";
@@ -33,6 +33,7 @@ import { fallOf, fallRunOf } from "../mechanics/state.ts";
 import { isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts";
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
+import { actDid, lightDid, orderDid } from "./did.ts";
 import { asEarlier } from "./earlier.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape, TurnView } from "./shape.tsx";
 import { KEY, draftOf, mechOf, moveKey, readKey } from "./shape.tsx";
@@ -311,6 +312,14 @@ function nameOf(o: PgObs, key: ActionKey): string {
   return playSaid(o, key) ?? spokenName(o, key).replace(/, for paid$/, "");
 }
 
+/** What she did by it, where its name does not turn into that by itself. */
+function didOf(o: PgObs, key: ActionKey): Did | null {
+  const k = readKey(key);
+  if (k?.t === "order") return orderDid(k.order.kind, followerName(o, k.follower), k.order.guards === undefined ? null : strikeSaid(o, k.order.guards), k.order.at === undefined ? null : foeName(o, k.order.at));
+  if (k?.t === "light") return lightDid(nameOf(o, key).replace(/^Halve /, ""));
+  return actDid(key, nameOf(o, key), (id) => followerName(o, id));
+}
+
 /** The lines a client step says: a change of the draft, never the spend step opened or left. */
 function draftLines(log: Log<GameEvent>, before: PgObs): string[] {
   return draftKeys(log).flatMap((key) => {
@@ -504,6 +513,7 @@ export const engine: Engine<Shape> = {
   },
   shown: (log, before, after) => playerEvents(packBlocks(log), before, after) as unknown as Log<GameEvent>,
   name: nameOf,
+  did: didOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => [...narrate(packBlocks(log), before, after, { turns: "rule" }), ...draftLines(log, before)],
   own: (a) => clientOf(a) !== null || OWN.has(packOf(a)!.t),

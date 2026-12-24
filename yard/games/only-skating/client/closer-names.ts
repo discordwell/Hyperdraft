@@ -10,4 +10,6 @@ import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 export const CLOSER = {
   at: (key: string): string => (key.startsWith("removeCard:") ? TAKE_OUT.pick(Number(key.slice("removeCard:".length))) : `closer:${key}`),
   take: "closer-take",
+  /** The thing itself come up large, where a second tap on it takes it as that button does (closer.tsx `free`). */
+  again: "closer-again",
 } as const;

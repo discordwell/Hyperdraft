@@ -8,7 +8,7 @@ import type { CardSymbol, CardView, JobView, LeadPay } from "@yard/core";
 import { dollars, goldBounds } from "@yard/core";
 import { useSnap } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
-import { HisThings } from "../shared/ui/His.tsx";
+import { HisThings, favorLine } from "../shared/ui/His.tsx";
 import { artManifest, plateKeyOf, plateOf } from "../shared/assets/resolve.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import type { Frame } from "../shared/layout/screens.ts";
@@ -18,7 +18,8 @@ import { PlaceAfter } from "../stage/SoftPlace.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { SYMBOL_PAGE, words } from "../shared/theme/symbols.ts";
-import { Sym } from "../shared/ui/Sym.tsx";
+import { Drawing, Sym } from "../shared/ui/Sym.tsx";
+import { ruleDrawing } from "../encounter/rule-things.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
@@ -53,6 +54,30 @@ export function Fact(props: {
   );
 }
 
+/**
+ * How a way of ending a case comes about, as a thing and its number where those say all of it (core `WayMark`): the clock
+ * and "\u22644" for "Closed by turn 4", which is under the pointer. `turn`: in the fight, the turn it is, which stands before the
+ * last one that will do ("2/4"), for nothing else on the page counts them.
+ */
+export function PayMark(props: { readonly pay: LeadPay; readonly size: number; readonly turn?: number; readonly focusable?: boolean }) {
+  const { mark, says } = props.pay;
+  const turn = mark?.pic === "clock" ? props.turn : undefined;
+  const tip = useTip({ page: "t:case", title: says ?? "", line: turn === undefined ? "" : `It is turn ${turn}.` }, { focusable: props.focusable ?? true });
+  const pad = useTapPad(true);
+  if (mark === undefined) return null;
+  const n = "atMost" in mark ? (turn !== undefined && turn <= mark.atMost ? `${turn}/${mark.atMost}` : `\u2264${mark.atMost}`) : "atLeast" in mark ? `${mark.atLeast}+` : `${mark.just}`;
+  return (
+    <span {...tip} className="fact" data-pay-mark={mark.pic} data-n={n} data-tone="ink" role="img" aria-label={says} style={pad.style}>
+      <Drawing svg={ruleDrawing(mark.pic)} size={props.size} name={mark.pic} />
+      <span className="fact-n" style={{ fontSize: Math.round(props.size * 1.05) }}>{n}</span>
+      {pad.node}
+    </span>
+  );
+}
+
+/** What somebody who owes you one for a case is worth: what he does when asked, and what he is on a case. */
+export const owesTip = (pay: LeadPay): TipWords => ({ page: "t:favor", title: `${pay.owes} owes you one`, line: pay.favor === undefined ? "" : favorLine(pay.favor.text, pay.favor.symbols) });
+
 /** The gold of a pay, as the range it is drawn from ("12-20"); nothing for a way of ending a case that pays none. `line`: when it is his, where that is not as the case closes. */
 export function PayCoin(props: { readonly pay: LeadPay; readonly line?: string; readonly size?: number; readonly focusable?: boolean; readonly data?: Record<string, string | number> }) {
   const { min, max } = goldBounds(props.pay.goldRange ?? props.pay.gold);
@@ -63,7 +88,7 @@ export function PayCoin(props: { readonly pay: LeadPay; readonly line?: string; 
 /** What else a case gives, by core's own words for it (ops/reward.ts `grantText`): its picture, and its number where it has one. */
 const GIVES: readonly (readonly [RegExp, SymbolName, ((said: string) => string)?])[] = [
   [/^\$(\d+)/, "coin", (t) => /\d+/.exec(t)![0]],
-  [/max health/, "heart", (t) => `+${/\d+/.exec(t)![0]}`],
+  [/max health/, "maxHp", (t) => `+${/\d+/.exec(t)![0]}`],
   [/made better|upgrade/, "upgrade", (t) => /^\d+/.exec(t)?.[0] ?? ""],
   [/thrown out/, "remove", (t) => /^\d+/.exec(t)?.[0] ?? ""],
   [/favor|owes? you/, "owed"],
@@ -76,7 +101,7 @@ export const sentence = (t: string): string => `${t.charAt(0).toUpperCase()}${t.
 export function Given(props: { readonly said: string; readonly size: number }) {
   const [, sym, n] = GIVES.find(([is]) => is.test(props.said)) ?? [null, "relic" as const, undefined];
   const count = n?.(props.said) ?? "";
-  return <Fact sym={sym} size={props.size} {...(count === "" ? {} : { n: count })} focusable={false} tip={{ ...(sym === "heart" ? { page: "t:hp" as const } : {}), title: sentence(props.said), line: "Yours as the case closes." }} />;
+  return <Fact sym={sym} size={props.size} {...(count === "" ? {} : { n: count })} focusable={false} tip={{ title: sentence(props.said), line: "Yours as the case closes." }} />;
 }
 
 /** The kind of lead, stamped on its picture, in its words' own ink. `tips`: what the kind does is under the pointer on it, where nothing round it says so. */
@@ -263,6 +288,5 @@ export function faceScaleAt(w: number, narrow: number, wide: number): number {
 export const FACE_RAMP_FROM = 1180;
 export const FACE_RAMP_TO = 1280;
 
-/** The card reward's offers, and Study's cards: their scale below and above the ramp. */
+/** The card reward's offers: their scale below and above the ramp. */
 export const OFFER_K = { narrow: 1.3, wide: 1.6 } as const;
-export const STUDY_K = { narrow: 1.05, wide: 1.3 } as const;
