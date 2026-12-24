@@ -6,6 +6,7 @@ import type { Entries } from "../src/entries.ts";
 import { allEntries, bare, entryFaults, isOpen, linksOf, noEntries, pathOf, placeOf, readEntries, runs } from "../src/entries.ts";
 import { markerOf } from "../src/made/mark.ts";
 import { stillSaid, straysOf } from "../src/made/strays.ts";
+import { toldBy } from "../src/made/told.ts";
 
 const tiny: Entries = {
   ...noEntries({ id: "tiny", title: "Tiny" }),
@@ -41,6 +42,18 @@ describe("a line written by hand", () => {
     expect(m.mark("[Low Wall], [c:low_wall] and [c:no_wall].", undefined, 1)).toBe("[[c:low_wall|Low Wall]], [[c:low_wall|Low Wall]] and [[c:no_wall|c:no_wall]].");
     expect(m.mark("The [e:crab] comes later, and a [door] is no entry.", undefined, 1)).toBe("The Crab comes later, and a door is no entry.");
     expect(m.mark("[c:low_wall] on its own page.", "c:low_wall")).toBe("Low Wall on its own page.");
+  });
+});
+
+describe("a line on what goes well together", () => {
+  // Regression (seen on the Beast's pages, 2026-12-24): "It counts the Hype you have" stood on Hype Man's page over
+  // Trending, whose line it is, and read as said of Hype Man.
+  it("stands on the other's page only where it says whose it is", () => {
+    const at = (line: string) => toldBy({ play: [], ways: [], mistakes: [], helps: {}, pairs: { dive: { cards: ["lamp"], line } } }, () => false, (said, to) => said.includes(to.slice(2))).pairs;
+    expect(at("It counts them all.").get("c:dive")).toEqual([{ head: "It counts them all.", with: ["c:lamp"] }]);
+    expect(at("It counts them all.").get("c:lamp")).toEqual([{ head: "Goes well with it", with: ["c:dive"] }]);
+    expect(at("Play it first: dive counts them all.").get("c:lamp")).toEqual([{ head: "Play it first: dive counts them all.", with: ["c:dive"] }]);
+    expect(at("Play lamp first: dive counts it.").get("c:lamp")).toEqual([{ head: "Goes well with it", with: ["c:dive"] }]);
   });
 });
 
@@ -99,6 +112,11 @@ describe("what is wrong with a file", () => {
     const told = { ...tiny, fights: tiny.fights.map((f) => ({ ...f, event: "no_such" })) };
     expect(entryFaults(told)).toEqual(["fight beach: nothing stands at v:no_such"]);
     expect(straysOf({ own: { toldIn: { beach: "well", no_such: "well" } } }, tiny)).toEqual(["toldIn speaks of the fight no_such, which is not there"]);
+  });
+
+  it("is said of a picture nobody draws, and of none the game's dress draws itself", () => {
+    const pictured: Entries = { ...tiny, sections: { cards: { pic: "section/cards" }, foes: { pic: "section/foes" } } };
+    expect(straysOf({ own: { drawn: ["section/cards"] }, draws: (p) => !p.startsWith("section/") }, pictured)).toEqual(["a picture is asked for that is not there: section/foes"]);
   });
 
   it("is said of a renamed card's old name written out by hand, and never where a link or the search has it", () => {

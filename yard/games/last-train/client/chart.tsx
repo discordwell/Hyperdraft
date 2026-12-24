@@ -367,8 +367,8 @@ function Signs(props: Props & { readonly o: Observation; readonly deck: number }
   const line = here ? "This is it: the whole act, and where Daisy is." : m.shell.drawer === CONTROL.map ? "Press to put it away." : "The whole act over this page, and where Daisy is.";
   const phone = props.box.form === "phone";
   // Between fights UNDO stands beside the corner while something can go back, on every stop's page and on the chart after it,
-  // and on Regular always; a fight has its own, by the lever.
-  const back = o.screen.view !== "encounter" && undoStands(m);
+  // and on Regular always; a fight has its own, by the lever. It is away while the deck or the map lies over the page.
+  const back = o.screen.view !== "encounter" && undoStands(m) && m.shell.drawer === null;
   return (
     <span style={{ display: "flex", alignItems: "center", gap: phone ? 6 : 14 }}>
       {back && <UndoButton style={{ minWidth: phone ? TAP : UNDO.w, minHeight: phone ? TAP : 0, height: phone ? undefined : BAR_H - 2, padding: 0, border: "none", background: "transparent", boxShadow: "none", color: "var(--game-ink-bone)" }} />}
@@ -441,7 +441,7 @@ export function BarOver(props: { readonly model: Model; readonly send: Send<Shap
 function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; readonly train?: boolean; readonly o: Observation; readonly shows: BarNumbers; readonly over?: true; readonly under?: boolean }) {
   const { o, shows } = props;
   const box = useDesignBox();
-  const { hp, deck } = barNumbers(props.model, o);
+  const { hp } = barNumbers(props.model, o);
   const of = (field: string): string | undefined => (props.over === true ? undefined : field);
   const phoneTrain = props.train === true && box?.form === "phone";
   const all = phoneTrain ? box.size.w - BAR_ITEMS.w - (o.run.relics.length + (pageObs(props.model)?.aboard ?? []).length) * BAR_ITEMS.held : 0;
@@ -462,8 +462,6 @@ function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; re
       }
       right={
         <>
-          {/* The shell's corner is on every page of a run but this. */}
-          {o.screen.view === "over" && <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => props.send({ kind: "drawer", open: CONTROL.deck })} tip={deckTip(deck)} />}
           <FittingsHeld things={o.run.relics.map((r) => heldOf(pageObs(props.model), r))} />
           {(pageObs(props.model)?.aboard ?? []).map((r) => (
             <RiderHeld key={r.key} rider={r} />

@@ -74,8 +74,10 @@ export type FoeAttack = { readonly amount: number; readonly times: number; reado
  * What a foe's word to a module lands for where its number is a hit's (`Mechanic.enemyOp.hit`): `n`, before any status
  * counts. `now`: it is that one hit on the player as the fight stands, and the intent shows a hit (last-train: 2 for each
  * loaded carriage); else the intent keeps the word, its number the hit's (a brake thrown for 40 from the front carriage only).
+ * `says`: its clause as the fight stands, given what it lands for with every status counted, where the word alone does not
+ * tell it (last-train: a bet on damage, and later in the fight on Block). Absent: `enemyOp.text`.
  */
-export type WordHit = { readonly n: number; readonly now: boolean };
+export type WordHit = { readonly n: number; readonly now: boolean; readonly says?: (lands: number) => string };
 
 /**
  * A foe's attack as a module sizes it (`FoeRules.attack`); `flags`, where given, are its words in place of the move's.
@@ -647,11 +649,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
      */
     readonly foesDone?: (es: EncSim, s: S) => void;
     /**
-     * After a card's operation of the defining module, or an end of its own that left the turn going on
-     * (`EndTurnPayloads.goesOn`), what that module said in public while it ran, where it said
-     * anything: the risk module's hook, as `turnEnd`'s `heard` is for a turn's end (only-skating: a card that lands the
-     * line in the middle of a turn, which the gods must see as they see any landing). It is called when the operation won
-     * the fight too. Under the L62 comparison. Absent: the risk module hears turn ends alone.
+     * After a card's operation of the defining module, an end of its own that left the turn going on
+     * (`EndTurnPayloads.goesOn`), or its `afterHit` in the enemies' turn, what that module said in public while it ran,
+     * where it said anything: the risk module's hook, as `turnEnd`'s `heard` is for a turn's end (only-skating: a card
+     * that lands the line in the middle of a turn, hers or theirs, which the gods must see as they see any landing). It is
+     * called when that won the fight too. Under the L62 comparison. Absent: the risk module hears turn ends alone.
      */
     readonly cardHeard?: (es: EncSim, s: S, heard: readonly MechEvent[]) => void;
   };
@@ -1592,11 +1594,11 @@ export function mechLineText(es: EncSim, line: DelayedEffect): string | null {
 export const mechOfferTier = (game: Game, run: RunState, tier: number): number =>
   modulesOf(game).reduce((n, m) => m.offerTier?.(game, run, mechRunState(run, m), n) ?? n, tier);
 
-/** The defining module's public events of the turn end or the card's operation running now; null outside one. */
-let hearing: { readonly by: MechanicId; readonly heard: MechEvent[] } | null = null;
+/** The defining module's public events of what it does now for the risk module to hear: a turn end, a card's operation, its answer to a hit; null outside one. `waits`: a wave that waits for it (content `WaveDef.afterTurnEnd`) holds back meanwhile. */
+let hearing: { readonly by: MechanicId; readonly heard: MechEvent[]; readonly waits: boolean } | null = null;
 
-/** Whether the defining module's turn end runs now: a wave that waits for it (content `WaveDef.afterTurnEnd`) holds back. */
-export const definingTurnEnds = (): boolean => hearing !== null;
+/** Whether the defining module's turn end, or what it does in the middle of her turn, runs now: a wave that waits for it holds back. */
+export const definingTurnEnds = (): boolean => hearing?.waits === true;
 
 /**
  * The defining module's half of the turn end (engine/turn.ts `runTurnEnd`); returns what it told, for the risk module.
@@ -1607,7 +1609,7 @@ export function runDefiningTurnEnd(es: EncSim, payload: string, triggers: () => 
   const { defining } = es.game.rules.mechanics;
   const heard: MechEvent[] = [];
   const outer = hearing;
-  hearing = { by: defining.id, heard };
+  hearing = { by: defining.id, heard, waits: true };
   try {
     if (defining.firesTurnEnd !== true) triggers();
     if (es.enc.outcome === null) defining.hooks.turnEnd?.(es, mechState(es, defining), { payload, heard });
@@ -1626,7 +1628,7 @@ export function runRiskTurnEnd(es: EncSim, payload: string, heard: readonly Mech
 
 /**
  * A module's public event: logged, with the module's words for it (`tell`) while the log is on, and heard by the risk
- * module when the defining module emits it in a turn end or a card's operation. Between fights (a hub act) it is logged only. `say`, when
+ * module when the defining module emits it in a turn end, a card's operation or its answer to a hit. Between fights (a hub act) it is logged only. `say`, when
  * given, is the module's words for this one event, naming what `tell` cannot see (the card and the block: delve's Work,
  * T5 r3 looker-screen S17); it is called only while the log is on. `about`: what the event is about (`MechAbout`), carried
  * on the logged event and on what the risk module hears; absent, the event is as it was before the member existed.
@@ -1777,11 +1779,14 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
   return { pass, block, amount };
 }
 
-/** After a hit on the player that `runBeforeBlock` met: each module's `afterHit`, defining then risk. */
+/** After a hit on the player that `runBeforeBlock` met: each module's `afterHit`, defining then risk. What the defining one says in public there is heard by the risk module at once, but for a hit inside something it hears already. */
 export function runAfterHit(es: EncSim, hit: LandedOnYou): void {
   for (const m of modulesOf(es.game)) {
     const after = m.afterHit;
-    if (after !== undefined) ask(es, m, "afterHit", after, hit);
+    if (after === undefined) continue;
+    const answers = (): void => void ask(es, m, "afterHit", after, hit);
+    if (hearing === null && m.id === es.game.rules.mechanics.defining.id) heardAsItRuns(es, answers, false);
+    else answers();
   }
 }
 
@@ -2128,8 +2133,9 @@ export function mechEnemyOpHit(es: EncSim, op: { readonly id: MechanicId; readon
 }
 
 /** The module's words for an enemy's `mech` operation, a clause: as written, or in play at the n it shows (`n`) and what a word whose number is a hit's lands for (`lands`). An enemy's takes a whole number (the module words it). */
-export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, now?: { readonly n: number; readonly lands?: number }): string {
+export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, now?: { readonly n: number; readonly lands?: number; readonly says?: WordHit["says"] }): string {
   if (typeof op.n !== "number") throw new Error(`an enemy's mech operation ${op.id}.${op.ev} takes a whole number, not an amount per a count`);
+  if (now?.says !== undefined && now.lands !== undefined) return now.says(now.lands);
   return enemyOpOf(game, op.id).op.text(op.ev, now?.n ?? op.n, now?.lands);
 }
 
@@ -2143,18 +2149,18 @@ function cardOpOf(game: Game, id: MechanicId): { readonly m: Mechanic; readonly 
 /** A card's `mech` operation, done by the module it names (ask T3-card-mech); a risk module's under the L62 comparison. */
 export function mechCardOp(es: EncSim, op: { readonly id: MechanicId; readonly ev: string }, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null; readonly how?: string }): void {
   const { m, op: take } = cardOpOf(es.game, op.id);
-  if (m.id === es.game.rules.mechanics.defining.id) inTurn(es, () => take.apply(es, mechState(es, m), op.ev, n, at));
+  if (m.id === es.game.rules.mechanics.defining.id) heardAsItRuns(es, () => take.apply(es, mechState(es, m), op.ev, n, at), true);
   else ask(es, m, "cardOp", take.apply, op.ev, n, at);
 }
 
-/** Something the defining module does in the middle of her turn, and then what it said in public heard by the risk module (`cardHeard`). */
-function inTurn(es: EncSim, body: () => void): void {
+/** Something the defining module does outside a turn's end, and then what it said in public heard by the risk module (`cardHeard`). `waits`: whether a wave that waits for the turn's end waits for this too. */
+function heardAsItRuns(es: EncSim, body: () => void, waits: boolean): void {
   const { defining, risk } = es.game.rules.mechanics;
   const hook = risk?.hooks.cardHeard;
   if (risk === undefined || hook === undefined) return body();
   const heard: MechEvent[] = [];
   const outer = hearing;
-  hearing = { by: defining.id, heard };
+  hearing = { by: defining.id, heard, waits };
   try {
     body();
   } finally {
@@ -2167,7 +2173,7 @@ function inTurn(es: EncSim, body: () => void): void {
 export function runGoesOn(es: EncSim, payload: string): boolean {
   const does = es.game.rules.mechanics.defining.endTurn?.goesOn?.(es, payload) ?? null;
   if (does === null) return false;
-  inTurn(es, does);
+  heardAsItRuns(es, does, true);
   return true;
 }
 

@@ -17,7 +17,7 @@ const times = (n: number, k: CardKey): CardKey[] => Array.from({ length: n }, ()
 const ACT3: readonly FightKey[] = ["a3_ties", "a3_outriders", "a3_coyotes", "a3_drovers", "a3_devil"];
 
 /** What a plain fight offers: a rarity's share of the cards. */
-const ODDS = { starter: 0, common: 0.6, uncommon: 0.35, rare: 0.05 } as const;
+const ODDS = { starter: 0, special: 0, common: 0.6, uncommon: 0.35, rare: 0.05 } as const;
 
 /**
  * The deck of somebody who builds toward a kind of deck, drawn for a seed: the starter less `gone`, and `picks` cards at
@@ -27,7 +27,7 @@ const ODDS = { starter: 0, common: 0.6, uncommon: 0.35, rare: 0.05 } as const;
 const drafted = (kind: string, at: { readonly picks: number; readonly better: number; readonly gone: number; readonly flatcars: number; readonly fittings: number }) => (nth: number): Build => {
   let n = 0;
   const roll = (what: string): number => unit(mix(mixString(`${what} ${n++}`), nth));
-  const every = CARD_KEYS.filter((k) => KINDS[k].rarity !== "starter");
+  const every = CARD_KEYS.filter((k) => ODDS[KINDS[k].rarity] > 0);
   const its = DECK_KINDS.find((k) => k.id === kind)?.cards.map((c) => c as string as CardKey) ?? every;
   const one = (from: readonly CardKey[]): CardKey => {
     const weight = (k: CardKey): number => ODDS[KINDS[k].rarity] / from.filter((x) => KINDS[x].rarity === KINDS[k].rarity).length;
@@ -92,8 +92,8 @@ const NEWER: Readonly<Partial<Record<keyof typeof CORES, readonly (readonly [Bui
   works: [["crankshaft", "asleep_at_the_switch"]],
   dining: [["mail_car", "on_the_fly"]],
   ash: [["spark_shower", "clinkers_rake"]],
-  bullbar: [["switchback", "sleeping_car"]],
-  wreckers: [["insurance_job", "kindling"], ["ghost_car", "meltdown"]],
+  bullbar: [["ram", "sleeping_car"]],
+  wreckers: [["scrap_heap+", "kindling"], ["ghost_car", "meltdown"]],
   herd: [["round_up", "cow_chips"], ["branding_iron", "chuck_wagon"]],
 };
 /** Each kind's deck as Act 2 ends, on that act's carriages: the core's, and with those of its cards that are newer than the core. */

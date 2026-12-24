@@ -95,6 +95,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   pull: { svg: `${FLATCAR}${line("M12 12V5l7-2M16 3.5l3-.5-.8 2.8")}`, title: SIGN_SAYS.pull.title },
   // Bets on your damage: a poker chip, its rim notched.
   bet: { svg: `${ring(12, 12, 9, 3)}${line("M12 1.8v4.4M12 17.8v4.4M1.8 12h4.4M17.8 12h4.4M4.8 4.8l3.1 3.1M16.1 16.1l3.1 3.1M4.8 19.2l3.1-3.1M16.1 7.9l3.1-3.1", 2.6)}${dot(12, 12, 2.6)}`, title: SIGN_SAYS.bet.title },
+  // Bets on your Block: the same chip, a shield in it.
+  "bet-block": { svg: `${ring(12, 12, 10.2, 2)}${line("M12 1.2v2.2M12 20.6v2.2M1.2 12h2.2M20.6 12h2.2M4.4 4.4L6 6M18 18l1.6 1.6M4.4 19.6L6 18M18 6l1.6-1.6", 2.6)}${fill("M12 5.4L17.6 7.6V11.8c0 3.2-2.5 5.6-5.6 6.4-3.1-.8-5.6-3.2-5.6-6.4V7.6Z")}`, title: SIGN_SAYS["bet-block"].title },
   // Makes a carriage sit out: a snowflake.
   freeze: { svg: line("M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.3 3.8l2.7 2.4 2.7-2.4M9.3 20.2l2.7-2.4 2.7 2.4", 2), title: SIGN_SAYS.freeze.title },
   // Turns the train round: two arrows, each after the other.
@@ -123,6 +125,10 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   "then-falls": { svg: `${fill("M.5 8.5L5 12L.5 15.5Z")}<g transform="translate(5.2 2.6) scale(.79)">${SKULL}</g>`, title: "Then it falls" },
   // An hourglass: what is for next turn (a clock's face is the energy's gauge).
   later: { svg: `${line("M6 2.8h12M6 21.2h12", 2.6)}${line("M7.5 3c0 5 4.5 5.4 4.5 9s-4.5 4-4.5 9M16.5 3c0 5-4.5 5.4-4.5 9s4.5 4 4.5 9", 1.8)}${fill("M8.6 20.5c.6-2.6 2-3.4 3.4-4.6 1.4 1.2 2.8 2 3.4 4.6Z")}`, title: "Next turn" },
+  // A carriage does its card's Play line: the upper half of a ticket, over the half it is torn from (ticket.tsx).
+  "play-line": { svg: `${fill("M4.500 2h15v9.500H4.500Z")}${line("M5.600 15v6h12.800v-6", 2.2)}${line("M4.800 13.200h.1M9.600 13.200h.1M14.400 13.200h.1M19.200 13.200h.1", 1.8)}`, title: "Play line" },
+  // A carriage moved to another place.
+  move: { svg: `${FLATCAR}${line("M5 7.5h14M8 4L4.500 7.500 8 11M16 4l3.500 3.500L16 11", 2.2)}`, title: "Move a carriage" },
   aim: { svg: `${ring(12, 12, 7, 2)}${line("M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6", 2)}${dot(12, 12, 1.6)}`, title: "Hit first" },
 
   // Alight: a tongue of fire off the deck of a carriage (Heat is the boiler's own flame).

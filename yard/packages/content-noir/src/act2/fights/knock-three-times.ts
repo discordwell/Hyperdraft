@@ -14,7 +14,7 @@ const DOORMAN = enemyId("the_owls_doorman");
 const NOISE = 2;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
-const knock = (key: string, name: string, at: number) => step(key, name, [symbols(1, ...(SYMBOLS as readonly [(typeof SYMBOLS)[number], ...(typeof SYMBOLS)[number][]]))], { at, pose: "key" });
+const knock = (key: string, name: string, at: number) => step(key, name, [symbols(1, ...(SYMBOLS as readonly [(typeof SYMBOLS)[number], ...(typeof SYMBOLS)[number][]]))], { at, pose: "key", subject: { thing: "the door", at: 0.53 } });
 
 const people: readonly EnemyDef[] = [
   { id: DOORMAN, name: "Bouncer", acts: [2], role: "blocker", hp: 34, triggers: [], pattern: always("keep_it_down", "Keep It Down", [attack(4)], "fist") },
@@ -31,7 +31,7 @@ export const knockThreeTimes: Fight = {
     // Whoever comes out next is the rule's (mechanics case/rooms/act2/knocks.ts), and only three knocks open the door.
     waves: [], shut: true,
     scene: { name: "The Owl's Alley", pattern: null },
-    beats: inOrder(knock("the_first_knock", "One", 0.34), knock("the_second_knock", "Two", 0.38), knock("the_third_knock", "Three", 0.42)),
+    beats: inOrder(knock("the_first_knock", "One", 0.44), knock("the_second_knock", "Two", 0.45), knock("the_third_knock", "Three", 0.46)),
     optional: null, rival: null, onClose: [{ op: "heal", amount: 6 }], followUps: [],
   },
   enemies: people,

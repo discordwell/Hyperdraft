@@ -25,6 +25,9 @@ import { aimAmong } from "../mechanics/train/aim.ts";
 import { foeDataOf } from "../mechanics/train/data.ts";
 import type { CarWork, FoeHit } from "../mechanics/train/forecast.ts";
 import { givenBy } from "../mechanics/train/forecast.ts";
+import type { LineNow } from "../mechanics/train/lines-now.ts";
+import type { Marks } from "../mechanics/train/marks.ts";
+import { NO_MARKS } from "../mechanics/train/marks.ts";
 import type { Does } from "../mechanics/train/plays-now.ts";
 import type { Lever } from "../mechanics/types.ts";
 import { EDGE, clearPlace, groundTaken } from "./layout.tsx";
@@ -32,6 +35,8 @@ import { sounds } from "./heard-now.ts";
 import type { FightObs, Lay, LtObs, Model, Pull, PullPrice, TrainLayout, TurnAhead } from "./shape.tsx";
 import type { Badge, Half } from "./table.tsx";
 import { pageObs } from "./shape.tsx";
+import { lineGives } from "./gives.ts";
+import { cardSides } from "./sides.ts";
 import { often } from "./words.tsx";
 
 // ---- which turn is read ----------------------------------------------------------------------------------------------
@@ -47,13 +52,15 @@ export type LeverThen = { readonly end: TurnAhead | null; readonly pulls: Readon
 
 /** What the cards of the hand would do played now, by their uid: those alone whose words turn on how things stand. */
 export type PlaysIn = ReadonlyMap<number, readonly Does[]>;
-/** What the page may ask of the engine beside the fight as it stands: what the hand's cards would do played now, another end of the turn, the lever as a card held would leave it, and the notches there is no longer the energy for once a card is played or laid. */
-type Readers = { readonly plays: () => PlaysIn; readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly shuts: (key: ActionKey) => readonly Pull[] };
-const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly shut: Map<ActionKey, readonly Pull[]>; now?: PlaysIn }>();
+/** A card held where it would be coupled (`on`, a carriage), or anywhere else, where it would be played: on a foe, or on none yet. */
+export type HeldAt = { readonly card: number; readonly on: number | null; readonly foe: number | null };
+/** What the page may ask of the engine beside the fight as it stands: what the hand's cards would do played now, another end of the turn, the lever as a card held would leave it, the notches there is no longer the energy for once a card is played or laid, what a card held is about (marks.ts), why it would do nothing played now (idle.ts), and the Play lines the carriages do before the next turn, as it stands or with a card or a carriage let go where it is held (lines-now.ts). */
+type Readers = { readonly plays: () => PlaysIn; readonly read: (e: End) => TurnAhead | null; readonly lever: (held: Held) => LeverThen | null; readonly shuts: (key: ActionKey) => readonly Pull[]; readonly marks: (at: HeldAt) => Marks; readonly idle: (card: number) => string | null; readonly lines: (held: Held | null) => readonly LineNow[] };
+const READERS = new WeakMap<FightObs, Readers & { readonly had: Map<string, TurnAhead | null>; readonly levers: Map<string, LeverThen | null>; readonly shut: Map<ActionKey, readonly Pull[]>; readonly marked: Map<string, Marks>; readonly idles: Map<number, string | null>; readonly lined: Map<string, readonly LineNow[]>; now?: PlaysIn }>();
 
 /** Keeps the engine's readers beside the fight they read (engine.tsx `fightOf`): the page holds no state of the engine's. */
 export function keepAhead(fight: FightObs, readers: Readers): void {
-  READERS.set(fight, { ...readers, had: new Map(), levers: new Map(), shut: new Map() });
+  READERS.set(fight, { ...readers, had: new Map(), levers: new Map(), shut: new Map(), marked: new Map(), idles: new Map(), lined: new Map() });
 }
 
 const NO_PLAYS: PlaysIn = new Map();
@@ -90,6 +97,31 @@ export function shutBy(fight: FightObs, keys: readonly ActionKey[]): readonly Pu
     return shut;
   });
   return (["highball", "wide"] as const).filter((n) => fight[n] !== null && by.every((shut) => shut.includes(n)));
+}
+
+/** What of `had` a reader is asked for once. */
+function once<K, V>(had: Map<K, V>, key: K, read: () => V): V {
+  if (!had.has(key)) had.set(key, read());
+  return had.get(key)!;
+}
+
+/** What a card held is about: the carriages, the foes and the empty places its line changes, let go where it is. */
+export function marksWith(fight: FightObs | null, at: HeldAt): Marks {
+  const r = fight === null ? undefined : READERS.get(fight);
+  return r === undefined ? NO_MARKS : once(r.marked, `${at.card}|${at.on ?? ""}|${at.foe ?? ""}`, () => r.marks(at));
+}
+
+/** Why a card of the hand would do nothing played now, in a sentence; null where it does something. */
+export function idleOf(fight: FightObs | null, card: number): string | null {
+  const r = fight === null ? undefined : READERS.get(fight);
+  return r === undefined ? null : once(r.idles, card, () => r.idle(card));
+}
+
+const NO_LINES: readonly LineNow[] = [];
+/** The Play lines carriages do before the next turn, or would if they are destroyed: as the turn stands, or with what is held let go where it is. */
+export function linesWith(fight: FightObs | null, held: Held | null): readonly LineNow[] {
+  const r = fight === null ? undefined : READERS.get(fight);
+  return r === undefined ? NO_LINES : once(r.lined, JSON.stringify(held), () => r.lines(held));
 }
 
 /** What another end of this turn would do: a card held over a carriage or a foe, before it is let go. Null for one the train refuses. */
@@ -164,7 +196,7 @@ export function daisyAfter(a: TurnAhead | null): PlateModel["after"] {
 }
 
 /** Whether a foe falls this turn to a bet it pays with the last of its health, and not to the train. */
-const goesBroke = (a: TurnAhead | null, uid: number): boolean => a?.foes[String(uid)]?.falls === "after" && a.acts.some(({ foe, bet }) => foe === uid && bet !== undefined && bet.last && bet.dealt >= bet.n);
+const goesBroke = (a: TurnAhead | null, uid: number): boolean => a?.foes[String(uid)]?.falls === "after" && a.acts.some(({ foe, bet }) => foe === uid && bet !== undefined && bet.last && bet.count >= bet.n);
 /** Whether a foe bursts in place of its move this turn: what fells it then may be that, and not the train. */
 const burstsIn = (a: TurnAhead | null, uid: number): boolean => a?.acts.some((x) => x.foe === uid && x.bursts !== undefined) === true;
 
@@ -222,9 +254,9 @@ export type Given = { readonly glyph: string; readonly n: number; readonly sure:
 /** What a pull may give, in the order a notch has room for it: what a card in the hand says of itself too, damage and Block first. */
 const GIVES = [["hit", "damage"], ["guard", "block"], ["draw", "draw"], ["energy", "energy"], ["heat", "heat"]] as const;
 
-/** What a pull gives in all (forecast.ts `givenBy`), two things at the most; one that gives nothing says 0 damage. */
-export function givesInAll(pulled: TurnAhead | null): readonly Given[] {
-  const by = pulled === null ? null : givenBy(pulled);
+/** What a pull gives in all, its damage as far as `till` (forecast.ts `givenBy`), two things at the most; one that gives nothing says 0 damage. */
+export function givesInAll(pulled: TurnAhead | null, till: "foes" | "next" = "next"): readonly Given[] {
+  const by = pulled === null ? null : givenBy(pulled, till);
   const all = GIVES.map(([glyph, of]) => ({ glyph, ...(by?.[of] ?? { n: 0, sure: true }) }));
   const some = all.filter((g) => g.n !== 0 || !g.sure).slice(0, 2);
   return some.length > 0 ? some : all.slice(0, 1);
@@ -291,9 +323,9 @@ export function workLine(cars: readonly CarWork[], card: number, foe: (uid: numb
       ...(w.draws > 0 ? [w.draws === 1 ? "a card" : `${w.draws} cards`] : []),
       ...(w.energy > 0 ? [`${w.energy} energy`] : []),
     ];
-    return parts.length === 0 ? [] : [{ when: w.when, does: parts.join(", ") }];
+    return parts.length === 0 ? [] : [{ when: `${WHEN[w.when]}${w.line === true ? ", its Play line" : ""}`, does: parts.join(", ") }];
   });
-  return said.map((x, i) => (said[i - 1]?.when === x.when ? `, then ${x.does}` : `${i === 0 ? "\n" : ". "}${WHEN[x.when]}: ${x.does}`)).join("") + (said.length === 0 ? "" : ".");
+  return said.map((x, i) => (said[i - 1]?.when === x.when ? `, then ${x.does}` : `${i === 0 ? "\n" : ". "}${x.when}: ${x.does}`)).join("") + (said.length === 0 ? "" : ".");
 }
 
 /** A carriage's chips, clear of its tooltip, stood over its card and growing up from it; on a phone, whose cards stand under the bar, under it and growing down over the carriage (`under`). */
@@ -576,6 +608,36 @@ export function GoneMark(props: { readonly gone: GoneAt; readonly now: boolean; 
   );
 }
 
+/** When a carriage does its Play line, in the words of its mark. */
+const LINE_WHEN: Readonly<Record<LineNow["when"], string>> = { now: "It does its Play line", laid: "As it couples it does its Play line too", lost: "If it is destroyed it does its Play line" };
+/** What the mark says: when, how often, and the line itself, as its card says it. */
+const lineSaid = (line: LineNow, words: string): string => `${LINE_WHEN[line.when]}${line.times > 1 ? ` ${often(line.times)}` : ""}: ${cardSides(words)?.[0]?.text.trim() ?? words}`;
+
+/**
+ * A carriage's Play line that nobody will ask about (mechanics/train/lines-now.ts): at the foot of its card, right of its number, the upper half
+ * of a ticket and what the line comes to, in the signs PLAY has in the hand; what it takes of hers with a minus. Its frame is
+ * whole where the line will be done, and dashed where it waits for a foe to destroy the carriage.
+ * `under`: a fire's mark stands at the card's foot already, so this one goes under it. `most`: how wide it may be, past which its signs stand on two lines.
+ */
+export function LineMark(props: { readonly line: LineNow; readonly words: string; readonly chip: Rect; readonly most: number; readonly under: number }) {
+  const { line, chip } = props;
+  const look = MARK[useForm()];
+  const said = lineSaid(line, props.words);
+  const tip = useTip({ title: "Play line", line: said }, { focusable: false, page: "t:play" });
+  const signs = lineGives(props.words, line);
+  return (
+    <span {...tip} data-line={line.when} data-line-of={line.card} role="img" aria-label={said} className="display" style={{ position: "absolute", left: 16, top: chip.h - 11 + props.under * (look.h + 2), display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 5, width: "max-content", maxWidth: props.most, minHeight: look.h, boxSizing: "border-box", padding: "0 4px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", border: `1.5px ${line.when === "lost" ? "dashed" : "solid"} var(--game-ring)`, fontSize: look.px, lineHeight: 1.1, whiteSpace: "nowrap", zIndex: 1 }}>
+      <Glyph name="play-line" size={look.px} />
+      {signs.map((s, i) => (
+        <span key={i} data-line-sign={s.glyph} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+          {s.glyph !== undefined && <Glyph name={s.glyph} size={look.px - 1} />}
+          {s.text !== undefined && <span>{s.text}</span>}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /**
  * How many cows ride a carriage, on the corner of its card: each adds 1 to every number the carriage makes. Regression
  * (a player's look, 2026-12-22): seven of them leapt from one carriage to the next, and only a tooltip counted them.
@@ -745,8 +807,8 @@ export function FoeBadge(props: { readonly plate: Rect; readonly badge: Badge; r
 }
 
 /**
- * What a foe does once it is down to half its health, as a small house on the line across its bar with the health that
- * comes with beside it (table.tsx `halfOf`): lit where the turn as it is laid out brings it there, and cracked as it goes.
+ * What a foe does once it is down to half its health, as a small sign on the line across its bar: a house with the health
+ * that comes with beside it, or a chip with a shield (table.tsx `halfOf`): lit where the turn as it is laid out brings it there, and cracked as it goes.
  * A finger finds more round it than is drawn. Regression (a player's look, 2026-12-24): the number stood in the wiki alone,
  * and whoever chose the turn to set it off, the pointer on the lever, had no way to know what would come.
  */
@@ -754,11 +816,11 @@ export function HalfMark(props: { readonly half: Half; readonly lit: boolean; re
   const { half, lit, goes, u } = props;
   const tip = useTip({ title: half.title, line: half.line }, { focusable: false });
   return (
-    <span {...tip} data-half-mark={goes ? "goes" : lit ? "lit" : ""} role="img" aria-label={`${half.title}, ${half.n} health`} style={{ position: "relative", display: "block", lineHeight: 0, color: lit || goes ? "var(--game-ink-lemon)" : "var(--on-plate)", filter: "drop-shadow(0 0 1px var(--plate)) drop-shadow(0 0 1px var(--plate))" }}>
+    <span {...tip} data-half-mark={goes ? "goes" : lit ? "lit" : ""} role="img" aria-label={half.n === null ? half.title : `${half.title}, ${half.n} health`} style={{ position: "relative", display: "block", lineHeight: 0, color: lit || goes ? "var(--game-ink-lemon)" : "var(--on-plate)", filter: "drop-shadow(0 0 1px var(--plate)) drop-shadow(0 0 1px var(--plate))" }}>
       <span aria-hidden="true" style={{ position: "absolute", inset: `${-8 * u}px ${-28 * u}px ${-14 * u}px ${-10 * u}px` }} />
       <Glyph name={half.glyph} size={17 * u} />
       {/* Beside the house, which stands on its line. */}
-      <span className="num" data-half-n={half.n} style={{ position: "absolute", left: "100%", bottom: 0, marginLeft: 2, fontSize: Math.max(12, 15 * u), lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap" }}>{half.n}</span>
+      {half.n !== null && <span className="num" data-half-n={half.n} style={{ position: "absolute", left: "100%", bottom: 0, marginLeft: 2, fontSize: Math.max(12, 15 * u), lineHeight: 1, fontWeight: 700, whiteSpace: "nowrap" }}>{half.n}</span>}
       {goes && (
         <svg viewBox="0 0 24 24" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
           <path d="M13 5L10 10.5L14.500 13L10.500 22" fill="none" stroke="var(--plate)" strokeWidth={2.2} strokeLinejoin="round" />

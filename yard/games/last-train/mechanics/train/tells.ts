@@ -33,6 +33,8 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `heat`: a card or a carriage made Heat (`n` the Heat added), about the card.
  * - `swap`: two carriages change places (`about` the one nearer the locomotive, `n` the other's number).
  * - `pickUp`: a carriage joins the train between fights (`n` the carriages the next fight starts with, 0 of a full train, which pays money).
+ * - `line`: the card of a carriage does its Play line, its hits the chassis's lines after; `lined`: it has, and says no line.
+ *   `moved`: a carriage moved by hand (`n` the place it came from).
  * - `lay`, `lift`: a card laid in the turn, or taken back; `rest`: a carriage misses its turn in the pass; `out`: a fire goes
  *   out; `returned`: a card is back in the hand; `tuned`: a carriage works as if upgraded; `laterBlock`: Block promised; `eased`: Drag taken off (`n`).
  * - `still`: no pass this turn. `tip`, `cut`, `kick`, `saved`: a carriage gone (`about` its card and carriage), and how.
@@ -42,7 +44,8 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  *   `bursts`: a foe bursts in place of its move (`n` the health, which the chassis's line says).
  * - `casts`: a foe casts copies of so many carriages (`n`), and then `cast` for each of them, which is the screen's mark.
  *   `gives`: what a copy adds to the hit that comes next (`n`). `melts`: one is gone with its carriage.
- * - `betMet`, `betMissed`: a foe's bet (`n`) is settled; what it costs either side is the chassis's next line.
+ * - `betMet`, `betMissed`: a foe's bet (`n`) is settled; what it costs either side is the chassis's next line. `newGame`: at
+ *   half her health she bets on Block instead (`n` what she bets).
  * - `standsUp`: her health would have reached 0 and is `n`. `answered`: Mabel answers for Daisy, and the Devil's pull takes
  *   nothing. `sitsOnIt`: the cow on the line is sitting on the brake he goes to throw. `noOne`: nobody builds the Town a model.
  * - `collected`: the Devil takes the carriages his bills are on (`n`). `billed`: he nails one to a card.
@@ -98,6 +101,9 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   makeWay: () => "A model drives off to make room for the house.",
   crash: () => "Your train runs into the house.",
   lay: (ev, _w, card) => `${card ?? "A card"} is on ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}, and activates as your turn ends.`,
+  line: (ev, _w, card) => `${cardOn(ev, card)} does its Play line.`,
+  lined: () => "",
+  moved: (ev, _w, card) => `${card ?? "A carriage"} moves from carriage ${ev.n} to ${flatcarOf(ev) === null ? "another place" : `carriage ${flatcarOf(ev)}`}.`,
   lift: (_ev, _w, card) => `${card ?? "A card"} comes back to your hand.`,
   out: (ev, _w, card) => `The fire on ${named(ev, card) ? `${card}, carriage ${flatcarOf(ev)},` : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} goes out.`,
   rest: (ev, _w, card) => `${cardOn(ev, card)} sits out.`,
@@ -130,8 +136,9 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   cast: () => "",
   gives: (ev, _w, card) => `The copy of ${named(ev, card) ? card : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} adds ${ev.n} damage to its next hit.`,
   melts: (ev, _w, card) => `The copy of ${named(ev, card) ? card : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`} goes with it.`,
-  betMet: (ev) => `You dealt the ${ev.n} damage she bet you wouldn't.`,
-  betMissed: (ev) => `You dealt less than the ${ev.n} damage she bet.`,
+  betMet: (ev) => `You met her bet of ${ev.n}.`,
+  betMissed: (ev) => `You didn't meet her bet of ${ev.n}.`,
+  newGame: (ev) => `She calls her bet off, and bets ${ev.n} on your Block instead.`,
   spared: (ev) => `You spared the cattle: ${ev.n === 1 ? "1 cow rides" : `${ev.n} cows ride`} with you from now on.`,
 };
 

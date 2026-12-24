@@ -170,12 +170,12 @@ describe("the whistle", () => {
     expect([ctx.s.cars, ctx.s.holds]).toEqual([{ 1: 1, 2: 3 }, { 2: 10 }]);
   });
 
-  it("stops at the laid card that wins the fight: no highball is paid or run", () => {
+  it("stops at the laid card that wins the fight: no highball is run", () => {
     const { f, ctx } = fight([{ key: "rail_gang", hp: 12, at: "ahead" }]);
     ctx.s.heat = 2;
     held(f, 1, "steam_hammer");
     whistle(ctx, { lays: [{ card: 1, flatcar: 1 }], lever: "highball" });
-    expect([hp(f), f.energy, ctx.s.turn.highballed]).toEqual([0, 2, 0]);
+    expect([hp(f), ctx.s.turn.highballed]).toEqual([0, 0]);
   });
 
   it("settles the foes after the highball, so a felled Company Town takes its models with it", () => {

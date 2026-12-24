@@ -57,9 +57,6 @@ export const wideLine = (m: { readonly passes: number; readonly alight: number; 
 /** Why it can't be pulled again: all there is to say of it then. */
 export const ALIGHT_ALREADY = "Your whole train is alight already.";
 
-/** Said of a card in the hand whose Play side is all for carriages, while none has a card on it. */
-export const IDLE_LINE = "No carriage is coupled yet, so played now it does nothing.";
-
 /** The Cinders a pull drops. Regression (two players' looks, 2026-12-21): "It can throw Cinders", where the number is known. */
 // 2026-12-23: "It drops 2 Cinders into your ash pan." is the owner's own sentence.
 export const throwsLine = (cinders: number): string => `\nIt drops ${cinders === 0 ? "no Cinder" : cinders === 1 ? "1 Cinder" : `${cinders} Cinders`} into your ash pan.`;

@@ -264,9 +264,9 @@ export class Travel {
     return this.dying || this.arriving ? this.pace : Math.max(1, Math.abs(this.pace));
   }
 
-  /** `staged`: how far the stage's time went meanwhile, which a pass at Fast hurries. */
-  step(dt: number, staged = dt): void {
-    this.clock += dt;
+  /** `staged`: how far the stage's time went meanwhile, which a pass at Fast hurries; `clock`: how far its own clock goes. */
+  step(dt: number, staged = dt, clock = dt): void {
+    this.clock += clock;
     if (this.dying) {
       this.out += staged;
       this.pace = this.from * Math.max(0, 1 - this.out / DIES.ms) ** 1.3;

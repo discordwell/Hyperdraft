@@ -78,6 +78,24 @@ describe("a run an earlier build saved", () => {
     expect(["reward", "ended", "board", "over"]).toContain(foughtOut(o.envelope.state));
   });
 
+  // 2026-12-24: Milk It, Moove Over and Go Down Swinging took the places of these three in the offers. Whoever holds one keeps it.
+  it.each(["axle_grease", "switchback", "insurance_job"] as const)("opens with a card in the hand that no run is offered any more, and the card is played: %s", (key) => {
+    const o = openEnvelope<Shape>(left("fight", (s) => {
+      if (s.inner.screen.screen !== "encounter") throw new Error("the save stands in no fight");
+      const { enc } = s.inner.screen;
+      const { uid } = enc.piles.hand[0]!;
+      const deck = { ...s.inner.run.deck, [uid]: { ...s.inner.run.deck[uid]!, card: card(key) } };
+      return { ...s, inner: { ...s.inner, run: { ...s.inner.run, deck }, screen: { ...s.inner.screen, enc: { ...enc, player: { ...enc.player, energy: 3 } } } } };
+    }), now);
+    if (o.kind !== "ok" || o.envelope.state.inner.screen.screen !== "encounter") throw new Error(o.kind);
+    const { state } = o.envelope;
+    const { uid } = o.envelope.state.inner.screen.enc.piles.hand[0]!;
+    expect([game.content.cards[card(key)]!.rarity, state.inner.run.deck[uid]!.card]).toEqual(["special", card(key)]);
+    expect(engine.legal(engine.observe(state)).map((l) => String(l.key))).toContain(`play:${uid}`);
+    expect(engine.step(state, `play:${uid}` as never).ok).toBe(true);
+    expect(["reward", "ended", "board", "over"]).toContain(foughtOut(state));
+  });
+
   // A fight with the Vultures saved before what each carriage gained in the last pass was kept (2026-12-23), one of them
   // holding a carriage: the next bag takes the back one, the one after it what the pass between has said, and it goes on.
   it("goes on in a fight with the Vultures that knows nothing of the last pass's Block", () => {

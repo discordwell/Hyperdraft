@@ -9,7 +9,6 @@ import { ATTR } from "../page.ts";
 import { drags } from "../ui/drag.ts";
 import { handKey } from "../ui/hand/now.ts";
 import { cornerKey, pressSign } from "./corner.ts";
-import { pageHeld } from "./held.ts";
 import { leftByPointer } from "./input.ts";
 import type { Store } from "./store.ts";
 import { sendOf } from "./store.ts";
@@ -69,13 +68,6 @@ export function pressesAgain(e: Pick<KeyPress, "key" | "repeat" | "target">): bo
   return (button.closest(IN_HAND) ?? button.querySelector(IN_HAND)) === null || e.repeat;
 }
 
-/** A replay the player did not start stands at its end under what a press opens over it. */
-function endReplay<G extends GameShape>(store: Store<G>): void {
-  if (!store.interceptsInput()) return;
-  store.skipToEnd();
-  store.goOn();
-}
-
 /** Routes one key press. True when the page took it. */
 export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boolean {
   // The button is not pressed again; the key goes on to the game and the hand, as from anywhere on the page.
@@ -84,7 +76,7 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
   if (typing(e.target)) return false;
   const now = store.getSnapshot();
   if (e.key === " ") {
-    if (now.shell.busy && !pageHeld()) store.skip();
+    if (now.shell.busy && !store.covered()) store.skip();
     else if (!spendsOnSpace(e)) return false;
     e.preventDefault();
     return true;
@@ -105,12 +97,19 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     return true;
   }
   // D and M are presses of the corner's two signs (app/corner.ts), wherever a press on the sign would do something: over a
-  // drawer they open, and at the end of a replay the player did not start. A card in the air is the pointer's.
-  if (store.game.views.corner !== undefined && !e.ctrlKey && !e.metaKey && e.defaultPrevented !== true && (drags.get() === null || drags.get()!.carried === true) && pressSign(cornerKey(e.key), () => endReplay(store))) {
+  // drawer they open, and over a replay, which waits under it. A card in the air is the pointer's.
+  if (store.game.views.corner !== undefined && !e.ctrlKey && !e.metaKey && e.defaultPrevented !== true && (drags.get() === null || drags.get()!.carried === true) && pressSign(cornerKey(e.key))) {
     e.preventDefault();
     return true;
   }
   const taken = pageTakenBy(store);
+  // A drawer's own key opens it and shuts it again; it is no key of the page under it, nor of a replay there, which waits.
+  const drawer = now.shell.screen !== "game" || e.ctrlKey || e.metaKey || drags.get() !== null ? null : (store.game.views.drawerKey?.(e.key, now.model) ?? null);
+  if (drawer !== null && (taken === null || taken === `drawer:${drawer}`)) {
+    store.openDrawer(drawer);
+    e.preventDefault();
+    return true;
+  }
   // §6.10: during a replay the player did not start, keys only skip: a letter, a number or Enter, whatever it does in the
   // player's own turn, hurries it as a press does. Regression (2026-12-23): only Space and Escape did.
   if (store.interceptsInput()) {
@@ -122,13 +121,6 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     }
     if (taken !== null || e.ctrlKey || e.metaKey || (e.key.length > 1 && e.key !== "Enter")) return false;
     store.skip();
-    e.preventDefault();
-    return true;
-  }
-  // A drawer's own key opens it and shuts it again; it is no key of the page under it.
-  const drawer = now.shell.screen !== "game" || e.ctrlKey || e.metaKey || drags.get() !== null ? null : (store.game.views.drawerKey?.(e.key, now.model) ?? null);
-  if (drawer !== null && (taken === null || taken === `drawer:${drawer}`)) {
-    store.openDrawer(drawer);
     e.preventDefault();
     return true;
   }

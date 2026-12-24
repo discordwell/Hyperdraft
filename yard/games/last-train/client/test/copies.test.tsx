@@ -79,7 +79,7 @@ const alight = (): LtState => {
 };
 
 describe("the Copy Works' signs", () => {
-  it("show the hit it lands and how many it casts, at each notch of the lever", () => {
+  it("show its own part of the hit it lands and how many it casts, at each notch of the lever", () => {
     const [casts, strikes] = [works(TRAIN), step(works(TRAIN), "endTurn:").state];
     const seen = new Set<string>();
     for (const [name, s] of [["casts", casts], ["strikes", strikes]] as const) {
@@ -92,7 +92,10 @@ describe("the Copy Works' signs", () => {
         const lands = events.flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []));
         const cast = events.filter((e) => e.e === "mech" && e.ev === "cast").length;
         const where = `${name}, ${notch}: ${JSON.stringify(signs.map((c) => [c.glyph, c.n]))}`;
-        expect(signs.filter((c) => c.glyph === "hit").map((c) => c.n), where).toEqual(lands);
+        // Regression (three readers of the page, 2026-12-24): the sword had the copies' shares in it, each stood on its copy too, and two of the three added them twice.
+        const given = events.reduce((n, e) => n + (e.e === "mech" && e.ev === "gives" ? e.n : 0), 0);
+        expect(signs.filter((c) => c.glyph === "hit").map((c) => c.n! + given), where).toEqual(lands);
+        if (name === "strikes") expect(given, where).toBeGreaterThan(0);
         expect(signs.filter((c) => c.glyph === "cast").map((c) => c.n ?? 0), where).toEqual(name === "casts" ? [cast] : []);
         for (const c of signs) seen.add(c.glyph);
       }
@@ -149,7 +152,8 @@ describe("where its train stands", () => {
       expect(f.box.x + f.box.w, `${name}: it stands before the first copy`).toBeLessThanOrEqual(l.cars[0]!.box.x + 0.12 * l.cars[0]!.box.w);
       for (const c of l.cars) {
         const r = copyRect(c.box, f);
-        expect([r.x, r.y + r.h], `${name}: ${c.id}'s copy stands under it, on the Works' own line`).toEqual([c.box.x, f.feet.y]);
+        expect(r.x, `${name}: ${c.id}'s copy stands under it`).toBe(c.box.x);
+        expect(r.y + r.h, `${name}: ${c.id}'s copy stands on the Works' own line`).toBeCloseTo(f.feet.y, 6);
         expect(r.y, `${name}: ${c.id}'s copy is clear of her rail`).toBeGreaterThan(l.rail);
       }
     }

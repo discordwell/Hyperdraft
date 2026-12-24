@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, GameState } from "../../../packages/core/src/index.ts";
-import { enemyDef, observe, toExhausted } from "../../../packages/core/src/index.ts";
+import { enemyDef, observe, step, toExhausted } from "../../../packages/core/src/index.ts";
 import { encounterState, seedsOf } from "../../../packages/sim/src/index.ts";
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
@@ -49,6 +49,22 @@ describe("the port names the carriage a boarder will board", () => {
     expect(shown).toEqual([2]);
     const after = endTurn(s, "", game).state;
     expect(trainIn(after, game).boarders).toEqual({ "2": repo.uid });
+  });
+});
+
+describe("a move hidden in the smoke", () => {
+  // Regression (random trains, 2026-12-24): the Drovers went for the middle carriage unseen, an Armour Plate counted it, and
+  // the page, which cannot know the move, promised less Block than the plate gave.
+  it("is counted by no card and shown on no carriage until a hit lets it be seen", () => {
+    let s = coupled(start("a3_drovers", [["brace", 0], ["brace", 0], ["brace", 0], ["headbutt", 0], ["headbutt", 0]]), ["brace", "brace", "brace"]);
+    s = endTurn(endTurn(s, "", game).state, "", game).state;
+    const drover = read(s, game).enc.enemies[0]!;
+    const named = (at: GameState): readonly number[] => (observe(game, at).screen as unknown as { mech: { train: TrainView } }).mech.train.named;
+    expect([portOf(read(s, game)).names(drover.uid), named(s)]).toEqual([[], []]);
+    const hit = read(s, game).enc.piles.hand.find((h) => read(s, game).run.deck[h.uid]!.card === card("headbutt"))!;
+    const seen = step(game, s, { t: "play", card: hit.uid, target: drover.uid });
+    if (!seen.ok) throw new Error(JSON.stringify(seen.rejected));
+    expect([portOf(read(seen.state, game)).names(drover.uid), named(seen.state)]).toEqual([[2], [2]]);
   });
 });
 

@@ -497,8 +497,11 @@ function arrange(box: Pick<DesignBox, "size">, input: LayoutInput, aspect: Aspec
     if (ground.includes(f)) {
       const i = ground.indexOf(f);
       const plate = alongPlates[i]!;
-      const middle = { x: inBox(alongCentres[i]!, w), y: alongFeet };
-      const { feet, box } = p.at === "ahead" ? drawnAt(f, middle.x, w, alongFeet) : { feet: middle, box: standing(middle, w, f.h) };
+      // Regression (a player's look, 2026-12-24): the Riverboat Queen's box lay round her feet, which are right of her
+      // picture's middle, and her line was written over her rake and the chip on it.
+      const { left, right } = reachOf(f.art, "left");
+      const x = Math.max(SIDE + left * w, Math.min(W - SIDE - right * w, alongCentres[i]!));
+      const { feet, box } = p.at === "ahead" ? drawnAt(f, inBox(alongCentres[i]!, w), w, alongFeet) : { feet: { x, y: alongFeet }, box: { x: x - left * w, y: alongFeet - f.h, w, h: f.h } };
       return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box, uid: f.uid, place: p, plate: { x: plate.x, y: alongPlateY, w: plate.w, h: PLATE_H }, row: false };
     }
     const i = past.indexOf(f);

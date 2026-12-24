@@ -2,6 +2,9 @@
 // else off the carriages it goes back to the hand. A press on it takes it back too (fight.tsx `MarkedChip`). The turn the
 // page shows is the one a release would leave (ahead.tsx `Held`).
 //
+// A coupled carriage goes the same way, by its small card or by itself, to each place the legal acts name for it (shape.tsx
+// `moveOf`): let go anywhere else it is where it was, and a press on it does nothing, so nothing is spent by one.
+//
 // The owner, 2026-12-22, of a card laid on a game's board: it is moved by hand, and held off the board it goes back to the
 // hand. Regression (a player's look, 2026-12-22): a laid card dragged to another carriage did nothing and said nothing.
 
@@ -18,8 +21,12 @@ export type LaidTo = { readonly to: "carriage"; readonly flatcar: number } | { r
 /** A carriage's place on the page, and whether it is free to take a card. */
 export type LaidPlace = { readonly flatcar: number; readonly rect: Rect; readonly free: boolean };
 
-/** What every laid card's zone begins with, whatever carriage it is on. */
+/** A place a coupled carriage can be moved to, and the act that moves it there. */
+export type MovePlace = { readonly flatcar: number; readonly rect: Rect; readonly key: ActionKey };
+
+/** What every laid card's zone begins with, whatever carriage it is on, and every coupled one's. */
 const LAID = ZONE.lay(0).slice(0, -1);
+const COUPLED = ZONE.car(0).slice(0, -1);
 
 const holds = (r: Rect, x: number, y: number): boolean => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
@@ -27,6 +34,12 @@ const holds = (r: Rect, x: number, y: number): boolean => x >= r.x && x <= r.x +
 export function laidTo(places: readonly LaidPlace[], x: number, y: number): LaidTo {
   const on = places.find((p) => holds(p.rect, x, y));
   return on === undefined ? { to: "hand" } : on.free ? { to: "carriage", flatcar: on.flatcar } : { to: "back" };
+}
+
+/** Where a coupled carriage goes from a point of the page: back, but over a place that takes it. Pure. */
+export function movedTo(places: readonly MovePlace[], x: number, y: number): LaidTo {
+  const on = places.find((p) => holds(p.rect, x, y));
+  return on === undefined ? { to: "back" } : { to: "carriage", flatcar: on.flatcar };
 }
 
 /** The act a release there makes, one press of UNDO each, or null. Pure. */
@@ -40,18 +53,19 @@ const NAMES = { carriage: "carriage:", hand: "hand", back: "back" } as const;
 const nameOf = (to: LaidTo): string => (to.to === "carriage" ? `${NAMES.carriage}${to.flatcar}` : NAMES[to.to]);
 const readName = (name: string | null): LaidTo => (name?.startsWith(NAMES.carriage) === true ? { to: "carriage", flatcar: Number(name.slice(NAMES.carriage.length)) } : name === NAMES.hand ? { to: "hand" } : { to: "back" });
 
-/** The laid card in the air and where it would go, as one string, so the page draws again only when that changes. */
+/** The card of the train in the air and where it would go, as one string, so the page draws again only when that changes. */
 const heldNow = (): string | null => {
   const d = drags.get();
-  return d === null || !d.from.startsWith(LAID) ? null : `${d.uid}|${d.over ?? NAMES.back}`;
+  const coupled = d?.from.startsWith(COUPLED) === true;
+  return d === null || !(coupled || d.from.startsWith(LAID)) ? null : `${d.uid}|${d.over ?? NAMES.back}|${coupled ? COUPLED : LAID}`;
 };
 
-/** The laid card in the air, and where it would go; null for none. */
-export function useLaidHeld(): { readonly card: number; readonly to: LaidTo } | null {
+/** The laid card or the coupled one in the air, and where it would go; null for none. */
+export function useLaidHeld(): { readonly card: number; readonly to: LaidTo; readonly coupled: boolean } | null {
   const now = useSyncExternalStore(drags.subscribe, heldNow, heldNow);
   if (now === null) return null;
-  const [card, over] = now.split("|") as [string, string];
-  return { card: Number(card), to: readName(over) };
+  const [card, over, of] = now.split("|") as [string, string, string];
+  return { card: Number(card), to: readName(over), coupled: of === COUPLED };
 }
 
 /** Watches a press on a laid card for a drag; one that never moves is a press, which takes the card back. */
@@ -75,13 +89,33 @@ export function liftLaid(e: PointerEvent, o: { readonly card: number; readonly f
   });
 }
 
+/** Watches a press on a coupled carriage for a drag; one that never moves does nothing. */
+export function liftCoupled(e: PointerEvent, o: { readonly card: number; readonly flatcar: number; readonly rect: Rect; readonly places: readonly MovePlace[]; readonly blocked: () => boolean; readonly act: (key: ActionKey) => void }): void {
+  startDrag({
+    uid: o.card,
+    from: ZONE.car(o.flatcar),
+    event: e.nativeEvent,
+    card: o.rect,
+    away: true,
+    blocked: o.blocked,
+    over: (x, y) => nameOf(movedTo(o.places, x, y)),
+    onDrop: (_, over) => {
+      const to = readName(over);
+      const place = to.to === "carriage" ? o.places.find((p) => p.flatcar === to.flatcar) : undefined;
+      if (place === undefined) return "none";
+      o.act(place.key);
+      return "taken";
+    },
+  });
+}
+
 /**
- * The laid card under the pointer, at the size it has on its carriage: `face` is what is drawn there, with the number of
+ * The laid card, or the coupled one, under the pointer, at the size it has on its carriage: `face` is what is drawn there, with the number of
  * the carriage it is over. Over one that takes it, it lies on it already (`on`, the place of a carriage's small card; the owner, 2026-12-24).
  */
 export function LaidGhost(props: { readonly face: (card: number, over: number | null) => ReactNode; readonly on: (flatcar: number) => Rect }) {
   const d = useSyncExternalStore(drags.subscribe, drags.get, drags.get);
-  if (d === null || !d.from.startsWith(LAID)) return null;
+  if (d === null || !(d.from.startsWith(LAID) || d.from.startsWith(COUPLED))) return null;
   const to = readName(d.over);
   const lies = to.to === "carriage" ? props.on(to.flatcar) : null, at = lies ?? heldAt(d);
   return (

@@ -119,7 +119,7 @@ export const ACT1_FOES = {
   },
   // She bets each turn on the damage she will take (mechanics/train/foe-words/bets.ts); her word's number is her first bet.
   riverboat_queen: {
-    name: "The Riverboat Queen", role: "boss", hp: 180, stands: { tall: 1.5, on: "water" }, data: { at: "alongside", bets: { first: 10, step: 2 } },
+    name: "The Riverboat Queen", role: "boss", hp: 200, stands: { tall: 1.5, on: "water" }, data: { at: "alongside", bets: { first: 10, step: 2 } },
     cycle: [move("Double or Nothing", null, [word("bet", 10)])],
   },
 } as const satisfies FoeRows;

@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { step } from "../../../../packages/core/src/index.ts";
 import { ACT1_FIGHTS } from "../../content/fights/act1.ts";
+import { HARD } from "../../content/foes.ts";
 import { ACT1_FOES } from "../../content/foes/act1.ts";
 import { game } from "../../content/index.ts";
 import type { CardKey, FightKey } from "../../content/keys.ts";
@@ -36,7 +37,7 @@ describe("Act 1's foes", () => {
     milk_train: { at: "ahead", hard: ["66", "drag 1, hit 6, +1", "hit 6, block 4, +1", "hit 20, +1"], regular: ["56", "drag 1, hit 5, +1", "hit 5, block 4, +1", "hit 19, +1"] },
     hangman: { at: "alongside", hard: ["92", "hit 9, +1", "block 8, hit 8, +1", "hit 14, +1"], regular: ["78", "hit 8, +1", "block 8, hit 7, +1", "hit 13, +1"] },
     hook_car: { at: "alongside", hard: ["32", "hook:rear", "hit 6"], regular: ["27", "hook:rear", "hit 5"] },
-    riverboat_queen: { at: "alongside", hard: ["180", "bet 10"], regular: ["153", "bet 9"] },
+    riverboat_queen: { at: "alongside", hard: ["200", "bet 10"], regular: ["170", "bet 9"] },
   });
 
   it("starts the two dogs a move apart; one Rustler climbs on at once, and the other hits first and climbs on a turn later", () => {
@@ -187,8 +188,8 @@ const ASKS: readonly Asks[] = [
     not: { lays: ["headbutt@1", "headbutt@2", "trip_hammer@4", "trip_hammer@3"], aTurn: 2, plays: HITS, at: first("hangman") },
   },
   {
-    fight: "a1_queen", asks: "Her bet doubles each time you meet it: which turns do you put everything into?", deck: MIXED,
-    answers: { lays: ["trip_hammer@1", "trip_hammer@2", "rivet_gun@3", "headbutt@4", "headbutt@3"], aTurn: 2, plays: (_foes, turn) => (turn % 2 === 0 ? HITS : ["brace", "headbutt"]) },
+    fight: "a1_queen", asks: "She bets on your damage, and from half her health on your Block: have you kept some for then?", deck: MIXED,
+    answers: { lays: ["trip_hammer@1", "trip_hammer@2", "rivet_gun@3", "headbutt@4", "headbutt@3"], aTurn: 2, plays: (foes) => (foes[0]!.hp > HARD.riverboat_queen.hp / 2 ? HITS : ["brace", "headbutt"]) },
     not: { lays: ["trip_hammer@1", "trip_hammer@2", "rivet_gun@3", "headbutt@4", "headbutt@3"], aTurn: 2, plays: HITS },
   },
 ];

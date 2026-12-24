@@ -15,6 +15,7 @@ import type { Carry, SceneryView } from "../../../../packages/shell/src/stage/sc
 import { aspectOf } from "../art.tsx";
 import type { Comer } from "../arrival.ts";
 import { CASTS_FROM, SETTLES_MS } from "../arrival.ts";
+import { reachOf } from "../reach.ts";
 import { DRAW } from "../skin.tsx";
 import type { Going } from "./parts.ts";
 import { pool, seed } from "./smoke.ts";
@@ -100,7 +101,9 @@ export class Arrival {
   place(how: Comer | null, foes: readonly StageFigure[], view: SceneryView, clock: number, moving: boolean): void {
     const due = foes.filter((f) => f.comes !== undefined);
     if (how === null || due.length === 0 || !moving) return this.there(clock);
-    const first = Math.min(...due.map((f) => f.feet.x - 0.5 * f.height * aspectOf(f.art)));
+    // Regression (a player's look, 2026-12-24): half its width was taken for what stands left of its feet, and the tip of
+    // the Riverboat Queen's rake lay at the page's edge for the 3.5 s before she came.
+    const first = Math.min(...due.map((f) => f.feet.x - reachOf(f.art, f.faces).left * f.height * aspectOf(f.art)));
     const who = new Set(due.map((f) => f.id));
     const far = view.right + 30 - first;
     // What is his comes to the scene after him, a step of the replay later, and moves his place: it is one coming. He who
@@ -136,6 +139,16 @@ export class Arrival {
     if (on === null) return 0;
     if (on.ended !== null) return on.ended.left * (1 - smooth((clock - on.ended.at) / THERE_MS));
     return clock - on.at >= on.ms ? 0 : left(on.how, this.share(clock));
+  }
+
+  /**
+   * How far the train's clock goes on in a frame that took `dt`, 100 ms at the most: while somebody comes, as far as the
+   * stage's own time, by which his plates stand there. Regression (a player's look, 2026-12-24): where frames were slower,
+   * the Riverboat Queen's bar, her bet and her line stood over an empty river for a second and a half before she came.
+   */
+  step(clock: number, dt: number, staged: number): number {
+    const { on } = this;
+    return on !== null && on.ended === null && clock - on.at < on.ms ? Math.max(dt, staged) : dt;
   }
 
   /** Whether `who` is on his way. */

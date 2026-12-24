@@ -23,9 +23,10 @@ import { cardDef, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, LogEntry, Point, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import type { AshView } from "../mechanics/ash/index.ts";
 import type { TrainCount } from "../mechanics/train/carriages.ts";
+import type { Bet } from "../mechanics/train/foe-words/bets.ts";
 import type { TurnAhead } from "../mechanics/train/forecast.ts";
 import type { StopAhead, StopNow } from "../mechanics/road/stops.ts";
-import { layOf, layPayload, liftOf, liftPayload } from "../mechanics/train/lays.ts";
+import { layOf, layPayload, liftOf, liftPayload, moveOf as moveRead } from "../mechanics/train/lays.ts";
 import type { TrainView } from "../mechanics/train/view.ts";
 import type { FoeData, Lay, Lever, Paint, Trouble } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -44,6 +45,9 @@ export type { AshView, Lay, Lever, Paint, TrainView, Trouble, TurnAhead };
 export const layKey = (l: Lay): ActionKey => layPayload(l) as ActionKey;
 /** A laid card taken back to the hand: `lift:12`. */
 export const liftKey = (card: number): ActionKey => liftPayload(card) as ActionKey;
+
+/** The coupled carriage an act of the train's moves to another place (`move:12@3`), by its card, and where to; null for any other. What lets it be moved is the train's to say (`legal`). */
+export const moveOf = (a: LtAction): Lay | null => (a.t === "inner" && a.action.t === "mech" && a.action.id === TRAIN ? moveRead(a.action.payload) : null);
 
 /** The fight a start waits at, opened (content/starts.ts): `open:slag`. */
 export const openKey = (id: StartId): ActionKey => `open:${id}` as ActionKey;
@@ -166,6 +170,8 @@ export type FightObs = {
   readonly decoy?: number;
   /** The carriage a foe means by "your third carriage", where that is not no. 3: the third loaded one, or the back one of fewer. */
   readonly third?: number;
+  /** The loaded carriages that have taken a card this turn and take no other, while something lets a card go onto a loaded one; absent where none has. */
+  readonly took?: readonly number[];
   /** What each kind of foe standing has of its own, with this fight's numbers: whoever it calls in comes with the health said here. */
   readonly foes: Readonly<Record<string, FoeData | null>>;
   /** Each foe's move after the one it shows (forecast.ts `movesAfter`), while something lets the player see two; absent otherwise. */
@@ -232,6 +238,8 @@ export type LtView = {
   readonly thrown: { readonly foe: number | null; readonly up: boolean; readonly met?: true } | null;
   /** The furnace that has burst in this fight: its pot is `cracked` from then on, and not yet while it is only about to go. */
   readonly burst: { readonly foe: number; readonly cracked: boolean } | null;
+  /** The bets that stand (`TrainView.bets`), as each is settled or called off: what lies on her rake (rail/pot.ts). */
+  readonly bets: readonly Pick<Bet, "foe" | "nth" | "on" | "chips">[];
 };
 
 // ---- the views' own state ------------------------------------------------------------------------------------------
@@ -538,6 +546,8 @@ export const CONTROL = { endTurn: "end-turn", highball: "highball", wideOpen: "w
 export const SEL = {
   handCard: (uid: number): string => `[data-zone="${ZONE.hand}"] [data-card-uid="${uid}"]`,
   drop: (name: string): string => `[data-drop="${name}"]`,
+  /** A coupled carriage an act may move, by its card: what a player takes hold of (fight.tsx `CoupledChip`). */
+  moves: (card: number): string => `[data-moves="${card}"]`,
   /** The stage's aim: where a drag plays a card with no target (table.tsx `stageAim`). */
   stageAim: '[data-aim="stage"]',
   action: (key: string): string => `[data-action-key="${key}"]`,
@@ -569,11 +579,11 @@ export const GLYPHS = [
   "heat", "drag", "cinder", "cows", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
   "hit", "car-hit", "guard", "grit", "exposed", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
-  "freeze", "turn", "rob", "halve", "ash", "cast", "tip", "cut", "kick", "bet",
+  "freeze", "turn", "rob", "halve", "ash", "cast", "tip", "cut", "kick", "bet", "bet-block",
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
   "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts",
   // the turn as it is laid out (ahead.tsx)
-  "falls", "then-falls", "later", "aim", "light", "in-the-way",
+  "falls", "then-falls", "later", "aim", "light", "in-the-way", "play-line", "move",
   // Rattled, on a foe's plate by the status's id
   "shaken",
   // the chart

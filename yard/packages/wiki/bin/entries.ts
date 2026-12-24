@@ -15,7 +15,7 @@ import type { GameState, Manifest } from "@yard/core";
 import { clientOf as clientPart, gameArg, pathIn, readManifest } from "../../core/node/manifest.ts";
 import { loadDrawingClient } from "../../shell/node/load.ts";
 import type { EntriesFrom } from "../src/build-entries.ts";
-import { buildEntries } from "../src/build-entries.ts";
+import { buildEntries, onceIn } from "../src/build-entries.ts";
 import type { Entries, Pic } from "../src/entries.ts";
 import { allEntries, entryFaults, readEntries } from "../src/entries.ts";
 import type { OwnEntries } from "../src/entries-own.ts";
@@ -164,5 +164,5 @@ if (import.meta.main) {
     writeFileSync(join(resolve(out), "entries.json"), text);
   }
   if (say !== undefined) console.log(JSON.stringify(allEntries(e).find((x) => x.to === say)?.it ?? null, null, 1));
-  for (const line of [...told(e, text), ...[...straysOf(from, e), ...stillSaid(from.own, e)].map((x) => `- ${x}`)]) console.log(line);
+  for (const line of [...told(e, text), ...[...straysOf(from, e), ...stillSaid({ once: onceIn(from) }, e)].map((x) => `- ${x}`)]) console.log(line);
 }

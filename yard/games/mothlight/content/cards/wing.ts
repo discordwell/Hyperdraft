@@ -37,7 +37,11 @@ export const wingCards: CardDef[] = [
     "Lose #0 Flame. Draw until you hold 6 cards."], {
     needs: () => ({ is: atLeast(heat, 1), why: "It needs a Flame." }),
   }),
-  card("swarm", "Firefly Swarm", "uncommon", 1, (up) => [does("firefly", scale(plays, 1)), ...(up ? [does("brighter", 2)] : [])],
+  habit("goesround", "Round She Goes", "uncommon", 1, () => [does("firefly", 2)], (up) => [rule("beam", up)],
+    ["Put $0 in your hand. With 1 energy left, what you aim at one foe reaches every foe.",
+    "Put $0 in your hand. With 1 or 2 energy left, what you aim at one foe reaches every foe."]),
+  // Round She Goes came in its place on 2026-12-24: one of those cards that are `GONE` (content/cards.ts).
+  card("swarm", "Firefly Swarm", "special", 1, (up) => [does("firefly", scale(plays, 1)), ...(up ? [does("brighter", 2)] : [])],
     ["Put a Firefly in your hand for each card you played this turn, this one too.",
     "Put a Firefly in your hand for each card you played this turn, this one too. Fireflies deal #1 more this fight."], { burns: true }),
   card("echo", "Echo Chamber", "rare", 1, (up) => [(up ? sweep : hit)(10, just(plays))],

@@ -30,7 +30,7 @@ import { TRAIN } from "../mechanics/types.ts";
 import { neverActs, strikesFirst } from "./ahead.tsx";
 import { CREDITS } from "./credits.ts";
 import { seamOf } from "./engine.tsx";
-import { foeSign, signNumber } from "./foe-signs.ts";
+import { BET_SIGNS, foeSign, signNumber } from "./foe-signs.ts";
 import { INTRO } from "./intro.ts";
 import type { BerthSet, LtEvent, LtObs, LtState, Shape, Won } from "./shape.tsx";
 import { berthSetBy, pickedBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
@@ -70,14 +70,14 @@ export function heldChip(p: PartView): { readonly glyph: string; readonly n: num
   }
 }
 
-/** An intent's parts by the glyphs the fight draws them with: the Town's word as the turn has it, the model it builds and its two shells (table.tsx `townChips`), and a bet with what is dealt towards it and the hit it is while it is not met (`betChips`). */
+/** An intent's parts by the glyphs the fight draws them with: the Town's word as the turn has it, the model it builds and its two shells (table.tsx `townChips`), and a bet with how much of it there is and the hit it is while it is not met (`betChips`). */
 export const heldChips = (parts: readonly PartView[], turn: TurnAhead | null, uid: number, bets: readonly Bet[] = []): readonly ReturnType<typeof heldChip>[] => {
   const town = townWork(turn, uid);
   const act = turn?.acts.find((a) => a.foe === uid) ?? null;
   if (act?.bursts !== undefined) return [{ glyph: "bursts", n: act.bursts, times: 1 }];
   const bet = act?.bet ?? bets.find((b) => b.foe === uid);
   return asItLands(parts, act).flatMap((p) => {
-    if (bet !== undefined && isBet(p)) return [{ glyph: "bet", n: bet.dealt, times: 1 }, ...(bet.dealt >= bet.n ? [] : [{ ...heldChip(p), glyph: "hit", n: act?.hits[0]?.amount ?? heldChip(p).n }])];
+    if (bet !== undefined && isBet(p)) return [{ glyph: BET_SIGNS[bet.on], n: bet.count, times: 1 }, ...(bet.count >= bet.n ? [] : [{ ...heldChip(p), glyph: "hit", n: act?.hits[0]?.amount ?? heldChip(p).n }])];
     if (p.part !== "mech" || p.ev !== "town" || town === undefined) return [heldChip(p)];
     return [...(town === null ? [] : [{ ...heldChip(p), n: town }]), ...["hit", "car-hit"].map((glyph) => ({ glyph, n: p.n, times: 1 }))];
   });

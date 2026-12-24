@@ -28,6 +28,11 @@ describe("the Wreckers' cards", () => {
       plus: "Play: Gain # Block; # if a carriage was destroyed since your last turn. Couple: The hit that destroys this carriage goes no further, and you get this card back.",
     },
     loose_coupling: { says: "Play: Destroy your back carriage to gain # Block. Couple: Gain # Block. When this carriage is destroyed, draw # cards." },
+    go_down_swinging: {
+      says: "Play: Destroy your back carriage. It does its Play line twice as it goes. Couple: Whenever another carriage is destroyed, that one does its Play line.",
+      plus: "Play: Destroy your back carriage. It does its Play line three times as it goes. Couple: Whenever another carriage is destroyed, that one does its Play line twice.",
+      grows: [SCALE_COUNTS.lost],
+    },
     insurance_job: {
       says: "Play: Destroy your back carriage to gain # energy and draw # cards. Couple: When another carriage is destroyed, gain # energy and draw a card next turn.",
       plus: "Play: Destroy your back carriage to gain # energy and draw # cards. Couple: When another carriage is destroyed, gain # energy and draw # cards next turn.",

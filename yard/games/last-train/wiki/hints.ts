@@ -56,6 +56,12 @@ const OUTRIDERS = `Each Outrider shoots the first carriage of its own colour, an
 const THROWN = (actOn("slingshot", "played", "while") as { readonly n?: number }).n;
 /** How often a coupled Buckshot hits. */
 const SHOTS = actOn("buckshot", "coupled", "hit").times;
+/** The Block a Straw Cow played gives once a carriage has been destroyed. */
+const STRAW = (() => {
+  const a = actOn("straw_cow", "played", "if").then[0];
+  if (a?.do !== "block") throw new Error("wiki/hints.ts: a Straw Cow played gives no Block for a carriage destroyed");
+  return a.n;
+})();
 const TURN_DRAG = FOES.turntable.cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "drag" ? [d.n] : []))[0];
 const HERD = FOES.night_herd.data.herd!;
 
@@ -167,7 +173,7 @@ export const hints = {
     milk_train: "Every third turn it hits you very hard, and the turns between are light. Hit it on the light turns, and on turns 3 and 6 play your Block first.",
     hangman: `Beat the engine and you have won, whether the hook still stands or not. The ${FOES.hook_car.name} takes your back carriage every other turn, and he hits harder for each one it holds, so keep a Cinder or a spare card at the back.`,
     hook_car: `It has little health, and your carriages go for it by themselves until you set your sight on ${foe("hangman")}. Fell it if it holds a card you need: the card drops into your discard pile, and the Strength it gave him is gone.`,
-    riverboat_queen: "She bets that you can't deal her as much damage this turn as she says. Deal it, and it costs her that much more health and she doesn't hit you, but the next bet is double. Meet the low bets. Let a high one go on a turn when you have the Block for it, and she starts low again.",
+    riverboat_queen: "She bets that you can't deal her as much damage as she says this turn. Do it, and she loses that much more and doesn't hit you, but the next bet is double. Meet the low bets, and let a high one go when you have the Block for it: she starts low again. From half her health on she bets on your Block, so keep Block cards for then.",
     // ---- Act 2 ----
     model_one: `Every move makes it hit ${FOES.model_one.cycle[0].grow} harder or more, faster than any foe before it. Couple all you can on turns 1 to 3, Highball from turn 2, and have it down by turn 4 or 5.`,
     rail_gang: "They put Drag on you one turn and hit hard the next. Highball on turns 2, 4 and 6, when the big hit comes: that clears the Drag.",
@@ -227,7 +233,8 @@ export const hints = {
     spare_parts: { cards: ["wrecking_crane"], line: `A ${c("wrecking_crane")} smashes the carriage ahead of it for damage, and ${c("spare_parts")} couples that carriage again next turn, for the Crane to smash once more.` },
     scrap_heap: { cards: ["rolling_blaze"], line: `After a ${c("rolling_blaze")}, or after going Wide open, every carriage that burned up counts for the rest of the fight, so a ${c("scrap_heap")} you draw later hits for all of them.` },
     fire_drill: { cards: ["rolling_blaze"], line: `With ${c("fire_drill")} coupled, a train set alight by ${c("rolling_blaze")} or Wide open burns up a turn later, so you get one more pass with everything activating twice.` },
-    insurance_job: { cards: ["straw_cow"], line: `A hit that destroys a ${c("straw_cow")} stops there, and a coupled ${c("insurance_job")} gives you energy and a card next turn.` },
+    go_down_swinging: { cards: ["straw_cow"], line: `A hit that destroys a ${c("straw_cow")} stops there. With ${c("go_down_swinging")} coupled it does its Play line as it goes, and you gain ${STRAW} Block against the hits that follow.` },
+    moove_over: { cards: ["straw_cow"], line: `With ${c("moove_over")} coupled, move a ${c("straw_cow")} to the place a foe is going for: the hit that destroys it goes no further.` },
     emergency_brake: { cards: ["powder_car"], line: `${c("emergency_brake")} makes the carriage behind it sit out. Couple a ${c("powder_car")} there: it goes off when it is destroyed, whether it sits out or not.` },
     whistle_stop: { cards: ["mail_car"], line: `Couple ${c("whistle_stop")} right behind a ${c("mail_car")}: the card the ${c("mail_car")} draws is an extra one, so ${c("whistle_stop")} hits in the same pass.` },
     porter: { cards: ["mail_car"], line: `A coupled ${c("mail_car")} draws in every pass, and with ${c("porter")} each extra card is ${eachTime("porter", "block")} Block for that turn.` },
@@ -241,7 +248,7 @@ export const hints = {
     iron_hide: { cards: ["cow_tipping"], line: `With ${c("iron_hide")} coupled your Block stays from turn to turn, and a coupled ${c("cow_tipping")} hits for half of it every pass without using it up.` },
     ash_blanket: { cards: ["ash_hopper"], line: `Couple both: ${c("ash_hopper")} burns every Cinder in your ash pan in the pass, and with ${c("ash_blanket")} each one gives you ${eachTime("ash_blanket", "block")} Block for that turn.` },
     slingshot: { cards: ["shake_the_grate"], line: `${c("shake_the_grate")} puts Cinders in your hand and ${c("slingshot")} puts in more. This turn you can throw them all, and those in your ash pan, for ${THROWN} damage each.` },
-    rivet_gun: { cards: ["axle_grease"], line: `Play ${c("axle_grease")} and the next two cards you couple are free, and a ${c("rivet_gun")} you play after them hits three times.` },
+    rivet_gun: { cards: ["milk_it"], line: `Play ${c("milk_it")}, couple a ${c("rivet_gun")} and then two more cards. As your turn ends the ${c("rivet_gun")} does its Play line too, and that hits once more for each card you coupled: four times.` },
     mad_cow: { cards: ["cowcatcher"], line: `A hit your Block stops completely puts a cow on both a coupled ${c("cowcatcher")} and a coupled ${c("mad_cow")}, and the ${c("mad_cow")} hits back as well.` },
   },
 } satisfies Told;
