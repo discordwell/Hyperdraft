@@ -70,6 +70,16 @@ export function textParts(text: string, keywords: WordSource): readonly TextPart
   return parts;
 }
 
+/** Where a text's marked words stand in it. */
+export function wordsMarked(text: string, source: WordSource): { readonly start: number; readonly end: number }[] {
+  let at = 0;
+  return textParts(text, source).flatMap((p) => {
+    const start = at;
+    at += p.t === "glyph" ? `{glyph:${p.name}}`.length : p.text.length;
+    return p.t === "keyword" ? [{ start, end: at }] : [];
+  });
+}
+
 function partsOf(text: string, keywords: WordSource): TextPart[] {
   const out: TextPart[] = [];
   let at = 0;

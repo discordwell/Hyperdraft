@@ -12,6 +12,12 @@
 // And what cannot be taken back takes no press until it stands where it is drawn, wherever his hand comes from, nor the
 // click of a press made on something else. Regression (a player, 2026-12-23): he went for one answer of a morning while
 // the page was still moving, and the one that slid under his hand was taken: 6 of his health for good.
+//
+// A hand that clicks on in one place is still going through the pages before: each of its presses begins the wait of what
+// has come up there again, and puts out its light. And END TURN, come up under a mouse that has not moved since, waits
+// for the mouse to go away and come to it, however long that is, and for the hand to be dealt. Regression (a player's
+// first half hour, 2026-12-23): the mark that turns the opening's pictures lay where END TURN stands. Clicking them on
+// at about one a second, his first turn on Hard was over before he had seen the room.
 
 import { Settling } from "../../../../shell/src/ui/settle.ts";
 import { paced, pageHeld } from "../app/pace.ts";
@@ -30,6 +36,7 @@ const SLIDE_PX = 12;
 const WATCH_MS = 1000;
 
 export type Point = { readonly x: number; readonly y: number };
+type Hand = Point & { readonly finger: boolean };
 
 const CONTROLS = "[data-action-key], [data-look-key], [data-move-on], [data-ask-off]";
 /** The controls that cannot be taken back: an action, or another run begun. */
@@ -40,6 +47,10 @@ const PICTURES = "[data-region=prologue], [data-region=cutscene]";
 const NAMES = ["data-action-key", "data-look-key", "data-panel", "data-phase"];
 
 const FIGHT = "[data-region=encounter]";
+/** What ends his turn, and the question it asks first. */
+const ENDS_TURN = '[data-move-on="end-turn"]';
+/** Round END TURN while the first hand of a fight is dealt. */
+const DEALING = "[data-dealing]";
 /** How much of its light a control has while it takes no press yet, and how it comes to the rest: late, so that what looks lit is. */
 const DIM = 0.55;
 const LIGHTS = "cubic-bezier(0.8, 0, 0.9, 0.5)";
@@ -57,6 +68,8 @@ const forGood = (el: Element): boolean => el.matches(SPENDS) && el.closest(FIGHT
 /** The page `el` shows: a button drawn again for another answer is another button. */
 const shows = (el: Element | null): string => (el === null ? "" : NAMES.map((n) => el.getAttribute(n) ?? "").join("|"));
 
+const endsTurn = (el: Element): boolean => el.matches(ENDS_TURN);
+
 const holds = (r: DOMRect, p: Point): boolean => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
 const near = (a: Point, b: Point): boolean => Math.hypot(a.x - b.x, a.y - b.y) < STILL_PX;
 /** Whether some point of `r` is near `p`: a press that has not moved could be on it. */
@@ -68,6 +81,12 @@ export class Aim {
   /** Where his last press was, and whether the pointer has left there since. */
   private last: Point | null = null;
   private left = false;
+  /** Where his hand is, and whose: a finger is nowhere between two touches. */
+  private here: Hand | null = null;
+  /** Where it was as this page came, until it has moved from there. */
+  private rests: Hand | null = null;
+  /** When he last pressed where nothing took it yet. */
+  private vain = -Infinity;
   /** What took the last press: its click goes there and nowhere else. */
   private taken: Element | null = null;
   private showed = "";
@@ -80,10 +99,19 @@ export class Aim {
     this.slow.came(el, at, by);
   }
 
-  moved(p: Point): void {
-    if (this.last === null || this.left || near(this.last, p)) return;
-    this.left = true;
-    this.keepLights(performance.now());
+  /** A page has come in place of another: `root`, all of it. */
+  turned(root: Element): void {
+    this.rests = this.here;
+    this.arrives(root);
+  }
+
+  moved(p: Point, finger = false): void {
+    this.here = { ...p, finger };
+    const off = this.rests !== null && !near(this.rests, p);
+    const left = this.last !== null && !this.left && !near(this.last, p);
+    if (off) this.rests = null;
+    if (left) this.left = true;
+    if (off || left) this.keepLights(performance.now());
   }
 
   /** Notes where a choice is drawn at `at`; `scrolled`: his own hand moved the page. Whether it has moved. */
@@ -107,9 +135,25 @@ export class Aim {
   private ready(el: Element, at: number, p: Point | null): boolean {
     const box = el.getBoundingClientRect();
     if (!this.quick.settled(el, at, this.last === null || holds(box, this.last))) return false;
+    if (endsTurn(el)) return el.closest(DEALING) === null && (!this.under(box, p) || (this.rests!.finger && this.rested(el, at)));
     if (!forGood(el)) return true;
     const still = this.last !== null && !this.left && (p === null ? nearBox(box, this.last) : near(this.last, p));
-    return this.stands(el, at) && (!still || this.slow.settled(el, at));
+    return this.stands(el, at) && (!still || this.rested(el, at));
+  }
+
+  /** Whether what stands at `box` came up under his hand, which has not moved since (`p`: where he presses it). */
+  private under(box: DOMRect, p: Point | null): boolean {
+    return this.rests !== null && (p === null ? holds(box, this.rests) : near(this.rests, p));
+  }
+
+  /** Whether his hand has rested over `el` long enough to have seen it: no press of it since. */
+  private rested(el: Element, at: number): boolean {
+    return at - this.vain >= STILL_MS && this.slow.settled(el, at);
+  }
+
+  /** Whether `el` waits for his hand to go and come to it, however long that is. */
+  private waitsForHand(el: Element): boolean {
+    return endsTurn(el) && this.under(el.getBoundingClientRect(), null) && !this.rests!.finger;
   }
 
   /** How long from `at` until `el` takes a press wherever it is made on it, with nothing moving till then. */
@@ -120,21 +164,27 @@ export class Aim {
   }
 
   /** A press at `at` on `target`: whether it goes there. */
-  press(target: EventTarget | null, at: number, p: Point): boolean {
+  press(target: EventTarget | null, at: number, p: Point, finger = false): boolean {
     const el = pressedOf(target);
     const goes = el === null || this.ready(el, at, p);
     this.taken = goes ? el : null;
     this.showed = shows(this.taken);
     if (goes) {
       this.quick.pressed(at, false);
-      this.went(p);
+      if (el !== null) this.rests = null;
+      this.went(p, finger);
       this.keepLights(at);
+    } else {
+      this.vain = at;
+      this.lights(el, at);
     }
     return goes;
   }
 
   /** A press made at `p` that went somewhere: a replay's skip too. */
-  went(p: Point): void {
+  went(p: Point, finger = false): void {
+    this.here = { ...p, finger };
+    if (this.rests !== null && !near(this.rests, p)) this.rests = null;
     this.last = p;
     this.left = false;
   }
@@ -147,9 +197,9 @@ export class Aim {
     return el === this.taken || this.quick.settled(el, at);
   }
 
-  /** Whether everything on the page takes a press now: what a press made by a test waits for. */
+  /** Whether everything on the page takes a press now, of a hand that comes to it: what a press made by a test waits for. */
   settled(root: ParentNode, at: number): boolean {
-    return [...root.querySelectorAll(`${CONTROLS}, ${PICTURES}`)].every((el) => pressedOf(el) === null || this.ready(el, at, null));
+    return [...root.querySelectorAll(`${CONTROLS}, ${PICTURES}`)].every((el) => pressedOf(el) === null || this.waitsForHand(el) || this.ready(el, at, null));
   }
 
   /** The controls still coming to their light. */
@@ -159,7 +209,7 @@ export class Aim {
   private lights(root: Element, by: number): void {
     if (pageHeld()) return;
     for (const el of [root, ...root.querySelectorAll(CONTROLS)]) {
-      if (!el.matches(`button:enabled:is(${CONTROLS})`) || el.closest(FIGHT) !== null) continue;
+      if (!el.matches(`button:enabled:is(${CONTROLS})`) || (el.closest(FIGHT) !== null && !(endsTurn(el) && this.under(el.getBoundingClientRect(), null)))) continue;
       const ms = Math.max(this.wait(el, by), forGood(el) ? STAND_MS : 0);
       const was = this.lit.get(el);
       if (was !== undefined) was.currentTime = 0;
@@ -167,13 +217,16 @@ export class Aim {
       const light = el.animate([{ filter: `brightness(${DIM})`, composite: "add", offset: 0, easing: paced(1) === 0 ? "step-end" : LIGHTS }], { duration: ms, id: "settles" });
       this.lit.set(el, light);
       light.onfinish = light.oncancel = () => this.lit.delete(el);
+      if (this.waitsForHand(el)) light.pause();
     }
   }
 
   /** Holds each light to the rule: what moved, or came up under a hand that rests there, comes to its full light later. */
   private keepLights(at: number): void {
     for (const [el, light] of this.lit) {
+      if (this.waitsForHand(el)) continue;
       const ms = this.wait(el, at);
+      if (light.playState === "paused") light.play();
       if (ms === 0) light.finish();
       else light.updatePlaybackRate((Number(light.effect!.getTiming().duration) - Number(light.currentTime ?? 0)) / ms);
     }

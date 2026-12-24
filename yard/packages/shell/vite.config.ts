@@ -14,12 +14,16 @@ import { buildFile } from "./node/build-file.ts";
 import { homeScreen } from "./node/home-screen.ts";
 import type { IconInks } from "./node/icons.ts";
 import { yardChecks } from "./node/checks.ts";
-import { earlyTitle, withEarlyTitle } from "./node/early.ts";
+import { cutOf, plainName } from "./node/cut.ts";
+import { earlyTitle, scriptOf, withEarlyTitle, withStart } from "./node/early.ts";
 import { yardPack } from "./node/pack.ts";
 import type { Copies } from "./node/pictures.ts";
 import { runWith, yardMade } from "./node/made.ts";
 import { picturesCache, yardPictures } from "./node/pictures.ts";
+import { yardSmall } from "./node/small.ts";
 import { yardTerms } from "./node/terms.ts";
+import { workerFiles } from "./node/worker-files.ts";
+import { weighsFirstPage } from "./node/weigh.ts";
 import type { SentTable } from "./src/art/sent.ts";
 import type { SkinSet } from "./src/game.ts";
 
@@ -62,7 +66,7 @@ function titleFirst(m: Manifest, copies: Copies): Plugin {
         const title = await earlyTitle(m, { planned: hasPlan(m), records: !["", "off"].includes(process.env["VITE_YARD_RUNLOG"] ?? "runlog"), urlOf });
         if ("none" in title) {
           process.once("exit", () => console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`));
-          return html;
+          return withStart(html, await scriptOf(null));
         }
         return withEarlyTitle(html, title, urlOf);
       },
@@ -95,24 +99,6 @@ function buildCommit(): string | null {
 const COMMIT = buildCommit();
 delete process.env["VITE_YARD_COMMIT"];
 
-/**
- * React, pixi and three each in a file of its own, named by what is in it, so that a new build of a game sends again only
- * what changed: on the owner's line, 60 to 90 KB a second, they are three seconds and more of a game's scripts
- * (2026-12-22). The page's own are asked for at once, side by side (Vite writes a `modulepreload` for each).
- * `entriesAware`: what only a part fetched later draws with stays with that part (pixi's renderers, one of which a
- * browser runs), and what is too small for a request of its own goes with its neighbour.
- */
-const library = (name: string, test: RegExp) => ({ name, test, entriesAware: true, entriesAwareMergeThreshold: 8_000 });
-const LIBRARIES = [
-  // Vite's own fetching of a later part, which pixi uses too: apart, or the page's first script asks pixi's file for it.
-  { name: "later", test: /vite[\\/]preload-helper/, priority: 1 },
-  { name: "react", test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
-  library("pixi", /[\\/]node_modules[\\/]pixi\.js[\\/]/),
-  library("three", /[\\/]node_modules[\\/]three[\\/]/),
-];
-/** A library's file goes by the library's name alone: Vite's own names say which of the page's scripts ask for it. */
-const plainName = (chunk: { readonly name: string }): string => `assets/${chunk.name.split("~")[0]}-[hash].js`;
-
 /** A pack hands out its rules' examples, which the text game and the tests play: its page takes none, and their files do nothing by themselves (the bundler cannot tell, and kept them: 8 KB). */
 const EXAMPLES = [{ test: /[\\/]games[\\/][^\\/]+[\\/]examples[\\/]/, sideEffects: false }];
 
@@ -120,7 +106,7 @@ const copies: Copies = new Map();
 
 export default defineConfig({
   base: "./",
-  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), react(), buildFile(COMMIT), homeScreen(manifest.title, () => iconInks(manifest)), titleFirst(manifest, copies)],
+  plugins: [yardGame(game.module), yardPack(game.module, manifest), yardChecks(game.module), yardMade(game.module, runWith(game.module, manifest)), yardTerms(await termsFile(manifest), () => termsModule(manifest)), yardPictures(() => sentBy(manifest), picturesCache(import.meta.dirname), copies), yardSmall(picturesCache(import.meta.dirname)), react(), buildFile(COMMIT), homeScreen(manifest.title, () => iconInks(manifest)), titleFirst(manifest, copies), weighsFirstPage(YARD, join(YARD, "games", game.id, "first-page.json"))],
   define: {
     "import.meta.env.VITE_YARD_GAME": JSON.stringify(game.id),
     "import.meta.env.VITE_YARD_TITLE": JSON.stringify(manifest.title),
@@ -134,5 +120,7 @@ export default defineConfig({
   resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
   server: { port: 4318, strictPort: true, fs: { allow: [YARD] } },
   preview: { port: 4318, strictPort: true },
-  build: { outDir: process.env["YARD_BUILD_INTO"] ?? `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES }, output: { chunkFileNames: plainName, codeSplitting: { groups: LIBRARIES } } } },
+  // A game's workers: the pack the page plays, and for one that looks back at a lost fight (src/lookback) the strong player's tables.
+  worker: { plugins: () => [yardPack(game.module, manifest), workerFiles(YARD, game.id)], rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES } } },
+  build: { outDir: process.env["YARD_BUILD_INTO"] ?? `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, chunkImportMap: true, rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES }, output: { chunkFileNames: plainName, codeSplitting: cutOf(YARD) } } },
 });

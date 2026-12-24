@@ -1,0 +1,33 @@
+import { beforeAll, expect, it } from "vitest";
+import type { CaseId } from "@yard/core";
+import type { CaseRoom } from "@yard/mechanics";
+import { noir } from "@yard/content-noir";
+import { faceBox } from "../../src/encounter/LineBubble.tsx";
+import { encounterModel } from "../../src/encounter/model.ts";
+import { slipAt } from "../../src/encounter/Says.tsx";
+import { tuneBox } from "../../src/encounter/Tune.tsx";
+import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
+import { PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
+import { overlaps } from "../../src/shared/layout/screens.ts";
+import { testStore } from "../shared/store-runs.ts";
+import { assets, frameAt } from "./helpers.ts";
+
+beforeAll(assets);
+
+// Regression (a player, 2026-12-23): at the Other Mr. Sloane's the odd rule's slip lay over the detective's head.
+it.each(["the_other_mr_sloane", "the_toll_on_hill_road", "the_eleventh_day_of_the_dance", "coffee_on_the_picket_line_act2"])("the odd rule's slip lies over nobody's head, nor over what the band plays: %s", (id) => {
+  const { store, clock } = testStore();
+  store.load(firstTurnSession(noir, id, { hard: true }));
+  clock.advance(400);
+  const m = encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!;
+  const { layout } = m;
+  const letters = (noir.content.cases[id as CaseId]!.mech!["case"] as CaseRoom).says!.line.length;
+  const [size, top] = [SLIP.size * layout.u, PAYS.tabs * layout.u];
+  // A file of two steps and the last, as the page measures it.
+  const at = slipAt(m, letters, size, { w: 653, h: 100 }, top);
+  const slip = { x: layout.band.x + at.x, y: layout.band.y + at.y, w: at.w, h: slipTall(letters, at.w, size, top) };
+  const heads = [faceBox(layout.augie.feet.x, layout.augie.feet.y - layout.augie.height, layout.augie.height), ...layout.enemyFeet.map((f, i) => faceBox(f.x, layout.floor - layout.enemyDrawn[i]!, layout.enemyDrawn[i]!))];
+  const tune = tuneBox(m);
+  expect([...heads, ...(tune === null ? [] : [tune])].filter((h) => overlaps(slip, h))).toEqual([]);
+  expect(tune !== null).toBe(id === "the_eleventh_day_of_the_dance");
+});

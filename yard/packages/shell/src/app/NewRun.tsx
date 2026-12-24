@@ -28,8 +28,14 @@ export const HARD_LINE = "Harder fights and less healing.";
 /** What Regular is, where the game does not say (GameWords.regular). */
 export const REGULAR_LINE = "Easier fights. Good for a first run.";
 
+/** How far back UNDO goes on Regular: the owner's clause, 2026-12-24, word for word ("undo as far back as the last boss"). It stands in every game where Regular is chosen, and nowhere else. */
+export const REGULAR_UNDO = "Undo as far back as the last boss.";
+
 /** What a difficulty does, in the game's words where it has them. */
-export const difficultyLine = (words: GameWords, d: Difficulty): string => (d === "hard" ? (words.hard ?? HARD_LINE) : (words.regular ?? REGULAR_LINE));
+export function difficultyLine(words: Pick<GameWords, "regular" | "hard">, d: Difficulty): string {
+  if (d === "hard") return words.hard ?? HARD_LINE;
+  return `${words.regular ?? REGULAR_LINE} ${REGULAR_UNDO}`;
+}
 
 const DIFFICULTY = [
   { v: "regular", label: "REGULAR", title: "Regular" },
@@ -50,9 +56,9 @@ function DifficultyButton(props: { readonly d: { readonly v: Difficulty; readonl
 /**
  * Regular or Hard, side by side: a press picks. `look`: a button's own style, picked and not, where the page has another
  * ground than the skin's. No tooltip of the page stands on them. Regression (a first player, 2026-12-22): that of a mark
- * on the wall under them did. `says`: a line for each to stand under it, read without pointing at anything.
+ * on the wall under them did. `says`: a line to stand under each, or under the one it is given for, read without pointing at anything.
  */
-export function HowHard(props: { readonly difficulty: Difficulty; readonly onPick: (difficulty: Difficulty) => void; readonly look?: (picked: boolean) => CSSProperties; readonly says?: Readonly<Record<Difficulty, string>> | undefined }) {
+export function HowHard(props: { readonly difficulty: Difficulty; readonly onPick: (difficulty: Difficulty) => void; readonly look?: (picked: boolean) => CSSProperties; readonly says?: Readonly<Partial<Record<Difficulty, string>>> | undefined }) {
   const { words } = useStore().game;
   return (
     <div data-tip-clear="" className="row" role="radiogroup" aria-label="Difficulty" style={{ gap: 10 }}>
@@ -61,7 +67,7 @@ export function HowHard(props: { readonly difficulty: Difficulty; readonly onPic
         return props.says === undefined ? button : (
           <div key={d.v} data-does={d.v}>
             {button}
-            <p>{props.says[d.v]}</p>
+            {props.says[d.v] !== undefined && <p>{props.says[d.v]}</p>}
           </div>
         );
       })}
@@ -96,7 +102,7 @@ export function RecordNotice(props: { readonly style?: CSSProperties | undefined
 }
 
 /** `onHard`: what Hard does, in the game's words, said by the two settings whichever is picked. `says`: what each of the two does, written under it (`HowHard`). */
-export function NewRun(props: { readonly onHard?: string; readonly says?: Readonly<Record<Difficulty, string>> }) {
+export function NewRun(props: { readonly onHard?: string; readonly says?: Readonly<Partial<Record<Difficulty, string>>> }) {
   const store = useStore();
   const snap = useSnap();
   const [difficulty, setDifficulty] = useState<Difficulty>(store.lastDifficulty);

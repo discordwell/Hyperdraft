@@ -30,6 +30,7 @@ import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
 import { STOP_WORDS, othersOf, stopLayout, unknownNow } from "../stops.tsx";
 import { layoutOf } from "../table.tsx";
+import { fresh, id, offered } from "../../test/helpers/run.ts";
 import { paysOf, wonAt } from "./won.ts";
 
 const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true };
@@ -235,25 +236,64 @@ describe("a card offered", () => {
     const cards = ["hatchetfish", "fire_urchin", "brittle_star"];
     const page = draw(storeAt(onReward({ choice: "card", options: cards.map((card) => ({ card, tier: 0 })) })), [1728, 934]);
     const said = cards.map((card) => /data-tip-line="([^"]*)"/.exec(buttonOf(page, `takeCard:${card}`))?.[1]?.split("\n").map((l) => l.split(":")[0]).filter((l) => l !== ""));
-    expect(said).toEqual([["Shoal"], ["Guest", "Stung 2"], []]);
+    // Fire Urchin costs Heat, of which this deck has no source yet.
+    expect(said).toEqual([["Shoal"], ["Guest", "Stung 2", "Heat"], []]);
+  });
+});
+
+describe("a card offered in a colour her deck has no source of", () => {
+  // Regression (a stranger's run, 2026-12-23): two cards of three asked for Heat, nothing said whether a Heat source could ever be had, and all three were passed.
+  it("shows how many sources come with it, which then do; one of a colour she has shows none", () => {
+    const sources = (s: GameState, colour: string): number => Object.values(s.run.deck).filter((c) => c.card === id(`source-${colour}`)).length;
+    const s = offered(fresh(game), ["vent-shrimp", "krill", "eelpout"]);
+    expect([sources(s, "glow") > 0, sources(s, "heat")]).toEqual([true, 0]);
+    for (const [size, form] of [[[1728, 934], "desk"], [[844, 390], "phone"]] as const) {
+      const said = new Map(draw(storeAt(s), size, form).split('data-action-key="').slice(1).map((x) => [x.split('"')[0]!, x.match(/data-comes-with="([^"]+)"/)?.[1]]));
+      for (const card of ["vent-shrimp", "krill", "eelpout"]) {
+        const key = `takeCard:${id(card)}`;
+        const r = step(game, s, legalActions(game, s).find((l) => (l.key as string) === key)!.action);
+        if (!r.ok) throw new Error(`${card} cannot be taken`);
+        const n = sources(r.state, "heat");
+        expect(said.get(key), `${card} on ${form}`).toBe(n === 0 ? undefined : `heat:${n}`);
+        expect(n > 0).toBe(card !== "krill");
+      }
+    }
   });
 });
 
 describe("an Unknown's ways (LN2045)", () => {
-  it("each say on their button what they cost and what they give", () => {
+  it("each show on their button what they cost and what they give, and that is what she then pays and has", () => {
+    const seen = new Set<string>();
+    for (let n = 7; n < 19; n++) {
+      const s = atStop(STOP.unknown, n);
+      const store = storeAt(s);
+      const { hp, maxHp, gold } = store.obs()!.run;
+      const markup = draw(store, [750, 340], "phone");
+      for (const w of unknownNow(store.obs()! as PgObs)!.ways) {
+        if (w.sign === null) continue;
+        const { pays, gives } = w.sign;
+        const button = buttonOf(markup, w.key as string);
+        for (const [cell, side, x] of [["price", "−", pays], ["gives", "+", gives]] as const) {
+          const shown = button.match(new RegExp(`data-way="${cell}".*?(?=data-way=|</button>|$)`, "s"))?.[0] ?? "";
+          seen.add(`${cell} ${x.what}`);
+          if (x.what === "nothing") expect(shown, w.name).toBe("");
+          else if ("n" in x) expect(shown, w.name).toContain(`>${side}${x.n}<`);
+          else expect(shown, w.name).not.toBe("");
+        }
+        const r = step(game, s, legalActions(game, s).find((l) => (l.key as string) === (w.key as string))!.action);
+        if (!r.ok) throw new Error(`${w.name} is refused`);
+        const by = (what: string): number => (gives.what === what && "n" in gives ? gives.n : 0) - (pays.what === what && "n" in pays ? pays.n : 0);
+        expect([r.state.run.hp, r.state.run.gold], w.name).toEqual([Math.min(maxHp, hp + by("health")), gold + by("catch")]);
+      }
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(["price health", "gives health", "gives catch"]));
+  });
+
+  it("name the page and its picture by the scene they are of", () => {
     const store = storeAt(atStop(STOP.unknown));
-    const o = store.obs()! as PgObs;
-    const now = unknownNow(o);
-    expect(now).not.toBeNull();
+    const now = unknownNow(store.obs()! as PgObs);
     expect(now!.ways.length).toBeGreaterThanOrEqual(2);
     const markup = draw(store, [750, 340], "phone");
-    for (const w of now!.ways) {
-      const button = buttonOf(markup, w.key as string);
-      expect(button).toContain(w.name);
-      expect(button).toContain(w.price);
-      if (w.gives !== undefined && w.gives !== "") expect(button).toContain(w.gives);
-    }
-    // The scene the ways are of names the page and is its picture.
     expect(now!.title).not.toBe("");
     expect(markup).toContain(`data-art="met/${now!.piece}"`);
   });
@@ -278,7 +318,7 @@ describe("an Unknown's ways (LN2045)", () => {
           const markup = draw(store, size, form);
           const on = keysOn(markup);
           expect(store.getSnapshot().legal.map((l) => l.key as string).filter((k) => !on.has(k))).toEqual([]);
-          expect(markup).toContain(STOP_WORDS.step[next.step!]!);
+          expect(markup).toContain(STOP_WORDS.step[next.step!]!.title);
         }
       }
     }

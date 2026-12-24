@@ -137,7 +137,7 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     expect(readCount(fixture, s, ref)).toEqual({ [a]: 1, [b]: 0 });
   });
 
-  it("is named on the thing it is on, for its chip and Never Seen This Before's list (TT-0.4)", () => {
+  it("is named on the thing it is on, for its chip and One More Thing's list (TT-0.4)", () => {
     const r = fakeRoom([{ nerve: 8, push: 3 }, { nerve: 8, push: 3 }]);
     guest(r.s, 1);
     const [a, b] = r.port.things();
@@ -228,7 +228,7 @@ describe("the chain and the crowd's bill", () => {
     expect(r.s.bars).toBe(4 + 4 + 6);
   });
 
-  it("Name Tags: each thing that runs in after another this turn is a guest, and the first is not", () => {
+  it("Funhouse Mirror: each thing that runs in after another this turn is a guest, and the first is not", () => {
     const specs = [{ nerve: 10, push: 3, fright: 9 }, { nerve: 10, push: 3, fright: 9 }, { nerve: 10, push: 5 }, { nerve: 10, push: 5 }];
     const r = room(specs, ["name_tags"]);
     applyCardEv(r.s, r.port, "loud", 1, null, r.ctx);
@@ -277,7 +277,7 @@ describe("the chain and the crowd's bill", () => {
   });
 
   // A3 r2 (judge-bold B21, judge-sameness 1.2): aimed, its floor and its number for each head in the cage, a Special
-  // Guest's heads among them, on its thing alone (before, every loose thing took half the push: Mosh Pit's act).
+  // Guest's heads among them, on its thing alone (before, every loose thing took half the push: Shake It Off's act).
   it("Peer Pressure frightens its thing by the heads in the cage, a guest counting its heads, on its floor", () => {
     const r = fakeRoom([{ nerve: 8, push: 4, fright: 8 }, { nerve: 40, push: 9 }, { nerve: 8, push: 4, fright: 2 }, { nerve: 20, push: 3 }], { inside: [1] });
     // Plus One makes the third a guest, and its scare and Loud run it in: the cage holds 1 + 2 heads.

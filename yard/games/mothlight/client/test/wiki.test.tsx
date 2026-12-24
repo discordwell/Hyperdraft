@@ -9,6 +9,7 @@ import { cardTextAt } from "../../../../packages/core/src/index.ts";
 import { cardKey } from "../../content/cards.ts";
 import { game } from "../../content/index.ts";
 import { wikiData } from "../../wiki/index.ts";
+import { plainFace } from "../phone/face.tsx";
 import { habitLine, upgradesOf } from "../table.tsx";
 import { cardFace, refusal, stopPage, thingPage } from "../wiki.tsx";
 
@@ -24,6 +25,12 @@ describe("the cards in the wiki", () => {
       else expect(upgradesOf(face!), d.name).toMatchObject([{ upgraded: true, cost: d.upgraded.keywords.includes("unplayable") ? null : d.upgraded.cost, text: cardTextAt(at, d, 1) }]);
     }
     expect(cardFace("no_such_card")).toBeNull();
+  });
+  // Regression (yardkit, 2026-12-23): a finger held on an offered card read its words and not what it becomes.
+  it("say what they become under a finger too, but not where that stands beside them", () => {
+    const face = cardFace(Object.values(game.content.cards).find((d) => d.type !== "junk")!.id as string)!;
+    expect(upgradesOf(plainFace(face, true))).toMatchObject([{ upgraded: true, text: upgradesOf(face)![0]!.text }]);
+    expect(upgradesOf(plainFace(face))).toBeNull();
   });
 });
 

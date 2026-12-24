@@ -26,6 +26,8 @@ test("leaving an inner anchor for its outer one opens the outer's tooltip again"
       for (const inner of document.querySelectorAll<HTMLElement>("[data-tip]")) {
         const outer = inner.parentElement?.closest<HTMLElement>("[data-tip]");
         if (outer == null || inner.getAttribute("data-tip") === "" || outer.getAttribute("data-tip") === "") continue;
+        // A card of a hand comes up large instead, and its words say themselves there (explain.spec.ts).
+        if (outer.closest('[data-zone="hand"]') !== null) continue;
         const ib = inner.getBoundingClientRect();
         const ix = ib.left + ib.width / 2;
         const iy = ib.top + ib.height / 2;

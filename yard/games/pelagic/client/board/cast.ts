@@ -183,7 +183,7 @@ function soreOf(look: readonly Dot[]): T.Mesh {
   return new T.Mesh(g, soreInk());
 }
 
-const NAMED: readonly string[] = ["lap", ...Array.from({ length: 8 }, (_, i) => [`elbow${i}`, `wrist${i}`, `root${i}`]).flat()];
+const NAMED: readonly string[] = ["lap", "lamp0", "lamp1", ...Array.from({ length: 6 }, (_, i) => `held${i}`), ...Array.from({ length: 8 }, (_, i) => [`elbow${i}`, `wrist${i}`, `root${i}`]).flat()];
 
 /** The last hunt's glass, for the next. */
 let left: Glass | null = null;

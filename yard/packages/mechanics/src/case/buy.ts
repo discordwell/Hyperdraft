@@ -3,9 +3,8 @@
 // yours does, each dearer than the last and only so many; in one that says `energy`, what energy you have left. It is the module's one act (core mechanic.ts Acts), `buy:<step>`.
 
 import type { EncSim, StepKey, StepState } from "@yard/core";
-import { dollars, inPurse, mechState, openSteps, paysGold, pointOf, stepSize, workStep } from "@yard/core";
-import { caseModule } from "./module.ts";
-import { ruleOf } from "./rooms/index.ts";
+import { dollars, inPurse, openSteps, paysGold, pointOf, stepSize, workStep } from "@yard/core";
+import { ruleOf, ruleState } from "./rooms/played.ts";
 import { roomOf } from "./rooms/rule.ts";
 import { countsFor, payThoseDue } from "./spend.ts";
 
@@ -78,6 +77,6 @@ export function buy(es: EncSim, payload: string): void {
   enc.turnState.placed = true;
   log.emit({ e: "placed", step: s.key, optional: false, n: s.placed - had, after: s.placed });
   workStep(es, s.key);
-  ruleOf(es)?.bought?.(es, mechState(es, caseModule), s.key);
+  ruleOf(es)?.bought?.(es, ruleState(es), s.key);
   payThoseDue(es, s.def.payroll, had, s.placed);
 }

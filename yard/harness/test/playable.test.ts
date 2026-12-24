@@ -10,7 +10,7 @@ import type { Carried } from "../../loops/carried.ts";
 import type { PageRun } from "../../loops/page-run.ts";
 import type { Touched } from "../../loops/touch-lines.ts";
 import type { FirstPages } from "../run/first-pages.ts";
-import { type Playable, playable, runsOf, typeFindings } from "../run/playable.ts";
+import { type Playable, type PlayableInput, playable, runsOf, typeFindings } from "../run/playable.ts";
 import type { Timed } from "../run/push.ts";
 import type { SiteBuilt } from "../run/site-copy.ts";
 
@@ -19,7 +19,7 @@ const timed = (over: Partial<Timed> = {}): Timed => ({ code: 0, out: "", err: ""
 const outOf = (args: readonly string[]): string => args[args.indexOf("--out") + 1]!;
 const json = (args: readonly string[], v: unknown, code = 0): Timed => (writeFileSync(outOf(args), JSON.stringify(v)), timed({ code }));
 
-type Part = "types" | "walk" | "carry" | "build" | "pages" | "run" | "touch" | "sound";
+type Part = "types" | "walk" | "carry" | "build" | "pages" | "run" | "touch" | "sound" | "hand";
 type Script = Partial<Record<Part, (args: readonly string[], nth: number) => Timed>>;
 
 let calls: string[] = [];
@@ -34,14 +34,15 @@ const good: Required<Script> = {
   run: (a) => json(a, { game: "stub", seed: 1, said: "a run played in a browser: won in 9 actions", finding: null, logged: [], notes: [] } satisfies PageRun),
   touch: (a) => json(a, { game: "stub", said: "3 of 3 cards used once", lines: [], seconds: 2, laps: {} } satisfies Touched),
   sound: () => timed({ out: "45 s of play: -18 LUFS" }),
+  hand: () => timed({ out: "hand stub: hands of 5, 10 cards, and 1 list (deck), looked at in 1728x934: 9 s\n  covered: hand of 10: the neighbours stand over a raised card\n  pictures: /tmp/sheet.jpg" }),
 };
 
 /** Asks the question of the stub with these parts' answers in place of the good ones. */
-function ask(script: Script, changed: readonly string[] = [], manifest = stub, sound = false): Promise<Playable> {
+function ask(script: Script, changed: readonly string[] = [], manifest = stub, asked: Pick<PlayableInput, "sound" | "hand"> = {}): Promise<Playable> {
   const nth = new Map<string, number>();
   return playable({
     cards: true,
-    sound,
+    ...asked,
     manifest,
     changed,
     commit: "abc",
@@ -70,9 +71,16 @@ describe("whether a game can be played through", () => {
   });
 
   it("says how the build sounds where asked, and holds nothing for it", async () => {
-    const told = async (script: Script) => (({ findings, machine, advice }) => ({ findings, machine, said: advice.map((a) => a.message) }))(await ask(script, [], stub, true));
+    const told = async (script: Script) => (({ findings, machine, advice }) => ({ findings, machine, said: advice.map((a) => a.message) }))(await ask(script, [], stub, { sound: true }));
     expect(await told({})).toEqual({ findings: [], machine: null, said: ["45 s of play: -18 LUFS"] });
     expect(await told({ sound: () => timed({ code: 1, err: "No place yet." }) })).toEqual({ findings: [], machine: null, said: ["how it sounds was not measured: No place yet."] });
+  });
+
+  it("says how the hand and the lists of cards behave where asked, without the way to the pictures, and holds nothing for it", async () => {
+    const p = await ask({}, [], stub, { hand: true });
+    expect(p).toMatchObject({ findings: [], machine: null, advice: [{ code: "hand", message: "covered: hand of 10: the neighbours stand over a raised card" }] });
+    expect(p.said).toContain("hands of 5, 10 cards");
+    expect(await ask({ hand: () => timed({ code: 1, err: "no page came up" }) }, [], stub, { hand: true })).toMatchObject({ findings: [], machine: null, advice: [{ message: "how its hand of cards behaves was not looked at: no page came up" }] });
   });
 
   it("is no for a run that crashes, with the run to walk again, walked again alone before it counts", async () => {

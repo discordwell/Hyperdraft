@@ -9,7 +9,7 @@
 //
 // The pen's glyphs (the door switch, the held door, the pot, the rattle, the lure, the calm, the riled) went with the pen
 // (beast-v0.5); the cage's are drawn here: the bars short, the turn's Loud, the Stick of Chalk, a power down, the two ends
-// of the turn (hold, burst) beside the door shut, a pick, Cornered, Spooked, Starstruck, a prize, a boss's call, a cell.
+// of the turn (hold, burst) beside the door shut, a pick, Cornered, Jumpy, Starstruck, a prize, a boss's call, a cell.
 //
 // Every ink is the skin's (skin.tsx `PALETTE`); nothing here is a literal colour (the colour lint).
 
@@ -114,7 +114,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // The cage's gate, open: where a thing goes whose Fright is full. It stands at the end of the Fright on its plate (2026-12-23; a target stood there).
   into: { svg: line("M3 21V3h12v18", 2.4) + solid("M4.2 4.2h9.6V21H4.2Z", PALETTE.deep) + line("M15 3.2l6.4 2.6v16L15 21M18.2 4.8v16.6M15 9.4l6.4 1.6M15 15.4l6.4 1", 1.7), title: "Breaks here, and runs into your cage" },
   exact: { svg: line(ellipse(12, 12, 9.5, 9.5), 2.3) + line("M6.8 12.1l3.6 3.6 7-7.4", 2.7), title: "Filled" },
-  // Stopped 1 short of its nerve (Cut to Black): the exact break's ring with a 1 still to go.
+  // Stopped 1 short of its nerve (Cliffhanger): the exact break's ring with a 1 still to go.
   oneShort: { svg: line(ellipse(12, 12, 9.5, 9.5), 2.3) + line("M5.8 12.4h4M12.8 9l2.6-1.9v10", 2.5), title: "One short" },
   // The calm (LN153): the jolt of panic settling into a flat line.
   calm: { svg: line("M2.5 10.5l2.6-4.4 2.6 8 2.4-5.4 1.8 1.8H21.5", 2.2) + line("M2.5 18.4h19", 1.4), title: "Calms the cage" },
@@ -148,8 +148,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   aimed: { svg: line("M1.8 12h9.4M7.4 7.8l4.2 4.2-4.2 4.2", 2.8) + line(ellipse(17.8, 12, 4.4, 4.4), 2.6), title: "Cards aimed at it" },
   // Cornered: backed into the corner of the room, its hits lifted.
   cornered: { svg: line("M3.4 3v17.6H21", 2.4) + inked(burst(6, 6.8, 3.2, 0, 13.4, 11), PALETTE.lemon, 1.4), title: "Hits harder" },
-  // Spooked: every Loud number lands on it twice.
-  spooked: { svg: line("M8.4 3.6v10.4M15.6 3.6v10.4", 2.8) + dot(8.4, 19, 1.8) + dot(15.6, 19, 1.8), title: "Spooked" },
+  // Jumpy: every Loud number lands on it twice.
+  spooked: { svg: line("M8.4 3.6v10.4M15.6 3.6v10.4", 2.8) + dot(8.4, 19, 1.8) + dot(15.6, 19, 1.8), title: "Jumpy" },
   // Starstruck: its next hit lands softer.
   starstruck: { svg: inked("M11 2.6l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6-5-2.9-5 2.9 1.2-5.6L3 8.4l5.6-.6Z", PALETTE.lemon, 1.4) + line("M19.4 15.4v5M16.9 17.9h5", 1.6), title: "Starstruck" },
   // A prize he gave it, which it holds instead of its move: a wrapped box in his ribbon.
@@ -207,7 +207,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   fight: { svg: grease(CROSS.a) + grease(CROSS.b), title: "Fight" },
   hard: { svg: grease(CROSS.a, 2.2) + grease(CROSS.b, 2.2) + `<path d="M12.6 2.4c5.4.2 9.2 4 9 9.4-.2 5.4-4.6 9.4-10 9.4-5.2 0-9-4-9-9.2 0-5.4 4.2-9.4 9.6-9.6" fill="none" stroke="${PALETTE.greaseRed}" stroke-width="2.2" stroke-linecap="round"/>`, title: "Hard fight" },
   unknown: { svg: grease(QUESTION, 2.8) + dot(12.4, 18, 1.7), title: "Unknown" },
-  stores: { svg: grease("M4.6 6.4h14.8v11.6H4.6ZM4.6 6.4l14.8 11.6M19.4 6.4L4.6 18", 2.2), title: "Stores" },
+  stores: { svg: grease("M3.4 3.8h17.2v16.4H3.4ZM9.1 3.8v16.4M14.9 3.8v16.4", 2) + grease("M5.4 8h1.8M11.1 8h1.8M16.8 8h1.8", 1.8), title: "Lockers" },
   rest: { svg: grease("M4 8.4h16M4 15.8h16M4 4.6v15.2M20 4.6v15.2", 2.2) + grease("M5.8 7.6V6h3.2M5.8 15V13.4h3.2", 1.6), title: "Rest" },
   page: { svg: grease("M3 6.2c3-1.2 6-1.2 9 1 3-2.2 6-2.2 9-1v12c-3-1.2-6-1.2-9 1-3-2.2-6-2.2-9-1ZM12 7.2v12", 2), title: "Read" },
   shop: { svg: grease("M4 4.4h16v15.2H4ZM8.2 8.2h7.6v6.6H8.2Z", 2.2) + grease("M12 10.4v8M9.8 16.2l2.2 2.4 2.2-2.4", 1.6), title: "Shop" },

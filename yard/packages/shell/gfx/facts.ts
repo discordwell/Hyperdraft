@@ -500,13 +500,25 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     }
     return false;
   };
+  /**
+   * Where a control is asked what answers there: five points of its box, and of one cut to a shape (`clip-path`) every
+   * point of a grid that lies in its shape, for beside it its box is its neighbour's to answer. One that answers at none
+   * is asked at the five. Regression (a lever's three wedges, 2026-12-23): they lie side by side, their boxes over each
+   * other, and each was told as covered by the next at points neither of them has.
+   */
+  const pointsOf = (el: Element, r: DOMRect): readonly (readonly [number, number])[] => {
+    if (getComputedStyle(el).clipPath === "none") return POINTS;
+    const grid = Array.from({ length: 81 }, (_, i) => [0.05 + 0.1125 * (i % 9), 0.05 + 0.1125 * Math.floor(i / 9)] as const);
+    const own = grid.filter(([fx, fy]) => document.elementsFromPoint(r.left + r.width * fx, r.top + r.height * fy).some((e) => el.contains(e)));
+    return own.length > 0 ? own : POINTS;
+  };
   const promptShown = [...document.querySelectorAll<HTMLElement>("[data-words=prompt]")].find((p) => p.checkVisibility({ visibilityProperty: true }));
   const controls = controlEls.map((el, i) => {
     const tag = el.tagName.toLowerCase();
     const r = el.getBoundingClientRect();
     const c = clipOf(r, el);
     const id = idOf(el, tag, i);
-    const probes = POINTS.map(([fx, fy]) => {
+    const probes = pointsOf(el, r).map(([fx, fy]) => {
       const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
       const own = hit !== null && (el.contains(hit) || hit.contains(el));
       return { at: [fx, fy] as const, by: own ? null : hitOf(hit, hit === null ? null : { id, el }), own };
@@ -581,8 +593,8 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     };
   });
 
-  // ---- Cards: every card drawn, its zone, and its left edge as a pending choice's check reads it.
-  const cards = [...document.querySelectorAll<HTMLElement>("[data-card-uid]")].map((el) => {
+  // ---- Cards: every card drawn, its zone, and its left edge as a pending choice's check reads it; none that is only set in its size for the next page (ui/card/FacesAhead.tsx).
+  const cards = [...document.querySelectorAll<HTMLElement>("[data-card-uid]:not([data-faces-ahead] *)")].map((el) => {
     const uid = Number(el.getAttribute("data-card-uid"));
     const r = el.getBoundingClientRect();
     const covered = `card:${uid}`;
@@ -653,7 +665,7 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
   });
 
   // ---- Text: every visible run, counted by where it stands.
-  const cardZ = [...document.querySelectorAll<HTMLElement>("[data-card-uid]")].map((el) => ({ el, z: Number(getComputedStyle(el).zIndex) || 0, r: el.getBoundingClientRect() }));
+  const cardZ = [...document.querySelectorAll<HTMLElement>("[data-card-uid]:not([data-faces-ahead] *)")].map((el) => ({ el, z: Number(getComputedStyle(el).zIndex) || 0, r: el.getBoundingClientRect() }));
   /** A word under a card drawn over its own card is not seen (a fanned hand). */
   const underLaterCard = (el: Element, r: DOMRect): boolean => {
     const card = el.closest("[data-card-uid]");

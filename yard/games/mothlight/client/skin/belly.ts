@@ -185,7 +185,7 @@ export function makeBelly(): Elsewhere {
   return {
     // No sky: what the water gives back is the wall's own dark, and a little cold light from the throat.
     skies: { zenith: "#0b0818", upper: "#161130", haze: "#1d2146", moon: "#7f9ee0", at: [-1.3, 1.6], size: 0.01, shine: 0.42, deep: "#05040d", swell: 0.05, stars: 0, band: 0, cloud: [2, 3], fog: 0.5, shore: [0, 1] },
-    root, back, gate,
+    root, back, gate, air: [7, 44],
     pass(way, half, lamp, time) {
       gate.visible = way > 0 && way < 2;
       const u = gate.material.uniforms;

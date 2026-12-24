@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import type { Deal, DealTable, GameClient, Send } from "../src/game.ts";
 import { storageKey } from "../src/game.ts";
 import { NewRun } from "../src/app/NewRun.tsx";
-import { memoryStore } from "../src/session/save.ts";
+import { NO_PAST, withRun } from "../src/session/past.ts";
+import { memoryStore, writePast } from "../src/session/save.ts";
 import { AgainButton, ChooseButton } from "../src/ui/Again.tsx";
 import { DealOffer, DealWall, OneDeal, PLAIN_DEALS, RunDeal, useFreshDeal } from "../src/ui/Deals.tsx";
 import { placeTip } from "../src/ui/Tip.tsx";
@@ -39,9 +40,14 @@ const dealt: GameClient<TinyShape> = {
   },
 };
 
-/** A page whose save keeps this book, on a player who started his last run on Hard. */
-const after = (deals: Book, game: GameClient<TinyShape> = dealt) => {
+/** A browser in which one run has ended. */
+const played = () => {
   const storage = memoryStore();
+  writePast(storage, tiny.ns, withRun(NO_PAST, { won: false, difficulty: "regular", at: null, where: null, by: null }).past);
+  return storage;
+};
+/** A page whose save keeps this book, on a player who started his last run on Hard. */
+const after = (deals: Book, game: GameClient<TinyShape> = dealt, storage = memoryStore()) => {
   testStore({ game, storage }).store.newRun("hard");
   const key = storageKey(tiny.ns, "save");
   const env = JSON.parse(storage.getItem(key)!) as { readonly profile: P };
@@ -87,14 +93,18 @@ describe("the new-run page of a game with deals", () => {
     for (const d of LIST) expect(markup).not.toContain(d.name);
   });
 
-  it("has one line in the wall's place for a game that gives one, until he has met a deal or is offered one", () => {
+  it("has one mark in the wall's place for a game that says what opens them, its words in its tooltip alone, once a run has ended here and until he has met a deal or is offered one", () => {
     const line = "Win on Hard for a deal.";
     const game: GameClient<TinyShape> = { ...dealt, views: { ...dealt.views, deals: { ...PLAIN_DEALS, words: { ...PLAIN_DEALS.words, closed: line } } } };
-    const markup = page(after(LOST, game));
-    expect(markup).toContain(line);
+    const first = page(after(LOST, game));
+    expect([first.includes(line), first.includes("data-deal-mark")]).toEqual([false, false]);
+    const markup = page(after(LOST, game, played()));
+    expect(tagsWith(markup, { "data-region": "deals-closed", role: "img" })).toHaveLength(1);
+    expect(markup).toContain(`${PLAIN_DEALS.words.wall}. ${line}"`);
+    expect(markup).not.toContain(`>${line}`);
     expect(markup).not.toContain("data-deal-mark");
     // Its room is kept on Regular, as the wall's is.
-    expect(page(testStore({ game, storage: memoryStore() }).store)).toMatch(/<span class="small" aria-hidden="true" style="visibility:hidden">Win on Hard for a deal\./);
+    expect(page(testStore({ game, storage: played() }).store)).toMatch(/<span aria-hidden="true" style="[^"]*visibility:hidden">/);
     const won = page(after(WON, game));
     expect(won).not.toContain(line);
     expect(laid(won)).toHaveLength(3);

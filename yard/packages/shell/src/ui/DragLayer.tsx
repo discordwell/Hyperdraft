@@ -9,8 +9,9 @@ import { useStore } from "../app/context.tsx";
 import type { CardFace, Rect } from "../game.ts";
 import { levelOf } from "../stage/level.ts";
 import { Card } from "./card/Card.tsx";
-import type { DragBack, DragState, DragStore } from "./drag.ts";
-import { drags, refit } from "./drag.ts";
+import { TURNED } from "./card/flat.ts";
+import type { DragBack, DragState, DragStore, HeldSize } from "./drag.ts";
+import { drags, drawnAt } from "./drag.ts";
 
 /**
  * Where the dragged card's top stands: at the pointer as it was lifted, and never over the page's top, where its name is.
@@ -42,13 +43,16 @@ const homeward = (from: DragBack, to: Rect): CSSProperties =>
  * much of it is left (0 where the page already draws what it is about to become). `foot`: how low its foot may come where
  * it is held (`ghostTop`), over the plate of what it is aimed at; null where it is aimed at nothing.
  */
-export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => { readonly w: number; readonly h: number; readonly above?: number } | null; readonly store?: DragStore; readonly draw?: (face: CardFace, w: number, h: number) => ReactNode; readonly brief?: boolean; readonly clear?: (over: string | null) => boolean | number; readonly foot?: (held: DragState) => number | null }) {
+export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | null; readonly sizeAt?: (held: DragState) => HeldSize | null; readonly store?: DragStore; readonly draw?: (face: CardFace, w: number, h: number) => ReactNode; readonly brief?: boolean; readonly clear?: (over: string | null) => boolean | number; readonly foot?: (held: DragState) => number | null }) {
   const store = props.store ?? drags;
   const draw = props.draw ?? ((face, w, h) => <Card face={face} w={w} h={h} kindWord={false} brief={props.brief} />);
   const held = useSyncExternalStore(store.subscribe, store.get, store.get);
-  const size = held === null ? null : (props.sizeAt?.(held) ?? null);
-  const fit = held === null || size === null ? held : refit(held, size, held);
-  const s = fit === null || size?.above === undefined ? fit : { ...fit, grab: { x: size.w / 2, y: size.h + size.above } };
+  const { sizeAt } = props;
+  useLayoutEffect(() => {
+    store.sizeAt = sizeAt ?? null;
+    return () => void (store.sizeAt = null);
+  }, [store, sizeAt]);
+  const s = held === null ? null : drawnAt(held, sizeAt?.(held) ?? null);
   const back = useSyncExternalStore(store.subscribe, store.getBack, store.getBack);
   const face = s === null ? null : props.faceOf(s.uid);
   const backFace = back === null ? null : props.faceOf(back.uid);
@@ -68,7 +72,7 @@ export function DragLayer(props: { readonly faceOf: (uid: number) => CardFace | 
   return (
     <>
       {s !== null && face !== null && (
-        <div ref={ghost} data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top, zIndex: "var(--z-flight)", pointerEvents: "none", transform: `rotate(${-TILT}deg)`, ...OWN_LAYER, animation: "yard-lifts var(--t-fast) ease-out", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
+        <div ref={ghost} {...TURNED} data-drag-ghost={s.uid} data-drag-over={s.over ?? undefined} aria-hidden="true" style={{ position: "absolute", left: s.x - s.grab.x, top, zIndex: "var(--z-flight)", pointerEvents: "none", transform: `rotate(${-TILT}deg)`, ...OWN_LAYER, animation: "yard-lifts var(--t-fast) ease-out", opacity: clear === true ? 0.45 : clear === false ? 1 : clear, transition: "opacity .12s" }}>
           {draw(face, s.w, s.h)}
         </div>
       )}

@@ -16,7 +16,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Map",
       "mark": "changed",
-      "why": "The chart of the line, pinned up in the cab (synthesis 6.1): the Devil's own railroad chart of the act's country, with the stoker's soot marks on it. Every affordance of the reference's map is kept: the whole act shown and scrolled; every stop's kind before choosing, by the railroad's sign and a key of plain words (Fight, Hard fight, Pick-up, Unknown, Find, Water, Shop, Boss); the boss drawn at the end of the line; drawing on it, in coal; opened from any screen. Changed: the line splits at switches and every line meets at two junctions (rows 6 and 10), where the act's story plays; a row of water towers stands before the boss; a fight shows where its trouble comes from (Ahead, Alongside, Aboard); a Pick-up stop is a kind of its own. The way taken is blacked with soot, and a switch passed shows its red disc on the line not taken. The train goes forward only."
+      "why": "The chart of the line, pinned up in the cab (synthesis 6.1): the Devil's own railroad chart of the act's country, with the stoker's soot marks on it. Every affordance of the reference's map is kept: the whole act shown and scrolled; every stop's kind before choosing, by the railroad's sign and a key of plain words (Fight, Hard fight, Pick-up, Unknown, Find, Station, Shop, Boss); the boss drawn at the end of the line; drawing on it, in coal; opened from any screen. Changed: the line splits at switches and every line meets at two junctions (rows 6 and 10), where the act's story plays; a row of water towers stands before the boss; a fight shows where its trouble comes from (Ahead, Alongside, Aboard); a Pick-up stop is a kind of its own. The way taken is blacked with soot, and a switch passed shows its red disc on the line not taken. The train goes forward only."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -46,7 +46,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Rest site",
       "mark": "changed",
-      "why": "A Water stop on the chart, taken at a walk: Daisy gets a long drink and her breath back, or Clinker spends the stretch on one car and it runs better, one or the other. The upgrade shows the card before and after, side by side, and can be cancelled. A row of water towers stands before every boss. No Lift, Toke, Dig or Recall: no fitting grants them."
+      "why": "A Cowtrain station on the chart: a platform with its board, its bench and a timetable that is wrong. Daisy gets a long drink and her breath back, or Clinker spends the stretch on one car and it runs better, one or the other. The upgrade shows the card before and after, side by side, and can be cancelled. A station stands before every boss. No Lift, Toke, Dig or Recall: no fitting grants them."
     },
     {
       "table": "yard/harness/reference/parity.json",

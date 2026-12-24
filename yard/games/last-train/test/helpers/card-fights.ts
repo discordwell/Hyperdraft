@@ -12,6 +12,7 @@ import type { Game, GameState } from "../../../../packages/core/src/index.ts";
 import type { CardKey, FittingKey } from "../../content/keys.ts";
 import type { FoeRows } from "../../content/foes/rows.ts";
 import { hit, move } from "../../content/foes/rows.ts";
+import { ashIn as panIn } from "../../mechanics/ash/pan.ts";
 import type { TrainState } from "../../mechanics/types.ts";
 import { endsAsSaid, playsAsSaid } from "./ahead.ts";
 import type { Stood } from "./own-cards.ts";
@@ -41,6 +42,8 @@ export type Ride = {
   readonly heat?: number;
   readonly block?: number;
   readonly drag?: number;
+  /** The Cinders in the ash pan. */
+  readonly pan?: number;
   /** The turn ends a carriage alight has left, and the cows aboard one, by its number. */
   readonly alight?: Readonly<Record<number, number>>;
   readonly cows?: Readonly<Record<number, number>>;
@@ -62,6 +65,7 @@ export function ride(o: Ride): Fight {
       t.flatcars = o.flatcars ?? 8;
       t.heat = o.heat ?? 0;
       t.drag = o.drag ?? 0;
+      panIn(es)!.pan = o.pan ?? 0;
       es.enc.player.block = o.block ?? 0;
       for (const [n, ends] of Object.entries(o.alight ?? {})) t.alight[String(f.cars[Number(n) - 1])] = ends;
       for (const [n, cows] of Object.entries(o.cows ?? {})) t.cows[String(f.cars[Number(n) - 1])] = cows;
@@ -74,13 +78,13 @@ export function ride(o: Ride): Fight {
 }
 
 /** What there is to see of a fight after something: against `before`, the health each foe lost, in their order (`each`) and in all (`dealt`), and Daisy's. */
-export type Seen = { readonly dealt: number; readonly each: readonly number[]; readonly lost: number; readonly block: number; readonly energy: number; readonly heat: number; readonly cards: number; readonly cinders: number; readonly owed: number };
+export type Seen = { readonly dealt: number; readonly each: readonly number[]; readonly lost: number; readonly block: number; readonly energy: number; readonly heat: number; readonly cards: number; readonly cinders: number; readonly pan: number };
 
 function seenIn(game: Game, before: GameState, after: GameState): Seen {
   const [was, now] = [read(before, game).enc, read(after, game).enc];
   const each = was.enemies.map((e) => e.hp - (now.enemies.find((x) => x.uid === e.uid)?.hp ?? 0));
   const cinders = now.piles.hand.filter((h) => read(after, game).run.deck[h.uid] === undefined || (read(after, game).run.deck[h.uid]!.card as string) === "cinder").length;
-  const ash = ashIn(after, game) as { readonly owed?: number; readonly thrown?: number } | null;
+  const ash = ashIn(after, game) as { readonly pan?: number } | null;
   return {
     dealt: each.reduce((a, b) => a + b, 0),
     each,
@@ -90,7 +94,7 @@ function seenIn(game: Game, before: GameState, after: GameState): Seen {
     heat: trainIn(after, game).heat,
     cards: now.piles.hand.length,
     cinders,
-    owed: (ash?.owed ?? 0) + (ash?.thrown ?? 0) + trainIn(after, game).turn.thrown,
+    pan: ash?.pan ?? 0,
   };
 }
 

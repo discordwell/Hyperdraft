@@ -240,10 +240,10 @@ describe("each end's offer is what its press does", () => {
     expect(lock.line).not.toContain("every bar");
   });
 
-  // Regression (A3 r2, the verifier): the line's reason was read from The Old Padlock alone. With Measure Twice played
-  // under the Padlock the door left every bar it did not need, and the line said the Padlock left half; with Folding
-  // Chairs it said the cell took only the bars it needed, of bars the trophy put up as the door shut.
-  it("gives the rules' reason for the bars a shut leaves: Measure Twice under The Old Padlock, and Folding Chairs", () => {
+  // Regression (A3 r2, the verifier): the line's reason was read from The Old Padlock alone. With No Bar Wasted played
+  // under the Padlock the door left every bar it did not need, and the line said the Padlock left half; with Folding Fence
+  // it said the cell took only the bars it needed, of bars the trophy put up as the door shut.
+  it("gives the rules' reason for the bars a shut leaves: No Bar Wasted under The Old Padlock, and Folding Fence", () => {
     const shut = (s0: BeastState, spare = 0) => {
       const s = cloneState(s0);
       cageOf(s).bars = engine.observe(s).turn!.cage.push + spare;
@@ -253,7 +253,7 @@ describe("each end's offer is what its press does", () => {
       const cut = mechOf(a.log, CAGE, "cut").reduce((n, e) => n + (e as { n: number }).n, 0);
       return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, spare: turn.cage.bars - turn.cage.push, line: endLine(press, turn.cage) };
     };
-    // Measure Twice played under the Padlock, 8 bars to spare: every one stays, and the line says the cell took only what
+    // No Bar Wasted played under the Padlock, 8 bars to spare: every one stays, and the line says the cell took only what
     // it needed.
     const m0 = fightOf("chairs", [...STARTER, "measure"], ["surprise", "surprise", "hello", "put_up_bars", "measure"], 4, "regular", ["padlock"]);
     let m = act(m0, playKey(m0, "surprise", thing(m0, "chair", 0))).state;
@@ -266,7 +266,7 @@ describe("each end's offer is what its press does", () => {
     expect(measured).toMatchObject({ said: measured.spare, stood: measured.spare });
     expect(measured.line).toContain(`The cell takes only the bars it needs, so ${measured.spare} bars stay up`);
     expect(measured.line).not.toContain("Old Padlock");
-    // Folding Chairs: the cell takes every bar, and two go up for each of the two heads it shuts on.
+    // Folding Fence: the cell takes every bar, and two go up for each of the two heads it shuts on.
     const chairs = shut(twoChairs(["folding_chairs"]));
     expect(chairs).toMatchObject({ said: 4, stood: 4 });
     expect(chairs.line).toContain("The cell takes every bar, and 4 bars go up as the door shuts, so 4 bars stay up");
@@ -377,12 +377,12 @@ describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)
     const looks = act(f.s as BeastState, `play:${f.hand[0]}:e${f.things[0]}` as ActionKey);
     const away = act(looks.state, `play:${f.hand[1]}` as ActionKey);
     expect([looks, away].map((a) => events(a.log).flatMap((e) => (e.e === "intent" ? [e.hesitate] : [])))).toEqual([[true], [false]]);
-    for (const a of [looks, away]) expect(engine.undoable({ t: "play" } as never, a.log)).toBe(true);
+    for (const a of [looks, away]) expect(engine.undoable({ t: "play" } as never, a.log, f.s as BeastState)).toBe(true);
     const shown = [{ block: "play", label: "", children: [{ e: "intent", actor: 1, action: "x", hesitate: false }] }] as unknown as Log<BeastEvent>;
-    expect(engine.undoable({ t: "play" } as never, shown), "a new move shown").toBe(false);
+    expect(engine.undoable({ t: "play" } as never, shown, f.s as BeastState), "a new move shown").toBe(false);
     // What SCP-096 does at a look was in the card's preview.
     const crying = foeFight(["scp_096"], ["surprise"]);
-    expect(engine.undoable({ t: "play" } as never, act(crying.s as BeastState, `play:${crying.hand[0]}:e${crying.things[0]}` as ActionKey).log)).toBe(true);
+    expect(engine.undoable({ t: "play" } as never, act(crying.s as BeastState, `play:${crying.hand[0]}:e${crying.things[0]}` as ActionKey).log, crying.s as BeastState)).toBe(true);
   });
 
   // The number was a thing's place among all that came in, so the two moths were Hall Moth 2 and Hall Moth 3.

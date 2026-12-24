@@ -26,8 +26,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "gulp-order", q: "Several strikers gulp and there is not food for all. Who gets it?", a: "The one you sent first. Strikers gulp in the order you sent them, after everything told to eat has eaten." },
   ],
   "t:eat": [
-    { id: "eat-and-guard", q: "Can a follower eat and guard in the same round?", a: "No. Eating taps it, and a tapped follower cannot guard.", also: ["Can I eat and then block?"] },
-    { id: "eat-empty", q: "What if there is no food when my follower goes to eat?", a: "You cannot put one to eat while the fall is empty. One whose turn comes when the food has run out eats nothing, and is tapped all the same.", also: ["Does eating nothing tap it?"] },
+    { id: "eat-and-guard", q: "Can a follower eat and guard in the same round?", a: "No. Eating tires it, and a tired follower cannot guard.", also: ["Can I eat and then block?"] },
+    { id: "eat-empty", q: "What if there is no food when my follower goes to eat?", a: "You cannot put one to eat while the fall is empty. One whose turn comes when the food has run out eats nothing, and is tired all the same.", also: ["Does eating nothing tire it?"] },
     { id: "eat-before-strikes", q: "Can a follower eat what my strikers leave when they sink?", a: "No, not in the same turn. Everything told to eat has eaten before the first strike lands." },
   ],
   "t:vent": [
@@ -51,19 +51,19 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "growth-back", q: "Does a follower that comes back keep what it had grown?", a: "No, unless its card says so. It joins with the body printed on it.", also: ["Does it keep its size when I replay it?"] },
   ],
   "t:floor": [
-    { id: "seventh", q: "What happens when a seventh follower joins?", a: "It joins and does what it does. Then your smallest follower sinks to make room. Of two as small, a fry goes first.", also: ["Can I play a follower on a full floor?", "What if my floor is full?"] },
+    { id: "seventh", q: "What happens when a seventh follower joins?", a: "It joins and does what it does. Then one sinks to make room: a ghost or a fry that has not grown, or else your smallest.", also: ["Can I play a follower on a full floor?", "What if my floor is full?"] },
     { id: "room-food", q: "Does a follower that sinks to make room leave food?", a: "Yes. It sank like any other, so it leaves food, and everything that waits for a sinking hears it." },
   ],
   // ---- strikes and guards
   "t:strike": [
-    { id: "strike-and-guard", q: "Can a follower strike and guard in the same round?", a: "No. Striking taps it, unless a card says it can still guard.", also: ["Can my attackers block?"] },
+    { id: "strike-and-guard", q: "Can a follower strike and guard in the same round?", a: "No. Striking tires it, unless a card says it can still guard.", also: ["Can my attackers block?"] },
     { id: "strike-kin", q: "Can I send a striker at a kin?", a: "No. Your strikers all go for the hunter. A kin is hit when it blocks a striker, when it strikes a guard, or by a card.", also: ["Can I attack the minions?", "Can I choose what my follower attacks?"] },
-    { id: "strikes-now-again", q: "Can a follower that struck now still strike as the turn ends?", a: "Yes. A strike in the middle of your turn does not tap it, so it can strike or guard as the turn ends." },
+    { id: "strikes-now-again", q: "Can a follower that struck now still strike as the turn ends?", a: "Yes. A strike in the middle of your turn does not tire it, so it can strike or guard as the turn ends." },
     { id: "damage-stays", q: "Does damage stay on my followers?", a: "No. What they lived through is gone as your next turn starts.", also: ["Do my followers heal?", "Does damage wear off?"] },
   ],
   "t:block": [
     { id: "who-blocks", q: "Which of my strikers will a kin block?", a: "The biggest it sinks and outlives. If there is none, one it outlives, and if there is none, one it takes with it.", also: ["How do kin choose what to block?"] },
-    { id: "kin-strike-block", q: "Can a kin that strikes this round still block?", a: "It can block in your turn and strike after it. Its strike then taps it, so in your next turn it cannot block.", also: ["When can a kin block?"] },
+    { id: "kin-strike-block", q: "Can a kin that strikes this round still block?", a: "It can block in your turn and strike after it. Its strike then tires it, so in your next turn it cannot block.", also: ["When can a kin block?"] },
     { id: "block-twice", q: "Can a kin block more than once in a turn?", a: "No. A kin that blocked a strike made in the middle of your turn does not block again when the turn ends." },
   ],
   "t:guard": [
@@ -91,8 +91,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "rise-twice", q: "Can a follower rise again in the same turn?", a: "Not by its own Rise. Laying Dim Water lets any follower rise, even one that has.", also: ["Can I cast a free follower again and again?"] },
   ],
   "t:act": [
-    { id: "act-and-strike", q: "Can a follower Act and strike in the same turn?", a: "No. Its Act taps it, and a tapped follower does not strike." },
-    { id: "act-twice", q: "Can it Act more than once a turn?", a: "No. It Acts once, and is tapped by it." },
+    { id: "act-and-strike", q: "Can a follower Act and strike in the same turn?", a: "No. Its Act tires it, and a tired follower does not strike." },
+    { id: "act-twice", q: "Can it Act more than once a turn?", a: "No. It Acts once, and that tires it." },
     { id: "act-new", q: "Can a follower Act on the turn it joins?", a: "No, unless it is Quick. A new follower Acts from your next turn on.", also: ["Can I use its ability right away?"] },
   ],
   "t:young": [
@@ -132,11 +132,11 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "hunt-eat-dropped", q: "If I drop food after the foes have shown their moves, will they eat it?", a: "Only a foe that shows an Eat eats this round. The rest do what they showed.", also: ["Will dropping food make the enemy eat?"] },
   ],
   "t:strike-intent": [{ id: "strike-many", q: "The hunter shows two strikes. Does one guard stop both?", a: "No. Each strike comes by itself, and a guard stands before one of them.", also: ["Can one guard take two strikes?"] }],
-  "t:beckon": [{ id: "beckon-guarded", q: "How do I keep a Beckon from taking my smallest follower?", a: "Have it strike or eat, for then it is tapped, or have a smaller follower stand on your floor, such as a fry. The strike pulls the smallest of those not tapped." }],
+  "t:beckon": [{ id: "beckon-guarded", q: "How do I keep a Beckon from taking my smallest follower?", a: "Have it strike or eat, for then it is tired, or have a smaller follower stand on your floor, such as a fry. The strike pulls the smallest of those not tired." }],
   "t:stages": [
     { id: "first-turn-safe", q: "Can anything hurt me on turn 1?", a: "No. The hunter circles: it Grows 1, and nothing strikes and nothing eats.", also: ["Does the hunter attack on the first turn?"] },
-    { id: "frenzy-end", q: "Does the frenzy ever stop?", a: "No. From the turn on its plate the hunter strikes harder every turn until one of you is gone." },
-    { id: "frenzy-when", q: "Do all hunters frenzy on the same turn?", a: "No. Each has a turn of its own for it, and its plate shows which.", also: ["When does the frenzy start?"] },
+    { id: "frenzy-end", q: "Does the frenzy ever stop?", a: "No. Once the beads under its health are full it strikes harder every turn, until one of you is gone." },
+    { id: "frenzy-when", q: "Do all hunters frenzy on the same turn?", a: "No. Each has a turn of its own for it. The beads under its health show which: one bead is one turn.", also: ["When does the frenzy start?"] },
   ],
   // ---- cards
   "t:source": [

@@ -76,9 +76,20 @@ export function answers(e: Event): void {
     }, 0);
 }
 
+/** What a player does next begins with one of these. */
+const NEXT = ["pointerdown", "keydown"] as const;
+
 /** Answers whatever is refused on the page, but what has a No of its own and has said it already (shop.tsx). With motion off the shell says why and nothing moves. */
 export function useCarriedBack(): void {
   const store = useStore();
+  // What was said of one move goes with the next, as what is said over the water does (board/live.ts `say`); the press that is refused itself says its own after this.
+  useEffect(() => {
+    const gone = (): void => refusals.clear();
+    for (const e of NEXT) window.addEventListener(e, gone, true);
+    return () => {
+      for (const e of NEXT) window.removeEventListener(e, gone, true);
+    };
+  }, []);
   useEffect(() => {
     const still = (): boolean => levelOf(store.getSnapshot().shell.settings.motion) === "off";
     const refuses = (e: Event): void => {

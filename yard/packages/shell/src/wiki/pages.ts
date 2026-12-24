@@ -10,7 +10,7 @@
 // falls has its page once it has stood in front of the player (`foesStood`), and nothing says there is one before that.
 
 import type { AskFile, AskPage, CompiledTerms, GameTerms } from "../../../wiki/src/registry.ts";
-import { pageOf, pagesAt } from "../../../wiki/src/registry.ts";
+import { ownPage, pageOf, pagesAt } from "../../../wiki/src/registry.ts";
 import type { CardFace } from "../game.ts";
 import { askFile } from "./ask.ts";
 import { compiledTerms, termNamed, termPage } from "./terms.ts";
@@ -31,7 +31,7 @@ export const onHard = (line: string): string => line.replace(/^(Health) .+?, (.+
 /** The pages the panel can draw from the game's terms alone (no wiki file beside the page, or not here yet): one per term, and the game's own. */
 export function termPages(terms: GameTerms): AskPage[] {
   // One that tells of a later act waits for the file, which knows how far a run has come.
-  const own = (terms.pages ?? []).filter((p) => (p.act ?? 1) === 1).map((p): AskPage => ({ id: `u:${p.id}`, kind: "rule", title: p.title, text: p.text, links: [], asks: p.asks }));
+  const own = (terms.pages ?? []).filter((p) => (p.act ?? 1) === 1).map((p): AskPage => ({ id: ownPage(p), kind: "rule", title: p.title, text: p.text, links: [], asks: p.asks }));
   return [...terms.terms.map((t) => ({
     id: `t:${t.id}`,
     kind: "term" as const,
@@ -76,6 +76,9 @@ export function foesStood(ids: readonly string[]): void {
   stood = new Set([...stood, ...fresh]);
   emit();
 }
+
+/** The foes that have stood in front of the player, as pages. */
+export const stoodNow = (): ReadonlySet<string> => stood;
 
 /** A run has come to this act: its pages open, and those of the acts before it. */
 export function reachAct(act: number): void {
