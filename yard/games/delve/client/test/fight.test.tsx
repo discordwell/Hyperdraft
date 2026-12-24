@@ -30,7 +30,7 @@ import { figureAspect, look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Shape, Spot } from "../shape.tsx";
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
-import { HEAD_U_LEAST, TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H } from "../phone/fight.tsx";
+import { HEAD_U_LEAST, TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H, TOLD_NAME_H, phoneFightLayout } from "../phone/fight.tsx";
 import { WALL } from "../frame/room.ts";
 import { pinnedOf } from "../skin.tsx";
 import { COURSE_SPAN, HAND_NAMED, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, metByWalls, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, weightOf, HAND_LEAST } from "../table.tsx";
@@ -646,6 +646,25 @@ describe("what waits past the light", () => {
       expect(a! - h).toBeGreaterThanOrEqual(0);
     });
 
+  // Regression (a phone's pages looked through, 2026-12-24): of three who wait at 667 by 331 the chips lay on each other, a
+  // name on the second; and with Names on, two of them did. As asked the same day: more than two stand under each other in
+  // one line each, the soonest on top, and two with Names on take two lines each.
+  it("keeps those who wait clear of each other on every phone: three in one line each, the soonest on top; two with their symbols' names", () => {
+    for (const [w, h] of PHONE_GRID) {
+      const of = (told: number, names: boolean) => phoneFightLayout({ size: { w, h } }, [1], told, 12, 12, { foes: [wolf], told: Array(told).fill(wolf), lined: Array(told).fill(true), soon: [Infinity, 1, Infinity].slice(0, told) }, 0, 1, names), at = (told: number, names: boolean) => of(told, names).told.map((f) => f.intent);
+      for (const names of [false, true]) {
+        const three = at(3, names), order = [three[1]!, three[0]!, three[2]!];
+        expect(new Set(three.map((c) => c.x)).size, `${w}x${h}`).toBe(1);
+        expect(order[0]!.y, `${w}x${h}`).toBeGreaterThanOrEqual(PHONE_TOLD_H);
+        for (let i = 1; i < 3; i++) expect(order[i]!.y - order[i - 1]!.y, `${w}x${h}`).toBeGreaterThanOrEqual(PHONE_TOLD_H);
+      }
+      const [low, high] = at(2, true).map((c) => c.y).sort((x, y) => y - x), tall = PHONE_TOLD_H + (of(2, true).phone.toldSlim ? 0 : TOLD_NAME_H);
+      expect(of(2, true).phone.toldSlim, `${w}x${h}`).toBe(h < 331);
+      expect(high! - tall, `${w}x${h}`).toBeGreaterThanOrEqual(0);
+      expect(low! - high!, `${w}x${h}`).toBeGreaterThanOrEqual(tall);
+    }
+  });
+
   // T7 r3 fixer, 2026-12-09 (looker-first-timer F6): Wolves at the Fold's wave came in at the first Work's end with
   // nothing on the screen to say so, beside a wolf the dig had told.
   it("holds the foes of a wave the fight's tell says come in at this turn's end", () => {
@@ -1114,7 +1133,7 @@ describe("a drop and a key", () => {
     const none = { widths: { 1: 1 }, moves: {}, spots: { 1: [0, 1, 2].map((at) => ({ why: `block ${at + 1} is frozen` })) } } as unknown as CourseTurn;
     let turn = turnOf() as CourseTurn;
     const drop = dropper(() => turn, (k) => acted.push(k), (why, at) => said.push([why, at]));
-    const held = (over: string | null) => ({ uid: 1, over, x: 10, grab: { x: 10 }, w: 100 });
+    const held = (over: string | null) => ({ uid: 1, over });
     expect(drop(held("block:1"))).toBe("taken");
     expect(drop(held("block:2"))).toBe("taken");
     expect(acted).toEqual([KEY.lay(1, 1), KEY.lay(1, 3)]);
