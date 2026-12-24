@@ -9,6 +9,8 @@ import client from "../index.tsx";
 import { HERS_AT } from "../road/home.ts";
 import type { Mood } from "../skin/light.ts";
 import { PAGE } from "../skin/light.ts";
+import { HORIZON } from "../skin/night.ts";
+import { seenFrom } from "../skin/scenes/end.ts";
 import { along, gone } from "../skin/scenes/end-air.ts";
 
 beforeAll(() => {
@@ -49,4 +51,16 @@ it("brings the ferry in out of the far dark, never back, and has her close by an
   expect(Math.abs(x) * 5 / (5 - near)).toBeLessThan(4.63 / 2);
   // An hour on she lies there still.
   expect(gone(3600) - gone(12)).toBeLessThan(2);
+});
+
+// Regression (a film of the phone, 2026-12-24): the water went up with Pip's feet, on a phone past the eye itself, so for a
+// second the near end of the sea stood in the middle of the picture with nothing under it.
+it.each([["desk", 0.5, -0.484], ["phone", 0.39, -0.436], ["opened on a phone", 0.39, 0.54]] as const)("has the sea go down from the eye as it draws back, and fill the picture to its foot: %s", (_, free, water) => {
+  const seen = Array.from({ length: 80 }, (_, i) => seenFrom({ ms: i * 50, free, water }));
+  expect(seen[0]!.eye).toBe(HORIZON);
+  seen.forEach(({ eye, ground }, i) => {
+    // The sea begins 0.6 before the eye, the glass is 5 from it and its foot at -2.5.
+    expect(eye - ((eye - ground) / 0.6) * 5).toBeLessThan(-2.5);
+    if (i > 0) expect(eye - ground).toBeGreaterThanOrEqual(seen[i - 1]!.eye - seen[i - 1]!.ground);
+  });
 });

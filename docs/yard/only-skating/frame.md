@@ -60,7 +60,8 @@ RIDE ON, Skip, Leave, Walk on, Close, DROP IN AGAIN. One place to look, and the 
 
 **Things and signs** (the owner, 2026-12-23: icons of one make). What she owns is the thing itself, a picture of a model (`client/skin/kerbshots.ts`): nuts, board,
 her book for the map, a scrap with a question painted on it for the rules, the radio. The two piles by her energy are stacks of
-her cards, the count on the top one's strip (`client/pile.tsx`). Whatever stands for a rule, with a number beside it, is a sign: one flat cut shape,
+her cards, the count on the top one's strip (`client/pile.tsx`). They open as the deck does, by a press or by A and S, all three in the list
+the upgrades are read in (`client/card-drawers.tsx`); the one she draws from lies by kind and name there, for nobody knows its order. Whatever stands for a rule, with a number beside it, is a sign: one flat cut shape,
 no outline (`client/glyphs.tsx`). In one row stands one of the two makes.
 
 **Debts** crack the small board that is the deck's sign. `debtBoard` draws those cracks already, on a second board beside
@@ -285,6 +286,8 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
 
 **Otherwise than drawn,** each because the page asked for it:
 
+- A finger slid along the hand brings up each card it reaches, as the mouse does, and takes the one that is up only out of the row by its top. A card
+  brought up by its number opens away from the one the mouse rests on, which stays where it is (`hand-row.ts` `madeWayPast`).
 - A card's words are as large as leave it its picture, 20 px down to 14 (`hand-face.tsx`), and one that had to go under 16 grows under the
   pointer. A term is as large as the words round it: in small capitals it stood at 12. The signs on the picture stand only on a card that lays
   more than one trick. A card of two kinds is cut half and half.

@@ -262,6 +262,8 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
     opener.current = document.activeElement as HTMLElement | null;
   }, []);
   useEffect(() => () => focusQuietly(opener.current), []);
+  // As wide as what is in it asks for once that is here, where it comes behind the title.
+  useComingPart(store.game.views.part ?? null);
   const { views } = store.game;
   const [Own, Shells] = props.name === SETTINGS_DRAWER ? [views.settings, Settings] : props.name === CREDITS_DRAWER ? [views.credits, Credits] : [];
   if (Own !== undefined) return <Own box={props.box} model={snap.model} send={send} />;
@@ -269,7 +271,7 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
   const V = store.game.views.drawers[props.name];
   if (V === undefined) return null;
   return (
-    <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name} wide={store.game.views.wide?.includes(props.name) === true}>
+    <Drawer title={(store.game.words.drawers[props.name] ?? props.name).toUpperCase()} kind={props.name} wide={store.game.views.wide?.includes(props.name) === true} width={store.game.views.drawerRoom?.(props.name, snap.model, props.box) ?? null}>
       <V box={props.box} model={snap.model} send={send} />
     </Drawer>
   );

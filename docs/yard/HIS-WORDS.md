@@ -55,6 +55,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
 - "Too many words. I want the combat to be visual." (12-04) "Having a lot of text becomes annoying when you've played the game a bit, you have an
   idea of how most things work; an icon with numbers is all you need. Generally, icons + damage numbers + hover explanation + wiki is good". That
   one learns what a creature does only by pointing at it "is fine because it's expected for new players". (12-23)
+- "Every game should have a wiki button and help", next to the menu, the same in all: how to play, lists of cards and events, a search. "If it provides
+  gameplay hints I think that's actually good." (12-24)
 - Of the hand, in all games, one card raised over its neighbours; and "there are a few games where seeing the list of cards (e.g. when to
   upgrade) just doesn't work very well". (12-23) What both do instead: [BAR.md](BAR.md), **hand**, **pointing** and **card-list**.
 - Borrow a mechanic if the game teaches it: "just give me a refresher on how they work before playing the game". (12-22) Of the battleship's six

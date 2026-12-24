@@ -76,18 +76,28 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     return true;
   }
   if (e.key === "Escape") {
+    // The one that shuts a layer over the page is spent on it: the page under it has an Escape of its own (ui/TakeOut.tsx).
+    if (now.shell.drawer !== null || now.shell.intro) e.preventDefault();
     store.cancel();
     return true;
   }
-  if (pageTakenBy(store) !== null) return false;
+  const taken = pageTakenBy(store);
   // §6.10: during a replay the player did not start, keys only skip: a letter, a number or Enter, whatever it does in the
   // player's own turn, hurries it as a press does. Regression (2026-12-23): only Space and Escape did.
   if (store.interceptsInput()) {
-    if (e.ctrlKey || e.metaKey || (e.key.length > 1 && e.key !== "Enter")) return false;
+    if (taken !== null || e.ctrlKey || e.metaKey || (e.key.length > 1 && e.key !== "Enter")) return false;
     store.skip();
     e.preventDefault();
     return true;
   }
+  // A drawer's own key opens it and shuts it again; it is no key of the page under it.
+  const drawer = now.shell.screen !== "game" || e.ctrlKey || e.metaKey || drags.get() !== null ? null : (store.game.views.drawerKey?.(e.key, now.model) ?? null);
+  if (drawer !== null && (taken === null || taken === `drawer:${drawer}`)) {
+    store.openDrawer(drawer);
+    e.preventDefault();
+    return true;
+  }
+  if (taken !== null) return false;
   // A card in the air is the pointer's: it is let go, or Escape puts it back (ui/drag.ts), and no key spends the turn
   // under it. Regression (a player's look, 2026-12-22): E ended the turn with a card still held over a foe.
   // One taken up by a click is up as one the keys took up is.

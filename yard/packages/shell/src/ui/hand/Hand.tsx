@@ -670,7 +670,7 @@ export function Hand(props: HandProps) {
     readByFinger({
       event: e.nativeEvent,
       uid: card.uid,
-      atOnce: ownLook,
+      onHold: ownLook,
       under: (x, y) => {
         const all = [...(root.current?.querySelectorAll<HTMLElement>("[data-hand-card]") ?? [])].map((c) => {
           const { left, top, bottom } = c.getBoundingClientRect();

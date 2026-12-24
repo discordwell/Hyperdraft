@@ -1,6 +1,6 @@
 // A drawer over the right of the page (SPEC §7.10): it keeps the page behind it and takes focus while open (its layer
 // gives it back to its opener: app/App.tsx `DrawerLayer`). What it holds scrolls under its title, with a cue while more is below.
-// Esc closes it (the store's cancel).
+// Esc closes it (the store's cancel), and so does a press beside it, on the page it leaves in sight.
 
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
@@ -8,7 +8,7 @@ import { useForm } from "../app/box.ts";
 import type { Size } from "../game.ts";
 import { useStore } from "../app/context.tsx";
 import { TipButton } from "./Button.tsx";
-import { closes } from "./click.ts";
+import { closes, useOpenedByPress } from "./click.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
 import { RulesControl } from "./RunBar.tsx";
 
@@ -39,16 +39,23 @@ function CloseButton() {
   );
 }
 
-/** `rules` false: the drawer holds its own Rules control (the settings), so its head draws none. */
-export function Drawer(props: { readonly title: string; readonly kind: string; readonly rules?: boolean; /** On a desk, as wide as `wideDrawer` says. */ readonly wide?: boolean; readonly children: ReactNode }) {
+/**
+ * `rules` false: the drawer holds its own Rules control (the settings), so its head draws none. `wide`: on a desk, as wide
+ * as `wideDrawer` says. `width`: px of the page, where what it holds asks for a width of its own (game.ts `Views.drawerRoom`).
+ */
+export function Drawer(props: { readonly title: string; readonly kind: string; readonly rules?: boolean; readonly wide?: boolean; readonly width?: number | null; readonly children: ReactNode }) {
   const store = useStore();
   const phone = useForm() === "phone";
   const ref = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
+  // The second of two quick presses on what opened it falls beside it, and does not shut it.
+  useOpenedByPress();
   useEffect(() => {
     ref.current?.focus();
   }, []);
   return (
+    <>
+    <div data-drawer-beside="" aria-hidden="true" onClick={closes(() => store.openDrawer(null))} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)" }} />
     <div
       ref={ref}
       tabIndex={-1}
@@ -57,7 +64,7 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
       data-region={`drawer-${props.kind}`}
       className="ink"
       data-sheet={phone ? "" : undefined}
-      style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: props.wide === true && !phone ? `${100 * WIDE.across}%` : drawerWidth(phone), zIndex: "var(--z-dialog)", borderLeft: "var(--stroke) solid var(--paper)", padding: phone ? "8px 12px 0" : 12, display: "flex", flexDirection: "column", ...(phone ? { boxShadow: "-8px 0 24px var(--shadow)" } : {}) }}
+      style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: props.width ?? (props.wide === true && !phone ? `${100 * WIDE.across}%` : drawerWidth(phone)), zIndex: "var(--z-dialog)", borderLeft: "var(--stroke) solid var(--paper)", padding: phone ? "8px 12px 0" : 12, display: "flex", flexDirection: "column", ...(phone ? { boxShadow: "-8px 0 24px var(--shadow)" } : {}) }}
     >
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center", flex: "none", ...(phone ? { flexWrap: "nowrap" } : {}) }}>
         <h2 style={phone ? { fontSize: "var(--fs-lg)" } : undefined}>{props.title}</h2>
@@ -78,5 +85,6 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
       </div>
       <ScrollMore list={body} name={`drawer-${props.kind}`} foot />
     </div>
+    </>
   );
 }

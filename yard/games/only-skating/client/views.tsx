@@ -1,30 +1,24 @@
-// Only Skating's pages (packages/shell/src/game.ts `Views`): the run between fights on the zine's page (grid.tsx), the
-// fight (fight.tsx, over the stage table.tsx stands), the reward, a Rest's choice of rest or fix, Wheels's cart (the
-// Shop) and the fix (the template's Study), the ending, the deck and map drawers, and a scene the run plays over any of
-// them. Wherever the observation lists the dark gods' offer (shape.tsx `offerOf`: the reward after the first fight, the
+// Only Skating's pages between two fights, on a desk (laid.tsx asks for them once the first fight stands): the map on the
+// zine's page (grid.tsx), the reward, a Rest's choice of rest or fix, Wheels's cart (the Shop) and the fix (the template's
+// Study), the ending, and the deck and map drawers. Wherever the observation lists the dark gods' offer (shape.tsx `offerOf`: the reward after the first fight, the
 // opening stash, the page after it, a Rest) it is drawn there with offer.tsx. Every page of a run carries the run bar
 // (bar.tsx). Every legal action has one control on its page, and a page with one way on draws it as the way on.
 //
 // T7 r5 (unit pages, 2026-12-20): the pages wear the kept look, `vigil` (packet-vigil.md section 7): the home under the
 // oldest rail with Velvet on it, her shadow bigger than she is, and Wheels with her cart; every card offered or chosen
 // shows its upgrades when its explanation is held, by a right click or a finger (the shell's; LN528); the Shop lays out every card the pack puts
-// there (LN538); a lost run says its act's line where the story keeps one (`loss/act-<n>`, LN555). On a phone box each
-// view draws the phone's page where phone/pages.tsx gives one, and the fight phone/fight.tsx's (shape.tsx
-// `PhonePages`; LN4011 to LN4014).
+// there (LN538); a lost run says its act's line where the story keeps one (`loss/act-<n>`, LN555). A phone
+// draws its own (phone/pages.tsx; LN4011 to LN4014).
 
-import type { ComponentType, CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, Observation, StudyView } from "../../../packages/core/src/index.ts";
 import { relicsOffered } from "../../../packages/core/src/index.ts";
-import type { ActionKey, Legal, Rect, Route, View, ViewProps, Views } from "../../../packages/shell/src/game.ts";
-import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
-import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import type { ActionKey, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
@@ -35,28 +29,21 @@ import { KerbBar } from "./kerb-bar.tsx";
 import { FixNotes, OfferNotes, PartNote, offerNotes } from "./pops.tsx";
 import { PAGE_CARD, cardMost, pickSize } from "./page-card.ts";
 import { PageCard } from "./pick.tsx";
-import { Cover } from "./cover.tsx";
-import type { Dress } from "./dress.tsx";
-import { DRESS } from "./dress.tsx";
-import { BOARDS_DRESS } from "./skin/boards.tsx";
 import { EndingPage } from "./end.tsx";
-import { Fight, fightKeys } from "./fight.tsx";
-import { PhoneFight } from "./phone/fight.tsx";
-import { PHONE_PAGES } from "./phone/pages.tsx";
 import type { CloseUp } from "./closer.tsx";
 import type { Listed } from "./card-list.tsx";
-import { CardList, DrawerList, LISTED, Large } from "./card-list.tsx";
-import { BARE, LETTER, LookAt, WithCloser } from "./closer.tsx";
+import { DeckDrawer, DiscardDrawer, DrawDrawer } from "./card-drawers.tsx";
+import { CardList, LISTED, Large } from "./card-list.tsx";
+import { BARE, LookAt, WithCloser } from "./closer.tsx";
 import { ZineMap, lastDoor, layerOf, mapGlyphs, readsOf, stopsOpen } from "./grid.tsx";
 import { Offer, blessingCloser, deckTricks, WalkOn, offerParts } from "./offer.tsx";
-import type { Beaten, EndingKey, Kind, Model, PhonePages, PlacePaid, Shape, SkateObs } from "./shape.tsx";
+import type { Beaten, Kind, Model, PagesBetween, PlacePaid, Shape, SkateObs } from "./shape.tsx";
 import { ART, PLATE, TERM, ZONE, isUnder, offerOf, pageObs, plateNow, readHub } from "./shape.tsx";
 import type { ShelfCard, Size } from "./shop.tsx";
 import type { Owned } from "./her-board.tsx";
 import { BOARD_HIGH, HerBoard } from "./her-board.tsx";
 import { PartsForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "./shop.tsx";
-import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
-import { Barred } from "./barred.tsx";
+import { scenePictureKey } from "./slice.tsx";
 import { fitsOf } from "./fit.tsx";
 import type { Figure } from "./quits.tsx";
 import { QuitsHead, Standing } from "./quits.tsx";
@@ -66,14 +53,13 @@ import { fixedFrom } from "./signs.tsx";
 import { PlacePays } from "./spot-board.tsx";
 import { StashPlace, WORK } from "./stash.tsx";
 import { TurnedUp } from "./trace.tsx";
-import { faceOf, sceneOf } from "./table.tsx";
+import { faceOf } from "./table.tsx";
+import { PAD, overPictures, under } from "./over.tsx";
 import { offTo } from "./ways.ts";
 import { marginOf } from "./margins.ts";
 
 type Props = ViewProps<Shape>;
 
-/** What a page keeps over and under what stands on it, and between two of them; its sides are the margin's (margins.ts). */
-const PAD = 16;
 /** The band the offer stands in at a page's foot (the map, a Rest, a reward): the gods' line over a row of gifts and Walk on. */
 const OFFER_BAND = 212;
 
@@ -92,12 +78,6 @@ function Body(props: { readonly region: string; readonly rect: Rect; readonly ch
     </div>
   );
 }
-
-/** The region over the kerb, less a band of `bottom` px at its foot. */
-const under = (props: Props, opts: { readonly bottom?: number } = {}): Rect => {
-  const { w, h } = props.box.size, x = marginOf(w, false);
-  return { x, y: PAD, w: w - 2 * x, h: h - KERB_H - 2 * PAD - (opts.bottom === undefined ? 0 : opts.bottom + PAD) };
-};
 
 /** The band at the page's foot the gods' offer takes while it stands. */
 const bandOf = (o: SkateObs | null): number | undefined => (offerOf(o).length > 0 ? OFFER_BAND : undefined);
@@ -743,177 +723,5 @@ function Ending(props: Props) {
   );
 }
 
-/** The deck drawer: every card she owns, each showing its upgrades when its explanation is held (LN528). */
-function Deck(props: Props) {
-  return <DrawerList zone={ZONE.deck} cards={(props.model.obs?.run.deck ?? []).map((c) => ({ uid: c.uid, face: faceOf(c) }))} room={{ w: 340, h: props.box.size.h * 0.6 }} style={{ marginTop: 8 }} />;
-}
-
-// ---- what stands over a page --------------------------------------------------------------------------------------------------
-
-/** Each picture of the scenes the run plays now (core `MapView.scenes`), in order: its art key, and its lines by who says them. */
-export function scenePictures(o: Observation | null): readonly ScenePicture[] {
-  return (o?.run.map?.scenes ?? []).flatMap((x) => x.panels.map(pictureOf));
-}
-
-/** The pictures of a run's ending (core's over view's `ending`: the last act's, on a run won), or none. */
-export function endingPictures(o: Observation | null): readonly ScenePicture[] {
-  const s = o?.screen;
-  return s?.view === "over" ? (s.ending ?? []).map(pictureOf) : [];
-}
-
-/**
- * Every picture played over the page now, in order: a seam between acts the step just played (slice.tsx `seamOf`), the
- * scenes the map plays, and a won run's ending (T7 r2, looker-rules 1 and 12: the seams and the ending were placed or
- * placeable and none was drawn).
- */
-export function overPictures(m: Told & Pick<Model, "ending">): readonly ScenePicture[] {
-  const o = pageObs(m);
-  // A Last Park win plays its own ending (slice.tsx `endingOf`); Act 4 names none in core.
-  const ends = storyEnding(o, m.ending ?? null);
-  const { seam, scenes } = roadPictures(m);
-  return [...seam, ...scenes, ...(ends.length > 0 ? ends : endingPictures(o))];
-}
-
-type Told = Pick<Model, "obs" | "shown" | "seam"> & { readonly shell?: Pick<Model["shell"], "told"> };
-
-/** What a picture of the story goes by where this browser remembers it was told (the shell's `ShellState.told`): new words are told again. */
-export const toldAs = (p: ScenePicture): string => [p.picture ?? "", ...p.lines.map((l) => l.text)].join("|");
-
-/**
- * The pictures of the road that stand over the page now, those this browser has not been told: the seam's between two
- * acts, and the map's. A won run's ending is what the run was for, and plays every time.
- */
-function roadPictures(m: Told): { readonly seam: readonly ScenePicture[]; readonly scenes: readonly ScenePicture[] } {
-  const news = (all: readonly ScenePicture[]) => all.filter((p) => m.shell?.told?.has(toldAs(p)) !== true);
-  return { seam: news(m.seam ?? []), scenes: news(scenePictures(pageObs(m))) };
-}
-
-/**
- * A run won in the Last Park: the story's ending its last step chose (slice.tsx `endingOf`: the secret one for Skate with
- * her, LN622; else Down at Last), then the zine's last page, over the ending page: core's over
- * view carries neither (T7 r5 p1, looker-rules 4, looker-screen 2: "YOU WON" alone).
- */
-export function storyEnding(o: Observation | null, ending: EndingKey | null): readonly ScenePicture[] {
-  if (ending === null || o?.screen.view !== "over" || o.screen.result !== "won") return [];
-  return [...bibleScene(ending), ...bibleScene("a4-page")];
-}
-
-/** The room over the kerb a panel over the page stands in. */
-const overRect = (props: Props): Rect => under(props);
-
-/**
- * A scene the run plays as it comes to a row of its map, over the page the step left, one picture at a time; CONTINUE
- * goes on, and after the last the page is the player's. The core keeps the scene until the player's next action, so a
- * save taken on it opens on it again.
- */
-function SceneOver(props: Props) {
-  return (
-    <>
-      <style>{HEADS_IN}</style>
-      <ScenePage {...props} />
-    </>
-  );
-}
-
-/** A desk's window is wider than a scene's picture: what it cannot show is cut from the ground under them, never from their heads. */
-const HEADS_IN = `[data-region="scene-picture"] > img { object-position: 50% 10%; }`;
-
-function ScenePage(props: Props) {
-  const m = props.model;
-  const pictures = overPictures(m);
-  const n = Math.min(m.scene, pictures.length - 1);
-  const picture = pictures[n];
-  if (picture === undefined) return null;
-  const { seam, scenes } = roadPictures(m);
-  const go = (): void => {
-    props.send({ kind: "local", msg: { t: "scene", seam: seam.length } });
-    // A seam or a scene gone through to its end is told: while it plays its pictures stand as they are counted.
-    const told = n + 1 === seam.length ? seam : n + 1 === seam.length + scenes.length ? scenes : [];
-    if (told.length > 0) props.send({ kind: "told", what: told.map(toldAs) });
-  };
-  return <ScenePanel at={{ rect: overRect(props), radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={go} oneRow />;
-}
-
-/**
- * A rest the run went straight on from into a fight (slice.tsx `healedBefore`): over the fight it came to, what the rest
- * healed, until it is pressed, so the stop she chose is seen to happen before the fight (ask beast T7-rest-seen). A rest
- * taken on the map is seen in the run bar instead, and the map stays the page.
- */
-function RestedOver(props: Props) {
-  const heal = props.model.rest?.heal ?? 0;
-  const rect = overRect(props);
-  const tip = useTip({ title: "Go on", line: `You rested and healed ${heal}. Go on to what comes next.` });
-  return (
-    <UiButton control="go-on" attrs={{ "data-move-on": "rested" }} tip={tip} label={`You rest and heal ${heal}. Go on`} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "var(--back)", color: "var(--on-back)", border: "none", zIndex: "var(--z-dialog)" }}>
-      <span data-region="rested" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 12, fontSize: "var(--fs-title)" }}>
-        <Glyph name="rest" size={64} />
-        <span>+{heal}</span>
-      </span>
-      <span style={{ fontSize: "var(--fs-lg)" }}>You rest. Go on.</span>
-    </UiButton>
-  );
-}
-
-/**
- * Where the model says the page is: the presented observation's screen. A page of the map where she must first rest or
- * fix (a Rest's choice: its legal acts are `offDuty`) is the Rest's own page, and so is the last one's door.
- */
-export function route(m: Model): Route {
-  const v = pageObs(m)?.screen.view;
-  switch (v) {
-    case "encounter":
-      return { view: "fight" };
-    case "reward":
-      return { view: "reward" };
-    case "fence":
-    case "study":
-      return { view: "service", service: v };
-    case "over":
-      return { view: "ending" };
-    default:
-      return m.legal.some((l) => l.action.t === "offDuty") || lastDoor(m) !== null ? { view: "rest" } : { view: "run" };
-  }
-}
-
-/**
- * A view laid out by form (shape.tsx `PhonePages`; LN4011 to LN4014): on a phone box the phone's page where
- * phone/pages.tsx gives one, else the desk's, which must then fit the phone's box.
- */
-export function byForm(name: keyof PhonePages, desk: View<Shape>, pages: PhonePages = PHONE_PAGES): View<Shape> {
-  const Phone = pages[name] as ComponentType<Props> | undefined;
-  if (Phone === undefined) return desk;
-  const Desk = desk as ComponentType<Props>;
-  return function Formed(props: Props) {
-    return <Barred.Provider value={pageObs(props.model)?.barred ?? null}>{props.box.form === "phone" ? <Phone {...props} /> : <Desk {...props} />}</Barred.Provider>;
-  };
-}
-
-/** The fight by form: phone/fight.tsx's on a phone box, the desk's elsewhere. */
-function FormedFight(props: Props) {
-  return props.box.form === "phone" ? <PhoneFight {...props} /> : <Fight {...props} />;
-}
-
-/** The pages. This game dresses none (dress.tsx `DRESS` null, decision 8): `dress` is the client's switch, read by none here. */
-export function viewsOf(_dress: Dress | null, pages: PhonePages = PHONE_PAGES): Views<Shape> {
-  return {
-    title: Cover,
-    newRun: Cover,
-    deals: BOARDS_DRESS,
-    run: byForm("run", Run, pages),
-    layer: layerOf,
-    fight: PhoneFight === Fight ? Fight : FormedFight,
-    reward: byForm("reward", Reward, pages),
-    rest: byForm("rest", RestStop, pages),
-    services: { fence: byForm("fence", Shop, pages), study: byForm("study", Fix, pages) },
-    ending: byForm("ending", Ending, pages),
-    drawers: { deck: byForm("deck", Deck, pages), map: byForm("map", MapDrawer, pages) },
-    route,
-    // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1);
-    // a rest the run went straight on from, over the fight it came to.
-    over: (m) => (m.scene < overPictures(m).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: SceneOver } : m.rest !== null && route(m).view === "fight" ? { name: "rested", view: RestedOver } : null),
-    stage: (m, box) => sceneOf(m, box),
-    keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
-  };
-}
-
-export const views: Views<Shape> = viewsOf(DRESS);
+/** The desk's pages between two fights, by the views' names (laid.tsx, which asks for this file once the first fight stands). */
+export const DESK_PAGES: PagesBetween = { run: Run, reward: Reward, rest: RestStop, fence: Shop, study: Fix, ending: Ending, deck: DeckDrawer, draw: DrawDrawer, discard: DiscardDrawer, map: MapDrawer };
