@@ -145,7 +145,7 @@ function Shadow({ who, id, onPoint, b, was, lights, form, tint, spot, aside }: {
         the second touch there put him away again (2026-12-24). */}
     {lit && play.pointer.current.touch && <Press move={lit} className="kin-cast" aria-hidden style={{ ...style, clipPath: outline(b.form, mirror, (share) => u(tall * share), true) }} />}
     <i ref={own} hidden />
-    <Place name={who === 'you' ? `form_${b.form}` : undefined} theirs={who === 'foe' ? `form_${b.form}` : undefined} exact className="kin-form" data-who={who} style={style}
+    <Place name={who === 'you' ? `form_${b.form}` : undefined} theirs={who === 'foe' ? `form_${b.form}` : undefined} exact className="kin-form" data-who={who} data-under={`What ${who === 'you' ? 'yours' : 'theirs'} can become`} style={style}
       label={`${b.name}${full ? '' : `, missing ${short.join(' and ')}`}`} data-full={full ? '' : undefined} data-open={open ? '' : undefined} data-grows={grows ? '' : undefined}
       data-look={b.look ?? b.form} data-small="" onPointerEnter={(e) => e.pointerType === 'mouse' && onPoint(id, e)} onPointerLeave={(e) => e.pointerType === 'mouse' && onPoint(null, e)}>
       {/* As with every creature here, the first click shows what comes of it and the second does it. */}
