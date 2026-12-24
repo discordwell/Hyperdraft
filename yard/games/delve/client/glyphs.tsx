@@ -1,6 +1,7 @@
 // Named marks stay in the shell's 24-unit box. Shrink the real equipment
 // projections for the map and card faces. Keep abstract marks simple for
 // legibility at the smallest chip size.
+import { pile } from "./frame/draw.ts";
 import { forge, monolith } from "./skin/cards.ts";
 import { courseStone } from "./skin/rooms.ts";
 import { construction, crossed, cuttingEdge, farHit, implement, tiers, whetted } from "./skin/equipment.ts";
@@ -61,9 +62,10 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   deck: { svg: block(8.4, 1.2, 13.2, 16.8, INK.unread) + block(2.4, 6, 13.2, 16.8, INK.slate) + flat(5.4, 12, 7.2, 1.6, INK.paper), title: "Deck" },
   // Three cards held in a fan: the hand's size, beside the deck's sign (found.tsx, 2026-12-23).
   hand: { svg: `<g transform="rotate(-24 12 24)">${block(7, 4.4, 10, 14, INK.paperDim)}</g><g transform="rotate(24 12 24)">${block(7, 4.4, 10, 14, INK.paperDim)}</g>` + block(7, 3, 10, 14.4, INK.paper), title: "Hand" },
-  draw: { svg: block(7.2, 2.4, 13.2, 16.8, INK.unread) + block(3.6, 5.6, 13.2, 16.8, INK.unread) + line("M10.2 9.2V18.2M6.6 14.6L10.2 18.2L13.8 14.6", 1.8, INK.bluesilver), title: "Draw pile" },
-  discard: { svg: `<g transform="rotate(-12 12 12)">${block(8.4, 2.4, 12, 15.6, INK.paper)}</g>` + block(3.6, 6, 12, 15.6, INK.paper) + flat(6.6, 11, 6, 1.6, INK.text), title: "Discard pile" },
-  exhausted: { svg: inked("M3.6 3.6H10.8L9.6 9.6L12 13.2L10.8 20.4H3.6Z", INK.paperDim) + inked("M13.2 3.6H20.4V20.4H13.2L14.4 13.2L12.4 9.6Z", INK.paperDim), title: "Once a fight" },
+  // One card of the pile as it stands on her belt (frame/draw.ts), so a pile has one sign everywhere.
+  draw: { svg: miniature(pile("draw:1")), title: "Draw pile" },
+  discard: { svg: miniature(pile("discard:1")), title: "Discard pile" },
+  exhausted: { svg: miniature(pile("exhausted:1")), title: "Once a fight" },
 
   // ---- intents and a hit's words ----
   // A pick's head coming down: a wedge with a notch.
@@ -268,5 +270,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A card's next tier: the card, and behind it the same card raised to bluesilver, its corner turned up.
   // A card of the deck going out, an arrow off it in the rose of a hit: what the trader's removal does (G2 r1 p1).
   out: { svg: block(2.4, 4.2, 12, 15.6, INK.paper) + flat(5.4, 8.4, 6, 1.6, INK.text) + flat(5.4, 12, 4.2, 1.6, INK.text) + keyed("M10.8 12H21.6M18 8.4L21.6 12L18 15.6", INK.rose, 2.2), title: "Take out" },
+  // The act's map: a folded sheet, the way on it and its end (as asked, 2026-12-24: one sign for the map).
+  map: { svg: inked("M1.4 5.6L8.4 2.6V18.8L1.4 21.8Z", INK.paper) + inked("M8.4 2.6L15.6 5.6V21.8L8.4 18.8Z", INK.paperDim) + inked("M15.6 5.6L22.6 2.6V18.8L15.6 21.8Z", INK.paper) + line("M4.6 17.4L7.4 12.8L12 14.8L15.6 11.6", 1.9, INK.unread) + line("M16.8 5.8L20.8 10M20.8 5.8L16.8 10", 2.1, INK.hit), title: "Map" },
   peek: { svg: block(9.6, 1.8, 12, 15.6, INK.bluesilver) + line("M12.6 7.8L15.6 4.8L18.6 7.8", 2, INK.text) + block(2.4, 6.6, 12, 15.6, INK.paper) + flat(5.4, 10.2, 6, 1.6, INK.text) + flat(5.4, 13.8, 4.2, 1.6, INK.text), title: "Next level" },
 };

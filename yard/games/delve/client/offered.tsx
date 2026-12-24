@@ -14,6 +14,7 @@ import { game } from "../content/index.ts";
 import { LESSON_CARDS } from "../content/lesson.ts";
 import { usePixels } from "./card.tsx";
 import { mapsNext, onMap, pagesNext } from "./engine.tsx";
+import { mapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { paintRockAhead } from "./hillmap.tsx";
 import { stripPic } from "./listed.tsx";
@@ -25,7 +26,7 @@ import { askStill, askedStill, stillKey, stillSize } from "./skin/stills.ts";
 import type { When } from "./skin/asked.ts";
 import { stallOf } from "./stall.tsx";
 import { handCardOf } from "./table.tsx";
-import { CARD, OFFERED, deskRock } from "./views.tsx";
+import { CARD, OFFERED, deskRock, route } from "./views.tsx";
 
 /** A card a page offers, and how wide it is laid out there, in the page's px; `pic`: the size of its picture where it stands as a strip of a list (listed.tsx). */
 export type Offered = { readonly card: string; readonly w: number; readonly pic?: Size };
@@ -108,8 +109,11 @@ export function* aheadOf(m: Model, box: Box): Generator<Ahead | null, void> {
   for (const open of mapsNext(obs)) {
     const map = open();
     yield map && rockAt(map);
-    if (map !== null) return;
+    if (map !== null) break;
   }
+  // And the act's map as it would open over this page, unless the page is the map.
+  const { view, part } = route(m), over = view === "run" && part === undefined ? null : mapOver(m, box);
+  yield over && { rock: over.rock };
 }
 
 /** Has what the page after this one shows drawn next: what is known of it at once, and one way on looked behind in an idle moment. */

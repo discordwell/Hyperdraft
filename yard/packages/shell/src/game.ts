@@ -19,7 +19,7 @@ import type { Later } from "./app/later.ts";
 import type { Lesson } from "./lesson/play.ts";
 import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
-import type { TipWords } from "./ui/Tip.tsx";
+import type { TipExtra } from "./ui/tip-extra.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
 import type { NumberLook } from "./stage/fx/numbers.ts";
@@ -416,7 +416,7 @@ export type DealDress = {
   /** What pointing at a laid deal says, for a card that does not print the deal's whole rule; that a press starts the run when absent. */
   readonly rule?: (deal: Deal) => string;
   /** What stands under those words: the cards a deal's words name, say, which a finger learns by a hold on the deal alone. */
-  readonly shows?: (deal: Deal) => TipWords["extra"];
+  readonly shows?: (deal: Deal) => TipExtra | undefined;
   readonly words: {
     /** What the game calls them, over the wall ("Sponsors"). */
     readonly wall: string;
@@ -466,6 +466,19 @@ export type Views<G extends GameShape> = {
   readonly drawers: Readonly<Record<string, View<G>>>;
   /** Those of them that hold a list of cards with the one pointed at large beside it (ui/CardList.tsx): on a desk they stand wide (ui/Drawer.tsx `wideDrawer`). */
   readonly wide?: readonly string[];
+  /**
+   * Those of them that take the whole page, as the act's map does: on a desk a strip of the page stays in sight round them.
+   * By their names, each stands in the shell's frame, and its room is ui/Drawer.tsx `fullDrawer`; where a game says the
+   * place (design px), a drawing stands there alone, with nothing of the shell's round it.
+   */
+  readonly full?: readonly string[] | Readonly<Record<string, (box: DesignBox) => Rect>>;
+  /**
+   * The corner at the top right of every page of a run: deck, map, wiki, menu, in this order (the owner, 2026-12-24:
+   * app/corner.ts), made of ui/Corner.tsx's signs in the game's own drawing. The shell lays it over every page of a run and
+   * over an open drawer, the game leaves the four out of its own bar, and ui/RunBar.tsx keeps its place free. The keys D
+   * and M press the first two. Absent: the bar has the shell's two at its end, as before, and no key opens a drawer.
+   */
+  readonly corner?: View<G>;
   /** The game's own page of settings, drawn in place of the shell's drawer (ui/Settings.tsx) and opened and shut as it is. */
   readonly settings?: View<G>;
   route(model: ModelOf<G>, shell: ShellState): Route;
@@ -475,9 +488,9 @@ export type Views<G extends GameShape> = {
    * look at the fourth game, 2026-12-21: its last boss lost a fifth of his health behind the card before him.)
    * `says`: what a screen reader hears while it stands there, in place of the step's own lines, which it hears once the
    * panel is gone. (A player's run of the same game, 2026-12-22: every line of a scene was read out before its first
-   * page was shown.)
+   * page was shown.) `bar`: it leaves the run bar's place in sight, and the corner (`corner`) stays live over it.
    */
-  over(model: ModelOf<G>): { readonly name: string; readonly view: View<G>; readonly holds?: true; readonly says?: readonly string[] } | null;
+  over(model: ModelOf<G>): { readonly name: string; readonly view: View<G>; readonly holds?: true; readonly says?: readonly string[]; readonly bar?: true } | null;
   /**
    * Whether a step's replay waits for the scene now: a fight that opens only once its foes are seen (`Waiting`). Absent:
    * it never does.

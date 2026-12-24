@@ -28,6 +28,8 @@ export const delver: Foe = {
   // 2026-12-23, as asked: "when he comes up, at which block, and that the card on it works first".
   says: (_hard, _n, at) =>
     at === undefined ? "Every second turn it is under the ground, out of reach. On its next move it comes up through a block." : `It is under block ${at + 1}, out of reach. On its next move it comes up there, after your Work, so a card you lay there activates first.`,
+  brief: (_hard, _n, at) =>
+    at === undefined ? "Every second turn it is under the ground, out of reach, and then comes up through a block." : `Under block ${at + 1} it is out of reach; it comes up there after your Work, so a card you lay there activates first.`,
   more: [
     "It Heaves, then goes under. While it is under no hit reaches it, not even one on every foe: a hit meant for it goes to the next foe in the line, and with none there it is lost. Cracks still bite it.",
     "On its next turn the block it is under breaks open. It comes up there after your Work, so a card you lay on that block activates first, and it strikes past your walls. What stands there is thrown down to your discard pile, and a stone is left on the block.",
@@ -77,6 +79,8 @@ export const kingsDelver: Foe = {
   // 2026-12-23, as asked: "The words are behind the pointer: two sentences, about 30 words."
   says: (_hard, _n, at) =>
     at === undefined ? "Every second turn it goes under your biggest pile, out of reach. In your next Work it comes up there." : `It is under block ${at + 1}, out of reach. In your Work it comes up there, right after that block activates, and only the Guard you have by then meets its blow.`,
+  brief: (_hard, _n, at) =>
+    at === undefined ? "Every second turn it goes under your biggest pile, out of reach, and comes up there in your next Work." : `Under block ${at + 1} it is out of reach; it comes up there in your Work, right after that block activates, and only the Guard you have by then meets its blow.`,
   more: [
     "It Heaves, then goes under the block where the most health of yours stands, of two alike the one further right. With nothing standing on the blocks it is block 2. While it is under no hit reaches it, not even one on every foe: a hit meant for it goes to the next foe in the line, and with none there it is lost. Cracks still bite it.",
     "In your next Work it breaks out there, once that block has activated. That is its move for the turn. Its blow passes your walls and meets the Guard you have by then, so Guard helps from the left of that block or on it. The blocks to its right can hit it again in the same Work.",

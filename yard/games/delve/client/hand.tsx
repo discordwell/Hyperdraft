@@ -341,7 +341,17 @@ export function HandRow(props: { readonly l: FightLayout; readonly ground: Groun
           tell(() => (i === null ? kept.left() : kept.reads(row.uids[i]!, x)));
           read.current = kept.on;
         }}
-        onPointerLeave={() => tell(() => kept.left())}
+        onPointerLeave={(e) => {
+          if (e.pointerType !== "mouse" || kept.on === null || moved(e)) return tell(() => kept.left());
+          // A browser says a leave of a mouse at rest too, where a card has moved from under it: the mouse's own next move
+          // elsewhere ends the reading.
+          const goes = (m: globalThis.PointerEvent): void => {
+            if (m.pointerType !== "mouse" || !moved(m)) return;
+            window.removeEventListener("pointermove", goes, { capture: true });
+            if (root.current?.contains(m.target as Node | null) !== true) tell(() => kept.left());
+          };
+          window.addEventListener("pointermove", goes, { capture: true, passive: true });
+        }}
         style={at(l.hand)}
       >
         <CardsLevel>

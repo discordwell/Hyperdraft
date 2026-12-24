@@ -48,6 +48,7 @@ import { phoneNightRooms, phoneRestLayout } from "../phone/pages.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import { besideHer } from "../frame/herself.tsx";
 import { PAST, overBelt, phoneRoom } from "../frame/room.ts";
+import { SHELF } from "../shelves.ts";
 import { faceOf, liftWords } from "../table.tsx";
 import { AGAIN_WORDS, CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgePrices, forgeRaises, forgeTiles, forgeWords, mapBox, offerWords, rewardParts, route, runForge, skipWords, tookWren } from "../views.tsx";
 import { script } from "./scripted.ts";
@@ -472,7 +473,8 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     };
     for (const box of [BOX, boxOf(1728, 934)]) {
       const all = [4, 8, 12, 20].map((n) => page(n, box));
-      for (const { top, room } of all) expect(top + room, "to the page's foot").toBeCloseTo(overBelt(box.size, "desk").h - 8, 0);
+      // The list ends with the shelf under its last row.
+      for (const { top, room } of all) expect(top + room - SHELF, "to the page's foot").toBeCloseTo(overBelt(box.size, "desk").h - 8, 0);
       for (let i = 1; i < all.length; i++) expect(all[i]!.top, `${box.size.w}: ${all.map((p) => p.top).join()}`).toBeLessThanOrEqual(all[i - 1]!.top);
       expect(all.at(-1)!.top).toBeLessThan(all[0]!.top);
     }
@@ -798,7 +800,7 @@ describe("the rest, the house's bunk (screens.json: Rest site; Sleeping and the 
     const page = pageOf(store);
     const room = page.slice(page.indexOf('data-night="sit"'), page.indexOf('data-night="burn"'));
     expect(room).toMatch(/<button[^>]* disabled=""/);
-    expect(textOf(room)).toContain("No card in your deck can go higher here.");
+    expect(room).toContain('data-tip-line="No card in your deck can go higher here.');
   });
 
   it("says what the sleep mended, and gives every legal action a control: each way on, and the forge", () => {
@@ -1043,7 +1045,7 @@ describe("the trader's page", () => {
     const over: string[] = [];
     for (const [name, at] of [["in reach", s], ["used", used], ["out of reach", short]] as const) {
       const page = pageOf(storeOf(at));
-      expect(drawn(page), name).toContain("Only at a stall");
+      expect(page, name).toContain('data-caption="own"');
       const words = wordsAtRest(page);
       if (words.length > facts.budgets.service!) over.push(`${name} (${words.length}): ${words.join(" ").replaceAll("&#x27;", "'")}`);
     }

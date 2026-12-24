@@ -1,7 +1,7 @@
 // Lake-iron: the cut follows the ore, and the ore lies aslant. What is iron in the houses goes back to it: hinges and nails.
 
 import { INK as I, tone } from "../../skin.tsx";
-import { groundAt } from "../land.ts";
+import { FAR, groundAt } from "../land.ts";
 import { noise, texels, TILE, tile, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { ease } from "./level.ts";
@@ -54,5 +54,10 @@ function stands(r: Raster) {
 export const ore: PlaceArt = {
   behind, stands,
   paving: (seed) => (seed%5 ? tone(I.furDeep, 1) : I.copper),
-  light: (r) => { const lit = glow([r.w*.17, 38], r.w*.17, 1.6); shine(r, I.rootsMetal, (x, up) => (up < 40 ? .4*lit(x, up) : 0)); },
+  light: (r) => {
+    const lit = glow([r.w*.17, 38], r.w*.17, 1.6);
+    shine(r, I.rootsMetal, (x, up) => (up < 40 ? .4*lit(x, up) : 0));
+    // The forge that it comes from, out of sight.
+    r.stirs({ what: "dims", most: 2, about: [r.w*.16, 40], reach: r.w*.26, flat: 1.35 }, r.w*.16, FAR, r.w*.24, r.h*.85-FAR);
+  },
 };

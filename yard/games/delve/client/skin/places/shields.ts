@@ -2,7 +2,7 @@
 // carries them, round and as wide as a cart; and the pale place on the wall where his own one hung.
 
 import { INK as I, tone } from "../../skin.tsx";
-import { groundAt } from "../land.ts";
+import { FAR, groundAt } from "../land.ts";
 import { noise, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { beam, shine } from "./light.ts";
@@ -27,6 +27,7 @@ export const shields: PlaceArt = {
   },
   light(r) {
     shine(r, I.bluesilver, (x, up) => .3*beam([r.w+30, r.h*.8], [r.w*.1, r.h*.62], [90, 60], .75)(x, up)*(x > r.w*.42 ? .35 : 1));
+    r.stirs({ what: "drifts", many: 9, ink: tone(I.mist, -1), size: 2, each: 4, sways: 3, top: [r.w*.06, r.w*.18], foot: [r.w*.02, r.w*.17] }, r.w*.235, FAR, r.w*.18, r.h*.94-FAR);
   },
 };
 

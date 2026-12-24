@@ -46,6 +46,8 @@ import { followActs } from "../wiki/reached.ts";
 import { cardFaceOf, wordsOf } from "./card/faces.ts";
 import { Card, RulesText } from "./card/Card.tsx";
 import { METRICS, PHONE } from "../theme/css.ts";
+import type { TipExtra } from "./tip-extra.ts";
+export type { TipExtra };
 
 /**
  * A tooltip's words: a title, one line (broken where it holds a line break, for two things said apart), a small line of arithmetic, and the key that presses its part (a keycap after
@@ -65,13 +67,6 @@ const isNameOnly = (w: TipWords): boolean => w.line === "" && !w.math && w.extra
 
 /** A popout's way on: its words on the control, and what pressing it does (the popout closes first). */
 export type TipMore = { readonly label: string; readonly go: () => void };
-
-/**
- * Drawn under a tooltip's words (a pattern as glyphs, a list). `key` says when it changed, so an open tooltip redraws it.
- * `wide`: how wide the explanation may stand for it, where its rows want a line each and the words' own width breaks them,
- * in px at a sentence of 14 (`asWide`).
- */
-export type TipExtra = { readonly key: string; readonly node: ReactNode; readonly wide?: number };
 
 /**
  * A tooltip speaks to a player: it names no rule ("(rule 28)") and no key in its words; a key is its `key`, a keycap a
@@ -1862,8 +1857,10 @@ export function TipLayer() {
     // own words' tooltips may stand over it.
     const mine = rel(root.el.getBoundingClientRect());
     const on = (r: Box): boolean => meets({ x: mine.x + mine.w / 2, y: mine.y + mine.h / 2, w: 0, h: 0 }, r);
+    // On a drawing that takes the page (ui/Drawer.tsx) only what stands on it counts: what it lies over is out of sight.
+    const seen: Element = root.el.closest("[data-spread]") ?? host;
     const boxesOf = (attr: string): readonly Box[] =>
-      [...host.querySelectorAll(`[${attr}]`)].flatMap((el) => {
+      [...seen.querySelectorAll(`[${attr}]`)].flatMap((el) => {
         const r = rel(el.getBoundingClientRect());
         return el.getAttribute(attr) === "others" && (el.contains(root.el) || on(r)) ? [] : [r];
       });
@@ -1874,7 +1871,7 @@ export function TipLayer() {
     // And those it would rather not cover, in the page's order; the ones by one name together (`TIP_SPARE`).
     const spare = (): readonly (readonly Box[])[] => {
       const by = new Map<string, Box[]>();
-      [...host.querySelectorAll(`[${TIP_SPARE}]`)].forEach((el, i) => {
+      [...seen.querySelectorAll(`[${TIP_SPARE}]`)].forEach((el, i) => {
         const key = el.getAttribute(TIP_SPARE) || `${i}`;
         by.set(key, [...(by.get(key) ?? []), rel(el.getBoundingClientRect())]);
       });

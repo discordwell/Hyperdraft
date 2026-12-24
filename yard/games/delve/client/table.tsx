@@ -6,7 +6,7 @@
 //
 // The page, top to bottom (synthesis 2.1 to 2.3): the stage, Wren on the left and the foes toward the
 // right, the rim of the light at the right edge where told arrivals wait; the plates under the figures' feet; the course
-// along the floor from Wren toward the foes, the Work at its far end; the hand under it, between its piles.
+// along the floor from Wren toward the foes, the Work at its far end; the hand under it, and her piles on the belt under that.
 
 import type { CardFaceView, CaseId, EncounterView, EnemyId, EnemyView, IntentView, MapView, MovesView, Observation, Op, PartView, RunState, Statuses } from "../../../packages/core/src/index.ts";
 import { actionDef, enemyMaxHp, gameForRun, onDifficulty } from "../../../packages/core/src/index.ts";
@@ -61,7 +61,7 @@ import { BELOW, DUSK } from "./plan.ts";
 import { isLow } from "./skin/hurt.ts";
 import { PIECES } from "./skin/walker.ts";
 import { TOLD_LINE_H, chipsApart, phoneFightLayout, waitingApart } from "./phone/fight.tsx";
-import { BELT, LIP, WALL } from "./frame/room.ts";
+import { BELT, LIP, PILES, WALL, pilesEnd } from "./frame/room.ts";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
 
@@ -223,9 +223,9 @@ export const TOLD_CHIP_H = 26 * 0.8 + 14;
 
 /**
  * How wide each figure stands for its height (art.tsx `figureAspect`): the foes left to right, then the arrivals told;
- * and which foes are an elite or a boss (`heavy`), that may fill their place. `lined`: an arrival has its name or its count of turns over its chip.
+ * and which foes are an elite or a boss (`heavy`), that may fill their place. `lined`: which arrivals have a name or a count of turns over their chip.
  */
-export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[]; readonly heavy?: readonly boolean[]; readonly tall?: readonly (number | undefined)[]; readonly lined?: boolean };
+export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[]; readonly heavy?: readonly boolean[]; readonly tall?: readonly (number | undefined)[]; readonly lined?: readonly boolean[] };
 
 /** The room a foe's intent takes over its head, from its figure's top to the page's: the chips and their gap. */
 const INTENT_ROOM = 50;
@@ -251,7 +251,6 @@ export function tallOf(enemy: string): number | undefined {
  * a one-foe fight stood half the stage long, larger than the elite beside it, and grew once the elite fell).
  */
 const COMMON_PACK = 3;
-const PILE_W = 78, PILE_H = 30;
 /** A hand card's width at 1440 by 900, its widest there. */
 export const HAND_WIDEST = 112;
 /**
@@ -346,16 +345,16 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const end = courseEnd(course, n);
   const den: Rect = { x: end + BLOCK_GAP, y: course.y + marks + cell - block, w: denW(block), h: block };
   const fullCell = Math.round(fullBlock * 1.3);
-  const foot = bandTop - 8, pastWork = workX + workW + 10, pile = (x: number, y: number, w = PILE_W): Rect => ({ x, y, w, h: PILE_H });
+  const foot = bandTop - 8, pastWork = workX + workW + 10;
   // UNDO stands beside Work (as asked, 2026-12-23: it stood 390 px off, under the piles). A window as narrow as 1024 has
   // no room past Work, and there it stands right under it.
-  const pileX = right - PILE_W, level = pastWork + UNDO_W <= right, past = level && pastWork + UNDO_W + 12 <= pileX, high = marks + fullCell;
-  const work: Rect = level ? { x: workX, y: foot - fullCell + Math.min(Math.round((fullCell - 64) / 2), past ? Infinity : fullCell - 64 - PILE_H - 2), w: workW, h: 64 } : { x: workX, y: foot - high + PILE_H + 6, w: workW, h: Math.min(64, high - PILE_H - UNDO_LOW - 12) };
-  const undo: Rect = level ? { x: pastWork, y: work.y + 12, w: UNDO_W, h: 40 } : { x: workX, y: foot - UNDO_LOW, w: workW, h: UNDO_LOW };
-  // The piles stand past UNDO, one over another, for the hand has the band's whole width; where the window has no room
-  // there, in a row under Work, or over it where UNDO is under it.
-  const third = Math.floor((undo.x + undo.w - workX) / 3), rowY = level ? foot - PILE_H : foot - high;
-  const piles = past ? { draw: pile(pileX, work.y - 22), discard: pile(pileX, work.y + 16), exhausted: pile(pileX, work.y + 54) } : { draw: pile(workX, rowY, third), discard: pile(workX + third, rowY, third), exhausted: pile(workX + 2 * third, rowY, third) };
+  const level = pastWork + UNDO_W <= right, high = marks + fullCell;
+  const work: Rect = level ? { x: workX, y: foot - fullCell + Math.round((fullCell - 64) / 2), w: workW, h: 64 } : { x: workX, y: foot - UNDO_LOW - 10 - Math.min(64, high - UNDO_LOW - 10), w: workW, h: Math.min(64, high - UNDO_LOW - 10) };
+  const undo: Rect = level ? { x: pastWork, y: work.y + 10, w: UNDO_W, h: 44 } : { x: workX, y: foot - UNDO_LOW, w: workW, h: UNDO_LOW };
+  // The three piles stand on her belt beside the pack, no higher than the cards' feet (as asked, 2026-12-24).
+  const feet = bandTop + HAND_OVER + card.h;
+  const pile = (i: number): Rect => ({ x: W - pilesEnd("desk") + i * PILES.desk.w, y: feet, w: PILES.desk.w, h: H - feet });
+  const piles = { draw: pile(0), discard: pile(1), exhausted: pile(2) };
   const beside: Rect = { x: EDGE, y: course.y, w: BESIDE_W, h: marks + cell };
   // The plates under the feet, and the stage above them. With Names on each plate is taller by the names' line, so the
   // marks and their names stay inside it (T7 r3 fixer, 2026-12-09, looker-screen 2, looker-first-timer F4: "Snaps back"
@@ -432,7 +431,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     const height = Math.round(Math.min(foeH * 0.7, apart.w / Math.max(0.1, shapes.told?.[i] ?? 1)));
     return place(toldFigure(i), rim.x + inner - apart.w / 2 - i * apart.step, height, rimW);
   });
-  const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4 + (shapes.lined === true && names ? TOLD_LINE_H : 0));
+  const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4 + (shapes.lined?.includes(true) === true && names ? TOLD_LINE_H : 0));
   // The hand has the band's whole width, for a card is as wide as its blocks: it is in front of the ground, so a full one lies
   // over the rock at the right edge too (as asked, 2026-12-23).
   const hand: Rect = { x: 10, y: bandTop + HAND_OVER, w: W - 20, h: card.h };
@@ -851,7 +850,7 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   // their plates, statuses and intents blinking out, before the replay came to the tell.
   const told = (noiseOf(o)?.told.length ?? 0) + (o === null || enc === null ? 0 : wavesComing(o.inner, enc).length);
   const ahead = Math.max(0, told - (rosterOf(m).length - (enc?.enemies.length ?? 0) - late.size));
-  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)), lined: waiting.some((t) => t.from !== "cleared") };
+  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)), lined: waiting.map((t) => t.from !== "cleared") };
   const group = foes.length + ahead;
   const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
   const l = fightLayout(box, foes.map((e) => e.uid), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);
@@ -966,7 +965,7 @@ const OVER = { w: 110, h: 64 } as const;
 export function hourAt(place: Place, map: MapView | undefined, fight: CaseId): Hour {
   if (place !== "fell") return { gone: 0, round: "place", fight };
   const row = map?.stops.find((s) => s.id === map.at)?.row ?? 0;
-  const gone = fight === ACT_ONE.tor ? 1 : row / (map?.rows ?? 1);
+  const gone = game.content.cases[fight]?.tier === "boss" ? 1 : row / (map?.rows ?? 1);
   const own = ({ [ACT_ONE.tor]: "tor", [ACT_ONE.ice]: "ice", [ACT_ONE.tunnel]: "tunnel", [ACT_ONE.ring]: "ring" } as const)[fight];
   return own === undefined && row > 0 ? { gone, round: "cave", deep: row, fight } : { gone, round: own ?? "meadow" };
 }
@@ -1082,7 +1081,7 @@ const hitLine = (p: { readonly hits: number; readonly perHit: number }): string 
  * 14."), without the move's name; null for a part with no words of its own (T7 r7 fixer, 2026-12-10, looker-rules 1:
  * "Howl: 2 Rise on itself." had no verb).
  */
-function partsOf(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number; readonly line: string }[] | null {
+export function partsOf(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number; readonly line: string }[] | null {
   switch (p.part) {
     case "hit":
       if (!isBlow(p)) return [];
@@ -1148,9 +1147,49 @@ function chipsOf(p: PartView, i: IntentView): IntentChip[] {
   return parts.map((x) => ({ glyph: x.glyph, n: x.n, times: x.times, tip: `${i.name}: ${lowerFirst(x.line)}` }));
 }
 
-/** What a move does, part by part, each a whole sentence: "It hits you 2 times for 14. These hits pass your walls." */
+/** One part of a move as a verb and what follows it ("hits you", "2 times past your walls for 14"); null for a part with no words of its own. */
+function deedOf(p: PartView): readonly [verb: string, rest: string] | null {
+  if (partsOf(p) === null) return null;
+  switch (p.part) {
+    case "hit": {
+      const times = p.hits > 1 ? `${p.hits} times ` : "", has = (f: string): boolean => p.flags?.includes(f) === true;
+      if (has(BEHIND)) return ["hits you", `${times}from behind for ${p.perHit} more`];
+      return ["hits you", `${times}${has("reach") ? "past your walls " : ""}for ${p.perHit}${has("stretch") ? " along your longest unbroken stretch" : ""}${has("batter") ? ", walls twice as hard" : ""}`];
+    }
+    case "block":
+      return p.to === "self" ? ["gains", `${p.amount} Guard`] : [`gives ${p.to !== "named" ? "the foe beside it" : /^The /.test(p.name) ? lowerFirst(p.name) : `each ${p.name}`}`, `${p.amount} Guard`];
+    case "status":
+      return [p.on === "self" ? "gains" : `gives ${p.on === "you" ? "you" : "every foe"}`, `${p.stacks} ${statusName(p.status)}`];
+    case "arrives":
+    case "call":
+      return ["calls", `${p.arrivals.length === 1 ? "one" : p.arrivals.length} more in`];
+    case "flees":
+      return ["walks", "out"];
+    case "mend":
+      return p.who === "self" ? ["heals", String(p.amount)] : [`heals ${p.name}`, `for ${p.amount}`];
+    case "heal":
+      return ["heals", String(p.amount)];
+    case "mech":
+      return p.ev === "mends" ? ["heals", String(p.n)] : [p.text, ""];
+    default:
+      return null;
+  }
+}
+
+/**
+ * What a move does, in one sentence without its subject (as asked, 2026-12-23: "one sentence for what he does next"): "hits you
+ * for 8 and gains 16 Guard and 2 Rise". What a word in it does is that word's own (its term), and its chip's over the head.
+ */
 function moveWords(i: IntentView): string {
-  return i.parts.flatMap((p) => partsOf(p)?.map((x) => x.line) ?? [sentence(i.text)]).join(" ");
+  const does: (readonly [string, string[]])[] = [];
+  for (const p of i.parts) {
+    if (partsOf(p)?.length === 0) continue;
+    const [verb, rest] = deedOf(p) ?? [lowerFirst(i.text.trim().replace(/[.!?]$/, "")), ""], last = does.at(-1);
+    if (last !== undefined && last[0] === verb) last[1].push(rest);
+    else does.push([verb, [rest]]);
+  }
+  const said = does.map(([verb, rests]) => `${verb} ${rests.join(" and ")}`.trim());
+  return said.length <= 1 ? (said[0] ?? "") : `${said.slice(0, -1).join(", ")}${said.length > 2 || said[0]!.includes(",") ? "," : ""} and ${said.at(-1)}`;
 }
 
 /**
@@ -1158,14 +1197,15 @@ function moveWords(i: IntentView): string {
  * 2026-12-09, looker-rules 7: the Thaw's hover said "Breath of Rime" before each part).
  */
 export function intentLine(i: IntentView | null, hidden: boolean, justIn = false, next?: NextMove): string | null {
-  if (justIn) return justInLine(i, hidden);
+  // What its next move does the row under these words shows (foe-moves.tsx).
+  if (justIn) return hidden || i === null ? JUST_IN_LINE : i.hesitate || nothingIn(i) !== null ? justInLine(i, false) : `${JUST_IN_LINE.slice(0, -1)}, then uses ${i.name}.`;
   if (hidden) return next === undefined ? UNREAD_LINE : darkNextLine(next);
-  if (i === null) return null;
-  if (i.hesitate) return LOST_LINE;
+  // A move with no effect (the Lamp-eater's Creep In) has no intent.
+  if (i === null || i.hesitate) return LOST_LINE;
   const none = nothingIn(i);
   if (none !== null) return none;
   const said = moveWords(i);
-  return said === "" ? null : `${i.name}: ${lowerFirst(said)}`;
+  return said === "" ? null : `${i.name}: it ${said}.`;
 }
 
 /** What a lost move's chip says. */
@@ -1176,17 +1216,18 @@ export const LOST_LINE = "It does nothing this turn.";
  * after that, when it can be seen (T7 r6 fixer, 2026-12-09, looker-rules 2: an eel just in showed "Lash: hits you 2
  * times for 8" and did nothing, and a wall laid against it was a block spent on nothing).
  */
-export const JUST_IN_LINE = "It just came in, so it does nothing when the foes act this turn.";
+export const JUST_IN_LINE = "It just came in, so it does nothing this turn.";
 export function justInLine(i: IntentView | null, hidden: boolean): string {
-  if (hidden) return `${JUST_IN_LINE} From where you stand you can't see what it will do after that.`;
+  const now = JUST_IN_LINE.slice(0, -1);
+  if (hidden) return `${now}, and from where you stand you can't see what comes after.`;
   if (i === null) return JUST_IN_LINE;
-  if (i.hesitate) return `${JUST_IN_LINE} It loses its move after that too.`;
-  // Its move after that in a sentence of its own (T7 r7 fixer, 2026-12-10, looker-rules 1: "Next turn, Bite: hits you
-  // for 14." put the move's name after a comma).
+  if (i.hesitate) return `${now}, and it loses its move after that too.`;
   const none = nothingIn(i);
   if (none !== null) return `${JUST_IN_LINE} ${none}`;
+  // One sentence (as asked, 2026-12-23), the move's name a verb's (T7 r7 fixer, 2026-12-10, looker-rules 1: "Next turn, Bite:
+  // hits you for 14." put the name after a comma).
   const said = moveWords(i);
-  return said === "" ? JUST_IN_LINE : `${JUST_IN_LINE} After that it uses ${i.name}. ${said}`;
+  return said === "" ? JUST_IN_LINE : `${now}; then it uses ${i.name} and ${said}.`;
 }
 
 /**
@@ -1223,7 +1264,7 @@ export const UNREAD_LINE = "You can't see what it will do from where you stand."
  * Shield-bearer whose rule says what Set the Shield does stood a closed eye alone, and "Next is Set the Shield. In the dark
  * you can't see what it does." The dark hides how hard it hits, and no more.
  */
-export const darkNextLine = (next: NextMove): string => `Next is ${next.name}.${next.hits ? " In the dark you can't see how hard it hits." : ""}`;
+export const darkNextLine = (next: NextMove): string => `Its next move is ${next.name}${next.hits ? "; in the dark you can't see how hard it hits" : ""}.`;
 
 /** The head of a foe whose "?" says what the dark there does, in the words of its plate's own mark (`marksOf`). */
 export const darkHead = (over: Intent | null, marks: readonly Mark[]): Intent | null => {
@@ -1558,14 +1599,22 @@ export function figuresOf({ inner: o, turn }: Pick<DelveObs, "inner" | "turn">):
 /** Wren's words, on her figure's hover and her plate's: her health. */
 export const heroSaid = (hp: number, maxHp: number): { readonly title: string; readonly line: string } => ({ title: "Wren", line: `You have ${hp} of ${maxHp} health.` });
 
+/** What a foe asks of her in one sentence (course/foes `brief`), and what it has of hers now, in as many as there are. */
+export type Asks = { readonly rule: string; readonly has: string };
+/** The most words a foe's explanation has. */
+const FOE_WORDS = 45;
+const wordsIn = (s: string): number => s.split(/\s+/).filter((w) => w !== "").length;
+
 /**
- * A foe's words, on its figure's hover and its plate's: who it is, its health, what it will do, the move named once
- * (`intentLine`), and its moves in order where the game shows them, lit or in the dark, the next one named while it can
- * be read (`movesLine`; ask T3-moves-order). `asks` (2026-12-22): the question it asks, first (course/foes `saysOf`).
+ * A foe's words, on its figure's hover and its plate's. As asked (2026-12-23): "one sentence for what he does next, one for his
+ * own rule, then his moves as a row of signs with their numbers, the next one marked", "aim at 30 words, never over 45". The
+ * row of signs stands under them (foe-moves.tsx); his health is on his plate. What he has of hers follows while it fits, as
+ * its own mark on the course or on him says it too.
  */
-export function foeSaid(name: string, hp: number, maxHp: number, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView, asks = "", enemy?: EnemyId): { readonly title: string; readonly line: string } {
+export function foeSaid(name: string, intent: IntentView | null, hidden: boolean, justIn = false, moves?: MovesView, asks: Asks = { rule: "", has: "" }, enemy?: EnemyId): { readonly title: string; readonly line: string } {
   const next = hidden && enemy !== undefined ? nextInDark(enemy, moves) : undefined;
-  return { title: name, line: [asks, `It has ${hp} of ${maxHp} health.`, intentLine(intent, hidden, justIn, next) ?? "", movesLine(moves, next === undefined) ?? ""].join(" ").replace(/ +/g, " ").trim() };
+  const line = [intentLine(intent, hidden, justIn, next) ?? "", asks.rule].filter((s) => s !== "").join(" ");
+  return { title: name, line: asks.has.split(/(?<=\.)\s+/).reduce((said, s) => (s === "" || wordsIn(`${said} ${s}`) > FOE_WORDS ? said : `${said} ${s}`), line).trim() };
 }
 
 /**
@@ -1618,16 +1667,16 @@ export function plateScale(w: number, hp: number, max: number, least = 0): numbe
 
 /**
  * A foe's plate, its numbers as the replay has folded them; the King's bar takes the villain's ink where the skin has one.
- * Its tooltip is the foe's words (`foeSaid`), as its figure's hover says them, its moves in order among them (LN158, the
- * shell's `PlateModel.tip`; ask T7-plate-tip: the plate said only "Health 16 of 16.", so a player who hovered the plate
- * never read the order).
+ * Its tooltip is the foe's words (`foeSaid`), as its figure's hover says them (LN158, the shell's `PlateModel.tip`; ask
+ * T7-plate-tip: the plate said only "Health 16 of 16."). On a desk the row of its moves lies over it with the same words
+ * (fight.tsx `PlateTip`), as the shell's plate takes words alone.
  */
-export function foePlate(e: EnemyView, now: { readonly hp: number; readonly statuses: Statuses } | null, villain: boolean, block = 0, asks = ""): PlateModel {
+export function foePlate(e: EnemyView, now: { readonly hp: number; readonly statuses: Statuses } | null, villain: boolean, block = 0, asks?: Asks): PlateModel {
   const hp = now?.hp ?? e.hp;
   const hidden = e.intentHidden === true;
   // Its page in the wiki (`e:<id>`), but for a foe of the act the wiki keeps to itself (things.tsx `foePage`).
   const page = foePage(e.enemy);
-  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", ...(page === null ? {} : { page }), statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden, e.justIn, hidden ? nextInDark(e.enemy, e.moves) : undefined), tip: foeSaid(e.name, hp, e.maxHp, e.intent, hidden, e.justIn, e.moves, asks, e.enemy).line };
+  return { figure: foeFigure(e.uid as unknown as number), hp, maxHp: e.maxHp, block, owner: villain ? "villain" : "enemy", ...(page === null ? {} : { page }), statuses: statusChips(now?.statuses ?? e.statuses), intent: intentOf(e.intent, hidden, e.justIn, hidden ? nextInDark(e.enemy, e.moves) : undefined), tip: foeSaid(e.name, e.intent, hidden, e.justIn, e.moves, asks, e.enemy).line };
 }
 
 // ---- a foe's status line --------------------------------------------------------------------------------------------

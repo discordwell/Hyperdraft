@@ -88,7 +88,7 @@ describe("promise 17: each keeper's thing takes one thing off the King's side", 
   // A4 r3 fixer (2026-12-19; LN443, LN481): what the bar and the reward say each thing does (KIT_DOES) is what his fight
   // does. The horn's words said "no miners come to his fight", and his fight opens with his rank of Hall Miners whatever
   // the kit holds: the horn stops his call, and the rank he opens with stands.
-  it("promise 17: the horn's words: the rank he opens with stands by him, and none joins it", () => {
+  it("promise 17: the horn's words: the rank he opens with stands by him, none joins it after his blows, and noise still wakes one", () => {
     const miners = (s: GameState) => enc(s).enemies.filter((e) => e.enemy === foeId("hallminer")).length;
     const turns = (s: GameState, n: number) => Array.from({ length: n }).reduce<GameState>((t) => pass(t), s);
     // Both carry a block of hers already (2026-12-22), so on his opener and each move of his cycle he would call one in.
@@ -101,7 +101,9 @@ describe("promise 17: each keeper's thing takes one thing off the King's side", 
     expect([miners(horn), miners(turns(horn, 5))]).toEqual([KING.rankAtStart, KING.rankAtStart]);
     expect(miners(turns(laden(fight(20, ["warmth"], 7, 2000)), 1))).toBe(KING.rankAtStart + 1);
     expect(KING.rankAtStart).toBeGreaterThan(0);
-    expect(KIT_DOES.song).toBe("Nobody answers the King's call: no more miners join his fight.");
+    const v = observe(game, horn).screen;
+    expect((v.view === "encounter" ? (v.mech?.["noise"] as { next?: { kind: string } }) : undefined)?.next?.kind).toBe(foeId("hallminer"));
+    expect(KIT_DOES.song).toBe("The King calls no miners after his blows. They still step in at each notch of his health, and noise still wakes one.");
   });
 
   // 2026-12-24: in his walking house he calls nobody, and the noise still woke a Hall Miner there whatever the kit held.

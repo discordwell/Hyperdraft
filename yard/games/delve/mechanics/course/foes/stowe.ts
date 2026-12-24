@@ -139,6 +139,7 @@ export const MENDS_SAID = `At each of his moves he heals ${KING.mends} of the he
 
 export const stowe: Foe = {
   says: () => "Each turn he takes the card that hurt most, and its block. His next blow comes up through the block his staff breaks open, past Guard and harder each time; what stands there holds some of it off. At each notch of his health a Hall Miner steps in.",
+  brief: () => "Each turn he takes the card that hurt most, and his next blow comes up through the block his staff breaks.",
   more: [
     "Before he strikes he takes the card or standing thing that did the most harm this Work, to any foe, and the block it lay on. The Cracks a card lays count for it, 1 health a point. Of two that did as much, the one further right. The blocks close up over the gap, so the last block is another one. You still draw as many cards as before.",
     "His staff breaks open the block that slides into the gap. So where you lay your best card is where his next blow comes up. If he takes nothing it stays where it is, the first time on the last block.",

@@ -49,7 +49,7 @@ describe("the King in his walking house", () => {
 
   // Regression (2026-12-24): with a Rise of 1 the rule said 45 where the blocks said 46, and the first 45 while it lay before a step of 90.
   it("says in its rule what the next step strikes for as it lands, on every turn", () => {
-    const says = (f: FoeFight, s: State = f.s) => Number(/for (\d+) with each foot/.exec(saysNow(read(s, game), courseIn(s, game), house(s))!)![1]);
+    const says = (f: FoeFight, s: State = f.s) => Number(/for (\d+) with each foot/.exec(saysNow(read(s, game), courseIn(s, game), house(s)).says!)![1]);
     const first = foeFight([{ key: "kinghouse", move: "Come Nearer" }], [], { len: 5, hard: true, lit: true, before: (es) => void Object.assign(es.enc.enemies[0]!.statuses, { [RISE]: 1 }) });
     const lies = fight([{ stands: { kind: "wall", health: HOLDS } }]);
     expect([says(first), says(fight([])), says(lies, asShown(lies).next)]).toEqual([weighs(0) + 1, weighs(0), weighs(1)]);

@@ -4,7 +4,7 @@
 import { IDS } from "../../../content/act1/index.ts";
 import type { Cave } from "../../plan.ts";
 import { INK as I } from "../../skin.tsx";
-import { groundAt } from "../land.ts";
+import { FAR, groundAt } from "../land.ts";
 import { mouthOf } from "../under.ts";
 import { noise, type Raster, type V3 } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
@@ -28,7 +28,7 @@ const well: PlaceArt = {
   light(r) {
     const at = r.w*WELL+4;
     shine(r, I.cloud, (x, up) => .5*beam([at, ends(r)], [at-3, 6], [2*HALF-16, 74], .55)(x, up)+.16*glow([at, 18], 70, 2.2)(x, up));
-    pail(r);
+    r.moves({ what: "hangs", holds: Math.round((ends(r)-48)/2) }, () => pail(r));
   },
 };
 /** The pail on its rope, dry, a hand over the floor. */
@@ -63,6 +63,7 @@ const seam: PlaceArt = {
   },
   light(r) {
     shine(r, I.rootsMetal, (x, up) => .34*glow([r.w*.335, 46], 62, 1.1)(x, up));
+    r.stirs({ what: "dims", most: 2, about: [r.w*.335, 46], reach: 62, flat: 1.1 }, r.w*.335-46, FAR, 92, r.h*.92-FAR);
     pick(r);
   },
 };

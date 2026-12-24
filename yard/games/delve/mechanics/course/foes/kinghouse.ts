@@ -93,6 +93,7 @@ function sheds(x: FoeCtx): void {
 
 export const kinghouse: Foe = {
   says: (hard, n = HOUSE.step[on(hard)]) => `Each turn it steps on two of your blocks, for ${n} with each foot. If a wall holds a foot, the house falls over and loses its next turn. Each time it steps, it steps ${GROWS} as hard.`,
+  brief: () => "Each turn it steps on two of your blocks, and if a wall holds a foot, the house falls over and loses its next turn.",
   more: [
     "The two blocks lie in its shadow through your whole turn, always with one block between them. With each turn of steps it goes one block further, and at the end of your blocks it turns round.",
     "The left foot comes down first, then the right. One wall that holds is enough for the house to fall over, but the other foot still comes down before it does.",

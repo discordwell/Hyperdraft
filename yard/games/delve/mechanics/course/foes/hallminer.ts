@@ -12,6 +12,7 @@ const kingOf = ({ es }: FoeCtx): EnemyState | undefined => es.enc.enemies.find((
 
 export const hallminer: Foe = {
   says: () => "He carries what the King took. Fell him: it is yours again, and he falls on the King for his full health.",
+  brief: () => "Fell him: what he carries is yours again, and he falls on the King for his full health.",
   more: [
     "Fell him, by any means, and the card is in your hand as your next turn starts, beside that turn's whole draw. The block is back too, as your last one.",
     "However he is felled, he falls onto the King. That is one hit of his full health, the number his bar is out of. The King's Guard takes it first. It counts for no card, so it never changes which one the King takes.",

@@ -2,8 +2,8 @@
 // them through its port (`FoesInWork`, types.ts), the engine through the course module's `foes` (core `FoeRules`), the
 // row through `shutBlocks`. No other file names a foe.
 
-import type { ActionId, Effect, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FoeRules, Game, Json, MechEvent } from "../../../../../packages/core/src/index.ts";
-import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, runEffect, showMove, statusTableOf } from "../../../../../packages/core/src/index.ts";
+import type { ActionId, Effect, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FoeRules, Game, Json, MechEvent, PartView } from "../../../../../packages/core/src/index.ts";
+import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyDef, evalAmount, hitFactors, loseHp, partsOf, runEffect, showMove, statusTableOf } from "../../../../../packages/core/src/index.ts";
 import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
@@ -146,6 +146,20 @@ function orderOf(es: EncSim, e: EnemyState): string {
   const at = Math.max(0, e.cursor.taken - 1);
   const id = opener[at] ?? (then.kind === "cycle" ? then.order[(at - opener.length) % then.order.length] : e.cursor.lastPick);
   return (actions.find((m) => m.id === id) ?? actions[0]).name;
+}
+
+/**
+ * What each move of a foe's order does, as it would land if it were the foe's next as the game stands, in its pattern's
+ * order (core `MovesView`): for the row of signs of its hover, whose next one is its intent's own.
+ */
+export function movesNow(es: EncSim, e: EnemyState): readonly (readonly PartView[])[] {
+  const { opener, then } = patternOf(es, e);
+  return [...opener, ...(then.kind === "cycle" ? then.order : then.options.map((o) => o.action))].map((action) => {
+    // Its own rule reads the move it shows (`FoeCtx.move`), so each is read as shown.
+    const at: EncSim = { ...es, enc: { ...es.enc, enemies: es.enc.enemies.map((x) => (x.uid === e.uid ? { ...x, intent: { action, hesitate: false } } : x)) } };
+    const def = actionDef(patternOf(es, e), action, es.run.difficulty);
+    return partsOf({ es: at, ctx: { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false }, how: def.how ?? null, now: null }, def.effect);
+  });
 }
 
 /** Whether a foe's move shows in the dark: what it does to Wren's own things is never hidden (rule light.hall). */
@@ -553,11 +567,12 @@ export function shutBy(c: CourseState, block: number): FoeRef | null {
   return by === undefined ? null : Number(by[0]);
 }
 
-/** The question a foe of the fight asks, with the numbers it has now (foe.ts `says`, `strikesFor`). */
-export function saysNow(es: EncSim, c: CourseState, e: Pick<EnemyState, "uid" | "enemy">): string | null {
-  const me = c.foes?.[e.uid], enemy = questionOf(c, e);
-  const n = me?.n === undefined || FOES[keyOf(enemy)]?.strikesFor !== true ? me?.n : ctxOf(es, c, e.uid as unknown as FoeRef, me).lands(me.n);
-  return saysOf(enemy, es.run.difficulty === "hard", n, me?.at);
+/** The question a foe of the fight asks, whole and in one sentence for its hover, with the numbers it has now (foe.ts `says`, `brief`, `strikesFor`); nothing for a foe that asks none. */
+export function saysNow(es: EncSim, c: CourseState, e: Pick<EnemyState, "uid" | "enemy">): { readonly says?: string; readonly brief?: string } {
+  const me = c.foes?.[e.uid], foe = FOES[keyOf(questionOf(c, e))], hard = es.run.difficulty === "hard";
+  if (foe === undefined) return {};
+  const n = me?.n === undefined || foe.strikesFor !== true ? me?.n : ctxOf(es, c, e.uid as unknown as FoeRef, me).lands(me.n);
+  return { says: foe.says(hard, n, me?.at), ...(foe.brief === undefined ? {} : { brief: foe.brief(hard, n, me?.at) }) };
 }
 
 /** What the page sees of a foe's question (types.ts `FoeAsk`); nothing for a foe that asks none. */

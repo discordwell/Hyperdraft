@@ -8,6 +8,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { type TipProps, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { at as place } from "../../../packages/shell/src/ui/place.ts";
 import { menOn } from "./foe-looks.ts";
 import { SLIDES } from "./foe-things.tsx";
@@ -19,6 +20,7 @@ import { signText } from "../mechanics/course/foes/words.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import type { CourseBox } from "./table.tsx";
 import { blockAt, cellAt, foeNameIn, foesDid, foeNamed, pageObs, rosterOf } from "./table.tsx";
+import { enamel } from "./enamel.ts";
 
 /**
  * What a foe is doing to the course already, before a card is laid (`CourseView.foes`): the lamp's light on a block, a
@@ -373,26 +375,39 @@ export const SEAM_TAKEN_W = 28;
 /** What the foes will take of the seam, beside the seam's own chip and drawn as every mark of theirs is: "−2"; what one will shake loose into it, in her green: "+4". */
 export const SeamTaken = (props: { readonly n: number }) =>
   props.n === 0 ? null : (
-    <span data-sign={props.n > 0 ? "digs" : "loosens"} data-sign-n={Math.abs(props.n)} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", width: SEAM_TAKEN_W, height: 20, borderRadius: 5, background: props.n > 0 ? INK.rose : INK.moss, color: INK.coal, border: `1.5px solid ${INK.coal}`, fontSize: 16, lineHeight: 1, pointerEvents: "none" }}>
+    <span data-sign={props.n > 0 ? "digs" : "loosens"} data-sign-n={Math.abs(props.n)} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", width: SEAM_TAKEN_W, height: 20, ...enamel(props.n > 0 ? "rose" : "moss"), fontSize: 16, lineHeight: 1, pointerEvents: "none" }}>
       {props.n > 0 ? "−" : "+"}
       {Math.abs(props.n)}
     </span>
   );
 
-/** One mark: its glyph and its number, dark on the foes' rose (her green where it is to her gain), whole in a row of marks wider than its block. It takes no press: the thing under it says its words. */
-export function SignTag(props: { readonly sign: Sign; readonly n?: string | undefined; readonly phone: boolean; readonly k?: number; readonly style?: CSSProperties; /** Its number is struck out: that will not happen. */ readonly struck?: boolean }) {
+/** One mark: its glyph and its number, dark on the foes' rose (her green where it is to her gain), whole in a row of marks wider than its block. It takes no press: the thing under it says its words, but for one with a `tip` (`FootTag`). */
+export function SignTag(props: { readonly sign: Sign; readonly tip?: TipProps | undefined; readonly n?: string | undefined; readonly phone: boolean; readonly k?: number; readonly style?: CSSProperties; /** Its number is struck out: that will not happen. */ readonly struck?: boolean }) {
   const { sign } = props;
   const s = lookOf(sign);
   const n = props.n ?? numberOf(sign);
   const t = TAG[props.phone ? "phone" : "desk"];
   const k = props.k ?? 1;
   return (
-    <span data-sign={sign.kind} data-sign-n={n ?? undefined} aria-hidden="true" className="display" style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", gap: 3 * k, boxSizing: "border-box", height: t.h * k, minWidth: t.h * k, padding: `0 ${t.pad * k}px`, fontSize: t.px * k, lineHeight: 1, whiteSpace: "nowrap", background: s.good === true ? INK.moss : INK.rose, color: INK.coal, border: `${props.phone ? 1.5 : 2}px solid ${INK.coal}`, borderRadius: props.phone ? 5 : 7, pointerEvents: "none", ...(sign.kind === "faces" ? { opacity: 0.65 } : {}), ...props.style }}>
+    <span data-sign={sign.kind} data-sign-n={n ?? undefined} {...props.tip} aria-hidden="true" className="display" style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", gap: 3 * k, boxSizing: "border-box", height: t.h * k, minWidth: t.h * k, padding: `0 ${t.pad * k}px`, fontSize: t.px * k, lineHeight: 1, whiteSpace: "nowrap", ...enamel(s.good === true ? "moss" : "rose"), pointerEvents: props.tip === undefined ? "none" : "auto", ...(sign.kind === "faces" ? { opacity: 0.65 } : {}), ...props.style }}>
       <Glyph name={s.glyph} size={t.glyph * k} />
       {n !== null && <span style={props.struck === true || sign.kind === "closes" ? { textDecoration: "line-through", textDecorationThickness: Math.max(2, 3.5 * k) } : undefined}>{n}</span>}
     </span>
   );
 }
+
+/**
+ * A mark that hangs off its block's foot, where what lies under it is the ground or a hand card: it says its own words, to
+ * a pointer and to a finger (as asked, 2026-12-23: "each mark its own words, desk and phone"). `says` null while a card is
+ * held, whose press goes through it to the block.
+ */
+function FootTag(props: Omit<Parameters<typeof SignTag>[0], "tip"> & { readonly says: readonly Listed[] | null }) {
+  const { says, ...tag } = props;
+  const tip = useTip({ title: says?.[0]?.title ?? "", line: [...new Set(says?.map((x) => x.line))].join("\n") }, { focusable: false });
+  return <SignTag {...tag} tip={says === null ? undefined : tip} />;
+}
+/** The words of a mark at a block's foot, or null while they are held back. */
+type Says = (signs: readonly Sign[]) => readonly Listed[] | null;
 
 const svg = (w: number, h: number, body: string): string => `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="display:block;overflow:visible">${body}</svg>`;
 const Svg = (props: { readonly html: string; readonly r: Rect; readonly name: string; readonly style?: CSSProperties }) => <span data-sign-ground={props.name} aria-hidden="true" style={{ ...place(props.r), pointerEvents: "none", ...props.style }} dangerouslySetInnerHTML={{ __html: props.html }} />;
@@ -484,20 +499,20 @@ export function SignGround(props: { readonly on: SignsOn; readonly course: Cours
 const OVER_HAND = "calc(var(--z-live) + 1)";
 
 /** The half of her course a shield goes to, or comes down from: a dashed rim round its blocks, over the cards' edges, with the turn's arrow. The shield itself is foe-things.tsx's. */
-function Turning(props: { readonly sign: Sign; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
+function Turning(props: { readonly sign: Sign; readonly says: Says; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
   const r = spanBox(props.sign, props.course);
   if (r === null) return null;
   const [over, rim, round] = props.phone ? [3, 1.8, 9] : [9, 3.6, 22];
   return (
     <span data-sign-range={props.sign.kind} aria-hidden="true" style={{ position: "absolute", left: r.x - over, top: r.y - over, width: r.w + 2 * over, height: r.h + 2 * over, boxSizing: "border-box", border: `${rim}px dashed ${lookOf(props.sign).good === true ? INK.moss : INK.rose}`, borderRadius: `${round}px ${round}px ${round * 2}px ${round * 2}px`, zIndex: props.phone ? OVER_HAND : 3, pointerEvents: "none" }}>
-      <SignTag sign={props.sign} phone={props.phone} k={props.phone ? 0.9 : 0.74} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 10 : 60}%)` }} />
+      <FootTag sign={props.sign} says={props.says([props.sign])} phone={props.phone} k={props.phone ? 0.9 : 0.74} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 10 : 60}%)` }} />
     </span>
   );
 }
 
 /** What lies along several blocks: the longest unbroken stretch, a heavy line at its foot with its number, and each foe's where two run it (`blowsOf`). */
-function Stretch(props: { readonly sign: Sign; readonly n?: string | undefined; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
-  const r = spanBox(props.sign, props.course);
+function Stretch(props: { readonly signs: readonly Sign[]; readonly says: Says; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
+  const sign = props.signs[0]!, r = spanBox(sign, props.course);
   if (r === null) return null;
   const foot = r.y + r.h + (props.phone ? -1 : 4);
   const line = props.phone ? 3 : 6;
@@ -505,7 +520,7 @@ function Stretch(props: { readonly sign: Sign; readonly n?: string | undefined; 
   const edge = `${line}px solid ${INK.rose}`;
   return (
     <span data-sign-range="stretch" aria-hidden="true" style={{ position: "absolute", left: r.x, top: foot - up, width: r.w, height: up + line, boxSizing: "border-box", borderBottom: edge, borderLeft: edge, borderRight: edge, borderRadius: "0 0 6px 6px", filter: `drop-shadow(0 0 0 ${INK.coal}) drop-shadow(0 1px 0 ${INK.coal})`, zIndex: props.phone ? OVER_HAND : 3, pointerEvents: "none" }}>
-      <SignTag sign={props.sign} n={props.n} phone={props.phone} k={props.phone ? 0.95 : 0.74} style={{ position: "absolute", left: "50%", bottom: -line, transform: `translate(-50%, ${props.slides ? 25 : props.phone ? 62 : 34}%)` }} />
+      <FootTag sign={sign} n={blowsOf(sign, props.signs)} says={props.says(props.signs)} phone={props.phone} k={props.phone ? 0.95 : 0.74} style={{ position: "absolute", left: "50%", bottom: -line, transform: `translate(-50%, ${props.slides ? 25 : props.phone ? 62 : 34}%)` }} />
     </span>
   );
 }
@@ -515,7 +530,7 @@ function Stretch(props: { readonly sign: Sign; readonly n?: string | undefined; 
  * foot (2026-12-23, as asked: "Before the press the page says what it will cost NOW: the number on the slab, struck out the
  * moment something of hers lies on it"; "with a card that stands picked up, the marked block shows that it would hold").
  */
-function Slab(props: { readonly sign: Sign; readonly picked: Picked; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
+function Slab(props: { readonly sign: Sign; readonly says: Says; readonly picked: Picked; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
   const { sign, phone } = props;
   if (!("block" in sign.on)) return null;
   // Nothing holds a digger's blow, and no light of the King's comes up with it (2026-12-23, as asked: "The block's own number says what would be lost there").
@@ -527,7 +542,7 @@ function Slab(props: { readonly sign: Sign; readonly picked: Picked; readonly co
   const [rim, glow] = phone ? [2, 8] : [4, 18], ink = quiet ? INK.stone : safe ? INK.moss : INK.rose;
   return (
     <span data-slab={dug ? "dug" : quiet ? "quiet" : held ? "holds" : safe ? "would" : left !== null ? "less" : "open"} data-over={sign.on.block} aria-hidden="true" style={{ ...place(cellAt(props.course, sign.on.block)), boxSizing: "border-box", borderRadius: 6, boxShadow: quiet || dug ? `0 0 0 ${quiet ? rim / 2 : rim}px ${ink}` : `0 0 0 ${rim}px ${ink}, 0 0 ${glow}px ${glow / 2}px ${INK.amber}`, ...(left !== null && !held ? { outline: `${rim}px dashed ${INK.coal}` } : {}), zIndex: phone ? OVER_HAND : 3, pointerEvents: "none" }}>
-      {sign.n !== undefined && !quiet && <SignTag sign={safe ? { ...sign, kind: "holds" } : left === null ? sign : { ...sign, n: left }} struck={safe} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${down}%)` }} />}
+      {sign.n !== undefined && !quiet && <FootTag sign={safe ? { ...sign, kind: "holds" } : left === null ? sign : { ...sign, n: left }} says={props.says([sign])} struck={safe} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${down}%)` }} />}
     </span>
   );
 }
@@ -537,7 +552,7 @@ const SHADE = `linear-gradient(${INK.coal}, transparent 78%)`;
  * A block in the shadow of The King's house (2026-12-24), with what the foot strikes for at its foot, struck out in her
  * green where a wall there holds it. The number stands over a card held there, as a step's does (`Spared`).
  */
-function Foot(props: { readonly at: number; readonly signs: readonly Sign[]; readonly thing: Bearer | undefined; readonly held: boolean; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
+function Foot(props: { readonly at: number; readonly signs: readonly Sign[]; readonly says: Says; readonly thing: Bearer | undefined; readonly held: boolean; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
   const { signs, phone } = props, falls = signs.find((s) => s.kind === "stomps"), holds = signs.some((s) => s.kind === "trips"), cell = place(cellAt(props.course, props.at));
   // Over a thing that stands it lies under that thing's marks (course.tsx `Built`): how much of a wall is left there is what she reads.
   const laid = props.thing !== undefined && !props.thing.stands;
@@ -546,7 +561,7 @@ function Foot(props: { readonly at: number; readonly signs: readonly Sign[]; rea
       <span data-foot={holds ? "held" : "falls"} data-over={props.at} aria-hidden="true" style={{ ...cell, boxSizing: "border-box", borderRadius: 6, ...(laid ? {} : { background: SHADE }), boxShadow: `0 0 0 ${phone ? 2 : 4}px ${holds ? INK.moss : INK.coal}`, ...(props.thing?.stands === true ? {} : { zIndex: 3 }), pointerEvents: "none" }} />
       {falls !== undefined && (
         <span aria-hidden="true" style={{ ...cell, zIndex: props.held ? "calc(var(--z-flight) + 1)" : phone ? OVER_HAND : 3, pointerEvents: "none" }}>
-          <SignTag sign={holds ? { ...falls, kind: "trips" } : falls} struck={holds} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 20 : 62}%)` }} />
+          <FootTag sign={holds ? { ...falls, kind: "trips" } : falls} says={props.says(signs.filter((s) => s.kind === (holds ? "trips" : "stomps")))} struck={holds} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 20 : 62}%)` }} />
         </span>
       )}
     </>
@@ -560,9 +575,9 @@ const sparedDown = (slides: boolean): number => (slides ? .2 : .62);
  * foot of the block as a slab's is, over the card in her hand while it is held there (2026-12-23, as asked: "It must be SEEN on turn three that a card on
  * a step breaks it: the step's sign, what it does to him or to the blow").
  */
-const Spared = (props: { readonly at: number; readonly sign: Sign; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) => (
+const Spared = (props: { readonly at: number; readonly sign: Sign; readonly says: Says; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) => (
   <span data-spared={props.at} aria-hidden="true" style={{ ...place(cellAt(props.course, props.at)), zIndex: "calc(var(--z-flight) + 1)", pointerEvents: "none" }}>
-    <SignTag sign={props.sign} n={String(props.sign.n)} struck phone={props.phone} k={props.phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${sparedDown(props.slides) * 100}%)` }} />
+    <FootTag sign={props.sign} says={props.says([props.sign])} n={String(props.sign.n)} struck phone={props.phone} k={props.phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${sparedDown(props.slides) * 100}%)` }} />
   </span>
 );
 
@@ -621,9 +636,10 @@ const BESIDE_MAN = .56;
 const manAt = (on: SignsOn, b: Bearer): boolean => b.width === 1 && on.block.get(b.at)?.some((s) => s.kind === "trodden" || s.kind === "steps") === true;
 
 /** The marks over the course: one a thing, one a bare block, the frost round the blocks it takes, and the line under a stretch. */
-export function SignMarks(props: { readonly on: SignsOn; readonly course: CourseBox; readonly bearers: readonly Bearer[]; readonly phone: boolean; readonly slides?: boolean; /** The things whose mark stands in the row of marks over them. */ readonly inRow?: ReadonlySet<number>; /** The blocks a foe comes up from under the wall of (foe-things.tsx `holesIn`). */ readonly holes?: ReadonlySet<number>; readonly picked?: Picked }): ReactNode {
+export function SignMarks(props: { readonly on: SignsOn; readonly names: Names; readonly course: CourseBox; readonly bearers: readonly Bearer[]; readonly phone: boolean; readonly slides?: boolean; /** The things whose mark stands in the row of marks over them. */ readonly inRow?: ReadonlySet<number>; /** The blocks a foe comes up from under the wall of (foe-things.tsx `holesIn`). */ readonly holes?: ReadonlySet<number>; readonly picked?: Picked }): ReactNode {
   const { on, course, phone } = props;
   const slides = props.slides === true;
+  const says: Says = (signs) => ((props.picked ?? null) === null ? signsListed(signs, props.names) : null);
   const k = phone ? 1 : Math.min(1, course.cell / 152);
   // Two Lake Eels run the same stretch: one line, with the number of each.
   const runs = new Map<string, readonly Sign[]>();
@@ -661,14 +677,14 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
       {[...on.block].filter(([, signs]) => signs.some((s) => s.kind === "frost")).map(([at]) => (
         <Rime key={`frost-${at}`} cell={cellAt(course, at)} phone={phone} />
       ))}
-      {[...on.block].flatMap(([at, signs]) => onSlab(signs).map((s) => <Slab key={`slab-${at}-${s.foe}`} sign={s} picked={props.picked ?? null} course={course} phone={phone} slides={slides} />))}
-      {[...on.block].filter(([, signs]) => signs.some((s) => ON_FOOT.has(s.kind))).map(([at, signs]) => <Foot key={`foot-${at}`} at={at} signs={signs} thing={under.get(at)} held={props.picked != null} course={course} phone={phone} slides={slides} />)}
-      {[...on.block].flatMap(([at, signs]) => signs.filter(spared).map((s) => <Spared key={`spared-${at}`} at={at} sign={s} course={course} phone={phone} slides={slides} />))}
-      {[...runs].map(([key, signs]) => <Stretch key={`stretch-${key}`} sign={signs[0]!} n={blowsOf(signs[0]!, signs)} course={course} phone={phone} slides={slides} />)}
-      {on.range.map((s) => (s.kind === "turns" || s.kind === "lowers" ? <Turning key={`${s.kind}-${s.foe}`} sign={s} course={course} phone={phone} slides={slides} /> : null))}
+      {[...on.block].flatMap(([at, signs]) => onSlab(signs).map((s) => <Slab key={`slab-${at}-${s.foe}`} sign={s} says={says} picked={props.picked ?? null} course={course} phone={phone} slides={slides} />))}
+      {[...on.block].filter(([, signs]) => signs.some((s) => ON_FOOT.has(s.kind))).map(([at, signs]) => <Foot key={`foot-${at}`} at={at} signs={signs} says={says} thing={under.get(at)} held={props.picked != null} course={course} phone={phone} slides={slides} />)}
+      {[...on.block].flatMap(([at, signs]) => signs.filter(spared).map((s) => <Spared key={`spared-${at}`} at={at} sign={s} says={says} course={course} phone={phone} slides={slides} />))}
+      {[...runs].map(([key, signs]) => <Stretch key={`stretch-${key}`} signs={signs} says={says} course={course} phone={phone} slides={slides} />)}
+      {on.range.map((s) => (s.kind === "turns" || s.kind === "lowers" ? <Turning key={`${s.kind}-${s.foe}`} sign={s} says={says} course={course} phone={phone} slides={slides} /> : null))}
       {holes.map((b) => (
         <span key={`hole-${b.uid}`} style={{ ...place(underBox(cellAt(course, b.at, b.width), phone, slides)), display: "flex", justifyContent: "center", alignItems: "center", gap: phone ? 1 : 3 * k, zIndex: phone ? OVER_HAND : 4, pointerEvents: "none" }}>
-          {wornUnder(on, b).map((s, i) => <SignTag key={i} sign={s} phone={phone} k={phone ? 0.95 : k} />)}
+          {wornUnder(on, b).map((s, i) => <FootTag key={i} sign={s} says={says([s])} phone={phone} k={phone ? 0.95 : k} />)}
         </span>
       ))}
       {tags.map((t) => (

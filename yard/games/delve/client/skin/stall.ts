@@ -4,7 +4,7 @@
 
 import { INK as I, tone } from "../skin.tsx";
 import { HUNG, MINDER } from "./stall-things.ts";
-import { Raster, noise, type Grain, type Lives } from "./voxels.ts";
+import { Raster, noise, type Grain, type Kind, type Open } from "./voxels.ts";
 
 /** The cart in a picture, in its cells from the left and up from the foot. */
 export type CartAt = {
@@ -140,7 +140,7 @@ export function cart(w: number, h: number, at: CartAt): Raster {
   hung(put, lamp.x, lamp.y, -4, true);
   r.lives("lamp", lamp.x-2, lamp.y-3, -4, 5, 7, 4);
   // What stirs of it while she looks (lives.ts): its lamp's light on the boards and the cloth, a moth round the lamp, the cloth, and what of it is metal.
-  const round = (what: Lives["what"], x: number, y: number, across: number, high: number, open?: Lives["open"]) => void r.living.push({ what, x: Math.round(x-across/2), y: Math.round(h-1-y-high/2), w: across, h: high, ...(open && { open }) });
+  const round = (what: Kind, x: number, y: number, across: number, high: number, open?: Open) => void r.living.push({ what, x: Math.round(x-across/2), y: Math.round(h-1-y-high/2), w: across, h: high, ...(open && { open }) });
   round("breath", lamp.x-2, lamp.y-2, Math.round(wide*1.3), Math.round(wide*.9), (a, b) => r.pixels[b*w+a] !== "");
   round("moth", lamp.x-1, lamp.y-2, 30, 26);
   r.lives("cloth", from-4, hem-2, -7, wide+8, roof-hem+2, 2);

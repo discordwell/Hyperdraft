@@ -37,7 +37,7 @@ import { COURSE_SPAN, HAND_NAMED, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LI
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
 import type { LineSign } from "../fight.tsx";
-import { AWAY_LINE, LINE_LEAST, READ_SCALE, afterLine, foeLineHeld, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, lineRoom, openingBox, openingRoom, openingShares, openingSky, refuser, waitingWords, watchAway } from "../fight.tsx";
+import { AWAY_LINE, LINE_LEAST, READ_SCALE, afterLine, foeLineHeld, nextLine, awayWords, dropper, figureBox, foeLineItems, lineRoom, openingBox, openingRoom, openingShares, openingSky, refuser, waitingWords, watchAway } from "../fight.tsx";
 import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { DragStore } from "../../../../packages/shell/src/ui/drag.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -58,7 +58,8 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import client from "../index.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
-import { READ, faceOf, foeSaid, heroSaid, wakeWords, wakesOf, wavesCameIn } from "../table.tsx";
+import { movesRow } from "../foe-moves.tsx";
+import { READ, courseOf, faceOf, foeSaid, heroSaid, wakeWords, wakesOf, wavesCameIn } from "../table.tsx";
 import { openingOf } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
 import { masonSpeaks } from "./boss-speaks.ts";
@@ -641,7 +642,7 @@ describe("what waits past the light", () => {
     it(`keeps two with a line over their chips clear of each other and on the page, at ${name}`, () => {
       const kinds = ["delve_climber", "delve_crawler"].map((k) => figureAspect(look.figureArt(k)));
       const h = (box.form === "phone" ? PHONE_TOLD_H : 26 * 0.8) + TOLD_LINE_H;
-      const l = fightLayout(box, [1, 2], 2, 5, 8, { foes: [wolf, wolf], told: kinds, lined: true });
+      const l = fightLayout(box, [1, 2], 2, 5, 8, { foes: [wolf, wolf], told: kinds, lined: [true, true] });
       const [a, b] = l.told.map((f) => f.intent.y).sort((x, y) => x - y);
       expect(b! - a!).toBeGreaterThanOrEqual(h);
       expect(a! - h).toBeGreaterThanOrEqual(0);
@@ -848,7 +849,7 @@ describe("a foe's marks, intent and statuses", () => {
       expect(chips.map((c) => [c.glyph, c.n]), why).toEqual([["void", null]]);
       expect(glyphTable[chips[0]!.glyph as keyof typeof glyphTable].title).not.toMatch(/loses/i);
       expect(chips[0]!.tip, why).toBe(NOTHING_LINE[why]);
-      const line = foeWords("Starving Wolf", 5, 20, bite(why), false).line;
+      const line = foeSaid("Starving Wolf", bite(why), false).line;
       expect(line, why).not.toMatch(/for 0|\b0\b/);
       expect(line, why).toContain(NOTHING_LINE[why]);
     }
@@ -1467,28 +1468,20 @@ describe("a refused lay (ask A1-refusal-stop)", () => {
 });
 
 describe("a plate's tooltip (LN158)", () => {
-  it("says what its figure's hover says: Wren's health, a foe's health, move and moves in order", () => {
+  it("says what its figure's hover says: Wren's health, a foe's next move", () => {
     const o = engine.observe(startFight(1, "regular"));
     const enc = o.inner.screen;
     if (enc.view !== "encounter") throw new Error("no fight");
     expect(heroPlate(41, 70, {} as Statuses).tip).toBe(heroSaid(41, 70).line);
     expect(heroSaid(41, 70).line).toBe("You have 41 of 70 health.");
-    let lines = 0;
-    for (const e of enc.enemies) {
-      const tip = foePlate(e, null, false).tip!;
-      expect(tip).toBe(foeWords(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves, "", e.enemy).line);
-      expect(tip).toBe(foeSaid(e.name, e.hp, e.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves, "", e.enemy).line);
-      // Its moves in order, lit or in the dark (the first fight holds a foe in the dark).
-      if (e.moves !== undefined) {
-        lines++;
-        expect(tip, e.name).toMatch(/opens with|go in order|every turn|at random/);
-      }
-    }
-    expect(lines).toBeGreaterThan(0);
     expect(enc.enemies.some((e) => e.intentHidden === true)).toBe(true);
-    // As the replay folds a foe's health, the plate's words say it.
-    const e = enc.enemies[0]!;
-    expect(foePlate(e, { hp: 3, statuses: e.statuses }, false).tip).toContain(`It has 3 of ${e.maxHp} health.`);
+    for (const e of enc.enemies) {
+      expect(foePlate(e, null, false).tip).toBe(foeSaid(e.name, e.intent, e.intentHidden === true, e.justIn, e.moves, undefined, e.enemy).line);
+      // Its moves are a row of signs under its words, lit or in the dark, and in the dark without a number.
+      const row = movesRow(o.inner, e.enemy, e.moves, { intent: e.intent, course: courseOf(o), uid: e.uid as unknown as number, held: false })!;
+      expect(row.round.length, e.name).toBeGreaterThan(0);
+      if (e.intentHidden === true) expect(row.round.flatMap((x) => x.signs.map((s) => s.n)).every((n) => n === null), e.name).toBe(true);
+    }
   });
 });
 
@@ -1622,7 +1615,7 @@ describe("a fight's opening (G2: the Event screen; LN46)", () => {
       const next = nextInDark(e.enemy, e.moves)!;
       expect(plate.tip, e.name).not.toContain(UNREAD_LINE);
       expect(plate.tip, e.name).toContain(darkNextLine(next));
-      expect((plate.tip ?? "").split(`Next is ${next.name}`).length - 1, e.name).toBe(1);
+      expect((plate.tip ?? "").split(`next move is ${next.name}`).length - 1, e.name).toBe(1);
       expect(next.hits, e.name).toBe(true);
       expect(plate.tip, e.name).not.toContain("can't see what");
       // One sign, whatever the order tells (2026-12-23).
@@ -1631,7 +1624,7 @@ describe("a fight's opening (G2: the Event screen; LN46)", () => {
     // One whose next move is no hit has nothing the dark hides: the Horn-blower calls.
     const horn = "delve_hornblower" as (typeof marked)[number]["enemy"];
     const calls = nextInDark(horn, { ...marked[0]!.moves!, opener: [], then: { kind: "cycle", order: ["Sound the Horn"] }, next: 0 })!;
-    expect([calls.hits, darkNextLine(calls)]).toEqual([false, "Next is Sound the Horn."]);
+    expect([calls.hits, darkNextLine(calls)]).toEqual([false, "Its next move is Sound the Horn."]);
     // A foe in the dark with no move marked still says it cannot be seen.
     const { next: _next, ...unmarked } = marked[0]!.moves!;
     const bare = { ...marked[0]!, moves: unmarked };

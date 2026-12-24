@@ -88,7 +88,7 @@ describe("who stands in front on the page and who is struck as the front foe are
 
 describe("who has grown by the noise of the act's earlier fights", () => {
   // 2026-12-22, a first player: he had 16, 21 and 26 health in three fights of an act, and nothing on him said why.
-  it("wears a notch for each level, and its words say what they gave him", () => {
+  it("wears a notch for each level, and its words say what he wakes with", () => {
     const f = foeFight([{ key: "stone" }], ["brace"], { meadow: true, sleeps: true });
     const now = (level0: number) => {
       const s = cloneState(f.s);
@@ -97,9 +97,8 @@ describe("who has grown by the noise of the act's earlier fights", () => {
       return engine.observe({ inner: s, row: [] }).turn!.noise!;
     };
     expect([now(0).carried, now(0).grown, now(2).carried]).toEqual([0, null, 2]);
-    const more = now(2).next!.hp - now(0).next!.hp;
-    expect(more).toBeGreaterThan(0);
-    expect(sleeperWords(now(2)).line).toContain(`, with ${now(2).next!.hp} health and each hit 4 harder. The noise of your earlier fights in this act gives it ${more} more health and 4 more on each hit.`);
+    expect(now(2).next!.hp).toBeGreaterThan(now(0).next!.hp);
+    expect(sleeperWords(now(2)).line).toContain(`: ${now(2).next!.hp} health, each hit 4 harder.`);
     expect(new Set([0, 1, 2, 3].map((grown) => cells(at("delve_wolf", { grown })))).size).toBe(4);
   });
 });

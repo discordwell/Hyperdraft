@@ -1,7 +1,7 @@
 // The Thing in the Lake: the gate that holds the lake back. The water has brought a bed against it.
 
 import { INK as I, tone } from "../../skin.tsx";
-import { groundAt } from "../land.ts";
+import { FAR, groundAt } from "../land.ts";
 import { noise, type Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { ease } from "./level.ts";
@@ -14,6 +14,8 @@ const LIGHT = tone(I.water, 1);
 
 function behind(r: Raster) {
   r.fill(0, 0, r.w, r.h, LIGHT);
+  // Water runs down in the slits between her and whoever comes.
+  for (let u = -8; u < r.w*.44; u += WIDE) if (u > r.w*.17) r.stirs({ what: "glints", long: 6, apart: 24, by: 3, each: 2, goes: "down" }, u-6, FAR, 9, r.h-FAR);
   r.layer();
   // Boards higher than the page, black with water, and the lake's own light in the slits between them.
   for (let u = -8, i = 0; u < r.w+WIDE; u += WIDE, i++) {
