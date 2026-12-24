@@ -10,7 +10,7 @@ import type { RoomRule, RuleSign } from "../rule.ts";
 /** `turned`, the black he makes of a red, his wheel looked into; `onHigher`, the red that comes for his own once you play higher; and what the rule's sign says while he shows a black, this or his own, instead of what a red costs. */
 type Wheel = {
   readonly turned: ActionId;
-  readonly onHigher: { readonly from: ActionId; readonly to: ActionId; readonly short: string };
+  readonly onHigher: { readonly from: ActionId; readonly to: ActionId; readonly line: string; readonly short: string };
   readonly onBlack: { readonly moves: readonly ActionId[]; readonly short: string; readonly sign: RuleSign };
 };
 const wheelOf = (es: EncSim): Wheel => roomOf(es).rule as unknown as Wheel;
@@ -33,7 +33,8 @@ export const spinsOnRule: RoomRule<Stake | null> = {
   hears: { stake: { apply: (es) => keep(es, { higher: true } satisfies Stake), text: (n) => `every red costs you ${n} more` } },
   observe: (es, s) => {
     const { onBlack, onHigher } = wheelOf(es);
-    if (es.enc.enemies.some((e) => e.intent !== null && onBlack.moves.includes(e.intent.action))) return { short: onBlack.short, sign: onBlack.sign };
-    return s === null ? null : { short: onHigher.short };
+    const line = s === null ? {} : { line: onHigher.line };
+    if (es.enc.enemies.some((e) => e.intent !== null && onBlack.moves.includes(e.intent.action))) return { ...line, short: onBlack.short, sign: onBlack.sign };
+    return s === null ? null : { ...line, short: onHigher.short };
   },
 };

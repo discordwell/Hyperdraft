@@ -32,27 +32,33 @@
 
 import type { ArrivalView, EncounterView, IfClearedView, IntentView, PlanActor, StopView, TellView } from "@yard/core";
 import type { HTMLAttributes } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Snapshot } from "../shared/app/store.ts";
 import { CHIP_H } from "../shared/layout/encounter.ts";
 import { enemyShare } from "../shared/layout/figures.ts";
+import type { Rect } from "../shared/layout/screens.ts";
 import { stepsOf } from "./beats.ts";
 import type { Chip } from "./chips.ts";
 import { fallChips, intentChips, tellChips } from "./chips.ts";
 import { StopLater } from "./AnswerSlot.tsx";
 import { Ahead, ChipRow } from "./IntentChips.tsx";
+import { drawnAt } from "./LineBubble.tsx";
 import { patternTip } from "./Pattern.tsx";
 import type { EncounterModel } from "./model.ts";
 import type { ScreenPlan } from "./plan.ts";
 import { plannedIntent, sceneActor } from "./plan.ts";
 import type { WaySlot, WaySpec } from "./ways.ts";
-import { arrivalW, doorAheadW, doorFallW, doorW, placeWays, roomSpec, standSpec } from "./ways.ts";
+import { arrivalSpec, doorFallW, placeWays, roomSpec, standSpec, tellSpec } from "./ways.ts";
 
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
 export function pickChip(a: PlanActor): Chip {
   const name = a.arrival?.cast ?? a.arrival?.name ?? "It";
   return { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: a.arrival === null ? [] : [a.arrival.enemy], tip: { page: "t:intent", title: `${name} · not picked yet`, line: "It comes in now and won't act this turn." }, hit: null };
 }
+
+/** The case's file and the tabs that hang from it, as the page draws them. */
+const fileDrawn = (): Rect[] => drawnAt("[data-band], [data-band] .enc-tab").map((r) => ({ x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.w), h: Math.round(r.h) }));
 
 /** Who a door brings, for the checks: "ragpicker:2 goon:1". */
 export const whoComes = (xs: readonly ArrivalView[]): string => xs.map((a) => `${a.enemy}:${a.count}`).join(" ");
@@ -144,13 +150,9 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   const goneNow = shown !== null && plan !== null && plan.staged && (plan.plan.closes || plan.plan.actors.some((a) => a.arrival !== null && a.arrival.wave === shown.wave));
   const tell = goneNow ? null : shown;
   if (tell !== null) {
-    const tallest = Math.max(...tell.arrivals.map((a) => enemyShare(store.game.content, a.enemy)));
-    const waiting = m.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave);
-    const ctx = { actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) };
-    const chips = tellChips(tell, ctx);
-    const door = doorW(chips[0]!.faces.length, tell.upTo !== null);
+    const chips = tellChips(tell, { actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) });
     const first = tell.arrivals.find((a) => a.first !== undefined)?.first;
-    rows.push({ key: "tell", spec: standSpec(m, waiting, tell.at, tallest, first === undefined ? door : doorAheadW(door, m.layout.phone === true ? 0 : intentChips(first, ctx).length)), chips, ...(first === undefined ? {} : { first }), row: { "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0), "data-door-brings": whoComes(tell.arrivals) } });
+    rows.push({ key: "tell", spec: tellSpec(m, store.game.content, tell), chips, ...(first === undefined ? {} : { first }), row: { "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0), "data-door-brings": whoComes(tell.arrivals) } });
   }
 
   const { falls } = props;
@@ -161,24 +163,24 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   }
 
   if (plan !== null) {
-    const waiting = m.extras.filter((e) => e.kind === "waiting");
     const steps = stepsOf(enc.beats);
     for (const a of plan.plan.actors) {
-      if (a.arrival === null) continue;
+      const { arrival } = a;
+      if (arrival === null) continue;
       const planned = plannedIntent(plan, a);
       const drawn: Chip[] = a.unknown ? [pickChip(a)] : planned === null ? [] : intentChips(planned, { actor: a.statuses, you: m.pv.statuses, meter: enc.meter, steps });
       if (drawn.length === 0) continue;
-      const figure = a.arrival.waiting === null ? undefined : waiting[a.arrival.waiting];
+      const figure = arrival.waiting === null ? undefined : m.extras.filter((e) => e.kind === "waiting")[arrival.waiting];
       // With no figure to stand over, the row says who with the arriver's face on its first chip.
-      const chips = figure !== undefined || a.unknown ? drawn : drawn.map((c, i) => (i === 0 ? { ...c, faces: [a.arrival!.enemy, ...c.faces] } : c));
-      const name = a.arrival.cast ?? a.arrival.name;
+      const chips = figure !== undefined || a.unknown ? drawn : drawn.map((c, i) => (i === 0 ? { ...c, faces: [arrival.enemy, ...c.faces] } : c));
+      const name = arrival.cast ?? arrival.name;
       rows.push({
         key: `arrival:${a.uid}`,
-        spec: standSpec(m, figure === undefined ? [] : [figure], a.arrival.from, enemyShare(store.game.content, a.arrival.enemy), arrivalW(chips.length, a.justIn)),
+        spec: arrivalSpec(m, store.game.content, { ...a, arrival }, chips.length),
         chips,
         justIn: a.justIn,
         ...(planned?.stop === undefined || a.uid === null ? {} : { stop: { stop: planned.stop, uid: a.uid } }),
-        row: { "aria-label": a.unknown ? `${name} comes in and waits; its move is not picked yet` : `${name} comes in and waits; next turn: ${planned?.text ?? ""}`, "data-intent-of": a.uid ?? undefined, "data-arrival-of": a.arrival.enemy },
+        row: { "aria-label": a.unknown ? `${name} comes in and waits; its move is not picked yet` : `${name} comes in and waits; next turn: ${planned?.text ?? ""}`, "data-intent-of": a.uid ?? undefined, "data-arrival-of": arrival.enemy },
       });
     }
   }
@@ -186,7 +188,13 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   // On a phone the odd rule's line stands under the menu buttons, where a crowded floor lifts the room's chip: one that
   // says nothing comes gives way to it.
   const { phone, clip, u } = m.layout;
-  const all = placeWays(m, rows.map((r) => r.spec));
+  // The file as the page draws it, once it does: wider or narrower than its strip.
+  const [file, setFile] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    const now = JSON.stringify(fileDrawn());
+    if (now !== "[]" && now !== file) setFile(now);
+  });
+  const all = placeWays(m, rows.map((r) => r.spec), file === null ? undefined : (JSON.parse(file) as Rect[]));
   const inTheWay = (i: number): boolean =>
     phone === true && rows[i]!.key === "room" && rows[i]!.row["data-nothing"] !== undefined && all[i]!.foot - CHIP_H * u < clip.y + clip.h && all[i]!.over + all[i]!.rowW / 2 > clip.x;
   const drawn = rows.map((r, i) => ({ r, slot: all[i]! })).filter((_, i) => !inTheWay(i));
@@ -196,7 +204,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
         <Tail key={`tail:${r.key}`} slot={slot} u={u} of={r.key} />
       ))}
       {drawn.map(({ r, slot }) => (
-        <ChipRow key={r.key} m={m} chips={r.chips} slot={slot} reduced={props.reduced} row={r.row} cursor={r.cursor} justIn={r.justIn} tail={r.stop !== undefined ? <StopLater {...r.stop} u={u} reduced={props.reduced} /> : r.first !== undefined ? <Ahead m={m} uid={null} next={r.first} ctx={{ actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) }} reduced={props.reduced} /> : undefined} tailKey={r.first?.action ?? ""} />
+        <ChipRow key={r.key} m={m} chips={r.chips} slot={slot} reduced={props.reduced} row={r.row} cursor={r.cursor} justIn={r.justIn} tail={r.stop !== undefined ? <StopLater {...r.stop} u={u} reduced={props.reduced} /> : r.first !== undefined ? <Ahead m={m} uid={null} next={r.first} ctx={{ actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) }} reduced={props.reduced} /> : undefined} tailKey={r.first?.action ?? ""} door={r.spec.coming} />
       ))}
     </>
   );

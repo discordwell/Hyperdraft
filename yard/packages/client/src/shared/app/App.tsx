@@ -30,6 +30,7 @@ import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { No } from "../ui/No.tsx";
 import { LampUp } from "../ui/LampUp.tsx";
+import { Corner, signOf, signsOf } from "../ui/Corner.tsx";
 import { TipLayer } from "../ui/TipLayer.tsx";
 import { ComingFight } from "../../stage/SoftPlace.tsx";
 import { Front } from "../../run/Title.tsx";
@@ -219,19 +220,33 @@ export function App() {
       if (e.repeat || e.altKey || ((e.ctrlKey || e.metaKey) && !undoes(e))) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       const s = store.getSnapshot();
+      // The corner's signs, whatever page he is on and whatever plays on it.
+      const sign = signOf(e.key, s.screen);
+      if (sign !== undefined && signsOf(s, false).includes(sign)) {
+        if (sign === "map") store.toggleMap();
+        else store.openDrawer(sign);
+        e.preventDefault();
+        return;
+      }
+      // What lies open over the page goes before anything on it.
+      if (s.drawer !== null && e.key === "Escape") {
+        store.openDrawer(null);
+        e.preventDefault();
+        return;
+      }
       // The run's opening (office-and-city.md §1.2): a key moves to the next beat, Esc goes to the case card.
-      if (s.prologue !== null) {
+      if (s.prologue !== null && s.drawer === null) {
         store.advancePrologue(e.key === "Escape");
         e.preventDefault();
         return;
       }
       // A cutscene (rule 186, the notebook's): any key goes on, Esc ends it. The seam's heal and act card: any key goes on.
-      if (s.cutscene !== null) {
+      if (s.cutscene !== null && s.drawer === null) {
         store.advanceCutscene(e.key === "Escape");
         e.preventDefault();
         return;
       }
-      if (s.seam !== null && (s.seam.phase === "heal" || s.seam.phase === "act")) {
+      if (s.seam !== null && s.drawer === null && (s.seam.phase === "heal" || s.seam.phase === "act")) {
         store.advanceSeam();
         e.preventDefault();
         return;
@@ -323,8 +338,8 @@ export function App() {
       // A right click reads what is under it (Tip.tsx) and skips nothing.
       if (e.pointerType === "mouse" && e.button === 2) return;
       // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
-      // Nor are the game's wiki and the control that opens it.
-      if (e.target instanceof Element && e.target.closest("[data-tip-open], [data-region=wiki], [data-control=rules]") !== null) return;
+      // Nor are the game's wiki, the corner's signs, and what they open over the page.
+      if (e.target instanceof Element && e.target.closest("[data-tip-open], [data-region=wiki], [data-region=corner], [data-drawer], [data-drawer-outside]") !== null) return;
       e.preventDefault();
       // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
       if (kindOfPointer(e.pointerType) !== "touch") {
@@ -379,6 +394,7 @@ export function App() {
       {fight !== null && snap.actCard !== null && snap.seam === null && <fight.ActCard card={snap.actCard} />}
       {/* Rule 186 between two acts: the heal, the act's card, then the opening; any cutscene over all. */}
       {run !== null && <run.Beats beat={beatOf(snap.seam, snap.cutscene)} next={() => (snap.cutscene !== null ? store.advanceCutscene() : store.advanceSeam())} />}
+      <Corner />
       {run !== null && <run.Drawers kind={snap.drawer} />}
       {run !== null && <run.Margin />}
       {run !== null && snap.screen !== "encounter" && <run.Flights />}

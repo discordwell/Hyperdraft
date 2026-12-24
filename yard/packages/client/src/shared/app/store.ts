@@ -43,7 +43,7 @@ import { cardName } from "../ui/card/words.ts";
 
 export type ScreenKind = "title" | "newRun" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
-export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "help" | "settings" | "credits";
+export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "notebook" | "draw" | "discard" | "exhausted" | "window" | "map" | "help" | "settings" | "credits";
 
 export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean; /** The step each card was put on, where more than one is open. */ readonly sent: SentTo };
 
@@ -362,6 +362,8 @@ export class Store {
   private aiming: CardUid | null = null;
   private aimAt: number | null = null;
   private drawer: DrawerKind | null = null;
+  /** Where the wall map was gone to from by its sign, which goes back there. */
+  private mapFrom: Hub | null = null;
   private removal: { readonly pick: CardUid | null } | null = null;
   private pickedUp: string | null = null;
   private inspectTarget: InspectTarget | null = null;
@@ -846,7 +848,34 @@ export class Store {
     this.emit();
   }
 
+  /** Whether he is between cases with nothing else in hand: the wall map itself is his to go to, and leads are followed there. */
+  private atHome(): boolean {
+    const s = this.shownObs?.screen;
+    return this.presentedScreen === "board" && s?.view === "board" && s.caller === undefined && this.seam === null && this.cutscene === null && this.ask === null && this.pickedUp === null && this.hub.at !== "close" && this.hub.at !== "walk";
+  }
+
+  /**
+   * The map, from any page, and by the same press back. Between cases it is the wall map; on any other page the same map
+   * lies over what he is at, to be looked at (run/hub/MapOver.tsx).
+   */
+  toggleMap(): void {
+    if (this.drawer === "map") this.openDrawer(null);
+    else if (this.atHome()) {
+      const from = this.hub;
+      const under = this.drawer !== null;
+      this.drawer = null;
+      // The wall map with his deck over it: the map again.
+      if (from.at === "map" && under) this.emit();
+      else if (from.at === "map") this.goHub(this.mapFrom ?? { at: "office" });
+      else {
+        this.goHub({ at: "map" });
+        this.mapFrom = from;
+      }
+    } else if (this.session !== null && this.session.mode !== "guided") this.openDrawer("map");
+  }
+
   goHub(h: Hub): void {
+    this.mapFrom = null;
     // Rule 186: between two acts the places are behind the seam; the close goes on to the closing.
     if (this.seam !== null && (h.at === "map" || h.at === "district")) return;
     if (this.seam !== null && this.seam.phase === "close" && h.at !== "close") {
@@ -1414,7 +1443,8 @@ export class Store {
       return this.emit();
     }
     if (!this.spendable().has(uid)) {
-      return this.refuse("That card cannot be spent.");
+      // The card goes back to the hand and the screen says no: words beside it say nothing more (a reader, 2026-12-24).
+      return this.refuse(null);
     } else if (this.staging.spend.length >= obs.screen.spendLimit) {
       return this.refuse("Your spend slots are full.");
     } else {
@@ -1561,9 +1591,9 @@ export class Store {
 
   /** Esc: close a panel first, then cancel aiming or selection (§6.12). Never skips a choice. */
   cancel(): void {
-    if (this.endArmedNow() !== null) this.endArm = null;
+    if (this.drawer !== null) this.drawer = null;
+    else if (this.endArmedNow() !== null) this.endArm = null;
     else if (this.inspectTarget !== null) this.inspectTarget = null;
-    else if (this.drawer !== null) this.drawer = null;
     else if (this.removal !== null) this.removal = null;
     else if (this.pickedUp !== null) this.pickedUp = null;
     else if (this.aiming !== null) this.aiming = null;
@@ -1614,7 +1644,7 @@ export class Store {
   }
 
   /** He is refused what he asked for, and told why. */
-  refuse(why: string): void {
+  refuse(why: string | null): void {
     this.noes++;
     this.setStatus(why);
   }

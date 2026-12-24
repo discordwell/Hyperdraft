@@ -2,6 +2,7 @@
 // (test/run/door.test.ts).
 export const HIS_CSS = `
 .fight-kept { position: absolute; top: 6px; right: calc(var(--his-tabs) + 10px); display: flex; align-items: center; gap: 8px; height: calc(var(--tab-h) - 8px); color: var(--paper); }
+[data-form="phone"] .fight-kept { right: calc(var(--his-signs) + 10px); }
 .fight-kept .leaf-photo { position: relative; display: block; width: 46px; height: 46px; box-sizing: border-box; padding: 3px; background: var(--slip); }
 .fight-kept .paper-clip { width: 14px; left: 26px; top: -12px; }
 .fight-purse { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; background: var(--slip); color: var(--slip-ink); --cut: var(--slip); box-shadow: 3px 4px 0 color-mix(in srgb, var(--paper-shade) 50%, transparent); visibility: hidden; }
@@ -11,6 +12,9 @@ export const HIS_CSS = `
 
 .his { position: absolute; inset: 0; pointer-events: none; color: var(--ink); font-family: var(--font-display); letter-spacing: 0.02em; }
 .his > * { pointer-events: auto; }
+/* The strip his things lie on in a fight is not one of them: on a phone it lay over the sign of the case's odd rule, and a finger held there read nothing (2026-12-24). */
+.his > .fight-kept { pointer-events: none; }
+.his > .fight-kept > * { pointer-events: auto; }
 .his-leaf { position: absolute; font-family: var(--font-display); letter-spacing: 0.02em; background-size: calc(276 / 270 * 100%) auto; background-repeat: no-repeat; font-size: calc(var(--his-k) * 1px); box-sizing: border-box; padding: 49em 14em 0 18em; }
 .his-leaf > * { display: flex; align-items: center; }
 .leaf-day { gap: 10em; height: 36em; color: var(--ink); }
@@ -66,6 +70,8 @@ button.his-kept:focus-visible { outline: 3px solid var(--paper); }
 .paper-tab > span { position: relative; z-index: 1; display: grid; place-items: center; width: 100%; height: 92%; }
 .paper-tab svg { width: 56%; height: auto; }
 .paper-tab small { position: absolute; right: 7%; top: 5%; font-size: max(17px, 0.46em); line-height: 1; color: var(--mark); }
-.paper-tab:hover::after { background: var(--slip-lit); }
+.paper-tabs[data-on-paper] .paper-tab::after { background: color-mix(in srgb, var(--slip) 86%, var(--ink)); }
+.paper-tab.paper-tab:hover::after { background: var(--slip-lit); }
+.paper-tab[data-open]::before, .paper-tab[data-open]::after { bottom: -7px; }
 .his-unsaved { position: absolute; right: var(--tabs-right); top: calc(var(--his-head) + 12px); padding: 4px 10px; background: var(--slip); color: var(--slip-ink); letter-spacing: 0; font-family: var(--font-body); }
 `;

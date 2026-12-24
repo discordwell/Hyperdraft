@@ -42,13 +42,13 @@ export const downInTheThird: Fight = {
     scene: { name: "The Ring at Kessler's Gym", pattern: null },
     beats: [
       anyOf(
-        step(THIRD, "Put him down in the third", [deed(`Kid Donnelly down in round ${ROUND}`, `round ${ROUND}`, { did: "downOn", enemy: KID, turn: ROUND })], { at: 0.44, pose: "boot" }),
+        step(THIRD, "Put him down in the third", [deed(`Kid Donnelly down in round ${ROUND}`, `round ${ROUND}`, { did: "downOn", enemy: KID, turn: ROUND }, 1, { pic: "bell", n: ROUND })], { at: 0.44, pose: "boot" }),
         step(WIN, "Tell him to win it", [symbols(7, "lips", "book")], { at: 0.4, pose: "lips" }),
       ),
     ],
     optional: null, rival: null, onClose: [], followUps: [],
     pays: [
-      { when: [done(THIRD)], says: "Down in the third", gold: { min: 32, max: 42 }, card: false },
+      { when: [done(THIRD)], says: "Down in the third", mark: { pic: "bell", just: ROUND }, gold: { min: 32, max: 42 }, card: false },
       { when: [done(WIN), stands], says: "He wins it", gold: 0, card: false, owes: KID_DONNELLY },
       { when: [], says: "Any other way", gold: { min: 10, max: 14 }, card: false },
     ],

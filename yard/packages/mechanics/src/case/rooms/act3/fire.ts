@@ -5,7 +5,7 @@
 import type { CardUid, EncSim, EnemyId, EnemyState, Json } from "@yard/core";
 import { cardSaid, defOf, emitMech, faceOf, loseForRun } from "@yard/core";
 import { keep, roomOf } from "../rule.ts";
-import type { RoomRule } from "../rule.ts";
+import type { Left, RoomRule } from "../rule.ts";
 
 /** Who feeds it, and how many books there are. */
 type Data = { readonly who: EnemyId; readonly books: number };
@@ -51,7 +51,8 @@ export const fireRule: RoomRule = {
   value: (es, s) => A_BOOK * booksOf(es, s),
   observe: (es, s) => {
     const by = feeder(es);
-    const left = { n: booksOf(es, s), of: dataOf(es).books };
+    const n = booksOf(es, s);
+    const left: Left = { n, of: dataOf(es).books, says: `${n} ${n === 1 ? "book" : "books"} left` };
     return by === undefined ? { left, short: "The fire is out", sign: { off: true } } : { left, wants: { by: by.uid, cards: kindling(es), says: "On the fire" } };
   },
 };

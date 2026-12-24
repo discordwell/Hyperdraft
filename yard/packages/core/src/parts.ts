@@ -12,11 +12,11 @@
 import type { IntentView } from "./observe.ts";
 import { deedOpen } from "./engine/deeds.ts";
 import type { CardId, EnemyId, EnemyUid, FlagId, StepKey, RelicId } from "./ids.ts";
-import type { EnemySlot, HowDone, StepDef, StepGrowth } from "./content.ts";
+import type { DeedPic, EnemySlot, HowDone, StepDef, StepGrowth } from "./content.ts";
 import { asked } from "./run/difficulty.ts";
 import { grownStep } from "./content.ts";
 import { isThroughBlock } from "./ops.ts";
-import type { Amount, Effect, Op, RewardGrant, SelOf, PlaysYoursOp } from "./ops.ts";
+import type { Amount, Count, Effect, Op, RewardGrant, SelOf, PlaysYoursOp } from "./ops.ts";
 import type { Sym } from "./symbols.ts";
 import type { StatusId, StatusStacks } from "./statuses.ts";
 import { statusKit, statusTableOf } from "./statuses.ts";
@@ -39,7 +39,7 @@ import { hisCards, turned } from "./ops/playsYours.ts";
 import { nextToTag } from "./ops/tag.ts";
 import { tradedHealth } from "./ops/trade.ts";
 import { caseHere } from "./run/jobs.ts";
-import { enemyCount } from "./text/grammar.ts";
+import { eachPhrase, enemyCount } from "./text/grammar.ts";
 
 /** Enemies of one type and how many (rules 54, 55, 179). `said`: the two in words, "1 Goon", "2 Flatfoots on the Take", "Big Sal". */
 export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number; readonly said: string; /** On a tell: what he comes in to do, where that is a move shown ahead (content ActionDef.ahead). */ readonly first?: IntentView };
@@ -65,14 +65,19 @@ export type GoalView =
   | { readonly goal: "symbols"; readonly accepts: readonly Sym[]; readonly count: number }
   | { readonly goal: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean }
   /** Something done (content DeedGoal), its words and its tile's mark, whom it is about, and how often it is done of how often it must be. */
-  | { readonly goal: "deed"; readonly says: string; readonly mark: string; readonly enemy: EnemyId | null; readonly count: number; readonly done: number; /** It can be done no more: he is gone, or the round is over. */ readonly missed: boolean };
+  | { readonly goal: "deed"; readonly says: string; readonly mark: string; /** Its picture, where `mark` is a word (content DeedGoal). */ readonly pic?: DeedPic; readonly enemy: EnemyId | null; readonly count: number; readonly done: number; /** It can be done no more: he is gone, or the round is over. */ readonly missed: boolean };
 
 /** One thing an effect does, in order (rule 68), as a glyph and a number. */
 export type PartView =
   /** Hits on you (rules 64 to 67), each `perHit` before your Block. `how` is drawn as the glyph; an action with no `how` is content the lint refuses. */
   /** `flags`: the attack's hit words (ops.ts AttackOp), for a screen to mark the hit ("reach", "batter", "rime:2"); absent with none. */
   /** `text`: a hit that a word to a game's module deals (Mechanic.enemyOp `hit`), as the module words it; absent for an attack. */
-  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[]; readonly text?: string }
+  /**
+   * `more`: a hit of the turn after that counts what your next turn makes anew, the cards you hold then or your Block:
+   * `perHit` is worked out with today's, so what stands is the `least` it can be, and what is added to it, in words.
+   * Regression (a reader, 2026-12-24): Major Farrell's grey number said 14 and he hit for 29 when the turn came.
+   */
+  | { readonly part: "hit"; readonly how: HowDone | null; readonly hits: number; readonly perHit: number; readonly byThen: readonly ByThen[]; readonly flags?: readonly string[]; readonly text?: string; readonly more?: { readonly least: number; readonly each: string } }
   /** Block an enemy gains, itself or the enemy on its left (rule 72). */
   | { readonly part: "block"; readonly amount: number; readonly to: "self" | "all" | "left" }
   /** Block every enemy of a type gains (rule 72), as the screen names it (`name`): the Divers' Mayor Hale. */
@@ -140,7 +145,12 @@ export type PartsAt = {
   readonly ctx: EffectCtx;
   readonly how: HowDone | null;
   readonly now: EncSim | null;
+  /** The move is the turn after's, and you have a turn of your own before it. */
+  readonly after?: boolean;
 };
+
+/** What your turn makes anew: the cards in your hand, what is on top of your deck, your energy, your Block and what you have played. */
+const ANEW: ReadonlySet<Count["count"]> = new Set<Count["count"]>(["held", "inHand", "pairedInHand", "topCost", "energy", "block", "playedThisTurn"]);
 
 /** The parts of `effect` as they would come out at `at`, a move's each from the state the parts before it leave (rule 68). */
 export function partsOf(at: PartsAt, effect: Effect): PartView[] {
@@ -175,11 +185,13 @@ export function landingAndStopped(at: PartsAt, effect: Effect): { readonly lands
 function hisParts(at: PartsAt, op: PlaysYoursOp): PartView[] {
   const { es, ctx } = at;
   const actor = actorStatuses(es, ctx);
+  // The cards of the turn after are not dealt yet.
+  const guess = at.after === true ? { more: { least: 0, each: "what your next cards do" } } : {};
   return hisCards(es, op.n).flatMap((card) =>
     turned(es, card, op.throws).map((t): PartView =>
       t.does === "block"
         ? { part: "block", amount: t.amount, to: "self" }
-        : { part: "hit", how: at.how, hits: t.times, perHit: computeHit(t.amount, actor, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)), byThen: byThen(at, actor, true) },
+        : { part: "hit", how: at.how, hits: t.times, perHit: computeHit(t.amount, actor, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)), byThen: byThen(at, actor, true), ...guess },
     ),
   );
 }
@@ -246,7 +258,9 @@ function partOf(at: PartsAt, said: Op): PartView | null {
       const hits = Math.max(0, evalAmount(es, op.times, ctx));
       const base = evalAmount(es, op.amount, ctx);
       const flags = op.op === "attack" && op.flags !== undefined && op.flags.length > 0 ? { flags: [...op.flags] } : {};
-      return { ...landing(at, op.op === "attack" ? foeDeals(es, ctx.source, base) : base, hits, actor, isAttack(ctx.source, op.op)), ...flags };
+      const lands = (n: number) => landing(at, op.op === "attack" ? foeDeals(es, ctx.source, n) : n, hits, actor, isAttack(ctx.source, op.op));
+      const guess = at.after === true && typeof op.amount !== "number" && op.amount.per > 0 && ANEW.has(op.amount.of.count) ? op.amount : null;
+      return { ...lands(base), ...flags, ...(guess === null ? {} : { more: { least: lands(guess.base).perHit, each: `${guess.per} for each ${eachPhrase({ game: es.game, combat: null }, guess.of)}` } }) };
     }
     case "gainBlock": {
       const amount = selectEnemies(es, op.target, ctx).length === 0 ? 0 : Math.max(0, op.amount);
@@ -417,7 +431,7 @@ function byThen(at: PartsAt, actor: StatusStacks | null, attack: boolean): ByThe
 export function goalsOf(es: EncSim, def: StepDef, deeds = 0): GoalView[] {
   return def.goals.map((g): GoalView => {
     if (g.goal === "symbols") return { goal: "symbols", accepts: g.accepts, count: g.count };
-    if (g.goal === "deed") return { goal: "deed", says: g.says, mark: g.mark, enemy: "enemy" in g.deed ? g.deed.enemy : null, count: g.count, done: Math.min(g.count, deeds), missed: !deedOpen(es, g.deed) };
+    if (g.goal === "deed") return { goal: "deed", says: g.says, mark: g.mark, ...(g.pic === undefined ? {} : { pic: g.pic }), enemy: "enemy" in g.deed ? g.deed.enemy : null, count: g.count, done: Math.min(g.count, deeds), missed: !deedOpen(es, g.deed) };
     const target = g.enemy;
     const cast = typeof target === "object" ? target.cast : null;
     // A cast name names its slot's enemy (rule 146).

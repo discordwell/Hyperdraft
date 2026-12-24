@@ -32,6 +32,7 @@ export const firstTagRule: RoomRule = {
     const { of } = dataOf(es);
     if (writRead(es)) return { short: "He has nothing in writing", sign: { off: true } };
     const relic = first(es);
-    return { left: { n: of - (es.enc.tagged?.length ?? 0), of }, ...(relic === null ? {} : { short: `First tag: ${relicDef(es.game.content, relic).name}` }) };
+    const n = of - (es.enc.tagged?.length ?? 0);
+    return { left: { n, of, says: `${n} more ${n === 1 ? "tag" : "tags"}, and he leaves` }, ...(relic === null ? {} : { short: `First tag: ${relicDef(es.game.content, relic).name}` }) };
   },
 };
