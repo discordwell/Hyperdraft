@@ -22,6 +22,7 @@ import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer } from "../../../packages/shell/src/ui/Offer.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
+import { WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import type { TakeOutAt, TakeOutCard } from "../../../packages/shell/src/ui/TakeOut.tsx";
@@ -1114,6 +1115,7 @@ export function Ending(props: Props) {
       <BeatBy />
       <EndLine style={{ fontSize: "var(--fs-lg)" }} />
       <LastRuns named />
+      <WhyLost />
       {o !== undefined && <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} />}
       <div className="row" style={{ gap: 10 }}>
         <ChooseButton send={props.send} />

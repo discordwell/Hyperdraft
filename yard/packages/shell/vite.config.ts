@@ -21,6 +21,7 @@ import type { Copies } from "./node/pictures.ts";
 import { runWith, yardMade } from "./node/made.ts";
 import { picturesCache, yardPictures } from "./node/pictures.ts";
 import { yardTerms } from "./node/terms.ts";
+import { workerFiles } from "./node/worker-files.ts";
 import { weighsFirstPage } from "./node/weigh.ts";
 import type { SentTable } from "./src/art/sent.ts";
 import type { SkinSet } from "./src/game.ts";
@@ -118,5 +119,7 @@ export default defineConfig({
   resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
   server: { port: 4318, strictPort: true, fs: { allow: [YARD] } },
   preview: { port: 4318, strictPort: true },
+  // A game's workers: the pack the page plays, and for one that looks back at a lost fight (src/lookback) the strong player's tables.
+  worker: { plugins: () => [yardPack(game.module, manifest), workerFiles(YARD, game.id)], rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES } } },
   build: { outDir: process.env["YARD_BUILD_INTO"] ?? `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, chunkImportMap: true, rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES }, output: { chunkFileNames: plainName, codeSplitting: cutOf(YARD) } } },
 });
