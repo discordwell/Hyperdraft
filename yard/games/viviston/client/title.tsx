@@ -90,11 +90,11 @@ export function Title({ box, model, send }: Props) {
   const shown = wanted && FLANK.bays !== undefined ? great(box) : null, view = shown !== null ? shown.view : phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : sitting(within(box, 182, h - 144), (h + 152) / 2);
   // The first press puts her cranes away and shuts her doors, and then the run is there.
   const { leaves, go } = useLeaves(shown !== null);
-  const start = (difficulty: Difficulty): void => go(() => send({ kind: "newRun", difficulty, variant: way }));
+  const start = (difficulty: Difficulty, by: HTMLElement): void => go(by, () => send({ kind: "newRun", difficulty, variant: way }));
   // Three ways to start, and one press is the run. Only where one goes on already the button asks for a second, in its own place (asked for so, 2026-12-24).
   const goesOn = saved || runs !== null, asks = (difficulty: Difficulty | null): void => send({ kind: "local", msg: { m: "sure", difficulty } });
-  const press = (difficulty: Difficulty, e: MouseEvent): void => {
-    if (!goesOn || sure === difficulty) return start(difficulty);
+  const press = (difficulty: Difficulty, e: MouseEvent<HTMLElement>): void => {
+    if (!goesOn || sure === difficulty) return start(difficulty, e.currentTarget);
     // Two quick presses are one: the second would give the run up unread.
     if (e.detail !== 0) swallowAgain({ x: e.clientX, y: e.clientY, at: e.timeStamp });
     asks(difficulty);
@@ -108,20 +108,22 @@ export function Title({ box, model, send }: Props) {
   // One of them is lit: the run that goes on; for whoever never played it the tutorial; else what was begun last (asked for so, 2026-12-24).
   // The build knows nothing of that: until the script has come none is lit, or for somebody who has played the light would jump (2026-12-24).
   const lit = saved ? "continue" : import.meta.env.SSR ? null : !goesOn && !taught() ? "tutorial" : store.lastDifficulty;
+  // Each stands under her as one of the containers she carries, its word painted on its side (asked for so, 2026-12-24).
+  const steel = (of: Steel): Steel | undefined => (shown === null ? undefined : of);
   return (
-    <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" {...(shown === null ? {} : { "data-great": leaves ? "leaves" : "" })} style={{ width: w, height: h, ...(shown === null ? {} : { "--foot": `${Math.round(shown.foot)}px` }) } as CSSProperties}>
-      {import.meta.env.SSR ? <First stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={!leaves} /></>}
+    <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" {...(shown === null ? {} : { "data-great": leaves !== null ? "leaves" : "" })} style={{ width: w, height: h, ...(shown === null ? {} : { "--foot": `${Math.round(shown.foot)}px` }) } as CSSProperties}>
+      {import.meta.env.SSR ? <First stand={view} other={saved} /> : <><Water place="title" />{last !== null && <img className="hf-last" src={last} alt="" />}{shown !== null && <Stars />}<Her {...body} size={box} view={view} open={leaves === null} /></>}
       {shown !== null ? <AtWork body={body} leaves={leaves} /> : <Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} phone={phone} />}
       <div className="hf-title">
         <Name />
         <p className="hf-hook">{other === undefined ? TITLE_WORDS.hook : TITLE_WORDS.begins(other.map(nameOf))}</p>
         <div className="hf-ways">
-          {saved && <Way words={TITLE_WORDS.go} control="continue" lit {...(waits === null ? {} : { small: <small data-region="goes-on">{which}</small> })} onClick={() => go(() => send({ kind: "continue" }))} />}
+          {saved && <Way words={TITLE_WORDS.go} control="continue" steel={steel("rust")} lit {...(waits === null ? {} : { small: <small data-region="goes-on">{which}</small> })} onClick={(e) => go(e.currentTarget, () => send({ kind: "continue" }))} />}
           {(["regular", "hard"] as const).map((d) => {
             const { title, gives, line } = TITLE_WORDS.sure, asked = goesOn && sure === d;
-            return <Way key={d} words={asked ? { title: title[d], line } : TITLE_WORDS.begin[d]} control={`new-${d}`} lit={lit === d} sure={asked} small={asked ? <small>{gives(which)}</small> : undefined} row={asked ? 0 : rowOf(model.profile, d).now} onClick={(e) => press(d, e)} />;
+            return <Way key={d} words={asked ? { title: title[d], line } : TITLE_WORDS.begin[d]} control={`new-${d}`} steel={steel(d === "hard" ? "red" : "blue")} lit={lit === d} sure={asked} small={asked ? <small>{gives(which)}</small> : undefined} row={asked ? 0 : rowOf(model.profile, d).now} onClick={(e) => press(d, e)} />;
           })}
-          <Way words={TITLE_WORDS.tutorial} control="tutorial" lit={lit === "tutorial"} onClick={() => go(begin)} />
+          <Way words={TITLE_WORDS.tutorial} control="tutorial" steel={steel("green")} lit={lit === "tutorial"} onClick={(e) => go(e.currentTarget, begin)} />
         </div>
         {save.kind === "stale" && kept === null && <SaveRefused save={save} />}
         {notice && <p className="hf-notice">{RECORD_NOTICE}</p>}
@@ -136,10 +138,13 @@ function WikiSign() {
   return <UiButton label={TITLE_WORDS.wiki.title} tip={useTip(TITLE_WORDS.wiki)} control="wiki" attrs={{ className: "hf-open" }} onClick={() => openWiki()}><b>?</b></UiButton>;
 }
 
+type Steel = "blue" | "red" | "green" | "rust";
 type WayOn = {
   readonly words: { readonly title: string; readonly line: string };
   readonly control: string;
-  /** The bright one, with the arrow. */
+  /** The colour of its container; without one it is a button, with an arrow where it is lit. */
+  readonly steel?: Steel | undefined;
+  /** The bright one. */
   readonly lit?: boolean;
   /** It asks for its second press. */
   readonly sure?: boolean;
@@ -147,14 +152,14 @@ type WayOn = {
   readonly row?: number;
   /** A line under its word. */
   readonly small?: ReactNode;
-  readonly onClick: (e: MouseEvent) => void;
+  readonly onClick: (e: MouseEvent<HTMLElement>) => void;
 };
 /** With an explanation open a tap on one of them is that press, and not only the end of the explanation (`data-tip-through`; asked for so, 2026-12-23). A key that is held down presses once. */
-function Way({ words, control, lit = false, sure = false, row = 0, small, onClick }: WayOn) {
+function Way({ words, control, steel, lit = false, sure = false, row = 0, small, onClick }: WayOn) {
   const tip = useTip(words);
   return (
     <button type="button" className={`${lit ? "hf-go" : "hf-plain"} hf-start`} {...tip} data-control={control} data-tip-through="" {...(sure ? { "data-sure": "" } : {})} onKeyDown={(e) => { if (e.repeat) e.preventDefault(); }} onClick={onClick}>
-      {small === undefined ? words.title : <span className="hf-which">{words.title}{small}</span>}{row > 0 && <small>{row}</small>}{(lit || sure) && <Mark name="go" size={18} />}
+      {steel !== undefined && <i className="hf-steel" data-steel={steel} />}{small === undefined ? words.title : <span className="hf-which">{words.title}{small}</span>}{row > 0 && <small>{row}</small>}{steel === undefined && (lit || sure) && <Mark name="go" size={18} />}
     </button>
   );
 }
