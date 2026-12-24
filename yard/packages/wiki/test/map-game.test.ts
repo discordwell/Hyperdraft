@@ -243,7 +243,7 @@ describe("a game's own words", () => {
 
   it("show the game's parts on fights, things and the manual (looker-rules F9, F10)", () => {
     expect(html("cases/beast-laundry.html")).toContain("<h2>Bonus</h2>");
-    expect(shown(section(html("enemies/beast-grey.html"), "In the cage"))).toMatch(/It counts: after each of its moves its count rises by 1/);
+    expect(shown(section(html("enemies/beast-grey.html"), "In the cage"))).toMatch(/Each of its moves, even one a prize takes, makes every hit after it 1 harder\./);
     // Regression (2026-12-21): no page of the wiki showed a foe's traits, so what SCP-3125's part and its spiders do to the
     // player (the antimemetic field, what A Hundred Days does to them) stood on their hover in a fight alone.
     for (const e of Object.values(game.content.enemies)) for (const x of e.traits ?? []) expect(shown(section(html(`enemies/${slugOf(e.id)}.html`), "Traits")), `${e.name}: ${x.name}`).toContain(`${x.name}: ${x.says}`);
@@ -266,7 +266,7 @@ describe("a game's own words", () => {
     const g = shown(html("glossary.html"));
     expect(g).toContain("each hit of a thing that got out breaks a bar for each point first, and only what the bars do not take reaches you.");
     expect(html("glossary.html")).toContain('id="t-antimemetic-field"');
-    expect(g).toContain("While that thing is on the board, each such card discards a random card from your hand once it is done.");
+    expect(g).toContain("While the thing that has it is on the board, each card you play (every second one, with the Grey Man) discards a random card from your hand.");
   });
 
   it("say what breaks later on Hard: the big ones all, and many of Acts 2 and 3 (W1 r2, looker-rules F9; content/hard.ts, 2026-12-23)", () => {
@@ -313,7 +313,7 @@ describe("a game's own words", () => {
 
   it("say what more Starstruck does, and what reads it (W1 r2, looker-rules F15)", () => {
     // The page lists every card that counts it, so the list grows with the pool (Selfie's better face counts it since 2026-12-22).
-    const counters = /However much Starstruck a thing holds, its hits are no softer than that\. (.+?) counts? how much it holds\./.exec(shown(html("glossary.html")))?.[1];
+    const counters = /More Starstruck makes its hits no softer, but (.+?) counts? how much it holds\./.exec(shown(html("glossary.html")))?.[1];
     expect(counters).toContain("Short Circuit");
   });
 
