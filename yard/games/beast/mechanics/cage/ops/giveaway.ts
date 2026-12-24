@@ -154,7 +154,7 @@ function now(ev: PoolCardEv, n: number, { fight, may }: WordNow): number | null 
 // ---- the name he clears (core `Mechanic.handChoice`) ------------------------------------------------------------------
 
 /** The word that asks for a name, and what the choice says of a card. */
-export const CLEARS = { ev: "clearName", words: { pick: "use up every", done: "use up none" } } as const;
+export const CLEARS = { ev: "clearName", words: { pick: "use up every", what: "use up, with every other card of its name", done: "use up none" } } as const;
 
 /** Every card of a card's name that is his to use up now: in his hand, his draw pile and his discard pile, and the one being played. */
 function named(es: EncSim, card: CardUid): readonly CardUid[] {

@@ -487,8 +487,8 @@ export type MechRule = { readonly id: string; readonly text: string; readonly ti
  */
 export type CardOpTextAt = { readonly game: Game; readonly held: readonly string[] };
 
-/** How a screen and the text game say a module's choice of cards from the hand: taking one, before its name, and stopping. */
-export type HandChoiceWords = { readonly pick: string; readonly done: string };
+/** How a screen and the text game say a module's choice of cards from the hand: taking one, before its name, and stopping; `what`, with no name after it, where `pick` needs one. */
+export type HandChoiceWords = { readonly pick: string; readonly done: string; readonly what?: string };
 
 /** A fault a module's `check` finds in the game's content. */
 export type MechFault = { readonly code: string; readonly path: string; readonly message: string };
