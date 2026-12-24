@@ -13,10 +13,12 @@ import { BUDGET, costsOf, overBudget, withSmallPictures } from "../../../../pack
 import { firstCopy } from "../../../../packages/shell/node/first-copy.ts";
 import type { Blow } from "../../../../packages/shell/src/cinema/figure/blows.ts";
 import { BLOWS as ROWS } from "../../../../packages/shell/src/cinema/figure/blows.ts";
+import { liesAfter } from "../../../../packages/shell/src/cinema/figure/falls.ts";
 import type { Figure, Strikes } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { figureOf, stand } from "../../../../packages/shell/src/cinema/figure/index.ts";
 import { cornerOf, holderOf, isWeapon, meshesOf, settle } from "../../../../packages/shell/src/cinema/figure/read.ts";
 import { GETS_UP_MS } from "../../../../packages/shell/src/stage/timing.ts";
+import { blowPause } from "../../../../packages/shell/src/stage/weight.ts";
 import { lay } from "../../../../packages/shell/src/cinema/ground.ts";
 import type { Cast } from "../../../../packages/shell/src/cinema/scene.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
@@ -34,7 +36,8 @@ import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { DRAWN_SHARE, FEET_DROP } from "../shape.tsx";
 import type { LayoutOf } from "../shape.tsx";
 import { OVER_HEAD, phoneLayoutOf } from "../phone/table.ts";
-import { groundOf, layoutOf, placeIn } from "../table.tsx";
+import { BOSS_GOES } from "../skin/plays.ts";
+import { groundOf, layoutOf, placeIn, weightOf } from "../table.tsx";
 
 const fileOf = (id: string): string => join(import.meta.dirname, `../skin/figures/${id}.glb`);
 const IDS = Object.keys(BODIES) as BodyId[], BLOWS: Readonly<Record<string, Blow>> = ROWS;
@@ -568,8 +571,8 @@ describe("the bodies out of files", () => {
         expect(Math.min(...cornersOf(down.cast, () => true).map((p) => p.y)), `falls ${ms}, ${runs}`).toBeGreaterThan(-0.075);
         lids.set(ms, lidOf(down.cast));
       }
-      expect(high(lids.get(1100)!), `${runs}`).toBeGreaterThan(0.25);
-      expect(high(lids.get(1480)!), `${runs}`).toBeLessThan(0.12);
+      expect(high(lids.get(900)!), `${runs}`).toBeGreaterThan(0.25);
+      expect(high(lids.get(1200)!), `${runs}`).toBeLessThan(0.12);
       expect(down.cast.root.getObjectByName("hips")!.getWorldPosition(new Vector3()).y).toBeLessThan(0.25);
     }
   });
@@ -613,6 +616,17 @@ describe("the bodies out of files", () => {
       // Last of all, and well before the page turns (BOSS_GOES).
       expect(first[0]).toBeGreaterThan(750);
       expect(first[0]).toBeLessThan(1100);
+    }
+  });
+
+  // Regression (filmed 2026-12-24): the page after Suet's fight came up while his lid still stood on its rim, and it was heard to fall there.
+  it("has a boss's fall over before the page goes on, after the hardest blow there is, which holds him the longest", () => {
+    const bosses = Object.entries(WHOSE).filter(([foe]) => foe !== "player" && weightOf(foe) === "boss");
+    expect(bosses.map(([foe]) => foe)).toContain("cook");
+    for (const [foe, row] of bosses) {
+      const body: Body = BODIES[row!.body];
+      if (body.posed) continue;
+      expect(blowPause({ amount: 999, by: "small", blocked: false, force: 1 }) + liesAfter(body.falls), foe).toBeLessThanOrEqual(BOSS_GOES.ms - 100);
     }
   });
 

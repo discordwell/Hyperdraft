@@ -326,7 +326,7 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
   // What goes over where it stands is down by now, and was heard (`poseAsks`).
   if (b.weight === "boss" && at.level !== "off" && goesOver(foeAt(at, b.who))) return [];
   const worn = wornBy(foeAt(at, b.who) ?? "").lies;
-  if (b.weight === "boss") return [{ sound: "boss.falls", dip: last ? GONE : 16 }, ...(worn === undefined || at.level === "off" ? [] : [{ sound: worn, after: fallsFor(foeAt(at, b.who) ?? "") - LAST_OF[worn] } satisfies Ask])];
+  if (b.weight === "boss") return [{ sound: "boss.falls", dip: last ? GONE : 16 }, ...(worn === undefined || at.level === "off" ? [] : [{ sound: worn, after: lies(LAST_OF[worn]) } satisfies Ask])];
   const shuts: readonly Ask[] = worn === undefined ? [] : [{ sound: worn, after: lies(BODY.worn) }];
   return [last ? { sound: "foe.last", after: lies(BODY.last), dip: GONE } : { sound: `foe.falls.${Math.min(3, SIZE[b.weight])}`, after: lies(BODY.falls) }, ...shuts];
 }

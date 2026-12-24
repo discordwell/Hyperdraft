@@ -12,6 +12,7 @@ import { edit, fightOf } from "../../test/helpers/fight.ts";
 import { fallsFor, standsIn } from "../bodies.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
+import { BOSS_GOES } from "../skin/plays.ts";
 import { CROWD_SOUNDS } from "../sounds.ts";
 
 const audio = client.audio as GameAudio<Shape>;
@@ -126,6 +127,26 @@ describe("the fight, heard", () => {
       expect(asked.filter((a) => a.sound === "foe.frame").map((a) => a.at)).toEqual([asked.find((a) => a.sound.startsWith("land.hit"))!.at]);
       expect(wreck).toHaveLength(1);
       expect(wreck[0]!.at).toBeGreaterThanOrEqual(asked[falls]!.at);
+    } finally {
+      standsIn([]);
+    }
+  });
+
+  it("hears Suet's lid go over on the stones as it does, once the blow has let go of him, and before the page goes on", async () => {
+    standsIn(["cook"]);
+    try {
+      const state = edit(game, fightOf(game, fight("a2-boss"), DECK, { act: 2 }), (es) => {
+        es.enc.enemies = es.enc.enemies.filter((e) => e.enemy === "cook");
+        es.enc.enemies[0]!.hp = 1;
+        // His last pot is over: she can land on him.
+        Object.assign(es.enc.mech.line.spot!.trick, { n: 0, on: [3, 0] });
+      });
+      const asked = await askedIn(state, ["play:", "endTurn:land:"]);
+      const blow = asked.find((a) => a.sound.startsWith("land.hit"))!, lids = asked.filter((a) => a.sound === "foe.lid");
+      expect(lids).toHaveLength(1);
+      // It meets them 380 ms into its sound (audio/patches.ts).
+      expect(lids[0]!.at + 380).toBeGreaterThan(blow.at + fallsFor("cook"));
+      expect(lids[0]!.at + 380).toBeLessThan(blow.at + BOSS_GOES.ms);
     } finally {
       standsIn([]);
     }
