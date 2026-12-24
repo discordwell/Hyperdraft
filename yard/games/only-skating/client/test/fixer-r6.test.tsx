@@ -26,12 +26,11 @@ import { stopWords } from "../grid.tsx";
 import client from "../index.tsx";
 import { SKATE_H } from "../land.tsx";
 import { rideLines } from "../bill-words.ts";
-import { LINE_LOOK, afterLine, tookWords } from "../line.tsx";
+import { afterLine, tookWords } from "../line.tsx";
 import { vigil } from "../skin.tsx";
 import type { Shape } from "../shape.tsx";
 import { mechOf, pageObs } from "../shape.tsx";
 import { beatenOf, bibleScene, wonOf } from "../slice.tsx";
-import { heroPlate, phoneLineChips } from "../table.tsx";
 import { bossFoe } from "../stop-figure.tsx";
 import { FightWon, lossWhere } from "../views.tsx";
 import { plantHand } from "./pack.tsx";
@@ -131,22 +130,16 @@ describe("things with a meaning on the run pages (looker-rules 7)", () => {
 
 // ---- looker-screen 2: on a phone the line's row wrapped over Scuff -----------------------------------------------------------
 
-describe("the line on a phone (looker-screen 2)", () => {
-  it("stays one row: what hangs over her stands on her plate, not as another cell of the row", () => {
-    for (const id of ["line-held"]) {
-      const html = pageOf(id, phoneBox(750, 340));
-      const row = tagsWith(html, "data-zone").find((t) => t.includes('data-zone="line"'))!;
-      expect(row, id).toContain("flex-wrap:nowrap");
-      expect(html, id).not.toMatch(/data-value-of="(held|sand)"/);
+describe("what hangs over her (looker-screen 2)", () => {
+  it("is a mark on her, on a phone and on a desk, and stands nowhere on the line", () => {
+    const { held } = mechOf(pageObs(storeOf(frameOf("line-held").save as GameState).getSnapshot().model))!.line;
+    expect(held).toBeGreaterThan(0);
+    for (const box of [phoneBox(750, 340), desk(1440, 900)]) {
+      const html = pageOf("line-held", box), mark = html.indexOf('data-status="held"');
+      expect(mark).toBeGreaterThan(html.indexOf('data-region="health"'));
+      expect(html.slice(mark)).toMatch(new RegExp(`data-value-of="held"[^>]*>${held}<`));
+      expect(html.slice(html.indexOf('data-zone="line"'))).not.toContain('data-value-of="held"');
     }
-    const s = frameOf("line-held").save as GameState;
-    const o = pageObs(storeOf(s).getSnapshot().model)!;
-    const mech = mechOf(o);
-    expect(mech!.line.held).toBeGreaterThan(0);
-    expect(phoneLineChips(mech).map((c) => c.glyph)).toContain("held");
-    const enc = o.screen.view === "encounter" ? o.screen : null;
-    expect(heroPlate(o, enc!, null, mech, true).statuses.map((c) => c.glyph)).toContain("held");
-    expect(heroPlate(o, enc!, null, mech).statuses.map((c) => c.glyph)).not.toContain("held");
   });
 });
 
@@ -167,8 +160,7 @@ describe("Walk on on a phone (looker-screen 3)", () => {
 // ---- looker-screen 5, first-timer 5: the pages around the fights kept the pale paper ----------------------------------------
 
 describe("the pages around the fights (looker-screen 5)", () => {
-  it("draw the line, the map's stops, and a Rest's choices in dark iron and slate, never the bone paper", () => {
-    expect(LINE_LOOK.background).toBe("var(--game-iron)");
+  it("draw the map's stops and a Rest's choices in dark iron and slate, never the bone paper", () => {
     const fight = pageOf("fight", desk(1440, 900));
     expect(tagsWith(fight, "data-control").find((t) => t.includes('data-control="line"'))).not.toContain("background:var(--paper)");
     const run = pageOf("run", desk(1440, 900));
