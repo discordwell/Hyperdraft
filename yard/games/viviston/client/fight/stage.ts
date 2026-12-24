@@ -1353,6 +1353,9 @@ export class Stage {
       // Two wrists may cross: their numbers stand beside one another all the same (asked for so, 2026-12-23).
       const all = v.arms.flatMap((q) => { const at = this.wristOf(q); return at === null ? [] : [{ id: q.id, x: at.x, y: at.y }]; }), least = 32 * this.z;
       for (let n = 0; n < 4; n++) for (const [i, p] of all.entries()) for (const q of all.slice(i + 1)) { const x = q.x - p.x, y = q.y - p.y; if (Math.hypot(x, y) >= least) continue; const by = (x < 0 ? -1 : 1) * (Math.sqrt(least * least - y * y) - Math.abs(x)) / 2; p.x -= by; q.x += by; }
+      // And beside a blow that is told at that bay, sign and number: in tow by her tail the 5 of a hand lay on the 7 of the blow, and they read as one (asked for so, 2026-12-24).
+      const told = [...this.columns].flatMap(([id, { px }]) => { const s = this.incoming.get(id); return s === undefined ? [] : [{ from: s.x - (MARKED + 0.6) * px - 12 * this.z, to: s.x + 0.6 * px + 12 * this.z, y: s.y, deep: 0.5 * px + 12 * this.z }]; });
+      for (const p of all) for (const b of told) if (Math.abs(p.y - b.y) < b.deep && p.x > b.from && p.x < b.to) p.x = p.x - b.from < b.to - p.x ? b.from : b.to;
       this.wrists = { at: this.now, of: new Map(all.map(({ id, x, y }) => [id, { x, y }])) };
     }
     return this.wrists.of.get(a.id) ?? null;
