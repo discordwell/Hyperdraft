@@ -82,7 +82,7 @@ import { DeckStep, useDeckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { RunCorner } from "./run-corner.tsx";
 import { HEAD, SIGNS_H, corners, underCorners, underWords, wholePicture } from "./corners.ts";
-import { gateAsked, gateStartOf } from "./gate.ts";
+import { gateAsked, gateBefore, gateStartOf } from "./gate.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, blockFit, layerOf, numberWord } from "./grid.tsx";
 import { deskPlanGeometry, rowsOf, stripPlanGeometry } from "./plan-lies.ts";
 import type { PlanGeometry } from "./plan-lies.ts";
@@ -104,7 +104,7 @@ import { NEXT_BUTTON, NextMark, ON_PICTURE, STILL, STILL_ATTRS, STILL_BUTTON, St
 import { Storeroom } from "./storeroom.tsx";
 import { TraysIn, lampOver, trayCards, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
-import { chapterAct, rowScenes, seamPictures } from "./seam.ts";
+import { chapterAct, chapterHp, rowScenes, seamPictures } from "./seam.ts";
 import { StripEnd } from "./black-bar.tsx";
 import { ASPECT, DrawerList, LIST, ListFace } from "./list.tsx";
 import { InHerHands, StudyCards, studyLay } from "./study.tsx";
@@ -202,7 +202,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
   const waits = usePurseWaits(props.model);
   const gold = useMoney(props.model) ?? o.run.gold;
   const deck = useDeckSays(useDeckNow(props.model, o), stopNow(props.model) !== null);
-  const hp = props.model.view?.hp ?? o.run.hp;
+  const hp = chapterHp(props.model, props.model.view?.hp ?? o.run.hp);
   const block = o.block ?? [];
   return (
     <Finder
@@ -734,12 +734,14 @@ export function lockerSign(o: BeastObs): string {
   if (o.screen.view !== "reward" || o.screen.opening === true) return "LOW SECURITY";
   if (o.screen.choice.choice === "prizeRelic") return "THE LOCKERS";
   const room = o.screen.choice.choice === "bossRelic" ? bossRoom(o) : null;
-  return room === null ? "HIGH SECURITY" : `${room}'s room`.toUpperCase();
+  // A boss's own are under his name alone, as asked (2026-12-24): THE GREY MAN, SCP-939.
+  return room === null ? "HIGH SECURITY" : room.toUpperCase();
 }
 
 /**
  * The boss just beaten, by its own name: the fight the reward follows (`wonLast`), else the act's last one. A fight's name
- * is its story's title. Regression (2026-12-24): the sign over a boss's lockers read "SOMETHING NEW'S ROOM".
+ * is its story's title. Regression (all of them beaten, 2026-12-24): the sign over a boss's lockers had the room's name,
+ * right for the Grey Man and O-5 alone: "QUIET, PLEASE'S ROOM" for SCP-939's.
  */
 function bossRoom(o: Won): string | null {
   const g = gameAt(o);
@@ -1613,7 +1615,7 @@ function Ending(props: Dressed) {
   const aside: CSSProperties = { ...KEY_FACE, ...ends };
   const again =
     from !== null ? (
-      <TipButton words={{ title: GATE_AGAIN, line: "Before the Front Gate once more, with the same deck." }} data-control="again" data-move-on="new-run" style={mainEnd} onClick={() => props.send({ kind: "start", name: from })}>
+      <TipButton words={{ title: GATE_AGAIN, line: `Before ${gateBefore(from)} once more, with the same deck.` }} data-control="again" data-move-on="new-run" style={mainEnd} onClick={() => props.send({ kind: "start", name: from })}>
         {GATE_AGAIN}
       </TipButton>
     ) : (
@@ -1950,7 +1952,8 @@ export function overOf(m: Model): "scene" | "rested" | null {
   const acts = m.rest?.by === "acts", stays = cameTo(m) || (acts && (m.seam ?? null) !== null);
   const said = route(m).view === "run" || (typeof m.rest?.by === "object" && m.obs?.screen.view === "reward");
   if (m.rest !== null && !said && stays && !(scenes && acts)) return "rested";
-  return scenes ? "scene" : null;
+  // An act's closing waits until what he did last in it is told. Regression (filmed, 2026-12-24): it covered the trophy he had just taken.
+  return scenes && ((m.seam ?? null) === null || cameTo(m) || m.told?.actOver === true) ? "scene" : null;
 }
 
 /**
@@ -1958,7 +1961,7 @@ export function overOf(m: Model): "scene" | "rested" | null {
  * so the page he left is not seen again as it goes. Regression (played, 2026-12-23): Act 2's first fight began behind
  * Act 1's closing, its bell, its arrivals and its deal heard over the picture, and everybody stood there when it closed.
  */
-const cameTo = (m: Model): boolean => pageObs(m) === m.obs;
+export const cameTo = (m: Model): boolean => pageObs(m) === m.obs;
 
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {

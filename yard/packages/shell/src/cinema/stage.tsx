@@ -23,6 +23,8 @@ const UNIT = .92, MIDDLE = .53;
 const OWN_TIME = 3;
 /** How fast what is alive in a quiet scene (`StageScene.quiet`) goes on, and the least between two of its pictures, ms. */
 const QUIET = {pace:.5, every:80};
+/** How long after a move of its own a figure in a quiet scene still has to come to stand, ms: longer than a model's own way home. */
+const SETTLES = 400;
 /** A cut (`StageScene.shot`) goes on coming nearer by this share of it, over so long, ms. */
 const NEARS = {by:.06, over:3600};
 
@@ -129,6 +131,8 @@ export function makeStage(style:Cinema) {
     }
     // When the scene fell quiet, in stage time: what holds still in it stands as it was then.
     let since:number | null = null;
+    // When each figure stands still in it: as it fell, or once the move of its own it was in is played out and it is home.
+    const stands = new Map<string,number>();
     let facts:StageProbe;
     let travelled:Travelled | null = null;
     // The cut the picture stands in, and when it was made.
@@ -147,6 +151,7 @@ export function makeStage(style:Cinema) {
       const {quiet} = current.scene;
       alive.current = quiet?.alive ?? [];
       since = quiet === undefined ? null : since ?? stamp;
+      if (since === null) stands.clear();
       const held = since ?? stamp, slow = held + (stamp-held)*QUIET.pace;
       const time = idle ? held/1000 : 0;
       const { w:width,h:height } = current.scene.rect;
@@ -167,7 +172,8 @@ export function makeStage(style:Cinema) {
       turned = stamp;
       const figures = [...director.rigs.values()].map(rig => {
         if (Number.isNaN(rig.born)) rig.born = stamp;
-        const now = quiet?.alive.includes(rig.who) ? slow : held;
+        if (since !== null) stands.set(rig.who,Math.max(stands.get(rig.who) ?? since,director.playedOut(rig,stamp)+SETTLES));
+        const now = quiet?.end?.includes(rig.who) ? stamp : quiet?.alive.includes(rig.who) ? slow : Math.min(stamp,stands.get(rig.who) ?? stamp);
         const pose = director.sampleOf(rig,stamp,{now,reduced,idles:idle,level,scale:width/1440});
         // One who has rolled to a stop after the last blow stands still on the ground.
         const rise = rig.rolls === null ? (pose.body?.rise ?? 0) * rig.height : 0;
@@ -277,8 +283,8 @@ export function makeStage(style:Cinema) {
       // A stage where nothing moves (motion off, a still scene) is drawn again for whoever's file is here by now.
       const moving = facts.moving || director.moving(stamp) || nearing() || [...director.rigs.values()].some(rig => due(rig,stamp));
       const {quiet} = latest.current.scene;
-      const lives = quiet === undefined || quiet.alive.length > 0;
-      if (moving || (lives && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= (quiet ? QUIET.every : 32))) {
+      const full = quiet === undefined || (quiet.end?.length ?? 0) > 0 || [...stands.values()].some(at => stamp < at), lives = full || quiet.alive.length > 0;
+      if (moving || (lives && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && clock.now()-previous >= (full ? 32 : QUIET.every))) {
         end.ask();
         previous = clock.now();
       }

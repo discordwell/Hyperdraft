@@ -4,7 +4,9 @@
 // lamps come up one after another, and only then the page turns. A boss's slams deeper, the fight's music ends with it, it is quiet for longer, and his cell is carried off meanwhile.
 //
 // One rule, read by what is heard and how long it lasts (beats.tsx, audio.ts), by the page (table.tsx, fight.tsx) and by
-// the room's lights (skin/last-lights.tsx). The front gate's fight tells its own end (mechanics/cage/gate.ts) and has none.
+// the room's lights (skin/last-lights.tsx). The front gate's fight tells its own end (mechanics/cage/gate.ts) and has none:
+// there the door that shuts the Doorman in for good (unlocks.ts `HIS_STILL`) is the loudest and the stillest of all (2026-12-24, as
+// asked), and only after it the door of SCP-3125's room opens.
 
 import { CAGE } from "../mechanics/types.ts";
 import { gameAt } from "./acts.ts";

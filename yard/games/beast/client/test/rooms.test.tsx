@@ -136,10 +136,11 @@ describe("a boss's trophies (screens.json 'Boss relic choice': one of three from
     return s;
   };
 
-  // Regression (seen by eye, 2026-12-24): after SCP-2006 the sign read "SOMETHING NEW'S ROOM", its story's title for a name.
-  it("names the room by the boss who was in it, whoever the act's boss was", () => {
+  // Regression (every boss beaten, 2026-12-24): the lockers had the room's name, which is its story's title for a boss who came
+  // later: "SOMETHING NEW'S ROOM" after SCP-2006. They have his own, alone, as asked.
+  it("has each boss's lockers under that boss's own name, whatever its room is called", () => {
     const signs = game.content.acts.slice(0, 2).flatMap((a) => bossesOf(a).map((b) => lockerSign(obsOf(bossTrophies(b.fallback)))));
-    expect(signs).toEqual(["THE GREY MAN'S ROOM", "SCP-939'S ROOM", "SCP-2006'S ROOM", "O-5'S ROOM", "SCP-1471'S ROOM", "SCP-3199'S ROOM"]);
+    expect(signs).toEqual(["THE GREY MAN", "SCP-939", "SCP-2006", "O-5", "SCP-1471", "SCP-3199"]);
   });
 
   it("heads the page by the boss's room, gives each trophy its control and the leave its own, with what it does", () => {
