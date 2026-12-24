@@ -1,7 +1,8 @@
 // What a scratch does to the one it lands on (blow.ts: to 5; the train lands two hundred of them a run). Nobody lies down
 // for it: he loses his footing the way he goes, drops back a hand's breadth along the land and has to make it up again. A
 // dog's forelegs go from under it, a man rocks on his heels and his handcar rolls back with him, a machine sinks on its
-// springs, a horse shies, a bird falls out of the air, a boat heels.
+// springs, a horse shies, a bird falls out of the air, a boat heels. All of them run her way, so whoever loses his pace
+// drops back to the right as the land does, whichever side of her he is on.
 //
 // The next blow finds him where he is: it sends him further back, each time by less and never past `most`, and only once
 // they stop does he come up again. So a long train drives him back, and his plate, his sign and the pointer's place for him
@@ -9,10 +10,14 @@
 
 import type { FigureId, StageFigure } from "../../../../packages/shell/src/game.ts";
 import { hash01 } from "../../../../packages/shell/src/stage/rig.ts";
+import { aspectOf } from "../art.tsx";
+import { wheelsOf } from "../reach.ts";
+import { DRAW } from "../skin.tsx";
 import type { Track } from "./falls.ts";
 import { valueAt } from "./falls.ts";
-import { over } from "./marks.ts";
-import { afloat, gaitOf } from "./ride.ts";
+import type { Marks, Point } from "./marks.ts";
+import { out, over } from "./marks.ts";
+import { TROLLEY_DECK, afloat, gaitOf, onRails } from "./ride.ts";
 
 const DEG = Math.PI / 180;
 
@@ -39,80 +44,81 @@ export function stumblerOf(art: string, aboard = false): Stumbler | null {
  */
 type Bears = { readonly nose?: Track; readonly trips?: Track; readonly sinks?: Track; readonly down?: Track };
 /**
- * How far one blow sends it back and how far it is ever sent, shares of its height; how long until it has its feet again and
- * how long it then takes to be back; and the ways it has of taking it, one after another.
+ * How far one blow sends it back and how far it is ever sent, shares of its height; how long it is on its way there, how
+ * long until it has its feet again, and how long it then takes to be back; and the ways it has of taking it, one after
+ * another.
  */
-type Way = { readonly back: number; readonly most: number; readonly stays: number; readonly regains: number; readonly bears: readonly Bears[] };
+type Way = { readonly back: number; readonly most: number; readonly drops: number; readonly stays: number; readonly regains: number; readonly bears: readonly Bears[] };
 
 const WAYS: Readonly<Record<Stumbler, Way>> = {
   dog: {
-    back: 0.17, most: 0.34, stays: 270, regains: 700,
+    back: 0.19, most: 0.36, drops: 90, stays: 290, regains: 700,
     bears: [
       // Its forelegs fold, its chest goes down on them, and it is up with a bound.
-      { trips: [[0, 0.07], [70, 0.2, "out"], [150, 0.19], [290, 0, "in"], [360, -0.05, "out"], [460, 0, "in"]], down: [[0, 0], [250, 0], [350, -0.05, "out"], [470, 0, "in"]] },
+      { trips: [[0, 0.1], [70, 0.28, "out"], [170, 0.26], [310, 0, "in"], [380, -0.06, "out"], [480, 0, "in"]], down: [[0, 0], [270, 0], [370, -0.07, "out"], [490, 0, "in"]] },
       // Its hind legs slip away under it.
-      { trips: [[0, -0.06], [80, -0.17, "out"], [170, -0.15], [310, 0, "in"], [400, 0.05, "out"], [500, 0, "in"]] },
+      { trips: [[0, -0.09], [80, -0.24, "out"], [180, -0.21], [320, 0, "in"], [410, 0.07, "out"], [510, 0, "in"]] },
       // It is over its own feet: down in front, and the rest comes after.
-      { trips: [[0, 0.05], [60, 0.15, "out"], [170, 0.13], [270, -0.08, "out"], [400, 0, "in"]], sinks: [[0, 0.02], [90, 0.07, "out"], [260, 0]] },
+      { trips: [[0, 0.07], [60, 0.2, "out"], [180, 0.18], [290, -0.13, "out"], [430, 0, "in"]], sinks: [[0, 0.02], [90, 0.08, "out"], [270, 0]] },
     ],
   },
   runner: {
-    back: 0.11, most: 0.24, stays: 260, regains: 700,
+    back: 0.13, most: 0.26, drops: 90, stays: 270, regains: 700,
     bears: [
-      { nose: [[0, 3 * DEG], [50, 3.5 * DEG], [150, -9 * DEG, "out"], [220, -8 * DEG], [400, 1.5 * DEG, "out"], [500, 0]], sinks: [[0, 0.02], [150, 0.07, "out"], [330, 0]] },
-      { nose: [[0, 4 * DEG], [90, 8 * DEG, "out"], [230, -4 * DEG, "in"], [360, 1 * DEG, "out"], [460, 0]], sinks: [[0, 0.02], [200, 0.055, "out"], [360, 0]] },
+      // It catches him in the back of the knee, and he pitches forward over it.
+      { nose: [[0, 4 * DEG], [50, 5 * DEG], [160, -14 * DEG, "out"], [230, -13 * DEG], [410, 2.5 * DEG, "out"], [520, 0]], sinks: [[0, 0.02], [160, 0.1, "out"], [340, 0]] },
+      // He is stood up straight, and has to find his legs.
+      { nose: [[0, 7 * DEG], [100, 13 * DEG, "out"], [240, -6 * DEG, "in"], [370, 2 * DEG, "out"], [480, 0]], sinks: [[0, 0.02], [210, 0.075, "out"], [370, 0]] },
     ],
   },
   rider: {
-    back: 0.1, most: 0.22, stays: 280, regains: 740,
+    back: 0.13, most: 0.25, drops: 110, stays: 290, regains: 740,
     bears: [
       // It goes up before and comes down hard.
-      { nose: [[0, 3 * DEG], [110, 9 * DEG, "out"], [170, 8.5 * DEG], [290, -2 * DEG, "in"], [390, 0]], down: [[0, 0], [110, -0.03, "out"], [280, 0.015, "in"], [380, 0]] },
+      { nose: [[0, 5 * DEG], [120, 15 * DEG, "out"], [185, 14 * DEG], [310, -3 * DEG, "in"], [410, 0]], down: [[0, 0], [120, -0.03, "out"], [300, 0.02, "in"], [400, 0]] },
       // It throws its head down and starts aside.
-      { nose: [[0, -2 * DEG], [90, -6 * DEG, "out"], [220, 4 * DEG], [330, -1 * DEG], [420, 0]], down: [[0, 0], [120, -0.06, "out"], [240, 0.015, "in"], [340, 0]] },
+      { nose: [[0, -4 * DEG], [90, -10 * DEG, "out"], [220, 6 * DEG], [340, -1.5 * DEG], [440, 0]], down: [[0, 0], [120, -0.07, "out"], [250, 0.02, "in"], [350, 0]] },
     ],
   },
   man: {
-    back: 0.085, most: 0.18, stays: 240, regains: 800,
+    back: 0.15, most: 0.26, drops: 130, stays: 250, regains: 800,
     bears: [
       // Back on his heels, forward past them, and he stands.
-      { nose: [[0, 3 * DEG], [90, 8.5 * DEG, "out"], [140, 8 * DEG], [310, -3.5 * DEG, "even"], [450, 1.2 * DEG], [560, 0]], sinks: [[0, 0.01], [100, 0.03, "out"], [240, 0]] },
+      { nose: [[0, 6 * DEG], [90, 15 * DEG, "out"], [150, 14 * DEG], [330, -6 * DEG, "even"], [470, 2 * DEG], [580, 0]], sinks: [[0, 0.01], [100, 0.04, "out"], [250, 0]] },
       // His knees give, and he straightens up again.
-      { nose: [[0, 2 * DEG], [80, 4 * DEG, "out"], [220, -4 * DEG], [400, 1 * DEG], [500, 0]], sinks: [[0, 0.03], [90, 0.085, "out"], [170, 0.075], [330, -0.012, "out"], [420, 0]] },
+      { nose: [[0, 4 * DEG], [80, 7 * DEG, "out"], [230, -7 * DEG], [410, 1.8 * DEG], [520, 0]], sinks: [[0, 0.05], [90, 0.13, "out"], [180, 0.115], [340, -0.02, "out"], [430, 0]] },
     ],
   },
   machine: {
-    back: 0.075, most: 0.15, stays: 200, regains: 800,
+    back: 0.11, most: 0.2, drops: 170, stays: 260, regains: 800,
     bears: [
       // Its nose goes up as it is thrown on its hind springs, and it nods itself still.
-      { sinks: [[0, 0.02], [55, 0.055, "out"], [155, -0.018, "even"], [255, 0.02, "even"], [350, -0.006], [440, 0]], nose: [[0, 0.9 * DEG], [70, 2.3 * DEG, "out"], [210, -1.3 * DEG], [340, 0.6 * DEG], [450, -0.2 * DEG], [540, 0]] },
+      { sinks: [[0, 0.035], [55, 0.085, "out"], [165, -0.028, "even"], [270, 0.03, "even"], [370, -0.01], [460, 0]], nose: [[0, 1.5 * DEG], [75, 3.5 * DEG, "out"], [220, -2 * DEG], [360, 1 * DEG], [480, -0.35 * DEG], [580, 0]] },
       // It goes down on its fore springs.
-      { sinks: [[0, 0.025], [65, 0.065, "out"], [180, -0.02, "even"], [290, 0.018, "even"], [400, 0]], nose: [[0, -0.6 * DEG], [80, -1.8 * DEG, "out"], [220, 1.5 * DEG], [360, -0.6 * DEG], [480, 0]] },
+      { sinks: [[0, 0.04], [65, 0.1, "out"], [185, -0.03, "even"], [300, 0.028, "even"], [420, 0]], nose: [[0, -1 * DEG], [80, -2.7 * DEG, "out"], [230, 2.4 * DEG], [370, -1 * DEG], [500, 0]] },
     ],
   },
   boat: {
-    back: 0.03, most: 0.07, stays: 300, regains: 1300,
+    back: 0.04, most: 0.08, drops: 260, stays: 340, regains: 1300,
     bears: [
-      { nose: [[0, 0.4 * DEG], [160, 1.7 * DEG, "out"], [520, -1 * DEG], [900, 0.4 * DEG], [1250, 0]], down: [[0, 0.004], [190, 0.022, "out"], [560, -0.012], [950, 0]] },
-      { nose: [[0, -0.3 * DEG], [180, -1.4 * DEG, "out"], [560, 0.9 * DEG], [980, 0]], down: [[0, 0.006], [150, 0.028, "out"], [500, -0.012], [860, 0]] },
+      { nose: [[0, 0.7 * DEG], [160, 2.6 * DEG, "out"], [520, -1.5 * DEG], [900, 0.6 * DEG], [1250, 0]], down: [[0, 0.006], [190, 0.03, "out"], [560, -0.016], [950, 0]] },
+      { nose: [[0, -0.5 * DEG], [180, -2.1 * DEG, "out"], [560, 1.4 * DEG], [980, 0]], down: [[0, 0.008], [150, 0.036, "out"], [500, -0.016], [860, 0]] },
     ],
   },
   flier: {
-    back: 0.11, most: 0.24, stays: 260, regains: 760,
+    back: 0.14, most: 0.26, drops: 110, stays: 270, regains: 760,
     bears: [
-      { down: [[0, 0.02], [120, 0.15, "out"], [190, 0.15], [470, -0.04, "even"], [620, 0]], nose: [[0, 2 * DEG], [110, 9 * DEG, "out"], [330, -4 * DEG], [520, 0]] },
-      { down: [[0, 0.02], [140, 0.11, "out"], [420, -0.05, "even"], [600, 0]], nose: [[0, -3 * DEG], [120, -10 * DEG, "out"], [340, 4 * DEG], [540, 0]] },
+      { down: [[0, 0.03], [120, 0.18, "out"], [190, 0.18], [470, -0.05, "even"], [620, 0]], nose: [[0, 4 * DEG], [110, 14 * DEG, "out"], [330, -6 * DEG], [520, 0]] },
+      { down: [[0, 0.03], [140, 0.14, "out"], [420, -0.06, "even"], [600, 0]], nose: [[0, -5 * DEG], [120, -14 * DEG, "out"], [340, 6 * DEG], [540, 0]] },
     ],
   },
 };
-/** It is thrown back in so long, ms. */
-const THROWN_MS = 75;
 /** One who strikes gathers himself first, and is in his place in so long, ms. */
 const GATHERS_MS = 140;
 /** On a carriage there is so much less room to go back. */
 const ABOARD = 0.4;
 /** How much of it the least scratch is, and each point of damage more, to 5. */
-const HARD = { least: 0.62, each: 0.095 } as const;
+const HARD = { least: 0.76, each: 0.06 } as const;
 /** How much a heavier figure takes of it. */
 const HEFT: Readonly<Record<StageFigure["weight"], number>> = { small: 1.1, medium: 1, heavy: 0.95, boss: 0.7 };
 /** Two running into each other bend him no further than this much of one. */
@@ -211,7 +217,7 @@ export class Stumbles {
     const last = s.knocks.at(-1);
     if (last === undefined) return 0;
     const u = t - last.at;
-    if (u < THROWN_MS) return s.from + (s.to - s.from) * (1 - (1 - Math.max(0, u) / THROWN_MS) ** 2);
+    if (u < s.way.drops) return s.from + (s.to - s.from) * (1 - (1 - Math.max(0, u) / s.way.drops) ** 2);
     return s.to * (1 - smooth(over(u, s.way.stays * last.slow, s.way.regains * last.slow)));
   }
 }
@@ -249,4 +255,49 @@ export class Steps {
   clear(): void {
     this.own.clear();
   }
+}
+
+/**
+ * What it throws up where it loses its footing, left behind with the land: dust under feet, sparks under wheels that slide
+ * on a rail, spray at a bow. `at`: where its foot is drawn; `gone`: px the land there has gone by. One in the air throws up
+ * nothing, and nor does one on a carriage.
+ */
+export function throwsUp(marks: Marks, t: number, f: Pick<StageFigure, "id" | "art" | "faces" | "height" | "rides">, at: () => Point | null, gone: () => number, k: number): void {
+  const kind = stumblerOf(f.art, f.rides !== undefined);
+  const from = at();
+  if (from === null || kind === null || kind === "flier" || f.rides !== undefined) return;
+  if (onRails(f.art)) {
+    const { behind, before } = kind === "man" ? { behind: 0.16, before: 0.16 } : wheelsOf(f.art);
+    // A man's feet are on his deck, and its wheels are under that.
+    const low = kind === "man" ? TROLLEY_DECK : 0;
+    const on = (): Point => { const p = at() ?? from; return { x: p.x, y: p.y + low }; };
+    return slides(marks, t, on, (f.faces === "left" ? [-before, behind] : [-behind, before]).map((x) => x * f.height), f.height, k);
+  }
+  // Of the ground: pale on it, no brighter than what a runner's feet leave.
+  const ink = kind === "boat" ? DRAW.white : DRAW.hide;
+  const was = gone(), n = Math.floor(3 * hash01(f.id, t));
+  // Where that is, from the middle of its foot: at the bow, under the forefeet, under the one foot he runs on.
+  const [ms, wide, large] = kind === "boat" ? [460, 0.4 * aspectOf(f.art), 1.9] : [330, kind === "rider" || kind === "dog" ? 0.3 : 0.12, 1];
+  marks.add(t, t + ms, (pen, now) => {
+    const u = over(now, t, ms), x = from.x - wide * f.height + gone() - was;
+    for (const [i, [far, up, r]] of ([[-0.03, 0.02, 1], [0.1, 0.055, 0.72], [0.22, 0.02, 0.5]] as const).entries()) {
+      const v = over(u, 0.09 * ((i + n) % 3), 0.82);
+      if (v <= 0 || v >= 1) continue;
+      const size = 15 * large * k * r * (0.45 + 0.75 * out(v)) * (1 - v ** 3);
+      pen.at(x + far * f.height * (0.6 + v), from.y - (up + 0.07 * out(v)) * f.height).puff([[0, 0, size], [-size * 0.8, size * 0.25, size * 0.62], [size * 0.85, size * 0.2, size * 0.68]], ink, 2 * k);
+    }
+  });
+}
+
+/** Sparks off the wheels of one that slides, `wheels` px to the right of its middle: they go off low over the rail with the land, behind its drawing. */
+function slides(marks: Marks, t: number, at: () => Point, wheels: readonly number[], height: number, k: number): void {
+  const ms = 210;
+  marks.add(t, t + ms, (pen, now) => {
+    const u = over(now, t, ms), beat = Math.floor((now - t) / 40), { x, y } = at();
+    for (const [i, wheel] of wheels.entries())
+      for (let j = 0; j < 3; j++) {
+        const long = height * (0.085 + 0.04 * ((beat + i + 2 * j) % 3)) * (1 - 0.7 * u), thick = 2.6 * k + 0.8;
+        pen.at(x + wheel, y - 2 * k, -(0.05 + 0.2 * j + 0.07 * (beat % 2))).poly([5 * k, -thick, long + 5 * k, 0, 5 * k, thick], j === 1 ? DRAW.white : DRAW.lamp, 1.8 * k);
+      }
+  });
 }

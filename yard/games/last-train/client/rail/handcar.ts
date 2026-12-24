@@ -15,7 +15,7 @@ const DECK = { thick: 6, wheel: 12, in: 13, past: 18, lamp: 9 } as const;
 /** How far the deck goes down under a man who leaps off or comes down, and how it springs back, a second. */
 const DIP = { by: 6, dies: 11, swings: 26, ms: 420 } as const;
 /** He is off it once he is so high over it, or so far along from it, as shares of his height; a knock takes it along at most so many px. */
-const OFF = { up: 0.05, along: 0.3, pushed: 44 } as const;
+const OFF = { up: 0.05, along: 0.3, pushed: 60 } as const;
 /** How soon it is under him after a knock, and back in its place without him (ms, to a third of the way). */
 const FOLLOWS = { him: 45, home: 150 } as const;
 /** An empty one: how long until it goes by as the land does, and how long it fades before it is gone. */

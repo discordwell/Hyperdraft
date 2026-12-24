@@ -263,12 +263,11 @@ const GIVEN = { under: -3, most: 2 } as const;
 /** What gives under those a cue scratches, one of a kind, and two at the most. */
 function given(at: At, hits: readonly (Extract<Beat, { readonly beat: "hit" }>)[], how: Omit<SoundAsk, "sound">): readonly SoundBeat[] {
   if (at.level === "off" || (how.gain ?? 0) < 0) return [];
-  const boarders = new Set<number>(Object.values(at.view.boarders));
   const sounds = new Map<Sound, SoundBeat>();
   for (const b of hits) {
     if (b.light !== true || b.blocked || !isFoe(b.who)) continue;
     const enemy = foeOf(b.who, at)?.enemy ?? "";
-    const aboard = boarders.has(Number(b.who.slice(1)));
+    const aboard = Object.values(at.view.boarders).some((uid) => FIG.foe(uid) === b.who);
     const kind = stumblerOf(`enemy/${enemy}`, aboard);
     if (kind === null) continue;
     const { sound, after } = GIVES[aboard ? "runner" : kind];

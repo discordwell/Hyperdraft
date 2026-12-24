@@ -96,6 +96,11 @@ export class Bearing {
     }));
   }
 
+  /** How far a scratch has it behind its place, as the land goes by, px on the page. */
+  behind(who: FigureId): number {
+    return this.back.get(who) ?? 0;
+  }
+
   /** How far its own steps are before the others', in ms of the stride; `skip` it on by that much. */
   stepsOf(who: FigureId): number {
     return this.steps.of(who);
@@ -234,9 +239,9 @@ export class Bearing {
       return null;
     }
     const kind = stumblerOf(f.art, f.rides !== undefined);
-    // What runs beside her falls behind with the land; what stands on wheels is pushed off, away from her.
-    const back = f.faces === "left" ? 1 : -1, way = kind === "man" || kind === "machine" ? back : 1;
-    const dx = way * s.back * f.height;
+    // All of them run her way, so one who loses his pace falls behind with the land, to the right. One on a carriage goes back from what he faces.
+    const back = f.faces === "left" ? 1 : -1;
+    const dx = (f.rides === undefined ? 1 : back) * s.back * f.height;
     this.back.set(f.id, dx);
     // A man turns about his feet and a bird about itself. What stands on four legs or on wheels goes up about the hind ones, and down about the fore ones.
     const wheels = kind === "machine" || kind === "boat" ? wheelsOf(f.art) : kind === "rider" ? LEGS : null;
