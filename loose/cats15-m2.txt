@@ -1,0 +1,95 @@
+0 round 1 None The cards are dealt | you 0 foe 0
+1 round 1 you Whispertoes for the bowl | you 0 foe 0
+     leads Whispertoes you bowl ->   by None | {} gains 
+2 round 2 foe The Shadow Loaf answers | you 0 foe 6
+     meets None  bowl ->   by None | {} gains 
+     fight None  bowl ->   by None | {} gains 
+     lies Whispertoes foe bowl ->   by None | {'foe.points': {'couch': 0, 'sunbeam': 0, 'bowl': 3, 'more': 0}, 'foe.score': 3} gains {'foe': [('Whispertoes', {'bowl': 3})]}
+     lies The Shadow Loaf foe bowl ->   by None | {'foe.points': {'couch': 0, 'sunbeam': 0, 'bowl': 6, 'more': 0}, 'foe.score': 6} gains {'foe': [('The Shadow Loaf', {'bowl': 3})]}
+3 round 2 foe Someone under a blanket, for the sunbeam | you 0 foe 6
+     leads None foe sunbeam ->   by None | {} gains 
+4 round 3 you Two Dinners answers | you 2 foe 8
+     meets None  sunbeam ->   by None | {} gains 
+     fight None  sunbeam ->   by None | {} gains 
+     lies Two Dinners foe sunbeam ->   by None | {'you.points': {'couch': 0, 'sunbeam': 2, 'bowl': 0, 'more': 0}, 'you.score': 2, 'foe.points': {'couch': 0, 'sunbeam': 1, 'bowl': 6, 'more': 0}, 'foe.score': 7} gains 
+     lies Whispertoes foe sunbeam ->   by None | {'foe.points': {'couch': 0, 'sunbeam': 2, 'bowl': 6, 'more': 0}, 'foe.score': 8} gains 
+5 round 3 you Hairball for the bowl | you 2 foe 8
+     leads Hairball you bowl ->   by None | {} gains 
+6 round 4 foe The Alley Phantom answers | you 2 foe -2
+     meets None  bowl ->   by None | {} gains 
+     fight None  bowl ->   by None | {} gains 
+     lies Hairball foe bowl ->   by None | {} gains 
+     lies The Alley Phantom foe bowl ->   by None | {} gains 
+     fills Hairball foe bowl ->   by None | {} gains 
+     sick None foe  ->   by None | {'foe.sick': True} gains 
+     falls None foe  ->   by None | {'foe.points': {'couch': 0, 'sunbeam': 2, 'bowl': -4, 'more': 0}, 'foe.score': -2} gains {'foe': [('Whispertoes', {'bowl': -4}), ('The Shadow Loaf', {'bowl': -4}), ('Hairball', {'bowl': -1}), ('The Alley Phantom', {'bowl': -1})]}
+7 round 4 foe Someone under a blanket, for the bowl | you 2 foe -2
+     leads None foe bowl ->   by None | {} gains 
+8 round 5 you The Bedraggled Earl answers | you 2 foe -4
+     meets None  bowl ->   by None | {} gains 
+     fight None  bowl ->   by None | {} gains 
+     lies The Bedraggled Earl foe bowl ->   by None | {'foe.points': {'couch': 0, 'sunbeam': 2, 'bowl': -5, 'more': 0}, 'foe.score': -3} gains 
+     lies The Penumbra Twin foe bowl ->   by None | {'foe.points': {'couch': 0, 'sunbeam': 2, 'bowl': -6, 'more': 0}, 'foe.score': -4} gains 
+9 round 5 you The Shadow Loaf for the bowl | you 2 foe -4
+     leads The Shadow Loaf you bowl ->   by None | {} gains 
+10 round 6 foe The Cat Burglar answers | you 2 foe -6
+     meets None  bowl ->   by None | {} gains 
+     fight None  bowl ->   by None | {} gains 
+     lies The Shadow Loaf foe bowl ->   by None | {'foe.points': {'couch': 0, 'sunbeam': 2, 'bowl': -7, 'more': 0}, 'foe.score': -5} gains 
+     lies The Cat Burglar foe bowl ->   by None | {'foe.points': {'couch': 0, 'sunbeam': 2, 'bowl': -8, 'more': 0}, 'foe.score': -6} gains 
+     draws None you  ->   by None | {} gains 
+     draws None foe  ->   by None | {} gains 
+11 round 6 foe Someone under a blanket, for the bowl | you 2 foe -6
+     leads None foe bowl ->   by None | {} gains 
+12 round 7 you The Landlord answers | you 5 foe -8
+     meets None  bowl ->   by None | {} gains 
+     fight None  bowl ->   by None | {} gains 
+     lies The Landlord foe bowl ->   by None | {'foe.points': {'couch': 0, 'sunbeam': 2, 'bowl': -9, 'more': 0}, 'foe.score': -7} gains 
+     lies Two Dinners foe bowl ->   by None | {'you.points': {'couch': 0, 'sunbeam': 2, 'bowl': 3, 'more': 0}, 'you.score': 5, 'foe.points': {'couch': 0, 'sunbeam': 2, 'bowl': -10, 'more': 0}, 'foe.score': -8} gains {'you': [('Two Dinners', {'bowl': 3})]}
+13 round 7 you The Alley Phantom for the bowl | you 5 foe -8
+     leads The Alley Phantom you bowl ->   by None | {} gains 
+14 round 8 foe Doctor Naptime answers | you 7 foe 13
+     meets None  bowl ->   by None | {} gains 
+     fight None  bowl ->   by None | {} gains 
+     lies Doctor Naptime foe bowl ->   by None | {'foe.points': {'couch': 0, 'sunbeam': 2, 'bowl': -11, 'more': 0}, 'foe.score': -9} gains 
+     lies The Alley Phantom you bowl ->   by None | {'you.points': {'couch': 0, 'sunbeam': 2, 'bowl': 6, 'more': 0}, 'you.score': 8} gains {'you': [('The Alley Phantom', {'bowl': 3})]}
+     moves Whispertoes foe bowl -> foe sunbeam by Doctor Naptime | {'foe.points': {'couch': 0, 'sunbeam': 3, 'bowl': -10, 'more': 0}, 'foe.score': -7} gains 
+     moves The Shadow Loaf foe bowl -> foe sunbeam by Doctor Naptime | {'foe.points': {'couch': 0, 'sunbeam': 4, 'bowl': -9, 'more': 0}, 'foe.score': -5} gains 
+     moves Hairball foe bowl -> foe sunbeam by Doctor Naptime | {'foe.points': {'couch': 0, 'sunbeam': 5, 'bowl': -8, 'more': 0}, 'foe.score': -3} gains 
+     moves The Alley Phantom foe bowl -> foe sunbeam by Doctor Naptime | {'foe.points': {'couch': 0, 'sunbeam': 6, 'bowl': -7, 'more': 0}, 'foe.score': -1} gains 
+     moves The Bedraggled Earl foe bowl -> foe sunbeam by Doctor Naptime | {'foe.points': {'couch': 0, 'sunbeam': 7, 'bowl': -6, 'more': 0}, 'foe.score': 1} gains 
+     moves The Penumbra Twin foe bowl -> foe sunbeam by Doctor Naptime | {'foe.points': {'couch': 0, 'sunbeam': 8, 'bowl': -5, 'more': 0}, 'foe.score': 3} gains 
+     moves The Shadow Loaf foe bowl -> foe sunbeam by Doctor Naptime | {'foe.sick': False} gains 
+     counts None foe  ->   by None | {'foe.points': {'couch': 0, 'sunbeam': 9, 'bowl': 12, 'more': 0}, 'foe.score': 21} gains {'foe': [('The Shadow Loaf', {'sunbeam': 1, 'bowl': 1}), ('The Cat Burglar', {'bowl': 4}), ('The Landlord', {'bowl': 4}), ('Two Dinners', {'bowl': 4}), ('Doctor Naptime', {'bowl': 4})]}
+     moves The Cat Burglar foe bowl -> foe sunbeam by Doctor Naptime | {'foe.points': {'couch': 0, 'sunbeam': 10, 'bowl': 9, 'more': 0}, 'foe.score': 19} gains 
+     moves The Landlord foe bowl -> foe sunbeam by Doctor Naptime | {'foe.points': {'couch': 0, 'sunbeam': 11, 'bowl': 6, 'more': 0}, 'foe.score': 17} gains 
+     moves Two Dinners foe bowl -> foe sunbeam by Doctor Naptime | {'you.points': {'couch': 0, 'sunbeam': 4, 'bowl': 3, 'more': 0}, 'you.score': 7, 'foe.points': {'couch': 0, 'sunbeam': 12, 'bowl': 3, 'more': 0}, 'foe.score': 15} gains 
+     moves Doctor Naptime foe bowl -> foe sunbeam by Doctor Naptime | {'foe.points': {'couch': 0, 'sunbeam': 13, 'bowl': 0, 'more': 0}, 'foe.score': 13} gains 
+     well None foe  ->   by None | {} gains 
+15 round 8 foe Eclipse for the couch | you 7 foe 13
+     leads Eclipse foe couch ->   by None | {} gains 
+16 round 8 you Madam Inkblot answers | you 7 foe 15
+     meets None  couch ->   by None | {} gains 
+     fight None  couch ->   by None | {} gains 
+     lies Eclipse you couch ->   by None | {'foe.points': {'couch': 0, 'sunbeam': 13, 'bowl': 0, 'more': 1}, 'foe.score': 14} gains 
+     lies Madam Inkblot you couch ->   by None | {'foe.points': {'couch': 0, 'sunbeam': 13, 'bowl': 0, 'more': 2}, 'foe.score': 15} gains 
+17 round 9 you Send Eclipse away | you 11 foe 14
+     leaves Eclipse you couch ->   by Madam Inkblot | {'foe.points': {'couch': 0, 'sunbeam': 13, 'bowl': 0, 'more': 1}, 'foe.score': 14} gains 
+     points Madam Inkblot you  ->   by None | {'you.points': {'couch': 0, 'sunbeam': 4, 'bowl': 3, 'more': 4}, 'you.score': 11} gains {'you': [('Madam Inkblot', {'more': 4})]}
+18 round 9 you Princess Mayhem the Fourth for the sunbeam | you 11 foe 14
+     leads Princess Mayhem the Fourth you sunbeam ->   by None | {} gains 
+19 round 10 foe One-Tooth Eduardo answers | you 11 foe 16
+     meets None  sunbeam ->   by None | {} gains 
+     fight None  sunbeam ->   by None | {} gains 
+     lies Princess Mayhem the Fourth foe sunbeam ->   by None | {'foe.points': {'couch': 0, 'sunbeam': 14, 'bowl': 0, 'more': 1}, 'foe.score': 15} gains 
+     lies One-Tooth Eduardo foe sunbeam ->   by None | {'foe.points': {'couch': 0, 'sunbeam': 15, 'bowl': 0, 'more': 1}, 'foe.score': 16} gains 
+20 round 10 foe Princess Mayhem the Fourth for the bowl | you 11 foe 16
+     leads Princess Mayhem the Fourth foe bowl ->   by None | {} gains 
+21 round 10 you Doctor Naptime answers | you 10 foe 22
+     meets None  bowl ->   by None | {} gains 
+     fight None  bowl ->   by None | {} gains 
+     moves The Alley Phantom you bowl -> foe bowl by Princess Mayhem the Fourth | {'you.points': {'couch': 0, 'sunbeam': 4, 'bowl': 0, 'more': 4}, 'you.score': 8, 'foe.points': {'couch': 0, 'sunbeam': 15, 'bowl': 3, 'more': 1}, 'foe.score': 19} gains {'foe': [('The Alley Phantom', {'bowl': 3})]}
+     lies Doctor Naptime you bowl ->   by None | {'you.points': {'couch': 0, 'sunbeam': 4, 'bowl': 3, 'more': 4}, 'you.score': 11} gains {'you': [('Doctor Naptime', {'bowl': 3})]}
+     lies Princess Mayhem the Fourth foe bowl ->   by None | {'foe.points': {'couch': 0, 'sunbeam': 15, 'bowl': 6, 'more': 1}, 'foe.score': 22} gains {'foe': [('Princess Mayhem the Fourth', {'bowl': 3})]}
+     moves Doctor Naptime you bowl -> you sunbeam by Doctor Naptime | {'you.points': {'couch': 0, 'sunbeam': 6, 'bowl': 0, 'more': 4}, 'you.score': 10} gains 
+22 round 10 None 22 points to 10 | you 10 foe 22

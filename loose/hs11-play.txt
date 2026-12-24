@@ -1,3 +1,0 @@
-hearthstone phone: "moves": 32, "over": { "won": false, "cause": "the hero fell", "turns": 13, "broke": false }, "pressed": 136, "previews": 128, "preview_ms": { "median": 66, "worst": 88 }, "wrong": {}}
-hearthstone desk: "moves": 32, "over": { "won": false, "cause": "the hero fell", "turns": 13, "broke": false }, "pressed": 136, "previews": 115, "preview_ms": { "median": 65, "worst": 91 }, "wrong": {}}
-exit 0

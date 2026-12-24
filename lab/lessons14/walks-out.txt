@@ -1,1 +1,209 @@
 far: three heavy things run on machine 4, yours waits for a place
+== clankers desk
+Step 1 of 6 | Build Smelter Frame, because you weld things onto a robot. | lit 1, 5 not there: aised],ove] *),[data-move="build c48"]:not([data-ghost],aised],ove] *)
+Step 2 of 6 | Do anything else you like, then end your turn. | lit 1, 2 not there: aised],ove] *)
+Step 2 of 6 | Weld Modular Railgun on your robot, and it works at once. | lit 1, 5 not there: aised],ove] *),[data-move="weld c61 c48"]:not([data-ghost],aised],ove] *)
+Step 3 of 6 | Weld Lugnut Cradle over the gun, because what is outside is hit first. | lit 1, 5 not there: aised],ove] *),[data-move="weld c73 c48"]:not([data-ghost],aised],ove] *)
+Step 4 of 6 | You can still pay for Buzzsaw Arm, so weld it on too. | lit 1, 5 not there: aised],ove] *),[data-move="weld c58 c48"]:not([data-ghost],aised],ove] *)
+Step 4 of 6 | End your turn, and your robot can stand in their way. | lit 1, 2 not there: aised],ove] *)
+      Clankers Turn 5 Mirth welds Tickle-Saw on Affection-Bot Forge v Mirth, Regular | Now it is their turn.
+Step 4 of 6 | They attack, so drag Smelter Frame in the way of one of theirs. | lit 1, 11 not there: aised],ove] *),[data-move="block c48 c15"]:not([data-ghost],aised],ove] *),[data-move="block c48 c81"]:not([data-ghost],aised],ove] *),[data-move="block c48 c8
+Step 5 of 6 | Press the button, and they fight. | lit 1, 2 not there: aised],ove] *)
+Step 5 of 6 | What was shot off lies in the yard, so weld Buzzsaw Arm on. | lit 1, 5 not there: aised],ove] *),[data-move="yard c58 c48"]:not([data-ghost],aised],ove] *)
+Step 6 of 6 | Drag Smelter Frame forward, to attack with it. | lit 1, 5 not there: aised],ove] *),[data-move="send c48"]:not([data-ghost],aised],ove] *)
+Step 6 of 6 | Press Attack, because you win when nothing is left of their workshop. | lit 1, 2 not there: aised],ove] *)
+the slip is gone
+
+== finance desk
+Step 1 of 6 | Drag Groundhog onto the table, because you can borrow on each Trader. | lit 1, 7 not there: aised],ove] *),[data-move="[\"play\",",t([data-ghost],aised],ove] *)
+Step 2 of 6 | Drag Groundhog onto the pump, and each Debt gives it 1 more Attack. | lit 1, 7 not there: aised],ove] *),[data-move="[\"borrow\",",([data-ghost],aised],ove] *)
+Step 3 of 6 | A Debt gives you Cash too, so play Umbrella with it. | lit 1, 7 not there: aised],ove] *),[data-move="[\"play\",",\"]]"]:not([data-ghost],aised],ove] *)
+Step 4 of 6 | End your turn, and pay today’s Rate for each Debt. | lit 1, 2 not there: aised],ove] *)
+Step 5 of 6 | Drag Groundhog forward into the street, to attack with it. | lit 1, 6 not there: aised],ove] *),[data-move="[\"send\","]"]:not([data-ghost],aised],ove] *)
+Step 5 of 6 | Press Attack, because you win when their Capital is 0. | lit 1, 2 not there: aised],ove] *)
+Step 6 of 6 | Touch a red Debt to pay it back, before a day with a high Rate. | lit 1, 7 not there: aised],ove] *),[data-move="[\"repay\",",([data-ghost],aised],ove] *)
+Step 6 of 6 | Touch a red Debt to pay it back, before a day with a high Rate. | lit 1, 7 not there: aised],ove] *),[data-move="[\"repay\",",([data-ghost],aised],ove] *)
+the slip is gone
+
+== yugioh desk
+      YU-GI-OH! Your turn 1 Dragons ends the turn Warriors v Dragons, Regular | Now it is their turn.
+Step 1 of 6 | Drag Elemental HERO Wildheart onto the table, because only monsters attack. | lit 1, 5 not there: aised],ove] *),[data-move="summon:c0000048:"]:not([data-ghost],aised],ove] *)
+Step 2 of 6 | Drag The A. Forces onto the table, and your warriors grow stronger. | lit 1, 5 not there: aised],ove] *),[data-move="play:c000003c:"]:not([data-ghost],aised],ove] *)
+Step 3 of 6 | Do anything else you like, then end your turn. | lit 1, 2 not there: aised],ove] *)
+      YU-GI-OH! Their turn 2 Dragons sets a card face-down Warriors v Dragons, Regular | Now it is their turn.
+Step 4 of 6 | Summon Don Zaloog first, then attack. | lit 1, 5 not there: aised],ove] *),[data-move="summon:c000004a:"]:not([data-ghost],aised],ove] *)
+Step 4 of 6 | No monster is in the way, so drag Elemental HERO Wildheart onto their life points. | lit 1, 5 not there: aised],ove] *),[data-move="attack:c0000048:"]:not([data-ghost],aised],ove] *)
+Step 5 of 6 | Touch their face-down card and say what it is, because a right guess destroys it. | lit 2, 22 not there: aised],ove] *),[data-move="guess:c000001d:attack"]:not([data-ghost],aised],ove] *),[data-move="guess:c000001d:summon"]:not([data-ghost],aised
+
+== pokemon desk
+Step 1 of 6 | Choose Miraidon ex to fight first, and it stands in front. | lit 1, 5 not there: aised],ove] *),[data-move="pick|a24"]:not([data-ghost],aised],ove] *)
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Miraidon ex there. | lit 1, 5 not there: aised],ove] *),[data-move="pick|a08"]:not([data-ghost],aised],ove] *)
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Iron Hands ex there. | lit 1, 5 not there: aised],ove] *),[data-move="pick|a42"]:not([data-ghost],aised],ove] *)
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Iron Hands ex there. | lit 1, 5 not there: aised],ove] *),[data-move="pick|a42"]:not([data-ghost],aised],ove] *)
+the slip is gone
+500 http://127.0.0.1:8361/api/wiki/pokemon
+console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+500 http://127.0.0.1:8361/api/wiki/pokemon/entries.json
+console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+console: Error: Minified React error #31; visit https://reactjs.org/docs/error-decoder.html?invariant=31&args[]=object%20with%20keys%20%7Bunsure%7D for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+    at Cr (http://127.0.0.1:8361/assets/vendor-reac
+500 http://127.0.0.1:8361/api/wiki/pokemon
+== cats desk
+Step 1 of 5 | They played first, so answer with Maximum Carnage, because the bigger number takes both cats home. | lit 1, 5 not there: aised],ove] *),[data-move="answer:p2c01"]:not([data-ghost],aised],ove] *)
+Step 2 of 5 | Now you play first, so play The Brigadier for the couch, which makes your other cats better. | lit 1, 5 not there: aised],ove] *),[data-move="lead:p2c07:couch"]:not([data-ghost],aised],ove] *)
+Step 3 of 5 | They played first, so answer with Empress Pomf, who takes both cats home. | lit 1, 5 not there: aised],ove] *),[data-move="answer:p2c05"]:not([data-ghost],aised],ove] *)
+Step 3 of 5 | Play The Landlord for the sunbeam, where each cat gives 2 points. | lit 1, 5 not there: aised],ove] *),[data-move="lead:p2c02:sunbeam"]:not([data-ghost],aised],ove] *)
+Step 4 of 5 | Their cat is hidden, so answer with a cat you do not mind losing. | lit 2, 10 not there: aised],ove] *),[data-move="answer:p2c09"]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="answer:p2c12"]:not([data-ghost],aised],ove] *)
+Step 4 of 5 | Play any cat you like, for any place you like. | lit 6, 66 not there: aised],ove] *),[data-move="lead:p2c12:couch"]:not([data-ghost],aised],ove] *),[data-move="lead:p2c12:sunbeam"]:not([data-ghost],aised],ove] *),[data-move="lead:p2c12:bowl"]:not
+Step 5 of 5 | After ten rounds the house with more points wins, so play on as you like. | lit 5, 25 not there: aised],ove] *),[data-move="answer:p2c10"]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="answer:p2c03"]:not([data-ghost],aised],ove] *),a
+the slip is gone
+
+== scp desk
+      SCP: Subvert Round 1 of 30 The Black Files draws a card The Graves Job v The Bla | Now it is their turn.
+Step 1 of 4 | Each turn you have three matches, so play Agent No-Name, who can break a door. | lit 1, 5 not there: aised],ove] *),[data-move="play:49"]:not([data-ghost],aised],ove] *)
+Step 1 of 4 | Each turn you have three matches, so play Agent No-Name, who can break a door. | lit 1, 5 not there: aised],ove] *),[data-move="play:49"]:not([data-ghost],aised],ove] *)
+Step 2 of 4 | Carry a match to a cell to break in, though its card may be a lie. | lit 1, 2 not there: aised],ove] *)
+Step 2 of 4 | Carry a match to a cell to break in, though its card may be a lie. | lit 1, 2 not there: aised],ove] *)
+STUCK
+
+== depths desk
+Step 1 of 5 | A shadow is a boat of theirs, so touch one and spend Sonar to see it. | lit 1, 2 not there: aised],ove] *)
+Step 1 of 5 | A shadow is a boat of theirs, so touch one and spend Sonar to see it. | lit 1, 2 not there: aised],ove] *)
+STUCK
+
+== mtg desk
+Step 1 of 6 | Drag a land onto the table, because lands pay for your cards. | lit 3, 15 not there: aised],ove] *),[data-move="land:c000004b"]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="land:c0000055"]:not([data-ghost],aised],ove] *),aised],ove]
+Step 2 of 6 | Drag Hired Claw onto the table, and your land pays for it. | lit 1, 5 not there: aised],ove] *),[data-move="cast:c0000043"]:not([data-ghost],aised],ove] *)
+Step 3 of 6 | New creatures attack from your next turn on, so end your turn. | lit 1, 2 not there: aised],ove] *)
+      Magic Turn 1 Mono-Green Landfall casts Llanowar Elves Mono-Red Aggro v Mono-Gree | Now it is their turn.
+Step 4 of 6 | Play a land first, because you may play one each turn. | lit 2, 10 not there: aised],ove] *),[data-move="land:c0000055"]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="land:c0000051"]:not([data-ghost],aised],ove] *)
+Step 4 of 6 | Drag Hired Claw to the middle, and it is ready to attack. | lit 1, 5 not there: aised],ove] *),[data-move="send:c0000043>c000001e"]:not([data-ghost,aised],ove] *)
+Step 4 of 6 | Press Attack, because you win when their life is 0. | lit 1, 2 not there: aised],ove] *)
+Step 5 of 6 | Cast Burnout Bashtronaut too, because it can block in their turn. | lit 1, 5 not there: aised],ove] *),[data-move="cast:c000001f"]:not([data-ghost],aised],ove] *)
+Step 5 of 6 | Save Shock for their turn, and end yours. | lit 1, 2 not there: aised],ove] *)
+      Magic Turn 2 Mono-Green Landfall attacks with Llanowar Elves Mono-Red Aggro v Mo | Now it is their turn.
+Step 5 of 6 | They attack, so drag Burnout Bashtronaut onto theirs to block it, or press No blocks. | lit 1, 5 not there: aised],ove] *),[data-move="guard:c000001f>c00000e0"]:not([data-ghos,aised],ove] *)
+Step 6 of 6 | Shock works in their turn too, so drag it onto their creature. | lit 1, 5 not there: aised],ove] *),[data-move="cast:c000006a|t:c00000e0"]:not([data-gho,aised],ove] *)
+Step 6 of 6 | Play a land first, because you may play one each turn. | lit 1, 5 not there: aised],ove] *),[data-move="land:c0000051"]:not([data-ghost],aised],ove] *)
+Step 6 of 6 | Attack again, or end your turn and keep them home to block. | lit 2, 7 not there: aised],ove] *),[data-move="send:c0000043>c000001e"]:not([data-ghost,aised],ove] *),aised],ove] *)
+Step 6 of 6 | Press Attack, or take your creatures back. | lit 1, 2 not there: aised],ove] *)
+Step 6 of 6 | Do anything else you like, then end your turn. | lit 1, 2 not there: aised],ove] *)
+      Magic Turn 3 Mono-Green Landfall plays Promising Vein Mono-Red Aggro v Mono-Gree | Now it is their turn.
+Step 6 of 6 | You could still play something now, or press Go on. | lit 1, 2 not there: aised],ove] *)
+Step 6 of 6 | Play a land first, because you may play one each turn. | lit 1, 5 not there: aised],ove] *),[data-move="land:c000004c"]:not([data-ghost],aised],ove] *)
+Step 6 of 6 | Drag Sunspine Lynx onto the table, and it can block in their next turn. | lit 1, 5 not there: aised],ove] *),[data-move="cast:c0000075"]:not([data-ghost],aised],ove] *)
+Step 6 of 6 | Attack again, or end your turn and keep them home to block. | lit 2, 7 not there: aised],ove] *),[data-move="send:c0000043>c000001e"]:not([data-ghost,aised],ove] *),aised],ove] *)
+Step 6 of 6 | Press Attack, or take your creatures back. | lit 1, 2 not there: aised],ove] *)
+Step 6 of 6 | Do anything else you like, then end your turn. | lit 1, 2 not there: aised],ove] *)
+      Magic Turn 4 Mono-Green Landfall casts Badgermole Cub Mono-Red Aggro v Mono-Gree | Now it is their turn.
+Step 6 of 6 | They attack, so drag Sunspine Lynx onto theirs to block it, or press No blocks. | lit 1, 11 not there: aised],ove] *),[data-move="guard:c0000075>c00000e0"]:not([data-ghos,aised],ove] *),[data-move="guard:c0000075>c00000e9"]:not([data-ghos,aised],
+Step 6 of 6 | Press Block, and they fight. | lit 1, 2 not there: aised],ove] *)
+      Magic Turn 4 Combat damage: you take 9 Mono-Red Aggro v Mono-Green Landfall, Reg | Now it is their turn.
+Step 6 of 6 | Attack again, or end your turn and keep them home to block. | lit 2, 7 not there: aised],ove] *),[data-move="send:c0000075>c000001e"]:not([data-ghost,aised],ove] *),aised],ove] *)
+the slip is gone
+
+== clankers phone
+Step 1 of 6 | Build Smelter Frame, because you weld things onto a robot. | lit 1, 5 not there: aised],ove] *),[data-move="build c48"]:not([data-ghost],aised],ove] *)
+Step 2 of 6 | Do anything else you like, then end your turn. | lit 1, 2 not there: aised],ove] *)
+Step 2 of 6 | Weld Modular Railgun on your robot, and it works at once. | lit 3, 3 not there: ove] *),[data-move="weld c61 c48"]:not([data-ghost],ove] *)
+Step 3 of 6 | Weld Lugnut Cradle over the gun, because what is outside is hit first. | lit 1, 5 not there: aised],ove] *),[data-move="weld c73 c48"]:not([data-ghost],aised],ove] *)
+Step 4 of 6 | You can still pay for Buzzsaw Arm, so weld it on too. | lit 3, 3 not there: ove] *),[data-move="weld c58 c48"]:not([data-ghost],ove] *)
+Step 4 of 6 | You can still pay for Buzzsaw Arm, so weld it on too. | lit 1, 5 not there: aised],ove] *),[data-move="weld c58 c48"]:not([data-ghost],aised],ove] *)
+Step 4 of 6 | End your turn, and your robot can stand in their way. | lit 1, 2 not there: aised],ove] *)
+      Mirth welds Tickle-Saw on Affection-Bot | Now it is their turn.
+Step 4 of 6 | They attack, so drag Smelter Frame in the way of one of theirs. | lit 1, 11 not there: aised],ove] *),[data-move="block c48 c15"]:not([data-ghost],aised],ove] *),[data-move="block c48 c81"]:not([data-ghost],aised],ove] *),[data-move="block c48 c8
+Step 5 of 6 | Press the button, and they fight. | lit 1, 2 not there: aised],ove] *)
+Step 5 of 6 | What was shot off lies in the yard, so weld Buzzsaw Arm on. | lit 1, 5 not there: aised],ove] *),[data-move="yard c58 c48"]:not([data-ghost],aised],ove] *)
+Step 6 of 6 | Drag Smelter Frame forward, to attack with it. | lit 3, 3 not there: ove] *),[data-move="send c48"]:not([data-ghost],ove] *)
+Step 6 of 6 | Press Attack, because you win when nothing is left of their workshop. | lit 1, 2 not there: aised],ove] *)
+the slip is gone
+
+== finance phone
+Step 1 of 6 | Drag Groundhog onto the table, because you can borrow on each Trader. | lit 1, 7 not there: aised],ove] *),[data-move="[\"play\",",t([data-ghost],aised],ove] *)
+Step 2 of 6 | Drag Groundhog onto the pump, and each Debt gives it 1 more Attack. | lit 1, 7 not there: aised],ove] *),[data-move="[\"borrow\",",([data-ghost],aised],ove] *)
+Step 3 of 6 | A Debt gives you Cash too, so play Umbrella with it. | lit 3, 5 not there: ove] *),[data-move="[\"play\",",\"]]"]:not([data-ghost],ove] *)
+Step 3 of 6 | A Debt gives you Cash too, so play Umbrella with it. | lit 3, 5 not there: ove] *),[data-move="[\"play\",",\"]]"]:not([data-ghost],ove] *)
+STUCK
+
+== yugioh phone
+      Dragons ends the turn | Now it is their turn.
+Step 1 of 6 | Drag Elemental HERO Wildheart onto the table, because only monsters attack. | lit 1, 5 not there: aised],ove] *),[data-move="summon:c0000048:"]:not([data-ghost],aised],ove] *)
+Step 1 of 6 | Drag Elemental HERO Wildheart onto the table, because only monsters attack. | lit 1, 5 not there: aised],ove] *),[data-move="summon:c0000048:"]:not([data-ghost],aised],ove] *)
+Step 2 of 6 | Do anything else you like, then end your turn. | lit 1, 2 not there: aised],ove] *)
+      Dragons sets a card face-down | Now it is their turn.
+Step 2 of 6 | Drag The A. Forces onto the table, and your warriors grow stronger. | lit 3, 3 not there: ove] *),[data-move="play:c0000043:"]:not([data-ghost],ove] *)
+Step 3 of 6 | Summon Elemental HERO Wildheart too, because you may summon once a turn. | lit 3, 3 not there: ove] *),[data-move="summon:c0000048:"]:not([data-ghost],ove] *)
+      YU-GI-OH! Your turn 2 Your choice | Answer this as you like.
+
+== pokemon phone
+Step 1 of 6 | Choose Miraidon ex to fight first, and it stands in front. | lit 1, 5 not there: aised],ove] *),[data-move="pick|a24"]:not([data-ghost],aised],ove] *)
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Miraidon ex there. | lit 1, 5 not there: aised],ove] *),[data-move="pick|a08"]:not([data-ghost],aised],ove] *)
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Iron Hands ex there. | lit 1, 5 not there: aised],ove] *),[data-move="pick|a42"]:not([data-ghost],aised],ove] *)
+Step 2 of 6 | Your other Pokémon wait on the Bench, so put Iron Hands ex there. | lit 1, 5 not there: aised],ove] *),[data-move="pick|a42"]:not([data-ghost],aised],ove] *)
+      Festival puts Applin on the Bench | Now it is their turn.
+Step 2 of 6 | Give Miraidon ex an Energy card, which you may do once each turn. | lit 3, 3 not there: ove] *),[data-move="energy|a26|a24"]:not([data-ghost],ove] *)
+Step 3 of 6 | Touch the red Ability of Miraidon ex, which puts two Pokémon onto your Bench. | lit 3, 3 not there: [data-thing="a24:ability"]:not([data-ghost],ove] *),ove] *)
+Step 3 of 6 | Touch the red Ability of Miraidon ex, which puts two Pokémon onto your Bench. | lit 1, 5 not there: [data-thing="a24:ability"]:not([data-ghost],aised],ove] *),aised],ove] *)
+Step 4 of 6 | Take two, and they come straight to your Bench. | lit 4, 8 not there: aised],ove] *),aised],ove] *),aised],ove] *),aised],ove] *)
+Step 4 of 6 | Take two, and they come straight to your Bench. | lit 4, 8 not there: aised],ove] *),aised],ove] *),aised],ove] *),aised],ove] *)
+STUCK
+500 http://127.0.0.1:8361/api/wiki/pokemon
+console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+500 http://127.0.0.1:8361/api/wiki/pokemon/entries.json
+console: Failed to load resource: the server responded with a status of 500 (Internal Server Error)
+console: Error: Minified React error #31; visit https://reactjs.org/docs/error-decoder.html?invariant=31&args[]=object%20with%20keys%20%7Bunsure%7D for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
+    at Cr (http://127.0.0.1:8361/assets/vendor-reac
+500 http://127.0.0.1:8361/api/wiki/pokemon
+== cats phone
+Step 1 of 5 | They played first, so answer with Maximum Carnage, because the bigger number takes both cats home. | lit 1, 5 not there: aised],ove] *),[data-move="answer:p2c01"]:not([data-ghost],aised],ove] *)
+Step 2 of 5 | Now you play first, so play The Brigadier for the couch, which makes your other cats better. | lit 1, 5 not there: aised],ove] *),[data-move="lead:p2c07:couch"]:not([data-ghost],aised],ove] *)
+Step 3 of 5 | They played first, so answer with Empress Pomf, who takes both cats home. | lit 1, 5 not there: aised],ove] *),[data-move="answer:p2c05"]:not([data-ghost],aised],ove] *)
+Step 3 of 5 | Play The Landlord for the sunbeam, where each cat gives 2 points. | lit 1, 5 not there: aised],ove] *),[data-move="lead:p2c02:sunbeam"]:not([data-ghost],aised],ove] *)
+Step 4 of 5 | Their cat is hidden, so answer with a cat you do not mind losing. | lit 2, 10 not there: aised],ove] *),[data-move="answer:p2c09"]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="answer:p2c12"]:not([data-ghost],aised],ove] *)
+Step 4 of 5 | Play any cat you like, for any place you like. | lit 6, 66 not there: aised],ove] *),[data-move="lead:p2c12:couch"]:not([data-ghost],aised],ove] *),[data-move="lead:p2c12:sunbeam"]:not([data-ghost],aised],ove] *),[data-move="lead:p2c12:bowl"]:not
+Step 5 of 5 | After ten rounds the house with more points wins, so play on as you like. | lit 5, 25 not there: aised],ove] *),[data-move="answer:p2c10"]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="answer:p2c03"]:not([data-ghost],aised],ove] *),a
+the slip is gone
+
+== scp phone
+      The Black Files draws a card | Now it is their turn.
+Step 1 of 4 | Each turn you have three matches, so play Agent No-Name, who can break a door. | lit 1, 5 not there: aised],ove] *),[data-move="play:49"]:not([data-ghost],aised],ove] *)
+Step 2 of 4 | Carry a match to a cell to break in, though its card may be a lie. | lit 1, 2 not there: aised],ove] *)
+Step 2 of 4 | Carry a match to a cell to break in, though its card may be a lie. | lit 1, 2 not there: aised],ove] *)
+STUCK
+
+== depths phone
+Step 1 of 5 | A shadow is a boat of theirs, so touch one and spend Sonar to see it. | lit 1, 2 not there: aised],ove] *)
+Step 1 of 5 | A shadow is a boat of theirs, so touch one and spend Sonar to see it. | lit 1, 2 not there: aised],ove] *)
+STUCK
+
+== mtg phone
+Step 1 of 6 | Drag a land onto the table, because lands pay for your cards. | lit 3, 15 not there: aised],ove] *),[data-move="land:c000004b"]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="land:c0000055"]:not([data-ghost],aised],ove] *),aised],ove]
+Step 2 of 6 | Drag Hired Claw onto the table, and your land pays for it. | lit 1, 5 not there: aised],ove] *),[data-move="cast:c0000043"]:not([data-ghost],aised],ove] *)
+Step 3 of 6 | New creatures attack from your next turn on, so end your turn. | lit 1, 2 not there: aised],ove] *)
+      Mono-Green Landfall casts Llanowar Elves | Now it is their turn.
+Step 4 of 6 | Play a land first, because you may play one each turn. | lit 2, 10 not there: aised],ove] *),[data-move="land:c0000055"]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="land:c0000051"]:not([data-ghost],aised],ove] *)
+Step 4 of 6 | Drag Hired Claw to the middle, and it is ready to attack. | lit 1, 5 not there: aised],ove] *),[data-move="send:c0000043>c000001e"]:not([data-ghost,aised],ove] *)
+Step 4 of 6 | Press Attack, because you win when their life is 0. | lit 1, 2 not there: aised],ove] *)
+Step 5 of 6 | Cast Burnout Bashtronaut too, because it can block in their turn. | lit 1, 5 not there: aised],ove] *),[data-move="cast:c000001f"]:not([data-ghost],aised],ove] *)
+Step 5 of 6 | Save Shock for their turn, and end yours. | lit 1, 2 not there: aised],ove] *)
+      Mono-Green Landfall attacks with Llanowar Elves | Now it is their turn.
+Step 5 of 6 | They attack, so drag Burnout Bashtronaut onto theirs to block it, or press No blocks. | lit 1, 5 not there: aised],ove] *),[data-move="guard:c000001f>c00000e0"]:not([data-ghos,aised],ove] *)
+Step 6 of 6 | Shock works in their turn too, so drag it onto their creature. | lit 1, 5 not there: aised],ove] *),[data-move="cast:c000006a|t:c00000e0"]:not([data-gho,aised],ove] *)
+Step 6 of 6 | Play a land first, because you may play one each turn. | lit 3, 3 not there: ove] *),[data-move="land:c0000051"]:not([data-ghost],ove] *)
+Step 6 of 6 | Attack again, or end your turn and keep them home to block. | lit 2, 7 not there: aised],ove] *),[data-move="send:c0000043>c000001e"]:not([data-ghost,aised],ove] *),aised],ove] *)
+Step 6 of 6 | Press Attack, or take your creatures back. | lit 1, 2 not there: aised],ove] *)
+Step 6 of 6 | Do anything else you like, then end your turn. | lit 1, 2 not there: aised],ove] *)
+      Mono-Green Landfall plays Promising Vein | Now it is their turn.
+Step 6 of 6 | You could still play something now, or press Go on. | lit 1, 2 not there: aised],ove] *)
+Step 6 of 6 | Play a land first, because you may play one each turn. | lit 3, 3 not there: ove] *),[data-move="land:c000004c"]:not([data-ghost],ove] *)
+Step 6 of 6 | Drag Sunspine Lynx onto the table, and it can block in their next turn. | lit 3, 3 not there: ove] *),[data-move="cast:c0000075"]:not([data-ghost],ove] *)
+Step 6 of 6 | Attack again, or end your turn and keep them home to block. | lit 2, 7 not there: aised],ove] *),[data-move="send:c0000043>c000001e"]:not([data-ghost,aised],ove] *),aised],ove] *)
+Step 6 of 6 | Press Attack, or take your creatures back. | lit 1, 2 not there: aised],ove] *)
+Step 6 of 6 | Do anything else you like, then end your turn. | lit 1, 2 not there: aised],ove] *)
+      Mono-Green Landfall casts Badgermole Cub | Now it is their turn.
+Step 6 of 6 | They attack, so drag Sunspine Lynx onto theirs to block it, or press No blocks. | lit 1, 11 not there: aised],ove] *),[data-move="guard:c0000075>c00000e0"]:not([data-ghos,aised],ove] *),[data-move="guard:c0000075>c00000e9"]:not([data-ghos,aised],
+Step 6 of 6 | Press Block, and they fight. | lit 1, 2 not there: aised],ove] *)
+      Combat damage: you take 9 | Now it is their turn.
+Step 6 of 6 | Attack again, or end your turn and keep them home to block. | lit 5, 4 not there: ove] *),[data-move="send:c0000075>c000001e"]:not([data-ghost,ove] *),ove] *)
+the slip is gone
+

@@ -1,3 +1,0 @@
-desk 8201 moves=0 phase=lead.*r3 deck="Couch Empire" prefix=a do=drag place=bowl n=1
-phone 8201 moves=0 phase=lead.*r3 prefix=b do=still
-desk 8201 phase=answer.*r7 prefix=c do=drag n=2

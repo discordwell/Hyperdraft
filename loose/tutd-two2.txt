@@ -1,8 +1,0 @@
-a draft of ones own has a slip: 0
-door [ 'Go on Pack 1 of 3, 0 cards taken' ]
-door [ 'Go on Tutorial, 0 cards taken', 'Go on Pack 1 of 3, 0 cards taken' ]
-door after a second tutorial [ 'Go on Tutorial, 0 cards taken', 'Go on Pack 1 of 3, 0 cards taken' ]
-own again true slip 0
-skipped 0
-and stays so 0
-[]

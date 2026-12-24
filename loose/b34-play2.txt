@@ -1,7 +1,0 @@
-yugioh phone: "moves": 46, "over": { "won": false, "cause": "no life points left", "turns": 23, "broke": false }, "pressed": 61, "previews": 99, "preview_ms": { "median": 65, "worst": 81 }, "wrong": {}}
-yugioh desk: "moves": 46, "over": { "won": false, "cause": "no life points left", "turns": 19, "broke": false }, "pressed": 56, "previews": 95, "preview_ms": { "median": 67, "worst": 88 }, "wrong": {}}
-clankers desk: "moves": 31, "over": { "won": false, "cause": "Joyful Walker", "turns": 9, "broke": false }, "pressed": 84, "previews": 58, "preview_ms": { "median": 82, "worst": 146 }, "wrong": {}}
-depths desk: "moves": 28, "over": { "won": false, "cause": "The Flagship was sunk by Night Hunter", "turns": 9, "broke": false }, "pressed": 69, "previews": 88, "preview_ms": { "median": 64, "worst": 77 }, "wrong": {}}
-pokemon phone: "moves": 51, "over": { "won": false, "cause": "prizes", "turns": 18, "broke": false }, "pressed": 68, "previews": 129, "preview_ms": { "median": 63, "worst": 68 }, "wrong": {}}
-draft phone: "moves": 30, "over": { "won": false, "cause": "life ran out", "turns": 13, "broke": false }, "pressed": 55, "previews": 40, "preview_ms": { "median": 80, "worst": 277 }, "wrong": { "could not be made on the board: act (Scavenging Ooze: Exile a card → Mulldrifter in their graveyard), its place or target is not on the board": 1 }}
-finance desk: "moves": 60, "over": null, "pressed": 96, "previews": 155, "preview_ms": { "median": 65, "worst": 128 }, "wrong": {}}

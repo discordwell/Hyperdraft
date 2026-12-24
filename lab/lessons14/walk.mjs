@@ -12,10 +12,12 @@ const point = async (type, x, y) => (phone
   : page.mouse[type === 'down' ? 'down' : type === 'up' ? 'up' : 'move'](...(type === 'move' ? [x, y] : [])))
 const look = () => page.evaluate(() => {
   const slip = document.querySelector('.t-lesson'), css = [...document.querySelectorAll('style')].map((s) => s.textContent).find((t) => t.includes('t-lesson 1.7s')) ?? ''
-  const all = (css.match(/no-preference\) \{ (.*) \{ --t-lesson/s)?.[1] ?? '').split(',').filter(Boolean)
+  const all = (css.match(/no-preference\) \{ (.*) \{ --t-lesson/s)?.[1] ?? '').split(/,(?=\.t-play|\.t-end)/).filter(Boolean)
   const at = all.map((s) => { let e = null; try { e = [...document.querySelectorAll(s)].find((x) => { const r = x.getBoundingClientRect(); return r.width > 0 }) } catch { } if (!e) return { s, gone: true }
     const r = e.getBoundingClientRect(); return { s, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, top: r.top, left: r.left, hand: !!e.closest('.t-hand, .t-hand-card'), button: e.tagName === 'BUTTON' || s.includes('data-move') || s.includes('.t-end') } })
-  return { say: slip?.querySelector('p')?.textContent ?? null, ticked: slip?.hasAttribute('data-ticked'), step: slip?.querySelector('.t-lesson-steps')?.getAttribute('aria-label'), at, strip: document.querySelector('.t-strip')?.innerText.replace(/\s+/g, ' ').slice(0, 80) }
+  const p = slip?.querySelector('p'), dots = slip?.querySelector('.t-lesson-steps')?.getBoundingClientRect(), r = p && document.createRange(); r?.selectNodeContents(p); const text = r?.getBoundingClientRect(), box = p?.getBoundingClientRect()
+  const crowded = text && text.width && (text.bottom > box.bottom + 1 || (dots && innerWidth < 701 && text.top + 1 < dots.bottom)) ? `${Math.round(text.top)}..${Math.round(text.bottom)} in ${Math.round(box.top)}..${Math.round(box.bottom)}, dots to ${Math.round(dots?.bottom)}${p.dataset.long === undefined ? '' : ', small'}` : null
+  return { crowded, say: slip?.querySelector('p')?.textContent ?? null, ticked: slip?.hasAttribute('data-ticked'), step: slip?.querySelector('.t-lesson-steps')?.getAttribute('aria-label'), at, strip: document.querySelector('.t-strip')?.innerText.replace(/\s+/g, ' ').slice(0, 80) }
 })
 const hit = (a) => ({ x: a.x, y: a.hand ? Math.min(a.top + a.h * .3, H - 30) : a.y })
 const press = async (p) => { if (!phone) await page.mouse.move(p.x, p.y, { steps: 4 }); await wait(120); await point('down', p.x, p.y); await wait(60); await point('up', p.x, p.y) }
@@ -41,11 +43,23 @@ for (let i = 0; i < 90; i++) {
   const at = now.at.filter((a) => !a.gone)
   if (!at.length) { if (now.say !== last) { console.log(`      ${now.strip} | ${now.say}`); last = now.say; if (/their turn/.test(now.say)) await shot('theirs') } await wait(700); continue }
   same = now.say === last ? same + 1 : 0
-  if (now.say !== last || same === 1) { console.log(`${now.step} | ${now.say} | lit ${at.length}${now.at.length - at.length ? `, ${now.at.length - at.length} not there: ${now.at.filter((a) => a.gone).map((a) => a.s.slice(8, 60))}` : ''}`); await shot(now.say) }
+  if (now.say !== last || same === 1) { console.log(`${now.step} | ${now.say} | lit ${at.length}${now.at.length - at.length ? `, ${now.at.length - at.length} not there: ${now.at.filter((a) => a.gone).map((a) => a.s.slice(8, 60))}` : ''}`); if (now.crowded) console.log('CROWDED', now.crowded); await shot(now.say) }
   last = now.say
   if (same > 6) { console.log('STUCK'); break }
   const first = at.find((a) => !a.button) ?? at[0], p = hit(first)
   if (first.button) { await press(p); await wait(1500); continue }
+  const where = await page.evaluate((s) => { const e = document.querySelector(s); return { theirs: !!e?.closest('[data-thing]') && !e.closest('.t-hand, .t-hand-card'), place: !!e?.matches('[data-place]') } }, first.s)
+  if (game === 'scp' && where.place) { // a match is carried there
+    const m = await page.evaluate(() => { const r = [...document.querySelectorAll('.scp-token:not([data-spent])')].at(-1)?.getBoundingClientRect(); return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
+    if (m) { await point('down', m.x, m.y); await wait(60); for (let k = 1; k <= 14; k++) { await point('move', m.x + (first.x - m.x) * k / 14, m.y + (first.y - m.y) * k / 14); await wait(25) } await wait(350); await shot(`held_${now.say}`); await point('up', first.x, first.y); await wait(1800); continue }
+  }
+  if (same > 0 || /^(A shadow|You see none|Touch )/.test(now.say)) { // not to be pulled: touched, and then what opens there
+    await press(p); await wait(900); await shot(`touched_${now.say}`)
+    const opened = await page.evaluate(() => { for (const e of document.querySelectorAll('[data-move^="look"], [data-move^="guess"], [data-move^="ability"], .t-end')) { const r = e.getBoundingClientRect(); if (r.width > 0 && !e.matches('.t-end')) return { x: r.left + r.width / 2, y: r.top + r.height / 2 } } return null })
+    if (opened) { await press(opened); await wait(900) }
+    const next = await look(), end = next.at.find((a) => !a.gone && a.s.includes('.t-end')); if (end && next.say === now.say) await press(end)
+    await wait(1500); continue
+  }
   if (!phone) { await page.mouse.move(p.x, p.y, { steps: 5 }); await wait(350) }
   const b = (await look()).at.find((a) => a.s === first.s && !a.gone), q = b ? hit(b) : p
   await point('down', q.x, q.y); await wait(60)

@@ -1,1 +1,21 @@
 far: three heavy things run on machine 4, yours waits for a place
+== draft desk
+the first match 7834d6fceef34fa3
+Step 1 of 5 | Keep this hand if two or more of its cards are lands. | lit 1, 2 not there: aised],ove] *)
+Step 1 of 5 | Drag a land onto the table, because lands pay for your cards. | lit 4, 24 not there: aised],ove] *),[data-move="[\"land\",]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="[\"land\","]:not([data-ghost],aised],ove] *),aised],ove] *),[da
+Step 2 of 5 | Your lands cannot pay for a creature yet, so end your turn. | lit 1, 2 not there: aised],ove] *)
+Step 2 of 5 | Play a land first, because you may play one each turn. | lit 3, 18 not there: aised],ove] *),[data-move="[\"land\","]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="[\"land\","]:not([data-ghost],aised],ove] *),aised],ove] *),[data-mov
+Step 2 of 5 | Your lands cannot pay for a creature yet, so end your turn. | lit 1, 2 not there: aised],ove] *)
+      Draft Turn 2 Ada casts Boros Elite Counters v Ada, Regular | Now it is their turn.
+Step 2 of 5 | Play a land first, because you may play one each turn. | lit 3, 18 not there: aised],ove] *),[data-move="[\"land\","]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="[\"land\","]:not([data-ghost],aised],ove] *),aised],ove] *),[data-mov
+the slip is gone
+
+== draft phone
+the first match f548ce0251e1485f
+Step 1 of 5 | Keep this hand if two or more of its cards are lands. | lit 1, 2 not there: aised],ove] *)
+Step 1 of 5 | Drag a land onto the table, because lands pay for your cards. | lit 4, 24 not there: aised],ove] *),[data-move="[\"land\",]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="[\"land\","]:not([data-ghost],aised],ove] *),aised],ove] *),[da
+Step 2 of 5 | Your lands cannot pay for a creature yet, so end your turn. | lit 1, 2 not there: aised],ove] *)
+Step 2 of 5 | Play a land first, because you may play one each turn. | lit 3, 18 not there: aised],ove] *),[data-move="[\"land\",]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="[\"land\","]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move
+Step 2 of 5 | Play a land first, because you may play one each turn. | lit 3, 18 not there: aised],ove] *),[data-move="[\"land\",]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move="[\"land\","]:not([data-ghost],aised],ove] *),aised],ove] *),[data-move
+STUCK
+off the side: Forest .t-thing -5..122

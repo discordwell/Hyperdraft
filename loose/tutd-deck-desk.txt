@@ -1,8 +1,0 @@
-deck {"say":"Your deck is ready, so press a card only to change it.","word":"Keep it","lit":[],"go":"Play Ada"}
-one more in {"say":"Play Ada first, and a win earns you one of her cards.","word":"Skip","lit":[],"go":"Play Ada *"}
-again {"say":"Play Ada first, and a win earns you one of her cards.","word":"Skip","lit":[],"go":"Play Ada *"}
-whom {"say":"Play Ada first, and a win earns you one of her cards.","word":"Skip","lit":[],"go":"Play Ada *"}
-http://127.0.0.1:5231/play/1f510512382f48f3 [
-  'Drag your creatures to the middle to attack, or onto an attacker to block it. You see who would die before you agree.'
-]
-[]
