@@ -37,7 +37,9 @@ export function WaysTold(props: { readonly at: StopAhead; readonly hp: number })
         </div>
       )}
       <div data-ezra-pays={EZRA_PAYS} role="img" aria-label={`${RIDERS.ezra.name}: ${EZRA_PAYS} money, whatever you choose`} style={{ display: "flex", alignItems: "center", gap: 6, paddingTop: phone ? 3 : 5, borderTop: HAIR }}>
-        <Art artKey="char/ezra/idle" w={px.picture} h={px.picture * 0.8} fit="contain" alt="" />
+        <span style={{ flex: "none", width: px.picture, height: px.picture * 0.8 }}>
+          <Art artKey="char/ezra/idle" w={px.picture} h={px.picture * 0.8} fit="contain" alt="" />
+        </span>
         <span style={{ ...SENTENCE, fontSize: px.words }}>{RIDERS.ezra.name}</span>
         <MarkSaid mark={{ glyph: "gold", text: `+${EZRA_PAYS}` }} px={px.sign} />
       </div>

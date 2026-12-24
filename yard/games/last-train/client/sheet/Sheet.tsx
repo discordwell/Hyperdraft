@@ -91,6 +91,9 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .lt-lamp { animation: none; opacity: .4; } .lt-in { animation: none; } }
 html[data-frozen] .lt-lamp { animation: none; opacity: .4; }
 html[data-frozen] .lt-in { animation: none; }
+[data-known]:is(:hover, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
+@media (hover: hover) { [data-known]:hover [data-slip] { outline: 2px solid var(--focus); } }
+:root[data-input="keys"] [data-known]:focus-visible [data-slip] { outline: 3px solid var(--focus); outline-offset: 1px; }
 `;
 
 /** A stop's picture, which comes up over the ground when it becomes another; what a chart comes with stands there. */
@@ -538,7 +541,7 @@ function NameOf(props: { readonly id: string; readonly named: StopNamed; readonl
   return (
     <UiButton onClick={closes(() => page !== null && openWiki(page))} label={named.label} control={`known-${id}`} tip={rests} attrs={{ "data-known": id }} style={{ ...placed(press), ...CLEAR, zIndex: 2, borderRadius: 4 }}>
       <span style={{ ...placed({ ...box, x: box.x - press.x, y: box.y - press.y }), display: "flex", justifyContent: "center", alignItems: "center" }}>
-        <span className="display" style={{ padding: "0 6px", borderRadius: 4, border: `1.5px solid ${INK.plum}`, background: INK.bone, color: INK.plum, fontSize: px, lineHeight: 1.25, textAlign: "center", whiteSpace: "nowrap", textTransform: "none" }}>
+        <span data-slip="" className="display" style={{ padding: "0 6px", borderRadius: 4, border: `1.5px solid ${INK.plum}`, background: INK.bone, color: INK.plum, fontSize: px, lineHeight: 1.25, textAlign: "center", whiteSpace: "nowrap", textTransform: "none" }}>
           {lines.map((x) => (
             <span key={x} style={{ display: "block" }}>
               {x}
