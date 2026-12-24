@@ -88,8 +88,8 @@ it('says beside who won what brought half of it or more', () => {
 });
 
 it('adds up what a round would have come to over all that its winner chose in it', () => {
-  const board = (n: number, turn: number, you: number, trick: object | null) => ({ turn, rounds: 2, you: house({ more: you }), foe: house({}), trick, cards: {} });
-  const steps = [board(0, 1, 0, { by: 'you' }), board(1, 1, 2, { by: 'you' }), board(2, 2, 6, null)].map((b, n) => ({
+  const board = (turn: number, you: number, trick: object | null) => ({ turn, rounds: 2, you: house({ more: you }), foe: house({}), trick, cards: {} });
+  const steps = [board(1, 0, { by: 'you' }), board(1, 2, { by: 'you' }), board(2, 6, null)].map((b, n) => ({
     n, undoes: null, board: b, beats: [[], [{ kind: 'fight', winner: 'you', lead: 'a', answer: 'b', place: 'couch', without: { cats: { a: -1, b: 5 }, sick: {}, won: -2 } }], [{ kind: 'leaves', cat: 'c', without: { cats: { a: 0 }, sick: { foe: 3 } } }]][n],
   })) as unknown as Step<CatsBoard>[];
   expect(roundsOf(steps)[0].without).toEqual({ cats: { a: -1, b: 9 }, sick: { foe: 5 }, won: -2 });
