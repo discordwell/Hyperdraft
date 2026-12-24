@@ -13,6 +13,7 @@ import type { ChipSlot } from "../shared/layout/encounter.ts";
 import { BAND, CHIP_H, RAIL } from "../shared/layout/encounter.ts";
 import { enemyShare } from "../shared/layout/figures.ts";
 import type { Rect } from "../shared/layout/screens.ts";
+import { overlaps } from "../shared/layout/screens.ts";
 import { standAt } from "../shared/layout/stand.ts";
 import { stepsOf } from "./beats.ts";
 import { intentChips, tellChips } from "./chips.ts";
@@ -165,6 +166,27 @@ export function rowsAt(m: EncounterModel): Rect[] {
   });
 }
 
+/** How large a phone draws what the case pays, under the run bar, and how wide a letter of its numbers is, a thing's gap and the paper's edge (SpendClip.tsx `clip-rule`). */
+const PAY = { thing: 16, letter: 6.6, gap: 4, edge: 8, h: 22 } as const;
+
+/**
+ * About where a phone says what the case pays, at the run bar's end, and with it the turn a quick pay goes by; null where
+ * it says nothing there. Regression (a first player on a phone, 2026-12-24): at a rush job the plate of who comes in lay on
+ * the clock's 1/3, in the turn the three are planned by it.
+ */
+export function payRect(m: EncounterModel): Rect | null {
+  const { runBar, phone } = m.layout;
+  const pay = m.enc.paying?.now, job = m.enc.job;
+  if (phone !== true || (pay === undefined && job === undefined)) return null;
+  const thing = (letters: number): number => PAY.thing + (letters === 0 ? 0 : PAY.gap + letters * PAY.letter) + PAY.gap;
+  const gold = pay?.goldRange === undefined ? String(pay?.gold ?? "") : `${pay.goldRange.min}-${pay.goldRange.max}`;
+  const w =
+    pay === undefined
+      ? job!.name.length * PAY.letter + 2 * PAY.edge
+      : (pay.mark === undefined ? 0 : thing(3)) + (gold === "0" ? 0 : thing(gold.length)) + (pay.relic ? thing(0) : 0) + (pay.card ? thing(pay.picks === undefined ? 0 : 1) : 0) + (pay.owes === undefined ? 0 : thing(0)) + 2 * PAY.edge;
+  return { x: runBar.x + runBar.w - 4 - w, y: runBar.y + runBar.h, w, h: PAY.h };
+}
+
 /**
  * Where every row stands that is no fighter's own as his turn begins: the room's at its place, who the door tells, and who
  * comes in as the turn ends; for whatever finds a place beside them (the rule's slip, Says.tsx).
@@ -186,9 +208,20 @@ export function waysAt(m: EncounterModel, content: Content, plan: ScreenPlan | n
  */
 export function placeWays(m: EncounterModel, specs: readonly WaySpec[], file: readonly Rect[] = m.layout.phone === true ? [m.layout.band] : [], bare: readonly boolean[] = []): WaySlot[] {
   const placed: WaySlot[] = [];
+  const pay = payRect(m), men = pay === null ? [] : rowsAt(m);
+  const lies = (s: WaySlot): Rect => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * m.layout.u, w: s.rowW, h: CHIP_H * m.layout.u });
   for (const s of specs) {
-    const over = placeOne(m, s, placed, [], file, bare);
-    const slot = over.crowded ? placeOne(m, s, [], placed, file, bare).slot : over.slot;
+    const place = (file: readonly Rect[]): WaySlot => {
+      const over = placeOne(m, s, placed, [], file, bare);
+      return over.crowded ? placeOne(m, s, [], placed, file, bare).slot : over.slot;
+    };
+    let slot = place(file);
+    // Under what the case pays where there is room over the men; else beside it, over whoever stands there.
+    if (pay !== null && overlaps(lies(slot), pay)) {
+      const under = place([...file, pay]);
+      const w = slot.rowW, over = pay.x - GAP * m.layout.u - w / 2;
+      slot = [...men, ...placed.map(lies)].some((r) => overlaps(lies(under), r)) ? { ...slot, x: over - w / 2, w, over, tail: true } : under;
+    }
     // Stacked over a row about the same spot (the drain's arrivals and the tell at the drain), it shares that row's tail.
     const shared = placed.some((p) => p.tail && Math.abs(p.over - slot.over) < 2 && Math.hypot(p.spot.x - slot.spot.x, p.spot.y - slot.spot.y) < 4);
     placed.push(shared ? { ...slot, tail: false } : slot);

@@ -98,8 +98,8 @@ export function slipAt(m: EncounterModel, ways: readonly Rect[], letters: number
 /** How long the slip takes to go back under the file, as styles.ts .enc-says has it. */
 const BACK = 107;
 
-/** Said once more as the last other step fills: from here on the step that asks to beat him takes any symbol (laid.ts). A card let go on the man himself is played on him. */
-const onHimNow = (worth: number): string => `Now his step takes any symbol. Each takes ${worth} of his health.`;
+/** Said once more as the last other step fills: from here on the step that asks to beat him takes any symbol (laid.ts). A card let go on the man himself is played on him. One row on a phone, or it lies on the detective's hat. */
+export const onHimNow = (worth: number): string => `Any symbol on his step now costs him ${worth}.`;
 
 /** That line from the moment his step opens before the player's eyes, until `fold`. */
 function useOpens(m: EncounterModel): { readonly line: string | null; readonly fold: () => void } {
@@ -127,7 +127,7 @@ function useSlip(m: EncounterModel): { readonly line: string; /** It is the rule
   // The case his press folded it in, until its first turn is over.
   const [folded, setFolded] = useState<string | null>(null);
   if (!first && folded !== null) setFolded(null);
-  const out = opens.line !== null || (first && dealt && folded !== m.enc.case.id && !snap.turnBegun && snap.staging.spend.length === 0);
+  const out = (opens.line !== null && m.live && !snap.busy) || (first && dealt && folded !== m.enc.case.id && !snap.turnBegun && snap.staging.spend.length === 0);
   // What it says as it goes back is what it said out there.
   const spoke = useRef(said);
   if (out) spoke.current = said;
