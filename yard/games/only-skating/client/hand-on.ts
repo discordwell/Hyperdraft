@@ -6,6 +6,8 @@
 
 import type { PointerEvent } from "react";
 import { useRef, useState } from "react";
+import type { startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { readByFinger } from "../../../packages/shell/src/ui/hand/finger.ts";
 import type { HandRow, HandRules } from "./hand-row.ts";
 import { handRowOf, inPlace, madeWay, madeWayPast, onAt, rowAfter, seenAt, seenOn } from "./hand-row.ts";
 
@@ -14,6 +16,8 @@ export const HAND_PLACE = "data-hand-place";
 
 /** A press or a move, as the page tells of it. */
 type Press = Pick<PointerEvent, "clientX" | "target">;
+/** What lifts a card: the press on it, or a finger that came to it along the row. */
+export type Lifts = Parameters<typeof startDrag>[0]["event"];
 
 export type HandLies = {
   readonly row: HandRow;
@@ -116,6 +120,33 @@ export function useHandOn() {
       const uid = touched(e);
       if (uid !== null && zone.current !== null) keep(uid, along(zone.current, e.clientX), true);
       return uid;
+    },
+    /**
+     * A finger went down on `uid`: slid along the hand each card comes up as it reaches it, as under a mouse, and out of
+     * the row by its top it takes the one that is up with it, by `lift`. A finger that stays on its card is a tap.
+     */
+    along: (event: globalThis.PointerEvent, uid: number, lift: (uid: number, event: Lifts) => void): void => {
+      const row = zone.current;
+      if (row === null) return;
+      readByFinger({
+        atOnce: true,
+        event,
+        uid,
+        under: (clientX) => {
+          const x = along(row, clientX), now = laid.current, to = now === null ? null : (now.uids[onAt(now, x)] ?? null);
+          if (to !== null) rests.current = { x, uid: to, finger: true };
+          return to;
+        },
+        row: () => row.getBoundingClientRect(),
+        read: (to) => setLook({ uid: to }),
+        lift: (to, at) => {
+          // It stays up till it is in the air, and is let go of with the finger.
+          setLook({ uid: to });
+          const over = new AbortController(), gone = () => (over.abort(), setLook((now) => (now.uid === to ? { uid: null } : now)));
+          for (const end of ["pointerup", "pointercancel"] as const) window.addEventListener(end, gone, { signal: over.signal });
+          lift(to, { button: 0, isPrimary: true, pointerId: at.pointerId, pointerType: at.pointerType, clientX: at.clientX, clientY: at.clientY, target: at.target });
+        },
+      });
     },
     /** What is looked at while a finger is on it, and what no longer is. */
     see: (uid: number | null): void => setLook({ uid }),

@@ -18,7 +18,7 @@
 
 import { capitalize } from "../../../../packages/core/src/index.ts";
 import type { EnemyView, FoeTrait } from "../../../../packages/core/src/index.ts";
-import type { CSSProperties, PointerEvent, ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
@@ -66,6 +66,7 @@ import { HandStamp } from "../line.tsx";
 import { Asks, AsksElsewhere, debtOn } from "../asks.tsx";
 import { handCard } from "../hand-keys.ts";
 import { Carried, HerLight, inTheAir, teaches } from "../hand-moves.tsx";
+import type { Lifts } from "../hand-on.ts";
 import { HAND_PLACE, useHandOn } from "../hand-on.ts";
 import { SlimFace } from "../hand-slim.tsx";
 import type { FightLayout, Shape, SkateObs } from "../shape.tsx";
@@ -375,12 +376,15 @@ export function PhoneFight(props: Props) {
     const msg = tapPick(playsOf(m.legal, uid), aim, uid, feedOf(m.legal, uid) !== null);
     if (msg !== null) send({ kind: "local", msg });
   };
-  const drag = (uid: number) => (e: PointerEvent<HTMLDivElement>) => {
+  /** Lifts a card of the hand: a mouse's press once it moves, a finger's out of the row by its top. */
+  const lift = (uid: number, event: Lifts) => {
+    const el = handCard(uid);
+    if (el === null || choice !== null || (playsOf(m.legal, uid).length === 0 && feedOf(m.legal, uid) === null)) return;
     startDrag({
       uid,
       from: ZONE.hand,
-      event: e.nativeEvent,
-      card: designRect(e.currentTarget),
+      event,
+      card: designRect(el),
       blocked,
       onDrop: (card, target) => {
         if (target === DROP.chipper) {
@@ -521,6 +525,12 @@ export function PhoneFight(props: Props) {
             pressed.current = on.finger(e);
             on.see(pressed.current);
           }}
+          onPointerDown={(e) => {
+            const uid = pressed.current;
+            if (uid === null) return;
+            if (e.pointerType === "mouse") lift(uid, e.nativeEvent);
+            else if (e.isPrimary) on.along(e.nativeEvent, uid, lift);
+          }}
           onPointerUp={() => setTimeout(on.gone, PRESS_ENDS_MS, pressed.current)}
           onPointerCancel={() => on.gone(pressed.current)}
           onClickCapture={(e) => {
@@ -531,7 +541,7 @@ export function PhoneFight(props: Props) {
             if (choice === null) pick(uid);
             else handCard(uid)?.closest("button")?.click();
           }}
-          style={{ position: "absolute", left: l.hand.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}
+          style={{ position: "absolute", left: l.hand.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate", touchAction: "none" }}
         >
           {held.hand.map((h, i) => {
             const p = lies.row.spots[i]!;
@@ -546,7 +556,7 @@ export function PhoneFight(props: Props) {
               <div key={h.uid} {...{ [HAND_PLACE]: h.uid }} {...(stamp?.barred === true ? { "data-roped": "" } : {})} style={{ position: "absolute", left: p.x + (lies.way?.by[i] ?? 0), top: 0, width: p.w, height: card.h, zIndex: i + 1 }}>
                 <div style={{ position: "absolute", inset: 0, ...(air === h.uid ? { opacity: 0 } : {}) }}>
                   <HandControl card={h} note={stamp?.line} plays={plays} feeds={feeds} chosen={chosen} choosing={choice !== null} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style}>
-                    <SlimFace counts={mech?.line.worn[String(h.uid)]} face={drawn} w={p.w} h={card.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} selected={aim === h.uid} inSight={p.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} onPointerDown={plays.length > 0 || feeds ? drag(h.uid) : undefined} />
+                    <SlimFace counts={mech?.line.worn[String(h.uid)]} face={drawn} w={p.w} h={card.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} selected={aim === h.uid} inSight={p.inSight} says={choice !== null ? choiceSays(h.uid, chosen) : full === null ? costSays(drawn, plays) : null} />
                     {stamp !== null && <HandStamp stamp={stamp} brief left={2} top={2} />}
                   </HandControl>
                 </div>

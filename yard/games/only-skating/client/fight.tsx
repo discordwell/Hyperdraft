@@ -52,6 +52,7 @@ import { lineTuning } from "../mechanics/line/tuning.ts";
 import { CardPile, PILE_DESK, PileDoor } from "./pile.tsx";
 import { HandFace, cardTop, stampTop } from "./hand-face.tsx";
 import { HandSlim } from "./hand-slim.tsx";
+import type { Lifts } from "./hand-on.ts";
 import { HAND_PLACE, useHandOn } from "./hand-on.ts";
 import { SCUFFED } from "./scuffed.tsx";
 import type { Gets, LineChip } from "./line.tsx";
@@ -706,14 +707,14 @@ export function Fight(props: Props) {
     if (playsOf(m.legal, uid).length > 0 || feedOf(m.legal, uid) !== null) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
   };
   handLies({ cards: held.hand.map((h) => h.uid), aim, playsOf: (uid) => playsOf(m.legal, uid), choosing: choice !== null, blocked: blocked(), pick, play: act });
-  /** A press on the hand lifts the card it is on, once it moves. */
-  const lift = (e: PointerEvent<HTMLDivElement>) => {
-    const uid = pressed.current, el = uid === null ? null : handCard(uid);
-    if (uid === null || el === null || choice !== null || (playsOf(m.legal, uid).length === 0 && feedOf(m.legal, uid) === null)) return;
+  /** Lifts a card of the hand: a mouse's press once it moves, a finger's out of the row by its top. */
+  const lift = (uid: number, event: Lifts) => {
+    const el = handCard(uid);
+    if (el === null || choice !== null || (playsOf(m.legal, uid).length === 0 && feedOf(m.legal, uid) === null)) return;
     startDrag({
       uid,
       from: ZONE.hand,
-      event: e.nativeEvent,
+      event,
       card: designRect(el),
       blocked,
       onDrop: (card, target) => {
@@ -895,7 +896,15 @@ export function Fight(props: Props) {
             liftedSincePress.current = false;
             if (!touched.current || lies.row.spots[0]?.narrow === true) on.pressing();
           }}
-          onPointerDown={lift}
+          onPointerDown={(e) => {
+            const uid = pressed.current;
+            if (uid === null) return;
+            if (!touched.current) lift(uid, e.nativeEvent);
+            else if (e.isPrimary) {
+              on.finger(e);
+              on.along(e.nativeEvent, uid, lift);
+            }
+          }}
           onClickCapture={clicked}
           style={{ position: "absolute", left: l.hand.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate", touchAction: "none" }}
         >
