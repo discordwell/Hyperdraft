@@ -86,7 +86,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   trick_or_treat: { motion: "pounce", hand: "pumpkin", stand: "end" },
 
   // ---- the Show
-  turn_it_up: { motion: "point", hand: "chart", stand: "home", fly: "stars" },
+  turn_it_up: { motion: "dare", hand: "chart" },
   hype_man: { motion: "dance", hand: "towel" },
   wait_for_it: { motion: "hush", hand: "stopwatch" },
   shout_out: { motion: "shout", hand: "mic", stand: "behind" },
@@ -185,7 +185,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
 
   // ---- the Shop's
   lights_low: { motion: "lights", hand: "lampshade", stand: "end", fly: "dim" },
-  knitted: { motion: "hush", hand: "pointers", stand: "front" },
+  knitted: { motion: "dare", hand: "up_2", size: 1.25, stand: "front", fly: "none" },
   jumble_sale: { motion: "gift", hand: "armful", stand: "end", fly: "parcels" },
   dinner_gong: { motion: "bang", hand: "alarm", size: 1.05, stand: "end", fly: "rings" },
 

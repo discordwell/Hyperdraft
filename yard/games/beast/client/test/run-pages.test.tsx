@@ -727,7 +727,7 @@ describe("the storeroom and the machine", () => {
   });
 
   it("stands every trophy that is offered in lockers under the sign of their place: the Lockers', a Hard fight's", () => {
-    for (const [p, sign] of [["opening", "LOW SECURITY"], ["prizeRelic", "THE STORES"], ["eliteRelic", "HIGH SECURITY"]] as const) {
+    for (const [p, sign] of [["opening", "LOW SECURITY"], ["prizeRelic", "THE LOCKERS"], ["eliteRelic", "HIGH SECURITY"]] as const) {
       const o = page(p);
       expect(lockerSign(o), p).toBe(sign);
       expect(renderPage(PAGES.get(p)!).split("data-locker=").length - 1, p).toBe(rewardParts(modelOf(o)).trophies.length);

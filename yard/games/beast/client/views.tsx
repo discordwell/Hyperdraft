@@ -709,7 +709,7 @@ export function rewardHeading(o: (Observation & { readonly wonLast?: string | nu
  */
 export function lockerSign(o: BeastObs): string {
   if (o.screen.view !== "reward" || o.screen.opening === true) return "LOW SECURITY";
-  if (o.screen.choice.choice === "prizeRelic") return "THE STORES";
+  if (o.screen.choice.choice === "prizeRelic") return "THE LOCKERS";
   const room = o.screen.choice.choice === "bossRelic" ? bossRoom(o) : null;
   return room === null ? "HIGH SECURITY" : `${room}'s room`.toUpperCase();
 }

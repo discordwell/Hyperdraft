@@ -166,6 +166,7 @@ const BUILDS = {
   thumb_up: (p) => { p.ball(plum, 0, 0, 5, 11, 11, 10); for (const up of [-7, -.5, 6]) p.ball(0x934387, 4, up, 12, 7.6, 3.3, 5.4); p.cord(plum, 4.6, [-4, 6, 6], [-5, 15, 7], [-3, 24, 6]); p.ball(plum, -3, 24, 6, 4.9); p.ball(lilac, -3, 25, 10, 3.1, 3.8, 1.5); },
   // His own hand again: one finger out, and three, four and five of them up.
   finger: (p) => { fist(p); digit(p, -4, 6, -5, 27); p.ball(0x934387, 3, 8, 11, 5, 3.4, 5); },
+  up_2: (p) => { fist(p); for (const k of [-1, 1]) digit(p, k * 4, 6, k * 12, 27); },
   up_3: (p) => { fist(p); for (const k of [-1, 0, 1]) digit(p, k * 6, 6, k * 12, 27 - Math.abs(k) * 2); },
   up_4: (p) => { fist(p); for (const k of [-1.5, -.5, .5, 1.5]) digit(p, k * 5, 6, k * 10, 28 - Math.abs(k) * 3); },
   up_5: (p) => { fist(p); for (const k of [-1.5, -.5, .5, 1.5]) digit(p, k * 5, 6, k * 10, 28 - Math.abs(k) * 3); digit(p, -8, -2, -19, 9); },
@@ -189,10 +190,11 @@ const BUILDS = {
   // ---- the dark, and what is left of the house
   cord: (p) => { p.cord(cream, 1.6, [0, 0, 0], [0, 40, 0], [1, 92, 0]); p.ball(wood, 0, -4, 0, 5.4, 8, 5.4); p.ball(gold, 0, 5, 0, 3); },
   bulb: (p) => { p.cord(black, 1.3, [0, 16, 0], [1, 50, 0], [0, 88, 0]); post(p, black, 0, 8, 0, 5, 4, 10); p.ball(glow, 0, 0, 0, 10.5, 12, 10.5); },
-  /** Three columns, each higher than the last, and an arrow up over them. */
+  /** A chart on a board: three columns, each higher than the last, and an arrow up over them. */
   chart: (p) => {
-    [16, 30, 46].forEach((h, k) => p.box(k === 2 ? gold : pool, k * 20 - 14, h / 2 - 24, 0, 15, h, 12));
-    p.cord(red, 3.4, [-22, 2, 8], [-2, 14, 8], [18, 34, 8]); p.shape(red, new THREE.ConeGeometry(8, 14, 16).rotateZ(-.75), 23, 39, 8);
+    p.box(white, 6, 4, -8, 82, 70, 4); p.box(ink, 6, -26, -4, 72, 3, 5);
+    [16, 30, 46].forEach((h, k) => p.box(k === 2 ? gold : teal, k * 21 - 15, h / 2 - 25, 0, 14, h, 9));
+    p.cord(red, 2.6, [-26, 0, 8], [-3, 12, 8], [17, 28, 8]); p.shape(red, new THREE.ConeGeometry(7, 13, 16).rotateZ(-.8), 22, 32, 8);
   },
   dial: (p) => { p.box(black, 0, 4, 0, 52, 50, 8); disc(p, steel, 0, 4, 5, 19, 6); disc(p, slate, 0, 4, 9, 15, 4); p.box(white, 7, 11, 12, 4, 15, 2, -.8); for (let k = 0; k <= 10; k++) { const a = -2.3 + k * .46; p.ball(k > 8 ? lit : pool, sin(a) * 23, 4 + cos(a) * 21, 5, k > 8 ? 3 : 1.8); } },
   curtain: (p) => { for (let k = 0; k < 7; k++) post(p, k % 2 === 0 ? red : 0xb52a3a, (k - 3) * 7.4, -34, k % 2 === 0 ? 2 : -1, 5.6, 4.6, 76); p.box(gold, 0, 43, 1, 60, 5, 7); p.box(gold, 0, -34, 2, 58, 4, 8); },
