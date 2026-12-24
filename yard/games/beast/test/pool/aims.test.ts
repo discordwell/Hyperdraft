@@ -321,16 +321,6 @@ describe("a prize's better face turns the move it takes into Fright", () => {
     }
   });
 
-  it("You Won a House!: each loose thing takes its own, and nothing in the cage does", () => {
-    for (const tier of TIERS) {
-      const s = fight("mixed", [["house", tier]], (es, c) => putIn(es, c, es.enc.enemies[2]!.uid));
-      const [eyes, guard, moth] = [thingAt(s, 0), thingAt(s, 1), thingAt(s, 2)];
-      const after = cast(s, "house");
-      expect([frightOf(after, eyes), frightOf(after, guard)]).toEqual([tier * 8 + 4, tier * 6 + 4]);
-      expect(cageIn(after).panic).toEqual({ [key(moth)]: 4 });
-    }
-  });
-
   it("a move that does not hit, and a move already lost, give none, and the line says so", () => {
     const r = room([{ ...BIG, hit: 0 }, BIG]);
     on(r, "prize", 1, 1);

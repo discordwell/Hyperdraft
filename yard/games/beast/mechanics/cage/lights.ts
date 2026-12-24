@@ -15,7 +15,7 @@ const LIT = {
     "lockOne", "stack", "barsByHeads", "barsOnRun", "barsByClean", "spareTurn", "spareHalf", "cheapHold", "halfHold",
     "barsByOut", "blockToBars", "brawl", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow",
     "barsByUsed", "barsByDrawn", "barsNext", "barsAfter", "barsByPlays", "ajar", "barsNextByHeads", "jam", "jamLeast",
-    "stampede",
+    "stampede", "stepBack", "stepBackHalf",
   ],
   caged: ["calm", "mosh", "calmAfter", "soothe", "sootheRoom", "releaseOne", "releaseNear"],
   loose: [
@@ -27,7 +27,7 @@ const LIT = {
     "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "swap",
     "swapNear", "stopAtNerve", "passOver", "softNoise", "edge", "backIfCalm", "tug", "scareByUsed",
     "scareLooseByUsed", "scareByTurns", "scareFirst", "scareByDrawn", "creepByQuiet", "aimAgain", "scareByAims",
-    "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "payIn",
+    "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "payIn", "moveOut", "moveIn",
   ],
   heard: ["saves"],
   played: ["takeBack", "takeBetter"],

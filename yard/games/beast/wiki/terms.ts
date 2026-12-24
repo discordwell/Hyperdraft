@@ -221,6 +221,10 @@ export const CARD_WORDS: Readonly<Record<CageCardEv, Says>> = {
   // Never past its nerve, so no panic; it lands as the turn ends, if the cage bursts.
   stampede: { later: [T.fright], reads: [T.push] },
   payIn: { reads: [T.fright, T.money] },
+  stepBack: { reads: [T.push], clears: [T.panic] },
+  stepBackHalf: { reads: [T.push], clears: [T.panic] },
+  moveOut: NONE,
+  moveIn: { later: [T.push] },
   // The clean break: no Fright goes past a nerve, or what would goes on, or its noise panics nothing.
   stopAtNerve: { clears: [T.panic] },
   passOver: { makes: [T.fright], clears: [T.panic] },

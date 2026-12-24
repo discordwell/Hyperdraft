@@ -36,8 +36,9 @@ export const CROWD_KINDS = {
   // cage it was Shake It Off's act, and at a lone big thing (the Eyes, the boss) the Crowd had no reader of its own count to
   // land there: the round-1 fixer's cause of its clearing no act. Aimed, it lands every head on the thing it is aimed at.
   peer_pressure: { name: "Peer Pressure", ...crowd, role: "reader", aimed: true, rarity: "uncommon", base: face(0, c("scare", 2), c("scareByHeads", 3)), upgraded: face(0, c("scare", 2), c("scareByHeads", 5)) },
-  // The bridge from heads into Hype, the Show's count.
-  group_photo: { name: "Group Photo", ...crowd, role: "reader", aimed: false, rarity: "uncommon", base: face(1, c("hype", 1), c("hypeByHeads", 2)), upgraded: face(1, c("hype", 1), c("hypeByHeads", 3)) },
+  // As asked, 2026-12-24, in these words: one door for everybody he has caught, for all their push at once. It gave Hype by
+  // the head until then. Quiet, for its noise would land on those who have just come back.
+  group_photo: { name: "Group Photo", ...crowd, role: "reader", aimed: false, usedUp: true, rarity: "uncommon", base: face(0, c("stepBack")), upgraded: face(0, c("stepBackHalf")) },
   // A maker by class: a room of one class runs in together.
   bring_friend: { name: "Bring a Friend", ...crowd, role: "maker", aimed: true, rarity: "uncommon", base: face(1, c("scare", 5), c("scareClass", 5)), upgraded: face(1, c("scare", 5), c("scareClass", 9)) },
   // The chain on the board: its target's Fright lands on the loose thing to its right too; better, on both sides.

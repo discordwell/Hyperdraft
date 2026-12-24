@@ -182,12 +182,6 @@ describe("the heads readers: n for each head in the cage", () => {
     expect([r.s.bars, r.hero.block]).toEqual([6, 2 * 3]);
   });
 
-  it("Group Photo gains Hype for each head", () => {
-    const r = crowded();
-    playKind(r, "group_photo");
-    expect(r.s.hype).toBe(1 + 2 * 3);
-  });
-
   it("Packed House puts up bars for each head, then shuts the door now on the three heads", () => {
     const r = crowded();
     playKind(r, "packed_house");
@@ -378,7 +372,6 @@ describe("the Crowd's words, worth and what they grow with", () => {
     const says: readonly [KindKey, string, string][] = [
       ["plus_one", "Frighten a thing 6. It counts as 2 in the cage.", "A thing counts as 2 in the cage. Frighten it 6, +4 for each such thing."],
       ["lean_in_hard", "for each thing in the cage", "for each thing in the cage"],
-      ["group_photo", "for each thing in the cage", "for each thing in the cage"],
       ["packed_house", "for each thing in the cage", "for each thing in the cage"],
       ["help_me_out", "what runs in puts up half its push in bars. Put up 4 now.", "what runs in puts up ¾ of its push in bars. Put up 4 now."],
       ["peer_pressure", "Frighten a thing 2, +3 for each thing in the cage.", "Frighten a thing 2, +5 for each thing in the cage."],

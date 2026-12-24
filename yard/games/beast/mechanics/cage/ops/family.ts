@@ -131,6 +131,10 @@ export type RuleKit = {
   readonly getOut: (uid: number, by: { readonly foe: number; readonly kind: OutKind; readonly n?: number }) => boolean;
   /** The last cell shut is a cell no more, and what was in it is on the board at half its nerve; the place it had, or null with none (cage/foes). */
   readonly openCell: () => number | null;
+  /** Everything shut in this fight but a boss is in the cage again, calm, and in no cell: who, by uid (Group Photo). */
+  readonly stepBack: () => readonly number[];
+  /** A loose thing leaves the fight, to wait for him in the next, `caged`: in the cage there (You Won a House!). */
+  readonly moveOut: (uid: number, caged: boolean) => void;
   /** A noise that is no card's lands on everything not shut in, as loud as it is given: nothing raises it, and it counts in no turn's Loud. */
   readonly noise: (n: { readonly landed: number; readonly rough: number }) => void;
   /**

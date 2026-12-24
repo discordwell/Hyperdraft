@@ -1783,6 +1783,11 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   jam: { glyph: "push", bare: true },
   jamLeast: { glyph: "push", bare: true },
   stampede: { glyph: "scare", per: "push", as: "share" },
+  // Group Photo and You Won a House! (2026-12-24): whoever was shut in is in the cage again, and a thing moves out.
+  stepBack: { glyph: "runs", bare: true },
+  stepBackHalf: { glyph: "runs", bare: true, and: { glyph: "push", n: 50, as: "share" } },
+  moveOut: { glyph: "house", bare: true },
+  moveIn: { glyph: "house", bare: true, and: { glyph: "runs", n: null } },
   // Turn It Up: each card he plays after it is so much louder. Counted by the card, so it is not read as its own Loud beside it.
   loudUp: { glyph: "loud", per: "played" },
 };

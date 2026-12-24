@@ -1,0 +1,52 @@
+// You Won a House! (2026-12-24): a loose thing moves out of the fight and waits for him in his next one, so that room
+// holds one more and pays for one more. Who may move out, and where nobody can wait; who the run keeps waiting
+// (`CageRun.housed`); and how they are in the next fight from its first moment, in the row beside its own.
+//
+// A room one hand long is no fight (one-hand.ts): it pays by its rungs, and everybody in it sleeps. Whoever waits is
+// passed on to the fight after it.
+
+import type { EncSim, Game, RunState } from "../../../../packages/core/src/index.ts";
+import { addEnemy, aheadOf, arrivalOrigin, enemyDef, enemyId, mapRulesOf } from "../../../../packages/core/src/index.ts";
+import type { CageRun, CageState, Housed } from "../types.ts";
+import { oneHandOf } from "./one-hand.ts";
+
+/** Why nobody can wait for him: the next fight is a boss's, or there is none. */
+export type NoHouse = "boss" | "last";
+
+/**
+ * Whether his next fight has room for one who moves out, as the plan says it: null where it has, and off a plan. Where no
+ * fight is left on any way to the act's boss, that boss's is the next; and the last act's boss is the run's last fight.
+ */
+export function noHouse(game: Game, run: RunState): NoHouse | null {
+  const { map } = run;
+  const rules = mapRulesOf(game);
+  if (map === undefined || map.at === null || rules === null) return null;
+  const last = map.stops.at(-1)!;
+  if (map.at === last.id) return game.content.acts.some((a) => a.act > run.act) ? null : "last";
+  const ahead = aheadOf(map, map.at);
+  // What is behind a question mark may be no fight, so it is not counted on.
+  const fights = map.stops.some((s) => s.id !== last.id && ahead.has(s.id) && rules.kinds[s.kind]?.does.does === "fight" && rules.kinds[s.kind]?.hidden !== true);
+  return fights ? null : "boss";
+}
+
+/** Whether a thing of this kind stays where it is, whatever it has won: a boss. */
+export const staysHome = (game: Game, enemy: string): boolean => enemyDef(game.content, enemyId(enemy)).role === "boss";
+
+/**
+ * Those who waited come in with the room's own as the fight opens, each at the row's end; `caged`: of them, who is in the
+ * cage from the start, calm, at the end of its nerve like anybody in there. None in a room one hand long.
+ */
+export function comeAlong(es: EncSim, kept: CageRun | null): { readonly all: readonly number[]; readonly caged: readonly number[] } {
+  if (oneHandOf(es.game, es.enc.caseId) !== null) return { all: [], caged: [] };
+  const all = (kept?.housed ?? []).map((who) => {
+    const id = enemyId(who.enemy);
+    return { who, uid: addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, ...(who.caged === true ? { left: 0 } : {}) }) };
+  });
+  return { all: all.map((x) => x.uid), caged: all.flatMap((x) => (x.who.caged === true ? [x.uid] : [])) };
+}
+
+/** Who waits for his next fight as this one closes: those who moved out of it, and those a room one hand long passed on. */
+export function waitsOn(es: EncSim, s: CageState | null, kept: CageRun): Pick<CageRun, "housed"> {
+  const housed: readonly Housed[] = [...(oneHandOf(es.game, es.enc.caseId) === null ? [] : (kept.housed ?? [])), ...(s?.movedOut ?? [])];
+  return housed.length === 0 ? {} : { housed };
+}

@@ -228,8 +228,11 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   },
   house: (t) => {
     const { s, uid } = one("eyes", "house", t);
-    const after = play(s, uid).state;
-    expect([read(after).enc.enemies.map((e) => e.intent?.hesitate), cageIn(after).prized.length, exhausted(after, uid)]).toEqual([[true, true], 2, true]);
+    const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
+    const after = play(s, uid, moth).state;
+    expect([read(after).enc.enemies.map((e) => e.uid), cageIn(after).cells, exhausted(after, uid)]).toEqual([[eyes], [], true]);
+    expect(cageIn(after).movedOut).toEqual([{ enemy: read(s).enc.enemies[1]!.enemy, ...(t > 0 ? { caged: true } : {}) }]);
+    expect(moved(s, after, eyes)).toBe(loud("house", t));
   },
 
   // ---- the cage: bars ----
