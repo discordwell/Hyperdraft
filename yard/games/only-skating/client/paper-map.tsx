@@ -48,8 +48,9 @@ export const printOf = (act: number): string => `map_print${act}`;
 export const PaperMap = memo(function PaperMap(props: Rect & Signs & { readonly act: number; readonly u: number }) {
   const { act, u } = props, [light, most, corners, crease] = MAP.sheet[act]!;
   const ground = [...folds((a) => `rgba(${crease},${a})`), `${useThing("paper")} 0 0 / ${512 * u}px`, `${useThing(printOf(act))} 50% 50% / cover no-repeat`, `radial-gradient(75% 80% at 46% 42%, ${light}, ${most} 62%, ${corners})`];
+  // A layer of its own (`will-change`): what moves over it never has it painted again.
   return (
-    <div data-region="map-paper" data-print={act} aria-hidden="true" style={{ position: "absolute", left: props.x, top: props.y, width: props.w, height: props.h, pointerEvents: "none" }}>
+    <div data-region="map-paper" data-print={act} aria-hidden="true" style={{ position: "absolute", left: props.x, top: props.y, width: props.w, height: props.h, pointerEvents: "none", willChange: "transform" }}>
       {/* Its shadow on the wall: a box's, a little within its edge. */}
       <div style={{ position: "absolute", inset: `${1.2}% ${0.6}%`, boxShadow: `0 ${8 * u}px ${16 * u}px ${2 * u}px #000, 0 0 ${6 * u}px #000` }} />
       <div style={{ position: "absolute", inset: 0, clipPath: edgeOf(props), background: ground.join(", "), backgroundBlendMode: "normal, normal, multiply, multiply, normal" }} />
