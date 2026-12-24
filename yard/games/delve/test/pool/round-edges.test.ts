@@ -93,12 +93,11 @@ describe("the smith's cards, at every tier", () => {
     expect(at((t) => press([["drawedge", t], "drive"], { standing: ["temper"] }).rows[1]!.tiers)).toEqual(at((t) => [1 + steps[t]! + 2]));
   });
 
-  it("every reader of edges reads the drawn one: Temper, Anvil, Drill the Line, Rock Breaker and Keld's Mark", () => {
+  it("every reader of edges reads the drawn one: Temper, Anvil, Rock Breaker and Keld's Mark", () => {
     const drawn = (before: KindKey, foes?: readonly Foe[]) => press([before, "drawedge", "drive"], foes === undefined ? {} : { foes });
     const plain = (before: KindKey, foes?: readonly Foe[]) => press([before, "drive"], foes === undefined ? {} : { foes });
     expect([drawn("temper").rows[2]!.tiers, plain("temper").rows[1]!.tiers]).toEqual([[2 + 1], [1]]);
     expect([drawn("anvil").rows[2]!.tiers, plain("anvil").rows[1]!.tiers]).toEqual([[2 + 2], [1]]);
-    expect([drawn("drillline").foes[1]!.of("cracks"), plain("drillline").foes[1]!.of("cracks")]).toEqual([2 * D(1), 0]);
     expect([drawn("bar", [{ cracks: 7 }]).rows[2]!.hits, plain("bar", [{ cracks: 7 }]).rows[1]!.hits]).toEqual([[M(2) + 7 + D(1)], [M(1)]]);
     expect([course(drawn("mark")).edgeUp, course(plain("mark")).edgeUp]).toEqual([1, undefined]);
   });
@@ -115,7 +114,7 @@ describe("the smith's cards, at every tier", () => {
 
   it("Sledgehammer hits every foe for 3M and counts as two edges", () => {
     expect(at((t) => press([["sledge", t]]).foes.map((f) => 9999 - f.hp))).toEqual(at((t) => [3 * M(t), 3 * M(t)]));
-    expect(press(["drillline", "sledge"]).foes[1]!.of("cracks")).toBe(2 * D(1));
+    expect(press(["temper", "sledge"]).rows[1]!.tiers).toEqual([2]);
   });
 
   it("Crowbar: what it deals past a foe's health and Guard hits the next foe twice as hard, and so on", () => {
@@ -183,21 +182,6 @@ describe("the quarry's cards, at every tier", () => {
     expect(press(["bar", "breakguard"], { foes: [{ cracks: 9 }] }).rows[1]!.hits).toEqual([M(1)]);
   });
 
-  // LN733: the road beside Temper's. The edges give the Cracks and each of their hits takes them all, so two Hammers'
-  // four hits at roots-metal are far past what they deal alone, from the first Work.
-  it("Rock Breaker and Drill the Line: the edges crack every foe, and each of their hits is 1/1/2/3/4 more for every Cracks", () => {
-    const per = [1, 1, 2, 3, 4];
-    const cracks = (t: number) => D(t) + 2 * D(t + L(t));
-    const row = (t: number) => press([["bar", t], ["drillline", t], "hammer", "hammer"], { foes: [{}, {}] });
-    expect(at((t) => row(t).rows.flatMap((r) => r.hits))).toEqual(at((t) => [0, 1, 2, 3].map(() => M(1) + per[t]! * cracks(t))));
-    expect(at((t) => row(t).foes.map((f) => f.of("cracks")))).toEqual(at((t) => [cracks(t), cracks(t) - D(t)]));
-  });
-
-  it("Drill the Line: every foe gains D Cracks for each edge laid, the ones to its left too", () => {
-    expect(at((t) => press(["pick", ["drillline", t], "pick"]).foes.map((f) => f.of("cracks")))).toEqual(at((t) => [2 * D(t), 2 * D(t)]));
-    expect(press(["drillline", "sledge"]).foes[1]!.of("cracks")).toBe(2 * D(1));
-  });
-
   it("Crack It Open: every foe gains M Cracks, then the Cracks on every foe double", () => {
     expect(at((t) => press([["featherplug", t]], { foes: [{ cracks: 10 }, {}] }).foes.map((f) => f.of("cracks")))).toEqual(at((t) => [2 * (10 + M(t)), 2 * M(t)]));
   });
@@ -236,7 +220,7 @@ describe("the faces, at stone, as the game says them", () => {
     wedge: "Give 5 Cracks. Each hit of the next card gives 5 more.",
     scoring: "Hit 5. The next card's first hit also gives that many Cracks.",
     bar: "Give 2 Cracks each turn. Tools to its right hit +1 per Crack.",
-    drillline: "Give every foe 2 Cracks per tool you lay this turn.",
+    drillline: "This fight, each hit from this block also gives 3 Cracks.",
     featherplug: "Give every foe 5 Cracks, then double its Cracks. Noise 3.",
     shatter: "Hit 3 per Crack. The foe loses them.",
     runcrack: "Give 2 Cracks. Every other foe gains as many as the front one has.",

@@ -253,6 +253,7 @@ const OP_SAYS: OpSays = {
   noise: () => ({ makes: [T.noise] }),
   hush: () => ({ reads: [T.noise] }),
   braceDoor: () => ({ makes: [T.guard], reads: [T.arrival] }),
+  drill: () => ({ status: { term: T.cracks, on: "foes", ways: ["puts"] } }),
 };
 
 function opSays(o: CourseOp): Says {

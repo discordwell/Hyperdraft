@@ -156,6 +156,9 @@ export const WIDER_TURNS = 3;
 export const STAY_TERM = 0.2;
 export const SAND_TERM = 0.6;
 
+/** What lies on the blocks for the turns to come (2026-12-24, ops/blocks.ts) is worth at most this share of the foes' health, so no row that leaves something there is ever worth more than the hits. */
+export const LIES_CAP = 0.25;
+
 /**
  * The foes' round (2026-12-22; LN90): what a foe's own question holds against her past the leaf, at this weight. Each is
  * a price the leaf has already, read the other way (`foesHold`).
@@ -540,6 +543,9 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
   // What this turn leaves for the next (`STAY_TERM`, `SAND_TERM`).
   for (const uid of handStays(c)) v += FOE_HP * (STAY_TERM * m + (hitsAFoe(es, String(uid), data) ? (c.kept?.[String(uid)] ?? 0) * step * (1 - share) : 0));
   for (const n of Object.values(c.sand ?? {})) v += SAND_TERM * FOE_HP * (magnitudeAt(t, placeTier(c.place) + n) - m);
+  // A drilled hole gives its Cracks to one hit a turn, and those take health in every turn after it.
+  const drilled = Object.values(c.holes ?? {}).reduce((a, n) => a + n, 0);
+  if (drilled > 0) v += FOE_HP * Math.min(LIES_CAP * foeHp, ((drilled * horizon * (horizon + 1)) / 2) * drawShare(es, c, t, (d) => d.ops.some((o) => HITS.has(o.op))));
   return v;
 }
 

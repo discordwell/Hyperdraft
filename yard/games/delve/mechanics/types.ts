@@ -384,7 +384,10 @@ export type PoolOp =
   /** S43: the fight's noise falls by `n` (Hush). */
   | { readonly op: "hush"; readonly n: Whole }
   /** Guard `size` for each foe standing and each arrival the noise has told; each told comes a turn later, once ever (Brace the Door; `Told.held`). */
-  | { readonly op: "braceDoor"; readonly size: Size };
+  | { readonly op: "braceDoor"; readonly size: Size }
+  // ---- the blocks (family `blocks`, 2026-12-24) ----
+  /** The block it lies on is drilled for the fight: each hit struck from there gives its foe `stacks` Cracks too (Drill the Line). */
+  | { readonly op: "drill"; readonly stacks: Size };
 
 /** An op's name. */
 export type OpName = CourseOp["op"];
@@ -1110,6 +1113,8 @@ export type BasePort = {
   readonly lifts?: (by: number, to: number, n: number) => void;
   /** The two cards that `by` has go again, one on each side of it (2026-12-24, Both Hands). Only a watched port has it. */
   readonly pairs?: (by: number, twins: readonly [number, number]) => void;
+  /** The Cracks that what lies on a card's block gives a foe for a hit of it (2026-12-24, ops/blocks.ts). Only a watched port has it. */
+  readonly blockGives?: (card: number, foe: FoeRef, n: number) => void;
   /** The fight has ended (every foe down): the Work stops. */
   readonly over: () => boolean;
   /**
@@ -1195,6 +1200,7 @@ export const COURSE_EVENTS = {
   seamed: "the seam gained ore (n: the ore)",
   thawed: "frozen blocks thawed (n: how many)",
   sanded: "blocks were sanded for next turn (n: how many)",
+  drilled: "a block was drilled for the fight (n: the Cracks each hit from it gives too; about: the card and the block)",
   gapped: "a card counted the empty blocks to its right, up to the next card (n: how many; about: the card and its block)",
   stayed: "cards stay in the hand for next turn (n: how many)",
   drew: "Wren draws more next turn (n: how many)",

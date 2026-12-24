@@ -38,7 +38,7 @@ export const QUARRY_KINDS = {
   // one before the other, each hit makes the next one bigger. And it cracks the front foe itself at each Work, a few (D), so it
   // pays from the first one with nothing before it: laid with no Cracks about it did nothing, and it was laid least.
   // From bluesilver up it counts each of the Cracks more than once (LN733: a raise changes what multiplies), so Cracks that
-  // grow all fight and the edges in the row multiply each other: beside Drill the Line, the road that reaches Act 3 with no
+  // grow all fight and the edges in the row multiply each other: the road that reaches Act 3 with no
   // Temper. Its price is a block for the fight, and it lifts nothing until something is cracked.
   bar: { name: "Rock Breaker", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "quarry", ops: [{ op: "status", who: "front", status: "cracks", stacks: D }, { op: "statusLifts", at: "right", status: "cracks", per: [1, 1, 2, 3, 4] }, LIFT_NEXT] } },
   // B6: the standing applier, on every hit laid to its right (Drive Home's separate hits each give Cracks), sized by M (the
@@ -73,9 +73,11 @@ export const QUARRY_KINDS = {
   // are the starters a player arranges for it.
   // Names and numbers on measurement: run/results/A4/r2/p0/author-act-one.md.
   // 2026-12-22: Starter Crack is for one big hit, as Wedge is for many small ones, where it was a Cracking Hammer on the
-  // farthest foe; and Drill the Line counts the edges of its Work, so it is the common that joins the two roads.
+  // farthest foe.
+  // 2026-12-24: Drill the Line drills the block it lies on, for the fight, so she builds the row round that block. It gave
+  // every foe Cracks for each tool of its Work.
   scoring: { name: "Starter Crack", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "quarry", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "statusByNext", at: "next", status: "cracks", stacks: "dealt" }] } },
-  drillline: { name: "Drill the Line", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "quarry", ops: [{ op: "statusPer", who: "every", status: "cracks", count: "edges", per: D }] } },
+  drillline: { name: "Drill the Line", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "quarry", ops: [{ op: "drill", stacks: { m: 0, plus: 1, d: 1 } }] } },
   freezethaw: { name: "Freeze and Thaw", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "quarry", ops: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] } },
   // A4 r3 (2026-12-19; the owner's LN465: "we need a common that does damage and cracks"; LN478): a common edge that hits
   // the front foe and cracks it, in one card, beside Wedge, Rock Drill and Starter Crack, the commons that already start

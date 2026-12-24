@@ -23,7 +23,7 @@
 
 import type { CaseId, EnemyId, Action, CardView, Game, GameEvent, GameState, HubView, IntentView, MapView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, Size, StageScene } from "../../../packages/shell/src/game.ts";
-import type { Counted, Fire, Lift, Pair, Struck } from "../mechanics/course/forecast.ts";
+import type { BlockGave, Counted, Fire, Lift, Pair, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeNow } from "../mechanics/course/names.ts";
 import type { CourseView, OnBlock } from "../mechanics/course/words.ts";
 import type { DigOn } from "../mechanics/course/digon.ts";
@@ -396,6 +396,8 @@ export type CourseTurn = {
   readonly lifts: readonly Lift[];
   /** The two cards that one between them has go again in it for being the same (Both Hands; course/forecast.ts `Preview.pairs`). */
   readonly pairs: readonly Pair[];
+  /** The Cracks the foes get for a card's hits from what lies on its block (course/forecast.ts `Preview.blockGave`). */
+  readonly blockGave: readonly BlockGave[];
   /** The Guard each fire of a card gives in the Work as laid, by its uid (turn.tsx `guardsOf`). A card absent gives none. */
   readonly guards: Readonly<Record<number, readonly number[]>>;
   /**

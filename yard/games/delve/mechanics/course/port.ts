@@ -10,6 +10,7 @@ import { cameLate } from "./foes/arrive.ts";
 import { foesInWork, getsIn, meets, saysSnap } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
 import { namesIn, namesNow } from "./names.ts";
+import { cracksFrom } from "./ops/blocks.ts";
 import { works } from "./ops/counts.ts";
 import { isPoolOp, poolPort, rideHit } from "./ops/index.ts";
 import { behindHits } from "./ops/row.ts";
@@ -102,6 +103,7 @@ export type WorkWatch = {
   readonly stopped: (card: number, foe: number, amount: number) => void;
   readonly lifts: NonNullable<WorkPort["lifts"]>;
   readonly pairs: NonNullable<WorkPort["pairs"]>;
+  readonly blockGives: NonNullable<WorkPort["blockGives"]>;
   readonly guarded: (gained: number, by?: number) => void;
   readonly counts: NonNullable<WorkPort["counts"]>;
 };
@@ -171,7 +173,7 @@ export function coursePort(es: EncSim): WorkPort {
       watch?.guarded(es.enc.player.block - was, by);
     },
     counts: (card, count, n) => watch?.counts(card, count, n),
-    ...(watch === null ? {} : { lifts: watch.lifts, pairs: watch.pairs }),
+    ...(watch === null ? {} : { lifts: watch.lifts, pairs: watch.pairs, blockGives: watch.blockGives }),
     stopped: (card, foe, n) => {
       const e = watch === null ? null : (enemyByUid(es, foe as EnemyUid) ?? (struck?.uid === foe ? struck : null));
       if (e !== null) watch!.stopped(card, foe, meets(es, courseState(es), e, n));
@@ -238,7 +240,10 @@ export function hitOutside(es: EncSim, c: CourseState, foe: number, hit: FoeHit)
     const one = piece === undefined ? hit : { ...hit, piece };
     const most = port.foesAsk!.most(foe, one);
     const dealt = most <= 0 ? null : port.hit(hit.card, foe, amount, most, piece);
-    if (dealt !== null) port.foesAsk!.landed(foe, one, dealt);
+    if (dealt !== null) {
+      port.foesAsk!.landed(foe, one, dealt);
+      cracksFrom(c, port, foe, hit);
+    }
     for (const thing of c.built.filter(works))
       for (const op of cardData(es.game, thing.card)?.ops ?? []) if (isPoolOp(op)) rideHit(op, { thing, port, r: { t: courseTuning(es.game) } }, { card: hit.card, block: hit.block, edge: hit.edge, foe, amount });
   }

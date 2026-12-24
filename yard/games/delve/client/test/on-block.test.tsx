@@ -30,7 +30,7 @@ function render(state: DelveState, box: keyof typeof BOXES): string {
 function six(): DelveState {
   const f = foeFight([{ key: "hod" }], [null, null, null, "hammer", "pick", null, { stands: { kind: "wall", health: 24 } }, null], {
     len: 8, lit: true,
-    before: (es, c) => void Object.assign(c, { sand: { "0": 2 }, rime: { n: 1, until: es.enc.turn, at: [1] }, stones: { "2": 99 }, marks: { "3": 2, "6": 3, "7": 1 }, holes: { "4": 3 }, shines: 5 } satisfies Partial<CourseState>),
+    before: (es, c) => void Object.assign(c, { sand: { "0": 2 }, rime: { n: 1, until: es.enc.turn, at: [1] }, stones: { "2": 99 }, marks: { "3": 2, "6": 3, "7": 1 }, holes: { "4": 3 }, shines: [5] } satisfies Partial<CourseState>),
   });
   return { inner: f.s, row: [...rowOf(f.payload)!] };
 }

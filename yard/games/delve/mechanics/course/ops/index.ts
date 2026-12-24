@@ -18,6 +18,7 @@ import { ROW_OPS, rowPort } from "./row.ts";
 import { STATUS_OPS, statusPort } from "./status.ts";
 import { STONE_OPS } from "./stones.ts";
 import { WALL_OPS } from "./walls.ts";
+import { BLOCK_OPS } from "./blocks.ts";
 
 /** The families, by the name the client's files and the contract's tests use. */
 export const FAMILIES = {
@@ -30,11 +31,12 @@ export const FAMILIES = {
   dig: DIG_OPS,
   row: ROW_OPS,
   noise: NOISE_OPS,
+  blocks: BLOCK_OPS,
 } as const;
 export type FamilyName = keyof typeof FAMILIES;
 
 /** Every pool op's handler. */
-export const OPS: { readonly [K in PoolOpName]: OpHandler<K> } = { ...COUNT_OPS, ...STATUS_OPS, ...STONE_OPS, ...EDGE_OPS, ...WALL_OPS, ...LIGHT_OPS, ...DIG_OPS, ...ROW_OPS, ...NOISE_OPS };
+export const OPS: { readonly [K in PoolOpName]: OpHandler<K> } = { ...COUNT_OPS, ...STATUS_OPS, ...STONE_OPS, ...EDGE_OPS, ...WALL_OPS, ...LIGHT_OPS, ...DIG_OPS, ...ROW_OPS, ...NOISE_OPS, ...BLOCK_OPS };
 
 /** Each pool op's family. A test holds that no op is in two. */
 export const FAMILY_OF: Readonly<Record<PoolOpName, FamilyName>> = Object.fromEntries(

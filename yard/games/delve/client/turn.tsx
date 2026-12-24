@@ -637,6 +637,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     stopped: dealtOf(said, "stopped"),
     lifts: said?.lifts ?? [],
     pairs: said?.pairs ?? [],
+    blockGave: said?.blockGave ?? [],
     guards: guardsOf(said),
     dug: dugOf(said),
     flung: flungAfter(flat(said?.events ?? [])),

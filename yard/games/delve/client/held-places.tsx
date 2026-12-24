@@ -102,7 +102,10 @@ export function heldPlaces(m: Model, uid: number): HeldPlaces {
     if (data?.on === "standing") return ((x) => (x === null || idle.has(at) ? [] : [{ at, width, ...x, thing: true }]))(goesSay(then, at));
     if (w !== null && w.sum > least.get(w.word)!) return [{ at, width, says: w.says }];
     const levels = then.turn!.lifts.filter((l) => l.to === uid).reduce((n, l) => n + l.n, 0);
-    return levels === 0 ? [] : [{ at, width, says: `+${levels}` }];
+    if (levels > 0) return [{ at, width, says: `+${levels}` }];
+    // What the block gives for its hits (2026-12-24, Drill the Line): the most one foe gets of it.
+    const cracks = Math.max(0, ...then.turn!.blockGave.filter((g) => g.card === uid).map((g) => g.n));
+    return cracks === 0 ? [] : [{ at, width, says: `+${cracks} Cracks`, short: `+${cracks}` }];
   });
   const digs = turn.course.seam.all === true ? [] : all.filter(({ then }) => (then.turn!.dug[uid] ?? []).some((n) => n > 0));
   const liesNow = (then: DelveObs, x: number) => ((laid, on) => (laid !== undefined ? [{ at: laid.at, width: turn.widths[x] ?? 1 }] : on.length === 0 ? [] : [{ at: on[0]!.at, width: on.length }]))(then.row.find((l) => l.uid === x), turn.course.blocks.filter((b) => b.stands?.uid === x));

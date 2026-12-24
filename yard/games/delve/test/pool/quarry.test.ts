@@ -173,13 +173,6 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
     expect([cracksOn(wide.f, 100), cracksOn(wide.f, 101)]).toEqual([3 * M(), 0]);
   });
 
-  it("Drill the Line gives every foe D Cracks for each edge laid this Work, foes with none among them (LN452)", () => {
-    const D = COURSE_TUNING.dig[STONE_TIER]!;
-    const { f } = packWork([lay(1, "drillline", 0), lay(2, "pick", 1, BLUESILVER), lay(3, "brace", 2), lay(4, "pick", 3, BLUESILVER)], { foes: [{ hp: 99 }, {}, {}] });
-    expect([cracksOn(f, 100), cracksOn(f, 101), cracksOn(f, 102)]).toEqual([2 * D, 2 * D, 2 * D]);
-    expect(cracksOn(packWork([lay(1, "drillline", 0)]).f, 100)).toBe(0);
-  });
-
   it("Wedge: each hit of the next card gives the foe it lands on M Cracks more, wherever it lands", () => {
     const twice = packWork([lay(1, "wedge", 0), lay(2, "hammer", 1)], { foes: [{ hp: 99 }, { hp: 99 }] });
     expect([cracksOn(twice.f, 100), cracksOn(twice.f, 101)]).toEqual([3 * M(), 0]);
@@ -274,7 +267,7 @@ describe("P-quarry: the quarry cards' words, from their effects (L52)", () => {
     expect(text("faultline")).toContain("A fallen foe's Cracks go to the next.");
     // A4 r2 (LN452): the starters of Cracks.
     expect(text("scoring")).toBe(`Hit ${M()}. The next card's first hit also gives that many Cracks.`);
-    expect(text("drillline")).toBe("Give every foe 2 Cracks per tool you lay this turn.");
+    expect(text("drillline")).toBe("This fight, each hit from this block also gives 3 Cracks.");
     expect(text("freezethaw")).toBe(`Give every foe ${M()} Cracks each turn.`);
     // A4 r3 (LN465): the common that hits and cracks.
     expect(text("spalling")).toBe(`Give ${M()} Cracks. Hit for as many as the foe has.`);

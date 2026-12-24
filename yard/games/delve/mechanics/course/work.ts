@@ -37,6 +37,7 @@ import { atWorkStart, openFace, startTiers } from "./keepsakes.ts";
 import { covered, shade, shieldOver, shutBlocks } from "./foes/index.ts";
 import { trodden } from "./foes/steps.ts";
 import { breakStones } from "./foes/stones.ts";
+import { cracksFrom } from "./ops/blocks.ts";
 import { countOf, guardsNow, isLight, isLit, isOtherWall, isWall, leftInHand, onCourse, works } from "./ops/counts.ts";
 import { lightSet } from "./ops/lights.ts";
 import { burnOre, dig, digsAnywhere, digsHere, faceOps, hitsWithDig, isDigger, oreBeyondOf, oreDugOf, shakeLoose } from "./ops/dig.ts";
@@ -306,6 +307,7 @@ const fireCourse: WorkFn = (c, row, port, r, up = 0) => {
     if (!port.foes().includes(f)) c.fallen = (c.fallen ?? 0) + 1;
     if (dealt !== null) port.foesAsk?.landed(f, hit, dealt);
     give(f, opts.block ?? -1, dealt);
+    if (dealt !== null) cracksFrom(c, port, f, hit);
     ride(card, f, n, opts, held);
     // A foe turned to stone by the hit's own card does not snap.
     const back = opts.stoned === true || !laidNow.has(card) ? 0 : port.snaps(f);

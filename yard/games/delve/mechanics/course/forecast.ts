@@ -57,6 +57,9 @@ function inTime(lifts: readonly (Lift & { readonly from: number })[], fires: rea
   return [...out.values()];
 }
 
+/** The Cracks a foe gets for the hits of `card` from what lies on the card's block (2026-12-24, ops/blocks.ts), all its hits together. */
+export type BlockGave = { readonly card: number; readonly foe: number; readonly n: number };
+
 /** The two cards beside `by` that it has go again, the left one first: Both Hands. */
 export type Pair = { readonly by: number; readonly twins: readonly [number, number] };
 
@@ -101,6 +104,7 @@ export type Preview = {
   readonly lifts: readonly Lift[];
   /** The two cards beside one that has them go again for being the same (2026-12-24, Both Hands), by all three uids. */
   readonly pairs: readonly Pair[];
+  readonly blockGave: readonly BlockGave[];
   readonly dug: readonly Dug[];
   /**
    * The lights lit (ops/counts.ts `lightsLit`, the one count of light) as each fire of the Work is done, by the fire's
@@ -133,7 +137,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   const row = rowOf(payload);
   if (row === null || rowProblem(rowView(es, courseOf(es)), row) !== null) return null;
   const fires: Fire[] = [];
-  const dealt: Dealt[] = [], stopped: Dealt[] = [], lifts: (Lift & { readonly from: number })[] = [], pairs: Pair[] = [];
+  const dealt: Dealt[] = [], stopped: Dealt[] = [], lifts: (Lift & { readonly from: number })[] = [], pairs: Pair[] = [], blockGave: { card: number; foe: number; n: number }[] = [];
   const signs: FoeSign[] = [];
   let striking: Omit<Dealt, "amount"> | null = null;
   const log = createLog(said);
@@ -180,6 +184,11 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
       },
       lifts: (by, to, n) => void lifts.push({ by, to, n, from: fires.length - (fires.at(-1)?.uid === to ? 1 : 0) }),
       pairs: (by, twins) => void pairs.push({ by, twins }),
+      blockGives: (card, foe, n) => {
+        const had = blockGave.find((g) => g.card === card && g.foe === foe);
+        if (had === undefined) blockGave.push({ card, foe, n });
+        else had.n += n;
+      },
       stopped: (card, foe, amount) => stopped.push({ card, foe, amount, fire: fireOf(card) }),
       hitting: (card, foe, deal, piece) => {
         striking = { card, foe, fire: fireOf(card), ...(piece === undefined ? {} : { piece }) };
@@ -209,7 +218,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
     },
   );
   settle();
-  return { fires, dealt, stopped, lifts: inTime(lifts, fires), pairs, dug, lit, guards, counts, signs, events: seen.take(), after: es.state };
+  return { fires, dealt, stopped, lifts: inTime(lifts, fires), pairs, blockGave, dug, lit, guards, counts, signs, events: seen.take(), after: es.state };
 }
 
 /**

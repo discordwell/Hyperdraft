@@ -160,7 +160,7 @@ export const POOL = {
   faultline: { name: "Fault Line", part: "P-quarry", arch: "quarry", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["carryStatus"], beside: true, fields: ["onBuild"], for: ["quarry"], decided: "carryStatus(cracks, front): when a foe with Cracks falls, the front foe gains its Cracks, or the next to come (2026-12-22, and a common, and it leaves its block after its Work); as it is built every foe gains Cracks M (onBuild; A6 r1, LN749)." },
   // A4 r2 (2026-12-18; the owner's LN452, LN453, LN460): starters of Cracks at each rarity, on more than the front foe.
   scoring: { name: "Starter Crack", part: "P-quarry", arch: "quarry", rarity: "common", width: 1, kind: "edge", type: "attack", shape: ["hit", "statusByNext"], for: ["quarry", "edge"], decided: "2026-12-22: hit(front, M); the next card's first hit gives its foe as many Cracks as it deals past Guard (statusByNext dealt). Was hit(farthest, M), status(farthest, cracks, M)." },
-  drillline: { name: "Drill the Line", part: "P-quarry", arch: "quarry", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["statusPer"], for: ["quarry", "edge"], decided: "2026-12-22: statusPer(every, cracks, edges, D): every foe gains D Cracks for each edge laid this Work. Was status(every, cracks, M), an uncommon." },
+  drillline: { name: "Drill the Line", part: "P-quarry", arch: "quarry", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["drill"], for: ["quarry", "edge", "rise"], decided: "2026-12-24: drill(D + 1): the block it lies on is drilled for the fight, and each hit struck from there gives its foe that many Cracks too. Was statusPer(every, cracks, edges, D)." },
   freezethaw: { name: "Freeze and Thaw", part: "P-quarry", arch: "quarry", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["status"], for: ["quarry"], decided: "A4 r2 (LN452): stands; status(every, cracks, M) at every Work: every foe gains Cracks, Work after Work." },
   // A4 r3 (2026-12-19; the owner's LN465, LN478): the common that hits and cracks in one card.
   spalling: { name: "Cracking Hammer", part: "P-quarry", arch: "quarry", rarity: "common", width: 1, kind: "edge", type: "attack", shape: ["status", "hitStatus"], for: ["quarry", "edge"], decided: "A4 r3 (LN465): an edge that hits the front foe and cracks it. 2026-12-22: status(front, cracks, M), then hitStatus(front, cracks, 1), and the Cracks stay." },
@@ -536,7 +536,7 @@ export const PARTS: Readonly<Record<Part, PartSkeleton>> = {
     builds: "the lode road's cards, the dig and the ops faceAt, digAll, seamAdd, oreExtra, oreAgain (S25 to S31: deep, onFace), and the ore beyond the seam's own (LN167 R5)",
   },
   "P-quarry": {
-    paths: ["yard/games/delve/content/pool/quarry.ts", "yard/games/delve/content/statuses.ts", "yard/games/delve/mechanics/course/ops/status.ts", "yard/games/delve/client/ops/status.tsx", "yard/games/delve/test/pool/quarry.test.ts"],
+    paths: ["yard/games/delve/content/pool/quarry.ts", "yard/games/delve/content/statuses.ts", "yard/games/delve/mechanics/course/ops/status.ts", "yard/games/delve/client/ops/status.tsx", "yard/games/delve/mechanics/course/ops/blocks.ts", "yard/games/delve/client/ops/blocks.tsx", "yard/games/delve/test/pool/quarry.test.ts"],
     builds: "the quarry road's cards, the five statuses' table (Cracks, Undermined, Blinded with Rise and Ravenous), and the status ops S1 to S8 with the port's status verbs",
   },
   "P-neutral": {

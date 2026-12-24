@@ -190,6 +190,7 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   honed: null,
   edgesUp: null,
   sanded: null,
+  drilled: null,
   stayed: null,
   gapped: null,
   rebuilt: null,

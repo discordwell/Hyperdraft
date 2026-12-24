@@ -226,7 +226,7 @@ export const harmsNone = (game: Game): boolean => playsDeal(game, "stop-hitting-
 
 /** The ops that do nothing but hit, or make a hit more. */
 const HITS: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>([
-  "hit", "hits", "hitStanding", "hitPer", "hitStatus", "hitPerStatuses", "hitGuard", "hitBack", "strikeOff", "oreHits", "topple", "cairnfall", "robWalls", "oreOnFall", "statusOnHits", "statusByNext", "statusLifts",
+  "hit", "hits", "hitStanding", "hitPer", "hitStatus", "hitPerStatuses", "hitGuard", "hitBack", "strikeOff", "oreHits", "topple", "cairnfall", "robWalls", "oreOnFall", "statusOnHits", "statusByNext", "statusLifts", "drill",
 ]);
 const hurtsNone = (ops: readonly CourseOp[]): CourseOp[] => ops.filter((op) => !HITS.has(op.op)).map((op) => (op.op === "foldMend" ? { ...op, who: null } : op));
 

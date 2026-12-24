@@ -4,7 +4,7 @@
 //
 // A4 r2 (2026-12-18; LN445, LN449, LN450, LN451, LN456): no card marks an edge any more. The smith's cards count and lift
 // what stands on the row, each in a way the forecast shows, since the forecast is the Work itself (forecast.ts):
-//   - Temper, Drill the Line and Two-Headed Hammer count the edges laid (`countedEdges`: as `temperBar` decides);
+//   - Temper and Two-Headed Hammer count the edges laid (`countedEdges`: as `temperBar` decides);
 //   - the Anvil lifts the edges to its right for as long as it stands (`liftEdges`);
 //   - Hone and Keld's Heirloom give tiers kept for the rest of the fight (`tierKeep`), Keld's Mark every edge's (`edgesKeep`).
 // 2026-12-22: Draw the Edge makes the next card an edge for one Work, read from the row as laid (`edgesOn`), so nothing
@@ -87,7 +87,7 @@ function edgesTouching(x: WorkCtx, end: number): { readonly n: number; readonly 
   return { n, last: next - 1 };
 }
 
-/** `countEdges` of the course as this Work laid it (Temper's, Drill the Line's and Two-Headed Hammer's count). */
+/** `countEdges` of the course as this Work laid it (Temper's and Two-Headed Hammer's count). */
 export const countedEdges = (x: WorkCtx, after = -1, at: Where = "right"): number => countEdges(x.slots, after, x.r.t, x.r.starterTier, x.c.seam.metal, at);
 
 /**
