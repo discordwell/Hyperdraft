@@ -11,7 +11,7 @@ import { useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipOpts, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UNREAD_GLYPH, UNREAD_TIP } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
-import { BlowSplash, Deed, DeedSign, Plaster, Splash, WOULD_LINE, figureOf, seenStar, u } from "./cost.tsx";
+import { BlowSplash, Deed, DeedSign, Plaster, Splash, WOULD_LINE, deedWide, figureOf, seenStar, u } from "./cost.tsx";
 import type { Over, Seen } from "./costs.ts";
 import { HITS, IF_SHE_RIDES } from "./foe-signs.ts";
 
@@ -76,19 +76,21 @@ function Blow(props: { readonly blow: Seen; readonly uid: number; readonly chip:
   return <BlowSplash {...seenStar(blow, props.uid)} n={hidden ? null : blow.n} h={props.h} attrs={{ ...tip, ...(unread ? { "data-intent-unread": "true", "data-chip-glyph": UNREAD_GLYPH } : chip === undefined ? {} : chipAttrs(chip)), role: "img", "aria-label": hidden ? `${UNREAD_TIP.title}. ${UNREAD_TIP.line}` : `${title}${none ? "" : ` ${blow.n}`}. ${line}` }} />;
 }
 
-/** How high the number of the turns he waits is, of his splash. */
-const TURNS = 0.62;
+/** The number of turns beside a struck-out splash: how high it is of that, and how far off. */
+const TURNS_OFF = { of: 0.62, gap: 4 } as const;
 /** He doesn't hit her this turn: his splash struck out, and for how many turns where that is more than one. */
 function Spares(props: { readonly chip: IntentChip; readonly uid: number; readonly h: number }) {
   const { chip: c, h } = props, title = useGlyphTitle(c.glyph), tip = useOwn({ title, line: c.tip });
   return (
-    <span {...tip} {...chipAttrs(c)} role="img" aria-label={`${title}. ${c.tip}`} style={{ display: "inline-flex", alignItems: "center", gap: u(4) }}>
+    <span {...tip} {...chipAttrs(c)} role="img" aria-label={`${title}. ${c.tip}`} style={{ display: "inline-flex", alignItems: "center", gap: u(TURNS_OFF.gap) }}>
       <Splash w={(h * 78) / 68} h={h} f={h * 0.6} star={props.uid} struck />
-      {(c.n ?? 1) > 1 && <Deed h={h * TURNS}>{c.n}</Deed>}
+      {turnsOff(c) > 1 && <Deed h={h * TURNS_OFF.of}>{c.n}</Deed>}
     </span>
   );
 }
 
+/** In how many turns he does something, one who does nothing in this one. */
+const turnsOff = (spares: IntentChip | undefined): number => spares?.n ?? 1;
 /** What of his turn is drawn: his blow, the signs that are about it, that he does nothing, and what else he does. */
 function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
   const hits = i.chips.filter((c) => HITS.has(c.glyph)), hit = hits[0], spares = i.chips.find((c) => c.glyph === SPARES), penance = i.chips.find((c) => c.glyph === PENANCE);
@@ -96,8 +98,8 @@ function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
   const means: Over | undefined = hit === undefined || spares !== undefined ? undefined : { n: hits.reduce((n, c) => n + (c.n ?? 0) * c.times, 0), pale: true, would: false };
   // The card looked at can make one strike who would not have.
   const blow = over !== undefined && (spares === undefined || (over.would && over.n !== 0 && !over.pale)) ? over : means, ride = blow?.ride;
-  // One who waits doesn't hit her yet: what he will hit her for stands beside that, so that she knows it before she rides.
-  const next: Beside[] = i.unread || blow !== undefined || spares === undefined || hit?.later !== true ? [] : [{ glyph: "grows", says: String(hits.reduce((n, c) => n + (c.n ?? 0) * c.times, 0)), tip: hit.tip }];
+  // Whose turn is the next doesn't hit her yet: what he will hit her for stands beside that, so that she knows it before she rides.
+  const next: Beside[] = i.unread || blow !== undefined || spares === undefined || turnsOff(spares) > 1 || hit?.later !== true ? [] : [{ glyph: "grows", says: String(hits.reduce((n, c) => n + (c.n ?? 0) * c.times, 0)), tip: hit.tip }];
   const about: Beside[] = blow === undefined || i.unread ? next : [
     ...(hit?.glyph === "hit_coin" ? [{ glyph: "gold", says: "", tip: hit.tip }] : []),
     ...(penance === undefined ? [] : [{ glyph: "trick", says: "", tip: penance.tip }]),
@@ -107,13 +109,13 @@ function drawnOf(i: Intent, over: Over | undefined, stops: boolean) {
   const does = i.chips.filter((c) => !HITS.has(c.glyph) && c.glyph !== SPARES && c.glyph !== PENANCE).slice(0, Math.max(0, MOST - about.length));
   // What riding makes of it is half of what the turn costs her: it takes no other sign's place.
   const rides: Beside[] = ride !== undefined ? [{ glyph: "ride", says: rideSays(blow!.n, ride.n), tip: hit?.tip ?? "Riding changes how hard it hits you.", pale: ride.pale, would: ride.would }] : stops ? [{ glyph: "ride", says: "×0", tip: STOPS }] : [];
-  return { hit, spares, blow, about: [...rides, ...about], does };
+  // Whose turn comes later has it in the words of that number alone.
+  const waits = spares !== undefined && turnsOff(spares) > 1 && hit?.later === true ? { ...spares, tip: `${spares.tip} ${hit.tip}` } : spares;
+  return { hit, spares: waits, blow, about: [...rides, ...about], does };
 }
 /** All of it in words, where it is one thing to touch. */
 export const overSays = (i: Intent | null, stops: boolean): string => (i === null ? "" : i.unread ? UNREAD_TIP.line : [...i.chips.map((c) => c.tip), ...(stops ? [STOPS] : [])].join(" "));
 const between = (h: number): number => (h > 50 ? 8 : 5);
-/** How wide a deed is (cost.tsx `Deed`), `h` px high, with so many signs and a number so many letters long. */
-const deedWide = (h: number, signs: number, letters: number): number => (h < 40 ? 14 : 18) + 3 + signs * h * 0.72 + (letters === 0 ? 0 : (signs > 0 ? 5 : 0) + letters * h * 0.32);
 /**
  * How wide all of it stands, in the px it is drawn in. Regression (2026-12-24, three Troopers on a phone, five against her at a
  * desk): a small deed was reckoned narrower than it is and the turns somebody waits not at all, so a blow lay on the last sign
@@ -122,9 +124,9 @@ const deedWide = (h: number, signs: number, letters: number): number => (h < 40 
 export function overWide(i: Intent | null, over: Over | undefined, stops: boolean, h: number, deed: number): number {
   if (i === null) return 0;
   const { spares, blow, about, does } = drawnOf(i, over, stops), n = blow?.n === 0 ? 1 : figureOf(blow?.n ?? null).length;
-  const signs = [...about.map((b) => b.says.length), ...does.map((c) => said(c).length)], ifs = does.filter((c) => IF_SHE_RIDES.has(c.glyph)).length;
-  const turns = blow === undefined && !i.unread && spares !== undefined && (spares.n ?? 1) > 1 ? 4 + deedWide(h * TURNS, 0, String(spares.n).length) : 0;
-  return (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 + turns : -between(h)) + signs.reduce((w, x) => w + between(h) + deedWide(deed, 1, x), 0) + ifs * (5 + deed * 0.72);
+  const signs = [...about.map((b) => deedWide(deed, 1, b.says.length)), ...does.map((c) => deedWide(deed, IF_SHE_RIDES.has(c.glyph) ? 2 : 1, said(c).length))];
+  const off = turnsOff(spares) > 1 ? TURNS_OFF.gap + deedWide(h * TURNS_OFF.of, 0, String(turnsOff(spares)).length) : 0;
+  return (i.unread || blow !== undefined || spares !== undefined ? (h * (n > 2 ? 100 : n > 1 ? 86 : 78)) / 68 : -between(h)) + off + signs.reduce((w, x) => w + between(h) + x, 0);
 }
 
 /** What stands over one of them: its middle, its foot, how wide and how high it is, and how far to the left it may reach. */

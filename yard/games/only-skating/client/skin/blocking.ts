@@ -79,9 +79,12 @@ export function wallShadow(s:Stage,a:T.Group,x:number,y:number,z:number,k:number
     0,k,0,y-k*a.position.y, 0,0,0,z, 0,0,0,1);
   a.traverseVisible(o=>{
     if(!(o instanceof T.Mesh)) return;
-    const patch=new T.Mesh(o.geometry,ink);
+    // One with bones throws the shadow of how they have him.
+    const bent=o instanceof T.SkinnedMesh ? new T.BufferGeometry().setIndex(o.geometry.index) : null;
+    bent?.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:o.geometry.getAttribute('position').count},(_,i)=>cornerOf(o,i,new T.Vector3()).toArray()).flat(),3));
+    const patch=new T.Mesh(bent ?? o.geometry,ink);
     patch.matrixAutoUpdate=false;
-    patch.matrix.multiplyMatrices(project,o.matrixWorld);
+    patch.matrix.multiplyMatrices(project,bent ? new T.Matrix4() : o.matrixWorld);
     shade.add(patch);
   });
   if(horns) {
