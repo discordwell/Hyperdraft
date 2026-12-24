@@ -61,8 +61,8 @@ const HAD = 7;
 const LAMP = { push: trophySays("seekers_lamp", /pushes (\d+) more/), fright: trophySays("seekers_lamp", /frighten (\d+) more/) };
 /** What two Deluxe Cages make of a card's bars, in percent. */
 const TWO_CAGES = 100 + 2 * cardSays("deluxe_cage", "barsUp");
-/** The words that take his Hype as they count it. */
-export const SPENDS = ["reveal", "cooldown", "premiere"] as const;
+/** The words that take all his Hype as they count it. */
+export const SPENDS = ["cooldown", "premiere"] as const;
 /** What the Grey Man's sign shows after two of his moves. */
 const COUNT = 2 * THINGS.grey.counts!;
 /** How many bosses each act but the last may end on, one a run. */
@@ -292,7 +292,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "winds-up",
       q: "What does the hollow fist over a thing mean?",
-      a: "The thing is winding up. It hits nobody this turn, and the number beside the hollow fist is what it hits for next turn. One that strikes a turn later still has nothing over it yet: point at it, and it says when. A thing shut in before then never lands it, and Block takes it as any hit.",
+      a: "The thing is winding up, and the number beside the hollow fist is what it hits for next turn. It hits nobody this turn, unless a full fist stands beside the hollow one. One that strikes a turn later still has nothing over it yet: point at it, and it says when. A thing shut in before then never lands it, and Block takes it as any hit.",
       also: ["Why does a thing do nothing on the first turn?", "What does winds up mean?", "Why is its next hit so big?"],
     },
     {
@@ -332,7 +332,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hype-use",
       q: "What does Hype do?",
-      a: `Hype makes some cards stronger. ${cardName("unboxing")} frightens a thing ${cardSays("unboxing", "scareByHype")} more for each Hype you have. ${cardName("big_reveal")} spends all your Hype to frighten every loose thing ${cardSays("big_reveal", "reveal")} for each. Hype does nothing without a card or a trophy that uses it.`,
+      a: `Hype makes some cards stronger. ${cardName("unboxing")} frightens a thing ${cardSays("unboxing", "scareByHype")} more for each Hype you have. ${cardName("cool_down")} spends all of it for Block, and ${cardName("big_reveal")} lets you pick cards from your draw pile for ${cardSays("big_reveal", "pickDraw")} Hype each. Hype does nothing without a card or a trophy that uses it.`,
       also: ["What is Hype for?", "How do I use Hype?"],
     },
     {
@@ -344,7 +344,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hype-spent",
       q: "Do I lose my Hype when a card uses it?",
-      a: `Only when the card says it spends it: ${listedAnd(saying(...SPENDS))} spend all of it. ${cardName("unboxing")}, ${cardName("crowd_barrier")} and the others count it and leave it. With the trophy ${trophy("confetti")}, the cards that spend it spend half.`,
+      a: `Only when the card says it spends it: ${listedAnd(saying(...SPENDS))} spend all of it, and ${cardName("big_reveal")} ${cardSays("big_reveal", "pickDraw")} for each card you take. ${cardName("unboxing")}, ${cardName("crowd_barrier")} and the others count it and leave it. With the trophy ${trophy("confetti")}, the cards that spend all of it spend half.`,
       also: [`Does ${cardName("crowd_barrier")} spend my Hype?`, `Does ${cardName("unboxing")} use up the Hype?`, "Why is my Hype gone?"],
     },
     {
@@ -680,7 +680,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "prize-windup",
       q: "If I give a prize to a thing that winds up, does the big hit still come?",
-      a: "Yes. The prize takes the wind-up, which hits nobody, and the big hit still comes on its turn. Given on the turn of the hit, a prize takes the hit, and it doesn't come later.",
+      a: "Yes. The prize takes the wind-up, with anything it throws that turn, and the big hit still comes on its turn. Given on the turn of the hit, a prize takes the hit, and it doesn't come later.",
       also: ["Does the big hit come after a prize took the wind-up?", "What happens when a thing loses its winding up move?", "When does a prize stop the big hit?", "Is the hollow fist still coming after a prize?"],
     },
     {
@@ -769,7 +769,13 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "used-self",
       q: "Does a card count itself when it is used up?",
       a: `No. It counts the cards used up before it, and the one you give up as you play it. If ${cardName("gift_card")}+ is the first card you use up, it gives its ${betterBlock("gift_card")} Block and no more. With the trophy ${trophy("must_go")}, each card it counts is ${GIVEAWAY_TROPHIES.must_go.times}.`,
-      also: [`Does ${cardName("gift_card")}+ count itself?`, `Does ${cardName("bury_tape")} give Hype for itself?`, "Is the card I am playing one of the cards used up?"],
+      also: [`Does ${cardName("gift_card")}+ count itself?`, "Is the card I am playing one of the cards used up?"],
+    },
+    {
+      id: "pick-none",
+      q: "Can I look at the cards to pick from and take none?",
+      a: `Yes. Press Go back, and your card stays in your hand and costs nothing. ${cardName("big_reveal")} lists your draw pile by name, so it doesn't tell you what you draw next. ${cardName("free_samples")} shows you the same three cards until you take one.`,
+      also: [`Does ${cardName("big_reveal")} show me what I draw next?`, `Can I play ${cardName("free_samples")} again to see other cards?`, "What does Go back do?"],
     },
   ],
   "t:sponsor": [
@@ -994,7 +1000,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "extra-card",
       q: "What counts as an extra card?",
-      a: `Every card that comes to your hand in a turn beyond the ${numberWord(game.content.tuning.draw)} you are dealt, whatever brings it: a card that draws, ${trophy("clipboard")} in your first turn, or the ${cardName("cardboard_box")}. The hand ${cardName("wait_for_it")} keeps doesn't count.`,
+      a: `Every card that comes to your hand in a turn beyond the ${numberWord(game.content.tuning.draw)} you are dealt, whatever brings it: a card that draws, ${trophy("clipboard")} in your first turn, or the ${cardName("cardboard_box")}. The hand ${cardName("wait_for_it")} keeps doesn't count, and neither does a card that comes back to your hand once you have played it.`,
       also: ["Which cards are extra cards?", `Does ${trophy("clipboard")} count for ${cardName("previously_on")}?`, `Is a card from the ${cardName("cardboard_box")} an extra card?`, `What does ${cardName("previously_on")} count?`],
     },
   ],

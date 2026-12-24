@@ -105,6 +105,8 @@ const BANG = '<path d="M12 1.6l2.3 5.6 5.5-2.7-2.6 5.6 5.4 1.9-5.4 2.4 2.6 5.3-5
 const CORNERS = '<path d="M2 8V2h6M16 2h6v6M22 16v6h-6M8 22H2v-6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M8 8.6h8v6.8H8Z" fill="currentColor"/>';
 const NONE = '<path d="M3.4 20.6L20.6 3.4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>';
 const TAG = '<path d="M5 2.4h14v11H5Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>';
+/** A letter, and the same one larger. */
+const LETTERS = '<path d="M1.4 20.4L5.2 10.4L9 20.4M2.8 17.2H7.6M10.4 20.4L16.4 3.6L22.4 20.4M12.6 14.8H20.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
 const ITS_NAME = '<path d="M3 20h18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>';
 
 /** A cage whose door falls at the speed that is set, again and again while its line is lit; shut where it is instant. */
@@ -143,6 +145,8 @@ function Sign({ row, s, lit, level }: { readonly row: SettingRow; readonly s: nu
       );
     case "labels":
       return <Svg s={s} body={TAG + (settings.labels ? ITS_NAME : "")} />;
+    case "text":
+      return <Svg s={s} body={LETTERS} />;
     case "record":
       return <span style={{ display: "block", width: s * 0.62, height: s * 0.62, borderRadius: "50%", boxSizing: "border-box", border: "3px solid currentColor", ...(settings.record ? { background: PALETTE.greaseRed } : {}) }} />;
     default:

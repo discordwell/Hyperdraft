@@ -12,14 +12,18 @@
 //   upgrade, copyCard, removeCard on Ruth's page; buyCard, buyRelic; offDuty:rest
 //                   two clicks on the card, the tray or the bunk: the first takes it up, and a click on the button it
 //                   then has does it too (2026-12-23)
+//   chooseCard      of a page to pick from (pick-page.tsx): a click on the card, then on the button beside the list
 //   anything else   a click on the control that carries its key (a choice from the hand, the run on the Site's plan, a
 //                   reward, a shop, the rest, the ending)
 
 import type { ActionKey, Gestures } from "../../../packages/shell/src/game.ts";
 import { sel } from "../../../packages/shell/src/page.ts";
+import { pickThen } from "../../../packages/shell/src/ui/CardsBeside.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { listAsked } from "./card-now.ts";
 import type { BeastObs, Shape } from "./shape.tsx";
 import { CONTROL, DROP, ZONE } from "./shape.tsx";
+import { likeOf } from "./table.tsx";
 
 /** A hand card's selector: the card drawn in the hand, not its copy in a drawer, the peek or the drag's ghost. */
 export const handCard = (uid: number): string => `${sel.card(uid)}[data-card-zone="${ZONE.hand}"]`;
@@ -40,6 +44,11 @@ export const gestures: Gestures<Shape> = (l, o) => {
   if (a.t === "removeCard" || a.t === "upgrade" || a.t === "copyCard") {
     const uid = firstLike(o, a.card as unknown as number), at = sel.action(`${a.t}:${uid}` as ActionKey);
     return o.screen.view === "fence" ? { kind: "click", at, via: [sel.control(TAKE_OUT.open), sel.control(TAKE_OUT.pick(uid))] } : twice(at);
+  }
+  const list = a.t === "chooseCard" ? listAsked(o) : null;
+  if (a.t === "chooseCard" && list !== null) {
+    const card = list.cards.find((x) => x.card.uid === a.card)!.card, first = list.cards.find((x) => likeOf(o, x.card) === likeOf(o, card))!.card.uid as unknown as number;
+    return pickThen(first, `chooseCard:${first}`);
   }
   if (a.t === "buyCard" || a.t === "buyRelic" || (a.t === "offDuty" && a.what === "rest")) return twice(sel.action(l.key));
   return { kind: "click", at: sel.action(l.key) };

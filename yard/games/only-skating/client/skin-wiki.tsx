@@ -46,6 +46,8 @@ const CSS = `
 .wk .wk-ask, .wk .wk-say, .wk .wk-tag { ${PAPER}; border-radius: 0; clip-path: ${WIDE}; }
 .wk .wk-ask:focus-within { box-shadow: none; }
 .wk .wk-found { ${PAPER}; border-radius: 0; }
+/* The foot of an answer lies over its words as they are scrolled: the same paper, not a paler piece. */
+.wk[data-form="desk"] .wk-found .wk-shown:not(.wk-alone) .wk-leads { ${PAPER}; }
 .wk .wk-tag { clip-path: ${STRIP}; }
 .wk .wk-btn::before, .wk .wk-switch button::before, .wk .wk-chip::before, .wk .wk-tab.wk-on::before { border-radius: 0; clip-path: ${STRIP}; }
 .wk .wk-btn::before, .wk .wk-switch button[aria-pressed="true"]::before, .wk .wk-chip[aria-pressed="true"]::before, .wk .wk-tab.wk-on::before { ${PAPER}; }
@@ -57,6 +59,8 @@ const CSS = `
 .wk .wk-found .wk-btn::before { background: ${COSTS.ink}; }
 .wk .wk-found .wk-btn { color: ${COSTS.bone}; }
 .wk .wk-found .wk-bigsign { color: ${COSTS.ink}; }
+/* The multiplier's own yellow is not to be read on paper. */
+.wk .wk-found .wk-row:not(.wk-on) [data-glyph="times"] g { color: ${COSTS.ink}; }
 .wk .wk-found .wk-row.wk-on { background: ${COSTS.ink}; color: ${COSTS.bone}; }
 .wk .wk-row, .wk .wk-row .wk-pic, .wk .wk-relic, .wk .wk-evt, .wk .wk-trow, .wk .wk-then li, .wk .wk-way, .wk .wk-ph, .wk .wk-gang, .wk .wk-gang em, .wk .wk-asks, .wk .wk-sign .wk-gl, .wk .wk-many > b, .wk .wk-hole, .wk .wk-tab-cards .wk-pic, .wk .wk-wrong .wk-pic, .wk .wk-one-event .wk-scenic, .wk .wk-sorter select, .wk .wk-shut { border-radius: 0; }
 .wk .wk-gang em, .wk .wk-asks { clip-path: ${STRIP}; padding-inline: 12px; }

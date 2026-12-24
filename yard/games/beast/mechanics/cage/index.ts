@@ -25,13 +25,14 @@
 // (types.ts `CaseData` `calls`), each of which comes in at most once, and at the front gate the queue of things walked
 // past (`CaseData` `queue`). So an arrival never lowers `progress` (promise 23).
 
-import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Json, Mechanic } from "../../../../packages/core/src/index.ts";
+import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Json, Mechanic, PickAsk } from "../../../../packages/core/src/index.ts";
 import { CLEARED_MOST, addEnemy, arrivalOrigin, caseHere, copyState, defOf, enemyDef, enemyId, faceNow, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, StepOwed, ThingView } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { comesBack } from "./ops/clean.ts";
+import { firstPick, pickBest, pickLays, pickList, pickRefused, pickTake, pickWords } from "./ops/picks.ts";
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
 import { heldBack, inHandAnew } from "./box.ts";
 import { cageCounts } from "./counts.ts";
@@ -41,6 +42,7 @@ import { madeFace, madeOf, unmake } from "./made.ts";
 import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, foeStays, putsOf } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { BEHIND, behindSays } from "./foes/scp_1471.ts";
+import { lockToThrow, throwLock } from "./foes/scp_2317.ts";
 import { EACH_LOUD, EACH_LOUD_SAYS } from "./foes/scp_939.ts";
 import { pointOf } from "./point.ts";
 import { plainPays } from "./plain.ts";
@@ -593,7 +595,7 @@ export const cage: Mechanic = {
     // A card a thing on the board keeps him from playing (cage/foes; 2026-12-22).
     const kept = st.foes === undefined ? null : foesShut(pointOf(es, st), cardInfo(es, card)!);
     if (kept !== null) return kept;
-    const why = refusedByPool(es, st, face) ?? nobodyToPay(es, st, card);
+    const why = refusedByPool(es, st, face) ?? nobodyToPay(es, st, card) ?? pickRefused(es, st, face);
     if (why !== null) return why;
     // A used-up card that would do nothing at all is refused, so it is not spent for nothing (cage.picks' edge).
     return spentForNothing(es, st, face) ? nothingWhy(face) : null;
@@ -624,6 +626,15 @@ export const cage: Mechanic = {
     take: (es: EncSim, s: Json, ev: string, card: CardUid): void => takeChosen(es, cageOf(s), ev, card),
     words: (ev: string) => CHOICE_WORDS[ev]!,
     pick: (es: EncSim, _s: Json, ev: string): CardUid | null => pickChosen(es, ev),
+  },
+  // The cards a card lets him choose from a page (ops/picks.ts; as asked, 2026-12-24).
+  picks: {
+    first: (es: EncSim, _s: Json, card: CardUid) => firstPick(faceNow(es, card)),
+    lays: (es: EncSim, s: Json, ev: string, n: number) => pickLays(es, cageOf(s), ev, n),
+    list: (es: EncSim, s: Json, ask: PickAsk) => pickList(es, cageOf(s), ask),
+    take: (es: EncSim, s: Json, ask: PickAsk, card: CardUid): void => pickTake(pointOf(es, cageOf(s), es.enc.piles.resolving), es, ask, card),
+    words: pickWords,
+    pick: (es: EncSim, s: Json, ask: PickAsk): CardUid | null => pickBest(es, cageOf(s), ask),
   },
   // Take Cover's Block, and the cards in the Cardboard Box and those things took, which core keeps in the exhausted pile (box.ts).
   keepsBlock: (es: EncSim, s: Json): number => blockKept(es, cageOf(s)),
@@ -659,6 +670,10 @@ export const cage: Mechanic = {
         if (by !== null) pointOf(es, st).port.sign({ foe: by, kind: ev, on: { thing: by }, n: woundNow(es, by, ev === "winds" ? 1 : 2, n) });
         return;
       }
+      if (ev === "throws") {
+        if (by !== null) throwLock(pointOf(es, st), by, n);
+        return;
+      }
       if (ev === "lays") {
         const port = cagePort(es, null);
         port.sign({ foe: by!, kind: "lays", on: { thing: by! } });
@@ -674,7 +689,8 @@ export const cage: Mechanic = {
       throw new Error(`a thing says ${ev} to the cage, which hears ${BUILT_ENEMY_EVS.join(", ")} (cage.check refuses it)`);
     },
     text: enemyOpText,
-    now: (es: EncSim, _s: Json, ev: string, n: number, by: EnemyUid): number => (ev === "winds" ? woundNow(es, by, 1, n) : ev === "windsLong" ? woundNow(es, by, 2, n) : n),
+    now: (es: EncSim, s: Json, ev: string, n: number, by: EnemyUid): number =>
+      ev === "winds" ? woundNow(es, by, 1, n) : ev === "windsLong" ? woundNow(es, by, 2, n) : ev === "throws" && lockToThrow(cageOf(s)) === null ? 0 : n,
   },
   // A4 (story 6.2; ask G2-gate-crowd): a front gate cleared with things still waiting brings the next of them, as many as
   // the gate's door lets stand at once, so every thing marked for the gate is fought and none is lost. Core lets a

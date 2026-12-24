@@ -21,6 +21,7 @@ import { KIT_FLAGS } from "../content/kit.ts";
 import type { COUNTS, DelveObs, GlyphName, PANEL_COUNTS, RunCounts, Shape } from "./shape.tsx";
 import { VALUE, actWord } from "./shape.tsx";
 import { LIGHTS_TITLE, courseOf, lightsChip, playedGame } from "./table.tsx";
+import { kingsPage } from "./things.tsx";
 
 /**
  * The deepest row of the act's map the run has stood on, from 1: the stop it stands on and every stop taken before it
@@ -97,7 +98,7 @@ export function depthWords(o: DelveObs): TipWords {
 }
 
 /** One line of the drawer: its glyph, what it is in a word or two (`label`), its number under its field or a word (`said`), and its tooltip's words. */
-type Line = { readonly id: string; readonly glyph: GlyphName; readonly label: string; readonly n?: { readonly n: number; readonly field: string; readonly of?: number }; readonly said?: string; readonly words: TipWords };
+type Line = { readonly id: string; readonly glyph: GlyphName; readonly label: string; readonly n?: { readonly n: number; readonly field: string; readonly of?: number }; readonly said?: string; readonly words: TipWords; /** Its page, where its words' title does not name one. */ readonly page?: string | null };
 
 /** What each difficulty is, in a line. */
 const DIFFICULTY_LINE = { regular: "On Hard most foes hit harder and have more health.", hard: "Most foes hit harder and have more health than on Regular." } as const;
@@ -113,7 +114,7 @@ export function statLines(o: DelveObs): readonly Line[] {
   const hard = o.inner.run.difficulty;
   const count = (id: (typeof COUNTS)[number] | (typeof PANEL_COUNTS)[number], glyph: GlyphName, label: string, n: number, words: TipWords, of?: number): Line => ({ id, glyph, label, n: { n, field: VALUE.count(id), ...(of === undefined ? {} : { of }) }, words });
   const lines: Line[] = [
-    ...(o.king === undefined ? [] : [{ id: "king", glyph: "boss", label: "At the end", said: `The King ${HE_COMES[o.king.way]}`, words: { title: "The King", line: o.king.says } } as const]),
+    ...(o.king === undefined ? [] : [{ id: "king", glyph: "boss", label: "At the end", said: `The King ${HE_COMES[o.king.way]}`, words: { title: "The King", line: o.king.says }, page: kingsPage(o.king) } as const]),
     { id: "difficulty", glyph: "fight", label: "Difficulty", said: DIFFICULTY_NAME[hard], words: { title: DIFFICULTY_NAME[hard], line: DIFFICULTY_LINE[hard] } },
     count("act", "signpost", "Act", c.act, depth),
     count("row", "depth", "Rows down", c.row, depth),
@@ -133,7 +134,7 @@ export function statLines(o: DelveObs): readonly Line[] {
 /** A count's line: its glyph, what it is, and its number at the right, its words a tooltip, never a control. */
 function StatLine(props: { readonly line: Line }) {
   const { line } = props;
-  const tip = useTip(line.words);
+  const tip = useTip(line.words, { page: line.page ?? null });
   return (
     <div {...tip} role="group" data-stat={line.id} style={{ ...(line.id === "king" ? { gridColumn: "1 / -1" } : {}), display: "flex", alignItems: "center", gap: 12, lineHeight: 1 }}>
       <Glyph name={line.glyph} size={28} />

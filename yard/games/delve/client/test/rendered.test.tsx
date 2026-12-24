@@ -672,7 +672,7 @@ describe("words a newcomer has been shown", () => {
       // Wren's tag is her health as her next turn starts (ADDENDUM-13 item 1), and still says the snaps.
       const dark = t.after.hero.next > 0 ? darkActing((o.inner.screen as EncounterView).enemies, t.after) : 0;
       expect(nextLine(t.after.hero, t.after.won)).toMatch(/snaps? back at you/);
-      expect(render(r.state)).toContain(dark > 0 ? `aria-label="${NEXT_TITLE}. ${html(nextLine(t.after.hero, t.after.won, dark))}"` : `aria-label="${NEXT_TITLE}: ${t.after.hero.next} health. ${html(nextLine(t.after.hero, t.after.won))}"`);
+      expect(render(r.state)).toContain(dark > 0 ? `aria-label="${NEXT_TITLE}: ${t.after.hero.next} health or less. ${html(nextLine(t.after.hero, t.after.won, dark))}"` : `aria-label="${NEXT_TITLE}: ${t.after.hero.next} health. ${html(nextLine(t.after.hero, t.after.won))}"`);
       return;
     }
     throw new Error("no lay of the first hand draws a snap");
@@ -2334,7 +2334,7 @@ describe("Wren's tag while a foe in the dark acts (looker-first-timer F1)", () =
     const lit: DelveState = s.inner.screen.screen === "encounter" ? { ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...s.inner.screen.enc, enemies: s.inner.screen.enc.enemies.slice(0, 1) } } } } : s;
     const o1 = engine.observe(lit);
     expect(darkActing((o1.inner.screen as EncounterView).enemies.filter((e) => e.intentHidden !== true), o1.turn!.after)).toBe(0);
-    const h = { hp: 6, block: 0, snapped: 0, struck: 0, hits: 0, next: 6, kept: 0 };
+    const h = { was: 6, hp: 6, block: 0, snapped: 0, struck: 0, hits: 0, next: 6, kept: 0 };
     expect(nextLine(h, false)).not.toMatch(/dark/);
   });
 });
@@ -2373,7 +2373,7 @@ describe("the ore dug in a fight (looker-first-timer F3)", () => {
 
 describe("Guard, where Wren first gets it (looker-first-timer F4)", () => {
   it("says what Guard does, and never 'left' of Guard she did not have", () => {
-    const line = nextLine({ hp: 68, block: 6, snapped: 0, struck: 0, hits: 4, next: 68, kept: 0 }, false);
+    const line = nextLine({ was: 68, hp: 68, block: 6, snapped: 0, struck: 0, hits: 4, next: 68, kept: 0 }, false);
     expect(line).not.toMatch(/Guard left/);
     // It is the word Guard that says it, pointed at (the page's keywords), and the shield on her plate.
     expect(client.words.keywords?.["Guard"]).toBe(GUARD_LINE);

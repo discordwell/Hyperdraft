@@ -10,7 +10,7 @@ import { blowsOf, figureAspect, modelOf, plain, tallOf } from "./cast.ts";
 import { BLOW, STILL, fallsBy } from "./foes.ts";
 import { poseAt } from "./motions.ts";
 import { shadow, surface } from "./paint.ts";
-import { partsOf, remainsOf, type Edge, type Left } from "./remains.ts";
+import { bySelf, fellHimself, partsOf, remainsOf, type Edge, type Left } from "./remains.ts";
 import { APART, BY_HER, lastOfIt } from "./tor.ts";
 import { Raster, cached, noise } from "./voxels.ts";
 
@@ -126,23 +126,35 @@ export type Lies = { readonly art: string; readonly x: number; readonly y: numbe
 const bodies = cached(8, (key): Left => {
   const [art, tall, edge] = JSON.parse(key) as [string, number, Edge?], k = Math.max(1, Math.round(tall))/tallOf(art), own = remainsOf(art, k, edge);
   if (own !== null) return own;
-  const raster = modelOf(art, "felled", poseAt(BLOW[fallsBy(blowsOf(plain(art))[0])], 1, 0, STILL)).stand(false, k).raster;
-  return { raster, x: raster.w/2, foot: 0 };
+  return bySelf(art, k, modelOf(art, "felled", poseAt(BLOW[fallsBy(blowsOf(plain(art))[0])], 1, 0, STILL)).stand(false, k));
 });
-/** How wide about its middle and how high up from its feet one lies, in cells: its picture's own, with no empty rim. */
-export function liesAcross(art: string, tall: number): { readonly w: number; readonly h: number } {
+/** How wide about its middle and how high up from its feet one lies, in cells, and how far to either side of that: its picture's own, with no empty rim. */
+export function liesAcross(art: string, tall: number): { readonly w: number; readonly h: number; readonly left: number; readonly right: number } {
   const { raster: { w, h, pixels }, x, foot } = bodies(JSON.stringify([art, tall]));
-  let top = h, half = 0;
+  let top = h, left = 0, right = 0;
   pixels.forEach((ink, i) => {
     if (!ink) return;
     top = Math.min(top, Math.floor(i/w));
-    half = Math.max(half, Math.abs(i%w+.5-x));
+    left = Math.max(left, x-i%w-.5);
+    right = Math.max(right, i%w+.5-x);
   });
-  return { w: Math.ceil(2*half), h: h-top-foot-SUNK };
+  return { w: Math.ceil(2*Math.max(left, right)), h: h-top-foot-SUNK, left: Math.ceil(left), right: Math.ceil(right) };
+}
+/** Where the place its feet had as it stood is on the ground it lies on, in cells: that is where its fall has to bring it. */
+export function feetOf({ art, x, y, tall, edge }: Lies): { readonly x: number; readonly y: number } {
+  const left = bodies(JSON.stringify([art, tall, edge]));
+  return { x: x-left.x+left.feet.x, y: y+SUNK+left.foot-left.feet.up };
+}
+/** How far under its foot the picture of what lies there goes, in cells: what hangs over the edge with it. */
+export const hangsOf = ({ art, tall, edge }: Pick<Lies, "art" | "tall" | "edge">): number => SUNK+bodies(JSON.stringify([art, tall, edge])).foot;
+/** How far right of that place the middle of what lies there is, in cells. */
+export function asideOf(art: string, tall: number): number {
+  const left = bodies(JSON.stringify([art, tall]));
+  return left.x-left.feet.x;
 }
 /** `her`: where Wren stood as it fell, and the floor there. */
 export function drawLies(stamp: Stamp, { art, x, y, tall, edge }: Lies, her: { readonly x: number; readonly y: number }) {
-  const left = bodies(JSON.stringify([art, tall, edge])), body = surface(left.raster, -1);
+  const left = bodies(JSON.stringify([art, tall, edge])), body = surface(left.raster, fellHimself(art) ? 0 : -1);
   if (plain(art) === APART) {
     const small = surface(lastOfIt(String(Math.max(1, Math.round(tall))/tallOf(art))));
     stamp(small, Math.round(her.x+tall*BY_HER-small.width/2), Math.round(her.y+tall*.05-small.height), small.width, small.height);

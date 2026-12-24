@@ -3,10 +3,10 @@
 // pruned the second as seen (found by the players' unit's check, 2026-12-08). A second game's statuses are its own.
 
 import { describe, expect, it } from "vitest";
-import type { EnemyDef, Game } from "@yard/core";
+import type { EnemyDef, EnemyUid, Game } from "@yard/core";
 import { statusTableOf } from "@yard/core";
 import { caseOf, edit, enc, gameWith, start } from "../../content-noir/test/verify/helpers.ts";
-import { nodeKey, outcomeKey, simIn } from "../src/index.ts";
+import { nodeKey, outcomeKey, publicKey, simIn } from "../src/index.ts";
 import { restKey } from "../src/rest-key.ts";
 
 const swing = { id: "swing", name: "Swing", effect: [{ op: "attack", amount: 6, times: 2 }] };
@@ -52,6 +52,14 @@ describe("the search's state keys", () => {
       expect(nodeKey(simIn(game, a))).not.toBe(nodeKey(simIn(game, b)));
       expect(outcomeKey(simIn(game, a))).not.toBe(outcomeKey(simIn(game, b)));
     }
+  });
+
+  it("key what he sees by the foe a card is aimed at while the list it opened waits", () => {
+    const aimed = (target: number) =>
+      edit(s, (c) => {
+        enc(c).pending = { choice: { choice: "fromList", by: { id: "own", ev: "sell" }, n: 1, taken: 0, laid: [], play: { card: enc(c).piles.hand[0]!.uid, target: target as EnemyUid } }, stack: [] };
+      });
+    expect(publicKey(aimed(1))).not.toBe(publicKey(aimed(2)));
   });
 
   // Found 2026-12-22: the file is laid into builds from before games had modules, and no searching player could play them.

@@ -48,11 +48,11 @@ import type { Raised } from "./lifts.tsx";
 import { Betweens, Gains, OreLeft, frameOf, useHeldPlaces } from "./held-places.tsx";
 import { GivesTag, Ledges, RAISED, liftingOf } from "./lifts.tsx";
 import { AdderRow, liesOn, piecesOn } from "./adder.tsx";
-import { CREEPS, STIRS, STIRS_CSS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, holesIn, doneTo, goesBy, headsOver, movedBy, overStanding, riseOver, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
+import { CREEPS, STIRS, STIRS_CSS, FoeThings, GONE, carriedTo, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, holesIn, doneTo, goesBy, headsOver, movedBy, overStanding, riseOver, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
 import type { BesideShown, FaceDig, Faced, FightLayout, FireMark, Said, Soft, Wakes } from "./table.tsx";
 import { INK } from "./skin.tsx";
 import { capsEms } from "./type.ts";
-import { HAND_WIDEST, READ, NOBODY, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
+import { HAND_WIDEST, READ, NOBODY, standsDark, besideOf, besideSlots, blastName, blockAt, builtLook, cellAt, chipWidth, courseNow, courseOf, digFires, digFloor, faceCover, faceDiggers, STARTER_DIGGERS, faceCoverCard, faceSoft, laidWalls, leastScale, faceOf, fireMarks, fireWords, firingAt, GROWS, labelOf, putFor, marksAt, marksByBlock, nameWidth, noiseOf, pageObs, pastWalls, playedGame, rowShown, scaleSize, scaleWords, standsDo, standsLook, stillDone, wallHit, wallsHit, wallsThrew, tierMaterial, wallHits } from "./table.tsx";
 import { GasOnBlocks, gasOn } from "./gas.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
@@ -168,7 +168,7 @@ function Block(props: {
   const face = rel(blockAt(c, b.at), cell);
   const pl = course.place;
   const held = props.aim !== null && props.turn !== null ? putFor(props.turn, props.aim, b.at) : null;
-  const s = b.stands;
+  const taker = b.stands === null ? undefined : props.done.lights.get(b.stands.uid), s = taker === undefined || b.stands === null ? b.stands : unlit(b.stands);
   const standing = s === null ? undefined : props.o.inner.run.deck.find((x) => (x.uid as unknown as number) === s.uid);
   const card = standing?.card ?? null;
   // What it does, at the tier the row raises it to this Work, as a laid card's face says it (looker-rules 5: a forged
@@ -210,12 +210,13 @@ function Block(props: {
       {/* The frost is on it from the moment the Thaw blows (2026-12-22): it came off as his turn began, and was back with hers. */}
       {!b.rime && props.done.frozen.has(b.at) && <span data-creeps={b.at} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", ...CREEPS }}><Drawing drawn={look.block({ index: b.at, place: pl, face: b.face ? tierMaterial(course.seam.metal) : null, frozen: true })} r={face} /></span>}
       {s !== null && built !== null && (
-        <div key={s.uid} style={((goes) => (goes === null ? { display: "contents" } : { position: "absolute", inset: 0, ...goes }))(goesBy(props.done, s.uid, c.block + c.gap))}>
+        <div key={s.uid} style={((goes) => (goes === null ? { display: "contents" } : { position: "absolute", inset: 0, ...goes }))(taker !== undefined && builtLook(s, card, props.o.inner) === "lamp" ? { opacity: 0 } : goesBy(props.done, s.uid, c.block + c.gap))}>
           <WallStruck how={props.done.walls[s.uid]} threw={props.done.threw[s.uid]}>
             <Built said={built} look={builtLook(s, card, props.o.inner)} pl={pl} r={{ x: 0, y: 0, w: cell.w, h: cell.h }} at={b.at} quiet={phone} {...(props.hole === undefined ? {} : { hole: props.hole })} aimed={held !== null} />
           </WallStruck>
         </div>
       )}
+      {taker !== undefined && <span data-light-goes={taker} aria-hidden="true" style={{ position: "absolute", left: cell.w * .2, top: 0, width: cell.w * .6, height: cell.w * .6, pointerEvents: "none", ...carriedTo(taker, { x: cell.x + cell.w * .2, y: cell.y, w: cell.w * .6, h: cell.w * .6 }, course, l) }}><Drawing drawn={look.built("lamp", pl)} r={{ x: 0, y: 0, w: cell.w * .6, h: cell.w * .6 }} /></span>}
       {b.rime && (phone ? (
         <span aria-hidden="true" style={{ display: "contents" }}>
           <Chip glyph="frozen" tip={FROZEN} style={{ position: "absolute", left: 4, top: face.y + 4, pointerEvents: "none" }} />
@@ -429,6 +430,11 @@ const BackChip = (props: { readonly said: Counted }) => <Chip glyph="discard" le
 
 /** The tiers Keld's Mark has given the edges, on its stone and beside the course. */
 const edgesUpLine = (n: number): string => (n === 0 ? "It has given your tools no level yet." : `It has given your tools ${levels(n)}, kept for the rest of this fight.`);
+
+/** A thing with a light of its own as a foe has just taken that: it stands there without it. */
+function unlit({ lamp: _lamp, ...s }: NonNullable<CourseView["blocks"][number]["stands"]>): NonNullable<CourseView["blocks"][number]["stands"]> {
+  return { ...s, dark: true };
+}
 
 /** The words of what stands on a block, chip by chip (`Built`), and on a phone, as the block's list (`builtListed`). */
 export function builtSaid(s: NonNullable<CourseView["blocks"][number]["stands"]>, wall: WallAfter | null, won: boolean, past: string | null = null): BuiltSaid {
@@ -1107,7 +1113,7 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
     <div data-zone={ZONE.beside} data-region="beside" style={{ ...place(col), pointerEvents: "none" }}>
       {rows.length > 0 && <BesideReach r={{ x: 0, y: 0, w: col.w, h: col.h }} rows={rows} />}
       {items.map((b, k) => (
-        <BesideItem key={b.uid} goes={goesBy(done, b.uid, 0)} b={b} r={rel(slots[k]!, col)} pl={props.pl} lit={props.firing === b.uid} words={said[k]!} quiet={phone} sign={tagOf(signs.get(b.uid))} signs={told[k]!} gives={lifting.by.get(b.uid)} />
+        <BesideItem key={b.uid} goes={((foe, course) => (foe === undefined || course === null ? goesBy(done, b.uid, 0) : carriedTo(foe, slots[k]!, course, props.l)))(done.lights.get(b.uid), courseOf(props.o))} b={b} r={rel(slots[k]!, col)} pl={props.pl} lit={props.firing === b.uid} words={said[k]!} quiet={phone} sign={tagOf(signs.get(b.uid))} signs={told[k]!} gives={lifting.by.get(b.uid)} />
       ))}
     </div>
   );
@@ -1433,7 +1439,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       {cracked.size > 0 && held !== null && <style>{STIRS_CSS}</style>}
       <CourseWindow l={l}>
       {lying !== undefined && <AdderRow pieces={pieces} was={lying.pieces} full={full} l={l} front={false} dark={standsDark(m, lying.uid)} />}
-      <FoeThings layer="behind" course={course} covered={under} signs={did} will={told} l={l} />
+      <FoeThings layer="behind" course={course} covered={under} signs={did} will={told} carries={m.view?.carries} l={l} />
       {course.blocks.map((b) => (
         <Block key={b.at} done={done} rise={riseOver(b.at, did, { course, covered: under, l })} ground={held === null || !cracked.has(b.at) ? null : stirs.has(b.at) ? "stirs" : "cracked"} b={b} o={o} course={course} l={l} aim={fired === 0 && !taken.has(b.at) ? held : null} turn={turn} harm={places.harm.has(b.at)} idle={places.idle.get(b.at) ?? null} leaves={seamEnd(course) === b.at ? places.leaves : null} lit={lit === b.at ? firesWide(b.at) : 0} covered={under.has(b.at)} act={props.act} say={props.say} over={props.hands.over} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at) ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} diggers={diggers} listed={marksListed(b.at)} taken={digs} signs={blockSigns(b.at, under.has(b.at) ? null : (b.stands?.uid ?? null))} coveredBy={under.has(b.at) ? coverName(b.at) : null} {...(seamOver?.at === b.at ? { seamOver: true } : {})} {...(holes.has(b.at) ? { hole: { marks: rowAt.includes(b.at) } } : {})} />
       ))}

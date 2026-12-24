@@ -13,7 +13,7 @@
 import type { CaseDef, EnemyId, EnemySlot, Growth, Mark, Op, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
 import { BRAKEMAN, DOC, HOUSEKEEPER, LOTTIE, SORKIN_PERSON } from "./people.ts";
-import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, fleeAll, fleeCast, later, player, rewrite, rewritten, says, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, defeatOrLay, fleeAll, fleeCast, later, player, rewrite, rewritten, says, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
 import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_PAYING, RAGMAN_WARNED, SAL_PAGE, SORKIN_TICKETS, WORD_OUT } from "./flags.ts";
 import { BUTLER, GOON, JUNGLE_BUZZARD, MACK, MUGGER, PICKPOCKET, RAGPICKER, RUNNER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { BIG_SAL, PEACOAT, PROFESSOR } from "./elites.ts";
@@ -618,7 +618,7 @@ export const cableStreetSchool: CaseDef = {
     {
       steps: [
         step("talk_stanley_out", "Talk Stanley out", [defeat({ cast: STANLEY }), symbols(2, "lips")], { at: 0.3, pose: "lips", names: { cast: STANLEY }, onFill: [fleeCast(E.pickpocket, STANLEY)] }),
-        step("defeat_the_professor", "Defeat the Professor", [defeat(E.professor)], { at: 0.36, pose: "boot" }),
+        step("defeat_the_professor", "Defeat the Professor", [defeatOrLay(E.professor)], { at: 0.36, pose: "boot" }),
       ],
       place: school,
     },

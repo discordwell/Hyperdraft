@@ -20,7 +20,7 @@ import { scriptTurn } from "./script-shots.ts";
 import { LEAVES } from "./skin/acts.ts";
 import type { RoomAct } from "./skin/room-acts.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
-import { HERO, ZONE, isMade } from "./shape.tsx";
+import { HERO, ZONE, isMade, thingFigure } from "./shape.tsx";
 import type { BeastEvent, BeastObs, CageTold, DareTold, Healed, Local, LostRoom, PastVideo, Shape, WasCut, WonRoom } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
@@ -87,6 +87,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
     const { lamps, lampsAt, ...was } = told;
     return toldAfter(was, d);
   }
+  if (told?.threw !== undefined && told.threw.gone !== true && e.e === "turnStarted") return toldAfter({ ...told, threw: { ...told.threw, gone: true } }, d);
   if (told?.wipes !== undefined && e.e === "turnStarted") {
     const { wipes, ...was } = told;
     return toldAfter(was, d);
@@ -134,6 +135,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   // The bars it breaks go as it pushes: this sign is all that tells of them, where one that comes through has `breaks` told.
   if (sign?.kind === "leans") return { ...was, heaves: { does: "pushes", at: d.at ?? 0 }, bars: (was.bars ?? 0) - (sign.n ?? 0) };
   if (sign?.kind === "breaksIn") return { ...was, heaves: { does: "hits", at: d.at ?? 0 } };
+  if (sign?.kind === "throws") return { ...was, strikes: thingFigure(sign.foe), threw: { foe: sign.foe } };
   if (sign?.kind === "chainOff") {
     const { heaves: _, ...rest } = was;
     return { ...rest, loosened: (was.loosened ?? 0) + 1 };

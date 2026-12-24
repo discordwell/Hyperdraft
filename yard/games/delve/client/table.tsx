@@ -49,7 +49,7 @@ import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKi
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { foeHeight, isHeavy, type FoeRoom } from "./foe-heights.ts";
 import { figure, ownLook } from "./skin/cast.ts";
-import { manOf } from "./skin/men.ts";
+import { bodyOf } from "./skin/bodies.ts";
 import { DEN, denW } from "./skin/den.ts";
 import { figureAspect, look } from "./art.tsx";
 import { LIES, doingArt, doingOf, KING_STANDS, kingOver, menOn, slabsUnder } from "./foe-looks.ts";
@@ -292,12 +292,12 @@ const OWN_TALL: Readonly<Record<string, number>> = { delve_adder: 1.1 };
 
 /**
  * How tall a foe stands beside Wren, by its content id (`delve_wolf`): its final's height over hers; one that has no
- * final, or a body of his own since (skin/men.ts), as tall as he is built beside her; or undefined for one nobody has built (a stand-in, sized as a
+ * final, or a body of its own since (skin/bodies.ts), as tall as it is built beside her; or undefined for one nobody has built (a stand-in, sized as a
  * foe is). Regression (2026-12-24): eighteen of the thirty-eight had no final and were sized as stand-ins, so the Toad,
  * the Badger and the Geode stood lower than a watchman, and a Fieldstone as tall as they.
  */
 export function tallOf(enemy: string): number | undefined {
-  const own = OWN_TALL[enemy], hero = CHARACTERS["player"]?.height, it = manOf(enemy.replace("delve_", "")) === undefined ? CHARACTERS[enemy]?.height : undefined;
+  const own = OWN_TALL[enemy], hero = CHARACTERS["player"]?.height, it = bodyOf(enemy.replace("delve_", "")) === undefined ? CHARACTERS[enemy]?.height : undefined;
   if (own !== undefined) return own;
   if (hero !== undefined && it !== undefined && hero > 0) return it / hero;
   return ownLook(`enemy/${enemy}`) ? figure(`enemy/${enemy}`).h / figure("hero").h : undefined;
@@ -1051,7 +1051,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   const l = layoutOfModel(m, box);
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   const foes = standing(m);
-  const told = { will: o.turn?.after.signs ?? [], done: stillDone(m), fist: course?.foes.find((f) => f.ask === "stowe"), ore: oreTold(m, o), stones: course?.blocks.filter((b) => b.stone === true).length ?? 0 };
+  const told = { will: o.turn?.after.signs ?? [], done: stillDone(m), carries: m.view?.carries, fist: course?.foes.find((f) => f.ask === "stowe"), ore: oreTold(m, o), stones: course?.blocks.filter((b) => b.stone === true).length ?? 0 };
   const by = mender(m), fallen = lying(m);
   // What each foe holds or does by its own rule (foe-looks.ts), on its figure.
   const artOf = (e: (typeof foes)[number]): string => {
@@ -1409,7 +1409,7 @@ export function markName(glyph: GlyphName): string {
 const MARK_NAMES: Partial<Record<GlyphName, string>> = {
   front: "Front", lit: "Lit", dark: "Dark", night: "Night", reach: "Reach", closing: "Closing", ore: "Ore", ring: "Rings", carried: "Yours",
   // A foe's rule (rule-signs.ts).
-  snap: "Snaps", "snap-past": "Snaps", stuck: "Sticks", hears: "Hears", stopped: "Shield", "must-hit": "Hit it", crawler: "Hangs", broken: "Digs", bolt: "Shock", called: "Calls", thrown: "Fells", topples: "Falls", boulder: "Stones", arrive: "Calls",
+  snap: "Snaps", "snap-past": "Snaps", stuck: "Sticks", halves: "Breaks", hears: "Hears", stopped: "Shield", "must-hit": "Hit it", crawler: "Hangs", broken: "Digs", bolt: "Shock", called: "Calls", thrown: "Fells", topples: "Falls", boulder: "Stones", arrive: "Calls",
   bitten: "Bites", "foe-pick": "Pick", "eats-light": "Eats", pushed: "Pushes", rolls: "Rolls", turned: "Turns", coil: "Coil", "gets-in": "One in", claim: "Takes", "got-up": "Raises", frozen: "Freezes", sack: "Sack", tolls: "Takes", spear: "Spear",
 };
 

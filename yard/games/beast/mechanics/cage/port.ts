@@ -9,7 +9,7 @@
 // left's bite are core's `hitBonus` status under the count's key (`COUNTED`).
 
 import type { ActionDef, ActionId, CardFace, CardUid, CaseDef, EffectSource, EncSim, EnemyId, EnemySlot, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, gainGold, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, beginPick, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, gainGold, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
 import type { CagePort, CageState, CardInfo, FoeState, ThingData, ThingView } from "../types.ts";
 import { CAGE, key } from "../types.ts";
@@ -20,6 +20,7 @@ import { cardSaid } from "./named.ts";
 import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
 import { cageTuning, corneredBy } from "./tuning.ts";
 import { ringAhead } from "./ring.ts";
+import { LOCK, lockToThrow } from "./foes/scp_2317.ts";
 import { SIGN, signText } from "./foes/words.ts";
 import { biggestOn, cageSay, thingName } from "./words.ts";
 
@@ -106,10 +107,12 @@ export function woundNow(es: EncSim, uid: EnemyUid, turns: 1 | 2, n: number): nu
  */
 const gotOut = (es: EncSim, e: EnemyState, hit: number): number => corneredBy(hit, (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.cornered[key(e.uid)] ?? 0, cageTuning(es.game));
 
-/** What the move a thing loses this turn would have hit him for as the fight stands; 0 for a move that does not hit. */
+/** What the move a thing loses this turn would have hit him for as the fight stands, a lock it would have thrown too; 0 for a move that does not hit. */
 export function blowLost(es: EncSim, uid: EnemyUid): number {
   const e = es.enc.enemies.find((x) => x.uid === uid);
-  return e?.intent == null || !e.intent.hesitate ? 0 : blowOf(es, e, moveOf(es, e));
+  if (e?.intent == null || !e.intent.hesitate) return 0;
+  const move = moveOf(es, e), throws = move?.effect.some((op) => op.op === "mech" && op.ev === "throws") === true;
+  return blowOf(es, e, move) + (throws && lockToThrow(es.enc.mech?.[CAGE] as unknown as CageState) !== null ? LOCK[es.run.difficulty === "hard" ? "hard" : "regular"] : 0);
 }
 
 /** The blow of the move a thing's order comes to in `turns` turns, `more` harder: 0 where its order is not a round. */
@@ -333,6 +336,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       return n;
     },
     askHand: (_ev, n) => touch(Math.min(n, real.handSize()) > 0),
+    askPick: () => touch(true),
     showMove: () => touch(true),
     showAgain: () => touch(true),
     calls: real.calls,
@@ -513,6 +517,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
       return gone.length;
     },
     askHand: (ev, n) => beginModuleChoice(es, { id: CAGE, ev }, n),
+    askPick: (ev, n) => beginPick(es, { id: CAGE, ev }, n),
     showMove: (uid, name) => void showMove(es, asUid(uid), moveNamed(es, asUid(uid), name)),
     calls: (round, pool) => rollFrom(es.run, rngKeys.calls(es.enc.key, round), pool, String)!,
     cardName,

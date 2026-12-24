@@ -4,7 +4,7 @@
 // - Cornered: a thing that got out of the cage hits harder for each time it got out, until it is caged (2.6). Core's
 //   `hitBonus`, never ticking: the cage's port sets its stacks from the thing's shown hit at `cornerBps` for each time,
 //   and it goes with the thing into its cell.
-// - Starstruck: its hits land softer until it is caged (Selfie, Free Samples). Core's `dealsLess` at the
+// - Starstruck: its hits land softer until it is caged (Selfie). Core's `dealsLess` at the
 //   content's `shakenBps`, never ticking and with no cap (A3 r1, B6: its stacks add, and Meet and Greet reads them). Its
 //   softening is one share at any number of stacks (core's `dealsLess` is a factor, never compounded; the fixer's F1:
 //   a softening per stack would fall toward a hit of nothing, the safe wait LN180 forbids).

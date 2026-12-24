@@ -46,7 +46,7 @@ function fillsAfter(v: EncounterView, l: LegalAction): boolean {
   if (l.action.t !== "play") return false;
   const uid = l.action.card;
   const h = v.hand.find((x) => x.uid === uid);
-  return h !== undefined && JSON.stringify(noir.content.cards[h.card]).includes('"op":"fill"');
+  return h !== undefined && JSON.stringify(noir.content.cards[h.card]).match(/"op":"(fill|hunch)"/) !== null;
 }
 
 /** `s` with only `uid` standing, at 1 HP and no Block. */
