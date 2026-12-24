@@ -195,7 +195,7 @@ export class ActorView {
   private over: Container | null = null;
   /** The split defeat's two tinted copies. */
   private split: Container | null = null;
-  private readonly arts = new Map<string, PoseArt>();
+  private arts = new Map<string, PoseArt>();
   private idle: PoseArt | null = null;
   private shown: PoseArt | null = null;
   private filter: "none" | "flash" | "ink" | "stone" | "dark" = "none";
@@ -226,16 +226,22 @@ export class ActorView {
    * stage draws again as it lands. Its idle first: until that is here its stand-in stands in the figure's place, as tall.
    * Its other poses are asked for once the page waits for no picture, so on a slow line no blow's drawing holds back a
    * figure, a card or the place itself. One that does not come is asked for again (art/again.ts), and the figure is drawn
-   * without it until it has.
+   * without it until it has. A figure that stands there and is another from now on (a foe that has thrown a part of
+   * itself) is drawn as it was until then. Regression (the Company Town once it had thrown its house, 2026-12-24): its
+   * body went at once and came a frame later, and its outline stood there alone, a pale shape.
    */
   load(art: ArtTable, key: string, poses: readonly string[], faces: StageFigure["faces"], track: (load: Promise<void>) => void): void {
     const id = poses.some((pose) => turnsAbout(art, key, pose, faces)) ? `${key}|mirrored` : key;
     if (this.loading === id) return;
     this.askNoMore();
     this.loading = id;
-    this.arts.clear();
-    this.idle = null;
     this.landed = false;
+    const arts = new Map<string, PoseArt>();
+    /** What stands there from now on. */
+    const stands = (a: PoseArt): void => {
+      this.arts = arts;
+      this.idle = a;
+    };
     const mine = () => !this.destroyed && this.loading === id;
     const here = (pose: string) => {
       const url = art.figure(key, pose);
@@ -244,14 +250,14 @@ export class ActorView {
     const idle = poses[0] ?? "idle";
     const standIn = async (): Promise<void> => {
       const a = await loadStandIn(art, key, idle, faces);
-      if (a !== null && mine() && !this.arts.has(idle)) this.idle = a;
+      if (a !== null && mine() && !arts.has(idle)) stands(a);
     };
     const get = async (pose: string): Promise<void> => {
       const a = await loadPose(art, key, pose, faces);
       if (!mine()) return;
       if (a !== null) {
-        this.arts.set(pose, a);
-        if (pose === idle) this.idle = a;
+        arts.set(pose, a);
+        if (pose === idle) stands(a);
         return;
       }
       const url = art.figure(key, pose);

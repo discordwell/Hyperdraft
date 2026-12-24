@@ -12,6 +12,7 @@ import { ActorView } from "../../src/stage/actors.ts";
 import { Director } from "../../src/stage/director.ts";
 import type { StageTokens } from "../../src/stage/light.ts";
 import { sample } from "../../src/stage/rig.ts";
+import type { ArtTable } from "../../src/game.ts";
 import { scene, tableEnv } from "./fixture.ts";
 
 // A keyline is a colour filter, whose program reads a WebGL context once: with no page there is none to read.
@@ -28,7 +29,7 @@ function art(w: number, h: number, over: Partial<PoseArt> = {}): PoseArt {
 }
 
 type Box = { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number };
-type Inner = { arts: Map<string, PoseArt>; idle: PoseArt | null; keyline: { getBounds(): Box } | null; mesh: { visible: boolean; getBounds(): Box } | null };
+type Inner = { arts: Map<string, PoseArt>; idle: PoseArt | null; keyline: { readonly visible: boolean; getBounds(): Box } | null; mesh: { visible: boolean; getBounds(): Box } | null };
 
 describe("the keyline", () => {
   it("stays inside the figure's box plus the outline's width while it strikes, walks home and breathes", () => {
@@ -91,5 +92,27 @@ describe("the keyline", () => {
     expect(drawn.minY).toBeGreaterThanOrEqual(s.y - 340 * 0.25 - OUTLINE);
     v.draw(r, s, fills, null);
     expect(v.draining()).toBe(false);
+  });
+
+  // Regression (a boss that throws a part of itself, 2026-12-24): the old body went as its new picture was asked for, and
+  // the outline alone stood there until that came.
+  it("never stands without its figure: one whose picture changes is drawn as it was until the new one is here", () => {
+    const d = new Director(tableEnv());
+    d.place(scene([{ id: "e1" }]), 0);
+    const r = d.rigs.get("e1")!;
+    const idle = art(180, 340);
+    const v = new ActorView(TOKENS);
+    const inner = v as unknown as Inner;
+    inner.arts.set("idle", idle);
+    inner.idle = idle;
+    const fills = { flash: null, ink: null, stone: null, dark: null, splitA: null, splitB: null } as never;
+    const s = sample(r, 0, { now: 0, reduced: false, idles: false, level: "light", scale: 1 });
+    v.draw(r, s, fills, null);
+    // Its pictures are asked for, and none is here in the frame that is drawn next.
+    v.load({ figure: () => null, standIn: () => () => "<svg/>" } as unknown as ArtTable, "enemy/other", ["idle", "hit"], "left", () => {});
+    v.draw(r, s, fills, null);
+    expect(inner.keyline!.visible).toBe(true);
+    expect(v.body.visible).toBe(true);
+    expect(v.body.texture).toBe(idle.texture);
   });
 });
