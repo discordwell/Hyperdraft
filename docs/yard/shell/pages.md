@@ -89,7 +89,8 @@ tomorrow's stand there side by side, with what changes marked. The look is the g
   the button beside the list does the deed. `takes: null` with a `why` is a card it can't be done to: dim, still read. Without
   `act` a press holds a card large.
 - The arrows go from card to card and what has the keys stands large. Enter picks and hands the keys to the button; Escape puts
-  the card back. A page whose Escape is its way back says `onBack`.
+  the card back. A page whose Escape is its way back says `onBack`. A list a game draws itself has the arrows by
+  `onKeyDown={listArrows}` (`src/ui/CardList.tsx`) round it and `data-list-card` round each card's button, or on a card that is only read.
 - On a phone each card is a line with its words whole (`<CardLine>`), and the large card stands beside the lines.
 - The gesture is `pickThen(uid, key)`: the card pressed, then the button, with the `uid` of the first of equal cards and the key
   of that one. Whole ones: `Study`, `Pile` and `Deck` in `harness/scaffold/client/views.tsx`.
