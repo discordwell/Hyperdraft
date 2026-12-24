@@ -22,5 +22,5 @@ export const leans: Readonly<Record<string, readonly Way[]>> = {
   stretch: ["quick", "long"], first: ["quick"], swing: ["quick"], split: ["quick"], half: ["long"], holdit: ["quick"], spall: ["quick"], lot: ["quick", "long"], cant: ["quick", "butter"],
   slip: ["butter"], left: ["butter"], under: ["butter"], stripped: ["butter"], teneral: ["butter"],
   arm: ["short"], newone: ["short"], plenty: ["short"], eatone: ["short"], four: ["short"], chew: ["short"], one: ["short"], after: ["short"], holding: ["short"], milk: ["quick"],
-  claw: ["suits"], worry: ["suits"], eat: ["suits", "quick"], stand: ["suits"], topple: ["suits"], climb: ["suits", "long"], inside: ["suits"], rope: ["suits"],
+  claw: ["suits"], loaded: ["suits"], worry: ["suits"], eat: ["suits", "quick"], stand: ["suits"], topple: ["suits"], climb: ["suits", "long"], inside: ["suits"], rope: ["suits"],
 };

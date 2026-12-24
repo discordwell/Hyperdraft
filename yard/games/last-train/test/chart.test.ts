@@ -14,12 +14,13 @@ import { plan } from "../bible/plan.ts";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { markOf } from "../content/fights.ts";
-import { FIGHTS, FIGHT_KEYS, fitting } from "../content/keys.ts";
+import { FIGHTS, FIGHT_KEYS, card, fitting } from "../content/keys.ts";
 import { CHART, SCENES } from "../content/map.ts";
+import { cardData } from "../mechanics/train/data.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { BUCKS_CARDS } from "../mechanics/train/runstate.ts";
-import type { CaseData } from "../mechanics/types.ts";
-import { TRAIN } from "../mechanics/types.ts";
+import type { Act, CaseData } from "../mechanics/types.ts";
+import { TRAIN, flatActs } from "../mechanics/types.ts";
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { beatBoss, fightTrain, runTrain, take, toNextAct, walkTo, winFight } from "./helpers/chart-walk.ts";
 
@@ -199,7 +200,7 @@ describe("the train between fights, on the chart through step", () => {
     }
   });
 
-  it("Buck brings a card at the first switch: one that hits, one that grows or goes off, one that feeds or guards, or none of them, and nothing else until it is answered", () => {
+  it("Buck brings a card at the first switch: one that hits, one that grows or goes off, one that answers the foes' next move, or none of them, and nothing else until it is answered", () => {
     const met = new Set<string>();
     for (const runSeed of SEEDS) {
       const s = atSwitch(runSeed);
@@ -214,6 +215,16 @@ describe("the train between fights, on the chart through step", () => {
       });
     }
     expect([...met].sort()).toEqual(BUCKS_CARDS.flat().sort());
+  });
+
+  // Regression (2026-12-24): with a gift that only blocked, the first fight went on longer than with none.
+  it("each of Buck's cards deals damage, played and coupled", () => {
+    const hits = (acts: readonly Act[]): boolean => flatActs([...acts]).some((a) => a.do === "hit");
+    const says = BUCKS_CARDS.flat().map((key) => {
+      const { played, coupled } = cardData(game.content.cards[card(key)]!)!;
+      return [key, hits(played[0]!), hits(coupled[0]!)];
+    });
+    expect(says).toEqual(BUCKS_CARDS.flat().map((key) => [key, true, true]));
   });
 
   it("Buck's card joins the deck as it is taken, the other two are gone, and the run goes on to its first fight; the same steps make the same run, from a save too", () => {
@@ -309,7 +320,8 @@ describe("the train between fights, on the chart through step", () => {
   });
 
   it("promise 23: The Back Carriage takes the back carriage as row 10 comes; the Hangman Express's fight starts a carriage short; beating him brings it home", () => {
-    const start = newRun(game, { seed: seed(SEEDS[0]!), difficulty: "regular" });
+    // A run he waits in: the Queen takes no carriage (bosses.test.ts).
+    const start = SEEDS.map((n) => newRun(game, { seed: seed(n), difficulty: "regular" })).find((s) => s.run.deal!.places[1]!.boss === "a1_hangman")!;
     const nine = start.run.map!.stops.find((s) => s.row === 8)!;
     const before = walkTo(start, nine.id).state;
     const home = runTrain(before);

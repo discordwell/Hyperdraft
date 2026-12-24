@@ -46,7 +46,7 @@ const ENDS: Readonly<Record<Lever, string>> = { end: "end the turn", highball: "
 /** An end of the turn as a player does it: "Lay Coal Shovel on carriage 1, then end the turn with a Highball." */
 function endSaid(payload: string, m: ExampleMoment): string {
   const { lays, lever } = endOf(payload, m);
-  return `${lays.length === 0 ? cap(ENDS[lever]) : `Lay ${laid(lays)}, then ${ENDS[lever]}`}.`;
+  return `${lays.length === 0 ? cap(ENDS[lever]) : `Couple ${laid(lays)}, then ${ENDS[lever]}`}.`;
 }
 
 /** Whether an end of the turn can be made: "You can lay Brace 1 on carriage 3." */
@@ -55,7 +55,7 @@ function canEnd(payload: string, is: boolean, m: ExampleMoment): string {
   const can = is ? "can" : "can't";
   const pull: Readonly<Record<Lever, string>> = { end: "", highball: "Highball", wide: "go Wide open" };
   if (lays.length === 0) return `You ${can} ${lever === "end" ? "end the turn" : pull[lever]}.`;
-  return `You ${can} lay ${laid(lays)}${lever === "end" ? "" : ` and ${pull[lever]}`}.`;
+  return `You ${can} couple ${laid(lays)}${lever === "end" ? "" : ` and ${pull[lever]}`}.`;
 }
 
 /** Why a carriage sits out the pass, as the view gives it. */
@@ -215,7 +215,7 @@ function hubSaid(payload: string, m: ExampleMoment): string {
   const lay = /^lay:(.+)$/.exec(payload);
   if (lay !== null) {
     const { lays } = endOf(lay[1]!, m);
-    return `lay ${laid(lays)}${trainAt(m)?.flatcars[lays[0]!.flatcar - 1]?.card == null ? "" : ", over the card there"}`;
+    return `couple ${laid(lays)}${trainAt(m)?.flatcars[lays[0]!.flatcar - 1]?.card == null ? "" : ", over the card there"}`;
   }
   const lift = /^lift:\{([^}]+)\}$/.exec(payload);
   if (lift !== null) return `take ${m.card(lift[1]!)} back`;

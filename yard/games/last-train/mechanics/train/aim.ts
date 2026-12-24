@@ -3,11 +3,23 @@
 // those. Left to itself it never goes to a herd while another foe stands: nobody needs that felled, and it costs health. A
 // card from the hand lands on its own target and a hit on every foe on them all; this is for a car's single hits.
 //
+// One that was thrown and has not come down (`aloft`) is no foe to any hit, a card's or a carriage's: `foesThere` is who
+// there is to hit, and every reader of a target asks it.
+//
 // The player moves the sight with the act `aim:<foe uid>`, free, at any time in the turn. The menu names the other foes
 // only until it has moved once this turn, so a player that takes whatever is listed does not move it for ever; the act
 // itself is always taken.
 
-import type { FoeView, TrainCtx } from "../types.ts";
+import type { FoeView, TrainCtx, TrainState } from "../types.ts";
+
+/** Whether this foe was thrown and has not come down yet (types.ts `TrainState.thrown`): nothing reaches it. */
+export const aloft = (s: Pick<TrainState, "thrown">, foe: number): boolean => s.thrown?.foe === foe && !s.thrown.down;
+
+/** The foes there are to hit, in board order. */
+export function foesThere(ctx: TrainCtx): readonly FoeView[] {
+  const foes = ctx.port.foes();
+  return ctx.s.thrown === undefined || ctx.s.thrown.down ? foes : foes.filter((f) => !aloft(ctx.s, f.uid));
+}
 
 /** The foes a car's hit can land on, of those given. */
 function reached<F extends Pick<FoeView, "inWay">>(foes: readonly F[]): readonly F[] {
@@ -17,7 +29,7 @@ function reached<F extends Pick<FoeView, "inWay">>(foes: readonly F[]): readonly
 
 /** The foe a car's hit lands on now, or null. `past`: the foes already felled by this hit, skipped (fork town's `carry`). */
 export function aimOf(ctx: TrainCtx, past: readonly number[] = []): number | null {
-  return aimAmong(ctx.port.foes().filter((f) => !past.includes(f.uid)), ctx.s.aim);
+  return aimAmong(foesThere(ctx).filter((f) => !past.includes(f.uid)), ctx.s.aim);
 }
 
 /** The foe a hit lands on among `standing`, the sight set on `aim` or on none. */
@@ -36,12 +48,19 @@ export function aimedAt(payload: string): number | null {
   return m === null ? null : Number(m[1]);
 }
 
+/** Why nothing can be aimed at this foe now, or null. `name`: the foe as the screens name it, where they do. */
+export function hitProblem(ctx: TrainCtx, foe: number, name = "that foe"): string | null {
+  if (!ctx.port.foes().some((f) => f.uid === foe)) return "that foe is not in this fight now";
+  return aloft(ctx.s, foe) ? `${name} is still coming down, and nothing can hit it before the pass of your next turn` : null;
+}
+
 /** Why the sight cannot be set so now, or null. `name`: a foe as the screens name it. */
 export function aimProblem(ctx: TrainCtx, payload: string, name: (foe: number) => string): string | null {
   const foe = aimedAt(payload);
   if (foe === null) return `"${payload}" sets the sight on no foe: write it aim:foe`;
-  const foes = ctx.port.foes();
-  if (!foes.some((f) => f.uid === foe)) return "that foe is not in this fight now";
+  const problem = hitProblem(ctx, foe, name(foe));
+  if (problem !== null) return problem;
+  const foes = foesThere(ctx);
   const reach = reached(foes);
   if (reach.some((f) => f.uid === foe)) return null;
   const [first, ...more] = reach.map((f) => name(f.uid));
@@ -52,7 +71,7 @@ export function aimProblem(ctx: TrainCtx, payload: string, name: (foe: number) =
 export function aimMenu(ctx: TrainCtx): string[] {
   if (ctx.s.turn.aimed) return [];
   const now = aimOf(ctx);
-  return reached(ctx.port.foes()).flatMap((f) => (f.uid === now ? [] : [aimPayload(f.uid)]));
+  return reached(foesThere(ctx)).flatMap((f) => (f.uid === now ? [] : [aimPayload(f.uid)]));
 }
 
 /** The sight moves, and stays there until it is moved or that foe falls (foes.ts `settleFoes`). */

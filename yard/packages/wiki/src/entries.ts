@@ -347,6 +347,10 @@ export type Say = {
   readonly relicHow?: Readonly<Record<string, string>>;
   /** Who says the hints, and their picture. */
   readonly helper?: { readonly name: string; readonly pic?: Pic };
+  /** What wears off a foe as it is beaten, where that is not health: "Fright to break". A game that names it to its rules (words.ts `healthLost`, `health`) has it from there. */
+  readonly health?: string;
+  /** The head over the signs that stand over a foe: "Over a thing". */
+  readonly over?: string;
   /** What to type, shown in the empty search one after another: "a card's name", "how do I stop a cannon". */
   readonly examples?: readonly string[];
 };

@@ -314,6 +314,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "c:stand": [
     { id: "stand-how-long", q: "How long does my old shell stay standing in front of me?", a: "Until the foes break it or a card of yours uses it. It is still there when a turn ends, and when you moult again.", also: ["when does the standing shell go away", "what happens to the standing shell when I moult again"] },
   ],
+  "c:loaded": [
+    { id: "loaded-what", q: `What does the attack I leave in there do?`, a: "It deals its damage to the foe that breaks the shell, with the Might you have at that moment, and Cracks it or makes it Leak if the card does. Nothing else on the card happens. The card itself is in your discard pile.", also: ["does Might count for the attack in the old shell", "what happens to the card I leave in it", "do I get the attack back"] },
+  ],
   "c:climb": [
     { id: "climb-moult-again", q: `Does the Shell from ${card("climb")} count double if I moult again?`, a: "No, not this turn, because it goes on as new Shell. What is still on you next turn counts double.", also: ["does putting my old shell back on count as old Shell"] },
   ],

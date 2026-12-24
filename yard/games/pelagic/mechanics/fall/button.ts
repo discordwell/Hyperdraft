@@ -27,7 +27,7 @@ function shared(n: number, by: Sources): Record<Colour, number> {
   return out;
 }
 
-const basicOf = (game: Game, card: CardId): Colour | null => {
+export const basicOf = (game: Game, card: CardId): Colour | null => {
   const c = cardOf(game, card);
   return c?.source?.basic === true ? c.colours[0]! : null;
 };

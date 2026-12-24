@@ -30,16 +30,19 @@ describe("Act 2's foes", () => {
     wire_stringer: { at: "ahead", hard: ["66", "call 10, hit 7, +1", "hit 9, +2"], regular: ["56", "call 9, hit 6, +1", "hit 8, +2"] },
     fence: { at: "ahead", hard: ["24", "block 4"], regular: ["20", "block 4"] },
     repo_man: { at: "aboard", hard: ["78", "board:third, +1", "again", "car:mine 17, +1", "hit 15, +1"], regular: ["66", "board:third, +1", "again", "car:mine 15, +1", "hit 14, +1"] },
-    bailiff: { at: "alongside", hard: ["54", "hit 12, rob 8, +1", "hit 15, +1"], regular: ["46", "hit 11, rob 8, +1", "hit 14, +1"] },
+    bailiff: { at: "alongside", hard: ["54", "hit 12, rob 2, +1", "hit 15, +1"], regular: ["46", "hit 11, rob 2, +1", "hit 14, +1"] },
     slag_ladle: { at: "ahead", hard: ["60", "light:hardest, hit 8", "hit 15, +1", "light:front, hit 10"], regular: ["51", "light:hardest, hit 7", "hit 14, +1", "light:front, hit 9"] },
     tuba: { at: "aboard", hard: ["92", "board:rear, hit 8", "again", "hit 17, +1", "car:mine 13, +1"], regular: ["78", "board:rear, hit 7", "again", "hit 15, +1", "car:mine 12, +1"] },
     drum: { at: "aboard", hard: ["40", "board:front", "again", "every foe +3, with no press, block 5", "hit 9"], regular: ["34", "board:front", "again", "every foe +3, with no press, block 5", "hit 8"] },
     cold_front: { at: "alongside", hard: ["112", "halve, freeze:newest, hit 12, +1", "hit 18, +2", "block 8, hit 12, +1"], regular: ["95", "halve, freeze:newest, hit 11, +1", "hit 16, +2", "block 8, hit 11, +1"] },
-    model_two: { at: "alongside", hard: ["184", "block 10, hit 17, +2", "car:front+through 28, +1", "hit 20, +1"], regular: ["156", "block 10, hit 15, +2", "car:front+through 25, +1", "hit 18, +1"] },
+    model_two: { at: "alongside", hard: ["140", "block 10, hit 14, +3", "hit 24, +1", "car:front+through 26, +1"], regular: ["119", "block 10, hit 13, +3", "hit 22, +1", "car:front+through 23, +1"] },
     auditor: { at: "aboard", hard: ["158", "board:third, hit 15", "again", "bill 3, +1", "block 8, hit 18, +2", "bill 5, +1"], regular: ["134", "board:third, hit 14", "again", "bill 3, +1", "block 8, hit 16, +2", "bill 5, +1"] },
     turntable: { at: "ahead", hard: ["180", "hit 21, +1", "turn, hit 18, +1", "drag 2, hit 15, block 10"], regular: ["153", "hit 19, +1", "turn, hit 16, +1", "drag 2, hit 14, block 10"] },
     company_town: { at: "alongside", hard: ["560", "town 13"], regular: ["490", "town 11"] },
+    bessemer: { at: "alongside", hard: ["500", "hit 18, ash 4, +2", "hit 9x2, +2", "hit 24, +2"], regular: ["438", "hit 15, ash 4, +2", "hit 8x2, +2", "hit 20, +2"] },
+    copy_works: { at: "alongside", hard: ["420", "hit 20, cast, +1", "copies 14, +1"], regular: ["368", "hit 17, cast, +1", "copies 12, +1"] },
     town_model: { at: "ahead", hard: ["40", "hit 11, +2", "car:rear 11, +2"], regular: ["35", "hit 9, +2", "car:rear 9, +2"] },
+    company_house: { at: "ahead", hard: ["50", "crash"], regular: ["44", "crash"] },
   });
 
   it("starts the two on the committee on different carriages, and one Ladle on the best carriage and the other on the front one", () => {
@@ -82,14 +85,14 @@ describe("what Act 2's foes say, they do", () => {
       ["a2_committee", 1, 2, { whole: "12 on 3", short: "12 on 2", burning: "12 on 4", none: "12" }],
       ["a2_repo", 1, 1, { whole: "climbs onto 3", short: "climbs onto 2", burning: "climbs onto 4", none: "" }],
       ["a2_repo", 1, 2, { whole: "18 on 3", short: "18 on 2", burning: "18 on 4", none: "18" }],
-      ["a2_repo", 0, 1, same("8 money, 12")],
+      ["a2_repo", 0, 1, same("2 money, 12")],
       ["a2_slag", 0, 1, { whole: "lights 1, 8", short: "lights 2, 8", burning: "lights 2, 8", none: "8" }],
       ["a2_slag", 0, 3, { whole: "lights 1, 11", short: "lights 2, 11", burning: "lights 2, 11", none: "11" }],
       ["a2_band", 0, 1, { whole: "climbs onto 5, 8", short: "climbs onto 2, 8", burning: "climbs onto 4, 8", none: "8" }],
       ["a2_band", 0, 3, { whole: "17 on 5", short: "17 on 2", burning: "17 on 4", none: "17" }],
       ["a2_band", 1, 1, { whole: "climbs onto 1", short: "", burning: "climbs onto 2", none: "" }],
       ["a2_cold", 0, 1, { whole: "freezes 5, 3 Heat gone, 12", short: "freezes 2, 3 Heat gone, 12", burning: "freezes 4, 3 Heat gone, 12", none: "3 Heat gone, 12" }],
-      ["a2_second", 0, 2, { whole: "30 on 1, 2, 3", short: "30 on 2", burning: "30 on 2, 3, 4", none: "30" }],
+      ["a2_second", 0, 3, { whole: "30 on 1, 2, 3", short: "30 on 2", burning: "30 on 2, 3, 4", none: "30" }],
       ["a2_sums", 0, 1, { whole: "climbs onto 3, 15", short: "climbs onto 2, 15", burning: "climbs onto 4, 15", none: "15" }],
       ["a2_sums", 0, 2, { whole: "15", short: "3", burning: "9", none: "" }],
       ["a2_sums", 0, 4, { whole: "28", short: "8", burning: "18", none: "" }],
@@ -97,6 +100,10 @@ describe("what Act 2's foes say, they do", () => {
       ["a2_town", 0, 1, { whole: "builds, 13, 13 on 5", short: "builds, 13, 13 on 2", burning: "builds, 13, 13 on 4", none: "builds, 13, 13" }],
       ["a2_town", 0, 3, { whole: "13, 13 on 5", short: "13, 13 on 2", burning: "13, 13 on 4", none: "13, 13" }],
       ["a2_town", 1, 3, same("13")],
+      ["a2_furnace", 0, 2, same("15, 15")],
+      ["a2_furnace", 0, 5, same("bursts for 80")],
+      ["a2_copies", 0, 1, { whole: "casts 5, 20", short: "casts 1, 20", burning: "casts 3, 20", none: "20" }],
+      ["a2_copies", 0, 2, same("15")],
     ];
     for (const [k, n, turn, want] of rows) expect([k, n, turn, does(braces(k, "hard"), n, turn)]).toEqual([k, n, turn, want]);
   });
@@ -109,10 +116,10 @@ type Turn = { readonly play?: readonly (CardKey | readonly [CardKey, FoeKey])[];
 type Plan = (turn: number, s: GameState) => Turn;
 const many = (c: CardKey, n: number): CardKey[] => Array.from({ length: n }, () => c);
 
-/** A fight on Hard played by a plan with cards of this tier, with 900 health so that none ends early: the health it cost, the turns, and the money kept of 100. */
+/** A fight on Hard played by a plan with cards of this tier, with 900 health so that none ends early: the health it cost, the turns, and the money kept of 20. */
 function played(k: FightKey, deck: readonly CardKey[], plan: Plan, seed: number, tier: number): { readonly lost: number; readonly turns: number; readonly money: number } {
   let s = fightStart(game, { caseId: fight(k), deck: deck.map((c) => ({ card: card(c), tier })), hp: 900, maxHp: 900, flatcars: 5, seed, difficulty: "hard" });
-  s = { ...s, run: { ...s.run, gold: 100 } };
+  s = { ...s, run: { ...s.run, gold: 20 } };
   const go = (key: string): boolean => {
     const l = legalAction(game, s, key);
     const r = l === null ? null : step(game, s, l.action, { events: false });
@@ -120,7 +127,7 @@ function played(k: FightKey, deck: readonly CardKey[], plan: Plan, seed: number,
     s = r.state;
     return true;
   };
-  let money = 100;
+  let money = 20;
   let turns = 0;
   for (; encOf(s) !== null && turns < 30; turns++) {
     money = s.run.gold;
@@ -200,7 +207,7 @@ describe("each fight of Act 2 asks its own question, and a plan that answers it 
     const deck: CardKey[] = [...many("headbutt", 6), ...many("brace", 5), "steam_hammer", "coal_shovel", "steam_hammer"];
     const guard = (odd: number): Plan => (t) => ({ play: t % 2 === odd ? [...GUARD, ...HIT] : HIT, lay: ["coal_shovel", "steam_hammer"], keep: 1 });
     const kept = (plan: Plan): number => SHUFFLES.reduce((n, seed) => n + played("a2_repo", deck, plan, seed, 1).money, 0) / SHUFFLES.length;
-    expect(kept(guard(1))).toBeGreaterThan(kept(guard(0)) + 4);
+    expect(kept(guard(1))).toBeGreaterThan(kept(guard(0)) + 0.5);
   });
 
   it("The Slag Run: what do you do with the last of a burning carriage? Highball while it does its work twice", () => {
@@ -223,7 +230,7 @@ describe("each fight of Act 2 asks its own question, and a plan that answers it 
 
   it("Model Two: what stands at the front of your train as it rolls out? Braces, not Hammers", () => {
     const deck: CardKey[] = [...HIT, ...GUARD, "steam_hammer", "steam_hammer", "coal_shovel", "coal_shovel"];
-    const stand = (...lay: (readonly [CardKey, number])[]): Plan => (t) => ({ play: t % 3 === 2 ? [...GUARD, ...HIT] : HIT, lay, keep: 2 });
+    const stand = (...lay: (readonly [CardKey, number])[]): Plan => (t) => ({ play: t % 3 === 0 ? [...GUARD, ...HIT] : HIT, lay, keep: 2 });
     beats("a2_second", [deck, stand(["steam_hammer", 3], ["coal_shovel", 4], ["steam_hammer", 5], ["brace", 1], ["brace", 2], ["coal_shovel", 3])], [deck, stand(["steam_hammer", 1], ["coal_shovel", 2], ["steam_hammer", 3], ["brace", 4], ["brace", 5], ["coal_shovel", 1])]);
   });
 
