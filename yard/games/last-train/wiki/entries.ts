@@ -524,7 +524,7 @@ export const entries: OwnEntries = {
     rarities: { fence: "shop" },
     relicHow: { common: "In hard fights, wrecks and shops.", uncommon: "In hard fights and shops, and under a wreck.", rare: "The same places, less often.", boss: "Only a boss has them. Most take something, too.", fence: "Only in shops." },
     helper: { name: "Clinker", pic: "char/stoker/idle" },
-    examples: ["why did my carriage burn", "a name, a number, a word", "snowman", "most carriages", "16 damage", "what does Drag do", "beaver"],
+    examples: ["why did my carriage burn", "how do I get more carriages", "minotaur", "16 damage", "what does Drag do", "corgi"],
   },
   sections: {
     how: { pic: "char/player/idle" },
