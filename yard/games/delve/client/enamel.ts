@@ -39,7 +39,8 @@ const nick = (right: string, edge: string): string => `content: ""; position: ab
 
 /** What stands for all of it in the document's head. `button`: a button that draws no face of its own (blocks.ts). */
 export function enamelCss(button: string): string {
-  const SHUT = `${button}:is(:disabled, [aria-disabled="true"], [inert] *)`;
+  // Beside the act's open map the page stands as it was (map-over.tsx).
+  const SHUT = `${button}:is(:disabled, [aria-disabled="true"], [inert]:not(:has(~ * > [data-region="drawer-map"])) *)`;
   const CHIP = `[style*="background: var(--chip)"]`;
   return `
 :root { --rim: 2px; --chip-light: ${INK.slate}; --press-light: ${tone(INK.work, 6)}; }

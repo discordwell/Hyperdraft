@@ -38,9 +38,9 @@ const drawnIn = <P extends object>(store: Store<Shape>, b: DesignBox, view: Comp
   renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b }, createElement(view, props))));
 const pageOf = (store: Store<Shape>, b: DesignBox): string => drawnIn(store, b, Page, { box: b });
 
-/** The corner's stones on a page, and whether a press of the map's opens it over the page: M is a press of that stone (the shell's app/keys.ts), and does nothing where none stands. */
-const stonesOf = (page: string) => {
-  const corner = page.slice(page.indexOf('data-region="corner"'));
+/** The corner's stones over the page, and whether a press of the map's opens it: M is a press of that stone (the shell's app/keys.ts), and does nothing where none stands. */
+const stonesOf = (store: Store<Shape>, b: DesignBox) => {
+  const corner = drawnIn(store, b, client.views.corner!, { model: store.getSnapshot().model, send: store.send, box: b });
   return { has: (name: string) => corner.includes(`data-control="${name}"`), opens: /<button[^>]* data-control="map"[^>]* aria-expanded=/.test(corner) };
 };
 
@@ -60,7 +60,7 @@ describe("the act's map over a page", () => {
       const { screen, run } = s.inner;
       if (screen.screen === "over") continue;
       for (const b of BOXES) {
-        const store = opened(s), at = `${id}, ${b.form}`, page = pageOf(store, b), stones = stonesOf(page), map = mapOver(store.getSnapshot().model, b) !== null;
+        const store = opened(s), at = `${id}, ${b.form}`, page = pageOf(store, b), stones = stonesOf(store, b), map = mapOver(store.getSnapshot().model, b) !== null;
         expect(stones.has("map"), at).toBe(map);
         expect(["deck", "rules", "settings"].filter((name) => !stones.has(name)), at).toEqual([]);
         // The map's own page shows it already.
