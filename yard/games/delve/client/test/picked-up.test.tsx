@@ -99,7 +99,7 @@ it("lays a card one, two or three blocks wide by its own middle, taken at either
     const pointer = (type: string, x: number, y: number) => Object.assign(new Event(type), { pointerId: 1, isPrimary: true, pointerType: "mouse", button: 0, buttons: 1, clientX: x, clientY: y });
     const press = { x: card.x + by * card.w, y: 790 }, mid = block(first).x + card.w / 2;
     let laid: ReturnType<typeof letGo> = null;
-    startDrag({ uid: 7, from: ZONE.hand, event: pointer("pointerdown", press.x, press.y) as unknown as PointerEvent, card, blocked: () => false, by: "middle", onDrop: (_, _on, held) => ((laid = letGo(turn, held)), "taken"), store });
+    startDrag({ uid: 7, from: ZONE.hand, event: pointer("pointerdown", press.x, press.y) as unknown as PointerEvent, card, blocked: () => false, middle: true, onDrop: (_, _on, held) => ((laid = letGo(turn, held)), "taken"), store });
     // A little to either side of the blocks it is meant for.
     for (const side of [-30, 0, 30]) win.dispatchEvent(pointer("pointermove", press.x + mid + side - (card.x + card.w / 2), 380));
     win.dispatchEvent(pointer("pointerup", press.x + mid + 30 - (card.x + card.w / 2), 380));

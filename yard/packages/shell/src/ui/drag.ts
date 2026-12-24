@@ -39,7 +39,7 @@ export type DragState = {
   readonly over: string | null;
   /** Where that target stands, so a card wider than one place can go by where it lies on it, not by the pointer alone. */
   readonly on?: Rect | null;
-  /** Of a card whose own middle decides its place (`startDrag` `by`): where that is (`middleOf`), which `over` was asked at. */
+  /** Of a card whose own middle decides its place (`startDrag` `middle`): where that is (`middleOf`), which `over` was asked at. */
   readonly mid?: { readonly x: number; readonly y: number };
   /** Taken up by a click, it goes with the mouse with no button held (`carry`). */
   readonly carried?: true;
@@ -168,15 +168,15 @@ export function refit(s: DragState, card: { readonly w: number; readonly h: numb
   return { ...s, x: p.x, y: p.y, grab, w, h };
 }
 
-/** The size the page draws a held card at where it is held (DragLayer `sizeAt`); with `above`, it hangs whole that far over the pointer; with `middle`, it keeps its middle where that was, and not the spot it was taken at. */
-export type HeldSize = { readonly w: number; readonly h: number; readonly above?: number; readonly middle?: true };
+/** The size the page draws a held card at where it is held (DragLayer `sizeAt`); with `above`, it hangs whole that far over the pointer. */
+export type HeldSize = { readonly w: number; readonly h: number; readonly above?: number };
 
-/** A held card as the page draws it: at the size it has there, held at the same share of it, else as it was lifted. Pure. */
+/** A held card as the page draws it: at the size it has there, held at the same share of it, or about its own middle where that decides its place (`DragState.mid`), else as it was lifted. Pure. */
 export function drawnAt(s: DragState, size: HeldSize | null): DragState {
   if (size === null) return s;
   const fit = refit(s, size, s);
   if (size.above !== undefined) return { ...fit, grab: { x: size.w / 2, y: size.h + size.above } };
-  return size.middle === true ? { ...fit, grab: { x: s.grab.x + (fit.w - s.w) / 2, y: s.grab.y + (fit.h - s.h) / 2 } } : fit;
+  return s.mid !== undefined ? { ...fit, grab: { x: s.grab.x + (fit.w - s.w) / 2, y: s.grab.y + (fit.h - s.h) / 2 } } : fit;
 }
 
 /**
@@ -464,8 +464,11 @@ export function startDrag(opts: {
   readonly onLost?: () => void;
   /** The card stays where it is and is aimed from there (`DragState.aims`). */
   readonly aims?: boolean;
-  /** What decides the place it is over: its own middle as the page draws it (`middleOf`); absent, the pointer. */
-  readonly by?: "middle";
+  /**
+   * The place is told by the card's own middle as the page draws it (`middleOf`), never by the spot it was taken at (the owner,
+   * 2026-12-24, brief 5.148): held by its foot, a card lay over the table and was let go over nothing.
+   */
+  readonly middle?: boolean;
   readonly store?: DragStore;
 }): void {
   const e = opts.event;
@@ -491,8 +494,8 @@ export function startDrag(opts: {
   const head = (p: { x: number; y: number }) => ({ x: p.x, y: p.y - up });
   /** What the head is on, or else the finger itself: it may stand under what it is for, or on it. Of a card that goes by its middle, what that is on. */
   const over = (p: { x: number; y: number }, held: Pick<DragState, "grab" | "w" | "h"> = { grab, w: card.w, h: card.h }): ReturnType<typeof landsOn> & Pick<DragState, "mid"> => {
-    if (opts.by === "middle") {
-      const s: DragState = { uid: opts.uid, from: opts.from, ...p, grab: held.grab, w: held.w, h: held.h, over: null }, mid = middleOf(s, store.sizeAt?.(s) ?? null);
+    if (opts.middle === true) {
+      const s: DragState = { uid: opts.uid, from: opts.from, ...p, grab: held.grab, w: held.w, h: held.h, over: null, mid: p }, mid = middleOf(s, store.sizeAt?.(s) ?? null);
       return { ...(near(p) ? { over: null, on: null } : at(mid)), mid };
     }
     if (near(p)) return { over: null, on: null };
