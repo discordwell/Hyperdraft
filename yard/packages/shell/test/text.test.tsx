@@ -10,8 +10,9 @@ import type { PlateModel, TextSize } from "../src/game.ts";
 import { boxFor } from "../src/layout/screens.ts";
 import { parseSettings } from "../src/session/save.ts";
 import { METRICS, PHONE, skinCss, skinVars } from "../src/theme/css.ts";
-import { TEXT_MORE, asText, sheetAsText, showText, textPx } from "../src/theme/text.ts";
+import { TEXT_MORE, asText, sheetAsText, showText, textFactor, textPx } from "../src/theme/text.ts";
 import { Plate } from "../src/ui/plate/Plate.tsx";
+import { useTextFactor } from "../src/ui/text-px.ts";
 import { FRAME_CSS } from "../src/wiki/frame/css.ts";
 import { tinySkin } from "./fixture/game.tsx";
 import { testStore } from "./helpers.ts";
@@ -31,6 +32,18 @@ describe("how large the words stand", () => {
       expect(textPx(px, "normal")).toBe(px);
     }
     expect(textPx(16, "largest") / 16).toBeCloseTo(1.3);
+  });
+
+  it("is one factor for a page the shell does not draw, 1 at the normal size, and the words such a page draws by it stand as large as the shell's", () => {
+    expect(SIZES.map(textFactor)).toEqual([1, 1.15, 1.3]);
+    for (const text of SIZES) for (const px of [11, 16, 26]) expect(px + Math.min(px, 16) * (textFactor(text) - 1)).toBeCloseTo(textPx(px, text));
+    const Told = () => createElement("i", null, useTextFactor());
+    for (const text of SIZES) {
+      const { store } = testStore();
+      store.setSettings({ text });
+      expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(Told)))).toBe(`<i>${textFactor(text)}</i>`);
+    }
+    expect(renderToStaticMarkup(createElement(Told))).toBe("<i>1</i>");
   });
 
   it("moves every size of the shell's but a title's, on a desk and on a phone, and none on a card", () => {

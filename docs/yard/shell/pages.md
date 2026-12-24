@@ -158,6 +158,19 @@ shelf, which stand as large as it is wide for, and a title (`--fs-title`), which
   that is laid out by the size asks `useTextPx()` (`src/ui/text-px.ts`) for the number.
 - What finds no room at the largest wraps or scrolls. Look at a page so: `yard.<game>.settings` in the browser's storage with
   `"text": "largest"`.
+- A page of settings the game draws from data of its own, and not from `rows`, has no such row until it draws one: three choices, each
+  `store.send({ kind: "settings", patch: { text: "largest" } })`.
+
+A page the shell does not draw, a canvas or a window of its own, is reached by no style of the shell's. It is told one factor: 1 at
+the normal size, 1.15 at large, 1.3 at largest. React asks `useTextFactor()` (`src/ui/text-px.ts`); anything else that has the settings
+asks `textFactor(settings.text)` (`src/theme/text.ts`). Such a page has to do four things:
+
+1. Take the factor in as it opens, and again each time the settings change, the way it takes in how loud it is. It is drawn anew at
+   once: the settings lie over it, and he looks at what his press does.
+2. Draw each word he reads by it, `px + Math.min(px, 16) * (factor - 1)`: that is the shell's own rule, so its words and the shell's
+   tips beside them grow alike. A title, and words fitted into a card, stay as they are.
+3. Lay itself out by those sizes. What finds no room wraps or scrolls, and nothing is cut.
+4. At 1, look as it does without.
 
 The credits go the same way (`views.credits`; the lines are `words.credits`, and `<CreditPage>` of `src/ui/Credits.tsx` is the
 link to a page that says one). So do the rules ([wiki.md](wiki.md), "On a page of the game's own").
