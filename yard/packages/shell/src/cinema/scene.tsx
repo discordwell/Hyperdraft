@@ -42,8 +42,10 @@ export interface Cast {
    * where it answers false, a figure whose key changes is built anew, which can take longer than a frame.
    */
   becomes?(key:string): boolean;
-  /** Whether better than this stands here for its key by now (a file that was on its way): it is built anew then, once it stands at rest, in its place. Asked at every picture of it at rest. */
+  /** Whether better than this stands here for its key by now (a file that was on its way): it is built anew then, in its place, between two movements of its own (stage.tsx). */
   stale?(): boolean;
+  /** What `stale` waits for, for whoever takes a picture of the stage (`StageApi.ready`): done once it is here, or given up on. */
+  readonly comes?: Promise<unknown>;
   /** How it stands, for a stage with a shadow under each foot (keyed.ts); measured where it does not say. */
   readonly footing?:Footing;
   /**
@@ -376,7 +378,7 @@ function actor(key: string, style: Cinema, keyed: boolean) {
     held = on ? Math.min(1,held+ms/TO_THE_LENS) : Math.max(0,held-ms/TO_THE_LENS);
     model.lens?.(held);
   };
-  return { group, root: model.root, halo, footing: model.footing, feet: model.feet, gait: model.gait, falls: model.falls, rises: model.rises, get lies() { return model.lies?.() ?? 0; }, reach: model.reach, tip: model.tip, lightAt, strikes: model.strikes, answers: model.answers, watches: model.watches, muzzle: model.muzzle, animate, lens, sees, key, becomes, stale, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
+  return { group, root: model.root, halo, footing: model.footing, feet: model.feet, gait: model.gait, falls: model.falls, rises: model.rises, get lies() { return model.lies?.() ?? 0; }, reach: model.reach, tip: model.tip, lightAt, strikes: model.strikes, answers: model.answers, watches: model.watches, muzzle: model.muzzle, animate, lens, sees, key, becomes, stale, comes: model.comes, plays: moves.plays, body: moves.body, stands: [0,0] as readonly [across:number,up:number], alpha: 1, aloft: 0 };
 }
 
 /** How far round the blow the arc of a Block goes and of how wide a ring it is, in the figure's heights, and how many sparks fly off it, half to each side. */
@@ -506,23 +508,35 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     seaCamera.setViewOffset(w,h,x,y,wide,tall);
   }
   const seen = new Set<string>();
-  /** The figure standing as `id`, built where there is none of that `key` yet, or, of one that `rests`, a better one by now. */
-  function figureOf(id:string, key:string, rests=false) {
-    let figure = cast.get(id);
-    if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
-    if (figure === undefined || figure.key !== key || (rests && figure.stale())) {
-      if (figure) release(figure.group);
-      figure = actor(key,style,keyed !== undefined);
-      for (const resource of resourcesOf(figure.group)) if (isShared(resource) && !shared.has(resource)) shared.add(join(resource));
-      actors.add(figure.group);
-      cast.set(id,figure);
-    }
+  function stand(id:string, key:string) {
+    const figure = actor(key,style,keyed !== undefined);
+    for (const resource of resourcesOf(figure.group)) if (isShared(resource) && !shared.has(resource)) shared.add(join(resource));
+    actors.add(figure.group);
+    cast.set(id,figure);
     return figure;
   }
+  /** The figure standing as `id`, built where there is none of that `key` yet. */
+  function figureOf(id:string, key:string) {
+    const figure = cast.get(id);
+    if (figure !== undefined && figure.key !== key && figure.becomes(key)) figure.key = key;
+    if (figure?.key === key) return figure;
+    if (figure) release(figure.group);
+    return stand(id,key);
+  }
+  /** Whether better than the figure standing as `id` is here by now (`Cast.stale`). */
+  const stale = (id:string) => cast.get(id)?.stale() ?? false;
+  /** Builds it anew, in its place. */
+  function renew(id:string) {
+    const figure = cast.get(id);
+    if (!figure) return;
+    release(figure.group);
+    stand(id,figure.key);
+  }
+  /** What the figures that stand here still wait for (`Cast.comes`). */
+  const coming = () => [...cast.values()].flatMap(figure => figure.comes ?? []);
   function place(id:string, key:string, left:number, up:number, scale:number, time:number, attack:number, hit:number, guard:number, alpha:number, light=1, act:Act|null=null, away=0, force=0, told:Told|null=null, bend=hit) {
     seen.add(id);
-    const rests = act === null && attack === 0 && hit === 0 && guard === 0 && away === 0 && alpha === 1 && !(told && (told.struck || told.walked || told.steps || told.swing || told.shoots || told.felled));
-    const had = cast.get(id), figure = figureOf(id,key,rests);
+    const had = cast.get(id), figure = figureOf(id,key);
     if (figure !== had && act !== null && !figure.plays(act.name)) act = null;
     const group = figure.group;
     group.position.set(left,up,attack * .75);
@@ -678,7 +692,7 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,place,rename,plays,gait,falls,rises,strikes,answers,watches,reach,metAt,lightAt,lifted,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
+  return {size,look,lens,sees,place,rename,plays,gait,falls,rises,strikes,answers,watches,reach,metAt,lightAt,lifted,built,stale,renew,coming,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);

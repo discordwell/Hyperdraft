@@ -686,8 +686,8 @@ function AtTheStart(props: { readonly x: number; readonly y: number; readonly ge
 
 /** Where Lord Alabaster's dome stands on an act's page, in stops: how wide, and how far its foot is over the road's end. Inside it (Act 3) and past it, nowhere. */
 const DOME: Readonly<Record<number, { readonly wide: number; readonly up: number }>> = { 1: { wide: 3.7, up: 1.15 }, 2: { wide: 6.6, up: 0.4 } };
-/** How large a boss may stand at the road's end, and how far below its middle his feet are, in the last stop's rings. */
-const BOSS_IN_RINGS = { tall: 1.4, broad: 1.45, foot: 0.46 } as const;
+/** How large a boss may stand at the road's end, and how far below its middle his feet are, in the last stop's rings: under the sign of what he does who stands before the dome (`AT_THE_DOME`). */
+const BOSS_IN_RINGS = { tall: 1.24, broad: 1.45, foot: 0.46 } as const;
 /**
  * Where he whose dome it is stands before it: so many stops tall, and off the last stop so many stops to the left and
  * rings up, between the roads' last column and the head of whoever waits there.
@@ -729,7 +729,8 @@ function AtTheDome(props: { readonly kase: string; readonly name: string; readon
     <div {...tip} role="img" aria-label={props.name} data-region="at-the-dome" data-case={kase} style={{ position: "absolute", left: props.x - broad / 2, top: props.y - tall, width: broad, height: tall }}>
       <span style={{ position: "absolute", left: "50%", top: "100%" }}>
         <StopFigure who={{ art: cutOut(who) }} most={{ tall, broad }} />
-        <DoesTag kase={kase} hard={props.hard} px={px} y={0} left={tall * 0.36} />
+        {/* At his side and no lower than his feet: the head of a tall one at the road's end comes up to them. */}
+        <DoesTag kase={kase} hard={props.hard} px={px} y={-(px + 4) / 2} left={-tall * 0.2} />
       </span>
     </div>
   );

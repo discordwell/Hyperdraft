@@ -21,8 +21,8 @@ const DIAL = { y: 134, r: 54 } as const;
 const TICK = .26, PAST = .3;
 /** The bell's own moment over its time, 0 to 1: the hammer goes up a little, comes down, and is on the bell at `ON` (beats.tsx has it heard then). */
 export const ON = .22;
-/** The hour a picture of it shows, with no fight to ask. */
-const RESTS_AT = 10;
+/** The hour a picture of it shows, with no fight to ask: the one its fight begins at, which its sign on the map says beside it. */
+const RESTS_AT = 1;
 
 const smooth = (a: number, b: number, n: number): number => { const f = Math.min(1, Math.max(0, (n-a)/(b-a))); return f*f*(3-2*f); };
 

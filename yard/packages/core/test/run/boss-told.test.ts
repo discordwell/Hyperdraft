@@ -23,8 +23,8 @@ const rules: MapRules = {
   ...MAP,
   last: { ...MAP.last, told: { ahead: [2] } },
   scenes: [
-    { id: "his", act: 1, row: 0, panels: [shows("panel/his", [{ cond: "boss", case: WALL, dealt: true }])] },
-    { id: "any", act: 1, row: 0, panels: [shows("panel/any", [{ cond: "boss", case: WALL, dealt: false }])] },
+    { id: "his", act: 1, row: 0, panels: [shows("panel/his", [{ cond: "boss", case: WALL, is: true }])] },
+    { id: "any", act: 1, row: 0, panels: [shows("panel/any", [{ cond: "boss", case: WALL, is: false }])] },
   ],
 };
 const withRules = (map: MapRules): Game => ({
