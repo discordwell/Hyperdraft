@@ -16,7 +16,7 @@ import { Art } from "../../shared/ui/Art.tsx";
 import { HisThings, useHis } from "../../shared/ui/His.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { morning } from "../account.ts";
-import { CasePicture, OpenDays } from "../LeadCard.tsx";
+import { CasePicture, OpenDays, SOURED } from "../LeadCard.tsx";
 import { Fact, PayCoin } from "../parts.tsx";
 import { LeadPop, TipMark } from "./CityMap.tsx";
 import { DayOffSign } from "./dayoff.tsx";
@@ -123,7 +123,7 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
           {pay?.relic === true && <Fact sym="relic" size={16} focusable={false} tip={{ title: "A relic", line: "" }} />}
           {/* The piece its case would give today (rule 190; Her Mark 4c, K4), beside its pay. */}
           {l.find !== undefined && <PieceMark piece={l.find} size={18} act={props.act} focusable={false} data={{ "pin-find": l.find.kind }} />}
-          {l.soured && <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: "Soured", line: "Harder, and it pays no card." }} />}
+          {l.soured && <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: "Soured", line: SOURED }} />}
         </span>
       </span>
     </button>

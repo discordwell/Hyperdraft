@@ -110,7 +110,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   return (
     <>
     {/* It hangs under the band in its corner, and is gone with it. */}
-    {out === 0 && <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} fit={fit} u={u} phone={phone} reduced={reduced} />}
+    {out === 0 && <FoundSlip told={told} since={(k) => fx.sinceStamp(k)} panel={ref} room={strip(m)} health={m.layout.health} fit={fit} u={u} phone={phone} reduced={reduced} />}
     <div
       ref={ref}
       data-band="true"

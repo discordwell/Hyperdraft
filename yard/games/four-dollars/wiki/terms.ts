@@ -522,12 +522,13 @@ export const terms: GameTerms = {
       kind: "term",
       glyph: "heart",
       forms: ["HP"],
-      short: `Your health. At 0 the run is over. You have at most ${eco.maxHp}.`,
+      short: `Your health. At 0 the run is over. You start with ${eco.maxHp}.`,
       page: [
         "The HP you lose stays lost from one case to the next.",
         `Closing a case heals ${eco.healAfterCase.regular}, or ${eco.healAfterCase.hard} on Hard.`,
-        `Rest, on a day off, heals ${REST} of your full HP, which is ${REST_HP}.`,
+        `Rest, on a day off, heals ${REST} of your full HP.`,
         `Between two acts you get back all you have lost, or ${HARD_BETWEEN} of it on Hard.`,
+        "Some rewards raise your full HP until the run is over.",
       ],
       rules: ["96", "98", "99", "110", "186"],
     }),
@@ -560,7 +561,7 @@ export const terms: GameTerms = {
       name: "Bad hand",
       forms: ["[Bb]ad hands?", "none fits", "doesn't fit"],
       short: `Spend ${floor.minSpent} or more cards that can put nothing on the case and you get ${wilds(floor.wilds)} anyway.`,
-      page: ["The spend slots show it before you end your turn.", "If your spend limit is 1, spending 1 card is enough.", "If any symbol you spent goes on a step, or is saved for the next steps, you don't get it.", "Cards you played with Both count as spent."],
+      page: ["The spend slots show it before you end your turn.", "If your spend limit is 1, spending 1 card is enough.", "If any symbol you spent goes on a step, or is saved for the next steps, you don't get it.", "A Fill in the same turn doesn't stop it.", "Cards you played with Both count as spent."],
     }),
 
     // ---- the case ---------------------------------------------------------------------------------------------------------
@@ -616,6 +617,7 @@ export const terms: GameTerms = {
         "Press it first and your symbols go there before the case this turn. What it can't use goes to the case as usual.",
         "A few take nothing until you press them, because they change the fight itself.",
         "It pays when it fills. A card it gives comes when the case closes.",
+        "Anything of yours that happens whenever a step fills happens for this one too.",
         "It is gone when the case ends.",
       ],
     }),
@@ -758,7 +760,7 @@ export const terms: GameTerms = {
       short: `A day of Rest, Study or the shop instead of a lead. You have ${eco.offDutyPerAct} in each act.`,
       page: ["You can't take one before you have followed a lead in the act.", "You can't take two days running.", "Days off you don't use are gone when the act ends.", "Looking at one costs nothing. The day is used when you rest, upgrade or buy."],
     }),
-    row({ id: "rest", forms: ["Rest(?! of)"], short: `A day off that heals ${REST} of your full HP: ${REST_HP} HP.`, page: [`You never go above ${eco.maxHp}.`, `It uses the day and one of your ${eco.offDutyPerAct} days off for the act.`] }),
+    row({ id: "rest", forms: ["Rest(?! of)"], short: `A day off that heals ${REST} of your full HP.`, page: [`With ${eco.maxHp} HP in all that is ${REST_HP}.`, "You never go above your full HP.", `It uses the day and one of your ${eco.offDutyPerAct} days off for the act.`] }),
     row({ id: "study", short: `A day off that upgrades ${eco.studyUpgrades} cards.`, page: ["You choose which. Each card can be upgraded once.", "You can upgrade fewer and stop.", `It uses the day and one of your ${eco.offDutyPerAct} days off for the act.`] }),
     row({
       id: "fence",

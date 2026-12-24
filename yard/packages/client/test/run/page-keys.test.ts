@@ -3,13 +3,14 @@
 // map shut the map and left the card's reader nowhere; and the calendar held large was put away by looking at the map.
 
 import { createElement } from "react";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { pageKey } from "../../src/shared/app/page-keys.ts";
 import { BETWEEN } from "../../src/shared/app/parts.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { FrameContext } from "../../src/shared/layout/phone.ts";
 import { MapOver } from "../../src/run/hub/MapOver.tsx";
+import { RESTS_MS, titleComes } from "../../src/run/title-key.ts";
 import { mounted } from "../../../shell/test/mounted.ts";
 import { assets, frameAt } from "../encounter/helpers.ts";
 import { frameSessions } from "../shared/frames.ts";
@@ -63,5 +64,33 @@ describe("a key over a page", () => {
     expect(store.getSnapshot().hub).toEqual({ at: "map" });
     press(store, "m");
     expect(store.getSnapshot().hub).toEqual({ at: "office", calendar: true });
+  });
+});
+
+describe("Enter on the title", () => {
+  afterEach(() => void vi.unstubAllGlobals());
+  /** How often the lit choice was taken, with `focused` under the keyboard. */
+  const taken = (focused: unknown = null) => {
+    const click = vi.fn();
+    const body = {};
+    vi.stubGlobal("document", { body, activeElement: focused ?? body, querySelector: (q: string) => (q.includes("[data-lit]") ? { click } : null) });
+    press(testStore().store, "Enter");
+    return click.mock.calls.length;
+  };
+
+  it("takes the lit choice where nothing is focused, and leaves a focused button its own", () => {
+    titleComes(false);
+    expect([taken(), taken({})]).toEqual([1, 0]);
+  });
+
+  it("takes nothing in the first second after a run or the tutorial", () => {
+    const now = vi.spyOn(performance, "now").mockReturnValue(5000);
+    titleComes(true);
+    now.mockReturnValue(5000 + RESTS_MS - 1);
+    expect(taken()).toBe(0);
+    now.mockReturnValue(5000 + RESTS_MS);
+    expect(taken()).toBe(1);
+    now.mockRestore();
+    titleComes(false);
   });
 });

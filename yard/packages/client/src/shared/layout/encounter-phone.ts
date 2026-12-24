@@ -40,10 +40,13 @@ export const PHONE_ENC = {
   /** At the top right: the first thing he keeps, how many there are, and the corner's four signs. */
   bar: 256,
   /**
-   * What the last act's kit adds to the bar: four slots and their gaps. Regression (unit hermark-phone, mend r1): in
-   * act 3 the bar ran 66 px left of its 300 (more with ten relics), its Relics over the band's optional-step press.
+   * What the last act's kit adds to the bar: its four slots, two over two, `kitSlot` each (His.tsx), and the room before
+   * it. Regression (unit hermark-phone, mend r1): in act 3 the bar ran 66 px left of its 300 (more with ten relics), its
+   * Relics over the band's optional-step press. Again (the court on a phone, 2026-12-24): in one row they were wider than
+   * this, and the first lay over the case's last step.
    */
   kit: 84,
+  kitSlot: 23,
   /** An enemy's plate: its HP bar and number, its statuses under. */
   plateH: 44,
   /** How far a tab that serves the open step stands over the others. */
