@@ -73,6 +73,12 @@ export class Blocks {
   /** Where a block was, and half as wide as it is. */
   cell(n: number, at: Spot, room: Room): Spot & { readonly r: number } { const { k } = this.lies(room), [row, col] = ORDER[Math.min(n, MANY - 1)]!; return { x: at.x + (col + 0.5 - COLS / 2) * CELL.w * k, y: at.y + (row + 0.5 - ROWS / 2) * CELL.h * k, r: 0.5 * CELL.w * k }; }
 
+  /** What is left of its lower edge, from its middle on to both sides, and how far under its middle that is at such a place: under a column of one block it is higher. */
+  edge(f: Foe, room: Room): { readonly from: number; readonly to: number; low(x: number): number } {
+    const { high, k } = this.lies(room), w = CELL.w * k, there = this.there(f), cols = there.map((cell) => cell % COLS), first = Math.min(...cols), last = Math.max(...cols);
+    return { from: (first - COLS / 2) * w, to: (last + 1 - COLS / 2) * w, low: (x) => (there.includes(COLS + Math.max(first, Math.min(last, Math.floor(x / w + COLS / 2)))) ? high : 0) };
+  }
+
   /** It lets go of the sky. */
   falls(now: number): void { this.fell = now; this.rose = null; }
   /** It does not stay on her this time. */
