@@ -36,18 +36,21 @@ import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
 import { godName } from "./gods.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
-import { STICKER_W } from "./line.tsx";
+import { STICKER_W, clearOfNext } from "./line.tsx";
 import { NARROW, WALL_FOOT, marginOf } from "./margins.ts";
 import { TOP, besideHer, phoneLayoutOf } from "./phone/table.ts";
 import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
 import { LIFTS, look } from "./art.tsx";
+import { withOf } from "./blows.ts";
+import { topOf, whoseBody } from "./bodies.ts";
 import { MECH_GLYPH, MECH_NUMBERED, hitGlyphOf, partyOf } from "./foe-signs.ts";
 import { thingGlyph } from "./place-marks.ts";
 import type { Span } from "./spans.ts";
 import type { SpotId } from "./spots.ts";
 import { SPOTS, spotOf } from "./spots.ts";
 import { SPANS } from "./spans.ts";
+import { REACHES } from "./reaches.ts";
 import { figureId } from "./standins.tsx";
 import type { HandRules } from "./hand-row.ts";
 import { kerbFalls } from "./kerb.tsx";
@@ -78,6 +81,10 @@ export const SLOT_MOST = { w: 172, h: 200 } as const;
 export const HAND_TALLEST = 222;
 /** Room over the tallest head for its intent's row. */
 const INTENT_ROOM = 48;
+/** How much more over the head of one who asks a debt back, which stands over his row: on a perch in Next in Line it stood half off the page. */
+const ASKS_ROOM = 20;
+/** How far over a head that row stands. */
+const OVER_HEAD = 6;
 /** The foes' part of the stage starts here, as a share of the width; a place with a perch nearer her starts it there. */
 const FOES_FROM = 0.44;
 /** How far left of a perch the foes' part starts, as a share of the width, where the perch stands left of `FOES_FROM`. */
@@ -187,15 +194,37 @@ export function placeIn(enc: Pick<EncounterView, "case">, act?: number): FightPl
 
 // ---- the layout ---------------------------------------------------------------------------------------------------------
 
-/** A drawing's reach either side of its feet, as shares of its height (spans.ts, measured as the stage measures it). */
-const WIDEST: Span = { left: 0.5, right: 0.5 };
-export const spanOf = (art: string): Span => SPANS[figureId(art) ?? ""] ?? WIDEST;
+/** A figure's reach either side of its feet, as shares of its height: a drawing's (spans.ts, measured as the stage measures it), or what one with a body out of a file has of his (reaches.ts, bodies.ts). */
+type Reach = Pick<Span, "left" | "right">;
+const WIDEST: Reach = { left: 0.5, right: 0.5 };
+/**
+ * Who keeps more ground in a fight than his picture takes. The places' marks lie where these leave them free: closer
+ * together, one of them stands on a mark (test/vigil.test.tsx).
+ */
+const SOLDIER: Reach = { left: 0.543, right: 0.3 };
+const KEEPS: Readonly<Record<string, Reach>> = { brute: { left: 0.834, right: 0.563 }, trooper: SOLDIER, unpaid: SOLDIER, front_trooper: SOLDIER, sergeant: { left: 0.415, right: 0.304 } };
+export function spanOf(art: string): Reach {
+  const id = figureId(art) ?? "";
+  return whoseBody(art)?.reach ?? KEEPS[id] ?? REACHES[id] ?? SPANS[id] ?? WIDEST;
+}
+/** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
+export function crestOf(enemy: string): number {
+  const top = topOf(look.figureArt(enemy));
+  return top === null ? 1 : top / DRAWN_SHARE;
+}
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
 const APART = 0.5;
+/** How much of it one of a swarm lies over whoever stands before it by, where there is no more room, as a share of its height: it is long and low, and its head comes to the front of the other's tail. */
+export const HEAPS = 0.55;
 /** The room a foe's drawing takes either side of its feet, in shares of its height, with the ground before one who stands apart. */
 export const roomOf = (f: Pick<LaidFoe, "enemy" | "apart">): Span => {
-  const span = spanOf(look.figureArt(f.enemy));
+  const reach = spanOf(look.figureArt(f.enemy)), span = partyOf(f.enemy) === "swarm" ? { ...reach, left: Math.max(reach.right, reach.left - HEAPS) } : reach;
   return f.apart === true ? { ...span, left: span.left + APART } : span;
+};
+/** What of its room a foe covers as it stands: one whose body is out of a file may keep more ground than he has (`KEEPS`, bodies.ts `reach`). */
+const coversOf = (f: Pick<LaidFoe, "enemy" | "apart">): Reach => {
+  const room = roomOf(f), has = REACHES[figureId(look.figureArt(f.enemy)) ?? ""] ?? room;
+  return { left: Math.min(room.left, has.left), right: Math.min(room.right, has.right) };
 };
 /** What a place has standing on a foe it sets apart from the others (mechanics/line/spots2.ts). */
 const SET_APART = "across";
@@ -305,16 +334,16 @@ export function apart(xs: readonly number[], d: number, most = Infinity, least =
   return runs.flatMap((r) => Array.from({ length: r.n }, () => Math.max(least, Math.min(r.at, end)))).map((at, i) => at + i * d);
 }
 
-/** How far foes step after their healths, and, where more than four stand, how much of the narrower of two may come before the other by it. */
+/** How far foes step after their healths, and, where more than four stand, how much of the narrower's room may come before the other by it. */
 const FOLLOWS = 0.7, BEFORE = 0.4;
 /** What two foes side by side keep between them, px, so that no whole pixel their feet and heights are rounded to puts one over the other. */
 const ROUNDED = 2;
 /**
  * Where foes standing at `row` stand once they have stepped towards `mids`, all by one share of their way: none comes
- * before another by it, or in a crowd by more than `BEFORE` of the narrower's drawing (`left` and `right` of his feet), and
- * none leaves a page `w` wide. Pure.
+ * before another by it, or in a crowd by more than `BEFORE` of the narrower's room (`wide`), by what each covers `left`
+ * and `right` of his feet, and none leaves a page `w` wide. Pure.
  */
-function stepped(row: readonly number[], mids: readonly number[], left: readonly number[], right: readonly number[], w: number): number[] {
+function stepped(row: readonly number[], mids: readonly number[], left: readonly number[], right: readonly number[], wide: readonly number[], w: number): number[] {
   let share: number = FOLLOWS;
   /** No more of the way than takes `now` by `by` down to `least`. */
   const no = (now: number, by: number, least: number): void => {
@@ -323,7 +352,7 @@ function stepped(row: readonly number[], mids: readonly number[], left: readonly
   row.forEach((x, i) => {
     no(w - x - right[i]!, mids[i]! - x, 0);
     if (i === 0) return;
-    const before = i - 1, gap = x - row[before]!, narrower = Math.min(left[i]! + right[i]!, left[before]! + right[before]!);
+    const before = i - 1, gap = x - row[before]!, narrower = Math.min(wide[i]!, wide[before]!);
     no(gap, gap - (mids[i]! - mids[before]!), right[before]! + left[i]! + (row.length > 4 ? -BEFORE * narrower : ROUNDED));
   });
   return row.map((x, i) => x + (mids[i]! - x) * share);
@@ -336,7 +365,7 @@ const PERCH_AT = { w: 1440, h: 900 } as const;
  * A fight's geometry at a window size: the stage, its contacts and plates' row, the one share every figure is drawn at,
  * each foe's room and reach, and the rooms shared out on the floor (`lefts0`). Pure.
  */
-function rooms(size: { readonly w: number; readonly h: number }, foes: readonly Pick<LaidFoe, "enemy" | "apart">[], place: FightPlace, perchOf: readonly (number | null)[] = []) {
+function rooms(size: { readonly w: number; readonly h: number }, foes: readonly Pick<LaidFoe, "enemy" | "apart" | "asks">[], place: FightPlace, perchOf: readonly (number | null)[] = []) {
   const set: SetLevels = SET[place];
   const { w: W, h: H } = size;
   const bandTop = H - BAND_H;
@@ -356,6 +385,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   // Each foe's drawn height at its party's size, and its drawing's reach either side of its feet (spans by its height).
   const drawnWanted = foes.map((f) => unit * scaleOf(f.enemy));
   const spans = foes.map(roomOf);
+  const crests = foes.map((f) => crestOf(f.enemy));
   // One share for every figure: the rooms fit across the part, each head and its intent under the stage's top as it stands
   // on the floor or on the perch it is given (`perchOf`), and the tallest over the least a fight reads at.
   const wide = drawnWanted.reduce((s, d, i) => s + (d / DRAWN_SHARE) * (spans[i]!.left + spans[i]!.right), 0);
@@ -385,7 +415,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
     const p = perchOf[i];
     return p === undefined || p === null ? floorY : perchY[p]!;
   };
-  const fitsH = Math.min(...drawnWanted.map((d, i) => (standsAt(i) - stage.y - INTENT_ROOM) / d), (heroAt.y - stage.y - GAP) / unit);
+  const fitsH = Math.min(...drawnWanted.map((d, i) => (standsAt(i) - stage.y - INTENT_ROOM - (foes[i]!.asks === true ? ASKS_ROOM : 0)) / (d * crests[i]!)), (heroAt.y - stage.y - GAP) / unit);
   const tallest = Math.max(unit, ...drawnWanted) / DRAWN_SHARE;
   const least = (LEAST_TALLEST * H) / tallest;
   const k = Math.min(fitsH, fitsPerched(), Math.max(least, Math.min(1, fitsW)));
@@ -394,7 +424,7 @@ function rooms(size: { readonly w: number; readonly h: number }, foes: readonly 
   const widths = heights.map((h, i) => h * (spans[i]!.left + spans[i]!.right));
   const reach = heights.map((h, i) => h * spans[i]!.left);
   const lefts0 = arrange(widths, from, to, []) ?? widths.map(() => from);
-  const headroom = drawn.map((d) => (p: number) => perchY[p]! - d >= stage.y + INTENT_ROOM);
+  const headroom = drawn.map((d, i) => (p: number) => perchY[p]! - d * crests[i]! >= stage.y + INTENT_ROOM);
   return { stage, bandTop, kerb, heroAt, floorY, perchesX, perchY, unit, k, least, drawn, heights, widths, reach, lefts0, from, to, headroom };
 }
 
@@ -449,7 +479,8 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
   // foe on the floor steps after his own (`stepped`).
   const theirs = theirsFrom(W, place), least = Math.min(PLATE_HOLDS + GAP, (to - theirs) / Math.max(1, foes.length));
   const mids = apart(rowX, least, to - least / 2, theirs + least / 2);
-  const feetX = stepped(rowX, rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : mids[i]!)), reach, widths.map((wide, i) => wide - reach[i]!), W);
+  const covers = foes.map(coversOf);
+  const feetX = stepped(rowX, rowX.map((x, i) => (placed.pins.some((p) => p.i === i) ? x : mids[i]!)), heights.map((h, i) => h * covers[i]!.left), heights.map((h, i) => h * covers[i]!.right), widths, W);
   const bounds = mids.map((x, i) => ({ lo: i === 0 ? theirs : (mids[i - 1]! + x) / 2, hi: i === mids.length - 1 ? to : (x + mids[i + 1]!) / 2 }));
   const stoneY = kerb.y + kerb.iron;
   const lineX = W < LINE_FROM.under ? LINE_FROM.narrow : LINE_FROM.act;
@@ -467,14 +498,15 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
       const plateW = Math.round(Math.min(PLATE_W, hi - lo - GAP));
       const plateX = Math.round(Math.min(Math.max(x - plateW / 2, lo + GAP / 2), hi - GAP / 2 - plateW));
       const land = Math.min(Math.max(x, plateX + LAND_HALF), plateX + plateW - LAND_HALF);
-      const head = contact - drawn[i]!;
+      const head = contact - drawn[i]! * crestOf(f.enemy);
       return {
         uid: f.uid,
         feet: { x, y: Math.round(contact + FEET_DROP * drawn[i]!) },
         height,
         plate: { x: plateX, y: stoneY, w: plateW, h: kerb.stone },
-        intent: { x, y: Math.round(Math.max(stage.y + INTENT_ROOM - 6, head - 6)) },
+        intent: { x, y: clearOfNext(Math.round(Math.max(stage.y + INTENT_ROOM - OVER_HEAD, head - OVER_HEAD)), f.asks === true) },
         land: { x: land, y: Math.round(Math.min(contact, kerb.y) - LAND_HALF) },
+        ...(f.asks === true ? { asks: true as const } : {}),
       };
     }),
     line: { x: lineX, y: kerb.y, w: Math.round(W * LINE_TO) - lineX, h: kerb.iron },
@@ -484,9 +516,19 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
   } satisfies FightLayout;
 };
 
-/** Where in a foe's part of the stone his health stands on a desk: about his own middle `x`, as wide as the part leaves it there and no narrower than it holds. */
-export function healthRect(plate: Rect, x: number): Rect {
-  const least = Math.min(plate.w, PLATE_HOLDS), mid = Math.max(plate.x + least / 2, Math.min(x, plate.x + plate.w - least / 2));
+/** How far off a foe's middle his health may stand for the room his marks want: less than half its number's own width. */
+const OFF_MIDDLE = 28;
+/** Three figures of health and what is round them, before his marks. */
+const FIGURES_W = 75;
+/**
+ * Where in a foe's part of the stone his health stands on a desk: about his own middle `x`, as wide as the part leaves it
+ * there, no narrower than it holds, and with room for what stands beside it (`marks` px) where a small step gives it that:
+ * the first of three Bailiffs stood so near the end of the stone that is hers that his marks were drawn at two thirds of
+ * the others' (2026-12-23).
+ */
+export function healthRect(plate: Rect, x: number, marks = 0): Rect {
+  const wants = marks === 0 ? 0 : Math.min(FIGURES_W + marks, 2 * (Math.min(x - plate.x, plate.x + plate.w - x) + OFF_MIDDLE));
+  const least = Math.min(plate.w, Math.max(PLATE_HOLDS, wants)), mid = Math.max(plate.x + least / 2, Math.min(x, plate.x + plate.w - least / 2));
   const w = 2 * Math.min(mid - plate.x, plate.x + plate.w - mid);
   return { ...plate, x: mid - w / 2, w };
 }
@@ -560,11 +602,11 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
   return { ...page, enemies };
 }
 
-/** The foes of a page as a layout stands them, each with how many chips its plate starts from: its statuses, and what a boss's own rule puts there. */
+/** The foes of a page as a layout stands them, each with how many chips its plate starts from (its statuses, and what a boss's own rule puts there), and whether it is he who asks a debt back. */
 export function foesLaid(enc: EncounterView): readonly LaidFoe[] {
-  const rules = (enc as { readonly mech?: { readonly line?: LineView } }).mech?.line?.management;
+  const mech = enc.mech as Partial<FightMech> | undefined, rules = mech?.line?.management, owed = mech?.debt?.owed ?? [];
   const ruled = (uid: number): number => (rules === undefined ? 0 : [rules.seen, rules.fat, rules.getsUp].filter((of) => of.some((x) => x.uid === uid)).length);
-  return enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...((e.traits ?? []).some((t) => t.id === SET_APART) ? { apart: true as const } : {}) }));
+  return enc.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string, chips: statusChips(e.statuses).length + ruled(e.uid as number), ...((e.traits ?? []).some((t) => t.id === SET_APART) ? { apart: true as const } : {}), ...(owed.some((d) => d.stands === (e.uid as number)) ? { asks: true as const } : {}) }));
 }
 
 /**
@@ -577,13 +619,11 @@ export function layoutFor(box: DesignBox, enc: EncounterView): FightLayout {
   const of = box.form === "phone" ? phoneLayoutOf : layoutOf;
   const place = placeIn(enc);
   const here = foesLaid(enc);
-  const owed = (enc.mech as Partial<FightMech> | undefined)?.debt?.owed ?? [];
-  const asked = (l: FightLayout): FightLayout => (box.form !== "phone" && owed.some((d) => d.stands !== null) ? { ...l, foes: l.foes.map((f) => (owed.some((d) => d.stands === f.uid) ? { ...f, asks: true } : f)) } : l);
-  if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return asked(of(box, here, place));
+  if (!(place in SPOTS && spotOf(place as SpotId).keeps === true)) return of(box, here, place);
   // Where each man keeps his place, the room is laid out as it stood when they came in, and the ones who are gone leave a gap.
   const came = game.content.cases[enc.case.id]!.enemies.map((e, i) => here.find((h) => h.uid === i + 1) ?? { uid: i + 1, enemy: e.enemy as string });
   const l = of(box, [...came, ...here.filter((e) => e.uid > came.length)], place);
-  return asked({ ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) });
+  return { ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) };
 }
 
 /** A standing foe's place in a layout. */
@@ -636,7 +676,8 @@ export const sceneOf: SceneOf = (m, box) => {
       ...foes.map((e): StageFigure => {
         const f = placeOf(l, e.uid as number);
         const art = look.figureArt(e.enemy as string);
-        return { id: FIG.foe(f.uid), art, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...lifts(art) };
+        const ready = readyWith(e, enc);
+        return { id: FIG.foe(f.uid), art, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...lifts(art) };
       }),
     ],
     acting: null,
@@ -1113,6 +1154,13 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" 
 function sparesOnce(chips: readonly IntentChip[]): IntentChip[] {
   const says = chips.filter((c) => c.glyph === "spares"), kept = says.find((c) => c.n === null) ?? says[0];
   return chips.filter((c) => c.glyph !== "spares" || c === kept);
+}
+
+/** What he will make his next move with (blows.ts `withOf`), as far as the badge over him shows that move for their next turn: he stands ready for it. */
+function readyWith(e: EnemyView, enc: Pick<EncounterView, "intentsHidden" | "mech">): string | undefined {
+  if (e.intent === null || e.intent.hesitate || e.justIn || banOf(e, enc) !== undefined || intentOf(e, enc)?.unread === true) return undefined;
+  const { action } = e.intent, act = game.content.enemies[e.enemy as keyof typeof game.content.enemies]?.pattern.actions.find((a) => a.id === action);
+  return act && withOf(act);
 }
 
 /** A Bailiff who waits (`DebtView.waits`): how many of their turns go by before he hits, and the turn he hits on. Null for any other foe. */
