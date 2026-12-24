@@ -104,7 +104,7 @@ async function browser({ name, url, opt }) {
   const log = { inputs: [], sounds: [], longs: [], paints: [], pressable: null, contexts: [], unheard: [], refused: [], errors: [], moments: [] }
   let fresh = [], pointer = [size.width / 2, size.height / 2]
   // -- the page's own clock: the real one, `lag` ms behind; but while a film is taken picture by picture it stands (slow.js)
-  let lag = 0, stands = null, drawnAt = 0
+  let lag = 0, stands = null
   const now = () => stands ?? Date.now() - lag
   const rest = async (ms) => { if (stands === null) return sleep(ms); const until = stands + ms; while (stands !== null && stands < until) await sleep(4) }
   const fault = (text) => { log.errors.push({ t: now(), text }); fresh.push(text) }
@@ -166,7 +166,7 @@ async function browser({ name, url, opt }) {
   }
   const page = await ctx.newPage(), cdp = await guard(page, true)
   page.on('frameattached', (f) => void guard(f)); ctx.on('page', (p) => { if (p !== page) { fault(`the page opened another window: ${p.url()}`); void guard(p) } })
-  page.on('framenavigated', (f) => { if (f !== page.mainFrame()) return; lag = 0; if (stands === null) return; stands = null; if (cast) cast.over = true; void cdp.send('Animation.setPlaybackRate', { playbackRate: 1 }).catch(() => {}); fault('the page was loaded anew, which a film taken picture by picture does not outlast: film it with --live') })
+  page.on('framenavigated', (f) => { if (f !== page.mainFrame()) return; lag = 0; if (stands === null) return; stands = null; if (cast) cast.over = true; fault('the page was loaded anew, which a film taken picture by picture does not outlast: film it with --live') })
   await cdp.send('Animation.enable').catch(() => {})
   page.on('console', (m) => { if (m.type() === 'error' && !/ERR_BLOCKED_BY_CLIENT/.test(m.text())) fault('console: ' + m.text().slice(0, 400)) })
   page.on('pageerror', (e) => fault('error in the page: ' + String(e.stack || e).slice(0, 500)))
@@ -181,11 +181,11 @@ async function browser({ name, url, opt }) {
     const f = join(cast.dir, `${String(cast.frames.length).padStart(5, '0')}.jpg`), t = (e.metadata.timestamp ? e.metadata.timestamp * 1000 : Date.now()) - lag
     cast.frames.push({ f, t }); cast.jobs.push(writeFile(f, Buffer.from(e.data, 'base64')).catch(() => {}))
   })
-  // Picture by picture: what CSS moves goes on for a moment, the page's clock follows by as much, the page draws one frame, and it is taken.
-  const inAll = (f, a) => Promise.all(page.frames().map((x) => x.evaluate(f, a).catch(() => null))), cssPace = (playbackRate) => cdp.send('Animation.setPlaybackRate', { playbackRate })
-  const stand = async () => { stands = now(); await cssPace(0); await inAll((t) => window.__filmClock?.hold(t), stands); drawnAt = await page.evaluate(() => window.__filmClock.drawn()) }
-  const onward = async () => { await cssPace(1); await sleep(24); await cssPace(0); const n = await page.evaluate(() => window.__filmClock.drawn()), t = stands + Math.min(100, Math.max(1, n - drawnAt)); drawnAt = n; await inAll((t) => window.__filmClock?.to(t), t); if (stands !== null) stands = t }
-  const wake = async () => { if (stands === null) return; const at = Math.max(stands, ...(await inAll(() => window.__filmClock?.state().stood)).filter((t) => t > 0)); lag = Date.now() - at; stands = null; await cssPace(1); await inAll((l) => window.__filmClock?.wake(l), lag) }
+  // Picture by picture: the page's clock goes on by a thirtieth of a second (slow.js), the page draws one frame, and it is taken.
+  const inAll = (f, a) => Promise.all(page.frames().map((x) => x.evaluate(f, a).catch(() => null)))
+  const stand = async () => { stands = now(); await inAll((t) => window.__filmClock?.hold(t), stands) }
+  const onward = async () => { const t = stands + 1000 / 30; await inAll((t) => window.__filmClock?.to(t), t); if (stands !== null) stands = t }
+  const wake = async () => { if (stands === null) return; const at = Math.max(stands, ...(await inAll(() => window.__filmClock?.state().stood)).filter((t) => t > 0)); lag = Date.now() - at; stands = null; await inAll((l) => window.__filmClock?.wake(l), lag) }
   const oneByOne = async () => { const c = cast; while (!c.over) { await onward(); const t = stands, { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 88, optimizeForSpeed: true }), f = join(c.dir, `${String(c.frames.length).padStart(5, '0')}.jpg`); if (t === null) return; c.frames.push({ f, t }); c.jobs.push(writeFile(f, Buffer.from(data, 'base64')).catch(() => {})) } }
   const roll = async (slowly = false) => { rmSync(raw, { recursive: true, force: true }); const dir = join(raw, String(++castNo)); mkdirSync(dir, { recursive: true }); cast = { dir, frames: [], jobs: [] }; if (slowly) { cast.shots = oneByOne().catch((e) => { if (stands !== null) fault('the film broke off: ' + e.message) }); return } await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: Math.round(size.width * scale), maxHeight: Math.round(size.height * scale), everyNthFrame: 1 }) }
   const halt = async () => { const c = cast; if (c.shots) { c.over = true; await c.shots } else await cdp.send('Page.stopScreencast').catch(() => {}); cast = null; await Promise.all(c.jobs); c.frames.sort((a, b) => a.t - b.t); return c } // they do not always arrive in the order they were taken
