@@ -4,7 +4,7 @@
 
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
-import type { Laid, Place } from "./layout.ts";
+import type { Laid, Place, Way } from "./layout.ts";
 import { clamp, way } from "./layout.ts";
 
 /**
@@ -171,15 +171,55 @@ export function pictureBox(laid: Laid, id: string, open: boolean, kind: string):
 /** Where a kind's picture is drawn wider and higher than most, or lower: how far to each side of the track's middle, and how far over it. */
 const DRAWN: Readonly<Record<string, { readonly half: number; readonly up: number }>> = { hard: { half: 45, up: 82 }, pickup: { half: 39, up: 65 }, unknown: { half: 42, up: 56 } };
 
+/** How large the letters of the sign at a row are (`omenBox`), and the plate they stand on: with room for the largest words a player can have. */
+const omenSize = (laid: Laid): { readonly px: number; readonly w: number; readonly h: number } => {
+  const px = laid.phone ? 13 : Math.max(15, 22 * (laid.w / 1696));
+  return { px, w: px * 3.3 + 11, h: px * 1.45 + (laid.phone ? 4 : 8) };
+};
+
+/**
+ * The sign that something is taken off her as she comes to a row (Sheet.tsx `Omen`): a plate in that row's own column, as
+ * high in it as it stands clear of every stop's picture, the flames of a hard fight and the names (`names`), and of the
+ * track where it can. `press`: what a finger is given round it, which lies under the stops' own presses.
+ */
+export function omenBox(laid: Laid, row: number, stops: readonly { readonly id: string; readonly kind: string }[], names: readonly Rect[], ways: readonly Pick<Way, "pts">[]): { readonly plate: Rect; readonly press: Rect; readonly px: number } {
+  const { u, rim, phone } = laid;
+  const { px, w, h } = omenSize(laid);
+  const mid = laid.rows[row]!;
+  const top = rim + (phone ? 3 : 5);
+  // It leans off its column's middle by less than half its own width, so the row's line always hangs from it.
+  const lean = 4 * Math.floor((w / 2 - 5) / 4);
+  const by = (r: Rect): boolean => r.x < mid + lean + w && r.x + r.w > mid - lean - w;
+  const pictures = stops.filter((s) => s.id !== laid.end).map(({ id, kind }) => {
+    const { x, y } = laid.at[id]!;
+    const { half, up } = kind === "hard" ? DRAWN["hard"]! : { half: 38, up: 66 };
+    return wider(4 * u)({ x: x - half * u, y: y - up * u, w: 2 * half * u, h: (up + 10) * u });
+  }).filter(by);
+  const slips = names.map(wider(3)).filter(by);
+  const track = ways.flatMap((x) => x.pts).filter(([x]) => Math.abs(x - mid) < lean + w);
+  let best: { readonly plate: Rect; readonly cost: number } | null = null;
+  // No place lower down is better once it costs more by its height alone.
+  for (let y = top; y <= laid.h - rim - h - 3 && 0.25 * (y - top) < (best?.cost ?? Infinity); y += 3)
+    for (let dx = -lean; dx <= lean; dx += 4) {
+      const plate = { x: mid + dx - w / 2, y, w, h };
+      const on = track.filter(([a, b]) => a > plate.x - 6 * u && a < plate.x + w + 6 * u && b > y - 7 * u && b < y + h + 7 * u).length;
+      const cost = 50 * [...pictures, ...slips].reduce((n, q) => n + shared(plate, q), 0) + 6 * on + 0.6 * Math.abs(dx) + 0.25 * (y - top);
+      if (best === null || cost < best.cost) best = { plate, cost };
+    }
+  const { plate } = best!;
+  const [pw, ph] = phone ? [Math.max(w, PHONE.tap), Math.max(h, PHONE.tap)] : [w, h];
+  return { plate, px, press: { x: clamp(plate.x + (w - pw) / 2, 0, laid.w - pw), y: clamp(plate.y + (h - ph) / 2, 0, laid.h - ph), w: pw, h: ph } };
+}
+
 /**
  * Where a stop's words stand in the sky over whoever waits, once a finger has marked it (Sheet.tsx `Asked`): as wide as
- * the last rows' stops leave it, and as high as `said` letters and a line under them come to there.
+ * the last rows' stops and what else is there (`kept`) leave it, and as high as `said` letters and a line under them come to there.
  */
-export function askedBox(laid: Laid, said: number): Rect & { readonly px: number } {
+export function askedBox(laid: Laid, said: number, kept: readonly Rect[] = []): Rect & { readonly px: number } {
   const { phone, rim } = laid;
   const [px, most, least] = phone ? [12, 210, 130] : [16, 330, 200];
   const x = rim + (phone ? 6 : 12);
-  const stops = Object.keys(laid.at).filter((id) => id !== laid.end).map((id) => pictureOf(laid, id));
+  const stops = [...Object.keys(laid.at).filter((id) => id !== laid.end).map((id) => pictureOf(laid, id)), ...kept];
   const high = (w: number): number => (Math.ceil((said * px * 0.6) / (w - 24)) + 1) * px * 1.25 + 11;
   let w = most;
   while (w > least && stops.some((q) => shared(q, { x, y: x, w, h: high(w) }) > 0)) w -= 5;
