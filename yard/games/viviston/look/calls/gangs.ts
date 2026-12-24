@@ -17,7 +17,7 @@ export const gangs: Call = {
     // They come from two sides, meet over her, and go on tearing at one another.
     const met = AT.there, q = comes(0, met, t), hit = rings(met, 900, t, 1.6), held = moved === null ? 0 : moved.go, tears = soft(met, met + 200, t) * (1 - 0.8 * held), shakes = 0.012 * tears * Math.sin(now * 17) + 0.05 * hit, slip = 3 * tears * Math.sin(now * 11) * unit;
     const slick = { x: mid.x - 420 * (1 - q) * unit + slip, y: mid.y - 60 * (1 - q) * unit + 8 * hit * unit }, onSlick = placed(slick, SLICK.turn + shakes, SLICK.k * unit, SLICK.mid as P), bite = onSlick(...SLICK.bitten), mouth = { x: bite.x + 520 * (1 - q) * unit, y: bite.y - 260 * (1 - q) * unit }, onBoarder = placed(mouth, BOARDER.turn - 0.7 * shakes, BOARDER.k * unit, BOARDER.mouth as P);
-    const holds = (at: { readonly x: number; readonly y: number }, r: number) => ({ takes: 'hand', to: { x: at.x, y: at.y + 0.6 * r }, on: { ...at, r, is: 'ship', hull: 'over' }, ms: 620, rests: 520 }) as const;
+    const holds = (at: { readonly x: number; readonly y: number }, r: number) => ({ takes: 'hand', to: { x: at.x - 6 * unit, y: at.y + r + 28 * unit }, on: { ...at, r, is: 'ship', hull: 'over' }, ms: 620, rests: 520 }) as const;
     return {
       hands: [],
       deeds: { slick: holds(onSlick(...SLICK.hold), SLICK.thick * SLICK.k * unit), boarder: holds(onBoarder(...BOARDER.hold), BOARDER.thick * BOARDER.k * unit) },
