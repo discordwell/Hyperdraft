@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GEODE_OPENS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
+import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_IN, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -153,6 +153,10 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [DIGS_IN]: (ms) => [1.3, 1.15, 1].map((rate, n) => ask("move.dig", { after: ms * (.14 + .24 * n), rate, gain: -4 })),
   // The last ore rings out of it, its lid grinds up, and the weight of it lands.
   [GEODE_OPENS]: (ms) => [ask("move.drag", { rate: 1.3, gain: -4 }), ask("course.stood", { after: ms - 20, rate: 0.55, gain: 3 }), ask("blow.deep", { after: ms, rate: 0.75, dip: 6 }), ask("gold.lands", { after: ms + 40, rate: 0.7, gain: -6 })],
+  // What is left in it is flung out, ringing; its lid grinds up, and is heard shut as it lands (beats.tsx `thenSnaps`); and one ore after another comes up in it.
+  [GEODE_THROWS]: (ms) => [ask("swing.throw", { after: ms * 0.6, rate: 0.8 }), ask("gold.lands", { after: ms * 0.6 + 30, rate: 0.9, gain: -6 })],
+  [GEODE_SNAPS]: () => [ask("move.drag", { rate: 1.4, gain: -4 })],
+  [GEODE_FILLS]: () => [0.6, 0.68, 0.76].map((rate, n) => ask("gold.lands", { after: 60 + n * 60, rate, gain: -9 })),
   [COMES_UP]: (ms) => [ask("move.dig", { after: Math.max(0, ms - 560), rate: 1.15 })],
   [GNAWS]: (ms) => [ask("status.ravenous", { after: Math.max(0, ms - 360) })],
   [FREEZES]: () => [ask("wind.breath")],

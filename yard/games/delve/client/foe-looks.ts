@@ -113,8 +113,11 @@ export const SLEEPS = "sleeps";
 /** His own moves: he digs himself in, and lies there; and up out of it, woken. */
 export const DIGS_IN = "digs-in";
 export const WOKEN_UP = "woken-up";
-/** The Geode's lid falls open as the last ore goes (skin/geode.ts). */
+/** The Geode's own moves: its lid falls open as the last ore goes (skin/geode.ts), it throws what is left in it from where it lies, its lid snaps shut on her, and it is full again (skin/geode-room.ts). */
 export const GEODE_OPENS = "geode-opens";
+export const GEODE_THROWS = "geode-throws";
+export const GEODE_SNAPS = "geode-snaps";
+export const GEODE_FILLS = "geode-fills";
 /** What a foe's art says while a Mender stands beside it: as it falls it lies there, and is not gone (art.tsx `stage.looks`). It changes nothing else of the figure. */
 export const LIES = "lies";
 /** The beat a fallen foe gets up on where it lies (beats.tsx, skin/stage.ts). */

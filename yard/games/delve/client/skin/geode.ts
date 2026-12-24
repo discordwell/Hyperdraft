@@ -10,8 +10,11 @@ type Turn = (m: Model, x: number, y: number, deg: number, build: () => void) => 
 type Three = readonly [number, number, number];
 
 const ROCK = I.granite, BOWL = I.mist;
-/** How far its lid stands up (degrees): on the ore, and empty. Each step of its `jaw` is 6 (foes.ts `gapes`). */
-const AJAR = 17, OPEN = 66;
+/** The stones it lies on. */
+const FEET = [[-17,-8,9],[7,-9,10],[-5,6,9]] as const;
+/** How far its lid stands up (degrees): on the ore, and empty. Each step of its `jaw` (foes.ts) is 6 on its way open, and two down from either have it shut. */
+const AJAR = 17, OPEN = 66, SHUT = 5;
+const lidAt = (stands: number, jaw: number): number => Math.min(OPEN+10, jaw < 0 ? Math.max(SHUT, stands+(stands-SHUT)*jaw/2) : stands+jaw*6);
 /** The most points it shows; the number over its head tells the rest. */
 export const POINTS = 14;
 
@@ -45,6 +48,27 @@ function point(m: Model, about: Turn, [x,y,z,leans,long,t]: (typeof PLACES)[numb
   });
 }
 
+/** A point of its ore by itself, about its own middle, and its lid the same, hollow and open downward (geode-room.ts). */
+export function onePoint(m: Model, long: number) {
+  const t = 5;
+  m.add(I.lakeIron, -t/2,-long*.5,-t/2, t,long*.55,t, "glass");
+  m.add(I.lakeIron, -t*.36,0,-t*.36, t*.72,long*.27,t*.72, "glass", 1);
+  m.add(I.lakeIron, -t*.2,long*.24,-t*.2, t*.4,long*.28,t*.4, "glass", 2);
+}
+export function itsLid(m: Model) {
+  egg(m, [0,-10,0], [23,21,14], .02,.98, ROCK, 6);
+  egg(m, [0,-10,0], [17.5,15.5,8.5], .4,.98, BOWL);
+}
+/** What of it is left standing as its lid is gone: its bowl, bare, and the pick in its flank. */
+export function itsBowl(m: Model, about: Turn, tilt: number) {
+  for (const [x,z,w] of FEET) m.add(I.basalt, x,0,z, w,3,6, "rock");
+  about(m, 0,0, tilt, () => {
+    egg(m, [0,17,0], [23,21*.86,14], -.95,.04, ROCK, 6);
+    pick(m, about);
+    egg(m, [0,17,0], [17,21*.86-6,8], -.98,-.35, BOWL);
+  });
+}
+
 /** What it holds as its art says it (../foe-looks.ts): `points` of ore, of which so many stay with the row as laid. */
 const heldOf = (doing: string): { readonly points: number; readonly stay: number; readonly open: boolean } => {
   const said = /^ore-(\d+)-(\d+)$/.exec(doing);
@@ -62,8 +86,8 @@ function pick(m: Model, about: Turn) {
 }
 
 export function geode(m: Model, s: Blow & { readonly doing: string }, about: Turn) {
-  const { points, stay, open } = heldOf(s.doing), up = Math.min(OPEN+10, (open ? OPEN : AJAR)+s.jaw*6), a = 23, b = 21, d = 14, y = 17-s.low*.5;
-  for (const [x,z,w] of [[-17,-8,9],[7,-9,10],[-5,6,9]] as const) m.add(I.basalt, x,0,z, w,3,6, "rock");
+  const { points, stay, open } = heldOf(s.doing), up = lidAt(open ? OPEN : AJAR, s.jaw), a = 23, b = 21, d = 14, y = 17-s.low*.5;
+  for (const [x,z,w] of FEET) m.add(I.basalt, x,0,z, w,3,6, "rock");
   about(m, 0,0, s.tilt, () => {
     egg(m, [0,y,0], [a,b*.86,d], -.95,.04, ROCK, open ? 6 : 0);
     pick(m, about);

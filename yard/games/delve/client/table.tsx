@@ -120,9 +120,11 @@ export function courseNow(m: Pick<Model, "obs" | "shown" | "view">): CourseView 
 export function oreTold(m: Pick<Model, "obs" | "shown" | "view">, o: DelveObs): { readonly left: number; readonly goes: number; readonly open: boolean } {
   const began = courseOf(o)?.seam.ore ?? 0, left = courseNow(m)?.seam.ore ?? 0, turn = o.turn, open = left === 0 && (began === 0 || foesDid(m).some((s) => s.kind === "empties"));
   if (turn === null) return { left, goes: 0, open };
-  const dug = Object.values(turn.dug).flat().reduce((a, n) => a + n, 0), knocked = turn.after.signs.reduce((a, s) => a + (s.kind === "knocks" ? (s.n ?? 1) : 0), 0);
-  return { left, goes: Math.max(0, dug + knocked - (began - left)), open };
+  return { left, goes: Math.max(0, oreOut(turn) - (began - left)), open };
 }
+/** The ore the row as laid takes out of the seam, dug and knocked out. */
+export const oreOut = (turn: CourseTurn): number =>
+  Object.values(turn.dug).flat().reduce((a, n) => a + n, 0) + turn.after.signs.reduce((a, s) => a + (s.kind === "knocks" ? (s.n ?? 1) : 0), 0);
 /**
  * What The Geode grows by for the notches of its bar this turn takes it past: how much, and the share of its bar where the last
  * of them stands. Before the press as the row is laid; from there on (`live`) as far as its health has come.
@@ -897,7 +899,7 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
 const belowOn = (m: Pick<Model, "obs" | "shown" | "view">): ReadonlySet<FigureId> => new Set([...menOn(courseOf(pageObs(m)) ?? { foes: [] }, stillDone(m))].map(([uid]) => foeFigure(uid)));
 
 /** The bosses who have a stage of their own (skin/boss.ts), by their content ids. */
-export const BOSSES: Readonly<Record<string, BossKey>> = { delve_tor: "tor", delve_maren: "maren", delve_stowe: "stowe", delve_kinghouse: "kinghouse", delve_kinggold: "kinggold" };
+export const BOSSES: Readonly<Record<string, BossKey>> = { delve_tor: "tor", delve_maren: "maren", delve_stowe: "stowe", delve_kinghouse: "kinghouse", delve_kinggold: "kinggold", delve_geode: "geode" };
 /** The boss as the page has him now; null where none stands. */
 export function bossSeen(m: Pick<Model, "obs" | "shown" | "view">, form: DesignBox["form"]): BossSeen | null {
   const he = standing(m).find((e) => BOSSES[e.enemy] !== undefined);

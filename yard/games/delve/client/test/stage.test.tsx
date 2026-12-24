@@ -18,7 +18,7 @@ import { GOLD } from "../../content/act3/index.ts";
 import { KIT } from "../../content/kit.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_PATCHED } from "../gold-moves.ts";
 import { HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "../house-moves.ts";
-import { BOSS_FALLS, handSinksAfter, COMES_UP, GEODE_OPENS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
+import { BOSS_FALLS, handSinksAfter, COMES_UP, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO, KEY, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
@@ -30,6 +30,8 @@ import { FightStage } from "../skin/stage.ts";
 import { layoutOfModel, sceneOf } from "../table.tsx";
 
 const STEP = 10;
+/** The room The Geode lies in. */
+const GEODES = fightsIn("boss").find((x) => x.foes.includes("geode"))!.id;
 
 /** Plays the Work of `s` through and calls `at` every `STEP` ms of it. */
 function played(s: DelveState, at: (stage: FightStage, t: number) => void) {
@@ -299,15 +301,6 @@ describe("The King's fight", () => {
     expect(high.at(-1)).toBe(0);
   });
 
-  // 2026-12-24, as asked: heavy, before the next hit goes into the bowl, and no more than about 300 ms.
-  it("drops The Geode's lid open as its last ore goes, before her next hit", () => {
-    const f = foeFight([{ key: "geode" }], [{ kind: "pick", tier: 2 }, "drive"], { hard: true, len: 5, room: fightsIn("boss").find((x) => x.foes.includes("geode"))!.id });
-    const beats = played(lay(f), () => {}).seen.flatMap((c) => c.beats), at = (is: (b: (typeof beats)[number]) => boolean) => beats.findIndex(is);
-    const lid = at((b) => b.beat === "own" && b.move === GEODE_OPENS), dug = at((b) => b.beat === "hit"), her = beats.findLastIndex((b) => b.beat === "hit" && b.who === foeFigure(f.foes[0]!));
-    expect([lid >= 0, her > lid, dug >= 0]).toEqual([true, true, true]);
-    expect((beats[lid] as { readonly ms: number }).ms).toBeLessThanOrEqual(300);
-  });
-
   it.each([["desk", 1728, 934], ["phone", 750, 340]] as const)("keeps his marks on the stage however much he has called up, on a %s", (form, w, h) => {
     const f = foeFight(KINGS, [], { lit: true, len: 5 }), s = lay(f), fits = boxFor({ w, h }, form, true);
     if (!("box" in fits)) throw new Error("no box");
@@ -430,6 +423,40 @@ describe("The Great Tor's fight", () => {
   it.each([["Gather", TOR_GATHERS], ["Batter", TOR_RAMS], ["Hail", TOR_HAILS]])("knows %s in the first turn after a save is opened in the dark", (move, is) => {
     const { seen } = played(lay(foeFight([{ key: "tor", move }], [], { len: 4 })), () => {});
     expect(seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("tor-") ? [b.move] : [])))).toEqual([is]);
+  });
+});
+
+describe("The Geode's fight", () => {
+  // 2026-12-24, as asked: heavy, before the next hit goes into the bowl, and no more than about 300 ms.
+  it("drops The Geode's lid open as its last ore goes, before her next hit", () => {
+    const f = foeFight([{ key: "geode" }], [{ kind: "pick", tier: 2 }, "drive"], { hard: true, len: 5, room: GEODES });
+    const beats = played(lay(f), () => {}).seen.flatMap((c) => c.beats), at = (is: (b: (typeof beats)[number]) => boolean) => beats.findIndex(is);
+    const lid = at((b) => b.beat === "own" && b.move === GEODE_OPENS), dug = at((b) => b.beat === "hit"), her = beats.findLastIndex((b) => b.beat === "hit" && b.who === foeFigure(f.foes[0]!));
+    expect([lid >= 0, her > lid, dug >= 0]).toEqual([true, true, true]);
+    expect((beats[lid] as { readonly ms: number }).ms).toBeLessThanOrEqual(300);
+  });
+
+  // 2026-12-24, as asked: "what is left in it flies at you", and then its lid.
+  it.each([["with ore left in it", 3, [GEODE_THROWS, GEODE_SNAPS, GEODE_FILLS], [3, 1]], ["dug empty", 0, [GEODE_SNAPS, GEODE_FILLS], [1]]] as const)("has The Geode %s strike with what it has, each ore gone from it as it flies, and fill again", (_, ore, moves, strikes) => {
+    const f = foeFight([{ key: "geode" }], [null, null, null, null, null], { hard: true, len: 5, room: GEODES, before: (es, c) => void ((c.seam.ore = ore), (es.enc.enemies[0]!.hp = es.enc.enemies[0]!.maxHp)) }), it = foeFigure(f.foes[0]!), held: number[] = [];
+    const { seen } = played({ inner: f.s, row: [] }, (stage) => {
+      const { director, time } = stage.driver, n = /\+ore-(\d+)/.exec(stage.boss.art(director.rigs.get(it)!.art, time.now()))?.[1];
+      if (n !== undefined && held.at(-1) !== Number(n)) held.push(Number(n));
+    });
+    const beats = seen.flatMap((c) => c.beats);
+    expect(beats.flatMap((b) => (b.beat === "own" && b.move.startsWith("geode-") ? [b.move] : []))).toEqual(moves);
+    expect(beats.flatMap((b) => (b.beat === "attack" && b.who === it ? [b.hits] : []))).toEqual(strikes);
+    expect(beats.filter((b) => b.beat === "hit" && b.who === HERO)).toHaveLength(ore + 1);
+    // Down to none as they fly (open, it shows none), and up again one by one.
+    expect(held).toEqual(ore === 0 ? [1, 2, 3] : [3, 2, 1, 0, 1, 2, 3]);
+  });
+  it("has The Geode's lid fly off it as it is felled, in three seconds at most", () => {
+    const f = foeFight([{ key: "geode" }], ["pick"], { hard: true, len: 5, room: GEODES, before: (es, c) => void ((c.seam.ore = 0), (es.enc.enemies[0]!.hp = 2)) });
+    let down = false;
+    const { seen } = played(lay(f), (st) => void (down ||= st.boss.down(foeFigure(f.foes[0]!))));
+    const fell = seen.filter((c) => c.beats.some((b) => b.beat === "own" && b.move === BOSS_FALLS)), over = seen[seen.findLastIndex((c) => c.beats.some((b) => b.beat === "defeat")) + 1]!;
+    expect([down, fell.length]).toEqual([true, 1]);
+    expect(over.t - fell[0]!.t).toBeLessThanOrEqual(3000);
   });
 });
 
