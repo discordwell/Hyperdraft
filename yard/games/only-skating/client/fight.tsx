@@ -744,7 +744,7 @@ export function Fight(props: Props) {
   const piles = pilesAt(box.size.w / l.u);
   const band = { top: l.bandTop, left: 0, right: 0, bottom: 0 } as const;
   const herPlate = heroPlate(o, enc, v, mech);
-  const falls = kerbFalls(l.kerb, box.size.h, "desk");
+  const falls = kerbFalls(l.kerb, box);
   const counted = { landed: m.landed ?? null, obs: o, at: { x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }, on: (uid: number) => chestIn(l, uid), wide: box.size.w };
   // Under the place's sign, or under its sentence while that may stand: the Styles in play, and then what is said.
   const fresh = mech !== null && nothingDone(enc, mech.line, held);
