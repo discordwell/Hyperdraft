@@ -10,7 +10,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import { withSlots } from "../../../packages/lock/src/index.ts";
 import { maskOf } from "./batch.ts";
@@ -132,7 +131,7 @@ export function said(r: BlockResult): string {
 /** A JSON file as written: its own indent kept. */
 const indentOf = (text: string): number => /\n( +)"/.exec(text)?.[1]?.length ?? 1;
 
-if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const { values } = parseArgs({ options: { game: { type: "string" }, refs: { type: "string" }, pictures: { type: "string", multiple: true }, dry: { type: "boolean" }, workers: { type: "string", default: "2" } } });
   if ((values.game === undefined) === (values.refs === undefined)) {
     console.error("usage: node tools/art/check/restamp.ts --game <id> | --refs <references file> [--pictures <checkout root that holds the pictures> ...] [--dry]");
