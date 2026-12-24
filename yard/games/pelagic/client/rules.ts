@@ -16,8 +16,8 @@ const LINK = `${PAGE} [data-wiki-body] ${FACED}`;
 const WORDS = 16;
 const faint = (share: number): string => `color-mix(in srgb, ${p.ink} ${share}%, ${p.paper})`;
 
-/** Her keepsakes, all of them on a phone, and the map over another page: on the same paper, a scrap of it at the page's side. */
-const DRAWER = `:is([data-region="drawer-keepsakes"], [data-region="drawer-map"])`;
+/** Her keepsakes, all of them on a phone: on the same paper, a scrap of it at the page's side. */
+const DRAWER = `[data-region="drawer-keepsakes"]`;
 const DRAWER_SHEET = `
 ${DRAWER} { --line: ${p.ink}; background: ${p.paper}; color: ${p.ink}; border: 4px solid ${p.ink} !important; border-radius: 22px; box-shadow: none !important; outline: none; top: 14px !important; right: 14px !important; bottom: 14px !important; font-family: var(--font-card); }
 [data-form="phone"] ${DRAWER} { top: 4px !important; right: 4px !important; bottom: 4px !important; border-width: 3px !important; border-radius: 16px; }
