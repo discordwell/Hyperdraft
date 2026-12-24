@@ -180,6 +180,12 @@ export type Board = {
   /** END TURN is playing out what was promised. */
   readonly playing: boolean;
   readonly fish: readonly Fish[];
+  /**
+   * With a card held over a foe, the fight without it, by which the foes stand (stand.ts): the numbers say what it would do,
+   * and nobody leaves from under it. Regression (the lead's play, 2026-12-24): a Nip over the gannet that held a strike showed
+   * it gone home, so the card was over nothing, and over it again: let go, it did nothing as often as not, and nothing said why.
+   */
+  readonly stood: Board | null;
   /** Those of hers that can do nothing now but wait. */
   readonly idle: ReadonlySet<number>;
   /** The strikes that come and have no guard yet, and those of hers at home that may still stand before one of them, new ones too. One that strikes and may still guard has a shield of its own in the water (shield.ts). */
@@ -527,6 +533,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     planning: t !== null && t.spend?.open !== true,
     playing,
     fish,
+    stood: held?.t === "key" && /^play:\d+:e\d/.test(held.key) ? boardOf(m) : null,
     idle: new Set(fish.flatMap((f) => (mayDo(f).length === 0 ? [f.id] : []))),
     open,
     shields: new Set(fish.flatMap((f) => (shields(f) ? [f.id] : []))),

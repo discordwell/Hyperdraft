@@ -20,7 +20,9 @@ import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
 import { strikesOn } from "../../mechanics/fall/block.ts";
+import { fallOf } from "../../mechanics/state.ts";
 import type { Given } from "../../test/helpers/water.ts";
+import { edit } from "../../test/helpers/fight.ts";
 import { Water } from "../../test/helpers/water.ts";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
@@ -295,8 +297,9 @@ describe("a fish held where it may not act", () => {
   it("is told why: it is new, tired, eats nothing, or there is nothing to eat; and never where it may act", () => {
     // Regression (Pelagic's screen, 2026-12-22): a fish let go where it may not act swam home without a word. A tired one still did (2026-12-24), or was told of food it could not have eaten.
     const met = new Map<string, number>();
-    // A tired one is rare in them: every turn that has one is asked.
-    for (const s of turns.filter((s, i) => i % 5 === 0 || mechOf(engine.observe(s))!.fall.followers.some((f) => f.tapped))) {
+    // None of them may have a tired one.
+    const tired: PgState = { inner: edit(game, new Water({ hunt: "a1-shark", floor: ["rockfish"], food: 2 }).state, (es) => void (fallOf(es)!.followers[0]!.tapped = true)), draft: NO_DRAFT, spending: false };
+    for (const s of [tired, ...turns.filter((_, i) => i % 5 === 0)]) {
       const { b, u } = at(modelOf(s));
       const t = engine.observe(s).turn!;
       const scene = new Scene(b, u, new Map());
@@ -1016,6 +1019,34 @@ describe("an ink that is still being told", () => {
     }
     expect(placesAsked(fall, givePlace(arms, of("moray"))).more, "pressed again, it is taken back").toBe(2);
     expect(inkOf(fall, givePlace(arms, of("vampire-squid")))).not.toBeNull();
+  });
+});
+
+describe("a small foe under a held card", () => {
+  it("stays under it, whatever the card would have it do", () => {
+    // Regression (the lead's play, 2026-12-24): over the gannet that held a strike, a Nip showed it gone home. The card was over nothing then, and over
+    // it again: let go, it did nothing as often as not, and nothing said why.
+    const strikes = (g: Given): PgState => {
+      const s: PgState = { inner: new Water(g).state, draft: NO_DRAFT, spending: false };
+      return mechOf(engine.observe(s))!.fall.followers.reduce((now, f) => { const r = engine.step(now, KEY.order(f.id, { kind: "s" })); return r.ok ? r.state : now; }, s);
+    };
+    const made = [["kin-isopod-1"], ["kin-isopod-1", "kin-isopod-1"]].map((kin) => strikes({ hunt: "a1-gannets", floor: ["rockfish", "grouper"], hand: ["nip", "sixgill-shark"], kin }));
+    let blocking = 0;
+    for (const s of [...made, ...withKin]) {
+      const m = modelOf(s);
+      const { b, u } = at(m);
+      const rest = restOf(b, u, new Map());
+      for (const card of mechOf(m.obs)!.fall.hand) for (const uid of card.aims.foes) {
+        const kin = b.kin.find((k) => k.uid === uid);
+        const held = boardOf(m, { t: "key", key: `play:${card.card}:e${uid}` as never });
+        if (kin === undefined || held === null) continue;
+        if (kin.holds !== null) blocking++;
+        const [was, now] = [rest.figures.get(kin.fig)!, restOf(held, u, new Map()).figures];
+        const it = now.get(kin.fig)!;
+        expect(Math.hypot(it.x - was.x, it.y - was.y), `${card.name} over ${kin.name}`).toBeLessThan(2);
+      }
+    }
+    expect(blocking).toBeGreaterThan(1);
   });
 });
 
