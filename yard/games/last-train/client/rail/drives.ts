@@ -10,7 +10,7 @@ import { DRAW } from "../skin.tsx";
 import type { Draw, Marks, Pen, Point } from "./marks.ts";
 import { out, over } from "./marks.ts";
 import type { Standing } from "./parts.ts";
-import { starred, throwsOf } from "./ride.ts";
+import { afloat, starred, throwsOf } from "./ride.ts";
 import { shoot } from "./shots.ts";
 
 const DEG = Math.PI / 180;
@@ -33,6 +33,12 @@ const MOUTHS: Readonly<Record<string, readonly [number, number]>> = {
   "enemy/hangmans_widow": [0.42, 0.24],
   "enemy/mail_engine": [0.38, 0.45],
   "enemy/company_town": [0.43, 0.932],
+  // The one its front house stood before.
+  "enemy/company_town_two": [-0.02, 0.95],
+  "enemy/bessemer": [0.36, 0.77],
+  "enemy/copy_works": [0.6, 0.88],
+  "enemy/bessemer_two": [0.36, 0.77],
+  "enemy/riverboat_queen": [0.45, 0.16],
   "enemy/rail_gang": [0.353, 0.282],
   "enemy/turntable": [0.4, 0.6],
   "enemy/slag_ladle": [0.42, 0.72],
@@ -83,9 +89,9 @@ export class Drives {
    * `f` strikes at `lands`, for the first time in its act (`first`) or again while it is still out there; `pace` ms of the
    * stage's time to one at Normal. `at`: where it stands as each frame is drawn; `hangs`: where its own hook hangs, if it
    * has one; `to`: what it strikes; `room`: from its back to the page's edge; `ahead`: from its front to the back of the
-   * one before it on its rail, which it runs no nearer to.
+   * one before it on its rail, which it runs no nearer to; `chips`: the ink of the Riverboat Queen's.
    */
-  strikes(f: StageFigure, o: { readonly lands: number; readonly pace: number; readonly first: boolean; readonly size: Size; readonly at: () => Standing | null; readonly hangs: () => Point | null; readonly to: () => Point; readonly room: number; readonly ahead: number; readonly k: number }): void {
+  strikes(f: StageFigure, o: { readonly lands: number; readonly pace: number; readonly first: boolean; readonly size: Size; readonly at: () => Standing | null; readonly hangs: () => Point | null; readonly to: () => Point; readonly room: number; readonly ahead: number; readonly k: number; readonly chips?: string }): void {
     const { lands, pace, at, k } = o;
     const dir = f.faces === "right" ? 1 : -1;
     const back = -Math.min(BACK.px, BACK.share * f.height, Math.max(BACK.least, o.room)), on = Math.max(0, Math.min(ON.px, ON.share * f.height, o.ahead));
@@ -97,14 +103,14 @@ export class Drives {
     d.stopped = [...d.stopped, stops];
     this.drives.set(f.id, d);
     const throws = throwsOf(f.art);
-    if (o.first) this.brakes(throws === "steam", from, sets, dir, at, k);
+    if (o.first && !afloat(f.art)) this.brakes(throws === "steam", from, sets, dir, at, k);
     if (throws === "hook") return this.casts(f.id, lands, pace, dir, { ...o, ink: LINES[f.art] ?? DRAW.steel });
     const [x, y] = MOUTHS[f.art] ?? MOUTH;
     const mouth = (): Point => {
       const s = at();
       return s === null ? { x: 0, y: 0 } : { x: s.x + dir * x * s.w, y: s.y - y * s.h };
     };
-    shoot(this.marks, { kind: throws, size: o.size, from: mouth, to: o.to, lands, k, flashed: starred(f.art) });
+    shoot(this.marks, { kind: throws, size: o.size, from: mouth, to: o.to, lands, k, flashed: starred(f.art), ...(o.chips === undefined ? {} : { chips: o.chips }) });
   }
 
   /** What its brake throws up as it is driven back against it: steam out of the cylinders of one that has them, else sparks from under its wheels. */

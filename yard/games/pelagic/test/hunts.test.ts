@@ -36,7 +36,7 @@ describe("the hunts", () => {
       }
     }
     // No kind of kin is written and never met.
-    const made = FIGHTS.flatMap((f) => (({ own }) => (own?.word === "barrels" ? [own.kin.replace(/-\d$/, "")] : []))(fallFoe(hunterIn(f.key))));
+    const made = FIGHTS.flatMap((f) => (({ own }) => (own?.word === "barrels" || own?.word === "splits" ? [own.kin.replace(/-\d$/, "")] : []))(fallFoe(hunterIn(f.key))));
     expect(KIN.filter((k) => !made.includes(k) && !FIGHTS.some((f) => FIGHT_SPECS[f.key]!.every === k || Object.values(FIGHT_SPECS[f.key]!.kin).flat().includes(k)))).toEqual([]);
   });
 

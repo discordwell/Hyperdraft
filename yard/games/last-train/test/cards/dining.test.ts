@@ -15,8 +15,8 @@ describe("the Dining Car's cards", () => {
   theCards(DINING_CARDS, {
     mail_car: { says: "Play: Draw # cards. Couple: Draw a card.", plus: "Play: Draw # cards. Couple: Draw # cards." },
     salvage_crew: {
-      says: "Play: Draw a card, plus # for each carriage that did damage in the last pass. Couple: Whenever a carriage deals damage, draw a card.",
-      plus: "Play: Draw # cards, plus # for each carriage that did damage in the last pass. Couple: Whenever a carriage deals damage, draw a card and gain # Block.",
+      says: "Play: Draw a card, plus # for each carriage that just did damage. Couple: Whenever a carriage deals damage, draw a card.",
+      plus: "Play: Draw # cards, plus # for each carriage that just did damage. Couple: Whenever a carriage deals damage, draw a card and gain # Block.",
       grows: [SCALE_COUNTS.hits],
     },
     dining_car: {
@@ -32,7 +32,7 @@ describe("the Dining Car's cards", () => {
       plus: "Play: Gain # Block. The next card you play this turn costs # less. Couple: Every second card you play in a turn, gain # Block.",
       grows: [SCALE_COUNTS.cardsPlayed],
     },
-    on_the_fly: { says: "Play: Draw # cards. If your train makes a second pass this turn, draw # more. Couple: Deal # damage. The second pass each turn draws you # cards." },
+    on_the_fly: { says: "Play: Draw # cards. If your train activates twice this turn, draw # more. Couple: Deal # damage. When your train activates twice in a turn, draw # cards." },
     hot_lunch: { says: "Play: Draw # cards and generate # Heat. Couple: Whenever you draw an extra card, generate # Heat.", grows: [SCALE_COUNTS.drawnPast] },
     chew_the_cud: {
       says: "Play: Draw # cards now and # more next turn. Couple: At the end of your turn, each energy you have left draws you # cards next turn.",
@@ -51,8 +51,8 @@ describe("the Dining Car's cards", () => {
       plus: "Play: This turn, the next card you play that costs energy comes back # cheaper to play. Couple for #: Each turn, get back the last # cards you played the turn before.",
     },
     all_aboard: {
-      says: "Play: Draw # cards. Laying a card costs nothing for the rest of this turn. Couple: Whenever you couple a card, draw a card.",
-      plus: "Play: Draw # cards. Laying a card costs nothing for the rest of this turn. Couple: Whenever you couple a card, draw # cards.",
+      says: "Play: Draw # cards. Coupling a card costs nothing for the rest of this turn. Couple: Whenever you couple a card, draw a card.",
+      plus: "Play: Draw # cards. Coupling a card costs nothing for the rest of this turn. Couple: Whenever you couple a card, draw # cards.",
       grows: [SCALE_COUNTS.laid],
     },
     baggage_car: { says: "Play: Draw # cards. You keep your hand at the end of this turn. Couple: You keep your hand at the end of each turn." },

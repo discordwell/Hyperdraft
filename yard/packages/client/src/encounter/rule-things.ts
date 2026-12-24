@@ -14,12 +14,14 @@ const CUT = (w = 1.5): string => `stroke="var(--cut)" stroke-width="${w}" fill="
 export const RULE_THINGS: Readonly<Record<string, string>> = {
   candle: `<path d="M8.6 10.4h6.8v8.2H8.6Z"/><path d="M12 1.6c2 2.3 2.9 3.6 2.9 5a2.9 2.9 0 0 1-5.8 0c0-1.4.9-2.7 2.9-5Z"/><path d="M4 19.4h16l-2 2.8H6Z"/><path d="M11.2 13v3" ${CUT(1.3)}/>`,
   bell: `<path d="M12 2.4a1.8 1.8 0 0 1 1.8 1.8c3 .9 4.6 3.3 4.6 6.6 0 4 .9 5.6 2.6 7H3c1.7-1.4 2.6-3 2.6-7 0-3.3 1.6-5.7 4.6-6.6A1.8 1.8 0 0 1 12 2.4Z"/><path d="M9.4 19.2h5.2a2.6 2.6 0 0 1-5.2 0Z"/>`,
-  smoke: `<path d="M6.6 21.6a4.4 4.4 0 0 1-.9-8.7A5 5 0 0 1 11 6.6a4.8 4.8 0 0 1 8.7 2.1 4.4 4.4 0 0 1 .6 7.7 3.8 3.8 0 0 1-5 3.6 4.6 4.6 0 0 1-8.7 1.6Z"/><path d="M9.4 15.6c1.7-.3 2.6-1.4 2.4-2.9M15.4 14.4c1.5.1 2.5-.7 2.7-2" ${CUT(1.4)}/>`,
+  // It rises in strands: a cloud of it is no shape at all.
+  smoke: `<path d="M4.6 22.4c-3.2-4 3-6.4.6-10.6-1.6-2.8 1-5 3-3.4M12 22.4c-4-5 3.6-8.8.4-14.4-2-3.6 1.6-7 4.2-4.6M19 22.4c-3-4 3-6.2.6-10-1.2-2 .2-3.8 1.8-3.4" ${LINE} stroke-width="3"/>`,
   cup: `<path d="M3.4 9h13.2v6.4a5 5 0 0 1-5 5H8.4a5 5 0 0 1-5-5Z"/><path d="M17 10.6h1.4a2.8 2.8 0 0 1 0 5.6H17" ${LINE} stroke-width="2.2"/><path d="M7.2 6.4c-1-1.5 1-2.3 0-4M12.4 6.4c-1-1.5 1-2.3 0-4" ${LINE} stroke-width="1.7"/>`,
   note: `<path d="M9 3.4 20 1.6v3.8L11.4 6.8V18a3.9 3.4 0 1 1-2.4-3.2Z"/><path d="M17.6 5h2.4v10.6a3.9 3.4 0 1 1-2.4-3.2Z"/>`,
   coffin: `<path d="M9 1.8h6l4.4 6.2L16 22.2H8L4.6 8Z"/><path d="M12 6v8.4M9.4 8.8h5.2" ${CUT(1.7)}/>`,
-  ice: `<path d="M12 1.8 21 6.4v10.8l-9 5-9-5V6.4Z"/><path d="M3.6 6.8 12 11.2l8.4-4.4M12 11.4v10M6 12.2l2.6 3.4" ${CUT(1.5)}/>`,
-  taken: `<path d="M3.4 8.2h10v13.4h-10Z"/><path d="M8.4 11.4l2.1 3.5-2.1 3.5-2.1-3.5Z" ${CUT(1.5)}/><path d="M12.4 9.6 19 3M13.8 2.4h5.8v5.8" ${LINE} stroke-width="2.6"/>`,
+  // Frost on a shield: in the ice house Block keeps.
+  ice: `<path d="M12 1.8 20.6 5v6.2c0 5.1-3.6 9.1-8.6 11-5-1.9-8.6-5.9-8.6-11V5Z"/><path d="M12 6v11.6M7 8.9l10 5.8M17 8.9 7 14.7" ${CUT(1.7)}/>`,
+  taken: TRAIT_GLYPH["on_the_lid"]!,
   horseshoe: `<path d="M6 2.2h3.6L8.8 11.4a3.3 3.3 0 0 0 6.4 0l-.8-9.2H18l1.8 9.6a7.9 7.9 0 1 1-15.6 0Z"/><path d="M6.7 8.4h.1M17.2 8.4h.1M7.4 14.4h.1M16.5 14.4h.1M12 17.2h.1" ${CUT(1.9)}/>`,
   stairs: `<path d="M2.2 21.6v-5h5v-5h5v-5h5v-4h4.6v19Z"/>`,
   paper: `<path d="M4.4 2.2h15.2v19.6H4.4Z"/><path d="M7.4 6.4h9.2M7.4 9.8h9.2" ${CUT(1.6)}/><path d="M7.4 17c1.4-3 2.4-3 2.6-.8.2 1.6 1.2 1.6 2.2.2.8-1.2 1.4-1 1.8 0 .4.8 1.4.6 2.6-.4" ${CUT(1.5)}/>`,
@@ -41,7 +43,12 @@ export const RULE_THINGS: Readonly<Record<string, string>> = {
   cart: `<path d="M1.6 7.2h16.2v6.4H1.6Z"/><path d="M17.8 12.4 22.6 9" ${LINE} stroke-width="2.2"/><path fill-rule="evenodd" d="M9.6 11a5.6 5.6 0 1 1 0 11.2 5.6 5.6 0 0 1 0-11.2Zm0 2a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z"/><path d="M9.6 13v7.2M6 16.6h7.2" ${LINE} stroke-width="1.5"/>`,
   house: `<path d="M12 1.6 22.4 10h-2.8v12H4.4V10H1.6Z"/><path d="M10 14.6h4v7.4h-4Z" fill="var(--cut)"/><path d="M7.6 11.6h.1M16.4 11.6h.1" ${CUT(2.4)}/>`,
   pole: `<path d="M8 4.8h8v14.4H8Z"/><path d="M6.6 2.2h10.8v2.2H6.6ZM6.6 19.6h10.8v2.2H6.6Z"/><path d="m8 10.2 8-4M8 14.6l8-4M8 18.8l8-4" ${CUT(1.7)}/>`,
-  gavel: `<path d="M8.2 2.6 L16.6 7.4 L14.6 10.9 L6.2 6.1 Z M12.6 9.2 L14.7 10.4 L8.2 21 L5.4 19.4 Z"/><path d="M12.4 18.6 H22 V21.8 H12.4 Z"/>`,
+  // The auctioneer's hammer over its block.
+  gavel: `<g transform="rotate(-45 9.2 8.4)"><path d="M3.6 4.8h11.2V12H3.6Z"/><path d="M1 3.2h3.4v10.4H1ZM14 3.2h3.4v10.4H14Z"/><path d="M5 3.6v9.6M13.4 3.6v9.6" ${CUT(1.2)}/></g><path d="M12.6 11.8 21.4 20.6" ${LINE} stroke-width="3.4"/><path d="M1.4 19.6h11v3.2h-11Z"/>`,
+  // The marked man's, his chalk on it.
+  marked_hat: `<path d="M5.4 14.6 7 4.6C7.3 3 8.5 2.2 10 2.7L12 3.4 14 2.7C15.5 2.2 16.7 3 17 4.6L18.6 14.6Z"/><path d="M.8 16C4 17 8 17.4 12 17.4S20 17 23.2 16C22.4 19.4 18 21.4 12 21.4S1.6 19.4.8 16Z"/><path d="M9.2 6.4 14.8 12M14.8 6.4 9.2 12" ${CUT(2)}/>`,
+  // A whole one, full: worth money. The blow with a bottle is the page's own symbol.
+  bottle: `<path d="M9.6 1.8h4.8v4.6c2.7 1.3 3.7 3.1 3.7 5.7v10H5.9v-10c0-2.6 1-4.4 3.7-5.7Z"/><path d="M8.2 13.2h7.6v4.4H8.2Z" ${CUT(1.4)}/>`,
   gate: `<path d="M2.6 3h3.2v18.8H2.6ZM18.2 3h3.2v18.8h-3.2Z"/><path d="M5.8 7.2h12.4v2.4H5.8ZM5.8 16h12.4v2.4H5.8Z"/><path d="M6.2 16 17.8 9.4" ${LINE} stroke-width="2"/>`,
   ghost: `<path d="M12 1.8c4.4 0 7.2 3.2 7.2 7.6v12.4l-2.4-2-2.4 2-2.4-2-2.4 2-2.4-2-2.4 2V9.4C4.8 5 7.6 1.8 12 1.8Z"/><path d="M9.4 9.2v1.6M14.6 9.2v1.6" ${CUT(2.1)}/>`,
 };

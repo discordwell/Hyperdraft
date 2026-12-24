@@ -7,7 +7,7 @@ import type { GlyphName } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import type { Board, Fish } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
-import { along, clamp, lerp, letter, lifeBox, plateH, plateWide, smooth } from "./measure.ts";
+import { along, clamp, lerp, letter, lifeBox, plateH, plateWide, smooth, stagesAt } from "./measure.ts";
 import type { Rest } from "./stand.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Tip } from "./cast.ts";
@@ -52,7 +52,7 @@ function plateOf(c: Body, hers: boolean, m: Measure): Pin {
   return { x: lerp(c.x + (hers ? 0 : 6), side, b), y: Math.min(lerp(c.y + under, c.y, b), m.H - size * 0.73 - 3), fade: c.fade, z: c.up > 0.5 ? 1 : 0 };
 }
 
-function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (host: Fish, i: number) => Pt | null, run: (id: number, plates: readonly Pt[]) => Pt | null, tip: (h: Body) => Pt, belly: (h: Body) => Tip, lamp: (h: Body) => Pt, coil: (M: Body) => Pt): ReadonlyMap<string, Pin> {
+function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (host: Fish, i: number) => Pt | null, run: (id: number, plates: readonly Pt[]) => Pt | null, tip: (h: Body) => Pt, belly: (h: Body) => Tip, lamp: (h: Body) => Pt, coil: (M: Body) => Pin): ReadonlyMap<string, Pin> {
   const out = new Map<string, Pin>();
   const each = (fig: FigureId, hers: boolean): void => {
     const c = body(fig);
@@ -70,6 +70,14 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
   if (b.hunter !== null) {
     const c = body(b.hunter.fig);
     if (c !== null) out.set(`fig:${b.hunter.fig}`, { x: c.x, y: c.y, fade: c.fade });
+    // Of several bodies its own has its numbers on it, as each of the others has.
+    // On a phone that is where its turns are counted, and it stands over them.
+    if (c !== null && b.hunter.body !== null) {
+      const turns = stagesAt(m);
+      // As far right as its middle may stand for all of it to be on the page.
+      const right = m.W * m.k - 5 - plateWide(letter(m, 20, 13), b.hunter.body.plate, b.hunter.body.then) / 2;
+      out.set(`plate:${b.hunter.fig}`, { ...(m.phone ? { x: Math.min(turns.r - 52, right) / m.k, y: (turns.t - 12) / m.k } : { x: Math.min(c.x + c.w * 0.44, right / m.k), y: c.y + c.h * 0.36 }), fade: c.fade });
+    }
     // On the lower wall of its belly, and over what is written of its life however full that hangs.
     if (c !== null && b.hunter.own?.count?.what === "toughness") {
       const q = belly(c);
@@ -114,7 +122,10 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
       if (a !== null) out.set(`sleeve:${f.fig}`, { x: a.x + a.w * (m.phone ? 0.12 : -0.24), y: Math.max(15 / m.k, a.y - a.h * 0.5 - 12 / m.k), fade: a.fade });
     }
     const M = body("hero");
-    if (M !== null) out.set("squeeze", { ...coil(M), fade: M.fade });
+    if (M !== null) {
+      const at = coil(M);
+      out.set("squeeze", { ...at, fade: M.fade * (at.fade ?? 1) });
+    }
   }
   // What he has taken goes with him where he goes for her, and is still while he only breathes.
   if (b.hunter?.fate?.word === "steals") {
@@ -141,9 +152,27 @@ export function tagOf(b: Pick<Board, "hunter" | "lanes">, m: Measure, w: LaneWay
   return { x: at.x, y: at.y, fade: now !== null && (now.done || now.came >= now.stop) ? 0 : 1 };
 }
 
-/** What the marks beside a strike's number are. */
+/**
+ * The numbers of the next turn's strikes. One of the kin that is not here yet comes in from the edge behind the hunter's
+ * life and its words: its number stands in the hunter's own column, before them. Regression (the lead, 2026-12-24): a "2"
+ * stood on "HIS PACK BITES WHOEVER BLED".
+ */
+export function nextTags(b: Pick<Board, "hunter" | "next">, here: ReadonlySet<number>, m: Measure, ways: readonly LaneWay[]): ReadonlyMap<LaneWay, Pin> {
+  const from = { hunter: b.hunter, lanes: b.next };
+  const own = ways.filter((w) => byHunter(w.lane.ref)).map((w) => tagOf(from, m, w).x);
+  const before = Math.min(m.hunterBar.x - 200, ...own);
+  return new Map(ways.map((w) => {
+    const pin = tagOf(from, m, w);
+    if (byHunter(w.lane.ref) || here.has(w.lane.foe)) return [w, pin];
+    let s = 0;
+    while (s < w.way.len && along(w.way, s).x > before) s += 8;
+    return [w, { ...pin, ...along(w.way, s) }];
+  }));
+}
+
+/** What the marks beside a strike's number are, the Dazzle that lies on it first. */
 const FLAG: Readonly<Record<string, GlyphName>> = { through: "through", beckon: "beckon", gape: "gape", sword: "sword" };
-export const marksOf = (lane: LaneWay["lane"]): readonly GlyphName[] => lane.flags.flatMap((f) => FLAG[f.split(":")[0]!] ?? []);
+export const marksOf = (lane: LaneWay["lane"]): readonly GlyphName[] => [...(lane.lit ? ["dazzled" as const] : []), ...lane.flags.flatMap((f) => FLAG[f.split(":")[0]!] ?? [])];
 /** Whether a strike says its number on its way: the hunter's own, and what its kin's numbers do not say. */
 export const tagged = (b: Pick<Board, "kin">, lane: LaneWay["lane"]): boolean => {
   const kin = b.kin.find((x) => x.uid === lane.foe);
@@ -199,7 +228,8 @@ function figurePins(s: Scene): ReadonlyMap<string, Pin> {
     (h) => tipOf(s, h),
     (h) => bellyOf(s, h),
     (h) => s.tip ?? lampAt(h),
-    (M) => numberAt(ringAt(s, M, MIDDLE)),
+    // Once she has squeezed, what it took is over Maren: the number is gone, as a strike's is from its lane.
+    (M) => ({ ...numberAt(ringAt(s, M, MIDDLE)), fade: s.board.lanes.some((l) => l.flags.includes("squeeze") && s.past.struck.has(l.ref)) ? 0 : 1 }),
   );
 }
 

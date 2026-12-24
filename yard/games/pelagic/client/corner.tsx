@@ -5,12 +5,14 @@
 // a sign has opened lies over the page the sign is a cross.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox, Rect, Send, ViewProps } from "../../../packages/shell/src/game.ts";
 import { DeckButton, MapButton } from "../../../packages/shell/src/ui/Corner.tsx";
-import { RULES_TIP, SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { SettingsButton, WIKI_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { WIKI_KEY } from "../../../packages/shell/src/wiki/glance.ts";
+import { openWiki, wiki } from "../../../packages/shell/src/wiki/store.ts";
 import { bubbleArt, cardsArt, mapArt, seahorseArt, snailArt } from "../skin/line.ts";
 import { GANG_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import { cornerRoom } from "./frame.ts";
@@ -19,11 +21,12 @@ import { route } from "./route.ts";
 import type { Shape } from "./shape.tsx";
 import { THING, pageObs } from "./shape.tsx";
 import { saidOf } from "./stirs.ts";
+import { RoadUndo } from "./undo.tsx";
 
 /** Each sign's place in the corner, by the window alone. Without a map, as in a hunt opened by itself, her cards stand in its place, so that there is no hole. */
 export function cornerAt(form: DesignBox["form"], map: boolean): { readonly deck: Rect; readonly map: Rect; readonly wiki: Rect; readonly menu: Rect } {
-  const { each, gap, top, wide } = cornerRoom(form === "phone");
-  const from = (i: number): Rect => ({ x: wide - i * (each + gap) + gap, y: top, w: each, h: each });
+  const { each, gap, top, right, wide } = cornerRoom(form === "phone");
+  const from = (i: number): Rect => ({ x: wide - right - i * (each + gap) + gap, y: top, w: each, h: each });
   return { menu: from(1), wiki: from(2), map: from(3), deck: from(map ? 4 : 3) };
 }
 
@@ -34,8 +37,8 @@ const SAY = {
   shut: { title: "Close", line: "Back to the page you were on." },
 } as const;
 
-/** What stands on a sign that would shut what it has opened. */
-const Cross = (props: { readonly size: number }) => <span aria-hidden="true" data-cross="" className="display" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: props.size, lineHeight: 1 }}>✕</span>;
+/** What stands on a sign that would shut what it has opened. `onPaper`: over the wiki, whose paper is as pale as a bubble. */
+const Cross = (props: { readonly size: number; readonly onPaper?: true }) => <span aria-hidden="true" data-cross="" className="display" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: props.size, lineHeight: 1, ...(props.onPaper === true ? { color: "var(--ink)", textShadow: "0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 4px var(--paper)" } : {}) }}>✕</span>;
 
 export function RunCorner({ box, model, send }: ViewProps<Shape>) {
   const store = useStore(), { shell } = useSnap();
@@ -64,23 +67,27 @@ export function RunCorner({ box, model, send }: ViewProps<Shape>) {
       {map && <MapButton opens={MAP_DRAWER} tip={here ? SAY.here : shell.drawer === MAP_DRAWER ? SAY.shut : SAY.map} style={button(at.map)}>{here ? drawn(mapArt, 46, 5) : opens(MAP_DRAWER, drawn(mapArt, 46, 5))}</MapButton>}
       <Seahorse asks={model.local.asks} send={send} each={each} at={lies(at.wiki)}>{drawn(seahorseArt, 28, 3)}</Seahorse>
       <SettingsButton style={button(at.menu)}>{bubble}{drawn(snailArt, 34, 9)}</SettingsButton>
+      {/* Laid with the signs, which stand still while one page turns into the next. */}
+      <RoadUndo m={model} box={box} left={box.size.w - wide} />
     </div>
   );
 }
 
-/** The seahorse, who opens RULES. It has stirred for the word `asks` (stirs.ts): it is lit, says that word where it is pointed at, and opens RULES there. */
+/** The seahorse, who opens the wiki and shuts it. It has stirred for the word `asks` (stirs.ts): it is lit, says that word where it is pointed at, and opens the wiki there. */
 function Seahorse(props: { readonly asks: string | null; readonly send: Send<Shape>; readonly each: number; readonly at: CSSProperties; readonly children: ReactNode }) {
   const { asks, send, each } = props;
   const { terms } = useStore().game.words;
+  const open = useSyncExternalStore(wiki.subscribe, wiki.isOpen, () => false);
   if (terms === undefined) return null;
   const word = asks === null ? undefined : terms.terms.find((t) => t.id === asks);
-  const open = (): void => {
+  const press = (): void => {
+    if (open) return wiki.close();
     openWiki(word === undefined ? null : THING.term(word.id));
     if (word !== undefined) send({ kind: "local", msg: { t: "heard" } });
   };
   return (
-    <Pressed w={each} {...(word === undefined ? {} : { stirs: word.id })} bubble={[each, 0]} control="rules" label="Rules" tip={word === undefined ? RULES_TIP : { title: word.name, line: saidOf(word) }} at={props.at} onClick={open}>
-      {props.children}
+    <Pressed w={each} {...(word === undefined ? {} : { stirs: word.id })} bubble={[each, 0]} control="rules" label={WIKI_TIP.title} tip={open ? SAY.shut : word === undefined ? { ...WIKI_TIP, key: WIKI_KEY } : { title: word.name, line: saidOf(word) }} at={props.at} onClick={press}>
+      {open ? <Cross size={each / 2} onPaper /> : props.children}
     </Pressed>
   );
 }

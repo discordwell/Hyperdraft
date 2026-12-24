@@ -1,4 +1,4 @@
-// Escape on a page with a way back does what its BACK does (the new-run page and the Slag Run's door). The shell's own
+// Escape on a page with a way back does what its BACK does (the Slag Run's door). The shell's own
 // Escape lets go of what is held and closes what is open (app/keys.ts); a page under a drawer or the wiki is inert, so
 // there it is theirs, and an explanation held open takes it first (ui/Tip.tsx).
 

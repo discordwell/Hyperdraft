@@ -12,6 +12,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { FIGHTS, STOP, hunterOf } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
+import { KINDS } from "../../content/map.ts";
 import { TERM } from "../../content/term-ids.ts";
 import { cardOf, idOf } from "../../mechanics/fall/data.ts";
 import { UNKNOWN_WAYS, built } from "../../mechanics/fall/gang.ts";
@@ -19,10 +20,12 @@ import { foe } from "../../wiki/foes.ts";
 import { helps } from "../../wiki/helps.ts";
 import { KEEPSAKE_WITH } from "../../wiki/keepsakes.ts";
 import { terms } from "../../wiki/terms.ts";
+import { UNKNOWNS } from "../../wiki/unknowns.ts";
 import client from "../index.tsx";
 import { Cards, Hunters, Keepsakes, Signs } from "../lore/front.tsx";
 import { FoePage } from "../lore/page.tsx";
 import { CardPage, GIVE, KeepsakePage } from "../lore/thing.tsx";
+import { Unknowns } from "../lore/unknown.tsx";
 import type { Sign } from "../lore/signs.ts";
 import { GROUPS } from "../lore/signs.ts";
 import type { Shape } from "../shape.tsx";
@@ -56,11 +59,13 @@ it("names no foe before it has been met, nor a sign that is its alone", () => {
   expect(pagesIn(drawn(Signs, { ...ALL, stood: new Set<string>() })).filter((id) => id.startsWith("e:"))).toEqual([]);
 });
 
-it("holds every hunter, every card on offer and every keepsake once", () => {
+it("holds every hunter, every card on offer, every keepsake and every Unknown once", () => {
   expect(pagesIn(drawn(Hunters, ALL)).sort()).toEqual(FOES.map((id) => `e:${id}`).sort());
   const offered = Object.values(game.content.cards).filter((c) => c.rarity !== "special" && PAGES.has(`c:${c.id}`)).map((c) => `c:${c.id}`);
   expect(pagesIn(drawn(Cards, ALL)).sort()).toEqual(offered.sort());
   expect(pagesIn(drawn(Keepsakes, ALL)).sort()).toEqual(Object.keys(game.content.relics).map((id) => `r:${id}`).sort());
+  expect(pagesIn(drawn(Unknowns, {}))).toEqual(UNKNOWNS.map((u) => `u:${u.id}`));
+  expect(UNKNOWNS.filter((u) => !PAGES.has(`u:${u.id}`))).toEqual([]);
 });
 
 it("says of each boss that a run meets one of those its act has, and of the last that every run ends with him", () => {
@@ -83,10 +88,15 @@ it("draws a page for every foe, with the health it has at that difficulty", () =
 
 const pageOf = (id: string, links: readonly string[] = []) => ({ id, kind: id.startsWith("c:") ? ("card" as const) : ("trophy" as const), title: id, text: "", links, questions: terms.questions?.[id] ?? [] });
 
-it("says on a hunter's page what helps against it, whole, and nothing of the kind on a kin's", () => {
+it("says on a foe's page what helps against it, whole, and nothing where no line is written", () => {
   const plain = (markup: string): string => markup.replace(/<[^>]+>/g, "").replaceAll("&#x27;", "'");
   const said = (id: string): string | undefined => /<section data-lore-helps="">.*?<\/section>/s.exec(drawn(FoePage, { id, hard: false }))?.[0];
   expect(FOES.filter((id) => (said(id) === undefined ? undefined : plain(said(id)!)) !== (helps[id] === undefined ? undefined : `What helps${helps[id]}`))).toEqual([]);
+});
+
+it("leads from a stop of the map, its kind in the key and her health to a page the wiki has", () => {
+  const titles = [...Object.values(KINDS).flatMap(({ word }) => [word, `${word}: 15 catch and a card`]), "Health 60 of 80", "Maren"];
+  expect(titles.filter((title) => !PAGES.has(client.wiki!.thingPage!(title) ?? ""))).toEqual([]);
 });
 
 it("shows a card beside what practice makes of it, and a source, which nobody practises, alone", () => {

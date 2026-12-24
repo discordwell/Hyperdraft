@@ -10,6 +10,7 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../packages/shell/src/stage/resolution.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
+import { ARM } from "../content/keys.ts";
 import { spent } from "../skin/cephalopods.ts";
 import { depthOf } from "../skin/places.ts";
 import { coast, svg } from "../skin/sea.ts";
@@ -34,6 +35,8 @@ import { FIG } from "./shape.tsx";
 const EVERY = { sea: 90, breath: 30 } as const;
 /** How long each of her own is on its way out of the water, s. */
 const GOES = 0.7;
+/** And an arm of hers on its way back to her. */
+const BACK = 0.85;
 /** How long what was painted in the hunt's water is seen yet, ms: the sand he threw up, his bubbles, the places in it. */
 const PAINT_MS = 260;
 /** How much of its light the one that was beaten loses, and in how many seconds: it is none of those who can be taken. */
@@ -49,6 +52,13 @@ function away(f: Figure, t: number, to: number): Figure | null {
   const k = t / GOES, way = to === 0 ? -1 : 1, was = 1 - clamp(k * 5), { strike, coil, recoil } = f.motion;
   if (k >= 1) return null;
   return { ...f, x: f.x + way * k * k * (Math.abs(to - f.x) + 260), y: f.y - 30 * k * (1 - k), f: lerp(f.f, way, clamp(k * 6)), rot: f.rot * (1 - k), motion: { ...f.motion, t: f.motion.t + 2.4 * t, strike: strike * was, coil: coil * was, recoil: recoil * was } };
+}
+
+/** An arm of hers that stood by her to the end, `t` seconds after: it swims to where it was, and is small as it gets there. Null once she has it. */
+function homeToHer(f: Figure, t: number, to: Pt): Figure | null {
+  const k = t / BACK, e = k * k * (3 - 2 * k);
+  if (k >= 1) return null;
+  return { ...f, x: lerp(f.x, to.x, e), y: lerp(f.y, to.y, e) - 46 * Math.sin(Math.PI * k), h: f.h * lerp(1, 0.7, e), rot: lerp(f.rot, 0.5, e), motion: { ...f.motion, t: f.motion.t + 2 * t } };
 }
 
 /** What is pointed at on the page, in the water's units, for her to hold an arm out to: kept outside the page, which is not drawn anew for it. */
@@ -159,9 +169,9 @@ export function Stilled(props: StilledProps) {
       const lost = lostNow(p.m);
       const lain = beaten === null ? null : lying(beaten, calm ? Infinity : (had?.clock ?? Infinity) + t / pace);
       animals.draw([
-        ...(calm ? [] : own.flatMap((f) => away(f, t / pace, 0) ?? [])),
+        ...(calm ? [] : own.flatMap((f) => (f.art === ARM.key ? homeToHer(f, t / pace, { x: her.x - 0.42 * size.w, y: her.y + 0.12 * size.h }) : away(f, t / pace, 0)) ?? [])),
         ...(calm ? [] : (had?.kin ?? []).flatMap((f) => away(f, t / pace, u.W) ?? [])),
-        { id: FIG.hero, art: "maren", x: her.x, y: her.y, h: size.h, rot: her.rot, f: 1, roll: 0, light: 1, pale: 0, motion: { t: calm ? 0 : beat, breath: calm ? 0 : Math.sin(beat * 1.74), strike: 0.2 * arm.out, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0, look: [gaze.x, gaze.y], shut: 0, eight: spent(lost), inks: clamp(ink.up) } },
+        { id: FIG.hero, art: "maren", x: her.x, y: her.y, h: size.h, rot: her.rot, f: 1, roll: 0, light: 1, pale: 0, motion: { t: calm ? 0 : beat, breath: calm ? 0 : Math.sin(beat * 1.74), strike: 0.2 * arm.out, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0, look: [gaze.x, gaze.y], shut: 0, eight: spent(lost), inks: clamp(ink.up), given: calm ? 0 : (was?.motion.given ?? 0) * (1 - clamp((t / pace - 0.8 * BACK) / (0.4 * BACK))) } },
         ...(lain === null ? [] : [{ ...lain.figure, light: lain.figure.light * (1 - SHADE.by * (calm ? 1 : clamp(t / pace / SHADE.secs))) }]),
         ...(calm ? [] : (had?.held ?? []).flatMap((f) => away(f, t / pace, 0) ?? [])),
       ], p.u);

@@ -56,6 +56,11 @@ export function read(): readonly Read[] {
   return readLit(document.getElementById("app")!, "phone", cards).map((t) => ({ to: t.to, kind: t.kind, who: t.who ?? null, parts: t.parts.length, wears: t.wears }));
 }
 
+/** A foe whose plate holds its health and a sign with a number of its own. */
+export function putUpSign(): void {
+  document.body.innerHTML = `<style>body { margin: 0 } #app { position: relative; width: 750px; height: 340px } #app > * { position: absolute } i, b { display: inline-block; width: 60px }</style><div id="app" data-region="app">${foe("e2", [100, 100, 90, 80], [80, 204, 136, 40], '<i>35/35</i><b data-tip="Strength" data-thing="t:strength" data-status-of="e2">+3</b>')}</div>`;
+}
+
 /** A map in the same place: two stops of one kind close under each other, the lower one with the mark on its corner that says the same. */
 export function putUpMap(): void {
   const stop = (id: string, y: number, in_ = ""): string => `<button data-stop="${id}" data-tip="Fight" data-thing="s:fight" ${at([300, y, 48, 48])}>${in_}</button>`;

@@ -3,22 +3,33 @@
 // hidden came to light (a card drawn, a pile shuffled, a foe that arrived): what is done after such a place is weighed from
 // that place, so that nothing is judged by what the player could not know yet.
 
-import type { Game, GameState } from "../../core/src/index.ts";
+import type { CardView, Game, GameState } from "../../core/src/index.ts";
 import { gameForRun } from "../../core/src/index.ts";
-import type { ActionKey, Engine, GameShape, StateOf } from "../../shell/src/engine.ts";
+import type { ActionKey, Did, Engine, GameShape, ObsOf, StateOf } from "../../shell/src/engine.ts";
 import type { FightKept } from "../../shell/src/lookback/kept.ts";
 import { statesOf } from "../../shell/src/lookback/kept.ts";
+import type { Shown } from "../../shell/src/lookback/talk.ts";
 import type { ChanceMark } from "../../sim/src/model.ts";
 import { chanceMark, metChance, publicModel, simIn } from "../../sim/src/model.ts";
 
 /**
- * A game as it is looked back on: the page's engine, and the pack its rules are. `plain`: for a game whose turn is laid out
- * and then worked as one, the keys that lay it out as it was worked, and the key that worked it, from the state that key was
- * taken on; null for any other key. What was laid, lifted and laid elsewhere before is then no step of the turn.
+ * A game as it is looked back on: the page's engine, and the pack its rules are. A game whose keys are no steps of a turn
+ * (a plan set a part at a time, an end of the turn whose key names all of it) gives an engine of its own for this, in
+ * which each thing done is a key and one of them can be left out or changed. `page` then turns the fight the page kept
+ * into that engine's, and what "Show me" is to play into the page's again. `full`: the player looks as far ahead on a slow
+ * device as on a quick one, for a game it plays too badly with less. `card`: a card's name, for a page that writes it otherwise
+ * than core's `cardLabel`. `together`: what is said of several steps in a row, of which `each` is told by itself, where some of
+ * them are said as one ("sent three ghosts to guard"). `plain`: for a game whose turn is laid out and then worked as one, the
+ * keys that lay it out as it was worked, and the key that worked it, from the state that key was taken on; null for any other
+ * key. What was laid, lifted and laid elsewhere before is then no step of the turn.
  */
 export type Rules<G extends GameShape> = {
-  readonly engine: Engine<G>;
+  readonly engine: Pick<Engine<G>, "did" | "legal" | "name" | "observe" | "pack" | "step">;
   readonly game: Game;
+  readonly page?: { readonly from: (fight: FightKept) => FightKept<G>; readonly to: (fight: FightKept, shown: Shown) => Shown };
+  readonly full?: true;
+  readonly card?: (card: CardView) => string;
+  readonly together?: (steps: readonly { readonly key: ActionKey; readonly on: ObsOf<G> }[], each: readonly Did[]) => readonly Did[];
   readonly plain?: (on: StateOf<G>, key: ActionKey) => readonly ActionKey[] | null;
 };
 

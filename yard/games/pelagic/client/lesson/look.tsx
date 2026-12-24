@@ -2,10 +2,8 @@
 // lesson/lesson.tsx) and this file dresses: the move, shown in the water, and the way from one water to the next.
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { DesignBox, GameShape, Rect } from "../../../../packages/shell/src/game.ts";
+import type { DesignBox, Rect } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
-import type { Store } from "../../../../packages/shell/src/app/store.ts";
-import { goingOn } from "../../../../packages/shell/src/app/going-on.ts";
 import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import type { Said } from "../../../../packages/shell/src/lesson/lead.ts";
 import { told } from "../../../../packages/shell/src/lesson/lead.ts";
@@ -28,20 +26,40 @@ type At = { readonly x: number; readonly y: number };
 /** What the water on the page is like, by its picture's name; "" where the page shows none. */
 const seaOf = (o: Model["obs"]): string => (o === null || encounterOf(o) === null ? "" : backdropOf(o, encounterOf(o)!.enemies));
 
+/** The box in the run bar's place, which is empty while it stands: a sentence on paper, and at the page's corners how far it is and what can be pressed. */
+const bar = (phone: boolean): string => `
+[data-region="lesson"] { inset: 0 0 auto; transform: none; width: auto; max-width: none; display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 12px; padding: ${phone ? "4px 6px" : "8px 14px"}; background: none; border: none; box-shadow: none; pointer-events: none; }
+[data-region="lesson"] small { color: var(--paper); font-size: ${phone ? PHONE.text : 18}px; }
+[data-region="lesson"] p { grid-column: 2; padding: ${phone ? "5px 14px 6px" : "9px 26px 11px"}; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: ${phone ? 17 : 27}px; line-height: 1.15; }
+[data-region="lesson"] > span:last-child { grid-column: 3; justify-self: end; }
+[data-region="lesson"] button { min-height: ${PHONE.tap}px; font-size: ${phone ? 15 : 18}px; pointer-events: auto; }`;
+
 /**
- * The sentence stands in the run bar's place, which is empty in the lesson, with SKIP and how far she is at the page's
- * corners, the same through all of it. What this turn has no use for is off the page: MATH, the piles and the hand's limit.
+ * A turn of a lost run shown again ("Show me", packages/shell/src/lookback/show.ts), which the shell says in the lesson's
+ * box: what it is called, its longer sentence, and its buttons, for this goes on only when she says so. MATH's place is
+ * the box's, and nothing is taken back in it.
+ */
+export function ShownLook(props: { readonly phone: boolean }) {
+  const { phone } = props;
+  return (
+    <style>{`${bar(phone)}
+[data-region="lesson"] { grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); align-items: start; }
+[data-region="lesson"] > span:first-child { flex-direction: column; gap: 2px; color: var(--paper); text-shadow: 0 0 4px var(--ink), 0 0 4px var(--ink); }
+[data-region="lesson"] b { font-size: ${phone ? 15 : 24}px; line-height: 1.1; }
+[data-region="lesson"] p { max-width: ${phone ? 470 : 860}px; border-radius: ${phone ? 18 : 28}px; font-size: ${phone ? 15 : 24}px; text-align: center; }
+:is([data-control="math"], [data-region="fight"] [data-control="undo"]) { visibility: hidden; }`}</style>
+  );
+}
+
+/**
+ * The lesson's own: SKIP and how far she is are the same through all of it. What this turn has no use for is off the page:
+ * MATH, the piles and the hand's limit.
  * Nor is a refusal given a reason before ink is taught: a source let go on Maren was told "She has inked this turn", to
  * somebody who had never heard of ink. It goes home, and the bubbles show its way.
  */
-const css = (phone: number | null, over: string, still: boolean, leaves: boolean): string => `
-[data-region="lesson"] { inset: 0 0 auto; transform: none; width: auto; max-width: none; display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 12px; padding: ${phone ? "4px 6px" : "8px 14px"}; background: none; border: none; box-shadow: none; pointer-events: none; }
+const css = (phone: number | null, over: string, still: boolean, leaves: boolean): string => `${bar(phone !== null)}
 [data-region="lesson"] b, [data-region="lesson"] button:not([data-is="skip"]) { display: none; }
-[data-region="lesson"] small { color: var(--paper); font-size: ${phone ? PHONE.text : 18}px; }
-[data-region="lesson"] p { grid-column: 2; padding: ${phone ? "5px 14px 6px" : "9px 26px 11px"}; border: 2.5px solid var(--ink); border-radius: 999px; background: var(--paper); font-size: ${phone ? 17 : 27}px; line-height: 1.15; }
 ${phone === null ? "" : `[data-region="lesson"][data-low] p { grid-column: auto; position: absolute; top: ${phone - 7}px; left: 226px; right: 196px; width: fit-content; margin: 0 auto; translate: 0 -100%; border-radius: 22px; text-wrap: balance; text-align: center; }`}
-[data-region="lesson"] > span:last-child { grid-column: 3; justify-self: end; }
-[data-region="lesson"] button { min-height: ${PHONE.tap}px; font-size: ${phone ? 15 : 18}px; pointer-events: auto; }
 body:has([data-region="lesson-look"][data-plays]) [data-region="lesson"] p, [data-region="lesson"] p:empty { display: none; }
 body:has([data-region="lesson"]) :is([data-control="math"], [data-region="piles"] > *) { visibility: hidden; }
 ${over === "Ink" ? "" : '[data-region="refused"] { visibility: hidden; }'}
@@ -64,12 +82,6 @@ const TAKES = ({ take, to }: Move): string => (take === "card" ? `[data-hand-car
 const TO: Readonly<Record<Move["to"], string>> = { strike: '[data-drop="place:s"]', guard: '[data-drop^="place:g"]', food: '[data-drop="place:e"]', water: '[data-region="water"]', maren: '[data-region="ink"] > span' };
 const ENDS = '[data-control="end-turn"]';
 const COLOURS = `[data-control^="${DROP.pearl("glow").replace("glow", "")}"]`;
-
-/** Asked for on the title with no run under way, the lesson leads to the page where one begins: a stranger stood at the title again "without a word" (2026-12-23). */
-export const leadsOn = (store: Store<GameShape>): (() => void) => store.subscribe(() => {
-  const { screen, save } = store.getSnapshot().shell;
-  if (screen === "title" && goingOn(save) === null) store.send({ kind: "newRunPage" });
-});
 
 /** How long what came of a turn is looked at before it goes on: to the next water, on in the same one, or back after a wrong move. */
 const SEEN_MS = { on: 250, stays: 120, wrong: 100 };
@@ -140,7 +152,6 @@ export function LessonLook(props: { readonly m: Model; readonly box: DesignBox; 
     dives();
     live.anew();
   }, []);
-  useEffect(() => leadsOn(store), [store]);
   const [at, setAt] = useState<{ readonly take: Rect | null; readonly to: Rect } | null>(null);
   const now = m.obs === null ? null : lesson.at(m.obs);
   const step = waters()[said.at]!;
@@ -163,12 +174,14 @@ export function LessonLook(props: { readonly m: Model; readonly box: DesignBox; 
     return () => clearInterval(t);
   }, [take, to, said, holds]);
   const phone = box.form === "phone";
+  // Her arm comes to meet a card held over her: a ring where the arm was would point beside it.
+  const met = card !== null && card.now.over === DROP.maren;
   const wide = phone ? 3 : 4;
   return (
     <>
       <style>{css(phone ? box.size.h : null, said.over, still, said.good === true && waters()[said.at + 1]?.goesOn !== true)}</style>
       <svg data-region="lesson-look" data-plays={plays ? "" : undefined} aria-hidden="true" width={box.size.w} height={box.size.h} style={{ position: "absolute", inset: 0, zIndex: 12, pointerEvents: "none", overflow: "visible" }}>
-        {at !== null && (
+        {at !== null && !met && (
           <>
             {!holds && at.take !== null && trail(at.take, at.to, phone ? 20 : 34).map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={phone ? 4 : 7} style={{ fill: "var(--paper)", stroke: "var(--ink)", strokeWidth: phone ? 1.5 : 2, ...(still ? {} : { animation: `pg-lesson-goes 1.8s ${i * 70}ms ease-in-out infinite backwards` }) }} />)}
             <g style={{ ["--breath" as never]: 1 + (phone ? 8 : 14) / Math.max(at.to.w, at.to.h), ...(still ? {} : { animation: "pg-lesson-breathes 1.6s ease-in-out infinite" }) }}>

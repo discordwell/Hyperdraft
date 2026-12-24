@@ -75,9 +75,11 @@ export function beatStart(def: CaseDef, beat: number): StepKey {
 export function waveMark(def: CaseDef, beat: number, wave: number): Mark | null {
   const w = def.waves[wave];
   if (w === undefined) return null;
-  if (w.waits !== undefined) return w.waits;
-  if (w.via === undefined) return null;
-  return placeAt(def, beat).ways.find((x) => x.id === w.via)?.at ?? null;
+  const way = placeAt(def, beat).ways.find((x) => x.id === w.via)?.at ?? null;
+  if (w.waits === undefined) return way;
+  // Who waits by a way comes in by it as it says.
+  const comes = way === null || typeof way === "number" ? undefined : way.comes;
+  return comes === undefined || typeof w.waits === "number" ? w.waits : { ...w.waits, comes };
 }
 
 /** One figure of a wave still to come, drawn where it waits (rule 184): its wave, its slot in the wave, and a fixed cast name (rule 146; one rolled from the cases closed is chosen as it comes in). */
