@@ -336,22 +336,26 @@ export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
 /** The cards foes who still stand have taken of her next draw (their word `lift`). */
 export const liftedFrom = (es: EncSim, s: LineState): number => s.lifted.filter((by) => es.enc.enemies.some((e) => (e.uid as number) === by && e.hp > 0)).length;
 
-/** The energy every turn of hers has over the game's own: Loose Trucks'. */
-export const energyOver = (es: EncSim): number => (holds(es, "loose_trucks") ? lineTuning(es.game).parts.looseEnergy : 0);
+const looseEnergy = (es: EncSim): number => (holds(es, "loose_trucks") ? lineTuning(es.game).parts.looseEnergy : 0);
+const paidEnergy = (es: EncSim, s: LineState): number => (s.sponsored ? lineTuning(es.game).parts.stickerEnergy : 0);
+/**
+ * The energy every turn of hers has over the game's own: Loose Trucks', Pay to Play's in the fight it is paid for, and Frenzy's, which
+ * the debt gives (debt/fight.ts `debtAfterDraw`). What a wipe-out takes of the next turn is told against it. Regression (2026-12-24,
+ * somebody new): with Frenzy the energy she lost by a fall was nowhere on the page, since she began with the 3 every other board has.
+ */
+export const energyOver = (es: EncSim, s: LineState): number => looseEnergy(es) + paidEnergy(es, s) + (blessingWorks(es, "frenzy") ? blessingSize(es, "frenzy", "energy", 0) : 0);
 
 /** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy on a fight's first turn and after a ride, Pay to Play's and Loose Trucks' every turn. */
 export function lineAfterDraw(es: EncSim, s: LineState): void {
   spotDrawn(es, s);
   let delta = 0;
-  const t = lineTuning(es.game);
   if (s.wipedOut) {
     delta -= Math.min(es.enc.player.energy, lineTuning(es.game).wipeOut.energy);
     s.wipedOut = false;
   }
   if ((s.rode || es.enc.turn === 1) && blessingWorks(es, "afterglow")) delta += blessingSize(es, "afterglow", "energy", 1);
-  if (s.sponsored) delta += t.parts.stickerEnergy;
-  const over = energyOver(es);
-  delta += over;
+  const over = looseEnergy(es);
+  delta += paidEnergy(es, s) + over;
   partDid(es, "loose_trucks", over);
   delta = Math.max(-es.enc.player.energy, delta + s.next.energy);
   s.next.energy = 0;

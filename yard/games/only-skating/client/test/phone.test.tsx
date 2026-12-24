@@ -22,12 +22,12 @@ import { FORMS, boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { LIMITS, PHONE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
-import { FIGHT_KEYS, FOES, STARTER } from "../../content/keys.ts";
+import { FIGHT_KEYS, FOES, STARTER, fight } from "../../content/keys.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { placeAt, placeLeast, placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
-import { edit } from "../../test/helpers/fight.ts";
+import { edit, fightOf } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight } from "../../test/helpers/spots.ts";
 import { landOut, landWide } from "../land.tsx";
 import { thingAt } from "../spot-board.tsx";
@@ -150,6 +150,15 @@ describe("the fight's layout on a phone", () => {
           const xs = phoneLayoutOf(phoneBox(w, h), foes, "gate").foes.map((f) => [f.uid, f.feet.x] as const).sort((a, b) => a[1] - b[1]);
           expect(xs.map(([uid]) => uid), `${men} men, ${owed.length} owed, ${w}x${h}`).toEqual(foes.map((f) => f.uid));
         }
+  });
+
+  // Regression (2026-12-24): the lesson's captain, first in his row, stood last on a phone, so what was left of the landing on him ran on to a man at the other end.
+  it("stands whoever is after the lead in the row past him on the stage: the lesson's captain, at every size", () => {
+    const foes = ["knight_captain", "trooper", "trooper"].map((enemy, i) => ({ uid: i + 1, enemy }));
+    for (const [w, h] of SIZES) {
+      const xs = phoneLayoutOf(phoneBox(w, h), foes, "holy-ground").foes.map((f) => [f.uid, f.feet.x] as const).sort((a, b) => a[1] - b[1]);
+      expect(xs.map(([uid]) => uid), `${w}x${h}`).toEqual(foes.map((f) => f.uid));
+    }
   });
 
   // Regression (2026-12-24): the right one stood before the left one on a phone, and their plank was a splinter between them.
@@ -651,6 +660,16 @@ describe("what LAND and RIDE ON say on a phone", () => {
     }
     expect(things).toBeGreaterThan(0);
   }, 120_000);
+});
+
+// Regression (2026-12-24, a player with Frenzy): her wheel had a piece for each of three, and the fourth she had lost to a fall was missing nowhere.
+it("has a piece of the wheel for all the energy her turns begin with, what a debt gives her too, and one she lost is missing", () => {
+  const pieces = (energy: number): readonly [number, number] => {
+    const s = edit(game, fightOf(game, fight("a1-example"), STARTER, { debt: (r) => ({ ...r, blessings: [{ id: "frenzy", god: "spin", act: 1, debt: 1 }], letGo: [1], nextId: 2 }) }), (es) => void (es.enc.player.energy = energy));
+    const wheel = /<span[^>]* data-energy="".*?<\/svg>/s.exec(phoneMarkup(s, [844, 390], null).html)![0];
+    return [wheel.split('data-tyre="has"').length - 1, wheel.split('stroke="#2a3038"').length - 1];
+  };
+  expect([pieces(4), pieces(3)]).toEqual([[4, 0], [3, 1]]);
 });
 
 describe("a hand card on a phone", () => {
