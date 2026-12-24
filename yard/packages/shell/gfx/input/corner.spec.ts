@@ -42,6 +42,8 @@ async function load(page: Page, save: unknown) {
 async function withMap(page: Page, only: RegExp) {
   for (const [, f] of await pages(page, only)) {
     await load(page, f.save);
+    // A page under a scene of its own says the scene is over it, whatever is called up.
+    if ((await over(page)) !== null) continue;
     if ((await sign(page, "map").count()) > 0 && (await sign(page, "map").getAttribute("aria-pressed")) === null) return;
   }
   test.skip(true, "the game has no such page under the shell's corner with a map to call up");
