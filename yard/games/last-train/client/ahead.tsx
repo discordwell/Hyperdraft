@@ -12,6 +12,8 @@ import { Fragment, useLayoutEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { EnemyId } from "../../../packages/core/src/index.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
+import type { InputKind } from "../../../packages/shell/src/app/input.ts";
+import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { ActionKey, IntentChip, PlateModel, Point, Rect, Settings } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -37,6 +39,7 @@ import type { FightObs, Lay, LtObs, Model, Pull, PullPrice, TrainLayout, TurnAhe
 import type { Badge, Half } from "./table.tsx";
 import { pageObs } from "./shape.tsx";
 import { lineGives } from "./gives.ts";
+import { MOVE_IT } from "./phone/words.tsx";
 import { cardSides } from "./sides.ts";
 import { often } from "./words.tsx";
 
@@ -658,8 +661,8 @@ export function CowsMark(props: { readonly n: number; readonly herd: number }) {
 
 /** A carriage that can be moved now: it activates as it is, or only stands somewhere else. */
 export type Moves = "activates" | "stands";
-/** What that mark says. */
-export const movesSaid = (moves: Moves): { readonly title: string; readonly line: string } => ({ title: "Move", line: `You can drag this carriage to another place${moves === "activates" ? ", and it activates" : ""}.` });
+/** What that mark says, for the hand that plays. */
+export const movesSaid = (moves: Moves, kind: InputKind): { readonly title: string; readonly line: string } => ({ title: "Move", line: `${kind === "touch" ? MOVE_IT.touch : MOVE_IT.mouse}${moves === "activates" ? ", and it activates" : ""}.` });
 /**
  * The mark on a carriage that can be moved now, on the corner of its card: the arrows its card has in the hand, with the
  * burst of an activation where moving it brings one. Regression (a stranger's look, 2026-12-24): a Moove Over just played
@@ -668,7 +671,7 @@ export const movesSaid = (moves: Moves): { readonly title: string; readonly line
  */
 export function MoveMark(props: { readonly moves: Moves; readonly under: boolean }) {
   const look = MARK[useForm()];
-  const said = movesSaid(props.moves);
+  const said = movesSaid(props.moves, useInputKind());
   const tip = useTip(said, { focusable: false, page: "t:move" });
   return (
     <span {...tip} data-can-move={props.moves} role="img" aria-label={`${said.title}. ${said.line}`} style={{ position: "absolute", right: -8, top: props.under ? 14 : -9, display: "inline-flex", alignItems: "center", gap: 2, height: look.h, boxSizing: "border-box", padding: "0 3px", borderRadius: 4, background: "var(--plate)", color: "var(--on-plate)", border: "1.5px solid var(--game-ring)", lineHeight: 1, zIndex: 1 }}>

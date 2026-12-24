@@ -142,6 +142,8 @@ describe("what holds for this turn", () => {
     expect(couples(START, headbutt)).toBe("hit 2");
     const milked = step(START, `play:${cardOf(START, "milk_it")}`).state;
     expect([couples(milked, headbutt), couples(milked, buckshot).split(", ")[0]]).toEqual(["play-line, hit 2", "play-line"]);
+    // Go Down Swinging has the same sign of its own for what it answers to: both stand.
+    expect(couples(milked, cardOf(START, "go_down_swinging"))).toBe("play-line, play-line");
     const laid = step(milked, layKey({ card: buckshot, flatcar: 5 })).state;
     expect(couples(laid, headbutt)).toBe("hit 2");
     expect(couples(step(laid, liftKey(buckshot)).state, headbutt)).toBe("play-line, hit 2");

@@ -503,12 +503,12 @@ function Rests(props: { readonly onRest: (on: boolean) => void; readonly comes?:
 /** What the train says of a carriage's fire (mechanics/train/words.ts `aflame`), on a line of its own after what the card does. */
 const apart = (does: string): string => does.replace(/ (?=Alight: )/, "\n");
 /** What a coupled carriage says: its card's name, what it does, and each thing it bears on a line of its own. */
-function coupledWords(p: { readonly flatcar: number; readonly card: TrainCard; readonly boarder: string | null; readonly work: string; readonly held: HeldBack | null; readonly moves: Moves | null }): TipWords {
+function coupledWords(p: { readonly flatcar: number; readonly card: TrainCard; readonly boarder: string | null; readonly work: string; readonly held: HeldBack | null; readonly moves: Moves | null; readonly kind: InputKind }): TipWords {
   const { flatcar, card } = p;
   const on = p.boarder === null ? "" : `\n${p.boarder} stands on it: a hit on this carriage that gets past your Block destroys it.`;
   const cows = card.herd === 0 ? "" : `\n${cowsSaid(card.cows, card.herd).title}: ${card.herd} more on each damage and Block number.`;
   const then = p.held?.when === "then" ? `\n${HELD_SIGN[p.held.by].then}` : "";
-  return { title: card.name, line: `${card.line === "" ? `Coupled on carriage ${flatcar}.` : apart(card.line)}${cows}${on}${then}${p.moves === null ? "" : `\n${movesSaid(p.moves).line}`}${p.work}` };
+  return { title: card.name, line: `${card.line === "" ? `Coupled on carriage ${flatcar}.` : apart(card.line)}${cows}${on}${then}${p.moves === null ? "" : `\n${movesSaid(p.moves, p.kind).line}`}${p.work}` };
 }
 
 /**
@@ -1106,7 +1106,7 @@ export function Fight(props: Props) {
     cars.flatMap((f) =>
       f.coupled === null
         ? []
-        : [[f.flatcar, coupledWords({ flatcar: f.flatcar, card: f.coupled, boarder: boarders.get(f.flatcar) ?? null, held: f.marked === null ? heldBy(f) : null, work: worksAt(f.flatcar, f.coupled.uid), moves: movesNow(f.coupled.uid) })] as const],
+        : [[f.flatcar, coupledWords({ flatcar: f.flatcar, card: f.coupled, boarder: boarders.get(f.flatcar) ?? null, held: f.marked === null ? heldBy(f) : null, work: worksAt(f.flatcar, f.coupled.uid), moves: movesNow(f.coupled.uid), kind })] as const],
     ),
   );
   // On a desk, what the lever's words would stand over: the hand and UNDO. Regression (played, 2026-12-22): END TURN's
