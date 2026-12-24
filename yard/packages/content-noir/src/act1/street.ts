@@ -72,7 +72,7 @@ export const shellGame: CaseDef = {
   beats: inOrder(
     // In the room: Augie watches the shells on the crate until he sees the pea palmed, and the shell man bolts (screen
     // A4, 2026-12-05: `look`, standing and watching, art top-up 3).
-    step("watch_the_shells", "Watch the shells", [symbols(3, "lens", "key")], { at: 0.36, pose: "look", onFill: [fleeCast(E.pickpocket, SHELL_MAN)] }),
+    step("watch_the_shells", "Watch the shells", [symbols(3, "lens", "key")], { at: 0.36, pose: "look", subject: { thing: "the crate they play on", at: 0.56 }, onFill: [fleeCast(E.pickpocket, SHELL_MAN)] }),
     // In the room: the muscle sits on the cash box, the crowd behind Augie, the beat cop looking on from the lamp post.
     step("the_crowds_money", "The crowd's money", [symbols(5, "lips", "key")], { at: 0.3, pose: "lips" }),
   ),
@@ -282,7 +282,7 @@ export const ragmansCart: CaseDef = {
   beats: inOrder(
     // In the room: Augie goes through the cart's heap for the widow's description while the picker hooks at him. The
     // heap stands over his head on the cart's bed: he stands and reads it (screen A4, 2026-12-05: `look`, art top-up 3).
-    step("which_cart", "Which cart", [symbols(5, "lens", "book")], { at: 0.28, pose: "look" }),
+    step("which_cart", "Which cart", [symbols(5, "lens", "book")], { at: 0.28, pose: "look", subject: { thing: "the rag cart", at: 0.38 } }),
     // In the room: the coat in his hands, Augie talks the picker out of it, or the picker is put down.
     step("the_good_coat", "The good coat", [defeat(E.ragpicker), symbols(2, "lips", "book")], { at: 0.34, pose: "lips" }),
   ),
@@ -323,7 +323,7 @@ export const jungleCoffee: CaseDef = {
     // 5, so that a deck cannot ask him and put the new man down before anybody has wanted his coffee.
     together(step("ask_tuesday_about_him", "Ask Tuesday about him", [symbols(5, "lips", "book")], { at: 0.16, pose: "lips", faces: "left", subject: { person: TUESDAY } })),
     // In the room: the camera turns round to the lean-tos, and Augie goes through the new man's bindle for the coffee.
-    { steps: [step("off_his_bindle", "Off his bindle", [defeat(NEW_MAN), symbols(5, "boot", "lens")], { at: 0.24, pose: "lens" })], place: { ...morningJungle, mirror: true }, people: [] },
+    { steps: [step("off_his_bindle", "Off his bindle", [defeat(NEW_MAN), symbols(5, "boot", "lens")], { at: 0.24, pose: "lens", subject: { thing: "the bundle on the post", at: { x: 0.255, lift: 0.1 } } })], place: { ...morningJungle, mirror: true }, people: [] },
   ],
   optional: { key: stepKey("share_the_coffee"), name: "Share the coffee", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 4 }] },
   rival: null, onClose: [], followUps: [],
@@ -358,7 +358,7 @@ export const trolleyDips: CaseDef = {
   beats: inOrder(
     // In the room: Augie watches the two of them work the car, the jostler and the lifter (screen A4, 2026-12-05:
     // `look`, standing and watching, art top-up 3).
-    step("spot_the_dips", "Spot the dips", [symbols(3, "lens", "lips")], { at: 0.24, pose: "look" }),
+    step("spot_the_dips", "Spot the dips", [symbols(3, "lens", "lips")], { at: 0.24, pose: "look", subject: { thing: "the trolley's windows", at: { x: 0.34, lift: 0.08 } } }),
     // In the room: Augie goes into the lifter's coat for the wallets before the trolley stops.
     step("before_the_next_stop", "Before the next stop", [symbols(5, "key", "book")], { at: 0.3, pose: "key" }),
   ),

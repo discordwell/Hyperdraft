@@ -12,11 +12,12 @@ import type { Kind } from "../mechanics/types.ts";
 /**
  * What takes of her beside the blows of their turn, or gives her something back: they close in, she falls off, a Grip keeps
  * her on, what Dead Hang held comes down, the place's price, a hit back at once by the place or by the man she lands on, what
- * a card or a part of hers asks, health she gets back, Block that only comes with the end itself, and Block it costs her first.
+ * a card or a part of hers asks, health she gets back, Block that only comes with the end itself, and Block it costs her first;
+ * and the energy her next turn begins with, where that is less than she has every turn.
  */
-export type PartWhy = "closes" | "falls" | "grip" | "hangs" | "place" | "strikes" | "asks" | "mends" | "block" | "bares";
-/** `n` of it, before her Block. `through`: her Block does not stop it. `energy`: what falling off takes of her next turn besides. `name` and `art`: the card or the part of hers that asks; `god`: its god's sign stands for a gift, as on the kerb; `fixed`: a fixed card, whose picture bears its +; `foe`: one of theirs who has his price. */
-export type BillPart = { readonly why: PartWhy; readonly n: number; readonly through?: true; readonly energy?: number; readonly name?: string; readonly art?: string; readonly god?: Kind; readonly fixed?: true; readonly foe?: true };
+export type PartWhy = "closes" | "falls" | "grip" | "hangs" | "place" | "strikes" | "asks" | "mends" | "block" | "bares" | "energy";
+/** `n` of it, before her Block. `through`: her Block does not stop it. `usual`: of energy, what every turn begins with. `name` and `art`: the card or the part of hers that asks; `god`: its god's sign stands for a gift, as on the kerb; `fixed`: a fixed card, whose picture bears its +; `foe`: one of theirs who has his price. */
+export type BillPart = { readonly why: PartWhy; readonly n: number; readonly through?: true; readonly usual?: number; readonly name?: string; readonly art?: string; readonly god?: Kind; readonly fixed?: true; readonly foe?: true };
 /** One foe's blows of the turn together, null where his move is hidden. */
 export type Blow = { readonly uid: number; readonly n: number | null };
 export type Bill = { readonly blows: readonly Blow[]; readonly parts: readonly BillPart[] };
@@ -26,8 +27,11 @@ export const GIVES: ReadonlySet<PartWhy> = new Set(["grip", "mends", "block"]);
 /** Those that are Block, and no health. */
 const BLOCK: ReadonlySet<PartWhy> = new Set(["block", "bares"]);
 
+/** Neither health nor Block: no sum of a bill counts it. */
+const counts = (p: BillPart): boolean => p.why !== "energy";
+
 const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
-const of = (b: Bill, what: (p: BillPart) => boolean): number => sum(b.parts.filter(what).map((p) => p.n));
+const of = (b: Bill, what: (p: BillPart) => boolean): number => sum(b.parts.filter((p) => counts(p) && what(p)).map((p) => p.n));
 /** All that her Block meets. */
 export const metByBlock = (b: Bill): number => sum(b.blows.map((x) => x.n ?? 0)) + of(b, (p) => !GIVES.has(p.why) && !BLOCK.has(p.why) && p.through !== true);
 /** The Block that stands against it, of so much now. */
@@ -82,11 +86,11 @@ export class Counted {
 /** The same with the Grip a ride costs her in a wipe-out's place. */
 export const withGrip = (b: Bill, grip: number): Bill => (grip === 0 ? b : { ...b, parts: [...b.parts, { why: "grip", n: grip }] });
 
-/** The same with the energy her next turn is short of for falling off, though the fall takes no health. */
-export function withFall(b: Bill, energy: number): Bill {
-  if (energy === 0) return b;
-  return b.parts.some((p) => p.why === "falls") ? { ...b, parts: b.parts.map((p) => (p.why === "falls" ? { ...p, energy } : p)) } : { ...b, parts: [...b.parts, { why: "falls", n: 0, through: true, energy }] };
-}
+/** The same with a fall in it that takes no health. */
+export const withFall = (b: Bill, falls: boolean): Bill => (!falls || b.parts.some((p) => p.why === "falls") ? b : { ...b, parts: [...b.parts, { why: "falls", n: 0, through: true }] });
+
+/** The same with the energy her next turn begins with, whatever takes of it, where that is less than usual. */
+export const withEnergy = (b: Bill, begins: number, usual: number): Bill => (begins >= usual ? b : { ...b, parts: [...b.parts, { why: "energy", n: begins, usual, through: true }] });
 
 /** The blows of a plan's foes, by uid, in the order they act. */
 export const blowsOf = (actors: readonly { readonly uid: EnemyUid | null; readonly hits: number; readonly unknown: boolean; readonly justIn: boolean }[]): readonly Blow[] =>

@@ -181,7 +181,7 @@ export const lineCardOp: {
   apply: (es, s, ev, n, at) => {
     if (ev === "trick") return join(es, s, at.card, n, shareNow(es, s, at.card));
     if (ev === "land") return void landMidTurn(es, s, null);
-    if (ev === LAP.rides) return lapRides(es, s);
+    if (ev === LAP.rides) return lapRides(es, s, n);
     if (ev === LAP.ends) return lapEnds(es, s);
     if (ev === PLACE) return spotPlayed(es, s);
     if (ev === "fx" || ev === "fxNext") return firePlay(es, s, at.card, at.target, ev === "fx");
@@ -330,6 +330,9 @@ export function lineDraw(es: EncSim, s: LineState, chassis: number): number {
 /** The cards foes who still stand have taken of her next draw (their word `lift`). */
 export const liftedFrom = (es: EncSim, s: LineState): number => s.lifted.filter((by) => es.enc.enemies.some((e) => (e.uid as number) === by && e.hp > 0)).length;
 
+/** The energy every turn of hers has over the game's own: Loose Trucks'. */
+export const energyOver = (es: EncSim): number => (holds(es, "loose_trucks") ? lineTuning(es.game).parts.looseEnergy : 0);
+
 /** After the turn's draw: the energy a clause outside her turn owes it, a wipe-out's energy less (promise 8), Afterglow's energy on a fight's first turn and after a ride, Pay to Play's and Loose Trucks' every turn. */
 export function lineAfterDraw(es: EncSim, s: LineState): void {
   spotDrawn(es, s);
@@ -341,10 +344,9 @@ export function lineAfterDraw(es: EncSim, s: LineState): void {
   }
   if ((s.rode || es.enc.turn === 1) && blessingWorks(es, "afterglow")) delta += blessingSize(es, "afterglow", "energy", 1);
   if (s.sponsored) delta += t.parts.stickerEnergy;
-  if (holds(es, "loose_trucks")) {
-    delta += t.parts.looseEnergy;
-    partDid(es, "loose_trucks", t.parts.looseEnergy);
-  }
+  const over = energyOver(es);
+  delta += over;
+  partDid(es, "loose_trucks", over);
   delta = Math.max(-es.enc.player.energy, delta + s.next.energy);
   s.next.energy = 0;
   if (delta === 0) return;

@@ -23,15 +23,15 @@ import { encounterOf } from "../table.tsx";
 // Nothing is painted here: a beast without a picture is drawn as its outline, on a canvas.
 vi.mock(import("../stage/outline.ts"), async (real) => ({ ...(await real()), standIn: () => ({ canvas: { toDataURL: () => "outline" }, w: 1, h: 1 }) as never }));
 
-/** The Shell that stands on the page: what she has on, and what it says she wakes with. */
-function onPage(state: GameState): { readonly has: number; readonly wakes: number } {
+/** The Shell that stands on the page: what she has on, and what it says she wakes with. And so her limbs, the struck ones gone. */
+function onPage(state: GameState): { readonly has: number; readonly wakes: number; readonly limbs: number } {
   const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer }), at = boxFor({ w: 1728, h: 934 }, "desk", client.fillsWindow);
   store.loadFixture(state as never);
   if (!at.ok) throw new Error("no box");
   const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: at.box })));
-  const has = Number(/data-region="shell"[^>]*aria-label="Shell (\d+)/.exec(page)![1]), left = /data-wakes="(\d+)"/.exec(page);
+  const has = Number(/data-region="shell"[^>]*aria-label="Shell (\d+)/.exec(page)![1]), left = /data-wakes="(\d+)"/.exec(page), limbs = /data-limbs="(\d+)"(?: data-go="(\d+)")?/.exec(page)!;
   // Where nothing goes and nothing comes there is one number.
-  return { has, wakes: left === null ? has : Number(left[1]) };
+  return { has, wakes: left === null ? has : Number(left[1]), limbs: Number(limbs[1]) - Number(limbs[2] ?? 0) };
 }
 
 const press = (state: GameState, is: (key: string) => boolean): GameState => {
@@ -44,7 +44,7 @@ const press = (state: GameState, is: (key: string) => boolean): GameState => {
 };
 const ends = (key: string): boolean => key.startsWith("end"), shellOf = (state: GameState): number => (state.screen.screen === "encounter" ? state.screen.enc.player.block : -1);
 
-it.each(["a1_widow", "a1_wallfish", "a1_stag", "a2_men", "a2_queue", "a3_coursers"])("in %s, five turns on", (id) => {
+it.each(["a1_widow", "a1_hornet", "a1_wallfish", "a1_stag", "a2_men", "a2_queue", "a3_coursers"])("in %s, five turns on", (id) => {
   let state = newRun(game, { seed: seed(5), difficulty: "regular", relics: [], deck: Array.from({ length: 12 }, () => ({ card: "plate", upgraded: false })) } as never), less = 0;
   state.run.act = Number(id[1]) as typeof state.run.act;
   startEncounter({ game, state, log: createLog(false) }, { caseId: id as CaseId, soured: false, street: null });
@@ -54,8 +54,8 @@ it.each(["a1_widow", "a1_wallfish", "a1_stag", "a2_men", "a2_queue", "a3_courser
     // On one turn she puts a Plate on, on the next she climbs out first.
     if (turn === 3) state = press(state, (k) => k === MOULT_KEY);
     state = press(state, (k) => k.startsWith("play:"));
-    const { has, wakes } = onPage(state), o = client.engine.observe(state) as Tried, woken = o.wakes!()!, next = press(state, ends);
-    expect([has, wakes]).toEqual([shellOf(state), shellOf(next)]);
+    const { has, wakes, limbs } = onPage(state), o = client.engine.observe(state) as Tried, woken = o.wakes!()!, next = press(state, ends);
+    expect([has, wakes, limbs]).toEqual([shellOf(state), shellOf(next), viewOf(encounterOf(client.engine.observe(next))!)!.limbs]);
     // While End turn is pointed at she stands as she then does: all that is on her hard, and with that health and those limbs.
     const as = viewOf(woken.enc)!, is = viewOf(encounterOf(client.engine.observe(next))!)!;
     expect([as.shell, as.old, as.limbs, as.moult.might, woken.hp]).toEqual([is.shell, is.old, is.limbs, is.moult.might, next.run.hp]);

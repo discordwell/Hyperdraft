@@ -19,7 +19,7 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { GOES_WITH_IT, HOLD, STRUCK } from "./beats.tsx";
-import { FALL, HAULS_MS } from "./hung-at.ts";
+import { FALL, HAULS_MS, SAND_CART } from "./hung-at.ts";
 import { landingOn, placeTimes, playbackOf } from "./playback.ts";
 import { payMark } from "./place-marks.ts";
 import type { Priced, SeenPart } from "./costs.ts";
@@ -234,7 +234,7 @@ export function WayUp(props: { readonly landed: Landed | null; readonly obs: Ska
 }
 
 /** The things that take longer than a trick, ms: the bag goes with him who has it, the sand of the Deep Pool's cart is on her as his blow lands, and his collection goes back up on its chains. */
-const LASTS: Readonly<Record<string, number>> = { bag: GOES_WITH_IT, cart: 1900, [HAULS]: HAULS_MS };
+const LASTS: Readonly<Record<string, number>> = { bag: GOES_WITH_IT, cart: SAND_CART.ms, [HAULS]: HAULS_MS };
 
 /** What stands loose on a stair and rolls to its foot as she first comes down there; where the pram is the trick's own thing, the trick has it. */
 const LOOSE = "pram";
@@ -324,7 +324,7 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
       <>
         <div data-drop={DROP.thing} aria-hidden="true" style={{ position: "absolute", left: p.x - size.w / 2, top: p.y - size.h * 0.64, width: size.w, height: size.h, pointerEvents: "none" }} />
         {props.takes != null && <TakesRing place={DROP.thing} at={{ x: p.x, y: p.y + size.h * 0.2 }} wide={size.w} takes={props.takes} phone={props.phone === true} />}
-        <ThingMark end={end} on={props.line.thing.name} thing={rowOf(trick.key)?.thing ?? ""} at={p} look={{ size: props.phone === true ? "phone" : "wide", parts: true }} foeName={props.name} hp={props.hp} price={props.price} parts={props.parts} then={props.then?.end} taken={props.taken} onAsk={props.onAsk} />
+        <ThingMark end={end} on={props.line.thing.name} thing={rowOf(trick.key)?.thing ?? ""} at={p} look={{ size: props.phone === true ? "phone" : "wide", parts: 1 }} foeName={props.name} hp={props.hp} price={props.price} parts={props.parts} then={props.then?.end} taken={props.taken} onAsk={props.onAsk} />
       </>
     );
   }

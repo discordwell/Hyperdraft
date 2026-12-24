@@ -79,7 +79,7 @@ describe("who stands in the paintings", () => {
 
   it("shows every foe on its page in the wiki as it stands in the sea", () => {
     const { stills, key } = client.wiki!.foes!;
-    expect(Object.keys(game.content.enemies).filter((foe) => stills.of(key(foe)) === "none")).toEqual([]);
+    expect(Object.keys(game.content.enemies).filter((foe) => stills!.of(key(foe)) === "none")).toEqual([]);
   });
 
   it("shows every event in the wiki as the place it is met in, and every act's foes before its own sea", () => {

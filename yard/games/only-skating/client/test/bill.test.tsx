@@ -29,8 +29,8 @@ const PLAYS_ON = 0.72;
 /** A card is looked at in so many of its moments, one of each. */
 const LOOKS_AT = 3;
 
-/** What a part takes of her, as it is read: health back is hers, a Grip is no health, and a shield is Block. */
-const SIGN: { readonly [K in PartWhy]?: number } = { mends: -1, grip: 0, block: 0, bares: 0 };
+/** What a part takes of her, as it is read: health back is hers, a Grip and her next turn's energy are no health, and a shield is Block. */
+const SIGN: { readonly [K in PartWhy]?: number } = { mends: -1, grip: 0, block: 0, bares: 0, energy: 0 };
 /** What stands over a foe of what an end takes: beside a landing's number stands what riding makes of it. */
 const its = (b: Over, e: Pick<End, "kind">): Seen => (e.kind === "ride" ? (b.ride ?? b) : b);
 /** What the page's own numbers come to for one end, read as anybody reads them: all that shines is hers to lose, less her Block; what her Block holds whole lies pale, and then, as where nothing comes that Block stops, what shines is all of it. */
@@ -64,7 +64,7 @@ function missaid(turn: LineTurn, hp: number, block: number): readonly string[] {
   const hits = n(/^They hit you for (\d+)\.$/m), held = n(/^Your Block takes (?:all )?(\d+)\.$/m), over = [...c.blows.values()].reduce((sum, b) => sum + Number(its(b, e).n), 0);
   const parts = c.tail.reduce((sum, p) => sum + (SIGN[p.part.why] ?? 1) * Number(p.n), 0), is = e.after.takes - (e.gains ?? 0);
   return [
-    ...c.tail.filter((p) => !said.includes(partLine(p.part)) || (p.n !== 0 && !partLine(p.part).includes(String(p.n))) || (p.part.energy !== undefined && !partLine(p.part).includes(`${p.part.energy} energy`))).map((p) => `RIDE ON has ${p.part.why} ${p.n}, and its words don't: ${said.join(" ")}`),
+    ...c.tail.filter((p) => !said.includes(partLine(p.part)) || (p.n !== 0 && !partLine(p.part).includes(String(p.n)))).map((p) => `RIDE ON has ${p.part.why} ${p.n}, and its words don't: ${said.join(" ")}`),
     ...(hits === over ? [] : [`${over} stands over the foes, and the words say ${hits}`]),
     ...(hits + parts - held === is ? [] : [`it takes ${is}, and the words come to ${hits + parts - held}: ${said.join(" ")}`]),
   ];

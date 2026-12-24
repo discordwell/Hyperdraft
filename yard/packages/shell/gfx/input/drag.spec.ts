@@ -7,6 +7,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { ShellHooks } from "../../src/page.ts";
+import { holding } from "../holding.ts";
 
 type Win = { __yard: ShellHooks };
 
@@ -84,7 +85,8 @@ test("a card held through a resize keeps to the pointer, at the size of the card
   }
   const was = await page.evaluate(() => (window as unknown as Win).__yard.revision());
   const to = (await page.locator(drag!.to).first().boundingBox())!;
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+  const over = await holding(page, { x: to.x + to.width / 2, y: to.y + to.height / 2 });
+  await page.mouse.move(over.x, over.y, { steps: 8 });
   await page.mouse.up();
   await page.evaluate(() => (window as unknown as Win).__yard.settle());
   expect(await page.evaluate(() => (window as unknown as Win).__yard.revision()), "the drop lays the card").toBe(was + 1);
