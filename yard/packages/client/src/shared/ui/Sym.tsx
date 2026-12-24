@@ -190,27 +190,25 @@ const POURED =
   '<g transform="rotate(-126 15.4 7.4)"><path d="M13.5-1.6h3.8v4c2.2.9 3 2.3 3 4.2v9h-9.8V6.6c0-1.9.8-3.3 3-4.2Z"/></g><path d="M7.4 9.8v4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/><path fill-rule="evenodd" d="M1.4 12.6h12l-1.2 10.2H2.6Zm2.5 2.2.3 2.8h6.4l.3-2.8Z"/>';
 
 /**
- * Rule 188's traits drawn in code (Her Mark 4b, K5): a webbed hand for Amphibious, a diving dress's brass helmet for
+ * Rule 188's traits drawn in code (Her Mark 4b, K5): a swimmer for Amphibious, a diving dress's brass helmet for
  * Diving Dress, an arrow up off the floor for one who gets up again, each in the 24-unit box a symbol uses; an unknown trait is a ring. No count: a trait never changes.
- * Harrow's: a fist crossed out for one not yours to hit, two cards for one who puts some in your hand, a man half behind another for one who hides behind somebody, and
+ * Harrow's: a hand struck out for one not yours to hit, two cards for one who puts some in your hand, a man half behind another for one who hides behind somebody, and
  * a heart in a ring for one to keep alive.
  */
 export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // Up again on one knee.
   gets_up:
     '<circle cx="9" cy="4.2" r="3.1"/><path d="M9.2 10.2 11 14" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.2"/><path d="M11.4 14.6 17.6 13.2 18.2 20" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/><path d="M10.8 15 8.8 20.2H3.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/><path d="M10 9.2l3.6 2.2 3.8-1.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"/><path d="M1.6 22.8h20.8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/>',
-  // A hand, fingers spread, the webbing between them filled to the second knuckle.
+  // He swims: the water that floods the room is nothing to him.
   amphibious:
-    '<path d="M6 21.5 C5 18 5.2 15 6 12.5 L3.4 5.6 C3.1 4.7 4.3 4.1 4.9 4.9 L8.3 10.6 L8.6 3 C8.7 2 10.1 2 10.2 3 L11 10 L13.3 2.8 C13.6 1.9 15 2.2 14.9 3.2 L13.9 10.4 L18.2 5.4 C18.9 4.7 20 5.5 19.4 6.3 L16.4 12.6 L20.2 11 C21.1 10.7 21.6 11.9 20.8 12.4 L16.8 15.6 C16.2 18.4 15.6 20.3 15 21.5 Z"/>' +
-    '<path d="M4.4 6.8 L8.4 7.4 L9 4.4 L12.2 6.2 L14.2 4.6 L15.6 7.8 L18.6 6.4 L16.6 11.4 L8 12 Z" opacity="0.45"/>',
+    '<circle cx="18" cy="10.4" r="3.2"/><path d="M14.4 13.2 9.6 6.4 4 8.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.2"/><path d="M1.6 13.8q2.6-2.2 5.2 0t5.2 0M1.6 18q2.6-2.2 5.2 0t5.2 0 5.2 0 5.2 0M1.6 22.2q2.6-2.2 5.2 0t5.2 0 5.2 0 5.2 0" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>',
   // A brass diving helmet: the dome, its barred faceplate and side ports cut through, on the bolted breastplate.
   diving_dress:
     '<path fill-rule="evenodd" d="M12 1.8 C7.4 1.8 4.4 5.2 4.4 9.6 C4.4 12.2 5.5 14.2 7.2 15.4 L4.2 16.6 L4.2 19.6 L19.8 19.6 L19.8 16.6 L16.8 15.4 C18.5 14.2 19.6 12.2 19.6 9.6 C19.6 5.2 16.6 1.8 12 1.8 Z M12 5.6 C9.8 5.6 8.2 7.3 8.2 9.6 C8.2 11.9 9.8 13.6 12 13.6 C14.2 13.6 15.8 11.9 15.8 9.6 C15.8 7.3 14.2 5.6 12 5.6 Z M5.2 9.6 a1.1 1.1 0 1 0 2.2 0 a1.1 1.1 0 1 0 -2.2 0 Z M16.6 9.6 a1.1 1.1 0 1 0 2.2 0 a1.1 1.1 0 1 0 -2.2 0 Z"/>' +
     '<path d="M8.4 9.2 h7.2 v0.9 h-7.2 Z M11.55 5.8 h0.9 v7.6 h-0.9 Z"/><path d="M3 20.4 h18 v1.8 h-18 Z"/><circle cx="7" cy="18.1" r="0.8" opacity="0.45"/><circle cx="17" cy="18.1" r="0.8" opacity="0.45"/>',
+  // Hands off: an open hand struck out.
   not_yours_to_hit:
-    '<path fill-rule="evenodd" d="M12 1.6 A10.4 10.4 0 1 0 12 22.4 A10.4 10.4 0 1 0 12 1.6 Z M12 4.2 A7.8 7.8 0 1 1 12 19.8 A7.8 7.8 0 1 1 12 4.2 Z"/>' +
-    '<path d="M7.6 9.4 h2 v-1.2 h2 v0.7 h2 v0.7 h2 v1.4 l1 0.8 v2.6 c0 1.6-1.2 2.8-2.8 2.8 h-3.4 c-1.6 0-2.8-1.2-2.8-2.8 Z"/>' +
-    '<path d="M4.6 17.6 L17.6 4.6 L19.4 6.4 L6.4 19.4 Z"/>',
+    '<path d="M7.2 12V6.2M10.8 11V3M14.4 11V3.4M18 12V6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"/><path d="M5.9 11h13.4v5c0 4-2.6 6.8-6.6 6.8-3.2 0-5-1.2-6.6-3.8L2 13.6c-1-1.7 1.2-3 2.4-1.6l1.5 1.8Z"/><path d="M2.6 21.4 21.4 2.6" stroke="var(--cut)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.4 21.6 21.6 2.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"/>',
   // An eye under a policeman's cap.
   under_his_eye:
     '<path d="M5 4C6.9 2 9.3.8 12 .8S17.1 2 19 4c.5.5.4 1.1-.2 1.5L17.2 6.9H6.8L5.2 5.5C4.6 5.1 4.5 4.5 5 4Z"/><path d="M6.4 8.1h11.2l2.8 3.5c-2.5-1.1-5.3-1.6-8.4-1.6s-5.9.5-8.4 1.6Z"/><path fill-rule="evenodd" d="M12 11.8c5 0 8.7 2.2 10.8 5.5-2.1 3.3-5.8 5.5-10.8 5.5S3.3 20.6 1.2 17.3C3.3 14 7 11.8 12 11.8Zm0 1.7a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><circle cx="12" cy="17.3" r="1.9"/>',
@@ -288,16 +286,17 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // A crate, its boards and its brace.
   on_the_crate:
     '<path fill-rule="evenodd" d="M2.4 4 H21.6 V21.4 H2.4 Z M5 6.6 V8.9 H19 V6.6 Z M5 11.2 V14 L10.4 11.2 Z M13.6 11.2 L5 16 V18.8 H7.2 L19 12.2 V11.2 Z M19 15 L12.4 18.8 H19 Z"/>',
-  // A hat held over the heart.
+  // Two fists that meet: put enough on him and the two gangs go for each other.
   wont_go_first:
-    '<path d="M6.4 13 L8 4.4 C8.2 3.4 9 2.8 10 3 L12 3.6 L14 3 C15 2.8 15.8 3.4 16 4.4 L17.6 13 Z"/><path d="M1.6 14.8 H22.4 C22.4 17.6 18 19.6 12 19.6 C6 19.6 1.6 17.6 1.6 14.8 Z"/>',
+    '<path d="M.4 9.8h3c.4-1.2 1.2-1.8 2.4-1.8h2.2c1.7 0 2.7 1 2.7 2.7v5.4c0 1.8-1 2.9-2.9 2.9H3.6L.4 17.8Z"/><path d="M23.6 9.8h-3c-.4-1.2-1.2-1.8-2.4-1.8h-2.2c-1.7 0-2.7 1-2.7 2.7v5.4c0 1.8 1 2.9 2.9 2.9h4.2l3.2-1.2Z"/><path d="M6.2 11.8h4.4M6.2 15.2h4.4M17.8 11.8h-4.4M17.8 15.2h-4.4" stroke="var(--cut)" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 5V1.2M7.4 5.2 5.2 2.2M16.6 5.2l2.2-3" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/>',
   // Something said, and not twice.
   says_it_was_you: '<path fill-rule="evenodd" d="M2.4 2.6 H21.6 V15.8 H12.6 L7 21.8 V15.8 H2.4 Z M10.8 5 V10 H13.2 V5 Z M10.8 11.4 V13.6 H13.2 V11.4 Z"/>',
   // A head against a door.
   hard_head:
     '<path d="M15.4 1.6h7v21.2h-7Z"/><circle cx="8.6" cy="13.2" r="5.4"/><path d="M12.4 6 11 2M8 5.6 5.2 2.2M3.8 8 1.2 5.8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/><path d="M1.2 22.8c.6-2 2-3 4-3.2l6.6.2c1.2.6 2 1.6 2.2 3Z"/><circle cx="19.9" cy="12.4" r="1.2" fill="var(--cut)"/>',
-  // A crate in its slings.
-  under_the_hook: '<path d="M11 1 H13 V6.4 L20 11 H4 L11 6.4 Z"/><path fill-rule="evenodd" d="M3.4 12.4 H20.6 V22 H3.4 Z M6.4 14.8 V19.6 H17.6 V14.8 Z"/>',
+  // A crate coming down on a man's head.
+  under_the_hook:
+    '<g transform="rotate(-10 12 8.4)"><path d="M4 4.2h16v8.6H4Z"/><path d="M6.8 6.6 17.2 10.4M17.2 6.6 6.8 10.4" stroke="var(--cut)" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><path d="M6.6 1.4v1.4M12 .8v1.2M17.4.8v.4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><circle cx="12" cy="17.4" r="3.3"/><path d="M3.6 23.9c.4-2.3 2.4-3.1 4.6-3.1h7.6c2.2 0 4.2.8 4.6 3.1Z"/>',
   // A man in the door of a house.
   nells_man:
     '<path fill-rule="evenodd" d="M12 .8 23 9.6h-2.4V23H3.4V9.6H1ZM7 10.4V23h10V10.4Z"/><circle cx="12" cy="13.6" r="2.2"/><path d="M8.8 23v-2.4c0-2.5 1.2-3.9 3.2-3.9s3.2 1.4 3.2 3.9V23Z"/>',
@@ -306,9 +305,9 @@ export const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   // The coin that is on his bag (encounter/OnHim.tsx): a bag with a round hole in it read as a camera.
   has_the_money:
     '<circle cx="12" cy="12" r="10.6"/><path d="M15 8.9c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6.2 1.7 6.2 4.8 0 1.4-1.3 2.4-3.2 2.4-1.4 0-2.6-.6-3.2-1.6M12 5.2v13.6" fill="none" stroke="var(--cut)" stroke-width="1.7" stroke-linecap="round"/>',
-  // A nail going into a lid.
+  // A card that goes: he is the one who takes it, so he wears what the rule's sign says of it (encounter/rule-things.ts `taken`).
   on_the_lid:
-    '<path d="M2 17 H22 V21.4 H2 Z M9.4 2.4 H14.6 V5 H13.2 V12 L12 14.6 L10.8 12 V5 H9.4 Z"/>',
+    '<path d="M3.4 8.2h10v13.4h-10Z"/><path d="M8.4 11.4l2.1 3.5-2.1 3.5-2.1-3.5Z" stroke="var(--cut)" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.4 9.6 19 3M13.8 2.4h5.8v5.8" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6"/>',
   // An eye wide open: `asleep` is the shut one.
   alive:
     '<path fill-rule="evenodd" d="M12 7.8c5 0 8.6 2.6 10.6 6-2 3.4-5.6 6-10.6 6s-8.6-2.6-10.6-6c2-3.4 5.6-6 10.6-6Zm0 1.9a4.1 4.1 0 1 0 0 8.2 4.1 4.1 0 0 0 0-8.2Z"/><circle cx="12" cy="13.8" r="2.1"/><path d="M12 5V2M6.2 6.2 4.6 3.6M17.8 6.2l1.6-2.6" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2"/>',
