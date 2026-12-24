@@ -66,3 +66,13 @@ def test_nothing_a_page_sends_breaks_the_server(browser, of, at, begun, usual):
                 broke.append((route.path, "id", repr(odd)[:40], answer.status_code))
     assert not broke
     assert browser.get(f"{at}/{here}").status_code == 200
+
+
+def test_a_body_that_is_not_understood_is_not_sent_back(browser):
+    for body, kind in ((b"\xff\xfe", "text/plain"), (b"\xff\xfe", "application/json"), (json.dumps({"game": ["much"] * 100_000}).encode(), "application/json"),
+                       (json.dumps({"seed": float("nan")}).encode(), "application/json")):
+        no = browser.post("/api/table", content=body, headers={"content-type": kind})
+        assert no.status_code in (400, 422) and no.json()["detail"] and len(no.content) < 4000, (body[:20], no.status_code)
+    here = posts(browser, "/api/draft", {"seed": 3}).json()["id"]
+    many = posts(browser, f"/api/draft/{here}/deck", {"cards": [], "spells": [], "lands": {f"L{i}": "x" for i in range(20_000)}})
+    assert many.status_code == 422 and 1 <= len(many.json()["detail"]) <= 20

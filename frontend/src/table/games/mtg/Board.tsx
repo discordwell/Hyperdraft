@@ -537,7 +537,8 @@ function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolea
   if (!laid.length) return <Asked />;
   const at = ({ targets: [id] }: Move) => SIDES.find((who) => board[who].graveyard.includes(id) || board[who].exile.includes(id));
   const groups = [...SIDES, undefined].map((who) => ({ who, moves: laid.filter((m) => at(m) === who) })).filter((g) => g.moves.length);
-  const [wide, high, most, least] = l.phone ? (aside ? [350, 216, 82, 46] : [350, l.H * 0.54, 108, 60]) : aside ? [l.W - free - 62, l.H - 370, 150, 50] : [1240, l.H * 0.6, 172, 90];
+  const small = l.u < 0.5 && !l.phone; // a phone on its side
+  const [wide, high, most, least] = l.phone ? (aside ? [350, 216, 82, 46] : [350, l.H * 0.54, 108, 60]) : aside ? [l.W - free - 62, l.H - 370, 150, small ? 110 : 50] : small ? [1500, l.H * 0.42, 230, 130] : [1240, l.H * 0.6, 172, 90];
   const gap = l.phone ? 9 : 14, { card: one, across } = fit(groups.map((g) => g.moves.length), wide, high, { most, least, gap, head: groups[0].who ? (l.phone ? 18 : 26) : 0 });
   const words = table.moves.filter((m) => m.kind === 'choose' && !laid.includes(m)), { prompt } = board.ask!;
   return (

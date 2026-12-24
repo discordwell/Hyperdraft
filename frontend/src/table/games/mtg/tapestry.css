@@ -419,3 +419,11 @@
 .ty-told-step { --c: .9px; } .ty-told-step .mg-bead-in { width: 27px; height: 27px; } .ty-told-step svg { width: 66%; height: 66%; fill: #d8c9b4; }
 .ty-told-mast { --c: 1.2px; width: 18px; height: 22px; } .ty-told-mast > i.mg-flag { height: 22px; }
 .ty-told-button { width: 30px; height: 30px; background: #b8ab96; box-shadow: 0 0 0 1.6px var(--ink); } .ty-told-button svg { width: 19px; height: 19px; }
+
+/* A phone on its side (844 by 390): a unit is small, letters and buttons are not. What is asked keeps to the right of the rows, or to their side of the cloth, off the numbers of your own row. */
+@media (max-height: 500px) and (min-width: 701px) {
+  .ty .mx-asked p, .ty-asks { font-size: 14px; } .ty .mx-asked .t-button, .t-table .ty-offer .mx-answers .t-button { min-height: 44px; padding: 4px 10px; font-size: 15px; }
+  .ty-ask:not([data-stands=middle]) .mx-asked:not(.mx-ends) { right: 6px; top: 6px; width: 170px; max-width: none; flex-direction: column; align-items: stretch; gap: 6px; padding: 9px; transform: none; } .ty-ask:not([data-stands=middle]) .mx-asked:not(.mx-ends) > div { gap: 5px; } .ty .mx-asked:not(.mx-ends) .mx-answers { margin: 0; } .ty .mx-asked:not(.mx-ends) .mx-answers > .t-button { flex: 1 1 auto; }
+  .ty-ask:not([data-stands=middle]) .mx-asked > .mx-asked-from { width: 100%; height: 34px; } .ty .mx-asked[data-about] > span { width: 62px; margin: auto; }
+  .ty-ask[data-stands=middle] :is(.ty-offer, .mx-asked) { top: 5px; transform: translateX(-50%); } .ty-ask[data-stands=middle] .ty-offer:has(> .mx-answers) { grid-template-columns: auto auto; align-items: center; } .ty-offer > .ty-asks { grid-column: 1 / -1; } .ty-offer > .mx-answers { margin: 0; flex-direction: column; }
+}
