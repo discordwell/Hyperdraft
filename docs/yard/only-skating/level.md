@@ -159,6 +159,29 @@ rest in cards, tricks, Block and coin. In eight of the fifteen rooms it still lo
 above. The Bailiffs and the Ditch run past five turns. No strong deck fell, before or now. Of the middling decks' 180
 fights 3 were lost before and 5 now, which one fight a room can't tell from chance.
 
+## Five rooms that ask a strong deck something
+
+In these five a deck that clears a room a turn still had turns with nothing to decide, whoever stepped in. On 24 December
+each got one new rule in place of an old one: [act3-asks.md](act3-asks.md) has the rules and what they ask. So the rows of
+More Attendants, the Ditch and Next in Line in the table above are from before that. Counted like the table, with ten strong
+decks and twelve middling ones, one fight each on Hard; Scouts with twelve decks at the door of Act 2. Health, then turns:
+
+| | the price now | strong, before | strong, now | middling, before | middling, now |
+|---|---|---|---|---|---|
+| The Ditch | 20 health when the damage in it reaches 500 | 3.4, 5.7 | 3.4, 3.2 | 5.1, 5.4 | 2.9, 3.4 |
+| More Attendants | the landing's last trick, or its Fix, twice | 6.2, 3.5 | 0.3, 3.3 | 10.0, 4.6 | 7.1, 4.0 |
+| Next in Line | 8 health for two at once | 10.5, 3.6 | 6.6, 2.6 | 9.6, 3.8 | 6.8, 3.0 |
+| Private View | 8 health, 25 coin or a card for each one felled | 12.1, 4.3 | 10.1, 5.3 | 17.5, 5.8 | 14.2, 5.0 |
+| Scouts | a tenth of what he is dragged for | | | 5.2, 3.0 | 6.7, 3.0 |
+
+No middling deck finds one of them dearer by more than a point or two, and none fell, where four had. A strong deck loses no
+more health than it did. What it pays now is a card for the rest of the run, coin or a short hand, and it chooses which.
+
+Three fights went past nine turns. One is a deck in the Ditch whom nobody can hurt and who lands little: ten turns, eleven
+before. Two are strong decks in Private View, twelve and eleven turns where it was three and four, and that is the player who
+counts: it hands a turn that costs health to a search that would rather let a line grow. One of them had 2,700 on the line on
+turn 2, enough for the room, and rode on for six turns.
+
 ## Tried and not kept
 
 - *Act 3's hits as they were (2.4) with a third room.* The rooms were right and the blows were not: a run ended at one blow.
