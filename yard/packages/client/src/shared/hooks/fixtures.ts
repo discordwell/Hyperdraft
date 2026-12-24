@@ -3,7 +3,7 @@
 // with its first N stated shuffles and then empty ends of turn. Fixture
 // sessions never write the save unless asked.
 
-import type { Action, CardId, CaseId, Example, FlagId, Game, GameState, JobId, RelicId, RunExample } from "@yard/core";
+import type { Action, CardId, CaseId, Example, FavorId, FlagId, Game, GameState, JobId, RelicId, RunExample } from "@yard/core";
 import { actionKey, buildExampleState, caseDef, cloneState, contentHash, createCard, createLog, FALLS_MOST, finishEndedEncounters, gameForRun, initialRun, LAST_WAVE_AGAIN, observe, runRunExample, SCHEMA, seed, spendAction, startEncounter, step } from "@yard/core";
 import { wineCellarExample } from "@yard/content-noir";
 import { Session } from "../session/session.ts";
@@ -146,7 +146,7 @@ export function firstTurnSession(game: Game, id: string, how: FirstTurn = {}): S
   return new Session(game, firstTurnState(game, id, how), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
 }
 
-export type FirstTurn = { /** One of its men left, one blow from won. */ readonly oneBlow?: true; readonly seed?: number; readonly hard?: true; readonly cards?: readonly string[]; readonly day?: number; /** The kind of lead it came as (content-noir/src/jobs.ts), "quiet_job". */ readonly job?: string; /** What the run has done, for the men who come of it. */ readonly flags?: readonly string[]; /** What it holds. */ readonly relics?: readonly string[] };
+export type FirstTurn = { /** One of its men left, one blow from won. */ readonly oneBlow?: true; readonly seed?: number; readonly hard?: true; readonly cards?: readonly string[]; readonly day?: number; /** The kind of lead it came as (content-noir/src/jobs.ts), "quiet_job". */ readonly job?: string; /** What the run has done, for the men who come of it. */ readonly flags?: readonly string[]; /** What it holds. */ readonly relics?: readonly string[]; /** Who owes it one. */ readonly favors?: readonly string[] };
 
 /** The state firstTurnSession opens on. */
 export function firstTurnState(game: Game, id: string, how: FirstTurn = {}): GameState {
@@ -156,6 +156,7 @@ export function firstTurnState(game: Game, id: string, how: FirstTurn = {}): Gam
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const sim = { game, state, log: createLog(false) };
   if (how.day !== undefined) run.day = how.day;
+  if (how.favors !== undefined) run.favors = how.favors as readonly FavorId[];
   for (const card of how.cards ?? []) createCard(run, card as CardId, 0, "run", "start");
   startEncounter(sim, { caseId, soured: false, job: how.job === undefined ? undefined : { id: how.job as JobId, since: run.day }, street: caseDef(game.content, caseId).street ? { act: run.act, day: 2 } : null });
   finishEndedEncounters(sim);
