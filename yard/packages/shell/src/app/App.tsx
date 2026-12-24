@@ -618,7 +618,7 @@ export function App() {
           screen, so it sees its fight left for the title. */}
       <TutorialLayer page={kind} covered={inert.page || waits || !began.current} />
       {/* The game's one first lesson, of the three kinds there are (game.ts `lessonOf`). */}
-      {taughtBy === "lesson" && <LessonLayer page={kind} covered={inert.page || waits} />}
+      {taughtBy === "lesson" && <LessonLayer covered={inert.page || waits} />}
       {taughtBy === "boards" && <BoardsLayer covered={inert.page || waits} />}
       {taughtBy === "coached" && <CoachedLayer page={kind} covered={under.page || wikiOpen || waits} frame={frame} box={f.size} />}
       {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}

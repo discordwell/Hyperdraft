@@ -699,7 +699,7 @@ const footOf = (l: FightLayout, falls: number): number => l.kerb.y + falls + TRA
 /** How far a perch reaches to either side of its middle, a share of the stage's height: what the sets build there. */
 const PERCH_HALF = 0.2;
 /** The ground of a place as the stage has it (`StageScene.ground`): its floor, what she rides, and the perches. */
-function groundOf(l: FightLayout, place: FightPlace): Ground {
+export function groundOf(l: FightLayout, place: FightPlace): Ground {
   const { w, h } = l.stage, { floor, perches, hero } = SET[place];
   const raised = (p: Share): Ground["raised"][number] => ({ from: p.x * w - PERCH_HALF * h, to: p.x * w + PERCH_HALF * h, top: p.y * h });
   return { floor: floor * h, raised: [{ ...raised(hero), from: 0 }, ...perches.map(raised)] };
