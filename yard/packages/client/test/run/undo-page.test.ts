@@ -5,8 +5,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { ActNo, BoardView, CaseId, Difficulty, GameState } from "@yard/core";
-import { contentHash, createLog, finishEndedEncounters, initialRun, SCHEMA, seed, startEncounter } from "@yard/core";
+import type { ActNo, BoardView, CaseId, Difficulty, FenceView, GameState } from "@yard/core";
+import { cardLabel, contentHash, createLog, finishEndedEncounters, initialRun, SCHEMA, seed, startEncounter } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { fxOf } from "../../src/encounter/fx/fx.ts";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
@@ -294,6 +294,77 @@ describe("UNDO between two cases", () => {
     store.askDayOff("rest");
     store.openWay(false);
     expect(store.getSnapshot().wayOpen).toBe(false);
+  });
+
+  // Regression (the lead, 2026-12-24): the newest line named the day of the last step, not the one that step had begun, so
+  // the morning after a shop was the shop's day, and an act's first morning the last act's twelfth.
+  it("names the day he stands on in its newest line: after a shop, and on an act's first morning", () => {
+    const lines = (store: Store) => {
+      store.openWay(true);
+      const said = store.way()!.lines.map((l) => `${l.day ?? ""} ${l.says}${l.where === "here" ? " <" : ""}`.trim());
+      store.openWay(false);
+      return said;
+    };
+    const back = (store: Store) => {
+      store.openWay(true);
+      store.goTo(store.way()!.lines.at(-1)!.at);
+      store.openWay(false);
+    };
+    const shop = at({ schema: SCHEMA, contentHash: contentHash(noir.content), run: { ...run(1, 6), actLog: { followed: 3, lastOffDuty: 0 } }, screen: { screen: "board" } });
+    shop.store.askDayOff("fence");
+    shop.clock.advance(1000);
+    expect(shop.store.takeDayOff(shop.store.currentSession()!.lookDayOff("fence")!.legal.find((l) => l.action.t === "buyCard")!.key)).toBeNull();
+    expect(lines(shop.store)).toEqual(["6 Now <", "Morning"]);
+    shop.press("leaveFence");
+    shop.clock.advance(1000);
+    expect(shop.now().obs!.run.day).toBe(7);
+    expect(lines(shop.store)).toEqual(["7 Now <", "6 Morning"]);
+    back(shop.store);
+    expect(lines(shop.store)).toEqual(["7 Where you were", "6 Morning <"]);
+
+    const boss = at(won(1, 12, "the_ledger_cage"));
+    while (boss.store.getSnapshot().obs!.run.act === 1) {
+      boss.clock.advance(1000);
+      expect(boss.store.press(boss.store.getSnapshot().obs!.legal.find((l) => ["takeRelic", "takeCard", "skipCard", "takeThing"].includes(l.action.t))!.key)).toBeNull();
+    }
+    expect(boss.now().obs!.run).toMatchObject({ act: 2, day: 1 });
+    expect(lines(boss.store)).toEqual(["1 Now <", "12 Reward"]);
+    back(boss.store);
+    expect(lines(boss.store)).toEqual(["1 Where you were", "12 Reward <"]);
+  });
+
+  // From a try-out of a long way back (2026-12-24): the choice one regrets is what one looks for on the list.
+  it("says on the list what was taken at a reward and bought in a shop, and that nothing was", () => {
+    const line = (store: Store, what: string) => {
+      store.openWay(true);
+      const { says, took, day } = store.way()!.lines.find((l) => l.says.startsWith(what))!;
+      return { says, took, day };
+    };
+    const reward = (last: "takeCard" | "skipCard") => {
+      const { store, clock, press } = at(won(1, 3, "the_gray_homburg"));
+      const { deck, relics } = store.getSnapshot().obs!.run;
+      while (store.getSnapshot().screen === "reward") {
+        press(store.getSnapshot().obs!.legal.some((l) => l.action.t === "takeRelic") ? "takeRelic" : last);
+        clock.advance(1000);
+      }
+      const { run } = store.getSnapshot().obs!;
+      const cards = run.deck.filter((c) => !deck.some((d) => d.uid === c.uid)).map((c) => ({ name: cardLabel(c), art: `card/${c.card}` }));
+      return { ...line(store, "Reward"), gained: [...run.relics.filter((r) => !relics.some((x) => x.relic === r.relic)).map((r) => ({ name: r.name, art: `relic/${r.relic}` })), ...cards], cards };
+    };
+    const took = reward("takeCard");
+    expect(took.day, "the reward was the day before").toBe(3);
+    expect(took.cards).toHaveLength(1);
+    expect(took).toMatchObject({ says: "Reward", took: took.gained });
+    const left = reward("skipCard");
+    expect(left).toMatchObject({ says: left.gained.length === 0 ? "Reward: nothing taken" : "Reward", took: left.gained });
+
+    const { store, clock } = at({ schema: SCHEMA, contentHash: contentHash(noir.content), run: { ...run(1, 6), actLog: { followed: 3, lastOffDuty: 0 } }, screen: { screen: "board" } });
+    store.askDayOff("fence");
+    clock.advance(1000);
+    const look = store.currentSession()!.lookDayOff("fence")!;
+    const card = (look.screen as FenceView).cards[0]!.card;
+    store.takeDayOff(look.legal.find((l) => l.action.t === "buyCard" && l.action.card === card.card)!.key);
+    expect(line(store, "Morning").took).toEqual([{ name: cardLabel(card), art: `card/${card.card}` }]);
   });
 
   // Regression (seen, 2026-12-24): the hand, the piles, END TURN and UNDO stayed off the table until his next move.

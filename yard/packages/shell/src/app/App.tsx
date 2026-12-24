@@ -49,7 +49,7 @@ import { useComingPart } from "./later.ts";
 import { ahead, comesNext, sparing } from "../art/ahead.ts";
 import { LOOK_MS, awaited, hasCome, letGo } from "../art/coming.ts";
 import { filesOf } from "../art/resolve.ts";
-import { leftStills } from "./early.ts";
+import { EARLY, leftStills } from "./early.ts";
 import { pagesNow } from "../wiki/pages.ts";
 import type { Snapshot, Store } from "./store.ts";
 import { SETTINGS_DRAWER, sendOf } from "./store.ts";
@@ -790,6 +790,9 @@ export function App() {
     <div
       ref={box}
       data-region="app"
+      // A title that is only gone through looks as the one before the script does, under which it stands: what a game keeps of it
+      // as it leaves has that look. Regression (filmed 2026-12-24): the ways he had not pressed lit up again as they went.
+      {...(store.passing ? { [EARLY]: "" } : {})}
       data-form={f.form ?? "desk"}
       data-fills={store.game.fillsWindow === true ? "true" : undefined}
       inert={ask !== null}
