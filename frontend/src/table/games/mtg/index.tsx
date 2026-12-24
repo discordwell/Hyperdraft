@@ -7,6 +7,7 @@ import { Table } from './Board';
 import { Ending, sewAhead } from './Ending';
 import { Face } from './Face';
 import { PULL, SPELL } from './flights';
+import { uses, withSigns } from './manual';
 import { Door, FightScene, LandScene } from './Scenes';
 import './cord.css';
 import './tapestry.css';
@@ -29,7 +30,9 @@ export default defineGame<MagicBoard>({
   id: 'mtg',
   name: 'Magic',
   wiki: true,
-  line: 'Twenty life each, and eight decks that have won tournaments.',
+  signs: withSigns,
+  uses,
+  line: 'Play a land each turn: lands pay for your creatures and spells. Attack until they have no life left.',
   emptyDeck: 'Whoever has to draw from an empty library loses.',
   theme: {
     '--t-ground': '#33243d', '--t-ink': '#f3e8cc', '--t-ink-2': '#cdbfa8', '--t-panel': '#f3e8cc', '--t-panel-ink': '#21172a', '--t-line': '#6b5670', '--t-accent': '#dcb25c', '--t-accent-ink': '#21172a',

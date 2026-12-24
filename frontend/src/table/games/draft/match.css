@@ -121,3 +121,19 @@
 .t-table[data-game=draft] .t-goes-on .mx-face[data-usual] { aspect-ratio: 488 / 422; min-height: 0; overflow: clip; border-radius: 12px; } .t-table[data-game=draft] .t-goes-on .mx-face[data-usual] > .t-painting { height: auto; aspect-ratio: 488 / 680; border-radius: 0; }
 /* The line to what it is aimed at comes out from under the card and does not cross its words. */
 .t-table[data-game=draft]:has(.t-announce-card) .t-line:not([data-quiet]) { z-index: 47; }
+
+/* each sign in the middle of a sentence: the wiki (`manual.tsx`) */
+.dc-told { --mx-ink: #14243c; --mx-paper: #fff9ec; --mx-cloth: #aeb0dc; position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; margin: 3px 6px 3px 2px; vertical-align: middle; color: var(--mx-ink); font: 700 18px/1 var(--t-font); white-space: nowrap; }
+.wiki-signs .dc-told { margin: 0; }
+.dc-told-sign { width: 26px; height: 26px; border-radius: 50%; background: var(--mx-ink); color: #fff5dc; } .dc-told-sign svg { width: 72%; height: 72%; }
+.dc-told-die .dr-die { width: 44px; filter: none; } .dc-told-die .dr-die > b { font: 800 19px/1 var(--t-font); -webkit-text-stroke: 3px var(--rim); paint-order: stroke fill; }
+.dc-told-later { gap: 3px; padding: 2px 6px; border-radius: 6px; background: #1c6470; color: #ff9a86; font-size: 20px; } .dc-told-later[data-way=up] { color: #7fe0a8; } .dc-told-later::before { content: ''; width: 11px; height: 13px; background: #fff5dc; clip-path: polygon(0 32%, 46% 32%, 46% 0, 100% 50%, 46% 100%, 46% 68%, 0 68%); } .dc-told-later svg { width: 21px; height: 21px; }
+.dc-told-lamp { width: 28px; height: 40px; border-radius: 6px; background: #124652; overflow: clip; } .dc-told-lamp .dr-lamp { width: 23px; height: 36px; margin: 0; } .dc-told-lamp .dr-lamp::before { inset: -10px; }
+.dc-told-pane { width: 32px; height: 42px; align-items: stretch; } .dc-told-pane .dr-pane { border-radius: 7px 7px 4px 4px; padding: 2px; } .dc-told-pane .dr-glass { inset: 2px; border-radius: 6px 6px 3px 3px; } .dc-told-pane .dr-blind { border-bottom-width: 2px; }
+.dc-told-plate { padding: 4px 7px 3px; border-radius: 6px; background: linear-gradient(#fffdf6, #f3e8d2); box-shadow: 0 0 0 2px var(--mx-ink); } .dc-told-plate i { margin: 0 1px; font-style: normal; font-weight: 500; opacity: .55; } .dc-told-plate[data-way=up] b { color: #0b6fa8; } .dc-told-plate[data-way=down] b { color: #b3202f; }
+.dc-told-ball { min-width: 26px; height: 26px; border-radius: 99px; background: radial-gradient(circle at 32% 26%, #e8fffb, #37c1c9 40%, #0a6f93 90%); color: #06283c; font-weight: 800; }
+.dc-told-wound { min-width: 26px; height: 24px; padding: 0 4px; border-radius: 99px; background: var(--t-bad, #c22a25); color: #fff; font-weight: 800; }
+.dc-told-tag { --dot: #d9453a; padding: 5px 8px 5px 21px; background: radial-gradient(circle at 11px 50%, #6d5b86 0 2.6px, var(--dot) 3px 5px, transparent 5.4px), #ffc4b2; clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 68%, 0 32%); transform: rotate(-4deg); } .dc-told-tag[data-to=foe] { --dot: #0f8a55; background-color: #c9f2d2; }
+.dc-told-card { width: 32px; height: 38px; border-radius: 6px; background: linear-gradient(#8d8fb4, #55587e); box-shadow: 0 0 0 2px var(--mx-paper), 0 0 0 3px var(--mx-ink); } .dc-told-card .mx-rip-edge { stroke-width: 2.5px; } .dc-told-card > svg:not(.mx-rip) { width: 24px; height: 24px; color: #fff3cf; }
+.dc-told-tick { width: 26px; height: 26px; border-radius: 50%; background: var(--t-aim, #d5302c); color: #fff; } .dc-told-tick svg { width: 16px; height: 16px; }
+.dc-told-crossed { width: 28px; height: 28px; border-radius: 50%; background: var(--t-bad, #c22a25); color: #fff; box-shadow: 0 0 0 2px var(--mx-ink); } .dc-told-crossed svg { width: 58%; }

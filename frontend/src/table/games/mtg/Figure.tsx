@@ -77,7 +77,7 @@ export function Figure({ id, ghost, spot, dyes, doom, size, fights, worn = [] }:
 /** The sign on one of several that are chosen: another click takes it back. */
 export function Chosen({ id }: { id: string }) {
   const { ask } = usePlay<MagicBoard>().board;
-  return ask?.kind !== 'divide' && ask?.picked.includes(id) ? <b className="ty-chosen" aria-label="Chosen">✓</b> : null;
+  return ask?.kind !== 'divide' && ask?.picked.includes(id) ? <b className="ty-chosen" data-say="Chosen. Press it again to take it back.">✓</b> : null;
 }
 
 /** An aura or a weapon it wears: a round of its painting at its shoulder. */
@@ -86,7 +86,7 @@ function Badge({ id }: { id: string }) {
   return <Thing id={id} className="ty-badge">{card && <Painting art={drawn(card.art)} width={90} />}</Thing>;
 }
 
-const SNAIL = (
+export const SNAIL = (
   <svg className="ty-snail" viewBox="0 0 44 30" aria-label="It came this turn" data-say="It cannot attack yet.">
     {[[INK, 5.5, 6], ['#c9b98f', 2.6, 3.2]].map(([c, a, b]) => <g key={c} fill="none" stroke={c as string} strokeLinecap="round"><path d="M3 27c8-1 9-6 15-6h14c3 0 4-8 4-12l3-6m-3 7l6-5" strokeWidth={a} /><path d="M3 27h28c4 0 6-4 6-9" strokeWidth={b} /></g>)}
     <circle cx="19" cy="13.500" r="11" fill="#d98a72" stroke={INK} strokeWidth="1.800" /><path d="M19 13.500a2.500 2.500 0 0 1 3 3 5 5 0 0 1-8.500-1 7 7 0 0 1 12-6" fill="none" stroke={INK} strokeWidth="1.900" />
@@ -123,7 +123,7 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, c
     const says = num(card.loyalty), now = says === undefined ? undefined : says + (air ?? 0), hurt = fall?.hurt ?? 0, after = num(then?.cards[id]?.loyalty) ?? (says === undefined ? undefined : says - hurt), changes = after !== undefined && after !== now;
     return (
       <div className="ty-plate" data-of={id} data-kind="loyalty" data-ghost={ghost ? '' : undefined} style={at}>
-        <span className="ty-tag"><span className="ty-loyalty" ref={bind(`stat:${id}.loyalty`)} >{now}</span>{(changes || fall?.dies) && <em className="ty-will" data-dies={fall?.dies ? '' : undefined} data-way={after! > now! ? 'up' : 'down'}>{fall?.dies ? <Skull /> : after}</em>}</span>
+        <span className="ty-tag"><span className="ty-loyalty" ref={bind(`stat:${id}.loyalty`)} data-say={`${now} loyalty. Damage takes it away, and at 0 it is gone.`}>{now}</span>{(changes || fall?.dies) && <em className="ty-will" data-dies={fall?.dies ? '' : undefined} data-way={after! > now! ? 'up' : 'down'} data-say={fall?.dies ? 'It is gone after this.' : `After this it has ${after} loyalty.`}>{fall?.dies ? <Skull /> : after}</em>}</span>
         {children}
       </div>
     );
@@ -147,7 +147,7 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, c
         {waits(card, mine) && !spot.bare && SNAIL}
         {half > 0 && <span className="ty-signs">{all.slice(0, half).map(sign)}</span>}
         <span className="ty-pt" aria-label={`${was.p} power, ${was.t} toughness left${fall?.dies ? ': it dies' : changes ? `, would be ${will.p} and ${will.t}` : ''}`}>
-          {fall?.dies ? <em className="ty-will" data-dies=""><Skull /></em> : changes && <em className="ty-will"><b data-way={goes(will.p, was.p)}>{will.p}</b><i>/</i><b data-way={goes(will.t, was.t)}>{will.t}</b></em>}
+          {fall?.dies ? <em className="ty-will" data-dies="" data-say="It dies of this."><Skull /></em> : changes && <em className="ty-will" data-say={`After this it is ${will.p}/${will.t}.`}><b data-way={goes(will.p, was.p)}>{will.p}</b><i>/</i><b data-way={goes(will.t, was.t)}>{will.t}</b></em>}
           <b data-way={way(was.p, p0)}>{was.p}</b><i>/</i><b data-way={way(was.t, t0)}>{was.t}</b>
           {!!more && <em className="ty-more" data-say={countersSay(stays ? next! : card)}>{more}</em>}
         </span>
@@ -155,7 +155,7 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, c
         {warped && !fall?.dies && (
           <span className="ty-leaves" data-say={ghost ? `Warp: ${TERMS.Warp}` : `It leaves when this turn ends. ${mine ? 'You' : 'They'} may cast it again later, from exile.`}><Moon />{ghost && <Cost of={warped} />}</span>
         )}
-        {count > 1 && <span className="ty-count">×{count}</span>}
+        {count > 1 && <span className="ty-count" data-say={`${count} of the same.`}>×{count}</span>}
       </span>
       {children}
     </div>

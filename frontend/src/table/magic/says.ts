@@ -25,6 +25,12 @@ export function countersSay({ power, toughness, counters }: Card): string {
   return `${one ? 'One' : n} +1/+1 counter${one ? '' : 's'}. ${one ? 'It is' : 'They are'} in the ${power}/${toughness}.`;
 }
 
+/** The number on a shield: how far a class has come, or what lies on it. */
+export function marksSay({ level, counters }: Card): string {
+  if (level) return `Level ${level}. What stands there up to level ${level} works.`;
+  return Object.entries(counters ?? {}).map(([kind, n]) => `${n} ${kind} counter${n === 1 ? '' : 's'} on it.`).join(' ');
+}
+
 export function speedSays(speed: number, who: Who): string {
   const [turns, whose, lose] = who === 'you' ? ['your', 'your', 'they lose'] : ['their', 'their', 'you lose'];
   return speed >= 4 ? 'Speed 4, the most. What says “Max speed” works now.' : `Speed ${speed} of 4. It goes up once in each of ${turns} turns in which ${lose} life. At 4 what says “Max speed” on ${whose} cards works.`;

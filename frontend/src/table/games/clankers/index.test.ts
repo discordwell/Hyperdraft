@@ -28,6 +28,12 @@ it('the words of a part stand behind the sign it carries on a robot, and under t
   expect(html).not.toContain('[');
 });
 
+// Of the ten robots across the yard every "yours" was theirs: "each other robot of yours" on Hum-Swarm Alpha (the critic, 2026-12-23).
+it('a card of theirs speaks to who reads it, behind the same sign', () => {
+  const card = { name: 'Riot Mortar', kind: 'weapon', art: '/x/riot_mortar.png', text: 'Their workshop loses 2.', across: 'Your workshop loses 2.' } as unknown as Card;
+  expect(aboutOf(clankers, card, 'it', { cards: { it: card } } as unknown as Clankers).text).toBe('[shop -2] Your workshop loses 2.');
+});
+
 it('nobody calls out that they attack once all have been sent: the sign says it from the first one on', () => {
   expect(clankers.banner!({ phase: 'blocks' } as Clankers)).toBeNull();
   expect(clankers.banner!({ phase: 'building' } as Clankers)).toBe('Your turn');

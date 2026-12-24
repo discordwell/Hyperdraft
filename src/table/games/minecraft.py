@@ -19,11 +19,11 @@ from src.table.sides import across
 
 
 NAMES = {
-    "builder": ("Builder", "A village behind walls and torches, working until its golems march."),
-    "miner": ("Miner", "You are the fighter: dig to the diamonds, then come up armed."),
-    "raider": ("Raider", "Zombies, creepers and ravagers down every lane, and into any base left dark."),
-    "compleated": ("Compleated Dominion", "Oil that no Bed wakes you from, and three praetors behind it."),
-    "horrors": ("Box of Horrors", "Things that strike from the dark, steal your hand and put out your torches."),
+    "builder": ("Builder", "Put up walls and torches, and strong golems behind them. Your buildings bring you cards, iron and health every turn."),
+    "miner": ("Miner", "Dig down to the diamonds and fight yourself: with a Diamond Sword you strike for 6 every turn."),
+    "raider": ("Raider", "Send monsters down all three lanes every turn. At night they also appear inside a base that has no light."),
+    "compleated": ("Compleated Dominion", "Put oil on the other player: at 8 oil they have lost, even with a Bed. Destroy their mobs meanwhile."),
+    "horrors": ("Box of Horrors", "Put out their torches. Many of your monsters are better in the dark, and some steal cards and materials."),
 }
 
 
