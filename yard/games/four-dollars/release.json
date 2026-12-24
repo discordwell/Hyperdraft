@@ -1,14 +1,14 @@
 {
- "commit": "afd7372b46ff8979cc0004f37d2177af8fd0f255",
+ "commit": "fb80d537c1fae9987a912c7399d83c5f9a7a89d7",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-24T04:22:54Z",
+ "moved": "2026-12-24T04:43:08Z",
  "news": {
-  "said": "Five Chairs has no cliff",
-  "at": "2026-12-24T04:22:54Z"
+  "said": "Last Rally: one man at a time",
+  "at": "2026-12-24T04:43:08Z"
  }
 }
