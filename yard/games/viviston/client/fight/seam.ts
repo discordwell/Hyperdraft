@@ -7,7 +7,7 @@ import type { Plus } from "../../rules/plus.ts";
 
 export type Hand = { readonly id: string; readonly card: string; readonly grip: number; readonly on: string | null; readonly also?: readonly string[]; readonly acted: boolean; readonly limp: boolean; /** The foe that has it fast. */ readonly stuck?: string | null; /** What it was told to do, put off to the next turn. */ readonly waits?: string | null; /** It is only seen at what it is on, and takes hold of it next turn (`laid.ts`). */ readonly laid?: true; /** Turns it is no use, this one counted: it was cut, or put to sleep. */ readonly out?: number };
 /** `rib` null: nobody knows yet. `in`: turns until it happens. `if`: only while that foe is there and not caught. `always`: done though this foe is caught. */
-export type Act = { readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly in?: number; readonly id?: string; readonly if?: string; readonly always?: boolean };
+export type Act = { readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly in?: number; readonly id?: string; readonly if?: string; readonly always?: boolean; /** Its number says how many there are of something, and the siege adds nothing to it. */ readonly counts?: true };
 export type Foe = { readonly id: string; readonly kind: string; hull: number; readonly max: number; readonly slot: number; rib: number | null; readonly tame: boolean; /** So many ends of a turn it does nothing. */ readonly still?: number; acts: readonly Act[]; /** What it has taken. */ has?: readonly Thing[]; /** What its kind keeps in mind: whose hand it has. */ readonly memo?: Readonly<Record<string, unknown>> };
 export type Thing = { readonly id: string; kind: string; n: number; readonly memo?: Readonly<Record<string, number | string>>; readonly of?: string | null; /** The ship it hangs on. */ readonly by?: string | null; rib: number | null; home: number | null; left: number | null; land?: number | string | null; /** So many more turns until it comes down. */ air?: number; stands?: boolean };
 export type Wound = { n: number; was: number };
@@ -100,6 +100,8 @@ export interface Rules {
   took(f: Fight, by: string): string;
   /** Who a foe is. */
   who(kind: string): string;
+  /** What a hand holds, in the middle of a sentence, by the word on its card: "container", "missile". */
+  noun(x: Thing): string;
   /** What a ship forbids or does all this turn, and what it does at `end` that nothing else on the board shows, in its own words; null: nothing. */
   notice(f: Fight, foe: Foe, end: Tried | null): string | null;
   /** The same for the new look: an icon each, with its number and the sentence it says when it is pointed at (asked for so, 2026-12-23). `words`: what no icon says yet. */

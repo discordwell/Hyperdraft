@@ -60,7 +60,10 @@ export function nameOf(k: Known, s: State, id: string): string {
     }
   }
 }
-const titleOf = (k: Known, x: Thing): string => (x.card ? `${k.book.parts[x.card.card]?.name ?? x.card.card}${plusOf(x.card)}` : x.kind === "wreck" && x.of !== null ? `Wreck, ${k.book.name(x.of)}` : ((x.kind === "shell" ? k.foes.get(String(x.memo["from"]))?.lobs : undefined) ?? KIND[x.kind]));
+const kindOf = (k: Known, x: Thing): string => (x.kind === "shell" ? k.foes.get(String(x.memo["from"]))?.lobs : undefined) ?? KIND[x.kind];
+const titleOf = (k: Known, x: Thing): string => (x.card ? `${k.book.parts[x.card.card]?.name ?? x.card.card}${plusOf(x.card)}` : x.kind === "wreck" && x.of !== null ? `Wreck, ${k.book.name(x.of)}` : kindOf(k, x));
+/** The same in the middle of a sentence, "the missile" or "your planter", for every line on the page (asked for so, 2026-12-24: two tables of the page had said "slug"). */
+export const inWords = (k: Known, x: Thing): string => (x.card ? titleOf(k, x) : kindOf(k, x).toLowerCase());
 
 /** What a key does, for a tooltip and a transcript. */
 export function actText(k: Known, s: State, key: string): string {

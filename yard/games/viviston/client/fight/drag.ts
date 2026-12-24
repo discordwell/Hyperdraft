@@ -52,11 +52,10 @@ function louder(was: Foe, is: Foe, caught: boolean): string {
   return most(was) > 0 && most(is) > most(was) ? `Its blows grow to ${most(is)}.` : "";
 }
 
-const THINGS: Readonly<Record<string, string>> = { crate: "container", wreck: "wreck", shell: "slug", plate: "plate" };
 /** What a hand that goes over to something else leaves behind, in a sentence of its own: whoever it had caught is free. */
 function leaves(m: Move, before: Fight, it: Tried, rules: Rules): string {
   const a = handOf(before, m.who), all = a === undefined ? [] : [a.on, ...(a.also ?? [])].flatMap((x) => (x == null ? [] : [x]));
-  const the = (id: string): string => { const foe = foeOf(before, id), kind = THINGS[thingOf(before, id)?.kind ?? ""]; return foe !== undefined ? rules.who(foe.kind).replace(/^(The )?/, "the ") : isWound(id) ? "the wound" : handOf(before, id) !== undefined ? "the other hand" : kind === undefined ? "what it holds" : `the ${kind}`; };
+  const the = (id: string): string => { const foe = foeOf(before, id), thing = thingOf(before, id); return foe !== undefined ? rules.who(foe.kind).replace(/^(The )?/, "the ") : isWound(id) ? "the wound" : handOf(before, id) !== undefined ? "the other hand" : thing === undefined ? "what it holds" : `the ${rules.noun(thing)}`; };
   const freed = all.find((id) => { const was = foeOf(before, id), is = foeOf(it.state, id); return was !== undefined && is !== undefined && rules.caught(before, was) && !rules.caught(it.state, is); });
   // A hand that holds this one loses it.
   const loses = before.arms.some((q) => q.id !== m.who && (q.on === m.who || q.also?.includes(m.who) === true) && handOf(it.state, q.id)?.on !== m.who);
@@ -102,7 +101,7 @@ export function effect(asked: Move, before: Fight, it: Tried, end: Tried | null,
     if (is !== undefined && was !== undefined) { const pull = rules.pull(it.state, is); return [rules.caught(it.state, is) && !rules.caught(before, was) ? twice(`Catches ${one}`) : is.kind === "cable" ? "Hauls it in" : pull === null ? `Holds ${the} ship` : twice(`Holds: ${rules.gripOn(it.state, is.id)} of ${pull}`), louder(was, is, rules.caught(it.state, is))].filter((q) => q !== "").join(". "); }
     if (m.to !== null && isWound(m.to) && end !== null) { const n = end.events.find((e) => e.t === "bleed" && e.rib === Number(m.to?.[1]))?.n ?? 0; const closes = end.events.reduce((k, e) => k + (e.t === "knit" && e.rib === Number(m.to?.[1]) ? (e.n ?? 0) : 0), 0); return twice(n <= 0 ? `Holds ${one} shut` : closes > 0 ? `Closes ${closes} of ${before.wounds[Number(m.to[1])]?.n ?? closes}` : `Holds: bleeds ${n}`); }
     // What it takes hold of, by name: a hand and a ship can lie over each other (asked for so by the lead, 2026-12-22).
-    const thing = m.to === null ? undefined : thingOf(before, m.to), kind = THINGS[thing?.kind ?? ""], rib = thing?.home != null && m.to !== null ? thingOf(it.state, m.to)?.rib : null, stands = rib != null, stopped = rib == null || m.to === null ? null : stops(m.to, rib, end);
+    const thing = m.to === null ? undefined : thingOf(before, m.to), kind = thing === undefined ? undefined : rules.noun(thing), rib = thing?.home != null && m.to !== null ? thingOf(it.state, m.to)?.rib : null, stands = rib != null, stopped = rib == null || m.to === null ? null : stops(m.to, rib, end);
     return m.to === null ? "Holds" : handOf(before, m.to) !== undefined ? /* the one wording for it, here and at its name (asked for so, 2026-12-23) */ "Hold this hand" : handsOn(before, m.to).length > 0 ? `Holds ${one} too` : stands ? twice(stopped ?? `Holds the ${kind ?? "container"} before this bay`) : `Holds ${kind === undefined ? one : `${the} ${kind}`}`;
   };
   switch (m.verb) {

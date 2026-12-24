@@ -1,11 +1,11 @@
 // The siege tightens. Every quarter of the city that goes dark frees guns to look for her, so each time ten more are out
-// every shot of every foe hits harder. One table: the fight adds it to its shots, the bar says it where its lights are pointed at,
+// the first blow of each foe in a turn is harder. One table: the fight adds it (`planned`), the bar says it where its lights are pointed at,
 // the wiki prints it.
 
 export type Tightening = {
   /** With this many quarters lit, or fewer. */
   readonly lights: number;
-  /** Every shot of every foe hits this much harder. */
+  /** The first blow of each foe in a turn is this much harder. */
   readonly harder: number;
 };
 
@@ -16,7 +16,7 @@ export const SIEGE: readonly Tightening[] = [
   { lights: 0, harder: 4 },
 ];
 
-/** How much harder every shot of every foe hits with so many quarters lit. */
+/** How much harder the first blow of each foe in a turn is with so many quarters lit. */
 export const harderAt = (lights: number): number => SIEGE.reduce((most, t) => (lights <= t.lights ? Math.max(most, t.harder) : most), 0);
 
 /** The next step of the siege, or null when it has come to its last. */
