@@ -486,6 +486,8 @@ export type CageTold = {
   /** The Grey Man's coming in (lamps.tsx): the lamps are `out`, stuttering, or `lit` on him; `lampsAt`: when that was told. */
   readonly lamps?: "out" | "lit";
   readonly lampsAt?: number;
+  /** His camera is off for a moment, as SCP-1471 falls (filming.tsx; 2026-12-24); whatever is told next, it is on again. */
+  readonly film?: "off";
   /** The card the Grey Man's field is taking, in the hand, on its way to his palm or wiped out in it (palm.tsx; 2026-12-23); `palmAt`: when that was told, and then when the wipe was. */
   readonly palm?: number;
   readonly palmAt?: number;
@@ -506,6 +508,8 @@ export type Msg =
   | { readonly t: "closes"; readonly part: ClosePart }
   /** The lamps stay on, on the Grey Man (lamps.tsx). */
   | { readonly t: "lit" }
+  /** His camera goes off, or on again (filming.tsx). */
+  | { readonly t: "films"; readonly on: boolean }
   /** The tape has stopped, and the boss's name is up (tape.tsx). */
   | { readonly t: "named" }
   /** What a won fight paid is counted, and its coins have rung out (views.tsx `usePurseWaits`). */

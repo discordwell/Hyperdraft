@@ -23,6 +23,17 @@ export const LAST_DOOR: Readonly<Record<LastDoor, { readonly still: number; read
 /** From the end of the stillness: how long he does for the lens what he does for having won (`wonAct`), a boss's with his thumb up, and when he is there with it, which is when the win is heard and the first lamp comes up. */
 export const THUMB_MS = 1300, THUMB_AT = 220;
 
+/** The shortest his camera is off, on the page's clock: shorter is a flicker. */
+export const OFF_LEAST = 120;
+/**
+ * SCP-1471's fall (2026-12-24, asked for so): it is only there while he films. A third into that stillness his camera goes
+ * off, for another third, and in that time the shut cage is empty (filming.tsx). `off` and `on`, in ms at Normal from the slam, for a stillness of `still`.
+ */
+export function offAir(still: number): { readonly off: number; readonly on: number } {
+  const dark = Math.max(still / 3, OFF_LEAST), off = (still - dark) / 2;
+  return { off, on: off + dark };
+}
+
 /** Which kind the door is that wins the fight on this observation; null for the front gate's fight, and off a fight. */
 export function lastDoor(o: BeastObs | null | undefined): LastDoor | null {
   if (o?.screen.view !== "encounter") return null;
