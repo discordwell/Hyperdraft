@@ -256,8 +256,8 @@ describe("the sticker", () => {
     expect(lines.some((x) => x.startsWith("You wipe out: "))).toBe(true);
     for (const x of lines) expect(t.tag.replaceAll("&#x27;", "'")).toContain(x);
     expect(t.inner).toContain(`−${ride.after!.takes}<`);
-    // The price, and on the fall's own sign the energy her next turn is short of.
-    expect(t.inner.replace(/<[^>]*>/g, " ").match(/−/g)).toHaveLength(2);
+    // It is one price: nothing else on it is taken off.
+    expect(t.inner.replace(/<[^>]*>/g, " ").match(/−/g)).toHaveLength(1);
   });
 });
 
@@ -313,6 +313,10 @@ describe("a foe's intent", () => {
       expect(c.glyph).not.toBe(WAITS_CHIP.glyph);
       expect(c.tip.startsWith(JUST_IN)).toBe(false);
     }
+  });
+  it("says at once how he stands in the place, just in or not", () => {
+    const at = { ...base(), justIn: true, traits: [{ id: "at_front", name: "At the front", says: "He hits once for each." }] } as unknown as EnemyView;
+    expect(intentOf(at, { intentsHidden: false })!.chips.find((c) => c.glyph === "first")!.tip).toBe("At the front. He hits once for each.");
   });
 });
 

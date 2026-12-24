@@ -7,9 +7,9 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useSnap, useStore } from "../app/context.tsx";
-import type { DrawerKind, Snapshot } from "../app/store.ts";
+import type { Snapshot } from "../app/store.ts";
 import { useFrameNow } from "../layout/phone.ts";
-import { openWiki } from "../wiki/store.ts";
+import { openWiki, wiki } from "../wiki/store.ts";
 import { Sym } from "./Sym.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
@@ -34,6 +34,12 @@ export function signsOf(s: Pick<Snapshot, "screen" | "obs" | "mode" | "prologue"
   return SIGNS.filter((sign) => has[sign]);
 }
 
+/** What the corner takes of the page's top, for what lies open there: a length for the stylesheets, or null on a page without it. */
+export function useCornerRoom(): string | null {
+  const n = signsOf(useSnap(), useFrameNow()?.form === "phone").length;
+  return n === 0 ? null : `var(${n > 4 ? "--his-tabs" : "--his-signs"})`;
+}
+
 /** The sign a key presses, on any page that has it: M the map, D the deck; in a fight D is the draw pile's, and K his deck's. */
 export function signOf(key: string, screen: Snapshot["screen"]): "deck" | "map" | undefined {
   const k = key.toLowerCase();
@@ -52,12 +58,6 @@ function Tab(props: { readonly sign: Sign; readonly tip: Omit<TipWords, "page">;
     </button>
   );
 }
-
-/**
- * Whether the signs lie over what is open, so that the press that brought it takes it away: over the map always, over a
- * drawer where its head leaves them room (Drawer.tsx). The menu's pad lies over them.
- */
-export const overDrawer = (open: DrawerKind | null, phone: boolean): boolean => open === "map" || (open !== null && open !== "settings" && open !== "credits" && !phone);
 
 const LINES = { fill: "none", stroke: "currentColor", strokeWidth: 3, strokeLinejoin: "round" } as const;
 
@@ -84,7 +84,12 @@ const MenuSign = () => (
   </svg>
 );
 
-export function Corner() {
+/**
+ * `over`: where it lies while the wiki is open, null while it is shut. It is live over the wiki too: the wiki's sign shuts
+ * it, and another sign shuts it and opens what it opens, for what stands under the wiki is the page as it was.
+ */
+export function Corner(props: { readonly over: string | null }) {
+  const { over } = props;
   const store = useStore();
   const snap = useSnap();
   const phone = useFrameNow()?.form === "phone";
@@ -114,18 +119,33 @@ export function Corner() {
       </Tab>
     ),
     rules: () => (
-      <Tab key="rules" sign="rules" tip={{ title: "Wiki", line: "" }} onClick={() => openWiki()}>
+      <Tab key="rules" sign="rules" tip={{ title: "Wiki", line: "", key: "W" }} open={over !== null} onClick={() => (over !== null ? wiki.close() : openWiki())}>
         ?
       </Tab>
     ),
     settings: () => (
-      <Tab key="settings" sign="settings" tip={{ title: "Menu", line: "" }} onClick={() => store.openDrawer("settings")}>
+      <Tab key="settings" sign="settings" tip={{ title: "Menu", line: "" }} open={drawer === "settings"} onClick={() => store.openDrawer("settings")}>
         <MenuSign />
       </Tab>
     ),
   };
+  // Whatever is open leaves them room at the top (`useCornerRoom`) and they lie over it, on a phone as on a desk: the press
+  // that brought it takes it away, and the map is one press off. Regression (2026-12-24, somebody with a phone who opened
+  // the map over every page): the deck's paper, the casebook's and the menu's covered all four.
   return (
-    <div className="paper-tabs" data-region="corner" data-on-paper={drawer !== null && drawer !== "map" ? "true" : undefined} style={{ zIndex: overDrawer(drawer, phone) ? "calc(var(--z-dialog) + 1)" : "calc(var(--z-flight) + 2)" }}>
+    <div
+      className="paper-tabs"
+      data-region="corner"
+      data-on-paper={over !== null || (drawer !== null && drawer !== "map" && drawer !== "settings") ? "true" : undefined}
+      style={{ zIndex: over ?? (drawer === null ? "calc(var(--z-flight) + 2)" : "calc(var(--z-dialog) + 1)") }}
+      onClickCapture={(e) => {
+        const sign = e.target instanceof Element ? e.target.closest('[data-control]:not([data-control="rules"])') : null;
+        if (over === null || sign === null) return;
+        wiki.close();
+        // What it opens stands under the wiki already.
+        if (sign.getAttribute("data-open") === "true" || sign.getAttribute("data-control") === drawer) e.stopPropagation();
+      }}
+    >
       {signs.map((sign) => drawn[sign]())}
     </div>
   );

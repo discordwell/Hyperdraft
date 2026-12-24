@@ -19,14 +19,15 @@ import type { MothObs, Shape } from "../engine.tsx";
 import type { Ending } from "../fight.tsx";
 import { Ends, endShows, costSays, endTurnKey, energyAfter, nothingLeft, wickSaid } from "../fight.tsx";
 import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
-import { Lights, SINKS, Swell } from "../afloat.tsx";
+import { Lights, SINKS, Swell, comesAlong } from "../afloat.tsx";
+import { Lured, luredBy } from "../lured.tsx";
 import { Burnt } from "../burnt.tsx";
 import { paceOf } from "../pace.ts";
 import { Played, clearOf, standsOf } from "../flight.tsx";
 import { Rises } from "../rises.tsx";
 import { HandFull, handFullAt, LostCard, OnOne, lostToDark } from "../lantern.tsx";
 import type { Outcome } from "../outcome.tsx";
-import { Loss, Mouths, aloneOn, outcomeOf, sameFor, wonBy } from "../outcome.tsx";
+import { Loss, Mouths, afterAll, aloneOn, outcomeOf, sameFor, wonBy } from "../outcome.tsx";
 import { HERO, encounterOf, enemyId, enemyPlate, faceOf, foesOn, heroPlate, intentOf, marksOf, presentedHand, tellerOf } from "../table.tsx";
 import { lockOn, lockedLine } from "../locks.tsx";
 import type { HandCard, Placed } from "../table.tsx";
@@ -113,6 +114,8 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   const pointing = dragged !== null && aims(goes);
   const keyNow = dragged !== null ? playAt(goes, over) : onSea, tried = outcomeOf(m.obs, keyNow);
   const would = keyNow !== null ? [keyNow] : dragged === null ? aimed.map((x) => x.key) : [], yours = tried ?? sameFor(would.map((key) => outcomeOf(m.obs, key)));
+  const then = would.length === 1 ? afterAll(m.obs, would) : null, lured = luredBy(enc, then);
+  const will = dragged !== null || m.aim !== null ? energyAfter(m, held?.uid ?? null, goes.map((x) => x.key)) : null;
   const takesOf = (uid: number): ActionKey | null => aimed.find((x) => x.target === uid)?.key ?? null;
 
   const act = (key: ActionKey) => {
@@ -170,16 +173,17 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
       </div>
       {(m.aim !== null || read !== null) && onSea === null && <div className="ph-away" style={at(l.stage)} onClick={() => (m.aim !== null ? send({ kind: "local", msg: { t: "drop" } }) : setRead(null))} />}
 
+      {lured !== null && <Lured lured={lured} at={l.figures.find((f) => f.id === lured.id)} />}
       {l.columns.map(({ id, r }) => {
         const e = enemies.find((x) => enemyId(x.uid) === id);
-        const plate = e === undefined ? hero : enemyPlate(e, v, enc.intentsHidden, marksOf(tellerOf(m, e.uid), e.uid));
+        const marks = e === undefined ? [] : marksOf(tellerOf(m, e.uid), e.uid), plate = e === undefined ? hero : enemyPlate(e, v, enc.intentsHidden, marks, wickOf(enc)?.missing[e.uid]);
         const f = l.figures.find((x) => x.id === id)!;
         const name = e?.name ?? "Pip";
         const takes = e === undefined ? null : takesOf(e.uid);
         const alone = e === undefined ? null : outcomeOf(m.obs, goes.find((x) => x.target === e.uid)?.key ?? null), would = tried ?? alone;
         const taken = e === undefined ? null : tried === null ? aloneOn(alone, e.uid) : tried.foes[e.uid];
         const next = e === undefined ? null : would?.next[e.uid];
-        const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden);
+        const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden, plate.page, marks, would?.missing[e!.uid]);
         const turns = JSON.stringify(then) !== JSON.stringify(plate.intent), sign = signAt(f, plate);
         return (
           <div key={id} data-at-once="" data-column="" data-coming={e === undefined ? undefined : isComing(m, e.uid)}>
@@ -195,7 +199,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
       <KeeperNames m={m} foes={enemies} plates={(id) => l.figures.find((x) => x.id === id)!.plate} />
       <Mouths foes={enemies.map((e) => ({ id: enemyId(e.uid), at: l.figures.find((x) => x.id === enemyId(e.uid))!, marks: enemyPlate(e, v, enc.intentsHidden, marksOf(tellerOf(m, e.uid), e.uid)).statuses }))} />
       <div data-region="band">
-        {enc.unused?.includes("energy") !== true && <Lights small n={v === null || v.turn === 0 ? null : v.energy} will={dragged !== null || m.aim !== null ? energyAfter(m, held?.uid ?? null, goes.map((x) => x.key)) : null} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={l.energy} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
+        {enc.unused?.includes("energy") !== true && <Lights small n={v === null || v.turn === 0 ? null : v.energy} will={will} comes={v === null || v.turn === 0 ? 0 : comesAlong(enc, v.energy, then, will)} owed={then?.next ?? null} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={l.energy} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
         <Swell pace={paceOf(m)} />
         <div data-zone="hand" style={at(l.hand)}>
           {hand.hand.map((h, i) => {
@@ -221,11 +225,11 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         <Played played={m.played} small stands={stands} lamp={lamp} clear={clear} pace={paceOf(m)} />
         <Rises played={m.played} replays={m.shown !== m.obs} stands={stands} clear={clear} pace={paceOf(m)} />
         <Burnt uids={m.burnt} o={o} x={l.boat.w + 4} y={l.bandTop - 46} small />
-        <HandFull hand={hand.hand.length} x={handFullAt(l)} y={l.hand.y - 3} small />
+        <HandFull hand={hand.hand.length} crowded={m.crowded} x={handFullAt(l)} y={l.hand.y - 3} pace={paceOf(m)} small />
         <UndoButton style={at(l.undo)} />
         {choice === null ? (
           <>
-            <span className="ph-stake" style={at(l.lantern)}><OnOne small act={o.run.act} lantern={o.lantern} wick={wickOf(enc)} energy={v?.energy ?? enc.energy} would={wonBy(tried !== null ? [tried] : enemies.map((e) => outcomeOf(m.obs, takesOf(e.uid))))} /></span>
+            <span className="ph-stake" style={at(l.lantern)}><OnOne small act={o.run.act} wick={wickOf(enc)} energy={v?.energy ?? enc.energy} would={wonBy(tried !== null ? [tried] : enemies.map((e) => outcomeOf(m.obs, takesOf(e.uid))))} /></span>
             <Ends m={m} enc={enc} goes={would} drop={() => { setRead(null); send({ kind: "local", msg: { t: "drop" } }); }}>{(says) => <EndTurn says={says} action={endTurnKey(m.legal)} ready={nothingLeft(m, enc)} l={l} />}</Ends>
           </>
         ) : (

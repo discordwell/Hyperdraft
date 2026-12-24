@@ -619,8 +619,8 @@ const goesOnLine = (block: Block<GameEvent>, card: number): boolean => joinsLine
 /** Whether a block feeds a card to the Wood Chipper: no trick of hers, but a card gone into the machine and others out of it. */
 const feeds = (block: Block<GameEvent>): boolean => flat(block).some((e) => isMech(e, LINE, LINE_EV.fed));
 
-/** The card that sends her round. */
-const LAP_CARD = "lap_of_honour";
+/** The card that sends her round, and how much of its move is over when she is back before them: only then does the lap pay, and only then does anybody step up to her. */
+const LAP_CARD = "lap_of_honour", BACK_ROUND = 0.92;
 /** She does the trick of this name, for as long as that trick takes. */
 const move = (name: string, as: string): Beat => ({ beat: "pose", who: HERO, pose: name, as, ms: trickFor(name).ms });
 
@@ -1082,8 +1082,8 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return [...guardsHer(met, at, theirs.guards), { beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: put ? "sweep" : "blow", weight: "small", ...does, ...(put ? {} : { raises: COMES.boot }), ...(stays ? { holds: COMES.stands } : { home: COMES.home, ...(theirs.bails ? {} : { overlaps: true as const }) }) }];
     }
     case LINE_EV.lapped:
-      // The card sent her off on the first of them (`playBeats`); what it gives comes once she is back, and then they close in.
-      return at.level === "off" ? [] : Array.from({ length: e.n - 1 }, () => move(LAP_CARD, AS.card));
+      // The card itself sent her off on the first of them (`playBeats`).
+      return at.level === "off" ? [] : [...(e.n > 1 ? [move(LAP_CARD, AS.card)] : []), hold(Math.round(trickFor(LAP_CARD).ms * BACK_ROUND), at.level)];
     case LINE_EV.fired:
       // The Wood Chipper chews (chipper.tsx) before anything comes out of it.
       return e.about?.relic === "wood_chipper" ? [hold(HOLD.chews, at.level)] : [];

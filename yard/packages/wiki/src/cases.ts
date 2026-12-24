@@ -24,7 +24,7 @@ export type StepFacts = {
   readonly text: string;
   /** Rule 138: what happens the moment it fills, as the screen prints it ("When it fills, every Debtor flees."), or null. */
   readonly onFill: string | null;
-  /** On Hard, that in place of `onFill` (core StepDef `hardOnFill`); absent, the same. */
+  /** On Hard, that in place of `onFill`; absent, the same. */
   readonly hardOnFill?: string;
   /** Rule 141: "starts with 1 if the cufflink was pocketed". */
   readonly startsWith: readonly string[];
@@ -218,6 +218,9 @@ function stepNameOf(game: Game, key: string): string {
   return key;
 }
 
+/** The turn a wave with a turn of its own on Hard comes on there (core `WaveDef.hardTurn`): a turn earlier, as every wave's. */
+const turnOnHard = (game: Game, turn: number): number => turn - game.content.economy.hard.waveEarlier;
+
 /**
  * Rules 176-182 as the case's own sentences: when each later wave comes in on
  * its own, who it brings, and what clearing the room does once it is the last; then those only Hard has.
@@ -237,7 +240,7 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     // Content `WaveDef.ifQuiet`.
     const quiet = w.ifQuiet === true ? "; on Hard with your next turn, once nobody is left standing who would ever hit you" : "";
     // Content `WaveDef.hardFromTheStart`.
-    const there = w.hardFromTheStart === true ? "; on Hard they are in the room from the start" : "";
+    const there = w.hardFromTheStart === true ? "; on Hard they are in the room from the start" : w.hardTurn === undefined ? "" : `; on Hard on turn ${turnOnHard(game, w.hardTurn)}`;
     const when = own === null ? `When the room is cleared (rule 180)${after}${called}` : `${own}, or sooner if the room is cleared (rule 180)${after}${called}${quiet}${there}`;
     const counts = new Map<string, number>();
     for (const s of w.enemies) counts.set(s.enemy, (counts.get(s.enemy) ?? 0) + 1);
@@ -297,8 +300,8 @@ export function foesOf(game: Game, c: CaseDef, sized?: WikiOwn["health"]): reado
     }
     return [...by.values()];
   };
-  const when = ({ turn, hardFromTheStart }: CaseDef["waves"][number], onHard = false): string => {
-    const at = `${turn === null ? "once the room is clear" : `on turn ${typeof turn === "number" ? turn : turn.join(" or ")}, or once the room is clear`}${hardFromTheStart === true ? "; on Hard from the start" : ""}`;
+  const when = ({ turn, hardFromTheStart, hardTurn }: CaseDef["waves"][number], onHard = false): string => {
+    const at = `${turn === null ? "once the room is clear" : `on turn ${typeof turn === "number" ? turn : turn.join(" or ")}, or once the room is clear`}${hardFromTheStart === true ? "; on Hard from the start" : hardTurn === undefined ? "" : `; on Hard on turn ${turnOnHard(game, hardTurn)}`}`;
     return onHard ? `On Hard, ${at}` : capitalize(at);
   };
   const slots = caseSlots(c);
@@ -521,19 +524,23 @@ export function caseFacts(game: Game): CaseFacts[] {
   return Object.values(content.cases).map((c): CaseFacts => {
     const opening = openingView(game, c);
     const shown = opening.beats.flatMap((b) => b.steps);
-    const shownOnHard = c.hardBeats !== undefined || caseSteps(c).some((s) => s.hardOnFill !== undefined) ? openingView(game, c, "hard").beats.flatMap((b) => b.steps) : [];
+    const shownOnHard = openingView(game, c, "hard").beats.flatMap((b) => b.steps);
     const steps = everyBeat(c).flatMap((b, bi) =>
-      b.steps.map((s) => ({
-        key: s.key,
-        name: s.name,
-        text: symbolsDealt(c) ? game.rules.goals.describeStep(game, s).replace(/ of .+$/, " of the symbol it is dealt as the fight opens") : game.rules.goals.describeStep(game, s),
-        onFill: (bi < c.beats.length ? shown : shownOnHard).find((v) => v.key === s.key)!.onFill,
-        ...(s.hardOnFill === undefined ? {} : { hardOnFill: shownOnHard.find((v) => v.key === s.key)!.onFill ?? "When it fills, nothing else happens." }),
-        startsWith: [...s.startProgress.map((p) => `starts with ${p.amount} ${flagClause(game, p.flag, true)}`), ...(s.startFrom ?? []).map((from) => startFromText(game, from))],
-        together: b.steps.filter((o) => o.key !== s.key).map((o) => o.name),
-        any: b.any === true,
-        ...((says) => (says === "" ? {} : { opens: says }))(opensSaid(c, bi)),
-      })),
+      b.steps.map((s) => {
+        const does = (views: typeof shown): string | null => views.find((v) => v.key === s.key)!.onFill;
+        const onHard = does(shownOnHard), onFill = bi < c.beats.length ? does(shown) : onHard;
+        return {
+          key: s.key,
+          name: s.name,
+          text: symbolsDealt(c) ? game.rules.goals.describeStep(game, s).replace(/ of .+$/, " of the symbol it is dealt as the fight opens") : game.rules.goals.describeStep(game, s),
+          onFill,
+          ...(onHard === onFill ? {} : { hardOnFill: onHard ?? "When it fills, nothing else happens." }),
+          startsWith: [...s.startProgress.map((p) => `starts with ${p.amount} ${flagClause(game, p.flag, true)}`), ...(s.startFrom ?? []).map((from) => startFromText(game, from))],
+          together: b.steps.filter((o) => o.key !== s.key).map((o) => o.name),
+          any: b.any === true,
+          ...((says) => (says === "" ? {} : { opens: says }))(opensSaid(c, bi)),
+        };
+      }),
     );
     const enemies = c.enemies.map((slot) => {
       const name = enemyName(game, slot.enemy);
