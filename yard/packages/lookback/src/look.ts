@@ -18,19 +18,19 @@ import { everyChange, lookAt, sizeOf, worthTrying } from "./changes.ts";
 import type { Rules, Turn } from "./fight.ts";
 import { keysOf, markOf, startOf, turnsOf } from "./fight.ts";
 import type { Came } from "./play.ts";
-import { playFrom, shortOf } from "./play.ts";
+import { ownTurn, playFrom, shortOf } from "./play.ts";
 import type { Count, Words } from "./words.ts";
 import { cameTo, leftOf, lines } from "./words.ts";
 
-/** One thing to be worked out, by whoever is free: a part of a turn played with these keys and the fight then played on, or only looked at where the keys lead. */
+/** One thing to be worked out, by whoever is free: a part of a turn played with these keys and the fight then played on (`steps`: how far the player thinks, play.ts), or only looked at where the keys lead. */
 export type Job =
-  | { readonly t: "play"; readonly turn: number; readonly part: number; readonly keys: readonly ActionKey[]; readonly shuffle: number }
+  | { readonly t: "play"; readonly turn: number; readonly part: number; readonly keys: readonly ActionKey[]; readonly shuffle: number; readonly steps: number }
   | { readonly t: "look"; readonly turn: number; readonly part: number; readonly keys: readonly ActionKey[]; readonly shuffles: number };
 
 /** Works a job out. `turns` are the fight's own (fight.ts `turnsOf`), the same for everyone who is asked. */
 export function answer<G extends GameShape>(r: Rules<G>, turns: readonly Turn<G>[], job: Job): Came | Look {
   const part = turns[job.turn]!.parts[job.part]!;
-  return job.t === "play" ? playFrom(r, part.start, job.keys, job.shuffle) : lookAt(r, part, job.keys, job.shuffles);
+  return job.t === "play" ? playFrom(r, part.start, job.keys, job.shuffle, job.steps) : lookAt(r, part, job.keys, job.shuffles);
 }
 
 /** What the thinking needs of whoever runs it. `ask`: the jobs worked out, in their order; `of` is how many this `doing` will come to, as far as is known. */
@@ -43,6 +43,8 @@ export type Asks = {
 
 /** Plays from a turn's start: four, and four more where the first four leave it open (the owner's letter: "four times"). */
 const FROM_START = 4;
+/** How many steps the player thinks ahead for an action (the owner's letter: 1500), and in a fight where a turn of it takes this device longer than `slowMs`: the same player for every play of one answer. */
+const STEPS = { all: 1_500, few: 600, slowMs: 1_500 };
 /** Of the plays from the fight's start this share won, or less, is a fight lost when it began. */
 const LOST_AT_FIRST = 0.25;
 /** The turn as it was played has to win this much less often than the player does from its start, or it is not the turn's fault. */
@@ -94,13 +96,16 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
   const turns = turnsOf(r, fight), last = turns?.at(-1);
   if (turns === null || last === undefined || !leftOf(r, last.after).lost) return tell({ lines: [say.cannot], end: "cannot" });
 
-  const plays = async (doing: string, of: number, jobs: readonly Omit<Extract<Job, { t: "play" }>, "t">[]): Promise<readonly Came[]> => (await ask(doing, of, jobs.map((j) => ({ t: "play", ...j })))) as readonly Came[];
+  const began = now();
+  ownTurn(r, startOf(turns[0]!));
+  const steps = now() - began > STEPS.slowMs ? STEPS.few : STEPS.all;
+  const plays = async (doing: string, of: number, jobs: readonly Omit<Extract<Job, { t: "play" }>, "t" | "steps">[]): Promise<readonly Came[]> => (await ask(doing, of, jobs.map((j) => ({ t: "play", steps, ...j })))) as readonly Came[];
   const shuffles = (n: number, from = 0): readonly number[] => Array.from({ length: n }, (_, k) => from + k);
   const counted = (cs: readonly Came[]): Count => ({ won: wins(cs), of: cs.length });
 
   // 1. Which turn. Each place in the fight is played on from by the player alone. The search is not halved but quartered: the
   // workers play three places as fast as one, for of four plays the longest is waited for.
-  const again = "Playing it again", began = now(), n = turns.length;
+  const again = "Playing it again", n = turns.length;
   const inAll = FROM_START * (4 + (n > 4 ? 2 : 0)) + AS_DONE;
   const before = new Map<number, Count>();
   const from = async (turn: number, times: number, first = 0): Promise<Count> => {

@@ -41,9 +41,9 @@ const over = (s: GameState): boolean => {
   return enc === null || enc.outcome !== null;
 };
 
-/** Plays a fight on to its end. A player who has got out of it, or beaten it, has won it. */
-export function playOn(game: Game, from: GameState, t2: T2Params = NARROW): Came {
-  const bot = new SearchBot(game, { ...BOT_DEFAULTS, t2 });
+/** Plays a fight on to its end, `steps` of the engine's thought ahead at most for one action. A player who has got out of it, or beaten it, has won it. */
+export function playOn(game: Game, from: GameState, steps: number = NARROW.maxSteps!): Came {
+  const bot = new SearchBot(game, { ...BOT_DEFAULTS, t2: { ...NARROW, maxSteps: steps } });
   let state = from, turns = 0;
   for (let acts = 0; !over(state) && turns < TURNS_MOST && acts < ACTIONS_MOST; acts++) {
     const turn = fightOn(state)!.turn;
@@ -82,9 +82,9 @@ export function taken<G extends GameShape>(r: Rules<G>, from: StateOf<G>, keys: 
  * A fight played on from a state with the hidden cards drawn anew: first `keys`, then the player. Without keys the player
  * has the whole of it.
  */
-export function playFrom<G extends GameShape>(r: Rules<G>, from: StateOf<G>, keys: readonly ActionKey[], shuffle: number): Came {
+export function playFrom<G extends GameShape>(r: Rules<G>, from: StateOf<G>, keys: readonly ActionKey[], shuffle: number, steps?: number): Came {
   const at = shuffled(r, from, shuffle);
-  return playOn(playedIn(r, at), packOf(r, keys.length === 0 ? at : taken(r, at, keys).state));
+  return playOn(playedIn(r, at), packOf(r, keys.length === 0 ? at : taken(r, at, keys).state), steps);
 }
 
 /** The player's own turn from a state, as the cards lie: the pack's keys of its actions, up to the turn's end or the first thing hidden. */
