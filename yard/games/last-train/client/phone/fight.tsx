@@ -888,38 +888,3 @@ export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: str
   }
   return null;
 }
-
-// ---- where a card is dropped ------------------------------------------------------------------------------------------
-
-/**
- * Where a card is dropped on a foe on a phone (table.tsx `foeDrop`'s rule, its intent wherever the phone stood it): a
- * foe aboard takes its car's column from its head or its intent down to the car's roof; a foe on the rail ahead its share
- * of the line past the cowcatcher from its head or its intent down under the rail; a foe on the ground its figure and its
- * plate, from under the flatcars' drop down to its plate's foot, foes standing close splitting the room at the middle of
- * their feet.
- */
-export function phoneFoeDrop(l: PhoneTrainLayout, f: FoeSpot): Rect {
-  const press = intentPress(f.intent);
-  const top = Math.max(BAR_H, Math.min(f.box.y, press.y < f.box.y + f.box.h ? press.y : f.box.y));
-  if (f.place.at === "aboard") {
-    const car = l.cars[f.place.flatcar - 1];
-    const roof = car?.drop.y ?? f.feet.y;
-    const y = Math.min(top, roof - 24);
-    return { x: car?.drop.x ?? f.plate.x, y, w: car?.drop.w ?? f.plate.w, h: roof - 1 - y };
-  }
-  const onRail = (x: FoeSpot): boolean => x.place.at === "ahead" && x.feet.y === l.rail;
-  if (onRail(f)) {
-    const ahead = l.foes.filter(onRail).sort((a, b) => a.feet.x - b.feet.x);
-    const i = ahead.indexOf(f);
-    const left = i <= 0 ? f.box.x : (ahead[i - 1]!.feet.x + f.feet.x) / 2;
-    const right = i === ahead.length - 1 ? Math.min(f.box.x + f.box.w, l.engine.box.x - 1) : (f.feet.x + ahead[i + 1]!.feet.x) / 2;
-    const bottom = l.rail + DROP_UNDER;
-    return { x: left, y: top, w: Math.max(8, right - left), h: bottom - top };
-  }
-  const y = l.rail + DROP_UNDER + 1;
-  const along = l.foes.filter((x) => x.place.at !== "aboard" && !onRail(x)).sort((a, b) => a.feet.x - b.feet.x);
-  const i = along.indexOf(f);
-  const left = i <= 0 ? Math.min(f.box.x, f.plate.x) : (along[i - 1]!.feet.x + f.feet.x) / 2;
-  const right = i === along.length - 1 ? Math.max(f.box.x + f.box.w, f.plate.x + f.plate.w) : (f.feet.x + along[i + 1]!.feet.x) / 2;
-  return { x: left, y, w: Math.max(8, right - left), h: f.plate.y + f.plate.h - y };
-}
