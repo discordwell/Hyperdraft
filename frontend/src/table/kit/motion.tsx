@@ -180,7 +180,7 @@ interface Begins {
 
 const PRESSES = ['pointerdown', 'keydown'] as const;
 /** So often it is looked whether what a board draws by itself (`data-arriving`) is there, and so long it is waited for at most, ms. */
-const LOOKS_MS = 30, ARRIVES_MS = 2500;
+const LOOKS_MS = 30, ARRIVES_MS = 4000;
 
 class Mover extends Component<Drawn & Begins & { play: Play }> {
   private over: HTMLDivElement | null = null;

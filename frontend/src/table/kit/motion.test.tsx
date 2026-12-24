@@ -96,13 +96,13 @@ describe('the first hand', () => {
   });
 
   it('waits for a board that is still being painted, but not for ever: what the game begins with has its whole time from then on', () => {
-    for (const paints of [600, 2500]) {
+    for (const paints of [600, 4000]) {
       const { view, page, waits } = table({ opening: 1000 }), late = document.createElement('canvas');
       late.setAttribute('data-arriving', '');
       view.container.querySelector('.t-play')!.append(late);
       view.rerender(page(false));
       vi.advanceTimersByTime(paints);
-      if (paints < 2500) late.remove();
+      if (paints < 4000) late.remove();
       vi.advanceTimersByTime(950);
       expect(waits()).toBe(true);
       vi.advanceTimersByTime(130);
