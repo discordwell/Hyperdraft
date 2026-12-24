@@ -39,6 +39,8 @@ export type Frame = {
    * a frame written before the phone form (a test's literal) is the desk's.
    */
   readonly form?: Form;
+  /** How far the window reaches past the box (`pastOf`), where the page knows its window. */
+  readonly past?: Insets;
 };
 
 export type FrameResult = { readonly ok: true; readonly frame: Frame } | { readonly ok: false; readonly reason: "landscape" };
@@ -72,6 +74,21 @@ export function frameOf(viewport: Size, forms: readonly Form[] = CLIENT_FORMS, i
   if (!r.ok) return { ok: false, reason: r.reason };
   const b = r.box;
   return { ok: true, frame: { size: b.size, scale: b.scale, offset: b.offset, fx: b.fx, fy: b.fy, form: b.form ?? "desk" } };
+}
+
+/** How far a window reaches past a box in it on each side, in the box's own px: a band past the widest box, a phone's notch and home bar. */
+export function pastOf(f: Frame, window: Size): Insets {
+  const over = (px: number): number => Math.max(0, px) / f.scale;
+  return { top: over(f.offset.y), right: over(window.w - f.offset.x - f.size.w * f.scale), bottom: over(window.h - f.offset.y - f.size.h * f.scale), left: over(f.offset.x) };
+}
+
+/**
+ * The box as if it were the whole window, for a page drawn out to every edge of it (the title). Regression (the owner's
+ * side, 2026-12-24): at 1280 by 720 the title's picture ended 40 px before the window did, a strip of bare ground on each side.
+ */
+export function wholeOf(f: Frame): Frame {
+  const p = f.past ?? NO_INSETS;
+  return { ...f, size: { w: p.left + f.size.w + p.right, h: p.top + f.size.h + p.bottom }, past: NO_INSETS };
 }
 
 /** Whether a frame is the phone's. */
