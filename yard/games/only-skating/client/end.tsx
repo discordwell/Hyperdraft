@@ -252,7 +252,7 @@ function Offered(props: { readonly o: SkateObs; readonly best: Best | null; read
   return (
     <>
       {!store.clock.frozen() && levelOf(shell.settings.motion) !== "off" && <style>{COMES(board?.id ?? null)}</style>}
-      <div className="row" style={{ alignItems: "baseline", gap: phone ? "0 14px" : "16px 34px", flexWrap: "wrap", fontSize: phone ? 14 : 24 }}>
+      <div className="row" style={{ alignItems: "baseline", gap: phone ? "4px 14px" : "16px 34px", flexWrap: "wrap", fontSize: phone ? 14 : 24 }}>
         <Title as="deals" {...(phone && board !== null ? { px: 25 } : {})}>{board === null ? "You won" : `You won on ${board.name}`}</Title>
         <Landing best={best} px={phone ? 24 : 60} />
       </div>
