@@ -4,7 +4,7 @@ import { sides } from './kit.ts';
 import { KNEELS, drill, like } from './drill.ts';
 import { crop, face, SKINS } from './face.ts';
 import { block, cloth, dome, flat, folds, hard, letters, lit, loft, man, plate, rod, strap, type Hold, type Man, type Pose } from './man.ts';
-import { AIMED, EASY, FOX, THROWN, carrier, fist, fourEyes, helmet, holster, hood, legs, open, shirt, type Look } from './mtf.ts';
+import { AIMED, EASY, FOX, THROWN, carrier, fist, fourEyes, goggles, helmet, holster, hood, legs, open, shirt, type Look } from './mtf.ts';
 
 // Who comes for him in the cell block (2026-12-24): the Site's own guards with their catch poles, and Mobile Task Force
 // Epsilon-11, Nine-Tailed Fox, the first soldiers he meets: a shield, a ram, and their captain.
@@ -27,18 +27,6 @@ export function fox(piece: Piece, at: Point, size: number, turn = 0, tilt = 0): 
 // ---- the Site's own guards ----------------------------------------------------------------------------------------------
 
 const NAVY: Look = { cloth: cloth(0x41608f), dark: cloth(0x2f4870), gear: hard(0x2a3140, .1), web: cloth(0x20262f), glove: cloth(0x20252d), boot: hard(0x20242b, .1), hood: cloth(0x232c3b) };
-
-/** Goggles down over his eyes: one wide pane, lit amber, on a band. */
-export function goggles(kit: Kit, head: Piece, color: number, band: number): void {
-  const rim = hard(0x191c21, .15);
-  head.shape(rim, block(9.4, 4.6, 2.2, .8, 6), 0, 7, 5);
-  const seen = kit.joint(head), shut = kit.joint(head);
-  seen.shape(lit(color, .55), block(8, 3.2, 1.2, .7, 5.6), 0, 7, 5.9);
-  seen.shape(lit(0xffffff, .5), block(2.4, .5, .3, .1).rotateZ(.5), -2, 7.7, 6.6);
-  shut.shape(hard(0x2a2620, .3, 0), block(8, 3.2, 1.2, .7, 5.6), 0, 7, 5.8);
-  head.shape(band, loft([[5.9, 5, 5.9, -.1], [8, 5, 5.9, -.1]], { round: 28, steps: 1 }), 0, 0, 0);
-  kit.lids(seen, shut);
-}
 
 const NET = cloth(0xd8dfd0, .12);
 /** The pole across his body, its hook at the door of your cage. */

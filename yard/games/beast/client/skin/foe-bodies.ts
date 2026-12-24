@@ -212,17 +212,16 @@ export type BodyKind = keyof typeof BODIES;
 
 /** The kind of body each thing has, by its figure (cast.ts `castKind`), with no act before it; the rest stand on two feet. */
 const HAS: Readonly<Record<string, BodyKind>> = {
-  big_moth: "wings",
-  specimen: "paws", lab_rat: "paws", kennel_dog: "paws", extra_dog: "paws", extra_dog_up: "paws", vents: "paws",
+  big_moth: "trained", storm_arm: "trained", gate_guard: "trained", crawler: "trained",
+  specimen: "trained", lab_rat: "trained", typewriter: "trained", clerk: "trained", security: "trained",
+  kennel_dog: "paws", extra_dog: "paws", extra_dog_up: "paws", vents: "paws",
   scp_939: "ears",
   rat_swarm: "heap", shoes: "heap", shoes_up: "heap", runner: "heap",
   drain_hands: "trained", office_guard: "trained", third_chair: "trained", captain: "trained",
-  storm_arm: "arms",
-  crawler: "rug",
   fence_walker: "legs", pole: "legs",
   scp_173: "stone", scp_1471: "stone",
   mtf: "trained", hall_moth: "trained", office_chair: "trained", chair: "trained", head: "trained",
-  security: "person", clerk: "person", masked: "person", gate_guard: "person", director: "person",
+  masked: "person", director: "person",
 };
 /** How a body stands `ms` after a blow landed on it, or null once it has it out of its body. */
 export const flinchOf = (body: BodyKind, ms: number, hard: number): FoePose | null => (ms >= FLINCH ? null : BODIES[body].flinch(ms, farOf(hard)));

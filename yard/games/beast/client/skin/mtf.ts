@@ -172,6 +172,18 @@ export function fourEyes(kit: Kit, head: Piece, color: number): void {
   kit.lids(open, shut);
 }
 
+/** Goggles down over his eyes: one wide pane, lit amber, on a band. */
+export function goggles(kit: Kit, head: Piece, color: number, band: number): void {
+  const rim = hard(0x191c21, .15);
+  head.shape(rim, block(9.4, 4.6, 2.2, .8, 6), 0, 7, 5);
+  const seen = kit.joint(head), shut = kit.joint(head);
+  seen.shape(lit(color, .55), block(8, 3.2, 1.2, .7, 5.6), 0, 7, 5.9);
+  seen.shape(lit(0xffffff, .5), block(2.4, .5, .3, .1).rotateZ(.5), -2, 7.7, 6.6);
+  shut.shape(hard(0x2a2620, .3, 0), block(8, 3.2, 1.2, .7, 5.6), 0, 7, 5.8);
+  head.shape(band, loft([[5.9, 5, 5.9, -.1], [8, 5, 5.9, -.1]], { round: 28, steps: 1 }), 0, 0, 0);
+  kit.lids(seen, shut);
+}
+
 // ---- how he stands -----------------------------------------------------------------------------------------------------
 
 /** The rifle held low, his weight on both feet, his knees not locked. */
@@ -179,7 +191,7 @@ export const EASY: Pose = {
   hips: [0, 50.6, 0], pelvis: [.02, -.2, 0], chest: [.1, -.12, 0], head: [-.04, .3, 0],
   feet: [[-9.4, -6, 0, -.6, 0], [8.4, 7.5, 0, .1, 0]],
   tool: [-3.4, 8.6, 15, .5, .5, 0],
-  hands: [[-15, -3, 3, .1, -1, .2, 1, 0, .2], [15, -3, 3, -.1, -1, .2, -1, 0, .2]], free: [0, 0],
+  hands: [[-15, -9, 4, .1, -1, .2, 1, 0, .2], [15, -9, 4, -.1, -1, .2, -1, 0, .2]], free: [0, 0],
   elbows: [[-1, -.55, -.5], [.9, -.7, -.2]],
   knees: [[-.35, 0, 1], [.25, 0, 1]],
 };

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Build, Kit, Piece, Point } from './kit.ts';
 import { coat, cream, ink, navy, pool, sides, slate, steel, teal, white } from './kit.ts';
+import { flame } from './units2.ts';
 
 // Act 2's things (content/act2/things.ts) in the 3D cast (beast cast-3d, 2026-12-20), each a figure of
 // its own, built by Codex from the art tables' words (art/tables.ts) in the kit's shapes and palette (kit.ts), by kind:
@@ -326,12 +327,18 @@ function masked(kit: Kit) {
   bottle.shape(steel, lathe([0, -10], [7.4, -10], [8.8, -7], [8.8, 52], [7.6, 58.6], [4, 62.4], [0, 63]), 0, 0, 0);
   bottle.shape(teal, new THREE.CylinderGeometry(9.1, 9.1, 7, 28), 0, 45, 0);
   bottle.cord(ink, 1.9, [0, 62, 0], [0, 69, 0]);
+  // The dial on it, as large as his face: full, till he has burned the one cell he has gas for.
+  const dial = joint(bottle, 6.4, 26, 6.4); dial.rotation.y = .5;
+  dial.shape(ink, new THREE.CylinderGeometry(6.2, 6.2, 2, 28).rotateX(PI / 2), 0, 0, 0); dial.shape(coat(0xf2f6f3, 0, .4), new THREE.CylinderGeometry(5.2, 5.2, .6, 28).rotateX(PI / 2), 0, 0, 1);
+  dial.shape(coat(0x2b9e5b, 0, .5), new THREE.TorusGeometry(4.2, .7, 6, 16, PI * .7), 0, 0, 1.5); dial.shape(coat(0xc9322b, 0, .5), new THREE.TorusGeometry(4.2, .7, 6, 10, PI * .35).rotateZ(PI * .85), 0, 0, 1.5);
+  const needle = joint(dial, 0, 0, 1.9); needle.cord(ink, .5, [0, -1, 0], [0, 4, 0]);
   bottle.ball(teal, 0, 69.4, 0, 5, 1.8, 5);
   for (const up of [8, 34]) {
     bottle.shape(rubber, new THREE.CylinderGeometry(9.2, 9.2, 3.4, 28), 0, up, 0);
   }
   for (const side of sides) chest.cord(rubber, 1.6, [side * 11, 84, -9], [side * 12.4, 89, -1], [side * 11.6, 82, 10.4], [side * 9.4, 68, 12.4], [side * 8.6, 53, 12.8]);
 
+  flame(chest, [16.6, 74, 11.4], 4.6, .5);
   const head = joint(chest, 0, 94, 2);
   head.ball(oldRubber, 0, 7.4, 0, 11.6, 13.6, 12);
   head.ball(oldRubber, 0, 1.4, 4.4, 8.6, 8.4, 9);
@@ -374,6 +381,7 @@ function masked(kit: Kit) {
 
   move((time, attack, hit) => {
     const breath = sin(time * 1.5), ready = kit.stands('cocks', time) * (1 - attack), raised = Math.max(attack, .62 * ready);
+    needle.rotation.z = kit.wears('spent_gas', time) > .5 ? 1.5 : -.9;
     chest.rotation.z = .09 * attack - .16 * hit;
     chest.position.x = 3 * hit;
     head.rotation.set(.05 - .16 * hit, .1 * sin(time * .7), .1 * (1 - raised) - .08 * attack - .18 * hit);

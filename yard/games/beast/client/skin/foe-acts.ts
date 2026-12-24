@@ -382,6 +382,17 @@ export const STANCES = {
   // ---- the eyes of the One from the Vents that are shut (2026-12-23; mechanics/cage/foes/vents.ts): lab_four.ts draws them.
   eye_1: ofItsBody, eye_2: ofItsBody,
 
+  // ---- each card in the Red Right Hand's net, to four (2026-12-24; mechanics/cage/foes/security.ts), and how many rings of the Sound Man's dish are lit, by
+  // your loudest card this turn (typewriter.ts): units2.ts draws both.
+  net_1: ofItsBody, net_2: ofItsBody, net_3: ofItsBody, net_4: ofItsBody,
+  loud_1: ofItsBody, loud_2: ofItsBody, loud_3: ofItsBody, loud_4: ofItsBody, loud_5: ofItsBody,
+  // A Maz Hatter who has broken, and waits because there are two in the cage: two fingers up (units2.ts).
+  counts_two: ofItsBody,
+  // A Field Medic whose hook is in somebody in the cage (storm_arm.ts), and a Hammer Down while no bar of yours will stand (gate_guard.ts): units3.ts.
+  has_line: ofItsBody, shoulders: ofItsBody,
+  // A Fire Eater who has burned his one cell (masked.ts): the dial on his bottle says so (act2.ts).
+  spent_gas: ofItsBody,
+
   // ---- SCP-106 behind a card of the hand (2026-12-23; mechanics/cage/foes/scp_106.ts): his arm is in the wall up to the elbow (elites2.ts).
   in_wall: ofItsBody,
   // The room's side door while whoever waited at it comes in (side_door.ts swings it open).
@@ -409,7 +420,7 @@ export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.
 /** The keys there is room for on the Doorman's ring as it is drawn, in the order they go on. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
 /** Whether a stance is a number drawn on a body, a key, a card in a memory, an eye shut, an arm in a wall, a door let open or a place in a line, and no way to stand. */
-export const isKey = (so: Stance): boolean => so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || /^(key|lit|mem|eye|behind)_\d$/.test(so);
+export const isKey = (so: Stance): boolean => so === "spent_gas" || so === "has_line" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || /^(key|lit|mem|eye|behind|net|loud)_\d$/.test(so);
 /** The keys on his ring now, and those he has turned, as the words of his art key; none for a thing with no ring. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);
@@ -459,18 +470,18 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   guard: "braced",
   hands: "braced",
   captain: "braced",
-  clerk: "cocks",
-  security: "aims",
-  specimen: "crouches",
+  clerk: "braced",
+  security: "braced",
+  specimen: "braced",
   shoes: "heels",
-  lab_rat: "crouches",
-  typewriter: "winds_on",
+  lab_rat: "braced",
+  typewriter: "braced",
   kennel_dog: "crouches",
-  crawler: "lifts",
+  crawler: "braced",
   fence_walker: { "Step Over": "strides", "Stab Down": "stalks" },
-  big_moth: "spreads",
-  storm_arm: "coils",
-  gate_guard: "cocks",
+  big_moth: "braced",
+  storm_arm: "braced",
+  gate_guard: "braced",
   extra_dog: "crouches",
   pole: "bends",
   runner: "looms",

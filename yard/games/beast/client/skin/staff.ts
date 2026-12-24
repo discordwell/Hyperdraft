@@ -24,8 +24,11 @@ export function skirt(kit: Kit, him: Man, color: number, rings: readonly Ring[],
     // Where that thigh points, as his hips see it: his coat lies on it, and falls straight where it goes back.
     down.set(0, -1, 0).applyQuaternion(him.thighs[k]!.quaternion).applyQuaternion(back.copy(him.pelvis.quaternion).invert());
     const ahead = Math.atan2(down.z, -down.y);
-    half.rotation.x = -(ahead > 0 ? 1 : .55) * ahead;
-    half.rotation.z = .5 * down.x;
+    // On his knee it slides off it to the side, and lies on the floor.
+    const off = min(1, max(0, (ahead - .8) / .6));
+    half.rotation.x = -(ahead > 0 ? min(.8, ahead) * (1 - .6 * off) : .55 * ahead);
+    half.rotation.z = .5 * down.x + (k === 0 ? -.42 : .42) * off;
+    half.scale.y = min(1, max(.3, (him.pelvis.position.y - 1) / -rings[rings.length - 1]![0]));
   });
 }
 
@@ -43,7 +46,7 @@ const SMALL: Partial<Pose> = { free: [1, 1] };
 const LOOSE: Pose = like(EASY, {
   ...SMALL, hips: [0, 50.4, 0], pelvis: [.03, -.25, .03], chest: [.14, .1, .03], head: [.02, .55, 0],
   feet: [[-7.6, -6, 0, -.3, 0], [6.6, 7, 0, .25, 0]],
-  hands: [[-13, 1, 9, .5, -.35, .7, .8, 0, .2], [15, -3, 6, .1, -1, .3, -1, .1, 0]],
+  hands: [[-13, 1, 9, .5, -.35, .7, .8, 0, .2], [15, -9, 4, .05, -1, .2, -1, .1, 0]],
   elbows: [[-1, -.4, -.8], [1, -.3, -.7]],
 });
 /** Three of them, one after another: what each is like, and his number. */
@@ -176,15 +179,15 @@ const researcher: Build = kit => {
 };
 
 /** Dr. Gears: tall, bald, a grey suit, a face on which nothing has moved for years. He walks. Everybody else runs. */
-const SUIT: Look = { cloth: cloth(0x7d838c), dark: cloth(0x646a73), gear: hard(0x30343c), web: cloth(0x3a3f4a), glove: SKINS.grey, boot: hard(0x191b1f, .25), hood: cloth(0x30343c) };
+const SUIT: Look = { cloth: cloth(0x8b929c), dark: cloth(0x6b727d), gear: hard(0x30343c), web: cloth(0x3a3f4a), glove: SKINS.grey, boot: hard(0x191b1f, .25), hood: cloth(0x30343c) };
 const READS: Pose = like(EASY, {
   hips: [0, 51.2, 0], pelvis: [0, -.1, 0], chest: [.03, 0, 0], head: [.22, .05, 0], feet: [[-5, -2, 0, -.2, 0], [5, 2, 0, .2, 0]], free: [1, 0],
-  tool: [6, 11, 15, -.9, .1, 0], hands: [[-14, -4, 2, .1, -1, .1, 1, 0, .1], [6, 9, 16, -.6, .2, .9, 0, 1, 0]], elbows: [[-.8, -.3, -.8], [1, -.9, -.2]],
+  tool: [6, 11, 15, -.9, .1, 0], hands: [[-14, -9, 3, .1, -1, .1, 1, 0, .1], [6, 9, 16, -.6, .2, .9, 0, 1, 0]], elbows: [[-.8, -.3, -.8], [1, -.9, -.2]],
 });
 const OPENED: readonly [null, Hold] = [null, [1, -4.6, -1.6, -.35, .9, 0, 0, 0, 1]];
 const gears: Build = kit => {
   const him = man(kit, .55), look = SUIT;
-  legs(him, look, { pads: false, loose: .98, shoes: shoe });
+  legs(him, { ...look, cloth: look.dark }, { pads: false, loose: .98, shoes: shoe });
   shirt(him, look, { pads: false, broad: .98, loose: 1.02, collar: false });
   const speaks = face(kit, him.head, { skin: SKINS.grey, lean: .7, jaw: .6, nose: .8, old: .9, stern: 1, brows: 0x6f6a62, wide: .98 });
   kit.face(him.head);
@@ -200,7 +203,8 @@ const gears: Build = kit => {
   chest.shape(black, new THREE.CylinderGeometry(2, 2, .5, 24).rotateX(PI / 2), 6.6, 15.4, 8.1);
   chest.shape(mark, new THREE.TorusGeometry(1.35, .2, 6, 24), 6.6, 15.4, 8.4);
   for (let k = 0; k < 3; k++) { const a = PI / 2 + k * PI * 2 / 3; rod(chest, mark, [6.6 + 1.9 * cos(a), 15.4 + 1.9 * sin(a), 8.4], [6.6 + .5 * cos(a), 15.4 + .5 * sin(a), 8.4], .2); }
-  pelvis.shape(look.cloth, loft([[-6, 10, 7.2], [2, 9.8, 7.2], [8, 9, 6.6]], { round: 30, fold: folds(6, .3, [.2, .4, 1]) }), 0, 0, 0);
+  void pelvis;
+  const swings = skirt(kit, him, look.cloth, [[9.6, 9.2, 6.9], [3, 10.4, 8], [-5, 11.2, 9, .2], [-12, 11.6, 9.4, .2]], .1, .24);
   // The file, thick and grey, open in his left hand.
   const halves = sides.map(side => { const half = kit.joint(tool, 0, 0, 0); half.shape(cloth(0x565d68), block(10, 14.6, 1, .2), side * 5, 0, 0); half.shape(page, block(9.2, 13.8, 1.5, .1), side * 4.8, 0, .9); for (let k = 0; k < 7; k++) half.shape(k === 0 ? black : ruled, block(7 - k % 3, .4, .1, .02), side * 4.7, 5 - k * 1.5, 1.72); return half; });
   const leaf = kit.joint(tool, 0, 0, 1.9);
@@ -219,7 +223,7 @@ const gears: Build = kit => {
     // He never runs: his steps are a walk's.
     own: (p, now) => now.runs > .01 ? like(p, { hips: [0, 50.4, 0], pelvis: [0, p.pelvis[1] * .4, 0], chest: [.03, 0, 0], feet: [[p.feet[0][0], p.feet[0][1] * .55, p.feet[0][2] * .3, 0, p.feet[0][4] * .4], [p.feet[1][0], p.feet[1][1] * .55, p.feet[1][2] * .3, 0, p.feet[1][4] * .4]] }) : p,
   }, ({ time, fright, runs, hit }) => {
-    speaks(.12 * fright, time);
+    speaks(.12 * fright, time); swings();
     const shut = max(runs, hit * .0, fright > .3 ? 1 : 0), turns = (time * .22) % 1;
     halves.forEach((half, k) => { half.rotation.y = (k === 0 ? 1 : -1) * (.22 + 1.3 * shut); });
     leaf.rotation.y = -PI * min(1, max(0, (turns - .86) / .14)) * (1 - shut) - .22;
