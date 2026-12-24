@@ -29,6 +29,7 @@
 .dp-depth[data-poor] .dp-step > * { opacity: .5; }
 .dp-boat > .dp-again, .dp-boat + .dp-again, .dp-sea-tap { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
 .dp-boat:not([data-told], [data-lensed]) > .dp-again, .dp-boat + .dp-again { top: calc(var(--s0) * -.72); } /* over its numbers, where they are not over the finger */
+.dp-boat[data-lowest]:not([data-told], [data-lensed]) > .dp-again, .dp-boat[data-lowest] + .dp-again { top: calc(var(--s0) * -1.5); }
 .dp-sea-tap { z-index: 21; pointer-events: none; }
 .dp-boat[data-lensed] > .dp-again { stroke: none; fill: none; filter: none; } .dp-boat[data-lensed] > .dp-again circle { fill: none; } /* the glass lies over it, and has a ring of its own */
 
@@ -86,6 +87,7 @@
 .dp-boat[data-side=foe] .dp-hull { flex-direction: row; }
 .dp-sea[data-empty] ~ * .dp-tags { opacity: 0; } /* no numbers before there are boats */
 .dp-boat:not([data-seen=hull]) .dp-tags { bottom: 50%; translate: -50% 50%; }
+.dp-boat[data-lowest][data-seen=hull] .dp-tags, .dp-ghost[data-lowest] .dp-tags { bottom: auto; top: 0; translate: -50% -38%; } /* below them lies the hand */
 .dp-boat[data-quiet] .dp-tags { opacity: .3; }
 .dp-boat[data-quiet] .dp-tags:has(.dp-guard) { opacity: 1; } .dp-boat[data-quiet] .dp-tags:has(.dp-guard) > :not(.dp-guard) { opacity: .3; } /* who is left to guard is seen while another fires */
 .dp-boat[data-lensed] .dp-tags { opacity: 0; }
