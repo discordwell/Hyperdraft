@@ -8,6 +8,7 @@ import { isBlock } from "../../../packages/shell/src/game.ts";
 import { hashString } from "../../../packages/shell/src/audio/synth.ts";
 import { BLOWS, LANDS } from "../audio/blows.ts";
 import type { Stuff } from "../audio/blows.ts";
+import type { Give } from "../audio/gives.ts";
 import type { Fall, Voice } from "../audio/voices.ts";
 import { SPEAKS_MS, VOICES } from "../audio/voices.ts";
 import { STRENGTH } from "../content/foes.ts";
@@ -25,6 +26,8 @@ import { LAYS_MS, PLATE_SITS_MS, POPS_MS, TEARS_MS, sizeOf, sizeTold } from "./b
 import { GAIN_MS } from "./gains.tsx";
 import { COAL } from "./thrown.tsx";
 import { gaitOf } from "./rail/ride.ts";
+import type { Stumbler } from "./rail/stumble.ts";
+import { stumblerOf } from "./rail/stumble.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
 import { BOSSES } from "./said.ts";
@@ -242,6 +245,38 @@ const QUIETER = (pace: number): number => (pace >= 4 ? -6 : pace >= 2 ? -3 : 0);
 /** Her last blow: from it on there is no music, and her wheels are heard no more (audio.ts `hush`). */
 const HER_LAST = { dip: 40, alone: 3000 } as const;
 
+/**
+ * What gives under one who is scratched (rail/stumble.ts), and how long after the blow it is heard, ms: as his foot or his
+ * wheel is down again. So far under the blow itself, dB, and on a carriage's later turns not at all.
+ */
+const GIVES: Readonly<Record<Stumbler, { readonly sound: Give; readonly after: number; readonly rate?: number }>> = {
+  dog: { sound: "gives.claws", after: 45 },
+  runner: { sound: "gives.boots", after: 55 },
+  rider: { sound: "gives.hooves", after: 60 },
+  man: { sound: "gives.handcar", after: 70 },
+  machine: { sound: "gives.springs", after: 55 },
+  boat: { sound: "gives.hull", after: 60 },
+  flier: { sound: "gives.wings", after: 40 },
+};
+const GIVEN = { under: -3, most: 2 } as const;
+
+/** What gives under those a cue scratches, one of a kind, and two at the most. */
+function given(at: At, hits: readonly (Extract<Beat, { readonly beat: "hit" }>)[], how: Omit<SoundAsk, "sound">): readonly SoundBeat[] {
+  if (at.level === "off" || (how.gain ?? 0) < 0) return [];
+  const boarders = new Set<number>(Object.values(at.view.boarders));
+  const sounds = new Map<Sound, SoundBeat>();
+  for (const b of hits) {
+    if (b.light !== true || b.blocked || !isFoe(b.who)) continue;
+    const enemy = foeOf(b.who, at)?.enemy ?? "";
+    const aboard = boarders.has(Number(b.who.slice(1)));
+    const kind = stumblerOf(`enemy/${enemy}`, aboard);
+    if (kind === null) continue;
+    const { sound, after } = GIVES[aboard ? "runner" : kind];
+    if (!sounds.has(sound)) sounds.set(sound, ask(sound, { rate: foeHeard(enemy).rate ?? 1, gain: GIVEN.under, after }));
+  }
+  return [...sounds.values()].slice(0, GIVEN.most);
+}
+
 /** The blows of a cue: one body for each thing struck, the first whole and any other a moment after it, under it. Where Block gives, iron tears, then the wound. */
 function blows(cue: Told, at: At, beats: readonly Beat[], how: Omit<SoundAsk, "sound">): readonly SoundBeat[] {
   const out: SoundBeat[] = [];
@@ -262,6 +297,7 @@ function blows(cue: Told, at: At, beats: readonly Beat[], how: Omit<SoundAsk, "s
     heard.add(on);
     out.push(ask(`${on}.${sizeTold(b)}`, { ...how, gain: gain - 3 * i, ...(held ? { after: TEARS_MS + 22 * i, real: true } : i > 0 ? { after: 22 * i } : {}), ...(b.who === FIG.hero && isLast(cue) ? HER_LAST : {}) }));
   }
+  out.push(...given(at, hits, how));
   return out;
 }
 
