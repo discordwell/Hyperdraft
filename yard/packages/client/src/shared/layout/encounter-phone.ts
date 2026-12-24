@@ -194,9 +194,8 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const tabH = rows === 1 ? E.row + shown : PHONE.tap;
   const handY = rows === 1 ? rowY - shown : H_ - E.edge - 2 * PHONE.tap - TAB_GAP;
   const hand = rect(handX, handY, handW, H_ - E.edge - handY);
-  const trial = (globalThis as { __dotWay?: string }).__dotWay ?? "d"; // TRIAL
-  const clipY = Math.min(handY, rowY - E.stands - GAP);
-  const clip = slips && trial === "d" ? rect(clipX, clipY, clipW, H_ - E.edge - clipY) : rect(clipX, rowY, clipW, E.row);
+  const clipY = slips ? Math.min(handY, rowY - E.stands - GAP) : rowY;
+  const clip = rect(clipX, clipY, clipW, H_ - E.edge - clipY);
   const clipSlots = slips ? Array.from({ length: c.spendSlots }, () => clip) : phoneSlotRects(clip, E.slot, c.spendSlots);
   const tableTop = handY - (rows === 1 ? E.stands : 0) - GAP;
   const handCards: Rect[] = [];

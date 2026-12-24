@@ -306,37 +306,27 @@ const COUNTED = 6;
 function Slips(props: { readonly m: EncounterModel; readonly limit: number; readonly staged: readonly CardUid[]; readonly dragged: number | null; readonly spot: Spot | undefined; readonly over: boolean; readonly cracked: number; readonly opens: number; readonly struck: ReadonlyMap<CardUid, ReadonlySet<number>>; readonly waste: (uid: CardUid) => string | null; readonly reduced: boolean }) {
   const { m, limit, staged, spot } = props;
   const { clip, u } = m.layout;
-  const way = (globalThis as { __dotWay?: string }).__dotWay ?? "d"; // TRIAL
   const toSpend = useToSpend();
   const counted = limit <= COUNTED;
-  const drawn = Math.max(staged.length, counted ? limit + props.opens : 0);
-  const free = staged.length < limit;
-  let cells = phoneSlipRects(clip, Math.max(drawn, staged.length + (free ? 1 : 0)), limit);
-  if (way !== "d") cells = trialCells(way, m, staged, cells.length); // TRIAL
-  const whole = way === "d" ? clip : way === "b" ? { ...clip, x: clip.x + clip.w - 48, w: 44 } : { ...clip, x: clip.x + 4, w: clip.w - 8 };
+  // One free place stands behind those that are taken, or each where they count, with those a card he is about to play would open.
+  const places = Math.max(staged.length + (staged.length < limit ? 1 : 0), counted ? limit + props.opens : 0);
+  const cells = phoneSlipRects(clip, places, limit);
+  const drawn = counted || staged.length > 0;
   return (
     <>
-      <EmptySlot i={staged.length} r={whole} closes={false} opens={false} lit={spot !== undefined ? { hot: props.over, strong: spot.strong } : null} u={u} reduced={props.reduced} bare={way === "d" && (counted || staged.length > 0)} />
-      {way === "d" && (counted || staged.length > 0) && cells.map((r, i) => (i < staged.length ? null : <span key={`place${i}`} className="enc-clip-place" data-place={i} data-cracked={i >= limit - props.cracked && i < limit ? "true" : undefined} data-opens={i >= limit ? "true" : undefined} aria-hidden="true" style={at(r, { zIndex: 2 })}><Sym name={i >= limit ? "plus" : "spend"} size={Math.min(16, r.h - 4)} /></span>))}
-      {staged.map((uid, i) => (m.faceOf(uid) === null || cells[i] === undefined ? null : <SlotCard key={uid} m={m} uid={uid} r={cells[i]!} i={i} struck={props.struck.get(uid)} waste={props.waste(uid)} hidden={props.dragged === uid} reduced={props.reduced} yields={toSpend !== null} />))}
+      <EmptySlot i={staged.length} r={clip} closes={false} opens={false} lit={spot !== undefined ? { hot: props.over, strong: spot.strong } : null} u={u} reduced={props.reduced} bare={drawn} />
+      {drawn &&
+        cells.slice(staged.length).map((r, k) => {
+          const i = staged.length + k;
+          return (
+            <span key={`place${i}`} className="enc-clip-place" data-place={i} data-cracked={i >= limit - props.cracked && i < limit ? "true" : undefined} data-opens={i >= limit ? "true" : undefined} aria-hidden="true" style={at(r, { zIndex: 2 })}>
+              <Sym name={i >= limit ? "plus" : "spend"} size={Math.min(16, r.h - 4)} />
+            </span>
+          );
+        })}
+      {staged.map((uid, i) => (m.faceOf(uid) === null ? null : <SlotCard key={uid} m={m} uid={uid} r={cells[i]!} i={i} struck={props.struck.get(uid)} waste={props.waste(uid)} hidden={props.dragged === uid} reduced={props.reduced} yields={toSpend !== null} />))}
     </>
   );
-}
-
-/** TRIAL */
-function trialCells(way: string, m: EncounterModel, staged: readonly CardUid[], n: number): Rect[] {
-  const { clip, hand } = m.layout;
-  if (way === "a") return Array.from({ length: n }, (_, i) => ({ x: clip.x + i * 28, y: hand.y, w: 26, h: 21 }));
-  if (way === "b") { const k = Math.max(1, staged.length); const step = Math.min(24, (clip.w - 52 - 44 + 40) / k); return Array.from({ length: n }, (_, i) => ({ x: clip.x + 4 + i * step, y: clip.y, w: 44, h: 48 })); }
-  const by = new Map<string, number>();
-  return Array.from({ length: n }, (_, i) => {
-    const syms = i < staged.length ? (m.faceOf(staged[i]!)?.symbols ?? []) : [];
-    const el = [...document.querySelectorAll<HTMLElement>(".enc-tile[data-current=true]")].find((t) => syms.some((x) => t.querySelector(`[data-accepts~="${x}"]`) !== null)) ?? document.querySelector<HTMLElement>(".enc-tile[data-current=true]");
-    const r = el?.getBoundingClientRect() ?? { x: 0, y: 0, width: 50, height: 50 };
-    const k = by.get(el?.dataset["stepKey"] ?? "") ?? 0;
-    by.set(el?.dataset["stepKey"] ?? "", k + 1);
-    return { x: r.x + (k % 2) * 30, y: r.y + r.height + 2 + Math.floor(k / 2) * 22, w: 28, h: 20 };
-  });
 }
 
 type WildRow = { readonly is: "comes" | "near" | "rest"; readonly n: number; readonly tip: TipWords; readonly attrs: Readonly<Record<`data-${string}`, string | number | undefined>> };
@@ -375,7 +365,6 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const takes = hand !== null && staged.includes(hand.uid) ? staged.indexOf(hand.uid) : staged.length;
   const limit = enc.spendLimit;
   const nSlots = Math.max(limit, staged.length, after?.spendLimit ?? 0);
-  const way = (globalThis as { __dotWay?: string }).__dotWay ?? "d"; // TRIAL
   const slips = layout.slips === true;
   const slots = slips ? [] : (layout.phone === true ? phoneSlotRects : spendSlotRects)(layout.clip, layout.spendSlot, nSlots);
   const kinds = new Set<SymId>(kindsOf(m, spent));
@@ -420,10 +409,10 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const rowsTop = last === undefined ? layout.clip.y + 8 : last.y + last.h + 6 * u;
   // On the phone the clip is one row beside END TURN: what it holds, gains and loses stands over it, from its foot up. A
   // clip as tall as the hand has them beside it, over UNDO and END TURN.
-  const rowsFrom = slips && way === "d" ? right(layout.clip) + 8 : layout.clip.x;
+  const rowsFrom = slips ? right(layout.clip) + 8 : layout.clip.x;
   const rowsAt: CSSProperties =
     layout.phone === true
-      ? { left: rowsFrom, width: right(layout.endTurn) - rowsFrom, bottom: layout.backdrop.h - layout.endTurn.y + (way === "a" ? 32 : 8), maxHeight: layout.endTurn.y - layout.stage.y, alignContent: "flex-end", justifyContent: "flex-end" }
+      ? { left: rowsFrom, width: right(layout.endTurn) - rowsFrom, bottom: layout.backdrop.h - layout.endTurn.y + 8, maxHeight: layout.endTurn.y - layout.stage.y, alignContent: "flex-end", justifyContent: "flex-end" }
       : { left: layout.clip.x + 8, width: layout.clip.w - 16, top: rowsTop, bottom: layout.backdrop.h - layout.clip.y - layout.clip.h + 3, alignContent: "flex-start" };
   const rows = useRowsFit(layout.phone !== true);
   const rule = (
