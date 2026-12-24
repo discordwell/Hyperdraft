@@ -524,12 +524,18 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     const { starts, at: stood, weight } = d.lands.get(id)!, heavy = weight >= HEAVY, { up, size } = heavy ? hangs(weight) : { up: 0, size: 1 }, ms = stood - starts, joined = ms * (heavy ? 0.6 : 1);
     const stone = d.rises.get(id), lay = stone && (['you', 'foe'] as const).find((w) => before[w].hearth.includes(stone)), from = (lay ? bedOf(lay, before[lay].hearth.indexOf(stone)) : d.source ? origin(d.source) : undefined) ?? spot(board[who].hero) ?? to;
     const job = jobOf(c.art, 'pane', who === 'you' ? 'warm' : 'cool', k, l.pane), w = e.offsetWidth, h = e.offsetHeight, on = rides(e, to, w), nth = [...d.lands.keys()].indexOf(id);
-    const hides = go(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 3000 });
+    const hides = go(e, [{ opacity: 0 }, { opacity: 0 }], { duration: 3000, fill: 'backwards' });
     const put = (picture: ImageBitmap | undefined, late: number) => {
       const gone = performance.now() - t0, begins = Math.max(gone, starts), shows = begins - gone + (picture ? joined : 0), lies = shows + ms - joined;
-      if (picture) sheet.add(on(acts.comes({ x: to.x - (w * size) / 2, y: to.y - (h * size) / 2 - up, w: w * size, h: h * size }, picture, from, nth + late, t0 + begins, joined)));
+      if (picture) {
+        const comes = on(acts.comes({ x: to.x - (w * size) / 2, y: to.y - (h * size) / 2 - up, w: w * size, h: h * size }, picture, from, nth + late, t0 + begins, joined));
+        sheet.add({ ...comes, ms: joined + 100, draw(x, _, sec) { // it is there until the thing itself is, however late the browser shows that
+          const t = Math.min(1, (sec * 1000) / joined);
+          if (t < 1 || getComputedStyle(e).opacity === '0') comes.draw(x, t, sec);
+        } });
+      }
       hides?.cancel();
-      go(e, [{ opacity: 0 }, { opacity: 0 }], { duration: shows });
+      go(e, [{ opacity: 0 }, { opacity: 0 }], { duration: shows, fill: 'backwards' });
       if (heavy) {
         go(e, [{ transform: `translateY(${-up}px) scale(${size})`, zIndex: 40, easing: 'cubic-bezier(.7,0,1,.6)' }, { transform: 'none', zIndex: 40 }], { duration: ms - joined, delay: shows });
         sheet.add(on(acts.glow({ x: to.x, y: to.y - up }, 150 * pane, '#fff4cc', t0 + gone + shows - 20, 300)));
@@ -548,7 +554,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   for (const [id, { at, weight }] of d.home) {
     const like = gone.get(id), e = el(`thing:${id}`), b = body(id);
     if (!like || !b) continue;
-    sheet.add(acts.smoke({ x: b.at.x - b.w / 2, y: b.at.y - b.h / 2, w: b.w, h: b.h }, Math.round(9 + weight * 1.5), pane, t0 + at - 30, SMOKES + 420 + weight * 16));
+    sheet.add(acts.smoke({ x: b.at.x - b.w / 2, y: b.at.y - b.h / 2, w: b.w, h: b.h }, Math.round(14 + weight * 1.5), pane, t0 + at - 30, SMOKES + 460 + weight * 18));
     rattle(b.at, (weight - 3) * 0.4, at + SMOKES, [id]);
     go(like, [{ transform: 'none' }, { transform: `translateY(${-4 * pane}px) scale(1.02)`, offset: 0.4 }, { transform: `translateY(${-10 * pane}px) scale(.9)` }], { duration: SMOKES, delay: at, easing: 'ease-in' });
     go(like, [{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }], { duration: SMOKES, delay: at, fill: 'forwards' });
@@ -682,5 +688,5 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
       struck.add(id);
     }
   }
-  for (const [id] of gone) if (!struck.has(id)) falls(id, body(id)!, { x: 0, y: 0.4 }, 0, HIT_MS); // taken, not struck
+  for (const [id] of gone) if (!struck.has(id) && !d.home.has(id)) falls(id, body(id)!, { x: 0, y: 0.4 }, 0, HIT_MS); // taken, not struck
 }
