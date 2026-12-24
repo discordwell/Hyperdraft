@@ -256,7 +256,6 @@ export function previewKey(legal: readonly Legal<Shape>[], card: number | null, 
 // A Hard fight and a floor's boss pay their tier's prize money on top of the cells (the pack's economy.gold, LN540), each
 // a range since A5 ("5 to 7", core `goldText`); the last floor's boss ends the run and pays none.
 export const PRIZE_LINE = "Spend it at a shop. As you win a fight each cell pays the square of what it holds: three in one pay 9.";
-export const MAP_LINE = "Every room on this floor, and the ways between them.";
 
 /** A trophy's room on the bar: its picture (the shell's ThingHeld, 24) and the gap after it. */
 const TROPHY_GAP = 4;
@@ -2125,7 +2124,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         deck={{ ...deckSays(o, true), open: () => send({ kind: "drawer", open: "deck" }) }}
         held={<Held o={o} />}
         counts={<LeftBehind o={o} />}
-        map={o.run.map === undefined ? null : { tip: { title: "The map", line: MAP_LINE }, here: false, open: () => send({ kind: "drawer", open: "map" }) }}
       />
       {/* The picture darkened toward its foot, as a player's is (LN26): dress, under every line and intent. */}
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}

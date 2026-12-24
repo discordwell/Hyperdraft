@@ -6,8 +6,8 @@
 // deck; then what the run holds now: the trophies (one chip: the first one's picture and "+N"; a tap lists them all with
 // their words), the hard rooms walked past, a forfeit owed, who is watching (a tap says all three counts of
 // his channel), the run's deal, and that the browser keeps no save. At its right the battery, which is his health; before
-// it the settings, the rules and the map, and UNDO in a fight or his cells between fights. The act's place and the Route
-// stand at the head of the map's drawer: no room is theirs here.
+// it the settings, the rules and the map, and UNDO in a fight or his cells between fights. How far he is stands on the map
+// itself: it has no room here.
 // The right side stands at fixed places (`rightCorner`), so the fight's layout knows where UNDO is. The fight's piles
 // stand by the hand they feed (phone/fight.tsx).
 

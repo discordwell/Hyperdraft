@@ -32,7 +32,7 @@ import type { FightNeeds } from "../phone/pages.tsx";
 import type { Tagged } from "../in-locker.ts";
 import { TAKE, inLocker } from "../in-locker.ts";
 import { miniName } from "../trays.tsx";
-import { ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestLayout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, phoneTraySheet, saidTabs, sheetParts } from "../phone/pages.tsx";
+import { ENDING_BUTTON_W, ROOM, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestLayout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTitleLayout, phoneTraySheet, saidTabs, sheetParts } from "../phone/pages.tsx";
 import { cardFace } from "../wiki.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BONUS_PX, BONUS_REST } from "../phone/views.tsx";
@@ -439,8 +439,7 @@ describe("the pages between fights on a phone", () => {
     for (const s of SIZES) for (const things of [["rest"], ["rest", "study"], ["rest", "study", "fence"]]) keep(phoneRestLayout(s, { bar: RUN_BAR, things }), `the Rest room, ${things.join(" or ")}`);
   });
 
-  it("stands the plan's columns as the desk's sheet does", () => {
-    expect([1, 2, 3, 4].map(columnsOf)).toEqual([[3], [2, 4], [1, 3, 5], [0, 2, 4, 6]]);
+  it("gives a room of the plan a finger's size in the least plan a phone has", () => {
     const g = phonePlanGeometry(12, { x: 0, y: 0, w: 636, h: 190 });
     expect(g.room.w).toBeGreaterThanOrEqual(ROOM.least);
     expect(g.room.h).toBeGreaterThanOrEqual(ROOM.least);

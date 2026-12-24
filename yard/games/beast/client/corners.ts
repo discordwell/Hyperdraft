@@ -53,6 +53,14 @@ export function corners(size: Size): { readonly battery: Rect; readonly money: R
 /** What the hand's band gives the corner at its left, and takes back of the turn's end at its right, so that a hand hangs as wide as it did. */
 export const handSides = (size: Size): { readonly left: number; readonly right: number } => ({ left: sideOf(size) + TAPE.w + 6, right: size.w < 1200 ? 36 : 8 });
 
+/** How far down the four signs of the corner reach with the battery beside them (run-corner.tsx): a desk's drawer hangs under them. */
+export const SIGNS_H = 64;
+/** The four signs' row: from its left end to the picture's right edge, and how far the row ends before that. */
+export function signsRow(size: Size): { readonly w: number; readonly right: number; readonly y: number; readonly h: number } {
+  const { battery } = corners(size), right = size.w - battery.x + 10;
+  return { w: right + 4 * ROW.key + 3 * ROW.keyGap, right, y: battery.y, h: battery.h };
+}
+
 // ---- the words at the top ---------------------------------------------------------------------------------------------
 
 /**

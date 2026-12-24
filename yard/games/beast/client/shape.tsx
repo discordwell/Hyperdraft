@@ -634,8 +634,8 @@ export const CONTROL = {
   /** That door itself, which goes in too when it is pressed (2026-12-23). */
   openDoor: "open-door",
   deck: "deck",
-  /** The deck's sign in the corner, before the map's (finder.tsx). */
-  deckKey: "deck-key",
+  /** The stack of tapes at a desk's lower left, which keeps the deck's number and opens the deck too (finder.tsx). */
+  tapes: "tapes",
   map: "map",
   toTitle: "to-title",
   draw: "draw-pile",
@@ -857,10 +857,9 @@ export type ThingArtId = (typeof THING_ART)[keyof typeof THING_ART];
 /** The Beast's art id: `char.player.<pose>` (`ArtTable.hero`). */
 export const HERO_ART = "player";
 
-/** Art keys the files share: the host's face, the plan of an act, a place's backdrop, the intro and close panels, the fallen. */
+/** Art keys the files share: the host's face, a place's backdrop, the intro and close panels, the fallen. */
 export const ART = {
   face: "face/host",
-  plan: (act: number) => `map/act${act}`,
   hall: "bg/cells/hall",
   post: "bg/cells/post",
   /** The title's hall with him in it, as its 3D draws them (skin/title-hall.jpg, taken by art/title-hall.ts): what stands there until that does. */

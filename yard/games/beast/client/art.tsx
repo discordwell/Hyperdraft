@@ -5,8 +5,8 @@
 // - `art`: the art table. It names every final of the kept style (`art-runs/yard-beast/final/gloss`) by its file name,
 //   read from the folder as the build reads it, so a picture the packet's batch keeps is drawn as soon as it is there.
 //   A figure is drawn by its art id (shape.tsx `THING_ART`, `HERO_ART`) or by its content id (`beast_moth`). A figure
-//   with no final stands in as an organic silhouette in the packet's inks, never one built from boxes; the plan of an
-//   act (`map/act<n>`), the host's face (`face/host`), a ground with no plate, a story picture not painted yet, a card's
+//   with no final stands in as an organic silhouette in the packet's inks, never one built from boxes; the
+//   host's face (`face/host`), a ground with no plate, a story picture not painted yet, a card's
 //   and a trophy's picture are drawn in code the same way.
 // - `stage`: the code-built 3D Site and cast (skin/theatre.tsx `Theatre`, LN367), with the shell's 2D stage kept for a
 //   page with no WebGL2, one opened with `?nowebgl` and a stage that throws (the screen checks read the 2D stage). Each
@@ -759,66 +759,6 @@ function hall(place: string): Drawn {
       `<path d="${box(0, foot - h * 0.006, w, h * 0.014)}" fill="${PALETTE.strip}" opacity="0.5"/>` +
       `<path d="${box(0, 0, w, h)}" fill="url(#ends-${place})"/>`;
     return svg(size, defs + body, `0 0 ${n(w)} ${n(h)}`, "none");
-  };
-}
-
-// ---- the plan of an act (packet section 4; LN21 to LN23, B5.27) ---------------------------------------------------------
-
-/**
- * The rows of the plan as the shell's map lays them (packages/shell/src/ui/RunMap.tsx `mapLayout`): a stop's size from
- * the map's rows and its widest row, its pad, and each row's height, so the margin's numbers stand beside the rows the
- * map draws over the sheet. Act 1's plan has 12 rows (the cold open to the stair, content/map.ts) and four rooms at its
- * widest; the bible counts the cold open as row 1 and the stair as row 12.
- */
-export const PLAN_ROWS = 12;
-const PLAN_WIDEST = 4;
-const PLAN_COLS = "ABCDEFG";
-const PLACE_OF_ACT: Readonly<Record<number, string>> = { 1: "THE DEEP CELLS", 2: "THE OFFICES", 3: "THE YARD" };
-
-export function planRowY(size: Size, row: number): number {
-  const stop = Math.max(44, Math.min(60, (size.h / PLAN_ROWS) * 0.62, (size.w / (PLAN_WIDEST + 1)) * 0.6));
-  const pad = stop * 0.75;
-  return pad + (1 - row / (PLAN_ROWS - 1)) * (size.h - 2 * pad);
-}
-
-/**
- * The Site's own drawing of an act's floor, as the shell's map draws its rooms and corridors over it: pale paper held
- * by four drawing pins, a slate-blue print of rules row by row, the rows numbered down the margin (the bible's), columns
- * A to G across the top, and a title block in the corner. Nothing on it is a room: the map's own stops are the rooms, so
- * what the sheet shows and what the run offers cannot disagree.
- */
-function plan(act: number): Drawn {
-  return (size) => {
-    const { w, h } = size;
-    const m = Math.max(10, Math.min(w, h) * 0.02);
-    const sheet = flat(box(m * 0.6, m * 0.9, w - m * 0.6, h - m * 0.6), PALETTE.ink) + inked(box(m * 0.3, m * 0.3, w - m * 0.9, h - m * 0.9), PALETTE.sheet, 1.4);
-    const fs = Math.max(9, Math.min(15, h / 48));
-    let rules = "";
-    let numbers = "";
-    for (let r = 0; r < PLAN_ROWS; r++) {
-      const y = planRowY(size, r);
-      rules += `M${n(m * 2.6)} ${n(y)}H${n(w - m * 2)}`;
-      numbers += `<text x="${n(m * 1.5)}" y="${n(y + fs * 0.36)}" text-anchor="middle">${r + 1}</text>`;
-    }
-    let cols = "";
-    const x0 = m * 3.6;
-    const x1 = w - m * 2.4;
-    for (let c = 0; c < PLAN_COLS.length; c++) {
-      const x = x0 + ((c + 0.5) * (x1 - x0)) / PLAN_COLS.length;
-      cols += `<text x="${n(x)}" y="${n(m * 1.9)}" text-anchor="middle">${PLAN_COLS[c]}</text>`;
-      if (c > 0) rules += `M${n(x0 + (c * (x1 - x0)) / PLAN_COLS.length)} ${n(m * 2.6)}V${n(h - m * 1.6)}`;
-    }
-    const print = `<g font-family="'DIN Alternate', 'Arial Narrow', Arial, sans-serif" font-weight="700" font-size="${n(fs)}" fill="${PALETTE.print}">${numbers}${cols}</g>`;
-    const grid = stroke(rules, PALETTE.printLight, 1) + `<path d="${box(m * 2.6, m * 2.6, w - m * 4.6, h - m * 4.2)}" fill="none" stroke="${PALETTE.print}" stroke-width="1.6"/>`;
-    // The title block in the bottom-left corner, clear of the rows' rooms (a row's first room stands a fifth of the way in).
-    const tw = Math.min(w * 0.2, 220);
-    const th = Math.min(h * 0.09, 64);
-    const tx = m * 2.6;
-    const ty = h - m * 1.6 - th;
-    const tf = th / 4.2;
-    const title = flat(box(tx, ty, tw, th), PALETTE.sheet) + `<path d="${box(tx, ty, tw, th)}" fill="none" stroke="${PALETTE.print}" stroke-width="1.4"/>` + `<path d="M${n(tx)} ${n(ty + th * 0.48)}H${n(tx + tw)}" stroke="${PALETTE.printLight}" stroke-width="1"/>` + `<g font-family="'DIN Alternate', 'Arial Narrow', Arial, sans-serif" font-weight="700" fill="${PALETTE.print}"><text x="${n(tx + tf * 0.6)}" y="${n(ty + th * 0.36)}" font-size="${n(tf * 1.3)}">${PLACE_OF_ACT[act] ?? "THE SITE"}</text><text x="${n(tx + tf * 0.6)}" y="${n(ty + th * 0.82)}" font-size="${n(tf * 0.9)}">PLAN · SHEET ${act} OF 3</text></g>`;
-    const pins = ([[m * 1.2, m * 1.2], [w - m * 1.6, m * 1.2], [m * 1.2, h - m * 1.6], [w - m * 1.6, h - m * 1.6]] as const).map(([x, y]) => inked(ellipse(x, y, m * 0.55, m * 0.55), PALETTE.tile, 1.2)).join("");
-    return svg(size, sheet + grid + print + title + pins, `0 0 ${n(w)} ${n(h)}`, "none");
   };
 }
 
@@ -1686,7 +1626,6 @@ export function standIns(): readonly StandIn[] {
     .filter((c) => c.act >= 2)
     .map((c) => c.id as string);
   return [
-    ...[2, 3].map((a) => ({ key: ART.plan(a), on: `the plan drawn in code, sheet ${a} of 3` })),
     ...pictures.filter((key) => WHOLES[key] === undefined).map((key) => ({ key, on: REDRAWN[key]?.painting ?? groundOf(sceneOf(key)) ?? "the Deep Cells' hall drawn in code" })),
     ...[{ key: ART.endCard, on: "bg.block.home" }, { key: ART.reading, on: "bg.offices.filing" }].filter((x) => WHOLES[x.key] === undefined),
     ...enemies.map((e) => ({ key: `enemy/${e}`, on: look.figureArt(e) })),
@@ -1712,8 +1651,6 @@ export const artWith = (wholes: Wholes): ArtTable => ({
   standIn: (key) => {
     if (key === "hero" || key.startsWith("enemy/") || fallenRoleOf(key) !== null) return silhouette(key);
     if (key.startsWith("bg/")) return drawnBackdrop(key);
-    const act = /^map\/act(\d+)$/.exec(key);
-    if (act !== null) return plan(Number(act[1]));
     if (key === ART.face) return face;
     if (key.startsWith("panel/") || key.startsWith("scene/")) return panel(key, wholes);
     if (key.startsWith("card/")) return cardStandIn(key);
