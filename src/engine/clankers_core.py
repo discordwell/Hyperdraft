@@ -465,9 +465,9 @@ def price(s: State, i: int, c: Card, r: Optional[Robot] = None, *, yard: bool = 
     return n if n > 0 else 0
 
 
-def price_by(s: State, i: int, c: Card) -> list[tuple[Card, int]]:
-    """The cards that change what one in the hand costs now, each with how much."""
-    return [(by, n) for cut, holder, by in _cuts(s, i) if (n := cut(s, i, holder, c, None, False))]
+def price_by(s: State, i: int, c: Card, r: Optional[Robot] = None, yard: bool = False) -> list[tuple[Card, int]]:
+    """The cards that change what one in the hand or in the yard costs now, each with how much."""
+    return [(by, n) for cut, holder, by in _cuts(s, i) if (n := cut(s, i, holder, c, r, yard))]
 
 
 # ---------------------------------------------------------------- what cards do
@@ -895,6 +895,21 @@ def their_answer(s: State) -> State:
         return c
     c.asks = []
     return _all_attack(c)
+
+
+def wakes_new(s: State, i: int) -> Optional[Card]:
+    """The card of a seat beside which a robot may attack the turn it is built, read off what it does as a plain one is built: while
+    it stands nobody can say what the next turn over there leaves of the workshop here."""
+    for n, (c, _, _) in enumerate(sources(s, i)):
+        if "built" in c.on:
+            t = clone(s)
+            new = Robot("new", next(x for x in catalog().values() if x.kind == CHASSIS and not (x.quick or x.rooted or x.on)))
+            t.seats[i].floor.append(new)
+            _, r, p = sources(t, i)[n]
+            c.on["built"](t, i, r, p, new=new)
+            if why_no_attack(t, new) is None:
+                return c
+    return None
 
 
 def struck_back(s: State) -> int:

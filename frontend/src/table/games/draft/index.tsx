@@ -11,7 +11,7 @@ import { intro } from './intro';
 import lesson from './lesson.json';
 import { uses, withSigns } from './manual';
 import { diningCar } from './match';
-import { learn, runOf } from './run/api';
+import { allKept, learn, runOf } from './run/api';
 import { RunPage } from './run/RunPage';
 import './draft.css';
 import './read.css';
@@ -52,6 +52,7 @@ export default defineGame<MagicBoard>({
   lesson, // over the first match of the draft that the tutorial was
   seasoned: { kinds: ['combat', 'hold'], are: 'To combat, and Ask me each time you could answer' },
   after: (page) => (page.run ? { to: runOf(page.run), word: 'Back to the table' } : null),
+  keepsRun: (run) => allKept().some((k) => k.id === run),
   wiki: true,
   signs: withSigns,
   uses,

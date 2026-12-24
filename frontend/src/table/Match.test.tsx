@@ -1087,6 +1087,7 @@ describe('a match in the page', () => {
       const bolt = screen.getByLabelText('Bolt'), big = () => document.querySelector('.t-end')!;
       const rest = async (el: Element) => {
         await hold(el, 20, 20);
+        if (el === big()) await act(() => new Promise((done) => { setTimeout(done, 330); })); // a slow press is a press there
         point('pointerup', el, 20, 20, 'touch');
         fireEvent.click(el);
       };
@@ -1857,6 +1858,19 @@ describe('a match in the page', () => {
       press(table(), 'touch', 240, 90);
       expect(card.dataset.held).toBeUndefined();
       expect(moves()).toEqual([]);
+    });
+
+    // Half a second on "End turn" did nothing: a finger that rests there looks at what it would do. A slow press is a press (2026-12-24).
+    it.each([[550, ['end']], [900, []]])('a finger that rests on the big button for %i ms', async (ms, made) => {
+      await sit();
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 320)); }); // the button is not new any more
+      const end = screen.getByRole('button', { name: 'End turn' });
+      point('pointerdown', end, 300, 300, 'touch');
+      await act(async () => { await new Promise((ok) => setTimeout(ok, ms)); });
+      point('pointerup', end, 300, 300, 'touch');
+      fireEvent(end, new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 60)); });
+      expect(moves()).toEqual(made);
     });
 
     // A card that goes back into the hand leaves what lay under it: the browser gave its click to the pile there, and that opened (2026-12-24).

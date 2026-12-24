@@ -17,7 +17,7 @@
   "{plate:+2}": ["So many points.", "the blue sign with a plus", "the blue plate with a number", "blue numbers on a cat"],
   "{brass:+2}": ["", "the yellow coin with a plus", "the gold circle with a plus", "yellow numbers on a cat"],
   "{gift:+2}": ["Your next cat is so much better.", "the +2 with a bow", "the medal with a bow", "the gold coin with a red bow"],
-  "{room:4}": ["So many can eat at the bowl before all are sick.", "the black pot with a number"],
+  "{room:4}": ["So many can eat at the bowl before all are sick.", "the blue bowl with a number"],
   "{plate:2 each}": ["So many points for each cat.", "the blue sign with a small cat", "the number with a cat head"],
   "{head}": ["One of your cats.", "the orange cat head", "the orange cat"],
   "{friend}": ["Another cat comes out of the basket.", "the cat in a basket"],
