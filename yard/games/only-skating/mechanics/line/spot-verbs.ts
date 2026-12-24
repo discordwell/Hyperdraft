@@ -68,6 +68,8 @@ export type SpotRow = {
   readonly rule: Says;
   /** Under the pointer, beside the sentence: what that leaves out and she needs here, in two plain sentences at most; the rule itself, where it is as short. */
   readonly more?: Says;
+  /** How whoever is next comes in, a sentence under the pointer on his sign, where it isn't as the room is cleared. */
+  readonly comes?: string;
   readonly name: string;
   readonly thing: string;
   /**
@@ -115,8 +117,8 @@ export type SpotRow = {
   readonly ended?: (at: SpotAt, end: SpotEnd) => void;
   /** What it answers is done then: `does` said it on the button, as `later`. */
   readonly turnEnds?: (at: SpotAt) => SpotDid | null | void;
-  /** One that does the trick by going, whatever felled him, answers what it does: the landing that does it says so on its button (`does`), and this is for any other end of him. */
-  readonly gone?: (at: SpotAt, uid: number) => SpotDid | null | void;
+  /** One that does the trick by going, whatever felled him, answers what it does: the landing that does it says so on its button (`does`), and this is for any other end of him. `own`: the fight itself brought him, and no debt or move did. */
+  readonly gone?: (at: SpotAt, uid: number, own: boolean) => SpotDid | null | void;
   /** A trick has joined the line. */
   readonly joined?: (at: SpotAt) => void;
   /** How many times over a trick's points count in a landing here, on this foe or on nobody yet: 0 for not at all. */
@@ -342,6 +344,10 @@ export function onlyCome(es: EncSim, n: number): void {
   if (n <= 0) callOff(es);
   else for (const w of es.enc.waves) if (w.came === 0) w.brings = Array.from({ length: n }, (_, i) => i);
 }
+
+/** How many lots are still to come, and whether a landing leaves nobody up before them, a debt's Bailiff counted. */
+export const lotsLeft = (es: EncSim): number => es.enc.waves.filter((w) => w.came === 0).length;
+export const empties = (es: EncSim, landing: Landing): boolean => landing.up.length === 0 && es.enc.enemies.every((e) => e.hp <= 0 || landing.fells.includes(e.uid as number));
 
 /** One more of theirs comes in before her next turn, at `at` in the row, and does nothing else this turn. */
 export function stepsIn(es: EncSim, k: FoeKey, at?: number): number {

@@ -767,6 +767,8 @@ const FEET = 0.34, TAG_IN = 0.42;
 
 /** How tall Brother Many stands in the hole in the street, for as long as he is there to meet, in heights of the pocket. */
 const MANY_IN_POCKET = 1.3;
+/** How broad his robe is, in his own heights. */
+const MANY_BROAD = 0.42;
 
 type Round = { readonly x: number; readonly y: number; readonly r: number };
 /** How tall somebody `broad` wide at a stop may stand with every ring over them left whole: a ring is what is pressed. */
@@ -785,10 +787,12 @@ function StopFace(props: { readonly stop: Stop; readonly word: string; readonly 
   if (!props.here && stop.kind === LAST_STOP && props.drawn) return null;
   const who = props.here ? { art: HER } : isHole(stop) && stop.been !== "taken" ? { art: cutOut("many") } : standsAt(stop, props.glyph);
   if (who === null) return <Glyph name={props.glyph} size={Math.round(size * 0.6)} title={props.word} />;
-  const figure = <StopFigure who={who} most={props.stands} />;
+  const figure = <StopFigure who={who} most={props.stands} />, { tall } = props.stands;
   return (
     <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: `${50 + FEET * 100}%`, width: 0, height: 0, pointerEvents: "none" }}>
       {props.here ? <ToAndFro>{figure}</ToAndFro> : figure}
+      {/* Brother Many stands twice as high over his ring as anybody else, and is pressed and pointed at on his body too: all of him looked it, and only the ring at his feet answered (2026-12-23). */}
+      {!props.here && isHole(stop) && stop.been !== "taken" && <span data-body="" style={{ position: "absolute", left: -tall * MANY_BROAD / 2, top: -tall, width: tall * MANY_BROAD, height: tall, pointerEvents: "auto" }} />}
     </span>
   );
 }

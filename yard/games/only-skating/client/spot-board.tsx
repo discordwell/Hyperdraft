@@ -225,7 +225,6 @@ const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. *
   ],
   "a2-road": [{ x: 0.398, y: 0.4 }],
   "a3-oath": [{ x: 0.424, y: 0.443 }],
-  "a3-private": [{ x: 0.428, y: 0.331 }],
   "a3-boss": [{ x: 0.398, y: 0.72 }],
 };
 
