@@ -375,7 +375,7 @@ const own = (table: Readonly<Record<string, BeastSound | null>>, ev: string): Be
 
 /** The Grey Man and his fight. */
 const HIM = thingId("grey"), HIS_CASE = `${PREFIX}boss`;
-/** Of SCP-3199 only its eggs come in during a fight, and each is heard as it is laid (`SIGN_SOUND`). */
+/** Of SCP-3199 only its eggs come in during a fight, and each is heard as it is laid (client/beats.tsx, which has its own coming in too). */
 const LAID = `${PREFIX}a2_scp_3199`;
 
 /**

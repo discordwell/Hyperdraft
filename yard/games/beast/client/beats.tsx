@@ -326,7 +326,9 @@ function entersBeats(e: Of<"arrived">, cue: EventCue, at: At, out: boolean): rea
   // Whom the door alone tells of is heard by the door.
   if (own === undefined && door) return [];
   const after = at.level === "off" ? 0 : out ? DOORWAY.out + DOORWAY.blinks : door ? DOOR_FIRST : 0;
-  return [{ beat: "sound", sound: own ?? "thing.arrive", ...(nth === 0 ? {} : { gain: -TOGETHER.softer }), ...(after === 0 ? {} : { after }) }];
+  // SCP-682 is no boss and is as heavy as one: it came out of the Doorman's line as quietly as a chair, under a hand dealt (2026-12-24).
+  const heavy = e.def === actThreeThingId("scp_682");
+  return [{ beat: "sound", sound: heavy ? "thing.arrive.boss" : (own ?? "thing.arrive"), ...(nth === 0 && !heavy ? {} : { gain: -TOGETHER.softer }), ...(after === 0 ? {} : { after }) }];
 }
 
 /** What it is heard as when it comes for him: its kind of body's own, else a growl. */
@@ -1312,6 +1314,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (laid.out !== undefined) return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...laid }];
       // SCP-2317 comes up in the open cage, a figure of the stage that no entrance of the stage's own brings (chained.tsx `huge`).
       if (staysIn(e.def as string)) return [{ beat: "sound", sound: "cage.rattle" }, ...(at.level === "off" ? [] : [hold(RISE_MS + 300, at)])];
+      // SCP-3199 itself comes in as any boss does; the sound table knows only its eggs (audio/cues.ts `soundOf`). Nothing was heard (2026-12-24).
+      if (e.def === actTwoThingId("scp_3199")) return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right" }, { beat: "sound", sound: "thing.arrive.boss" }];
       const way = outOfHisDoor(e.enemy as number, at);
       return roomComes(thingFigure(e.enemy as number), e.def as string, at) ?? [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...way }, ...entersBeats(e, cue, at, way.out !== undefined)];
     }

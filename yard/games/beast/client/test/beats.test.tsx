@@ -16,7 +16,7 @@ import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { walkMs } from "../../../../packages/shell/src/stage/director.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
-import { FOLLOWS_STRIKES, FURNACE } from "../../audio/cues.ts";
+import { FOLLOWS_STRIKES, FURNACE, PACK_BOSSES, soundOf } from "../../audio/cues.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { GATES } from "../../content/act3/index.ts";
 import { edit } from "../../test/helpers/cage-fixture.ts";
@@ -447,6 +447,20 @@ describe("beast's cue table on the cage", () => {
       const pose = all(laid, "pose").find(({ b }) => b.pose === "strikes")!;
       expect([over! > blow.c.at + 300, over! < pose.c.at + pose.b.ms!], `${how}: ${over}`).toEqual([true, true]);
     }
+  });
+
+  // Regression (every boss's sounds measured, 2026-12-24): SCP-3199 came in with nothing heard, since its eggs come in by the same
+  // event and are silent; and SCP-682 came out of the Doorman's line as quietly as a chair, under a hand dealt.
+  it("has every boss heard as it comes in, SCP-3199 and SCP-682 among them, and an egg only as it is laid", () => {
+    const idle = foeFight(["bear"]), obs = beastObs(observe(game, idle.s)), view = playerView(idle.s);
+    const sounds = (def: string, ...before: BeastEvent[]) => {
+      const comes = { e: "arrived", enemy: 20, def, hp: 10, cast: null, from: null } as unknown as BeastEvent;
+      const own = all(layOut(view, [block("endTurn", ...before, comes)], obs, obs), "sound").map(({ b }) => b), said = soundOf(comes as GameEvent);
+      return [...(said === null || own.some((b) => b.instead === true) ? [] : [said]), ...own.map((b) => b.sound)];
+    };
+    for (const boss of PACK_BOSSES) expect(sounds(boss).length, boss).toBeGreaterThan(0);
+    for (const def of ["beast_a2_scp_3199", "beast_a3_scp_682"]) expect(sounds(def), def).toContain("thing.arrive.boss");
+    expect(sounds("beast_a2_scp_3199", { e: "mech", by: "cage", ev: "sign", n: 1, about: { foe: 1, own: { foe: 1, kind: "lays", on: { thing: 1 } } } } as unknown as BeastEvent)).not.toContain("thing.arrive.boss");
   });
 
   // Asked for 2026-12-23: "eyes shut, one tells who came"; of several the second and third 3 dB softer, and never more than three.
