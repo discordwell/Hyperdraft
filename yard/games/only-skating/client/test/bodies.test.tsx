@@ -569,6 +569,48 @@ describe("the bodies out of files", () => {
     }
   });
 
+  it("has Lord Alabaster tell his moves by how he has his rod and where he looks, go down on it whole where he gets up again, and break it last where he does not", async () => {
+    const { falls, goes, strikes } = BODIES.lord, figure = await read("lord"), joint = (cast: Cast, name: string): Object3D => cast.root.getObjectByName(name)!;
+    const at = (cast: Cast, name: string): Vector3 => joint(cast, name).getWorldPosition(new Vector3()), turn = (cast: Cast, name: string): Quaternion => joint(cast, name).quaternion.clone();
+    for (const runs of [1, 0]) {
+      const stood = () => {
+        const cast = stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes } });
+        let time = 1;
+        return { cast, goesOn: (told: Partial<Told>): void => { cast.animate(runs === 0 ? 0 : (time += 0.02), 0, 0, null, { struck: null, walked: null, ...told }); settle(cast.root); } };
+      };
+      // The carved hand is somewhere else before each of them.
+      const { cast, goesOn } = stood(), eyes = new Map<string, number>(), before = ["reach", "order", "carts", "pieces"].map((ready) => {
+        for (let i = 0; i < 40; i++) goesOn({ ready });
+        const hand = at(cast, "weapon-far"), looks = turn(cast, "face-eye1");
+        let far = 0;
+        for (let i = 0; i < 400; i++) { goesOn({ ready }); far = Math.max(far, looks.angleTo(turn(cast, "face-eye1"))); }
+        eyes.set(ready, far);
+        return hand;
+      });
+      for (const [i, a] of before.entries()) for (const b of before.slice(i + 1)) expect(a.distanceTo(b), `${runs}`).toBeGreaterThan(0.12);
+      // Now and then he has an eye on his floor, and never while he is about to strike her himself.
+      expect(eyes.get("reach"), `${runs}`).toBeLessThan(0.01);
+      for (const calm of ["order", "carts", "pieces"]) if (runs === 1) expect(eyes.get(calm), calm).toBeGreaterThan(0.1);
+      const breaks = (back: boolean): readonly (readonly [ms: number, bent: number])[] => {
+        const down = stood();
+        down.goesOn({});
+        const whole = turn(down.cast, "weapon-far"), train = at(down.cast, "hang-train").distanceTo(at(down.cast, "fist1"));
+        const all = Array.from({ length: 80 }, (_, i) => {
+          down.goesOn({ felled: { ms: i * 20, left: 1, ...(back ? { back: true as const } : {}) } });
+          return [i * 20, whole.angleTo(turn(down.cast, "weapon-far"))] as const;
+        });
+        if (back) expect(at(down.cast, "hang-train").distanceTo(at(down.cast, "fist1")), "he keeps his train").toBeLessThan(train + 0.1);
+        return all;
+      };
+      expect(Math.max(...breaks(true).map(([, bent]) => bent)), `${runs}`).toBeLessThan(0.02);
+      const last = breaks(false), first = last.find(([, bent]) => bent > 0.05)!;
+      expect(last.at(-1)![1], `${runs}`).toBeGreaterThan(0.3);
+      // Last of all, and well before the page turns (BOSS_GOES).
+      expect(first[0]).toBeGreaterThan(750);
+      expect(first[0]).toBeLessThan(1100);
+    }
+  });
+
   // Regression (filmed 2026-12-23): soldiers and Sergeants lay a fifth of their height under the front edge of the floor.
   it("lies on the ground it is laid on with all it wears and holds, whichever body it is, none of it under that and none of it in the air", { timeout: 60_000 }, async () => {
     for (const [key, row] of Object.entries(WHOSE) as [string, NonNullable<(typeof WHOSE)[string]>][]) {

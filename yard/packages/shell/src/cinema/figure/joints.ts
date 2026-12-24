@@ -24,7 +24,7 @@ export type Curl = { readonly on: string; readonly about: readonly [number, numb
 export type Rolls = { readonly r: number; readonly from?: number; readonly face: readonly [number, number, number]; readonly far: number; readonly bend: number };
 /** A face, by the joints of it: how far each goes from where it is painted, in his heights, and is turned, degrees about each line. */
 export type Face = Readonly<Record<string, readonly [number, number, number, number, number, number]>>;
-type Says = { readonly tall?: number; readonly pocket?: Readonly<Record<string, string>>; readonly hover?: Hover; readonly curls?: Readonly<Record<string, Curl>>; readonly faces?: Readonly<Record<string, Face>>; readonly blinks?: number; readonly ends?: string; readonly rolls?: Rolls; readonly sits?: number; readonly hinge?: Readonly<Record<string, Hinge>>; readonly holds?: Readonly<Record<string, string>>; readonly hangs?: Readonly<Record<string, Hangs>>; readonly crouch?: number; readonly kind?: string; readonly crawl?: { readonly root?: number }; readonly apart?: Readonly<Record<string, Apart["goes"]>>; readonly after?: Readonly<Record<string, readonly (readonly [at: number, x: number, y: number, z: number, tipped: number, round: number, turned: number])[]>>; readonly tips?: number; readonly looks?: readonly Glance[] };
+type Says = { readonly tall?: number; readonly glances?: Wanders; readonly pocket?: Readonly<Record<string, string>>; readonly hover?: Hover; readonly curls?: Readonly<Record<string, Curl>>; readonly faces?: Readonly<Record<string, Face>>; readonly blinks?: number; readonly ends?: string; readonly rolls?: Rolls; readonly sits?: number; readonly hinge?: Readonly<Record<string, Hinge>>; readonly holds?: Readonly<Record<string, string>>; readonly hangs?: Readonly<Record<string, Hangs>>; readonly crouch?: number; readonly kind?: string; readonly crawl?: { readonly root?: number }; readonly apart?: Readonly<Record<string, Apart["goes"]>>; readonly after?: Readonly<Record<string, readonly (readonly [at: number, x: number, y: number, z: number, tipped: number, round: number, turned: number])[]>>; readonly tips?: number; readonly looks?: readonly Glance[] };
 
 /** Which joint each is on, whatever side it is of. */
 const ON: Readonly<Record<string, string>> = { body: "hips", crown: "body", sleeve: "body", fore: "sleeve", fist: "fore", leg: "hips", shin: "leg", shoe: "shin" };
@@ -34,9 +34,12 @@ export const FACE = /^face-/;
 
 /** Where he looks as he falls, one who looks after what he lets go of: at such a share of that time, his head turned so far to that side, and down, degrees. */
 export type Glance = readonly [at: number, turned: number, down: number];
+/** What he looks at now and then in place of her: every so many s, for so long, his head turned after it, degrees, with a face of his. */
+export type Wanders = { readonly every: number; readonly holds: number; readonly turn: number; readonly face: string };
 const saysOf = (scene: THREE.Object3D): Says => (scene.userData as { readonly figure?: Says }).figure ?? {};
 export const crouchIn = (scene: THREE.Object3D): number => saysOf(scene).crouch ?? 1;
 export const glancesIn = (scene: THREE.Object3D): readonly Glance[] => saysOf(scene).looks ?? [];
+export const wandersIn = (scene: THREE.Object3D): Wanders | null => saysOf(scene).glances ?? null;
 export const tipsIn = (scene: THREE.Object3D): number => saysOf(scene).tips ?? 1;
 /** For a body of rings on many feet (crawl.ts): which of its rings stays where it is as its front goes up, counted from its head. Null for any other. */
 export type Crawl = { readonly root: number };
