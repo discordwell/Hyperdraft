@@ -220,7 +220,7 @@ export const PORT = {
 } as const;
 export const QUIET = {
   title: "The drift", costs: (d: number): string => `takes ${days(d)}`,
-  heal: { title: "Lie still", gives: (n: number): string => `+${n} blood` }, further: { title: "Make a part better", line: "One part, in one of two ways." }, grow: { title: "Grow a new part", line: (n: number): string => `One of ${n} parts of your own.` }, leave: "Go on",
+  heal: { title: "Lie still", gives: (n: number): string => `+${n} blood` }, further: { title: "Make a part better", line: "One part, in one of two ways." }, grow: { title: "Grow a new part", line: (n: number): string => `One of ${n} of your own, better already.` }, leave: "Go on",
 } as const;
 export const GRAVES = {
   title: "A wreck field", held: (held: number, all: number): string => `${held} of ${all} hands full`, done: "Take them", /** What is taken hangs in her hands already (asked for so, 2026-12-23). */ on: "Go on", nothing: "Take nothing", lift: "Lift", down: "Put down",
