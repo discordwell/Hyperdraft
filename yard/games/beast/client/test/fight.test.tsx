@@ -29,6 +29,8 @@ import { HUNDRED_DAYS_ON } from "../../content/act3/things.ts";
 import { FIELD_NAME, fieldSays } from "../../mechanics/cage/field-words.ts";
 import type { ThingKey } from "../../content/keys.ts";
 import { NOT_TWICE } from "../../mechanics/cage/foes/head.ts";
+import { NOTHING_BACK } from "../../mechanics/cage/ops/turn.ts";
+import { NOBODY_TO_SWAP } from "../../mechanics/cage/rules.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/cage/cards.ts";
@@ -38,7 +40,7 @@ import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
 import { DRESS, INKS, JOKE } from "../dress.tsx";
 import { CAGE_BODY } from "../shares.ts";
 import { engine } from "../engine.tsx";
-import { figureLine, Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot } from "../fight.tsx";
+import { figureLine, Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, whyReason } from "../fight.tsx";
 import { lastCaseOf } from "../behind.ts";
 import { look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
@@ -1160,10 +1162,20 @@ describe("a card's face on the cage", () => {
   });
 
   it("says the pack's own reason on a card with no thing to take (T3-noise-count (3))", () => {
-    expect(deadLine({ type: "skill", why: REFUSED.lockEmpty() }).line).toBe(REFUSED.lockEmpty());
-    expect(deadLine({ type: "skill", why: REFUSED.runNone() }).line).toBe(REFUSED.runNone());
-    // Regression (2026-12-22, looked at on the page): it said "Nothing is loose to aim it at right now" with two things loose.
-    expect(deadLine({ type: "attack", why: `cannot play: ${NOT_TWICE}` }).line).toBe(NOT_TWICE);
+    // Each a sentence of its own, for the tip goes on after it; the first of them aimed. Regression (2026-12-22, looked at on
+    // the page): it said "Nothing is loose to aim it at right now" with two things loose.
+    const said = (why: string): string => deadLine({ type: "attack", why: `cannot play: ${why}` }).line;
+    expect([NOT_TWICE, REFUSED.lockEmpty(), REFUSED.runNone(), NOBODY_TO_SWAP, NOTHING_BACK, REFUSED.allKept(), REFUSED.tooDear(12, 8)].map(said)).toEqual([
+      "The Head of the Table takes one thing at a time: play a card you don't aim first.",
+      "The cage is empty: there is nothing to shut in a cell of its own.",
+      "No loose thing is halfway to breaking.",
+      "Nobody is in the cage to swap places with.",
+      "No card you played this turn is in your discard pile.",
+      "Something keeps every loose thing from walking in.",
+      "The cheapest here asks 12 prize money, and you have 8.",
+    ]);
+    // The wiki is still asked with the engine's own words.
+    expect(whyReason({ type: "skill", why: NOTHING_BACK })).toBe(NOTHING_BACK);
     // Junk says that it can't be played and no more: that it does nothing is its own words' (2026-12-23).
     expect(deadLine({ type: "junk", why: null })).toEqual({ never: true, line: "This card can't be played." });
   });

@@ -8,9 +8,11 @@ import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
 import { emitMech, faceOf, toExhausted, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import type { CageState } from "../types.ts";
 import { CAGE } from "../types.ts";
+import { ruleCtx } from "./data.ts";
 import { holdsWholeDeck } from "./deals.ts";
 import { cardSaid } from "./named.ts";
 import { moreDealt } from "./ops/marks.ts";
+import { cameToHand } from "./ops/volume.ts";
 
 /** The cards in the box now. */
 export const boxed = (es: EncSim): readonly CardUid[] => (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.fam?.turn?.box ?? [];
@@ -66,10 +68,17 @@ export function nextHand(es: EncSim, s: CageState): number | null {
   return hand.length - left + box + (back ? left : 0) + Math.min(es.game.content.tuning.draw + moreDealt(s), toDraw);
 }
 
+/** A card has come to his hand, drawn or given back: what it does only while he holds it starts anew (Hold It In). */
+export function inHandAnew(es: EncSim, uid: CardUid): void {
+  const s = es.enc.mech?.[CAGE] as unknown as CageState | undefined;
+  if (s !== undefined) cameToHand(s, ruleCtx(es), uid, es.enc.piles.resolving);
+}
+
 /** The box is opened: its cards come back to his hand. */
 export function outOfBox(es: EncSim, box: readonly CardUid[]): void {
   for (const uid of box) {
     toHandOrDiscard(es, uid);
+    inHandAnew(es, uid);
     const name = cardSaid(es, uid);
     emitMech(es, CAGE, "turn:unboxed", 1, () => `${name} comes back out of the box.`, { card: uid });
   }

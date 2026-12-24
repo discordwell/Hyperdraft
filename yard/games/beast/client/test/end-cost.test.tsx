@@ -255,6 +255,9 @@ describe("a dare this turn's end would lose", () => {
     const up = page(s, w, h, uid), lies = page(s, w, h);
     expect([drawn(lies), drawn(up)]).toEqual([false, true]);
     expect(row(up, "press").text.endsWith(`−${then.costs}HEALTH`)).toBe(true);
+    // His battery goes by the price under the key: this one takes half of what he has, and the end without the card did not.
+    const few = page(edit(s, (es) => void (es.run.hp = 2 * then.costs), pack), w, h, uid);
+    expect(/data-after-of="hero" data-after="([^"]*)"/.exec(few)?.[1]).toBe(String(then.costs));
     // A card that takes no dare leaves the end as it is.
     const duck = Number(Object.entries(s.run.deck).find(([, c]) => c.card === kindId("duck"))![0]);
     expect(drawn(page(s, w, h, duck))).toBe(false);
