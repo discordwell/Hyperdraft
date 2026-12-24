@@ -1,5 +1,5 @@
 /** What is asked of you: which face-down card answers, which card out of a pile, which of theirs. And what lies on the chain. */
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Controls, MoveButton, Thing, usePlay } from '../../kit';
 import { yesOf } from '../../kit/acting';
 import type { Move } from '../../types';
@@ -10,7 +10,7 @@ import { NOBODY } from './Field';
 import { clearOf, flat, spanOf, type Point } from './layout';
 import { useCourt } from './Slab';
 import { Sign } from './signs';
-import type { DuelBoard, Moment } from './types';
+import type { DuelBoard, Moment, Side } from './types';
 
 /** The cards of yours that can answer what just happened. */
 export function useAnswers(): string[] {
@@ -166,18 +166,27 @@ export function Tray() {
 }
 
 /** The cards being played that are held up (`isHeld`), the last in front: it works first. */
-export function Chain() {
-  const play = usePlay<DuelBoard>(), { board, table } = play;
-  const own = pointsOut(play) ? [] : board.chain.filter((l) => l.card !== table.shows?.id && isHeld(board.cards[l.card], l.by, board)); // that one the frame holds up, with its words
+export function Chain({ turned }: { turned: Side | undefined }) {
+  const play = usePlay<DuelBoard>(), { board, table } = play, shows = table.shows?.id, before = useRef(shows), out = before.current === shows ? undefined : before.current;
+  useLayoutEffect(() => {
+    before.current = shows;
+  });
+  const own = pointsOut(play) ? [] : board.chain.filter((l) => l.card !== shows && isHeld(board.cards[l.card], l.by, board)); // that one the frame holds up, with its words
   if (!own.length) return null;
   return (
-    <div className="yg-chain" key={table.shows ? 'under' : 'over'} data-under={table.shows ? '' : undefined} data-struck={own.some((l) => hasStruck(table.beats, l.card)) ? '' : undefined} aria-label="Being played">
-      {own.map((l, i) => (
-        <div key={l.card} className="yg-link" data-look={l.card} data-by={l.by} data-undone={l.undone ? '' : undefined} style={{ '--i': own.length - 1 - i } as CSSProperties}>
-          <Face id={l.card} card={board.cards[l.card]} size="large" />
-          {l.undone && <Sign name="no" className="yg-link-no" />}
-        </div>
-      ))}
+    <div className="yg-chain" data-under={shows ? '' : undefined} data-struck={own.some((l) => hasStruck(table.beats, l.card)) ? '' : undefined} aria-label="Being played">
+      {own.map((l, i) => <Link key={`${l.card}.${turned ? 'aside' : shows ? 'under' : 'over'}`} link={l} deep={own.length - 1 - i} out={l.card === out} />)}
+    </div>
+  );
+}
+
+/** `out`: the frame has just let go of it, in the middle, so it steps aside from there; else from where it stood in the chain. */
+function Link({ link: { card: id, by, undone }, deep, out }: { link: DuelBoard['chain'][number]; deep: number; out: boolean }) {
+  const { board } = usePlay<DuelBoard>(), [from] = useState(out);
+  return (
+    <div className="yg-link" data-look={id} data-by={by} data-undone={undone ? '' : undefined} data-out={from ? '' : undefined} style={{ '--i': deep } as CSSProperties}>
+      <Face id={id} card={board.cards[id]} size="large" />
+      {undone && <Sign name="no" className="yg-link-no" />}
     </div>
   );
 }

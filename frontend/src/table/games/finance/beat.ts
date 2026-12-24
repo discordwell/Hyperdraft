@@ -1,12 +1,12 @@
 /** What the server says happened inside a move (`beats` in `src/table/games/finance.py`), as the frame shows it. */
 import type { Beat, Step, Who } from '../../types';
-import { comesMs, endsIt, FLIES_MS, sentMs, stringMs } from './blow';
-import { num, type Card, type FinanceBoard } from './types';
+import { BARS_MS, comesMs, endsIt, FLIES_MS, sentMs, stringMs, WAKES_MS } from './blow';
+import { list, num, type Card, type FinanceBoard } from './types';
 
 type Raw = Record<string, unknown> & { what?: string; id?: string; seat?: Who; n?: number; by?: string };
 const SIDES: Who[] = ['you', 'foe'];
 /** What is told of a move after the card itself. */
-const DOES = /^(hurt|debt|leave|grow|now|lends|take|capital|clash|rate|tape|come|spring|link|insured|burn)$/;
+const DOES = /^(hurt|debt|leave|grow|now|lends|take|capital|clash|rate|tape|come|spring|link|insured|burn|ready)$/;
 const n0 = (v: unknown): number => num(v) ?? 0;
 /** What a beat that `lasts` 1 has at the usual pace, in ms: of your own move, and of theirs. */
 const OWN = 546, THEIRS = 390;
@@ -214,13 +214,16 @@ export function beat(given: Raw, board: FinanceBoard, step: Step<FinanceBoard>):
         set: Object.assign({}, ...ids.map((c) => ({ ...more(c, 'debt', n), ...(!idles(c) && more(c, 'attack', n)) }))),
       };
     }
+    case 'ready': // the clock has got to him and rings: he is up, and may attack once more
+      return home ? { kind: 'wake', targets: [id], says: line(`${named(id)} is ready again`), lasts: takes(WAKES_MS, home === 'you'), set: { [`${id}.spent`]: false, [`${id}.can_attack`]: step.board.cards[id]?.can_attack ?? true } } : null;
     case 'grow':
     case 'now': {
+      if (home && list(raw.words).includes('no block')) return { kind: 'barred', targets: [id], says: line(`${named(id)} cannot block this turn`), lasts: takes(BARS_MS, home === 'you'), set: { [`${id}.cannot_block_this_turn`]: true } };
       const ids = home ? together((r) => r.what === raw.what && r.attack === raw.attack && r.health === raw.health && (r.by === r.id) === (raw.by === raw.id) && (r.by === r.id || r.by === raw.by)) : null;
       if (!home || !ids || all.slice(0, at).some((r) => idle(r, raw))) return null;
       const joined = all.slice(0, at).filter((r) => r.what === 'leave' && r.into === id).map((r) => r.id);
       const by = [raw.attack, raw.health].map((v) => `${Number(v) < 0 ? '−' : '+'}${Math.abs(Number(v))}`).join('/');
-      return { kind: 'grow', ...doneBy(ids, all.slice(at, at + ids.length)), targets: ids, ...(joined.length > 0 && { joined: true, lasts: 1.3 }), ...(n0(raw.ate) > 1 && { ate: raw.ate, lasts: takes(GULP, home === 'you') }), good: true, says: by === '+0/+0' ? null : line(`${both(ids)} ${ids.length > 1 ? 'get' : 'gets'} ${by}${raw.what === 'now' ? ' this turn' : ''}`), set: { ...Object.assign({}, ...ids.map((c) => ({ ...more(c, 'attack', Number(raw.attack)), ...more(c, 'health', Number(raw.health)) }))), ...(joined.length ? { [`${id}.debt`]: step.board.cards[id]?.debt ?? card?.debt ?? 0, [`${home}.floor`]: board[home].floor.filter((c) => !joined.includes(c)) } : {}) } };
+      return { kind: 'grow', ...doneBy(ids, all.slice(at, at + ids.length)), targets: ids, ...(joined.length > 0 && { joined: true, lasts: 1.3 }), ...(n0(raw.ate) > 1 && { ate: raw.ate, lasts: takes(GULP, home === 'you') }), good: n0(raw.attack) + n0(raw.health) >= 0, says: by === '+0/+0' ? null : line(`${both(ids)} ${ids.length > 1 ? 'get' : 'gets'} ${by}${raw.what === 'now' ? ' this turn' : ''}`), set: { ...Object.assign({}, ...ids.map((c) => ({ ...more(c, 'attack', Number(raw.attack)), ...more(c, 'health', Number(raw.health)) }))), ...(joined.length ? { [`${id}.debt`]: step.board.cards[id]?.debt ?? card?.debt ?? 0, [`${home}.floor`]: board[home].floor.filter((c) => !joined.includes(c)) } : {}) } };
     }
     case 'lends': { // by standing there: it stands there with this, where nothing told of it before
       const ids = together((r) => r.what === 'lends' && r.attack === raw.attack && r.health === raw.health), of = raw.by!, owner = SIDES.find((s) => step.board[s].floor.includes(of) || step.board[s].fixtures.includes(of));
