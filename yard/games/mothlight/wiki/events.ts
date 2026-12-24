@@ -1,14 +1,15 @@
-// What Mothlight writes itself for the wiki every game shares (packages/wiki/src/entries.ts): the choices in the dark
-// water, each with all it asks and gives. The words and the numbers are the road's own (content/road.ts). The rest of its
-// wiki is read out of the rules.
+// The events and the stops of the chart as the wiki lists them (packages/wiki/src/entries.ts): the choices in the dark
+// water and the wreck, each with all it asks and gives. The words and the numbers are the road's own (content/road.ts),
+// and a stop is explained by its word in the glossary (terms.ts).
 //
 // The owner, 2026-12-24, of a game whose map says what an unknown stop is: "it would be nice […] to actually be able to
 // look up what those are in the wiki!"
 
-import type { Entries, EventEntry, EventKind, Way } from "../../../packages/wiki/src/entries.ts";
+import type { EventEntry, EventKind, StopEntry, Way } from "../../../packages/wiki/src/entries.ts";
 import type { Answer, Change, Omen } from "../content/road.ts";
-import { choices } from "../content/road.ts";
+import { choices, road, wreck } from "../content/road.ts";
 import { says } from "./plan.ts";
+import { T, terms } from "./terms.ts";
 
 /** A mixed change as what it takes and what it gives: more Flame for a foe is a price, Bleeding on it is not. */
 function parts(change: Change): { readonly asks: readonly Change[]; readonly gives: readonly Change[] } {
@@ -46,7 +47,24 @@ export function wayOf({ says: name, does }: Answer): Way {
   return { name, ...(asks === "" ? {} : { asks }), gives };
 }
 
-const eventKinds: readonly EventKind[] = [{ id: "dark", name: "Dark water", line: "A lit lantern shows what waits there before you sail to it.", stop: "dark" }];
-const events: readonly EventEntry[] = choices.map((c) => ({ id: c.id, name: c.name, kind: "dark", act: c.act, says: { text: c.line }, ways: c.answers.map(wayOf), note: "You can always sail on." }));
+export const eventKinds: readonly EventKind[] = [
+  { id: "dark", name: "In dark water", line: "A lit lantern shows what waits there before you sail to it. None comes twice in a run.", stop: "dark", pic: "glyph:unknown" },
+  { id: "wreck", name: "At a wreck", stop: "wreck", pic: "glyph:relic" },
+];
 
-export const entries = { events, eventKinds } satisfies Partial<Entries>;
+export const events: readonly EventEntry[] = [
+  ...choices.map((c): EventEntry => ({
+    id: c.id, name: c.name, kind: "dark", act: c.act, ...(c.act > 1 ? { waits: { act: c.act } } : {}), says: { text: c.line }, ways: c.answers.map(wayOf), note: "You can always sail on.",
+  })),
+  { id: wreck.id, name: wreck.name, kind: "wreck", says: { text: wreck.line }, ways: wreck.answers.map(wayOf), note: "You see both relics before you choose." },
+];
+
+const WORD = { fight: T.fight, hard: T.hardFight, cove: T.cove, shop: T.shop, wreck: T.wreck, dark: T.dark } as const;
+const stop = (id: string, name: string, word: string): StopEntry => {
+  const { short, glyph } = terms.terms.find((t) => t.id === word)!;
+  return { id, name, line: short, word, pic: `glyph:${glyph ?? id}` };
+};
+export const stops: readonly StopEntry[] = [
+  ...Object.entries(WORD).map(([kind, word]) => stop(kind, road.kinds[kind]!.word, word)),
+  stop("beacon", road.last!.word, T.beacon),
+];

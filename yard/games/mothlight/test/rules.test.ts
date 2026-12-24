@@ -1093,11 +1093,12 @@ describe("The Red Lantern, the Turning Lamp and the Bullseye Lantern", () => {
     let s = quiet(fight([...FILL, ...FILL, ...FILL], { relics: ["turning"], hp: 400 }));
     const turns = [[page(s).energy, page(s).hand.length]];
     for (let i = 0; i < 6; i++) { s = play(quiet(s), "endTurn:"); s.run.hp = s.run.maxHp; turns.push([page(s).energy, page(s).hand.length]); }
-    const [plain, round] = [turns[0]!, [turns[0]![0]! + 2, turns[0]![1]! + 2]];
+    const [plain, round] = [turns[0]!, [turns[0]![0]! + 2, turns[0]![1]! + 1]];
     expect(turns).toEqual([plain, plain, round, plain, plain, round, plain]);
   });
 
-  it("the Bullseye Lantern counts Flame twice in what is played down to 1 energy, says so on the card, and in nothing else", () => {
+  it("the Bullseye Lantern starts with 2 Flame, and counts Flame twice in what is played down to 1 energy, says so on the card, and in nothing else", () => {
+    expect(flame(fight(FILL, { relics: ["bullseye"] }))).toBe(2);
     const of = (relics: string[], energy: number) => {
       const s = withEnergy(fight(["beam", ...FILL], { relics, room: "1_shore", foes: [400] }), energy);
       enc(s).player.statuses.grit = 5;

@@ -30,8 +30,8 @@ export const lanterns = [
   // Three more, each for a kind that had none to begin with: with five and three of them offered, two runs in a row began with
   // the same choice (from film, 2026-12-24).
   lantern("port", "Red Lantern", "rare", "Each time you come to 1 energy, apply 2 Bleeding to every foe.", [on("catch", [status("bleeding", 2, "allEnemies")])]),
-  lantern("turning", "Turning Lamp", "rare", "Every third turn, gain 2 energy and draw 2 cards.", ROUNDS.map((turn): Trigger => ({ on: "turnStart", when: { cond: "turnIs", turn }, effect: [oil(2), draw(2)] }))),
-  lantern("bullseye", "Bullseye Lantern", "rare", "With 1 energy left, Flame counts twice in your hits.", [rule("bullseye")]),
+  lantern("turning", "Turning Lamp", "rare", "Every third turn, gain 2 energy and draw a card.", ROUNDS.map((turn): Trigger => ({ on: "turnStart", when: { cond: "turnIs", turn }, effect: [oil(2), draw(1)] }))),
+  lantern("bullseye", "Bullseye Lantern", "rare", "On turn 1, gain 2 Flame. With 1 energy left, Flame counts twice in your hits.", [first(grit(2)), rule("bullseye")]),
 ];
 const firefly: Op = does("firefly");
 export const relics = [

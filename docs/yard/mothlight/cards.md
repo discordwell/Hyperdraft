@@ -212,8 +212,8 @@ A run offers three of the eight. Twin Flint asks for nothing. Each of the others
 | **Oil Jar** `jar` | Energy you do not spend stays for your next turn. | Save for one great turn | the Tide |  |
 | **Paper Lantern** `paper` | The fourth card you play each turn gives 1 energy. | Cheap cards, many of them | the Wings | 12 |
 | **Red Lantern** `port` | Each time you come to 1 energy, apply 2 Bleeding to every foe. | Go down to 1, and come back up to it | the Brine, the Wings |  |
-| **Turning Lamp** `turning` | Every third turn, gain 2 energy and draw 2 cards. | Set things up for turn 3 | the Tide, the Wall |  |
-| **Bullseye Lantern** `bullseye` | With 1 energy left, Flame counts twice in your hits. | Grow Flame, then play free cards on 1 | the Wick, the Wings |  |
+| **Turning Lamp** `turning` | Every third turn, gain 2 energy and draw a card. | Set things up for turn 3 | the Tide, the Wall |  |
+| **Bullseye Lantern** `bullseye` | On turn 1, gain 2 Flame. With 1 energy left, Flame counts twice in your hits. | Grow Flame, then play free cards on 1 | the Wick, the Wings |  |
 
 ## Relics to find
 
