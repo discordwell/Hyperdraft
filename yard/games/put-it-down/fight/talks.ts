@@ -1,5 +1,8 @@
 // Where the numbers over the heads stand, so that each can be read. Pure: board.tsx draws them.
 
+/** One of them sits with somebody within two places on both sides: a number over his head or beside it lies on theirs. */
+export const squeezed = (places: readonly number[]): boolean => places.some((p) => places.some((o) => o < p && p - o <= 2) && places.some((o) => o > p && o - p <= 2));
+
 /** What one says, and how much room it takes. */
 export type Says = { readonly uid: string; readonly x: number; /** Where his head ends. */ readonly head: number; readonly w: number; readonly h: number; /** What it may not go past: the page's edge, a ladder. */ readonly from: number; readonly to: number; /** How far up they may stand, where that is not as far as everybody's. */ readonly top?: number; /** The side on which he says it beside his head, where that is not told by who stands there. */ readonly away?: -1 | 1 };
 /** Where one's words stand: moved to a side, held up, or beside his head where the page ends over him. */

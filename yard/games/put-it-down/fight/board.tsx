@@ -25,7 +25,7 @@ import { FACES, scenes } from "./scenes.ts";
 import { type Means, type Slides, meansOf, slidesAt, willOf } from "./means.ts";
 import { Skateboard, Things } from "./lid.tsx";
 import { Cabin, Doors } from "./lift.tsx";
-import { APART, OVER, type Says, type Talk, talks } from "./talks.ts";
+import { APART, OVER, type Says, type Talk, talks, squeezed } from "./talks.ts";
 import { BODY, FOOT, LEG, LEGS, type Lay, type Pose, THICK, type Two, cabinIn, hangsAt, lain, layIn, spotOf, stand, tilt, yOf } from "./moves.ts";
 
 const named = (w: Body): string => `who-${w.uid}`;
@@ -421,7 +421,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
    * before them, in one row (a stranger, 12-24, and somebody else before him). It goes by where they sit and not by what the hand tries, so that no
    * number changes its place under it.
    */
-  const sat = f.who.filter((w) => !isThing(w) && w.place >= 0), tight = phone === undefined && sat.some((w) => sat.some((o) => o.place < w.place && w.place - o.place <= 2) && sat.some((o) => o.place > w.place && o.place - w.place <= 2));
+  const sat = f.who.filter((w) => !isThing(w) && w.place >= 0), tight = squeezed(sat.map((w) => w.place));
   const before = tight ? wears(sat.map((w) => ({ uid: w.uid, x: saidAt(poseOf(l, drawnNow, w)).x, w: wornWide(w, told(w) ? leaves(w) : null, then === null || told(w) ? null : meansOf(now, w.uid), then === null || told(w) ? null : slidesAt(f, w)) })), l.x[0] - 74, l.x[1] + 74) : null;
   const speak = f.who.filter((w) => !isThing(w) && !caged(f).includes(w) && before?.has(w.uid) !== true), wide = speak.map((w) => saysOf(w));
   /** On a phone whoever has another beside him says it on two lines, and may say it before the bar where that has nothing in it. */
