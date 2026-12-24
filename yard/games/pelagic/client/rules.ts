@@ -73,11 +73,11 @@ ${LINK} .card-text { grid-area: words; display: block !important; padding: 0 !im
 [data-form="phone"] [data-lore-tabs] > button { padding: 2px 13px; font-size: 15px; }
 [data-lore-places] { display: flex; flex-wrap: wrap; gap: 22px 30px; padding: 34px 14px 0; }
 [data-lore-places] > i { width: 61px; height: 56px; border-radius: 14px; background: ${faint(12)}; }
-[data-lore="hunters"] [data-lore-places] { gap: 34px 16px; padding-left: 4px; }
-[data-lore="hunters"] [data-lore-places] > i { width: 192px; height: 122px; }
+:is([data-lore="hunters"], [data-lore="unknowns"]) [data-lore-places] { gap: 34px 16px; padding-left: 4px; }
+:is([data-lore="hunters"], [data-lore="unknowns"]) [data-lore-places] > i { width: 192px; height: 122px; }
 :is([data-lore="cards"], [data-lore="keepsakes"]) [data-lore-places] { gap: 48px 50px; padding-left: 27px; }
 :is([data-lore="cards"], [data-lore="keepsakes"]) [data-lore-places] > i { width: 80px; height: 80px; border-radius: 50%; }
-[data-form="phone"] [data-lore="hunters"] [data-lore-places] > i { width: 138px; height: 92px; }
+[data-form="phone"] :is([data-lore="hunters"], [data-lore="unknowns"]) [data-lore-places] > i { width: 138px; height: 92px; }
 @media (hover: hover) {
 ${PAGE} button:not(.kw-link):hover { background: ${p.leaf}; color: ${p.ink}; }
 ${LINK}:hover { background: none; }

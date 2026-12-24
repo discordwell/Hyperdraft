@@ -72,8 +72,10 @@ function questionsOf({ game, terms, own, rules }: EntriesFrom, m: Marker): { rea
   const book: ReadonlyMap<string, AskRule> = new Map([...moduleRules(game), ...(rules ?? [])].map((r) => [`u:${r.id}`, r] as const));
   const asks = Object.entries(terms.questions ?? {}).flatMap(([page, qs]) => qs.map((q): Ask => ({ id: q.id, on: own.questionsOn?.[page as Address] ?? (page as Address), q: q.q, a: m.mark(q.a), ...(q.also === undefined ? {} : { also: q.also }) })));
   const ruled = [...new Set(asks.map((a) => a.on))].filter((to) => to.startsWith("u:") && !given.has(to)).flatMap((to) => book.get(to) ?? []);
+  // An event has its entry already: a page a game has of it for its rules pages is not a second one here.
+  const events = new Set((own.events ?? []).map((v) => v.id));
   const pages = [
-    ...(terms.pages ?? []).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
+    ...(terms.pages ?? []).filter((p) => !events.has(p.id)).map((p): PageEntry => ({ id: p.id, name: p.title, ...(p.act === undefined || p.act <= 1 ? {} : { waits: { act: p.act } }), asks: p.asks, text: p.text.split("\n").map((x) => m.mark(x, `u:${p.id}`, p.act ?? 1)) })),
     ...ruled.map((r): PageEntry => ({ id: r.id, name: r.title, text: r.text.split("\n").map((x) => m.mark(x, `u:${r.id}`)) })),
   ];
   return { asks: [...(own.questions ?? []).map((q) => ({ ...q, a: m.mark(q.a) })), ...asks], pages };

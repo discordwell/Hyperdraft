@@ -20,7 +20,6 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE, pressRoom } from "../../../packages/shell/src/theme/css.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -31,6 +30,7 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
 import type { WayView } from "../mechanics/fall/gang.ts";
+import { waySaid } from "../mechanics/fall/gang.ts";
 import { terms } from "../wiki/terms.ts";
 import { frame, spots } from "../skin/unknowns/frame.ts";
 import { Won } from "./later.tsx";
@@ -44,12 +44,13 @@ import { readable } from "./letters.ts";
 import { Lying } from "./lying.tsx";
 import { useCardTip } from "./meant.ts";
 import { Pass } from "./pass.tsx";
+import { WAY_WORDS, WaySign } from "./way-sign.tsx";
 import { YardPage, learners, leavers } from "./yard.tsx";
 import { Place } from "./place.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, pageObs, placeOf } from "./shape.tsx";
 import { backSays } from "./shelf.ts";
-import { Figure, footTaken } from "./stays.tsx";
+import { footTaken } from "./stays.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -92,15 +93,12 @@ export const STOP_WORDS = {
     out: { title: "Leave one out", line: "Press the card that leaves your gang." },
     take: { title: "Take one", line: "Press the card that joins your gang." },
   } as Readonly<Record<string, { readonly title: string; readonly line: string }>>,
-  /** Where a friend of a way comes. */
-  atTheLast: "at the whale",
-  /** One of hers as a way's price. */
-  oneLess: { follower: "−1 follower", trick: "−1 trick" },
+  ...WAY_WORDS,
   // What a way gives is the module's words, a thing ("a card") or a sentence of its own ("they will come to the whale"):
   // said as a sentence after the price, never run into it (T7 r2's first-timer 14: "Costs 4 health; gives they will come
   // to the whale.").
   oneOf: (names: readonly string[]) => `one of ${names.slice(0, -1).join(", ")}${names.length > 1 ? " or " : ""}${names.at(-1) ?? ""}`,
-  wayTip: (name: string, price: string, gives: string | undefined) => ({ title: name, line: `${price === "free" ? "Free" : `Costs ${price}`}.${gives === undefined || gives === "" ? "" : ` ${gives[0]!.toUpperCase()}${gives.slice(1)}${/[.!?]$/.test(gives) ? "" : "."}`}` }),
+  wayTip: (name: string, price: string, gives: string | undefined) => ({ title: name, line: waySaid(price, gives) }),
 } as const;
 
 // ---- the frame ------------------------------------------------------------------------------------------------------------
@@ -604,8 +602,9 @@ export function Unknown(props: Props) {
   const l = stopLayout(props.box, others.length > 0);
   const phone = props.box.form === "phone";
   const foot = others.length === 0 ? null : <Foot box={props.box} others={others} />;
-  const title = <Title glyph="stop-unknown" word={now?.title ?? STOP_WORDS.unknown} thing={THING.term(TERM.unknown)} box={props.box} />;
   const piece = now?.piece ?? null;
+  // Pointed at it says what an Unknown is, and its name leads to its own page.
+  const title = <Title glyph="stop-unknown" word={now?.title ?? STOP_WORDS.unknown} thing={piece === null ? THING.term(TERM.unknown) : THING.rule(piece)} line={termShortOr(TERM.unknown) ?? ""} box={props.box} />;
   if (now?.step === null && piece !== null) {
     return (
       <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title} met={{ art: ART.met(piece), piece, ...metLayout(props.box, l.body, l.pad) }}>
@@ -638,31 +637,6 @@ export function Unknown(props: Props) {
 function Asks(props: { readonly title: string; readonly line: string }) {
   const tip = useTip(props);
   return <p {...tip} data-words="step" className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.25 }}>{props.title}</p>;
-}
-
-/** What a way costs and what it gives, each a thing with its number. A way that costs nothing shows no price. */
-function WaySign(props: { readonly sign: WayView; readonly phone: boolean }) {
-  const { pays, gives } = props.sign;
-  const size = props.phone ? 17 : 24, high = props.phone ? 30 : 48;
-  const cell: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, minHeight: size + 6 };
-  const some = (what: "health" | "catch", n: string) => <><Glyph name={what} size={size} /><span>{n}</span></>;
-  const given = (): ReactNode => {
-    switch (gives.what) {
-      case "nothing": return null;
-      case "health":
-      case "catch": return some(gives.what, `+${gives.n}`);
-      case "practise": return <Glyph name="practise" size={size} />;
-      case "keepsake": return <Art artKey={ART.relic(gives.relic)} w={high} h={high} fit="contain" />;
-      case "friend": return <><Art artKey={ART.crew(gives.card)} w={high * 1.5} h={high} fit="contain" /><span>{gives.power}/{gives.toughness}</span><span style={{ fontSize: "0.8em", whiteSpace: "nowrap" }}>{STOP_WORDS.atTheLast}</span></>;
-      case "cards": return gives.cards.map((c) => <Figure key={c} card={c} w={high * 1.35} h={high} />);
-    }
-  };
-  return (
-    <span aria-hidden="true" className="display" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: props.phone ? "2px 16px" : "4px 26px", fontSize: props.phone ? "var(--fs-md)" : "var(--fs-lg)", fontWeight: 700, lineHeight: 1 }}>
-      {pays.what !== "nothing" && <span data-way="price" style={cell}>{"n" in pays ? some(pays.what, `−${pays.n}`) : STOP_WORDS.oneLess[pays.what]}</span>}
-      {gives.what !== "nothing" && <span data-way="gives" style={cell}>{given()}</span>}
-    </span>
-  );
 }
 
 /** A way's button: its name, then what it costs and what it gives, seen on it without a pointer (LN2045), and told whole under one. */

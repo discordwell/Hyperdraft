@@ -110,9 +110,9 @@ export const StopReach = (props: { readonly of: { readonly x: number; readonly y
 /**
  * Who waits at a stop (2026-12-23, from a first player: "The map shows what each room pays before you go in, but not who is
  * in it"): `head` fills the stop at the size it is asked for, his kind's glyph stands small on its rim, and his name is the
- * first word of its tooltip, before what the stop pays.
+ * first word of its tooltip, before what the stop pays. `page`: his page in the wiki, where his name leads to one.
  */
-export type StopWho = { readonly name: string; readonly head: (size: number) => ReactNode };
+export type StopWho = { readonly name: string; readonly head: (size: number) => ReactNode; readonly page?: string };
 
 /** Which way an act runs on its map (`RunMapProps.direction`). */
 export type MapDirection = "up" | "down" | "across";
@@ -473,7 +473,7 @@ function Stop(props: {
   const { who } = props;
   const { name: _, ...unnamed } = s;
   const line = [who === undefined ? stopLine(s) : `${what}. ${stopLine(unnamed)}`.trim(), ahead ? (props.planned ? PLOT_LINE.marked : PLOT_LINE.mark) : ""].filter((x) => x !== "").join(" ");
-  const tip = useTip({ title: who?.name ?? what, line });
+  const tip = useTip({ title: who?.name ?? what, line }, who?.page === undefined ? {} : { page: who.page });
   const label = who === undefined ? word : `${who.name}, ${word}`;
   const size = open ? props.size * 1.12 : props.size;
   const look: CSSProperties = {

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { CardId, CardUid, GameState, Json } from "../../../packages/core/src/index.ts";
 import { cloneState, deckCards, eventAt, legalAction, legalActions, observe, publicSample, seed, step } from "../../../packages/core/src/index.ts";
 import { choices } from "../bible/story.ts";
+import { game } from "../content/index.ts";
 import { STOP } from "../content/keys.ts";
 import { UNKNOWN_WAYS, unknownOrder, unknownPool } from "../mechanics/fall/gang.ts";
 import { plainSources } from "../mechanics/fall/button.ts";
@@ -12,6 +13,8 @@ import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallRunOf } from "../mechanics/state.ts";
 import type { FallRun } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
+import { events } from "../wiki/events.ts";
+import { terms } from "../wiki/terms.ts";
 import { collecting, fresh, plain, runOf, shopping, take as takeIn, taking, uidOf as uidIn } from "./helpers/run.ts";
 
 const mapped = collecting(false);
@@ -191,6 +194,17 @@ describe("an Unknown", () => {
           for (const k of keys(three)) expect(gives, piece).toContain(mapped.content.cards[k.split(":").at(-1) as CardId]!.name);
         }
       });
+    }
+  });
+
+  it("has its page in RULES and its entry in the wiki, with every way a run is offered there, at its price", () => {
+    expect(events.map((e) => e.id)).toEqual(([1, 2, 3] as const).flatMap(unknownPool));
+    for (const { id, act, ways = [] } of events) {
+      const v = observe(game, atUnknown(id, { act: act as 1 | 2 | 3, gold: 400 }, game)).screen;
+      const offered = v.view === "board" ? (v.hub ?? []).map((h) => ({ name: h.name, price: h.price })) : [];
+      expect(ways.map((w) => ({ name: w.name, price: w.asks?.toLowerCase() ?? "free" })), id).toEqual(offered);
+      const page = terms.pages?.find((p) => p.id === id)?.text.split("\n") ?? [];
+      for (const { name, price } of offered) expect(page.filter((line) => line.startsWith(`${name}: ${price === "free" ? "Free" : `Costs ${price}`}.`)), `${id}, ${name}`).toHaveLength(1);
     }
   });
 
