@@ -66,3 +66,12 @@ globalThis.WeakRef = class<T extends WeakKey> extends WeakRef<T> {
     this.kept = typeof of === 'function' ? of : null;
   }
 };
+
+/** A browser refuses the style of what is not there; happy-dom gives one, and Depths' wiki was an empty page on the site with every test green
+ * (2026-12-24: the sea of the door asked for a row that only the door has). */
+const styleOf = window.getComputedStyle.bind(window);
+window.getComputedStyle = (el, pseudo) => {
+  if (!(el instanceof Element)) throw new TypeError("Failed to execute 'getComputedStyle' on 'Window': parameter 1 is not of type 'Element'.");
+  return styleOf(el, pseudo);
+};
+if (globalThis !== (window as unknown)) globalThis.getComputedStyle = window.getComputedStyle;

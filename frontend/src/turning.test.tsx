@@ -14,6 +14,7 @@ needs(/^\/slow\/(\w+)$/, () => new Promise<void>((then) => {
 needs(/^\/broken$/, () => Promise.reject(new Error('gone')));
 
 const later = (ms = 30) => act(() => new Promise<void>((then) => setTimeout(then, ms)));
+const Told = ({ page }: { page: string }) => <p>{`${page}: ${useCovered() ? 'behind it' : 'seen'}`}</p>;
 const doc = document as unknown as { startViewTransition?: unknown };
 
 beforeEach(() => {
@@ -63,18 +64,20 @@ describe('from page to page', () => {
     document.documentElement.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} })) as never;
     const board = document.createElement('div');
     board.setAttribute('data-arriving', '');
-    const Told = () => <p>{useCovered() ? 'behind it' : 'seen'}</p>; // a match began to deal and to tell behind the door (2026-12-23)
-    render(<Told />);
-    expect(screen.getByText('seen')).toBeInTheDocument();
-    void turnTo('/quick', () => document.body.append(board));
+    render(<Told page="door" />);
+    void turnTo('/quick', () => {
+      document.body.append(board);
+      render(<Told page="match" />); // it began to deal and to tell behind the door (2026-12-23)
+    });
     await later(300);
     expect(board.isConnected).toBe(true);
     expect(skip).not.toHaveBeenCalled();
-    expect(screen.getByText('behind it')).toBeInTheDocument();
+    expect(screen.getByText('match: behind it')).toBeInTheDocument();
+    expect(screen.getByText('door: seen')).toBeInTheDocument(); // the deck was taken off the table before the picture of it was made: "Play Ada" on an empty cloth (2026-12-24)
     board.removeAttribute('data-arriving');
     await later(100);
     expect(skip).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('seen')).toBeInTheDocument();
+    expect(screen.getByText('match: seen')).toBeInTheDocument();
   });
 
   // A `lazy` picture is fetched when the page is next drawn, and the covered page is not: every way to a wiki stood still for the 0.7 s a picture may take (2026-12-24).
@@ -114,11 +117,12 @@ describe('from page to page', () => {
   });
 
   it('turns behind a curtain that a game has closed: not before it is shut, and with no picture of the old page', async () => {
-    const pictured = vi.fn(), go = vi.fn(() => document.body.append(board)), board = document.createElement('div');
+    const pictured = vi.fn(), board = document.createElement('div'), go = vi.fn(() => {
+      document.body.append(board);
+      render(<Told page="match" />);
+    });
     doc.startViewTransition = pictured;
     board.setAttribute('data-arriving', '');
-    const Told = () => <p>{useCovered() ? 'behind it' : 'seen'}</p>;
-    render(<Told />);
     let shut = () => {};
     turnsBehind(new Promise<void>((then) => { shut = then; }));
     void turnTo('/quick', go);
@@ -128,10 +132,10 @@ describe('from page to page', () => {
     await later(20);
     expect(go).toHaveBeenCalledTimes(1);
     await later(1700); // a slow machine is given longer than behind the picture of a page: a curtain opened on a blank table (2026-12-24)
-    expect(screen.getByText('behind it')).toBeInTheDocument();
+    expect(screen.getByText('match: behind it')).toBeInTheDocument();
     board.removeAttribute('data-arriving');
     await later(60);
-    expect(screen.getByText('seen')).toBeInTheDocument();
+    expect(screen.getByText('match: seen')).toBeInTheDocument();
     expect(pictured).not.toHaveBeenCalled();
     turnsBehind(null);
   });
