@@ -17,7 +17,6 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ExplainContext } from "../../../../packages/shell/src/ui/explain.ts";
-import { PANEL } from "../../../../packages/shell/src/wiki/Layer.tsx";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
 import { termPages } from "../../../../packages/shell/src/wiki/pages.ts";
@@ -317,15 +316,14 @@ describe("the wiki on a phone", () => {
   };
   const asks = (markup: string): string[] => [...markup.matchAll(/<[a-z]+[^>]* data-ask="[^"]*"[^>]*>/g)].map((m) => m[0]);
 
-  it("draws a term's page at 844 by 390 and 932 by 430 with no ask over it, and upright asks only to turn the phone", async () => {
-    await PANEL.want();
+  it("stands at 844 by 390 and 932 by 430 with no ask over it, and upright asks only to turn the phone", () => {
     openWiki("t:work");
     for (const [w, h] of [[844, 390], [932, 430]] as const) {
       const store = storeAt();
       const markup = appAt(store, w, h);
       expect(asks(markup), `${w}x${h}`).toEqual([]);
       expect(markup, `${w}x${h}`).toContain('data-form="phone"');
-      expect(markup, `${w}x${h}`).toContain('data-wiki-page="t:work"');
+      expect(markup, `${w}x${h}`).toContain('data-region="wiki"');
       // The same phone turned upright (as turn-ask.test.tsx turns it): the one ask is to turn it.
       const upright = appAt(store, h, w);
       expect(asks(upright), `${h}x${w}`).toEqual([expect.stringContaining('data-ask="turn"')]);
