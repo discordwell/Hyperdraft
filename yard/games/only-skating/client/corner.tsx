@@ -1,65 +1,32 @@
 // The signs at the top right corner of every page of a run: her deck, the act's map, the wiki, and the radio, which is the
-// menu. Always these four in this order, nothing between them, in one place from page to page. So the map can be asked while
-// a card is taken (the owner, 2026-12-24: "You should always have a map button that you can pull up because sometimes when
-// you're taking a card, you have to decide on the map").
-//
-// They stand over a scene and over an open drawer too, live: the press that opened the map shuts it, and the deck is a press
-// away from the map. Only the settings and the wiki, which are not the run's, lie over them.
+// menu (game.ts `Views.corner`; the shell's ui/Corner.tsx lays them over the page, a scene and an open drawer, and has their
+// keys D and M). Always these four in this order, nothing between them, in one place from page to page. So the map can be
+// asked while a card is taken (the owner, 2026-12-24: "You should always have a map button that you can pull up because
+// sometimes when you're taking a card, you have to decide on the map").
 
-import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useLayoutEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import type { CSSProperties } from "react";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { Store } from "../../../packages/shell/src/app/store.ts";
+import { CORNER_KEY } from "../../../packages/shell/src/app/corner.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { DeckButton, MapButton } from "../../../packages/shell/src/ui/Corner.tsx";
 import { SettingsButton } from "../../../packages/shell/src/ui/RunBar.tsx";
-import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { pagesNow } from "../../../packages/shell/src/wiki/pages.ts";
-import { openWiki, wiki } from "../../../packages/shell/src/wiki/store.ts";
+import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { termPage } from "../../../packages/shell/src/wiki/terms.ts";
 import { look } from "./art.tsx";
 import { ROW, room } from "./kerb-bar.tsx";
 import { KerbSign, STENCIL } from "./kerb.tsx";
+import type { CornerSizes } from "./margins.ts";
 import { SIGNS, cornerSizes } from "./margins.ts";
-import type { Kind, Model, Shape, SkateObs } from "./shape.tsx";
+import type { Kind, Shape, SkateObs } from "./shape.tsx";
 import { CONTROL, DRAWER, TERM, VALUE, pageObs } from "./shape.tsx";
 import { debtCracks } from "./skin/flat.ts";
 import { leadOf } from "./stop-figure.tsx";
-
-/** The keys that open and shut the deck and the map, on every page of a run and each from the other's drawer. */
-const KEYS = { deck: "D", map: "M" } as const;
-const OPENS: Readonly<Record<string, string>> = { [KEYS.deck]: DRAWER.deck, [KEYS.map]: DRAWER.map };
-/** The drawers the four stand over: the run's own. */
-const RUNS: readonly string[] = Object.values(DRAWER);
-
-/** While the first lesson's words stand the page has no signs (sheet.ts): the map under it is no run's of hers. */
-const held = (): boolean => typeof document !== "undefined" && document.querySelector('[data-region="lesson"]') !== null;
-
-/** Whether the signs stand: on every page of a run, and not over its introduction or its end. */
-export const cornerStands = (m: Model): boolean => !m.shell.intro && ![undefined, "over"].includes(pageObs(m)?.screen.view);
-
-/** What a press on the map's sign or its key opens, over the drawer `open`: on the page that is the map, only that page itself. */
-const mapPress = (m: Model, isMap: boolean): string | null => (isMap || pageObs(m)?.run.map === undefined ? null : DRAWER.map);
-
-type Press = Pick<KeyboardEvent, "key" | "repeat" | "altKey" | "ctrlKey" | "metaKey" | "target" | "preventDefault" | "stopImmediatePropagation">;
-const typing = (at: EventTarget | null): boolean => typeof Element !== "undefined" && at instanceof Element && at.matches('input:not([type="range"]), textarea');
-
-/** Hears the two keys before the shell does, which asks a game for them only on a page nothing lies over. `isMap`: the page she is on is the map, whose key does nothing there. */
-export const cornerKeys = (store: Pick<Store<Shape>, "getSnapshot" | "interceptsInput" | "openDrawer">, isMap: boolean) => (e: Press): void => {
-  const name = OPENS[e.key.toUpperCase()], { model: m, shell } = store.getSnapshot(), up = drags.get();
-  if (name === undefined || e.repeat || e.altKey || e.ctrlKey || e.metaKey || typing(e.target)) return;
-  if (!cornerStands(m) || held() || wiki.isOpen() || store.interceptsInput() || (up !== null && up.carried !== true)) return;
-  if (shell.drawer !== null && !RUNS.includes(shell.drawer)) return;
-  e.preventDefault();
-  e.stopImmediatePropagation();
-  store.openDrawer(name === DRAWER.map ? mapPress(m, isMap) : name);
-};
 
 /** The wiki's page on what stands in front of her: the largest of her foes, the shop, the rest, the stash; null where its first page serves her best. */
 export function wikiPage(o: SkateObs): string | null {
@@ -78,16 +45,8 @@ export function wikiPage(o: SkateObs): string | null {
   }
 }
 
-/** A sign that opens something: bare, its picture the whole of it. `lit`: what it opens stands on the page now. */
-function Opens(props: { readonly control: string; readonly tip: TipWords; readonly label: string; readonly lit?: boolean; readonly onClick: () => void; readonly gap?: number; readonly children: ReactNode }) {
-  const tip = useTip(props.tip);
-  return (
-    <UiButton control={props.control} tip={tip} label={props.label} {...(props.lit === undefined ? {} : { attrs: { "aria-pressed": String(props.lit) } })} onClick={props.onClick} style={{ ...bare(useForm() === "phone"), gap: props.gap ?? 0 }}>
-      {props.children}
-    </UiButton>
-  );
-}
-const bare = (phone: boolean): CSSProperties => ({ ...ROW, padding: 0, border: "none", background: "none", color: "inherit", textTransform: "none", height: "100%", minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : 0, justifyContent: "center" });
+/** A sign bare of the shell's button: its picture is the whole of it. */
+const bare = (phone: boolean, gap = 0): CSSProperties => ({ ...ROW, gap, padding: 0, border: "none", background: "none", color: "inherit", textTransform: "none", height: "100%", minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : 0, justifyContent: "center" });
 
 /** Her board as the deck's sign: up to three of the cards in it on its belly, no two alike while it has others, and a crack for each debt in its god's sign. */
 function DeckSign(props: { readonly deck: SkateObs["run"]["deck"]; readonly owed: readonly Kind[]; readonly w: number }) {
@@ -132,59 +91,40 @@ function Zine(props: { readonly w: number; readonly h: number }) {
   );
 }
 
-/** The four signs (margins.ts `cornerSizes`). `isMap`: the page she is on is the map, and nothing lies over it. */
-export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
-  const { model: m, send, isMap } = props, store = useStore() as unknown as Store<Shape>, o = pageObs(m), stands = cornerStands(m);
-  useEffect(() => {
-    if (!stands) return;
-    const press = cornerKeys(store, isMap);
-    addEventListener("keydown", press, true);
-    return () => removeEventListener("keydown", press, true);
-  }, [store, isMap, stands]);
-  if (o === null || !stands) return null;
-  const phone = props.box.form === "phone", s = cornerSizes(props.box.size.w, phone), n = o.run.deck.length, open = m.shell.drawer;
-  const key = (of: string): string => (phone ? "" : ` Click it or press ${of}.`);
-  const page = wikiPage(o);
+/** The wiki, opened at the page that fits, its first page a step back. */
+function WikiButton(props: { readonly page: string | null; readonly s: CornerSizes }) {
+  const tip = useTip({ title: "Wiki", line: "Every card, foe, part and rule. Ask it anything." });
+  const open = (): void => {
+    openWiki();
+    if (props.page !== null && pagesNow().ids.has(props.page)) openWiki(props.page);
+  };
   return (
-    <div data-region="corner" className="display" style={{ position: "absolute", left: s.x, top: s.y, height: s.h, display: "flex", alignItems: "center", gap: s.gap, color: "var(--game-bone)", zIndex: open === null || RUNS.includes(open) ? "calc(var(--z-dialog) + 1)" : "var(--z-live)" }}>
-      <Opens control={CONTROL.deck} label={`Deck ${n}`} gap={s.off} lit={open === DRAWER.deck} tip={{ title: `Your deck, ${n} cards`, line: `Every card you own.${key(KEYS.deck)}` }} onClick={() => send({ kind: "drawer", open: DRAWER.deck })}>
+    <UiButton control={CONTROL.wiki} tip={tip} label="Wiki" onClick={open} style={bare(useForm() === "phone")}>
+      <Zine w={props.s.sign * SIGNS.wiki} h={props.s.sign * SIGNS.paper} />
+    </UiButton>
+  );
+}
+
+/** The four signs (margins.ts `cornerSizes`). `isMap`: the page she is on is the map, and no scene lies over it. In the first lesson there are none: the map under it is no run's of hers. */
+export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
+  const { model: m, isMap } = props, store = useStore(), o = pageObs(m);
+  if (o === null || store.lesson() !== null) return null;
+  const phone = props.box.form === "phone", s = cornerSizes(props.box.size.w, phone), n = o.run.deck.length;
+  // The keys are told to a mouse too (sheet.ts keeps the shell's keycap off these two).
+  const key = (of: keyof typeof CORNER_KEY): string => (phone ? "" : ` Click it or press ${CORNER_KEY[of]}.`);
+  return (
+    <div className="display" style={{ display: "flex", alignItems: "center", gap: s.gap, boxSizing: "content-box", height: s.h, padding: `${s.y}px ${s.edge}px 0 0`, color: "var(--game-bone)" }}>
+      <DeckButton n={n} opens={DRAWER.deck} tip={{ title: `Your deck, ${n} cards`, line: `Every card you own.${key("deck")}` }} style={bare(phone, s.off)}>
         <DeckSign deck={o.run.deck} owed={o.gods.owed.map((d) => d.god)} w={s.deck} />
         <span data-value-of={VALUE.deck} style={{ ...STENCIL, ...room(2), fontSize: s.n }}>{n}</span>
-      </Opens>
-      <Opens control={CONTROL.map} label="Map" lit={isMap ? open !== DRAWER.deck : open === DRAWER.map} tip={{ title: "Map", line: isMap ? "You're on it." : `Every stop of the act and the roads between them.${key(KEYS.map)}` }} onClick={() => send({ kind: "drawer", open: mapPress(m, isMap) })}>
+      </DeckButton>
+      <MapButton opens={DRAWER.map} here={isMap && m.shell.drawer === null} tip={{ title: "Map", line: isMap ? "You're on it." : `Every stop of the act and the roads between them.${key("map")}` }} style={bare(phone)}>
         <FoldedMap w={s.sign * SIGNS.map} h={s.sign * SIGNS.paper} />
-      </Opens>
-      <Opens
-        control={CONTROL.wiki}
-        label="Wiki"
-        tip={{ title: "Wiki", line: "Every card, foe, part and rule. Ask it anything." }}
-        onClick={() => {
-          // Its first page lies under that one, a step back.
-          openWiki();
-          if (page !== null && pagesNow().ids.has(page)) openWiki(page);
-        }}
-      >
-        <Zine w={s.sign * SIGNS.wiki} h={s.sign * SIGNS.paper} />
-      </Opens>
+      </MapButton>
+      <WikiButton page={wikiPage(o)} s={s} />
       <SettingsButton style={bare(phone)}>
         <KerbSign of="radio" w={phone ? 38 : s.sign * SIGNS.radio} h={s.sign * SIGNS.high} />
       </SettingsButton>
     </div>
   );
-}
-
-/** The page's own box, whose layers the signs stand among (the shell's App.tsx); null where there is no browser. */
-const boxNow = (): Element | null => (typeof document === "undefined" ? null : document.querySelector('[data-region="app"]'));
-
-/**
- * The signs over a page of a run. They are put beside the shell's layers, not on the page, which is dead to a press while
- * anything lies over it.
- */
-export function CornerOver(props: ViewProps<Shape> & { readonly isMap: boolean }) {
-  const [at, stand] = useState(boxNow);
-  useLayoutEffect(() => {
-    if (at?.isConnected !== true) stand(boxNow());
-  }, [at]);
-  const signs = <Corner box={props.box} model={props.model} send={props.send} isMap={props.isMap} />;
-  return typeof document === "undefined" ? signs : at === null ? null : createPortal(signs, at);
 }
