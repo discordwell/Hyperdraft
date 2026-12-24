@@ -361,4 +361,10 @@ describe("a held explanation taller than its window", () => {
     const at = (scrollTop: number, scrollHeight = 537) => moreUnder({ scrollHeight, scrollTop, clientHeight: 370 });
     expect([at(0), at(120), at(167), at(166.4), at(0, 370)]).toEqual([true, true, false, false, false]);
   });
+
+  // Regression (2026-12-24, "6 of 8 carriages." held at 844 by 390): the room round a word for a finger stands 5 px past the
+  // foot of an explanation whose last line has the word, and the fade lay over that line with nothing under it.
+  it("has nothing more under a last line that has a word to press", () => {
+    expect(moreUnder({ scrollHeight: 86, scrollTop: 0, clientHeight: 81 })).toBe(false);
+  });
 });

@@ -1513,8 +1513,8 @@ function CardSection(props: { readonly face: CardFace; readonly ups: readonly Ca
 const PAD = { y: 7, x: 10 } as const;
 /** What a note says of itself (that it can be held, that what follows are upgrades), smaller than what it is about. */
 const HINT = "min(var(--fs-xs), 14px)";
-/** Whether a held explanation has more below its foot than shows. */
-export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">): boolean => el.scrollHeight - el.scrollTop - el.clientHeight > 4;
+/** Whether a held explanation has more to read below its foot than shows: more than its own room under its last line, which is as far as a word's room for a finger (Words.tsx `.kw-in`) reaches below that line. */
+export const moreUnder = (el: Pick<HTMLElement, "scrollHeight" | "scrollTop" | "clientHeight">): boolean => el.scrollHeight - el.scrollTop - el.clientHeight > PAD.y;
 
 /** How tall the fade at a held explanation's foot is: its last line's height. */
 const FADE_H = 26;
