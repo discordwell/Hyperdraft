@@ -81,6 +81,9 @@ The pool is as large as its jobs.
 - **Then two test players, from the first table on:** one takes what looks best, as a newcomer does, and one knows what things are worth.
   `pnpm yard heads --game X` says how far each gets on Hard, in about two minutes more. The first sets Act 1, with strangers; the second
   sets the last act. A game with rules of its own writes both in `players/run.ts` (`yard/games/README.md`).
+- **Does the deck matter?** The one who knows plays the same runs on Hard three times: with the cards it chooses, with cards by chance, with the
+  first deck alone. About 4 in 5, 2 in 5 and at most 1 in 5 is right. Where the three lie close, look first at how long a fight lasts: one of two
+  turns shows the cards one began with and no other, and no price or number mends that. Then whether four cards of one kind win more than a mixed four.
 - **The players' lead reads every hosted build:** where runs end, for the strongest player and for one that takes every gift; what wins
   share; how many acts each side had, turn by turn (this count is being built); what is never taken, and what always is. Lines, never a gate.
 - **More than one way to win.** The reading forces each kind of deck and says how often it wins. Several must, and no one card does it.

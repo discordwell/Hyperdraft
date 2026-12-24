@@ -72,8 +72,8 @@ describe("the title before the script", () => {
     // The page stands in its pictures' small copies, and hands those of its pictures to the script.
     expect([...stood].sort()).toEqual(Object.keys(stills).sort());
     expect(Object.fromEntries(Object.entries(titles.stills).map(([url, n]) => [url, titles.drawings[n]]))).toEqual(Object.fromEntries(pictures.map((name, i) => [`./assets/${i}.webp`, stills[name]])));
-    // It asks the network for nothing: the script's own files are on the same line.
-    for (const text of titles.pages.flatMap((p) => p.texts)) expect(text).not.toMatch(/\bsrc="(?!data:)|url\((?!(?:&quot;|")\ue001|#)|<link\b|@import/);
+    // It asks the network for nothing: the script's own files are on the same line, and a face may lie in the page itself.
+    for (const text of titles.pages.flatMap((p) => p.texts)) expect(text).not.toMatch(/\bsrc="(?!data:)|url\((?!(?:&quot;|")(?:\ue001|data:)|#)|<link\b|@import/);
   });
 
   // Regression (2026-12-23): a phone held upright showed a bare waiting page until the script came and drew the game's name and picture.
