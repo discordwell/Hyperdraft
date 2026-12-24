@@ -10,6 +10,9 @@
 //   to play or lay this turn. It activates as the turn ends, as any laid card does, and is not taken back.
 //   Regression (a player's look, 2026-12-21): "the old card goes to your hand" happened as the turn ended, so the card was
 //   discarded with the rest of the hand.
+//   A loaded carriage takes one card a turn: one laid over another this turn gives its place to none. It goes by the card,
+//   wherever it stands by then. Regression (2026-12-24): with a card that lays for nothing once it is back in the hand,
+//   two cards were laid over each other for as long as anybody liked, each time heard by the whole train.
 //
 // The end of the turn takes lays as well (payload.ts), for a player that thinks a whole turn through at once. What a lay
 // costs and where one may stand is one rule for both.
@@ -92,12 +95,15 @@ export function payLay(ctx: TrainCtx, card: number): Pick<Laid, "paid" | "free">
 /** The card laid on a flatcar in the turn, still to couple. */
 const laidOn = (ctx: TrainCtx, flatcar: number): number | undefined => ctx.s.laid.find((l) => l.flatcar === flatcar)?.card;
 
-/** The flatcars a card can be laid on now, from 1: the free ones no card is laid on, and with a `swingLay` the loaded ones whose car can be destroyed and is no boxcar, whose place goes with it. */
+/** Whether a coupled card took another's place this turn, and so gives its own to none. */
+const tookAPlace = (ctx: TrainCtx, card: number): boolean => ctx.s.turn.swung.includes(card);
+
+/** The flatcars a card can be laid on now, from 1: the free ones no card is laid on, and with a `swingLay` the loaded ones that have taken no card this turn, whose car can be destroyed and is no boxcar, whose place goes with it. */
 export function openFlatcars(ctx: TrainCtx): number[] {
   const swing = holdsNow(ctx, "swingLay");
   const gives = (f: number): boolean => {
     const on = ctx.s.cars[at(f)];
-    return swing && on !== undefined && !isBoxcar(ctx, on) && !stays(ctx, f);
+    return swing && on !== undefined && !isBoxcar(ctx, on) && !tookAPlace(ctx, on) && !stays(ctx, f);
   };
   const out: number[] = [];
   for (let f = 1; f <= ctx.s.flatcars; f++) if ((isEmpty(ctx.s, f) || gives(f)) && laidOn(ctx, f) === undefined) out.push(f);
@@ -113,6 +119,7 @@ export function placeProblem(ctx: TrainCtx, l: Lay, name: Namer, moved = false):
   const on = ctx.s.cars[at(l.flatcar)];
   if (on !== undefined && isBoxcar(ctx, on)) return `a boxcar is on carriage ${l.flatcar}, and holds no card: couple ${name(l.card)} on an empty carriage`;
   if (on !== undefined && !holdsNow(ctx, "swingLay")) return `${name(on)} is coupled on carriage ${l.flatcar}: couple ${name(l.card)} on an empty carriage`;
+  if (on !== undefined && tookAPlace(ctx, on)) return `${name(on)} was coupled over another card this turn, so no card takes its place: couple ${name(l.card)} on another carriage`;
   if (on !== undefined && stays(ctx, l.flatcar)) return `${name(on)} can't be destroyed, so no card takes its place: couple ${name(l.card)} on another carriage`;
   const under = laidOn(ctx, l.flatcar);
   return under === undefined ? null : `${name(under)} is on carriage ${l.flatcar}: couple ${name(l.card)} on an empty carriage`;

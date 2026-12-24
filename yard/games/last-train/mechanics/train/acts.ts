@@ -120,11 +120,30 @@ export const fromOf = (d: Doing): From => ({ flatcar: d.at.face === "coupled" ? 
 export const aboutOf = (d: Doing): { readonly card?: number; readonly flatcar?: number } => (d.at.face === "coupled" ? { card: d.at.card, flatcar: d.at.flatcar } : d.at.face === "played" ? { card: d.at.card } : {});
 
 /** `on` and `while`: on a Couple side they are rules, read where they are heard and where they hold. A card played, or an answer, leaves one for as long as it says. */
-export function stay(ctx: TrainCtx, rule: Listen | Hold, d: Doing): void {
+export function stay(ctx: TrainCtx, said: Listen | Hold, d: Doing): void {
   if (d.at.face === "coupled" && !d.at.heard) return;
   const by = d.at.face === "bolted" ? 0 : d.at.card;
+  const rule = said.do === "while" ? leftBy(ctx, said, by) : said;
+  if (rule === null) return;
   const when = `+${ctx.port.turn()}.${ctx.s.turn.cards.length}`;
   ctx.s.lasting.push({ key: `${when}.${ctx.s.lasting.filter((l) => l.key.startsWith(`${when}.`)).length}`, by, rule, till: rule.till ?? "fight", ...(rule.uses === undefined ? {} : { left: rule.uses }) });
+}
+
+/** What a card keeps its count under, of a rule it leaves only so often a fight. */
+const leaves = (card: number, what: Hold["what"]): string => `${card}/leaves/${what}`;
+/** Whether a card has left this rule as often as it may this fight (`first` with `inFight`): played again, it leaves none. */
+export const leftOften = (ctx: TrainCtx, rule: Hold, card: number): boolean => rule.inFight === true && (ctx.s.fight.used[leaves(card, rule.what)] ?? 0) >= (rule.first ?? Infinity);
+
+/** The rule a card leaves now, or null once it has left it as often as it may this fight. It goes by the card: two of a kind have each their own times. */
+function leftBy(ctx: TrainCtx, said: Hold, card: number): Hold | null {
+  if (said.inFight !== true || said.first === undefined) return said;
+  if (leftOften(ctx, said, card)) return null;
+  const { used } = ctx.s.fight;
+  const key = leaves(card, said.what);
+  used[key] = (used[key] ?? 0) + 1;
+  // Its count is kept here: what stays holds for as long as it says.
+  const { first: _first, inFight: _inFight, ...rule } = said;
+  return rule as Hold;
 }
 
 /** `if`. */

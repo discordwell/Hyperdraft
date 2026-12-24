@@ -376,6 +376,26 @@ describe("Holy Cow, played: until your next turn, foes' hits deal nothing to you
     expect([Object.keys(carsOf(f, next.state)), hpOf(f, next.state)]).toEqual([["1", "2"], 50]);
     expect(ends(f, next.state).state.run.hp).toBeLessThan(f.s.run.hp);
   });
+
+  it("once a fight, by the card: played again it stops no hit and does the rest it does, and another of its kind stops them once more", () => {
+    const once: Sides = { played: [{ do: "while", what: "noHits", first: 1, inFight: true, till: "nextTurn" }, { do: "heat", n: 2 }] };
+    const f = fight({ foes: [foe([[hit(9)]])], cards: { steam_hammer: once }, hand: ["steam_hammer", "steam_hammer"] });
+    const [one, two] = f.hand as [number, number];
+    /** The turn ended with a card played, the card in the hand again wherever it went. */
+    const turn = (s: GameState, uid: number): GameState => {
+      const held = edit(s, (es) => {
+        const { piles, player } = es.enc;
+        for (const pile of [piles.discard, piles.unseen, piles.window]) if (pile.includes(uid as never)) pile.splice(pile.indexOf(uid as never), 1);
+        if (!piles.hand.some((h) => h.uid === uid)) piles.hand.push({ uid: uid as never, paired: false });
+        player.energy = 9;
+      }, f.game);
+      return ends(f, plays(f, uid, held)).state;
+    };
+    const [first, again] = [turn(f.s, one), turn(turn(f.s, one), one)];
+    const other = turn(again, two);
+    expect([first, again, other].map((s) => f.s.run.hp - s.run.hp)).toEqual([0, 9, 9]);
+    expect(trainIn(again, f.game).heat).toBe(4);
+  });
 });
 
 describe("Cow Pie, coupled: the first hit each turn lands 4 softer", () => {

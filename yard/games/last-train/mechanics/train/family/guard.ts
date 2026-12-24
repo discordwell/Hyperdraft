@@ -70,6 +70,8 @@ function safeSays(a: HoldOf<"safe">, w: Saying): string {
 const HITS = 14;
 /** How a rule left by a card opens, and nothing for one that rides the train. */
 const until = (a: { readonly till?: Till }): string => (a.till === undefined ? "" : `${LASTS[a.till]}, `);
+/** How often a rule counts, as its sentence opens: "once a fight, ". */
+const oftenIn = (a: { readonly first?: number; readonly inFight?: true }): string => (a.first === undefined ? "" : `${a.first === 1 ? "once" : times(a.first)} a ${a.inFight === true ? "fight" : "turn"}, `);
 /** The turns of a fight still to come as a rule is left to its end; any other rule is priced for one turn. */
 const turnsOf = (a: { readonly till?: Till }): number => (a.till === "fight" ? 3 : 1);
 
@@ -182,7 +184,11 @@ export const GUARD: Family<
       worth: (a) => (Math.min(a.n ?? Infinity, MEANS.block) / 2) * PRICE.block * turnsOf(a),
     },
     blockToHeat: { stack: "most", says: (a) => alone(`${until(a)}each Block you still have as your turn starts becomes ${a.n} Heat`), worth: (a) => a.n * 2 * PRICE.heat * turnsOf(a) },
-    noHits: { stack: "any", says: (a) => alone(`${until(a)}foes' hits deal nothing`), worth: (a) => HITS * PRICE.block * turnsOf(a) },
+    noHits: {
+      stack: "any",
+      says: (a) => alone(a.first === undefined ? `${until(a)}foes' hits deal nothing` : `${oftenIn(a)}foes' hits deal nothing${a.till === undefined ? "" : ` ${LASTS[a.till]}`}`),
+      worth: (a) => HITS * PRICE.block * turnsOf(a),
+    },
     softer: { stack: "add", says: (a) => alone(`${until(a)}the foes' first hit each turn deals ${a.n} less`), worth: (a) => a.n * PRICE.block * turnsOf(a) },
     takesAll: { stack: "any", says: (a) => alone(`the hit that destroys this carriage goes no further${a.to === "hand" ? ", and you get this card back" : ""}`), worth: (a) => (a.to === "hand" ? 3 : 2) },
     // Each is asked of its own carriage alone.
@@ -192,8 +198,7 @@ export const GUARD: Family<
     saves: {
       stack: "any",
       says: (a) => {
-        const often = a.first === undefined ? "" : `${a.first === 1 ? "once" : times(a.first)} a ${a.inFight === true ? "fight" : "turn"}, `;
-        return alone(`${often}a hit that gets past your Block destroys this carriage ${a.rest === true ? "instead, and hits deal nothing until your next turn" : "and does nothing else"}`);
+        return alone(`${oftenIn(a)}a hit that gets past your Block destroys this carriage ${a.rest === true ? "instead, and hits deal nothing until your next turn" : "and does nothing else"}`);
       },
       worth: (a) => (a.rest === true ? HITS / 2 : HITS / 3) * PRICE.block,
     },

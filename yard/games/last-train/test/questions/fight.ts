@@ -835,6 +835,40 @@ export const PROOFS: Proofs = {
       },
     ],
   },
+  "holy-twice": {
+    says: "yes",
+    shows: "With a Return Ticket on the train, Holy Cow is back in the hand the turn after it is played. Played on turn 2, the model's club deals nothing. Played again on turn 3 it lands, and with a second Holy Cow played there instead it doesn't.",
+    plays: [true, false].map((again): Play => ({
+      setup: fightOf("a2_model", ONE, [c("Ticket", "return_ticket"), ...spare(4), c("Holy1", "holy_cow"), ...spare(4, 5), c("Holy2", "holy_cow"), ...spare(6, 9)]),
+      script: [
+        end("{Ticket}@1"),
+        now(hp(HP - CLUB[0])),
+        play("Holy1"),
+        end(),
+        now(hp(HP - CLUB[0]), canPlay("Holy1", true), canPlay("Holy2", true)),
+        play(again ? "Holy1" : "Holy2"),
+        end(),
+        now(hp(HP - CLUB[0] - (again ? blow("model_one", 3) : 0))),
+      ],
+    })),
+  },
+  "swing-twice": {
+    says: "no",
+    shows: "With Swing Coupling a Brace is coupled on a loaded carriage. No other card can be coupled there that turn, but one can on the loaded carriage behind it. The next turn one can there too.",
+    plays: [
+      {
+        setup: fightOf("a2_model", ONE, [...spare(4), c("Shovel", "coal_shovel"), ...spare(10, 5)], bolted("swing_coupling")),
+        script: [
+          end("{Spare1}@1,{Spare2}@2"),
+          now(canLayNow("Spare5", 1, true), canLayNow("Spare5", 2, true)),
+          layNow("Spare5", 1),
+          now(canLayNow("Spare6", 1, false), can("{Spare6}@1", false), canLayNow("Spare6", 2, true)),
+          end(),
+          now(canLayNow("Spare10", 1, true)),
+        ],
+      },
+    ],
+  },
   // ---- foes ----------------------------------------------------------------------------------------------------------------
   "intent-decoy": {
     says: "yes",
