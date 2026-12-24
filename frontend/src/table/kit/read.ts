@@ -36,6 +36,22 @@ export function makesWay({ n, up, wide, card, box, step }: { n: number; up: numb
   return { at, middle };
 }
 
+/** The card that lies at `x` in a row at rest, where each lies over the one to its left: `lies` are the middles, all from the middle of the hand. */
+export const overRow = (lies: readonly number[], card: number, x: number): number => Math.max(0, lies.filter((middle) => middle - card / 2 <= x).length - 1);
+
+/**
+ * The card whose own place in the row at rest the mouse has come to, while card `up` covers it: `lies` are the middles of the cards at
+ * rest, `x` where the mouse is and `from` where it was as `up` came up, all from the middle of the hand. What is up is wider than its
+ * place, so whoever went along the row had to go to its far edge first, 264 px for one card and 60 for the next (SCP, 2026-12-24).
+ * One that was pointed at where it had made way does not lie at its place: only a mouse that goes on, half a card's step or more, means the next.
+ */
+export function goesTo({ lies, card, up, x, from }: { lies: readonly number[]; card: number; up: number; x: number; from: number }): number {
+  const step = lies.length > 1 ? lies[1] - lies[0] : card, gone = x - from;
+  if (Math.abs(gone) < step / 2) return up;
+  const over = overRow(lies, card, x);
+  return gone < 0 ? Math.min(up, over) : Math.max(up, over);
+}
+
 /** Beside a thing on the table, wholly in `room`, never over the thing itself, and over as little else as may be. */
 export function besideOf(at: Box, own: { width: number; height: number }, others: readonly Box[], room: Box): Box & { side: Side } {
   const { width: w, height: h } = own, right = at.left + at.width, foot = at.top + at.height;

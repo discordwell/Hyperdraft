@@ -18,7 +18,7 @@ from collections.abc import Iterable
 from src.wiki.schema import About
 
 Row = tuple[str, ...]
-NOW = re.compile(r"(?:When should I (?:play|use|lay|build|run|break|weld|set up|burn)|Should I (?:keep|burn|play)) (.+?)(?: early| or keep it| or play it)?(?: now)?\?|(.+): on the table or in the hearth\?")
+NOW = re.compile(r"(?:(?:Where and when|When) should I (?:play|use|lay|build|run|break|weld|set up|burn|cast|fire)|Should I (?:keep|burn|play)) (.+?)(?: early| or keep it| or play it)?(?: now)?\?|(.+): on the table or in the hearth\?")
 """A question whether to use a card now or later."""
 
 
@@ -33,7 +33,8 @@ def later(ask: str) -> list[str]:
     if not (found := NOW.fullmatch(ask)):
         return []
     name = found[1] or found[2]
-    return [way.format(name) for way in ("when do i play {}", "should i play {} now or keep it", "when is {} good", "is {} worth it", "when do i use {}", "best time for {}", "save {} or use it now", "hold {} for later")]
+    return [way.format(name) for way in ("when do i play {}", "should i play {} now or keep it", "is {} worth it", "best time for {}", "save {} or use it now", "hold {} for later", "{} on what or on whom",
+                                          "who should get {}")]
 
 
 def when(said: dict[str, str], *ways: str) -> Iterable[Row]:

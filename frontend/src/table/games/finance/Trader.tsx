@@ -40,7 +40,7 @@ export function Credit({ id, card, debt, lay, room }: { id: string; card: Card; 
   const { slip: width, more } = plate(lay, room, places, debt);
   const box = { '--slip': `${width || (lay.phone ? 17 : 27) * lay.u}px` } as CSSProperties;
   const put = (move: Move | undefined, key: string | number, slip: JSX.Element) =>
-    move ? <MoveButton key={key} move={move} className="fi-slip-button" says={slipDoes(move)}>{slip}</MoveButton> : <span key={key}>{slip}</span>;
+    move ? <MoveButton key={key} move={move} twice={move.kind === 'repay'} className="fi-slip-button" says={slipDoes(move)}>{slip}</MoveButton> : <span key={key}>{slip}</span>;
   const will = num((preview?.board as FinanceBoard | undefined)?.cards[id]?.debt_taken_this_turn) ?? locked;
   if (!width) { // no room for each: one slip with the sum, and one more to take, whose place stays when there is no more
     return (

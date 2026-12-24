@@ -154,10 +154,6 @@
 .scp .scp-tape { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .5em; min-height: 0; padding: .72em 1.2em .66em; border: 0; border-radius: 0; background: linear-gradient(180deg, #f7e26a, #e9cb38 60%, #d9b92c); box-shadow: none; color: #26241c; font: 700 calc(19 * var(--u)) / 1 var(--t-display); letter-spacing: -.02em; white-space: nowrap;
   clip-path: polygon(0 4%, 1.5% 14%, .3% 26%, 2% 38%, .4% 52%, 1.8% 66%, .2% 80%, 1.6% 97%, 99% 100%, 100% 88%, 98.4% 74%, 99.8% 60%, 98.2% 45%, 100% 30%, 98.6% 16%, 99.6% 0); }
 .scp .scp-tape[aria-disabled] { filter: saturate(.2) brightness(.8); }
-/* "Tap again" hangs over the tape and takes no room in it: a tape that grew under the finger moved the row, and the second tap missed. */
-.scp .scp-tape .t-again-word { position: absolute; margin: 0; opacity: 0; }
-:is(.scp-way, .scp-lock):has(.t-again-word)::after { content: 'Tap again'; position: absolute; z-index: 1; left: 50%; top: calc(-15 * var(--u)); translate: -50% 0; padding: .2em .8em; border-radius: 99px; background: #1f5a50; color: #fff; font: 700 calc(12.5 * var(--u)) / 1.1 var(--t-display); white-space: nowrap; pointer-events: none; }
-.scp[data-phone] :is(.scp-way, .scp-lock):has(.t-again-word)::after { top: calc(-8 * var(--u)); } /* over its own upper edge: another strip hangs right above it */
 .scp-way { position: relative; }
 .scp .scp-meant { position: absolute; z-index: 5; left: 50%; bottom: calc(14 * var(--u)); translate: -50% 0; rotate: -1.2deg; pointer-events: none; }
 .scp .scp-meant[data-ready] { animation: scp-ready .42s cubic-bezier(.3, 0, .5, 1) infinite alternate; }
