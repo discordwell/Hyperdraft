@@ -218,7 +218,7 @@
 .clk-line { position: absolute; left: 0; right: 0; z-index: 2060; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding: calc(var(--s) * 110px) 8px 0; }
 .clk-pinned { --print: calc(var(--s) * 12px); cursor: pointer; }
 .clk-pinned > .clk-price { position: absolute; left: 0; top: 0; translate: -34% -34%; }
-.clk-pinned > .clk-does { position: absolute; right: -.5em; top: -.7em; font-size: .86em; }
+.clk-pinned > .clk-does { position: absolute; right: 3px; top: -.7em; font-size: .86em; }
 .clk-pinned:hover, .clk-pinned[data-aimed] { transform: translateY(-4px) rotate(-1deg); }
 
 /* ---- chalk */
