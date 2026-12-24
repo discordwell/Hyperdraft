@@ -45,7 +45,7 @@ const cardName = (game: Game, c: Extract<Change, { readonly k: "card" }>): strin
 export type Made = { readonly stop: string; readonly k: { n: number } };
 
 /** The tier a card made at a stop comes at: an offer's of the act (core `offerTier`), by the run's seed, so its page says it before it is taken. */
-function madeTier(game: Game, run: RunState, c: Extract<Change, { readonly k: "card" }>, { stop, k }: Made): number {
+export function madeTier(game: Game, run: RunState, c: Extract<Change, { readonly k: "card" }>, { stop, k }: Made): number {
   const rarity = game.content.cards[kindId(c.kind)]?.rarity;
   return offerTier(game, run, rarity === "uncommon" || rarity === "rare" ? rarity : "common", () => rollBelow(run.seed, rngKeys.event(run.act, stop, "tier"), k.n++, 10000));
 }

@@ -7,7 +7,7 @@ import type { Game, GameState, RunState } from "../../../packages/core/src/index
 import type { Find, Hears } from "../content/digs.ts";
 import type { Amount, Change as Gets, EventChoice } from "../content/events.ts";
 import { betOf, givesOf, walksOn } from "../content/events.ts";
-import { actMetal, getWord, pickedOut } from "../mechanics/course/changes.ts";
+import { type Made, actMetal, getWord, madeTier, pickedOut } from "../mechanics/course/changes.ts";
 import type { Dig, Kind, Shown } from "../mechanics/course/digsite.ts";
 import { awake, eitherWay, eyes, nextRoom, openAt, outPayload, reach, shows, stirs, swingAt, swingPayload, wayOut } from "../mechanics/course/digsite.ts";
 import type { EventHere } from "../mechanics/course/events.ts";
@@ -35,6 +35,20 @@ export type Gave =
   | { readonly k: "ore"; readonly n: number; readonly metal: number }
   | { readonly k: "gold" | "raise" | "hp"; readonly n: number };
 
+/**
+ * One thing a choice takes or gives, as a sign can say it: so much of what is counted, below 0 where it is taken; a card by
+ * its id and its level; one of hers that goes, null while she has none to give; a keepsake.
+ */
+export type Sign =
+  | { readonly k: "hp" | "gold" | "raise"; readonly n: number }
+  | { readonly k: "ore"; readonly n: number; readonly metal: number }
+  | { readonly k: "card"; readonly card: string; readonly tier: number }
+  | { readonly k: "goes"; readonly card: { readonly id: string; readonly tier: number } | null }
+  | { readonly k: "keepsake"; readonly rare: boolean };
+
+/** One way a choice falls: how many of its chances are this one, and what it gives or takes then. */
+export type Way = { readonly chances: number; readonly gets: readonly Sign[] };
+
 /** One choice of an event as its page draws it: its words, what it costs and gives, why it cannot be taken now. */
 export type EventChoiceView = {
   readonly label: string;
@@ -50,6 +64,9 @@ export type EventChoiceView = {
   readonly walk: boolean;
   /** A gamble: `gives` names its every way. */
   readonly bet: boolean;
+  /** Its price, and every way it falls: one where it is no gamble, none for Walk on. */
+  readonly pays: readonly Sign[];
+  readonly ways: readonly Way[];
   /** The cards it puts in the deck and takes out of it, where it deals in cards (found.tsx). */
   readonly deck?: Change;
 };
@@ -199,6 +216,37 @@ function deckOf(game: Game, run: RunState, c: EventChoice): { readonly deck?: Ch
   return adds.length + drops.length === 0 ? {} : { deck: { adds, drops } };
 }
 
+/** A change as its sign: health as much as the run would get or lose by it, since no more is healed than is missing. */
+function signOf(game: Game, run: RunState, x: Gets, made: Made): Sign {
+  switch (x.k) {
+    case "hp":
+      return { k: x.k, n: Math.min(x.n, run.maxHp - run.hp) };
+    case "gold":
+    case "raise":
+      return { k: x.k, n: x.n };
+    case "ore":
+      return { k: x.k, n: x.n, metal: actMetal(game, run) };
+    case "card":
+      return { k: x.k, card: kindId(x.kind), tier: madeTier(game, run, x, made) };
+    case "picked": {
+      const mine = pickedOut(game, run);
+      return { k: "goes", card: mine === undefined ? null : { id: mine.card, tier: mine.tier } };
+    }
+    case "keepsake":
+      return { k: x.k, rare: x.rare === true };
+  }
+}
+
+/** What a choice takes, and its every way of falling. */
+function signsOf(game: Game, run: RunState, c: EventChoice, stop: string): Pick<EventChoiceView, "pays" | "ways"> {
+  const all = (xs: readonly Gets[]): readonly Sign[] => {
+    const made = { stop, k: { n: 0 } };
+    return xs.map((x) => signOf(game, run, x, made));
+  };
+  const bet = betOf(c) ?? (walksOn(c) ? [] : [{ weight: 1, gets: givesOf(c) }]);
+  return { pays: all(c.pays), ways: bet.map((o) => ({ chances: o.weight, gets: all(o.gets) })) };
+}
+
 /** What an event gave (`gotAt`), or the swings at its site, as the run holds it: a keepsake and a card given are the last that came to it. */
 function gaveBy(game: Game, run: RunState, here: EventHere, site: Dig | null): readonly Gave[] {
   const gets: readonly Gets[] = site === null ? gotAt(here) : site.dug.flatMap((at) => site.site.finds.get(at)?.gives ?? []).filter((x) => x.k === "keepsake" || x.k === "card" || x.k === "raise");
@@ -238,7 +286,7 @@ export function eventPage(game: Game, inner: GameState): EventPage | null {
     opening: d.opening ?? null,
     choices: d.choices.map((c, i) => {
       const price = priceWords(game, run, c), short = shortfall(game, run, r, c);
-      return { label: c.label, payload: choicePayload(d, i), price, gives: walksOn(c) ? null : getsWords(game, run, c, here.stop), short: shortOf(run, short), lacks: lacksOf(run, short), walk: walksOn(c), bet: betOf(c) !== null, ...deckOf(game, run, c) };
+      return { label: c.label, payload: choicePayload(d, i), price, gives: walksOn(c) ? null : getsWords(game, run, c, here.stop), short: shortOf(run, short), lacks: lacksOf(run, short), walk: walksOn(c), bet: betOf(c) !== null, ...signsOf(game, run, c, here.stop), ...deckOf(game, run, c) };
     }),
     chose: here.met?.choice ?? null,
     said: saidAt(here),
