@@ -5,7 +5,7 @@ import { useState } from "react";
 import { pointing } from "./pointed.ts";
 
 /** A cell of a tray while a pointer or the keys are on it (pointed.ts), and what tells of it; `told` hears it too, for whoever stands beside it. */
-export function useLit(told?: (on: boolean) => void): readonly [boolean, ReturnType<typeof pointed>] {
+export function useLit(told?: (on: boolean) => void): readonly [boolean, ReturnType<typeof pointing>] {
   const [on, setOn] = useState(false);
   const set = (now: boolean): void => {
     setOn(now);
