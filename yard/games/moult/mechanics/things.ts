@@ -5,10 +5,10 @@
 
 import type { CardFace, CardUid, Effect, EffectCtx, EncSim, EnemyUid, FavorId, Game, HubActs, HubOffer, Json, MapStop, MapView, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, StopId, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  LAST_STOP, RACK, activeTriggers, addBlock, applyStatus, cardDef, changeStacks, caseDef, dealHit, deckCards, defOf, drawFrom, economyValue, emitMech, faceOf, favorOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard, touchable, useFavor,
+  LAST_STOP, RACK, activeTriggers, addBlock, applyStatus, cardDef, changeStacks, caseDef, dealHit, deckCards, defOf, drawFrom, economyValue, emitMech, faceOf, favorOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, loseHp, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicId, relicPool, relicsOn, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard, touchable, useFavor,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
-import { MOULT, pearls } from "./kinds.ts";
+import { MOULT, ONCE, pearls } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
 import { keptOf, tornBy } from "./beasts.ts";
 import { TUNING, fightOf, mightOf, moultCost, twiceOver } from "./moult.ts";
@@ -21,7 +21,7 @@ export type ThingRule =
   /** A moult of n Shell or less costs no energy (Boot-jack). */
   | "jack"
   /** She may moult with no Shell on, as if it were n (Shoehorn). */
-  | "shoehorn"
+  | "shoehorn" | "shoehornAgain"
   /** Her Might counts n times more in the first attack of each turn (Butcher's Steel). */
   | "steel"
   /** While she wears 12 Shell or more, her hits do n more (Lead Sinkers); so do those of an attack that cost her nothing, and the first of a fight does (Gaff). */
@@ -135,6 +135,8 @@ type Kept = {
   free: readonly CardUid[];
   /** The turn the chalk was put on, in which she cannot moult; the Might that goes as her turn ends (Blister Powder). */
   wet: number; lent: number;
+  /** The last turn in which the Shoehorn got her out with nothing on. */
+  shod?: number;
   /** The turn in which a cast stood up that she cannot attack past (Broom Handle). */
   behind: number;
   /** The peg has gone in; she has played an attack; the health the first hit to hurt her took; the foe she has met alone. */
@@ -154,8 +156,7 @@ export type Asks = { readonly emptiedBy?: readonly string[]; readonly ways?: rea
 export const thing = (of: ThingRule, n = 1): StaticMod => ({ mod: "mech", id: MOULT, of, n });
 export const thingDoes = (ev: ThingDoes, n: Extract<Op, { op: "mech" }>["n"] = 1, aimed = false): Op => ({ op: "mech", id: MOULT, ev, n, ...(aimed ? { target: { sel: "chosen" as const } } : {}) });
 
-/** The relic with which every card costs nothing and is gone once played (Bill of Fare). Faces are read from a run alone, so it goes by its name. */
-export const ONCE = relicId("fare");
+export { ONCE };
 
 const PLAYER: UnitRef = { unit: "player" };
 const SELF: EffectCtx = { source: { src: "module", id: MOULT }, target: null, subject: null, paired: false };
@@ -379,11 +380,19 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   const NEW = { old: 0, idle: 0 } as const;
   /** Moults with nothing on, as if in the Shell the Shoehorn stands in for. */
   function unshod(es: EncSim, go: () => void): void {
+    const at = fightOf(es)! as Fought, health = shoeHealth(es);
+    at.things.shod = es.enc.turn;
+    if (health > 0) loseHp(es, PLAYER, health, { src: "relic", relic: relicId("shoehorn") });
+    if (es.enc.outcome !== null) return;
     es.enc.player.block = sum(es, "shoehorn");
-    Object.assign(fightOf(es)!, NEW);
+    Object.assign(at, NEW);
     go();
   }
   const bareMoult = (es: EncSim): boolean => es.enc.player.block === 0 && has(es, "shoehorn");
+  /** What the next moult with nothing on takes: the first of a turn nothing. For nothing each time, Split the Back and Shan't
+   *  Miss It went round for ever with it, on one card (2026-12-24, test/endless.test.ts). */
+  const shoeHealth = (es: EncSim): number => (bareMoult(es) && (fightOf(es)! as Fought).things.shod === es.enc.turn ? sum(es, "shoehornAgain") : 0);
+  const shoeKills = (es: EncSim): string | null => (es.run.hp <= shoeHealth(es) ? "Another moult would kill you." : null);
   /** Whether a card or a jar is a moult she can make with nothing on. */
   const slipsOut = (es: EncSim, card: CardUid): boolean => bareMoult(es) && /"ev":"(?:moult|moultAt|hush)"/.test(JSON.stringify(faceOf(es.game, es.run, card)!.effect));
 
@@ -487,8 +496,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     hub: shop,
     acts: {
       ...inner.acts!,
-      menu: (es, s) => (dries(es, s) === null ? eased(es, () => inner.acts!.menu(es, s)) : []),
-      problem: (es, s, payload) => dries(es, s) ?? eased(es, () => inner.acts!.problem(es, s, payload)),
+      menu: (es, s) => (dries(es, s) === null && shoeKills(es) === null ? eased(es, () => inner.acts!.menu(es, s)) : []),
+      problem: (es, s, payload) => dries(es, s) ?? shoeKills(es) ?? eased(es, () => inner.acts!.problem(es, s, payload)),
       apply(es, s, payload) {
         const at = of(s);
         if (free(es)) es.enc.player.energy += moultCost(es);
@@ -524,7 +533,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     // "Your cards cost nothing": whatever makes one dearer, a card that costs nothing stays so (the Long Sledge and Hold of a Leg asked 1 and 3, two players, 2026-12-23).
     costs: (es, s, card, face) => (once(es, card) ? 0 : inner.costs!(es, s, card, dearer(es, card, face))),
     costLess: (es, s, card, face) => (once(es, card) ? 0 : leads(es, s, card) || byLimb(es, s, card, face) ? inner.costs!(es, s, card, dearer(es, card, face)) : inner.costLess!(es, s, card, dearer(es, card, face))),
-    canPlay: (es, s, card, face) => (climbs(es, card) ? dries(es, s) : null) ?? barred(es, s, card) ?? bared(es, s, card) ?? (slipsOut(es, card) ? eased(es, () => inner.canPlay!(es, s, card, face)) : inner.canPlay!(es, s, card, face)),
+    canPlay: (es, s, card, face) => (climbs(es, card) ? dries(es, s) : null) ?? barred(es, s, card) ?? bared(es, s, card) ?? (slipsOut(es, card) ? shoeKills(es) ?? eased(es, () => inner.canPlay!(es, s, card, face)) : inner.canPlay!(es, s, card, face)),
     draw: (es, s, chassis) => Math.max(1, inner.draw!(es, s, chassis) - sum(es, "fewer")),
     cardText: (game, card, tier, relics, now) => {
       const whole = inner.cardText!(game, card, tier, relics, now);
@@ -532,7 +541,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       // A card that comes back does not with the Bill of Fare: it is gone.
       const said = ((relics ?? now?.run.relics ?? []) as readonly string[]).includes(ONCE) ? whole.replace(/ ?[^.]*comes back to your hand[^.]*\.(?: This turn it [^.]*\.)?/g, "") : whole;
       const fight = now?.fight ?? null, uid = now?.inHand ?? null;
-      const on = (of: ThingRule): boolean => (relics ?? now?.run.relics ?? []).some((r) => holds(game, r as RelicId, of));
+      const on = (of: ThingRule): boolean => (fight !== null ? relicsOn(fight) : relics ?? now?.run.relics ?? []).some((r) => holds(game, r as RelicId, of));
       const played = card.type !== "habit" && !("favor" in card && card.favor === true);
       const none = (on("rasp") && played) || (on("bed") && card.type !== "habit" && fight !== null && abed(fight, fight.enc.mech![MOULT]!) && !said.includes("next two turns"));
       const words = on("grease") ? reword(said, GREASY) : none ? reword(said, RASPED) : on("bed") ? said.replace(/gain \d+ Shell straight after/, "gain 0 Shell").replace(/gain back half the Shell you shed, \d+ at least/, "gain 0 Shell") : said;
@@ -716,8 +725,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       // Said while she can still change it: with a Plate on, the hurdle is no use to her and the blow is whole.
       const halved = view.halved || (shell === 0 && at.wedge === 0 && has(es, "wedge"));
       const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief };
-      const why = dries(es, s) ?? view.moult.why, torn = tornBy(es, gives);
-      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why, torn, health: view.moult.health + (why === null ? torn : 0), cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept, lent, hurt, cord }, ...mine } as unknown as Json;
+      const why = dries(es, s) ?? shoeKills(es) ?? view.moult.why, torn = tornBy(es, gives);
+      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why, torn, health: view.moult.health + (why === null ? torn + shoeHealth(es) : 0), cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept, lent, hurt, cord }, ...mine } as unknown as Json;
     },
   };
 }
@@ -729,7 +738,7 @@ const elsewhere = (es: EncSim, s: Fight, by: EnemyUid | null): boolean =>
 /** Whether the Hinge would keep every hit off her if she ended her turn now. A turn in which nothing hit her does not use it up. */
 const shuts = (es: EncSim, s: Fought): boolean => has(es, "hinge") && !s.things.held && es.enc.player.energy >= sum(es, "hinge");
 
-const apronOn = (es: EncSim): boolean => es.run.relics.some((r) => es.game.content.relics[r]?.passives.triggers.some((t) => t.effect.some((o) => o.op === "mech" && o.ev === ("apronPays" satisfies ThingDoes))) === true);
+const apronOn = (es: EncSim): boolean => relicsOn(es).some((r) => es.game.content.relics[r]?.passives.triggers.some((t) => t.effect.some((o) => o.op === "mech" && o.ev === ("apronPays" satisfies ThingDoes))) === true);
 
 /** A card's words with no Shell in them, wherever it stands: what is left of it does what it does. */
 const noShell = (effect: Effect, by: keyof typeof NONE = "rasp"): Effect =>

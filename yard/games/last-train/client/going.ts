@@ -10,6 +10,7 @@
 // Nothing here waits, so a press at any moment goes on and the movement ends under it.
 //
 //   useGoings(model, box, bar)   the bar of every page between fights (chart.tsx `TrainBar`): what its numbers show now
+//   useShown(model, has)         the same numbers for what stands beside that bar (chart.tsx `RunCorner`)
 //
 // With the motion off, at Instant and on a page that stands still for a picture nothing moves and every number is there.
 
@@ -825,20 +826,26 @@ function paysSooner(ms: number): void {
   if (running !== null) running = { ...running, begun: running.begun - ms };
 }
 
-/**
- * The numbers the bar of a page between fights shows now. `bar`: what the bar is drawn in. `up`: how
- * far a won fight's train goes up on its reward's page.
- */
-export function useGoings(m: Model, box: DesignBox | null, bar: RefObject<HTMLElement | null>, now: BarNumbers, up: number): BarNumbers {
-  const store = useStore();
+/** The numbers a page between fights shows now, drawn again for as long as one of them runs. */
+export function useShown(m: Model, now: BarNumbers): BarNumbers {
   const [, again] = useReducer((n: number) => n + 1, 0);
-  const page = pageObs(m);
   const { n, runs } = shownNow(m, now);
   useLayoutEffect(() => {
     if (!runs) return;
     const at = requestAnimationFrame(again);
     return () => cancelAnimationFrame(at);
   });
+  return n;
+}
+
+/**
+ * The numbers the bar of a page between fights shows now. `bar`: what the bar is drawn in. `up`: how
+ * far a won fight's train goes up on its reward's page.
+ */
+export function useGoings(m: Model, box: DesignBox | null, bar: RefObject<HTMLElement | null>, now: BarNumbers, up: number): BarNumbers {
+  const store = useStore();
+  const page = pageObs(m);
+  const n = useShown(m, now);
   const seen = useMemo(() => ({ model: m }), []);
   seen.model = m;
   useLayoutEffect(

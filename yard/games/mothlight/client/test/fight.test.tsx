@@ -10,7 +10,7 @@ import { cues } from "../beats.tsx";
 import client from "../index.tsx";
 import { onOne, signOf } from "../lantern.tsx";
 import { afterAll, outcomeOf, wonBy } from "../outcome.tsx";
-import { comesSaid, endingOf, laysBack } from "../fight.tsx";
+import { comesSaid, endingOf, energyAfter, laysBack } from "../fight.tsx";
 import { encounterOf, marksOf } from "../table.tsx";
 import { KINDS, cardFace } from "../wiki.tsx";
 
@@ -189,6 +189,22 @@ it("ends no turn by a press on words that count a card still in hand: the card i
   expect(press([])).toEqual([]);
 });
 
+// A judge of the films, 2026-12-24: a held card did not say what it leaves of the energy.
+it("says of a held card the energy the fight then has", () => {
+  let said = 0;
+  for (const state of [room(["salt", "fold", "wake", "comet", "dust", "spark"]), withEnergy(room(["fold", "wake", "salt"], { foes: [30, 9] }), 2)]) {
+    const obs = client.engine.observe(state), was = encounterOf(obs)!, m = { obs, view: { encounter: { energy: was.energy } } } as unknown as Parameters<typeof energyAfter>[0];
+    for (const h of was.hand) {
+      const keys = obs.legal.flatMap((l) => (l.action.t === "play" && l.action.card === h.uid ? [l.key] : []));
+      const then = keys.map((key) => { const r = client.engine.step(state, key as unknown as ActionKey); return r.ok && r.state.screen.screen === "encounter" ? r.state.screen.enc.player.energy : null; });
+      const says = energyAfter(m, h.uid as unknown as number, keys);
+      if (says === null) expect(then.every((n) => n === was.energy) || new Set(then).size > 1 || keys.length === 0, h.name).toBe(true);
+      else { expect(then, h.name).toEqual(keys.map(() => says)); said++; }
+    }
+  }
+  expect(said).toBeGreaterThan(5);
+});
+
 // From film, 2026-12-23: a Cocoon held over the sea showed nothing, and End turn still said what the turn would cost without it.
 it("tells of a card held what it gives, and what the turn's end then comes to, in every fight", () => {
   const seen = { block: 0, status: 0, cheaper: 0, wick: 0 };
@@ -329,18 +345,18 @@ it("tells of a card held over the Whale, and over its Heart, what it then does: 
   // The second Driftwood of the two passes the line: what it held comes up, and its blow falls as the page said it would.
   const whale = at("jetty", "diver", "stream", "twins", "driftwood", "echo+", "stream");
   enemies(whale)[0]!.hp -= 80 - 44;
-  const out = heldThenPlayed(whale, [["Slipstream", "The Whale"], ["Twin Stars"], ["Driftwood", "The Whale"], ["Echo Chamber"], ["Slipstream", "The Whale"]]);
+  const out = heldThenPlayed(whale, [["Slipstream", "The Eclipse's Whale"], ["Twin Stars"], ["Driftwood", "The Eclipse's Whale"], ["Echo Chamber"], ["Slipstream", "The Eclipse's Whale"]]);
   expect(out.map((x) => x.hand.includes("Breakwater"))).toEqual([false, false, true, true, true]);
   const over = out.at(-1)!.state;
   enemies(over)[0]!.hp = 1;
-  expect(heldThenPlayed(over, [["Kingfisher", "The Whale"]])[0]!.foes).toEqual(["Rib", "Rib", "Rib", "The Heart"]);
+  expect(heldThenPlayed(over, [["Kingfisher", "The Eclipse's Whale"]])[0]!.foes).toEqual(["Rib", "Rib", "Rib", "The Swallowed Eclipse"]);
 
   // The first echo fells the Ribs: the Heart takes half of that one and of all before it, and the whole of what comes after.
   const outside = at("fold", "fold", "driftwood", "fold", "fold", "fold", "fold", "stream", "twins", "driftwood", "echo+", "stream");
   enemies(outside)[0]!.hp = 1;
   const inside = withEnergy(play(outside, "play:3:e1", "endTurn:"), 30);
   for (const e of enemies(inside).slice(0, 3)) Object.assign(e, { hp: 8, block: 0 });
-  const played = heldThenPlayed(inside, [["Slipstream", "The Heart"], ["Twin Stars"], ["Driftwood", "The Heart"], ["Echo Chamber"], ["Slipstream", "The Heart"]]);
+  const played = heldThenPlayed(inside, [["Slipstream", "The Swallowed Eclipse"], ["Twin Stars"], ["Driftwood", "The Swallowed Eclipse"], ["Echo Chamber"], ["Slipstream", "The Swallowed Eclipse"]]);
   expect(played.map((x) => x.foes.length)).toEqual([4, 4, 4, 1, 1]);
   expect(played[4]!.lost).toBeGreaterThan(played[0]!.lost);
 });

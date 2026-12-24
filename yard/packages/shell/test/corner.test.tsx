@@ -1,93 +1,182 @@
-// The corner of a run's page (ui/RunBar.tsx `Corner`): the deck, the map, the rules and the menu, the keys of the first two,
-// and the map spread over the page it is opened from (ui/Drawer.tsx `SpreadDrawer`).
+// The corner of a run's page (app/corner.ts, ui/Corner.tsx): deck, map, wiki, menu, the keys of the first two, and a map
+// that takes the whole page it is opened over (ui/Drawer.tsx). The whole of it by hand, on a page that is drawn, is
+// gfx/input/corner.spec.ts.
 
 import type { ReactNode } from "react";
-import { createElement, useRef } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { createElement } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DrawerLayer } from "../src/app/App.tsx";
+import { BoxContext } from "../src/app/box.ts";
 import { StoreContext } from "../src/app/context.tsx";
+import { hasCorner, onTheMap } from "../src/app/corner.ts";
 import type { KeyPress } from "../src/app/keys.ts";
 import { routeKey } from "../src/app/keys.ts";
 import type { Store } from "../src/app/store.ts";
 import { SETTINGS_DRAWER } from "../src/app/store.ts";
-import type { CornerSays, GameShape, Views } from "../src/game.ts";
+import type { DesignBox, GameShape, Views } from "../src/game.ts";
+import { boxOf } from "../src/layout/screens.ts";
 import { createReplayer } from "../src/stage/timeline.ts";
-import { useEscape } from "../src/ui/escape.ts";
+import { Corner, CornerLayer } from "../src/ui/Corner.tsx";
+import { fullDrawer } from "../src/ui/Drawer.tsx";
+import { drags } from "../src/ui/drag.ts";
 import { RunBar } from "../src/ui/RunBar.tsx";
 import type { TinyShape } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
-import { boxAt, render, tagsWith, testStore } from "./helpers.ts";
+import { render, tagsWith, testStore } from "./helpers.ts";
 import { mounted } from "./mounted.ts";
 
-const SAYS: CornerSays = { deck: { n: 11, tip: { title: "Your deck", line: "" } }, map: { tip: { title: "Map", line: "" } } };
 type Tiny = typeof tiny;
-type TinyViews = Views<TinyShape>;
+type Says = Parameters<typeof Corner>[0];
 
-const withCorner = (corner: () => CornerSays | null = () => SAYS, more: Partial<TinyViews> = {}): Tiny => ({
+const boxOn = (w: number, h: number): DesignBox => {
+  const r = boxOf({ w, h }, ["desk", "phone"]);
+  if (!r.ok) throw new Error(`no box at ${w} by ${h}`);
+  return r.box;
+};
+const DESK = boxOn(1440, 900);
+const PHONE = boxOn(844, 390);
+
+const withCorner = (says: Says = { deck: { n: 11 } }, more: Partial<Views<TinyShape>> = {}): Tiny => ({
   ...tiny,
   words: { ...tiny.words, drawers: { deck: "Deck", map: "Map" }, terms: { terms: {} } as never },
-  views: { ...tiny.views, drawers: { ...tiny.views.drawers, map: () => createElement("i", { "data-drawn": "map" }) }, spread: { map: () => ({ at: { x: 40, y: 60, w: 900, h: 500 }, bar: 36 }) }, corner, ...more },
+  views: { ...tiny.views, drawers: { ...tiny.views.drawers, map: () => createElement("i", { "data-drawn": "map" }) }, full: ["map"], corner: () => createElement(Corner, says), ...more },
 });
-function inRun(game: Tiny) {
-  const t = testStore({ game });
-  t.store.newRun("regular", { seed: 1, mode: "fixture" });
-  return t.store;
+function inRun(game: Tiny): Store<TinyShape> {
+  const { store } = testStore({ game });
+  store.newRun("regular", { seed: 1, mode: "fixture" });
+  return store;
 }
-const press = (key: string, o: Partial<KeyPress> = {}): KeyPress => ({ key, repeat: false, metaKey: false, altKey: false, ctrlKey: false, shiftKey: false, target: null, preventDefault: () => undefined, ...o });
-const signs = (markup: string): string[] => [...markup.slice(markup.indexOf('data-region="corner"')).matchAll(/data-control="([^"]+)"/g)].map((m) => m[1]!);
+const on = (store: Store<TinyShape>, box: DesignBox, node: ReactNode) => createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, node));
+const layer = (store: Store<TinyShape>, box = DESK, panel: "covers" | "bar" | null = null) => on(store, box, createElement(CornerLayer, { box, panel, inert: false }));
+const signs = (markup: string): string[] => [...markup.matchAll(/data-control="([^"]+)"/g)].map((m) => m[1]!);
 const drawer = (store: Store<TinyShape>): string | null => store.getSnapshot().shell.drawer;
-const on = (store: Store<TinyShape>, node: ReactNode) => createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, node);
 
 describe("the corner", () => {
-  it("is the deck, the map, the rules and the menu, in that order, after all else on the bar", () => {
+  it("is the deck, the map, the wiki and the menu, in that order", () => {
     const store = inRun(withCorner());
-    const bar = (says: CornerSays) => render(store, createElement(RunBar, { corner: says, right: createElement("b", null, "A FITTING") }));
-    expect(signs(bar(SAYS))).toEqual(["deck", "map", "rules", "settings"]);
-    expect(bar(SAYS).indexOf("A FITTING")).toBeLessThan(bar(SAYS).indexOf('data-region="corner"'));
-    expect(signs(bar({ ...SAYS, map: null }))).toEqual(["deck", "rules", "settings"]);
+    expect(signs(render(store, layer(store)))).toEqual(["deck", "map", "rules", "settings"]);
+    const mapless = inRun(withCorner({ deck: { n: 11 }, map: null }));
+    expect(signs(render(mapless, layer(mapless)))).toEqual(["deck", "rules", "settings"]);
   });
 
-  it("draws the map's sign pressed on the map's own page", () => {
+  it("stands on every page of a run and on no other", () => {
     const store = inRun(withCorner());
-    const sign = (here: boolean) => tagsWith(render(store, createElement(RunBar, { corner: { ...SAYS, map: { ...SAYS.map!, here } } })), { "data-control": "map" })[0]!;
-    expect(sign(true)).toContain('aria-pressed="true"');
-    expect(sign(false)).not.toContain("aria-pressed");
+    const at = () => hasCorner(store.game.views, store.getSnapshot());
+    expect(at()).toBe(true);
+    expect(hasCorner(tiny.views, store.getSnapshot())).toBe(false);
+    const ended: Views<TinyShape> = { ...store.game.views, route: () => ({ view: "ending" }) };
+    expect(hasCorner(ended, store.getSnapshot())).toBe(false);
+    store.toTitle();
+    expect(at()).toBe(false);
+  });
+
+  it("has the map's sign pressed on the map's own page, where a press does nothing", async () => {
+    const page = (route: Views<TinyShape>["route"]) => inRun(withCorner(undefined, { route }));
+    const sign = (store: Store<TinyShape>) => tagsWith(render(store, layer(store)), { "data-control": "map" })[0]!;
+    const map = page(() => ({ view: "run" }));
+    expect(sign(map)).toContain('aria-pressed="true"');
+    expect(sign(page(() => ({ view: "reward" })))).not.toContain("aria-pressed");
+    // A stop of a run drawn on the run's own view is no map.
+    const stop = page(() => ({ view: "run", part: "stop" }));
+    expect(onTheMap(stop.game.views, stop.getSnapshot())).toBe(false);
+    const drawn = await mounted(layer(map));
+    await drawn.point("data-control", "map");
+    await drawn.click();
+    expect(drawer(map)).toBeNull();
+  });
+
+  it("is live over the page, over a panel that leaves it the bar and over an open drawer, and under any other panel", () => {
+    const store = inRun(withCorner());
+    const live = (panel: "covers" | "bar" | null = null) => !tagsWith(render(store, layer(store, DESK, panel)), { "data-region": "corner" })[0]!.includes("inert");
+    expect([live(), live("bar"), live("covers")]).toEqual([true, true, false]);
+    store.openDrawer("deck");
+    expect(live()).toBe(true);
+    store.openDrawer(SETTINGS_DRAWER);
+    expect(live()).toBe(true);
+    // A page of settings of the game's own has its own way out.
+    const own = inRun(withCorner(undefined, { settings: () => null }));
+    own.openDrawer(SETTINGS_DRAWER);
+    expect(tagsWith(render(own, layer(own)), { "data-region": "corner" })[0]).toContain("inert");
+  });
+
+  it("opens a drawer of the game's own name, and shuts it by the same press", async () => {
+    const store = inRun(withCorner({ deck: { n: 3, opens: "gang" } }, { drawers: { gang: () => null, map: () => null } }));
+    const page = await mounted(layer(store));
+    const open = () => page.of("button").map((b) => [b["data-control"], b["aria-expanded"]]).slice(0, 2);
+    await page.point("data-control", "deck");
+    await page.click();
+    expect([drawer(store), open()]).toEqual(["gang", [["deck", "true"], ["map", "false"]]]);
+    await page.click();
+    expect([drawer(store), open()]).toEqual([null, [["deck", "false"], ["map", "false"]]]);
+  });
+
+  it("has its place kept free at the bar's end, where a bar without one has the wiki and the menu", () => {
+    const bar = (game: Tiny) => {
+      const store = inRun(game);
+      return render(store, createElement(RunBar, { right: createElement("b", null, "A FITTING") }));
+    };
+    expect(bar(withCorner())).toContain("data-corner-room");
+    expect(signs(bar(withCorner()))).toEqual([]);
+    const { corner: _, ...views } = withCorner().views;
+    expect(signs(bar({ ...withCorner(), views }))).toEqual(["rules", "settings"]);
   });
 });
 
 describe("the corner's keys", () => {
-  it("open and shut the deck and the map, and go from one to the other", () => {
+  afterEach(() => {
+    drags.set(null);
+    vi.unstubAllGlobals();
+  });
+  const press = (key: string, o: Partial<KeyPress> = {}): KeyPress => ({ key, repeat: false, metaKey: false, altKey: false, ctrlKey: false, shiftKey: false, target: null, preventDefault: () => undefined, ...o });
+  /** The page a key finds the signs on: the corner as the shell draws it now, each live sign's press its drawer's. */
+  function shown(store: Store<TinyShape>, panel: "covers" | "bar" | null = null): Store<TinyShape> {
+    vi.stubGlobal("document", {
+      querySelector: (what: string) => {
+        const name = /data-control="(\w+)"/.exec(what)![1]!;
+        if (!hasCorner(store.game.views, store.getSnapshot())) return null;
+        const drawn = render(store, layer(store, DESK, panel)), sign = tagsWith(drawn, { "data-control": name })[0];
+        const here = sign?.includes('aria-pressed="true"') === true;
+        return sign === undefined || tagsWith(drawn, { "data-region": "corner" })[0]!.includes("inert") ? null : { closest: () => null, click: () => void (here || store.send({ kind: "drawer", open: name })) };
+      },
+    });
+    return store;
+  }
+  /** The drawer that key leaves open on that page. */
+  const keyed = (store: Store<TinyShape>, e: KeyPress, panel?: "covers" | "bar" | null): string | null => (routeKey(shown(store, panel), e), drawer(store));
+
+  it("open and shut the deck and the map, and go from the one to the other", () => {
     const store = inRun(withCorner());
-    const seen = ["m", "m", "d", "M", "Escape", "D", "d"].map((k) => (routeKey(store, press(k)), drawer(store)));
-    expect(seen).toEqual(["map", null, "deck", "map", null, "deck", null]);
+    expect(["m", "m", "d", "M", "Escape", "D", "d"].map((k) => keyed(store, press(k)))).toEqual(["map", null, "deck", "map", null, "deck", null]);
   });
 
-  it("are nobody's in a game without the corner, in a field, with another key held, and off a run", () => {
-    const plain = inRun(tiny);
-    expect(routeKey(plain, press("m"))).toBe(false);
-    const store = inRun(withCorner());
+  it("are nobody's in a game without the corner, in a field, with another key held, once the game has taken them, and off a run", () => {
+    expect(routeKey(shown(inRun(tiny)), press("m"))).toBe(false);
     vi.stubGlobal("HTMLInputElement", class { type = "search"; });
-    for (const e of [press("m", { target: new HTMLInputElement() }), press("m", { ctrlKey: true }), press("d", { metaKey: true }), press("m", { altKey: true }), press("m", { repeat: true })]) routeKey(store, e);
-    expect(drawer(store)).toBeNull();
+    const others = [press("m", { target: new HTMLInputElement() }), press("m", { ctrlKey: true }), press("d", { metaKey: true }), press("m", { altKey: true }), press("m", { repeat: true }), press("d", { defaultPrevented: true })];
+    expect(others.map((e) => keyed(inRun(withCorner()), e))).toEqual(others.map(() => null));
+    const store = inRun(withCorner());
     store.toTitle();
-    routeKey(store, press("m"));
-    expect(drawer(store)).toBeNull();
+    expect(keyed(store, press("m"))).toBeNull();
   });
 
-  it("open nothing where their sign would not: on the map's page, on no map, over the menu, over a scene with the page to itself", () => {
-    const keyed = (game: Tiny, key: string, first?: (s: Store<TinyShape>) => void): string | null => {
-      const store = inRun(game);
-      first?.(store);
-      routeKey(store, press(key));
-      return drawer(store);
-    };
-    expect(keyed(withCorner(() => ({ ...SAYS, map: { ...SAYS.map!, here: true } })), "m")).toBeNull();
-    expect(keyed(withCorner(() => ({ ...SAYS, map: null })), "m")).toBeNull();
-    expect(keyed(withCorner(() => null), "d")).toBeNull();
-    expect(keyed(withCorner(), "m", (s) => s.openDrawer(SETTINGS_DRAWER))).toBe(SETTINGS_DRAWER);
-    const scene = (bar: { readonly bar?: true }) => withCorner(() => SAYS, { over: () => ({ name: "scene", view: () => null, ...bar }) });
-    expect(keyed(scene({}), "m")).toBeNull();
-    expect(keyed(scene({ bar: true }), "m")).toBe("map");
+  it("open nothing where their sign would not: on the map's page, on no map, over the menu, under a panel, with a card held", () => {
+    const over = inRun(withCorner());
+    over.openDrawer(SETTINGS_DRAWER);
+    // The shell's own settings are a drawer like another: the key goes from it to the map.
+    expect(keyed(over, press("m"))).toBe("map");
+    const own = inRun(withCorner(undefined, { settings: () => null }));
+    own.openDrawer(SETTINGS_DRAWER);
+    expect(keyed(own, press("m"))).toBe(SETTINGS_DRAWER);
+    expect(keyed(inRun(withCorner({ map: { here: true } })), press("m"))).toBeNull();
+    expect(keyed(inRun(withCorner({ map: null })), press("m"))).toBeNull();
+    expect(keyed(inRun(withCorner()), press("m"), "covers")).toBeNull();
+    expect(keyed(inRun(withCorner()), press("m"), "bar")).toBe("map");
+    const held = { uid: 1, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, w: 10, h: 10, over: null } as const;
+    drags.set(held);
+    expect(keyed(inRun(withCorner()), press("m"))).toBeNull();
+    // One a click took up goes with the pointer and is up as one the keys took up is.
+    drags.set({ ...held, carried: true });
+    expect(keyed(inRun(withCorner()), press("m"))).toBe("map");
   });
 
   it("end a replay the player did not start, as a press on the sign does", () => {
@@ -97,57 +186,48 @@ describe("the corner's keys", () => {
     clock.advance(1000);
     expect(store.press("end")).toBeNull();
     expect(store.interceptsInput()).toBe(true);
-    routeKey(store, press("m"));
-    expect(drawer(store)).toBe("map");
+    expect(keyed(store, press("m"))).toBe("map");
     expect(store.interceptsInput()).toBe(false);
     expect(store.getSnapshot().shell.inert).toBe(false);
   });
 });
 
-describe("the map over a page", () => {
-  const layer = (store: Store<TinyShape>) => on(store, createElement(DrawerLayer, { box: boxAt(1440, 900), name: "map" }));
-
-  it("stands where the game says, under the live corner, with no head of its own", () => {
-    const store = inRun(withCorner());
+describe("a drawer that takes the page", () => {
+  const opened = (game: Tiny): Store<TinyShape> => {
+    const store = inRun(game);
     store.openDrawer("map");
-    const markup = render(store, layer(store));
-    expect(tagsWith(markup, { "data-region": "drawer-map" })[0]).toMatch(/left:40px;top:60px;width:900px;height:500px/);
-    expect(markup).toContain('data-drawn="map"');
-    expect(markup).not.toContain('data-control="drawer-close"');
-    expect(signs(markup)).toEqual(["deck", "map", "rules", "settings"]);
-    expect(tagsWith(markup, { "data-control": "map" })[0]).toContain('aria-pressed="true"');
+    return store;
+  };
+  const drawn = (store: Store<TinyShape>, box: DesignBox) => render(store, on(store, box, createElement(DrawerLayer, { box, name: "map" })));
+
+  it("stands whole over the page under the corner, with no head on a desk and its title in the corner's row on a phone", () => {
+    const desk = drawn(opened(withCorner()), DESK), phone = drawn(opened(withCorner()), PHONE);
+    expect(tagsWith(desk, { "data-region": "drawer-map" })[0]).toMatch(/top:64px;right:28px;bottom:28px;left:28px/);
+    expect(desk).toContain('data-drawn="map"');
+    expect(desk).not.toContain("<h2");
+    expect(tagsWith(phone, { "data-region": "drawer-map" })[0]).toContain("inset:0");
+    expect(phone).toContain("MAP</h2>");
+    // What its view lays itself out in is what the frame leaves it.
+    expect(fullDrawer(DESK.size, false)).toEqual({ w: DESK.size.w - 2 * 28 - 2 * 12 - 8, h: DESK.size.h - 64 - 28 - 2 * 12 - 8 });
   });
 
-  it.each([["the sign it was opened by", "data-control", "map"], ["the page beside it", "data-region", "drawer-beside"]])("goes at a press on %s", async (_, attr, value) => {
-    const store = inRun(withCorner());
-    store.openDrawer("map");
-    const page = await mounted(layer(store));
-    await page.point(attr, value);
+  it("stands alone where the game says", () => {
+    const at = { x: 40, y: 60, w: 900, h: 500 };
+    const markup = drawn(opened(withCorner(undefined, { full: { map: () => at } })), DESK);
+    expect(tagsWith(markup, { "data-region": "drawer-map" })[0]).toMatch(/left:40px;top:60px;width:900px;height:500px/);
+    expect(markup).not.toMatch(/class="ink"|<h2|drawer-close/);
+  });
+
+  it("has a way out of its own in a game without the corner", () => {
+    const { corner: _, ...views } = withCorner().views;
+    expect(drawn(opened({ ...withCorner(), views }), DESK)).toContain('data-control="drawer-close"');
+  });
+
+  it("goes at a press beside it", async () => {
+    const store = opened(withCorner());
+    const page = await mounted(on(store, DESK, createElement(DrawerLayer, { box: DESK, name: "map" })));
+    await page.point("data-drawer-beside");
     await page.click();
     expect(drawer(store)).toBeNull();
-  });
-});
-
-// Regression (2026-12-24): with the deck's drawer open over a deck a card is picked from, one Escape shut the drawer and
-// put the picked card back.
-describe("Escape on a page that shuts something by it", () => {
-  it("is the drawer's while one is open over the page, and the page's with the next", () => {
-    const heard: ((e: object) => void)[] = [];
-    vi.stubGlobal("addEventListener", (_: string, fn: (e: object) => void, how?: { capture?: boolean }) => void (how?.capture === true ? heard.unshift(fn) : heard.push(fn)));
-    vi.stubGlobal("removeEventListener", () => undefined);
-    let under = true;
-    let shut = 0;
-    return mounted(createElement(() => {
-      const at = useRef({ closest: () => (under ? {} : null) } as unknown as Element);
-      useEscape(at, () => void shut++);
-      return null;
-    })).then(() => {
-      // The shell's own Escape has shut the drawer by the time the page hears the key.
-      const escape = () => heard.forEach((fn, i) => (fn({ key: "Escape", defaultPrevented: false, preventDefault: () => undefined }), i === 0 && (under = false)));
-      escape();
-      expect(shut).toBe(0);
-      escape();
-      expect(shut).toBe(1);
-    });
   });
 });

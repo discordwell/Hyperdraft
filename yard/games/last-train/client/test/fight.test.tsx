@@ -34,6 +34,7 @@ import type { TrainState } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { NO_RIDING } from "../rail/parts.ts";
 import { art, aspectOf, hasOwnCar, stage } from "../art.tsx";
+import { RunCorner } from "../chart.tsx";
 import { DRAG_LINE, Fight, fightKeys, onNewestTurn } from "../fight.tsx";
 import { hardLine } from "../hard.ts";
 import client2 from "../index.tsx";
@@ -110,7 +111,7 @@ function look(s: LtState): LtObs {
       end: ahead(END),
       highball: ahead(HIGHBALL),
       wide: null,
-      pulls: { highball: { energy: highballCost(ctx), cinders: 0, why: legal.some((l) => l.key === HIGHBALL) ? null : "Not now." }, wide: { energy: 3, cinders: 0, why: "Not now." } },
+      pulls: { highball: { energy: highballCost(ctx), cinders: 0, why: legal.some((l) => l.key === HIGHBALL) ? null : "Not now.", would: null }, wide: { energy: 3, cinders: 0, why: "Not now.", would: null } },
       makes: { passes: 1, alight: 2, turns: 1 }, unreached: {},
       fewerCinders: 0,
       aim: aimOf(ctx),
@@ -666,7 +667,8 @@ describe("the deck's count in a fight (verifier r3 finding 7)", () => {
     const store = storeOf({ inner: g, seam: [] });
     const o = store.getSnapshot().model.obs!;
     expect(o.inner.run.deck.length).toBe(before + 3);
-    const n = select(elements(drawn(store, boxes[2]!.box)), `[data-value-of="${VALUE.deck}"]`);
+    const { model } = store.getSnapshot();
+    const n = select(elements(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(RunCorner, { box: boxes[2]!.box, model, send: sendOf(store) })))), `[data-value-of="${VALUE.deck}"]`);
     expect(n.length).toBe(1);
     expect(n[0]!.text).toBe(String(before));
   });

@@ -81,6 +81,9 @@ export const beamRule: RoomRule<Lit | null> = {
   observe: (es, s) => {
     if (s === null) return null;
     const lit = es.enc.enemies.find((e) => e.uid === s.uid);
-    return { short: s.uid === null ? "In your eyes: spend 1 fewer" : onYouNext(es, s) ? "The light turns on you next" : turned(es) ? "The light moves right next" : `The light stays on ${lit === undefined ? "him" : lit.cast ?? enemyDef(es.game.content, lit.enemy).name}` };
+    // Whom it moves on to as the next turn starts: a lamp nobody turns, or that is held, stays where it is.
+    const row = es.enc.enemies;
+    const next = onYouNext(es, s) ? ("you" as const) : s.uid === null ? null : held(es) || !turned(es) || row.length < 2 ? null : (row[(row.findIndex((e) => e.uid === s.uid) + 1) % row.length]?.uid ?? null);
+    return { sign: { who: s.uid ?? "you", ...(next === null ? {} : { then: next }) }, short: s.uid === null ? "In your eyes: spend 1 fewer" : onYouNext(es, s) ? "The light turns on you next" : turned(es) ? "The light moves right next" : `The light stays on ${lit === undefined ? "him" : lit.cast ?? enemyDef(es.game.content, lit.enemy).name}` };
   },
 };

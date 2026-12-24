@@ -6,7 +6,7 @@ import { hall } from '../deeps.ts';
 import { box, cord, egg, loft, mesh, plate, rod, type Pt, type XY } from '../materials.ts';
 import { CONE, across, card, flat, footAt, hanger, plain, ropes, round, shine, written } from '../museum.ts';
 import { P } from '../palette.ts';
-import type { SpotSet } from '../spot.ts';
+import { DECK, follows, type SpotSet } from '../spot.ts';
 
 /** What comes down a drain. */
 const BROWN = 0x7a5c3c, FOAM = 0xd2c6aa;
@@ -83,6 +83,16 @@ const set: SpotSet = {
     rod(him, P.brass, [16, -60, 0], [34, 96, 0], 4.4); egg(him, P.brass, 35, 100, 0, 9); rod(him, P.shadow, [-22, 4, 0], [24, 56, 6], 8, 6); egg(him, P.wax, 25, 58, 8, 7);
     egg(him, P.bone, -34, 34, 0, 17, 20, 17); box(him, P.deep, -34, 55, 0, 40, 13, 34); box(him, P.shadow, -34, 47, 8, 46, 5, 40); for (const s of [-1, 1]) box(him, P.deep, -34+s*7, 35, 16, 6, 6, 3); loft(him, P.shadow, [[-60, 34, 20, -38], [8, 30, 18, -36], [18, 12, 10, -34]], 1, 0, 0, 7);
 
+    // What stands in it already, up from the bottom to the gauge's top: the water itself, its edge along the far bank, and its cut face at the deck.
+    const pool = k.part(k.back(0)), lap = k.part(k.back(.93)), face = k.part(deck), full = .2;
+    flat(pool, BROWN, floor, [[.3, 1.84], [1.1, 1.84], [1.4, 4.08], [-.4, 4.08]], 0);
+    for (let i = 0; i<7; i++) { const d = 2.05+i*.29; flat(pool, FOAM, floor, [[.5+r()*.3, d], [.62+r()*.4, d], [.6+r()*.4, d+.014], [.5+r()*.3, d+.014]], -1); }
+    plate(lap, FOAM, [[-1400, -3], [1400, -3], [1400, 2], [-1400, 2]], 0, 2, 0); plate(face, BROWN, [[x(brow), -150], [x(1.1), -150], [x(1.1), 0], [x(brow), 0]], -26, 2, 0); plate(face, FOAM, [[x(brow), -3], [x(1.1), -3], [x(1.1), 0], [x(brow), 0]], -23, 2, 0);
+    const rises = follows(.8, (t) => {
+      const h = full*t; pool.visible = lap.visible = face.visible = t>0;
+      pool.position.y = h/.005; lap.position.y = 500-1000*footAt(floor, .93)+h/(.001*(5-.93)); face.position.y = walk+h/DECK.unit;
+    });
+
     const at = { t: 0 };
     const pose = (time: number) => {
       // It comes with a roar, stands as high as a man's belt, and is gone, with everything that was in it.
@@ -94,7 +104,7 @@ const set: SpotSet = {
       him.position.set(1500*(t-.36), 58*up-20+12*Math.sin(t*40), 0); him.rotation.z = .3*Math.sin(t*26);
     };
     pose(0);
-    return { play: { water(t) { at.t = t; pose(clock.value); } }, idle(time) { clock.value = time; if (at.t>0 && at.t<1) pose(time); } };
+    return { play: { water(t) { at.t = t; pose(clock.value); }, level: rises.to }, idle(time) { clock.value = time; rises.idle(time); if (at.t>0 && at.t<1) pose(time); } };
   },
 };
 export default set;

@@ -13,7 +13,7 @@ import type { Form } from "../../../packages/shell/src/layout/screens.ts";
 
 /** The boxes the build draws the page before the script at (the shell's node/early.ts `gridOf`; test/front.test.tsx holds the two together). */
 export const GRID: Readonly<Record<Form, { readonly w: readonly number[]; readonly h: readonly number[] }>> = {
-  desk: { w: [1024, 1152, 1280, 1366, 1440, 1512, 1665, 1800], h: [768, 800, 860, 900] },
+  desk: { w: [1024, 1152, 1280, 1366, 1439, 1440, 1512, 1665, 1800], h: [768, 800, 860, 900] },
   phone: { w: [712, 734, 750, 780, 814, 844, 932], h: [300, 331, 340, 360, 390, 430] },
 };
 /** The boxes the two pages were drawn in, whose px every number below is in. */

@@ -1,9 +1,11 @@
 // The King. The palace is built over it, and everybody at court lives off it in one way or another. The design and what
 // is true of each animal are in the notes. Numbers are Hard's.
 
-import type { ActionDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { aside, beast, cracks, does, fall, fight, grows, guards, leaks, move, numbs, or, over, past, plates, strikes, winds } from "./kit.ts";
+import type { ActionDef, CardDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
+import { aside, ball, beast, cracks, does, fall, fight, grows, guards, leaks, move, numbs, or, over, past, plates, strikes, winds } from "./kit.ts";
 import { OVER, PAST } from "../../mechanics/beasts.ts";
+import { OFFER } from "../../mechanics/beasts/loy.ts";
+import { atLeast, card, does as own, worn } from "../cards/kit.ts";
 
 const acts = [3] as const;
 /** What stands there and gains nothing as a fight drags on, and what goes when nobody but these is left. */
@@ -214,6 +216,32 @@ export const beasts3: EnemyDef[] = [
     lunge: move("lunge", "Darts in", "bite", strikes(13, 5)),
     rules: [{ is: "wears", stops: true }, { is: "limbs" }, { is: "strikesFirst" }], grows: { bites: 1, sting: 3 },
   }),
+  beast("loy_dor", "Loy in the Dor", {
+    acts, hp: 225, role: "boss",
+    moves: [move("butts", "Butts you, and rolls", "club", strikes(10, 4), does("rolls")), move("rolls", "Rolls the ball back", null, does("rolls"))],
+    put: [move("over", "Rolls the ball over you", "club", ball()), move("butts_over", "Butts you, and rolls the ball over you", "club", strikes(10, 4), ball())],
+    order: { cycle: ["butts", "rolls"] },
+    rules: [{ is: "wears", stops: true }, { is: "ball", far: 120, from: 30, back: 80, heavy: 40, more: 10, over: { rolls: "over", butts: "butts_over" } }, { is: "strikesFirst" }], grows: { butts: 2, butts_over: 2 },
+  }),
+  beast("loy_forty_legs", "Loy in Forty-legs", {
+    acts, hp: 225, role: "boss",
+    moves: [move("runs", "Runs over you", "hook", strikes(4)), move("turns", "Turns and runs back", "hook", strikes(5)), move("sheds", "Sheds its skin", null, does("regrows", 5))],
+    order: { cycle: ["runs", "turns", "sheds"] },
+    lunge: move("lunge", "Runs at you", "hook", strikes(5)),
+    rules: [{ is: "wears", stops: true }, { is: "pairs", n: 15, none: "sheds" }, { is: "strikesFirst" }], grows: { runs: 1 },
+  }),
+  beast("loy_upholsterer", "Loy in the Upholsterer", {
+    acts, hp: 285, role: "boss",
+    moves: [move("cuts", "Cuts a piece", "knife", strikes(16, 3), does("names", 18)), move("folds", "Folds it round you", "hook", strikes(13, 4), does("names", 5))],
+    lunge: move("lunge", "Pins you", "bite", strikes(10, 5), does("names", 12)),
+    rules: [{ is: "wears" }, { is: "measures", who: "Loy" }, { is: "strikesFirst" }], grows: { cuts: 3, folds: 2 },
+  }),
+  beast("loy_porter", "Loy in the Porter", {
+    acts, hp: 285, role: "boss",
+    moves: [move("nips", "Nips", "hook", strikes(13, 4)), move("sets", "Sets a trunk down on you", "club", strikes(50))],
+    lunge: move("lunge", "Reaches for you", "hook", strikes(10, 5)),
+    rules: [{ is: "wears" }, { is: "carries", each: 20, who: "Loy" }, { is: "strikesFirst" }], grows: { nips: 2, sets: 8 },
+  }),
   beast("loy_her", "Loy in your old shell", {
     acts, hp: 370, role: "boss",
     moves: [
@@ -233,7 +261,32 @@ export const beasts3: EnemyDef[] = [
     ],
     rules: [{ is: "runs" }, ...thing()],
   }),
+  // Card for card: the same shell, and Loy in it from the start.
+  beast("loy_you", "Loy in your old shell", {
+    acts, hp: 1500, role: "boss",
+    // Two at the least: a relic that has the first hit of a turn miss (Oiled Silk) made doing nothing safe for as long as she liked.
+    moves: [move("follows", "Card for card", "hatchet", strikes(17, 2), does("dons", 12))],
+    rules: [{ is: "follows" }, { is: "steps" }], grows: { follows: 3 },
+  }),
+  // Her squire: in the apron with the boathook till turn five, then in what she handed over, with the health that is left.
+  beast("loy_squire", "Loy, your squire", {
+    acts, hp: 2400, role: "boss",
+    moves: [move("hook", "Boathook", "reach", strikes(20, 2))],
+    rules: [{ is: "offers", times: 3, on: 5 }, { is: "steps" }], grows: { hook: 5 },
+  }),
+  beast("loy_dressed", "Loy in your Shell", {
+    acts, hp: 2400, role: "boss",
+    moves: [move("all", "Your old claw", "club", strikes(100)), move("cuts", "Cut, Cut", "hatchet", strikes(36, 2))],
+    order: { opener: ["all"], cycle: ["cuts"] },
+    rules: [{ is: "dressed", all: "all" }, { is: "steps" }], grows: { cuts: 4 },
+  }),
   beast("loy", "Perkin Loy", { acts, hp: 1, role: "boss", moves: [move("goes", "Gets up and goes", null, does("goes"))], put: [move("sits", "Sits there", null, does("sits"))], rules: [{ is: "sits" }, ...thing()] }),
+];
+
+/** What Loy asks of her as her squire: a card in her hand for the length of that fight. */
+const TAKES = 8;
+export const left3: CardDef[] = [
+  card(OFFER, "Hand It to Loy", "special", 0, () => [own("gives", TAKES)], "Loy takes #0 Shell off you. Gain 1 energy.", { needs: () => ({ is: atLeast(worn, TAKES), why: `You have less than ${TAKES} Shell.` }) }),
 ];
 
 /**
@@ -260,5 +313,8 @@ export const fights3: CaseDef[] = [
   fight(3, "a3_tongue", "The King's Tongue", "elite", "kings_tongue"),
   fight(3, "a3_dowager", "The Dowager", "elite", "dowager_1"),
   fight(3, "a3_nineteen", "The King at Nineteen", "elite", "king_at_nineteen", "lord_claw", "lord_legs", "lord_head"),
-  fight(3, "a3_loy", "Perkin Loy", "boss", "loy_king"),
+  // A run draws one of these for its end. On the map it goes by its name, so each has its own.
+  fight(3, "a3_loy", "Loy, in four shells", "boss", "loy_king"),
+  fight(3, "a3_loy_you", "Loy, card for card", "boss", "loy_you"),
+  fight(3, "a3_loy_squire", "Loy, your squire", "boss", "loy_squire"),
 ];

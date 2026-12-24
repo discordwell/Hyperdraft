@@ -11,6 +11,7 @@ import { artIdOf, buildCatalog, parseManifest, selvesOf, standsAsHimself } from 
 import { HASHES, fileAt } from "./carried.ts";
 import { svgUrl } from "./draw/seed.ts";
 import { KNOWN } from "./known.ts";
+import { picture } from "./retry.ts";
 import type { Tables } from "./tables.ts";
 import { add } from "./tables.ts";
 import { CAST_AS, WEARS } from "../../assets/cast.ts";
@@ -305,10 +306,8 @@ const measured = new Map<string, Promise<Measured>>();
 export function measureImage(url: string): Promise<Measured> {
   const hit = measured.get(url);
   if (hit !== undefined) return hit;
-  const p = new Promise<Measured>((resolve, reject) => {
-    const img = new Image();
-    img.decoding = "async";
-    img.onload = () => {
+  const p = picture(url, { decoding: "async" }).then(
+    (img): Measured => {
       const w = img.naturalWidth || 100;
       const h = img.naturalHeight || 200;
       const scale = Math.min(1, 256 / Math.max(w, h));
@@ -318,7 +317,7 @@ export function measureImage(url: string): Promise<Measured> {
       canvas.width = cw;
       canvas.height = ch;
       const g = canvas.getContext("2d", { willReadFrequently: true });
-      if (g === null) return resolve({ width: w, height: h, top: 0, bottom: h, left: 0, right: w });
+      if (g === null) return { width: w, height: h, top: 0, bottom: h, left: 0, right: w };
       g.drawImage(img, 0, 0, cw, ch);
       const data = g.getImageData(0, 0, cw, ch).data;
       let top = ch;
@@ -333,15 +332,14 @@ export function measureImage(url: string): Promise<Measured> {
             if (x < left) left = x;
             if (x > right) right = x;
           }
-      if (top > bottom) resolve({ width: w, height: h, top: 0, bottom: h, left: 0, right: w });
-      else resolve({ width: w, height: h, top: top / scale, bottom: (bottom + 1) / scale, left: left / scale, right: (right + 1) / scale });
-    };
-    img.onerror = () => {
-      assetErrors.push(`failed to load ${url.startsWith("data:") ? "a drawing" : url}`);
-      reject(new Error(`failed to load ${url}`));
-    };
-    img.src = url;
-  });
+      if (top > bottom) return { width: w, height: h, top: 0, bottom: h, left: 0, right: w };
+      return { width: w, height: h, top: top / scale, bottom: (bottom + 1) / scale, left: left / scale, right: (right + 1) / scale };
+    },
+    (e: unknown) => {
+      assetErrors.push(String(e));
+      throw e;
+    },
+  );
   measured.set(url, p);
   return p;
 }
