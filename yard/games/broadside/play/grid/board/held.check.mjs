@@ -8,6 +8,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CARDS, cell, gripped, W } from '../shadow/core.mjs'
 import { shipIn } from '../shadow/ships.mjs'
+import { opens } from './refresher.js'
 
 const here = dirname(fileURLToPath(import.meta.url)), file = resolve(process.argv[2] ?? join(here, '../shadow/index.html')), cache = join(homedir(), '.cache/ms-playwright')
 const { chromium } = createRequire(join(here, '../../../../../packages/shell/package.json'))('@playwright/test')
@@ -26,6 +27,8 @@ const lies = (page) => page.evaluate(() => ({ menu: !document.querySelector('.tb
 
 /** A match in which the next End turn takes four off him: his bare stern has Bombers behind it. */
 const [{ board, lessons }, duel] = await Promise.all([import('../shadow/lessons.mjs'), import('../shadow/rules.mjs')]), lesson = (over) => lessons.find((l) => l.over === over).state, struck = duel.step({ ...structuredClone(lesson('The other great ship')) }, 'send:s1:him:stern').state, all = lessons.map((l) => l.state).find((s) => s.him && s.ships.length)
+/** The keys that get a lesson right. */
+const right = (l, s = l.state) => { if (duel.see(s).waits) s = duel.step(s, 'his:').state; const open = duel.legal(s).map((k) => k.key).filter((k) => opens(l, s, k)); if (!open.length) return l.good(s, l.state) ? [] : null; for (const k of open) { const rest = right(l, duel.step(s, k).state); if (rest) return [k, ...rest] } return null }
 
 /** Four fights a few turns old, with as many of hers out as there can be: a full board, and "×2" beside some of them. */
 const full = [['road.vanguard', 2, 5], ['road.launchers', 2, 5], ['match.boarder', 1, 5], ['match.ambush', 2, 4]].map(([id, seed, turns]) => { let s = duel.start(seed, id, 'hard', { deck: ['corvette', 'fighters', 'corvette', 'bombers', 'tug', 'frigate', 'fighters', 'corvette', 'drones'], parts: [] })
@@ -423,6 +426,18 @@ const CASES = {
       const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true }); page.setDefaultTimeout(150000); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state); await page.evaluate(() => { document.querySelector('.tb-top [data-do=menu]').click(); document.querySelector('.tb-panel [data-do=refresher]').click() }); await page.waitForSelector('.tb-guide.ask'); await stands(page)
       const on = await page.evaluate(() => { const e = document.querySelector('.tb-hand .card'), r = e.getBoundingClientRect(); return [0.1, 0.5, 0.9].map((k) => { const q = document.elementFromPoint(r.x + r.width * k, r.y + r.height / 2); return e.contains(q) ? '' : q?.closest('[class]')?.className ?? 'nothing' }).filter(Boolean).concat(r.width < 100 ? [`nothing, but it is ${Math.round(r.width)} px wide`] : []) }); await page.close(); if (on.length) return `at ${width}x${height} there lies over the card: ${on.join(', ')}`
     } return true
+  },
+  // (The lead, 2026-12-24: "It is the one text a new player has to read." It stood at 13.5 px.)
+  'on a phone every sentence of a lesson stands at 15 px, and its box lies on nothing of her, of theirs or of the hand': async () => {
+    for (const [width, height, whole] of [[844, 390, true], [667, 375, false] /* there only what is asked: she has swung over the box when that lesson is over */]) {
+      const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }); page.setDefaultTimeout(150000); await page.goto(`file://${file}?ship=block#fight`); await page.waitForFunction(() => window.table?.state); await page.evaluate(() => { document.querySelector('.tb-top [data-do=menu]').click(); document.querySelector('.tb-panel [data-do=refresher]').click() }); await page.waitForSelector('.tb-guide.ask')
+      const looks = () => page.evaluate(() => { const { scene: sc, seen: V } = window.table, b = document.querySelector('.tb-guide'), q = b.getBoundingClientRect(), p = b.querySelector('p'), under = new Set(), on = (at, what) => { for (const x of [-0.5, 0, 0.5]) for (const y of [-0.5, 0, 0.5]) { const [u, v] = sc.px(sc.flat([at[0] + x, at[1] + y])); if (u > q.left && u < q.right && v > q.top && v < q.bottom) under.add(what) } }
+        V.me.cells.forEach((c) => on(c, 'her hull')); for (const e of [...V.foes, ...V.ships]) on(e.at ?? e.cell, e.kind); for (const e of document.querySelectorAll('.tb-tags .tag:not(.fly), .tb-hand .card, .crew, .tb-orders button')) { const r = e.getBoundingClientRect(); if (r.width && r.left < q.right && r.right > q.left && r.top < q.bottom && r.bottom > q.top) under.add(e.className || e.innerText) }
+        const size = parseFloat(getComputedStyle(p).fontSize); return [...(size < 15 ? [`at ${size} px stands "${p.textContent}"`] : []), ...(under.size ? [`under "${p.textContent}" lies ${[...under].join(', ')}`] : [])] })
+      for (const l of lessons) { const way = right(l), bad = []; await stands(page); bad.push(...await looks())
+        for (const k of way) { await page.evaluate((k) => { window.table.press(k); window.table.skip() }, k); await page.waitForFunction(() => !window.table.busy); await stands(page); if (whole) bad.push(...await looks()) }
+        if (bad.length) { await page.close(); return `at ${width}x${height}, ${l.over}: ${bad.join('; ')}` } await page.evaluate(() => document.querySelector('.tb-guide .on').click()) }
+      await page.close() } return true
   },
   'a run that opens in a fight has the pictures of its hand at once': async (page) => { // (the lead, 2026-12-23: Frigate, Boarding Pod and Fighters had none on two stills; the last of five stood 12 seconds after the hand)
     await page.evaluate(() => { window.table.road.state = window.table.road.rules.step(window.quay(), 'sail').state }); await page.waitForTimeout(300)
