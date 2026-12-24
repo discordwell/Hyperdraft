@@ -487,8 +487,10 @@ export function createReplayer<G extends GameShape>(deps: ReplayerDeps<G>): Repl
       current = replay;
       const level = levelOf(motion());
       const laid = layoutReplay(view(), replay, { engine: deps.engine, cues: deps.cues, obs: deps.obs(), before: replay.before ?? null, timing: { level, reach: (who, at) => (reach === null ? 0 : reach(who, at)), going: (who, how, kill) => (going === null ? null : going(who, how, kill)), plays: (uid) => plays?.(uid) ?? 0 } }, speed);
-      cues = laid.cues;
-      total = laid.total;
+      const cut = replay.stays === true ? laid.cues.findIndex((c) => c.beats.some((b) => b.beat === "cut" && b.same !== true)) : -1;
+      cues = cut < 0 ? laid.cues : laid.cues.slice(0, cut);
+      total = cut < 0 ? laid.total : laid.cues[cut]!.at;
+      if (cut >= 0) current = { ...replay, expected: cues.at(-1)?.view ?? view() };
       factor = speedFactor[speed];
       next = 0;
       t = 0;
