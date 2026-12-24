@@ -234,7 +234,9 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     const own = w.turn === null ? null : typeof w.turn === "number" ? (hard ? `As turn ${w.turn} starts` : `Turn ${w.turn}`) : `Turn ${w.turn[0]} or ${w.turn[1]}, by a coin tossed as turn ${w.turn[0] - 1}'s intents show (rule 178)`;
     // Content `WaveDef.ifQuiet`.
     const quiet = w.ifQuiet === true ? "; on Hard with your next turn, once nobody is left standing who would ever hit you" : "";
-    const when = own === null ? `When the room is cleared (rule 180)${after}${called}` : `${own}, or sooner if the room is cleared (rule 180)${after}${called}${quiet}`;
+    // Content `WaveDef.hardFromTheStart`.
+    const there = w.hardFromTheStart === true ? "; on Hard they are in the room from the start" : "";
+    const when = own === null ? `When the room is cleared (rule 180)${after}${called}` : `${own}, or sooner if the room is cleared (rule 180)${after}${called}${quiet}${there}`;
     const counts = new Map<string, number>();
     for (const s of w.enemies) counts.set(s.enemy, (counts.get(s.enemy) ?? 0) + 1);
     const who = andList([...counts].map(([enemy, n]) => enemyCount(tc, enemy as never, n)));
@@ -293,8 +295,8 @@ export function foesOf(game: Game, c: CaseDef, sized?: WikiOwn["health"]): reado
     }
     return [...by.values()];
   };
-  const when = ({ turn }: CaseDef["waves"][number], onHard = false): string => {
-    const at = turn === null ? "once the room is clear" : `on turn ${typeof turn === "number" ? turn : turn.join(" or ")}, or once the room is clear`;
+  const when = ({ turn, hardFromTheStart }: CaseDef["waves"][number], onHard = false): string => {
+    const at = `${turn === null ? "once the room is clear" : `on turn ${typeof turn === "number" ? turn : turn.join(" or ")}, or once the room is clear`}${hardFromTheStart === true ? "; on Hard from the start" : ""}`;
     return onHard ? `On Hard, ${at}` : capitalize(at);
   };
   const slots = caseSlots(c);

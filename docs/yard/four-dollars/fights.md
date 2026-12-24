@@ -1125,11 +1125,11 @@ Station WHRW, on the Ledger's roof · plate `case/the_roofs`
 *The announcer is crying, and he can't stop reading out your cards.*
 
 - **Says:** "He reads your dearest card out on the air: you can't play it this turn. You can still spend it." Beside End Turn: "Spend what he reads".
-- **Who:** Guy Merrill, announcer, 75, never swings. Each turn he reads out the dearest card in your hand. Beat him, and the voice goes on without him, two cards a turn, because it no longer stops for breath. An Usher now, a Lamplighter on T4. On Hard the Lamplighter comes as T2 ends and holds up the lamp on T3, *answer: boot*; with the Usher down before that, he is in with your next turn.
+- **Who:** Guy Merrill, announcer, 75, never swings. Each turn he reads out the dearest card in your hand. Beat him, and the voice goes on without him, two cards a turn, because it no longer stops for breath. An Usher now, and a Lamplighter on T4 who has come for the name on the air: 12 a turn, *answer: lips*. On Hard he stands there from the start and nobody comes after him: 22 a turn from T2, so each turn the lips the first step asks for are a part of the case or a turn without him.
 - **Asks:** *Read them something else*, book or lips 6, and *Cut the tower*, key or boot 4.
 - **Pays:** 16 to 24 gold, a card, and the hymn, a chant for the kit.
 - **Rewards:** decks whose good cards are worth spending.
-- **Best:** spend what he reads. **Wrong:** hit the man at the microphone.
+- **Best:** spend what he reads, on the step or on the Lamplighter. **Wrong:** hit the man at the microphone.
 - **Cost** 10 · Comes as Evidence, Quiet Job · **Needs** silences; gets up
 - **Built** 2026-12-22. On Hard: at 5 and 5 it cost 5 whoever played, at 6 and 6 it was 10 played carefully (2 fights) and 44 blind (2); it stands between them, not measured there.
 
