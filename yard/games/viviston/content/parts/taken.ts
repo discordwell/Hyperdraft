@@ -774,10 +774,12 @@ export const burningGlass = part({
 
 /** How far this stands from the ship in the jaws, in bays; null: one of the two stands nowhere. */
 const apart = (f: SeenFoe | undefined, rib: number | null): number | null => (f === undefined || f.rib === null || rib === null || f.rib === rib ? null : Math.abs(f.rib - rib));
-/** What a thing before another bay adds to the squeeze: one that stands there or is held, and is a container, a wreck or a missile. */
+/** A container, a wreck or a missile that stands before a bay, held there or not. */
+const guards = (c: C, x: SeenThing): boolean => x.rib !== null && ["crate", "wreck", "shell"].includes(x.kind) && x.land === null && (x.stands || c.holders(x.id).length > 0);
+/** What one before another bay adds to the squeeze. */
 const jaw = (c: C, f: SeenFoe | undefined, x: SeenThing, far: number): number => {
   const off = apart(f, x.rib);
-  return off !== null && off <= far && ["crate", "wreck", "shell"].includes(x.kind) && x.land === null && (x.stands || c.holders(x.id).length > 0) ? x.n : 0;
+  return off !== null && off <= far && guards(c, x) ? x.n : 0;
 };
 /** And a caught ship beside it. A pull of `NEVER` is no number. */
 const flank = (c: C, f: SeenFoe | undefined, g: SeenFoe, hulls: number): number => (hulls > 0 && g.id !== f?.id && apart(f, g.rib) === 1 && c.caught(g) && c.pullOf(g) < NEVER ? c.pullOf(g) : 0);
@@ -802,4 +804,28 @@ export const cargoVise = part({
   on: { work: (c, _a, n, id, g, ends) => (ends !== true || c.foe(id) === undefined ? undefined : g + jaws(c, id, n)) },
   own: { name: "Long Jaws", grip: 4, n: { far: 4 }, text: "Those in front of your other bays, too." },
   metal: { name: "Hull on Hull", grip: 4, n: { hulls: 1 }, text: "A caught ship beside it as well, by its pull." },
+});
+
+/** How often it has dragged a ship this turn. It stays with the card, so that one that comes back in the same turn has no second one. */
+const drags = (c: C, a: Hand): number => { const [turn, n] = String(a.ever["hauls"] ?? "").split(":"); return Number(turn) === c.s.turn ? Number(n) : 0; };
+export const keelhaul = part({
+  id: "keelhaul", name: "Keelhaul", family: "taken", rarity: "uncommon", looks: "hook", grip: 3, places: 1, n: { times: 1, less: 1, hits: 0 },
+  // Read by three who had not seen it: "then lose 1 grip" was taken for this hand alone by all three (asked for so, 2026-12-24).
+  text: "Once a turn, drag its ship along your bays. At each bay it gets to, every hand on it squeezes, and each of those hands loses {less} grip. The ship can't come loose on the way.",
+  job: "drags a ship along her, and at every bay the hands on it do what they do there",
+  seat: {
+    // One that stands nowhere yet is set down at an end, for the whole way. Otherwise every bay is one to go to.
+    bays: (c, a, n) => { const f = c.foe(a.on); return f === undefined || drags(c, a) >= n.times ? [] : f.rib === null ? [0, c.s.wounds.length - 1] : c.s.wounds.flatMap((_, rib) => (rib === f.rib ? [] : [rib])); },
+    text: "", n: () => null,
+  },
+  on: {
+    hauls: (c, a, n) => (drags(c, a) < n.times ? n.less : null),
+    hauled: (c, a, n, f, by, nth) => {
+      if (by !== a.id) return;
+      if (nth === 0) c.ever(a, "hauls", `${c.s.turn}:${drags(c, a) + 1}`);
+      if (n.hits > 0) for (const x of c.s.things) if (x.rib === f.rib && guards(c, x) && c.foe(f.id)) c.hurt(f, x.n, "scrape");
+    },
+  },
+  own: { name: "There and Back", grip: 4, n: { times: 2 }, text: "It does that {times:times} a turn." },
+  metal: { name: "Scraped", grip: 4, n: { hits: 1 }, text: "What stands there hits it, too." },
 });

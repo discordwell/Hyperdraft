@@ -6,7 +6,7 @@ import type { StopKind } from "../../rules/types.ts";
 
 /** Parts that several kinds of wreck may carry, and that ports and signals may show too. */
 export type Common = "readingLamp" | "dogLead" | "coatHooks" | "doorstop" | "frontDoor" | "bootScraper" | "letterbox" | "sorryGun" | "looseOne" | "kettleLid" | "coldHands" | "wrongWayUp" | "jackInTheBox" | "pileUp";
-export type Uncommon = "bigLoudOne" | "longNose" | "niceGun" | "hatStand" | "goodBoots" | "bagOfBolts" | "tinOpener" | "teaUrn" | "oneWithButtons" | "dinnerGong" | "convoyLine" | "burningGlass" | "cargoVise";
+export type Uncommon = "bigLoudOne" | "longNose" | "niceGun" | "hatStand" | "goodBoots" | "bagOfBolts" | "tinOpener" | "teaUrn" | "oneWithButtons" | "dinnerGong" | "convoyLine" | "burningGlass" | "cargoVise" | "keelhaul";
 export type Rare = "halfABridge" | "somebodysAnchor" | "stillTicking" | "captainsChair" | "bilgePump" | "inTow";
 /** Parts with one place of their own. */
 export type Placed = "paperweight" | "politeCough" | "sundayBest" | "goodSilver" | "fishSlice" | "afterYou" | "wisdomTooth" | "churchOrgan" | "neverLetGo" | "lap";
@@ -30,7 +30,7 @@ const ROWS = {
   // The Lanes.
   picket: ["sorryGun", "pileUp", "coldHands", "bootScraper", "goodBoots"],
   greaser: ["bigLoudOne", "frontDoor", "goodBoots"],
-  bailiff: ["looseOne", "coatHooks", "coldHands"],
+  bailiff: ["looseOne", "coatHooks", "coldHands", "keelhaul"],
   tagalong: ["bigLoudOne", "doorstop", "inTow", "hatStand", "wrongWayUp"],
   bumboat: ["longNose", "bagOfBolts", "convoyLine", "hatStand"],
   wrecker: ["tinOpener", "coatHooks", "niceGun", "cargoVise"],
@@ -44,7 +44,7 @@ const ROWS = {
   loft: ["bigLoudOne", "letterbox", "convoyLine", "hatStand"],
   bouncer: ["sorryGun", "frontDoor", "oneWithButtons"],
   tick: ["stillTicking", "coatHooks", "bilgePump"],
-  pressBoat: ["looseOne", "pileUp", "readingLamp", "coldHands"],
+  pressBoat: ["looseOne", "pileUp", "readingLamp", "coldHands", "keelhaul"],
   // The Roads.
   monitor: ["burningGlass", "kettleLid", "oneWithButtons", "longNose"],
   oyster: ["tinOpener", "letterbox", "captainsChair"],
@@ -53,11 +53,11 @@ const ROWS = {
   blockship: ["bootScraper", "doorstop", "oneWithButtons"],
   ram: ["bootScraper", "pileUp", "goodBoots", "doorstop"],
   duellist: ["longNose", "coldHands", "goodBoots"],
-  lighter: ["tinOpener", "coatHooks", "jackInTheBox", "cargoVise"],
+  lighter: ["tinOpener", "coatHooks", "jackInTheBox", "cargoVise", "keelhaul"],
   // Ships with a name.
   seenAndNotHeard: ["tinOpener", "letterbox", "teaUrn"],
   ifEveryoneDidThat: ["looseOne", "sundayBest", "oneWithButtons"],
-  handsToYourself: ["goodSilver", "coatHooks", "cargoVise", "hatStand"],
+  handsToYourself: ["goodSilver", "coatHooks", "cargoVise", "keelhaul", "hatStand"],
   knowYourStation: ["looseOne", "kettleLid", "oneWithButtons", "churchOrgan"],
   thankYouForWaiting: ["sorryGun", "frontDoor", "oneWithButtons"],
   leastSaid: ["politeCough", "kettleLid", "goodBoots"],
@@ -65,7 +65,7 @@ const ROWS = {
   wipeYourFeet: ["bootScraper", "frontDoor", "bilgePump"],
   weDontDoThatHere: ["sorryGun", "kettleLid", "captainsChair"],
   usualChannels: ["niceGun", "frontDoor", "captainsChair"],
-  capstan: ["tinOpener", "frontDoor", "goodBoots"],
+  capstan: ["tinOpener", "frontDoor", "goodBoots", "keelhaul"],
   muster: ["looseOne", "bagOfBolts", "captainsChair"],
   properDistance: ["longNose", "dogLead", "bilgePump", "inTow"],
   orchard: ["tinOpener", "dogLead", "teaUrn"],

@@ -9,15 +9,17 @@
 import { again } from "./again.ts";
 import { askFor, quiet } from "./coming.ts";
 
-/** A sheet: its address, and each painting on it by its name with its place and size there ("card.ram 0 28 24 28"), a semicolon between. */
+/** A sheet: its address, and each painting on it by its name with its place and size there and how large it is itself ("card.ram 0 28 24 28 600 700"), a semicolon between. */
 export type SmallSheet = { readonly url: string; readonly of: string };
 /** A game's small copies: its sheets, the first the one a run needs first, and the address of a painting by the name it has there; null for one the page never asks for. */
 export type Small = { readonly sheets: readonly SmallSheet[]; address(name: string): string | null };
 
-type Place = { readonly sheet: number; readonly at: readonly [x: number, y: number, w: number, h: number] };
+type Place = { readonly sheet: number; readonly at: readonly [x: number, y: number, w: number, h: number, wide: number, high: number] };
 
-/** Each painting's place, by its address; the sheets that are here; and what was cut from them. */
+/** Each painting's place, by its address; each sheet's own address, and which are asked for; those that are here; and what was cut from them. */
 const places = new Map<string, Place>();
+let sheets: readonly string[] = [];
+const asked = new Set<number>();
 const here = new Map<number, HTMLImageElement>();
 const lost = new Set<number>();
 const cut = new Map<string, HTMLCanvasElement>();
@@ -37,8 +39,9 @@ function tell(): void {
   for (const f of [...told]) f();
 }
 
-/** Takes a game's small copies: asks for the first sheet now, and for each other once the page waits for no picture. */
+/** Takes a game's small copies: asks for the first sheet now, and for each other once the page waits for no picture, or for one of its copies. */
 export function keepSmall(small: Small): void {
+  sheets = small.sheets.map((s) => s.url);
   small.sheets.forEach((s, sheet) => {
     for (const one of s.of.split(";")) {
       const [name, ...at] = one.split(" ");
@@ -46,8 +49,14 @@ export function keepSmall(small: Small): void {
       if (url !== null) places.set(url, { sheet, at: at.map(Number) as unknown as Place["at"] });
     }
     if (typeof Image === "undefined") return;
-    void (sheet === 0 ? Promise.resolve() : quiet()).then(() => get(s.url, sheet));
+    void (sheet === 0 ? Promise.resolve() : quiet()).then(() => ask(sheet));
   });
+}
+
+function ask(sheet: number): void {
+  if (asked.has(sheet) || typeof Image === "undefined") return;
+  asked.add(sheet);
+  get(sheets[sheet]!, sheet);
 }
 
 function get(url: string, sheet: number): void {
@@ -75,6 +84,12 @@ export function hasSmall(url: string): boolean {
   return place !== undefined && !lost.has(place.sheet);
 }
 
+/** How large a painting is itself, in its own dots; null for one that has no small copy. */
+export function sizeOf(url: string): { readonly w: number; readonly h: number } | null {
+  const place = places.get(url);
+  return place === undefined ? null : { w: place.at[4], h: place.at[5] };
+}
+
 /** A copy is drawn larger than it is kept, so that it is soft at any size and not in squares. */
 const SOFT = 4;
 
@@ -89,7 +104,8 @@ export function smallOf(url: string): HTMLCanvasElement | null {
   const c = document.createElement("canvas");
   c.width = w * SOFT;
   c.height = h * SOFT;
-  const g = c.getContext("2d");
+  // Its dots are read, for its address and for what a game makes out of it: out of a graphics card that takes long.
+  const g = c.getContext("2d", { willReadFrequently: true });
   if (g === null) return null;
   g.imageSmoothingQuality = "high";
   g.drawImage(sheet, x, y, w, h, 0, 0, c.width, c.height);
@@ -106,8 +122,10 @@ export function smallAddress(url: string): string | null {
   return made;
 }
 
-/** Resolves once a painting's sheet is here, with its small copy; with null for one that has none, and where the sheet does not come. */
+/** Asks for a painting's sheet, and resolves once that is here, with the small copy; with null for one that has none, and where the sheet does not come. */
 export function smallComes(url: string): Promise<HTMLCanvasElement | null> {
+  const place = places.get(url);
+  if (place !== undefined) ask(place.sheet);
   return new Promise((done) => {
     const look = (): boolean => {
       const c = smallOf(url);
@@ -122,5 +140,5 @@ export function smallComes(url: string): Promise<HTMLCanvasElement | null> {
 
 /** Forgets every sheet, for tests. */
 export function forgetSmall(): void {
-  for (const sheet of [places, here, lost, cut, addresses]) sheet.clear();
+  for (const sheet of [places, asked, here, lost, cut, addresses]) sheet.clear();
 }

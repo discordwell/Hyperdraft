@@ -687,13 +687,13 @@ export class Fight implements C {
       default: return this.thing(id) !== undefined;
     }
   }
-  /** The shot an id like xf2.0 means. */
+  /** The shot an id like xf2.0 means. One that has been lowered to nothing is none: a hand held a missile of 0 (2026-12-24). */
   private shot(id: string): { f: Foe; i: number; act: Act } | undefined {
     const dot = id.indexOf(".");
     const f = this.foe(id.slice(1, dot));
     const i = Number(id.slice(dot + 1));
     const act = f?.acts[i];
-    return f && act?.t === "shot" && act.n !== undefined ? { f, i, act } : undefined;
+    return f && act?.t === "shot" && (act.n ?? 0) > 0 ? { f, i, act } : undefined;
   }
   letGo(a: Hand, why: Why = "made", id?: string): void {
     if (!this.inPlay(a) || (why === "made" && !this.opens(a))) return;
@@ -1130,7 +1130,7 @@ export class Fight implements C {
     if (a.grip + by <= 0) this.were ??= this.caughtNow();
     a.grip = Math.max(0, a.grip + by);
     this.ev.push({ t: "grip", arm: a.id, n: by, now: a.grip });
-    if (a.grip === 0 && a.on !== null) this.slip(a);
+    if (a.grip === 0 && a.on !== null && (this.dragged === null || !holds(a, this.dragged))) this.slip(a);
     this.were = were;
   }
   /** Hands that are made to let go together: a ship they had caught between them is caught for each of them, whoever goes first. */
@@ -1200,6 +1200,36 @@ export class Fight implements C {
   }
   ever(a: Hand | Card, key: string, value: number | string): void {
     (a as Arm).ever = { ...a.ever, [key]: value };
+  }
+
+  /** The hand that would drag this ship along her now, and what each bay takes off the grips; undefined: it would only be set down. */
+  private hauler(f: Foe): { readonly id: string; readonly less: number } | undefined {
+    if (f.rib !== null) for (const a of this.holders(f.id)) for (const d of this.defs(a)) { const less = d.on.hauls?.(this, a, d.n, f.id) ?? null; if (less !== null) return { id: a.id, less }; }
+    return undefined;
+  }
+  /** The ship that is on its way past her bays: nobody slips off it before the end of that. */
+  private dragged: string | null = null;
+  /**
+   * A ship is dragged along her: at every bay on the way the hands on it squeeze as at the end of a turn, and then lose so much grip. One with nothing left
+   * still lies on it and does no more; at the end of the way it slips, and the ship comes loose if the others can't hold it (asked for so, 2026-12-24).
+   * It passes over what stands before those bays, and only where it stays does that make room.
+   */
+  private haul(f: Foe, to: number, by: string, less: number): void {
+    const from = f.rib as number, there = (): boolean => this.s.foes.includes(f), other = this.at(to), all = this.holders(f.id);
+    this.dragged = f.id;
+    for (let nth = 0; there() && f.rib !== null && f.rib !== to; nth++) {
+      f.rib += Math.sign(to - f.rib);
+      const on = this.holders(f.id).filter((a) => a.stuck === null && a.out <= 0 && a.grip > 0), given = on.map((a) => { const g = this.power(a, f.id); return { a, g, x: this.work(a, f.id, g, true) }; });
+      this.ev.push({ t: "haul", id: f.id, rib: f.rib, n: nth + 1 });
+      this.press1(f.id, given.reduce((n, h) => n + h.x, 0), given.flatMap((h) => gives(h.a.id, h.g, h.x)));
+      for (const a of on) if (there() && holds(a, f.id)) this.moment("hauled", a, f, by, undefined, nth);
+      for (const a of on) if (there() && holds(a, f.id)) this.grip(a, -less);
+    }
+    this.dragged = null;
+    this.together(() => { for (const a of all) if (a.grip === 0 && a.on !== null && this.inPlay(a)) this.slip(a); });
+    if (!there()) return;
+    if (!this.standing(f)) f.rib = null;
+    if (other !== undefined && f.rib === to) other.rib = from;
   }
 
   /** What one hand gives to the squeeze of one thing it holds. */
@@ -1795,15 +1825,15 @@ export class Fight implements C {
     return [...new Set(this.defs(a).flatMap((d) => d.seat?.bays(this, a, d.n) ?? NONE))];
   }
   seats(id: string): readonly Seated[] {
-    const x = this.thing(id) ?? this.foe(id), caught = this.caughtNow();
+    const f = this.foe(id), x = this.thing(id) ?? f, caught = this.caughtNow(), drags = f !== undefined && this.hauler(f) !== undefined;
     if (this.s.over !== null) return NONE;
     return this.s.wounds.flatMap((_, rib): readonly Seated[] => {
-      if (x?.rib === rib) return this.canPut(x, rib) ? [{ rib, gains: this.gains(id), loose: NONE }] : NONE;
+      if (x?.rib === rib) return this.canPut(x, rib) ? [{ rib, gains: this.gains(id), loose: NONE, drags: false }] : NONE;
       if (!this.can(`put:${id}:${rib}`)) return NONE;
       const then = new Fight(this.k, copy(this.s), true);
       then.press(`put:${id}:${rib}`);
       const still = then.caughtNow();
-      return [{ rib, gains: then.gains(id), loose: [...caught].filter((f) => !still.has(f)) }];
+      return [{ rib, gains: then.gains(id), loose: [...caught].filter((f) => !still.has(f) && then.foe(f) !== undefined), drags }];
     });
   }
   private canSit(a: Arm, p: number): boolean {
@@ -1990,6 +2020,8 @@ export class Fight implements C {
       }
       case "put": {
         const x = (this.thing(who) ?? this.foe(who)) as Thing | Foe;
+        const f = this.foe(who), by = f && this.hauler(f);
+        if (f !== undefined && by !== undefined) return this.haul(f, Number(to), by.id, by.less);
         const other = this.at(Number(to));
         if (other && other !== x) other.rib = x.rib;
         x.rib = Number(to);
@@ -2639,7 +2671,7 @@ export function bruise(k: Known, s: State, rib: number, x: number, by: string): 
   return then.untilBlows() ? then.bruises(rib, x, by) : null;
 }
 /** A bay where something may stand: what her hands give for it there, and which ships that are caught would not be any more, itself or another. */
-export type Seated = { readonly rib: number; readonly gains: readonly Gain[]; readonly loose: readonly string[] };
+export type Seated = { readonly rib: number; readonly gains: readonly Gain[]; readonly loose: readonly string[]; /** The ship is dragged there, past the bays between. */ readonly drags: boolean };
 /** `arm`: whose words give it. `text`, `n`: `Seat.text`, and every number for it. */
 export type Gain = { readonly arm: string; readonly text: string; /** It gives nothing there: the ship would be loose after the turn, and `text` says so. */ readonly ends: boolean; readonly n: Numbers };
 /** Every bay that something held may be set before, the one it stands at among them, each asked of the board as it would be then. */
