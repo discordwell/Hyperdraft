@@ -260,7 +260,8 @@ export const softSpot = part({
   id: "softSpot", name: "Thin Skin", family: "grown", rarity: "common", looks: "gland", grip: 2, places: 1, n: { more: 1 },
   text: "While it holds, a blunt blow takes no blood: it opens a wound of half its size.",
   job: "makes of a hammer's blow what your hands can still close, throw or use",
-  on: { bruises: (_c, a, _n, x) => (a.on === null ? 0 : Math.ceil(x / 2)) },
+  // What it holds as the first of a turn's blows comes may break by that one: the others are halved too, or their order would decide, which nobody sees.
+  on: { after: (c, a) => { if (a.on !== null) c.memo(a, "holds", c.s.turn); }, bruises: (c, a, _n, x) => (a.on === null && a.memo["holds"] !== c.s.turn ? 0 : Math.ceil(x / 2)) },
   own: {
     name: "Wide Awake", grip: 3, text: "Each turn it does so, {more:word} more new hand comes next turn.",
     on: { bruised: (c, a, n) => { if (a.memo["woken"] === c.s.turn) return; c.memo(a, "woken", c.s.turn); c.more(n.more, a.id); } },

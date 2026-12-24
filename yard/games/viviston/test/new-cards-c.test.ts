@@ -14,6 +14,11 @@ describe("Thin Skin", () => {
     const s = night(under(["softSpot+metal", "softSpot+metal"], [shot(2, 13)]));
     expect([s.blood, wounds(s), s.foes[0]?.bleeds]).toEqual([50, [0, 0, 7, 0, 0], 7]);
   });
+  test("a turn's blows are halved whichever of them breaks what it holds", () => {
+    const by = (acts: readonly Act[]) => { const s = night(under(["softSpot"], acts)); return [s.blood, wounds(s)]; };
+    expect(by([shot(4, 9), shot(1, 9)])).toEqual([50, [0, 5, 0, 0, 1]]);
+    expect(by([shot(1, 9), shot(4, 9)])).toEqual([50, [0, 5, 0, 0, 1]]);
+  });
   test("a wound that is there already grows by it", () => {
     expect(wounds(night(under(["softSpot"], [shot(2, 13)], { wounds: { 2: 4 }, blood: 50 })))).toEqual([0, 0, 11, 0, 0]);
   });
