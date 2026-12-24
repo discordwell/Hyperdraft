@@ -168,6 +168,8 @@ export type Mood = {
   /** How far it is through laying an egg, and through coming out of one, 0 to 1, or null while it does neither (SCP-3199). */
   readonly lays: number | null;
   readonly hatches: number | null;
+  /** How far it is into something only its own body can do, 0 to 1 (foe-pose.ts `own`). */
+  readonly own: number;
 };
 
 /**

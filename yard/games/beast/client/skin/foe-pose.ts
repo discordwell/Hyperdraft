@@ -29,6 +29,8 @@ export type FoePose = {
   /** How far it is through laying an egg, and through coming out of one, 0 to 1, for a body of its own that does it (SCP-3199; kit.ts `Mood`). */
   readonly lays?: number;
   readonly hatches?: number;
+  /** How far it is into something only its own body can do, 0 to 1, for an act that means it: a pin that goes over, a bundle of bars in its arms (kit.ts `Mood`). */
+  readonly own?: number;
 };
 
 const { min, max } = Math;

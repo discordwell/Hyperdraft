@@ -8,7 +8,7 @@ import { Spring, TURN, chance, clock, coated, lumps, mix, painted, put, room, sc
 // its pins. The ball is black under a deep lacquer with three curved blue lines, and knee-high to a man; nothing about it
 // is a face, and it wears no crown. It rolls as far as it goes, however it is taken there. A pin stands stock-still, and
 // is one of four: with a dent, with tape round its belly, a finger shorter, or new.
-const { sin, cos, abs, max, min, PI, floor } = Math;
+const { sin, cos, abs, max, min, PI, floor, exp } = Math;
 
 // ---- the ball -----------------------------------------------------------------------------------------------------------
 
@@ -149,6 +149,11 @@ function lacquer(which: number): THREE.DataTexture {
     if (red > 0) { const thin = worn * step(.62, .85, lumps(u * 26, y * 6, 26)); r = mix(r, .77, red * (1 - thin)); g = mix(g, .09, red * (1 - thin)); b = mix(b, .1, red * (1 - thin)); }
     const mark = min(.8, .75 * scuff); r = mix(r, .12, mark); g = mix(g, .13, mark); b = mix(b, .17, mark); shine -= .5 * mark;
     r = mix(r, .42, .75 * cut); g = mix(g, .38, .75 * cut); b = mix(b, .33, .75 * cut); shine -= .5 * cut;
+    // Its foot is splintered where it has been set down ten thousand times.
+    const foot = worn * step(.5, .3, y / (.55 + .9 * lumps(u * 9, which, 9) * lumps(u * 31, 3 + which, 31) * 2.2)), low = foot * (.8 + .2 * lumps(u * 90, y));
+    r = mix(r, .62 * low, foot > .3 ? 1 : 0); g = mix(g, .47 * low, foot > .3 ? 1 : 0); b = mix(b, .31 * low, foot > .3 ? 1 : 0); if (foot > .3) shine = .15;
+    // Pits all over it.
+    const pit = worn * step(.86, .93, lumps(u * 70, y * 4.2, 70)) * step(.4, .7, lumps(u * 6 + 4, y * .5, 6)); r = mix(r, .55, .7 * pit); g = mix(g, .5, .7 * pit); b = mix(b, .42, .7 * pit); shine -= .4 * pit;
     for (const c of chips) {
       const wide = 2 * PI * 1.9, du = (((u - c.u) % 1) + 1.5) % 1 - .5, a = Math.atan2(y - c.v * 15, du * wide), far = Math.hypot(du * wide, y - c.v * 15) / (c.r * (.72 + .5 * lumps(a * 1.6 + 9, c.r * 40)));
       if (far > 1.25) continue;
@@ -205,21 +210,25 @@ function taped(on: Piece): void {
 
 export const pin: Build = kit => {
   kit.turn(0);
-  const which = kit.who % 4, { tall, tape } = PINS[which]!, foot = kit.joint(kit.body), one = kit.joint(foot);
+  const which = kit.who % 4, { tape } = PINS[which]!, foot = kit.joint(kit.body), one = kit.joint(foot);
   room(kit.body, [-2.42 * INCH, 0, -2.42 * INCH], [2.42 * INCH, TALL, 2.42 * INCH]);
   put(one, coated(kit, 'polished', { map: lacquer(which) }), turned(which), 0xffffff, [0, .1, 0]);
   if (tape) taped(one);
   // Each has another side to the front.
-  one.rotation.y = [0, .5, -.7, 1.1][which]!;
+  const side = [0, .5, -.7, 1.1][which]!; one.rotation.y = side;
   const dt = clock(), lean = new Spring(), sway = new Spring();
-  let round = which * 1.7;
+  let round = which * 1.7, went: number | null = null, lies = -99;
+  // Which way each goes over, and how late: no two do it alike.
+  const falls = [{ way: 2.9, late: .03 }, { way: .18, late: .1 }, { way: 3.4, late: 0 }, { way: -.25, late: .15 }][which]!;
   /** Tipped on the edge of its foot by `tip`, the way `way` goes round it. */
   const tips = (tip: number, way: number, up: number, x: number, z: number): void => {
     const edge = 1 * INCH * step(0, .1, abs(tip));
     foot.rotation.set(0, 0, 0);
     foot.quaternion.setFromAxisAngle(AXIS.set(-sin(way), 0, cos(way)), -tip);
     // Its foot's edge stays on the floor under it.
-    foot.position.set(x + cos(way) * edge * (1 - cos(tip)), up + edge * sin(abs(tip)), z + sin(way) * edge * (1 - cos(tip)));
+    // And lying it is on its belly and its head.
+    const flat_ = step(1.1, 1.69, tip);
+    foot.position.set(x + cos(way) * edge * (1 - cos(tip)), up + mix(edge * sin(abs(tip)), 2.94 * INCH, flat_), z + sin(way) * edge * (1 - cos(tip)));
   };
   kit.move((time, attack, hit) => {
     const d = dt(time), braced = kit.stands('braced', time), rattles = kit.stands('braced_3', time), pens = max(kit.stands('penned', time), kit.mood.down), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), blow = max(0, attack), runs = abs(kit.mood.flees);
@@ -230,9 +239,19 @@ export const pin: Build = kit => {
     const wobble = sway.to(max(hit * .34, 0), d, 16, .55), shakes = braced * .035 * sin(time * 27 + which) + rattles * .085 * sin(time * 41 + which * 2) + runs * .3 * sin(time * 24 + which * 2) + pens * .02 * sin(time * 3 + which * 2) + shoves * .12 * heave(time * 1000);
     const back = lean.to(.2 * braced * (1 - blow) + .12 * rattles * (1 - blow) - .52 * blow + sleeps * [.17, -.15, .16, -.18][which]! - .2 * shoves * heave(time * 1000), d, 30, .45);
     const jump = 13 * 4 * blow * (1 - blow) + 1.6 * blow + 3 * abs(sin(hop * PI)) * (hop > 0 ? 1 : 0) + 3.4 * runs * abs(sin(time * 12 + which * 1.3)) + rattles * .5 * abs(sin(time * 41 + which * 2));
+    // As the ball goes in it is only a pin: over it goes, twice off the floor, and rolls a little; and there it stays.
+    const over = kit.mood.own;
+    if (over > 0) { went ??= time - over * .2; lies = time; }
+    else if (time - lies > 1.6 || time === 0) went = null;
+    if (went !== null) {
+      const t = max(0, time - went - falls.late), u = min(1, t / .34), landed = max(0, t - .34), hop = landed > 0 ? abs(sin(landed * 17)) * exp(-landed * 7) : 0;
+      tips(1.69 * u * u - .3 * hop * step(.3, 0, landed), falls.way, 2.6 * hop, cos(falls.way) * 3.5 * step(0, .8, landed), sin(falls.way) * 3 * step(0, .8, landed));
+      one.rotation.y = side + (which % 2 ? -1 : 1) * 1.5 * step(0, .9, landed);
+      return;
+    }
+    one.rotation.y = side;
     if (wobble > .02 && abs(back) < .05) tips(wobble, round, 0, 0, 0);
     else tips(back + shakes, 0, jump, off - .4 * hop, 0);
-    void tall;
   });
 };
 const AXIS = new THREE.Vector3();

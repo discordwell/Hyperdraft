@@ -145,6 +145,14 @@ export const FOE_ACTS: Readonly<Record<SignKind, FoeAct>> = {
   slips: { ms: 680, aim: "none", at: (t) => ({ tall: 1 - 0.62 * trip(t, 0, 200, 440, 680), wide: 1 + 0.3 * trip(t, 0, 200, 440, 680), across: 0.1 * sin(t / 26) * trip(t, 120, 240, 420, 520) }) },
   // SCP-3008-2 lifts itself over the top.
   stepsOver: { ms: 780, aim: "none", at: (t) => ({ up: leap(t, 60, 700, 0.55), tip: -0.3 * swell(t, 40, 360, 740), tall: 1 + 0.12 * swell(t, 0, 340, 740) }) },
+  // SCP-4743: the foremost of its balloons bursts, and the rest shrink back from the scream (fodder/balloons.ts).
+  pops: { ms: 640, aim: "none", at: (t) => ({ flees: 0.4 * trip(t, 0, 60, L, 520), up: 0.09 * trip(t, 40, L - 40, L + 40, 640), across: 0.05 * trip(t, 40, L - 40, L + 40, 640), eyes: 1 + 0.5 * trip(t, 0, 60, L, 600) }) },
+  // A pin starts as the ball goes in, and goes over; it stays down for as long as it is still there (fodder/king.ts).
+  topples: { ms: 1100, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.07) + leap(t, 520, 640, 0.02), own: ease(t, 150, 520) }) },
+  // SCP-3198 lets go with everything it has at whoever stands before it (fodder/scout.ts).
+  shoots: { ms: 760, aim: "none", at: (t) => ({ attack: trip(t, 40, 130, 600, 740), across: 0.055 * trip(t, 40, 200, 560, 760) }) },
+  // SCP-1661 is down over the bars as they go up, two turns of the pliers, and off with half of them in a neat bundle (fodder/scrap.ts).
+  strips: { ms: 1100, aim: "none", at: (t) => ({ across: -0.5 * trip(t, 0, L - 50, 560, 1100), up: -0.24 * trip(t, 40, L - 50, 480, 900), attack: 0.94 * trip(t, 90, L, 460, 560), own: trip(t, L + 40, 460, 960, 1090) }) },
   // SCP-2317 comes up as a chain goes; it lies on the bars and takes what it breaks; and with too few of them it is out over him to the shoulders.
   chainOff: { ms: 900, aim: "none", at: (t) => ({ tall: 1 + 0.1 * swell(t, 80, L + 60, 700), wide: 1 - 0.04 * swell(t, 80, L + 60, 700), tip: 0.03 * sin(t / 26) * trip(t, 60, L, 520, 900) }) },
   leans: { ms: 900, aim: "none", at: (t) => ({ tip: -0.12 * trip(t, 0, L, 560, 900), across: -0.12 * trip(t, 0, L, 560, 900), attack: 0.5 * trip(t, 60, L, 560, 860), wide: 1 + 0.05 * swell(t, L - 60, L + 40, 620) }) },
