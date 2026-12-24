@@ -133,8 +133,12 @@ export function sight(f, later = null, ahead = []) {
     if (second) for (const b of walk(second).blows) if (b.hurts) warm(b.id === 'him' && b.bay != null ? 'guns' : b.how === 'ram' ? 'ram' : b.how === 'arm' ? 'arm' : b.id, [b.bay]) // (an arm: which of the two is not known before he has gone)
     if (f.turns[2]) for (const b of walk(f.turns[2]).blows) if (b.hurts && b.to === 'me' && bay(b.bay) === null && b.id !== 'him') warm(b.id)
   }
-  for (const b of blows) if (b.hurts) heat.set(b.by, 'now')
-  const was = new Map(bodies(seen).map((b) => [b.id, b])), born = new Map((turn?.events ?? []).filter((e) => e.t === 'new' && e.piece).map((e) => [e.piece.id, e])), dead = new Map(gone.map((q) => [q.id, q])), pale = []
+  const was = new Map(bodies(seen).map((b) => [b.id, b])), born = new Map((turn?.events ?? []).filter((e) => e.t === 'new' && e.piece).map((e) => [e.piece.id, e]))
+  for (const b of blows) if (b.hurts) {
+    heat.set(b.by, 'now'); const sent = !was.has(b.id) && born.get(b.id)?.piece; if (!sent || sent.mine || born.get(b.id).bay != null) continue
+    const from = [...was.values()].filter((q) => !q.mine && q.id !== 'him' && !/^(torpedo|mine)$/.test(q.kind)).map((q) => [q.id, Math.hypot(q.at[0] - sent.at[0], q.at[1] - sent.at[1])]).sort((m, n) => m[1] - n[1])[0]; if (from?.[1] < 2) heat.set(from[0], 'now') // whoever does everything twice (Wait for It) sends a torpedo that strikes in the same turn: it is its ship that one sees
+  }
+  const dead = new Map(gone.map((q) => [q.id, q])), pale = []
   if (turn) for (const b of bodies(turn.after)) {
     if (dead.has(b.id) || b.hull <= 0) continue; const q = was.get(b.id), e = born.get(b.id); if (q && same(q.at, b.at) && q.face === b.face) continue
     pale.push({ id: b.id, kind: b.kind, card: b.card, great: b.great, half: b.half, hull: b.hull, hullMax: b.hullMax, big: b.big, cells: b.cells, mine: b.id === 'me' || !!b.mine, at: b.at, face: b.face, from: q ? { at: q.at, face: q.face } : e?.bay != null ? { of: e.his ? 'him' : 'me', bay: e.bay } : null, comes: !!e?.due, dead: false })
