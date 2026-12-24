@@ -1,25 +1,38 @@
 // What the "?" opens: the signs of the page under it, each as it is drawn there, with two to six words (`wiki/signs.ts`). It adds nothing to that
 // page, is read at once without turning anything, and the whole wiki is one press away (asked for so, 2026-12-23).
 import type { ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { picture } from "../../look/art.ts";
+import { BODY } from "../../look/body/sperm.ts";
+import { doors, nowAt } from "../../look/doors.ts";
 import { Icon, Turns } from "../../look/icon.tsx";
 import { harderAt } from "../../rules/siege.ts";
 import type { StopKind } from "../../rules/types.ts";
 import { type SignId, type SignLine, signsOf } from "../../wiki/signs.ts";
 import { BOOK } from "../../wiki/words.ts";
+import { Craft } from "../craft.tsx";
 import { Box, Mark, StopBadge } from "../marks.tsx";
 import { Hovers, PartArt, To } from "./bits.tsx";
 
 /** What stands on that page, as far as its signs say it: the numbers are its own, so that each is found again. */
-export type OnPage = { readonly page: { readonly at: string } | { readonly ask: string }; readonly blood: number; readonly containers: number; readonly day: number; readonly lights: number };
+export type OnPage = { readonly page: { readonly at: string } | { readonly ask: string }; readonly blood: number; readonly containers: number; readonly day: number; readonly lights: number; readonly chart: { readonly stops: readonly { readonly kind: string; readonly foes: readonly { readonly id: string }[] }[] } };
 
-/** One bay of hers, cut out of her picture: left, top, width and height there. */
-const BAY = [766, 58, 248, 330] as const;
+/** One bay of hers as it stands in a fight: her doors shut over it, and two containers in it. Left, top, width and height of it in her picture. */
+const BAY = [772, 14, 238, 388] as const;
 function Bay({ high }: { readonly high: number }) {
-  const [im, setIm] = useState<HTMLImageElement | null>(null), k = high / BAY[3];
-  useEffect(() => { let gone = false; void picture("bays-sperm").then((is) => { if (!gone) setIm(is); }); return () => { gone = true; }; }, []);
-  return <i style={{ display: "block", width: BAY[2] * k, height: high, ...(im === null ? {} : { background: `url(${im.src}) ${-BAY[0] * k}px ${-BAY[1] * k}px / ${im.width * k}px auto no-repeat` }) }} />;
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let gone = false; const { crate, cubicles, doors: over } = BODY;
+    void Promise.all([BODY.picture, over.picture, "box-1", "box-3"].map(picture)).then(([body, sheet, ...boxes]) => {
+      const c = ref.current; if (gone || c === null || body === undefined || sheet === undefined) return;
+      const k = (high * Math.min(2, devicePixelRatio)) / BAY[3], g = c.getContext("2d") as CanvasRenderingContext2D; c.width = Math.round(BAY[2] * k); c.height = Math.round(BAY[3] * k);
+      g.scale(k, k); g.translate(-BAY[0], -BAY[1]); g.drawImage(body, 0, 0, BODY.w, BODY.h);
+      boxes.forEach((im, i) => { const at = cubicles[2]![i === 0 ? 0 : 3]!; g.drawImage(im, at.x - crate.wide / 2, at.y + at.high / 2 - crate.high, crate.wide, crate.high); });
+      doors(g, sheet, over, nowAt(true, 99, over), 1 / k);
+    });
+    return () => { gone = true; };
+  }, [high]);
+  return <canvas ref={ref} style={{ width: (BAY[2] * high) / BAY[3], height: high }} />;
 }
 const Ring = ({ size, children }: { readonly size: number; readonly children: ReactNode }) => <span className="hb-sign-ring"><svg viewBox="0 0 80 80" width={size} height={size} aria-hidden="true"><circle cx={40} cy={40} r={36} fill="none" stroke="#f3dccb" strokeWidth={4} strokeDasharray="15.6 3.25" pathLength={226} /></svg>{children}</span>;
 /** The quarters of the city as the bar has them, one of them out. */
@@ -30,14 +43,14 @@ function drawn(id: SignId, on: OnPage, k: number): ReactNode {
   const n = (x: ReactNode): ReactNode => <b>{x}</b>, drop = <span style={{ color: "#e0405a", display: "grid" }}><Icon id="bleeds" size={26 * k} /></span>;
   switch (id) {
     case "hull": return <b style={{ fontSize: "1.8em" }}>54</b>;
-    case "pull": return <Ring size={66 * k}>{n("7/12")}</Ring>;
+    case "pull": return <Ring size={76 * k}><b style={{ fontSize: "1.02em" }}>7/12</b></Ring>;
     case "caught": return <span style={{ color: "#ffe6a3" }}><Icon id="caught" size={30 * k} /></span>;
     case "never": case "far": return <Icon id={id} size={30 * k} />;
     case "dots": return <><Icon id="edge" size={28 * k} />{n(9)}<Turns n={2} size={24 * k} /></>;
     case "grip": return <>{n(3)}<PartArt id="palm" style={{ width: 58 * k, height: 62 * k }} /></>;
     case "edge": case "block": return <><Icon id={id} size={28 * k} />{n(9)}</>;
     case "wound": return <>{drop}{n(9)}</>;
-    case "rib": return <Bay high={66 * k} />;
+    case "rib": return <Bay high={76 * k} />;
     case "draws": return <><Icon id="draws" size={28 * k} />{n(9)}</>;
     case "spent": return <><Icon id="spent" size={28 * k} />{n(2)}</>;
     case "way": return <svg viewBox="0 0 90 24" width={90 * k} height={24 * k} aria-hidden="true" fill="none"><path d="M3 18C30 2 58 4 87 14" stroke="#e8b7ac" strokeWidth={5} strokeLinecap="round" /><path d="M30 1L33 15M60 1.5L58 15" stroke="#fff" strokeWidth={3} /></svg>;
@@ -51,7 +64,8 @@ function drawn(id: SignId, on: OnPage, k: number): ReactNode {
     case "day": return <><Icon id="day" size={24 * k} />{n(on.day)}</>;
     case "light": return <><Windows size={28 * k} />{n(on.lights)}</>;
     case "siege": return <span style={{ display: "contents", color: "#ffa99c" }}><Icon id="edge" size={22 * k} /><Icon id="block" size={22 * k} />{n(`+${harderAt(on.lights)}`)}</span>;
-    default: return <StopBadge kind={id satisfies StopKind} size={(id === "boss" ? 62 : 52) * k} />;
+    case "boss": { const lead = on.chart.stops.find((s) => s.kind === "boss")?.foes[0]?.id; return lead === undefined ? <StopBadge kind="boss" size={56 * k} /> : <Craft own id={lead} w={118 * k} />; }
+    default: return <StopBadge kind={id satisfies StopKind} size={52 * k} />;
   }
 }
 
