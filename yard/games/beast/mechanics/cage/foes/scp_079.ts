@@ -16,7 +16,7 @@ export const scp079: Foe = {
   says: () => "Every fourth card you play is one too many for its memory, and frightens it three times over.",
   more: [
     "Its screen shows the cards in its memory, three at most, and it keeps them from turn to turn. The fourth wipes them, and the count starts again.",
-    "That is all the Fright the card gave it, its Loud too, and twice as much again. What comes again never takes it past its nerve, so it brings no panic.",
+    "That is all the Fright the card gave it, its Loud too, and twice as much again. What comes again stops as it breaks, so it brings no extra push.",
     "A fourth card that gives it no Fright wipes its memory all the same.",
     "It counts every card you play while it is loose, and none while it is in the cage.",
   ],

@@ -71,6 +71,8 @@ export type Does =
   | "drag" | "dragAll"
   /** This turn hits go past her Shell. */
   | "chin"
+  /** No hit takes more than n health off her this turn, and one more each turn from then on. */
+  | "most"
   /** This card costs n more this turn, and has been played once more in it. */
   | "dearer"
   /** Each attack she plays costs her n health until she moults; and that moult gives 1 Might for every 4 Shell. */
@@ -170,6 +172,8 @@ export type Happened =
 export type Rule =
   /** n more moults of her own each turn; they cost no energy; n Might for every 5 Shell in place of 1; she keeps n Shell. */
   | "moults" | "freeMoult" | "rate" | "keeps"
+  /** Each of a turn's own moults costs her n health. */
+  | "strained"
   /** Her shell holds n more from the start of a fight. */
   | "holds"
   /** While she is Soft her attacks cost n less; the first of them each turn costs nothing; every hit on her does n more. */
@@ -188,8 +192,8 @@ export type Rule =
   | "nest" | "nestKnocked"
   /** After a moult her next n attacks hit once more. */
   | "milk"
-  /** While she is Soft every hit on her is smaller by her Might (n 1), and the foe takes the difference (n 2). */
-  | "barely"
+  /** While she is Soft each Might of hers stops n of a hit and is gone; the foe takes what it stops. */
+  | "barely" | "barelyBack"
   /** A moult costs her n energy. */
   | "dear"
   /** A moult gives her no Might. */
@@ -200,8 +204,8 @@ export type Rule =
   | "often"
   /** A moult grows her n more limbs, for the rest of the fight. */
   | "grows"
-  /** She gains no more Shell. No hit takes more than n health off her. */
-  | "noShell" | "most"
+  /** She gains no more Shell. */
+  | "noShell"
   /** Cards she has no energy for cost n Shell for each she lacks (n), and that Shell gives Might as shed Shell does. */
   | "pays" | "paysShed"
   /** Cracked does not wear off a foe; each past the first makes a hit on it a quarter bigger again. */
@@ -220,6 +224,8 @@ export type Side = {
   readonly limb?: true;
   /** A foe eats the limb, and a boss two: aimed only where she has so many to spare. */
   readonly fed?: true;
+  /** A foe eats the cast: aimed only at one that has not eaten last turn. */
+  readonly bait?: true;
   readonly moults?: true;
   /** When she moults it comes back to her hand from the discard pile. */
   readonly returns?: true;

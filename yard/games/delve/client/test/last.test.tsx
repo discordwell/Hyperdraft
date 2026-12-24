@@ -39,6 +39,17 @@ describe("a foe as it falls", () => {
     expect(swimmingAt(grid, l, her, l.lands)).toBeNull();
   });
 
+  // 2026-12-23: from a fight's last blow she stays beside the foe she felled until no number hangs, so it comes up there.
+  it("brings the Eel up at her where she still stands beside it, by way of the first of its blocks and no further", () => {
+    const l = felled(RUNS_BACK, "enemy/delve_eel", [500, 400, 300]), beside = { ...her, x: 600 };
+    const swims = steps(l, l.lands - 1).flatMap((t) => swimmingAt(grid, l, beside, t) ?? []), xs = swims.map((s) => s.x);
+    expect(Math.min(...xs)).toBeGreaterThan(480);
+    expect(Math.min(...xs)).toBeLessThan(580);
+    expect(Math.abs(xs.at(-1)! - beside.x)).toBeLessThan(80);
+    expect(swims.at(-1)!.under).toBeLessThan(.1);
+    for (let i = 1; i < swims.length; i++) expect(Math.hypot(swims[i]!.x - swims[i - 1]!.x, swims[i]!.y - swims[i - 1]!.y), `step ${i}`).toBeLessThan(45);
+  });
+
   it("brings a Hall Miner down on the King behind him, off his feet, and then down the front of him", () => {
     const king = { who: "e2", x: 1100, y: 420, tall: 420 }, l = { ...felled(TOPPLES, "enemy/delve_hallminer"), onto: king };
     const seen = steps(l).map((t) => fallingAt(l, king, t)), on = fallingAt(l, king, l.lands), end = fallingAt(l, king, overAt(l));

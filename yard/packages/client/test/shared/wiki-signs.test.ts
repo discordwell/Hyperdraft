@@ -67,7 +67,6 @@ function drawn(markup: string, name: SymbolName, piece: string): void {
   expect(markup, `${name} is on the screen`).toContain(piece);
 }
 const DIAMOND = "M12 3.2L20.8 12L12 20.8L3.2 12z";
-const SNOWFLAKE = "M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10";
 const LEMON = "M3 13.6C3 8.6 7 4.6 12.4 4.6";
 const TRIANGLE = "M12 2.2 22.6 20.6H1.4Z";
 
@@ -114,21 +113,22 @@ describe("the questions the wiki answers about what is on the screen", () => {
     for (const lastDay of [5, 6, 8]) {
       const markup = await cardOf(SORKIN, lastDay);
       expect(markup).toContain(`data-lead-days="${lastDay - 5 + 1}"`);
-      expect(markup.match(/class="day-pip"/g)).toHaveLength(lastDay - 5 + 1);
+      expect(markup).toMatch(new RegExp(`class="by-day"[^>]*data-by-day="${lastDay}"[^>]*>${lastDay}<`));
+      expect(markup.includes('data-last="true"')).toBe(lastDay === 5);
     }
   });
 
   proves("cold-ignore", async () => {
-    // Every lead that can go cold does one of the three, and each has its sign.
+    // Every lead that can go cold does one of the three, and the two that do more than go have their sign.
     const kinds = new Set(Object.values(noir.content.leads).map((l) => l.cold.cold));
     expect([...kinds].sort()).toEqual(["consequence", "sour", "vanish"]);
-    drawn(await cardOf(SORKIN, 7), "vanish", SNOWFLAKE);
+    expect(await cardOf(SORKIN, 7)).not.toContain("data-cold=");
     drawn(await cardOf(SAL, 7), "sour", LEMON);
     drawn(await cardOf(TAR, 7), "consequence", TRIANGLE);
   });
 
-  proves("snowflake", async () => {
-    drawn(await cardOf(SORKIN, 7), "vanish", SNOWFLAKE);
+  proves("just-gone", async () => {
+    expect(await cardOf(SORKIN, 7)).not.toContain("data-cold=");
     expect(after(SORKIN).lead).toBeUndefined();
     // Nothing else: the casebook is what it is with no such lead.
     expect(after(SORKIN).flags).toEqual(run({ at: "morning", day: 6 }, [open(MIDPOINT, 11)]).run.flags);

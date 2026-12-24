@@ -36,7 +36,8 @@ function star(n: number, r: number, cut: number, seed: number, long: number): Pa
 export function burst(g: G, c: Contact, clock: number): void {
   const t = clock - c.at;
   const on = t - c.hold;
-  const R = 34 + 78 * c.k;
+  // A star larger than this hid who was hit: what is heavier shows in the water it drives.
+  const R = 34 + 78 * Math.min(1, c.k) + 34 * Math.max(0, c.k - 1);
   g.save();
   g.translate(c.x, c.y);
   g.rotate(Math.atan2(c.dy, c.dx));
@@ -84,11 +85,77 @@ export function burst(g: G, c: Contact, clock: number): void {
   g.restore();
 }
 
+/**
+ * A blow that a guard stops: the water stands up before it like a wall, bowed at whoever struck, for as long as it holds its
+ * breath; what came runs off along it to both sides, and then rolls back the way it came.
+ */
+export function wall(g: G, c: Contact, clock: number): void {
+  const t = clock - c.at;
+  const on = t - c.hold;
+  const R = 46 + 40 * c.k;
+  g.save();
+  g.translate(c.x, c.y);
+  g.rotate(Math.atan2(c.dy, c.dx));
+  g.lineJoin = "round";
+  g.lineCap = "round";
+  // A piece of a ring whose middle lies behind the guard: `half` how far it goes to both sides.
+  const bow = (x: number, r: number, thick: number, half: number): Path2D => {
+    const path = new Path2D();
+    path.arc(x, 0, r, Math.PI - half, Math.PI + half);
+    path.ellipse(x + thick * 0.75, 0, Math.max(1, r - thick * 0.25), r, 0, Math.PI + half * 0.98, Math.PI - half * 0.98, true);
+    path.closePath();
+    return path;
+  };
+  const gone = clamp(on / 0.3);
+  if (gone < 1) {
+    const there = late(clamp(t / 0.05));
+    const thick = (20 + 16 * c.k) * lerp(0.4, 1, there) * (1 - gone);
+    const half = lerp(0.5, 1.12, there);
+    g.globalAlpha = 1 - gone ** 2;
+    const body = bow(R * 0.72, R, thick, half);
+    g.strokeStyle = C.ink;
+    g.lineWidth = 7 * (1 - 0.6 * gone);
+    g.stroke(body);
+    g.fillStyle = C.leaf;
+    g.fill(body);
+    g.fillStyle = "#fbffe9";
+    g.fill(bow(R * 0.72, R, thick * 0.42, half * 0.86));
+  }
+  // What came runs off along it.
+  const run = clamp(t / (c.hold + 0.16));
+  if (run < 1) for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const a = (0.24 + 0.34 * i + 0.95 * late(run)) * side;
+    const r = R * (1.12 + 0.1 * i);
+    const long = (0.3 - 0.06 * i) * (1 - run);
+    g.globalAlpha = 1 - run ** 2;
+    for (const [col, w] of [[C.ink, 8 - i], ["#fbffe9", 4.4 - i * 0.8]] as const) {
+      g.strokeStyle = col;
+      g.lineWidth = w;
+      g.beginPath();
+      g.arc(R * 0.72, 0, r, Math.PI + a, Math.PI + a + long * side, side < 0);
+      g.stroke();
+    }
+  }
+  // And rolls back.
+  if (on > 0) for (let i = 0; i < 2; i++) {
+    const v = clamp((on - i * 0.07) / (0.32 + 0.12 * c.k));
+    if (v <= 0 || v >= 1) continue;
+    const crest = bow(R * 0.72 - lerp(0, R * (0.6 + 0.6 * c.k), late(v)), R * lerp(1, 1.3, v), (9 + 9 * c.k) * (1 - v) * (1 - 0.3 * i), 0.94 - 0.14 * i);
+    g.globalAlpha = 0.9 * (1 - v ** 2);
+    g.strokeStyle = C.ink;
+    g.lineWidth = 3.6 * (1 - 0.6 * v);
+    g.stroke(crest);
+    g.fillStyle = i === 0 ? "#e9f9c9" : "#cfeccb";
+    g.fill(crest);
+  }
+  g.restore();
+}
+
 /** The mark a blow leaves, sore: two rows of teeth that face each other, a row of round suckers, or one long weal. Round (0, 0), the way of the blow to the right. */
 export function markOf(by: Strikes, r: number, k: number): readonly Dot[] {
   const n = Math.round(3 + 3 * k);
   const at = (i: number): number => (i / (n - 1)) * 2 - 1;
-  return ([[LOSS, 1.75], [DOOM, 1]] as const).flatMap(([col, wide]): Dot[] => {
+  return ([[LOSS, 1.6], [DOOM, 1]] as const).flatMap(([col, wide]): Dot[] => {
     if (by === "sweeps") return [{ x: 0, y: 0, rx: r * 0.13 * wide, ry: r * 1.35, rot: 0.3, col }];
     if (by === "throws") return Array.from({ length: n }, (_, i) => {
       const d = r * (0.24 - 0.09 * at(i)) * (wide > 1 ? 1.3 : 0.62);
@@ -96,7 +163,8 @@ export function markOf(by: Strikes, r: number, k: number): readonly Dot[] {
     });
     return [-1, 1].flatMap((side) => Array.from({ length: n }, (_, i) => {
       const [u, d] = [at(i), r * 0.17 * wide];
-      return { x: u * r, y: side * r * (0.72 - 0.34 * u * u), rx: d * 0.8, ry: d * 1.5, rot: side * u * 0.5, col };
+      // Cuts, as teeth leave them: round, they were more suckers on her.
+      return { x: u * r, y: side * r * (0.72 - 0.34 * u * u), rx: d * 0.45, ry: d * 1.8, rot: side * u * 0.5, col };
     }));
   });
 }
@@ -136,5 +204,5 @@ export function paintLimb(g: G, s: Scene): void {
 
 /** Everything of the blows that goes over the animals. */
 export function paintBlows(g: G, s: Scene): void {
-  for (const c of s.blows.contacts) burst(g, c, s.clock);
+  for (const c of s.blows.contacts) (c.held === true ? wall : burst)(g, c, s.clock);
 }

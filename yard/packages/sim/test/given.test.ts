@@ -9,7 +9,9 @@ import { askedOf, fightOf, fightsFor, thingsOf } from "../src/given.ts";
 import { givenTable, unreadable, worthOf } from "../src/given-read.ts";
 import { RunRecord } from "../src/kit-record.ts";
 import type { KitFight, KitRow } from "../src/kit-row.ts";
+import { SCAFFOLD_PREFIX, game as mapGame } from "../../../games/stub-map/content/index.ts";
 import { actsGame } from "./acts-game.ts";
+import { onMap } from "./small-map.ts";
 
 const fought = (start: string, lost: number, foes: number, more: object = {}, won = true): KitRow =>
   ({ start, seed: start.charCodeAt(0), fights: [{ act: start.startsWith("x") ? 1 : 2, tier: "boss", hpIn: 50, hpOut: 50 - lost, won }], acts: { turns: [{ foes: { did: foes } }] }, ...more }) as unknown as KitRow;
@@ -125,6 +127,44 @@ describe("a fight of a run begun anew", () => {
     expect(at(1, { id: "cup", relics: ["a_cup"] }).run.relics).toEqual(["a_cup"]);
     const { state: its, gave } = fightOf(game, start, keys, { id: "it", fight: 1, is: fights[1]!, given: { id: "liver", relics: ["a_liver"] } });
     expect([its.run.maxHp, its.run.hp, gave]).toEqual([508, fights[1]!.hpIn + 8, 8]);
+  });
+});
+
+describe("another room at the stop a fight begins at", () => {
+  const start = onMap(mapGame, { "1a": ["fight", "2a"], "2a": ["fight", "end"] }, 41);
+  const go = legalActions(mapGame, start).find((l) => l.key.includes("1a"))!.key;
+  const [here, other] = Object.values(mapGame.content.cases).filter((c) => c.tier === "normal").map((c) => c.id);
+  const at = (room: string, state = start, keys: readonly string[] = [go]) =>
+    fightOf(mapGame, state, keys, { id: "it", fight: 0, is: { act: 1, day: start.run.day, case: here! }, given: { id: "room", room } }).state;
+
+  it("is met with the run's own health and deck, and leaves the run's own map as it was", () => {
+    const its = at(other!);
+    expect(its).toMatchObject({ run: { hp: 41, day: start.run.day }, screen: { enc: { caseId: other } } });
+    expect(Object.values(its.run.deck).map((c) => c.card)).toEqual(Object.values(start.run.deck).map((c) => c.card));
+    expect(start.run.map!.stops[0]!.case).toBe(here);
+  });
+
+  it("is refused where the build has none of that name", () => {
+    expect(() => at("nowhere")).toThrow("this build has no room nowhere");
+  });
+
+  it("is another boss at the act's end, whichever the run was dealt, and no ordinary room there", () => {
+    const own = Object.values(mapGame.content.cases).find((c) => c.tier === "boss")!;
+    const second = { ...own, id: `${own.id}_two` as typeof own.id };
+    const { content } = mapGame;
+    const two = { ...mapGame, content: { ...content, cases: { ...content.cases, [second.id]: second } } } as typeof mapGame;
+    const last = onMap(two, { "1a": ["fight", "end"] }, 41, ["1a"]);
+    const boss = legalActions(two, last).find((l) => l.key.includes("2a"))!.key;
+    const end = (room: string) => fightOf(two, last, [boss], { id: "it", fight: 0, is: { act: 1, day: last.run.day, case: own.id }, given: { id: "room", room } }).state;
+    expect(end(second.id)).toMatchObject({ run: { hp: 41 }, screen: { enc: { caseId: second.id, tier: "boss" } } });
+    expect(end(own.id)).toMatchObject({ screen: { enc: { caseId: own.id } } });
+    expect(() => end(other!)).toThrow("is no boss, and the fight there is the act's boss");
+    expect(() => at(own.id)).toThrow("is a boss, and the fight there is none");
+  });
+
+  it("comes with nothing else given", () => {
+    expect(thingsOf(`[{ "id": "a room", "room": "${SCAFFOLD_PREFIX}brawl" }]`)).toHaveLength(1);
+    expect(() => thingsOf(`[{ "id": "both", "room": "a", "relics": ["bell"] }]`)).toThrow("both: another room is met as the run came to it");
   });
 });
 

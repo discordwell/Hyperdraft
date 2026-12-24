@@ -55,6 +55,7 @@ export const BAR = {
   // On the bar it is a mark and its number (asked for so, 2026-12-23).
   day: (n: number, costs: number | null): { readonly title: string; readonly line: string } => ({ title: `Day ${n}`, line: costs === null ? "Each day one light of the city goes out." : CHART.dark(costs) }),
   her: { title: "Your parts", line: "Every part you have, and both ways it can get better." },
+  map: { title: "The map", line: "Every stop of this act, and the ways between them." },
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
   sound: { on: { title: "Sound is on", line: "Press to turn it off." }, off: { title: "Sound is off", line: "Press to turn it on." } },
   settings: { title: "Settings", line: "Speed, motion and sound." },
@@ -223,11 +224,13 @@ export const END = {
   aboard: "Still aboard", nobody: "Nobody", again: (hard: boolean): string => `Once more, ${hard ? "Hard" : "Regular"}`, fresh: (hard: boolean): string => `New run, ${hard ? "Hard" : "Regular"}`,
   bled: (n: number, wounds: number): string => `You bled ${n} on the last turn${wounds === 0 ? "" : wounds === 1 ? ", out of one wound" : `, out of ${wounds} wounds`}.`, title: "Title", /** `where` she was lost; null when she arrived. */ days: (n: number, where: string | null): string => `${n === 1 ? "day" : "days"}, ${where === null ? "to Viviston" : `as far as ${where}`}`,
 } as const;
-export const HER = { title: "Your parts", close: "Close", hint: "Right-click a part to see both ways it can grow.", deck: (n: number): string => `${n} parts` } as const;
+export const HER = { title: "Your parts", hint: "Right-click a part to see both ways it can grow.", deck: (n: number): string => `${n} parts` } as const;
 export const PAIR = { now: "Now", own: "Better, your way", metal: "Grown the metal's way", none: "It cannot be made better." } as const;
 export const FIGHT = { end: { title: "End the turn", line: "Then the ships do what they show." },
   /** From the turn on which each end of a turn puts a light out, the button says so, and what that costs (asked for so by the lead, 2026-12-22). */
   dims: { mark: "A light goes out", line: (last: boolean): string => `Then the ships do what they show, and a light of Viviston goes out. Each light left helps${last ? "" : " in the last fight"}.` },
+  /** One hand's act taken back by itself, as UNDO and a run told again name it. */
+  back: (hand: string): string => `${hand}: its act taken back`,
   // These titles were asked for so by the lead, 2026-12-22.
   take: { title: "Take what you hold", line: "What your hands hold comes along. The rest is lost." },
   in: { title: "Go in", line: "The last ship is broken." }, lost: { title: "This kills you", line: "Too little blood is left for the end of this turn. Hold a wound, or stop a blow." } } as const;

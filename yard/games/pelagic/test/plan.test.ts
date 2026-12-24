@@ -15,7 +15,7 @@ import { idOf } from "../mechanics/fall/data.ts";
 import { unknownPool } from "../mechanics/fall/gang.ts";
 import { marks } from "../skin/marks.ts";
 import { wikiData } from "../wiki/index.ts";
-import { own } from "../wiki/plan.ts";
+import { PLANNED, own } from "../wiki/plan.ts";
 
 const source: PlanSource = { game, foldsFrom: wikiData.foldsFrom!, wiki: { title: "Pelagic" }, art: { card: (id) => `card/${id}`, relic: (id) => `relic/${id}` } };
 const plan = corePlan(source, own);
@@ -52,7 +52,7 @@ describe("the plan of a run", () => {
 
   it("deals a run as the game does, though it looks the page's weights up once", () => {
     const { game: _quick, ...slow } = own.deal!;
-    const plain = coreDeal(source, { deal: slow });
+    const plain = coreDeal({ ...source, game: PLANNED }, { deal: slow });
     const route = usualRoute(plan);
     for (let run = 0; run < 40; run++) {
       const [a, b] = [rolls(run), rolls(run)];

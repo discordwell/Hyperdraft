@@ -2,6 +2,7 @@
 // through them, each to its end.
 
 import { describe, expect, it } from "vitest";
+import { mother } from "../content/parts/grown-common.ts";
 import * as GROWN from "../content/parts/grown.ts";
 import { keys } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
@@ -232,7 +233,7 @@ describe("Last Gasp", () => {
   });
   it("Deathbed Scene: every other hand at 1 counts as 10 as well, and lends a chain what stands on it", () => {
     expect(hull(night(board({ hand: ["lastGasp+own", "nip"], foes: [{}], on: { a0: "f1", a1: "f1" } })))).toBe(100 - 3 - 10);
-    expect(hull(night(board({ hand: ["mother:2", "lastGasp+own", "nip"], foes: [{}], on: { a0: "a2", a1: "f1", a2: "f1" } })))).toBe(100 - 3 - (10 + 2));
+    expect(hull(night(board({ hand: ["mother:2", "lastGasp+own", "nip"], foes: [{}], on: { a0: "a2", a1: "f1", a2: "f1" } })))).toBe(100 - 3 - (10 + mother.n["x"]! * 2));
     expect(hull(night(board({ hand: ["lastGasp+own", "nip"], foes: [{}], on: { a1: "f1" } })))).toBe(99);
   });
   it("Already Going beside a Deathbed Scene counts as 10, whichever of them came first", () => {
@@ -349,23 +350,26 @@ describe("Midwife", () => {
 });
 
 describe("Bad Blood", () => {
-  it("every foe loses what she bleeds, all wounds together", () => {
-    const s = night(board({ hand: ["badBlood"], foes: [{}, { hull: 9, acts: [shot(0, 5)] }], crates: 1, wounds: { 1: 5, 3: 4 }, on: { a0: "c0" } }));
-    expect([s.blood, s.foes.map((f) => f.hull), wound(s, 0)]).toEqual([61, [91], 0]);
+  it("every foe loses what closed that turn, all wounds and hands together, once", () => {
+    const s = night(board({ hand: ["badBlood", "palm:4", "palm:3"], foes: [{}, { hull: 7, acts: [shot(0, 5)] }], crates: 1, wounds: { 1: 5, 3: 9 }, on: { a0: "c0", a1: "w1", a2: "w3" } }));
+    expect([s.foes.map((f) => f.hull), wound(s, 1), wound(s, 3), wound(s, 0)]).toEqual([[93], 1, 6, 0]);
+    // What is more than the wound closes nothing, and nothing closed is nothing.
+    expect(hull(night(board({ hand: ["badBlood", "palm:9"], foes: [{}], crates: 1, wounds: { 1: 5 }, on: { a0: "c0", a1: "w1" } })))).toBe(95);
+    expect(hull(night(board({ hand: ["badBlood"], foes: [{}], crates: 1, wounds: { 1: 5 }, on: { a0: "c0" } })))).toBe(100);
   });
   it("only while it holds", () => {
-    expect(hull(night(board({ hand: ["badBlood"], foes: [{}], wounds: { 1: 5 } })))).toBe(100);
+    expect(hull(night(board({ hand: ["badBlood", "palm:4"], foes: [{}], wounds: { 1: 5 }, on: { a1: "w1" } })))).toBe(100);
   });
   it("Blood Brothers: what a foe bleeds she has", () => {
     const s = night(since(board({ hand: ["badBlood+own"], foes: [{}], crates: 1, blood: 50, on: { a0: "c0" } }), { bleeds: 4 }));
     expect([s.blood, hull(s)]).toEqual([54, 96]);
   });
-  it("Ladies First: they lose it before she does, and with none left she bleeds nothing", () => {
-    const at = (card: string) => night(board({ hand: [card], foes: [{ hull: 5 }], crates: 1, blood: 5, wounds: { 1: 5 }, on: { a0: "c0" } }));
-    expect([at("badBlood+metal").over, at("badBlood+metal").blood]).toEqual(["won", 5]);
-    expect([at("badBlood").over, at("badBlood").blood]).toEqual(["won", 1]);
-    const lives = night(board({ hand: ["badBlood+metal"], foes: [{}], crates: 1, wounds: { 1: 5 }, on: { a0: "c0" } }));
-    expect([lives.blood, hull(lives)]).toEqual([65, 95]);
+  it("Ladies First: with none left she bleeds nothing", () => {
+    const at = (card: string, foe = 4) => night(board({ hand: [card, "palm:4"], foes: [{ hull: foe }], crates: 1, blood: 9, wounds: { 1: 9 }, on: { a0: "c0", a1: "w1" } }));
+    expect([at("badBlood+metal").over, at("badBlood+metal").blood]).toEqual(["won", 9]);
+    expect([at("badBlood").over, at("badBlood").blood]).toEqual(["won", 4]);
+    const lives = at("badBlood+metal", 100);
+    expect([lives.blood, hull(lives)]).toEqual([4, 96]);
   });
 });
 

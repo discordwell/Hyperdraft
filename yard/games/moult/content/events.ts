@@ -14,7 +14,7 @@ export const EVENTS: readonly EventDef[] = [
   // Pismires do this: whatever smells dead goes on the heap, alive or not, and goes back there until it smells right.
   {
     id: "heap", act: 1, name: "The Heap", leave: "Get off and run",
-    says: "Pismires carry their dead to a heap, and they know the dead by the smell. You trod in something. They have put you back twice.",
+    says: "Pismires carry their dead to this heap, and go by the smell. You trod in something that smells dead, and they keep putting you back on it.",
     choices: [
       { label: "Lie there till dark", pays: [{ wears: 6, lasts: 2 }], gets: [{ health: 18 }] },
       { label: "Search the heap", pays: [{ health: 7 }], gets: [{ gold: 13 }] },
@@ -32,7 +32,7 @@ export const EVENTS: readonly EventDef[] = [
   // Crab's eyes were a stomach powder: the two stones a crayfish lays up inside itself before it moults, ground.
   {
     id: "stones", act: 1, name: "Good for the Stomach", leave: "Walk on",
-    says: "A man sells crayfish stones for the stomach, whole or ground. You carry two of the same, and he buys as well.",
+    says: "A man sells crab’s eyes, the chalk stones out of a crayfish, as a cure for the stomach. You have a pair, and he buys them too.",
     choices: [
       { label: "Sell him your own", pays: [{ card: "eyes" }], gets: [{ gold: 9 }] },
       { label: "Eat a spoonful", pays: [{ gold: 7 }], gets: [{ most: 6 }] },
@@ -70,7 +70,7 @@ export const EVENTS: readonly EventDef[] = [
   // Snails and woodlice rasp chalk for the lime in it: it is what a shell is made of.
   {
     id: "lick", act: 1, name: "The Lick", leave: "Go round",
-    says: "A bank of wet chalk, hollowed by tongues. Everything here comes for it: chalk is what shell is made of.",
+    says: "The beasts of the wood have licked this chalk bank hollow. Shell is made of chalk, yours as well.",
     choices: [
       { label: "Lick it", pays: [], gets: [{ wears: 2, lasts: "run" }] },
       { label: "Eat it by the handful", pays: [{ curse: "grit_in" }], gets: [{ wears: 5, lasts: "run" }] },
@@ -86,7 +86,7 @@ export const EVENTS: readonly EventDef[] = [
   },
   {
     id: "weight", act: 1, name: "A Pearl to Guess the Weight", leave: "Walk on",
-    says: "A pearl a guess at what the dead stag weighs, and whoever is right takes the box. You can tell by looking.",
+    says: "A dead stag lies by the road. A man takes a pearl for each guess at its weight, and whoever is right gets the whole box.",
     choices: [
       { label: "Guess right, and fight for the box", pays: [{ health: 6 }], gets: [{ gold: 12 }] },
       { label: "Buy the stag’s shell", pays: [{ gold: 15 }], gets: [{ stands: 15, lasts: 4 }] },
@@ -157,7 +157,7 @@ export const EVENTS: readonly EventDef[] = [
   },
   {
     id: "steps", act: 2, name: "Dame Gunnora Tull Will Speak", who: "loy", leave: "Walk on",
-    says: "“Keep your left up,” Dame Gunnora Tull tells six hundred people, from the steps. He is right about yours.",
+    says: "“Keep your left up,” Dame Gunnora Tull tells the crowd, from the steps. He is right about yours.",
     choices: [
       { label: "Practise it as he shows it", pays: [], gets: [{ better: 1 }] },
       { label: "Sell your signature round the corner", pays: [{ limb: 1, lasts: 2 }], gets: [{ gold: 16 }] },

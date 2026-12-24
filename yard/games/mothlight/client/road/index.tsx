@@ -14,6 +14,7 @@ import { Quiet } from "./place.tsx";
 import { LastPage as Ending } from "./ending.tsx";
 import { Shop as Market } from "./shop.tsx";
 import { lightSale } from "./sale.ts";
+import { lostStood } from "../water.ts";
 
 type Props = ViewProps<Shape>;
 export const obsOf = (props: Props): MothObs | null => props.model.shown ?? props.model.obs;
@@ -36,17 +37,17 @@ export function RoadPage(props: Props) {
   const off = (what: string) => model.legal.find(l => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
   if (off("rest") !== null || off("study") !== null) return <Cove box={box} act={o.run.act} rest={off("rest")} study={off("study")} bed={bedShown(model.legal, o.run, o.screen.restHeals)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
   if (o.run.map === undefined) return null;
-  return <Chart key={o.run.act} box={box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={stopsOpen(model.legal)} moving={moves(props)} note={model.rest === null ? moves(props) ? null : model.got : `+${model.rest.heal} health`} />;
+  return <Chart key={o.run.act} box={box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={stopsOpen(model.legal)} moving={moves(props)} note={model.rest === null ? moves(props) && o.run.map.at !== null ? null : model.got : `+${model.rest.heal} health`} />;
 }
 
-/** The chart held open over a fight or another page. */
+/** The chart held open over a fight or another page. A press on the open water puts it away; what says something under the pointer stays to be read. */
 export function ChartOver(props: Props) {
-  const o = obsOf(props);
+  const o = obsOf(props), close = () => props.send({ kind: "local", msg: { t: "chart", open: false } });
   if (o?.run.map === undefined) return null;
-  return <>
+  return <div onClick={e => e.target instanceof Element && e.target.closest('button, [role="img"]') === null && close()}>
     <Chart box={props.box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={{}} moving={false} />
-    <Quiet name="Back" control="chart-close" onClick={() => props.send({ kind: "local", msg: { t: "chart", open: false } })} style={{ position: "absolute", right: 236, top: 84 }} />
-  </>;
+    <Quiet name="Back" control="chart-close" onClick={close} style={{ position: "absolute", right: 14, top: 78 }} />
+  </div>;
 }
 
 export function Shop(props: Props) {
@@ -56,5 +57,5 @@ export function Shop(props: Props) {
 
 export function LastPage(props: Props) {
   const o = obsOf(props);
-  return o?.screen.view === "over" ? <Ending box={props.box} won={o.screen.result === "won"} run={o.run} road={o.road} send={props.send} /> : null;
+  return o?.screen.view === "over" ? <Ending box={props.box} stood={lostStood(props.model)} won={o.screen.result === "won"} run={o.run} road={o.road} send={props.send} /> : null;
 }

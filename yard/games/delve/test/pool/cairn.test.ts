@@ -92,9 +92,8 @@ describe("P-cairn: Landslide (synthesis 12.2 S23)", () => {
         return hits.length;
       });
       expect(counts).toEqual([1, 3, 6, 10]);
-      expect(cardText(game, def, tier)).toContain(`Hit every foe for ${2 * M(tier)}, once with one Cairn, ${counts[1]} times with two.`);
+      expect(cardText(game, def, tier)).toBe(`Hit every foe for ${2 * M(tier)} with one Cairn, ${counts[1]} times with two. The Cairns fall.`);
     }
-    expect(cardText(game, def, 1)).toContain("Throw down every Cairn.");
   });
 
   it("it grows with the Cairns, as Drive Home does (the routes measure reads it on the cairn road)", () => {
@@ -121,11 +120,11 @@ describe("P-cairn: the cairn road's cards", () => {
     // say what the count reads.
     const text = (key: KindKey): string => cardText(game, game.content.cards[kindId(key)]!, 1) ?? "";
     const said = {
-      waymark: /\bCairn\./.test(text("waymark")),
+      waymark: /^A Cairn and a light\./.test(text("waymark")),
       standing: /\bCairn\./.test(text("standing")),
       wedgecairn: /\bCairn\./.test(text("wedgecairn")),
       guide: /\bCairn\./.test(text("guide")),
-      heaped: /\bTwo Cairns\./.test(text("heaped")),
+      heaped: /\btwo Cairns\./.test(text("heaped")),
       foot: /\bCairn\./.test(text("foot")),
     };
     expect(said).toEqual({ waymark: true, standing: true, wedgecairn: true, guide: true, heaped: true, foot: true });
@@ -163,7 +162,7 @@ describe("P-cairn: the cairn road's cards", () => {
     const { f } = workOnce([lay(1, "wedgecairn", 0), lay(2, "drive", 1)], { foes: [{ hp: 999 }] });
     // Drive Home with one Cairn standing: 1 + rise(1) sizes of M.
     expect(total(f.calls, 2)).toBe(2 * M());
-    expect(cardText(game, game.content.cards[kindId("wedgecairn")]!, 1)).toBe(`Stays. Cairn. The front foe gains ${M()} Cracks.`);
+    expect(cardText(game, game.content.cards[kindId("wedgecairn")]!, 1)).toBe(`Give ${M()} Cracks each turn. Also a Cairn.`);
   });
 
   it("Guide Stone makes the card after it fire twice at every Work: Drive Home after it counts it and strikes twice", () => {
@@ -284,7 +283,7 @@ describe("P-cairn: Landslide in the engine and in the searching player's hands (
     const deck: KindKey[] = ["cairn", "cairn", "landslide", "drive", "pick", "brace", "brace", "chisel", "mattock", "wall"];
     const s = position("noon", deck, ["cairn", "cairn"], ["landslide", "drive", "pick", "brace"]);
     expect(searched(fixture, s)).toContain("landslide");
-  }, 60_000);
+  });
 });
 
 // A4 r2 integrator (2026-12-19; LN443, the band content.counts-explained): the Cairns' count said every Cairn lifts the

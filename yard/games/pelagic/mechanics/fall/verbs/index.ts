@@ -71,14 +71,14 @@ const dearestSpent = (c: Ctx): CardRef | null => {
 
 const count = (get: Fn): Name => ({ get, count: true });
 const now = (get: Fn): Name => ({ get });
-const turn = (k: keyof FallState["ledger"]["turn"]): Name => count((c) => c.s.ledger.turn[k]);
+const turn = (k: keyof FallState["ledger"]["turn"]): Name => count((c) => c.s.ledger.turn[k] ?? 0);
 const fight = (k: keyof FallState["ledger"]["fight"]): Name => count((c) => c.s.ledger.fight[k]);
 const word = (w: string): Name => now(() => w);
 
 export const NAMES: Readonly<Record<string, Name>> = {
   // Of this turn.
   joined: turn("joined"), sunk: turn("sunk"), sunkany: turn("sunkany"), lifted: turn("lifted"), tricks: turn("tricks"), cards: turn("cards"), drawn: turn("drawn"), laid: turn("laid"),
-  vented: turn("vented"), burned: turn("burned"), eaten: turn("eaten"), dropcount: turn("dropcount"), mydropped: turn("mydropped"), struckcount: turn("struckcount"), inkedturn: turn("inked"), hunterbled: turn("hunterbled"),
+  vented: turn("vented"), burned: turn("burned"), eaten: turn("eaten"), dropcount: turn("dropcount"), fell: turn("fell"), mydropped: turn("mydropped"), struckcount: turn("struckcount"), inkedturn: turn("inked"), hunterbled: turn("hunterbled"),
   inkedsources: count((c) => Object.keys(c.s.flags).filter((k) => k.startsWith(INKED) && kindOf(c.es, Number(k.slice(INKED.length))) === "source").length),
   // Of the last turn, and of the fight.
   lastjoined: count((c) => c.s.ledger.last.joined),
@@ -159,6 +159,12 @@ const sinkSources = (c: Ctx, k: unknown): number => {
 /** Lays these again, one after another, as far as each still lies in the spent pile. */
 const layAgain = (c: Ctx, uids: readonly number[]): void => {
   for (const uid of uids) if (lies(c.es, uid, c.s) === "spent") inTurn(c, () => void lay(c.es, c.s, uid, c.cause));
+};
+/** Lays the next source of her deck: its order is the shuffle's, so it is any of them, and most often one of the colour she has most of. */
+const layNext = (c: Ctx): void => {
+  const { window, unseen } = c.es.enc.piles;
+  const uid = [...window, ...unseen].find((u) => kindOf(c.es, u) === "source");
+  if (uid !== undefined) inTurn(c, () => void lay(c.es, c.s, uid, c.cause));
 };
 /** The spent follower she named, or the dearest there. */
 const spentAim = (c: Ctx, x: Any): number | null => {
@@ -593,6 +599,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   sinksources: v("n", 1, (c, n) => sinkSources(c, n)),
   relay: v("n", 0, (c, n) => layAgain(c, n === undefined ? (me(c)?.sank ?? []) : c.sank.splice(0, whole(n)))),
+  laynext: v("", 0, (c) => layNext(c)),
   // Two of a word: she takes `n` of her sources back (it says how many went), or (Whale Tooth) this follower keeps a share of its growth.
   carry: v("n share", 1, (c, n, share) => {
     if (isFollower(n)) {

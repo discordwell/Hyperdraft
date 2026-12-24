@@ -40,6 +40,7 @@ describe("Brace gives what the page says is coming", () => {
     for (const fight of ["a1_trapjaw", "a1_keds", "a1_sextons"]) {
       const state = begin(fight, "brace", [], []);
       if (state.screen.screen !== "encounter") throw new Error("no fight");
+      state.screen.enc.player.block = 0;
       Object.assign(state.screen.enc.mech!["moult"] as object, on);
       const { screen } = observe(game, state);
       if (screen.view !== "encounter") throw new Error("no fight");

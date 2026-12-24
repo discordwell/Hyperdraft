@@ -16,7 +16,7 @@ import { is } from "./family.ts";
 import type { Family, Slot } from "./family.ts";
 import { falls } from "./walls.ts";
 import type { ScaleWord } from "../scales.ts";
-import { WHO_WORDS } from "../who.ts";
+import { hitWords } from "../who.ts";
 
 /**
  * Landslide grows with the Cairns, the word scales.ts `SCALES.cairn` gives Drive Home. Written out and typed, since a
@@ -52,11 +52,10 @@ export const STONE_OPS: Family<"cairnfall"> = {
       }
     },
     words: (op, s) => {
-      const one = FED_WORDS.cairn[0];
       // Every count says it is times, as Drive Home's does (words.ts). Regression (a fresh player, 2026-12-22): "1 hit of 10
       // for one Cairn, 3 for two" read as 3 damage for two.
-      const times = COUNT_WORDS.map((w, i) => `${timesWord(rise(i + 1))} with ${w}${i === 0 ? ` ${one}` : ""}`);
-      return `throw down every ${one}. Hit ${WHO_WORDS[op.who]} for ${s.n(op.size)}, ${times.join(", ")}`;
+      // The hit first, as asked (2026-12-23), though the Cairns fall before it lands.
+      return `${hitWords(op.who, s.n(op.size))} with one ${FED_WORDS.cairn[0]}, ${timesWord(rise(2))} with two. The ${FED_WORDS.cairn[1]} fall`;
     },
     // A move never stands, so it yields nothing while standing; the search prices its hits, and the Cairns it throws
     // down, by the state the Work leaves (value.ts prices the Cairns standing).

@@ -13,12 +13,13 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFaceView } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
+import { Strike } from "../shared/ui/Sym.tsx";
 import { Card } from "../shared/ui/card/Card.tsx";
 import { aimedFace } from "../shared/ui/card/words.ts";
 import { paced } from "../shared/app/pace.ts";
 import { CARRIED, Carry, PARK_MS } from "./carry.ts";
 import type { DragBack, DragState } from "./drag.ts";
-import { BACK_MS, dragOf } from "./drag.ts";
+import { BACK_MS, dragOf, stopsHim } from "./drag.ts";
 import { handPlaces } from "./hand-places.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -44,6 +45,15 @@ function drawn(): { readonly panel: Rect | null; readonly rows: readonly Rect[] 
   return { panel: panel === null ? null : box(panel), rows: [...document.querySelectorAll("[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]")].map(box) };
 }
 
+/** The foot of a step's tile on the page, in design pixels; null outside a page. */
+function footOf(step: string): number | null {
+  const app = typeof document === "undefined" ? null : document.querySelector<HTMLElement>("[data-region=app]");
+  const tile = app?.querySelector(`[data-step-key="${step}"]`);
+  if (app == null || tile == null) return null;
+  const a = app.getBoundingClientRect();
+  return (tile.getBoundingClientRect().bottom - a.top) / (app.offsetWidth === 0 ? 1 : a.width / app.offsetWidth);
+}
+
 const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** A card springing back from where it was let go to its place in the hand or the clip. */
@@ -67,19 +77,21 @@ function Back(props: { readonly m: EncounterModel; readonly back: DragBack; read
 }
 
 /** The card in the air, or standing over its slot while it is aimed (carry.ts). */
-function Carried(props: { readonly m: EncounterModel; readonly d: DragState; readonly face: CardFaceView; readonly parked: Rect | null }) {
+function Carried(props: { readonly m: EncounterModel; readonly d: DragState; readonly face: CardFaceView; readonly parked: Rect | null; /** Over a step: the foot of its tile. The card hangs under it, so that he sees which one lights. */ readonly under: number | null }) {
   const store = useStore();
-  const { m, d, parked } = props;
+  const { m, d, parked, under } = props;
   const box = useRef<HTMLDivElement>(null);
   const size = m.layout.card;
   const carry = useRef<Carry | null>(null);
   if (carry.current === null) carry.current = new Carry({ x: d.x - d.grab.x, y: d.y - d.grab.y, k: d.k }, store.clock.now(), paced(CARRIED.ms));
   const k = parked === null ? CARRIED.k : parked.w / size.w;
   const to = parked === null ? { x: d.x - d.grab.x, y: d.y - d.grab.y, k } : { x: parked.x - d.grab.x * (1 - k), y: parked.y - d.grab.y * (1 - k), k };
-  const latest = useRef({ to, parked: parked !== null });
-  latest.current = { to, parked: parked !== null };
+  if (parked === null && under !== null) to.y = Math.max(to.y, under + 8 * m.layout.u - d.grab.y * (1 - k));
+  const off = parked !== null || under !== null;
+  const latest = useRef({ to, off });
+  latest.current = { to, off };
   const draw = () => {
-    const p = carry.current!.step(latest.current.to, latest.current.parked, store.clock.now(), paced(PARK_MS));
+    const p = carry.current!.step(latest.current.to, latest.current.off, store.clock.now(), paced(PARK_MS));
     dragOf(store).drawn = { r: { x: p.x + d.grab.x * (1 - p.k), y: p.y + d.grab.y * (1 - p.k), w: size.w * p.k, h: size.h * p.k }, rot: p.lean, k: p.k, grab: d.grab };
     if (box.current !== null) box.current.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${p.lean}deg) scale(${p.k})`;
   };
@@ -100,6 +112,19 @@ function Carried(props: { readonly m: EncounterModel; readonly d: DragState; rea
   );
 }
 
+/** Over a man whose move the card stops: said on his chest, as SPEND is beside the case, so that it is not taken for a play. A blow stops him in his slot alone, and there the slot lights, not he. */
+function StopLabel(props: { readonly m: EncounterModel; readonly uid: number }) {
+  const { m, uid } = props;
+  const i = m.pv.enemies.findIndex((e) => e.uid === uid);
+  const feet = m.layout.enemyFeet[i];
+  if (feet === undefined) return null;
+  return (
+    <span className="enc-zone-label" data-zone-label="answer" data-hot="true" style={{ position: "absolute", left: feet.x, top: feet.y - (m.layout.enemyDrawn[i] ?? m.layout.figureH) * 0.5, transform: "translate(-50%, -50%)", marginTop: 0, zIndex: "var(--z-preview)", whiteSpace: "nowrap" }}>
+      STOP
+    </span>
+  );
+}
+
 export function DragLayer(props: { readonly m: EncounterModel; readonly spendable: ReadonlySet<number>; readonly parked: Rect | null; readonly reduced: boolean }) {
   const store = useStore();
   const snap = useSnap();
@@ -113,11 +138,10 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
     return slot === undefined ? null : <Back m={m} back={back} home={back.from === "hand" ? slot : { ...slot, w: m.layout.card.w, h: m.layout.card.h }} reduced={props.reduced} />;
   }
   const l = m.layout;
-  const face = aimedFace(m.faceOf(d.uid), d.zone === "answer" ? null : d.target);
+  const face = aimedFace(m.faceOf(d.uid), stopsHim(d.zone) ? null : d.target);
   const options = m.playsOf(d.uid);
   const targeted = options.some((o) => o.target !== null);
   const canSpend = d.from === "hand" && props.spendable.has(d.uid);
-  const playLabel = options.length === 0 ? "CANNOT BE PLAYED NOW" : "PLAY";
   const page = drawn();
   const panel = page.panel ?? { x: l.band.x, y: l.band.y, w: l.band.h * 3, h: l.band.h };
   const frame = { x: panel.x - 4, y: panel.y - 4, w: panel.w + 8, h: panel.h + 8 };
@@ -128,9 +152,14 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
     <div data-region="drag" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "var(--z-flight)" }}>
       {!targeted && (
         <div className="enc-zone enc-zone-play" data-zone="play" data-hot={d.zone === "play" ? "true" : undefined} style={at({ x: l.stage.x + 8, y: l.stage.y + 8, w: l.stage.w - 16, h: l.stage.h - 16 })}>
-          <span className="enc-zone-label">{playLabel} ▲</span>
+          {!stopsHim(d.zone) && (
+            <span className="enc-zone-label" data-no-play={options.length === 0 ? "true" : undefined}>
+              PLAY ▲{options.length === 0 && <Strike />}
+            </span>
+          )}
         </div>
       )}
+      {stopsHim(d.zone) && !targeted && d.target !== null && <StopLabel m={m} uid={d.target} />}
       {canSpend && (
         <>
           <div className="enc-zone enc-zone-band" data-zone="spend" data-hot={d.zone === "spend" ? "true" : undefined} style={at(frame)} />
@@ -142,7 +171,7 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
           </div>
         </>
       )}
-      {face !== null && <Carried key={d.uid} m={m} d={d} face={face} parked={props.parked} />}
+      {face !== null && <Carried key={d.uid} m={m} d={d} face={face} parked={props.parked} under={d.step == null ? null : footOf(d.step)} />}
     </div>
   );
 }

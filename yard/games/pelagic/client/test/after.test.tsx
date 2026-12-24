@@ -280,9 +280,17 @@ describe("the numbers on the board before END TURN", () => {
         for (const x of o.joins) always.set(`ghost${x.id}:power`, String(x.plate.power)).set(`ghost${x.id}:toughness`, String(x.plate.toughness));
         // In its frenzy every strike that lands on her says its number.
         if (frenzy) for (const x of o.strikes) if (x.comes && x.reaches > 0) always.set(VALUE.reaches(x.ref), `−${x.reaches}`);
+        // A strike that the hunt makes smaller says what is left of it (board.ts `cut`).
+        const own = mechOf(engine.observe(at))!.fall.hunter?.own;
+        const hit = own?.count?.what === "hits" ? (own.count.each ?? Infinity) : Infinity;
+        const left = (n: number): number => Math.min(n, hit);
+        for (const [id, f] of Object.entries(a.followers)) {
+          const throws = (o.strikers[Number(id)]?.parts ?? []).reduce((n, x) => n + x.n, 0);
+          if (f.strike?.at === "h" && (hit < Infinity || own?.word === "wards" || own?.word === "curls") && throws > left(f.strike.n)) always.set(VALUE.strikes(Number(id)), String(left(f.strike.n)));
+        }
         const math = new Map(always);
         for (const [id, f] of Object.entries(a.followers)) {
-          if (f.strike !== null) math.set(VALUE.strikes(Number(id)), String(f.strike.n));
+          if (f.strike !== null) math.set(VALUE.strikes(Number(id)), String(f.strike.at === "h" ? left(f.strike.n) : f.strike.n));
           if (f.dies === null && f.takes > 0) math.set(VALUE.takes(Number(id)), `−${f.takes}`);
         }
         for (const [uid, f] of Object.entries(a.foes)) if (Number(uid) !== hunter && f.dies === null && f.loses > 0) math.set(VALUE.foeLoses(Number(uid)), `−${f.loses}`);

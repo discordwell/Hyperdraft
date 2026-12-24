@@ -1,11 +1,11 @@
 // The rules of Act 3's beasts, the King's court.
 
 import type { EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
-import { actionId, addBlock, applyStatus, changeStacks, dealHit, defOf, defeatEnemies, enemyByUid, healEnemy, loseBlock, loseHp, moveEnemy, pushEffect, showMove } from "../../../../packages/core/src/index.ts";
+import { actionId, addBlock, applyStatus, caseDef, changeStacks, dealHit, defOf, defeatEnemies, enemyByUid, enemyDef, healEnemy, loseBlock, loseHp, moveEnemy, pushEffect, showMove } from "../../../../packages/core/src/index.ts";
 import { MOULT } from "../kinds.ts";
 import { LUNGE } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PAST, PLAYER, SELF, STAYS_DRAWN, breaksBy, cardName, comeIn, isRest, nameOf, nextBlow, pick, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
+import { PAST, PLAYER, SELF, STAYS_DRAWN, breaksBy, cardName, comeIn, comesNext, isRest, mends, nameOf, nextBlow, notBelow, pick, plates, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
 
 /** On the hit that comes from the guards, for an order she broke. */
 export const GUARDS = "guards";
@@ -13,19 +13,23 @@ export const GUARDS = "guards";
 export const WITH_GUARDS = "_g";
 
 export type KingRule =
-  | { readonly is: "squirts" }
+  | { readonly is: "squirts"; /** The move with its tail up. */ readonly on: string }
   | { readonly is: "drinks"; readonly might: number }
-  /** The move it looks in. */
-  | { readonly is: "courses"; readonly on: string; readonly under: number }
+  /** The move it looks in, the Shell it does not see her under, and the least single hit that turns its head. */
+  | { readonly is: "courses"; readonly on: string; readonly under: number; readonly least: number }
   /** The move it stands shut in, the blow that comes after it, and the least single hit that shuts it. */
   | { readonly is: "doors"; readonly on: string; readonly then: string; readonly shell: number; readonly least: number }
   /** What each turn puts in, and how many it fires at once. */
   | { readonly is: "loads"; readonly on: string; readonly n: number; readonly full: number }
+  /** The move it is to fire in; its lunge is one too. */
+  | { readonly is: "lit"; readonly on: string; readonly n: number }
   | { readonly is: "barbers"; readonly heals: number }
+  /** The move in which it sews. */
+  | { readonly is: "sews"; readonly on: string }
   | { readonly is: "tastes" }
-  /** The health it wants her under as the fight starts, and what each turn adds. */
-  | { readonly is: "heads"; readonly under: number; readonly more: number }
-  | { readonly is: "begs"; readonly n: number; readonly more: number }
+  /** The move in which it cuts, and how deep. */
+  | { readonly is: "worst"; readonly on: string; readonly n: number }
+  | { readonly is: "begs"; readonly n: number; readonly more: number; /** The Shell it cannot leave alone. */ readonly deep: number }
   /** The knight and what he carries; what it does once it has only her. */
   /** `more`: what each turn puts on its blows. */
   | { readonly is: "minds"; readonly what: string; readonly every: number }
@@ -40,13 +44,21 @@ export type KingRule =
   /** Its next size, and the shell it leaves standing. */
   | { readonly is: "climbsOut"; readonly into: string | null; readonly leaves: string | null }
   | { readonly is: "empty" }
-  /** `but`: moves of its that are no blow. */
-  | { readonly is: "strikesFirst"; readonly but: readonly string[] }
+  | StrikesFirst
   | { readonly is: "suit"; readonly shell: number }
   | { readonly is: "levers"; readonly n: number; readonly grows: Readonly<Record<string, number>>; /** Its lever draws a blow back. */ readonly draws?: true };
 
-/** A Courser that looks and sees her with too little on, or did. */
-const seesYou = (a: At, r: { readonly on: string; readonly under: number }): boolean => a.mine.in || (shows(a.e) === r.on && a.es.enc.player.block < r.under);
+/**
+ * No hit takes it below a quarter before it has done something, and `deed` says what: any move of its but those that are no blow
+ * (`but`), or one of these (`till`), which may be another foe's (`by`). `last`: of several of its kind only the one that is left.
+ * `whom`: what it is called, where its signs stand on another's plate.
+ */
+type StrikesFirst = { readonly is: "strikesFirst"; readonly name?: string; readonly deed?: string; readonly whom?: string; readonly but?: readonly string[]; readonly till?: readonly string[]; readonly by?: string; readonly last?: true };
+
+/** A Courser that looks and sees her with too little on, as her turn stands now. */
+const sees = (a: At, r: { readonly on: string; readonly under: number }): boolean => shows(a.e) === r.on && !a.mine.flat && a.es.enc.player.block < r.under;
+/** It did, or will if she ends the turn now. What the foes' own blows take off her afterwards it does not see: the second of two said 54 for a run of 27. */
+const seesYou = (a: At, r: { readonly on: string; readonly under: number }): boolean => a.mine.in || (yourTurn(a.es) && sees(a, r));
 const others = (a: At, of: string): EnemyState[] => a.es.enc.enemies.filter((e) => e.uid !== a.e.uid && (e.enemy as string) === of);
 
 /** She breaks one, and it tears the other in two: once the turn is over it holds two whole ones again. */
@@ -54,7 +66,7 @@ function tears(a: At, of: string): void {
   const [left, two] = others(a, of);
   if (a.mine.in || left === undefined || two !== undefined || a.e.hp <= 0) return;
   say(a, "tears", 1, "Tears the other in two.");
-  healEnemy(a.es, left.uid, left.maxHp);
+  mends(a.es, left, left.maxHp, "pair");
   comeIn(a.es, of);
 }
 
@@ -65,6 +77,15 @@ function scratched(a: At): EnemyUid | null {
   const [first] = lice.map((e) => ({ uid: e.uid, n: a.blowOf(e) })).sort((x, y) => y.n - x.n);
   return first === undefined || a.mine.n > first.n ? null : first.uid;
 }
+
+/** Whom the Headsman cuts: the other foe that has lost the most health; null for her, where none has lost more than she has. */
+function worstHurt(a: At): EnemyUid | null {
+  if (a.mine.done) return a.mine.at;
+  const [first] = a.es.enc.enemies.filter((e) => e.uid !== a.e.uid).map((e) => ({ uid: e.uid, n: e.maxHp - e.hp })).sort((x, y) => y.n - x.n);
+  return first === undefined || first.n <= a.es.run.maxHp - a.es.run.hp ? null : first.uid;
+}
+
+const LOYS = "Loy has had a turn in it";
 
 const ORDERS = [
   { name: "Nobody strikes", by: "Play an attack" },
@@ -112,11 +133,38 @@ function fastens(a: At): void {
   if (yourTurn(a.es)) a.show();
 }
 
+/** It has done what it cannot fall before; or its turn for that is past, for she fed it or kept it back, and nothing holds it any longer. */
+function hasShown(a: At, r: StrikesFirst): boolean {
+  if (r.till === undefined) return hasStruck(a, r);
+  if (r.last === true && caseDef(a.es.game.content, a.es.enc.caseId).enemies.filter((e) => e.enemy === a.e.enemy).length < 2) return true;
+  const by = r.by === undefined ? a.e : a.es.enc.enemies.find((e) => (e.enemy as string) === r.by);
+  if (by === undefined) return true;
+  const { opener, then } = enemyDef(a.es.game.content, by.enemy).pattern, order: readonly string[] = [...opener, ...(then.kind === "cycle" ? then.order : [])], own = a.s.beasts.foes[by.uid];
+  // The leg may come down on the very one that waits for it.
+  return r.till.some((move) => (own?.made[move] ?? 0) > 0) || (r.by !== undefined && own?.moving === true && r.till.includes(shows(by) ?? "")) || by.cursor.taken - 1 > Math.max(...r.till.map((move) => order.indexOf(move)));
+}
+/** It is held at a quarter now. Of two of a kind the first to fall is not, nor the other if she had it lower before. */
+const isHeld = (a: At, r: StrikesFirst): boolean => !hasShown(a, r) && !(r.last === true && (others(a, a.e.enemy).length > 0 || a.e.hp < quarterOf(a.e)));
+
+/** The Vinegaroon's tail is up: it drips on her as the turn ends. 2026-12-23: turn 1 was hers to put on Shell in, for twice the Might on turn 2. */
+const threatens = (a: At, r: { readonly on: string }): boolean => shows(a.e) === r.on && !a.s.wet && a.e.hp > 0;
+
 /** It has made a move that is a blow, since it came or became what it is. */
-const hasStruck = (a: At, r: { readonly but: readonly string[] }): boolean => Object.keys(a.mine.made).some((move) => !r.but.includes(move));
+export const hasStruck = (a: At, r: { readonly but?: readonly string[] }): boolean => Object.keys(a.mine.made).some((move) => r.but?.includes(move) !== true);
+
+/** What it fires as it falls, statuses and all; 0 in a turn in which it is not to fire. */
+const shotOf = (a: At, r: { readonly on: string }): number => { const move = shows(a.e); return move === r.on || move === LUNGE ? a.hits(move).n : 0; };
+function goesOff(a: At, r: { readonly on: string; readonly n: number }): void {
+  const n = shotOf(a, r);
+  if (n === 0 || a.mine.done) return;
+  a.mine.done = true;
+  say(a, "goesOff", n, "Fires as it falls.");
+  // One that is off the board already has nothing of its own standing on it any more.
+  const here = enemyByUid(a.es, a.e.uid) !== null;
+  dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), PLAYER, r.n * (a.mine.n + 1) + (here ? 0 : a.e.statuses.grit), true);
+}
 
 /** What no hit takes it below, as a mark of its own. */
-const notBelow = (a: At, says: string) => ({ id: "keeps", name: "Not below", n: quarterOf(a.e), says }) as const;
 
 /** The shells the Dowager has left standing. */
 const empties = (a: At): readonly EnemyState[] => a.es.enc.enemies.filter((e) => (e.enemy as string).startsWith("dowager_empty"));
@@ -124,15 +172,20 @@ const empties = (a: At): readonly EnemyState[] => a.es.enc.enemies.filter((e) =>
 export const KING: Table<KingRule> = {
   // The first hit on it in a turn of hers, whatever makes it, till she ends the turn (done): not one that kills it, and not what lands once she can do no more about it.
   squirts: {
-    words: { name: "Sprays when hit", says: () => "Hit it, and the Shell you wear as your turn ends will not count double." },
+    words: { name: "Sprays when hit", says: () => "Hit it, or end your turn while its tail is up, and the Shell you wear then will not count double.", more: () => "A cast that stands in front of you takes nothing of what it sprays." },
     turn: (a) => void (a.mine.done = false),
-    closing: (a) => void (a.mine.done = true),
+    closing(a, r) {
+      a.mine.done = true;
+      if (!threatens(a, r)) return;
+      a.s.wet = true;
+      say(a, "squirts", 1, null);
+    },
     struck(a) {
       if (a.s.wet || a.mine.done || a.e.hp <= 0 || !yourTurn(a.es)) return;
       a.s.wet = true;
       say(a, "squirts", 1, null);
     },
-    marks: ({ s }) => [s.wet ? { id: "sprayed", name: "Has sprayed", says: "The Shell you wear as this turn ends will not count double." } : { id: "unhit", name: "Not hit yet", says: "The Shell you wear as this turn ends will count double." }],
+    marks: (a, r) => [threatens(a, r) ? { id: "tailUp", name: "Its tail is up", says: "The Shell you wear as this turn ends will not count double." } : a.s.wet ? { id: "sprayed", name: "Has sprayed", says: "The Shell you wear as this turn ends will not count double." } : { id: "unhit", name: "Not hit yet", says: "The Shell you wear as this turn ends will count double." }],
   },
   // in: she has hit it this turn.
   drinks: {
@@ -142,28 +195,36 @@ export const KING: Table<KingRule> = {
     sips: ({ mine }, r) => (mine.in ? 0 : r.might),
     marks: ({ mine }, r) => [mine.in ? { id: "dry", name: "Hit", says: "It takes none of the Might if you moult this turn." } : { id: "thirsty", name: "Not hit yet", says: `If you moult now, it takes ${r.might} of the Might.` }],
   },
-  // in: it saw her Soft.
+  // in: it saw her Soft; flat: a hit has turned its head this turn.
+  // 2026-12-23: 15 Shell was the one answer to its look, and it ended more runs than any other room of the act. A hard hit is the second.
   courses: {
-    words: { name: "Has to stop to see", says: (r) => `It stops to look. If you end that turn with less than ${r.under} Shell on, its next run does double.` },
+    words: { name: "Has to stop to see", says: (r) => `It stops to look: end that turn in less than ${r.under} Shell and its next run does double. One hit of ${r.least} or more turns its head.` },
+    turn: (a) => void (a.mine.flat = false),
+    blow(a, r, hit) {
+      if (hit.foe !== a.e.uid || hit.amount < r.least || a.mine.flat || shows(a.e) !== r.on || a.e.hp <= 0 || !yourTurn(a.es)) return;
+      a.mine.flat = true;
+      say(a, "looksAway", 1, "Looks away.");
+    },
     size: (a, r, move, n) => (move !== r.on && seesYou(a, r) ? 2 * n : n),
     dusk(a, r) {
-      if (shows(a.e) !== r.on || !seesYou(a, r)) return;
+      if (!sees(a, r)) return;
       a.mine.in = true;
       say(a, "seen", 1, "Has seen you.");
     },
     acted: (a, r, move) => void (move !== r.on && (a.mine.in = false)),
     marks(a, r) {
-      const next = a.order(1), { n, times } = a.hitsNext();
+      // It has seen her for one run: the run after that one is as it was. 26 stood there, three times, and 17 came (2026-12-23).
+      const next = a.order(1), runs = shows(a.e) !== null && shows(a.e) !== r.on, { each } = runs ? a.opens(a.e.enemy as string, next, { in: false }) : a.hitsNext();
       return [
         ...(seesYou(a, r) ? [{ id: "sees", name: "Sees you", says: "Its run does double." }] : []),
-        { id: "next", name: "Next turn", says: next === r.on ? "It stops to look." : `Runs you down ${n}, ${times} times.` },
+        next === r.on ? { id: "next", name: "Looks next turn", says: "It stops to look." } : comesNext("Runs you down", each),
       ];
     },
   },
   doors: {
-    words: { name: "Is the door", says: (r) => `One hit of ${r.least} or more while it is open and it shuts until its next move: ${r.shell} Shell, no blow, you cannot hit anybody behind it, and no hit takes it below a quarter.` },
+    words: { name: "Is the door", says: (r) => `While it is open, one hit of ${r.least} or more shuts it until its next move: ${r.shell} Shell and no blow.`, more: () => "You cannot hit anybody behind it, and no hit takes it below a quarter." },
     // It puts up again what she has knocked off it.
-    turn: (a, r) => void (shows(a.e) === r.on && addBlock(a.es, unit(a.e), r.shell - a.e.block)),
+    turn: (a, r) => void (shows(a.e) === r.on && plates(a.es, a.e, r.shell - a.e.block, r.is)),
     bars: (a, r) => shows(a.e) === r.on,
     // flat: it was open, and a hit has shut it.
     shutNow: (a) => a.mine.flat,
@@ -174,7 +235,7 @@ export const KING: Table<KingRule> = {
       a.mine.flat = true;
       showMove(a.es, a.e.uid, actionId(r.on));
       say(a, "shuts", r.shell, "Shuts.");
-      addBlock(a.es, unit(a.e), r.shell - a.e.block);
+      plates(a.es, a.e, r.shell - a.e.block, r.is);
     },
     acted(a) {
       // The blow it was kept from is still to come.
@@ -188,19 +249,45 @@ export const KING: Table<KingRule> = {
   },
   // n: turns it has loaded.
   loads: {
-    words: { name: "Loads", says: (r) => `It loads ${r.n} a turn. With ${r.n * r.full} in the claw, or when you moult, it fires all of it. Then it begins again.` },
+    words: { name: "Loads", says: (r) => `It loads ${r.n} a turn, and fires all of it with ${r.n * r.full} in the claw or when you moult.` },
     // It has loaded once before she came.
     from: () => 1,
     put: (a, r) => (a.mine.n >= r.full - 1 ? "fires" : r.on),
     size: (a, r, move, n) => (move === r.on ? n : r.n * (a.mine.n + 1)),
     acted: (a, r, move) => void (a.mine.n = move === r.on ? a.mine.n + 1 : 0),
-    marks: (a, r) => [{ id: "loaded", name: "In the claw", n: r.n * (a.mine.n + 1), says: "What it fires if you moult now." }, ...(shows(a.e) === r.on && a.mine.n + 1 === r.full - 1 ? nextBlow(a, "fires", { n: a.mine.n + 1 }) : [])],
+    // "What it fires if you moult now" had no number, and 20 was read off the rule where 40 came (2026-12-23).
+    marks: (a, r) => [((n) => ({ id: "loaded", name: "In the claw", n, says: shows(a.e) === r.on ? `Moult now and it fires ${n}.` : `It fires ${n} now.` }))(r.n * (a.mine.n + 1)), ...(shows(a.e) === r.on && a.mine.n + 1 === r.full - 1 ? nextBlow(a, "fires", { n: a.mine.n + 1 }) : [])],
     worth: (a, r) => -0.4 * r.n * a.mine.n,
+  },
+  // done: it has gone off. 2026-12-23: it was always dead on the turn its shot was to come, so nobody had to ask when to kill it.
+  lit: {
+    words: { name: "Fires, alive or dead", says: () => "In a turn in which it is to fire, killing it does not stop the shot: it comes as it falls." },
+    hurt: (a, r, hit) => { if (hit !== null && a.e.hp <= 0) goesOff(a, r); },
+    // What fells it without a hit.
+    fell: goesOff,
+    marks: (a, r) => ((n) => (n > 0 ? [{ id: "primed", name: "The match is lit", n, says: `Kill it now and it fires ${n} as it falls.` }] : []))(shotOf(a, r)),
   },
   barbers: {
     words: { name: "Trims you", says: (r) => `Each turn it takes a limb off you and you heal ${r.heals}. When you have none to spare, it uses the razor.` },
     live: true,
     put: (a) => (spare(a) ? null : "razor"),
+  },
+  // done: it has sewn her up, which it does once; in: she is still sewn. 2026-12-23: strong hands put on Shell on turn 1 and broke the room with one great moult on turn 2, before it had done anything.
+  sews: {
+    words: { name: "Sews you up", says: () => "The first time you end a turn in Shell it sews you up: your next moult costs you 1 health for each Might your Shell gives." },
+    live: true,
+    put: (a, r) => (a.mine.done || soft(a.es) ? null : r.on),
+    over: (a) => a.mine.done && !a.mine.in,
+    // As much as the moult is worth to her: 12 for any moult were nothing to a hand that gets 20 Might out of one and twice what it gives to one that gets 6.
+    tears: (a, _r, gives) => (a.mine.in ? gives : 0),
+    moulted(a, _r, gave) {
+      if (!a.mine.in) return;
+      a.mine.in = false;
+      say(a, "seam", gave, "The seam tears.");
+      if (gave > 0) dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), PLAYER, gave, false, [PAST]);
+    },
+    marks: (a) => (a.mine.in ? [{ id: "sewn", name: "Sewn shut", says: "Kill it and the thread comes loose." }] : []),
+    worth: (a) => (a.mine.in ? -5 : 0),
   },
   // in: it has had its card this turn.
   tastes: {
@@ -213,25 +300,24 @@ export const KING: Table<KingRule> = {
     turn: (a) => void (a.mine.in = false),
     marks: ({ mine }) => (mine.in ? [{ id: "fed", name: "Has had its taste", says: "Your cards work for the rest of this turn." }] : [{ id: "hungry", name: "Tastes the next card", says: "It will do nothing." }]),
   },
-  heads: {
-    words: { name: "Wants the head", says: (r) => `If its blow reaches your health and leaves you under ${r.under}, you are dead. That number rises by ${r.more} each turn.` },
-    marks: (a, r) => [{ id: "line", name: "Dead under", n: lineOf(a, r), says: `If its blow reaches your health and leaves you under ${lineOf(a, r)}, you are dead.` }],
-    landed(a, r, hit) {
-      if ((hit.lost ?? 0) <= 0 || a.es.run.hp <= 0 || a.es.run.hp >= lineOf(a, r)) return;
-      say(a, "head", 1, "Takes your head.");
-      loseHp(a.es, PLAYER, a.es.run.hp, { src: "enemy", enemy: a.e.uid });
-    },
-    worth: (a, r) => (a.es.run.hp < lineOf(a, r) + 12 ? -8 : 0),
-  },
-  // in: it is on her.
-  begs: {
-    words: { name: "Waits to be hit", says: (r) => `Hit it and leave it alive, moult, or end a turn alone with it, and it fastens on you: ${r.n} a turn, past Shell, and ${r.more} more each time. A moult does not take it off.` },
+  // done: it is settled whom it cuts, and that is `at`. 2026-12-23: nobody it met was ever near the health at which it took her head.
+  worst: {
+    words: { name: "Cuts the worst hurt", says: (r) => `When it sways, it cuts whoever has lost the most health, you or another foe: ${r.n}, past Shell.` },
     live: true,
-    put: (a) => (a.mine.in ? "sucks" : null),
+    put: (a, r, picked) => (picked !== r.on || worstHurt(a) === null ? null : "spares"),
+    turn: (a) => void Object.assign(a.mine, { done: false, at: null }),
+    dusk: (a) => void Object.assign(a.mine, { at: worstHurt(a), done: true }),
+    cuts: (a, r) => (shows(a.e) === r.on || shows(a.e) === "spares" ? { on: worstHurt(a) ?? "her", n: r.n } : null),
+  },
+  // in: it is on her. 2026-12-23: with it in the room turn 1 was for putting on, as much as would go; now the thickest shell is the one it wants.
+  begs: {
+    words: { name: "Fastens on you", says: (r) => `Moult, end a turn in ${r.deep} Shell, or hit it and leave it alive, and it fastens on you: ${r.n} a turn, past Shell, until it is dead.`, more: (r) => `It takes ${r.more} more each time. A moult does not take it off, and a cast that stands in front of you takes nothing of it.` },
+    live: true,
+    put: (a, r) => (a.mine.in || a.es.enc.player.block >= r.deep ? "sucks" : null),
+    dusk: (a, r) => { if (a.es.enc.player.block >= r.deep) fastens(a); },
     struck: (a) => fastens(a),
     moulted: (a) => fastens(a),
-    acted: (a) => { if (alone(a)) fastens(a); },
-    marks: (a) => (a.mine.in ? [{ id: "fast", name: "On you", says: "Kill it to be rid of it." }] : alone(a) ? [{ id: "fast", name: "Nobody else left", says: "It fastens on you as this turn ends." }] : []),
+    marks: (a, r) => (a.mine.in ? [{ id: "fast", name: "On you", says: "Kill it to be rid of it." }] : [{ id: "deep", name: "Likes a thick shell", n: r.deep, says: `End the turn in ${r.deep} Shell or more and it fastens on you.` }]),
     worth: (a, r) => (a.mine.in ? -2.5 * (r.n + r.more * (a.mine.made["sucks"] ?? 0)) : 0),
   },
 
@@ -239,7 +325,7 @@ export const KING: Table<KingRule> = {
   minds: {
     words: { name: "Minds the Sac", says: () => "Every second turn the Sac lives, Sir Aubrey strikes once more. Kill the Sac and Sir Aubrey gives up." },
     again: (a, r, _move, times) => times + moreOf(a, r),
-    marks: (a, r) => (moreOf(a, r) > 0 ? [{ id: "again", name: "Strikes more", n: moreOf(a, r), says: `Once more again on turn ${(moreOf(a, r) + 1) * r.every + 1}, if the Sac lives.` }] : []),
+    marks: (a, r) => (moreOf(a, r) > 0 ? [{ id: "again", name: "Strikes more", n: moreOf(a, r), says: `One more on turn ${(moreOf(a, r) + 1) * r.every + 1}, if the Sac lives.` }] : []),
     mourns(a, r, fallen) {
       if ((fallen.enemy as string) !== r.what) return;
       say(a, "sits", 1, "Puts the sword down.");
@@ -248,9 +334,9 @@ export const KING: Table<KingRule> = {
   },
   // in: it has grown into her.
   roots: {
-    words: { name: "Needs a body", says: (r) => `If Sir Aubrey dies first it grows into you: ${r.n} a turn, past Shell, and ${r.more} more each time. Shell you would gain goes on it, and you cannot moult. Kill it before turn ${r.ripe}, there or in you, and it bursts over you.` },
+    words: { name: "Needs a body", says: (r) => `If Sir Aubrey dies first it grows into you: ${r.n} a turn, past Shell, and no moult. Kill it before turn ${r.ripe} and it bursts over you.`, more: (r) => `Once it is in you it takes ${r.more} more each time, and Shell you would gain goes on it. It bursts over you wherever it is.` },
     live: true,
-    begins: (a, r) => addBlock(a.es, unit(a.e), r.shell),
+    begins: (a, r) => plates(a.es, a.e, r.shell, r.is),
     put: (a) => (a.mine.in ? "feeds" : null),
     roots: (a) => a.mine.in,
     mourns(a, r, fallen) {
@@ -276,7 +362,7 @@ export const KING: Table<KingRule> = {
   },
   // in: its hands are bare.
   pair: {
-    words: { name: "A Stinger in each fist", says: () => "While it holds a Stinger, your hits on it do half. Kill one, and as the turn ends it tears the other in half and has two again. Kill both in one turn and its hands are bare." },
+    words: { name: "A Stinger in each fist", says: () => "While it holds a Stinger, your hits on it do half. Kill both in one turn, or it tears the one left in half and has two again." },
     live: true,
     put: (a) => (a.mine.in ? "slaps" : null),
     takes: (a, r, n) => (others(a, r.of).length > 0 ? Math.ceil(n / 2) : n),
@@ -348,7 +434,7 @@ export const KING: Table<KingRule> = {
   // flat: it is stepping out.
   // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and broke two sizes in it. Each is held only till it has stepped out; it need not have struck.
   climbsOut: {
-    words: { name: "Climbs out", says: (r) => (r.into === null ? "There is no size after this one." : "Break it and it climbs out a size larger, Cracked 3. In the turn it climbs out, no hit takes it below a quarter. As the turn ends it eats what is left of the empty one: that much Shell, and it is no longer Cracked.") },
+    words: { name: "Climbs out", says: (r) => (r.into === null ? "There is no size after this one." : "Break it and it climbs out a size larger, Cracked 3. As the turn ends it eats the empty one for its Shell and is Cracked no more."), more: (r) => (r.into === null ? "" : "In the turn it climbs out, no hit takes it below a quarter. It gains as much Shell as is left of the empty one.") },
     put: (a) => (a.mine.flat ? "steps_out" : null),
     takes: (a, _r, n) => (isRest(a) ? 0 : n),
     floor: (a) => (a.mine.flat ? quarterOf(a.e) : null),
@@ -369,24 +455,29 @@ export const KING: Table<KingRule> = {
       a.e.cursor.taken = 0;
     },
   },
-  // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and Loy never struck. A deck that needs two turns for a shell of his never meets this.
+  // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and Loy never struck. And his middle shells broke to one card before
+  // he had had a turn in them: so she knows a turn before what each strikes with, and in the open she hurts it or dresses for that.
   strikesFirst: {
-    words: { name: "Strikes before it breaks", says: () => "Until Loy has struck from it, no hit takes it below a quarter." },
-    floor: (a, r) => (hasStruck(a, r) ? null : quarterOf(a.e)),
-    over: hasStruck,
-    marks: (a, r) => (hasStruck(a, r) ? [] : [notBelow(a, `That is ${quarterOf(a.e)}.`)]),
+    words: {
+      name: ({ name }) => name ?? "Strikes before it breaks",
+      says: ({ deed = LOYS, whom = "it", last }) => `${last === true ? `Once the other is dead: until ${deed}` : `Until ${deed}`}, no hit takes ${whom} below a quarter.`,
+      more: ({ till, last }) => (till === undefined ? "" : `${last === true ? "Only where two of them come together, and only if you had it no lower before the other died. " : ""}If you keep it from that, it can fall as soon as that turn is over.`),
+    },
+    floor: (a, r) => (isHeld(a, r) ? quarterOf(a.e) : null),
+    over: hasShown,
+    marks: (a, r) => (isHeld(a, r) ? [notBelow(a, `That is ${quarterOf(a.e)}${r.deed === undefined ? `, until ${LOYS}` : ""}.${r.but === undefined ? "" : " The last shell coming down on you is not one."}`)] : []),
   },
   empty: { words: { name: "Empty", says: () => "There is nobody in it. While it stands you cannot reach what is behind it." }, bars: () => true },
   suit: {
     words: { name: "The suit", says: () => "While the suit has Shell, you cannot reach the lords inside it. Without, you can." },
-    begins: (a, r) => addBlock(a.es, unit(a.e), r.shell),
+    begins: (a, r) => plates(a.es, a.e, r.shell, r.is),
     takes: (a, _r, n) => Math.min(n, a.e.block),
     open: (a) => a.e.block > 0,
     bars: (a) => a.e.block > 0,
   },
   // in: they all pull; flat: it is on its knees.
   levers: {
-    words: { name: "Three levers", says: (r) => `If you moult, every lord pulls at once: ${r.n} each, in place of what it was doing. Next turn the suit is on its knees: no lord moves, and each is Cracked 2.${r.draws === true ? ` ${STAYS_DRAWN}` : ""}` },
+    words: { name: "Three levers", says: (r) => `Moult and every lord pulls at once, ${r.n} each. Next turn the suit is on its knees: no lord moves, and each is Cracked 2.`, more: (r) => `They pull in place of what they were doing.${r.draws === true ? ` ${STAYS_DRAWN}` : ""}` },
     live: true,
     // The claw that was lifted last turn comes down, whoever pulls and whoever kneels.
     put: (a) => (a.drew(1) ? null : a.mine.in ? "pulls" : a.mine.flat ? "kneels" : null),
@@ -412,18 +503,20 @@ export const KING: Table<KingRule> = {
 /** How many times more he strikes, for all the turns the Sac has lived. */
 const moreOf = (a: At, r: { readonly every: number }): number => Math.floor((a.es.enc.turn - 1) / r.every);
 const burstOf = (a: At, r: { readonly bursts: number; readonly ripe: number }): number => r.bursts * Math.max(0, r.ripe - a.es.enc.turn);
-/** The health under which the Headsman's blow kills her, this turn. */
-const lineOf = (a: At, r: { readonly under: number; readonly more: number }): number => r.under + r.more * (a.es.enc.turn - 1);
 const first = (a: At, of: string): EnemyState | null => others(a, of)[0] ?? null;
 
 export const KING_DEEDS = {
   loads: { says: (n) => `${n} in the claw`, now: (a, n) => n * (a.mine.n + 1) },
   trims: {
-    says: (n) => `takes a limb off you, and you heal ${n}`,
+    says: (n) => `takes a limb off you (you heal ${n})`,
     does(a, now) {
       say(a, "trims", 1, "Takes a limb.");
       pushEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }, { op: "heal", amount: now }], SELF, null);
     },
+  },
+  sews: {
+    says: () => "sews your back shut",
+    does(a) { Object.assign(a.mine, { in: true, done: true }); say(a, "sews", 1, "Sews your back shut."); },
   },
   mends: { says: (n) => `heals ${n}`, does(a, now) { healEnemy(a.es, a.e.uid, now); say(a, "mends", now, null); } },
   waves: {
@@ -440,7 +533,7 @@ export const KING_DEEDS = {
       if (now === 0) return say(a, "still", 0, null);
       say(a, "eatsShell", now, "Eats the empty one.");
       defeatEnemies(a.es, empties(a).map((e) => e.uid), "fled");
-      addBlock(a.es, unit(a.e), now);
+      plates(a.es, a.e, now, "climbsOut");
       changeStacks(a.es, unit(a.e), "exposed", -a.e.statuses.exposed);
     },
   },
@@ -453,6 +546,16 @@ export const KING_DEEDS = {
       const to = a.mine.at === null ? null : enemyByUid(a.es, a.mine.at);
       if (to === null) return say(a, "scrapes", 0, "It finds nobody.");
       say(a, "scrapes", now, `The leg comes down on the ${nameOf(a.es, to)}.`);
+      dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), unit(to), now, false);
+    },
+  },
+  cutsOther: {
+    says: (n) => `cuts the worst hurt: ${n}, past Shell`,
+    does(a, now) {
+      const to = a.mine.at === null ? null : enemyByUid(a.es, a.mine.at);
+      if (to === null) return say(a, "cutsOther", 0, "It finds nobody.");
+      // None it stands with wears any Shell.
+      say(a, "cutsOther", now, `The hatchet comes down on the ${nameOf(a.es, to)}.`);
       dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), unit(to), now, false);
     },
   },

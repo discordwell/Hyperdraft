@@ -11,7 +11,7 @@ import { STOP } from "../../content/keys.ts";
 import type { FallRun } from "../../mechanics/types.ts";
 import { FALL } from "../../mechanics/types.ts";
 import { fresh, runOf } from "../../test/helpers/run.ts";
-import type { Brought } from "../homing.tsx";
+import type { Brought } from "../brought.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 

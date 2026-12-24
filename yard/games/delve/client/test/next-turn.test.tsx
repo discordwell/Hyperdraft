@@ -10,7 +10,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { CaseId, EncounterView, GameState, RelicId } from "../../../../packages/core/src/index.ts";
+import type { CaseId, EncounterView, GameState, Observation, RelicId } from "../../../../packages/core/src/index.ts";
 import { legalActions, observe, step } from "../../../../packages/core/src/index.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -74,18 +74,18 @@ function nextTurnHp(s: GameState, payload: string): number | null {
 }
 
 /** The foes in the dark that act after the row's Work, as the page counts them. */
-const darkAfter = (s: GameState, turn: NonNullable<ReturnType<typeof turnOf>>): number => darkActing((observe(game, s).screen as EncounterView).enemies, turn.after);
+const darkAfter = (o: Observation, turn: NonNullable<ReturnType<typeof turnOf>>): number => darkActing((o.screen as EncounterView).enemies, turn.after);
 
 const RELICS = Object.keys(game.content.relics);
 /** Every fight of the three acts, in their order, each with its place in it (the keepsake a deck holds there goes by it). */
 const CASES = [1, 2, 3].flatMap((act) => Object.values(game.content.cases).filter((x) => x.act === act)).map((c, at) => ({ id: c.id as string, act: c.act, at }));
 
-/** Up to five turns of a fight with deck `d`, the longest row worked each turn: each turn's state and its rows. */
-function* turnsOf(s0: GameState): Generator<{ readonly s: GameState; readonly t: number; readonly rows: readonly string[] }> {
+/** Up to five turns of a fight with deck `d`, the longest row worked each turn: each turn's state, what is seen of it, and its rows. */
+function* turnsOf(s0: GameState): Generator<{ readonly s: GameState; readonly o: Observation; readonly t: number; readonly rows: readonly string[] }> {
   let s = s0;
   for (let t = 0; t < 5 && waits(s); t++) {
     const rows = rowsOf(s);
-    yield { s, t, rows };
+    yield { s, o: observe(game, s), t, rows };
     const r = step(game, s, { t: "endTurn", payload: rows[0] ?? "" });
     if (!r.ok) return;
     s = r.state;
@@ -103,23 +103,24 @@ describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
     let dark = 0;
     for (const d of DECKS.keys()) {
       const relic = RELICS[(at * DECKS.length + d) % RELICS.length]!;
-      for (const { s, t, rows } of turnsOf(fight(id, d, [relic], 300 + d)))
+      for (const { s, o, t, rows } of turnsOf(fight(id, d, [relic], 300 + d)))
         for (const payload of rows) {
-          const turn = turnOf(game, s, rowOf(payload) ?? []);
+          // "forecast": where each card may be put is not asked here, and is most of a turn's work.
+          const turn = turnOf(game, s, rowOf(payload) ?? [], "forecast", o);
           if (turn === null) continue;
           const real = nextTurnHp(s, payload);
           if (real === null) continue;
           const where = `deck ${d} ${relic} turn ${t + 1} row "${payload}"`;
           const h = turn.after.hero;
           met.held.add(relic);
-          if (darkAfter(s, turn) > 0) {
+          if (darkAfter(o, turn) > 0) {
             dark++;
             if (h.next < real) wrong.push(`${where}: a foe in the dark acts, and the tag's most (${h.next}) is below her health then (${real})`);
             continue;
           }
           shown++;
           if (h.block > 0 && h.struck > 0) met.pastGuard++;
-          if (h.next !== real) wrong.push(`${where}: the tag says ${h.next}, her next turn starts at ${real} (once the course fires ${h.hp}, past her Guard ${h.struck})`);
+          if (h.next !== real) wrong.push(`${where}: the tag says ${h.next}, her next turn starts at ${real} (once the cards activate ${h.hp}, past her Guard ${h.struck})`);
         }
     }
     met.fights++;
@@ -140,11 +141,11 @@ describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
     const oneShort = (): { readonly s: GameState; readonly row: readonly Laid[]; readonly real: number; readonly once: number } | null => {
       for (const { id } of CASES)
         for (const d of DECKS.keys())
-          for (const { s, rows } of turnsOf(fight(id, d, ["delve_sunstone"], 300 + d)))
+          for (const { s, o, rows } of turnsOf(fight(id, d, ["delve_sunstone"], 300 + d)))
             for (const payload of rows) {
               const row = rowOf(payload) ?? [];
-              const turn = turnOf(game, s, row);
-              if (turn === null || turn.after.hero.block === 0 || turn.after.hero.struck !== 1 || darkAfter(s, turn) > 0) continue;
+              const turn = turnOf(game, s, row, "forecast", o);
+              if (turn === null || turn.after.hero.block === 0 || turn.after.hero.struck !== 1 || darkAfter(o, turn) > 0) continue;
               const real = nextTurnHp(s, payload);
               if (real !== null) return { s, row, real, once: turn.after.hero.hp };
             }

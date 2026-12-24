@@ -57,7 +57,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Test[]>> = {
   "sunken-log": [[{ floor: ["big"], food: 5 }, (w) => w.end([["big", "e"]]), { floor: ["big 9/9"], food: 1 }]],
   "hollow-stone": [[{ floor: ["big"], food: 5 }, (w) => w.end([["big", "s"]]), { floor: ["big 7/7"], dealt: 7, food: 3 }]],
   "crossed-spines": [[{ floor: ["big", "wee"], hand: ["swell", "swell", "swell"] }, (w) => w.cast("swell", { name: ["big"] }).cast("swell", { name: ["big"] }).cast("swell", { name: ["wee"] }), { dealt: 2 }]],
-  kettle: [[{ hand: ["boil"], food: 5 }, (w) => w.cast("boil").end(), { dealt: 6 + 9, food: 0 }]],
+  kettle: [[{ hand: ["boil", "scraps"], food: 5 }, (w) => w.cast("boil").cast("scraps").end(), { dealt: 6 + 6, food: 3 }]],
   "cracked-jar": [[{}, (w) => { w.s.mana.any = 3; w.end(); }, { food: 3 }]],
   pumice: [[{ hand: ["boil"], food: 2, kin: [S1] }, (w) => w.cast("boil"), { dealt: 6, kin: [`${S1} 2/1`] }]],
   "ash-tray": [[{ hand: ["hot-plume"], food: 7 }, (w) => w.cast("hot-plume").end(), { dealt: 21, food: 2 }]],

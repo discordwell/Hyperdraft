@@ -18,12 +18,12 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
-import { CLOSER } from "../closer.tsx";
+import { CLOSER } from "../closer-names.ts";
 import client from "../index.tsx";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
 import { offerOf, readHub } from "../shape.tsx";
 import { healedBefore, slice } from "../slice.tsx";
-import { route } from "../views.tsx";
+import { route } from "../laid.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
 

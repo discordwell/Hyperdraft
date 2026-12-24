@@ -10,13 +10,16 @@ import { assets, frameAt, render } from "./helpers.ts";
 describe("what each way of ending a case pays", () => {
   beforeAll(assets);
 
-  it("names a card thrown out of the deck beside the gold", () => {
+  it("shows a card thrown out of the deck beside the gold", () => {
     const { store, clock } = testStore();
     store.setSettings({ speed: "instant" });
     store.load(firstTurnSession(noir, "one_of_each"));
     clock.advance(400);
-    const said = render(store, frameAt(1728, 934)).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
-    expect(said).toMatch(/The living win [^T]*and a card thrown out/);
-    expect(said).not.toMatch(/The dead win [^T]*a card thrown out/);
+    const page = render(store, frameAt(1728, 934));
+    /** The row of the list that one way of ending it has, up to the next. */
+    const row = (way: string): string => page.split("data-pays=").find((r) => r.includes(`aria-label="${way}. Pays`)) ?? "";
+    expect(row("The living win")).toContain('data-sym="remove"');
+    expect(row("The dead win")).toContain('data-sym="coin"');
+    expect(row("The dead win")).not.toContain('data-sym="remove"');
   });
 });

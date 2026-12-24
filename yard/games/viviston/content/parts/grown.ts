@@ -374,18 +374,16 @@ export const midwife = part({
 
 export const badBlood = part({
   id: "badBlood", name: "Shared Vein", family: "grown", rarity: "rare", looks: "heart", grip: 3, places: 1, n: {},
-  // As much, not twice: at two hull for one blood a wound was left open to end a fight a turn sooner, and that cost eight blood a fight (asked for so, 2026-12-24).
-  text: "While it holds anything, every ship is hurt by as much as you bleed.",
-  job: "an open wound as the best weapon you have",
-  on: { bled: (c, a, _n, x) => { if (a.on !== null) for (const f of c.s.foes.slice()) c.hurt(f, x, a); } },
+  // By what closes, not by what bleeds: paid for bleeding, a wound was left open to end a fight a turn sooner (asked for so, 2026-12-24).
+  text: "While it holds anything, every ship is hurt by as much as your wounds close each turn.",
+  job: "makes a weapon of tending yourself",
+  on: { mended: (c, a, _n, x) => { if (a.on !== null) for (const f of c.s.foes.slice()) c.hurt(f, x, a); } },
   own: { name: "Return Flow", grip: 4, text: "When a ship bleeds, you get that much blood.", on: { anyHurt: (c, a, _n, f, x, by) => { if (a.on !== null && by === "bleeding") c.heal(took(f, x)); } } },
   metal: {
-    name: "Drains Them First", text: "The ships are hurt first. If no ship is left then, you bleed nothing.",
+    name: "Drains Them First", text: "If that breaks the last ship, you bleed nothing.",
     on: {
-      bled: () => {},
-      after: (c, a) => {
-        const x = a.on === null ? 0 : c.bleeding();
-        if (x <= 0) return;
+      mended: (c, a, _n, x) => {
+        if (a.on === null) return;
         for (const f of c.s.foes.slice()) c.hurt(f, x, a);
         if (c.s.foes.length === 0) c.win();
       },

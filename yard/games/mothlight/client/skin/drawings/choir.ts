@@ -147,6 +147,21 @@ const brother = (cloth: string, fold: string, metal: string, patch: string, sign
 const ebb = brother("#3b66c8", "#16255e", "#cfdcf4", "#e4f2ff", path("M126 122A13 13 0 1 0 128 146A10 10 0 1 1 126 122Z", "#eef6ff", 2));
 const flow = brother("#a8324a", "#4a1236", "#ffbd60", "#ffe2a0", path("M108 142A13 13 0 0 1 134 142Z", gold, 2) + line("M102 146Q112 142 121 146T140 146M121 124V116M108 129L102 122M134 129L140 122", gold, 4));
 
+/** Upright on the air, its wings straight out, singing with its head thrown back; it dives with them shut, beak first. */
+const choirGull: Drawing = (strike, hurt) => {
+  const down = "#fff4e2", shade = "#c4d2f4", high = "#9bbdff";
+  const wing = path("M112 104Q70 88 10 92L22 104L12 112L30 120L24 134L44 134L42 150L60 144L62 162L76 150L82 168L92 152L100 166L116 146Z", blue, 4) + repeat(6, i => line(`M${30 + i * 13} ${102 + i}L${22 + i * 14} ${114 + i * 8}`, "#141d55", 2))
+    + path("M112 106Q76 94 34 98L40 112L52 110L56 124L68 116L74 130L84 120L92 132L100 122L112 130Z", high, 3) + path("M114 108Q76 90 30 94Q44 106 58 104Q66 112 76 108Q84 116 94 110Q102 118 114 116Z", down, 3);
+  const spread = strike ? turned(-64, 108, 110, wing) + group("translate(256 0) scale(-1 1)", turned(-64, 108, 110, wing)) : pair(hurt ? turned(-24, 108, 110, wing) : wing);
+  const glory = repeat(12, i => turned(i * 30, 134, 56, path("M130 20L134 6L138 20Z", i % 2 ? gold : ivory, 1.5))) + `<circle cx="134" cy="56" r="34" fill="none" stroke="${ink}" stroke-width="8"/><circle cx="134" cy="56" r="34" fill="none" stroke="${gold}" stroke-width="4.5"/>`;
+  const head = path("M4 -10L-60 -8Q-74 -4 -80 6Q-52 2 -8 6Z", brass, 3.4) + turned(strike ? -8 : hurt ? -26 : -22, -6, 6, path("M0 4L-56 8Q-30 18 0 16Z", "#a15133", 3) + path("M-4 6L-38 9Q-20 13 -4 12Z", pink, 0)) + oval(10, 0, 25, down, 22, 4) + path("M28 -10Q52 -10 62 4Q46 2 34 4Q50 10 54 24Q36 16 26 12Z", blue, 3) + eye(0, -3, 9, light, hurt, -38) + line("M-14 -14Q2 -18 22 -14", gold, 5);
+  const figure = (strike ? "" : glory) + path("M106 164L98 208L112 202L116 226L128 214L140 226L144 202L158 208L150 164Z", blue, 4) + line("M116 176L114 200M128 176V212M140 176L142 200", "#141d55", 2.4) + spread
+    + path("M128 84Q154 90 154 124Q154 158 140 186L128 192L116 186Q102 158 102 124Q102 90 128 84Z", down, 4) + repeat(3, i => line(`M${116 - (i === 1 ? 2 : 0)} ${118 + i * 18}q6 9 12 0q6 9 12 0`, shade, 3))
+    + pair(path("M104 92L114 90Q116 128 118 172L104 172Q100 128 104 92Z", "#2a56b4", 3) + line("M105 178L107 172M111 178V172M117 178L116 172", gold, 3) + star(111, 158, 5)) + path("M106 92Q128 106 150 92L148 80H108Z", "#2a56b4", 3) + path("M121 118Q121 104 128 104Q135 104 135 118L138 122H118Z", brass, 2.6) + line("M122 190L134 206M134 190L122 206M122 206L118 212M122 206L125 213M134 206L131 213M134 206L138 212", gold, 4)
+    + group(strike ? "translate(128 64) rotate(48)" : hurt ? "translate(132 62) rotate(18)" : "translate(130 62) rotate(46)", head);
+  return strike ? group("translate(14 0)", turned(-72, 128, 128, figure)) : hurt ? group("translate(6 6)", figure) : figure;
+};
+
 const ABBOT = [[98, 40, 34], [128, 26, 46], [156, 14, 58], [186, 30, 44], [212, 50, 28]] as const;
 const abbot: Drawing = (strike, hurt) => {
   const skin = "#7fb3a4", dark = "#2f6a68", seam = "#ffe0a0";
@@ -162,6 +177,37 @@ const abbot: Drawing = (strike, hurt) => {
     + repeat(8, i => oval(82 + i * 6, 188 + 14 * Math.sin((i / 7) * Math.PI), 4, i === 4 ? gold : "#eef2ff", 4, 2)) + star(105, 216, 10, gold) + limb(strike ? "M96 176Q58 180 30 160" : "M96 176Q58 182 16 158", skin, 13);
 };
 
+/** A horseshoe crab whose hat is a churchyard, his spade by him and the passing-bell on his tail; he puts his whole back into a blow. */
+const sexton: Drawing = (strike, hurt) => {
+  const horn = "#a9653f", rim = "#e0b27a", dark = "#4a2622", limbs = "#8a6d8f", pale = "#d9b48c", stone = "#9fa9c4", cut = "#4b5578", earth = "#6b4433";
+  const grave = (x: number, y: number, wide: number, high: number, lean: number) => turned(lean, x, y, path(`M${x - wide} ${y}V${y - high + wide}Q${x - wide} ${y - high} ${x} ${y - high}Q${x + wide} ${y - high} ${x + wide} ${y - high + wide}V${y}Z`, stone, 4) + path(`M${x - wide * 0.55} ${y - high * 0.62}q${wide * 0.3} -7 ${wide * 0.55} 2q${wide * 0.25} -9 ${wide * 0.55} -2q-${wide * 0.2} 8 -${wide * 0.55} 6q-${wide * 0.35} 2 -${wide * 0.55} -6Z`, cut, 0) + line(`M${x - wide * 0.5} ${y - high * 0.36}h${wide}M${x - wide * 0.3} ${y - high * 0.22}h${wide * 0.6}`, cut, 3));
+  const tail = path("M206 158Q236 150 240 112Q242 82 222 78Q206 78 206 92L212 94Q214 86 222 88Q232 92 228 114Q222 138 196 146Z", horn, 4) + turned(strike ? 30 : hurt ? -34 : 0, 209, 92, path("M196 122Q202 118 202 104Q203 95 209 95Q215 95 216 104Q216 118 222 122Z", gold, 3) + oval(209, 126, 4, brass, 4, 2) + line("M202 116H216", "#a8632f", 3));
+  const legs = repeat(3, (i) => limb(hurt ? `M${150 + i * 24} 168Q${166 + i * 26} 178 ${160 + i * 30} 242` : `M${146 + i * 24} 164Q${168 + i * 26} 170 ${160 + i * 28} 240`, limbs, 11) + path(`M${152 + i * 28} 238l-8 10h18l4 -10Z`, pale, 2.5));
+  const face = path("M70 156Q66 190 84 206Q108 216 128 202Q142 184 138 156Z", limbs, 4) + repeat(4, (i) => path(`M${78 + i * 14} 200q-6 14 2 24q4 -2 10 -22Z`, pale, 2.5)) + eye(88, 176, 11, light, hurt, 20) + eye(118, 178, 11, light, hurt, -14) + (hurt ? "" : path("M74 168L100 176V164H74ZM106 178L132 168V164H106Z", dark, 0));
+  const hat = path("M40 154Q58 98 138 92Q214 96 232 150Q212 170 136 170Q62 172 40 154Z", horn, 4) + line("M42 155Q62 170 136 169Q210 168 231 151", rim, 5) + path("M84 122Q92 96 138 90Q186 92 198 118Q188 122 178 114Q168 124 156 116Q142 128 128 116Q112 128 104 116Q96 124 84 122Z", earth, 3)
+    + grave(126, 98, 18, 52, -6) + grave(172, 102, 12, 32, 12) + repeat(5, (i) => limb(`M${[94, 104, 148, 156, 188][i]} ${[108, 102, 96, 98, 110][i]}q${i % 2 ? 4 : -4} -10 ${i % 2 ? 1 : -2} -${16 + (i % 3) * 5}`, i % 2 ? weed : "#2f7d63", 4)) + repeat(4, (i) => limb(`M${[62, 74, 186, 206][i]} ${[164, 167, 167, 163][i]}q-4 ${10 + i * 3} 1 ${16 + (i % 3) * 7}`, weed, 5)) + repeat(4, (i) => oval([70, 88, 178, 206][i]!, [144, 152, 152, 146][i]!, 4, ivory, 3, 2));
+  const spade = (x: number, y: number, lean: number) => turned(lean, x, y, limb(`M${x} ${y + 62}V${y - 70}`, "#b98552", 6) + limb(`M${x - 11} ${y - 72}H${x + 11}`, "#b98552", 6) + path(`M${x - 17} ${y + 54}Q${x} ${y + 60} ${x + 17} ${y + 54}V${y + 82}Q${x + 12} ${y + 102} ${x} ${y + 106}Q${x - 12} ${y + 102} ${x - 17} ${y + 82}Z`, "#cfdcf4", 4) + path(`M${x - 13} ${y + 86}Q${x} ${y + 78} ${x + 13} ${y + 86}Q${x + 8} ${y + 98} ${x} ${y + 101}Q${x - 9} ${y + 98} ${x - 13} ${y + 86}Z`, earth, 0));
+  const near = strike ? limb("M108 188Q84 196 62 176", limbs, 13) + spade(56, 172, 62) + oval(58, 174, 9, pale, 8, 3) : hurt ? limb("M112 190Q92 214 70 200", limbs, 13) + spade(66, 172, -26) + oval(66, 198, 9, pale, 8, 3) : limb("M106 190Q78 206 52 178", limbs, 13) + spade(46, 142, 0) + oval(47, 176, 9, pale, 8, 3);
+  return group("translate(5 -15)", tail) + legs + face + (hurt ? group("translate(4 14) rotate(4 136 160)", hat) : strike ? group("translate(-4 -4) rotate(-6 136 160)", hat) : hat) + near;
+};
+
+/** A pillar of wax with an old man's face in it, its hours marked with pins; bowed over its flame to strike. */
+const candle: Drawing = (strike, hurt) => {
+  const wax = "#f0d59a", worn = "#c9a66f", low = "#8f86a6", cord = "#a8324a";
+  const drop = (x: number, y: number, long: number, wide = 8) => path(`M${x - wide * 0.7} ${y}C${x - wide * 0.3} ${y + long * 0.4} ${x - wide * 0.8} ${y + long * 0.8} ${x - wide * 0.7} ${y + long}a${wide * 0.7} ${wide * 0.8} 0 0 0 ${wide * 1.4} 0C${x + wide * 0.8} ${y + long * 0.8} ${x + wide * 0.3} ${y + long * 0.4} ${x + wide * 0.7} ${y}`, wax, 2.6);
+  const burning = strike ? path("M126 34Q104 34 84 20Q58 6 22 10Q46 20 58 34Q42 30 30 34Q62 58 98 52Q118 48 126 34Z", "#ff9a3c", 3) + path("M120 36Q92 38 64 24Q78 42 100 44Q114 44 120 36Z", "#fff0bd", 0)
+    : hurt ? path("M130 36Q150 34 164 16Q168 34 152 44Q138 50 130 36Z", "#ff9a3c", 3) : path("M128 40Q106 32 116 12Q124 2 122 -10Q146 8 144 26Q142 38 128 40Z", "#ff9a3c", 3) + path("M128 38Q116 32 124 18Q136 24 134 34Z", "#fff0bd", 0);
+  const top = path("M84 54Q86 42 128 42Q170 42 172 54L176 106Q174 128 128 130Q82 128 80 106Z", wax, 4) + oval(128, 53, 40, "#ffe9ae", 9, 3) + line("M128 52L132 40", ink, 5) + burning
+    + drop(86, 58, 62, 8) + drop(95, 60, 26, 6) + drop(170, 60, 44, 8) + drop(158, 60, 74, 6) + line("M96 70Q104 62 116 70M134 70Q146 62 154 70", worn, 5)
+    + eyes(122, 82, 19, 11, "#ffd98a", hurt, strike ? 24 : -10) + (strike || hurt ? "" : path("M88 76Q104 66 118 76L118 82Q104 74 88 82ZM126 76Q142 66 156 76L156 82Q142 74 126 82Z", wax, 2.4)) + path("M118 82Q114 98 112 102Q122 108 130 100Q126 94 126 82Z", worn, 2)
+    + (strike ? path("M100 112Q120 102 142 112Q140 134 121 134Q104 134 100 112Z", ink, 3) + path("M106 116Q122 110 136 116Q132 130 121 130Q110 130 106 116Z", "#ff8436", 0) + line("M112 110V132M121 108V134M130 110V132", wax, 4) : hurt ? line("M106 120Q121 110 138 120", ink, 6) : line("M106 116Q121 121 138 115", ink, 5))
+    + path("M121 104Q98 104 90 128Q104 118 121 114Q138 118 152 128Q146 104 121 104Z", wax, 3) + repeat(5, i => path(`M${98 + i * 10} ${124 + (i % 2) * 3}Q${102 + i * 10} ${150 + [6, 18, 26, 12, 4][i]!} ${103 + i * 10} ${152 + [6, 20, 30, 14, 4][i]!}Q${108 + i * 10} ${146 + (i % 2) * 6} ${108 + i * 10} ${126 - (i % 2) * 2}Z`, i % 2 ? worn : wax, 2.6));
+  return path("M92 246Q128 254 166 246L156 234H100Z", brass, 4) + path("M88 112L90 226H168L170 112Z", low, 4) + path("M92 112L94 222H138L140 112Z", worn, 0) + repeat(4, i => line(`M90 ${148 + i * 20}Q128 ${157 + i * 20} 168 ${148 + i * 20}`, cord, 5))
+    + repeat(4, i => line(`M88 ${148 + i * 20}H${i % 2 ? 72 : 64}`, gold, 4) + oval(i % 2 ? 72 : 63, 148 + i * 20, i % 2 ? 5 : 7, gold, i % 2 ? 5 : 7, 2.4)) + pair(path("M148 184q10 -14 16 -4q2 10 -14 12ZM150 194q12 0 9 9q-7 5 -11 -7Z", "#cfd8f3", 2), 148) + line("M148 182v20", ink, 3)
+    + path("M52 218Q84 206 128 208Q178 206 206 218Q196 240 128 242Q62 240 52 218Z", brass, 4) + path("M66 214Q90 200 128 204Q172 200 192 214L190 228Q184 238 178 224Q164 218 158 232Q150 244 144 226Q126 218 112 230Q104 242 98 226Q84 220 80 232Q72 238 68 224Z", wax, 3)
+    + turned(strike ? -16 : hurt ? 9 : 0, 128, 170, top);
+};
+
 export const choir: Readonly<Record<string, Drawing>> = {
-  wax: acolyte, leech, beadle, stone: gargoyle, effigy, chorister, window, pane, cantor: precentor, bell: greatBell, organ, pipe: pipeEel, organist, verger, ebb, flow, abbot,
+  "2_gull": choirGull, wax: acolyte, leech, beadle, stone: gargoyle, effigy, chorister, window, pane, cantor: precentor, bell: greatBell, organ, pipe: pipeEel, organist, verger, ebb, flow, abbot, candle, sexton,
 };

@@ -6,7 +6,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { painted } from "./art.ts";
 import { placeGoes, skyComes } from "./first/first.tsx";
-import { calm, under } from "./her-layer.tsx";
+import { calm, useSea } from "./her-layer.tsx";
 import { dealt } from "./shapes.ts";
 import { Wreckage } from "./wreckage.tsx";
 
@@ -27,7 +27,7 @@ function Far({ place, act }: { readonly place: Place; readonly act: number }): R
 
 /** The sky behind the page: `place` is the page's name. */
 export function Water({ place, act = 1 }: { readonly place: string; readonly act?: number }): ReactNode {
-  const { water } = under();
+  const { water } = useSea().under();
   const at: Place = (PLACES as readonly string[]).includes(place) ? (place as Place) : "open";
   const of = at === "title" ? "title" : `act${at === "arrived" || at === "dark" ? 3 : act}`;
   const url = painted(`sky/${of}`);

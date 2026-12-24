@@ -6,18 +6,21 @@
 // stage: a hand card's window is 62 px high.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
-import { TALL_STEPS } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { TALL_STEPS } from "../../../../packages/shell/src/ui/card/tall.ts";
 import type { Plan } from "../plan.ts";
 import { INK as I, RUN, tone } from "../skin.tsx";
 import { moveOf, type Move, type Stand } from "./acts.ts";
 import { Actor, TAIL, reachOf, type Running } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
 import { modelOf } from "./cast.ts";
+import { Scene, seen } from "./eye.ts";
 import { held, type Item } from "./held.ts";
 import { land } from "./land.ts";
 import type { MotionName } from "./motions.ts";
 import { solid, surface } from "./paint.ts";
 import { drawPieces, type View } from "./pieces.ts";
+import { STEP } from "./still-key.ts";
+import { TAKES, framed, type Take } from "./takes.ts";
 import { Model, Raster, noise } from "./voxels.ts";
 import { REST, headOf, wren, type Body } from "./wren.ts";
 
@@ -170,12 +173,12 @@ function setIn(w: number, h: number): { readonly tall: number; readonly up: numb
   return { tall, up: Math.round((h-tall)*UNDER) };
 }
 
-/** The picture of `card`, `w` by `h` cells, a part at each step, so that whoever draws it can stop between them (stills.ts). */
-export function* still(card: string, w: number, h: number): Generator<void, HTMLCanvasElement> {
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+/** What a picture is painted on: a canvas of the page's, or a worker's own (still-worker.ts). */
+export type Paper = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+/** Paints the picture of `card` over the whole of `ctx`, a part at each step, so that whoever draws it can stop between them (stills.ts). */
+export function* still(ctx: Paper, card: string): Generator<void, void> {
+  const { width: w, height: h } = ctx.canvas;
   ctx.imageSmoothingEnabled = false;
   const stamp: Stamp = (img, x, y, a, b, alpha = 1) => {
     ctx.globalAlpha = alpha;
@@ -184,11 +187,20 @@ export function* still(card: string, w: number, h: number): Generator<void, HTML
   const foe = BODY.exec(card)?.[1];
   if (foe !== undefined) {
     yield* lying(foe, w, h, stamp);
-    return canvas;
+    return;
+  }
+  if (card === "delve_rubble") {
+    yield* heaped(w, h, stamp);
+    return;
+  }
+  // A window narrower than a card's own, as a phone's block is: from farther back, so that what she holds stays in it.
+  const back = h > TALL*w+1 ? 1.4 : 1, own = TAKES[card];
+  if (own !== undefined) {
+    stamp(surface(yield* taken(own, jobOf(card), w, h, back)), 0, 0, w, h);
+    return;
   }
   const { high: near = 28, foot = 4, mid = 10 } = take(card, 1).shot;
-  // A window narrower than a card's own, as a phone's block is: from farther back, so that what she holds stays in it.
-  const high = near*(h > TALL*w+1 ? 1.4 : Math.max(1, h/w/SET)), k = h/high, s = take(card, k);
+  const high = near*(back > 1 ? back : Math.max(1, h/w/SET)), k = h/high, s = take(card, k);
   const x = Math.round(w/2-mid*k), floor = h-setIn(w, h).up+Math.round(foot*k), move = s.actor.played[0]!.move;
   const head = headOf(s.body, 0), lamp = s.job === "light" ? { x: x+(head.x+3)*k, y: floor-(head.y+(s.shot.big ?? 1)*6)*k } : null;
   yield;
@@ -225,7 +237,18 @@ export function* still(card: string, w: number, h: number): Generator<void, HTML
     const hit = headOf(s.body, move.length), px = hit.x*k, py = floor-(hit.y-hit.x*.25)*k, c = Math.max(1, Math.round(k*1.1));
     for (const [a, b] of [[-5,-5],[5,-5],[-5,5],[5,5],[0,-7],[7,0]] as const) on(solid(a === 0 || b === 0 ? I.lamp : I.gold), Math.round(px+a*k-c/2), Math.round(py+b*k-c/2), c, c);
   }
-  return canvas;
+}
+
+/** A picture with an eye of its own (takes.ts), on the ground of what the card is for. */
+function* taken(take: Take, job: Job, w: number, h: number, back: number): Generator<void, Raster> {
+  const { eye, light, bare = false, scene } = framed(take, w, h);
+  const s = new Scene(), [, , far, floor] = BEHIND[job];
+  // A low window's shot is set for the lowest that cuts it: a full hand's took the top off what the picture is about.
+  const cut = Math.min(STEP-1, h>>1), { tall, up } = h < SET*w ? { tall: h-cut, up: Math.round(cut*UNDER) } : setIn(w, h);
+  scene(s);
+  if (!bare) s.level(floor).ridge(far);
+  yield;
+  return yield* seen(s, { ...eye, high: eye.high*back }, { w, h, tall, under: up }, BEHIND[job], light);
 }
 
 /** The card of a foe she felled (content/bodies.ts), at any noise level. No act of hers tells it: it lies where it fell. */
@@ -238,6 +261,36 @@ function* lying(foe: string, w: number, h: number, stamp: Stamp): Generator<void
   yield;
   const { raster } = yield* modelOf(`enemy/${foe}`, "defeat").standing(false, Math.min(w*.84/one.w, tall*.7/one.h));
   stamp(surface(raster), Math.round((w-raster.w)/2), h-low-raster.h, raster.w, raster.h);
+}
+
+/** The Rubble: what came down, as it lies, and nobody at it, since she cannot lay it. */
+function* heaped(w: number, h: number, stamp: Stamp): Generator<void, void> {
+  const { tall, up } = setIn(w, h), low = up+Math.round(tall*.1);
+  stamp(surface(yield* ground("crack", w, h, low, null, I.gold)), 0, 0, w, h);
+  yield;
+  const one = heap().stand(false, 1).raster;
+  yield;
+  const { raster } = yield* heap().standing(false, Math.min(w*.94/one.w, tall*.86/one.h));
+  stamp(surface(raster), Math.round((w-raster.w)/2), h-low-raster.h+Math.round(tall*.06), raster.w, raster.h);
+}
+/** Broken stone in a heap: whole blocks under, turned as they fell, a split one on top and chips about its foot. */
+function heap(): Model {
+  const m = new Model();
+  const block = (ink: string, x: number, y: number, z: number, wide: number, high: number, turn: number, light = 0) => {
+    const a = turn*Math.PI/180, c = Math.cos(a), n = Math.sin(a);
+    m.turn({ o: [x, y, z], axes: [[c, n, 0], [-n, c, 0], [0, 0, 1]] }, () => m.add(ink, -wide/2, -high/2, -4, wide, high, 8, "rock", light));
+  };
+  block(I.slate, -15, 5, 6, 15, 9, 12, -2);
+  block(I.granite, 13, 5, 7, 16, 9, -10, -1);
+  block(I.stone, -1, 9, 7, 16, 10, 24);
+  block(I.stone, -20, 3.5, -3, 11, 7, -14);
+  block(I.slateLight, -7, 5, -3, 13, 9, 8);
+  block(I.slate, 7, 5, -3, 12, 9, -20);
+  block(I.slateLight, 19, 3.5, -3, 11, 7, 16, -1);
+  block(I.stone, 9, 13.5, 3, 11, 8, -32, 1);
+  block(I.slateLight, -5, 17, 3, 10, 7, 38, 1);
+  for (const [x, z, s, i] of [[-28, -6, 4, 0], [28, -5, 4, 1], [-13, -9, 3.4, 2], [2, -10, 4.4, 3], [14, -10, 3, 4]] as const) m.add(i%2 ? I.stone : I.slateLight, x-s/2, 0, z, s, s*.8, s, "rock", i%3-1);
+  return m;
 }
 
 /** Where a wall's near end is, from her place, and how far over the floor it stands, for its courses to be seen. */

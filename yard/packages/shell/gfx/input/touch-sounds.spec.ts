@@ -8,12 +8,14 @@ import { build } from "vite";
 
 const part = (name: string): string => join(import.meta.dirname, `../../src/${name}.ts`);
 
-/** A control and one shut; a hand of two cards, one that can go nowhere; and a table that takes the card that is up. */
+/** A control and one shut; a hand of two cards, one that can go nowhere, and each as it is raised over its row; and a table that takes the card that is up. */
 const HTML = `<!doctype html><style>button, [data-hand-card] { position: absolute; width: 90px; height: 60px; padding: 0 } [data-card-uid] { display: block; width: 100%; height: 100% }</style>
 <div id="root"><button data-control="deck" style="left: 20px; top: 20px"><span>Deck</span></button>
 <button data-action-key="endTurn" disabled style="left: 140px; top: 20px">End</button>
 <div data-hand-card="1" style="left: 20px; top: 300px"><button style="left: 0; top: 0"><span data-card-uid="1" data-card-zone="hand">One</span></button></div>
 <div data-hand-card="2" data-cant="true" style="left: 140px; top: 300px"><button aria-disabled="true" style="left: 0; top: 0"><span data-card-uid="2" data-card-zone="hand">Two</span></button></div>
+<div data-raised="1" style="position: absolute; left: 500px; top: 200px; width: 120px; height: 160px"><span data-card-uid="-1" data-card-zone="peek">One</span></div>
+<div data-raised="2" data-cant="true" aria-disabled="true" style="position: absolute; left: 640px; top: 200px; width: 120px; height: 160px"><span data-card-uid="-1" data-card-zone="peek">Two</span></div>
 <button data-action-key="play:1" style="left: 260px; top: 160px">Foe</button></div>`;
 
 let code = "";
@@ -93,6 +95,19 @@ test("a press on a control, on a shut one, and on a card that can go nowhere", a
   }
   await page.mouse.click(40, 40);
   expect(await heard()).toEqual(["down control deck", "press control deck"]);
+});
+
+// The picture of a card raised over the hand is drawn apart from it, and is that card all the same (ui/hand/Hand.tsx).
+test("a raised card is its card of the hand: come to once, and refused where that is", async ({ page }) => {
+  const heard = await open(page);
+  await page.mouse.move(60, 330);
+  expect(await heard()).toEqual(["over card 1 in hand"]);
+  await page.mouse.move(560, 280);
+  expect(await heard()).toEqual([]);
+  await page.mouse.move(700, 280);
+  expect(await heard()).toEqual([]);
+  await page.mouse.click(700, 280);
+  expect(await heard()).toEqual(["refused card 2 in hand"]);
 });
 
 // Asked by a game's lead, 2026-12-23: on a page that took a fifth of a second to draw a step, its sound came after it.

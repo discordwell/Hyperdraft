@@ -1,0 +1,35 @@
+// How far a figure of the 3D stage is drawn round the place it stands on, as a fight draws it: measured on the figure
+// itself, with no picture taken.
+
+import * as THREE from "three";
+import { inFight } from "../skin/theatre.tsx";
+
+/** What the 3D stage draws of a figure's height, and how far over its feet its middle is (packages/shell/src/cinema/stage.tsx `UNIT`, `MIDDLE`). */
+const UNIT = 0.92;
+const MIDDLE = 0.53;
+/** Held still, and through its sway and its breath. */
+const TIMES = [0, 0.7, 1.3, 1.9, 2.6, 3.3, 4] as const;
+
+/** In its own heights: left and right of its feet, and over them. */
+export type Drawn = { readonly left: number; readonly right: number; readonly up: number };
+const known = new Map<string, Drawn>();
+
+/** How far it is drawn at the most, standing as its art key says. */
+export function drawnOf(art: string): Drawn {
+  const was = known.get(art);
+  if (was !== undefined) return was;
+  const { root, animate } = inFight(art);
+  const built = { at: root.position.clone(), turn: root.quaternion.clone(), size: root.scale.clone() };
+  const all = new THREE.Box3();
+  for (const t of TIMES) {
+    root.position.copy(built.at);
+    root.quaternion.copy(built.turn);
+    root.scale.copy(built.size);
+    animate(t, 0, 0);
+    root.updateMatrixWorld(true);
+    all.union(new THREE.Box3().setFromObject(root, true));
+  }
+  const drawn = { left: -all.min.x * UNIT, right: all.max.x * UNIT, up: MIDDLE + all.max.y * UNIT };
+  known.set(art, drawn);
+  return drawn;
+}

@@ -64,7 +64,7 @@ export const lotRule: RoomRule = {
   observe: (es, s) => {
     if (lot(es) === undefined) return null;
     const { left } = floorOf(es, s);
-    return { wild: true, ...(left === 0 ? { short: "Nobody else is bidding" } : { left: { n: left, of: dataOf(es).bids } }) };
+    return { wild: true, ...(left === 0 ? { short: "Nobody else is bidding", sign: { off: true } } : { left: { n: left, of: dataOf(es).bids } }) };
   },
   narrate: (now) => {
     const n = (now as { readonly left?: { readonly n: number } } | null)?.left?.n;
