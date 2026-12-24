@@ -655,6 +655,8 @@ export function wordsPast(text: HTMLElement, sides: "all" | "across" = "all"): n
 
 /** What a face that puts its words first keeps blank over and under them together, in px. */
 const FOOT_AIR = 12;
+/** The lowest strip of a picture that such a face still shows, in px: in a lower one nothing can be told. */
+const PICTURE_LEAST = 26;
 /** The least the words of a face whose game keeps them larger (`textLeast`) go down to for the picture's sake, in px. */
 const PICTURE_WORDS = 12;
 
@@ -1129,7 +1131,6 @@ function ShellCard(props: CardProps) {
   // On a phone no step of the text is under 12 px nor of the title under 11 (`PHONE`).
   const under: readonly number[] = phone ? [] : TEXT_LAST;
   const sizeAt = (step: number): number => sizes[step] ?? under[step - sizes.length] ?? sizes[sizes.length - 1]!;
-  const windowLeast = f.art === null && f.glyph !== null ? GLYPH_WINDOW : 0;
   const labels = useSnap().shell.settings.labels;
   // With Names on a face of signs writes their names too, and keeps the shell's sizes. On a phone it keeps those too, but
   // what the game's words leave to the mark over its picture they leave to it there as well.
@@ -1143,6 +1144,7 @@ function ShellCard(props: CardProps) {
   const title = kept?.title ?? f.title;
   const textLeast = kept === null ? props.textLeast : Math.max(kept.words, props.textLeast ?? 0);
   const wordsFirst = props.wordsFirst === true || kept !== null;
+  const windowLeast = f.art === null && f.glyph !== null ? GLYPH_WINDOW : wordsFirst && f.art !== null ? PICTURE_LEAST : 0;
   const startPx = Math.max(textLeast ?? 0, f.text.length > 90 ? 11 : narrow ? 12 : 13);
   const start: Fit = { name: 0, text: one ? 0 : Math.max(0, sizes.indexOf(phone ? Math.max(startPx, PHONE.rules) : startPx)), art: 0, tall: 0, names: "under" };
   const words = title.trim().includes(" "), pluses = plusesOf(f);
