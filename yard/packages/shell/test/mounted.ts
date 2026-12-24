@@ -95,7 +95,7 @@ export async function mounted(node: ReactNode) {
   leave = () => act(async () => root.unmount());
   await act(async () => root.render(node));
   let under: Knot | null = null;
-  const fire = (type: string, target: Knot | null, relatedTarget: Knot | null) => act(async () => void (target !== null && body.hears.get(type)?.({ type, target, relatedTarget, bubbles: true, preventDefault() {}, stopPropagation() {} })));
+  const fire = (type: string, target: Knot | null, relatedTarget: Knot | null, how: object = {}) => act(async () => void (target !== null && body.hears.get(type)?.({ type, target, relatedTarget, bubbles: true, preventDefault() {}, stopPropagation() {}, ...how })));
   return {
     /** The mouse goes onto the first element with this attribute, or off the page where there is none. */
     point: async (attr: string, value = "") => {
@@ -106,10 +106,16 @@ export async function mounted(node: ReactNode) {
     },
     /** It clicks where it is. */
     click: () => fire("click", under, null),
+    /** A pointer goes down on the first element with this attribute, `how`: what the browser says of it. */
+    press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
+    /** The style each element with this attribute has now. */
+    styles: (attr: string) => body.all().filter((k) => k.attrs.has(attr)).map((k) => ({ ...k.style }) as Readonly<Record<string, unknown>>),
     /** The attributes of every element of a kind (`img`), as they stand now, a custom property of its style as `style --name`. */
     of: (name: string) => body.all().filter((k) => k.nodeName === name.toUpperCase()).map((k) => Object.fromEntries(k.attrs)),
     /** All it says, as it stands now. */
     says: () => body.textContent,
+    /** Draws this in its place, as React would on a page that has changed. */
+    draw: (next: ReactNode) => root.render(next),
     /** Runs `does` and lets the page take in what comes of it. */
     after: (does: () => unknown) => act(async () => void (await does())),
     /** Tells whoever listens on the page's window of `kind`, and lets the page take in what comes of it; how many heard it. */

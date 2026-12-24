@@ -1,6 +1,7 @@
 // Every sentence in the game. Verbs are said here once each; no other file holds a line a player reads. They speak to the player: you and your (decided by the lead, 2026-12-24).
 
 import { RULES } from "../fight/engine.ts";
+import { SPREAD } from "../rules/returns.ts";
 import type { RunWords } from "../rules/run-verbs.ts";
 import type { Begin, Came, Coming, Known, Meets, Use } from "../rules/types.ts";
 import { type Back, SIGNALS, type Signal as Tale } from "../story/signals.ts";
@@ -46,7 +47,7 @@ export const COMES_BACK = {
   line: (id: string): string => backs(id).line,
   /** The same before anybody knows which act it is. */
   any: (id: string): string => `${backs(id).who} will be ${COMES_BACK.there(id)}`,
-  there: (id: string): string => { const { when, at } = backs(id); return `${AT[at[0]]} ${when === "act" ? "in the next act" : `${many(when, "day")} later or a little more, or in the next act`}`; },
+  there: (id: string): string => { const { when, at } = backs(id); return `${AT[at[0]]} ${when === "act" ? "in the next act" : `${when} or ${when + SPREAD} days later, or in the next act`}`; },
 };
 const sentence = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** The same words in the middle of a sentence, without their full stop. */

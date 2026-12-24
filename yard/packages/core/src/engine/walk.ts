@@ -18,11 +18,11 @@ const quiet = createLog(false);
  */
 export function walkMove(es: EncSim, ctx: EffectCtx, effect: Effect): (part: number) => EncSim {
   if (effect.length < 2 || (ctx.source.src !== "enemy" && ctx.source.src !== "scene")) return () => es;
-  const copy = (from: EncSim): EncSim => encSim({ game: es.game, state: cloneState(from.state), log: quiet });
+  const copy = (from: EncSim): EncSim => encSim({ game: es.game, state: cloneState(from.state, es.game), log: quiet });
   const at: EncSim[] = [es];
   for (const op of effect.slice(0, -1)) {
     const next = copy(at[at.length - 1]!);
-    next.enc.tookFromYou ??= 0;
+    next.enc.turnState.tookFromYou ??= 0;
     runEffect(next, [op], ctx, null);
     at.push(next);
   }

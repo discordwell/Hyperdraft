@@ -15,6 +15,8 @@ export type HandSpot = Rect & {
   readonly inSight: number;
   /** How wide its card is, where the row's end has it stand narrower for now (row.ts `stays`). */
   readonly full?: number;
+  /** The narrowest it is drawn with its words (`HandLay.whole`), where it shows them: as others come, whole cards may stand as narrow as that beside the one a pointer rests on (row.ts `stays`). */
+  readonly whole?: number;
   /** How many degrees it leans in the row, for cards that stand in something (sand). It stands straight while it is pointed at, read, up or on its way. */
   readonly lean?: number;
   /** How large this card is raised, where that is its own (a game whose cards are raised each as large as its words need). Absent: as large as every card of the hand. */
@@ -46,7 +48,7 @@ export function layHand(n: number, room: number, lay: HandLay): readonly HandSpo
   if (n <= 0) return [];
   const row = (w: number, step: number, narrow: boolean): readonly HandSpot[] => {
     const x0 = Math.floor((room - (step * (n - 1) + w)) / 2);
-    return Array.from({ length: n }, (_, i) => ({ x: x0 + i * step, y: 0, w, h: lay.h, narrow, inSight: i < n - 1 ? Math.min(step, w) : w }));
+    return Array.from({ length: n }, (_, i) => ({ x: x0 + i * step, y: 0, w, h: lay.h, narrow, inSight: i < n - 1 ? Math.min(step, w) : w, ...(narrow ? {} : { whole: lay.whole }) }));
   };
   const gap = lay.gap ?? 10;
   const raised = Math.max(0, lay.raised ?? RAISED.w);

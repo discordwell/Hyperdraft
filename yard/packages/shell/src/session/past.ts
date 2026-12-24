@@ -34,9 +34,10 @@ export type Past = { readonly streaks: Readonly<Record<Difficulty, Streak>>; /**
 
 /**
  * What a run's end did to its count, for its ending's page: `row`, the wins in a row it makes, or the ones it ends;
- * `best`, the most ever with it in; `wins`, his wins in all; `record`, whether this win makes the longest row yet.
+ * `best`, the most ever with it in; `wins`, his wins in all; `record`, whether this win makes the longest row yet. `at`: when
+ * (`PastRun.at`), by which a lost run gone back into is found and taken out again.
  */
-export type RunEnd = { readonly won: boolean; readonly difficulty: Difficulty; readonly row: number; readonly best: number; readonly wins: number; readonly record: boolean };
+export type RunEnd = { readonly won: boolean; readonly difficulty: Difficulty; readonly row: number; readonly best: number; readonly wins: number; readonly record: boolean; readonly at?: string };
 
 /**
  * What a save keeps of its run for this (game.ts `Envelope.run`): its difficulty, whether its first fight has begun, and
@@ -56,8 +57,18 @@ export function withRun(past: Past, run: PastRun): { readonly past: Past; readon
   const is: Streak = { now, best: Math.max(was.best, now), wins: was.wins + (run.won ? 1 : 0), runs: was.runs + 1 };
   return {
     past: { streaks: { ...past.streaks, [run.difficulty]: is }, last: [run, ...past.last].slice(0, PAST_RUNS) },
-    end: { won: run.won, difficulty: run.difficulty, row: run.won ? now : was.now, best: is.best, wins: is.wins, record: run.won && now > was.best },
+    end: { won: run.won, difficulty: run.difficulty, row: run.won ? now : was.now, best: is.best, wins: is.wins, record: run.won && now > was.best, ...(run.at === null ? {} : { at: run.at }) },
   };
+}
+
+/** The past as though a run lost had never ended: he went back into it. The row it ended goes on, but where another run lost since would have ended it. */
+export function withoutRun(past: Past, end: RunEnd): Past {
+  const i = past.last.findIndex((r) => r.at !== null && r.at === end.at);
+  if (i < 0 || end.won) return past;
+  const was = past.streaks[end.difficulty];
+  const ended = past.last.slice(0, i).some((r) => r.difficulty === end.difficulty && !r.won);
+  const now = ended ? was.now : was.now + end.row;
+  return { streaks: { ...past.streaks, [end.difficulty]: { now, best: Math.max(was.best, now), wins: was.wins, runs: Math.max(0, was.runs - 1) } }, last: past.last.filter((_, j) => j !== i) };
 }
 
 // ---------------------------------------------------------------------------
@@ -109,7 +120,7 @@ export function runKeptOf(x: unknown): RunKept | null {
   const difficulty = isObj(x) ? difficultyOf(x["difficulty"]) : null;
   if (!isObj(x) || difficulty === null) return null;
   const e = x["end"];
-  const end: RunEnd | null = isObj(e) && typeof e["won"] === "boolean" ? { won: e["won"], difficulty, row: countOf(e["row"]), best: countOf(e["best"]), wins: countOf(e["wins"]), record: e["record"] === true } : null;
+  const end: RunEnd | null = isObj(e) && typeof e["won"] === "boolean" ? { won: e["won"], difficulty, row: countOf(e["row"]), best: countOf(e["best"]), wins: countOf(e["wins"]), record: e["record"] === true, ...(typeof e["at"] === "string" ? { at: e["at"] } : {}) } : null;
   return { difficulty, fought: x["fought"] === true, ...(end === null ? {} : { end }) };
 }
 

@@ -11,8 +11,8 @@ import { PEOPLE } from "../content/people.ts";
 import { jarCards, jars } from "../content/potions.ts";
 import type { Begins, RoomData } from "../mechanics/beasts.ts";
 import { moreOf } from "../mechanics/beasts.ts";
-import { CAST, LOYS, MAN, OPEN, SHELLS, YOU, isLoy, shellsOf } from "../mechanics/beasts/loy.ts";
-import { counted } from "../mechanics/beasts/own.ts";
+import { CAST, DRESSED, LOYS, MAN, OFFER, OPEN, SHELLS, SQUIRE, YOU, isLoy, shellsOf } from "../mechanics/beasts/loy.ts";
+import { counted, several } from "../mechanics/beasts/own.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Cost, EventDef, Gain } from "../mechanics/road.ts";
 import { tell } from "../mechanics/road.ts";
@@ -57,7 +57,7 @@ const JAR_PART: OwnPart = {
 const RUN: RunState = newRun(game, { seed: seed(1), difficulty: "regular" }).run;
 const STOP = RUN.map!.stops[0]! as MapStop;
 /** A thing of a choice in words, as its button has them; what a run finds there of its own is told by what kind it is. */
-function said(x: Cost | Gain, cost: boolean): string {
+export function said(x: Cost | Gain, cost: boolean): string {
   if (!cost && "health" in x) return `Heal ${x.health}`;
   if ("draft" in x) return `Get ${x.draft === "uncommon" ? "an" : "a"} ${x.draft} card`;
   if ("find" in x) return "Get a relic you do not have";
@@ -77,8 +77,11 @@ function laterIn(act: number): readonly string[] {
   const rooms = Object.values(content.cases).filter((c) => c.act === act && c.hardWaves !== undefined);
   if (rooms.length === 0) return [];
   const from = (rooms[0]!.mech?.[MOULT] as unknown as RoomData).late!.from;
-  const who = (c: (typeof rooms)[number]): string => { const all = c.hardWaves!.flatMap((w) => w.enemies.map((e) => content.enemies[e.enemy]!.name)); return list([...new Set(all)].map((name) => ((n) => (n === 1 ? `a ${name}` : `${n} ${name}s`))(all.filter((x) => x === name).length))); };
-  return [`On Hard, from stop ${from} on, more come into these fights when turn 2 ends, even if everything else is dead by then: ${rooms.map((c) => `${c.name} (${who(c)})`).join(", ")}.`];
+  const who = (c: (typeof rooms)[number]): string => { const all = c.hardWaves!.flatMap((w) => w.enemies.map((e) => content.enemies[e.enemy]!.name)); return list([...new Set(all)].map((name) => several(all.filter((x) => x === name).length, name))); };
+  return [2, 3].flatMap((turn) => {
+    const those = rooms.filter((c) => c.hardWaves!.some((w) => w.turn === turn));
+    return those.length === 0 ? [] : [`On Hard, from stop ${from} on, more come into these fights when turn ${turn - 1} ends, even if everything else is dead by then: ${those.map((c) => `${c.name} (${who(c)})`).join(", ")}.`];
+  });
 }
 const placeOf = (act: 1 | 2 | 3): OwnPart => {
   const fights = namesOf(act, "normal"), hard = namesOf(act, "elite"), bosses = namesOf(act, "boss");
@@ -101,6 +104,7 @@ function shell(whole: Game, id: string): string[] {
     ...traitLines(d), ...moreOf(d).map((m) => `**${m.name}**: ${m.says}`), ...marksOf(id),
   ];
 }
+const OFFERED = content.cards[OFFER as never]!;
 const end = (): OwnPart => ({
   title: "The last fight, which tells the end", act: 3,
   lines: [
@@ -112,8 +116,11 @@ const end = (): OwnPart => ({
     "**Then the boss of your first act:** one of the next.", ...shellsOf(content, 1).flatMap((id) => shell(game, id)),
     "**Then yours.**", ...shell(game, SHELLS.hers),
     "**Between two shells** he is in the open.", ...shell(game, OPEN),
-    "**If you have left a cast** he takes that first.", ...shell(game, CAST),
+    "**If you have left an old shell** he takes that first.", ...shell(game, CAST),
     `**${content.cases[LOYS[1] as never]!.name}.** Loy is in your old shell from the start.`, ...shell(game, YOU),
+    `**${content.cases[LOYS[2] as never]!.name}.** Loy begins with nothing on but an apron.`, ...shell(game, SQUIRE),
+    `**${OFFERED.name}**, the card Loy puts into your hand: ${cardTextAt({ game, combat: null }, OFFERED, 0)}`,
+    "**On turn five, or once a third of Loy’s health is gone,** Loy puts it all on.", ...shell(game, DRESSED),
   ],
 });
 
@@ -134,7 +141,9 @@ function opensPart(id: string): readonly OwnPart[] {
   });
   const late = Object.values(content.cases).flatMap((c) => {
     const l = (c.mech?.[MOULT] as unknown as RoomData | undefined)?.late;
-    return Object.entries(l?.opens ?? {}).flatMap(([i, b]) => (c.enemies[Number(i)]!.enemy === foe.id ? [`On Hard, from stop ${l!.from} on, ${c.enemies.filter((e) => e.enemy === foe.id).length === 1 ? "it" : "one of them"} begins the fight with ${begins(b)} in **${c.name}**.`] : []));
+    const all = c.enemies.filter((e) => e.enemy === foe.id).length, its = Object.entries(l?.opens ?? {}).filter(([i]) => c.enemies[Number(i)]!.enemy === foe.id).map(([, b]) => begins(b));
+    const who = all === 1 ? "it begins" : its.length < all ? "one of them begins" : "they all begin";
+    return [...new Set(its)].map((b) => `On Hard, from stop ${l!.from} on, ${who} the fight with ${b} in **${c.name}**.`);
   });
   return lines.length + late.length === 0 ? [] : [{ title: "How it opens", lines: [...(lines.length === 0 ? [] : ["These fights open in one of two ways, by chance."]), ...lines, ...late] }];
 }

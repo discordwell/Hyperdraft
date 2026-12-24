@@ -62,6 +62,21 @@ export const ICONS = {
   swells: [['M17.4 0.8C13 1.6 4.6 6.4 0.8 11.8C6.8 11 15.2 5.6 17.4 0.8Z'], ['M7 13.2L18.6 23.2M18.6 13.2L7 23.2', 3.2]],
   /** A thick plate, and a small dart that glances off it (asked for so, 2026-12-24). */
   thick: [['M19.2 2.4V21.6', 5.2], ['M2.2 3.6L13.4 11.6L7 16.2', 2.8], ['M1.4 20.6L3.8 12.4L9.6 19.8Z']],
+  /** Shears: a hand that holds is cut, lets go, and is no use next turn (asked for so, 2026-12-24, as all that follow down to `noSqueeze`). */
+  cuts: [["M7.6 15.4L17.4 1.8M16.4 15.4L6.6 1.8", 2.9], ["M5.6 15.6A3 3 0 1 0 5.7 15.6ZM18.4 15.6A3 3 0 1 0 18.5 15.6Z", 2.5]],
+  /** A hand that lies there, and sleep over it: the number says how many. */
+  sleeps: [["M1 21.6V16.4L6 13.4C7.6 12.4 9.6 12.4 11.2 13.2L21.6 16.4A1.7 1.7 0 0 1 21 19.7L12.4 18.8L15.8 20A1.4 1.4 0 0 1 15.4 22.6L8.6 21.6Z"], ["M11.6 2.2H20.6L12 9.6H21.2", 2.7]],
+  /** A hand from above that has opened, and the container under it: the number says how many let go. */
+  drops: [["M8.6 0.8H15.4L16 4.4L21.8 9.6L20.2 11.6L14.6 8L12.8 11.4H11.2L9.4 8L3.8 11.6L2.2 9.6L8 4.4Z"], ["M5.4 14.6H18.6V23H5.4ZM8 16.8V20.8H9.4V16.8ZM11.3 16.8V20.8H12.7V16.8ZM14.6 16.8V20.8H16V16.8Z"]],
+  /** A hand of hers, and the hammer that answers it: so many acts are free, and each after that is one more blow. */
+  answers: [["M6.2 14.6L6 11.9L4.1 10L0.8 6.4A1.3 1.3 0 0 1 2.8 4.6L6.2 8.4L4.8 5.2L3.2 1.9A1.2 1.2 0 0 1 5.4 1L7.4 5.6L7.7 5.4L7.4 1A1.2 1.2 0 0 1 9.8 0.9L10.2 5.4L10.6 5.4L11.6 1.2A1.2 1.2 0 0 1 13.9 1.7L12.9 6.8L12.4 9L11.2 12.2L11 14.6Z"], ["M15.6 9.4H19.4V13.4H23.2V22.8H11.8V13.4H15.6Z"]],
+  /** A large dart, a plate, and the little of it that comes through: no more than the number does. */
+  limits: [["M1.6 12H6", 4.2], ["M5.6 3.6L13.6 12L5.6 20.4Z"], ["M16.6 2V22", 2.6], ["M19.8 9L23.6 12L19.8 15Z"]],
+  /** A line in a fist, and the way it is hauled: so many lengths each hand on it brings in. */
+  hauls: [["M14.4 0.8V16", 2.6], ["M8 4.6H18.8", 3], ["M8 8.4H19.6", 3], ["M8 12.2H18.8", 3], ["M0.8 5L4.4 3H9.8V13.8H4.4L0.8 12Z"], ["M8.2 16.4H20.6L14.4 23.4Z"]],
+  /** What flies, struck out; and what is pressed from both sides, struck out: neither is to be had this turn. */
+  noThrow: [["M12.4 5.2L21.2 1.4L23.4 11.2L14.6 15Z"], ["M9.4 8.8L1.6 12.2M11.4 14L4.4 17M13.4 19.2L8.6 21.2", 2.2], ["M2.6 2.6L21.4 21.4", 2.6]],
+  noSqueeze: [["M0.8 5L9 12L0.8 19ZM23.2 5L15 12L23.2 19Z"], ["M12 4V20", 2.6], ["M2.6 3.4L21.4 21.4", 2.6]],
   box: [['M1 6H23V18.6H1ZM4 8.4V16.2H5.6V8.4ZM8.3 8.4V16.2H9.9V8.4ZM12.6 8.4V16.2H14.2V8.4ZM16.9 8.4V16.2H18.5V8.4Z']],
 } as const satisfies Readonly<Record<string, readonly Layer[]>>;
 export type Icon = keyof typeof ICONS;

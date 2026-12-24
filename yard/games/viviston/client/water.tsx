@@ -5,9 +5,10 @@ import type { ReactNode } from "react";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { painted } from "./art.ts";
-import { placeGoes, skyComes } from "./first/first.tsx";
+import { skyComes } from "./first/first.tsx";
 import { calm, useSea } from "./her-layer.tsx";
 import { dealt } from "./shapes.ts";
+import { wanted } from "../look/wanted.ts";
 import { Wreckage } from "./wreckage.tsx";
 
 /** The places that have a sky of their own; any other is the open sky of the act. */
@@ -31,15 +32,15 @@ export function Water({ place, act = 1 }: { readonly place: string; readonly act
   const at: Place = (PLACES as readonly string[]).includes(place) ? (place as Place) : "open";
   const of = at === "title" ? "title" : `act${at === "arrived" || at === "dark" ? 3 : act}`;
   const url = painted(`sky/${of}`);
-  const sky = useRef<HTMLElement>(null), lies = useRef<HTMLDivElement>(null);
+  const sky = useRef<HTMLElement>(null);
   useLayoutEffect(() => { Object.assign(water.dataset, { place: at, act: String(act) }); }, [at, act, water]);
   useLayoutEffect(() => {
-    if (placeGoes(water) && lies.current !== null) lies.current.style.animation = "none";
-    if (url !== null && sky.current !== null) skyComes(sky.current, url, calm());
+    // The new look shows no sky on its first page, and its picture stood in her way (measured 2026-12-24).
+    if (!wanted && url !== null && sky.current !== null) skyComes(sky.current, url, calm());
   }, [water]);
   return createPortal(
     <>
       {url !== null && <i ref={sky} key={`sky:${of}`} className="hf-sky" data-of={of} style={{ backgroundImage: `url("${url}")` }} />}
-      <div ref={lies} key={at} className="hf-place" data-live="true"><i className="hf-light" /><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><Far place={at} act={act} /></svg>{at === "graveyard" && <Wreckage act={act} />}<i className="hf-fog" /><i className="hf-fog" data-near="true" /></div>
+      <div key={at} className="hf-place" data-live="true"><i className="hf-light" /><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><Far place={at} act={act} /></svg>{at === "graveyard" && <Wreckage act={act} />}<i className="hf-fog" /><i className="hf-fog" data-near="true" /></div>
     </>, water);
 }

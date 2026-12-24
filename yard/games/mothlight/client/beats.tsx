@@ -13,7 +13,7 @@ import { COMES } from "./skin/rise.ts";
 import { beakOf } from "./outcome.tsx";
 import { BURIED_MS, TAKEN_MS } from "./pace.ts";
 import { helpedIn } from "./rises.tsx";
-import { HERO, enemyId, weightOf } from "./table.tsx";
+import { HERO, enemyId, halvesBy, marksOf, weightOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 
@@ -142,12 +142,14 @@ function signsOf(block: Block<GameEvent>, lead: number): readonly Extract<Beat, 
   }
   return signs;
 }
-/** What adds to a card's blows, each to jump as it does: what it counts and Pip's Flame as Pip draws back, a foe's Exposed as the blow gets there. */
+/** What adds to a card's blows, each to jump as it does: what it counts and Pip's Flame as Pip draws back, a foe's Exposed as the blow gets there, and with it the rule by which it takes half. */
 function addsTo(card: string, foes: readonly FigureId[], lands: number, at: At): readonly Beat[] {
   const fight = at.view.encounter, blow = blowOf(card), on = (what: "exposed" | "bleeding") => fight?.enemies.filter((x) => foes.includes(enemyId(x.uid)) && (x.statuses[what] ?? 0) > 0).map((x) => enemyId(x.uid)) ?? [];
-  const own = [...blow.counts.filter((c) => c !== "bleeding" && (c === "energy" || (fight?.block ?? 0) > 0)).map((c) => [HERO, c] as const), ...(blow.counts.includes("bleeding") ? on("bleeding").map((who) => [who, "bleeding"] as const) : []), ...((fight?.statuses["grit"] ?? 0) > 0 ? [[HERO, "grit"] as const] : [])];
+  const red = (fight?.habits ?? []).some((uid) => cardOf(uid, at) === "moth_red") && on("bleeding").length > 0;
+  const own = [...(red ? [[HERO, "red"] as const] : []), ...blow.counts.filter((c) => c !== "bleeding" && (c === "energy" || (fight?.block ?? 0) > 0)).map((c) => [HERO, c] as const), ...(red || blow.counts.includes("bleeding") ? on("bleeding").map((who) => [who, "bleeding"] as const) : []), ...((fight?.statuses["grit"] ?? 0) > 0 ? [[HERO, "grit"] as const] : [])];
+  const there = [...on("exposed").map((who) => [who, "exposed"] as const), ...(fight?.enemies ?? []).flatMap((x) => { const by = foes.includes(enemyId(x.uid)) ? halvesBy(marksOf(at.before ?? null, x.uid)) : null; return by === null ? [] : [[enemyId(x.uid), by] as const]; })];
   // One after another, each sooner after the last.
-  return [...own.map(([who, what], i): Beat => ({ beat: "own", move: say.adds(what, 30 + 90 * (1 - 0.6 ** i) / 0.4), who, ms: 0 })), ...on("exposed").map((who): Beat => ({ beat: "own", move: say.adds("exposed", Math.max(0, lands - 40)), who, ms: 0 }))];
+  return [...own.map(([who, what], i): Beat => ({ beat: "own", move: say.adds(what, 30 + 90 * (1 - 0.6 ** i) / 0.4), who, ms: 0 })), ...there.map(([who, what]): Beat => ({ beat: "own", move: say.adds(what, Math.max(0, lands - 40)), who, ms: 0 }))];
 }
 const marksPip = (block: Block<GameEvent>): boolean => block.children.some((x) => !("children" in x) && x.e === "status" && x.delta > 0 && x.unit.unit === "player");
 const markBeat = (e: Mark): Beat => (e.e === "status" ? { beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta } : { beat: "guard", who: whoOf(e.unit), amount: e.delta });
@@ -225,12 +227,15 @@ function droppedBy(e: GameEvent, cue: Cue<GameEvent>): string | undefined {
   return fell !== undefined && !("children" in fell) && fell.e === "defeated" ? beakOf(enemyId(fell.enemy)) : undefined;
 }
 
+/** How long what a Power sends is on its way from Pip, in ms (from film, 2026-12-24: Moth Dance struck every foe and nobody had thrown it). */
+const SENT_MS = 170;
+
 function goesOff(e: Extract<GameEvent, { e: "triggered" }>, cue: Cue<GameEvent>, at: At): readonly Beat[] {
   const log = cue.t === "event" ? cue.within.at(-1)?.children ?? [] : [], foes = struckBy(log, log.indexOf(e));
   const card = e.by.src === "habit" ? cardOf(e.by.card, at) : null, there = at.view.encounter?.enemies ?? [], all = there.length > 1 && foes.length % there.length === 0 && there.every((x) => foes.includes(enemyId(x.uid)));
-  // As a turn ends or starts there is time to see a wall come down; what goes off at every card must hold nothing up.
+  // As a turn ends or starts there is time to see a wall come down; what goes off at every card is short.
   if ((e.on === "turnEnd" || e.on === "turnStart") && foes.length > 0 && card !== null) return some({ beat: "pose", who: HERO, pose: say.again(card, foes.length, all), as: "play" }, attackOf(HERO, foes, "shot", at), wait(blowOf(card).lead, at));
-  return [{ beat: "pose", who: HERO, pose: say.again(card, foes.length, all), as: "idle", quick: true }];
+  return some({ beat: "pose", who: HERO, pose: say.again(card, foes.length, all), as: "idle", quick: true }, foes.length > 0 && card !== null ? wait(SENT_MS, at) : null);
 }
 
 /**
@@ -316,6 +321,7 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
     }
     case "mech":
+      if (e.by === "foes" && e.ev === "ebbs" && e.about?.foe !== undefined) return [{ beat: "own", move: say.ebbs(e.n), who: enemyId(e.about.foe), ms: 0 }];
       if (e.by !== "foes" || e.about?.foe === undefined || (e.ev !== "steals" && e.ev !== "buries")) return [];
       // It is under the earth before he takes his spade to you.
       return [{ beat: "own", move: say.takes, who: enemyId(e.about.foe), ms: 0 }, ...(e.ev === "buries" ? [wait(TAKEN_MS + BURIED_MS, at)] : [])];

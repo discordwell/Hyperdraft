@@ -17,7 +17,7 @@ import { healthSaid } from "./cases.ts";
 import { termsOf } from "./game-terms.ts";
 import { findHits, nameMatchers } from "./match.ts";
 import type { AskFile, AskPage, AskRule, GameTerm, GameTerms, LaterPage, MetPage, OwnPage, Ref } from "./registry.ts";
-import { OTHER_WORDS, compileTerms, moveNames, pageOf, questionLine } from "./registry.ts";
+import { OTHER_WORDS, compileTerms, moveNames, ownPage, pageOf, questionLine } from "./registry.ts";
 import type { OwnPart } from "./own.ts";
 import { placed } from "./own.ts";
 import type { ComesBack, PackWikiData } from "./pack.ts";
@@ -136,11 +136,11 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   // The game's own pages that tell of an act held back wait for it as its foes do.
   const waits = (p: OwnPage): boolean => (p.act ?? 1) >= from;
   const [open, toCome] = [(input.terms.pages ?? []).filter((p) => !waits(p)), (input.terms.pages ?? []).filter(waits)];
-  const metIn = new Map([...held.map((d) => [pageOf({ kind: "foe", id: d.id }), firstMet(d)] as const), ...toCome.map((p) => [`u:${p.id}`, p.act!] as const)]);
+  const metIn = new Map([...held.map((d) => [pageOf({ kind: "foe", id: d.id }), firstMet(d)] as const), ...toCome.map((p) => [ownPage(p), p.act!] as const)]);
   const health = cap(healthSaid(game));
   type Draft = Omit<AskPage, "links" | "makes" | "reads"> & { readonly extra: readonly string[]; readonly refs?: { readonly makes: readonly Ref[]; readonly reads: readonly Ref[] } };
   const foeDraft = (d: EnemyDef): Draft => ({ id: pageOf({ kind: "foe", id: d.id }), kind: "foe", title: d.name, text: foeText(game, d, health, own), extra: [] });
-  const ruleDraft = (r: { readonly id: string; readonly title: string; readonly text: string }): Draft => ({ id: `u:${r.id}`, kind: "rule", title: r.title, text: r.text, extra: [] });
+  const ruleDraft = (r: Pick<OwnPage, "id" | "title" | "text" | "event">): Draft => ({ id: ownPage(r), kind: "rule", title: r.title, text: r.text, extra: [] });
   const drafts: Draft[] = [
     ...input.terms.terms.map((t: GameTerm): Draft => ({ id: `t:${t.id}`, kind: "term", title: t.name, short: t.short, text: t.page.join("\n"), extra: t.rules.map((r) => `u:${r}`), refs: { makes: t.makes, reads: t.reads } })),
     ...Object.values(c.cards).map((d): Draft => ({ id: pageOf({ kind: "card", id: d.id }), kind: "card", title: d.name, text: cardTiers(game, d).map(cardLine).join("\n"), extra: [] })),
@@ -150,7 +150,7 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   ];
   const titles = new Map(drafts.map((d) => [d.id, d.title]));
   const has = (id: string): boolean => titles.has(id);
-  const asks: Readonly<Record<string, readonly string[]>> = { ...input.terms.asks, ...Object.fromEntries((input.terms.pages ?? []).map((p) => [`u:${p.id}`, p.asks])) };
+  const asks: Readonly<Record<string, readonly string[]>> = { ...input.terms.asks, ...Object.fromEntries((input.terms.pages ?? []).map((p) => [ownPage(p), p.asks])) };
   const questions = input.terms.questions ?? {};
   for (const page of Object.keys(asks)) if (!has(page) && !metIn.has(page)) throw new Error(`${input.id}: a player's words are given for the page ${page}, which its wiki does not hold`);
   for (const page of Object.keys(questions)) if (!has(page) && !metIn.has(page)) throw new Error(`${input.id}: questions are given for the page ${page}, which its wiki does not hold`);

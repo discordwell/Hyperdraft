@@ -27,6 +27,8 @@ import { PEOPLE } from "./people.ts";
  * is added what they bring home. TWO does not see what goodRiddance, sorryGun, looseOne and goodBoots wait for: theirs is from a
  * player who plays for the part, brought to this scale by 17 forms that both have measured, and their ways are as far above it as
  * TWO found them. longNose stands between the two (asked for so, 2026-12-24).
+ * goodBoots had 3.2 by that; in the whole decks of runs its first to fourth copy saved -0.4, 0.8, 0.6 and 0.0, so it has what a
+ * plain part has, and its ways stand as far above it as before (asked for so, 2026-12-24).
  * A number is what a part saves in chance company: what letterbox and bigLoudOne, both grown their own way, do for each other
  * is in neither of their numbers.
  */
@@ -51,7 +53,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   fishSlice: [0.6, 0.8, 1.1],
   frontDoor: [1.9, 3.4, 3.5],
   giveAHand: [0.5, 1.3, 1.5],
-  goodBoots: [3.2, 5.4, 3.7],
+  goodBoots: [1.4, 3.6, 1.9],
   goodRiddance: [4.7, 5.5, 5.3],
   goodSilver: [1.7, 3.1, 2.5],
   greatArm: [0.6, 2.3, 1.4],
