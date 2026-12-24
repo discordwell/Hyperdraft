@@ -26,6 +26,7 @@ import { DOORMAN_DRAWN } from "../client/skin/after_you.ts";
 import { GREY_MAN_DRAWN } from "../client/skin/shut_in.ts";
 import { ON_LAST_TURN } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
+import { UNDEALT } from "../content/undealt.ts";
 import { examples } from "../examples/index.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { dareTuning } from "../mechanics/dare/tuning.ts";
@@ -236,6 +237,7 @@ export const wikiData: PackWikiData = {
   credits: [...CREDITS, NOTICE],
   licence: LICENCE_LINE,
   basedOn: BASED_ON,
+  undealt: UNDEALT,
   // What the cage keeps in its own data, on the fight's and the thing's pages, and the run between fights for the manual
   // (./parts.ts; W1 r1, looker-rules F3, F4 and F9). The flags page is named for what it holds, in the game's words, not
   // the workshop's (W1 r2, looker-screen 10).

@@ -114,7 +114,7 @@ export const hints: Hints = {
     beast_a2_masked: "He burns open the last cell you shut. Take him with your first door, or everything with one.",
     beast_a2_head: "You can't aim two cards in a row while he is loose. Play bars, Block or a card that frightens everything between two scares.",
     beast_a2_vents: "Only your first two cards of a turn reach it. Open with your two largest scares, then see to bars and Block.",
-    beast_a2_white: "Once he breaks he waits for the first card of your next turn, and pushes with 14, or 15 on Hard. Put those bars up the turn before.",
+    beast_a2_white: "Once he breaks he waits for the first card of your next turn, and pushes with 14. Put those bars up the turn before.",
     beast_a2_quiet: "It takes your noise. Use cards whose words frighten, not their Loud.",
     beast_a2_scp_914: "It works on the last card you aim at it. Look at its dial first: end with a good card on Fine and Very Fine, and with a poor one on Rough and Coarse.",
     beast_a2_copy: "It pushes 3 harder for each card you aim at anything else, from inside the cage too. Aim at it first, and give it a door of its own.",
@@ -125,6 +125,9 @@ export const hints: Hints = {
     beast_a2_scp_1471: "Watch the steps over its head. With one left, the next card you play brings the blow, and so does the end of your turn. Make that card one that gives Block: it works before the blow lands. Take its move with a prize, and no card costs a step that turn.",
     beast_a2_scp_3199: "All of them together need no more Fright and no more bars than the one did, but each one pecks. Let it lay while your Block holds, then shut as many as you can behind one door.",
     // ---- Act 3
+    beast_a3_hands: "The one behind his shield can't run in before he does. Break them in the same turn, and both go in together.",
+    beast_a3_third_chair: "He rams you each time a door shuts without him. Break him first, or take everyone with one door.",
+    beast_a3_captain: "He pushes 2 more for everyone in the cage with him. Put up the bars for all of them, or let him go in alone.",
     beast_a3_scrap: "While one of them flies, half of every card of bars is gone. Break them all first and build after, or use bars that no card puts up.",
     beast_a3_squid: "It gets out if the door shuts with bars to spare: more than 4, or more than 1 on Hard. Put up just enough, or hold the door.",
     beast_a3_corgi: "Aim at one and the others fetch: 3 more Fright where you aimed, and each of them pushes 1 harder from then on. It ends fights early if you have the bars.",

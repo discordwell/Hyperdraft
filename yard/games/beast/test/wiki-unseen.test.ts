@@ -64,7 +64,7 @@ function fight(hand: readonly Entry[], trophies: readonly TrophyKey[] = [], opts
   // The run's block of cells before this fight (The Tally Wall reads the things shut in them).
   if (opts.cells !== undefined) run.mech = { ...(run.mech ?? {}), [CAGE]: { ...((run.mech?.[CAGE] as object | undefined) ?? {}), cells: opts.cells } as never };
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
-  const id = caseId(`beast_${opts.caseKey ?? "moths"}`);
+  const id = caseId(`beast_${opts.caseKey ?? "huts"}`);
   const street = caseDef(game.content, id).street ? { act: run.act, day: 2 } : null;
   startEncounter({ game, state, log: createLog(false) }, { caseId: id, soured: false, street });
   return dealt(state, hand);
