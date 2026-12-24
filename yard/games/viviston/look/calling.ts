@@ -5,7 +5,7 @@ import type { Stand } from '../client/her-layer.tsx';
 import { bear, her, placeOf, under } from '../client/her-layer.tsx';
 import { sound } from '../client/sound/mouth.ts';
 import { clamp, picture } from './art.ts';
-import { bowed, type Call, type Deed, type Lay, type Moment, type Moved, type Room, type Web } from './calls/call.ts';
+import { type About, bowed, type Call, type Deed, type Lay, type Moment, type Moved, type Room, type Web } from './calls/call.ts';
 import { atRest, PALM, type Rest, restsAt, type Row, SEEN } from './rests.ts';
 import { footAt } from './stand.ts';
 
@@ -48,18 +48,18 @@ export class Calling {
   private readonly near = new Map<string, number>();
   /** Which arm does what the call tells of. */ private works: number[] = [];
   private frame = 0; private last = 0; private from = -1; private many = 5; private mid = 0; private long = 0; private dots = 1;
-  private room: Pick<Room, 'mid' | 'side' | 'unit' | 'box' | 'piece'> | null = null;
+  private room: Pick<Room, 'mid' | 'side' | 'unit'> & About | null = null;
   private pointed: string | null = null; private carried: Carried | null = null; /** Where each palm was last, and since when an arm has been doing what it does, and from where it came to that. */ private readonly palms = new Map<number, Spot>(); private readonly turns = new Map<number, { readonly does: 'works' | 'has' | 'lies'; readonly since: number; readonly from: Spot }>();
   private moment: Moment | null = null;
   private readonly host: HTMLElement; private readonly call: Call; private readonly how: How;
-  constructor(host: HTMLElement, make: (host: HTMLElement) => Arms, call: Call, { box, piece }: Pick<Room, 'box' | 'piece'>, how: How) {
+  constructor(host: HTMLElement, make: (host: HTMLElement) => Arms, call: Call, { box, piece }: About, how: How) {
     this.host = host; this.call = call; this.how = how; host.append(this.canvas); under().hold.append(this.back); this.arms = make(host);
     for (const name of new Set([...call.pictures(box.picture, piece), ...[0, 1, 2, 3, 4, 5].map((n) => `box-${n}`)])) void picture(name).then((im) => { this.art.set(name, im); this.came.set(name, performance.now()); }, (e: unknown) => console.warn('a picture of this event did not come', e));
     if (call.wound !== undefined) bear({ wounds: { [call.wound[0]]: call.wound[1] } });
     this.draw = this.draw.bind(this); this.frame = requestAnimationFrame(this.draw);
   }
   /** `box`: the page the scene is laid for, as it lies in the window, and where she lies on that. */
-  lies(arms: number, { scale: k, offset }: DesignBox, stand: Stand, { mid, side = mid, unit }: Lay, about: Pick<Room, 'box' | 'piece'>): void {
+  lies(arms: number, { scale: k, offset }: DesignBox, stand: Stand, { mid, side = mid, unit }: Lay, about: About): void {
     const on = ([x, y]: readonly [number, number]): Spot => ({ x: x * k + offset.x, y: y * k + offset.y });
     this.many = Math.min(SEEN, Math.max(1, arms)); this.long = stand.w * k; this.mid = stand.x * k + offset.x; this.works = [];
     this.room = { mid: on(mid), side: on(side), unit: unit * k, ...about };
@@ -142,7 +142,7 @@ export class Calling {
     const k = Math.max(0.01, how.pace()), now = performance.now(), dt = Math.min(100, t - this.last); this.last = t;
     const had = this.carried, moved = had === null ? null : this.carries(had, now, dt, k), carried = this.carried, time = how.calm || how.told ? 1e9 : this.from < 0 ? 0 : (t - this.from) / k;
     const moment = (this.moment = call.at({ ...room, now: how.calm ? 0 : t / 1000, of: placeOf }, time, moved)), busy = carried !== null;
-    for (const id of Object.keys(moment.deeds)) { const was = this.near.get(id) ?? 0, to = (busy ? carried.id : this.pointed) === id ? 1 : 0; this.near.set(id, how.calm ? to : was + (to - was) * (1 - Math.exp(-dt / 90))); }
+    /* what is only pressed is seen too as it is pointed at */ for (const id of new Set([...Object.keys(moment.deeds), ...this.near.keys(), ...(this.pointed === null ? [] : [this.pointed])])) { const was = this.near.get(id) ?? 0, to = (busy ? carried.id : this.pointed) === id ? 1 : 0; this.near.set(id, how.calm ? to : was + (to - was) * (1 - Math.exp(-dt / 90))); }
     moment.hands?.forEach(({ near }, i) => { if (this.works[i] === undefined) this.works[i] = this.free([near + 1e-3 * this.long], 0); });
     const reaches: Reach[] = [], stirs = busy || this.pointed === null ? null : this.stirs(this.pointed);
     for (let i = 0; i < this.many; this.palms.set(i, reaches.findLast((r) => r.id === `call${i}`)?.palm ?? { x: 0, y: 0 }), i++) {
@@ -226,7 +226,7 @@ export class Calling {
   /** The containers in her hand, one under the other, or where they are set down. */
   private hangs(c: Carried, now: number, k: number): void {
     const { g } = this, web = this.arms.web?.(`call${c.arm}`) ?? null, deed = c.id === null ? null : this.deed(c.id), there = deed?.takes === 'box' ? deed : null; if (now - c.since < c.reach * k || (web === null && c.done === null)) return;
-    const small = this.boxWide(c.box!), q = c.goes?.there === true && there !== null ? ease((now - c.goes.since) / Math.max(1, c.goes.ms * k)) : 0, w = there !== null ? small + (there.wide - small) * q : small, at = c.done !== null || web === null ? c.at : web, turn = (web?.turn ?? 0) * (1 - q) + (there?.turn ?? 0) * q;
+    const small = this.boxWide(c.box!), q = c.goes?.there === true && there !== null ? ease((now - c.goes.since) / Math.max(1, c.goes.ms * k)) : 0, w = there !== null ? small + (there.wide - small) * q : small, at = c.done !== null && there !== null ? /* on what it was set down on, where that is now */ this.set(there) : web ?? c.at, turn = (web?.turn ?? 0) * (1 - q) + (there?.turn ?? 0) * q;
     g.save(); g.translate(at.x, at.y); g.rotate(turn); this.boxes(c).forEach((box, i) => { const im = this.art.get(this.how.paint(box)); if (im !== undefined) g.drawImage(im, -w / 2, i * HIGH * w, w, HIGH * w); }); g.restore();
   }
 }

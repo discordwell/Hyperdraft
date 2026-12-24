@@ -18,6 +18,7 @@ import { shadow } from './shadow.ts';
 import { sister } from './sister.ts';
 import { sprout } from './sprout.ts';
 import { stuck } from './stuck.ts';
+import { sunk } from './sunk.ts';
 import { supperPaid } from './supper-paid.ts';
 import { tableLaid } from './table-laid.ts';
 import { ticking } from './ticking.ts';
@@ -29,4 +30,4 @@ import { vote } from './vote.ts';
 import { wilfBack } from './wilf-back.ts';
 import { wilfWrites } from './wilf-writes.ts';
 
-export const CALLS: Readonly<Record<string, Call>> = { asleep, ticking, vote, knocking, rentedArm, usher, sister, gangs, bet, sprout, hisPiece, bait, baitOne, baitTwo, baitAll, baitBlast, before, stuck, shadow, trial, trialWon, trialLost, maudBack, register, blanketBack, armBack, supperPaid, wilfWrites, wilfBack, usherAgain, usherLast, dinner, directions, tableLaid };
+export const CALLS: Readonly<Record<string, Call>> = { asleep, ticking, vote, knocking, rentedArm, usher, sister, gangs, bet, sprout, hisPiece, bait, baitOne, baitTwo, baitAll, baitBlast, before, stuck, shadow, sunk, trial, trialWon, trialLost, maudBack, register, blanketBack, armBack, supperPaid, wilfWrites, wilfBack, usherAgain, usherLast, dinner, directions, tableLaid };

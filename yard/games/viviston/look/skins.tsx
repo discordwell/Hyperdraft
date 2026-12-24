@@ -22,10 +22,12 @@ export const SKINS: readonly Skin[] = ['deep', 'freckled', 'brown', 'pale', 'umb
 /** Whose hand stands first at this dock: at every one it is somebody else's. */
 export const firstOf = (act: number, at: string): number => Math.floor(hash(`${act}:${at}`) * SKINS.length);
 
-/** How light the painted skin is in shadow, between, and in the light; and from which redness on it is skin: the metal is all below, there is hardly a dot between. */
+/** How light the painted skin is in shadow, between, and in the light; and from which redness on it is skin: grey metal is all below, there is hardly a dot between. */
 const LIGHT = [0.30, 0.62, 0.82] as const, RED = [40, 56] as const;
 /** Blood, and what has dried of it, is as red but far darker than skin, and leans to blue: it keeps its colour in every hand (a drop went brown, 2026-12-23). So much of a dot is blood. */
 const bloody = (r: number, g: number, b: number): number => clamp((0.42 - g / Math.max(1, r)) / 0.05) * clamp((b / Math.max(1, g) - 1.2) / 0.06) * clamp(Math.max((130 - r) / 20, (0.2 - g / Math.max(1, r)) * 50));
+/** Nor is a container, a wreck or sap in such a hand, though it is as red as skin: olive, yellow and orange have far less blue than green in them (skin at most 0.3 of its red, those from 0.4 on), and a red container has hardly any green. So much of a dot may be skin. */
+const fleshy = (r: number, g: number, b: number): number => clamp((0.4 - (g - b) / Math.max(1, r)) / 0.1) * clamp((g / Math.max(1, r) - 0.3) / 0.1);
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 function ramp([dark, mid, light]: Tone['ramp'], v: number, i: 0 | 1 | 2): number {
   return v <= LIGHT[0] ? dark[i] * (v / LIGHT[0]) : v <= LIGHT[1] ? mix(dark[i], mid[i], (v - LIGHT[0]) / (LIGHT[1] - LIGHT[0])) : mix(mid[i], light[i], Math.min(1.15, (v - LIGHT[1]) / (LIGHT[2] - LIGHT[1])));
@@ -34,7 +36,7 @@ function dress(im: HTMLImageElement, tone: Tone): HTMLCanvasElement {
   const w = im.naturalWidth, h = im.naturalHeight, c = Object.assign(document.createElement('canvas'), { width: w, height: h }), g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, 0, 0);
   const all = g.getImageData(0, 0, w, h), p = all.data, skin = new Uint8Array(w * h);
   for (let n = 0, i = 0; n < skin.length; n++, i += 4) {
-    if (p[i + 3] === 0) continue; const r = p[i]!, gr = p[i + 1]!, b = p[i + 2]!, m = clamp((r - b - RED[0]) / (RED[1] - RED[0])) * (1 - bloody(r, gr, b)); if (m === 0) continue;
+    if (p[i + 3] === 0) continue; const r = p[i]!, gr = p[i + 1]!, b = p[i + 2]!, m = clamp((r - b - RED[0]) / (RED[1] - RED[0])) * (1 - bloody(r, gr, b)) * fleshy(r, gr, b); if (m === 0) continue;
     const v = (0.3 * r + 0.59 * gr + 0.11 * b) / 255; skin[n] = Math.round(m * 255); p[i] = mix(r, ramp(tone.ramp, v, 0), m); p[i + 1] = mix(gr, ramp(tone.ramp, v, 1), m); p[i + 2] = mix(b, ramp(tone.ramp, v, 2), m);
   }
   if (tone.spots !== undefined) {

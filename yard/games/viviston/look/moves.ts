@@ -99,5 +99,7 @@ export const RUBS: Way = { ...SLIDES, still: true, wide: 'middle', pose: (t, on 
 export const SPEARS = way(0, (t) => ({ near: 0, out: t < 0 ? 1 : 1 - up(0.2, 0.44, t), late: t < 0 ? up(-0.66, -0.28, t) : 1 - up(0.4, 0.8, t), open: t < 0 ? up(-0.74, -0.66, t) : 1 - up(0.8, 0.9, t), bite: up(-0.02, 0.02, t) * (1 - up(0.16, 0.28, t)) }), { stays: 0.2, home: 0.7, still: true });
 /** The Glasshouse keeps its distance too: for every bay it strikes a knife swings out of its keel, a pane on a rail; it draws back, slides out as far as she is, and goes home the same way (asked for so, 2026-12-24). `late`: how far it has swung out, `open`: whether it is seen at all, `out`: how far it is not drawn in again. */
 export const SLICES = way(0, (t) => ({ near: 0, out: t < 0 ? 1 : 1 - up(0.26, 0.56, t), late: t < 0 ? up(-0.74, -0.34, t) : 1 - up(0.5, 0.86, t), open: t > -0.75 && t < 0.88 ? 1 : 0, bite: up(-0.02, 0.02, t) * (1 - up(0.16, 0.28, t)) }), { stays: 0.26, home: 0.62, still: true });
+/** Absolute and its shutters: a post of its own stone comes out between the slabs, draws back a little first, and is on her for as long as any ram (asked for so, 2026-12-24). The board draws it (client/fight/gates.ts). */
+export const POSTS = way(0, (t) => ({ near: comes(t) }), { blunt: true });
 /** It stays where it is: what it does is done by others, or at its own place. */
 export const STAYS = way(0.05, () => ({ near: 0 }));

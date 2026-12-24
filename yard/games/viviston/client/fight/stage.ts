@@ -58,7 +58,7 @@ import type { Mark } from "./marks.ts";
 import { aside, beside } from "./marks.ts";
 import { shows, torn as tornLoose } from "./shows.ts";
 import { apart, bayOf, linked, pairOf, ROPES, winds } from "./chains.ts";
-import { behind, DRAWN, grazes, hooked, longship, moorings, moved, near, sign, tag } from "./kinds.ts";
+import { behind, DRAWN, grazes, hooked, moorings, moved, near, sign, tag } from "./kinds.ts";
 import type { Line } from "./teach.ts";
 import { asNow, carries, END, known, leads, learnt, line, saw, stays } from "./teach.ts";
 import { takes } from "./taken.ts";
@@ -75,6 +75,7 @@ import { does, idles } from "./foretell.ts";
 import { Entry, OUTSIDE } from "./entry.ts";
 import { ageOf, Fruits, isFruit, waits } from "./fruit.ts";
 import { berth, HAS_WALL, headSize, Niches, type Page, walled } from "./niches.ts";
+import { type Beam, comesFrom, footOf, GATE, gated, Gates, gateSize, HAS_GATES, laidOn, numberOn, seatIn } from "./gates.ts";
 import { Blocks, HANGS, left as until, type Room, slabIn } from "./blocks.ts";
 import { quick } from "../move/pace.ts";
 import { hangsAt, mouthOf } from "../../look/ships.ts";
@@ -673,9 +674,13 @@ export class Stage {
   /** Where that has its hook in her: on her back, over its bay. */
   private bite(chain: Foe): Spot { const rib = bayOf(chain); return { x: this.frontOf(rib).x, y: this.rib(rib).y - 130 * this.z }; }
   /** Half as wide as a ship is drawn. There is air above her: they are as large as they can be side by side. A ship on a cable grows as it is brought in. */
-  private bulk(f: Foe): number { if (f.kind === HAS_WALL) return headSize(this.page.k); if (f.kind === HANGS) return this.slabs.lies(this.sky).high; return this.z * (this.phone ? (this.trial ? /* the row of what blocks is under them, and the bar over them */ BULK.phone : 66) : this.o.her.rests === true ? BULK.page : 74) * (f.kind === "cable" ? 1.15 : f.kind === "chain" ? 0.58 : Math.min(/* three of them hang side by side before the wall, each before its own opening */ this.view !== null && walled(this.view) ? 1.08 : 1.6, this.o.rules.bulk(f.kind))) * this.crowd * (f.kind === "properDistance" ? 0.68 + 0.32 * near(this.view as Fight) : 1); }
+  private bulk(f: Foe): number { if (f.kind === HAS_GATES || (f.kind === GATE && this.view !== null && gated(this.view))) return gateSize(f, this.page.k); if (f.kind === HAS_WALL) return headSize(this.page.k); if (f.kind === HANGS) return this.slabs.lies(this.sky).high; return this.z * (this.phone ? (this.trial ? /* the row of what blocks is under them, and the bar over them */ BULK.phone : 66) : this.o.her.rests === true ? BULK.page : 74) * (f.kind === "cable" ? 1.15 : f.kind === "chain" ? 0.58 : Math.min(/* three of them hang side by side before the wall, each before its own opening */ this.view !== null && walled(this.view) ? 1.08 : 1.6, this.o.rules.bulk(f.kind))) * this.crowd * (f.kind === "properDistance" ? 0.68 + 0.32 * near(this.view as Fight) : 1); }
   /** The wall that Appeal is the head of, and where on it who has its place (`niches.ts`). */
   private wall: Niches | null = null;
+  /** Absolute: a wall, the shutters in it, and what light falls out of them in this picture (`gates.ts`). */
+  private gates: Gates | null = null; private readonly beams: Beam[] = [];
+  /** It is that wall, or a shutter that has its place in it: one that hangs before a bay, or is on its way there, has none. */
+  private inGates(v: Fight, f: Foe): boolean { return f.kind === HAS_GATES || (f.kind === GATE && gated(v) && !moved(f) && !this.drags(f.id)); }
   /** Sentence: the blocks that hang over her, and the room they have (`blocks.ts`). */
   private readonly slabs = new Blocks();
   private get sky(): Room { const row = rowIn({ w: this.w, h: this.h }); return { w: this.w, h: this.h, bar: this.bar, k: this.phone ? this.w / 1728 : this.k, foot: row.top }; }
@@ -696,6 +701,7 @@ export class Stage {
   private shorter(f: Foe): number { const long = f.kind !== HAS_WALL && walled(this.view as Fight) ? this.hulls?.long?.(f.kind) : undefined; return long === undefined ? 1 : Math.min(1, (490 * this.page.k) / (long * this.bulk(f))); }
   private inWall(v: Fight, at: Map<string, Spot>, only: (f: Foe) => boolean): void {
     if (walled(v)) for (const f of [...v.foes, ...lateFoes(v)]) { const p = at.get(f.id), q = moved(f) || !only(f) || this.drags(f.id) ? null : berth(f, this.page); if (p !== undefined && q !== null) at.set(f.id, { x: q.x, y: f.kind === HAS_WALL || lateSlot(f.id) !== null ? q.y : p.y }); }
+    for (const f of v.foes) { const q = this.inGates(v, f) ? seatIn(f, this.page) : null; if (q !== null) at.set(f.id, q); }
   }
   /** It blocks for her, in the row over her back. The Harrow lies across all of her. */
   private rowed(f: Foe): boolean { return this.trial && f.rib !== null && moved(f) && !this.great(f); }
@@ -714,6 +720,8 @@ export class Stage {
   /** Who is just coming in from there: since when, what its outline was called, and how large that was. */
   private readonly landing = new Map<string, { readonly t: number; readonly as: string; readonly size: number; readonly from: Spot; /** It hung on the others until now, and had its light there. */ readonly lit?: true }>();
   /** Of the playing turn: whoever was to come later comes. */
+  /** The next shutter of Absolute is brought round along its wall. False: this is none. */
+  bringsRound(id: string): boolean { const v = this.view, f = v === null ? undefined : foeOf(v, id); if (v === null || f === undefined || f.kind !== GATE || !gated(v)) return false; if (!this.o.calm) this.pos.set(id, { ...comesFrom(this.page), vx: 0, vy: 0, shake: 0, seen: this.now }); return true; }
   comesIn(id: string, slot: number): void {
     const as = lateAs(slot), from = this.p(as), size = this.backs_.get(as) ?? farSize(1); this.pos.set(id, { ...from, vx: 0, vy: 0, shake: 0, seen: this.now }); this.pos.delete(as); this.backs_.delete(as);
     if (!this.o.calm) this.landing.set(id, { t: this.now, as, size, from });
@@ -781,7 +789,7 @@ export class Stage {
     const x = this.p(f.id).x, next = this.inRow(f) ? foes.filter((q) => q !== f && this.inRow(q) && this.p(q.id).x > x).map((q) => this.mark(q).x - 42 * this.z) : []; return Math.min(...next) - x;
   }
   /** How large the numbers of a ship are: smaller where they lie on it for want of room. */
-  private small(f: Foe): number { return f.kind === HANGS ? /* its number is the great one of this fight */ (this.phone ? 1.05 : 2.5 * Math.max(0.72, this.slabs.lies(this.sky).k / this.sky.k)) : this.rowed(f) ? 0.8 : this.inRow(f) && this.roomy() === null ? 0.84 : 1; }
+  private small(f: Foe): number { return f.kind === HAS_GATES ? /* its number is the great one of this fight */ (this.phone ? 1.2 : 1.5) : f.kind === HANGS ? /* its number is the great one of this fight */ (this.phone ? 1.05 : 2.5 * Math.max(0.72, this.slabs.lies(this.sky).k / this.sky.k)) : this.rowed(f) ? 0.8 : this.inRow(f) && this.roomy() === null ? 0.84 : 1; }
   /** On which half of its hull the numbers of a ship before a bay stand: where fewer hands and things are, and it changes only for clearly more room. Past its bow they stood over what the next hand holds, and read as that one's (asked for so, 2026-12-23). */
   private readonly halves = new Map<string, 1 | -1>();
   private half(f: Foe): 1 | -1 {
@@ -803,6 +811,7 @@ export class Stage {
     if (this.iconic && !this.finger && this.drags(f.id)) return { x: p.x - 24 * this.z, y: p.y };
     if (this.rowed(f) && !this.drags(f.id)) { const side = this.half(f), x = side > 0 ? 58 : -112; return { x: p.x + x * this.z, y: /* its hull leans */ p.y - 0.12 * x * this.z }; }
     if (out !== null) return { x: p.x - out * this.z, y: Math.max(this.bar + 26 * this.z, p.y - r - 11 * this.z) };
+    if (this.inGates(this.view as Fight, f)) return numberOn(f, p, this.page.k);
     if (DRAWN.has(f.kind)) return p;
     if (f.kind === HANGS) { const m = this.slabs.middle(this.sky), q = this.slabs.lies(this.sky); return { x: p.x + m.x - q.x, y: p.y + m.y - q.y + this.slabs.drops }; }
     const glass = this.beforeGlass(f); if (glass !== null) return { x: glass, y: Math.max(this.bar + 20 * this.z, p.y - r * 0.8) };
@@ -918,9 +927,9 @@ export class Stage {
   /** Half the breadth of its palm. On trial it is the same for every hand, whatever it does and whatever it has, but for those that take two places (asked for so, 2026-12-23); else it is on a ship no larger than the ship lets it be. */
   palm(id: string): number { const a = handOf(this.view as Fight, id); if (this.trial) return (this.shrinks ?? this.shrunk) * palmOf(1, a !== undefined && this.large(a)) * LONG * this.u; const free = this.z * (a === undefined ? 30 : Math.min(38, 25 + 1.6 * a.grip)), f = a === undefined ? undefined : this.grasped(a.on); return f === undefined ? free : sized(free, this.keel(f)); }
   /** The ship that this is, where each hand on a ship has a place of its own. */
-  private grasped(id: string | null): Foe | undefined { const f = this.o.her.grasps === true ? foeOf(this.view as Fight, id) : undefined; return f === undefined || DRAWN.has(f.kind) ? undefined : f; }
+  private grasped(id: string | null): Foe | undefined { const f = this.o.her.grasps === true ? foeOf(this.view as Fight, id) : undefined; return f === undefined || (DRAWN.has(f.kind) && !this.inGates(this.view as Fight, f)) ? undefined : f; }
   /** From the middle of a ship to its bow. Until it has been drawn, and where its weapon is made fast elsewhere, where all bows are: on the left, and down. */
-  private keel(f: Foe): Spot { if (f.kind === HANGS) { const { wide, high } = this.slabs.lies(this.sky); return { x: high - wide, y: 0 }; } const r = this.radius(f.id), b = this.bow(f), l = Math.hypot(b.x, b.y), far = Math.min((this.o.her.rests === true ? 1.9 : 1.05) * r, l); /* the bow of a great one is high over its middle: along that line the last hand lay beside its hull */ if (this.great(f)) return { x: -far, y: -0.085 * far }; return l < 0.6 * r ? { x: -0.86 * r, y: 0.36 * r } : { x: (b.x / l) * far, y: (b.y / l) * far }; }
+  private keel(f: Foe): Spot { if (this.inGates(this.view as Fight, f)) return { x: -0.9 * this.radius(f.id), y: 0 }; if (f.kind === HANGS) { const { wide, high } = this.slabs.lies(this.sky); return { x: high - wide, y: 0 }; } const r = this.radius(f.id), b = this.bow(f), l = Math.hypot(b.x, b.y), far = Math.min((this.o.her.rests === true ? 1.9 : 1.05) * r, l); /* the bow of a great one is high over its middle: along that line the last hand lay beside its hull */ if (this.great(f)) return { x: -far, y: -0.085 * far }; return l < 0.6 * r ? { x: -0.86 * r, y: 0.36 * r } : { x: (b.x / l) * far, y: (b.y / l) * far }; }
   /** How large the number of a hand on a ship is. */
   private figure(size: number): number { return this.trial ? 24 * this.u : Math.max(1.12 * size, 24 * this.z, this.phone ? 15 : 0); }
   /** Whether Sentence has come down over this hand: it is behind the stone then, and nothing is said of it (asked for so, 2026-12-24). */
@@ -928,7 +937,7 @@ export class Stage {
   /** How this hand holds the ship it is on. The hands lie along the hull in the order they are in, and each has the next of the places from left to right: in any other order two of them changed places without end, and lay on one another in the middle (asked for so, 2026-12-23). */
   private grip(v: Fight, a: Hand): Grasp | null {
     const f = this.grasped(a.on); if (f === undefined) return null;
-    const size = this.palm(a.id), all = this.abreast(v, f.id);
+    const size = this.palm(a.id), all = this.abreast(v, f.id); if (this.inGates(v, f)) return laidOn(f, all.indexOf(a), all.length, size, this.page.k, this.tool(a)?.long ?? null);
     // Under Sentence they stand side by side, and lie with their fingers on its lower edge.
     if (f.kind === HANGS) {
       // On both sides of what is said of it, for a tool in a hand lay under its number; where the stone that is left is too narrow for that, side by side under it, and only their fingers are on it.
@@ -2226,7 +2235,7 @@ export class Stage {
     return noteAt(sizes, ways.length === 0 ? [about] : ways.flatMap(({ from: a, to: b }) => [0.25, 0.35, 0.45, 0.55, 0.65].map((u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, r: 5 * z }))), this.taken(v), { w, h, top: this.bar }, had);
   }
   /** Of the playing turn (play.ts). */
-  add(fx: Fx): void { if (this.o.calm && (fx.k === "bits" || fx.k === "chips")) return; if (this.fx.length < 90) this.fx.push(fx.k !== "say" ? (/* it is of stone, and no metal comes off it */ fx.k === "chips" && fx.of === HANGS ? { ...fx, color: STONE } : fx) : { ...(fx.of === undefined || isWound(fx.of.id) ? this.besides(fx) : fx), ...(fx.stays === true ? { since: this.sat } : {}) }); }
+  add(fx: Fx): void { if (this.o.calm && (fx.k === "bits" || fx.k === "chips")) return; if (this.fx.length < 90) this.fx.push(fx.k !== "say" ? (/* it is of stone, and no metal comes off it */ fx.k === "chips" && (fx.of === HANGS || fx.of === HAS_GATES || fx.of === GATE) ? { ...fx, color: STONE } : fx) : { ...(fx.of === undefined || isWound(fx.of.id) ? this.besides(fx) : fx), ...(fx.stays === true ? { since: this.sat } : {}) }); }
   /** How far on it is, 0 to 1. */
   private readonly aged = (e: Fx): number => (e.k === "say" && e.since !== undefined ? Math.max(this.sat - e.since, /* what a great one lost goes with it */ this.now - Math.max(e.from, this.ended) - 0.4) : this.now - e.from) / e.life;
   /** When a great one broke that ends slowly; until then never. */ private ended = Infinity;
@@ -2372,6 +2381,7 @@ export class Stage {
   /** The windows of the long ship have no light without it; and when nothing more can come of it they fall as it did (asked for so by the lead, 2026-12-22: five of them hung in the sky, and nobody knew that it was over). As her hands rise at the end of the run they fall one after another, held or not: they stayed until the next page (asked for so, 2026-12-23). */
   private stands(v: Fight): readonly Foe[] {
     if (v.foes.every((f) => f.kind !== "station") || v.foes.some((f) => f.kind === "everythingInItsPlace")) { this.felled.clear(); return v.foes; }
+    /* those of Absolute have gone with their wall */ if (this.gates !== null) { for (const f of v.foes) if (f.kind === GATE) this.felled.add(f.id); return v.foes.filter((f) => f.kind !== GATE); }
     const over = this.o.rules.over(v) === "in", rises = this.hushed && over && this.going !== null ? this.now - this.going.from : null;
     if (!over) { if (!this.busy) this.felled.clear(); }
     else if (!this.busy || rises !== null) v.foes.filter((f) => f.kind === "station").forEach((f, i) => { if (this.felled.has(f.id) || (rises === null ? handsOn(v, f.id).length > 0 : rises < 0.16 * i)) return; this.felled.add(f.id); this.hulls?.breaks(f.id, null); });
@@ -2426,7 +2436,7 @@ export class Stage {
       c.fillStyle = "rgba(0,0,0,.01)"; c.fillRect(0, 0, 1, 1);
     }
     this.iconsWere = this.icons; this.icons = [];
-    wiped(t); this.ways.length = this.struckBy.length = 0; this.calling(v);
+    wiped(t); this.ways.length = this.struckBy.length = this.beams.length = 0; this.calling(v);
     g.save(); t.save();
     if (this.quake > 0) { const q = this.quake * 7 * k; for (const c of [g, t]) c.translate(Math.sin(this.now * 83) * q, Math.cos(this.now * 71) * q * 0.7); this.quake = Math.max(0, this.quake - 2.7 * this.passed); }
     this.stepsBack(v); this.ghosts.length = 0; this.afar.clear(); this.changes.length = 0;
@@ -2485,6 +2495,7 @@ export class Stage {
           this.struckBy.push({ rib, from: muzzle, to });
           // The blows of one ship on many bays are one bundle that opens towards them (asked for so, 2026-12-23).
           const rains = this.trial && a.t === "shot" && this.blowsOf(f).reduce((n, q) => n + q.times, 0) > 1; if (f.kind === HANGS) { /* all of it comes down: nobody has to be shown the way */ } else if (rains) { if (!off && !harmless) fans.set(f.id, [...(fans.get(f.id) ?? []), { to, dim, lit: about?.has(id) === true, cuts: this.strikesWith(f, a) === "edge" }]); }
+          else if (this.inGates(v, f)) this.beams.push({ id: f.id, to, dim: (off || harmless ? 0.3 : 1) * dim });
           else this.way(f.kind === "station" ? t : g, muzzle, to, off || harmless, dim, about?.has(id) === true, flies, false, this.trial && this.strikesWith(f, a) === "block");
           // Under her arms it is still one line: it runs over them, paler, so that two never read as one that bends.
           if (!off && !harmless && !rains && f.kind !== "station") { this.way(t, muzzle, to, false, 0.6 * dim, about?.has(id) === true, flies); }
@@ -2511,7 +2522,7 @@ export class Stage {
       for (const q of v.things) if (typeof q.land === "number" && lands.has(q.id)) { const to = lands.get(q.id) as Spot, p = this.p(q.id); this.way(g, { x: p.x, y: p.y + 40 * z }, to, false, about !== null && !about.has(q.id) ? 0.22 : 1, about?.has(q.id) === true, true); }
     }
     const eye: Eye = { z, now: this.now, calm: this.o.calm, p: (id) => this.p(id), burns: (f) => this.burns(f), hook: (f) => this.hook(f.id), top: (f) => this.catchAt(f), r: (id) => this.radius(id), rib: (n) => this.rib(n), front: (n) => this.frontOf(n), ...(this.trial ? { under: this.lowName() } : {}) }, quiet = (id: string): number => (about !== null && !about.has(id) ? 0.45 : 1);
-    behind(g, standing === v.foes ? v : { ...v, foes: [...standing] }, eye, quiet, this.hulls !== null, this.hulls?.there?.("station") !== false);
+    behind(g, standing === v.foes ? v : { ...v, foes: [...standing] }, eye, quiet, this.hulls !== null);
     this.count(t);
     // Chalk hangs over the hands and under every number.
     this.effects(t, this.fx.filter((e) => e.k === "dust")); this.bends.pieces(t, this.now);
@@ -2535,10 +2546,15 @@ export class Stage {
     this.entry?.light(t, this.w, this.h, this.now);
     if (walled(v)) this.wall ??= new Niches();
     if (this.wall !== null) { const head = v.foes.find((f) => f.kind === HAS_WALL); const shakes = this.wall.draw(g, v, this.page, this.now, this.passed, this.o.calm, head !== undefined && rules.caught(v, head), head === undefined, this.entry?.rises(this.now), (x) => herBack.at(x)); if (shakes > 0) this.jolt(shakes); this.wall.leaves(t, this.page, 1); }
+    if (gated(v)) this.gates ??= new Gates();
+    if (this.gates !== null) {
+      const wall = v.foes.find((f) => f.kind === HAS_GATES), felt = this.felt(v), shakes = this.gates.draw(g, v, this.page, this.now, this.passed, this.o.calm, { there: wall !== undefined && (this.entry?.off(wall.id, true, this.now) ?? 0) < 1, alpha: 1, at: (id) => this.p(id), caught: (f) => rules.caught(felt, f), rams: (f) => (this.strikes.doing(f.id, this.now)?.p.near ?? 0) > 0.02, out: (f) => !this.inGates(v, f), beams: this.beams, jolt: wall === undefined ? { x: 0, y: 0 } : this.jitter(wall.id), hangs: wall === undefined || wall.rib === null ? null : this.frontOf(wall.rib), back: (x) => herBack.at(x), belly: (x) => herBack.belly(x) }); if (shakes > 0) this.jolt(shakes);
+    }
     const slab = standing.find((f) => f.kind === HANGS), hung = slab === undefined ? null : this.p(slab.id), back = this.o.her.under(this.w * 0.475)?.y ?? this.sky.foot + 90 * this.k, shaken = slab === undefined ? hung : this.jitter(slab.id);
     if (this.slabs.draw(g, slab, hung === null ? null : { x: hung.x + (shaken?.x ?? 0), y: hung.y + (shaken?.y ?? 0) }, this.sky, back, this.now, this.o.calm, { alpha: slab !== undefined && about !== null && !about.has(slab.id) ? 0.7 : 1, comes: this.entry?.drawn(this.now) ?? null }) && slab !== undefined) this.voice({ t: "sinks", id: slab.id, n: until(slab) });
     this.lates(t, v); this.ships(v, standing, lands, about);
     const weapons = (): void => {
+      this.gates?.rams(g, this.page, v.foes.flatMap((f) => { const does = this.inGates(v, f) ? this.strikes.doing(f.id, this.now) : null; return does === null ? [] : [{ ...does, id: f.id }]; }));
       this.strikes.draw(g, this.now, this.o.calm ? 0 : this.now, (id) => this.p(id), this.astray, z, (id) => (about !== null && !about.has(id) ? 0.45 : 1), (id) => metalOf(foeOf(v, id)?.kind ?? "picket"));
       this.hauls.draw(g, t, this.now, this.o.calm ? 0 : this.now, (id) => this.p(id), this.astray, z, (id) => (about !== null && !about.has(id) ? 0.45 : 1), (id) => metalOf(foeOf(v, id)?.kind ?? "picket"));
     };
@@ -2663,7 +2679,7 @@ export class Stage {
     }
   }
   /** What is left of a wall is seen once that has come down (`niches.ts`). */
-  private rubble(id: string): number { const p = this.pieces.get(id); return p === undefined || this.o.calm || this.view === null || thingOf(this.view, id)?.of !== HAS_WALL ? 1 : Math.max(0, Math.min(1, (this.now - p.from - 1.6) / 1)); }
+  private rubble(id: string): number { const p = this.pieces.get(id); return p === undefined || this.o.calm || this.view === null || ![HAS_WALL, HAS_GATES].includes(thingOf(this.view, id)?.of ?? "") ? 1 : Math.max(0, Math.min(1, (this.now - p.from - (thingOf(this.view, id)?.of === HAS_GATES ? 3.1 : 1.6)) / 1)); }
   /** What has to do with the thing pointed at; null: nothing is pointed at, or it concerns only itself. */
   private about(v: Fight, id: string | null): ReadonlySet<string> | null {
     if (id === null || id === "blood") return null;
@@ -2753,7 +2769,7 @@ export class Stage {
     const there = this.warned.filter((w) => foeOf(this.view as Fight, w.by) !== undefined), wall = slabIn(this.view as Fight)?.id, of = (w: Warned): Spot => { const p = this.p(w.by); return { x: p.x + w.from.x, y: p.y + w.from.y }; };
     for (const by of new Set(there.flatMap((w) => (w.rains === true && w.by !== wall ? [w.by] : [])))) { const all = there.filter((w) => w.by === by && w.rains === true); this.fan(g, by, of(all[0]!), all.map(({ to, as }) => ({ to, lit: false, dim: this.legible, cuts: as === "edge" }))); }
     for (const w of there) {
-      const from = of(w); if (w.rains !== true) for (const c of [g, t]) this.way(c, from, w.to, false, (c === g ? 1 : 0.6) * this.legible, false, w.flies, false, this.trial && w.as === "block");
+      const from = of(w), by = foeOf(this.view as Fight, w.by); if (by !== undefined && this.inGates(this.view as Fight, by)) this.beams.push({ id: w.by, to: w.to, dim: this.legible }); else if (w.rains !== true) for (const c of [g, t]) this.way(c, from, w.to, false, (c === g ? 1 : 0.6) * this.legible, false, w.flies, false, this.trial && w.as === "block");
       // Those of one kind at one bay are one number, and it grows less as they land.
       const alike = this.iconic ? there.filter((q) => q.rib === w.rib && q.as === w.as) : [w]; if (alike[0] !== w) continue; const text = `${alike.reduce((n, q) => n + q.n, 0)}`;
       t.save(); t.globalAlpha = this.legible; write(t, text, w.at.x, w.at.y, w.px ?? 31 * z, "#ffc9bd"); if (w.px !== undefined) this.beforeIt(t, w.as, text, w.at, w.px, "#ffc9bd"); else this.struckWith(t, w.weapon, w.as, w.at.x, w.at.y - 32 * z, (this.phone ? 17 : 25) * z, "#ffc9bd"); t.restore();
@@ -2896,9 +2912,9 @@ export class Stage {
     const common = (id: string) => { const p = this.p(id), q = this.pos.get(id); return { at: { x: p.x, y: p.y }, lean: this.leans(id), shake: calm ? 0 : (q?.shake ?? 0), lit: (this.onto === id && !this.beyond(v, id)) || this.grab?.id === id ? 1 : 0, hands: handsOn(v, id).map((a) => { const g = this.grip(v, a); return g === null ? this.p(a.id) : { x: p.x + g.at.x, y: p.y + g.at.y }; }) }; };
     /* the last of a gang that is brave in numbers shakes (asked for so, 2026-12-23) */ const alone = foes.length === 1 && foes[0]!.kind === "muster" && (v.comes ?? []).length === 0 && !calm;
     for (const f of foes) {
-      if (f.kind === HANGS) continue;
+      if (f.kind === HANGS || this.inGates(v, f)) continue;
       const c = common(f.id), r = this.radius(f.id), pull = rules.pull(v, f), i = f.acts.findIndex((a) => typeof a.rib === "number" && a.n !== undefined && (a.in ?? 0) <= 0), caught = rules.caught(felt, f), pressed = this.clasps.pull(f.id, this.now), comes = this.landed(f.id);
-      list.push({ ...c, ...(ROPES[f.kind] !== undefined && (f.kind !== "chain" || pairOf(v) !== null) ? { rope: { from: v.foes.find((q) => q.kind === ROPES[f.kind])?.id ?? null, to: this.hook(f.id), left: f.hull, of: f.max, ...this.runs_(v, f) } } : {}), ...shows(f, v), blow: this.strikes.doing(f.id, this.now), takes: this.hauls.doing(f.id, this.now, (id) => this.p(id), this.astray, z), has: (f.has?.length ?? 0) > 0 || v.arms.some((a) => a.stuck === f.id), load: this.carries(f), knocks: this.quills.of(f.id, this.now), ...(this.entry?.id === f.id ? { far: Math.max(0, this.entry.off(f.id, true, this.now) ?? 0), rears: this.entry.rears(this.now) } : {}), gapes: Math.max(this.gapes(f), /* it works its rake against the hands that have it */ 0.3 * Math.max(0, this.tugs(f) - 0.35)), ...(this.great(f) && f.rib !== null && moved(f) ? { spans: this.w * 0.53 } : {}), ...(this.rowed(f) ? { rowed: true } : {}), id: f.id, kind: f.kind, wreck: false, r: r * (comes?.size ?? 1) * this.shorter(f), ...(this.formed.has(f.id) ? { late: { dark: 0, as: f.id, plate: this.plate } } : comes === null ? {} : { late: { dark: this.landing.get(f.id)!.lit === true ? 0 : comes.dark, as: this.landing.get(f.id)!.as } }), squeezed: pressed, shake: Math.max(c.shake, 0.6 * pressed, comes?.flash ?? 0, alone ? 0.16 : 0), number: this.mark(f), free: this.free(f, foes), hurt: Math.min(1, 1 - Math.max(0, f.hull) / Math.max(1, f.max) + 0.3 * this.clasps.dents(f.id, this.now)), gripped: caught ? 1 : pull === null ? 0 : Math.min(0.95, rules.gripOn(felt, f.id) / pull + 0.3 * Math.max(0, pressed)), aims: caught || i < 0 ? null : (lands.get(`x${f.id}.${i}`) ?? this.rib(this.aim(f, f.acts[i]!) as number)), alpha: (about !== null && !about.has(f.id) ? 0.45 : 1) * this.seenAs(f), ...(f.kind === "everythingInItsPlace" ? longship(f, v.foes.filter((w) => w.kind === "station"), { z, p: (id) => this.p(id), r: (id) => this.radius(id) }) : {}) });
+      list.push({ ...c, ...(ROPES[f.kind] !== undefined && (f.kind !== "chain" || pairOf(v) !== null) ? { rope: { from: v.foes.find((q) => q.kind === ROPES[f.kind])?.id ?? null, to: this.hook(f.id), left: f.hull, of: f.max, ...this.runs_(v, f) } } : {}), ...shows(f, v), blow: this.strikes.doing(f.id, this.now), takes: this.hauls.doing(f.id, this.now, (id) => this.p(id), this.astray, z), has: (f.has?.length ?? 0) > 0 || v.arms.some((a) => a.stuck === f.id), load: this.carries(f), knocks: this.quills.of(f.id, this.now), ...(this.entry?.id === f.id ? { far: Math.max(0, this.entry.off(f.id, true, this.now) ?? 0), rears: this.entry.rears(this.now) } : {}), gapes: Math.max(this.gapes(f), /* it works its rake against the hands that have it */ 0.3 * Math.max(0, this.tugs(f) - 0.35)), ...(this.great(f) && f.rib !== null && moved(f) ? { spans: this.w * 0.53 } : {}), ...(this.rowed(f) ? { rowed: true } : {}), id: f.id, kind: f.kind, wreck: false, r: r * (comes?.size ?? 1) * this.shorter(f), ...(this.formed.has(f.id) ? { late: { dark: 0, as: f.id, plate: this.plate } } : comes === null ? {} : { late: { dark: this.landing.get(f.id)!.lit === true ? 0 : comes.dark, as: this.landing.get(f.id)!.as } }), squeezed: pressed, shake: Math.max(c.shake, 0.6 * pressed, comes?.flash ?? 0, alone ? 0.16 : 0), number: this.mark(f), free: this.free(f, foes), hurt: Math.min(1, 1 - Math.max(0, f.hull) / Math.max(1, f.max) + 0.3 * this.clasps.dents(f.id, this.now)), gripped: caught ? 1 : pull === null ? 0 : Math.min(0.95, rules.gripOn(felt, f.id) / pull + 0.3 * Math.max(0, pressed)), aims: caught || i < 0 ? null : (lands.get(`x${f.id}.${i}`) ?? this.rib(this.aim(f, f.acts[i]!) as number)), alpha: (about !== null && !about.has(f.id) ? 0.45 : 1) * this.seenAs(f) });
     }
     for (const f of lateFoes(v)) { const c = common(f.id); list.push({ ...c, id: f.id, kind: f.kind, wreck: false, r: this.radius(f.id), number: { x: -1e4, y: 0 }, hurt: 0, gripped: 0, hands: [], aims: null, lit: 0, late: { dark: /* those that stay behind lose their light as it opens */ isBehind(f.slot) ? 1 - this.plate : 1, as: f.id, ...(isBehind(f.slot) ? { plate: this.plate } : {}) }, ...(this.trial ? {} : { ghost: true }), alpha: 0.92 * (about !== null && !about.has(f.id) ? 0.5 : 1) * this.seenAs(f) }); }
     /* one that stands in a cubicle is drawn there (asked for so, 2026-12-23) */ for (const q of v.things) if (q.kind === "wreck" && !(this.trial && q.id !== this.gripped && this.isStowed(q.id))) {
@@ -3006,9 +3022,11 @@ export class Stage {
     if (slab?.kind === HANGS) { const v = this.view as Fight, free = v.things.filter((q) => q.of === HANGS && !v.arms.some((a) => a.on === q.id)); this.slabs.breaks(slab, this.p(id), this.sky, this.now, [...(slab.hull > 0 ? [{ text: `${slab.hull}`, at: this.mark(slab), px: 43 * this.small(slab) * this.z }] : []), ...this.fx.flatMap((e) => (e.k === "say" && e.lost?.id === id && e.of !== undefined ? [{ text: e.text, at: { x: this.p(id).x + e.of.x + e.of.way.x * ease(this.aged(e)), y: this.p(id).y + e.of.y + e.of.way.y * ease(this.aged(e)) }, px: (e.px ?? 38) * this.z }] : []))], free.map((q) => ({ ...this.p(q.id), r: this.radius(q.id), lean: this.leans(q.id) }))); v.things = v.things.filter((q) => !free.includes(q)); this.fx = this.fx.filter((e) => e.k !== "say" || e.lost?.id !== id); }
     if (this.trial && !this.o.calm && this.hulls?.great?.(this.kindOf(id) ?? "") === true) this.ended = this.now;
     { const f = this.view === null ? undefined : foeOf(this.view, id); if (Number(f?.memo?.["blood"] ?? 0) > 0) this.owed = { ...this.p(id), at: this.now }; }
-    /* a wall breaks as a wall does (niches.ts, blocks.ts) */ if (this.kindOf(id) !== HAS_WALL && slab?.kind !== HANGS) this.hulls?.breaks(id, into); if (into !== null) this.pieces.set(into, { r: this.radius(id), from: this.now }); this.fruits.loosens(this.z, this.now, this.o.calm, (x) => herBack.at(x)); if (this.o.calm) return;
-    this.halt(HALT); const p = this.p(id); if (this.trial && slab?.kind !== HANGS && slab?.kind !== HAS_WALL) this.add({ k: "chips", of: this.kindOf(id), line: this.spar(id), x: p.x, y: p.y, way: { x: 0, y: -1 }, n: 18, size: 12, color: PLATE, from: this.now, life: 1.5, seed: this.now * 11 + p.x });
-    for (const a of handsOn(this.view as Fight, id)) { const q = this.pos.get(a.id), at = this.p(a.id), long = Math.hypot(at.x - p.x, at.y - p.y) || 1; if (this.o.her.rests === true) /* the hull gives, and they are shut */ this.fists.set(a.id, this.now + 0.42); else this.opens(a.id); if (q !== undefined) { q.vx += ((at.x - p.x) / long) * 620 * this.z; q.vy += ((at.y - p.y) / long) * 620 * this.z; } }
+    /* a wall breaks as a wall does (niches.ts, blocks.ts, gates.ts) */ const set = slab !== undefined && this.inGates(this.view as Fight, slab), stone = set || slab?.kind === HANGS || slab?.kind === HAS_WALL; if (set && !this.o.calm) this.gates?.breaks(slab, this.now); if (!stone) this.hulls?.breaks(id, into); if (into !== null) this.pieces.set(into, { r: this.radius(id), from: this.now }); this.fruits.loosens(this.z, this.now, this.o.calm, (x) => herBack.at(x)); if (this.o.calm) return;
+    this.halt(HALT); const p = this.p(id); if (this.trial && !stone) this.add({ k: "chips", of: this.kindOf(id), line: this.spar(id), x: p.x, y: p.y, way: { x: 0, y: -1 }, n: 18, size: 12, color: PLATE, from: this.now, life: 1.5, seed: this.now * 11 + p.x });
+    if (set) this.add({ k: "bits", x: p.x, y: p.y, n: 26, color: "#c9c3b4", from: this.now, life: 1.1, seed: this.now * 7 + p.x });
+    /* with the wall go its shutters, and the hands on them */ const all = (this.view as Fight).arms.filter((a) => a.on === id || (slab?.kind === HAS_GATES && foeOf(this.view as Fight, a.on)?.kind === GATE));
+    for (const a of all) { const q = this.pos.get(a.id), at = this.p(a.id), long = Math.hypot(at.x - p.x, at.y - p.y) || 1; if (this.o.her.rests === true) /* the hull gives, and they are shut */ this.fists.set(a.id, this.now + 0.42); else this.opens(a.id); if (q !== undefined) { q.vx += ((at.x - p.x) / long) * 620 * this.z; q.vy += ((at.y - p.y) / long) * 620 * this.z; } }
   }
   /** A block has come loose from Sentence: it is where it was in the wall, and as large (asked for so, 2026-12-24). */
   sheds(id: string, f: Foe): void {
@@ -3428,7 +3446,7 @@ export class Stage {
       const g = on === null ? null : this.grip(v, a), free = this.trial ? this.palm(a.id) : this.z * Math.min(38, 25 + 1.6 * a.grip), size = g === null ? this.palm(a.id) : free + (this.palm(a.id) - free) * next, lifted = on === null || handsOn(v, a.on as string)[0] !== a ? null : this.hung(v, a.on), hull = on !== null && link !== null ? { ...on, x: on.x + link.x, y: on.y + link.y, r: link.r } : on !== null && lifted !== null ? { ...on, hull: lifted.up ? "up" as const : "edge" as const } : g === null || on === null ? on : { ...on, ...this.onPlates(a.on as string, on, g.at), r: g.thick, ...(this.hulls?.tall?.(this.grasped(a.on)?.kind ?? "") === true ? { hull: "over" as const, tall: true } : { hull: this.pinned(a) ? "pinned" as const : g.under ? "under" as const : "over" as const }) };
       const goes = this.home.get(a.id) ?? slot; if (!this.pushing.has(a.id) && Math.hypot(p.x - goes.x, p.y - goes.y) < 90 * this.k) this.pushed.delete(a.id); const pushes = this.pushed.has(a.id);
       const gone = g === null || hull === null ? 0 : (g.number - g.palm) * next, far = hull === null ? 1 : Math.hypot(hull.x - p.x, hull.y - p.y) || 1, palm = gone === 0 || hull === null ? p : { x: p.x + ((hull.x - p.x) / far) * gone, y: p.y + ((hull.y - p.y) / far) * gone };
-      const r: Reach = { id: a.id, ...look, ...(this.anew.has(a.id) ? { anew: this.anew.get(a.id)! } : {}), ...(this.slabs.flat && this.pinned(a) ? { seen: 0 } : this.backs.has(a.id) || this.goBack.has(a.id) ? { seen: this.plainly(a.id) } : {}), ...(this.trial ? { ...(a.stuck == null && lies === null && (go === null || go.under) ? { passes: a.on === null && !stays } : {}), ...(this.due.has(a.id) ? { comes: this.come(a.id) } : {}), part: a.card, ...(foeOf(v, a.on) !== undefined && !dragged ? { weighs: this.o.rules.power(v, a) } : {}), close: GIVES[(this.seats.of(a.id) ?? 0) % GIVES.length]! } : {}), ...(sits === null ? {} : { arm: sits.kind }), root: side ?? { x: near, y: low }, ...(side === null ? {} : { out: { x: side.nx, y: side.ny }, tone: side.tone }), palm, on: hull, ...(abreast > PLACED && this.trial ? { crowd: true } : {}), ...(this.trial && (slips.has(a.id) || this.slack(a) > 0.4) && a.on !== null && !dragged ? { loose: true } : {}), ...(fist ? { fist } : {}), ...(g?.slim === true ? { round: true } : {}), ...(pushes ? { pushes } : {}), size: size * (1 - 0.2 * this.trailed.how) * (this.trial ? 1 : 0.35 + 0.65 * this.come(a.id)) * (1 + (this.phone ? 0.05 : 0.12) * (benched(a) ? 0 : this.risen(a))) * (1 + 0.1 * Math.max(0, this.widens.get(a.id) ?? 0)) * (1 + 0.1 * Math.max(0, this.clasps.alone(a.id) ? this.pressing(a) : 0)), spread: Math.max(a.laid === true ? 0.6 : 0, this.widens.get(a.id) ?? 0, benched(a) ? 0 : (this.phone ? 0.3 : 0.75) * this.risen(a)), shut: this.closes(a.id) + 0.85 * Math.max(0, -(this.widens.get(a.id) ?? 0)) + next * (a.on === null ? 1 : 1 + Math.min(0, 1.2 * this.pressing(a))), tremble: slips.has(a.id) || this.pushing.has(a.id) ? 1 : a.on === null ? 0 : Math.max(0, strains(a), Math.min(1, 0.7 * this.pressing(a))), ...this.wilts(a.id, a.waits != null ? (this.waitsAt(v, a) ? 0.4 : 1) : Math.max(0, 1 - a.grip / Math.max(1, Math.min(3, rules.fresh(a)))), benched(a) ? 1 : 0), lit: dragged || this.off.has(a.id) ? 1 : this.onto !== a.id ? (calm && pulls.has(a.id) ? 0.4 : 0.4 * this.slack(a)) : a.on === null ? HOVERED : 1 };
+      const r: Reach = { id: a.id, ...look, ...(this.anew.has(a.id) ? { anew: this.anew.get(a.id)! } : {}), ...(this.slabs.flat && this.pinned(a) ? { seen: 0 } : this.backs.has(a.id) || this.goBack.has(a.id) ? { seen: this.plainly(a.id) } : {}), ...(this.trial ? { ...(a.stuck == null && lies === null && (go === null || go.under) ? { passes: a.on === null && !stays } : {}), ...(this.due.has(a.id) ? { comes: this.come(a.id) } : {}), part: a.card, ...(foeOf(v, a.on) !== undefined && !dragged ? { weighs: this.o.rules.power(v, a) } : {}), close: GIVES[(this.seats.of(a.id) ?? 0) % GIVES.length]! } : {}), ...(sits === null ? {} : { arm: sits.kind }), root: side ?? { x: near, y: low }, ...(side === null ? {} : { out: { x: side.nx, y: side.ny }, tone: side.tone }), palm, on: /* before the wall of Absolute lies all of an arm that reaches so high */ hull !== null && this.gates !== null && gated(v) && p.y < footOf(this.page) ? { ...hull, tall: true } : hull, ...(abreast > PLACED && this.trial ? { crowd: true } : {}), ...(this.trial && (slips.has(a.id) || this.slack(a) > 0.4) && a.on !== null && !dragged ? { loose: true } : {}), ...(fist ? { fist } : {}), ...(g?.slim === true ? { round: true } : {}), ...(pushes ? { pushes } : {}), size: size * (1 - 0.2 * this.trailed.how) * (this.trial ? 1 : 0.35 + 0.65 * this.come(a.id)) * (1 + (this.phone ? 0.05 : 0.12) * (benched(a) ? 0 : this.risen(a))) * (1 + 0.1 * Math.max(0, this.widens.get(a.id) ?? 0)) * (1 + 0.1 * Math.max(0, this.clasps.alone(a.id) ? this.pressing(a) : 0)), spread: Math.max(a.laid === true ? 0.6 : 0, this.widens.get(a.id) ?? 0, benched(a) ? 0 : (this.phone ? 0.3 : 0.75) * this.risen(a)), shut: this.closes(a.id) + 0.85 * Math.max(0, -(this.widens.get(a.id) ?? 0)) + next * (a.on === null ? 1 : 1 + Math.min(0, 1.2 * this.pressing(a))), tremble: slips.has(a.id) || this.pushing.has(a.id) ? 1 : a.on === null ? 0 : Math.max(0, strains(a), Math.min(1, 0.7 * this.pressing(a))), ...this.wilts(a.id, a.waits != null ? (this.waitsAt(v, a) ? 0.4 : 1) : Math.max(0, 1 - a.grip / Math.max(1, Math.min(3, rules.fresh(a)))), benched(a) ? 1 : 0), lit: dragged || this.off.has(a.id) ? 1 : this.onto !== a.id ? (calm && pulls.has(a.id) ? 0.4 : 0.4 * this.slack(a)) : a.on === null ? HOVERED : 1 };
       return go === null ? r : this.onItsWay(go, r);
     };
     // The one that reaches farthest lies under the others: on its way it passes what they hold, and lay on it (asked for so, 2026-12-23). By where each goes, so that none changes places with another on its way there.
