@@ -17,7 +17,7 @@ import type { ShownStrike } from "./block.ts";
 import { FIRST, LANDED, kinBlocks, shownStrikes, strikesOn, turnText } from "./block.ts";
 import { bodyOf } from "./parts.ts";
 import { cardByUid, cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, wholeCost, wordsOf } from "./data.ts";
-import { canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
+import { canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, keptStatic, kinPower, lentTo, ownStatic, powerOf, ready, strikesOf, theHunter, toughnessOf, wordsNow } from "./floor.ts";
 import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { OwnView } from "./own.ts";
 import { countWhat, floorNow, lampsNow, mealGives, ownBack, ownBrings, ownFeeds, ownParts, ownShown, swordOf, underInk } from "./own.ts";
@@ -95,6 +95,25 @@ type Creature = {
 /** A guest aboard: its own body, which is in its host's numbers. */
 export type GuestView = Creature & { readonly body: Body };
 
+/** What a guest does for the one it serves, of one kind each: `wake`: it can strike and still guard. */
+export type Gift = { readonly does: "wake" | "gulp" | "draws" | "stings" | "saves" | "fry"; readonly n: number };
+/** A guest on another's back that does for this one what it does for its host (Manta): its number, its card, that card's words, and what of them this one has the use of. */
+export type LentView = { readonly id: number; readonly kind: string; readonly tier: number; readonly name: string; readonly text: string; readonly gives: readonly Gift[] };
+const GIFTS: readonly (readonly [RegExp, Gift["does"]])[] = [[/^static host_wake:/, "wake"], [/^static host_gulp:/, "gulp"], [/^hurts host\b/, "draws"], [/^struck host\b/, "stings"], [/^static ward:/, "saves"], [/^strikes host: fry/, "fry"]];
+/** The guests that serve this one from another's back, but for those whose work is done as they join, or that it has no use for: what never eats gulps nothing, and nobody sinks for a body with no card. */
+function lentOf(es: EncSim, s: FallState, f: Follower): readonly LentView[] {
+  const used = (does: Gift["does"]): boolean => (does === "saves" ? f.card !== null : does === "gulp" ? !eatsNothing(es, s, f) : true);
+  return lentTo(es, s, f).flatMap((g) => {
+    const face = wordsNow(es, g).face;
+    const gives = (face?.rule ?? []).flatMap((line): Gift[] => {
+      const does = GIFTS.find(([at]) => at.test(line))?.[1];
+      if (does === undefined || !used(does)) return [];
+      return [{ does, n: does === "gulp" ? ownStatic(es, s, g, "host_gulp") : Number(/\((?:it,)?(?:max\()?(\d+)/.exec(line)?.[1] ?? 1) }];
+    });
+    return gives.length === 0 ? [] : [{ id: g.id, kind: g.key, tier: g.tier, name: creatureName(es.game, g.key, g.tier), text: face!.text, gives }];
+  });
+}
+
 /** Its Act: what it does in a word or two, whether it can now, why not, and at what. */
 export type ActView = { readonly does: string | null; readonly can: boolean; readonly why: string | null; readonly asks: Ask | null; readonly aims: Aims };
 
@@ -152,6 +171,7 @@ export type FollowerView = Creature & {
   readonly act: ActView | null;
   readonly rise: RiseView | null;
   readonly guests: readonly GuestView[];
+  readonly lent: readonly LentView[];
   readonly order: OrderKind | null;
   /** The shown strike it stands against: the hunter's (`h`, `h2`) or a kin's uid. */
   readonly guards: StrikeRef | null;
@@ -543,6 +563,7 @@ function followerView(es: EncSim, s: FallState, f: Follower, i: number, perRow: 
     act: actView(es, s, f),
     rise: riseView(es, s, f),
     guests: f.guests.map((g) => ({ ...creature(es, s, g), body: { power: g.power + g.growth, toughness: g.toughness + g.growth } })),
+    lent: lentOf(es, s, f),
     order: o?.kind ?? null,
     guards: o?.guards ?? null,
     row: i < perRow ? 0 : 1,
@@ -929,6 +950,7 @@ function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[
   if (f.slimed) marks.push("slimed: half its power until it eats");
   if (f.strikes !== 1) marks.push(f.strikes === 0 ? "strikes nothing" : `strikes ${f.strikes} times`);
   // What its own words do not say: a keyword somebody else gives it.
+  if (f.lent.length > 0) marks.push(`served by ${andList(f.lent.map((x) => `${x.name} ${x.id}`))}`);
   const words = [f, ...f.guests].map((x) => x.text).join(" ");
   marks.push(...f.keywords.filter((kw) => !words.includes(KEYWORD_WORD[kw])).map((kw) => `has ${KEYWORD_WORD[kw]}`));
   if (f.gulp > 0 && !words.includes(`Gulp ${f.gulp}`)) marks.push(`has Gulp ${f.gulp}`);

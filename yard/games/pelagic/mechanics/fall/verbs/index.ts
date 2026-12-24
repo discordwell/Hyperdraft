@@ -12,7 +12,7 @@ import { fallRunOf } from "../../state.ts";
 import type { Colour, FallState, Follower, Gives } from "../../types.ts";
 import { FALL_EV } from "../../types.ts";
 import { cardByUid, foeOf, wholeCost, wordsOf } from "../data.ts";
-import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, sizeOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow } from "../floor.ts";
+import { STING_STAYS, allMine, biggest, foeRead, growthOf, hostOf, hunterOf, isFoe, isFollower, isKin, keptWords, kinBySize, kinOf, kinPower, lastOf, leftOf, powerOf, servedBy, sizeOf, smallest, sourcesOf, stands, topOf, toughnessOf, wordsNow } from "../floor.ts";
 import { foeGrows } from "../foes.ts";
 import { hardestStrike, setsForth, tradeTeeth } from "../block.ts";
 import { costNow } from "../mana.ts";
@@ -533,6 +533,9 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   growall: v("n", 1, (c, n) => {
     for (const f of [...c.s.followers]) if (f !== c.me && f !== c.it) grow(c.es, c.s, f, whole(n), c.cause);
+  }),
+  growhosts: v("n", 1, (c, n) => {
+    for (const f of me(c) === null ? [] : [...servedBy(c.es, c.s, me(c)!)]) grow(c.es, c.s, f, whole(n), c.cause);
   }),
   ungrow: v("b", 1, (c, b) => void (isFollower(b) && shrink(c.s, topOf(c.s, b)))),
   ungrow_all: v("", 0, (c) => c.s.followers.reduce((n, f) => n + shrink(c.s, f), 0)),

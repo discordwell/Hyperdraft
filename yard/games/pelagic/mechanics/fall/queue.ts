@@ -17,7 +17,7 @@ import { emitMech } from "../../../../packages/core/src/index.ts";
 import type { Cause, Ev, FallEv, FallState, Follower, Kept, ToldOf, What, Who } from "../types.ts";
 import { FALL, FALL_EV, LINE_MOST } from "../types.ts";
 import { keepsakeWords, owns, wordsOf } from "./data.ts";
-import { allMine, borrowing, byId, causeOf, floorStatic, hostOf, isFoe, isFollower, isKin, keptWords, leftOf, stands, topOf, wordsNow } from "./floor.ts";
+import { allMine, borrowing, byId, causeOf, floorStatic, isFoe, isFollower, isKin, keptWords, leftOf, servedBy, stands, topOf, wordsNow } from "./floor.ts";
 import { DID, countFight, countTurn } from "./ledger.ts";
 import type { Aim, Bearer, Body, CardLine, CardRef } from "./lines.ts";
 import { Ctx } from "./lines.ts";
@@ -166,10 +166,8 @@ function hears(es: EncSim, s: FallState, line: CardLine, me: Follower | null, wh
       return mine && (body === me || (!ONE_BODY.has(what) && topOf(s, body) === topOf(s, me)));
     case "other":
       return mine && (me === null || topOf(s, body) !== topOf(s, me));
-    case "host": {
-      const host = me === null ? null : hostOf(s, me);
-      return mine && host !== null && topOf(s, body) === host;
-    }
+    case "host":
+      return mine && me !== null && servedBy(es, s, me).includes(topOf(s, body));
   }
 }
 

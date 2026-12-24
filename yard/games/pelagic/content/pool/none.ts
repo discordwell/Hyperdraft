@@ -280,6 +280,20 @@ export const NONE: Cards = {
     fact: "Thick ink holds the shape of an octopus while the octopus leaves.",
   }),
 
+  manta: follower({
+    name: "Manta", animal: "manta", rarity: "uncommon", step: 6, builds: ["shoal", "sting", "gulp"],
+    cost: cost(4), body: [2, 5],
+    plain: {
+      text: "Its guests do for all your followers what they do for it.",
+      rule: ["static shares: 1"],
+    },
+    practised: {
+      text: "Every guest does for all your followers what it does for its host.",
+      rule: ["static shares: 2"],
+    },
+    fact: "Small fish ride on it and clean it, and it comes back to the same reef for that.",
+  }),
+
   // ---- rare ------------------------------------------------------------------------------------------------------
 
   "eight-arms": trick({

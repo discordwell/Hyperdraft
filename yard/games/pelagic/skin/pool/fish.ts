@@ -353,6 +353,66 @@ function skate({ body, moves }: Rig) {
   })
 }
 
+// Two wings and a mouth. Seen from a little over its back, which is broad and level, for others ride there; the wings beat
+// slowly from the shoulder and their tips come after. The two lobes by its mouth are rolled up as horns, and open as it takes something in.
+const cloak = { back: '#40608c', deep: '#2b4468', pale: '#e6eef4', belly: '#f4f2ea', edge: '#6f93bb' }
+const patches = [[1, .52, 5], [2, .6, 4.4], [3, .74, 2.8], [5, .56, 2.4], [6, .7, 2], [4, .84, 1.8]] as const
+function manta({ body, moves }: Rig) {
+  const disc = body.joint(), count = 11
+  const rim = new T.CatmullRomCurve3(([[34, 9], [31, 22], [23, 42], [8, 64], [-10, 81], [-27, 89], [-31, 70], [-31, 49], [-35, 30], [-41, 13], [-43, 3]] as const)
+    .map(([x, y]) => new T.Vector3(x, y, 0))).getSpacedPoints(count)
+  const wings = [-1, 1].flatMap(s => Array.from({ length: count }, (_, i) => {
+    const ray = disc.joint(), a = rim[i]!, b = rim[i + 1]!
+    ray.matrixAutoUpdate = false
+    ray.fin(cloak.belly, [[-4, 0], [a.x * .94, a.y * s * .94], [b.x * .94, b.y * s * .94]], -1.6, 1.6, flat)
+    ray.fin(cloak.back, [[-4, 0], [a.x * .94, a.y * s * .94], [b.x * .94, b.y * s * .94]], .2, 1.8, flat)
+    ray.fin(cloak.edge, [[a.x * .92, a.y * s * .92], [a.x, a.y * s], [b.x, b.y * s], [b.x * .92, b.y * s * .92]], .4, 1.8, flat)
+    for (const [at, out, r] of patches) {
+      if (at !== i) continue
+      ray.oval(i < 4 ? cloak.pale : cloak.edge, (a.x + b.x) / 2 * out, (a.y + b.y) / 2 * out * s, 1.9, r * 1.5, r, .6, .5 * s, flat)
+    }
+    return { ray, s, i, a, b }
+  }))
+  disc.tube(cloak.back, [[-44, 0, 0, 1.8], [-34, 0, 1, 6, 3.6], [-14, 0, 2, 12, 7], [8, 0, 3, 16, 9], [24, 0, 2, 15.6, 8], [33, 0, 1, 13, 6], [37, 0, 0, 9, 3]], 0, cloak.edge, 6)
+  // The mouth is as broad as the head and always a little open.
+  disc.oval(p.wine, 36.6, 0, .4, 3.4, 11, 3, 0, flat)
+  const horns = [-1, 1].map(s => {
+    const horn = disc.joint(32, 12 * s, 1)
+    horn.tube(cloak.back, [[-6, -1 * s, 0, 4.4, 3.4], [4, .6 * s, 0, 4.6, 3], [14, 0, 0, 3.6, 2.4], [22, -3 * s, 0, 2, 1.6], [25, -5 * s, 0, .1]], 0, cloak.belly, 4)
+    return horn
+  })
+  for (const s of [-1, 1]) {
+    disc.oval(cloak.back, 28, 15 * s, 3, 5.4, 4.6, 4.6)
+    eye(disc, 29, 15.6 * s, 6, 4.4, p.iris)
+  }
+  const tail = disc.joint(-41, 0, 1)
+  tail.tube(cloak.deep, [[4, 0, 0, 2.4], [-14, .6, 1, 1.5], [-32, -.6, 3, 1], [-50, 1, 6, .1]], 0, undefined, 4)
+  moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
+    const live = 1 - sink, beat = t * 1.5
+    // How high the rim stands at one of its points: the shoulder leads, and the tip follows it up and down.
+    const lift = (y: number) => { const out = y / 90; return y * (.36 * sin(beat - 1.5 * out) * live * (1 - .6 * strike) + .1 * out + .5 * coil - .5 * strike + .3 * recoil - .55 * sink) }
+    for (const { ray, s, a, b } of wings) {
+      const u = a.x + 4, v = a.y * s, w = b.x + 4, q = b.y * s, za = lift(a.y), zb = lift(b.y), area = u * q - w * v
+      const inX = (za * q - zb * v) / area, inY = (u * zb - w * za) / area
+      ray.matrix.set(1, 0, 0, 0, 0, 1, 0, 0, inX, inY, 1, 4 * inX, 0, 0, 0, 1)
+      ray.matrixWorldNeedsUpdate = true
+    }
+    horns.forEach((horn, i) => {
+      const s = i === 0 ? -1 : 1
+      horn.rotation.z = s * (.06 * breath + .5 * strike - .16 * coil)
+      horn.rotation.y = -.14 * breath * live + .3 * recoil
+    })
+    tail.rotation.z = .12 * sin(t * 1.1) * live + .4 * recoil
+    tail.rotation.y = .1 * breath - .4 * coil + .2 * strike
+    disc.position.z = 46
+    disc.rotation.x = -.86 - .1 * strike + .12 * coil + .26 * recoil - 2.1 * sink
+    // It stands up on its tail, then comes down over them with both wings.
+    body.rotation.z += .06 + .26 * coil - .1 * strike + .04 * sin(beat + .8) * live
+    body.position.y += 3 * sin(beat - 1.6) * live + 10 * coil - 8 * strike
+    body.position.x -= 60 * leave
+  })
+}
+
 // Old, deep and slow to turn, brown as the wreck it lives in. Everything hard on it is ivory: the spines, the
 // ridge and spurs of the gill plate, the studs along its side, and the lip it leads with.
 function wreckfish({ body, moves }: Rig) {
@@ -416,5 +476,6 @@ export const fish = {
   coelacanth: { home: 'blue', make: coelacanth },
   kitefin_shark: { home: 'sparks', make: kitefin },
   vent_skate: { home: 'bottom', make: skate },
+  manta: { home: 'blue', make: manta },
   wreckfish: { home: 'blue', make: wreckfish },
 } satisfies Record<string, Made>
