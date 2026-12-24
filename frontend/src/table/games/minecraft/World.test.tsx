@@ -393,7 +393,7 @@ it.each(positions.map((p, n) => [n, p] as const))('position %i: whatever has cor
       const said = `${source} on ${name}: ${made?.id}`;
       if (made) {
         expect(made.kind, said).toMatch(/strike|hit/);
-        const n = Number(made.placement?.slice(-1)), first = at.you.meets[at.cards[source]?.keywords.includes('Climbs') ? 'climbs' : 'walks'][n];
+        const n = Number(made.placement?.slice(-1)), first = at.you.meets![at.cards[source]?.keywords.includes('Climbs') ? 'climbs' : 'walks'][n];
         const struck = made.targets[0] ?? (made.placement!.startsWith('torch') ? made.placement! : first === foe ? `foe${n}` : first);
         expect([...marked], said).toContain(struck);
         if (marked.has(name) && !(name === foe && struck.startsWith('foe'))) expect(struck, said).toBe(name);

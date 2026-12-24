@@ -31,7 +31,7 @@ function into(board: McBoard, id: string, side: Who, place: string): Record<stri
 
 /** What a strike of `by` down a lane meets first when it is aimed at the base, as the rules say: a square of the column, or the player. */
 export const meets = (board: McBoard, by: Who, lane: number, striker?: McCard): string =>
-  board[by].meets[striker?.keywords.includes('Climbs') ? 'climbs' : 'walks'][lane];
+  board[by].meets?.[striker?.keywords.includes('Climbs') ? 'climbs' : 'walks'][lane] ?? board[other(by)].id;
 
 /** What a blow does is told as one: who is struck strikes back in the same moment, though the core logs it last. */
 interface Part {
