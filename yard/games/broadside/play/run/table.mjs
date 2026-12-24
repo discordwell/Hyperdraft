@@ -77,7 +77,7 @@ export const NEXT = { tailed: 'one more of them, already behind her' }
 export const SIGNALS = {
   dock: { name: 'A wreck, one ship still in its hangar', acts: [0, 1], choices: { boat: ['Cut the ship free', { hull: 2 }, { card: [1, 'seldom', { ship: 1 }] }], cut: ['Cut up the wreck', {}, { steel: 1 }] } },
   mines: { name: 'A mined gap', acts: [0, 1], choices: { ahead: ['Send something in ahead of her', {}, { strike: 1 }], through: ['Go through and pick them up', { hull: 1 }, { card: [2, 'plain', { is: 'mine', refitted: 1 }] }], round: ['Go round', {}, {}] } },
-  convoy: { name: 'Three of their freighters, no escort', acts: [0, 1, 2], choices: { all: ['Break all three', { next: 'tailed' }, { steel: 6 }], one: ['Break the last one', {}, { steel: 1 }] } },
+  convoy: { name: 'Three of their haulers, loaded with cut-up freighters', acts: [0, 1, 2], choices: { all: ['Break all three', { next: 'tailed' }, { steel: 6 }], one: ['Break the last one', {}, { steel: 1 }] } },
   workshop: { name: 'Lights in the rubble: a workshop', acts: [0, 1], choices: { pay: ['Give them steel', { steel: 2 }, { refit: 1 }], wait: ['Break the rubble for them, and wait', { next: 'tailed' }, { refit: 1 }], on: ['Go on', {}, {}] } },
   frozen: { name: 'A ship deep in the rubble, something on its hull', acts: [1, 2], choices: { ram: ['Break it out', { hull: 3 }, { part: 1 }], cut: ['Cut up what stands out of the rubble', {}, { steel: 2 }] } },
   shut: { name: 'A gap they have closed, ships waiting behind it', acts: [1], choices: { open: ['Push it open', { hull: 2 }, { card: [1, 'old', { ship: 1 }] }], on: ['Go on', {}, {}] } },
