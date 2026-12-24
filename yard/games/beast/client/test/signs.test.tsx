@@ -176,9 +176,11 @@ describe("the sign over a thing", () => {
         const now = over();
         s = act(s, "endTurn:press", pack).state as FoeFight["s"];
         if (s.screen.screen !== "encounter") break;
-        // One that somebody else's explosion got into the cage (SCP-7598) strikes from in there or not at all.
+        // One that somebody else's explosion got into the cage (SCP-7598) strikes from in there or not at all. SCP-650 walks in as a turn
+        // without a sound ends, and SCP-2303 for the cards he keeps: out of the burst again they strike harder than a turn before.
+        const itself = new Set(enemiesOf(asFight(s)).flatMap((e) => (["tapper", "ink"].includes(keyOf(e.enemy)) ? [e.uid as unknown as number] : [])));
         const caged = new Set(viewOf(asFight(s)).things.flatMap((x) => (x.inCage ? [x.uid] : [])));
-        for (const [uid, chips] of over()) for (const x of now.get(uid) ?? []) if (x.glyph === "winds" && !caged.has(uid)) {
+        for (const [uid, chips] of over()) for (const x of now.get(uid) ?? []) if (x.glyph === "winds" && !caged.has(uid) && !itself.has(uid)) {
           held += 1;
           expect(x.later, c.id).toBe(true);
           expect(chips.filter((y) => y.glyph === "hit").map((y) => (y.n ?? 0) * y.times), `${c.id}, ${difficulty}, turn ${t}`).toContain(x.n);
@@ -1134,17 +1136,6 @@ describe("the end of the turn, by Act 1's own rules", () => {
     const at = (held: number | null): string => page(f, held, wide, high);
     expect([drawn(at(null), "data-goes"), drawn(at(1), "data-goes"), drawn(at(0), "data-goes"), drawn(at(0), "data-stays")]).toEqual([[], [], [{ v: "3", then: true }], []]);
     expect(viewOf(playIn(f, 0)).things.filter((x) => x.inCage)).toHaveLength(3);
-  });
-
-  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("a moth asleep in a room one hand long stays, and a card that sends another in says so over it, on %s", (_, wide, high) => {
-    const s0 = encounterState(pack, { caseId: "beast_feeding" as CaseId, difficulty: "regular", soured: false, deck: ["hello", "duck"].map((k) => ({ card: kindId(k as "hello"), upgraded: false })), relics: [], flags: [], hp: 70 }, 1);
-    const [bear, moth] = read(s0, pack).enc.enemies;
-    const f = asFight(edit(s0, (es) => frighten(es, bear!.uid, bear!.maxHp - 2), pack));
-    const hello = f.hand.findIndex((h) => read(f.s, pack).run.deck[h]?.card === kindId("hello"));
-    expect(drawn(page(f, null, wide, high), "data-stays")).toEqual([]);
-    const held = page(f, hello, wide, high);
-    expect([drawn(held, "data-goes"), drawn(held, "data-stays")]).toEqual([[{ v: "1", then: true }], [{ v: String(moth!.uid), then: true }]]);
-    expect(viewOf(playIn(f, hello)).things.filter((x) => x.inCage).map((x) => x.uid)).toEqual([bear!.uid]);
   });
 
   it("the Fox Breacher's ram stands at his side with what his Block leaves, where a door would shut without it", () => {

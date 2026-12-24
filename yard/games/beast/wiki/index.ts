@@ -24,7 +24,7 @@ import { CREDITS } from "../client/credits.ts";
 import { svg } from "../client/lines.ts";
 import { DOORMAN_DRAWN } from "../client/skin/after_you.ts";
 import { GREY_MAN_DRAWN } from "../client/skin/shut_in.ts";
-import { ON_LAST_TURN } from "../content/act3/script.ts";
+import { calledWhen } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { UNDEALT } from "../content/undealt.ts";
 import { examples } from "../examples/index.ts";
@@ -251,7 +251,7 @@ export const wikiData: PackWikiData = {
     readings: READINGS,
     strongDeck: STRONG_DECK,
     // The only move the game itself sets that no thing's own rule puts in is the spider's, on the last turn of the act.
-    lines: { flags: "What the run remembers", called: ON_LAST_TURN },
+    lines: { flags: "What the run remembers", called: calledWhen },
     // Act 3's script sets it as the last fight ends, and its words name nobody: it stands in that act's fold.
     flagActs: { beast_a3_spider_kept: 3 },
   },

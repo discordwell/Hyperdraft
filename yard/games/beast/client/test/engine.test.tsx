@@ -21,6 +21,7 @@ import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { CageRun, CageState, TrophyKey } from "../../mechanics/types.ts";
+import { asItWas } from "../../test/helpers/as-it-was.ts";
 import { RUN_ENDS, endLine } from "../cage.tsx";
 import { engine } from "../engine.tsx";
 import { atAct, packRun, gameOf } from "../acts.ts";
@@ -38,7 +39,7 @@ const cageOf = (s: GameState): CageState => encOf(s).mech![CAGE] as unknown as C
 
 /** A fight of the pack (a case by its key) on a seed and a difficulty, its first hand made of `hand` (an example's opening position). */
 function fightOf(key: string, deck: readonly KindKey[], hand: readonly KindKey[], seed = 4, difficulty: Difficulty = "regular", relics: readonly TrophyKey[] = [], hp = 70): BeastState {
-  const s = cloneState(encounterState(game, { caseId: caseId(`${PREFIX}${key}`), difficulty, soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: relics.map(trophyId), flags: [], hp }, seed));
+  const s = cloneState(encounterState(asItWas(game), { caseId: caseId(`${PREFIX}${key}`), difficulty, soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: relics.map(trophyId), flags: [], hp }, seed));
   const p = encOf(s).piles;
   const unseen = [...p.unseen, ...p.hand.map((h) => h.uid)];
   p.hand = [];

@@ -57,6 +57,7 @@ import { corners } from "../corners.ts";
 import { ENDS_UNDER, INTENT_REACH, INTENT_ROOM, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, countedWhy, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf, traitsLine, handNumbers } from "../table.tsx";
 import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
 import { LOOSE } from "../../content/fights.ts";
+import { asItWas } from "../../test/helpers/as-it-was.ts";
 import { TAG_ABOVE } from "../skin.tsx";
 import { script } from "./scripted.ts";
 
@@ -69,7 +70,7 @@ const encOf = (s: GameState) => {
 
 /** A fight of the pack (a case by its key) on a seed, its first hand made of `hand` (an example's opening position). */
 function fightOf(key: string, deck: readonly KindKey[], hand: readonly KindKey[], seedN = 4, hp = 70): BeastState {
-  const s = cloneState(encounterState(game, { caseId: caseId(`${PREFIX}${key}`), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp }, seedN));
+  const s = cloneState(encounterState(asItWas(game), { caseId: caseId(`${PREFIX}${key}`), difficulty: "regular", soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp }, seedN));
   const p = encOf(s).piles;
   const unseen = [...p.unseen, ...p.hand.map((h) => h.uid)];
   p.hand = [];

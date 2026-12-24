@@ -136,7 +136,7 @@ describe("what the page shows before a play is what the play does", () => {
 
   it("a hidden move thrown back shows the least it does and says why, and nothing on the page tells the rest", () => {
     for (const k of ["prize", "house"] as const) {
-      const s = room("coat_rack", [[k, 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st) => foes(st).forEach(ownMoves));
+      const s = room("a3_radio", [[k, 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st) => foes(st).forEach(ownMoves));
       const rack = turn(s).cage.things.find((x) => x.marks.some((m) => m.id === "hiding"))!;
       const { after, key } = cast(s, k, k === "prize" ? rack.uid : null);
       const pv = turn(s).previews[key]!;
@@ -145,7 +145,7 @@ describe("what the page shows before a play is what the play does", () => {
       expect(breakPreview(rack, pv.things[String(rack.uid)]!)!.title).toBe(`${rack.fright + loud} Fright or more`);
       expect(turn(after).cage.things.find((x) => x.uid === rack.uid)!.fright).toBeGreaterThan(rack.fright + loud);
       // A move that hits for another number makes the same preview.
-      const other = room("coat_rack", [[k, 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st) => {
+      const other = room("a3_radio", [[k, 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st) => {
         foes(st).forEach(ownMoves);
         const e = foes(st).find((x) => x.uid === rack.uid)!;
         (e.statuses as unknown as Record<string, number>)[STARSTRUCK] = 1;

@@ -26,7 +26,7 @@ import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 
 import { foeOrder, movesAhead } from "../../../packages/wiki/src/behaviour.ts";
 import { GATES, RISEN } from "../content/act3/index.ts";
-import { LAST_TURN, ON_LAST_TURN } from "../content/act3/script.ts";
+import { LAST_TURN, calledWhen } from "../content/act3/script.ts";
 import { ownStage } from "../../../packages/shell/src/cinema/available.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { game } from "../content/index.ts";
@@ -2237,7 +2237,7 @@ function intentSays(e: Parameters<typeof intentOf>[0], caught: ReturnType<typeof
  */
 export function movesLine(enemy: string, g: Game = game, next: ActionId | null = null): string | null {
   const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy];
-  return def === undefined ? null : asWho(def.name, foeOrder(g, def, ON_LAST_TURN, true, next));
+  return def === undefined ? null : asWho(def.name, foeOrder(g, def, calledWhen, true, next));
 }
 
 /**

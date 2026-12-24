@@ -337,7 +337,7 @@ export function checkPatterns(model: Model, files: ReadonlyMap<string, string>):
   };
   const { called } = model.own.lines;
   const untold = (e: EnemyDef, facts: { readonly behaviour: Behaviour }, text: string): readonly ActionDef[] => {
-    const idle = new Set(facts.behaviour.setByFight.filter((move) => (typeof called === "function" ? called(e.id, move) : called) === undefined));
+    const idle = new Set(facts.behaviour.setByFight.filter((move) => (typeof called === "function" ? called(e.id, move) : called) == null));
     const told = (a: ActionDef): boolean =>
       tellings(a).some(({ effect, beside }) => (effect.length === 0 && beside.length > 0 ? text.includes(a.name) : text.includes(printed({ ...a, effect }, "enemy")!) || text.includes(`${a.name}: ${does(a, effect)}`)) && beside.every((words) => text.includes(words)));
     return e.pattern.actions.filter((a) => !idle.has(a.id) && !told(a));

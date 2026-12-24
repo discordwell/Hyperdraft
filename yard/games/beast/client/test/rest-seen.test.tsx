@@ -122,7 +122,9 @@ describe("a heal off a fight", () => {
 
   it("is the heal between acts on the step that ends an act, drawn after the act's seam, and never names a Rest", () => {
     const boss = script(null).frames.find((f) => f.id === FRAME.bossTrophies)!;
-    let state = boss.save as BeastState;
+    // Hurt, so there is something to heal: the frames' player may shut him in without a scratch.
+    let state = structuredClone(boss.save) as BeastState;
+    state.run.hp = 40;
     let last: ReturnType<typeof stepOn> | null = null;
     for (let i = 0; i < 8 && state.run.act === 1; i++) {
       const legal = engine.legal(engine.observe(state));
@@ -162,6 +164,7 @@ describe("a heal off a fight", () => {
   it("tells an act's end one after another: the trophy in his row, the closing, the heal with its page, and the new act as its first page is bare", () => {
     // His trophy is the last thing he takes there: the act ends as it is taken.
     const left = structuredClone(script(null).frames.find((f) => f.id === FRAME.bossTrophies)!.save) as BeastState;
+    left.run.hp = 40;
     if (left.screen.screen === "reward") Object.assign(left.screen, { queue: left.screen.queue.slice(0, 1), later: [] });
     const was = engine.observe(left), { committed, model } = stepOn(left, engine.legal(was).find((l) => l.action.t === "takeRelic")!.key as string);
     expect(committed.after.run.act).toBe(2);

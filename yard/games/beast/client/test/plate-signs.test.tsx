@@ -34,7 +34,7 @@ const BOX = { x: 0, y: 0, w: 220, h: 60 };
 
 /** A thing of the pack alone in a room, as the page is given it. */
 function alone(d: Pick<EnemyDef, "id">) {
-  const { s } = foeFight([{ key: keyOf(d.id) }]);
+  const { s } = foeFight([{ key: d.id }]);
   const o = engine.observe(s) as BeastObs;
   return { enemy: encounterOf(o)!.enemies[0]!, thing: o.turn!.cage.things[0] };
 }
