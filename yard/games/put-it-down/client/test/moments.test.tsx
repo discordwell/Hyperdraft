@@ -21,3 +21,14 @@ test("the lift's last trip with somebody still on the lid, who goes home after i
     expect(page).toContain("data-lift=");
   }
 });
+
+test("what each can carry next turn is a number on a phone, and a row of dots where there is room for one", () => {
+  // Two rows of dots, a loss and a count lay over each other between the ends, at the lift (12-24).
+  const f: Fight = landing([7, 7], [["sitter", 7, 100]]);
+  f.owe = [1, 1];
+  const [moment] = door.step(f, door.read(f, "end")!).events as readonly Shown[];
+  const run = RUN.fight();
+  const owes = (box: { w: number; h: number }, form: "desk" | "phone"): string =>
+    drawn(box, form, (props) => <FightPage {...props} model={{ ...props.model, view: { ...props.model.view!, moment: { ...moment!, ev: null } } }} />, {}, run).match(/data-owes="0".*?<\/svg>(.*?)<\/span>/)![1]!.replace(/<[^>]*>/g, "");
+  expect([owes({ w: 844, h: 390 }, "phone"), owes({ w: 1440, h: 800 }, "desk")]).toEqual([String(f.rules["his"]! - 1), ""]);
+});
