@@ -676,7 +676,7 @@ export const LINE_EV = {
   landed: "landed",
   /** The golden hand comes down for the landing just dealt (line/hand.ts), and its coin after it; n: the tricks in the line. */
   hand: "hand",
-  /** Four or more of a kind landed: an Ultimate (LN509); n: the kind's index in `KINDS`. */
+  /** Four or more of a kind landed, as a landing counts them: an Ultimate (LN509); n: the kind's index in `KINDS`. */
   ultimate: "ultimate",
   /** They close in as she rides, or after her lap; n: the closing-in hit dealt (0 when held). */
   rode: "rode",
@@ -900,6 +900,8 @@ export type LineView = {
   /** What her tricks are multiplied by as the bar stands, and what that is made of beside the 1 it starts at. It may wait over an empty line. */
   readonly times: { readonly n: number; readonly parts: readonly TimesPart[] };
   readonly bar: BarRead;
+  /** The kinds that have their four as the bar is counted: landed, each is an Ultimate, the spins' a 720 (`line/landing.ts` `foursOf`). */
+  readonly stars: readonly Kind[];
   readonly lead: Kind | null;
   readonly grip: number;
   /** The next closing-in hit; `anyway`: a landing no longer keeps them off. */

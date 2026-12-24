@@ -515,7 +515,11 @@ export const layoutOf: LayoutOf = (box, foes, place = "holy-ground", kept = 0) =
   // Whoever's head is under the signs at the corner and who is next in beside them, or under the place's own.
   const under = (f: FightLayout["foes"][number]): number => (f.intent.x + INTENT_HALF > x - kept ? Math.max(foot, kept > 0 ? NEXT_FOOT * unitOf(box) : 0) : f.intent.x < (signTo(place) + OVER_HEAD) * unitOf(box) ? SIGN.foot * unitOf(box) : 0);
   const bare = new Set(foes.filter((f) => bareHead(f.enemy)).map((f) => f.uid));
-  return clearOfSigns(foes, (low) => deskLaid(box, foes, place, low), (f) => !bare.has(f.uid) && f.intent.y - ROW.high + 2 - (f.asks === true ? ROW.asks : 0) < under(f));
+  // Asked of everybody as he stands with his head all the way up, so that nobody is drawn at another size for ducking it or coming up on the end of a plank.
+  const up = foes.map(({ head: _, ...f }) => f);
+  let low: ReadonlySet<number> = new Set();
+  clearOfSigns(up, (now) => deskLaid(box, up, place, (low = new Set(now))), (f) => !bare.has(f.uid) && f.intent.y - ROW.high + 2 - (f.asks === true ? ROW.asks : 0) < under(f));
+  return deskLaid(box, foes, place, low);
 };
 /** How far to the left what stands over a foe may reach: up to the place's sign, where it stands as high. */
 export const overFrom = (l: FightLayout, f: FightLayout["foes"][number], place: FightPlace): number => (f.intent.y - ROW.high * l.u < SIGN.foot * l.u ? signTo(place) * l.u : 0);

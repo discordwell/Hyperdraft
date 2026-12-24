@@ -349,9 +349,10 @@ limit, its motion, undo and a save continued).
 - **Somebody who fidgets**: the same with `--fidget [SEED]` (`loops/fidget.ts`). Before about every third move one thing is
   done that a person does between two: the map opened and shut, a card lifted and put back, moves taken back and made again, the
   page loaded again, the phone turned; and one move in six has its button pressed twice, or the next one's while it plays. After
-  each the page must stand as it did and the next move must go. A fault names what was done, and its pictures and save lie in
-  `full/faults` beside the act's file. So is 3D that threw and left its place to a painting, unless `--flat` asked for
-  the painting. It takes about twice as long. A `LOOK` line is something to look at, no fault.
+  each the page must stand as it did and the next move must go; and a mouse left where it ended a turn or turned a page must
+  show nothing of what has come to lie under it. A fault names what was done, and its pictures and save lie in
+  `full/faults` beside the act's file. It takes about twice as long. A `LOOK` line is something to look at, no fault.
+- **3D that threw** and left its place to a painting is a fault of every such run, unless `--flat` asked for the painting.
 - **Its record** is `loops/.cache/<id>/full/record.json` (B5.13-record): each run, its replay and each plant, of the
   build under the root.
 
