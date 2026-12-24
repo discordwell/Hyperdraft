@@ -7,7 +7,8 @@ import type { EncSim } from "../../../packages/core/src/index.ts";
 import { HOUSE, stepOf } from "../content/act3/index.ts";
 import { game } from "../content/index.ts";
 import { KIT } from "../content/kit.ts";
-import { CRACKS } from "../content/statuses.ts";
+import { CRACKS, RISE } from "../content/statuses.ts";
+import { saysNow } from "../mechanics/course/foes/index.ts";
 import { feetAt } from "../mechanics/course/foes/kinghouse.ts";
 import type { CourseState } from "../mechanics/types.ts";
 import { courseIn, read } from "./helpers/course-fixture.ts";
@@ -44,6 +45,14 @@ describe("the King in his walking house", () => {
     expect([turn.lost, me(f, turn.next)?.at, me(f, turn.next)?.next, me(f, turn.next)?.n]).toEqual([0, 0, 2, weighs(0)]);
     expect(Array.from({ length: 6 }, (_, k) => feetAt(5, k))).toEqual([[0, 2], [1, 3], [2, 4], [1, 3], [0, 2], [1, 3]]);
     expect([feetAt(3, 4), feetAt(4, 1), feetAt(7, 5)]).toEqual([[0, 2], [1, 3], [3, 5]]);
+  });
+
+  // Regression (2026-12-24): with a Rise of 1 the rule said 45 where the blocks said 46, and the first 45 while it lay before a step of 90.
+  it("says in its rule what the next step strikes for as it lands, on every turn", () => {
+    const says = (f: FoeFight, s: State = f.s) => Number(/for (\d+) with each foot/.exec(saysNow(read(s, game), courseIn(s, game), house(s))!)![1]);
+    const first = foeFight([{ key: "kinghouse", move: "Come Nearer" }], [], { len: 5, hard: true, lit: true, before: (es) => void Object.assign(es.enc.enemies[0]!.statuses, { [RISE]: 1 }) });
+    const lies = fight([{ stands: { kind: "wall", health: HOLDS } }]);
+    expect([says(first), says(fight([])), says(lies, asShown(lies).next)]).toEqual([weighs(0) + 1, weighs(0), weighs(1)]);
   });
 
   it("with nothing there both feet strike her, and the next turn's are heavier", () => {
