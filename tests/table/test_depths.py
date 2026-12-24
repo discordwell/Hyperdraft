@@ -819,6 +819,36 @@ def test_a_guest_reads_the_same_whatever_is_hidden(seed, decks):
     assert looked > 2
 
 
+@pytest.mark.parametrize("seed", [1, 6, 11])
+def test_a_boat_that_wears_no_shield_can_never_guard(seed):
+    """What a shot under the pointer makes of the boat that fires, and who is told that it can guard on the other side's turn."""
+    foretold, guards = 0, 0
+    for game, d in _walk(seed, 150):
+        side = 0 if d.seat == "p1" else 1
+        sea, boats = game.sea, board(game, d.seat)["cards"]
+        if sea.shot is not None:
+            stands = {m.source for m in C.moves(sea) if m.kind == "guard"}
+            assert all(boats[id_]["steps_in"] for id_ in stands)
+            guards += len(stands)
+            continue
+        for boat in sea.of(side):
+            for target, aim in boats[boat.id].get("aims", {}).items():
+                after = sea.copy()
+                C.do(after, Move("fire", boat.id, (target,)))
+                if after.shot is None:  # nobody could step in
+                    here = board(DepthsGame(after), d.seat)["cards"].get(boat.id)
+                    assert aim["steps_in"] == bool(here and here.get("steps_in"))
+                    foretold += 1
+    assert foretold and guards
+
+
+def test_an_ace_that_sinks_a_boat_can_guard_again():
+    s = sea({"The Ace": MID, "Wolf Cub": MID}, {"Rubber Decoy": MID})
+    s.boats["Rubber Decoy"].found = s.boats["Rubber Decoy"].known = True
+    cards = board(DepthsGame(s), "p1")["cards"]
+    assert cards["The Ace"]["aims"]["Rubber Decoy"]["steps_in"] and not cards["Wolf Cub"]["aims"]["Rubber Decoy"]["steps_in"]
+
+
 def test_a_dark_shape_is_never_dealt_as_what_it_cannot_be():
     s = sea({}, {"Bathyscaphe": DEEP, "Pressure Probe": DEEP, "Deep Lurker": MID, "Salvage Diver": MID})
     s.boats["Deep Lurker"].damage = 1

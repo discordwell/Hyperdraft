@@ -233,6 +233,12 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const guards = shot ? Object.keys(shot.guards) : [];
   const mark = held?.target ? held.card.aims?.[held.target] : undefined;
   const asksThings = !!hold && [...play.asked.spots.keys()].some((s) => s.startsWith('thing:'));
+  /** While I choose what to fire, load or give up, each boat of mine that can guard on their turn wears a shield; and whenever a move would change that. */
+  const minds = asksThings && board.active === 'you' && (held?.can.fire || board.you.boats.some((id) => play.asked.spots.has(`thing:${id}`)));
+  const guardsLater = (id: string): boolean | undefined => {
+    const now = board.cards[id].steps_in, then = id === held?.id && mark ? mark.steps_in : play.preview?.change(`${id}.steps_in`)?.to as boolean | undefined;
+    return !now && !then ? undefined : then ?? (minds ? now : undefined);
+  };
 
   /** Who might step in front of my shot, for all I know: they are in the light with it until somebody has decided, whether one of them can or not. */
   const inWay = useRef<{ from: string; to: string; ids: string[] } | null>(null);
@@ -374,7 +380,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       {boats.map((b) => (
         <Boat
           key={b.id} b={b} m={m} stage={stage} lie={lie} then={then.get(b.id)} may={cost && b.id === held!.id ? undefined : may.get(b.id)} told={!!mark && held!.finger && b.id === held!.target} quiet={!!focus && !focus.has(b.id)} saved={b.id === saved}
-          guards={shot ? shot.guards[b.id] : mark?.guards[b.id]} later={!!shot && !shot.seen} own={shot?.to === b.id} lensed={lens.over?.targets[0] === b.id} again={taps === b.id ? again : lens.armed && lens.over?.targets[0] === b.id ? notYet('look', pointer.current.touch) : null} usable={usable.has(b.id)} look={table.moves.some((x) => x.kind === 'look' && x.targets[0] === b.id && x.why_not === null)}
+          guards={shot ? shot.guards[b.id] : mark?.guards[b.id]} stepsIn={b.who === 'you' && !shot ? guardsLater(b.id) : undefined} later={!!shot && !shot.seen} own={shot?.to === b.id} lensed={lens.over?.targets[0] === b.id} again={taps === b.id ? again : lens.armed && lens.over?.targets[0] === b.id ? notYet('look', pointer.current.touch) : null} usable={usable.has(b.id)} look={table.moves.some((x) => x.kind === 'look' && x.targets[0] === b.id && x.why_not === null)}
         />
       ))}
       {held?.launches && <Ghost held={held} m={m} stage={stage} lit={held.depth! <= board.light} again={taps === 'ghost' ? again : null} />}
@@ -418,7 +424,8 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       <Purse held={held} lens={lens} />
       <Hand className="dp-hand" fan={m.phone ? 10 : 7}>{(c) => <Face id={c.id} card={play.card(c.id)} size="hand" />}</Hand>
       <Controls className="dp-controls" />
-      <HowToGuard asked={table.yours && !!shot?.seen && guards.length > 0} />
+      <Once of={GUARDED} asked={table.yours && !!shot?.seen && guards.length > 0}>Pull a marked boat into its way: it takes the hit and fires back</Once>
+      <Once of={AIMED} least={2500} asked={!!mark && !sent && Object.values(mark.guards).some((answer) => answer !== null)}>A boat with a shield can take the hit and fire back. One that has fired cannot. Dashed: what may be left.</Once>
     </div>
   );
 }
@@ -462,18 +469,22 @@ const guardSays = (answer: Answer | null, sinks: boolean, own: boolean, later: b
 /** How high the part of a boat is that can be taken hold of. */
 const tall = (b: Berth, m: Metrics): number => clamp(b.high * 0.62, m.phone ? 34 : 52, m.pitch * 0.94);
 
-const GUARDED = 'hyperdraft:depths:guarded';
-/** How one guards is said at the first shot that somebody's boat can take, and never again: after that the shields say it alone. */
-function HowToGuard({ asked }: { asked: boolean }) {
-  const [met, setMet] = useState(() => read(GUARDED, false)), was = useRef(asked);
+const GUARDED = 'hyperdraft:depths:guarded', AIMED = 'hyperdraft:depths:aimed';
+/** What the shields mean is said the first time somebody's boat can guard, and the first time one aims past one that can; never again: after
+ * that the signs say it alone. `least`: so many ms it must have stood there to be read. */
+function Once({ of, asked, least = 0, children }: { of: string; asked: boolean; least?: number; children: string }) {
+  const [met, setMet] = useState(() => read(of, false)), from = useRef<number | null>(null), stood = useRef(0);
   useEffect(() => {
-    if (was.current && !asked) {
-      write(GUARDED, true);
+    if (asked) from.current = performance.now();
+    else if (from.current !== null) {
+      stood.current += performance.now() - from.current;
+      from.current = null;
+      if (stood.current < least) return;
+      write(of, true);
       setMet(true);
     }
-    was.current = asked;
-  }, [asked]);
-  return asked && !met ? <p className="dp-hint" role="status">Pull a marked boat into its way: it takes the hit and fires back</p> : null;
+  }, [asked, of, least]);
+  return asked && !met ? <p className="dp-hint" role="status">{children}</p> : null;
 }
 
 /** Something that is carried along by the water. */
@@ -504,7 +515,7 @@ function Comes({ card, left, mine, cost }: { card: Card; left: number | null; mi
   );
 }
 
-function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, later, own, lensed, usable, look, again }: {
+function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, stepsIn, later, own, lensed, usable, look, again }: {
   b: Berth; m: Metrics; stage: React.RefObject<Stage>;
   /** Where each boat's numbers lie, from its middle. */
   lie: React.RefObject<Map<string, Box>>;
@@ -517,6 +528,8 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, later, 
   saved: boolean;
   /** What comes of it if it steps into the torpedo's way; null: nobody knows whether it can. `later`: it cannot before they know who fired. */
   guards?: Answer | null; later: boolean;
+  /** Of one of mine while I choose: it can guard on their turn; false: with this move it no longer can. */
+  stepsIn?: boolean;
   /** The torpedo is meant for it. */
   own: boolean;
   /** Nothing has happened yet: what the next tap on it does. */
@@ -561,12 +574,12 @@ function Boat({ b, m, stage, lie, then, may, told, quiet, saved, guards, later, 
     >
       <span className="dp-tags">
         {guards !== undefined && <Guard who={later ? 'later' : guards ? 'can' : 'may'} data-say={guardSays(guards, guards?.hull_left[id] === 0, own, later)} />}
-        {guards === undefined && perhaps && <Guard who={perhaps.open ? 'may' : 'can'} data-say={`If another boat steps in, this one ${perhaps.left === 0 ? 'sinks' : perhaps.left === null ? 'may be hit' : `may be left with ${perhaps.left} hull`}.`} />}
+        {stepsIn !== undefined && <Guard key={`${stepsIn}`} who="can" data-goes={stepsIn ? undefined : ''} data-say="It can step in on their turn. Once it has fired, it cannot." />}
         {numbers && (
           <span className="dp-hull" data-came={came ? '' : undefined} role="img" aria-label={`Hull ${now}${changes ? `, would be ${will}` : ''}`}>
             <Plate is="hull" max={card.hull}>{now}</Plate>
             {comes !== null && <><To /><Plate is="hull" max={card.hull} then={comes > 0 ? 'less' : 'none'} went={!changes}>{comes}</Plate></>}
-            {perhaps && <><To /><Plate is="hull" maybe>{perhaps.left === 0 ? <Skull /> : perhaps.left ?? '?'}</Plate></>}
+            {perhaps && <><To /><span className="dp-maybe" data-say={`If another boat steps in, this one ${perhaps.left === 0 ? 'sinks' : perhaps.left === null ? 'may be hit' : `may be left with ${perhaps.left} hull`}.${perhaps.open && perhaps.left !== null ? ' A dark boat may do worse.' : ''}`}><Plate is="hull" maybe>{perhaps.left === 0 ? <Skull /> : perhaps.left ?? '?'}</Plate></span></>}
           </span>
         )}
         {numbers && card.kind === 'boat' && (
