@@ -135,6 +135,7 @@ Telegraphed|a hit that also blocks the man who swings
 Bar Brawl|three hits on the room for your Grit
 Double Cross|hits hard a man who will not swing
 Hit Him with Everything|a hit for each symbol in hand
+Drunk and Disorderly|a miss hits the whole room
 The Murder Weapon|tear symbols off the case for a harder hit
 Dig Up Dirt|the case so far opens the room
 Stack the Deck|put two back for energy tomorrow

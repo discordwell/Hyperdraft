@@ -114,6 +114,27 @@ describe("what a player types", () => {
   });
 
   // The card games' lead, 2026-12-24: "a hint is found by the search only when it is written as a question".
+  it("finds a sign by what it looks like, by what it is called and by what it means, and by the word it is the sign of where it has one", () => {
+    const words = wiki.words.map((w) => (w.id === "drag" ? { ...w, sign: "anchor" } : w)), signs = [
+      { sign: "snail", name: "Slow", line: "It acts in your next turn.", looks: "a little snail" }, { sign: "anchor", name: "Weight", line: "Your drag goes up.", to: "t:drag" as const, looks: "a rusty hook" },
+    ];
+    const at = indexOf({ ...wiki, words, signs }), to = (line: string) => find(at, line)?.hits[0]?.doc.to;
+    const slow = "/words?sign=slow-snail";
+    expect(["snail", "what does the snail mean", "what does the snail symbol do", "slow", "which sign acts in my next turn"].map(to)).toEqual([slow, slow, slow, slow, slow]);
+    expect(["rusty hook", "weight", "what does the hook icon mean"].map(to)).toEqual(["t:drag", "t:drag", "t:drag"]);
+    // A sign answers a question that is not about one only where it answers most of it.
+    expect(find(at, "does block stay for the next turn")!.hits.map((h) => h.doc.to)).not.toContain(slow);
+  });
+
+  // The card games' lead, 2026-12-24: "what does the snail mean" led to "What does it mean to counter a spell?".
+  it("takes the words a sign is asked after with for no part of what is meant, unless there are no others", () => {
+    const ask = (id: string, q: string) => ({ id, on: "t:drag" as const, q, a: "It is." }), at = indexOf({ ...wiki, asks: [ask("counter", "What does it mean to counter a spell here?"), ask("sign", "What is this sign?")] });
+    const asked = (line: string) => { const f = find(at, line); return f === null ? null : shownOf(f).asks.map((a) => a.ask.id); };
+    expect(["what does the snail mean", "what does the snail symbol mean here"].map(asked)).toEqual([[], []]);
+    expect(find(at, "what does the red icon mean")!.hits[0]!.doc.to).toBe("e:crab");
+    expect(asked("what does this sign mean")![0]).toBe("sign");
+  });
+
   it("finds a hint by its own words, and by the name of what it is about beside that thing itself", () => {
     const hints = (line: string) => shown(line)!.groups.find((g) => g.section === "hints")?.hits.map((h) => h.doc.to);
     expect([hints("coal"), hints("shovel"), hints("tire themselves out")]).toEqual([["/hints?hint=you-burn-all-the-coal-at-once"], ["/hints?hint=you-burn-all-the-coal-at-once"], ["/hints?hint=behind-a-wall"]]);
@@ -130,6 +151,21 @@ describe("what a player types", () => {
       expect([line, s.asks, s.groups[0]?.hits.map((h) => h.doc.to)]).toEqual([line, [], [to]]);
     }
     expect(shownOf(find(town, "how do I beat them")!).asks[0]?.ask.id).toBe("win");
+  });
+
+  // Regression (2026-12-24, Harrow): "How do I beat a boss?" is a question of its wiki, and opened The Dock Boss's page.
+  it("answers a question typed as it stands with itself, and takes the game's word for any foe for nobody's name", () => {
+    const docks = indexOf({
+      ...wiki,
+      words: [...wiki.words, { id: "boss", name: "Boss", short: "The last one of an act.", asks: ["chief"] }],
+      foes: [...wiki.foes, { id: "dock_boss", name: "The Dock Boss", act: 1, role: "boss", health: { regular: "40" }, rule: "He stacks crates.", fights: [] }],
+      asks: [...wiki.asks, { id: "boss-how", on: "t:boss", q: "How do I beat a boss?", a: "Bring him down to 0." }, { id: "drag-is", on: "t:drag", q: "What is Drag?", a: "Weight." }, { id: "pincer", on: "t:block", q: "How do I beat Old Pincer?", a: "Block every third turn." }, { id: "kettle-hot", on: "c:kettle", q: "Is the Kettle hot at once?", a: "Yes." }, { id: "chief-who", on: "t:boss", q: "Who is the chief of an act?", a: "The boss." }],
+    });
+    const of = (line: string) => { const s = shownOf(find(docks, line)!); return s.asksFirst ? s.asks[0]!.ask.id : s.groups[0]?.hits[0]?.doc.to; };
+    expect(["How do I beat a boss?", "how to beat the boss", "What is Drag?", "how do I beat old pincer?"].map(of)).toEqual(["boss-how", "boss-how", "drag-is", "pincer"]);
+    expect(["how do I beat the dock boss", "how to beat old pincer"].map(of)).toEqual(["e:dock_boss", "e:crab"]);
+    // And whoever asks what a thing is by its name, or by another name it goes by, wants that thing and no question about it.
+    expect(["what is the kettle", "what does kettle do", "what is a chief"].map(of)).toEqual(["c:kettle", "c:kettle", "t:boss"]);
   });
 
   it("finds nothing where there is nothing, and says so apart from an empty line", () => {

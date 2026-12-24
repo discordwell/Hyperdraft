@@ -385,8 +385,10 @@ where the blow's numbers are (`PLANK`); their health is in `content/act2.ts`.
   over an oil drum. It stands across the road at the camp, where Suet's pot is in his runs.
 - **The rule:** as her turn ends one of the two hits her: whoever has more health left, for 12, and 1 more for each 40 he
   has more than his brother. The other does nothing. While they are level it is the left one. Block stops it, and no turn
-  that goes by makes it more. A landing hits the one it is on, and what is left of it goes no further (`stopsAtOne`; her bars show it, and it is said under the pointer):
-  without that a strong deck rode on behind its Block and felled both with one.
+  that goes by makes it more. What is left of a landing never goes on into a brother (`restSkips`; her bars show it, and it
+  is said under the pointer): without that a strong deck rode on behind its Block and felled both with one. Into a Bailiff
+  who stands there for a debt it goes on as everywhere: when he took a landing of his own, a deck with a debt lost most of
+  its health there to him.
 - **The plank tells it.** It goes down at the end of the one with more, and he is on his feet; the other hangs in the air
   at his end of it and can't get at her. What the one has more than the other is chalked on the drum.
 - **What she sees as she plays:** over the head of the one his number, over the other a sword struck out. LAND has the
@@ -398,11 +400,13 @@ where the blow's numbers are (`PLANK`); their health is in `content/act2.ts`.
 - **They are over when both are down.** Nobody has to go first.
 - **To make them harder or easier:** `PLANK.each` first, then their health, then `PLANK.level`.
 - **On Hard:** 1,200 health each. **On Regular:** 780 each, 6 and 1 more for each 50.
-- **Counted** (2026-12-24, the careful test player, twelve decks as they came to an Act 2 boss's door on Hard): 29.7 health
-  in 4.5 turns, 2 of 12 lost, and both of those had Bailiffs beside the two. On Regular 16.1 in 3.9, none lost. Suet took
-  3.6 from the same twelve in 4.2 turns and beat none. Three of them paid nothing to the brothers, since they had 45 Block and more in
-  the turn their great landing came. In two forms before it: 1,800 each and one landing through both cost 11.2, but seven
-  of twelve rode on until one landing felled the two; 1 more for each 30 cost 35.2 and lost 3 of 12.
+- **Counted** (2026-12-24, the careful test player, twelve decks as they came to an Act 2 boss's door on Hard): 20.2 health
+  in 4.6 turns, none lost. Suet (`a2-boss`) took 14.2 from the same twelve in 4.4 turns and beat none. The six decks that
+  bring a Bailiff paid 27.5 (at Suet 13.7), the six without 12.8 (at Suet 14.7). Before what is left of a landing went on
+  into a Bailiff it was 29.7, and both decks that fell had one. On Regular, before that too, 16.1 in 3.9, none lost.
+- **Harder forms, counted on the same decks and not taken:** 1 more for each 30 cost 28.0; 1,500 health each 27.9; both
+  at once 28.9, with two decks lost. The three decks with much Block paid next to nothing in all of them. In the first
+  form of all, 1,800 each and one landing through both, seven of twelve rode on until one landing felled the two.
 
 What it needed of the engine, for the next boss to use: `boss` in a place's row may stand there more than once
 (`bossesHere`, `mechanics/line/spots.ts`: the fight is won when all of them are down), one kind may have a name for each who

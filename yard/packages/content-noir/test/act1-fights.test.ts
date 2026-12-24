@@ -202,6 +202,8 @@ describe("Cuffed to the Witness", () => {
   it("hold the spend limit where it is against a Switcheroo, which only loses you your energy, and keep nothing back for when they are off", () => {
     const s = edit(at(CASE, ["switcheroo", "duck", "duck", "snoop", "duck"]), (c) => { progressSteps(enc(c).progress)[1]!.placed = 2; });
     const hand = enc(s).piles.hand.map((h) => h.uid);
+    // Regression (2026-12-24): the card in his hand said the two change places here too.
+    expect(see(s).hand[0]!.text).toBe("This turn, your energy (3) becomes 0 and your spend limit (0) stays 0. Once a turn.");
     const lost = play(noir, s, hand[0]!);
     expect([see(lost).energy, see(lost).spendLimit]).toEqual([0, 0]);
     // The key's step filled, the cuffs come off: two spends, as ever.
