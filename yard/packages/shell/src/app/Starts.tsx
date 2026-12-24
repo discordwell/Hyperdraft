@@ -42,13 +42,16 @@ export function useStarts(): Starts {
   useEscape(takeBack, asking !== null);
   useEffect(() => {
     if (asking === null) return;
-    const elsewhere = (e: Event) => void (e.target instanceof Element && e.target.closest("[data-asking]") !== null ? null : takeBack());
+    const elsewhere = (e: Event) => {
+      if ((e.target as Element | null)?.closest?.("[data-asking]") == null) takeBack();
+    };
     addEventListener("pointerdown", elsewhere, true);
     return () => removeEventListener("pointerdown", elsewhere, true);
   }, [asking !== null]);
 
   const going = goingOn(save);
-  const lit = litOf(store, going?.first === true);
+  // While a button asks, it is the one that is lit: a title that dresses only the lit one shows the question too.
+  const lit = asking?.on ?? litOf(store, going?.first === true);
   const gives = store.givesUp();
   const question = gives === null ? null : givesUpQuestion(gives);
 

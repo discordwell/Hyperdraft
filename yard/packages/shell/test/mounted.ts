@@ -87,6 +87,11 @@ export async function mounted(node: ReactNode) {
   };
   Object.assign(doc, { body, documentElement: body, head: new Knot(doc, 1, "head"), activeElement: body, defaultView: win });
   vi.stubGlobal("window", win);
+  // A test that hears the page's keys itself has put its own there.
+  if (!("addEventListener" in globalThis)) {
+    vi.stubGlobal("addEventListener", win.addEventListener);
+    vi.stubGlobal("removeEventListener", win.removeEventListener);
+  }
   vi.stubGlobal("document", doc);
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
   vi.stubGlobal("getComputedStyle", () => ({}));
@@ -104,8 +109,8 @@ export async function mounted(node: ReactNode) {
       await fire("pointerout", from, under);
       if (from === null) await fire("pointerover", under, null);
     },
-    /** It clicks where it is. */
-    click: () => fire("click", under, null),
+    /** It clicks where it is, `how`: what the browser says of it. */
+    click: (how: object = {}) => fire("click", under, null, how),
     /** A pointer goes down on the first element with this attribute, `how`: what the browser says of it. */
     press: (attr: string, value: string, how: object) => fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === value) ?? null, null, how),
     /** The style each element with this attribute has now. */

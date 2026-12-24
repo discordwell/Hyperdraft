@@ -44,8 +44,8 @@ photographers and the players find the ways by them. Do not write an `onClick` o
 - **Over a saved run** the first press on Regular or Hard asks in the button's own place: "You have a run in act 2 on Hard. Press again to give
   it up". The second begins. A press within half a second is no answer; Escape, a press elsewhere and a press on another way take the question back.
   You write nothing for it. A run that is won or lost is nothing to give up.
-- **Dress them** by `button[data-lit]` (the one to press: Continue, or the Tutorial for a browser that never played, or what he started last)
-  and `button[data-asking]`. Neither may change the button's size or place.
+- **Dress them** by `button[data-lit]` (the one to press: Continue, or the Tutorial for a browser that never played, or what he started last;
+  while a button asks, that button alone) and `button[data-asking]`. Neither may change the button's size or place.
 
 ## Hard, where deals are offered
 
