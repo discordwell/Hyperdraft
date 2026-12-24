@@ -76,7 +76,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   const stowed = open.filter((i) => i !== shown && inHer[i] !== null), waits = open.filter((i) => i !== shown && inHer[i] === null);
   const { up, waiting } = useMemo(() => roomFor((more) => layOf(box, page.wrecks, shown, waits, arms, more), phone), [box, page.wrecks, shown, waits.join(), arms]);
   /** It comes out of its cubicle, and goes back into it, as large as it stands there. */
-  const outOf = (t: HandSpot): NonNullable<InHand["from"]> => () => { const at = inHer[t.wreck], p = at == null ? null : inCubicle(at); return p === null ? null : { x: p.x, y: p.y, s: p.w / (t.thing.w * k * WRECK) }; };
+  const outOf = (t: HandSpot): NonNullable<InHand["from"]> => () => { const at = inHer[t.wreck], p = at == null ? null : inCubicle(at, t.foe); return p === null ? null : { x: p.x, y: p.y, s: p.w / (t.thing.w * k * WRECK) }; };
   const hands = [...up, ...waiting].map((t) => (t.card === null && inHer[t.wreck] != null ? { ...inHand(t), from: outOf(t) } : inHand(t))), come = useTogether(hands.flatMap(picturesOf));
   const can = (goal: Goal, t: HandSpot): boolean => (goal === "ribs" ? t.card !== null && page.graft.open : /* a part joins her, and only the wreck itself goes in by the hatch or to her racks (asked for so, 2026-12-23) */ t.card !== null ? false : goal === "racks" ? page.strip.open && !page.feasts : true);
   /** All that can come of it: where that is one thing only, a press on it does that. */
@@ -127,9 +127,9 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   const leaves = (id: string): { readonly to: (Spot & { readonly s?: number }) | null } | null => {
     const [verb, wreck, card] = took.current?.key.split(":") ?? [], [mine, find] = id.split(":"), i = Number(mine), at = page.wrecks[i]?.at;
     // The turn of another has come, and it is put back.
-    if (find === "wreck" && stowed.includes(i)) { const p = inCubicle(at!); return p === null ? null : { to: { x: p.x, y: p.y, s: 0.8 } }; }
+    if (find === "wreck" && stowed.includes(i)) { const p = inCubicle(at!, page.wrecks[i]!.foe); return p === null ? null : { to: { x: p.x, y: p.y, s: 0.8 } }; }
     if (mine !== wreck || (verb === "graft" && find === card)) return null;
-    return { to: verb === "eat" ? (onHer()?.mouth ?? null) : /* what is left of it is a container there */ verb === "strip" && took.current?.to != null ? inCubicle(took.current.to) : null };
+    return { to: verb === "eat" ? (onHer()?.mouth ?? null) : /* what is left of it is a container there */ verb === "strip" && took.current?.to != null ? inCubicle(took.current.to, null) : null };
   };
   // Under the name of every wreck, with the signs of the drops at her mouth and her racks (asked for so, 2026-12-23).
   const worth = (foe: string, named = false): ReactNode => <Worth foe={foe} named={named} blood={page.eat} containers={page.strip.n} both={page.feasts} open={page.feasts || page.strip.open} small={phone} />;
