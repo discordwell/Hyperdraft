@@ -2,7 +2,7 @@
 // All that knows how the other side is kept in the state stands here.
 import * as C from '../shadow/core.mjs'
 import { swap, turned } from '../shadow/duel.mjs'
-import { heading, nearest, partOf } from '../shadow/ships.mjs'
+import { comes, heading, himAt, partOf } from '../shadow/ships.mjs'
 import { rule } from '../shadow/ends/index.mjs'
 import { G } from './game.mjs'
 
@@ -16,7 +16,7 @@ const FACED = ['stern', 'port', 'bow', 'starboard'], armor = (q, way) => C.plate
 /** The parts of a great ship a small one can lie beside: its bays, its bow, its stern. */
 const WHERE = [0, 1, 2, 3, 4, 5, 'bow', 'stern'], SIDES = [{ side: 'stern', where: ['stern'] }, { side: 'port', where: [0, 1, 2] }, { side: 'starboard', where: [3, 4, 5] }, { side: 'bow', where: ['bow'] }]
 /** Can ship p get beside that part of the other: { there: it is there already }, or null. to: what ways() gave for it. */
-const besideHim = (s, where, to, p) => (partOf(s.him, p.x, p.y) === where ? { there: true } : nearest(p, (x, y) => partOf(s.him, x, y) === where, to) ? { there: false } : null)
+const besideHim = (s, where, to, p) => (partOf(s.him, p.x, p.y) === where ? { there: true } : comes(s, p, himAt(s, where), to) ? { there: false } : null)
 const rel = (a, x, y) => { const [dx, dy] = D[a.face], p = x - a.x, q = y - a.y; return [p * dx + q * dy, q * dx - p * dy] }
 /** The places for a mine that he comes over if he goes on as he goes, the soonest first, and then those a swing would bring him over; else the one nearest to his way. Not where he lies already when it is there. */
 function layMine(s, c, all) {
