@@ -43,7 +43,7 @@ const ROWS: Readonly<Record<Need, Row>> = {
     hears: [],
     uses: (a) => a.do === "spend" && a.what === undefined,
   },
-  cows: { makes: (a) => a.do === "cows", tallies: ["cows", "cowCars", "ownCows", "cowsThere"], hears: ["cowAboard"], uses: (a) => a.do === "gather" || (a.do === "activate" && a.who === "cowed") || holds(a, "sharedHerd", "cowsCount") },
+  cows: { makes: (a) => a.do === "cows", tallies: ["cows", "cowCars", "ownCows", "cowsThere"], hears: ["cowAboard"], uses: (a) => a.do === "gather" || (a.do === "activate" && a.who === "cowed") || holds(a, "sharedHerd", "cowsCount", "cowsGive") },
   draws: { makes: (a) => a.do === "draw" || a.do === "drawTo", tallies: ["drawnPast"], hears: ["drawnPast"], uses: () => false },
   flags: { makes: (a) => a.do === "flag", tallies: ["flagged"], hears: [], uses: () => false },
 };
@@ -81,6 +81,8 @@ function faceWants(need: Need, acts: readonly Act[]): readonly Side[] {
   if (need === "heat") {
     if (gives.has("makes")) wants.push("uses");
     if (all.some(growsHeat)) wants.push("makes", "uses");
+    // Cows that add to Heat (Cowpower) add to a card that makes some, and are no use of it.
+    if (all.some((a) => holds(a, "cowsGive"))) wants.push("makes");
     if (all.some(waitsForSpent)) wants.push("makes", "spends");
   }
   return wants.filter((s) => !gives.has(s));
@@ -105,7 +107,7 @@ const sureOf = (acts: readonly Act[]): number =>
       case "energy":
         return n + leastOf(a) / FOR_ONE[a.do];
       case "next":
-        return a.what === "noPass" ? n : n + leastOf(a) / FOR_ONE[a.what];
+        return a.what === "noPass" || a.what === "noHand" || a.what === "passes" ? n : n + leastOf(a) / FOR_ONE[a.what];
       case "spend":
       case "burn":
       case "if":

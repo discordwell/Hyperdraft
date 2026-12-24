@@ -106,7 +106,7 @@ describe("rule 172: the next turn's Drunk on the screen is the Drunk the next tu
       text: "Next turn reads Drunk 5: 40% miss, 20% dead symbols; then Drunk 4: 20% miss, 20% dead symbols",
     });
     const text = renderObservation(observe(noir, s));
-    expect(text).toContain("You: Energy 3/3, Block 0, Drunk 5: 40% miss, 20% dead symbols, Spend limit 2");
+    expect(text).toContain("You: Energy 3/3, Block 0, Drunk 5, Spend limit 2");
     expect(text).toContain("Next turn reads Drunk 5: 40% miss, 20% dead symbols; then Drunk 4: 20% miss, 20% dead symbols (rule 172).");
   });
 

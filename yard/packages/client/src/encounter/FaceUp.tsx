@@ -12,6 +12,7 @@ import { Symbols } from "../shared/ui/Glyph.tsx";
 import { Sym, chipColours } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { cardName, cardWords } from "../shared/ui/card/words.ts";
+import { pageOfCase } from "../shared/wiki/pages.ts";
 import { HandTagMark } from "./Holds.tsx";
 import type { EncounterModel, LaidCard } from "./model.ts";
 import { tabLines } from "./PhoneHand.tsx";
@@ -98,7 +99,7 @@ export function FaceUp(props: { readonly m: EncounterModel }) {
           <div key={uid} data-face-up={i} data-up={stands ? "true" : undefined} onPointerEnter={() => setUp(uid)} onPointerLeave={down} onFocus={() => setUp(uid)} onBlur={down} style={at({ x: rect.x - (w - rect.w) / 2, y: rect.y - (h - rect.h) / 2, w, h }, { zIndex: stands ? 2 : 1 })}>
             <Card face={face} act={m.act} w={w} h={h} wordless={small && !stands} tips typeWord={false} />
             {does !== null && <Does does={does} size={Math.max(PHONE.text, Math.round(h * 0.1))} hangs={0.5} />}
-            {i === 0 && fate !== null && <HandTagMark looked tag={{ by: null, pic: view?.says?.sign.pic ?? null, words: { page: "t:odd-rule", title: fate, line: view?.says?.line ?? "" } }} />}
+            {i === 0 && fate !== null && <HandTagMark looked tag={{ by: null, pic: view?.says?.sign.pic ?? null, words: { page: pageOfCase(m.enc.case.id), title: fate, line: view?.says?.line ?? "" } }} />}
           </div>
         );
       })}

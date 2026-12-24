@@ -180,15 +180,16 @@ describe("its burst, played", () => {
   });
 
   // Regression (a film, 2026-12-24): felled by a carriage in a pass it fell 80 ms into its last words, and nobody read them.
-  it("has its last words heard to their end before it falls, felled by its burst or by a carriage", () => {
+  // And for 2 s after that was mended it hung there struck, until they had been read (a stranger's film of the Queen, 2026-12-24).
+  it("says its last words and goes down under them, felled by its burst or by a carriage", () => {
     const [full, hit] = [furnace(8, 0), furnace(0, 1, "headbutt")];
     for (const [s, hp] of [[full, 80], [hit, 1]] as const) {
       const { beats, told } = played(s, endsOf(modelOf(s).legal).endTurn!, hp);
       expect(told).toEqual(["Well done.", "defeated"]);
       const falls = beats.find(({ b }) => b.beat === "defeat")!;
       const says = beats.filter(({ at, b }) => at < falls.at && b.beat === "hold").at(-1)!;
-      expect((says.b as { ms: number }).ms).toBeGreaterThan(1200);
-      expect(falls.at - says.at).toBeGreaterThanOrEqual((says.b as { ms: number }).ms);
+      expect(falls.at - says.at).toBeGreaterThanOrEqual(400);
+      expect(falls.at - says.at).toBeLessThan(1000);
     }
   });
 });

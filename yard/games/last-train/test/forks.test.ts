@@ -228,6 +228,11 @@ describe("a step's log, read", () => {
     const r = readStep([hp(-6), said("fire", 4, 7), hp(-4), block("enemyTurn", [said("loose", 0, 7), said("hook", 0, 9), said("pull", 0, 11)]), block("turnStart", [said("loose", 0, 3), said("hook", 0, 5)])]);
     expect(r).toEqual({ dealt: 10, carDealt: 4, block: 0, lost: [7, 9, 11], hooked: [9, 5] });
   });
+
+  // 2026-12-24: the Cow Tipper's, the Sawyers' and the Devil's went uncounted.
+  it.each(["tip", "cut", "kick"])("counts a carriage a foe takes by a %s", (ev) => {
+    expect(readStep([block("enemyTurn", [said(ev, 0, 7)]), block("turnStart", [said(ev, 0, 3)])]).lost).toEqual([7]);
+  });
 });
 
 describe("on the pack", async () => {

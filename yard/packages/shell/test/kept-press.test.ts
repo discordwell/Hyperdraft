@@ -8,17 +8,19 @@ import { byHand, isKept, keepPresses } from "../src/ui/kept-press.ts";
 /** A thing on a page: a control by its name, an action by its key, or bare ground. */
 class Thing extends EventTarget {
   private readonly attrs: Readonly<Record<string, string>>;
-  constructor(attrs: Readonly<Record<string, string>>) {
+  private readonly at: number;
+  constructor(attrs: Readonly<Record<string, string>>, at = 400) {
     super();
     this.attrs = attrs;
+    this.at = at;
   }
   getAttribute(name: string): string | null { return this.attrs[name] ?? null; }
-  /** Every thing here stands at 380 to 420 each way. */
-  getBoundingClientRect() { return { left: 380, top: 380, right: 420, bottom: 420 }; }
+  /** Every thing here stands at 380 to 420 each way, or where it is told. */
+  getBoundingClientRect() { return { left: this.at - 20, top: 380, right: this.at + 20, bottom: 420 }; }
   contains(other: unknown): boolean { return other === this; }
-  closest(sel: string): Thing | null { return Object.keys(this.attrs).some((a) => sel.includes(`[${a}]`) || (a === "data-control" && sel.includes("button"))) ? this : null; }
+  closest(sel: string): Thing | null { return Object.entries(this.attrs).some(([a, is]) => sel.includes(`[${a}]`) || sel.includes(`[${a}="${is}"]`) || (a === "data-control" && sel.includes("button"))) ? this : null; }
 }
-const control = (name: string) => new Thing({ "data-control": name });
+const control = (name: string, at?: number) => new Thing({ "data-control": name }, at);
 const action = (key: string) => new Thing({ "data-action-key": key });
 const ground = () => new Thing({});
 
@@ -57,6 +59,8 @@ function turning(goes: Thing, comes: Thing, more: Partial<{ -readonly [K in keyo
     beneath: () => beneath,
     down: (x = 400, y = 400) => tell("pointerdown", x, y),
     up: (x = 400, y = 400) => tell("pointerup", x, y),
+    /** He waits so long before the next, ms. */
+    rests: (ms: number) => void (now += ms),
     /** The page that comes is drawn and not on the glass; `takes`: the browser gives it its presses already. */
     drawn: (takes = false) => {
       store.turning = "comes";
@@ -65,7 +69,10 @@ function turning(goes: Thing, comes: Thing, more: Partial<{ -readonly [K in keyo
     comes: () => {
       store.turning = "came";
       seen();
+      while (after.length > 0) after.shift()!();
     },
+    /** What was pressed turns the page again. */
+    goes: () => void (store.turning = "goes"),
   };
 }
 
@@ -159,6 +166,47 @@ it("UNDO pressed while the page turns takes back, whatever turned it and whateve
   expect(pressed(ground(), { interceptsInput: () => true, undoesNow: () => false }), "what plays cannot be taken back").toEqual([]);
   expect(pressed(ground(), { interceptsInput: () => true }, [300, 300]), "not on it").toEqual([]);
   expect(pressed(control("undo")), "the page that goes is no picture yet, and its UNDO has taken it").toEqual([]);
+});
+
+// Regression (two who took this in, 2026-12-24): of six quick presses on UNDO over one change of page five took a step back.
+it("UNDO pressed over and over while the page turns takes a step back for each, on the page the one before led to", () => {
+  const undo = control("undo"), page = turning(ground(), ground(), {}, null, { goes: undo, comes: undo });
+  const press = (times: number) => {
+    for (let i = 0; i < times; i++) (page.down(), page.up());
+  };
+  press(3);
+  expect(page.clicks).toEqual([]);
+  page.comes();
+  expect(page.clicks, "steps within one page").toHaveLength(3);
+  // Each step leads to another page from here on.
+  undo.addEventListener("click", page.goes);
+  page.goes();
+  press(2);
+  page.comes();
+  expect(page.clicks).toHaveLength(4);
+  press(1);
+  for (let pages = 0; pages < 3; pages++) page.comes();
+  expect(new Set(page.clicks)).toEqual(new Set(["undone"]));
+  expect(page.clicks, "one of the two is left as he presses once more").toHaveLength(6);
+});
+
+// Regression (2026-12-24, in a browser): a reward has its UNDO on one side and the fight it leads back to on the other. Of six
+// quick presses one took a step back, and the others fell on what the fight has there.
+it("UNDO pressed quickly again where it stood is UNDO's, wherever the page it led to has its own", () => {
+  const undo = control("undo"), page = turning(undo, action("play:1"), {}, null, { goes: undo, comes: control("undo", 800) });
+  const press = () => (page.down(), page.up());
+  press();
+  expect([page.clicks, page.beneath()], "the page's own UNDO has taken the first").toEqual([[], 1]);
+  page.drawn();
+  press();
+  page.comes();
+  expect(page.clicks, "made on the picture of the page that goes").toEqual(["undone"]);
+  press();
+  press();
+  expect([page.clicks, page.beneath()], "made on the page that came").toEqual([["undone", "undone", "undone"], 1]);
+  page.rests(400);
+  press();
+  expect([page.clicks.length, page.beneath()], "later it is a press on what stands there").toEqual([3, 2]);
 });
 
 // Regression (2026-12-24, in a browser): the page that comes is drawn for a while before it stands on the glass, and a press

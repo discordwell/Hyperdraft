@@ -278,6 +278,7 @@ card.owed_mrs_sabo.webp -filter -diff -merge
 card.owed_old_tuesday.webp -filter -diff -merge
 card.owed_sparrow_quinn.webp -filter -diff -merge
 card.pass_the_hat.webp -filter -diff -merge
+card.pin_it_on_him.webp -filter -diff -merge
 card.sealed_letter.webp -filter -diff -merge
 card.see_through_him.webp -filter -diff -merge
 card.shake_him_down.webp -filter -diff -merge

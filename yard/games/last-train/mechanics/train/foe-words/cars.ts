@@ -15,7 +15,8 @@ import type { FoeCar, Paint, TrainCtx } from "../../types.ts";
 import { at } from "../../types.ts";
 import { goOut, reaches } from "../holds.ts";
 import { dataOfCard, sideOf } from "../side.ts";
-import { loadedCars } from "../who.ts";
+import { coupledInOrder, loadedCars } from "../who.ts";
+import { besideThen } from "./beside.ts";
 
 const PAINTED: Readonly<Partial<Record<FoeCar, Paint>>> = { blue: "azure", white: "bone", yellow: "lemon" };
 
@@ -26,9 +27,10 @@ export const FOE_CAR: Readonly<Record<FoeCar, string>> = {
   third: "your third carriage",
   middle: "your middle carriage",
   newest: "the carriage you coupled last",
-  hardest: "the carriage that just hit hardest",
+  hardest: "the carriage that hits hardest",
   blocker: "the carriage that just gained the most Block",
   mine: "the carriage it stands on",
+  beside: "the carriage at his table",
   blue: "your first blue carriage",
   white: "your first white carriage",
   yellow: "your first yellow carriage",
@@ -67,7 +69,7 @@ export const decoyAt = (ctx: TrainCtx): number | null => flatcarOn(metCars(ctx),
 /** The card a name means: a `decoy` on the train for as long as there is one. */
 const cardMeant = (ctx: TrainCtx, car: Exclude<FoeCar, "mine">): number | undefined => decoyOn(ctx) ?? cardNamed(ctx, car, readAmong(ctx));
 
-/** The card a name means among those on the train, front to back. */
+/** The card a name means among those on the train, front to back. At his table is the last place beside him, by its number, and it may be empty. */
 function cardNamed(ctx: TrainCtx, car: Exclude<FoeCar, "mine">, cards: readonly number[]): number | undefined {
   switch (car) {
     case "front":
@@ -82,20 +84,23 @@ function cardNamed(ctx: TrainCtx, car: Exclude<FoeCar, "mine">, cards: readonly 
     case "newest": {
       // One a foe has knocked off in its turn is still the one that was coupled last as the turn began.
       if (ctx.s.turn.newest !== null) return ctx.s.turn.newest;
-      // Laid cards couple front to back, after every one coupled before.
-      const laid = [...ctx.s.laid].sort((a, b) => a.flatcar - b.flatcar).map((l) => l.card);
-      return [...ctx.s.order, ...laid].filter((c) => cards.includes(c)).at(-1);
+      return coupledInOrder(ctx).filter((c) => cards.includes(c)).at(-1);
     }
     case "hardest": {
-      // The front one of those tied, so the front car when none dealt any.
-      const dealt = (card: number): number => ctx.s.lastRun[String(card)] ?? 0;
-      return cards.reduce<number | undefined>((best, card) => (best === undefined || dealt(card) > dealt(best) ? card : best), undefined);
+      // By the number over each, so that a player finds it there (works-now.ts); the front one of those tied, and so the front carriage when none hits.
+      // Regression (a stranger's run, 2026-12-24): it went by the health the last whole pass had taken. A hit of 4 on a foe
+      // with 1 health left counted 1, less than the 2 of the Headbutt behind it, and a carriage coupled this turn counted none.
+      const all = ctx.s.turn.hits ?? ctx.port.hits({ lays: [], lever: "end" });
+      const hits = (card: number): number => all[String(card)] ?? 0;
+      return cards.reduce<number | undefined>((best, card) => (best === undefined || hits(card) > hits(best) ? card : best), undefined);
     }
     case "blocker": {
       // The back one of those tied, so the back car when none gained any, or when nobody kept what they did.
       const gained = (card: number): number => ctx.s.lastBlock?.[String(card)] ?? 0;
       return cards.reduce<number | undefined>((best, card) => (best === undefined || gained(card) >= gained(best) ? card : best), undefined);
     }
+    case "beside":
+      return metCars(ctx)[at(besideThen(ctx) ?? 0)];
     case "blue":
     case "white":
     case "yellow":

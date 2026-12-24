@@ -126,6 +126,22 @@ describe("promise 9: a highball costs 1 energy, runs the whole train again at th
   });
 });
 
+// Regression (a player, 2026-12-24): with the Lamplighter aboard ("The first Highball of each fight costs no energy") every
+// Highball of the fight cost none: nothing counted the first as taken.
+describe("a Highball that costs nothing the first time in a fight", () => {
+  it("costs 1 energy from the second on, and Wide open does not take the free one", () => {
+    const { f, ctx } = fight([{ key: "rail_gang", hp: 500, at: "ahead" }]);
+    ctx.s.lasting.push({ rule: { do: "while", what: "highballCost", n: 0, first: 1, inFight: true }, key: "lamplighter", till: "fight" } as never);
+    const costs = (["wide", "highball", "highball", "highball"] as const).map((lever) => {
+      f.energy = 5;
+      ctx.s.turn = freshTurn();
+      whistle(ctx, pull(lever));
+      return 5 - f.energy;
+    });
+    expect(costs).toEqual([ctx.t.highball + ctx.t.wideOpen, 0, 1, 1]);
+  });
+});
+
 // ---- the whistle's other steps -------------------------------------------------------------------------------------
 
 describe("the whistle", () => {
@@ -170,12 +186,12 @@ describe("the whistle", () => {
     expect([ctx.s.cars, ctx.s.holds]).toEqual([{ 1: 1, 2: 3 }, { 2: 10 }]);
   });
 
-  it("stops at the laid card that wins the fight: no highball is paid or run", () => {
+  it("stops at the laid card that wins the fight: no highball is run", () => {
     const { f, ctx } = fight([{ key: "rail_gang", hp: 12, at: "ahead" }]);
     ctx.s.heat = 2;
     held(f, 1, "steam_hammer");
     whistle(ctx, { lays: [{ card: 1, flatcar: 1 }], lever: "highball" });
-    expect([hp(f), f.energy, ctx.s.turn.highballed]).toEqual([0, 2, 0]);
+    expect([hp(f), ctx.s.turn.highballed]).toEqual([0, 0]);
   });
 
   it("settles the foes after the highball, so a felled Company Town takes its models with it", () => {
