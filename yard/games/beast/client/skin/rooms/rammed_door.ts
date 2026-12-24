@@ -119,7 +119,7 @@ export const rammed_door: Room = {
   }`,
   moves: [
     { ...BOX, w: 2 * WAY.half + 20, hold: [WAY.half + 10, HIT.y], at: [WAY.x, WAY.top + HIT.y], does: seldom(EVERY, knocks({ times: TIMES, wide: 0.022, tall: 0.016 })), paint(pen) { pen.translate(WAY.half + 10, 0); leaves(pen); } },
-    { ...BOX, at: [WAY.x, WAY.top + HIT.y], lit: true, does: seldom(EVERY, knocks({ times: TIMES, seen: 0.42, flares: 0.34, wide: 0.05 })), paint(pen) { pen.translate(320, 0); through(pen); } },
+    { ...BOX, at: [WAY.x, WAY.top + HIT.y], lit: true, does: seldom(EVERY, knocks({ times: TIMES, seen: 0.42, flares: 0.34, wide: 0.03 })), paint(pen) { pen.translate(320, 0); through(pen); } },
     { w: 900, h: 760, at: [WAY.x, 420], color: light, lit: true, does: shines({ seen: 0.13, by: 0.02, every: 3.9 }) },
   ],
 };
