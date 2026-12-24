@@ -188,7 +188,7 @@ test.describe("a phone on its side", () => {
 test.describe("a mouse in a low window", () => {
   test.use({ viewport: { width: 1000, height: 490 } });
 
-  // Regression (2026-12-24, Last Train's "heat" at 1440 by 900): the lists stood higher than the box round them, which cut
+  // Regression (2026-12-24, one game's "heat" at 1440 by 900): the lists stood higher than the box round them, which cut
   // their last lines off, and no sliding brought those in sight.
   test("what was found slides to its last line", async ({ page }) => {
     await open(page, null, "desk");
