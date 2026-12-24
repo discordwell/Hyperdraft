@@ -82,8 +82,8 @@ export const askew = (uid: number): number => ((((uid * 2654435761) >>> 0) % 25)
 /**
  * One line for the names of a row (the owner, 2026-12-23: "Names jump in the hand"): what a card has on itself, or on
  * what stands round it. Its words, or its signs (hand-slim.tsx), have this much room over its foot whatever they say, its
- * strip lies on that, and its picture has the rest. A card with no words has its strip there too, and its picture goes on under it.
- * In her hand that room is the most they have, and a card takes of it what its own words need (`ownWords`).
+ * strip lies on that, and its picture has the rest. A card with no words is all picture, with its strip at its foot (the
+ * owner's sheet, 2026-12-24). In her hand that room is the most they have, and a card takes of it what its own words need (`ownWords`).
  */
 export const oneLine = (line: OneLine, style: CSSProperties = {}) => ({ "data-one-line": "", style: { ...style, "--words": `${line.words}px`, "--strip": `${line.strip}px` } as CSSProperties });
 /**
@@ -104,10 +104,10 @@ const CARD = ".card:has(> div > .card-bar)";
 const FACE = `${CARD} > div:has(> .card-bar)`;
 /** One drawn by its spine: what it gives stands on it as signs. */
 const SPINE = `${CARD}:has(> [data-card-marks])`;
-/** One of a row whose names lie on one line, and one of those with no words. */
-const LINED = `:is([data-one-line] > ${CARD}, ${CARD}[data-one-line]):not(:has(> [data-card-marks]))`, BARE = ":has(~ .card-text > div:empty)";
-/** Of those, one of her hand, which gives its picture what its own words leave; and one of a list, whose names all lie on the one line. */
-const OWN = `[data-own-words] > ${CARD}`, LISTED = LINED.replaceAll("[data-one-line]", "[data-one-line]:not([data-own-words])");
+/** One of a row whose names lie on one line. */
+const LINED = `:is([data-one-line] > ${CARD}, ${CARD}[data-one-line]):not(:has(> [data-card-marks]))`;
+/** Of those, one of her hand, which gives its picture what its own words leave. */
+const OWN = `[data-own-words] > ${CARD}`;
 
 export const STICKERS = `
 .card { --cut: ${cutPath([])}; --cut-top: ${topPath([])}; }
@@ -151,10 +151,10 @@ ${LINED} .card-window { flex: 1 1 0 !important; height: auto !important; min-hei
 ${LINED} .card-bar { flex: none !important; box-sizing: border-box; height: var(--own-strip, var(--strip)); min-height: 0 !important; padding-block: 0 !important; }
 ${LINED} .card-bar [data-card-name] { line-height: 1 !important; padding-block: 0.2em !important; }
 ${LINED} > div > :is(.card-text, [data-card-marks]) { flex: none !important; box-sizing: border-box; height: calc(var(--own, var(--words)) - var(--in)); }
-${LISTED} .card-window${BARE} { position: absolute !important; inset: var(--pad); }
-${LISTED} .card-bar${BARE} { position: absolute; z-index: 1; left: var(--pad); right: var(--pad); bottom: calc(var(--words) - var(--in) + var(--pad)); }
+/* One with no words is its picture down to its name there too, and that at the card's foot. */
+${LINED} > div > .card-text:has(> div:empty) { height: auto !important; }
 /* In her hand the words take what they need of that room, and the picture has the rest of it. */
-${OWN} > div > .card-text { height: auto; max-height: calc(var(--words) - var(--in)); }
+${OWN} > div > .card-text { height: auto !important; max-height: calc(var(--words) - var(--in)); }
 ${OWN} > div > .card-text:not(:has(> div:empty)) { min-height: calc(var(--own, 0px) - var(--in)) !important; }
 ${LINED} > [data-card-points] { font-size: min(calc(var(--strip) * 0.76), 20cqw) !important; }
 ${CARD} .card-text { order: 2; padding: 1.5cqw 4.5cqw 2cqw !important; margin: 0 !important; }
