@@ -352,9 +352,9 @@ describe.skipIf(!COMMITTED)("play-build", () => {
 
   it("ends each run as its Nth fight ends, plays that far as the whole run does, and says so in its rows", () => {
     const mine = ["--player", "expert", "--runs", "4"];
-    expect(play("whole.jsonl", ...mine).code).toBe(0);
-    expect(play("two.jsonl", ...mine, "--fights", "2").code).toBe(0);
-    const whole = same(rowsOf("whole.jsonl")), two = same(rowsOf("two.jsonl"));
+    expect(play("first-whole.jsonl", ...mine).code).toBe(0);
+    expect(play("first-two.jsonl", ...mine, "--fights", "2").code).toBe(0);
+    const whole = same(rowsOf("first-whole.jsonl")), two = same(rowsOf("first-two.jsonl"));
     expect(whole.some((r) => r.fights.length > 2)).toBe(true);
     expect(two.map((r) => r.fights)).toEqual(whole.map((r) => r.fights.slice(0, 2)));
     expect(two.map((r) => r.result)).toEqual(whole.map((r) => (r.fights.length > 2 ? "capped" : r.result)));
