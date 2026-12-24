@@ -5,7 +5,7 @@
 //   3. deeper    the best few once more, one turn further, with the swings of the next turn as well
 //   4. one way   out of the best plan's rows and columns the odds with which he should swing, and what only he can know, his hand, draws from them: he cannot be read, and the same state gives the same keys
 // Steps are counted, never time: `how` is so many of each.
-import { sendings, look } from './sends.mjs'
+import { look, seconds, sendings } from './sends.mjs'
 import { SHIP } from './looks.mjs'
 import { wished } from './wishes.mjs'
 
@@ -49,12 +49,14 @@ const round = (M, a, p, b) => { if (M.shipOf(p.card).fly) return 0; const [t, o]
 /** What the small ships of a are to b, each by itself: all it hits for when it is beside b, or can go behind it next turn, where no armor is; half of that when it can go to a side or to the bow; and less and less the more turns it is away. One alone does little at a side, and still it has to be answered. */
 const threat = (M, l, a, b) => { let n = 0; for (const p of l) { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0); if (!k || (p.fuel !== null && p.fuel <= 1)) continue; const [t, o] = M.rel(b, p.x, p.y), x = Math.abs(t), y = Math.abs(o), more = round(M, a, p, b), end = Math.abs(x - 4) + Math.max(0, y - 1) + more, d = Math.min(end, Math.max(0, x - 3) + Math.abs(y - 2) + more); n += !d || (t < 0 && end <= K.go) ? k : (k / 2) * Math.min(1, K.go / d) } return n }
 /** How far those that can hit are from where they could: a ship that is on its way is worth more than one that waits beside its own. */
-const apart = (M, l, b) => { let n = 0; for (const p of l) { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0) || K.takes; if (k) n += Math.min(3, k) * Math.max(0, Math.abs(p.x - b.x) + Math.abs(p.y - b.y) - K.go - 3) } return n * 0.1 }
+const apart = (M, l, b) => { let n = 0; for (const p of l) { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0) || K.takes || K.robs; if (k) n += Math.min(3, k) * Math.max(0, Math.abs(p.x - b.x) + Math.abs(p.y - b.y) - K.go - 3) } return n * 0.1 }
 function posture(M, a, b, T) {
   const g = bears(M, a, b), e = bears(M, b, a); let v = rams(M, a, b) * T.ram - rams(M, b, a) * T.care * 0.6
   if (g) v += (g.n * 1.5 + g.k * 0.4) * T.guns + (g.armor ? 0 : T.stern); if (e) v -= (e.n * 1.5 + e.k * 0.4) * T.care * 0.1 + (e.armor ? 0 : T.stern) - (e.armor > 2 ? T.bow : 0)
   return v - Math.abs(Math.abs(b.x - a.x) + Math.abs(b.y - a.y) - T.near) * T.pull
 }
+/** A Wrecking Ball hangs at the bow of a: does b lie where a swing would bring it, to one side or the other? What it takes then is seen when the swing is played; this is for the turns before, and says where to lie. */
+const swept = (M, a, b, id) => [-1, 1].some((by) => M.sweeps(a, by, M.CARDS[id]).some(([x, y]) => M.on(b, x, y)))
 /** From the chair: what s is worth to somebody of this temper. */
 export function worth(M, s, T) {
   if (s.over) return s.over === 'won' ? LOST + s.lights * T.care - s.turn : s.over === 'lost' ? -LOST + s.turn : (s.lights * T.care - M.him(s).lights * T.bite) / 2 - (T.away ?? 0) // away: too far apart, or the twelfth turn is over
@@ -62,13 +64,14 @@ export function worth(M, s, T) {
   for (const f of s.foes) v -= f.hull === undefined ? (M.FOES[f.kind].worth ?? 5) * 1.5 : f.hull * T.bite // half of him is worth what is left of its hull (../shadow/ends/halves.mjs)
   const a = arriving(M, s, M.torps(s, 1), h), b = arriving(M, s, M.torps(s, 0), s); v += a.past * T.bite * 0.45 + a.together * T.salvo + a.alone * T.alone - b.past * T.care * 0.45 - b.together + mined(M, s, h, true) * T.bite - mined(M, s, s, false) * T.care
   if (T.home) v += waiting(M, s, T.waits) * T.ships * T.home - waiting(M, h, T.waits) * T.hunt * T.home // as many as may be are out: it waits in its bay and goes when one is lost
-  if (T.home) for (const c of s.hand) if (/\.h\d/.test(c.uid)) v += shipWorth(M, c.id) * T.ships * T.home // who came home lies in the hand, whole and with fuel
+  if (T.home) for (const c of s.hand) if (/\.h\d/.test(c.uid)) v += (shipWorth(M, c.id) || 6 /* only a Burglar brings what is no ship */) * T.ships * T.home // who came home lies in the hand, whole and with fuel
   for (let b = 0; b < 6; b++) { v += M.brings(s0, b) * T.guns * 0.35; v -= M.brings(h0, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies; an empty one is an order away from it
   for (let b = 0; b < 6; b++) { if (s.guns[b]) v += M.gunOf(s.guns[b]) * T.guns * 0.2; if (h.guns[b]) v -= M.gunOf(h.guns[b]) * 0.2 }
+  if (s.tube?.what === 'ball') v += T.bite * 0.6 // it is there for every swing to come
   v -= T.reach * apart(M, mine, h); v += pressing(M, mine, h) * T.bite * 0.3 - pressing(M, his, s) * T.care * 0.3
   if (T.press) v += T.press * threat(M, mine, s, h)
   // How they lie to each other now, after the turn that is certain, and after one more straight on: a ship this heavy is judged by where she is going.
-  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(calm(me), s); you = M.next(calm(you), s) }
+  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * (posture(M, me, you, T) + (s.tube?.what === 'ball' && swept(M, me, you, s.tube.card) ? T.bite * 1.6 : 0) + (T.wish ? wished(M, s, me, you, T.wish) : 0)); me = M.next(calm(me), s); you = M.next(calm(you), s) }
   return v
 }
 
@@ -90,6 +93,7 @@ export function quick(M, s, keep = 0) {
   for (const p of M.ships(s, 1)) if (p.gun && !p.load && s.orders > keep) M.act(s, `load:s${p.id}`)
   const [best] = strikes(M, s); if (best && best.n > 0) for (const k of best.keys) M.act(s, k)
   for (const p of M.ships(s, 1)) if (!p.sent) { const K = M.shipOf(p.card); if (K.beside && !p.load && [2, 3].slice(0, K.beside).some((off) => [[2, -off], [0, -off], [-2, -off], [2, off], [0, off], [-2, off]].some(([t, o]) => { const [x, y] = M.cell(s, t, o); return M.act(s, `send:s${p.id}:c${x + s.ox},${y + s.oy}`) }))) continue; if (!K.stays && ((p.fuel !== null && p.fuel <= 1) || (K.once && !p.load && !p.gun))) for (let b = 0; b < 6; b++) if (!s.bays[b] && M.act(s, `send:s${p.id}:b${b}`)) break }
+  for (const p of M.ships(s, 1)) if (M.shipOf(p.card).robs && !p.sent) for (const b of [0, 1, 2, 3, 4, 5]) if (M.him(s).bays[b] && M.act(s, `send:s${p.id}:him:${b}`)) break
   const h = M.him(s), [t, o] = M.rel(M.next(s, s), h.x, h.y), before = t > 0 && t < 14 && Math.abs(o) < 3 /* he lies ahead: a torpedo leaves by the bow */, bays = o < 0 ? [1, 0, 2, 4, 3, 5] : [4, 3, 5, 1, 0, 2], g = bears(M, s, h) ?? bears(M, M.next(s, s), M.next(h, s))
   if ((g?.k > g?.armor || M.ships(s, 1).some((p) => p.gun && p.load && M.atHim(s, p))) && s.orders > keep) M.act(s, 'fire')
   const load = () => { for (const b of bays) if (s.orders > keep) M.act(s, `load:${b}`) }
@@ -123,7 +127,7 @@ export function* thinking(M, s, T, how = HARD, first = true) {
   for (const set of new Set([...front.slice(0, how.sets), start])) {
     let lay = [set, ...(fire ? [add(set, ['fire'])] : [])].filter(Boolean)
     for (let i = 0; i < 6; i++) {
-      const next = []; for (const p of lay) { const kinds = new Set(); for (const c of p.mid.hand) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of M.lays(p.mid, c)) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } } for (const keys of [...M.loads(p.mid), ...(T.once ? [] : M.twices(p.mid)), ...(M.canFire(p.mid) ? [['fire']] : [])]) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } }
+      const next = []; for (const p of lay) { const kinds = new Set(); for (const c of p.mid.hand) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of M.lays(p.mid, c)) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } } for (const keys of [...M.loads(p.mid), ...(T.once ? [] : M.twices(p.mid)), ...seconds(M, p.mid, T), ...(M.canFire(p.mid) ? [['fire']] : [])]) { const q = add(p, keys); if (q) next.push(q); if (beat()) yield } }
       if (!next.length) break; lay = next.sort((a, b) => b.b - a.b).slice(0, how.cards)
     }
   }

@@ -8,12 +8,14 @@ export const CARDS = {
   drones: { cost: 1, ship: 1, fly: 1, go: 5, hull: 1, hits: 1, flights: 2, stays: 1 }, // stays: there is no way back aboard
   lead: { cost: 1, ship: 1, fly: 1, go: 6, hull: 1, hits: 1, leads: 1, fuel: 3 },
   guard: { cost: 1, ship: 1, fly: 1, go: 4, hull: 1, guards: 1, fuel: 3 }, // fuel: 4 until 23 December 2026; right in every deck, 1.1 hull a match (the lead: "a choice that is always right is none")
+  burglar: { cost: 1, ship: 1, fly: 1, go: 12, hull: 1, fuel: 3, robs: 1 }, // go: at 4 it was at a bay with something in it once in three matches or less, for two great ships lie eight to fourteen apart (24 December 2026); it pays with the turn in which he sees it out there. robs: before anybody strikes it takes the card in the bay it lies at, or the shot of a small foe it lies at (foes.mjs, LOOT), and is aboard again with it: both are in her hand (ships.mjs, steals)
   // escorts
   corvette: { cost: 1, ship: 1, go: 3, hull: 2, hits: 2 },
   tug: { cost: 1, ship: 1, go: 4, hull: 1, shoves: 2 },
   boat: { cost: 1, ship: 1, go: 4, hull: 1, boards: 2, upto: 6 },
   frigate: { cost: 2, ship: 1, go: 2, hull: 4, hits: 3, holds: 1 }, // `great` on a card: lost, it is out of the run until a yard builds it. No card has it since 23 December: it was the third rule on two of them
   tender: { cost: 1, ship: 1, go: 3, hull: 2, mends: 2, loads: 1 }, // mends: so near it, whoever lies there is whole again, burns no fuel, and has its bombs back
+  ball: { cost: 2, tube: 1, hits: 4, far: 3 }, // tube: it hangs in the tube at her bow for the rest of the fight. hits: to every foe up to so many spaces past her bow in the quarter through which she swings, past any armor (core.mjs, sweep). 4 and not 5: Interceptor and Sealed have 7 hull, Headlong 8, and with 5 they were gone after two swings
   decoy: { cost: 0, ship: 1, go: 2, hull: 1, lures: 1 }, // in no pool and in no captain's deck since 23 December (two tries, neither worth more than a blank card); a run saved before that may hold one
   destroyer: { cost: 2, ship: 1, go: 3, hull: 3, hits: 1, sends: 2 }, // sends: a torpedo straight ahead every so many turns. hits: 2 until 23 December 2026 (the lead: "the Frigate fights beside him, the Destroyer sends torpedoes: today it does both")
   layer: { cost: 1, ship: 1, go: 3, hull: 1, lays: 1 }, // in no pool, no shop and nothing a captain leaves since 23 December (letter 30 of the lead: worth nothing in any deck, and the Mine she lays three spaces out does its work); captains keep theirs, and a run saved before that may hold one
@@ -36,7 +38,8 @@ export const CARDS = {
   side: { cost: 1, order: 'beside', go: 3 }, // go: so many spaces to port or to starboard this turn, and none ahead; small foes right beside her there cannot leave any more and are crushed (core.mjs, bears; foes.mjs, pins)
   seal: { cost: 1, order: 'me', armor: 3 }, // armor: so much more on every side of her this turn, and nothing leaves her bays
   roll: { cost: 0, order: 'me' }, // her port and her starboard bays change places, with all that lies in them (core.mjs, rolls)
-  jettison: { cost: 1, order: 'lanes', hits: 2, within: 3 }, // every other card of the hand flies out of one side of her before the torpedoes run, each brings so much to the first foe within so many spaces (ships.mjs, scraps), and is gone for the fight. (As first made it went out of her stern alone, and the cards to the pile: nobody worth a hand of cards lies there)
+  jettison: { cost: 3, order: 'lanes', hits: 2, within: 3 }, // every other card of the hand flies out of one side of her before the torpedoes run, each brings so much to the first foe within so many spaces (ships.mjs, scraps). It costs every order of a turn: throw everything, do nothing else. (For one order it came on top of a whole turn, half of the time in the turn that ended the match, and that the cards were lost for the fight cost nothing there: 12 of 15 whole runs with it were won, 8 of the same starts without it. With three it is 8 and 8, whether the cards are lost or not. 24 December 2026)
+  hitrun: { cost: 0, order: 'me' }, // her ships work at once and not when the turn ends, and then each can go its whole way once more (ships.mjs, raid)
   seam: { cost: 1, order: 'me', open: 1 }, // open: what is hit this turn is not whole again in the next, and armor that was used up there stays used up (core.mjs, keeps)
   loose: { cost: 0, order: 'gun' }, // a loaded gun leaves its bay at once and is a small ship, `cannon` below: it goes off out there when she fires, and an order loads it again (ships.mjs, unbolts and shotFrom)
   hold: { cost: 1, order: 'me', reach: 8, adds: 1 }, // no Fire this turn, but each loaded gun stops one torpedo or small ship at its side (core.mjs, parried); next turn every gun reaches so far and brings so much more. (Until 23 December what fired then stayed loaded: ordered in 2 of 100 turns in which it lay open, for he is seldom where her guns reach)
@@ -51,11 +54,13 @@ up('bombers', { away: 1, beside: 2 }) // away: once they have struck nothing hit
 up('drones', { covers: 3 }) // so far off they take a shot meant for another ship
 up('lead', { torps: 1 }) // torpedoes that hit it this turn bring 1 more as well
 up('guard', { guards: 2 })
+up('burglar', { free: 1 }) // what it stole costs no order, and lies in her hand until it is laid
 up('corvette', { stops: 1 }) // what it stands beside cannot shoot past it
 up('tug', { pulls: 1 })
 up('boat', { bursts: 4 }) // what it takes blows up: so much to the nearest of theirs
 up('frigate', { heals: 1 })
 up('tender', { mends: 4 })
+up('ball', { astern: 1 }) // and in the quarter through which her stern comes
 up('decoy', { hull: 3 })
 up('destroyer', { sends: 1 })
 up('layer', { lays: 3 })
@@ -76,7 +81,8 @@ up('over', { cost: 1 })
 up('side', { pushes: 1 }) // the other great ship in her way is taken along, and every space takes so much of it, past any armor (duel.mjs, shoved)
 up('seal', { opens: 1 }) // what lies in her bays leaves all the same
 up('roll', { reloads: 1 }) // and every empty gun comes round loaded, for no order
-up('jettison', { back: 1 }) // what was thrown goes to the pile
+up('jettison', { every: 1 }) // out of every side of her at once, each card out of each. (With one order left to her, for two, it was the card for one order again: 12 of 15 runs)
+up('hitrun', { gives: 1 }) // an order for every foe they break
 up('seam', { open: 2 }) // and so on, for as long as something hits there again in every turn
 up('loose', { side: 1 }) // every loaded gun of one side
 up('hold', { stays: 1 }) // and what fires then stays loaded
@@ -104,4 +110,4 @@ export const PARTS = {
   rail: { hits: 1 }, // hits: whatever small foe lies right beside her, every turn. No Boarder and no Boarding Pod holds a bay of hers
 }
 /** from: the act a thing can first be met in, 1 where nothing is said. Of a pair that breaks the game the first half lies in act 1 and the second later, so that it is found and not dealt: every flight here, what makes them work twice or come home at once there. */
-for (const [id, from] of Object.entries({ again: 2, aboard: 2, rerun: 2, destroyer: 2, long: 2, over: 2, loose: 2, side: 2 })) { CARDS[id].from = from; CARDS[`${id}2`].from = from }
+for (const [id, from] of Object.entries({ again: 2, aboard: 2, rerun: 2, destroyer: 2, long: 2, over: 2, loose: 2, side: 2, hitrun: 2 })) { CARDS[id].from = from; CARDS[`${id}2`].from = from }

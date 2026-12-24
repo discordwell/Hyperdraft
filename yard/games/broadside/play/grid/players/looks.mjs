@@ -4,14 +4,14 @@
 //   2. cards    on the best of those, a beam lays card after card, every way it can be played
 //   3. ahead    each of those plans, with each order to the wheel, is played on for one turn by a quick hand, the better ones for two
 //   4. again    the best few are taken up once more: every ship is tried elsewhere, now judged by what comes two turns later, so what the first beam cut too early comes back
-import { look, sendings } from './sends.mjs'
+import { look, seconds, sendings } from './sends.mjs'
 
 /** How wide each step is. `wide` multiplies all of them: when twice as wide wins no more, it is wide enough (../shadow/COUNTS.md). */
 export const WIDTH = { ships: 40, sets: 10, cards: 16, first: 180, second: 48, third: 12, again: 4 }
 
 const won = (s) => (s.over === 'won' ? 1 : s.over ? -1 : 0)
 /** What a ship is worth to have out; a card of it that is still aboard half of that, and one that is lost nothing. */
-export const SHIP = { fighters: 4, bombers: 7, drones: 6, lead: 5, guard: 4, corvette: 9, tug: 7, boat: 6, frigate: 14, tender: 5, decoy: 3, destroyer: 14, layer: 5, cannon: 9 }
+export const SHIP = { fighters: 4, bombers: 7, drones: 6, lead: 5, guard: 4, corvette: 9, tug: 7, boat: 6, frigate: 14, tender: 5, decoy: 3, destroyer: 14, layer: 5, cannon: 9, burglar: 5 }
 const shipWorth = (G, id) => SHIP[G.plain(id)] ?? 0
 function ships(G, s) {
   let v = 0
@@ -29,6 +29,7 @@ export function worth(G, s, care = 12) {
   for (const f of s.late) v -= FOES[f.kind].worth * 1.6 + 8 + FOES[f.kind].hits * 2
   for (const q of [0, 3]) { let k = 0, n = 0; for (let b = q; b < q + 3; b++) if (s.bays[b]?.what === 'gun') { k += G.gunOf(s.bays[b].card); n++ } v += k * 1.5 + (n === 3 ? k * 1.5 : 0) }
   for (const p of s.torps) v += p.mine ? 2 : -5
+  if (s.tube?.what === 'ball') v += 4 // the Wrecking Ball, for every swing to come
   return v
 }
 /** What was reached and did not break has done nothing. A beam that adds ship after ship still has to know that the second one is on its way to something. */
@@ -93,7 +94,7 @@ export function turn(G, from, { care = 12, far = 2, wide = 1, width = WIDTH, sid
     for (const set of new Set([...front.slice(0, n('sets')), ...sets])) {
       let lay = [set]
       for (let i = 0; i < 6; i++) {
-        const next = []; for (const p of lay) { const kinds = new Set(); for (const c of hand(p.mid.hand)) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of G.lays(p.mid, c)) { const q = try1(p, keys); if (q) next.push(q) } } for (const keys of [...G.loads(p.mid), ...G.twices(p.mid)]) { const q = try1(p, keys); if (q) next.push(q) } }
+        const next = []; for (const p of lay) { const kinds = new Set(); for (const c of hand(p.mid.hand)) { if (kinds.has(c.id)) continue; kinds.add(c.id); for (const keys of G.lays(p.mid, c)) { const q = try1(p, keys); if (q) next.push(q) } } for (const keys of [...G.loads(p.mid), ...G.twices(p.mid), ...seconds(G, p.mid)]) { const q = try1(p, keys); if (q) next.push(q) } }
         if (!next.length) break; lay = next.sort((a, b) => b.b - a.b).slice(0, n('cards')); all.push(...lay)
       }
     }

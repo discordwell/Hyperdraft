@@ -497,6 +497,33 @@ export const PROOFS: Proofs = {
       expect([lies("bombers", false), lies("bombers", true)]).toEqual([undefined, undefined]);
     },
   },
+  "ball-when": {
+    says: "fact", shows: "a swing with a Wrecking Ball at her bow: one Gunship lies in the quarter and stays, one lies there and goes, one comes in, and one stays a space farther off",
+    run: () => {
+      const lies = (at: At, to?: At, ball = true) => { const s = turn(small(["breaker", at, 0])).s, f = s.foes[0]!; [f.x, f.y] = cell(s, at); f.to = null; if (to) { const [x, y] = cell(s, to); f.to = { x, y, face: 0 } as Foe["to"]; } else f["held"] = 9; (s as unknown as { tube: Bay }).tube = ball ? { card: "ball", what: "ball", hull: 1 } : null; s.helm = { by: 1, in: 1 }; const r = turn(s); return r.acts.filter((e) => e.t === "hit" && e.by === "ball").map((e) => e.n); };
+      const far = 3 + num("ball", "far"), hits = [num("ball", "hits")];
+      expect([lies([1, far]), lies([1, far], undefined, false), lies([1, far + 1]), lies([4, 4], [7, 4]), lies([7, 4], [4, 4])]).toEqual([hits, [], [], [], hits]);
+    },
+  },
+  "ball-bow": {
+    says: "fact", shows: "a Torpedo in the hand, with a Wrecking Ball at her bow and without one, and five turns later",
+    run: () => {
+      const s = press(match([0, 12]), "his:").s; deals(s, "ball", "torpedo"); s.speed = s.him.speed = 0; s.orders = 9;
+      expect(open(s).filter((k) => k.startsWith("card:h1:")).length).toBe(7);
+      const laid = press(s, "card:h0:bow").s, bays = [0, 1, 2, 3, 4, 5].map((b) => `card:h1:${b}`);
+      expect(open(laid).filter((k) => k.startsWith("card:h1:"))).toEqual(bays);
+      const later = turns(laid, 5).at(-1)!.s; expect((later as unknown as { tube: Bay }).tube?.card).toBe("ball");
+    },
+  },
+  "ball-mine": {
+    says: "no", shows: "a Corvette of hers and one of his side by side in the quarter she swings through",
+    run: () => {
+      const s = match([0, 12]); s.speed = s.him.speed = 0; (s as unknown as { tube: Bay }).tube = { card: "ball", what: "ball", hull: 1 }; s.helm = { by: 1, in: 1 };
+      const hers = out(s, s, "corvette", s, [5, 2], { on: null }), his = out(s, s.him, "corvette", s, [2, 5], { on: null }), r = turn(s);
+      expect(r.acts.filter((e) => e.t === "hit" && e.by === "ball").map((e) => e.to)).toEqual([id(his)]);
+      expect(has(r.s, hers)?.hull).toBe(CARDS["corvette"]!.hull);
+    },
+  },
   "under-sidestep": {
     says: "no", shows: "two Gunships about to leave, one right beside her and one a space farther off, and a Breaker: a turn without the card, and one with it",
     run: () => {

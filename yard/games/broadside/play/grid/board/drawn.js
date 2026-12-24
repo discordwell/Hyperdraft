@@ -25,6 +25,7 @@ export const DRAWN = {
   breaks: p('a', 'M4 9L9 4L16 11L23 4L28 9L21 16L28 23L23 28L16 21L9 28L4 23L11 16Z'), // the cross that lies over it on the board (signs.js)
   sinkable: p('a', 'M7 12H15L13 16L15 20H7ZM18 12L25 16L18 20L16 16Z') + p('b', 'M2 2H10V6H6V10H2ZM30 2V10H26V6H22V2ZM2 30V22H6V26H10V30ZM30 30H22V26H26V22H30Z'),
   held: p('a', 'M4 5H11V10H8V13H24V10H21V5H28V11L24 17H8L4 11Z') + p('b', 'M4 15H8V19H24V15H28V21L24 27H21V22H24V20H8V22H11V27H4V21Z'),
+  ball: p('b', 'M0 4L4 0L8 4L4 8ZM5 9L9 5L15 11L11 15Z') + `<path class="a" d="M20 9A11 11 0 1 1 19.990 9Z"/>` + p('c', 'M9 18.500H31V21.500H9Z'), // on two links of its chain
   ram: p('a', 'M1 9H12L20 16L12 23H1Z') + p('b', 'M22 1H30V31H22V21L25 16L22 11Z'),
   blocked: p('a', 'M2 12H11V5L21 16L11 27V20H2Z') + p('b', 'M24 2H30V30H24Z'),
   far: p('a', 'M1 12H8V6L17 16L8 26V20H1Z') + p('b', 'M18.500 13.500H22V18.500H18.500ZM23.500 13.500H27V18.500H23.500ZM28.500 4H32V28H28.500Z'), // it comes so far, and there is more to go
@@ -41,6 +42,7 @@ export const DRAWN = {
   idle: `<path class="b" fill-rule="evenodd" d="M16 2A14 14 0 1 1 15.990 2ZM16 6A10 10 0 1 0 16.010 6Z"/>` + at(11, 16, DART('a', 0.68)),
   rock: p('a', 'M3 18L9 6L20 3L16 14Z') + p('b', 'M20 3L29 11L27 23L15 30L5 26L3 18L16 14Z'),
   push: at(1, 16, DART('b', 0.8)) + p('a', 'M17 5H23V27H17ZM25 11L31 16L25 21Z'),
+  steals: p('a', 'M3 19V13A13 13 0 0 1 29 13V19H21V13A5 5 0 0 0 11 13V19Z') + p('b', 'M3 21H11V24H21V21H29V31H3Z'),
   board: p('b', 'M2 6H20L30 16L20 26H2Z') + p('a', 'M8 11H14V8L22 16L14 24V21H8Z'),
   mend: p('a', 'M11 2H21V11H30V16H2V11H11Z') + p('b', 'M2 16H30V21H21V30H11V21H2Z'),
   refit: p('a', 'M7 2H25V30H7ZM13.500 8.500V13.500H8.500V18.500H13.500V23.500H18.500V18.500H23.500V13.500H18.500V8.500Z'), // a card with the + that it gets. It was a card cut in two, and that reads as a card that is gone (strike)

@@ -9,6 +9,7 @@
 //   plates { at }: he has pushed ice onto these cells (../shadow/ends/shuts.mjs)
 //   roll  { id }: a great ship rolls about her own length, and her bays have changed sides
 //   scrap { id, i, from, at, face, stopped }: a great ship throws the ith piece overboard, and what it hits is in `does`; stopped: a gun shoots it down there
+//   sweep { id, by, cells }: the Wrecking Ball of a great ship comes round over these cells, by: the way she has swung; whom it hits is in `does`
 //   push  { with }                     held { id, by }                      new { piece }                      gone { id, why }     dies { id, then, half }: a great ship is lost; then: the half of him that is he from here on; half: it was only that, and he fights on     order { is, text, ... }
 // `with`: [{ id, to, f, crash }] what is carried along; `does`: [{ f, ...hit or gone }]; f: how far through the act, 0 to 1.
 export function acts(events, bodies) {
@@ -42,12 +43,13 @@ export function acts(events, bodies) {
     else if (e.t === 'gone' && e.why === 'fuel') { push({ do: 'fuel', id: e.id, at: e.at }); now = null }
     else if (e.t === 'gone') { if (now && e.why !== 'left') now.does.push({ ...e, i: now.n ?? now.lines?.length ?? 0 }); else push({ do: 'gone', id: e.id, why: e.why }) }
     else if (e.t === 'work' && e.to === null) now = null // what a ship sends out comes next, as something new
-    else if (e.t === 'work') { const to = e.how === 'guard' && at.has(e.by) ? e.by : e.to; now = push({ do: 'work', id: e.id, to, n: null, by: e.n, how: e.how, at: at.get(to) }) } // a Guard Flight fires at whoever strikes, and not at the one it is with
+    else if (e.t === 'work') { const to = e.how === 'guard' && at.has(e.by) ? e.by : e.to; now = push({ do: 'work', id: e.id, to, n: null, by: e.n, how: e.how, at: at.get(to), ...(e.how === 'rob' && { card: e.card, bay: e.bay }) }) } // a Guard Flight fires at whoever strikes, and not at the one it is with
     else if (e.t === 'shut' && e.why === 'taken' && now?.do === 'work') now.shuts = e.bay
     else if (e.t === 'shut' && e.why === 'hit') { const d = now?.does.findLast((d) => d.t === 'hit' && d.bay === e.bay && d.to === (e.his ? 'him' : 'me')); if (d) d.open = true } // the hit tore that bay open: ../her/ship.js, struck
     else if (e.t === 'home') { push({ do: 'home', id: e.id, bay: e.bay }); now = null }
     else if (e.t === 'gone' && e.why === 'home') now = null // it is aboard
     else if (e.t === 'new') { at.set(e.piece.id, e.piece.at); now = push({ do: 'new', piece: e.piece, bay: e.bay, of: e.his ? 'him' : 'me' }) }
+    else if (e.t === 'sweep') now = push({ do: 'sweep', id: e.id, by: e.by, cells: e.cells })
     else if (e.t === 'roll') { push({ do: 'roll', id: e.id }); now = null }
     else if (e.t === 'scrap') now = push({ do: 'scrap', id: e.id, i: e.i, from: e.from, at: e.at, face: e.face, ...(e.stopped && { stopped: true }) })
     else if (e.t === 'order') { push({ do: 'order', ...e }); now = null }

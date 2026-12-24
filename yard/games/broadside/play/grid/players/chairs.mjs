@@ -58,7 +58,7 @@ export const M = { ...G, flies, turned, swap, blind, mixed, next, armor, WHERE, 
   /** What a gun that is out brings when it goes off (Loose Cannon), and whether anybody lies there for it to go off at. */
   loose: shotFrom, atHim: (s, p) => !!mark(s, p),
   on: (a, x, y) => { const [t, o] = rel(a, x, y); return Math.abs(t) <= 3 && Math.abs(o) <= 1 },
-  brings: (a, b) => C.count(a, b),
+  brings: (a, b) => C.count(a, b), sweeps: C.sweeps,
   /** Not into the mass where the swing would come at once and be stopped: that is an order for nothing, and the way of this turn with it. */
   maySwing: (s, w) => !w || (C.canWheel(s, w) && !(C.quick(s, w) && !C.barred(s.mass, s, w, 0)[0])),
   /** Near the mass this swing comes with this turn and not with the next. */
