@@ -10,6 +10,7 @@
 import type { Content, EnemyDef } from "../../../packages/core/src/index.ts";
 import type { HitGlyph, MechChips } from "../../../packages/wiki/src/intents.ts";
 import { actionChips } from "../../../packages/wiki/src/intents.ts";
+import type { BetOn } from "../mechanics/train/foe-words/bets.ts";
 import type { FoeTrait, FoeWord } from "../mechanics/train/foe-words/rows.ts";
 import type { FoeData } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -29,11 +30,13 @@ export const SIGN_SAYS = {
   turn: { title: "Turns your train round", line: "Your back carriage becomes your front one, and the rest follow." },
   rob: { title: "Takes money", line: "It takes the number beside it from your money, if any of its damage reaches you." },
   halve: { title: "Halves your Heat", line: "You lose half of your Heat." },
+  cast: { title: "Copies your carriages", line: "It casts a copy of each of your carriages. On its next turn each copy hits you for half the damage its carriage deals." },
   ash: { title: "Drops Cinders", line: "It drops the number beside it in Cinders into your ash pan." },
   tip: { title: "Destroys the carriage under it", line: "It destroys the carriage it stands on." },
   cut: { title: "Destroys your back carriage", line: "It destroys your back carriage, unless you Highball this turn." },
   kick: { title: "Destroys a carriage and moves up", line: "It destroys the carriage it stands on and climbs aboard the one ahead. From your front carriage it hits you instead." },
   bet: { title: "Bets on your damage", line: "Deal her as much damage this turn as she bets, and she loses that much health again and doesn't hit you. Deal less, and she hits you for what she bet." },
+  "bet-block": { title: "Bets on your Block", line: "Have as much Block as she bets when your turn ends, and she loses that much health and doesn't hit you. Have less, and she hits you for what she bet." },
   arrive: { title: "Calls in a helper", line: "While the helper stands, it hits you instead." },
 } as const satisfies Readonly<Record<string, { readonly title: string; readonly line: string }>>;
 
@@ -56,6 +59,8 @@ const SIGNS: Readonly<Record<FoeWord, FoeSign>> = {
   rob: { glyph: "rob", number: true },
   halve: { glyph: "halve", number: false },
   ash: { glyph: "ash", number: true },
+  cast: { glyph: "cast", number: true },
+  copies: { glyph: "hit", number: true },
   tip: { glyph: "tip", number: false },
   cut: { glyph: "cut", number: false },
   kick: { glyph: "kick", number: false },
@@ -66,6 +71,9 @@ const SIGNS: Readonly<Record<FoeWord, FoeSign>> = {
 /** A word's sign, whatever carriage it names after its colon ("board:rear"); null for a word that is no foe's. */
 export const foeSign = (ev: string): FoeSign | null => (SIGNS as Readonly<Record<string, FoeSign | undefined>>)[ev.split(":")[0]!] ?? null;
 
+/** The sign of a bet, by what it is on (foe-words/bets.ts). */
+export const BET_SIGNS: Readonly<Record<BetOn, SignName>> = { damage: "bet", block: "bet-block" };
+
 /** The number that stands beside a word's sign, or null for none. */
 export const signNumber = (ev: string, n: number): number | null => (n > 0 && (foeSign(ev)?.number ?? true) ? n : null);
 
@@ -73,7 +81,7 @@ export const signNumber = (ev: string, n: number): number | null => (n > 0 && (f
 export const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard" };
 
 /** What follows the number of a word that hits once for that much of each thing it counts. */
-const FOR_EACH: Readonly<Record<string, string>> = { bill: " a carriage", pack: " each" };
+const FOR_EACH: Readonly<Record<string, string>> = { bill: " a carriage", pack: " each", copies: " and the copies" };
 
 /** The chips the wiki draws for a foe's word to the train: the fight's sign and its number. */
 export const mechChips: MechChips = (op) => {

@@ -33,6 +33,7 @@ export const T = {
   activate: "activate",
   repeat: "repeat",
   swap: "swap",
+  move: "move",
   loaded: "loaded",
   sitOut: "sit-out",
   heat: "heat",
@@ -209,6 +210,8 @@ const HOLD_TERMS: Readonly<Record<StandingName, (h: Hold) => Says>> = {
   freeLays: () => reads(T.couple),
   freeBack: () => reads(T.couple),
   laidTimes: () => ({ ...ACTIVATES, reads: [T.couple] }),
+  bothLines: () => reads(T.play, T.couple),
+  moves: (h) => ({ makes: "activate" in h && h.activate === true ? [T.move, T.activate, T.repeat] : [T.move] }),
   twice: () => ACTIVATES,
   alightTimes: () => ({ ...ACTIVATES, reads: [T.alight] }),
   burnLate: () => reads(T.alight),
@@ -266,6 +269,7 @@ const ACT_TERMS: { readonly [K in ActKind]: (a: ActOf<K>) => Says } = {
   activate: () => ACTIVATES,
   swap: (a) => (a.activate === true ? makes(T.swap, T.activate, T.repeat) : makes(T.swap)),
   destroy: (a) => (a.to === "hand" ? makes(T.uncouple, T.loose) : makes(T.loose)),
+  playLine: () => reads(T.play),
   sitOut: () => makes(T.sitOut),
   tune: () => reads(T.upgraded),
   copy: () => NONE,
@@ -300,6 +304,8 @@ const FOE_TERMS: Readonly<Record<FoeWord, Says>> = {
   call: NONE,
   halve: reads(T.heat),
   ash: makes(T.cinder),
+  cast: reads(T.train),
+  copies: reads(T.train),
   bet: reads(T.highball),
 };
 

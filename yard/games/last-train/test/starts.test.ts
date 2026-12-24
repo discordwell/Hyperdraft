@@ -1,4 +1,5 @@
-// The fights the game opens by themselves (content/starts.ts): the Slag Run, its state made with no client.
+// The fights the game opens by themselves (content/starts.ts): the Slag Run and the three cards of Milk It's, their state
+// made with no client.
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, GameState } from "../../../packages/core/src/index.ts";
@@ -10,7 +11,7 @@ import { card, fight } from "../content/keys.ts";
 import { STARTS, startState } from "../content/starts.ts";
 import type { TrainRun } from "../mechanics/types.ts";
 import { TRAIN, at } from "../mechanics/types.ts";
-import { fightTrain, walkTo, winFight } from "./helpers/chart-walk.ts";
+import { fightTrain, take, walkTo, winFight } from "./helpers/chart-walk.ts";
 
 const kindOf = (s: GameState, uid: number): string => s.run.deck[uid as never]!.card;
 const enc = (s: GameState) => {
@@ -75,5 +76,26 @@ describe("the Slag Run, opened by itself", () => {
     const second = won.run.map!.stops.find((x) => x.row === 1)!;
     const on = walkTo(won, second.id).state;
     expect([on.run.act, on.run.map!.taken.length]).toEqual([2, 2]);
+  });
+});
+
+describe("Milk It, Moove Over and Go Down Swinging, opened by themselves", () => {
+  const milk = (runSeed = 7): GameState => startState(game, "milk", runSeed);
+
+  it("opens on turn 1 with all three in the hand, and Go Down Swinging coupled too", () => {
+    const s = milk();
+    expect([s.run.act, enc(s).caseId, enc(s).turn]).toEqual([2, fight("a2_committee"), 1]);
+    expect(enc(s).piles.hand.map((h) => kindOf(s, h.uid))).toEqual(STARTS.milk.hand);
+    expect(STARTS.milk.hand).toEqual(expect.arrayContaining(["milk_it", "moove_over", "go_down_swinging"]));
+    expect(STARTS.milk.coupled).toContain("go_down_swinging");
+  });
+
+  // The Committee Man destroys the front carriage in his turn: Buffalo Wings hits every foe as it goes.
+  it("does the front carriage's Play line as the foes destroy it", () => {
+    const s = milk();
+    const front = fightTrain(s).cars[at(1)]!;
+    const r = take(s, "endTurn:");
+    expect(r.events.flatMap((e) => (e.e === "mech" && e.ev === "line" ? [e.about?.card] : []))).toEqual([front]);
+    expect(fightTrain(r.state).cars[at(1)]).toBeUndefined();
   });
 });

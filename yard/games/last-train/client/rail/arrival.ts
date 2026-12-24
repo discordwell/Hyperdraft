@@ -1,13 +1,19 @@
 // How an act's boss gets to his place beside the train (arrival.ts has the times; the page's board and his plates go by
 // the same ones): his smoke rolls in over the caboose, then he comes up from behind it, each in his own way. A train
 // steams up smoothly and passes a hand's breadth ahead before it settles into step; a town on wheels heaves itself on by
-// one turn of its wheels at a time, and hers rattles at each; a rider overtakes and lets himself fall back, and so does a boat, showing off. It is all how
+// one turn of its wheels at a time, and hers rattles at each; a rider overtakes and lets himself fall back, and so does a boat,
+// showing off; and one that casts her train goes along under all of it, and slower the further on (copies.ts). It is all how
 // he rides about his place (`Carry`), so a press has him there without a jump.
+//
+// Every time here is the stage's, which his plates and his line wait by. Regression (a stranger's film, 2026-12-24): he
+// went by the ride's own clock, which loses time where a frame takes longer than 100 ms, so on a slow machine his signs,
+// his health and his line stood over an empty field for a second or more before he came.
 
 import type { FigureId, StageFigure } from "../../../../packages/shell/src/game.ts";
 import type { Carry, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
 import { aspectOf } from "../art.tsx";
 import type { Comer } from "../arrival.ts";
+import { reachOf } from "../reach.ts";
 import { DRAW } from "../skin.tsx";
 import type { Going } from "./parts.ts";
 import { pool, seed } from "./smoke.ts";
@@ -16,7 +22,7 @@ import type { SmokeAtlas } from "./smoke-atlas.ts";
 /** How long a press takes to have him there, ms. */
 const THERE_MS = 170;
 /** Until this share of his way he is behind the page's edge. */
-const SEEN = { train: 0.5, rides: 0.62, boat: 0.5 } as const;
+const SEEN = { train: 0.5, casts: 0.5, rides: 0.62, boat: 0.5 } as const;
 /** One who came this evening already is seen from the first. */
 const SHORT_MS = 1500;
 /** Until this share of the time he is still far enough off that his place may move. */
@@ -43,6 +49,8 @@ function left(how: Comer, v: number): number {
       }
       return 0;
     }
+    case "casts":
+      return (1 - clamp((v - SEEN.casts) / (1 - SEEN.casts))) ** 1.5;
     case "rides": {
       const u = clamp((v - SEEN.rides) / (1 - SEEN.rides));
       return u < 0.58 ? 1 - 1.16 * (1 - (1 - u / 0.58) ** 2.4) : -0.16 * (1 - smooth((u - 0.58) / 0.42));
@@ -84,7 +92,9 @@ export class Arrival {
   place(how: Comer | null, foes: readonly StageFigure[], view: SceneryView, clock: number, moving: boolean): void {
     const due = foes.filter((f) => f.comes !== undefined);
     if (how === null || due.length === 0 || !moving) return this.there(clock);
-    const first = Math.min(...due.map((f) => f.feet.x - 0.5 * f.height * aspectOf(f.art)));
+    // Regression (a player's look, 2026-12-24): half its width was taken for what stands left of its feet, and the tip of
+    // the Riverboat Queen's rake lay at the page's edge for the 3.5 s before she came.
+    const first = Math.min(...due.map((f) => f.feet.x - reachOf(f.art, f.faces).left * f.height * aspectOf(f.art)));
     const who = new Set(due.map((f) => f.id));
     const far = view.right + 30 - first;
     // What is his comes to the scene after him, a step of the replay later, and moves his place: it is one coming. He who
@@ -122,6 +132,16 @@ export class Arrival {
     return clock - on.at >= on.ms ? 0 : left(on.how, this.share(clock));
   }
 
+  /**
+   * How far the train's clock goes on in a frame that took `dt`, 100 ms at the most: while somebody comes, as far as the
+   * stage's own time, by which his plates stand there. Regression (a player's look, 2026-12-24): where frames were slower,
+   * the Riverboat Queen's bar, her bet and her line stood over an empty river for a second and a half before she came.
+   */
+  step(clock: number, dt: number, staged: number): number {
+    const { on } = this;
+    return on !== null && on.ended === null && clock - on.at < on.ms ? Math.max(dt, staged) : dt;
+  }
+
   /** Whether `who` is on his way. */
   comes(who: FigureId, clock: number): boolean {
     const { on } = this;
@@ -141,16 +161,16 @@ export class Arrival {
     return more;
   }
 
-  draw(g: Going, height: number): void {
+  draw(g: Going, height: number, clock: number): void {
     const { on, smoke } = this;
     if (on !== null && g.moving && on.ms >= SHORT_MS) {
-      const over = on.ended === null ? 1 : 1 - clamp((g.clock - on.ended.at) / (2 * THERE_MS));
+      const over = on.ended === null ? 1 : 1 - clamp((clock - on.ended.at) / (2 * THERE_MS));
       const rides = on.how === "rides";
       const rolls = this.atlas.smoke[g.act];
       // Dust is of the ground it comes from.
       smoke.layer.tint = rides ? DRAW.wash : DRAW.white;
       for (let i = 0; i < BANK.billows; i++) {
-        const u = ((g.clock - on.at) / on.ms - BANK.from - i * BANK.every) / BANK.lasts;
+        const u = ((clock - on.at) / on.ms - BANK.from - i * BANK.every) / BANK.lasts;
         if (u <= 0 || u >= 1) continue;
         // It rolls in with the wind of him behind it, stands, and is left behind with the land.
         const [a, b] = [seed(i + 71), seed(i + 311)];

@@ -402,7 +402,7 @@ describe("a run is given fittings", () => {
     expect([...new Set(all.flat())].sort()).toEqual(FITTING_KEYS.filter((k) => FITTINGS[k].rarity === "boss").sort());
   });
 
-  it("three for sale in a shop, none of them a boss's, each at its rarity's price", () => {
+  it("three for sale in a shop, none of them a boss's: a common one for 20, and two at their rarity's price", () => {
     const all = SEEDS.map((n) => {
       const { screen } = observe(pack, standing("shop", { seed: n }));
       return screen.view === "fence" ? screen.relics.map((r) => ({ key: r.relic as string as FittingKey, price: r.price })) : [];
@@ -410,7 +410,10 @@ describe("a run is given fittings", () => {
     expect(new Set(all.map((x) => x.length))).toEqual(new Set([3]));
     expect(rarities(all.flat().map((r) => r.key))).toEqual(["common", "rare", "uncommon"]);
     const price: Readonly<Record<string, number>> = { common: 30, uncommon: 44, rare: 56 };
-    for (const r of all.flat()) expect([r.key, r.price]).toEqual([r.key, price[FITTINGS[r.key].rarity]]);
+    for (const [cheap, ...others] of all) {
+      expect([FITTINGS[cheap!.key].rarity, cheap!.price]).toEqual(["common", 20]);
+      for (const r of others) expect([r.key, r.price]).toEqual([r.key, price[FITTINGS[r.key].rarity]]);
+    }
   });
 
   it("a rider's help holds beside a fitting that says the same, and nobody sells it", () => {

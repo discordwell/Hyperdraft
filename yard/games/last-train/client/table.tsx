@@ -15,6 +15,7 @@ import { dataOf } from "../mechanics/train/data.ts";
 import { foeTraitsSay, foeWordOf, traitsOf } from "../mechanics/train/foe-words/table.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import type { Bet } from "../mechanics/train/foe-words/bets.ts";
+import { halfOf as halfHealth } from "../mechanics/train/foe-words/bets.ts";
 import type { FlatcarView } from "../mechanics/train/view.ts";
 import { COMING_DOWN } from "../mechanics/train/view.ts";
 import type { FoeWork } from "../mechanics/train/forecast.ts";
@@ -26,7 +27,7 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import type { Meant } from "../../../packages/wiki/src/registry.ts";
 import { hasOwnCar } from "./art.tsx";
-import { TRAIT_SIGNS, foeSign, signNumber, traitNumber } from "./foe-signs.ts";
+import { BET_SIGNS, TRAIT_SIGNS, foeSign, signNumber, traitNumber } from "./foe-signs.ts";
 import { RIDER_TALL, trainInFight } from "./road.tsx";
 import { trainLayout } from "./layout.tsx";
 import { carDrop, foeDrop, stageDrop } from "./held.ts";
@@ -34,7 +35,7 @@ import type { Place, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { isPhoneLayout, phoneTrainLayout } from "./phone/fight.tsx";
 import { daisyAfter, daisyAfterLine, foeAfter, foeAfterLine } from "./ahead.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Made, Model, Paint, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
-import { ART, DROP, FIG, cardKind, isHouse, isTakes, liftKey, pageObs, troubleOf } from "./shape.tsx";
+import { ART, DROP, FIG, cardKind, isHouse, isTakes, liftKey, moveOf, pageObs, troubleOf } from "./shape.tsx";
 
 export const HERO: FigureId = FIG.hero;
 export const enemyId = FIG.foe;
@@ -202,7 +203,7 @@ export function dropsOf(l: TrainLayout): readonly { readonly name: string; reado
  * Regression (a player's run, 2026-12-22): three Headbutts dropped on the carriage under the Brand Inspector went back to
  * the hand with no word why.
  */
-export function placesOf(l: TrainLayout, held: { readonly name: string; readonly lays: ReturnType<typeof laysOf>; /** It is played on the open ground too. */ readonly ground?: boolean }, loaded: ReadonlyMap<number, string>, foeName: (uid: number) => string): readonly Place[] {
+export function placesOf(l: TrainLayout, held: { readonly name: string; readonly lays: ReturnType<typeof laysOf>; /** It is played on the open ground too. */ readonly ground?: boolean }, loaded: ReadonlyMap<number, string>, foeName: (uid: number) => string, /** The carriages that have taken a card this turn (shape.tsx `FightObs.took`). */ took: readonly number[] = []): readonly Place[] {
   const phone = isPhoneLayout(l);
   const near = phone ? SLIP.phone : SLIP.desk;
   return dropsOf(l).flatMap((d): readonly Place[] => {
@@ -213,7 +214,7 @@ export function placesOf(l: TrainLayout, held: { readonly name: string; readonly
       // Slid up on a phone, a card hangs before the train: over a carriage that is full it is as good as over the ground.
       if (phone && held.ground === true && on !== undefined && !over) return [];
       const line = over ? `Couple ${held.name} here, and ${on ?? "its card"} comes back to your hand.` : `Couple ${held.name} here.`;
-      return [{ name: d.name, rect: carDrop(l, car.flatcar, held.lays.some((x) => x.flatcar === car.flatcar)), says: `carriage ${car.flatcar}`, exact: true, near, line, ...(on === undefined ? {} : { shut: "FULL" }) }];
+      return [{ name: d.name, rect: carDrop(l, car.flatcar, held.lays.some((x) => x.flatcar === car.flatcar)), says: `carriage ${car.flatcar}`, exact: true, near, line, ...(on === undefined ? {} : { shut: took.includes(car.flatcar) ? "1 CARD A TURN" : "FULL" }) }];
     }
     const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name);
     if (foe === undefined) return [];
@@ -286,10 +287,13 @@ export function badgeOf(data: FoeData | null | undefined, up = false): Badge | n
 /** Whether a foe was thrown and is not down on the line yet: nobody stands there, and nothing can hit it. */
 export const isUp = (view: Pick<LtView, "thrown"> | null, uid: number): boolean => view?.thrown?.up === true && view.thrown.foe === uid;
 
-/** What a foe throws once it is down to half its health: where on its bar that is, its sign with the health it comes with (`n`), and its words. */
-export type Half = { readonly hp: number; readonly glyph: string; readonly n: number; readonly title: string; readonly line: string };
-/** The same of this foe; null for one that throws nothing, or has. */
-export function halfOf(data: FoeData | null | undefined, maxHp: number, view: Pick<LtView, "thrown"> | null): Half | null {
+/** What the mark at half on the Queen's bar is called while a bet of hers on damage stands. */
+export const HER_HALF = "At half her health";
+/** What a foe does once it is down to half its health: where on its bar that is, its sign, its number where it has one (the health of what is thrown), and its words. */
+export type Half = { readonly hp: number; readonly glyph: string; readonly n: number | null; readonly title: string; readonly line: string };
+/** The same of this foe, `bet` the bet of hers that stands; null for one that does nothing then, or has. */
+export function halfOf(data: FoeData | null | undefined, maxHp: number, view: Pick<LtView, "thrown"> | null, bet: Bet | undefined): Half | null {
+  if (bet?.on === "damage") return { hp: halfHealth(maxHp), glyph: BET_SIGNS.block, n: null, title: HER_HALF, line: "A bet you haven't met by then is off. From then on she bets on your Block instead of your damage." };
   if (data?.throws === undefined || (view?.thrown != null && view.thrown.foe !== null)) return null;
   // Each sentence on a line of its own.
   return { hp: Math.floor(maxHp / 2), ...TRAIT_SIGNS.throws, n: data.throws.hp, line: foeTraitsSay({ at: data.at, throws: data.throws }, String).join(" ").replaceAll(". ", ".\n") };
@@ -347,6 +351,8 @@ export function trainLine(ev: string, n: number, text: string, holds: Holds | nu
   if (said?.word === "hook") return hookLine(said.car!, holds);
   // From the front carriage, and with none under it, it does something else, and shows it (`chipOf`; the core's hit).
   if (ev === "kick") return "destroys the carriage it stands on and climbs aboard the one ahead";
+  // Once it has cast your train it casts only what has been coupled since.
+  if (ev === "cast" && n > 0) return text.replace("each of your carriages", n === 1 ? "1 carriage" : `${n} carriages`);
   if (ev === "rob") return `takes ${n} money if any of its damage reaches you`;
   return text;
 }
@@ -369,7 +375,7 @@ const DRAG_RULE = "That many of your back carriages sit out until you Highball."
  * through, that what a carriage can't take goes on to the next one, and also that she takes it.
  */
 const carHitLine = (through: boolean): string => `What your Block doesn't stop destroys ${through ? "one carriage after the other. Each" : "the carriage. The carriage"} takes up to ${trainTuning(game).hold} of it, and you take the rest.`;
-/** Said of a sign that comes to nothing as the turn stands. */
+/** Said of a sign that comes to nothing as the turn stands, on a line of its own. */
 const IDLE_SIGN = "Nothing comes of it this turn.";
 
 /**
@@ -388,6 +394,7 @@ function comesOfWord(ev: string, act: FoeWork): number | null {
     case "light": return does(act.lights !== null);
     case "freeze": return does(act.rests !== null);
     case "turn": return does(act.turns);
+    case "cast": return act.casts.length;
     case "hook":
     case "pull":
     case "tip":
@@ -448,7 +455,7 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: 
       if (climbs) return { glyph: "board", n: null, times: 1, tip: said("climbs aboard your back carriage") };
       const glyph = foeSign(p.ev)?.glyph ?? "act";
       const comes = act === null ? null : comesOfWord(p.ev, act);
-      if (comes === 0) return { glyph, n: signNumber(p.ev, p.n) === null ? null : 0, times: 1, idle: true, tip: `${said(trainLine(p.ev, p.n, p.text, null))}${takes.says === "" ? ` ${IDLE_SIGN}` : takes.says}` };
+      if (comes === 0) return { glyph, n: signNumber(p.ev, p.n) === null ? null : 0, times: 1, idle: true, tip: `${said(trainLine(p.ev, p.n, p.text, null))}${takes.says === "" ? `\n${IDLE_SIGN}` : takes.says}` };
       const n = comes ?? p.n;
       const tip = p.ev === "drag" ? `${said(trainLine(p.ev, n, p.text))} ${drags ?? DRAG_RULE}` : `${said(trainLine(p.ev, n, p.text, holds))}${isTakes(glyph) ? takes.says : ""}`;
       return { glyph, n: (isTakes(glyph) ? takes.n : null) ?? signNumber(p.ev, n), times: 1, tip };
@@ -514,17 +521,24 @@ function townChips(p: Extract<PartView, { part: "mech" }>, i: IntentView, model:
 }
 
 /**
- * A foe that bets: her bet, with the damage dealt towards it in the turn shown, and beside it the hit that lands while it is
+ * A foe that bets: her bet, with the damage dealt towards it in the turn shown or the Block that stands, and beside it the hit that lands while it is
  * not met. In the turn as it is laid out (`act`) both are what the turn's end comes to; else as they stand.
  */
 function betChips(p: PartView, i: IntentView, stands: Bet, act: FoeWork | null): readonly IntentChip[] {
   const bet = act?.bet ?? stands;
-  const { n, dealt } = bet;
+  const { n, count } = bet;
   const lands = act?.hits[0]?.amount ?? (p.part === "hit" ? p.perHit : n);
-  const met = bet.last ? "she can't pay, and she falls" : `she loses ${n} more, doesn't hit you, and bets ${bet.met} next`;
+  const pays = (what: string): string => (bet.last ? "she can't pay, and she falls" : `she loses ${n} ${what}, doesn't hit you, and bets ${bet.met} next`);
+  const says =
+    bet.on === "damage"
+      ? { ask: `deal her ${n} damage this turn, and ${pays("more")}`, less: "Deal less", unless: `deal her less than ${n} this turn` }
+      : { ask: `have ${n} Block as your turn ends, and ${pays("health")}`, less: "Have less", unless: `have less than ${n} Block as your turn ends` };
+  // The turn as it is laid out changes her game, or so much more damage would.
+  const off = bet.on !== stands.on ? `This turn brings her to half her health, so her bet of ${stands.n} is off.\n` : "";
+  const turns = bet.turns === null ? "" : `\n${bet.turns} more damage brings her to half her health, and she bets ${bet.missed} on your Block instead.`;
   return [
-    { glyph: "bet", n: dealt, of: n, times: 1, tip: `${i.name}: deal her ${n} damage this turn, and ${met}.\nDeal less, and she hits you for ${lands}, and bets ${bet.missed} next.` },
-    ...(dealt >= n ? [] : [{ glyph: "hit", n: lands, times: 1, tip: `${i.name}: ${lands} damage, if you deal her less than ${n} this turn.` }]),
+    { glyph: BET_SIGNS[bet.on], n: count, of: n, times: 1, tip: `${off}${i.name}: ${says.ask}.\n${says.less}, and she hits you for ${lands}, and bets ${bet.missed} next.${turns}` },
+    ...(count >= n ? [] : [{ glyph: "hit", n: lands, times: 1, tip: `${i.name}: ${lands} damage, if you ${says.unless}.` }]),
   ];
 }
 
@@ -533,17 +547,20 @@ export const isBet = (p: PartView): boolean => (p.part === "mech" ? p.ev === "be
 
 /**
  * A move's parts with each hit at the number it lands for in the turn shown, which the lever can change: every Cinder a
- * Highball drops is 1 Strength more for Old Bessemer. A move that lands fewer hits than it has, or more, keeps its own.
+ * Highball drops is 1 Strength more for Old Bessemer. What copies of your carriages add to a hit stands on each of them
+ * (copied.tsx), and is no part of the foe's own number. A move that lands fewer hits than it has, or more, keeps its own.
  */
 export function asItLands(parts: readonly PartView[], act: FoeWork | null): readonly PartView[] {
   const hits = parts.reduce((n, p) => n + (p.part === "hit" ? p.hits : 0), 0);
   if (act === null || act.hits.length !== hits) return parts;
+  const copies = Object.values(act.gives).reduce((n, x) => n + x, 0);
   let i = 0;
   return parts.map((p) => {
     if (p.part !== "hit") return p;
     i += p.hits;
-    // One whose number its own words count is passed over, not left out.
-    return p.text !== undefined ? p : { ...p, perHit: act.hits[i - 1]?.amount ?? p.perHit };
+    const lands = act.hits[i - 1]?.amount;
+    const perHit = lands === undefined ? p.perHit : lands - copies;
+    return { ...p, perHit, ...(p.text === undefined ? {} : { text: p.text.replace(NOW, ` (${perHit} now)`) }) };
   });
 }
 
@@ -586,12 +603,13 @@ function meantIn(i: IntentView, enemy: string, town: number | null | undefined, 
   const only = (tip: string): string => cap([carHitLine(true), carHitLine(false), DRAG_RULE].reduce((x, rule) => x.replace(rule, ""), tip).replace(`${i.name}: `, "").trim());
   return i.parts.flatMap((p): Meant[] => {
     const word = p.part === "mech" || (p.part === "hit" && p.text !== undefined) ? words.shift() : undefined;
-    // Her bet as it stands, whatever has been dealt towards it.
-    if (bet !== null && isBet(p)) return [{ glyph: "bet", n: bet.n, times: 1, say: only(betChips(p, i, bet, null)[0]!.tip) }];
+    // Her bet as it stands, however much of it there is.
+    if (bet !== null && isBet(p)) return [{ glyph: BET_SIGNS[bet.on], n: bet.n, times: 1, say: only(betChips(p, i, bet, null)[0]!.tip) }];
     const chips = p.part === "mech" && p.ev === "town" && town !== undefined ? townChips(p, i, town, null) : [chipOf(p, i, null, holdsFor(enemy))];
     const car = p.part === "mech" ? p.ev.split(":")[1] : p.part === "hit" ? p.flags?.find((f) => f.startsWith("car:"))?.slice("car:".length) : undefined;
     return chips.map(({ glyph, n, times, tip }): Meant => {
       if (word?.ev === "kick") return { glyph: foeSign(word.ev)!.glyph, n: null, times: 1, say: only(tip) };
+      if (word?.ev === "copies") return { glyph, n: typeof word.n === "number" ? word.n : null, times: 1, say: only(tip).replace(NOW, ""), tone: "hurts" };
       if (word?.ev === "bill") return { glyph, n: typeof word.n === "number" ? word.n : null, times: 1, at: "each loaded carriage", say: only(tip).replace(NOW, ""), tone: "hurts" };
       const at = car !== undefined && isFoeCar(car) ? FOE_CAR[car] : glyph === "car-hit" ? FOE_CAR.rear : p.part === "status" && p.on === "enemies" ? "every foe" : undefined;
       const tone = glyph === "hit" || glyph === "car-hit" ? "hurts" : p.part === "status" || p.part === "block" ? "quiet" : undefined;
@@ -764,6 +782,16 @@ export const laidAs = (h: HandCard): TrainCard => {
 /** The flatcars a hand card can be laid on now. */
 export function laysOf(legal: readonly Legal<Shape>[], card: number): readonly { readonly key: ActionKey; readonly flatcar: number; readonly over?: true }[] {
   return legal.flatMap((l) => (l.action.t === "lay" && l.action.card === card ? [{ key: l.key, flatcar: l.action.flatcar, ...(l.action.over === true ? { over: true as const } : {}) }] : []));
+}
+
+/** The coupled carriages that can be moved now, each by its card, with every place that takes it and the act that moves it there. */
+export function movesOf(legal: readonly Legal<Shape>[]): ReadonlyMap<number, ReadonlyMap<number, ActionKey>> {
+  const out = new Map<number, Map<number, ActionKey>>();
+  for (const l of legal) {
+    const move = moveOf(l.action);
+    if (move !== null) out.set(move.card, (out.get(move.card) ?? new Map<number, ActionKey>()).set(move.flatcar, l.key));
+  }
+  return out;
 }
 
 /** The Cinder on top of the ash pan, where a card of the hand is named by its uid: picked up, held and thrown as one of those is (fling.tsx). */

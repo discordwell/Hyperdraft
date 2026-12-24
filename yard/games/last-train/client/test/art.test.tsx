@@ -376,7 +376,7 @@ describe("the glyphs", () => {
       expect(g.svg, name).toMatch(/<(path|circle|rect)\b/);
       // In the ink of the words beside it, but for money, had or taken: that is her card, in its own paint (the owner, 2026-12-23).
       if (name !== "gold" && name !== "rob") expect(g.svg, name).not.toMatch(/#[0-9A-Fa-f]{3,6}\b/);
-      expect(g.title, name).toMatch(/^[A-Z][a-z]+( ([a-z]+|Heat|Cinders))*$|^Cash Cow$/);
+      expect(g.title, name).toMatch(/^[A-Z][a-z]+( ([a-z]+|Heat|Cinders|Block))*$/);
     }
     expect(new Set(names.map((n) => glyphs[n]!.svg)).size).toBe(names.length);
     expect(new Set(names.map((n) => glyphs[n]!.title)).size).toBe(names.length);
@@ -553,7 +553,7 @@ describe("the title page", () => {
     expect(stale).not.toContain("Save not loaded");
     // The page's words: the pitch's line, the Slag Run's link, the controls' words and the owner's clause under REGULAR; the rest is pictures and their tooltips.
     const words = fresh.replace(/<style[^>]*>.*?<\/style>/gs, " ").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").split(/\s+/).filter((w) => w !== "");
-    expect(words.join(" ")).toBe(`${TITLE_LINE} ${START_LINK} SETTINGS RULES REGULAR ${REGULAR_UNDO} HARD TUTORIAL`);
+    expect(words.join(" ")).toBe(`${TITLE_LINE} ${START_LINK} SETTINGS WIKI REGULAR ${REGULAR_UNDO} HARD TUTORIAL`);
   });
 });
 

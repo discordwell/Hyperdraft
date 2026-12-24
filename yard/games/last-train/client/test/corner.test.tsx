@@ -69,12 +69,23 @@ describe("the corner of a run's page", () => {
       }
   });
 
-  // Regression (2026-12-24): the corner came to a run's last page too, whose own bar had a deck still, so it stood there twice.
-  it("has each of them once on the page, the ending too", () => {
-    for (const [kind, id] of pages) {
-      const markup = redrawOver(drawnAt(id, DESK[1], DESK[0]).store, DESK[1], DESK[0]);
-      for (const control of FOUR) expect(tagsWith(markup, { "data-control": control }), `${control} on ${kind} (${id})`).toHaveLength(1);
+  // Regression (2026-12-24): the shell laid its corner on a run's last page too, and the bar there had a deck's sign of its own beside it.
+  it("is on the ending too, each of its signs once", () => {
+    const ended = scripted.filter((f) => f.save !== null && client.views.route(modelOf(drawnAt(f.id, DESK[1], DESK[0]).store) as never, {} as never).view === "ending");
+    expect(ended.map((f) => f.id)).toContain("ending-lost");
+    for (const [form, size] of FORMS) {
+      const markup = redrawOver(drawnAt("ending-lost", size, form).store, size, form);
+      expect(signsIn(markup).filter((c) => c !== "undo")).toEqual(FOUR);
+      for (const control of FOUR) expect(tagsWith(markup, { "data-control": control }), control).toHaveLength(1);
     }
+  });
+
+  // Regression (2026-12-24): a merge left UNDO beside the corner while the deck or the map lay over the page it would take back.
+  it("has UNDO beside it between fights, and not while the deck or the map lies over the page", () => {
+    const { store } = drawnAt(pages.get("run:stop")!, DESK[1], DESK[0]);
+    const drawn = () => signsIn(redrawOver(store, DESK[1], DESK[0])).includes("undo");
+    expect(drawn()).toBe(true);
+    for (const drawer of ["deck", "map"] as const) expect((store.openDrawer(drawer), drawn()), drawer).toBe(false);
   });
 
   it("has the map's sign pressed where the chart is the page, and nowhere else", () => {

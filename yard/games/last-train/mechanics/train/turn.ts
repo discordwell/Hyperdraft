@@ -70,7 +70,7 @@ export function copyTrain(s: TrainState): TrainState {
     ...s,
     cars: { ...s.cars },
     order: [...s.order],
-    laid: s.laid.map((l) => ({ ...l, free: [...l.free] })),
+    laid: s.laid.map((l) => ({ ...l, free: [...l.free], ...(l.lines === undefined ? {} : { lines: { n: l.lines.n, by: [...l.lines.by] } }) })),
     holds: { ...s.holds },
     resting: [...s.resting],
     boarders: { ...s.boarders },
@@ -98,6 +98,7 @@ export function copyTrain(s: TrainState): TrainState {
       lineup: turn.lineup === null ? null : [...turn.lineup],
       landing: turn.landing === null ? null : { ...turn.landing, took: [...turn.landing.took], gone: [...turn.landing.gone] },
       ...(turn.returned === undefined ? {} : { returned: [...turn.returned] }),
+      ...(turn.copied === undefined ? {} : { copied: { ...turn.copied } }),
     },
     fight: {
       ...fight,
@@ -114,6 +115,7 @@ export function copyTrain(s: TrainState): TrainState {
     },
     lastRun: { ...s.lastRun },
     ...(s.thrown === undefined ? {} : { thrown: { ...s.thrown } }),
+    ...(s.lined === undefined ? {} : { lined: [...s.lined] }),
     ...(s.lastBlock === undefined ? {} : { lastBlock: { ...s.lastBlock } }),
     ...(s.blind === undefined ? {} : { blind: [...s.blind] }),
   };

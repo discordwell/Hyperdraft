@@ -367,7 +367,7 @@ function Signs(props: Props & { readonly o: Observation; readonly deck: number }
   const line = here ? "This is it: the whole act, and where Daisy is." : m.shell.drawer === CONTROL.map ? "Press to put it away." : "The whole act over this page, and where Daisy is.";
   const phone = props.box.form === "phone";
   // Between fights UNDO stands beside the corner while something can go back, on every stop's page and on the chart after it,
-  // and on Regular always; a fight has its own, by the lever.
+  // and on Regular always; a fight has its own, by the lever. It is away while the deck or the map lies over the page.
   const back = o.screen.view !== "encounter" && undoStands(m) && m.shell.drawer === null;
   return (
     <span style={{ display: "flex", alignItems: "center", gap: phone ? 6 : 14 }}>

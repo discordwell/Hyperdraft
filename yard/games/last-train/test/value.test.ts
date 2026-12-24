@@ -94,6 +94,7 @@ describe("the copy of the train it plays ahead on", () => {
     s.turn.lineup = [7];
     s.turn.landing = { struck: null, none: 0, took: [], gone: [] };
     s.turn.returned = [7];
+    s.turn.copied = { "7": 3 };
     s.fight.blockLeft = { turn: 2, n: 5 };
     const copy = copyTrain(s);
     expect(copy).toEqual(s);
@@ -296,6 +297,11 @@ describe("the train's value on a fake fight: each part priced by the train's own
     const { ctx } = trainOn(["rivet_gun"], { hp: 100 });
     expect(playRuns(ctx, leafWith({ flagged: { 100: 1 } })).runs.slice(0, 2).map((r) => r.dmg)).toEqual([4, 3]);
     expect(playRuns(trainOn(["semaphore", "rivet_gun"], { hp: 100 }).ctx, leafWith()).runs.slice(0, 2).map((r) => r.dmg)).toEqual([4, 4]);
+  });
+
+  it("the Play line of the first card laid each turn is one more of the hand's plays, while a flatcar is free", () => {
+    const dealt = (flatcars: number): number => playRuns(trainOn(["milk_it"], { flatcars }).ctx, leafWith({ hand: STARTER_HAND })).dealt;
+    expect([dealt(1), dealt(2), dealt(4)]).toEqual([0, STARTER_HAND.dmg, 3 * STARTER_HAND.dmg]);
   });
 
   it("a card the hand plays is heard by the train: a Kitchen Car's 4 for each", () => {

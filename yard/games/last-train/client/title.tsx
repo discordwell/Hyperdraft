@@ -19,7 +19,7 @@
 // the cars, the letters' room and he are this page's.
 //
 // The tutorial ends on this page too (fight.tsx), which then says how that went in the logo's place. On the ground stand
-// the Slag Run's quiet line and, small, SETTINGS, CREDITS, PLAN A RUN in a build that has the page, and RULES. Each has
+// the Slag Run's quiet line and, small, SETTINGS, CREDITS, PLAN A RUN in a build that has the page, and WIKI. Each has
 // its tooltip; a save this build cannot load says why in one line. No other words.
 
 import { useEffect } from "react";
@@ -35,7 +35,7 @@ import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
 import { LastRuns, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
-import { PLAN_TIP, RULES_TIP, SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { PLAN_TIP, WIKI_TIP, SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { SaveRefused } from "../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PLAN_PAGE, openWiki } from "../../../packages/shell/src/wiki/store.ts";
@@ -179,8 +179,8 @@ export function Title(props: Props) {
             </TipButton>
           )}
           {words.terms !== undefined && (
-            <TipButton words={RULES_TIP} data-control="rules" {...lettered(small)} onClick={() => openWiki()}>
-              RULES
+            <TipButton words={WIKI_TIP} data-control="rules" {...lettered(small)} onClick={() => openWiki()}>
+              WIKI
             </TipButton>
           )}
         </div>

@@ -250,6 +250,10 @@ export const isRider = (kind: string): boolean => foeData(kind)?.role === "devil
 const HOUSE = 0.74;
 /** How many times the one height a foe on the ground stands. */
 export const stature = (kind: string): number => standsOf(kind)?.tall ?? (isRider(kind) ? RIDER : foeData(kind)?.role === "house" ? HOUSE : kind === "hound" ? HOUND : 1);
+/** Whether a foe stands under her engine, with a train of its own under hers (content/foes/rows.ts `stands`). */
+export const goesUnder = (kind: string): boolean => standsOf(kind)?.under === true;
+/** Where the middle of one stands that is `w` wide: under the engine, and before the first carriage, whose copy stands under that. */
+export const underEngine = (engine: Rect, w: number, lo: number): number => Math.max(lo + w / 2, Math.min(engine.x + engine.w / 2, engine.x + engine.w - w / 2));
 /** The most models the Company Town has standing (the train's tuning). */
 const MODELS = trainTuning(game).townModels;
 
@@ -536,7 +540,8 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   // over the ground so each shows ALONG_SEEN of itself clear of the one before, the ground reaching left of ALONG_FROM
   // where it must, never past Daisy's plate; one foe stands over the middle of its plate's place.
   const heroRight = Math.max(heroPlate.x + heroPlate.w, heroMost.centre + heroMost.w / 2);
-  const from = ahead !== null ? Math.min(ahead.to + NEAR.gap, to - alongWant) : alongside.length < 2 ? ALONG_FROM * W : Math.min(ALONG_FROM * W, Math.max(heroRight + PLATE_GAP, to - alongWant));
+  const under = ahead === null && alongside.length === 1 && goesUnder(alongside[0]!.kind);
+  const from = under ? LO : ahead !== null ? Math.min(ahead.to + NEAR.gap, to - alongWant) : alongside.length < 2 ? ALONG_FROM * W : Math.min(ALONG_FROM * W, Math.max(heroRight + PLATE_GAP, to - alongWant));
   const nAlong = Math.max(1, alongside.length);
   // The lever's rim stands up over the band at the ground's right end: a plate ends left of it, and a figure stands no
   // further right than keeps it over its plate.
@@ -548,6 +553,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
    * Past foes ahead, always right of the last of them.
    */
   const alongCentres: number[] = (() => {
+    if (under) return [underEngine(engine.box, alongW[0]!, LO)];
     const clear = ahead === null ? LO : ahead.centres.at(-1)! + NEAR.step;
     if (alongside.length < 2) return [Math.max(clear, from + (to - from) / 2)];
     // Over its plate's middle, where it is the narrower.

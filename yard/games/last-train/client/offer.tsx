@@ -228,7 +228,7 @@ const PaidUnseen = (props: { readonly won: Won }) => (props.won.gold > 0 ? <p cl
  */
 export function payWords(w: Won): { readonly n: string; readonly tab: string | null; readonly tip: TipWords } {
   const [title, n] = [`Paid ${w.gold}`, `+${w.gold}`];
-  if (w.tab === undefined) return { n, tab: null, tip: { title, line: "The fight's pay, for the Cash Cow's shop." } };
+  if (w.tab === undefined) return { n, tab: null, tip: { title, line: "The fight's pay, to spend at a shop." } };
   const off = w.tab < w.gold;
   return { n, tab: off ? `${w.tab} to the tab: paid off` : "to the tab", tip: { title, line: off ? `The Company Store took the last ${w.tab} you owed it.` : "What you owe at the Company Store took it all." } };
 }

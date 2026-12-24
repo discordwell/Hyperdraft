@@ -83,6 +83,7 @@ function partsOf(id: string, FOES: Readonly<Record<FoeKey, Foe>>): OwnPart[] {
     lines.push(`Each turn she names a number, ${d.bets.first} to begin with. It is how much damage she bets you can't deal her before she moves.`);
     lines.push("Deal her that much, and she loses that much more health, doesn't hit you, and names double the number next turn.");
     lines.push(`Deal her less, and she hits you once for the number. Then she starts again, ${d.bets.step} above where she last started, and by more each time late in a long fight.`);
+    lines.push("At half her health a bet you haven't met is off, and from then on she bets on your Block. Have as much as she names when your turn ends, and she loses that much health and doesn't hit you.");
   }
   if (d.town !== undefined) {
     const model = FOES[d.town.model as FoeKey].name;
@@ -269,7 +270,7 @@ export function runParts(): OwnPart[] {
       lines: [
         `The shop sells ${numberWord(eco.fence.cards)} cards and ${numberWord(eco.fence.relics)} fittings.${(eco.fence.attacks ?? 0) > 0 ? " At least one of the cards is an attack." : ""}`,
         `A common card costs ${eco.cardPrice.common} money, an uncommon one ${eco.cardPrice.uncommon} and a rare one ${eco.cardPrice.rare}.`,
-        `A common fitting costs ${eco.relicPrice.common}, an uncommon one ${eco.relicPrice.uncommon} and a rare one ${eco.relicPrice.rare}.`,
+        `A common fitting costs ${eco.relicPrice.common}, an uncommon one ${eco.relicPrice.uncommon} and a rare one ${eco.relicPrice.rare}. One of the ${numberWord(eco.fence.relics)} is always a common one for ${eco.fence.cheapRelic}.`,
         ONLY_HEAT,
         `Taking a card out of your deck costs ${eco.removal.base} money the first time, and ${eco.removal.step} more each time after. The shop takes one card a visit.`,
         "The shop also buys one card from you a visit, at half its price, but none you started with.",

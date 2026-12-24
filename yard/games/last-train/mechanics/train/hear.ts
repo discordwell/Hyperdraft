@@ -17,8 +17,8 @@ import { newChain, sitsOut } from "./run.ts";
 import { sideOf } from "./side.ts";
 import { carAt, coupledFlatcars, flatcarOf } from "./who.ts";
 
-/** What a thing heard is about: the card of a carriage and the flatcar it stands on (or stood on), a foe, and how much it came to. */
-export type About = { readonly card?: number | null; readonly flatcar?: number | null; readonly foe?: number | null; readonly n?: number };
+/** What a thing heard is about: the card of a carriage and the flatcar it stands on (or stood on), a foe, and how much it came to. `tier`: what a carriage destroyed worked at as it stood. */
+export type About = { readonly card?: number | null; readonly flatcar?: number | null; readonly foe?: number | null; readonly n?: number; readonly tier?: 0 | 1 };
 
 /** Which time this is that it has happened, from the turn's start and from the fight's. */
 export type Nth = { readonly turn: number; readonly fight: number };

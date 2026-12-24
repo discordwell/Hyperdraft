@@ -126,7 +126,7 @@ describe("a full pan, and it bursts", () => {
 });
 
 describe("its place in the deal", () => {
-  it("waits at the end of Act 2 for some and the Company Town for the rest, never the same twice running, and the Devil names whichever it is", () => {
+  it("waits at the end of Act 2 for some and another of the act's bosses for the rest, never the same twice running, and the Devil names whichever it is", () => {
     const told = new Map<string, string>();
     const waited: string[] = [];
     let profile = NEW_PROFILE;
@@ -139,7 +139,7 @@ describe("its place in the deal", () => {
       profile = profileAfterRun(profile, { ...s, run });
     }
     expect(waited.filter((k, i) => k === waited[i - 1])).toEqual([]);
-    // 2026-12-24: the Devil's one plain line for it, as given.
-    expect(Object.fromEntries(told)).toEqual({ a2_town: "My Company Town will see to you.", a2_furnace: "Old Bessemer will see to you." });
+    // 2026-12-24: the Devil's one plain line for each, as given.
+    expect(Object.fromEntries(told)).toEqual({ a2_town: "My Company Town will see to you.", a2_furnace: "Old Bessemer will see to you.", a2_copies: "My Copy Works will see to you." });
   });
 });

@@ -23,7 +23,7 @@ import { winFight } from "../../test/helpers/chart-walk.ts";
 import { between, inFight } from "../../test/helpers/road-stops.ts";
 import { engine } from "../engine.tsx";
 import type { Lay, LtEvent, LtObs, LtState, LtView } from "../shape.tsx";
-import { layKey, liftKey, readKey } from "../shape.tsx";
+import { layKey, liftKey, moveOf, readKey } from "../shape.tsx";
 
 const played = (s: GameState): Game => gameForRun(game, s.run);
 
@@ -77,8 +77,8 @@ function checkTurn(s: LtState, o: LtObs): void {
       expect(offered.has(layKey(lay)), `${layKey(lay)} offered: ${offered.has(layKey(lay))}, core takes: ${takes}`).toBe(takes);
     }
   }
-  // The order the page draws them in: plays, a Cinder thrown out of the pan one of them, the lever's notches, the sight's moves, lays, lifts.
-  const order = o.legal.map((l) => (l.action.t === "inner" ? (l.action.action.t === "endTurn" ? 1 : l.action.action.t === "mech" && flungAt(l.action.action.payload) === null ? 2 : 0) : l.action.t === "lay" ? 3 : 4));
+  // The order the page draws them in: plays, a Cinder thrown out of the pan one of them, the lever's notches, the sight's moves, lays, lifts, a coupled carriage's moves.
+  const order = o.legal.map((l) => (moveOf(l.action) !== null ? 5 : l.action.t === "inner" ? (l.action.action.t === "endTurn" ? 1 : l.action.action.t === "mech" && flungAt(l.action.action.payload) === null ? 2 : 0) : l.action.t === "lay" ? 3 : 4));
   expect(order).toEqual([...order].sort((a, b) => a - b));
   expect(o.fight!.energy).toBe(inner.screen.enc.player.energy);
 }

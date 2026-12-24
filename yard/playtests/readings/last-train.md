@@ -1,10 +1,10 @@
-# Last Train: the Riverboat Queen, the thrown house and the new money (rules of 9de1e80faf), read by 10:00 UTC on 24 December 2026
+# Last Train: the Copy Works (5d8791d39), read by 11:40 UTC on 24 December 2026
 
-- **On Hard a strong human should win between six and eight runs in ten.** Our strongest test player won 17 of 20 and one with a person's habits 12.
-- **Act 1 has two bosses that ask different things.** The Riverboat Queen costs half of the decks nothing and some of them 35 health. The Hangman Express costs nearly every deck about 11.
-- **Act 2's bosses are the ones that end runs.** Before the same decks Old Bessemer takes 12 to 15 health and The Company Town 17 to 19. They ended ten of 76 fights between them.
-- **The Town's house asks something.** More than half of the trains fell it before they run into it. Who takes half of the Town's health in two turns has it on the track by turn 4, with nothing ready for it.
-- **Nobody ends rich any more.** The middle purse at the last fight is about 20 coins, less than a fitting costs.
-- **What to change first:** in Act 1 most shops hold no fitting the purse can pay. One cheap fitting in each would make them a stop worth choosing.
-- **Then the first two fights,** which take about 21 health together.
-- How: 40 runs on Hard from the same twenty starts, by two test players that see only what a player sees, and all four bosses of Acts 1 and 2 played before their decks. Regular was last counted on 7352a9a53b: 20 and 18 of 20.
+- **On Hard a strong human should win about seven runs in ten.** On the build before the new boss our strongest test player won 14 of 20 and one with a person's habits 12.
+- **The Copy Works asks what Act 2's other bosses do not: how hard do you let your own train work?** Half of the decks lose hardly anything to it. Three strong trains lost about 50 health, and were hit hardest on turn 2, by their own copies. A slow train is worn down by the boss's own hit.
+- **It costs about what the other two cost.** Before the same decks it takes 17 health, The Company Town 20 and Old Bessemer 13.
+- **One sees that the copies are one's own train, and counts them twice.** The boss's sword has the copies' damage in it already, and each copy shows its own sword beside it. Two of three readers who had never met the boss added them up once more.
+- **A cheap fitting in every shop made Act 1's shops worth a stop.** Our strongest player found nothing it could pay for in 7 of 25, where it was 20 of 26, and bought in twice as many.
+- **What to change first:** the boss's sword should show only its own hit, so that adding it to the copies' gives the right sum.
+- **Then the first two fights,** which still take about 20 health together.
+- How: 40 runs on Hard from the same twenty starts on f489b6751, by two test players that see only what a player sees. The three bosses of Act 2 were then played before 18 decks of those runs on 5d8791d39, and three readers looked at pictures of the Copy Works' first two turns on the live page. Whole runs with the new boss in them were not played.

@@ -74,8 +74,10 @@ export type FoeAttack = { readonly amount: number; readonly times: number; reado
  * What a foe's word to a module lands for where its number is a hit's (`Mechanic.enemyOp.hit`): `n`, before any status
  * counts. `now`: it is that one hit on the player as the fight stands, and the intent shows a hit (last-train: 2 for each
  * loaded carriage); else the intent keeps the word, its number the hit's (a brake thrown for 40 from the front carriage only).
+ * `says`: its clause as the fight stands, given what it lands for with every status counted, where the word alone does not
+ * tell it (last-train: a bet on damage, and later in the fight on Block). Absent: `enemyOp.text`.
  */
-export type WordHit = { readonly n: number; readonly now: boolean };
+export type WordHit = { readonly n: number; readonly now: boolean; readonly says?: (lands: number) => string };
 
 /**
  * A foe's attack as a module sizes it (`FoeRules.attack`); `flags`, where given, are its words in place of the move's.
@@ -2131,8 +2133,9 @@ export function mechEnemyOpHit(es: EncSim, op: { readonly id: MechanicId; readon
 }
 
 /** The module's words for an enemy's `mech` operation, a clause: as written, or in play at the n it shows (`n`) and what a word whose number is a hit's lands for (`lands`). An enemy's takes a whole number (the module words it). */
-export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, now?: { readonly n: number; readonly lands?: number }): string {
+export function mechEnemyOpText(game: Game, op: { readonly id: MechanicId; readonly ev: string; readonly n: Amount }, now?: { readonly n: number; readonly lands?: number; readonly says?: WordHit["says"] }): string {
   if (typeof op.n !== "number") throw new Error(`an enemy's mech operation ${op.id}.${op.ev} takes a whole number, not an amount per a count`);
+  if (now?.says !== undefined && now.lands !== undefined) return now.says(now.lands);
   return enemyOpOf(game, op.id).op.text(op.ev, now?.n ?? op.n, now?.lands);
 }
 

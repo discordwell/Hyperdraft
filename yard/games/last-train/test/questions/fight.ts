@@ -146,16 +146,21 @@ const GAINS = FOES.bessemer.cycle[0]!.grow!;
 const QUEEN = { Queen: 1 };
 /** What the Riverboat Queen bets first, and how much higher she starts after a bet that is not met. */
 const { first: BET, step: QUEENS_STEP } = FOES.riverboat_queen.data.bets!;
-/** Her health, her bet and what is dealt towards it. */
+/** Her health, her bet, what it is on and how much of that there is. */
 const hers = (s: GameState) => {
   const { screen } = observe(game, s);
   if (screen.view !== "encounter") throw new Error("her fight is over");
-  const { n, dealt } = (screen.mech![TRAIN] as unknown as TrainView).bets[0]!;
-  return { hp: screen.enemies[0]!.hp, bet: n, dealt };
+  const { on, n, count } = (screen.mech![TRAIN] as unknown as TrainView).bets[0]!;
+  return { hp: screen.enemies[0]!.hp, on, bet: n, count };
 };
 /** Her fight with this much health taken off her, as damage does, in each turn that ends. */
 const river = (...dealt: readonly number[]): GameState => dealt.reduce((s, n) => take(edit(s, (es) => void (es.enc.enemies[0]!.hp -= n), game), "endTurn:").state, buildExampleState(game, fightOf("a1_queen", QUEEN, spare(30))));
 const LUMPS = FOES.bessemer.cycle[0]!.does.flatMap((d) => ("train" in d && d.train === "ash" ? [d.n ?? 0] : []))[0]!;
+const WORKS = { Works: 1 };
+/** What the Copy Works hits for as it casts, and what its copies' own hit begins at. */
+const [CASTS, COPIES] = [blow("copy_works", 1), FOES.copy_works.cycle[1]!.does.flatMap((d) => ("train" in d ? [d.n ?? 0] : []))[0]!];
+/** Slag Shot as a carriage: the damage it deals each time it activates. */
+const SLAG = actOf("slag_shot", "coupled", "hit").n;
 const INSPECTOR = { Inspector: 1 };
 const BULL = { Bull: 1 };
 const GANG = { Gang: 1 };
@@ -835,6 +840,40 @@ export const PROOFS: Proofs = {
       },
     ],
   },
+  "holy-twice": {
+    says: "yes",
+    shows: "With a Return Ticket on the train, Holy Cow is back in the hand the turn after it is played. Played on turn 2, the model's club deals nothing. Played again on turn 3 it lands, and with a second Holy Cow played there instead it doesn't.",
+    plays: [true, false].map((again): Play => ({
+      setup: fightOf("a2_model", ONE, [c("Ticket", "return_ticket"), ...spare(4), c("Holy1", "holy_cow"), ...spare(4, 5), c("Holy2", "holy_cow"), ...spare(6, 9)]),
+      script: [
+        end("{Ticket}@1"),
+        now(hp(HP - CLUB[0])),
+        play("Holy1"),
+        end(),
+        now(hp(HP - CLUB[0]), canPlay("Holy1", true), canPlay("Holy2", true)),
+        play(again ? "Holy1" : "Holy2"),
+        end(),
+        now(hp(HP - CLUB[0] - (again ? blow("model_one", 3) : 0))),
+      ],
+    })),
+  },
+  "swing-twice": {
+    says: "no",
+    shows: "With Swing Coupling a Brace is coupled on a loaded carriage. No other card can be coupled there that turn, but one can on the loaded carriage behind it. The next turn one can there too.",
+    plays: [
+      {
+        setup: fightOf("a2_model", ONE, [...spare(4), c("Shovel", "coal_shovel"), ...spare(10, 5)], bolted("swing_coupling")),
+        script: [
+          end("{Spare1}@1,{Spare2}@2"),
+          now(canLayNow("Spare5", 1, true), canLayNow("Spare5", 2, true)),
+          layNow("Spare5", 1),
+          now(canLayNow("Spare6", 1, false), can("{Spare6}@1", false), canLayNow("Spare6", 2, true)),
+          end(),
+          now(canLayNow("Spare10", 1, true)),
+        ],
+      },
+    ],
+  },
   // ---- foes ----------------------------------------------------------------------------------------------------------------
   "intent-decoy": {
     says: "yes",
@@ -1239,6 +1278,25 @@ export const PROOFS: Proofs = {
       expect([hers(short).hp, short.run.hp]).toEqual([healthOf("riverboat_queen") - BET + 1, HP - BET]);
     },
   },
+  "queen-half": {
+    says: "fact",
+    shows: "A Headbutt that takes her to half with her bet not met calls it off, and she bets on Block, a step above her first bet. As much Block as that when the turn ends costs her as much health and no hit lands. With 1 Block she hits for the bet less that 1.",
+    run: () => {
+      const half = Math.floor(healthOf("riverboat_queen") / 2);
+      const start = edit(buildExampleState(game, fightOf("a1_queen", QUEEN, [...many("Head", "headbutt", 5), ...spare(25)])), (es, t) => {
+        const her = es.enc.enemies[0]!;
+        her.hp = half + HEADBUTT;
+        t.fight.notes[`betMark:${her.uid}`] = her.hp;
+      }, game);
+      const played = take(start, `play:${Object.values(start.run.deck)[0]!.uid}:e1`).state;
+      const second = BET + QUEENS_STEP;
+      expect([hers(start), hers(played)]).toEqual([{ hp: half + HEADBUTT, on: "damage", bet: BET, count: 0 }, { hp: half, on: "block", bet: second, count: 0 }]);
+      const after = (block: number) => take(edit(played, (es) => void (es.enc.player.block = block), game), "endTurn:").state;
+      const [met, less] = [after(second), after(1)];
+      expect([hers(met), met.run.hp]).toMatchObject([{ hp: half - second, on: "block", bet: 2 * second }, HP]);
+      expect([hers(less), less.run.hp]).toMatchObject([{ hp: half, on: "block", bet: second + QUEENS_STEP }, HP - (second - 1)]);
+    },
+  },
   "queen-next": {
     says: "fact",
     shows: "Met twice, she bets four times her first. Then not met, she starts again a step above her first start. Never met, she climbs by the step, and by more from the fifth bet on.",
@@ -1257,11 +1315,11 @@ export const PROOFS: Proofs = {
       const start = buildExampleState(game, fightOf("a1_queen", QUEEN, [...many("Head", "headbutt", 5), ...spare(25)]));
       const [a, b] = Object.values(start.run.deck).map((x) => x.uid);
       const played = take(start, `play:${a}:e1`).state;
-      expect(hers(played).dealt).toBe(HEADBUTT);
+      expect(hers(played).count).toBe(HEADBUTT);
       // It activates as it is coupled, on the pass of a Highball, and as the next turn starts, for the next bet.
       const [plain, pulled] = ["", ":hb"].map((notch) => hers(take(start, `endTurn:${b}@1${notch}`).state));
-      expect([plain, pulled].map((x) => [healthOf("riverboat_queen") - x!.hp, x!.dealt])).toEqual([[2 * BUTT, BUTT], [3 * BUTT, BUTT]]);
-      expect(hers(river(BET)).dealt).toBe(0);
+      expect([plain, pulled].map((x) => [healthOf("riverboat_queen") - x!.hp, x!.count])).toEqual([[2 * BUTT, BUTT], [3 * BUTT, BUTT]]);
+      expect(hers(river(BET)).count).toBe(0);
     },
   },
   "queen-miss": {
@@ -1307,6 +1365,35 @@ export const PROOFS: Proofs = {
       s = take(fed(s, at + step), "endTurn:").state;
       expect(foeOn(s)).toBe(healthOf("bessemer") - at * per - (at + step) * per);
     },
+  },
+  "copies-hit": {
+    says: "fact",
+    shows: "A Slag Shot coupled on turn 1 is copied. On turn 2 it activates once, and half its damage comes back beside the foe's own number and Strength. A Headbutt played that turn adds nothing, and a train of Braces gives nothing back.",
+    plays: [
+      { setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(4), c("Head", "headbutt"), ...spare(24, 5)]), script: [end("{Slag}@1"), now(hp(HP - CASTS), seen("flatcars.0.copied", SLAG)), play("Head", "Works"), end(), now(hp(HP - CASTS - COPIES - 1 - SLAG / 2))] },
+      { setup: fightOf("a2_copies", WORKS, spare(30)), script: [end("{Spare1}@1"), now(hp(HP - CASTS + BRACE_CAR)), end(), now(hp(HP - CASTS + BRACE_CAR - (COPIES + 1 - BRACE_CAR)))] },
+    ],
+  },
+  "copies-highball": {
+    says: "fact",
+    shows: "A Highball on turn 1, when it casts, costs no health more than a plain end. One on turn 2 brings half of what it dealt back.",
+    plays: [
+      { setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(29)]), script: [end("{Slag}@1:hb"), now(hp(HP - CASTS)), end(), now(hp(HP - CASTS - COPIES - 1 - SLAG / 2))] },
+      { setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(29)]), script: [end("{Slag}@1"), end(":hb"), now(hp(HP - CASTS - COPIES - 1 - (2 * SLAG) / 2))] },
+    ],
+  },
+  "copies-gone": {
+    says: "fact",
+    shows: "Loose Coupling destroys the copied carriage, and nothing comes back. Wide open on turn 3 burns the train up as turn 4 ends, and the hit after it has nothing of the copies in it.",
+    plays: [
+      { setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(4), c("Loose", "loose_coupling"), ...spare(24, 5)]), script: [end("{Slag}@1"), play("Loose"), end(), now(hp(HP - CASTS - Math.max(0, COPIES + 1 - actOf("loose_coupling", "played", "block").n)))] },
+      { setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(29)]), script: [end("{Slag}@1"), end(), end(":wo"), now(hp(HP - 2 * CASTS - 2 - COPIES - 1 - SLAG / 2)), end(), now(hp(HP - 2 * CASTS - 2 - 2 * COPIES - 1 - 3 - SLAG / 2))] },
+    ],
+  },
+  "copies-new": {
+    says: "fact",
+    shows: "A Headbutt coupled on turn 2 has no copy as turn 3 starts, and has one as turn 4 does.",
+    plays: [{ setup: fightOf("a2_copies", WORKS, [c("Slag", "slag_shot"), ...spare(4), c("Head", "headbutt"), ...spare(24, 5)]), script: [end("{Slag}@1"), end("{Head}@2"), now(seen("flatcars.0.copied", SLAG), seen("flatcars.1.copied", null)), end(), now(seen("flatcars.1.copied", BUTT))] }],
   },
   "vulture-bag": {
     says: "fact",

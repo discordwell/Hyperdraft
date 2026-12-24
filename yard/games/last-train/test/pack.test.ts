@@ -129,9 +129,11 @@ describe("the probe pack", () => {
     for (const k of ["coal_shovel", "hot_box", "headbutt"] as const) expect(said(k)).toEqual([k, "more than Heat", "spends none"]);
   });
 
-  it("offers every card but the starter's after fights and in the shop, and nothing it offers is a card no run may hold", () => {
+  it("offers every card but the starter's and the three that have left the offers after fights and in the shop, and nothing it offers is a card no run may hold", () => {
     const run = initialRun(game, { seed: seed(1), difficulty: "regular" });
-    const offered = CARD_KEYS.filter((k) => c.cards[card(k)]!.rarity !== "starter").map(card).sort();
+    const left = CARD_KEYS.filter((k) => c.cards[card(k)]!.rarity === "special").sort();
+    expect(left).toEqual(["axle_grease", "insurance_job", "switchback"]);
+    const offered = CARD_KEYS.filter((k) => c.cards[card(k)]!.rarity !== "starter" && !left.includes(k)).map(card).sort();
     const met = { fight: new Set<CardId>(), shop: new Set<CardId>() };
     // Day after day until each has been met both ways; a rare one takes a while.
     for (let day = 1; day <= 4000 && (met.fight.size < offered.length || met.shop.size < offered.length); day++) {

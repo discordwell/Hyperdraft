@@ -30,7 +30,7 @@ describe("Act 2's foes", () => {
     wire_stringer: { at: "ahead", hard: ["66", "call 10, hit 7, +1", "hit 9, +2"], regular: ["56", "call 9, hit 6, +1", "hit 8, +2"] },
     fence: { at: "ahead", hard: ["24", "block 4"], regular: ["20", "block 4"] },
     repo_man: { at: "aboard", hard: ["78", "board:third, +1", "again", "car:mine 17, +1", "hit 15, +1"], regular: ["66", "board:third, +1", "again", "car:mine 15, +1", "hit 14, +1"] },
-    bailiff: { at: "alongside", hard: ["54", "hit 12, rob 1, +1", "hit 15, +1"], regular: ["46", "hit 11, rob 1, +1", "hit 14, +1"] },
+    bailiff: { at: "alongside", hard: ["54", "hit 12, rob 2, +1", "hit 15, +1"], regular: ["46", "hit 11, rob 2, +1", "hit 14, +1"] },
     slag_ladle: { at: "ahead", hard: ["60", "light:hardest, hit 8", "hit 15, +1", "light:front, hit 10"], regular: ["51", "light:hardest, hit 7", "hit 14, +1", "light:front, hit 9"] },
     tuba: { at: "aboard", hard: ["92", "board:rear, hit 8", "again", "hit 17, +1", "car:mine 13, +1"], regular: ["78", "board:rear, hit 7", "again", "hit 15, +1", "car:mine 12, +1"] },
     drum: { at: "aboard", hard: ["40", "board:front", "again", "every foe +3, with no press, block 5", "hit 9"], regular: ["34", "board:front", "again", "every foe +3, with no press, block 5", "hit 8"] },
@@ -40,6 +40,7 @@ describe("Act 2's foes", () => {
     turntable: { at: "ahead", hard: ["180", "hit 21, +1", "turn, hit 18, +1", "drag 2, hit 15, block 10"], regular: ["153", "hit 19, +1", "turn, hit 16, +1", "drag 2, hit 14, block 10"] },
     company_town: { at: "alongside", hard: ["560", "town 13"], regular: ["490", "town 11"] },
     bessemer: { at: "alongside", hard: ["500", "hit 18, ash 4, +2", "hit 9x2, +2", "hit 24, +2"], regular: ["438", "hit 15, ash 4, +2", "hit 8x2, +2", "hit 20, +2"] },
+    copy_works: { at: "alongside", hard: ["420", "hit 20, cast, +1", "copies 14, +1"], regular: ["368", "hit 17, cast, +1", "copies 12, +1"] },
     town_model: { at: "ahead", hard: ["40", "hit 11, +2", "car:rear 11, +2"], regular: ["35", "hit 9, +2", "car:rear 9, +2"] },
     company_house: { at: "ahead", hard: ["50", "crash"], regular: ["44", "crash"] },
   });
@@ -84,7 +85,7 @@ describe("what Act 2's foes say, they do", () => {
       ["a2_committee", 1, 2, { whole: "12 on 3", short: "12 on 2", burning: "12 on 4", none: "12" }],
       ["a2_repo", 1, 1, { whole: "climbs onto 3", short: "climbs onto 2", burning: "climbs onto 4", none: "" }],
       ["a2_repo", 1, 2, { whole: "18 on 3", short: "18 on 2", burning: "18 on 4", none: "18" }],
-      ["a2_repo", 0, 1, same("1 money, 12")],
+      ["a2_repo", 0, 1, same("2 money, 12")],
       ["a2_slag", 0, 1, { whole: "lights 1, 8", short: "lights 2, 8", burning: "lights 2, 8", none: "8" }],
       ["a2_slag", 0, 3, { whole: "lights 1, 11", short: "lights 2, 11", burning: "lights 2, 11", none: "11" }],
       ["a2_band", 0, 1, { whole: "climbs onto 5, 8", short: "climbs onto 2, 8", burning: "climbs onto 4, 8", none: "8" }],
@@ -101,6 +102,8 @@ describe("what Act 2's foes say, they do", () => {
       ["a2_town", 1, 3, same("13")],
       ["a2_furnace", 0, 2, same("15, 15")],
       ["a2_furnace", 0, 5, same("bursts for 80")],
+      ["a2_copies", 0, 1, { whole: "casts 5, 20", short: "casts 1, 20", burning: "casts 3, 20", none: "20" }],
+      ["a2_copies", 0, 2, same("15")],
     ];
     for (const [k, n, turn, want] of rows) expect([k, n, turn, does(braces(k, "hard"), n, turn)]).toEqual([k, n, turn, want]);
   });
