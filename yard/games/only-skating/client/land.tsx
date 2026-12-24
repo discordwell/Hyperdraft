@@ -15,6 +15,7 @@ import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { part } from "../content/keys.ts";
 import type { SpotMark } from "../mechanics/types.ts";
+import { partLine } from "./bill-words.ts";
 import type { NoLand } from "./board-sign.tsx";
 import { PartSign, Price, Strip, WOULD_LINE, u } from "./cost.tsx";
 import type { Costs, Left, Priced, SeenPart } from "./costs.ts";
@@ -68,8 +69,10 @@ const REACH = 15;
 export function landLine(e: End, name: (uid: number) => string, hp: number | null): string {
   const took = tookWords(e.took, name);
   const ult = e.ultimates.length === 0 ? "" : ` ${capitalize(andList(e.ultimates.map((k) => `four ${KIND_NAME[k].many}`)))}: ${e.ultimates.length === 1 ? `an ${ULTIMATE}` : `${e.ultimates.length} ${ULTIMATE}s`}.`;
-  return `${e.words}${ult}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, hp)}`}`;
+  return `${e.words}${ult}${took === "" ? "" : ` ${took}.`}${costLine(e, hp)}`;
 }
+/** What it costs her: what a card, a part, a Style or one of them takes for it, each by its name (the place's price is in the line's own words), then all of it. */
+const costLine = (e: End, hp: number | null): string => [...e.bill.parts.filter((p) => p.why === "asks").map(partLine), ...(e.goesOn === true ? [] : [afterLine(e, hp)])].map((s) => ` ${s}`).join("");
 
 /**
  * The strip on its foe, its middle at `x` and its top at `y`. `then`: with the card looked at, or null where that card
@@ -158,7 +161,7 @@ function LandFace(props: { readonly look: LandLook; readonly cannot: boolean; re
 /** The landing on the place's own thing, about that: the same strip, and after the word what it is landed on and how many of them that goes over. */
 export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly at: Point; readonly look: LandLook; readonly on: string; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly price: Priced; readonly parts: readonly SeenPart[]; readonly thing: string; readonly taken: boolean; readonly onAsk: (on: boolean) => void }) {
   const { end: e, then, look, hp, onAsk } = props, z = LOOKS[look.size], took = tookWords(e.took, props.foeName);
-  const tip = useTip({ title: `${LAND} on ${props.on}: ${whole(e.deals ?? 0)} on each of them`, line: `${e.words}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, hp)}`}` });
+  const tip = useTip({ title: `${LAND} on ${props.on}: ${whole(e.deals ?? 0)} on each of them`, line: `${e.words}${took === "" ? "" : ` ${took}.`}${costLine(e, hp)}` });
   return (
     <Asked onAsk={onAsk}>
       <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", ...LANDS_THROUGH, "data-land": "thing" }} style={{ ...BARE, position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: props.taken ? "none" : "auto" }}>

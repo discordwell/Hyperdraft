@@ -27,7 +27,7 @@ import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import { comesTo } from "../bill.ts";
 import { costsOf, leftsOf } from "../costs.ts";
-import { LandMark } from "../land.tsx";
+import { LandMark, landLine } from "../land.tsx";
 import { rideLines } from "../bill-words.ts";
 import type { End, Shape } from "../shape.tsx";
 import { RideOn } from "../tail.tsx";
@@ -215,5 +215,7 @@ describe("a gift of the gods that a landing pays for", () => {
     const turn = turnOf(s)!, c = costsOf(turn, null, null, { hp: s.run.hp, block: read(game, s).enc.player.block }, null), landing = turn.ends.find((e) => e.kind === "land")!;
     expect(c.place).toBeNull();
     expect(c.strips.get(landing.key)!.map((p) => p.part)).toContainEqual(expect.objectContaining({ why: "asks", name: blessingDef(id).name, god: blessingDef(id).god, n: 1 }));
+    // Under the pointer too (2026-12-24, somebody new: "many landings cost 1 health and LAND does not say what for").
+    expect(landLine(landing, () => "him", s.run.hp)).toContain(` ${blessingDef(id).name} takes 1. You take `);
   });
 });

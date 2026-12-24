@@ -260,6 +260,8 @@ describe("Lord Alabaster", () => {
     expect([land.goesOn, land.words.includes("9 marks on his floor: you lose 9 health. Then he has them filled in.")]).toEqual([true, true]);
     const on = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
     expect([s.run.hp - on.run.hp, lord(on).hp, marks(on), read(game, on).enc.turn]).toEqual([9, FLOOR[1], 0, 1]);
+    // The badge on his plate counts the floors his words do (2026-12-24, a player: it said 2 while they said one more).
+    expect([s0, on].map((x) => [viewOf(x).management.getsUp.find((f) => f.uid === lord(x).uid)?.times, viewOf(x).unreached[0]?.name])).toEqual([[2, "Not on a Clean Floor"], [1, "Not on a Clean Floor"]]);
     // The page has the reason where LAND would stand, and a trick is a mark on the new floor.
     const kicked = play(game, on, inHand(game, on, "kickflip")[0]!).state;
     expect([marks(kicked), viewOf(kicked).lands]).toEqual([1, []]);
