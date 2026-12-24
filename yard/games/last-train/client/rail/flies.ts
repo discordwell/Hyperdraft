@@ -20,8 +20,13 @@ import { rings } from "./shots.ts";
 /** How large a thing is by its blow's size, of its `reach`; and how long it is on him, ms at Normal. */
 const LARGE = [0.8, 1, 1.3, 1.65] as const;
 const HELD = [36, 46, 58, 72] as const;
-/** The least it is drawn of its size at the train's largest. */
+/** The least it is drawn of its size on a page, however long the train and however small the engine that pulls it. */
 const LEAST = 0.8;
+/** How large it is drawn, 1 on a page of a desk: smaller on a small one, as its foes are, and before a long train; `train`, how large that is drawn, of its largest. */
+export function largeOn(page: { readonly wide: number; readonly high: number }, train: number): number {
+  const of = Math.min(1, page.wide / 1440, page.high / 900) ** 0.8;
+  return of * Math.max(LEAST, Math.min(1, train / of));
+}
 /** How large it is where it sets out, for the train is further off than he is. */
 const FAR = 0.55;
 /** How long each way of leaving takes, ms at Normal, from when it lets go of him. */
@@ -32,7 +37,7 @@ const PACE = 0.4;
 /** How far a thing that goes for him front first is turned from how it is painted, at the most: a head stays a head. */
 const TILT = 1.08;
 /** What swings: how it is turned from its painting as it strikes, and from how far round it comes, radians; the left end up is more. */
-const SWINGS: Readonly<Record<string, readonly [rest: number, arc: number]>> = { trip_hammer: [0.06, 1.7], rake: [0.12, 1.6], shovel: [-1.42, 2], pan: [0.1, 1.8], boot: [0.3, -1.5], ball: [0, -1.2] };
+const SWINGS: Readonly<Record<string, readonly [rest: number, arc: number]>> = { trip_hammer: [0.06, 1.7], rake: [0.12, 1.6], shovel: [-1.42, 2], pan: [0.1, 1.8], bogie: [0, -1.2] };
 /** Jaws: how far each is turned from its painting when they are wide open, and shut. */
 const JAWS: Readonly<Record<string, { readonly open: number; readonly shut: number }>> = { punch: { open: 0.3, shut: -0.04 } };
 /** What tips over on its way down, head first: how far it is turned from its painting as it strikes. */
@@ -67,7 +72,7 @@ export interface Throw {
   readonly to: () => Point;
   readonly starts: number;
   readonly lands: number;
-  /** How large the train is drawn, of its largest. */
+  /** How large it is drawn (`largeOn`). */
   readonly k: number;
   /** The ink of a noose: its card's paint. */
   readonly ink?: string;
@@ -364,11 +369,11 @@ const CRUMBS: Readonly<Record<string, readonly string[]>> = {
   calf: [PAINT.pink, DRAW.steel], powder: [DRAW.lamp, PAINT.azure], rake: [DRAW.steel, DRAW.paper], clinker: [DRAW.lamp, DRAW.white], lump: [DRAW.lamp, DRAW.devil], horns: [PAINT.bone, DRAW.steel], door: [PAINT.azure, DRAW.white], sack: [PAINT.bone, DRAW.paper],
 };
 /** What is wet, by its ink. */
-const WET: Readonly<Record<string, string>> = { pie: DRAW.devil, pot: DRAW.patch, bucket: DRAW.white, can: DRAW.white, milk: DRAW.white, bomb: PAINT.azure };
+const WET: Readonly<Record<string, string>> = { pie: DRAW.devil, pot: DRAW.patch, bucket: DRAW.white, can: DRAW.white, milk: DRAW.white };
 /** Hot irons, that leave their print; what rings, grinds or crackles, sparks; what goes off, a burst. */
 const PRINTS: ReadonlySet<string> = new Set(["branding_iron", "foreleg"]);
 const SPARKS: ReadonlySet<string> = new Set(["prod", "grindstone", "saw", "trip_hammer", "axle", "flywheel", "spikes"]);
-const BURSTS: ReadonlySet<string> = new Set(["powder", "bomb", "buffalo"]);
+const BURSTS: ReadonlySet<string> = new Set(["powder", "fire_door", "buffalo"]);
 
 /** A cloven hoof's print, `r` high. */
 function print(pen: Pen, r: number, fill: string, line: number): void {
@@ -429,7 +434,7 @@ export class Flies {
     };
     const [a, b] = [o.from(), o.to()];
     const pace = Math.max(PACE, Math.min(1, (o.lands - o.starts) / CUE_MS));
-    const f: Flight = { ...o, K: LARGE[o.size] * Math.max(LEAST, o.k), pace, off: o.lands + HELD[o.size] * pace, way: Math.atan2(b.y - a.y, b.x - a.x), side: a.x >= b.x ? 1 : -1, own: [own(1), own(2), own(3)] };
+    const f: Flight = { ...o, K: LARGE[o.size] * o.k, pace, off: o.lands + HELD[o.size] * pace, way: Math.atan2(b.y - a.y, b.x - a.x), side: a.x >= b.x ? 1 : -1, own: [own(1), own(2), own(3)] };
     const pieces = this.pieces(f, have, n);
     this.flights.push({ f, pieces, until: o.lands + 620 * pace });
     this.leaves(f, have[0]?.row, pieces);
@@ -641,7 +646,7 @@ export class Flies {
     const r = noose(f, t);
     if (r === null) return;
     this.roped = true;
-    const wide = 6 * Math.max(LEAST, f.k);
+    const wide = Math.max(3, 6 * f.k);
     for (const [ink, w] of [[DRAW.steel, wide + 10 * f.k], [DRAW.line, wide + 5.4 * f.k], [f.ink ?? DRAW.hide, wide]] as const)
       for (const points of [r.line, r.ring]) this.rope.poly(points, false).stroke({ color: ink, width: w, cap: "round", join: "round" });
   }
@@ -666,7 +671,7 @@ export class Flies {
     const back = (line: readonly number[]): number[] => Array.from({ length: line.length / 2 }, (_, i) => [line[line.length - 2 - 2 * i]!, line[line.length - 1 - 2 * i]!]).flat();
     const nose = spot(Math.min(1.04, head + 0.04));
     const shape = [...edge(1, 1), nose.x, nose.y, ...back(edge(-1, 1))];
-    const line = 5.4 * Math.max(LEAST, f.k);
+    const line = Math.max(2.6, 5.4 * f.k);
     this.rope.poly(shape, true).stroke({ color: DRAW.steel, width: line + 6 * f.k, join: "round" }).poly(shape, true).fill({ color: DRAW.white }).stroke({ color: DRAW.line, width: line, join: "round" });
     this.rope.poly([...edge(1, 0.72), ...back(edge(1, 0.42))], true).fill({ color: DRAW.steel });
   }

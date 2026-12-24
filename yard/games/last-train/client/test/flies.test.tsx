@@ -12,7 +12,7 @@ import { SHOT_MS, shotOf } from "../blow.ts";
 import { FLUNG, flungOf, partsOf, thrownBy } from "../flung.ts";
 import { strikesWith } from "../heard.ts";
 import { FLY_CUTS } from "../rail/fly-cuts.ts";
-import { Flies } from "../rail/flies.ts";
+import { Flies, largeOn } from "../rail/flies.ts";
 import { Marks } from "../rail/marks.ts";
 import { FIG } from "../shape.tsx";
 
@@ -49,6 +49,14 @@ describe("what comes at a foe", () => {
   it("is what the card shows, for every card that strikes; and steam, embers and shot for those that throw them", () => {
     const iron = kinds.flatMap((kind) => (["played", "coupled"] as const).filter((how) => strikes(kind, how) && flungOf(kind, how === "played") === null && shotOf(kind) === "iron").map((how) => `${kind} ${how}`));
     expect(iron).toEqual([]);
+  });
+
+  it("is drawn at the size of the page it is on, and no smaller than four fifths of that before a long train", () => {
+    const desk = { wide: 1728, high: 934 }, phone = { wide: 844, high: 390 };
+    expect(largeOn(desk, 1)).toBe(1);
+    expect(largeOn(desk, 0.5)).toBeCloseTo(0.8);
+    expect(largeOn(phone, 1)).toBeLessThan(0.55);
+    expect(largeOn(phone, 0.3)).toBeCloseTo(0.8 * largeOn(phone, 1));
   });
 
   it("is a picture there is, and none is cut that nothing throws", () => {

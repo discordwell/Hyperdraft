@@ -7,6 +7,7 @@
 import { Container } from "pixi.js";
 import type { Beat, FigureId, StageFigure, StageScene } from "../../../../packages/shell/src/game.ts";
 import type { Camera, Carry, Scenery, SceneryFrame, SceneryMaker, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
+import { CLASS } from "../../../../packages/shell/src/stage/classes.ts";
 import { turnsAbout } from "../../../../packages/shell/src/stage/drawing.ts";
 import { domLocate } from "../../../../packages/shell/src/stage/fx/fx.ts";
 import { aspectOf, sentShare } from "../art.tsx";
@@ -49,7 +50,7 @@ import { Light } from "./light.ts";
 import { Lashes, lashes } from "./lash.ts";
 import { Lost } from "./lost.ts";
 import type { Point } from "./marks.ts";
-import { Marks, thud } from "./marks.ts";
+import { Marks, over, thud } from "./marks.ts";
 import { MOUTHS } from "./mouths.ts";
 import { Outlines } from "./outline.ts";
 import type { Going, Standing } from "./parts.ts";
@@ -63,7 +64,7 @@ import { River } from "./river.ts";
 import { Ropes } from "./ropes.ts";
 import { HALTS_HEARD, says } from "./says.ts";
 import { crossesAs, rings, shoot } from "./shots.ts";
-import { Flies } from "./flies.ts";
+import { Flies, largeOn } from "./flies.ts";
 import { flungOf, thrownBy } from "../flung.ts";
 import { Show } from "./show.ts";
 import { Signs } from "./signs.ts";
@@ -409,15 +410,20 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       const car = scene?.figures.find((f) => f.id === from);
       const kind = from === FIG.hero ? played : car === undefined ? null : cardOn(car.art);
       const size = Number(b.cue.slice(5)) as Size;
-      const flung = flungOf(kind, from === FIG.hero, struck++);
-      // It goes for him where the shell's star stands: a little before his middle, and on it once the blow has him laid out wider.
-      const stood = (figure(who) ?? inPlace(who))?.w ?? 0;
+      const nth = struck++;
+      const flung = flungOf(kind, from === FIG.hero, nth);
+      // It goes for him where the shell's star stands (the stage's director, `react`): a little before his middle after a
+      // scratch, else over his middle, thrown back as he lies there; and off the ground as high as that is, however he hops.
+      const { knock, high, hold, recover } = CLASS[scene?.figures.find((f) => f.id === who)?.weight ?? "medium"];
+      const up = nth === 0 ? high : nth % 2 === 1 ? 0.55 : 0.7;
       const at = (): Point => {
-        const s = figure(who) ?? inPlace(who);
-        return s === null ? { x: 0, y: 0 } : { x: s.x - (s.w > 1.05 * stood ? 0 : 0.1 * s.w), y: met(who).y };
+        const s = figure(who) ?? inPlace(who), foot = inPlace(who)?.y ?? s?.y;
+        if (s === null || foot === undefined) return { x: 0, y: 0 };
+        const thrown = knock * (size === 0 ? 0.4 : 0.9) * ((view.right - view.left) / 1440) * (1 - over(stage, t + dur + hold, recover));
+        return { x: s.x + thrown - (size === 0 ? 0.1 * s.w : 0), y: foot - up * s.h };
       };
       const paint = kind === null ? undefined : KINDS[kind as keyof typeof KINDS]?.paint;
-      const flown = flung !== null && flies.throws({ flung, size, by: from, who, from: () => muzzle(from), to: at, starts: t, lands: t + dur, k, ...(paint === undefined ? {} : { ink: PAINT[paint] }) });
+      const flown = flung !== null && flies.throws({ flung, size, by: from, who, from: () => muzzle(from), to: at, starts: t, lands: t + dur, k: largeOn({ wide: view.right - view.left, high: view.height }, k), ...(paint === undefined ? {} : { ink: PAINT[paint] }) });
       if (!flown) shoot(marks, { kind: crossesAs(kind), size, from: () => muzzle(from), to: () => met(who), lands: t + dur, k });
       return true;
     }
