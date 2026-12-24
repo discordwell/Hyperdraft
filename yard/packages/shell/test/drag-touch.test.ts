@@ -43,7 +43,7 @@ function lifted() {
     store,
   });
   win.dispatchEvent(pointer("pointermove", { x: 180, y: 420 }));
-  expect(store.get()).toMatchObject({ uid: 7, x: 180, y: 420 });
+  expect(store.get()).toMatchObject({ uid: 7, at: { x: 180, y: 420 } });
   return { store, drops };
 }
 
@@ -199,7 +199,7 @@ describe("a hand wider than its row, under a finger", () => {
   it("lifts the card drawn to the right from the row's start, where the row has no more to show that way", () => {
     const { row, store } = pressed(0);
     to(130, 620);
-    expect(store.get()).toMatchObject({ uid: 7, x: 130, y: 620 });
+    expect(store.get()).toMatchObject({ uid: 7, at: { x: 130, y: 620 } });
     expect(row.scrollLeft).toBe(0);
   });
 
@@ -211,7 +211,7 @@ describe("a hand wider than its row, under a finger", () => {
     to(40, 604);
     expect(row.scrollLeft).toBe(60);
     to(200, 590);
-    expect(store.get()).toMatchObject({ uid: 7, x: 200, y: 590 });
+    expect(store.get()).toMatchObject({ uid: 7, at: { x: 200, y: 590 } });
     expect(row.scrollLeft, "the row stays where the finger left it").toBe(60);
   });
 

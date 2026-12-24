@@ -29,7 +29,7 @@ import { hasOwnCar } from "./art.tsx";
 import { TRAIT_SIGNS, foeSign, signNumber, traitNumber } from "./foe-signs.ts";
 import { RIDER_TALL, trainInFight } from "./road.tsx";
 import { trainLayout } from "./layout.tsx";
-import { foeDrop, stageDrop } from "./held.ts";
+import { carDrop, foeDrop, stageDrop } from "./held.ts";
 import type { Place, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { isPhoneLayout, phoneTrainLayout } from "./phone/fight.tsx";
 import { daisyAfter, daisyAfterLine, foeAfter, foeAfterLine } from "./ahead.tsx";
@@ -184,7 +184,9 @@ export function stageAim(l: Parameters<typeof stageDrop>[0]): Rect {
 
 /**
  * How far past a carriage a card let go still lies on it, in design px: on the desk, and under a finger. Regression (a
- * player's run by finger, 2026-12-23): let go 8 px beside a carriage, a card meant for it was played at the one foe.
+ * player's run by finger, 2026-12-23): let go 8 px beside a carriage, a card meant for it was played at the one foe. No
+ * nearer miss than that counts here (the shell's half a card, drag.ts `reachOf`): the carriages stand side by side and the
+ * sky over them is free ground, and what is let go there goes home or is played (the owner, 2026-12-24).
  */
 const SLIP = { desk: 10, phone: 16 } as const;
 
@@ -204,9 +206,6 @@ export function dropsOf(l: TrainLayout): readonly { readonly name: string; reado
 export function placesOf(l: TrainLayout, held: { readonly name: string; readonly lays: ReturnType<typeof laysOf>; /** It is played on the open ground too. */ readonly ground?: boolean }, loaded: ReadonlyMap<number, string>, foeName: (uid: number) => string): readonly Place[] {
   const phone = isPhoneLayout(l);
   const near = phone ? SLIP.phone : SLIP.desk;
-  // A card stands over the finger that carries it, so on a phone the sky over a carriage is the carriage's: with the finger
-  // on the carriage itself the card's middle is up there (the owner, 2026-12-24: its own middle decides).
-  const sky = (r: Rect): Rect => (phone ? { ...r, y: stageDrop(l).y, h: r.y + r.h - stageDrop(l).y } : r);
   return dropsOf(l).flatMap((d): readonly Place[] => {
     const car = l.cars.find((c) => DROP.flatcar(c.flatcar) === d.name);
     if (car !== undefined) {
@@ -215,7 +214,7 @@ export function placesOf(l: TrainLayout, held: { readonly name: string; readonly
       // Slid up on a phone, a card hangs before the train: over a carriage that is full it is as good as over the ground.
       if (phone && held.ground === true && on !== undefined && !over) return [];
       const line = over ? `Couple ${held.name} here, and ${on ?? "its card"} comes back to your hand.` : `Couple ${held.name} here.`;
-      return [{ ...d, rect: sky(d.rect), says: `carriage ${car.flatcar}`, exact: true, near, line, ...(on === undefined ? {} : { shut: "FULL" }) }];
+      return [{ name: d.name, rect: carDrop(l, car.flatcar, held.lays.some((x) => x.flatcar === car.flatcar)), says: `carriage ${car.flatcar}`, exact: true, near, line, ...(on === undefined ? {} : { shut: "FULL" }) }];
     }
     const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name);
     if (foe === undefined) return [];

@@ -52,6 +52,15 @@ export function markOf(l: TrainLayout, place: Pick<Place, "name">): Rect | null 
   return under({ x: car.box.x + 1, y, w: car.box.w - 2, h: l.rail + 6 - y });
 }
 
+/**
+ * Where a carriage is a place for what is held: its own column, and where it takes it all of the box it is marked by, so
+ * whatever is lit takes it. The sky over that is free ground (the owner, 2026-12-24: "let go anywhere else, it goes home").
+ */
+export function carDrop(l: TrainLayout, flatcar: number, takes: boolean): Rect {
+  const { drop } = l.cars.find((c) => c.flatcar === flatcar)!;
+  return takes ? joined(drop, markOf(l, { name: DROP.flatcar(flatcar) }) ?? drop) : drop;
+}
+
 /** The least a foe's place is high. */
 const LEAST = 24;
 

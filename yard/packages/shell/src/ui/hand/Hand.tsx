@@ -41,7 +41,7 @@ import { NarrowFace } from "./NarrowFace.tsx";
 import type { HandKey, HandNow } from "./now.ts";
 import { HAND_KEYS, handNow, takeHandKeys } from "./now.ts";
 import type { HandCard, Marks, Place, Spot, Then } from "./plays.ts";
-import { ARROWS, NO_MARKS, TABLE, aimedOver, aimedSpot, asksWhich, cardPlace, dropCard, enterCard, holds, lifts, oneKey, onlySaid, outcome, placeThatWay, plays, pressCard, pressSpot, spotUnder, spotsOf, standing } from "./plays.ts";
+import { ARROWS, NO_MARKS, TABLE, aimedOver, aimedSpot, asksWhich, cardPlace, dropCard, enterCard, lifts, oneKey, onlySaid, outcome, placeThatWay, plays, pressCard, pressSpot, spotUnder, spotsOf, standing } from "./plays.ts";
 import type { Raised, Size } from "./raise.ts";
 import { answering, raise, roofOf } from "./raise.ts";
 import type { Room, Strip } from "./row.ts";
@@ -71,13 +71,11 @@ export type HandProps = {
   readonly layer?: number;
   /**
    * How a dragged card is drawn over a place of its own, where its size in the row would hide what the play makes there: at
-   * this size, over the pointer (drag.ts `HeldSize`); null where it is not drawn at all.
+   * this size, about its middle, or whole over it (drag.ts `HeldSize`); null where it is not drawn at all.
    * Absent, or undefined for a place: as it is, seen through. Asked for the open table too (`TABLE`), for a card that does
    * something to whoever stands there: null leaves it as it is.
    */
   readonly heldOver?: (place: string) => HeldSize | null | undefined;
-  /** The place of a card that goes with the pointer is told by the card's own middle (drag.ts `startDrag`, `middle`). An arrow's is where its point is. */
-  readonly byMiddle?: boolean;
   /**
    * The arrow of a card that is aimed (`HandCard.aims`), one shape for every game (AimLayer.tsx). `ink`, `on`: its colour,
    * and the one it has over somebody the card can go to; absent, the skin's. `in`: the element of the page it is drawn in, as large as the page, where it lies under something of the
@@ -115,8 +113,18 @@ export type HandProps = {
   readonly wordsFirst?: boolean;
   /** The colour of the slash over the cost of a card that can't be played now. */
   readonly cantInk?: string;
-  /** The size a card is dragged at, over the finger, where that is not its size in the row (a row of names). */
-  readonly ghost?: { readonly w: number; readonly h: number };
+  /**
+   * How a card stands as it is lifted, where that is not as it lies in the row: so large, over the finger (a row of names); or in
+   * its box on the page, by where the press is and where the card is seen (its raised picture, where it has one). The middle of
+   * that box says which place it is over (drag.ts `DragState`).
+   */
+  readonly ghost?: Size | ((card: HandCard, press: Point, seen: Rect) => Rect);
+  /**
+   * A thing in the hand that is no card to look at (a jar, a tool), as it is carried and on its way home, in a box so large; null
+   * for a card, which the hand draws. Regression (a game's jar, 2026-12-24): it was carried as a card with the cost 0 and half a
+   * name under it. `heldOver` says how large it is over a place.
+   */
+  readonly carries?: (card: HandCard, w: number, h: number) => ReactNode;
   /** The kind's word on a whole face (Card.tsx `kindWord`). */
   readonly kindWord?: (card: HandCard) => boolean;
 };
@@ -127,8 +135,6 @@ const LIFT = 12;
 const hintSize = (says: string) => ({ w: Math.min(260, 24 + 8 * says.length), h: 24 }) as const;
 /** The question's line: between the foot of the plates and the number keys' badges on the cards' tops. */
 const ASK_H = 28;
-/** How far over a finger's point the foot of the card stands that it took from a row of names, so that it hides none of it. */
-const NAME_OVER = 18;
 
 /** How a held card is seen over a place, by what the game says of its size there (`heldOver`): not at all, whole, or through. */
 const seenThrough = (size: HeldSize | null | undefined): number | boolean => (size === undefined ? true : size === null ? 0 : false);
@@ -534,45 +540,38 @@ export function Hand(props: HandProps) {
     return true;
   };
 
+  /** Where a card stands as it is lifted (`ghost`): in its place, or, for a row of names, a card over the finger that hides none of it. */
+  const asLifted = (card: HandCard, press: Point, seen: Rect): Rect => {
+    const { ghost } = props;
+    if (typeof ghost === "function") return ghost(card, press, seen);
+    return ghost === undefined ? seen : { x: seen.x + seen.w / 2 - ghost.w / 2, y: seen.y - ghost.h - 8, w: ghost.w, h: ghost.h };
+  };
   const lift = (uid: number, event: Parameters<typeof startDrag>[0]["event"], card: Rect): void => {
     const held = cardAt(uid);
-    const by = designPoint(event.clientX, event.clientY);
     startDrag({
       uid,
       from: "hand",
       event,
-      // A name's card stands straight over the finger, wherever along the name that pressed: its middle is where it goes.
-      card: props.ghost === undefined ? card : { x: by.x - props.ghost.w / 2, y: by.y - props.ghost.h - NAME_OVER, ...props.ghost },
+      card,
       away: true,
       blocked: () => latest.current.blocked,
       aims: aims(held),
-      middle: props.byMiddle === true && !aims(held),
-      over: (x, y) => latest.current.under(uid, x, y),
+      over: (x, y, low, reach) => latest.current.under(uid, x, y, low, reach),
       stands: (over) => latest.current.stands(uid, over),
-      onDrop: (_, over, held) => latest.current.drop(uid, over, held),
+      onDrop: (_, over, held) => latest.current.drop(uid, over, held.at ?? held),
       onLost: () => latest.current.lost(uid),
       ...(held !== null && !lifts(held) ? { refuse: (at) => latest.current.cantGo(held, at) } : {}),
     });
   };
   const now = {
     blocked,
-    /**
-     * The place a held card is over: what its own middle is over, wherever it was taken hold of (the owner, 2026-12-24: "The
-     * thing's own middle decides the place"), and for an aimed card what its arrow points at. The card a name carries stands
-     * over the finger: it is back in the hand while the finger is on the row, and no higher than the table's top.
-     */
-    under: (uid: number, x: number, y: number): string | null => {
+    under: (uid: number, x: number, y: number, low: number | null, reach: number): string | null => {
       const card = cardAt(uid);
       if (card === null) return null;
       const o = designRect(root.current);
-      const spots = spotsOf(card, wanted(card), markedOf(uid)), p = { x: x - o.x, y: y - o.y };
-      const over = (y: number): string | null => spotUnder(spots, row, props.table.rect, p.x, y);
-      if (aims(card)) return aimedOver(spots, over(p.y));
-      if (props.ghost === undefined || props.byMiddle !== true) return over(p.y);
-      // A name's card stands over the finger. It is over nothing while the finger is on the row, and over the table's top while the finger is on the table.
-      const finger = p.y + props.ghost.h / 2 + NAME_OVER;
-      if (holds(row, p.x, finger)) return null;
-      return over(holds(props.table.rect, p.x, finger) ? Math.max(props.table.rect.y, p.y) : p.y);
+      const spots = spotsOf(card, wanted(card), markedOf(uid));
+      const over = spotUnder(spots, row, props.table.rect, x - o.x, y - o.y, low === null ? null : low - o.y, reach);
+      return aims(card) ? aimedOver(spots, over) : over;
     },
     stands: (uid: number, over: string): Rect | null => {
       const card = cardAt(uid), o = designRect(root.current);
@@ -598,7 +597,8 @@ export function Hand(props: HandProps) {
       if (!lifts(card)) return cantGo(card, designPoint(e.clientX, e.clientY));
       const r = el.getBoundingClientRect();
       // Held as if it had been pressed under the finger, a little under its top.
-      lift(uid, { button: 0, isPrimary: true, pointerId: e.pointerId, pointerType: e.pointerType, target: null, clientX: Math.max(r.left, Math.min(r.right, e.clientX)), clientY: r.top + r.height * 0.3 }, designRect(el));
+      const at = { clientX: Math.max(r.left, Math.min(r.right, e.clientX)), clientY: r.top + r.height * 0.3 };
+      lift(uid, { button: 0, isPrimary: true, pointerId: e.pointerId, pointerType: e.pointerType, target: null, ...at }, asLifted(card, designPoint(at.clientX, at.clientY), designRect(el)));
     },
     key: (e: HandKey): boolean => {
       const n = e.key.length === 1 && props.digits !== false ? HAND_KEYS.indexOf(e.key) : -1;
@@ -741,10 +741,10 @@ export function Hand(props: HandProps) {
   });
 
   /** Where a card is held as it is lifted by a press at this point: off its raised picture at the size it has in the row, where the picture was; else by its face as it is seen. */
-  const holdOf = (uid: number, e: { readonly clientX: number; readonly clientY: number }, large: HTMLElement | null): Rect => {
-    const s = stand[cards.findIndex((c) => c.uid === uid)];
-    if (large === null || s === undefined || props.ghost !== undefined) return designRect(faceEl(uid));
-    const [from, p] = [designRect(large), designPoint(e.clientX, e.clientY)];
+  const holdOf = (card: HandCard, e: { readonly clientX: number; readonly clientY: number }, large: HTMLElement | null): Rect => {
+    const s = stand[cards.indexOf(card)], p = designPoint(e.clientX, e.clientY);
+    if (large === null || s === undefined || props.ghost !== undefined) return asLifted(card, p, designRect(typeof props.ghost === "function" && large !== null ? large : faceEl(card.uid)));
+    const from = designRect(large);
     return { x: p.x - ((p.x - from.x) / from.w) * s.w, y: p.y - ((p.y - from.y) / from.h) * s.h, w: s.w, h: s.h };
   };
   const press = (pressed: HandCard) => (e: Press<HTMLDivElement>) => {
@@ -752,7 +752,7 @@ export function Hand(props: HandProps) {
     const large = raisedEl(card.uid);
     // It is aimed from where it stands under the press, wherever the row would have it as the pointer goes.
     taken.current = aims(card) ? { uid: card.uid, of: laid, stand, raised: cards[raisedAt]?.uid === card.uid ? raised : null } : null;
-    const lifted = (): void => void ((card.answer === undefined || lifts(card)) && lift(card.uid, card === pressed ? e.nativeEvent : pressFor(e.nativeEvent), holdOf(card.uid, e, large)));
+    const lifted = (): void => void ((card.answer === undefined || lifts(card)) && lift(card.uid, card === pressed ? e.nativeEvent : pressFor(e.nativeEvent), holdOf(card, e, large)));
     if (e.pointerType === "mouse" || !e.isPrimary || large !== null) return lifted();
     // Asked before the drag at each of the finger's moves: one that comes after the hold's time is no drag.
     readByFinger({
@@ -773,16 +773,17 @@ export function Hand(props: HandProps) {
     });
     lifted();
   };
-  const pressLook = (card: HandCard) => (e: Press<HTMLDivElement>) => lift(card.uid, e.nativeEvent, holdOf(card.uid, e, e.currentTarget));
+  const pressLook = (card: HandCard) => (e: Press<HTMLDivElement>) => lift(card.uid, e.nativeEvent, holdOf(card, e, e.currentTarget));
   /** A press on the arrow at the row's end: let go there it rolls the row on; a finger that goes on from it slides the row, or lifts the card under it, as anywhere in the row. */
   const pressMore = (e: Press<HTMLDivElement>) => {
-    const card = [...(root.current?.querySelectorAll<HTMLElement>("[data-hand-card]") ?? [])].filter((c) => {
+    const on = [...(root.current?.querySelectorAll<HTMLElement>("[data-hand-card]") ?? [])].filter((c) => {
       const { left, right } = c.getBoundingClientRect();
       return left <= e.clientX && e.clientX < right;
     }).at(-1);
-    if (card === undefined) return;
+    const card = on === undefined ? null : cardAt(Number(on.dataset["handCard"]));
+    if (on === undefined || card === null) return;
     const { button, isPrimary, pointerId, pointerType, clientX, clientY } = e.nativeEvent;
-    lift(Number(card.dataset["handCard"]), { button, isPrimary, pointerId, pointerType, clientX, clientY, target: card }, holdOf(Number(card.dataset["handCard"]), e, null));
+    lift(card.uid, { button, isPrimary, pointerId, pointerType, clientX, clientY, target: on }, holdOf(card, e, null));
   };
   /** The row goes on that way by what it shows, less one card. */
   const roll = (side: "left" | "right") => () => {
@@ -843,6 +844,14 @@ export function Hand(props: HandProps) {
     ) : (
       <Card face={c.face} w={s.w} h={s.h} zone="hand" playable={playable(c)} selected={stands(c.uid) || c.picked === true} kindWord={props.kindWord?.(c) ?? false} says={c.says} textLeast={least} wordsFirst={props.wordsFirst} nameLeast={least} tips={says} />
     ));
+
+  /** One that is carried, or on its way home: as the game draws it, else its whole face, or its narrow one where it is held as small as that. */
+  const carried = (face: CardFace, w: number, h: number): ReactNode => {
+    const card = cardAt(face.uid), own = card === null ? null : (props.carries?.(card, w, h) ?? null);
+    if (own !== null) return own;
+    if ((w < HELD_WHOLE && stand.every((s) => w < s.w)) || stand.some((s) => s.narrow) || props.draw !== undefined) return <NarrowFace face={face} w={w} h={h} inSight={w} playable />;
+    return <Card face={face} w={w} h={h} kindWord={false} textLeast={least} nameLeast={least} />;
+  };
 
   /** What stands on a card's face, in the row and raised: the slash over a cost that can't be paid, the game's own mark. */
   const marksOn = (c: HandCard, narrow: boolean, w: number): ReactNode => (
@@ -1067,7 +1076,7 @@ export function Hand(props: HandProps) {
         // Seen through over a place, so it hides nothing of what it is about to be played on.
         clear={(over) => over !== null && over !== TABLE && seenThrough(props.heldOver?.(over))}
         sizeAt={({ over }) => (over === null ? null : (props.heldOver?.(over) ?? null))}
-        draw={(face: CardFace, w, h) => ((w < HELD_WHOLE && stand.every((s) => w < s.w)) || stand.some((s) => s.narrow) || props.draw !== undefined ? <NarrowFace face={face} w={w} h={h} inSight={w} playable /> : <Card face={face} w={w} h={h} kindWord={false} textLeast={least} nameLeast={least} />)}
+        draw={carried}
       />
       {dragged && lit?.does.t === "shut" && (
         <div data-shut={lit.name} aria-hidden="true" style={{ ...at(lit.rect), pointerEvents: "none", zIndex: "calc(var(--z-flight) + 1)", boxSizing: "border-box", border: "3px solid var(--ink)", borderRadius: 6, display: "flex", alignItems: "flex-start", justifyContent: "center" }}>
