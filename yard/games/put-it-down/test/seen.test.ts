@@ -70,7 +70,7 @@ test("a key that has them do something sounds its own note, and not the pedal of
 
 // Sending the last one home in a step ended its fight, the page went on to the reward, and the lesson waited for ever (12-23).
 test("every step of the lesson goes on once it is played, its fight won or lost or neither", () => {
-  const right = [["lift:1=5"], ["lift:1=3"], ["play:c1@w1", "lift:0=2"], ["lift:0=3", "play:c1", "end"]];
+  const right = [["lift:0=5"], ["lift:1=3"], ["play:c1@w1", "lift:0=2"], ["lift:0=3", "play:c1", "end"]];
   lesson.steps().forEach((step, i) => {
     let state = lesson.run(step.state);
     for (const key of right[i]!) {

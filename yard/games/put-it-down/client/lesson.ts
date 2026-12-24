@@ -34,7 +34,8 @@ const steps = (): readonly Told[] => [
     over: "What you are here for",
     state: landing([{ id: "sitter", place: 5, want: 8 }]),
     points: '[data-end="1"]', pull: "down", hides: "[data-scale], [data-breath]",
-    moves: /^lift:1=[1-7]$/,
+    // Either end: a pull that shows him going home and then does nothing is a trap (12-24).
+    moves: /^lift:[01]=[1-7]$/,
     given: gone,
     asks: "He wants the piano put down, and his number says how much. Pull the blue end down until he can't hold on.",
     then: [],
