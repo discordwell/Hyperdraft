@@ -27,8 +27,8 @@ function through(points: readonly Two[], x: number): number {
 // ---- its hair -----------------------------------------------------------------------------------------------------------
 
 /** From the floor up: how far its hair is to either side, and how far to the front. */
-const WIDE: readonly Two[] = [[0, 20.4], [1.2, 19], [4, 17.2], [10, 15.4], [20, 13.8], [35, 12.6], [50, 11.9], [66, 11.3], [78, 10.8], [86, 9.9], [92, 8.2], [96, 5.6], [98.4, 2.4], [99.4, .4]];
-const DEEP: readonly Two[] = [[0, 19], [1.2, 17], [4, 14.4], [10, 12.2], [20, 10.6], [35, 9.8], [50, 9], [60, 8], [68, 5], [76, 3.4], [90, 2.6], [96, 1.8], [99.4, .4]];
+const WIDE: readonly Two[] = [[0, 20.4], [1.2, 19.6], [4, 18], [9, 16], [18, 14.2], [35, 12.6], [50, 11.9], [66, 11.3], [78, 10.8], [86, 9.9], [92, 8.2], [96, 5.6], [98.4, 2.4], [99.4, .4]];
+const DEEP: readonly Two[] = [[0, 19], [1.2, 18], [4, 16], [10, 12.6], [20, 10.6], [35, 9.8], [50, 9], [60, 8], [68, 5], [76, 3.4], [90, 2.6], [96, 1.8], [99.4, .4]];
 /** Pieces of a strand, how many of those lie on the floor, how many strands there are, and in how many locks. */
 const PIECES = 28, FLOOR = 9, MANY = 2700, LOCKS = 150;
 
@@ -48,13 +48,13 @@ function hair(): Hair {
     const lock = locks[floor(rnd() * LOCKS)]!, alone = rnd() < .11, a = lock.turn + (rnd() - .5) * 2 * PI / LOCKS * (alone ? 9 : 2.6), layer = lock.in_ * (1 - .1 * rnd()), b = rnd(), c = rnd(), top = 99 - 1.6 * rnd() ** 2;
     // Some of them lie over the edges of its skull; and those before its chest come down from behind it.
     const front = cos(a) > .1 && abs(sin(a)) > .5 && abs(sin(a)) < .97 && rnd() < .55, side = Math.sign(sin(a));
-    const lands = through(WIDE, 3) * layer * (.82 + .1 * c), runs = 3 + 9 * c, drifts = (lock.bends - .75) * 1.5 + (alone ? 1.2 : .35) * (b - .5), ground = PIECES - FLOOR;
+    const runs = 3 + 8 * c, drifts = clamp((lock.bends - .75) * 1.3 + (alone ? 1.4 : .4) * (b - .5), -.9, .9), ground = PIECES - FLOOR;
     for (let i = 0; i < points; i++) {
       let x = 0, y = 0, z = 0;
       if (i <= ground) {
         // Closer together at the crown, where it turns over.
         const t = i / ground, u = t * (.42 + .58 * t);
-        y = mix(top, 3.6 + b, u);
+        y = mix(top, 4.4 + b, u);
         const low = smooth(60, 8, y), g = alone ? .1 : lock.gathers * smooth(96, 40, y), turn = mix(a, lock.turn, g * .9), wave = (alone ? .5 : .3) * lock.bends * sin(y * .09 + lock.sways) * smooth(96, 70, y) + (alone ? .5 : .12) * sin(y * .21 + b * 9);
         x = sin(turn) * through(WIDE, y) * layer + wave + (1 - g) * (b - .5) * 1.3 * low; z = cos(turn) * through(DEEP, y) * layer + .5 * wave;
         if (front && y > 60) {
@@ -63,10 +63,13 @@ function hair(): Hair {
           x = mix(x, side * edge, k); z = mix(z, mix(6.4, 3.2, smooth(84, 98, y)) + .8 * b, k);
         }
       } else {
-        // It runs out over the floor in loops. The floor is seen a little from above, as the painting has it: what lies nearer lies lower.
-        const t = (i - ground) / FLOOR, far = lands + runs * sin(t * PI * .62) * (1 - .3 * t), turn = mix(a, lock.turn, .5) + drifts * t * t * 1.3 + .12 * sin(t * 7 + b * 6) * t, k = smooth(0, .3, t), last = (i - 1 - ground) < 0 ? 0 : p[(i - 1) * 3 + 1]!;
-        x = clamp(sin(turn) * min(20.6, far), -20.6, 20.6); z = cos(turn) * far;
-        y = mix(last, .35 + 2.6 * (1 - cos(turn) * far / 22) + .5 * b, k);
+        // It runs out over the floor like a train. The floor is seen a little from above, as the painting has it: what lies nearer lies lower.
+        const t = (i - ground) / FLOOR, o = ground * 3, turn = mix(a, lock.turn, .5), side_ = sin(turn) + drifts;
+        x = p[o]! + side_ * runs * t ** 1.4 + .5 * sin(t * 6 + b * 9) * t;
+        // No further than what the row has room for, and there it turns.
+        const out = abs(x) - 15 - 2 * c; if (out > 0) x -= Math.sign(x) * (out - (3.6 - 2 * c + 1.8 * b) * (1 - exp(-out / 3)));
+        y = mix(p[o + 1]!, .25 + 1.5 * b + 1.9 * (1 - cos(turn)), 1 - (1 - min(1, t * 1.5)) ** 2.2);
+        z = p[o + 2]! + cos(turn) * runs * .7 * t;
       }
       p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z;
     }
@@ -91,7 +94,7 @@ function hair(): Hair {
   shape.setAttribute('position', new THREE.BufferAttribute(at, 3)); shape.setAttribute('way', new THREE.BufferAttribute(way, 3)); shape.setAttribute('normal', new THREE.BufferAttribute(faces, 3)); shape.setAttribute('own', new THREE.BufferAttribute(own, 3));
   // What is behind them all, so that no light comes through.
   const inside = new THREE.BufferGeometry(), round = 28, rows = 26, skin: number[] = [], faces2: number[] = [];
-  for (let j = 0; j <= rows; j++) for (let k = 0; k < round; k++) { const y = 98.6 * (1 - (j / rows) ** .9), a = k / round * 2 * PI; skin.push(sin(a) * through(WIDE, max(4, y)) * .86, y, cos(a) * through(DEEP, y) * .72 - .6); }
+  for (let j = 0; j <= rows; j++) for (let k = 0; k < round; k++) { const y = 1.4 + 97.2 * (1 - (j / rows) ** .9), a = k / round * 2 * PI; skin.push(sin(a) * through(WIDE, max(4, y)) * .86, y, cos(a) * through(DEEP, y) * .72 - .6); }
   for (let j = 0; j < rows; j++) for (let k = 0; k < round; k++) { const a = j * round + k, b = j * round + (k + 1) % round; faces2.push(a, a + round, b, b, a + round, b + round); }
   inside.setIndex(faces2);
   inside.setAttribute('position', new THREE.Float32BufferAttribute(skin, 3));
@@ -154,11 +157,11 @@ float drift(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f)
 void main() {
 	// The flash is over the lens: it runs in long hard streaks down each lock, broken where that bends, and stands in every drop.
 	float round_ = 1. - vOwn.x * vOwn.x, h = dot(vRuns, normalize(vec3(-.05, .22, 1.9)));
-	float runs = pow(max(0., 1. - h * h), 46.), faces = mix(pow(clamp(vFaces.z, 0., 1.), 5.), .55, smoothstep(5., 3., vHigh));
+	float runs = pow(max(0., 1. - h * h), 46.), faces = mix(pow(clamp(vFaces.z, 0., 1.), 5.), .55, smoothstep(6., 3.4, vHigh));
 	float broken = drift(vec2(vOwn.z * 60., vHigh * .055 + vOwn.z * 9.)), fine = drift(vec2(vOwn.y * 90., vHigh * .5));
 	float streak = runs * faces * smoothstep(.56, .95, broken) * (.3 + 1.1 * fine);
 	float drop = step(.95, lot(vec2(floor(vHigh * 1.3 + vOwn.y * 40.), floor(vOwn.y * 700.)))) * smoothstep(.2, .05, abs(fract(vHigh * 1.3 + vOwn.y * 40.) - .5)) * smoothstep(.9, .2, abs(vOwn.x));
-	vec3 lit_ = vRest * (.55 + .6 * vOwn.y) + vec3(.92, .96, 1.) * (streak * 1.5 + drop * .8 + runs * faces * .035) * (.25 + .75 * round_);
+	vec3 lit_ = vRest * vec3(.72, .86, 1.) * (.55 + .6 * vOwn.y) + vec3(.92, .96, 1.) * (streak * 1.5 + drop * .8 + runs * faces * .035) * (.25 + .75 * round_);
 	vec4 diffuseColor = vec4(vec3(1.), vThin);
 	vec3 outgoingLight = mix(lit_ * light * light, vec3(1.3, 1.26, 1.15), flinch * .8);
 	#include <opaque_fragment>
@@ -315,7 +318,8 @@ const behind: Build = (kit: Kit) => {
     // Its hands: on his shoulders as it stands right behind him, and up out of its hair for its blow.
     const by = kit.stands('lays_by', time), lies = max(kit.stands('lays', time), by), there = up > 0 || lies > 0;
     for (const one of parts) one.visible = there;
-    if (!there && time > 0) return;
+    // Put away inside its hair, where nobody who measures it finds them.
+    if (!there) { if (time === 0) for (const k of [0, 1]) { flesh.lay(arms[k]!, nowhere); hand(k, [0, 50, 0], F.set(0, 1, 0), P.set(0, 0, 1), [0, 0, 0], .1, .001); } return; }
     for (const [k, side] of sides.entries()) {
       if (up > 0) {
         const u = smooth(0, 1, up), elbow: readonly [number, number, number] = [side * mix(9, 24, u), mix(40, 70, u), mix(6, 12, u)], wrist = [side * mix(9, 29, u), mix(50, 99, u), mix(8, 20, u)] as const;

@@ -231,6 +231,7 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   scp_3199: "plucked",
   scp_682: "hulk",
   scp_2006: "sheeted",
+  scp_1048: "stitched", bear: "sewn",
   rat_swarm: "heap",
   scp_173: "stone", scp_1471: "stone", tapper: "stone",
   // The machines, whose own parts do it (2026-12-24; big/scp_079.ts, scp_914.ts).
@@ -242,6 +243,5 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   scp_3125: "small", spider: "small", gate_two: "small",
 };
 /** How a body stands `ms` after a blow landed on it, or null once it has it out of its body. */
-  scp_1048: "stitched", bear: "sewn",
 export const flinchOf = (body: BodyKind, ms: number, hard: number): FoePose | null => (ms >= FLINCH ? null : BODIES[body].flinch(ms, farOf(hard)));
 export const bodyKind = (figure: string): BodyKind => HAS[figure.replace(/^a\d_/, "")] ?? "stands";

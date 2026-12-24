@@ -616,7 +616,7 @@ export function OutAtTheGate(props: { readonly things: readonly Signed[]; readon
 }
 
 /** The thread on its needle (skin/big/scp_1048.ts). */
-const THREAD = "#E63353";
+const THREAD = "#C92B33", TWIST = "#7E141C";
 
 /** SCP-1048 is sewn to each of its loose bears (mechanics/cage/foes/scp_1048.ts), in the cage or out of it (2026-12-23): the thread each lets it out by. */
 export function Threads(props: { readonly things: readonly Signed[]; readonly stage: Rect; readonly u: number }) {
@@ -624,9 +624,10 @@ export function Threads(props: { readonly things: readonly Signed[]; readonly st
   const it = things.find((t) => t.x.worn !== true && t.x.foe?.ask === "scp_1048");
   const bears = things.filter((t) => !t.x.inCage && t.x.foe?.ask === "bear");
   if (it === undefined || bears.length === 0) return null;
-  const from = { x: it.box.x + it.box.w * 0.6, y: it.box.y + it.box.h * 0.5 };
+  // From the eye of its needle to the back of each of them, where theirs comes out.
+  const from = { x: it.box.x + it.box.w / 2 - 0.2 * it.box.h, y: it.box.y + it.box.h * 0.77 };
   const runs = bears.map((t) => {
-    const to = { x: t.box.x + t.box.w * 0.4, y: t.box.y + t.box.h * 0.6 };
+    const to = { x: t.box.x + t.box.w / 2 + 0.1 * t.box.h, y: t.box.y + t.box.h * 0.47 };
     return { uid: t.x.uid, to, d: `M${from.x} ${from.y}Q${(from.x + to.x) / 2} ${Math.max(from.y, to.y) + 34 * u} ${to.x} ${to.y}` };
   });
   return (
@@ -634,8 +635,9 @@ export function Threads(props: { readonly things: readonly Signed[]; readonly st
       <g fill="none" strokeLinecap="round">
         {runs.map((r) => (
           <g key={r.uid}>
-            <path d={r.d} stroke={INK} strokeWidth={6 * u} />
-            <path d={r.d} stroke={THREAD} strokeWidth={3 * u} strokeDasharray={`${11 * u} ${5 * u}`} />
+            <path d={r.d} stroke={INK} strokeWidth={5 * u} />
+            <path d={r.d} stroke={THREAD} strokeWidth={2.8 * u} />
+            <path d={r.d} stroke={TWIST} strokeWidth={2.8 * u} strokeLinecap="butt" strokeDasharray={`${1.6 * u} ${4.4 * u}`} />
             <path d={`M${r.to.x - 8 * u} ${r.to.y - 8 * u}L${r.to.x + 8 * u} ${r.to.y + 8 * u}M${r.to.x + 8 * u} ${r.to.y - 8 * u}L${r.to.x - 8 * u} ${r.to.y + 8 * u}`} stroke={INK} strokeWidth={7 * u} />
             <path d={`M${r.to.x - 8 * u} ${r.to.y - 8 * u}L${r.to.x + 8 * u} ${r.to.y + 8 * u}M${r.to.x + 8 * u} ${r.to.y - 8 * u}L${r.to.x - 8 * u} ${r.to.y + 8 * u}`} stroke={THREAD} strokeWidth={3.4 * u} />
           </g>

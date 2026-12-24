@@ -94,7 +94,7 @@ function headOf(): NonNullable<typeof skulls> {
   for (let j = 0; j <= rows; j++) for (let i = 0; i <= round; i++) {
     const y = mix(79.4, 99.8, j / rows), a = i / round * 2 * PI - PI / 2, w = run(HEAD_WIDE, y), x = cos(a) * w, front = sin(a), z = front > 0 ? front * run(HEAD_AHEAD, y) + face(x, y) * min(1, front * 2.4) : front * w * .82, lump = .3 * (spots(x * .9 + 3, y * .8) - .5);
     at.push(x * (1 + lump * .06), y, z + lump);
-    const grime = 1.3 * bump(hypot((abs(x) - EYES.x) / 2.5, (y - EYES.y - .5) / 2), 1) * (front > 0 ? 1 : 0) + .6 * bump(x, .4) * (y > 86.6 && front > 0 ? 1 : 0) + .25 * smooth(84, 80, y);
+    const grime = 1.05 * bump(hypot((abs(x) - EYES.x) / 1.95, (y - EYES.y - .4) / 1.75), 1) * (front > 0 ? 1 : 0) + .7 * bump((y - 88.5) / .75, 1) * smooth(1.2, 2.4, abs(x)) * smooth(7, 5.6, abs(x)) * (front > 0 ? 1 : 0) + .6 * bump(x, .4) * (y > 86.6 && front > 0 ? 1 : 0) + .25 * smooth(84, 80, y);
     tints.push(...blend(blend(blend(TAN, BARE, spots(x, y)), DUST, .3 * smooth(92, 99, y)), HOLLOW, clamp(grime))); weft.push(x + (front < 0 ? 40 : 0), y, CLOTH.plush);
   }
   for (let j = 0; j < rows; j++) for (let i = 0; i < round; i++) { const a = j * (round + 1) + i, b = a + 1, c = a + round + 1, d = c + 1; index.push(a, c, b, b, c, d); }
@@ -133,7 +133,7 @@ const sews: Build = (kit) => {
   const all = joint(body), cloth = woven(), fur = new Shag();
   const line = (from: Three, way: THREE.Vector3, at: readonly (readonly [along: number, thick: number])[]): Bead[] => at.map(([l, r]): Bead => [from[0] + way.x * l, from[1] + way.y * l, from[2] + way.z * l, r, r * .96]);
   const ARM = [[-1, 3.4], [5, 4.3], [14, 4.2], [24, 3.8], [30, 3.7], [35, 4.3], [39, 3.6]] as const, LEG = [[-2, 5], [6, 5.3], [18, 4.5], [29, 4.1], [38.4, 5.4]] as const;
-  const stood = (k: number): Bead[] => line([(k * 2 - 1) * SHOULDER.x, SHOULDER.y, 0], A.set(...ARMS.hang[k as 0 | 1]).normalize(), ARM);
+  const stood = (k: number): Bead[] => { const [x, y, z] = ARMS.hang[k as 0 | 1]; return line([(k * 2 - 1) * SHOULDER.x, SHOULDER.y, 0], A.set(x, y, z).normalize(), ARM); };
   const legWay = (k: number): THREE.Vector3 => B.set((k * 2 - 1) * (k === 0 ? .14 : .13), -1, .03).normalize();
   const stands = (k: number): Bead[] => line([(k * 2 - 1) * HIP.x, HIP.y, 0], legWay(k), LEG);
   /** Where the stuff is worn through, straw looks out. */
@@ -181,7 +181,7 @@ const sews: Build = (kit) => {
   head.shape(leather, new THREE.SphereGeometry(1, 20, 14).scale(2, 1.25, 1.1), 0, 85.1, nose - .1);
   for (const side of sides) head.shape(coat(0x040302, 0, 0, -1), new THREE.SphereGeometry(1, 10, 8).scale(.46, .34, .3), side * .85, 84.8, nose + .86);
   head.cord(leather, .17, [0, 84, nose + .5], [0, 82.8, 6.2 + face(0, 82.8)], [0, 81.7, 6 + face(0, 81.7)]);
-  head.cord(leather, .17, [-3, 81.9, 5.7 + face(3, 81.9)], [-1.4, 81.5, 6 + face(1.4, 81.5)], [0, 81.6, 6.1 + face(0, 81.6)], [1.4, 81.5, 6 + face(1.4, 81.5)], [3, 81.9, 5.7 + face(3, 81.9)]);
+  head.cord(leather, .17, [-2.8, 80.9, 5.7 + face(2.8, 80.9)], [-1.4, 81.4, 6 + face(1.4, 81.4)], [0, 81.7, 6.1 + face(0, 81.7)], [1.4, 81.4, 6 + face(1.4, 81.4)], [2.8, 80.9, 5.7 + face(2.8, 80.9)]);
   for (let k = 0; k < 8; k++) { const y = 99 - k * 1.44, z = run(HEAD_AHEAD, y) + max(0, face(0, y)), slope = clamp((y - 95) / 5); stitch(head, [.06 * sin(k * 3), y, z], [1, .05 * sin(k * 5), 0], [0, slope, sqrt(1 - slope * slope)], 1.9, .24); }
 
   // What it is patched with, its edges sewn down with the same red thread, and one of them frayed.
@@ -231,8 +231,8 @@ const sews: Build = (kit) => {
     // Every now and then it turns, all of it at once, looks at somebody, and turns back.
     const lap = (time * .12) % 1, looks = time === 0 ? 0 : (smooth(.3, .345, lap) - smooth(.55, .595, lap)) * .34 - (smooth(.72, .76, lap) - smooth(.9, .94, lap)) * .16, quiet = (1 - blow) * (1 - flees) * (1 - hit) * (1 - sleeps) * (1 - down);
     const steps = time * 19, waddles = flees * sin(steps), beat = sin(time * 1.5) * quiet;
-    all.rotation.set(-.05 * hit + .06 * at.hugs + 1.02 * 0, looks * quiet + .2 * waddles, .012 * beat + .1 * waddles);
-    const sits = sleeps, sunk = sits * 36.5;
+    all.rotation.set(-.05 * hit + .06 * at.hugs, looks * quiet + .2 * waddles, .012 * beat + .1 * waddles);
+    const sits = sleeps, sunk = sits * 35.5;
     all.position.set(0, -sunk, 0);
     fur.lay(trunk, TRUNK);
     let n = 0;
@@ -241,7 +241,7 @@ const sews: Build = (kit) => {
       A.set(0, 0, 0);
       for (const h of Object.keys(ARMS) as Held[]) { const [x, y, z] = ARMS[h][k]; A.x += x * at[h]; A.y += y * at[h]; A.z += z * at[h]; }
       const jab = shoves > 0 ? .2 * max(0, sin(time * 7.3)) * shoves : 0;
-      A.x += side * .02 * beat; A.z += .24 * waddles * side + jab + .3 * (k === 0 ? at.waves * 0 : 0);
+      A.x += side * .02 * beat; A.z += .24 * waddles * side + jab;
       A.normalize();
       const from: Three = [side * SHOULDER.x, SHOULDER.y, 0], arm = line(from, A, ARM);
       // Its front goes round with it, so that its paw is held the same way on it.
@@ -256,7 +256,7 @@ const sews: Build = (kit) => {
         needle.position.set(x, y, z); needle.quaternion.copy(Q);
       } else fur.lay(thumbs[n++]!, [palm(32.4, -3, 1, 1.7), palm(35, -5, 2, 1.6), palm(37.4, -5, 2.4, 1.3)], [C.x, C.y, C.z]);
       // A leg turns at the hip and nowhere else, and its foot with it.
-      const swing = .5 * waddles * side + sits * 1.42, way = legWay(k), c = cos(swing), s = sin(swing), spread = sits * side * .34;
+      const swing = .5 * waddles * side + sits * 1.5, way = legWay(k), c = cos(swing), s = sin(swing), spread = sits * side * .34;
       const y = way.y * c - way.z * s, z = way.y * -s + way.z * c;
       A.set(way.x + spread, y, max(-1, z)).normalize();
       const leg = line([side * HIP.x, HIP.y, 0], A, LEG);
@@ -271,8 +271,8 @@ const sews: Build = (kit) => {
     A.set(-4.6, -13.4, 1.4).applyMatrix4(needle.matrix);
     const floorAt = .4 + sunk, drift = .8 * sin(time * 1.1), falls = (u: number): number => floorAt + max(0, A.y - floorAt) * u, runs = max(6, A.x + 37);
     fur.lay(string, ([[0, 1], [.2, .56], [.36, .27], [.5, .09], [.7, 0], [1, 0]] as const).map(([u, y], i): Bead => [A.x - runs * u + (i > 0 && i < 4 ? drift * u * 2 : 0), falls(y), A.z + 3 * u + .8 * sin(i * 2), .32, .32]));
-    head.position.y = -.3 * hit;
-    head.rotation.set(.02 + .5 * sits * 0, 0, 0);
+    // It looks at you from under its brow.
+    head.position.set(0, 79.6 - 79.6 * cos(.1) - .3 * hit, -79.6 * sin(.1)); head.rotation.set(.1, 0, 0);
     head.updateMatrix();
     fur.moves(crown, head.matrix);
     for (const { ear, column } of ears) { ear.updateMatrix(); fur.moves(column, M.multiplyMatrices(head.matrix, ear.matrix)); }

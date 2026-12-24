@@ -199,7 +199,9 @@ const ghost: Build = (kit) => {
 
   // ---- the sheet
   const { folds, pins, holds: held, kept } = sheetOf(beads, HEAD_UP), { drape } = folds, cloth = joint(up), linenOf = linen(), sheetMesh = new THREE.Mesh(folds.geometry, linenOf.material);
-  sheetMesh.frustumCulled = false;
+  sheetMesh.frustumCulled = false; sheetMesh.name = 'sheet';
+  // How large one of its units is drawn, asked as it is drawn: a picture that is drawn once has it from no frame before.
+  sheetMesh.onBeforeRender = () => { const e = sheetMesh.matrixWorld.elements; linenOf.unit.value = hypot(e[0]!, e[1]!, e[2]!); };
   cloth.add(sheetMesh);
   /** What it lies on and what holds it, as the body is held now; `off`: how far it is off its head, over its back. */
   const under_ = (off: number): void => { head.updateMatrix(); held.by(beads, head.matrix, off); };
@@ -311,7 +313,6 @@ const ghost: Build = (kit) => {
     now.setFromMatrixPosition(up.matrixWorld);
     shift.set(0, 0, 0);
     const e = up.matrixWorld.elements, size = hypot(e[0]!, e[1]!, e[2]!) || 1;
-    linenOf.unit.value = size;
     if (been && time > 0) { shift.subVectors(now, was); turnBack.extractRotation(up.matrixWorld).transpose(); shift.applyMatrix4(turnBack).divideScalar(size); if (shift.length() > 24) shift.set(0, 0, 0); }
     was.copy(now); been = true;
 
@@ -341,7 +342,7 @@ const ghost: Build = (kit) => {
     if (time === 0 || Number.isNaN(dt)) {
       // Held still it lies as it was laid, or as it falls from there on what is under it now.
       drape.puts(kept);
-      if (at.boo < 1) { under_(off); if (off > .5) drape.goesTo(cape(flat, beads.trunk[4]!, 1), 1); for (let k = 0; k < 70; k++) drape.steps(1 / 45, 6, 230, k < 50 ? .93 : .8, pins, held.at, held.solids, .3, NO_WIND, 0); }
+      if (at.boo < 1) { under_(off); if (off > .5) drape.goesTo(cape(flat, beads.trunk[4]!, 1), 1); else drape.goesTo((i) => [kept[i * 3]! + row[HEADS]! - HEAD[0], kept[i * 3 + 1]! + row[HEADS + 1]! - HEAD[1], kept[i * 3 + 2]! + 22 * (at.sits + at.nods) * smooth(6, 20, flat[i * 2 + 1]!)], 1); for (let k = 0; k < 70; k++) drape.steps(1 / 45, 6, 230, k < 50 ? .93 : .8, pins, held.at, held.solids, .3, NO_WIND, 0); }
       laid = '';
     } else if (dt > 0) {
       under_(off);
@@ -434,6 +435,7 @@ function face(kit: Kit, head: Piece, under: Piece) {
   const flesh = coat(0x3f2925, .1, .01, -.7);
   const pair = sides.map((side) => {
     const eye = joint(eyes, side * EYE[0], EYE[1], EYE[2] + .5), ball = joint(eye), lidUp = joint(eye), lidLow = joint(eye), r = 1.42;
+    ball.name = 'eye';
     const g = new THREE.SphereGeometry(r, 28, 24).rotateX(PI / 2), p = g.getAttribute('position'), c = new Float32Array(p.count * 3), white = lit(0xb9b0a4), vein = lit(0x8c4a42), iris = lit(0x92a3a2), ring = lit(0x2c3a3e);
     for (let i = 0; i < p.count; i++) {
       const far = Math.acos(clamp(p.getZ(i) / r, -1, 1)), a = Math.atan2(p.getY(i), p.getX(i)), ray = .5 + .5 * sin(a * 23) * sin(a * 9 + 1);

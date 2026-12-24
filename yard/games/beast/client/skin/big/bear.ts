@@ -17,7 +17,7 @@ const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 type Three = readonly [x: number, y: number, z: number];
 type Rgb = readonly [number, number, number];
 
-const NAVY = lit(0x1f2738), DARK = lit(0x07090e), WORN = lit(0x4b566c), ORANGE = lit(0xb5501d), PALE = lit(0xd07a40), SACK = lit(0x9d8a64), SOIL = lit(0x54432a), GOLD = lit(0xa07a35), RED = lit(0x9c1f22);
+const NAVY = lit(0x2b3752), DARK = lit(0x0b0e16), WORN = lit(0x667695), ORANGE = lit(0xb5501d), PALE = lit(0xd07a40), SACK = lit(0x9d8a64), SOIL = lit(0x54432a), GOLD = lit(0xa07a35), RED = lit(0x9c1f22);
 const spots = (x: number, y: number): number => .5 + .25 * sin(x * 1.3 + 2.1 * sin(y * .7)) + .25 * sin(y * 1.1 + 2.4 * sin(x * .9 + 1));
 /** Uniform cloth: pale where it is rubbed, along its folds. */
 const uniform = (s: number, r: number, folds: number): Rgb => blend(blend(NAVY, WORN, .62 * smooth(.6, .98, folds) + .3 * smooth(.6, .9, spots(s * 23, r * 19))), DARK, .85 * smooth(.42, .06, folds) + .25 * spots(s * 9, r * 7));
@@ -95,7 +95,7 @@ const patchwork: Build = (kit) => {
   const all = joint(body), flesh = new Shag();
   const bodyOf = (so: Stand): Bead[] => so.body.map(([x, y, z], i): Bead => [x, y, z, BODY[i]![0], BODY[i]![1]]), armOf = (line: readonly Three[]): Bead[] => line.map(([x, y, z], i): Bead => [x, y, z, ARM[i]!, ARM[i]!]);
   // Its body is one sleeve, its cuff the hem: a gold stripe round that, and over the crown of it a piece of prison orange.
-  const isOrange = (s: number, r: number): boolean => { const u = (r + .5) % 1 - .5; return s > .7 + .1 * sin(u * 14 + 1) && u > -.2 && u < .235 + .025 * sin(s * 40); };
+  const isOrange = (s: number, r: number): boolean => { const u = (r + .5) % 1 - .5; return s > .72 - .25 * max(0, u - .02) && u > -.2 && u < .24; };
   const nap = (long: number): Grows => ({ long: (s, r) => long * (.5 + spots(s * 17, r * 13)), tint: (s, r) => (isOrange(s, r) ? PALE : WORN), dense: .5, tuft: 1.4, gathers: .2, comb: .3, wide: .1 });
   const seam = (r: number): number => abs((r - .42 + 1.5) % 1 - .5);
   const trunk = flesh.limb(54, 40, bodyOf(LEANS), (s, r) => {

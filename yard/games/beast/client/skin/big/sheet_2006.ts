@@ -183,12 +183,14 @@ export function sheetOf(body: Held, head: THREE.Matrix4): { readonly folds: Fold
   return { folds, pins, holds: new Holds(pins, drape.flat), kept };
 }
 /** How fine its points are kept, in its units, and how: each as its way from the one before it in its row, a byte for each of its three. */
-const GRAIN = .045;
+const GRAIN = .055;
 export function packed(points: ArrayLike<number>): string {
   let out = '';
   for (let j = 0; j < SHEET.along; j++) { const at = [0, 0, 0]; for (let i = 0; i < SHEET.across; i++) for (let k = 0; k < 3; k++) { const o = (j * SHEET.across + i) * 3 + k; if (i === 0) { const v = Math.round(points[o]! / GRAIN) + 32768; out += String.fromCharCode(v >> 8, v & 255); at[k] = v - 32768; } else { const d = max(-128, min(127, Math.round(points[o]! / GRAIN) - at[k]!)); at[k]! += d; out += String.fromCharCode(d + 128); } } }
   return btoa(out);
 }
+/** How the sheet lies, as it is kept: every fine point of it. */
+export const kept = (): Float64Array => unpacked(LIES);
 function unpacked(kept: string): Float64Array {
   const from = atob(kept), points = new Float64Array(SHEET.across * SHEET.along * 3), at = [0, 0, 0];
   let n = 0;
