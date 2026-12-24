@@ -559,10 +559,11 @@ function ofHerHit(cue: EventCue): boolean {
   const was = list.slice(0, i).findLast((x) => !isBlock(x) && ((x.e === "hit" && x.target.unit === "player" && x.amount > x.absorbed) || (x.e === "hp" && x.unit.unit === "player")));
   return was !== undefined && !isBlock(was) && was.e === "hit";
 }
-/** Whether what came just before this event is the bell of a clock that strikes at her. */
-function struckBefore(cue: EventCue): boolean {
+/** Whose thing came over to her just before this event, to cost her as it is there: the bell of a clock that strikes at her, or Lord Alabaster's cart of sand. */
+function struckBy(cue: EventCue): FigureId | null {
   const { list, i } = placeOf(cue), last = list[i - 1];
-  return last !== undefined && !isBlock(last) && isMech(last, LINE, LINE_EV.spotMoved) && (last.about?.own as SpotMoved | undefined)?.thing === "bell";
+  if (last === undefined || isBlock(last) || !isMech(last, LINE, LINE_EV.spotMoved) || last.about?.foe === undefined) return null;
+  return ["bell", "cart"].includes((last.about.own as SpotMoved | undefined)?.thing ?? "") ? FIG.foe(last.about.foe as number) : null;
 }
 /** Whether foe `uid` was defeated earlier among the events beside this one. */
 function fellBefore(uid: number, cue: EventCue): boolean {
@@ -1266,10 +1267,11 @@ function ownBeats(cue: EventCue, at: At): readonly Beat[] {
       if (thrownBefore(cue)) return [{ beat: "hold", ms: 0 }];
       if (e.unit.unit === "player" && e.delta < 0) {
         const last = e.after <= 0 && at.obs?.run.hp === 0;
-        // The clock's strike is a blow to her: the number at her body and her bar on the frame it is with her, not as the hammer goes up.
-        if (struckBefore(cue)) {
-          const strikes = { ...hurts(-e.delta), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null } as const, clock = foesIn(at.before).find((x) => x.enemy === "town_clock");
-          return last ? [lastOfHer(strikes, clock && FIG.foe(clock.uid as number)), ...goesDownForGood(at)] : [strikes];
+        // The clock's strike is a blow to her, and so is his sand: the number at her body and her bar on the frame it is with her, not as the hammer goes up.
+        const striker = struckBy(cue);
+        if (striker !== null) {
+          const strikes = { ...hurts(-e.delta), beat: "hit", who: HERO, amount: -e.delta, blocked: false, by: null } as const;
+          return last ? [lastOfHer(strikes, striker), ...goesDownForGood(at)] : [strikes];
         }
         // Her last health spent, with no blow to it.
         if (last && !ofHerHit(cue)) return goesDownForGood(at);
