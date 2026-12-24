@@ -5,6 +5,7 @@ import { causeOf } from '../../Log';
 import { aboutOf } from '../../module';
 import type { Move, Page, Step } from '../../types';
 import clankers from './index';
+import { runsHeard } from './sound';
 import type { Card, Clankers } from './types';
 
 const DRONE = 'Drone: a part that can stand alone for 1 more, and climb on and off a robot once a turn.';
@@ -79,4 +80,15 @@ it('waits for the last page until the workshop lies, also where the loser has no
   const ends = (robots: string[]) => clankers.ends!([{ n: 0, board: { you: { workshop: 0, robots }, foe: { workshop: 9, robots: ['x'] } } }] as unknown as Step<Clankers>[]);
   expect(ends([])).toBe(1200);
   expect(ends(['a', 'b', 'c'])).toBeGreaterThan(ends(['a']));
+});
+
+// 187 to 275 times a match, and louder than the lift and the drop (the critic, 2026-12-24).
+it('the crane under one’s own hand is heard seldom, and from the third match on hardly at all', () => {
+  const [new_, knows] = [runsHeard(0, false), runsHeard(2, false)];
+  expect(new_.gain).toBeLessThan(0);
+  expect(knows.gain).toBeLessThanOrEqual(new_.gain - 6);
+  expect(knows.quick).toBeGreaterThan(3 * new_.quick);
+  expect(runsHeard(1, false)).toEqual(new_);
+  // What the other one does is still heard: one has to look up for it.
+  expect(runsHeard(0, true).quick).toBeLessThan(new_.quick);
 });
