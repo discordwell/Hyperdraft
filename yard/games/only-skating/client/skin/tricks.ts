@@ -19,6 +19,8 @@ export type Trick = {
   readonly grind: Grind | null;
   /** How high she goes, in her own heights. */
   readonly air: number;
+  /** How much deeper her knees are bent in the air than they are drawn, in the same (`under`). */
+  readonly bent?: number;
   readonly act: 'trick' | 'plant' | 'brace' | 'look' | 'nod' | 'slide' | 'raise' | 'bail' | 'slam' | 'over' | 'falls' | 'push' | 'guard' | Five;
   /** Done as one of a landing's line: only the heart of it, on the spot. */
   readonly inLine?: boolean;
@@ -229,12 +231,14 @@ const REST: Omit<Stance, 'ride'> = { at: [0, 0], turn: 0, tip: 0, shove: 0, loos
 /** Rolling, with nothing under way. */
 export const ROLL: Stance = { ...REST, ride: forms.roll };
 
-/** From her wheels to the top of her head at the top of a trick, in her heights: with her knees up over a board that turns under her, and on it. */
-const HEAD = { over: 1.28, on: 1.1 } as const;
+/** From her place to the top of her hair at the top of a trick, in her heights: with her knees up over a board that turns under her, and on it (measured on a phone's page). */
+const HEAD = { over: 1.39, on: 1.19 } as const;
+/** The least she goes up all the same, and how much deeper her knees are bent at the most, for the rest of it. */
+const LEAST = .1, DEEPER = .09;
 /** A trick as high as there is `room` for it over her place, in her heights, so that her head stays in the picture: on a phone some places have hardly half of her over her. (The owner's watcher, 2026-12-23: for 300 ms of an Ollie Flip it did not.) */
 export function under(t: Trick, room: number): Trick {
-  const air = Math.max(.12, room-(t.flips !== 0 || t.shove !== 0 ? HEAD.over : HEAD.on));
-  return t.act !== 'trick' || t.grind !== null || t.air <= air ? t : { ...t, air };
+  const left = room-(t.flips !== 0 || t.shove !== 0 ? HEAD.over : HEAD.on), air = Math.max(LEAST, left);
+  return t.act !== 'trick' || t.grind !== null || t.air <= left ? t : { ...t, air: Math.min(t.air, air), bent: Math.min(DEEPER, Math.max(0, Math.min(t.air, air)-left)) };
 }
 
 /** The stance of a trick at `at` of its length, 0 to 1: the trick, then the way back to her place. */
@@ -280,6 +284,7 @@ function inTheAir(t: Trick, u: number): Stance {
   const about = Math.round(2*t.shove) % 2 === 0 ? 1 : -1, over = Math.round(2*t.flips) % 2 === 0 ? 1 : -1, near = ([x, y, z]: Pt): Pt => [about*x, over*y, about*over*z];
   if (hold) { ride[4] = mix(ride[4], hold.pitch, on); ride[5] = mix(ride[5], about*hold.roll, on); }
   if (hold?.over) { const [hips, bank, free] = hold.over, its = hold.hand === 'left' ? 7 : 6; ride[0] = blend(ride[0], hips, on); ride[1] = mix(ride[1], bank, on); ride[its] = blend(ride[its], free, on); }
+  if (t.bent) ride[0][1] -= t.bent*TALL*held(w, .02, .2, .8, .98);
   // One that comes down on its back is kicked over in a short hop, and she rolls out on its wheels.
   const upset = over < 0, kicked = upset ? (round(t.flips)-t.flips)*past(u, .86, .98) : 0, hops = upset ? hang((u-.84)/.16) : 0;
   if (flipped) { ride[5] += full*(t.flips*f+kicked); ride[3][1] -= 5*held(w, .1, .3, .6, .84); }
