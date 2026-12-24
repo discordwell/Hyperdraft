@@ -6,6 +6,7 @@ import type { CSSProperties } from "react";
 import type { Place } from "../mechanics/types.ts";
 import type { Model } from "./shape.tsx";
 import { enamelCss } from "./enamel.ts";
+import { shelvesCss } from "./shelves.ts";
 import { PLACE } from "./skin/cut.ts";
 import { GROUND, tone } from "./skin.tsx";
 import { FIRST } from "./skin/theatre.tsx";
@@ -50,6 +51,7 @@ export function blockCss(): string {
 :root { ${boardVars("fell")} }
 ${(["fell", "salt", "hall"] as const).map((p) => `[data-stone="${p}"] { ${boardVars(p)} }`).join("\n")}
 ${enamelCss(BUTTON)}
+${shelvesCss()}
 ${BUTTON} { padding-bottom: calc(3px + var(--side)); transition: translate 90ms ease-out, box-shadow 90ms ease-out; }
 ${BUTTON}:is([data-work-look], [data-thing]) { --side: 7px; }
 ${BUTTON}:is([data-selected="true"], [data-danger="true"]) { --side-ink: color-mix(in srgb, var(--game-ink-key) 45%, transparent); --light: color-mix(in srgb, var(--paper) 45%, transparent); }

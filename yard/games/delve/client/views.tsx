@@ -48,6 +48,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { howFar } from "../../../packages/protocol/src/index.ts";
 import { HerPlate, ON_PLATE, Slab, WayOn, WonPlace, fellOn, wonPlaces, wonStone, wonWay } from "./slabs.tsx";
+import { NO_SLAB } from "./shelves.ts";
 import { OPENED } from "./turns.ts";
 import { Named, heldBy, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
@@ -619,7 +620,7 @@ export function deskRock(m: Model, size: Size): Rock | null {
 /**
  * The run layer: the act's rock cut open over the whole page (hillmap.tsx), on it the act's place by name and what the
  * digging is for, the act's map (grid.tsx `ActMap`: the stops open now its controls, each fight ahead marked with what it
- * pays), and the forge on a slab at its right.
+ * pays), and the forge's list on its shelves at its right.
  */
 function Run(props: Props) {
   const o = pageObs(props.model);
@@ -631,7 +632,7 @@ function Run(props: Props) {
       {rock !== null && <HillPicture {...rock} walk={walk} />}
       {rock !== null && <RunHead o={o.inner} x={box.x + box.w / 2} to={box.x + box.w} rock={rock} />}
       {rock !== null && <ActMap map={rock.map} place={placeOfAct(o.inner.run.act)} open={rock.open} places={rock.places} w={rock.room.w} h={rock.room.h} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={props.model.walk ?? null} />}
-      <div style={{ position: "absolute", right: props.box.size.w - besideHer(props.box).to, top: PAD, ...ON_SLAB }}>
+      <div style={{ position: "absolute", right: props.box.size.w - besideHer(props.box).to, top: PAD, padding: RUN_SLAB, ...NO_SLAB }}>
         <Forge tiles={tiles} raised={props.model.raised} o={o} lay={runForge(props.box).lay} pane="left" />
       </div>
       {rest.length > 0 && (

@@ -49,6 +49,7 @@ import { DigOnButton, MapOpens, RoomOpens } from "../digon.tsx";
 import { Taken } from "../taken.tsx";
 import { WaitsAhead } from "../waits.tsx";
 import { useWalk } from "../walk.tsx";
+import { NO_SLAB } from "../shelves.ts";
 import { HerPlate, ON_PLATE, WayOn, WonPlace, fellOn, phonePlaces as wonPhone } from "../slabs.tsx";
 import { inParting, oreWon } from "../won.tsx";
 import { Leftover, choiceLine } from "../views.tsx";
@@ -121,7 +122,7 @@ function ForgeColumn(props: { readonly r: Rect | null; readonly m: Model; readon
   const list = useCutFoot();
   if (props.r === null) return null;
   return (
-    <div ref={list} data-phone-forge="" style={{ ...at(props.r), ...SLAB, padding: 1, overflowY: "auto", overflowX: "hidden", display: "flex", justifyContent: "center" }}>
+    <div ref={list} data-phone-forge="" style={{ ...at(props.r), boxSizing: "border-box", ...NO_SLAB, padding: 1, overflowY: "auto", overflowX: "hidden", display: "flex", justifyContent: "center" }}>
       <Forge tiles={props.tiles} raised={props.m.raised} o={props.o} lay={IN_COLUMN} />
     </div>
   );

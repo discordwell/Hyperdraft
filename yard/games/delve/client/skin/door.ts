@@ -1,5 +1,5 @@
-// What the map's signs are made of, in the blocks of its rock: the doorway of pit timber a way she can take stands in, and the
-// plank that has the act's name. As asked (2026-12-23), a door in place of an orange square, on one condition: "somebody who
+// What the map's signs are made of, in the blocks of its rock: the doorway of pit timber a way she can take stands in, the
+// plank that has the act's name, and the shelves a list of her cards stands on. As asked (2026-12-23), a door in place of an orange square, on one condition: "somebody who
 // has never seen the game finds the ways she can take at least as fast as today's orange squares. So the light in the doorway
 // is as bright as today's glow".
 
@@ -57,4 +57,13 @@ export const holds = cached(8, (key: string): Raster => {
   else if (by === "rope") r.box(2, 0, 0, 2, h, 1, I.ash, "weave", 0, 1);
   else for (let y = 0; y < h; y += 4) { r.box(1, y, 0, 4, 3, 1, I.iron, "steel", 0, y); r.fill(2, y + 1, 2, 1, I.coal); }
   return r;
+});
+
+/** A shelf seen from the front, which goes on for as long as it is needed: the light on its top, its face, the shade under it. */
+export const shelf = cached(1, (): string => {
+  const r = new Raster(64, 4);
+  r.box(-2, 1, 0, 70, 2, 1, I.wood, "grain", -1, 4);
+  r.fill(0, 3, 64, 1, tone(I.wood, 3));
+  r.fill(0, 0, 64, 1, tone(I.oak, -5));
+  return url(r);
 });

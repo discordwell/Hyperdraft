@@ -40,6 +40,7 @@ import type { NightRooms } from "./phone/pages.tsx";
 import { cardFrame } from "./skin.tsx";
 import { EAVES, roofsAt } from "./skin/bunkhouse.ts";
 import type { Rooms } from "./skin/bunkhouse.ts";
+import { NO_SLAB } from "./shelves.ts";
 import { hammer } from "./skin/cards.ts";
 import { Bunkhouse, useNightAhead } from "./skin/theatre.tsx";
 import { GOES, Morning, NightPasses, mended, raisedIn, rises } from "./nightfall.tsx";
@@ -418,7 +419,7 @@ export function Rest(props: Props) {
             )}
           </div>
         )}
-        <div style={{ position: "absolute", right: room.w - to, top: PAD, ...ON_SLAB, ...comes(1) }}>
+        <div style={{ position: "absolute", right: room.w - to, top: PAD, padding: RUN_SLAB, ...NO_SLAB, ...comes(1) }}>
           <Forge tiles={tiles} raised={m.raised} o={o} lay={f.lay} pane="left" />
         </div>
         {rest.length > 0 && (
