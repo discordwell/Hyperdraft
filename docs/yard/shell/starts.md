@@ -60,6 +60,19 @@ It opens by a press and never by itself, for any game, lies over whatever stands
 Your `lesson`, `boards` or `coached` is the Tutorial with nothing more to write. A game with none of the three gives `guided`:
 one whole fight, laid over the run, beside the words of `tutorial`; with `own: true` you draw the words and the way out.
 
+## What went, and what stands in its place
+
+| Gone | Now |
+| --- | --- |
+| `lessonDue`, and every other way a lesson came unasked | `litOf` lights the Tutorial for a browser that never played |
+| `askLesson`, `passLesson` and `playLesson` called by a page | `store.openTutorial()`, `store.leaveTutorial()` |
+| `LESSON_LABEL` | the word Tutorial (`START_WORD`, and `TUTORIAL_TIP` for its explanation) |
+| `<ChooseButton>` on an ending | `<OtherButton difficulty={the one just played} />` |
+| the guide in a run's first fight | the same steps, in the Tutorial's own fight |
+
+What each game's Tutorial is: The Beast its coached fight, Delve! its boards, Mothlight, Only Skating and Pelagic their
+`lesson`, Moult its six steps, Last Train the six steps of its first fight.
+
 ## An ending
 
 `<AgainButton>` as before, first and largest. Beside it `<OtherButton difficulty={the one just played} />`, the other difficulty by its name, in one
