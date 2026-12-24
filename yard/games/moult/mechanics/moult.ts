@@ -1069,7 +1069,7 @@ const mechanic: Mechanic<Fight & Json> = {
       const falls = s.decoys.shift() === 2;
       const shed = es.enc.player.block;
       climbs(es, "moult");
-      emitMech(es, MOULT, "decoy", pass, () => "It has hold of an empty shell.", foe);
+      emitMech(es, MOULT, "decoy", pass, () => "It has hold of your old shell.", foe);
       if (!falls || from === null) DOES.chip(es, s, pass, SELF);
       else {
         castGone(es, s);
