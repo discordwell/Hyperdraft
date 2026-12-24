@@ -30,7 +30,7 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAKES_CLICKS, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
@@ -65,6 +65,11 @@ export const ULTIMATE = bibleWord("feat/four-of-a-kind", "Ultimate");
 export const SKATE_WITH_HER = bibleWord("fight/redeem", "Skate with her");
 /** The turn's two ends, as their buttons say them: the line landed on a foe, or her riding on through their turn (bible `fight/end-on-a-foe`, `fight/end-turn`). */
 export const LAND = bibleWord("fight/end-on-a-foe", "Land");
+/**
+ * A press on LAND lands though an explanation is open, which closes with it (ui/Tip.tsx `tapWhilePinned`): the button says
+ * what it does, and nobody presses it to be rid of the words. Regression (played by thumb, 2026-12-24): it only closed them.
+ */
+export const LANDS_THROUGH = { "data-tip-through": "" } as const;
 export const RIDE_ON = bibleWord("fight/end-turn", "Ride on");
 
 /** Each kind's name, one and many, as the line's words say it (line/words.ts `KIND_WORD`), and as a title. */
@@ -130,7 +135,7 @@ export function useTermTip(term: string | null, words: (t: { readonly name: stri
         tip.onPointerDown(e);
       },
       onClick: (e: ReactMouseEvent<HTMLElement>) => {
-        if (by.current.type !== "mouse" || liftedAt > by.current.lift || e.currentTarget.parentElement?.closest(LABEL_OF) != null) return;
+        if (by.current.type !== "mouse" || liftedAt > by.current.lift || e.currentTarget.parentElement?.closest(LABEL_OF) != null || e.currentTarget.closest(`[${TAKES_CLICKS}]`) !== null) return;
         e.stopPropagation();
         openWiki(page);
       },
@@ -511,15 +516,18 @@ function Times(props: { readonly ink: string; readonly line: LineView; readonly 
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
 export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true };
 
+/** What a stamp says on a card whose trick would score nothing now. */
+export const NOTHING = "0";
 /**
  * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: on a
- * phone's narrow card its number alone, but for one that takes something from her, which says what.
+ * narrow card its number alone, but for one that takes something from her, which says what, and one that scores nothing,
+ * whose sign says why: the 0 stands where its points do (signs.tsx `scoringNothing`), and never over what it costs.
  */
 export function HandStamp(props: { readonly stamp: Stamp; readonly left: number; readonly top: number; readonly brief?: boolean }) {
   return (
     <span data-stale="" aria-hidden="true" className="display" style={{ position: "absolute", left: props.left, top: props.top, display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--hot)", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
-      {(props.brief !== true || props.stamp.says === null || props.stamp.says.startsWith("\u2212")) && <Glyph name={props.stamp.glyph} size={props.brief === true ? 14 : 18} />}
-      {props.stamp.says}
+      {(props.brief !== true || props.stamp.says === null || props.stamp.says === NOTHING || props.stamp.says.startsWith("\u2212")) && <Glyph name={props.stamp.glyph} size={props.brief === true ? 14 : 18} />}
+      {props.brief === true && props.stamp.says === NOTHING ? null : props.stamp.says}
     </span>
   );
 }

@@ -49,14 +49,20 @@ const READ = ["body", "crown", "board", ...LIMBS.flat().flatMap((n) => SIDES.map
 
 /** How far a limb gives in its length for what it holds or stands on, times its own: past that a hand lets go. */
 const GIVES = { arm: 1.15, leg: 1.06 } as const;
-/** How much shorter than its width a hand is drawn as a whole fist, and how far a free one closes at the most. */
-const FIST = 0.45, RELAXED = 0.4;
+/** How much shorter than its width a hand is drawn as a whole fist, and how much longer one that is held out flat. */
+const FIST = 0.45, FLAT = 0.09;
+/** How far a free hand closes at the most, times how far one does that holds the board; and how far from its rest it is by then, as a share of her height. */
+const RELAXED = 0.5, FLUNG = 0.16;
 /** How long a hand takes to come onto the board and off it, seconds; after a gap in the time longer than the last it is where it is to be at once. */
 const TAKES = 0.1, LETS_GO = 0.16, GAP = 0.12;
 /** How fast she goes down to the board, a second: she is most of the way in a tenth. */
 const SINKS = 20;
 /** How far a fist closes, times how far a hand does that holds the board. */
-const FISTED = 1.5;
+const FISTED = 1.3;
+/** Where the middle of a palm is, of the way from its wrist to its knuckles. */
+const PALM = 0.42;
+/** Which way the fingers of a hand lie that she stands on, out to its own side and to the one who plays; and how high its wrist is over the ground, in her heights. */
+const PLANTED = { fingers: new THREE.Vector3(0.74, 0, 0.67).normalize(), wrist: 0.026 } as const;
 /** How many corners of her trunk and her head are kept over the ground, with what she has on her back. */
 const ASKED = 200;
 
@@ -192,6 +198,40 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
     it.at.lerp(r.at.clone().add(wentOf(name)), loose);
   }
 
+  /** Which way a hand's fingers lie as it rests, and its palm: that is where they close to; and how far from its wrist they begin. */
+  const palmOf = new Map(["fist-1", "fist1"].flatMap((hand) => {
+    const long = fingers.filter((f) => f.hand === hand && f.name.startsWith("curl"));
+    if (long.length === 0) return [];
+    const along = new THREE.Vector3(), about = new THREE.Vector3(), wrist = rest.get(hand)!.at, knuckles = Math.max(...long.filter((f) => f.on === hand).map((f) => rest.get(f.name)!.at.distanceTo(wrist)));
+    for (const f of long) {
+      along.add(new THREE.Vector3(...(bones.get(f.name)!.userData["tip"] as [number, number, number])).applyQuaternion(rest.get(f.name)!.turn).normalize());
+      about.add(f.about);
+    }
+    along.normalize();
+    return [[hand, { along, palm: about.cross(along).normalize(), knuckles }] as const];
+  }));
+  /** How much she stands on each hand. */
+  const planted = new Map<string, number>();
+  /** Upside down, a hand that the pose has on the ground lies flat on it with its fingers spread, and all of her comes down until it does: her arms are not as long as the drawn ones. */
+  const plants = (whole: THREE.Quaternion, upright: number): void => {
+    planted.clear();
+    const over = smooth(-(upright + 0.1) * 1.4);
+    if (over === 0 || palmOf.size === 0) return;
+    for (const hand of palmOf.keys()) {
+      const { y } = theirNow.get(hand)!.at.clone().sub(stood.at).applyQuaternion(whole).add(stance.position);
+      planted.set(hand, over * (1 - smooth(((y - ground) / tall - 0.13) / 0.12)));
+    }
+    const much = Math.max(...planted.values());
+    if (much === 0) return;
+    const low = Math.min(...[...planted].filter(([, w]) => w > 0).map(([hand]) => now.get(hand)!.at.y)), by = (ground + PLANTED.wrist * tall - low) * much;
+    for (const { at } of now.values()) at.y += Math.max(by, Math.min(0, ground - lowest(solid)));
+    for (const [hand, w] of planted) {
+      const { along, palm } = palmOf.get(hand)!, out = hand.endsWith("-1") ? -1 : 1, lies = new THREE.Vector3(out, 1, 1).multiply(PLANTED.fingers);
+      const frame = (x: THREE.Vector3, y: THREE.Vector3): THREE.Quaternion => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)));
+      now.get(hand)!.turn.slerp(frame(lies, UP.clone().negate()).multiply(frame(along, palm).invert()).multiply(rest.get(hand)!.turn), w);
+    }
+  };
+
   /** How much each hand was where the board has it, and when. */
   const lay = new Map<string, { much: number; time: number }>();
   /** A hand comes onto the board and off it in its own time: its rest is not where the drawn one's is, and it would jump. */
@@ -209,8 +249,10 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
     const went = wentOf(name), there = theirNow.get(name)!.at;
     it.at.copy(r.at).add(went).lerp(there, smooth((went.length() / tall - 0.2) / 0.3));
     if (!board || !theirBoard) return;
-    const from = there.clone().sub(theirBoard.at);
-    it.at.lerp(from.clone().add(board.at), smooth(stays(name, Math.max(holds(name), 1 - smooth((from.length() / tall - 0.34) / 0.12)), time)));
+    const from = there.clone().sub(theirBoard.at), lies = from.clone().add(board.at), arm = now.get(name.replace("fist", "sleeve"))!.at.clone().sub(lies).normalize();
+    // It is its palm that comes to the edge it takes, not its wrist: an arm does not go through the wood.
+    lies.addScaledVector(arm, holds(name) * PALM * (palmOf.get(name)?.knuckles ?? 0));
+    it.at.lerp(lies, smooth(stays(name, Math.max(holds(name), 1 - smooth((from.length() / tall - 0.34) / 0.12)), time)));
   }
 
   /** How far she has gone down for a hand and for a foot, and when. */
@@ -286,10 +328,10 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
     long.set(a, gives).set(b, gives);
   }
 
-  /** How far a hand is closed: on the board, or as the pose has it (a fist is drawn shorter than it is wide); a free one opens less the further it is flung. */
+  /** How far a hand is closed: on the board, or as the pose has it (a fist is drawn shorter than it is wide, a flat hand longer); a free one goes loose as soon as it is off its rest, where it is spread. */
   function closed(hand: string): number {
-    const { x, y } = theirs.get(hand)!.scale;
-    return Math.max(holds(hand), FISTED * Math.min(1, (1 - y / x) / FIST), RELAXED * smooth(wentOf(hand).length() / (0.4 * tall)));
+    const { x, y } = theirs.get(hand)!.scale, shut = 1 - y / x;
+    return (1 - (planted.get(hand) ?? 0)) * Math.max(holds(hand), FISTED * Math.min(1, shut / FIST), RELAXED * smooth(wentOf(hand).length() / (FLUNG * tall)) * (1 - smooth(-shut / FLAT)));
   }
   function closes(): void {
     for (const { name, on, most, about, hand } of fingers) {
@@ -321,6 +363,7 @@ export function embody(drawn: THREE.Object3D, figure: Figure, as: Follows): (tim
     lies();
     // Her legs before her arms, which go round them.
     for (const limb of limbs) bend(limb, whole, time);
+    plants(whole, upright);
     closes();
     onHands(upright);
     cloth(time);

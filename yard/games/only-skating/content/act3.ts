@@ -82,7 +82,7 @@ export const FOES3: readonly Foe[] = [
   // The Collection: he stands alone, and all he has to do is wait. What hangs over her hits harder than he does
   // (mechanics/line/spots-bosses.ts).
   {
-    key: "lord_collection", name: castName("boss-3"), hp: COLLECTION.hp / LEVEL[3].boss.hp, data: { party: "keepers", role: "boss" },
+    key: "lord_collection", name: castName("boss-3"), hp: COLLECTION.hp[0] / LEVEL[3].boss.hp, data: { party: "keepers", role: "boss" },
     cycle: [move("Please Don't Touch", "reach", [hit(COLLECTION.own / LEVEL[3].boss.hit)])],
   },
   // Alone, with one blow that is as big as she is deep (mechanics/line/deep-pool.ts, where his numbers are as well).
@@ -160,29 +160,29 @@ const WAVES3: Readonly<Record<string, NonEmpty<NonEmpty<FoeKey>>>> = {
  * is next in says it from the fight's first turn (`stepsIn`, line/observe.ts). One blow for all of them who do come: a place
  * can keep some away.
  */
-const swingsIn = (foes: NonEmpty<FoeKey>, share: number): readonly Op[] =>
+const swingsIn = (foes: NonEmpty<FoeKey>, share: number, steps = STEPS_IN): readonly Op[] =>
   [...new Set(foes)].flatMap((k): Op[] => {
     const first = FOES3.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d] : [])))[0];
     // A Trooper has his hand in her bag already.
     const loots = first?.flags?.includes("loot") === true;
-    return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first.hit * LEVEL[3].plain.hit * STEPS_IN * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1, ...(loots ? { flags: ["loot"] } : {}) }];
+    return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first.hit * LEVEL[3].plain.hit * steps * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1, ...(loots ? { flags: ["loot"] } : {}) }];
   });
 /** The rooms whose place says itself what stepping in costs her (`swings`, line/spots3.ts): nobody swings as he steps into them. */
 const PLACE_SAYS: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-ledges", "a3-seen", "a3-masks", "a3-ditch", "a3-next", "a3-rewrite", "a3-lost"]);
 /** The rooms whose place has a price for every landing or for a trick of the turn: only whoever comes last swings as he steps into them. */
 const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-review", "a3-famous"]);
-const comeIn = (rooms: typeof WAVES3): Readonly<Record<string, readonly Later[]>> =>
-  Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes, i) => ({ foes, ...(PLACE_SAYS.has(k) || (PLACE_PRICES.has(k) && i === 0) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }) }))]));
-
-/** A share of that, for those who step into a hard fight's rooms: more of them come, and the place asks for its own beside them. */
-const glancing = (foes: NonEmpty<FoeKey>, share: number): NonNullable<Later["onIn"]> => ({ regular: swingsIn(foes, REGULAR.hit * share), hard: swingsIn(foes, share) });
 
 /** The worst each of them does, by the move's name. */
-const WORST: Readonly<Partial<Record<FoeKey, string>>> = { oathless: "Great Swing", critic: "Two Stars", mummer: "Slapstick", framer: "Hang It Up" };
-/** Those moves, the first time each is made: what whoever comes last opens on. */
+const WORST: Readonly<Partial<Record<FoeKey, string>>> = { oathless: "Great Swing", critic: "Two Stars", mummer: "Slapstick", framer: "Hang It Up", deep_attendant: "Sweep", seer: "Turn Back", deep_trooper: "Bayonet" };
+/** Those moves, the first time each is made: what whoever comes later opens on. He has it over his head as he steps in, and she has the whole turn to fell him. */
 const AT_THEIR_WORST: Readonly<Partial<Record<FoeKey, ActionId>>> = Object.fromEntries(
   FOES3.flatMap((f) => (WORST[f.key] === undefined ? [] : [[f.key, foeDefOf(f).pattern.actions.find((a) => a.name === WORST[f.key])!.id]])),
 );
+const comeIn = (rooms: typeof WAVES3): Readonly<Record<string, readonly Later[]>> =>
+  Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes, i) => ({ foes, opensOn: AT_THEIR_WORST, ...(PLACE_SAYS.has(k) || (PLACE_PRICES.has(k) && i === 0) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }) }))]));
+
+/** So much of their first hit, for those who step into a hard fight's rooms: more of them come, and the place asks for its own beside them. */
+const glancing = (foes: NonEmpty<FoeKey>, share: number): NonNullable<Later["onIn"]> => ({ regular: swingsIn(foes, REGULAR.hit, share), hard: swingsIn(foes, 1, share) });
 
 /**
  * Who comes later in the hard fights and to the lord. Health asks nothing of a line that multiplies, so these ask it how
@@ -192,7 +192,7 @@ const AT_THEIR_WORST: Readonly<Partial<Record<FoeKey, ActionId>>> = Object.fromE
 const LATER3: Readonly<Record<string, readonly Later[]>> = {
   // Four knights, one behind the other: a cleared room brings the next. Each does something else as he steps in: this one
   // has his sword half round, and what the two after him do is their place's (line/spots-hard.ts).
-  "a3-oath": [{ foes: ["oathless"], opensOn: AT_THEIR_WORST, onIn: glancing(["oathless"], 1 / 3) }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }],
+  "a3-oath": [{ foes: ["oathless"], opensOn: AT_THEIR_WORST, onIn: glancing(["oathless"], 0.43) }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }, { foes: ["oathless"], opensOn: AT_THEIR_WORST }],
   // The guests are out, the gallery's own come for her with their staffs up, and then whoever is to hang her on the wall.
   // What clearing a room costs is their place's, and nobody swings as he comes.
   "a3-private": [{ foes: ["deep_attendant", "deep_attendant"] }, { foes: ["mummer", "framer"], opensOn: AT_THEIR_WORST }],
@@ -202,8 +202,8 @@ const LATER3: Readonly<Record<string, readonly Later[]>> = {
 const ORDERS3: Orders = {
   // This room is about what he does with a trick she rides on (line/spots3.ts), so here he looks at that first.
   "a3-hook": [[], [foeDefOf(FOES3.find((f) => f.key === "framer")!).pattern.actions.find((a) => a.name === "Frame It")!.id]],
-  // One man reads his turn away and the other goes through her bag, so what comes on turn 1 is half of what comes on turn 2; the Mask begins with the lighter of his two.
-  "a3-blind": [[], "late", [foeDefOf(FOES3.find((f) => f.key === "seer")!).pattern.actions[1]!.id]],
+  // One man reads his turn away and the other goes through her bag, so what comes on turn 1 is half of what comes on turn 2.
+  "a3-blind": [[], "late"],
 };
 
 /** Act 3, as the story's act card names it. Its midpoint is *The Bailiffs*, the plain fight nearest the act's middle row. */
