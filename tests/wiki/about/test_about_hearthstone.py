@@ -825,6 +825,11 @@ def test_shields_ice_and_minions_sent_back():
         t.end().do("power")
         assert t.can("attack", "hero") != frozen
     assert {d.name for d in SERVED if "owner's hand" in d.text} == {"Snare", "Smoke Bomb"}
+    t = At("Rogue", "Mage", side=KEY["Roof Runner"])
+    runner = t.see(KEY["Roof Runner"])
+    assert runner.kw & KEYWORDS["Stealth"]
+    t.do("attack", KEY["Roof Runner"], "hero")
+    assert not t.see(KEY["Roof Runner"]).kw & KEYWORDS["Stealth"]
 
 
 @plays("hearthstone", "How do I get rid of their Armor?", "Does Lifesteal count for my spells?")
