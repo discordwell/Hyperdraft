@@ -854,11 +854,14 @@ export function burstRounding(t: CageTuning): string {
   return burstFright(1, t) < exact ? ", rounded down" : ", rounded up";
 }
 
+/** How often a push is halved (ops/clean.ts `push`, and Velvet Rope's own beside it, ops/crowd.ts `pushIn`): the pair is worth having, and is said here (2026-12-24). */
+const PUSH_HALVED = "However many cards or things halve a thing's push, it is halved once a turn at most. Velvet Rope's half comes on top.";
+
 /** One rule an entry, as section 2 says it (13.1 `rules`), at the cage's draft numbers. */
 export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.nerve", text: "A thing breaks once its Fright reaches the number shown on it, and runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, a thing gets out some other way, or a thing's own rule or move takes it off." },
   // Each thing's push is its own (`ThingData.push`): Drain Hands (Euclid) push as hard as a Hall Moth (Safe).
-  { id: "cage.push", text: "Once in the cage, a thing pushes the bars with its own push, shown on it, whatever its class. Some push harder or softer for what you do or for who is in there with them, and it says how on them. A thing's push is halved once a turn at most, however many cards say so." },
+  { id: "cage.push", text: `Once in the cage, a thing pushes the bars with its own push, shown on it, whatever its class. Some push harder or softer for what you do or for who is in there with them, and it says how on them. ${PUSH_HALVED}` },
   { id: "cage.panic", text: "Fright past what a thing breaks at is extra push: in the cage every point of it pushes the bars one harder. A thing with none is calm. Calming the cage takes it off: Duck leaves each thing half its extra push, rounded down, and any other calm leaves none on what it calms." },
   // The owner, 2026-12-22: "adding a card that's kind of mid is a cost" (bag.ts).
   { id: "cage.bag", text: bagRule(FREE_CARDS) },
@@ -927,7 +930,7 @@ export function cageRulesAt(game: Game): readonly MechRule[] {
     said.set("cage.hand", `You hold one card. As you play it, the next comes up from your draw pile. There is no energy: every card is free, and no card is played twice in a turn, unless something gives it back to you. When Buffering comes up you can play no more cards this turn, and the cage bursts whatever your bars. It is never one of the first ${numberWord(CRISP.safe)} cards of a turn.`);
     said.set("cage.first-hand", null);
   }
-  if (pairsOff(game)) said.set("cage.push", "Heads in the cage pair off in the order they run in, and a pair pushes the bars with its extra push alone. Whoever is left over pushes twice as hard, extra push too, until the next one runs in. A thing shows what it pushes with now, or what it would once it is in there. Some push harder or softer for what you do or for who is in there with them, and it says how on them. A thing's push is halved once a turn at most, however many cards say so.");
+  if (pairsOff(game)) said.set("cage.push", `Heads in the cage pair off in the order they run in, and a pair pushes the bars with its extra push alone. Whoever is left over pushes twice as hard, extra push too, until the next one runs in. A thing shows what it pushes with now, or what it would once it is in there. Some push harder or softer for what you do or for who is in there with them, and it says how on them. ${PUSH_HALVED}`);
   if (keepsSleepers(game)) said.set("cage.push", `${CAGE_RULES.find((r) => r.id === "cage.push")!.text} The intern and those you shut in last fight sleep in there all fight, and your cards count each of them. ${STORED_SAID} No door, dare or prize money counts them.`);
   if (!firstBlockIsQuiet(game)) said.set("cage.first-hand", "The first hand of a fight holds a Block card when your deck has one.");
   const keeps = keptByDuck(game.content.cards[kindId("duck")]!);

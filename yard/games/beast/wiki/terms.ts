@@ -611,7 +611,7 @@ export const terms: GameTerms = {
         // W1 r1, looker-rules F5: a thing's push is its own, whatever its class (the Director is Safe and pushes 22).
         "Each thing has its own push, shown on it, whatever its class.",
         "Some push harder or softer for what you do or for who is in there with them, and it says how on them.",
-        "A thing's push is halved once a turn at most, however many cards say so.",
+        "However many cards or things halve a thing's push, it is halved once a turn at most. Velvet Rope's half comes on top.",
         "Each point of Fright past the number it breaks at adds 1.",
         "As your turn ends, the door shuts if the bars cover the push in the cage.",
       ],

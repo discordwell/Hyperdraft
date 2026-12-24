@@ -86,7 +86,7 @@ function room(key: string, cards: readonly KindKey[], health = HP): GameState {
 // ---- UNDO ---------------------------------------------------------------------------------------------------------------
 
 /** The game's own client engine (client/engine.tsx): what the page reads of a state, and what UNDO may take back. */
-const clientEngine = async (): Promise<{ readonly observe: (s: GameState) => unknown }> => (await loadClientPart<{ readonly engine: { readonly observe: (s: GameState) => unknown } }>(readManifest("beast"), join(import.meta.dirname, "../../client/engine.tsx"))).engine;
+const clientEngine = async (): Promise<{ readonly observe: (s: GameState) => unknown }> => (await loadClientPart<{ readonly engine: { readonly observe: (s: GameState) => unknown } }>(readManifest("beast"), join(import.meta.dirname, "../../client/engine.tsx"))).part.engine;
 
 type Pressed = { readonly act: (key: string) => { readonly ok: boolean }; readonly undoDepth: () => number; readonly undo: () => boolean };
 type ShellSession = { readonly fixture: (g: { readonly id: string; readonly ns: string; readonly engine: unknown }, state: GameState, profile: unknown) => Pressed };
@@ -94,7 +94,7 @@ type ShellSession = { readonly fixture: (g: { readonly id: string; readonly ns: 
 async function pageOf(): Promise<(s: GameState) => Pressed> {
   const m = readManifest("beast"), shell = join(import.meta.dirname, "../../../../packages/shell/src/session/session.ts");
   const engine = await clientEngine();
-  const { Session } = await loadClientPart<{ readonly Session: ShellSession }>(m, shell);
+  const { Session } = (await loadClientPart<{ readonly Session: ShellSession }>(m, shell)).part;
   return (s) => Session.fixture({ id: "beast", ns: "beast", engine }, s, NEW_PROFILE);
 }
 /** The key that plays the hand's card of a kind, on a thing by its place. */
@@ -667,8 +667,8 @@ export const PROOFS: Proofs = {
     run: async () => {
       const m = readManifest("beast"), part = (file: string) => join(import.meta.dirname, "../../client", file);
       const engine = await clientEngine();
-      const { lastCaseOf } = await loadClientPart<{ readonly lastCaseOf: (g: typeof game, o: unknown) => (typeof game.content.cases)[keyof typeof game.content.cases] | undefined }>(m, part("behind.ts"));
-      const { bossSays } = await loadClientPart<{ readonly bossSays: (g: typeof game, kase: unknown) => { readonly title: string; readonly line: string } | null }>(m, part("boss-says.ts"));
+      const { lastCaseOf } = (await loadClientPart<{ readonly lastCaseOf: (g: typeof game, o: unknown) => (typeof game.content.cases)[keyof typeof game.content.cases] | undefined }>(m, part("behind.ts"))).part;
+      const { bossSays } = (await loadClientPart<{ readonly bossSays: (g: typeof game, kase: unknown) => { readonly title: string; readonly line: string } | null }>(m, part("boss-says.ts"))).part;
       for (const act of [1, 2] as const) {
         const met = new Set<string>();
         for (let n = 1; n <= 20; n++) {
