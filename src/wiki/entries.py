@@ -191,6 +191,12 @@ def _against(wiki: WikiPayload, mark: Mark) -> list[dict]:
              "also": [f"how do I beat {d.name}", f"how do I win against {d.name}", f"how do I kill {d.name}", f"how do I stop {d.name}", f"what do I do against {d.name}", f"what is good against {d.name}", f"I lose to {d.name}"]} for d in wiki.decks if d.id in helps]
 
 
+def _with(wiki: WikiPayload, mark: Mark) -> list[dict]:
+    """How each deck wins, out of its own line."""
+    return [{"id": f"with-{slug(d.id)}", "on": f"d:{slug(d.id)}", "q": f"How do I win with {d.name}?", "a": mark(d.line),
+             "also": [f"how do I play {d.name}", f"what does {d.name} do", f"is {d.name} good", f"what is {d.name}"]} for d in wiki.decks if d.id and d.line]
+
+
 def _kinds(game: str, line: str) -> list[str]:
     """What the list of cards can be cut down to beside its groups: the few kinds of a game, out of type lines that say much
     more (Magic's 100 cards have 49, "Legendary Creature — Orc Wizard"). What only says a group again is left out."""
@@ -312,7 +318,7 @@ def entries(wiki: WikiPayload) -> dict:
               **({"first": i + 1} if i < FIRST else {}), **({"sign": sign} if (sign := signs.get(slug(g.term))) else {}),
               **({"shows": to(card)} if (card := shows.get(slug(g.term))) else {})} for i, g in enumerate(wiki.glossary)]
     listed = _signs_in_words(wiki.game, [sign for s in wiki.manual if s.id == "signs" for sign in _signs(s.paragraphs)], words)
-    asks = [*_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), *_against(wiki, mark), *_looks(wiki.game, listed, words)]
+    asks = [*_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), *_with(wiki, mark), *_against(wiki, mark), *_looks(wiki.game, listed, words)]
     out = {
         "v": 1,
         "game": {"id": wiki.game, "title": wiki.title},

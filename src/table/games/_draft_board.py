@@ -455,8 +455,8 @@ def _meant(g: D.Game, a: D.Ask) -> list[Any]:
     if waits.tg and None in options:
         return [None]
     spec = waits.specs[len(waits.tg)]
-    fit = [o for o in options if o is not None and spec.good == (a.seat == (D.seat_of(o) if D.is_player(o) else g.obj[o].ctl if o in g.obj else 1 - a.seat))]
-    return fit + [None] if None in options else fit or options
+    fit = [o for o in options if isinstance(o, str) and spec.good == (a.seat == (D.seat_of(o) if D.is_player(o) else g.obj[o].ctl if o in g.obj else 1 - a.seat))]
+    return fit + [o for o in options if not isinstance(o, str)] or options     # nobody at all, or what is done instead
 
 
 def died(g: D.Game, h: D.Game, oid: str) -> bool:
