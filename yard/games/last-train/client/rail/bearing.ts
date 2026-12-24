@@ -20,8 +20,8 @@ const DEG = Math.PI / 180;
 const UP = { before: 90, after: 150, high: 0.16, turn: 15 * DEG } as const;
 /** A machine's fall back on its rail: so far tipped, down in so long, and up again twice, each so long and so much of it. */
 const ROCKS = { turn: 4 * DEG, drops: 90, back: [{ ms: 130, share: 0.4 }, { ms: 90, share: 0.15 }] } as const;
-/** The rearing: up, and down again as the stamp of the status lands (stage/timing.ts `STAMP`), so high and so far back. */
-const REARS = { up: 115, down: 45, rings: 260, high: 0.1, turn: 8 * DEG } as const;
+/** The rearing: up, and down again as the stamp of the status lands (stage/timing.ts `STAMP`), so high and so far back; not before he is this near his place, a share of his height. */
+const REARS = { up: 115, down: 45, rings: 260, high: 0.1, turn: 8 * DEG, home: 0.15 } as const;
 /**
  * How near its way passes to another before it goes round, as a share of the two of them side by side; how far up from him, a
  * dog in its leap and any other; and how far from its own place it goes straight for that, and has room to go round, in
@@ -85,6 +85,17 @@ export class Bearing {
     return this.drawn.get(who) ?? null;
   }
 
+  /** The top of his head as he is drawn this frame, whoever he goes round. */
+  crown(f: StageFigure): { readonly x: number; readonly y: number } | null {
+    const at = this.drawn.get(f.id);
+    return at === undefined ? null : { x: at.x, y: at.y + (this.round.get(f.id) ?? 0) - f.height };
+  }
+
+  /** Whether he is to rear, and is not home yet to do it. */
+  waits(f: StageFigure): boolean {
+    return this.due.has(f.id) && this.away(f, REARS.home);
+  }
+
   /** Whether the foe is away from his place, `by` of his height or more. */
   private away(f: StageFigure, by: number): boolean {
     const at = this.drawn.get(f.id);
@@ -128,7 +139,7 @@ export class Bearing {
       if (t > up + UP.after) this.ups.delete(f.id);
     }
     const due = this.due.get(f.id);
-    if (due !== undefined && !this.away(f, 0.15)) {
+    if (due !== undefined && !this.away(f, REARS.home)) {
       this.due.delete(f.id);
       due(t);
     }

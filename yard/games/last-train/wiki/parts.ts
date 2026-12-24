@@ -19,7 +19,7 @@ import type { FightKind } from "../content/fights/rows.ts";
 import { fight } from "../content/keys.ts";
 import { LEAN } from "../content/lean.ts";
 import { CHART } from "../content/map.ts";
-import { foeTraitsSay } from "../mechanics/train/foe-words/table.ts";
+import { foeTraitsTell } from "../mechanics/train/foe-words/table.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import type { CaseData, Trouble } from "../mechanics/types.ts";
@@ -76,7 +76,7 @@ function partsOf(id: string, FOES: Readonly<Record<FoeKey, Foe>>): OwnPart[] {
   const lines = [
     `It ${STANDS[d.at]}.`,
     ...(d.at === "aboard" ? ["The carriage it stands on sits out every pass and every Highball until you beat it."] : []),
-    ...foeTraitsSay(d, (k) => one(FOES[k as FoeKey].name)),
+    ...foeTraitsTell(d, (k) => one(FOES[k as FoeKey].name)),
   ];
   if (d.town !== undefined) {
     const model = FOES[d.town.model as FoeKey].name;

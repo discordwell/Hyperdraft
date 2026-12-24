@@ -1,17 +1,21 @@
 // The train's motion (rail/travel.ts, rail/ride.ts), stepped as the stage steps it: how fast it goes and how each car
 // rides. What it draws is looked at, not tested here.
 
-import { Container, Sprite } from "pixi.js";
+import { Container, Graphics, Sprite } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StageFigure } from "../../../../packages/shell/src/game.ts";
+import { NUMBER_MS } from "../numbers.tsx";
 import { Bearing } from "../rail/bearing.ts";
+import type { Marks } from "../rail/marks.ts";
 import { makeGear } from "../rail/gear.ts";
 import FOES from "../rail/foes.json" with { type: "json" };
 import { landFiles } from "../rail/land.ts";
-import type { Going } from "../rail/parts.ts";
+import type { Going, Standing } from "../rail/parts.ts";
 import { HARD, RUN } from "../rail/parts.ts";
+import { Plates } from "../rail/plates.ts";
 import { gaitOf, Ride } from "../rail/ride.ts";
 import { inPainting } from "../rail/scenery.ts";
+import { Signs } from "../rail/signs.ts";
 import { Travel } from "../rail/travel.ts";
 import { Trip } from "../rail/trip.ts";
 import { ART } from "../shape.tsx";
@@ -198,6 +202,80 @@ describe("how a foe keeps up", () => {
     // Two drawings a bound, a bound every 430 ms at its cruise and under two and a half times as quick at the height.
     expect(changes).toBeGreaterThan(3);
     expect(changes).toBeLessThan(12);
+  });
+});
+
+// Regression (a film of a turn's end, 2026-12-23): the Heeler that had bitten trotted home over the front one's drawing
+// while the train shot at that one, two heads on one body for half a second.
+// Regression (a film of a held blow, 2026-12-23): of the plates left over as her turn starts all but the first were gone from
+// the engine at once, and each came back out of nothing already falling; and they fell with the number of the blow they
+// had held still over them, as if it had beaten them off.
+describe("the plates of the Block that is left as a turn starts", () => {
+  const engine: Standing = { id: "engine", art: "engine", x: 424, y: 364, w: 578, h: 187, turn: 0 };
+  const sees = () => engine;
+  /** Her Block of 12 held a blow at 1000, and is gone at 1280: how many plates hang on her, and since when each that fell does. */
+  const scene = () => {
+    const fell: number[] = [];
+    const layer = new Container();
+    const plates = new Plates({ add: (from: number) => fell.push(from) } as unknown as Marks);
+    const hang = (t: number): number => {
+      plates.frame(t, sees);
+      plates.dress(layer, t, true);
+      return (layer.children[0] as Graphics).context.instructions.length;
+    };
+    plates.place(3, 0, true, sees);
+    const one = hang(0);
+    plates.place(12, 0, true, sees);
+    plates.struck(1000, 1, 1);
+    return { plates, fell, hangs: (t: number) => hang(t) / one };
+  };
+
+  it("hang till the number of the blow they held is gone, and each until it falls", () => {
+    const { plates, fell, hangs } = scene();
+    plates.place(0, 1280, false, sees);
+    for (let t = 1280; t < 2000; t += 16) expect(hangs(t) + fell.length, String(t)).toBe(4);
+    expect(hangs(2000)).toBe(0);
+    expect(Math.min(...fell)).toBe(1000 + NUMBER_MS.gone);
+    expect(new Set(fell).size).toBe(4);
+  });
+
+  it("make way at once for new ones, and those a blow takes go with it", () => {
+    const more = scene();
+    more.plates.place(0, 1280, false, sees);
+    more.plates.place(6, 1500, false, sees);
+    expect(more.fell).toEqual([1500, 1500, 1500, 1500]);
+    const taken = scene();
+    taken.plates.place(3, 1010, false, sees);
+    expect(taken.fell).toEqual([1000, 1000, 1000]);
+    expect(taken.hangs(1016)).toBe(1);
+  });
+});
+
+describe("the sign of what a foe gains on his way home", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  // Regression (a film, 2026-12-23): Strength's fist flew to the biter's place over bare grass, 400 ms ahead of him, and
+  // drawn at his chest it lay on the dog he passed behind.
+  it("goes over his head till he is there, then in at his chest, and lands on his plate after that", () => {
+    // There is no page here to read the glyph's own drawing with.
+    vi.spyOn(Graphics.prototype, "svg").mockReturnThis();
+    const signs = new Signs();
+    const HOME = 300, chest = { x: 0, y: 500 };
+    let t = 0;
+    const x = (): number => Math.min(0, t - HOME);
+    signs.gained({ who: "e1" as never, glyph: "strength", from: () => ({ x: x(), y: chest.y }), to: () => ({ x: 40, y: 700 }), carried: () => (t < HOME ? { x: x(), y: 300 } : null) }, 0, 1);
+    const seen: { readonly t: number; readonly x: number; readonly y: number }[] = [];
+    for (; t < 1200; t += 10) {
+      signs.draw(t, true);
+      const g = signs.root.children[0];
+      if (g?.visible === true) seen.push({ t, x: g.position.x, y: g.position.y });
+    }
+    for (const s of seen) if (s.t < HOME) expect([s.x, s.y < 300], `${s.t} ms`).toEqual([s.t - HOME, true]);
+    expect(seen.find((s) => s.t === HOME + 130)).toMatchObject(chest);
+    const gone = seen.at(-1)!;
+    expect(gone.t).toBeGreaterThanOrEqual(HOME + 390);
+    expect(gone.t).toBeLessThan(HOME + 430);
+    expect(gone.y).toBeGreaterThan(650);
   });
 });
 
