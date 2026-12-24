@@ -26,6 +26,7 @@ import { InPiano, Seats, Shuts, WouldOpen } from "./inside.tsx";
 import { FACES, scenes } from "./scenes.ts";
 import { type Means, type Slides, meansOf, slidesAt, willOf } from "./means.ts";
 import { Skateboard, Things } from "./lid.tsx";
+import { Blows } from "./blows.tsx";
 import { Iron, Marks, blows } from "./marks.tsx";
 import { Behind } from "./doors.tsx";
 import { Cabin, Doors, Head, Hung, StepSign } from "./lift.tsx";
@@ -428,10 +429,16 @@ const meansWide = (m: Means | null, slides: Slides | null): number => signWide(m
 /** From whoever fell to the seat he gets on at: along the floor under the piano, and up at the other end. */
 function Rounds(props: { readonly l: Lay; readonly now: Fight; /** Where they are seen to stand. */ readonly soon: Fight; readonly end: Fight }) {
   const { l, now, soon, end } = props, goes = now.stay.across === 0 ? [] : people(now).flatMap((w) => { const to = end.who.find((x) => x.uid === w.uid)?.place ?? -1; return w.fell === true && w.hung !== true && w.place < 0 && w.plan?.do === "on" && w.plan.end !== w.side && to >= 0 ? [{ w, to }] : []; });
-  return goes.length === 0 ? null : <svg data-rounds={goes.map(({ w, to }) => `${w.uid}>${to}`).join(" ")} aria-hidden="true" width="1" height="1" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none", zIndex: 1 }}>{goes.map(({ w, to }, i) => ((from, seat, s) => {
-    const y = l.floor - 12 - 9 * i, x = seat.x + s * 10 * i, d = `M${from.x + s * BODY * 0.36} ${y}H${x - s * 14}Q${x} ${y} ${x} ${y - 14}V${seat.y + 8}`, tip = `M${x - 15} ${seat.y + 14}L${x} ${seat.y - 6}L${x + 15} ${seat.y + 14}Z`;
-    return <g key={w.uid} strokeLinecap="round" strokeLinejoin="round"><path d={d} fill="none" stroke={INK.lacquer} strokeWidth={9} /><path d={d} fill="none" stroke="var(--focus)" strokeWidth={5} strokeDasharray="13 9" /><path d={tip} fill="var(--focus)" stroke={INK.lacquer} strokeWidth={3} /></g>;
-  })(spotOf(l, soon, soon.who.find((x) => x.uid === w.uid && x.place < 0) ?? w), onLid(l, now.h, to), w.side === 0 ? 1 : -1))}</svg>;
+  // They all take the one way along the floor, and from it each goes up to his own seat: four ways beside each other looked like a fence (12-24).
+  const y = l.floor - 14, ways = ENDS.flatMap((e) => {
+    const from = goes.filter(({ w }) => w.side === e), s = e === 0 ? 1 : -1, seats = from.map(({ to }) => onLid(l, now.h, to)).sort((a, b) => (b.x - a.x) * s);
+    if (from.length === 0) return [];
+    const starts = Math.min(...from.map(({ w }) => spotOf(l, soon, soon.who.find((x) => x.uid === w.uid && x.place < 0) ?? w).x * s)) * s + s * BODY * 0.36, far = seats[0]!;
+    return [{ lines: [`M${starts} ${y}H${far.x - s * 14}Q${far.x} ${y} ${far.x} ${y - 14}V${far.y + 8}`, ...seats.slice(1).map((at) => `M${at.x} ${y}V${at.y + 8}`)], tips: seats.map((at) => `M${at.x - 15} ${at.y + 14}L${at.x} ${at.y - 6}L${at.x + 15} ${at.y + 14}Z`) }];
+  });
+  return goes.length === 0 ? null : <svg data-rounds={goes.map(({ w, to }) => `${w.uid}>${to}`).join(" ")} aria-hidden="true" width="1" height="1" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none", zIndex: 1 }}>{ways.map(({ lines, tips }, i) => (
+    <g key={i} strokeLinecap="round" strokeLinejoin="round"><path d={lines.join("")} fill="none" stroke={INK.lacquer} strokeWidth={10} /><path d={lines.join("")} fill="none" stroke="var(--focus)" strokeWidth={5} />{tips.map((d) => <path key={d} d={d} fill="var(--focus)" stroke={INK.lacquer} strokeWidth={3} />)}</g>
+  ))}</svg>;
 }
 /** That end is taken up again for nothing: on the piano's front, there where it is taken. */
 function Free(props: { readonly l: Lay; readonly e: End; readonly h: Two; readonly fit: Fit }) {
@@ -661,12 +668,9 @@ export function Board(props: { readonly shown: Shown; /** What a card that is he
       {/* Where they will be, behind all who are there now. Who only goes down with the piano is not shown twice: the dashed piano says it. */}
       {f.who.map((w) => ((x) => x !== undefined && ((to, is) => (x.inside !== undefined && w.inside === undefined ? <WouldOpen key={w.uid} spot={to} /> : (Math.abs(to.x - is.x) + Math.abs(to.y - is.y) > BODY / 2 || (w.inside !== undefined && x.inside === undefined)) && <Pale key={w.uid} w={x} pose={to} />))(poseOf(l, soon, x), poseOf(l, drawnNow, w)))(then === null ? undefined : soon.who.find((x) => x.uid === w.uid)))}
       {/* Whom one of them runs into, or falls on, and who does: there where it happens. */}
-      {then !== null && now !== f && soon.who.filter((x) => (then.how[x.uid]?.hit ?? 0) > 0).map((x) => ((s, by) => (
-        <span key={x.uid} data-blow={x.uid} data-by={by.map((w) => w.uid).join(" ")} aria-hidden="true" style={{ position: "absolute", left: s.x, /* Who says it under his face has it under what he says. */ top: ((t) => (t !== undefined && t.beside * t.aside < 0 ? s.y - BODY - over(x, null) + 53 + t.h + 20 * q : signAt(x, s)))(talk.get(x.uid)), transform: `translate(-50%, -50%) scale(${q})`, display: "flex", alignItems: "center", height: 40, borderRadius: 20, background: "var(--hot)", color: INK.ivory, border: `3px solid ${INK.ivory}`, zIndex: 8, pointerEvents: "none" }}>
-          {by.slice(0, 2).map((w) => <span key={w.uid} style={{ width: 34, height: 34, borderRadius: "50%", overflow: "hidden", background: INK.ivory, display: "grid", placeItems: "center" }}><Head id={w.id} size={34} /></span>)}
-          <span style={{ width: 34, display: "grid", placeItems: "center" }}><Glyph name="hitBy" size={26} /></span>
-        </span>
-      ))(saidAt(poseOf(l, soon, x)), then.how[x.uid]!.by.flatMap((uid) => f.who.find((w) => w.uid === uid) ?? [])))}
+      {then !== null && now !== f && <Blows q={q} page={phone === undefined ? [12, props.rect.w + 2 * props.rect.x - 12] : [8, phone.page.w - 8]} heads={(uid) => f.who.find((w) => w.uid === uid)?.id} hits={soon.who.filter((x) => (then.how[x.uid]?.hit ?? 0) > 0).map((x) => ((s, t) => ({
+        uid: x.uid, id: x.id, by: then.how[x.uid]!.by, x: s.x, floor: x.place < 0, /* Who says it under his face has it under what he says. */ y: t !== undefined && t.beside * t.aside < 0 ? s.y - BODY - over(x, null) + 53 + t.h + 20 * q : signAt(x, s),
+      }))(saidAt(poseOf(l, soon, x)), talk.get(x.uid)))} />}
       {/* And who hands the push on that he gets, to whoever sits before him. The one who goes stood there with a number, and nothing said why it was he (12-24). */}
       {then !== null && then.hands !== null && (({ from, to, dir }, by) => ((s, w) => (
         <span data-hands={from} data-to={to} aria-hidden="true" style={{ position: "absolute", left: handAt(s.x, dir, soon.who.flatMap((x) => (x.uid !== to && (then.how[x.uid]?.hit ?? 0) > 0 ? [saidAt(poseOf(l, soon, x)).x] : [])), q), top: signAt(by(to), s), transform: `translate(-50%, -50%) scale(${q})`, display: "flex", flexDirection: dir > 0 ? "row" : "row-reverse", alignItems: "center", height: 40, borderRadius: 20, background: INK.lacquer, color: INK.ivory, border: `3px solid ${INK.ivory}`, zIndex: 8, pointerEvents: "none" }}>

@@ -96,8 +96,8 @@ export const DECKS: Readonly<Record<string, readonly string[]>> = {
   rock: [...book.starter, "foot", "otherside", "rock", "seasick", "seesaw", "aswere"],
   crates: [...book.starter, "upstairs", "aside", "through", "longway", "counter", "round"],
   music: [...book.starter, "hum", "play", "tune", "quiet", "encore", "three"],
-  seat: [...book.starter, "inyougo", "bestseat", "three", "hum", "quiet", "lend"],
-  one: [...book.starter, "heave", "yourback", "foot", "useful", "startle", "straps"],
+  seat: [...book.starter, "inyougo", "bestseat", "three", "afteryou", "hum", "lend"],
+  pull: [...book.starter, "yourback", "heave", "nosaw", "useful", "prop", "heavier"],
   low: [...book.starter, "myback", "allgot", "worn", "guilt", "second", "myback"],
 };
 /** `deck`: the keys by id, a `+` behind one that is tuned. `floor`: 1 to 13. */
