@@ -8,3 +8,10 @@
 - throwaway tests: games/pelagic/test/zz-*.test.ts in ~/wt/told, never commit.
 - 17:27 both pieces landed: 669783488 (past a draw), 40f6d05aa (what changes says so, with the rares of cef0a348d). Rules + core 2189/2189; client all green but rehearse (red on cef0a348d without me). Time on the 16 ms test's floor: draws 0.20 -> 1.8 to 3.4 ms, END TURN that draws 0.41 -> 2.4 ms, all else unchanged. Probe: 3,888 random turn ends, 271 drew or looked, 241 drew other cards in the other orders, 0 changed a number on the board.
 - left: Hatching with no fry is said, not refused (asked rares on the board); no doubt sign for a body at END TURN that hangs on a looked card (never met in the probe); rehearse.test red is not mine.
+
+# told (24 December, a new lane of the same name; brief briefs/told.md)
+- 13:08 start. ~/wt/told, branch pelagic/told fast-forwarded from the old 40f6d05aa8 (it was all in lead) to origin/pelagic/lead 82a85b9077. Ports 5491 to 5493, page on w2.
+- 13:21 point 1 is mended: Brisinga's figure read struck() at the END of the turn, when Stargazer's waiters had struck too. Now own.ts keeps what came down as the hunt's turn began (flag turn.came); the Daggertooth's plate reads the cuts off the plan (signs.ts cutsBy), because a sent one is cut by 1 and those that wait by 5. All other plates looked at with a probe (client/test/zz-told.test.tsx, throwaway, never commit): crowds, smells, slimes, hooks, cannibal, jets, curls are right.
+- Seen, not mended yet: "3 shine, 1 after this turn" (Stoplight, Hairy Crab) leaves out the one that comes as her next turn starts.
+- tools: ~/play/told/{build,up,load,hold,pics,d}.sh (server 5491, mouse 5492), saves in ~/play/told/saves (arm, vac, whohump, star ...)
+- 13:40 the lead added points 8 (Manta, two guests: one pill for both) and 9 (Carmine's +1 over Maren's 80). Point 4: done.tsx, a bubble on the open bed with the card's picture and a check and how many (DROP.done, play.ts putDone, hand.tsx showsDone); the hand's hint goes meanwhile.

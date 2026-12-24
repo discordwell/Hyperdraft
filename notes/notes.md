@@ -453,3 +453,6 @@
 - 12:28 link 80 named: 80e72c2c43 (Says Who?). All twelve cards of ADDENDUM-269 are up.
 - 12:48 ADDENDUM-277 read: trunk 20 commits joined (7a4bbca0df); I look at FULL SCREEN, the offered cards beside the open map, and the plan's inks on our build. Nothing to answer: the second ? is fine as it is.
 - 12:57 The cards on offer beside the open map: the shell's plain dark band is out in Pelagic; they lie in the map's own open water at the right (client/map-over.tsx Offers, 9ac7875b91), where no stop ever stands. Reason: Pelagic keeps its own pieces, no strip shared by every game.
+- 13:06 Seen on desk and phone: cards under the key at the right, in the key's place on a phone; 120 maps in six window sizes, no stop lies there.
+- 13:08 Lane told begun (briefs/told.md): seven faults the lane played found, Brisinga's plate first (it counts who only waits).
+- 13:30 Lane seat begun (briefs/seat.md): an animal stands where it is put; the one-card ink of Cuttlefish+ tells before it is given; ghosts on a full floor; four small ones. Told got two more plates (Manta's pills, Carmine's +1 over her health).

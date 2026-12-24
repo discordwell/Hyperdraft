@@ -14,3 +14,7 @@ Tools: ~/play/small (build.sh builds the last commit on w2 and serves 5481; up.s
 12:35 first cut of all six committed, building
 
 12:50 SEEN ON THE NEW BUILD by mouse at 1728x934: 1 (Rockfish to the hand "No Rise: it cannot go back to your hand", tired Moray at the attack, the seabed and a strike "Tired this turn: it can only wait", key R too), 2 (green ring on the first Rockfish for Stir Up Food and Grab), 4 (20 -> 15 with air, one disc and two), 5 (with skin-wiki held back: white cross on dark; dark on paper after), 6 (9/9 with a lit fin, 1/1 with six empty dots and a faint fin). 3 wrapped on three lines, mended to one line, not yet seen. Regression test found Wreckfish had no sign (drops food): given one. Build 4 (/tmp/small-build4.log) brings 3; then the phone.
+
+13:14 LANDED on pelagic/screen 75f7180584 (read back). By mouse at 1728x934 and by finger at 844x390 (844: refusals, ring, bubbles, limit, cup). Letters A, E, G, R, T that a fish refuses now say why too. Suites: rules 40 files 2376 passed; page: 11 files 127 passed, water and aim run again on the landed commit (/tmp/small-last.log). Browser, tunnel and server on 5481 closed.
+Seen, not mine, not touched: on a phone in Act 3 (a3-first-slime, turn 1) the hunter's strike number 9 lies over the last line of his sentence.
+13:19 The last run on the landed commit: water, aim, hand, fight, numbers: 214 passed.
