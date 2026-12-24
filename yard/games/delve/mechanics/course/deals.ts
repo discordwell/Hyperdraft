@@ -72,8 +72,8 @@ export function returnLent(es: EncSim, c: CourseState): number {
 }
 
 // ---------------------------------------------------------------------------
-// You Broke It, You Keep It: a foe he fells joins the deck as a wall with its full health, and one the foes break gets
-// up. The Topple he is given comes to the hand every turn, and throws one wall (tuning.ts `toppleWalls`).
+// You Broke It, You Keep It: a foe of the fight's own that he fells joins the deck as a wall with its full health, and one
+// the foes break gets up. The Topple he is given comes to the hand every turn, and throws one wall (tuning.ts `toppleWalls`).
 
 /** The part of its health a foe gets up with: the number to turn. Too strong, all of it; too weak, a quarter. */
 const UP_WITH = 0.5;
@@ -81,7 +81,13 @@ const UP_WITH = 0.5;
 /** The health the foe of a wall of `health` gets up with. */
 export const risesWith = (health: number): number => Math.ceil(health * UP_WITH);
 
-const stood = (es: EncSim): readonly StoodFoe[] => es.enc.enemies.map((e) => ({ uid: e.uid, enemy: e.enemy, hp: e.maxHp }));
+/**
+ * The foes that join the deck once felled: those that stood there as the fight began and those of the room's own waves, and
+ * a body that got up, which was in the deck (`getsUp`). As asked, 2026-12-24: not one that another foe called or the noise
+ * woke (core `arrivalOrigin`: "<moment>/<foe>"), of which a fight drawn out had ever more.
+ */
+const stood = (es: EncSim, c: CourseState): readonly StoodFoe[] =>
+  es.enc.enemies.filter((e) => !e.origin.includes("/") || c.stood?.some((k) => k.uid === e.uid) === true).map((e) => ({ uid: e.uid, enemy: e.enemy, hp: e.maxHp }));
 
 /** The foes felled since the course last looked, but not those that ran as a boss fell: they stand after it in the fight's list. */
 function felled(es: EncSim, c: CourseState): readonly StoodFoe[] {
@@ -109,7 +115,7 @@ function bodyOf(game: Game, foe: StoodFoe): { readonly card: CardId; readonly he
 export function lookBeforeWork(es: EncSim, c: CourseState): void {
   if (!playsDeal(es.game, "you-broke-it")) return;
   const known = c.stood ?? [];
-  c.stood = [...known, ...stood(es).filter((f) => !known.some((k) => k.uid === f.uid))];
+  c.stood = [...known, ...stood(es, c).filter((f) => !known.some((k) => k.uid === f.uid))];
 }
 
 /**
@@ -120,7 +126,7 @@ export function lookBeforeWork(es: EncSim, c: CourseState): void {
 export function layFelled(es: EncSim, c: CourseState): void {
   if (!playsDeal(es.game, "you-broke-it")) return;
   const down = felled(es, c);
-  c.stood = stood(es);
+  c.stood = stood(es, c);
   for (const foe of down) {
     const { card, health } = bodyOf(es.game, foe);
     const tier = starterTier(es.game);
@@ -144,8 +150,8 @@ export function layFelled(es: EncSim, c: CourseState): void {
   }
 }
 
-/** A body the foes broke gets up at the back, and its card leaves the deck. False for any other wall. */
-export function getsUp(es: EncSim, wall: { readonly uid: number; readonly at: number }): boolean {
+/** A body the foes broke gets up at the back, and its card leaves the deck until it is felled again. False for any other wall. */
+export function getsUp(es: EncSim, c: CourseState, wall: { readonly uid: number; readonly at: number }): boolean {
   const uid = wall.uid as CardUid;
   const data = cardData(es.game, es.run.deck[uid]?.card ?? "");
   if (data?.body === undefined) return false;
@@ -153,7 +159,8 @@ export function getsUp(es: EncSim, wall: { readonly uid: number; readonly at: nu
   const hp = data.wall!.health.plus;
   emitAbout(es, "rose", risesWith(hp), { card: uid, block: wall.at });
   loseForRun(es, uid);
-  addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, hp, left: risesWith(hp), ...placeOf(es, enemy) });
+  const up = addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, hp, left: risesWith(hp), ...placeOf(es, enemy) });
+  c.stood = [...(c.stood ?? []), { uid: up, enemy, hp }];
   return true;
 }
 

@@ -660,7 +660,7 @@ export type CourseState = {
    * fall is told as it falls, so the Work says it then).
    */
   unfired?: number;
-  /** Under You Broke It, You Keep It: the foes as they stood when the course last looked (deals.ts `layFelled`). Absent: another deal, or none. */
+  /** Under You Broke It, You Keep It: the foes that join the deck once felled, as they stood when the course last looked (deals.ts `layFelled`). Absent: another deal, or none. */
   stood?: readonly StoodFoe[];
   /** The King's cards laid this fight (deals.ts `layLent`), by uid: they leave the deck once it is won. Absent: none. */
   lent?: readonly number[];

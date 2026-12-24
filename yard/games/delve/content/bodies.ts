@@ -1,6 +1,7 @@
 // The bodies of You Broke It, You Keep It (deals/you-broke-it.ts): each foe of the pack as the wall it becomes once he
 // fells it, with the health it has on Hard, where deals are played. Only a run under the deal holds these cards. A foe
-// the noise sends comes in heavier at each noise level, so it has a body for each.
+// the noise sends comes in heavier at each noise level, so it has a body for each: since 2026-12-24 none it sent joins the
+// deck, and a run saved before holds those that did.
 
 import type { ActionCardDef, CardFace, EnemyDef } from "../../../packages/core/src/index.ts";
 import { cardId, enemyMaxHp } from "../../../packages/core/src/index.ts";
