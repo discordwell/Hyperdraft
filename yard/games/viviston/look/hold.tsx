@@ -92,7 +92,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
   const takesAt = (n: number): Sized | null => onHerAt(`cubicle:${n}`), next = nextOf(hold.all, hold.parts);
   const puts = (t: HandSpot, to: Aim): void => { const goal = goalOf(to), key = buttonOf(t, goal)?.dataset["actionKey"]; if (key === undefined) return; aim(null); wishes(t.wreck, cubicleOfAim(to)); took.current = { key, at: performance.now(), to: goal === "racks" ? (comesTo(t, cubicleOfAim(to))[0] ?? null) : null }; send({ kind: "act", key: key as ActionKey }); };
   const buttonOf = (t: HandSpot, goal: Goal): HTMLButtonElement | null => root.current?.querySelector<HTMLButtonElement>(`.hf-put[data-action-key="${keyOf(t, goal)}"]`) ?? null;
-  const { carried, at, root, thing, place, page: pressed, back } = useCarry<Aim>({
+  const { carried, at, root, thing, place, page: pressed, back, rests } = useCarry<Aim>({
     busy: model.shell.busy,
     over: (id, p) => {
       const t = up.find((q) => q.id === id), goals = onHere(); if (t === undefined || goals === null) return null;
@@ -168,7 +168,7 @@ function Held(props: Props & { readonly page: AskOf<"wrecks">; readonly obs: Non
         {waiting.map((t) => { const by = every[t.wreck]?.by; return by !== undefined ? <span key={t.id} className="hf-waits" data-end={t.end} {...(looked === null ? {} : { "data-off": "" })} style={{ ...placed(t.all), "--wide": `${t.thing.w}px` } as CSSProperties}><Find t={t} held={false} /><Theirs foe={t.foe} by={by} size={phone ? 22 : 34} /></span> : <button key={t.id} type="button" className="hf-waits" data-end={t.end} data-control={`wreck-${t.wreck}`} {...(looked === null ? {} : { "data-off": "" })} style={{ ...placed(t.all), "--wide": `${t.thing.w}px` } as CSSProperties} onClick={(e) => { e.stopPropagation(); if (now !== null) back(); choose(t.wreck); }}><Find t={t} held={false} />{worth(t.foe, true)}</button>; })}
         {stowed.map((i) => <Stowed key={`in${i}`} at={inHer[i]!} foe={every[i]!.foe} n={i} by={every[i]!.by} says={{ title: nameOf(every[i]!.foe), line: every[i]!.by !== undefined ? WRECKS.kept(nameOf(every[i]!.by)) : WRECKS.worth(page.eat, page.feasts || page.strip.open ? page.strip.n : null, page.feasts) }} box={box} off={now !== null} back={last.current.before === i} onPress={() => { if (now !== null) back(); choose(i); }} />)}
         {looked !== null && <Lit all={opens(looked)} up={now !== null} box={box} />}
-        <Goals looked={looked} lifted={now !== null} goal={goal} can={can} box={box} says={{
+        <Goals looked={looked} lifted={now !== null} goal={goal} can={can} box={box} presses={(g) => { if (looked === null || model.shell.busy || !can(g, looked)) return; puts(looked, g); rests(); }} says={{
           ribs: page.graft.overboard ? <small><Exchange obs={obs} room={page.graft} /></small> : null,
           mouth: <><Mark name="blood" size={phone ? 13 : 19} />{obs.blood} → <u>{obs.blood + page.eat}</u>{page.feasts && page.strip.n > 0 && <><Icon id="box" size={phone ? 14 : 21} />{obs.containers} → <u>{obs.containers + page.strip.n}</u></>}</>,
           racks: page.strip.open ? <><Icon id="box" size={phone ? 14 : 21} />{obs.containers} → <u>{obs.containers + page.strip.n}</u></> : <>No free cubicle</>,
@@ -235,7 +235,7 @@ function Picture({ t }: { readonly t: HandSpot }): ReactNode {
  * She says herself where a thing can go: her mouth opens, and what it comes to stands there: no button does (asked for so, 2026-12-23). The places themselves are lit (`Lit`).
  * They do while something is pointed at, and while it is up they are what is pressed for it.
  */
-function Goals({ looked, lifted, goal, can, box, says, full, eats, children }: { /** What was put last went to her mouth, just now. */ readonly eats: () => boolean; readonly looked: HandSpot | null; readonly lifted: boolean; readonly goal: Goal | null; readonly can: (g: Goal, t: HandSpot) => boolean; readonly box: Props["box"]; readonly says: Readonly<Record<Goal, ReactNode>>; /** Her racks take nothing: they say so, and are not lit. */ readonly full: boolean; readonly children: (g: Goal) => ReactNode }) {
+function Goals({ looked, lifted, goal, can, box, says, presses, full, eats, children }: { /** What was put last went to her mouth, just now. */ readonly eats: () => boolean; readonly looked: HandSpot | null; readonly lifted: boolean; readonly goal: Goal | null; readonly can: (g: Goal, t: HandSpot) => boolean; readonly box: Props["box"]; readonly says: Readonly<Record<Goal, ReactNode>>; readonly presses: (g: Goal) => void; /** Her racks take nothing: they say so, and are not lit. */ readonly full: boolean; readonly children: (g: Goal) => ReactNode }) {
   // Her jaws are shut when what she eats is inside, and not before (asked for so, 2026-12-23).
   const shuts = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // All of them alike, and the one that it is over more than the others.
@@ -248,5 +248,5 @@ function Goals({ looked, lifted, goal, can, box, says, full, eats, children }: {
     void ship.tell({ ...(mouth === 0 && eats() ? {} : { gapes: mouth }), lamps: [] });
   }, [mouth]);
   useEffect(() => () => { clearTimeout(shuts.current); void her()?.tell({ lamps: [] }); setTimeout(() => { void her()?.tell({ gapes: 0 }); }, eats() ? SHUTS * pace() : 0); }, []);
-  return <Places all={GOALS} where={onHere} box={box} lifted={lifted} goal={goal} shows={(g) => on(g) > 0} none={(g) => g === "racks" && full && looked !== null && looked.card === null} says={says}>{children}</Places>;
+  return <Places all={GOALS} where={onHere} box={box} lifted={lifted} goal={goal} shows={(g) => on(g) > 0} none={(g) => g === "racks" && full && looked !== null && looked.card === null} says={says} presses={presses}>{children}</Places>;
 }
