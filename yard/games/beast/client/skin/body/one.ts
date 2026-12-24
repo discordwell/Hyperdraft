@@ -34,7 +34,9 @@ const BELLY = { stiff: 250, slow: 9, most: 0.04 } as const;
 /** How far his eyes turn in his head, radians, and how fast they and his head get to what they look at, seconds. */
 const EYES = { aside: 0.62, up: 0.36, there: 0.035, head: 0.13 } as const;
 /** How much of the way to whom the player aims at his head goes, and how much where he starts at something. */
-const HEAD = { aims: 0.55, starts: 0.7 } as const;
+const HEAD = { aims: 0.55, starts: 0.7, rests: 0.25 } as const;
+/** How much nearer to us he looks past those before him while nobody asks anything of him: his eyes would stand in their corners else, all white. */
+const TO_US = 1.4;
 /** While nobody asks anything of him he looks at those before him, and every so many seconds, for so long, into the camera. */
 const GLANCES = { every: 7.4, from: 3.1, lasts: 2.2 } as const;
 const glances = (time: number): number => { const t = time % GLANCES.every; return t > GLANCES.from && t < GLANCES.from + GLANCES.lasts ? 1 : 0; };
@@ -92,8 +94,9 @@ export function makeOne(his: Figure, after = false, once = false, prints = false
     // As the drawn one's: to the side he faces, into the lens, or away from both.
     if (told.held || sight.away > 0) { toCamera(into).applyAxisAngle(UP, 0.5 * (1 - sight.lens) - 1.2 * sight.away); return 0; }
     if (him.marks.fear.position.x > 0.5 || told.time === 0 || glances(told.time) > 0) { toCamera(into); return 0; }
-    wayTo(1.5, 0.45, into);
-    return 0;
+    wayTo(1.5, 0.45, into).z += TO_US;
+    into.normalize();
+    return HEAD.rests;
   }
 
   function stands(him: Drawn, built: Built, told: Told): void {
