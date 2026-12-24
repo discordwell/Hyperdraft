@@ -11,8 +11,8 @@ const MIRRORS = [[-86, -38, 25], [-8, -62, 21], [74, -46, 27], [-52, 40, 22], [2
 export const register: Call = {
   pictures: () => [],
   hears: AT.wakes.filter((_, i) => i % 2 === 0).map((at, i) => ({ at: at + 120, say: () => sound.trinket({ gain: -9, rate: 1.3 + 0.12 * i }) })),
-  desk: { mid: [896, 520], side: [1510, 162], unit: 1, who: { id: 'teacher', to: 795 }, her: (box) => ({ ...lies(box), x: 1250, y: box.size.h * 0.765, w: 760 }), words: 530, answers: { ashore: { at: [835, 292, 360], thing: [818, 574, 140, 66, 0] }, tea: { at: [1250, 292, 370] } } },
-  phone: { mid: [378, 236], side: [762, 92], unit: 0.42, who: { id: 'teacher', to: 329 }, her: (box) => ({ ...lies(box), x: 600, y: box.size.h * 0.735, w: 390 }), words: 320, answers: { ashore: { at: [343, 128, 200], thing: [346, 258, 60, 28, 0] }, tea: { at: [570, 128, 200] } } },
+  desk: { mid: [896, 520], side: [1510, 162], unit: 1, who: { id: 'teacher', to: 795 }, her: (box) => ({ ...lies(box), x: 1250, y: box.size.h * 0.712, w: 760 }), words: 530, answers: { ashore: { at: [835, 292, 360], thing: [818, 574, 140, 66, 0] }, tea: { at: [1250, 292, 370] } } },
+  phone: { mid: [378, 236], side: [762, 92], unit: 0.42, who: { id: 'teacher', to: 329 }, her: (box) => ({ ...lies(box), x: 600, y: box.size.h * 0.66, w: 360 }), words: 320, answers: { ashore: { at: [343, 128, 200], thing: [346, 258, 60, 28, 0] }, tea: { at: [570, 128, 200] } } },
   at({ mid, side, unit, now }, t, moved) {
     const asks = moved?.id === 'tea' ? moved : null, up = { x: mid.x + 150 * unit, y: mid.y - 170 * unit };
     return {

@@ -373,6 +373,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
         // Whoever was known to come later comes from where its outline stood.
         const late = (v.comes ?? []).find((q) => q.kind === f.kind && q.slot === (e.behind ?? f.slot)); if (late !== undefined) { v.comes = v.comes!.filter((q) => q !== late); s.comesIn(id, late.slot); break; }
         // Whoever is called comes from the ship that called; others from beyond the top.
+        if (s.bringsRound(id)) break;
         const by = later.find((q) => q.e.t === "call" && q.e.id === id)?.e.by;
         stands(by != null && s.pos.has(by) ? at(by) : { x: s.middle.x, y: -160 * z }, id);
       }
