@@ -43,8 +43,9 @@ function became(log: readonly LogEntry[]): { readonly of: (uid: number) => Becam
     else if (x.e === "defeated") {
       const his = of(x.enemy as number);
       if (x.how !== "fled") his.out = his.hit ?? "blow";
+      else if (paid === (x.enemy as number)) his.out = "debt";
       else if (theirs && !over) his.home = true;
-      else his.out = paid === (x.enemy as number) ? "debt" : "place";
+      else his.out = "place";
     } else if (x.e === "arrived" && all.get(x.enemy as number)?.out != null) Object.assign(of(x.enemy as number), { out: null, up: true });
   };
   log.forEach(visit);
@@ -55,10 +56,11 @@ const thingOf = (o: ReturnType<typeof observe>): string | null => rowOf(mechOf(o
 const them = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc.enemies : []).map((e) => ({ uid: e.uid as number, hp: e.hp, max: e.maxHp }));
 const SIGN = (out: Became["out"], thing: string | null): string => (out === "place" && thing !== null ? thingGlyph(thing) : out === "debt" ? "debt" : "falls");
 
-/** What is wrong with the bars of every landing she has: with the pointer on it, and at rest. */
+/** What is wrong with the bars of every end she has, RIDE ON too: with the pointer on it, and at rest. */
 function wrongOf(g: ReturnType<typeof gameForRun>, s: GameState, turn: LineTurn, thing: string | null): readonly string[] {
   const legal = legalActions(g, s), foes = them(s), rest = leftsOf(turn, null, null, foes, undefined, thing), out: string[] = [];
-  for (const e of turn.ends.filter((x) => x.kind === "land" || x.kind === "thing")) {
+  // What nobody can know of a ride with a hidden move in it, its bars do not say.
+  for (const e of turn.ends.filter((x) => x.kind !== "ride" || x.after !== null)) {
     const done = step(g, s, legal.find((l) => (l.key as string) === e.key)!.action);
     if (!done.ok) throw new Error(`${e.key} was refused`);
     const is = became(done.events), after = new Map(them(done.state).map((f) => [f.uid, f.hp])), page = leftsOf(turn, null, e.key, foes, undefined, thing), gone = foes.filter((f) => is.of(f.uid).out !== null);

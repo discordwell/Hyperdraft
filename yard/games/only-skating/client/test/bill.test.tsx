@@ -146,14 +146,17 @@ it("an end is told in two sentences however much it does", () => {
     bill: { blows: [{ uid: 5, n: 40 }], parts: [{ why: "closes", n: 8 }, { why: "falls", n: 4 }, { why: "place", n: 3, through: true }, { why: "asks", n: 4, name: "Sleep When You're Dead" }, { why: "energy", n: 1, usual: 3 }] },
   };
   const line = landLine(end, (uid) => `Licensed Privateer ${uid + 1}`, 1289, 60);
-  expect(line).toBe("Licensed Privateer 1 falls, 4 more fall, 1 more is gone and 3 more take 3849 in all. You take 47, lose 3 Grip, wipe out, lose 35 coin, draw 2 fewer next turn and begin your next turn with 1 energy.");
+  expect(line).toBe("Licensed Privateer 1 falls, 4 more fall, 1 more is gone and 3 more take 3849 in all. You end your turn, take 47, lose 3 Grip, wipe out, lose 35 coin, draw 2 fewer next turn and begin your next turn with 1 energy.");
   expect(sentences(line)).toBe(LONGEST.sentences);
   // Two of one name: neither is called by it twice.
   const two = { ...end, took: took.slice(0, 2) };
   expect(landLine(two, () => "Trooper", 1289, 60)).toMatch(/^Trooper falls and another takes 1288 and falls\. /);
   expect(landLine({ ...end, took: took.slice(0, 3) }, () => "Trooper", 1289, 60)).toMatch(/^Trooper falls and 2 more fall\. /);
   // The most that any end has, and more than one ever has at once.
-  expect(line.length).toBeLessThanOrEqual(LONGEST.letters + 20);
+  expect(line.length).toBeLessThanOrEqual(LONGEST.letters + 40);
+  // A turn that goes on, or a fight that is won, does not end one.
+  expect(landLine({ ...end, goesOn: true }, () => "Trooper", 1289, 60)).not.toContain("end your turn");
+  expect(landLine({ ...end, wins: true }, () => "Trooper", 1289, 60)).not.toContain("end your turn");
 });
 
 it("the blows and the parts, less her Block, are what every end of every fight takes", () => {
