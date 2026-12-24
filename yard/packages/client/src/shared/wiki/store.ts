@@ -25,6 +25,8 @@ export class WikiStore {
   readonly isOpen = (): boolean => this.state !== null;
   /** Opens the panel at `page` (null: the game's words), or goes on to it when open. */
   open(page: string | null = null): void {
+    // The page he is on is no way on: a double click on WIKI would leave a way back that leads nowhere.
+    if (this.state?.stack.at(-1) === page) return;
     if (this.state === null) {
       const at = typeof document === "undefined" ? null : document.activeElement;
       this.opener = typeof HTMLElement !== "undefined" && at instanceof HTMLElement && at !== document.body ? at : null;

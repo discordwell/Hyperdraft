@@ -168,4 +168,11 @@ describe("the wiki's panel", () => {
     w.back();
     expect(w.isOpen()).toBe(false);
   });
+
+  it("opens once however often its button is pressed: no way back to the page he is on", () => {
+    const w = new WikiStore();
+    w.open();
+    w.open();
+    expect(w.get()?.stack).toEqual([null]);
+  });
 });
