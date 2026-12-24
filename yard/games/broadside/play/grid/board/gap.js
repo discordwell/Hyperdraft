@@ -126,7 +126,7 @@ function haulers(MOST, LONG, uSeen, phone) {
 
 /** other: whose ship the last one has, which says how he fights (../shadow/captains.mjs). 'fall': he lies still behind the gap and everything falls toward him, the plates that close it too. (The lead, 2026-12-24: "each needs his own picture far off".) */
 export function gap({ act, rows, abreast, STEP, WIDE, HALF, place, course, mid, phone, calm, other }) {
-  const g = new T.Group(), uSeen = { value: 1 }, r0 = mid - (rows + 1) * STEP, LONG = phone ? 132 : 83, M = new T.Object3D(), end = place(rows + 1, null) // r0: the orbit the wall stands on; LONG: of a freighter, for they are what it is about (the lead, 2026-12-24). On a phone it is larger, or it would be dust there
+  const g = new T.Group(), uSeen = { value: 1 }, r0 = mid - (rows + 1) * STEP, LONG = phone ? 106 : 83, M = new T.Object3D(), end = place(rows + 1, null) // r0: the orbit the wall stands on; LONG: of a freighter, for they are what it is about (the lead, 2026-12-24). On a phone it is larger, or it would be dust there
 
   // ---- the wall, and beyond it the last gap of the run, which the other ship shuts. On the maps of the first acts it is far off before the planet, nearer in the second; in the third it is the end of the map. All of it blocks of ice in one draw
   const far = [{ size: 0.52, x: 372, z: -470, r: 3000 }, { size: 0.64, x: 330, z: -470, r: 3400 }][act], S = far?.size ?? 1, HER = [mid, 0, r0], HIS = far ? [end[0] + far.x + far.r, far.z, far.r] : HER, wide1 = (n) => { let w = OPEN; for (let i = n; i < OF; i++) w += PLATE(i) / 2; return w * S } // HER, HIS: the rounds on which the two walls stand, x, z and how wide: his lies where the page has room for it, above whoever holds this act's gap; S: how large everything is there; wide1: half of what is open when so many plates stand in it
@@ -136,7 +136,7 @@ export function gap({ act, rows, abreast, STEP, WIDE, HALF, place, course, mid, 
   const { wall, lay } = wallOf(blocks, uSeen)
 
   // ---- the other ship: of her own build, as large as she is, and small because he is far. chart.js puts him into `him`. He lies behind the gap with the next plate at his bow, and each time she goes on he pushes it in
-  const him = new T.Group(), falls = other === 'fall', PUSH = 0.46, BACK = (falls ? (far ? -300 : -170) : far ? 170 : 74) * S, laid = { n: 0, now: null } // seconds until a plate is in its place; how far it lies from there before; n: how many stand there; now: { t, heard } while he pushes one
+  const him = new T.Group(), falls = other === 'fall', PUSH = 0.46, BACK = (falls ? (far ? -200 : -170) : far ? 170 : 74) * S, laid = { n: 0, now: null } // seconds until a plate is in its place; how far it lies from there before; n: how many stand there; now: { t, heard } while he pushes one
   him.scale.setScalar(S);
   /** Everything of the last gap as it stands. u: how far he has pushed the next plate, 0 to 1; v: how far he has come from there to the one after it. */
   function shut(u = 0, v = 0, aside = 0) {
@@ -156,7 +156,7 @@ export function gap({ act, rows, abreast, STEP, WIDE, HALF, place, course, mid, 
   /** And what is loose out there falls into the round mouth that he has for a bow, always, faster and faster. */
   const DROPS = 30, drops = falls && new T.InstancedMesh(bits.geometry, bits.material, DROPS), fall = (t) => {
     const mouth = far ? him.position.x - 146 * S : end[0] - 146, z0 = far ? him.position.z : end[1]
-    for (let i = 0; i < DROPS; i++) { const f = (t / (4.5 + 3 * rnd(i, 41)) + rnd(i, 42)) % 1, a = (rnd(i, 43) - 0.5) * 2.7 + 0.5 * f, q = (far ? 330 + 420 * rnd(i, 44) : 240 + 220 * rnd(i, 44)) * S * (1 - f * f); M.position.set(mouth - q * Math.cos(a), (70 * rnd(i, 45) * (1 - f) + 12) * S, z0 + q * Math.sin(a)); M.rotation.set(rnd(i, 46) * 6 + 2 * f, rnd(i, 47) * 6 + 3 * f, 0); M.scale.setScalar((9 + 17 * rnd(i, 48) ** 2) * S * smooth(0, 0.16, f) * (1 - smooth(0.93, 1, f))); M.updateMatrix(); drops.setMatrixAt(i, M.matrix) } drops.instanceMatrix.needsUpdate = true
+    for (let i = 0; i < DROPS; i++) { const f = (t / (4.5 + 3 * rnd(i, 41)) + rnd(i, 42)) % 1, a = (rnd(i, 43) - 0.5) * 2.7 + 0.5 * f, q = (far ? 330 + 420 * rnd(i, 44) : 240 + 220 * rnd(i, 44)) * S * (1 - f * f); M.position.set(mouth - q * Math.cos(a), (70 * rnd(i, 45) * (1 - f) + 12) * S, z0 + q * Math.sin(a)); M.rotation.set(rnd(i, 46) * 6 + 2 * f, rnd(i, 47) * 6 + 3 * f, 0); M.scale.setScalar((13 + 24 * rnd(i, 48) ** 2) * S * smooth(0, 0.16, f) * (1 - smooth(0.93, 1, f))); M.updateMatrix(); drops.setMatrixAt(i, M.matrix) } drops.instanceMatrix.needsUpdate = true
   }; if (drops) { drops.frustumCulled = false; drops.renderOrder = -37; g.add(drops); fall(0) }
 
   // ---- where she has gone, as one long line
@@ -169,7 +169,7 @@ export function gap({ act, rows, abreast, STEP, WIDE, HALF, place, course, mid, 
   /** Where one lies who has come so far along the lane, or along another line, and how. */
   const along = (s, line = trail, far = sums) => { let i = far.length - 1; while (i > 1 && far[i - 1] > s) i--; const a = line[i - 1], b = line[i], k = (s - far[i - 1]) / (far[i] - far[i - 1] || 1); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), Math.atan2(b[1] - a[1], b[0] - a[0])] }
   /** Where a freighter sits fast at a stop: beyond the mark of it and clear of its ways. On a phone nearer to it and at its side, for there the names of the next lane stand close above. */
-  const berth = (at, lane, i) => { const [x, z] = place(at, lane); const q = rnd(at * 7 + (lane ?? 0), act + 75); return phone ? [x + 150 + 22 * q + i * 24, z - 84 - 24 * q - i * 60] : [x + 120 * q - 70 + i * LONG * 1.3, z - 168 - 20 * rnd(at * 7 + (lane ?? 0), 76)] }
+  const berth = (at, lane, i) => { const [x, z] = place(at, lane); const q = rnd(at * 7 + (lane ?? 0), act + 75); return phone ? [x + 156 + 22 * q + i * 24, z - 96 - 20 * q - i * 52] : [x + 120 * q - 70 + i * LONG * 1.3, z - 168 - 20 * rnd(at * 7 + (lane ?? 0), 76)] }
   /** The cracks they lie in, black and as wide as they are behind them, and before the bow the ice that stops them: one for all who lie there one after the other, or, on a phone, one for each. */
   const cracks = (at, lane, n) => { const all = Array.from({ length: n }, (_, i) => berth(at, lane, i)), one = (a, b) => [[a[0] - (phone ? 1.2 : 1.7) * LONG, a[1]], [b[0] + 0.85 * LONG, b[1]]]; return phone ? all.map((q) => one(q, q)) : n ? [one(all[0], all.at(-1))] : [] }
   const FAST = -56 // how low one lies that sits fast: in the crack, with the ice at its sides
