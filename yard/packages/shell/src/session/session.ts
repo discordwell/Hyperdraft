@@ -382,9 +382,10 @@ export class Session<G extends GameShape> {
     return { moments: this.way.moments.slice(floor).map((m) => m.obs), at: this.way.at - floor };
   }
 
-  /** The names of the steps between those moments. */
+  /** The steps between those moments, as the list says them. */
   stepNames(): readonly string[] {
-    return this.way.steps.slice(floorOf(this.way, this.difficulty)).map((_, i) => this.stepName(i + floorOf(this.way, this.difficulty)));
+    const floor = floorOf(this.way, this.difficulty);
+    return this.way.steps.slice(floor).map((s, i) => this.engine.did?.(this.way.moments[floor + i]!.obs, s.key) ?? this.stepName(floor + i));
   }
 
   /** What a player sees at one of them, without going there. */

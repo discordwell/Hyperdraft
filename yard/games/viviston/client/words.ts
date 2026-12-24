@@ -67,8 +67,14 @@ export const BAR = {
 } as const;
 
 /** A name in the middle of a sentence. */
-const amid = (name: string): string => name.replace(/^(An?|The) /, (x) => x.toLowerCase());
-export const UNDO = { word: "Undo", yet: "Nothing to undo", kept: "You saw something new", boss: "The last boss stays beaten", can: { title: "Undo", line: "Takes back the last thing you did." }, names: (last: string): string => `Takes back: ${last}.` } as const;
+export const amid = (name: string): string => name.replace(/^(An?|The) /, (x) => x.toLowerCase());
+/** The lines of the way back: where one stood, in a name one finds at a glance (asked for so, 2026-12-24). */
+export const WAY_BACK = {
+  on: (name: string, day: number): string => `${name} on day ${day}`,
+  chart: "The map", wrecks: "The wrecks", arm: "A new arm", aboard: "Who comes aboard",
+  seam: (act: number): string => `The way to ${CHART.act[act] ?? "Viviston"}`,
+} as const;
+export const UNDO = { word: "Undo", yet: "Nothing to undo", kept: "You saw something new", boss: "The last boss stays beaten", can: { title: "Undo", line: "Takes back the last thing you did." }, hold: "Hold it for the whole way back.", names: (last: string): string => `Takes back: ${last}.` } as const;
 
 export const WHY: Readonly<Record<No, string>> = {
   racks: "No cubicle is free.",

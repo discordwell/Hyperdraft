@@ -81,6 +81,26 @@ export function actText(k: Known, s: State, key: string): string {
   }
 }
 
+/** The same, once it is done: as it goes into "Before Hook hit Picket" (asked for so, 2026-12-24). */
+export function didText(k: Known, s: State, key: string): string {
+  const [verb, who = "", to = ""] = key.split(":");
+  const it = (id: string): string => { const x = s.things.find((t) => t.id === id); return x === undefined || x.card !== null ? nameOf(k, s, id) : x.kind === "crate" ? "a container" : x.kind === "wreck" && x.of !== null ? `the wreck of ${k.book.name(x.of)}` : nameOf(k, s, id); };
+  switch (verb) {
+    case "grab": return `${it(who)} took hold of ${it(to)}`;
+    case "pass": return `${it(who)} took ${it(to)}`;
+    case "move": return `${it(who)} let go and took hold of ${it(to)}`;
+    case "throw": return `you threw ${it(who)} at ${it(to)}`;
+    case "strike": return `${it(who)} hit ${it(to)}`;
+    case "use": return `${it(who)} did this: ${it(to)}`;
+    case "drop": return `${it(who)} let go`;
+    case "put": return `${it(who)} went in front of ${RIB[Number(to)]}`;
+    case "stow": return `you stowed ${it(who)}`;
+    case "sit": return `${it(who)} went to place ${Number(to) + 1}`;
+    case "back": return `you took back what ${it(who)} did`;
+    default: return "you ended the turn";
+  }
+}
+
 /** What there is to say of something. `now`: what its rule comes to at this moment; for a foe, what it does as this turn ends. `next`: what a foe does in the turn after, when she can know it. */
 export type Told = { readonly title: string; readonly words: string; readonly now?: string; readonly next?: string };
 

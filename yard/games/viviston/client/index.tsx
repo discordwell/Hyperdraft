@@ -68,6 +68,8 @@ import { BAR_CSS } from "./spine.ts";
 import { skins } from "./theme.ts";
 import { listen } from "./steps/open.ts";
 import { Title } from "./title.tsx";
+import { stoodOf } from "./way-words.ts";
+import { STOP_GLYPHS, WAY_CSS, WAY_SIZE } from "./way.ts";
 import { BAR, TITLE, TITLE_WORDS } from "./words.ts";
 import { HELD_CSS } from "../look/hold-css.ts";
 import { AskedPage } from "../look/aboard.tsx";
@@ -88,7 +90,7 @@ function spare(work: Iterator<unknown>): void {
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_LIST_CSS + LOOK_SIGNAL_CSS + LOOK_FIELD_CSS + LOOK_CITY_CSS + LOOK_SEAM_CSS + LOOK_ARM_CSS + LOOK_ENDING_CSS + LOOK_TITLE_CSS + LOOK_DRAWER_CSS + LOOK_PICKED_CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_LIST_CSS + LOOK_SIGNAL_CSS + LOOK_FIELD_CSS + LOOK_CITY_CSS + LOOK_SEAM_CSS + LOOK_ARM_CSS + LOOK_ENDING_CSS + LOOK_TITLE_CSS + LOOK_DRAWER_CSS + LOOK_PICKED_CSS + WAY_CSS }));
   listen();
   softly();
   answers(sound);
@@ -135,7 +137,7 @@ const Reward: View<Shape> = (props) => {
 };
 
 const asked = new URLSearchParams(globalThis.location?.search ?? ""), TRIAL = asked.has("trial");
-const glyphs: GlyphSet = {};
+const glyphs: GlyphSet = STOP_GLYPHS;
 const NOTHING = "<svg xmlns='http://www.w3.org/2000/svg'/>";
 
 export default defineGame<Shape>({
@@ -182,6 +184,8 @@ export default defineGame<Shape>({
     },
   },
   turn: turns,
+  stood: stoodOf,
+  wayBack: WAY_SIZE,
   gestures: (legal) => ({ kind: "click", at: `[data-action-key="${legal.key}"]` }),
   frames: { scripted: () => [], vocabulary: [], place: () => undefined },
   facts: { budgets: {}, truth: () => ({}), reach: [], pending: () => null },
