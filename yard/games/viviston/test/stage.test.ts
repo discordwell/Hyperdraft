@@ -2925,6 +2925,15 @@ test.each([[1728, 934, false], [844, 390, true]] as const)("Absolute says what i
     draws(100); expect(hot()).toBeNull(); stage.move({ x: 0.1 * w, y: 0.2 * h }); draws(1400); expect(hot()).toBe("f1"); stage.leave(); draws(2700); expect(hot()).toBeNull(); stage.dispose();
   } finally { painted = rests = whole = false; }
 });
+test("no ship of any other fight is pointed at either while no pointer is on the page, on a desk and on a phone before the first touch", async () => {
+  painted = rests = whole = true;
+  try {
+    for (const foes of [["sentence"], ["appeal", "picket"], ["picket", "picket", "cutter"]]) for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+      const stage = up(w, h, phone); await lies(stage, board({ hand: ["palm"], foes, city: 9, lights: 9, turn: 2 })); for (let t = 100; t < 1300; t += 16) frame?.(t);
+      expect((stage as unknown as { hot: string | null }).hot, `${foes.join()} at ${w}`).toBeNull(); stage.dispose();
+    }
+  } finally { painted = rests = whole = false; }
+});
 
 // A press that breaks the wall has no "won" in it and is over long before the stone is: her doors rose into it (2026-12-24).
 test.each(["everythingInItsPlace", "sentence"])("her doors stay shut until the last of %s is gone, though the press that broke it is long over", async (kind) => {
