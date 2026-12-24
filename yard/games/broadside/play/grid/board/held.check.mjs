@@ -6,10 +6,11 @@ import { homedir } from 'node:os'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { CARDS, cell, gripped, W } from '../shadow/core.mjs'
+import { CARDS, cell, end, gripped, listen, newFight, W } from '../shadow/core.mjs'
 import { shipIn } from '../shadow/ships.mjs'
 import { opens } from './refresher.js'
 import { GONE } from './signs.js'
+import { run } from '../../_bench/moments.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), file = resolve(process.argv[2] ?? join(here, '../shadow/index.html')), cache = join(homedir(), '.cache/ms-playwright')
 const { chromium } = createRequire(join(here, '../../../../../packages/shell/package.json'))('@playwright/test')
@@ -348,6 +349,15 @@ const CASES = {
     await fire.click(); await page.mouse.move(700, 120, { steps: 3 }); await page.waitForTimeout(200); const told = await look(); if (!told.told || told.guns !== 1 || told.text !== `hull −${hit}, ordered`) return `ordered: ${JSON.stringify(told)}`
     await page.click('[data-do=undo]'); await page.waitForTimeout(200); if ((await look()).guns) return 'taken back, and the gun stays out'
     await begins(10); const none = await look(); await page.mouse.click(...await at()); await page.keyboard.press('f'); await page.waitForTimeout(200); const still = await look(); return none.text === 'none' && !still.told && !still.guns || `with nobody in reach: ${JSON.stringify([none, still])}`
+  },
+  // (Act 2 by hand, 2026-12-24: Fire stood lit with "−2" that was told on the board already, and an order went for nothing, twice.)
+  'with a Gun Deck Fire says only what it adds to the guns that go off by themselves, and where it adds nothing a press is a No': async (page) => {
+    const begins = async (far, bays) => { const s = duel.now(duel.start(1, 'match.headlong', 'hard', { deck: ['gun'], parts: ['gundeck'] })); Object.assign(s, { rubble: [], torps: [], ships: [], still: 1 }); [s.him.x, s.him.y] = cell(s, 0, far); Object.assign(s.him, { face: s.face, ships: [], hand: [], still: 1 }); for (const b of bays) s.bays[b] = { card: 'gun', what: 'gun', hull: 1 }; const q = duel.step(s, 'his:').state; await page.evaluate((s) => window.table.begin(s), q); await page.waitForFunction(() => window.table.scene.still && !document.querySelector('.tb.enters') && !window.table.busy); return q }
+    const bad = [], left = (s) => duel.see(duel.step(s, 'end').state).him.hull, fire = page.locator('[data-key=fire]')
+    for (const [far, bays] of [[4, [4]], [4, [3, 4, 5]], [5, [4]], [6, [4]]]) { const s = await begins(far, bays), adds = left(s) - left(duel.step(s, 'fire').state), its = duel.step(s, 'end').events.some((e) => e.t === 'gun' && e.id === 'me')
+      const text = await fire.evaluate((e) => `${e.dataset.icon} ${[...e.querySelectorAll('[data-icon=hull]')].map((q) => q.dataset.n).join()}`.trim()), says = await fire.evaluate((e) => e.dataset.name ?? ''); if (text !== (adds ? `fire −${adds}` : 'none')) bad.push(`${far} off, guns at ${bays}: it says ${text} and adds ${adds}`); if (!adds && its && says !== 'They fire by themselves') bad.push(`${far} off: ${says}`)
+      await page.keyboard.press('f'); await page.waitForTimeout(150); if (await page.evaluate(() => !!window.table.state.fire) !== !!adds) bad.push(`${far} off, guns at ${bays}: a press ${adds ? 'gave no order' : 'took an order'}`) }
+    return !bad.length || bad.join('; ')
   },
   // Both great ships go together, and her guns drew in and slammed out when he had come to his place: 1.2 s before the shot, in the middle of her swing (a film with its sound, 2026-12-23)
   'she swings while he goes, and her guns draw in when that is over and not when he is there': async (page) => {
@@ -695,6 +705,21 @@ const CASES = {
     for (const s of full) { await page.evaluate((s) => window.table.begin(s), s); await stands(page); const lie = await page.evaluate(() => { const t = window.table, sc = t.scene, near = (b, [x, y]) => { const r = b.getBoundingClientRect(); return Math.abs(r.x + r.width / 2 - x) < 24 && Math.abs(r.y + r.height / 2 - y) < 24 }; return t.seen.foes.map((f) => [f.id, sc.px(sc.flat(f.at))]).filter(([id, at]) => document.elementFromPoint(...at)?.tagName === 'CANVAS' && [...document.querySelectorAll('.tag.work button')].some((b) => near(b, at)) && t.whoAt(...at) === id) })
       for (const [id, at] of lie) { asked++; await page.touchscreen.tap(...at); const is = await page.evaluate(() => [window.table.focus, JSON.stringify(window.table.state.orders), window.table.state.ships.map((p) => p.twice ?? 0).join()]); if (is[0] !== id || is[1] !== JSON.stringify(s.orders)) return `a finger on ${id} pointed at ${is[0]}, orders ${s.orders} and then ${is[1]}`; await page.evaluate((s) => window.table.begin(s), s); await stands(page) } }
     return asked > 0 || 'no ×2 lies near one of his'
+  },
+  'a Railgun\'s shot that meets nobody is shown, and the turn goes on to its end': async (page) => { // (act 2 by hand, 2026-12-24: the turn broke off on the screen, with an error, when the line ran out over nobody)
+    const s = newFight(1, [[0, 'monitor', 3, 8, 2]], { deck: duel.DECKS.first, lights: 99 }), shots = (t) => { const log = [], was = listen(log); end(structuredClone(t)); listen(was); return log.filter((e) => e.t === 'shot' && e.falls) }; while (!s.chains.some((c) => c.in === 1)) end(s)
+    const free = Array.from({ length: 24 }, (_, i) => { const t = structuredClone(s); t.foes[0].y += i - 12; return t }).find((t) => shots(t).some((e) => e.at === null))
+    if (!free) return 'no line that meets nobody was found'
+    await page.evaluate((s) => window.table.begin(s), free); await page.waitForFunction(() => !window.table.busy); return page.evaluate(async () => { const was = window.table.state.turn; await window.table.press('end', true); return window.table.state.turn === was + 1 || 'the turn did not end' })
+  },
+  'a card that has just been refitted at a Cover stands whole beside the one of today when the torch is out': async (page) => { // (act 2 by hand, 2026-12-24: its picture was gone, its name black on blue, and its words ran off the page: the style of the bar of hours, whose hours are done, took the card as well)
+    const cover = run((s, R) => s.here && !s.fight && R.see(s).refits?.length > 1 && R.legal(s).some((k) => k.key === 'list:refit' || k.key.startsWith('refit:')))
+    for (const [w, h] of [[1728, 934], [844, 390]]) {
+      await page.setViewportSize({ width: w, height: h }); await page.evaluate((s) => { window.table.road.state = s }, cover); await page.waitForTimeout(600); await page.evaluate(() => { const r = window.table.road; r.act('list:refit') }); await page.locator('.road [data-road^="refit:"]').first().click(); await page.waitForSelector('.road .big.done')
+      const bad = await page.evaluate(() => { const e = document.querySelector('.road .big.done'), of = e.previousElementSibling, box = e.getBoundingClientRect(), pic = (q) => [...q.querySelectorAll('.pic, [data-pic], canvas, img, svg')].some((p) => p.getBoundingClientRect().height > 30), out = [...e.querySelectorAll('p, h2, h3, header')].filter((q) => { const r = q.getBoundingClientRect(); return r.width && (r.right > box.right + 1 || r.left < box.left - 1) })
+        return [getComputedStyle(e).display !== getComputedStyle(of).display && 'it is laid out otherwise', getComputedStyle(e).color !== getComputedStyle(of).color && 'its letters have another color', pic(of) && !pic(e) && 'its picture is gone', out.length && `"${out[0].innerText.slice(0, 20)}" runs out of it`].filter(Boolean).join(', ') }); if (bad) return `${w}: ${bad}`
+    }
+    return true
   },
   'a road whose fight is over goes on at its stop': async (page) => {
     await page.evaluate(() => { window.table.road.state = window.fought('won') }); await page.waitForTimeout(400); return (await lies(page)).road || 'the finished fight lies there'

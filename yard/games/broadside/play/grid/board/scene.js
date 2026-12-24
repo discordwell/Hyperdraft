@@ -361,7 +361,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         for (const q of a.sides ?? []) void wait(q.f * span).then(() => live() && say('side', q))
         does(span); await wait(span + rest)
       } else if (a.do === 'shot' && a.falls && blows.has(a.falls)) { // told turns ago, and now it is there
-        const hits = a.does.filter((d) => d.to === 'me' && d.cell), { lead, rest, met } = blows.strike(a.falls, { on: hits.length > 0, at: flat(a.at), she: on.get('me') }); for (const d of a.does) d.f = d.cell ? blows.over(a.falls, ...flat(d.cell)) : 0; for (const d of hits) d.met = met
+        const hits = a.does.filter((d) => d.to === 'me' && d.cell), { lead, rest, met } = blows.strike(a.falls); for (const d of a.does) d.f = d.cell ? blows.over(a.falls, ...flat(d.cell)) : 0; for (const d of hits) d.met = met
         await wait(lead); if (!live()) return; does(rest); await wait(rest)
       } else if (a.do === 'shot' && p) {
         const end = flat(a.at ?? a.cells.at(-1) ?? [0, 0]), hits = a.does.filter((d) => d.t === 'hit' && d.cell), more = list[list.indexOf(a) + 1]?.do === 'shot'
