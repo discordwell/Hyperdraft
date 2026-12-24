@@ -96,14 +96,17 @@ export const makes = (id: string, level: number): readonly Count[] => {
   return (Object.keys(by) as Count[]).filter((c) => does.some(by[c]));
 };
 /** How many keys of a deck do that: what holds for a whole fight and pays for a way goes by it, so that the deck is what one builds. */
-export const keysWith = (deck: readonly { readonly id: string; readonly level: number }[], what: Count): number => deck.filter((c) => makes(c.id, c.level).includes(what)).length;
+const keysWith = (deck: readonly { readonly id: string; readonly level: number }[], what: Count): number => deck.filter((c) => makes(c.id, c.level).includes(what)).length;
+
+/** Those that are paid for: every one after the first. */
+export const furtherWith = (deck: Parameters<typeof keysWith>[0], what: Count): number => Math.max(0, keysWith(deck, what) - 1);
 
 /** What a key that counts the deck comes to with these keys in it, itself among them; null for any other. */
 export function comesTo(id: string, level: number, deck: readonly { readonly id: string; readonly level: number }[]): number | null {
   const all = deck.some((c) => c.id === id) ? deck : [...deck, { id, level }];
   for (const u of words.face(id, level).does as readonly { readonly v: string; readonly n: number; readonly each?: number; readonly more?: number }[]) {
     const of = ({ fro: "swing", hit: "crate", tune: "music", worn: "rung" } as const)[u.v];
-    if (of !== undefined) return u.n + (u.each ?? u.more ?? 0) * keysWith(all, of);
+    if (of !== undefined) return u.n + (u.each ?? u.more ?? 0) * furtherWith(all, of);
   }
   return null;
 }
@@ -175,7 +178,7 @@ function play(f: Fight, uid: string, aim: string | null, log: Log): void {
     mirror: () => mirror(f, log),
     rewind: () => rewind(f, log),
     chorus: (n, per, each) => ((sit) => tell(f, sit, per === "one" ? n : per === "sits" ? n * sit.length : n + each * f.made[per], log, PLAYED.includes(per)))(onIt(f).filter((w) => !isThing(w))),
-    stay: (what, n, per = 0, of) => void (f.stay[what] += n + (of === undefined ? 0 : per * keysWith(f.cards, of))),
+    stay: (what, n, per = 0, of) => void (f.stay[what] += n + (of === undefined ? 0 : per * furtherWith(f.cards, of))),
     just: (what, n) => void (f.just[what] += n),
     draw: (n) => drawCards(f, n),
     tips: (n) => (levels(f, log), void (f.tips += n)),
@@ -230,7 +233,7 @@ const climbed = (f: Fight): number => (over(f) === "won" ? 200 : 9 * f.cage!.lit
  * How many times what is written on them they want it on this floor: nearly four times as much on the twelfth as on the first. The lift's people are their own measure.
  * Set so that on Hard a player who thinks each turn through was to win 23 of 100 whole runs with the first ten, 56 with keys taken by chance and 73 with the keys he picks (12-24). Those counts were too low: after a floor he had won in the middle of a turn the player ended the first turn of the next one unplayed. Mended, he wins 43, 94 and 99 by these numbers.
  */
-export const wants = (floor: number): number => 1 + 0.25 * Math.min(11, floor);
+export const wants = (floor: number): number => 1 + 0.36 * Math.min(11, floor);
 export const door: FightDoor<Fight> = {
   start({ seed, group, foes, deck, artifacts, health: left, healthMax, rules, own }) {
     const dice = newDice(seed);
