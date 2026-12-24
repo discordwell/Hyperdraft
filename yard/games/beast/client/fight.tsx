@@ -1901,14 +1901,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // pressed: the page played its neighbour, or the press was lost.
   const takenOut = inAir === null ? null : aiming === null ? "off" : "aimed";
   useLayoutEffect(() => {
-    if (takenOut === null) return;
     const anew = (): void => {
       const was = row.now;
       row.left(true);
       if (was !== row.now) layAnew();
     };
     if (takenOut === "aimed") return anew;
-    anew();
+    if (takenOut === "off") anew();
+    return undefined;
   }, [takenOut]);
   const carried = useRef<{ readonly uid: number; readonly stop: (back: boolean) => void } | null>(null);
   /** A card that goes to a thing is aimed, over what a press there is on. */
