@@ -9,8 +9,8 @@ export class Bringing {
   private readonly all = new Map<string, One>();
   /** `tears`: seconds until the hull does. */
   breaks(id: string, from: Spot, now: number, { tears, hauls }: { readonly tears: number; readonly hauls: number }, by: { readonly id: string; readonly at: Spot } | null, hands: ReadonlyMap<string, Spot>): void { this.all.set(id, { from, grip: by === null ? null : { x: by.at.x - from.x, y: by.at.y - from.y }, since: now + tears, takes: hauls, by: by?.id ?? null, hands, told: false }); }
-  /** From here it is brought somewhere else, `after` so many seconds; one that still hangs in its ship goes there from the start. */
-  turns(id: string, by: string, from: Spot, now: number, after: number): void { const one = this.all.get(id); if (one !== undefined && now < one.since) return; this.all.set(id, { from, grip: null, since: now + after, takes: HAULS, by, hands: new Map(), told: false }); }
+  /** From here it is brought somewhere else, `after` so many seconds; one that still hangs in its ship, or has only just set out, goes there from the start. `by`: its hand, that stays where it is on it. */
+  turns(id: string, by: { readonly id: string; readonly at: Spot }, from: Spot, now: number, after: number): void { const one = this.all.get(id); if (one !== undefined && now < one.since + 0.06 * one.takes) return; this.all.set(id, { from, grip: { x: by.at.x - from.x, y: by.at.y - from.y }, since: now + after, takes: HAULS, by: by.id, hands: new Map(), told: false }); }
   drops(id: string): void { this.all.delete(id); }
   has(id: string | null): boolean { return id !== null && this.all.has(id); }
   /** How much of its time has gone by, 0 to 1; 1 once it is there. */
