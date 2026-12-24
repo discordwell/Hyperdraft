@@ -5,7 +5,7 @@
 
 import type { Way } from "../../../packages/wiki/src/hints.ts";
 import type { AskPage } from "../../../packages/wiki/src/registry.ts";
-import { compileTerms, termsUsed } from "../../../packages/wiki/src/registry.ts";
+import { compileTerms, questionLine, termsUsed } from "../../../packages/wiki/src/registry.ts";
 import { fight, run } from "../content/run.ts";
 import { LIES } from "../play/grid/board/foot.js";
 import { drawn, ICONS } from "../play/grid/board/icons.js";
@@ -14,16 +14,18 @@ import { WORDS } from "../play/grid/shadow/words.mjs";
 import { ACTS, RARE, SIGNALS, YARD } from "../play/run/table.mjs";
 import { hints } from "./hints.ts";
 import { calledOf, captainId, cardId, partId, plan, shipOf, signalLines } from "./plan.ts";
+import { QUESTIONS } from "./questions.ts";
 import { terms } from "./terms.ts";
 
 export type Shelf = "turn" | "words" | "cards" | "parts" | "captains" | "foes" | "stops" | "signals" | "signs";
+/** `lines`: what the page says; the questions it answers (questions.ts) stand under them, and in its `text` each is a line too. */
 export type Page = AskPage & { readonly shelf: Shelf; /** The heading it stands under on its shelf. */ readonly under?: string; readonly lines: readonly string[] };
 
 const { ROAD } = fight;
 const compiled = compileTerms(terms);
 const page = (p: Pick<Page, "id" | "kind" | "title" | "shelf" | "under" | "lines" | "short">, see: readonly string[] = []): Page => {
-  const text = p.lines.join("\n");
-  return { ...p, text, links: [...new Set([...see, ...termsUsed(compiled, text).map((t) => `t:${t.id}`)])].filter((id) => id !== p.id) };
+  const questions = QUESTIONS[p.id], text = [...p.lines, ...(questions ?? []).map(questionLine)].join("\n");
+  return { ...p, text, ...(questions && { questions }), links: [...new Set([...see, ...termsUsed(compiled, text).map((t) => `t:${t.id}`)])].filter((id) => id !== p.id) };
 };
 const orders = (n: number): string => (n === 0 ? "Costs no order." : `Costs ${n} ${n === 1 ? "order" : "orders"}.`);
 const actsOf = (is: (act: number) => boolean): string => { const at = ACTS.flatMap((_, i) => (is(i) ? [i + 1] : [])); return at.length === ACTS.length ? "In every act." : `In act ${at.join(" and ")}.`; };
