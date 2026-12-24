@@ -80,7 +80,7 @@ import { deckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
 import { UNDER_RAIL } from "./hang.ts";
 import { HEAD, lineRoom } from "./corners.ts";
-import { SPARE, widthOf } from "./letters.ts";
+import { LOUD_FS, SPARE, widthOf } from "./letters.ts";
 import { FightPage, HANGS, HUNG_CSS, Peg, Rail, hangs, useSwings, heldUp, liesUnder } from "./rail.tsx";
 import { StripCard, chipWhileFlying, useFlyingCard } from "./strip.tsx";
 import type { Raised } from "./raised.tsx";
@@ -94,7 +94,8 @@ import type { Signed, SignsProps } from "./signs.tsx";
 import { OnLens } from "./on-lens.tsx";
 import { OwnDoor, doorsHeld } from "./own-door.tsx";
 import { CellFlame, ComesBack, CutStamp, OVER_IT, StaysNote, TimesOver, TypedKey, WishMark, clerksIn, cutOf, endingOf, endsHeld, landsOn, missedBy, overAgain, Signs, sureOf, typedCard, wishOf } from "./signs.tsx";
-import { CHALK, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, loudOf, useRead, withoutLoud } from "./skin.tsx";
+import { wordsSize } from "./reads.ts";
+import { CHALK, HOLDS, Loud, PALETTE, READ, TAG_ABOVE, TAG_OVER, loudOf, useRead, withoutLoud } from "./skin.tsx";
 import { NamedUnder } from "./named.tsx";
 import { floorOf, litBy } from "./skin/brush.ts";
 import { inFront } from "./skin/front.ts";
@@ -362,7 +363,7 @@ export function moreTrophiesTip(rest: readonly { readonly relic: string; readonl
 function MoreTrophies(props: { readonly rest: readonly { readonly relic: string; readonly name: string; readonly text: string }[]; readonly all: number }) {
   const tip = useTip(moreTrophiesTip(props.rest, props.all));
   return (
-    <span {...tip} role="img" aria-label={`${props.rest.length} more trophies`} data-held-more={props.rest.length} className="display" style={{ display: "inline-grid", placeItems: "center", width: 24, height: 24, flex: "none", borderRadius: 12, fontSize: "var(--fs-sm)", border: "var(--stroke-hair) solid var(--line)", whiteSpace: "nowrap" }}>
+    <span {...tip} role="img" aria-label={`${props.rest.length} more trophies`} data-held-more={props.rest.length} className="display" style={{ display: "inline-grid", placeItems: "center", width: 24, height: 24, flex: "none", borderRadius: 12, fontSize: READ, border: "var(--stroke-hair) solid var(--line)", whiteSpace: "nowrap" }}>
       +{props.rest.length}
     </span>
   );
@@ -460,12 +461,15 @@ export function playsLeft(g: Game, enc: { readonly plays: { readonly played: num
 /** Its words behind its hover. */
 export const playsLeftTip = (left: number, limit: number): TipWords => ({ title: left === 0 ? "No more cards this turn" : `${left} more ${left === 1 ? "card" : "cards"} this turn`, line: `You can play ${limit} cards a turn, and what you do not play stays in your hand.` });
 
+/** A pile's count, and those beside it. */
+const PILE_PX = { large: 26, small: 20 } as const;
+
 /** The cards left to play this turn, in the draw pile's place: his whole deck is in his hand, so there is nothing to draw. */
 function PlaysLeft(props: { readonly left: number; readonly limit: number; readonly rect: Rect }) {
   const words = playsLeftTip(props.left, props.limit);
   const tip = useSaid(words);
   return (
-    <span {...tip} data-zone={ZONE.draw} role="img" aria-label={words.title} className="display" style={{ ...at(props.rect), display: "inline-flex", alignItems: "center", fontSize: "var(--fs-xl)" }}>
+    <span {...tip} data-zone={ZONE.draw} role="img" aria-label={words.title} className="display" style={{ ...at(props.rect), display: "inline-flex", alignItems: "center", fontSize: PILE_PX.large }}>
       <NamedUnder glyph="played" name="To play">
         <span data-pile-count="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
           <Glyph name="played" size={26} />
@@ -496,7 +500,7 @@ function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly words: T
   const words = { title: props.words.title, line: opens === undefined ? props.words.line : `${props.words.line} ${PILE_OPENS}` };
   const tip = useSaid(words);
   const field = VALUE[props.pile];
-  const style: CSSProperties = { ...at(props.rect), display: "inline-flex", alignItems: "center", fontSize: "var(--fs-xl)", ...(props.pile === "played" || props.pile === "exhausted" ? { opacity: 0.85, fontSize: "var(--fs-lg)" } : {}), ...props.style };
+  const style: CSSProperties = { ...at(props.rect), display: "inline-flex", alignItems: "center", fontSize: PILE_PX.large, ...(props.pile === "played" || props.pile === "exhausted" ? { opacity: 0.85, fontSize: PILE_PX.small } : {}), ...props.style };
   const label = props.n === null ? words.title : `${words.title}: ${props.n}`;
   const body = (
     // The name stands under the glyph and its count together, so it never pushes the count out of the piles' column.
@@ -2337,7 +2341,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const size = isUp ? upCard : { w: r.w, h: r.h };
             const seen = covered ? r.inSight : size.w;
             const spot = { position: "absolute", left: r.x, top: r.y, width: size.w, height: size.h, zIndex: isUp ? 100 : i + 1, translate: `${asideBy(i)}px 0`, transition: `translate ${MOVES}, left ${MOVES}` } as const;
-            const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
+            const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS } as const;
             // An empty slot draws nothing: a dashed well where a card was played read as a missing card.
             if (h === undefined) return null;
             const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as unknown as number) === h.uid)?.key ?? null);
@@ -2357,7 +2361,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const drawn = covered ? (
               <StripCard face={whole} inSight={r.inSight} w={r.w} h={r.h} playable={playable} selected={aim === h.uid} says={says} onPointerDown={down} />
             ) : (
-              <Card face={whole} w={size.w} h={size.h} zone={ZONE.hand} playable={playable} tips read selected={aim === h.uid} says={says} onPointerDown={down} />
+              <Card face={whole} w={size.w} h={size.h} zone={ZONE.hand} playable={playable} tips read reads={isUp ? undefined : { words: wordsSize(size.w, size.h, slotCount) }} selected={aim === h.uid} says={says} onPointerDown={down} />
             );
             // A card that cannot be played now (Hard's junk; A Hundred Days with the cage empty) is drawn faded, and
             // says why when pointed at (round 1's lookers, 2026-12-11; T3-noise-count (3)).
@@ -2479,7 +2483,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <>
           <ChoicePrompt choice={choice} spot={l.choice} giving={cage?.giving} />
           {done !== null && (
-            <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ ...at(l.done), fontSize: "var(--fs-xl)" }}>
+            <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ ...at(l.done), fontSize: LOUD_FS.xl }}>
               DONE
             </ActionButton>
           )}

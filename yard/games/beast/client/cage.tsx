@@ -56,9 +56,9 @@ import { CAGE } from "../mechanics/types.ts";
 import { SinksUnder } from "./behind.tsx";
 import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
-import { widthOf } from "./letters.ts";
+import { LOUD_FS, widthOf } from "./letters.ts";
 import { Leaving } from "./one-hand.tsx";
-import { CHALK, PALETTE, READ, useRead } from "./skin.tsx";
+import { CHALK, HOLDS, PALETTE, READ, useRead } from "./skin.tsx";
 import { ENDS, ENDS_UNDER, countedWhy, encounterOf, endDisc, endTurnColumn, statusLine } from "./table.tsx";
 import { FORFEIT } from "./beats.tsx";
 import { filled, rising, useRises, useMoves, useStanding } from "./door.tsx";
@@ -1212,7 +1212,7 @@ export const WALK_AWAY_WORDS = "WALK AWAY";
 
 const { labelH: LABEL_H, gap: GAP } = ENDS;
 
-const LABEL: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: LABEL_H, padding: "0 8px", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: LABEL_H / 2, fontSize: "var(--fs-lg)", flex: "none" };
+const LABEL: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: LABEL_H, padding: "0 6px", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: LABEL_H / 2, fontSize: "var(--fs-lg)", flex: "none" };
 
 /**
  * When an end of the turn the player pressed was last taken, on the clock a press's `timeStamp` reads
@@ -1326,7 +1326,7 @@ function DoorChoices(props: { readonly press: EndOffer; readonly enter: EndOffer
   const gate = useEndGate();
   const goes = useTip({ ...ENTER_TIP, key: GO_IN_KEY }), leaves = useTip({ title: props.press.name, line: "", key: PRESS_KEY });
   const h = Math.min(72, Math.floor((b.h - GAP) / 2));
-  const face: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: b.w, height: h, padding: "0 6px", minHeight: 0, boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: 14, fontSize: "var(--fs-lg)" };
+  const face: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: b.w, height: h, padding: "0 6px", minHeight: 0, boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: 14, fontSize: LOUD_FS.lg };
   const icon = Math.min(34, h - 16);
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...at(b), display: "flex", flexDirection: "column", justifyContent: "center", gap: GAP, zIndex: "var(--z-live)" }}>
@@ -1382,7 +1382,7 @@ export function FreeCards(props: { readonly n: number; readonly inControl?: "wid
   // Of how many, and that they can be played: "5 CARDS FREE" was read as a price alone, and whether it was the whole hand was a guess (a first look, 2026-12-23).
   const [lead, words] = props.inControl === "narrow" ? ["", " FREE"] : hand > props.n ? ["", ` OF ${hand} FREE TO PLAY`] : [hand > 1 ? "ALL " : "", " FREE TO PLAY"];
   return (
-    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(props.n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: 16, lineHeight: 1.25 } : { fontSize: 11, lineHeight: 1, letterSpacing: 0 }), whiteSpace: "nowrap", flex: "none" }}>
+    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(props.n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: "var(--fs-md)", lineHeight: 1.1 } : { fontSize: 14, lineHeight: 1 }), whiteSpace: "nowrap", flex: "none" }}>
       {lead}
       <span data-value-of={VALUE.free}>{props.n}</span>
       {words}
@@ -1403,8 +1403,8 @@ export function NextUp(props: { readonly next: NonNullable<CageView["next"]>; re
   return (
     <div {...tip} data-next-card={`${stops}/${of}`} role="img" aria-label={nextSaid(props.next)} style={{ position: "absolute", left: props.box.x, top: props.box.y, width: props.box.w, height: props.box.h, boxSizing: "border-box", borderRadius: "var(--radius-card)", ...(of === 0 ? { border: "var(--stroke-hair) dashed var(--line)" } : { border: "var(--stroke) solid var(--card-frame)", background: "var(--back)" }) }}>
       <span className="display" style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: small ? 1 : 4, padding: small ? "2px 6px" : "8px 10px", borderRadius: 4, whiteSpace: "nowrap", lineHeight: 1, ...(of === 0 ? { color: "var(--paper)" } : hot ? { background: "var(--hot)", color: "var(--on-hot)" } : { background: "var(--card)", color: "var(--on-card)" }) }}>
-        <span style={{ fontSize: small ? 16 : of === 0 ? 18 : 26 }}>{odds}</span>
-        {on !== null && <span style={{ fontSize: small ? 12 : READ }}>{on}</span>}
+        <span style={{ fontSize: small ? 16 : of === 0 ? 24 : 26 }}>{odds}</span>
+        {on !== null && <span style={{ fontSize: small ? 14 : 20 }}>{on}</span>}
       </span>
     </div>
   );
@@ -1419,7 +1419,7 @@ function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; reado
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <Leaving room={props.room} />
       <FreeCards n={props.free} />
-      <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
+      <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", ...HOLDS }}>
         <EndFace size={props.disc - (props.room === undefined ? 0 : 16)} lit={props.lit} />
         <span className="display" style={LABEL}>
           {END_TURN_WORDS}
@@ -1441,7 +1441,7 @@ function HoldDoor(props: { readonly o: EndOffer; readonly w: number; readonly h:
   const icon = Math.max(24, Math.min(44, props.h - LABEL_H - 2 * GAP));
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
-      <ActionButton actionKey={props.disabled ? null : o.key} moveOn="hold-door" control={CONTROL.holdDoor} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>
+      <ActionButton actionKey={props.disabled ? null : o.key} moveOn="hold-door" control={CONTROL.holdDoor} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: GAP, width: "100%", height: props.h, padding: 0, minHeight: 0, background: "transparent", border: "none", ...HOLDS }}>
         <Glyph name="hold" size={icon} />
         <span className="display" style={{ ...LABEL, fontSize: "var(--fs-md)", padding: "0 3px" }}>
           {HOLD_WORDS}

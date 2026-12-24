@@ -13,13 +13,15 @@ import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { shortOf } from "../../../packages/shell/src/ui/refused.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { lineH, textW, wrap } from "./phone/rect.tsx";
+import { lineH, wrap } from "./phone/rect.tsx";
 import type { Lamp } from "./machine.tsx";
 import { Card, useCardPicture } from "./pictured.tsx";
 import { RaisedFace } from "./raised.tsx";
+import type { NameSet } from "./reads.ts";
+import { nameIn, nameSize } from "./reads.ts";
 import type { Shape } from "./shape.tsx";
 import { liesIn } from "./skin/pictures.ts";
-import { PALETTE, useRead } from "./skin.tsx";
+import { HOLDS, PALETTE, useRead } from "./skin.tsx";
 import { faceOf } from "./table.tsx";
 import { TrophyPicture } from "./trophy-picture.tsx";
 import { HalfMark, NotNow, OwnCaption, Price, UNSEEN, notNow } from "./views.tsx";
@@ -106,7 +108,7 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
   if (t.sold) return <SoldTray what={trayName(t)} size={size} />;
   const off = t.k === null;
   const button = (
-    <ActionButton actionKey={t.k} reason={short} short={shortOf(t.price, props.o.run.gold)} {...(off ? { tip: why } : {})} control={`tray-${t.id}`} style={{ position: "relative", ...size, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", textAlign: "left", ...(over && !off ? { outline: "none" } : {}) }}>
+    <ActionButton actionKey={t.k} reason={short} short={shortOf(t.price, props.o.run.gold)} {...(off ? { tip: why } : {})} control={`tray-${t.id}`} style={{ position: "relative", ...size, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, display: "block", textAlign: "left", ...(over && !off ? { outline: "none" } : {}) }}>
       <span style={{ position: "absolute", left: 0, top: 0, display: "flex", gap: GAP, borderRadius: "var(--radius-card)", ...(over && !off ? { outline: `3px solid ${PALETTE.pink}`, outlineOffset: 3 } : {}), ...(off ? SHORT : {}) }}>
         {t.things.map((x) => (
           <span key={thingName(x)} data-moved={x.on} style={{ display: "block" }}>
@@ -172,29 +174,25 @@ function ThingOnTray(props: { readonly t: TrayThing; readonly o: Observation; re
 }
 
 const TROPHY_PX = [15, 14, 13, 12, 11] as const;
-/** A trophy's name where its face is too small for it at its size, largest first; and the least height of its picture. */
-const TROPHY_NAME = [13, 12, 11] as const;
-const TROPHY_PIC = 28;
+/** A trophy's name at its largest, and the least height of its picture. */
+const TROPHY_NAME = 24, TROPHY_PIC = 28;
 
 /**
- * How a trophy's face is laid at `w` by `h`: its name's size, its words' largest that leave its picture two fifths of the
- * face, and the picture's height. Neither its name nor its words go under `least`, for which its picture gives them the
- * room, but on a face that cannot hold them so. There the name goes a step down and the words to the largest that hold;
- * where none do, `text` is null, and the face is its name over its picture, its words under the pointer. Regression (seen
+ * How a trophy's face is laid at `w` by `h`: its name on its one line, as a card's beside it (reads.ts), its words' largest
+ * that leave its picture two fifths of the face, and the picture's height. Its words do not go under `least`, for which its
+ * picture gives them the room, but on a face that cannot hold them so. There they are the largest that hold; where none
+ * do, `text` is null, and the face is its name over its picture, its words under the pointer. Regression (seen
  * 2026-12-23): in a window of 1024 by 768 the names of the Shop's trophies lay over their own words.
  */
-export function trophyFace(t: { readonly name: string; readonly text: string }, w: number, h: number, least = 0): { readonly name: number; readonly text: number | null; readonly pic: number } {
+export function trophyFace(t: { readonly name: string; readonly text: string }, w: number, h: number, least = 0): { readonly name: NameSet; readonly text: number | null; readonly pic: number } {
   const inner = w - 20;
-  const under = (name: number): number => h - 22 - wrap(t.name, name, inner, "display").lines * lineH(name);
+  const name = nameIn(t.name, inner, nameSize(inner, TROPHY_NAME)), under = h - 22 - lineH(name.px);
   const tall = (text: number | null): number => (text === null ? 0 : wrap(t.text, text, inner).lines * lineH(text));
   // As it is drawn: its lines at 1.15 and 1.3, its margins and the gaps between its three parts.
-  const holds = (name: number, text: number): boolean => wrap(t.name, name, inner, "display").lines * name * 1.15 + TROPHY_PIC + wrap(t.text, text, inner).lines * text * 1.3 <= h - 24;
-  const laid = (name: number, text: number | null) => ({ name, text, pic: Math.max(TROPHY_PIC, Math.min(Math.round(w * 0.62), Math.floor(under(name) - tall(text)))) });
-  const name = wrap(t.name, 17, inner, "display").lines === 1 ? 17 : Math.max(15, least);
-  const text = Math.max(least, TROPHY_PX.find((px) => tall(px) <= under(name) * 0.6) ?? 11);
-  if (holds(name, text)) return laid(name, text);
-  const small = TROPHY_NAME.find((px) => wrap(t.name, px, inner, "display").fits) ?? 11;
-  return laid(small, TROPHY_PX.find((px) => holds(small, px)) ?? null);
+  const holds = (text: number): boolean => name.px * 1.15 + TROPHY_PIC + wrap(t.text, text, inner).lines * text * 1.3 <= h - 24;
+  const large = Math.max(least, TROPHY_PX.find((px) => tall(px) <= under * 0.6) ?? 11);
+  const text = holds(large) ? large : (TROPHY_PX.find(holds) ?? null);
+  return { name, text, pic: Math.max(TROPHY_PIC, Math.min(Math.round(w * 0.62), Math.floor(under - tall(text)))) };
 }
 
 /** A trophy drawn as large as the card beside it: its name, its picture, what it does. `short`: why he cannot buy it now. */
@@ -204,7 +202,7 @@ export function TrophyFace(props: { readonly t: Extract<TrayThing, { readonly on
   const tip = useTip({ title: t.name, line: `${props.short === undefined || props.short === null ? "" : `${props.short} `}${t.text}` }, { focusable: false });
   return (
     <span {...tip} {...thingAttr(trophyPage(t.relic))} data-trophy-of={t.relic} style={{ width: w, height: h, boxSizing: "border-box", flex: "none", display: "flex", flexDirection: "column", gap: 4, padding: "6px 8px", borderRadius: "var(--radius-card)", background: "var(--card)", color: "var(--on-card)", border: "var(--stroke) solid var(--card-frame)", overflow: "hidden" }}>
-      <span className="display" data-trophy-name="" style={{ fontSize: s.name, lineHeight: 1.15, flex: "none" }}>
+      <span className="display" data-trophy-name="" style={{ fontSize: s.name.px, letterSpacing: `${s.name.track}em`, lineHeight: 1.15, whiteSpace: "nowrap", flex: "none" }}>
         {t.name}
       </span>
       <span className="card-window" style={{ position: "relative", height: s.pic, flex: "none", borderRadius: 2, overflow: "hidden", display: "grid", placeItems: "center" }}>
@@ -223,23 +221,12 @@ export function TrophyFace(props: { readonly t: Extract<TrayThing, { readonly on
 
 // ---- a tray on a phone ------------------------------------------------------------------------------------------------------
 
-/** A tray's name at its largest, and a line of it at 1.15. */
-const MINI_NAME = 12, MINI_LINE = 14;
-/**
- * A name on a face `w` wide: how large its letters stand, and how high it stands. It breaks between words, or after a hyphen
- * it is written with, and one long word makes its letters smaller (as asked, 2026-12-23). Regression (seen the same day):
- * "UNDER OBSER-VATION" on a tray of the phone's shop, its long word broken at a syllable.
- */
-export function miniName(name: string, w: number): { readonly px: number; readonly h: number } {
-  const words = name.split(/ |(?<=-)/), room = w - 8;
-  const px = Math.min(MINI_NAME, Math.floor((MINI_NAME * 10 * room) / Math.max(...words.map((x) => textW(x, MINI_NAME, "display")))) / 10);
-  let [lines, used] = [1, 0];
-  for (const word of words) {
-    const wide = textW(`${used > 0 ? " " : ""}${word}`, px, "display");
-    [lines, used] = used + wide <= room ? [lines, used + wide] : [lines + 1, textW(word, px, "display")];
-  }
-  return { px, h: Math.ceil((lines * px * MINI_LINE) / MINI_NAME) };
+/** A name on a face `w` wide too small for its words, on one line as every name (reads.ts), and how high its line stands: as high on all of them. */
+export function miniName(name: string, w: number): NameSet & { readonly h: number } {
+  const size = nameSize(w - 8, MINI_NAME);
+  return { ...nameIn(name, w - 8, size), h: Math.ceil(size * 1.2) };
 }
+const MINI_NAME = 16;
 
 /** A thing on a tray too small for its words: its picture over its name. Its words are a tap away, on the tray's sheet. */
 export function MiniThing(props: { readonly t: TrayThing; readonly o: Observation; readonly w: number; readonly h: number }) {
@@ -255,7 +242,7 @@ export function MiniThing(props: { readonly t: TrayThing; readonly o: Observatio
           {t.on === "trophy" ? <TrophyPicture relic={t.relic} side={pic} /> : picture !== null ? <span style={{ width: w - 8, height: pic }}><Art artKey={picture} w={w - 8} h={pic} fit="cover" style={{ objectPosition: liesIn(picture, w - 8, pic) }} /></span> : face?.glyph && <Glyph name={face.glyph} size={Math.min(28, pic - 4)} />}
         </span>
       )}
-      <span className="display" style={{ flex: 1, display: "grid", placeItems: "center", fontSize: name.px, lineHeight: MINI_LINE / MINI_NAME, textAlign: "center" }}>
+      <span className="display" style={{ flex: 1, display: "grid", placeItems: "center", fontSize: name.px, letterSpacing: `${name.track}em`, lineHeight: 1.2, whiteSpace: "nowrap" }}>
         {title}
       </span>
     </span>

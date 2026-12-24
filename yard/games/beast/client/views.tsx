@@ -72,7 +72,7 @@ import { cageLine } from "../mechanics/cage/words.ts";
 import { byFlags, moreAhead } from "./behind.ts";
 import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
-import { CHALK, PALETTE, useRead } from "./skin.tsx";
+import { CHALK, HOLDS, PALETTE, useRead } from "./skin.tsx";
 import { DEEP_CELLS, floorOf } from "./skin/brush.ts";
 import { aheadLine } from "./cage.tsx";
 import { Fight, Held, MAP_LINE, PRIZE_LINE, RESTED_CHIP, RestedNote, fightKeys, healedWords } from "./fight.tsx";
@@ -108,6 +108,7 @@ import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
 import { faceOf, fell, forThisFight, pileCards } from "./table.tsx";
 import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
+import { ENDING_BUTTON_PX } from "./phone/pages.tsx";
 import { SAID_TAB, TAP } from "./phone/rect.tsx";
 import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, SaidTab, PHONE_BLOCK, PHONE_CONTRACT } from "./phone/views.tsx";
 
@@ -354,7 +355,7 @@ function CardButton(props: { readonly card: CardFaceView; readonly uid: number; 
   // 2026-12-12): a thing he could not afford said only "Not enough prize money." and never what it does.
   const notNowTip = useTip({ title: face.title, line: `${props.reason ?? ""} ${face.text}`.trim() });
   const button = (
-    <ActionButton actionKey={props.k} reason={props.reason} {...(props.zone === ZONE.reward ? { tip } : props.k === null && props.reason !== undefined ? { tip: notNowTip } : {})} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4, ...(props.still === true ? STILL_BUTTON : {}), ...(props.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }} {...(props.still === true ? { attrs: STILL_ATTRS } : {})}>
+    <ActionButton actionKey={props.k} reason={props.reason} {...(props.zone === ZONE.reward ? { tip } : props.k === null && props.reason !== undefined ? { tip: notNowTip } : {})} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, ...(props.still === true ? STILL_BUTTON : {}), ...(props.k === null ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }} {...(props.still === true ? { attrs: STILL_ATTRS } : {})}>
       <RaisedFace card={props.card} uid={props.uid} o={props.o} w={props.w} h={props.h}>
         <Card face={face} w={props.w} h={props.h} zone={props.zone} tips={props.w >= HAND_W} />
       </RaisedFace>
@@ -399,7 +400,7 @@ export function Price(props: { readonly n: number; readonly full?: number | unde
   // At half price (LN538): the full price struck out before it, and said as "…, half price, for 7, not 15".
   const full = props.full;
   return (
-    <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)" }}>
+    <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "max(18px, 1em)" }}>
       <span style={UNSEEN}>{full === undefined ? ", for " : ", half price, for "}</span>
       <Glyph name="prize" size={16} />
       {full !== undefined && (
@@ -596,7 +597,7 @@ export const takenWords = (b: BonusTaken): { readonly says: string; readonly tit
 });
 
 /** A bonus's place on the reward page, offered or taken: the same height, so nothing over it moves as it is taken. A button's lines are of their own height, so the plate names it. */
-const BONUS_PLATE: CSSProperties = { lineHeight: "normal", display: "flex", alignItems: "center", gap: 10, padding: "6px 14px 6px 8px", minHeight: 0, maxWidth: 520, textTransform: "none", whiteSpace: "normal", textAlign: "left", borderWidth: "var(--stroke-hair)", boxSizing: "border-box" };
+const BONUS_PLATE: CSSProperties = { lineHeight: "normal", display: "flex", alignItems: "center", gap: 10, padding: "6px 14px 6px 8px", minHeight: 0, maxWidth: 520, ...HOLDS, whiteSpace: "normal", textAlign: "left", borderWidth: "var(--stroke-hair)", boxSizing: "border-box" };
 
 function BonusWords(props: { readonly name: string; readonly says: string }) {
   return (
@@ -1127,7 +1128,7 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
     </span>
   );
   const button = (
-    <UiButton control={TAKE_OUT.open} label="Take a card out" tip={tip} disabled={offer !== "open"} attrs={whyNot(offer === "short" ? shortOf(n, props.gold) : null)} onClick={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "block", opacity: 1 }}>
+    <UiButton control={TAKE_OUT.open} label="Take a card out" tip={tip} disabled={offer !== "open"} attrs={whyNot(offer === "short" ? shortOf(n, props.gold) : null)} onClick={() => props.send({ kind: "local", msg: OPEN_TAKE_OUT })} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, display: "block", opacity: 1 }}>
       {box}
     </UiButton>
   );
@@ -1403,7 +1404,7 @@ const SAID_OVER: CSSProperties = { padding: "4px 12px", borderRadius: 8, backgro
 /** The ending's main control: his paper with his pink round it, as the page marks a thing chosen; the others stay quiet beside it. */
 const MAIN: CSSProperties = { flex: "none", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke) solid var(--focus)" };
 /** On a phone the ending's controls share a column 290 px wide: small letters, the main one a row of its own on the last page. */
-const PHONE_ENDS: CSSProperties = { flex: "1 1 0", minHeight: TAP, padding: "2px 6px", fontSize: 13, lineHeight: 1.15 };
+const PHONE_ENDS: CSSProperties = { flex: "1 1 0", minHeight: TAP, padding: "2px 6px", fontSize: ENDING_BUTTON_PX, lineHeight: 1.15 };
 
 /** What stands under the ways on where a phone's deals lie over them, in px. */
 const ENDS_FOOT = 12;
@@ -1754,9 +1755,9 @@ export const raisedTip = (on: boolean): { readonly title: string; readonly line:
 function RaisedToggle(props: { readonly on: boolean; readonly send: Props["send"] }) {
   const tip = useTip(raisedTip(props.on));
   return (
-    <UiButton control={CONTROL.raised} selected={props.on} tip={tip} attrs={{ "aria-pressed": String(props.on) }} onClick={() => props.send({ kind: "local", msg: { t: "raised" } })} style={{ display: "inline-flex", alignItems: "center", gap: 8, height: TOGGLE_H, padding: "0 14px", marginTop: TOGGLE_OVER, flex: "none", textTransform: "none", fontSize: "var(--fs-md)" }}>
+    <UiButton control={CONTROL.raised} selected={props.on} tip={tip} attrs={{ "aria-pressed": String(props.on) }} onClick={() => props.send({ kind: "local", msg: { t: "raised" } })} style={{ display: "inline-flex", alignItems: "center", gap: 8, height: TOGGLE_H, padding: "0 14px", marginTop: TOGGLE_OVER, flex: "none" }}>
       <Glyph name="raised" size={20} />
-      <span className="display">Made better</span>
+      Made better
     </UiButton>
   );
 }
@@ -1917,7 +1918,7 @@ function RestedOver(props: Dressed) {
       {/* It moves the game on, as the page contract marks such a control (page.ts `data-move-on`). Regression (G2 r1
       integrator, 2026-12-17): unmarked, the input loop's play spec pressed the last control that moves on, the end turn
       under this panel, and stood on its inert page until it timed out. */}
-      <UiButton control="go-on" attrs={{ "data-move-on": "rest-seen" }} tip={tip} label={words.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "none", color: "var(--on-back)", border: "none", borderRadius: radius, zIndex: "var(--z-dialog)", textTransform: "none" }}>
+      <UiButton control="go-on" attrs={{ "data-move-on": "rest-seen" }} tip={tip} label={words.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "none", color: "var(--on-back)", border: "none", borderRadius: radius, zIndex: "var(--z-dialog)", ...HOLDS }}>
         <span data-region="rested" className="display" style={{ ...RESTED_CHIP, gap: 12, padding: "0 18px", fontSize: "var(--fs-title)" }}>
           <Glyph name={words.glyph} size={64} />
           <span>+{heal}</span>

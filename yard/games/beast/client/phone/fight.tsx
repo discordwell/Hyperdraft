@@ -37,8 +37,8 @@ import { SIDE_DOOR_HALF, atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
 import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp, rowRoom, sharesOf, cellReach } from "../shares.ts";
 import { rightCorner } from "./bar.tsx";
-import { nameIn, setName } from "../names.ts";
-import type { NameSet } from "../names.ts";
+import { nameIn, nameSize } from "../reads.ts";
+import type { NameSet } from "../reads.ts";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
 // ---- the fight's measures on a phone ---------------------------------------------------------------------------------
@@ -430,11 +430,11 @@ const equalTabs = (count: number, hand: Rect): readonly HandSpot[] => phoneHandS
 // ---- the hand: a row of tabs ---------------------------------------------------------------------------------------
 
 /**
- * A tab's name: on one line, 13 px high down to 10, whose capitals are as high as those of the least text of a phone (as
- * asked, 2026-12-24). In a full hand a name too long for that goes over its lines, and a word too wide for them is smaller,
- * so that it is not broken and the whole hand stays in sight (2026-12-23). And how high a line of it is.
+ * A tab's name stands on one line (as asked, 2026-12-24): all of a row at one size, picked by the tabs' width between
+ * these two; at the lower its capitals are as high as those of a phone's least text. A name too long for it comes closer
+ * and then smaller by itself, down to `TAB_NAME_LEAST`; one that needs more has wider tabs. And how high its line is.
  */
-const TAB_NAME_PX = [13, 12.5, 12, 11.5, 11, 10.5, 10, 9.5, 9, 8.5, 8] as const, TAB_NAME_ONE = 10;
+const TAB_NAME = { most: 13, least: 10 } as const;
 export const TAB_NAME_LEAST = 8;
 export const TAB_LINE = 1.06;
 /** The room inside a tab's border, and at its top, where its name stands clear of the clip over it. */
@@ -449,10 +449,9 @@ const TAB_MARKS_H = 13;
 const TAB_WIDE = 140;
 export const TAB_SAYS_W = 84;
 
-const tabRows = (h: number) => (px: number): number => Math.floor((h - 4 - TAB_TOP - TAB_PAD - TAB_MARKS_H) / (px * TAB_LINE));
-/** A card's name on its tab: whole over its marks, and no word of it broken. */
-export const tabName = (name: string, w: number, h: number): NameSet => nameIn(name, w - TAB_IN, tabRows(h), TAB_NAME_PX, TEXT_LEAST, TAB_NAME_ONE);
-const holdsName = (name: string, w: number, h: number): boolean => setName(name, w - TAB_IN, tabRows(h), TAB_NAME_PX, TEXT_LEAST, TAB_NAME_ONE) !== null;
+/** The size of all names of a row of tabs `w` px wide, and a card's own on its tab. */
+export const tabNamePx = (w: number): number => Math.max(TAB_NAME.least, nameSize(w - TAB_IN, TAB_NAME.most));
+export const tabName = (name: string, w: number): NameSet => nameIn(name, w - TAB_IN, tabNamePx(w));
 
 /** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and whether they reach past it. */
 export type HandTabs = { readonly slots: readonly Rect[]; readonly scrolls: boolean; readonly span: number };
@@ -467,7 +466,7 @@ export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly str
   const { w: room, h } = l.hand;
   if (names.length === 0) return { slots: [], scrolls: false, span: 0 };
   let w = Math.max(TAP, Math.min(TAB_WIDE, Math.floor((room + TAB_GAP) / laid.n) - TAB_GAP));
-  while (w < TAB_WIDE && laid.names.some((x) => !holdsName(x, w, h))) w++;
+  while (w < TAB_WIDE && laid.names.some((x) => tabName(x, w).px < TAB_NAME_LEAST)) w++;
   const wide = (count: number): number => count * (w + TAB_GAP) - TAB_GAP;
   const x0 = Math.max(0, Math.round((room - wide(laid.n)) / 2));
   return { slots: names.map((_, k) => ({ x: x0 + k * (w + TAB_GAP), y: 0, w, h })), scrolls: wide(names.length) > room, span: wide(names.length) };

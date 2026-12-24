@@ -9,6 +9,12 @@ export type Cut = keyof typeof WIDTHS;
 /** How much further apart than its own files set them the loud face's letters stand, in ems (skin.tsx `sheet`). */
 export const TRACK = 0.02;
 
+/**
+ * The steps of the shell's `--fs-*` for a line that stands alone in the loud face, which is narrower than the one before it:
+ * each is about as wide as it was (as asked, 2026-12-24: END TURN, "ALL 7 FREE TO PLAY", REC and the act's name, the buttons).
+ */
+export const LOUD_FS = { sm: 20, md: 22, lg: 28, xl: 36, title: 78 } as const;
+
 /** How wide `text` stands at `px`, `track` ems more between its letters. A sign the files have not counts as their widest. */
 export function widthOf(text: string, px: number, cut: Cut = "plain", track = cut === "loud" ? TRACK : 0): number {
   const each: Readonly<Record<string, number>> = WIDTHS[cut];

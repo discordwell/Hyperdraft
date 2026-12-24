@@ -395,7 +395,7 @@ export const UNDO_W = 60;
 export const ENDS_UNDER = 44;
 
 /** An end's label under its disc, and the gap between an end's parts. */
-export const ENDS = { labelH: 28, gap: 6 } as const;
+export const ENDS = { labelH: 34, gap: 6 } as const;
 /** How wide END TURN's column is, at the right of the ends' box; the held door's is what is left of it. */
 export const endTurnColumn = (b: Rect): number => Math.round((b.w - ENDS.gap) * 0.54);
 /** END TURN's disc in the ends' box: UNDO stands at its right hand, on its middle line. */

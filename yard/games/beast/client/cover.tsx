@@ -46,7 +46,7 @@ import { NO_HISTORY } from "./history.tsx";
 import { SPARE, widthOf } from "./letters.ts";
 import type { Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER } from "./shape.tsx";
-import { CHALK } from "./skin.tsx";
+import { CHALK, HOLDS } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { Broadcast } from "./skin/site.tsx";
 import { Breathes } from "./title-breath.tsx";
@@ -76,7 +76,7 @@ const PHONE_DISC = 64;
 /** The words' column on the desk: its share of the page's width, and the most it takes. */
 const COLUMN = { share: 0.44, most: 760 } as const;
 
-const DISC_BUTTON: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" };
+const DISC_BUTTON: CSSProperties = { display: "flex", flexDirection: "column", alignItems: "center", gap: 4, padding: 0, minHeight: 0, background: "transparent", border: "none", ...HOLDS };
 
 const CHIP: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: 30, padding: "0 14px", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: 15, fontSize: "var(--fs-lg)" };
 
@@ -85,7 +85,7 @@ function PlayDisc(props: { readonly words: TipWords; readonly control: string; r
   return (
     <TipButton words={props.words} data-control={props.control} data-move-on={props.control} data-wheel="" onClick={props.onClick} style={DISC_BUTTON}>
       <DiscFace size={props.phone ? PHONE_DISC : COVER_DISC} mark="play" />
-      <span className="display" style={props.phone ? { ...CHIP, height: 26, padding: "0 10px", fontSize: 13 } : CHIP}>
+      <span className="display" style={props.phone ? { ...CHIP, height: 26, padding: "0 10px", fontSize: 17 } : CHIP}>
         {props.children}
       </span>
       {props.under}
@@ -119,7 +119,7 @@ const aside = (h: number): string => `calc(-2 * clamp(0px, ${Math.round(ASIDE.ne
 /** The hall's near end, where no lamp reaches: his words stand in it. On a phone they fill the page's left half. */
 const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "84% 150%" : "66% 96%"} at 0% 100%, #030a14f7 0%, #030a14e8 48%, #030a148c 74%, #030a1400 100%)` });
 /** His line across the wall under it, as his hand slopes. */
-const CHALKED = { fontSize: 32, fontWeight: 700, lineHeight: 1, transform: "rotate(-3deg)", transformOrigin: "0 100%", marginTop: 18 } as const;
+const CHALKED = { fontSize: 44, fontWeight: 700, lineHeight: 1, transform: "rotate(-3deg)", transformOrigin: "0 100%", marginTop: 18 } as const;
 /** The two difficulties side by side, as wide as one another. */
 const ACROSS = (): CSSProperties => ({ flex: "1 1 0", maxWidth: 240 });
 /** The controls stand at the foot of the words' column, and the name at its head. */
@@ -290,7 +290,7 @@ export function Cover(props: ViewProps<Shape>) {
           <h1 className="display" style={{ ...NAME, fontSize: titleSize }}>
             {words.title}
           </h1>
-          <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, ...(phone === null ? { ...CHALKED, fontSize: Math.min(CHALKED.fontSize, Math.round(titleSize * 0.6)) } : { fontSize: 14 }) }}>
+          <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, ...(phone === null ? { ...CHALKED, fontSize: Math.min(CHALKED.fontSize, Math.round(titleSize * 0.6)) } : { fontSize: 18 }) }}>
             {COVER_LINE}
           </p>
           {words.hook !== null && (

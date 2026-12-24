@@ -13,6 +13,7 @@ import { GATE_HEALTH, gateStart } from "./gate.ts";
 import { TAP } from "./phone/rect.tsx";
 import { Card, useCardPicture } from "./pictured.tsx";
 import type { Shape } from "./shape.tsx";
+import { HOLDS } from "./skin.tsx";
 import { liesIn } from "./skin/pictures.ts";
 import { cardFace, upgradesOf } from "./wiki.tsx";
 
@@ -64,9 +65,9 @@ function DeckTile(props: { readonly deck: GateDeck; readonly phone: boolean; rea
       onPointerEnter={(e) => e.pointerType === "mouse" && setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       onClick={() => props.send({ kind: "start", name: gateStart(deck) })}
-      style={{ flex: "1 1 0", minWidth: 0, minHeight: TAP, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", gap: phone ? 4 : 12, padding: phone ? "8px 6px" : "16px 10px 12px", textTransform: "none", overflow: "hidden" }}
+      style={{ flex: "1 1 0", minWidth: 0, minHeight: TAP, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", gap: phone ? 4 : 12, padding: phone ? "8px 6px" : "16px 10px 12px", ...HOLDS, overflow: "hidden" }}
     >
-      <span className="display" style={{ fontSize: phone ? 15 : "var(--fs-lg)", lineHeight: 1.1, whiteSpace: "nowrap" }}>
+      <span className="display" style={{ fontSize: phone ? 20 : "var(--fs-lg)", lineHeight: 1.1, whiteSpace: "nowrap" }}>
         {deck.name}
       </span>
       {phone ? (

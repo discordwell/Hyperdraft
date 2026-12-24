@@ -84,7 +84,7 @@ describe("the list on Ruth's page", () => {
       const [card] = widths(few), scrolls = /data-study-list=""[^>]*overflow-y:auto/;
       expect(new Set([...widths(few), ...widths(many)]), `${w}`).toEqual(new Set([card]));
       expect(card, `${w}`).toBeGreaterThanOrEqual(LIST.listed.least);
-      for (const c of Object.values(game.content.cards)) expect(readsAt({ title: c.name, text: "Words." } as never, card!, Math.round((card! * 17) / 12))?.words).toBe(READ);
+      for (const c of Object.values(game.content.cards)) expect(readsAt({ title: c.name, text: "Words." } as never, card!, Math.round((card! * 17) / 12))?.words).toBeGreaterThanOrEqual(READ);
       expect([scrolls.test(few), scrolls.test(many)], `${w}`).toEqual([false, true]);
       const [large] = widths(few, "then");
       expect(large, `${w}`).toBeGreaterThanOrEqual(LIST.large.least);

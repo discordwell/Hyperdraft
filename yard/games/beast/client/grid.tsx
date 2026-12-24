@@ -55,7 +55,7 @@ import { ART, VALUE } from "./shape.tsx";
 import type { Lit } from "./lights-up.tsx";
 import { LAMP, LAMPS_CSS, chalked, darkOver, lightIn } from "./lights-up.tsx";
 import { Walked, useWalks, type Way } from "./plan-walk.tsx";
-import { PALETTE, READ, useRead } from "./skin.tsx";
+import { HOLDS, PALETTE, READ, useRead } from "./skin.tsx";
 import { isHardRoom, whoWaits } from "../mechanics/cage/hard-rooms.ts";
 import { stills } from "./skin/site.tsx";
 import { firstSentence } from "./plate-signs.ts";
@@ -1208,7 +1208,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
     display: "grid",
     placeItems: "center",
     borderRadius: 2,
-    textTransform: "none",
+    ...HOLDS,
     background: props.state === "open" ? INK.highlighter : props.state === "shut" ? INK.shut : INK.sheet,
     color: props.state === "shut" ? INK.faded : INK.pencil,
     border: `${props.state === "open" ? 3 : 2}px solid ${props.state === "shut" ? INK.faded : INK.print}`,

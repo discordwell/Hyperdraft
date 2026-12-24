@@ -8,12 +8,13 @@
 // game's own as `--game-<name>`, the inks the drawings made in code take theirs from (art.tsx, glyphs.tsx: `PALETTE`),
 // and the card's two marks (the Loud number and the punched tag), which draw in them.
 
-import type { HTMLAttributes, Ref } from "react";
-import type { CardFace, CardSlots, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
+import type { CSSProperties, HTMLAttributes, Ref } from "react";
+import type { CardFace, CardSlots, FaceReads, Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { RARITY_WORDS } from "../../../packages/shell/src/ui/card/rarity.tsx";
 import { FACES, STAND_INS, loadType } from "./faces.ts";
-import { TRACK } from "./letters.ts";
+import { LOUD_FS, TRACK } from "./letters.ts";
+import { SAYS_LOUD, nameSize, wordsSize } from "./reads.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PALETTE } from "./skin/palette.ts";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
@@ -95,13 +96,18 @@ export const gloss: Skin = {
     ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [`ink-${kebab(k)}`, v])),
   },
   card: { over: loudOver, reads: readsAt, term: termMark, rarity: (f) => <Tag face={f} />, rarityRoom: () => 0, kind: "none" },
+  // `geometricPrecision`: a browser that sets each letter on a whole px ate the room between two words (2026-12-24).
+  // A loud line, and a button, take the loud face's own steps.
   // A mouse's tip is read across a desk: 16.6 px at 1728 wide, its name in proportion (as asked, 2026-12-23). The box and
   // its small lines go with it (the shell's theme/css.ts `.tip`); a finger's stays at the shell's 14, close to the eye.
   // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
   // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
   // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23).
-  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } @media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; }`,
+  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; text-rendering: geometricPrecision; } button { font-size: ${LOUD_FS.lg}px; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; }`,
 };
+
+/** A button that holds more than its own words: the loud face writes capitals alone, so what else stands in it is in the plain one. */
+export const HOLDS: CSSProperties = { textTransform: "none", fontFamily: "var(--font-body)", fontSize: "var(--fs-lg)", letterSpacing: "normal" };
 
 /** The template's drawing inks, by its names, in the gloss's: what a file of the client that draws in code may read. */
 export const DRAW = { ground: PALETTE.floor, wall: PALETTE.wall, line: PALETTE.ink, paper: PALETTE.paper, ink: PALETTE.ink, hero: PALETTE.plum, enemy: PALETTE.door, boss: PALETTE.nightLight, light: PALETTE.lemon } as const;
@@ -195,23 +201,24 @@ function loudOver(f: CardFace, room: number | null) {
 }
 
 /** The least face its words are read on; a smaller one is known by its picture and its signs, and is held to be read. */
-const READ_FACE = { w: 128, h: 170 } as const;
+const READ_FACE = { w: 112, h: 157 } as const;
 /** The least face without its words whose name is read on it: a hand of ten or more, and the deck's drawer. */
 const READ_NAMED = 96;
-/** The sentence a card's words end on, which its mark says too; not one that counts ("Loud 2 for each"). */
-const SAYS_LOUD = /\s*\b(?:Loud \d+(?: \((?:\d+|quiet) now\))?|Quiet(?: \(Loud \d+ now\))?)\.$/;
+/** A card's name at its largest, and what of the face's width is not its. */
+const NAME_MOST = 24, NAME_SIDES = 18;
 
 /**
- * What a card keeps before its picture: its name and its words at a size that is read, and the words without the sentence
- * its mark says, or no mark (asked for, 2026-12-23: a line of words less is a picture more in a hand of eight; and the
- * noise is told once on a large card too). A card with no other words keeps it. A name breaks between its words and never inside one
- * (asked for the same day): one that is too long gets smaller letters.
+ * What a card is read at (reads.ts): one size for all names of a row and one for all words, on one line and as large as the
+ * game's cards let them be, and the words without the sentence its mark says, or no mark (asked for, 2026-12-23: a line of
+ * words less is a picture more in a hand of eight; and the noise is told once on a large card too). A card with no other
+ * words keeps it. What a wordier card needs its picture gives (as asked, 2026-12-24).
  */
-export function readsAt(f: CardFace, w: number, h: number): { readonly name: number; readonly words: number; readonly text: string; readonly whole: true } | null {
-  if (f.text === "") return w < READ_NAMED ? null : { name: READ, words: READ, text: "", whole: true };
+export function readsAt(f: CardFace, w: number, h: number): FaceReads | null {
+  const name = nameSize(w - NAME_SIDES, NAME_MOST);
+  if (f.text === "") return w < READ_NAMED ? null : { name, words: READ, text: "", one: true };
   if (w < READ_FACE.w || h < READ_FACE.h) return null;
   const rest = loudOf(f) === null && !quietOf(f) ? "" : f.text.replace(SAYS_LOUD, "");
-  return { name: READ, words: READ, text: rest === "" ? f.text : rest, whole: true };
+  return { name, words: wordsSize(w, h), text: rest === "" ? f.text : rest, one: true };
 }
 
 /** Holes punched in a card's tag by rarity: none for a starter or a card given. */

@@ -9,7 +9,8 @@ the Open Font License (Anton-OFL.txt, Plex-OFL.txt), into the files beside this 
                             and how far a line reaches over and under where its letters stand (client/faces.ts)
 
 What is ours in them: their size (a capital of the loud one is 0.78 of it, a small x of the plain one 0.53, so nothing looks
-smaller than in the device's face they took the place of); a line's height, its capitals in its middle; in the loud one the
+smaller than in the device's face they took the place of); a line's height, its capitals in its middle; the room between two words, half as
+wide again in the loud one and a fifth in the plain (as asked, 2026-12-24); in the loud one the
 figures, wider than its letters by the room in their middles alone, their strokes as they were, all ten of one width, so a
 number is read at a glance, does not jump as it counts, and a nought is no O; its plus, minus and cross, as large as a figure;
 and in all of them ≡ ✕ ● ✻ ⌘, which neither family has. Again only when a sign is wanted that signs.txt has not
@@ -153,7 +154,7 @@ def drawn(font, thick, sums):
     sign("\u2060", lambda p: None, 0)
 
 
-def cut(source, file, family, weight, by, size, thick, figures=None):
+def cut(source, file, family, weight, by, size, thick, spaces, figures=None):
     """`source` cut to the signs into `file`, a `by` of it `size` high. Returns how wide each sign stands, and what a line has over and under its letters' foot, in thousandths of its size."""
     font = TTFont(source)
     if figures is not None:
@@ -162,6 +163,9 @@ def cut(source, file, family, weight, by, size, thick, figures=None):
     missing = [chr(c) for c in SIGNS if c not in font.getBestCmap()]
     if missing:
         sys.exit(f"{source.name} has not: {' '.join(missing)}. Draw it (`drawn`) or take it out of signs.txt.")
+    for sign in " \u00a0":
+        name = font.getBestCmap()[ord(sign)]
+        font["hmtx"][name] = (round(font["hmtx"][name][0] * spaces), 0)
     subset = Subsetter(Options(hinting=False, layout_features=["kern"], name_IDs=[0, 1, 2, 13, 14], notdef_outline=True))
     subset.populate(unicodes=SIGNS)
     subset.subset(font)
@@ -187,9 +191,9 @@ def cut(source, file, family, weight, by, size, thick, figures=None):
 if __name__ == "__main__":
     fonts = Path(sys.argv[1]) / "ofl"
     widths = {
-        "loud": cut(fonts / "anton/Anton-Regular.ttf", "beast-loud.woff2", "Beast Loud", "Regular", "H", 0.78, 0.165, figures=1.28),
-        "plain": cut(fonts / "ibmplexsanscondensed/IBMPlexSansCondensed-Medium.ttf", "beast-plain.woff2", "Beast Plain", "Regular", "x", 0.53, 0.13),
-        "bold": cut(fonts / "ibmplexsanscondensed/IBMPlexSansCondensed-Bold.ttf", "beast-plain-bold.woff2", "Beast Plain", "Bold", "x", 0.53, 0.18),
+        "loud": cut(fonts / "anton/Anton-Regular.ttf", "beast-loud.woff2", "Beast Loud", "Regular", "H", 0.78, 0.165, 1.5, figures=1.28),
+        "plain": cut(fonts / "ibmplexsanscondensed/IBMPlexSansCondensed-Medium.ttf", "beast-plain.woff2", "Beast Plain", "Regular", "x", 0.53, 0.13, 1.2),
+        "bold": cut(fonts / "ibmplexsanscondensed/IBMPlexSansCondensed-Bold.ttf", "beast-plain-bold.woff2", "Beast Plain", "Bold", "x", 0.53, 0.18, 1.2),
     }
     said = "\n".join(f"  {name}: {json.dumps(of)}," for name, (of, _) in widths.items())
     lines = ", ".join(f"{name}: {line}" for name, (_, line) in widths.items())

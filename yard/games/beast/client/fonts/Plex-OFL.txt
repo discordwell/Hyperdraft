@@ -1,4 +1,4 @@
-beast-plain.woff2 and beast-plain-bold.woff2 ("Beast Plain") are IBM Plex Sans Condensed, changed: cut to the signs of one game, their size and their line set anew, five signs added (cut.py).
+beast-plain.woff2 and beast-plain-bold.woff2 ("Beast Plain") are IBM Plex Sans Condensed, changed: cut to the signs of one game, their size, their line and their spaces set anew, five signs added (cut.py).
 
 Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
 

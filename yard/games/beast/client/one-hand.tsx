@@ -355,7 +355,7 @@ export function Leaving(props: { readonly room: Room | undefined; readonly inCon
   if (left.length === 0) return null;
   return (
     <span {...(small ? {} : tip)} data-leaving={left.length} role="img" aria-label={`You leave behind: ${left.map((r) => rungPays(r)).join("; ")}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: small ? 11 : 16, lineHeight: 1, whiteSpace: "nowrap", flex: "none" }}>
-      {!small && <span style={{ width: "min-content", whiteSpace: "normal", textAlign: "right", fontSize: 13 }}>YOU LEAVE</span>}
+      {!small && <span style={{ width: "min-content", whiteSpace: "normal", textAlign: "right", fontSize: 17 }}>YOU LEAVE</span>}
       <span style={{ ...PAPER, borderWidth: 0, gap: small ? 3 : 6, padding: small ? "1px 3px" : "2px 6px" }}>
         {left.map((r, i) => <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 1 }}><Pays r={r} size={small ? 13 : 22} plain /></span>)}
       </span>

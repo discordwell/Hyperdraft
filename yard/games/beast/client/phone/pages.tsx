@@ -93,7 +93,7 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
   tabs.slots.forEach((r, i) => {
     const at = { x: l.hand.x + r.x, y: l.hand.y + r.y, w: r.w, h: r.h };
     // A tab scrolled past the hand's window stands outside it: the wireframes draw it, the tests read the window.
-    if (at.x + at.w <= l.hand.x + l.hand.w + 0.5) parts.push(part(`tab ${i + 1}`, "control", at, { in: "hand", px: tabName(need.hand[i]!, r.w, r.h).px }));
+    if (at.x + at.w <= l.hand.x + l.hand.w + 0.5) parts.push(part(`tab ${i + 1}`, "control", at, { in: "hand", px: tabName(need.hand[i]!, r.w).px }));
   });
   if (need.picked) parts.push(part("card picked", "control", heldFace(l), { layer: 2, px: HELD_PX, rules: true }));
   if (need.raised) parts.push(...sheetParts(phoneCardSheet({ x: 0, y: 0, w: size.w, h: size.h }), 3));
@@ -303,7 +303,7 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds & { readonly bon
   const beside = more ? bagBeside(c, HEADING_MORE_W) : c;
   // His sentence on the first card takes three lines on a narrow phone, and the faces under it give up the height.
   const head = Math.max(more ? 32 : 0, bag === null ? 0 : wrap(bag, 12, beside.w - BAG_GLYPH).lines * lineH(12));
-  if (more) parts.push(part("heading", "words", { x: c.x, y: c.y, w: bag === null ? c.w : HEADING_MORE_W, h: 32 }, { px: 18 }));
+  if (more) parts.push(part("heading", "words", { x: c.x, y: c.y, w: bag === null ? c.w : HEADING_MORE_W, h: 32 }, { px: 24 }));
   if (bag !== null) parts.push(part("bag", "words", { ...beside, h: head }, { px: 12 }));
   const cellH = need.cell === true && need.cards > 0 ? REWARD_CELL_H : 0;
   const under = c.y + head + (cellH === 0 ? GAP : cellH + 2);
@@ -355,7 +355,7 @@ export function phoneShopLayout(size: Size, need: ShopNeeds): Page & { readonly 
   const parts: Part[] = [...phoneBar(size, need.bar).parts, ...ways.parts, part("machine", "area", m)];
   for (const [k, r] of at.hatches.entries()) parts.push(part(`tray ${k + 1}`, "control", on(r), { in: "machine", px: 12 }));
   parts.push(part("take out", "control", on(at.chute), { in: "machine", px: 12 }));
-  parts.push(part("heading", "words", { x: c.x, y: ways.top, w: HEADING_SHOP_W, h: TAP }, { px: 18 }));
+  parts.push(part("heading", "words", { x: c.x, y: ways.top, w: HEADING_SHOP_W, h: TAP }, { px: 24 }));
   return { size, parts, thing: { w: Math.floor((hatch.w - 2 * TRAY.pad - TRAY.gap) / 2), h: hatch.h - 2 * TRAY.pad - TRAY.tag } };
 }
 
@@ -410,7 +410,7 @@ export function phoneStudyLayout(size: Size, need: { readonly bar: BarNeeds; rea
     if (h >= TAP) parts.push(part("reading", "explain", { x: col.x, y: col.y, w: col.w, h }));
   }
   const c = content(size, true);
-  parts.push(part("heading", "words", { x: c.x, y: c.y, w: c.w, h: 32 }, { px: 18 }));
+  parts.push(part("heading", "words", { x: c.x, y: c.y, w: c.w, h: 32 }, { px: 24 }));
   const body: Rect = { x: c.x, y: c.y + 32 + GAP, w: c.w, h: c.h - 32 - GAP };
   parts.push(part("cards", "area", body));
   const { tabs, h: tall } = saidTabs(need.cards, body.w);
@@ -464,8 +464,9 @@ export function phoneRestedLayout(size: Size, need: { readonly bar: BarNeeds }):
   };
 }
 
-/** A button of the ending's at its least: "TITLE SCREEN" at 13 px in the display face and its padding. */
-export const ENDING_BUTTON_W = Math.ceil(textW("TITLE SCREEN", 13, "display") + 16);
+/** The size of the words on the ending's buttons; and one at its least: "TITLE SCREEN" and its padding. */
+export const ENDING_BUTTON_PX = 17;
+export const ENDING_BUTTON_W = Math.ceil(textW("TITLE SCREEN", ENDING_BUTTON_PX, "display") + 16);
 
 /**
  * The ending (views.tsx `Ending`): the run bar; its picture at the left as a scene's stands, its page of lines at the
@@ -484,12 +485,12 @@ export function phoneEndingLayout(size: Size, need: { readonly bar: BarNeeds; re
   if (across && need.buttons > 0) {
     y -= TAP;
     const bw = (right.w - (need.buttons - 1) * GAP) / need.buttons;
-    for (let k = 0; k < need.buttons; k++) parts.push(part(`button ${k + 1}`, "control", { x: Math.round(right.x + k * (bw + GAP)), y, w: Math.floor(bw), h: TAP }, { px: 13 }));
+    for (let k = 0; k < need.buttons; k++) parts.push(part(`button ${k + 1}`, "control", { x: Math.round(right.x + k * (bw + GAP)), y, w: Math.floor(bw), h: TAP }, { px: ENDING_BUTTON_PX }));
     y -= GAP;
   } else
     for (let k = need.buttons - 1; k >= 0; k--) {
       y -= TAP;
-      parts.push(part(`button ${k + 1}`, "control", { x: right.x, y, w: right.w, h: TAP }, { px: 13 }));
+      parts.push(part(`button ${k + 1}`, "control", { x: right.x, y, w: right.w, h: TAP }, { px: ENDING_BUTTON_PX }));
       y -= GAP;
     }
   if (!need.last) {

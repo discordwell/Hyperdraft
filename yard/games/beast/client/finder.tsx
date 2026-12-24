@@ -24,11 +24,11 @@ import { Battery } from "./battery.tsx";
 import { useMoves } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
 import { CAMERA_TIPS, CHAPTER_NARROW, placeOf } from "./dress.tsx";
-import { ANGLE, HEAD, NOT_SAVING, ROW, SHADE, corners, headOf, lineRoom } from "./corners.ts";
+import { ANGLE, HEAD, NOT_SAVING, ROW, SHADE, UNSAVED_PX, corners, headOf, lineRoom } from "./corners.ts";
 import { BAR_GAP, BAR_ITEM, NUB, rightCorner } from "./phone/bar.tsx";
 import type { phoneBar } from "./phone/bar.tsx";
 import { ART, CONTROL, VALUE } from "./shape.tsx";
-import { PALETTE } from "./skin.tsx";
+import { HOLDS, PALETTE } from "./skin.tsx";
 
 /** Words that stand on the picture itself: bright, with the ink line round them, so they read on a lamp and on the dark. */
 const ON_PICTURE: CSSProperties = { color: PALETTE.paper, textShadow: `0 0 3px ${PALETTE.ink}, 0 0 3px ${PALETTE.ink}, 0 1px 5px ${PALETTE.ink}` };
@@ -230,7 +230,7 @@ export function Finder(props: {
         {(bar?.items ?? []).map((it, i) => (
           <DressMark key={i} item={it} />
         ))}
-        {unsaved && <span style={{ textTransform: "none" }}>{NOT_SAVING}</span>}
+        {unsaved && <span style={{ ...HOLDS, fontSize: UNSAVED_PX }}>{NOT_SAVING}</span>}
       </div>
       <div style={{ position: "absolute", right: size.w - place.battery.x + 10, top: place.battery.y, height: place.battery.h, display: "flex", alignItems: "center", gap: 8, pointerEvents: "auto", zIndex: "var(--z-live)" }}>
         {/* The four signs of the corner, in this order on every page of a run of every game (asked for so, 2026-12-24): deck, map, wiki, menu. */}
@@ -328,7 +328,7 @@ export function PhoneFinder(props: {
             <DressMark key={i} item={x} />
           ))}
           {!folds.has("variant") && <VariantMark name={props.variant} named={false} />}
-          {unsaved && <span style={{ width: BAR_ITEM.unsaved, fontSize: 11, lineHeight: "13px", letterSpacing: 0, textTransform: "none" }}>{NOT_SAVING}</span>}
+          {unsaved && <span style={{ width: BAR_ITEM.unsaved, ...HOLDS, fontSize: 11, lineHeight: "13px" }}>{NOT_SAVING}</span>}
         </div>
         <div style={{ ...spot(right.first), justifyContent: "flex-end" }}>{props.first}</div>
         {props.map !== null && (

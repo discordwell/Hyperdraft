@@ -8,6 +8,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { bagOver, freeCards } from "../mechanics/cage/bag.ts";
 import { gameAt } from "./acts.ts";
+import { HOLDS } from "./skin.tsx";
 
 type RunSeen = Pick<Observation, "run">;
 
@@ -83,7 +84,7 @@ export function BagInButton(props: { readonly o: RunSeen; readonly by?: number }
   const b = bagOf(props.o);
   if (b === null) return null;
   return (
-    <span data-bag-line="" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, lineHeight: 1.2, letterSpacing: 0, textTransform: "none", whiteSpace: "nowrap" }}>
+    <span data-bag-line="" style={{ display: "inline-flex", alignItems: "center", gap: 4, ...HOLDS, fontSize: 12, lineHeight: 1.2, whiteSpace: "nowrap" }}>
       <Glyph name="deck" size={12} />
       {bagStep(b, props.by ?? 1)}
     </span>

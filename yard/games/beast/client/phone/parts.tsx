@@ -33,7 +33,7 @@ export const PHONE_CSS = `[data-form="phone"] [data-region="run-bar"], [data-for
 [data-form="phone"] [data-region="run-bar"] [data-dress="item"] { min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }
 [data-form="phone"] [data-region="run-bar"] { padding: 0 !important; }
 [data-form="phone"] [data-region="run-bar"] > div { padding: 0 12px !important; }
-[data-form="phone"] [data-way] > button { flex: 1; min-height: 44px; font-size: 15px; padding: 0 8px; white-space: nowrap; }`;
+[data-form="phone"] [data-way] > button { flex: 1; min-height: 44px; font-size: 20px; padding: 0 8px; white-space: nowrap; }`;
 
 export function PhoneStyle() {
   return <style>{PHONE_CSS}</style>;

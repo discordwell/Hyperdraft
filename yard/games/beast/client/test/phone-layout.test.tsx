@@ -26,7 +26,7 @@ import { phoneBar, rightCorner } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { CAPTION_PX, ENDS_W, END_ROW, HELD_PX, LINE, MARK_W, READ_FACE_MOST, TAB_IN, captionHolds, endRow, heldFace, phoneCardSheet, phoneFightLayout, phoneHandSlots, sheetNote, TAB_GAP, TAB_LINE, TAB_NAME_LEAST, tabName } from "../phone/fight.tsx";
-import { capsW } from "../names.ts";
+import { nameW } from "../reads.ts";
 import { CAGE_BODY, HUDDLE } from "../shares.ts";
 import type { FightNeeds } from "../phone/pages.tsx";
 import { bagStep } from "../bag.tsx";
@@ -388,8 +388,8 @@ describe("the fight on a phone", () => {
     }
   });
 
-  // Asked for so, 2026-12-23: all lie evenly, and no name is cut or ended by dots.
-  it("lays every hand's tabs evenly, a finger's size, each card's name whole on its tab and none of its words broken", () => {
+  // Asked for so, 2026-12-23: all lie evenly, and no name is cut or ended by dots; and on one line, 2026-12-24.
+  it("lays every hand's tabs evenly, a finger's size, each card's name whole on one line of its tab", () => {
     for (const s of SIZES) {
       const l = fightAt(s, 3, PATTERNS[0]!);
       for (const n of [0, 1, 3, 5, 7, 8, 10, 12, 14]) {
@@ -401,11 +401,9 @@ describe("the fight on a phone", () => {
         expect(tabs.slots.map((r) => r.x), what).toEqual(names.map((_, k) => tabs.slots[0]!.x + k * (w + TAB_GAP)));
         if (!tabs.scrolls) for (const r of tabs.slots) expect(r.x + r.w, what).toBeLessThanOrEqual(l.hand.w);
         for (const name of names) {
-          const set = tabName(name, w, l.hand.h);
+          const set = tabName(name, w);
           expect(set.px, `${name}, ${what}`).toBeGreaterThanOrEqual(TAB_NAME_LEAST);
-          expect(set.lines.join(" ").replaceAll("- ", "-"), what).toBe(name);
-          for (const line of set.lines) expect(capsW(line, set.px, set.track), `${name}, ${what}`).toBeLessThanOrEqual(w - TAB_IN);
-          expect(set.lines.length * set.px * TAB_LINE, `${name}, ${what}`).toBeLessThanOrEqual(l.hand.h - TAB_IN - 11);
+          expect(nameW(name, set.px, set.track), `${name}, ${what}`).toBeLessThanOrEqual(w - TAB_IN);
         }
       }
     }
@@ -507,11 +505,10 @@ describe("the pages between fights on a phone", () => {
     for (const s of SIZES) {
       const shop = phoneShopLayout(s, { bar: RUN_BAR, trays: 5 });
       keep(shop, "the shop, five trays");
-      // A thing on a tray says its whole name at 12 px, or smaller where one word is longer than a line of it. Regression
-      // (2026-12-23): "UNDER OBSER-VATION", a word broken in its middle.
+      // A thing on a tray says its whole name on one line. Regression (2026-12-23): "UNDER OBSER-VATION", a word broken in its middle.
       for (const name of [...Object.values(game.content.cards), ...Object.values(game.content.relics)].map((d) => d.name)) {
-        const said = miniName(name, shop.thing.w), words = name.split(/ |(?<=-)/);
-        expect([name, words.every((x) => textW(x, said.px, "display") <= shop.thing.w - 8 + 0.01), said.h + 8 <= shop.thing.h], `${at(s)}, ${shop.thing.w} by ${shop.thing.h}`).toEqual([name, true, true]);
+        const said = miniName(name, shop.thing.w);
+        expect([name, nameW(name, said.px, said.track) <= shop.thing.w - 8, said.h + 8 <= shop.thing.h], `${at(s)}, ${shop.thing.w} by ${shop.thing.h}`).toEqual([name, true, true]);
         expect(said.px, `${at(s)}, ${name}`).toBeGreaterThanOrEqual(s.w >= 844 ? 11 : 8);
       }
       // A tray raised: its two things a read face's width, clear of each other, of BUY and of the close mark.
