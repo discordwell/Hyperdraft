@@ -175,7 +175,7 @@ describe("the fight's layout on a phone", () => {
           expect(Math.abs(drawnOf(l.hero).contact - level(SET[place].hero.y)), `Scuff's wheels, ${at}`).toBeLessThanOrEqual(1.5);
           expect(Math.abs(l.hero.feet.x - (l.stage.x + SET[place].hero.x * l.stage.w)), `Scuff's place, ${at}`).toBeLessThanOrEqual(1);
           const perched = perchOf(box, fight.foes, place);
-          if (fight.name.startsWith("a boss") || fight.name.startsWith("a hard")) expect(perched?.uid, `a lead on a perch, ${at}`).toBe(1);
+          if (SET[place].perches.length > 0 && (fight.name.startsWith("a boss") || fight.name.startsWith("a hard"))) expect(perched?.uid, `a lead on a perch, ${at}`).toBe(1);
           // The perch the layout stands its lead on: its candidate's, or the floor where that leaves Scuff under her least.
           const stood = phonePerchOf(box, fight.foes, place);
           for (const f of l.foes) {
@@ -235,9 +235,12 @@ describe("the fight's layout on a phone", () => {
 });
 
 describe("the hand on a phone", () => {
-  it("leaves a tap's width of every card in sight at the most cards the game holds, on the phone sizes the hand's row has it at", () => {
+  // The grip's field is as drawn (the owner's sheet, 2026-12-24): ten lie a little closer in it, and the one a finger slides onto comes up.
+  it("leaves a tap's width of every card in sight up to one less than the most cards the game holds, and nearly that then", () => {
     const l = phoneLayoutOf(phoneBox(844, 390), fights[0]!.foes, "holy-ground"), rules = phoneRow(phoneCard(phoneBox(844, 390)), 150);
-    for (const p of rowOf(game.content.economy.handCap, l.hand.w, rules).spots) expect(p.inSight).toBeGreaterThanOrEqual(PRESS);
+    const most = game.content.economy.handCap;
+    for (const p of rowOf(most - 1, l.hand.w, rules).spots) expect(p.inSight).toBeGreaterThanOrEqual(PRESS);
+    for (const p of rowOf(most, l.hand.w, rules).spots) expect(p.inSight).toBeGreaterThanOrEqual(PRESS * 0.88);
   });
 });
 
@@ -451,8 +454,7 @@ describe("the stage on a phone", () => {
         const box = phoneBox(w, h);
         const scene = client.views.stage(m, box)!;
         const l: FightLayout = phoneLayoutFor(m, box)!;
-        // What a debt asks stands over the intent of the man who holds it; it moves nobody.
-        expect({ ...l, foes: l.foes.map(({ asks: _, ...f }) => f) }, `${w}x${h}`).toEqual(phoneLayoutOf(box, enc!.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })), placeIn(enc!)));
+        expect({ ...l, foes: l.foes.map(({ asks: _, ...f }) => f) }, `${w}x${h}`).toEqual(phoneLayoutOf(box, enc!.enemies.map((e, i) => ({ uid: e.uid as number, enemy: e.enemy as string, ...(l.foes[i]!.asks === undefined ? {} : { asks: l.foes[i]!.asks }) })), placeIn(enc!)));
         expect(scene.rect, `${w}x${h}`).toEqual(l.stage);
         for (const fig of scene.figures) {
           const want = fig.id === "hero" ? l.hero : l.foes.find((x) => `e${x.uid}` === fig.id)!;

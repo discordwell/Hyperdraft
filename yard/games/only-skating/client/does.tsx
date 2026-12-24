@@ -78,7 +78,8 @@ function Spares(props: { readonly chip: IntentChip; readonly uid: number; readon
 /** What of his turn is drawn: whether he strikes, what his blow does besides, that he does nothing, and what else he does. */
 function drawnOf(i: Intent, blow: Seen | undefined) {
   const hit = i.chips.find((c) => c.glyph in BLOWS), spares = i.chips.find((c) => c.glyph === SPARES);
-  const strikes = blow !== undefined && spares === undefined, besides = (strikes && hit !== undefined ? BLOWS[hit.glyph] : null) ?? null;
+  // The card looked at can make one strike who would not have.
+  const strikes = blow !== undefined && (spares === undefined || (blow.would && blow.n !== 0 && !blow.pale)), besides = (strikes && hit !== undefined ? BLOWS[hit.glyph] : null) ?? null;
   return { hit, spares, strikes, besides, does: i.chips.filter((c) => !(c.glyph in BLOWS) && c.glyph !== SPARES).slice(0, MOST - (besides === null ? 0 : 1)) };
 }
 const between = (h: number): number => (h > 50 ? 8 : 5);

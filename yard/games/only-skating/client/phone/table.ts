@@ -270,6 +270,8 @@ export function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: numb
 
 /** The least Scuff is drawn on a phone, as a share of the box's height: a fourteenth, beside a boss twice her height. */
 export const LEAST_HERO = 1 / 14;
+/** The least the tallest of a fight's foes is, up to three of them. */
+const LEAST_FOE = 1 / 7;
 
 function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, perch: Perched, /** Whoever stands under the signs at the page's corner: his intent is under them. */ low: ReadonlySet<number>): FightLayout {
   const { w: W, h: H } = box.size;
@@ -295,11 +297,11 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
 
   // Scuff's drawn height: under what hangs from the top; every foe under the stage's top, its intent's room counted; the foes' rooms
   // side by side in their part, down to the least size.
-  // Where that would draw her under her least, what is over the tallest lies on the top of him instead.
+  // Where that would draw her, or the tallest of them, under the least, what is over his head lies on the top of him instead.
   const under = (top: (uid: number) => number): number => foes.reduce((a, f) => Math.min(a, (contactOf(f.uid) - top(f.uid) - stage.y) / (scale.get(f.uid)! * crest.get(f.uid)!)), Math.max(1, hero.y - TOP.foot));
   let u = Math.max(
     under((uid) => over(uid) + (asking.has(uid) ? OVER_HORNS : 0)),
-    Math.min(LEAST_HERO * H + 1, under((uid) => (low.has(uid) ? underCorner(W, true) : 0))),
+    Math.min(Math.max(LEAST_HERO, LEAST_FOE / Math.max(...foes.map((f) => scale.get(f.uid)!))) * H + 1, under((uid) => (low.has(uid) ? underCorner(W, true) : 0))),
   );
   const rooms = foes.reduce((a, f) => a + scale.get(f.uid)! * wide(f.uid), 0);
   if (rooms > 0) {
