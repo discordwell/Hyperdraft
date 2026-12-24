@@ -3,14 +3,13 @@
 // The title waits for this file, so what is drawn after it is never imported here (packages/shell/test/first-script.test.ts).
 
 import { useEffect, useRef } from "react";
-import type { ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, Rect, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { SKIN_INKS, Waiting } from "../../../packages/shell/src/app/waiting.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { cornerKeys } from "./corner.ts";
 import { GANG_DRAWER, KEEPSAKE_DRAWER, MAP_DRAWER } from "./drawers.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
@@ -68,6 +67,9 @@ function Between(props: Dressed & { readonly page: keyof Pages["pages"] }) {
   return <Page {...rest} />;
 }
 
+/** The whole page. */
+const whole = ({ size }: DesignBox): Rect => ({ x: 0, y: 0, w: size.w, h: size.h });
+
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
 export function viewsOf(dress: Dress | null): Views<Shape> {
   const between = (page: keyof Pages["pages"]): Views<Shape>["run"] => (p) => <Between {...p} dress={dress} page={page} />;
@@ -87,6 +89,12 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     services: { [SERVICE.fence]: between("shop"), [SERVICE.unknown]: between("unknown"), [SERVICE.treasure]: between("treasure") },
     ending: between("ending"),
     drawers: { [GANG_DRAWER]: drawer(GANG_DRAWER), [MAP_DRAWER]: drawer(MAP_DRAWER), [KEEPSAKE_DRAWER]: drawer(KEEPSAKE_DRAWER) },
+    // Both are pages of their own over the page she is on, and the run's signs lie over them.
+    full: { [GANG_DRAWER]: whole, [MAP_DRAWER]: whole },
+    corner: function Corner(p) {
+      const Signs = useLater(PAGES).it?.RunCorner;
+      return Signs === undefined ? null : <Signs {...p} />;
+    },
     settings: SettingsPage,
     route,
     // The picture is a page of its own: `scene:<act>` (page.ts SCENE_OVER).
@@ -98,7 +106,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
       return act === null ? null : { name: `${SCENE_OVER}:${act}`, view: Begun };
     },
     stage: sceneOf,
-    keys: (e, m, send) => cornerKeys(e, m, send) || (route(m).view === "fight" && fightKeys(e, m, send)),
+    keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
   };
 }
 

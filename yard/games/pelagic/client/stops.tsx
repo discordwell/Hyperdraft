@@ -39,7 +39,7 @@ import { faceOf } from "./cards.tsx";
 import { ComesWith, comesSaid, comesWith } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
 import { fallPayload, stepOf } from "./hub.ts";
-import { LINE_W, PHONE_LINE_W } from "./frame.ts";
+import { LINE_W, PHONE_LINE_W, cornerRoom } from "./frame.ts";
 import { readable } from "./letters.ts";
 import { Lying } from "./lying.tsx";
 import { useCardTip } from "./meant.ts";
@@ -113,6 +113,8 @@ export const SMALL: Size = { w: 96, h: 134 };
 export type StopLayout = {
   /** The body: over the foot, and on a phone right of the sounding line (or the dress's window). It scrolls. */
   readonly body: Rect;
+  /** What of the body its words and cards lie in: on a phone all of it under the run's signs at the top right (corner.tsx). */
+  readonly list: Rect;
   /** The foot, with the controls that move the run on; null on a page with none. */
   readonly foot: Rect | null;
   readonly pad: number;
@@ -136,6 +138,9 @@ const WIDE = 1500;
 /** Whether this box is a wide desk's. */
 export const isWide = (box: DesignBox): boolean => box.form !== "phone" && box.size.w >= WIDE;
 
+/** What of `r` on a phone's page is under the run's signs. */
+const under = (r: Rect): Rect => ({ ...r, y: Math.max(r.y, cornerRoom(true).foot), h: r.y + r.h - Math.max(r.y, cornerRoom(true).foot) });
+
 const sized = (h: number): Size => ({ w: Math.round((h * CARD.w) / CARD.h), h: Math.round(h) });
 
 /**
@@ -156,7 +161,7 @@ export function stopLayout(box: DesignBox, foot: boolean): StopLayout {
   const room = body.h - 2 * pad - head - gap;
   const card = sized(Math.max(0, Math.min(CARD.h, room)));
   const small = phone ? sized(Math.min(SMALL.h, card.h * 0.75)) : SMALL;
-  return { body, foot: foot ? { x: top.x, y: body.y + body.h, w: top.w, h: footH } : null, pad, side: phone ? 0 : LINE_W, gap, head, card, small, tap };
+  return { body, list: phone ? under(body) : body, foot: foot ? { x: top.x, y: body.y + body.h, w: top.w, h: footH } : null, pad, side: phone ? 0 : LINE_W, gap, head, card, small, tap };
 }
 
 /**
@@ -238,7 +243,8 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
   const l = stopLayout(props.box, props.foot !== null);
   const met = props.met;
   // On a phone what the page holds can be scrolled out from behind the sand at its foot (stays.tsx).
-  const sand = props.box.form === "phone" ? Math.max(0, footTaken(props.m, props.box) - (props.box.size.h - l.body.y - l.body.h)) : 0;
+  const phone = props.box.form === "phone";
+  const sand = phone ? Math.max(0, footTaken(props.m, props.box) - (props.box.size.h - l.body.y - l.body.h)) : 0;
   return (
     <>
       <Water m={props.m} o={o} box={props.box} behind={props.behind} />
@@ -250,7 +256,7 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
         </div>
       )}
       <RunBar m={props.m} box={props.box} send={props.send} her={met === undefined || met.dim === true ? undefined : underHer(met.piece, met.picture)} />
-      <div data-region={props.region} className="col" style={{ ...at(met?.words ?? l.body), gap: 0, ...(met?.over === true ? { justifyContent: "center" } : {}) }}>
+      <div data-region={props.region} className="col" style={{ ...at(met === undefined ? l.list : phone ? under(met.words) : met.words), gap: 0, ...(met?.over === true ? { justifyContent: "center" } : {}) }}>
         <div ref={list} data-scroll={props.region} className={met?.over === true ? "plate col" : "col"} style={{ flex: met?.over === true ? "0 1 auto" : "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", padding: l.pad, paddingBottom: l.pad + sand, ...(met === undefined || met.dim === true ? { paddingInline: l.pad + l.side } : {}) }}>
           {/* Centred where it is short, from its top where it scrolls. */}
           <div className="col" style={{ marginBlock: "auto", alignItems: "center", gap: l.gap, width: "100%" }}>
@@ -258,7 +264,7 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
             {props.children}
           </div>
         </div>
-        {props.box.form === "phone" && <style>{MORE_ACROSS + (sand > 0 ? MORE_BY_SAND : "")}</style>}
+        {phone && <style>{MORE_ACROSS + (sand > 0 ? MORE_BY_SAND : "")}</style>}
         <ScrollMore list={list} name={props.region} />
       </div>
       {l.foot !== null && (

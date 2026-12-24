@@ -50,7 +50,7 @@ import { script } from "../facts.tsx";
 import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLines } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
 import { rideLines, sumWords } from "../line.tsx";
-import { DEBT_MEANS } from "../offer.tsx";
+import { DEBT_MEANS } from "../gods.ts";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
 import { CONTROL, FIG, HUB, godGlyph, mechOf } from "../shape.tsx";
 import { godsOfRun } from "../turn.tsx";
@@ -58,7 +58,9 @@ import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, lineData, ow
 import { saidAt } from "../slice.tsx";
 import { sceneSpeakers, standIn } from "../standins.tsx";
 import { JUST_IN, WAITS_CHIP, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
-import { lossLine, viewsOf } from "../views.tsx";
+import { viewsOf } from "../laid.tsx";
+import { PHONE_PAGES } from "../phone/pages.tsx";
+import { DESK_PAGES, lossLine } from "../views.tsx";
 import { PART_TILE } from "../shop.tsx";
 
 const engine = client.engine;
@@ -446,22 +448,20 @@ describe("the pages between fights", () => {
     }
   });
 
-  // T7 r5 (unit pages; LN4011 to LN4014, shape.tsx `PhonePages`): on a phone box each page is the phone's where
-  // phone/pages.tsx gives one, and the desk's where it gives none; on a desk box always the desk's.
-  it("draw the phone's page on a phone box where one is given, and the desk's elsewhere", () => {
-    const phonePage = () => createElement("i", { "data-page": "phone" });
-    const views = viewsOf(null, { reward: phonePage, rest: phonePage });
+  // T7 r5 (unit pages; LN4011 to LN4014, shape.tsx `PagesBetween`).
+  it("are the phone's on a phone box, and the desk's elsewhere", () => {
     const s = frame("stash");
     const store = storeOf(s);
     const m = store.getSnapshot().model;
     const phoneBox = boxFor({ w: 932, h: 430 }, "phone");
     if (!phoneBox.ok) throw new Error("no phone box");
     const at = (v: ComponentType<ViewProps<Shape>>, b: typeof box1024) => wrap(store, createElement(v, { model: m, send: () => undefined, box: b }));
-    expect(at(views.reward, phoneBox.box)).toBe('<i data-page="phone"></i>');
-    expect(at(views.reward, box1024)).not.toContain('data-page="phone"');
-    expect(at(views.reward, box1024)).toContain('data-region="reward"');
-    // A page phone/pages.tsx does not give is the desk's on a phone too.
-    expect(views.services["fence"]).toBe(viewsOf(null, {}).services["fence"]);
+    for (const name of ["reward", "rest"] as const) {
+      const laid = viewsOf(null)[name] as ComponentType<ViewProps<Shape>>;
+      expect(at(laid, phoneBox.box), name).toBe(at(PHONE_PAGES[name] as ComponentType<ViewProps<Shape>>, phoneBox.box));
+      expect(at(laid, box1024), name).toBe(at(DESK_PAGES[name] as ComponentType<ViewProps<Shape>>, box1024));
+      expect(at(laid, box1024), name).not.toBe(at(laid, phoneBox.box));
+    }
   });
 });
 

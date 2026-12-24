@@ -3,6 +3,7 @@
 
 import { subjectOf } from "../../skin/cast.ts";
 import { eyeOf, profile } from "../../skin/profile.ts";
+import type { Tall } from "./measure.ts";
 
 export type Size = { readonly w: number; readonly h: number };
 export type Role = "maren" | "fish" | "kin" | "hunter" | "boss";
@@ -34,6 +35,11 @@ const OF_THEIR_OWN: Readonly<Record<string, Partial<Record<Role, (typeof BODY)[R
 };
 
 const known = new Map<string, Size>();
+
+/** The bosses who hold their head up, so that it is the highest of them. */
+const UPRIGHT: readonly string[] = ["sea_lion"];
+/** How high a hunter stands, of the heights that the water is measured for (measure.ts). */
+export const tallOf = (h: { readonly art: string; readonly boss: boolean } | null | undefined): Tall => (h?.boss !== true ? "hunter" : UPRIGHT.includes(subjectOf(h.art)?.id ?? "") ? "upright" : "boss");
 
 export function sizeOf(art: string, role: Role): Size {
   const key = `${role}/${art}`;

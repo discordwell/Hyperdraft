@@ -38,7 +38,7 @@ import type { BarRead, BlessingId, Blow, Debt, DebtView, EndPrice, HitCards, Kin
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { Chance } from "./chance.ts";
-import type { Best, Left } from "./end.tsx";
+import type { Best, Left } from "./counted.ts";
 import type { Road } from "./hindsight.ts";
 import type { PartyId } from "../bible/story.ts";
 import { parties } from "../bible/story.ts";
@@ -478,6 +478,9 @@ export const ZONE = {
   hand: "hand",
   draw: "draw",
   discard: "discard",
+  /** The same piles opened in their drawers. */
+  inDraw: "in-draw",
+  inDiscard: "in-discard",
   exhausted: "exhausted",
   deck: "deck",
   reward: "reward",
@@ -505,6 +508,8 @@ export const CONTROL = {
   feed: "feed",
   line: "line",
   deck: "deck",
+  draw: "draw-pile",
+  discard: "discard-pile",
   map: "map",
   toTitle: "to-title",
   newRun: "new-run",
@@ -512,6 +517,9 @@ export const CONTROL = {
   settings: "settings",
   credits: "credits",
 } as const;
+
+/** Its drawers by name (`Views.drawers`). */
+export const DRAWER = { deck: "deck", draw: "draw", discard: "discard", map: "map" } as const;
 
 /** The selectors the gesture table and the tests find a thing by. */
 export const SEL = {
@@ -641,21 +649,8 @@ export const composeTag = (name: Composed): string => `compose:${name}`;
  */
 export const FORMS_LAID = ["desk", "phone"] as const satisfies readonly Form[];
 
-/**
- * The phone's pages (phone/pages.tsx `PHONE_PAGES`), by the views' names (views.tsx `viewsOf`). Each view of views.tsx
- * draws its phone page on a phone box where one is given here, and the desk's where none is, which must then fit the
- * phone box (`screen.phone-fits`). The fight's is phone/fight.tsx `PhoneFight`.
- */
-export type PhonePages = {
-  readonly run?: PageView<Shape>;
-  readonly reward?: PageView<Shape>;
-  readonly rest?: PageView<Shape>;
-  readonly fence?: PageView<Shape>;
-  readonly study?: PageView<Shape>;
-  readonly ending?: PageView<Shape>;
-  readonly deck?: PageView<Shape>;
-  readonly map?: PageView<Shape>;
-};
+/** The pages between two fights and the drawers, by the names laid.tsx asks for them by: the desk's (views.tsx `DESK_PAGES`) and a phone's (phone/pages.tsx `PHONE_PAGES`). */
+export type PagesBetween = Readonly<Record<"run" | "reward" | "rest" | "fence" | "study" | "ending" | "deck" | "draw" | "discard" | "map", PageView<Shape>>>;
 
 /**
  * The game's terms by id (yard/games/only-skating/wiki/terms.ts `terms`, handed to the shell as `words.terms`; LN496,
@@ -724,11 +719,13 @@ export type UpgradesOf = (card: CardFaceView) => readonly CardFaceView[];
 // grid.tsx      `layerOf`, `mapGlyphs`, `stopsOpen` and the zine page's marks
 // kerb-bar.tsx  `KerbBar`: health, coin, deck, parts, the gods' marks and the debts, map, on every page of a run; kerb-fight.tsx `FightKerb` in a fight
 // offer.tsx     `Offer` (OfferProps): the gods' blessings and Walk on, wherever `screen.hub` holds them
-// views.tsx     `viewsOf(dress)`, `route`; each view picks `PHONE_PAGES`' page on a phone box
+// laid.tsx      `viewsOf(dress)`, `route`; which page stands, the desk's or a phone's, each asked for when it is wanted
+// views.tsx     `DESK_PAGES: PagesBetween`
+// over.tsx      what stands over a page: the story's pictures, a rest gone past
 // behind.ts     what a route left behind, on the map's stops
 // phone/table.ts  `phoneLayoutOf: LayoutOf` (T7 r5)
 // phone/fight.tsx `PhoneFight: View<Shape>` (T7 r5)
-// phone/pages.tsx `PHONE_PAGES: PhonePages` (T7 r5)
+// phone/pages.tsx `PHONE_PAGES: PagesBetween` (T7 r5)
 // cover.tsx     `Cover: View<Shape>`: the title and the new-run page, the shell's words over skin/cover.tsx's picture
 // beats.tsx     `cues: CueTable<Shape>`
 // art.tsx       `art: ArtTable`, `stage: StageTable` (`renderer: Theatre` from skin/theatre.tsx, LN369), `look: Look`

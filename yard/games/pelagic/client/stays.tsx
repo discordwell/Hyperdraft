@@ -23,7 +23,7 @@ import { cardOf } from "../mechanics/fall/data.ts";
 import { Bank } from "./bank.tsx";
 import { faceOf } from "./cards.tsx";
 import { DECK_WORDS, NOTE_HIGH, inOrder, wentOf } from "./deck.tsx";
-import { LINE_W, PHONE_LINE_W, byHerCards } from "./frame.ts";
+import { PHONE_LINE_W, byHerCards, cornerRoom } from "./frame.ts";
 import { called, useCardTip } from "./meant.ts";
 import type { Model, PgObs, Shape } from "./shape.tsx";
 import { ART, moveKey, pageObs } from "./shape.tsx";
@@ -231,14 +231,16 @@ export function placeOfRow(box: DesignBox, view: string, kinds: readonly Asks[])
   const all = stands.reduce((n, s) => n + s.w, 0), each = stands[0]?.w ?? 1;
   // Where the row slides, those in sight stand whole in it and nothing is seen of the next.
   const wide = all <= room ? all : Math.floor(room / each) * each;
+  // Her cards are a sign of the corner (corner.tsx).
+  const sign = cornerRoom(phone), cards = { x: w - sign.wide + sign.each / 2, y: sign.top + sign.each / 2 };
   const at = (y: number, bank: Rect, cards: Point): Place => ({ bank, open: map, ask: { x, y }, row: { x: x + lay.ask, y, w: wide, h: row }, stands, cards });
   if (phone) {
     const high = map ? lay.high : row + 3 + PHONE.tap;
-    return at(h - high + (map ? 7 : 3), map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: x - 68, y: h - high, w: w - x + 148, h: high }, { x: PHONE_LINE_W / 2, y: h - 24 });
+    return at(h - high + (map ? 7 : 3), map ? { x: 0, y: h - high, w: w + 80, h: high } : { x: x - 68, y: h - high, w: w - x + 148, h: high }, cards);
   }
   const high = h < 860 ? lay.row + 4 : lay.high;
   const from = map ? 0 : x - 60;
-  return at(h - lay.high + 14, { x: from, y: h - high, w: x + lay.ask + wide + 72 - from, h: high }, { x: LINE_W / 2, y: h - 34 });
+  return at(h - lay.high + 14, { x: from, y: h - high, w: x + lay.ask + wide + 72 - from, h: high }, cards);
 }
 
 /** How much of the page's foot the bank takes, hers or the note's (deck.tsx): on a phone the map ends above it. */

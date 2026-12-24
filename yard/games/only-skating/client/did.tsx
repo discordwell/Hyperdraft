@@ -9,7 +9,7 @@ import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { blessingState } from "./bar.tsx";
 import { mapGlyphs } from "./grid.tsx";
-import { GODS_SAY_INK, godName } from "./offer.tsx";
+import { GODS_SAY_INK, godName } from "./gods.ts";
 import { paceOf } from "./pace.ts";
 import type { SkateObs } from "./shape.tsx";
 import { ART, godGlyph } from "./shape.tsx";

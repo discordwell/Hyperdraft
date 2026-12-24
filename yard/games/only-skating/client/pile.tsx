@@ -5,6 +5,11 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { Model } from "./shape.tsx";
+import { CONTROL, DRAWER, ZONE } from "./shape.tsx";
+import { pileOf } from "./table.tsx";
 
 /** This many cards make the stack one thicker, up to so many. */
 const EACH = 5, MOST = 4;
@@ -31,6 +36,38 @@ export function CardPile(props: { readonly n: number | null; readonly top: strin
       </span>
     </span>
   );
+}
+
+const PILES = {
+  draw: { title: "Draw pile", line: "Cards still to draw.", then: " Their order stays hidden.", opens: { drawer: DRAWER.draw, control: CONTROL.draw, key: "A" }, zone: ZONE.draw },
+  discard: { title: "Discard pile", line: "Played and spent cards.", then: "", opens: { drawer: DRAWER.discard, control: CONTROL.discard, key: "S" }, zone: ZONE.discard },
+} as const;
+
+/** A pile where it lies, and a press on it shows what is in it (card-drawers.tsx). An empty one shows nothing and is no button. */
+export function PileDoor(props: { readonly of: keyof typeof PILES; readonly n: number | null; readonly phone: boolean; readonly onOpen: (drawer: string) => void; readonly style?: CSSProperties; readonly children: ReactNode }) {
+  const { of, n, phone } = props, { title, line, then, opens, zone } = PILES[of], full = (n ?? 0) > 0;
+  const tip = useTip({ title, line: full ? `${line} ${phone ? "Tap it" : `Click it or press ${opens.key}`} to look through them.${then}` : line }, full ? {} : { focusable: false });
+  const label = n === null ? title : `${title} ${n}`, style: CSSProperties = { display: "inline-flex", ...props.style };
+  return (
+    // The keys stay on the card they are on: a press here is none of the hand's.
+    <span data-zone={zone} className="display" onMouseDown={(e) => e.preventDefault()} style={{ display: "inline-flex" }}>
+      {full ? (
+        <UiButton control={opens.control} label={label} tip={tip} onClick={() => props.onOpen(opens.drawer)} style={{ ...style, padding: 0, border: "none", background: "none", color: "inherit", minWidth: 0, minHeight: 0, textTransform: "none", letterSpacing: "inherit" }}>
+          {props.children}
+        </UiButton>
+      ) : (
+        <span {...tip} role="img" aria-label={label} style={style}>
+          {props.children}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** The two piles by their keys, beside the E that ends the turn; an empty one does not open. */
+export function drawerKey(key: string, m: Model): string | null {
+  const pile = (["draw", "discard"] as const).find((p) => PILES[p].opens.key === key.toUpperCase());
+  return pile === undefined || pileOf(m, pile).length === 0 ? null : PILES[pile].opens.drawer;
 }
 
 /** What is printed on the back of every card: one of her wheels. */

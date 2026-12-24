@@ -161,6 +161,7 @@ button.turn-ends:hover:not(:focus-visible, [data-would]) { outline: none; }
 .on-one { display: flex; align-items: center; gap: 12px; padding: 4px 12px 4px 9px; border-radius: 12px; background: rgba(${NIGHT}, 0.72); box-shadow: inset 0 0 0 1.5px rgba(156, 191, 210, 0.3); font: 600 18px/1.2 var(--font-body); white-space: nowrap; color: #c6d6e4; cursor: default; transition: color 160ms, box-shadow 160ms; }
 .on-one:not(.ph-on-one) { min-width: 146px; }
 .on-one b { display: flex; align-items: center; gap: 1px; font-weight: 400; font-size: 31px; line-height: 1; }
+.on-one:has(b[data-more]) { gap: 8px; }
 .on-one-gives { display: grid; gap: 3px; }
 .on-one-gives > span { display: flex; align-items: center; gap: 7px; }
 .on-one[data-lit] { box-shadow: inset 0 0 0 1.5px rgba(${LAMP}, 0.66), 0 0 18px rgba(255, 176, 70, 0.3); }

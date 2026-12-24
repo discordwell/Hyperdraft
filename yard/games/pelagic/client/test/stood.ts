@@ -1,10 +1,12 @@
-// Runs that stand at a stop, for the page checks (still.browser.ts, letters.browser.ts).
+// Runs that stand at a stop, for the page checks (still.browser.ts, letters.browser.ts), and one on each kind of page a run has
+// but its map and its end (corner.test.tsx, corner.browser.ts).
 
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { cloneState, legalActions, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { STOP } from "../../content/keys.ts";
-import { fresh } from "../../test/helpers/run.ts";
+import { fresh, offered } from "../../test/helpers/run.ts";
+import { wonAt } from "./won.ts";
 
 /** A run at the first stop of this act, which is of this kind. */
 export function stood(act: 1 | 2 | 3, kind: string): GameState {
@@ -30,3 +32,21 @@ export function come(kind: string): GameState {
   if (!r.ok) throw new Error(`the way to ${kind} was refused`);
   return r.state;
 }
+
+/** A run in the first hunt of its act. */
+function hunting(): GameState {
+  const s = fresh(game), go = legalActions(game, s).find((l) => l.action.t === "travel")!;
+  const r = step(game, s, go.action);
+  if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("the way to the first hunt was refused");
+  return r.state;
+}
+
+export const EACH_PAGE = {
+  "a hunt": hunting,
+  "three cards to take": () => offered(fresh(game), ["rockfish", "wreckfish", "nip"]),
+  "a boss's keepsakes": () => wonAt("boss-1"),
+  "a treasure": () => come(STOP.treasure),
+  "an unknown": () => stood(1, STOP.unknown),
+  "the cleaners": () => come(STOP.shop),
+  "a den": () => come(STOP.rest),
+} as const satisfies Readonly<Record<string, () => GameState>>;

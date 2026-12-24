@@ -18,7 +18,7 @@ import { debtTuning } from "../mechanics/debt/tuning.ts";
 import type { BlessingId } from "../mechanics/types.ts";
 import { usePaceVars } from "./pace.ts";
 import { debtBoard } from "./skin/flat.ts";
-import { GODS_SAY_INK, DEBT_MEANS, godName, owedWords } from "./offer.tsx";
+import { GODS_SAY_INK, DEBT_MEANS, godName, owedWords } from "./gods.ts";
 import type { Gods as GodsView, Kind } from "./shape.tsx";
 import { KINDS, TERM, VALUE, godGlyph, isUnder } from "./shape.tsx";
 

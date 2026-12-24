@@ -26,7 +26,9 @@ import { clearOf } from "../board/clear.ts";
 import { placeAt, refusedAt } from "../board/hold.ts";
 import { REFUSED, live } from "../board/live.ts";
 import type { Measure, Pt } from "../board/measure.ts";
+import { cornerRoom } from "../frame.ts";
 import { along, letter, lifeBox, lifeLeft, measureOf, plateH, plateWide, stagesAt } from "../board/measure.ts";
+import { tallOf } from "../board/size.ts";
 import { restPins, seenAt } from "../board/pins.ts";
 import { COLOURS, signsAt } from "../board/ink/painter.ts";
 import { slotsAt, slotsBox } from "../board/ink/skin-arms.ts";
@@ -85,7 +87,8 @@ const htmlOf = (m: Model, store: Store<Shape>, box = DESK): string => renderToSt
 
 /** The board as the page draws it at a box, with its measures. */
 function at(m: Model, box = DESK): { readonly b: Board; readonly u: Measure } {
-  return { b: boardOf(m)!, u: measureOf(layoutFor(m, box)!.stage, box.form === "phone") };
+  const b = boardOf(m)!;
+  return { b, u: measureOf(layoutFor(m, box)!.stage, box.form === "phone", tallOf(b.hunter)) };
 }
 
 const FISH = ["grouper", "rockfish", "moray", "krill", "sea-cucumber", "goatfish"];
@@ -648,7 +651,9 @@ describe("where everyone stands", () => {
         for (const [id, p] of rest.figures) if (p.x - p.w * 0.25 < 0 || p.x + p.w * 0.25 > u.W || p.y - p.h * 0.3 < 0 || p.y + p.h * 0.4 > u.H) faults.push(`${form} ${w}x${h} crowd ${n}: ${id} (${doing(b, id)}) stands out of the water`);
         const pins = restPins(b, u, rest);
         const px = letter(u, 20, 13);
-        const rects: R[] = [];
+        // The run's four signs stand over the water, at one place in every hunt (the owner, 2026-12-24).
+        const signs = cornerRoom(form === "phone");
+        const rects: R[] = [{ what: "the run's signs", l: box.size.w - signs.wide, r: box.size.w, t: 0, b: signs.foot }];
         // The hunter as his life is written widest: it falls this turn, and he holds a status.
         const marked = b.hunter === null ? b : { ...b, hunter: { ...b.hunter, after: b.hunter.hp - 1, foe: { ...b.hunter.foe, statuses: { grown: 1 } as never } } };
         const add = (what: string, p: Pt, wide: number, high: number): void => void rects.push({ what, l: p.x * u.k - wide / 2, r: p.x * u.k + wide / 2, t: p.y * u.k - high / 2, b: p.y * u.k + high / 2 });

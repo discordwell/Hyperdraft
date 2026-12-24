@@ -37,20 +37,6 @@ const windowOf = (s: string): Window | null => {
   return m === null ? null : { said: `${m[1]}x${m[2]}`, width: Number(m[1]), height: Number(m[2]), touch: m[3] === "t" };
 };
 
-/** A processor that draws for the browser and says so: `drawsSlowly` goes by time alone, and on eight quick cores the time is a card's (20 ms, 2026-12-23). */
-async function onProcessor(browser: Browser): Promise<boolean> {
-  const page = await browser.newPage();
-  try {
-    const name = await page.evaluate(() => {
-      const gl = document.createElement("canvas").getContext("webgl"), named = gl?.getExtension("WEBGL_debug_renderer_info");
-      return gl === null || named == null ? "" : String(gl.getParameter(named.UNMASKED_RENDERER_WEBGL));
-    });
-    return /swiftshader|llvmpipe|software/i.test(name);
-  } finally {
-    await page.close();
-  }
-}
-
 type Read = MannersRead & { readonly window: Window; readonly pictures: readonly Picture[]; readonly failed: string | null };
 
 /** One window of its own: a page is opened in it, and its hand and lists are read. */
@@ -141,7 +127,7 @@ export async function main(argv: readonly string[]): Promise<number> {
         return MACHINE_EXIT;
       }
       try {
-        const t0 = performance.now(), flat = (await onProcessor(browser)) || (await drawsSlowly(browser));
+        const t0 = performance.now(), flat = await drawsSlowly(browser);
         const [first, ...rest] = windows as readonly Window[];
         // Beside each other: a window waits for its page most of the time.
         const reads = await Promise.all([first!, ...rest].map((w) => read(browser, m, url, w, counts, flat)));

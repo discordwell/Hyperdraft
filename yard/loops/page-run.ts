@@ -54,6 +54,8 @@ import { type Browser, type Client, type Win, kindOf, pastPanels, plantRefusedAc
 
 const SEEDS = 20;
 /** The most actions of a run: past it the page has shown what it can. */
+/** The corner of a run's page (docs/yard/HIS-WORDS.md): each control's name, and what it is called. */
+const CORNER = ["deck", "map", "rules", "settings"], CALLED = ["deck", "map", "wiki", "menu"];
 const CAP = 600;
 /** How long the page may take over anything before it is called stuck: long, for a loaded machine draws slowly. */
 const WAIT_MS = 120_000;
@@ -201,6 +203,22 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   /** What the page logged since the last look, each once, with the action it came after. */
   const heard = async (): Promise<void> => {
     for (const x of await errors()) if (!said.has(x)) logged.push(`${x.split("\n")[0]} (after action ${n}, ${last})`), said.add(x);
+  };
+  /** What is amiss in the corner of a run's page, by the kind of page: each kind is looked at once, and M is tried once. */
+  const amiss = new Map<string, string>();
+  let tried = false;
+  const corner = async (): Promise<void> => {
+    const kind = await kindOf(page);
+    if (kind === "ending" || amiss.has(kind)) return;
+    const at = await page.evaluate((all) => all.map((c) => [...document.querySelectorAll(`[data-control="${c}"]`)].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0 && r.top < innerHeight / 4 && r.left > innerWidth / 2)[0]?.left ?? null), CORNER);
+    const none = CALLED.filter((_, i) => at[i] === null), row = at.filter((x) => x !== null);
+    amiss.set(kind, none.length > 0 ? `no ${none.join(", ")} on ${kind}` : row.some((x, i) => i > 0 && x <= row[i - 1]!) ? `another order on ${kind}` : "");
+    if (tried || at[CORNER.indexOf("map")] === null) return;
+    tried = true;
+    const map = page.locator('[data-region="drawer-map"]'), press = async (): Promise<number> => (await page.keyboard.press("m"), await still(page, WAIT_MS), await map.count());
+    const [opens, stays] = [await press(), await press()];
+    if (opens === 0 || stays > 0) amiss.set("M", opens === 0 ? "M does not open the map" : "M opens the map and does not shut it");
+    if (stays > 0) await page.keyboard.press("Escape");
   };
   /** A finding here, with a picture of the page as it stands: a page that has logged an error and then takes nothing has crashed. */
   const found = async (kind: PageKind, what: string): Promise<Played> => {
@@ -424,6 +442,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
         n++;
         last = key;
         await heard();
+        await corner();
         const d = await parts();
         if (d !== null) {
           part(d, `after ${key}, action ${n}`);
@@ -449,6 +468,8 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
   } catch (x) {
     return await found("stuck", words(x));
   } finally {
+    const wrong = [...amiss.values()].filter((x) => x !== "");
+    if (wrong.length > 0) notes.push(`the corner at the top right of every page of a run, deck, map, wiki and menu from left to right, with M for the map: ${wrong.join("; ")}`);
     await ctx.close();
     kept.close();
   }

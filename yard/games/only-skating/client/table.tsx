@@ -34,7 +34,7 @@ import { signsPinned } from "./signs.tsx";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import { getsUpSays, longSays } from "../mechanics/line/habits.ts";
 import { partsSay } from "../mechanics/line/park.ts";
-import { godName } from "./offer.tsx";
+import { godName } from "./gods.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { STICKER_W } from "./line.tsx";
 import { NARROW, WALL_FOOT, marginOf } from "./margins.ts";
@@ -650,19 +650,44 @@ export const sceneOf: SceneOf = (m, box) => {
 /** A card in the hand as the page draws it: its face, and whether it can be played now. */
 export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean; readonly health?: number };
 
+type Presented = { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null };
+
+/** The cards of her deck, by their uids. */
+const facesOf = (m: Presented): Map<number, CardFaceView & { readonly uid: number }> => new Map(((m.obs ?? m.shown)?.run.deck ?? []).map((c) => [c.uid as unknown as number, c as CardFaceView & { readonly uid: number }]));
+
+/** The cards of a pile beside her hand as the replay has folded it, as many as its number says; none before the fight has dealt. Not in their order: the draw pile's is hidden, and the page has none (core `foldPlayerEvents`). */
+export function pileOf(m: Presented, pile: "draw" | "discard"): readonly CardFace[] {
+  const v = m.view?.encounter ?? null;
+  if (v === null || v.turn === 0) return [];
+  const faces = facesOf(m);
+  return (pile === "draw" ? v.unseen : v.discard).flatMap((uid) => {
+    const c = faces.get(uid as unknown as number);
+    return c === undefined ? [] : [faceOf(c)];
+  });
+}
+
+/** Cards by what they are, then by name: the tricks a kind at a time, the plain ones, her Styles, and Junk. */
+export function byKind(a: CardFace, b: CardFace): number {
+  return kindPlace(a) - kindPlace(b) || a.title.localeCompare(b.title) || (a.tier ?? 0) - (b.tier ?? 0) || a.uid - b.uid;
+}
+const FACE_KINDS = ["trick", "plain", "style", "junk"];
+function kindPlace(f: CardFace): number {
+  const def = game.content.cards[f.id as keyof typeof game.content.cards], kind = def === undefined ? null : kindOf(def);
+  return Math.max(0, FACE_KINDS.indexOf(f.kind)) * KINDS.length + (kind === null ? 0 : KINDS.indexOf(kind));
+}
+
 /**
  * The hand and its piles as the replay has folded them (the presented view): a card leaves the hand when its discard
  * folds and a drawn card comes in when its draw folds. A card is faced from the newest observation, else the page's,
  * else the deck; it can be played only as the newest observation says. `inPlay`: the Styles in play, oldest first. Null
  * off a fight.
  */
-export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; /** The picture of the card that lies on top of the discard pile. */ readonly last: string | null; readonly inPlay: readonly CardFace[] } | null {
+export function presentedHand(m: Presented): { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null; /** The picture of the card that lies on top of the discard pile. */ readonly last: string | null; readonly inPlay: readonly CardFace[] } | null {
   const page = encounterOf(m.shown ?? m.obs);
   if (page === null) return null;
   const newest = encounterOf(m.obs);
   const v = m.view?.encounter ?? null;
-  const faces = new Map<number, CardFaceView & { readonly uid: number }>();
-  for (const c of (m.obs ?? m.shown)!.run.deck) faces.set(c.uid as unknown as number, c as CardFaceView & { readonly uid: number });
+  const faces = facesOf(m);
   for (const h of [...page.hand, ...page.habits, ...(newest?.hand ?? []), ...(newest?.habits ?? [])]) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
   const playable = new Map((newest?.hand ?? []).map((h) => [h.uid as unknown as number, h.playable]));
   // Until the replay has folded the fight's start in, nothing is dealt.
