@@ -36,7 +36,7 @@ import { FOES, keyOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { LEARNS } from "../mechanics/cage/foes/copy.ts";
 import { SWELL } from "../mechanics/cage/foes/rats.ts";
 import { COPIES, EVEN } from "../mechanics/cage/foes/scp_914.ts";
-import { EACH_LOUD } from "../mechanics/cage/foes/scp_939.ts";
+import { EACH_LOUD, breathIn } from "../mechanics/cage/foes/scp_939.ts";
 import { BEHIND, FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import { SCP_1471, blowOn, stepsOf, stoodAt } from "./from-far.ts";
 import { waitsBehind } from "../mechanics/cage/room-words.ts";
@@ -2072,6 +2072,12 @@ export function hitWhy(byThen: readonly { readonly status: string; readonly on: 
 /** Whether a move hits him as he ends the turn: with a blow, or with the lock the Doorman throws beside a wind-up. */
 export const strikesNow = (i: IntentView | null): boolean => i !== null && !i.hesitate && i.parts.some((p) => (p.part === "hit" && p.perHit * p.hits > 0) || (p.part === "mech" && p.ev === "throws" && p.n > 0));
 
+/** What SCP-939 has for him so far: a bite for each Loud card he has played this turn, and `breath` of its `hits` for his breath, which are there before he plays any. */
+function bitesSoFar(each: number, hits: number, breath: number): string {
+  if (breath > 0) return `and ${breath === 1 ? "once" : breath === 2 ? "twice" : `${numberWord(breath)} times`} for your breath, ${hits * each} so far`;
+  return hits === 0 ? "and you've played none" : hits === 1 ? "and you've played one" : `${hits * each} for the ${numberWord(hits)} you've played`;
+}
+
 /**
  * One part of a thing's intent as its chips, with its own words (the move's name and what this part does): a blow, a
  * status, a word to the cage (a cut of the bars), Fright off itself, a call. The frames' facts read the intent from the
@@ -2089,7 +2095,7 @@ export function chipsOf(p: PartView, i: Pick<IntentView, "name" | "text">, now: 
       const all = why === "" ? "" : " in all";
       // One for each Loud card of the turn (SCP-939): what one costs stands there from none on, and the count goes up as he plays.
       if (p.flags?.includes(EACH_LOUD) === true)
-        return [{ glyph: "hit", n: p.perHit, times: p.hits, per: "loud", tip: `${said(`it hits you for ${p.perHit} for each Loud card you play this turn, ${p.hits === 0 ? "and you've played none" : p.hits === 1 ? "and you've played one" : `${p.hits * p.perHit} for the ${numberWord(p.hits)} you've played`}`)}${why === "" ? "" : ` ${why}`}` }];
+        return [{ glyph: "hit", n: p.perHit, times: p.hits, per: "loud", tip: `${said(`it hits you for ${p.perHit} for each Loud card you play this turn, ${bitesSoFar(p.perHit, p.hits, breathIn(p.flags))}`)}${why === "" ? "" : ` ${why}`}` }];
       // SCP-1471's lands once it is right behind him: dashed till then, as a hit that is not this turn's is, and full on its last step, as asked (2026-12-24).
       if (p.flags?.includes(BEHIND) === true)
         return [{ glyph: "hit", n: p.perHit, times: 1, ...(p.hits === 0 ? { later: true } : {}), tip: `${said(p.hits === 0 ? `once it is right behind you, it hits you for ${p.perHit}` : `it is right behind you, and your next card or the end of your turn brings ${p.perHit}`)}${why === "" ? "" : ` ${why}`}` }];

@@ -43,7 +43,7 @@ import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, f
 import { atTheDoor } from "./foes/forecast.ts";
 import { BEHIND, behindSays } from "./foes/scp_1471.ts";
 import { lockToThrow, throwLock } from "./foes/scp_2317.ts";
-import { EACH_LOUD, EACH_LOUD_SAYS } from "./foes/scp_939.ts";
+import { bitesSay } from "./foes/scp_939.ts";
 import { pointOf } from "./point.ts";
 import { plainPays } from "./plain.ts";
 import { cagePort, cardInfo, dryPort, hardBlowOn, moveIdOf, moveNamed, nerveGone, quietBlock, woundNow } from "./port.ts";
@@ -643,7 +643,7 @@ export const cage: Mechanic = {
   draw: (es: EncSim, _s: Json, chassis: number): number => (holdsOne(es.game) ? oneDraw(es) : trousersDraw(es, chassis)),
   standing: heldBack,
   foes: FOE_RULES,
-  hitWords: (_game, flag, at) => (flag === EACH_LOUD ? EACH_LOUD_SAYS : flag === BEHIND ? behindSays(at === undefined ? undefined : (at.es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes?.[at.enemy]?.away) : null),
+  hitWords: (_game, flag, at) => bitesSay(flag) ?? (flag === BEHIND ? behindSays(at === undefined ? undefined : (at.es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes?.[at.enemy]?.away) : null),
   enemyOp: {
     apply: (es: EncSim, s: Json, ev: string, n: number, by: EnemyUid | null): void => {
       const st = cageOf(s);
