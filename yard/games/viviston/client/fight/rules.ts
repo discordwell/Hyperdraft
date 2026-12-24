@@ -30,9 +30,9 @@ const ask = (f: Fight): Asked => { let a = asked.get(f); if (a === undefined) as
 
 const ended = new WeakMap<Fight, Tried>(), noticed = new WeakMap<Foe, Map<Act, string>>(), payment = new WeakMap<Fight, Fight>();
 /** Acts the board shows by a number, or that are nothing yet. Every other one has a red ring on the hand or the thing it is for, or else a sign, for as long as it will be done: what a caught ship will not do is gone (asked for so by the lead, 2026-12-22). */
-const SHOWN: ReadonlySet<string> = new Set(["shot", "lob", "blast", "graze", "load", "none", /* those who wait have their dots */ "sends"]);
+const SHOWN: ReadonlySet<string> = new Set(["shot", "lob", "blast", "graze", "load", "none", /* its number falls by one */ "haul", /* those who wait have their dots */ "sends"]);
 /** The acts that an icon says (`look/icons.ts`). */
-const ICON_OF: Readonly<Record<string, Icon>> = { call: "comes", seize: "takes", lift: "takes", stick: "clasps", cut: "weakens", squeeze: "weakens", mend: "mends", nurse: "mends", light: "dims", leave: "leaves", needles: "pricks" };
+const ICON_OF: Readonly<Record<string, Icon>> = { call: "comes", seize: "takes", lift: "takes", stick: "clasps", cut: "weakens", squeeze: "weakens", mend: "mends", nurse: "mends", light: "dims", leave: "leaves", needles: "pricks", /* what the Orchard does with a fruit nobody picked */ drinks: "mends", stiffens: "catch", spreads: "edge" };
 /** One act of a foe in the words of the fight, whatever holds the foe. `arms`: her hands count: whom they break this turn is not there when somebody is called. */
 const OURS: Readonly<Record<string, string>> = { crate: "container", wreck: "wreck", shell: "slug" };
 /** What it takes and what it leaves with is ours: "Takes Container." is how a machine talks (2026-12-22; both lines were asked for so by the lead). */
@@ -63,6 +63,7 @@ function reach(f: Fight, id: string): Reach | null {
   const s = state(f), no = barred(s, id);
   if (!no.grab || f.arms.some((a) => a.on === id)) return null;
   const the = (x: Foe): string => tongue.name(x.kind).replace(/^(The )?/, "the "), others = f.foes.filter((x) => x.id !== id), free = (foes: State["foes"]): boolean => !barred({ ...s, foes }, id).grab;
+  const chain = foeOf(f, id)?.kind === "capstan" ? others.find((x) => x.kind === "chain") : undefined; if (chain !== undefined) return { says: "out of reach", why: "No hand gets to the ship. Take hold of its chain.", by: chain.id };
   const held = others.find((x) => free(s.foes.map((q) => (q.id === x.id ? { ...q, kept: 99 } : q)))), gone = others.find((x) => free(s.foes.filter((q) => q.id !== x.id)));
   if (held !== undefined && held.kind !== "blockship") return { says: "out of reach", why: `Out of reach until ${the(held)} is caught.`, by: held.id };
   if (gone === undefined) return { says: "out of reach this turn", why: HAD[foeOf(f, id)?.kind ?? ""] ?? "Out of reach this turn.", by: null };

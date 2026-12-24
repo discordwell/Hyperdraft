@@ -33,7 +33,7 @@ export const MUSTER = {
       grind(b, [[0.05, 49], [0.7, 41]], [[0.05, 0], [0.12, 0.6], [0.7, 0]], g);
     },
   },
-  /** One comes off it: a clamp that lets go, and a small engine that wakes, louder for not being alone. They come by threes, and are never quite alike. */
+  /** One comes off it: a clamp that lets go, and a small engine that wakes, louder for not being alone. They come by fours, and are never quite alike. */
   "muster.loose": {
     bus: "effects", takes: 3, ms: 1200, level: -4.5,
     draw: (b, take, out) => {

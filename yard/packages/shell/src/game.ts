@@ -66,8 +66,10 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  */
 export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood", told: "told", next: "next", sought: "sought", lesson: "lesson" } as const;
 
-// On this branch, a trial: nothing it keeps lies where the game itself keeps its own (asked for so, 2026-12-23).
-export const storageKey = (ns: Namespace, name: string): string => `yard.look.${ns}.${name}`;
+/** A trial (`?trial` in the address, one of the engine's `starts` opened by its name) keeps what it keeps apart, so that it never lies over a run that somebody plays (2026-12-24). */
+const APART = new URLSearchParams(globalThis.location?.search ?? "").has("trial") ? "trial." : "";
+
+export const storageKey = (ns: Namespace, name: string): string => `yard.${APART}${ns}.${name}`;
 
 /** What every key a game's page keeps starts with: the site's build compares these between games (shelf:build's entry). */
 export const storagePrefix = (ns: Namespace): string => storageKey(ns, "");

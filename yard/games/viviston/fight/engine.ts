@@ -24,6 +24,8 @@ export const RULES = {
   least: 2,
   /** Foes at once. */
   foes: 6,
+  /** So many of those that wait behind the row can be there at once; their places are counted from here on (asked for so, 2026-12-24). */
+  row: 8,
   /** Hooks that one act may set off. */
   fuse: 600,
   /** What was done at the last stop: shots on the first turn, and places. */
@@ -119,7 +121,7 @@ export function know(book: FightBook): Known {
 
 const NONE: readonly never[] = [];
 const NOTHING: Memo = {};
-const LETTER: Readonly<Record<ThingKind, string>> = { crate: "c", wreck: "k", shell: "s", plate: "p", gun: "g", scrap: "h" };
+const LETTER: Readonly<Record<ThingKind, string>> = { crate: "c", wreck: "k", shell: "s", plate: "p", gun: "g", scrap: "h", fruit: "b" };
 const quiet = (): Now => ({ let: 0, threw: 0, slip: 0, broke: 0, closed: 0, wounded: 0, bled: 0 });
 const ribOf = (id: string): number => id.charCodeAt(1) - 48;
 /** What hands give to one squeeze, each in its turn: whose, and how much; null: no hand's. */
@@ -673,6 +675,7 @@ export class Fight implements C {
     for (const a of s.arms) if (holds(a, f.id)) for (const d of this.defs(a)) if (d.on.hurts !== undefined) y = d.on.hurts(this, a, d.n, y, f, who);
     for (const m of this.crew) if (m.d.on.hurts !== undefined) for (let i = this.times(m); i > 0; i--) y = m.d.on.hurts(this, null, m.d.n, y, f, who);
     const k = this.kind(f);
+    if (k.hooks.felt !== undefined) this.foeCall(f, "felt", y, who);
     if (k.hooks.hurts !== undefined) y = k.hooks.hurts(this, f, k.n, y, who);
     y = Math.max(0, Math.floor(y));
     f.hull -= y;
@@ -770,9 +773,9 @@ export class Fight implements C {
     const k = this.k.foes.get(kind);
     if (!k) throw new Error(`no foe "${kind}"`);
     // Whoever waits behind the row has no place kept in it.
-    const comes = (s.comes ?? NONE).filter((x) => x.slot < RULES.foes);
-    if (s.foes.length + comes.length >= RULES.foes) return undefined;
-    let slot = kept === undefined || kept >= RULES.foes ? 0 : kept;
+    const comes = (s.comes ?? NONE).filter((x) => x.slot < RULES.row), behind = kept !== undefined && kept >= RULES.row;
+    if (s.foes.length + comes.length >= (behind ? RULES.row : RULES.foes)) return undefined;
+    let slot = kept === undefined || behind ? 0 : kept;
     while (s.foes.some((f) => f.slot === slot) || comes.some((x) => x.slot === slot)) slot++;
     const f = newFoe(`f${s.next++}`, kind, k, slot, fullHull(k, s.hulls ?? 1) + (blood ?? 0));
     if (blood !== undefined) f.memo = { blood };
@@ -1339,6 +1342,13 @@ export class Fight implements C {
   gun(x: number, of: string | null, how?: Put): Thing { return this.made("gun", x, of, how); }
   scrap(x: number, how?: Put): Thing { return this.made("scrap", x, null, how); }
   crate(how?: Put): Thing { return this.made("crate", RULES.crate, null, how); }
+  hang(on: SeenFoe, of: string, n: number): Thing {
+    const x = this.make("fruit", n, of);
+    x.left = null;
+    x.by = on.id;
+    this.ev.push({ t: "hangs", id: x.id, by: on.id, of, n });
+    return x;
+  }
   like(x: SeenThing, n: number, how?: Put): Thing { return this.made(x.kind, n, x.of, how); }
   grow(y: SeenThing, by: number, who = "self"): void {
     const x = y as Thing;
@@ -1666,7 +1676,7 @@ export class Fight implements C {
     return a && this.ready(a) ? this.defs(a).flatMap((d) => d.on.uses?.(this, a, d.n) ?? NONE) : NONE;
   }
   private canPut(x: Thing | Foe | undefined): boolean {
-    return x !== undefined && this.isHeld(x.id) && (!("hull" in x) || this.standing(x));
+    return x !== undefined && this.isHeld(x.id) && (!("hull" in x) || (this.standing(x) && this.kind(x).rooted !== true));
   }
   private canSit(a: Arm, p: number): boolean {
     const free = (b: Arm): boolean => b.on === null && this.ready(b);
@@ -2400,7 +2410,7 @@ export class Fight implements C {
   begin(foes: readonly string[], arrives: readonly Arrives[] = NONE, back: readonly ComesBack[] = NONE): void {
     this.s.deck = this.shuffle(this.s.deck);
     // Who comes later has its place from the start, and nobody else gets it. Where there are more of them than the row has places, they wait behind it.
-    const behind = foes.length > RULES.foes ? RULES.foes : 0;
+    const behind = foes.length > RULES.foes ? RULES.row : 0;
     if (arrives.length > 0) this.s.comes = arrives.map(({ foe, turn }) => ({ kind: foes[foe] as string, in: turn - 1, slot: behind + foe }));
     if (back.length > 0) this.s.comes = back.map((x, i) => ({ ...x, in: 0, slot: foes.length + i, sent: true }));
     for (const [i, kind] of foes.entries()) if (!arrives.some((x) => x.foe === i)) this.enter(kind);
