@@ -6,6 +6,7 @@ import { bear, her, placeOf, under } from '../client/her-layer.tsx';
 import { sound } from '../client/sound/mouth.ts';
 import { clamp, picture } from './art.ts';
 import { bowed, type Call, type Deed, type Lay, type Moment, type Moved, type Room, type Web } from './calls/call.ts';
+import { FLANK, SITS } from './flank.ts';
 import { atRest, PALM, type Rest, restsAt, type Row, SEEN } from './rests.ts';
 
 /** How long a hand takes to the thing, at the pointer's press and by itself; how long it then goes by itself, lays down what the pointer has brought, or brings it back; how long a hand folds; how closely what it has goes after the pointer; how long all of it takes to go with its page: ms. */
@@ -115,6 +116,8 @@ export class Calling {
     if (box !== null) { const p = placeOf(`box:${box}`); return p === null ? null : { x: p.x, y: p.y - 0.5 * this.boxWide(box) * HIGH }; }
     const deed = id === null ? null : this.deed(id); return deed?.takes === 'thing' ? deed.from : null;
   }
+  /** Whether she lies where the page has her. While she sails in from the chart she is small and far to the left, and the arm nearest to a place then was the wrong one (2026-12-24). */
+  private lain(): boolean { const at = placeOf('rib:0'), [bow] = FLANK.wounds; return at === null || bow === undefined || Math.abs(at.x - (this.mid + (bow.x / FLANK.w - 0.5 + SITS.x) * this.long)) < 0.02 * this.long; }
   private boxWide(box: number): number { const p = placeOf(`box:${box}`); return p === null ? 0 : (p.r / 0.6) * 2.33; }
   /** Where a container hangs that is set down: the middle of its upper edge. */
   private set({ to, turn, wide, n = 1 }: Extract<Deed, { takes: 'box' }>): Spot { const h = n * HIGH * wide; return { x: to.x + Math.sin(turn) * h, y: to.y - Math.cos(turn) * h }; }
@@ -142,7 +145,7 @@ export class Calling {
     const had = this.carried, moved = had === null ? null : this.carries(had, now, dt, k), carried = this.carried, time = how.calm || how.told ? 1e9 : this.from < 0 ? 0 : (t - this.from) / k;
     const moment = (this.moment = call.at({ ...room, now: how.calm ? 0 : t / 1000, of: placeOf }, time, moved)), busy = carried !== null;
     for (const id of Object.keys(moment.deeds)) { const was = this.near.get(id) ?? 0, to = (busy ? carried.id : this.pointed) === id ? 1 : 0; this.near.set(id, how.calm ? to : was + (to - was) * (1 - Math.exp(-dt / 90))); }
-    moment.hands?.forEach(({ near }, i) => { if (this.works[i] === undefined) this.works[i] = this.free([near + 1e-3 * this.long], 0); });
+    if (this.lain()) moment.hands?.forEach(({ near }, i) => { if (this.works[i] === undefined) this.works[i] = this.free([near + 1e-3 * this.long], 0); });
     const reaches: Reach[] = [], stirs = busy || this.pointed === null ? null : this.stirs(this.pointed);
     for (let i = 0; i < this.many; this.palms.set(i, reaches.findLast((r) => r.id === `call${i}`)?.palm ?? { x: 0, y: 0 }), i++) {
       const it = atRest(`call${i}`, i, this.row, how.calm ? null : t); if (it === null) continue; const { rest, lies } = it;

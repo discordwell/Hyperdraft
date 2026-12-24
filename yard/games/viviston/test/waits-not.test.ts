@@ -11,8 +11,9 @@ vi.mock("../look/art.ts", async (original) => {
   const picture = (name: string): Promise<object> => (here(name) ? Promise.resolve(imageOf(name)) : new Promise(() => undefined));
   return { ...(await original<object>()), picture, pictureFirst: picture, layer: () => { const c = canvas(); return [c, c.getContext()]; } };
 });
+let ribs: (id: string) => { x: number; y: number; r: number } = () => spot;
 const spot = { x: 700, y: 500, r: 20 }, layerOf = { append: () => undefined, prepend: () => undefined, style: {}, dataset: {} };
-vi.mock("../client/her-layer.tsx", () => ({ bear: () => undefined, calm: () => false, her: () => ({ grown: () => 1, coming: () => false, place: () => spot, under: () => ({ y: 500 }) }), placeOf: () => spot, under: () => ({ hold: layerOf, her: layerOf, front: layerOf }) }));
+vi.mock("../client/her-layer.tsx", () => ({ bear: () => undefined, calm: () => false, her: () => ({ grown: () => 1, coming: () => false, place: (id: string) => ribs(id), under: () => ({ y: 500 }) }), placeOf: (id: string) => ribs(id), under: () => ({ hold: layerOf, her: layerOf, front: layerOf }) }));
 
 type Drawn = { readonly width: number };
 const drawn: Drawn[] = [];
@@ -25,7 +26,7 @@ let frames: ((t: number) => void)[] = [], now = 0;
 async function goes(ms: number): Promise<void> { for (const end = now + ms; now < end;) { now += 50; vi.advanceTimersByTime(50); for (const f of frames.splice(0)) f(now); await Promise.resolve(); await Promise.resolve(); } }
 
 beforeEach(() => {
-  frames = []; now = 1000; drawn.length = 0; vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  frames = []; now = 1000; drawn.length = 0; ribs = () => spot; vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   vi.stubGlobal("document", { createElement: canvas, addEventListener: () => undefined, hidden: false, body: { dataset: {} } }); vi.stubGlobal("requestAnimationFrame", (f: (t: number) => void) => frames.push(f)); vi.stubGlobal("cancelAnimationFrame", () => undefined); vi.stubGlobal("performance", { now: () => now });
   vi.stubGlobal("innerWidth", 1440); vi.stubGlobal("innerHeight", 800); vi.stubGlobal("devicePixelRatio", 1); vi.stubGlobal("addEventListener", () => undefined); vi.stubGlobal("matchMedia", () => ({ matches: false }));
   vi.stubGlobal("Path2D", function () { return new Proxy({}, { get: () => () => undefined }); });
@@ -59,4 +60,18 @@ describe.each(Object.keys(CALLS))("%s", (id) => {
 it("her body waits for no other picture, not even for one of her own", async () => {
   const { FLANK } = await import("../look/flank.ts"), { makeHer } = await import("../look/her.ts"); here = (name) => name === FLANK.picture;
   let stood = false; void makeHer(layerOf as unknown as HTMLElement, { still: false }).then(() => { stood = true; }); await goes(400); expect(stood).toBe(true);
+});
+
+// Regression (2026-12-24): the arm nearest to a place was chosen while she still sailed in from the chart, small and far to the left, and so it was always the one at her head.
+it("the arm that works is the one nearest to its place where she lies, not where she was on her way there", async () => {
+  const { FLANK, SITS } = await import("../look/flank.ts"), { Calling } = await import("../look/calling.ts"), call = CALLS["dinner"]!, { box: at, inside } = fitted(box, call.desk), long = inside.w * at.scale, mid = inside.x * at.scale + at.offset.x;
+  const lying = (middle: number, wide: number) => (id: string) => { const [what, i] = id.split(/[:/]/), n = Number(i); return { x: middle + (what === "rib" ? (FLANK.wounds[n]?.x ?? 0) / FLANK.w - 0.5 + SITS.x : 0.14 * (n - 2)) * wide, y: 500, r: 20 }; };
+  async function works(sails: boolean): Promise<string[]> {
+    let last: readonly { id: string; lit?: number; palm: { x: number; y: number } }[] = []; const arms = { draw: (all: typeof last) => { last = all; }, size: () => undefined, dispose: () => undefined } as unknown as Arms;
+    ribs = sails ? lying(160, 0.13 * long) : lying(mid, long); here = () => true;
+    const it = new Calling(layerOf as unknown as HTMLElement, () => arms, call, "box-0", { calm: false, pace: () => 1, there: () => undefined, told: false, begins: () => undefined, paint: () => "box-0", out: () => undefined });
+    it.lies(5, at, inside, call.desk, { id: "box:0", picture: "box-0" }); await goes(400); ribs = lying(mid, long); await goes(4000);
+    const high = Math.min(...last.map((r) => r.palm.y)); return last.filter((r) => r.palm.y === high).map((r) => r.id);
+  }
+  expect(await works(true)).toEqual(await works(false));
 });
