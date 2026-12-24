@@ -333,7 +333,7 @@ export const HAND: Family<
       many: "money you have",
       whole: "your money",
       asks: (least) => `if you have ${least} money or more`,
-      mean: 90,
+      mean: MEANS.money,
       grows: SCALE_COUNTS.money,
     },
     health: {

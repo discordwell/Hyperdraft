@@ -325,6 +325,16 @@ describe("an attack", () => {
     expect(slot - look(d, "e3", 274).x).toBeCloseTo(reachOf(r), 0);
   });
 
+  it("a hit told to land on another's body bursts there, and whoever feels it is knocked all the same", () => {
+    const { d, t } = blow({ id: "e1", height: 340 });
+    const from = look(d, "hero", t).x;
+    d.beat({ ...hit("hero", 14), on: "e1" } as Beat, t + 400, 300);
+    expect(d.fx.filter((f) => f.kind === "impact").map((f) => [f.who, f.t0])).toEqual([["hero", t], ["e1", t + 400]]);
+    // At its front, as a blow that comes along the line does.
+    expect(d.fx.find((f) => f.kind === "impact" && f.who === "e1")).not.toHaveProperty("over");
+    expect(Math.abs(look(d, "hero", t + 410).x - from)).toBeGreaterThan(0);
+  });
+
   it("shoots from where it stands: no lunge, a kick back and a flash at the gun's mouth", () => {
     const { d, t, slot } = blow({ id: "e1", height: 340 }, { swing: "shot" });
     for (let u = 0; u < 400; u += 10) expect(look(d, "e1", u).x).toBeGreaterThanOrEqual(slot - 0.01);

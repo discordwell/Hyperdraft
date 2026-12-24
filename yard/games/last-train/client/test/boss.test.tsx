@@ -23,7 +23,7 @@ import { GOES } from "../going.ts";
 import { client } from "../index.tsx";
 import { speedFactor } from "../../../../packages/shell/src/stage/timing.ts";
 import { Arrival } from "../rail/arrival.ts";
-import { COMES, FALLS, RUNS, valueAt } from "../rail/falls.ts";
+import { COMES, FALLS, RUNS, isLeftBehind, quickerBy, valueAt } from "../rail/falls.ts";
 import type { Going } from "../rail/parts.ts";
 import type { SmokeAtlas } from "../rail/smoke-atlas.ts";
 import { Travel } from "../rail/travel.ts";
@@ -291,10 +291,16 @@ describe("the house the Company Town throws", () => {
     expect(seen(f.model())).toEqual(down);
     await still(f);
     expect(seen(f.model())).toEqual(down);
-    // The page counts what it is told, and it comes to what the engine has.
+    // The page counts what it is told, and it comes to what the engine has. The house has no health left as the train
+    // meets it, so its plate falls, and goes with it.
     const health = f.model().view!.inner.hp;
+    const house = () => f.model().view!.inner.encounter!.enemies.find((x) => (x.uid as number) === f.model().view!.thrown!.foe);
+    expect(house()!.hp).toBe(50);
     f.press("endTurn:");
+    await f.until(() => house()?.hp !== 50);
+    expect(house()!.hp).toBe(0);
     await still(f);
+    expect(house()).toBeUndefined();
     expect(seen(f.model()).foes).toEqual(thrown.foes);
     expect(f.model().view!.inner.hp).toBeLessThan(health - 40);
   });
@@ -468,6 +474,24 @@ describe("the page a boss is paid on", () => {
     t.pulls(900, within);
     for (let ms = 0; ms < within; ms += 16) t.step(16);
     expect(t.way - from).toBeGreaterThan(890);
+  });
+
+  // Regression (a player's look, 2026-12-24): the walls of the house she had run into stood among the prizes. Only what
+  // lay whole was reckoned, and behind a long train her hardest pull brings her some 1000 px, where the house needs 1700.
+  it("has nothing on it of what fell, behind a train of any length, but the last of them, whom the dark keeps", () => {
+    // The Devil's horse runs off by itself, and its fall wins no fight.
+    expect([...Object.values(FALLS), ...Object.values(RUNS)].filter((w) => !isLeftBehind(w)).map((w) => w.art)).toEqual(["enemy/devil", "enemy/devil_aboard"]);
+    for (const cars of [1, 5, 12])
+      for (const needs of [400, 1000, 1700, 2600]) {
+        const t = new Travel();
+        t.load(cars);
+        for (let i = 0; i < 30; i++) t.step(16);
+        t.stand(true, false);
+        t.pulls(needs);
+        const [from, by] = [t.way, quickerBy(needs, t.toRest)];
+        for (let ms = 0; ms < 4000 && t.pace !== 0; ms += 16) t.step(16);
+        expect((t.way - from) * by, `${needs} px behind ${cars} carriages`).toBeGreaterThanOrEqual(needs - 1);
+      }
   });
 });
 

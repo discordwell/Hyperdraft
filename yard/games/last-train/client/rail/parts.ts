@@ -104,6 +104,8 @@ export type Going = {
   readonly falls: boolean;
   /** How much of the page that track has yet to be laid over, from the right end on, 1 to 0: the car under one thrown brings it with it. */
   readonly unlaid: number;
+  /** The row the far bank of a river lies at (rail/river.ts); 0 for none. */
+  readonly shore: number;
   /** How far the dark has come over the land as an act's last boss lies in it (rail/falls.ts), 0 to 1. */
   readonly dark: number;
   /** 0 cruising to 1 at a highball's height: what blurs, streaks and throws sparks. */

@@ -84,7 +84,7 @@ export function fakeFight(foes: readonly { readonly key: string; readonly hp: nu
     block: 0,
     hp: 80,
     maxHp: 80,
-    money: 99,
+    money: 20,
     turn: 2,
     fittings: new Set(),
     bolted: [],

@@ -20,6 +20,8 @@ import { edit } from "../../test/helpers/train-fixture.ts";
 import { Fight } from "../fight.tsx";
 import { client } from "../index.tsx";
 import type { LtState, Shape } from "../shape.tsx";
+import { elements } from "./elements.ts";
+import type { El } from "./elements.ts";
 
 const boxes = (["desk", "phone"] as const).map((form) => {
   const r = boxFor(form === "desk" ? { w: 1728, h: 934 } : { w: 844, h: 390 }, form, true);
@@ -27,11 +29,16 @@ const boxes = (["desk", "phone"] as const).map((form) => {
   return { form, box: r.box };
 });
 
+function storeOf(s: LtState, clock = new ManualClock()): Store<Shape> {
+  const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: fakeReplayer });
+  store.loadFixture(s);
+  return store;
+}
+const drawn = (store: Store<Shape>, box = boxes[0]!.box): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: store.getSnapshot().model, send: sendOf(store) })));
+
 /** The fight's page as it is drawn, by its tags' attributes. */
 function page(s: LtState, box = boxes[0]!.box) {
-  const store = new Store<Shape>({ game: client, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1, replayer: fakeReplayer });
-  store.loadFixture(s);
-  const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box, model: store.getSnapshot().model, send: sendOf(store) })));
+  const html = drawn(storeOf(s), box);
   type Tag = Readonly<Record<string, string>>;
   const tags = [...html.matchAll(/<[a-zA-Z][\w-]*([^>]*)>/g)].map((m): Tag => Object.fromEntries([...m[1]!.matchAll(/([\w:-]+)="([^"]*)"/g)].map((x) => [x[1]!, x[2]!])));
   const sign = (t: Tag): string => `${t["data-chip-glyph"]}${t["data-chip-n"] === undefined ? "" : ` ${t["data-chip-times"] === "1" ? "" : `${t["data-chip-times"]}x`}${t["data-chip-n"]}`}`;
@@ -165,6 +172,51 @@ describe("the carriage that will be hit says so itself", () => {
   });
 });
 
+/** A fight's page after END TURN, its turn played out: what the page keeps of the step is there, as after a player's press. */
+function played(s: LtState, box = boxes[0]!.box): readonly El[] {
+  const clock = new ManualClock();
+  const store = storeOf(s, clock);
+  store.send({ kind: "act", key: "endTurn:" as never });
+  for (let ms = 0; store.getSnapshot().shell.busy && ms < 20000; ms += 100) clock.advance(100);
+  expect(store.getSnapshot().shell.busy).toBe(false);
+  return elements(drawn(store, box));
+}
+
+describe("a carriage destroyed in the last turn", () => {
+  // Regression (a stranger's look, 2026-12-24): a dashed box stood on it with the sign of the blow that had taken it, the
+  // same as of a blow to come, and she kept her cards off that carriage for nothing.
+  it("bears no sign, for each sign of a blow is one to come, and says what took it where it is pointed at", () => {
+    const s = at(edit(meaning(coupled(started("a1_heelers", DECK), ["brace", "headbutt", "coal_shovel"]), ["Nip the Heels"]), (es) => void es.enc.enemies.splice(1), game));
+    for (const { form, box } of boxes) {
+      const els = played(s, box);
+      const within = (e: El, attr: string): boolean => e.attrs[attr] !== undefined || (e.parent !== null && within(e.parent, attr));
+      const blows = els.filter((e) => e.attrs["data-glyph"] === "car-hit");
+      expect(blows.filter((e) => !["data-intent-of", "data-then-act", "data-struck"].some((x) => within(e, x))), form).toEqual([]);
+      const gone = els.find((e) => e.attrs["data-free-flatcar"] === "3")!;
+      expect([gone.attrs["data-tip"], gone.attrs["aria-label"], gone.kids.length], form).toEqual(["Carriage 3: destroyed", "Carriage 3: destroyed", 0]);
+      expect(gone.attrs["data-tip-line"], form).toMatch(/^Heeler destroyed it: a hit got past your Block\. Coal Shovel went to your discard pile\./);
+      expect(els.find((e) => e.attrs["data-free-flatcar"] === "4")!.attrs["data-tip"], form).toBe("Carriage 4: empty");
+    }
+  });
+});
+
+describe("the small card over a carriage", () => {
+  // Regression (a stranger's look, 2026-12-24): the one that activates first wore a yellow frame and number, said nowhere,
+  // and was taken for the one a foe goes for, the more as an Outrider shoots "your first yellow carriage".
+  it("is drawn alike on every carriage, its own card's paint apart", () => {
+    const s = at(coupled(started("a1_heelers", DECK), ["brace", "headbutt", "coal_shovel"]));
+    for (const { form, box } of boxes) {
+      const els = elements(drawn(storeOf(s), box));
+      const cards = els.filter((e) => e.attrs["data-card-zone"]?.startsWith("car:"));
+      expect(cards.length, form).toBe(3);
+      expect(new Set(cards.map((e) => e.attrs["style"])).size, form).toBe(1);
+      expect(new Set(els.filter((e) => e.attrs["data-flatcar-number"] !== undefined).map((e) => e.attrs["style"])).size, form).toBe(1);
+      // White, blue and yellow.
+      expect(new Set(cards.map((e) => /border:[^;]*/.exec(e.kids[0]!.attrs["style"]!)![0])).size, form).toBe(3);
+    }
+  });
+});
+
 describe("the first turn", () => {
   // Regression (a player's run, 2026-12-22): on turn 1 a card a Berth had coupled was shown as nobody's aim though two foes
   // went for it, and an Armour Plate there gave no Block: the aims were counted before the Berths couple on.
@@ -216,13 +268,11 @@ describe("the skull and the blow", () => {
     const last = at(edit(started("a1_gate", ["brace", "brace", "brace", "brace", "brace"]), (es) => { es.run.hp = 1; }, game));
     for (const [s, over] of [[dog(1), "reward"], [last, "over"]] as const) {
       const clock = new ManualClock();
-      const store = new Store<Shape>({ game: client, clock, storage: null, strict: true, randomSeed: () => 1, replayer: fakeReplayer });
-      store.loadFixture(s);
+      const store = storeOf(s, clock);
       for (let turn = 0; turn < 3 && store.getSnapshot().obs!.inner.screen.view === "encounter"; turn++) {
         store.send({ kind: "act", key: "endTurn:" as never });
         for (let ms = 0; store.getSnapshot().shell.busy && ms < 20000; ms += 100) {
-          const { model } = store.getSnapshot();
-          renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { box: boxes[0]!.box, model, send: sendOf(store) })));
+          drawn(store);
           clock.advance(100);
         }
       }

@@ -21,14 +21,14 @@ export const ACT3_EVENTS = {
     act: 3,
     choices: [
       { key: "sell", name: "Sell", steps: [{ do: "ask", of: "sell" }] },
-      { key: "bid", name: "Bid", steps: [{ do: "pay", n: 120, all: true }, { do: "fitting", of: ["rare"], n: 3 }] },
+      { key: "bid", name: "Bid", steps: [{ do: "pay", n: 24, all: true }, { do: "fitting", of: ["rare"], n: 3 }] },
     ],
   },
   "a3-tent": {
     act: 3,
     choices: [
       { key: "repent", name: "Repent", steps: [{ do: "ask", of: "repent", n: 3 }] },
-      { key: "plate", name: "Pass the plate", steps: [{ do: "money", n: 90 }, { do: "junk" }] },
+      { key: "plate", name: "Pass the plate", steps: [{ do: "money", n: 18 }, { do: "junk" }] },
     ],
   },
   "a3-wreck": {

@@ -68,7 +68,7 @@ export function countWith(c: TrainCount, relic: RelicDef): string | null {
   return n === 0 ? null : `${c.has} of ${c.most} carriages now, ${Math.max(1, c.has + n)} of ${c.most + n} with it.`;
 }
 
-/** That the train takes no more, and what comes instead: "Your train is full, 8 of 8: a rider brings 15 money instead." `gets`: who pays it. */
+/** That the train takes no more, and what comes instead: "Your train is full, 8 of 8: a rider brings 3 money instead." `gets`: who pays it. */
 export function fullWords(game: Game, c: TrainCount, gets: string, n = 1): string {
   // The one he holds is hers again once he is beaten, so there is no room for another meanwhile.
   const his = c.why.some((w) => w.by === "hangman");

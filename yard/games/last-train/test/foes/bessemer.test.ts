@@ -54,30 +54,30 @@ const hits = (t: ReturnType<typeof end>): number[] => t.act!.hits.map((h) => h.a
 describe("the ash pan's Cinders are its Strength", () => {
   it("hits harder in the turn a Highball drops them, 1 for each, and its plate shows it from then on", () => {
     const s = furnace({ cars: 4 });
-    expect(hits(end(s))).toEqual([12]);
+    expect(hits(end(s))).toEqual([18]);
     const t = end(s, HIGHBALL);
-    expect(hits(t)).toEqual([16]);
-    // The Highball's 4 and its own 4, the 1 it grows, and 1 more for the 8 it had.
-    expect([pan(t.state), strength(t.state), plate(t.state)]).toEqual([8, 8 + 2, [6 + 10, 6 + 10]]);
+    expect(hits(t)).toEqual([22]);
+    // The Highball's 4 and its own 4, the 2 it grows, and 1 more for the 8 it had.
+    expect([pan(t.state), strength(t.state), plate(t.state)]).toEqual([8, 8 + 3, [9 + 11, 9 + 11]]);
   });
 
   // 2026-12-24: a train that ends the fight in three turns has had to do with what is the boss's own.
   it("drops 4 into the pan itself on its first turn, and hits by them on its second, with no Highball pulled", () => {
     const { state } = end(furnace());
-    expect([pan(state), strength(state), plate(state)]).toEqual([4, 4 + 1, [6 + 5, 6 + 5]]);
-    expect(hits(end(state))).toEqual([11, 11]);
+    expect([pan(state), strength(state), plate(state)]).toEqual([4, 4 + 2, [9 + 6, 9 + 6]]);
+    expect(hits(end(state))).toEqual([15, 15]);
   });
 
   it("is weaker again when the pan is shuffled into the draw pile, and keeps what it gained by its moves", () => {
     const fed = end(furnace({ cars: 3 }), HIGHBALL).state;
-    expect([pan(fed), strength(fed)]).toEqual([7, 7 + 2]);
+    expect([pan(fed), strength(fed)]).toEqual([7, 7 + 3]);
     const dry = edit(fed, (es) => {
       const { piles } = es.enc;
       piles.discard = [...piles.discard, ...piles.window, ...piles.unseen];
       Object.assign(piles, { hand: [], window: [], unseen: [] });
     }, game);
-    // 1 for its second move, and 1 more for the 9 it had.
-    expect([pan(end(dry).state), strength(end(dry).state)]).toEqual([0, 2 + 2]);
+    // 2 for its second move, and 1 more for the 10 it had.
+    expect([pan(end(dry).state), strength(end(dry).state)]).toEqual([0, 3 + 3]);
   });
 
   it("loses the Strength of a Cinder a card burns there and then", () => {
@@ -91,7 +91,7 @@ describe("the ash pan's Cinders are its Strength", () => {
 describe("a full pan, and it bursts", () => {
   it("attacks with 7 in the pan and bursts with 8, by the lever's own Cinders too", () => {
     const [seven, eight] = [end(furnace({ pan: 7 })), end(furnace({ pan: 8 }))];
-    expect([seven.act!.bursts, hits(seven)]).toEqual([undefined, [19]]);
+    expect([seven.act!.bursts, hits(seven)]).toEqual([undefined, [25]]);
     expect([eight.act!.bursts, hits(eight)]).toEqual([80, []]);
     const s = furnace({ pan: 4, cars: 4 });
     expect([end(s).act!.bursts, end(s, HIGHBALL).act!.bursts]).toEqual([undefined, 80]);
@@ -111,7 +111,7 @@ describe("a full pan, and it bursts", () => {
 
   it("goes on to the move after the lost one, and takes 4 Cinders more each time", () => {
     const once = end(furnace({ pan: 8 })).state;
-    expect([plate(once), limit(once)]).toEqual([[6, 6], 12]);
+    expect([plate(once), limit(once)]).toEqual([[9, 9], 12]);
     const fill = (n: number): GameState => edit(once, (es) => void ((es.enc.mech![ASH] as unknown as AshState).pan = n), game);
     expect(end(fill(11)).act!.bursts).toBeUndefined();
     const twice = end(fill(12));
