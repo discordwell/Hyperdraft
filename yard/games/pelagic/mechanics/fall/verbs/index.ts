@@ -118,7 +118,10 @@ export const NAMES: Readonly<Record<string, Name>> = {
   newest: now((c) => c.s.followers.reduce<Follower | null>((a, f) => (a === null || f.joined > a.joined ? f : a), null)),
   hunter: now((c) => hunterOf(c.es)),
   /** 1 while the hunter has half its health or less, 0 before. */
-  hunterhalf: count((c) => (hunterOf(c.es).hp * 2 <= hunterOf(c.es).maxHp ? 1 : 0)),
+  hunterhalf: count((c) => {
+    const hunter = hunterOf(c.es);
+    return hunter !== null && hunter.hp * 2 <= hunter.maxHp ? 1 : 0;
+  }),
   /** The card in her hand that costs most as it stands now. Null for an empty hand. */
   dear_hand: now((c) => {
     const uid = dearestNow(c.es, c.s);
