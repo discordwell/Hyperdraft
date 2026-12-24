@@ -9,7 +9,7 @@ import type { ActionKey } from "../../../../packages/shell/src/game.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { HAND_MOVES } from "../../../../packages/shell/src/ui/hand/way.ts";
 import { game } from "../../content/index.ts";
-import { cardOf, keepsakeOf } from "../../mechanics/fall/data.ts";
+import { cardOf, faceAt, idOf, keepsakeOf } from "../../mechanics/fall/data.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { cues, readComes } from "../beats.tsx";
 import type { Board } from "../board/board.ts";
@@ -465,6 +465,8 @@ describe("what a keepsake does", () => {
   // Regression (the lead, 2026-12-23): Sword Tip's part in a strike was taken off the striker's own body, and a Herring Ball of
   // 8/11 said "-8/0" from its blow until the turn was over.
   const FISH = Object.keys(game.content.cards).filter((id) => cardOf(game, id)?.kind === "follower").map((id) => id.replaceAll("_", "-"));
+  /** One that is hit with Maren is less until the turn is over (her own arm). */
+  const HIT_WITH_HER = FISH.filter((key) => faceAt(cardOf(game, idOf(key))!, 0).rule.some((l) => /^reached: hurt\(me/.test(l)));
   const STANDING = Object.keys(game.content.relics).filter((id) => /\bstatic /.test(String(keepsakeOf(game, relicId(id))?.rule))).map((id) => id.replaceAll("_", "-"));
   it("that stands never says less of a follower than it was and will be, as it joins and as it strikes", () => {
     expect(STANDING).toContain("bill-chip");
@@ -481,7 +483,7 @@ describe("what a keepsake does", () => {
         if (all.some((x) => mech(x, "strike"))) struck++;
         for (const x of all) for (const f of x.board.fish) {
           const ofIt = [all[0]!.board, over].flatMap((b) => b.fish.filter((o) => o.fig === f.fig).map((o) => o.plate));
-          for (const n of ["power", "toughness"] as const) if (f.plate[n] < Math.min(...ofIt.map((o) => o[n]))) less.push(`${key}, ${t.key}: ${f.fig} says ${f.plate.power}/${f.plate.toughness} at ${x.at}, ${ofIt.map((o) => `${o.power}/${o.toughness}`).join(" and ")} before and after`);
+          for (const n of HIT_WITH_HER.includes(key) ? (["power"] as const) : (["power", "toughness"] as const)) if (f.plate[n] < Math.min(...ofIt.map((o) => o[n]))) less.push(`${key}, ${t.key}: ${f.fig} says ${f.plate.power}/${f.plate.toughness} at ${x.at}, ${ofIt.map((o) => `${o.power}/${o.toughness}`).join(" and ")} before and after`);
         }
       }
     }

@@ -170,7 +170,8 @@ describe("the things of the pages between fights", () => {
           for (const tag of [...html.matchAll(/<[a-z0-9]+\s[^>]*data-thing="[^"]*"[^>]*>/g)].map((x) => x[0])) {
             const page = /data-thing="([^"]+)"/.exec(tag)![1]!;
             named++;
-            expect(tag, `${routeName(m)} at ${b.form}: ${page} stands on no anchor of words`).toMatch(/ data-tip="| data-card="/);
+            // A stone of PRACTISE (slab.tsx) holds its card's words itself.
+            expect(tag, `${routeName(m)} at ${b.form}: ${page} stands on no anchor of words`).toMatch(/ data-tip="| data-card="| data-slab="/);
             expect(WIKI_PAGES.has(page) || hiddenFoe(page), `${routeName(m)} at ${b.form}: ${page}`).toBe(true);
           }
       }

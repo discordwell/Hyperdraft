@@ -577,6 +577,8 @@ function givenSaid(es: EncSim, s: FallState, gives: Exclude<Gives, "run">, who: 
       return "the next trick you play that costs mana costs nothing";
     case "lays":
       return `you may lay ${n === 1 ? "one more source" : `${n} more sources`} this turn`;
+    case "dry":
+      return "your sources skip their next turn";
     case "misses":
       return `the next ${n === 1 ? "strike" : `${n} strikes`} at you this turn will miss`;
     case "again":

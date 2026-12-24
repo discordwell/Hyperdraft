@@ -671,7 +671,7 @@ export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: C
  * strikes at her that miss, the next trick again or for nothing, her next follower to sink back, all her followers Rise.
  * A card in her hand: another cost, `n` mana in all; one whose follower stands as a fight is won: growth for the rest of the run, or for the next fight it joins. A foe: its Sting off its strikes.
  */
-export type Gives = "strikes" | "guards" | "allrise" | "lays" | "misses" | "again" | "free" | "saves" | "costs" | "weaker" | "run" | "next" | "coils" | "toughness";
+export type Gives = "strikes" | "guards" | "allrise" | "lays" | "misses" | "again" | "free" | "saves" | "costs" | "weaker" | "run" | "next" | "coils" | "toughness" | "dry";
 
 // ---- what a play would do (rules 12, "What the screen must show") ----------------------------------------------------------
 

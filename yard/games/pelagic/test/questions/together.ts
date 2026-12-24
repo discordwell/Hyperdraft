@@ -443,6 +443,33 @@ export const PROOFS: Proofs = {
       [{ hand: ["it-grows-back"], health: 6 }, (w) => w.cast("it-grows-back").end([["arm", "s"]]), { hurt: 0 }],
     ],
   },
+  "chum-guarded": {
+    says: "no",
+    plays: [
+      // The hunter strikes for 4 with Through: past a 1/1, which stops 1 and loses it 1 for its own, 2 go on to Maren. The 1/1 leaves its own food as it sinks.
+      [{ floor: ["wreckfish^3"], hand: ["chum"] }, (w) => w.cast("chum").end([["wreckfish", "g>h"]]), { hurt: 0, food: 0 }],
+      [{ floor: ["fry"], hand: ["chum"] }, (w) => w.cast("chum").end([["fry", "g>h"]]), { hurt: 2, food: 2 + 1 }],
+    ],
+  },
+  "tide-dry-turn": {
+    says: "fact",
+    plays: [
+      [{ hand: ["king-tide", "source-glow", "krill"], sources: ["source-glow"] }, (w) => {
+        w.cast("king-tide").take({ t: "endTurn", payload: "" });
+        // What she lays gives nothing, and the ink is there.
+        w.cast("source-glow").ink("krill");
+        const { glow, drift, heat, any } = w.s.mana;
+        expect(glow + drift + heat + any).toBe(0);
+      }, { sources: 3, spent: ["krill"] }],
+    ],
+  },
+  "whale-company": {
+    says: "fact",
+    plays: [
+      [{ hand: ["loneliest-whale"] }, (w) => w.cast("loneliest-whale"), { floor: ["loneliest-whale 11/11"] }],
+      [{ hand: ["loneliest-whale", "little-fry"] }, (w) => w.cast("loneliest-whale").cast("little-fry"), { floor: ["loneliest-whale 9/9", "fry 1/1"] }],
+    ],
+  },
   // The hunter strikes for 4: a 1/4 with no shell sinks of it.
   "kin-keeps-words": {
     says: "yes",

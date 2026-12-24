@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import type { GameEvent, LogEntry } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../../mechanics/state.ts";
 import { FALL, FALL_EV } from "../../mechanics/types.ts";
+import { asEarlier } from "../earlier.ts";
 import { engine } from "../engine.tsx";
 import type { Ahead, Outcome, PgState } from "../shape.tsx";
 import { mechOf } from "../shape.tsx";
@@ -63,6 +64,8 @@ describe("a key held over the water", () => {
           const a = ahead(o.turn, { t: "key", key });
           const next = engine.step(s, key);
           const where = `seed ${seed}: ${key} (${names.get(Number(/^play:(\d+)/.exec(key)?.[1])) ?? ""})`;
+          // A play that names nobody on a full floor is an earlier build's: a step still reads it, and the page never shows it (earlier.ts).
+          if (a === null && next.ok && asEarlier(key) !== null) continue;
           expect(a !== null, where).toBe(next.ok);
           if (a === null || !next.ok) continue;
           count(key.split(/[:>]/).slice(0, key.startsWith("mech") ? 3 : 1).join(":"));

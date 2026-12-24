@@ -223,6 +223,48 @@ function spermWhale({ body: j, moves }: Rig) {
   })
 }
 
+// ---- the loneliest whale ---------------------------------------------------------------------------------------------------
+
+const caller = { hide: '#5f86b4', belly: '#dfeaf2', pale: '#e9f2f6', groove: '#8fa9c4', web: '#466a96', spot: '#a9c4de' }
+
+// The longest of them and the plainest: a smooth back, a fin far behind, and a throat that is all pleats. It lifts its head and
+// calls, and the pleats open like a bellows.
+function loneliestWhale({ body: j, moves }: Rig) {
+  const hide = j.joint(), lay = supple(hide)
+  const hull = trunk([[-70, -9, 0, 2.2, 2], [-62, -7, 0, 4.4, 3.4], [-51, -4, 0, 8.6, 6.8], [-38, -1, 0, 13.6, 11], [-20, 2, 0, 19, 16], [0, 4, 0, 22, 19], [18, 5, 0, 21, 19], [32, 5, 0, 17, 17], [45, 4, 0, 12, 13], [57, 2, 0, 7, 8.4], [66, 0, 0, 3.4, 4], [68, 0, 0, .1]])
+  hull.skin(hide, caller.hide, caller.belly)
+  hide.fin(caller.web, soft([[-34, 10], [-41, 19], [-47, 20], [-47, 14], [-44, 5]]), 0, 2.4)
+  // Light on its back like the light on the water it never comes up to.
+  for (const [x, v, r] of [[-30, .8, 1.5], [-22, .35, 2], [-12, .95, 1.7], [-6, .3, 1.6], [4, .75, 2.2], [13, 1, 1.5], [18, .5, 1.6], [-40, .5, 1.3], [-16, 0, 1.4], [30, .95, 1.4]] as const) hull.mark(hide, caller.spot, [[hull.at(x), v, .2], [hull.at(x + 2.6), v + .04, r], [hull.at(x + 5.4), v, .2]], .962)
+  const stock = j.joint(), flukes = stock.joint()
+  for (const s of [-1, 1]) flukes.fin(caller.web, soft(mirror([[8, 0], [3, 10], [-5, 24], [-15, 36], [-21, 37], [-18, 20], [-13, 0]], s)), 0, 2.2)
+  const paddle = j.joint(8, -11, 17)
+  paddle.fin(caller.web, soft([[5, 4], [-6, 3], [-20, -7], [-26, -17], [-19, -19], [-4, -9], [5, -3]]), 0, 2.2)
+  const throat = j.joint(20, -3), gape = maw(j, 24, -2.6, 38, 12, p.wine, p.pupil)
+  throat.tube(caller.pale, [[-26, 1, 0, 3, 6], [-14, -4, 0, 10, 14], [2, -6, 0, 13, 17], [18, -5.4, 0, 11.6, 15], [32, -3, 0, 8, 10], [43, 0, 0, 4.4, 5], [47, 1, 0, .1]], 0, caller.belly, 3)
+  for (let i = 0; i < 5; i++) {
+    const y = -4.6 - i * 2.9, z = 16.6 - i * 1.7, k = 1 - i * .11
+    throat.tube(caller.groove, [[-16 * k, y + 3, z - 6, .2], [-2, y - 1, z, .9], [14, y - .6, z - 1.4, .9], [34 * k, y + 3.6, z - 7.6, .2]], 0, undefined, 3)
+  }
+  eye(j, 24, 1.4, 17.4, 3.4, p.iris)
+  moves.push(({ t, breath: b, coil: c, strike: a, recoil: h, sink: s }) => {
+    const live = 1 - s, stroke = sin(t * .95) * live
+    const swing = .12 * stroke + .34 * c - .3 * a + .3 * h - .3 * s, spine = bend(-14, -60, 1, swing)
+    lay(spine)
+    stock.position.set(...spine.at(-68, -8, 0))
+    stock.rotation.z = swing
+    flukes.rotation.set(1.02 + .2 * stroke + .3 * a, 0, .1 + .32 * sin(t * .95 - .9) * live - .3 * a + .4 * c)
+    // The bellows: it fills with each breath, and the blow is one great gulp.
+    throat.rotation.z = -.03 - .04 * b - .56 * a - .1 * c - .08 * s
+    throat.scale.set(1, 1 + .06 * b + .34 * a + .1 * c, 1 + .1 * a)
+    gape(.02, throat.rotation.z)
+    paddle.rotation.z = .14 * sin(t * .95 + .6) * live + .5 * h - .5 * a
+    j.rotation.set(.12 + .04 * b + .4 * h + 1.6 * s, -.26 + .1 * a, .1 + .04 * b + .3 * c - .06 * a + .3 * h - .9 * s)
+    j.position.set(16 * a - 9 * c - 8 * h, 2.4 * b + 4 * c + 3 * h - 30 * s, 50)
+    j.scale.set(1 + .06 * a - .08 * h, 1 + .04 * a + .04 * h, 1)
+  })
+}
+
 // ---- beaked whale ----------------------------------------------------------------------------------------------------------
 
 const diver = { hide: '#a08570', belly: '#cdbba6', pale: p.paper, scar: p.foam, web: '#7d6553' }
@@ -689,6 +731,7 @@ function stargazer({ body: j, moves }: Rig) {
 export const whales = {
   sperm_whale: { home: 'sparks', make: spermWhale },
   beaked_whale: { home: 'sparks', make: beakedWhale },
+  loneliest_whale: { home: 'blue', make: loneliestWhale },
   leatherback: { home: 'blue', make: leatherback },
   elephant_seal: { home: 'sparks', make: elephantSeal },
   giant_squid: { home: 'sparks', make: giantSquid },

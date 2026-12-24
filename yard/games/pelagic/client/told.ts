@@ -71,7 +71,7 @@ export function sameStep<T extends object>(from: object, to: T): T {
 export const toldBy = (about: object | undefined): Told | null => (about === undefined ? null : (left.get(about) ?? null));
 
 const byId = <X, V>(all: readonly X[], id: (x: X) => number, v: (x: X) => V): Readonly<Record<string, V>> => Object.fromEntries(all.map((x) => [id(x), v(x)]));
-const standing = (f: FallView): Stand => ({ sources: f.sources, lays: f.lays, mana: f.mana, manaNow: f.manaNow, blind: f.blind, fall: f.fall, followers: byId(f.followers, (x) => x.id, (x) => x), kin: byId(f.kin, (x) => x.uid, (x) => x), hunter: f.hunter });
+const standing = (f: FallView): Stand => ({ sources: f.sources, lays: f.lays, mana: f.mana, manaNow: f.manaNow, blind: f.blind, dry: f.dry, fall: f.fall, followers: byId(f.followers, (x) => x.id, (x) => x), kin: byId(f.kin, (x) => x.uid, (x) => x), hunter: f.hunter });
 
 /**
  * The numbers as far as they are told, or null where nothing is being told and the observation's own are so. One that is on
@@ -94,7 +94,7 @@ const only = <X extends object, K extends keyof X>(x: X, keys: readonly K[]): Pi
 /** `fall` with what she has to spend as it is told: what a card costs is gone from the pool as it is let go, and what is gained is there as it comes. */
 export function purseOf(m: Pick<Model, "obs" | "shown" | "view" | "shell">, fall: FallView): FallView {
   const s = standNow(m);
-  return s === null ? fall : { ...fall, sources: s.sources, lays: s.lays, mana: s.mana, manaNow: s.manaNow, blind: s.blind };
+  return s === null ? fall : { ...fall, sources: s.sources, lays: s.lays, mana: s.mana, manaNow: s.manaNow, blind: s.blind, dry: s.dry };
 }
 
 /** The fight as it stands in `fall`, with its numbers as `s` has them. A foe's health is the presented view's, which falls as a blow lands. */
@@ -107,6 +107,7 @@ export function asTold(fall: FallView, s: Stand | null, foes: readonly Pick<Enem
     mana: s.mana,
     manaNow: s.manaNow,
     blind: s.blind,
+    dry: s.dry,
     fall: s.fall,
     followers: fall.followers.map((f) => (s.followers[f.id] === undefined ? f : { ...f, ...only(s.followers[f.id]!, FOLLOWER) })),
     kin: fall.kin.map((k) => {

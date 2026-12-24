@@ -24,7 +24,7 @@ import { doLine, doOwn, oneThing, tell } from "../queue.ts";
 import { fallTuning } from "../tuning.ts";
 import { costOf, dearest, dearestNow, draw, handOf, kindOf, lies, look, moveCard, spentOf } from "./card.ts";
 import { BURNED, drop, grow, gulp, vent } from "./food.ts";
-import { SHUT, gain, lay, unlay } from "./ground.ts";
+import { DRY, SHUT, gain, lay, unlay } from "./ground.ts";
 import { RAISED, SAVES, board, cheaper, comeBack, copy, fuse, guestsLike, join, lift, rejoin, rise, sink, sinkRaised, spit, sunkAway, swallow, turnKin } from "./join.ts";
 import { cash, dazzle, doubleSting, numb, sting } from "./mark.ts";
 import type { Hit } from "./strike.ts";
@@ -635,6 +635,11 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   morelay: v("n", 1, (c, n) => {
     c.s.lays += whole(n);
     given(c, "lays", whole(n));
+  }),
+  /** Her sources and her stones give nothing in one turn more, from her next on. */
+  dry: v("", 0, (c) => {
+    c.s.flags[DRY] = (c.s.flags[DRY] ?? 0) + 1;
+    given(c, "dry", 1);
   }),
   eatsources: v("n each", 2, (c, n, each) => {
     const f = me(c);

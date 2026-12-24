@@ -341,12 +341,15 @@ function heldOf(game: Game, card: string, tier: number, kin: With): Yield {
       x.s.kept.push({ card: uid, key: card, tier, num: 0 });
     }
     aTurn(x);
+    x.s.ledger.turn.bled += BLED;
     const turn = inTurn(x);
     roundEnds(x, null);
     return read(x, turn, {});
   };
   return less(run(true), run(false));
 }
+/** The health a round in the middle of a fight takes off her, which the soft blows here do not. */
+const BLED = 3;
 
 /** Its own Act, the first there is. */
 function act({ es, s }: At, f: Follower): void {

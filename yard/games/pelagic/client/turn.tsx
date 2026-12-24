@@ -522,10 +522,13 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     arrivals: end?.arrivals ?? [],
     eats: end?.eats ?? [],
     reaches: end?.reaches ?? 0,
+    bait: end?.bait ?? NO_BAIT,
     next: a.next,
     after: withDoubt(read, hidden, new Set(s1.followers.filter((f) => !f.tapped).map((f) => f.id))),
   };
 }
+
+const NO_BAIT: Outcome["bait"] = { each: 0, comes: 0 };
 
 /** Who joins her as her next turn starts, as each then stands. */
 function backOf({ back }: Pick<Playing<GameState>, "back">): readonly FollowerView[] {

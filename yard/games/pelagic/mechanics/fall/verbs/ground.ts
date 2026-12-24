@@ -23,15 +23,24 @@ export function gain(es: EncSim, s: FallState, n: number, cause: Cause, colour?:
   tell(es, s, FALL_EV.mana, n, { cause });
 }
 
+/** The flag of a fight for how many turns of hers her sources skip from the next on (King Tide), and that of a turn they skip. */
+export const DRY = "dry";
+export const DRY_NOW = "turn.dry";
+
 /** The flag of the turn a colour gives her no mana in: the hunter has blinded her to it (own.ts `blinds`). */
 export const BLIND = "own.blind.";
 export const blindTo = (es: EncSim, s: FallState, c: Colour): boolean => s.flags[`${BLIND}${c}`] === es.enc.turn;
 
 /**
  * What a source gives, into the pool: a source of two colours keeps its mana until a cost chooses one of them (mana.ts). Of
- * a colour she is blind to it gives none; one of two gives the other then, and there is nothing left to choose.
+ * a colour she is blind to it gives none; one of two gives the other then, and there is nothing left to choose. On a dry
+ * turn no source gives, one laid in it neither.
  */
 export function gives(es: EncSim, s: FallState, x: Source): void {
+  if (s.flags[DRY_NOW] === 1) {
+    x.rested = true;
+    return;
+  }
   const seen = x.colours.filter((c) => !blindTo(es, s, c));
   if (x.colours.length > 2) s.mana.any += 1;
   else if (seen.length === x.colours.length && seen.length === 2) return;

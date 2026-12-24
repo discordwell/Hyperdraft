@@ -361,6 +361,20 @@ export const HEAT: Cards = {
     fact: "Grows over a hermit crab's shell, and goes where the crab goes.",
   }),
 
+  "loneliest-whale": follower({
+    name: "The Loneliest Whale", animal: "whale", rarity: "uncommon", step: 6, builds: ["gulp", "bones"],
+    cost: cost(3, "heat"), body: [1, 1],
+    plain: {
+      text: "+2/+2 for each empty place on your floor.",
+      rule: ["static size: 2*max(0,room)"],
+    },
+    practised: {
+      text: "All your followers have +2/+2 for each empty place on your floor.",
+      rule: ["static all_size: 2*max(0,room)"],
+    },
+    fact: "Since 1989 microphones in the Pacific have heard a whale that calls at 52 hertz, higher than any other of its size. Nobody has seen it.",
+  }),
+
   // ---- rare ------------------------------------------------------------------------------------------------------
 
   "old-seep-worm": follower({
