@@ -89,7 +89,7 @@ export type Thing = {
   air: number;
   /** A part whose words it carries: that part's `aloft`, `lands` and `flung` are asked of it. */
   words: { readonly card: string; readonly way: Face } | null;
-  /** The hand it is; `ever.fell`: how often it was thrown or broke. It takes a place, and goes among the spent when nobody holds it as the turn ends, or when it breaks. */
+  /** The hand it is; `ever.fell`: how often it was thrown or broke; `ever.soon` 1: it is the next to be drawn. It takes a place, and goes among the spent when nobody holds it as the turn ends, or when it breaks. */
   card: Card | null;
   /** For a wreck: what its ship was about to do. */
   plan: readonly Act[];
@@ -206,6 +206,8 @@ export type State = {
   didLast: readonly Did[];
   /** The hands that `now.let` has counted. */
   letBy: readonly string[];
+  /** Hands that have let go in this whole fight, one that did so in several turns once for each. Left out: none, or a fight from a build that did not say. */
+  lets?: number;
   /** Hands to go among the spent as the turn ends. */
   later: readonly Card[];
   /** Ships of this fight that are still to come. `in`: with the how manieth turn from now; `slot`: the place kept for it, or, from `RULES.row` on, where it waits behind the row. Left out: a fight from a build where all were there at once. */
@@ -237,8 +239,8 @@ export type Seen = { readonly [K in keyof State]: State[K] extends (infer T)[] ?
 
 /** Why a hand opened. `gone`: what it held is no more. `made`: another part's words opened it. */
 export type Why = "drop" | "slip" | "throw" | "pass" | "gone" | "made";
-/** `rib`: where it stood. `caught`: a foe that was caught until now (or until this hand tired). `tame`: it could be thrown. `last`: nobody holds it any more. */
-export type Let = { readonly id: string; readonly why: Why; readonly rib: number | null; readonly caught: boolean; readonly tame: boolean; readonly last: boolean };
+/** `grip`: what the hand still held it with; one that slips has none left. `rib`: where it stood. `caught`: a foe that was caught until now (or until this hand tired). `tame`: it could be thrown. `last`: nobody holds it any more. */
+export type Let = { readonly id: string; readonly why: Why; readonly grip: number; readonly rib: number | null; readonly caught: boolean; readonly tame: boolean; readonly last: boolean };
 /** A hit that lands on something in front of a rib. A `stop` hook changes `loss` and `through`. */
 export type Hit = { readonly id: string; readonly by: string; readonly rib: number; readonly n: number; /** What the thing loses; less than 0: it grows. */ loss: number; /** What goes on into her. */ through: number };
 /** A throw that is done. `act`: she threw it, and not another part's words. `n`: what it weighed. `did`: what it did in all. `left`: what was left of it. */
@@ -292,6 +294,8 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   weightOther?(c: C, a: Hand, n: N, w: number, id: string, to: string): number;
   /** It takes the wreck of a foe its throw breaks along, and what it weighs grows by that. */
   gathers?(c: C, a: Hand, n: N, id: string, f: SeenFoe): boolean;
+  /** What it throws loses nothing by a ship while there is another behind it: each is hit for all it weighs, and the last as by any throw. */
+  pierces?(c: C, a: Hand, n: N, id: string): boolean;
   /** Where what is left of its throw flies next, `done` being those it has hit. */
   fliesOn?(c: C, a: Hand, n: N, id: string, done: readonly string[]): string | null;
   /**
@@ -434,6 +438,10 @@ export type Hooks<N = Numbers, W = Hand, S = Card> = {
   lying?(c: C, card: Card, n: N, m: Stir, where: "deck" | "gone"): boolean | void;
 
   // --- of a thing that carries this part's words (`c.words`) ---
+  /** For a hand that is a thing (`asThing`): it was thrown, and is among the spent, or `back` in the hand that threw it. `broke`: what the ships it broke leave, added up. Answers the number it comes back with. */
+  goesHome?(c: C, card: Card, n: N, broke: number, back: SeenThing | null): number;
+  /** Something else is thrown while it is in the air. */
+  alsoThrown?(c: C, x: SeenThing, n: N, t: Throw): void;
   /** The turn ends and it is still in the air. */
   aloft?(c: C, x: SeenThing, n: N): void;
   /** It comes down on `f` (or on a rib). true: that is all. */
@@ -606,6 +614,8 @@ export interface C {
   gripOn(id: string): number;
   pullOf(f: SeenFoe): number;
   caught(f: SeenFoe): boolean;
+  /** Whether a throw or a hit can reach it. */
+  inReach(f: SeenFoe): boolean;
   /** Caught, and at a turn's end caught since it began: a foe that this is said of does not act. */
   stayed(f: SeenFoe): boolean;
   /** What stands in front of a rib. */
@@ -629,6 +639,8 @@ export interface C {
   emptyHands(): readonly Hand[];
   /** Places her hands take now. */
   taken(): number;
+  /** Places this hand takes now. */
+  placesOf(a: Hand): number;
   /** A part's record. */
   part(id: string): Part;
   /** The number a thing was made with: a container's, its kind's for a wreck, their sum for a bundle; else what it has now. */
@@ -725,7 +737,7 @@ export interface C {
   /** Remembered until it is spent. */
   memo(of: Hand | SeenThing | SeenFoe, key: string, value: number | string): void;
   /** Remembered for the fight. */
-  ever(a: Hand, key: string, value: number | string): void;
+  ever(a: Hand | Card, key: string, value: number | string): void;
 
   // --- verbs: things ---
   /** Something new. `in`: it is in that hand; else it stands at `rib` if `stands`, else it drifts. */

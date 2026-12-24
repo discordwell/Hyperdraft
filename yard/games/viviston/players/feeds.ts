@@ -1,0 +1,31 @@
+// Which hands feed a part: with three or four of them in the ship its rule grows, and without them it is no better than a Palm
+// (asked for so by the lead, 2026-12-24). `fed.ts` measures each part with these and without.
+
+export const FEEDS: Readonly<Record<string, readonly [string, string, string, string]>> = {
+  // What grows.
+  badBlood: ["cork", "nip", "secondBreakfast", "midwife"],
+  boa: ["hatStand", "mother", "teaUrn", "goodSilver"],
+  churchOrgan: ["pouch", "bigLoudOne", "longNose", "sling"],
+  everybodyPull: ["pinkie", "milkTeeth", "hatStand", "phantomLimb"],
+  fatLip: ["readingLamp", "dogLead", "dinnerGong", "heaveHo"],
+  goodRiddance: ["ticklishBit", "sling", "whip", "sorryGun"],
+  goodSilver: ["politeCough", "looseOne", "oneWithButtons", "goodBoots"],
+  greenThumb: ["stillTicking", "heaveHo", "pinkie", "milkTeeth"],
+  halfABridge: ["bootScraper", "goodSilver", "politeCough", "goodBoots"],
+  heaveHo: ["pinkie", "milkTeeth", "greenThumb", "oneWithButtons"],
+  idleHands: ["pinkie", "milkTeeth", "hatStand", "mother"],
+  itchyPalm: ["ticklishBit", "nip", "sling", "giveAHand"],
+  niceGun: ["tinOpener", "pouch", "fatLip", "neverLetGo"],
+  raw: ["nip", "cork", "takeThis", "badBlood"],
+  somebodysAnchor: ["greenThumb", "mother", "hatStand", "goodBoots"],
+  stillTicking: ["greenThumb", "hatStand", "neverLetGo", "fatLip"],
+  // Many hands, and letting go.
+  bootScraper: ["coatHooks", "holdStill", "hug", "halfABridge"],
+  coldHands: ["goodRiddance", "sorryGun", "ticklishBit", "whip"],
+  goodBoots: ["hatStand", "sling", "tinOpener", "pouch"],
+  looseOne: ["oneWithButtons", "pinkie", "milkTeeth", "goodSilver"],
+  mother: ["hatStand", "goodBoots", "somebodysAnchor", "heaveHo"],
+  politeCough: ["oneWithButtons", "goodSilver", "halfABridge", "pinkie"],
+  sorryGun: ["greatArm", "ticklishBit", "goodRiddance", "everybodyPull"],
+  whip: ["ticklishBit", "itchyPalm", "milkTeeth", "nip"],
+};
