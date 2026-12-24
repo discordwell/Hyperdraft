@@ -13,7 +13,7 @@ import { lighten, uses } from "./lighten.ts";
 const STAYS = 0.5, OFF = 0.03;
 /** What a corner's way (three) and its place on the pictures (two) weigh beside its place, as it is asked whether it can go. */
 const WEIGHS = [0.5, 0.5, 0.5, 1, 1];
-const BY: Recipe = { place: 11, facing: 8, laid: 11, colour: { wide: 512, hard: 0 }, bumps: { wide: 256, hard: 0 }, shine: { wide: 128, hard: 0 } };
+const BY: Recipe = { place: 11, facing: 8, laid: 11, colour: { wide: 512, hard: 0 }, bumps: { wide: 256, hard: 0 }, shine: { wide: 128, hard: 0 }, glow: { wide: 128, hard: 0 } };
 const QUALITY = 78;
 
 const fewer: Fewer = (list, corners, asks) => MeshoptSimplifier.simplifyWithAttributes(list, corners, 3, asks, WEIGHS.length, WEIGHS, null, Math.floor((list.length * STAYS) / 3) * 3, OFF, [])[0];

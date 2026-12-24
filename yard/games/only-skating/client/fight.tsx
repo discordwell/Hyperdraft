@@ -97,7 +97,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs, Wiped } from "./shape.tsx";
 import { CONTROL, DROP, END, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { PartKey } from "../content/keys.ts";
-import { wayOf } from "../content/keys.ts";
+import { foe, wayOf } from "../content/keys.ts";
 import type { Bar } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { Hung, dropsStamp } from "./hung.tsx";
@@ -529,12 +529,14 @@ const lastWords = (by: "villain" | "holder"): readonly Line_[] =>
 /** The board she has taken, said once, over the run's first fight. */
 export const boardLine = (o: Pick<SkateObs, "run">, deal: Deal | null): Line_ | null => (deal !== null && o.run.act === 1 && o.run.day === 1 ? { by: deal.name, text: deal.face } : null);
 
-/** What is said over the stage until her first action: on the first fight the board she has taken; else the fight's own line; in the Last Park, once she has answered the crowd (who say that line over their question), its odd rule. */
-export const openingLines = (enc: Pick<EncounterView, "stage" | "case" | "turn">, line: Pick<LineView, "crowd" | "cards"> | null, board: Line_ | null = null): readonly Line_[] => {
+/** What is said over the stage until her first action: on the first fight the board she has taken; else the fight's own line; in the Last Park, once she has answered the crowd (who say that line over their question), its odd rule, while nobody has landed on her. */
+export const openingLines = (enc: Pick<EncounterView, "stage" | "case" | "turn" | "enemies">, line: Pick<LineView, "crowd" | "cards"> | null, board: Line_ | null = null): readonly Line_[] => {
   if (board !== null) return [board];
   const crowd = line?.crowd ?? null;
   if (crowd === null) return spokenLines(enc.stage.line);
-  return crowd.asks === null && enc.turn === 1 && line!.cards.length === 0 ? [{ by: null, text: PARK_RULE.start }] : [];
+  // Her rule is what she is about to do: once a landing has been on her, turn 1 or not, the page shows where she stands.
+  const whole = enc.enemies.some((e) => e.enemy === foe("velvet") && e.hp === e.maxHp);
+  return crowd.asks === null && enc.turn === 1 && line!.cards.length === 0 && whole ? [{ by: null, text: PARK_RULE.start }] : [];
 };
 
 /** A word count as the frames count a caption's: its runs of letters and numbers. */
@@ -813,7 +815,7 @@ export function Fight(props: Props) {
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} />}
-      {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} named={(m.comes ?? null) !== null} />}
+      {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} paid={m.paid ?? null} named={(m.comes ?? null) !== null} />}
       {mech !== null && dealt && <NextIn line={mech.line} room={nextIn.room} style={{ right: nextIn.right, top: TOP_LINE }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} />}

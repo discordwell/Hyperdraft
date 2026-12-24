@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Cast } from "../../src/cinema/scene.tsx";
+import { hanging } from "../../src/cinema/figure/hangs.ts";
 import { stand } from "../../src/cinema/figure/index.ts";
 import { cornerOf, figureOf, meshesOf, settle } from "../../src/cinema/figure/read.ts";
 import type { Told } from "../../src/stage/director.ts";
@@ -112,5 +113,41 @@ describe("a file that names its joints side by side", () => {
     expect(most).toBeGreaterThan(0.25);
     goes(5, 0);
     expect(leans()).toBeLessThan(0.05);
+  });
+});
+
+describe("a coil of rope on his trunk, in two lengths, one on the other", () => {
+  const bone = (name: string, on: THREE.Object3D, at: P): THREE.Bone => {
+    const made = Object.assign(new THREE.Bone(), { name, userData: { tip: [0, -0.2, 0] } });
+    made.position.set(...at);
+    on.add(made);
+    return made;
+  };
+  const model = new THREE.Group(), body = bone("body", model, [0, 1, 0]), first = bone("hang-rope", body, [0, 0.4, 0]), next = bone("hang-rope2", first, [0, -0.2, 0]);
+  const swings = hanging(model, model, { "hang-rope": { on: "body", stiff: 160, slow: 14 }, "hang-rope2": { on: "hang-rope", stiff: 110, slow: 9 } })!;
+  const end = (of: THREE.Bone): THREE.Vector3 => of.localToWorld(new THREE.Vector3(0, -0.2, 0));
+
+  it("stays by him in all its lengths however fast he goes", () => {
+    let t = 0, most = 0;
+    for (let i = 0; i < 40; i++) {
+      model.position.x -= 0.08;
+      swings((t += 1 / 60), 0);
+      most = Math.max(most, end(next).sub(next.getWorldPosition(new THREE.Vector3())).angleTo(new THREE.Vector3(0, -1, 0)));
+    }
+    expect(most).toBeGreaterThan(0.1);
+    expect(most).toBeLessThan(0.35);
+  });
+
+  it("lies out along him on the floor, one length after the other, and none of it is under that", () => {
+    let t = 100;
+    for (let i = 0; i <= 60; i++) {
+      model.rotation.z = (-Math.PI / 2) * Math.min(1, i / 20);
+      model.position.y = 0.1 * Math.min(1, i / 20);
+      swings((t += 1 / 60), 0);
+    }
+    const [shoulder, middle, last] = [first.getWorldPosition(new THREE.Vector3()), end(first), end(next)];
+    expect(Math.min(middle.y, last.y)).toBeGreaterThan(-0.01);
+    expect(shoulder.x - middle.x).toBeGreaterThan(0.1);
+    expect(middle.x - last.x).toBeGreaterThan(0.15);
   });
 });

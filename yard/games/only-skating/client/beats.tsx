@@ -51,6 +51,7 @@ import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV, unpackBar } from "../mechanics/typ
 import type { Ends, GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, foeAt, handsOf, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, placeTimes, playbackOf } from "./playback.ts";
+import { FALL } from "./hung-at.ts";
 import { flightOf, hurts, joltOf, liftsOf, pullsHer, volley, withOf } from "./blows.ts";
 import { SIGNS } from "../mechanics/line/spots-hard.ts";
 import { BOOT, DIE, LEAVES, RISE, STRIKES, STRIKES_AT, endsItself, isBelow, staysPut } from "./skin/below/names.ts";
@@ -359,13 +360,13 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
   // A piece jerks off its catch and rides over her on the crane; and comes down on her, then on the bottom of the pool (skin/spots/hung.ts).
   "a3-collection": Object.fromEntries(KINDS.flatMap((k, i) => [
     [`loose-${k}`, { sounds: [{ sound: "foe.breech", rate: 0.8 + i * 0.04 }, { sound: "foe.block", rate: 0.55, gain: -7, after: 420 }], ms: 200 }],
-    [`fall-${k}`, { sounds: [{ sound: "case.floor", rate: 0.5 + i * 0.03, after: 340 }, { sound: "foe.block", rate: 0.5, gain: -4, after: 350 }, { sound: "case.floor", rate: 0.8, gain: -5, after: 760 }], ms: 240 }],
+    [`fall-${k}`, { sounds: [{ sound: "foe.breech", rate: 0.9 + i * 0.04, gain: -7 }, { sound: "case.floor", rate: 0.5 + i * 0.03, after: FALL.strikes - 5 }, { sound: "foe.block", rate: 0.5, gain: -4, after: FALL.strikes }, { sound: "case.floor", rate: 0.8, gain: -5, after: FALL.strikes + 420 }], ms: 240 }],
   ] as const)),
   // The wall goes past her, lower with every step (the way up again is her landing's own, `landingBeats`); and his cart,
   // whose sand is on her as his blow lands: heavier the deeper she is.
   "a3-deep": {
     "": (n) => (n === 0 ? { sounds: [], ms: 0 } : { sounds: [{ sound: "case.floor", rate: Math.max(0.42, 0.95 - 0.13 * n), gain: Math.min(2, n - 3) }, { sound: "mark.sanded", rate: Math.max(0.45, 0.8 - 0.08 * n), gain: -6, after: 160 }], ms: 520 }),
-    cart: (n) => ({ sounds: [{ sound: "foe.breech", rate: Math.max(0.42, 0.76 - 0.08 * n), gain: Math.min(0, n - 5) }, { sound: "mark.sanded", rate: Math.max(0.4, 0.9 - 0.1 * n), gain: Math.min(3, n - 2), after: 240 }, ...(n > 2 ? [{ sound: "case.floor", rate: 0.5, gain: Math.min(2, n - 4), after: 420 } as const] : [])], ms: 420 }),
+    cart: (n) => ({ sounds: [{ sound: "foe.breech", rate: Math.max(0.42, 0.76 - 0.08 * n), gain: Math.min(0, n - 5) }, { sound: "mark.sanded", rate: Math.max(0.4, 0.9 - 0.1 * n), gain: Math.min(3, n - 2), after: 560 }, ...(n > 2 ? [{ sound: "case.floor", rate: 0.5, gain: Math.min(2, n - 4), after: 960 } as const] : [])], ms: 420 }),
   },
 };
 /** The fight whose place this is, by its key. */

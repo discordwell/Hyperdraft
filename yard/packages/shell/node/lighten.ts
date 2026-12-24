@@ -27,13 +27,15 @@ export type Recipe = {
   readonly bumps: Picture;
   /** How it shines, and where no light gets. */
   readonly shine: Picture;
+  /** What of him gives a little light of its own, so that a fold of his is not lost in the dark: broad and dim. */
+  readonly glow: Picture;
 };
 const FINE = { place: 12, facing: 8, laid: 12 };
 export const RECIPES = {
   /** For whoever is only seen on a stage, half the window high at the most. */
-  stage: { ...FINE, colour: { wide: 1024, hard: 30 }, bumps: { wide: 512, hard: 30 }, shine: { wide: 256, hard: 30 } },
+  stage: { ...FINE, colour: { wide: 1024, hard: 30 }, bumps: { wide: 512, hard: 30 }, shine: { wide: 256, hard: 30 }, glow: { wide: 384, hard: 38 } },
   /** For whoever stands as high as the window, as on a title: under this the specks on her coat went, and the chips in her board. */
-  close: { ...FINE, colour: { wide: 1536, hard: 30 }, bumps: { wide: 1024, hard: 35 }, shine: { wide: 512, hard: 35 } },
+  close: { ...FINE, colour: { wide: 1536, hard: 30 }, bumps: { wide: 1024, hard: 35 }, shine: { wide: 512, hard: 35 }, glow: { wide: 512, hard: 38 } },
 } satisfies Readonly<Record<string, Recipe>>;
 
 /** The bytes of a view as a stage reads them. */
@@ -79,16 +81,17 @@ async function pressed(picture: Buffer, to: Picture): Promise<Buffer> {
   }
 }
 
-/** Which picture is for what, by the surfaces that have it. */
-export function uses(gltf: Gltf): ReadonlyMap<number, "colour" | "bumps" | "shine"> {
-  const of = new Map<number, "colour" | "bumps" | "shine">();
-  const put = (at: { readonly index: number } | undefined, use: "colour" | "bumps" | "shine"): void => {
+type Use = "colour" | "bumps" | "shine" | "glow";
+/** Which picture is for what, by the surfaces that have it: one that is his colours and glows as well is his colours. */
+export function uses(gltf: Gltf): ReadonlyMap<number, Use> {
+  const of = new Map<number, Use>();
+  const put = (at: { readonly index: number } | undefined, use: Use): void => {
     const texture = at === undefined ? undefined : gltf.textures?.[at.index], image = texture === undefined ? undefined : sourceOf(texture);
     if (image !== undefined && !of.has(image)) of.set(image, use);
   };
   for (const m of gltf.materials ?? []) {
     put(m.pbrMetallicRoughness?.baseColorTexture, "colour");
-    put(m.emissiveTexture, "colour");
+    put(m.emissiveTexture, "glow");
     put(m.normalTexture, "bumps");
     put(m.pbrMetallicRoughness?.metallicRoughnessTexture, "shine");
     put(m.occlusionTexture, "shine");

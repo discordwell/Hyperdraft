@@ -42,7 +42,7 @@ import { unitOf } from "./unit.ts";
 import { TOP, besideHer, phoneLayoutOf } from "./phone/table.ts";
 import type { Fallen, FaceOf, FightLayout, FightMech, FightPlace, GlyphName, Gods, Kind, LaidFoe, LayoutOf, LineView, PartyId, SceneOf, Seized, SetLevels, Share } from "./shape.tsx";
 import { ART, DRAWN_SHARE, FEET_DROP, FIG, KINDS, PLATE, SET, godGlyph, heroArt, kindGlyph, mechOf, pageObs, placeOfFight } from "./shape.tsx";
-import { LIFTS, look } from "./art.tsx";
+import { LIFTS, art, look } from "./art.tsx";
 import { type SmallCard, faceTitle, smallCard } from "./card-plus.tsx";
 import { withOf } from "./blows.ts";
 import { topOf, whoseBody } from "./bodies.ts";
@@ -228,7 +228,7 @@ export function spanOf(art: string): Reach {
 /** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
 export function crestOf(enemy: string): number {
   const top = topOf(look.figureArt(enemy));
-  return top === null ? uprightOf(enemy) : top / DRAWN_SHARE;
+  return top === null ? uprightOf(looksLike(enemy)) : top / DRAWN_SHARE;
 }
 /** The ground kept before one who stands apart, as a share of his height: across a gap from the others (The Flyover, whose far man could not be told from the two beside him). */
 const APART = 0.5;
@@ -664,6 +664,13 @@ export function layoutFor(box: DesignBox, enc: EncounterView): FightLayout {
   return { ...l, foes: l.foes.filter((f) => here.some((e) => e.uid === f.uid)) };
 }
 
+/** The picture of her trick that foe `uid` has in his frame now, the one its card has in her hand, by its address: as the step replayed has it by now (slice.tsx `framedAt`), else as the page's observation says. */
+function framedBy(m: Parameters<SceneOf>[0], uid: number): string | null {
+  const o = pageObs(m), now = m.framed?.[uid], card = now === undefined ? mechOf(o)?.line.cards.findLast((c) => c.framed === uid)?.uid : now;
+  const def = card == null ? undefined : o?.run.deck.find((c) => (c.uid as number) === card)?.card, key = def === undefined ? null : look.cardArt(def as string);
+  return key === null ? null : art.picture(key);
+}
+
 /** Whether more of them wait to come in, all through a fight where some did: nobody is laid out anew as the last ones do. */
 const calls = (enc: EncounterView): boolean => {
   const { waves, hardWaves } = game.content.cases[enc.case.id]!;
@@ -723,9 +730,9 @@ export const sceneOf: SceneOf = (m, box) => {
       hero,
       ...foes.map((e): StageFigure => {
         const f = placeOf(l, e.uid as number);
-        const art = look.figureArt(e.enemy as string);
-        const ready = readyWith(e, enc);
-        return { id: FIG.foe(f.uid), art, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...lifts(art) };
+        const figure = look.figureArt(e.enemy as string);
+        const ready = readyWith(e, enc), shows = framedBy(m, f.uid), block = m.view?.encounter?.enemies.find((x) => x.uid === e.uid)?.block ?? e.block;
+        return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(block > 0 ? { mood: { pane: 1 } } : {}), ...lifts(figure) };
       }),
     ],
     acting: null,
