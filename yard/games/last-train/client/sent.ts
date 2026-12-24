@@ -23,6 +23,12 @@ export const sent: SentTable = {
   flatcar: { across: 510 },
   // The Devil on the page a lost run ends on.
   "char.villain": { tall: 840 },
+  // The cars the title is lettered on (front.ts `TRAIN`): CONTINUE's with a run saved, HARD's beside the first REGULAR, the
+  // lesson's. Regression (a first visit filmed on the owner's line, 2026-12-24): each came 1300 px wide, 247 KB of them, and
+  // stood soft for 12 s beside the scripts that a pressed REGULAR waits for.
+  menu_car: { across: 980 },
+  menu_car_hard: { across: 800 },
+  menu_car_small: { across: 486 },
   "logo.": { across: 700 },
   "logo.last_train": { across: 1480 },
 };

@@ -299,7 +299,7 @@ describe("the ticket of a lost run", () => {
     const here = frameOf("ending-lost").save!.inner.run;
     const { markup } = drawnAt("ending-lost", { w: 1440, h: 900 }, "desk");
     const ticket = tagsWith(markup, { "data-region": "run-ticket" })[0]!;
-    expect(ticket).toContain(`data-punched="${here.map!.taken.length - 1}"`);
+    expect(ticket).toContain(`data-punched="${(here.act - 1) * STOPS + here.map!.taken.length - 1}"`);
     expect(ticket).toContain(`aria-label="Act ${here.act}, stop ${here.map!.taken.length}"`);
     const act = Array.from({ length: STOPS }, (_, i) => ({ kind: i === STOPS - 1 ? LAST_STOP : "fight" }));
     expect(ticketOf(lostLate([act, act]))).toContain('data-punched="27"');

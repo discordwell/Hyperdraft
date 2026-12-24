@@ -407,6 +407,8 @@ function toldByModule(events: readonly GameEvent[]): ReadonlySet<number> {
 function lossLine(e: Extract<GameEvent, { e: "hp" }>, n: Names, overTime: string, w: Words): string {
   const lose = e.unit.unit === "player" ? "lose" : "loses";
   const health = lostWord(w, e.unit.unit === "player");
+  // Regression (a player, 2026-12-24): a price of 6 max HP was spoken as "You lose 6 to Bleeding".
+  if (e.most !== undefined) return `${n.unit(e.unit)} ${lose} ${e.most} max ${health}.`;
   // One that takes its own (a Risen Stone splits) loses it to nobody.
   if (e.by?.src === "enemy" && e.unit.unit === "enemy" && e.by.enemy === e.unit.uid) return `${n.unit(e.unit)} ${lose} ${-e.delta} ${health}.`;
   const by = e.by === undefined ? null : e.by.src === "card" || e.by.src === "habit" ? n.card(e.by.card) : e.by.src === "relic" ? n.relic(e.by.relic) : e.by.src === "enemy" ? n.enemy(e.by.enemy) : null;

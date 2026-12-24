@@ -12,6 +12,8 @@ import type { Past } from "./covers.ts";
 import { covers } from "./covers.ts";
 import { deckUp } from "./reach.ts";
 import { RIDER_TALL } from "./road.tsx";
+import type { TextPx } from "./text.ts";
+import { DRAWN_PX, fitPx } from "./text.ts";
 
 /** The box each form's pages were drawn in. */
 const DRAWN: Readonly<Record<Form, Size>> = { desk: { w: 1728, h: 934 }, phone: { w: 844, h: 390 } };
@@ -49,7 +51,7 @@ const NEAR_EDGE = 6;
 const TRAIN = { first: 1176, each: 473, gap: 30 } as const;
 
 /** `built`: the art of each of her carriages, front to back; a bare one where none is told. */
-export function wonLayout(box: Size, past: Past, form: Form, riders: readonly RiderKey[], built: readonly string[] = []) {
+export function wonLayout(box: Size, past: Past, form: Form, riders: readonly RiderKey[], built: readonly string[] = [], tx: TextPx = DRAWN_PX) {
   const { w: W, h: H } = box;
   const desk = form === "desk";
   const d = drawnAt(form, box);
@@ -86,7 +88,7 @@ export function wonLayout(box: Size, past: Past, form: Form, riders: readonly Ri
   const back = g.back.map((p, i) => herd(p, seats.back[i]!));
   const title = desk ? { x: at(48), y: at(70), px: at(96) } : { x: W - at(360), y: bar + at(9), px: at(44) };
   // Where a smaller phone has its words at the least size, their plate grows to the left with them: the words keep to one line.
-  const word = Math.max(11, at(12.6));
+  const word = tx(Math.max(11, at(12.6)));
   const plate = Math.max(at(350), word * 27.8);
   return {
     d,
@@ -99,13 +101,13 @@ export function wonLayout(box: Size, past: Past, form: Form, riders: readonly Ri
     herd: [...back, stand("ox", g.ox, seats.ox), fore, stand("player", g.daisy, seats.daisy), stand("stoker", g.stoker, seats.stoker)] as readonly InGrass[],
     title,
     /** What the run was, in words: in the clear sky; on a phone, where the trees stand as high as that, on a plate under the title. */
-    said: desk ? { x: W - at(850), y: at(76), w: at(802), px: Math.max(16, at(27)) } : { x: W - at(12) - plate, y: title.y + title.px * 1.02, w: plate, px: word },
+    said: desk ? { x: W - at(850), y: at(76), w: at(802), px: tx(Math.max(16, at(27))) } : { x: W - at(12) - plate, y: title.y + title.px * 1.02, w: plate, px: word },
     /** His last runs on a phone: a plate on the grass between Daisy's hooves and the way on, under everybody else's. */
     past: desk ? null : { x: (284 / D.w) * W, y: H - 45, w: W - 204 - 12 - (284 / D.w) * W, h: 44 },
     back: desk ? { x: at(44), y: H - at(76), w: at(132), h: at(52) } : { x: 14, y: H - 52, w: 76, h: 44 },
     choose: desk ? { x: at(44), y: H - at(144), w: at(262), h: at(52) } : { x: 14, y: H - 104, w: 148, h: 44 },
     again: desk ? { x: W - at(386), y: H - at(128), w: at(346), h: at(92) } : { x: W - 204, y: H - 62, w: 190, h: 52 },
-    px: desk ? { back: at(27), again: at(48), on: at(22) } : { back: 17, again: 25, on: 13 },
+    px: desk ? { back: at(27), again: at(48), on: tx(at(22)) } : { back: fitPx("TITLE".length, 17, 72, tx, "display"), again: 25, on: tx(13) },
   };
 }
 
@@ -130,7 +132,7 @@ const NAME = 15 * 0.55;
  * folded up behind the tear, an act to a fold. The Devil stands at the tear, clear of the names, and says his words to his
  * left where the ground there has room for them; behind a longer run they stand on his right, over whoever beat her.
  */
-export function lostLayout(box: Size, form: Form, rail: number, act: number, stop: number) {
+export function lostLayout(box: Size, form: Form, rail: number, act: number, stop: number, tx: TextPx = DRAWN_PX) {
   const { w: W, h: H } = box;
   const desk = form === "desk";
   const D = DRAWN[form];
@@ -149,12 +151,12 @@ export function lostLayout(box: Size, form: Form, rail: number, act: number, sto
   const foot = fresh.y - (desk ? d * 20 : 5);
   const feet = Math.min(foot + at(desk ? 90 : 50), choose.y - 2);
   const devil = Math.min(at(desk ? 420 : 188), feet - rail - 4);
-  const plate = desk ? { px: Math.max(16, d * 26), w: 404, h: 57, tail: 24 } : { px: 13.5, w: 212, h: 30, tail: 13 };
+  const plate = desk ? { px: tx(Math.max(16, d * 26)), w: 404, h: 57, tail: 24 } : { px: tx(13.5), w: 212, h: 30, tail: 13 };
   const words = { w: (plate.w * plate.px) / (desk ? 26 : 13.5), h: (plate.h * plate.px) / (desk ? 26 : 13.5) };
 
   // ---- how the ground is shared, across: the folds, him, and her piece
   const hers = (act - 1) * STOPS + stop;
-  const foldPx = Math.max(least, at(desk ? 18 : 11));
+  const foldPx = tx(Math.max(least, at(desk ? 18 : 11)));
   const fold = NAME * foldPx + at(desk ? 22 : 10);
   const his = devil * 0.38;
   /** The tear, no nearer the left edge than this where his words stand to his left. */
@@ -229,13 +231,13 @@ export function lostLayout(box: Size, form: Form, rail: number, act: number, sto
     /** Whoever beat her, at the tear over the stop it happened at, and its name after it. `on`: on the ticket's edge, else on the land painted on it. */
     beat: { x: torn - k * 8, y: (on ? ticket.y : ticket.y + painted * 0.92) - foe, w: W - edge - torn, foe, px, on },
     /** What the run was to him, under all of it. */
-    ran: { x: from, y: back.y, w: why.x - d * (desk ? 24 : 8) - from, px: desk ? Math.max(16, d * 21) : 12 },
+    ran: { x: from, y: back.y, w: why.x - d * (desk ? 24 : 8) - from, px: tx(desk ? Math.max(16, d * 21) : 12) },
     choose,
     back,
     /** Where she asks why she lost; what the game says to it stands over it, under the bar. */
     why,
-    told: { right: why.x + why.w, foot: why.y - 6, w: desk ? 580 : why.x + why.w - 14, h: why.y - BAR[form] - 12, px: desk ? 18 : 13 },
+    told: { right: why.x + why.w, foot: why.y - 6, w: desk ? 580 : why.x + why.w - 14, h: why.y - BAR[form] - 12, px: tx(desk ? 18 : 13) },
     fresh,
-    px: desk ? { choose: d * 29, why: Math.max(14, d * 25), again: d * 62, on: d * 37, act: Math.max(least, k * 30) } : { choose: 17, why: 13, again: (29 * tall) / 76, on: (18 * tall) / 76, act: Math.max(least, k * 29) },
+    px: desk ? { choose: d * 29, why: Math.max(14, d * 25), again: d * 62, on: d * 37, act: Math.max(least, k * 30) } : { choose: fitPx("TITLE".length, 17, back.w - 4, tx, "display"), why: fitPx("WHY DID".length, 13, whyW - 4, tx, "display"), again: (29 * tall) / 76, on: (18 * tall) / 76, act: Math.max(least, k * 29) },
   };
 }

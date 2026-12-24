@@ -95,16 +95,19 @@ const ORDERS = [
   { name: "Nobody sits there in armour", by: "End the turn with Shell on" },
 ] as const;
 const [STRIKES, WEARS, CASTS, THREE, ARMOUR] = [0, 1, 2, 3, 4];
-/** The order of a turn: each of them once before any comes again. Never "Nobody strikes" as the first of a fight. */
-function orderOf(a: At, turn: number): number {
-  const round = Math.floor((turn - 1) / ORDERS.length);
-  let left: readonly number[] = ORDERS.map((_, i) => i), now = 0;
-  for (let k = 0; k <= (turn - 1) % ORDERS.length; k++) {
-    now = pick(a.es, `order/${round}/${k}`, round + k === 0 ? left.filter((x) => x !== STRIKES) : left);
-    left = left.filter((x) => x !== now);
+/**
+ * Its orders up to the next turn's: each of them once before any comes again. Never "Nobody strikes" as the first of a fight. Those the page
+ * has told are kept: drawn anew from the seed each time, a test player that thinks on copies of another seed played under other orders (2026-12-24).
+ */
+function gives(a: At): readonly number[] {
+  const all = [...(a.mine.gave ?? [])];
+  while (all.length <= a.es.enc.turn) {
+    const k = all.length % ORDERS.length, round = (all.length - k) / ORDERS.length, given = all.slice(all.length - k);
+    all.push(pick(a.es, `order/${round}/${k}`, ORDERS.map((_, i) => i).filter((i) => !given.includes(i) && (i !== STRIKES || all.length > 0))));
   }
-  return now;
+  return all;
 }
+const orderOf = (a: At, turn: number): number => gives(a)[turn - 1]!;
 type Orders = Extract<KingRule, { readonly is: "orders" }>;
 /** She breaks it, once a turn, and the guards are on her before anything else happens. */
 function breaks(a: At, r: Orders, order: number): void {
@@ -272,10 +275,14 @@ export const KING: Table<KingRule> = {
     fell: goesOff,
     marks: (a, r) => ((n) => (n > 0 ? [{ id: "primed", name: "The match is lit", n, says: `Kill it now and it fires ${n} as it falls.` }] : []))(shotOf(a, r)),
   },
+  // n: limbs of hers it has sewn on. 2026-12-24: a good deck grew its limb back every turn and was paid 3 health for it, up to 21 turns long, in each room it stands in.
   barbers: {
-    words: { name: "Trims you", says: (r) => `Each turn it takes a limb off you and you heal ${r.heals}. When you have none to spare, it uses the razor.` },
+    words: { name: "Trims you", says: (r) => `Each turn it sews one of your limbs on itself and hits once more for it, and you heal ${r.heals}. With none to spare, it uses the razor.` },
     live: true,
     put: (a) => (spare(a) ? null : "razor"),
+    again: (a, _r, move, times) => (move === "razor" ? times : times + a.mine.n),
+    marks: ({ mine }) => (mine.n > 0 ? [{ id: "sewnOn", name: "Limbs of yours", n: mine.n, says: `${mine.n} sewn on.` }] : []),
+    worth: ({ mine }) => -3 * mine.n,
   },
   // done: it has sewn her up, which it does once; in: she is still sewn. 2026-12-23: strong hands put on Shell on turn 1 and broke the room with one great moult on turn 2, before it had done anything.
   sews: {
@@ -411,7 +418,7 @@ export const KING: Table<KingRule> = {
     put: (a, _r, picked) => (guardsCome(a) ? picked + WITH_GUARDS : null),
     lunges: (a) => (guardsCome(a) ? (LUNGE as string) + WITH_GUARDS : null),
     size: (a, r, _move, n, as) => (as?.flags.includes(GUARDS) ? n + r.more * a.mine.more : n + r.grows * Math.floor(a.mine.n / 4)),
-    turn: (a) => void Object.assign(a.mine, { flat: false, in: orderOf(a, a.es.enc.turn) === ARMOUR }),
+    turn: (a) => void Object.assign(a.mine, { gave: gives(a), flat: false, in: orderOf(a, a.es.enc.turn) === ARMOUR }),
     begun: (a) => void (a.mine.done = true),
     plays(a, r, card) {
       if (defOf(a.es.game, a.es.run, card).type === "attack") breaks(a, r, STRIKES);
@@ -517,6 +524,7 @@ export const KING_DEEDS = {
   trims: {
     says: (n) => `takes a limb off you (you heal ${n})`,
     does(a, now) {
+      a.mine.n += 1;
       say(a, "trims", 1, "Takes a limb.");
       pushEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }, { op: "heal", amount: now }], SELF, null);
     },

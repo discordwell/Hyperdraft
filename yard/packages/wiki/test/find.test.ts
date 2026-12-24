@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { Entries } from "../src/entries.ts";
 import { entryFaults, noEntries } from "../src/entries.ts";
-import { find, indexOf, shownOf, stem } from "../src/find.ts";
+import { cardsAsked, cardsWith, find, indexOf, shownOf, stem, wayNamed } from "../src/find.ts";
 
 const wiki: Entries = {
   ...noEntries({ id: "tiny", title: "Tiny" }),
@@ -175,5 +175,25 @@ describe("what a player types", () => {
 
   it("knows a word under its endings", () => {
     expect(["hits", "berries", "cards", "ties", "blocked", "bus"].map(stem)).toEqual(["hit", "berry", "card", "tie", "block", "bus"]);
+  });
+
+  // Regression (somebody new with Harrow's wiki, 2026-12-24): "which cards have a key" gave the sign's own page and no card.
+  it("answers which cards have a thing with those cards: those that wear its sign, else those whose text says it", () => {
+    const e: Entries = {
+      ...noEntries({ id: "tiny", title: "Tiny" }),
+      cards: [["pick", ["key"], []], ["map", [], ["drag", "key"]], ["door", ["key", "eye"], []]].map(([id, face, words]) => ({ id: id as string, name: id as string, kind: "Skill", tiers: [{ cost: "1", text: [] }], face: face as string[], words: words as string[] })),
+      words: [{ id: "key", name: "key", short: "It opens.", asks: ["lock"] }, { id: "eye", name: "eye", short: "It sees." }, { id: "drag", name: "drag", short: "It weighs." }, { id: "moon", name: "moon", short: "It shines." }],
+    };
+    const asked = (line: string): string | null => cardsAsked(e, line);
+    expect(["which cards have a key", "what cards have the key on them?", "cards with a lock", "key cards", "show me cards with a key symbol"].map(asked)).toEqual(Array.from({ length: 5 }, () => "key"));
+    expect([asked("which cards have an eye"), asked("which cards have drag"), asked("which cards have a moon"), asked("which cards are good"), asked("key")]).toEqual(["eye", "drag", null, null, null]);
+    expect(["key", "eye", "drag"].map((word) => cardsWith(e, word).map((c) => c.id))).toEqual([["pick", "door"], ["door"], ["map"]]);
+  });
+
+  // The same day: "down the stairs", the name of a step of a fight, found nothing.
+  it("finds an event by the name of one of its ways that has an id, and says which", () => {
+    const e: Entries = { ...noEntries({ id: "tiny", title: "Tiny" }), events: [{ id: "stairs", name: "Five on the Stairs", kind: "", ways: [{ id: "down", name: "Down the Stairs", when: "On Hard", gives: "He falls." }, { name: "Go home", gives: "Nothing." }] }] };
+    const hit = find(indexOf(e), "down the stairs")!.hits[0]!;
+    expect([hit.exact, hit.doc.to, wayNamed(hit.doc.entry, "down the stairs"), wayNamed(hit.doc.entry, "go home")]).toEqual([true, "v:stairs", "down", null]);
   });
 });

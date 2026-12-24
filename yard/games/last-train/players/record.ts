@@ -82,7 +82,7 @@ export type FightRecord = {
   readonly block: number;
   /** The moves the foes made. */
   readonly acts: number;
-  /** Cars a foe took off the train (knocked loose, hooked, pulled), and how many of those cards were laid again. */
+  /** Cars a foe took off the train (`TAKEN`), and how many of those cards were laid again. */
   readonly lost: number;
   readonly relaid: number;
   /** The kinds the Hangman's hook took, in order. */
@@ -173,7 +173,9 @@ export function eventsIn(entries: readonly LogEntry[], blocks: ReadonlySet<strin
   return out;
 }
 
-/** The foes' turn: a car the train says left in one (knocked loose, hooked, pulled) is a car a foe took. */
+/** What the train says as a car leaves by a foe's doing: knocked loose or saved to the hand, hooked, pulled, tipped, sawn off, kicked off. */
+const TAKEN: ReadonlySet<string> = new Set(["loose", "saved", "hook", "pull", "tip", "cut", "kick"]);
+/** The foes' turn: a car the train says left in one is a car a foe took. */
 const FOES_TURN: ReadonlySet<string> = new Set(["enemyTurn", "enemyAct"]);
 
 /** Foes' health taken in these events. */
@@ -198,7 +200,7 @@ export function stoodIn(entries: readonly LogEntry[], had: number): number | nul
 
 const trainSaid = (e: GameEvent, ev: string): e is Extract<GameEvent, { e: "mech" }> => e.e === "mech" && e.by === TRAIN && e.ev === ev;
 
-/** What one step's log says the fight did, read from core's events and the train's own (`fire` with the health a car's fire took; `loose`, `hook`, `pull` with the card). */
+/** What one step's log says the fight did, read from core's events and the train's own (`fire` with the health a car's fire took; `TAKEN` with the card). */
 export type StepRead = {
   readonly dealt: number;
   readonly carDealt: number;
@@ -211,7 +213,7 @@ export type StepRead = {
 export function readStep(entries: readonly LogEntry[]): StepRead {
   const events = flat(entries);
   const carDealt = events.reduce((n, e) => n + (trainSaid(e, "fire") ? e.n : 0), 0);
-  const lost = eventsIn(entries, FOES_TURN).flatMap((e) => ((trainSaid(e, "loose") || trainSaid(e, "saved") || trainSaid(e, "hook") || trainSaid(e, "pull")) && e.about?.card !== undefined ? [e.about.card as number] : []));
+  const lost = eventsIn(entries, FOES_TURN).flatMap((e) => (e.e === "mech" && e.by === TRAIN && TAKEN.has(e.ev) && e.about?.card !== undefined ? [e.about.card as number] : []));
   const hooked = events.flatMap((e) => (trainSaid(e, "hook") && e.about?.card !== undefined ? [e.about.card as number] : []));
   return { dealt: dealtIn(events), carDealt, block: blockIn(events), lost, hooked };
 }
