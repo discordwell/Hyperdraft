@@ -25,7 +25,7 @@ import { drop, grow } from "./food.ts";
 import { gain } from "./ground.ts";
 import { hit } from "./strike.ts";
 
-/** The flag that says this card's follower sank this fight, and as the how-manieth (Whale Fall). */
+/** The flag that says this card's follower sank this fight, and as the how-manieth (The Dead Come Back). */
 const SUNK = "sunk ";
 /** The cards of the followers that sank this fight and are off the floor now, wherever they lie, the first to sink first. Kept only for her who has a card that reads it. */
 export const sunkAway = (es: EncSim, s: FallState): readonly number[] =>

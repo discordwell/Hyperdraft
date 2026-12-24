@@ -24,7 +24,7 @@ const GIVEN: Readonly<Record<string, Said>> = {
   "and one it loses": [{ hand: ["siphonophore", "sinking"], floor: ["snipe-eel"] }, (w) => w.cast("siphonophore").cast("sinking", { name: ["snipe-eel"] }), "Siphonophore 200 has no keyword from the others now, 2/3."],
   "who can rise under Night Rise": [{ hand: ["night-rise"], floor: ["rockfish", "krill", "fry"] }, (w) => w.cast("night-rise"), "The Night Rise: Rockfish 100 and Krill 101 can rise now."],
   "what costs less under it": [{ hand: ["night-rise+"], floor: ["nautilus"] }, (w) => w.rise("nautilus").cast("night-rise+"), "The Night Rise+: Nautilus #2 costs 1 mana now."],
-  "a trick held twice": [{ hand: ["eight-arms", "marine-snow"] }, (w) => w.cast("eight-arms").cast("marine-snow"), "Marine Snow stays in your arms, and all it does happens twice."],
+  "a trick held twice": [{ hand: ["eight-arms", "marine-snow"] }, (w) => w.cast("eight-arms").cast("marine-snow"), "It Snows Food stays in your arms, and all it does happens twice."],
   "a trick that comes back": [{ hand: ["everything-she-knows+"], spent: ["scraps", "krill"] }, (w) => w.cast("everything-she-knows+"), "Everything She Knows+: Scraps #10 comes to your hand."],
   "that the next trick alone is free": [{ hand: ["everything-she-knows+"], spent: ["scraps", "krill"] }, (w) => w.cast("everything-she-knows+"), "Everything She Knows+: the next trick you play that costs mana costs nothing."],
   "the mana of a source as it is laid": [{ hand: ["whale-ribs"] }, (w) => w.cast("whale-ribs"), "Whale Ribs is laid and gives 1 mana of any colour."],
@@ -155,8 +155,8 @@ describe("what comes past a card nobody has seen is said ahead", () => {
   it("whoever joins after a follower that looks at cards", () => {
     const w = new Water({ hand: ["down-they-go", "whale-fall"], floor: ["feather-star", "rockfish", "krill"] });
     w.cast("down-they-go", { name: ["feather-star", "rockfish", "krill"] });
-    const said = ahead(w, "play Whale Fall").join("\n");
-    for (const who of ["Feather Star", "Rockfish", "Krill"]) expect(said).toMatch(new RegExp(`Whale Fall: ${who} \\d+ joins your floor`));
+    const said = ahead(w, "play The Dead Come Back").join("\n");
+    for (const who of ["Feather Star", "Rockfish", "Krill"]) expect(said).toMatch(new RegExp(`The Dead Come Back: ${who} \\d+ joins your floor`));
   });
 
   it("the turn's end, after a strike that draws", () => {

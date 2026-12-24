@@ -1611,7 +1611,7 @@ const CARDS: Readonly<Record<string, Rows>> = {
     // This fight: the first other trick you play each turn happens once more for each trick in your arms.
     practised: [
       [{ hand: ["eight-arms+", "nip"] }, (w) => w.cast("eight-arms+").end().cast("nip", { at: "hunter" }), { dealt: 2 * 2 }],
-      // Marine Snow is the first other trick of that turn, and twice is two of it: three held, so the nip comes four times.
+      // It Snows Food is the first other trick of that turn, and twice is two of it: three held, so the nip comes four times.
       [{ hand: ["eight-arms+", "marine-snow", "nip"] }, (w) => w.cast("eight-arms+").cast("marine-snow").end().cast("nip", { at: "hunter" }), { dealt: 2 * 4 }],
     ],
   },

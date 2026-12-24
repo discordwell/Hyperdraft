@@ -105,7 +105,7 @@ export const DRIFT: Cards = {
   }),
 
   "stir-the-silt": trick({
-    name: "Stir the Silt", rarity: "common", step: 3, builds: ["gulp", "vent", "ink"],
+    name: "Stir Up Food", rarity: "common", step: 3, builds: ["gulp", "vent", "ink"],
     cost: cost(0, "drift"),
     plain: {
       text: "Drop 1 food for each card you played this turn, this one too. Your biggest follower gulps 2.",
@@ -118,7 +118,7 @@ export const DRIFT: Cards = {
   }),
 
   settle: trick({
-    name: "Settle", rarity: "common", step: 2, builds: ["gulp", "vent", "bones"],
+    name: "Leftovers", rarity: "common", step: 2, builds: ["gulp", "vent", "bones"],
     cost: cost(1, "drift"),
     plain: {
       text: "Drop 3 food. If a follower sank this turn, draw a card.",
@@ -177,7 +177,7 @@ export const DRIFT: Cards = {
   // ---- uncommon --------------------------------------------------------------------------------------------------
 
   "marine-snow": trick({
-    name: "Marine Snow", rarity: "uncommon", step: 3, builds: ["gulp", "vent"],
+    name: "It Snows Food", rarity: "uncommon", step: 3, builds: ["gulp", "vent"],
     cost: cost(1, "drift"),
     plain: {
       text: "This fight: as your turn starts, drop 1 food, and 1 more each time.",
@@ -408,7 +408,7 @@ export const DRIFT: Cards = {
   }),
 
   "what-falls": trick({
-    name: "What Falls", rarity: "rare", step: 5, builds: ["gulp", "shoal"],
+    name: "Enough for All", rarity: "rare", step: 5, builds: ["gulp", "shoal"],
     cost: cost(2, "drift", "drift"),
     plain: {
       text: "Each follower gulps the whole fall, as if the others had not.",
@@ -463,7 +463,7 @@ export const DRIFT: Cards = {
   }),
 
   "whale-fall": trick({
-    name: "Whale Fall", rarity: "rare", step: 5, builds: ["bones", "rise"],
+    name: "The Dead Come Back", rarity: "rare", step: 5, builds: ["bones", "rise"],
     cost: cost(4, "drift", "drift"),
     plain: {
       text: "Every follower that sank this fight joins again, from your hand and your deck too.",

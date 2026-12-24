@@ -40,7 +40,7 @@ export const SAY = {
   // a way to the wiki).
   catch: (n: number) => ({ label: `Catch ${n}`, tip: { title: `Catch ${n}`, line: "Fights pay it, and the cleaners take it." } }),
   keepsakes: { label: "Every keepsake", tip: { title: DRAWERS.keepsakes, line: "Every keepsake you hold, and what each does." } },
-  kit: { title: "The kit" },
+  kit: { title: "Friends" },
 } as const;
 
 /** The keepsakes that do nothing more this turn; none between fights. */

@@ -75,7 +75,7 @@ export type Fish = {
   readonly rise: RiseView | null;
   readonly takes: number;
   readonly strike: { readonly n: number; readonly at: number | "h" } | null;
-  /** What its strike has beyond its power, from a keepsake, its shoal or a held trick: seen on it while it stands to strike (a 1/1 with the Bill Chip hit for 5 and said 1/1, 2026-12-23). */
+  /** What its strike has beyond its power, from a keepsake, its shoal or a held trick: seen on it while it stands to strike (a 1/1 with the Sword Tip hit for 5 and said 1/1, 2026-12-23). */
   readonly adds: number;
   /** Each of its strikes, in order: the first may be the harder one ("37 x2" was read as 74 and dealt 70: a stranger's play, 2026-12-23). */
   readonly blows: readonly number[];
