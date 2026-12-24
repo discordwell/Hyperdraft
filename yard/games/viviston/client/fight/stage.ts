@@ -71,7 +71,7 @@ import { lastBy } from "../steps/by.ts";
 import type { Frame } from "../steps/play.ts";
 import { stepsNow } from "../steps/play.ts";
 import { RIBS, benched, caughtIn, crates, foeOf, goesIn, handOf, handsOn, holds, isWound, meets, moveOf, stowedIn, thingOf, untouched } from "./seam.ts";
-import { does, idles } from "./foretell.ts";
+import { does, idles, turnedOn } from "./foretell.ts";
 import { Entry, OUTSIDE } from "./entry.ts";
 import { ageOf, Fruits, isFruit, waits } from "./fruit.ts";
 import { berth, HAS_WALL, headSize, Niches, type Page, walled } from "./niches.ts";
@@ -2470,7 +2470,7 @@ export class Stage {
   private runs(f: Foe, a: Act): boolean { return this.fate !== null && does(f, a, this.fate.end, this.fate.held); }
   /** The shots her hands make others fire at a ship as the turn ends: a caught one in the Captain's Chair at whoever is weakest. */
   private guns(): readonly { readonly key: string; readonly from: string; readonly to: string; readonly n: number }[] {
-    return (this.fate?.end.events ?? []).filter((e) => e.t === "gun").flatMap((e, i) => (e.id == null || e.to == null ? [] : [{ key: `x${e.id}.g${i}`, from: e.id, to: e.to, n: e.n ?? 0 }]));
+    return turnedOn(this.fate?.end.events ?? []).map((q, i) => ({ key: `x${q.from}.g${i}`, ...q }));
   }
   /** What a ship bleeds by itself this turn, as drawn last. */
   private readonly bled = new Map<string, Mark>();
