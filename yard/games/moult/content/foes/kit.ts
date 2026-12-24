@@ -108,9 +108,21 @@ export function or(room: CaseDef, ...foes: string[]): CaseDef {
   return { ...room, mech: { [MOULT]: data as unknown as Json } };
 }
 
-/** On Hard, more come in as turn 2 ends, however many are dead by then, where the room is met at the act's stop `from` or later (`RoomData.moreFrom`). */
-export const more = (room: CaseDef, from: number, first: string, ...others: string[]): CaseDef => ({
-  ...room,
-  hardWaves: [{ enemies: [slot(first), ...others.map(slot)], turn: 3, onItsTurn: true }],
-  mech: { [MOULT]: { ...(room.mech?.[MOULT] as object | undefined), moreFrom: from } as unknown as Json },
-});
+/**
+ * What the room is on Hard from the act's stop `from` on (`RoomData.late`). `comes`: they come in as turn 2 ends, even if everybody is
+ * dead by then. `opens`: those of its foes who begin elsewhere than they do before, each in its place, "" for one who does not;
+ * "sexton@buries", a move no order names: already at it.
+ */
+export function late(room: CaseDef, from: number, { comes = [], opens }: { readonly comes?: readonly string[]; readonly opens?: readonly string[] }): CaseDef {
+  const [first, ...others] = comes.map(slot), begins = opens?.flatMap((foe, i): (readonly [number, Begins])[] => {
+    if (foe === "") return [];
+    const { enemy, at } = placed(foe);
+    if (enemy !== room.enemies[i]?.enemy) throw new Error(`${room.id} has no ${foe} in place ${i + 1}`);
+    return [[i, at === undefined ? null : actionId(at)]];
+  });
+  return {
+    ...room,
+    ...(first === undefined ? {} : { hardWaves: [{ enemies: [first, ...others], turn: 3, onItsTurn: true }] }),
+    mech: { [MOULT]: { ...(room.mech?.[MOULT] as object | undefined), late: { from, ...(begins === undefined ? {} : { opens: Object.fromEntries(begins) }) } } as unknown as Json },
+  };
+}
