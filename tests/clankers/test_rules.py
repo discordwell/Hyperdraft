@@ -181,7 +181,7 @@ def test_the_blow_that_brought_the_loser_down_has_the_credit(s):
 @pytest.mark.parametrize("breaks", (False, True))
 def test_who_did_most_of_the_damage_is_told_with_how_much(s, breaks):
     """Loop Engine stood on the last page for the last 2 of 40; Subroutine Core had done 38 (the critic, 2026-12-24)."""
-    core, engine = stand(s, 0, "Subroutine Core"), stand(s, 0, "Loop Engine")
+    core, engine, _twin = stand(s, 0, "Subroutine Core"), stand(s, 0, "Loop Engine"), stand(s, 0, "Subroutine Core")
     assert GAME.board(ClankersGame(s), "p1")["did_most"] is None
     C.hurt(s, 1, 20, "Subroutine Core", core.id), C.hurt(s, 1, 18, "Subroutine Core", core.id)
     looked_ahead = C.clone(s)
