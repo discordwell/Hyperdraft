@@ -31,10 +31,10 @@ const KEY_FOOT = cornerRoom(false).foot + 12 + 3 * 41 + 14;
 export const openWater = ({ form, size: { w, h } }: Pick<DesignBox, "form" | "size">): Rect =>
   form === "phone" ? { x: 0.765 * w, y: 0.135 * h, w: 0.225 * w, h: 0.6 * h } : { x: 0.765 * w, y: KEY_FOOT, w: 0.225 * w, h: 0.65 * h - KEY_FOOT };
 
-/** How `n` cards lie in it, small: as wide as they may be, three of them in one row on a desk, and only the last row lacks one. */
+/** How `n` cards lie in it, small: as wide as they may be, three of them in one row on a wide desk, and only the last row lacks one. */
 export function layIn(water: Rect, n: number, phone: boolean): OfferedLay & { readonly across: number } {
   const gap = phone ? 5 : 10, shape = phone ? 0.8 : 1;
-  const wide = (across: number): number => Math.min((water.w - (across - 1) * gap) / across, (water.h / Math.ceil(n / across) - gap) / shape, phone ? 92 : (water.w - 2 * gap) / 3);
+  const wide = (across: number): number => Math.min((water.w - (across - 1) * gap) / across, (water.h / Math.ceil(n / across) - gap) / shape, phone ? 92 : Math.max(96, (water.w - 2 * gap) / 3));
   const across = [1, 2, 3, 4].filter((c) => c <= n && (n % c === 0 || n % c === c - 1)).reduce((best, c) => (wide(c) >= wide(best) ? c : best)), w = Math.floor(wide(across));
   return { card: { w, h: Math.round(w * shape) }, rows: Math.ceil(n / across), pad: 0, gap, w: across * w + (across - 1) * gap, across };
 }
