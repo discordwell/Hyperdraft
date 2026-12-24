@@ -11,6 +11,8 @@ The strongest player should win 40 to 50 runs of 100 on Hard, one with a person'
 - `ALONG`, 1.04, is on the health and the blows of everybody in Acts 2 and 3 on Hard, beside the rest of the table: it pays for the card that comes along ([fights.md](fights.md), section 2, rule 14). Whoever has a plain 1 in `MEN` keeps it. If whole runs are won too often or too seldom since that rule, this is the number to move.
 - `GROWS`, and `grows` on one case, count on Regular too. The rest of the table is Hard's alone.
 
+**The order of the steps.** A press on a step puts it first for all that comes; the rules place the rest to finish the most steps. Left alone they do it as well as anybody at 207 of 214 ends of a turn with two or more steps open (five runs of the strongest player, every step tried first at every end). At the other 7 a step pressed was better, three times by 7 to 9 health: Read one more page in The Reading Room, Learn the chalk marks in The Jungle under the Viaduct, and the train stopped at The Mayor's Special. That is about a quarter health a fight, which our counts do not have in them yet.
+
 **What moves a fight's cost.**
 
 - Turns do. Nobody in an ordinary case swings on turn 1. On Regular, and in Act 1, a case closes before its people act, so one closed on turn 2 meets no blow and one closed on turn 3 meets one, which a grown deck blocks. Hits alone hardly count there: a third more on every hit of Act 2's ordinary people took them from 3.0 to 3.8. Half more on hits and steps together took them to 8.
