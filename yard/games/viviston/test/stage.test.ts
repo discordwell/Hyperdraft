@@ -2916,6 +2916,16 @@ test("when the last ship of the run has broken its windows fall with it, held or
   stage.dispose();
 });
 
+// Its wall had no end upwards or to the sides: with the pointer off the page, and on a phone before the first touch, all it says stood over its own light (2026-12-24).
+test.each([[1728, 934, false], [844, 390, true]] as const)("Absolute says what it does where its wall is pointed at, and nothing while no pointer is on the page, at %s by %s", async (w, h, phone) => {
+  painted = rests = whole = true;
+  try {
+    const s = board({ hand: ["palm"], foes: ["everythingInItsPlace", "station", "station"], city: 9, lights: 9, turn: 2 }), stage = up(w, h, phone), hot = (): string | null => (stage as unknown as { hot: string | null }).hot; await lies(stage, s);
+    const draws = (from: number): void => { for (let t = 0; t < 1200; t += 16) frame?.(from + t); };
+    draws(100); expect(hot()).toBeNull(); stage.move({ x: 0.1 * w, y: 0.2 * h }); draws(1400); expect(hot()).toBe("f1"); stage.leave(); draws(2700); expect(hot()).toBeNull(); stage.dispose();
+  } finally { painted = rests = whole = false; }
+});
+
 // A press that breaks the wall has no "won" in it and is over long before the stone is: her doors rose into it (2026-12-24).
 test.each(["everythingInItsPlace", "sentence"])("her doors stay shut until the last of %s is gone, though the press that broke it is long over", async (kind) => {
   const s = board({ hand: ["palm+metal"], foes: [{ kind, hull: 1 }], city: 9, lights: 9, turn: 5 }), done = step(K, s, "strike:a0:f1"), at = (q: State): Fight => q as unknown as Fight, ENDS = 2.5;
