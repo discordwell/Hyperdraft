@@ -23,6 +23,7 @@ import { art } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { looksLike } from "../../content/keys.ts";
 import { POOL } from "../../mechanics/line/cards.ts";
+import { depthAt as downBy } from "../../mechanics/line/deep-pool.ts";
 import { rowOf } from "../../mechanics/line/spots.ts";
 import { whoseBody } from "../bodies.ts";
 import { aliases, makeCast, setPose } from "../skin/cast.ts";
@@ -38,7 +39,7 @@ import { trickFor, plays } from "../skin/plays.ts";
 import { guardPoses, type Move, skaterPoses } from "../skin/poses.ts";
 import { trickOf } from "../skin/tricks.ts";
 import { PLATE, SET, countryOf, heroArt } from "../shape.tsx";
-import { play, rest } from "../spot-play.ts";
+import { play, rest, run } from "../spot-play.ts";
 import { HIS } from "../stands.ts";
 import { vigil, vigilBeyond } from "../skin/theatre.tsx";
 import { glyphs } from "../glyphs.tsx";
@@ -1233,6 +1234,46 @@ describe("the look in the played game (T7 r5)", () => {
       for (const n of ["triangles", "draws"] as const) if (own[n] > most[n]) heavy.push(`${id}: ${own[n]} ${n}, the heaviest act's place ${most[n]}`);
     }
     expect(heavy, "places heavier than the heaviest act's own").toEqual([]);
+  });
+
+  // Regression (2026-12-24, seen on film): the tiles a landing throws off the Deep Pool's wall were baked into the set as one
+  // tile, in a paint that draws no more than one, and behind the wall besides: nobody had seen them.
+  it("draws what a set has many of at a time as many, and before the Deep Pool's wall", () => {
+    const many = (root: T.Object3D): readonly T.InstancedMesh[] => { const all: T.InstancedMesh[] = []; root.traverse((o) => { if (o instanceof T.InstancedMesh) all.push(o); }); return all; };
+    for (const id of SPOT_IDS) {
+      const set = setHere(id);
+      if (!set) continue;
+      const root = new T.Group(), { k } = kit(root, id, spotOf(id), 1);
+      set.build(k);
+      const built = many(root);
+      if (built.length === 0) continue;
+      expect(many(makeWorld(PLATE[id]).root).length, `${id}: as many in the world as built`).toBeGreaterThanOrEqual(built.length);
+      for (const { material } of built) if (material instanceof T.ShaderMaterial) expect(material.vertexShader, `${id}: its paint puts each in its place`).toContain("instanceMatrix");
+    }
+    const world = makeWorld(PLATE.deep), off = many(world.root)[0]!, m = new T.Matrix4(), at = new T.Vector3();
+    /** Whether they are seen, how many, and where each is in the world. */
+    const tiles = (time: number): { readonly up: boolean; readonly at: readonly T.Vector3[] } => {
+      world.animate(time);
+      world.root.updateWorldMatrix(true, true);
+      return { up: off.visible, at: Array.from({ length: off.count }, (_, i) => { off.getMatrixAt(i, m); return at.setFromMatrixPosition(m).applyMatrix4(off.matrixWorld).clone(); }) };
+    };
+    try {
+      play("deep", downBy(3));
+      expect(tiles(1).up).toBe(false);
+      play("deep", 0);
+      run("boom", 1.1);
+      tiles(2);
+      const flying = tiles(2.3), lying = tiles(9);
+      expect([flying.up, lying.up]).toEqual([true, true]);
+      expect(lying.at.length).toBeGreaterThan(30);
+      const wall = 2.4, stage = 3.2, floor = -(spotOf("deep").floor - 0.5) * (5 - stage);
+      for (const p of [...flying.at, ...lying.at]) expect(p.z > wall && p.z < stage).toBe(true);
+      for (const p of lying.at) expect(Math.abs(p.y - floor)).toBeLessThan(0.03);
+      play("deep", downBy(1));
+      expect(tiles(10).up).toBe(false);
+    } finally {
+      rest();
+    }
   });
 
   // Regression (2026-12-23): Old No fell to pieces, got back up by the page's words, and lay there for the rest of the fight.

@@ -18,7 +18,7 @@ const OUT = .62, AGAIN = .15;
 /** How long (ms) the course jumps as its lid comes down, what flies off a blow is in the air, and one ore comes up after another. */
 const TOSSED = 240, CHIPS = 260, GROWS = 55;
 /** Its fall from its start (ms): its lid is off, lies on its back beside it, and has done rocking. */
-const FALL = { off: 260, lies: 760, still: 1150, all: 1400 } as const;
+export const FALL = { off: 260, lies: 760, still: 1150, all: 1400 } as const;
 const ORE = [I.lakeIron, I.cloud, I.mist] as const, SHARDS = [I.granite, I.stone, I.mist] as const;
 
 const EVERY = 15, round = (degrees: number) => ((Math.round(degrees/EVERY)*EVERY)%360+360)%360;
@@ -46,6 +46,7 @@ export class Geode extends Boss {
   /** Ore grows in it from here. */
   private grew = -Infinity;
   protected override readonly falls = FALL.all;
+  protected override readonly thrown = [0, FALL.off] as const;
   override readonly holdsOre = true;
 
   protected override clear() {
@@ -105,7 +106,7 @@ export class Geode extends Boss {
 
   /** The blow has it rock back, its lid goes up and over off it, and comes down on its back beside it; its bowl settles, bare. */
   override fallen(v: View, stands: Stands, front: boolean) {
-    const f = this.fell;
+    const f = this.goingTo(v.t);
     if (f === null || !front) return;
     const e = v.t-f.t0, h = f.height, k = this.cell(h, v.unit), foot = corner("enemy/delve_geode", k), px = (x: number, up: number) => ({ x: f.x+(foot.x+x*k)*v.unit, y: f.y-(foot.up+up*k)*v.unit });
     if (e < FALL.off) {

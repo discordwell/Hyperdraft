@@ -46,7 +46,7 @@ describe("the Same Thing", () => {
   });
 });
 
-describe("the Thing in the Wall", () => {
+describe("SCP-650", () => {
   it("nerve 36, push 10: a turn without a sound, and it walks into the cage with the Fright it has", () => {
     const f = foeFight([{ key: "tapper", fright: 5 }], ["duck", "put_up_bars"], { bars: 6 });
     expect(lineOf(f, 0)).toMatchObject({ nerve: 36, push: 10 });
@@ -69,13 +69,13 @@ describe("the Thing in the Wall", () => {
   });
 });
 
-describe("the Thing in the Old Wing", () => {
+describe("SCP-4975", () => {
   it("nerve 24, push 8: bars put up this turn do not hold it, and they do the turn after", () => {
     const f = foeFight([{ key: "old_wing", fright: 20 }], ["put_up_bars", "put_up_bars", "surprise"], { bars: 6 });
     expect(lineOf(f, 0)).toMatchObject({ nerve: 24, push: 8 });
     expect(counted(f)).toBeUndefined();
     const g = playIn(playIn(f, 0), 1);
-    expect(counted(g)).toEqual({ bars: 6, by: "The Thing in the Old Wing", inside: false });
+    expect(counted(g)).toEqual({ bars: 6, by: "SCP-4975", inside: false });
     const h = playIn(g, 2, 0);
     expect([counted(h), viewOf(h)]).toMatchObject([{ bars: 6, inside: true }, { bars: 18, push: 10, door: { short: 4, press: "burst", hold: 8 } }]);
     expect(asShown(h)).toMatchObject({ does: "burst" });
@@ -101,14 +101,14 @@ describe("the Thing in the Old Wing", () => {
   });
 });
 
-describe("the Third Chair", () => {
+describe("the Fox Breacher", () => {
   for (const hard of [false, true]) {
     const n = hard ? 8 : 5;
     it(`rams him for ${n} at once as a door shuts without it, on ${hard ? "Hard" : "Regular"}, Cornered or Starstruck or not`, () => {
       const f = foeFight(["third_chair", { key: "moth", in: true }], ["duck"], { bars: 4 + (hard ? HARD_PUSH[1] : 0), hard });
       const night = asShown(f);
       expect(night.signs).toEqual([{ foe: f.things[0], kind: "rams", on: { thing: f.things[0] }, n }]);
-      // Wheel Round is 4 twice.
+      // Elbow, Elbow is 4 twice.
       expect(night.lost).toBe(n + 8);
       expect(asShown(playIn(f, 0)).lost).toBe(n + 8 - 5);
     });

@@ -122,11 +122,16 @@ export function copyLine(s: LineState): LineState {
   return c;
 }
 
-/** What the run remembers of her landings once this fight is over: the biggest at an ordinary one, and the longest line. */
+/**
+ * What the run remembers of her landings once this fight is over: the biggest at an ordinary one, and the longest line.
+ * Regression (2026-12-24, somebody's whole evening): the Stairs of Old asked for a number she had never seen. It was the most
+ * that had reached anybody, which with Kicker is three times what LAND had said, and nothing said where it came from.
+ */
 function remembered(es: EncSim, s: LineState | null, before: Remembered | undefined): Remembered | undefined {
   if (s === null || s.landings === 0) return before;
-  const top = caseDef(es.game.content, es.enc.caseId).tier === "normal" ? Math.max(0, ...s.biggestOn) : 0;
-  return { best: Math.max(before?.best ?? 0, top), longest: Math.max(before?.longest ?? 0, s.longest) };
+  const { tier, id } = caseDef(es.game.content, es.enc.caseId), top = tier === "normal" ? s.biggest ?? 0 : 0, had = before?.best ?? 0;
+  const at = top > had ? (id as string) : before?.at;
+  return { best: Math.max(had, top), ...(at === undefined ? {} : { at }), longest: Math.max(before?.longest ?? 0, s.longest) };
 }
 
 /** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with, but for a fight won on its first turn (a bar that grew from one such win to the next won most of Act 1 for nothing); the Notched Deck's points; what whoever came with her has done; the marks the act's spots have left her with; how many times over the last landing that won a fight could have won it all; and what the run counts of its tricks and is refused next (`boards.ts`). Null for nothing. */

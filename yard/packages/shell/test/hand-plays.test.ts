@@ -168,9 +168,9 @@ describe("a card of the hand", () => {
     expect(over(foe, car), "between two places its own middle").toBe(at("e1"));
     expect(over(ground, hero), "no place of this card's").toBe(TABLE);
     expect(over([500, 700], car), "its middle still in the hand").toBeNull();
-    // One that is full never wins by the pointer; its own middle on it still says why.
+    // With the pointer on one that is full it is not spent on the ground beside that: it goes home, and that one says why.
     const full = spotsOf(card([["ground", TABLE], ["hit", "e1"]]), PLACES.map((p) => (p.name === "source1" ? { ...p, shut: "FULL" } : p)));
-    expect(spotUnder(full, HAND, GROUND, ...ground, null, 60, { x: car[0], y: car[1] })).toBe(TABLE);
+    expect(spotUnder(full, HAND, GROUND, ...ground, null, 60, { x: car[0], y: car[1] })).toBe("source1");
     expect(spotUnder(full, HAND, GROUND, ...car, null, 60, { x: car[0], y: car[1] })).toBe("source1");
   });
 

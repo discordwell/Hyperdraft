@@ -3,6 +3,7 @@
 // parts (skin/figures.ts); each part is moved by itself (skin/figure.ts), so the page paints nothing anew for it. With
 // motion off he stands still. What the painting has in front of him is laid over him again.
 
+import { quiet } from "../../../../packages/shell/src/art/coming.ts";
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { castUrl } from "../cast.ts";
 import CAST from "../pictures/cast.json";
@@ -33,8 +34,8 @@ export async function standingIn(picture: string, svg: string): Promise<readonly
   return all.filter((s) => s !== null);
 }
 
-/** The chart's, which a press on the title may ask for, comes behind all that the page itself waits for. */
-if (typeof Image !== "undefined") Object.assign(new Image(), { fetchPriority: "low", src: castUrl("mark") });
+/** The chart's, which a press on the title may ask for, comes behind all that the page itself waits for: a low priority alone still shares the line with it. */
+if (typeof Image !== "undefined") void quiet().then(() => Object.assign(new Image(), { fetchPriority: "low", src: castUrl("mark") }));
 
 const share = (n: number): string => `${(100 * n).toFixed(2)}%`;
 const at = ([x, y]: readonly [number, number]): string => `${share(x)} ${share(y)}`;

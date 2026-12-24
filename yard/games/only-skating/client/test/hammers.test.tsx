@@ -1,15 +1,24 @@
 // The Giant's two hammers on the page (hammers.ts): the number on each is all there is of what he will do, so nothing of the
 // page may lie on it, on either form, with the hammer down or lifted.
 
+import { act, createElement, useState } from "react";
 import { describe, expect, it } from "vitest";
+import { StoreContext, useSnap } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import type { GameShape, StageApi } from "../../../../packages/shell/src/game.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
 import { fightOf } from "../../test/helpers/fight.ts";
-import type { SkateObs } from "../shape.tsx";
-import { FORMS_LAID } from "../shape.tsx";
+import client from "../index.tsx";
+import type { End, Shape, SkateObs } from "../shape.tsx";
+import { FORMS_LAID, mechOf } from "../shape.tsx";
+import { SpotMoves, liveThings } from "../spot-board.tsx";
+import { asked } from "../spot-play.ts";
 import { HEAD, hammersOf } from "../hammers.ts";
 import { cornerSizes } from "../margins.ts";
 import { PHONE_UNIT } from "../phone/fight.tsx";
@@ -54,5 +63,31 @@ describe("the Giant's hammers", () => {
     const he = o.screen.enemies[0]!;
     expect(intentOf(he, o.screen)).toBeNull();
     expect(foePlate(he, o.screen, null, null, o.gods).tip).toBe("Health 850 of 850. Two Hammers: the left one hits you for 8 if you land, the right one for 8 if you ride on.");
+  });
+  // Regression (2026-12-24, seen in a fight played with the motion off): the pointer was on RIDE ON and the hammer for a landing was
+  // still the one held up, because with nothing moving the stage draws only a new scene.
+  it("the one that would hit is the one that is up, with the motion off too", async () => {
+    const o = observe(game, fightOf(game, fight("a1-giant"), ["brace"], { hp: 60, difficulty: "hard" })) as SkateObs, trick = mechOf(o)!.line.spot.trick!;
+    if (o.screen.view !== "encounter") throw new Error("no fight");
+    const foes = o.screen.enemies, l = layoutOf(boxAt([1728, 934]), [{ uid: foes[0]!.uid, enemy: "giant" }], "gate-giant");
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ motion: "reduced" });
+    type Pointed = Pick<End, "kind" | "took">;
+    let up: readonly (string | null)[] = [], point: (end: Pointed | undefined) => void = () => undefined;
+    const isUp = (name: string): string | null => { const at = asked.get(name); return at !== undefined && "at" in at && at.at === 1 ? name : null; };
+    store.stageApi = { ready: async () => undefined, probe: () => { throw new Error("nobody asks"); }, draw: () => { up = ["asks_lands", "asks_rides"].map(isUp).filter((n) => n !== null); } } satisfies StageApi;
+    function Page() {
+      useSnap();
+      const [end, set] = useState<Pointed>();
+      point = set;
+      return createElement(SpotMoves, { trick, turn: 1, lit: false, next: trick, paid: null, landed: null, guard: null, live: liveThings(trick, foes, undefined, end), l });
+    }
+    await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page)));
+    const deals = (hp: number, falls: boolean) => ({ kind: "land", took: [{ uid: foes[0]!.uid, hp, falls }] }) as const;
+    // A landing that fells him has no hammer after it, so neither goes up.
+    for (const [end, name] of [[deals(100, false), ["asks_lands"]], [{ kind: "ride", took: [] }, ["asks_rides"]], [deals(850, true), []], [deals(9, false), ["asks_lands"]], [undefined, []]] as const) {
+      await act(async () => point(end));
+      expect(up).toEqual(name);
+    }
   });
 });

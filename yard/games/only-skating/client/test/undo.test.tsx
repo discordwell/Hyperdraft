@@ -178,7 +178,7 @@ describe("a run saved with choices to take back", () => {
       writeSlot(store, env.envelope);
       const reload = () => {
         // As a build with another name for its content left it.
-        if (after === "a newer build") for (const [k, v] of store.data) store.data.set(k, v.replaceAll(engine.contentHash(variant), "an-earlier-build"));
+        if (after === "a newer build") for (const [k, v] of store.data) store.data.set(k, v.replaceAll(engine.contentHash(variant)!, "an-earlier-build"));
         const slot = readSlot(store, expects as never);
         if (slot.kind !== "ok") throw new Error(slot.kind);
         return Session.resume(client, slot.envelope as never, { store });
