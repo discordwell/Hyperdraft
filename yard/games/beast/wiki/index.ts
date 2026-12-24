@@ -158,7 +158,7 @@ export const wikiData: PackWikiData = {
         title: "Loud cards scare everything",
         // W1 r1 (looker-rules F8, looker-first-timer surprise 4): Quiet cards frighten what their words say; only their
         // noise is none.
-        text: "When a card has done its act, everything not shut in takes the card's Loud number as Fright, in the cage or out, its own target too. A card with no Loud number on it is quiet: it frightens only what its words say.",
+        text: "When a card has done its act, everything not shut in takes the card's Loud number as Fright, in the cage or out. What the card itself frightens has it in its number already. A card with no Loud number on it is quiet: it frightens only what its words say.",
         rules: rules("cage.loud"),
       },
       {

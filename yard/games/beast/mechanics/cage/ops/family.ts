@@ -309,7 +309,7 @@ export type Family = {
   /**
    * What a word that counts something would give now, all of it, in what it gives (its Fright, bars, Hype, Block or
    * cards), or null where its count is not known: a count on the target, which the aim's preview says, and a count of
-   * the fight's with `fight` null. The card's face says it (words.ts `amountsNow`: the floor before the word is added
+   * the fight's with `fight` null. The card's face says it (words.ts `countsNow`: the floor before the word is added
    * there), so it reads what `apply` reads, through the kit.
    */
   readonly now?: (ev: PoolCardEv, n: number, p: WordNow) => number | null;

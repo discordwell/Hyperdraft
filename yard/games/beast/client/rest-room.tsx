@@ -16,7 +16,7 @@ import { StripEnd } from "./black-bar.tsx";
 import { RESTED_CHIP, healedWords } from "./fight.tsx";
 import { sign, worn } from "./low-security.tsx";
 import { TAP, lineH, wrap } from "./phone/rect.tsx";
-import { PALETTE } from "./skin.tsx";
+import { HOLDS, PALETTE } from "./skin.tsx";
 import type { Brush, Pen } from "./skin/brush.ts";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { Painted } from "./skin/painted.tsx";
@@ -90,7 +90,7 @@ function aliveIn(of: Offer["what"], w: number, h: number, side: number): readonl
 /** How much of a bay's width its thing takes, and how far over the tag it stands. */
 const WIDE = 0.86, STANDS = 0.07;
 
-const BARE: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", whiteSpace: "normal", color: "inherit", display: "flex", flexDirection: "column", alignItems: "stretch" };
+const BARE: CSSProperties = { padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, whiteSpace: "normal", color: "inherit", display: "flex", flexDirection: "column", alignItems: "stretch" };
 
 function Thing(props: { readonly of: Offer["what"]; readonly side: number }) {
   const { of, side } = props;

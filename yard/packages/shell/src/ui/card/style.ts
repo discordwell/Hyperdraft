@@ -46,6 +46,9 @@ export const CARD_CSS = `
   font-size: var(--fs-xs);
 }
 .card-new { background: color-mix(in srgb, var(--focus) 55%, transparent); color: inherit; border-radius: 3px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus) 55%, transparent); }
+/* A number that is not the one printed, for as long as it lands so: in the game's colour of more, or paler for less. */
+.card-now { color: var(--now-more, var(--focus)); }
+.card-now[data-by="less"] { color: var(--now-less, color-mix(in srgb, currentColor 55%, transparent)); }
 .card-cost[data-new] { box-shadow: 0 0 0 3px var(--focus); }
 /* A rule's word stands as large as the sentence it is in, and bold (asked off the films, 2026-12-23: in small capitals the words that matter were the smallest on a card). A game's own mark for one stands over this. */
 .kw { font-weight: 700; border-bottom: 1px dotted color-mix(in srgb, currentColor 60%, transparent); cursor: help; }

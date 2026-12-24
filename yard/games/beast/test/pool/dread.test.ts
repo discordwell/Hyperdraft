@@ -553,11 +553,11 @@ describe("P-dread: words and worth", () => {
     const said: Readonly<Record<keyof typeof DREAD_KINDS, readonly [string, string]>> = {
       under_bed: ["Give a thing 4 Chills. Frighten it 2.", "Give a thing 4 Chills. Frighten it by its Chills."],
       cold_spot: ["Give every loose thing 1 Chill, +1 for every 2 quiet cards played before it this turn.", "Give every loose thing 1 Chill, +1 for each quiet card played before it this turn."],
-      look_behind: ["Frighten a thing 5. All Chills double.", "Frighten a thing 9. All Chills double."],
+      look_behind: ["Frighten a thing 6. All Chills double.", "Frighten a thing 10. All Chills double."],
       overnight: ["each turn's first card gives every loose thing 1 Chill.", "your first 2 cards each turn both give every loose thing 1 Chill."],
       night_terrors: ["Double its Chills.", "Give a thing 4 Chills."],
       flicker: ["Each Chill becomes 3 Fright.", "Each Chill becomes 4 Fright."],
-      boo: ["Frighten a thing 4, +2 for each Chill on it.", "Frighten a thing 4, +3 for each Chill on it."],
+      boo: ["Frighten a thing 6, +2 for each Chill on it.", "Frighten a thing 6, +3 for each Chill on it."],
       ghost_story: ["plus half its Fright", "plus ¾ of its Fright"],
       monster_vents: ["Give a thing 3 Chills.", "Give a thing 5 Chills."],
       under_covers: ["Gain 4 Block, plus half the Chills on loose things.", "plus ¾ of the Chills on loose things"],

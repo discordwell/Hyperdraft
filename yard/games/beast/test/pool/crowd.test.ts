@@ -376,13 +376,13 @@ describe("the Crowd's words, worth and what they grow with", () => {
 
   it("each card says it at both faces, a reader with the count it reads (a floor and its reader may be said as one clause)", () => {
     const says: readonly [KindKey, string, string][] = [
-      ["plus_one", "Frighten a thing 5. It counts as 2 in the cage.", "A thing counts as 2 in the cage. Frighten it 5, +4 for each such thing."],
+      ["plus_one", "Frighten a thing 6. It counts as 2 in the cage.", "A thing counts as 2 in the cage. Frighten it 6, +4 for each such thing."],
       ["lean_in_hard", "for each thing in the cage", "for each thing in the cage"],
       ["group_photo", "for each thing in the cage", "for each thing in the cage"],
       ["packed_house", "for each thing in the cage", "for each thing in the cage"],
       ["help_me_out", "what runs in puts up half its push in bars. Put up 4 now.", "what runs in puts up ¾ of its push in bars. Put up 4 now."],
       ["peer_pressure", "Frighten a thing 2, +3 for each thing in the cage.", "Frighten a thing 2, +5 for each thing in the cage."],
-      ["bring_friend", "Frighten a thing 5, then every loose thing of its class 5.", "Frighten a thing 5, then every loose thing of its class 9."],
+      ["bring_friend", "Frighten a thing 11, then every other loose thing of its class 6.", "Frighten a thing 15, then every other loose thing of its class 10."],
       ["domino", "All its Fright also lands to its right, and on past what breaks.", "All its Fright also lands on both sides, and on past what breaks."],
       ["conga_line", "Frighten every loose thing 5. If one runs in, do it again. Loud 3.", "Frighten every loose thing 5. If one runs in, do it again, 3 harder each time. Loud 3."],
       ["squeeze_in", "Put up as many bars as the cage pushes, +3. Used up. Quiet.", "Put up as many bars as the cage pushes, +3. Used up the second time. Quiet."],

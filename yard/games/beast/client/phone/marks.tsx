@@ -76,7 +76,7 @@ const MARK_PX = 11;
 const MARK_GAP = 4;
 
 /** How wide a tab's mark stands: its glyph, what it writes, and what a scaler counts. */
-const markW = (x: CardNumber): number => MARK_PX + (x.n === null ? 0 : 1 + textW(chipNumber(x).length, MARK_PX)) + (x.per === undefined ? 0 : 1 + MARK_PX);
+const markW = (x: CardNumber): number => MARK_PX + (x.n === null ? 0 : 1 + textW(chipNumber(x), MARK_PX)) + (x.per === undefined ? 0 : 1 + MARK_PX);
 
 /**
  * What a card does, as its tab shows it in `w` px beside its Loud: its first `most` acts, a scaler's with what it counts
@@ -86,7 +86,7 @@ const markW = (x: CardNumber): number => MARK_PX + (x.n === null ? 0 : 1 + textW
  */
 export function tabMarks(numbers: readonly CardNumber[], loud: number | null, w: number, most: number): readonly CardNumber[] {
   const kept = numbers.slice(0, most);
-  const room = w - (loud === null ? 0 : MARK_GAP + MARK_PX + 1 + textW(String(loud).length, MARK_PX));
+  const room = w - (loud === null ? 0 : MARK_GAP + MARK_PX + 1 + textW(String(loud), MARK_PX));
   while (kept.length > 1 && kept.reduce((sum, x) => sum + markW(x) + MARK_GAP, -MARK_GAP) > room) {
     const bare = kept.findLastIndex((x) => x.n === null);
     kept.splice(bare < 0 ? kept.length - 1 : bare, 1);
@@ -95,7 +95,13 @@ export function tabMarks(numbers: readonly CardNumber[], loud: number | null, w:
 }
 
 /** A number its count makes now, underlined: the mark that moves among those printed (a desk's chips wear it too). */
-export const NOW_MARK: CSSProperties = { borderBottom: "1.5px solid currentColor", paddingBottom: 1 };
+const NOW_MARK: CSSProperties = { borderBottom: "1.5px solid currentColor", paddingBottom: 1 };
+
+/** A chip's number: its count's underlined, and one that is not the number printed in the colour of more or of less (the shell's `.card-now`). */
+export function ChipNumber(props: { readonly x: CardNumber }) {
+  const { x } = props;
+  return x.by !== undefined ? <span className="card-now" data-by={x.by}>{chipNumber(x)}</span> : x.now === true ? <span style={NOW_MARK}>{chipNumber(x)}</span> : <>{chipNumber(x)}</>;
+}
 
 /** The foot of a card's tab, `w` px wide: its marks and, at the end, its Loud (null: none), each on `paper` where a picture is behind them. */
 export function TabMarks(props: { readonly numbers: readonly CardNumber[]; readonly loud?: number | null; readonly w: number; readonly most: number; readonly paper?: CSSProperties | undefined }) {
@@ -105,7 +111,7 @@ export function TabMarks(props: { readonly numbers: readonly CardNumber[]; reado
       {tabMarks(props.numbers, loud, props.w, props.most).map((x, i) => (
         <span key={i} data-card-number={x.glyph} data-now={x.now} style={{ display: "inline-flex", alignItems: "center", gap: 1, ...props.paper }}>
           <Glyph name={x.glyph} size={MARK_PX} />
-          {x.now ? <span style={NOW_MARK}>{chipNumber(x)}</span> : chipNumber(x)}
+          <ChipNumber x={x} />
           {x.per !== undefined && <Glyph name={x.per} size={MARK_PX} />}
         </span>
       ))}

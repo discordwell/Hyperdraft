@@ -18,6 +18,9 @@ import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord, oneMoreCosts, rungPays } from "../mechanics/cage/words.ts";
+import { SPARE, widthOf } from "./letters.ts";
+import { RowName } from "./plus.tsx";
+import { nameIn } from "./reads.ts";
 import type { CageTurn, CageView, PlayPreview, ThingAfter } from "./shape.tsx";
 import { VALUE, thingFigure } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -218,7 +221,7 @@ function addWide(rungs: readonly Rung[], costs: number | null, phone: boolean, b
   const size = addSize(phone);
   const font = signFont(phone, bed);
   const paper = phone ? 12 : 22;
-  const pays = rungs.map((r) => signGap(phone) + (r.pays === "money" ? size + font : size * (r.trophies === undefined ? 1 : 0.8 + 1.15 * r.trophies.length)) + (r.card == null || !phone ? 0 : Math.min(NAME_MOST, 0.7 * font * r.card.name.length)));
+  const pays = rungs.map((r) => signGap(phone) + (r.pays === "money" ? size + font : size * (r.trophies === undefined ? 1 : 0.8 + 1.15 * r.trophies.length)) + (r.card == null || !phone ? 0 : Math.min(NAME_MOST, widthOf(r.card.name, font, "loud") * SPARE)));
   const cost = costs === 0 ? 0 : costs === null ? (phone ? 16 : 36) : phone ? 36 : 98;
   return paper + pays.reduce((a, b) => a + b, 0) + cost;
 }
@@ -269,7 +272,7 @@ type DrawCopy = (uid: number) => ReactNode;
 function CopySign(props: { readonly r: Rung; readonly size: number; readonly drawn: DrawCopy | undefined }) {
   const card = props.r.card ?? null;
   if (card !== null && props.drawn !== undefined) return <>{props.drawn(card.uid)}</>;
-  return <><Pays r={props.r} size={props.size} />{card !== null && <span style={{ maxWidth: NAME_MOST, overflow: "hidden", textOverflow: "ellipsis" }}>{card.name}</span>}</>;
+  return <><Pays r={props.r} size={props.size} />{card !== null && <span><RowName set={nameIn(card.name, NAME_MOST, signFont(true, true))} /></span>}</>;
 }
 
 /**
