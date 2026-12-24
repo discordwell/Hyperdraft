@@ -12,7 +12,7 @@ export const balloons: Foe = {
   more: [
     "Everything not shut in hears it, in the cage too, but not the one that popped.",
     "It is no card of yours: nothing makes it louder, and it doesn't count in this turn's Loud.",
-    "One that gets out of the cage pops again as it breaks again. One that goes in without breaking doesn't pop.",
+    "One that goes in without breaking doesn't pop.",
   ],
   at: {
     ran: (x, { mine }) => {

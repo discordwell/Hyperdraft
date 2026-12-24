@@ -10,8 +10,8 @@ export const hut: Foe = {
   about: "A house that hatched from a hen's egg. It eats feed and building material through its front door.",
   says: () => "In the cage it eats a bar with each card you play.",
   more: [
-    "The card that runs it in costs no bar. Every card after that does, whatever the card is.",
-    "Each one in the cage eats a bar of its own, so three of them eat three.",
+    "The card that runs it in costs no bar. Every card after it does.",
+    "Each one in the cage eats a bar of its own.",
     "It eats once the card is done, so bars that card puts up can be eaten too.",
     "Loose it eats nothing.",
   ],
