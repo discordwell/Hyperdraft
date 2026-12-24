@@ -67,7 +67,7 @@ const DEEP = 0.8;
 /** Every way out of a joint: along its lines, its edges and its corners. */
 const WAYS = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => new THREE.Vector3(x, y, z)))).filter((way) => way.lengthSq() > 0);
 /** The corners of what a joint holds that stand out furthest each way, in its own lengths. */
-function cornersOf(model: THREE.Object3D, bone: THREE.Object3D): readonly THREE.Vector3[] {
+export function cornersOf(model: THREE.Object3D, bone: THREE.Object3D): readonly THREE.Vector3[] {
   const all = meshesOf(model).flatMap((mesh) => Array.from({ length: Math.ceil(mesh.geometry.getAttribute("position").count / 3) }, (_, i) => i * 3).flatMap((i) => (holderOf(mesh, i) === bone.name ? [bone.worldToLocal(cornerOf(mesh, i, new THREE.Vector3()))] : [])));
   return all.length === 0 ? [] : [...new Set(WAYS.map((way) => all.reduce((far, p) => (p.dot(way) > far.dot(way) ? p : far))))];
 }
@@ -212,6 +212,14 @@ export function hanging(model: THREE.Object3D, turned: THREE.Object3D, all: Read
         const level = Math.sqrt(Math.max(0, long * long - up * up)) / wide;
         out.set(out.x * level, up, out.z * level);
         goesAs();
+      }
+      // What of it is under the floor by the joint itself comes up with that.
+      if (by.plumb !== undefined) {
+        const low = Math.min(...it.corners.map((c) => bone.localToWorld(rest.copy(c)).y));
+        if (low < floor) {
+          bone.position.copy(bone.parent!.worldToLocal(at.setY(at.y + floor - low)));
+          bone.updateMatrixWorld(true);
+        }
       }
     }
   };
