@@ -17,7 +17,7 @@ import { landingUntold } from "./landing.ts";
 import { grabber } from "./ride.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { HALF, NOBODY, OVER, SPARES, bad, costs, figure, goes, holdsMark, isHard, justIn, kindOf, leavesDown, mark, moved, onlyCome, paysDebts, placeCostsHer, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
+import { HALF, NOBODY, OVER, SPARES, bad, costs, figure, goes, holdsMark, isHard, justIn, kindOf, leavesDown, lost, mark, moved, onlyCome, paysDebts, placeCostsHer, placeHits, placeHitsHer, strikes, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
 
 /** The Flyover's gap: from one lip to the other, by what a line lands for. */
 const GAP = { hard: [90, 120], regular: [60, 80] } as const;
@@ -289,8 +289,8 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
       const pays: SpotPay[] = [...(s.ridden === 2 ? [] : [{ pays: "fixed" } as const]), ...(s.ridden >= 2 ? [{ pays: "part" } as const] : [])];
       return { n: s.ridden, pays, says: s.ridden === 1 ? "One ride up: a card comes Fixed." : s.ridden === 2 ? "Two rides up: a part." : "Three rides up: a part, and a card comes Fixed." };
     },
-    ended: ({ now }, end) => {
-      if (end.t === "land") now.state = "gone";
+    ended: (at, end) => {
+      if (end.t === "land") lost(at);
     },
     attack: ({ es, s }, uid, as) => {
       const him = enemyByUid(es, uid as EnemyUid);
@@ -302,9 +302,9 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     worth: ({ s }) => (s.ridden === 0 ? 0 : s.ridden === 1 ? 0.2 : 0.8),
   },
   "a2-air": {
-    says: "Land four tricks in a row, each worth more than the last: no more come.",
+    says: "While both stand, land four tricks, each worth more: nobody else comes.",
     rule: "Once, while both of them stand: land a line with four tricks running, each worth more points than the one before it. Plain cards don't count. It pays you 25 coin, and the next one stays up there with him.",
-    more: "Do it once, while both of them stand. Plain cards between them don't count.",
+    more: "In a row, and each has to be worth more points than the one before it. Plain cards between them don't count.",
     name: "Four up",
     thing: "floater",
     sign: (_, at) => figure(`${at === null ? 0 : Math.min(rising(at.s), FLOATER)}/${FLOATER}`, [NOBODY]),
@@ -396,7 +396,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   "a2-fees": {
     says: "End a turn with your two biggest kinds equal, and no Privateer hits you.",
     rule: "All fight: when your turn ends with your two longest kinds the same length, two or more of each, neither Privateer hits you or charges you that turn. The first time, it pays you 25 coin.",
-    more: "Two or more of each. No Privateer charges you that turn either.",
+    more: "Two or more of each, and no Privateer charges you that turn either. The first time pays 25 coin.",
     name: "Down the middle",
     thing: "poles",
     sign: (_, at) => {
@@ -404,6 +404,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
       return figure(a < LEVEL ? `=${LEVEL}` : a === b ? null : a - b, [SPARES]);
     },
     pays: [{ pays: "coin", n: 25 }],
+    paysNow: ({ now }) => (now.n === 0 ? [{ pays: "coin", n: 25 }] : []),
     allFight: true,
     again: true,
     does: (at, end) => {
@@ -417,7 +418,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     },
   },
   "a2-larder": {
-    says: "Land tricks of one kind only, and he stops to eat instead of hitting you.",
+    says: "While both stand, land tricks all of one kind: he eats and doesn't hit you.",
     rule: "While both of them stand and there are shelves up, four of them: land two tricks or more, all of one kind. Plain cards don't count. A shelf comes down on the one you land on, with 20 coin on it for you, and he does nothing that turn but eat.",
     more: "Two tricks or more; plain cards don't count. A shelf comes down on the one you land on, with 20 coin on it for you.",
     name: "Down it comes",
@@ -461,8 +462,8 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     },
     out: ({ es }, uid) => kindOf(es, "crawler").length > 0 && kindOf(es, "crater_attendant").includes(uid),
     stands: ({ es }, uid) => (kindOf(es, "crawler").length > 0 && kindOf(es, "crater_attendant").includes(uid) ? [{ id: "at_back", name: "At the back", says: "No landing reaches him while a Crawler stands." }] : []),
-    gone: ({ es, now }, uid) => {
-      if (enemyByUid(es, uid as EnemyUid) === null && kindOf(es, "crater_attendant").length === 0) now.state = "gone";
+    gone: (at, uid) => {
+      if (enemyByUid(at.es, uid as EnemyUid) === null && kindOf(at.es, "crater_attendant").length === 0) lost(at);
     },
     at: ({ now }) => now.n / STEPS,
     note: ({ now }) => (now.n === 0 ? null : `${numberWord(STEPS - now.n)} left`),
@@ -505,9 +506,9 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     stands: ({ es }, uid) => (kindOf(es, "brute").includes(uid) ? [{ id: "behind_pots", name: "Behind the pots", says: "No landing reaches him while the pots stand." }] : []),
   },
   "a2-gap": {
-    says: (h) => `Land for ${gap(h)[0]} to ${gap(h)[1]} to cross the gap to the last one. It costs ${drop(h)} health.`,
+    says: (h) => `Before more come, land ${gap(h)[0]} to ${gap(h)[1]} to cross to the last one. Costs ${drop(h)} health.`,
     rule: (h) => `The last of the three stands on the far side: no landing reaches him while another of them is up. Land a line worth ${gap(h)[0]} to ${gap(h)[1]}, its points times its multiplier, before the next two come, and you are over: it's a long way down and costs you ${drop(h)} health, but there are 30 coin there, he can be reached, and those two stay on their side. More is too far. What your parts and blessings add to the landing after that isn't counted.`,
-    more: "It goes by points times multiplier as they stand on the line. Do it before the next two come: they stay away, you find 30 coin, and a landing reaches him.",
+    more: "It goes by points times multiplier as they stand on the line. The next two stay away then, you find 30 coin, and a landing reaches him.",
     name: "Over the gap",
     thing: "gap",
     sign: (h, at) => {
@@ -518,8 +519,8 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     pays: [{ pays: "coin", n: 30 }],
     allFight: true,
     opens: ({ es, now }) => void (now.on = theirs(es).slice(-1)),
-    came: ({ es, now }) => {
-      if (es.enc.waves.every((w) => w.came > 0)) now.state = "gone";
+    came: (at) => {
+      if (at.es.enc.waves.every((w) => w.came > 0)) lost(at);
     },
     out: (at, uid) => across(at, uid),
     stands: (at, uid) => (across(at, uid) ? [{ id: "across", name: "Across the gap", says: "No landing reaches him while another of them is up, or until you are over." }] : []),
