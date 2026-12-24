@@ -710,6 +710,20 @@ describe('a match in the page', () => {
       await waitFor(() => expect(moves()).toEqual(['roar']));
     });
 
+    it('is done by a touch on what it is shown to bring, whatever lets the finger through there', async () => { // "Call a Retainer" was put away by it (2026-12-24)
+      preview = { ok: true, sure: true, board: board({ you: { hand: ['bolt'], units: ['cub', 'imp2'] }, cards: { ...board().cards, cub: { name: 'Cub' }, imp2: { name: 'Retainer' } } }) };
+      await start();
+      touch(screen.getByLabelText('Cub'));
+      const comes = await screen.findByLabelText('Retainer'), field = screen.getByLabelText('Your field');
+      expect(comes.dataset.ghost).toBe('');
+      comes.getBoundingClientRect = () => new DOMRect(200, 200, 80, 100);
+      await later();
+      under(field);
+      point('pointerdown', field, 240, 250, 'touch');
+      point('pointerup', field, 240, 250, 'touch');
+      await waitFor(() => expect(moves()).toEqual(['roar']));
+    });
+
     it('is put back by a touch anywhere else, and another card is taken up by it', async () => {
       await start();
       touch(screen.getByLabelText('Cub'));
