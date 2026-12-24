@@ -984,7 +984,7 @@ export function Fight(props: Props) {
     <div
       data-region="fight"
       {...{ [TIP_STANDS]: `foot ${overIron(l)}` }}
-      {...(m.landed == null ? {} : { "data-lands": "" })}
+      {...(m.landed == null ? {} : { "data-lands": "" })} {...(m.theirs === true ? { "data-theirs": "" } : {})}
       style={{ position: "absolute", inset: 0, userSelect: "none", ...unit(l.u), ...wouldPace(still) }}
       onClick={pressBeside(aim, send)}
     >
