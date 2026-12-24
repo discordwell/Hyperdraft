@@ -9,6 +9,7 @@ export type Name = {
     readonly w: number;
     readonly h: number;
     readonly of: Flat;
+    readonly reads?: readonly Flat[];
     readonly seam?: number;
     readonly foe: boolean;
 };

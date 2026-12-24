@@ -1,10 +1,10 @@
-"""What people ask about the cards of Nine Fires while they play. `tests/wiki/about/test_hearthstone.py` plays it.
+"""What people ask about the cards of Nine Fires while they play. `tests/wiki/about/test_about_hearthstone.py` plays it.
 
 The first half is made for every card of the decks out of its data and what the core does with it; `RULES` and `ADVICE` are written."""
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 from src.cards.hearth.decks import LISTS
 from src.engine.hearthstone_core import CARDS, KEYWORDS, MINION, SPELL, WEAPON, Def, Game, Minion, Side, Stone, words
@@ -21,10 +21,8 @@ PAST = {
     "jaws": "Play your cheapest minion first: it takes the 4 damage, and the Trap is used up. A minion that another card or a hero power summons does not set it off, and a Shield takes the whole hit.",
 }
 """How one gets past each Trap."""
-
-
-def bare(d: Def) -> str:
-    return re.sub(r"\s*(Ember|Glow):.*", "", words(d)).strip()
+GLOW = {"cloud_reader": "Your spells deal 1 more damage.", "field_marshal": "Your Retainers arrive with Rush.", "forest_kirin": "Your cards that cost 7 or more cost 2 less."}
+"""The Glows whose words lean on what stands before them."""
 
 
 def fire(d: Def) -> tuple[str, str]:
@@ -63,7 +61,7 @@ def killers(d: Def) -> list[str]:
 def _use(d: Def) -> Row:
     """What it does and when: its words, and the rule of its kind that they do not say."""
     name, text = d.name, words(d)
-    also = [f"what does {name} do", f"how do i use {name}", f"how does {name} work", f"why cant i play {name}", f"what is {name} for"]
+    also = [f"what does {name} do", f"how do i use {name}", f"how does {name} work", f"why cant i play {name}", f"what is {name} for", f"is {name} good", f"when is {name} good"]
     if d.is_trap:
         return (name, f"How do I use {name}, and when does it go off?", f"{text} You do not play it, you burn it: it lies face down in your hearth, gives 1 mana like any stone, and springs by itself in their turn, once.", *also,
                 f"when does {name} go off", f"why did my {name} not go off", f"how do i set {name}", f"how do i play {name}", f"can i use {name} again")
@@ -78,19 +76,20 @@ def _use(d: Def) -> Row:
     if d.kind == WEAPON:
         return (name, f"What does {name} do?", f"{text} Your hero can attack with it once a turn, at once and {d.hp} times in all. A minion it attacks hits back at your hero.", *also)
     when = "You can play it before or after your attacks."
-    return (name, f"What does {name} do?" if advised else f"What does {name} do, and when can I play it?", " ".join(filter(None, (text, AIMS.get(d.target), when))), *also, f"what can i use {name} on", f"why has {name} nothing to use it on")
+    return (name, f"What does {name} do?" if advised else f"What does {name} do, and when can I play it?", " ".join(filter(None, (text, AIMS.get(d.target), when))), *also, f"what can i use {name} on", f"why has {name} nothing to use it on", f"can i use {name} on my own minion",
+            f"can i use {name} on the hero")
 
 
 def _burn(d: Def) -> Row:
     """What it does in the hearth."""
     name, (kind, said) = d.name, fire(d)
-    first = {"Ember": f"Its Ember, at once and each time you burn it: {said}", "Glow": f"Its Glow, for as long as it lies there: {said.replace('The same.', bare(d))}", "": "Nothing but the mana."}[kind]
+    first = {"Ember": f"Its Ember, at once and each time you burn it: {said}", "Glow": f"Its Glow, for as long as it lies there: {GLOW.get(d.key, said)}", "": "Nothing but the mana."}[kind]
     rest = "What it does on the table it does not do there." if kind == "Glow" and d.key not in ("cloud_reader",) else ""
     turns = 3
     later = max(0, d.cost - turns * d.mellow)
     price = f"It gives 1 mana now and in every turn. Taken back after three turns it costs {later}, not {d.cost}." if later else "It gives 1 mana now and in every turn. Taken back after three turns it costs nothing."
     advised = any(where == name and re.search("[Ss]hould I burn|on the table or in|[Bb]urn .* or keep", " ".join(row)) for where, *row in (*RULES, *ADVICE))
-    also = [f"burn {name}", f"{name} in the fire", f"{name} in the hearth", f"what does {name} do in the fire", f"what does {name} do as a stone"]
+    also = [f"burn {name}", f"{name} in the fire", f"{name} in the hearth", f"what does {name} do in the fire"]
     also += [] if advised else [f"should i burn {name}", f"burn {name} or keep it", f"burn {name} or play it", f"{name} in the fire or on the table"]
     return (name, f"What happens when I burn {name}?", " ".join(filter(None, (first, rest, price))), *also)
 
@@ -98,7 +97,7 @@ def _burn(d: Def) -> Row:
 def _beats(d: Def) -> Row:
     """What gets rid of a minion."""
     name, health = d.name, d.hp or "as much Health as they have stones"
-    said = [f"It dies of {health} damage, and damage stays on it from turn to turn." if d.hp else "It dies of as much damage as they had stones when it came, and damage stays on it."]
+    said = [f"It dies of {health} damage{', and damage stays on it from turn to turn' if d.hp > 1 else ''}." if d.hp else "It dies of as much damage as they had stones when it came, and damage stays on it."]
     kw = {w for w, bit in KEYWORDS.items() if d.kw & bit}
     if "Shield" in kw:
         said.append("Its Shield takes the first hit, so begin with a small one.")
@@ -111,7 +110,9 @@ def _beats(d: Def) -> Row:
     if "Charge" in kw or "Rush" in kw:
         said.append("It can attack in the turn it comes, so a Taunt must stand there before it does.")
     by = killers(d)
-    said.append(f"One card is enough: {of(by, most=6)}." if by else "No card kills it alone.")
+    said.append(f"One card gets rid of it: {of(by, most=5)}.")
+    if (d.hp or 9) > 4 and "Shield" not in kw:
+        said.append("[Lay Down Arms] or [Frog Song] makes it small, and [Finishing Cut] destroys it once it is hurt.")
     if d.dies is not None or "When this dies" in words(d):
         said.append({"ashborn_falconer": "When it dies it is a stone in their hearth, except as a Frog.", "moon_queen": "When she dies she is a stone in their hearth, except as a Frog."}.get(d.key, "What it does when it dies happens each time, unless [Frog Song] has made it a Frog."))
     return (name, f"What beats {name}?", " ".join(said), f"how do i kill {name}", f"how do i beat {name}", f"how do i stop {name}", f"what do i do against {name}", f"how do i get rid of {name}", f"best thing to do against {name}",
@@ -123,9 +124,98 @@ def _past(d: Def) -> Row:
             f"how do i play around {d.name}")
 
 
+def dealt(d: Def) -> int:
+    """How much this card deals to each of several minions at once, by the core itself; 0 when it does not."""
+    g = Game()
+    g.sides = [Side("Mage"), Side("Warrior")]
+    for s in g.sides:
+        s.hero_id, s.mana = g.new_id(), 10
+    g.phase, g.active, g.turn = "main", 0, 9
+    g.sides[1].board = [Minion(g.new_id(), CARDS["old_river"]) for _ in range(3)]
+    card = g.make(d.key)
+    g.sides[0].hand = [card]
+    if g.play_refusal(0, card) or d.key == "last_one_standing":
+        return 0
+    g.do(g.plays(0, card)[0])
+    return min((m.top - m.hp for m in g.sides[1].board if m.hp > 0), default=0)
+
+
+def _hold(d: Def) -> Iterator[Row]:
+    """What to do against a card that hits all minions at once."""
+    if n := dealt(d):
+        said = f"It deals {n} to each of your minions, so those with {n + 1} Health or more live. Keep one or two minions in your hand when you are ahead, and put the others out again afterwards." if n > 1 else "It deals 1 to each of your minions, so only the ones with 1 Health die."
+        yield (d.name, f"How do I play against {d.name}?", said, f"how do i play around {d.name}", f"how do i stop {d.name}", f"what do i do against {d.name}", f"how do i beat {d.name}", f"{d.name} killed all my minions", f"{d.name} cleared my side",
+               f"how do i protect my minions from {d.name}")
+
+
+def _power(d: Def) -> Row:
+    """A hero power: what it does and costs, and what it is good for."""
+    cost = "It costs no mana" if not d.cost else f"It costs {d.cost} mana"
+    whose = f"the {d.cls}'s hero power"
+    return (d.name, f"What does {whose} do, and when do I use it?", f"{words(d)} {cost}, once a turn. {USE[d.cls]}", f"what does {d.name} do", f"when do i use {whose}", f"how do i use {whose}", f"{d.cls} hero power", f"{d.cls} power", f"is {whose} good", f"when do i use {d.name}",
+            *(("which spirit should i take", "which spirit is best", "what do the four spirits do") if d.cls == "Shaman" else ()))
+
+
+USE = {
+    "Mage": "Finish a small minion with it, or break a Shield.",
+    "Warrior": "Use it after you melted a stone: the burned card takes its place, without an Ember that needs a target.",
+    "Hunter": "Use it in every turn in which 2 mana are left over: no Taunt stops it.",
+    "Paladin": "Use it every turn. Glows in your hearth make it cheaper and the Retainers better.",
+    "Priest": "Heal a hurt minion before your hero when [Bell Ringer] is there, and nobody who is not hurt.",
+    "Rogue": "Take a card back, play it or burn it again for its Ember, and you have lost no stone.",
+    "Shaman": "Take the Stone Spirit to hide behind, the Storm Spirit before a spell that deals damage, the Rain Spirit when several of yours are hurt, and the Flame Spirit to attack.",
+    "Warlock": "Use it when 2 mana are left over and you have more than about 12 life.",
+    "Druid": "Use it whenever you have nothing better for 3 mana: each time is one more stone. It only burns, and an Ember that needs a target does nothing.",
+}
+"""What each hero power is good for, out of the guides (`src/table/guides/hearthstone/`)."""
+
+
+HEROES = {
+    "Mage": (("Star Charts", "Rising Tide", "Moonlit Warden"), ("Mirror Twin",), ("Moonlit Warden", "Lantern Goblin", "Temple Guardian"),
+             "Have [Sky Dancer] or [Mirror Twin] on the table before you burn, and [Cloud Reader] in the hearth. Clear their side with [Rising Tide]. You need time: late in the match [Falling Star] and [The Moon Queen] finish it."),
+    "Warrior": (("Red Sky Dragon", "Ashborn Falconer"), (), ("Red Sky Dragon", "The Old River"),
+                "Burn the dearest cards first, for you melt them later: [Smelt] and [Molten Steel] count what is printed on them. Hold the table with [Ring of the Hammer] and [Finishing Cut]. End it before your tenth turn, with [Molten Steel] or [Shield Rush]."),
+    "Hunter": (("Beetle Keeper",), ("Aimed Shot", "Beast Friend"), ("Snare", "Powder Keg", "Ambush", "Jaws"),
+               "Burn a Trap early and put a minion beside it. Make your Beasts larger with [Old Fox] and [Beast Friend], and attack the hero whenever a fight is not clearly good for you. Your hero power and the minions with Charge do the rest."),
+    "Paladin": (("Lord of the Castle",), ("Lay Down Arms", "Muster"), ("Lord of the Castle", "Candle Priestess"),
+                "Burn your Glows first. Then call Retainers every turn, and make them larger with [Drill Captain]. Keep a [Muster] in the hand for the day they clear your side. The long matches are yours."),
+    "Priest": (("Last Rites",), ("Mercy Turned",), ("The Whisper", "Morning Star"),
+               "Stay alive first: the longer the match, the better for you. What they burn is yours to use, with [Ash Reader], [Steal the Fire] and [Speaker for the Ashes]. [The Whisper] takes the one you cannot beat."),
+    "Rogue": (("Night Smuggler", "Silent Visitor"), ("Red Cut",), ("Out of the Dark", "Smoke Bomb"),
+              "Change a card with your hero power every turn, and play a cheap card before [Red Cut], [Twin Knives] and [Silent Visitor]. Attack the hero whenever a fight is not clearly good for you: the short matches are yours."),
+    "Shaman": (("Eye of the Storm",), ("Stone Elder", "Five Stars"), ("Mirror Maiden", "Eye of the Storm"),
+               "Do more each turn than they can, and pay for it in the next one. With [Eye of the Storm] on the table you do not pay at all. [Five Stars] and [Tide Dragon] end it. Win early: time is against you."),
+    "Warlock": (("Feed the Fire", "Pyre Tender"), (), ("Pit Lord",),
+                "Burn several cards a turn and win within about seven turns. [Lord Under the Fire] calls your large minions out of the hearth, and [The Last Fire] ends the match. Look at your own life before each card that hurts you."),
+    "Druid": (("Sapling Rite",), ("Shape Walker",), ("Awaken", "The Old River", "The Green Star"),
+              "Have more stones than they, with [Sapling Rite] and your hero power. Burn the largest minions first, for they get cheap there. Hold the table with [Wild Swing] and [The Woods Walk], and then play a very large one each turn."),
+}
+"""Of each hero, out of its guide: what to keep at the start, what to put back, what to burn first, and how it wins."""
+
+
+def _hero(cls: str) -> Iterator[Row]:
+    keep, back, burn, plan = HEROES[cls]
+    said = f"Keep {of(keep, last='and')}." + (f" Put {of(back, last='and')} back." if back else "") + f" Burn {of(burn)} first."
+    yield ("#start", f"As the {cls}: what do I keep at the start, and what do I burn first?", said, f"{cls} what do i keep at the start", f"{cls} mulligan", f"{cls} starting hand", f"what do i burn first as the {cls}", f"{cls} which cards do i put back", f"{cls} first turn",
+           *(f"should i keep {name} at the start" for name in keep + back))
+    yield ("#winning", f"How do I win with the {cls}?", plan, f"how do i play the {cls}", f"how do i play {cls}", f"how does the {cls} win", f"{cls} plan", f"tips for the {cls}", f"i always lose with the {cls}", f"is the {cls} good")
+
+
+def on(name: str, those: list[str]) -> list[str]:
+    """One card's ways to be asked about together with each of these."""
+    return [w for other in those for w in (f"{name} on {other}", f"{name} and {other}")]
+
+
+def of_deck(cls: str, test: Callable[[Def], object]) -> list[str]:
+    return [CARDS[key].name for key in LISTS[cls] if test(CARDS[key])]
+
+
+EMBERS = of_deck("Mage", lambda d: d.ember is not None)
 GLOWS = [d.name for d in SERVED if fire(d)[0] == "Glow" and d.cls == "Paladin"]
 HIT_ALL = ["Rising Tide", "Break of Day", "Black Storm", "Wild Swing", "Everything Burns", "Red Sky Dragon"]
 DEAR = [d.name for d in SERVED if d.cost >= 7 and "Druid" in {c for c, deck in LISTS.items() if d.key in deck}]
+
+DEAR_STEEL = of_deck("Warrior", lambda d: d.cost >= 5)
 
 RULES: tuple[Row, ...] = (
     # ---- the hearth
@@ -135,6 +225,8 @@ RULES: tuple[Row, ...] = (
      "burn a second card", "how do i burn more cards", "more than one burn a turn"),
     ("#hearth", "Can I burn a card and take one back in the same turn?", "Only with [Hearth Keeper] on your side, in any order. The Rogue's hero power does it too: it takes a stone back for 1 mana, and you may burn one more card.", "can i still burn when i already took one out",
      "burn and take back in one turn", "take one out and put one in", "swap a card in the hearth", "burn after taking back"),
+    ("#hearth", "How many cards can I take back in one turn?", "One, in place of your burn. With [Hearth Keeper] you may take one back and burn one. The Rogue takes more: one with the hero power, two with [Quick Hands] and two with [The Grandmaster].", "take back two cards in one turn", "can the rogue take back two cards",
+     "take several cards back", "can i take back more than one"),
     ("#hearth", "Does a card stay cheap when I burn it again?", "Yes. It keeps every mana it has become cheaper, and goes on from there. Only a minion that died or was sent back from the table has its full price again.", "does it stay cheap if i throw it in the fire again", "does it stay cheap",
      "is it still cheap in my hand", "does a card lose its lower cost", "burn it a second time does it cost full again", "why does it cost the full price again"),
     ("#hearth", "The first turn: everything is too expensive. What can I do?", "Burn a card first, the most expensive one. It gives 1 mana at once, so you have 2, and whoever goes second has 3 in that turn. Then play something small.", "first turn everything is too expensive", "i cant play anything on turn one",
@@ -159,6 +251,9 @@ RULES: tuple[Row, ...] = (
      "why did he heal when i attacked", "lifesteal when i attack it", "they got life from my attack"),
     ("#fighting", "How do I get past a large minion with Taunt?", f"Spells, hero powers and Embers hit whatever you like, Taunt or not. To be rid of it, destroy it, send it back with [Smoke Bomb], or make it 1/1 with [Lay Down Arms]. It cannot stop you after [The Whisper]. A Frog from [Frog Song] has Taunt too, but 1 Health.",
      "best thing to do against a 7/9 taunt", "big taunt in the way", "how do i get past taunt", "how do i beat a big taunt", "their taunt is too big", "7/9 taunt"),
+    ("#fighting", "How do I get rid of their Armor?", "Hit them: every damage takes Armor off first and life only after it. Nothing else takes it away. It stays from turn to turn, and there is no limit to it.", "how do i get rid of armor", "why does he have so much armor", "why does he have ten armor", "how did they get so much armor",
+     "my attack did not take any life", "what does armor do", "does armor go away"),
+    ("#fighting", "Does Lifesteal count for my spells?", "No, only for what the minion with that sign deals itself, when it attacks and when it is attacked. [Drink the Heart] heals because it says so.", "lifesteal and spells", "whom does lifesteal heal", "does lifesteal heal the minion"),
     # ---- the hunter's
     ("Jaws", "Does Jaws hit a minion that another card brings?", "No, only one that is played from the hand. Retainers, Spirits, copies and minions that step out of the hearth are safe. The minion does first what it does when played, and then takes the 4 damage.", "jaws and summoned minions", "does jaws work on tokens",
      "why did jaws not go off", "jaws retainer"),
@@ -180,15 +275,15 @@ RULES: tuple[Row, ...] = (
     ("Cloud Reader", "Cloud Reader: on the table or in the hearth?", "It does the same in both places. In the hearth nothing can kill it, and it gives mana. The table and the hearth add up, and so do two of them.", "cloud reader on the table or in the fire", "should i burn cloud reader", "two cloud readers", "burn or play cloud reader"),
     ("Mirror Twin", "What does Mirror Twin do with Star Charts and Echo?", "[Star Charts] with him does the Ember three times, [Echo] twice. Two Mirror Twins make each Ember happen three times.", "mirror twin and star charts", "mirror twin and echo", "star charts and mirror twin together", "two mirror twins"),
     ("Mirror Twin", "Should I burn before or after I play Mirror Twin?", "After: he must stand on the table when you burn. In the hearth he does nothing but give mana.", "mirror twin before or after burning", "does mirror twin work in the fire", "mirror twin first"),
-    ("Echo", "What can I use Echo on?", "On any stone of yours that has an Ember. It happens again and you choose anew where it goes. The stone stays where it is.", "echo what does it repeat", "echo which cards", "echo moon spark", "echo on falling star", "does echo use up the stone"),
+    ("Echo", "What can I use Echo on?", "On any stone of yours that has an Ember. It happens again and you choose anew where it goes. The stone stays where it is.", "echo what does it repeat", "echo which cards", "echo moon spark", "echo on falling star", "does echo use up the stone", *on("echo", EMBERS)),
     ("Sky Dancer", "Does Sky Dancer count each card I burn?", "Yes, 3 damage for each: your own burn of the turn, [Star Charts], and a second one with [Hearth Keeper]. Play her before you burn. In the hearth she does nothing but give mana.", "sky dancer before or after burning", "sky dancer and star charts",
      "when should i play sky dancer", "sky dancer how much damage"),
-    ("Scroll Keeper", "What does Scroll Keeper copy?", "A spell that lies in your hearth. The stone stays. The copy costs 3 less than is printed on it, however long the stone has lain there.", "scroll keeper and falling star", "scroll keeper no spell", "scroll keeper cost of the copy", "does scroll keeper take the stone"),
+    ("Scroll Keeper", "What does Scroll Keeper copy?", "A spell that lies in your hearth. The stone stays. The copy costs 3 less than is printed on it, however long the stone has lain there.", "scroll keeper and falling star", "scroll keeper no spell", "scroll keeper cost of the copy", "does scroll keeper take the stone", *on("scroll keeper", of_deck("Mage", lambda d: d.kind == SPELL))),
     ("The Moon Queen", "What does The Moon Queen repeat?", "Every Ember that lies in your hearth, each at an enemy by chance, and with [Mirror Twin] each twice. She costs 1 less for each of them. When she dies she is a stone of yours, and you can take her back and play her again.", "moon queen embers", "moon queen and mirror twin",
-     "why does moon queen cost less", "what happens when moon queen dies"),
+     "why does moon queen cost less", "what happens when moon queen dies", *on("the moon queen", EMBERS)),
     ("Moonlit Warden", "What does Moonlit Warden freeze?", "Whatever he hurts, a hero too, whether he attacks or is attacked. A frozen minion misses its next turn. In the hearth he makes your Embers freeze the minions they hurt, but not the hero.", "moonlit warden when he is attacked", "moonlit warden and embers",
      "does moonlit warden freeze the hero", "moonlit warden rising tide"),
-    ("Star Charts", "Does Star Charts use up my burn of the turn?", "No. You can burn another card besides. If the card you choose has no Ember, it is only a stone. It cannot be played without another card in the hand.", "star charts and burning", "star charts burn count", "star charts which card"),
+    ("Star Charts", "Does Star Charts use up my burn of the turn?", "No. You can burn another card besides. If the card you choose has no Ember, it is only a stone. It cannot be played without another card in the hand.", "star charts and burning", "star charts burn count", "star charts which card", *on("star charts", EMBERS)),
     # ---- the paladin's
     ("Drill Captain", "Muster or Drill Captain first?", "[Muster] first: his +1/+1 is only for Retainers that stand there when he is played. In the hearth it is the other way round: burn him first, and each new Retainer comes with 1 more Health.", "3 soldiers first or the captain first", "drill captain before or after muster",
      "when should i play drill captain", "captain and soldiers which first", "drill captain and retainers"),
@@ -245,19 +340,19 @@ RULES: tuple[Row, ...] = (
      "tide walker does not grow", "tide walker and stone elder"),
     ("Eye of the Storm", "Eye of the Storm: on the table or in the hearth?", "On the table nothing of yours is dimmed, and what was dimmed shines again when you play her. In the hearth each card dims one stone fewer, so [Thunderbolt] and the hero power cost you nothing there.", "eye of the storm burn or play",
      "should i burn eye of the storm", "eye of the storm in the fire", "eye of the storm and call a spirit"),
-    ("Frog Song", "What happens to what a minion does when it dies, if Frog Song makes it a Frog?", "It is gone: a Frog simply dies. [Ashborn Falconer] and [The Moon Queen] do not become stones then, and the card does not go to the graveyard.", "falcon guy into a frog does he still go in their fire", "frog and ashborn falconer",
+    ("Frog Song", "What if Frog Song hits a minion that does something when it dies?", "That is gone: a Frog simply dies. [Ashborn Falconer] and [The Moon Queen] do not become stones then, and the card does not go to the graveyard.", "falcon guy into a frog does he still go in their fire", "frog and ashborn falconer",
      "frog song and when this dies", "frog song on moon queen", "turn it into a frog does it still"),
     ("Frog Song", "Can a Frog turn back?", "No. If it goes back to a hand it is gone. It has 0 Attack, 1 Health and Taunt, so it stands in your way until you kill it.", "does the frog turn back", "how long is it a frog", "frog taunt"),
     ("Storm Spirit", "What does Storm Spirit make stronger?", "Every spell of yours that deals damage, by 1 for each target: [Black Storm] deals 4 to each. [Thunderbolt] also when you burn it. Two of them make it 2 more.", "storm spirit and black storm", "storm spirit and thunderbolt", "two storm spirits", "what does storm spirit do"),
     ("Wind Singer", "Can the spirits attack with Wind Singer?", "Yes. She gives the 0/2 spirits 1 Attack, so from the turn after they came they can attack, and they hit back too.", "wind singer and spirits", "why cant my stone spirit attack", "stone spirit attack", "wind singer and four winds"),
     # ---- the warlock's
-    ("Feed the Fire", "Which cost counts for Feed the Fire?", "The printed one, even if the card has become cheaper. The minion and your own hero both take it. The card becomes a stone, and its Ember happens too.", "feed the fire cost", "feed the fire how much damage", "feed the fire and embers", "feed the fire my own hero"),
+    ("Feed the Fire", "Which cost counts for Feed the Fire?", "The printed one, even if the card has become cheaper. The minion and your own hero both take it. The card becomes a stone, and its Ember happens too.", "feed the fire cost", "feed the fire how much damage", "feed the fire and embers", "feed the fire my own hero", *on("feed the fire", of_deck("Warlock", lambda d: d.key != "feed_the_fire"))),
     ("Everything Burns", "Who wins when Everything Burns kills both heroes?", "Nobody: both fall at the same moment, and the match is a draw. It does 3 damage to both, so it wins only if you have more than 3 life.", "everything burns when both have 2 life who wins", "everything burns both dead", "both heroes die at once", "everything burns draw"),
     ("Everything Burns", "Does Everything Burns set off their Traps?", "No, it melts every stone of theirs that lies face down, before the damage. So play it before you attack.", "everything burns and traps", "everything burns before or after attacking", "when should i play everything burns"),
     ("Ash Fiend", "Which burns count for Ash Fiend?", "Every card of yours that goes into the hearth while he stands there: your own burn, [Feed the Fire], [Midnight Rite], [Burning Mare] and [Pyre Tender]. Theirs do not count. He keeps it.", "ash fiend before or after burning", "ash fiend and feed the fire",
      "when should i play ash fiend", "ash fiend and pyre tender"),
     ("Lord Under the Fire", "Do the minions Lord Under the Fire calls do what they do when played?", "No. [Red Sky Dragon] burns nobody then, and [Pit Lord] costs you no life. They can attack from your next turn on. Their stones are gone, so you have less mana.", "lord under the fire and red sky dragon", "lord under the fire when played",
-     "can they attack at once lord under the fire", "lord under the fire and pit lord", "who should i call with lord under the fire"),
+     "can they attack at once lord under the fire", "lord under the fire and pit lord", "who should i call with lord under the fire", *on("lord under the fire", of_deck("Warlock", lambda d: d.kind == MINION and d.key != "demon_gate"))),
     ("The Last Fire", "How much damage does The Last Fire do?", "2 for each stone in your hearth, 18 at the most, and Armor takes its part first. Taunt does not stop it. Afterwards your hearth is empty, so play it to win.", "last fire damage", "last fire and armor", "when should i play the last fire", "how do i finish with the last fire"),
     ("Pyre Tender", "Does the card Pyre Tender burns do its Ember?", "Only if you need not choose a target: [Lantern Goblin] draws a card, [Coal Thrower] does nothing. The same goes for the Druid's and the Warrior's hero powers and [Sapling Rite].", "pyre tender ember", "ember of the top card", "sapling rite ember", "bark and claw ember",
      "plate up ember", "top card burned no ember"),
@@ -266,7 +361,7 @@ RULES: tuple[Row, ...] = (
     ("Shield Rush", "How can the Warrior deal so much damage at once?", "[Iron Wall] gives 3 Armor for each minion you have, and [Shield Rush] turns all Armor into damage, for 3 mana together. With much Armor over there, keep fewer minions out and your life above it.", "warrior did 21 damage out of nowhere", "iron wall and shield rush",
      "shield rush how much damage", "where did all that damage come from", "how do i stop shield rush", "how do i see shield rush coming"),
     ("Molten Steel", "Which cost counts when I melt a stone?", "The printed one, for [Smelt], [Molten Steel] and [Anvil Brute]. An old cheap stone counts as much as a new one, so melt the dearest you will not need.", "molten steel cost", "smelt cheap stone", "how much damage does molten steel do", "which stone should i melt",
-     "smelt and the old river", "molten steel and the old river"),
+     *on("smelt", DEAR_STEEL), *on("molten steel", DEAR_STEEL), *on("anvil brute", DEAR_STEEL)),
     ("Master of the Forge", "What does Master of the Forge do with a melted stone?", "Its card goes to your hand, as cheap as it had become, instead of the graveyard. So [Smelt] on [The Old River] gives you 10 Armor and the card. Stones that the enemy melts come to you too.", "master of the forge and smelt", "master of the forge and molten steel",
      "master of the forge and stone breaker", "does the melted card come back"),
     ("Forge Maiden", "How many cards can I burn with Forge Maiden?", "One more for each stone you melt while she stands there, in that turn. So the stone is replaced at once.", "forge maiden and smelt", "forge maiden second burn", "when should i play forge maiden", "two forge maidens"),
@@ -277,9 +372,9 @@ RULES: tuple[Row, ...] = (
     ("Ember Blade", "Which stones does Ember Blade count?", "All that you have melted in this match before you play it, by any card. Stones you melt later don't make it stronger.", "ember blade melted stones", "ember blade how much attack", "when should i play ember blade"),
     # ---- the druid's
     ("Forest Kirin", "Which cards does Forest Kirin make cheaper?", f"Those with a printed cost of 7 or more: {of(DEAR, most=6, last='and')}. On the table 4 less, in the hearth 2 less, and both add up. It is not off for good: when he goes, the price rises again.", "forest kirin and the old river", "forest kirin ember mountain",
-     "two forest kirins", "forest kirin does it stay cheap"),
+     "two forest kirins", "forest kirin does it stay cheap", *on("forest kirin", DEAR)),
     ("Forest Kirin", "Forest Kirin: on the table or in the hearth?", "In the hearth it is 2 less every turn, and nothing can kill him. On the table it is 4 less, for as long as he lives, so play him in the turn before a very large minion or in the same one.", "should i burn forest kirin", "forest kirin burn or play", "forest kirin in the fire"),
-    ("Awaken", "What does Awaken not do?", "The minion does not do what it does when played, and one that asks you to choose, such as [Shape Walker], comes plain. It can attack minions at once. Its stone is gone.", "awaken and the green star", "awaken shape walker", "awaken when played", "whom should i awaken", "awaken red sky dragon"),
+    ("Awaken", "What does Awaken not do?", "The minion does not do what it does when played, and one that asks you to choose, such as [Shape Walker], comes plain. It can attack minions at once. Its stone is gone.", "awaken and the green star", "awaken shape walker", "awaken when played", "whom should i awaken", *on("awaken", of_deck("Druid", lambda d: d.kind == MINION))),
     ("Petal Beast", "Does Petal Beast shrink when I take a stone back?", "No. It is counted once, when it comes. Later stones make it neither larger nor smaller.", "petal beast grows", "petal beast stones later", "how big is petal beast"),
     ("Spring Rain", "Do the cards stay 2 cheaper after Spring Rain?", "Yes, for good: every card that lies in your hearth when you play it, also when you take it back or burn it again. So the more stones, the better.", "spring rain how long", "spring rain does it last", "when should i play spring rain"),
     # ---- everybody's
@@ -293,12 +388,16 @@ RULES: tuple[Row, ...] = (
     ("Smoke Drinker", "Whose burns does Smoke Drinker count?", "Yours and theirs, Traps too, and he keeps the Attack for good. Play him before you burn. He gets no Health, so any hit of 3 kills him.", "smoke drinker both players", "smoke drinker before or after burning", "when should i play smoke drinker", "smoke drinker their burns"),
     ("Silver Lancer", "Is Silver Lancer hurt when she attacks at once?", "Not the first time: her Shield takes the blow back. So she kills a minion with 3 Health in the turn she comes, and still stands there.", "silver lancer shield", "silver lancer attack at once", "when should i play silver lancer"),
     ("Red Sky Dragon", "Does Red Sky Dragon hurt my own minions?", "Yes, every other minion on both sides, but no hero. That happens only when you play it from the hand.", "red sky dragon own minions", "red sky dragon friendly fire", "does red sky dragon hit the hero"),
-    ("Spirit Steed", "When should I burn Spirit Steed?", "In the turn in which you attack with several minions, before you attack: each of them has +1 Attack until the turn ends. Minions that come later get nothing.", "spirit steed ember", "spirit steed before or after attacking", "should i burn spirit steed", "spirit steed burn or play"),
+    ("Spirit Steed", "When should I burn Spirit Steed?", "In the turn in which you attack with several minions, before you attack: each of them has +1 Attack until the turn ends. Minions that come later get nothing.", "spirit steed now or later", "spirit steed ember", "spirit steed before or after attacking", "should i burn spirit steed", "spirit steed burn or play"),
     ("Ember Mountain", "Why does Ember Mountain cost 1 more when I take it back?", "It costs 1 less for each stone you have, and it was one of them itself. The number on its stone already counts that.", "ember mountain price", "ember mountain got dearer", "ember mountain cost", "how do i make ember mountain cheaper"),
     ("Ash Gleaner", "Do I have to burn a card with Ash Gleaner?", "Only if you take one back. You may burn the same card again for its Ember. Neither counts as your burn of the turn.", "ash gleaner must i burn", "ash gleaner same card", "ash gleaner and my burn", "how do i use ash gleaner"),
 )
 
 ADVICE: tuple[Row, ...] = (
+    ("#fighting", "Does the computer attack my hero or my minions?", "Both. Where it may choose, more than half of its attacks go at your hero, and nearly all of them once you have 12 life or less. So have a minion with Taunt by then.", "does the computer go for my face or my minions", "does the computer attack my hero", "how does the computer play",
+     "will the computer attack me or my minions", "what does the computer attack first"),
+    ("#start", "Which cards do I keep at the start, and which do I put back?", "Keep what costs 3 or less and one very expensive card to burn first. Put back cards that wait for something: a minion of yours, a card played before them, or many stones.", "which cards do i throw back",
+     "what do i keep at the start", "mulligan", "which cards should i keep", "should i put it back at the start"),
     ("#hearth", "Should I take a card back now, or wait until it is cheaper?", "Take it back in the turn in which you can also play it. Waiting makes it 1 cheaper a turn. In your hand it gives no mana and gets no cheaper.", "take it back now or wait", "wait till its cheaper", "when is a card cheap enough", "take back now or later"),
     ("#fighting", "They have more minions than I can fight. What now?", f"Hit them all at once: {of(HIT_ALL, most=6)} is best when three or more stand there. Keep a minion with Taunt before your hero until you have it. If your life is low, kill what hits hardest first.", "they have too many minions", "i am losing the table",
      "how do i come back", "i am behind what do i do", "too many small minions"),
@@ -347,7 +446,11 @@ def about() -> Iterator[Row]:
             yield _past(d)
         else:
             yield _burn(d)
+            yield from _hold(d)
         if d.kind == MINION:
             yield _beats(d)
+    for cls in LISTS:
+        yield _power(CARDS[cls])
+        yield from _hero(cls)
     yield from RULES
     yield from ADVICE

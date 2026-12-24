@@ -32,7 +32,11 @@ export interface Card {
   since?: number;
   down?: boolean;
   printed?: [number, number];
+  /** Yours, face-down: the attack it has once it is turned up. */
+  turned_up?: number;
   held_by?: string[];
+  /** The cards on the field that change its attack for as long as they lie there. */
+  raised_by?: string[];
   frozen?: boolean;
   charge?: number;
   used?: boolean;
