@@ -17,6 +17,7 @@ const DRAW = {
 /** Who holds the end of an act, by his id, for an act may have several (the owner, 2026-12-23); one who is not here is a great ship with nothing more: a carrier with its hangar open down the middle, one who sends everything at once, and one as large as she is. */
 const LAST = { carrier: '<path class="open" d="M40 30H92V34H40Z"/>', salvo: '<path class="open" d="M40 23h6v5h-6zM54 23h6v5h-6zM68 23h6v5h-6zM82 23h6v5h-6z"/>', other: '<path class="lit" d="M2 32L22 14L30 20ZM2 32L22 50L30 46Z"/>' }
 LAST.otherLost = LAST.other // the same ship
+LAST.onecable = '<path class="open" d="M58 32a8 8 0 1 0 16 0a8 8 0 1 0-16 0zM74 30H104V34H74z"/>' // the drum, and the cable that runs off it
 LAST.coldstart = '<path class="open" d="M36 24h10v4H36zM36 36h10v4H36zM60 24h10v4H60zM60 36h10v4H60zM84 24h10v4H84zM84 36h10v4H84z"/>' // six bays, all of them shut
 DRAW.end = ({ id }) => great(116, LAST[id])
 /** q: a stop of the map, with `pic` for the part it carries or what lies in it. */

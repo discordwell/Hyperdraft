@@ -84,6 +84,8 @@ export const pace = (s) => (s.still === 1 || gripped(s) ? 0 : bound(s, s.dash ||
 /** What the rule of an end leaves of so many spaces (ends/index.mjs, `bound`), and whether it lets this great ship swing that way. */
 export const bound = (s, go) => Math.min(go, s.bound?.go ?? go)
 export const swings = (s, by) => s.bound?.by?.includes(by) ?? true
+/** The swing that the rule of an end makes a great ship do which orders none (ends/index.mjs, `drags`). */
+export const dragged = (s, his, n) => (s.captain?.end && s.him && rule(s).drags?.(s, his, n)) || 0
 /** What still holds this great ship in that turn, and the spaces it goes by itself in the n turns after `turn`. */
 export const lasting = (s, turn) => (turn >= s.bound?.until ? null : s.bound ?? null)
 export const onwards = (s, turn, n) => { const free = s.bound?.until ? Math.min(n, Math.max(0, turn + n + 1 - s.bound.until)) : 0; return free * s.speed + (n - free) * bound(s, s.speed) }
@@ -112,7 +114,7 @@ export function quick(s, by) {
 }
 /** Her black: where she lies after this turn, and every cell she sweeps on the way. Worked out once for every place and kept. */
 const kept = new Map()
-export function course(s, by = s.helm?.in === 1 && !gripped(s) ? s.helm.by : 0, go = pace(s)) {
+export function course(s, by = gripped(s) ? 0 : s.helm?.in === 1 ? s.helm.by : dragged(s, !!s.chair, 1), go = pace(s)) {
   if (s.mass) [by, go] = barred(s.mass, s, by, go)
   const k = ((s.y * W + s.x) * 16 + s.face * 4 + by + 1) * 8 + go
   if (!kept.has(k)) {

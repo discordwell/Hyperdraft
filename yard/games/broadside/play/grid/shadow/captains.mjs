@@ -100,6 +100,12 @@ export const CAPTAINS = [[
     does: 'He sends all of it in one turn from one side, and two Launchers send from the other. Wait, and he comes for you.',
     asks: 'He sends from one side, all of it in one turn, and two Launchers send from the other. Do not stay between them: your bow can look at one side only. Do not wait either: after a few turns he comes for you.',
     deck: [...n(3, 'torpedo2', 'slow2'), ...n(2, 'rerun', 'bombers2', 'corvette2'), ...n(1, 'spread2', 'guard2', 'destroyer', 'grapple2')] },
+  { id: 'onecable', name: 'One Cable', hull: 15, parts: ['gundeck', 'bowTugs'], temper: like('wall', { near: 7, pull: 3, guns: 4, stern: 24, bow: 2, care: 10, wish: { closed: 10, along: 8 } }), far: 3, at: [14, -8, 2], rubble: [...rock(6, 6), ...rock(18, 2)], stays: 1, last: LAST,
+    end: 'onecable',
+    ...comes(8, like('wall', { near: 5, pull: 4, care: 7, bite: 12, guns: 4, stern: 24, ram: 20, wish: { closed: 10, along: 12 } })),
+    does: 'From turn two, both ships hang on one cable. Whoever turns drags the other around, and the cable cuts every small ship between you.',
+    asks: 'From turn two, both ships hang on one cable. Whoever turns drags the other around, and the cable cuts every small ship between you.',
+    deck: [...n(3, 'gun2'), ...n(2, 'gun', 'close2', 'corvette2', 'hold2'), ...n(1, 'over', 'torpedo2', 'seal2', 'grapple2')] },
 ], [
   // ------------------------------------------------ act 3: five with a deck that is whole
   { id: 'twice', name: 'Twice Over', hull: 15, parts: ['deck2', 'catapult', 'rail', 'patrol', 'bunkers'], brings: ['bombers'] /* what works twice is out from the start, and with Long Tanks it reaches her: without them 1.7 of 12. His Bombers are plain, all of them: bettered ones cost her 3.9, these 3.5 (23 December, the same 90 decks) */, temper: like('hangar', { near: 9, hunt: 1.6, care: 11, wish: { guarded: 10 } }), far: 3, at: [20, -9, 2], mass: [11, -5],
