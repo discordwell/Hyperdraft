@@ -79,7 +79,7 @@ import { OverCourse } from "./house-over.tsx";
 import { Frame, Under } from "./frame/frame.tsx";
 import { PhonePiles, Piles } from "./frame/piles.tsx";
 import { DIGIT_EM } from "./type.ts";
-import { READ, rowLights, standsDark, aheadWords, withSnaps, darkHead, dozesHead, hourAt, foesDid, growsOf, oreTold, playedGame, playsNow, workedTurn, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, layoutOfModel, laysNowhere, lineScale, markItem, marksHere, metByWalls, noiseOf, pageObs, reachHeld, rosterOf, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, cutOf, asleepHead, sleepsOn } from "./table.tsx";
+import { READ, rowLights, standsDark, aheadWords, withSnaps, darkHead, dozesHead, hourAt, foesDid, growsOf, oreTold, playedGame, playsNow, workedTurn, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, liesFrom, nearBlock, lightFired, layoutOfModel, laysNowhere, lineScale, markItem, marksHere, metByWalls, noiseOf, pageObs, reachHeld, rosterOf, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, cutOf, asleepHead, sleepsOn } from "./table.tsx";
 import { movesRow, withMoves, withRule } from "./foe-moves.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -1527,7 +1527,7 @@ export function Fight(props: Props) {
   const lifted = (uid: number, from: string, e: PointerEvent<HTMLElement>, card: Rect) => {
     // A card of the hand that no block takes is not lifted: the press that would have says why (2026-12-24, as asked of every card).
     const no = from === ZONE.hand ? laysNowhere(latest.current.obs?.turn ?? null, uid) : null;
-    startDrag({ uid, from, event: e.nativeEvent, card, blocked, near: besideBlocks, away: from !== ZONE.hand, onDrop: (_, _over, held) => dropped(held), ...(no === null ? {} : { refuse: (point) => say(no, 0, point) }) });
+    startDrag({ uid, from, event: e.nativeEvent, card, blocked, near: besideBlocks, takes: (over) => liesFrom(latest.current.obs?.turn ?? null, uid, over), away: from !== ZONE.hand, onDrop: (_, _over, held) => dropped(held), ...(no === null ? {} : { refuse: (point) => say(no, 0, point) }) });
   };
   const dragLaid = (uid: number, from: number) => (e: PointerEvent<HTMLElement>) => {
     const r = designRect(e.currentTarget);

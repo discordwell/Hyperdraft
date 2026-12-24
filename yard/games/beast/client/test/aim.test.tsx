@@ -41,7 +41,7 @@ import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import { bodies, landsAt, plateUnder, roomOf } from "../aim.ts";
 import { HEAD } from "../corners.ts";
-import { dropKey, figureBox, goesFrom, goesOn, staysOutOn } from "../fight.tsx";
+import { dropKey, figureBox, goesFrom, goesOn, playsAt, staysOutOn } from "../fight.tsx";
 import { handCard } from "../gestures.tsx";
 import { fatesOf } from "../signs.tsx";
 import client from "../index.tsx";
@@ -380,6 +380,8 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     expect([on(DROP.stage, false), on(DROP.thing(moth!), false), on(DROP.stage, true), on(DROP.thing(moth!), true)]).toEqual([moth, moth, null, moth]);
     // Off the stage (over the hand, the bar) nothing takes it.
     expect(dropKey(t.model().legal, card, null)).toBeNull();
+    // The shell is told the same places as take it.
+    expect([DROP.stage, DROP.thing(moth!)].map((to) => playsAt(t.model().legal, card, to))).toEqual([true, true]);
   });
 
   it("is played at once by Enter on the focused card, and held, a second click on it puts it back", () => {
@@ -803,6 +805,7 @@ describe("a card that takes a thing, with two things standing", () => {
     expect(t.acts()).toEqual([]);
     expect(dropKey(t.model().legal, card, DROP.stage)).toBeNull();
     expect(goesFrom(t.model().legal, card, DROP.stage, false)).toBeNull();
+    expect(playsAt(t.model().legal, card, DROP.stage)).toBe(false);
   });
 });
 
