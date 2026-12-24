@@ -1,10 +1,10 @@
 {
- "commit": "e6fdd85f21f4541457e57e1a6f9a566baaf190fd",
+ "commit": "5609ee7970113838b5e73a0f9c5502107d0c91cd",
  "art": null,
  "note": "Early access, still being tuned",
- "moved": "2026-12-24T04:47:43Z",
+ "moved": "2026-12-24T05:26:09Z",
  "news": {
-  "said": "Undo at every stop",
-  "at": "2026-12-24T04:47:43Z"
+  "said": "One press starts a run",
+  "at": "2026-12-24T05:26:09Z"
  }
 }
