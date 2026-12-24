@@ -464,7 +464,7 @@ describe("what a keepsake does", () => {
     expect(said.filter((x) => x.n === last && x.then !== null)).toEqual([]);
   });
 
-  // Regression (the lead, 2026-12-23): Bill Chip's part in a strike was taken off the striker's own body, and a Herring Ball of
+  // Regression (the lead, 2026-12-23): Sword Tip's part in a strike was taken off the striker's own body, and a Herring Ball of
   // 8/11 said "-8/0" from its blow until the turn was over.
   const FISH = Object.keys(game.content.cards).filter((id) => cardOf(game, id)?.kind === "follower").map((id) => id.replaceAll("_", "-"));
   const STANDING = Object.keys(game.content.relics).filter((id) => /\bstatic /.test(String(keepsakeOf(game, relicId(id))?.rule))).map((id) => id.replaceAll("_", "-"));

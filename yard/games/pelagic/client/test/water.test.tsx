@@ -723,7 +723,7 @@ describe("where everyone stands", () => {
   });
 
   it("writes the strikes of one that strikes twice one by one where the first is the harder, and they come to what the hunter loses", () => {
-    // Regression (a stranger's play, 2026-12-23): "37 x2" was read as 74 and dealt 70, for the Bill Chip adds to the first alone.
+    // Regression (a stranger's play, 2026-12-23): "37 x2" was read as 74 and dealt 70, for the Sword Tip adds to the first alone.
     const said = (keepsakes: string[]): { readonly b: Board; readonly tag: string } => {
       const w = new Water({ hunt: "a1-shark", floor: ["grouper^5"], keepsakes: ["rent-book", ...keepsakes] });
       const store = storeOf({ inner: w.state, draft: { orders: [{ follower: w.follower("grouper").id, kind: "s" }], spend: [] }, spending: false });
