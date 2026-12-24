@@ -59,16 +59,18 @@ describe("The Adder", () => {
   });
 
   it("bites past her walls with its neck, which her Guard meets first, and into them with the others", () => {
-    const bitten = (row: Row) => {
-      const f = lies([20, 20, 20, 20], row), t = turnOf(f), wall = (s: GameState): number => courseIn(s, game).built[0]!.health!;
-      return { head: t.head, lost: t.lost, wall: wall(f.s) - wall(t.next) };
+    const bitten = (pieces: readonly number[], row: Row) => {
+      const t = turnOf(lies(pieces, row));
+      return { head: t.head, lost: t.lost, wall: courseIn(t.next, game).built[0]!.health! };
     };
-    expect(bitten([WALL])).toEqual({ head: { bite: BITE, neck: 1, others: 3 }, lost: BITE, wall: 3 * BITE });
-    expect(bitten([WALL, "brace"]).lost).toBe(0);
+    const whole = bitten([20, 20, 20, 20], [WALL]), neck = bitten([0, 0, 0, 20], [WALL]);
+    expect([whole.head, whole.lost]).toEqual([{ bite: BITE, neck: 1, others: 3 }, BITE]);
+    expect([neck.lost, neck.wall - whole.wall]).toEqual([BITE, 3 * BITE]);
+    expect(bitten([20, 20, 20, 20], [WALL, "brace"]).lost).toBe(0);
   });
 
   it("bites no more past them in the turn whose row fells its neck, as shown before the press", () => {
-    const t = turnOf(lies([20, 20, 20, 5], [WALL, null, null, "pick"]));
+    const t = turnOf(lies([20, 20, 20, 1], [WALL, null, null, "chisel"]));
     expect([t.pieces, t.head, t.lost]).toEqual([[20, 20, 20, 0], { bite: BITE, neck: 0, others: 3 }, 0]);
   });
 

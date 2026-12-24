@@ -91,7 +91,7 @@ describe.each(["desk", "phone"] as const)("The Adder on a %s", (form) => {
   });
 
   it("has over its head no bite past her walls while the row fells its neck", () => {
-    expect(bites(pageOf(fight([20, 20, 20, 5], [null, null, null, "pick"]), form))).toEqual([["hit", BITE, 3]]);
+    expect(bites(pageOf(fight([20, 20, 20, 1], [null, null, null, "chisel"]), form))).toEqual([["hit", BITE, 3]]);
   });
 
   it("leaves a fallen piece's block bare", () => {

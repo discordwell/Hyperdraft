@@ -264,15 +264,15 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "behind a wall its first Bite costs her one bite and the wall the other three; a Brace before the wall meets that bite; with the neck felled in the same Work it costs her nothing",
     play: () => {
-      const bite = blowOf("adder", "Bite").n, health = wallHealth(4), deck: Card[] = [["wall", 4], ["brace", 4], "pick"];
+      const bite = blowOf("adder", "Bite").n, health = wallHealth(4), deck: Card[] = [["wall", 4], ["brace", 4], ["chisel", 4]];
       const turn = (row: string, hp = 900) => {
         const f = fight(deck, { ...LONG, foes: [{ is: "adder", only: ["Bite"], hp }], tier: "boss" });
         return { cost: f.costs(row), off: health - f.on(1)!.health };
       };
       expect(turn("wall@1")).toEqual({ cost: bite, off: 3 * bite });
       expect(turn("wall@1 brace@2").cost).toBe(0);
-      // Ten health in all lies in it as 1, 2, 2 and 5, and a Pick on the last block fells the neck.
-      expect(turn("wall@1 pick@4", 10)).toEqual({ cost: 0, off: 3 * bite });
+      // Ten health in all lies in it as 1, 2, 2 and 5, and a Chisel on the last block fells the neck.
+      expect(turn("wall@1 chisel@4", 10)).toEqual({ cost: 0, off: 3 * bite });
     },
   },
   "adder-overkill": {
