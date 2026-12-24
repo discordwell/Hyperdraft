@@ -2916,6 +2916,36 @@ test("when the last ship of the run has broken its windows fall with it, held or
   stage.dispose();
 });
 
+// Its wall had no end upwards or to the sides: with the pointer off the page, and on a phone before the first touch, all it says stood over its own light (2026-12-24).
+test.each([[1728, 934, false], [844, 390, true]] as const)("Absolute says what it does where its wall is pointed at, and nothing while no pointer is on the page, at %s by %s", async (w, h, phone) => {
+  painted = rests = whole = true;
+  try {
+    const s = board({ hand: ["palm"], foes: ["everythingInItsPlace", "station", "station"], city: 9, lights: 9, turn: 2 }), stage = up(w, h, phone), hot = (): string | null => (stage as unknown as { hot: string | null }).hot; await lies(stage, s);
+    const draws = (from: number): void => { for (let t = 0; t < 1200; t += 16) frame?.(from + t); };
+    draws(100); expect(hot()).toBeNull(); stage.move({ x: 0.1 * w, y: 0.2 * h }); draws(1400); expect(hot()).toBe("f1"); stage.leave(); draws(2700); expect(hot()).toBeNull(); stage.dispose();
+  } finally { painted = rests = whole = false; }
+});
+test("no ship of any other fight is pointed at either while no pointer is on the page, on a desk and on a phone before the first touch", async () => {
+  painted = rests = whole = true;
+  try {
+    for (const foes of [["sentence"], ["appeal", "picket"], ["picket", "picket", "cutter"]]) for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+      const stage = up(w, h, phone); await lies(stage, board({ hand: ["palm"], foes, city: 9, lights: 9, turn: 2 })); for (let t = 100; t < 1300; t += 16) frame?.(t);
+      expect((stage as unknown as { hot: string | null }).hot, `${foes.join()} at ${w}`).toBeNull(); stage.dispose();
+    }
+  } finally { painted = rests = whole = false; }
+});
+
+// A press that breaks the wall has no "won" in it and is over long before the stone is: her doors rose into it (2026-12-24).
+test.each(["everythingInItsPlace", "sentence"])("her doors stay shut until the last of %s is gone, though the press that broke it is long over", async (kind) => {
+  const s = board({ hand: ["palm+metal"], foes: [{ kind, hull: 1 }], city: 9, lights: 9, turn: 5 }), done = step(K, s, "strike:a0:f1"), at = (q: State): Fight => q as unknown as Fight, ENDS = 2.5;
+  const stage = up(1728, 934, false, false), seen = stage as unknown as { now: number; o: { longer?: unknown } }; seen.o.longer = () => (id: string, of?: string) => (id === "f1" && of === "ends" ? 1000 * ENDS : 0);
+  await lies(stage, s); expect(rules.over(at(done.state))).toBe("take");
+  let t = 0, broke: number | null = null, rested: number | null = null, rose: number | null = null; const played = { n: 1, key: "strike:a0:f1", events: done.events as readonly Ev[] }, shows = (see: State): void => stage.show({ see: at(see), next: at(done.state), played, clock: () => (rested === null ? t : null), legal: new Set() }); shows(s);
+  const breaks = stage.breaks.bind(stage); stage.breaks = (...q) => { broke ??= seen.now; breaks(...q); };
+  for (; t < 9000 && rose === null; t += 16) { frame?.(5000 + t); if (rested === null && broke !== null && seen.now > broke + 0.2) { rested = seen.now; shows(done.state); } if (bar?.now.won === true) rose = seen.now; }
+  expect(stage.busy).toBe(false); expect(rose! - broke!).toBeGreaterThanOrEqual(ENDS); expect(rose! - broke!).toBeLessThan(ENDS + 0.3); stage.dispose();
+});
+
 // A hand she had grown lay before the stone that had come down on it, and an arm before her side (2026-12-24).
 test("while Sentence lies on her, the hands that are on it are behind it and not seen", async () => {
   painted = rests = whole = true;
