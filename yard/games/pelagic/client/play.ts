@@ -4,6 +4,7 @@
 //
 // - What it can name takes it: one asked for, or the last of several, and it is played there; before that the thing is marked.
 // - One that may name nothing stays up at its first drop on open water, what it could name lit, and goes at a second.
+// - Where the open water takes a follower, each empty place does, and there it stands (`withSeats`).
 // - A guest goes to one of hers that has room for it, or swims by itself.
 // - A card that may come whole or young, and can be paid for both ways, has a place for each; else all the water is its place.
 // - On a full floor a follower takes the place of the one of hers it is let go on, and the water takes none (`playsFull`). One
@@ -130,6 +131,21 @@ function playsFull(view: HandView, takes: (key: ActionKey) => boolean, marked: r
 
 /** Those of hers whose place it takes, let go on them: a guest goes aboard who has room for it. */
 export const takesPlace = (view: Pick<HandView, "places" | "aboard">): readonly number[] => view.places.filter((id) => !view.aboard.includes(id));
+
+/**
+ * The same with her empty places, by their drops: a follower that the open water takes joins there. `waits`: of one that has
+ * still to be told more, those it can be let go on to wait till it is (naming.tsx). None on a full floor, where it is one of
+ * hers whose place it takes; and one that may come whole or young has them already.
+ */
+export function withSeats(plays: Plays, view: Pick<HandView, "kind" | "places">, open: readonly string[]): { readonly plays: Plays; readonly waits: readonly string[] } {
+  if (view.kind !== "follower" || view.places.length > 0 || eitherWay(plays)) return { plays, waits: [] };
+  const key = plays.at.get(DROP.stage);
+  if (key === undefined) return { plays, waits: plays.at.size > 0 || plays.any !== undefined ? open : [] };
+  return { plays: { ...plays, at: new Map([...plays.at, ...open.map((d) => [d, key] as const)]) }, waits: [] };
+}
+
+/** The empty place of her floor a drop is, from 0, or null for any other. */
+export const seatAt = (drop: string | null | undefined): number | null => (drop != null && HOLLOWS.includes(drop) ? HOLLOWS.indexOf(drop) : null);
 
 /** Whether a card has a place under this drop now: played there, or marked there. */
 export const offers = ({ at, any }: Plays, drop: string): boolean => at.has(drop) || any?.of.includes(drop) === true;

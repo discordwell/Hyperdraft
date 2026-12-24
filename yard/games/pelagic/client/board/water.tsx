@@ -90,6 +90,8 @@ type Props = {
   readonly held: Pick<HandView, "rooms" | "hushes"> | null;
   /** Whom the card in the hand means by her biggest follower, then who that would be without it (hand.tsx `meansBiggest`). */
   readonly biggest: readonly number[];
+  /** The empty place that card's follower would stand in, from 0, where it is held over one (hand.tsx `CardHeld`). */
+  readonly seat: number | null;
 };
 
 /** An element that rides on the animals: at its place at rest until the stage moves it. */
@@ -204,12 +206,14 @@ const ROOMS_CSS = `[data-room]:not([data-held]) { opacity: 0; transition: opacit
  * What each empty place gives, written in it: while the card that counts them is held (`held`), in each but the one it takes itself, and while the follower
  * that does is pointed at. So the rule is seen before a word of it is read (the owner, 2026-12-23: "something that a human will infer, without text").
  */
-function Rooms(props: { readonly board: Board; readonly u: Measure; readonly k: number; readonly size: number; readonly held: number }) {
+function Rooms(props: { readonly board: Board; readonly u: Measure; readonly k: number; readonly size: number; readonly held: number; readonly seat: number | null }) {
   const { board: b, u } = props;
   const stands = Math.max(0, ...b.fish.map((f) => f.view.rooms));
   const n = props.held > 0 ? props.held : stands;
   if (n === 0 || b.playing || b.hunter === null) return null;
-  const open = openPlaces(live.spots, b.fish).slice(props.held > 0 ? 1 : 0);
+  const free = openPlaces(live.spots, b.fish);
+  const own = props.held > 0 ? (props.seat ?? free[0]) : null;
+  const open = free.filter((i) => i !== own);
   return (
     <>
       <style>{ROOMS_CSS}</style>
@@ -600,7 +604,7 @@ export function Water(props: Props) {
         <FishAnchor key={f.id} f={f} reached={reached(f) || f.id === meant} box={boxes.get(f.fig)} pin={pin(`fig:${f.fig}`)} k={k} planning={b.planning} line={fishSaid(f, b, (id) => names.get(id) ?? "a follower", { guard: b.lanes.some((l) => may(f.id, { kind: "g", guards: l.ref })) })} n={i + 1} picked={pick === f.id} naming={naming} send={props.send} onDown={grab(f)} onPick={() => props.send({ kind: "local", msg: { t: "pick", follower: pick === f.id ? null : f.id } })} />
       ))}
 
-      <Rooms board={b} u={u} k={k} size={small} held={props.held?.rooms ?? 0} />
+      <Rooms board={b} u={u} k={k} size={small} held={props.held?.rooms ?? 0} seat={props.seat} />
 
       {/* Those that ride on them, each right over its host: what it brings is read here, and a hand on it is a hand on its host. */}
       {b.fish.flatMap((f) => f.riders.map((g) => (

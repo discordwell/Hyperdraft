@@ -43,7 +43,7 @@ import { unwritten } from "./board/onward.ts";
 import { seenAt } from "./board/pins.ts";
 import { turnCosts, winCosts, winSaid } from "./board/said.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
-import { homes, kinSize, restOf, tallOf } from "./board/stand.ts";
+import { giveSeat, homes, kinSize, restOf, tallOf } from "./board/stand.ts";
 import { Bait, Water, fallen, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
 import { CHIP, Count } from "./count.tsx";
@@ -65,7 +65,7 @@ import { AskLook, useAway } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import { Asked, RingsCome, useWaiter, waits, withOffer, withWaiter } from "./naming.tsx";
 import { Sources, sourceName, sourcesAt } from "./pool.tsx";
-import { armsOut, colourAt, colourInk, eitherWay, giveInk, inkOf, placesAsked, waysOf } from "./play.ts";
+import { armsOut, colourAt, colourInk, eitherWay, giveInk, inkOf, placesAsked, seatAt, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, InkCard, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { Clear } from "./spent.tsx";
@@ -436,11 +436,17 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   if (live.scene !== null) {
     live.scene.calls = asksWhose || (t !== null && wantsPlace(plays));
     const at = (drops: readonly string[] = []): readonly number[] => drops.flatMap((d) => (/^p\d$/.test(d) ? [Number(d[1]) - 1] : []));
-    live.scene.offers = { of: at(plays?.plays.any?.of), marked: plays !== null && eitherWay(plays.plays) ? [] : at(plays?.now.marked), food: plays?.view.takes ?? 0 };
+    live.scene.offers = { of: at([...(plays?.plays.any?.of ?? []), ...(plays?.plays.at.keys() ?? []), ...(plays?.now.by === "drag" ? plays.waits : [])]), marked: plays !== null && eitherWay(plays.plays) ? [] : at(plays?.now.marked), food: plays?.view.takes ?? 0 };
   }
   /** A card given to Maren as ink. */
   const give = (uid: number, drop: string): void => {
     const view = viewOf(uid);
+    // Let go on an empty place with more to be told: it waits there, and is up.
+    const seat = seatAt(drop);
+    if (seat !== null) {
+      giveSeat(live.spots, { card: uid, place: seat });
+      return void send({ kind: "local", msg: { t: "hand", card: uid } });
+    }
     const colour = colourAt(drop);
     if (t === null || view === null || colour === undefined) return;
     inked(giveInk(fall, view, m.local.arms, colour));
@@ -542,7 +548,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div data-in-water="" inert={looking} style={{ display: "contents" }}>
-        <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} held={card?.view ?? null} biggest={meansBiggest(card)} />
+        <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} held={card?.view ?? null} biggest={meansBiggest(card)} seat={card?.seat ?? null} />
         <KeptTricks kept={fall.kept} stage={l.stage} u={u} phone={phone} />
         <Loot loot={lootNow(m)} board={board} u={u} stage={l.stage} />
         {fall.kitWaiting.length > 0 && <Count n={fall.kitWaiting.length} thing={THING.term(TERM.kit)} title="Waiting for a place" line={`${fall.kitWaiting.join(", ")}: the floor is full, so ${fall.kitWaiting.length === 1 ? "it waits" : "they wait"} for a place.`} size={17} style={corner}>+</Count>}

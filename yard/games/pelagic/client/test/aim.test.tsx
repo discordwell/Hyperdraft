@@ -62,7 +62,7 @@ function given(s: PgState, uid: number, now: HandNow | null): { readonly card: H
   const o = engine.observe(s);
   const [t, view] = [o.turn!, viewIn(s, uid)];
   const plays = playsOf(view, (key) => ahead(t, { t: "key", key }) !== null, now?.marked);
-  const held = now === null ? null : { now, view, plays, key: keyNow(plays, now) };
+  const held = now === null ? null : { now, view, plays, key: keyNow(plays, now), seat: null, waits: [] };
   const row = (o.screen.view === "encounter" ? o.screen.hand : []).filter((x) => (x.uid as number) === uid).map((x) => ({ ...x, uid }));
   return { card: cardsOf({ terms: null, row, viewOf: (uid) => fallView(engine, s).hand.find((x) => x.card === uid) ?? null, fall: fallView(engine, s), t, given: 0, held, after: null, legal: engine.legal(o), answer: null })[0]!, shown: held?.key ?? null };
 }
@@ -240,7 +240,7 @@ describe("a follower on a full floor", () => {
     // Regression (link 57, 2026-12-23): held in the middle of six at rest, the card hid four of those it might take the place of.
     const sizes = ({ s, uid }: ReturnType<typeof holding>) => {
       const view = viewIn(s, uid);
-      const size = heldOver({ now: { uid, by: "drag", over: DROP.stage, key: null, marked: [] }, view, plays: playsOf(view, () => true), key: null }, false, 100);
+      const size = heldOver({ now: { uid, by: "drag", over: DROP.stage, key: null, marked: [] }, view, plays: playsOf(view, () => true), key: null, seat: null, waits: [] }, false, 100);
       return { water: size(DROP.stage), one: size(DROP.follower(fallView(engine, s).followers[0]!.id)) };
     };
     const full = sizes(holding(crowded(), "rockfish"));
@@ -312,7 +312,7 @@ describe("the hand beside a card that is held", () => {
     const view = viewOf(of.uid)!;
     const at = key(of.uid) as ActionKey;
     const after = ahead(o.turn!, { t: "key", key: at })!.now;
-    const cards = cardsOf({ terms: null, row: hand, viewOf, fall, t: o.turn!, given: 0, held: { now, view, plays: playsOf(view, () => true), key: at }, after, legal: engine.legal(o), answer: null });
+    const cards = cardsOf({ terms: null, row: hand, viewOf, fall, t: o.turn!, given: 0, held: { now, view, plays: playsOf(view, () => true), key: at, seat: null, waits: [] }, after, legal: engine.legal(o), answer: null });
     return Object.fromEntries(cards.flatMap((c, i) => (c.uid === of.uid ? [] : [[hand[i]!.card as string, { mana: wholeCost(headOfFace(c.face)!.cost!), dark: c.over?.({} as never) != null }]])));
   };
 

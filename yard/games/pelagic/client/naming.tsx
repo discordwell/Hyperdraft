@@ -39,16 +39,17 @@ export function useWaiter(card: CardHeld | null, name: string | null, stage: Rec
   const from = useRef<{ readonly uid: number; readonly at: Pt } | null>(null);
   if (!waits(card) || name === null || stage === null) {
     from.current = null;
-    return null;
+    // Held over an empty place it would wait in, it is seen there.
+    return card !== null && name !== null && card.seat !== null && card.waits.length > 0 && card.view.body !== null ? paleOf(card, card.view.body, name) : null;
   }
   const { uid } = card.now;
   if (from.current?.uid !== uid) {
     const slot = designRect(slotOf(uid));
     from.current = { uid, at: live.scene?.enterFrom ?? { x: (slot.x + slot.w / 2 - stage.x) / k, y: stage.h / k + 60 } };
   }
-  const { now, printed } = card.view.body!;
-  return { id: -1, name: called(card.view), art: figureOf("follower", name), plate: plateOf(printed, now, 0), goes: false, late: false, sleeps: false, from: { ...from.current.at, ms: comesMs(paceOf(settings)) } };
+  return { ...paleOf(card, card.view.body!, name), from: { ...from.current.at, ms: comesMs(paceOf(settings)) } };
 }
+const paleOf = (card: CardHeld, body: NonNullable<CardHeld["view"]["body"]>, name: string): Ghost => ({ id: -1, card: card.view.card, name: called(card.view), art: figureOf("follower", name), plate: plateOf(body.printed, body.now, 0), goes: false, late: false, sleeps: false });
 
 /** The board with the one that waits on it. Over one it may name, the board has it already, with what comes of that. */
 export const withWaiter = (b: Board, waiter: Ghost | null): Board => (waiter === null || b.ghosts.some((g) => !g.late && g.art === waiter.art) ? b : { ...b, ghosts: [waiter, ...b.ghosts] });
