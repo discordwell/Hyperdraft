@@ -238,6 +238,23 @@ describe("the turn the page shows", () => {
     expect(left(edited(laid, 2))).toEqual([["0", "then"]]);
   });
 
+  it("marks half the Town's health on its bar with the house it throws there, lit by a turn that takes it so far, and says the house still comes where the turn fells it", () => {
+    const town = (s: LtState, hp: number): LtState => ({ ...s, inner: edit(s.inner as GameState, (es) => void (es.enc.enemies[0]!.hp = hp), game) });
+    const fresh = start("a2_town", ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt"]);
+    const laid = press(fresh, keysOf(fresh).find((k) => k.startsWith("lay:") && k.endsWith("@1"))!);
+    const { maxHp } = (laid.inner as GameState & { readonly screen: { readonly enc: { readonly enemies: readonly { readonly maxHp: number }[] } } }).screen.enc.enemies[0]!;
+    const { throws } = foeDataOf(game, "company_town" as never, "hard")!;
+    const marked = (s: LtState) => {
+      const els = page(storeOf(s));
+      const of = (attr: string): string[] => els.flatMap((e) => e.attrs[attr] ?? []);
+      return { at: of("data-hp-notch"), house: of("data-half-mark"), comes: els.flatMap((e) => (e.attrs["data-becomes"] === undefined ? [] : [e.attrs["aria-label"]])) };
+    };
+    const half = String(Math.floor(maxHp / 2));
+    expect(marked(laid)).toEqual({ at: [half], house: [""], comes: [] });
+    expect(marked(town(laid, maxHp / 2 + 1))).toEqual({ at: [half], house: ["lit"], comes: [] });
+    expect(marked(town(laid, 2))).toEqual({ at: [half], house: ["lit"], comes: [`With ${throws!.hp} health. When your next turn ends you run into it, and it hits you for the health it has left.`] });
+  });
+
   // Regression (the same look): he said he destroys the carriage that hit hardest, a Cowlossus, and it stood for twelve turns.
   it("a foe that would destroy a carriage that stands shows the damage that one takes of it, and says so", () => {
     let s = start("a3_devil", ["cowlossus", "headbutt", "headbutt", "headbutt", "headbutt", "brace"], 5, []);

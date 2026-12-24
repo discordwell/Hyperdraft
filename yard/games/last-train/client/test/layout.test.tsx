@@ -579,6 +579,14 @@ describe("a foe felled this fight", () => {
 // Regression (a player's look, 2026-12-22): the Town's second model came on from the left through the first, and stood with
 // its back to Daisy.
 describe("the Town's models on the line ahead", () => {
+  it("leave the house the Town throws the place of the one that makes room for it", async () => {
+    const { fallenBy } = await import("../slice.tsx");
+    const foes = [{ uid: 1, enemy: "company_town" }, { uid: 2, enemy: "town_model" }, { uid: 3, enemy: "town_model" }];
+    const enc = { inner: { screen: { view: "encounter", case: { id: "a2_town" }, enemies: foes } } } as unknown as Parameters<typeof fallenBy>[0];
+    const thrown = [{ e: "arrived", enemy: 4, def: "company_house", hp: 44 }, { e: "mech", by: "train", ev: "makeWay", n: 0, about: { foe: 2 } }, { e: "defeated", enemy: 2, how: "fled" }];
+    expect(fallenBy(enc, enc, thrown as never, [])).toEqual([{ uid: 2, kind: "town_model", by: 4 }]);
+  });
+
   it("stand the first built furthest in, the next to its left, each facing Daisy", async () => {
     const { facesOf } = await import("../scene.tsx");
     const town = { uid: 1, kind: "company_town", place: { at: "alongside" } as FoePlace };

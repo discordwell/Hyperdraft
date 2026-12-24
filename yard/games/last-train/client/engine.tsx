@@ -71,7 +71,7 @@ import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
 import type { AshView, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TrainView } from "./shape.tsx";
-import { BLOCK, berthOfPayload, layKey, liftKey, openKey, readKey } from "./shape.tsx";
+import { BLOCK, berthOfPayload, isHouse, layKey, liftKey, openKey, readKey } from "./shape.tsx";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
 const STATUSES = statusTableOf(game);
@@ -291,16 +291,21 @@ const trainEvent = (e: LtEvent): e is Train => e.e === "mech" && (e as Train).by
 const flatcarOf = (e: Train): number | null => (e.about?.block === undefined ? null : e.about.block + 1);
 
 /** What a car's own acts tell of the train, as Heat and cows. */
-const CAR_ACTS: ReadonlySet<string> = new Set(["heat", "cows", "cab", "light", "burned", "later", "laterEnergy"]);
+const CAR_ACTS: ReadonlySet<string> = new Set(["heat", "cows", "cab", "light", "burned", "later", "laterEnergy", "throw", "makeWay"]);
 
 /**
  * An event a car's fire did, told before its `fire`: a hit and what follows it, Block, a status, a fall, energy gained, a
  * Cinder taken and burned or thrown away, and what `CAR_ACTS` names. Regression (2026-12-23): a carriage that burned three
  * Cinders began its act at the third, and the first two were burned and hit before it was seen to do anything.
  */
-function isAct(x: LogEntry): boolean {
+function isAct(x: LogEntry, before: LogEntry | undefined): boolean {
   if ("block" in x) return false;
   switch (x.e) {
+    // A house thrown at the hit, and its first move with it.
+    case "arrived":
+      return isHouse(String(x.def));
+    case "intent":
+      return before !== undefined && !("block" in before) && before.e === "arrived" && before.enemy === x.actor && isAct(before, undefined);
     case "hit":
     case "hp":
     case "block":
@@ -338,7 +343,7 @@ function carBlocks(entries: readonly LogEntry[]): LogEntry[] {
       continue;
     }
     let from = out.length;
-    while (from > 0 && isAct(out[from - 1]!)) from--;
+    while (from > 0 && isAct(out[from - 1]!, out[from - 2])) from--;
     const acts = out.splice(from);
     out.push({ block: BLOCK.car, label: String(flatcar), children: [...acts, x] } as unknown as EventBlock);
   }
@@ -447,10 +452,10 @@ const sceneless = (blocks: readonly EventBlock[]): EventBlock[] => blocks.map((b
 function trainOn(s: GameState): Omit<LtView, "inner"> {
   const g = played(s);
   const ts = s.screen.screen === "encounter" ? trainIn(quiet(g, s)) : null;
-  if (ts === null || s.screen.screen !== "encounter") return { cars: {}, boarders: {}, lays: [], pan: 0, riding: NO_RIDING };
+  if (ts === null || s.screen.screen !== "encounter") return { cars: {}, boarders: {}, lays: [], pan: 0, riding: NO_RIDING, thrown: null };
   const standing = new Set(s.screen.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number));
   const boarders = Object.fromEntries(Object.entries(ts.boarders).filter(([, foe]) => standing.has(foe)));
-  return { cars: { ...ts.cars }, boarders, lays: laidOn(g, s), pan: (s.screen.enc.mech?.[ASH] as unknown as AshState | undefined)?.pan ?? 0, riding: { alight: ts.alight, cows: ts.cows, cab: ts.cab } };
+  return { cars: { ...ts.cars }, boarders, lays: laidOn(g, s), pan: (s.screen.enc.mech?.[ASH] as unknown as AshState | undefined)?.pan ?? 0, riding: { alight: ts.alight, cows: ts.cows, cab: ts.cab }, thrown: ts.thrown === undefined ? null : { foe: ts.thrown.foe, up: !ts.thrown.down } };
 }
 
 const without = (r: Readonly<Record<string, number>>, drop: (k: string, v: number) => boolean): Record<string, number> => Object.fromEntries(Object.entries(r).filter(([k, v]) => !drop(k, v)));
@@ -525,6 +530,14 @@ function foldRiding(v: LtView, e: GameEvent): Riding {
   if (e.e === "encounterStarted" || e.e === "encounterEnded") return NO_RIDING;
   if (e.e === "turnStarted") return ridingNext(v.riding);
   return trainEvent(e) ? ridingAfter(v.riding, e.ev, e.about?.card as number | undefined, e.n) : v.riding;
+}
+
+/** The house the Company Town throws: about to go, on its way, and down on the line. */
+function foldThrown(v: LtView, e: GameEvent): LtView["thrown"] {
+  if (e.e === "encounterStarted" || e.e === "encounterEnded") return null;
+  if (e.e === "arrived" && isHouse(String(e.def))) return { foe: e.enemy as number, up: true };
+  if (!trainEvent(e) || (e.ev !== "throw" && e.ev !== "lands")) return v.thrown;
+  return e.ev === "throw" ? { foe: null, up: true } : { foe: v.thrown?.foe ?? null, up: false };
 }
 
 // ---- names ---------------------------------------------------------------------------------------------------------
@@ -688,11 +701,11 @@ export const engine: Engine<Shape> = {
       return { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: there }], STATUSES), cars: { ...v.cars, ...e.cars } };
     }
     const g = e as GameEvent;
-    return { inner: foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), ...foldTrain(v, g), pan: foldPan(v.pan, g), riding: foldRiding(v, g) };
+    return { inner: foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), ...foldTrain(v, g), pan: foldPan(v.pan, g), riding: foldRiding(v, g), thrown: foldThrown(v, g) };
   },
   differ: (a, b) => {
     const keys: string[] = (Object.keys(a.inner) as (keyof View)[]).filter((k) => JSON.stringify(a.inner[k]) !== JSON.stringify(b.inner[k]));
-    for (const k of ["cars", "boarders", "lays", "pan", "riding"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
+    for (const k of ["cars", "boarders", "lays", "pan", "riding", "thrown"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
   shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBoxcars(withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner), after.inner)] as unknown as Log<LtEvent>,

@@ -14,7 +14,7 @@ import type { Lesson } from "./lesson.ts";
 import { lessonAfter, lessonAt, missNow, readLesson, stepNow, turnHeld, withLesson } from "./lesson.ts";
 import type { BeforeLast, BerthSet, Fallen, Local, Lost, LtEvent, LtObs, LtView, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
-import { BLOCK, atStation, berthOfPayload, cardKind, isTakes, troubleOf } from "./shape.tsx";
+import { BLOCK, atStation, berthOfPayload, cardKind, isHouse, isTakes, troubleOf } from "./shape.tsx";
 import { BOSSES } from "./said.ts";
 import { crewSays } from "./start.tsx";
 import { PAN_LUMP, encounterOf, playsOf } from "./table.tsx";
@@ -152,9 +152,13 @@ export function fallenBy(before: Shape["obs"], after: Shape["obs"], shown: Log<L
   // Of two foes that burned in one END TURN the second ran to the first one's place as it fell (2026-12-22).
   if (now === null && was === null) return [];
   const out = now !== null && was?.case.id !== now.case.id ? [] : [...kept];
+  // A model that drives off for the house the Town throws leaves it its place.
+  let house: number | null = null, room: number | null = null;
   for (const e of events(shown)) {
+    if (e.e === "mech" && (e as Extract<GameEvent, { e: "mech" }>).ev === "makeWay") room = ((e as Extract<GameEvent, { e: "mech" }>).about?.foe as unknown as number | undefined) ?? null;
     if (e.e === "arrived") {
       const { enemy, def } = e as Extract<GameEvent, { e: "arrived" }>;
+      if (isHouse(String(def))) house = enemy as unknown as number;
       const free = out.findIndex((f) => f.by === undefined && troubleOf(f.kind) === troubleOf(String(def)));
       if (free >= 0) out[free] = { ...out[free]!, by: enemy as unknown as number };
     }
@@ -162,7 +166,7 @@ export function fallenBy(before: Shape["obs"], after: Shape["obs"], shown: Log<L
     const uid = (e as Extract<GameEvent, { e: "defeated" }>).enemy as unknown as number;
     const foe = [...(was?.enemies ?? []), ...brief].find((x) => (x.uid as unknown as number) === uid);
     if (foe === undefined || out.some((f) => f.uid === uid) || troubleOf(String(foe.enemy)) === "aboard") continue;
-    out.push({ uid, kind: String(foe.enemy) });
+    out.push({ uid, kind: String(foe.enemy), ...(uid === room && house !== null ? { by: house } : {}) });
   }
   return out;
 }

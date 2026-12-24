@@ -33,6 +33,8 @@ import { Fires } from "./fire.ts";
 import { Kit } from "./flames.ts";
 import { makeGear } from "./gear.ts";
 import { makeHeaven } from "./heaven.ts";
+import type { HouseUp } from "./house.ts";
+import { House, isHouse } from "./house.ts";
 import { goesBy, makeLand } from "./land.ts";
 import { Light } from "./light.ts";
 import { Lost } from "./lost.ts";
@@ -138,9 +140,10 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const arrival = new Arrival(atlas);
   const drives = new Drives(marks);
   const signs = new Signs();
+  const house = new House(outlines, marks);
   const ropes = new Ropes();
-  back.addChild(land.back, light.root, field.back, under.root, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
-  front.addChild(field.front, falls.front, pass.front, fires.front, cows.front, wide.front, lost.front, ropes.root, marks.root, land.front, smoke.front, arrival.front, signs.root, unload.front);
+  back.addChild(land.back, light.root, field.back, under.root, house.ground, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
+  front.addChild(field.front, falls.front, house.front, pass.front, fires.front, cows.front, wide.front, lost.front, ropes.root, marks.root, land.front, smoke.front, arrival.front, signs.root, unload.front);
   /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the plates on it, the flames on it, who rides it, what it holds. */
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly plates: Container; readonly flames: Container; readonly herd: Container; readonly load: Container }>();
 
@@ -194,10 +197,13 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       return { ...travel.brings(c, scaleNow()), value: pass.value(f.id, stage, f.value ?? 1) };
     }
     if (f.id === FIG.hero || f.rides !== undefined) return null;
+    const heaved = house.carry(f.id, f.art, f.height, going, stage);
+    if (isHouse(f.art)) return heaved;
     const own = ride.foe(f.id, f.art, f.height, saltOf(f.id), gear.strideOf(f.art) !== null);
     if (own !== null && arrival.comes(f.id, travel.clock)) return arrival.carry(own, travel.clock);
     if (own === null) return null;
-    const c = drives.carry(f, bearing.carry(f, own, stage, foes(), drives.out(f.id)), stage);
+    const rides = drives.carry(f, bearing.carry(f, own, stage, foes(), drives.out(f.id)), stage);
+    const c = heaved === null ? rides : { ...rides, dx: rides.dx + heaved.dx, dy: rides.dy + heaved.dy, turn: rides.turn + heaved.turn };
     return travel.dying ? { ...c, dx: c.dx - travel.ahead * scaleNow() } : c;
   };
   const foes = (): readonly StageFigure[] => scene?.figures.filter((f) => f.id !== FIG.hero && f.rides === undefined && place(f.id) === null) ?? [];
@@ -273,8 +279,12 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       else if (f !== undefined && n === null) bearing.struck(b, f, t);
     } else if (b.beat === "defeat") {
       bearing.falls(b.who);
-      if (b.by !== undefined) falls.start(b.who, arts.get(b.who) ?? "", false, t, railNow());
-    } else if (b.beat === "arrive" && b.by !== undefined) thrown.set(b.who, t);
+      // One she ran into is in pieces already.
+      if (b.by !== undefined && !falls.has(b.who)) falls.start(b.who, arts.get(b.who) ?? "", "falls", t, railNow());
+    } else if (b.beat === "arrive" && b.by !== undefined) {
+      thrown.set(b.who, t);
+      house.lands(b.who, t);
+    }
     else if (b.beat === "guard" || b.beat === "heal") pass.shown(t);
     else if (b.beat === "status") {
       // Coal is thrown over the whole page (thrown.tsx).
@@ -323,6 +333,19 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       case "next":
         pass.next(t, who, FIG.engine);
         return true;
+      case "heaves":
+        house.heaves(who, t);
+        return true;
+      case "flies":
+        house.flies(b.n === undefined ? null : inPlace(FIG.foe(b.n)), t);
+        return true;
+      case "rams": {
+        const e = figure(FIG.engine);
+        striker = who;
+        // Her cowcatcher goes in at its near wall.
+        if (at !== null && e !== null) falls.start(who, at.art, "run", t, railNow(), e.x - e.w / 2 - (at.x + 0.3 * at.w));
+        return true;
+      }
       case "couple": {
         const e = figure(FIG.engine);
         if (at === null || e === null) return true;
@@ -405,6 +428,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         bearing.clear();
         arrival.clear();
         falls.clear();
+        house.clear();
         arts.clear();
         thrown.clear();
         drives.clear();
@@ -412,6 +436,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         ropes.clear();
       }
       if (running.page === "fight") for (const f of s.figures) arts.set(f.id, f.art);
+      house.place(running.house === undefined ? null : (JSON.parse(running.house) as HouseUp), running.turn ?? 0, stage, now || running.page !== "fight");
       // Where she stands there at once his wreck is behind her too.
       if (running.stands === 1 && now) falls.clear();
       falls.place(running.page === "fight" ? s.figures.map((f) => f.art) : []);
@@ -463,8 +488,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         const e = figure(FIG.engine);
         if (e !== null) smoke.burst("whistle", e);
       } else if (told(b, t, dur)) return;
-      else if (b.cue === "pass") pass.start(t, FIG.engine);
-      else if (b.cue === "car" && b.who !== undefined) {
+      else if (b.cue === "pass") {
+        pass.start(t, FIG.engine);
+        house.passes(b.n ?? 1, running.turn ?? 0);
+      } else if (b.cue === "car" && b.who !== undefined) {
+        house.car();
         travel.car();
         pass.car(t, b.who, dur);
         ride.kick(b.who, b.n ?? 0, 6);
@@ -510,6 +538,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       bearing.clear();
       arrival.clear();
       falls.snap();
+      house.snap();
       thrown.clear();
       drives.clear();
       signs.clear();
@@ -554,6 +583,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         if (hard && !travel.hard) ride.jolt(7);
         if (arrival.heaved(travel.clock)) ride.jolt(5, running.flatcars + 1);
         if (falls.jolted(stage) > 0) ride.jolt(6, running.flatcars + 1);
+        if (house.jolts(stage, figure, scaleNow())) ride.jolt(6);
         plates.frame(stage, ourEngine);
         ride.step(stage);
         ride.boards(scene.figures);
@@ -608,6 +638,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       smoke.draw(going);
       arrival.draw(going, view.height);
       falls.draw(going, stage);
+      house.draw(going, stage, all.find((s) => isHouse(s.art) && !falls.has(s.id)) ?? null);
       lost.draw(stage, moving);
       marks.draw(stage, moving);
       signs.draw(stage, moving);
@@ -643,7 +674,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       if (place(who) === null && root) {
         falls.seen(who, root.x, root.y, root.rotation, layer.scale.x);
         const since = thrown.get(who);
-        if (since !== undefined && moving) falls.start(who, at.art, true, since, railNow());
+        if (since !== undefined && moving) falls.start(who, at.art, "comes", since, railNow());
         thrown.delete(who);
       }
       // Whoever beat her has gone on by the time the page leaves him out.

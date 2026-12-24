@@ -15,6 +15,7 @@ import { HIT_WORDS } from "../mechanics/train/foe-words/hurt.ts";
 import { foeTraitsSay, foeWordOf, traitsOf } from "../mechanics/train/foe-words/table.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import type { FlatcarView } from "../mechanics/train/view.ts";
+import { COMING_DOWN } from "../mechanics/train/view.ts";
 import type { FoeWork } from "../mechanics/train/forecast.ts";
 import type { FoeCar, FoeData, FoeRole, Lever } from "../mechanics/types.ts";
 import { THROUGH, TRAIN } from "../mechanics/types.ts";
@@ -132,7 +133,10 @@ export function layoutInputOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial
     const kind = uid === undefined ? null : cardKind(deckOf.inner, uid);
     cars[String(f)] = kind === null ? ART.empty : ART.car(kind);
   }
-  const standing = standingFoes(m).map((e) => ({ uid: e.uid as unknown as number, kind: String(e.enemy), place: placeOf(e, m.view) }));
+  const all = standingFoes(m).map((e) => ({ uid: e.uid as unknown as number, kind: String(e.enemy), place: placeOf(e, m.view) }));
+  // A house on its way has no place until the model that makes room for it has gone.
+  const crowded = all.filter((f) => f.place.at === "ahead").length > trainTuning(game).townModels;
+  const standing = all.filter((f) => !(crowded && isUp(m.view, f.uid)));
   const up = new Set(standing.map((f) => f.uid));
   // Felled foes keep their places, in the order they stood (T7 r2 looker-screen 8, first-timer 3: a foe's fall moved the
   // rest, and a foe ahead's moved the whole train, in one step).
@@ -299,9 +303,21 @@ const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /
  * player's run on Hard, 2026-12-23): it was read off the foe's row, whose numbers are Regular's, so the Devil was said to
  * come back with 179 health and came with 210.
  */
-export function badgeOf(data: FoeData | null | undefined): Badge | null {
-  const traits = data == null ? [] : traitsOf(data);
-  return traits.length === 0 ? null : { signs: traits.map((t) => TRAIT_SIGNS[t]), rules: foeTraitsSay(data!, (k) => one(foeTable[k]?.name ?? k)) };
+export function badgeOf(data: FoeData | null | undefined, up = false): Badge | null {
+  if (data == null) return null;
+  // What it throws at half its health is said on its bar (`halfOf`).
+  const { throws: _onItsBar, ...own } = data;
+  const traits = traitsOf(own);
+  return traits.length === 0 ? null : { signs: traits.map((t) => TRAIT_SIGNS[t]), rules: up ? [COMING_DOWN] : foeTraitsSay(own, (k) => one(foeTable[k]?.name ?? k)) };
+}
+
+/** Whether a foe was thrown and is not down on the line yet: nobody stands there, and nothing can hit it. */
+export const isUp = (view: Pick<LtView, "thrown"> | null, uid: number): boolean => view?.thrown?.up === true && view.thrown.foe === uid;
+
+/** What a foe throws once it is down to half its health, where on its bar that is, and its words; null for one that throws nothing, or has. */
+export function halfOf(data: FoeData | null | undefined, maxHp: number, view: Pick<LtView, "thrown"> | null): { readonly hp: number; readonly glyph: string; readonly title: string; readonly line: string } | null {
+  if (data?.throws === undefined || (view?.thrown != null && view.thrown.foe !== null)) return null;
+  return { hp: Math.floor(maxHp / 2), ...TRAIT_SIGNS.throws, line: foeTraitsSay({ at: data.at, throws: data.throws }, String).join(" ") };
 }
 
 /** A sentence's first word with its capital. */
@@ -481,10 +497,11 @@ function takingOf(turn: TurnAhead | null, uid: number): Taking {
   return first === undefined ? AS_SAID : { says: ` Another foe takes carriage ${first.takes} first, so it takes none.`, n: null };
 }
 
-/** Who comes in the place of a foe that falls this turn (`FoeData.then`), as the turn has it; null for one that falls for good, and for one that stands. */
+/** Who still comes though a foe falls this turn (`FoeData.then`, `throws`), as the turn has it; null for one that falls for good, and for one that stands. */
 export function becomes(turn: TurnAhead | null, uid: number, kind: string): TurnAhead["arrives"][number] | null {
-  const then = (foeTable[kind]?.mech?.[TRAIN] as FoeData | undefined)?.then;
-  return then === undefined || turn?.foes[String(uid)]?.falls == null ? null : (turn.arrives.find((x) => x.key === then.foe) ?? null);
+  const { then, throws } = (foeTable[kind]?.mech?.[TRAIN] as FoeData | undefined) ?? {};
+  const next = (then ?? throws)?.foe;
+  return next === undefined || turn?.foes[String(uid)]?.falls == null ? null : (turn.arrives.find((x) => x.key === next) ?? null);
 }
 
 /**
