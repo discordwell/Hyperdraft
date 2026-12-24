@@ -9,7 +9,7 @@ import { step } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import type { Delivered, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
@@ -18,9 +18,11 @@ import { GATES } from "../../content/act3/index.ts";
 import { game as pack } from "../../content/index.ts";
 import { CHAINS } from "../../mechanics/cage/foes/scp_2317.ts";
 import { costTip, endLine } from "../cage.tsx";
+import { chainedNow } from "../chained.tsx";
 import client from "../index.tsx";
-import type { EndOffer, Shape } from "../shape.tsx";
+import type { BeastEvent, EndOffer, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
+import { toldAfter } from "../slice.tsx";
 import type { FightLayout } from "../table.tsx";
 import { layoutOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
@@ -109,5 +111,28 @@ describe("SCP-2317 on the page", () => {
       expect(/data-next-chain="(\d+)"/.exec(markup)?.[1]).toBe(off === of ? undefined : String(each));
       expect(markup).not.toContain(`data-plate-of="${thingFigure(huge)}"`);
     }
+  });
+
+  // Each chain falls, and it comes up, as that is told, not all at once when the turn is over.
+  it("loses each chain as the replay tells it, comes in with all of them, and goes back down as the last door shuts", () => {
+    const e = client.engine;
+    const flat = (log: readonly unknown[]): readonly BeastEvent[] => log.flatMap((x) => ((x as { children?: readonly unknown[] }).children !== undefined ? flat((x as { children: readonly unknown[] }).children) : [x as BeastEvent]));
+    const seen = (s: GameState): readonly string[] => {
+      const r = e.step(s as Shape["state"], "endTurn:press" as never);
+      if (!r.ok) throw new Error(r.reason);
+      const [shown, obs] = [e.observe(s as Shape["state"]), e.observe(r.state)];
+      let told: Model["told"] = null;
+      const out: string[] = [];
+      for (const x of flat(e.shown(r.log, shown, obs))) {
+        told = toldAfter(told, { cue: { t: "event", event: x, within: [] } as unknown as Delivered<BeastEvent>["cue"], at: out.length });
+        const it = chainedNow({ obs, shown, told }, (shown.turn?.cage.things.some((t) => t.foe?.chains !== undefined) ? shown : obs).turn?.cage ?? null);
+        out.push(it === null ? "none" : it.goes === true ? "goes" : String(it.foe.chains.off));
+      }
+      return out.filter((x, i) => x !== out[i - 1]);
+    };
+    expect(seen(given(first, { him: true, bars: 200 }))).toEqual(["0", "1"]);
+    expect(seen(given(calm, { off: 3, bars: 14 }))).toEqual(["3", "4"]);
+    expect(seen(given(calm, { off: 3, bars: 5 }))).toEqual(["3", "4", "5"]);
+    expect(seen(given(calm, { off: 2, bars: 90, him: true }))).toEqual(["goes"]);
   });
 });

@@ -13,14 +13,24 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord } from "../mechanics/cage/words.ts";
 import { useMoves } from "./door.tsx";
 import { useSaid } from "./phone/words.tsx";
-import type { CageThing, CageView } from "./shape.tsx";
+import type { CageThing, CageView, Model } from "./shape.tsx";
 import { CAGE_BODY } from "./shares.ts";
 import { PALETTE } from "./skin/palette.ts";
 
-export type Chained = CageThing & { readonly foe: { readonly chains: { readonly off: number; readonly of: number; readonly each: number } } };
+export type Chained = CageThing & { /** It is on its way back down, as the last door shuts. */ readonly goes?: true; readonly foe: { readonly chains: { readonly off: number; readonly of: number; readonly each: number } } };
 
 /** Who stands in the cage on chains, or null. */
 export const chainedIn = (cage: Pick<CageView, "things"> | null): Chained | null => (cage?.things.find((x): x is Chained => x.foe?.chains !== undefined) ?? null);
+
+/** The same as the page shows it now: in a replay with the chains told off since the step began, and with all of them as it comes in. */
+export function chainedNow(m: Pick<Model, "obs" | "shown" | "told">, cage: Pick<CageView, "things"> | null): Chained | null {
+  const x = chainedIn(cage), { off, of, each } = x?.foe.chains ?? { off: 0, of: 0, each: 0 };
+  if (x === null || (m.shown?.turn ?? null) === null) return x;
+  const stood = m.shown!.turn!.cage.things.some((t) => t.uid === x.uid), now = Math.min(of, (stood ? off : 0) + (m.told?.loosened ?? 0));
+  // The door that shuts the Doorman in is the one it goes back behind.
+  const goes = stood && m.told?.shut !== undefined;
+  return now === off && !goes ? x : { ...x, push: now * each, ...(goes ? { goes } : {}), foe: { ...x.foe, chains: { off: now, of, each } } };
+}
 
 /** What it says when pointed at. */
 export function chainedSays(x: Chained): TipWords {
@@ -67,12 +77,13 @@ const [DARK, FAINT, PALE] = [PALETTE.ink, PALETTE.steelDark, PALETTE.paper];
 
 const RISE_CSS = `@keyframes beast-rises-in { from { transform: translateY(30px); } }
 @keyframes beast-chain-falls { 0% { opacity: 1; transform: none; } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(150px); } }`;
-const RISE_MS = 620;
+/** How long it takes to come up, and further up with each chain that comes off. */
+export const RISE_MS = 620;
 
 /** Its body, under the cage's bars. `strains`: it leans on bars too few for it. */
 export function ChainedBody(props: { readonly x: Chained; readonly cage: Rect; readonly stage: Rect; readonly strains: boolean }) {
   const { cage, stage, x } = props, moves = useMoves();
-  const { k, x: mid, y, rise } = stoodAt(cage, stage, x.foe.chains.off);
+  const { k, x: mid, y, rise: stands } = stoodAt(cage, stage, x.foe.chains.off), rise = x.goes === true ? -BODY : stands;
   const up = RISES.at(-1)! + TOPS + 20, down = cage.h / k - 6;
   const goes = moves ? { transition: `transform ${RISE_MS}ms cubic-bezier(.3, 1.5, .5, 1)` } : {};
   return (
