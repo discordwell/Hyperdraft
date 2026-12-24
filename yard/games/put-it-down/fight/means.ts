@@ -1,35 +1,39 @@
 // What each of them means to do when the turn ends: a sign over his number, with the weight that comes by it as squares, and the same in words
 // for whoever points at him.
 
-import { type Body, CLINGS, type Fight, PLAYS, asleep, halfOf, hops, isThing, kindOf, sleeps } from "./beam.ts";
+import { type Body, CLINGS, type Fight, MID, PLAYS, asleep, halfOf, hops, isThing, kindOf, letGo, sleeps, towards } from "./beam.ts";
 import { KINDS, type Way } from "./foes.ts";
 
-/** The slope from which he slides, for whoever is on the lid, and the one up to which he does (the sailor); or that the next pull passes under him (the boy). */
+/** The slope from which he slides, for whoever is on the lid, and the one up to which he does (the sailor); or that the next pull passes under him (the boy). Whoever has let go slides at any. */
 export type Slides = { readonly at: number; readonly to: number; readonly hops: boolean };
-export const slidesAt = (f: Fight, w: Body): Slides | null => (w.place < 0 || isThing(w) ? null : { at: kindOf(w).grip, to: kindOf(w).way === "rope" ? CLINGS : Infinity, hops: hops(f, w) });
+export const slidesAt = (f: Fight, w: Body): Slides | null => (w.place < 0 || isThing(w) ? null : letGo(f, w) ? { at: 1, to: Infinity, hops: false } : { at: kindOf(w).grip, to: kindOf(w).way === "rope" ? CLINGS : Infinity, hops: hops(f, w) });
 /** `glyph`: ../client/glyphs.tsx. `back`: it points to his end. `weight`: so many squares more on an end than stand on it now. `more`: so much more everybody else will want it. */
 export type Means = { readonly glyph: string; readonly back: boolean; readonly weight: number; readonly more?: number };
 
 /** He has finished his lunch and is as heavy as he gets. */
 const settled = (w: Body): boolean => w.plan?.do === "settle" && w.weight >= kindOf(w).weight + 2;
+/** He stands already where he means to go. */
+const there = (w: Body): boolean => w.plan?.do === "walk" && w.place === MID;
 
 export function meansOf(f: Fight, uid: string): Means | null {
   const w = f.who.find((x) => x.uid === uid);
   if (w !== undefined && sleeps(w)) return { glyph: "sleeps", back: false, weight: 0 };
-  if (w === undefined || w.plan === null || isThing(w) || settled(w)) return null;
+  if (w === undefined || w.plan === null || isThing(w) || settled(w) || there(w)) return null;
   // Where three and more wait at one end each has room for his sign alone: what they weigh is in the squares by that end.
   const many = w.place < 0 && f.who.filter((x) => !isThing(x) && x.place < 0 && x.side === w.side).length > 2;
   const sign = (glyph: string, weight = 0, back = false): Means => ({ glyph, back, weight: many ? 0 : weight });
   if (w.hung === true) return sign("hangs");
+  // In the middle he weighs on neither end, whatever he does there.
+  const his = halfOf(w.place) === null, end = towards(w);
   switch (w.plan.do) {
     case "on": return kindOf(w).way === "jump" ? sign("runs", w.weight, w.plan.end === 0) : sign("geton", w.weight, w.plan.end === 1);
     case "play": return { ...sign("plays"), more: PLAYS };
     case "put": return sign("crate", KINDS["crate"]!.weight);
-    case "tug": return sign("tugs", 1 + (halfOf(w.place) === w.plan.end ? 0 : w.weight));
-    case "walk": return sign(kindOf(w).way === "sleep" ? "tobed" : "uphill", 0, w.plan.end === 0);
-    case "run": return sign("runs", 0, w.plan.end === 0);
-    case "settle": return sign("settles", 1);
-    case "jump": return sign("jumps", 2);
+    case "tug": return sign("tugs", 1 + (his ? w.weight : 0));
+    case "walk": return sign(kindOf(w).way === "sleep" ? "tobed" : "uphill", 0, end === 0);
+    case "run": return sign("runs", 0, end === 0);
+    case "settle": return sign("settles", his ? 0 : 1);
+    case "jump": return sign("jumps", his ? 0 : 2);
   }
 }
 
@@ -44,8 +48,8 @@ const BACK: Partial<Record<Way, string>> = {
 /** What they are like while it tips. */
 const like = (f: Fight, w: Body): string => {
   if (hops(f, w)) return " Jumps as it tips: the first throw of a turn passes under him, while somebody who is no boy sits here too. Run somebody or a crate into him, or throw twice.";
-  if (kindOf(w).way === "rope" && w.place >= 0) return ` Where it slopes more than ${CLINGS} he holds on by his rope.`;
-  if (asleep(f, w)) return " He is asleep: a slide takes nothing off him, only what runs into him does. Left alone he wakes.";
+  if (kindOf(w).way === "rope" && w.place >= 0 && !letGo(f, w)) return ` Where it slopes more than ${CLINGS} he holds on by his rope.`;
+  if (asleep(f, w)) return " He is asleep: his own slide takes nothing off him, everything else does. Left alone he wakes.";
   return "";
 };
 export function willOf(f: Fight, uid: string): string {
@@ -55,7 +59,7 @@ export function willOf(f: Fight, uid: string): string {
 function does(f: Fight, uid: string): string {
   const w = f.who.find((x) => x.uid === uid);
   if (w !== undefined && sleeps(w)) return "Lies across the middle of the lid. Whoever runs into him stops there.";
-  if (w === undefined || w.plan === null) return w !== undefined && kindOf(w).way === "rope" ? "Does nothing when the turn ends." : "Does nothing this turn.";
+  if (w === undefined || w.plan === null || there(w)) return w !== undefined && kindOf(w).way === "rope" ? "Does nothing when the turn ends." : "Does nothing this turn.";
   if (w.hung === true) return "Hangs from this end and pulls. Pull the other one down and he is pulled up onto the lid; throw somebody off here and he is hit.";
   if (kindOf(w).way === "sleep" && w.plan.do === "walk") return "Goes three places towards the middle, and lies down there.";
   if (w.place < 0 && w.plan.do === "on") return BACK[kindOf(w).way] ?? WILL.on;

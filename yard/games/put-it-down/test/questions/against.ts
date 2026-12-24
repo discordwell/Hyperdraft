@@ -198,13 +198,15 @@ export const PROOFS: Proofs = {
 
   // ---- a turn -----------------------------------------------------------------------------------------------------------------------------------
   "sign-kept": {
-    says: "yes", shows: "each of them does at the turn's end what he does unshoved, under the same sign, and after Lullaby nothing",
+    says: "yes", shows: "each of them does at the turn's end what he does unshoved, under the same sign, and after Lullaby nothing; the caretaker shoved over the middle hangs from her end",
     run() {
       for (const id of ["sitter", "aunt", "boy", "widow", "keeper", "night"]) {
         const f = landing([7, 7], [[id, 0, 300], ["sailor", 8, 300]], ["shove", "quiet"]), shoved = act(f, "play:c1@w1");
         expect([places(shoved, id)[0], meansOf(shoved, "w1")?.glyph, deeds(shoved, "w1")]).toEqual([SHOVE["n"], meansOf(f, "w1")?.glyph, deeds(f, "w1")]);
         expect([id, deeds(f, "w1").length, deeds(act(shoved, "play:c2"), "w1").length]).toEqual([id, 1, 0]);
       }
+      const near = landing([7, 7], [["keeper", 4, 300], ["sailor", 0, 300]], ["shove"]), over = act(near, "play:c1@w1");
+      expect([one(ended(near), "keeper").side, places(over, "keeper")[0]! > MID, one(ended(over), "keeper").side]).toEqual([0, true, 1]);
     },
   },
   "more-come": {

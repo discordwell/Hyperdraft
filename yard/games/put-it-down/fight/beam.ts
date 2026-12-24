@@ -26,10 +26,10 @@ export const PLAYS = 12;
 export const OWN = 2;
 export const TIRE = 4;
 
-/** What somebody means to do when the turn ends. `on`: gets on at that end. `put`: a crate comes on at that end. `tug`: hangs from that end and pulls. `play`: everybody else wants it more. */
+/** What somebody means to do when the turn ends. `on`: gets on at that end. Of the rest it follows from where he is by then at which end (`towards`). `put`: a crate comes on at the other end. `tug`: hangs from his own and pulls. `play`: everybody else wants it more. */
 export type Plan =
-  | { readonly do: "on" | "put" | "walk" | "run" | "tug"; readonly end: End }
-  | { readonly do: "settle" | "jump" | "play" };
+  | { readonly do: "on"; readonly end: End }
+  | { readonly do: "put" | "walk" | "run" | "tug" | "settle" | "jump" | "play" };
 export type Body = {
   readonly uid: string;
   readonly id: string;
@@ -161,6 +161,21 @@ export const onIt = (f: Fight): Body[] => f.who.filter((w) => w.place >= 0);
 export const sleeps = (w: Body): boolean => kindOf(w).way === "sleep" && w.place === MID;
 /** Where it slopes more than this the sailor has his rope round the piano, and holds on. */
 export const CLINGS = 4;
+/**
+ * The end at which he does what he means to, or to which he goes: his own or the other, from where he is now. A key that moved the caretaker over the middle left
+ * him hanging from the end he had been at before it, and the aunt's crate came on at her own (12-24).
+ */
+export const towards = (w: Body): End | null => {
+  const here: End = w.place < 0 ? w.side : w.place > MID ? 1 : 0;
+  switch (w.plan?.do) {
+    case "on": return w.plan.end;
+    case "tug": return here;
+    case "put": case "walk": case "run": return other(here);
+    default: return null;
+  }
+};
+/** A key has made him let go: he slides at any slope, whatever holds him otherwise. */
+export const letGo = (f: Pick<Fight, "stay">, w: Body): boolean => w.loose || f.stay.slick > 0;
 /** Whether one keeps his place at that slope, by himself. */
 export const holdsOn = (w: Body, k: number): boolean => k < kindOf(w).grip || (kindOf(w).way === "rope" && k > CLINGS);
 /** He walks in his sleep: a slide of his own takes nothing off him, only what runs into him does. With nobody else left it is too quiet for him, and he wakes. */
@@ -169,7 +184,7 @@ export const asleep = (f: Pick<Fight, "who">, w: Body): boolean => kindOf(w).way
  * The boy shows off: while somebody who is no boy is on it with him he jumps as it tips, and the first throw of a turn passes under him. Whoever runs into
  * him takes him along, and one who was made to let go does not jump.
  */
-export const hops = (f: Fight, w: Body): boolean => kindOf(w).way === "jump" && w.place >= 0 && f.thrown !== true && !w.loose && f.stay.slick === 0 && onIt(f).some((x) => !isThing(x) && kindOf(x).way !== "jump");
+export const hops = (f: Fight, w: Body): boolean => kindOf(w).way === "jump" && w.place >= 0 && f.thrown !== true && !letGo(f, w) && onIt(f).some((x) => !isThing(x) && kindOf(x).way !== "jump");
 const at = (f: Fight, p: number): Body | undefined => f.who.find((w) => w.place === p);
 export const other = (e: End): End => (e === 0 ? 1 : 0);
 /** Above 0 it slopes down to him, under 0 down to her. */
@@ -178,8 +193,8 @@ export const slope = (f: Fight): number => f.h[1] - f.h[0];
 export const isLevel = (f: Fight): boolean => slope(f) === 0;
 /** The rungs that are gone from both ladders. */
 export const broken = (f: Fight): number => 2 * TOP - f.reach[0] - f.reach[1];
-/** What stands in the lift, which weight for weight lights its squares. */
-export const inLift = (f: Pick<Fight, "who" | "lift">): Body[] => (f.lift?.here === true ? f.who.filter((w) => w.place < 0 && w.side === 1) : []);
+/** What stands in the lift, which weight for weight lights its squares: not the caretaker, who hangs from the piano over it. */
+export const inLift = (f: Pick<Fight, "who" | "lift">): Body[] => (f.lift?.here === true ? f.who.filter((w) => w.place < 0 && w.side === 1 && w.hung !== true) : []);
 export const lit = (f: Pick<Fight, "who" | "lift">): number => inLift(f).reduce((n, w) => n + w.weight, 0);
 /** The trip it is on, or comes back for. */
 export const tripOf = (lift: Lift): Trip => TRIPS[Math.min(lift.gone, TRIPS.length - 1)]!;
@@ -214,6 +229,8 @@ export function add(f: Fight, id: string, side: End, want = KINDS[id]!.want): Bo
   f.who.push(w);
   return w;
 }
+/** What our keys add for whoever a crate hits, however it does: beside where it comes down, in its way, or under the end it falls off. */
+const hitsMore = (f: Pick<Fight, "stay" | "just">): number => f.stay.hit + f.just.crash;
 /** `ours`: a key of ours throws it on, and it hits whoever stands right beside it; those who bring one up put it down with care. */
 export function put(f: Fight, end: End, log: Log, ours = false): void {
   const p = free(f, end);
@@ -221,7 +238,7 @@ export function put(f: Fight, end: End, log: Log, ours = false): void {
   add(f, "crate", end).place = p;
   say(f, log, { t: "stay" });
   const beside = ours ? people(f).filter((w) => Math.abs(w.place - p) === 1 && w.place >= 0) : [];
-  if (beside.length > 0) tell(f, beside, BUMP + f.stay.hit, log);
+  if (beside.length > 0) tell(f, beside, BUMP + hitsMore(f), log);
 }
 
 /** Whom somebody falls on who goes off that end: the one who stands nearest to it. */
@@ -262,7 +279,7 @@ export const furtherNow = (f: Pick<Fight, "just" | "stay" | "slid">): number => 
 /** Who fell off, and what he does about it when the turn ends: the caretaker hangs from that end and pulls, the boy runs round to the other one, and the rest get on where they fell. */
 const comesBack = (f: Fight, w: Body): Plan => {
   const { way } = kindOf(w);
-  return way === "tug" && people(f).length > 1 ? { do: "tug", end: w.side } : { do: "on", end: way === "jump" ? other(w.side) : w.side };
+  return way === "tug" && people(f).length > 1 ? { do: "tug" } : { do: "on", end: way === "jump" ? other(w.side) : w.side };
 };
 /**
  * One goes `dir` (-1 to him, 1 to her) until something stops him. Each place he comes takes off as much as it slopes, or as `least`, which is
@@ -286,6 +303,10 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
       if (f.shut[end]) {
         // A crate that stands at a shut end goes nowhere: said as a slide of no place it stopped the page (a stranger, floor 10, 12-24).
         if (far === 0) return;
+        // A crate goes on through whoever is in its way, and stops on the last place that is free: two of them stood on the same one (12-24).
+        while (f.who.some((x) => x !== w && x.place === w.place)) w.place -= dir, far--;
+        // It hit them and has not moved: a slide of no place stops the page.
+        if (far === 0) return say(f, log, { t: "tell", lost });
         lose(w, off(count()), lost);
         return slid();
       }
@@ -297,7 +318,7 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
       const inside = inLift(f).includes(w);
       if (!inside) w.weight = kindOf(w).weight;
       const hits = under(f, end, w.uid);
-      if (hits !== undefined) lose(hits, fell, lost);
+      if (hits !== undefined) lose(hits, fell + (isThing(w) ? hitsMore(f) : 0), lost);
       if (!isThing(w)) {
         lose(w, off(fell), lost);
         if (f.just.door > 0) f.just.door--, (w.side = other(end));
@@ -314,7 +335,7 @@ export function go(f: Fight, w: Body, dir: -1 | 1, most: number, loose: Set<stri
     if (b !== undefined && isThing(w)) {
       // What rolls goes on through all of them, and whoever it hits lets go.
       far++;
-      lose(b, count() + BOX + f.stay.hit + f.just.crash, lost);
+      lose(b, count() + BOX + hitsMore(f), lost);
       if (!sleeps(b)) loose.add(b.uid);
       w.place = p;
       continue;
@@ -347,7 +368,7 @@ export function slide(f: Fight, log: Log, hop: readonly string[] = [], loose = n
   for (let again = true, guard = 0; again && guard < 60 && over(f) === null; guard++) {
     again = false;
     for (const w of onIt(f).sort((a, b) => (b.place - a.place) * dir)) {
-      if (w.place < 0 || !f.who.includes(w) || (!loose.has(w.uid) && !w.loose && (hop.includes(w.uid) || (f.stay.slick === 0 && holdsOn(w, Math.abs(k)))))) continue;
+      if (w.place < 0 || !f.who.includes(w) || (!loose.has(w.uid) && !w.loose && (hop.includes(w.uid) || (!letGo(f, w) && holdsOn(w, Math.abs(k)))))) continue;
       const p = w.place + dir;
       const edge = p < 0 || p >= PLACES;
       if (edge ? f.shut[dir < 0 ? 0 : 1] : at(f, p) !== undefined) continue;
@@ -437,21 +458,21 @@ export function plan(f: Fight, anew = false): void {
     }
     if (!anew) w.n++;
     if (w.place < 0) w.plan = w.hung ? comesBack(f, w) : { do: "on", end: w.side };
-    else if (way === "put") w.plan = { do: "put", end: w.place > MID ? 0 : 1 };
-    else if (way === "tug" && people(f).length > 1) w.plan = { do: "tug", end: w.place > MID ? 1 : 0 };
+    else if (way === "put") w.plan = { do: "put" };
+    else if (way === "tug" && people(f).length > 1) w.plan = { do: "tug" };
     else if (way === "rope") w.plan = null;
     else if (way === "settle") w.plan = { do: "settle" };
-    else if (way === "sleep") w.plan = sleeps(w) ? null : { do: "walk", end: w.place > MID ? 0 : 1 };
+    else if (way === "sleep") w.plan = sleeps(w) ? null : { do: "walk" };
     else if (way === "play") w.plan = { do: "play" };
-    else if (way === "tug") w.plan = { do: "walk", end: w.place > MID ? 0 : 1 };
-    else w.plan = w.n % 2 === 0 ? { do: "jump" } : { do: "run", end: w.place > MID ? 0 : 1 };
+    else if (way === "tug") w.plan = { do: "walk" };
+    else w.plan = w.n % 2 === 0 ? { do: "jump" } : { do: "run" };
   }
 }
 
 function act(f: Fight, w: Body, load: [number, number], log: Log): void {
   const p = w.plan;
   if (p === null) return;
-  const stood = w.place;
+  const stood = w.place, end = towards(w);
   switch (p.do) {
     case "on":
       getsOn(w, free(f, p.end));
@@ -461,12 +482,12 @@ function act(f: Fight, w: Body, load: [number, number], log: Log): void {
       for (const x of people(f)) if (x !== w) x.want += PLAYS;
       break;
     case "tug":
-      w.side = p.end;
+      w.side = end!;
       w.place = -1;
       w.hung = true;
       break;
     case "put":
-      put(f, p.end, null);
+      put(f, end!, null);
       break;
     case "settle":
       if (w.weight >= kindOf(w).weight + 2) return;
@@ -474,8 +495,10 @@ function act(f: Fight, w: Body, load: [number, number], log: Log): void {
       break;
     case "walk":
     case "run":
+      // Where he meant to go: a key put him there.
+      if (p.do === "walk" && w.place === MID) return;
       for (let i = p.do === "run" ? PLACES : 3; i > 0; i--) {
-        const q = w.place + (p.end === 1 ? 1 : -1);
+        const q = w.place + (end === 1 ? 1 : -1);
         if (q < 0 || q >= PLACES || at(f, q) !== undefined) break;
         w.place = q;
         if (w.place === MID && p.do === "walk") break;
@@ -604,12 +627,12 @@ export function pull(f: Fight, low: End, to: number, log: Log): boolean {
 }
 /** The end of a turn: all that comes of it (`ending`), and then what the things on the lid do. */
 export function turnOver(f: Fight, log: Log): void {
-  const level = isLevel(f);
+  const still = isLevel(f) && f.thrown !== true;
   ending(f, log);
   if (over(f) !== null) return;
   someoneUp(f, log);
-  // The water in the goldfish bowl stands still.
-  if (f.rules["bowl"]! > 0 && level) {
+  // The water in the goldfish bowl stands still: not after a throw, though a key has taken that end up again.
+  if (f.rules["bowl"]! > 0 && still) {
     for (const e of ENDS) f.owe[e] -= f.rules["bowl"]!;
     say(f, log, { t: "thing", id: "bowl" });
   }
@@ -649,6 +672,8 @@ function ending(f: Fight, log: Log): void {
   leave(f, log);
   if (over(f) !== null) return;
   if (f.stay.tune > 0) tell(f, onIt(f), f.stay.tune, log, true);
+  // Whom the music sent home is followed as anybody is: the next turn began with nobody on the lid and one still behind his door (12-24).
+  if (over(f) === null) nextOnes(f, log);
 }
 
 /** Each of them wants it so much less. `music`: for somebody played, and that is counted. */

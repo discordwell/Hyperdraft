@@ -99,7 +99,7 @@ export const PROOFS: Proofs = {
     },
   },
   "crate-falls-on": {
-    says: "fact", shows: "a crate rolls 5 places off her end at a slope of 3 onto two who stand there: 15 off the nearer one, nothing off the other; somebody on the lid in its way loses 20 besides",
+    says: "fact", shows: "a crate rolls 5 places off her end at a slope of 3 onto two who stand there: 15 off the nearer one, nothing off the other; somebody on the lid in its way loses 20 besides; Mind Your Heads adds as much to both",
     run: () => {
       const at = (side: End): Fight => table([["sitter", -1, LOTS, side], ["widow", -1, LOTS, side], ["crate", 4]]), f = at(HERS), g = press(f, pull(HERS, 3));
       expect([off(f, g, "sitter"), off(f, g, "widow"), placesOf(g, "crate")]).toEqual([5 * 3, 0, []]);
@@ -107,12 +107,14 @@ export const PROOFS: Proofs = {
       expect([off(far, miss, "sitter"), off(far, miss, "widow")]).toEqual([0, 0]);
       const lid = table([["night", MID, LOTS], ["crate", 0]]);
       expect(off(lid, press(lid, pull(HERS, 3)), "night")).toBe(MID * 3 + BOX);
+      const loud = press(table([["sitter", -1, LOTS, HERS], ["night", MID, LOTS], ["crate", 0]], ["longway"]), "play:c1"), both = press(loud, pull(HERS, 3)), more = off(loud, both, "night") - MID * 3 - BOX;
+      expect([more > 0, off(loud, both, "sitter")]).toEqual([true, PLACES * 3 + more]);
     },
   },
   "music-on-lid": {
     says: "no", shows: "one on the lid, one on the floor, the caretaker hanging: Hum Along, Play Something, Lullaby, Seasick, Give It a Shake, Look What You Did and the music as the turn ends take something off the first alone",
     run: () => {
-      const f = ((g) => ({ ...g, who: g.who.map((w) => (w.id === "keeper" ? { ...w, hung: true as const, plan: { do: "tug" as const, end: HERS } } : w)) }))(table([["sitter", 4, LOTS], ["widow", -1, LOTS, HIS], ["keeper", -1, LOTS, HERS]], ["hum", "play", "quiet", "seasick", "shake", "tune", "guilt"]));
+      const f = ((g) => ({ ...g, who: g.who.map((w) => (w.id === "keeper" ? { ...w, hung: true as const, plan: { do: "tug" as const } } : w)) }))(table([["sitter", 4, LOTS], ["widow", -1, LOTS, HIS], ["keeper", -1, LOTS, HERS]], ["hum", "play", "quiet", "seasick", "shake", "tune", "guilt"]));
       for (const key of ["play:c1", "play:c2", "play:c3", "play:c4", "play:c5", "play:c7"]) {
         const g = press(f, key);
         expect([key, off(f, g, "sitter") > 0, off(f, g, "widow"), off(f, g, "keeper")]).toEqual([key, true, 0, 0]);

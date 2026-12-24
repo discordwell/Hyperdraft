@@ -51,7 +51,6 @@ export const book: Book<Mine> = {
     // One of two, as on a landing: a single one was handed over, and was often of no use to the deck (a stranger, 12-24: "no use at all to my deck, no choice").
     if (rank === "hard") w.offerArtifact("find");
     w.spend("events", Math.min(w.s.gold, result.turns * TURN_MINUTES));
-    w.s.own.late = w.s.gold === 0;
     // The cake slid off.
     if (!(result.own as { readonly lid: readonly string[] }).lid.includes("cake")) w.s.artifacts = w.s.artifacts.filter((a) => a.id !== "cake");
   },
@@ -59,6 +58,8 @@ export const book: Book<Mine> = {
   hands(w) {
     const { groups } = w.s.shown;
     w.s.own.floor = w.s.path.length;
+    // Read as it is, before anything is done: minutes spent at the open door or on the stairs did not make anybody late (12-24).
+    w.s.own.late = w.s.gold === 0;
     if (w.s.path.length > 0) groups.unshift(...SOFT.filter((id) => !groups.includes(id)));
     if (w.s.path.length >= WEDDING && !w.s.shown.events.includes("wedding")) w.s.shown.events.push("wedding");
     return {};
@@ -79,7 +80,6 @@ export const book: Book<Mine> = {
         if (a.do !== "rest") return w.leave();
         if (a.id === "cake") w.s.artifacts = w.s.artifacts.filter((x) => x.id !== "cake");
         w.say(restsOf(w.book, w.s).find((r) => r.id === a.id)!.does);
-        w.s.own.late = w.s.gold === 0;
         if (a.id === "breath") w.leave();
       },
       see: (book, s, _at, can) => ({
