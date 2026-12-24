@@ -377,7 +377,7 @@
   .pk-spread[data-stops] .pk-spread-head .t-main { visibility: hidden; } /* where "None" stood its place is kept: no card slides away under the pointer */
   .pk-spread[data-stops] .pk-spread-head .t-button:last-child { min-width: calc(128 * var(--u)); }
   .pk:has(.pk-spread[data-marked]) .pk-end { z-index: 26; }
-  .pk:has(.pk-spread[data-marked]) .pk-end .t-end.t-end { visibility: visible; min-width: 0; font-size: calc(19 * var(--u)); line-height: 1.1; white-space: normal; }
+  .pk:has(.pk-spread[data-marked]) .pk-end .t-end.t-end { visibility: visible; min-width: 0; padding-inline: calc(8 * var(--u)); font-size: calc(19 * var(--u)); line-height: 1.1; white-space: normal; }
 }
 .pk-spread[data-n=many] { --card: 148; }
 .pk-spread[data-n=all] { --card: 118; }
