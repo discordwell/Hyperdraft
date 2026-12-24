@@ -63,5 +63,84 @@
   "Shadow Cats": "They always see your hand, even a Sneaky cat you lead, so they know when you cannot beat [Princess Mayhem the Fourth]. Do not collect all your cats at one place. A cat of 8 or better, couch included, loses to [The Shadow Loaf], unless it is [The Brigadier].",
   "Greg's Diary": "After losing a trick, Greg leads the next, and that cat is 2 better. You normally lead only after he wins a trick he led, so let him win those worth little. Beating [Lord Tufts] gives him 4 points, and the cat that beats [Knives] runs off.",
   "Naptime Denial": "Your sunbeam pays only 1 a cat, so you need the bowl. Do not fill it to the limit, because [Hairball] and [The Bedraggled Earl] make it sick. When they lead [Hairball] for the bowl, the smaller number takes him home, so try to answer with one at least as big as his."
- }
+ },
+ "asks": [
+  {
+   "ask": "Which cat should I play?",
+   "answer": "When you lead, choose the place first, and then the cat that wins it. When you answer, take the smallest cat that still wins. If the round is worth little, give away your worst cat.",
+   "also": [
+    "which cat should i play",
+    "which cat is best",
+    "what should i play",
+    "what should i play now"
+   ]
+  },
+  {
+   "ask": "Which place is best?",
+   "answer": "The couch in the first rounds, because it helps every cat after that. Then the bowl, up to four cats, and the sunbeam.",
+   "also": [
+    "which place is best",
+    "couch or sun first",
+    "where should i play my cat",
+    "which place first"
+   ]
+  },
+  {
+   "ask": "Should I lose on purpose?",
+   "answer": "Often. Give a round away when the two cats would make your bowl sick, when the place is worth little, or when you need your good cat later. Then lose with a small one.",
+   "also": [
+    "should i lose on purpose",
+    "when should i lose",
+    "when should i throw away a bad cat"
+   ]
+  },
+  {
+   "ask": "How do I beat a big cat?",
+   "answer": "Mostly you do not: give it a small cat. A small Scrappy cat that leads beats big ones, and [The Shadow Loaf] beats any cat of 8 or better.",
+   "also": [
+    "how do i beat a big cat",
+    "they have a 10 what do i do",
+    "their cat is too big",
+    "their number is too high"
+   ]
+  },
+  {
+   "ask": "How do I make their cats sick?",
+   "answer": "When four cats eat at their bowl, lead a weak cat for the bowl and lose it. Two more go there, and all of them are sick. Do not take a Fluffy cat: it comes home to you.",
+   "also": [
+    "how do i make them sick",
+    "fill their bowl",
+    "spoil their bowl"
+   ]
+  },
+  {
+   "ask": "How do I stop them?",
+   "answer": "Take the round for the place they need most, or give them two cats too many at their bowl. Keep your own cats at two places, so that nobody can take them all at once.",
+   "also": [
+    "how do i block",
+    "how do i defend",
+    "stop them from winning",
+    "protect my cats"
+   ]
+  },
+  {
+   "ask": "Should I keep my best cat for last?",
+   "answer": "Only if a place is worth a lot then. One cat of your hand is never played, so play the good ones where a win brings the most.",
+   "also": [
+    "should i keep my best cat for last",
+    "save my best cat"
+   ]
+  },
+  {
+   "ask": "Which deck is good to begin with?",
+   "answer": "Couch Empire, the deck of the tutorial: get cats onto your couch first, and then win most rounds.",
+   "also": [
+    "which deck is good for a beginner",
+    "which deck is easiest",
+    "easiest deck",
+    "best deck for a beginner",
+    "which deck should i start with"
+   ]
+  }
+ ]
 }
