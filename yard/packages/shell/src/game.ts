@@ -496,6 +496,12 @@ export type RunLayer<P> = {
  */
 export type Route = ({ readonly view: "run" | "fight" | "reward" | "rest" | "ending" } | { readonly view: "service"; readonly service: string }) & { readonly part?: string };
 
+/** The page a route leads to, by one name for each: `fight`, `service:shop`, `reward:card`. */
+export const pageName = (r: Route): string => {
+  const page = r.view === "service" ? `service:${r.service}` : r.view;
+  return r.part === undefined ? page : `${page}:${r.part}`;
+};
+
 /**
  * How a game draws its deals (engine.ts `DealTable`; ui/Deals.tsx lays them out, and says each by its own face): each a
  * thing of its world the player takes in the hand. The shell's plain ones for a game that gives none.
@@ -776,8 +782,8 @@ export type Replay<G extends GameShape> = {
   readonly before?: ObsOf<G> | null;
   /** Its first cue comes this long after its start (ms at Normal), on a stage that stands already: no cut of it is made (a run whose first fight waited under the lesson). */
   readonly after?: number;
-  /** The page stays on what it shows (a lesson's last board, won or lost there): the replay ends where a cut would turn it. */
-  readonly stays?: true;
+  /** The page stays on what it shows (a lesson's last board, won or lost there): the replay ends before the event this says the fight is over by, and where a cut would turn the page. */
+  readonly stays?: (event: EventOf<G>) => boolean;
 };
 
 export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
@@ -1263,6 +1269,12 @@ export type StageTable = {
      */
     readonly goesAfter?: number;
     readonly enters?: EnterLook;
+    /**
+     * It is never seen on its way: where the scene has it in another place, or at another size, it stands there on that
+     * frame, its shadow under it, a move of its own over, and in its place it neither breathes nor sways (Beast's SCP-1471,
+     * 2026-12-24: "it stands there, and then it stands here"). Absent: it walks, or rolls, there.
+     */
+    readonly goes?: "at once";
     /** A blow its Block stops whole leaves it standing: no knock and no lean, and whoever struck it is thrown back. Absent: it braces. */
     readonly blocks?: "stands";
     /** No shadow and no light of the shell's under it: a vehicle on a rail, whose ground the game draws. */
@@ -1526,7 +1538,8 @@ export type CardSlots = {
   /**
    * A mark over the picture's lower right corner, for a game whose cards take no cost: the same place on every face,
    * whatever its title. `room`: how tall the picture stands inside its line, so a mark that would not stand whole in it
-   * is left out; null on a spine, where the mark stands in the cost's place, the strip a fan leaves in sight.
+   * is left out; null on a spine, where the mark stands in the cost's place, the strip a fan leaves in sight. A part of
+   * it marked `data-corner="left"` stands in the lower left corner.
    */
   readonly over?: (face: CardFace, room: number | null, at?: SlotAt) => ReactNode;
   readonly rarity?: (face: CardFace, at?: SlotAt) => ReactNode;
@@ -2259,7 +2272,7 @@ export type GameClient<G extends GameShape> = {
   /** One of the engine's `starts` that the page opens on where its address names none: a trial, whose keys lie apart (`storageKey`). */
   readonly opensOn?: string;
   /**
-   * Whether its phone pages draw their scenery out to the window's edges: the box then says what lies past it
+   * Whether its pages draw their scenery out to the window's edges, a phone's and those in a tall desk window: the box then says what lies past it
    * (`DesignBox.bleed`) and does not clip. Absent: the box is clipped, and the page's ground stands round it.
    */
   readonly bleeds?: boolean;

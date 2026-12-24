@@ -58,7 +58,7 @@ import { exampleStyle, exampleWords } from "./examples.ts";
 import { called } from "./called.ts";
 import { roomsOf } from "./foes.ts";
 import { turnsOf } from "./king.ts";
-import { READINGS } from "./readings.ts";
+import { READINGS, STRONG_DECK } from "./readings.ts";
 import { FIGHT_HEALS, ON_EVERY_PATH, STOPS, listed, pct, said } from "./run.ts";
 
 /** The rule sections by the player's words: the course's rules, and the noise's. */
@@ -479,6 +479,7 @@ export const wikiData: PackWikiData = {
   own: {
     manual,
     readings: READINGS,
+    strongDeck: STRONG_DECK,
     caseParts: fightParts,
     enemyParts: foeParts,
     runParts: runParts(),

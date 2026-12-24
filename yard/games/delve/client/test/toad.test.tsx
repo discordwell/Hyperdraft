@@ -105,6 +105,15 @@ describe.each(["desk", "phone"] as const)("The Gas Toad's gas on a %s", (form) =
     expect(walled.h / free.h).toBeLessThan(0.6);
   });
 
+  // As told (2026-12-24): "when it lets out what it still holds, that is seen and heard and hits nobody: no flame catches it, no number flies. It is over."
+  it("goes up off her blocks once the toad is felled, with no flame and no block it takes next", () => {
+    const s = fight(3, ["drive"]), up = page(s, form);
+    if (s.inner.screen.screen === "encounter") s.inner.screen.enc.enemies[0]!.hp = 0;
+    const p = page(s, form);
+    expect([up.flames.length, up.html.includes("data-gas-lifts")]).toEqual([2, false]);
+    expect([p.flames, p.of("lies"), p.of("next"), p.html.includes("data-gas-lifts")]).toEqual([[], 3, 0, true]);
+  });
+
   it("has no flame while the air is clear", () => {
     expect(page(fight(0, ["wall"]), form).flames).toEqual([]);
   });

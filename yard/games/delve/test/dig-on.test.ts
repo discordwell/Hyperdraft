@@ -57,7 +57,8 @@ function rewards(): GameState[] {
 const pages = rewards();
 /** The first page after a plain or a harder fight of an act, with nobody waiting ahead yet, that fight as loud as it was or `loud` noises. */
 function after(act: number, loud?: number): GameState {
-  const s = cloneState(pages.find((x) => x.run.act === act && offer(x) !== undefined)!);
+  // Whole, and not core's own copy: what a module keeps through a run is shared there, and it is written on below.
+  const s = structuredClone(pages.find((x) => x.run.act === act && offer(x) !== undefined)!);
   const n = s.run.mech![NOISE] as unknown as NoiseRun;
   delete n.waits;
   if (loud !== undefined) n.fight = loud * noiseTuning(game).unit;
