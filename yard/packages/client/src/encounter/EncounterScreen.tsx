@@ -20,6 +20,7 @@ import { StageCanvas } from "../stage/StageCanvas.tsx";
 import { motionLevel } from "../stage/level.ts";
 import { stageFit } from "../stage/fit.ts";
 import { EncounterTeach, TEACH_CSS } from "../run/teach/Teach.tsx";
+import { keepsHim } from "./answer.ts";
 import { BossComes } from "./BossComes.tsx";
 import { CaseBand } from "./CaseBand.tsx";
 import { ChoiceBanner } from "./ChoiceBanner.tsx";
@@ -161,7 +162,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <div data-region="stage" aria-hidden="true" style={at(m.layout.stage, { pointerEvents: "none" })} />
       {/* On a phone they stand over the strip's chips and their tap pads, which reach up into them. */}
       <HisInFight u={m.layout.u} purse={m.enc.paysGold === true || (m.enc.mech?.["case"] as CaseView | undefined)?.sale?.pays === "gold" || ending === "won" || fx.closed() !== null} {...(m.layout.phone === true ? { style: { zIndex: "var(--z-preview)" } } : {})} />
-      <CaseBand m={m} preview={shown?.plan ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, [{ intent: sceneIntent(m, shown, snap.intents), by: null, later: false }, ...comingMoves(m, moves, snap.intents, held !== null && stopsHim(held.zone) ? { uid: held.target!, later: held.zone === "ahead" } : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
+      <CaseBand m={m} preview={shown?.plan ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, [{ intent: sceneIntent(m, shown, snap.intents), by: null, later: false }, ...comingMoves(m, moves, snap.intents, held !== null && stopsHim(held.zone) && keepsHim(m, held.target!, held.zone === "ahead") ? { uid: held.target!, later: held.zone === "ahead" } : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
       <Leaves by="left">
         <InPlayRail m={m} />
         <Favors m={m} />
