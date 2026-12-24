@@ -23,9 +23,9 @@
 
 import type { CaseId, EnemyId, Action, CardView, Game, GameEvent, GameState, HubView, IntentView, MapView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, Size, StageScene } from "../../../packages/shell/src/game.ts";
-import type { Counted, Fire, Lift, Pair, Struck } from "../mechanics/course/forecast.ts";
+import type { BlockGave, Counted, Fire, Lift, Pair, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeNow } from "../mechanics/course/names.ts";
-import type { CourseView } from "../mechanics/course/words.ts";
+import type { CourseView, OnBlock } from "../mechanics/course/words.ts";
 import type { DigOn } from "../mechanics/course/digon.ts";
 import type { Dig } from "../mechanics/course/dug.ts";
 import type { KingComes } from "../content/act3/ways.ts";
@@ -36,6 +36,7 @@ import type { EventPage } from "./event.ts";
 import type { Dug } from "./place-times.ts";
 import type { Swung } from "./dig-times.ts";
 import type { DenLook, Depth } from "./skin/den.ts";
+import type { StandLook } from "./skin/stands.ts";
 import type { LoudWork } from "./heard.ts";
 
 export type { CourseView, Fire, Laid, NoiseView, OreByMetal, Place };
@@ -98,8 +99,12 @@ export const ROW_BLOCK = "row";
  * winning Work sent one to him, that one's kind and who waited before it came (`grew`).
  */
 export type AtBoss = { readonly boss: string; readonly foe: string; readonly who: ArrivalView; readonly grew?: { readonly by: string; readonly was: ArrivalView | null } };
-/** Who waits in the next fight (2026-12-22; an event that is dug woke him), and the stops of the map that fight may be. */
-export type AtNext = { readonly who: ArrivalView; readonly stops: readonly string[] };
+/**
+ * Who waits in the next fight (2026-12-22, an event that is dug woke him; 2026-12-24, she dropped him down a hole), and the
+ * stops of the map that fight may be. `boss`: those of them who stand with the act's boss where a way leads there past no
+ * other fight; absent for nobody.
+ */
+export type AtNext = { readonly who: readonly ArrivalView[]; readonly stops: readonly string[]; readonly boss?: readonly ArrivalView[] };
 
 /** Who waits in the map's hard rooms and with its boss, by stop (2026-12-23; mechanics/course/hard-rooms.ts). */
 export type MapHeads = Readonly<Record<string, Waiting>>;
@@ -211,14 +216,17 @@ export const actWord = (n: number): string => ORDINAL[n] ?? String(n);
 /**
  * Where a card may be put, block by block: the lay's key, or the course's own words for why not ("Cairn stands on block
  * 2"). `back`: the key is a move that makes the laid cards give way (rearrange.ts), and these go back to the hand for it
- * (none: they step over).
+ * (none: they step over). `past`: a wide laid card runs off the course from there.
  */
-export type Spot = { readonly key: ActionKey; readonly back?: readonly number[] } | { readonly why: string };
+export type Spot = { readonly key: ActionKey; readonly back?: readonly number[] } | { readonly why: string; readonly past?: true };
 
 /** One hit part of a foe's move: what each hit lands for, and how many times. */
 export type HitPart = { readonly n: number; readonly times: number };
 /** Whether a hit part of a move is one still: The King's first comes up through her course, and of a move of one hit none is left (2026-12-23). A Shock with no stretch to run is still told, as 0. */
 export const isBlow = (p: { readonly hits: number; readonly flags?: readonly string[] }): boolean => p.hits > 0 || p.flags?.includes("stretch") === true;
+
+/** A thing that rolls: the block it lies on, the one this Work takes it to (null: off the end), the turns until it is off the end, this one among them, and what it hits every foe for then. */
+export type Rolls = { readonly uid: number; readonly at: number; readonly to: number | null; readonly turns: number; readonly hits: number };
 
 /** The fight as the Work of the row as laid would leave it, before the foes' turn (course/forecast.ts `forecastWork`). */
 export type Outcome = {
@@ -246,16 +254,16 @@ export type Outcome = {
    * health its Cracks take as its turn starts, before it moves; 0 for a foe just in, which sits that turn out. `counted`
    * (2026-12-22): the move of a foe that counts her row (the course view's `counts`), its number as the row makes it, for its
    * head; absent for every other foe and in the dark. `flees`: it is not felled but flees as the boss falls (core
-   * `bossFallEnds`), so it is gone (`down`) with the health it has. `snaps`: what it snaps back for in the Work, each size and how
+   * `bossFallEnds`), so it is gone (`down`) with the health it has; "bone": it leaves as the last of the others is gone (Throw It a Bone, 2026-12-24). `drops`: it is gone down a hole, and this is the health it has in her next fight (See You Downstairs, 2026-12-24). `snaps`: what it snaps back for in the Work, each size and how
    * many times, for its head; absent where it does not, and for the Den Mother, whose snaps are signs on the cards that draw them.
    */
-  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly counted?: IntentView; readonly snaps?: readonly HitPart[]; readonly flees?: true; /** 2026-12-22: it stands in Wren's lamplight on the meadow, and who the Work wakes steps in front of it, so from the next turn it stands in the dark. */ readonly dims?: true }[];
+  readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly back: readonly number[]; /** Under a deal it is all that is stopped of its blows that hits it back, by Guard too (Stop Hitting Yourself). */ readonly sent?: true; /** It is the block she burnt that hits it back, as its blow falls into the gap (Burn That Bridge). */ readonly gap?: true; /** The last of `back`: what a Runaway Cart hits it for that a foe pushes off the end. */ readonly carts?: readonly number[]; /** The last of `back`, after `carts`: what one hits it for whom she threw a bone. */ readonly bones?: readonly number[]; /** What he hits it for from the next turn on, who wakes in this Work for the bone she throws: his name and his blow. */ readonly awaits?: { readonly name: string; readonly n: number }; readonly guarded?: number; readonly seen?: IntentView | null; readonly bite?: number; readonly counted?: IntentView; readonly snaps?: readonly HitPart[]; readonly flees?: true | "bone"; readonly drops?: number; /** 2026-12-22: it stands in Wren's lamplight on the meadow, and who the Work wakes steps in front of it, so from the next turn it stands in the dark. */ readonly dims?: true }[];
   /**
    * Each foe that comes in during the Work, in the order it came: a wave a cleared room brings at once, which the fires
    * after the felling blow strike. Its kind, its health and Guard as the Work leaves it, whether it falls, and what the
    * Work's hits on it come to (A4 carry, 2026-12-19; ADDENDUM 10 item 4: BRIEF 5.50's preview is the fight).
    */
-  readonly came: readonly { readonly uid: number; readonly enemy: string; readonly hp: number; readonly block: number; readonly down: boolean; readonly struck: number; readonly flees?: true }[];
+  readonly came: readonly { readonly uid: number; readonly enemy: string; readonly hp: number; readonly block: number; readonly down: boolean; readonly struck: number; readonly flees?: true | "bone"; readonly drops?: number }[];
   /** Every foe is down in the Work: the fight ends there. */
   readonly won: boolean;
   /** 2026-12-22: what the foes' own rules do to something of hers, in the Work and in the foes' turn after it, in order (course/forecast.ts `signs`; signs.tsx draws them). */
@@ -268,8 +276,8 @@ export type Outcome = {
    * Rebuild standing is here with no health and its `back`. `robbed`: what a Rob the Walls takes from it in the Work.
    */
   readonly walls: readonly { readonly at: number; readonly health: number; readonly left: number; readonly back: number; readonly robbed?: number }[];
-  /** 2026-12-22: the tiers this Work gives every edge for the fight, by the card that gives them (Keld's Mark); a card that gives none is absent. */
-  readonly edgesUp?: Readonly<Record<number, number>>;
+  /** Each foe that goes to the end of the line in the foes' turn after it, by the wall it hits (2026-12-24, Swinging Gate; course/forecast.ts `foesTurn`). */
+  readonly sent: readonly { readonly by: number; readonly foe: number }[];
   /** 2026-12-22: the tiers each card gains at each fire once the Work is done, by uid (the course view's `honed`). */
   readonly honed?: Readonly<Record<number, number>>;
   /**
@@ -279,8 +287,10 @@ export type Outcome = {
    * yard/notes/delve-why/fix-face-cover.patch; its test is client/test/light-leaves.test.tsx.
    */
   readonly onFace: number | null;
-  /** The blocks the Work leaves sanded, each with the tiers the card laid there next turn gains (Salt the Ice; 2026-12-22). */
-  readonly sand: Readonly<Record<number, number>>;
+  /** The course's blocks as the Work leaves them, with what lies on each; none once the fight is won (on-block.tsx; 2026-12-24, before that the sanded ones alone). */
+  readonly blocks: readonly OnBlock[];
+  /** Each thing of hers that rolls (2026-12-24, Runaway Cart), standing or laid in this row; absent where none does. */
+  readonly rolls?: readonly Rolls[];
   /**
    * The noise once the Work is heard (2.3, 2.10: "the rim of the light shows what the noise of this row would wake"):
    * the noise toward the next mark, the marks passed, and who the row wakes if it passes the one that does. Null when the fight has no noise.
@@ -298,7 +308,7 @@ export type Outcome = {
  * thing makes its noise again each time.
  */
 export type Idle =
-  | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" }
+  | { readonly at: number; readonly uid: number; readonly why: "nothing" | "unfired" | "empty" | "wants" }
   | { readonly at: number; readonly uid: number; readonly why: "alone"; readonly right: number }
   | { readonly at: number; readonly uid: number; readonly why: "short"; readonly held: number }
   | { readonly at: number; readonly uid: number; readonly why: "falls"; readonly rings: boolean };
@@ -329,17 +339,16 @@ export type Beside = {
  * - `foldMend` (Ring Wall): `count` other walls standing (standing.ts `foldCounted`); a card laid just left of a wall mends it `gives` times the Fold's own size, and just right has it hit for as much.
  * - `edgeTier` (Temper): `count` edges it counts laid this Work, with none it lifts nothing; every edge to its right fires `tiers` higher, and `more` higher
  *   still in each later Work; `next`: the next card alone (Pass It Down).
- * - `countLaid` (Counting Stones): `count` cards counted once the Work is done, since the last that fired more; every
- *   `of`th fires `times` times.
+ * - `balance` (Rocking Stone): the cards on the blocks `left` and `right` of it as it goes; `counts`: as many on each side, so it hits.
  */
 export type Scale =
   | { readonly op: "hitStanding"; readonly count: number; readonly times: number }
   | { readonly op: "foldMend"; readonly count: number; readonly gives: number; readonly counts: boolean; /** The other Folds standing, which it never counts; left out with none. */ readonly folds?: number; /** Under a deal the walls gain and hit nobody. */ readonly hitsNone?: true }
   | { readonly op: "edgeTier"; readonly count: number; readonly tiers: number; readonly more: number; readonly counts: boolean; readonly next?: true }
-  | { readonly op: "countLaid"; readonly count: number; readonly of: number; readonly times: number };
+  | { readonly op: "balance"; readonly left: number; readonly right: number; readonly counts: boolean };
 
 /** The number a road's chip shows: what it counts, or the tiers Temper gives, which climb by the Works it has stood and not by the edges there (2026-12-23). */
-export const scaleNumber = (s: Scale): number => (s.op === "edgeTier" ? s.tiers : s.count);
+export const scaleNumber = (s: Scale): number => (s.op === "edgeTier" ? s.tiers : s.op === "balance" ? s.right : s.count);
 
 /**
  * What a Work does with the cards left in the hand (2026-12-22: the hand shows it), read off the forecast's own Work: the
@@ -355,6 +364,11 @@ export type LeftInHand = {
   readonly works: readonly { readonly uid: number; readonly to: number; readonly name: string; readonly hits: readonly Struck[] }[];
 };
 
+/** A thing that takes a hand card laid on it (2026-12-24): how many blocks it stands on, and whether the card is given to it and does nothing itself (Heaped Cairn, Anvil). */
+export type OnThing = { readonly width: number; readonly given?: true };
+/** What a card laid on the thing at `at` comes to: the Cairns a Heaped Cairn counts as with it, the levels it is back with from an Anvil, or the blocks a Cairn leaves free that goes beside them. */
+export type LaidOn = { readonly uid: number; readonly at: number; readonly does: "heaped" | "reworked" | "beside"; readonly n: number };
+
 /** One turn of the course, as the fight's page reads it. Everything here is a function of the state and the row. */
 export type CourseTurn = {
   /** The course module's view (`inner.screen.mech.course`), typed. */
@@ -368,6 +382,10 @@ export type CourseTurn = {
    * Both this and `spots` are empty on a what-if's turn (engine.tsx `whatIf`), which nothing is laid on.
    */
   readonly moves: Readonly<Record<number, readonly (Spot | null)[]>>;
+  /** The things each hand card may be laid on, by the card and the thing's first block. Absent there: it lies on the blocks themselves, or not at all. */
+  readonly onThing: Readonly<Record<number, Readonly<Record<number, OnThing>>>>;
+  /** What each card laid on a thing comes to in the Work as laid, but One Last Job, whose thing says it itself. */
+  readonly laidOn: readonly LaidOn[];
   /**
    * Each hand card's width in blocks, laid or not, by uid (course/data.ts `cardWidth`). The pack's hand view has no cost
    * (`cost` is null: the game has no energy), so a card's face draws its width from here.
@@ -399,6 +417,8 @@ export type CourseTurn = {
   readonly lifts: readonly Lift[];
   /** The two cards that one between them has go again in it for being the same (Both Hands; course/forecast.ts `Preview.pairs`). */
   readonly pairs: readonly Pair[];
+  /** The Cracks the foes get for a card's hits from what lies on its block (course/forecast.ts `Preview.blockGave`). */
+  readonly blockGave: readonly BlockGave[];
   /** The Guard each fire of a card gives in the Work as laid, by its uid (turn.tsx `guardsOf`). A card absent gives none. */
   readonly guards: Readonly<Record<number, readonly number[]>>;
   /**
@@ -409,6 +429,10 @@ export type CourseTurn = {
   readonly dug: Readonly<Record<number, readonly number[]>>;
   /** Which of the noises the Work as laid makes, by their order, a stone of one of her walls follows at once: the rings of those wait for it (heard.ts). */
   readonly flung: readonly number[];
+  /** The ore the Work as laid puts back in the seam (Put It Back, 2026-12-24). */
+  readonly putBack: number;
+  /** The blocks the row burns (Burn That Bridge, 2026-12-24), and what then stands elsewhere as her next turn starts: from which block to which. Absent: it burns none. */
+  readonly burns?: { readonly gaps: readonly number[]; readonly moves: readonly { readonly uid: number; readonly at: number; readonly to: number; readonly width: number }[] };
   /**
    * The lights lit as each fire of the Work as laid is done, by the fire's index in `fires`: the one count of light
    * (ops/counts.ts `lightsLit`), read off the preview's own turn end (course/forecast.ts `Preview.lit`; A4 r3 fixer,
@@ -422,11 +446,8 @@ export type CourseTurn = {
    * as the Work as laid reads it. A card in the hand is absent: its face says what it counts, not a number.
    */
   readonly scales: Readonly<Record<number, Scale>>;
-  /**
-   * 2026-12-22 (LN450, LN456: what counts as an edge is on the screen): how many edges a card counts as in the Work as laid,
-   * by uid, for each card a Draw the Edge before it makes one or more of.
-   */
-  readonly drawn?: Readonly<Record<number, number>>;
+  /** Each empty block whose card would go more often this Work (2026-12-24, Counting Stones): how many times, how many levels higher, and the stones that give it, by uid. */
+  readonly named: Readonly<Record<number, { readonly times: number; readonly up: number; readonly by: readonly number[] }>>;
   /** What the Work as laid does with the cards left in the hand. */
   readonly left: LeftInHand;
   /** The same with one more card laid on the first block that takes it, for each hand card that acts on the hand, by uid: what shows while it is held. */
@@ -480,6 +501,10 @@ export type DelveView = {
   readonly health?: { readonly turn: number; readonly by: { readonly [uid: number]: { readonly n: number; readonly stood: boolean } } };
   /** What her One Last Job has thrown down in the last turn it threw any, by uid (2026-12-24): its block is free from then on. Absent: nothing. */
   readonly downed?: { readonly turn: number; readonly uids: readonly number[] };
+  /** Where each thing that rolls has rolled to in the last turn any did, by uid (2026-12-24, Runaway Cart): its block, or null off the end. Absent: none has. */
+  readonly rolled?: { readonly turn: number; readonly to: { readonly [uid: number]: number | null } };
+  /** The turn whose burnt blocks are gone, the course closed up over them (Burn That Bridge, 2026-12-24): the page that shows it is still that turn's. Absent: none has burnt. */
+  readonly closed?: number;
   /** How often each foe has fallen in this fight, by its uid, as far as the replay has come (2026-12-22: one that falls beside a Mender lies there, table.tsx `lying`). Absent: none has. */
   readonly falls?: { readonly [uid: number]: number };
   /** The move each foe was left with as the last turn ended, by its uid, so that beats.tsx can name the one it makes. No page shows it: it may be one that cannot be read. Absent: no turn has ended since the save was opened. */
@@ -488,7 +513,9 @@ export type DelveView = {
   readonly loud?: LoudWork;
 };
 /** What a foe's blow does to each wall it lands on, by the wall's uid. */
-export type WallsHit = { readonly [uid: number]: "cracks" | "falls" };
+export type WallsHit = { readonly [uid: number]: WallHow };
+/** It cracks, it falls, or it sits the tighter for it (Is That All?, 2026-12-24): one name and the other by turns, so that each blow is seen. */
+export type WallHow = "cracks" | "falls" | "jams" | "jams again";
 /** The turn the view is in, 0 outside a fight. */
 export const turnIn = (v: DelveView): number => v.inner.encounter?.turn ?? 0;
 
@@ -514,8 +541,8 @@ export type Local = {
    * Absent: none.
    */
   readonly gained?: Gained | null;
-  /** Who lies in the room after a fight won (slabs.tsx), while its reward stands. Absent: nobody known. */
-  readonly fell?: Fell | null;
+  /** Who lies in the room after a fight won (slabs.tsx), while its reward stands: "nobody" where the last of them left. Absent: nobody known. */
+  readonly fell?: Fell | "nobody" | null;
   /** The health a night asleep just mended, while the page it led to stands (0: none). */
   readonly rested: number;
   /** What a night at the bunk was just spent on in place of sleep, while the page it led to stands (2026-12-22). Absent: nothing. */
@@ -668,8 +695,8 @@ export type Model = {
   readonly linePassed?: string | null;
   readonly healed?: number;
   readonly gained?: Gained | null;
-  /** Who lies in the room after a fight won (slabs.tsx), while its reward stands. Absent: nobody known. */
-  readonly fell?: Fell | null;
+  /** Who lies in the room after a fight won (slabs.tsx), while its reward stands: "nobody" where the last of them left. Absent: nobody known. */
+  readonly fell?: Fell | "nobody" | null;
   readonly rested: number;
   /** As `Local`'s; absent: none, and shut. */
   readonly spent?: Spent | null;
@@ -800,6 +827,8 @@ export const VALUE = {
   besideN: (uid: number) => `beside-n:${uid}`,
   /** The count a card that reads one reads in the Work as laid (`Scale.count`), by its uid, wherever it is drawn. */
   scale: (uid: number) => `scale:${uid}`,
+  /** The cards left of a thing that weighs the row (`Scale.left`), before those right of it. */
+  scaleLeft: (uid: number) => `scale-left:${uid}`,
   /**
    * The course's blocks that no laid card lies on, in the row as laid: what a lay costs, its card's width, the only cost a
    * card has (LN114: a hand card's width is its cost mark, held by page.says-true to what a lay takes).
@@ -840,6 +869,8 @@ export const GLYPHS = [
   "spear", "bitten", "claim", "carried", "boulder", "stopped", "coil", "over", "pushed", "bolt", "crawler", "got-up", "loosed", "turned", "thrown", "stuck", "halves", "foe-pick", "rolls", "ring", "ring-broken", "broken", "topples", "wakes", "foot", "gold-off", "gold-on", "gas", "stone-open", "ore-out",
   // a foe's own rule, where no sign of what he does to a thing says it (rule-signs.ts, 2026-12-24)
   "eats-light", "sack", "tolls", "hears", "gets-in", "must-hit", "called",
+  // what lies on a block (on-block.tsx, 2026-12-24), beside a foe's stone, which is `boulder`
+  "ice", "sand", "marked", "drilled", "shines",
   // a blow that comes only if her Work brings it about (the Badger asleep), dashed as all is that is not yet
   "reach-later",
   // The Gas Toad's blast (2026-12-24): one sign with its two numbers, what it does to her and to the toad (gas.tsx), and nowhere else in the game
@@ -878,6 +909,8 @@ export const GLYPHS = [
   "unkept",
   // The act's map, in the corner of every page (2026-12-24)
   "map",
+  // The row a Rocking Stone weighs: a beam on a stone (2026-12-24)
+  "balance",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
@@ -1015,16 +1048,16 @@ export type TierName = (typeof TIER_NAMES)[number];
  */
 export type Material = TierName | "lampstone";
 
-/** How one block of the course is drawn: its place's lit stone; the seam's face, by its metal's vein; frozen by rime. */
-export type BlockLook = { readonly index?: number; readonly place: Place; readonly face: Material | null; readonly frozen: boolean };
+/** How one block of the course is drawn: its place's lit stone; the seam's face, by its metal's vein; frozen by rime. `on`: what else lies on it (on-block.tsx). */
+export type BlockLook = { readonly index?: number; readonly place: Place; readonly face: Material | null; readonly frozen: boolean; readonly on?: { readonly sand?: true; readonly marks?: number; readonly hole?: true; readonly light?: true } };
 
 /**
  * What stands on a block or beside the course: a drystone wall (standing or flat; Ring Wall is one), a Turf Wall
  * (standing or flat) and a Swinging Gate, which hit when a card beside them does (2026-12-22: they were drawn as every other wall, and nothing on the course said which one would), a Lampstone,
  * Light the Room (a light that grows, never drawn as the Lampstone nor as the crystal of Temper or Struck Lode: LN108),
- * Temper, Struck Lode, Fault Line, any other spike, any other built thing (the Cairn, a prop).
+ * Temper, Struck Lode, Fault Line, any other spike, a plain Cairn ("stands"), and each other thing as what it does (skin/stands.ts, 2026-12-24).
  */
-export type BuiltLook = "wall" | "wall-flat" | "turf" | "turf-flat" | "hurdle" | "lamp" | "light-room" | "temper" | "lode" | "fault" | "spike" | "stands" | FelledLook | HouseLook;
+export type BuiltLook = "wall" | "wall-flat" | "turf" | "turf-flat" | "hurdle" | "lamp" | "light-room" | "temper" | "lode" | "fault" | "spike" | "cart" | "stands" | StandLook | FelledLook | HouseLook;
 /** A foe she felled that stands as a wall (You Broke It, You Keep It), by its enemy id: the foe itself, lying down. */
 export type FelledLook = `body:${string}`;
 /** What fell off The King's walking house, by its name there (skin/walker.ts `PIECES`). */

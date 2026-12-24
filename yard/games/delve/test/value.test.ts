@@ -603,7 +603,7 @@ describe("the mason's road at the leaf: a wall standing is worth what cards laid
   });
 
   it("break: the road term paid for a wall whatever the deck holds (the probe's), caught by finding 7's walls", async () => {
-    const planted = await plantedLeaf(pack, ["if (counts && onCourse(thing) && deckHolds(es, (cd) => countsKind(cd, kind))) road +=", "if (counts && onCourse(thing)) road +="]);
+    const planted = await plantedLeaf(pack, [" && deckHolds(es, (cd) => countsKind(cd, kind))) road +=", ") road +="]);
     expect(laid(planted, noFold(planted))).toContain("wall");
   });
 

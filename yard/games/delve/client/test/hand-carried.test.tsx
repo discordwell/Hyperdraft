@@ -391,11 +391,18 @@ describe("where a card that goes with the mouse is", () => {
   });
 
   it("is told for a wide card by its own middle, as for a dragged one", () => {
-    const turn = { widths: { 7: 2 }, moves: {}, spots: { 7: Array.from({ length: 6 }, (_, at) => (at < 5 ? { key: KEY.lay(7, at) } : { why: "It runs past the end." })) } } as unknown as CourseTurn;
+    const turn = { widths: { 7: 2 }, moves: {}, onThing: {}, spots: { 7: Array.from({ length: 6 }, (_, at) => (at < 5 ? { key: KEY.lay(7, at) } : { why: "It runs past the end." })) } } as unknown as CourseTurn;
     const on = ground.blocks[2]!.rect, y = on.y + 20;
     const held = (x: number, over: string | null): DragState => ({ uid: 7, from: ZONE.hand, x, y, grab: { x: 105, y: 70 }, w: 210, h: 140, over, on: null, at: { x, y }, carried: true });
     expect(goesTo(turn, held(on.x + 20, DROP.block(2)), ground)).toEqual({ key: KEY.lay(7, 1) });
     expect(goesTo(turn, held(on.x + 80, DROP.block(2)), ground)).toEqual({ key: KEY.lay(7, 2) });
     expect(goesTo(turn, held(on.x, null), ground)).toBeNull();
+  });
+
+  it("is laid on a thing that takes it with the pointer over that, and not from the block beside it", () => {
+    const full = { why: "The Anvil stands there." }, turn = { widths: { 7: 1 }, moves: {}, onThing: { 7: { 2: { width: 1, given: true } } }, spots: { 7: Array.from({ length: 6 }, (_, at) => (at === 2 ? { key: KEY.lay(7, at) } : full)) } } as unknown as CourseTurn;
+    const over = (block: number) => ((r) => goesTo(turn, { uid: 7, from: ZONE.hand, x: r.x, y: r.y, grab: { x: 50, y: 70 }, w: 100, h: 140, over: DROP.block(block), on: null, at: { x: r.x + 50, y: r.y + 70 }, carried: true }, ground))(ground.blocks[block]!.rect);
+    expect(over(2)).toEqual({ key: KEY.lay(7, 2) });
+    expect(over(3)).toMatchObject(full);
   });
 });

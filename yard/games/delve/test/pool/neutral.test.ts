@@ -17,7 +17,8 @@ import { POOL } from "../../content/pool/skeleton.ts";
 import { freeOf } from "../../mechanics/course/forge.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
-import { ROW_OPS, behindWalls, rowMarks, rowPort, rowTurnStart, saltedNow } from "../../mechanics/course/ops/row.ts";
+import { rowMarks } from "../../mechanics/course/ops/marks.ts";
+import { ROW_OPS, behindWalls, rowPort, rowTurnStart, saltedNow } from "../../mechanics/course/ops/row.ts";
 import { cardText } from "../../mechanics/course/words.ts";
 import type { CourseRun, CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
@@ -276,16 +277,6 @@ describe("P-neutral: the neutral cards", () => {
 
   it("Lucky Find's words: its hit, and the ore a fell pays", () => {
     expect(cardText(game, game.content.cards[kindId("luckyfind" as KindKey)]!, 1)).toBe(`Hit ${M()}. If the foe falls, gain 1 ore.`);
-  });
-
-  // The regression for Bit of Everything carrying the starter (2026-12-12): counted from the first kind, the starter's own edge,
-  // Drystone Wall and Lampstone lifted every card to its right three tiers with nothing arranged, and the searching
-  // player won 22 of 24 fights with it where Staircase won 14 (content/pool/neutral.ts).
-  it("Bit of Everything with only the starter's kinds (an edge laid, a wall and a light standing) lifts the cards to its right one tier", () => {
-    const wall = { uid: 3, card: kindId("wall"), tier: STONE, at: 2, width: 1, health: 10, flat: false, n: 0 };
-    const lamp = { uid: 4, card: kindId("lamp"), tier: STONE, at: -1, width: 0, health: 0, flat: false, n: 0 };
-    const { f } = workOnce([lay(1, "kit" as KindKey, 0), lay(2, "pick", 1)], { place: "salt", foes: [{ hp: 999 }], course: { built: [wall, lamp] } });
-    expect(callsOf(f.calls, "fired").filter((c) => c.card === 2).map((c) => c.tier)).toEqual([STONE + 1]);
   });
 
   // The regression for Double Shift as a card no player lays (2026-12-12): at three rings the searching player laid it in

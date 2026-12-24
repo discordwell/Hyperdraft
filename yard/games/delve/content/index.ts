@@ -190,21 +190,24 @@ const tuning: DelveTuning = {
 };
 
 /**
- * Cards no run is offered any more (2026-12-24). Whoever holds one keeps it, and it plays as ever. The first three left for a card
- * with a job of its own: One Last Job, Elbow Grease and Both Hands.
+ * Cards no run is offered any more (2026-12-24). Whoever holds one keeps it, and it plays as ever. The first three left for
+ * One Last Job, Elbow Grease and Both Hands; the others were another card with another number.
  */
 const LEFT = ([
-  "findgrain", "luckyfind", "breakguard",
+  "findgrain", "luckyfind", "breakguard", "eyes", "spalling", "penin", "guide", "hail", "pail", "wind", "raisecourse",
   // As asked, 2026-12-24: each paid more ore for every turn a won fight was drawn out.
   "cart", "shake",
 ] as const).map(kindId);
+
+/** Cards that are built and offered nowhere yet (2026-12-24): each asks something the row does not ask, and waits to be played. */
+const WAITING = (["isthatall", "putback", "bridge", "runaway", "bone", "downstairs"] as const).map(kindId);
 
 const content: Content = {
   name: "delve-probe",
   economy,
   tuning,
   cards: indexById(CARDS),
-  notOffered: LEFT,
+  notOffered: [...LEFT, ...WAITING],
   // A3 r1: the pool's keepsakes (content/keepsakes/, P-keepsakes), wired by the contract seat.
   relics: indexById(KEEPSAKES),
   enemies: indexById(ENEMIES),
