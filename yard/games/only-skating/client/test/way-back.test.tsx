@@ -130,4 +130,19 @@ describe("a run of Regular gone back into", () => {
     expect(later.past.last).toHaveLength(1);
     expect(later.past.streaks.regular.runs).toBe(runs);
   }, 60_000);
+
+  // Regression (2026-12-24): gone back to the map before its first fight and given up there, a lost run had never been.
+  it("that is lost, and given up from before its first fight, is a run lost", () => {
+    for (const reloads of [false, true]) {
+      const storage = saved(5, 40), page = opened(storage);
+      goesOn(page);
+      plays(page, 5, () => false);
+      goTo(page, 0);
+      expect(stateOf(page).screen.screen).toBe("board");
+      expect(page.past.last).toHaveLength(0);
+      const there = reloads ? opened(storage) : page;
+      there.newRun("regular", { seed: 6, intro: false });
+      expect(there.past.last, reloads ? "after a reload" : "on the page").toMatchObject([{ won: false, left: true }]);
+    }
+  }, 60_000);
 });

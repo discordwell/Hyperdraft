@@ -10,7 +10,7 @@ Flurry|many hits for your Grit
 Haymaker|one big hit that grows with Grit
 Spit on Your Hands|pitch it for Grit
 Sucker Punch|opens him, then uses the opening
-Kidney Punch|first card of the turn
+The Old One-Two|hit, and pitch the card beside it over the limit
 Stare Down|turns Grit into Shaken
 Lead With Your Chin|Grit at the price of being open
 Stiff-Arm|turns Block into a hit
@@ -35,10 +35,8 @@ Hard-Boiled|enough Grit works the case
 Canvass|look for four symbols to work the case
 Shoe Leather|pitch it to hit the room
 Peephole|pitch it as Block against a crowd
-Stakeout|Block for what you have seen coming
 Keep an Eye Out|Block each turn for each swing coming
 Police Whistle|a long look opens the room
-Plant a Tail|two more cards tomorrow
 Tail Him|hit a man who is busy, and draw
 Paper Trail|a hit that grows with all you have scried
 Follow the Trail|take everything you have seen
@@ -50,14 +48,11 @@ Dead to Rights|looking pays Grit
 Casing the Joint|what you have seen hits the room each turn
 Every Move He Makes|whoever hits you is open to you
 Legman|pitch a card from the draw pile
-Sweat Him|scared enough, he talks
 Second Look|two looks for what counts looks
 Throw Out the Duds|thin the hand, then pitch it for the pile thrown out
-Read His Moves|a long look stops a blow
 Crime Scene|swap the whole hand
 Case Board|a filled step feeds next turn
 Caught Red-Handed|stop the blow and hit double
-Same Time Tomorrow|keep the hand on top of the pile
 Bluff|stop one blow
 Get Under His Skin|his Grit is yours
 Cheap Shot|hit and bleed
@@ -87,6 +82,7 @@ Curtains|cash in the Bleeding
 Pick the Lock|free card, two if Paired
 Lie Low|Block, and free if Paired
 Sleeve Card|kept until the crowd swings
+Switcheroo|energy for pitches, or pitches for energy
 Jimmy|take back what you pitched last turn, and pitch one more
 Palm a Card|put two back, draw three
 Pass the Hat|Block for each Paired card held
@@ -95,7 +91,6 @@ Blackjack|kept until it is Paired
 Grease Palm|pitch it to pitch three next turn
 Ace in the Hole|kept, a card for each Paired card held
 Inside Job|play the next card and pitch it too
-Under the Table|energy and cards for a pitch less
 Rainy Day Fund|unspent energy is Block
 Marked Bill|kept until it is Paired, then energy
 On the Payroll|Paired cards draw each turn
@@ -103,7 +98,6 @@ Connections|each Paired draw hits the room
 Kickback|Paired cards played pay energy next turn
 Everybody Gets Theirs|Paired cards pitched hit the room
 Hush Money|Block, and stops a blow if Paired
-Spare No Expense|all your energy in one hit
 Dot the I's|Paired, it works the case
 Payday|energy for each Paired card held
 Master Plan|every draw is Paired
@@ -132,7 +126,6 @@ Blue Pencil|thin the hand until it works the case
 Midnight Oil|a drink for two cards tomorrow
 Jack of All Trades|energy for each symbol in hand
 Private Collection|filled steps are Block each turn
-Eureka|a Hunch gives two
 Mind Palace|a Hunch needs only three
 Closing Argument|a filled step hits the room
 The Whole Story|four symbols work the case by three
@@ -142,6 +135,8 @@ Telegraphed|a hit that also blocks the man who swings
 Bar Brawl|three hits on the room for your Grit
 Double Cross|hits hard a man who will not swing
 Hit Him with Everything|a hit for each symbol in hand
+Drunk and Disorderly|a miss hits the whole room
+The Murder Weapon|tear symbols off the case for a harder hit
 Dig Up Dirt|the case so far opens the room
 Stack the Deck|put two back for energy tomorrow
 Cross-Check|look for three symbols to draw two
@@ -155,7 +150,6 @@ Spotter|free look, Grit if Paired
 Cast a Wide Net|symbols seen scare the room
 Three-Card Monte|makes the hand Paired
 Get It in Writing|two things wrong with him work the case
-Double Entry|Paired cards pitched work the case more
 Black Coffee|sobers you up into cards
 Walk It Off|Block, and what they did to you is gone
 Brass Tacks|plain hit that draws on a kill
@@ -195,7 +189,6 @@ Needle Beer|free hits for each Drunk
 Coffee Royale|energy, a look and a card for a drink
 Applejack|free Block for a drink
 Rotgut|energy for two drinks, more when drunk
-Red Eye|two cards for a drink and being open
 Gin Rickey|Bleeding for each Drunk
 Hot Toddy|energy now, Block next turn, for a drink
 Chaser|a drink to pitch three
@@ -204,7 +197,6 @@ Sacramental Wine|a drink works the case, once
 Absinthe|three cards for two drinks
 Bender|a hit for each drink this turn
 Firewater|throw two out for energy, two drinks
-Last Call|energy for each drink this turn
 Moonshine|your Drunk as energy, once
 Sneaky Pete|quick energy, two drinks, once
 Bruise|a dead card for the fight

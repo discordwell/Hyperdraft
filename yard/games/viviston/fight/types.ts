@@ -858,8 +858,8 @@ export interface C {
   // --- verbs: the fight, the run ---
   /** Every shot comes to this rib, while no hand's `aimed` says otherwise. */
   lure(rib: number | null): void;
-  /** Quarters of the city go out. */
-  darken(n: number): void;
+  /** Quarters of the city go out; `by`: the ship that puts them out. */
+  darken(n: number, by?: string): void;
   /** What somebody counts, and keeps from fight to fight. Answers the new number. */
   tally(person: string, key: string, by: number): number;
   count(person: string, key: string): number;

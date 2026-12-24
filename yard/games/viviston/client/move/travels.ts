@@ -56,6 +56,8 @@ const css = ({ k, x, y }: Lens): string => `translate(${x.toFixed(2)}px, ${y.toF
 const board = (): readonly HTMLElement[] => { const at = document.getElementById("hff"); return at === null ? [] : inside(at).filter((el) => !el.matches(".hff-back, .hff-hulls, [data-fleet]")); };
 /** The dark a fight comes out of, for as long as it stands (`fight.tsx`). */
 const dark = (): HTMLElement | null => document.querySelector<HTMLElement>('.hf-dark[data-up="false"]');
+/** On a slow line the shell has a picture of the page she leaves lie over the one she comes to, until that is whole (`app/turn.ts`): nobody would see her go. */
+const covered = (): boolean => { const { dataset } = document.documentElement; return "waits" in dataset || "goesTo" in dataset || "turnTo" in dataset; };
 
 type Way = { readonly from: Seat; to: Seat; readonly ms: number; /** When the last picture was, and how much of the time was gone by then; null: she has not set out. */ last: number | null; gone: number; drawn: Seat };
 /** What lies in her layers beside her and is drawn on her: her arms, and what is in them. All else there is what she comes to. */
@@ -121,7 +123,7 @@ export class Travels {
   /** The press is counted where it began, and then all is there. */
   private readonly lets = (): void => { if (!this.held) return; this.held = false; setTimeout(this.ends, 0); };
   /** Of a press. A fight that is still dark has nothing to show yet: she waits. */
-  private readonly ends = (): void => { if (this.way !== null && !(this.way.last === null && dark() !== null)) this.stops(); };
+  private readonly ends = (): void => { if (this.way !== null && !(this.way.last === null && (dark() !== null || covered()))) this.stops(); };
   /** Everything is where it belongs, at once. */
   private readonly stops = (): void => {
     if (this.way === null) return;
@@ -179,7 +181,7 @@ export class Travels {
     if (this.held) return;
     const now = performance.now();
     // The pictures of a fight may still be on their way: until they are here all stays as it was.
-    if (way.last === null && dark() === null) { way.last = now; document.body.dataset["travels"] = "goes"; }
+    if (way.last === null && dark() === null && !covered()) { way.last = now; document.body.dataset["travels"] = "goes"; }
     if (way.last !== null) { way.gone += Math.min(PICTURE, now - way.last); way.last = now; }
     const t = Math.min(1, way.gone / way.ms);
     if (t >= 1) return this.stops();

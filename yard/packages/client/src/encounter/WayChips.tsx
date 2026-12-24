@@ -49,7 +49,7 @@ import type { EncounterModel } from "./model.ts";
 import type { ScreenPlan } from "./plan.ts";
 import { plannedIntent, sceneActor } from "./plan.ts";
 import type { WaySlot, WaySpec } from "./ways.ts";
-import { arrivalSpec, arrivalW, arriving, doorFallW, figuresFor, placeWays, roomSpec, standSpec, tellSpec } from "./ways.ts";
+import { arrivalSpec, arrivalW, arriving, bareOf, doorFallW, figuresFor, placeWays, roomSpec, standSpec, tellSpec } from "./ways.ts";
 
 /** The chip of an arrival whose move is a pick not yet rolled: who, and that it is not known. */
 export function pickChip(a: PlanActor): Chip {
@@ -196,7 +196,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
     const now = JSON.stringify(fileDrawn());
     if (now !== "[]" && now !== file) setFile(now);
   });
-  const all = placeWays(m, rows.map((r) => r.spec), file === null ? undefined : (JSON.parse(file) as Rect[]));
+  const all = placeWays(m, rows.map((r) => r.spec), file === null ? undefined : (JSON.parse(file) as Rect[]), bareOf(m, props.plan));
   const inTheWay = (i: number): boolean =>
     phone === true && rows[i]!.key === "room" && rows[i]!.row["data-nothing"] !== undefined && all[i]!.foot - CHIP_H * u < clip.y + clip.h && all[i]!.over + all[i]!.rowW / 2 > clip.x;
   const drawn = rows.map((r, i) => ({ r, slot: all[i]! })).filter((_, i) => !inTheWay(i));

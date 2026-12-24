@@ -42,6 +42,7 @@ describe("the wiki's frame by itself", () => {
     expect(all.files.filter((f) => !FILES.includes(f)).map((f) => relative(join(YARD, "packages"), f)).sort()).toEqual([
       "shell/src/layout/screens.ts",
       "shell/src/page.ts",
+      "shell/src/theme/text.ts",
       "shell/src/wiki/ask-site.ts",
       "shell/src/wiki/lit-thing.ts",
       "shell/src/wiki/places.ts",

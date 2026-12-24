@@ -108,7 +108,7 @@ export const CARDS: Readonly<Record<string, readonly number[]>> = {
   eaten: [7.1, 7.7, 6.7, 7.7],
   bow: [-0.8, -0.7, -0.8, -0.7],
   owe: [-0.6, -2.3, -4.7, -7.3],
-  goesround: [3.6, 6.9, 6.6, 7.5],
+  goesround: [10, 12.2, 9.6, 11.9],
 };
 
 /** In a deck with no plan, then in one of each kind, in the order of content/deck-kinds.ts. */

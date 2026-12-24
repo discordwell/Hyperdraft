@@ -31,6 +31,8 @@ describe("a line of the story", () => {
       const drawn = render(store(), createElement(Captions, { lines: [{ by: "Night Guard", text: SAID }], words }));
       expect(drawn).toContain(SAID);
       expect(drawn).not.toContain("data-term");
+      // Regression (2026-12-24): on the smallest phone "It's your book, O-5." ended on a row that said "5." alone.
+      expect(drawn).toMatch(/<p data-caption=[^>]*text-wrap:pretty/);
     }
   });
 

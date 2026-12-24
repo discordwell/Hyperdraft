@@ -54,7 +54,7 @@ export function LeavePiece(props: { readonly frame: Frame; readonly pieces: read
   const counts = symbolCounts(deck);
   return (
     <RunScreen region="study" room={room}>
-      <div className="reward-grid" data-paid-work="leavePiece">
+      <div className="reward-grid" data-glide="" data-paid-work="leavePiece">
         <div className="reward-receipt">{snap.receipt !== null && <Receipt r={snap.receipt} act={act} relics={relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
           <h1 className="display enc-line" style={{ fontSize: "var(--fs-xl)", margin: 0 }}>

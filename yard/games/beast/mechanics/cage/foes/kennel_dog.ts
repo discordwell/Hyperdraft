@@ -1,4 +1,4 @@
-// The Kennel Dog (2026-12-22): it barks along with his noise, so everything that hears him takes more of it while it is about,
+// The Foxhound (2026-12-22): it barks along with his noise, so everything that hears him takes more of it while it is about,
 // and the last of a pack stays out for the night.
 
 import type { ThingView } from "../../types.ts";
@@ -30,7 +30,7 @@ export const kennelDog: Foe = {
     // and 9 since one of its second pair growls first (content/act3 `then`). At Loose Dogs it loses 5 for 6.
     "The last dog out waits once it breaks, when another has run in and nothing more is to come. A dog that came alone waits for nothing.",
     "It runs in as your next turn's first card is done, whatever the card is. Until then it makes its moves, and no Fright adds to its push.",
-    "Each Kennel Dog not yet shut in adds its own, in the cage as well as loose.",
+    "Each Foxhound not yet shut in adds its own, in the cage as well as loose.",
     // 2026-12-22, the foes' critic: added to the card's Loud, it made every small noise a big one, and a loud deck won on turn 1.
     "Your card's own Loud number stays as it is, so whatever counts loud cards or this turn's Loud doesn't count the barking.",
     "Louder! and Jumpy don't double the barking. A quiet card gets none.",

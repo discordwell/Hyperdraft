@@ -124,6 +124,13 @@ describe("a thing with a meaning opens its page on a click (LN496)", () => {
     }
   });
 
+  // What the wiki lights on the page it opens over is what has an anchor (shell wiki/lit-read.ts): a phone's figures had none and stayed dark.
+  it("stands one over each figure on a phone too", () => {
+    const anchors = tagsWith(fightOn(s, phoneBox(844, 390)), "data-figure-anchor");
+    expect(anchors.length).toBe(enc!.enemies.length + 1);
+    for (const e of enc!.enemies) expect(anchors.some((a) => a.includes(`data-thing="e:${e.enemy}"`)), e.enemy).toBe(true);
+  });
+
   it("holds a term for each thing the client anchors, health, coin, the piles, Dues and the map's kinds of stop among them", () => {
     const ids = new Set(terms.terms.map((t) => t.id));
     for (const id of [TERM.health, TERM.coin, TERM.drawPile, TERM.discardPile, TERM.dues, TERM.act, ...Object.values(TERM.stop)]) expect(ids.has(id), id).toBe(true);

@@ -117,6 +117,7 @@ function feedsOf(op: Rec, table: StatusTable): CountName[] {
     case "scry":
       return [...kept, "windowSize"];
     case "gainEnergy":
+    case "changePlaces":
       return ["energy", "playedThisTurn"];
     case "block":
       return ["block"];

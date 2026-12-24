@@ -29,6 +29,14 @@ const NAMED = `hung-arrives var(--way) linear ${BOSS_COMES.there + BOSS_COMES.co
 /** What one more piece would hit for, as the sign says it while one hangs: the row's own mark. */
 const hitsFor = (trick: Pick<SpotTrickView, "sign">): number => Number((trick.sign.marks.find((m) => m.does === "harder")?.n ?? "0").replace("+", ""));
 
+/** How high a piece's label is, in px of the page as drawn and on a phone. */
+const LABEL = { desk: 36, phone: 18 } as const;
+/** How far down a phone's page the pieces that hang reach with their labels, or 0 where none does: a line is said under them. */
+export function hungFoot(trick: SpotTrickView, stage: Rect): number {
+  const up = spotOfFight(trick.key) === ID ? KINDS.filter((_, i) => (trick.on[i] ?? UP) === UP) : [];
+  return Math.max(0, ...up.map((k) => Math.round(stage.y + (PIECES[k].hangs.y + TALL) * stage.h) + LABEL.phone));
+}
+
 /** The stamp on a card whose symbols would bring pieces down: how much more he hits for, and what that buys. */
 export function dropsStamp(trick: SpotTrickView | null, symbols: Readonly<Partial<Bar>>): Stamp | null {
   if (trick === null || spotOfFight(trick.key) !== ID) return null;
@@ -67,7 +75,7 @@ function Label(props: { readonly kind: Kind; readonly n: number; readonly now: n
   const red = (now !== UP && now !== DOWN) || comes, down = now === DOWN;
   return (
     <span {...tip} data-hung={kind} data-hung-is={now === UP ? "up" : down ? "down" : "loose"} style={{ position: "absolute", left: Math.round(stage.x + to.x * stage.w), top: Math.round(stage.y + to.y * stage.h), transform: `translate(-50%, ${down ? "-100%" : "0"})`, display: "inline-flex", zIndex: "var(--z-live)", pointerEvents: "auto", animation: comes ? wouldCome().animation : now !== UP ? ARRIVES : props.named ? NAMED : undefined }}>
-      <Deed h={p ? 18 : 36} {...(red ? { on: COSTS.theirs } : down ? { rim: COSTS.times } : {})}>
+      <Deed h={p ? LABEL.phone : LABEL.desk} {...(red ? { on: COSTS.theirs } : down ? { rim: COSTS.times } : {})}>
         <Glyph name={kind} style={{ width: "1em", height: "1em", color: red ? undefined : KIND_INK[kind] }} />
         {down ? `×${COLLECTION.counts}` : n}
       </Deed>

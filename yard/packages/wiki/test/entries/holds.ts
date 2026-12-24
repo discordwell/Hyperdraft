@@ -11,7 +11,7 @@ import type { EntriesFrom } from "../../src/build-entries.ts";
 import { buildEntries, onceIn } from "../../src/build-entries.ts";
 import type { Address, Course, Entries, Turn } from "../../src/entries.ts";
 import { allEntries, entryFaults, isOpen, linksOf } from "../../src/entries.ts";
-import { find, indexOf, shownOf } from "../../src/find.ts";
+import { find, indexOf, shownOf, tokens } from "../../src/find.ts";
 import { straysOf } from "../../src/made/strays.ts";
 import { playFight } from "../../src/made/turns.ts";
 
@@ -33,8 +33,11 @@ function asPlayed(told: Turn, played: Turn | undefined): Turn {
   return { ...told, signs, ...(moved && played?.takes !== undefined && played.takes <= (told.takes ?? 0) ? { takes: played.takes } : {}) };
 }
 
+/** Lines as players type them, by what each wants first: a question's id or an entry's address. */
+type Asked = Readonly<Record<string, readonly string[]>>;
+
 /** `left`: the cards, relics, foes and pages its wiki leaves out for good. `plain`: every word of it opens on a sentence for somebody who knows none of the others. */
-export const wikiHolds = (id: string, left: readonly Address[] = [], { plain = false }: { readonly plain?: boolean } = {}): void => void describe(`${id}'s wiki`, () => {
+export const wikiHolds = (id: string, left: readonly Address[] = [], { plain = false, asked }: { readonly plain?: boolean; readonly asked?: Asked } = {}): void => void describe(`${id}'s wiki`, () => {
   let from: EntriesFrom;
   let e: Entries;
   beforeAll(async () => {
@@ -63,6 +66,11 @@ export const wikiHolds = (id: string, left: readonly Address[] = [], { plain = f
     expect(e.pages.filter((p) => names.has(p.name.toLowerCase()) && !beside.has(names.get(p.name.toLowerCase())!)).map((p) => p.name)).toEqual([]);
     const stand = new Set<string>([...allEntries(e).map((x) => x.to), ...Object.keys(e.moved), ...left]);
     expect((from.terms.pages ?? []).map((p) => `u:${p.id}`).filter((to) => !stand.has(to))).toEqual([]);
+  });
+
+  // Regression (Delve!, 2026-12-24): two events said "lose NaN health", for the run they were asked of had no health.
+  it("says a number wherever it counts one", () => {
+    expect(JSON.stringify(e).match(/.{0,60}\b(?:NaN|Infinity|undefined)\b.{0,20}/g) ?? []).toEqual([]);
   });
 
   // yardkit, 2026-12-24: twelve of Only Skating's 68 words opened on the rule itself.
@@ -119,6 +127,24 @@ export const wikiHolds = (id: string, left: readonly Address[] = [], { plain = f
       const shown = found === null ? null : shownOf(found);
       return !(shown?.asks.some((a) => open(a.ask.on)) || shown?.groups.some((g) => g.hits.some((h) => h.doc.entry === null || open(h.doc.entry.to))));
     })).toEqual([]);
+  });
+
+  // Regression (2026-12-24): Harrow's "How do I beat a boss?", typed as it stands, opened somebody's page, still ahead.
+  it("answers each of its questions, typed as it stands, with that question first", () => {
+    const index = indexOf(e), said = (q: string): string => tokens(q).join(" ");
+    expect(e.asks.filter(({ q }) => {
+      const shown = shownOf(find(index, q)!);
+      return !shown.asksFirst || said(shown.asks[0]!.ask.q) !== said(q);
+    }).map((a) => a.id)).toEqual([]);
+  });
+
+  it.runIf(asked !== undefined)("answers what players type with what they want first", () => {
+    const index = indexOf(e), first = (line: string): string | undefined => {
+      const shown = shownOf(find(index, line)!);
+      return shown.asksFirst ? shown.asks[0]!.ask.id : shown.groups[0]?.hits[0]?.doc.to;
+    };
+    const lines = Object.entries(asked!).flatMap(([want, said]) => said.map((line) => [line, want]));
+    expect(lines.map(([line]) => [line, first(line!)])).toEqual(lines);
   });
 
   // Regression (2026-12-24): the old names stood in the game's wiki for one search and were never handed to this one.

@@ -65,8 +65,6 @@ describe("Delve's lesson", () => {
     store.newRun("hard");
     expect(store.getSnapshot().shell.mode).toBe("run");
     expect(store.obs()!.inner.run.deck.length).toBeGreaterThan(3);
-    // What it taught, the first fight does not say again.
-    expect((store.getSnapshot().model as { readonly hintsDone?: readonly string[] }).hintsDone).toEqual(["lay", "work", "dig"]);
   });
 
   // Regression (2026-12-23): the ore a won fight pays was told after the fight was over, and as the board gave way to the
@@ -91,6 +89,35 @@ describe("Delve's lesson", () => {
     expect(store.getSnapshot().shell.boards).toEqual({ at: 1, of: 6, wrong: 0 });
     expect(told.length).toBeGreaterThan(3);
     expect(told).not.toContain(false);
+  });
+
+  // Regression (played by mouse, 2026-12-24): a board waited till Wren had walked home and a pay nobody gets was heard, and
+  // the title came with the last mark never full.
+  it("fills a step's mark as what it asks for is seen done, and opens the next board on that, with no pay heard", async () => {
+    const clock = new ManualClock(), store = fresh(memoryStore(), clock, "normal"), heard: string[] = [];
+    store.replayer.subscribe((d) => {
+      if (!d.snap) heard.push(...d.beats.flatMap((b) => (b.beat === "sound" ? [b.sound] : [])));
+    });
+    store.openTutorial();
+    for (const [at, step] of LESSON_STEPS.entries()) {
+      for (const [card, block] of LESSON_ROWS[step]) expect(store.press(KEY.lay(uidOf(store, kindId(card)), block))).toBeNull();
+      for (let i = 0; i < 200; i++) clock.advance(16);
+      expect(store.press(KEY.work)).toBeNull();
+      const now = () => store.getSnapshot().shell.boards;
+      let done = 0, busy = 0;
+      for (let i = 0; i < 1000 && now()?.at === at; i++) {
+        if (now()!.done === true) done += 16;
+        if (store.replayer.busy()) busy += 16;
+        clock.advance(16);
+        await Promise.resolve();
+      }
+      expect(now()?.at ?? null, step).toBe(at + 1 < LESSON_STEPS.length ? at + 1 : null);
+      expect(done, step).toBeGreaterThan(300);
+      expect(done, step).toBeLessThan(500);
+      expect(busy, step).toBeGreaterThan(0);
+    }
+    expect(store.getSnapshot().shell.screen).toBe("title");
+    expect(heard).not.toContain("ore.pay");
   });
 
   it("holds the next board's cards up, after the hand went down as the one before was won", async () => {

@@ -1,19 +1,17 @@
-// What the beast gives the shell's in-game wiki (packages/shell/src/game.ts `WikiParts`, `TutorialStep`; the YARD kit's
-// design 2.2): its cards' faces as its own pages draw them (`cardFace`, and each card's upgraded faces, `upgradesOf`),
-// the fight as a refused action's Why sends it (`why`), and the first fight's guide (`tutorial`).
+// What the beast gives the shell's in-game wiki (packages/shell/src/game.ts `WikiParts`; the YARD kit's design 2.2): its
+// cards' faces as its own pages draw them (`cardFace`, and each card's upgraded faces, `upgradesOf`), and the fight as a
+// refused action's Why sends it (`why`).
 
 import type { CardDef, CardFaceView, CardId, Game, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel, cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
-import type { CardFace, TutorialSeen, TutorialStep, WhyState } from "../../../packages/shell/src/game.ts";
+import type { CardFace, WhyState } from "../../../packages/shell/src/game.ts";
 import { compileTerms, findTerms, termsUsed } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import { CORNERED, COUNTED } from "../content/keys.ts";
 import { T, terms } from "../wiki/terms.ts";
-import type { Model, Shape } from "./shape.tsx";
+import type { Model } from "./shape.tsx";
 import { DRESS_TIPS } from "./dress.tsx";
-import { CONTROL, TAKES_THING } from "./shape.tsx";
-import { freeNow } from "./cage.tsx";
-import { cageOf, encounterOf, faceOf, loudNow, loudNumber, pageObs, presentedHand } from "./table.tsx";
+import { encounterOf, faceOf, presentedHand } from "./table.tsx";
 
 /** A card of the pack at a tier as no fight prints it: what an offer, the deck and the wiki show. */
 function faceAt(def: CardDef, tier: number, g: Game = game): CardFaceView {
@@ -70,117 +68,6 @@ export function why(m: Model): WhyState | null {
   const things = enc.enemies.map((e) => ({ name: e.name, fright: e.maxHp - e.hp, nerve: e.maxHp }));
   return { hand, table: { things } };
 }
-
-/** The guide's words by the input in use: a finger taps, a mouse clicks, the keys pick. */
-export const by = (s: TutorialSeen<Shape>, words: { readonly touch: string; readonly mouse: string; readonly keys: string }): string => words[s.input];
-
-export const CAGE = "[data-open-cage]";
-/**
- * Every thing and every number of the fight, the cage, his hand on its rail, and on a phone the card picked up: what the
- * guide's words speak about, and never stand on. Regression (played by finger, 2026-12-23): they lay over the words of the
- * card picked up.
- */
-const FIGHT = `${CAGE}, [data-card-read], [data-figure-tip]:not([data-figure-tip="hero"]), [data-plate-of], [data-intent-of], [data-region="cage"], [data-pile-count], [data-rail], [data-zone="hand"], [data-peg]`;
-
-/**
- * A card that can be played on a thing now, never merely the first in the hand: the first hand of most first fights
- * opens on Put Up Bars, Duck or Hello, Everybody!, which take no thing (beast-wiki verify r1, 2026-12-20). A hand with no
- * such card shows no ring, and its first play ends the step.
- */
-export const AIMED_CARD = `[${TAKES_THING}] [data-card-zone="hand"], [data-card-zone="hand"][${TAKES_THING}]`;
-
-/** The Loud of the card picked up, else of the last Loud card out this turn; null for neither. */
-function loudInPlay(m: Model): number | null {
-  const h = presentedHand(m);
-  if (h === null) return null;
-  const held = m.aim === null ? undefined : h.hand.find((c) => c.uid === m.aim);
-  const n = held === undefined ? null : loudNow(pageObs(m), held);
-  return n ?? h.out.reduce<number | null>((last, c) => loudNumber(pageObs(m), c) ?? last, null);
-}
-
-/** A card has been played after a Loud one this turn: what the noise did has been on the page for a whole card. */
-const pastNoise = (m: Model): boolean => {
-  const out = presentedHand(m)?.out ?? [];
-  const first = out.findIndex((c) => loudNumber(pageObs(m), c) !== null);
-  return first >= 0 && first < out.length - 1;
-};
-
-export const cageSeen = (m: Model) => cageOf(pageObs(m));
-
-/** The first card of his hand that puts up bars as it is played now, by the plays' own previews; null for none. */
-function barsCard(m: Model): number | null {
-  const [turn, bars] = [pageObs(m)?.turn, cageSeen(m)?.bars ?? 0];
-  const puts = (uid: number): boolean => m.legal.some((l) => l.action.t === "play" && (l.action.card as unknown as number) === uid && (turn?.previews[l.key]?.bars ?? 0) > bars);
-  return presentedHand(m)?.hand.find((h) => puts(h.uid))?.uid ?? null;
-}
-
-export const END_TURN = `[data-control="${CONTROL.endTurn}"]`;
-/** What the guide points at as it says what the cage pushes: END TURN once the bars hold; until then a card that puts some up, and the cage with none in the hand. */
-export function doorAt(m: Model): string {
-  if ((cageSeen(m)?.door.short ?? 0) <= 0) return END_TURN;
-  const card = barsCard(m);
-  return card === null ? CAGE : `[data-card-zone="hand"][data-card-uid="${card}"]`;
-}
-
-/** A door has shut on something, or something got out. */
-const doorDone = (m: Model): boolean => {
-  const c = cageSeen(m);
-  return c !== null && (c.cells > 0 || c.things.some((x) => x.out > 0));
-};
-
-/**
- * The first fight's guide (the YARD kit's design 2.2): each step done by the player's own act, never a Next.
- * The shell keeps it to the first fight, lets it be skipped and never shows it again unasked.
- *
- * 2026-12-22 (the owner, BRIEF 5.99): "the odd rule is said at the start, with its number, before the first choice it
- * touches"; "every card is free, you may play the whole hand; noise frightens everything loose; what is in the cage
- * pushes on the door when you end the turn". One short line each, as it first matters.
- */
-export const tutorial: readonly TutorialStep<Shape>[] = [
-  {
-    id: "free",
-    says: (s) => {
-      const n = freeNow(presentedHand(s.model)?.hand ?? []);
-      return `All ${n} cards are free to play. ${by(s, { touch: "Tap", mouse: "Click", keys: "Pick" })} one, then what lights up.`;
-    },
-    at: AIMED_CARD,
-    clear: FIGHT,
-    done: (s) => s.model.aim !== null || s.step?.action.t === "play" || s.step?.action.t === "endTurn",
-  },
-  {
-    // As a Loud card is picked up, beside the marks it puts on every thing not shut in; and after one was dragged out.
-    id: "noise",
-    says: (s) => {
-      const n = loudInPlay(s.model) ?? 0;
-      return `Loud ${n}: the noise frightens everything else by ${n}, in the cage too.`;
-    },
-    at: AIMED_CARD,
-    clear: FIGHT,
-    when: (s) => loudInPlay(s.model) !== null,
-    done: (s) => s.step?.action.t === "endTurn" || pastNoise(s.model),
-  },
-  {
-    id: "run",
-    says: () => "Frighten a thing until it breaks, and it runs into your cage.",
-    at: CAGE,
-    clear: FIGHT,
-    done: (s) => doorDone(s.model) || (cageSeen(s.model)?.door.heads ?? 0) > 0,
-  },
-  {
-    id: "door",
-    says: (s) => {
-      const c = cageSeen(s.model)!;
-      const push = `When you end the turn, what is in the cage pushes ${c.push}.`;
-      const n = c.door.short;
-      return n > 0 ? `${push} Put up ${n} ${c.bars > 0 ? "more " : ""}${n === 1 ? "bar" : "bars"} to shut it in.` : `${push} Your ${c.bars} bars hold, and the door shuts.`;
-    },
-    // Regression (a fresh player on Hard, 2026-12-22, shot 0024): it said "Put up 8 bars" with its ring round END TURN.
-    at: (s) => doorAt(s.model),
-    clear: FIGHT,
-    when: (s) => (cageSeen(s.model)?.door.heads ?? 0) > 0,
-    done: (s) => doorDone(s.model),
-  },
-];
 
 /**
  * A thing's wiki page by its enemy id (`e:<id>`, what wiki/ask.json holds), or null for an id the pack lacks. A thing first

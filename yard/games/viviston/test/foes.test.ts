@@ -300,8 +300,10 @@ describe("Champions that are left alone leave a turn later", () => {
   });
 });
 it("the Eclipse puts out a light on its turn though it is caught, and none when it is broken by then", () => {
-  const on = (hull: number): State => end(board({ hand: ["palm:30"], foes: [{ kind: "monitor", hull }, {}], on: { a0: "f1" }, turn: Number(KINDS["monitor"]!.n["every"]), lights: 20 }));
+  const held = (hull: number): State => board({ hand: ["palm:30"], foes: [{ kind: "monitor", hull }, {}], on: { a0: "f1" }, turn: Number(KINDS["monitor"]!.n["every"]), lights: 20 }), on = (hull: number): State => end(held(hull));
   expect([on(83).lights, on(20).lights]).toEqual([19, 20]);
+  // It is named with it, for its disc shuts in that moment: nothing said whose doing it was, and the disc stayed where it was (2026-12-24).
+  expect((events(held(83), "end") as readonly Seen[]).filter((e) => e.t === "dark").map((e) => e.by)).toEqual(["f1"]);
 });
 
 it("on Hard a shutter that a hand holds pulls twice as hard with each turn it is held, and as at first again after a turn without one", () => {

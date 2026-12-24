@@ -71,6 +71,7 @@
         38,
         39,
         194,
+        197,
         40,
         41,
         42,
@@ -521,10 +522,12 @@
     {
       "n": 28,
       "section": "2.3",
-      "text": "Symbols no open step takes are lost, except when the open beat had only a Defeat left before they were placed: then they are held for later steps, up to what those still need, and placed when the next beat opens.",
+      "text": "Symbols no open step takes are lost, except when the open beat had only a Defeat left before they were placed: then they are held for later steps, up to what those still need, and placed when the next beat opens, or, with five men, go on him (rule 197).",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        197
+      ]
     },
     {
       "n": 29,
@@ -2018,12 +2021,14 @@
     {
       "n": 194,
       "section": "2.4",
-      "text": "**A case ends with its man:** when the elite or boss that a step of the last beat asks you to beat is down for good, everybody else runs, what is left of the beat is over, and the case closes. One who gets up does it once, and not at all when the beat's other steps are filled. A case that goes on without him says so on its page.",
+      "text": "**A case ends with its man:** when the elite or boss that a step of the last beat asks you to beat is down for good, by blows or, with five men, by symbols too (rule 197), everybody else runs, what is left of the beat is over, and the case closes. One who gets up does it once, and not at all when the beat's other steps are filled. A case that goes on without him says so on its page.",
       "order": false,
       "terms": [
         "A case ends with its man"
       ],
-      "cites": []
+      "cites": [
+        197
+      ]
     },
     {
       "n": 195,
@@ -2043,6 +2048,14 @@
       "terms": [
         "Once a turn"
       ],
+      "cites": []
+    },
+    {
+      "n": 197,
+      "section": "2.4",
+      "text": "With Captain Royce, the Ragman, the Professor, Victor and Soldier Dace, once every other step is full, any symbol goes on the man's own step too. Each is worth 6 of his health, so what you put there and what you hit add up. His Block, and whoever stands before him, make no difference to it.",
+      "order": false,
+      "terms": [],
       "cites": []
     }
   ]

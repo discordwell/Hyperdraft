@@ -473,9 +473,9 @@ const DRAWN: Readonly<Record<string, Draw>> = {
   warmth: (m) => tool(m, "shield"),
 };
 
-/** The picture of a keepsake, or of a piece of the King's kit, by its id; null for one that nobody has drawn. */
+/** The picture of a keepsake, or of a piece of the King's kit, by its id, the pack's name before it or not; null for one that nobody has drawn. */
 export function keepsake(id: string, scale = 1): Raster | null {
-  const draw = Object.hasOwn(DRAWN, id) ? DRAWN[id]! : null;
+  const name = id.replace(/^delve_/, ""), draw = Object.hasOwn(DRAWN, name) ? DRAWN[name]! : null;
   if (draw === null) return null;
   const m = new Model();
   draw(m, m.add.bind(m));

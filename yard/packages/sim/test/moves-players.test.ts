@@ -91,11 +91,12 @@ describe("a game whose only acts count as plays", () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
-  it("where only some of its acts are plays, a search takes those, and the rest are listed after them", () => {
+  // Regression (2026-12-24): the rest were left out of the search, so no player set Last Train's sight or moved a carriage.
+  it("where only some of its acts are plays, a search takes those with the plays, and the rest after them", () => {
     const some = { ...smithy().acts!, menu: () => ["bellows"], problem: () => null, play: { is: (p: string) => p === "stoke", menu: () => ["stoke"] } };
     const g = { ...game, rules: { ...game.rules, mechanics: { defining: { ...plain, acts: some } as unknown as Mechanic } } };
     const acts = (keys: readonly string[]) => keys.filter((k) => k.startsWith("mech:"));
-    expect(acts(turnMoves(simIn(g, s)).map(actionKey))).toEqual(["mech:smithy:stoke"]);
+    expect(acts(turnMoves(simIn(g, s)).map(actionKey))).toEqual(["mech:smithy:stoke", "mech:smithy:bellows"]);
     expect(acts(legalActions(g, s).map((l) => l.key))).toEqual(["mech:smithy:stoke", "mech:smithy:bellows"]);
     expect(["stoke", "bellows"].map((payload) => isPlayAct(g, { t: "mech", id: "smithy" as never, payload }))).toEqual([true, false]);
   });

@@ -6,7 +6,10 @@ import { describe, expect, it } from "vitest";
 import type { Beat, CueTable, Delivered } from "../../../../packages/shell/src/game.ts";
 import { PATCHES } from "../../audio/patches.ts";
 import { touchSound } from "../../audio/cues.ts";
+import { bossesOf, caseSlots } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
 import { BOSSES_LATER } from "../acts.ts";
+import { bossOf } from "../boss-says.ts";
 import { audio } from "../audio.ts";
 import { cues } from "../beats.tsx";
 import { QUIETS, awaited, inQuiet, nameOver } from "../quiet.ts";
@@ -21,7 +24,7 @@ const { director, gate } = BOSSES_LATER.cases;
 
 describe("the quiet before a boss", () => {
   it("leaves the tape alone to be heard, stops it, and waits, for each of them another while", () => {
-    for (const kase of [director, gate] as string[]) {
+    for (const kase of Object.keys(QUIETS)) {
       const q = QUIETS[kase]!, beats = beatsAt(kase);
       expect(beats.filter((b) => b.beat === "sound").map((b) => b.sound)).toEqual([q.sound]);
       // A press is over it at once; and the tape is laid from its end, so a faster replay plays none of it over his name.
@@ -32,6 +35,17 @@ describe("the quiet before a boss", () => {
     const stills = [...new Map(Object.values(QUIETS).map((q) => [q.name, q.still])).values()];
     expect(new Set(stills).size).toBe(stills.length);
     expect(stills).not.toContain(600);
+  });
+
+  // Regression (seen on film, 2026-12-24): four bosses that came later stood in their rooms at once, under the block's own sign.
+  it("is before every boss but the Grey Man, who has the dark, and his name is over the door while he is in the room", () => {
+    const m = { told: null } as Pick<Model, "told">;
+    const names = game.content.acts.flatMap((a) => bossesOf(a).map((b) => {
+      const kase = game.content.cases[b.fallback]!;
+      return [bossOf(game, kase)!.name.toUpperCase(), nameOver(m, kase.id, caseSlots(kase).map((x) => x.enemy as string)), nameOver(m, kase.id, [])];
+    }));
+    expect(names.filter((x) => x[0] !== x[1])).toEqual([["THE GREY MAN", null, null]]);
+    expect(names.map((x) => x[2])).toEqual(names.map(() => null));
   });
 
   it("is of a boss's fight alone, and is not where nothing moves", () => {

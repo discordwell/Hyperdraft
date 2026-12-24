@@ -2,24 +2,29 @@
 // itself. A play's preview runs the core's `step` on `publicSample`, which
 // redraws every hidden part of the state, and keeps the events before the
 // first reveal, so a preview cannot show what the player cannot know. What it
-// cuts shows as words ("then draws"). Ending the turn is core's own plan
-// (session.ts `plan`, core's endTurnPlan), not a preview cut here.
+// cuts shows as words ("then draws"). Somebody's new move is left out, and what
+// comes after it is not: a card that stops a man and then hits him says its hit.
+// Ending the turn is core's own plan (session.ts `plan`, core's endTurnPlan),
+// not a preview cut here.
 
-import type { Action, CardUid, EventBlock, Game, GameEvent, GameState, IfClearedView, LogEntry, Observation } from "@yard/core";
-import { clearedBy, observe, publicSample, seed, step } from "@yard/core";
+import type { Action, CardUid, EventBlock, Game, GameEvent, GameState, IfClearedView, LogEntry, Observation, StepResult } from "@yard/core";
+import { clearedBy, observe, publicSample, seed, step, supposeHidden, waysHidden } from "@yard/core";
 
 export const PREVIEW_SEED = seed(0x5eed_0001);
 
-/** What a preview stopped at. */
 export type Reveal = "draw" | "scry" | "shuffle" | "intent" | "arrival";
 
+/** Where a preview stops: at something turned up, or where a move nobody sees (Smoked Glasses) would decide what comes. */
+export type Cut = Exclude<Reveal, "intent"> | "hiddenMove";
+
 export type Preview = {
-  /** The sampled step's events before the first reveal, blocks kept as far as they got. */
+  /** The sampled step's events before the first reveal, new moves left out, blocks kept as far as they got. */
   readonly events: readonly EventBlock[];
-  readonly cut: Reveal | null;
+  /** What it stopped at. */
+  readonly cut: Cut | null;
   /** The blocks around the cut event, outermost first, or null when nothing was cut. */
   readonly cutWithin: readonly EventBlock["block"][] | null;
-  /** observe() of the sampled result when nothing was cut. */
+  /** observe() of the sampled result when nothing was cut. A move somebody only took up with it may not be the one he takes up: say nothing of it. */
   readonly obs: Observation | null;
   /**
    * What the whole step did to the case, past any cut (core's clearedBy): the case closing, or who came in. The aim
@@ -52,7 +57,7 @@ export function revealOf(e: GameEvent): Reveal | null {
   }
 }
 
-type CutState = { cut: Reveal | null; within: readonly EventBlock["block"][] | null };
+type CutState = { cut: Preview["cut"]; within: readonly EventBlock["block"][] | null };
 
 /** The entries before the first reveal, depth first. */
 function cut(entries: readonly LogEntry[], out: CutState, within: readonly EventBlock["block"][]): LogEntry[] {
@@ -63,6 +68,8 @@ function cut(entries: readonly LogEntry[], out: CutState, within: readonly Event
       kept.push({ ...x, children: cut(x.children, out, [...within, x.block]) });
     } else {
       const r = revealOf(x);
+      // Regression (2026-12-24): Caught Red-Handed+ stops him first, and the page said nothing of the 24 it then deals.
+      if (r === "intent") continue;
       if (r !== null) {
         out.cut = r;
         out.within = within;
@@ -80,14 +87,60 @@ export function betteredIn(events: readonly LogEntry[]): CardUid | null {
   return null;
 }
 
+/**
+ * A blow that waits while symbols come off the case (The Murder Weapon) as it is thrown with what is in the fist now: before
+ * it is played it shows what it does with none.
+ */
+export function andThrown(game: Game, r: StepResult): StepResult {
+  if (!r.ok || r.state.screen.screen !== "encounter") return r;
+  const choice = r.state.screen.enc.pending?.choice;
+  if (choice?.choice !== "exhaustFromHand" || choice.steps === undefined) return r;
+  const thrown = step(game, r.state, { t: "doneChoosing" });
+  return thrown.ok ? { ...thrown, events: [...r.events, ...thrown.events] } : r;
+}
+
+/** The entries two ways it could go begin with alike; where they part, the preview stops. */
+function alike(a: readonly LogEntry[], b: readonly LogEntry[], out: CutState, within: readonly EventBlock["block"][]): LogEntry[] {
+  const kept: LogEntry[] = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const [x, y] = [a[i], b[i]];
+    if (JSON.stringify(x) === JSON.stringify(y)) {
+      kept.push(x!);
+      continue;
+    }
+    if (x !== undefined && y !== undefined && "block" in x && "block" in y && x.block === y.block) kept.push({ ...x, children: alike(x.children, y.children, out, [...within, x.block]) });
+    else Object.assign(out, { cut: "hiddenMove", within });
+    break;
+  }
+  return kept;
+}
+
 /** Runs `action` on a public sample of `state` and keeps what the player may know of the result. Null when the action is not legal. */
 export function previewAction(game: Game, state: GameState, action: Action): Preview | null {
-  const sample = publicSample(game, state, PREVIEW_SEED);
-  const r = step(game, sample, action);
-  if (!r.ok) return null;
-  const out: CutState = { cut: null, within: null };
-  const events = cut(r.events, out, []) as EventBlock[];
-  return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === null ? observe(game, r.state) : null, cleared: clearedBy(game, [...eventsOf(r.events)].map((x) => x.e)), betters: betteredIn(r.events) };
+  const run = (hidden: number): Preview | null => {
+    const sample = publicSample(game, state, PREVIEW_SEED);
+    supposeHidden(game, sample, hidden);
+    const r = andThrown(game, step(game, sample, action));
+    if (!r.ok) return null;
+    const out: CutState = { cut: null, within: null };
+    const events = cut(r.events, out, []) as EventBlock[];
+    return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === null ? observe(game, r.state) : null, cleared: clearedBy(game, [...eventsOf(r.events)].map((x) => x.e)), betters: betteredIn(r.events) };
+  };
+  let said = run(0);
+  // Regression (2026-12-24): with Smoked Glasses on, Mutual Friend+ said what a blow nobody had seen would leave each of them.
+  for (let hidden = 1; said !== null && hidden < waysHidden(game, state); hidden++) {
+    const other = run(hidden);
+    if (other !== null) said = inBoth(said, other);
+  }
+  return said;
+}
+
+/** What two ways it could go let the page say. */
+function inBoth(a: Preview, b: Preview): Preview {
+  const out: CutState = { cut: a.cut, within: a.cutWithin };
+  const events = alike(a.events, b.events, out, []) as EventBlock[];
+  const same = <K extends "cleared" | "betters">(k: K): Preview[K] | null => (JSON.stringify(a[k]) === JSON.stringify(b[k]) ? a[k] : null);
+  return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === "hiddenMove" ? null : a.obs, cleared: same("cleared"), betters: same("betters") };
 }
 
 export function* eventsOf(entries: readonly LogEntry[], within: readonly EventBlock["block"][] = []): Generator<{ readonly e: GameEvent; readonly within: readonly EventBlock["block"][] }> {

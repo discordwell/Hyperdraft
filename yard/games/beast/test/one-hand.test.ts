@@ -197,11 +197,11 @@ describe("a room one hand long", () => {
     expect([...costs].sort()).toEqual(["health", "nothing"]);
   });
 
-  // Regression (a player, 2026-12-22, in Lost Property): the Rat Swarm pushes 2 harder for each card played, and its sign
+  // Regression (a player, 2026-12-22, in Lost Property): SCP-610 pushes 2 harder for each card played, and its sign
   // gave the door as it would shut before the first of the cards it takes to frighten it.
   it("gives a thing's door by the cards he has played by then, where they make it push harder", () => {
     const id = EMPTY.find((c) => game.content.cases[c]!.enemies.some((e) => (e.enemy as string).endsWith("rats")))!;
-    const ratsIn = (s: GameState) => cageOf(s).oneHand!.more.find((x) => cageOf(s).things.find((t) => t.uid === x.uid)!.name === "Rat Swarm");
+    const ratsIn = (s: GameState) => cageOf(s).oneHand!.more.find((x) => cageOf(s).things.find((t) => t.uid === x.uid)!.name === "SCP-610");
     const s = enter(id);
     const { doors } = ratsIn(s)!;
     expect(doors).toHaveLength(encSim({ game, state: s, log: createLog(false) }).enc.piles.hand.length + 1);
@@ -218,7 +218,7 @@ describe("a room one hand long", () => {
     for (const c of EMPTY) for (const x of cageOf(enter(c)).oneHand!.more) expect(x.doors.length === 1, c).toBe(cageOf(enter(c)).things.find((t) => t.uid === x.uid)?.foe?.ask !== "rats");
   });
 
-  // Regression (a player, 2026-12-22, in Room for One More): the Office Chair looked as it does anywhere, and they planned
+  // Regression (a player, 2026-12-22, in Room for One More): the Researcher looked as it does anywhere, and they planned
   // their hand on its rolling the Fright on, which it does not do there.
   it("says first of each thing that asks nothing in here, though it does elsewhere, that only nerve and push count", () => {
     let still = 0;

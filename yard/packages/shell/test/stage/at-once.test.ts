@@ -28,6 +28,21 @@ it("is in its new place at once, and is as still there as a picture", () => {
   expect(seen({}, 3000, true)[4], "any other breathes").not.toBe(0);
 });
 
+it("stands as straight and as tall as ever once it is down, from the start or as it is defeated", () => {
+  const stands = (goes: { readonly goes?: "at once" }, falls: boolean): readonly number[] => {
+    const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "own", defeat: "stays", ...goes }), pictured: () => false });
+    const place = (kind: StageFigure["kind"], t: number) => d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [{ ...figure(600, 700, 400), kind }] }, t);
+    place(falls ? "fighter" : "down", 0);
+    if (falls) d.beat({ beat: "defeat", who: "e1", how: "fall", weight: "boss" }, 1000, 0);
+    const s = d.sampleOf(d.rigs.get("e1")!, 6000, { now: 6000, reduced: false, scale: 1, idles: false, level: "lively" });
+    return [s.skew, s.sx, s.sy];
+  };
+  for (const falls of [false, true]) {
+    expect(Math.abs(stands({}, falls)[0]!)).toBeGreaterThan(0.1);
+    expect(stands({ goes: "at once" }, falls).map((x) => x + 0)).toEqual([0, 1, 1]);
+  }
+});
+
 it("ends a move of its own as it goes: that was made where it stood", () => {
   const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "own", defeat: "stays", goes: "at once" }), pictured: () => true, plays: () => true });
   const place = (f: StageFigure, t: number) => d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [f] }, t);
@@ -37,4 +52,18 @@ it("ends a move of its own as it goes: that was made where it stood", () => {
   expect([moving(5400), (place(figure(1000, 300, 100), 5400), moving(5410))]).toEqual([true, true]);
   place(figure(600, 700, 400), 5500);
   expect(moving(5510)).toBe(false);
+});
+
+it("is gone on the frame the scene has it no more, and back on the one it has it again", () => {
+  const alpha = (goes: { readonly goes?: "at once" }, t: number): number => {
+    const d = new Director({ poses: () => ["idle"], looks: () => ({ hit: "own", defeat: "stays", ...goes }), pictured: () => true });
+    const place = (figures: readonly StageFigure[], at: number) => d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures }, at);
+    const it = { ...figure(600, 700, 400), kind: "down" as const };
+    place([it], 0);
+    if (t >= 5000) place([], 5000);
+    if (t >= 5500) place([it], 5500);
+    return d.sampleOf(d.rigs.get("e1")!, t, { now: t, reduced: false, scale: 1, idles: false, level: "lively" }).alpha;
+  };
+  expect([4990, 5000, 5490, 5500].map((t) => alpha({ goes: "at once" }, t))).toEqual([1, 0, 0, 1]);
+  expect(alpha({}, 5100), "any other fades").toBeGreaterThan(0);
 });

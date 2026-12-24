@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
 import { rngKeys, rollBelow, seed } from "../../../packages/core/src/index.ts";
-import type { DigView } from "../client/event.ts";
+import type { DigView, Sign } from "../client/event.ts";
 import type { DigKey } from "../content/digs.ts";
 import { game } from "../content/index.ts";
 import { freeOf } from "../mechanics/course/forge.ts";
@@ -21,6 +21,10 @@ const SITES = KEYS.flatMap((key) => eventOf(key).acts.map((act) => ({ key, act }
 const heardOf = (s: GameState): number => ((s.run.mech?.["noise" as never] ?? { count: 0 }) as { readonly count: number }).count / 10;
 const cardsOf = (s: GameState): string[] => Object.values(s.run.deck).map((c) => c.card).sort();
 const oreIn = (s: GameState): number => Object.values(courseRun(s).ore).reduce((a, n) => a + n, 0);
+
+/** What a run has of all that a sign can say, and what signs would make of it. */
+const hasOf = (s: GameState) => ({ hp: s.run.hp, gold: s.run.gold, noise: heardOf(s), ore: oreIn(s), raise: freeOf(courseRun(s)), card: Object.keys(s.run.deck).length, keepsake: s.run.relics.length });
+const after = (s: GameState, xs: readonly Sign[]) => xs.reduce((a, x) => ("n" in x ? { ...a, [x.k]: a[x.k] + x.n } : { ...a, [x.k]: a[x.k as "card"] + 1 }), hasOf(s));
 
 /** One swing, with everything the page said of it checked against what it did. */
 function swing(s: GameState, at: number): GameState {
@@ -46,6 +50,9 @@ function swing(s: GameState, at: number): GameState {
   const den = said.den || (block.either !== null && is.arrow!.drew!.is === "den");
   const takes = block.either !== null && den ? block.either.hp : said.hp;
   expect(now.run.hp).toBe(Math.min(s.run.maxHp, s.run.hp + (holds?.k === "hp" ? holds.n : 0)) - takes);
+  // Its signs say as much, an arrow's one of its two ways; each swing's noise is the page's to say.
+  const signs = block.signs ?? { pays: [], ways: [{ gets: [] }] };
+  expect(signs.ways.map((x) => ({ ...after(s, [...signs.pays, ...x.gets]), noise: heardOf(now) }))).toContainEqual(hasOf(now));
   for (const x of said.falls) expect(is.blocks[x]!.open).toBe(true);
   expect(is.blocks.filter((b) => b.open).length - was.blocks.filter((b) => b.open).length).toBe(1 + said.falls.length + (was.woken.k === "waits" ? said.wakes : 0));
   // As many opened an eye, and as many woke, as it said.
@@ -66,6 +73,8 @@ function leave(s: GameState): GameState {
   const { out } = digPage(s)!;
   const { state: now } = digStep(s, out.payload);
   expect([heardOf(now) - heardOf(s), s.run.hp - now.run.hp]).toEqual([out.noise, out.hp]);
+  // What it takes of her is below 0, and noise is only ever made.
+  expect(after(s, out.pays)).toEqual(hasOf(now));
   expect(digPage(now)).toBeNull();
   return now;
 }
@@ -87,6 +96,19 @@ describe("the events that are dug", { timeout: 300_000 }, () => {
       }
       leave(s);
     });
+  });
+
+  // Regression (found as its signs were made the places' own, 2026-12-24): to one with 9 health a star said "14 health" and took 8.
+  it.each(SITES)("$key, act $act: the same with too little health for all it would take", ({ key, act }) => {
+    for (const run of atDigs(key, act, 4)) {
+      let s: GameState = { ...run, run: { ...run.run, hp: 9 } };
+      for (let i = 0; i < 6; i++) {
+        const v = digPage(s)!, near = within(v);
+        if (near.length === 0) break;
+        s = swing(s, near.find((at) => v.blocks[at]!.swing!.hp > 0 || v.blocks[at]!.either !== null) ?? near[0]!);
+      }
+      leave(s);
+    }
   });
 
   it.each(SITES.filter((x) => DIGS[x.key].gold !== undefined))("$key, act $act: the gold in a block no open space touches is spread evenly over what the page says it holds", ({ key, act }) => {

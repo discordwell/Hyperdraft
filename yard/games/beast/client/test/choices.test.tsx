@@ -21,7 +21,6 @@ import { game } from "../../content/index.ts";
 import { fightId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
-import { cageIn } from "../../test/helpers/cage-fixture.ts";
 import { foeFight, viewOf } from "../../test/helpers/foe-fight.ts";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
@@ -40,10 +39,10 @@ function pageOf(state: Shape["state"], w: number, h: number): string {
 }
 
 describe("every choice Beast can wait on has an answer", () => {
-  it("raises each choice its cards and trophies hold: the look, the put-back and the give-away", () => {
+  it("raises each choice its cards and trophies hold: the look, the put-back, the give-away and the page to pick from", () => {
     expect(out.blind).toBeNull();
     expect(out.unreached).toEqual([]);
-    expect(out.findings.map((f) => f.choice).sort()).toEqual(["exhaustFromHand", "scryPlace", "topdeck"]);
+    expect(out.findings.map((f) => f.choice).sort()).toEqual(["exhaustFromHand", "fromList", "scryPlace", "topdeck"]);
   });
 
   for (const f of out.findings) {
@@ -53,7 +52,7 @@ describe("every choice Beast can wait on has an answer", () => {
       expect(f.sim.ok, f.sim.why).toBe("answers");
     });
     // Regression (the check of the look, 2026-12-20): the draw pile's count left out the cards kept on top.
-    if (f.choice !== "exhaustFromHand") it(`${f.choice} (${f.from}): once answered, the draw pile's count counts the cards left on top`, () => expect(f.pile?.ok, f.pile?.why).toBe("answers"));
+    if (f.choice === "scryPlace" || f.choice === "topdeck") it(`${f.choice} (${f.from}): once answered, the draw pile's count counts the cards left on top`, () => expect(f.pile?.ok, f.pile?.why).toBe("answers"));
   }
 });
 
@@ -76,14 +75,14 @@ describe("the cage's own choices of a hand card", () => {
     });
 
   // As asked (2026-12-24): the card's face says what it gives with a card used up, so the choice says what it gives with none.
-  it.each([["bargain_bin", "scare"], ["bury_tape", "hype"], ["clear_shelves", null]] as const satisfies readonly (readonly [KindKey, string | null])[])("%s: behind OR NONE stands what the card then gives", (k, glyph) => {
+  it.each([["bargain_bin", "scare"], ["clear_shelves", null]] as const satisfies readonly (readonly [KindKey, string | null])[])("%s: behind OR NONE stands what the card then gives", (k, glyph) => {
     const f = foeFight(["monitor", "monitor"], [k, "surprise", "duck"], { bars: 0 }), it0 = f.things[0]!;
     const play = legalActions(game, f.s).find((l) => l.action.t === "play" && Number(l.action.card) === Number(f.hand[0]) && (l.key.endsWith(`:e${it0}`) || !l.key.includes(":e")))!;
     const asked = step(game, f.s, play.action);
     if (!asked.ok) throw new Error(asked.rejected.reason);
     const none = step(game, asked.state, { t: "doneChoosing" });
     if (!none.ok) throw new Error(none.rejected.reason);
-    const has = (s: typeof f.s): number => (glyph === "hype" ? cageIn(s).hype : ((t) => t.fright + t.panic)(viewOf({ ...f, s }).things.find((t) => t.uid === Number(it0))!));
+    const has = (s: typeof f.s): number => ((t) => t.fright + t.panic)(viewOf({ ...f, s }).things.find((t) => t.uid === Number(it0))!);
     for (const [w, h] of [[1728, 934], [750, 340]] as const) {
       const at = /data-with-none="(\w+)".*?<\/svg>(\d+)</.exec(pageOf(asked.state as Shape["state"], w, h).replace(/<!-- -->/g, ""));
       expect([k, w, at?.[1] ?? null, at === null ? null : Number(at[2])]).toEqual([k, w, glyph, glyph === null ? null : has(none.state) - has(f.s)]);

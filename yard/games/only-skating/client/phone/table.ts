@@ -161,6 +161,8 @@ function standAt(
   u: number,
   floor: readonly { readonly uid: number }[],
   perched: { readonly uid: number; readonly x: number; readonly y: number } | null,
+  /** The two at the two ends of what they stand on, and where the second one's is: the first is at the part's start, and everyone else past them. */
+  ends: { readonly uids: readonly [number, number]; readonly x: number } | null,
   part: { readonly from: number; readonly to: number },
   floorY: number,
   scale: ReadonlyMap<number, number>,
@@ -182,6 +184,11 @@ function standAt(
       { lo: part.from, hi: x - d * s.left - PHONE.gap },
       { lo: x + d * s.right + PHONE.gap, hi: part.to },
     ].filter((g) => g.hi - g.lo > 0);
+  }
+  if (ends !== null) {
+    const [left, right] = ends.uids, d = (uid: number): number => u * scale.get(uid)!;
+    out.push({ uid: left, x: part.from + d(left) * span.get(left)!.left, contact: floorY, drawn: d(left) }, { uid: right, x: ends.x, contact: floorY, drawn: d(right) });
+    segments = [{ lo: ends.x + d(right) * span.get(right)!.right + PHONE.gap, hi: part.to }];
   }
   const widths = floor.map((f) => u * scale.get(f.uid)! * wide(f.uid));
   const room = (g: { readonly lo: number; readonly hi: number }) => g.hi - g.lo + 0.5;
@@ -263,6 +270,7 @@ export function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: numb
   // Seven at the Last Park (Velvet, her two and four Bailiffs owed) with one on the perch: the others' plates and intents
   // lay over each other either side of it (2026-12-23).
   if (perch === null || foes.length >= CROWDED) return null;
+  if (hasEnds(place)) return null;
   const l = clearLaid(box, foes, place, perch);
   // Whoever is before him in the row is before him on the stage. Regression (2026-12-23): two of the Pay Wagon's men stood
   // behind it, where the rule lets her land on nobody but those before it.
@@ -271,12 +279,15 @@ export function phonePerchOf(box: DesignBox, foes: readonly { readonly uid: numb
   return l.hero.height * DRAWN_SHARE >= LEAST_HERO * box.size.h ? perch : null;
 }
 
+/** Whether a set's perches are its floor's: the two ends of one thing, with a man on each (the Two Brothers' plank), and no perch to lift a lead on. */
+const hasEnds = (place: FightPlace): boolean => SET[place].perches.length === 2 && SET[place].perches.every((p) => p.y >= SET[place].floor);
+
 /** The least Scuff is drawn on a phone, as a share of the box's height: a fourteenth, beside a boss twice her height. */
 export const LEAST_HERO = 1 / 14;
 /** The least the tallest of a fight's foes is, up to three of them. */
 const LEAST_FOE = 1 / 7;
 /** Whose face is the fight: as large as the page has room for up to so much of its height, and what he does beside him, so far from his middle in shares of his height. Velvet stands last, on her perch: what she does is on the side nobody stands on. */
-const FACES: Readonly<Record<string, { readonly high: number; readonly side: number }>> = { town_clock: { high: 0.32, side: 0.3 } };
+const FACES: Readonly<Record<string, { readonly high: number; readonly side: number }>> = { town_clock: { high: 0.32, side: 0.3 }, prizefighter: { high: 0.32, side: 0.3 } };
 
 function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, perch: Perched, /** Whoever stands under the signs at the page's corner: his intent is under them. */ low: ReadonlySet<number>): FightLayout {
   const { w: W, h: H } = box.size;
@@ -291,7 +302,9 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const floorY = stage.y + set.floor * stage.h;
   const perchedUid = perch?.uid ?? null;
   const perched = perch === null ? null : { uid: perch.uid, ...at(perch.perch) };
-  const floor = foes.filter((f) => f.uid !== perchedUid);
+  // The second end is as far on as keeps what stands over his head clear of the signs at the page's corner: under them everyone is drawn at half the size.
+  const ends = hasEnds(place) && foes.length >= 2 && foes.length < CROWDED ? { uids: [foes[0]!.uid, foes[1]!.uid] as const, x: cornerSizes(W, true).x - OVER_HEAD.half } : null;
+  const floor = foes.filter((f) => f.uid !== perchedUid && ends?.uids.includes(f.uid) !== true);
   const scale: ReadonlyMap<number, number> = new Map(foes.map((f) => [f.uid, scaleOf(f.enemy)]));
   const span: ReadonlyMap<number, { readonly left: number; readonly right: number }> = new Map(foes.map((f) => [f.uid, roomOf(f)]));
   const crest: ReadonlyMap<number, number> = new Map(foes.map((f) => [f.uid, crestOf(f.enemy)]));
@@ -313,11 +326,12 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   if (rooms > 0) {
     const least = (LEAST_TALLEST * H) / Math.max(...foes.map((f) => scale.get(f.uid)!));
     const gaps = PHONE.gap * (foes.length + (perchedUid === null ? 0 : 1));
-    u = Math.min(u, Math.max(least, (part.to - part.from - gaps) / rooms));
+    const holds = ends === null ? (part.to - part.from - gaps) / rooms : (([l, r]) => (ends.x - part.from - PHONE.gap) / (scale.get(l)! * wide(l) + scale.get(r)! * span.get(r)!.left))(ends.uids);
+    u = Math.min(u, Math.max(least, holds));
   }
   // She stands up out of her crouch after a trick: her face stays out from under the place's sign then.
   const hers = Math.min(u, (hero.y - TOP.foot) / HER_TALLEST);
-  const placed = standAt(u, floor, perched, part, floorY, scale, span);
+  const placed = standAt(u, floor, perched, ends, part, floorY, scale, span);
   const byUid = new Map(placed.map((p) => [p.uid, p]));
 
   // From a contact and a drawn height to the stage's feet and height (shape.tsx FEET_DROP, DRAWN_SHARE).
@@ -333,11 +347,11 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const headOf = (p: (typeof placed)[number]): number => p.contact - p.drawn * crest.get(p.uid)! * heads.get(p.uid)!;
   const onHead = order.map((p) => Math.round(Math.max(stage.y + over(p.uid), Math.min(headOf(p), kerb.y - AT_FEET))));
   const intentY = new Map(order.map((p, i) => [p.uid, foes.length >= CROWDED && i % 2 === 1 ? Math.max(onHead[i]!, onHead[i - 1]!, onHead[i + 1] ?? 0) + room : onHead[i]!]));
-  /** Over his head; and where that would lie on his face (the page's corner, or a boss twice her height), beside it, on whichever side nobody's stands; behind it first for one who holds something up before it. */
+  /** Over his head; and where that would lie on his face (the page's corner, or a boss twice her height), beside it, on whichever side nobody's stands; behind it first for one who holds something up before it. One who gets up out of a crouch has it where it is once he is up. */
   const intentAt = (p: (typeof placed)[number]): FightLayout["foes"][number]["intent"] => {
     const y = intentY.get(p.uid)!, face = FACES[foes.find((f) => f.uid === p.uid)!.enemy], off = (face?.side ?? HEAD_SIDE) * p.drawn + OVER_HEAD.half;
     const free = (x: number): boolean => x >= part.from && x + OVER_HEAD.half <= W && order.every((o) => (o.x - p.x) * (x - p.x) <= 0 || Math.abs(o.x - x) >= 2 * OVER_HEAD.half);
-    if (y <= headOf(p) + 2) return { x: Math.round(p.x), y };
+    if (y <= p.contact - p.drawn * crest.get(p.uid)! + 2) return { x: Math.round(p.x), y };
     if (raises.has(p.uid) && free(p.x + off)) return { x: Math.round(p.x + off), y, starts: true };
     if (free(p.x - off)) return { x: Math.round(p.x - off), y, ends: true };
     return { x: Math.round(face !== undefined && free(p.x + off) ? p.x + off : p.x), y };

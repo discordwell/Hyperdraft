@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { ActNo, CaseId, GameState, LeadId, RunState } from "@yard/core";
 import { contentHash, createLog, dealtAct, finishEndedEncounters, firstEliteBy, initialRun, lastFreeDay, legalActions, newRun, nobodyCalls, SCHEMA, seed, startEncounter, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
+import { fxOf } from "../../src/encounter/fx/fx.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import { oneBlowLeft, saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
@@ -84,6 +85,36 @@ describe("a day with a case of its own", () => {
     const after = store.getSnapshot();
     expect([after.screen, after.obs!.screen.view, after.dayCase, after.busy]).toEqual(["encounter", "encounter", null, false]);
     expect(seen).toEqual(["reward", "close", "office", "encounter"]);
+  });
+
+  // Regression (2026-12-24, an act played on the page): the night before had closed with nothing to choose, so one replay told of both
+  // cases, and the boss's room opened with CASE CLOSED across it and the hand under the window until the page was loaded again.
+  it("begins clear of the case before it, one with nothing to choose from too", () => {
+    const run = initialRun(noir, { seed: seed(1), difficulty: "regular", forced: {}, hp: 50, gold: 99, relics: [], flags: [] });
+    Object.assign(run, { act: 1, day: 11 });
+    const state: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run, screen: { screen: "board" } };
+    startEncounter({ game: noir, state, log: createLog(false) }, { caseId: "somebodys_been_in_her_room" as CaseId, soured: true, street: null });
+    const last = oneBlowLeft(state);
+    const blow = legalActions(noir, last).find((l) => {
+      const r = step(noir, structuredClone(last), l.action);
+      return r.ok && r.state.run.day === 12;
+    })!;
+    const clock = new ManualClock();
+    const store = new Store({ game: noir, clock, storage: null, strict: true, randomSeed: () => 1 });
+    store.setSettings({ speed: "normal" });
+    store.load(saveSession(noir, last));
+    const fx = fxOf(store);
+    const go = (ms: number): void => {
+      for (let t = 0; t < ms; t += 50) clock.advance(50);
+    };
+    expect(store.press(blow.key)).toBeNull();
+    go(60_000);
+    expect(store.getSnapshot().dayCase).not.toBeNull();
+    store.goHub({ at: "office" });
+    store.toDayCase();
+    go(20_000);
+    expect([store.getSnapshot().screen, store.getSnapshot().busy]).toEqual(["encounter", false]);
+    expect([fx.getEnding(), fx.closed()]).toEqual([null, null]);
   });
 
   it("is not a day on which he follows a lead: that goes to its fight and stays there", () => {

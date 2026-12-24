@@ -5,7 +5,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, relative, sep } from "node:path";
-import { brotliCompressSync } from "node:zlib";
+import { brotliCompressSync, constants } from "node:zlib";
 import type { Plugin, Rolldown } from "vite";
 
 /** KB packed, by the folder the sources lie in. */
@@ -33,6 +33,18 @@ export function firstScripts(bundle: Rolldown.OutputBundle): readonly Rolldown.O
   const all = new Set([...chunks.values()].filter((c) => c.isEntry));
   for (const c of all) for (const f of c.imports) if (chunks.has(f)) all.add(chunks.get(f)!);
   return [...all];
+}
+
+/** What a file of the build weighs on the line, KB, by its address in the page: a script about as the site packs it, a picture as it is; 0 for one the build has not. */
+export function kbIn(bundle: Rolldown.OutputBundle): (url: string) => number {
+  const known = new Map<string, number>();
+  const weigh = (f: Rolldown.OutputBundle[string]): number =>
+    f.type === "chunk" ? brotliCompressSync(f.code, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).length : typeof f.source === "string" ? Buffer.byteLength(f.source) : f.source.length;
+  return (url) => {
+    const name = url.replace(/^\.\//, ""), f = bundle[name];
+    if (!known.has(name)) known.set(name, f === undefined ? 0 : weigh(f) / 1024);
+    return known.get(name)!;
+  };
 }
 
 /** Where a source belongs: a package and its folder, a folder of the game, a library. */

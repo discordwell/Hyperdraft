@@ -71,7 +71,9 @@ describe.each(DEALS)("%s", (deal) => {
   it("offers nothing it keeps out: no reward, no shop, no keepsake and no event", () => {
     const { dealt, state } = runOf(deal);
     const out = new Set<string>(dealt.content.notOffered);
-    expect(out.size).toBeGreaterThan(0);
+    // What the game itself offers no more is offered in no deal either.
+    expect([...out]).toEqual(expect.arrayContaining([...game.content.notOffered!]));
+    expect(out.size).toBeGreaterThan(game.content.notOffered!.length);
     expect(rewardCards(dealt).filter((c) => out.has(c.id))).toEqual([]);
     expect(relicPool(dealt, state.run, ["common", "uncommon", "rare", "boss"]).filter((r) => out.has(r))).toEqual([]);
     const gives = EVENTS.flatMap((e) => e.choices).filter((c) => JSON.stringify(c).match(/"k":"card","kind":"(\w+)"/g)?.some((x) => out.has(kindId(/"kind":"(\w+)"/.exec(x)![1] as KindKey))));
