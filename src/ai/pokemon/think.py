@@ -329,8 +329,11 @@ def weigh(game: Game, me: int, policy: Policy, value: Value, effort: Effort, rng
     tried = likely(policy, game, me, options(game))
     if len(tried) == 1:
         return tried, 0
-    more = plans(game, me, tried, effort.plans) if effort.plans and game.asked is None and game.phase == "main" else []
-    if tried[0].prior >= effort.sure and not more:
+    sure = tried[0].prior >= effort.sure
+    more = []
+    if effort.plans and game.asked is None and game.phase == "main" and not (sure and tried[0].move[0] != "attack"):
+        more = plans(game, me, tried, effort.plans)
+    if sure and not more:
         return tried, 0
     alive = [t for t in tried[:effort.wide] if t.prior >= effort.doubt]
     likely_ones = [t.move for t in alive if t.move[0] == "energy"]
@@ -341,7 +344,7 @@ def weigh(game: Game, me: int, policy: Policy, value: Value, effort: Effort, rng
         until += 40 if game.asked.kind == "first" else 4
     fork = any(t.move[0] != "energy" for t in more)
     ends = fork and min(len(s.prizes) for s in game.seats) <= effort.last
-    deals = effort.deals if fork or tried[0].prior < effort.sure else effort.deals // 3  # only whether an Energy does harm
+    deals = effort.deals // 3 if sure and not fork else effort.deals  # only whether an Energy does harm
     seat, plays = SEATS[me], 0
     for deal in range(1, deals + 1):
         world = fork_for_seat(game, seat, PORT, random.Random(rng.getrandbits(64)))
