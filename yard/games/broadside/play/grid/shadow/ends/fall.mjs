@@ -1,4 +1,5 @@
 // FREE FALL: he holds on at the very edge and does not move. Everything else falls one space toward him when a turn ends: her ship with all that goes with her, every torpedo and every mine, his too.
+// So a flight that goes away from him climbs: each space further off counts two. (Without that the sentence was not true: flights cost her no more than against anybody, for she comes after them. 24 December 2026.)
 import { B, D, IN, RULES, W, grid, her, say } from '../core.mjs'
 import { budge, run, sid } from '../ships.mjs'
 
@@ -29,5 +30,6 @@ export const fall = {
     if (his) return [0, 0]
     const h = s.chair ? s : s.him, to = { ...at }; for (let i = spaces(s.turn + 1); i > 0; i--) { const [dx, dy] = his === null ? small(h, to) : herWay(h, to); to.x += dx; to.y += dy } return [to.x - at.x, to.y - at.y]
   },
-  tells: (s) => ({ falls: spaces(s.turn), more: RULES.lasts }),
+  climbs(s) { const h = s.chair ? s : s.him, his = B.cells(her(h)), xs = reaches(his, 0), ys = reaches(his, 1), off = (n, [a, b]) => Math.max(a - n, n - b, 0), far = (x, y) => off(x, xs) + off(y, ys); return (x, y, a, b) => Math.max(0, far(a, b) - far(x, y)) },
+  tells: (s) => ({ signs: [{ id: 'falls', n: spaces(s.turn), ...(s.turn < RULES.lasts && { more: `From turn ${RULES.lasts} on ${spaces(RULES.lasts)}, and later more.` }) }] }),
 }

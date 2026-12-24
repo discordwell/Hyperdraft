@@ -33,3 +33,5 @@ export const goesOff = (...sets) => ({ breaks: 1.5, dies: 3.0, heels: 0, big: 1.
 } } })
 /** THE OTHER ONE: he is what she is, and he goes the way she would. His engines fail one after the other while he still comes on; then he lets go from behind: his stern, his middle, wall after wall, and his bow goes on alone. */
 export const fails = { breaks: 1.2, dies: 3.0, heels: 0, cuts: [35, -63, -139], says: 'fails', lets: [1.0, 0.65, 0.3, 0], goes: [V(96, 0, 0), V(26, 0, 0), V(-8, 0, 0), V(-54, 0, 0)], engines: (i, t) => { const u = t - 0.08 - 0.25 * i; return u < 0 ? 1 : u < 0.28 ? (Math.sin(u * 60 + i) > -0.2 ? 0.7 : 0.1) : 0 } }
+/** FREE FALL: he lets go. Nothing of him is thrown anywhere: claw after claw comes loose, and he goes down in pieces to where everything went that fell toward him. */
+export const sinks = { ...fails, heels: 0.4, engines: undefined, goes: [V(60, -210, 0), V(10, -230, 0), V(-20, -220, 0), V(-70, -200, 0)] }

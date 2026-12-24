@@ -19,7 +19,7 @@ declare module "*/run/road.mjs" {
     readonly chart: { readonly rows: readonly (readonly Stop[])[]; readonly end: string; readonly cross: readonly (readonly number[])[] };
   };
   /** Who waits in a match, as he stands on the map. */
-  export type Captain = { readonly name: string; readonly about: string; readonly asks: string; /** what he has that he had not, where he is met an act later than his own */ readonly now?: string; /** he stands at an end only in a run that was begun with a lost ship */ readonly heir?: 1; /** he holds the end of an act, and does not get away */ readonly stays?: number; /** from this turn on he comes for her */ readonly chase?: number; readonly hull: number; readonly deck: readonly string[]; readonly parts: readonly string[] };
+  export type Captain = { readonly name: string; readonly about: string; readonly asks: string; /** what he has that he had not, where he is met an act later than his own */ readonly now?: string; /** he stands at an end only in a run that was begun with a lost ship */ readonly heir?: 1; /** which way of The Other One this is, for the page of it in the wiki */ readonly way?: string; /** he holds the end of an act, and does not get away */ readonly stays?: number; /** from this turn on he comes for her */ readonly chase?: number; readonly hull: number; readonly deck: readonly string[]; readonly parts: readonly string[] };
   /** The fights of an act: who stands at the first stop, by what is carried; the other short ones by it; the captains; those who hold its end. */
   export type Fights = { readonly first?: readonly string[]; readonly kinds: readonly (readonly string[])[]; readonly captains: readonly string[]; readonly end: readonly string[] };
   /** What a fight began with and every key that was played in it: enough to play it again. */
@@ -31,6 +31,7 @@ declare module "*/run/road.mjs" {
   export type Road = {
     /** lost: the ship of the run that was lost last */ start(seed: number, hard: Hard, lost?: Ship | null): Run;
     /** a run that stands before this end of an act, with what a real one had there */ meets(seed: number, end: string, door: Door, before?: Ship): Run;
+    /** who holds the end of an act in this run, asked at any stop of it */ endOf(s: Run, act?: number): string;
     /** how many stops the act she is in has before its last captain */ rows(s: Run): number;
     legal(s: Run): readonly Key[];
     step(s: Run, key: string): { readonly state: Run; readonly events: readonly Happened[] };

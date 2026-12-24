@@ -79,8 +79,12 @@ export function road(toy) {
       if (kind === 'captain') return { kind, id: now(captains[m++]) }
       return kind === 'signal' ? { kind, signal: signals[n++] } : { kind }
     }))
-    return { cross: c.cross, rows, end: die.of(F.end.filter((id) => s.lost || !T.heirs?.includes(id))) }
+    return { cross: c.cross, rows, end: drawn(s, s.act) }
   }
+  /** Who holds the end of an act in this run, asked at any stop: so the map can show from the first one on how The Other One fights this time. It follows from the seed and stands in no field of its own; in the act she is in it is what her chart says, whatever this build would draw.
+   *  Each of them throws for himself and the highest has it: whoever a later build adds changes only the runs he wins. (The bosses, 24 December 2026.) */
+  const endOf = (s, act = s.act) => (act === s.act && s.chart ? s.chart.end : drawn(s, act))
+  const drawn = (s, n) => { const throws = (id) => dice(s.seed, 'end', n, id)(); return act(n).end.filter((id) => s.lost || !T.heirs?.includes(id)).reduce((a, b) => (throws(b) > throws(a) ? b : a)) }
   /** What lies in a wreck, unless it is there already: { part } or { card }, or { steel } where nothing is left she could use. */
   function sunk(s, die, had = []) {
     const of = (k) => had.map((q) => q[k]).filter(Boolean), part = () => { const [id] = parts(s, die, of('part')); return id && { part: id } }, card = () => { const id = draw(s, die, every, WRECK.card, { had: of('card'), refits: WRECK.refitted }); return id && { card: id } }
@@ -331,7 +335,7 @@ export function road(toy) {
     } catch { return null }
   }
 
-  return { start, meets, legal, step, see, over, stands, replay, migrate, lineup, captain, isCard, isShip, refitted, plain, stopAt, partOf, lies, rows: rowsOf, PARTS, REFITTED, act }
+  return { start, meets, endOf, legal, step, see, over, stands, replay, migrate, lineup, captain, isCard, isShip, refitted, plain, stopAt, partOf, lies, rows: rowsOf, PARTS, REFITTED, act }
 }
 
 /** What has changed in a text against the old one, word by word: [[word, 1 new, 0 as it was or -1 gone]]. A word is the same whatever stop stands behind it. */

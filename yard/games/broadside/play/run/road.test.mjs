@@ -282,6 +282,13 @@ test('no style of the run reaches past its own sheet', () => {
   const css = readFileSync(new URL('../grid/board/road.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes [\w-]+\{(?:[^{}]*\{[^{}]*\})*\}/g, ''), all = [...css.matchAll(/([^{}]+)\{/g)].flatMap(([, q]) => { let deep = 0; return [...q].map((c) => { deep += (c === '(') - (c === ')'); return c === ',' && !deep ? '\n' : c }).join('').trim().split('\n') /* at a comma, and none that stands in brackets */ }).map((q) => q.trim()).filter(Boolean)
   assert.ok(all.length > 100); assert.deepEqual(all.filter((q) => !/\.road\b|\.on-road\b|\.ends\b/.test(q) && !q.startsWith('@')), [])
 })
+test('who holds each end is known from the first stop on, and it is he who waits there; a chart that lies already keeps whom it has', () => { // the bosses, 2026-12-24
+  let there = 0; for (let seed = 1; seed < 16; seed++) {
+    const first = R.start(seed, 'hard', seed % 2 ? { deck: full.DECKS.first, parts: [] } : null), told = [0, 1, 2].map((act) => R.endOf(first, act)); assert.equal(told[0], first.chart.end)
+    for (const act of [1, 2]) { const s = goes(R, first, (v) => v.act === act && v.stop.kind === 'end', dice(seed, 'told', act)); if (!s) continue; there++; assert.equal(s.fighting, told[act]); assert.deepEqual([0, 1, 2].map((n) => R.endOf(s, n)), told) }
+  }
+  assert.ok(there > 9); const s = R.start(3, 'hard'), old = { ...s, chart: { ...s.chart, end: 'match.salvo' } }; assert.equal(R.endOf(old), 'match.salvo'); assert.equal(R.endOf(old, 2), R.endOf(s, 2))
+})
 test('begun with the ship that was lost last, a run can end at The Other One with her cards and parts, and he says so from the first stop on; begun without, that one never waits there; a save of either goes on', () => { // letters 46 and 47 of the lead, 2026-12-24
   const LOST = 'match.otherLost', ship = { deck: [...full.DECKS.first, 'jammed', 'slow2', 'slow2', 'destroyer2', 'long2'], parts: ['magazine', 'gundeck'] }, hers = ['slow2', 'slow2', 'destroyer2', 'long2']
   const ends = (lost) => Array.from({ length: 40 }, (_, i) => goes(R, R.start(i + 5, 'hard', lost), (v) => v.act === 2 && v.stop.kind === 'end', dice(i, 'lost'))).filter(Boolean), with_ = ends(ship), without = ends(null), s = with_.find((q) => q.chart.end === LOST), him = R.captain(LOST, s.left, s.lost), first = R.start(5, 'hard', ship)
