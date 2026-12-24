@@ -51,7 +51,7 @@ describe("a card is as loud on its better face as on its plain one", () => {
 
 // ---- each face played ------------------------------------------------------------------------------------------------
 
-/** What stands as the card is played. The room is the Counting Man (nerve 68, push 23), loose, and two Hall Moths (8, 4). */
+/** What stands as the card is played. The room is the Counting Man (nerve 68, push 23), loose, and two D-Class (8, 4). */
 type Opening = {
   readonly hype?: number;
   readonly noise?: number;

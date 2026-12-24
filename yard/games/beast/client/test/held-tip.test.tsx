@@ -1,5 +1,5 @@
 // The words of what a held card is over, in every room at three windows. Regression (a first-time player, shot 0133,
-// 2026-12-22): with Surprise! held over the Drain Hands, their hover stood on what the card would do to them, on the Hall
+// 2026-12-22): with Surprise! held over the Fox Shield, their hover stood on what the card would do to them, on the Hall
 // Moth's own numbers and on END TURN. Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts held-tip
 

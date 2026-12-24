@@ -163,7 +163,7 @@ const at: Points = {
     return says(card, "stopAtNerve") || (noise !== true && says(card, "passOver")) ? Math.min(room, th.left) : room;
   },
   frightened: (p) => {
-    // A thing that sends such Fright on by a rule of its own (the Office Chair) does it first, and nothing is left for the card.
+    // A thing that sends such Fright on by a rule of its own (the Researcher) does it first, and nothing is left for the card.
     if (p.over > 0 && says(p.port.card(), "passOver") && !p.kit.sendsOn(p.th.uid, p.over, p.by ?? [])) passOn(p);
     stop(p);
   },

@@ -76,7 +76,7 @@ it("no card, trophy or rule says a word that was taken out", () => {
   expect(texts.slice(0, -CAGE_RULES.length - terms.terms.length).filter(([, x]) => /extra push|point of/i.test(x!))).toEqual([]);
 });
 
-// Regression (a player, 2026-12-22): the Office Chair of Room for One More does not roll its Fright on, as its own page says it does.
+// Regression (a player, 2026-12-22): the Researcher of Room for One More does not roll its Fright on, as its own page says it does.
 it("says of each room one hand long whose own question is not asked in it, and of no other", () => {
   let said = 0;
   for (const id of new Set(ONE_HAND.flat())) {
@@ -153,7 +153,7 @@ describe("what Hard adds in Acts 2 and 3", () => {
 
   it("is one more in a room, on the room's page, and said on the run's", () => {
     const [meeting, nets] = ["beast_a2_meeting", "beast_a2_nets"].map((id) => describeWaves(game, cases.find((c) => c.id === id)!));
-    expect(meeting!.filter((l) => l.startsWith("On Hard"))).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, .*: 1 Office Security comes in\./)]);
+    expect(meeting!.filter((l) => l.startsWith("On Hard"))).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, .*: 1 Red Right Hand comes in\./)]);
     expect(nets!.filter((l) => l.startsWith("On Hard"))).toEqual([]);
     const said = runParts(game).find((p) => p.title === "Hard")!.lines;
     expect(hardMore).toHaveLength(4);

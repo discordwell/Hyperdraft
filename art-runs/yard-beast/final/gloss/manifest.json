@@ -48,11 +48,11 @@
   "beast_guard": {
    "height": 0.3024,
    "canvas": [
-    567,
-    577
+    744,
+    643
    ],
-   "baseline": 573,
-   "anchor": 270,
+   "baseline": 639,
+   "anchor": 399,
    "facing": "left",
    "poses": [
     "idle",
@@ -64,11 +64,11 @@
   "beast_hands": {
    "height": 0.252,
    "canvas": [
-    400,
-    482
+    439,
+    508
    ],
-   "baseline": 478,
-   "anchor": 218,
+   "baseline": 504,
+   "anchor": 247,
    "facing": "left",
    "poses": [
     "idle",
@@ -80,11 +80,11 @@
   "beast_moth": {
    "height": 0.2604,
    "canvas": [
-    749,
-    498
+    454,
+    503
    ],
-   "baseline": 494,
-   "anchor": 368,
+   "baseline": 499,
+   "anchor": 254,
    "facing": "left",
    "poses": [
     "idle",
@@ -96,11 +96,11 @@
   "fence_walker": {
    "height": 0.441,
    "canvas": [
-    996,
-    895
+    462,
+    842
    ],
-   "baseline": 891,
-   "anchor": 437,
+   "baseline": 838,
+   "anchor": 261,
    "facing": "left",
    "poses": [
     "idle",
@@ -124,11 +124,11 @@
   "kennel_dog": {
    "height": 0.357,
    "canvas": [
-    425,
-    680
+    720,
+    739
    ],
-   "baseline": 676,
-   "anchor": 225,
+   "baseline": 735,
+   "anchor": 350,
    "facing": "left",
    "poses": [
     "idle",
@@ -159,11 +159,11 @@
   "runner": {
    "height": 0.2604,
    "canvas": [
-    1008,
-    528
+    757,
+    500
    ],
-   "baseline": 524,
-   "anchor": 493,
+   "baseline": 496,
+   "anchor": 480,
    "facing": "left",
    "poses": [
     "idle",

@@ -99,8 +99,8 @@ describe("a room's bonus on the fight page", () => {
 
   it("says what it asks and what it pays in its words, and in a row of a phone's cage", () => {
     const step = stepIn("tenant")!;
-    expect(sign(step)).toEqual({ now: "open", lit: false, line: html("Shut the moth in without it once getting out of the cage. It pays 7 health."), glyphs: ["liked", "health"], n: "7" });
-    expect(payRows(turnOf(game, fight("tenant"))!.cage.pays, step).at(-1)).toEqual({ title: "Bonus: Stay for tea", line: "Shut the moth in without it once getting out of the cage. It pays 7 health." });
+    expect(sign(step)).toEqual({ now: "open", lit: false, line: html("Shut him in without his once getting out of the cage. It pays 7 health."), glyphs: ["liked", "health"], n: "7" });
+    expect(payRows(turnOf(game, fight("tenant"))!.cage.pays, step).at(-1)).toEqual({ title: "Bonus: Stay for tea", line: "Shut him in without his once getting out of the cage. It pays 7 health." });
   });
 
   it("shows what each of its pays is: health, prize money, a card, a fight named ahead", () => {
