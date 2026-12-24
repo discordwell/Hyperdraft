@@ -37,8 +37,8 @@ const SAY = {
   shut: { title: "Close", line: "Back to the page you were on." },
 } as const;
 
-/** What stands on a sign that would shut what it has opened. */
-const Cross = (props: { readonly size: number }) => <span aria-hidden="true" data-cross="" className="display" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: props.size, lineHeight: 1 }}>✕</span>;
+/** What stands on a sign that would shut what it has opened. `onPaper`: over the wiki, whose paper is as pale as a bubble. */
+const Cross = (props: { readonly size: number; readonly onPaper?: true }) => <span aria-hidden="true" data-cross="" className="display" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontSize: props.size, lineHeight: 1, ...(props.onPaper === true ? { color: "var(--ink)", textShadow: "0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 4px var(--paper)" } : {}) }}>✕</span>;
 
 export function RunCorner({ box, model, send }: ViewProps<Shape>) {
   const store = useStore(), { shell } = useSnap();
@@ -87,7 +87,7 @@ function Seahorse(props: { readonly asks: string | null; readonly send: Send<Sha
   };
   return (
     <Pressed w={each} {...(word === undefined ? {} : { stirs: word.id })} bubble={[each, 0]} control="rules" label={WIKI_TIP.title} tip={open ? SAY.shut : word === undefined ? { ...WIKI_TIP, key: WIKI_KEY } : { title: word.name, line: saidOf(word) }} at={props.at} onClick={press}>
-      {open ? <Cross size={each / 2} /> : props.children}
+      {open ? <Cross size={each / 2} onPaper /> : props.children}
     </Pressed>
   );
 }
