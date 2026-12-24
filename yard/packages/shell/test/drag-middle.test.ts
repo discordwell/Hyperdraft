@@ -68,6 +68,15 @@ it("a near miss counts, by half the card, for the nearest place; a clear one goe
   expect(brought([116, 166], { x: 260, y: 300 + 65 }, "touch").over).toBeNull();
 });
 
+// Regression (played by mouse, 2026-12-24): one for nobody, let go 60 px past the window's side, was played: the place it takes reaches further than the window does.
+it("goes home from outside the window, however near a place stands to its edge", () => {
+  vi.stubGlobal("innerWidth", 1000);
+  vi.stubGlobal("innerHeight", 760);
+  // Taken by its left edge, its middle is 46 px from the window's side, 54 from the place; and by its right one.
+  for (const [by, x, over] of [[4, 60, "left"], [4, 46, null], [116, 46, "left"]] as const)
+    for (const kind of ["mouse", "touch"]) expect(brought([by, 85], { x, y: 200 }, kind), `${kind}, its middle at ${x}, held ${by} in`).toEqual({ over, drops: over === null ? [] : [over] });
+});
+
 it("beside a place already as it is taken up, it is over none till it has been taken somewhere", () => {
   const store = new DragStore(), drops: (string | null)[] = [], beside: Box = { x: 410, y: 180, w: 120, h: 40 };
   const press = (by: number) => {
