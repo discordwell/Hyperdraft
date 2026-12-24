@@ -1215,7 +1215,7 @@ describe('a match in the page', () => {
     first = page([step(0, board())], { moves: [MOVES[0], move('rock', { source: 'rock' }), MOVES[2]] });
     await sit();
     const rock = screen.getByLabelText('Rock');
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: HTMLElement) { return this.matches('[data-hand]') ? new DOMRect(0, 600, 390, 100) : new DOMRect(0, 0, 0, 0); });
+    const sizes = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: HTMLElement) { return this.matches('[data-hand]') ? new DOMRect(0, 600, 390, 100) : new DOMRect(0, 0, 0, 0); });
     under(rock);
     point('pointerdown', rock, 195, 640, 'touch');
     point('pointermove', window, 195, 400, 'touch');
@@ -1223,6 +1223,7 @@ describe('a match in the page', () => {
     under(document.querySelector('.t-board')!);
     point('pointermove', window, 195, y, 'touch');
     point('pointerup', window, 195, y, 'touch');
+    sizes.mockRestore();
     await act(() => new Promise((done) => { setTimeout(done, 40); }));
     expect(moves()).toEqual(made);
   });
