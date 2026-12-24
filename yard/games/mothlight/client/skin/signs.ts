@@ -1,6 +1,6 @@
 // The signs of what lasts (Exposed, Bleeding, Shaken, Flame). What brings one is seen to get to a body; there its sign
 // comes up, goes down to its place on the plate, and is a mark there as it lands. What adds to a blow jumps where it
-// stands: Pip's Flame, a foe's Exposed, the Block or the energy a card counts.
+// stands: Pip's Flame, a foe's Exposed, the Block or the energy a card counts; and so does a foe's rule that halves it.
 
 import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
@@ -31,8 +31,8 @@ function placeOf(who: FigureId, glyph: string, late: number): { readonly x: numb
   return row !== null ? inside(r, 44 * late) : { x: r.x + 24 + 44 * late, y: r.y + r.h - 14 };
 }
 
-const WHERE: Readonly<Record<Adds["what"], (who: FigureId) => Element | null>> = {
-  grit: (who) => chipOf(who, "grit"), exposed: (who) => chipOf(who, "exposed"), bleeding: (who) => chipOf(who, "bleeding"),
+/** Where what is no mark on a plate stands. */
+const WHERE: Readonly<Partial<Record<Adds["what"], (who: FigureId) => Element | null>>> = {
   block: (who) => document.querySelector(`[data-value-of="${who}.block"]`)?.parentElement ?? null,
   energy: () => document.querySelector('[data-value-of="energy"]'),
   red: () => document.querySelector('[data-in-play="moth_red"]'),
@@ -91,7 +91,7 @@ export function makeSigns() {
     },
     /** Something that adds to a blow says so, `after` from now. */
     adds({ what }: Adds, who: FigureId, after: number, pace: number) {
-      const el = WHERE[what](who);
+      const el = WHERE[what] === undefined ? chipOf(who, what) : WHERE[what](who);
       if (el !== null && typeof el.animate === "function") jumps(el, 1.55, after, pace);
     },
     /** The last `n` lights lift off the water and go to `body`, which draws them: its tide only took a number down (filmed 2026-12-24). */

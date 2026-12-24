@@ -13,7 +13,7 @@ import { COMES } from "./skin/rise.ts";
 import { beakOf } from "./outcome.tsx";
 import { BURIED_MS, TAKEN_MS } from "./pace.ts";
 import { helpedIn } from "./rises.tsx";
-import { HERO, enemyId, weightOf } from "./table.tsx";
+import { HERO, enemyId, halvesBy, marksOf, weightOf } from "./table.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 
@@ -142,13 +142,14 @@ function signsOf(block: Block<GameEvent>, lead: number): readonly Extract<Beat, 
   }
   return signs;
 }
-/** What adds to a card's blows, each to jump as it does: what it counts and Pip's Flame as Pip draws back, a foe's Exposed as the blow gets there. */
+/** What adds to a card's blows, each to jump as it does: what it counts and Pip's Flame as Pip draws back, a foe's Exposed as the blow gets there, and with it the rule by which it takes half. */
 function addsTo(card: string, foes: readonly FigureId[], lands: number, at: At): readonly Beat[] {
   const fight = at.view.encounter, blow = blowOf(card), on = (what: "exposed" | "bleeding") => fight?.enemies.filter((x) => foes.includes(enemyId(x.uid)) && (x.statuses[what] ?? 0) > 0).map((x) => enemyId(x.uid)) ?? [];
   const red = (fight?.habits ?? []).some((uid) => cardOf(uid, at) === "moth_red") && on("bleeding").length > 0;
   const own = [...(red ? [[HERO, "red"] as const] : []), ...blow.counts.filter((c) => c !== "bleeding" && (c === "energy" || (fight?.block ?? 0) > 0)).map((c) => [HERO, c] as const), ...(red || blow.counts.includes("bleeding") ? on("bleeding").map((who) => [who, "bleeding"] as const) : []), ...((fight?.statuses["grit"] ?? 0) > 0 ? [[HERO, "grit"] as const] : [])];
+  const there = [...on("exposed").map((who) => [who, "exposed"] as const), ...(fight?.enemies ?? []).flatMap((x) => { const by = foes.includes(enemyId(x.uid)) ? halvesBy(marksOf(at.before ?? null, x.uid)) : null; return by === null ? [] : [[enemyId(x.uid), by] as const]; })];
   // One after another, each sooner after the last.
-  return [...own.map(([who, what], i): Beat => ({ beat: "own", move: say.adds(what, 30 + 90 * (1 - 0.6 ** i) / 0.4), who, ms: 0 })), ...on("exposed").map((who): Beat => ({ beat: "own", move: say.adds("exposed", Math.max(0, lands - 40)), who, ms: 0 }))];
+  return [...own.map(([who, what], i): Beat => ({ beat: "own", move: say.adds(what, 30 + 90 * (1 - 0.6 ** i) / 0.4), who, ms: 0 })), ...there.map(([who, what]): Beat => ({ beat: "own", move: say.adds(what, Math.max(0, lands - 40)), who, ms: 0 }))];
 }
 const marksPip = (block: Block<GameEvent>): boolean => block.children.some((x) => !("children" in x) && x.e === "status" && x.delta > 0 && x.unit.unit === "player");
 const markBeat = (e: Mark): Beat => (e.e === "status" ? { beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta } : { beat: "guard", who: whoOf(e.unit), amount: e.delta });
