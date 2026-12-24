@@ -1,8 +1,8 @@
 # How hard is Hard
 
-Whole runs on Hard, 24 December 2026, 17:25 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 24 December 2026, 17:28 UTC. Renewed whenever a game is counted again.
 
-**How many of a beginner's runs end in Act 1:** Harrow 15 of 40, Mothlight 35 of 40, Only Skating 7 of 40, Everybody Back In 5 of 38, Delve! 11 of 40, Hold Fast 51 of 96, PONDEROUS 14 of 40. A beginner wins 0 to 12 of 100 runs.
+**How many of a beginner's runs end in Act 1:** Harrow 15 of 40, Mothlight 35 of 40, Only Skating 7 of 40, Everybody Back In 5 of 38, Delve! 11 of 40, Hold Fast 51 of 96, PONDEROUS 14 of 40, Moult 72 of 72. A beginner wins 0 to 12 of 100 runs.
 
 | Game | Strongest | By habit | Beginner | Build and day |
 |---|---|---|---|---|
@@ -16,12 +16,15 @@ Whole runs on Hard, 24 December 2026, 17:25 UTC. Renewed whenever a game is coun
 | Hold Fast | 92 of 96 (3 / 0 / 1) | 55 of 96 (3 / 12 / 26) | 0 of 96 (51 / 42 / 3) \* | `36ec94f6c`, 24 Dec |
 | PONDEROUS | 22 of 40 (2 / 7 / 9) | 9 of 40 (5 / 9 / 17) | 1 of 40 (14 / 14 / 11) | `d1f34ca14`, 24 Dec |
 | Put It Down | 84 of 96 (floor 11: 8, floor 13: 4) | 82 of 96 (floor 11: 10, floor 13: 4) | 0 of 96 (floors 4 to 7: 74, floors 9 to 11: 22) | `f788d82c0`, 24 Dec |
+| Moult | 3 of 72 (28 / 26 / 15) \* | 4 of 72 (36 / 24 / 8) \* | 0 of 72 (72 / 0 / 0) | `f2b15f751`, 24 Dec |
 
 "10 of 20 (0 / 2 / 8)": ten runs won, and of the lost ones none ended in Act 1, two in Act 2 and eight in Act 3. A fourth number is the last fight behind Act 3.
 
 \*
 - **Everybody Back In, beginner:** two more runs never ended: Quiet, Please, turn after turn.
 - **Hold Fast, beginner:** makes the best move it sees half of the time and tries things out the other half. One who only tries a dozen things out each turn also wins none, and 86 of its 96 runs end in Act 1.
+- **Moult, strongest:** its own player gives runs away: by hand all ten late fights set up from its decks were won. A better one is being made.
+- **Moult, by habit:** the same player as the strongest, new to a beast's rule at the first meeting.
 
 ## Who plays
 
