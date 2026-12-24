@@ -12,6 +12,7 @@ export type Stands = {
   /** How far bow and stern hang down on both sides of a hand, in radians. */ readonly buckled: number;
   /** How plainly its plates have burst there, 0 to 1. */ readonly burst: number;
   /** Its teeth run: how many have gone by, and how fast they are gone, 0 to 1. */ readonly runs?: { readonly teeth: number; readonly fast: number };
+  /** How far its drum has turned, in dots along its cable. */ readonly wound?: number;
   /** What it sends out is away from it: where the part that meets the rib is, how it is turned against how it is painted, and how the line swings, in dots. */ readonly out?: { readonly at: P; readonly turn: number; readonly swings: number; /** How much of it is left to be seen. */ readonly seen?: number } | null;
   /** How much it has gathered, 0 to 1. */ readonly grown?: number;
   /** What it has of ours: where its middle is, if not where such a thing hangs, how it is turned, and how large it is drawn. */ readonly load?: { readonly at: P | null; readonly turn: number; readonly size: number; draw(g: G): void } | null;
@@ -50,7 +51,7 @@ function shoots(g: G, im: HTMLImageElement, high: number, hides: number | undefi
   g.save(); g.translate(rx, ry); g.rotate(way - Math.PI); g.drawImage(im, 0, 0, POINT, im.height, -long, -high * thick, POINT + 1, h); if (long > POINT) g.drawImage(im, POINT, 0, own - POINT, im.height, POINT - long, -high * thick, long - POINT, h); g.restore();
 }
 
-function whole(g: G, art: Art, { made, tanks, mid, bow, hangs }: Ship, { open, runs, out, white = 0, grown, load, gone = 0, bends, noose, late = 0, into = null, spears, rubs = null, panes = null, sets = null }: Stands): void {
+function whole(g: G, art: Art, { made, tanks, mid, bow, hangs }: Ship, { open, runs, wound = 0, out, white = 0, grown, load, gone = 0, bends, noose, late = 0, into = null, spears, rubs = null, panes = null, sets = null }: Stands): void {
   const part = (name: string, x = 0, y = 0): void => g.drawImage(art(name), x, y);
   const loaded = ([x, y]: P): void => { if (load == null) return; g.save(); g.translate(x, y); g.rotate(load.turn); g.scale(load.size, load.size); load.draw(g); g.restore(); };
   // A net and a hold have it behind them; a hook goes over it.
@@ -87,10 +88,14 @@ function whole(g: G, art: Art, { made, tanks, mid, bow, hangs }: Ship, { open, r
       const [hx, hy] = from(hangs?.at ?? eye); part(made.hull); loaded([at[0] + hx, at[1] + hy]); tool(); return;
     }
     case 'jaws': {
-      const [x, y] = made.hinge;
+      const [x, y] = made.hinge, { over } = made, turn = WIDE * open - (over?.parted ?? 0);
       // Dark between the jaws, and both of them open.
-      if (open > 0.02) { const far = x - 60, c = Math.cos(WIDE * open), z = Math.sin(WIDE * open); g.fillStyle = '#17070f'; g.beginPath(); g.moveTo(x, y - 26); g.lineTo(x - far * 0.55 * c, y - far * 0.55 * z); g.lineTo(x - far * 0.30, y); g.lineTo(x - far * 0.55 * c, y + far * 0.55 * z); g.lineTo(x, y + 26); g.closePath(); g.fill(); }
-      part(made.body); for (const [name, side] of [[made.beak, 1], [made.jaw, -1]] as const) { g.save(); g.translate(x, y); g.rotate(side * WIDE * open); g.translate(-x, -y); part(name); g.restore(); } return;
+      if (over === undefined && open > 0.02) { const far = x - 60, c = Math.cos(WIDE * open), z = Math.sin(WIDE * open); g.fillStyle = '#17070f'; g.beginPath(); g.moveTo(x, y - 26); g.lineTo(x - far * 0.55 * c, y - far * 0.55 * z); g.lineTo(x - far * 0.30, y); g.lineTo(x - far * 0.55 * c, y + far * 0.55 * z); g.lineTo(x, y + 26); g.closePath(); g.fill(); }
+      const shut = over === undefined ? 0 : clamp(1 - open / 0.12);
+      part(made.body); if (shut < 1) for (const [name, side] of [[made.beak, 1], [made.jaw, -1]] as const) { g.save(); g.translate(x, y); g.rotate(side * turn); g.translate(-x, -y); part(name); g.restore(); } if (over === undefined) return; const was = g.globalAlpha; part(over.src); if (shut > 0) { g.globalAlpha = was * shut; part(over.shut); g.globalAlpha = was; }
+      // One picture of its cable, moved along by less than a strand, goes over into the next one.
+      const on = (((wound % over.strand) + over.strand) % over.strand) / over.strand; if (on < 0.02 || on > 0.98) return;
+      g.save(); g.beginPath(); over.drum.forEach((p, i) => (i === 0 ? g.moveTo(...p) : g.lineTo(...p))); g.clip(); part(over.src, 0, on * over.strand); g.globalAlpha = was * on; part(over.src, 0, (on - 1) * over.strand); g.restore(); return;
     }
     case 'perches': {
       if (gone < 1) { part(made.rest); return; } const im = art(made.rest), bare = art(made.empty), { y, at } = made, x = at[Math.min(gone, at.length - 1)]!;
