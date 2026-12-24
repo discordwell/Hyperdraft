@@ -33,7 +33,7 @@ import type { Sign } from "../helpers/signs.ts";
 import { closedAndOpened, signsOf } from "../helpers/signs.ts";
 import { edit } from "../helpers/train-fixture.ts";
 import {
-  BLAST, HP, KILLER, STRIKE, after, aim, ashEvents, blast, block, blow, boarded, bolted, canPlay, cinders, cindersAre, climbs, deadOn, ended, enemyBlock, energy, fling, foeHp, foesAre, hand, hp, inDeck, kill, loose, pile,
+  BLAST, HP, KILLER, STRIKE, after, aim, ashEvents, blast, block, blow, boarded, bolted, canPlay, cinders, cindersAre, climbs, deadOn, ended, enemyBlock, energy, flagged, fling, foeHp, foesAre, hand, hp, inDeck, kill, loose, pile,
   panIs, sits, spare, strength, strikes, turn,
 } from "./moves.ts";
 
@@ -156,6 +156,10 @@ const hers = (s: GameState) => {
 /** Her fight with this much health taken off her, as damage does, in each turn that ends. */
 const river = (...dealt: readonly number[]): GameState => dealt.reduce((s, n) => take(edit(s, (es) => void (es.enc.enemies[0]!.hp -= n), game), "endTurn:").state, buildExampleState(game, fightOf("a1_queen", QUEEN, spare(30))));
 const LUMPS = FOES.bessemer.cycle[0]!.does.flatMap((d) => ("train" in d && d.train === "ash" ? [d.n ?? 0] : []))[0]!;
+const NIGHT = { Devil: 1 };
+/** The Devil's fight in the moon, with those cards in the first hand and Braces after them, and health enough to be hit for turns. */
+const underMoon = (...hand: Parameters<typeof fightOf>[2]): ExampleSetup => fightOf("a3_devil_moon", NIGHT, [...hand, ...spare(30 - hand.length)], { hp: 900, maxHp: 900 });
+const MOONS = healthOf("devil_moon");
 const INSPECTOR = { Inspector: 1 };
 const BULL = { Bull: 1 };
 const GANG = { Gang: 1 };
@@ -1626,6 +1630,39 @@ export const PROOFS: Proofs = {
           expect(stops.filter((x) => x.to.some((to) => row.get(to) !== x.row + 1) || (x.to.length === 0 && x.row !== 11))).toEqual([]);
         }
     },
+  },
+  "moon-dark": {
+    says: "fact",
+    shows: "A Headbutt played on turn 1 deals him nothing, on turn 2 its number, on turn 3 twice that, and on turn 4 nothing again.",
+    plays: [
+      {
+        setup: underMoon(c("HeadA", "headbutt"), c("HeadB", "headbutt"), c("HeadC", "headbutt"), c("HeadD", "headbutt")),
+        script: [
+          play("HeadA", "Devil"), now(foeHp("Devil", MOONS)), end(),
+          play("HeadB", "Devil"), now(foeHp("Devil", MOONS - HEADBUTT)), end(),
+          play("HeadC", "Devil"), now(foeHp("Devil", MOONS - 3 * HEADBUTT)), end(),
+          play("HeadD", "Devil"), now(foeHp("Devil", MOONS - 3 * HEADBUTT)),
+        ],
+      },
+    ],
+  },
+  "moon-save": {
+    says: "fact",
+    shows: "Turns only ended leave her the energy of each and every card of the hand.",
+    plays: [{ setup: underMoon(c("Head", "headbutt")), script: [now(hand("Head", "Spare1", "Spare2", "Spare3", "Spare4")), end(), now(energy(6), hand("Head", "Spare1", "Spare2", "Spare3", "Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9")), end(), now(energy(9), hand("Head", "Spare1", "Spare2", "Spare3", "Spare4", "Spare5", "Spare6", "Spare7", "Spare8", "Spare9"))] }],
+  },
+  "moon-when": {
+    says: "fact",
+    shows: "A Headbutt coupled at half moon with a Highball hits twice for its number, and as the next turn opens under the full moon once for double. Coupled with a Highball in the dark it does nothing in that pass.",
+    plays: [
+      { setup: underMoon(c("Head", "headbutt")), script: [end(), end("{Head}@1:hb"), now(foeHp("Devil", MOONS - (2 + 2) * BUTT))] },
+      { setup: underMoon(c("Head", "headbutt")), script: [end("{Head}@1,{Spare1}@2:hb"), now(foeHp("Devil", MOONS - BUTT))] },
+    ],
+  },
+  "moon-marks": {
+    says: "yes",
+    shows: "Semaphore flags him in the dark, and he keeps it.",
+    plays: [{ setup: underMoon(c("Flag", "semaphore")), script: [play("Flag", "Devil"), now(flagged("Devil", actOf("semaphore", "played", "flag").n), foeHp("Devil", MOONS))] }],
   },
   "boss-last": {
     says: "fact",

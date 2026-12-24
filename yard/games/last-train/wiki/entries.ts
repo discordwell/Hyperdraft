@@ -241,6 +241,10 @@ const FOES: OwnEntries["foes"] = {
     rule: "From his second turn on he destroys the carriage he stands on, climbs onto the next one ahead, and hits you. On your front carriage there is no next one, and he hits you once more instead.",
     looks: "devil satan coat whip boss final second",
   },
+  devil_moon: {
+    rule: "The moon behind him is dark on turns 1 and 4, and nothing can hurt him then. On turns 3 and 6 it is full: he takes double damage, and hits you hardest. The energy and the cards you don't use stay yours for the next turn.",
+    looks: "devil satan moon night cord shadow eyes boss final act 3",
+  },
 };
 
 const PLAIN: OwnEntries["plain"] = {
