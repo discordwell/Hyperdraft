@@ -450,6 +450,17 @@ describe("The Geode's fight", () => {
     // Down to none as they fly (open, it shows none), and up again one by one.
     expect(held).toEqual(ore === 0 ? [1, 2, 3] : [3, 2, 1, 0, 1, 2, 3]);
   });
+  // The ore is in the stone, and there is none at her row's end.
+  it("has Wren dig at the stone itself", () => {
+    const f = foeFight([{ key: "geode" }], [{ kind: "pick", tier: 2 }], { hard: true, len: 5, room: GEODES }), it = foeFigure(f.foes[0]!);
+    let nearest = Infinity;
+    played(lay(f), (st) => {
+      const { actor, driver } = st, foe = actor.ground.foe(it), r = actor.played.at(-1);
+      if (foe !== null && r !== undefined && r.plan.digs > 0) nearest = Math.min(nearest, Math.abs(foe.near - actor.x(driver.time.now())));
+    });
+    // Within the reach of what she holds.
+    expect(nearest).toBeLessThan(26 * 9);
+  });
   it("has The Geode's lid fly off it as it is felled, in three seconds at most", () => {
     const f = foeFight([{ key: "geode" }], ["pick"], { hard: true, len: 5, room: GEODES, before: (es, c) => void ((c.seam.ore = 0), (es.enc.enemies[0]!.hp = 2)) });
     let down = false;

@@ -46,6 +46,7 @@ export class Geode extends Boss {
   /** Ore grows in it from here. */
   private grew = -Infinity;
   protected override readonly falls = FALL.all;
+  override readonly holdsOre = true;
 
   protected override clear() {
     super.clear();

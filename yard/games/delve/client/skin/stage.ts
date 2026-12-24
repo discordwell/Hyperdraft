@@ -216,11 +216,13 @@ export class FightStage {
       const x = this.placeOf(r), wide = r.height*figureAspect(r.art);
       return { x, near: x-wide*.34, tall: r.height, wide };
     };
+    const ore = this.boss.holdsOre ? [...rigs.values()].find(r => this.boss.is(r.who) && r.leaveAt === null) : undefined;
     return {
       home: hero?.slot.final() ?? 0,
       tall: height,
       cell: unit*this.scale(height),
       spots: spotsOf(this.scene),
+      ...(ore === undefined ? {} : { holds: standing(ore).near }),
       foe: id => {
         const r = rigs.get(id);
         return r === undefined || r.leaveAt !== null ? null : standing(r);

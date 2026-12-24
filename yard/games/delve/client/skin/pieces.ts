@@ -226,6 +226,7 @@ function cairn(v: View, r: Running, p: Of<"cairn">, since: number) {
 }
 
 function face(v: View, r: Running, actor: Actor) {
+  if (actor.ground.holds !== undefined) return;
   const hit = r.contacts[0]!, since = v.t-hit, up = both(clamp((v.t-r.began)/110)), down = sunk(v, r);
   const s = faces(JSON.stringify([r.plan.metal ?? I.bluesilver, v.k]));
   const jolt = since >= 0 && since < 150 ? (Math.floor(since/28)%2 ? -1 : 1)*(1-since/150)*1.6 : 0;
