@@ -60,7 +60,7 @@ const ANSWERS = 4000;
 const plays = (): boolean => document.querySelector('[data-busy="true"]') !== null, comes = (): boolean => comesStill() || plays() || document.querySelector(".hf-hold[data-coming]") !== null;
 
 function pressOf(on: Element | null, spot: Spot, byKey: boolean, at: number): Press {
-  const heard = performance.now(), thing = on?.closest<HTMLElement>("button, .hf-thing-at") ?? null; if (thing === null) return { at, heard, spot, box: null, byKey, pull: false, says: null };
+  const heard = performance.now(), thing = on?.closest<HTMLElement>("button, .hf-thing-at, .hf-goes > [data-press]") ?? null; if (thing === null) return { at, heard, spot, box: null, byKey, pull: false, says: null };
   const name = thing.matches(".hf-press") ? thing : (thing.querySelector<HTMLElement>(".hf-press") ?? thing.querySelector<HTMLElement>(".hf-named") ?? thing), r = name.getBoundingClientRect(), { fontSize, fontFamily } = getComputedStyle(name), k = name.offsetHeight > 0 ? r.height / name.offsetHeight : 1;
   return { at, heard, spot, box: thing.getBoundingClientRect(), byKey, pull: false, says: { x: r.left + r.width / 2, y: r.top + r.height / 2, wide: r.width, font: `700 ${(parseFloat(fontSize) * k).toFixed(1)}px/1.1 ${fontFamily}` } };
 }

@@ -1,5 +1,5 @@
 // What is painted for her arms in a fight (look/high-arms.ts, look/grips.ts).
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Spot } from "../client/fight/arms-types.ts";
 
 vi.mock("../client/her-layer.tsx", () => ({ under: () => ({ hold: { append: () => undefined } }) }));
@@ -16,6 +16,7 @@ const canvas = (): object => {
   return it;
 };
 
+beforeEach(() => { vi.stubGlobal("Path2D", function () { return new Proxy({}, { get: () => () => undefined }); }); });
 afterEach(() => vi.unstubAllGlobals());
 
 // Regression (2026-12-24): each hand she grew herself was cut anew for every fight, and what was made of it was kept for good: two pictures more for each of them with every fight on one page.
@@ -73,10 +74,18 @@ it("an arm begins on her, however the hand at its end lies over her tail or besi
 });
 
 // "I thought it was done", said of a hand that could act (a stranger, 2026-12-24); and one that a ship had cut and that could do nothing hung there as pink as the others.
-it("a hand that hangs under her and can do nothing now has less colour than one that can", async () => {
-  vi.stubGlobal("document", { createElement: canvas }); const { armsOn } = await import("../look/high-arms.ts"), arms = await armsOn(canvas() as HTMLCanvasElement, canvas() as HTMLCanvasElement); arms.size(1440, 800, 1);
-  const colour = (limp: number): number => { arms.draw([], 0, true); tints.length = 0; arms.draw([{ id: "a0", looks: "plain", metal: false, root: { x: 400, y: 500 }, out: { x: 0, y: 1 }, palm: { x: 400, y: 600 }, on: null, size: 16, shut: 0, tremble: 0, tired: 0, limp, lit: 0, passes: 0 }], 1 + limp, true); return Math.min(1, ...tints.map((q) => Number(/saturate\(([\d.]+)\)/.exec(q)?.[1] ?? 1))); };
-  expect(colour(0)).toBe(1); expect(colour(1)).toBeLessThan(0.5);
+it("a hand that can do nothing now has less colour than one that can: under her, on her back, and led where it would be let go of", async () => {
+  vi.stubGlobal("document", { createElement: canvas }); const { armsOn } = await import("../look/high-arms.ts"), arms = await armsOn(canvas() as HTMLCanvasElement, canvas() as HTMLCanvasElement); arms.size(1440, 800, 1); let n = 0;
+  const colour = (limp: number, as: { readonly out: { readonly x: number; readonly y: number }; readonly palm: { readonly x: number; readonly y: number }; readonly lit: number; readonly passes?: number }): number => { arms.draw([], 0, true); tints.length = 0; arms.draw([{ id: "a0", looks: "plain", metal: false, root: { x: 400, y: 500 }, on: null, size: 16, shut: 0, tremble: 0, tired: 0, limp, ...as }], ++n, true); return Math.min(1, ...tints.map((q) => Number(/saturate\(([\d.]+)\)/.exec(q)?.[1] ?? 1))); };
+  for (const as of [{ out: { x: 0, y: 1 }, palm: { x: 400, y: 600 }, lit: 0, passes: 0 }, { out: { x: 0, y: -1 }, palm: { x: 380, y: 490 }, lit: 0 }, { out: { x: 0, y: -1 }, palm: { x: 300, y: 300 }, lit: 1, passes: 1 }, { out: { x: 0, y: -1 }, palm: { x: 300, y: 300 }, lit: 1 }]) { expect(colour(0, as)).toBe(1); expect(colour(1, as)).toBeLessThan(0.65); }
+});
+
+// Regression (2026-12-24): what of the window is not her was laid anew for each arm that goes behind her, and that was the most a phone had to work out in a picture of a fight.
+it("many arms behind her ask for her outline as one does: once a picture", async () => {
+  vi.stubGlobal("document", { createElement: canvas }); const { armsOn } = await import("../look/high-arms.ts"), { herBack } = await import("../look/art.ts"), arms = await armsOn(canvas() as HTMLCanvasElement, canvas() as HTMLCanvasElement), was = { ...herBack }; arms.size(1440, 800, 1);
+  let asked = 0; Object.assign(herBack, { at: () => { asked++; return 440; }, belly: () => { asked++; return 590; } });
+  const asks = (many: number): number => { arms.draw([], 0, true); asked = 0; arms.draw(Array.from({ length: many }, (_, i) => ({ id: `a${i}`, looks: "plain", metal: false, root: { x: 300 + 90 * i, y: 440 }, out: { x: 0, y: -1 }, palm: { x: 320 + 90 * i, y: 200 }, on: null, passes: 0, size: 16, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0 })), many, true); return asked; };
+  const [none, one, eight] = [asks(0), asks(1), asks(8)]; expect(none).toBe(0); expect(one).toBeGreaterThan(300); expect(eight - one, "seven arms more").toBeLessThan(one); Object.assign(herBack, was);
 });
 
 /** The plain hand. */
