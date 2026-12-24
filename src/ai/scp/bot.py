@@ -31,6 +31,7 @@ class Budget:
     whole: float = 0.0  # the share of the thieves' choices that are played out to the end of their turn, whatever ``ahead`` says
     spend: float = 0.0  # what thieves take off for every card they hold beyond ``ROOM``
     store: float = 0.0  # how far the thieves it plays out go for the office as they go for a cell: 0 is never, and turning back at its door
+    last: float = 0.0  # how far they go for any card that may be the monster they need to win; 0: only if a monster as they come would do
 
 
 # Regular guards stop before the thieves come, so a bare cell looked as good to them as a guarded one, and a first match had
@@ -43,7 +44,10 @@ class Budget:
 # In what Hard played out nobody ever went into the office: the quick thieves who came out best against the quick guards take nothing
 # there. So it did not see the hole one came through six turns running, put its doors before cells whose lies were known, and turned back
 # at the Front Desk itself (2026-12-24). ``store`` lets it expect what it met.
-HARD = Budget(4000, (4, 4), sure=3000, store=1.0)
+#
+# Nor did those thieves come for a bare card when it might win them the match, for they went by what a card brings on the whole: so it laid
+# two monsters two points from their win, one of them without a door (2026-12-24). ``last`` lets them come.
+HARD = Budget(4000, (4, 4), sure=3000, store=1.0, last=2.0)
 LEVELS = {  # for the guards and for the thieves
     "regular": (Budget(120, (0, -1), 1.0, care=.2), Budget(40, (0, -1), 1.0, whole=.65, spend=.04)),
     "hard": (HARD, HARD),
@@ -220,24 +224,42 @@ def think(s: Site, seat: int, r: random.Random, budget: Budget, clock: Optional[
     return order[0], sorted(((sums[m] / tries[m], m) for m in left), key=lambda t: -t[0])
 
 
+# Whoever has ended a turn looks at a house where nothing happens until the first thing they do: that took two seconds, up to eight times a
+# turn of theirs (2026-12-24). What comes after it is thought out while the thing before is still seen, and money or a card is not seen for long.
+FIRST, NEXT = 0.5, 1.2  # seconds for each, on the table's clock
+AT_ONCE = 0.3  # by then the other side has only just moved
+BRIEF = ("gain", "draw")
+
+
 class Bot:
     def __init__(self, seat: str, level: str, rng: random.Random, **changes: Any):
         self.seat, self.level, self.rng = seat, level, rng
         self.budget = replace(LEVELS[level][SEATS.index(seat)], **changes)
         self.clock: Optional[Callable[[], float]] = None  # the table gives it one; a measured match has none
+        self.did = ""  # the kind of its last move
+        self.thief: dict[str, Any] = {**quick.THIEF, "store": self.budget.store}
+        if self.budget.last:
+            self.thief["last"] = self.budget.last
 
     def move(self, s: Site) -> tuple:
         """One that surely wins, if there is one, else the best of those that do not lose in plain sight."""
+        chosen = self._chosen(s)
+        self.did = chosen[0]
+        return chosen
+
+    def _chosen(self, s: Site) -> tuple:
         seat, sure, left, budget = SEATS.index(self.seat), self.budget.sure, choices(s), self.budget
+        began = self.clock() if self.clock else 0.0
+        if self.clock:
+            budget = replace(budget, seconds=min(budget.seconds, FIRST if began < AT_ONCE or self.did in BRIEF else NEXT))
         if sure and len(left) > 1:
-            began = self.clock() if self.clock else 0.0
             win = winning(s, seat, sure)
             if win is not None:
                 return win
             left = staying(s, seat, left, sure)
             if self.clock:
                 budget = replace(budget, seconds=budget.seconds - (self.clock() - began))
-        return think(s, seat, self.rng, budget, self.clock, thief={**quick.THIEF, "store": budget.store}, among=left)[0]
+        return think(s, seat, self.rng, budget, self.clock, thief=self.thief, among=left)[0]
 
     def decide(self, game: Any, decision: Decision, port: Any) -> Action:
         s: Site = game.site

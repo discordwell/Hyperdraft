@@ -297,7 +297,8 @@
 .cats-story-rounds button::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 2px solid rgb(58 45 69 / .16); }
 .cats-story-rounds [data-told] { background: rgb(58 45 69 / .11); }
 .cats-story-cat { transition: scale .14s cubic-bezier(.3, 1.7, .5, 1); }
-.cats-story-rounds [data-told] .cats-story-cat { scale: 1.28; z-index: 2; }
+.cats-story-cat > * { scale: var(--head, .84); } /* painted as large as a phone shows it */
+.cats-story-rounds [data-told] .cats-story-cat { scale: var(--told, 1.28); z-index: 2; }
 .cats-story-rounds [data-told][data-way=you] .cats-story-cat { transform-origin: 50% 100%; }
 .cats-story-rounds [data-told][data-way=foe] .cats-story-cat { transform-origin: 50% 0; }
 .cats-story-rounds .cats-token { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 1; filter: none; animation: none; }
@@ -342,11 +343,6 @@
 @keyframes cats-intro-walks { 0%, 14% { transform: translate(-24px, 0); opacity: 1; } 30% { transform: translate(14px, -30px); opacity: 1; } 38% { transform: translate(44px, -18px); opacity: 1; } 39%, 96% { transform: translate(44px, -18px); opacity: 0; } 97%, 100% { transform: translate(-24px, 0); opacity: 1; } }
 @keyframes cats-intro-lies { 0%, 38% { opacity: 0; } 39%, 95% { opacity: 1; } 96%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .cats-intro-walks { display: none; } }
-/* Your record: a paw for every match, full where you have won, the larger ones on Hard (the frame's sign for it is a square). */
-.t-table[data-game=cats] :is(.t-record, .t-record-deck) i { --size: 21px; width: var(--size); height: var(--size); border: 0; border-radius: 0; background: linear-gradient(to top, currentColor calc(var(--won, 1) * 100%), color-mix(in srgb, currentColor 34%, transparent) 0); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-60 -60 120 120'%3E%3Cpath d='M0 -6C30 -6 46 22 38 42C30 58 14 46 0 46S-30 58 -38 42C-46 22 -30 -6 0 -6Z'/%3E%3Cellipse cx='-42' cy='-14' rx='13' ry='18' transform='rotate(-24 -42 -14)'/%3E%3Cellipse cx='-17' cy='-38' rx='13' ry='18' transform='rotate(-8 -17 -38)'/%3E%3Cellipse cx='17' cy='-38' rx='13' ry='18' transform='rotate(8 17 -38)'/%3E%3Cellipse cx='42' cy='-14' rx='13' ry='18' transform='rotate(24 42 -14)'/%3E%3C/svg%3E") center / contain no-repeat; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-60 -60 120 120'%3E%3Cpath d='M0 -6C30 -6 46 22 38 42C30 58 14 46 0 46S-30 58 -38 42C-46 22 -30 -6 0 -6Z'/%3E%3Cellipse cx='-42' cy='-14' rx='13' ry='18' transform='rotate(-24 -42 -14)'/%3E%3Cellipse cx='-17' cy='-38' rx='13' ry='18' transform='rotate(-8 -17 -38)'/%3E%3Cellipse cx='17' cy='-38' rx='13' ry='18' transform='rotate(8 17 -38)'/%3E%3Cellipse cx='42' cy='-14' rx='13' ry='18' transform='rotate(24 42 -14)'/%3E%3C/svg%3E") center / contain no-repeat; }
-.t-table[data-game=cats] :is(.t-record, .t-record-deck) i[data-level=regular] { --size: 16px; }
-.t-table[data-game=cats] .t-record-last { gap: 3px; align-self: center; align-items: center; }
-.t-table[data-game=cats] .t-record-deck { padding: 0; background: none; color: #fff6e2; filter: drop-shadow(0 1px 1px #2a2236) drop-shadow(0 0 2px #2a2236); }
 .cats-deck { --rise: 120px; --from: 1; min-height: 96px; background: radial-gradient(120% 90% at 70% 0, #5aa596, #2f716c 70%); }
 .cats-deck[data-of=karen] { background: radial-gradient(120% 90% at 70% 0, #d98a86, #7d3450 72%); }
 .cats-deck[data-of=reginald] { background: linear-gradient(#e9b864 0 78%, #c98a48 78%); }
@@ -408,10 +404,10 @@
 .cats-end-lap { left: 0; bottom: 0; display: grid; grid-template-columns: 1fr minmax(0, calc(690px * var(--s))) 1fr; align-items: center; gap: calc(36px * var(--s)); box-sizing: border-box; padding: calc(32px * var(--s)) calc(30px * var(--s)) calc(8px * var(--s)) calc(216px * var(--s)); }
 .cats-end-record { grid-column: 1; font-weight: 700; font-size: max(13px, calc(18px * var(--s))); text-shadow: 0 1px 3px rgb(20 22 70 / .9), 0 0 8px rgb(20 22 70 / .7); }
 .cats-end-patch { grid-column: 2; box-sizing: border-box; padding: calc(9px * var(--s)) calc(20px * var(--s)); border-radius: calc(14px * var(--s)); background: #fdf6e4; color: #3a2d45; text-align: center; outline: max(1.5px, calc(2px * var(--s))) dashed #c43f63; outline-offset: calc(-6px * var(--s)); box-shadow: 0 calc(3px * var(--s)) calc(8px * var(--s)) rgb(15 10 50 / .45); }
-.cats-end-patch .cats-story-rounds { height: calc(107px * var(--s)); }
+.cats-end-patch .cats-story-rounds { height: max(76px, calc(107px * var(--s))); --head: max(.56, calc(.84 * var(--s))); }
 .cats-end-patch .cats-story-rounds button { --long: calc(var(--far) * 11px * var(--s) + 2px); }
 /* a head smaller than on a sheet, so that ten of them and a line fit on a blanket */
-.cats-end-patch .cats-story-cat { width: calc(24px * var(--s)); height: calc(24px * var(--s)); margin-left: calc(-12px * var(--s)); }
+.cats-end-patch .cats-story-cat { --disc: max(17px, calc(24px * var(--s))); width: var(--disc); height: var(--disc); margin-left: calc(var(--disc) / -2); }
 .cats-end-patch .cats-story-line { margin: calc(3px * var(--s)) 0 0; font-size: max(12.5px, calc(16px * var(--s))); }
 .cats-end-ways { grid-column: 3; display: flex; flex-wrap: wrap; gap: calc(9px * var(--s)); }
 .cats-ending .cats-end-ways > button { flex: 1 1 40%; border-radius: calc(12px * var(--s)); background: #2d3a86; color: #fff6e2; font: 700 max(15px, calc(18px * var(--s)))/1.05 var(--t-font); outline: max(1.5px, calc(2px * var(--s))) dashed rgb(255 246 226 / .5); outline-offset: calc(-5px * var(--s)); box-shadow: 0 calc(3px * var(--s)) calc(7px * var(--s)) rgb(15 10 50 / .45); transition: transform .12s ease-out, background .12s; }
@@ -425,10 +421,10 @@
 .cats-end[data-phone] .cats-end-lap { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 7px; padding: 12px 8px 7px; }
 .cats-end[data-phone] .cats-end-record { text-align: center; line-height: 1.1; }
 .cats-end[data-phone] .cats-end-patch { padding: 7px 9px 8px; border-radius: 10px; outline-offset: -4px; }
-.cats-end[data-phone] .cats-end-patch .cats-story-rounds { height: 86px; }
+.cats-end[data-phone] .cats-end-patch .cats-story-rounds { height: 108px; --head: 1; --told: 1.16; }
 .cats-end[data-phone] .cats-end-patch .cats-story-line { font-size: 15px; min-height: 36px; }
 .cats-end[data-phone] .cats-end-patch .cats-story-rounds button { --long: calc(var(--far) * 6px + 1px); }
-.cats-end[data-phone] .cats-end-patch .cats-story-cat { width: 22px; height: 22px; margin-left: -11px; }
+.cats-end[data-phone] .cats-end-patch .cats-story-cat { --disc: 30px; } /* as wide as a round: whoever it is can be told at a glance */
 .cats-end[data-phone] .cats-end-ways { flex-wrap: nowrap; gap: 6px; }
 .cats-ending .cats-end[data-phone] .cats-end-ways > button { flex: 0 1 auto; min-height: 50px; padding: 0 11px; font-size: 15.5px; border-radius: 10px; outline-offset: -4px; }
 .cats-ending .cats-end[data-phone] .cats-end-ways > .t-end-again { flex: 1 1 auto; font-size: 19px; }

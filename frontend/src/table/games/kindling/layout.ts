@@ -75,7 +75,7 @@ const DESK: Plan = {
 };
 
 const PHONE: Plan = {
-  wide: false, w: 390, h: 804, wax: 9.5, num: { front: 35, bench: 22.4 }, cup: { front: 18, bench: 14, least: 11, room: { front: 86, bench: 36 } }, sign: { front: 17, bench: 13 },
+  wide: false, w: 390, h: 804, wax: 9.5, num: { front: 35, bench: 22.4 }, cup: { front: 18, bench: 14, least: 11, room: { front: 86, bench: 39 } }, sign: { front: 17, bench: 13 },
   ring: { front: 70, bench: 19 }, heart: [69, 16], paw: [64, 14], cups: [0, 18], under: { heart: 13, cups: 27.4, apart: 10.1 }, part: { front: [40, 44, 138], bench: [12, 54, 41] }, verb: [9, 18], place: [358, 64], asks: [122, 580], frame: 21, widest: { shadows: 196, aside: 70 },
   half: {
     you: {

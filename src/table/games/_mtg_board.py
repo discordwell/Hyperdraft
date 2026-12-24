@@ -379,7 +379,7 @@ def _combat(game: Any, seat: str, who: dict, show: Any) -> Optional[dict[str, An
             attacks, blocks = [p for p in attacks if p[0] in there], [p for p in blocks if p[0] in there]
     out: dict[str, Any] = {"by": who.get(active, "foe"), "stage": stage, "result": None, "strikes": [], "could": [],
                            "lanes": [{"attacker": show(a), "at": t, "blockers": [show(b) for b, x in blocks if x == a],
-                                      "dies": False, "kills": [], "through": 0} for a, t in attacks]}
+                                      "dies": False, "kills": [], "through": None} for a, t in attacks]}
     if stage == "done":
         return out
     after, strikes = _played_out(game, seat, attacks, blocks)

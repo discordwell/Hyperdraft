@@ -42,6 +42,8 @@ const DOWN = 0.35;
 const TURNS = 0.15;
 /** A card held up to be known again, and one with nothing on it to weigh (a plain land). */
 const KNOWN = 0.3;
+/** The same card held up for the third time in a match, and from then on: a glance says which it is. */
+const WELL = 0.17;
 /** One that a beat turns up is seen to turn, so much for each of its `lasts`. */
 const TURNED = 0.44;
 const GLANCE = 0.25;
@@ -52,7 +54,7 @@ const ANSWERS = /^(pick|choose|part|stop)$/;
 const GOES_ON = 0.7;
 /** The card that asks for it: what they answer says half of what it does. */
 const ASKS = 0.75;
-/** The same thing used for the second time in one turn, and from the third on: you know what it does. */
+/** The same thing used or played for the second time in a match, and from the third on: you know what it does. */
 const USED = [1, 0.75, 0.5];
 
 /** To read a card nobody has shown you before: a moment to see what it is, and then its words; for a second and a half at the common
@@ -183,16 +185,31 @@ function restsIn<B extends Board>(steps: readonly Step<B>[], n: number, game: Re
   return 0;
 }
 
+/** The card with this id; one that acts with a part of itself ("c19:ability") is that card. */
+const cardFor = (board: Board, id: string) => board.cards[id] ?? board.cards[id.split(':')[0]];
+
 /** How often the same thing has been used before in this turn: one that lies on the table, by its name (an Ability, a power). */
 function usedBefore<B extends Board>(steps: readonly Step<B>[], n: number, others: Listener['others']): number {
   const nameOf = (i: number): string | null => {
-    const { source, kind } = steps[i], card = source === null ? undefined : steps[i - 1].board.cards[source];
-    return card?.name && USES.test(kind) && !UNSEEN.test(zonesOf(steps[i - 1].board).get(source!) ?? 'hand') ? `${kind} ${card.name}` : null;
+    const { source, kind } = steps[i], board = steps[i - 1].board, card = source === null ? undefined : cardFor(board, source);
+    return card?.name && USES.test(kind) && !UNSEEN.test(zonesOf(board).get(source!.split(':')[0]) ?? 'hand') ? `${kind} ${card.name}` : null;
   };
   const name = nameOf(n);
   let used = 0;
   for (let i = n - 1; name !== null && i > 0 && (others(steps[i]) || steps[i].by === null); i--) if (nameOf(i) === name) used++;
   return used;
+}
+
+/** How often the same side has used or played this card before in the match. */
+function metBefore<B extends Board>(steps: readonly Step<B>[], n: number): number {
+  const nameOf = (i: number): string | null => {
+    const board = steps[i - 1].board, id = cardOf(steps[i], board), card = id === null ? undefined : cardFor(steps[i].board, id) ?? cardFor(board, id);
+    return card?.name ? `${steps[i].kind} ${card.name}` : null;
+  };
+  const name = nameOf(n);
+  let met = 0;
+  for (let i = n - 1; name && i > 0; i--) if (steps[i].by === steps[n].by && nameOf(i) === name) met++;
+  return met;
 }
 
 /** How long what `steps[n]` brought, or what fell in it (`still`, as it was told), is at it before anything else begins. The first of them found nothing before it. */
@@ -204,10 +221,10 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const step = steps[n], last = steps[n - 1];
   const { others } = to;
   const theirs = others(step);
-  const inside = played(step, last.board, game.beat);
+  const met = metBefore(steps, n), inside = played(step, last.board, game.beat, met);
   const acts = inside.some((b) => b.beat.acts);
 
-  const seen = new Set(steps.slice(1, n).flatMap((s, i) => heldIn(s, steps[i].board, game as Reader<Board>)));
+  const upSoFar = steps.slice(1, n).flatMap((s, i) => heldIn(s, steps[i].board, game as Reader<Board>)), seen = new Set(upSoFar);
   const words: number[] = [];
   const hold = (id: string | null, board: B, reads = true): Held | null => {
     if (id === null) return null;
@@ -224,6 +241,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const used = theirs ? usedBefore(steps, n, others) : 0, readable = theirs ? game.reads?.(step) : false;
   const first = used || readable === null || (does && step.source === last.source) ? null : hold(cardOf(step, last.board), last.board, theirs && readable !== false);
   const own = acts && !first?.fresh ? null : first;
+  const name = own && (step.board.cards[own.id] ?? last.board.cards[own.id])?.name, well = upSoFar.filter((n) => n === name).length > 1;
   // What the step before only pointed at (they chose it): it points there still, and that has been seen.
   const newly = (n: number): string[] => {
     const { targets, beats } = steps[n], before = steps[n - 1];
@@ -236,7 +254,7 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const goesOn = onWith(n) || (theirs && step.targets.length > 0 && !points.length);
   if (step.placement !== null && step.placement in last.board.cards) points.push(step.placement);
   const reads = words.length ? reading(words[0]) * tempo(to.waited, OnYou) * (onWith(n + 1) && ANSWERS.test(steps[n + 1].kind) ? ASKS : 1) : 0;
-  const swift = USED[Math.min(used, USED.length - 1)] * (goesOn ? GOES_ON : 1); // what falls on you keeps its time
+  const swift = USED[Math.min(theirs ? met : 0, USED.length - 1)] * (goesOn ? GOES_ON : 1); // what falls on you keeps its time
   const turned = inside.map((b) => hold(cardIn(b.beat), b.board, !b.beat.glance));
   const upTo = (card: Held) => (card.fresh ? reading(words[first?.fresh ? 1 : 0] ?? 0) : KNOWN);
 
@@ -276,13 +294,13 @@ export function tellingOf<B extends Board>(steps: readonly Step<B>[], n: number,
   const f = Math.max(fallsOn(last.board, step.board, points, game.dies), ...on) as Falls;
   let alike = 0;
   while (others(steps[n - 1 - alike]) && steps[n - 1 - alike].kind === step.kind && !own?.fresh) alike++;
-  const faster = again(alike) * tempo(to.waited, f) * (f === OnYou ? 1 : swift);
+  const sooner = again(alike) * tempo(to.waited, f), known = sooner * (goesOn && f !== OnYou ? GOES_ON : 1), faster = sooner * (f === OnYou ? 1 : swift);
   const quiet = !inside.length && !own && f === Unseen;
   const bare = !inside.length && step.source === null && step.placement === null && !step.targets.length;
   const before = quiet ? 0 : Math.max(still, step.kind === 'turn' ? restsIn(steps, n, game) : 0, does || (goesOn && f !== OnYou) ? 0 : was === undefined ? TURNS : was === null ? AFTER_BEATS * (f === OnYou ? 1 : Math.min(1, faster * 1.4)) : LEFT[was] * (was === OnYou ? 1 : faster));
   const shown = own && !inside.some((b) => b.beat.down) ? all : 0; // it is still up while its beats go by
   const stands = own?.fresh ? Math.max(reads * 0.6, reads - shown * 0.5)
-    : own ? (own.glance ? GLANCE : KNOWN) * faster
+    : own ? (well ? WELL : own.glance ? GLANCE : KNOWN) * known // a glance is as short as it gets: not `USED` as well
       : bare || quiet || (does && !points.length) ? 0 : (acts ? ACTS : (goesOn && inside.length ? NOTHING : inside.length ? BEGINS : POINTS)[f]) * faster;
   if (typeof goes === 'number') return { ...told(before, all ? 0 : goes), beats: beats.map((b) => b / all * goes) };
   return told(before, stands);

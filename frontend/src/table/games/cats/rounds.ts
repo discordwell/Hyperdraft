@@ -96,10 +96,10 @@ function sentBy(cat: string, beats: readonly CatBeat[]): CatBeat[] {
 const BY_LYING: Record<string, (round: Round, here: { side: Who; place: PlaceName }, came: boolean) => string> = {
   landlord: (_, { side }, came) => `${came ? `came to ${HOUSE[side]} house, and gets` : `gets ${THEM[side]}`} a point for each cat on ${HOUSE[OTHER[side]]} couch`,
   tabitha: (_, { side }, came) => (came ? `came to ${HOUSE[side]} house, and is worth 5 points there` : `is worth 5 points in ${HOUSE[side]} house`),
-  mittens: ({ after }, { side }) => `makes each of the ${after[side].counts.couch} cats on ${HOUSE[side]} couch worth 2`,
-  loafington: ({ after }, { side }) => `makes each of the ${after[side].counts.sunbeam} cats in ${HOUSE[side]} sunbeam worth ${after[side].sun_each}`,
+  mittens: ({ after }, { side }) => `makes each of the ${after[side].counts.couch} cats on ${HOUSE[side]} couch worth 2 points`,
+  loafington: ({ after }, { side }) => `makes each of the ${after[side].counts.sunbeam} cats in ${HOUSE[side]} sunbeam worth ${after[side].sun_each} points`,
   eclipse: (_, { side }) => `makes each cat in ${HOUSE[side]} sunbeam worth less`,
-  cinnamon: (_, { side }) => `is worth 5 at ${HOUSE[side]} bowl`,
+  cinnamon: (_, { side }) => `is worth 5 points at ${HOUSE[side]} bowl`,
   toby: (_, { side, place }) => `counts as two cats ${at(side, place)}`,
   dinners: (_, { place }) => `counts ${BOTH[place]}`,
   twin: () => `counts ${BOTH.couch}`,

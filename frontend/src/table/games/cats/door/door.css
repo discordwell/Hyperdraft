@@ -46,11 +46,10 @@
   .t-door-nav { padding: 0 12px 0 16px; }
   .t-door-nav .t-button { padding-inline: 12px; }
   .t-door-head > .t-door-record { top: calc(var(--strip) + var(--sill-y) + 38px * var(--s)); left: 12px; right: auto; height: auto; }
-  .t-door-record .t-record { flex-direction: column; align-items: flex-start; gap: 4px; font-size: 13px; text-shadow: 0 1px 2px var(--ink), 0 0 5px var(--ink); }
-  .t-door-record :is(.t-record-now, .t-record-guest) { display: none; }
-  .t-record.t-record i, .t-record-deck.t-record-deck i[data-level] { --size: 13px; }
-  .t-record.t-record i[data-level=hard], .t-record-deck.t-record-deck i[data-level=hard] { --size: 15px; }
-  .t-seat-deck > .t-record-deck { inset: auto 1px 22px auto; translate: none; z-index: 1; }
+  .t-door-record :is(.t-record-guest, .t-record-last > :nth-last-child(n + 7)) { display: none; }
+  .t-record.t-record { --sign: 18px; gap: 8px; flex-wrap: nowrap; text-shadow: 0 1px 2px var(--ink), 0 0 5px var(--ink); }
+  .t-record-deck.t-record-deck { --sign: 14px; gap: 1px; }
+  .t-seat-deck > .t-record-deck { inset: auto -2px 27px auto; flex-direction: column-reverse; translate: none; z-index: 1; }
   .t-door-seats:has(~ .t-door-foot .t-continue) .t-seat-words { display: none; }
   .t-door-head h1 { left: 26px; top: calc(var(--strip) + var(--lawn-y) + 2px); font-size: 44px; }
   .t-door-head p { left: 122px; right: 24px; top: calc(var(--strip) + var(--lawn-y)); line-height: 1.14; }
@@ -74,14 +73,14 @@
 .t-table[data-game=cats] .t-door[data-plan=short] {
   .t-door-head h1 { left: auto; right: 14px; top: 6px; z-index: 3; font-size: 32px; }
   .t-door-head p { display: none; }
-  .t-door-head > .t-door-record { top: 0; left: auto; right: 90px; height: var(--strip); }
-  .t-door-record :is(.t-record > :first-child, .t-record-last > :nth-last-child(n + 7)) { display: none; }
+  .t-door-head > .t-door-record { top: 0; left: auto; right: 86px; height: var(--strip); }
+  .t-door-record :is(.t-record-now, .t-record-last > :nth-last-child(n + 5)) { display: none; }
 }
 /* A phone on its side: small room, large thumbs. */
 .t-table[data-game=cats] .t-door[data-plan=low] {
   .t-door-nav { padding: 0 16px; }
   .t-door-head > .t-door-record { right: 16px; }
-  .t-door-record :is(.t-record-now, .t-record-guest) { display: none; }
+  .t-door-record .t-record-guest { display: none; }
   .t-door-head p { line-height: 1.15; right: 10px; }
   .t-seat-words { width: var(--wall-w); }
   .t-seat-words strong { font-size: 22px; }
