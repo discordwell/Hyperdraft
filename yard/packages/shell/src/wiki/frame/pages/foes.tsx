@@ -51,6 +51,7 @@ export function FoesPage() {
                           <b>
                             {name}
                             {n > 1 && <i> ×{n}</i>}
+                            {hidden === null && f.beside !== undefined && <i className="wk-beside">{f.beside}</i>}
                           </b>
                         </>
                       );
@@ -263,7 +264,8 @@ export function FoePage(props: { readonly id: string; readonly ask: string | nul
               </span>
               <span>
                 Act {f.act}
-                {fight !== null && `, ${fight.name}`}
+                {f.beside !== undefined && `, ${f.beside}`}
+                {fight !== null && fight.name !== f.name && `, ${fight.name}`}
                 {fight?.where !== undefined && `, ${fight.where}`}
               </span>
               <Copy />

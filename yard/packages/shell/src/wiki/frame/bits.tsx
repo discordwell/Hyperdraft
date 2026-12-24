@@ -7,7 +7,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import type { Address, AnyEntry, Marked, Pic as PicKey, Turn, TurnSign } from "../../../../wiki/src/entries.ts";
 import { bare, runs } from "../../../../wiki/src/entries.ts";
 import { Sign as FrameSign } from "../signs.tsx";
-import { addressOf, cap, entry, everywhere, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
+import { addressOf, cap, entry, everywhere, nameOf, pct, picOf, shutBy, untold, wordsOfCard } from "./made.ts";
 import { reading, useFrame, useReading } from "./state.ts";
 
 export const cls = (...names: readonly (string | false | null | undefined)[]): string => names.filter(Boolean).join(" ");
@@ -465,7 +465,7 @@ export function Things(props: { readonly of: readonly string[] }) {
             return (
               <To key={to} to={to} opens={hidden}>
                 <Pic pic={hidden ? null : picOf(w, to)} w={56} h={56} />
-                {hidden ? "Something still ahead" : cap(x.it.name)}
+                {hidden ? "Something still ahead" : cap(nameOf(x.it))}
               </To>
             );
           })}
@@ -509,7 +509,7 @@ export function Row(props: { readonly to: string; readonly n?: number | undefine
     <To to={props.to} n={props.n} opens={hidden !== null} className={cls("wk-row", props.on === true && "wk-on")}>
       <Pic pic={hidden === null ? picOf(w, props.to) : null} w={74} h={46} fit={wide ? "cover" : "contain"} />
       <span>
-        <b>{hidden === "met" ? "Something you have not met yet" : cap(x.it.name)}</b>
+        <b>{hidden === "met" ? "Something you have not met yet" : cap(nameOf(x.it))}</b>
         <i>{hidden === null ? <Plain text={lineOf(x)} /> : hidden === "met" ? "Press to see it." : `Still ahead, in Act ${x.it.waits?.act}. Press to see it.`}</i>
       </span>
     </To>

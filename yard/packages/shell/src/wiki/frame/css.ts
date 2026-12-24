@@ -272,6 +272,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-foe .wk-pic { margin: 0 auto; transition: transform .12s; }
 .wk-foe b { display: block; min-height: 40px; padding-top: 6px; font-size: 17px; line-height: 1.1; text-shadow: 0 1px 3px var(--w-shade), 0 0 8px var(--w-shade); }
 .wk-foe b i { font-style: normal; opacity: .9; }
+.wk-foe b .wk-beside { display: block; }
 .wk-gang em { position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); padding: 4px 9px; font: 700 15px/1 var(--w-body); border-radius: 4px; white-space: nowrap; background: var(--w-badge); color: var(--w-badge-ink); }
 .wk-dark .wk-pic { filter: brightness(0) opacity(.75); }
 .wk-act .wk-open { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 26px; padding: 16px 28px; }

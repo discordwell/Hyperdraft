@@ -2600,8 +2600,9 @@ export type WikiParts<G extends GameShape = GameShape> = {
   /**
    * The foes' pictures for their pages where the game's stage builds its figures (cinema/still.ts): the figure the player
    * meets, and each foe's key in them, by its id. Absent, or where no 3D is drawn, a page shows the foe's painted idle.
+   * With no `stills` the key names a picture of its own: the foe cut out close, where his idle has air round it.
    */
-  readonly foes?: { readonly stills: Stills; key(enemy: string): string };
+  readonly foes?: { readonly stills?: Stills; key(enemy: string): string };
   /** The panel's own page as the game draws it, in place of the list of its words (`WikiIndex`). Its script may come as the panel opens (app/later.ts). */
   readonly index?: ComponentType<WikiIndex>;
   /** Asked as the player comes near the control that opens the panel, and once the title has stood a while (main.tsx): the game fetches what it draws the panel with. */
