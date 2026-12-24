@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Build, Piece, Point } from '../kit.ts';
 import { heave } from '../foe-pose.ts';
 import { Spring, clock } from '../fodder/coats.ts';
+import { Bend } from './bend.ts';
 import { type Bead, type Flat, Forge, type Hold, TAU, V, type Vec, bar, box, dice, hull, mix, nut, plate, rivet, set, skin, step, turned } from './forge.ts';
 
 // SCP-079 (2026-12-24, after its page: https://scp-wiki.wikidot.com/scp-079, and the painter's picture of it): a home computer
@@ -302,45 +303,6 @@ class Gait {
   }
 }
 
-const Y = V(0, 1, 0);
-/** Lays a limb from its hip to where its ankle is to be, its knee the way it bends as it stands; one that is asked further than it is long is drawn out. */
-class Bend {
-  private readonly a: number; private readonly b: number; private readonly down: Vec; private readonly on: Vec; private readonly bows: Vec;
-  private readonly h = V(); private readonly k = V(); private readonly d = V(); private readonly p = V(); private readonly q = new THREE.Quaternion();
-  private readonly bones: readonly [THREE.Bone, THREE.Bone, THREE.Bone];
-  constructor(bones: readonly [THREE.Bone, THREE.Bone, THREE.Bone], { hip, knee, ankle }: Limb) {
-    this.bones = bones;
-    this.down = knee.clone().sub(hip); this.on = ankle.clone().sub(knee);
-    this.a = this.down.length(); this.b = this.on.length();
-    const way = ankle.clone().sub(hip).normalize();
-    this.bows = this.down.clone().addScaledVector(way, -this.down.dot(way)).normalize();
-    this.down.normalize(); this.on.normalize();
-  }
-  /** `lift`: how far the foot hangs from its leg, 0 flat as it stands; `out`: a way the knee leans besides. */
-  lay(hip: Vec, ankle: Vec, lift: number, out: Vec | null = null): void {
-    const { h, k, d, p, q, a, b } = this, [upper, lower, foot] = this.bones;
-    d.copy(ankle).sub(hip); const far = d.length() || 1, long = max(1, far / (a + b) * 1.002), la = a * long, lb = b * long; d.divideScalar(far);
-    p.copy(this.bows); if (out !== null) p.add(out);
-    p.addScaledVector(d, -p.dot(d)).normalize();
-    const along = min(la, max(-la, (la * la - lb * lb + far * far) / (2 * far))), high = sqrt(max(0, la * la - along * along));
-    h.copy(hip); k.copy(hip).addScaledVector(d, along).addScaledVector(p, high);
-    upper.position.copy(h); upper.quaternion.setFromUnitVectors(this.down, p.copy(k).sub(h).normalize());
-    lower.position.copy(k); lower.quaternion.setFromUnitVectors(this.on, p.copy(ankle).sub(k).normalize());
-    // Drawn out it is as thick as it was, or a little less.
-    laid(upper, this.down, long); laid(lower, this.on, long);
-    foot.position.copy(ankle); foot.quaternion.copy(q.identity().slerp(lower.quaternion, lift));
-  }
-}
-const DRAWN = new THREE.Matrix4();
-/** Has a bone stand where it was laid, drawn out along a way of its own that need be none of its axes. */
-function laid(bone: THREE.Bone, { x, y, z }: Vec, long: number): void {
-  const t = 1 / sqrt(long), k = long - t;
-  bone.matrixAutoUpdate = false;
-  bone.matrix.compose(bone.position, bone.quaternion, bone.scale);
-  if (long > 1.001) bone.matrix.multiply(DRAWN.set(t + k * x * x, k * x * y, k * x * z, 0, k * x * y, t + k * y * y, k * y * z, 0, k * x * z, k * y * z, t + k * z * z, 0, 0, 0, 0, 1));
-  bone.matrixWorldNeedsUpdate = true;
-}
-
 export const oldAI: Build = kit => {
   const TURN = .5, HIGH = 107, HANGS = .2;
   kit.turn(TURN);
@@ -357,6 +319,7 @@ export const oldAI: Build = kit => {
   kit.face(head as unknown as Piece);
   // It strikes from where it stands: what goes out to him is the one bundle.
   kit.reaches(-150);
+  it.upright(kit);
 
   const tick = clock(), gait = new Gait(), bends = LIMBS.map((limb, n) => new Bend(limbs[n]!, limb)), hips = LIMBS.map(({ hip }) => hip.clone().sub(HEAP)), hip = V(), ankle = V(), out = V(), lag = V(), hand = V();
   const nods = new Spring(), swings = new Spring(), shows = [new Spring(), new Spring(), new Spring()] as const;
@@ -369,8 +332,6 @@ export const oldAI: Build = kit => {
     if (blow < .04) { landed = false; const n = ready.findIndex(r => r > .3); if (n >= 0) which = n + 1; }
     if (blow > .9) landed = true;
     const slams = which === 3, goes = slams ? 0 : blow, rears = slams ? (landed ? 0 : step(0, .5, blow) * (1 - step(.62, .96, blow))) + ready[2] * .72 : 0, falls = slams ? (landed ? step(.1, .9, blow) : step(.62, .96, blow)) : 0;
-    // Its feet stay on the floor: what leans is the heap over them.
-    Forge.upright(kit);
     const shakes = own * sin(time * 71) + .5 * hit * sin(time * 63), wakes = 1 - sleeps;
     // The floor goes by under it as the stage takes it over there, and as it runs.
     const pace = mood.goes * HIGH - 330 * runs + 260 * leaps;

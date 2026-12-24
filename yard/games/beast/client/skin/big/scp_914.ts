@@ -306,6 +306,7 @@ export const clockworks: Build = kit => {
   it.finish();
   // It never crosses the floor to him: what goes out to him is the ram.
   kit.reaches(-150);
+  it.upright(kit);
 
   // How far each setting is from 1:1, by the way the machine stands on it; on 1:1 its right door is open a crack, and wide once he has aimed at it (foe-acts.ts `STANCES`).
   const settings: readonly (readonly [Stance, number])[] = [['rough', -2], ['coarse', -1], ['ajar', 0], ['gapes', 0], ['fine', 1], ['veryFine', 2]];
@@ -313,7 +314,6 @@ export const clockworks: Build = kit => {
   let dial: number | null = null, was: number | null = null, ran = 0, cuts = false, landed = false;
   const MAIN = WHEELS[0]![4];
   kit.move((time, attack, hit) => {
-    Forge.upright(kit);
     const dt = tick(time), { mood } = kit, down = mood.down, own = max(0, mood.own), runs = max(0, mood.flees), out = max(0, -mood.flees), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), push = shoves * heave(time * 1000), blow = min(1.1, max(0, attack)) * (1 - shoves);
     // Its hand turns from the setting it was on to the one it is on, and stays there; with no fight to say one, it goes from mark to mark.
     let held = 0, sum = 0;

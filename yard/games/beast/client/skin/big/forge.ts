@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { join } from '../../../../../packages/shell/src/cinema/shared.ts';
-import type { Kit, Piece, Point } from '../kit.ts';
+import type { Kit, Point } from '../kit.ts';
 
 // What the machines and the stone among the big SCPs are made with (2026-12-24): iron, brass, rubber, old plastic, rock. One
 // figure is one mesh on bones, drawn in one go. What it is made of is not painted on it but worked out where it is seen, from
@@ -150,7 +150,7 @@ const LOOKS = [[0, 0, 1], [.82, 0, .57], [.25, .78, .57], [-.66, .48, .57], [-.6
  * Four numbers a point, 0 to 255: how open it is to the room, how much of the lamp before it and of the one behind it reach
  * it. The figure is put into a rough block of cells first, and each point looks about in that.
  */
-function shaded(points: Float32Array, normals: Float32Array, index: Uint32Array, turn: number, wants: number): Uint8Array {
+function shaded(points: Float32Array, normals: Float32Array, index: Uint32Array, turn: number, wants: number, ground: number): Uint8Array {
   const low = [1e9, 1e9, 1e9], high = [-1e9, -1e9, -1e9], many = points.length / 3;
   for (let i = 0; i < points.length; i++) { const k = i % 3, p = points[i]!; if (p < low[k]!) low[k] = p; if (p > high[k]!) high[k] = p; }
   const size = max(high[0]! - low[0]!, high[1]! - low[1]!, high[2]! - low[2]!) / wants, [nx, ny, nz] = [0, 1, 2].map(k => floor((high[k]! - low[k]!) / size) + 3) as Point;
@@ -180,7 +180,7 @@ function shaded(points: Float32Array, normals: Float32Array, index: Uint32Array,
     for (const [u, v, w] of LOOKS) {
       const dx = tx * u + bx * v + a * w, dy = ty * u + by * v + b * w, dz = tz * u + bz * v + c * w;
       let much = 1;
-      for (let far = .8; far < 9 && much > .05; far *= 2) { const h = y + dy * far * size; if (h < 0) { much *= .55; break; } much *= through(x + dx * far * size, h, z + dz * far * size); }
+      for (let far = .8; far < 9 && much > .05; far *= 2) { const h = y + dy * far * size; if (h < ground) { much *= .55; break; } much *= through(x + dx * far * size, h, z + dz * far * size); }
       sees += much * (w === 1 ? 1.6 : 1);
     }
     const o = i * 4;
@@ -194,7 +194,7 @@ function shaded(points: Float32Array, normals: Float32Array, index: Uint32Array,
 /**
  * What a figure is made of, in the shader's words: the body of `void made(int kind, vec3 p, vec4 w, float px, inout Made m)`,
  * and before it whatever it needs. `p` is the place on the figure as it was shaped, `w` what the shape says of it (for a rope:
- * round it, along it, which one), `px` how much of the figure one point of the picture covers there; `faces` is which way it looked as it was shaped, and `sunk`
+ * round it, along it, which one), `px` how much of the figure one point of the picture covers there; `faces` is which way it looked as it was shaped and `seen` which way it looks now, to the eye, and `sunk`
  * how much light reaches it (`shaded`).
  */
 export type Recipe = { readonly before?: string; readonly made: string; readonly uniforms?: Readonly<Record<string, THREE.IUniform>>; /** How much of the cool light about its edges it takes, 1 as the rest of the cast. */ readonly rim?: number };
@@ -224,6 +224,15 @@ const NOISE = `
     float v = lump(p) * .68 + lump(p * 2.3 + 7.7) * .32;
     return (1. - smoothstep(0., wide + px * .8, abs(v - .5))) * (1. - smoothstep(.3, .9, px));
   }
+  // Cells as mud has them when it has dried: how near a place is to the edge between two (0 on it), and the throw of its own cell.
+  vec2 cells(vec3 p) {
+    vec3 i = floor(p), f = fract(p); float a = 9., b = 9., id = 0.;
+    for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+      vec3 g = vec3(x, y, z), c = i + g, o = vec3(thrown(c), thrown(c + 19.7), thrown(c + 47.3)) * .86 + .07 + g - f; float d = dot(o, o);
+      if (d < a) { b = a; a = d; id = thrown(c + 71.1); } else if (d < b) b = d;
+    }
+    return vec2(sqrt(b) - sqrt(a), id);
+  }
   vec3 roomSeen(vec3 d, float r) {
     float s = .05 + r * .75;
     vec3 c = mix(vec3(.030,.036,.052), vec3(.055,.072,.110), smoothstep(-s, s, d.y));
@@ -236,14 +245,14 @@ const NOISE = `
 `;
 
 /** The coat of a figure of its own make. It goes pale with a blow and dark out of the light, as everything of the cast does. */
-function coatOf(name: string, recipe: Recipe): { readonly material: THREE.MeshStandardMaterial; readonly flinch: THREE.IUniform; readonly charge: THREE.IUniform } {
+export function coatOf(name: string, recipe: Recipe): { readonly material: THREE.MeshStandardMaterial; readonly flinch: THREE.IUniform; readonly charge: THREE.IUniform } {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true }), flinch = { value: 0 }, charge = { value: 0 };
   material.customProgramCacheKey = () => `forged ${name}`;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { flinch, charge }, recipe.uniforms);
-    shader.vertexShader = `attribute vec4 way; attribute vec4 shade; varying vec3 rest; varying vec4 vWay; varying vec4 sunk; varying vec3 faces;\n${shader.vertexShader}`
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n rest = position; vWay = way; sunk = shade; faces = normal;');
-    shader.fragmentShader = `varying vec3 rest; varying vec4 vWay; varying vec4 sunk; varying vec3 faces; uniform float flinch, charge;\n${NOISE}\n${recipe.before ?? ''}
+    shader.vertexShader = `attribute vec4 way; attribute vec4 shade; varying vec3 rest; varying vec4 vWay; varying vec4 sunk; varying vec3 faces, seen;\n${shader.vertexShader}`
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n rest = position; vWay = way; sunk = shade; faces = normal; seen = normalize(transformedNormal);');
+    shader.fragmentShader = `varying vec3 rest; varying vec4 vWay; varying vec4 sunk; varying vec3 faces, seen; uniform float flinch, charge;\n${NOISE}\n${recipe.before ?? ''}
       void made(int kind, vec3 p, vec4 w, float px, inout Made m) {\n${recipe.made}\n}\n${shader.fragmentShader}`
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         Made m = Made(diffuseColor.rgb, .6, 0., 0., vec3(0.), ${(recipe.rim ?? 1).toFixed(2)});
@@ -254,7 +263,7 @@ function coatOf(name: string, recipe: Recipe): { readonly material: THREE.MeshSt
         {
           vec3 at = -vViewPosition, sx = dFdx(at), sy = dFdy(at), r1 = cross(sy, normal), r2 = cross(normal, sx);
           float per = length(sx) / max(1e-6, length(across)), det = dot(sx, r1), h = m.high * per;
-          vec3 slope = sign(det) * (clamp(dFdx(h), -length(sx), length(sx)) * r1 + clamp(dFdy(h), -length(sy), length(sy)) * r2);
+          vec3 slope = sign(det) * (clamp(dFdx(h), -.75 * length(sx), .75 * length(sx)) * r1 + clamp(dFdy(h), -.75 * length(sy), .75 * length(sy)) * r2);
           normal = normalize(abs(det) * normal - slope);
         }`)
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= directLight.direction.z > 0.0 ? sunk.y : sunk.z;'))
@@ -273,13 +282,23 @@ function coatOf(name: string, recipe: Recipe): { readonly material: THREE.MeshSt
   return { material, flinch, charge };
 }
 
+/** A shape that is drawn many times over beside a figure, of one of the things that is made of. No shadow lies on it. */
+export function forged(geometry: THREE.BufferGeometry, kind: number): THREE.BufferGeometry {
+  const n = geometry.getAttribute('position').count;
+  geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+  geometry.setAttribute('way', new THREE.BufferAttribute(Float32Array.from({ length: n * 4 }, (_, k) => (k % 4 === 3 ? kind : 0)), 4));
+  geometry.setAttribute('shade', new THREE.BufferAttribute(new Uint8Array(n * 4).fill(235), 4, true));
+  geometry.deleteAttribute('uv');
+  return geometry;
+}
+
 // ---- the figure ----------------------------------------------------------------------------------------------------------
 
 /** The bones a place hangs on and how much on each. */
 export type Hold = readonly (readonly [bone: THREE.Bone, share: number])[];
 /** A bead of a rope: where it goes, how thick it is there and what it hangs on. */
 export type Bead = { readonly at: Vec; readonly r: number; readonly on: Hold };
-type Look = { readonly tint?: (x: number, y: number, z: number) => number; readonly id?: number; /** It is hidden among the others only as it was shaped, and comes out of there: no shadow of theirs lies on it. */ readonly bare?: true };
+type Look = { readonly tint?: (x: number, y: number, z: number) => number; readonly id?: number; /** What `w.xy` says of each of its places, where that is not where it is. */ readonly at?: (n: number) => readonly [number, number]; /** It is hidden among the others only as it was shaped, and comes out of there: no shadow of theirs lies on it. */ readonly bare?: true };
 
 /** What is shaped already, by the figure's name: several of a kind, a card's picture and the Site's book all have the one. */
 const SHAPED = new Map<string, THREE.BufferGeometry>();
@@ -299,11 +318,16 @@ class Row<T extends Float32Array | Uint32Array | Uint16Array | Uint8Array> {
 export class Forge {
   /** Everything of it stands on this. */
   readonly root: THREE.Bone;
+  /** Where the places told to `soft` and `rope` are counted from, for a part that is shaped as if it stood at 0. */
+  from: Vec = V();
+  /** Where the floor is, which throws no light back. */
+  ground = 0;
   /** Whether it is to be shaped: the first of its kind. */
   readonly first: boolean;
   readonly material: THREE.MeshStandardMaterial;
   mesh: THREE.SkinnedMesh | null = null;
-  private readonly stage: Piece;
+  private readonly stage: THREE.Object3D;
+  private readonly ofCast: boolean;
   private readonly bones: THREE.Bone[] = [];
   private readonly points = new Row(new Float32Array(1 << 17));
   private readonly normals = new Row(new Float32Array(1 << 17));
@@ -316,22 +340,33 @@ export class Forge {
   private readonly name: string;
   private readonly turn: number;
 
-  constructor(kit: Kit, name: string, turn: number, recipe: Recipe) {
+  /** `on`: the kit of a figure of the cast, or whatever else it is to stand on. */
+  constructor(on: Kit | THREE.Object3D, name: string, turn: number, recipe: Recipe) {
+    const kit = on instanceof THREE.Object3D ? null : on;
     this.name = name;
     this.turn = turn;
     this.first = !SHAPED.has(name);
-    this.stage = kit.joint(kit.body);
+    this.ofCast = kit !== null;
+    this.stage = kit === null ? on as THREE.Object3D : kit.joint(kit.body);
     this.root = this.bone([0, 0, 0], null);
     const { material, flinch, charge } = coatOf(name, recipe);
     this.material = material;
-    kit.move((_time, attack) => { flinch.value = kit.mood.pale; charge.value = max(0, attack); });
+    kit?.move((_time, attack) => { flinch.value = kit.mood.pale; charge.value = max(0, attack); });
   }
 
-  /** Has it stand straight whatever way the stage and the cast lean it for a blow: one whose feet stay on the floor leans by its own parts. Once a frame, before anything of it moves. */
-  static upright({ body }: Kit): void {
-    const root = body.parent?.parent ?? null, stage = root?.parent?.parent ?? null;
-    body.rotation.x = 0;
-    body.rotation.z = -(stage?.rotation.z ?? 0);
+  /**
+   * Has it stand straight and as tall as it is, whatever way the stage and the cast lean and flatten it for a blow: one whose feet
+   * stay on the floor leans by its own parts, and iron is not squashed. The stage turns its figures after they have moved, so this is seen to as it is drawn.
+   */
+  upright({ body }: Kit): void {
+    const update = THREE.Object3D.prototype.updateMatrixWorld;
+    body.updateMatrixWorld = function (force) {
+      const rig = body.parent, stage = rig?.parent?.parent?.parent ?? null, { x, y, z } = stage?.scale ?? { x: 1, y: 1, z: 1 };
+      body.rotation.x = 0;
+      body.rotation.z = -(stage?.rotation.z ?? 0);
+      if (rig !== null && x > 0 && y > 0) { body.scale.set(z / x, z / y, 1); body.position.y = .5 * (1 - z / y) / (rig.scale.y || 1); }
+      update.call(body, force);
+    };
   }
 
   /** A bone at a point of another one's, as it stands at rest. */
@@ -347,23 +382,34 @@ export class Forge {
   stands(): void { this.root.updateMatrixWorld(true); }
 
   /** Puts a shape on one bone, in that bone's own measure. */
-  put(on: THREE.Bone, kind: number, color: number, geometry: THREE.BufferGeometry, { tint, id = 0, bare }: Look = {}): void {
+  put(on: THREE.Bone, kind: number, color: number, geometry: THREE.BufferGeometry, { tint, id = 0, at, bare }: Look = {}): void {
     if (!this.first) return;
     if (bare) this.bares.push([this.points.at / 3, this.points.at / 3 + geometry.getAttribute('position').count]);
     const p = geometry.getAttribute('position').array as Float32Array, n = geometry.getAttribute('normal').array as Float32Array, many = p.length / 3, c = new THREE.Color(color);
-    const from = this.points.at / 3, m = on.matrixWorld.elements, b = this.bones.indexOf(on), index = geometry.index!.array;
+    const from = this.points.at / 3, m = on.matrixWorld.elements, b = this.bones.indexOf(on), index = geometry.index?.array ?? Uint32Array.from({ length: many }, (_, i) => i);
     for (const [row, by] of [[this.points, 3], [this.normals, 3], [this.ways, 4], [this.tints, 3], [this.ons, 4], [this.shares, 4]] as const) row.room(many * by);
     this.index.room(index.length);
     for (let i = 0; i < many; i++) {
       const x = p[i * 3]!, y = p[i * 3 + 1]!, z = p[i * 3 + 2]!, u = n[i * 3]!, v = n[i * 3 + 1]!, w = n[i * 3 + 2]!, s = tint === undefined ? 1 : tint(x, y, z);
       this.points.all[this.points.at++] = m[0]! * x + m[4]! * y + m[8]! * z + m[12]!; this.points.all[this.points.at++] = m[1]! * x + m[5]! * y + m[9]! * z + m[13]!; this.points.all[this.points.at++] = m[2]! * x + m[6]! * y + m[10]! * z + m[14]!;
       this.normals.all[this.normals.at++] = m[0]! * u + m[4]! * v + m[8]! * w; this.normals.all[this.normals.at++] = m[1]! * u + m[5]! * v + m[9]! * w; this.normals.all[this.normals.at++] = m[2]! * u + m[6]! * v + m[10]! * w;
-      this.ways.all[this.ways.at++] = x; this.ways.all[this.ways.at++] = y; this.ways.all[this.ways.at++] = id === 0 ? z : id; this.ways.all[this.ways.at++] = kind;
+      const told = at?.(i); this.ways.all[this.ways.at++] = told?.[0] ?? x; this.ways.all[this.ways.at++] = told?.[1] ?? y; this.ways.all[this.ways.at++] = id === 0 ? z : id; this.ways.all[this.ways.at++] = kind;
       this.tints.all[this.tints.at++] = c.r * s; this.tints.all[this.tints.at++] = c.g * s; this.tints.all[this.tints.at++] = c.b * s;
       for (let k = 0; k < 4; k++) { this.ons.all[this.ons.at++] = k === 0 ? b : 0; this.shares.all[this.shares.at++] = k === 0 ? 1 : 0; }
     }
     for (let i = 0; i < index.length; i++) this.index.all[this.index.at++] = from + index[i]!;
     geometry.dispose();
+  }
+
+  /** Puts a shape on that hangs on several bones from place to place, in the figure's own measure. */
+  soft(kind: number, color: number, geometry: THREE.BufferGeometry, holds: (x: number, y: number, z: number, n: number) => Hold, look: Look = {}): void {
+    if (!this.first) return;
+    const from = this.points.at / 3, p = geometry.getAttribute('position').array.slice() as Float32Array, many = p.length / 3;
+    this.put(this.root, kind, color, geometry.translate(this.from.x, this.from.y, this.from.z), look);
+    for (let i = 0; i < many; i++) {
+      const on = holds(p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!, i), sum = on.reduce((s, [, share]) => s + share, 0) || 1;
+      for (let k = 0; k < 4; k++) { this.ons.all[(from + i) * 4 + k] = on[k] === undefined ? 0 : this.bones.indexOf(on[k]![0]); this.shares.all[(from + i) * 4 + k] = on[k] === undefined ? 0 : on[k]![1] / sum; }
+    }
   }
 
   /** A rope through its beads, in the figure's own measure, `round` sides to it and `fine` rings from one bead to the next. */
@@ -376,7 +422,7 @@ export class Forge {
     for (let i = 0; i < rings; i++) {
       const n = min(last - 1, floor(i / fine)), u = i / fine - n, a = beads[max(0, n - 1)]!, b = beads[n]!, d = beads[n + 1]!, e = beads[min(last, n + 2)]!, u2 = u * u, u3 = u2 * u;
       const w0 = .5 * (-u3 + 2 * u2 - u), w1 = .5 * (3 * u3 - 5 * u2 + 2), w2 = .5 * (-3 * u3 + 4 * u2 + u), w3 = .5 * (u3 - u2), d0 = .5 * (-3 * u2 + 4 * u - 1), d1 = .5 * (9 * u2 - 10 * u), d2 = .5 * (-9 * u2 + 8 * u + 1), d3 = .5 * (3 * u2 - 2 * u);
-      p.set(0, 0, 0).addScaledVector(a.at, w0).addScaledVector(b.at, w1).addScaledVector(d.at, w2).addScaledVector(e.at, w3);
+      p.copy(this.from).addScaledVector(a.at, w0).addScaledVector(b.at, w1).addScaledVector(d.at, w2).addScaledVector(e.at, w3);
       way.set(0, 0, 0).addScaledVector(a.at, d0).addScaledVector(b.at, d1).addScaledVector(d.at, d2).addScaledVector(e.at, d3).normalize();
       if (i === 0) { if (Math.abs(way.x) > .9) out.set(0, 1, 0); } else long += p.distanceTo(q);
       q.copy(p);
@@ -413,7 +459,7 @@ export class Forge {
       geometry.setAttribute('way', new THREE.BufferAttribute(this.ways.done(), 4));
       geometry.setAttribute('skinIndex', new THREE.BufferAttribute(this.ons.done(), 4));
       geometry.setAttribute('skinWeight', new THREE.BufferAttribute(this.shares.done(), 4));
-      const shade = shaded(points, normals, index, this.turn, cells);
+      const shade = shaded(points, normals, index, this.turn, cells, this.ground);
       for (const [from, to] of this.bares) shade.fill(225, from * 4, to * 4);
       geometry.setAttribute('shade', new THREE.BufferAttribute(shade, 4, true));
       geometry.setIndex(new THREE.BufferAttribute(index, 1));
@@ -426,7 +472,7 @@ export class Forge {
     this.stage.add(mesh);
     mesh.bind(new THREE.Skeleton(this.bones, inverses), new THREE.Matrix4());
     this.mesh = mesh;
-    measuredOnce(mesh);
+    if (this.ofCast) measuredOnce(mesh);
   }
 }
 
