@@ -275,9 +275,9 @@ describe("the probe pack", () => {
     expect(Object.keys(game.content.enemies)).toHaveLength(FOE_KEYS.length);
     // A4 (2026-12-18): the simulation's seventeen and fifteen new; twenty fights an act in the meadow, fifteen in the
     // caves, twelve in the Old Country. 2026-12-23: two more middles in the meadow, and in the caves,
-    // and one in the Old Country with a digger of its own. 2026-12-24: two more ways The King comes, in his walking house and in gold, each a foe of its own.
-    expect(FOE_KEYS).toHaveLength(34);
-    expect([1, 2, 3].map((act) => Object.values(game.content.cases).filter((c) => c.act === act).length)).toEqual([22, 17, 15]);
+    // and one in the Old Country with a digger of its own. 2026-12-24: two more ways The King comes, in his walking house and in gold, each a foe of its own; and the Adder in the meadow.
+    expect(FOE_KEYS).toHaveLength(35);
+    expect([1, 2, 3].map((act) => Object.values(game.content.cases).filter((c) => c.act === act).length)).toEqual([23, 17, 15]);
     for (let n = 1; n <= 20; n++) expect(game.content.cases[fightId(n)], `fight ${n}`).toBeDefined();
     expect(game.content.starterDeck).toEqual(STARTER.map(kindId));
     expect(game.content.acts.map((a) => a.name)).toEqual(["The Long Meadow", "The King's Stair", "The Old Country"]);
