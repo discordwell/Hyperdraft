@@ -46,7 +46,7 @@ class Budget:
 # at the Front Desk itself (2026-12-24). ``store`` lets it expect what it met.
 HARD = Budget(4000, (4, 4), sure=3000, store=1.0)
 LEVELS = {  # for the guards and for the thieves
-    "regular": (Budget(120, (0, -1), 1.0, care=.25), Budget(40, (0, -1), 1.0, whole=.5, spend=.02, trust=.3)),
+    "regular": (Budget(120, (0, -1), 1.0, care=.15), Budget(40, (0, -1), 1.0, whole=.6, spend=.04, trust=.1)),
     "hard": (HARD, HARD),
 }
 MOST_STEPS = 220
