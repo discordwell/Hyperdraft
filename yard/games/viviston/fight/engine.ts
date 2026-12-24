@@ -482,7 +482,7 @@ export class Fight implements C {
   emptyHands(): readonly Arm[] {
     return this.s.arms.filter((a) => a.on === null);
   }
-  private placesOf(a: Hand): number {
+  placesOf(a: Hand): number {
     if (a.memo["free"] === 1 && a.on !== null) return 0;
     let p = this.def(a).places;
     for (const d of this.defs(a)) if (d.on.places !== undefined) p = d.on.places(this, a, d.n, p);

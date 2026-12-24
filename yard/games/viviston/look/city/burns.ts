@@ -2,23 +2,24 @@
 import { pace, quick, sails } from '../../client/move/pace.ts';
 
 /** ms as drawn. So long a light takes to go, and has gone, for the number, so long after it began. */
-const LONG = { out: 860, on: 1240 } as const, GONE = 560;
+const LONG = { out: 860, on: 1700 } as const, GONE = 560;
 /** One that comes was carried there: it flies over from her for this share of its time, and then the quarter catches. It is what the whole run was for, each container one light, and is as much to be seen as the going out (asked for so, 2026-12-24). */
-export const FLIES = 0.46;
-const CAME = LONG.on * FLIES;
+const FLIES = 0.5, CAME = LONG.on * FLIES;
+/** When the last one has caught, all that is lit swells once, so long and from so long after it came. */
+const HAILS = { after: 320, long: 900 } as const;
 /** From one that goes to the next, and all of them within `most`: whoever loses six does not wait six times as long. */
-const APART = { out: 520, on: 230 } as const, MOST = { out: 1600, on: 1700 } as const;
+const APART = { out: 520, on: 300 } as const, MOST = { out: 1600, on: 2100 } as const;
 /** The last of a journey's lights begins before she lies still. */
 const BEFORE = 90;
 
 /** A light that goes out or comes on, and how far on it is, 0 to 1. */
 export type Turning = { readonly on: boolean; readonly t: number };
 type Turn = { readonly nth: number; readonly on: boolean; /** When it begins, on the clock below. */ readonly at: number };
-/** `out` go and then `on` come: when each begins, ms as drawn from the first of them. */
+/** `out` go, and as soon as the last of them is dark `on` come: when each begins, ms as drawn from the first of them. */
 function plan(out: number, on: number): { readonly goes: readonly number[]; readonly comes: readonly number[]; readonly ends: number } {
   const row = (n: number, way: 'out' | 'on', from: number): number[] => { const apart = Math.min(APART[way], MOST[way] / Math.max(1, n - 1)); return Array.from({ length: n }, (_, i) => from + i * apart); };
-  const goes = row(out, 'out', 0), then = goes.length === 0 ? 0 : goes.at(-1)! + LONG.out, comes = row(on, 'on', then), last = comes.at(-1);
-  return { goes, comes, ends: last === undefined ? then : last + LONG.on };
+  const goes = row(out, 'out', 0), gone = goes.at(-1), then = gone === undefined ? 0 : gone + GONE + 160, comes = row(on, 'on', then), last = comes.at(-1);
+  return { goes, comes, ends: last === undefined ? (gone === undefined ? 0 : gone + LONG.out) : last + CAME + HAILS.after + HAILS.long };
 }
 /** Of the lights there were, `out` go in so many days and `on` come on again where she arrives. */
 export const between = (was: number, is: number, days: number): { readonly out: number; readonly on: number } => { const out = Math.max(0, was - is, Math.min(was, days)); return { out, on: Math.max(0, is - (was - out)) }; };
@@ -28,7 +29,7 @@ export function sailing(was: number, is: number, days: number): { readonly wait:
   return { wait, stays: pace() === 0 ? 0 : Math.max(0, wait + ends - sails(days)), dark: goes.map((at) => wait + at + GONE), lit: comes.map((at) => wait + at + CAME) };
 }
 
-let said: number | null = null, turns: readonly Turn[] = [], goal = 0;
+let said: number | null = null, turns: readonly Turn[] = [], goal = 0, until = 0;
 /** The clock: its own time at `real`, and how much of it goes by in one real ms. A first press hurries it as the shell hurries the page, a second ends it. */
 let zero = { real: 0, own: 0, rate: 1 }, frame = 0;
 const HURRY = 4;
@@ -45,7 +46,7 @@ function walk(): void {
   let n = turns.length === 0 ? goal : burns.first;
   for (const turn of turns) if (t >= turn.at + (turn.on ? CAME : GONE)) n = turn.on ? turn.nth + 1 : turn.nth;
   says(n);
-  if (turns.every((turn) => t >= turn.at + LONG[turn.on ? 'on' : 'out'])) return burns.set(goal);
+  if (t >= until) return burns.set(goal);
   frame = requestAnimationFrame(walk);
 }
 
@@ -61,9 +62,9 @@ export const burns = {
   /** From as many as there are: `out` of them go, one after another, and then `on` come on. `wait`: ms as drawn until the first. */
   go(out: number, on: number, wait = 0): void {
     if (said === null) return;
-    const from = goal, { goes, comes } = plan(out, on), k = quick();
+    const from = goal, { goes, comes, ends } = plan(out, on), k = quick();
     // What is still on its way is done at once: nobody waits for yesterday's light.
-    cancelAnimationFrame(frame); turns = []; says(from); burns.first = from; goal = from - out + on;
+    cancelAnimationFrame(frame); turns = []; says(from); burns.first = from; goal = from - out + on; until = wait + ends;
     turns = [...goes.map((at, i): Turn => ({ nth: from - 1 - i, on: false, at: at + wait })), ...comes.map((at, i): Turn => ({ nth: from - out + i, on: true, at: at + wait }))];
     zero = { real: performance.now(), own: 0, rate: 1 / k };
     for (const h of [...begins]) h();
@@ -79,13 +80,20 @@ export const burns = {
     const t = now(), one = its.findLast((turn) => t >= turn.at) ?? its[0]!;
     return { on: one.on, t: Math.min(1, Math.max(0, (t - one.at) / LONG[one.on ? 'on' : 'out'])) };
   },
+  /** Those on their way from her: which light it is, how far on, 0 to 1, and from where along her it came, 0 at her stern to 1. */
+  brought(): readonly { readonly nth: number; readonly t: number; readonly along: number }[] {
+    const on = turns.filter((turn) => turn.on), t = now();
+    return on.flatMap(({ nth, at }, i) => { const q = (t - at) / CAME; return q <= 0 || q >= 1 ? [] : [{ nth, t: q, along: (i + 0.5) / on.length }]; });
+  },
+  /** How far all that is lit is swelled now that the last one has come, 0 to 1. */
+  hails(): number { const last = turns.findLast((turn) => turn.on); if (last === undefined) return 0; const q = (now() - last.at - CAME - HAILS.after) / HAILS.long; return q <= 0 || q >= 1 ? 0 : q < 0.3 ? Math.sin((q / 0.3) * (Math.PI / 2)) : Math.cos(((q - 0.3) / 0.7) * (Math.PI / 2)) ** 2; },
   press(): void { if (turns.length === 0) return; if (zero.rate * quick() >= HURRY) return burns.set(goal); zero = { real: performance.now(), own: now(), rate: HURRY / quick() }; },
 };
 if (typeof window !== 'undefined') for (const what of ['pointerdown', 'keydown'] as const) window.addEventListener(what, () => burns.press(), true);
 
-/** The lamp of a light that goes, by how far on it is: it flares up so that the eye goes there, falters three times and is an ember before it is dark. Over 1 it is larger. One that comes flares up as it is brought. */
+/** The lamp of a light that goes, by how far on it is: it flares up so that the eye goes there, falters three times and is an ember before it is dark. Over 1 it is larger. One that comes flares up as it lands. */
 const GOES = [[0, 1], [0.06, 2.2], [0.13, 1.7], [0.18, 0.25], [0.23, 1.15], [0.33, 0.95], [0.38, 0.12], [0.44, 0.85], [0.5, 0.65], [0.55, 0.1], [0.6, 0.4], [0.68, 0.18], [1, 0]] as const;
-const COMES = [[0, 0], [FLIES, 0], [FLIES + 0.05, 2.3], [FLIES + 0.16, 1.5], [0.8, 1], [1, 1]] as const;
+const COMES = [[0, 0], [FLIES, 0], [FLIES + 0.035, 3.4], [FLIES + 0.13, 2.2], [0.85, 1.2], [1, 1]] as const;
 export function lampAt({ on, t }: Turning): number {
   const way = on ? COMES : GOES, i = way.findIndex(([at]) => at >= t); if (i <= 0) return way[0][1];
   const [a, from] = way[i - 1]!, [b, to] = way[i]!; return from + ((to - from) * (t - a)) / (b - a);

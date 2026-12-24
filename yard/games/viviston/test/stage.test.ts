@@ -1987,6 +1987,18 @@ test("the picture of the city says what its light waits for, and only while it i
   }
 });
 
+// On a phone it lay on "Bet lost" and on the count of the hands once a third ship had come (2026-12-24).
+test("with three ships there the picture of the city and what is said under it lie on nothing else that is read", async () => {
+  for (const [w, h, phone] of [[1728, 934, false], [1440, 800, false], [844, 390, true]] as const) {
+    const s = board({ hand: ["palm", "palm", "palm"], foes: ["picket", "picket", "cutter"], lights: 13, turn: 9, people: ["sunny"] }), stage = up(w, h, phone);
+    await lies(stage, s);
+    const { window: at } = stage, { z } = stage as unknown as { z: number }, on = written.filter((q) => q.x < at.x + 88 * z && at.x - 88 * z < q.x + q.w && q.y < at.y + 48 * z && at.y - 48 * z < q.y + q.h).map((q) => q.s);
+    expect(on, `${w} wide`).toEqual([]);
+    expect(written.map((q) => q.s), `${w} wide`).toContain("A light of the city"); expect(clashes(), `${w} wide`).toEqual([]);
+    stage.dispose();
+  }
+});
+
 test("under a Reading Lamp every line, number and lit rib is where the shots come", async () => {
   // A player (2026-12-22): the ring at the lamp's rib said +27, and the three lines still went to the first, the fourth and the fifth.
   for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {

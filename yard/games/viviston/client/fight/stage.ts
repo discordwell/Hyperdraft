@@ -2110,9 +2110,9 @@ export class Stage {
     const p = this.p(f.id), r = this.radius(f.id), out = r + (48 + 92 * n) * z, right = p.x + out < this.w - ((v.city ?? 0) > 0 ? 270 : 60) * z;
     return { x: right ? p.x + out : p.x - out, y: Math.max(this.bar + 46 * z, p.y - r * 0.72) };
   }
-  /** Three ships at once have stood here: the tail of the third lies where the city would be, so for this fight it is lower down, before her head (asked for so, 2026-12-24). */
+  /** Three ships at once have stood here: the tail of the third lies where the city would be, so for this fight it is lower down, before her head, and on a phone above what is said over the button (asked for so, 2026-12-24). */
   private crowded = false;
-  get window(): Spot { return { x: this.w - 118 * this.z, y: this.bar + (this.crowded ? 400 : 74) * this.z }; }
+  get window(): Spot { return { x: this.w - 118 * this.z, y: !this.crowded ? this.bar + 74 * this.z : this.phone ? this.h * 0.38 : this.bar + 400 * this.z }; }
   /** What she loses rises from the drop itself, left of all that is written beside it: it stood on top of "4 ships burn us for 5 a turn", and neither could be read (the lead, 2026-12-23). One number for what several ships take one after the other: it grows. */
   loses(n: number): void {
     const { x, y } = this.tolls(), { toll } = this, all = n + (toll !== null && this.now - toll.fx.from < 0.7 ? toll.n : 0);
