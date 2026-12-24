@@ -219,7 +219,7 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   if (v.repeats > 0) lines.push(`  Repeats this turn: ${v.repeats}.`);
   if (v.drawnPast > 0) lines.push(`  Extra cards drawn this turn: ${v.drawnPast}.`);
   if (v.hook.length > 0) lines.push(`  On the hook: ${v.hook.join(", ")}.`);
-  for (const b of v.bets) lines.push(`  The bet: ${b.count} of ${b.n} ${b.on === "block" ? "Block" : "damage dealt"}. Met, the next is ${b.met.n}${b.met.on === b.on ? "" : " on Block"}; not met, ${b.missed}.${b.on === "block" ? "" : b.turns === null ? " Once she is down to two thirds of her health, she bets on Block instead." : ` ${b.turns} more damage takes her to two thirds of her health: she calls it off and bets on Block instead.`}`);
+  for (const b of v.bets) lines.push(`  The bet: ${b.count} of ${b.n} ${b.on === "block" ? "Block" : "damage dealt"}. Met, the next is ${b.met.n}${b.met.on === b.on ? "" : " on Block"}; not met, ${b.missed}.${b.on === "block" ? "" : b.turns === null ? " Once she is down to two thirds of her health, she bets on Block instead." : b.turns === 0 ? " At two thirds of her health she bets on Block, so this is her last bet on damage." : ` ${b.turns} more damage takes her to two thirds of her health: she calls it off and bets on Block instead.`}`);
   for (const x of v.shows) lines.push(`  The show: he does this turn's act ${x.times === 1 ? "once" : times(x.times)}. Bottles left: ${x.left}.`);
   if (v.thrown?.up === true) lines.push(`  ${COMING_DOWN.replace("It is", "The house is")}`);
   if (!v.starts.hand) lines.push("  You draw no hand next turn.");

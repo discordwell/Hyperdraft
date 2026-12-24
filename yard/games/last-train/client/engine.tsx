@@ -204,8 +204,9 @@ function leverAfter(g: Game, s: GameState, held: Held): LeverThen | null {
   return { end, pulls: { highball: pull("highball"), wide: pull("wide") } };
 }
 
+const MECH = `mech:${TRAIN}:`;
 /** The act a card held makes, let go where it is, by core's own key. */
-const heldKey = (held: Held): string => ("play" in held ? held.play : `mech:${TRAIN}:${"lay" in held ? layPayload(held.lay) : liftPayload(held.lift)}`);
+const heldKey = (held: Held): string => ("play" in held ? held.play : `${MECH}${"lay" in held ? layPayload(held.lay) : liftPayload(held.lift)}`);
 
 /** The Play lines carriages do before the next turn, as the turn stands or with what is held let go where it is. */
 function linesAfter(g: Game, s: GameState, held: Held | null): readonly LineNow[] {
@@ -218,7 +219,7 @@ function linesAfter(g: Game, s: GameState, held: Held | null): readonly LineNow[
 /** The notches a card played or laid leaves too little energy for: none where it wins the fight. */
 function shutAfter(g: Game, s: GameState, key: ActionKey): readonly Pull[] {
   const k = readKey(key);
-  const next = actAhead(g, s, k?.t === "lay" ? `mech:${TRAIN}:${layPayload(k)}` : key);
+  const next = actAhead(g, s, k?.t === "lay" ? `${MECH}${layPayload(k)}` : key);
   if (next?.screen.screen !== "encounter" || next.screen.enc.outcome !== null) return [];
   const es = quiet(g, next);
   const ts = trainIn(es);
@@ -747,7 +748,7 @@ function foldThrown(v: LtView, e: GameEvent): LtView["thrown"] {
 /** The places beside a foe's own train, once they have changed in this fight. */
 function foldBeside(v: LtView, e: GameEvent): number | null {
   if (e.e === "encounterStarted" || e.e === "encounterEnded") return null;
-  return trainEvent(e) && e.ev === "beside" ? e.n : v.beside;
+  return trainEvent(e) && (e.ev === "beside" || e.ev === "comesBack") ? e.n : v.beside;
 }
 
 /** The furnace that bursts: it is told, its fill goes to it (beats.tsx), and it cracks with the health that costs it. */
@@ -975,7 +976,7 @@ export const engine: Engine<Shape> = {
       return { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: there }], STATUSES), cars: { ...v.cars, ...e.cars } };
     }
     const g = e as GameEvent;
-    return { inner: inPieces(foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), runInto(v, g)), ...foldTrain(v, g), pan: foldPan(v.pan, g), riding: foldRiding(v, g), thrown: foldThrown(v, g), burst: foldBurst(v, g), bets: foldBets(v, g), beside: foldBeside(v, g), moon: foldMoon(v, g) };
+    return { inner: inPieces(foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), runInto(v, g)), ...foldTrain(v, g), pan: foldPan(v.pan, g), riding: foldRiding(v, g), thrown: foldThrown(v, g), burst: foldBurst(v, g), bets: foldBets(v, g), beside: foldBeside(v, g), moon: foldMoon(v, g), ...(trainEvent(g) && g.ev === "comesBack" ? { drops: true } : {}) };
   },
   differ: (a, b) => {
     const keys: string[] = (Object.keys(a.inner) as (keyof View)[]).filter((k) => JSON.stringify(a.inner[k]) !== JSON.stringify(b.inner[k]));
@@ -1023,7 +1024,10 @@ export const engine: Engine<Shape> = {
     route: (_s, keys) =>
       keys.flatMap((k): ActionKey[] => {
         const w = k.startsWith(END) ? parsePayload(k.slice(END.length)) : null;
-        return w === null ? [k as ActionKey] : [...w.lays.map(layKey), endKey(w.lever)];
+        if (w !== null) return [...w.lays.map(layKey), endKey(w.lever)];
+        // A card laid or taken back inside the turn has the page's own short key.
+        const own = k.startsWith(MECH) ? k.slice(MECH.length) : "";
+        return [(own.startsWith("lay:") || own.startsWith("lift:") ? own : k) as ActionKey];
       }),
     // A state of the pack's as this engine holds it (the generated sweep starts each page here).
     enter: (pack) => ({ inner: pack as GameState, seam: [] }),

@@ -32,12 +32,13 @@ import { standsUpWith } from "./family/road.ts";
 import { cardData, foeDataOf } from "./data.ts";
 import { besideNow } from "./foe-words/beside.ts";
 import { keepsAll } from "./foe-words/moon.ts";
-import { holdsNow } from "./holds.ts";
+import { holding, holdsNow } from "./holds.ts";
 import { layPayload, liftPayload, movePayload } from "./lays.ts";
 import { parsePayload } from "./payload.ts";
 import type { NextTurn } from "./marks.ts";
 import { ctxOf } from "./port.ts";
 import { dataOfCard, tierOf } from "./side.ts";
+import { trainTuning } from "./tuning.ts";
 
 export function forecastWork(game: Game, state: GameState, payload: string): { readonly events: readonly EventBlock[]; readonly after: GameState } | null {
   if (state.screen.screen !== "encounter") return null;
@@ -95,12 +96,14 @@ export type FoeHit = { readonly struck: number | null; readonly amount: number; 
  * `gained`: the Block the one its hook takes gained in the last pass, absent for none.
  * `bet`: the bet it settles, as it stood then, or the one it lets stand, made as this turn ends. Absent for none.
  * `loses`: the cards of the carriages destroyed in it, by its hits or by its move.
+ * `carHolds`: how much of a hit a carriage takes as it acts.
  * `bursts`: it bursts in place of its move, and the health it loses by it; absent for one that makes its move.
+ * `comesBack`: its train comes back along hers in place of its move, and so many of her places are beside it then.
  * `casts`: the cards it casts a copy of. `gives`: what each copy adds to its hit, by the card it is of.
  * `grows`: the status its move ends by giving it (content/foes.ts `effectOf`) and how much of it that is, which turns on
  * what it has by then; null for a move that gives it none.
  */
-export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly gained?: number; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean; readonly bursts?: number; readonly casts: readonly number[]; readonly gives: Readonly<Record<string, number>>; readonly bet?: Bet; readonly grows: { readonly status: string; readonly n: number } | null };
+export type FoeWork = { readonly foe: number; readonly move: IntentView | null; readonly hits: readonly FoeHit[]; readonly drag: number; readonly boards: number | null; readonly takes: number | null; readonly gained?: number; readonly wears: { readonly flatcar: number; readonly n: number } | null; readonly loses: readonly number[]; readonly lights: number | null; readonly builds: boolean; readonly rests: number | null; readonly robs: number; readonly lets: number; readonly turns: boolean; readonly bursts?: number; readonly comesBack?: number; readonly carHolds: number; readonly casts: readonly number[]; readonly gives: Readonly<Record<string, number>>; readonly bet?: Bet; readonly grows: { readonly status: string; readonly n: number } | null };
 
 /** Cows that climb aboard a card's carriage, or into the cab (`card` null). Those whose carriage goes climb again. */
 export type CowsClimb = { readonly when: When; readonly card: number | null; readonly flatcar: number | null; readonly n: number };
@@ -174,7 +177,7 @@ export type TurnAhead = {
   readonly drag: number;
   readonly sitsOut: readonly number[];
   readonly rests: readonly number[];
-  /** How many of your places are beside the foe's train then, and as the foe moves; null where none runs beside yours (foe-words/beside.ts). */
+  /** How many of your places are beside the foe's train as its passes run and the foe moves; null where none runs beside yours (foe-words/beside.ts). What its coming back makes of that is told of its move (`FoeWork.comesBack`). */
   readonly beside: number | null;
   /** The fight is won by it. */
   readonly won: boolean;
@@ -375,6 +378,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   /** The cards that come up from her next turn's start on, and whether her hand took no more; and how many of them the turn draws with nothing from the train. */
   const drawn = { n: 0, full: false };
   let own = 0;
+  /** The cards that come up before anything a drawn card does. */
+  let opens = 0;
   let keeps = false;
   let lit = 0;
   /** What the lever's Highball drops into the pan, and whether the last event told of that Highball: its Cinders are the next. */
@@ -560,6 +565,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       case "beside":
         beside = e.n;
         return;
+      case "comesBack":
+        if (act !== null) act.comesBack = e.n;
+        return;
       case "cast":
         act?.casts.push(card!);
         return;
@@ -693,7 +701,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         left = null;
         beforeDraw = moment();
         heldThen = heldNow();
-        own = mechDraw(es, game.content.tuning.draw) - s.next.draw;
+        opens = mechDraw(es, game.content.tuning.draw);
+        own = opens - s.next.draw;
         break;
       default:
         break;
@@ -717,7 +726,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
       let uid = row.shift();
       while (uid !== undefined && (hp.get(uid) ?? 0) <= 0) uid = row.shift();
       acted = uid ?? null;
-      if (uid !== undefined) acts.push((act = { foe: uid, move: again ? intentNow(es, uid as EnemyUid) : null, hits: [], drag: 0, boards: null, takes: null, wears: null, loses: [], lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false, casts: [], gives: {}, grows: null }));
+      if (uid !== undefined) acts.push((act = { foe: uid, move: again ? intentNow(es, uid as EnemyUid) : null, hits: [], drag: 0, boards: null, takes: null, wears: null, loses: [], lights: null, builds: false, rests: null, robs: 0, lets: 0, turns: false, carHolds: holding(ctxOf(es, s), "carHolds", trainTuning(game).hold), casts: [], gives: {}, grows: null }));
       const waits = act === null ? undefined : betsOn(ctxOf(es, s)).find((b) => b.foe === act!.foe && b.waits);
       if (waits !== undefined) act!.bet = waits;
       again = false;
@@ -738,6 +747,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   // What she is given is what her hand has room for. Regression (a look, 2026-12-24): with ten cards kept against the Devil
   // in the moon, HIGHBALL said 3 cards and none came.
   const given = next.draw + passes.draw;
+  // Where her ash pan goes into the draw, a Cinder that comes up on this copy need not come up: what one of them draws is
+  // not counted. Regression (2026-12-24, Clinker's Cap and a hand the Baggage Car kept): "at least 5" was said and 4 came.
+  const loose = tips && flatActs([...boltedOf(game, state.run).flatMap((b) => b.rules), ...Object.values(state.run.deck).flatMap((c) => cardData(game.content.cards[c.card]!)?.coupled.flat() ?? [])]).some((a) => a.do === "on" && hearsOf(a).includes("cinderDrawn"));
   const read = {
     byFoes: byThen,
     byNext: { ...cameNow(), block: byThen.block, draw: drawn.full ? Math.min(given, Math.max(0, drawn.n - own)) : given, energy: next.energy - spared + passes.energy },
@@ -752,7 +764,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     drops,
     pan: panOf(es),
     tips,
-    next: { ...next, back: returned.length, drawn: keeps ? { ...drawn, sure: true } : null },
+    next: { ...next, back: returned.length, drawn: keeps ? { full: drawn.full, n: loose ? Math.min(drawn.n, opens) : drawn.n, sure: !loose } : null },
     fromPile: coupledNow().filter((f) => blind.includes(s.cars[at(f)]!)),
     drag: s.drag,
     sitsOut: es.enc.outcome === null ? heldNow() : heldThen,
@@ -992,7 +1004,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     cinders: { n: r.cinders, sure: !r.unseen && r.blinded === null && same((x) => x.cinders) },
     drops: r.drops,
     pan: { n: r.pan, sure: !r.unseen && r.blinded === null && same((x) => x.pan), tips: r.tips },
-    next: { ...r.next, drawn: r.next.drawn === null ? null : { ...r.next.drawn, n: Math.min(...reads.map((x) => x.next.drawn?.n ?? 0)), sure: !r.unseen && r.blinded === null && same((x) => x.next.drawn?.n) } },
+    next: { ...r.next, drawn: r.next.drawn === null ? null : { ...r.next.drawn, n: Math.min(...reads.map((x) => x.next.drawn?.n ?? 0)), sure: !r.unseen && r.blinded === null && reads.every((x) => x.next.drawn?.sure !== false) && same((x) => x.next.drawn?.n) } },
     fromPile: r.fromPile,
     drag: r.drag,
     sitsOut: r.sitsOut,

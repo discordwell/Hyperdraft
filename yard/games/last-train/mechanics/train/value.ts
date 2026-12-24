@@ -353,6 +353,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
       if (ev === "held") at.ran.hpLost += n * burn;
     },
     foeHit: () => 0,
+    goesOnFrom: () => {},
     // A foe that joins has its hits on average for its blow: what its move is as it falls, nobody knows here.
     hire: () => FIRST_HIRED - at.hired++,
     blow: (uid) => Math.round(leaf.blows[uid] ?? 0),

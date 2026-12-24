@@ -12,8 +12,8 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store, sendOf } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import type { CardKey, FightKey } from "../../content/keys.ts";
-import { card, fight } from "../../content/keys.ts";
+import type { CardKey, FightKey, FittingKey } from "../../content/keys.ts";
+import { card, fight, fitting } from "../../content/keys.ts";
 import { game } from "../../content/index.ts";
 import { fightStart, trainOf } from "../../players/record.ts";
 import { edit } from "../../test/helpers/train-fixture.ts";
@@ -67,7 +67,7 @@ function page(s: LtState, box = boxes[0]!.box) {
 
 /** A card of the pack, or the Ear Tag, Hard's own, which no reward offers. */
 type Kind = CardKey | "ear_tag";
-const started = (key: FightKey, deck: readonly Kind[], flatcars = 5): GameState => fightStart(game, { caseId: fight(key), deck: deck.map((k) => ({ card: card(k as CardKey), tier: 0 })), relics: [], hp: 60, maxHp: 80, flatcars, seed: 11 });
+const started = (key: FightKey, deck: readonly Kind[], flatcars = 5, fittings: readonly FittingKey[] = []): GameState => fightStart(game, { caseId: fight(key), deck: deck.map((k) => ({ card: card(k as CardKey), tier: 0 })), relics: fittings.map(fitting), hp: 60, maxHp: 80, flatcars, seed: 11 });
 const at = (inner: GameState): LtState => ({ inner, seam: [] });
 const legal = (s: LtState): string[] => client.engine.legal(client.engine.observe(s)).map((l) => l.key as string);
 function press(s: LtState, key: string): LtState {
@@ -118,6 +118,20 @@ describe("the carriage that will be hit says so itself", () => {
     const after = press(s, "endTurn:");
     expect(trainOf(after.inner)!.cars["2" as never]).toBeUndefined();
     expect(uidOn(after, 4)).toBe(uidOn(s, 4));
+  });
+
+  // Regression (a player's look at the Devil's table, 2026-12-24): with the Big Stack bolted on, the sign on the carriage said
+  // 42 and its explanation 43; with the Iron Couplings, that a carriage takes up to 10 of a hit where it took 20.
+  it("its explanation has the numbers of the sign and of the hit, with what is bolted on", () => {
+    const said = (fittings: readonly FittingKey[], cars: readonly Kind[] = ["brace", "headbutt"]) => {
+      const p = page(at(meaning(coupled(started("a3_devil_table", cars.length > 0 ? [...DECK, ...cars] : DECK, 5, fittings), cars), ["I'll Have That One"])));
+      const [[flatcar, [sign]]] = Object.entries(p.struck) as [[string, string[]]];
+      return { n: Number(sign!.split(" ")[1]), tip: p.tips[flatcar]!.join(" ") };
+    };
+    const [bare, stack, irons] = [said([]), said(["big_stack"]), said(["iron_couplings"])];
+    expect([bare.n - stack.n, irons.n - bare.n]).toEqual([1, 0]);
+    for (const x of [bare, stack, irons]) expect(x.tip).toContain(`: ${x.n} damage to the carriage`);
+    expect([bare, stack, irons].map((x) => /takes up to (\d+) of it/.exec(x.tip)?.[1])).toEqual(["10", "10", "20"]);
   });
 
   it("each of three foes at its own carriage, and one that Block stops whole leaves its card whole", () => {

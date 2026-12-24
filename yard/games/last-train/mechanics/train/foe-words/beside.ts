@@ -6,6 +6,8 @@
 // - Each Highball brings up one more, and a turn that ends without one drops one back. The lever's own moves it before
 //   anything else of the turn's end, so what couples, runs and strikes then does it at the new number; a card's moves it at
 //   once, before its pass, and the turn that ends has had its Highball.
+// - Once a fight, as its turn comes at half its health or less, it makes no move: its train comes back along the whole of
+//   yours, all your places are beside it, and what counts them is three turns off (`comesBack`).
 // - A carriage that is not beside it does not touch it: no hit, no Flag, no Rattle, nothing off its Strength. What it would
 //   have paid for those it keeps (`outOfReach`), and all else it does it does. Its card's Play line, where it does that
 //   (acts.ts `doesPlayLine`), goes by its place too, the one it stood on for one just destroyed. What is played from the
@@ -17,6 +19,8 @@ import { hitsForEach } from "./toll.ts";
 
 /** What `fight.notes` calls the places beside the foe, once they have changed. */
 export const BESIDE = "beside";
+/** And that its train has come back along the whole of yours (`comesBack`). */
+const CAME_BACK = "cameBack";
 
 /** How many of your places are beside a foe now, from the front, or null where no foe's train runs beside yours. */
 export function besideNow(ctx: TrainCtx): number | null {
@@ -57,6 +61,25 @@ export function besideStays(s: TrainState, does: () => void): void {
   does();
   if (n === undefined) delete s.fight.notes[BESIDE];
   else s.fight.notes[BESIDE] = n;
+}
+
+/** The health at which it does. */
+export const halfOf = (maxHp: number): number => Math.floor(maxHp / 2);
+
+/**
+ * Its turn has come at half its health or less: once a fight, in place of its move, its train comes back along the whole of
+ * yours, and all your places are beside it. Its order then begins again after its first move, so what counts your places
+ * is three turns off, whichever move this one stood for.
+ */
+export function comesBack(ctx: TrainCtx, foe: number): boolean {
+  const { notes } = ctx.s.fight;
+  const it = ctx.port.foes().find((f) => f.uid === foe);
+  if (it === undefined || ctx.foe(it.key)?.beside === undefined || CAME_BACK in notes || it.hp > halfOf(it.maxHp)) return false;
+  notes[CAME_BACK] = 1;
+  notes[BESIDE] = ctx.s.flatcars;
+  ctx.port.emit("comesBack", ctx.s.flatcars, { foe });
+  ctx.port.goesOnFrom(foe, 1);
+  return true;
 }
 
 /** Whether a carriage standing on this flatcar can touch the foes. */
@@ -112,6 +135,9 @@ function without(a: Act): Act | null {
   }
 }
 
+/** What it does at half its health, as its wiki page says it. */
+const AT_HALF = "Once he is at half his health, he doesn't attack that turn. He drops back along your whole train, and all your carriages are beside him. His next dinner is three turns later.";
+
 export const BESIDE_WORDS: Readonly<Record<Extract<FoeWord, "serve">, FoeWordRow>> = {
   // An empty place counts, and one that has just burned up.
   serve: hitsForEach((ctx) => besideThen(ctx) ?? 0, (n) => `hits you for ${n} for each of your places beside him, plus his Strength`),
@@ -119,8 +145,9 @@ export const BESIDE_WORDS: Readonly<Record<Extract<FoeWord, "serve">, FoeWordRow
 
 export const BESIDE_TRAITS: Readonly<Record<Extract<FoeTrait, "beside">, FoeTraitRow>> = {
   beside: {
-    now: (ctx, own) => ({ ...own, beside: { n: besideNow(ctx) ?? own.beside!.n } }),
-    says: ({ beside }) => `Your front ${beside!.n === 1 ? "carriage is" : `${beside!.n} carriages are`} beside him. Only ${beside!.n === 1 ? "it" : "they"} can hit him.\nEach Highball brings up one more. A turn without a Highball drops one back.`,
-    more: ({ beside }) => `The fight starts with ${beside!.n}, and there is always at least 1. Cards you play reach him from anywhere, and so does a carriage as it burns up.`,
+    now: (ctx, own) => ({ ...own, beside: { n: besideNow(ctx) ?? own.beside!.n, ...(CAME_BACK in ctx.s.fight.notes ? { back: true } : {}) } }),
+    // Regression (a player's look, 2026-12-24): "Only they can hit him", and a card played hit him from all eight carriages.
+    says: ({ beside }) => `Your front ${beside!.n === 1 ? "carriage is" : `${beside!.n} carriages are`} beside him, and your other carriages can't hit him. Cards you play always can.\nEach Highball brings up one more. A turn without a Highball drops one back.`,
+    more: ({ beside }) => `The fight starts with ${beside!.n}, and there is always at least 1. A carriage that burns up hits him from anywhere.\n${AT_HALF}`,
   },
 };
