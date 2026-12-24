@@ -149,10 +149,11 @@ const store: Store<GameShape> = new Store<GameShape>({
   // A run a test or a check plays through the hooks is nobody's: it counts in no row of wins (session/past.ts).
   uncounted: hooks,
   letGo: drags.letGo,
+  // The page as it stood is there at once: going back is no turn of it.
   undone: (draw) => {
-    const ms = clock.frozen() ? null : undoneMs(game.handMoves, store.getSnapshot().shell.settings);
-    if (ms === null) draw();
-    else sendHome(() => flushSync(draw), ms);
+    const ms = clock.frozen() ? null : undoneMs(game.handMoves, store.getSnapshot().shell.settings), cut = () => atOnce(draw);
+    if (ms === null) cut();
+    else sendHome(() => flushSync(cut), ms);
   },
   ...(newest === null ? {} : { newest: newest.begin }),
 });
