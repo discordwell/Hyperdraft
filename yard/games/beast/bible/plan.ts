@@ -39,6 +39,7 @@ import { story } from "./story.ts";
  * standing, and promise 19 says which door judges a dare when two shut in one turn and that a door in the middle of a
  * turn that clears the room judges it as the fight closes, before the case pays (LN248, LN249; the T3 r5 referee's G3 and T7). Promise 6
  * names the door's price as the tuning's (`doorPrice`), which fork door-price reads, in place of 20.2's draft 2.
+ * 2026-12-24, as asked: promise 18 no longer says that no card may take one loose thing and not another (Switcheroo).
  *
  * T5 r5's fixer worded two more on its findings (results/T5/r5/p1/fixer.md): promise 19's forfeit lost in the run's last
  * fight lands as that fight closes (F2: it was owed at a fight that never came), and promise 14 keeps the last copy of
@@ -67,7 +68,7 @@ export const PROMISES = [
   // each a floor (The Big Reveal's Fright, Cool Down's Block, Star Power's and Make Some Noise!'s draw), so the exception
   // goes, as the promise foresaw ("which A3 floors or prices").
   "A converter spends what it reads, and a route's reader has a floor.",
-  "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another.",
+  "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. A card whose thing the cage picks is aimed at none.",
   "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight, or, in the run's last fight, as it closes, never taking his last health.",
   "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up.",
   "`dare` writes none of `cage`'s state.",
