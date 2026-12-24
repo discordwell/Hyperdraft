@@ -3,7 +3,8 @@
 
 It reads the image call's arguments from the instruction, sleeps FAKE_CODEX_SLEEP seconds (0 by default), writes a
 1x1 PNG where the image tool saves one and a session rollout that records the call under CODEX_HOME, and exits. Each
-session writes its pid into FAKE_CODEX_PIDS (a folder) as it starts, so a test can see which are running.
+session writes its pid into FAKE_CODEX_PIDS (a folder) as it starts, so a test can see which are running. With
+FAKE_CODEX_FLAT (such as 1672x941) the picture is that large, in one flat colour that its prompt decides.
 """
 import base64
 import hashlib
@@ -18,10 +19,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
-def png():
+def png(w=1, h=1, rgb=b"\xff\x00\x00"):
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"\x00\xff\x00\x00")) + chunk(b"IEND", b"")
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress((b"\x00" + rgb * w) * h)) + chunk(b"IEND", b"")
 
 
 args = sys.argv[1:]
@@ -35,7 +36,8 @@ time.sleep(float(os.environ.get("FAKE_CODEX_SLEEP", "0")))
 
 home = Path(os.environ["CODEX_HOME"])
 sid = str(uuid.uuid4())
-image = png()
+flat = os.environ.get("FAKE_CODEX_FLAT")
+image = png(*map(int, flat.split("x")), hashlib.sha256(call["prompt"].encode()).digest()[:3]) if flat else png()
 saved = home / "generated_images" / sid / f"exec-{uuid.uuid4()}.png"
 saved.parent.mkdir(parents=True, exist_ok=True)
 saved.write_bytes(image)

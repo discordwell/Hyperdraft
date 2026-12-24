@@ -1,0 +1,145 @@
+// How each figure rides (stage/scenery.ts `carry`): the engine and the cars dip as their wheels cross the rail's joints,
+// one after another down the line; the slack between them runs back at a jolt; a car that fires kicks; a highball pulls
+// each car in its turn; and a foe keeps up beside the train on its own legs or wheels. A few px about each one's place:
+// a drop place and a card's chip never move.
+
+import type { FigureId } from "../../../../packages/shell/src/game.ts";
+import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
+import FOES from "./foes.json" with { type: "json" };
+import type { Travel } from "./travel.ts";
+
+const DEG = Math.PI / 180;
+/** A horse's bound, in ms of `Travel.stride`. */
+export const BOUND = 470;
+/** Between two joints of the rail, in px at scale 1. */
+export const JOINT = 366;
+
+/** How a foe keeps up with the train. */
+export type Gait = "paws" | "hooves" | "air" | "legs" | "wheels" | "trolley";
+
+/**
+ * A foe's row in foes.json, by its art. `gait`: a dog bounds, a horse gallops, the Drovers' horses go on cloud, a man on
+ * foot beside the line runs until he boards; a machine rolls on its own wheels; and a man who stands his ground (on the
+ * line ahead, or beside it) stands on a trolley that is pushed along, or he would skate. `rails`: its wheels are a
+ * train's, so a track is laid under it. `stretch`: how far a runner's stretched drawing stands from its gathered one, as a
+ * share of its height: the two are painted with their feet at different places, and this lays their bodies over each
+ * other (measured off the finals). `rig`: gear.ts draws its wheels by a rig of its own. `wheels`: a machine's seen from
+ * a corner, which art/take_in.py does not find, by pose: its middle as shares of the painted part's width and height,
+ * its radius as a share of the height, and how narrow it is seen. The other parts are art/take-in.ts's alone.
+ */
+type Foe = { readonly gait: Gait; readonly rails?: boolean; readonly stretch?: number; readonly rig?: boolean; readonly wheels?: Readonly<Record<string, readonly (readonly number[])[]>> };
+const foeOf = (art: string): Foe | undefined => (FOES as Readonly<Record<string, unknown>>)[art.replace(/^enemy\//, "")] as Foe | undefined;
+export const gaitOf = (art: string): Gait | null => foeOf(art)?.gait ?? null;
+/** Whether a foe beside the train rolls on rails of its own. */
+export const onRails = (art: string): boolean => foeOf(art)?.rails === true || gaitOf(art) === "trolley";
+/** How high a trolley's deck stands over its rail, in stage px. */
+export const TROLLEY_DECK = 11;
+
+type Jolt = { readonly at: number; readonly from: number; readonly size: number };
+type Kick = { readonly at: number; readonly size: number };
+
+/** A blow down the line: a shove that comes back, dying away, over `u` seconds. */
+const shove = (u: number): number => (u < 0 ? 0 : Math.exp(-6.5 * u) * Math.sin(u * 15));
+/** A dip as a pair of wheels crosses a joint at `p` (0 to 1 of the way to the next): down at once, up and still. */
+const dip = (p: number): number => Math.exp(-p * 9) * Math.cos(p * 26);
+const frac = (x: number): number => x - Math.floor(x);
+
+export class Ride {
+  private readonly travel: Travel;
+  private jolts: Jolt[] = [];
+  private readonly kicks = new Map<FigureId, Kick>();
+  private nextJolt = 2600;
+
+  constructor(travel: Travel) {
+    this.travel = travel;
+  }
+
+  /** The slack runs out or in from vehicle `from` back down the line, `size` px at scale 1 (positive: they bunch up). */
+  jolt(size: number, from = 0): void {
+    this.jolts.push({ at: this.travel.clock, from, size });
+  }
+
+  /** A car fires: it kicks, and its neighbours feel it. */
+  kick(who: FigureId, index: number, size: number): void {
+    this.kicks.set(who, { at: this.travel.clock, size });
+    this.jolt(3.2, index);
+  }
+
+  step(): void {
+    const t = this.travel.clock;
+    if (t >= this.nextJolt) {
+      // Now and then the couplings knock on their own, front to back.
+      this.jolt(2.6);
+      this.nextJolt = t + 4200 + 2600 * frac(Math.sin(t) * 43758.5453);
+    }
+    this.jolts = this.jolts.filter((j) => t - j.at < 2600);
+    for (const [who, k] of this.kicks) if (t - k.at > 1200) this.kicks.delete(who);
+  }
+
+  /** A vehicle `index` places down the line (the engine 0), its middle at `x` and `len` long, on a train drawn at `scale`. */
+  vehicle(who: FigureId, index: number, x: number, len: number, scale: number): Carry {
+    const { way, clock, pace, rush } = this.travel;
+    const joint = JOINT;
+    // The joint comes from the left with the land, so the front wheels cross it first and each car after the last.
+    const front = dip(frac((way - (x - 0.36 * len) / scale) / joint));
+    const back = dip(frac((way - (x + 0.36 * len) / scale) / joint));
+    const hard = 0.8 + 0.5 * Math.min(1.6, pace - 1);
+    const heavy = index === 0 ? 0.75 : 1;
+    const heave = Math.sin(clock / 610 + index * 1.7) * 0.7 + rush * Math.sin(clock / 47 + index * 2.1) * 0.7;
+    let dx = -9 * this.travel.rushAt(index * 62) + 2.2 * Math.sin(clock / 1730) * (1 - rush);
+    for (const j of this.jolts) {
+      const n = Math.abs(index - j.from);
+      if (index < j.from) dx -= j.size * 0.5 * shove((clock - j.at) / 1000 - n * 0.055) * 0.8 ** n;
+      else dx += j.size * shove((clock - j.at) / 1000 - n * 0.055);
+    }
+    let dy = (front + back) * 0.85 * hard * heavy + heave * 0.6 * heavy;
+    let turn = ((back - front) * 1.5 * hard * heavy) / Math.max(60, 0.72 * (len / scale)) + 0.14 * DEG * Math.sin(clock / 890 + index * 2.4);
+    const k = this.kicks.get(who);
+    if (k !== undefined) {
+      const u = (clock - k.at) / 1000;
+      dy -= k.size * Math.max(0, Math.sin(Math.min(1, u / 0.26) * Math.PI));
+      turn += 1.6 * DEG * shove(u);
+      dx += k.size * 0.5 * shove(u);
+    }
+    return { dx: dx * scale, dy: dy * scale, turn, breathes: false, value: 1 };
+  }
+
+  /** A foe keeping up, by its gait; null for one the shell moves as it is. */
+  foe(who: FigureId, art: string, height: number, salt: number): Carry | null {
+    const gait = gaitOf(art);
+    if (gait === null) return null;
+    const { clock, stride, way, rush } = this.travel;
+    // It gains a little and falls back a little, never the same as its neighbour.
+    const drift = Math.sin(clock / 1900 + salt * 5) * 7 + Math.sin(clock / 830 + salt * 9) * 3 + rush * 14;
+    const beat = (ms: number): number => stride / ms + salt;
+    const still = { breathes: false, value: 1 } as const;
+    switch (gait) {
+      case "paws": {
+        // Two drawings make the gallop: gathered under itself (its rest) and stretched out (its leap at a car), a bound to
+        // each, so its legs are seen to go.
+        const u = frac(beat(430));
+        const stretched = u >= 0.5;
+        const b = Math.sin(((u * 2) % 1) * Math.PI);
+        return { dx: drift + (stretched ? -0.05 : 0.05) * b * height, dy: -b * (stretched ? 0.1 : 0.05) * height, turn: Math.cos(u * Math.PI * 2) * 3.4 * DEG, ...(stretched ? { pose: "attack", lays: (foeOf(art)?.stretch ?? 0) * height } : {}), ...still };
+      }
+      case "hooves": {
+        // Its legs run to the same beat (horse.ts).
+        const p = beat(BOUND) * Math.PI * 2;
+        return { dx: drift, dy: -(0.034 - 0.034 * Math.cos(p)) * height, turn: Math.sin(p) * 2.6 * DEG, ...still };
+      }
+      case "air": {
+        const p = beat(1400) * Math.PI * 2;
+        return { dx: drift, dy: -(0.5 + 0.5 * Math.sin(p)) * 0.035 * height, turn: Math.cos(p) * 1.4 * DEG, ...still };
+      }
+      case "legs": {
+        const p = beat(330) * Math.PI;
+        return { dx: drift, dy: -Math.abs(Math.sin(p)) * 0.05 * height, turn: Math.cos(p) * 1.8 * DEG, ...still };
+      }
+      case "wheels":
+      case "trolley": {
+        const d = dip(frac(way / JOINT + salt));
+        return { dx: drift * 0.5, dy: d * 1.2 + Math.sin(clock / 700 + salt * 7) * 0.5 - (gait === "trolley" ? TROLLEY_DECK : 0), turn: d * 0.35 * DEG + 0.2 * DEG * Math.sin(clock / 940 + salt * 4), breathes: gait === "trolley", value: 1 };
+      }
+    }
+  }
+}

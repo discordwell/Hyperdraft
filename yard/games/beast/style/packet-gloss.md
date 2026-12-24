@@ -40,9 +40,9 @@ office chair, the rat swarm and the Hall Monitor are written for the 3D redo. No
   The bar over it is the video's own: the host's face, the run's counts, the act as the video's chapter, and the
   dress. Under it the Route bar: three steel parts, one an act, filled in his chalk. What anyone says is the video's
   captions. The site has no name and copies no real site's mark, layout or colour (LN24).
-- **End turn is a play button (LN17).** A play triangle in his pink chalk on a disc of the Site's riveted steel, and
-  its label says End turn. When the cage is short, a second control stands beside it, *Hold the door*, with its price
-  (section 3). The game spends no energy, so the tin of chalk is gone.
+- **End turn wears the next-video symbol (LN6002).** A triangle and a bar in his pink chalk on a disc of the Site's
+  riveted steel. Its label says End turn. When the cage is short, a second control stands beside it, *Hold the door*,
+  with its price (section 3). The game spends no energy, so the tin of chalk is gone.
 - **Like and subscribe (LN17, LN25).** The dress counts who is watching (the staff in the shelters), the likes (Ruth)
   and the subscribed, which is what is in his cells. The cover says *Like & shut the door*. On the yard's speakers he
   says it himself.
@@ -88,7 +88,7 @@ above, flat, bright and cool. Shapes are chunky, silhouettes are big, faces are 
   marks and as the highlighter on the plan, and nowhere large.
 - **The Beast's colour** is hot magenta pink. Nobody and nothing else wears it. It is not in the core block: a
   prompt names it only where the picture shows one of his things. His things are his chalk, his tallies, the tag on
-  every cage he fills, his route on the plan and on the Route bar, the play triangle, and what he puts on the cage:
+  every cage he fills, his route on the plan and on the Route bar, the marks on both discs, and what he puts on the cage:
   the Fright he fills a thing's nerve with, his tick on a thing that runs in, and the Stick of Chalk's Fright waiting
   for his next card.
 - **The old things' colours.** An old thing is pale, and carries one strong cold colour that is its own: the Counting
@@ -103,8 +103,8 @@ above, flat, bright and cool. Shapes are chunky, silhouettes are big, faces are 
 
 ## 2. The frame: his video, watched (LN18, LN17, LN24, LN25)
 
-Built first as the owner gave it. The dated comments are in `art-runs/yard-beast/style/gloss/compose/frame.py`, on the
-file's head and on `play_disc`. Everything here is drawn in code.
+Built first as the owner gave it. The original dated comments are in `art-runs/yard-beast/style/gloss/compose/frame.py`.
+The cover joke and the next-video mark are dated in `client/dress.tsx`. Everything here is drawn in code.
 
 | Part | What it is | Why |
 |---|---|---|
@@ -119,25 +119,25 @@ file's head and on `play_disc`. Everything here is drawn in code.
 | Captions | Who speaks in small capitals, then the line, cream on the ink's green, under the bar | A video's own, and it puts the exchange on the fight (LN19) without touching an intent, a number or a card. Under the tubes on a narrow screen |
 | His camera | The Site's cream bullet camera on the stub of its bracket, set down in the room and pointed at him: on the cage he has filled, on a filing cabinet, on one of his cages by the fence. The slice sets it on the floor at his left in every fight, drawn in code (`look.camera`) | Story 5.4 and 12: he carries it all night, "in his fist or set down", and it is set down while he fights. LN26: a fight reads as his video at a glance |
 | The video inside the video | In the Offices every monitor and the shelter door's small screen show him waving | Story 5.2 and 5.4: tonight his camera is the only picture the Site has |
-| The cover | The title as his video's cover: his wall of tallies whole, the camera on its bracket, the Beast waving, *EVERYBODY BACK IN*, *Like & shut the door* in his chalk, and the play disc that says *New run* | Story 9, the title's mark |
+| The cover | The title as his video's cover: his wall of tallies whole, the camera on its bracket, the Beast waving, *EVERYBODY BACK IN*, *Like & shut the door* in his chalk, and a play disc for *New run* or, with a save, *Continue* | Story 9, the title's mark |
 
 **Nobody's site (LN24, B5.26).** No name. No red anywhere on a fight's frame, and a test holds it. No rounded box with
-a triangle: the play control is a round steel disc and the triangle is chalk. No scrubber and no knob. No row of
+a triangle: both controls are round steel discs with marks in chalk. No scrubber and no knob. No row of
 views, like and subscribe under the picture: the dress is in the bar. No subscribe button: nothing in the dress looks
 pressable or fires.
 
 **The joke never costs the fight (LN24).** The frame sits round the picture. Every control says what it does. The
-fight's words at rest are counted at T7 against the fight's own target; the dress's words are five, and the Route bar
-holds one.
+fight's words at rest are counted at T7 against the fight's own target; the bar's counts share one word, *subscribed*,
+and the Route bar holds one.
 
 ## 3. The controls a player touches most (LN17, L61)
 
-- **End turn** is a play triangle in his pink chalk, with the chalk's grain, on a disc of the Site's slate-blue steel
-  riveted round its rim. Its label, on a chip under it, says *End turn*. It is this game's own character twice over:
-  his chalk on the Site's steel. Its tooltip is what the press will do, in the pack's own words: *End turn: shut the
-  door on two*, or, when the cage is short, *End turn: the cage bursts (2 get out)*.
-- **The joke by the button (LN27).** Beside the disc and outside it, *Like & subscribe* in his chalk, tilted, with a
-  chalk arrow curving down toward it. It is dress: it takes no pointer and fires nothing, and the disc keeps its words.
+- **End turn** is the next-video symbol, a triangle followed by a bar in his grainy pink chalk, on a disc of the
+  Site's slate-blue steel riveted round its rim. Its label, on a chip under it, says *End turn*. It is this game's own
+  character twice over, his chalk on the Site's steel. Its tooltip says what the press will do in the pack's own
+  words, *End turn: shut the door on two*, or, when the cage is short, *End turn: the cage bursts (2 get out)*.
+- **The joke on the cover (LN6001).** *Like & subscribe* appears once in his chalk with an arrow pointing at
+  *New run*, even when *Continue* takes the play disc. The joke sits outside the control and takes no pointer.
 - **Hold the door** stands beside the disc only while the cage is short and holding would not end the run
   (synthesis 2.6). It is a smaller disc of the same riveted steel, with a slate cell door on it and his plum palm
   pressed flat to the door. Its chip says *Hold the door*, and under it are the health glyph and the health it takes,
@@ -375,7 +375,7 @@ no new painted pose, and the fallen are dress, not enemies of the content (secti
 
 | Screen | What it shows |
 |---|---|
-| `1-the-Deep-Cells-fight` | **The asked step** for LN17 and LN18. His video in its window, the bar, the dress, the play disc. The Beast waving to camera; the Counting Man peeking over its arm; a hall moth in its cage, his camera set down on it; *No. You're meant to hide.* |
+| `1-the-Deep-Cells-fight` | **The asked step** for LN17 and LN18. His video in its window, the bar, the dress, the end-turn disc. The Beast waving to camera; the Counting Man peeking over its arm; a hall moth in its cage, his camera set down on it; *No. You're meant to hide.* |
 | `2-the-Offices-fight` | The Beast slamming a cage door; the last guard with his net; the Thing from the Bottom hiding behind him; every monitor on him; *Don't let him near me.* |
 | `3-the-Yard-fight` | The Beast hit; a fence walker; a kennel dog; the Porter at the gate; his line on the speakers: *Please go back to your cells, and don't forget to subscribe.* |
 | `4-the-run` | **The asked step** for LN23. Act 1's plan on the guard post's wall, the key, the boss's page, the Beast filming himself |
@@ -542,7 +542,7 @@ hover (L74). Two rules hold every part:
 | **An open dare** | By his plate | A paper slip, pinned: the bet's glyph and number, the forfeit's, the pay's; a forfeit due or owed shows the forfeit glyph and its number | Numbers; the dare's sentence |
 | **A card's Loud** | The card's cost slot | A speaker and its number in the Site's slate; a quiet card shows the quiet mark there | The number; what Loud does |
 | **Used up** | The used-up pile, by the discard | A card used up (a prize, a dare card, A Hundred Days) flies there for the fight, under the glyph of a card crossed through | The count; *Used up* |
-| **The ends of the turn** | Where the hand ends, as the shell's end-turn control stands | Section 3: the play disc, and Hold the door beside it while the cage is short. Under each, the hits after it (the blow glyph and all of it, then, where his Block stops some, the health glyph and what reaches his health; never *8/14*, a nerve bar's form) and who it shuts in (the cage glyph and a number) or lets out (the burst glyph and a number) | *End turn*, *Hold the door*; each end's own name (*End turn: hold the door (take 4)*, *End turn: the cage bursts (2 get out)*) |
+| **The ends of the turn** | Where the hand ends, as the shell's end-turn control stands | Section 3: the next-video disc, and Hold the door beside it while the cage is short. Under each, the hits after it (the blow glyph and all of it, then, where his Block stops some, the health glyph and what reaches his health; never *8/14*, a nerve bar's form) and who it shuts in (the cage glyph and a number) or lets out (the burst glyph and a number) | *End turn*, *Hold the door*; each end's own name (*End turn: hold the door (take 4)*, *End turn: the cage bursts (2 get out)*) |
 | **Read Me the Rules' pick** | Over the hand, as the shell draws a choice | The hand stays in view, and one line says the card he puts back comes first next turn. It never covers the hand and never looks like the end of the turn (L100) | The line |
 
 **What is not drawn.** The pot, the days on the door, the door's switch, the held door and the rattle went with the pen.
@@ -616,7 +616,7 @@ What the look draws near, and how it is held off. The research's list is `docs/y
 | The real man's face, clothes and channel look | `format-2`, `format-17` | The Beast has no human face, skin, hair or beard, and no mark on his clothes; his number is scrubbed out. The cover is his own portrait in his cell |
 | His recurring cast | `format-18` | Nobody films him but himself; no crew is drawn |
 | The platform's name | `format-19` | The video site has no name anywhere on a screen |
-| The platform's logo | `format-20` | The play triangle is pink chalk on a round slate-blue steel disc with rivets; never a red rounded box with a white triangle |
+| The platform's logo | `format-20` | The play and next-video marks are pink chalk on round slate-blue steel discs with rivets; never a red rounded box with a white triangle |
 | The platform's award plaques | `format-21` | The trophies are a cup, a ring of keys and a cap; no plaque of a platform's shape |
 | The platform's player and channel page | `format-22` | No red bar and no scrubber: the Route bar is three steel parts filled in pink chalk, in the bar over the picture. No subscribe button, no dislike thumb, no row of views, like and subscribe under the picture, no title line under it. The thumbs-up, the bell and the count are dress in the bar, which LN24 names as anyone's |
 | Content Warning's camera viewfinder | `look-4` | A video watched, never a camera's view: no recording dot, battery, corner marks or readouts on any screen |
@@ -699,14 +699,14 @@ The mechanic is designed again after this round (LN187). The look asks one thing
 - **Energy has a drawing ready.** If a fight spends energy, it is the tin the style's second round drew: fat sticks
   of his chalk standing in a slate tin, a spent one a grey stub. If it spends none, the tin goes; the slice the owner
   played had none.
-- **End turn is the play disc,** and its label says so (section 3).
+- **End turn is the next-video disc,** and its label says so (section 3).
 - **His chalk tallies are the story's days.** A tally on a door or a cage is a picture of days held (story section
   12). A count drawn as his tally means days held, or it takes another drawing.
 - **A mark of what he has done is his pink; a warning is the Site's hazard yellow, nowhere large** (section 1).
   Nothing on a fight's frame is red (section 2).
 - **A count is drawn on the thing it acts on.** A thing's count sits on its plate, as its health does, and his on
   his. The research found that the reference games draw each count where it pays, and that the slice drew three of
-  its counts by the play disc, away from what they acted on (`docs/yard/beast/research/counts.md`, section 1).
+  its counts by the end-turn disc, away from what they acted on (`docs/yard/beast/research/counts.md`, section 1).
 - **The frame already keeps numbers, and the dress's three are not a fight's.** At rest the bar holds his health, the
   prize money, the hard rooms left behind, the deck, and the dress's watching, likes and subscribed. The dress's
   three sit beside an eye, a thumb and a bell, on no plate and no chip, and do nothing in a fight (section 2). The
@@ -727,7 +727,7 @@ Each with how to overrule it. The report of the style stage's second round gives
 1. **The look is the first round's, and its id stays `gloss`.** The owner faulted the frame, the map and the fear,
    not the look. To overrule: name another style in `yard/games/beast/game.json` and write its packet.
 2. **A player window round the picture, on a light page.** To overrule: `player_window` in `compose/frame.py`.
-3. **The play control is a steel disc with his chalk triangle, labelled End turn.** To overrule: `play_disc`.
+3. **The next-video control is a steel disc with his chalk triangle and bar, labelled End turn.** See `DiscFace` in `client/dress.tsx`.
 4. **The dress is three true counts in the bar, and nothing under the picture.** To overrule: `videobar`.
 5. **His camera is set down while he fights, and in his fist elsewhere.** The step beyond has it in his fist always.
    To overrule: stand `camidle`, `camattack` and `camhit` in place of `idle`, `attack` and `hit`.
@@ -772,7 +772,7 @@ Decided at T7's tenth round (2026-12-15), on the cage:
     stood, and no figure crossed the stage. Synthesis 2.4 has one cage, and T3-cage-screen (6) asks for the run in to
     be drawn. To overrule: lay each thing in the cage where it stood, with the cage drawn over each (the architect's
     decision 6).
-20. **Hold the door is a smaller steel disc of its own beside the play disc,** with his palm on a cell door, shown only
+20. **Hold the door is a smaller steel disc of its own beside the next-video disc,** with his palm on a cell door, shown only
     while the pack offers it. v0.5's switch of two settings went with the pen, and synthesis 2.6 gives each end its
     price. To overrule: the second control in the client's `cage.tsx` (`Ends`) and section 3.
 21. **The 3D stage keeps Codex's palette until the redo,** and this packet's rules hold the page and the 2D stage

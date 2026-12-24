@@ -8,8 +8,10 @@ import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import type { ActionKey } from "../src/engine.ts";
 import type { MapFacts } from "../src/page.ts";
+import type { GameTerms } from "../../wiki/src/registry.ts";
 import { PLOT_LINE, RunMap, keyKinds, mapGeometry, mapLayout, stopLine, stopSays } from "../src/ui/RunMap.tsx";
 import { newRun } from "./fixture/engine.ts";
+import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
 const MAP: MapFacts = {
@@ -53,6 +55,65 @@ describe("the map of branching paths", () => {
     expect(tagsWith(html, { "data-stop": "c" })[0]).not.toContain("data-action-key");
     // The key to the kinds, each glyph with its word.
     for (const word of Object.values(MAP.kinds)) expect(html).toContain(`<span>${word}</span>`);
+  });
+
+  // Regression (last-train, 2026-12-22): "Find" and "Pick-up" in the key said nothing to a player who pointed at them.
+  it("says what a kind of stop in the key is, in the words of the game's term for it, and opens that term's page", () => {
+    const term = (id: string, name: string, short: string) => ({ id, name, kind: "term" as const, short, page: [], rules: [], makes: [], reads: [] });
+    const terms: GameTerms = { game: "tiny", terms: [term("shop", "Shop", "Sells cards."), term("hard-fight", "hard fight", "A tougher fight.")] };
+    const own = testStore({ game: { ...tiny, words: { ...tiny.words, terms }, wiki: { thingPage: (title) => (title === "Elite fight" ? "t:hard-fight" : title === "Boss" ? "e:boss" : null) } } }).store;
+    const html = render(own, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600 }));
+    const key = html.slice(html.indexOf('data-region="map-key"'));
+    for (const [word, page, line] of [["Shop", "t:shop", "Sells cards."], ["Elite fight", "t:hard-fight", "A tougher fight."]] as const) expect(tagsWith(key, { "data-tip": word, "data-tip-line": line, "data-thing": page }), word).toHaveLength(1);
+    // A kind with no term's words is its word alone, and so is every kind of a game without terms.
+    for (const word of ["Fight", "Boss"]) expect(tagsWith(key, { "data-tip": word }), word).toHaveLength(0);
+    const { store } = opened();
+    const bare = render(store, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600 }));
+    expect(bare.slice(bare.indexOf('data-region="map-key"'))).not.toContain("data-tip");
+  });
+
+  // A phone held sideways holds four stops of a tap's size down its height and never twelve (last-train, 2026-12-21).
+  it("draws an act across: its first row at the left, its boss at the right, each stop a tap's size clear of the others", () => {
+    const rows = 12;
+    const width = (r: number): number => (r === 0 || r >= rows - 2 ? 1 : 2 + (r % 3));
+    const stops = Array.from({ length: rows }, (_, r) => Array.from({ length: width(r) }, (_, c) => ({ id: `${r}.${c}`, kind: r === rows - 1 ? "boss" : "fight", row: r, col: c }))).flat();
+    const map: MapFacts = { stops, paths: stops.flatMap((a) => stops.filter((b) => b.row === a.row + 1).map((b) => [a.id, b.id] as const)), kinds: MAP.kinds, at: "0.0" };
+    const box = { w: 536, h: 200 };
+    const geo = mapGeometry(map, box, { legend: false, direction: "across" });
+    expect(geo.stop).toBeGreaterThanOrEqual(44);
+    for (const a of stops) {
+      const p = geo.at(a.id);
+      expect(p.x - geo.stop / 2 >= 0 && p.x + geo.stop / 2 <= box.w && p.y - geo.stop / 2 >= 0 && p.y + geo.stop / 2 <= box.h, a.id).toBe(true);
+      for (const b of stops) {
+        const q = geo.at(b.id);
+        if (a.row < b.row) expect(p.x, `${a.id} ${b.id}`).toBeLessThan(q.x);
+        if (a.id < b.id) expect(Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)), `${a.id} ${b.id}`).toBeGreaterThanOrEqual(geo.stop - 1);
+      }
+    }
+    const { store, keys } = opened();
+    const html = render(store, createElement(RunMap, { map, open: { "1.0": keys[0]! }, ...box, legend: false, direction: "across", here: "You", under: { "2.1": createElement("i", { "data-own": "" }) } }));
+    expect(tagsWith(html, { "data-stop": "1.0", "data-action-key": keys[0]! })).toHaveLength(1);
+    expect(html).toContain(">You</span>");
+    expect(html).toContain('data-under-of="2.1"');
+  });
+
+  // Regression (last-train, 2026-12-21): on an act of twelve rows a fight's mark hung under its stop stood over the stop
+  // of the row below, and read as that one's.
+  it("hangs a game's own mark clear of the stop under it: under its stop where there is room, else on its corner", () => {
+    const line = (rows: number): MapFacts => ({ stops: Array.from({ length: rows }, (_, r) => ({ id: `${r}`, kind: "fight", row: r })), paths: Array.from({ length: rows - 1 }, (_, r) => [`${r}`, `${r + 1}`] as const), kinds: MAP.kinds, at: null });
+    const { store } = opened();
+    for (const rows of [4, 12]) {
+      const map = line(rows);
+      const box = { w: 800, h: 700 };
+      const geo = mapGeometry(map, box);
+      const html = render(store, createElement(RunMap, { map, open: {}, ...box, under: { "1": createElement("i", {}) } }));
+      const [mark] = tagsWith(html, { "data-under-of": "1" });
+      const top = Number(/top:([\d.]+)px/.exec(mark!)![1]);
+      const [own, below] = [geo.at("1").y, geo.at("0").y];
+      expect(top, `${rows} rows`).toBeGreaterThan(own);
+      if (rows === 4) expect(top + 22, `${rows} rows`).toBeLessThanOrEqual(below - geo.stop / 2);
+      else expect(top, `${rows} rows`).toBeLessThan(own + geo.stop / 2);
+    }
   });
 
   it("marks the stop the player stands on, and fades the ones it walked past", () => {

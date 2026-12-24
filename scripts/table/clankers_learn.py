@@ -3,11 +3,17 @@
 
     python scripts/table/clankers_learn.py cards    on.<card>: what a card that stands there is worth beside its power and body
     python scripts/table/clankers_learn.py hand     keep.<card>: how much more often a match is won, in points of 100, with it
-                                                    kept in the opening hand than with another card drawn for it
+                                                    kept in the opening hand than with another card drawn for it, and
+                                                    keep.<card> against <deck>: how much more than that against this deck
 
 ``cards`` changes all the numbers of a deck at once, up or down at random, and plays that deck against all four; what the
 changes have in common that won says which way each number goes. ``hand`` keeps a random part of every opening hand. Compile
 the cores first (``scripts/compile_cores.py``): it is twice as fast. Each takes ten to twenty minutes on eight processors.
+
+Two numbers are not learned here, but were counted once in such matches (2026-12-24). ``stranded``: at every end of a turn on
+which a side had no robot, how much more often it lost than the judge said, for each turn to come on which its hand builds none.
+``on.Workshop Sprinkler against mirth``: on the first turn it could be laid, laid at once or never in this match. Mirth was beaten
+in 50 of 100 with it and in 29 without (400 matches each; in 79 and 10 when it never ran dry). Against Forge and Ethos it made no difference.
 """
 from __future__ import annotations
 
@@ -19,6 +25,7 @@ import sys
 from multiprocessing import Pool
 from multiprocessing.pool import Pool as PoolType
 from pathlib import Path
+from typing import Iterable, Sequence
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -30,6 +37,7 @@ from src.engine import clankers_core as C  # noqa: E402
 DECKS = list(C.decks())
 STEP = 3.0  # how far a card's number is pushed to see what it does
 Numbers = dict[str, float]
+Opened = tuple[tuple[str, str], list[list[tuple[str, bool]]], float]  # the decks, what was dealt and kept, who won
 
 
 def play_out(s: C.State, judges: tuple[Judge, Judge], seed: int) -> float:
@@ -75,7 +83,7 @@ def cards(numbers: Numbers, pool: PoolType, decks: list[str], tries: int, matche
             numbers.update(new)
 
 
-def opened(job: tuple[int, Numbers]) -> tuple[tuple[str, str], list[list[tuple[str, bool]]], float]:
+def opened(job: tuple[int, Numbers]) -> Opened:
     """A match in which each side keeps a random part of its hand: the decks, what was dealt and kept, who won."""
     seed, numbers = job
     rng, judge = random.Random(seed), Judge(numbers)
@@ -92,12 +100,12 @@ def opened(job: tuple[int, Numbers]) -> tuple[tuple[str, str], list[list[tuple[s
     return decks, dealt, play_out(s, (judge, judge), seed)
 
 
-def fitted(rows: list[tuple[dict[str, float], float]], hold: float = 4.0) -> Numbers:
-    """The straight line through the rows, held towards nothing."""
+def fitted(rows: Sequence[tuple[dict[str, float], float]], hold: float = 4.0, against: float = 120.0) -> Numbers:
+    """The straight line through the rows, held towards nothing; what a card is worth against one deck is held harder."""
     names = sorted({n for row, _ in rows for n in row})
     at = {n: k for k, n in enumerate(names)}
     size = len(names)
-    a = [[hold if i == j else 0.0 for j in range(size)] + [0.0] for i in range(size)]
+    a = [[(against if " against " in n else hold) if i == j else 0.0 for j in range(size)] + [0.0] for i, n in enumerate(names)]
     for row, y in rows:
         for n, v in row.items():
             line = a[at[n]]
@@ -111,21 +119,26 @@ def fitted(rows: list[tuple[dict[str, float], float]], hold: float = 4.0) -> Num
     return {n: a[k][size] / a[k][k] for n, k in at.items()}
 
 
-def hand(numbers: Numbers, pool: PoolType, matches: int) -> None:
+def hand_numbers(matches: Iterable[Opened]) -> dict[str, Numbers]:
+    """For each deck what keeping each card was worth in these matches, over all and against each deck."""
     rows: dict[str, list[tuple[dict[str, float], float]]] = {d: [] for d in DECKS}
-    for decks, dealt, won in pool.imap_unordered(opened, [(3_000_000 + k, numbers) for k in range(matches)], chunksize=16):
+    for decks, dealt, won in matches:
         for i in (0, 1):
-            row = {f"against {decks[1 - i]}": 1.0, "second": float(i)}
+            foe = decks[1 - i]
+            row = {f"facing {foe}": 1.0, "second": float(i)}
             kept = [name for name, yes in dealt[i] if yes]
             for name, yes in dealt[i]:
-                row[f"dealt.{name}"] = row.get(f"dealt.{name}", 0.0) + 1
-                if yes:
-                    row[f"keep.{name}"] = row.get(f"keep.{name}", 0.0) + 1
+                for n in (f"dealt.{name}", *((f"keep.{name}", f"keep.{name} against {foe}") if yes else ())):
+                    row[n] = row.get(n, 0.0) + 1
             row["no robot"] = float(not any(C.card(n).kind == C.CHASSIS and C.card(n).cost <= 3 for n in kept))
             row["two alike"] = float(len(kept) - len(set(kept)))
             rows[decks[i]].append((row, (won if i == 0 else 1 - won) - 0.5))
-    for deck in DECKS:
-        found = {n: round(100 * v, 1) for n, v in fitted(rows[deck]).items() if n.startswith("keep.")}
+    return {deck: {n: round(100 * v, 1) for n, v in fitted(rows[deck]).items() if n.startswith("keep.")} for deck in DECKS}
+
+
+def hand(numbers: Numbers, pool: PoolType, matches: int) -> None:
+    played = pool.imap_unordered(opened, [(3_000_000 + k, numbers) for k in range(matches)], chunksize=16)
+    for deck, found in hand_numbers(played).items():
         numbers.update(found)
         print(deck, ", ".join(f"{n[5:]} {v:+.0f}" for n, v in sorted(found.items(), key=lambda x: -x[1])), flush=True)
 

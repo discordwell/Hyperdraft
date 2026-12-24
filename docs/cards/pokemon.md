@@ -6,7 +6,7 @@ The real card game with real, printed cards: what the picture prints is what the
 |---|---|
 | Rules | `src/engine/pokemon_core.py`: plain data, `moves(g)`, `make(g, move)`, `copied()` |
 | Cards | `src/cards/pokemon/printed/`: `cards.json` is what they print (made by `scripts/fetch_pokemon_cards.py`), `effects.py` what they do, `decks.py` the six lists and which printing each card is |
-| Port and bots | `src/ai/pokemon/{port,facts,policy,value,think,bot,registry}.py`: `facts.py` is what the bot sees in a position. What it has learnt from its own matches: `policy.bin` and, for Regular, `policy_regular.bin` (what a move is worth at a glance), `value.bin` (what a position is worth), made by `scripts/pokemon_teach.py`. After a change of cards or lists both want a few rounds more |
+| Port and bots | `src/ai/pokemon/{port,facts,policy,value,think,bot,registry}.py`: `facts.py` is what the bot sees in a position. What it has learnt from its own matches: `policy.bin` (what a move is worth at a glance: Regular plays by that alone, and spends no card for nothing; Hard plays its best moves on), `value.bin` (what a position is worth), made by `scripts/pokemon_teach.py`. After a change of cards or lists both want a few rounds more |
 | Measuring | `scripts/pokemon_lab.py`: deck against deck, bot against bot, one match move by move |
 | Seat at the table | `src/table/games/pokemon.py` |
 | Board | `frontend/src/table/games/pokemon/`: `index.tsx` the court, `Mon.tsx` a Pokémon with its attacks, `Hand.tsx`, `Asked.tsx` questions and the spread of a searched deck, `Fx.tsx` blows, `beat.ts` how each beat is shown, `scenes.tsx` the place each Stadium makes |

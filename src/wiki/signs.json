@@ -1,0 +1,120 @@
+{
+  "cats": {
+    "under": {"Behind a hedge it is their house": "With a hedge: their house", "With an arrow somebody goes there": "With an arrow: somebody goes there"},
+    "signs": {
+      "{plate:+2}": ["Blue: points"], "{brass:+2}": ["Brass: how much better a cat is in a trick"], "{gift:+2}": ["With a bow: for the next cat"], "{room:4}": ["How many can eat at the bowl"],
+      "{plate:2 each}": ["So much for each cat"], "{peek:quilt}": ["They see your hand"], "{low}": ["The smaller number wins, because a Scrappy cat leads"], "{deeds:+2}": ["The points out of what cats do"],
+      "{ticket:+2}": ["What it brings; green is good for you"], "{ticket:-5}": ["Red is bad for you"], "{torn} While you hold a cat over a place": ["If they win the trick"], "{head:? theirs}": ["They choose something then"]
+    },
+    "words": {"lead": "{arrow}", "couch": "{sofa}", "sunbeam": "{sun}", "bowl": "{dish}", "better": "{brass:+2}", "runs-off": "{off}"}
+  },
+  "clankers": {
+    "under": {"Between them its mounts": "The mounts of a robot", "Over a workshop a sign says when": "Over a workshop: when the number in the ring comes true", "What waits for their next turn is grey": "Over a workshop: when the number in the ring comes true"},
+    "signs": {
+      "[blade 3]": ["Its power"], "[tired 3]": ["Its power while it is exhausted"], "[slot free]": ["A free one"], "[slot weapon]": ["One with a weapon or a gadget"], "[slot armour]": ["One with armour"], "[slot lost]": ["One that is about to lose its part"],
+      "[ring 8 5]": ["The number in the ring is what will be left"], "[back]": ["In their next turn, if all of them attack and your ready robots block"], "[crate 20]": ["Cards in a deck"], "[rotor]": ["It is a drone’s number"],
+      "[dash]": ["It can attack in the turn it is built"], "[shoots]": ["It attacks from home, and nothing hits back"], "[needle]": ["It hits the chassis, past every part"], "[rooted]": ["It never attacks"], "[lock]": ["It can neither attack nor block"],
+      "[hit -2]": ["Each hit on it is so much smaller"], "[hit 0]": ["One hit does nothing"], "[sheds]": ["One of its own parts comes off"], "[moves]": ["Parts go to another robot"], "[heap 0]": ["Parts out of the yard cost nothing"],
+      "[mount 0]": ["It takes no mount"], "[price +1]": ["Something costs more"], "[again x2]": ["A program runs twice more"]
+    },
+    "words": {"power": "[blade 3]", "body": "[nut 8]", "exhausted": "[tired 3]", "mounts": "[slot free]", "compute": "[dial 3]", "drone": "[rotor]"},
+    "shows": {"chassis": "Smelter Frame"}
+  },
+  "depths": {
+    "signs": {
+      "{ready}": ["Gold edge: it can fire now"], "{sand}": ["It was launched this turn"], "{hollow}": ["It has fired"], "{to}": ["What is, and what will be"], "{dashed}": ["What may happen, if another boat steps in"],
+      "{later}": ["This one can, once you have found who fired"], "{reach}": ["Which depths the boat can go to"]
+    },
+    "words": {"torpedoes": "{brass}", "sonar": "{glass}", "dark": "{shut}", "the-light": "{sun}", "power": "{head}", "hull": "{plate}", "guard": "{shield}"},
+    "shows": {"flagship": "Flagship Fenris", "standing-order": "Wolfpack Doctrine"}
+  },
+  "draft": {
+    "under": {"After the arrow stands what an attack, or the card you hold, will leave of it": "A player, after the arrow: what will be left"},
+    "signs": {
+      "{open}": ["Its window is open: it has mana for you"], "{shut}": ["The blind is down: it is tapped"], "{die:20:foe}": ["Their life"], "{lamp}": ["The match waits for you"], "{plate:2/2:up}": ["Blue: more than printed"],
+      "{plate:1/1:down}": ["Red: less than printed"]
+    },
+    "words": {"tap": "{T}", "exile": "{gone}", "counter-target-spell": "{crossed}", "1-1-counter": "{ball:2}"},
+    "shows": {"token": "Beast"}
+  },
+  "finance": {
+    "signs": {
+      "{slip:6}": ["Many Debts"], "{locked}": ["A Debt that cannot be paid back this turn"], "{room}": ["Room for one more Debt"], "{star} On a banner": ["Nothing is left"], "{rain:1}": ["A Rate that a card has changed"],
+      "{theirs:2}": ["What they pay that day"], "{crate}": ["The cards of a library"], "{scraps}": ["The cards of a discard"]
+    },
+    "words": {"capital": "{gold:40}", "cash": "{coin:3}", "debt": "{slip}", "credit": "{room}", "rate": "{fair}", "attack": "{pin:3}", "health": "{patch:3}"}
+  },
+  "hearthstone": {
+    "signs": {
+      "{mana:2:down}{attack:3:up}": ["Gold: better than printed"], "{mana:3:up}{attack:1:down}": ["Red: worse than printed"], "{mana:3:next}": ["Unlit: mana of a turn still to come"], "{deals:-3}": ["What the other side can deal to him in its turn"],
+      "{adds:-2}": ["What one card out of its fire adds to that"], "{grille}": ["A Trap of yours"], "{moon}": ["Their turn"]
+    },
+    "words": {"ember": "{flame}", "armor": "{plate:3}", "melt": "{molten}", "burn": "{kindle}", "freeze": "{snow}"}
+  },
+  "kindling": {
+    "under": {"At a creature": "On a creature"},
+    "signs": {
+      "{seal ember}": [null, "Lights"], "{seal rain}": [null, "Lights"], "{seal leaf}": [null, "Lights"], "{seal sun}": [null, "Lights"], "{seal moon}": [null, "Lights"],
+      "{cup ember}": ["In a cup: a creature holds it", "Lights"], "{cup rain empty}": ["An empty cup: it is still missing", "Lights"], "{cup any empty}": [null, "Lights"], "{heart 3 ×}": ["It would fall"], "{paw ?}": ["Its attack counts something not known yet"],
+      "{hand}": [null, "On a creature"], "{zz}": [null, "On a creature"], "{web}": [null, "On a creature"], "{fire 1}": [null, "On a creature"], "{shield 5}": [null, "On a creature"], "{arrow 3}": [null, "On a creature"],
+      "{claw}": [null, "Haunts"], "{drift}": [null, "Haunts"], "{sap}": [null, "Haunts"], "{hide}": [null, "Haunts"], "{moss}": [null, "Haunts"], "{sting}": [null, "Haunts"], "{fang}": [null, "Haunts"], "{knack}": [null, "Haunts"],
+      "{spite}": [null, "Haunts"], "{grudge}": [null, "Haunts"], "{swoop}": [null, "Haunts"], "{glow}": [null, "Haunts"], "{candle out}": ["A candle that is out"], "{candle goes −1}": ["Nobody stands in front: an attack puts out a candle"]
+    },
+    "words": {
+      "light": "{seal ember}", "asleep": "{zz}", "held": "{web}", "burns": "{fire 1}", "haunt-claw": "{claw}", "haunt-drift": "{drift}", "haunt-sap": "{sap}", "haunt-hide": "{hide}", "haunt-moss": "{moss}", "haunt-sting": "{sting}",
+      "haunt-fang": "{fang}", "haunt-knack": "{knack}", "haunt-spite": "{spite}", "haunt-grudge": "{grudge}", "haunt-swoop": "{swoop}", "haunt-glow": "{glow}"
+    },
+    "shows": {"crystal": "Blossom Stone", "small": "Twiglet", "grown": "Twinbough", "vast": "Threesister", "charm": "Firecracker", "place": "Stairway Tree"}
+  },
+  "minecraft": {
+    "under": {"At the top of a card stands what it costs, at its side what it can do": "At the side of a card: what it can do"},
+    "signs": {
+      "{hurt}": ["Its health, once it has lost some"], "{gold}": ["Gold edge: it can act now"], "{red}": ["Red: what you can strike"], "{blue}": ["Blue: which of yours you can choose"], "{crack}": ["No Bed wakes them any more"],
+      "{drop}": ["Oil on that player"], "{pile}": ["Cards left in a deck"], "{grave}": ["Cards in a graveyard"], "{grey}": ["Grey: it is mined this turn"], "{sun}": ["So many turns until day"], "{fog}": ["So many turns until the fog lifts"]
+    },
+    "words": {
+      "tired": "{nap}", "frozen": "{ice}", "dark": "{eyes}", "graveyard": "{grave}", "worker": "{pick}", "quick": "{bolt}", "ranged": "{bow}", "reach": "{arrow}", "flies": "{feather}", "climbs": "{hook}", "digs": "{tunnel}",
+      "oil": "{drip}", "burns": "{flame}", "glows": "{lantern}"
+    },
+    "shows": {"folk": "Steve's Helper", "monster": "Zombie", "block": "Wall", "building": "Bed", "gear": "Iron Sword"}
+  },
+  "mtg": {
+    "under": {"Beside it stands what an attack, or the card you hold, will leave of it": "Beside a player’s life: what will be left"},
+    "signs": {
+      "{open}": ["Open: it has mana for you"], "{closed}": ["Closed: it is tapped"], "{plate:3/3:grown}": ["Green: more than printed"], "{plate:2/1:hurt}": ["Red: less, or damage it has taken"], "{after:3/1}": ["Above it: what it will be"],
+      "{falls}": ["It will die"], "{doesCounter}": ["It is countered and does not happen"], "{doesAim}": ["It does something else"], "{dawn}": ["The turn begins"], "{dusk}": ["The turn ends"], "{mine}": ["Red flag: the match stops there in your turn"],
+      "{theirs}": ["Blue flag: it stops there in theirs"], "{staff}": ["Opens the steps of a turn"]
+    },
+    "words": {"tap": "{T}", "exile": "{gone}", "counter-target-spell": "{doesCounter}", "1-1-counter": "{coin:2}", "warp": "{cheaper:1}", "max-speed": "{speed:2}", "level": "{seal:2}"}
+  },
+  "pokemon": {
+    "under": {"On a Pokémon, round": "On a Pokémon: Special Conditions", "Square, until a turn is over": "On a Pokémon, until a turn is over", "Under it": "Under a Pokémon"},
+    "signs": {
+      "{any}": ["Energy of any kind"], "{lacks}": ["Energy that is still missing"], "{counters:70}": ["The damage counters it puts"], "{behind:60}": ["The damage counters it puts on the Bench"], "{out}": ["It is Knocked Out"],
+      "{not:30}": ["Dark: it cannot attack like this now", "An attack"], "{power}": ["Red: an Ability", "An attack"], "{dearer}": ["Its attack or its retreat costs one Energy more"], "{swap}": ["To retreat"], "{person::can}": ["With a rim: you can do it now"],
+      "{person::used}": ["Grey: not again this turn"]
+    },
+    "words": {
+      "knocked-out": "{out}", "prize-card": "{prizes:6}", "energy": "{fire}", "special-condition": "{sleep}", "asleep": "{sleep}", "paralyzed": "{shock}", "confused": "{dizzy}", "poisoned": "{venom}", "burned": "{burn}",
+      "damage-counter": "{counters:70}", "retreat-cost": "{swap}", "ability": "{power}", "supporter": "{person}", "stadium": "{flag}"
+    },
+    "shows": {"tool": "Defiance Band", "basic-pokemon": "Charmander", "ex": "Charizard ex"}
+  },
+  "scp": {
+    "signs": {
+      "{match}": ["One action of the thieves"], "{dashed}": ["It was laid this turn: it cannot be locked up yet"], "{price:2}": ["What closing it costs"], "{ladder:+2}": ["Money for this break-in only"], "{skull}": ["More than they have: the guards win"],
+      "{ladder}": ["When the thieves break in", "On a card: when it works"], "{crowbar} On the table": ["When a door is broken", "On a card: when it works"], "{opened} On the table": ["When a monster is stolen", "On a card: when it works"],
+      "{mask} On the table": ["When a lie is opened", "On a card: when it works"], "{hands}": [null, "On a card: what it does"], "{swap}": [null, "On a card: what it does"], "{crack}": [null, "On a card: what it does"],
+      "{site}": [null, "On a card: what it does"], "{crossed}": ["Crossed out: it does not happen", "On a card: what it does"]
+    },
+    "words": {"heat": "{flame:2}", "lie": "{mask}", "burn": "{ash:2}", "lock-up": "{padlock}", "wall": "{brick:4}", "shot": "{target:3}", "alarm": "{siren:2}", "close": "{shut}", "wrecked": "{crack}"}
+  },
+  "yugioh": {
+    "signs": {
+      "{red:blade 1500 down}": ["ATK is lower than printed"], "{plain:charge} On a monster": ["A counter it can give up"], "{plain:charge} On a card that stays": ["So many counters"], "{solid:skull}": ["All that is left of it is lost"],
+      "{open:-1500}": ["This is lost if nothing answers"], "{plain:give}": ["It costs a Tribute for each of these"], "{plain:spell}": ["Let go here: a spell is played now"], "{red:no} In your hand": ["The card being played is undone"]
+    },
+    "words": {"guess": "{solid:asks}", "normal-summon": "{plain:summon}", "tribute": "{plain:give}", "banish": "{plain:banished}", "continuous": "{plain:stays}", "counter": "{plain:charge}"},
+    "shows": {"flip": "Man-Eater Bug"}
+  }
+}

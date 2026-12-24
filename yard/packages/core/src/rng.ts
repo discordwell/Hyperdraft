@@ -77,7 +77,7 @@ export function itemRoll(seed: Seed, key: RngKey, n: number, item: string): numb
 }
 
 /** Lower item roll first, the lower id on a tie, so the order is total. */
-function byItemRoll<T>(seed: Seed, key: RngKey, n: number, id: (t: T) => string): (a: T, b: T) => number {
+export function byItemRoll<T>(seed: Seed, key: RngKey, n: number, id: (t: T) => string): (a: T, b: T) => number {
   const rolls = new Map<T, number>();
   const roll = (t: T) => {
     let r = rolls.get(t);
@@ -98,6 +98,31 @@ export function drawFrom<T>(seed: Seed, key: RngKey, n: number, pool: readonly T
   let best: T | undefined;
   for (const t of pool) if (best === undefined || order(t, best) < 0) best = t;
   return best;
+}
+
+/** The most a candidate of `drawWeighted` may weigh: a draw rolls once for each unit of weight in its pool. */
+export const WEIGHT_MOST = 1000;
+
+/**
+ * Rule 129's draw with a weight on each candidate (ask T3-weights: a pack's lean toward the deck's colours). A candidate
+ * of weight w holds w tickets, each with an item roll of its own: the first is the candidate's own n-th item roll, as
+ * `drawFrom` reads it, and ticket k's is the roll of `<id>#<k>`. The candidate holding the lowest roll is drawn, so each
+ * is drawn with odds in proportion to its weight, and one that joins or leaves the pool changes the draw only when it is
+ * the one drawn. A tie goes to the lower id, so with every weight 1 it draws what `drawFrom` draws. Integers only (the
+ * determinism lint). A weight is a whole number from 1 to WEIGHT_MOST: 0 would take a candidate out of the draw, which
+ * the caller does by leaving it out of the pool. Undefined for an empty pool.
+ */
+export function drawWeighted<T>(seed: Seed, key: RngKey, n: number, pool: readonly T[], id: (t: T) => string, weight: (t: T) => number): T | undefined {
+  let best: { readonly t: T; readonly roll: number; readonly id: string } | undefined;
+  for (const t of pool) {
+    const w = weight(t);
+    const name = id(t);
+    if (!Number.isSafeInteger(w) || w < 1 || w > WEIGHT_MOST) throw new Error(`invalid weight ${w} for ${name} on ${key}: a weight is a whole number from 1 to ${WEIGHT_MOST}`);
+    let roll = itemRoll(seed, key, n, name);
+    for (let k = 1; k < w; k++) roll = Math.min(roll, itemRoll(seed, key, n, `${name}#${k}`));
+    if (best === undefined || roll < best.roll || (roll === best.roll && name < best.id)) best = { t, roll, id: name };
+  }
+  return best?.t;
 }
 
 /** drawFrom for a single-roll key, honouring a forced `index` into the pool as given (rollIndex's contract). */

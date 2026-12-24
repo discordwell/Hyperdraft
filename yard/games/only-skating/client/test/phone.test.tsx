@@ -1,0 +1,470 @@
+// The phone unit's tests (T7 r5, 2026-12-20; LN4011 to LN4014; phone/table.ts, phone/fight.tsx, phone/line.tsx,
+// phone/bar.tsx, phone/pages.tsx). On every size of the phone grid (targets.ts PHONE_GRID) and the phone box's two
+// corners, in every place a fight stands: every part of the fight's layout stands inside the box, no plate over another,
+// over the line or in the band, Scuff and every foe whose drawing reaches under the line kept under it, each figure's
+// feet on its set's levels (shape.tsx SET), and a hand of the most cards the game holds fanned with every spine at least
+// the phone's press floor (targets.ts `screen.phone-press`). Drawn on a phone box, every scripted page of a run draws a
+// control for each legal action (a card's play by its card in the hand and its foe's drop) and the run's coin. From yard/:
+//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/phone.test.tsx
+
+import { createElement } from "react";
+import type { ComponentType } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { GameState } from "../../../../packages/core/src/index.ts";
+import { gameForRun, observe } from "../../../../packages/core/src/index.ts";
+import type { DesignBox, GameShape, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { FORMS, boxOf } from "../../../../packages/shell/src/layout/screens.ts";
+import { NAME_IN_SIGHT } from "../../../../packages/shell/src/ui/hand.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { LIMITS, PHONE_GRID } from "../../../../harness/targets.ts";
+import { game } from "../../content/index.ts";
+import { FOES } from "../../content/keys.ts";
+import { look } from "../art.tsx";
+import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
+import { CLOSER } from "../closer.tsx";
+import client from "../index.tsx";
+import { PhoneFight, besideHer, phoneLayoutFor } from "../phone/fight.tsx";
+import { PHONE_PAGES, zineSize } from "../phone/pages.tsx";
+import { layerOf, zineGeometry } from "../grid.tsx";
+import { END_W, INTENT_ROOM, LINE_W, STICKER_H, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
+import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
+import { DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, SET, kindGlyph, readHub } from "../shape.tsx";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { cardMarks, placeIn, spanOf } from "../table.tsx";
+
+/** The press floor on a phone. */
+const PRESS = LIMITS["screen.phone-press"].value as number;
+
+const inside = (r: Rect, w: number, h: number): boolean => r.x >= -0.5 && r.y >= -0.5 && r.x + r.w <= w + 0.5 && r.y + r.h <= h + 0.5;
+const meet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5;
+
+/** The phone box of a window, as the shell picks it for this client's forms (layout/screens.ts `boxOf`). */
+function phoneBox(w: number, h: number): DesignBox {
+  const b = boxOf({ w, h }, FORMS_LAID);
+  if (!b.ok) throw new Error(`${w}x${h} draws no box`);
+  return b.box;
+}
+
+/** The phone grid's sizes, and the phone box's narrowest and widest. */
+const SIZES: readonly (readonly [number, number])[] = [...PHONE_GRID, [FORMS.phone.narrow.w, FORMS.phone.narrow.h], [FORMS.phone.wide.w, FORMS.phone.wide.h]];
+/** One place of each set of levels: places that share theirs lay out alike. */
+const PLACES_FOUGHT = [...new Map((Object.keys(SET) as FightPlace[]).reverse().map((p) => [JSON.stringify([SET[p].hero, SET[p].floor, SET[p].perches]), p])).values()].reverse();
+
+/** Foes of the pack by what they are, read from its own keys, so a tuned pool keeps the tests. */
+const foesOf = (kind: string, party?: string): string[] =>
+  (Object.entries(FOES) as [string, { readonly kind: string; readonly party: string }][]).filter(([id, f]) => f.kind === kind && (party === undefined || f.party === party) && id in game.content.enemies).map(([id]) => id);
+const plain = foesOf("plain");
+const boss = foesOf("boss")[0]!;
+const hard = foesOf("hard")[0]!;
+const swarm = foesOf("plain", "swarm")[0] ?? plain[0]!;
+const fights: readonly { readonly name: string; readonly foes: readonly { readonly uid: number; readonly enemy: string }[] }[] = [
+  { name: "one trooper", foes: [{ uid: 1, enemy: plain[0]! }] },
+  { name: "three of a party", foes: [1, 2, 3].map((uid) => ({ uid, enemy: plain[0]! })) },
+  { name: "a boss and two", foes: [{ uid: 1, enemy: boss }, { uid: 2, enemy: plain[1]! }, { uid: 3, enemy: plain[2]! }] },
+  { name: "a hard fight's lead and two", foes: [{ uid: 1, enemy: hard }, { uid: 2, enemy: plain[0]! }, { uid: 3, enemy: plain[0]! }] },
+  { name: "Velvet and four Bailiffs", foes: ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands", "bailiff_grind"].map((enemy, i) => ({ uid: i + 1, enemy })) },
+  { name: "a crowd of five", foes: [1, 2, 3, 4, 5].map((uid) => ({ uid, enemy: uid === 1 ? swarm : plain[uid % plain.length]! })) },
+];
+
+/** A figure's drawn height and where its drawing's feet touch, from the layout's feet and height (shape.tsx FEET_DROP, DRAWN_SHARE). */
+const drawnOf = (f: { readonly feet: { readonly y: number }; readonly height: number }) => {
+  const drawn = f.height * DRAWN_SHARE;
+  return { drawn, contact: f.feet.y - FEET_DROP * drawn };
+};
+
+describe("the fight's layout on a phone", () => {
+  it("is the phone form at scale 1 on every size of the phone grid", () => {
+    for (const [w, h] of PHONE_GRID) {
+      const b = phoneBox(w, h);
+      expect(b.form, `${w}x${h}`).toBe("phone");
+      expect(b.scale, `${w}x${h}`).toBe(1);
+    }
+  });
+
+  for (const [w, h] of SIZES)
+    it(`stands every part inside ${w}x${h}, in every place, no plate over another, the line or the band`, () => {
+      const box = phoneBox(w, h);
+      for (const place of PLACES_FOUGHT)
+        for (const fight of fights) {
+          const at = `${fight.name} at ${place}, ${w}x${h}`;
+          const l = phoneLayoutOf(box, fight.foes, place);
+          const plates: [string, Rect][] = [["her plate", l.hero.plate], ...l.foes.map((f): [string, Rect] => [`e${f.uid}'s plate`, f.plate])];
+          for (const [name, r] of [["the stage", l.stage], ["the line", l.line], ["the hand", l.hand], ["the counters", l.counters], ["the end column", l.endColumn], ...plates] as [string, Rect][]) expect(inside(r, box.size.w, box.size.h), `${name} inside, ${at}`).toBe(true);
+          for (let i = 0; i < plates.length; i++) {
+            expect(meet(plates[i]![1], l.line), `${plates[i]![0]} over the line, ${at}`).toBe(false);
+            expect(plates[i]![1].y + plates[i]![1].h, `${plates[i]![0]} in the band, ${at}`).toBeLessThanOrEqual(l.bandTop + 0.5);
+            for (let j = i + 1; j < plates.length; j++) expect(meet(plates[i]![1], plates[j]![1]), `${plates[i]![0]} over ${plates[j]![0]}, ${at}`).toBe(false);
+          }
+          for (const a of [l.hand, l.counters, l.endColumn]) for (const b of [l.hand, l.counters, l.endColumn]) if (a !== b) expect(meet(a, b), `the band's parts apart, ${at}`).toBe(false);
+          // Each landing ring (52 across) stands inside the box.
+          for (const f of l.foes) expect(inside({ x: f.land.x - 26, y: f.land.y - 26, w: 52, h: 52 }, box.size.w, box.size.h), `e${f.uid}'s landing ring inside, ${at}`).toBe(true);
+        }
+    });
+
+  for (const [w, h] of SIZES)
+    it(`keeps every foe's intent clear of the next one's at ${w}x${h}, a crowd's and the Last Park's with two debts owed`, () => {
+      // Two chips side by side are about 68 px across (measured in the build): Velvet's 3 stood under a Bailiff's 12.
+      const box = phoneBox(w, h);
+      for (const [place, foes] of [["last-park", ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands", "bailiff_grind"]], ["last-park", ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands"]]] as const) {
+        const l = phoneLayoutOf(box, foes.map((enemy, i) => ({ uid: i + 1, enemy })), place);
+        const xs = l.foes.map((f) => f.intent.x).sort((a, b) => a - b);
+        for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!, `intents ${i} and ${i + 1} of ${foes.length}, ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.tap);
+      }
+    });
+
+  for (const [w, h] of SIZES)
+    it(`keeps seven foes' plates even and apart at ${w}x${h}, each intent a row above or below its neighbours' (the Last Park with four debts owed)`, () => {
+      const l = phoneLayoutOf(phoneBox(w, h), ["velvet", "rails_bailiff", "rails_bailiff", "bailiff_hands", "bailiff_spin", "bailiff_flip", "bailiff_grind"].map((enemy, i) => ({ uid: i + 1, enemy })), "last-park");
+      const foes = [...l.foes].sort((a, b) => a.intent.x - b.intent.x);
+      const widths = foes.map((f) => f.plate.w);
+      expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+      for (let i = 1; i < foes.length; i++) {
+        expect(meet(foes[i]!.plate, foes[i - 1]!.plate), `plates ${i} and ${i + 1}`).toBe(false);
+        // A joined row is drawn 21 high.
+        expect(Math.abs(foes[i]!.intent.y - foes[i - 1]!.intent.y), `intents ${i} and ${i + 1}`).toBeGreaterThanOrEqual(21);
+      }
+    });
+
+  for (const [w, h] of SIZES)
+    it(`keeps every figure under the line at ${w}x${h}: Scuff, and each foe whose drawing reaches under it, its intent too`, () => {
+      const box = phoneBox(w, h);
+      for (const place of PLACES_FOUGHT)
+        for (const fight of fights) {
+          const at = `${fight.name} at ${place}, ${w}x${h}`;
+          const l = phoneLayoutOf(box, fight.foes, place);
+          const under = l.line.y + l.line.h;
+          const her = drawnOf(l.hero);
+          expect(her.contact - her.drawn, `Scuff's head, ${at}`).toBeGreaterThanOrEqual(under - 0.5);
+          for (const f of l.foes) {
+            const { drawn, contact } = drawnOf(f);
+            const s = spanOf(look.figureArt(fight.foes.find((x) => x.uid === f.uid)!.enemy));
+            if (f.feet.x - drawn * s.left >= l.line.x + l.line.w) continue;
+            expect(contact - drawn - INTENT_ROOM, `e${f.uid}'s intent, ${at}`).toBeGreaterThanOrEqual(under - 1);
+          }
+        }
+    });
+
+  for (const [w, h] of SIZES)
+    it(`stands each figure on its set's levels at ${w}x${h}: Scuff on what she rides, a lead on the first perch past the line, the rest on the floor`, () => {
+      const box = phoneBox(w, h);
+      for (const place of PLACES_FOUGHT)
+        for (const fight of fights) {
+          const at = `${fight.name} at ${place}, ${w}x${h}`;
+          const l = phoneLayoutOf(box, fight.foes, place);
+          const level = (y: number) => l.stage.y + y * l.stage.h;
+          expect(Math.abs(drawnOf(l.hero).contact - level(SET[place].hero.y)), `Scuff's wheels, ${at}`).toBeLessThanOrEqual(1.5);
+          expect(Math.abs(l.hero.feet.x - (l.stage.x + SET[place].hero.x * l.stage.w)), `Scuff's place, ${at}`).toBeLessThanOrEqual(1);
+          const perched = perchOf(box, fight.foes, place);
+          if (fight.name.startsWith("a boss") || fight.name.startsWith("a hard")) expect(perched?.uid, `a lead on a perch, ${at}`).toBe(1);
+          // The perch the layout stands its lead on: its candidate's, or the floor where that leaves Scuff under her least.
+          const stood = phonePerchOf(box, fight.foes, place);
+          for (const f of l.foes) {
+            const want = f.uid === stood?.uid ? level(stood.perch.y) : level(SET[place].floor);
+            expect(Math.abs(drawnOf(f).contact - want), `e${f.uid}'s feet, ${at}`).toBeLessThanOrEqual(1.5);
+          }
+        }
+    });
+
+  it("draws Scuff and a fight's foes at a size a player reads on every size of the phone grid, up to three foes", () => {
+    for (const [w, h] of PHONE_GRID) {
+      const box = phoneBox(w, h);
+      for (const place of PLACES_FOUGHT)
+        for (const fight of fights.slice(0, 4)) {
+          const l = phoneLayoutOf(box, fight.foes, place);
+          const tallest = Math.max(...l.foes.map((f) => drawnOf(f).drawn));
+          // The stage is under half the box's height on a phone: its tallest figure a seventh of the box at the least (the
+          // Last Park's rail stands Scuff high, under the line), Scuff, the smallest of the cast beside a boss two and a
+          // half times her height on its perch, a fourteenth.
+          expect(tallest, `${fight.name} at ${place}, ${w}x${h}`).toBeGreaterThanOrEqual(h / 7);
+          expect(drawnOf(l.hero).drawn, `Scuff, ${fight.name} at ${place}, ${w}x${h}`).toBeGreaterThanOrEqual(h / 14);
+        }
+    }
+  });
+
+  it("is the same for the same box, foes and place", () => {
+    const box = phoneBox(844, 390);
+    for (const place of PLACES_FOUGHT) for (const fight of fights) expect(phoneLayoutOf(box, fight.foes, place)).toEqual(phoneLayoutOf(box, fight.foes, place));
+  });
+
+  it("gives the line its row of counts whole inside the narrowest phone box", () => {
+    const l = phoneLayoutOf(phoneBox(FORMS.phone.narrow.w, FORMS.phone.narrow.h), fights[0]!.foes, "holy-ground");
+    expect(l.line.w).toBe(LINE_W);
+    expect(l.line.x + l.line.w).toBeLessThanOrEqual(FORMS.phone.narrow.w);
+  });
+
+  it("stands UNDO over the kicktail in the band's right column at every phone size", () => {
+    for (const [w, h] of SIZES) {
+      const l = phoneLayoutOf(phoneBox(w, h), fights[0]!.foes, "holy-ground");
+      expect(l.endColumn.w, `${w}x${h}`).toBe(END_W);
+      expect(l.endColumn.h, `${w}x${h}`).toBeGreaterThanOrEqual(PRESS + STICKER_H);
+    }
+  });
+});
+
+describe("the hand on a phone", () => {
+  it("fans a hand of the most cards the game holds inside its row with every spine at least the press floor, on every size of the phone grid", () => {
+    const most = game.content.economy.handCap;
+    for (const [w, h] of PHONE_GRID) {
+      const box = phoneBox(w, h);
+      const l = phoneLayoutOf(box, fights[0]!.foes, "holy-ground");
+      const card = phoneCard(box);
+      // Every hand card is drawn by its spine on a phone (phone/fight.tsx): wide enough to keep its name in sight.
+      expect(card.w, `${w}x${h}`).toBeGreaterThanOrEqual(NAME_IN_SIGHT);
+      for (let n = 1; n <= most; n++) {
+        const at = `${n} cards at ${w}x${h}`;
+        const slots = phoneHandRow(n, l.hand.w, card, 5);
+        expect(slots.length, at).toBe(Math.max(5, n));
+        for (const s of slots) {
+          expect(s.x, at).toBeGreaterThanOrEqual(-0.5);
+          expect(s.x + s.w, at).toBeLessThanOrEqual(l.hand.w + 0.5);
+          expect(s.spine ? s.inSight : Math.min(s.w, s.h), at).toBeGreaterThanOrEqual(PRESS);
+          // Drawn narrower, it stands as tall: its second row of icons has its place.
+          expect(s.h, at).toBe(card.h);
+        }
+        const whole = slots.filter((s) => !s.spine);
+        for (let i = 1; i < whole.length; i++) expect(whole[i]!.x, at).toBeGreaterThanOrEqual(whole[i - 1]!.x + whole[i - 1]!.w - 0.5);
+      }
+    }
+  });
+
+  it("lays a hand side by side while it fits, closing the gap before a card is laid over another", () => {
+    const card = { w: 80, h: 113 };
+    const side = phoneHandRow(5, 5 * 80 + 4 * 3, card);
+    expect(side.every((s) => !s.spine && s.w === 80)).toBe(true);
+    const fanned = phoneHandRow(8, 400, card);
+    expect(fanned.slice(0, -1).every((s) => s.spine && s.inSight >= PRESS)).toBe(true);
+    expect(fanned.at(-1)!.spine).toBe(false);
+  });
+});
+
+// ---- the pages, drawn on a phone box ---------------------------------------------------------------------------------------
+
+/** A scripted frame's page as markup on a phone box: the phone's fight or the phone's page for its route, or its drawer. */
+function phoneMarkup(state: GameState, size: readonly [number, number], drawer: string | null): { readonly html: string; readonly store: Store<Shape>; readonly route: string } {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(state as Shape["state"]);
+  store.settleNow();
+  const box = phoneBox(size[0], size[1]);
+  const snap = store.getSnapshot();
+  const m = snap.model;
+  const r = client.views.route(m, snap.shell);
+  const name = drawer ?? (r.view === "service" ? (r.service === "fence" ? "fence" : "study") : r.view);
+  const V = (name === "fight" ? PhoneFight : PHONE_PAGES[name as keyof typeof PHONE_PAGES]) as ComponentType<ViewProps<Shape>> | undefined;
+  if (V === undefined) throw new Error(`the phone has no page for ${name}`);
+  const send = (msg: Parameters<Store<Shape>["send"]>[0]) => store.send(msg);
+  const html = renderToStaticMarkup(
+    createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(V, { box, model: m, send }))),
+  );
+  return { html, store, route: name };
+}
+
+/** Whether markup holds an opening tag with every one of these attributes. */
+function drawn(html: string, attrs: Readonly<Record<string, string>>): boolean {
+  const want = Object.entries(attrs).map(([k, v]) => ` ${k}="${v.replaceAll("&", "&amp;")}"`);
+  return [...html.matchAll(/<[a-zA-Z][^>]*>/g)].some((t) => want.every((a) => t[0].includes(a)));
+}
+
+const frames = client.frames.scripted().filter((f) => f.save !== null && !f.tags.includes("intro") && !f.tags.some((t) => t === "page:newRun"));
+
+describe("every page of a run on a phone", () => {
+  for (const size of [[844, 390], [750, 340]] as const)
+    it(`draws a control for each legal action and the run's coin on every scripted page at ${size[0]}x${size[1]}`, () => {
+      const missing: string[] = [];
+      let pages = 0;
+      for (const f of frames) {
+        const drawerTag = f.tags.find((t) => t.startsWith("drawer:"))?.slice("drawer:".length) ?? null;
+        const { html, store, route } = phoneMarkup(f.save as GameState, size, drawerTag === "deck" || drawerTag === "map" ? drawerTag : null);
+        pages++;
+        if (drawerTag === "deck") {
+          const deck = store.getSnapshot().model.obs?.run.deck ?? [];
+          for (const c of deck) if (!drawn(html, { "data-card-uid": String(c.uid), "data-card-zone": "deck" })) missing.push(`${f.id}: the deck's card ${c.uid}`);
+          continue;
+        }
+        if (drawerTag === "map") {
+          if (!html.includes('data-region="map"')) missing.push(`${f.id}: the map`);
+          continue;
+        }
+        if (route !== "ending" && !drawn(html, { "data-value-of": "gold" })) missing.push(`${f.id}: the coin`);
+        for (const l of store.getSnapshot().model.legal) {
+          const a = l.action as { readonly t: string; readonly card?: number; readonly target?: number | null };
+          if (a.t === "play") {
+            if (!drawn(html, { "data-card-uid": String(a.card), "data-card-zone": "hand" })) missing.push(`${f.id}: ${l.key} (its card)`);
+            if (a.target !== null && a.target !== undefined && !drawn(html, { "data-drop": `e${a.target}` })) missing.push(`${f.id}: ${l.key} (its foe's drop)`);
+            continue;
+          }
+          // The cart's removal is one control: the deck it opens holds the rest (shop.test.tsx).
+          if (a.t === "removeCard") {
+            if (!drawn(html, { "data-control": TAKE_OUT.open })) missing.push(`${f.id}: the cart's removal`);
+            continue;
+          }
+          // What is paid for or cannot be taken back is lifted before it is taken: its control brings it up large.
+          if (a.t === "buyCard" || a.t === "buyRelic" || a.t === "upgrade" || readHub(l.key as string)?.t === "take") {
+            if (!drawn(html, { "data-control": CLOSER.at(l.key as string) })) missing.push(`${f.id}: ${l.key} (its closer look)`);
+            continue;
+          }
+          // The Wood Chipper is fed a card that is held: the card and the machine it goes into (hand.test.tsx holds one).
+          const fed = /^mech:line:feed:(\d+)$/.exec(l.key as string)?.[1];
+          if (fed !== undefined) {
+            if (!drawn(html, { "data-card-uid": fed, "data-card-zone": "hand" }) || !drawn(html, { "data-drop": DROP.chipper })) missing.push(`${f.id}: ${l.key} (its card and the machine)`);
+            continue;
+          }
+          if (!drawn(html, { "data-action-key": l.key as string })) missing.push(`${f.id}: ${l.key}`);
+        }
+      }
+      expect(pages).toBeGreaterThan(20);
+      expect(missing).toEqual([]);
+    });
+
+  // Regression (2026-12-22): what a foe said stood over the whole of Scuff, and a long line over the first foe's intent.
+  it("says a foe's line in the room between Scuff and the foes, on every phone and at every place", () => {
+    for (const [w, h] of [[712, 300], [750, 340], [844, 390], [932, 430]] as const) for (const f of frames.filter((x) => x.id.startsWith("encounter-") && !x.id.endsWith("-land"))) {
+      const l = phoneLayoutFor(phoneMarkup(f.save as GameState, [w, h], null).store.getSnapshot().model as never, phoneBox(w, h));
+      if (l === null) continue;
+      const r = besideHer(l), at = `${f.id} at ${w}x${h}`;
+      expect(r.x, at).toBeGreaterThanOrEqual(l.hero.feet.x + (l.hero.height * DRAWN_SHARE) / 2);
+      expect(r.w, at).toBeGreaterThanOrEqual(150);
+      for (const foe of l.foes) expect(r.x + r.w, at).toBeLessThanOrEqual(foe.plate.x + PHONE.gap);
+    }
+  });
+
+  it("draws the line on a phone with each of its counts a tap's size, and the four kinds' terms", () => {
+    const f = frames.find((x) => x.id === "line-open") ?? frames.find((x) => x.tags.includes("page:fight"))!;
+    const { html } = phoneMarkup(f.save as GameState, [844, 390], null);
+    expect(html).toContain('data-control="line"');
+    for (const k of ["spin", "grind", "hands", "flip"]) expect(drawn(html, { "data-bar-kind": k }), k).toBe(true);
+    // Each count of the line is a tap wide and high (its box, phone/line.tsx `cellLook`).
+    const cells = [...html.matchAll(/<span[^>]*data-bar-kind="[a-z]+"[^>]*>/g)].map((m) => m[0]);
+    for (const c of cells) {
+      expect(c).toMatch(new RegExp(`width:${PRESS}px`));
+      expect(c).toMatch(new RegExp(`height:${PRESS}px`));
+    }
+  });
+
+  it("draws every card of a fight's hand in the hand's zone by its spine, its words a hold away", () => {
+    const f = frames.find((x) => x.id === "fight-hand-10")!;
+    const { html, store } = phoneMarkup(f.save as GameState, [750, 340], null);
+    const hand = store.getSnapshot().model.view?.encounter?.hand ?? [];
+    expect(hand.length).toBeGreaterThan(5);
+    for (const c of hand) expect(drawn(html, { "data-card-uid": String(c.uid), "data-card-zone": "hand" }), String(c.uid)).toBe(true);
+    // A phone's hand card is too small for its words at 12 px: each is a spine, what it gives as icons under its cost.
+    expect([...html.matchAll(/data-card-marks=""/g)].length).toBe(hand.length);
+  });
+});
+
+describe("the act's page on a phone", () => {
+  // grid.tsx's zine page drew every stop at its least, 40 px, in a phone's room (318 px high at most under the bar), under
+  // the press floor; drawn at zineSize in a box that scrolls, every stop is a tap across.
+  it("draws every stop at least the press floor on every size of the phone grid, in a box that scrolls where it must", () => {
+    const seen = new Set<string>();
+    for (const f of frames.filter((x) => x.tags.includes("page:run"))) {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant" });
+      store.loadFixture(f.save as Shape["state"]);
+      store.settleNow();
+      const map = layerOf(store.getSnapshot().model).map;
+      if (map === undefined || seen.has(map.stops.map((x) => x.id).join())) continue;
+      seen.add(map.stops.map((x) => x.id).join());
+      for (const [w, h] of PHONE_GRID)
+        for (const side of [0, Math.max(280, Math.round(w * 0.4))]) {
+          const room = { w: w - 2 * 12 - side, h: h - 48 - 2 * 12 };
+          const size = zineSize(map, room);
+          expect(size.w, `${f.id} at ${w}x${h}`).toBeGreaterThanOrEqual(room.w);
+          expect(size.h, `${f.id} at ${w}x${h}`).toBeGreaterThanOrEqual(room.h);
+          // The page is drawn with its key apart, under its box (grid.tsx `MapKey`; T7 r5 fixer).
+          expect(zineGeometry(map, size.w, size.h, game, true).stop, `${f.id} at ${w}x${h}${side > 0 ? " beside the offer" : ""}`).toBeGreaterThanOrEqual(PRESS);
+        }
+    }
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
+  // T7 r5 integrator: the phone run stopped on the map read the key's four party faces as anchors of words at 20 by 20,
+  // under the press floor; on a phone they are pictures, and the key's words and each stop's say the rest.
+  it("anchors no words on the key's party faces, which are pictures on a phone", () => {
+    const f = frames.find((x) => x.id === "run")!;
+    const { html } = phoneMarkup(f.save as GameState, [844, 390], null);
+    const key = html.slice(html.indexOf('data-region="map-key"'));
+    expect(key.length).toBeGreaterThan(0);
+    const faces = [...key.matchAll(/<span([^>]*)><svg[^>]*data-glyph="face-[^"]+"/g)].map((m) => m[1]!);
+    expect(faces.length).toBeGreaterThan(0);
+    for (const attrs of faces) {
+      expect(attrs).toContain('aria-hidden="true"');
+      expect(attrs).not.toContain("data-tip");
+    }
+  });
+
+  it("draws the act's page in a box that scrolls both ways on the run page and in the map's drawer", () => {
+    const f = frames.find((x) => x.id === "run")!;
+    for (const drawer of [null, "map"] as const) {
+      const { html } = phoneMarkup(f.save as GameState, [750, 340], drawer);
+      expect(html, String(drawer)).toMatch(/data-region="map-scroll"[^>]*overflow:auto/);
+      expect(html, String(drawer)).toContain('data-region="map"');
+    }
+  });
+});
+
+describe("the stage on a phone", () => {
+  // The contract (shape.tsx `SceneOf`): on a phone box the stage stands each figure where the phone's layout puts it, so a
+  // plate stands under its figure, on the same set (table.tsx `placeIn`): at the Last Park too, whose case is no act's.
+  for (const id of ["fight", "boss-bailiff", "last"])
+    it(`stands Scuff and each foe where the phone's plates stand: frame ${id}`, () => {
+      const f = frames.find((x) => x.id === id)!;
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.setSettings({ speed: "instant" });
+      store.loadFixture(f.save as Shape["state"]);
+      store.settleNow();
+      const m = store.getSnapshot().model;
+      const enc = m.obs!.screen.view === "encounter" ? m.obs!.screen : null;
+      for (const [w, h] of PHONE_GRID) {
+        const box = phoneBox(w, h);
+        const scene = client.views.stage(m, box)!;
+        const l: FightLayout = phoneLayoutFor(m, box)!;
+        expect(l, `${w}x${h}`).toEqual(phoneLayoutOf(box, enc!.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })), placeIn(enc!)));
+        expect(scene.rect, `${w}x${h}`).toEqual(l.stage);
+        // The Bailiffs she has paid stand behind her, on no foe's plate (client/yours.tsx).
+        const hers = new Set((enc!.mech as unknown as FightMech).debt.yours.map((b) => FIG.yours(b.id)));
+        for (const fig of scene.figures) {
+          if (hers.has(fig.id)) {
+            expect(fig.feet.x + l.stage.x, `${fig.id} at ${w}x${h}`).toBeLessThan(l.hero.feet.x);
+            continue;
+          }
+          const want = fig.id === "hero" ? l.hero : l.foes.find((x) => `e${x.uid}` === fig.id)!;
+          expect({ x: fig.feet.x + l.stage.x, y: fig.feet.y + l.stage.y }, `${fig.id} at ${w}x${h}`).toEqual(want.feet);
+          expect(fig.height, `${fig.id} at ${w}x${h}`).toBe(want.height);
+        }
+      }
+      if (id === "last") expect(placeIn(enc!)).toBe("last-park");
+    });
+});
+
+describe("a hand card on a phone", () => {
+  // 2026-12-22: a card in a phone's hand was a name over an empty face, so each had to be lifted to be known.
+  it("prints what it gives under its name: its symbols and points, then its Block", () => {
+    const f = frames.find((x) => x.id === "fight")!;
+    const { html, store } = phoneMarkup(f.save as GameState, [844, 390], null);
+    const hand = store.getSnapshot().model.obs?.screen;
+    if (hand?.view !== "encounter") throw new Error("no fight");
+    expect(html.match(/data-card-marks=""/g) ?? []).toHaveLength(hand.hand.length);
+    expect(cardMarks({ type: "attack", card: "nose_grab" as never, tier: 0 })).toEqual([[{ glyph: kindGlyph("hands") }, { text: "+2" }], [{ glyph: "guard", text: "3" }]]);
+    expect(cardMarks({ type: "attack", card: "ollie" as never, tier: 0 })).toEqual([[{ glyph: "plain" }, { text: "+6" }]]);
+    expect(cardMarks({ type: "attack", card: "carve" as never, tier: 0 }).at(-1), "a card with more to it").toEqual([{ glyph: kindGlyph("spin") }, { text: "+3…" }]);
+    expect(cardMarks({ type: "attack", card: "five_forty" as never, tier: 0 }), "three of a kind").toEqual([[{ glyph: kindGlyph("spin") }, { text: "×3" }, { text: "+6" }]]);
+  });
+
+  // 2026-12-23: on No., where a trick counts double, a phone's hand printed each trick's half while its words said the whole.
+  it("prints the points its words say, on whatever board she rides", () => {
+    const { save } = frames.find((x) => x.id === "board-no")!;
+    const played = gameForRun(game, (save as GameState).run);
+    const s = structuredClone(save as GameState);
+    if (s.screen.screen !== "encounter") throw new Error("no fight");
+    const says = observe(played, s).screen;
+    if (says.view !== "encounter") throw new Error("no fight");
+    const trick = says.hand.find((c) => c.card === ("nose_grab" as never))!;
+    expect(trick.text).toContain("+4 to the line");
+    expect(cardMarks(trick)[0]).toEqual([{ glyph: kindGlyph("hands") }, { text: "+4" }]);
+  });
+});

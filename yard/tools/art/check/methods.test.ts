@@ -9,19 +9,19 @@
 //   node_modules/.bin/vitest run --config tools/art/check/vitest.config.ts methods   (from yard/)
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { REPO, referencesPath } from "./game.ts";
 import { type MeasureCode, PICTURE_CODE, SCREEN_CODE, isCurrent, readsMethod } from "./pixels.ts";
 import { recordOutlineOf, recordScreens, recordStyleScenes } from "./record.ts";
 import { restamp, SCREEN_BLOCKS } from "./restamp.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const made: string[] = [];
 afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
 const scratch = (): string => {
-  const d = mkdtempSync(join(tmpdir(), "yard-methods-"));
+  const d = testDir("yard-methods-");
   made.push(d);
   return d;
 };

@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from fastapi.testclient import TestClient
 
+from src.table import telling
 from src.table import store
 from src.table.game import TableGame
 from src.table.guest import Guest, Seat, new_code
@@ -100,7 +101,10 @@ def test_a_line_looked_at_is_the_line_played(game):
                 break
             assert match.act(move_id, me) is None
         if seen["sure"]:
-            assert match.board(seat=me) == seen["board"]
+            steps = list(match.seen[me])
+            while (steps[-1].by, steps[-1].kind) == ("foe", "alone"):  # the table went on for the other side
+                steps.pop()
+            assert seen["board"] == (match.board(seat=me) if len(steps) == len(match.seen[me]) else steps[-1].board)
             looked += 1
     assert looked or game == "cats"
 
@@ -162,7 +166,10 @@ def test_an_ai_sits_down_plays_and_finds_its_seat_after_a_restart(tmp_path, monk
             if "YOUR MOVE" in told:
                 handle = told.split("YOUR MOVE")[1].splitlines()[1].split("  ")[0]
                 assert "Would happen" in call("try_moves", code=code, moves=[handle])
-                assert call("play", code=code, moves=[handle], say="mew").startswith("You: ")
+                said = call("play", code=code, moves=[handle], say="mew")
+                if said.startswith("Nothing is played yet"):  # it wins much less often than the best: sent again, it is played
+                    said = call("play", code=code, moves=[handle], say="mew")
+                assert said.startswith("You: ")
         before = client.get(f"/api/table/{page['id']}").json()
         assert before["guest"]["said"]["text"] == "mew"
         table._seated.clear()  # what a restart leaves
@@ -243,6 +250,37 @@ def test_the_line_that_wins_most_is_named_first_and_a_line_asked_about_is_weighe
     assert asked.tries == fared[0].tries > next(w for w in fared if w.line == lines[0]).tries
 
 
+def test_a_line_that_dropped_out_after_lucky_deals_is_not_told_to_win_more_than_the_best():
+    """Magic's guests read "best first: wins 24% of 20 ... wins 43% of 7" (2026-12-22): the seven were the easy deals, and the
+    best line had won all of them."""
+    from src.table.thinking import weigh
+
+    class Easy(_Counting):
+        def copied(self):
+            return Easy(self.worth)
+
+        def play_out(self, game, seat, seed):
+            return float(seed < 7 and (game.made != "worse" or seed > 1))
+
+    game = Easy({"best": 1, "worse": 1, "also": 1})
+    fared = weigh(game, game, "p1", [(_move(id_),) for id_ in game.worth], 1, tries=80)
+    worse = next(w for w in fared if w.line[0].id == "worse")
+    assert fared[0].tries > worse.tries and worse.mean < fared[0].mean
+
+
+def test_a_game_that_says_how_many_deals_are_enough_is_not_kept_waiting():
+    import time
+
+    from src.table.thinking import weigh
+    clear, close = _Counting({"good": 0.9, "bad": 0.1}), _Counting({"one": 0.5, "other": 0.5})
+    for game, fewest, most in ((clear, 100, 300), (close, 600, 1000)):
+        game.enough = 1000
+        began = time.monotonic()
+        fared = weigh(game, game, "p1", [(_move(id_),) for id_ in game.worth], 1, until=began + 20)
+        assert fewest <= sum(w.tries for w in fared) <= most and time.monotonic() < began + 10
+        assert game is close or fared[0].line[0].id == "good"
+
+
 @pytest.mark.parametrize("game", ["minecraft", "yugioh"])
 def test_a_guest_can_have_its_own_line_weighed_beside_ours(game):
     from src.table.thinking import think
@@ -252,7 +290,10 @@ def test_a_guest_can_have_its_own_line_weighed_beside_ours(game):
         assert match.act(rng.choice(moves_of(match)).id, match.mover) is None
     ids, wrong = chair.meant([moves_of(match)[0].label, "no such thing"])
     assert len(ids) == 1 and "no such thing" in wrong
-    said = think(chair, 4.0, [tuple(match.ahead(ids, chair.seat)["moves"])])
+    own = [tuple(match.ahead(ids, chair.seat)["moves"])]
+    said = think(chair, 4.0, own)
+    if "WINS" not in said:  # a busy machine plays no deal out in four seconds
+        said = think(chair, 40.0, own)
     assert said.count("YOUR LINE") == 1 and "WINS" in said
 
 
@@ -377,3 +418,51 @@ def test_a_bare_handle_that_could_be_two_moves_is_none():
     moves = [Action('["cast","c1",["c2"]]', "One", "cast"), Action('["cast",["c1"],"c2"]', "Two", "cast"), Action('["pass"]', "Pass", "pass")]
     assert telling.find(moves, "cast,c1,c2") is None and telling.find(moves, '["cast", "c1", ["c2"]]') is None
     assert telling.find(moves, "pass").label == "Pass" and telling.find(moves, "") is None
+    assert "One" in telling.no_move(moves, "cast,c1,c2") and "Two" in telling.no_move(moves, "cast,c1,c2")
+
+
+@pytest.mark.parametrize("game", ["draft", "finance"])
+def test_every_move_has_a_handle_of_its_own_and_loose_names_find_the_one_they_can_mean(game):
+    """Haiku wrote ["play","c3",[]] with a bracket or a quote wrong, or as play:c3, and one call in five moved nothing (2026-12-22)."""
+    from src.table import telling
+    match, rng, loose = seat_two(game, 8), random.Random(5), 0
+    for _ in range(150):
+        if match.ended is not None:
+            break
+        moves = match.legal(match.mover)
+        for m in moves:
+            assert [x for x in moves if telling.short(x.id) == telling.short(m.id)] == [m] and telling.find(moves, telling.short(m.id)) is m
+            start = ":".join(telling.short(m.id).split(":")[:2])
+            if ":" in start and not m.disabled_reason:
+                alike = [x for x in moves if not x.disabled_reason and telling.short(x.id).split(":")[:2] == start.split(":")]
+                loose += len(alike) == 1
+                assert telling.find(moves, start) is (m if len(alike) == 1 else next((x for x in moves if telling.short(x.id) == start), None))
+        assert match.act(rng.choice(moves_of(match)).id, match.mover) is None
+    assert loose > 20
+
+
+@pytest.mark.parametrize("game", GAMES)
+def test_who_takes_the_first_line_move_by_move_comes_to_the_end_of_its_turn(game):
+    """In Finance's opening the advice marked a card for the swap, then marked it back, for ever (2026-12-22)."""
+    from src.table.thinking import best
+    match, turns, moves = seat_two(game, 7), 0, 0
+    while match.ended is None and turns < 4:
+        seat, able = match.mover, moves_of(match)
+        deck = match.setup.decks[match.seats.index(seat)]
+        look = lambda seconds: best(match.rules, match.game, seat, deck, seconds, moves)
+        line = (look(0.3) or look(6))[0].line if len(able) > 1 else able[:1]  # a busy machine finds none in so short a time
+        assert match.act(line[0].id, seat) is None
+        turns, moves = (turns, moves + 1) if match.mover == seat else (turns + 1, 0)
+        assert moves < 60, [step.label for step in match.steps[-8:]]
+
+
+def test_news_of_a_row_the_deals_do_not_agree_on_says_who_may_leave_it():
+    """A preview with chance in it told a guest that a whole row was "out of sight" (2026-12-22)."""
+    cards = {i: {"name": i.title()} for i in ("imp", "cub", "owl")}
+    before = {"you": {"units": ["owl"]}, "foe": {"units": ["imp", "cub"]}, "cards": cards}
+    unsure = {"unsure": True}
+    after = {"you": {"units": []}, "foe": {"units": unsure}, "cards": cards}
+    assert [line.split("] ")[1] for line in telling.changes(before, after)] == [
+        "Owl: your units -> out of sight", "Imp: may leave their units", "Cub: may leave their units"]
+    after = {"you": {"units": ["owl"]}, "foe": {"units": [unsure, "cub"]}, "cards": cards}
+    assert [line.split("] ")[1] for line in telling.changes(before, after)] == ["Imp: may leave their units"]

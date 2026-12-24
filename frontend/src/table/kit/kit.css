@@ -12,7 +12,8 @@
 .t-hand .t-thing[data-can=spot]:not([data-aimed])::after { box-shadow: 0 0 0 2px var(--t-can); } /* cards that can be chosen; none is yet */
 .t-thing[data-aimed]::after, .t-place[data-aimed]::after { opacity: 1; box-shadow: 0 0 0 4px var(--t-aim), 0 0 26px color-mix(in srgb, var(--t-aim) 60%, transparent); }
 .t-place { position: relative; }
-.t-hand-card:is([data-held=drag], [data-held=click]) { opacity: .28; }
+.t-place[data-aimed]::after, .t-play[data-holding] .t-board .t-thing[data-aimed]::after { animation: t-answers .2s cubic-bezier(.2, .8, .3, 1); } /* a place that takes it says so */
+.t-hand-card[data-carried] { opacity: 0; } /* it is with the pointer, and nowhere else */
 .t-thing[data-ghost] { opacity: .5; pointer-events: none; }
 .t-thing[data-acting] { z-index: 3; scale: 1.07; transition: scale .2s; }
 .t-thing[data-struck]::after, .t-place[data-struck]::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; box-shadow: 0 0 0 4px var(--t-aim); pointer-events: none; }
@@ -21,29 +22,41 @@
 .t-fate { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; border-radius: inherit; pointer-events: none; animation: t-in .12s; font-size: min(64px, 56cqw); }
 .t-fate[data-kind=dies] { background: color-mix(in srgb, #14080a 58%, transparent); color: #fff; }
 .t-fate[data-kind=perhaps] { color: #fff; filter: drop-shadow(0 0 4px #000) drop-shadow(0 0 2px #000); }
+.t-thing[data-gathered] > :not(.t-gathered) { filter: brightness(.62) saturate(.5); }
+.t-gathered { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; animation: t-in .12s; color: #fff; font-size: min(48px, calc(var(--t-card-w) * .34)); }
+.t-gathered > svg { width: 1em; height: 1em; box-sizing: content-box; padding: .16em; border-radius: 50%; background: var(--t-aim); box-shadow: 0 2px 8px rgb(0 0 0 / .5); }
+.t-chosen { position: absolute; z-index: 4; right: -6px; top: -8px; pointer-events: none; animation: t-in .12s; color: #fff; font-size: 24px; } /* the first of several targets, while the next is asked for */
+.t-chosen > svg { display: block; width: 1em; height: 1em; box-sizing: content-box; padding: .14em; border-radius: 50%; background: var(--t-aim); box-shadow: 0 0 0 2px #fff, 0 2px 8px rgb(0 0 0 / .5); }
 .t-fate[data-kind=moves] { color: #fff; filter: drop-shadow(0 0 4px #000) drop-shadow(0 0 2px #000); font-size: 40px; }
 
 /* ---- numbers */
 .t-stat { position: relative; display: inline-flex; align-items: center; gap: .15em; font-variant-numeric: tabular-nums; }
 .t-then { position: absolute; left: 50%; bottom: calc(100% - .2em); z-index: 6; min-width: 1.5em; padding: .06em .3em; translate: -50% 0; border-radius: .4em; background: #3a4450; color: #fff; font-weight: 800; line-height: 1.25; text-align: center; box-shadow: 0 2px 8px rgb(0 0 0 / .4); animation: t-pop .14s; pointer-events: none; }
-.t-stat[data-change] .t-now { opacity: .55; }
+.t-stat[data-came] .t-now { animation: t-counts .24s ease-out; }
+.t-then[data-went] { animation: t-goes-in .2s ease-in both; } /* what was foreseen has come true: it goes into the number */
 .t-stat[data-change=good] .t-then { background: var(--t-good); }
 .t-stat[data-change=bad] .t-then { background: var(--t-bad); }
-.t-float { position: fixed; z-index: 55; translate: -50% -50%; max-width: calc(100vw - 16px); width: max-content; text-align: center; font: 800 34px/1 var(--t-display); color: #fff; -webkit-text-stroke: 7px var(--t-bad); paint-order: stroke fill; pointer-events: none; animation: t-float 1.15s cubic-bezier(.15, .7, .3, 1) both; }
+.t-float { position: fixed; z-index: 55; translate: -50% -50%; max-width: calc(100vw - 16px); width: max-content; text-align: center; font: 800 34px/1 var(--t-display); scale: calc(.84 + .56 * var(--much, .3)); /* a great blow says it larger */ color: #fff; -webkit-text-stroke: 7px var(--t-bad); paint-order: stroke fill; pointer-events: none; animation: t-float 1.15s cubic-bezier(.15, .7, .3, 1) both; }
 .t-float[data-way=good] { -webkit-text-stroke-color: var(--t-good); }
+
+:where(.t-play, .t-overlay) canvas { overflow: visible; } /* the browser clips it to its box, and once it leans that costs a render pass for each (found in cats) */
 
 /* ---- the hand */
 .t-hand { position: relative; height: calc(var(--t-card-w) * 1.4); touch-action: none; }
 .t-hand-gauge { position: absolute; width: var(--t-card-w); visibility: hidden; }
 .t-hand-card {
   position: absolute; left: 50%; bottom: 0; width: var(--t-card-w); margin-left: calc(var(--t-card-w) / -2); aspect-ratio: 5 / 7; transform-origin: 50% 100%;
-  transform: translate(var(--x), var(--sink)) rotate(var(--turn)); transition: transform .16s cubic-bezier(.2, .8, .25, 1), opacity .12s;
+  transform: translate(var(--x), var(--sink)) rotate(var(--turn)); transition: transform .24s cubic-bezier(.2, .8, .25, 1), translate .2s ease-out;
 }
+.t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { transition: transform .15s cubic-bezier(.25, 1.35, .45, 1), translate .1s; } /* up at once, down in its own time */
+.t-play[data-holding] .t-hand-card:not([data-held], [data-can=spot], [data-aimed]) { translate: 0 9%; } /* the others step back */
 .t-hand-card:is([data-raised], [data-held=tap], :focus-visible) { z-index: 30 !important; transform: translate(var(--up-x, var(--x)), -12%) scale(1.28); }
+.t-play[data-deals] .t-hand-card { opacity: 0; pointer-events: none; } /* still in the deck (motion.tsx, `deals`) */
 .t-hand-card > * { width: 100%; height: 100%; }
+@media (hover: hover) { .t-hand-card[data-raised]::before { content: ''; position: absolute; inset: 0 -4px -18%; z-index: -1; } } /* it rises from under the pointer: what it has left is still its own, or it flutters up and down at its edge */
 
 /* ---- card face */
-.t-painting { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+.t-painting { display: block; width: 100%; height: 100%; object-fit: cover; overflow: clip; user-select: none; -webkit-user-drag: none; } /* clip: a card held is a copy whose paintings are canvases, and what `cover` cuts off hung over its name */
 .t-blank { display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, var(--t-frame, #52616b) 60%, #fff), var(--t-frame, #52616b)); }
 .t-face { --t-frame: #52616b; container-type: inline-size; width: 100%; aspect-ratio: 5 / 7; }
 .t-face-in { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 6cqw; background: var(--t-frame); color: #fff; box-shadow: 0 .6cqw 3cqw rgb(0 0 0 / .4); border: 3cqw solid var(--t-frame); }
@@ -71,78 +84,141 @@
 .t-asked { display: contents; }
 .t-choice { position: fixed; inset: auto 0 24px; width: fit-content; max-width: calc(100vw - 16px); margin: 0 auto; display: grid; gap: 10px; justify-items: center; padding: 14px 18px 16px; border-radius: calc(var(--t-radius) + 6px); background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 14px 50px rgb(0 0 0 / .4); animation: t-rise .18s; }
 .t-choice-head { font: 700 17px var(--t-display); }
-.t-choice-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-height: 60dvh; overflow: auto; padding: 6px; }
-.t-choice-one { flex-direction: column; min-height: 52px; padding: 8px 18px; background: color-mix(in srgb, currentColor 9%, transparent); color: inherit; }
-.t-choice-one small { font-size: 12.5px; font-weight: 500; }
-.t-choice-one[data-aimed] { box-shadow: 0 0 0 3px var(--t-aim); }
+.t-choice-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 13px; max-height: 60dvh; overflow: auto; padding: 6px; }
+.t-choice-rows { max-height: 60dvh; overflow: auto; }
+.t-choice-rows .t-choice-row { max-height: none; overflow: visible; }
+.t-choice-shared { flex: 0 0 100%; margin-top: 4px; font-size: 14px; font-weight: 600; text-align: center; }
+/* What can be pressed on a panel is made of the game's own too (`--key`, games/<id>/read.css), the rest beside it is only marked; a card is itself what is pressed. */
+.t-stuff .t-button { border-radius: var(--key-round, var(--t-radius)); background: color-mix(in srgb, currentColor 13%, transparent); color: inherit; box-shadow: none; font-size: 17px; line-height: 1.25; text-shadow: none; }
+.t-stuff .t-button:is(.t-main, .t-choice-one, .t-menu-ways > *, [aria-pressed=true], [aria-checked=true]) { background: var(--key, color-mix(in srgb, currentColor 13%, transparent)); color: var(--key-ink, inherit); box-shadow: var(--key-edge, none); }
+.t-stuff .t-button.t-danger.t-danger { background: var(--t-bad); color: #fff; }
+.t-choice-one { flex-direction: column; min-height: 52px; padding: 8px 18px; }
+.t-choice-one small { font-size: 14.5px; font-weight: 500; }
 .t-choice-one .t-face { width: var(--t-card-w); }
-.t-choice-one:has([data-look]) { padding: 7px; border-radius: 12px; }
+.t-stuff .t-choice-one.t-choice-one:has([data-look]) { padding: 5px; border-radius: 12px; background: none; color: inherit; box-shadow: none; }
+.t-stuff .t-choice-one [data-look] { color: var(--key-ink, inherit); }
+.t-stuff .t-choice-one.t-choice-one[data-aimed] { box-shadow: 0 0 0 3px var(--t-aim); }
+.t-goes [data-taken] { visibility: hidden; } .t-goes:has([data-taken]) { z-index: 0 !important; } /* it is on its way already, and seen going */
+/* The card that asks, laid beside what it holds out to you. */
+.t-choice.t-stuff > .t-choice-by { position: absolute; right: calc(100% + 18px); top: 50%; width: calc(var(--t-card-w) * 1.5); translate: 0 -50%; rotate: -3deg; }
+.t-choice-by > * { width: 100% !important; }
 .t-again { display: block; margin-top: 6px; padding: 5px 10px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); font-size: 14px; max-width: calc(var(--t-card-w) * 1.1); }
+.t-again[data-yet] { background: none; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 55%, transparent); color: inherit; } /* it stands there from the first look, and the first click lights it */
 .t-again-word { padding: 2px 9px; border-radius: 8px; background: var(--t-accent); color: var(--t-accent-ink); }
 .t-choice-number { min-width: 1.4em; font: 800 22px/1 var(--t-display); text-align: center; }
-.t-choice[data-at] { padding: 8px; border-radius: 14px; max-width: min(560px, calc(100vw - 16px)); }
+.t-choice[data-at] { padding: var(--rim, 8px); border-radius: 14px; max-width: min(560px, calc(100vw - 16px)); }
 .t-choice[data-at] .t-choice-one { min-height: 44px; }
 @media (min-width: 701px) { .t-choice[data-at] .t-choice-close { display: none; } }
 .t-controls { display: flex; flex-direction: column; align-items: stretch; gap: 8px; pointer-events: none; } /* its box may lie over a pile */
 .t-controls > * { pointer-events: auto; }
 .t-controls .t-button { position: relative; min-height: 46px; box-shadow: 0 2px 10px rgb(0 0 0 / .2); }
-/* Over the button that ends the turn, and no part of what is pressed. */
-.t-reminder { position: absolute; right: 0; bottom: calc(100% + 8px); width: max-content; max-width: 190px; padding: 4px 9px; border-radius: 8px; background: color-mix(in srgb, var(--t-panel) 88%, transparent); color: var(--t-panel-ink); font: 600 13px/1.25 var(--t-font); letter-spacing: 0; text-align: right; white-space: normal; text-transform: none; text-shadow: none; pointer-events: none; }
 .t-undo { flex-wrap: wrap; row-gap: 0; }
-.t-undo small { flex-basis: 100%; margin-top: -4px; font-size: 11.5px; font-weight: 500; }
-.t-end { font: 700 17px var(--t-display); }
+.t-end { font: 700 17px var(--t-display); } .t-end[data-wants] { cursor: default; }
 
 /* ---- over the board */
 .t-held { position: fixed; left: 0; top: 0; z-index: 52; will-change: transform; }
 .t-held, .t-held * { pointer-events: none !important; } /* the copy under the pointer is never what one lets go over */
-.t-held-card { filter: drop-shadow(0 14px 16px rgb(0 0 0 / .45)); scale: 1.12; transition: scale .12s; }
-.t-held[data-aimed] .t-held-card { scale: 1; }
+/* High over the table its shadow lies far below it; over a place that takes it, it comes down, and let go it is there. */
+.t-held-card { transform-origin: 50% 50%; scale: 1.12; transition: scale .13s cubic-bezier(.3, 0, .3, 1); }
+.t-held[data-aimed] .t-held-card { scale: 1.03; }
+.t-held[data-falls] .t-held-card { scale: 1; }
+/* Its shadow says how high it is: far off while it is carried, close over a place, under it on the table. A sheet of its own, so that nothing is blurred again as it moves. */
+.t-held-card > .t-held-shadow { position: absolute; inset: 0; z-index: -1; border-radius: 8px; background: rgb(0 0 0 / .34); box-shadow: 0 0 16px 5px rgb(0 0 0 / .34); transform: translate(12px, 34px) scale(1.05); transition: transform .13s cubic-bezier(.3, 0, .3, 1); }
+.t-held[data-aimed] .t-held-card > .t-held-shadow { transform: translate(5px, 14px); }
+.t-held[data-falls] .t-held-card > .t-held-shadow { transform: translate(1px, 3px) scale(.97); }
 .t-held-card::after { display: none; }
 .t-moving { position: fixed; inset: 0; z-index: 40; pointer-events: none !important; }
+.t-goes-on { z-index: 2; border-radius: 14px; box-shadow: 0 16px 34px rgb(0 0 0 / .45); }
+.t-moving-back { position: absolute; z-index: 1; } .t-moving-back > * { width: 100%; height: 100%; }
+/* What it pushes away under its foot as it comes down: air, dust. A game may draw its own on `t-lands`. */
+.t-thud { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / calc(.2 + .4 * var(--heavy))) 35%, transparent); opacity: 0; animation: t-thud .34s cubic-bezier(.1, .7, .3, 1); }
 .t-line { position: fixed; inset: 0; z-index: 51; width: 100%; height: 100%; pointer-events: none !important; overflow: visible; }
 .t-line g path, .t-line circle { fill: var(--t-aim); stroke: #fff; stroke-width: 2; paint-order: stroke; }
 .t-line:not([data-sure]) { opacity: .7; }
 .t-line[data-quiet] { z-index: 20; opacity: .8; }
+.t-line[data-under] { z-index: 47; } /* out from under the card that is being read (z-index 48): no word of it is crossed */
 .t-line[data-good] g path, .t-line[data-good] circle { fill: var(--t-good); }
-.t-announce-card { position: fixed; left: 5vw; top: 50%; z-index: 48; width: min(250px, 40vw); translate: 0 -54%; pointer-events: none !important; filter: drop-shadow(0 20px 40px rgb(0 0 0 / .5)); animation: t-announce .22s cubic-bezier(.2, .8, .25, 1); }
-.t-announce-card .t-announce-words { margin: 10px 0 0; padding: 10px 14px 12px; border-radius: 10px; background: var(--t-panel); color: var(--t-panel-ink); font-size: 17px; line-height: 1.35; text-align: center; text-wrap: balance; }
+/* What they play is read at the edge of their half, not over what it is about to do: a game with their side elsewhere says where (`left`, `right`, `top`). */
+.t-announce-card { position: fixed; left: 5vw; top: calc(var(--t-strip) + 4vh); z-index: 48; transition: none; /* with less motion everything has one, of no length, and it was measured where it had just stood and laid back over its target (`standClear`) */ width: min(250px, 40vw, 27vh); pointer-events: none !important; animation: t-announce .22s cubic-bezier(.2, .8, .25, 1); }
+.t-announce-card .t-announce-words { margin: 10px 0 0; padding: 10px 14px 12px; border-radius: 10px; background: var(--t-panel); color: var(--t-panel-ink); font-size: 17px; line-height: 1.35; text-align: center; text-wrap: balance; box-shadow: 0 10px 26px rgb(0 0 0 / .3); }
 .t-note { position: fixed; z-index: 80; max-width: min(320px, calc(100vw - 16px)); padding: 8px 14px; border-radius: 9px; background: #14191c; color: #fff; font-weight: 600; white-space: pre-line; box-shadow: 0 6px 24px rgb(0 0 0 / .4); pointer-events: none; animation: t-rise .14s; }
-.t-banner { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; pointer-events: none !important; animation: t-banner 1.3s both; }
-.t-banner span { padding: 10px 44px 12px; border-radius: 99px; background: var(--t-ink); color: var(--t-ground); font: 700 40px/1.1 var(--t-display); }
+/* Whose turn it is: a light along your edge or along theirs (kit/Turns.tsx), in the light of what can act (`--t-can`) and of what hurts, or a theme's `--t-turn` and `--t-turn-foe`. */
+.t-turns { position: fixed; inset: var(--t-strip) 0 0; z-index: 44; overflow: clip; pointer-events: none !important; --lights: var(--t-turn, var(--t-can)); }
+.t-turns > * { position: absolute; left: 0; right: 0; }
+.t-turns > i { bottom: 0; height: 30px; opacity: 0; scale: .4 1; transition: opacity .3s ease-out, scale .5s cubic-bezier(.2, .7, .2, 1); /* low: the names of the cards in the hand stand right above it */
+  background: linear-gradient(90deg, transparent 1%, color-mix(in srgb, var(--lights) 72%, #fff) 24% 76%, transparent 99%) 0 100% / 100% 5px no-repeat, radial-gradient(50% 100% at 50% 100%, var(--lights), color-mix(in srgb, var(--lights) 34%, transparent) 46%, transparent); }
+.t-turns > [data-side=foe] { --lights: var(--t-turn-foe, var(--t-bad)); inset: 0 0 auto; rotate: 180deg; }
+.t-turns[data-lit=you] > [data-side=you], .t-turns[data-lit=foe] > [data-side=foe] { opacity: 1; scale: 1; }
+.t-turns > b { top: 0; height: 46%; opacity: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--lights) 42%, transparent) 50%, transparent); }
+.t-turns > b[data-to=foe] { --lights: var(--t-turn-foe, var(--t-bad)); }
+.t-banner { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; pointer-events: none !important; animation: t-banner .95s both; }
+.t-banner span { box-shadow: 0 0 46px color-mix(in srgb, var(--t-turn, var(--t-can)) 70%, transparent); padding: 10px 44px 12px; border-radius: 99px; background: var(--t-ink); color: var(--t-ground); font: 700 40px/1.1 var(--t-display); }
 
-/* ---- a card held up to be read */
-.t-inspect-shade { z-index: 69; }
-.t-inspect { position: fixed; z-index: 70; display: flex; gap: 0; width: max-content; max-width: min(620px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow: auto; border-radius: 14px; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 18px 60px rgb(0 0 0 / .45); pointer-events: none !important; animation: t-in .12s; }
-.t-inspect[data-pinned] { pointer-events: auto !important; }
-.t-inspect-face { flex: none; width: 290px; padding: 10px; }
-.t-inspect-words { display: grid; align-content: start; gap: 10px; width: 300px; padding: 16px 40px 16px 8px; font-size: 16px; line-height: 1.45; }
-.t-inspect-words > p, .t-announce-words { white-space: pre-line; }
-.t-inspect-name { font: 700 21px/1.1 var(--t-display); }
-.t-inspect-line { margin-top: -6px; opacity: .7; font-size: 14px; }
-.t-inspect-why { color: var(--t-bad); font-weight: 700; }
-.t-inspect dl { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 14.5px; }
-.t-inspect dt { font-weight: 700; }
-.t-inspect-flavour { font-style: italic; opacity: .72; font-size: 14.5px; }
-.t-inspect > .t-close { position: absolute; top: 4px; right: 4px; }
+/* ---- the card under the pointer (kit/Inspect.tsx). How it stands is here; what it is made of is the game's, `games/<id>/read.css`. */
+.t-read-gauge { position: absolute; width: var(--t-read-w, 280px); visibility: hidden; }
+.t-read { position: fixed; z-index: 70; display: flex; flex-direction: column; box-sizing: border-box; max-width: calc(100vw - 16px); pointer-events: none !important; }
+.t-read[data-up] { width: var(--t-read-w, 280px); }
+.t-read:not([data-up]) { width: max-content; max-width: min(var(--t-read-words, 320px), calc(100vw - 16px)); animation: t-tells .1s ease-out; }
+.t-read[data-way=table][data-up] { width: var(--t-read-small, 220px); animation: t-tells .1s ease-out; }
+.t-read[data-pinned] { pointer-events: auto !important; }
+.t-read-shade { z-index: 69; }
+.t-table[data-asked] .t-board :is([data-say], [title], [data-titled], [role=img], .t-stat):not([data-thing], [data-look], .t-place) { pointer-events: auto !important; } /* for the one question of what is drawn at a point (kit/signs.ts) */
+.t-read-face { flex: none; align-self: center; width: calc(100% * var(--fit, 1)); }
+.t-read-words { position: relative; display: grid; align-content: start; gap: 6px; padding: 10px 14px 12px; background: var(--t-panel); color: var(--t-panel-ink); font: 500 16px/1.32 var(--t-font); text-wrap: pretty; }
+.t-read[data-pinned] .t-read-words { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.t-whole { white-space: nowrap; }
+.t-read-words p { margin: 0; white-space: pre-line; }
+.t-read-name { font: 700 20px/1.08 var(--t-display); }
+.t-read-line { margin-top: -4px; font-size: 16px; opacity: .72; }
+.t-read-why { color: var(--t-bad); font-weight: 700; } .t-read-why[data-again] { animation: t-no .34s; }
+.t-read-terms { display: grid; gap: 4px; margin: 0; font-size: 16px; line-height: 1.26; opacity: .86; }
+.t-read-terms dt { display: inline; font-weight: 700; } .t-read-terms dt::after { content: ': '; } .t-read-terms dd { display: inline; margin: 0; }
+.t-read-flavour { font-style: italic; opacity: .72; font-size: 16px; }
+.t-read-wiki { display: inline-flex; align-items: center; justify-self: start; gap: 7px; min-height: 28px; font-size: 16px; font-weight: 700; color: inherit; text-decoration: underline; text-underline-offset: 3px; } .t-read-wiki svg { width: 20px; height: 20px; }
+@media (pointer: coarse) { .t-read-wiki { min-height: 44px; min-width: 88px; margin-block: -6px -10px; } }
+.t-read .t-close { position: absolute !important; z-index: 1; top: 4px; right: 4px; color: inherit; } /* whatever a game says of all that lies on its strip */
+.t-read[data-pinned] :is(.t-read-name, .t-read-words > :first-child) { padding-inline-end: 26px; }
+/* The place it came up from: seen no more, but what stands there is still the card, across its whole width. Upwards it ends where the card lay:
+ * on the way to the table the open card is let go, and does not lie over what one is going to (hearthstone-11, 2026-12-24: 7 of 24 stones). */
+.t-hand-card[data-read]:not([data-held]) { opacity: 0; transform: translate(var(--x), 0) !important; transition: none; z-index: 30 !important; pointer-events: none; }
+.t-hand-card[data-read]:not([data-held])::before { content: ''; position: absolute; z-index: 1; pointer-events: auto; inset: -6px calc(-1 * var(--read-right, 0px)) -30px calc(-1 * var(--read-left, 0px)); }
+[data-look][data-read] { z-index: 2; }
+@keyframes t-no { 20% { translate: -7px; } 45% { translate: 6px; } 70% { translate: -3px; } }
+@keyframes t-tells { from { opacity: 0; } }
+
+.t-announce-words { white-space: pre-line; }
 .t-term { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; }
 button.t-term { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
 
 @media (max-width: 700px) {
   .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x, var(--x)), -34%) scale(1.5); }
-  .t-inspect { flex-direction: column; align-items: center; width: min(330px, calc(100vw - 16px)); }
-  .t-inspect-face { width: 230px; padding-bottom: 0; }
-  .t-inspect-words { width: 100%; padding: 12px 18px 18px; }
   .t-controls .t-button { min-height: 44px; padding: 0 12px; }
   .t-controls .t-end { max-width: calc(100vw - 118px); white-space: normal; line-height: 1.1; } /* Undo stays beside the longest word */
-  .t-undo small { display: none; }
   .t-controls { position: relative; z-index: 32; } /* a card lifted out of the hand does not cover them */
-  .t-choice { bottom: 12px; padding: 12px 8px; }
-  .t-announce-card { left: 50%; top: 32%; translate: -50% -50%; width: 200px; }
-  .t-announce-card .t-announce-words { margin: 8px -35px 0; font-size: 15.5px; }
+  .t-choice { bottom: 12px; }
+  .t-choice.t-stuff > .t-choice-by { right: auto; left: 12px; top: auto; bottom: calc(100% - 16px); width: 88px; translate: none; }
+  /* Under the strip, its words beside it: so low that whoever fights is still seen. */
+  .t-announce-card { left: 50%; top: calc(var(--t-strip) + 8px); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 16px); translate: -50% 0; }
+  .t-announce-card > .t-announce-face { flex: none; width: 132px; }
+  .t-table:has(.t-announce-card) .t-moving { z-index: 49; } /* the words take the whole width here: what passes meanwhile goes by in front of them */
+  .t-announce-card > .t-announce-words { max-width: 226px; margin: 0; font-size: 15px; }
   .t-banner span { font-size: 28px; }
 }
 
+@keyframes t-answers { from { opacity: .3; transform: scale(.965); } }
+@keyframes t-thud { from { opacity: 1; transform: scale(.7, .6); } to { opacity: 0; transform: scale(1.25, 1.15); } }
 @keyframes t-pop { from { scale: .5; } }
-@keyframes t-float { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(1.25); } 32% { transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-54px); } }
+@keyframes t-counts { 30% { scale: 1.3; } }
+@keyframes t-goes-in { to { opacity: 0; translate: -50% 90%; scale: .7; } }
+@keyframes t-float { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; transform: scale(1.25); } 32% { transform: scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(calc(-1 * var(--rises, 54px))); } } /* less under the strip: `flies.ts` */
+.t-announce-face { position: relative; border-radius: 14px; box-shadow: 0 20px 40px -2px rgb(0 0 0 / .5); } /* no filter over the whole card: it would be worked out again for every picture in which the card sways */
+.t-announce-back { position: absolute; inset: 0; transform: rotateY(180deg) translateZ(1px); backface-visibility: hidden; }
+.t-announce-back > * { width: 100% !important; height: 100% !important; aspect-ratio: auto !important; margin: 0; } /* it covers its face to the edge */
+.t-announce-card[data-beside] > .t-announce-words { position: absolute; right: calc(100% + 10px); bottom: 0; width: max-content; max-width: 100%; margin: 0; } /* under it they would hide what it is about (`standClear`) */
 @keyframes t-announce { from { opacity: 0; transform: translateY(-40px) scale(.7); } }
-@keyframes t-banner { 0% { opacity: 0; transform: scale(.92); } 14%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes t-banner { 0% { opacity: 0; transform: translateY(-38px) scale(.94); animation-timing-function: cubic-bezier(.15, .8, .3, 1); } 24% { opacity: 1; transform: none; } 72% { opacity: 1; transform: translateY(3px); animation-timing-function: ease-in; } 100% { opacity: 0; transform: translateY(34px) scale(.97); } } /* the way the light goes: to you */
+@media (prefers-reduced-motion: reduce) {
+  .t-banner { animation: none !important; } /* it stands there, and is gone */
+  .t-float.t-float { animation: t-float-stands 1.15s both !important; } /* and so does a number that changed */
+}
+@keyframes t-float-stands { from, 85% { opacity: 1; } to { opacity: 0; } }

@@ -1,14 +1,14 @@
 {
- "commit": "e416678ac5da8f7437eed915c54a18a26572adcd",
+ "commit": "1be741fbcc9946dfbf50d58d27101beac741d06b",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-22T12:44:28Z",
+ "moved": "2026-12-24T12:07:29Z",
  "news": {
-  "said": "Tansy trades card for card",
-  "at": "2026-12-22T12:44:28Z"
+  "said": "Three new cards, a new wiki",
+  "at": "2026-12-24T12:07:29Z"
  }
 }

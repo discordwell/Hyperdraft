@@ -165,7 +165,7 @@ test("a loss cuts to Room 9's room tone alone", async ({ page }) => {
   expect(log.some((e) => e.sound === "run.lost")).toBe(true);
   await untilState(page, (s) => s.music.id === null && s.ambience.id === "room-tone" && s.ambience.playing, "Room 9's room tone");
   expect(await listen(page, 800), "the room tone reaches the output").toBeGreaterThan(-60);
-  await page.locator("[data-control=room9-next]").click();
+  await page.locator("[data-control=statement]").click();
   await untilState(page, (s) => s.music.id === "once-in-a-while" && s.music.playing, "the summary's music");
   expect(errors).toEqual([]);
 });

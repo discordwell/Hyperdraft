@@ -12,6 +12,10 @@
 .mx-pip svg { width: 78%; height: 78%; }
 .mx-pip[data-of=W] { background: var(--pip-W); } .mx-pip[data-of=U] { background: var(--pip-U); } .mx-pip[data-of=B] { background: var(--pip-B); }
 .mx-pip[data-of=R] { background: var(--pip-R); } .mx-pip[data-of=G] { background: var(--pip-G); }
+.mx-loose { display: inline-flex; align-items: center; gap: .18em; pointer-events: auto; white-space: nowrap; }
+.mx-loose > span { display: inline-flex; align-items: center; animation: mx-loose .42s calc(var(--i) * 60ms) backwards; } .mx-loose .mx-pip { box-shadow: 0 0 0 .1em var(--mx-ink, #16181b), 0 0 .5em .22em #ffe9a9; }
+.mx-loose b { margin-left: .14em; font-weight: 800; } .mx-loose > [data-how] { opacity: .45; } .mx-loose > [data-how=spends] { transform: scale(.8); }
+@keyframes mx-loose { 0% { transform: translateY(-2.6em) scale(.5); opacity: 0; } 55% { transform: none; opacity: 1; } 75% { transform: translateY(-.4em); } }
 .mx-pip[data-two] { grid-template-columns: 1fr 1fr; background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
 .mx-pip[data-two] svg { width: 90%; height: auto; } .mx-pip[data-two] svg:first-child { translate: 8% -25%; } .mx-pip[data-two] svg:last-child { translate: -8% 25%; }
 .mx-cost { display: inline-flex; gap: .12em; }
@@ -19,7 +23,28 @@
 /* ---- a card */
 .mx-face { position: relative; width: 100%; aspect-ratio: 488 / 680; container-type: inline-size; }
 .mx-face > .t-painting { position: relative; border-radius: 4.6cqw; box-shadow: 0 1cqw 3cqw rgb(20 16 24 / .45); background: none; } .mx-face > .t-blank { visibility: hidden; }
+/* What they play is held up as one card: its name and its painting, and under them its words once, large enough to read. */
+.t-read .mx-face > .t-painting { border-radius: 5.4cqw; } /* as round as the oldest cards are: no white corners */
+.mx-face-pt { display: none; }
+.t-announce-card:has(.t-announce-words) .mx-face[data-usual] { aspect-ratio: 488 / 422; min-height: 0; overflow: clip; border-radius: 12px 12px 0 0; }
+.t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { height: auto; aspect-ratio: 488 / 680; border-radius: 0; }
+.t-announce-card:has(.mx-face[data-usual]) .t-announce-words { position: relative; margin: 0; border: solid #15110f; border-width: 0 10px 10px; border-radius: 0 0 12px 12px; padding: 12px 10px 16px; }
+.t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-face-pt { display: block; position: absolute; right: 5cqw; bottom: 1.4cqw; padding: 0 3.4cqw; border-radius: 2cqw; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 0 0 1cqw #15110f; font: 700 8.4cqw/1.25 var(--t-display, inherit); }
+/* On a phone it lies on its side, its words at its right: so it is over their lands, and nobody has to stand under it. It is narrower than the page by as much as it goes while it is read (`kit/drift.ts`). */
+@media (max-width: 700px) {
+  .t-announce-card:has(.mx-face) { align-items: stretch; gap: 0; } .t-announce-card:has(.mx-face) > .t-announce-face { width: 112px; }
+  .t-announce-card:has(.mx-face[data-usual]) > .t-announce-face:has(+ .t-announce-words) { border-radius: 12px 0 0 12px; background: #15110f; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual] { border-radius: 12px 0 0 12px; }
+  .t-announce-card:has(.mx-face[data-usual]) > .t-announce-words { flex: none; box-sizing: border-box; width: 200px; max-width: none; border-width: 8px 8px 8px 0; border-radius: 0 12px 12px 0; padding: 6px 9px 8px; align-content: center; }
+  .t-announce-card:has(.t-announce-words) .mx-face[data-usual] { aspect-ratio: auto; height: 100%; min-height: 100px; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual]:has(.mx-face-pt) { min-height: 132px; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-blank > :not(b) { visibility: hidden; } .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .t-painting { clip-path: inset(0 0 38%); }
+  .t-announce-card:has(.t-announce-words) .mx-face[data-usual] > .mx-face-pt { right: 6cqw; bottom: 6cqw; font-size: 17cqw; padding: 0 6cqw; }
+}
 .mx-face-cost { position: absolute; left: -2cqw; top: -5cqw; font-size: 12.5cqw; }
+.mx-face-paid { position: absolute; right: 3.4cqw; top: 2.6cqw; font-size: 11cqw; } .mx-face[data-size=large] .mx-face-paid { font-size: 9.4cqw; } .mx-face-paid.mx-changed .mx-pip { box-shadow: 0 0 0 2px var(--t-good); }
+/* In a hand on a phone the next card lies over the corner in which strength and toughness are printed: they stand at the left, where the card is free, and look as on the table. */
+@media (max-width: 700px), (max-height: 500px) { :is(.t-hand-card, .t-held-card) > .mx-face[data-size=hand] > .mx-face-pt { display: block; position: absolute; left: -1.5cqw; bottom: 2.5cqw; padding: .12em .2em .08em; border-radius: 0 .34em .34em 0; background: linear-gradient(#fffdf6, #f3e8d2); color: var(--mx-ink, #15110f); box-shadow: 0 0 0 2px var(--mx-ink, #15110f); font: 700 13cqw/1 var(--t-font); } }
+@media (max-height: 500px) { .t-hand-card > .mx-face[data-size=hand] > .mx-face-pt { top: 19cqw; bottom: auto; font-size: 8.6cqw; } } /* on its side the page ends in the middle of the card */
+:is(.t-hand-card, .mx-again-card) .mx-face-cost { left: 2cqw; top: -10.4cqw; } /* on the edge of the card: its printed name stays free */
+.mx-buried .mx-face-cost { display: none; } /* its name says more there */
 .mx-face[data-size=hand] .mx-face-cost.mx-changed .mx-pip { box-shadow: 0 0 0 2px var(--t-good); }
 .mx-blank { position: absolute; inset: 0; display: grid; grid-template: auto auto 1fr auto / 1fr auto; gap: 2cqw 3cqw; align-content: start; overflow: hidden; padding: 6cqw; border: 4cqw solid #17130f; border-radius: 4.6cqw; background: color-mix(in srgb, var(--edge) 34%, #fffdf6); color: var(--mx-ink); font-size: 6.6cqw; line-height: 1.18; }
 .mx-blank b { font-size: 8cqw; line-height: 1.05; } .mx-blank .mx-cost { font-size: 7.5cqw; } .mx-blank :is(small, p) { grid-column: 1 / -1; font-size: inherit; } .mx-blank p { white-space: pre-line; } .mx-blank small { font-weight: 700; } .mx-blank strong { grid-column: 2; font-size: 10cqw; }
@@ -32,6 +57,7 @@
 .mx-landcard b { position: absolute; left: 0; right: 0; bottom: 0; padding: 26cqw 6cqw 5cqw; background: linear-gradient(transparent, rgb(12 10 8 / .78)); color: #fff; font: 800 13cqw/1 var(--t-font); }
 .mx-tiny .t-painting { background: color-mix(in srgb, var(--edge) 45%, #fff); } .mx-tiny { width: 100%; aspect-ratio: 5 / 7; overflow: hidden; border: 3px solid var(--edge); border-radius: 5px; }
 .mx-back { width: 100%; }
+.t-table [data-leaves] { visibility: hidden; } /* it is held up just now */
 .t-face.mx-back .t-face-in { --t-frame: #3a2f45; border-width: 4cqw; background: radial-gradient(ellipse 58% 62% at 50% 50%, #b98f52 0 38%, #6b4a34 40% 60%, #3a2f45 62%); }
 
 /* ---- the table */
@@ -41,7 +67,17 @@
   position: absolute; inset: 0; container-type: size; overflow: clip; color: var(--mx-ink);
 }
 .mx > * { position: absolute; }
-.mx[data-fight] { --far: 8cqh; --row: 12cqh; --mid: 41cqh; --near: 8cqh; }
+/* A fight moves nobody's table: who fights steps out of the row between the two, larger, and the others make room at its sides (`standAside`). */
+.mx[data-fight] {
+  --half: calc(var(--row) + var(--mid) / 2); --aside: calc(var(--west) + var(--east)); --long: calc(100cqw - 36px); --lane: 24px; --pad: 14px; --small: .74;
+  --back: calc((var(--half) / var(--lines) - 11px) * var(--a));
+  --one: min((var(--half) - var(--pad)) * var(--a), max((var(--long) - var(--n1) * var(--lane)) / (var(--n1) + var(--small) * var(--aside)), (var(--long) - var(--n1) * var(--lane) - var(--aside) * var(--back)) / var(--n1)));
+  --two: min((var(--half) / 2 - var(--pad) * .75) * var(--a), max((var(--long) - var(--n2) * var(--lane)) / (var(--n2) + var(--small) * var(--aside)), (var(--long) - var(--n2) * var(--lane) - var(--aside) * var(--back)) / var(--n2)));
+  --three: min((var(--half) / 3 - var(--pad) * .67) * var(--a), max((var(--long) - var(--n3) * var(--lane)) / (var(--n3) + var(--small) * var(--aside)), (var(--long) - var(--n3) * var(--lane) - var(--aside) * var(--back)) / var(--n3)));
+  --front: max(var(--one), var(--two), var(--three)); --home: min(var(--front) * var(--small), var(--back));
+  --lanes: min(var(--n1) * (var(--front) + var(--lane)), var(--long) - var(--aside) * var(--home));
+  --edge-left: calc((100cqw - var(--lanes) - var(--aside) * var(--home)) / 2 + var(--west) * var(--home)); /* where the lanes begin */
+}
 
 .mx-mat { left: 12px; right: 12px; border-radius: 20px; background: linear-gradient(97deg, var(--ga) 26%, var(--gb) 74%); box-shadow: 0 1px 0 rgb(255 255 255 / .5) inset, 0 -2px 0 rgb(0 0 0 / .12) inset, 0 3px 5px rgb(40 30 20 / .3), 0 14px 30px -8px rgb(40 30 20 / .4); transition: filter .4s; }
 .mx-mat::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: url('./contours.svg') 0 0 / 1300px 1300px; opacity: .1; }
@@ -61,10 +97,10 @@
 .mx-life .t-then { font-size: 34px; letter-spacing: 0; bottom: auto; top: 12%; left: 100%; translate: 6px 0; }
 .mx-life em { display: inline-flex; align-items: center; justify-content: center; align-self: center; min-width: 48px; height: 44px; padding: 0 9px; border-radius: 10px; background: var(--t-bad); color: #fff; font: 800 32px/1 var(--t-font); letter-spacing: 0; }
 .mx-life em[data-way=good] { background: var(--t-good); }
+.mx-life em[data-went] { animation: t-goes-in .2s ease-in both; }
 .mx-life em svg { width: 34px; height: 34px; }
 .mx-life em i { padding: 0 .1em; font-style: normal; opacity: .65; }
 .mx-player[data-low] .mx-life > .t-stat { color: #a3182b; }
-.mx[data-fight] .mx-life { font-size: 58px; }
 
 .mx-horizon { --lw: min(12.4cqh, calc((100cqw - var(--rail) - var(--right) - 40px) / var(--n))); display: flex; justify-content: center; align-items: stretch; }
 .mx-land { position: relative; width: var(--lw); border-radius: 0; }
@@ -81,30 +117,44 @@
 
 .mx-mana { position: absolute; left: calc(var(--rail) + 12px); display: flex; align-items: center; gap: 4px; padding: 3px 10px 3px 12px; border-radius: 20px; background: rgb(255 255 255 / .86); font: 800 22px/1.2 var(--t-font); z-index: 3; }
 .mx-mana .mx-pip { font-size: 16px; }
+.mx-horizon > .mx-loose { align-self: center; width: 0; margin-left: -8px; padding-left: 8px; font-size: 20px; color: #fff5dc; z-index: 3; }
 .mx-mana .t-now { min-width: .6em; text-align: center; }
 .mx-far .mx-mana { bottom: 8px; } .mx-near .mx-mana { top: 8px; }
 
 .mx-heaps { display: flex; justify-content: flex-end; align-items: center; gap: 14px; padding: 6px 20px; }
 .mx-heaps .t-pile { width: 6.4cqh; }
 .mx-heaps .t-pile[data-empty] > :first-child { opacity: .16; }
-.mx[data-fight] .mx-heaps .t-pile { width: 4.6cqh; }
+/* What you know lies on top of a library: face up on it, the next in front and the others out from behind it (`known.tsx`). */
+.mx-known { position: absolute; inset: 0; isolation: isolate; --out-x: -46%; --out-y: 0%; }
+.mx-known > span { position: absolute; inset: 0; cursor: pointer; transform: translate(calc(-9% + var(--out-x) * var(--nth)), calc(-7% + var(--out-y) * var(--nth))) rotate(calc(-2deg - 2deg * var(--nth))); transition: transform .3s cubic-bezier(.2, .8, .25, 1); animation: mx-known .32s cubic-bezier(.2, .8, .25, 1) backwards; }
+.mx-known > span > span { display: block; width: 100%; height: 100%; }
+@media (max-width: 700px) { .mx-known { inset: -24% 0 0 -24%; --out-x: 0%; --out-y: -38%; } } /* large enough for a finger */
+@keyframes mx-known { from { opacity: 0; translate: 0 -34%; } }
 .mx-heaps .t-pile-count { font-size: 15px; background: var(--mx-ink); color: #fff; }
 
 .mx .mx-low .t-pile-count, .mx[data-dress] .mx-low .t-pile-count { background: var(--t-bad); color: #fff; }
 .mx-backs { position: absolute; top: -26px; right: calc(var(--right) + 4px); display: flex; align-items: flex-start; z-index: 2; pointer-events: none; }
 .mx-backs > .mx-back { width: 52px; margin: 0 -8px; }
 .mx-backs > .t-thing { pointer-events: auto; } .mx-backs > .t-thing:has([data-won]) { width: 74px; margin: 6px 0 0; }
-.mx-won { position: absolute; right: -4%; top: 26%; padding: .2em .6em .2em 1.1em; border-radius: 3px; background: #ffe08a; color: var(--mx-ink); font: 700 15px/1.15 var(--t-font); box-shadow: 0 2px 5px rgb(0 0 0 / .4); clip-path: polygon(.5em 0, 100% 0, 100% 100%, .5em 100%, 0 50%); }
+.mx-won { position: absolute; left: -4%; top: 26%; padding: .2em 1.1em .2em .6em; border-radius: 3px; background: #ffe08a; color: var(--mx-ink); font: 700 15px/1.15 var(--t-font); box-shadow: 0 2px 5px rgb(0 0 0 / .4); clip-path: polygon(0 0, calc(100% - .5em) 0, 100% 50%, calc(100% - .5em) 100%, 0 100%); } /* at the edge that the next card in the hand leaves free */
 
 /* ---- rows and creatures */
 /* A crowd stands in one, two or three lines (`ranks.ts`), whichever leaves each creature largest. */
-.mx-row, .mx-lanes { --a: 1.34; --one: calc((var(--tall) - var(--pad)) * var(--a)); --two: calc((var(--tall) / 2 - var(--pad) * .75) * var(--a)); --three: calc((var(--tall) / 3 - var(--pad) * .67) * var(--a)); --w: max(min(var(--one), var(--long) / var(--n1) - var(--gap)), min(var(--two), var(--long) / var(--n2) - var(--gap)), min(var(--three), var(--long) / var(--n3) - var(--gap))); display: flex; flex-wrap: wrap; justify-content: center; }
+.mx { --a: 1.34; }
+.mx-row { --one: calc((var(--tall) - var(--pad)) * var(--a)); --two: calc((var(--tall) / 2 - var(--pad) * .75) * var(--a)); --three: calc((var(--tall) / 3 - var(--pad) * .67) * var(--a)); --w: max(min(var(--one), var(--long) / var(--n1) - var(--gap)), min(var(--two), var(--long) / var(--n2) - var(--gap)), min(var(--three), var(--long) / var(--n3) - var(--gap))); display: flex; flex-wrap: wrap; justify-content: center; }
 .mx-row { --tall: var(--row); --pad: 14px; --long: calc(100cqw - 60px); left: 0; right: 0; height: var(--row); align-items: center; align-content: center; gap: 7px var(--gap); border-radius: 0; }
 .mx-bunch { display: flex; }
+/* What they hold up to be read has nobody under it: whoever stood there steps aside (`held.ts`). */
+.mx-row > *, .mx-lanes > * { transition: translate .34s cubic-bezier(.3, .7, .25, 1), scale .34s cubic-bezier(.3, .7, .25, 1); } .mx[data-closes] :is(.mx-row, .mx-lanes) > * { transition: none; }
 .mx-row[data-who=foe] { top: var(--far); }
+.mx[data-fight] .mx-row { --w: var(--home); display: block; }
+.mx[data-fight] .mx-row > * { position: absolute; top: calc(7px + var(--line) * (var(--w) / var(--a) + 7px)); }
+.mx[data-fight] .mx-row[data-who=you] > * { top: auto; bottom: calc(7px + var(--line) * (var(--w) / var(--a) + 7px)); }
+.mx[data-fight] .mx-row > [data-side=right] { left: calc(var(--edge-left) + var(--lanes) + (var(--off) + .04) * var(--w)); }
+.mx[data-fight] .mx-row > [data-side=left] { right: calc(100% - var(--edge-left) + (var(--off) + .04) * var(--w)); }
 .mx-row[data-who=you] { top: calc(var(--far) + var(--row) + var(--mid)); }
-.mx-unit { position: relative; width: var(--w); aspect-ratio: 1.34; flex: none; border-radius: 11px; }
-.mx-unit-in { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; border: max(3px, calc(var(--w) * .022)) solid var(--edge); border-radius: inherit; background: var(--edge); box-shadow: 0 2px 0 rgb(0 0 0 / .28), 0 9px 18px -4px rgb(24 18 34 / .42); transition: transform .25s, filter .25s; }
+.mx-unit { position: relative; width: var(--w); aspect-ratio: var(--a, 1.34); flex: none; border-radius: 11px; }
+.mx-unit-in { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; border: max(3px, calc(var(--w) * .022)) solid var(--edge); border-radius: inherit; background: var(--edge); box-shadow: 0 2px 0 rgb(0 0 0 / .28), 0 9px 18px -4px rgb(24 18 34 / .42); transition: transform .25s; }
 .mx-name { position: absolute; left: 0; right: 0; bottom: 0; padding: .16em 36cqw .2em .5em; overflow: hidden; background: var(--edge); color: #fff; font: 700 max(11px, min(6.6cqw, 104cqw / var(--chars, 16)))/1.15 var(--t-font); text-wrap: balance; } /* the whole name: a long one is smaller, and in a small one it takes two lines */
 :is([data-frame=W], [data-frame=M]) > .mx-unit-in > .mx-name { color: var(--mx-ink); }
 .mx-pt { position: absolute; right: -1px; bottom: -1px; display: flex; align-items: baseline; justify-content: center; min-width: 30cqw; padding: .1em .32em .06em; border-radius: .36em 0 0 0; background: var(--mx-paper); color: var(--mx-ink); font: 900 max(17px, 14.5cqw)/1 var(--t-font); letter-spacing: -.01em; }
@@ -117,9 +167,15 @@
 .mx-signs { position: absolute; left: 2.5cqw; top: 2.5cqw; display: flex; flex-wrap: wrap; gap: 1.5cqw; max-width: 70cqw; }
 .mx-signs i { display: grid; place-items: center; width: max(17px, 12.5cqw); height: max(17px, 12.5cqw); border-radius: 50%; background: rgb(255 253 246 / .94); color: var(--mx-ink); box-shadow: 0 1px 3px rgb(0 0 0 / .4); }
 .mx-signs svg { width: 72%; height: 72%; }
-.mx-unit[data-tapped] > .mx-unit-in { transform: rotate(5deg) scale(.95); filter: saturate(.55) brightness(.74); }
+.mx-signs > .mx-snail { width: max(25px, 19cqw); height: max(17px, 13cqw); filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 1px 2px rgb(0 0 0 / .5)); pointer-events: auto; } .mx-other .mx-signs > .mx-snail { width: max(25px, 30cqw); height: max(17px, 20cqw); }
+.mx-unit[data-tapped] > .mx-unit-in { transform: rotate(4deg) scale(.95); } .mx-unit[data-tapped] > .mx-unit-in::after { content: ''; position: absolute; inset: 0; background: rgb(64 60 78 / .42); } /* a veil, and not a filter: that is worked out again whenever anything moves */
 .mx-unit[data-sick]:not([data-tapped]) > .mx-unit-in > .t-painting { filter: saturate(.6) brightness(1.06) contrast(.92); }
 .mx-worn { position: absolute; left: 8%; top: -15%; z-index: 0; display: flex; gap: 4px; }
+/* What a card keeps in exile looks out from behind it (`under.tsx`). */
+.mx-under { position: absolute; right: 7%; top: calc(var(--w) * -.17); display: flex; gap: 4px; }
+.mx-under > span { display: block; width: calc(var(--w) * .25); aspect-ratio: 5 / 7; cursor: pointer; filter: saturate(.6) brightness(.86); animation: mx-under .4s cubic-bezier(.2, .8, .25, 1) backwards; }
+.mx-under > b { align-self: flex-start; min-width: 1.4em; padding: .1em .3em; border-radius: 1em; background: var(--mx-paper, #fff); color: var(--mx-ink, #21172a); font-size: 13px; text-align: center; }
+@keyframes mx-under { from { opacity: 0; translate: 0 40%; } }
 .mx-unit[data-same] { margin-left: calc(var(--w) * -.7); }
 .mx-tab { width: calc(var(--w) * .27); height: calc(var(--w) * .3); overflow: hidden; border: 3px solid var(--edge); border-bottom: 0; border-radius: 7px 7px 0 0; background: var(--edge); }
 .mx-skull { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; border-radius: inherit; background: rgb(30 8 16 / .5); color: #fff; font-size: min(70px, calc(var(--w) * .38)); pointer-events: none; }
@@ -127,7 +183,20 @@
 /* What the fight would bring: a guest that is not there yet. */
 .mx-comes { position: relative; display: grid; grid-template-rows: 1fr auto; width: calc(var(--w) * .62); aspect-ratio: 1; overflow: hidden; border: 3px dashed var(--mx-paper); border-radius: 10px; background: var(--mx-paper); color: var(--mx-ink); opacity: .86; }
 .mx-comes .t-painting { height: 100%; min-height: 0; } .mx-comes b { padding: .25em .4em; font: 700 max(11px, calc(var(--w) * .08))/1.1 var(--t-font); text-align: center; }
-.mx-unit[data-doom] > .t-fate { display: none; } .mx-lane .mx-hurt { bottom: 25cqw; right: 3cqw; }
+/* Who will fall is torn from its upper edge to the middle (`Rip`), and shivers. */
+:is(.mx-unit, .mx-other):is([data-doom], [data-away], [data-crosses]) > .t-fate { display: none; }
+/* Who changes sides has an arrow over the edge that is turned to where it will stand. */
+.mx-crosses { position: absolute; left: 50%; bottom: 0; z-index: 7; display: grid; place-items: center; width: max(34px, min(76px, calc(var(--w) * .36))); aspect-ratio: 1; translate: -50% 62%; border-radius: 50%; background: var(--t-good); color: #fff; box-shadow: 0 0 0 4px var(--mx-paper), 0 6px 14px rgb(0 0 0 / .45); animation: t-in .12s; }
+.mx-crosses svg { width: 68%; height: 68%; } .mx-crosses[data-to=foe] { bottom: auto; top: 0; translate: -50% -62%; background: var(--t-bad); } .mx-crosses[data-to=foe] svg { rotate: 180deg; }
+/* Who is exiled grows pale and leaves its frame. */
+.mx-gone { position: absolute; left: 50%; top: 42%; z-index: 4; display: grid; place-items: center; width: max(26px, min(58px, calc(var(--w) * .3))); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: var(--mx-ink); color: var(--mx-paper); box-shadow: 0 0 0 2.5px var(--mx-paper), 0 4px 10px rgb(0 0 0 / .4); } .mx-gone svg { width: 66%; height: 66%; }
+:is(.mx-unit, .mx-other)[data-away]:not(.t-moving > *) > .mx-unit-in { opacity: .5; filter: grayscale(.8); }
+.mx-rip { position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.mx-rip[data-met] { animation: mx-met 1ms backwards; } @keyframes mx-met { from { visibility: hidden; } }
+.mx-rip-hole { fill: var(--mx-cloth, #7d86b4); } .mx-rip-edge { fill: none; stroke: var(--mx-paper); stroke-width: 6px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.mx-unit[data-doom] > :is(.mx-unit-in, .mx-rip) { animation: mx-shivers 1.5s linear infinite; }
+@keyframes mx-shivers { 0%, 60%, 100% { rotate: 0deg; } 66%, 78%, 90% { rotate: -.7deg; } 72%, 84%, 95% { rotate: .7deg; } }
+.mx-lane .mx-hurt { bottom: 25cqw; right: 3cqw; }
 .mx-other .mx-name { padding: .2em .4em .25em; font-size: max(10px, 9.5cqw); white-space: normal; line-height: 1.05; }
 .mx-other .mx-unit-in { border-width: 3px; }
 .mx-other[data-tapped] > .mx-unit-in { transform: rotate(5deg); filter: saturate(.5) brightness(.75); }
@@ -135,37 +204,54 @@
 .mx-could i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-style: normal; font-size: 20px; }
 .mx-could i[data-whose=you] { background: var(--t-bad); } .mx-could i[data-whose=foe] { background: var(--t-good); } .mx-could i[data-whose=none] { background: #6d747b; }
 
-/* In a crowd on a phone: the painting, the numbers and the signs; the name comes with a hold. */
+/* In a crowd on a phone: the painting, the numbers and the signs; the name comes with a hold. So it does where three signs would lie on it. */
+@container (max-width: 100px) { .mx .mx-unit > .mx-unit-in:has(> .mx-signs > i:nth-child(3)) > .mx-name { display: none; } }
 @container (max-width: 62px) {
   .mx .mx-unit > .mx-unit-in > .mx-name { display: none; }
   .mx .mx-unit > .mx-unit-in > .mx-pt { min-width: 0; padding: .1em .25em 0; font-size: 14px; }
   .mx .mx-unit > .mx-unit-in > .mx-signs.mx-signs { left: 1px; top: 1px; gap: 1px; max-width: none; } .mx .mx-unit > .mx-unit-in > .mx-signs > i { width: 14px; height: 14px; }
 }
 
-/* ---- blows and spells where they land */
+/* ---- blows and spells where they land: `--late` when they do, `--flew` how long they were in the air */
 .mx-blows { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+.mx-bits { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Before the last blow of a match (`stepsBack`): over all but whoever strikes, with a hole where it lands. */
+.mx-veil { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: radial-gradient(circle at var(--at, 50% 50%), #0a0f2200 58px, #0a0f22aa 150px, #0a0f22d9 360px); }
 .mx-blow { position: absolute; width: clamp(96px, 17cqh, 150px); aspect-ratio: 1; margin: calc(clamp(96px, 17cqh, 150px) / -2); display: grid; place-items: center; }
-.mx-blow > * { grid-area: 1 / 1; } .mx-blow svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 5px 5px rgb(20 20 50 / .4)); opacity: 0; animation: mx-mark 560ms var(--late) forwards; }
+.mx-blow > * { grid-area: 1 / 1; } .mx-blow svg { width: 100%; height: 100%; overflow: visible; scale: var(--size); opacity: 0; animation: mx-mark 500ms calc(var(--late) - 30ms) forwards; }
 /* thrown: small on its way, whole when it lands */
-.mx-blow[data-thrown] :is(.mx-m-cut, .mx-m-pop) { animation: none; } .mx-blow[data-thrown] { animation: mx-thrown 170ms calc(var(--late) - 170ms) ease-in backwards; } .mx-blow[data-thrown] svg { rotate: var(--turn); animation: mx-mark 730ms calc(var(--late) - 170ms) forwards; }
-.mx-blow b { opacity: 0; color: #fff; font: 900 46px/1 var(--t-font); -webkit-text-stroke: 9px #14243c; paint-order: stroke fill; animation: mx-hurt 540ms calc(var(--late) + 60ms) forwards; }
-.mx-m-cut { stroke-dasharray: 1; animation: mx-cut 130ms calc(var(--late) + var(--after)) ease-out both; } .mx-m-pop { transform-origin: 0 0; animation: mx-pop 190ms calc(var(--late) + var(--after)) cubic-bezier(.2, 1.6, .5, 1) both; }
-.mx-m-jaw { animation: mx-jaw 170ms calc(var(--late) - 60ms) cubic-bezier(.6, 0, 1, .6) both; } .mx-m-jaw[data-low] { --way: -1; }
+.mx-blow[data-thrown] :is(.mx-m-cut, .mx-m-pop) { animation: none; } .mx-blow[data-thrown] svg { rotate: var(--turn); animation: mx-thrown var(--flew) calc(var(--late) - var(--flew)) cubic-bezier(.5, 0, .9, .7) forwards, mx-mark 500ms var(--late) forwards; } .mx-blow[data-spent] svg { animation-duration: var(--flew), 90ms; } /* at a player: it is gone as it lands, and the lamp jumps */
+.mx-blow b { opacity: 0; color: #fff; font: 900 calc(46px * var(--size))/1 var(--t-font); -webkit-text-stroke: 9px #14243c; paint-order: stroke fill; animation: mx-hurt 520ms calc(var(--late) + 60ms) forwards; }
+.mx-flash { width: 150%; height: 150%; place-self: center; margin: -25%; border-radius: 50%; background: radial-gradient(#fff 0 14%, #fff1c4bb 32%, #ffd98000 68%); opacity: 0; animation: mx-flash .18s var(--late) ease-out; }
+.mx-ache { position: fixed; inset: 0; opacity: 0; background: radial-gradient(120% 100% at 50% 40%, #b0232f00 46%, #c4242f99 86%, #d5303acc); }
+.mx-m-cut { stroke-dasharray: 1; animation: mx-cut 90ms calc(var(--late) - 30ms + var(--after) * .5) ease-out both; } .mx-m-pop { transform-origin: 0 0; animation: mx-pop 130ms calc(var(--late) - 30ms + var(--after) * .5) cubic-bezier(.2, 1.6, .5, 1) both; }
+.mx-m-jaw { animation: mx-jaw 130ms calc(var(--late) - 110ms) cubic-bezier(.6, 0, 1, .6) both; } .mx-m-jaw[data-low] { --way: -1; }
 @keyframes mx-mark { 0% { opacity: 1; } 68% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes mx-thrown { from { translate: var(--dx) var(--dy); scale: .4; } to { translate: 0 0; scale: 1; } }
-@keyframes mx-hurt { 0% { opacity: 0; scale: .5; } 22% { opacity: 1; scale: 1.25; } 40% { scale: 1; } 75% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -18px; } }
+@keyframes mx-thrown { from { opacity: 1; translate: var(--dx) var(--dy); scale: .4; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes mx-hurt { 0% { opacity: 0; scale: .5; } 20% { opacity: 1; scale: 1.3; } 38% { scale: 1; } 75% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -30px; } }
 @keyframes mx-cut { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes mx-pop { from { scale: .2; } to { scale: 1; } }
-@keyframes mx-jaw { from { transform: translateY(calc(var(--way, 1) * -46px)); } to { transform: none; } }
+@keyframes mx-jaw { from { transform: translateY(calc(var(--way, 1) * -56px)); } to { transform: none; } }
+@keyframes mx-flash { 0% { opacity: 1; scale: .5; } 35% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.2; } }
+/* Torn in two (Blows.tsx): the frame's own grey end stays away. */
+.t-moving > .mx-unit[data-gone=dies]:not([data-flung]) { filter: none !important; opacity: 1 !important; scale: 1 !important; }
+:is(.t-moving > .mx-unit[data-torn=on], .mx-unit[data-down]) > :not(.mx-half) { visibility: hidden; } .mx-unit[data-down] { pointer-events: none; }
+.mx-half { position: absolute; inset: 0; transform-origin: 50% 92%; filter: drop-shadow(1.5px 0 0 #fff6e2) drop-shadow(-1.5px 0 0 #fff6e2); } .mx-half > * { visibility: visible; }
+/* A light goes by outside as the turn passes over. */
+.mx-passes { top: 0; bottom: 0; left: 0; width: 60%; opacity: 0; pointer-events: none; z-index: 3; background: linear-gradient(100deg, transparent 10%, #fff3d02e 38%, #fff6dc55 50%, #fff3d02e 62%, transparent 90%); }
 
 /* ---- the fight */
 .mx-front { left: 0; right: 0; top: calc(var(--far) + var(--row)); height: var(--mid); display: grid; place-items: center; }
+.mx[data-fight] .mx-front { top: var(--far); height: calc(var(--row) + var(--mid)); display: block; } /* their half is the way to them */
 .mx-front[data-can]::after { display: none; }
-.mx-front[data-can]::before { content: ''; position: absolute; left: 50%; top: 50%; width: min(760px, 70cqw); height: 6px; border-radius: 3px; background: var(--t-aim); opacity: .55; transform: translate(-50%, -50%); }
+.mx-front[data-can]::before { content: ''; position: absolute; left: 50%; bottom: calc(var(--mid) / 2); width: min(760px, 70cqw); height: 6px; border-radius: 3px; background: var(--t-aim); opacity: .55; transform: translate(-50%, 50%); }
 .mx-front[data-aimed]::before { height: 12px; opacity: 1; }
 .mx-row[data-can=spot]::after { display: none; }
-.mx-lanes { --tall: calc(var(--mid) / 2); --pad: 12px; --gap: 22px; --long: calc(100cqw - 90px); column-gap: var(--gap); height: 100%; }
-.mx-lane { position: relative; display: grid; grid-template-rows: 1fr auto 1fr; gap: 7px; align-items: center; justify-items: center; }
+.mx-lanes { --w: var(--front); --gap: var(--lane); position: absolute; z-index: 4; /* whoever strikes goes over the ones at its side, and over the edge of the table */ left: var(--edge-left); width: calc(var(--lanes) + 1px); top: 0; height: calc(2 * var(--half)); display: flex; flex-wrap: wrap; justify-content: center; column-gap: calc(var(--gap) - 1px); pointer-events: none; }
+.mx-lanes .mx-unit { z-index: 1; pointer-events: auto; }
+.mx-lane { --step: min(5cqh, var(--w) * .2); position: relative; display: grid; grid-template-rows: 1fr auto 1fr; gap: 5px; align-items: center; justify-items: center; }
+.mx-lane:has(> .mx-end[data-open]) > .mx-end:not([data-open]) { position: relative; top: var(--step); } .mx-lane[data-by=you]:has(> .mx-end[data-open]) > .mx-end:not([data-open]) { top: calc(-1 * var(--step)); } /* nobody stands in its way */
+.mx-lane > .mx-end[data-open] { padding: var(--step) 0 0; box-sizing: border-box; } .mx-lane[data-by=you] > .mx-end[data-open] { padding: 0 0 var(--step); }
 .mx-end { display: flex; gap: 8px; min-width: var(--w); justify-content: center; }
 .mx-lane > .mx-end { grid-row: 1; align-self: end; } .mx-lane > .mx-tie { grid-row: 2; } .mx-lane > :is(.mx-end, .mx-tie) + .mx-end { grid-row: 3; align-self: start; }
 .mx-instead { position: absolute; bottom: calc(var(--w) * -.14); left: 50%; z-index: 4; translate: 6% 0; scale: .72; transform-origin: 0 100%; pointer-events: none; } .mx-instead > .mx-unit[data-ghost] { opacity: .94; }
@@ -180,76 +266,113 @@
 .mx-lane[data-by=you] .mx-spill { background: var(--t-good); }
 .mx-spill::before { content: '↑'; } .mx-spill[data-to=you]::before { content: '↓'; }
 
-.mx-tie { --tie: min(68px, var(--w, 120px) * .6); position: relative; z-index: 3; display: flex; justify-content: space-around; width: 100%; height: 0; }
-.mx-tie i { position: relative; top: calc(var(--tie) / -2); width: min(12px, var(--tie) / 4); height: var(--tie); border: 3px solid var(--mx-paper); border-radius: 8px; background: var(--t-aim); box-shadow: 0 2px 6px rgb(0 0 0 / .4); }
+.mx-tie { --tie: min(56px, var(--w, 120px) * .26); position: relative; z-index: 3; display: flex; justify-content: space-around; width: 100%; height: 0; }
+.mx-tie i { position: relative; top: calc(var(--tie) / -2); width: min(12px, var(--tie) / 4); height: var(--tie); border: 3px solid var(--mx-paper); border-radius: 8px; background: var(--t-aim); box-shadow: 0 2px 6px rgb(0 0 0 / .4); transition: opacity .15s; } .mx-tie i[data-off] { opacity: 0; }
 
 /* ---- the stack */
 .mx-stack { right: 26px; top: 40cqh; z-index: 12; display: flex; flex-direction: column; align-items: flex-end; width: 176px; transform: translateY(-50%); }
+.mx-stack[data-left] { right: auto; left: 26px; }
+.mx-hangs .t-announce-face { display: block; } .t-table:has(.mx-hangs) .t-goes-on { display: none; } /* it has not been taken down */
+ .t-moving .mx-hangs .t-announce-words { display: none; } /* what goes to its pile has been read */
+.t-moving > .mx-hangs.t-announce-card[data-laid] > .t-announce-face { width: 100%; } /* and goes there as large as it lies on what it was aimed at */
+.t-table > .mx-says { position: fixed; z-index: 51; width: max-content; max-width: min(280px, 72vw); margin: 0; padding: 7px 12px 8px; border-radius: 9px; background: var(--t-panel); color: var(--t-panel-ink); box-shadow: 0 6px 16px rgb(20 14 30 / .4); font-size: 15px; line-height: 1.3; text-align: center; text-wrap: balance; pointer-events: none; animation: mx-says .2s cubic-bezier(.2,.8,.3,1); }
+@keyframes mx-says { from { opacity: 0; translate: 0 -10px; } }
 .mx-item { width: 176px; filter: drop-shadow(0 8px 14px rgb(20 14 30 / .45)); }
-.mx-item + .mx-item { margin-top: -205px; }
+.mx-item + .mx-item { margin-top: -205px; } .mx-stack[data-apart] .mx-item + .mx-item { margin-top: 18px; }
 .mx-item:not([data-next]) { width: 150px; margin-right: 34px; }
+:is(.mx-item, .mx-hangs, .ty-item):not([data-comes-to=back]) > .t-fate { display: none; } /* used up or countered it does not come back */
+.mx-undone { position: absolute; left: 50%; top: 42%; z-index: 3; width: 58px; height: 58px; translate: -50% -50%; display: grid; place-items: center; border-radius: 50%; background: var(--t-bad); color: #fff; box-shadow: 0 0 0 3px var(--t-ink, #1b1420), 0 6px 14px rgb(20 14 30 / .5); } .mx-undone svg { width: 58%; }
 .mx-item[data-by=foe] .mx-face > .t-painting, .mx-item[data-by=foe] .mx-ability { outline: 4px solid var(--t-bad); }
 .mx-item[data-by=you] .mx-face > .t-painting, .mx-item[data-by=you] .mx-ability { outline: 4px solid var(--t-good); }
 .mx-ability { display: grid; overflow: hidden; border: 4px solid var(--edge); border-radius: 12px; background: var(--mx-paper); font-size: 14px; line-height: 1.2; }
 .mx-ability .t-painting { height: 96px; } .mx-ability b { padding: 5px 9px 0; } .mx-ability span { padding: 2px 9px 9px; }
+
+.t-table > .t-line[data-quiet] { z-index: 12; } /* `Aims`: over the stack, and under what is asked and the buttons */
 
 /* ---- hand, buttons, questions */
 .mx-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .t-hand.mx-hand { position: absolute; left: 200px; right: 250px; top: calc(var(--far) + 2 * var(--row) + var(--mid) + var(--near) + 14px); }
 .mx-buttons { right: 20px; bottom: 16px; z-index: 14; display: grid; gap: 8px; width: 200px; }
 .mx-beside { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.mx-small.t-button { flex: 1; min-height: 36px; padding: 0 8px; background: rgb(255 253 246 / .75); color: var(--mx-ink); font-size: 14px; white-space: nowrap; }
+.mx-small.t-button { flex: 1; min-height: 36px; padding: 0 8px; background: rgb(255 253 246 / .75); color: var(--mx-ink); font-size: 14px; white-space: nowrap; } .mx-small.mx-no { flex: none; min-width: 72px; }
 .mx-stop.t-button { flex: none; opacity: .72; } .mx-stop.mx-on.t-button { background: #fff; opacity: 1; box-shadow: 0 0 0 3px var(--t-accent); }
 .mx-buttons .t-end { min-height: 58px; font-size: 20px; line-height: 1.1; }
-/* On the line between the two sides, where it covers nothing that can be the answer; in a fight, just over the hand. */
-.mx-asked { left: 50%; bottom: calc(100% - (var(--far) + var(--row) + var(--mid) / 2)); translate: 0 50%; z-index: 13; display: flex; align-items: center; gap: 14px; max-width: min(760px, 94cqw); padding: 7px 20px 7px 8px; border-radius: 14px; background: var(--mx-paper); box-shadow: 0 10px 34px rgb(20 14 30 / .35); transform: translateX(-50%); }
-.mx[data-fight] .mx-asked, .mx-asked[data-kind=mulligan] { translate: none; bottom: calc(100% - (var(--far) + 2 * var(--row) + var(--mid) + var(--near)) - 6px); }
+/* At the hand's side, over the buttons, where the first hand is kept too: nobody stands there, and nobody walks home over it. */
+.mx-asked { right: 14px; bottom: 154px; z-index: 13; display: flex; align-items: center; gap: 14px; max-width: 344px; padding: 9px 16px 10px 10px; border-radius: 14px; background: var(--mx-paper); box-shadow: 0 10px 34px rgb(20 14 30 / .35); animation: mx-asks .26s cubic-bezier(.2, .9, .3, 1.2) backwards; }
+@keyframes mx-asks { from { opacity: 0; translate: var(--mx-from, 40px 0); } }
+[data-busy] :is(.mx-asked, .ty-offer) { pointer-events: none; } /* answered: it only stands there until what comes of it does */
 .mx-asked p { font: 700 20px/1.25 var(--t-font); }
-@media (min-width: 701px) { .mx-asked:not(.mx-ends, [data-kind=mulligan]) > div { display: flex; align-items: center; gap: 4px 16px; } .mx-asked:not([data-kind=mulligan]) .mx-answers { margin-top: 0; } }
+.mx :is(.mx-unit, .mx-other) > .t-chosen { right: 5px; top: 5px; } /* the question lies over the edge */
+.mx-count { display: inline-flex; gap: 5px; margin-left: 10px; vertical-align: -.05em; } .mx-count i { width: .72em; height: .72em; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--t-aim); } .mx-count i[data-got] { background: var(--t-aim); }
 .mx-asked-from { flex: none; width: 62px; height: 46px; overflow: hidden; border-radius: 8px; }
 .mx-answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .mx-answers .t-button { min-height: 48px; font-size: 19px; background: #ece7da; color: var(--mx-ink); } .mx-answers .t-main { background: var(--t-accent); color: var(--t-accent-ink); }
-@media (min-width: 701px) { .mx-ends { left: calc(100% - 210px); } }
-.mx-ends { flex-direction: column; width: max-content; padding: 14px 16px; } .mx-ends .mx-face { width: min(230px, 30cqh); } .mx-ends .mx-answers { flex-wrap: nowrap; margin: 0; }
+.mx-ends { flex-direction: column; width: max-content; max-width: none; padding: 14px 16px; } .mx-ends .mx-face { width: min(230px, 30cqh); } .mx-ends .mx-answers { flex-wrap: nowrap; margin: 0; }
+.mx-seen { display: flex; gap: 16px; } .mx-seen > div { display: grid; justify-items: center; gap: 8px; }
+.mx-comes-to { padding: 1px 12px; border-radius: 99px; background: var(--mx-ink); color: #fff; font-size: 15px; } .mx-comes-to[data-at='1'] { background: #6b6a63; } .mx-comes-to[data-at='-1'] { background: none; color: inherit; box-shadow: inset 0 0 0 1.5px currentcolor; }
+.mx-seen .t-button { width: 100%; min-height: 44px; font-size: 18px; background: #ece7da; color: var(--mx-ink); } .mx-ends:has(.mx-seen) > .mx-answers { width: 100%; } .mx-ends:has(.mx-seen) > .mx-answers .t-button { flex: 1; }
 .t-choice-one .mx-face { width: 158px; }
 .mx-new-hand { display: grid; } .mx-new-hand small { font-weight: 500; font-size: 13px; }
+/* Before the first turn: who begins stands written on your half of the cloth; the hand is kept, or given back, by the buttons at its side. */
+.mx-opens { left: 0; right: 0; top: calc(var(--far) + 1.5 * var(--row) + var(--mid)); z-index: 3; padding: 0 24px; translate: 0 -50%; text-align: center; text-wrap: balance; font: 700 clamp(19px, 2.1cqw, 34px)/1.2 var(--t-font); pointer-events: none; animation: mx-opens .5s ease-out both; }
+@keyframes mx-opens { from { opacity: 0; } }
+.mx-beside > :has(.mx-new-hand) { flex-basis: 100%; padding: 7px 10px; font-size: 17px; white-space: normal; }
 .mx-asked[data-kind=mulligan] { padding: 14px 20px; } .mx-asked[data-kind=mulligan] .mx-answers { margin: 0; } .mx-asked[data-kind=mulligan] .t-button { min-height: 54px; font-size: 19px; }
 
 .mx-uses { z-index: 60; display: flex; gap: 8px; visibility: hidden; }
 .mx-uses[data-open] { visibility: visible; }
 .mx-use { display: flex; align-items: center; gap: 7px; padding: 11px 16px; border-radius: 12px; background: var(--mx-paper); box-shadow: 0 6px 22px rgb(0 0 0 / .4); font-size: 16px; white-space: nowrap; }
 .mx-use[data-off] { display: none; }
-.mx-again { left: 18px; bottom: 14px; z-index: 9; display: flex; gap: 6px; }
-.mx-again-card { width: 84px; } .mx-again-card:not([data-free])::before { content: '✝'; position: absolute; right: -4px; top: -10px; z-index: 2; width: 24px; height: 24px; border-radius: 50%; background: #3b3341; color: #fff; font: 700 14px/24px var(--t-font); text-align: center; }
-.mx-buried { left: 50%; bottom: 31cqh; z-index: 20; display: flex; gap: 10px; padding: 14px; border-radius: 16px; background: rgb(48 38 58 / .94); opacity: 0; pointer-events: none; transform: translateX(-50%); }
-.mx-buried[data-open] { opacity: 1; pointer-events: auto; }
-.mx-buried-card { width: 132px; } .mx-buried-card[data-off] { display: none; }
+.mx-again { --w: 84px; --room: 330px; left: 18px; bottom: 14px; z-index: 9; display: flex; }
+.mx-again-kind { position: relative; flex: none; width: var(--w); margin-right: calc(min(var(--w) + 6px, (var(--room) - var(--w)) / max(1, var(--n) - 1)) - var(--w)); } .mx-again-kind:is(:hover, :has([data-held])) { z-index: 1; }
+.mx-again-card { width: 100%; } .mx-again-card:not(:first-child) { position: absolute; inset: 0; } .mx-again-count { position: absolute; left: 4px; top: 40%; z-index: 3; padding: 1px 6px; border-radius: 9px; background: #3b3341; color: #fff; font: 700 15px/1.3 var(--t-font); pointer-events: none; }
+.mx-again-card:not([data-free])::before { content: '✝'; position: absolute; right: -4px; top: -10px; z-index: 2; width: 24px; height: 24px; border-radius: 50%; background: #3b3341; color: #fff; font: 700 14px/24px var(--t-font); text-align: center; }
+/* The room those that are aimed at may take, at the side; what they need of it is laid from its outer edge. */
+.mx-buried { right: 14px; top: 12px; z-index: 20; width: min(500px, 30cqw); height: 72cqh; display: flex; justify-content: flex-end; align-items: flex-start; opacity: 0; pointer-events: none; }
+.mx-buried[data-open] { opacity: 1; }
+.mx-laid { display: grid; gap: 8px; max-height: 100%; overflow: hidden auto; overscroll-behavior: contain; padding: 8px; border-radius: 14px; background: rgb(48 38 58 / .94); }
+.mx-buried[data-open] .mx-laid { pointer-events: auto; }
+.mx-laid section { display: flex; flex-wrap: wrap; gap: 8px; width: calc(var(--across) * (var(--card) + 8px) - 8px); } .mx-laid section > b { flex: 0 0 100%; margin-bottom: -4px; color: #f3e8cc; font-size: 17px; line-height: 23px; }
+.mx-buried-card { width: var(--card); touch-action: pan-y; } .mx-laid [data-off] { display: none; }
+.mx-buried-card[data-gone] > .t-fate { display: none; } /* exiled it does not come back: no sign that it does */
 
 @media (max-width: 700px) {
   .mx-mat { left: 4px; right: 4px; border-radius: 14px; }
-  .mx-tie { --tie: min(44px, var(--w, 120px) * .6); }
+  .mx-tie { --tie: min(34px, var(--w, 120px) * .3); }
   .mx { --gap: 5px; --rail: 74px; --right: 74px; --t-card-w: 108px; --far: 10cqh; --row: 18.4cqh; --mid: 4cqh; --near: 10cqh; }
-  .mx[data-fight] { --far: 7.5cqh; --row: 10cqh; --mid: 34cqh; --near: 7.5cqh; }
+  .mx[data-fight] { --long: calc(100cqw - 10px); --lane: 8px; --pad: 10px; }
   .mx-player { padding-left: 10px; } .mx-player .mx-who { left: 10px; font-size: 12px; }
-  .mx-life, .mx[data-fight] .mx-life { font-size: 44px; gap: 4px; }
+  .mx-life { font-size: 44px; gap: 4px; }
   .mx-life em { position: absolute; left: 60px; min-width: 36px; height: 34px; z-index: 5; font-size: 24px; }
   .mx-horizon { --lw: min(11cqh, calc((100cqw - var(--rail) - var(--right) - 8px) / var(--n))); }
+  .mx-horizon > .mx-loose { position: absolute; left: calc((100% + var(--rail) - var(--right)) / 2); bottom: 0; translate: -50% 0; width: auto; margin: 0; padding: 0; font-size: 15px; } /* at the foot of the lands: beside them lie the piles */
   .mx-mana { left: calc(var(--rail) + 2px); padding: 2px 6px; font-size: 16px; } .mx-mana .mx-pip { font-size: 12px; }
-  .mx-heaps { gap: 8px; padding: 4px 10px 4px 0; } .mx-heaps .t-pile { width: 27px; } .mx[data-fight] .mx-heaps .t-pile { width: 24px; }
+  .mx-heaps { gap: 8px; padding: 4px 10px 4px 0; } .mx-heaps .t-pile { width: 27px; }
   .mx-heaps .t-pile-count { min-width: 18px; padding: 1px 4px; font-size: 11px; }
   .mx-backs { top: -30px; right: auto; left: 50%; transform: translateX(-50%); } .mx-backs > .mx-back { width: 32px; margin: 0 -6px; }
-  .mx-row, .mx-lanes { --a: 1.1; } .mx-row { --pad: 12px; --long: calc(100cqw - 10px); }
+  .mx { --a: 1.1; } .mx-row { --pad: 12px; --long: calc(100cqw - 10px); }
   .mx-unit { aspect-ratio: 1.1; border-radius: 8px; }
-  .mx-lanes { --pad: 10px; --gap: 8px; --long: calc(100cqw - 14px); }
   .mx-name { padding-right: 40cqw; }
+  .mx-face-cost .mx-pip + .mx-pip { margin-left: -.42em; } /* the next card leaves little of it */
   .t-hand.mx-hand { left: 6px; right: 6px; top: calc(var(--far) + 2 * var(--row) + var(--mid) + var(--near) + 12px); }
   .mx-buttons { right: 6px; left: 6px; bottom: 6px; width: auto; display: flex; align-items: flex-end; gap: 6px; }
   .mx-buttons .t-controls { flex: 1; flex-direction: row; } .mx-buttons .t-controls .t-end { flex: 1; min-height: 46px; font-size: 16px; }
   .mx-beside { gap: 4px; } .mx-small.t-button { min-height: 44px; font-size: 13px; }
-  .mx-stack { right: 6px; width: 104px; top: 38cqh; } .mx-item { width: 104px; } .mx-item:not([data-next]) { width: 92px; margin-right: 12px; } .mx-item + .mx-item { margin-top: -120px; }
+  .mx-stack { right: 6px; width: 104px; top: 38cqh; } .mx-stack[data-left] { left: 6px; } .mx-item { width: 104px; } .mx-item:not([data-next]) { width: 92px; margin-right: 12px; } .mx-item + .mx-item { margin-top: -120px; } .mx-stack[data-apart] .mx-item + .mx-item { margin-top: 12px; }
   .mx-ability { font-size: 11px; } .mx-ability .t-painting { height: 54px; }
-  .mx-asked { width: max-content; } .mx-asked[data-kind=mulligan] { width: min(94cqw, 380px); } .mx-asked[data-kind=mulligan] > div, .mx-asked[data-kind=mulligan] .mx-answers { width: 100%; flex-wrap: nowrap; } .mx-asked[data-kind=mulligan] .t-button { flex: 1; padding: 6px 8px; font-size: 17px; } .mx .mx-asked:not([data-kind=mulligan]) { translate: none; bottom: 88px; } .mx-asked p { font-size: 16px; } .mx-asked-from { width: 56px; height: 44px; }
-  .mx-buried { bottom: 26cqh; max-width: 98cqw; overflow-x: auto; justify-content: flex-start; } .mx-buried-card { flex: none; width: 92px; }
-  .mx-again { bottom: 60px; } .mx-again-card { width: 50px; }
+  .mx-asked { left: 50%; right: auto; bottom: 88px; width: max-content; max-width: 94cqw; transform: translateX(-50%); --mx-from: 0 18px; } .mx-asked[data-kind=mulligan] { width: min(94cqw, 380px); } .mx-asked[data-kind=mulligan] > div, .mx-asked[data-kind=mulligan] .mx-answers { width: 100%; flex-wrap: nowrap; } .mx-asked[data-kind=mulligan] .t-button { flex: 1; padding: 6px 8px; font-size: 17px; } .mx-asked p { font-size: 16px; } .mx-asked-from { width: 56px; height: 44px; }
+  .mx-buried { right: 6px; left: 6px; top: auto; bottom: 94px; width: auto; height: 34cqh; justify-content: center; align-items: flex-end; } .mx-laid, .mx-laid section { gap: 5px; } .mx-laid section { width: calc(var(--across) * (var(--card) + 5px) - 5px); } .mx-laid section > b { margin-bottom: 2px; font-size: 14px; line-height: 17px; }
+  .mx-again { --w: 50px; --room: 190px; bottom: 60px; }
   .mx-use { padding: 12px; font-size: 14px; white-space: normal; }
   .t-choice-one .mx-face { width: 104px; } .mx-ends .mx-face { width: 176px; } .mx-ends .mx-answers .t-button { font-size: 16px; padding: 0 12px; }
+  .mx-ends:has(.mx-seen) { padding: 10px 12px; gap: 8px; } .mx-seen { gap: 12px; } .mx-ends .mx-seen .mx-face { width: 158px; } .mx-seen .t-button { font-size: 16px; padding: 0 6px; }
 }
+
+/* ---- the end: what the loser had goes over the edge of the table, card by card, and their window is shut */
+.mx[data-lost=foe] .mx-row[data-who=foe] .mx-unit-in, .mx[data-lost=you] .mx-row[data-who=you] .mx-unit-in { animation: mx-lost .72s calc(.22s + var(--at, 0) * 75ms) cubic-bezier(.4, 0, .9, .7) both; }
+.mx[data-lost=foe] .mx-row[data-who=foe] { --way: -1; } .mx[data-lost=you] .mx-row[data-who=you] { --way: 1; }
+.mx-row > :nth-child(2) { --at: 1; } .mx-row > :nth-child(3) { --at: 2; } .mx-row > :nth-child(4) { --at: 3; } .mx-row > :nth-child(5) { --at: 4; } .mx-row > :nth-child(n+6) { --at: 5; }
+@keyframes mx-lost { 22% { transform: translateY(calc(var(--way) * -12px)) rotate(-3deg) scale(1.05); } 100% { transform: translateY(calc(var(--way) * 46vh)) rotate(calc(17deg - var(--at, 0) * 9deg)); } }
+@media (prefers-reduced-motion: reduce) { .mx[data-lost] .mx-unit-in, .mx-unit[data-doom] > * { animation: none !important; } }
+
+/* What is given is not ringed like what is taken away (`gift.ts`). */
+.mx [data-gift] { --t-aim: var(--t-good); } .t-table:has([data-gift]:is([data-aimed], [data-struck])) .t-line:not([data-quiet]) { --t-aim: var(--t-good); }

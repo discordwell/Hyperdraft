@@ -6,7 +6,7 @@
 import type { WikiData } from "@yard/core";
 
 export const differ: WikiData["differ"] = {
-  lede: "Her Mark is a roguelike deckbuilder. You play Augie Sloane, an ex-cop working as a private detective in Harrow in 1931. If you've played a deckbuilder before, most of it will be familiar. This page is about what's different.",
+  lede: "Harrow, 1931 is a roguelike deckbuilder. You play Augie Sloane, an ex-cop working as a private detective. If you've played a deckbuilder before, most of it will be familiar. This page is about what's different.",
   standard: [
     "Each turn you have 3 energy and draw 5 cards. Play cards for their text, then end your turn.",
     "Enemies show their intents before they act. Block absorbs damage until your next turn.",
@@ -21,8 +21,8 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "You win by closing the case",
-      text: "Every fight is a case, with a row of steps that each ask for certain symbols. Fill the last step and the case closes at once, even with enemies still standing. Most cases also close when every enemy is beaten and none are left to come.",
-      rules: [30, 32, 39, 181],
+      text: "Every fight is a case, with a row of steps that each ask for certain symbols. Fill the last step and the case closes at once, even with enemies still standing. Most cases also close when every enemy is beaten and none are left to come. Once only the last steps of an elite's or a boss's case are open, putting its man down closes it.",
+      rules: [30, 32, 39, 181, 194],
     },
     {
       title: "Steps open in order",
@@ -71,7 +71,7 @@ export const differ: WikiData["differ"] = {
     },
     {
       title: "Elites are a choice",
-      text: "Each act offers 2 elite leads, ringed in red pencil. Take them for 30 gold and a choice of 2 relics, or let them go cold. On Hard there are 3, and the first must be followed.",
+      text: "Each act offers 2 elite leads, ringed in red pencil. Take them for gold and a choice of 2 relics, or let them go cold. On Hard there are 3, and the first must be followed.",
       rules: [121, 112, 100, 132],
     },
     {

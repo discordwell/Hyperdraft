@@ -2,9 +2,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { NOT_YET, usePlay } from '../here';
 import type { Move } from '../types';
-import { endMoveOf, endWordOf, marksOnly, thing } from './acting';
-import { UNKNOWN, valueAt, type Value } from './compare';
-import { Skull, Question, Back } from './icons';
+import { endMoveOf, endWordOf, marksOnly, stopOf, thing, yesOf } from './acting';
+import { UNKNOWN, type Value } from './compare';
+import { useSeen, wayOf } from './foreseen';
+import { Skull, Question, Back, Tick } from './icons';
 
 type Html = Omit<HTMLAttributes<HTMLElement>, 'id' | 'children'>;
 
@@ -15,27 +16,32 @@ export interface ThingProps extends Html {
   ghost?: boolean;
   /** What it is called, for a reader. Default: the card's name. */
   label?: string;
+  /** Let go on the open board it does nothing by itself, even when it can do one thing only: that has a place of its own, or is asked. */
+  exact?: boolean;
 }
 
 /** Anything with an id that a move can start from or be aimed at. Position it, size it and dress it with `className`. */
-export function Thing({ id, children, ghost = false, label, className = '', ...rest }: ThingProps) {
+export function Thing({ id, children, ghost = false, label, exact, className = '', ...rest }: ThingProps) {
   const play = usePlay();
   const { table, hold, aim, preview } = play;
   const standing = ghost ? null : play.standing(id);
   const fate = ghost ? null : preview?.fate(id) ?? null;
   const doing = table.beat ?? table.coming;
-  const live = standing !== null;
+  const live = standing !== null, gathered = !ghost && play.gathered.has(id), chosen = !ghost && !!hold?.picked.includes(thing(id));
   return (
     <div
       {...rest}
       ref={play.bind(ghost ? `ghost:${id}` : thing(id))}
       className={`t-thing ${className}`}
       data-thing={id}
+      data-exact={exact ? '' : undefined}
       data-ghost={ghost ? '' : undefined}
       data-can={standing ?? undefined}
-      data-aimed={aim === thing(id) ? '' : undefined}
+      data-aimed={chosen || aim === thing(id) ? '' : undefined}
       data-held={hold?.source === id ? (play.ways ? 'tap' : play.by ?? '') : undefined}
+      data-carried={!ghost && play.carried && hold?.source === id ? '' : undefined}
       data-fate={fate?.kind}
+      data-gathered={gathered ? '' : undefined}
       data-acting={doing?.source === id ? '' : undefined}
       data-spent={table.coming?.source === id ? '' : undefined}
       data-struck={doing?.targets?.includes(id) ? (table.beat?.good ? 'good' : '') : undefined}
@@ -43,8 +49,11 @@ export function Thing({ id, children, ghost = false, label, className = '', ...r
       tabIndex={live ? 0 : undefined}
       aria-label={label ?? play.card(id)?.name}
       aria-disabled={standing === 'no' || undefined}
+      aria-pressed={gathered || undefined}
     >
       {children}
+      {gathered && <span className="t-gathered"><Back /></span>}
+      {chosen && <span className="t-chosen"><Tick /></span>}
       {fate?.kind === 'dies' && <span className="t-fate" data-kind="dies"><Skull /></span>}
       {fate?.kind === 'perhaps' && <span className="t-fate" data-kind="perhaps"><Question /></span>}
       {fate && (fate.kind === 'moves' || fate.kind === 'leaves') && hold?.source !== id && preview?.move.source !== id
@@ -63,10 +72,15 @@ export interface PlaceProps extends Html {
   label?: string;
   /** It must be hit: a card let go elsewhere on the board does not go here, even when it can go nowhere else. */
   exact?: boolean;
+  /** Pointed at, it is meant, also when it will not have what is held: never the lit place it stands on, or the one beside it that a
+   * finger reaches too. (A Thing has it as `data-meant`.) */
+  meant?: boolean;
+  /** A card touched to it that needs a target as well asks for that at once; without it, the second touch there does. */
+  asks?: boolean;
 }
 
 /** Somewhere a thing can be put, or a place that can itself be picked. */
-export function Place({ name, theirs, children, label, exact, className = '', ...rest }: PlaceProps) {
+export function Place({ name, theirs, children, label, exact, meant, asks, className = '', ...rest }: PlaceProps) {
   const { bind, open: isOpen, aim, table: { coming } } = usePlay();
   const spot = `place:${name}`;
   const open = name !== undefined && isOpen(spot);
@@ -82,6 +96,8 @@ export function Place({ name, theirs, children, label, exact, className = '', ..
       className={`t-place ${className}`}
       data-place={name}
       data-exact={exact ? '' : undefined}
+      data-meant={meant ? '' : undefined}
+      data-asks={asks ? '' : undefined}
       data-can={open ? 'spot' : undefined}
       data-aimed={open && aim === spot ? '' : undefined}
       data-struck={used ? '' : undefined}
@@ -127,24 +143,25 @@ export interface StatProps {
   /** Draw it only when it is not 0. */
   quiet?: boolean;
   label?: string;
+  /** ms until what changes it is seen to get there: the difference floats up then. */
+  late?: number;
+  /** The board itself holds the number until then. */
+  held?: boolean;
 }
 
-/** One number of the board. A previewed move shows what it becomes beside it; when it changes, the difference floats up. */
-export function Stat({ of, className = '', style, children, good = 'up', floats = true, quiet, label }: StatProps) {
-  const { board, preview, bind } = usePlay();
-  const now = valueAt(board, of);
-  const change = preview?.change(of) ?? null;
+/** One number of the board. What a move will make of it stands over it until that has come; then the number counts to it, and the difference flies off. */
+export function Stat({ of, className = '', style, children, good = 'up', floats = true, quiet, label, late, held }: StatProps) {
+  const { bind } = usePlay(), { now, then, went, came } = useSeen(of, held ? 0 : late), change = then ?? went;
   if (quiet && !now && !change) return null;
-  const way = !change ? undefined : change.unsure || change.by === null ? 'unsure' : (change.by > 0) === (good === 'up') ? 'good' : 'bad';
   return (
     <span
       ref={floats ? bind(`stat:${of}`) : undefined}
-      className={`t-stat ${className}`} style={style} data-change={way} data-good={good}
-      aria-label={label ? `${label} ${shown(now)}${change ? `, would be ${shown(change.to)}` : ''}` : undefined}
+      className={`t-stat ${className}`} style={style} data-change={wayOf(change, good)} data-came={came ? '' : undefined} data-good={good} data-late={late}
+      aria-label={label ? `${label} ${shown(now)}${then ? `, would be ${shown(then.to)}` : ''}` : undefined}
     >
       {children}
       <span className="t-now">{shown(now)}</span>
-      {change && <span className="t-then">{shown(change.to)}</span>}
+      {change && <span className="t-then" data-went={then ? undefined : ''}>{shown(change.to)}</span>}
     </span>
   );
 }
@@ -156,26 +173,32 @@ export interface MoveButtonProps {
   /** On a phone the first tap shows what it does and the second does it. Off: press and hold to see. `card`: it is drawn as
    * a card, which a mouse too may click only to look at. */
   twice?: boolean | 'card';
+  /** Of a card: what the second click does with it ("Take"), which stands under it from the first look on. Without it the move's
+   * label comes with the first click. */
+  verb?: string;
   autoFocus?: boolean;
+  /** What pressing it does, explained as every sign is. */
+  says?: string;
 }
 
 const NEW_MS = 300; // the click that brought a button up, or the second half of a double click, is not meant for it:
-const NEAR = 24; // one so soon after it came, and no further from where the pointer lay then
+const NEAR = 24; // one so soon after it came, and no further from where the last press before it was
 
 /** A button for one move: resting on it previews it. Pressed and slid off, it does nothing. */
-export function MoveButton({ move, children, className = '', twice = false, autoFocus }: MoveButtonProps) {
+export function MoveButton({ move, children, className = '', twice = false, verb, autoFocus, says }: MoveButtonProps) {
   const play = usePlay();
-  const { rest, make, bind, aimed, pointer } = play;
+  const { rest, make, bind, aimed, pointer, pressedAt } = play;
   const touched = useRef(false);
   const [ready, setReady] = useState(false); // clicked once: again does it
   const asks = twice && !marksOnly(move);
   const born = useRef(0);
-  const came = useRef({ x: 0, y: 0 }); // where the pointer lay when this button took its place there
-  const cameUnder = useRef<{ x: number; y: number } | null>(null); // the same, until it has been moved
+  const came = useRef({ x: 0, y: 0 }); // where the last press was when this button took its place there
+  const cameUnder = useRef<{ x: number; y: number } | null>(null); // where the pointer lay then, until it has been moved
   useLayoutEffect(() => {
     born.current = performance.now();
-    cameUnder.current = came.current = { ...pointer.current! };
-  }, [move.label, pointer]);
+    cameUnder.current = { ...pointer.current! };
+    came.current = { ...pressedAt.current! };
+  }, [move.label, pointer, pressedAt]);
   const own = useRef(move);
   own.current = move;
   useEffect(() => () => rest(null, own.current), [rest]);
@@ -195,13 +218,15 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       type="button"
       ref={bind(`move:${move.id}`)}
       data-move={move.id}
+      data-say={says}
+      data-own-touch={says && ''}
       className={`t-button ${className}`}
       autoFocus={autoFocus}
       aria-disabled={off || undefined}
       data-aimed={aimed === move ? '' : undefined}
       onPointerEnter={over}
       onPointerMove={over}
-      onPointerLeave={(e) => e.pointerType === 'mouse' && rest(null)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && rest(null, move)} // not what a finger or a key looks at meanwhile, while the mouse lies here
       onPointerDown={(e) => {
         touched.current = e.pointerType !== 'mouse';
         if (touched.current && !off && !twice) rest(move);
@@ -220,18 +245,17 @@ export function MoveButton({ move, children, className = '', twice = false, auto
       }}
     >
       {children ?? move.label}
-      {ready && (twice === 'card' ? <b className="t-again">{move.label}</b> : <small className="t-again-word">Tap again</small>)}
+      {twice === 'card' ? (ready || verb) && <b className="t-again" data-yet={ready ? undefined : ''}>{verb ?? move.label}</b> : ready && <small className="t-again-word">Tap again</small>}
     </button>
   );
 }
 
-const ENDS_TURN = /^end/;
 const CALM_MS = 900; // the pause after which a press where "Next" stood is meant for the button that came up there
 const labelOf = (move: Move) => move.label;
 
-/** Undo and the button that ends the turn, with the game's reminder over it. Every board stands these by its hand; without them the frame does, in the corner. */
+/** Undo and the button that ends the turn. Every board stands these by its hand; without them the frame does, in the corner. */
 export function Controls({ children, className = '' }: { children?: ReactNode; className?: string }) {
-  const { game, table, board, bind, asked, hold, marked, make, drop, sent, note } = usePlay();
+  const { game, table, board, bind, asked, hold, marked, fires, gathered, laid, laying, queued, make, makeAll, lay, makeLaid, drop, sent, note } = usePlay();
   const own = useRef<HTMLDivElement>(null);
   const hurried = useRef(-Infinity); // when "Next" was last pressed, or what came up in its place by one who went on pressing
   const { undo } = table;
@@ -246,8 +270,14 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   const offered = (game.endMove ?? endMoveOf)(plays ? table.page!.moves : table.moves), last = useRef(offered), waits = table.busy || sent;
   if (!waits) last.current = offered;
   const end = waits ? last.current : offered;
-  const reminder = end && ENDS_TURN.test(end.kind) ? typeof game.reminder === 'function' ? game.reminder(board) : game.reminder : null;
-  const stop = hold?.picked.length && !sent && asked.whole.length === 1 && !asked.spots.has('table') ? asked.whole[0] : null;
+  const count = useRef(0); // how many are marked; while they go, one after another, how many there were
+  if (!waits && !queued) count.current = gathered.size;
+  const swaps = !!hold && table.moves.some((m) => m.kind === game.gathers?.kind && m.source === hold.source); // pulled out, it goes by itself: "Put back" would say the opposite
+  const stop = sent ? null : stopOf(hold, asked);
+  const wants = hold?.source && hold.picked.length && !sent && !stop && !fires ? game.wants?.(hold.source, board) : undefined;
+  /** Touching the one thing that answers says yes; a button says so, beside the one that says no. */
+  const yes = hold || laying || waits || plays || marked ? undefined : yesOf(table.moves, table.ask, end), yesWord = yes && game.yesWord?.(yes, board);
+  const back = !!laying && !laying.going && laid.size > 0; // Undo takes back what was laid last, before any move
   /** Who hurries the other side along must not end the turn that comes, nor let an attack through, by one press too many. */
   const calm = (e: MouseEvent<HTMLElement>) => {
     const on = (e.target as Element).closest<HTMLElement>('.t-end');
@@ -261,19 +291,25 @@ export function Controls({ children, className = '' }: { children?: ReactNode; c
   };
   return (
     <div ref={own} className={`t-controls ${className}`} onClickCapture={calm}>
-      {!table.page?.watch && <button
-        type="button" className="t-button t-undo" aria-disabled={!undo.can || undefined}
-        title={undo.can ? 'Take the last move back' : undo.why ?? undefined}
-        onClick={() => (undo.can ? void undo.take() : note(waits || plays ? NOT_YET : undo.why ?? 'Nothing to undo', 'controls'))}
+      {/* While a card is raised to answer them, the place of Undo puts it back. */}
+      {fires ? <button type="button" className="t-button t-undo" data-back="" onClick={drop}><span aria-hidden>↓</span> Put back</button>
+        : wants ? <button type="button" className="t-button t-undo" onClick={drop}><span aria-hidden>↶</span> Undo</button> : !table.page?.watch && <button
+        type="button" className="t-button t-undo" aria-disabled={!(back || undo.can) || undefined}
+        title={back ? 'Take the last one back' : undo.can ? 'Take the last move back' : undo.why ?? undefined}
+        onClick={() => (back ? lay(null, true) : undo.can ? void undo.take() : note(waits || plays ? NOT_YET : undo.why ?? 'Nothing to undo', 'controls'))}
       >
         <span aria-hidden>↶</span> Undo
-        {!undo.can && undo.why && table.yours && <small>{undo.why}</small>}
       </button>}
       {children}
-      {stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>Done</button>
-        : hold && !sent ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
+      {yes && yesWord && <MoveButton move={yes} className="t-yes">{yesWord}</MoveButton>}
+      {fires ? <MoveButton move={fires} className="t-end">{(game.pickWord ?? labelOf)(fires, board)}</MoveButton>
+        : laying ? <button type="button" className="t-button t-end" data-lays="" aria-disabled={!laying.ready || laying.going || undefined} onClick={makeLaid}>{laying.word}</button>
+        : stop ? <button type="button" className="t-button t-end" onClick={() => make(stop)}>{game.stopWord?.(stop, board) ?? 'Done'}</button>
+        : wants ? <span className="t-button t-end" data-wants="" role="status">{wants}</span>
+        : hold && !sent && !swaps ? <button type="button" className="t-button t-end" data-quiet="" onClick={drop}>Put back</button>
           : marked && !sent ? <button type="button" className="t-button t-end" onClick={() => make(marked)}>{(game.pickWord ?? labelOf)(marked, board)}</button>
-          : end ? <MoveButton move={end} className="t-end">{(game.endWord ?? endWordOf)(end, board)}{reminder && <span className="t-reminder">{reminder}</span>}</MoveButton>
+          : end && count.current ? <button type="button" className="t-button t-end" onClick={() => !waits && !queued && makeAll(end)}>{game.gathers!.word(count.current)}</button>
+          : end ? <MoveButton move={end} className="t-end" says={game.endSays?.(end, board)}>{(game.endWord ?? endWordOf)(end, board)}</MoveButton>
             : table.watching && (
               <button type="button" className="t-button t-end" data-quiet="" data-next="" onClick={table.next}>{table.thinking ? 'Thinking' : 'Next'}</button>
             )}

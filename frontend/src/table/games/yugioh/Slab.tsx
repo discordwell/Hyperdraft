@@ -1,9 +1,14 @@
 /** The blocks everything is made of: a top with a picture, the sides one sees, and two shadows, for noon and for dusk. */
-import { createContext, useContext, type CSSProperties, type ReactNode } from 'react';
-import { Painting, Stat, usePlay } from '../../kit';
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Stat, usePlay } from '../../kit';
+import { POINTER } from '../../here';
+import { openTo } from '../../kit/acting';
+import { pic } from '../../kit/face';
 import { courtOf, solid, type Block, type Court, type Solid } from './layout';
-import { Crack, MOMENTS, Sign, Spiral, inOrder, type SignName } from './signs';
-import type { Card, DuelBoard } from './types';
+import { ready } from './paintings';
+import { Crack, MOMENTS, Sign, Spiral, guessSign, inOrder, passedBy } from './signs';
+import type { Move } from '../../types';
+import type { Card, Clash, DuelBoard } from './types';
 
 export const Place3 = createContext<Court>(courtOf(1728, 894));
 export const useCourt = () => useContext(Place3);
@@ -28,22 +33,68 @@ export function Stone({ of, children, className = '', still = false }: { of: Sol
   );
 }
 
+/** Where something on the page is heard. */
+export const panOf = (court: Court, x: number): number => Math.max(-0.6, Math.min(0.6, ((x / court.W) * 2 - 1) * 0.7));
+
 export const useSolid = (block: Block): Solid => solid(useCourt(), block);
 
-/** A small slab with a number or signs on it. */
-export function Chip({ children, tone, solid: full, className = '', title }: { children: ReactNode; tone?: 'attack' | 'guard' | 'plain'; solid?: boolean; className?: string; title?: string }) {
-  return <span className={`yg-chip ${className}`} data-tone={tone} data-solid={full ? '' : undefined} title={title}>{children}</span>;
+/** A small slab with a number or signs on it. One that lies on no card says itself what it is called and what it means. */
+export function Chip({ children, tone, solid: full, className = '', label, say }: { children: ReactNode; tone?: 'attack' | 'guard' | 'plain'; solid?: boolean; className?: string; label?: string; say?: string }) {
+  return <span className={`yg-chip ${className}`} data-tone={tone} data-solid={full ? '' : undefined} aria-label={label} data-say={say}>{children}</span>;
 }
 
-/** The number a monster stands by: with a blade while it stands to strike, solid red while it still can this turn; with a shield while it guards. */
-export function Strength({ id, card }: { id: string; card: Card }) {
-  const atk = card.stands === 'atk';
-  const now = atk ? card.atk : card.def, printed = card.printed?.[atk ? 0 : 1];
+const ends = (board: DuelBoard, moves: readonly Move[]) => moves.length > 0 && moves.every((m) => board.ends_battle?.includes(m.id));
+
+const ENDS: Record<string, string> = { summon: 'Summoning', set: 'Laying it', play: 'Playing it', use: 'Using it', flip: 'Turning it up', turn: 'Turning it' };
+/** What doing this now costs you, where it ends the battle while a monster of yours could still attack. */
+// lead, 2026-12-24 (polish-13): "Summoning now ends your attacks for this turn."
+export const endsWords = (kind: string): string => `${ENDS[kind] ?? 'That'} now ends your attacks for this turn.`;
+
+/** The same for what you hold, let go at this place; null where it costs nothing. A spell that is played has no place of its own. */
+export function useEnds(way: string | null): string | null {
+  const { board, hold, aimed, table } = usePlay<DuelBoard>(), at = (m: Move) => (m.placement ?? 'play') === way;
+  const may = way === null ? [] : aimed && at(aimed) ? [aimed] : hold ? openTo(table.moves, hold).filter(at) : [];
+  return ends(board, may) ? endsWords(may[0].kind) : null;
+}
+
+/** Your monsters that could still attack and will not once the card in your hand is played: it ends the battle. */
+export function useStopped(): string[] {
+  const { board, hold, aimed, table } = usePlay<DuelBoard>();
+  const may = aimed ? [aimed] : hold ? openTo(table.moves, hold) : [];
+  if (!ends(board, may)) return [];
+  return board.you.monsters.filter((id): id is string => id !== null && id !== may[0].source && board.cards[id].ready === true);
+}
+
+const RESTS_MS = 500;
+/** What it costs, under the pointer that rests where the card would be let go. Who has touched a card with a finger finds the same by resting on the sign. */
+export function EndsSays() {
+  const { board, hold, by, aimed, sent, note } = usePlay<DuelBoard>();
+  const words = hold && by !== 'tap' && !sent && aimed && ends(board, [aimed]) ? endsWords(aimed.kind) : null;
+  useEffect(() => {
+    if (!words) return;
+    let said = false;
+    const rests = setTimeout(() => {
+      said = true;
+      note(words, POINTER);
+    }, RESTS_MS);
+    return () => {
+      clearTimeout(rests);
+      if (said) note(null);
+    };
+  }, [words, note]);
+  return null;
+}
+
+/** The number a monster stands by: with a blade while it stands to strike, solid red while it still can this turn; with a shield while it guards.
+ *  `late`, `reached`: when a light that lifts it gets there, and its attack as far as it has (Rises.tsx). */
+export function Strength({ id, card, late, reached = card.atk }: { id: string; card: Card; late?: number; reached?: number }) {
+  const atk = card.stands === 'atk', stopped = useStopped().includes(id);
+  const now = atk ? reached : card.def, printed = card.printed?.[atk ? 0 : 1];
   const way = typeof now === 'number' && printed !== undefined && now !== printed ? (now > printed ? 'up' : 'down') : null;
   return (
-    <Chip tone={atk ? 'attack' : 'guard'} solid={atk && card.ready} className="yg-strength">
+    <Chip tone={atk ? 'attack' : 'guard'} solid={atk && card.ready && !stopped} className="yg-strength">
       <Sign name={atk ? 'blade' : 'shield'} />
-      {card.hidden ? <b>?</b> : <Stat of={`${id}.${atk ? 'atk' : 'def'}`} label={atk ? 'ATK' : 'DEF'} />}
+      {card.hidden ? <b>?</b> : <Stat of={`${id}.${atk ? 'atk' : 'def'}`} label={atk ? 'ATK' : 'DEF'} late={late} />}
       {way && <Sign name={way} className="yg-way" data-way={way} />}
     </Chip>
   );
@@ -55,17 +106,14 @@ export function Waits({ answers, most = 4 }: { answers: readonly string[]; most?
   return <>{own.map((m) => <Sign key={m} name={MOMENTS[m].sign} data-moment={m} />)}</>;
 }
 
-/** What a face-down card has let go by, and what a wrong guess has ruled out: for both sides to read. */
+/** What a face-down card has let go by, and what a wrong guess has ruled out: for both sides to read, and told with the card (`about`). */
 export function Passed({ card }: { card: Card }) {
-  const seen = (card.let_pass ?? []).filter((p): p is [string, number] => Array.isArray(p));
-  const most = (kind: string) => seen.filter((p) => p[0] === kind).reduce((n, p) => Math.max(n, typeof p[1] === 'number' ? p[1] : 0), 0);
-  const kinds = (['attack', 'summon'] as const).filter((k) => seen.some((p) => p[0] === k));
-  const out = (card.ruled_out ?? []).filter((k) => typeof k === 'string');
-  if (!kinds.length && !out.length) return null;
+  const { went, out } = passedBy(card);
+  if (!went.length && !out.length) return null;
   return (
     <span className="yg-passed">
-      {kinds.filter((k) => !out.includes(k)).map((k) => <span key={k} className="yg-let" title="It let this pass"><Sign name={MOMENTS[k].sign as SignName} />{most(k) > 0 && <b>{most(k)}</b>}</span>)}
-      {out.map((k) => <span key={k} className="yg-out" title="It does not answer this">{k === 'neither' ? <Sign name="asks" /> : <Sign name={(MOMENTS[k]?.sign ?? 'asks') as SignName} />}</span>)}
+      {went.length > 0 && <span className="yg-let">{went.map(({ kind, most }, i) => <span key={kind}><Sign name={MOMENTS[kind].sign} />{most > 0 && <b>{most}</b>}{i === went.length - 1 && <Sign name="by" className="yg-by" />}</span>)}</span>}
+      {out.length > 0 && <span className="yg-out">{out.map((kind) => <i key={kind}><Sign name={guessSign(kind)} /></i>)}</span>}
     </span>
   );
 }
@@ -73,21 +121,32 @@ export function Passed({ card }: { card: Card }) {
 /** What is on the top of a card's block. */
 export function Top({ card, width, faded }: { card: Card | undefined; width: number; faded?: boolean }) {
   if (!card || card.hidden) return <Spiral />;
-  return <span className="yg-paint" data-faded={faded ? '' : undefined}><Painting art={card.art} width={width}><Spiral /></Painting></span>;
+  return <span className="yg-paint" data-faded={faded ? '' : undefined}><Art art={card.art} width={width} /></span>;
+}
+
+/** Its painting; one that is there already is drawn at once, and not after a blank moment each time the card is drawn anew. */
+function Art({ art, width }: { art: string | null | undefined; width: number }) {
+  const [broken, setBroken] = useState(false), src = art && pic(art, width);
+  if (!src || broken) return <span className="t-painting t-blank"><Spiral /></span>;
+  return <img className="t-painting" src={src} srcSet={src.startsWith('/api/pic/') ? `${src} 1x, ${pic(art, width * 2)} 2x` : undefined} alt="" draggable={false} decoding={ready(src) ? 'sync' : 'async'} onError={() => setBroken(true)} />;
 }
 
 /** Whether this card would break, as the move that is being looked at has it: for certain, perhaps, or not. */
 export function useBreaks(id: string): 'sure' | 'open' | null {
-  const { preview, aimed, sent, board } = usePlay<DuelBoard>();
+  const { preview, aimed, sent, board } = usePlay<DuelBoard>(), last = useRef<{ of: string; clash: Clash } | null>(null);
   const moment = board.moment;
   if (preview) {
+    if (preview.move.source === id && board.cards[id]?.kind !== 'monster') return null; // used up, not broken
     const kind = preview.fate(id)?.kind;
     return kind === 'dies' ? (preview.sure ? 'sure' : 'open') : kind === 'perhaps' ? 'open' : null;
   }
   const clash = aimed?.kind === 'attack' ? board.clashes[aimed.source!]?.[aimed.targets[0] ?? 'face'] : aimed && !sent ? null : moment?.clash;
   const [a, t] = aimed?.kind === 'attack' ? [aimed.source, aimed.targets[0]] : [moment?.cards?.[0], moment?.target];
-  if (!clash) return null;
-  return (clash.attacker_falls && id === a) || (clash.target_falls && id === t) ? 'open' : null;
+  const of = `${a}>${t}`;
+  if (clash) last.current = { of, clash };
+  const now = clash ?? (last.current?.of === of ? last.current.clash : null); // while they decide the board says nothing of it, and it still would
+  if (!now) return null;
+  return (now.attacker_falls && id === a) || (now.target_falls && id === t) ? 'open' : null;
 }
 
 export function Breaks({ id }: { id: string }) {

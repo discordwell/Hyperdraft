@@ -16,7 +16,9 @@ Two cards of yours face-down are worth having. A third adds nothing, and one Hea
 
 ## Before you attack
 
-For each of their face-down cards that works already, the list of cards you have not seen tells you what it can be. Send the monster you can best lose first.
+Under the position stands, for each of their face-down cards, how likely it answers an attack or a summon, and what it most likely is. Send the monster you can best lose first.
+
+Magic Cylinder, Dimension Wall and Ring of Destruction turn a monster's ATK on you. When your life is not above it, attack with a smaller one.
 
 The first attack opens the battle, and a summon closes it: attack first if a trap for summons worries you, summon first if you need the body.
 

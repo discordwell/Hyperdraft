@@ -163,6 +163,7 @@ yard/games/<id>/
   players/         strategy.json, claims.jsonl, briefs/ (generated), playtests/
   evals/           targets.ts (only what differs from the harness's), results/, card-table.tsv
   variants/        base.json, bolder.json, and any the owner asks for
+  deals/           <id>.ts, one a deal: a gift with a catch a player takes for a whole run on Hard; index.ts lists them in the order offered
   ledger/          decisions.tsv, changes.tsv, stops/<n>/index.html
   notes/           one notes file per stage
   status.json      written by the harness; read by `yard status`

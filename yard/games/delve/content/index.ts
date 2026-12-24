@@ -1,12 +1,12 @@
-// Delve's probe pack (stage T4; docs/yard/delve/mechanic/synthesis.md 16.1): the twenty card kinds of section 3 at
-// draft numbers, the simulation's seventeen foes and twenty fights in three acts, travelled on the run's map (map.ts),
-// and the two modules, `course` (defining) and `noise` (risk). It replaces the scaffold's stand-in; A3 extends or replaces it with
-// the game's pool. Every number of a card, a foe or a tier here is a draft's, the simulation's.
+// Delve's pack: the pool A3 wrote (content/pool/, content/keepsakes/), every act's foes and fights as A4 wrote them
+// (act1/, act2/, act3/, joined in foes.ts, fights.ts, acts.ts and map.ts), travelled on the run's map (map.ts), and the
+// two modules, `course` (defining) and `noise` (risk). Every number of a card, a foe or a tier here is a draft's.
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
+import { DECK_KINDS } from "./deck-kinds.ts";
 import type { CardDef, Content, Economy, Game, JunkCardDef } from "../../../packages/core/src/index.ts";
-import { cardId, indexById } from "../../../packages/core/src/index.ts";
+import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { course } from "../mechanics/course/index.ts";
 // The forecast a text game prints before a row is worked (T5 r3, LN32 (4)): the session reads it from the pack.
@@ -21,12 +21,15 @@ import { noise } from "../mechanics/noise/index.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import type { DelveTuning } from "../mechanics/types.ts";
 import { delveTunings } from "../variants/index.ts";
+import { DEALS } from "../deals/index.ts";
+import { ACT_ONE } from "./act1/index.ts";
 import { ACTS, LEADS } from "./acts.ts";
 import { CASES } from "./fights.ts";
-import { ENEMIES } from "./foes.ts";
+import { ENEMIES, WOKEN_ON_HARD } from "./foes.ts";
+import { HARD } from "./hard.ts";
 import { KIT_FLAGS } from "./kit.ts";
 import { MAP } from "./map.ts";
-import { OPENING, OPENING_DRAW } from "./seeds.ts";
+import { OPENING, OPENING_DRAW, PARTNERS } from "./seeds.ts";
 import { STATUSES } from "./statuses.ts";
 import { KEEPSAKES } from "./keepsakes/index.ts";
 import { words } from "./words.ts";
@@ -58,16 +61,40 @@ const economy: Economy = {
   // A quarter of Wren's health between fights, rounded as the simulation's acts in order heal (sim.ts `playAct`); each
   // act opens whole.
   healAfterCase: { regular: Math.round(MAX_HP / 4), hard: 12 },
-  bossHealMissing: { regular: 10000, hard: 7500 },
+  // Between acts (B5.14-seams: "the player heals fully or nearly"): all the health missing on Regular, nine tenths of it
+  // on Hard, as the story's seams say (bible/story.ts `seams`). A4 r1 (the integrator, 2026-12-18): Hard was 7500, under
+  // the story's 0.9; A6 tunes it.
+  bossHealMissing: { regular: 10000, hard: 9000 },
   restHeal: 3000,
-  gold: { normal: 15, elite: 30, boss: 100 },
+  // LN540, LN541 (the owner, 2026-12-19: a fight's gold "varies a little within a range, more for an elite and more again
+  // for a boss, as in Slay the Spire"): Spire's own ranges (docs/yard/research/spire-economy.md, its Gold page), each
+  // rolled once as the fight closes (core rewards.ts `rollGold`). Was 15, 30 and 100 flat, the middle of each. The last
+  // act's boss pays nothing, as Spire's Act 3 boss gives nothing: it wins the run (rule 102).
+  gold: { normal: { min: 10, max: 20 }, elite: { min: 25, max: 35 }, boss: { min: 95, max: 105 } },
+  // Passing a card pays nothing (the owner, 2026-12-22, BRIEF 5.101: "Skip is already a meaningful choice in a normal
+  // deck builder because adding a card that's kind of mid is a cost."). It paid for some hours that day; 5.95 is corrected.
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },
   // The offers' draft (A3 r1; the synthesis 6, which content/pool/skeleton.ts `RUN_POOL.offers` holds and
-  // test/pool/rules.test.ts holds these to; draft numbers). Tansy's counter shows three cards and two keepsakes, her own
-  // two among them (core fence.ts draws common to rare and "fence").
-  fence: { cards: 3, relics: 2, halfPrice: 0 },
+  // test/pool/rules.test.ts holds these to; draft numbers). Her own two keepsakes are among hers (core fence.ts draws
+  // common to rare and "fence").
+  // LN538, LN541 (the owner, 2026-12-19: "Shops should offer more cards ... the card selection is just the same 3 cards
+  // you'd get after a fight"; "doing everything spirelike when it comes to eco is fine"): Spire's shop
+  // (docs/yard/research/spire-economy.md, its Shop page): five cards drawn as a fight's are, one of them at half price;
+  // two of her own that no fight offers (content/pool/trader.ts), a fifth dearer, as Spire's colourless cards are; and
+  // three keepsakes. Was three cards, two keepsakes and no half price. Her prices stood in Spire's proportions already
+  // and are as they were: cards 50, 75 and 150, keepsakes 150, 250 and 300, the removal 75 rising by 25.
+  // ADDENDUM-15 item 3 (2026-12-20; the coordinator after the Mac's browser check of the hosted b5251c643: "let it stay
+  // open until the player leaves"): her shop stays open after the last thing the gold reaches is bought, until Leave is
+  // pressed (core `FenceDef.stays`). It closed by itself, on the map's rule that a page with one way on goes on.
+  // 2026-12-22 (BRIEF 5.103, own.md: this game's own way of selling): Tansy trades. A card of Wren's pays for one of hers
+  // of the same rarity, and it comes in the metal of the card given, so a raise is never lost by a trade and never got by
+  // one. A card of the first pack is worth less than a common: it pays for one with gold on top, as much as she takes to
+  // put a first card out (`removal.base`), so at her stall a card of the pack goes out for 75 or goes in for a common for
+  // 75. Four to trade for, was five to buy: nothing but a card of Wren's holds a player back from them. Her own two cards
+  // and her keepsakes are for gold, as they were, and so is taking a card out: without it only a rest makes a deck smaller.
+  fence: { cards: 4, relics: 3, halfPrice: 0, secondShelf: { cards: 2, price: { markup: 2000 } }, stays: "open", trade: { starter: 75 } },
   // A plain fight's offer leans common, a harder fight's uncommon with a rare one time in five; a boss's offer is rares
   // alone (core rewards.ts `offerSlots`: a boss's slots are "rare").
   offerOdds: { normal: { common: 5500, uncommon: 3700, rare: 800 }, elite: { common: 3000, uncommon: 5000, rare: 2000 } },
@@ -76,11 +103,25 @@ const economy: Economy = {
   // the start (core rewards.ts `rollOffer`, rule 124).
   rarePity: { start: 0, perCommon: 100 },
   // From the second act an offer's card may come a tier up: a quarter of them in the second act, half in the third.
+  // A4 r2: `offerTierByAct` below takes its place; core rewards.ts `offerTier` reads this only where that is absent.
   upgradedOfferByAct: [0, 2500, 5000],
+  // A4 r2 (2026-12-18; LN439, LN440, LN461; the owner on Hard: an upgradeable card offered late arrives near the tier the
+  // deck has reached): LN440's split built as given, "Of the upgradeable cards offered, half arrive at the current tier
+  // and half one tier below, so that Act 3's offers are tier 3 or tier 4". The current tier is the act's seam metal
+  // (course tuning `seamMetal`: bluesilver, lake-iron, roots-metal, tiers 2, 3 and 4), what the forge raises a card to
+  // there. Every card a reward or the Trader offers is one the forge raises, rares among them.
+  // Moved on measurement (A4 r2, 2026-12-18; LN461, LN438, run/changes.tsv): Act 1's share one below 5000 -> 10000, so an
+  // Act 1 offer is the starter's stone, as before; Acts 2 and 3 stay as given. As given, the Act 1 offers at bluesilver
+  // cut the opening's losses from 67 to 53 of 200 Hard runs (the reference player, dev seeds, the same seeds), against
+  // LN438's tricky opening; LN439 is about late offers, and in Act 1 the deck stands at stone until its first forge.
+  offerTierByAct: { tier: [COURSE_TUNING.seamMetal[0]!, COURSE_TUNING.seamMetal[1]!, COURSE_TUNING.seamMetal[2]!], below: [10000, 5000, 5000] },
   // Three cards an offer; Pack Saddle adds one (core economy.ts `offerSize`, a keepsake's economy modifier).
   offerSize: 3,
   // A harder fight offers one keepsake (common to rare) beside its card.
   eliteRelicOffer: 1,
+  // 2026-12-22 (a first-time player, whom the second boss offered the Mason's Plumb he had passed over at the first): a
+  // keepsake left comes again only when the others are too few.
+  leftLast: true,
   // The lead board's parts, which a run on the map does not read: the map's rows set an act's length (map.ts).
   daysPerAct: 6,
   // No day off: the house's rest, bench and trader are stops of the map (map.ts), and the forge is the only raise (4.2;
@@ -90,9 +131,7 @@ const economy: Economy = {
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 0,
-  // Hard's elite is followed by day 4, the day before the midpoint must be (core leads.ts firstEliteBy): on day 5 both were
-  // due, and the midpoint was dropped unfought (T5 r1).
-  hard: { leadLifespan: 0, eliteBossHp: 11000, elites: 1, firstEliteBy: 4, largestStepExtra: 0, waveEarlier: 0 },
+  hard: HARD,
 };
 
 /**
@@ -121,10 +160,15 @@ const tuning: DelveTuning = {
   // A3 r2 (the critics B3 and R6; L122, ask A3-tick-credit): each Cracks tick is credited to the cards that put its stacks
   // on, so the quarry's damage is its cards' own in every measure that reads damage by card.
   tickCredit: "stacks",
+  // A4 r1 (the integrator, 2026-12-18; ask T3-wave-leaf, harness HU-b): the acts bring many fights' second waves in as
+  // the room is cleared (rule 180), so the players price a wave still to come as foes already in the room. Unstated,
+  // felling the last foe read as a loss to the leaf, and on Crawlers (run seed 1000773, Hard) the strongest player and
+  // one five times as wide both held a last crawler at 10 health for 100 turns (fights.every-fight-ends).
+  roomWaves: true,
   // 2026-12-12, B12 (the synthesis 3, the distinct-reward draw; LN77: "the game holds a means that lessens what a
   // larger deck costs"): one card more each turn for every four different found cards in the deck as the fight opens,
   // the first morning's included (course/index.ts `foundDraw`). The pack's own switch over the course's default of 0.
-  mech: { course: { ...COURSE_TUNING, drawPerFound: DRAW_PER_FOUND }, noise: NOISE_TUNING },
+  mech: { course: { ...COURSE_TUNING, drawPerFound: DRAW_PER_FOUND }, noise: { ...NOISE_TUNING, hardHp: WOKEN_ON_HARD } },
 };
 
 const content: Content = {
@@ -136,7 +180,8 @@ const content: Content = {
   relics: indexById(KEEPSAKES),
   enemies: indexById(ENEMIES),
   cases: indexById(CASES),
-  people: {},
+  // A4 (2026-12-18): the bystanders act one stages, each in a fight's picture and never in the fight.
+  people: indexById(ACT_ONE.people),
   leads: indexById(LEADS),
   flags: indexById(KIT_FLAGS),
   acts: ACTS,
@@ -149,16 +194,35 @@ const content: Content = {
   // (light.order), so before it has moved the text game marks that first move as its next, though its intent is unread.
   // Core's member is harness unit HR's: the lane holds it once it takes the trunk at the gate.
   firstMoveShown: true,
+  // A4 r1 (the integrator, 2026-12-18; ask A3-arrivals-long, LN30: "the two boss fights ran on after the boss fell"): a
+  // boss's fight ends with him: what the noise woke and whom he called flee as he falls (core `settle`).
+  bossFallEnds: true,
   // The run on its map (A1; mechanic synthesis 12.1; LN28, LN46): each act a layer dug down from the house, in place of
   // the lead board.
   map: MAP,
   // LN122 (2026-12-12, the maintainer): "The run opens on the first morning as the chassis's own first choice". A3 r2
   // (LN362, LN334): three of the six roads' scalers, drawn by the run's key (content/seeds.ts `OPENING`; promise 31).
-  firstChoice: { at: "start", cards: OPENING.map(kindId), draw: OPENING_DRAW },
+  // 2026-12-22 (BRIEF 5.95): each with a card that feeds it (`PARTNERS`).
+  firstChoice: {
+    at: "start",
+    cards: OPENING.map(kindId),
+    draw: OPENING_DRAW,
+    partners: Object.fromEntries((Object.keys(PARTNERS) as KindKey[]).map((k) => [kindId(k), PARTNERS[k]!.map((p) => ({ card: kindId(p.card), says: p.says }))])),
+  },
+  // LN227 (asks G2-narrated-line, G2-piece-narrated): only a line marked narrated is the narrator's, so Wren's own words
+  // keep her name. Every act's fight openings mark the narrator's lines (act1/index.ts, act2/fights.ts, act3/fights.ts).
+  narration: "marked",
 };
 
 /**
  * The game, as the manifest's `pack.export` names it: the pack, the chassis's goals and operations, delve's two modules,
- * and its variants (variants/: as decided, and each fork T5 kept open).
+ * its variants (variants/: as decided, and each fork T5 kept open) and its deals (deals/).
  */
-export const game: Game = { content, rules: { ...rules, mechanics: { defining: course, risk: noise } }, tunings: delveTunings(content), statuses: STATUSES, words };
+export const game: Game = {
+  content,
+  rules: { ...rules, mechanics: { defining: course, risk: noise } },
+  tunings: withDeals(delveTunings(content), DEALS),
+  statuses: STATUSES,
+  words,
+  deckKinds: DECK_KINDS,
+};

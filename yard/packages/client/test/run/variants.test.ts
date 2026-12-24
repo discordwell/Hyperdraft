@@ -229,13 +229,13 @@ describe("the first game's one tuning", () => {
     const store = new Store({ game: noir, clock, storage: null, strict: true, randomSeed: () => 7, variant: "extra-loose", onVariant: () => {} });
     store.setSettings({ speed: "instant" });
     store.openNewRun();
-    expect(store.getSnapshot().variant).toBeNull();
+    expect(store.getSnapshot().variant).toBe("as-told");
     const markup = render(store);
     expect(tagsWith(markup, { role: "radio" })).toHaveLength(0);
     expect(tagsWith(markup, { "data-region": "variants" })).toHaveLength(0);
     store.newRun("hard", { seed: 3, mode: "fixture" });
     clock.advance(5000);
-    expect(store.getSnapshot().obs!.run.tuning).toBeNull();
+    expect(store.getSnapshot().obs!.run.tuning?.isDefault).toBe(true);
     expect(render(store)).not.toContain("data-variant=");
   });
 });

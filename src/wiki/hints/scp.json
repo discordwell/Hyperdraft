@@ -1,0 +1,163 @@
+{
+ "play": [
+  "One side guards four cells and an office, the other breaks in. Points come from monsters: the guards win with 6, the thieves with 9.",
+  "As the guards you draw a card and have four actions. With each you lay a card face down in a cell, set a door, put 1 heat on a laid card, play a card, draw one or gain 2 money. From your next turn on, one action locks up a monster with enough heat, and you score it. Any other laid card is a lie.",
+  "When the thieves reach an open door you may pay to close it, so keep money for their turn. It then stays closed.",
+  "As the thieves you draw a card and have three actions. With each you play a card, draw one, gain 2 money or break in. At a closed door you pay to have your crew break it, turn back, or walk on: a shot then burns cards from your hand, an alarm adds heat, and a wall lets nobody through.",
+  "In the cell is a monster, which you steal, or a lie, which burns one card and one more for each heat on it. If you must burn a card and have none, you lose. The hard part is telling lies from monsters: you see only the heat and how long a card has lain there.",
+  "Most matches last six to fourteen rounds."
+ ],
+ "ways": [
+  {
+   "name": "Guards: one cell behind strong doors",
+   "lines": [
+    "In The Long Corridor, set two or three doors before one cell. Lay a big monster there, such as [The Basement Ocean], heat it and lock it up. You pay for most doors only once, but the thieves must get past them every time."
+   ],
+   "cards": [
+    "The Basement Ocean"
+   ]
+  },
+  {
+   "name": "Guards: burn all their cards",
+   "lines": [
+    "In The Black Files, lay hot lies beside your monsters and count the thieves' hand. A lie with 2 heat burns three cards. If they leave it alone, [The Night-Shift Archivist] puts a monster in its place and the heat stays."
+   ],
+   "cards": [
+    "The Night-Shift Archivist"
+   ]
+  },
+  {
+   "name": "Guards: many small monsters",
+   "lines": [
+    "In The Night Shift, lay small monsters in two or three cells: a break-in heats all the others. Three of [The Paperclip Colony] locked up are worth 1, 2 and 3 points, which wins the match."
+   ],
+   "cards": [
+    "The Paperclip Colony"
+   ]
+  },
+  {
+   "name": "Thieves: several cells in one turn",
+   "lines": [
+    "In The Graves Job, get [Chief Sato] for walls, [Marshal Rane Cross] for shots and [Agent No-Name] for alarms. Then break in two or three times a turn. Each theft brings 3 money."
+   ],
+   "cards": [
+    "Chief Sato",
+    "Marshal Rane Cross",
+    "Agent No-Name"
+   ]
+  },
+  {
+   "name": "Thieves: look first, then break in",
+   "lines": [
+    "In The Serpent's Hand, look at a card with [Serpent-Speaker Ilya] first. Spend the turn on a monster and leave a lie alone."
+   ],
+   "cards": [
+    "Serpent-Speaker Ilya"
+   ]
+  }
+ ],
+ "mistakes": [
+  "Thieves: opening a hot cell with few cards in hand. With two cards in hand, a lie with 2 heat loses you the match.",
+  "Guards: laying a good monster behind doors you cannot pay for. Doors you do not close stop nobody.",
+  "Guards: putting heat only on monsters. The heat then shows them the monsters. Heat a lie sometimes.",
+  "Thieves: breaking in first and drawing afterwards. Draw first. With more cards in hand you survive a hotter lie.",
+  "Guards: filling all four cells. You can rarely pay for doors before them all. One to three are usually enough, except in The Black Files.",
+  "Guards: laying a monster that would win the match for the thieves. Lay a lie instead, or set two doors you can pay for.",
+  "Thieves: staying out until the whole crew is on the table. Meanwhile the guards lock up monsters. Break in early where there is little heat.",
+  "Guards: paying to close a door before a lie. Usually leave it open. Thieves who have met no closed door cannot turn back.",
+  "Thieves: ending a turn of break-ins with one or two cards. Keep four against The Night Shift and The Black Files. After two break-ins [The Amnestic Broadcast] burns three.",
+  "Thieves: forgetting the office. [Chief Sato] breaks its wall for 1 money. You see one random card of the guards' hand and steal it if it is a monster."
+ ],
+ "helps": {
+  "corridor": "Break in while few doors stand. Their hot cards are usually monsters. Keep two cards for [The Concrete Saint] and 3 money for [The Basement Ocean].",
+  "blackfiles": "Many of their laid cards are lies. Draw up to six cards first, and play [The Counterfeit Oracle] on the hottest cell: then a lie burns nothing.",
+  "nightshift": "Each break-in puts 1 heat on every other laid card, so go first to the cell you want most. They often hold monsters, so try the office too.",
+  "secondchance": "[The Rewritten Report] takes a stolen monster and its points from you and puts it into a cell, face up. Keep money for the doors and steal it again at once.",
+  "graves": "Each theft pays for their next door, so lock up the first monster you can. Doors you have already closed hold even against [The Broken Curfew].",
+  "redrite": "Once a turn they may burn two cards to walk through any closed door. Set two or three doors before a monster.",
+  "wreckers": "The first door they break each turn is gone for good. Set a cheap wall last, so that it stands outside, and close it: then they usually break it first.",
+  "serpent": "They can look at a laid card every turn, so few lies fool them for long. Rely on doors."
+ },
+ "asks": [
+  {
+   "ask": "Guards or thieves for the first match?",
+   "answer": "The thieves, as in the tutorial: they choose where to break in, and see at once what it brings. The guards must plan ahead and mislead.",
+   "also": [
+    "is it better to play guards or thieves",
+    "which side should i play",
+    "guards or thieves first time",
+    "which side is easier",
+    "easiest deck",
+    "which deck should i start with"
+   ]
+  },
+  {
+   "ask": "When should I break in?",
+   "answer": "Early in your turn, while the guards still have few doors, and with more cards in your hand than a lie there would burn. If you hold too few, draw first.",
+   "also": [
+    "is it safe to break in",
+    "when do i break in",
+    "should i break in now"
+   ]
+  },
+  {
+   "ask": "Which cell should I break into?",
+   "answer": "One with little heat, where a lie burns only one card. A hot cell with doors in front is often a monster: go there with enough cards and money. Try the office when its door is cheap: you may find a monster in their hand.",
+   "also": [
+    "where should i break in",
+    "which cell is best",
+    "which curtain should i open",
+    "the office or a cell",
+    "which room should i go to",
+    "rob the office or the cell first",
+    "should i run the office or a room with a number"
+   ]
+  },
+  {
+   "ask": "When should I turn back?",
+   "answer": "When a lie there would burn more cards than you hold, or when the next door costs money you need for the cell you want.",
+   "also": [
+    "turn back or go on",
+    "should i go on or turn back"
+   ]
+  },
+  {
+   "ask": "How do I fool the thieves?",
+   "answer": "Lay a lie, put heat on it and doors before it, as you would for a monster. Thieves who open it burn a card, and one more for each heat.",
+   "also": [
+    "how do i bluff",
+    "trick the thieves",
+    "how do i make them open a lie",
+    "what is a good lie"
+   ]
+  },
+  {
+   "ask": "What should I lay in the cells?",
+   "answer": "Monsters you can heat and lock up in your next turn, and lies you can spare beside them. One to three cells are enough, because you can rarely pay for doors before four.",
+   "also": [
+    "what do i put in the cells",
+    "what should i lay",
+    "which card goes in a cell"
+   ]
+  },
+  {
+   "ask": "How do the guards stop the thieves?",
+   "answer": "With doors you have the money to close, and with hot lies: thieves with few cards in hand cannot risk opening one.",
+   "also": [
+    "how do the guards stop me",
+    "how do i stop the thieves",
+    "how do i defend",
+    "protect my monster"
+   ]
+  },
+  {
+   "ask": "How many cards should I keep?",
+   "answer": "As the thieves always more than the next lie would burn: one, and one more for each heat on it. Against the Night Shift and the Black Files end your turn with four.",
+   "also": [
+    "how many cards should i keep",
+    "keep cards in hand",
+    "how many cards do i need"
+   ]
+  }
+ ]
+}

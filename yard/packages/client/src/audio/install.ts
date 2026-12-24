@@ -80,6 +80,7 @@ export function installAudio(store: Store, opts: { readonly hooks: boolean }): A
   // iOS Safari counts a touch's end, not its start, as the gesture that may start sound.
   const unlock = () => engine.unlock();
   for (const type of ["pointerdown", "pointerup", "touchend", "keydown"] as const) window.addEventListener(type, unlock, { capture: true });
+  document.addEventListener("visibilitychange", () => engine.shown(document.visibilityState !== "hidden"));
   if (opts.hooks) {
     const hooks: AudioHooks = { drain: () => engine.drain(), state: () => engine.state(), meter: () => engine.meter(), errors: () => engine.errors() };
     (window as unknown as { __yardAudio: AudioHooks }).__yardAudio = hooks;

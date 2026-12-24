@@ -3,7 +3,7 @@
 // SPINE_LEAST wide, the cards drawn smaller only when the row is too short for that, and every slot inside the row.
 
 import { describe, expect, it } from "vitest";
-import { CARD_LEAST, NAME_IN_SIGHT, SPINE_LEAST, WHOLE_LEAST, handRow } from "../src/ui/hand.ts";
+import { CARD_LEAST, NAME_IN_SIGHT, SPINE_LEAST, WHOLE_LEAST, handRow, roomyRow } from "../src/ui/hand.ts";
 
 const CARD = { w: 120, h: 170 };
 /** The client template's row at 1024 and 1440 wide: the box less the piles' column and END TURN's. */
@@ -70,5 +70,20 @@ describe("a hand too wide for its cards' size", () => {
     // At 1024 a hand of eight leaves a name's room of each spine in sight; a hand of fifteen leaves none.
     expect(fan.slice(0, -1).every((s) => s.inSight >= NAME_IN_SIGHT - 1)).toBe(true);
     expect(handRow(15, ROOMS[0]!, CARD, 10, 5).slice(0, -1).every((s) => s.inSight < NAME_IN_SIGHT)).toBe(true);
+  });
+});
+
+// Regression (a hand of five at 1728 by 934, 2026-12-22): it stood 124 px wide in a row 1330 px wide, its words at 11 px.
+describe("a hand in a row with room to spare", () => {
+  const MOST = { w: 160, h: 186 };
+  const row = (n: number, room = 1279) => roomyRow(n, room, CARD, MOST, 10, 5);
+  it("draws every card as wide as stands the whole hand side by side, up to the most", () => {
+    for (const n of [1, 5, 7]) expect(row(n).every((s) => s.w === 160 && s.h === 186 && !s.spine), `${n}`).toBe(true);
+    expect(row(8).every((s) => s.w === 151 && s.h === 186 && !s.spine)).toBe(true);
+    for (const n of [5, 7, 8, 9]) for (const [i, s] of row(n).entries()) if (i > 0) expect(s.x - row(n)[i - 1]!.x).toBeGreaterThanOrEqual(s.w);
+  });
+  it("lays a longer hand as it was, and every card of every hand on one foot", () => {
+    for (const n of [10, 15]) expect(row(n).map(({ y: _, ...s }) => s)).toEqual(handRow(n, 1279, CARD, 10, 5).map(({ y: _, ...s }) => s));
+    for (const n of [1, 7, 9, 10, 15]) expect(new Set(row(n).map((s) => s.y + s.h)), `${n}`).toEqual(new Set([186]));
   });
 });

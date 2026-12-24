@@ -18,8 +18,10 @@ import { cardDef, caseDef, deckCards, relicDef } from "../engine/lookup.ts";
 import { createLog } from "../engine/log.ts";
 import { actionKey, finishEndedEncounters, legalActions, step } from "../engine/step.ts";
 import { initialRun } from "../run/new-run.ts";
+import { nobodyCalls } from "../run/callers.ts";
 import { startDay } from "../run/days.ts";
-import { actDef, playCase } from "../run/leads.ts";
+import { cardsForSale } from "../run/fence.ts";
+import { actDef, openingDay, playCase } from "../run/leads.ts";
 import { idiv } from "../math.ts";
 import { foldEventsUntilLast, projectView } from "../view.ts";
 import { statusTableOf } from "../statuses.ts";
@@ -30,6 +32,7 @@ import { OBSERVED_CHECKS, examplePayload } from "./types.ts";
 import type { Labels } from "./checks.ts";
 import { failsCheck } from "./checks.ts";
 import type { ExampleFailure } from "./run.ts";
+import { alreadyActing } from "./run.ts";
 
 /** One action as it ran: the states either side and its events. */
 export type RunTraceStep = { readonly at: number; readonly before: GameState; readonly after: GameState; readonly events: readonly EventBlock[] };
@@ -168,9 +171,10 @@ export function buildRunExampleState(game: Game, setup: RunExampleSetup): { read
   const start = setup.start;
   const days = game.content.economy.daysPerAct;
   if (start.day < 1 || start.day > days) throw new Error(`day ${start.day} is outside 1 to ${days}`);
-  if (start.at === "board" && (start.day < 2 || start.day > days - 1)) throw new Error(`the board is shown on days 2 to ${days - 1}, not day ${start.day}`);
   run.day = start.day;
   if (setup.act !== undefined) run.act = setup.act;
+  const opening = openingDay(game, run);
+  if (start.at === "board" && (start.day < opening || start.day > days - 1)) throw new Error(`the board is shown on days ${opening} to ${days - 1}, not day ${start.day}`);
   if (setup.kit !== undefined) run.kit = setup.kit.map((f) => ({ ...f, from: "carried" as const, elite: false }));
   const board: OpenLead[] = (setup.board ?? []).map((l) => ({ lead: l.lead, lastDay: l.lastDay, soured: l.soured }));
   run.leads = board;
@@ -183,13 +187,14 @@ export function buildRunExampleState(game: Game, setup: RunExampleSetup): { read
   if (setup.offDutyLeft !== undefined) run.offDutyLeft = setup.offDutyLeft;
   run.actLog = { ...(setup.actLog ?? { followed: start.day >= 3 ? 1 : 0, lastOffDuty: 0 }) };
   run.removals = setup.removals ?? 0;
+  if (game.content.callers !== undefined) nobodyCalls(game, run);
 
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const sim: Sim = { game, state, log: createLog(true) };
   if (start.at === "morning") startDay(sim);
   if (start.at === "case") {
     sim.log.open("day", "follow");
-    playCase(sim, start.case, start.soured);
+    playCase(start.acting === true ? { ...sim, game: alreadyActing(game) } : sim, start.case, start.soured);
     sim.log.close();
   }
   finishEndedEncounters(sim);
@@ -231,7 +236,8 @@ function toAction(setup: RunExampleSetup, labels: RunLabels, state: GameState, a
       return relic === undefined ? null : { t: "takeRelic", relic };
     }
     case "buyCard": {
-      const slot = screen.screen === "fence" ? screen.stock.cards[a.at] : undefined;
+      // `at` counts both shelves in one row, the second's after the first's (core `cardsForSale`, LN538).
+      const slot = screen.screen === "fence" ? cardsForSale(screen.stock)[a.at]?.slot : undefined;
       return slot === undefined ? null : { t: "buyCard", card: slot.offer.card };
     }
     case "buyRelic": {
@@ -354,7 +360,7 @@ function failsRunCheck(game: Game, setup: RunExampleSetup, labels: RunLabels, st
       }
       for (const r of screen.relics) {
         const rarity = relicDef(game.content, r.relic).rarity;
-        const full = rarity === "fence" ? eco.relicPrice.common : rarity === "boss" ? null : eco.relicPrice[rarity];
+        const full = rarity === "fence" ? eco.relicPrice.common : rarity === "boss" ? (eco.fence.counter ?? null) : eco.relicPrice[rarity];
         if (r.price !== full) bad.push(`${r.relic} costs ${r.price}`);
       }
       if (screen.cards.length !== check.cards) bad.push(`${screen.cards.length} cards`);
@@ -436,9 +442,11 @@ export function runRunExample(game: Game, example: RunExample): RunExampleReport
         }
         if (s.act.do === "takeCard" || s.act.do === "buyCard") {
           const gained = Object.keys(result.state.run.deck).map(Number).filter((uid) => !(uid in state.run.deck));
-          if (gained.length !== 1) throw new Error(`${s.act.do} gained ${gained.length} cards`);
+          // The card taken is the first made; a card taken with a partner (state.ts `RewardOffer`) makes one more.
+          const want = action.t === "takeCard" && state.screen.screen === "reward" && state.screen.queue[0]?.choice === "card" && state.screen.queue[0].options.some((o) => o.card === action.card && o.partner !== undefined) ? 2 : 1;
+          if (gained.length !== want) throw new Error(`${s.act.do} gained ${gained.length} cards`);
           if (labels.cards.has(s.act.label)) throw new Error(`the label ${s.act.label} is already used`);
-          const uid = cardUid(gained[0]!);
+          const uid = cardUid(Math.min(...gained));
           labels.cards.set(s.act.label, uid);
           const got = result.state.run.deck[uid]!;
           cards.set(s.act.label, { label: s.act.label, card: got.card, upgraded: got.tier > 0 });

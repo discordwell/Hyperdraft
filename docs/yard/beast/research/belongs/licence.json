@@ -7,11 +7,9 @@
    "name": "SCP-173, the first statue entry",
    "kind": "creature",
    "owner": "the SCP Wiki (its text, CC BY-SA 3.0); its look, the sculptor Izumi Kato",
-   "match": [
-    "scp 173"
-   ],
-   "instead": "a statue the game invents in the wiki's manner, drawn from nothing the sculpture looks like",
-   "why": "[read: licence R2, R7] its picture was the sculpture Untitled 2004, allowed to the wiki for non-commercial use only and removed in 2022; entries.json marks the entry not used"
+   "match": [],
+   "instead": "a statue the game invents in the wiki's manner, drawn from nothing the sculpture looks like; the entry's name and rule from its text, credited",
+   "why": "[read: licence R2, R7] its picture was the sculpture Untitled 2004, allowed to the wiki for non-commercial use only and removed in 2022; entries.json marks the entry not used. [amended: beast A4 r3, 2026-12-21, LN703, LN709] the owner asked for SCP-173 by name, and the Mac's call keeps its figure the game's own: its text is the wiki's under CC BY-SA 3.0, so its name stands with its credit, and licence-2 still keeps out the sculpture's look"
   },
   {
    "id": "licence-2",

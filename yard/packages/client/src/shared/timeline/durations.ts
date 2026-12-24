@@ -67,6 +67,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   cardGained: () => fixed(350),
   cardRemoved: () => fixed(400),
   cardUpgraded: () => fixed(450),
+  favor: () => fixed(450),
   // A heavy blow holds its pause up to 140 ms (named, notes/motion-design.md 4.10); every other hit as before.
   hit: (e, c) => fixed(220 + windowPause(e.amount, attackerWeight(c))),
   hp: (e, c) => {
@@ -85,6 +86,9 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   beatOpened: (e) => fixed(e.panel === undefined ? 0 : PANEL_MS),
   stepWorked: () => fixed(0),
   // A boss holds its defeat painting before it goes (named, notes/motion-design.md 4.10).
+  stoodUp: () => fixed(450),
+  keptOut: () => fixed(350),
+  moved: () => fixed(350),
   defeated: (e, c) => fixed(defeatMs(e.how, c.weight?.(e.enemy) ?? null)),
   triggered: () => fixed(250),
   // Bubbles flip together: an intent right after another starts with it.
@@ -105,6 +109,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   turnStarted: () => fixed(300),
   encounterEnded: (e) => fixed(e.result === "victory" ? 1200 : 1600),
   gold: () => fixed(300),
+  answered: () => fixed(400),
   // "900, not blocking": the casebook line types itself while the replay goes on.
   flag: () => ({ dur: 900, gap: 0 }),
   relic: () => fixed(600),
@@ -112,6 +117,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   // gold follows as its own event.
   piece: () => fixed(600),
   pieceRefused: () => fixed(300),
+  relicWorn: () => fixed(300),
   day: () => fixed(600),
   leadArrived: () => ({ dur: 400, gap: 120 }),
   leadGone: (e) => {
@@ -132,7 +138,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   },
   runEnded: () => fixed(2000),
   // Rule 186: the step that ends an act folds at once, and the store plays the seam from what these said (the closing,
-  // the heal, the act card, the opening), holding the cold open behind the next act's office (store.ts, seam.ts).
+  // the heal, the act card, the opening), then shows the next act's office (store.ts, seam.ts).
   actEnded: () => fixed(0),
   actStarted: () => fixed(0),
   told: () => fixed(0),
@@ -208,9 +214,6 @@ export const markTimings: { readonly [K in MarkKind]: Timing } = {
 export const beatTimings: { readonly [B in BeatKind]: number } = {
   actCard: 1200,
   rest: 1200,
-  // office-and-city.md §1.1: a case's how before the boss's day, long enough to read; a press skips it. Between two acts
-  // the seam types the boss's close in full instead (rule 186).
-  close: 6000,
 };
 
 /** Replay speed (SPEC §7.11): Fast halves every duration; Instant folds each replay at once. */

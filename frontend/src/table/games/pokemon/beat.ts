@@ -1,12 +1,30 @@
 /** What each thing that happens inside a move changes on the board there and then. */
-import type { Beat } from '../../types';
+import type { Beat, Step } from '../../types';
+import { usedAsItCame } from './arrive';
+import { isAside, struckBy } from './aside';
 import { still, strikeOf } from './strikes';
-import type { PkBeat, PokemonBoard } from './types';
+import type { Card, PkBeat, PokemonBoard, Strike } from './types';
+
+/** How long what is only theirs has, in beats: time to know a card by on its way (it is still on it when the next thing begins), and less for the rest. */
+const ASIDE = { cards: 1.25, strike: 0.7, counters: 0.7, heal: 0.6 };
+/** A blow at one of yours stands until it has been felt, however long their turn has been. */
+const FALLS_ON_YOU = 1.4;
+
+/** The step's own line names whom it Knocks Out (`tell` in index.tsx). */
+export const TELLS_OUT = /^(attack|ability|play|pick|part|stop)$/;
+/** Its line in the record of the match, in the words of the cards. */
+function says(b: PkBeat, board: PokemonBoard, step?: { kind: string }): string | null | undefined {
+  const on = b.on ? board.cards[b.on] : undefined;
+  if (on && b.kind === 'ko') return step && TELLS_OUT.test(step.kind) ? null : `${on.name} is Knocked Out`;
+  if (on && b.left !== undefined && on.hp_left !== undefined) return b.left === on.hp_left ? null : `${on.name}: ${on.hp_left} → ${b.left} HP`;
+  if (b.kind === 'prize' && b.seat && b.n) return `${b.n} Prize card${b.n > 1 ? 's' : ''} taken, ${Math.max(0, board[b.seat].prizes_left - b.n)} left`;
+}
 
 const HAND: Partial<Record<PkBeat['kind'], 1 | -1>> = { draw: 1, find: 1, recover: 1, prize: 1, discard: -1 };
 
-export function beat(raw: Record<string, unknown>, board: PokemonBoard): Beat {
+export function beat(raw: Record<string, unknown>, board: PokemonBoard, step?: Pick<Step, 'kind' | 'beats'> & { by?: Step['by'] }): Beat | null {
   const b = raw as unknown as PkBeat;
+  if (step && usedAsItCame(step) === (raw as unknown)) return null; // the one that has it is not there yet: `Fx.tsx` shows it when it is
   const set: Record<string, unknown> = {};
   if (b.on && board.cards[b.on]) {
     if (b.left !== undefined) set[`${b.on}.hp_left`] = b.left;
@@ -16,7 +34,38 @@ export function beat(raw: Record<string, unknown>, board: PokemonBoard): Beat {
     if (HAND[b.kind]) set[`${b.seat}.hand_size`] = Math.max(0, board[b.seat].hand_size + HAND[b.kind]! * b.n);
     if (b.kind === 'prize') set[`${b.seat}.prizes_left`] = board[b.seat].prizes_left - b.n;
   }
-  // Cards the other side lays open are gone once the next thing begins (`Fx.tsx`): time to know them by.
-  const open = b.seat === 'foe' && !!b.arts?.length && /^(find|recover|discard)$/.test(b.kind);
-  return { ...raw, kind: b.kind, set, ...(open && { lasts: 1.5 }), ...(b.kind === 'strike' && { lasts: still() ? 0.2 : strikeOf(b.name, b.type).lasts, acts: true, down: true }) };
+  const last = b.kind === 'prize' && !!b.seat && !!b.n && board[b.seat].prizes_left <= b.n;
+  const aside = isAside(b, board, step), from = struckBy(b, board, step), falls = from || (b.kind === 'damage' && b.n) ? !!b.on && (board.you.active === b.on || board.you.bench.includes(b.on)) : false;
+  const strike = b.kind === 'strike' ? strikeOf(b.name, b.type).lasts : 0;
+  const lasts = b.kind === 'strike' ? (still() ? 0.2 : aside ? Math.min(ASIDE.strike, strike) : strike)
+    : aside ? (b.kind === 'draw' ? undefined : b.kind === 'counters' ? ASIDE.counters : b.kind === 'heal' ? ASIDE.heal : b.arts?.length ? ASIDE.cards : undefined)
+      : falls ? FALLS_ON_YOU : b.kind === 'counters' && b.by ? 0.4 : (b.kind === 'ko' || b.kind === 'prize') && !still() ? 1.6 : undefined;
+  return {
+    ...raw, kind: b.kind, set, says: says(b, board, step), ...(last && { last }), ...(aside && { aside }), ...(from && { struck_by: from.by, type: from.type }),
+    ...(lasts !== undefined && { lasts }), ...(b.kind === 'strike' && { acts: true, down: true }),
+  };
+}
+
+/** Who strikes in `step`, where it answers what an Ability asked: the one that used it. A second Munkidori used its own, and the counters flew from the first (2026-12-23). */
+export function striker(steps: readonly Pick<Step, 'n' | 'kind' | 'beats'>[], step: Pick<Step, 'n' | 'kind'>, b: PkBeat): string | undefined {
+  for (let i = step.n; b.name && i > 0 && /^(pick|part)$/.test(steps[i]?.kind ?? ''); i--) {
+    const used = (steps[i - 1].beats as unknown as PkBeat[]).find((one) => one.kind === 'strike' && one.name === b.name && !/^(pick|part)$/.test(steps[i - 1].kind));
+    if (used) return used.by;
+  }
+  return b.by;
+}
+
+/** The move a match ended with, as far as somebody struck in it: who, and how it stood before. An attack that asked something (what Hail Blade discards) struck with the last answer. */
+export function lastBlow(steps: readonly Step<PokemonBoard>[]): { step: Step<PokemonBoard>; before: PokemonBoard; by: string; card: Card; name?: string; n?: number } | null {
+  const step = [...steps].reverse().find((s) => s.by !== null && s.undoes === null);
+  const beats = (step?.beats ?? []) as unknown as PkBeat[], b = beats.find((one) => one.kind === 'strike');
+  const by = step && b && striker(steps, step, b), before = step && steps[step.n - 1]?.board, card = by && before ? step.board.cards[by] ?? before.cards[by] : undefined;
+  return step && by && before && card ? { step, before, by, card, name: b.name, n: beats.find((one) => one.kind === 'damage')?.n } : null;
+}
+
+/** Once the match is over and nobody stands there to be hit, no number falls back to what is printed: the attacks of `id` as they stood before the last blow, and what that one did. */
+export function stoodWith(steps: readonly Step<PokemonBoard>[], id: string): Strike[] | undefined {
+  const { board } = steps[steps.length - 1], blow = board.you.active && board.foe.active ? null : lastBlow(steps), was = blow?.before.cards[id];
+  if (was?.place !== 'active') return undefined;
+  return was.attacks?.map((a) => (blow!.by === id && blow!.name === a.name && blow!.n ? { ...a, now: blow!.n, now_most: undefined } : a));
 }

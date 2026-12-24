@@ -1,0 +1,126 @@
+// A hit that passes walls, said while the foe that has it stands (a player's notes on a whole Hard run, 2026-12-22): the
+// Lamp-thief's three hits of 9 took 27 health while three walls stood whole, its move hidden in the Old Country's dark,
+// and each wall's badge said "A hit that gets past your Guard strikes it before it reaches you." The fight was right
+// (its Snatch reaches past walls); the page said nothing of it.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { ActionDef, CaseId, Difficulty, EnemyId, RelicId } from "../../../../packages/core/src/index.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { THIEF } from "../../content/act3/foes.ts";
+import { game } from "../../content/index.ts";
+import { kindId } from "../../mechanics/course/kinds.ts";
+import { wallLine } from "../course.tsx";
+import { engine } from "../engine.tsx";
+import client from "../index.tsx";
+import type { DelveState, Shape } from "../shape.tsx";
+import { KEY } from "../shape.tsx";
+import { courseOf, marksOf, pastWalls, reachingMoves } from "../table.tsx";
+
+const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
+
+function render(state: DelveState): string {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(state);
+  const b = boxFor({ w: 1440, h: 900 });
+  if (!b.ok) throw new Error("no box");
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+}
+
+function fight(caseId: string, cards: readonly string[], difficulty: Difficulty = "hard"): DelveState {
+  const deck = cards.map((k) => ({ card: kindId(k as never) as never, upgraded: true, tier: 1 }));
+  return { inner: encounterState(game, { caseId: caseId as CaseId, difficulty, soured: false, deck, relics: [] as RelicId[], flags: [], hp: 90 }, 77), row: [] };
+}
+
+function press(s: DelveState, key: string): DelveState {
+  const r = engine.step(s, key as never);
+  if (!r.ok) throw new Error(`${key}: ${r.reason}`);
+  return r.state;
+}
+
+/** The state with each card of kind `card` in the hand laid on the first block that takes it. */
+function layAll(s: DelveState, card: string): DelveState {
+  const o = engine.observe(s).inner;
+  const uids = o.run.deck.filter((c) => c.card === kindId(card as never)).map((c) => c.uid as unknown as number);
+  let at = s;
+  for (const uid of uids) {
+    const lay = engine.observe(at).legal.find((l) => l.key.startsWith(`lay:${uid}@`));
+    if (lay !== undefined) at = press(at, lay.key);
+  }
+  return at;
+}
+
+const thief = Object.values(game.content.enemies).find((e) => e.name === "Lamp-thief")!;
+
+const walls = (s: DelveState) => (courseOf(engine.observe(s))?.blocks ?? []).flatMap((b) => (b.stands?.wall === true ? [b.stands.health] : []));
+
+describe("a foe whose hits pass walls", () => {
+  it("the Lamp-thief's Snatch takes health and leaves every wall whole, and its plate says so before it does and the walls while it stands", () => {
+    // It slips in first, past a Work with nothing laid, and shows its Snatch as the walls go up.
+    const laid = layAll(press(fight("delve_fight_306", ["wall", "wall", "brace", "pick", "pick"]), KEY.work), "wall");
+    if (laid.inner.screen.screen !== "encounter") throw new Error("no fight");
+    const next = laid.inner.screen.enc.enemies[0]!.intent?.action;
+    expect(thief.pattern.actions.find((a) => a.id === next)?.name).toBe("Snatch");
+    const before = render(laid);
+    expect(before).toContain('data-mark="reach"');
+    expect(before).toContain(html("Its Snatch reaches past your walls. Your Guard still takes it first."));
+    // The fight itself.
+    const built = engine.observe(laid).turn!.after.walls.map((w) => w.health);
+    const struck = press(laid, KEY.work);
+    expect(built).toHaveLength(2);
+    expect(walls(struck), "the walls stand as the Work built them").toEqual(built);
+    expect(laid.inner.run.hp - struck.inner.run.hp, "a hit past them for each light in its sack, on Hard").toBe(THIEF.opens * THIEF.snatch[1]);
+    // The badge over each wall, while the thief stands there.
+    const page = render(struck);
+    expect(pastWalls(engine.observe(struck))).toBe("But the Lamp-thief's Snatch reaches past it.");
+    expect(page).toContain(html(wallLine("But the Lamp-thief's Snatch reaches past it.")));
+    expect(page).not.toContain(html(wallLine(null)));
+  });
+
+  it("while a card on the course holds such hits to the walls, the badge makes no exception and the mark says so", () => {
+    // Built on turn two, past the blow he slips in with, which would break it.
+    const stood = press(layAll(press(fight("delve_fight_306", ["wall", "getbehind", "getbehind", "getbehind", "getbehind"]), KEY.work), "wall"), KEY.work);
+    expect(walls(stood)).toHaveLength(1);
+    const s = layAll(stood, "getbehind");
+    expect(pastWalls(engine.observe(s))).toBeNull();
+    const page = render(s);
+    expect(page).toContain(html(wallLine(null)));
+    expect(page).toContain(html("Its Snatch reaches past your walls, but a card on your course makes them take it this turn."));
+  });
+
+  it("reads each foe's moves at the run's difficulty, and says when only part of a move passes", () => {
+    const of = (d: Difficulty, enemy: string) => reachingMoves(engine.observe(fight("delve_fight_306", ["wall"], d)).inner, enemy);
+    const foe = (name: string) => Object.entries(game.content.enemies).find(([, e]) => e.name === name)![0];
+    // 2026-12-22 (the foes' round): the Foreman's Sweep passes walls on Regular as on Hard, where it did on Hard alone.
+    for (const d of ["regular", "hard"] as const) expect(of(d, foe("Foreman")), d).toEqual([{ name: "Sweep", whole: true }]);
+    // No foe's reach is Hard's alone now, so a Sweep that lands as the wolf's Bite on Hard says which of the two is read.
+    const move = (enemy: string, name: string) => game.content.enemies[enemy as EnemyId]!.pattern!.actions.find((a) => a.name === name)! as { effect: ActionDef["effect"]; hardEffect?: ActionDef["effect"] };
+    const sweep = move(foe("Foreman"), "Sweep");
+    const was = sweep.hardEffect;
+    try {
+      sweep.hardEffect = move("delve_wolf", "Bite").effect;
+      expect([of("regular", foe("Foreman")), of("hard", foe("Foreman"))]).toEqual([[{ name: "Sweep", whole: true }], []]);
+    } finally {
+      sweep.hardEffect = was!;
+    }
+    expect(of("hard", "delve_wolf")).toEqual([]);
+    expect(of("hard", foe("The King")).map((x) => [x.name, x.whole])).toEqual([["Stand in the Dark", true], ["Great Blow", false]]);
+  });
+
+  it("on the meadow's dark says such a hit passes Guard too, and in the light that Guard takes it first", () => {
+    const foe = { uid: 2, name: "Great Digger", front: false, night: false, snaps: 0 };
+    const said = (lit: boolean, hat = false) => marksOf({ ...foe, lit }, "fell", null, hat, { moves: [{ name: "Dig Under", whole: true }], held: false }).find((k) => k.glyph === "reach")!.tip.line;
+    expect(said(false)).toBe("Its Dig Under reaches past your walls, and from the dark past your Guard too.");
+    expect(said(true)).toBe("Its Dig Under reaches past your walls. Your Guard still takes it first.");
+    expect(said(false, true)).toBe(said(true));
+    expect(marksOf({ ...foe, lit: true }, "fell").some((k) => k.glyph === "reach")).toBe(false);
+  });
+});

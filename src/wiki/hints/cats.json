@@ -1,0 +1,160 @@
+{
+ "play": [
+  "You and your opponent each have a house with a couch, a sunbeam and a bowl. After ten rounds the house with more points wins.",
+  "Every cat has a number. In each round one of you leads: plays a cat and names one of the three places. The other answers with a cat. The two cats are called a trick: the bigger number wins it, or the cat that led if both are the same. The winner normally takes both cats home to that place. Then the other one leads.",
+  "The sunbeam gives 2 points for each cat in it. The bowl gives 3 for each, but with more than four cats there they are normally all sick, and each costs you a point instead. The couch gives no points, but each cat lying there adds 1 to the number of every cat you play.",
+  "Every cat also has a breed and a power. The breed to know first is Scrappy: when such a cat leads, the smaller number wins. Some powers work once, when the cat wins or loses its trick. Many others work for the house the cat lies in, whoever played it.",
+  "The hard part is choosing which tricks to win. Two more cats can make your bowl sick, and some cats harm their house, so you will often lose on purpose.",
+  "You start with six cats and get five more after round 5. The winner often ends with 20 to 25 points."
+ ],
+ "ways": [
+  {
+   "name": "Take the couch and keep it",
+   "lines": [
+    "In Couch Empire each cat on your couch makes the others 2 better. Lead for it whenever you lead in the first three rounds, and often after that. You then win many tricks your opponent leads for points. [Mittens McSophisticated] on the couch makes every cat there worth 2 points."
+   ],
+   "cards": [
+    "Mittens McSophisticated"
+   ]
+  },
+  {
+   "name": "Fill your bowl and stop in time",
+   "lines": [
+    "Two tricks for the bowl usually bring 12 points. Then lead for other places. [Sergeant Snuggles] at your bowl makes room for 2 more. In Snack Rush your bowl holds 7 from the start, enough for a third trick. If your bowl gets sick, [Doctor Naptime] moves everyone there to your sunbeam when he lies down in your house."
+   ],
+   "cards": [
+    "Sergeant Snuggles",
+    "Doctor Naptime"
+   ]
+  },
+  {
+   "name": "Make their bowl sick",
+   "lines": [
+    "When four cats eat at their bowl, lead for it with a cat they can hardly help beating: a big Scrappy one, or a small one of another breed. If they win, they normally take both home, and 12 points become -6. Do not use a Fluffy cat, which stays with you when it loses."
+   ],
+   "cards": []
+  },
+  {
+   "name": "Trade a whole place",
+   "lines": [
+    "When [Princess Mayhem the Fourth] wins, all cats at that place first change houses. Four of the six decks have her. Lead her where they have at least two cats more than you. Her number is 4 and the smaller one wins, so few cats beat her while your own couch is empty."
+   ],
+   "cards": [
+    "Princess Mayhem the Fourth"
+   ]
+  }
+ ],
+ "mistakes": [
+  "Leading the biggest number, for any place. Choose the place first, where two more cats would help you most. Keep strong cats for that.",
+  "Winning every trick you can. Give a trick away if the cats would harm your house, or if you need the winning cat more later.",
+  "Winning a third trick for the bowl. Two tricks usually bring four cats, and it normally holds no more. Count before you play.",
+  "Leading for the couch round after round with a deck other than Couch Empire. It gives no points, and the other decks can win without it. Lead for the sunbeam or the bowl more often, from the first rounds on.",
+  "Leading big cats against a strong couch. Lead a small Scrappy cat such as [The Alley Phantom], if your deck has one. The smaller number wins, so their couch hurts them.",
+  "Winning the bowl with [Hairball], the sunbeam with [Eclipse], or anything with [The Yowling Stranger]. They then harm your own house: your bowl holds 2 fewer, your sunbeam pays 1 less a cat, or the cats in your hand are 3 worse. Lead them for those places instead: the smaller number wins, so your opponent usually gets them.",
+  "Getting rid of all small cats early. Keep one below 4. It can beat a Scrappy lead, or lose a trick you do not want.",
+  "Collecting nearly all your cats at one place. [Princess Mayhem the Fourth] can trade that whole place away. Fill a second one too.",
+  "Beating a small cat with your biggest one. Use the smallest number that is enough, and keep the big one.",
+  "Leading for the couch in round 10 while behind. No round is left for it to help in. Lead for the sunbeam or the bowl, unless [Mittens McSophisticated] makes your couch pay points."
+ ],
+ "helps": {
+  "Couch Empire": "Each cat on their couch makes their others 2 better, so fight for it from the first round. If they have it, lead small Scrappy cats, [Princess Mayhem the Fourth] for the couch itself, or feed their bowl when it is full, because they can hardly lose on purpose. [Jealous Delilah] in your house stops their couch from helping.",
+  "Naptime Tyrants": "Winning for the sunbeam brings you only your own cat, because theirs still lies down in their sunbeam. Lead more for the couch and the bowl. Lead [Princess Mayhem the Fourth] for a crowded sunbeam.",
+  "Snack Rush": "Their bowl holds 7 cats, so making it sick rarely works. Win some of their bowl leads while yours has room, and lead for the couch and the sunbeam yourself.",
+  "Shadow Cats": "They always see your hand, even a Sneaky cat you lead, so they know when you cannot beat [Princess Mayhem the Fourth]. Do not collect all your cats at one place. A cat of 8 or better, couch included, loses to [The Shadow Loaf], unless it is [The Brigadier].",
+  "Greg's Diary": "After losing a trick, Greg leads the next, and that cat is 2 better. You normally lead only after he wins a trick he led, so let him win those worth little. Beating [Lord Tufts] gives him 4 points, and the cat that beats [Knives] runs off.",
+  "Naptime Denial": "Your sunbeam pays only 1 a cat, so you need the bowl. Do not fill it to the limit, because [Hairball] and [The Bedraggled Earl] make it sick. When they lead [Hairball] for the bowl, the smaller number takes him home, so try to answer with one at least as big as his."
+ },
+ "asks": [
+  {
+   "ask": "Which cat should I play?",
+   "answer": "When you lead, choose the place first, and then the cat that wins it. When you answer, take the smallest cat that still wins. If the round is worth little, give away your worst cat.",
+   "also": [
+    "which cat should i play",
+    "which cat is best",
+    "what should i play",
+    "what should i play now",
+    "should i play my worst cat if i cannot win",
+    "which cat should i give up when i cant win anyway",
+    "which cat do i throw away"
+   ]
+  },
+  {
+   "ask": "Which place is best?",
+   "answer": "The couch in the first rounds, because it helps every cat after that. Then the bowl, up to four cats, and the sunbeam.",
+   "also": [
+    "which place is best",
+    "couch or sun first",
+    "where should i play my cat",
+    "which place first",
+    "couch or the sunny spot at the start"
+   ]
+  },
+  {
+   "ask": "Should I lose on purpose?",
+   "answer": "Often. Give a round away when the two cats would make your bowl sick, when the place is worth little, or when you need your good cat later. Then lose with a small one.",
+   "also": [
+    "should i lose on purpose",
+    "when should i lose",
+    "when should i throw away a bad cat"
+   ]
+  },
+  {
+   "ask": "How do I beat a big cat?",
+   "answer": "Mostly you do not: give it a small cat. A small Scrappy cat that leads beats big ones, and [The Shadow Loaf] beats any cat of 8 or better.",
+   "also": [
+    "how do i beat a big cat",
+    "they have a 10 what do i do",
+    "their cat is too big",
+    "their number is too high"
+   ]
+  },
+  {
+   "ask": "How do I make their cats sick?",
+   "answer": "When four cats eat at their bowl, lead a weak cat for the bowl and lose it. Two more go there, and all of them are sick. Do not take a Fluffy cat: it comes home to you.",
+   "also": [
+    "how do i make them sick",
+    "fill their bowl",
+    "spoil their bowl"
+   ]
+  },
+  {
+   "ask": "How do I stop them?",
+   "answer": "Take the round for the place they need most, or give them two cats too many at their bowl. Keep your own cats at two places, so that nobody can take them all at once.",
+   "also": [
+    "how do i block",
+    "how do i defend",
+    "stop them from winning",
+    "protect my cats"
+   ]
+  },
+  {
+   "ask": "Should I keep my best cat for last?",
+   "answer": "Only if a place is worth a lot then. One cat of your hand is never played, so play the good ones where a win brings the most.",
+   "also": [
+    "should i keep my best cat for last",
+    "save my best cat"
+   ]
+  },
+  {
+   "ask": "Which deck is good to begin with?",
+   "answer": "Couch Empire, the deck of the tutorial: get cats onto your couch first, and then win most rounds.",
+   "also": [
+    "which deck is good for a beginner",
+    "which deck is easiest",
+    "easiest deck",
+    "best deck for a beginner",
+    "which deck should i start with"
+   ]
+  },
+  {
+   "ask": "Bowl or sunbeam?",
+   "answer": "The bowl first: 3 points a cat, up to four. When three or four eat there, take the sunbeam: 2 points a cat, and nobody gets sick there. When you are ahead late in the match, the sunbeam is the safer one.",
+   "also": [
+    "bowl or sun when im ahead",
+    "sunbeam or bowl",
+    "is the sun better than the bowl",
+    "where should i play for when i am ahead"
+   ]
+  }
+ ]
+}

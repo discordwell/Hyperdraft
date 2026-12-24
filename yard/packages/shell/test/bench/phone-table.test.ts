@@ -5,7 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { boxOf } from "../../src/layout/screens.ts";
 import { PHONE } from "../../src/theme/css.ts";
-import { END_W, phoneTable } from "./phone/table.ts";
+import { handRow } from "../../src/ui/hand.ts";
+import { END_W, phoneHand, phoneTable } from "./phone/table.ts";
 
 const PHONES = [
   [844, 390],
@@ -51,9 +52,34 @@ describe("the bench's phone table", () => {
         expect(f.feet.x).toBeLessThanOrEqual(f.plate.x + f.plate.w);
         // The figure and its intent's chips under the bar.
         expect(f.intent.y).toBeGreaterThanOrEqual(t.bar.h);
+        // Its chips' press areas (a tap's, centred on a chip drawn 20 px tall) under the bar, never over its foot.
+        expect(f.intent.y - (PHONE.tap + 20) / 2, "an intent chip's press area under the bar").toBeGreaterThanOrEqual(t.bar.h);
         expect(f.height).toBeGreaterThanOrEqual(48);
       }
       const plates = t.figures.map((f) => f.plate).sort((a, b) => a.x - b.x);
       for (let i = 1; i < plates.length; i++) expect(plates[i]!.x).toBeGreaterThanOrEqual(plates[i - 1]!.x + plates[i - 1]!.w);
+    });
+
+  // Regression (shell-mend, 2026-12-20; the bench's screen.phone-press-size, 56 card-small faults): a hand of fifteen
+  // fanned to 24 or 25 px spines at every phone size.
+  for (const [w, h] of PHONES)
+    it(`shows each card of a hand of up to fifteen a tap's spine at ${w}x${h}, the rest a page away`, () => {
+      const t = phoneTable(boxAt(w, h), [1], 3);
+      for (let n = 1; n <= 15; n++) {
+        const seen = new Set<number>();
+        for (let first = 0; first < n; first++) {
+          const part = phoneHand(n, t.hand.w, t.card, first);
+          expect(part.x + part.w, `${n} cards`).toBeLessThanOrEqual(t.hand.w - (part.paged ? PHONE.tap : 0));
+          for (const r of handRow(part.shown, part.w, t.card, 6)) {
+            expect(Math.min(r.inSight, r.w), `${n} cards from ${first}`).toBeGreaterThanOrEqual(PHONE.tap);
+            expect(r.x).toBeGreaterThanOrEqual(0);
+            expect(r.x + r.w).toBeLessThanOrEqual(part.w);
+          }
+          for (let k = 0; k < part.shown; k++) seen.add(part.from + k);
+        }
+        expect(seen.size, `every card of ${n} is on some page`).toBe(n);
+      }
+      // A hand of a turn's five stands whole, unpaged.
+      expect(phoneHand(5, t.hand.w, t.card, 0).paged).toBe(false);
     });
 });

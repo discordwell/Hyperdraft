@@ -12,7 +12,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import type { CrowdState } from "../../mechanics/cage/ops/crowd.ts";
 import { CROWD_TROPHIES, crowd, guestTip, guestsOf } from "../../mechanics/cage/ops/crowd.ts";
 import { poolRelicText, trophyRule } from "../../mechanics/cage/ops/index.ts";
-import { applyCardEv, cagePush, endOfTurn, holdPrice } from "../../mechanics/cage/rules.ts";
+import { applyCardEv, cagePush, endOfTurn, holdPrice, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth, cellPay } from "../../mechanics/cage/value.ts";
 import { cageCardText, cageOpText, cageView } from "../../mechanics/cage/words.ts";
 import type { CageState, PoolCardEv, TrophyKey } from "../../mechanics/types.ts";
@@ -23,10 +23,10 @@ import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
 import { cardFaults, cardsOf, plays, says, spikeFaults, trophyRuleFaults, wordsOf } from "./kit.ts";
 
 /** Special Guest n on a thing of the room, as Plus One leaves it. */
-function guest(s: CageState, uid: number, n: number): void {
+function guest(s: CageState, uid: number): void {
   const fam = (s.fam ??= {});
   const st = (fam.crowd ??= crowd.fresh() as CrowdState);
-  st.guests[String(uid)] = n;
+  st.guests[String(uid)] = 1;
 }
 
 /** A room under trophies. */
@@ -59,7 +59,8 @@ describe("P-crowd", () => {
 
   // The fixer's F1: Special Guest has a number; two Plus Ones on one thing count three heads at the door. `guest`'s n is
   // the Special Guest it adds (types.ts: "it counts n more heads"), and Plus One's is 1, so each play here adds 1.
-  it("two Special Guests on one thing count three heads at its door", () => {
+  // 2026-12-22 (the cards round): it stacked, and two Plus Ones on one thing paid prize money for three heads.
+  it("a Special Guest made again still counts two heads at its door", () => {
     const r = fakeRoom([{ nerve: 8, push: 2 }]);
     for (let i = 0; i < 2; i++) {
       applyCardEv(r.s, r.port, "aimed", 0, 1, r.ctx);
@@ -71,7 +72,7 @@ describe("P-crowd", () => {
     applyCardEv(r.s, r.port, "loud", 0, 1, r.ctx);
     r.s.bars = 10;
     endOfTurn(r.s, r.port, "press", r.ctx);
-    expect(r.s.cells.map((c) => c.heads)).toEqual([3]);
+    expect(r.s.cells.map((c) => c.heads)).toEqual([2]);
   });
 });
 
@@ -83,7 +84,7 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     expect(r.said("crowd:guest")).toEqual([{ ev: "crowd:guest", n: 1, foe: 1 }]);
     r.s.bars = 10;
     const end = endOfTurn(r.s, r.port, "press", r.ctx);
-    expect(end.mark).toEqual({ kind: "door", heads: 2, held: false, mid: false });
+    expect(end.mark).toMatchObject({ kind: "door", heads: 2, held: false, mid: false, spare: 7 });
     expect(r.s.cells.map((c) => c.heads)).toEqual([2]);
     expect(cellPay(r.s.cells[0]!, false)).toBe(4);
     // It pushes as itself, and the state keeps no guest for a thing gone into its cell.
@@ -95,7 +96,7 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     const r = room([{ nerve: 8, push: 3, fright: 2 }], ["collector_shelf"]);
     playKind(r, "plus_one", 1);
     r.s.bars = 10;
-    expect(endOfTurn(r.s, r.port, "press", r.ctx).mark).toEqual({ kind: "door", heads: 1 + CROWD_TROPHIES.shelf, held: false, mid: false });
+    expect(endOfTurn(r.s, r.port, "press", r.ctx).mark).toMatchObject({ kind: "door", heads: 1 + CROWD_TROPHIES.shelf, held: false, mid: false, spare: 7 });
   });
 
   it("stays on its thing through a burst, and counts at the door that shuts on it later", () => {
@@ -107,18 +108,18 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     applyCardEv(r.s, r.port, "scare", 8, 1, r.ctx);
     applyCardEv(r.s, r.port, "loud", 0, 1, r.ctx);
     r.s.bars = 10;
-    expect(endOfTurn(r.s, r.port, "press", r.ctx).mark).toEqual({ kind: "door", heads: 2, held: false, mid: false });
+    expect(endOfTurn(r.s, r.port, "press", r.ctx).mark).toMatchObject({ kind: "door", heads: 2, held: false, mid: false, spare: 3 });
   });
 
   it("is a count on each thing: read on every thing, set as a card would", () => {
     let s = fightOf("moths");
     const [a, b] = [thingAt(s, 0), thingAt(s, 1)];
-    s = edit(s, (_es, c) => guest(c, a, 2));
+    s = edit(s, (_es, c) => guest(c, a));
     const def = crowd.counts()[0]!;
     expect([def.id, def.on, def.mechanic]).toEqual(["guest", "foe", "the cage"]);
-    expect(def.read(read(s), cageIn(s) as never)).toEqual({ [a]: 2, [b]: 0 });
+    expect(def.read(read(s), cageIn(s) as never)).toEqual({ [a]: 1, [b]: 0 });
     s = edit(s, (es, c) => def.set(es, c as never, 3, b));
-    expect(def.read(read(s), cageIn(s) as never)).toEqual({ [a]: 2, [b]: 3 });
+    expect(def.read(read(s), cageIn(s) as never)).toEqual({ [a]: 1, [b]: 1 });
     s = edit(s, (es, c) => def.set(es, c as never, 0));
     expect(def.read(read(s), cageIn(s) as never)).toEqual({ [a]: 0, [b]: 0 });
   });
@@ -129,7 +130,7 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     let s = fightOf("moths", ["plus_one", "surprise", "surprise", "duck", "put_up_bars"]);
     const ref = countRefs(fixture).find((c) => c.key === "cage.guest")!;
     const [a, b] = [thingAt(s, 0), thingAt(s, 1)];
-    expect(readCount(fixture, withCount(fixture, s, ref, 2), ref)).toEqual({ [a]: 2, [b]: 2 });
+    expect(readCount(fixture, withCount(fixture, s, ref, 2), ref)).toEqual({ [a]: 1, [b]: 1 });
     s = edit(s, (es) => toHand(es, deckOf(s, "plus_one")[0]!));
     expect(readCount(fixture, s, ref)).toEqual({ [a]: 0, [b]: 0 });
     s = play(s, inHand(s, "plus_one")[0]!, a).state;
@@ -138,13 +139,13 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
 
   it("is named on the thing it is on, for its chip and Never Seen This Before's list (TT-0.4)", () => {
     const r = fakeRoom([{ nerve: 8, push: 3 }, { nerve: 8, push: 3 }]);
-    guest(r.s, 1, 2);
+    guest(r.s, 1);
     const [a, b] = r.port.things();
     expect([crowd.marks!.names, crowd.marks!.on(r.s, a!), crowd.marks!.on(r.s, b!)]).toEqual([["Special Guest"], ["Special Guest"], []]);
     // Its chip's tip says the heads each counts, as the trophies held make it.
     expect([guestTip(ctxOf().r), guestTip(ctxOf({}, ["collector_shelf"]).r)]).toEqual([
-      "Special Guest: in the cage it counts one more head for each, at its door, in its cell and in a dare.",
-      "Special Guest: in the cage it counts two more heads for each, at its door, in its cell and in a dare.",
+      "Special Guest: in the cage it counts one more head, at its door, in its cell and in a dare.",
+      "Special Guest: in the cage it counts two more heads, at its door, in its cell and in a dare.",
     ]);
   });
 
@@ -171,7 +172,7 @@ describe("the heads readers: n for each head in the cage", () => {
   // Two things in the cage at their nerve, the first a guest: three heads.
   const crowded = (held: readonly TrophyKey[] = []): Room => {
     const r = room([{ nerve: 8, push: 3, fright: 8 }, { nerve: 8, push: 3, fright: 8 }, { nerve: 20, push: 5 }], held, { inside: [1, 2] });
-    guest(r.s, 1, 1);
+    guest(r.s, 1);
     return r;
   };
 
@@ -190,7 +191,7 @@ describe("the heads readers: n for each head in the cage", () => {
   it("Packed House puts up bars for each head, then shuts the door now on the three heads", () => {
     const r = crowded();
     playKind(r, "packed_house");
-    expect(r.s.marks).toEqual([{ kind: "door", heads: 3, held: false, mid: true }]);
+    expect(r.s.marks).toMatchObject([{ kind: "door", heads: 3, held: false, mid: true, spare: 10 }]);
     expect(r.said("barsUp").map((e) => e.n)).toEqual([4, 4 * 3]);
     expect(r.caged).toEqual([[1, 2]]);
     // Its Loud lands after the door, on what is left.
@@ -220,28 +221,33 @@ describe("the chain and the crowd's bill", () => {
     playKind(r, "help_me_out");
     expect(r.s.fam?.crowd?.onRun).toBe(100);
     // The screen says what is down, in the card's words.
-    expect(cageView(r.port.things(), new Map(), r.s, r.port, r.ctx, new Set()).fight).toEqual(["each thing that runs in puts up bars equal to all its push"]);
+    expect(cageView(r.port.things(), new Map(), r.s, r.port, r.ctx, new Set()).fight).toEqual(["what runs in puts up its push in bars"]);
     applyCardEv(r.s, r.port, "aimed", 0, 1, r.ctx);
     applyCardEv(r.s, r.port, "scare", 30 - r.fright(1), 1, r.ctx);
     applyCardEv(r.s, r.port, "loud", 0, 1, r.ctx);
     expect(r.s.bars).toBe(4 + 4 + 6);
   });
 
-  it("Name Tags: a thing Everybody Back In's Fright runs in is a guest, and the thing that started the chain is not", () => {
-    const echo = { scaffold: 0, echo: 50, wild: 0, amp: 0 };
-    const specs = [{ nerve: 10, push: 3, fright: 9 }, { nerve: 10, push: 3, fright: 4 }, { nerve: 30, push: 5 }];
-    const r = room(specs, ["name_tags"], { s: { powers: { ...echo } } });
+  it("Name Tags: each thing that runs in after another this turn is a guest, and the first is not", () => {
+    const specs = [{ nerve: 10, push: 3, fright: 9 }, { nerve: 10, push: 3, fright: 9 }, { nerve: 10, push: 5 }, { nerve: 10, push: 5 }];
+    const r = room(specs, ["name_tags"]);
     applyCardEv(r.s, r.port, "loud", 1, null, r.ctx);
-    expect(r.s.inCage).toEqual([1, 2]);
-    expect([guestsOf(r.s, 1), guestsOf(r.s, 2), guestsOf(r.s, 3)]).toEqual([0, CROWD_TROPHIES.nameTags, 0]);
+    expect([r.s.inCage, [1, 2, 3].map((u) => guestsOf(r.s, u))]).toEqual([[1, 2], [0, 1, 0]]);
     expect(r.said("crowd:tagged")).toEqual([{ ev: "crowd:tagged", n: 1, foe: 2 }]);
-    // The next card's own Fright is no run-in's: what it runs in is no guest.
-    applyCardEv(r.s, r.port, "aimed", 0, 3, r.ctx);
-    applyCardEv(r.s, r.port, "scare", 30, 3, r.ctx);
-    applyCardEv(r.s, r.port, "loud", 0, 3, r.ctx);
-    expect([r.s.inCage, guestsOf(r.s, 3)]).toEqual([[1, 2, 3], 0]);
-    // Without the trophy, the chain makes no guest.
-    const plain = room(specs, [], { s: { powers: { ...echo } } });
+    // One that a later card runs in the same turn came after another too.
+    const runs = (uid: number): void => {
+      applyCardEv(r.s, r.port, "aimed", 0, uid, r.ctx);
+      applyCardEv(r.s, r.port, "scare", 30, uid, r.ctx);
+      applyCardEv(r.s, r.port, "loud", 0, uid, r.ctx);
+    };
+    runs(3);
+    expect(guestsOf(r.s, 3)).toBe(1);
+    // The first of the next turn did not.
+    turnStartRules(r.s, r.port, r.ctx, 2);
+    runs(4);
+    expect([r.s.inCage, guestsOf(r.s, 4)]).toEqual([[1, 2, 3, 4], 0]);
+    // Without the trophy nobody is.
+    const plain = room(specs, []);
     applyCardEv(plain.s, plain.port, "loud", 1, null, plain.ctx);
     expect([plain.s.inCage, guestsOf(plain.s, 2)]).toEqual([[1, 2], 0]);
   });
@@ -270,23 +276,6 @@ describe("the chain and the crowd's bill", () => {
     expect([short.fright(1), short.fright(2), short.fright(3)]).toEqual([6, 6, 1]);
   });
 
-  it("Conga Line: everything loose at half its nerve or more runs in now, its noise after", () => {
-    const r = fakeRoom([{ nerve: 10, push: 3, fright: 5 }, { nerve: 10, push: 3, fright: 4 }, { nerve: 20, push: 5, fright: 10 }]);
-    playKind(r, "conga_line");
-    expect(r.s.inCage).toEqual([1, 3]);
-    expect([r.fright(2), r.s.panic]).toEqual([4 + 4, { "1": 4, "3": 4 }]);
-    // With none at half its nerve it runs no one in and says so; its noise still lands.
-    const none = fakeRoom([{ nerve: 10, push: 3, fright: 2 }]);
-    playKind(none, "conga_line");
-    expect([none.s.inCage, none.fright(1), none.said("crowd:none").length]).toEqual([[], 6, 1]);
-  });
-
-  it("Conga Line runs Everybody Back In's chain after it", () => {
-    const r = fakeRoom([{ nerve: 10, push: 3, fright: 5 }, { nerve: 10, push: 3, fright: 2 }], { s: { powers: { scaffold: 0, echo: 50, wild: 0, amp: 0 } } });
-    playKind(r, "conga_line");
-    expect(r.s.inCage).toEqual([1, 2]);
-  });
-
   // A3 r2 (judge-bold B21, judge-sameness 1.2): aimed, its floor and its number for each head in the cage, a Special
   // Guest's heads among them, on its thing alone (before, every loose thing took half the push: Mosh Pit's act).
   it("Peer Pressure frightens its thing by the heads in the cage, a guest counting its heads, on its floor", () => {
@@ -311,10 +300,10 @@ describe("the Crowd's trophies (synthesis 6; the fixer's F1)", () => {
   it("Velvet Rope: a guest pushes half; a thing that is no guest pushes as itself", () => {
     const specs = [{ nerve: 8, push: 7, fright: 8 }, { nerve: 8, push: 5, fright: 8 }];
     const r = room(specs, ["velvet_rope"], { inside: [1, 2] });
-    guest(r.s, 1, 1);
+    guest(r.s, 1);
     expect(cagePush(r.s, r.port, r.ctx)).toBe(Math.floor((7 * CROWD_TROPHIES.velvetRope) / 100) + 5);
     const plain = fakeRoom(specs, { inside: [1, 2] });
-    guest(plain.s, 1, 1);
+    guest(plain.s, 1);
     expect(cagePush(plain.s, plain.port, plain.ctx)).toBe(12);
   });
 
@@ -330,7 +319,7 @@ describe("the Crowd's trophies (synthesis 6; the fixer's F1)", () => {
   it("each is worded from its numbers and the pack's cards, and is worth something to a run", () => {
     expect((["velvet_rope", "name_tags", "collector_shelf", "clown_car"] as const).map((k) => poolRelicText(game, k))).toEqual([
       "A Special Guest pushes half as hard in the cage.",
-      "A thing frightened into the cage by Everybody Back In becomes a Special Guest.",
+      "Each thing that runs into the cage after the first in a turn becomes a Special Guest.",
       "Each Special Guest counts as two more heads in the cage, not one.",
       "Things push a quarter less in the cage. Price: holding the door costs twice as much.",
     ]);
@@ -351,32 +340,35 @@ describe("the Crowd's words, worth and what they grow with", () => {
       at("scareByHeads", 3),
       at("scareClass", 5),
       at("passOn", 0),
-      at("runAll", 0),
+      at("runAll", 50),
+      at("runAll", 33),
     ]).toEqual([
-      "make it a Special Guest: in the cage it counts 1 more head",
+      "make it a Special Guest",
       "gain 2 Block for each head in the cage",
       "gain 2 Hype for each head in the cage",
       "put up 4 bars for each head in the cage",
-      "for the rest of the fight, each thing that runs in puts up bars equal to half its push",
-      "for the rest of the fight, each thing that runs in puts up bars equal to three quarters of its push",
+      "this fight, what runs in puts up half its push in bars",
+      "this fight, what runs in puts up three quarters of its push in bars",
       "frighten it 3 for each head in the cage",
       "frighten it and every other loose thing of its class 5",
-      "all its Fright lands on the loose thing to its right too, and on down the row past each thing it brings to its nerve",
+      "all its Fright lands on the loose thing to its right too, and on past each it brings to its nerve",
       "every loose thing at half its nerve or more runs into the cage now",
+      "every loose thing at a third of its nerve or more runs into the cage now",
     ]);
   });
 
   it("each card says it at both faces, a reader with the count it reads (a floor and its reader may be said as one clause)", () => {
     const says: readonly [KindKey, string, string][] = [
-      ["plus_one", "Make it a Special Guest: in the cage it counts 1 more head.", "Make it a Special Guest: in the cage it counts 1 more head."],
+      ["plus_one", "Frighten a thing 5. Make it a Special Guest.", "Make a thing a Special Guest. Frighten it 5, and 4 more for each Special Guest, loose or caged."],
       ["lean_in_hard", "for each head in the cage", "for each head in the cage"],
       ["group_photo", "for each head in the cage", "for each head in the cage"],
       ["packed_house", "for each head in the cage", "for each head in the cage"],
-      ["help_me_out", "each thing that runs in puts up bars equal to half its push.", "each thing that runs in puts up bars equal to three quarters of its push."],
-      ["peer_pressure", "Frighten a thing 2, and 3 more for each head in the cage.", "Frighten a thing 2, and 4 more for each head in the cage."],
-      ["bring_friend", "Frighten it and every other loose thing of its class 5.", "Frighten it and every other loose thing of its class 8."],
-      ["domino", "All its Fright lands on the loose thing to its right too, and on down the row past each thing it brings to its nerve.", "All its Fright lands on the loose thing to its right too, and on down the row past each thing it brings to its nerve."],
-      ["conga_line", "Every loose thing at half its nerve or more runs into the cage now.", "Every loose thing at half its nerve or more runs into the cage now."],
+      ["help_me_out", "what runs in puts up half its push in bars.", "what runs in puts up three quarters of its push in bars."],
+      ["peer_pressure", "Frighten a thing 2, and 3 more for each head in the cage.", "Frighten a thing 2, and 5 more for each head in the cage."],
+      ["bring_friend", "Frighten it and every other loose thing of its class 5.", "Frighten it and every other loose thing of its class 9."],
+      ["domino", "All its Fright lands on the loose thing to its right too, and on past each it brings to its nerve.", "All its Fright lands on the loose thing on each side too, and on past each it brings to its nerve."],
+      ["conga_line", "Frighten every loose thing 5. If that runs one in, do it again. Loud 3.", "Frighten every loose thing 5. If that runs one in, do it again, 3 harder each time. Loud 3."],
+      ["squeeze_in", "Put up as many bars as the push in the cage, and 3 more. Used up. Quiet.", "Put up as many bars as the push in the cage, and 3 more. It is used up the second time you play it. Quiet."],
     ];
     for (const [k, base, better] of says) expect([k, words(k, 0).includes(base), words(k, 1).includes(better)]).toEqual([k, true, true]);
   });
@@ -393,6 +385,11 @@ describe("the Crowd's words, worth and what they grow with", () => {
       barsOnRun: "the push of each runner",
       scareByHeads: "heads in the cage",
       passOn: "its Fright",
+      passBoth: "its Fright",
+      scareByLoose: "loose things",
+      scareByGuests: "Special Guests",
+      creepByGuests: "Special Guests",
+      scareByShut: "heads in the cage",
     });
   });
 
@@ -400,7 +397,7 @@ describe("the Crowd's words, worth and what they grow with", () => {
     let s = fightOf("moths");
     const ctx = ctxOf();
     expect(crowd.value(read(s), cageIn(s), ctx)).toBe(0);
-    s = edit(s, (_es, c) => guest(c, thingAt(s, 0), 1));
+    s = edit(s, (_es, c) => guest(c, thingAt(s, 0)));
     const withGuest = crowd.value(read(s), cageIn(s), ctx);
     expect(withGuest).toBeGreaterThan(0);
     s = edit(s, (_es, c) => void (c.fam!.crowd!.onRun = 50));

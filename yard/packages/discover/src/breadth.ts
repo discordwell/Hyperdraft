@@ -1,6 +1,6 @@
 // A measure usable at any point, on a budget (harness unit IB; brief 5.46 and 5.47, LN377, LN382, LN385). The owner,
 // 2026-12-14: "I want to have production results that aren't being held back by endless rounds of gating and
-// measuring." Before this, the dud census played arm by arm: delve's A3 census of 196 arms stood 62 hours at its gate, and
+// measuring." Before this, a measure played arm by arm: one of 196 arms on delve stood 62 hours at its gate, and
 // a start stopped at its wall budget left whole runs of the first seven cards and nothing of the other 190.
 //
 // Every measure that plays whole runs arm by arm plays them breadth first here:
@@ -8,8 +8,7 @@
 //   wants its arms (its first player's before the second's, each reference arm before the arms read against it).
 // - **Each later pass widens only the arms not settled**: an arm whose reading's interval lies wholly above or below the
 //   line its check reads needs no more runs; one whose interval straddles it gets twice its runs, up to the full sample
-//   the limits name. A reference arm (the dead card the census reads every card against) widens with the arms read
-//   against it, so every pair is read on the same seeds.
+//   the limits name. A reference arm widens with the arms read against it, so every pair is read on the same seeds.
 // - **The result is written whole after every pass**, each arm saying the runs it rests on, its interval and whether
 //   it is settled; so a stop at any point leaves a result the gate can read.
 // - **A budget of thread-hours** (LIMITS `measure.budget`) ends the passes: what earlier starts of the same measure spent
@@ -40,10 +39,7 @@ export type Settled = "above" | "below" | "open";
 
 /**
  * What an arm is judged on while it is sampled: its runs against its reference arm's, paired by seed, by a number a
- * run gives, at the line the check reads. `flip`: the reading is the reference less the arm (a route's deck read against
- * the same deck with a dead card in a card's place). `orAbove`: a second reading that settles the arm above on its own
- * (the census: a card that wins more runs beyond the noise pays, whatever its score). `scale` names the readings that
- * share one spread.
+ * run gives, at the line the check reads. `scale` names the readings that share one spread.
  */
 export type ArmReading = {
   readonly against: string | null;
@@ -51,9 +47,7 @@ export type ArmReading = {
   readonly scale: string;
   readonly by: (r: CensusRun) => number;
   readonly line: number;
-  readonly flip?: true;
-  readonly orAbove?: { readonly scale: string; readonly by: (r: CensusRun) => number; readonly line: number };
-  /** Its settling decides a check's fault (a dud, a rule that lowers the deck, growing that does not pay): widened first. */
+  /** Its settling decides a check's fault (growing that does not pay): widened first. */
   readonly decides?: true;
   /**
    * The least spread its interval is read with, where no other arm shares its scale to give the measure's own (the
@@ -86,11 +80,11 @@ export type SampleShape = { readonly first: number; readonly full: number; reado
 /** An arm's spread is read as at least what this many runs of the measure's own spread and its own runs say together. */
 export const PRIOR_RUNS = 10;
 
-/** An arm's numbers against its reference's, run by run on the seeds both played (the reference less the arm when flipped). */
-export function differences(arm: ArmResult, ref: ArmResult | null, by: (r: CensusRun) => number, flip = false): number[] {
+/** An arm's numbers against its reference's, run by run on the seeds both played. */
+export function differences(arm: ArmResult, ref: ArmResult | null, by: (r: CensusRun) => number): number[] {
   if (ref === null) return arm.runs.map(by);
   const at = new Map(ref.runs.map((r) => [r.seed, by(r)] as const));
-  return arm.runs.flatMap((r) => (at.has(r.seed) ? [flip ? at.get(r.seed)! - by(r) : by(r) - at.get(r.seed)!] : []));
+  return arm.runs.flatMap((r) => (at.has(r.seed) ? [by(r) - at.get(r.seed)!] : []));
 }
 
 const sdOf = (xs: readonly number[]): number => {
@@ -128,21 +122,18 @@ export function spreadsOf(byId: ReadonlyMap<string, ArmResult>, readingOf: (id: 
     if (r === null || a === undefined) continue;
     const ref = r.against === null ? null : (byId.get(r.against) ?? null);
     if (r.against !== null && ref === null) continue;
-    add(r.scale, differences(a, ref, r.by, r.flip === true));
-    if (r.orAbove !== undefined) add(r.orAbove.scale, differences(a, ref, r.orAbove.by));
+    add(r.scale, differences(a, ref, r.by));
   }
   return new Map([...by].map(([k, v]) => [k, spreadOf(v)] as const));
 }
 
-/** An arm's reading: its interval at its line and where it lies (the second reading can settle it above). */
+/** An arm's reading: its interval at its line and where it lies. */
 export function readArm(byId: ReadonlyMap<string, ArmResult>, id: string, r: ArmReading, spreads: ReadonlyMap<string, number>): { readonly est: Est; readonly settled: Settled } {
   const a = byId.get(id);
   const ref = r.against === null ? null : (byId.get(r.against) ?? null);
   if (a === undefined || (r.against !== null && ref === null)) return { est: settleEst([], 0), settled: "open" };
-  const est = settleEst(differences(a, ref, r.by, r.flip === true), Math.max(spreads.get(r.scale) ?? 0, r.least ?? 0));
-  const main = settledAt(est, r.line);
-  if (main !== "above" && r.orAbove !== undefined && settledAt(settleEst(differences(a, ref, r.orAbove.by), spreads.get(r.orAbove.scale) ?? 0), r.orAbove.line) === "above") return { est, settled: "above" };
-  return { est, settled: main };
+  const est = settleEst(differences(a, ref, r.by), Math.max(spreads.get(r.scale) ?? 0, r.least ?? 0));
+  return { est, settled: settledAt(est, r.line) };
 }
 
 // ---- the budget ------------------------------------------------------------------------------------------------------
@@ -253,11 +244,11 @@ export type Stood = {
 
 export type Sampled = ArmResult & { readonly rests?: RestsOn; readonly read?: ReadOn; readonly sample: ArmSample };
 
-/** The pool jobs a sampled measure's chunks are: each plays an arm's runs on its seeds and gives the census's chunk. */
+/** The pool jobs a sampled measure's chunks are: each plays an arm's runs on its seeds (`census` is census.ts's plain run). */
 export type ChunkKind = "census" | "cause";
 
 export type SampleIn<K extends ChunkKind = "census"> = {
-  /** Its chunks' kind (default the census's). */
+  /** Its chunks' kind (default `census`). */
   readonly kind?: K;
   readonly pool: Pool;
   readonly shape: SampleShape;
@@ -267,8 +258,6 @@ export type SampleIn<K extends ChunkKind = "census"> = {
   /** The arms the measure wants, given the arms read so far: a measure adds arms as its readings come in. */
   readonly wants: (read: ReadonlyMap<string, ArmResult>) => readonly Want[];
   readonly reading: (id: string) => ArmReading | null;
-  /** An arm whose sample follows another's though nothing reads it against that one (the census's base follows its dead card). */
-  readonly follows?: (id: string) => string | null;
   /** Each new arm kept from the measure's earlier result, or started empty. */
   readonly stand: (wants: readonly Want[]) => Promise<readonly Stood[]>;
   readonly budget: MeasureBudget | null;
@@ -335,7 +324,7 @@ export async function sampleArms<K extends ChunkKind = "census">(x: SampleIn<K>)
 
   for (;;) {
     // The arms wanted now; each new one kept from the earlier result or started empty. Arms kept with their runs can
-    // ask for more (a card a rule dealt first, a card that does not pay): asked again until none is new.
+    // ask for more (a player who wins few is read again drafting): asked again until none is new.
     let wanted = x.wants(asRead());
     for (let fresh = wanted.filter((w) => !slots.has(w.arm.id)); fresh.length > 0; wanted = x.wants(asRead()), fresh = wanted.filter((w) => !slots.has(w.arm.id))) {
       const stood = await x.stand(fresh);
@@ -371,27 +360,22 @@ export async function sampleArms<K extends ChunkKind = "census">(x: SampleIn<K>)
         target.set(id, settled === "open" ? Math.min(fullBlocks, Math.max(b + 1, 2 * b)) : b);
       }
     }
-    // A reference holds at least the blocks of every live arm read against it; an arm that follows another, its blocks.
+    // A reference holds at least the blocks of every live arm read against it.
     for (let round = 0; round < 4; round++)
       for (const [id, s] of slots) {
         if (!s.live) continue;
         const r = x.reading(id);
-        const lift = (to: string): void => {
-          const ref = slots.get(to);
-          if (ref !== undefined && ref.widen && ref.live) target.set(to, Math.min(fullBlocks, Math.max(target.get(to) ?? 0, target.get(id) ?? 0)));
-        };
-        if (r?.against != null) lift(r.against);
-        const f = x.follows?.(id) ?? null;
-        if (f !== null && s.widen) target.set(id, Math.max(target.get(id) ?? 0, target.get(f) ?? 0));
+        if (r?.against == null) continue;
+        const ref = slots.get(r.against);
+        if (ref !== undefined && ref.widen && ref.live) target.set(r.against, Math.min(fullBlocks, Math.max(target.get(r.against) ?? 0, target.get(id) ?? 0)));
       }
     const isRef = new Set([...slots.keys()].flatMap((id) => {
       const a = x.reading(id)?.against;
       return a == null ? [] : [a];
     }));
-    // An arm decides when its reading decides a check's fault, or when a live arm that decides is read against it (or
-    // follows it). While any arm that decides has runs to get, a pass plays only those: the arms only listed (the
-    // expert's cards for the flips, a card's parts) wait until the deciding arms are settled or at the full sample. On
-    // delve the expert's first pass alone is 98 chunks, a third of the census's budget at the Mac's speed.
+    // An arm decides when its reading decides a check's fault, or when a live arm that decides is read against it.
+    // While any arm that decides has runs to get, a pass plays only those: the arms only listed (what the next cards
+    // cost) wait until the deciding arms are settled or at the full sample.
     const decides = new Set([...slots.keys()].filter((id) => slots.get(id)!.live && x.reading(id)?.decides === true));
     for (let grew = true; grew; ) {
       grew = false;
@@ -401,19 +385,13 @@ export async function sampleArms<K extends ChunkKind = "census">(x: SampleIn<K>)
         decides.add(a);
         grew = true;
       }
-      for (const id of slots.keys()) {
-        const f = x.follows?.(id) ?? null;
-        if (f === null || !decides.has(f) || decides.has(id)) continue;
-        decides.add(id);
-        grew = true;
-      }
     }
     // The chunks of this pass, block by block: each reference before the arms read against it, then the arms not yet
     // read in the measure's order, then the arms whose reading decides a fault before those only listed, each set
     // nearest to settling first, so a budget spent mid-pass settles the most of what the checks read.
     const rank = (id: string): number => {
       const s = slots.get(id)!;
-      if (isRef.has(id) || x.follows?.(id) != null) return -1e9 + s.order;
+      if (isRef.has(id)) return -1e9 + s.order;
       if (blocks(s) < firstBlocks) return s.order;
       return (x.reading(id)?.decides === true ? 1e9 : 2e9) - Math.min(1e5, closeness.get(id) ?? 0) * 1e3;
     };

@@ -34,13 +34,13 @@ describe("a card face's scale across the 1280 step", () => {
 // wider than the screen (the 1440 frame run/expert/regular/1056003/92 drew its fifth past the window's edge); the
 // offers fit the row, and three are drawn as before.
 describe("the card reward's offers", () => {
-  it("fit their row at every width, five as well as three, and three keep OFFER_K's scale", () => {
-    for (const w of [1024, 1100, 1180, 1230, 1279, 1280, 1366, 1440, 1920]) {
+  it("fit their row at every width, five as well as three, and three keep OFFER_K's scale, growing with a page past 1440", () => {
+    for (const w of [1024, 1100, 1180, 1230, 1279, 1280, 1366, 1440, 1665, 1800]) {
       const room = w >= 1280 ? w - 2 * 16 - 2 * 24 - 190 : w - 2 * 12;
       for (const n of [2, 3, 4, 5, 6]) {
         const k = rewardFaceScale(w, n);
         expect(n * (skin.card.wide.w * k + OFFER_WARE) + (n - 1) * 28, `${n} at ${w}`).toBeLessThanOrEqual(room);
-        if (n <= 3) expect(k, `${n} at ${w}`).toBe(faceScaleAt(w, OFFER_K.narrow, OFFER_K.wide));
+        if (n <= 3) expect(k, `${n} at ${w}`).toBeCloseTo(faceScaleAt(w, OFFER_K.narrow, OFFER_K.wide) * Math.max(1, w / 1440), 9);
       }
     }
   });

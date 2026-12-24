@@ -1,0 +1,28 @@
+/* What is read (kit/Inspect.tsx): on striped canvas with a scalloped hem, as the banners over the street are. Beside a balloon it hangs
+ * from a rod with two gold knobs; of a card of your hand it hangs from the card. */
+.t-table[data-game=finance] { --t-read-w: clamp(230px, 34vh, 340px); --t-read-words: 330px; --t-read-small: 220px; }
+.t-table[data-game=finance] .t-read { filter: drop-shadow(0 8px 9px rgb(20 10 40 / .42)); }
+.t-table[data-game=finance] .t-stuff {
+  --rim: 24px 20px 26px; --key: linear-gradient(#ffdb7c, #f2b32c); --key-ink: #1d1430; --key-edge: inset 0 -3px 0 #c98a14, 0 1px 2px rgb(70 30 60 / .4); --key-round: 7px; font: 600 17px/1.28 var(--t-display);
+  isolation: isolate; border-radius: 0; background: none; box-shadow: none; color: #1d1430; --stripe: 26px; }
+.t-table[data-game=finance] .t-stuff::after {
+  content: ''; position: absolute; z-index: -1; inset: 4px 8px 0; --hem: 11px;
+  background: linear-gradient(rgb(70 30 60 / .3), transparent 13px), linear-gradient(transparent calc(100% - var(--hem) - 7px), rgb(196 66 40 / .8) 0 calc(100% - var(--hem) - 4px), transparent 0), repeating-linear-gradient(90deg, #fff5de 0 var(--stripe), #ffe2a0 var(--stripe) calc(2 * var(--stripe)));
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--hem)) no-repeat, radial-gradient(50% 100% at 50% 0, #000 97%, #0000) 0 100% / var(--stripe) calc(var(--hem) + .5px) repeat-x;
+}
+.t-table[data-game=finance] .t-read-words { gap: 5px; padding: 19px 24px 21px; }
+.t-table[data-game=finance] :is(.t-read:not([data-up]) .t-read-words, .t-stuff.t-large)::before {
+  content: ''; position: absolute; inset: 0 0 auto; height: 13px;
+  background: radial-gradient(circle at 40% 36%, #ffeaa0 0 1.5px, #f2b32c 4px 5.6px, transparent 6.2px) 0 0 / 13px 13px no-repeat, radial-gradient(circle at 40% 36%, #ffeaa0 0 1.5px, #f2b32c 4px 5.6px, transparent 6.2px) 100% 0 / 13px 13px no-repeat, linear-gradient(#a8683f, #7a4427) 50% 50% / calc(100% - 16px) 6px no-repeat;
+}
+/* An open pile: on the same canvas, let down from its rod. */
+.t-table[data-game=finance] .t-stuff.t-large { --stripe: 44px; gap: 18px; padding: 30px 46px 50px; }
+.t-table[data-game=finance] .t-stuff.t-large::after { --hem: 19px; inset: 6px 9px 0; }
+.t-table[data-game=finance] .t-stuff :is(.t-sheet-head, .t-choice-head) { font: 800 23px/1.05 var(--t-display); }
+.t-table[data-game=finance] .t-read[data-up] .t-read-words { margin-top: -5px; padding-top: 16px; }
+.t-table[data-game=finance] .t-read-face { position: relative; z-index: 1; }
+.t-table[data-game=finance] .t-read-name { font: 800 23px/1.05 var(--t-display); }
+.t-table[data-game=finance] .t-read-line { font-size: 16px; opacity: .8; }
+.t-table[data-game=finance] .t-read-why { color: #b01522; font-weight: 800; }
+.t-table[data-game=finance] .t-read-terms { font-size: 16px; opacity: .9; }
+.fi :is(.fi-trader, .fi-kept)[data-read] > .fi-name { opacity: 0; } /* the canvas names it */

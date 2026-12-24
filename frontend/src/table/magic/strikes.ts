@@ -1,11 +1,13 @@
 /** How a creature strikes: how its body goes, and what it leaves on what it hits. Read from what it is, so a new card has one too. */
-import type { Beat } from '../types';
+import type { Beat, Step } from '../types';
+import type { Clock } from './clock';
 import type { Card, Item, MagicBoard } from './shape';
+import { fallen, goneOf, hitsOf } from './tells';
 
 export type Way = 'run' | 'swoop' | 'pounce' | 'ram' | 'dash' | 'slide' | 'throw';
 export type Mark = 'blade' | 'cross' | 'claws' | 'jaws' | 'fire' | 'spark' | 'smash' | 'arrow' | 'fangs' | 'thorns' | 'wave' | 'light' | 'goo' | 'sting' | 'chill' | 'gears';
 /** What a spell or an ability does where it is aimed. */
-export type Does = 'burn' | 'kill' | 'stop' | 'back' | 'grow' | 'hold';
+export type Does = 'burn' | 'kill' | 'stop' | 'back' | 'grow' | 'hold' | 'seize';
 
 /** The first that fits the type line; the sharper word stands before the broader one. */
 const KINDS: [RegExp, Way, Mark][] = [
@@ -23,30 +25,48 @@ export function strikeOf(card: Card | undefined): { way: Way; mark: Mark } {
   return { way: way !== 'throw' && card?.keywords?.includes('flying') ? 'swoop' : way as Way, mark: mark as Mark };
 }
 
-const LAND = 0.46; // when in its time a blow lands
-export const LANDS = LAND;
-
 const RUN_UP = 320; // px: one that stands close still takes a run at it
-/** The way there and back. `x`, `y` lead to where it stands against what it hits. */
-export function goes(way: Way, x: number, y: number): Keyframe[] {
-  const lean = x === 0 ? 1 : Math.sign(x), far = Math.hypot(x, y) || 1;
-  const at = (k: number, { turn = 0, grow = 1, up = 0 } = {}, more: Keyframe = {}): Keyframe => ({ transform: `translate(${x * (k < 0 ? k * Math.max(1, RUN_UP / far) : k)}px, ${y * (k < 0 ? k * Math.max(1, RUN_UP / far) : k) - up}px) rotate(${turn * lean}deg) scale(${grow})`, ...more });
+/** The way there and back, by the clock of its blow. `x`, `y` lead to where it stands against what it hits. In the last of a match it is seen who strikes. */
+export const goes = (way: Way, x: number, y: number, clock: Clock): Keyframe[] => waits(clock, framesOf(clock.last && way === 'dash' ? 'run' : way, x, y, clock));
+/** The last of a match is soon drawn back, and then held there. */
+export const waits = ({ last, wind, over }: Clock, [still, back, ...on]: Keyframe[]): Keyframe[] => (
+  last ? [still, { ...back, offset: (wind * 0.55) / over, easing: 'linear' }, back, ...on] : [still, back, ...on]);
+
+function framesOf(way: Way, x: number, y: number, { wind, lands, felt, over, last }: Clock): Keyframe[] {
+  const lean = x === 0 ? 1 : Math.sign(x), far = Math.hypot(x, y) || 1, part = (k: number) => (k < 0 ? k * Math.max(1, RUN_UP / far) * (last ? 1.8 : 1) : k);
+  const at = (ms: number, k: number, { turn = 0, grow = 1, up = 0 } = {}, more: Keyframe = {}): Keyframe => ({ offset: ms / over, transform: `translate(${x * part(k)}px, ${y * part(k) - up}px) rotate(${turn * lean}deg) scale(${grow})`, easing: 'ease-in-out', ...more });
+  const between = (p: number) => wind + (lands - wind) * p, still = at(0, 0, {}, { easing: 'ease-out' }), home = at(over, 0);
+  /** There, and held. */
+  const hits = (k: number, pose: { turn?: number; grow?: number }, more: Keyframe = {}) => [at(lands, k, pose, more), at(felt, k, pose, { easing: 'ease-out', ...more })];
+  const IN = { easing: 'cubic-bezier(.6,0,1,.6)' };
   switch (way) {
-    case 'swoop': return [at(0), at(-0.08, { turn: -7, grow: 1.12, up: 54 }, { offset: 0.2, easing: 'ease-in' }), at(1, { turn: 9, grow: 1.02 }, { offset: LAND, easing: 'ease-out' }), at(0.6, { turn: -5, grow: 1.1, up: 60 }, { offset: 0.72 }), at(0)];
-    case 'pounce': return [at(0), at(-0.05, { grow: 0.9 }, { offset: 0.18 }), at(0.5, { turn: 7, grow: 1.16, up: 64 }, { offset: 0.34, easing: 'ease-in' }), at(1, { turn: -3, grow: 1.04 }, { offset: LAND }), at(0.94, {}, { offset: 0.62 }), at(0)];
-    case 'ram': return [at(0), at(-0.16, { turn: -3, grow: 0.97 }, { offset: 0.28, easing: 'cubic-bezier(.7,0,1,.6)' }), at(1.04, { turn: 2, grow: 1.1 }, { offset: LAND }), at(1.1, { grow: 1.08 }, { offset: 0.6 }), at(0)];
-    case 'dash': return [at(0, {}, { opacity: 1 }), at(0.1, { grow: 0.94 }, { opacity: 0, offset: 0.16 }), at(0.86, { turn: -8 }, { opacity: 0, offset: 0.3 }), at(1, { turn: 8, grow: 1.04 }, { opacity: 1, offset: LAND }), at(0.96, { turn: 4 }, { opacity: 1, offset: 0.62 }), at(0.4, {}, { opacity: 0, offset: 0.76 }), at(0, {}, { opacity: 1 })];
-    case 'slide': return [at(0), at(-0.06, { turn: -9 }, { offset: 0.2 }), at(0.5, { turn: 11 }, { offset: 0.34 }), at(1, { turn: -6, grow: 1.05 }, { offset: LAND }), at(0.5, { turn: 7 }, { offset: 0.74 }), at(0)];
-    case 'throw': return [at(0), at(-0.06, { turn: -6, grow: 1.03 }, { offset: 0.2 }), at(0.12, { turn: 8, grow: 1.12 }, { offset: 0.32, easing: 'ease-out' }), at(0.05, {}, { offset: 0.6 }), at(0)];
-    default: return [at(0), at(-0.1, { turn: -5, grow: 0.98 }, { offset: 0.2, easing: 'ease-in' }), at(1, { turn: 6, grow: 1.06 }, { offset: LAND, easing: 'ease-out' }), at(0.9, { turn: 2 }, { offset: 0.6 }), at(0)];
+    case 'swoop': return [still, at(wind, -0.1, { turn: -8, grow: 1.12, up: 58 }, IN), ...hits(1, { turn: 9, grow: 1.05 }), at((felt + over) / 2, 0.5, { turn: -5, grow: 1.1, up: 56 }), home];
+    case 'pounce': return [still, at(wind, -0.06, { grow: 0.88 }), at(between(0.5), 0.5, { turn: 7, grow: 1.18, up: 64 }, { easing: 'ease-in' }), ...hits(1, { turn: -4, grow: 1.05 }), home];
+    case 'ram': return [still, at(wind, -0.18, { turn: -4, grow: 0.96 }, IN), ...hits(1.05, { turn: 3, grow: 1.12 }), home];
+    case 'dash': return [{ ...still, opacity: 1 }, at(wind * 0.8, 0.08, { grow: 0.94 }, { opacity: 0 }), at(between(0.6), 0.86, { turn: -8 }, { opacity: 0 }), ...hits(1, { turn: 9, grow: 1.06 }, { opacity: 1 }), { ...home, opacity: 1 }];
+    case 'slide': return [still, at(wind, -0.08, { turn: -10 }), at(between(0.45), 0.5, { turn: 12 }, { easing: 'ease-in' }), ...hits(1, { turn: -7, grow: 1.06 }), at((felt + over) / 2, 0.5, { turn: 7 }), home];
+    case 'throw': return [still, at(wind, -0.07, { turn: -7, grow: 1.03 }, { easing: 'ease-out' }), at(between(0.3), 0.13, { turn: 9, grow: 1.13 }), at(felt, 0.06, { turn: 3, grow: 1.04 }), home];
+    default: return [still, at(wind, -0.12, { turn: -6, grow: 0.97 }, IN), ...hits(1, { turn: 7, grow: 1.08 }), home];
   }
 }
 
 export type Hit = [from: string, to: string, amount: number];
 
+/** Whom it is aimed at leaves the table and comes back at once, as new: it is the same one to the table, which would show nothing of it. */
+export const blinks = (item: Item | undefined, card: Card | undefined): boolean => !!item?.targets.length && /\bexile\b.*\bthen return (it|that card|those cards)\b/is.test(`${item.text}\n${card?.text ?? ''}`.replace(/\([^)]*\)/g, ''));
+const SEIZES = /\bgain control of\b|\byou control enchanted\b/i;
+const GONE = 0.38; // of a beat: until it has gone, once it is reached
+const PULLED = 0.8; // of a beat: until whoever is seized is half over the table
+
+const LIES = 0.4; // of a beat: who fell in the last blow is down before everybody goes home
+
 /** The blows of one lane as the frame shows them: what they leave of whom they hit stands on the board from then on. */
-export function blowOf(raw: Record<string, unknown>, board: MagicBoard): Beat {
-  if (raw.kind === 'falls') return { ...(raw as Beat), targets: [], lasts: 1.1 }; // its mark says it (`Blows`), before the board changes
+export function blowOf(raw: Record<string, unknown>, board: MagicBoard, step?: Step<MagicBoard>): Beat {
+  // It goes to what it is aimed at (`Blows`), and as it gets there the board changes: yours at once, theirs is followed with the eye.
+  if (raw.kind === 'falls') {
+    const top = board.stack[0], card = board.cards[top?.card ?? ''], there = top?.by === 'you' ? 0.8 : 1.05, lasts = there + (blinks(top, card) ? GONE : top && doesOf(top, card) === 'seize' ? PULLED : 0);
+    return { ...(raw as Beat), targets: [], lasts, there: there / lasts };
+  }
   if (raw.kind !== 'blow') return raw as Beat;
   const set: Record<string, number> = {}, hits = raw.blows as Hit[];
   const name = (id: string) => (id === board.you.id ? 'you' : id === board.foe.id ? 'them' : board.cards[id]?.name ?? '?');
@@ -56,18 +76,32 @@ export function blowOf(raw: Record<string, unknown>, board: MagicBoard): Beat {
     const [path, was, sign] = who ? [`${who}.life`, board[who].life, -1] : typeof loyalty === 'number' ? [`${to}.loyalty`, loyalty, -1] : [`${to}.damage`, board.cards[to]?.damage ?? 0, 1];
     if (who || board.cards[to]) set[path] = (set[path] ?? was) + sign * n;
   }
+  // Who falls of it; and with the last of the fight whoever falls though nobody struck them.
+  const hit = (b: Partial<Beat>) => ((b as { blows?: Hit[] }).blows ?? []).map(([, to]) => to), all = step?.beats ?? [], ends = all[all.length - 1] === raw;
+  const dead = step ? fallen(board, step.board).filter((id) => (hits.some(([, to]) => to === id) || (ends && !all.some((b) => hit(b).includes(id))))) : [];
+  // Long enough to draw back, to be there for a moment, and to see what comes of it. What falls on the person has more time already (`pace.ts`).
+  const mine = hits.some(([, to]) => to === board.you.id || board.you.creatures.includes(to));
   // No line from the frame: the creature goes there itself.
-  return { ...(raw as Beat), targets: [], says: hits.map(([from, to, n]) => `${name(from)} hits ${name(to)} for ${n}`).join(', '), set };
+  // The last of a match has all the time it wants.
+  const last = (['you', 'foe'] as const).some((w) => (set[`${w}.life`] ?? 1) <= 0);
+  return { ...(raw as Beat), targets: [], last, lasts: last ? (set['you.life'] <= 0 ? 3.6 : 5) : (mine || board.active === 'you' ? 1.3 : 1.8) + ((raw.falls as string[] | undefined)?.length && step?.beats[step.beats.length - 1] === raw ? LIES : 0), says: `${hitsOf(hits, name)}${dead.length ? `. ${goneOf(dead, board, step!.board)}` : ''}`, set };
 }
+
+/** What is done, without what it costs, when it comes, and the words in brackets that only explain. */
+const done = (text: string) => text.replace(/\([^)]*\)/g, '').replace(/^([^\n.,]* — )?(When|Whenever|At)\b[^,\n]*,/gm, '').replace(/^[^\n:."]*: /gm, '');
+
+/** What comes to stay and is aimed at nobody does only this now, as it arrives; the rest of its words is for later turns. */
+const arrives = (text: string) => (text.match(/^(?:(?:When|As) [^\n,]*\benters\b[^\n,]*,(?! if\b)|I(?:, I+)* — )[^\n]*/gm) ?? []).join('\n');
 
 /** What it does where it is aimed, read from its words. */
 export function doesOf(item: Item, card: Card | undefined): Does | null {
-  const text = item.text || card?.text || '';
-  if (/deals? \w+ damage|deals damage/i.test(text)) return 'burn';
+  const all = item.text || card?.text || '', text = done(item.kind === 'spell' && !item.targets.length && /Creature|Artifact|Enchantment|Planeswalker/.test(card?.line ?? '') ? arrives(all) : all);
+  if (/\bdamage\b|\bfights?\b|^\d+ and \d+$/i.test(text)) return 'burn';
+  if (SEIZES.test(text)) return 'seize';
   if (/counter target/i.test(text)) return 'stop';
   if (/exile.*return (it|that card|those cards|them)/is.test(text)) return 'back';
-  if (/destroy|exile|gets? [-−]\w+\/[-−]\w+|sacrifices/i.test(text)) return 'kill';
-  if (/owner's hand/i.test(text)) return 'back';
-  if (/\+1\/\+1|gets? \+/i.test(text)) return 'grow';
-  return /\btap\b|can't (attack|block)|gain control/i.test(text) ? 'hold' : null;
+  if (/destroy|exile (?!a nonland)|exile$|[-−][\dX]+\/[-−][\dX]+|sacrifices/i.test(text)) return 'kill';
+  if (/owner(s'|'s) (hand|library)/i.test(text)) return 'back';
+  if (/\+\d+\/\+\d+|gets? \+|earthbend|double the power|counters? on target|scavenge|mentor|(double|first) strike|indestructible/i.test(text)) return 'grow';
+  return /\btap\b|can't (attack|block|be blocked)/i.test(text) ? 'hold' : null;
 }

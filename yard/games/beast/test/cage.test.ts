@@ -10,7 +10,8 @@ import { COUNTED } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { cageCheck } from "../mechanics/cage/data.ts";
-import { cage, cageOf, ruleCtx } from "../mechanics/cage/index.ts";
+import { ruleCtx } from "../mechanics/cage/data.ts";
+import { cage, cageOf } from "../mechanics/cage/index.ts";
 import { cagePort, shownHit } from "../mechanics/cage/port.ts";
 import { applyCardEv, endOfTurn } from "../mechanics/cage/rules.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
@@ -146,8 +147,8 @@ function promise2(game: Game): void {
   }, game);
   const [eyes, guard, moth] = [thingAt(set, 0, game), thingAt(set, 1, game), thingAt(set, 2, game)];
   const after = play(set, inHand(set, "found_you", game)[0]!, eyes, game).state;
-  // Its 9 and its Loud 2 on its target; its Loud 2 on the loose guard and on the moth in the cage, as panic.
-  expect([moved(set, after, eyes, game), moved(set, after, guard, game), moved(set, after, moth, game)]).toEqual([11, 2, 2]);
+  // Its 6 (no turn before this one) and its Loud 2 on its target; its Loud 2 on the loose guard and on the moth in the cage, as panic.
+  expect([moved(set, after, eyes, game), moved(set, after, guard, game), moved(set, after, moth, game)]).toEqual([8, 2, 2]);
   expect(cageIn(after, game).panic[String(moth)]).toBe(2);
 }
 
@@ -361,12 +362,19 @@ function promise12Draw(game: Game): void {
   }
 }
 
-/** Read Me the Rules from a hand of five: six cards seen, one put back, which is the first card of the next hand. */
+/** Give It Away played, with nothing given away: it draws two and asks for one to put back (Read Me the Rules' face until 2026-12-22). */
+function giveNone(s: GameState, uid: CardUid, game: Game): GameState {
+  const asked = play(s, uid, null, game).state;
+  // With no other card in his hand it asks nothing.
+  return legalActions(game, asked).some((l) => l.key === "doneChoosing") ? act(asked, "doneChoosing", game).state : asked;
+}
+
+/** Give It Away from a hand of five: six cards seen, one put back, which is the first card of the next hand. */
 function promise12Rules(game: Game): void {
-  const deck: Entry[] = ["read_rules", "take_cover", "take_cover", "take_cover", "take_cover", "steel_bars", "steel_bars", "steel_bars", "steel_bars"];
-  let s = edit(fightOf("eyes_alone", deck, { game }), (es) => swapIn(es, deckOf(fightOf("eyes_alone", deck, { game }), "read_rules")[0]!), game);
+  const deck: Entry[] = ["give_away", "take_cover", "take_cover", "take_cover", "take_cover", "steel_bars", "steel_bars", "steel_bars", "steel_bars"];
+  let s = edit(fightOf("eyes_alone", deck, { game }), (es) => swapIn(es, deckOf(fightOf("eyes_alone", deck, { game }), "give_away")[0]!), game);
   expect(read(s, game).enc.piles.hand).toHaveLength(5);
-  s = play(s, inHand(s, "read_rules", game)[0]!, null, game).state;
+  s = giveNone(s, inHand(s, "give_away", game)[0]!, game);
   const seen = read(s, game).enc.piles.hand.map((h) => h.uid);
   expect(seen).toHaveLength(6);
   const back = seen[0]!;
@@ -377,18 +385,18 @@ function promise12Rules(game: Game): void {
   expect(read(next, game).enc.piles.hand[0]!.uid).toBe(back);
 }
 
-/** Three Read Me the Rules played with the draw pile run out: no card played this turn comes back into the hand. */
+/** Three Give It Away played with the draw pile run out: no card played this turn comes back into the hand. */
 function promise12Once(game: Game): void {
-  let s = fightOf("eyes_alone", ["read_rules", "read_rules", "read_rules", "take_cover", "take_cover"], { game });
+  let s = fightOf("eyes_alone", ["give_away", "give_away", "give_away", "take_cover", "take_cover"], { game });
   expect(read(s, game).enc.piles.unseen).toHaveLength(0);
   const played: CardUid[] = [];
   for (let i = 0; i < 3; i++) {
-    const uid = inHand(s, "read_rules", game).find((u) => !played.includes(u))!;
+    const uid = inHand(s, "give_away", game).find((u) => !played.includes(u))!;
     played.push(uid);
-    s = play(s, uid, null, game).state;
-    // The card put back waits for the next hand (cage.put-back), so a Take Cover goes back and every Read Me the Rules
+    s = giveNone(s, uid, game);
+    // The card put back waits for the next hand (cage.put-back), so a Take Cover goes back and every Give It Away
     // is played this turn.
-    const reads = inHand(s, "read_rules", game);
+    const reads = inHand(s, "give_away", game);
     const choose = legalActions(game, s).filter((l) => l.action.t === "chooseCard" && !reads.includes(l.action.card));
     if (choose.length > 0) s = act(s, choose[choose.length - 1]!.key, game).state;
     const hand = read(s, game).enc.piles.hand.map((h) => h.uid);
@@ -399,9 +407,9 @@ function promise12Once(game: Game): void {
 describe("promise 12: he draws five a turn; a plain draw of two puts a card back; no card is played twice in a turn", () => {
   it("promise 12: decks of 10, 17 and 24 draw five, at the first turn and the next", () => promise12Draw(fixture));
 
-  it("promise 12: Read Me the Rules from a hand of five: six cards seen, one put back and the first card of the next hand, five left to play", () => promise12Rules(fixture));
+  it("promise 12: Give It Away from a hand of five: six cards seen, one put back and the first card of the next hand, five left to play", () => promise12Rules(fixture));
 
-  it("promise 12: three Read Me the Rules played with the draw pile run out: the shuffle holds none of them", () => promise12Once(fixture));
+  it("promise 12: three Give It Away played with the draw pile run out: the shuffle holds none of them", () => promise12Once(fixture));
 
   it("break: a hand of half the deck, caught by promise 12", () => {
     const half: Mechanic = {
@@ -414,11 +422,11 @@ describe("promise 12: he draws five a turn; a plain draw of two puts a card back
     expect(() => promise12Draw(withCage(half))).toThrow();
   });
 
-  it("break: Read Me the Rules that puts no card back, caught by promise 12", () => {
+  it("break: Give It Away that puts no card back, caught by promise 12", () => {
     const keeps = withContent((c) => {
-      const def = c.cards[kindId("read_rules")]! as { base: { effect: readonly { op: string }[] }; upgraded: { effect: readonly { op: string }[] } };
+      const def = c.cards[kindId("give_away")]! as { base: { effect: readonly { op: string }[] }; upgraded: { effect: readonly { op: string }[] } };
       const drop = (f: { effect: readonly { op: string }[] }) => ({ ...f, effect: f.effect.filter((o) => o.op !== "topdeck") });
-      return { ...c, cards: { ...c.cards, [kindId("read_rules")]: { ...def, base: drop(def.base), upgraded: drop(def.upgraded) } as never } };
+      return { ...c, cards: { ...c.cards, [kindId("give_away")]: { ...def, base: drop(def.base), upgraded: drop(def.upgraded) } as never } };
     });
     expect(() => promise12Rules(keeps)).toThrow();
   });
@@ -837,7 +845,7 @@ describe("the cage through the engine's own port", () => {
     expect(lost.map((e) => (e.e === "hp" ? [e.delta, e.by] : null))).toEqual([[-5, { src: "card", card, attack: false }], [-1, { src: "card", card, attack: false }]]);
   });
 
-  it("Previously On through the engine draws one more for each card a card has drawn this turn (L26)", () => {
+  it("Previously On through the engine frightens more for each card a card has drawn this turn (L26)", () => {
     const deck: readonly Entry[] = ["encore", "previously_on", ...DUCKS, ...DUCKS];
     const s = edit(fightOf("eyes_alone", deck), (es) => {
       for (const k of ["encore", "previously_on"] as const) toHand(es, deckOf(fightOf("eyes_alone", deck), k)[0]!);
@@ -845,8 +853,9 @@ describe("the cage through the engine's own port", () => {
     const hand = (x: GameState): number => read(x).enc.piles.hand.length;
     const encored = play(s, inHand(s, "encore")[0]!).state;
     expect([hand(encored) - hand(s), cageIn(encored).drawn]).toEqual([0, 1]);
-    const after = play(encored, inHand(encored, "previously_on")[0]!).state;
-    expect(hand(after) - hand(encored)).toBe(-1 + 1 + 1);
+    const eyes = thingAt(encored, 0);
+    const after = play(encored, inHand(encored, "previously_on")[0]!, eyes).state;
+    expect(frightOf(after, eyes) - frightOf(encored, eyes)).toBe(4 + 3);
   });
 
   it("13.1: a boss's call brings each place on its list at most once: the moth he calls on his second and fourth moves comes once", () => {

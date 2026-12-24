@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-last-train/raw/night-line/panel.a3_end_5.png",
+ "prompt": "The reference images show the people in this picture: the first shows the Devil, a very tall gentleman in shirtsleeves and a wide hat. Draw those same people, each matching that person's face, hair, build, clothes and colours exactly unless the scene below dresses them otherwise. This is a new image, not an edit of the references.\nA full-frame story illustration for a game, wide 16:9 landscape, wider than tall.\nSide-on at first light at the rim of the range. A flat bridge of pale iron bars, a cattle guard, lies across a gap in the rock in the middle of the picture. On its near side at the right, under the last of the bottle-green smoke, a very tall old gentleman stands on foot, alone, in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache, his wide hat in his hand and two short bone horns in his white hair, looking at his own long black frock coat, which hangs on the last wooden post beside the bars. On the far side at the left, small and bright, a green field under a pale blue morning, with a slate-blue locomotive standing still in it and cattle grazing round it. Every person, animal and train is on four legs, on two feet or on rails, whole and inside the middle band of the picture: above them only sky and below them only ground. The cattle are all real cattle, on four legs.\nStyle: a richly painted 2D game illustration, finished like a hand-painted storybook plate: solid, weighty forms modelled with soft painted light and shade, crisp glossy highlights on iron and steel, and a clean contour line of deep plum the same weight round every shape. Shapes stay bold and simple, with big readable silhouettes. No hatching, no engraved lines, no grain, no photographic texture, no fussy small detail. Lamps, sparks and the hearts of fires are small points of lemon and white. Nothing is near black: the darkest tones are a deep slate blue and the deep plum of the line. No orange, no gold, no brass, no copper, no scarlet, no rust and no warm orange-brown anywhere: every fire burns lemon-white, pale blue or lime. One clear subject, large, read at a glance at a small size. The night is coloured and lit from below, never black; its colour stays in the sky, the smoke and the far distance, and the animals, people and machines in the picture keep their own colours in a clear light.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+ "transparent": false,
+ "refs": [
+  {
+   "path": "art-runs/yard-last-train/raw/night-line/char.villain.idle.png",
+   "sha256": "94c1fae297f9734f0d4b11fee0e0b71bf840f74d63d2f9b1a339308d887f787e"
+  }
+ ],
+ "width": 1672,
+ "height": 941,
+ "mode": "RGB",
+ "sha256": "437eaf7cad4c0fdd081d264387e27b6090bb82881a55e7ed0c72888ca69e80d7",
+ "generation_id": "6fb0fb78-c821-46d8-bb1d-5010018cb5d3",
+ "session_rollout": "~/.codex/sessions/2026/12/22/rollout-2026-12-22T01-55-09-01a29cf6-2ee1-7b23-9958-d0cc986997fe.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a29cf6-2ee1-7b23-9958-d0cc986997fe/exec-52f410a6-9db3-49fa-8737-36fd3b8b1c4d.png",
+ "wall_seconds": 134.7,
+ "tool_seconds": 81.4
+}

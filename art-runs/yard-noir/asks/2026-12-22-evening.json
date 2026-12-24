@@ -1,0 +1,1966 @@
+{
+  "style": {
+    "figure": "Style: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+    "figure_weird": "Style: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The figure is painted in large, simple shapes of cloth with a few big folds, laid in with broad strokes, not cut into many small faceted planes. The face and hands are painted cleanly in simple planes, without texture. Pattern only where the description names it. No glow, no rim light, no smoke, no rain. Each garment keeps the colour the description gives it, lighter where the light falls and darker in shadow, never tinted orange or violet by the light.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.",
+    "room": "Style: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: lit planes go pale and clean. The colour comes from the local colour of things, not from the light: each thing keeps its own colour in light and in shadow. Colour is strong and saturated: a picture is carried by its ground, a face and the figures' garments, each a clear colour. Cool colours are clear and strong, such as Prussian blue, peacock blue, bottle green and deep teal. The darkest areas of a picture are a rich, saturated colour that belongs to its place, at middle depth and plainly that colour, never near black, such as a Prussian blue night, a bottle-green room or a plum interior, never black, grey, slate or brown-black; the shadow on a thing is a deeper, richer shade of its own colour. Flesh is warm peach and pink, ruddy red-brown on its shadow side, with a near-white highlight. The oil paint is handled broadly: visible, confident strokes, broad and unhurried rather than hatched, soft modelling inside each form, texture only where the light falls and smooth paint in the shadows. Simple masses and strong value contrast. Grey metals such as pewter, steel and lead stay a cool grey with a white highlight; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. One ground colour carries the picture: the scene names it, and the large areas above the band are painted in it, clear and strong, flat and simple, as a cover's ground is. Inside the band where the characters stand, brick, stone and boards are suggested by a few broad strokes, not drawn one by one. No painted rain, no steam, no mist, no glare or bright puddles where the characters stand, and no small clutter such as bins, crates, pipes, litter or signs.\nNo border, no frame, no text, no letters, no numbers, no logo.",
+    "room_weird": "Style: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple. Sickly pastel colour: bile chartreuse, pallid lilac, mauve, seafoam green and corpse pink, with bruised plum shadows modelled in fine stippled dots along their edges and left as plain plum planes in their depths. No pure black anywhere. Visible brushstrokes, broad and unhurried rather than hatched, with texture where the light falls and quieter, smoother paint in the shadows. Bold simplified planes and an unhealthy light from below, itself pale, a cold white, never orange or amber: the sickly colour belongs to the things and the place, not to the light. Grey metals such as pewter, steel and lead keep a cool colour: their planes are pallid lilac and bruised plum, with a bone highlight where the light catches them; only what the description calls brass or gold is painted brass or gold. Crisp, solid painted silhouette edges, never feathered. No ink outlines, no airbrush gradients, no photo-realism, no text. The picture has one light source and one focal thing, and the eye goes there first. One ground colour carries the picture: the scene names it, and the large areas above the band are painted in it, clear and strong, flat and simple, as a cover's ground is. Inside the band where the characters stand, brick, stone and boards are suggested by a few broad strokes, not drawn one by one. No painted rain, no steam, no mist, no glare or bright puddles where the characters stand, and no small clutter such as bins, crates, pipes, litter or signs.\nNo border, no frame, no text, no letters, no numbers, no logo."
+  },
+  "sizes": {
+    "how": "Send: the reference sentence if there is a reference (reference_says of the subject if it has one, else the one here), then the frame, then the subject's prompt, then the style its \"style\" names, each on its own line. Send the reference picture with it.",
+    "char": {
+      "what": "a fighter, one picture a pose; faces screen-left",
+      "painted": [
+        1024,
+        1536
+      ],
+      "painted_wide": [
+        1536,
+        1024
+      ],
+      "painted_square": [
+        1024,
+        1024
+      ],
+      "drawn": "drawn_height is how tall the figure stands in the finished file, in pixels, standing as in its idle; an ordinary man is 798. A pose keeps the scale of its idle, so a man who kneels or falls comes out shorter.",
+      "frame": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.",
+      "frame_wide": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.",
+      "reference_says": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.",
+      "note": "The game cuts the figure into head, coat, arms and what it holds, so keep the arms and the held things in plain sight and clear of the body."
+    },
+    "person": {
+      "what": "one who only stands by, one picture; faces screen-right",
+      "painted": [
+        1024,
+        1536
+      ],
+      "painted_wide": [
+        1536,
+        1024
+      ],
+      "painted_square": [
+        1024,
+        1024
+      ],
+      "drawn": "drawn_height is how tall the figure stands in the finished file, in pixels, standing as in its idle; an ordinary man is 798. A pose keeps the scale of its idle, so a man who kneels or falls comes out shorter.",
+      "frame": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.",
+      "frame_wide": "One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas width, with clear margins.",
+      "frame_object": "One object for a game screen, the whole of it in frame from top to bottom, standing upright on its own base, legs or wheels, centred, filling about 70% of the canvas height, with clear margins.",
+      "reference_says": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference."
+    },
+    "bust": {
+      "what": "the face beside his words",
+      "painted": [
+        1024,
+        1024
+      ],
+      "drawn": [
+        640,
+        640
+      ],
+      "frame": "A head-and-shoulders portrait of one character, three-quarter view facing screen-right: the head, the neck and the shoulders down to mid-chest, where the figure ends in a straight horizontal cut; anything the character holds is raised to chest height to stay in the picture. The whole portrait sits inside the canvas, centred, filling about 70% of its height, with clear space above the top of the head or hat, at both sides and below the cut.",
+      "reference_says": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, clothes and colours exactly, now as a head-and-shoulders portrait. This is a new image, not an edit of the reference."
+    },
+    "bgCase": {
+      "what": "the room of a fight",
+      "painted": [
+        1672,
+        941
+      ],
+      "drawn": [
+        1400,
+        788
+      ],
+      "frame": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout, with heights measured down from the top edge of the picture: characters will stand in front of it across the whole width, their heads at about 40% and their feet at about 82%. The band from 38% to 82% is in shadow, deeper than the lit figures, in the place's band colour: the rich, saturated colour of this place that the scene names, at middle depth like coloured enamel in shade, plainly that colour and never near black, so black hats and black shoes stand out darker than it; never grey, slate or brown-black, with no lamp, window, lit wall, glow or bright reflection inside it, so no light falls behind the characters' heads and shoulders. Anything the scene places inside the band stays low and dark, in that shadow. The one light source and the other named things sit above the band, in the top 38% of the picture. The bottom 18% is a plain floor running straight across the whole width, dark where the characters stand. No people, no figures, no silhouettes, no animals.",
+      "frame_weird": "A wide landscape background painting for a side-view 2D battle screen, in a 16:9 composition, wider than tall. Stage layout, with heights measured down from the top edge of the picture: characters will stand in front of it across the whole width, their heads at about 40% and their feet at about 82%. The band from 38% to 82% is in shadow, deeper than the lit figures, in the place's band colour: the rich, saturated colour of this place that the scene names, at middle depth like coloured enamel in shade, plainly that colour and never near black, so black hats and black shoes stand out darker than it; never grey, slate or brown-black, with no lamp, window, lit wall, glow or bright reflection inside it, so no light falls behind the characters' heads and shoulders. Anything the scene places inside the band stays low and dark, in that shadow. The one light source is low at the left side of the frame and outside the band: just out of frame at the lower left, below the characters' feet, so the source itself is not seen and its pale light rakes upward from the lower left across the things above the band. The other named things sit above the band, in the top 38% of the picture. The bottom 18% is a plain floor running straight across the whole width, dark where the characters stand. No people, no figures, no silhouettes, no animals."
+    }
+  },
+  "subjects": [
+    {
+      "key": "person.jimmy_zelenko",
+      "kind": "person",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 606,
+      "for": "The Old Man's Last Box (fight 36, Act 2)",
+      "prompt": "Pose: leaning forward on his toes with his head turned sideways, a plain clear drinking glass pressed between his ear and a flat steel door that is not drawn at screen-right, the way one listens through a wall, his eyes shut, the spread fingertips of his other hand just turning an unseen dial, three-quarter view facing screen-right.\nA character from Harrow, a gray port city on a lake, autumn 1931: Jimmy Zelenko, a safe-cracker who wants to do one more, a man of seventy-four.\nA tiny, clean, delicate old man of seventy-four with a pink scalp, a white tuft on it, a hooked nose and closed smiling eyes, a black silk skullcap. A plain drinking glass held flat against his ear by its bottom, nowhere near his nose or mouth. A velvet jacket of worn burgundy, a white silk scarf folded at the neck. Charcoal trousers, soft grey felt overshoes. His other hand is lifted with its thin fingertips spread, sandpapered pink. A little old man listening at the world.\nThis person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in."
+    },
+    {
+      "key": "char.the_wrong_one.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.janos_sabo.idle",
+      "reference_says": "The reference image is a full-length figure of the man this thing has been pretending to be. Match his face, hair, moustache and clothes so that he is known at once, changed only as described below, and in the pose below. This is a new image, not an edit of the reference.",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 910,
+      "for": "The Wrong Husband (fight 61, Act 3)",
+      "prompt": "Pose: standing up too tall from a table that is not drawn, stooped, its long arms hanging clear of its sides with the wide hands open, its borrowed face tipped at screen-left, still smiling the husband's smile, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: what had been sitting at a miner's supper table wearing the miner, stood up alone, a thing in the shape of a man.\nIt is the man of the reference and not him any more: the same broad face, black moustache and wet combed hair, but the face hangs a little loose, like a mask one size too big, grey-green where it was brown, with eyes of one flat pale lilac and too many small even teeth behind the moustache. The same collarless shirt, gone a grey olive, hangs flat as if there were no chest in it, the mulberry braces slack. Dark trousers with nothing filling the knees, long grey bare feet. Its arms have come out of their sleeves by a hand's length too many, thin and grey, the hands wide. It is a head taller than the man was and half as thick, and it stoops: a coat-stand wearing a neighbour."
+    },
+    {
+      "key": "char.judge_amory.towel",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.judge_amory.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 862,
+      "for": "Five Chairs (fight 51, Act 3)",
+      "prompt": "Pose: lying back in a barber's chair under a sheet, his face hidden: a heavy iron-and-mauve-leather barber's chair tipped back, seen from the side, its foot toward screen-left; a bone-white sheet drawn up to the chin over the whole of him, a steaming white towel wound round the head so that no face, hair or ear shows, with two flat pale curls of steam; only his feet show on the footrest: a pair of black court shoes with big square silver buckles. The chair is part of the figure, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Judge Amory, a judge at his club's barber, a man.\nA heavy, wattled, purple-lipped man in his sixties with a great square jaw half covered in white lather, jutting iron-lilac eyebrows and grey hair on end. A barber's bone-white sheet is tied round his neck and hangs over his clothes to the knee like a great bib. Under it a plum smoking jacket. Plum trousers and black court shoes with big square silver buckles. One thick finger raised. A bust of himself that has got up."
+    },
+    {
+      "key": "char.commissioner_haig.towel",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.commissioner_haig.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 830,
+      "for": "Five Chairs (fight 51, Act 3)",
+      "prompt": "Pose: lying back in a barber's chair under a sheet, his face hidden: a heavy iron-and-mauve-leather barber's chair tipped back, seen from the side, its foot toward screen-left; a bone-white sheet drawn up to the chin over the whole of him, a steaming white towel wound round the head so that no face, hair or ear shows, with two flat pale curls of steam; only his feet show on the footrest: a pair of heavy black hobnailed police boots. The chair is part of the figure, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Commissioner Haig, the head of the police at his club's barber, a man.\nA lean, brick-faced, bullet-headed man in his fifties with cropped sandy hair, one side of his red moustache waxed and the other full of lather, a scar through his lip. A barber's bone-white sheet is tied round his neck and hangs over his clothes to the knee like a great bib. Under it a seafoam-green dress shirt with silver studs. Dark green trousers with a silver stripe, heavy black police boots, hobnailed, under all that elegance. A silver whistle on a chain. A sentry in a tablecloth."
+    },
+    {
+      "key": "char.mr_lindauer.towel",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.mr_lindauer.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 750,
+      "for": "Five Chairs (fight 51, Act 3)",
+      "prompt": "Pose: lying back in a barber's chair under a sheet, his face hidden: a heavy iron-and-mauve-leather barber's chair tipped back, seen from the side, its foot toward screen-left; a bone-white sheet drawn up to the chin over the whole of him, a steaming white towel wound round the head so that no face, hair or ear shows, with two flat pale curls of steam; only his feet show on the footrest: pointed shoes of pale crocodile leather, one with a little blank price ticket still tied to it. The chair is part of the figure, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Mr. Lindauer, who owns a department store, at his club's barber, a man.\nA sleek, scented, pear-shaped man in his fifties with tinted auburn curls in paper curlers, plump cheeks, rouged lips and a beauty spot. A barber's bone-white sheet is tied round his neck and hangs over his clothes to the knee like a great bib. Under it a dressing gown of quilted lilac and ochre. Bare calves in lilac sock suspenders, and pointed shoes of pale crocodile leather with the little blank price ticket still on one. A hand mirror in one hand. A bonbon in its paper."
+    },
+    {
+      "key": "char.bishop_carrow.towel",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.bishop_carrow.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 798,
+      "for": "Five Chairs (fight 51, Act 3)",
+      "prompt": "Pose: lying back in a barber's chair under a sheet, his face hidden: a heavy iron-and-mauve-leather barber's chair tipped back, seen from the side, its foot toward screen-left; a bone-white sheet drawn up to the chin over the whole of him, a steaming white towel wound round the head so that no face, hair or ear shows, with two flat pale curls of steam; only his feet show on the footrest: white socks in open leather sandals. The chair is part of the figure, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Bishop Carrow, a sleepy old bishop at his club's barber, a man.\nA vast, soft, sweet-faced old man in his seventies with pink cheeks, a halo of white fluff round a bald crown and eyes nearly shut. A barber's bone-white sheet is tied round his neck and hangs over his clothes to the knee like a great bib. Under it a cassock of deep mauve with a plain ochre cross on a chain. White socks and open sandals. Two fingers lifted in blessing. A blancmange, forgiving everybody."
+    },
+    {
+      "key": "char.hired_mourner_1.seated",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.hired_mourner_1.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 798,
+      "for": "The Wake for Augie Sloane (fight 50, Act 3)",
+      "prompt": "Pose: sitting on a plain black wooden chair with his knees together, shaking with sobs into the dry handkerchief; the chair is part of the figure, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the first of a set of hired mourners, a man with a face a little too smooth.\nA plump, sloping man with a face a little too smooth, like wax that has been warmed and wiped, small painted-looking eyes turned up and a corpse-pink nose. A black-violet crepe suit with a long crepe scarf wound twice round a tall crepe-covered hat and hanging to his waist. Violet trousers, black-violet gloves. A large, perfectly dry bone-white handkerchief held up in both hands. A drooping bag of crepe with a clean square in the middle."
+    },
+    {
+      "key": "char.hired_mourner_2.seated",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.hired_mourner_2.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 830,
+      "for": "The Wake for Augie Sloane (fight 50, Act 3)",
+      "prompt": "Pose: sitting on a plain black wooden chair bent nearly double over her own knees, weeping loudly with nothing on her cheeks; the chair is part of the figure, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the second of a set of hired mourners, a woman with a face a little too smooth.\nA long, narrow, drooping woman with a face a little too smooth, like wax that has been warmed and wiped, hardly any nose and a small round open mouth. A black-violet crepe veil thrown back over a wide flat hat, a gown of black-violet crepe with a hundred little jet buttons. The gown trails behind her on the floor. Long gloved hands, one with a dry bone-white handkerchief, one with a small glass tear bottle, empty. A folded umbrella that weeps."
+    },
+    {
+      "key": "char.silk_dunphy.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 798,
+      "for": "The Back Room at Dunphy's (fight 9, Act 1)",
+      "prompt": "Pose: standing easy with his elbows at his sides and a fan of cards spread between his long white hands at the height of his waistcoat, his eyes lowered to them, a faint smile, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Silk Dunphy, who deals cards in a back room, a man.\nA slim, still, pale man in his forties with a smooth, handsome, bloodless face, heavy eyelids and flat black hair with a centre parting under a green celluloid eyeshade that throws a green shadow on his brow. A waistcoat of dove-pink brocade over a shirt of very white silk, with wide white cuffs turned back once and black sleeve garters, a narrow black tie. Narrow black trousers, thin black shoes. A pianist's long white hands with a deck of cards fanned between them, the backs plain red. Everything narrow and quiet but the big white cuffs and the fan of cards."
+    },
+    {
+      "key": "char.skeets_marsh.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 686,
+      "for": "He Can't Talk With His Jaw Broke (fight 10, Act 1)",
+      "prompt": "Pose: backing away with both hands up in front of him inside the long yellow sleeves, the little knife half forgotten in one of them, begging, his knees together, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Skeets Marsh, a getaway driver, a small man.\nA small, quick, rat-faced man in his thirties with big front teeth, a sharp nose, frightened round eyes and sweat on his lip. A brown leather driving helmet with its flaps hanging and a pair of round goggles pushed up on his forehead. An enormous driving coat of shaggy pale-yellow fur fabric, three sizes too big, its collar up to his ears and its sleeves over his hands. The coat hangs to his shins; under it thin legs in black breeches and laced brown driving boots. A small clasp knife held badly in one hand. A big yellow coat with a small man looking out of the top of it."
+    },
+    {
+      "key": "char.great_magnus.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 1037,
+      "for": "Ring the Bell (fight 14, Act 1)",
+      "prompt": "Pose: flexing: one arm bent up to show the muscle through the pink wool, the other hand resting on the end of the big mallet's handle, his chest thrown out, his teeth just chattering behind a stage smile, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the Great Magnus, a carnival strongman at the cold end of the season, a man.\nA towering, deep-chested man in his forties with a shaved head, a waxed black moustache turned up in two points, a great blue chin and gooseflesh. A one-shouldered leopard skin of yellow and black spots worn over a full suit of faded rose-pink wool long johns, buttoned to the neck. A wide black leather belt, laced boots of scarlet kid to mid-calf. A long-handled wooden mallet with a barrel-sized head, painted in red and white rings, stands on its head beside him. A huge V on two short legs, and all of it cold."
+    },
+    {
+      "key": "bg.case.ring_the_bell",
+      "kind": "bgCase",
+      "style": "room",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "Ring the Bell (fight 14, Act 1)",
+      "prompt": "Scene: an amusement park on a lake in the last week of the season, 1931, in the evening. A single string of bulbs runs from the upper left, the nearest bulb the one light source, throwing a clear warm-white light across the painted boards. In the middle, above the band, a high striker rises like a tall painted thermometer in red and white stripes, blank, with a big brass bell at its top, lit on its left; the bell is the focal point. Its foot, with a round iron pad, stays unlit, in the band's rich deep bottle green shade, as dark as the wall around it. At the right, above the band, the wooden humps of a roller coaster stand against the sky; at the left, the pointed top of a shut merry-go-round. Shuttered booths with striped awnings line the back of the band, dark. The ground colour is a strong clear lavender violet: the evening sky is a flat, saturated lavender. The band below is a rich, saturated deep bottle green at middle depth, plainly green, never near black. Trodden boards run straight across the bottom in the band's deep bottle green, one plain dark plane."
+    },
+    {
+      "key": "char.kid_donnelly.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 798,
+      "for": "Down in the Third (fight 15, Act 1)",
+      "prompt": "Pose: standing flat-footed with his gloves held low at his waist and his chin up, looking sideways at screen-left, ashamed of himself, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Kid Donnelly, an honest boxer paid to lose, a man of twenty-six.\nA middling, thick-necked, wide-shouldered man of twenty-six with a plain, open, freckled face, a flat nose, two thick cauliflower ears and dark red hair clipped to a stubble. A bare pale chest, and a very clean white cotton robe with green piping hanging open from his shoulders, the sleeves on. Bright emerald-green boxing trunks, a white towel at the waist, black laced boxing boots with rolled white socks. Brown leather boxing gloves. Hands low, chin out where anyone can hit it: a man holding a door open."
+    },
+    {
+      "key": "person.mr_laszlo",
+      "kind": "person",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "drawn_height": 575,
+      "for": "Down in the Third (fight 15, Act 1)",
+      "prompt": "Pose: seated at his ease on a folding wooden chair, his short legs crossed at the ankle, cracking a peanut between two fingers, his eyes on a ring that is not drawn; the chair is part of the figure, three-quarter view facing screen-right.\nA character from Harrow, a gray port city on a lake, autumn 1931: Mr. Laszlo, a gambler who owns part of a boxer, a man.\nA plump, glossy man in his fifties with olive skin, a double chin, a small wet mouth, heavy rings under his eyes and thick black hair combed straight back in waves. A big coat of rich caramel vicuna worn over his shoulders, over a suit of pale mauve and a white silk scarf. Mauve trousers, pointed cream shoes that do not reach the floor. He sits on a folding wooden chair which is part of the figure, a paper bag of peanuts in his lap and shells round its feet. A pear in a good coat.\nThis person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in."
+    },
+    {
+      "key": "char.visitor_1.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 862,
+      "for": "Visiting Hours (fight 17, Act 1)",
+      "prompt": "Pose: standing quite still with his feet together and the sheaf of white lilies held upright in front of his chest in both arms, his face grave and respectful, one hand out of sight among the stems, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the first of two killers who come to a hospital with flowers, a man.\nA tall, wide-shouldered man in his thirties with a long smooth olive face, a cleft chin and eyes like buttons under a cream fedora with a chocolate band. A beautifully cut suit of dark raspberry red, a cream silk shirt and a cream tie. Trousers to match, brown-and-cream shoes. A great sheaf of white lilies held upright in front of him in both arms, hiding one hand to the wrist. A man standing behind a bush."
+    },
+    {
+      "key": "char.visitor_2.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 718,
+      "for": "Visiting Hours (fight 17, Act 1)",
+      "prompt": "Pose: standing with his heels together, holding the one lily straight up in front of him at arm's length in his fist, staring at screen-left, breathing through his mouth, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the second of two killers who come to a hospital with flowers, a man.\nA short, bull-necked man in his forties with a pitted square face, one drooping eyelid and a thick grey crew cut, his hat held under his arm. A beautifully cut suit of strong slate-teal that will not button over his chest, a white shirt and a black tie. Trousers to match, black shoes. A single long-stemmed white lily held stiffly upright in one thick fist, like a man carrying a candle, a pearl-grey hat under his other arm. A safe with a flower on it."
+    },
+    {
+      "key": "bg.case.visiting_hours",
+      "kind": "bgCase",
+      "style": "room",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "Visiting Hours (fight 17, Act 1)",
+      "prompt": "Scene: a hospital ward at two in the morning in 1931. A nurse's lamp with a green shade on a high bracket at the upper left is the one light source, throwing a clear cream light across the upper wall. In the middle of the back wall, above the band, a tall arched window with a big white cross of glazing bars and the moon-blue night in it; it is the focal point. Along the back of the band stand four white iron beds with folded screens of pleated cloth between them, and they stay unlit, in the band's rich royal blue shade, as dark as the wall around them. The tops of the screens show pale above the band. At the right, double swing doors with round panes, dark, their tops above the band. At the left, a tall glass-fronted cabinet of blank bottles. The ground colour is a strong pale mint: the walls above the band are a flat, clear mint green. The band below is a rich, saturated royal blue at middle depth, plainly blue, never near black. Polished boards run straight across the bottom in the band's royal blue, one plain dark plane."
+    },
+    {
+      "key": "person.frankie",
+      "kind": "person",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "drawn_height": 495,
+      "for": "Visiting Hours (fight 17, Act 1)",
+      "prompt": "Pose: sitting up against the head of a narrow white iron bed with his knees drawn up and the blue blanket pulled to his chin in both fists, staring; the bed is part of the figure, seen from the side, three-quarter view facing screen-right.\nA character from Harrow, a gray port city on a lake, autumn 1931: Frankie, a hospital patient somebody wants finished, a man of thirty.\nA small, wiry man of thirty with a bandage of clean white gauze wound round his head and under his chin, tufts of black hair out of the top of it, and huge scared brown eyes. A hospital nightshirt of pale mint green. He sits up in a white iron hospital bed which is part of the figure, a pale blue blanket held up in both fists to his chin. A lump under a blanket with two eyes.\nThis person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in."
+    },
+    {
+      "key": "char.pick_hanratty.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 798,
+      "for": "The Tin Derby (fight 24, Act 1)",
+      "prompt": "Pose: standing with one foot forward and the little tin horse held up on his palm toward screen-left, the iron crank over his other shoulder, his mouth open, calling the race, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Pick Hanratty, who runs a tin horse race in an amusement park, a man.\nA jaunty, leathery, stringy man in his fifties with a broken-toothed grin, a squint and a straw boater in the wrong season, its band candy-striped. A blazer of bold orange-and-white stripes with a paper carnation, over a grey jersey; round his neck and shoulders hang five strings of little pennants in red, blue, green, yellow and white, all plain. White trousers gone grey, tan shoes with taps. A big iron crank handle in his right hand and a small painted tin horse in his left. All flags and elbows: a tent in a wind."
+    },
+    {
+      "key": "bg.case.the_tin_derby",
+      "kind": "bgCase",
+      "style": "room",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "The Tin Derby (fight 24, Act 1)",
+      "prompt": "Scene: the inside of an amusement park racing stall in 1931, at night. A lamp in a red tin shade hangs high at the upper left, the one light source, throwing a clear warm-white light along the track. Across the whole back wall, above the band, runs a painted wooden race track in five straight lanes one above another, and on it stand five flat tin horses, one in red, one in blue, one in green, one in yellow and one in white, all at the left end behind a plain post; they are the focal point. No numbers and no words. Five long plain pennants in the same colours hang from the ceiling. Below the track, a long counter with an iron crank wheel at its right end stays unlit, in the band's strong navy blue shade, as dark as the wall around it. A shelf of plaster dogs and dolls, the prizes, runs up the right side above the band. The ground colour is a strong bright cerise: the stall's boards above the band are a clear, saturated cerise. The band below is a rich, saturated strong navy blue at middle depth, plainly blue, never near black. Boards runs straight across the bottom in the band's strong navy blue, one plain dark plane."
+    },
+    {
+      "key": "char.window_dummy_1.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 846,
+      "for": "After Hours at Lindauer's (fight 63, Act 3)",
+      "prompt": "Pose: standing in a shop-window pose, one stiff arm bent out with the hand turned up and the other at his lapel, his head turned a little too far toward screen-left, smiling, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a shop-window dummy of a gentleman, a thing in the shape of a man that moves when nobody looks.\nA slender man-shaped dummy of smooth corpse-pink wax with a painted smile, painted lilac eyes, a painted moustache and moulded, shining hair. A joint line shows at the neck and at each wrist. A perfect evening tailcoat of chartreuse-black with a white waistcoat and a silk hat, a blank bone-white price tag hanging from one cuff. Pressed trousers and one thing that is not wax: a pair of real, worn, muddy brown shoes. One stiff arm bent out with the fingers together. A very well-dressed signpost."
+    },
+    {
+      "key": "char.window_dummy_2.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 830,
+      "for": "After Hours at Lindauer's (fight 63, Act 3)",
+      "prompt": "Pose: standing in a shop-window pose with one gloved arm lifted and the wrist bent, the other hand on her hip, her head turned over her shoulder to screen-left, smiling, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a shop-window dummy of a lady, a thing in the shape of a woman that moves when nobody looks.\nA tall, tapering woman-shaped dummy of smooth corpse-pink wax with a small painted mouth, painted seafoam eyes with lashes like a doll and a moulded cap of ochre waves. A joint line shows at the neck and at each shoulder. A long backless evening gown of poison-chartreuse satin, a blank bone-white price tag hung from the shoulder strap. The gown to the floor, and under its hem a pair of real, down-at-heel lace-up shoes. A long bone-white evening glove on one arm only, the arm lifted from the shoulder. A lily with a ticket on it."
+    },
+    {
+      "key": "bg.case.after_hours_at_lindauers",
+      "kind": "bgCase",
+      "style": "room_weird",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "After Hours at Lindauer's (fight 63, Act 3)",
+      "prompt": "Scene: the ground floor of a great department store after closing, just inside its street windows, at night in 1931. The one light source is just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the columns, the balcony and the backs of the windows above the band. Across the left half, above the band, two tall plate-glass street windows seen from inside, the night street outside a flat plum, each with its velvet curtain drawn back; between them, on a high round stand, an empty dressmaker's stand with a silk hat on it; it is the focal point. Low in the band, glass counters run across the back, dark, and stay unlit, in the band's rich deep bottle green shade, as dark as the wall around them. White fluted columns go up to a balcony rail above the band at the right, and a folded iron night gate stands at the far right edge, its top above the band. The ground colour is a strong orchid mauve: the walls and columns above the band are a clear, saturated orchid. The band below is a rich, saturated deep bottle green at middle depth, plainly green, never near black. A polished stone floor runs straight across the bottom in the band's deep bottle green, one plain dark plane."
+    },
+    {
+      "key": "char.dedrick_loom.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 926,
+      "for": "Dead Letter Office (fight 68, Act 3)",
+      "prompt": "Pose: standing with both hands held up in front of him and the ten stamped fingertips spread, inspecting a blank envelope between two of them, looking over it at screen-left and finding it insufficient, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Dedrick Loom, the postmaster of undelivered letters, a man.\nA long, dusty, hollow man in his sixties with parchment-lilac skin, a pen behind each ear, a nose like a paper knife and a skullcap of seafoam felt. A shirt of old bone white with sick-ochre sleeve garters, a high-buttoned waistcoat the violet of stamping ink; on each of his ten long fingertips a small round rubber stamp, like thimbles, inked violet. Rusty trousers, elastic-sided boots, a canvas mail sack over one shoulder with bone-white envelopes, all blank, spilling from it. Ten stamps held out: a spider that sorts."
+    },
+    {
+      "key": "char.mail_sorter.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 734,
+      "for": "Dead Letter Office (fight 68, Act 3)",
+      "prompt": "Pose: standing with his tray at his waist, flicking through the blank envelopes with one finger, his small pink eyes lifted to screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a sorter of dead letters, a man who has been down there a long time.\nA bow-legged, broad, blinking man with a face as grey and flat as an envelope, a sewn-up mouth of plain black thread, small pink eyes and a green-violet visor. A long brown-mauve dust coat with letters stuck into every seam, all blank, and one leather finger-stall. Trailing coat hem, felt soles. A flat wooden sorting tray held in front of him on a strap round his neck, full of blank bone-white envelopes standing on edge. A desk with a head."
+    },
+    {
+      "key": "person.nurse_marrow",
+      "kind": "person",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "drawn_height": 758,
+      "for": "The League's Free Clinic (fight 70, Act 3)",
+      "prompt": "Pose: leaning over the little white enamel desk with the tray of cookies held out toward screen-right and her head tilted, dimpling, the tubing looped over her other arm; the desk is part of the figure, three-quarter view facing screen-right.\nA character from Harrow, a gray port city on a lake, autumn 1931: Nurse Ivy Marrow, who takes blood at a free clinic, a woman.\nA pretty, dimpled, very clean woman in her thirties with corpse-pink cheeks, ash-lilac curls, unnaturally red-violet lips and small sharp teeth. A tall white cap with a plain red cross on it, a fitted uniform of bone white with a wide seafoam belt, a small gold watch pinned upside down. The uniform to mid-calf, white stockings, white shoes. A round tray of iced cookies held out in one hand and a loop of clear tubing over her other arm. She stands behind a small white enamel desk, part of the figure. A cake with teeth.\nThis person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in."
+    },
+    {
+      "key": "char.clinic_orderly.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 910,
+      "for": "The League's Free Clinic (fight 70, Act 3)",
+      "prompt": "Pose: standing with the folded stretcher upright on his shoulder and one long ochre rubber glove held out toward screen-left, inviting somebody to lie down, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: an orderly at a free clinic in a cellar, a man.\nA long-backed, heavy-armed man with a gauze mask over his nose and mouth, colourless eyes, a shaved bone-pale head and a vein in his temple. A tunic of washed-out seafoam green that buttons at the side, its sleeves short over thick forearms, long rubber gloves of sick ochre to the elbow. White duck trousers, white rubber boots. A folded canvas stretcher with its two poles carried upright against his shoulder. A bleached ox."
+    },
+    {
+      "key": "bg.case.the_leagues_free_clinic",
+      "kind": "bgCase",
+      "style": "room_weird",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "The League's Free Clinic (fight 70, Act 3)",
+      "prompt": "Scene: a whitewashed cellar in the docks fitted out as a free clinic in 1931, at night. The one light source is just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the vault, the shelves and the hanging bottles above the band. Across the back, above the band, runs a long rail hung with a row of clear glass bottles, each upside down and half full of something dark red-violet, a loop of clear tube hanging from each; they are the focal point. Low along the back of the band stand three narrow couches with paper sheets, and they stay unlit, in the band's rich deep sea green shade, as dark as the wall around them. At the right, a heavy white cold-room door with a long lever, its top above the band. At the left, a folding screen and a plain poster-sized sheet of blank paper pinned up. No blood anywhere but in the bottles. The ground colour is a strong chalk white with a lilac cast: the whitewashed vault above the band is a flat, clear, pale lilac-white. The band below is a rich, saturated deep sea green at middle depth, plainly green, never near black. A tiled floor runs straight across the bottom in the band's deep sea green, one plain dark plane."
+    },
+    {
+      "key": "char.man_in_gray.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 814,
+      "for": "Around the Block (fight 71, Act 3)",
+      "prompt": "Pose: in the middle of a walking step toward screen-left, his left foot forward and his right heel lifting, two fingers at his hat brim, saying good evening, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: one of four men in gray who come round the same block for ever, a man.\nAn ordinary man of ordinary height with an ordinary face, so ordinary that it slides off the eye: a straight nose, a straight mouth, pale lilac-grey skin and eyes in the shade of his hat. A grey felt hat with a grey band and a single-breasted overcoat of flat pigeon grey-lilac, belted, collar up. Grey trousers, grey shoes. A folded grey umbrella hooked on his forearm; his right hand touches his hat brim. Caught in the middle of a step, always the same step: a cut-out man."
+    },
+    {
+      "key": "bg.case.ten_cards",
+      "kind": "bgCase",
+      "style": "room_weird",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "Ten Cards (fight 73, Act 3)",
+      "prompt": "Scene: the inside of a long wooden box under the ground, seen from the side as if one long wall of it were taken away, enlarged so that it is as wide as a room. The one light source is just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the undersides of the lid's boards. The lid of rough planks runs straight across the whole top of the picture, above the band, bent nail points coming through it in a row, and in the middle one long crack between two boards with a flat blade of bone-white light in it and a thin fall of dry earth coming down through it, painted as a plain flat shape; the crack is the focal point. The back wall of plain planks inside the band stays unlit, in the band's rich bruised plum shade, as dark as the wall around it. Roots push in at the upper right corner. Nothing else at all is in the box. The ground colour is a strong sick ochre: the raw boards of the lid are a clear, pallid ochre-yellow. The band below is a rich, saturated bruised plum at middle depth, plainly plum, never near black. The box's bottom boards run straight across the bottom in the band's bruised plum, one plain dark plane."
+    },
+    {
+      "key": "char.man_in_the_glass.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.augie.idle",
+      "reference_says": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair and build exactly, now dressed as described below, not as in the reference, and in the pose below. This is a new image, not an edit of the reference.",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 1277,
+      "for": "The Funhouse (fight 74, Act 3)",
+      "prompt": "Pose: standing with his endless arms hanging and his long rippled legs together, his drawn-out face tipped down at screen-left, copying somebody's stance a moment late, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the man in a funhouse mirror, the detective pulled seven feet tall, a man.\nHe is the detective of the reference as a bent mirror shows him: the same broken nose, grey stubble, crushed brown fedora with its cream band, tan overcoat and red tie, all of him pulled out half again as long and very narrow, his face drawn down like warm toffee, his eyes too far up it, his mouth too far down and curling at one end. His colours are paler and colder than the detective's, silver along one edge. Endless sleeves with the taped hand on the wrong side, legs that ripple once at the knee, long flat shoes. A detective poured down a wall."
+    },
+    {
+      "key": "bg.case.the_funhouse",
+      "kind": "bgCase",
+      "style": "room_weird",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "The Funhouse (fight 74, Act 3)",
+      "prompt": "Scene: a hall of mirrors in an amusement park, shut for the winter, at night, 1931. The one light source is just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the tops of the mirrors and the painted ceiling. A dozen tall mirrors stand across the back at different angles, each in a frame of painted stripes, and each bent in its own way, bulging, pinched or rippled, their tops above the band; their glass is a flat pale silver-lilac with nothing at all reflected in it; the widest, in the middle, is the focal point. The mirrors inside the band stay unlit, in the band's rich deep violet plum shade, as dark as the wall around them. Over them, above the band, a great carved clown's face with its mouth wide open and its eyes shut makes an arch at the far left. Dust sheets hang from two of the frames. The ground colour is a strong seafoam: the ceiling canvas and the frames above the band are a clear, saturated seafoam. The band below is a rich, saturated deep violet plum at middle depth, plainly plum, never near black. Bare boards run straight across the bottom in the band's deep violet plum, one plain dark plane."
+    },
+    {
+      "key": "char.tuesday.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": "bust.tuesday",
+      "reference_says": "The reference image is a head-and-shoulders portrait of this person. Draw the same person, matching the face, hair and build exactly, now seen full length from the top of the head to the feet and dressed as described below, not as in the portrait. This is a new image, not an edit of the reference.",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 742,
+      "for": "Walk Tuesday Home (fight 72, Act 3)",
+      "prompt": "Pose: walking slowly toward screen-right, leaning on his stick with the red bindle over his shoulder, his one eye on the road ahead, three-quarter view facing screen-right.\nA character from Harrow, a gray port city on a lake, autumn 1931: Old Tuesday, a hobo of about seventy who has to be walked home, a man.\nHe is the old man of his portrait: a thin, weathered face, wild white hair, a black eyepatch, a stub of yellow chalk behind his ear, the long olive-drab army greatcoat to his shins with newspaper showing at the collar. Worn brown boots. A bindle in a red cloth on a stick over his shoulder. He leans on a walking stick and there is no oil drum with him. A coat with an old soldier in it."
+    },
+    {
+      "key": "person.the_tollman",
+      "kind": "person",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 958,
+      "for": "The Toll on Hill Road (fight 66, Act 3)",
+      "prompt": "Pose: standing close behind the iron bars with the lantern hung through them in one hand and the other long hand held out through them toward screen-right, palm up, waiting; the piece of gate is part of the figure, three-quarter view facing screen-right.\nA character from Harrow, a gray port city on a lake, autumn 1931: the Tollman, a voice, a lantern and a hand behind the gates of a hill road, a man hardly seen.\nBehind a tall narrow section of black-violet iron gate, seven bars and a scrolled top, stands a stooped shape in a hooded cloak of bruised plum, its face lost in the hood but for a long corpse-pink chin and a patient smile. Through the bars toward the viewer come one long bone-white hand, palm up, and, in the other, a square lantern of sick-ochre brass with a flat pale chartreuse pane. The gate section is part of the figure and stands level with his feet. A cage that holds out its hand.\nThis person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in."
+    },
+    {
+      "key": "char.somebodys_brother.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 846,
+      "for": "Grudge Night (fight 67, Act 3)",
+      "prompt": "Pose: standing with his feet apart, holding the little oval photograph out at arm's length toward screen-left for you to look at, the belt wound round his other fist, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: somebody's brother, who has come about what you did, a man.\nA big, raw, quiet man in his thirties with a long heavy jaw, a flattened boxer's nose, a shaved neck, a black eye going green and eyes set close under one straight eyebrow. A brown cloth cap pulled down square. A donkey jacket of strong brick rust with patched shoulders over a thick bone-white jersey. Mauve-grey trousers, steel-toed boots. A photograph in a small oval frame, its picture a plain dark smudge, held out in one hand; the other fist is wrapped in a belt. The same man eight times over: a brick in a wall."
+    },
+    {
+      "key": "char.caspar_lund.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 846,
+      "for": "The Client Wants to Go (fight 65, Act 3)",
+      "prompt": "Pose: standing with the frosted glass lifted and the empty suitcase hanging open from his other hand, smiling round at everything at screen-left for the last time, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Caspar Lund, who sold his years and enjoyed them, a man.\nA big, handsome, going-to-seed man who looks forty, very sunburned, his whole face and hands deep brick rose, with pale lines at his eyes, a white smile and sun-bleached cream hair. A white dinner jacket gone soft with wear, a seafoam silk shirt open at the neck, a wilted lilac flower garland round his neck. Pale trousers, rope-soled shoes. A tall frosted glass in one hand and a big empty leather suitcase, open and hanging by one catch, in the other. A man at the rail of a ship that has already docked."
+    },
+    {
+      "key": "char.gray_glove_1.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 1053,
+      "for": "The Client Wants to Go (fight 65, Act 3)",
+      "prompt": "Pose: standing quite still with his gray-gloved hands folded in front of him, his head bent a little, waiting for somebody at screen-left to finish his drink, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the first of two tall patient men in gray gloves who have come for somebody, a man.\nA very tall, narrow, sloping man with a long, smooth, bone-white face, no lashes, eyelids half down and a small closed mouth, a flat-brimmed hat of dove grey worn dead level. A straight, ankle-length coat of dove grey with no buttons to be seen, and long, close, pearl-grey gloves. Grey shoes. His hands are folded one over the other in front of him. Straight up and down: one of a pair of curtains."
+    },
+    {
+      "key": "char.gray_glove_2.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 1021,
+      "for": "The Client Wants to Go (fight 65, Act 3)",
+      "prompt": "Pose: standing quite still with the little silver hourglass on his open gray palm held out toward screen-left and his hat in the other hand, not blinking, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the second of two tall patient men in gray gloves who have come for somebody, a man.\nA very tall, narrow man with a wide, smooth, bone-white face, deep ears, a long upper lip and pale open eyes that do not blink, a flat-brimmed hat of dove grey held in front of him. His skull is quite bald. A straight, ankle-length coat of dove grey with no buttons to be seen, the same coat as his partner's, and long, close, pearl-grey gloves. Grey shoes. A small silver hourglass stands in the palm of one glove. Straight up and down: the other of a pair of curtains."
+    },
+    {
+      "key": "bg.case.the_client_wants_to_go",
+      "kind": "bgCase",
+      "style": "room_weird",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "The Client Wants to Go (fight 65, Act 3)",
+      "prompt": "Scene: the big room of a penthouse high over a speakeasy street in 1931, at midnight, with its lamps off. The one light source is just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the ceiling, the bar and the window frames above the band. Across the whole back, above the band, one long curved window from side to side, and in it the tops of towers and a low, very large bone-white moon; the moon is the focal point. Below the window, a long low couch stays unlit, in the band's rich deep Prussian violet shade, as dark as the wall around it. At the right, a tall cocktail bar with rows of coloured bottles, its top shelves above the band. At the left, above the band, a stuffed swordfish on the wall over a shut lift door. One suitcase stands low and dark against the couch. The ground colour is a strong cold rose: the walls, ceiling and the night sky are a clear, saturated cold rose. The band below is a rich, saturated deep Prussian violet at middle depth, plainly violet, never near black. A pale rug painted wholly in the band's shade, runs straight across the bottom in the band's deep Prussian violet, one plain dark plane."
+    },
+    {
+      "key": "char.guy_merrill.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 814,
+      "for": "The Midnight Reading (fight 62, Act 3)",
+      "prompt": "Pose: holding on to the tall microphone stand with both hands, his cheek against its ring, tears running, reading out in a warm voice; the stand is part of the figure, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Guy Merrill, a radio announcer who cannot stop reading, a man of thirty-five.\nA handsome, dimpled, round-chinned man of thirty-five with a wet, shining, weeping face, ink-violet hair with a wave in it and a mouth that goes on smiling. An evening jacket of pale ice lilac, a frilled shirt front, a drooping bow tie of seafoam silk. Dark violet trousers, evening pumps. Both hands clenched round a tall microphone on a steel stand, which is part of the figure: a big round ring with the microphone hung in it on springs. A long strip of blank paper runs out of his breast pocket to the floor. A drowning man holding a lamp-post."
+    },
+    {
+      "key": "bg.case.the_midnight_reading",
+      "kind": "bgCase",
+      "style": "room_weird",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "The Midnight Reading (fight 62, Act 3)",
+      "prompt": "Scene: the flat roof of a newspaper building with a radio station on it, at midnight in 1931, dry and windless. The one light source is just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the mast, the hut and the water tank above the band. In the middle, a tall lattice radio mast rises out of the top of the picture, its iron legs spread above the band, thin wires running from it to both upper corners; it is the focal point. At the right, a small flat-roofed studio hut with one wide window, dark, its roof above the band; the hut below stays unlit, in the band's rich deep aubergine plum shade, as dark as the wall around it. At the left, above the band, the back of a big electric sign, only its iron frame and struts seen and nothing of what it says. A low parapet runs across the back of the band. The city's roofs beyond are a flat jagged line. The ground colour is a strong absinthe green: the night sky is a clear, sickly absinthe. The band below is a rich, saturated deep aubergine plum at middle depth, plainly plum, never near black. Tar and gravel runs straight across the bottom in the band's deep aubergine plum, one plain dark plane."
+    },
+    {
+      "key": "person.madame_zofia",
+      "kind": "person",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 750,
+      "for": "Five at Table (fight 69, Act 3)",
+      "prompt": "Pose: standing back from a table that is not drawn, the crystal ball hugged to her stomach, looking down in horror at the wire on her own big toe, which is slack, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Madame Zofia, a sham medium whose table has started talking, a woman.\nA blowsy, big-hipped woman in her fifties with a frightened painted face, one false eyelash loose, purple lips and hennaed hair in a bright turban slipping over one ear. A fringed shawl of plum and gold over a bathrobe of quilted seafoam green tied with a cord. The bathrobe to her shins, one bare foot with a thin wire tied to its big toe trailing off to nothing, the other foot in a fluffy lilac slipper. A small crystal ball held against her stomach in both hands. A tea cosy that has seen something.\nThis person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in."
+    },
+    {
+      "key": "char.seance_colonel.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "drawn_height": 622,
+      "for": "Five at Table (fight 69, Act 3)",
+      "prompt": "Pose: seated bolt upright on the bentwood chair with both fists on a table that is not drawn, glaring with his one eye at screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a retired colonel at a séance, a man.\nA purple-cheeked, bristling, barrel-chested old man with a white moustache like a brush, a black silk patch over one eye and a stiff neck. A mess jacket of dull brick rose with sick-ochre frogging and a row of plain medals. Black-violet trousers with a stripe, spurred boots. He sits at a small round table's edge, on a plain bentwood chair which is part of the figure; no table is drawn. A teacup on his knee. A cannon in a tea-room."
+    },
+    {
+      "key": "char.seance_widow.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "drawn_height": 591,
+      "for": "Five at Table (fight 69, Act 3)",
+      "prompt": "Pose: seated on the bentwood chair with her head bowed under the long veil, the teacup in both hands, turned to screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a widow at a séance, a woman.\nA thin, bent, papery woman with a face seen dimly through a long veil of black-violet net that hangs to her lap from a small round hat. A tight bodice of dead violet with a big oval brooch of plain ochre hair. Wide black-violet skirts. She sits at a small round table's edge, on a plain bentwood chair which is part of the figure; no table is drawn. A teacup held in both mittened hands under the veil. A covered birdcage."
+    },
+    {
+      "key": "char.seance_typist.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "drawn_height": 591,
+      "for": "Five at Table (fight 69, Act 3)",
+      "prompt": "Pose: seated on the edge of the bentwood chair with the pad on her knee and the pencil ready, her shoulders up, her round eyes on screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a typist at a séance, a woman of twenty-three.\nA plump, snub-nosed young woman of twenty-three with a chewed lower lip, round spectacles pushed up in frizzy ochre-blonde hair and carbon smudges on her cheek. A sleeveless knitted jumper of bright chartreuse over a blouse of lilac spots. A short straight grey skirt, rolled stockings, strap shoes. She sits at a small round table's edge, on a plain bentwood chair which is part of the figure; no table is drawn. A shorthand pad on her knee and a pencil in her fist. A sparrow at a funeral."
+    },
+    {
+      "key": "char.seance_banker.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "drawn_height": 622,
+      "for": "Five at Table (fight 69, Act 3)",
+      "prompt": "Pose: seated well back in the bentwood chair with the cup and saucer on one palm and his other thumb in his watch chain, regarding screen-left without expression, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a banker at a séance, a man.\nA smooth, stout, watchful man in his fifties with a waxy bald head, a pointed imperial beard dyed violet-black and a gold pince-nez. A morning coat of slate mauve, a waistcoat of bone silk with a thick ochre watch chain, a stiff wing collar. Striped trousers, grey spats. He sits at a small round table's edge, on a plain bentwood chair which is part of the figure; no table is drawn. A teacup and saucer balanced on his palm. A safe with a beard."
+    },
+    {
+      "key": "char.seance_priest.idle",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "drawn_height": 654,
+      "for": "Five at Table (fight 69, Act 3)",
+      "prompt": "Pose: seated with his long knees higher than the bentwood chair, his finger in the shut prayer book, his head down, looking up at screen-left from under his brows, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: a parish priest at a séance he should not be at, a man.\nA long, raw-boned, big-eared man in his forties with a bony nose, a mild, worried, corpse-pink face and a tonsure of ginger-mauve hair. A dusty black-violet cassock with a white collar come undone at one side, a shapeless seafoam muffler. The cassock to his big scuffed boots. He sits at a small round table's edge, on a plain bentwood chair which is part of the figure; no table is drawn. A small prayer book shut over one finger to keep his place. A clothes-horse with a conscience."
+    },
+    {
+      "key": "bg.case.five_at_table",
+      "kind": "bgCase",
+      "style": "room_weird",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "Five at Table (fight 69, Act 3)",
+      "prompt": "Scene: the upstairs parlour of a fortune teller over a laundry in 1931, at night. The one light source is just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the drapes, the shelf and the lamp above the band. A tent of heavy striped cloths is gathered up to a ring in the middle of the ceiling, above the band, and from the ring hangs a big lamp of coloured glass, unlit, its left side catching the light from below; it is the focal point. The drapes inside the band stay unlit, in the band's rich deep plum violet shade, as dark as the wall around them. At the left, above the band, a shelf with a plaster head, a stuffed owl and a tin trumpet. At the right, a bead curtain over a doorway, its top above the band. Low in the middle of the band, a round table with a fringed cloth to the floor and five cups on it. The ground colour is a strong sharp citron: the striped cloths above the band are a clear citron and bone. The band below is a rich, saturated deep plum violet at middle depth, plainly violet, never near black. A worn carpet runs straight across the bottom in the band's deep plum violet, one plain dark plane."
+    },
+    {
+      "key": "person.judge_birdsall",
+      "kind": "person",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 838,
+      "for": "The Judge's Private Bottle (fight 37, Act 2)",
+      "prompt": "Pose: swaying slightly, holding the full glass out toward screen-right with great courtesy, the bottle hugged to his lavender chest, one eyebrow raised, three-quarter view facing screen-right.\nA character from Harrow, a gray port city on a lake, autumn 1931: Judge Thaddeus Birdsall, a judge at his private bottle, a man.\nA vast, soft, noble ruin of a man in his sixties with a purple nose, three chins, bloodshot blue eyes full of tenderness and a tumbled white mane. A black judge's robe hanging open over pyjamas of lavender silk with white piping. Lavender pyjama trousers, bare pink feet in velvet slippers. A square cut-glass bottle of pale gold whisky by the neck in one hand and a full glass held out in the other. A cathedral in its nightclothes.\nThis person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in."
+    },
+    {
+      "key": "char.judges_nephew_1.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 862,
+      "for": "The Judge's Private Bottle (fight 37, Act 2)",
+      "prompt": "Pose: swaying with the polo mallet over his shoulder and his other hand feeling for the wall, looking at two of whoever is at screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the elder of a judge's two nephews, a man of thirty.\nA tall, chinless, flaxen man of thirty with a long upper lip, a monocle that will not stay in and a paper party hat of gold card. A college blazer of claret and pale-blue stripes over a white evening shirt with the collar burst open. White flannels with a wine stain, one patent shoe and one sock. A polo mallet over his shoulder. A long loose man with a hammer he does not understand."
+    },
+    {
+      "key": "char.judges_nephew_2.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 718,
+      "for": "The Judge's Private Bottle (fight 37, Act 2)",
+      "prompt": "Pose: standing with his feet wide to stay up, the soda syphon levelled at screen-left from the hip, giggling, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the younger of a judge's two nephews, a man of twenty-five.\nA round, curly, crimson-faced man of twenty-five with dimples, a spoilt pout and a napkin tied round his head like a bandage. A dinner jacket of bottle-green velvet split up the back, a lace shirt front, no tie. Black trousers, stockinged feet. A silver soda syphon held at his hip in both hands. A cushion with a temper."
+    },
+    {
+      "key": "char.julian_voorhees.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 838,
+      "for": "Everybody Sit Down (fight 39, Act 2)",
+      "prompt": "Pose: lounging with his ankles crossed and his weight on nothing, his left hand deep in his jacket pocket, turning the empty glass in his right, smiling at screen-left as if at a clever pupil, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Julian Voorhees, a rich man's son who did it, a man of twenty-nine.\nA languid, slender man of twenty-nine with a beautiful bored face, a very red mouth, plucked eyebrows and white-blond hair like patent leather. A dinner jacket of midnight-plum velvet with silk lapels, a white silk scarf hanging loose round his neck, a white shirt with pearl studs. Narrow black trousers, black pumps with bows. His left hand is in his jacket pocket and never comes out; the right holds an empty cocktail glass by its stem. One long lazy S."
+    },
+    {
+      "key": "bg.case.everybody_sit_down",
+      "kind": "bgCase",
+      "style": "room",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "Everybody Sit Down (fight 39, Act 2)",
+      "prompt": "Scene: the drawing room of a rich family's mansion in 1931, late in the evening. A tall lamp with a pleated yellow silk shade on a high stand at the upper left is the one light source, throwing a clear cream light across the wall. In the middle of the back wall, above the band, a very large oil portrait of a grey hunting dog on a cushion, in a heavy gilt frame, over a white marble chimneypiece; it is the focal point. The chimneypiece's lower part and the dead hearth stay unlit, in the band's strong ruby red shade, as dark as the wall around them. Tall French windows with looped curtains at the right, dark, their tops above the band. Low along the back of the band, a grand piano with its lid shut and a small table with one glass on it. The middle of the floor is empty. The ground colour is a strong pistachio green: the panelled walls above the band are a clear, fresh pistachio. The band below is a rich, saturated strong ruby red at middle depth, plainly red, never near black. A carpet runs straight across the bottom in the band's strong ruby red, one plain dark plane."
+    },
+    {
+      "key": "char.mrs_voorhees.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 606,
+      "for": "Everybody Sit Down (fight 39, Act 2)",
+      "prompt": "Pose: standing with both hands on the parrot-headed stick, her chin up, looking at screen-left as at something on the carpet, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: old Mrs. Voorhees, a rich man's widow, a woman.\nA tiny, ancient, erect woman in her seventies with a face like a white kid glove, black eyes, a hooked nose and white hair built up high with a small diamond comb. A high-necked evening gown of stiff silver-lilac brocade, a five-row collar of pearls, a black lace shawl. The gown stands out like a bell to the floor. An ebony stick with a silver parrot's head. A chess queen."
+    },
+    {
+      "key": "char.voorhees_cousin_1.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 862,
+      "for": "Everybody Sit Down (fight 39, Act 2)",
+      "prompt": "Pose: standing with his legs apart and the big brandy glass in his fist, blowing out his moustache, scandalised, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the elder Voorhees cousin, a rich sportsman, a man.\nA beefy, sunburnt man in his forties with a bristling red moustache, bulging blue eyes and thinning red hair. A hunt-ball tailcoat of true scarlet with green lapels over a white waistcoat, a small gold fox pin. Black trousers, black pumps, a brandy glass as big as his fist. Broad, loud and red: a pillar box."
+    },
+    {
+      "key": "char.voorhees_cousin_2.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 798,
+      "for": "Everybody Sit Down (fight 39, Act 2)",
+      "prompt": "Pose: standing with her hips forward and her shoulders back, the long empty holder at her lips, one hand winding the amber beads round and round, her eyes sliding to screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the younger Voorhees cousin, a rich and nervous woman of thirty.\nA very thin, stooping, long-necked woman of thirty with huge green-shadowed eyes, a drooping mouth and cropped black hair with a jewelled band low on her forehead. A straight sleeveless evening dress of strong jade green beads to the calf, a rope of amber beads to her knees. Green shoes. A black cigarette holder as long as her forearm with no cigarette in it. A drooping tulip."
+    },
+    {
+      "key": "char.family_doctor.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 798,
+      "for": "Everybody Sit Down (fight 39, Act 2)",
+      "prompt": "Pose: standing bent a little over the black bag held in front of his stomach in both hands, clearing his throat, not meeting anybody's eye, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the Voorhees family's own doctor, a man.\nA stooping, discreet, egg-headed man in his sixties with a pointed grey beard, drooping eyes and gold spectacles. A long old-fashioned frock coat of mouse brown, a white waistcoat, a black stock, a stethoscope of ivory and black tube round his neck. Brown striped trousers, buttoned boots. A square black doctor's bag held in front of him in both hands. A question mark holding a box."
+    },
+    {
+      "key": "char.julian_voorhees.seated",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.julian_voorhees.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 838,
+      "for": "Everybody Sit Down (fight 39, Act 2)",
+      "prompt": "Pose: lying back in a small gilt drawing-room chair with one leg thrown over the other, his left hand in his jacket pocket, swinging his foot; the gilt chair is part of the figure, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Julian Voorhees, a rich man's son who did it, a man of twenty-nine.\nA languid, slender man of twenty-nine with a beautiful bored face, a very red mouth, plucked eyebrows and white-blond hair like patent leather. A dinner jacket of midnight-plum velvet with silk lapels, a white silk scarf hanging loose round his neck, a white shirt with pearl studs. Narrow black trousers, black pumps with bows. His left hand is in his jacket pocket and never comes out; the right holds an empty cocktail glass by its stem. One long lazy S."
+    },
+    {
+      "key": "char.mrs_voorhees.seated",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.mrs_voorhees.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 606,
+      "for": "Everybody Sit Down (fight 39, Act 2)",
+      "prompt": "Pose: sitting bolt upright in a small gilt drawing-room chair, both hands on the parrot-headed stick in front of her knees; the gilt chair is part of the figure, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: old Mrs. Voorhees, a rich man's widow, a woman.\nA tiny, ancient, erect woman in her seventies with a face like a white kid glove, black eyes, a hooked nose and white hair built up high with a small diamond comb. A high-necked evening gown of stiff silver-lilac brocade, a five-row collar of pearls, a black lace shawl. The gown stands out like a bell to the floor. An ebony stick with a silver parrot's head. A chess queen."
+    },
+    {
+      "key": "char.voorhees_cousin_1.seated",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.voorhees_cousin_1.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 862,
+      "for": "Everybody Sit Down (fight 39, Act 2)",
+      "prompt": "Pose: sitting forward in a small gilt drawing-room chair far too small for him, his fists on his knees; the gilt chair is part of the figure, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the elder Voorhees cousin, a rich sportsman, a man.\nA beefy, sunburnt man in his forties with a bristling red moustache, bulging blue eyes and thinning red hair. A hunt-ball tailcoat of true scarlet with green lapels over a white waistcoat, a small gold fox pin. Black trousers, black pumps, a brandy glass as big as his fist. Broad, loud and red: a pillar box."
+    },
+    {
+      "key": "char.voorhees_cousin_2.seated",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.voorhees_cousin_2.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 798,
+      "for": "Everybody Sit Down (fight 39, Act 2)",
+      "prompt": "Pose: draped sideways in a small gilt drawing-room chair with one thin arm over its back, chewing the end of the holder; the gilt chair is part of the figure, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the younger Voorhees cousin, a rich and nervous woman of thirty.\nA very thin, stooping, long-necked woman of thirty with huge green-shadowed eyes, a drooping mouth and cropped black hair with a jewelled band low on her forehead. A straight sleeveless evening dress of strong jade green beads to the calf, a rope of amber beads to her knees. Green shoes. A black cigarette holder as long as her forearm with no cigarette in it. A drooping tulip."
+    },
+    {
+      "key": "char.family_doctor.seated",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.family_doctor.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 798,
+      "for": "Everybody Sit Down (fight 39, Act 2)",
+      "prompt": "Pose: sitting with his knees together in a small gilt drawing-room chair, the black bag on his lap; the gilt chair is part of the figure, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the Voorhees family's own doctor, a man.\nA stooping, discreet, egg-headed man in his sixties with a pointed grey beard, drooping eyes and gold spectacles. A long old-fashioned frock coat of mouse brown, a white waistcoat, a black stock, a stethoscope of ivory and black tube round his neck. Brown striped trousers, buttoned boots. A square black doctor's bag held in front of him in both hands. A question mark holding a box."
+    },
+    {
+      "key": "person.captain_toomey",
+      "kind": "person",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "drawn_height": 758,
+      "for": "Too Heavy (fight 45, Act 2)",
+      "prompt": "Pose: standing braced behind the big spoked wheel with both hands on it and her cork leg planted wide, leaning her weight to one side, looking over her shoulder; the wheel and its stand are part of the figure, three-quarter view facing screen-right.\nA character from Harrow, a gray port city on a lake, autumn 1931: Captain Peg Toomey, who runs a ferry, a woman.\nA broad, weather-beaten, grinning woman in her fifties with a gap in her teeth, a tin whistle on a string in the gap, one gold earring and short white curls under a navy captain's cap with a cracked peak. A long oilskin of strong sea green hanging open over a jersey of red and white stripes. Rolled canvas trousers, one sea boot and one plain turned leg of pale cork and wood. Both hands on a big spoked ship's wheel on its stand, which is part of the figure. Braced and wide, all spokes: a crab at a wheel.\nThis person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in."
+    },
+    {
+      "key": "bg.case.too_heavy",
+      "kind": "bgCase",
+      "style": "room",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "Too Heavy (fight 45, Act 2)",
+      "prompt": "Scene: the open car deck of a small ferry in the middle of a black river at night, 1931. A ship's lamp on a mast at the upper left is the one light source, throwing a clear cream light across the wheelhouse roof. In the middle, above the band, the ferry's tall thin striped funnel in red and white and the roof of her wheelhouse, a ring lifebuoy hung on it, blank, lit on their left; it is the focal point. The wheelhouse below stays unlit, in the band's rich deep teal shade, as dark as the wall around it. Along the back of the band, a low bulwark with a wide gap in it and a rope across, low and dark, with bundles, a crate and a barrow against it. Behind, above the band, the city's roofs and a crane going away small on the far bank, a strip of flat water under them. The ground colour is a strong clear raspberry: the night sky over the river is a saturated raspberry red-violet. The band below is a rich, saturated deep teal at middle depth, plainly teal, never near black. Wet deck planks run straight across the bottom in the band's deep teal, one plain dark plane."
+    },
+    {
+      "key": "char.cousin_otto.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 894,
+      "for": "Dutch Albrecht's Funeral (fight 46, Act 2)",
+      "prompt": "Pose: swaying with both arms held wide to embrace everybody, the wreath round his neck and the carnation in his teeth, laughing and crying, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Cousin Otto, drunk at a gangster's funeral, a man.\nA big, loose, beaming, tear-stained man in his thirties with a round red face, no neck and wet yellow curls. A black mourning suit two sizes too small, its sleeves at his elbows and its one button hanging, over a shirt of candy pink; a red carnation held in his teeth by its stem. Black trousers that end at his shins, green socks, brown shoes. A tall wreath of white and purple flowers hung round his neck like a horse collar. Bursting out at every seam: a parcel badly tied."
+    },
+    {
+      "key": "char.narrows_man.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 798,
+      "for": "Dutch Albrecht's Funeral (fight 46, Act 2)",
+      "prompt": "Pose: standing with his feet apart and the prayer book held in both hands over his belt, his eyes sliding sideways to screen-left, very polite and quite ready, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: one of a waterfront gang, at a funeral in his best, a man.\nA wiry, leathery, long-jawed man in his thirties with a flattened ear, a blue anchor tattooed on the side of his neck and pale narrow eyes, his oiled brown hair combed for church. A reefer jacket of dark spruce green buttoned to the neck, a black armband, a white seaman's scarf. Wide dark blue trousers, tarred boots. A black prayer book in one hand and a short iron cargo hook hung from his belt. A mooring post in its Sunday best."
+    },
+    {
+      "key": "bg.case.dutch_albrechts_funeral",
+      "kind": "bgCase",
+      "style": "room",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "Dutch Albrecht's Funeral (fight 46, Act 2)",
+      "prompt": "Scene: a small funeral chapel on a speakeasy street in 1931, in the evening. A round window of plain coloured glass high in the left wall, at the upper left, is the one light source, throwing a clear, pale light in one slanted shape across the upper back wall. In the middle, above the band, a huge horseshoe of white and red carnations as tall as a man stands on an easel, with more wreaths heaped at both sides, all with plain ribbons; it is the focal point. Below it, in the band, a long, heavy bronze coffin on a draped stand, its lid half open, nothing seen in it, stays unlit, in the band's rich deep indigo shade, as dark as the wall around it. Two rows of dark pews run low along the back of the band at left and right with an aisle between. Tall unlit candles on iron stands, their tops above the band. Organ pipes at the far right. The ground colour is a strong old gold: the chapel's painted walls above the band are a clear old gold, never orange. The band below is a rich, saturated deep indigo at middle depth, plainly blue, never near black. Flagstones run straight across the bottom in the band's deep indigo, one plain dark plane."
+    },
+    {
+      "key": "bg.case.air",
+      "kind": "bgCase",
+      "style": "room",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "Air (fight 47, Act 2)",
+      "prompt": "Scene: the bottom of a harbour under a pier in 1931, seen underwater. A diver's lamp hung on a cable at the upper left is the one light source, throwing a clear, pale green-white light through the water across the wreck. In the middle, above the band, the tilted wheelhouse and one mast of a small sunken steamer, its round portholes dark, lit on their left; it is the focal point. The hull below lies along the back of the band, a big square hatch open in its deck, and stays unlit, in the band's rich deep Prussian blue shade, as dark as the wall around it. The tall wooden piles of the pier rise through the whole picture at the right, hung with weed. A loose iron ladder goes down into the hatch. A few flat pale bubbles rise at the upper left. No fish. The ground colour is a strong bright emerald-aquamarine: the water above the band is a clear, saturated aquamarine. The band below is a rich, saturated deep Prussian blue at middle depth, plainly blue, never near black. The harbour's level mud runs straight across the bottom in the band's deep Prussian blue, one plain dark plane."
+    },
+    {
+      "key": "bg.case.the_roxy",
+      "kind": "bgCase",
+      "style": "room",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "The Roxy (fight 49, Act 2)",
+      "prompt": "Scene: the inside of a picture house in 1931 during the late show, nearly dark. A projector's small square port high in the wall at the upper left is the one light source, throwing one clear, flat, pale beam slanting across the top of the picture. In the middle and right of the back wall, above the band, the great screen, filled with one plain, pale silver-blue picture of an empty road and a moon, with no people; it is the focal point. Heavy curtains with gold fringes are drawn back at both sides of it above the band. Below the screen, rows of seat backs run across the whole back of the band as low, plain, dark humps, and they stay unlit, in the band's strong crimson shade, as dark as the wall around them. At the far right edge, a fire door under a small unlit lamp. Plaster stars stud the ceiling. The ground colour is a strong rich ultramarine violet: the curtains, ceiling and walls above the band are a clear, saturated ultramarine violet. The band below is a rich, saturated strong crimson at middle depth, plainly red, never near black. A sloping carpet, painted level, runs straight across the bottom in the band's strong crimson, one plain dark plane."
+    },
+    {
+      "key": "char.nowak_cousin_1.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 958,
+      "for": "Mrs. Toth's Furniture (fight 12, Act 1)",
+      "prompt": "Pose: standing with his knees bent and both long arms held out curved in front of him as if round something heavy, looking over the top of it at screen-left, apologetic, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the bigger of two Nowak cousins, furniture movers, a man.\nA very big, slow, gentle-faced man in his thirties with a blond moustache, a broad flat nose and a bald head with a pencil behind the ear. A moss-green work shirt with the sleeves cut off, and a long stiff mover's apron of tan leather from chest to shin. A thick coil of pale rope worn over one shoulder and across his chest. Heavy brown boots. His long arms hang out from his sides, curved as if there were already a wardrobe in them. A crane in an apron."
+    },
+    {
+      "key": "char.nowak_cousin_2.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 702,
+      "for": "Mrs. Toth's Furniture (fight 12, Act 1)",
+      "prompt": "Pose: standing with the wooden chair upside down over his head, its legs in the air, one hand up to steady it and the other held out flat to screen-left for his dollar, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the smaller of two Nowak cousins, furniture movers, a man.\nA square, quick, bandy-legged man in his thirties, head and shoulders shorter than his cousin, with the same blond moustache and flat nose under a flat cap of rust-orange tweed worn backwards. A striped jersey of navy and cream, and a mover's apron of tan leather too long for him, tucked up at one side into his belt. Grey trousers, heavy brown boots. A wooden dining chair carried upside down on his head and one shoulder, its four legs in the air, one hand up to steady it. A chair that has learned to walk."
+    },
+    {
+      "key": "char.marshal_odom.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 862,
+      "for": "Mrs. Toth's Furniture (fight 12, Act 1)",
+      "prompt": "Pose: standing very upright and reading aloud from the long paper held out in front of him in his right hand, the open watch in his left, not looking at anybody, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Marshal Odom, a city marshal who serves evictions, a man.\nA gaunt, very upright man in his fifties with a long yellowish face, deep lines from nose to mouth, a goatee and tired, honest eyes under a tall flat-crowned hat of dark plum felt. A long straight coat of strong rust brown to his ankles, buttoned once, a plain tin star on the breast. Black boots under the coat's hem. A long blank white paper with a red seal unrolled from his right hand nearly to his knee, and a steel pocket watch open in the palm of his left. A tall narrow post with a notice nailed to it."
+    },
+    {
+      "key": "person.mrs_toth",
+      "kind": "person",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "drawn_height": 575,
+      "for": "Mrs. Toth's Furniture (fight 12, Act 1)",
+      "prompt": "Pose: seated bolt upright on her green tin trunk, her knees together, her feet flat, one hand on each knee, looking straight at whoever comes; the trunk is part of the figure, its base level with her feet, three-quarter view facing screen-right.\nA character from Harrow, a gray port city on a lake, autumn 1931: Mrs. Toth, a widow being put out of her flat, a woman.\nA solid, handsome woman in her fifties with high cheekbones, a set jaw and dry eyes. Her good hat, a flat cherry-red straw with one white cloth flower, pinned on dead straight. A coat of deep violet buttoned over a nightgown whose white collar shows, and a man's long grey muffler. Black buttoned boots, side by side. She sits on her own trunk, a big round-topped trunk of green tin with wooden ribs which is part of the figure, her hands on her knees. As square and settled as the trunk.\nThis person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in."
+    },
+    {
+      "key": "bg.case.mrs_toths_furniture",
+      "kind": "bgCase",
+      "style": "room",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "Mrs. Toth's Furniture (fight 12, Act 1)",
+      "prompt": "Scene: the front room of a tenement flat, half emptied, on a day of eviction, late in the afternoon in 1931. The low sun through a tall bare window at the upper left is the one light source, throwing one clear, slanted pane of pale light across the upper wall. In the middle of the back wall, above the band, the wallpaper shows clean bright squares where pictures and a tall wardrobe used to be, and one oval frame still hangs there, blank; it is the focal point. Along the back of the band, low and dark, stand a round-topped iron stove with its pipe going up the wall, a rolled mattress and a treadle sewing machine, and they stay unlit, in the band's rich deep forest green shade, as dark as the wall around them. At the far right, the flat's door stands wide open on the stairs, its top above the band. The ground colour is a strong warm rose-red: the wallpaper above the band is a clear, saturated rose-red, its clean patches a stronger pink. The band below is a rich, saturated deep forest green at middle depth, plainly green, never near black. Bare boards run straight across the bottom in the band's deep forest green, one plain dark plane."
+    },
+    {
+      "key": "char.stitch.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "drawn_height": 622,
+      "for": "Taken for a Ride (fight 22, Act 1)",
+      "prompt": "Pose: seated on a short piece of tan leather car seat with his knees up high, his hands hanging loose between them, looking out sideways at screen-left, pleasant and sleepy; the seat is part of the figure, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Stitch, a hired man in the back seat of a car, a big man.\nA big, bony man in his thirties with a long scarred cheek whose old scar is a neat row of cross-stitches, sleepy eyes and a pale slouch hat of mint green with a black band. An overcoat of strong mulberry with a black velvet collar, buttoned tight. He sits with his knees up nearly to his chin, on a short piece of buttoned tan leather car seat which is part of the figure, his big hands hanging between his shins, black shoes together. A folding ruler, folded."
+    },
+    {
+      "key": "char.deaf_lou.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "drawn_height": 606,
+      "for": "Taken for a Ride (fight 22, Act 1)",
+      "prompt": "Pose: seated on a short piece of tan leather car seat with his knees up and wide, one hand cupped behind his ear toward screen-left, his mouth a little open; the seat is part of the figure, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Deaf Lou, a hired man in the back seat of a car, a big man.\nA big, thick, moon-faced man in his forties with a small tin ear trumpet hung round his neck on a cord, a hand cupped behind one ear, puzzled eyebrows and a brown bowler too small for him. An overcoat of strong mustard yellow, creased across the middle, a brown muffler. He sits with his knees up and wide apart, on a short piece of buttoned tan leather car seat which is part of the figure, taking up all of it, brown boots turned out. A sack of meal in a bowler hat."
+    },
+    {
+      "key": "bg.case.taken_for_a_ride",
+      "kind": "bgCase",
+      "style": "room",
+      "reference": null,
+      "size": [
+        1672,
+        941
+      ],
+      "for": "Taken for a Ride (fight 22, Act 1)",
+      "prompt": "Scene: the inside of a big closed touring car driving at night in 1931, seen from the side as if its near wall were taken away. A street lamp just outside at the upper left is the one light source, throwing a clear cream light across the car's padded ceiling and window frames. Above the band, three wide car windows in a row show the street going past: a warehouse roof, a crane, a black lamp post, painted in a few slanted strokes; the middle window is the focal point. Below the windows, one long buttoned leather seat runs across the whole back of the band and stays unlit, in the band's rich deep teal shade, as dark as the wall around it. Tasselled pull cords hang by the windows. At the far left edge, the back of the driver's seat, and above it a small round mirror with nothing in it. The ground colour is a strong mustard gold: the padded cloth ceiling and the window frames are a clear mustard gold, never orange. The band below is a rich, saturated deep teal at middle depth, plainly teal, never near black. The car's ribbed carpet runs straight across the bottom in the band's deep teal, one plain dark plane."
+    },
+    {
+      "key": "char.lester.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1024
+      ],
+      "drawn_height": 622,
+      "for": "Taken for a Ride (fight 22, Act 1)",
+      "prompt": "Pose: seated bolt upright with both gloved hands tight on the big steering wheel, staring straight ahead toward screen-left and at nobody; the seat and the wheel are part of the figure, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Lester, a driver who would rather not know, a man.\nA thin, neat, grey-faced man in his forties with a big Adam's apple, sweat on his temples and eyes fixed dead ahead under a chauffeur's peaked cap of dove grey. A chauffeur's tunic of dove grey buttoned to the throat with two rows of flat black buttons, thin tan driving gloves. He sits very upright on the driver's half of a buttoned tan leather seat with a big black steering wheel on its column in front of him, seat and wheel part of the figure, grey breeches and black gaiters. A man folded into the shape of a chair."
+    },
+    {
+      "key": "char.tiny_roarke.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 1133,
+      "for": "Five on the Stairs (fight 13, Act 1)",
+      "prompt": "Pose: standing with his small feet together and his arms held out from his sides, a hand on each wall of a staircase that is not drawn, smiling sweetly and puffing, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Tiny Roarke, who fills a staircase, an enormous man.\nAn enormous fat man in his thirties, wider than a door and a head taller than a tall man, with a small, sweet, sweating baby face, rosebud lips and a tiny black bowler hat on the very back of his head. A vast overcoat of strong tomato red, open over a cream jersey stretched across a belly like a sail, a tiny green bow tie. Great wide trousers of black-and-grey check, small neat feet in black pumps. Both arms held out from his sides because they cannot hang down. A red balloon on two small shoes."
+    },
+    {
+      "key": "char.gil_haskett.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 782,
+      "for": "Four Pieces of a Letter (fight 11, Act 1)",
+      "prompt": "Pose: standing flat on both crepe soles with his thumbs in the armholes of the yellow waistcoat, the ring of keys hanging from one finger, his chin pulled in, moving the toothpick, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Gil Haskett, a hotel's house detective, a man.\nA thickset, flat-footed man in his forties with a wide, bored, freckled face, a toothpick in the corner of his mouth and small shrewd eyes under a hard brown derby pushed forward. A tight three-button suit of loud ginger-and-cream check, a yellow waistcoat and a maroon tie with a plain pearl pin. Trousers of the same loud check, a little short, brown shoes with thick crepe soles. A big ring of hotel keys hung on his forefinger. Short legs, a long body and a hat like a lid: a checked suitcase."
+    },
+    {
+      "key": "char.pops_wetzel.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 686,
+      "for": "Four Pieces of a Letter (fight 11, Act 1)",
+      "prompt": "Pose: shuffling along bent over, the shovel held level in front of him with its small heap of ash, looking up sideways at screen-left, mild and deaf, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Pops Wetzel, the old janitor of a hotel, a man.\nA bent, bow-legged old man in his seventies with a long lower lip, a drooping grey moustache singed at one side and mild, watery eyes under a paper cap folded from a blank white bag. A faded coverall of soft terracotta red, white with ash to the elbows and the knees, a rag in its breast pocket. Old felt boots. A long-handled coal shovel in both hands with a little heap of grey ash and one curling scrap of blank burnt paper on it. Bent nearly to a right angle over the shovel: a question mark that burns things."
+    },
+    {
+      "key": "person.sparrow_quinn",
+      "kind": "person",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 1197,
+      "for": "Day Twenty (fight 18, Act 1)",
+      "prompt": "Pose: sitting cross-kneed on the little round seat at the top of the pole, wrapped in the striped blanket, waving down cheerfully with one hand; the seat, the white pole under it and the bucket on its string are part of the figure, three-quarter view facing screen-right.\nA character from Harrow, a gray port city on a lake, autumn 1931: Sparrow Quinn, who sits on flagpoles for money, a man of thirty.\nA light, bony, sunburnt man of thirty with a peeling nose, a twenty days' fair beard and a mad, serene grin. A leather flying cap and round goggles pushed up. A big blanket of red, orange and white stripes worn round his shoulders like a tent. Bare feet hooked round the pole. He sits on a small round wooden seat on top of a white-painted flagpole; the seat and about his own height of the pole under it are part of the figure, cut off straight at the bottom. A tin bucket hangs on a string from the seat. A striped bird on a stick.\nThis person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in."
+    },
+    {
+      "key": "char.sawyer_1.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 830,
+      "for": "Day Twenty (fight 18, Act 1)",
+      "prompt": "Pose: standing beside the long upright saw with one hand round its handle, his other hand shading his eyes to look up at something, guilty, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the first of two men hired to saw down a flagpole, a man.\nA long-armed, hollow-chested man in his forties with a turned-down mouth, a long red nose and a dewdrop on it, a flat cap of faded lavender. A baggy canvas jacket of strong ochre yellow over a grey jersey, sawdust on his shoulders. Brown trousers, wooden-soled boots. A two-man crosscut saw as long as himself, held upright by one of its two handles, its other handle in the air above him. A thin man beside a taller saw."
+    },
+    {
+      "key": "char.sawyer_2.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 686,
+      "for": "Day Twenty (fight 18, Act 1)",
+      "prompt": "Pose: standing with his feet turned out and the long-spouted oil can held up level at screen-left like a pistol, frowning, not able to hear what is said, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the second of two men hired to saw down a flagpole, a man.\nA dumpy, round-headed man in his fifties with a fringe of black hair, thick eyebrows, a blue jaw and cotton wool stuffed in his ears. A leather waistcoat over a shirt of bright turquoise flannel, sleeves rolled. Rust-red corduroys tied at the knee, wooden-soled boots. A long-spouted oil can in one hand and a mallet with two wooden wedges stuck in his belt. A round man with a spout."
+    },
+    {
+      "key": "char.nickels.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 782,
+      "for": "The Pot (fight 19, Act 1)",
+      "prompt": "Pose: shaking the dice in a fist held up beside his ear, his other hand out with the fingers wagging for the money, the fur coat hanging open, grinning at screen-left, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Nickels, a dice shooter who has lost his shirt, a man.\nA skinny, bright-eyed man in his thirties with a hairless bony chest, a gold front tooth, a thin moustache and black curls. A huge raccoon coat of striped grey-brown fur, open over his bare chest: no shirt, only a clip-on red bow tie round his bare neck. White duck trousers held up with string, no socks, two-tone tan shoes. A pair of white dice in his raised fist. A fur bear with a thin man inside it."
+    },
+    {
+      "key": "char.the_butcher.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 894,
+      "for": "The Pot (fight 19, Act 1)",
+      "prompt": "Pose: standing wide with one fist closed on a roll of banknotes at his chest and the other hand flat on his apron, looking at screen-left without blinking, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the Butcher, who runs a dice game behind a fish market, a man.\nA heavy, sloping, silent man in his fifties with a head like a loaf, no eyebrows, a straight black fringe and a cigar butt gone out. A long rubber fishmonger's apron of deep sea green over a shirt of white and salmon-pink stripes, red sleeve garters above his elbows. Black trousers, white clogs. Bare pink forearms, a flat wooden fish-bat stuck through his apron string and a roll of banknotes in his fist. Widest at the bottom: a bell."
+    },
+    {
+      "key": "char.mrs_abernathy.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 822,
+      "for": "Mrs. Abernathy Goes In (fight 20, Act 1)",
+      "prompt": "Pose: standing bolt upright with the small bright hatchet lifted in her right hand and her left forefinger pointing at somebody's glass at screen-left, her mouth open in the middle of a sentence, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Mrs. Abernathy of the Temperance League, a woman.\nA tall, bony, straight-backed woman of sixty with a long jaw, blazing pale eyes, high colour and grey hair scraped under a big old-fashioned black bonnet tied beneath her chin with a wide white ribbon in a bow. A high-necked dress of dark violet with a white ribbon rosette pinned on the breast. The dress falls straight to black button boots; a black umbrella hung over her forearm. A small bright steel hatchet with a white-painted handle in her raised right hand. A black bell with a hatchet for a clapper."
+    },
+    {
+      "key": "char.the_doorman.idle",
+      "kind": "char",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 846,
+      "for": "Mrs. Abernathy Goes In (fight 20, Act 1)",
+      "prompt": "Pose: leaning forward politely with the round tray held out toward screen-left on his fingertips, one full glass on it, his other hand behind his back, smiling, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: the doorman of a cellar drinking place, who hands you the glass, a man.\nA smooth, burly man in his thirties with a waxy smile, a kiss curl on his forehead and a cauliflower ear. A short tight page's jacket of bright scarlet with two rows of brass buttons, made for a smaller man, and a round scarlet pillbox cap on a chin strap. Tight black trousers with a scarlet stripe, black boots. A small round tin tray balanced on the fingertips of his left hand with one full glass of amber drink on it. A bruiser in a bellboy's suit."
+    },
+    {
+      "key": "person.carmine",
+      "kind": "person",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 782,
+      "for": "the event The Barber on Ninth",
+      "prompt": "Pose: standing with his weight back and the open razor drawing a circle in the air beside his head as he talks, his other hand held out to an empty chair at screen-right, three-quarter view facing screen-right.\nA character from Harrow, a gray port city on a lake, autumn 1931: Carmine, a barber on Ninth Street, a man.\nA dapper, swaybacked man in his forties with a splendid blue-black pompadour, a curled moustache, liquid eyes and a chipped tooth. A barber's short white jacket with a high side collar, mint-green piping and a comb in the pocket. Mint-and-white striped trousers, white shoes. An open razor with a pearl handle in one hand, used for talking with, and a white towel over his forearm. A conductor with a shave.\nThis person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in."
+    },
+    {
+      "key": "person.irma_krantz",
+      "kind": "person",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 782,
+      "for": "the event Irma Krantz, Tattoos",
+      "prompt": "Pose: standing with her feet apart, wiping the point of the tattooing needle on a rag, one eye shut, choosing a place on somebody at screen-right, three-quarter view facing screen-right.\nA character from Harrow, a gray port city on a lake, autumn 1931: Irma Krantz, a tattooist, a woman.\nA brawny, handsome woman in her forties with a cropped grey-blonde head, a squint, a jeweller's magnifier on a headband pushed up and a flattened nose. A sleeveless vest of black-and-white stripes; both bare arms are covered from shoulder to wrist with blue-and-red tattooed ships, anchors and swallows, no words. Wide sailor's trousers of rust red, bare feet in rope sandals. A tattooing needle on its cord in one steady hand. A figurehead come ashore.\nThis person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in."
+    },
+    {
+      "key": "person.company_doctor",
+      "kind": "person",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 798,
+      "for": "the event The Company Doctor's Tonic",
+      "prompt": "Pose: standing very still with the small brown bottle held out on his flat palm toward screen-right, his other hand behind his back, his shoes wet, three-quarter view facing screen-right.\nA character from Harrow, a gray port city on a lake, autumn 1931: a coal company's doctor with a tonic to sell, a man.\nA smooth, dry, narrow man in his fifties with ash-white hair cut like a brush, papery lids and lips that hardly part. A long, spotless, stiff white coat buttoned to the chin with a coal-black stone for its top button. Dark teal trousers, black shoes soaked through, standing wet to the ankle. A small brown medicine bottle with a blank label held out on a dry, chalk-white palm. A clean bandage with wet feet.\nThis person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in."
+    },
+    {
+      "key": "person.telegram_boy",
+      "kind": "person",
+      "style": "figure",
+      "reference": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 798,
+      "for": "the event The Sealed Letter",
+      "prompt": "Pose: standing very correctly with his heels together, holding the sealed envelope out in both hands toward screen-right and leaning away from it a little, three-quarter view facing screen-right.\nA character from Harrow, a gray port city on a lake, autumn 1931: a telegraph company's messenger, a young man of nineteen, in his late teens and plainly not a child.\nA tall, knock-kneed young man of nineteen with a big Adam's apple, pimples, a chipped front tooth and chestnut hair slicked with water. A messenger's round flat cap with a chin strap and a tight high-buttoned jacket, both of strong butterscotch tan with plain brass buttons. Breeches to match with bicycle clips, black leather leggings. A long sealed cream envelope with a black wax seal held out in both hands. All wrists and knees: a folding ruler with a letter.\nThis person is a bystander to a fight, not part of it: no weapon, no raised fists, no fighting stance, nothing thrown or swung, the body still and drawn in."
+    },
+    {
+      "key": "char.captain_royce.attack2",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.captain_royce.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 838,
+      "for": "Captain Royce (fight 3, Act 1)",
+      "prompt": "Pose: leaning forward from the waist and sliding one blank white sheet of paper out toward screen-left at the height of his belt with his right hand, the pen laid across it, his left hand with the blackjack held behind his back, a polite and patient look, a different action from the first attack, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Captain Royce, a crooked captain of the city police, a man.\nA trim, broad-shouldered man in his fifties with a square, handsome, hard face gone heavy at the jaw, iron-grey hair cropped close and parted clean, and steel half-moon reading glasses low on his nose; bare-headed. A police dress uniform of deep royal violet-blue, richer and darker than a patrolman's blue: a long double-breasted coat to mid-thigh with two rows of silver buttons, a stiff stand collar and wide silver braid on the cuffs. Trousers of the same violet-blue with a silver stripe down the leg, black shoes polished to a hard white shine. A good black fountain pen in his right hand and a short black leather blackjack in his left. Upright, square and buttoned to the chin: a straight blue pillar with one pen held out."
+    },
+    {
+      "key": "char.captain_royce.contact",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.captain_royce.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 838,
+      "for": "Captain Royce (fight 3, Act 1)",
+      "prompt": "Pose: the instant the blow lands, the weapon struck home high and nearly level, not raised overhead and not swung low: the short blackjack stopped where it struck, his left arm out straight ahead of him toward screen-left at the height of his own shoulder, his body turned into it and his weight on his front foot, the coat's skirts swinging, his mouth shut tight, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Captain Royce, a crooked captain of the city police, a man.\nA trim, broad-shouldered man in his fifties with a square, handsome, hard face gone heavy at the jaw, iron-grey hair cropped close and parted clean, and steel half-moon reading glasses low on his nose; bare-headed. A police dress uniform of deep royal violet-blue, richer and darker than a patrolman's blue: a long double-breasted coat to mid-thigh with two rows of silver buttons, a stiff stand collar and wide silver braid on the cuffs. Trousers of the same violet-blue with a silver stripe down the leg, black shoes polished to a hard white shine. A good black fountain pen in his right hand and a short black leather blackjack in his left. Upright, square and buttoned to the chin: a straight blue pillar with one pen held out."
+    },
+    {
+      "key": "char.captain_royce.defeat",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.captain_royce.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 838,
+      "for": "Captain Royce (fight 3, Act 1)",
+      "prompt": "Pose: knocked down: the captain sitting on the floor with one knee up, his long coat undone from the collar to the belt, one hand flat behind him to hold him up, his glasses hanging from one ear, the blackjack and the pen lying beside his polished shoe, his head sunk, suddenly old, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Captain Royce, a crooked captain of the city police, a man.\nA trim, broad-shouldered man in his fifties with a square, handsome, hard face gone heavy at the jaw, iron-grey hair cropped close and parted clean, and steel half-moon reading glasses low on his nose; bare-headed. A police dress uniform of deep royal violet-blue, richer and darker than a patrolman's blue: a long double-breasted coat to mid-thigh with two rows of silver buttons, a stiff stand collar and wide silver braid on the cuffs. Trousers of the same violet-blue with a silver stripe down the leg, black shoes polished to a hard white shine. A good black fountain pen in his right hand and a short black leather blackjack in his left. Upright, square and buttoned to the chin: a straight blue pillar with one pen held out."
+    },
+    {
+      "key": "char.ma_mulcahy.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.ma_mulcahy.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 606,
+      "for": "Ma Mulcahy's Table (fight 4, Act 1)",
+      "prompt": "Pose: serving, not striking: swinging the long ladle out in a wide sweep toward screen-left to point somebody to his chair, her other hand slapping the front of her apron, her mouth open, giving orders, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Ma Mulcahy, who keeps a boarding house and three grown sons, a woman.\nA small, round, upright woman in her sixties with a broad pink face, bright hard eyes, a firm chin and a white bun skewered with one knitting needle. A dress of strong marigold yellow with its sleeves pushed up over floury forearms, and a big apron of blue-and-white check tied high under her bosom. The dress to her ankles, thick white stockings, a pair of flattened tartan carpet slippers. A long steel soup ladle in her right hand. As round as a teapot, with the ladle for a spout."
+    },
+    {
+      "key": "char.big_pat.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.big_pat.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 990,
+      "for": "Ma Mulcahy's Table (fight 4, Act 1)",
+      "prompt": "Pose: swinging one huge open hand round at someone at screen-left in a slow, heavy roundhouse, his other arm out behind him, his cheeks full, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: Big Pat Mulcahy, the eldest of three brothers, a huge man.\nA huge, sloping-shouldered man in his thirties with a round pink face, small blue eyes, a snub nose, jug ears and ginger hair cut round a bowl. A clean white table napkin tucked in at the throat, a shirt of broad green-and-white stripes with the sleeves rolled over enormous freckled forearms, brown braces. Brown corduroy trousers too short for him, showing grey socks, and huge brown boots. Bare hands like shovels. The biggest of three sizes of the same man: a wardrobe with a napkin on it."
+    },
+    {
+      "key": "char.little_pat.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.little_pat.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 758,
+      "for": "Ma Mulcahy's Table (fight 4, Act 1)",
+      "prompt": "Pose: throwing two quick short punches toward screen-left, his right fist out and his left already coming after it, his napkin flying over his shoulder, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: Little Pat Mulcahy, the middle of three brothers, a stocky man.\nA stocky man of middle height in his late twenties with the family's round pink face, small blue eyes, snub nose, jug ears and ginger hair cut round a bowl. A clean white table napkin tucked in at the throat, a shirt of broad green-and-white stripes with the sleeves rolled, brown braces. Brown corduroy trousers and brown boots. Both fists up. The middle one of three sizes of the same man: a sideboard to his brother's wardrobe."
+    },
+    {
+      "key": "char.francis.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.francis.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 654,
+      "for": "Ma Mulcahy's Table (fight 4, Act 1)",
+      "prompt": "Pose: darting in low toward screen-left with his boot swung out to kick somebody in the shin, the fork held up out of the way, his tongue between his teeth, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: Francis Mulcahy, the youngest of three brothers, a small thin man of twenty.\nA small, thin man of twenty with the family's round pink face made narrow, small blue eyes, a snub nose, jug ears that stand out like handles and ginger hair cut round a bowl. A clean white table napkin tucked in at the throat, a shirt of broad green-and-white stripes much too big for him, handed down, its cuffs over his knuckles, brown braces. Brown corduroy trousers rolled up at the ankle and big brown boots that were his brother's. A table fork in his right fist. The smallest of three sizes of the same man: a kitchen chair."
+    },
+    {
+      "key": "char.ma_mulcahy.defeat",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.ma_mulcahy.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 606,
+      "for": "Ma Mulcahy's Table (fight 4, Act 1)",
+      "prompt": "Pose: sat down hard on the floor with her slippers straight out in front of her, her apron up over her lap, the ladle across her knees, her bun come down on one side, thoroughly offended, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Ma Mulcahy, who keeps a boarding house and three grown sons, a woman.\nA small, round, upright woman in her sixties with a broad pink face, bright hard eyes, a firm chin and a white bun skewered with one knitting needle. A dress of strong marigold yellow with its sleeves pushed up over floury forearms, and a big apron of blue-and-white check tied high under her bosom. The dress to her ankles, thick white stockings, a pair of flattened tartan carpet slippers. A long steel soup ladle in her right hand. As round as a teapot, with the ladle for a spout."
+    },
+    {
+      "key": "char.big_pat.defeat",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.big_pat.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 990,
+      "for": "Ma Mulcahy's Table (fight 4, Act 1)",
+      "prompt": "Pose: knocked down: the huge man sitting on the floor like a felled ox, his legs apart, the napkin over one shoulder, both big hands on the floor between his knees, his round head hanging, blinking, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Big Pat Mulcahy, the eldest of three brothers, a huge man.\nA huge, sloping-shouldered man in his thirties with a round pink face, small blue eyes, a snub nose, jug ears and ginger hair cut round a bowl. A clean white table napkin tucked in at the throat, a shirt of broad green-and-white stripes with the sleeves rolled over enormous freckled forearms, brown braces. Brown corduroy trousers too short for him, showing grey socks, and huge brown boots. Bare hands like shovels. The biggest of three sizes of the same man: a wardrobe with a napkin on it."
+    },
+    {
+      "key": "char.ray_dolan.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.ray_dolan.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 894,
+      "for": "The Dolan Brothers (fight 6, Act 1)",
+      "prompt": "Pose: swinging a big overhand right at someone at screen-left, his clean apron swinging, his other fist cocked at his hip, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: Ray Dolan, a butcher at a packing house, one of twin brothers, a man.\nA big, solid, thick-armed man in his thirties with a wide, flat, freckled face, pale eyelashes, a broken nose and sandy hair in a stiff brush, bare-headed. A sleeveless undershirt of pale sky blue and a long butcher's apron, spotless and starched dead white, tied high; a steel sharpening rod hung from his belt. Navy-and-white striped trousers and white rubber boots. Bare arms, both fists closed. He leans to his right, like the left half of a pair of gates: a slab with a clean front."
+    },
+    {
+      "key": "char.roy_dolan.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.roy_dolan.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 894,
+      "for": "The Dolan Brothers (fight 6, Act 1)",
+      "prompt": "Pose: driving a short, ugly uppercut at someone at screen-left, his whole back in it, the dirty apron swinging loose by its one string, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: Roy Dolan, a butcher at a packing house, the other of twin brothers, a man.\nA big, solid, thick-armed man in his thirties, his twin's double: a wide, flat, freckled face, pale eyelashes, a nose broken the other way and sandy hair in a stiff brush, bare-headed. A sleeveless undershirt of dull brick pink and a long butcher's apron gone filthy, smeared with grey and brown grease from bib to hem, hanging loose and crooked by one string; a coil of meat hook chain at his belt. Navy-and-white striped trousers with one leg out of its boot, and black rubber boots. Bare arms, both fists up. He leans the other way from his brother, like the right half of a pair of gates: a slab with a dirty front."
+    },
+    {
+      "key": "char.ray_dolan.defeat",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.ray_dolan.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 894,
+      "for": "The Dolan Brothers (fight 6, Act 1)",
+      "prompt": "Pose: knocked down: the big butcher on his knees, sitting back on his heels, the clean apron finally creased and grey with floor dust, his fists open on his thighs, his chin on his chest, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Ray Dolan, a butcher at a packing house, one of twin brothers, a man.\nA big, solid, thick-armed man in his thirties with a wide, flat, freckled face, pale eyelashes, a broken nose and sandy hair in a stiff brush, bare-headed. A sleeveless undershirt of pale sky blue and a long butcher's apron, spotless and starched dead white, tied high; a steel sharpening rod hung from his belt. Navy-and-white striped trousers and white rubber boots. Bare arms, both fists closed. He leans to his right, like the left half of a pair of gates: a slab with a clean front."
+    },
+    {
+      "key": "char.roy_dolan.defeat",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.roy_dolan.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 894,
+      "for": "The Dolan Brothers (fight 6, Act 1)",
+      "prompt": "Pose: knocked down: the big butcher sprawled on one hip and one elbow, his dirty apron twisted round him, his other hand reaching out along the floor for his brother, all the anger gone out of his face, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Roy Dolan, a butcher at a packing house, the other of twin brothers, a man.\nA big, solid, thick-armed man in his thirties, his twin's double: a wide, flat, freckled face, pale eyelashes, a nose broken the other way and sandy hair in a stiff brush, bare-headed. A sleeveless undershirt of dull brick pink and a long butcher's apron gone filthy, smeared with grey and brown grease from bib to hem, hanging loose and crooked by one string; a coil of meat hook chain at his belt. Navy-and-white striped trousers with one leg out of its boot, and black rubber boots. Bare arms, both fists up. He leans the other way from his brother, like the right half of a pair of gates: a slab with a dirty front."
+    },
+    {
+      "key": "char.victor.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.victor.idle",
+      "reference_says": "The reference image is a full-length figure of this animal. Paint the same animal, matching the head, coat, colours, straps and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 1197,
+      "for": "Three Minutes with Victor (fight 7, Act 1)",
+      "prompt": "Pose: swatting one great forepaw round at someone at screen-left, his whole weight rolling behind it, his mouth a little open, not angry, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: Victor, an old wrestling bear with a travelling carnival, an animal, not a person.\nA big old brown bear standing up on his hind legs, half again as tall as a man and nearly as wide as he is tall, with a broad heavy head, small tired amber eyes, a greying muzzle and round ears, one of them notched. Thick chestnut-brown fur laid in a few broad clumps, paler and moth-eaten on the chest. Round his neck a clown's pleated ruff of once-white cloth, moth-eaten and yellowed. A wrestler's wide belt of red leather with a big plain brass plate round his great belly. Short thick hind legs, big forepaws hanging with blunt dark claws. A haystack that breathes."
+    },
+    {
+      "key": "char.victor.attack2",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.victor.idle",
+      "reference_says": "The reference image is a full-length figure of this animal. Paint the same animal, matching the head, coat, colours, straps and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 1197,
+      "for": "Three Minutes with Victor (fight 7, Act 1)",
+      "prompt": "Pose: the hug: standing at full height with both great forelegs spread wide open toward screen-left and just beginning to close, his head laid to one side, almost kindly, a different action from the first attack, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Victor, an old wrestling bear with a travelling carnival, an animal, not a person.\nA big old brown bear standing up on his hind legs, half again as tall as a man and nearly as wide as he is tall, with a broad heavy head, small tired amber eyes, a greying muzzle and round ears, one of them notched. Thick chestnut-brown fur laid in a few broad clumps, paler and moth-eaten on the chest. Round his neck a clown's pleated ruff of once-white cloth, moth-eaten and yellowed. A wrestler's wide belt of red leather with a big plain brass plate round his great belly. Short thick hind legs, big forepaws hanging with blunt dark claws. A haystack that breathes."
+    },
+    {
+      "key": "char.victor.defeat",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.victor.idle",
+      "reference_says": "The reference image is a full-length figure of this animal. Paint the same animal, matching the head, coat, colours, straps and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 1197,
+      "for": "Three Minutes with Victor (fight 7, Act 1)",
+      "prompt": "Pose: sitting down on his haunches like a tired old man, his hind legs straight out in front of him, his forepaws in his lap, his head hanging and his tongue just showing, not hurt, only finished for the night, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Victor, an old wrestling bear with a travelling carnival, an animal, not a person.\nA big old brown bear standing up on his hind legs, half again as tall as a man and nearly as wide as he is tall, with a broad heavy head, small tired amber eyes, a greying muzzle and round ears, one of them notched. Thick chestnut-brown fur laid in a few broad clumps, paler and moth-eaten on the chest. Round his neck a clown's pleated ruff of once-white cloth, moth-eaten and yellowed. A wrestler's wide belt of red leather with a big plain brass plate round his great belly. Short thick hind legs, big forepaws hanging with blunt dark claws. A haystack that breathes."
+    },
+    {
+      "key": "char.fingers_farrow.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.fingers_farrow.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 830,
+      "for": "Fingers Farrow Wants Your Best (fight 5, Act 1)",
+      "prompt": "Pose: reaching long toward screen-left with one bare arm and slapping with the back of the other hand, both quick and light, his coat swinging out behind him with its pockets gaping, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Ned Farrow, called Fingers, an old master of picking pockets, a man.\nA long, loose, elegant man in his sixties with a clever, creased, smiling face, a beaked nose, one raised eyebrow and long silver hair under a small flat cap of plum velvet. A swinging knee-length coat of strong peacock green covered in patch pockets of every size and colour, saffron, rose, cream and cobalt, a dozen of them, most with something peeping out. Narrow light grey trousers, bare ankles, soft black slippers. The coat's sleeves are turned back to the elbow over long, thin, bare wrists and very long fingers. A lifted gold watch hangs from one finger by its chain. Bent wrists and spread fingers: a heron in a coat."
+    },
+    {
+      "key": "char.fingers_farrow.defeat",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.fingers_farrow.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 830,
+      "for": "Fingers Farrow Wants Your Best (fight 5, Act 1)",
+      "prompt": "Pose: knocked down: sitting folded up on the floor with his long legs crossed under him, every pocket of the green coat turned inside out like little white tongues, a scatter of watches, spoons and gloves round him, his empty hands open on his knees, rueful, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Ned Farrow, called Fingers, an old master of picking pockets, a man.\nA long, loose, elegant man in his sixties with a clever, creased, smiling face, a beaked nose, one raised eyebrow and long silver hair under a small flat cap of plum velvet. A swinging knee-length coat of strong peacock green covered in patch pockets of every size and colour, saffron, rose, cream and cobalt, a dozen of them, most with something peeping out. Narrow light grey trousers, bare ankles, soft black slippers. The coat's sleeves are turned back to the elbow over long, thin, bare wrists and very long fingers. A lifted gold watch hangs from one finger by its chain. Bent wrists and spread fingers: a heron in a coat."
+    },
+    {
+      "key": "char.hale_1889.attack2",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.hale_1889.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 862,
+      "for": "Election Night (fight 30, Act 2)",
+      "prompt": "Pose: snapping the fingers of his bared hand over his shoulder to call in a hired man who is not drawn, the cane pointed straight at someone at screen-left in the other, a different action from the first attack, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Mayor Hale as he was painted in 1889, a mine owner, a man stepped down out of a portrait.\nThe mayor's own handsome smiling face, twenty years younger, under thick jet-black hair and over a great pair of black mutton-chop whiskers that meet his moustache. A long black-green frock coat buttoned high with a velvet collar, a tall stiff white collar, a wide cravat of dark gold silk with a lump of coal set in it for a pin. Narrow black trousers strapped under black boots, dark kid gloves half drawn off. A heavy black walking cane with a silver miner's pick for its head. The surface of him is faintly crackled like old varnish. Whiskers, coat and cane: a black iron stove with good teeth."
+    },
+    {
+      "key": "char.hale_1909.attack2",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.hale_1909.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 862,
+      "for": "Election Night (fight 30, Act 2)",
+      "prompt": "Pose: sweeping the new broom across in front of him at the feet of someone at screen-left with both hands, throwing him out with the dirt, a different action from the first attack, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Mayor Hale as he was painted in 1909, a reformer, a man stepped down out of a portrait.\nThe mayor's own handsome smiling face in middle age, hair steel grey and parted in the exact centre, a neat grey moustache waxed flat, pince-nez on a ribbon. A stiff white collar so high it holds his chin up. A tight-waisted morning coat of pale fawn, a white waistcoat, a wide sky-blue silk tie, a plain gold watch chain. Fawn striped trousers, white spats. A white-headed ivory gavel in his right hand and a new broom of clean yellow straw held upright in his left like a spear. The surface of him is faintly crackled like old varnish. All collar and straight lines: a ruler in spats."
+    },
+    {
+      "key": "char.hale_1889.defeat",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.hale_1889.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 862,
+      "for": "Election Night (fight 30, Act 2)",
+      "prompt": "Pose: stepping back into being a picture: sunk on one knee with his cane under both hands, his face and coat gone flat and cracked all over like an old canvas, the colour draining to brown varnish at the edges, still smiling, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Mayor Hale as he was painted in 1889, a mine owner, a man stepped down out of a portrait.\nThe mayor's own handsome smiling face, twenty years younger, under thick jet-black hair and over a great pair of black mutton-chop whiskers that meet his moustache. A long black-green frock coat buttoned high with a velvet collar, a tall stiff white collar, a wide cravat of dark gold silk with a lump of coal set in it for a pin. Narrow black trousers strapped under black boots, dark kid gloves half drawn off. A heavy black walking cane with a silver miner's pick for its head. The surface of him is faintly crackled like old varnish. Whiskers, coat and cane: a black iron stove with good teeth."
+    },
+    {
+      "key": "char.hale_1909.defeat",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.hale_1909.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 862,
+      "for": "Election Night (fight 30, Act 2)",
+      "prompt": "Pose: stepping back into being a picture: sitting on the floor with his spats out in front of him, the broom broken across his lap, his face and coat gone flat and cracked all over like an old canvas, the high collar sprung open, still smiling, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Mayor Hale as he was painted in 1909, a reformer, a man stepped down out of a portrait.\nThe mayor's own handsome smiling face in middle age, hair steel grey and parted in the exact centre, a neat grey moustache waxed flat, pince-nez on a ribbon. A stiff white collar so high it holds his chin up. A tight-waisted morning coat of pale fawn, a white waistcoat, a wide sky-blue silk tie, a plain gold watch chain. Fawn striped trousers, white spats. A white-headed ivory gavel in his right hand and a new broom of clean yellow straw held upright in his left like a spear. The surface of him is faintly crackled like old varnish. All collar and straight lines: a ruler in spats."
+    },
+    {
+      "key": "char.soldier_dace.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.soldier_dace.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 1021,
+      "for": "Soldier Dace (fight 31, Act 2)",
+      "prompt": "Pose: the right hand: driving his great right glove straight through at someone at screen-left, his whole length behind it from the back heel up, the khaki robe flying, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: Soldier Dace, a heavyweight boxer, a very big man.\nA towering, long-armed, heavy-shouldered black man in his late thirties with a calm, grave, battered face, both eyebrows split by old scars, a shaved head and a short greying beard. An old army robe of khaki wool with a rolled collar, open over a bare chest, its sleeves cut off at the shoulder. Long boxing trunks of deep crimson with a broad white waistband, high black boxing boots. Dark oxblood boxing gloves. Weight back, left hand out like a gatepost: a gun carriage that breathes."
+    },
+    {
+      "key": "char.sweets_malloy.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.sweets_malloy.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 543,
+      "for": "Soldier Dace (fight 31, Act 2)",
+      "prompt": "Pose: flinging the whole bucketful of water toward screen-left in one flat silver sheet, his feet off the ground, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Sweets Malloy, a boxer's manager, a tiny man.\nA tiny, fierce, bandy-legged man in his sixties with a face like a walnut, a flattened nose and enormous white eyebrows, chewing a cigar as long as his hand. A sweater of loud canary yellow to his thighs, a white towel round his neck, a flat cap of black-and-white hound's-tooth. Green trousers, white gym shoes. A bucket nearly as high as his knee in one hand and a dripping sponge in the other. All cigar and bucket: a terrier with luggage."
+    },
+    {
+      "key": "char.soldier_dace.defeat",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.soldier_dace.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 1021,
+      "for": "Soldier Dace (fight 31, Act 2)",
+      "prompt": "Pose: knocked down at last: the big man down on one knee with one glove on the floor and the other on his thigh, taking the count, his head bowed, breathing, his khaki robe spread round him, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Soldier Dace, a heavyweight boxer, a very big man.\nA towering, long-armed, heavy-shouldered black man in his late thirties with a calm, grave, battered face, both eyebrows split by old scars, a shaved head and a short greying beard. An old army robe of khaki wool with a rolled collar, open over a bare chest, its sleeves cut off at the shoulder. Long boxing trunks of deep crimson with a broad white waistband, high black boxing boots. Dark oxblood boxing gloves. Weight back, left hand out like a gatepost: a gun carriage that breathes."
+    },
+    {
+      "key": "char.lonnie_pike.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.lonnie_pike.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 814,
+      "for": "Nobody Move (fight 32, Act 2)",
+      "prompt": "Pose: thrusting the revolver out at arm's length at someone at screen-left, shouting, his new hat slipping back and its little blank tag flying out on its string, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Lonnie Pike, a bank robber who is trying to be calm, a man of twenty-seven.\nA slim, strikingly good-looking man of twenty-seven with wavy dark-gold hair, long eyelashes, a cleft chin and sweat running down his face. A brand-new wide-brimmed hat of apple green with its little blank white price tag still hanging from the band. A sharp suit of glossy sulphur yellow, a shirt of black silk, its collar open. Trousers to match, new brown shoes. A dull steel revolver in his right hand, not quite steady, and a canvas money sack over his left arm. Bright, thin and shaking: a lit match."
+    },
+    {
+      "key": "char.lonnie_pike.attack2",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.lonnie_pike.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 814,
+      "for": "Nobody Move (fight 32, Act 2)",
+      "prompt": "Pose: firing the revolver straight up over his head, a small flat white star of muzzle flash at its muzzle with no smoke and no glow, his other arm over his own hat, his eyes shut, a different action from the first attack, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Lonnie Pike, a bank robber who is trying to be calm, a man of twenty-seven.\nA slim, strikingly good-looking man of twenty-seven with wavy dark-gold hair, long eyelashes, a cleft chin and sweat running down his face. A brand-new wide-brimmed hat of apple green with its little blank white price tag still hanging from the band. A sharp suit of glossy sulphur yellow, a shirt of black silk, its collar open. Trousers to match, new brown shoes. A dull steel revolver in his right hand, not quite steady, and a canvas money sack over his left arm. Bright, thin and shaking: a lit match."
+    },
+    {
+      "key": "char.lonnie_pike.defeat",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.lonnie_pike.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 814,
+      "for": "Nobody Move (fight 32, Act 2)",
+      "prompt": "Pose: given up: sitting on the floor with his back bent and his knees up, the empty revolver lying by his shoe, the new hat crushed in both hands and its blank tag between his fingers, crying a little, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Lonnie Pike, a bank robber who is trying to be calm, a man of twenty-seven.\nA slim, strikingly good-looking man of twenty-seven with wavy dark-gold hair, long eyelashes, a cleft chin and sweat running down his face. A brand-new wide-brimmed hat of apple green with its little blank white price tag still hanging from the band. A sharp suit of glossy sulphur yellow, a shirt of black silk, its collar open. Trousers to match, new brown shoes. A dull steel revolver in his right hand, not quite steady, and a canvas money sack over his left arm. Bright, thin and shaking: a lit match."
+    },
+    {
+      "key": "char.counselor_rooke.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.counselor_rooke.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 894,
+      "for": "Yes or No, Mr. Sloane (fight 33, Act 2)",
+      "prompt": "Pose: stabbing the long forefinger straight out at the face of someone at screen-left, his arm out to its full length, his eyes still on the page in his other hand, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Counselor Alden Rooke, a company's lawyer, a man.\nA long, grey, folded man in his sixties with a great beak of a nose, sunken cheeks, silver hair brushed forward over his ears and gold half-glasses, his eyes always down on the page. A double-breasted suit of heavy pearl-grey silk with a sheen on it, a high white collar, a tie of dark cherry silk. Trousers to match with a knife crease, narrow black shoes. A thick sheaf of blank white typescript held up in his left hand and one very long forefinger raised on his right. Bent at the neck and nowhere else: a heron reading."
+    },
+    {
+      "key": "char.deputy.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.deputy.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 830,
+      "for": "Yes or No, Mr. Sloane (fight 33, Act 2)",
+      "prompt": "Pose: swinging the hickory stick backhand at someone at screen-left, his other hand holding his hat on, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: a county deputy at an inquest, a man.\nA wide-hipped, slow, sunburnt man in his forties with a big sandy moustache, a wad of tobacco in his cheek and a high-crowned, wide-brimmed hat of pale biscuit felt. A shirt of strong tan-gold with a plain silver star, a brown string tie, a belly over a broad belt. Dark brown trousers in tall tooled boots. A short length of polished hickory hung from his wrist by a thong. Hat, belly and boots: a hitching post."
+    },
+    {
+      "key": "char.counselor_rooke.defeat",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.counselor_rooke.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 894,
+      "for": "Yes or No, Mr. Sloane (fight 33, Act 2)",
+      "prompt": "Pose: knocked down: sitting folded on the floor among scattered blank white pages, his long shins crossed, his half-glasses broken in his fingers, looking up at last, astonished, his eyes very small without them, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Counselor Alden Rooke, a company's lawyer, a man.\nA long, grey, folded man in his sixties with a great beak of a nose, sunken cheeks, silver hair brushed forward over his ears and gold half-glasses, his eyes always down on the page. A double-breasted suit of heavy pearl-grey silk with a sheen on it, a high white collar, a tie of dark cherry silk. Trousers to match with a knife crease, narrow black shoes. A thick sheaf of blank white typescript held up in his left hand and one very long forefinger raised on his right. Bent at the neck and nowhere else: a heron reading."
+    },
+    {
+      "key": "char.cyril_voss.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.cyril_voss.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 782,
+      "for": "The Wire Chief (fight 34, Act 2)",
+      "prompt": "Pose: pushing the brass plug home at arm's length toward screen-left into a board that is not drawn, the coloured cords swinging, whispering into a horn mouthpiece on his chest, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Cyril Voss, the wire chief who listens under a telephone exchange, a man.\nA pale, soft, moist man in his fifties, shut up indoors for years, with a moon face, no eyebrows, colourless eyes and a few long hairs across his scalp under a heavy black telephone headset, both ears covered. A quilted smoking jacket of faded peacock blue over pyjamas of cream and maroon stripes. Striped pyjama trousers, fat tartan felt slippers. A thick bundle of red, yellow and green telephone cords trails from his left hand and hangs round his neck, and one brass plug is held ready in his right. Soft and round with wires coming out of it: a sea anemone."
+    },
+    {
+      "key": "char.cyril_voss.defeat",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.cyril_voss.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 782,
+      "for": "The Wire Chief (fight 34, Act 2)",
+      "prompt": "Pose: knocked down: sitting in a nest of tangled red, yellow and green cords, one slipper gone, the dead headset in his lap, both hands over his bare ears, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Cyril Voss, the wire chief who listens under a telephone exchange, a man.\nA pale, soft, moist man in his fifties, shut up indoors for years, with a moon face, no eyebrows, colourless eyes and a few long hairs across his scalp under a heavy black telephone headset, both ears covered. A quilted smoking jacket of faded peacock blue over pyjamas of cream and maroon stripes. Striped pyjama trousers, fat tartan felt slippers. A thick bundle of red, yellow and green telephone cords trails from his left hand and hangs round his neck, and one brass plug is held ready in his right. Soft and round with wires coming out of it: a sea anemone."
+    },
+    {
+      "key": "char.special.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.special.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 830,
+      "for": "Both Sides of the Street (fight 28, Act 2)",
+      "prompt": "Pose: swinging the pale axe handle down overhand at someone at screen-left, his eyes half shut, his plaid jacket bursting its button, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: a special policeman sworn in at noon, a big ordinary man.\nA big, soft, nervous man in his thirties with a double chin, a sunburnt nose and a new haircut, a flat straw-coloured cap. His own Sunday jacket of tan-and-brown plaid pulled tight over a pullover of bright orange-red, with a large, new, plain tin star pinned on it crooked and a white cotton band round his sleeve. Grey-green trousers, brown town shoes. A pale new axe handle held in his right hand. Pushed out in front, uncertain behind: a man in a crowd who has been handed a stick."
+    },
+    {
+      "key": "char.striker.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.striker.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 782,
+      "for": "Both Sides of the Street (fight 28, Act 2)",
+      "prompt": "Pose: throwing a long straight right at someone at screen-left, the lunch pail swinging out behind him on its strap, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: a miner on strike, a lean man.\nA lean, dark, hard-worked man in his thirties with sunken cheeks, black stubble, a blue coal scar over one eyebrow and a cap of black leather. A thick shirt of strong golden-brown check, a red neckerchief, and a strip of white cloth tied round his right arm. Black trousers with leather knee pads, black boots. Bare fists; a lunch pail slung behind him on a strap. Straight and thin and leaning into it: a fence post that has stopped bending."
+    },
+    {
+      "key": "char.captain_strake.attack",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.captain_strake.idle",
+      "size": [
+        1536,
+        1024
+      ],
+      "drawn_height": 1396,
+      "for": "Both Sides of the Street (fight 28, Act 2)",
+      "prompt": "Pose: leaning down out of the saddle and slashing the long baton at someone at screen-left, the horse rearing, its forefeet off the ground, the cape flying, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: Captain Horace Strake, a mounted police captain on a bad-tempered horse, a man and his horse.\nA stiff, haughty man in his fifties with a long horse-like face of his own, a monocle and a clipped white moustache, a tall plumed police helmet of dark blue with a white horsehair crest. A long cape of police blue lined with scarlet, thrown back from one shoulder over a frogged tunic, white gauntlets. He rides a big raw-boned dapple-grey horse with a wild white eye, its ears back and its long yellow teeth bared to bite, a scarlet saddlecloth under him; black riding boots. A long pale riding baton in his right hand. Man, cape and horse are one tall shape: a monument that kicks."
+    },
+    {
+      "key": "char.captain_strake.defeat",
+      "kind": "char",
+      "style": "figure",
+      "reference": "char.captain_strake.idle",
+      "size": [
+        1536,
+        1024
+      ],
+      "drawn_height": 1396,
+      "for": "Both Sides of the Street (fight 28, Act 2)",
+      "prompt": "Pose: unhorsed: the captain sitting on the ground in his spread cape with his legs apart, his helmet in his lap, the reins still in one glove, and the grey horse standing over him, looking the other way, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Captain Horace Strake, a mounted police captain on a bad-tempered horse, a man and his horse.\nA stiff, haughty man in his fifties with a long horse-like face of his own, a monocle and a clipped white moustache, a tall plumed police helmet of dark blue with a white horsehair crest. A long cape of police blue lined with scarlet, thrown back from one shoulder over a frogged tunic, white gauntlets. He rides a big raw-boned dapple-grey horse with a wild white eye, its ears back and its long yellow teeth bared to bite, a scarlet saddlecloth under him; black riding boots. A long pale riding baton in his right hand. Man, cape and horse are one tall shape: a monument that kicks."
+    },
+    {
+      "key": "char.mrs_van_alst.attack",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.mrs_van_alst.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 814,
+      "for": "Lot Thirty-One (fight 52, Act 3)",
+      "prompt": "Pose: smacking the edge of the round paddle down at someone at screen-left, the lorgnette held out of harm's way, her beak shut tight, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: Mrs. Van Alst, a rich woman who buys people's debts, a woman.\nA massive, corseted, short-necked woman in her sixties with a powdered corpse-pink face, a small beaked mouth and a tower of pale chartreuse-white hair with three ostrich plumes. An evening gown of mauve satin with a high ruffled collar, ropes of grey pearls, long bone-white gloves. The gown spreads to the floor in heavy folds. A lorgnette on a stick in one hand and a round bidding paddle of plain bone-white wood, blank, in the other. A parrot on a cushion."
+    },
+    {
+      "key": "char.mr_thorne.attack",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.mr_thorne.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 686,
+      "for": "Lot Thirty-One (fight 52, Act 3)",
+      "prompt": "Pose: bringing the long-handled paddle down like a carpet beater on someone at screen-left, both feet off the ground, his lip flapping, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: Mr. Thorne, a rich man who buys people's debts, a man.\nA withered, bow-backed little man in his eighties with a skull like an egg, a hanging lower lip, ears like leaves and one of them stopped with a large ochre ear plug on a cord. A quilted evening jacket of sick ochre silk with a plum shawl collar, a wing collar far too wide for his neck. Plum trousers, buckled pumps, thin shanks. A round bidding paddle of plain bone-white wood, blank, on a very long handle, taller than he is. A tortoise with a flag."
+    },
+    {
+      "key": "char.mrs_van_alst.defeat",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.mrs_van_alst.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 814,
+      "for": "Lot Thirty-One (fight 52, Act 3)",
+      "prompt": "Pose: sat down on the floor in a great pool of mauve satin, her plumes broken over one eye, the paddle in her lap, her gloves in her pearls, speechless, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Mrs. Van Alst, a rich woman who buys people's debts, a woman.\nA massive, corseted, short-necked woman in her sixties with a powdered corpse-pink face, a small beaked mouth and a tower of pale chartreuse-white hair with three ostrich plumes. An evening gown of mauve satin with a high ruffled collar, ropes of grey pearls, long bone-white gloves. The gown spreads to the floor in heavy folds. A lorgnette on a stick in one hand and a round bidding paddle of plain bone-white wood, blank, in the other. A parrot on a cushion."
+    },
+    {
+      "key": "char.mr_thorne.defeat",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.mr_thorne.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 686,
+      "for": "Lot Thirty-One (fight 52, Act 3)",
+      "prompt": "Pose: toppled backward and sitting in his own wide collar like an egg in a cup, the long paddle across his thin shins, blinking, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Mr. Thorne, a rich man who buys people's debts, a man.\nA withered, bow-backed little man in his eighties with a skull like an egg, a hanging lower lip, ears like leaves and one of them stopped with a large ochre ear plug on a cord. A quilted evening jacket of sick ochre silk with a plum shawl collar, a wing collar far too wide for his neck. Plum trousers, buckled pumps, thin shanks. A round bidding paddle of plain bone-white wood, blank, on a very long handle, taller than he is. A tortoise with a flag."
+    },
+    {
+      "key": "char.the_conductor.defeat",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.the_conductor.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 878,
+      "for": "The Midnight Incline (fight 54, Act 3)",
+      "prompt": "Pose: folded down onto the floor with his back straight and his legs out, like a uniform somebody has put down, the cap in his lap, his smooth blind face tipped up, the blank lilac tickets heaped round him, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: the Conductor of a cable car that runs up a hill at midnight, a man with no eyes.\nA tall, square-shouldered man with a long, bone-pale, closed face and, under the low peak of his cap, no eyes at all: only smooth skin in shadow. A tight uniform coat of deep seafoam green to the knee with two rows of big round brass buttons, a peaked cap to match with a plain brass plate. Seafoam trousers, black shoes. A leather ticket pouch at his hip, a long roll of blank lilac tickets trailing from it to the floor, and a big nickel ticket punch in his raised right hand. Buttons and a blank: a locked door in a uniform."
+    },
+    {
+      "key": "char.amos_crale.attack",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.amos_crale.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 990,
+      "for": "The Undertaker (fight 55, Act 3)",
+      "prompt": "Pose: driving the flat wooden mallet round at someone at screen-left as if knocking home a peg, the tape measure flying out over his shoulder, still kindly, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: Amos Crale, an undertaker everybody works for in the end, a man.\nA large, slow, kindly man in his sixties with a big soft jaw, warm heavy eyes, silver-lilac hair brushed back and round cheeks like a good uncle. His shirtsleeves rolled, a waistcoat of deep plum, a long apron of seafoam-green oilcloth, and a yellow tape measure hung round his neck to his waist. Plum trousers, soft black shoes. A wide-brimmed black-violet mourner's hat held against his chest in his left hand and a big flat wooden coffin mallet in his right. Round-shouldered and broad, with open arms: a door held politely open."
+    },
+    {
+      "key": "char.pallbearer.attack",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.pallbearer.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 798,
+      "for": "The Undertaker (fight 55, Act 3)",
+      "prompt": "Pose: stepping forward and bringing the brass handle down in his gloved fist on someone at screen-left, his other arm straight at his side, his face quite empty, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: a pallbearer, one of several all exactly the same height, a man counted already.\nA stiff, middle-sized man with a grey-lilac face, closed blue lips, combed wet hair and eyes open and dull like a fish's. A black-violet tailcoat with a crepe band, buttoned over a bare throat, a small blank bone-white ticket tied to its lapel button. Dark trousers with no crease, bare bone-white feet. Bone-white gloves; his right hand is held up at his shoulder, closed on a brass coffin handle that is attached to nothing. One post of four."
+    },
+    {
+      "key": "char.amos_crale.defeat",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.amos_crale.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 990,
+      "for": "The Undertaker (fight 55, Act 3)",
+      "prompt": "Pose: knocked down: the big man sitting on the floor with his broad back bent and the tape measure pooled in his lap, his apron over his knees, holding his own wrist and reading the tape round it, resigned, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Amos Crale, an undertaker everybody works for in the end, a man.\nA large, slow, kindly man in his sixties with a big soft jaw, warm heavy eyes, silver-lilac hair brushed back and round cheeks like a good uncle. His shirtsleeves rolled, a waistcoat of deep plum, a long apron of seafoam-green oilcloth, and a yellow tape measure hung round his neck to his waist. Plum trousers, soft black shoes. A wide-brimmed black-violet mourner's hat held against his chest in his left hand and a big flat wooden coffin mallet in his right. Round-shouldered and broad, with open arms: a door held politely open."
+    },
+    {
+      "key": "char.matron_pruce.attack",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.matron_pruce.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 1085,
+      "for": "The Quiet House (fight 56, Act 3)",
+      "prompt": "Pose: bringing the flat of one great starched arm down on someone at screen-left like the lid of a box, the finger of her other hand still at her lips, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: Matron Edda Pruce, who keeps a rest home silent, a woman.\nAn enormous, upright, wide-bosomed woman in her fifties with a large bone-pale face, tiny features set close together in the middle of it and pale lilac hair scraped back. A starched uniform of seafoam green with sleeves puffed like pillows, a bone-white bib as stiff as board and a starched white cap with two great wings, wider than her shoulders. A stiff white apron to the floor like a sail, one flat white shoe showing. A big ring of keys clenched silent in her left fist and a covered brass lamp in her right. A ship coming in, in the dark, with one squeaking shoe."
+    },
+    {
+      "key": "char.quiet_sleeper.attack",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.quiet_sleeper.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 838,
+      "for": "The Quiet House (fight 56, Act 3)",
+      "prompt": "Pose: swinging the pillow round with both hands at someone at screen-left with terrible force, his eyes still tight shut, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: a patient of the League's rest home who has been woken, a man walking in his sleep.\nA tall, wasted man in his forties with hollow corpse-pink cheeks, a loose jaw, tousled hair and his eyes tight shut. A long, straight, bone-white nightgown tied at the neck with tapes, a blank lilac card pinned on the breast. Bare shins and bare feet. Both arms held out in front of him with the hands hanging; a white pillow gripped by its corner in one of them. A sheet on a line with a man in it."
+    },
+    {
+      "key": "char.matron_pruce.defeat",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.matron_pruce.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 1085,
+      "for": "The Quiet House (fight 56, Act 3)",
+      "prompt": "Pose: sat down in the middle of her own stiff apron as in a collapsed tent, the winged cap bent over one ear, the squeaking shoe in her lap, her finger still, feebly, at her lips, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Matron Edda Pruce, who keeps a rest home silent, a woman.\nAn enormous, upright, wide-bosomed woman in her fifties with a large bone-pale face, tiny features set close together in the middle of it and pale lilac hair scraped back. A starched uniform of seafoam green with sleeves puffed like pillows, a bone-white bib as stiff as board and a starched white cap with two great wings, wider than her shoulders. A stiff white apron to the floor like a sail, one flat white shoe showing. A big ring of keys clenched silent in her left fist and a covered brass lamp in her right. A ship coming in, in the dark, with one squeaking shoe."
+    },
+    {
+      "key": "char.valentine_orr.attack",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.valentine_orr.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 782,
+      "for": "The Croupier (fight 57, Act 3)",
+      "prompt": "Pose: hooking the long rake out flat and drawing it back from someone at screen-left with one gloved hand, as if to take in a stake, the other hand behind his back, three-quarter view facing screen-left.\nA character from Harrow, a gray port city on a lake, autumn 1931: Valentine Orr, the croupier of a rich men's club, a man.\nA slight, exact, doll-like man in his thirties with a bone-white oval face, a tiny waxed moustache, half-closed lids painted seafoam and black-violet hair parted down the exact middle as if with a ruler. A short waisted evening jacket divided straight down the front, one half dull red-violet and the other black-violet, a white tie, spotless white gloves. Black-violet trousers with a red-violet stripe, patent pumps. A long thin croupier's rake of pale wood held upright in his right hand, taller than he is. A playing-card knave: the same on both sides."
+    },
+    {
+      "key": "char.valentine_orr.defeat",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.valentine_orr.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 782,
+      "for": "The Croupier (fight 57, Act 3)",
+      "prompt": "Pose: knocked down: sitting with his legs folded neatly under him and his gloves in his lap, half his moustache gone, the rake in two pieces, a small spill of round chips, his head hung exactly to the middle, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Valentine Orr, the croupier of a rich men's club, a man.\nA slight, exact, doll-like man in his thirties with a bone-white oval face, a tiny waxed moustache, half-closed lids painted seafoam and black-violet hair parted down the exact middle as if with a ruler. A short waisted evening jacket divided straight down the front, one half dull red-violet and the other black-violet, a white tie, spotless white gloves. Black-violet trousers with a red-violet stripe, patent pumps. A long thin croupier's rake of pale wood held upright in his right hand, taller than he is. A playing-card knave: the same on both sides."
+    },
+    {
+      "key": "char.other_mr_sloane.attack",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.other_mr_sloane.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 798,
+      "for": "The Other Mr. Sloane (fight 58, Act 3)",
+      "prompt": "Pose: throwing the detective's own short, ugly punch with the wrong hand: his taped right fist driving forward at chin height toward someone at screen-left, the bare left held by his jaw, still smiling, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: the other Augie Sloane, the detective's own likeness come out of a mirror, a man.\nHe is the detective of the reference seen the other way round, as in a glass: tall and badly stooped, long arms, big raw hands, a long tired face with the broken nose bent to the other side, grey stubble, and a small, comfortable smile that the detective never wears. The same dusty tan overcoat and dove-grey suit gone a shade pale and cold, buttoned the other way, right over left, every button done up, the one brass button at the top of the other edge; the dried-blood red tie pulled tight. The dark brown fedora with the cream band, its crown not crushed. White cloth tape on the knuckles of his right hand and none on the left. A fan of blank cards held in the taped hand. The detective with his coat buttoned: tidier, and worse."
+    },
+    {
+      "key": "char.other_mr_sloane.defeat",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.other_mr_sloane.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 798,
+      "for": "The Other Mr. Sloane (fight 58, Act 3)",
+      "prompt": "Pose: knocked down: sitting on the floor with his long arms round his knees, the coat still buttoned, his hat over one eye and a jagged crack running through his smiling face and shoulder as through a mirror, pale silver along its edge, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: the other Augie Sloane, the detective's own likeness come out of a mirror, a man.\nHe is the detective of the reference seen the other way round, as in a glass: tall and badly stooped, long arms, big raw hands, a long tired face with the broken nose bent to the other side, grey stubble, and a small, comfortable smile that the detective never wears. The same dusty tan overcoat and dove-grey suit gone a shade pale and cold, buttoned the other way, right over left, every button done up, the one brass button at the top of the other edge; the dried-blood red tie pulled tight. The dark brown fedora with the cream band, its crown not crushed. White cloth tape on the knuckles of his right hand and none on the left. A fan of blank cards held in the taped hand. The detective with his coat buttoned: tidier, and worse."
+    },
+    {
+      "key": "char.ezra_lott.attack",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.ezra_lott.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 734,
+      "for": "The Bailiff Comes Up (fight 59, Act 3)",
+      "prompt": "Pose: darting forward and slapping a blank tag onto someone at screen-left with the flat of his hand, his bowler held to his chest, his eyes averted, three-quarter view facing screen-left. Paint the instant the blow lands: the striking hand, foot or weapon at the furthest of its reach toward screen-left, never drawn back or raised to strike.\nA character from Harrow, a gray port city on a lake, autumn 1931: Ezra Lott, a very polite bailiff, a man.\nA neat, small-boned, sad-eyed man in his fifties with a drooping lilac-grey moustache, a dimpled chin and a black-violet bowler which he holds an inch above his head. A close-buttoned overcoat of strong mauve with a velvet collar, and round his neck a long string hung with dozens of blank bone-white tags, like a garland. Pinstriped grey trousers, rubber overshoes. A folded blank writ with a bile-green seal in his breast pocket, a stub of pencil on a string. Tags down to his knees: a tree that has come for your furniture."
+    },
+    {
+      "key": "char.ezra_lott.defeat",
+      "kind": "char",
+      "style": "figure_weird",
+      "reference": "char.ezra_lott.idle",
+      "size": [
+        1024,
+        1536
+      ],
+      "drawn_height": 734,
+      "for": "The Bailiff Comes Up (fight 59, Act 3)",
+      "prompt": "Pose: knocked down: sitting on the bottom stair of a flight that is not drawn, his overshoes together, tangled in his own string of blank tags, one of them hung on his own button, his bowler in his lap, blowing his nose, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it, three-quarter view.\nA character from Harrow, a gray port city on a lake, autumn 1931: Ezra Lott, a very polite bailiff, a man.\nA neat, small-boned, sad-eyed man in his fifties with a drooping lilac-grey moustache, a dimpled chin and a black-violet bowler which he holds an inch above his head. A close-buttoned overcoat of strong mauve with a velvet collar, and round his neck a long string hung with dozens of blank bone-white tags, like a garland. Pinstriped grey trousers, rubber overshoes. A folded blank writ with a bile-green seal in his breast pocket, a stub of pencil on a string. Tags down to his knees: a tree that has come for your furniture."
+    }
+  ]
+}

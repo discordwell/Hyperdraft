@@ -1,0 +1,75 @@
+import { p } from '../palette.ts'
+import { at, body, cord, flat, glint, ridge, ring, rope, spot, trim, type Treasures } from './kit.ts'
+
+const shipsBell = cord('M-7 -28Q-9 -42 0 -42Q9 -42 7 -28',p.iris,5) + rope('M0 26V43',p.cream,6) +
+  flat(ring(0,29,8),p.cloak) +
+  body('M-13 -26Q0 -33 13 -26Q23 -20 24 0Q26 16 40 23Q42 28 38 30Q0 38 -38 30Q-42 28 -40 23Q-26 16 -24 0Q-23 -20 -13 -26Z') +
+  ridge('M-24 3Q0 10 24 3M-31 17Q0 25 31 17',p.moss) + ridge('M-13 -16Q-17 -8 -16 -2',p.foam,5)
+
+// Eaten through, and a bite out of its rim, but it still rings.
+const rustyBell = cord('M4 24L8 35',p.dusk,4) + flat(ring(8,37,8),p.pink) + trim('M-7 -47H7Q10 -36 5 -25H-5Q-10 -36 -7 -47Z') +
+  body('M-12 -23Q0 -31 12 -23Q20 -15 22 0Q24 13 39 21Q43 27 38 31L25 34L20 23L11 25L6 37Q-20 38 -38 31Q-43 27 -39 21Q-24 13 -22 0Q-20 -15 -12 -23Z') +
+  ridge('M-32 24Q-14 30 1 29M31 26L35 25',p.pink,4) + ridge('M-22 3Q0 11 22 3',p.plum) + spot(8,-7,6,p.ink,5) + spot(-10,16,5,p.ink,4) + spot(-3,-14,3,p.ink) + ridge('M-13 -13Q-16 -7 -16 -2',p.foam,4)
+
+function weights() {
+  const block = trim('M-9 -16H9L14 16Q0 20 -14 16Z') + ridge('M-6 -8L-8 9',p.foam,4) + ridge('M4 -8L5 9',p.dusk)
+  return cord('M-41 -30C-34 20 34 20 41 -30',p.rose,11) + flat('M-48 -40H-32V-27H-48Z',p.iris) + flat('M-43 -36H-37V-31H-43Z',p.plum,1) +
+    at(-30,3,block,32) + at(30,3,block,-32) + at(0,17,block,0,1.12)
+}
+
+// A magnet that lay in a wreck, and the iron it has gathered.
+function magnet() {
+  let a = ''
+  for (const x of [-24,24]) for (let i=0; i<9; i++) {
+    const t = (i-4)*.43-Math.PI/2, r = i%2 ? 24 : 19
+    a += `M${x} -14L${Math.round(x+r*Math.cos(t))} ${Math.round(-16+r*Math.sin(t))}`
+  }
+  return cord(a,p.lilac,3) + body('M-35 -14H-13V8Q-12 20 0 20Q12 20 13 8V-14H35V8Q34 41 0 41Q-34 41 -35 8Z') +
+    flat('M-35 -16H-13V-2H-35ZM13 -16H35V-2H13Z',p.foam) + ridge('M-28 8Q-26 30 -8 34',p.pink,4) + ridge(a,p.lilac)
+}
+
+const pulley = cord('M0 -28Q-11 -31 -9 -39Q0 -47 9 -39',p.lilac,5) + rope('M-28 42V-2A28 28 0 0 1 20 -20L43 14',p.cream,7) +
+  body(ring(0,0,25)) +
+  [45,135,225,315].map(a => at(0,0,spot(14,0,5,p.ink),a)).join('') + trim('M-7 -31H7L6 3Q0 10 -6 3Z') + flat(ring(0,0,4),p.foam,2)
+
+const kettle = cord('M-23 -12C-24 -46 24 -46 23 -12',p.plum,6) + ridge('M-14 -32Q0 -41 14 -32',p.dusk) +
+  body('M22 8Q36 4 34 -14L46 -17Q48 14 25 26Z') + body('M-24 -9Q-42 12 -31 32Q0 41 31 32Q42 12 24 -9Z') +
+  body('M-21 -9Q0 -26 21 -9Q0 -2 -21 -9Z') + flat(ring(0,-21,5),p.iris) + ridge('M-25 24Q0 33 25 24',p.heat,5) +
+  ridge('M-24 4Q-29 11 -27 17',p.foam,5) + ridge('M38 -25Q34 -31 40 -36T40 -45',p.cream,4)
+
+const spyglass = body('M-45 -8H-20V8H-45Z') + body('M-23 -11H6V11H-23Z') + trim('M3 -15H38V15H3Z') +
+  body('M34 -18H42V18H34Z') + body('M-1 -17H7V17H-1Z') + body('M-27 -13H-20V13H-27Z') + flat(ring(43,0,6,17),p.glass) +
+  ridge('M42 -9Q40 -3 41 3',p.foam) + ridge('M12 -8H28',p.pink) + ridge('M-16 -5H-6M-40 -3H-32',p.foam)
+
+// Three fish still lie in it, and the lid is rolled up on its key.
+function tin() {
+  const fish = flat('M-24 0Q-12 -9 8 -5L17 -8V8L8 5Q-12 9 -24 0Z',p.drift,2) + spot(-16,-1,2,p.plum) + ridge('M-7 -2H5',p.foam)
+  return body('M-44 -14Q-44 -26 -32 -26H26V30H-32Q-44 30 -44 18Z') + flat('M-37 -12Q-37 -19 -30 -19H24V23H-30Q-37 23 -37 16Z',p.plum,2) +
+    at(-8,-11,fish) + at(-10,2,fish) + at(-8,15,fish) + body('M22 -27Q29 -32 37 -27V34Q29 39 22 34Z') + ridge('M27 -20V26',p.foam,4) +
+    cord('M29 -30V-34',p.iris,4) + cord(ring(29,-37,8,5),p.iris,3)
+}
+
+const musicBox = flat('M-33 9L-38 -17Q0 -27 38 -17L33 9Z',p.rose) + ridge('M-31 -12Q0 -20 31 -12',p.pink) + cord('M35 26H43V13',p.iris,4) + flat(ring(43,10,4),p.iris) +
+  body('M-37 8H37L33 41H-33Z') + flat('M-27 15H27V28H-27Z',p.plum,2) + ridge('M-20 18V25M-10 18V25M10 18V25M20 18V25M-15 18V20M0 18V21M15 23V25',p.heat,4) + ridge('M-25 35H25',p.dusk) +
+  cord('M-9 -6V-36L13 -42V-12',p.heat,4) + cord('M-9 -30L13 -36',p.heat,4) + flat(ring(-14,-5,8,6),p.heat) + flat(ring(8,-11,8,6),p.heat)
+
+const ashTray = body('M-45 14Q-43 32 -26 39Q0 46 26 39Q43 32 45 14Z') + body(ring(0,13,45,23)) + flat(ring(0,14,33,14),p.plum,2) +
+  spot(-6,18,19,p.lilac,7) + spot(-14,16,4,p.dusk,2) + spot(1,21,4,p.dusk,2) + flat('M-34 -8L-26 -10L-19 0L-28 5ZM-8 32H8L10 42H-10Z',p.deep,2) +
+  cord('M4 14L36 -5',p.foam,10) + ridge('M27 0L36 -5',p.iris,10) + ridge('M4 14L7 12',p.heat,10) + ridge('M0 5C-16 -8 14 -16 -2 -30Q-7 -37 0 -43',p.paper,5)
+
+const float = cord('M0 -20V-43M0 20V32',p.iris,5) + ridge('M0 33C1 48 -22 47 -20 34',p.cream) +
+  body(ring(0,0,26)) + trim('M-26 0A26 26 0 0 1 26 0Q0 11 -26 0Z') + ridge('M-25 1Q0 12 25 1',p.ink,4) + glint(-10,-13,6)
+
+export const metal: Treasures = {
+  ships_bell: { tint: p.iris, shade: p.grouper, angle: -6, art: shipsBell },
+  rusty_bell: { tint: p.rose, shade: p.cloak, trim: p.cream, angle: 24, art: at(0,1,rustyBell,0,.96) },
+  divers_weight: { tint: p.lilac, trim: p.lilac, art: at(0,4,weights(),0,.88) },
+  iron_filings: { tint: p.rose, shade: p.cloak, angle: 18, art: at(0,3,magnet(),0,.88) },
+  brass_pulley: { tint: p.iris, shade: p.grouper, trim: p.lilac, art: pulley },
+  kettle: { tint: p.pink, shade: p.rose, art: kettle },
+  spyglass: { tint: p.iris, shade: p.grouper, trim: p.cloak, angle: -38, art: spyglass },
+  lunch_tin: { tint: p.lilac, angle: -10, art: at(0,2,tin(),0,.95) },
+  music_box: { tint: p.grouper, art: musicBox },
+  ash_tray: { tint: p.glass, art: ashTray },
+  fishing_float: { tint: p.paper, shade: p.lilac, trim: p.lure, angle: 16, art: float },
+}

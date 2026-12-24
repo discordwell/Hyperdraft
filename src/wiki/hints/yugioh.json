@@ -1,0 +1,183 @@
+{
+ "play": [
+  "On your turn you draw a card. Then you may summon one monster from your hand in attack, or set it face-down in defence. Up to level 4 it is free, level 5 and 6 cost one of your own monsters, higher levels two.",
+  "You also play spells, which work at once, and lay traps face-down, which work from the next turn on. Then each monster that stands in attack may attack once, and you end your turn. Nobody attacks on the first turn.",
+  "Two monsters in attack compare ATK: the weaker one is destroyed and its owner loses the difference as life. A monster in defence uses its DEF, and its owner usually loses no life. If your ATK is below that DEF, you lose the difference. If you have no monster, the whole ATK comes off your 8000 life, and at 0 you have lost.",
+  "The hard part is the face-down cards: when you attack or summon, the other side may answer with one. One that stays down is marked with what it let pass. Once on your turn you may guess what it waits for: an attack, a summon or neither. If you are right it is destroyed, otherwise you lose 1500 life.",
+  "When one side runs out of cards that stop attacks, the match soon ends, mostly after five to ten turns each."
+ ],
+ "ways": [
+  {
+   "name": "Clear the way, then attack with everything",
+   "lines": [
+    "This suits Warriors best. Attack early with cheap monsters and keep [Heavy Storm] in your hand. When your attackers could finish them, play it against their face-down cards. Remove the last face-up defender with [Smashing Ground], and attack."
+   ],
+   "cards": [
+    "Heavy Storm",
+    "Smashing Ground"
+   ]
+  },
+  {
+   "name": "One monarch after another",
+   "lines": [
+    "With Monarchs, give up a small monster for a monarch with 2400 ATK. Each costs them a card as it arrives: [Mobius the Frost Monarch] destroys up to two spells and traps. [Treeborn Frog] returns from your graveyard each turn while you control no spell or trap, and can pay for the next."
+   ],
+   "cards": [
+    "Mobius the Frost Monarch",
+    "Treeborn Frog"
+   ]
+  },
+  {
+   "name": "Turn a sheep into Thousand-Eyes",
+   "lines": [
+    "With Goat Control, play a face-down [Scapegoat] at the end of their turn. On yours, give up a sheep to [Metamorphosis], and [Thousand-Eyes Restrict] comes. It swallows their best monster and takes over its ATK, and no other monster on either side can attack."
+   ],
+   "cards": [
+    "Scapegoat",
+    "Metamorphosis",
+    "Thousand-Eyes Restrict"
+   ]
+  },
+  {
+   "name": "Stop their attacks and burn them",
+   "lines": [
+    "With Burn, first hold their monsters back with [Gravity Bind] or [Swords of Revealing Light]. Then turn [Stealth Bird] face-up each turn for 1000 damage and let it turn itself face-down again. When the damage your cards can still do adds up to their life, use them all."
+   ],
+   "cards": [
+    "Gravity Bind",
+    "Swords of Revealing Light",
+    "Stealth Bird"
+   ]
+  },
+  {
+   "name": "Bring Blue-Eyes back from the graveyard",
+   "lines": [
+    "With Dragons, discard [The White Stone of Legend] to [Cards of Consonance]: you draw two cards and take [Blue-Eyes White Dragon] from your deck. Discard that to [Trade-In] for two more, then bring it back with [Monster Reborn], without giving up two monsters."
+   ],
+   "cards": [
+    "The White Stone of Legend",
+    "Cards of Consonance",
+    "Blue-Eyes White Dragon",
+    "Trade-In",
+    "Monster Reborn"
+   ]
+  }
+ ],
+ "mistakes": [
+  "Putting every monster into attack against face-down cards. Every deck has a [Mirror Force]: when you attack, it destroys all your monsters in attack. With three on the field, keep the next in your hand.",
+  "Summoning a weak monster and ending the turn. It must stay in attack, and you lose life when they attack it. Set it instead.",
+  "Laying every spell and trap face-down at once. Two are usually enough. Every deck but Burn has a [Heavy Storm], which destroys them all.",
+  "Attacking, then summoning another monster to attack too. A summon after the first attack ends all your attacks for the turn. Summon first.",
+  "Attacking a face-down monster with a weak one. It may be [Gravekeeper's Spy] with 2000 DEF, and you lose the difference. Send a strong one.",
+  "Holding a trap back for the perfect moment. Whatever it lets pass helps them guess it. Use it at the first good chance, unless you can name what you wait for.",
+  "Guessing without looking at the marks. If a card has only let a summon pass, try \"an attack\". If it let a strong attack and a summon pass, try \"neither\".",
+  "Spending a card only to save a little life early on. Above 4500 life, take the hit and keep the card, unless it also destroys a monster. Below 3000, protect your life first.",
+  "Playing [Scapegoat] to stop an attack on you. That attack still hits. The sheep only block the next ones, so play it a turn earlier, as their turn ends.",
+  "Bringing out a monster with more ATK than you have life. Every deck has a [Ring of Destruction]. It destroys any face-up monster and takes its ATK from both players. Use a smaller monster, unless the big one can win this turn."
+ ],
+ "helps": {
+  "warrior": "They attack early, so set a monster with high DEF. Attack [Marauding Captain] first, because their other Warriors cannot be attacked while it stands. A long match favours Burn and Goat Control.",
+  "goat": "[Thousand-Eyes Restrict] swallows your best monster, and the others cannot attack. Destroy it with [Ring of Destruction], or turn it face-down with [Book of Moon] and then attack it. Win early, unless you play Burn.",
+  "monarch": "Each monarch takes a card from you, even if a trap removes it as it arrives. [Mobius the Frost Monarch] destroys two spells or traps, so lay few. With [Brain Control] they take your best monster and give it up for one.",
+  "burn": "Attack from the start: time works for them. Save [Heavy Storm] and [Mystical Space Typhoon] for cards that stop your attacks, such as [Gravity Bind]. [Des Koala] takes 400 life for each card in your hand.",
+  "dragon": "A destroyed [Blue-Eyes White Dragon] often comes back. Banish it with [Bottomless Trap Hole] or [Caius the Shadow Monarch], or take it with [Snatch Steal]. After its attack [Spear Dragon] stands in defence with 0 DEF, so almost anything beats it."
+ },
+ "asks": [
+  {
+   "ask": "How do I beat a strong monster?",
+   "answer": "Destroy it with a card, such as [Smashing Ground], or with a trap when it attacks. Until you have one, lay monsters in defence, so that it costs you no life.",
+   "also": [
+    "how do i beat a 3000 dragon",
+    "how do i beat blue eyes",
+    "their monster is too strong",
+    "kill a big monster"
+   ]
+  },
+  {
+   "ask": "Should I attack when they have a face-down card?",
+   "answer": "Yes, but send first the monster you can best lose. If it lets the attack pass, it most likely does not wait for attacks. Keep one monster in your hand.",
+   "also": [
+    "should i attack when they have a face down card",
+    "should i attack into a face down card",
+    "is it a trap"
+   ]
+  },
+  {
+   "ask": "When should I use my trap?",
+   "answer": "At the first good chance. What it lets pass is written on it, and helps them to guess it.",
+   "also": [
+    "when do i use my trap now or wait",
+    "should i wait with my trap",
+    "use the trap now"
+   ]
+  },
+  {
+   "ask": "Attack or defence?",
+   "answer": "In attack when yours is the stronger one. In defence when a stronger monster could hit it, because then you lose no life.",
+   "also": [
+    "attack or defence which is better",
+    "should i put it in defence",
+    "face up or face down",
+    "summon or set"
+   ]
+  },
+  {
+   "ask": "How do I make my monster stronger?",
+   "answer": "With cards that stay on the table, such as [The A. Forces] for warriors, or with an Equip card on one monster.",
+   "also": [
+    "make my monster stronger",
+    "more attack",
+    "raise the attack"
+   ]
+  },
+  {
+   "ask": "Which card should I throw away?",
+   "answer": "What you cannot use soon, such as a second strong monster while you have nothing to give up for it.",
+   "also": [
+    "which card to throw away at end of turn",
+    "what do i discard"
+   ]
+  },
+  {
+   "ask": "Which deck is good to begin with?",
+   "answer": "Warriors, the deck of the tutorial: summon a cheap monster each turn and attack.",
+   "also": [
+    "what deck is good for beginners",
+    "which deck is easiest",
+    "easiest deck",
+    "best deck for a beginner",
+    "which deck should i start with"
+   ]
+  },
+  {
+   "ask": "Should I attack a face-down monster?",
+   "answer": "With a strong one, yes. It is turned up first, and if its DEF is higher than your ATK you lose the difference. Its Flip effect happens too. With only weak monsters, leave it or destroy it with a card.",
+   "also": [
+    "should i hit the face down one or leave it",
+    "attack the hidden monster",
+    "is it safe to attack a face down monster"
+   ]
+  },
+  {
+   "ask": "Should I play all my cards at once?",
+   "answer": "No. Play what helps now, such as a spell that opens the way for an attack. Lay at most two cards face-down, because a Heavy Storm destroys them all, and keep one monster in your hand.",
+   "also": [
+    "better to play all my spells at once or save some",
+    "save my cards",
+    "should i keep cards in my hand",
+    "use everything now",
+    "should i lay all my traps"
+   ]
+  },
+  {
+   "ask": "Guess at a face-down card, or attack into it?",
+   "answer": "Guess when you are clearly more than half sure: it let a strong attack pass, so say \"neither\" or \"a summon\". A wrong guess costs 1500 life, so do not guess when you have little left. Otherwise attack first with a monster you can spare.",
+   "also": [
+    "guess the facedown card or just attack into it",
+    "should i guess or attack",
+    "is guessing worth it",
+    "when should i guess"
+   ]
+  }
+ ]
+}

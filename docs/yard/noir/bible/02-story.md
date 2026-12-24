@@ -42,11 +42,11 @@ Steps use the mechanics bible's notation. Each lead gives kind, days open, cold 
 
 ## 5. The acts, as built
 
-Each act is twelve days. Its spine (day 1, the midpoint, the calendar's days 5 and 9 and the boss) is seen on every run and carries the plot alone; every other case shows one link of the chain, so any handful of cases reads as one story. The plan is `../story-v3/STORY.md` section 5; the content is `yard/packages/content-noir/src/act1/`, `act2/` and `act3/`, and the lines between acts are `content.acts` (`src/acts.ts`). Steps and numbers here are the content's at this writing; the content wins where they differ.
+Each act is twelve days. Its spine (Act 1's day 1, the midpoint, the calendar's days 5 and 9 and the boss) is seen on every run and carries the plot alone; every other case shows one link of the chain, so any handful of cases reads as one story. The plan is `../story-v3/STORY.md` section 5; the content is `yard/packages/content-noir/src/act1/`, `act2/` and `act3/`, and the lines between acts are `content.acts` (`src/acts.ts`). Steps and numbers here are the content's at this writing; the content wins where they differ.
 
 | | Act 1, On Account | Act 2, Black Water | Act 3, The Long Night |
 |---|---|---|---|
-| Day 1 | A cold open, one of three | Section Four | The Civic Improvement Ball |
+| Day 1 | A cold open, one of three | The board, Section Four on a lead | The board, The Civic Improvement Ball on a lead |
 | Day 4, the midpoint | The Jungle Under the Viaduct | Down Number Nine | The Reading Room |
 | Day 5's calendar flag | *word_out* | *special_police* | *league_knows* |
 | Day 9's calendar flag | *ragman_paying* | *strike_broken* | *tenants_out* |

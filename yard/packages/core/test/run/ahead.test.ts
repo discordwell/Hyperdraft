@@ -41,7 +41,7 @@ describe("the lead board's view of the act ahead", () => {
     for (const s of all) {
       const a = board(s).ahead!;
       expect(a).toMatchObject({ day: s.run.day, lastDay: game.content.economy.daysPerAct });
-      expect(a.days.at(-1)).toEqual({ day: game.content.economy.daysPerAct, kind: "boss", name: "Scaffold Last" });
+      expect(a.days.at(-1)).toEqual({ day: game.content.economy.daysPerAct, kind: "boss", name: "Scaffold Last", case: "scaffold_last" });
       expect(a.days.every((d) => d.day >= s.run.day)).toBe(true);
     }
   });
@@ -49,7 +49,7 @@ describe("the lead board's view of the act ahead", () => {
   it("names the day the open midpoint must be followed by, and on Hard the first harder fight's", () => {
     const withMid = [...boards("regular"), ...boards("hard")].filter((s) => s.run.leads.some((l) => l.lead === act.midpoint));
     expect(withMid.length).toBeGreaterThan(0);
-    for (const s of withMid) expect(board(s).ahead!.days).toContainEqual({ day: game.content.economy.daysPerAct - 1, kind: "midpoint", name: "Scaffold midpoint" });
+    for (const s of withMid) expect(board(s).ahead!.days).toContainEqual({ day: game.content.economy.daysPerAct - 1, kind: "midpoint", name: "Scaffold midpoint", case: "scaffold_mid" });
     const hardElite = boards("hard").filter((s) => s.run.leads.some((l) => l.lead === act.elites[0]));
     for (const s of hardElite) expect(board(s).ahead!.days.some((d) => d.kind === "harder" && d.name === "Scaffold elite")).toBe(true);
   });

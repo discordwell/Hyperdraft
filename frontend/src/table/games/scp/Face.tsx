@@ -2,10 +2,12 @@
 import type { ReactNode } from 'react';
 import { Painting } from '../../kit';
 import type { FaceProps } from '../../module';
-import { Sign } from './marks';
+import { Mark, Sign } from './marks';
 import { known, type Card } from './types';
+import { Uses } from './Uses';
 
 const cut = import.meta.glob<string>('./people/*.webp', { eager: true, query: '?url', import: 'default' });
+export const PEOPLE_FILES = Object.values(cut);
 /** The paintings that have been cut out with scissors, by the end of their file's name. */
 const PEOPLE: Record<string, string> = {
   'chief-sato-lastdoor': 'sato', 'captain-crowbar-venn': 'venn', 'marshal-rane-cross': 'cross', 'd-0001-volunteer-king': 'king',
@@ -18,16 +20,32 @@ export function personOf(art: string): string | null {
   return key ? cut[`./people/${key}.webp`] ?? null : null;
 }
 
+/** Who looks to the left in their cut-out, and turns round to run off to the right. */
+export const looksLeft = (art: string): boolean => ['ilya', 'kane', 'graves', 'venn'].includes(whoIs(art) ?? '');
+
+/** Where the head is across each cut-out, in hundredths of its width; it is at the top of all of them. */
+const HEADS: Record<string, number> = { cross: 38, defector: 84, graves: 48, helix: 55, ilya: 16, kane: 34, king: 32, lucid: 64, noname: 47, redline: 38, sato: 49, venn: 55 };
+
+/** Who does something, or with what: a head, or the tool's painting, as large as a letter. */
+export function By({ card }: { card: Card }) {
+  const cut = personOf(card.art);
+  return cut ? <span className="scp-by"><img src={cut} alt={card.name} style={{ translate: `-${HEADS[whoIs(card.art)!]}% 0` }} /></span>
+    : <Painting className="scp-by" art={card.art} width={60} focus={focusOf(card)} alt={card.name} />;
+}
+
 /** Where to look in a painting that is cropped wide. */
 export const focusOf = (card: Card): string => (card.kind === 'boss' || card.kind === 'crew' ? '50% 22%' : card.name === 'The Concrete Saint' ? '50% 30%' : '50% 45%');
 
-/** The signs and numbers of a card, by its kind. */
+/** What a card has, in signs and numbers, by its kind. What it does is told by `Uses`. */
 export function Numbers({ card }: { card: Card }): ReactNode {
-  if (card.kind === 'monster') return <><span className="scp-n-heat"><Sign is="heat" />{card.need}</span><span><Sign is="lock" />{card.worth}</span></>;
-  if (card.door) return <><span><Sign is={card.door} />{card.strength}</span>{!!card.bite && <span className="scp-n-heat"><Sign is={card.door === 'shot' ? 'burn' : 'heat'} />{card.bite}</span>}</>;
-  if (card.kind === 'crew') return <span>{(card.breaks ?? []).map((b) => <Sign key={b} is={b} />)}{card.power}</span>;
+  if (card.kind === 'monster') return <><Mark is="heat" n={card.need} /><Mark is="lock" n={card.worth} /></>;
+  if (card.door) return <><span className="scp-mark"><Sign is={card.door} />{card.strength}{!card.shut && <Closes at={card.cost} />}</span>{!!card.bite && <Mark is={card.door === 'shot' ? 'burn' : 'heat'} n={card.bite} />}</>;
+  if (card.breaks?.length) return <span className="scp-mark">{card.breaks.map((b) => <Sign key={b} is={b} />)}{card.power}</span>;
   return null;
 }
+
+/** What closing a door takes, beside its strength: on its card and where it stands. */
+export const Closes = ({ at }: { at: ReactNode }) => <span className="scp-door-price"><Sign is="coin" />{at}</span>;
 
 export const KIND_WORD: Record<Card['kind'], string> = {
   monster: 'Monster', door: 'Door', post: 'Post', order: 'Order', trap: 'Trap', crew: 'Crew', gear: 'Gear', job: 'Job', boss: 'Leader',
@@ -40,18 +58,17 @@ export function Back({ side }: { side?: string }) {
   </svg></div></div>;
 }
 
-export function Face({ card, size }: FaceProps<Card>) {
+/** `short`: there is not the money for it now, and its price says so. */
+export function Face({ card, size, short }: FaceProps<Card> & { short?: boolean }) {
   const side = card?.side;
   if (!known(card)) return <Back side={side} />;
-  const large = size === 'large', numbers = <Numbers card={card} />;
   return (
-    <div className="scp-card" data-size={size} data-kind={card.kind} data-side={card.side}><div className="scp-card-in">
-      <Painting className="scp-card-art" art={card.art} width={large ? 320 : 160} focus={focusOf(card)} alt="" />
-      {card.kind !== 'monster' && card.kind !== 'trap' && card.kind !== 'boss' && !card.shut && <span className="scp-card-cost" aria-label={`Costs ${card.cost}`}>{card.cost}</span>}
+    <div className="scp-card" data-size={size} data-kind={card.kind} data-side={card.side} data-short={short ? '' : undefined}><div className="scp-card-in">
+      <Painting className="scp-card-art" art={card.art} width={size === 'large' ? 320 : 160} focus={focusOf(card)} alt="" />
+      {card.kind !== 'monster' && card.kind !== 'trap' && card.kind !== 'boss' && card.kind !== 'door' && <span className="scp-card-cost" aria-label={`Costs ${card.cost}`}>{card.cost}</span>}
       <div className="scp-card-foot">
         <b>{card.name}</b>
-        <span className="scp-card-n">{numbers}</span>
-        {size === 'hand' && <span className="scp-card-text">{card.text}</span>}
+        <span className="scp-card-n"><Numbers card={card} /><Uses of={card} /></span>
       </div>
     </div></div>
   );

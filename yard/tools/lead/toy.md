@@ -1,0 +1,69 @@
+# What a toy is
+
+One idea for the fight, small enough to build in a day and whole enough to judge by playing. Three or four are built at once, each by its own
+designer, each around a different heart. The owner drags them and picks one. A toy has no world: plain working names, grey shapes, no story.
+
+A brief for a designer is this page, the owner's words about the fight, and one sentence that says which heart is theirs.
+
+## Four questions, answered first thing in `RULES.md`
+
+1. What can I always do, whatever I drew?
+2. What does the special thing of this fight cost against everything else a turn can do?
+3. Why build a deck around it: how does it become a way to win, and not only a way to be hit less?
+4. How do I read a foe's plan and act on it, without guessing and without solving the fight on turn one?
+
+And three for the lead, before one is chosen: what is always or never done? What do all wins share? Where is it safe to wait?
+
+## Files
+
+- `rules.mjs`: all the rules, plain JavaScript, no page, no imports from outside the folder. The state is plain JSON.
+- `index.html`: the toy as one file, everything inside, no network, at most 3 MB. `build.mjs` writes it.
+- `RULES.md`: two pages at most: the four answers, the turn step by step, every number, the foes, what you cut and why.
+- `test.mjs`: the forecast is what happens, on hundreds of random turns; `step` never changes its input; the same seed gives the same
+  fight; no fight locks up; an opening hand can bring turn one's damage to about zero.
+
+`rules.mjs` gives:
+
+```js
+start({ seed, fight, deck, health })  // -> state
+legal(state)                          // -> [{ key, kind, text }], exactly one of kind 'end' while the fight is on
+step(state, key)                      // -> { state, events }. Pure. 'end' plays the whole enemy turn and deals the next hand
+forecast(state)                       // what 'end' would do now: it is step(), played on a copy
+over(state)                           // null | 'won' | 'lost'
+```
+
+`step` and `legal` run at 10,000 a second, so that a player that looks ahead can play it.
+
+## The page
+
+- **It is touched, not read.** Pieces drag. Hover or press anything and it shows what it can do. A stranger with the words covered finds out.
+- **The result is on the board while you plan:** what hits what, for how much, who dies, on both sides, and one number for your health if
+  you end the turn now. The preview is the same function as the fight.
+- UNDO stands beside END TURN, as a word, and goes back to the last thing that showed something hidden.
+- The end of the turn plays as motion that can be followed, two or three seconds, a press to hurry it.
+- A key for each card and for END TURN. It fits 1728 by 934 and a phone on its side, 844 by 390, with no scrolling.
+- A corner menu picks the fight, the deck and a new seed.
+- **A borrowed rule is taught first:** about five positions with one move each; a wrong move plays out, so that it is seen, and runs back. One
+  press skips it all.
+- Clear shapes with a front and a side, several hues, weight in how things move. Few words.
+
+## The fight
+
+- 4 to 8 turns with the plain deck, 3 to 5 with a strong one. The next turn asks another question than this one.
+- Three builds at least, each with a way to grow, and cards that bridge two. No two cards with one job.
+- Strong first, then a little down: a good turn feels like getting away with something.
+- The game never makes the player's choice. No damage on turn one that a fair hand cannot avoid.
+- Against stalling, one plain clause at most, and it never punishes attacking.
+- One word for one thing, sayable aloud, never also spelled out.
+
+## Proving it, in a minute
+
+Write the lazy plans your toy invites, a line each, and let each play it: hide, park, run away, take the safest square, defend every turn. The toy is
+good when each of them loses most Hard fights that a player looking three turns ahead wins.
+
+For a fight on a grid they are written: `yard/design/broadside/grid/players/` (its README says what `rules.mjs` must give; `table.mjs` prints one table),
+and `yard/design/broadside/grid/lesson/` makes the refresher's positions. Use them where they are: a toy on a grid gives
+what that README asks for, `start` and `see` in its form, in place of the list above. For another kind of fight, copy the shape of
+`minds.mjs`: a plan is the keys before 'end', every player weighs the same plans, and only what it looks at afterwards differs.
+
+Then the link goes to the owner. A judge reads it after that.

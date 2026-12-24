@@ -2,7 +2,7 @@
 
 `build()` reads the core (`src/engine/clankers_core.py`) and the cards the decks are made of. Every number comes through a
 `{NAME}` slot out of `constants()`. The words are also what the board says when one points at them:
-`python -m src.wiki.clankers` writes them to the page's `said.json`.
+`python -m src.wiki.clankers` prints them for the page's `said.json`.
 """
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import json
 import sys
 
 from src.engine import clankers_core as C
-from src.table.games.clankers import picture
+from src.table.games.clankers import AHEAD, picture
 
 from . import render, schema
 
@@ -24,6 +24,7 @@ def constants() -> dict[str, object]:
     return {
         "WORKSHOP": C.WORKSHOP, "HAND": _WORDS[C.HAND], "DECK": len(deck.cards), "COPIES": _WORDS[max(d.cards.count(n) for d in C.decks().values() for n in d.cards)],
         "FIRST": C.compute_on(1), "FIRST_SECOND": C.compute_on(2), "CAP": C.COMPUTE_CAP, "YARD": C.YARD_PRICE, "ALONE": C.DRONE_ALONE,
+        **{f"N{n}": n for n in (0, 1, 2, 3, 5, 8, 20)},  # on the signs of the chapter about them
         "OVERTIME": C.OVERTIME, "LOSS": C.overtime(C.OVERTIME), "LOSS_NEXT": C.overtime(C.OVERTIME + 2), "LOSS_THEN": C.overtime(C.OVERTIME + 4),
     }
 
@@ -35,11 +36,23 @@ MANUAL = (
         "Parts lie over each other in the order you welded them. The last one is outermost.",
         "A chassis has a few mounts, and each part takes one. A few big guns take two.",
     ), (
-        ("When can a new robot attack?", "On your next turn. It can already stand in the way in the turn between."),
+        ("When can a new robot attack?", "On your next turn. It can already stand in the way in the turn between.",
+         "why cant my new robot attack", "can i attack at once"),
         ("Does a gun welded on this turn shoot this turn?", "Yes, if the robot under it is ready."),
         ("Can I weld on a robot that is exhausted, or was built this turn?", "Yes. It stays exhausted."),
         ("Can I take a part off again?", "Only with a card that says so."),
         ("How many robots can I have?", "As many as you can pay for."),
+        ("How do I build a robot?", "Drag a chassis from your hand onto the floor. It costs what the dial on the card says. Parts are then welded onto it.",
+         "how do i build a robot", "what is a chassis", "whats a chassis", "which card is a robot", "how do i play a robot"),
+        ("How do I weld a part on?", "Drag it from your hand onto one of your robots, or out of the yard. It works at once and lies over everything that was there before.",
+         "how do i put a gun on it", "what does weld mean", "how do i use a part", "put a weapon on my robot",
+         "how do i stick parts on a robot", "put parts on a robot", "attach a part"),
+        ("Why can’t I weld it on?", "The robot has no free mount, and a big gun needs two. Or it costs more compute than you have left. Nothing can be welded on a drone.",
+         "why cant i weld it", "cant put the gun on my robot", "why cant i weld on the little drone", "no room for a part"),
+        ("How many parts can a robot carry?", "As many as it has mounts, the small hexagons between its numbers. A Lugnut Cradle brings more.",
+         "how many parts can i weld on", "more slots for parts", "what are the hexagons on a robot", "small dots between the red and blue number"),
+        ("What do the red and the blue number mean?", "Red is power: how hard it hits. Blue is body: how much it takes before it breaks. All its parts are in them.",
+         "what is the red number", "what is the blue number", "the two numbers on a robot"),
     ), "test_a_robot_rests_the_turn_it_is_built_and_a_part_works_at_once"),
     ("hits", "A hit", (
         "A hit goes from the outside in. The outermost part takes it first, then the next one, and the chassis last.",
@@ -50,7 +63,20 @@ MANUAL = (
         ("Is damage mended by itself?", "No. Only cards mend."),
         ("Do both hit at once?", "Yes. A robot that breaks has still hit back with all its power."),
         ("What happens to the parts of a robot that breaks from inside?", "They fall into the yard too."),
-        ("What goes on when a card, not an attack, hits a robot?", "Nothing. Only what is left of an attack does."),
+        ("What goes on when a card, not an attack, hits a robot?", "Nothing, unless the card says so. Big Swing does."),
+        ("Why did my part fall off?", "A hit takes the outermost part first. When that has no body left it comes off, and lies in the yard.",
+         "why did my gun fall off", "my gun fell off", "my part is gone", "lost a part",
+         "the armor i put on fell off after one fight", "my armour came off"),
+        ("Why did my robot break?", "Its chassis had no body left. A hit first goes through its parts, and what is left of it goes on to the chassis.",
+         "why did my robot break", "why did my robot die", "my robot is gone"),
+        ("I blocked and still lost workshop. Why?", "What your blocker could not stop goes on into your workshop. It stops as much as it has body.",
+         "i blocked but still lost life", "damage went through my robot", "why did my workshop lose so much"),
+        ("How do I repair a robot?", "With cards that repair, such as Coolant Cradle or Repair Subroutine. By itself nothing heals. A part out of the yard is as good as new.",
+         "does damage heal", "why didnt my robot heal", "how to fix a damaged robot", "heal a robot", "repair"),
+        ("Why did a small robot come out of theirs?", "That is the rule of Mirth: a small one climbs out of each of its robots that breaks, unless it was a small one itself.",
+         "i broke their robot and a small one came out", "a new robot came out of the broken one"),
+        ("What does a cracked blue sign mean?", "That part will come off, or that robot break, if you do what you are about to do, or if the fight goes on as it stands.",
+         "the blue thing on my robot is cracked", "the broken nut", "the blue sign is broken in two", "blue number split in two"),
     ), "test_a_hit_goes_from_the_outside_in_and_the_rest_goes_on_into_the_workshop"),
     ("yard", "The yard", (
         "What comes off a robot falls into the yard between the two workshops, as good as new.",
@@ -60,6 +86,12 @@ MANUAL = (
         ("Who gets to it first?", "What falls in your attack lies there for the rest of your turn. What falls in theirs, for theirs."),
         ("Does a chassis fall into the yard?", "No. It is gone."),
         ("What becomes of a drone that breaks?", "It is a part again, and lies in the yard."),
+        ("Where did my part go?", "Into the yard, the strip in the middle. On your turn you can weld it on again for {YARD} compute, and so can they on theirs.",
+         "where did my part go", "how do i get my parts back", "can i use the parts lying on the floor", "get my gun back"),
+        ("Why do they have my part?", "It came off and lay in the yard. Either side may weld on what lies there, whoever it belonged to.",
+         "they welded my part on their robot", "they took my gun", "they stole my part"),
+        ("Why did my part come back to my hand?", "Its robot gives back what comes off it: Carbon-Steel Drudge does that with each part. You can weld it on again.",
+         "my gun broke off and is in my hand again", "part back in my hand"),
     ), "test_what_comes_off_lies_in_the_yard_whole_and_either_side_may_weld_it"),
     ("attack", "Attacking and blocking", (
         "Once a turn you send as many ready robots as you like. Each of them is exhausted by it.",
@@ -71,6 +103,27 @@ MANUAL = (
         ("Can I go on building after the attack?", "Yes, as long as the compute lasts."),
         ("Is a robot that blocked exhausted?", "No. It attacks on your turn as usual."),
         ("Can I choose which robot I attack?", "No. You send, they choose who stands in the way."),
+        ("How do I attack?", "Drag your robots over to their side, all that shall attack. Then press Attack. What nobody stops hits their workshop.",
+         "how do i attack", "how to attack with all my robots at once", "do i attack their robots or their workshop", "send my robots", "cant end my turn"),
+        ("Why can’t my robot attack?", "It was built this turn, or it is exhausted and its number is grey. Or you have attacked already: there is one attack a turn, with all of them "
+         "together.",
+         "why cant my robot attack", "why only one attack", "attack twice", "why cant i attack", "my robot does nothing"),
+        ("How do I block?", "When they attack, drag one of your ready robots onto the attacker. It stops as much as it has body, and hits back.",
+         "how do i block", "how do i defend", "put a robot in the way", "stop their attack", "protect my workshop"),
+        ("Why can’t my robot block?", "It attacked in your turn, and is exhausted until your next one: keep one at home. Or the attacker lets only a robot with no parts in its way.",
+         "why cant i block", "robot is grey and wont block", "cant block the pink robot", "my robot does not block",
+         "i attacked and then nobody stopped them", "they walked past my robots",
+         "their robots hit my base and mine didnt stop them", "my robot did not protect my base"),
+        ("Why is my robot grey?", "It is exhausted: it attacked, and can neither attack nor block. When your next turn begins it is ready again.",
+         "why is my robot grey", "the grey robot", "what does the grey number mean",
+         "robot is grey and does nothing"),
+        ("Why did I lose workshop without an attack?", "A card did it: Bulwark’s ready robots may fire as its turn ends, and so does a Riot Mortar. Late in the match overtime takes it. The clock at the "
+         "top of the table shows which.",
+         "they didnt attack but i lost life", "losing life and nobody attacked"),
+        ("Why did the same robot attack twice?", "A card made it ready again, and gave them another attack. Swarm Surge does that for all robots of a side, Reactor Shell for the one that wears it.",
+         "they attacked me two times in one turn", "how can they attack again", "second attack in the same turn"),
+        ("Which of my robots can block?", "Those with a shield on them while they attack. Drag one onto the attacker, or touch it and then the attacker.",
+         "what is the shield on my robot", "a shield came up on my robot when they attacked", "who can stand in the way"),
     ), "test_a_robot_blocks_one_attacker_and_only_when_it_is_ready"),
     ("turn", "The start, and a turn", (
         "Each side holds {HAND} cards. Before the first turn you may put any of them back under your deck, once, and draw as many.",
@@ -79,8 +132,20 @@ MANUAL = (
         "Everything costs compute. What you do not spend is gone.",
         "A deck is {DECK} cards, up to {COPIES} of each.",
     ), (
-        ("What if my deck is empty?", "You stop drawing. It costs nothing else."),
-        ("In what order do I build, weld and attack?", "In any order."),
+        ("What if my deck is empty?", "You stop drawing. It costs nothing else.",
+         "what happens when a deck runs out", "no cards left"),
+        ("In what order do I build, weld and attack?", "In any order.",
+         "can i build after the attack"),
+        ("How do I get more compute?", "It comes by itself: one more each turn, up to {CAP}. A few cards give more in the next turn, such as Sacrificial Plating.",
+         "how do i get more compute", "more energy", "how do i get more money", "not enough compute"),
+        ("Why can’t I play this card?", "It costs more compute than the large dial has left, and its price is red. Or it is a part, and no robot has a mount for it. Or it finds nothing to"
+         " do. The small clock is white on every card you can pay for.",
+         "why cant i play this card", "costs 4 you have 2", "cant play my card", "what can i pay for",
+         "it costs 0 and i cant play it"),
+        ("How do I draw more cards?", "When your turn begins your hand fills up to {HAND}. So the more you play, the more you draw.",
+         "how do i draw more", "how do i draw cards", "get more cards", "my hand is empty"),
+        ("What does the second player get for it?", "One more compute in each of the first two turns.",
+         "does the second player get anything", "is it bad to go second"),
     ), "test_a_turn_as_the_wiki_tells_it"),
     ("drones", "Drones", (
         "A drone is a part that can also be built alone, for {ALONE} more. Alone it is a small robot, and may attack at once.",
@@ -89,23 +154,63 @@ MANUAL = (
         ("Can it climb off in the turn it was put on?", "No."),
         ("Does climbing exhaust it?", "No. But only a drone that is ready can climb on."),
         ("Can it climb off a robot that has attacked?", "Yes, and then it stands guard alone."),
-        ("Can parts be welded on a drone?", "No."),
+        ("Can parts be welded on a drone?", "No.",
+         "weld on a drone"),
+        ("What is a drone?", "A part that can also stand alone as a small robot, for {ALONE} more. It may attack at once, and can climb onto another robot of yours.",
+         "what is a drone", "the little robot", "how do i use a drone"),
     ), "test_a_drone_climbs_down_and_stands_guard_after_its_robot_attacked"),
     ("programs", "Programs and machines", (
         "A program does what it says and is gone. A machine stands in your workshop and works on every turn.",
     ), (
         ("Can a machine be attacked?", "No."),
         ("Do a program’s hits go from the outside in?", "Yes, like every hit."),
+        ("What is a program?", "A card that does what it says and is gone. It lies on no robot.",
+         "what is a program", "how do i use a program"),
+        ("What is a machine?", "A card that stands in your workshop and works on every turn. Nobody can attack it.",
+         "what is a machine"),
     ), "test_a_program_and_a_machine_as_the_wiki_tells_it"),
+    # "[cuts] " is a sign of the table, drawn by the page (`drawn` in games/clankers/does.tsx); its name is none of the words explained below.
+    ("signs", "The signs", (
+        "Point at a sign, or rest a finger on it, to read it in words.",
+        "On a robot: [blade {N3}] its power, grey [tired {N3}] while it is exhausted, and [nut {N8}] its body, all its layers together. "
+        "Between them its mounts: [slot free] free, [slot weapon] with a weapon or a gadget, [slot armour] with armour, [slot lost] about to lose its part. "
+        "[locked] It cannot attack or block in its owner’s next turn, or a part of the other side holds it.",
+        "What is still to come stands in a ring of chalk beside the number: [ring {N8} {N5}] Over a workshop a sign says when: [open] if nobody blocks, "
+        "[end] at the end of this turn. What waits for their next turn is grey: [back] if all of them attack then and your ready robots block.",
+        "[dial {N3}] What a card costs, and on the large dial what compute you have left. [papers {N5}] Cards in a hand, [crate {N20}] and in a deck. "
+        "[hours {N3}] Turns until overtime.",
+        "A dark plate says what a part or a chassis does. It is grey when that was used this turn, or does not hold now. With a rotor on it, [rotor] it is a drone’s.",
+        "Power: [grows +{N2}] more for good, [surge +{N2}] more for now, [crowd +{N1}] more for each other robot of yours, [weighs] more the more body it has left, "
+        "[others +{N1}] more for your other robots, [blocks +{N3}] more while it blocks.",
+        "Attacking: [dash] in the turn it is built, [shoots] from home, and nothing hits back, [needle] past every part at the chassis, [slips] only a robot with no parts can block it, "
+        "[rooted] never. [wakes] A robot is ready again, [lock] or can neither attack nor block. [guards] It blocks even when it is exhausted.",
+        "Hits: [hit -{N2}] each is so much smaller, [hit {N0}] one does nothing, [hit {N5}] whoever knocks this off is hit for so much. [stops] What is left of a hit goes no further, "
+        "[sealed] their programs do nothing to it, [repairs] it is repaired. [water {N3}] A Workshop Sprinkler lasts so many attacks more, and then it is gone.",
+        "Parts: [cuts] the outermost one of the other robot comes off, [sheds] one of its own does, [takes] what it knocks off is yours, [returns] what comes off it goes back to your hand, "
+        "[moves] they go to another robot, [heap {N0}] from the yard they cost nothing. [mount +{N2}] So many more mounts, [mount {N0}] or it takes none.",
+        "And: [shop -{N2}] their workshop loses so much, [shop x{N2}] what gets through to it is doubled, [gauge +{N2}] more compute next turn, [price -{N2}] something costs less, "
+        "[price +{N1}] or more, [card] you draw a card, [again] a program runs again, [again x{N2}] or twice, [builds +{N2}] so many robots more.",
+    ), (
+        ("Why has a chassis no sign once it stands there?", "What it does it did as it was built. In your hand it has its sign.",
+         "the sign of my chassis is gone"),
+        ("What are the photographs on the wall?", "The programs that side has run. When one of them can be run again, it says what that costs, and what it does now."),
+        ("What is the sign on the chains?", "It says what you are asked, or shows the card that is being played. When there is neither, it only has a face.",
+         "the smiley in the middle", "the face hanging from the ceiling", "sign with two eyes", "metal plate on two chains"),
+    ), "tests/clankers/test_signs.py::test_the_signs_as_the_wiki_tells_it"),
     ("end", "Winning, and overtime", (
         "Each workshop starts at {WORKSHOP}. When yours is at nothing, you have lost.",
         "From turn {OVERTIME} of the match on, whoever starts a turn loses {LOSS} workshop, then {LOSS_NEXT}, then {LOSS_THEN}, and so on.",
     ), (
         ("Whose turns are counted?", "Both. The first player has the odd ones."),
         ("Can a workshop be repaired?", "No."),
+        ("What is overtime?", "From turn {OVERTIME} on, whoever starts a turn loses workshop, and each time more. So every match comes to an end.",
+         "what is overtime", "losing life at the start of every turn late in the game", "why do i lose life at the start of my turn"),
+        ("What is my life?", "Your workshop: the blue number under the large machine at your side. It starts at {WORKSHOP}, and at nothing you have lost.",
+         "what is the workshop", "how much life do i have", "where is my life", "the big blue number"),
+        ("How do I win?", "Bring their workshop from {WORKSHOP} to nothing. Send your robots to attack: what nobody stops comes off it."),
     ), "test_the_clock_ends_a_match_nobody_wins"),
 )
-_PROOF = {id: proof for id, _, _, _, proof in MANUAL}
+_PROOF = {id: proof if "::" in proof else _RULES + proof for id, _, _, _, proof in MANUAL}
 
 # Term, sentence, the section whose test plays it. The board explains them when one points at a card that uses them.
 WORDS = (
@@ -142,8 +247,15 @@ def _card(c: C.Card) -> schema.WikiCard:
                        type_line=_type(c), face_stats=face, art=picture(c.name), group=C.decks()[c.ai].name)
 
 
+# What a store of a side says, to you of yours; of theirs it says the same of them.
+SIDES = {
+    "compute": "It pays for everything, and what you do not spend is gone.",
+    "deck": "As your turn begins you draw until you hold {HAND}. When the deck is empty you draw no more.",
+}
+
+
 # What the board explains beside a card: the words nobody can guess.
-SAID = ("outermost", "mounts", "yard", "exhaust", "exhausted")
+SAID = ("outermost", "mounts", "yard", "exhaust", "exhausted", "Drone")
 
 
 # Who plays the two introduction pictures.
@@ -155,6 +267,11 @@ def said() -> dict[str, dict]:
     numbers = constants()
     return {
         "terms": {term: render.render(f"glossary {term}", says, numbers) for term, says, _ in WORDS if term in SAID},
+        "ahead": AHEAD,
+        **{key: {"you": render.render(key, says, numbers), "foe": render.render(key, says.replace("your", "their").replace("You", "They").replace("you", "they"), numbers)}
+           for key, says in SIDES.items()},
+        "overtime": render.render("overtime", "From then on whoever starts a turn loses {LOSS} workshop, and more each time.", numbers),
+        "hand": render.render("hand", "As their turn begins they draw until they hold {HAND}.", numbers),
         "numbers": {"workshop": C.WORKSHOP, "yard": C.YARD_PRICE},
         "shown": {n: {"kind": C.card(n).kind, "power": C.card(n).power, "body": C.card(n).body, "art": picture(n)} for n in SHOWN},
     }
@@ -168,8 +285,8 @@ def build() -> schema.WikiPayload:
         game="clankers",
         title="Clankers",
         rules_version=render.rules_version(numbers, cards),
-        manual=[render.section(numbers, id, heading, paragraphs, _RULES + proof, questions) for id, heading, paragraphs, questions, proof in MANUAL],
-        glossary=[render.glossary_entry(numbers, term[0].upper() + term[1:], says, _RULES + _PROOF[where]) for term, says, where in WORDS if term != "exhaust"],
+        manual=[render.section(numbers, id, heading, paragraphs, _PROOF[id], questions) for id, heading, paragraphs, questions, _ in MANUAL],
+        glossary=[render.glossary_entry(numbers, term[0].upper() + term[1:], says, _PROOF[where]) for term, says, where in WORDS if term != "exhaust"],
         cards=cards,
         decks=[render.deck(d.name, {_key(n): d.cards.count(n) for n in dict.fromkeys(d.cards)}, line=d.line, art=picture(d.core)) for d in decks.values()],
     )

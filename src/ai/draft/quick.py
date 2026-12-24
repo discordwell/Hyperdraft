@@ -8,7 +8,7 @@ from __future__ import annotations
 import random
 
 from src.ai.draft import combat
-from src.ai.draft.bot import Mind, missed, sensible, waits, worth_back
+from src.ai.draft.bot import LOOKED, Mind, missed, sensible, waits, worth_back
 from src.ai.draft.judge import chance
 from src.ai.draft.value import in_hand, value
 from src.engine import draft_core as D
@@ -42,7 +42,10 @@ def move(g: D.Game, dice: random.Random) -> tuple:
         return "pick", Mind.order(g, a)
     if a.window in ("cleanup", "bottom") or a.prompt in ("Discard", "Discard down to seven"):
         return "pick", Mind.worst(g, a)
-    return "pick", _best(g, a.seat, [("pick", o) for o in a.options[:TRIED]])[1] if len(a.options) > 1 else a.options[0]
+    if a.prompt in LOOKED:
+        return "pick", Mind.looked_at(g, a)
+    options = sorted(a.options, key=lambda o: o is not None)[:TRIED]        # "no more" first
+    return "pick", _best(g, a.seat, [("pick", o) for o in options])[1] if len(options) > 1 else options[0]
 
 
 def _best(g: D.Game, seat: int, moves: list[tuple]) -> tuple:
@@ -51,6 +54,8 @@ def _best(g: D.Game, seat: int, moves: list[tuple]) -> tuple:
         h.log = h.witness = None
         h.quiet = seat
         D.apply(h, m)
+        if m[0] == "pick":
+            Mind.enough(h, g.ask)
         for _ in range(6):
             a = h.ask
             if a is None or a.kind in ("main", "attack", "block") or not h.stack and a.kind == "respond":

@@ -1,0 +1,26 @@
+// Which card a face element draws (Card.tsx registers each as it is drawn): an explanation opened on a card, or on an
+// anchor that holds one card (a hand card's button, an offered card's), reads the card's face from its element here, for
+// its words and its upgrades (ui/Tip.tsx `CardSection`; the kit's GRAMMAR.md rule 7).
+
+import type { CardFace } from "../../game.ts";
+
+const faces = new WeakMap<Element, CardFace>();
+
+/** Registers the face an element draws; null forgets it. */
+export function setCardFace(el: Element, face: CardFace | null): void {
+  if (face === null) faces.delete(el);
+  else faces.set(el, face);
+}
+
+/**
+ * The card an explanation's anchor is: the anchor itself, or the one card it holds (a button round a card). Null for
+ * none, or for an anchor round several (a hand's row), which is no one card.
+ */
+export function cardFaceOf(anchor: Element | null | undefined): { readonly face: CardFace; readonly el: Element } | null {
+  if (anchor == null || typeof anchor.querySelectorAll !== "function") return null;
+  const own = faces.get(anchor);
+  if (own !== undefined) return { face: own, el: anchor };
+  const inside = [...anchor.querySelectorAll("[data-card]")].filter((el) => faces.has(el));
+  if (inside.length !== 1) return null;
+  return { face: faces.get(inside[0]!)!, el: inside[0]! };
+}

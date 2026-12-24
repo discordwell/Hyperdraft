@@ -262,16 +262,17 @@ def make_draw_replacer(
     addend: int = 0,
     affects_controller: bool = True,
     affects_opponents: bool = False,
+    when: Optional[Callable[[GameState], bool]] = None,
 ) -> Interceptor:
     """Rewrite DRAW events.
 
-    Alhammarret's Archive (cards): ``multiplier=2``.
+    Alhammarret's Archive (cards): ``multiplier=2``. Quantum Riddler: ``addend=1``, ``when`` your hand holds one card or none.
     Library of Alexandria-style restrictions are PREVENT effects, not these.
     """
     affected_controller = source_obj.controller
 
     def event_filter(event: Event, state: GameState) -> bool:
-        if event.type != EventType.DRAW:
+        if event.type != EventType.DRAW or (when is not None and not when(state)):
             return False
         # Both 'amount' and 'count' are accepted by the DRAW handler. We pick
         # whichever is set so we leave the other path alone.
@@ -714,6 +715,7 @@ def make_regeneration_shield(target_obj: GameObject, state: GameState) -> Interc
         handler=handler,
         duration="end_of_turn",
         uses_remaining=1,
+        laid_on=target_id,
     )
     interceptor.timestamp = state.next_timestamp()
     state.interceptors[interceptor_id] = interceptor

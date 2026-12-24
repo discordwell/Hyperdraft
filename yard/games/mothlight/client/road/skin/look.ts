@@ -1,0 +1,51 @@
+// The road's inks as the page reads them, and the few moving lights.
+
+import type { CSSProperties } from "react";
+import { CHART } from "./chart.ts";
+
+export const ROAD = {
+  "--chart-sea": CHART.sea, "--pale": CHART.pale, "--soft": CHART.ink, "--dim": CHART.faint, "--warm": CHART.warm, "--danger": CHART.danger, "--night": `rgb(${CHART.night})`,
+} as CSSProperties;
+
+export const warm = (a: number): string => `rgba(${CHART.glow}, ${a})`;
+export const night = (a: number): string => `rgba(${CHART.night}, ${a})`;
+export const shadowText = `0 1px 2px ${night(0.95)}, 0 0 14px ${night(0.9)}`;
+export const glow = (r: number, a = 0.8): string => `drop-shadow(0 0 ${r}px ${warm(a)})`;
+
+export const roadStyle = `
+.road-picture,.road-picture canvas{position:absolute;inset:0;width:100%;height:100%}
+.road-picture canvas{object-fit:cover;object-position:0 50%}
+.road-stop{position:absolute;padding:0;border:0;background:none;min-width:0;min-height:0;display:grid;place-items:center;color:inherit;transform:translate(-50%,-50%);transition:opacity .25s,filter .25s,transform .18s}
+.road-stop:disabled{opacity:1}
+.road-stop[data-open]{cursor:pointer}
+.road-stop[data-open]:hover,.road-stop[data-open]:focus-visible{transform:translate(-50%,-50%) scale(1.12);outline:none}
+.road-ring{position:absolute;inset:-9px;border-radius:50%;border:2px solid ${CHART.warm};box-shadow:0 0 18px ${warm(0.5)},inset 0 0 14px ${warm(0.28)}}
+.road-stop[data-open]:focus-visible .road-ring{border-width:4px}
+.road-lamp{position:absolute;width:92px;height:92px;left:50%;top:50%;margin:-46px;border-radius:50%;background:radial-gradient(circle,${warm(0.42)},${warm(0.12)} 42%,transparent 70%);pointer-events:none}
+.road-word{position:absolute;top:100%;left:50%;transform:translate(-50%,8px);white-space:nowrap;font-size:16px;line-height:1.1;padding:2px 12px;background:radial-gradient(closest-side,${night(0.85)} 40%,transparent);text-shadow:${shadowText}}
+.road-answer,.road-pick{font-family:var(--font-body);font-weight:500}
+.road-answer{display:block;width:100%;text-align:left;text-transform:none;letter-spacing:0;padding:16px 20px;border:1px solid ${CHART.contour};border-radius:10px;background:${night(0.72)};color:${CHART.pale};min-height:0;transition:border-color .15s,background .15s,transform .15s}
+.road-answer:hover:not(:disabled),.road-answer:focus-visible{border-color:${CHART.warm};background:${night(0.9)};transform:translateX(-6px);outline:none}
+.road-answer:disabled{opacity:.55}
+.road-quiet{background:${night(0.6)};color:${CHART.pale};border:1px solid rgba(220,235,242,.3);border-radius:999px;padding:0 30px;min-height:52px;font-size:21px;line-height:1;text-transform:none;letter-spacing:0;transition:border-color .14s,color .14s}
+.road-quiet:hover,.road-quiet:focus-visible{border-color:${CHART.warm};color:${CHART.warm};outline:none}
+.road-main{background:${CHART.warm};color:${CHART.sea};border:0;border-radius:999px;padding:0 42px;min-height:62px;font-size:26px;line-height:1;text-transform:none;letter-spacing:0;box-shadow:0 0 34px ${warm(0.35)};transition:background .14s}
+.road-main:hover,.road-main:focus-visible{background:${CHART.pale};outline:none}
+.road-pick{position:absolute;padding:0;border:0;background:none;min-width:0;min-height:0;color:inherit;text-transform:none;letter-spacing:0;text-align:center}
+.road-pick:disabled{opacity:1;background:none;border:0;box-shadow:none}
+.road-pick .road-thing{transition:transform .18s,filter .18s}
+.road-pick:hover:not(:disabled) .road-thing,.road-pick:focus-visible .road-thing{transform:translateY(-8px);filter:drop-shadow(0 0 20px ${warm(0.55)})}
+.road-pick:hover,.road-pick:focus-visible{outline:none;border:0;background:none;box-shadow:none}
+@media (prefers-reduced-motion: no-preference){
+.road-moving .road-ring{animation:road-ring 2.6s ease-in-out infinite}
+.road-moving .road-lamp{animation:road-lamp 3.8s ease-in-out infinite}
+.road-moving .road-bob{animation:road-bob 4.4s ease-in-out infinite}
+}
+@keyframes road-ring{50%{opacity:.45}}
+@keyframes road-lamp{40%{opacity:.72}60%{opacity:.95}}
+@keyframes road-bob{50%{transform:translateY(-6px) rotate(1.2deg)}}
+@keyframes road-in{from{opacity:0}}
+@keyframes road-late{from{opacity:0;visibility:hidden;transform:translateY(-10px)}}
+@keyframes road-kindle{from{opacity:0;transform:scale(.3)}}
+@keyframes road-sweep{from{transform:rotate(-196deg)}to{transform:rotate(-20deg)}}
+`;

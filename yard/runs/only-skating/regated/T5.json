@@ -1,8 +1,0 @@
-[
-  {
-    "round": 4,
-    "why": "the trunk (782e8c7f1) mends both: the harness's tests keep their own worker-lock folder, so runner.test.ts no longer waits on the browser slot a look round holds, and IC's test names no live game",
-    "at": "2026-12-15T18:05:48.577Z",
-    "trunk": "782e8c7f13b542f27bd573e1793baffb30a008f9"
-  }
-]

@@ -397,7 +397,7 @@ def holds(st: State, side: int, b: Optional[Being], when: str) -> bool:
 def force(st: State, side: int, b: Being, a: Attack, on: Optional[Being] = None) -> int:
     """What one blow of this attack takes from ``on`` (the enemy in front if none is named)."""
     on = on or st.sides[1 - side].front
-    n = _mirrored(st, side) if a.hit == MIRROR else amount(st, side, b, a.hit)
+    n = mirrored(st, side) if a.hit == MIRROR else amount(st, side, b, a.hit)
     for d in a.does:
         if d.op == "harder" and holds(st, side, b, d.when):
             if d.n == ALL and on is not None:
@@ -417,7 +417,28 @@ def force(st: State, side: int, b: Being, a: Attack, on: Optional[Being] = None)
     return max(n, 0)
 
 
-def _mirrored(st: State, side: int) -> int:
+def blows(st: State, side: int, b: Being, a: Attack) -> tuple[int, ...]:
+    """What each blow of this attack takes from the enemy in front, one after the other: its sting and what ``b`` drinks come between them."""
+    foe = st.sides[1 - side].front
+    if a.times == 1 or foe is None:
+        return (force(st, side, b, a),) * a.times
+    out: tuple[int, ...] = ()
+    b, on = b.copy(), foe.copy()
+    for _ in range(a.times):
+        dealt = force(st, side, b, a, on)
+        out += (dealt,)
+        on.hurt += dealt
+        b.hurt = max(0, b.hurt - (own(st, b, "drink") if dealt else 0)) + own(st, on, "sting")
+    return out
+
+
+def strikes(st: State, side: int, a: Attack) -> bool:
+    """Whether this attack of the front would do anything but take the turn, and lights of its own: a candle, a wound, or what else it says."""
+    b, foe = st.sides[side].front, st.sides[1 - side].front
+    return foe is None or any(blows(st, side, b, a)) or any(d.op != "harder" and (d.op, d.who) != ("unlight", "self") for d in a.does)
+
+
+def mirrored(st: State, side: int) -> int:
     """The hardest any of theirs could hit, whatever lights it holds, wherever it stands."""
     return max((amount(st, 1 - side, b, a.hit) * a.times for b in st.sides[1 - side].beings() for a in b.form.attacks if a.hit != MIRROR),
                default=0)
@@ -476,6 +497,15 @@ def why_not_grow(st: State, b: Being, form: Card) -> str:
     if b.grew == st.turn:
         return "It has grown this turn"
     return "" if fits(b.lights, form.needs) else "It does not hold these lights"
+
+
+def grown(st: State, side: int, b: Being, form: Card) -> tuple[State, Being]:
+    """This creature as it would stand there had it just become ``form``, holding what lights it lacks for that now; and the position then, a copy."""
+    then = st.copy()
+    x = next(y for y in then.sides[side].beings() if y.id == b.id)
+    x.lights += tuple(LIGHTS[0] if light == ANY else light for light in lacking(x.lights, form.needs))
+    _grow(then, side, x, form)
+    return then, x
 
 
 # ── Whose move, and which ────────────────────────────────────────────────────
@@ -640,6 +670,16 @@ def playable(st: State, side: int, card: Card) -> bool:
     return True
 
 
+def speaks_of(st: State, side: int, card: Card) -> list[str]:
+    """Which of its own creatures a charm that aims at nobody would do something to now."""
+    if card.kind != CHARM or card.aim or not card.does or not playable(st, side, card):
+        return []
+    me, out = st.sides[side], []
+    for d in card.does:
+        out += [x for x in me.beings() if x is me.front or x.lights] if d.op == "gather" else _whom(st, side, None, d.who, ())
+    return [b.id for b in me.beings() if any(b is x for x in out)]
+
+
 def _plays(st: State, side: int, id: str, card: Card) -> list[Move]:
     out = []
     for targets in _aims(st, side, card.aim, None, without=id):
@@ -748,6 +788,8 @@ def _leave_hand(side: Side, id: str) -> Card:
 
 def _draw(st: State, side: int, n: int) -> None:
     s = st.sides[side]
+    if any(not x.candles for x in st.sides):  # the match is over: nothing comes between the last candle and the end
+        return
     for _ in range(min(n, len(s.deck))):
         held = s.deck.pop()
         s.hand.append(held)
@@ -856,21 +898,22 @@ def _attack(st: State, who: int, m: Move) -> None:
     else:
         for _ in range(a.times):
             dealt = force(st, who, b, a, on)
-            _hurt(st, 1 - who, on, dealt)
+            _hurt(st, 1 - who, on, dealt, b)
             if dealt and own(st, b, "drink"):
                 _heal(st, b, own(st, b, "drink"))
             sting = own(st, on, "sting")
             if sting:
-                _hurt(st, who, b, sting)
+                _hurt(st, who, b, sting, on)
     run(st, who, b, a.does, m.targets, dealt=dealt if on else 0)
     if on is not None and left(st, on) <= 0:
         _happen(st, who, b, "felled")
 
 
-def _hurt(st: State, side: int, b: Being, n: int) -> None:
+def _hurt(st: State, side: int, b: Being, n: int, by: Optional[Being] = None) -> None:
+    """``by``: the creature it comes from; none for a charm, a place or a fire."""
     if n > 0:
         b.hurt += n
-        st.tell("hurt", id=b.id, n=n)
+        st.tell("hurt", id=b.id, n=n, **({"by": by.id} if by is not None else {}))
 
 
 def _heal(st: State, b: Being, n: int) -> None:
@@ -999,7 +1042,7 @@ def _to_one(st: State, side: int, b: Optional[Being], d: Do, op: str, n: int, x:
     if op == "hurt":
         shield = st.sides[owner].front
         if owner == side or shield is None or shield is x or not own(st, shield, "bench safe"):
-            _hurt(st, owner, x, n)
+            _hurt(st, owner, x, n, b)
     elif op == "heal":
         _heal(st, x, n)
     elif op == "drain":  # heals what the attack took
@@ -1020,8 +1063,8 @@ def _to_one(st: State, side: int, b: Optional[Being], d: Do, op: str, n: int, x:
             light = x.lights[-1]
             _lose_lights(st, owner, x, 1)
             _gain_lights(st, b, (light,))
-    elif op == "give":  # b, or the first target, gives x its newest n lights
-        giver = b if b is not None else st.find(targets[0])[1]
+    elif op == "give":  # b gives x its newest n lights; or the first target does, where x is the second
+        giver = st.find(targets[0])[1] if d.who == "second" else b
         given = giver.lights[-n:] if n < len(giver.lights) else giver.lights
         _lose_lights(st, owner, giver, len(given))
         _gain_lights(st, x, given)

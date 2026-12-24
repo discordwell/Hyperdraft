@@ -13,7 +13,9 @@ Two duelists, 8000 life points each, five decks of 40 cards from the years aroun
 - **Silence says nothing.** The other side is never told whether you had a card to answer with. Our bot sees no hidden card: it deals the hidden ones anew each time it thinks, and goes by what your cards let pass.
 - A card that says "1 monster" asks which one.
 
-**The bots.** Regular sees to the end of the turn it is in, takes every face-down card for nothing and attacks into it, and answers at the first chance that does any good. Hard looks three turns on, weighs what a face-down card may be, names it when it is fairly sure, and saves an answer for something worse. What a position is worth and what a hidden card is likely to be were learned from its own matches; when cards or decks change, `scripts/table/duel_learn.py` learns them again.
+**The bots.** Regular sees to the end of the turn it is in, takes every face-down card for nothing and attacks into it, and answers at the first chance that does any good. Hard first looks for a win this turn that nothing you may hold could stop, and takes it; else it looks three turns on, weighs what a face-down card may be, names it when it is fairly sure, and saves an answer for something worse. It does not end its turn dead to what lies open on your side if a move can stop that, and before it ends one it lays down a monster through which a lot of life would come, if lying it gives away no more (`lies_down`). That search (`win.py`) skips a turn whose cards cannot add up to the damage: a new card that does damage or brings a monster out goes into its `reach`. What a position is worth and what a hidden card is likely to be were learned from its own matches; when cards or decks change, `scripts/table/duel_learn.py` learns them again.
+
+**A visiting AI** gets whole turns to choose from (`guide.py`): what Hard would begin with, each played to its end, turns built move by move, which may stop after any of them, and turns the quick player might make. Each is dealt again and again, made, answered and played on, and `judge.py` says who then stands better. A line that ends the turn dead to what lies open is left out, and a win for sure comes first. A card that only draws goes before everything else but that (`GIFTS`).
 
 ## What a turn asks of you
 
@@ -33,10 +35,10 @@ The first match is Warriors against Goat Control.
 
 ## What the board must show
 
-- **The question**, at the moment it is asked: what is happening, both numbers, what falls and who loses how much if you let it, and your cards that can answer. Nothing else moves until it is settled. (`moment`, `moment.clash`, `chain`)
+- **The question**, at the moment it is asked: what is happening, both numbers, what falls and who loses how much if you let it, and your cards that can answer. Nothing else moves until it is settled. A card that is raised shows what comes of it when nothing more follows, also while a second could still go on top; the second, once it is raised, shows both together. (`moment`, `moment.clash`, `chain`; `foresee`)
 - **Every face-down card**: whose, whether it works yet, what it has let pass, what a wrong guess has ruled out, and that it may now be guessed at, for how much. (`cards[id].live`, `let_pass`, `ruled_out`, `guess.at`, `guess.cost`; the `guess` moves have the card as their source and the three answers as `modes`)
 - **Every attack before it is made**: which falls and what it costs, or a question mark when the target is face-down. (`clashes`)
-- How each monster stands, its numbers now beside the printed ones, whether it can still attack and if not, why. (`stands`, `atk`, `def`, `printed`, `ready`, `why_not`)
+- How each monster stands, its numbers now beside the printed ones, whether it can still attack and if not, why. Before a card is put down: that it ends the battle for those who could still attack, and that a monster comes too late to attack. (`stands`, `atk`, `def`, `printed`, `ready`, `why_not`, `ends_battle`, `no_attack`)
 - **What stands to be lost in battle**: the most each side's monsters can take from the other's life as the table stands, beside that life, and before a move is made what it would become. Red with a skull when it is all of it. (`can_lose`; `src/engine/yugioh_strike.py`)
 - Where the next card from the hand will lie: face-up always left of face-down. (`next`)
 - What holds what: an equip or trap and its monster, a swallowed monster and its eater. (`held_by`, `holds`)
@@ -47,4 +49,4 @@ The first match is Warriors against Goat Control.
 
 `src/engine/yugioh_core.py` the rules, `src/cards/yugioh/core_cards.py` the cards, `core_decks.py` the decks, `src/ai/yugioh/` the port and the bot, `src/table/games/yugioh.py` the board. `tests/test_yugioh_core_cards.py` plays every card the decks hold and checks what it did.
 
-The page is `frontend/src/table/games/yugioh/`: `layout.ts` is the court's camera (desk and phone), `Slab.tsx` what stands on it, `Field.tsx` the rows and where things are put, `Asked.tsx` the question and the cards to pick from, `Fight.tsx` the two numbers, `Blow.tsx` and `Shards.tsx` what each monster and card does when it strikes or breaks. `src/wiki/yugioh.py` is the wiki; `terms.json` (the words explained on a card) is made from its glossary, and `tests/table/test_yugioh_rules.py` plays what the wiki says.
+The page is `frontend/src/table/games/yugioh/`: `layout.ts` is the court's camera (desk and phone), `Slab.tsx` what stands on it, `Field.tsx` the rows and where things are put, `Asked.tsx` the question and the cards to pick from, `Fight.tsx` the two numbers, `Blow.tsx` and `Shards.tsx` what each monster and card does when it strikes or breaks, `Rises.tsx` what lifts or sinks a whole row (`lift.ts`: which, in what order, when). `src/wiki/yugioh.py` is the wiki; `terms.json` (the words explained on a card) is made from its glossary, and `tests/table/test_yugioh_rules.py` plays what the wiki says.

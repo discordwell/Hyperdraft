@@ -6,6 +6,8 @@ import type { Size } from './types';
 
 type Point = readonly [number, number];
 
+type Shade = readonly [number, number, number];
+
 export interface HalfPlan {
   /** Where the table ends and the wall begins. */
   edge: number;
@@ -20,7 +22,9 @@ export interface HalfPlan {
   candles: readonly number[];
   ghosts: { from: number; to: number; y: number; h: number };
   /** The shadows on the wall: centre, height, and how far down from the crown the wall is free for the cups; with one there is only the first. */
-  shadows: readonly (readonly [number, number, number])[];
+  shadows: readonly Shade[];
+  /** Where they rise instead while a vast one stands in front: small, over the bench, for nothing is thrown over that one. */
+  aside: readonly Shade[];
   /** How far down from a shadow's crown nothing stands before it: its cups hang there. */
   clear: number;
   hand: Point;
@@ -33,7 +37,7 @@ export interface Plan {
   /** Half a candle's width; numbers, cups and signs in front and on the bench. */
   wax: number;
   num: { front: number; bench: number };
-  cup: { front: number; bench: number; room: number };
+  cup: { front: number; bench: number; room: Record<'front' | 'bench', number> };
   sign: { front: number; bench: number };
   ring: { front: number; bench: number };
   /** From the feet of the one in front to its heart, its paw and its cups; on the bench they stand under it, heart and paw so far from its middle. */
@@ -41,48 +45,53 @@ export interface Plan {
   paw: Point;
   cups: Point;
   under: { heart: number; cups: number; apart: number };
-  /** Where one feeds, when a card can also be played on the creature: so far over its feet, so far under them, so wide. */
+  /** Where one feeds, when a card can also be played on the creature: so far over its feet, so far under them, so wide. In front it ends above the hand: what is let go over the hand goes back into it. */
   part: { front: readonly [number, number, number]; bench: readonly [number, number, number] };
   /** The word for what letting go does: over the creature and under its cups on the bench, and over the feet in front. */
   verb: readonly [number, number];
   place: Point;
+  /** The foot of the question who comes to the front: it stands on the empty place it asks about. Over the shadows it lay on the cups one was to compare (2026-12-24). */
+  asks: Point;
   frame: number;
+  /** No shadow is wider, on the open wall and beside a vast one. */
+  widest: Record<'shadows' | 'aside', number>;
   half: Record<Who, HalfPlan>;
 }
 
 const DESK: Plan = {
-  wide: true, w: 1728, h: 894, wax: 19, num: { front: 72, bench: 41 }, cup: { front: 40, bench: 23, room: 250 }, sign: { front: 34, bench: 24 },
-  ring: { front: 150, bench: 47 }, heart: [150, 14], paw: [150, 10], cups: [0, 20], under: { heart: 26, cups: 52, apart: 21 }, part: { front: [76, 74, 300], bench: [22, 84, 106] }, verb: [16, 40], place: [864, 102], frame: 56,
+  wide: true, w: 1728, h: 894, wax: 19, num: { front: 72, bench: 41 }, cup: { front: 40, bench: 23, room: { front: 250, bench: 94 } }, sign: { front: 34, bench: 24 },
+  ring: { front: 150, bench: 47 }, heart: [150, 14], paw: [150, 10], cups: [0, 20], under: { heart: 26, cups: 52, apart: 21 }, part: { front: [76, 66, 300], bench: [22, 84, 106] }, verb: [16, 40], place: [864, 102], asks: [622, 640], frame: 56, widest: { shadows: 440, aside: 172 },
   half: {
     you: {
       edge: 552, faces: 1, front: [622, 630], bench: (i) => [74 + i * 106, 656], tall: { small: 270, grown: 350, vast: 560 }, small: { small: 122, grown: 146, vast: 164 },
-      candle: (i) => [46 + i * 52, 562], candles: [150, 186, 162, 204, 172, 140], ghosts: { from: 88, to: 330, y: 190, h: 196 }, shadows: [[416, 470, -30], [752, 470, 84]], clear: 208, hand: [850, 800],
+      candle: (i) => [46 + i * 52, 562], candles: [150, 186, 162, 204, 172, 140], ghosts: { from: 88, to: 330, y: 190, h: 196 }, shadows: [[416, 470, -30], [752, 470, 84]], aside: [[92, 226, 0], [270, 226, 0]], clear: 208, hand: [850, 800],
     },
     foe: {
       edge: 552, faces: -1, front: [1106, 630], bench: (i) => [1654 - i * 106, 656], tall: { small: 270, grown: 350, vast: 560 }, small: { small: 122, grown: 146, vast: 164 },
-      candle: (i) => [1682 - i * 52, 562], candles: [150, 186, 162, 204, 172, 140], ghosts: { from: 1640, to: 1398, y: 190, h: 196 }, shadows: [[1312, 470, -30], [976, 470, 84]], clear: 208, hand: [1420, 40],
+      candle: (i) => [1682 - i * 52, 562], candles: [150, 186, 162, 204, 172, 140], ghosts: { from: 1640, to: 1398, y: 190, h: 196 }, shadows: [[1312, 470, -30], [976, 470, 84]], aside: [[1636, 226, 0], [1458, 226, 0]], clear: 208, hand: [1420, 40],
     },
   },
 };
 
 const PHONE: Plan = {
-  wide: false, w: 390, h: 804, wax: 9.5, num: { front: 35, bench: 19.5 }, cup: { front: 18, bench: 11.5, room: 86 }, sign: { front: 17, bench: 13 },
-  ring: { front: 70, bench: 19 }, heart: [69, 16], paw: [64, 14], cups: [0, 18], under: { heart: 14, cups: 32, apart: 8.7 }, part: { front: [40, 44, 138], bench: [12, 48, 41] }, verb: [9, 18], place: [358, 64], frame: 21,
+  wide: false, w: 390, h: 804, wax: 9.5, num: { front: 35, bench: 22.4 }, cup: { front: 18, bench: 11.5, room: { front: 86, bench: 36 } }, sign: { front: 17, bench: 13 },
+  ring: { front: 70, bench: 19 }, heart: [69, 16], paw: [64, 14], cups: [0, 18], under: { heart: 13, cups: 27.4, apart: 10.1 }, part: { front: [40, 44, 138], bench: [12, 54, 41] }, verb: [9, 18], place: [358, 64], asks: [122, 580], frame: 21, widest: { shadows: 196, aside: 70 },
   half: {
     you: {
-      edge: 520, faces: 1, front: [122, 578], bench: (i) => [242 + i * 40.5, 584], tall: { small: 118, grown: 150, vast: 226 }, small: { small: 50, grown: 58, vast: 64 },
-      candle: (i) => [376 - i * 23, 526], candles: [70, 58, 74, 62, 78, 60], ghosts: { from: 362, to: 256, y: 380, h: 84 }, shadows: [[82, 184, -14], [226, 178, -14]], clear: 86, hand: [195, 730],
+      edge: 520, faces: 1, front: [122, 578], bench: (i) => [242 + i * 40.5, 570], tall: { small: 118, grown: 150, vast: 226 }, small: { small: 50, grown: 58, vast: 64 },
+      candle: (i) => [376 - i * 23, 526], candles: [70, 58, 74, 62, 78, 60], ghosts: { from: 362, to: 256, y: 380, h: 84 }, shadows: [[82, 184, -14], [226, 178, -14]], aside: [[353, 92, 0], [281, 92, 0]], clear: 86, hand: [195, 730],
     },
     foe: {
       edge: 222, faces: -1, front: [268, 280], bench: (i) => [28 + i * 43, 286], tall: { small: 110, grown: 142, vast: 206 }, small: { small: 48, grown: 56, vast: 62 },
-      candle: (i) => [14 + i * 23, 228], candles: [62, 74, 58, 78, 60, 70], ghosts: { from: 28, to: 134, y: 80, h: 80 }, shadows: [[300, 172, 34], [176, 172, -14]], clear: 78, hand: [300, 14],
+      candle: (i) => [14 + i * 23, 228], candles: [62, 74, 58, 78, 60, 70], ghosts: { from: 28, to: 134, y: 80, h: 80 }, shadows: [[300, 172, 34], [176, 172, -14]], aside: [[37, 92, 0], [109, 92, 0]], clear: 78, hand: [300, 14],
     },
   },
 };
 
 const NARROW = '(max-width: 700px)';
+export const isNarrow = () => typeof matchMedia === 'function' && matchMedia(NARROW).matches;
 export function usePlanOfWindow(): Plan {
-  const [narrow, set] = useState(() => typeof matchMedia === 'function' && matchMedia(NARROW).matches);
+  const [narrow, set] = useState(isNarrow);
   useEffect(() => {
     const m = matchMedia(NARROW);
     const on = () => set(m.matches);
@@ -97,5 +106,11 @@ export const usePlan = () => useContext(PlanHere);
 
 /** So many units long. */
 export const u = (n: number) => `calc(${+n.toFixed(2)} * var(--u))`;
+/** So many units long, and never less than so many px: a number on the bench is read on the smallest phone, and on one on its side. */
+export const least = (n: number, px: number) => `max(${u(n)}, ${px}px)`;
+/** What stands under a creature of the bench, in px at the least: how large its numbers are, how far down they and its cups, how far they from its middle. */
+export const LEAST = { num: 22.2, heart: 11.5, cups: 23.2, apart: 9.4 };
 /** At a point of the board. */
 export const at = (plan: Plan, [x, y]: Point): CSSProperties => ({ left: `${((x / plan.w) * 100).toFixed(3)}%`, top: `${((y / plan.h) * 100).toFixed(3)}%` });
+/** Below the lights of the bench, of which there are two rows at most. */
+export const underLights = (plan: Plan): string => `calc(${at(plan, plan.half.you.bench(0)).top} + ${least(plan.under.cups, LEAST.cups)} + ${u(2.4 * plan.cup.bench)})`;

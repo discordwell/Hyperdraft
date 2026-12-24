@@ -2,6 +2,7 @@
 import type { Layout } from '../layout';
 import { paintCat, type Mood } from './cat';
 import type { PoseName } from './poses';
+import { paintMark } from './marks';
 import { paintCurtain, paintHedge, paintLap, paintRoom } from './room';
 import { paintBowl, paintSign, type Sign } from './signs';
 import type { Sheet } from './tools';
@@ -11,7 +12,8 @@ export type Job =
   | { what: 'room' | 'hedge' | 'lap'; at: Layout; px: number }
   | { what: 'curtain'; w: number; h: number; px: number; flip: boolean }
   | { what: 'bowl'; fill: number; sick: boolean; px: number }
-  | { what: 'sign'; name: Sign; px: number; n?: number };
+  | { what: 'sign'; name: Sign; px: number; n?: number }
+  | { what: 'mark'; of: string; px: number };
 
 /** The sheets of a picture; all but a cat have only `body`. */
 export type Sheets<T = Sheet> = Record<string, T>;
@@ -28,5 +30,6 @@ export function paint(job: Job): Sheets {
     case 'curtain': return { body: paintCurtain(job.w, job.h, job.px, job.flip) };
     case 'bowl': return { body: paintBowl(job.px, job.fill, job.sick) };
     case 'sign': return { body: paintSign(job.name, job.px, job.n) };
+    case 'mark': return { body: paintMark(job.of, job.px) };
   }
 }

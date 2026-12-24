@@ -120,10 +120,7 @@ if [ -n "${DEPLOY_REF}" ]; then
   if ! EXPECT_SHA="$(git -C "${SCRIPT_DIR}" rev-parse "${DEPLOY_REF}" 2>/dev/null)"; then
     echo "  ERROR: ref '${DEPLOY_REF}' not found — aborting"; exit 1
   fi
-  # A deploy cut short by a crash or a reset leaves its stage behind: ours from
-  # before are taken away first (two of 4 GB filled a disk, 2026-12-22).
-  find "${TMPDIR:-/tmp}" -maxdepth 2 -path '*/tmp.*/DEPLOYED_SHA' -mmin +240 2>/dev/null \
-    | while read -r OLD; do rm -rf "$(dirname "${OLD}")"; done
+  bash "${SCRIPT_DIR}/scripts/deploy/clear-old-stages.sh"
   STAGE="$(mktemp -d)"
   # The art is never shipped: the rsync below excludes all three folders, the
   # host has its own (make seed-art, make seed-yard-art). Left in, git-lfs's
@@ -241,6 +238,7 @@ if [ -n "${CHECK_RUN}" ]; then
   "${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && docker compose -f docker-compose.prod.yml -p hyperdraft exec -T runlog rm -f /app/runs/runlogs/${CHECK_RUN}.jsonl" || echo "  WARN: the check run ${CHECK_RUN} could not be deleted from the run store"
 fi
 if [ "${SHELF_OK}" != "1" ] || [ -z "${REPORT}" ]; then
+  "${SSH[@]}" "$SSH_HOST" "cd $REMOTE_DIR && bash scripts/deploy/room.sh" || true   # a run answered 507 is a full disk
   echo "ERROR: the API is up but the roguelike shelf is not served whole, or its runs are not recorded (above)."
   exit 1
 fi

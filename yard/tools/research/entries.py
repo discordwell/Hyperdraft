@@ -100,7 +100,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--dir", type=Path, required=True)
     p.add_argument("--items", type=Path)
     p.add_argument("--json", action="store_true")
-    args = p.parse_args(argv)
+    args = p.parse_intermixed_args(argv)
     path = args.dir / ENTRIES
     if not path.is_file():
         if args.json:

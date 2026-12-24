@@ -1,14 +1,14 @@
 {
- "commit": "5061fb0752b66f905b79b5dc009e6b1d41ebc98b",
+ "commit": "1be741fbcc9946dfbf50d58d27101beac741d06b",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-22T12:54:41Z",
+ "moved": "2026-12-24T12:01:54Z",
  "news": {
-  "said": "Act 1's things have tricks now",
-  "at": "2026-12-22T12:54:41Z"
+  "said": "It tells you why you lost",
+  "at": "2026-12-24T12:01:54Z"
  }
 }

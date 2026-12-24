@@ -1,0 +1,602 @@
+{
+  "rules": [
+    {
+      "id": "train.cars",
+      "by": "train",
+      "text": "Your train is the locomotive, then carriages numbered from 1, then the caboose. A run starts with three empty carriages, and each Pick-up brings one more, up to eight. A card you couple loads one for the rest of the fight.",
+      "kind": "exact",
+      "examples": [
+        "three-flatcars",
+        "pick-up"
+      ]
+    },
+    {
+      "id": "train.lay",
+      "by": "train",
+      "text": "Each card in your hand can be played, or laid on an empty carriage. Either way it costs its cost, but a lay never costs less than 1. A laid card couples on when you end your turn.",
+      "kind": "exact",
+      "examples": [
+        "play-or-lay",
+        "lay-floor",
+        "marked-until-whistle"
+      ]
+    },
+    {
+      "id": "train.coupled",
+      "by": "train",
+      "text": "A coupled card stays on the train and out of your draw until the fight ends or its carriage is destroyed. It goes back into your deck when the fight ends.",
+      "kind": "stacks",
+      "examples": [
+        "coupled-out-of-draw",
+        "couple-twice"
+      ],
+      "twice": "couple-twice"
+    },
+    {
+      "id": "train.leaves",
+      "by": "train",
+      "text": "A carriage is destroyed when it leaves your train, whichever way it went: hit, burned up, hooked, pulled off by a foe, or uncoupled. Its card goes to your discard pile and comes round again, unless a card put it in your hand or the hook holds it.",
+      "kind": "pile",
+      "examples": [
+        "loose-comes-round",
+        "cut-loose",
+        "switch-fires-all",
+        "switch-uncoupled",
+        "hook-takes-rear"
+      ],
+      "shuffle": "loose-comes-round"
+    },
+    {
+      "id": "train.run",
+      "by": "train",
+      "text": "At the start of each turn, after you draw, the train makes its pass: the locomotive, then every loaded carriage from carriage 1 to the last, then the caboose.",
+      "kind": "exact",
+      "examples": [
+        "run-order",
+        "drawn-into-hand",
+        "worked-example"
+      ]
+    },
+    {
+      "id": "train.again",
+      "by": "train",
+      "text": "A carriage that activates does what its card says, at once. One that activates again in the same turn is a repeat, whatever set it off: a card, Cowbell, being alight or a Highball. A card sets a given carriage off at most once in a chain. A chain is all that follows from one carriage activating, one card you play, or one carriage being destroyed. A carriage that another activates may activate others, but a Coupling Rod never sets off a Coupling Rod that one set off.",
+      "kind": "exact",
+      "examples": [
+        "double-shift",
+        "two-shifts",
+        "rod-fires-no-rod"
+      ],
+      "edge": "At an end of the train a Coupling Rod swaps and fires the two cars nearest it, where Double Shift, Open Her Up and Cut Loose at an end act on no car: the rod's words name two carriages, not a side, so they hold wherever two other cars stand (promise 14)."
+    },
+    {
+      "id": "train.sit-out",
+      "by": "train",
+      "text": "A carriage a foe stands on does not activate. Drag: the back carriages, as many as the Drag, sit out each pass. A carriage that a card or a foe makes sit out a pass misses its own turn in it, once; another card can still activate it.",
+      "kind": "exact",
+      "examples": [
+        "boarder-sits",
+        "drag-two"
+      ]
+    },
+    {
+      "id": "train.aim",
+      "by": "train",
+      "text": "Your carriages hit the foe your sight is on. You can move the sight to another foe at any time in your turn, for nothing, and it stays there until you move it or that foe falls. Until you set it, your carriages hit the foe with the least health. A card you play hits the foe you aim it at.",
+      "kind": "exact",
+      "examples": [
+        "sight-moved",
+        "aim-played"
+      ]
+    },
+    {
+      "id": "train.in-the-way",
+      "by": "train",
+      "text": "While a foe stands in the way, a carriage's hit on one foe lands on it first: on the one your sight is on, or else on the one in the way with the least health. A card you play reaches past it, and so does a hit on every foe.",
+      "kind": "exact",
+      "examples": [
+        "way-first"
+      ]
+    },
+    {
+      "id": "train.whistle",
+      "by": "train",
+      "text": "When you end your turn, the cards you laid couple on and each activates once, front to back.",
+      "kind": "exact",
+      "examples": [
+        "marked-until-whistle",
+        "whistle-order",
+        "forecast-is-whistle",
+        "worked-example"
+      ]
+    },
+    {
+      "id": "train.turn-end",
+      "by": "train",
+      "text": "As your turn ends, in this order: the cards you laid couple and activate, a Highball or Wide open makes its pass, Runaway Boiler burns you, carriages whose time is up burn, the Cinders in your hand burn, and the foes act.",
+      "kind": "exact",
+      "examples": [
+        "turns-end"
+      ]
+    },
+    {
+      "id": "train.highball",
+      "by": "train",
+      "text": "Highball: pay 1 energy as you end your turn, and the train makes one more pass. Drag holds no carriage back in it, and is gone after it. It throws one Cinder onto your next draw for every two carriages that activated in it, rounded up.",
+      "kind": "exact",
+      "examples": [
+        "highball-runs-all",
+        "worked-example"
+      ]
+    },
+    {
+      "id": "train.wide",
+      "by": "train",
+      "text": "Wide open: a Highball with your whole train set alight first. It costs 3 energy.",
+      "kind": "exact",
+      "examples": [
+        "wide-open"
+      ]
+    },
+    {
+      "id": "train.alight",
+      "by": "train",
+      "text": "An alight carriage activates twice in each pass, and the second is a repeat. As your next turn ends it burns up: it is destroyed, and every foe takes 3 damage. Setting it alight again changes nothing.",
+      "kind": "exact",
+      "examples": [
+        "alight-twice"
+      ]
+    },
+    {
+      "id": "train.cows",
+      "by": "train",
+      "text": "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple side, every time that number is dealt or gained. When the carriage is destroyed its cows climb onto the next one behind, or else the one ahead. With no carriage left they wait in the cab for the next card you couple. A carriage has room for 99 cows, and any more wait in the cab too.",
+      "kind": "exact",
+      "examples": [
+        "cows-climb"
+      ]
+    },
+    {
+      "id": "train.flagged",
+      "by": "train",
+      "text": "A Flagged foe takes half again as much damage from every hit, for as many turns as it says. Flagged for 2 turns is this turn and the next.",
+      "kind": "exact",
+      "examples": [
+        "flagged-two"
+      ]
+    },
+    {
+      "id": "train.rattled",
+      "by": "train",
+      "text": "A Rattled foe deals a quarter less with every hit, for as many turns as it says. Rattled for 2 turns is this turn and the next.",
+      "kind": "exact",
+      "examples": [
+        "rattled-two"
+      ]
+    },
+    {
+      "id": "train.later",
+      "by": "train",
+      "text": "Nothing your train gives you is lost. Cards it draws and energy it gives as your turn ends are there as your next turn starts.",
+      "kind": "exact",
+      "examples": [
+        "kept-for-next"
+      ]
+    },
+    {
+      "id": "train.heat",
+      "by": "train",
+      "text": "Heat stays between turns and costs nothing to hold. Heat and Drag are gone when the fight ends.",
+      "kind": "behaviour",
+      "examples": [
+        "heat-stays"
+      ]
+    },
+    {
+      "id": "train.spend",
+      "by": "train",
+      "text": "A card that spends Heat, Block or a Cinder you do not have does nothing, unless it says what it does without.",
+      "kind": "behaviour",
+      "examples": [
+        "spend-short"
+      ]
+    },
+    {
+      "id": "train.foes",
+      "by": "train",
+      "text": "Foes act on the train. A foe ahead lays Drag. A foe alongside goes for a carriage or for you. A foe aboard climbs onto a carriage. Some set a carriage alight.",
+      "kind": "behaviour",
+      "examples": [
+        "ahead-lays-drag",
+        "alongside-hits-car",
+        "aboard-boards"
+      ]
+    },
+    {
+      "id": "train.car-hit",
+      "by": "train",
+      "text": "A hit on a carriage meets your Block. If any of it gets past, the carriage takes up to 10 of it and is destroyed, and you take the rest.",
+      "kind": "exact",
+      "examples": [
+        "hit-held",
+        "hit-past",
+        "alongside-hits-car"
+      ],
+      "edge": "A hit aimed at a car that has already left lands on you, where a hook or a Devil's pull with no car takes nothing and a boarder climbs onto the car nearest the one named: a hit is damage and always lands somewhere, a hook or a pull takes a car, and a boarder needs one to stand on (alongside-hits-car, aboard-boards)."
+    },
+    {
+      "id": "train.smoke",
+      "by": "train",
+      "text": "You can't see what a foe in the smoke will do until something hits it this turn.",
+      "kind": "exact",
+      "examples": [
+        "smoke-lifts"
+      ]
+    },
+    {
+      "id": "train.end",
+      "by": "train",
+      "text": "The fight ends when the last foe falls. It ends when a boss falls too: what the boss brought leaves with it. Coupled and hooked cards go back into your deck.",
+      "kind": "behaviour",
+      "examples": [
+        "town-falls",
+        "cars-home"
+      ]
+    },
+    {
+      "id": "train.pick-up",
+      "by": "train",
+      "text": "Two riders wait at each Pick-up, and you can stop for one. A rider brings a carriage, and helps you for the rest of the run. The one you leave is at the act's next Pick-up.",
+      "kind": "behaviour",
+      "examples": [
+        "pick-up"
+      ]
+    },
+    {
+      "id": "train.pick-up-cap",
+      "by": "train",
+      "text": "At eight carriages a rider brings no more. You get 15 money instead.",
+      "kind": "exact",
+      "examples": [
+        "pick-up-cap"
+      ],
+      "edge": "A Pick-up stops at the cap of eight and pays money, where Long Siding's two flatcars go past the cap: the fitting pays for them with a card fewer drawn each turn, and a Pick-up costs nothing."
+    },
+    {
+      "id": "train.back-car",
+      "by": "train",
+      "text": "Once the Hangman takes your back carriage, your train is a carriage short until you beat the Hangman Express.",
+      "kind": "exact",
+      "examples": [
+        "back-car-taken",
+        "back-car-home"
+      ]
+    },
+    {
+      "id": "train.wreck",
+      "by": "train",
+      "text": "A Wreck has a loose common fitting you can take. Or go under it for 8 health, and choose 1 of 2 better ones.",
+      "kind": "exact",
+      "examples": [
+        "wreck-loose",
+        "wreck-under"
+      ]
+    },
+    {
+      "id": "train.bill",
+      "by": "train",
+      "text": "What the Devil gives you costs a bill of sale. It is nailed to the card whose carriage has activated most so far, among the cards you have added to your deck. If that card leaves your deck, the bill goes to the next. As Act 3 starts, the Devil takes each card with a bill on it, and a carriage for each.",
+      "kind": "behaviour",
+      "examples": [
+        "bill-nailed",
+        "offer-left"
+      ],
+      "edge": "A bill goes to a card the run started with only when it has no other, and never to junk; a card has one bill at most."
+    },
+    {
+      "id": "train.sell-back",
+      "by": "train",
+      "text": "The shop buys one card from you at each visit, for half its price.",
+      "kind": "exact",
+      "examples": [
+        "sell-back"
+      ]
+    },
+    {
+      "id": "train.berth",
+      "by": "train",
+      "text": "The First-Class Berth's card starts each fight coupled on its carriage, beside your whole first hand, so its carriage activates in the fight's first pass. Once that carriage is destroyed, the Berth does no more in that fight.",
+      "kind": "exact",
+      "examples": [
+        "berth-turn-one"
+      ]
+    },
+    {
+      "id": "ash.throw",
+      "by": "ash",
+      "text": "A highball throws one Cinder for every 2 carriages that activated in it, rounded up. They land on top of your draw pile at the start of your next turn, before you draw.",
+      "kind": "pile",
+      "examples": [
+        "cinders-on-top",
+        "cinders-shuffle"
+      ],
+      "shuffle": "cinders-shuffle"
+    },
+    {
+      "id": "ash.burn",
+      "by": "ash",
+      "text": "A Cinder still in your hand when your turn ends burns away, and you lose 2 health, before the foes act.",
+      "kind": "exact",
+      "examples": [
+        "cinder-burns"
+      ]
+    },
+    {
+      "id": "ash.gone",
+      "by": "ash",
+      "text": "Cinders are gone when the fight ends.",
+      "kind": "behaviour",
+      "examples": [
+        "cinders-gone"
+      ]
+    },
+    {
+      "id": "ash.apart",
+      "by": "ash",
+      "text": "The ash never touches the train: it costs you cards in your next hand and health, never a carriage, Heat or Drag.",
+      "kind": "behaviour",
+      "examples": [
+        "ash-apart"
+      ]
+    }
+  ],
+  "promises": [
+    {
+      "n": 1,
+      "text": "Every card in hand can be played, or laid on any empty carriage, for the same cost and never less than 1 (LN214).",
+      "rules": [
+        "train.lay"
+      ],
+      "examples": [
+        "play-or-lay",
+        "lay-floor"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "A card laid is paid for and stands on its carriage, and does nothing until the whistle; until then it can be taken back, with what it cost, unless a card played has counted it. The whistle couples the cards laid and no others.",
+      "rules": [
+        "train.lay",
+        "train.whistle"
+      ],
+      "examples": [
+        "marked-until-whistle"
+      ]
+    },
+    {
+      "n": 3,
+      "text": "At the whistle the laid cards couple and each activates once, in carriage order.",
+      "rules": [
+        "train.whistle"
+      ],
+      "examples": [
+        "whistle-order"
+      ]
+    },
+    {
+      "n": 4,
+      "text": "A coupled card is out of the draw for the fight and back in the deck after it (LN218).",
+      "rules": [
+        "train.coupled"
+      ],
+      "examples": [
+        "coupled-out-of-draw",
+        "couple-twice"
+      ]
+    },
+    {
+      "n": 5,
+      "text": "At each turn's start, after the draw, every coupled carriage activates once, from carriage 1 to the last, and a card a carriage draws lands in this turn's hand (LN215).",
+      "rules": [
+        "train.run"
+      ],
+      "examples": [
+        "run-order",
+        "drawn-into-hand"
+      ]
+    },
+    {
+      "n": 6,
+      "text": "A carriage a boarder stands on does not activate. The coupled carriages at the back, as many as the Drag, do not activate.",
+      "rules": [
+        "train.sit-out"
+      ],
+      "examples": [
+        "boarder-sits",
+        "drag-two"
+      ]
+    },
+    {
+      "n": 7,
+      "text": "An activation activates a carriage at that moment; in one chain a card sets a given carriage activating at most once, and a carriage a Coupling Rod activated activates no Coupling Rod.",
+      "rules": [
+        "train.again"
+      ],
+      "examples": [
+        "double-shift",
+        "two-shifts",
+        "rod-fires-no-rod"
+      ]
+    },
+    {
+      "n": 8,
+      "text": "Heat stays between turns and costs nothing by itself; a spender with too little Heat spends none.",
+      "rules": [
+        "train.heat",
+        "train.spend"
+      ],
+      "examples": [
+        "heat-stays",
+        "spend-short"
+      ]
+    },
+    {
+      "n": 9,
+      "text": "A highball costs 1 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
+      "rules": [
+        "train.highball"
+      ],
+      "examples": [
+        "highball-runs-all"
+      ]
+    },
+    {
+      "n": 10,
+      "text": "A highball's Cinders, one for every two carriages that ran in it, rounded up, are on top of the next draw. A Cinder in the hand as the turn ends burns away and costs 2 health before the foes act. Cinders are gone when the fight ends.",
+      "rules": [
+        "ash.throw",
+        "ash.burn",
+        "ash.gone"
+      ],
+      "examples": [
+        "cinders-on-top",
+        "cinder-burns",
+        "cinders-gone"
+      ]
+    },
+    {
+      "n": 11,
+      "text": "The ash changes nothing of the train: it bills only through the draw pile, an exhaust and a loss of health.",
+      "rules": [
+        "ash.apart"
+      ],
+      "examples": [
+        "ash-apart"
+      ]
+    },
+    {
+      "n": 12,
+      "text": "A hit on a carriage meets Block; if any of it passes, the carriage takes up to its Hold of it and is destroyed, its card goes to the discard pile, and Daisy takes the rest.",
+      "rules": [
+        "train.car-hit"
+      ],
+      "examples": [
+        "hit-held",
+        "hit-past"
+      ]
+    },
+    {
+      "n": 13,
+      "text": "Dead Man's Switch activates every other carriage when it is destroyed, whichever way it leaves the train.",
+      "rules": [
+        "train.leaves"
+      ],
+      "examples": [
+        "switch-fires-all",
+        "switch-uncoupled"
+      ]
+    },
+    {
+      "n": 14,
+      "text": "Each of the owner's eight does what his words say when coupled, and its Coupled face reads his words.",
+      "rules": [],
+      "examples": [],
+      "test": "test/acts.test.ts: promise 14: each of the owner's eight does what his words say when coupled"
+    },
+    {
+      "n": 15,
+      "text": "No rule or foe's move waits for a numbered turn. What runs down on the screen is only what someone set going: a carriage alight, a Flagged foe.",
+      "rules": [],
+      "examples": [],
+      "test": "test/game.test.ts: promise 15: no foe's move, wave, close or rule of the pack reads a turn's number, and no intent or rule names one or counts down"
+    },
+    {
+      "n": 16,
+      "text": "What the whistle will activate is shown before it is blown, and the whistle activates that.",
+      "rules": [
+        "train.whistle"
+      ],
+      "examples": [
+        "forecast-is-whistle"
+      ]
+    },
+    {
+      "n": 17,
+      "text": "Lingering earns nothing: Heat, Cinders, Drag and the carriages are gone when the fight ends, and nothing pays for its length.",
+      "rules": [],
+      "examples": [],
+      "test": "test/module.test.ts: promise 17: lingering earns nothing: Heat, Cinders, Drag and the carriages are gone when the fight ends"
+    },
+    {
+      "n": 18,
+      "text": "Every state a foe can drive the train into has an answer the player always holds: Drag, a highball; a boarder, the train's hits; a carriage lost or burned up, its card comes round again; the hook, its carriage's fall; the Company Town's models, an attack played at the Town.",
+      "rules": [],
+      "examples": [],
+      "test": "test/game.soak.test.ts: promise 18: no fight is left at the cap: by the greedy player on 40 dev seeds, by the searching player on 20"
+    },
+    {
+      "n": 19,
+      "text": "A hidden intent shows once its foe is hit this turn.",
+      "rules": [
+        "train.smoke"
+      ],
+      "examples": [
+        "smoke-lifts"
+      ]
+    },
+    {
+      "n": 20,
+      "text": "Felling a boss ends the fight, and what it brought leaves with it: the Hangman's Hook Car, the Company Town's models.",
+      "rules": [
+        "train.end"
+      ],
+      "examples": [
+        "town-falls"
+      ]
+    },
+    {
+      "n": 21,
+      "text": "The First-Class Berth's card starts each fight coupled on its carriage, beside a whole first hand, so its carriage runs on turn 1.",
+      "rules": [
+        "train.berth"
+      ],
+      "examples": [
+        "berth-turn-one"
+      ]
+    },
+    {
+      "n": 22,
+      "text": "A Pick-up brings one of two riders and one carriage, to the cap of eight; at the cap money comes with her instead.",
+      "rules": [
+        "train.cars",
+        "train.pick-up",
+        "train.pick-up-cap"
+      ],
+      "examples": [
+        "pick-up",
+        "pick-up-cap"
+      ]
+    },
+    {
+      "n": 23,
+      "text": "From the scene The Back Carriage until the Hangman Express is beaten, the train is a carriage short.",
+      "rules": [
+        "train.back-car"
+      ],
+      "examples": [
+        "back-car-taken",
+        "back-car-home"
+      ]
+    },
+    {
+      "n": 24,
+      "text": "The Devil's offer says which card his bill of sale goes on, and what it takes as Act 3 starts, before it is answered.",
+      "rules": [
+        "train.bill"
+      ],
+      "examples": [
+        "bill-nailed"
+      ]
+    }
+  ]
+}

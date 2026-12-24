@@ -4,7 +4,7 @@
 // statuses of the hitter and the target as the hit was worked out.
 
 import type { EffectSource, EncSim, EventLog, Game, GameEvent, Op, OpRegistry, Statuses } from "@yard/core";
-import { selectUnits, statusesOf } from "@yard/core";
+import { selectUnits, staticTotal, statusesOf } from "@yard/core";
 
 export type Tagged = {
   readonly e: GameEvent;
@@ -12,12 +12,16 @@ export type Tagged = {
   readonly by: EffectSource | null;
   /** The innermost operation running. */
   readonly op: Op | null;
-  /** As that operation started: your statuses, its one target's statuses (null for none or several), every card a scry could reveal (rule 90: the unseen pile and the discard pile), and every card a draw could reach. */
-  readonly at: { readonly you: Statuses; readonly target: Statuses | null; readonly revealable: number; readonly drawable: number } | null;
+  /**
+   * As that operation started: your statuses, its one target's statuses (null for none or several), every card a scry
+   * could reveal (rule 90: the unseen pile and the discard pile), every card a draw could reach, and the scry bonus of
+   * statics with a condition that held (F1: Shiner, Shot Glass).
+   */
+  readonly at: { readonly you: Statuses; readonly target: Statuses | null; readonly revealable: number; readonly drawable: number; readonly scryWhen: number } | null;
 };
 
-/** An operation as it started to run. */
-export type Started = { readonly by: EffectSource; readonly op: Op; readonly at: NonNullable<Tagged["at"]> };
+/** An operation as it started to run; `seq`, how many events were tagged before it, since the last take. */
+export type Started = { readonly by: EffectSource; readonly op: Op; readonly at: NonNullable<Tagged["at"]>; readonly seq: number };
 
 /** `take` hands over the events tagged since the last take, and the operations started since then. */
 export type Instrumented = { readonly game: Game; readonly log: EventLog; take(): Tagged[]; started(): Started[] };
@@ -37,9 +41,12 @@ export function instrument(base: Game): Instrumented {
             const targets = "target" in op && op.target !== undefined ? selectUnits(es, op.target as never, ctx) : [];
             const only = targets.length === 1 ? targets[0]! : null;
             const p = es.enc.piles;
-            const at = { you: { ...es.enc.player.statuses }, target: only === null ? null : { ...statusesOf(es, only) }, revealable: p.unseen.length + p.discard.length, drawable: p.window.length + p.unseen.length + p.discard.length };
-            running.push({ by: ctx.source, op, at });
-            starts.push({ by: ctx.source, op, at });
+            // A case that deals its cards once (CaseDef `dealt`) never shuffles what was played back in.
+            const again = es.game.content.cases[es.enc.caseId]?.dealt === undefined ? p.discard.length : 0;
+            const scryWhen = staticTotal(es, "scryBonus") - staticTotal(es, "scryBonus", "unseen");
+            const at = { you: { ...es.enc.player.statuses }, target: only === null ? null : { ...statusesOf(es, only) }, revealable: p.unseen.length + again, drawable: p.window.length + p.unseen.length + again, scryWhen };
+            running.push({ by: ctx.source, op, at, seq: tagged.length });
+            starts.push({ by: ctx.source, op, at, seq: tagged.length });
             try {
               m.execute(op, ctx, es);
             } finally {

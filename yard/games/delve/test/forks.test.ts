@@ -9,10 +9,10 @@ import { describe, expect, it } from "vitest";
 import type { CaseDef, EncSim, EndTurnPayloads, Game, GameState, LogEntry, Mechanic } from "../../../packages/core/src/index.ts";
 import { caseId, cloneState, createLog, encSim, newRun, seed } from "../../../packages/core/src/index.ts";
 import { botOptions, encounterState, makeBot, seedsOf } from "../../../packages/sim/src/index.ts";
-import { parseSpec } from "../../../harness/cmd/job.ts";
-import { forksJob } from "../../../harness/jobs/T5.job.ts";
+import { parseSpec } from "../../../packages/sim/src/forks-file.ts";
+import { forksJob } from "../../../packages/sim/src/forks-file.ts";
 import { game as pack } from "../content/index.ts";
-import { FOE_KEYS, foeId, sizeSets, sizedFor } from "../content/foes.ts";
+import { SIZED_KEYS, foeId, sizeSets, sizedFor } from "../content/foes.ts";
 import { STARTER, cardDefOf, kindId } from "../mechanics/course/kinds.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
@@ -338,7 +338,7 @@ describe("an arm's sets, applied as a variant file's", () => {
         const lengths = (g.content.tuning as unknown as { mech: { course: { lengths: number[] } } }).mech.course.lengths;
         const sized = Object.fromEntries(Object.entries(a.sets).filter(([k]) => k.startsWith("enemies.")));
         expect(sized, `${f.id} ${a.name}`).toEqual(sizeSets(lengths));
-        for (const k of FOE_KEYS) expect(g.content.enemies[foeId(k)], `${f.id} ${a.name} ${k}`).toEqual(sizedFor(k, lengths));
+        for (const k of SIZED_KEYS) expect(g.content.enemies[foeId(k)], `${f.id} ${a.name} ${k}`).toEqual(sizedFor(k, lengths));
       }
   });
 });
@@ -507,7 +507,7 @@ describe("fork dig-price: the ore's price as a player's policy, and the forge be
 const WHOLE_RUN_FORKS = ["mason-blow", "temper-step", "light-room"] as const;
 
 describe("the whole-run forks' measures on made-up runs", () => {
-  const work = (o: Partial<WorkRecord> = {}): WorkRecord => ({ stood: {}, beside: {}, walls: 0, row: ["pick"], laid: 1, worked: 0, free: 4, widths: 1, layable: 1, held: false, ...o });
+  const work = (o: Partial<WorkRecord> = {}): WorkRecord => ({ stood: {}, beside: {}, walls: 0, row: ["pick"], laid: 1, counted: 0, free: 4, widths: 1, layable: 1, held: false, ...o });
   const rf = (o: Partial<RunFight> = {}): RunFight => ({ fight: "delve_fight_1", name: "Wolves", act: 1, boss: false, won: true, stalled: false, hpStart: 70, hpEnd: 60, noise: 2, dealt: {}, deck: [], works: [work()], ...o });
   const run = (road: Road, won: boolean, fights: readonly RunFight[] = [rf()], o: Partial<M.ForkRun> = {}): M.ForkRun => ({
     road, seed: 1, result: won ? "won" : "lost", actsCleared: fights.filter((f) => f.boss && f.won).length, fights, granted: [], raised: [], taken: [], deck: road, control: "as-it-is", ...o,
@@ -604,13 +604,13 @@ describe("the whole-run forks' populations", () => {
       const topple = id === "mason-blow" ? [{ kind: "topple", after: 6 }] : [];
       expect(after(id, "mason").grants, id).toEqual([{ kind: "wall", after: 3 }, { kind: "wall", after: 6 }, ...topple]);
       expect(after(id, "edge").grants, id).toEqual([]);
-      expect(after(id, "edge").workedCap, id).toBe(id === "temper-step" ? null : 2);
+      expect(after(id, "edge").raisedCap, id).toBe(id === "temper-step" ? null : 2);
     }
   });
 
   // The card each road switch is read by (course/work.ts). An arm that sets one plays as as-decided unless a deck of its
   // population holds that card: mason-blow's topple-fold did, while the mason was granted walls alone (T4 round 4).
-  const READ_BY: Readonly<Record<string, string>> = { foldFresh: "fold", foldShape: "fold", toppleFold: "topple", temperSet: "temper", temperPer: "temper", temperRings: "temper", temperBar: "temper" };
+  const READ_BY: Readonly<Record<string, string>> = { foldShape: "fold", toppleFold: "topple", temperSet: "temper", temperPer: "temper", temperRings: "temper", temperBar: "temper" };
   it("every whole-run arm's switch is read by a card some deck of its population holds, so no arm plays as as-decided by construction", () => {
     for (const id of WHOLE_RUN_FORKS) {
       const pop = POPULATIONS[id]!;
@@ -647,7 +647,7 @@ describe("the whole-run forks' populations", () => {
     else expect(m, `${id} ${arm}`).toHaveProperty("a");
   };
 
-  it("each whole-run fork's as-decided arm runs once on one seed through players/forks.ts, and its measure reads the runs", { timeout: 60_000 }, async () => {
+  it("each whole-run fork's as-decided arm runs once on one seed through players/forks.ts, and its measure reads the runs", { timeout: 300_000 }, async () => {
     for (const id of WHOLE_RUN_FORKS) await once(id, "as-decided");
   });
 

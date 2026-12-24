@@ -86,7 +86,9 @@ describe("a spend over steps open together lands where the plan says (rules 27, 
           if (real.state.screen.screen === "encounter") {
             const after = progressSteps(real.state.screen.enc.progress);
             for (const [k, n] of truth.placed) {
-              const st = after.find((x) => x.key === k)!;
+              // What the case has no use for goes on its optional step by itself (rule 42).
+              const optional = real.state.screen.enc.progress.optional;
+              const st = after.find((x) => x.key === k) ?? optional!;
               if (!st.filled) expect(st.placed, `${id} ${k}`).toBe(n);
             }
           }

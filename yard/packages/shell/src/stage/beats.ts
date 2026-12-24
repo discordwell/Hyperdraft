@@ -13,25 +13,25 @@ export function melee(swing: Swing | null): boolean {
 }
 
 export class Strikes {
-  private open: { readonly who: FigureId; readonly at: readonly FigureId[]; readonly weight: Weight; left: number }[] = [];
+  private open: { readonly who: FigureId; readonly at: readonly FigureId[]; readonly weight: Weight; readonly stays: boolean; left: number }[] = [];
 
   /** An attack starts: its hits are owed to its victims, replacing any its attacker still owed. */
   attack(b: AttackBeat): void {
     this.open = this.open.filter((o) => o.who !== b.who);
-    if (b.hits > 0) this.open.push({ who: b.who, at: b.at, weight: b.weight, left: b.hits });
+    if (b.hits > 0) this.open.push({ who: b.who, at: b.at, weight: b.weight, stays: b.stays === true, left: b.hits });
   }
 
   /**
    * A hit lands on `who`: the newest attack with a hit still owed to it threw it. Returns its attacker, the attack's
-   * weight and whether that was its last hit, or null for a hit nobody threw (a thorn, a fall, a trigger).
+   * weight, whether it strikes from its place and whether that was its last hit, or null for a hit nobody threw (a thorn, a fall, a trigger).
    */
-  hit(who: FigureId): { readonly who: FigureId; readonly weight: Weight; readonly last: boolean } | null {
+  hit(who: FigureId): { readonly who: FigureId; readonly weight: Weight; readonly stays: boolean; readonly last: boolean } | null {
     for (let i = this.open.length - 1; i >= 0; i--) {
       const o = this.open[i]!;
       if (!o.at.includes(who)) continue;
       o.left--;
       if (o.left <= 0) this.open.splice(i, 1);
-      return { who: o.who, weight: o.weight, last: o.left <= 0 };
+      return { who: o.who, weight: o.weight, stays: o.stays, last: o.left <= 0 };
     }
     return null;
   }

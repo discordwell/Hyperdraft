@@ -33,10 +33,13 @@ export function Words({ text, terms, onTerm, draw }: {
   draw?: (text: string) => ReactNode;
 }): ReactNode {
   const parts = useMemo(() => splitAtTerms(text, Object.keys(terms)), [text, terms]);
-  return parts.map((p, i) => (p.term === null ? <Fragment key={i}>{draw ? draw(p.text) : p.text}</Fragment> : onTerm ? (
-    <button
-      key={i} type="button" className="t-term"
-      onPointerEnter={() => onTerm(p.term!)} onFocus={() => onTerm(p.term!)} onClick={() => onTerm(p.term!)}
-    >{p.text}</button>
-  ) : <b key={i} className="t-term">{p.text}</b>));
+  return parts.map((p, i) => {
+    const stop = i > 0 && parts[i - 1].term !== null ? /^[.,:;!?)]+/.exec(p.text)?.[0] ?? '' : ''; // a full stop stays with the word before it
+    if (p.term === null) return <Fragment key={i}>{draw ? draw(p.text.slice(stop.length)) : p.text.slice(stop.length)}</Fragment>;
+    const ends = /^[.,:;!?)]+/.exec(parts[i + 1]?.text ?? '')?.[0] ?? '';
+    const word = onTerm ? (
+      <button type="button" className="t-term" onPointerEnter={() => onTerm(p.term!)} onFocus={() => onTerm(p.term!)} onClick={() => onTerm(p.term!)}>{p.text}</button>
+    ) : <b className="t-term">{p.text}</b>;
+    return ends ? <span key={i} className="t-whole">{word}{ends}</span> : <Fragment key={i}>{word}</Fragment>;
+  });
 }

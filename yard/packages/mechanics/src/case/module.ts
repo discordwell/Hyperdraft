@@ -1,11 +1,18 @@
 // The case track's spend, the first game's defining module (core mechanic.ts; rules 21-29). Its one action is the
 // end-turn payload, the spend (core engine/turn.ts spendPayload: "4,9", "4,9:opt"): the cards whose symbols go onto
 // the case's steps. Its state is the case's goals (core Rules.goals, `enc.progress`), which the chassis reads, so it
-// keeps none of its own.
+// keeps none of its own. What one fight does its own way is a room rule (rooms/rule.ts), which the case's data names.
 
-import type { CardUid, EncSim, Mechanic } from "@yard/core";
-import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, parseSpendPayload, spendLimit, spendPayload, staticsOf } from "@yard/core";
+import type { CardUid, EncSim, Json, Mechanic, Words } from "@yard/core";
+import { activeTriggers, deadSpendable, defOf, effectiveSymbols, faceOf, hasStatic, mechState, officeHub, parseSpendPayload, progressSteps, spendLimit, spendPayload, staticsOf } from "@yard/core";
 import { endTurnSpend } from "./spend.ts";
+import { buy, buyMenu, buyName, buyProblem, forSale } from "./buy.ts";
+import type { Pays } from "./buy.ts";
+import { owe } from "./rival.ts";
+import { deedOf, didDeed, sawBlow, sawDown, sawTurn } from "./deeds.ts";
+import { heardBy, roomRule, ruleOf } from "./rooms/index.ts";
+import { keep, saysOf } from "./rooms/rule.ts";
+import type { CaseRoom, Says } from "./rooms/rule.ts";
 
 /** Rule 42: whether an optional step is open, so a spend may put symbols on it first. */
 export function hasOpenOptional(es: EncSim): boolean {
@@ -13,7 +20,7 @@ export function hasOpenOptional(es: EncSim): boolean {
 }
 
 /**
- * The cards you may spend: the hand's, and the window's front card under
+ * The cards you may spend: the hand's, whoever owes you one, and the window's front card under
  * spendFromWindow (V34a). Junk never (rule 9); a card with dead symbols only
  * under Rosa's Tab (rule 168, V34c).
  */
@@ -22,6 +29,7 @@ export function spendableCards(es: EncSim): CardUid[] {
   const front = piles.window[0];
   const deadOk = deadSpendable(es);
   const cards = piles.hand.filter((h) => deadOk || h.dead !== true).map((h) => h.uid);
+  for (const r of es.enc.rack ?? []) cards.push(r.card);
   if (front !== undefined && hasStatic(es, "spendFromWindow")) cards.push(front);
   return cards.filter((uid) => defOf(es.game, es.run, uid).type !== "junk");
 }
@@ -64,21 +72,21 @@ function spendMenu(es: EncSim): string[] {
  * The spend options the turn search scores at its leaf. With `all`, every legal spend, as the menu lists them.
  * Otherwise one per signature: a plain card is its symbols; a card whose spending does more than place them (a
  * Spent: text, Pocket, the window's front card under V34a) is itself; and any cardSpent trigger or endOfTurnKeep
- * static in force makes every card itself.
+ * static in force, or a room rule that keeps the hand, makes every card itself.
  */
 export function spendOptions(es: EncSim, all = false): string[] {
   if (all) return spendMenu(es);
   const sets = spendSets(es);
   const optional = hasOpenOptional(es);
   const out: string[] = [];
-  const everyCard = activeTriggers(es).some((t) => t.trigger.on === "cardSpent") || staticsOf(es, "endOfTurnKeep").length > 0;
+  const everyCard = activeTriggers(es).some((t) => t.trigger.on === "cardSpent") || staticsOf(es, "endOfTurnKeep").length > 0 || ruleOf(es)?.keepsHand !== undefined;
   const inHand = new Set(es.enc.piles.hand.map((h) => h.uid));
   const sig = new Map<CardUid, string>();
   const signatureOf = (uid: CardUid): string => {
     const known = sig.get(uid);
     if (known !== undefined) return known;
     const face = faceOf(es.game, es.run, uid);
-    const tagged = everyCard || !inHand.has(uid) || face === null || face.spent !== undefined || face.keywords.includes("pocket");
+    const tagged = everyCard || !inHand.has(uid) || face === null || face.spent !== undefined || face.held !== undefined || face.keywords.includes("pocket");
     // A card with no symbols still counts as a spent card (the Floor, rule 29), so it never shares the empty spend's signature.
     const s = tagged ? `#${uid}` : `(${effectiveSymbols(es, uid).join("+")})`;
     sig.set(uid, s);
@@ -101,6 +109,48 @@ function spendOf(payload: string): { readonly spend: CardUid[]; readonly optiona
   return p === null ? null : { spend: [...p.spend].sort((a, b) => a - b), optionalFirst: p.optionalFirst };
 }
 
+/** What the screen reads of a fight's own rules (core EncounterView `mech.case`). */
+export type CaseView = {
+  readonly says?: Says;
+  /** Money, your energy or your own health is a symbol on these open steps (buy.ts), and whether you have the price. */
+  readonly sale?: { readonly pays: Pays; readonly price: number; readonly steps: readonly { readonly key: string; readonly name: string }[]; readonly enough: boolean; readonly onceATurn?: true; /** How many more it buys, where that has an end. */ readonly left?: number };
+  /** The room rule it is played by, and what the screens need to show of it now (RoomRule.observe). */
+  readonly rule?: string;
+  readonly now?: Json;
+};
+
+/** What a rule says by END TURN as things stand, in place of the fight's own short line (`now.short`). */
+const shortNow = (now: Json | undefined): string | null => {
+  const short = (now as { readonly short?: unknown } | null | undefined)?.short;
+  return typeof short === "string" ? short : null;
+};
+
+function caseView(es: EncSim): CaseView | null {
+  const says = saysOf(es);
+  const sale = forSale(es);
+  const rule = ruleOf(es);
+  const now = rule?.observe?.(es, mechState(es, caseModule));
+  if (says === null && sale === null && rule === undefined) return null;
+  return {
+    ...(says === null ? {} : { says: shortNow(now) === null ? says : { ...says, short: shortNow(now)! } }),
+    ...(sale === null || sale.steps.length === 0 ? {} : { sale: { ...sale, steps: sale.steps.map((s) => ({ key: s.key, name: s.def.name })) } }),
+    ...(rule === undefined ? {} : { rule: rule.id }),
+    ...(now === undefined ? {} : { now }),
+  };
+}
+
+function caseLines(view: CaseView, words: Words): string[] {
+  return [
+    ...(view.says === undefined ? [] : [`The odd rule here: ${view.says.line}${shortNow(view.now) === null ? "" : ` ${view.says.short}.`}`]),
+    ...(view.sale === undefined ? [] : [`${{ gold: "Money", energy: "Energy", health: "Your health" }[view.sale.pays]} is a symbol here: ${view.sale.price} ${view.sale.pays} puts 1 on ${view.sale.steps.map((s) => `"${s.name}"`).join(" or ")}${view.sale.pays === "health" ? ", and the next costs more" : view.sale.onceATurn === true ? ", once a turn" : view.sale.left !== undefined ? `, ${view.sale.left} more times` : ", as often as you like"}.`]),
+    ...(view.rule === undefined || view.now === undefined ? [] : (roomRule(view.rule)?.narrate?.(view.now, words) ?? [])),
+  ];
+}
+
+/** What a room is worth to a test player, in health, as its rule says it; and what of that he still has once the case is won. */
+const roomWorth: NonNullable<Mechanic["value"]> = (es, s, runWorth) => ruleOf(es)?.value?.(es, s, runWorth) ?? 0;
+const wonWorth: typeof roomWorth = (es, s, runWorth) => (ruleOf(es)?.carries === true ? roomWorth(es, s, runWorth) : 0);
+
 export const caseModule: Mechanic = {
   id: "case",
   role: "defining",
@@ -112,14 +162,91 @@ export const caseModule: Mechanic = {
     { id: "case.spend", text: "At the end of your turn, spend up to your spend limit of cards; their symbols go onto the case's steps (rules 21-29)." },
     { id: "case.cracked", text: "When every step of the case has filled, the case is cracked and the fight is won (rule 39)." },
   ],
-  check: () => [],
+  check: (game) => Object.values(game.content.cases).flatMap((c) => {
+    const id = (c.mech?.["case"] as CaseRoom | undefined)?.rule?.id;
+    return id === undefined || roomRule(id) !== undefined ? [] : [{ code: "case.rule", path: `cases.${c.id}.mech.case.rule`, message: `no room rule is called "${id}"` }];
+  }),
+  // What a room rule hears and may say (rooms/rule.ts): each is the fight's own rule's, or as the game plays without one.
+  canPlay: (es, s, card, face) => ruleOf(es)?.canPlay?.(es, s, card, face) ?? null,
+  draw: (es, s, n) => ruleOf(es)?.draw?.(es, s, n) ?? n,
+  spendLimit: (es, s, n) => ruleOf(es)?.spendLimit?.(es, s, n) ?? n,
+  keepsEnergy: (es, s) => ruleOf(es)?.keepsEnergy?.(es, s) ?? false,
+  keepsBlock: (es, s) => ruleOf(es)?.keepsBlock?.(es, s) ?? 0,
+  foesKeepBlock: (es, s, foe) => ruleOf(es)?.foesKeepBlock?.(es, s, foe) ?? false,
+  keepsHand: (es, s) => ruleOf(es)?.keepsHand?.(es, s) ?? [],
+  foes: {
+    came: (es, s, foe) => ruleOf(es)?.foes?.came?.(es, s, foe),
+    gone: (es, s, foe, was) => {
+      if (es.enc.phase === "player") sawDown(es, was.was.enemy);
+      ruleOf(es)?.foes?.gone?.(es, s, foe, was);
+    },
+    heir: (es, s, foe) => ruleOf(es)?.foes?.heir?.(es, s, foe) ?? null,
+    move: (es, s, foe, picked) => ruleOf(es)?.foes?.move?.(es, s, foe, picked) ?? picked,
+    attack: (es, s, foe, as) => ruleOf(es)?.foes?.attack?.(es, s, foe, as) ?? null,
+    acts: (es, s, foe) => ruleOf(es)?.foes?.acts?.(es, s, foe) ?? false,
+    hurt: (es, s, foe) => ruleOf(es)?.foes?.hurt?.(es, s, foe),
+    answered: (es, s, foe) => ruleOf(es)?.foes?.answered?.(es, s, foe),
+    reach: (es, s, foe) => ruleOf(es)?.foes?.reach?.(es, s, foe) ?? true,
+    takes: (es, s, foe, amount, source) => ruleOf(es)?.foes?.takes?.(es, s, foe, amount, source) ?? amount,
+    struck: (es, s, foe, source) => ruleOf(es)?.foes?.struck?.(es, s, foe, source),
+    traits: (es, s, foe) => ruleOf(es)?.foes?.traits?.(es, s, foe) ?? [],
+    acted: (es, s, foe) => ruleOf(es)?.foes?.acted?.(es, s, foe),
+  },
+  beforeBlock: (es, s, hit) => ruleOf(es)?.beforeBlock?.(es, s, hit) ?? { pass: hit.amount, block: true },
+  afterHit: (es, s, hit) => ruleOf(es)?.afterHit?.(es, s, hit),
+  afterFoeHit: (es, s, hit) => {
+    ruleOf(es)?.afterFoeHit?.(es, s, hit);
+    const who = es.enc.enemies.find((e) => e.uid === hit.foe);
+    if (who !== undefined && es.enc.phase === "player") sawBlow(es, who.enemy, hit.amount);
+  },
+  symbolsOf: (es, s, card, shows) => ruleOf(es)?.symbolsOf?.(es, s, card, shows) ?? shows,
+  counter: (es, s, of, ctx) => ruleOf(es)?.counter?.(es, s, of, ctx) ?? 0,
+  // The two agree at a win. While a win was charged for the weight of a boat it had just left, a test player stood one card
+  // short of the end for as long as the deck lasted.
+  value: (es, s, runWorth) => (es.enc.outcome === "victory" ? wonWorth(es, s, runWorth) : roomWorth(es, s, runWorth)),
+  wonValue: wonWorth,
+  // A spend's turnEnd triggers wait on its wilds (spend.ts, rule 21 step 2), so they fire inside it.
+  firesTurnEnd: true,
   hooks: {
-    turnEnd: (es, _s, end) => {
+    turnStart: (es, s) => {
+      // The contract asks a module about its foes only in a fight that keeps something for it, so a fight that will ask does from its first turn.
+      if (es.enc.mech === undefined && (ruleOf(es) !== undefined || progressSteps(es.enc.progress).some((x) => deedOf(x) !== undefined))) keep(es, null);
+      ruleOf(es)?.hooks?.turnStart?.(es, s);
+    },
+    afterDraw: (es, s) => ruleOf(es)?.hooks?.afterDraw?.(es, s),
+    cardDrawn: (es, s, card) => ruleOf(es)?.hooks?.cardDrawn?.(es, s, card),
+    cardPlayed: (es, s, card, next) => ruleOf(es)?.hooks?.cardPlayed?.(es, s, card, next),
+    cardDone: (es, s, card, target) => ruleOf(es)?.hooks?.cardDone?.(es, s, card, target),
+    statusApplied: (es, s, put) => ruleOf(es)?.hooks?.statusApplied?.(es, s, put),
+    blockComing: (es, s, n) => ruleOf(es)?.hooks?.blockComing?.(es, s, n) ?? n,
+    turnEnd: (es, s, end) => {
       const p = spendOf(end.payload);
       if (p === null) throw new Error(`case: "${end.payload}" is not a spend`);
-      endTurnSpend(es, p.spend, p.optionalFirst);
+      const symbols = endTurnSpend(es, p.spend, p.optionalFirst);
+      if (es.enc.outcome !== null) return;
+      // What the spend itself changed of the rule's is in what each is given.
+      ruleOf(es)?.pitched?.(es, mechState(es, caseModule), symbols);
+      ruleOf(es)?.hooks?.turnEnd?.(es, mechState(es, caseModule), end);
+      sawTurn(es);
     },
   },
+  observe: caseView,
+  narrate: (view, words) => caseLines(view as CaseView, words),
+  // A card's words to the case: `owe`, on the page a storekeeper keeps (rival.ts), `over`, once more on a step that waits
+  // for something to go over (deeds.ts), and what the room's own rule hears, with whom the card was aimed at.
+  cardOp: {
+    apply: (es, s, ev, n, at) => (ev === "over" ? didDeed(es, n) : ev === "owe" ? owe(es, n) : ruleOf(es)?.hears?.[ev]?.apply(es, s, n, at.target)),
+    text: (ev, n) => (ev === "over" ? "it goes over the wall" : ev === "owe" ? `owe ${typeof n === "number" ? n : n.base}` : (heardBy(ev)?.text(typeof n === "number" ? n : n.base) ?? ev)),
+  },
+  turnAhead: (es, s) => ruleOf(es)?.turnAhead?.(es, s),
+  enemyOp: {
+    apply: (es, s, ev, n, by) => ruleOf(es)?.hears?.[ev]?.apply(es, s, n, by),
+    text: (ev, n) => heardBy(ev)?.text(n) ?? ev,
+  },
+  // What is owed grows with nothing of the module's own; an amount owed per a count of core's is read from the card.
+  scales: () => [],
+  hub: officeHub,
+  acts: { play: true, menu: buyMenu, problem: (es, _s, payload) => buyProblem(es, payload), name: (es, _s, payload) => buyName(es, payload), apply: (es, _s, payload) => buy(es, payload) },
   endTurn: {
     none: () => "",
     menu: spendMenu,

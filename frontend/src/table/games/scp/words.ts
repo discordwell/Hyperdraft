@@ -1,9 +1,25 @@
 /** What is said about a move, a card and the end of a match; and how the rules' own account of a move is shown. */
+import { toReader } from '../../kit/sides';
 import type { About } from '../../module';
-import type { Beat, Page, Step, Who } from '../../types';
+import type { Beat, Move, Page, Step, Who } from '../../types';
 import { KIND_WORD } from './Face';
 import { DOOR_WORD } from './marks';
-import { known, placeName, placeNumber, sideOf, type Card, type Scp } from './types';
+import { known, placeName, placeNumber, placesOf, priceIn, sideOf, type Card, type Cell, type Lie, type LieBy, type Scp, type Suspect } from './types';
+
+/** The least and the most the lies a curtain may hide would take. `most`: what a board from before they were listed says. */
+export function spanOf(lies: Lie[] | undefined, what: 'burns' | 'money', most = 0): [number, number] {
+  const all = Array.isArray(lies) ? lies.map((l) => l[what]) : [];
+  return all.length ? [Math.min(...all), Math.max(...all)] : [most, most];
+}
+export const span = ([least, most]: [number, number]): string => (least === most ? `${most}` : `${least}–${most}`);
+
+const NUMBER = ['', 'one', 'two', 'three', 'four'];
+/** What stands over the cards a card holds out to you: how many of them are yours, and after the first, how many more. */
+export function asksFor({ question: q }: Scp, was: Scp | undefined): string | undefined {
+  if (q?.who !== 'you' || !q.left) return undefined;
+  const more = was?.question?.who === 'you' && was.question.card === q.card && was.question.kind === q.kind;
+  return `Choose ${NUMBER[q.left] ?? q.left}${more ? ' more' : ''}`;
+}
 
 export const TERMS: Record<string, string> = {
   heat: 'Red light behind a curtain. A monster with enough heat can be locked up. A lie burns one card more for each heat on it.',
@@ -13,51 +29,91 @@ export const TERMS: Record<string, string> = {
   wall: 'Nobody walks through a closed wall. It must be broken.',
   shot: 'Walking on through it burns cards.',
   alarm: 'Walking on through it puts heat on what is behind it.',
-  'locked up': 'It leaves its cell and scores for the guards. It must have stayed there for a night first.',
-  'lock it up': 'It leaves its cell and scores for the guards. It must have stayed there for a night first.',
+  'locked up': 'It leaves its cell and scores for the guards, but not in the turn it was laid.',
+  'lock it up': 'It leaves its cell and scores for the guards, but not in the turn it was laid.',
   laid: 'Face down in a cell, behind a curtain.',
   closed: 'A closed door stays closed. The guards pay for it once, when somebody stands before it; the front desk is closed from the start.',
   wrecked: 'Gone for good.',
   office: "The guards' hand. Whoever gets in sees one card of it: a monster is stolen, anything else stays.",
 };
 
-/** What the numbers and signs on the wall are, for whoever points at one. */
+const some = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
+/** What makes a lie here take more or less than one card and one for each heat. */
+const blame = (by: LieBy[] = []): string => by.map(({ name, cards, pays }) => (pays ? ` ${name} pays ${pays} money for each card it saves.` : ` That is already ${Math.abs(cards!)} ${cards! < 0 ? 'less' : 'more'}, for ${name}.`)).join('');
+
+/** What the numbers and signs on the wall are, for whoever points at one: the number first, and what it is to a move. */
 export const SAYS = {
-  money: (whose: string) => `${whose} money. It pays for cards and for doors.`,
+  money: (whose: string, n: number) => `${whose} money: ${n}. It pays for cards and for doors.`,
   actions: (whose: string, n: number) => `${whose} actions left this turn: ${n}.`,
-  thievesCards: "The thieves' cards. When one must burn and there is none, the guards win.",
-  heat: (need?: number) => `${TERMS.heat}${need ? ` This one needs ${need}.` : ''}`,
-  office: TERMS.office,
-  empty: 'An empty cell. Any card can be laid here, face down.',
-  lie: (n: number) => `A lie. Whoever opens it burns ${n}.`,
-  nights: (n: number) => `Nights it has been in this cell: ${n}.`,
-  noNight: 'It must stay here for a night before you can lock it up.',
-  lockedUp: (n: number) => `Monsters locked up. At ${n} points the guards win.`,
-  stolen: (n: number) => `Monsters stolen. At ${n} points the thieves win.`,
-  deck: (whose: string) => `${whose} deck.`,
-  gone: 'Thrown away. When the deck is empty, these are shuffled into a new one.',
-  strength: 'Its strength. Power breaks it, and every money paid adds 1 to the power.',
-  risk: (n: number) => `What a lie would burn now: ${n}.`,
-  purse: 'Money for the doors of this break-in only.',
-  suspect: (name: string, need: number, worth: number, hot: boolean) => `${name}. Stolen, it is worth ${worth}. It needs ${need} heat${hot ? ': hot enough here for the guards to lock it up.' : '.'}`,
+  thievesCards: (n: number) => `The thieves' cards: ${n}. When one must burn and there is none, the guards win.`,
+  /** 2026-12-23: it speaks of what lies there. On a monster you know, how much of what it needs is there; on a lie you know, what the heat adds; else both. */
+  heat: (n: number, on: Card | undefined) => {
+    if (known(on) && on.kind === 'monster') return n >= (on.need ?? 0) ? `${n} heat: enough to lock this monster up.` : `${n} of the ${on.need} heat this monster needs to be locked up.`;
+    if (known(on)) return n ? `${n} heat: this lie burns ${some(n, 'card')} more.` : '0 heat. Each one makes this lie burn 1 card more.';
+    return n ? `${n} heat: a lie burns ${some(n, 'card')} more, and a monster that needs ${n === 1 ? 1 : `${n} or less`} can be locked up.` : '0 heat. Each one makes a lie burn 1 card more, and brings a monster nearer to being locked up.';
+  },
+  office: (n: number) => `The guards' hand: ${n}. Whoever breaks in here sees one card of it: a monster is stolen, anything else stays.`,
+  cameBack: "It went back to the guards' hand.",
+  empty: (guards: boolean) => (guards ? 'An empty cell. Any card can be laid here, face down.' : 'An empty cell. There is nothing in it to steal.'),
+  way: 'Up to 3 doors can stand here.',
+  lie: (n: number, money: number, by?: LieBy[]) => `This lie burns ${some(n, 'card')} of whoever opens it${money ? `, and takes ${money} money` : ''}.${blame(by)}`,
+  nights: (n: number) => `Laid ${some(n, 'round')} ago. With enough heat the guards can lock up a monster, but not in the turn it was laid.`,
+  noNight: 'You can lock it up with enough heat, but not in the turn it was laid.',
+  lockedUp: (n: number, all: number) => `Locked up: ${n} of ${all} points. With ${all} the guards win.`,
+  stolen: (n: number, all: number) => `Stolen: ${n} of ${all} points. With ${all} the thieves win.`,
+  deck: (whose: string, n: number) => `${whose} deck: ${n}.${whose === 'Your' ? ' One action draws a card.' : ''}`,
+  gone: (whose: string, n: number) => `${whose} thrown-away cards: ${n}. When the deck is empty, they are shuffled into a new one.`,
+  drop: (keeps: number, over: number) => `You may keep ${keeps} cards. Carry ${over} out of your hand to throw ${over === 1 ? 'it' : 'them'} away.`,
+  strength: (n: number) => `Strength ${n}. Power breaks it, and every money paid adds 1 to the power.`,
+  risk: (cards: string, money: string, office = false, by?: LieBy[], ends = false) => `What ${office ? 'a card that is no monster' : 'a lie'} would take now: ${cards} of the thieves' cards${money === '0' ? '' : ` and ${money} of their money`}.${blame(by)}${ends ? ' If it takes more than they have, the guards win.' : ''}`,
+  purse: (n: number) => `${n} money for the doors of this break-in only.`,
+  suspect: ({ name, need, worth, ...words }: Suspect, hot: boolean) => `${name}. ${words.text ? `${toReader(words)} ` : ''}Stolen, it is worth ${worth}. It needs ${need} heat${hot ? ': hot enough here for the guards to lock it up.' : '.'}`,
+  unseen: (monsters: number, cards: number, mine: boolean) => `${mine ? `The thieves have not seen ${cards} of your cards` : `You have not seen ${cards} of the guards' cards`}: ${monsters} of them are monsters.`,
+  theirs: 'What it could be, as the thieves see it.',
+  rounds: (n: number, guards: boolean) => `${n ? `Rounds left after this one: ${n}` : 'This is the last round'}. Then ${guards ? 'the thieves win' : 'you win'}.`,
+  lies: ({ name, ...words }: Lie) => (name ? `${name}. ${toReader(words)}` : 'Any other card that is no monster.'),
 };
 
+/** A button at a door says two words and a price; this is what it means. */
+export function sayWay({ kind, label, why_not }: Move, office: boolean, hand = Infinity): string {
+  const n = priceIn(label);
+  if (why_not) return `${why_not}.`;
+  switch (kind) {
+    case 'break': return `${label.replace(/ breaks it:.*$/, '')} breaks the door for ${n || 'no'} money, and you walk on.`;
+    case 'way': return `${label}.`;
+    case 'take': return `${label}. ${/\bburns?$/.test(label) && (n ?? 0) > hand ? `You have ${hand}, so you lose the match.` : 'The door stays closed behind you.'}`;
+    case 'back': return 'The break-in ends here.';
+    case 'open': return office ? 'One of their cards, at random. A monster is stolen, anything else stays.' : 'The curtain opens. A monster is stolen, a lie burns your cards.';
+    case 'close': return `It stays closed from now on. You pay ${n || 'nothing'}.`;
+    case 'leave': return 'They walk on through it.';
+    default: return label;
+  }
+}
+
+/** What the guards give The Press Conference: the card in the cell is told, or money is paid. */
+export const sayAnswer = ({ label, placement }: Move): string => (placement ? `${label}. They will know what lies there.` : `${label}. They do not see the card.`);
+
 /** A card you do not know: what it can be is all there is to say. */
-const unknown = (card: Card): About => (card.laid ? { line: 'Behind a curtain', text: 'A monster, or a lie.', terms: ['heat'] }
+const unknown = (card: Card, { lies, lie_burns, lies_by }: Partial<Cell> = {}): About => (card.laid ? { line: 'Behind the curtain', text: `A monster to steal, or a lie that burns ${span(spanOf(lies, 'burns', lie_burns))} of your cards.${blame(lies_by)}` }
   : { line: 'An open door', text: 'When somebody stands before it, the guards may pay and close it.' });
 
-export function aboutCard(card: Card): About {
-  if (!known(card)) return unknown(card);
+/** What closing a door takes, and who has made that less. */
+const closing = ({ cost, printed = cost, cost_by = [] }: Card): string => (cost === printed || !cost_by.length ? `Closing it costs ${cost}.` : `Closing it costs ${cost} instead of ${printed}, because of ${cost_by.join(' and ')}.`);
+
+export function aboutCard(card: Card, id?: string, board?: Scp): About {
+  const cell = board && placesOf(board).find((c) => c.card === id), wiki = `card-src-cards-scp-${card.side}-${slug(card.name ?? '')}`;
+  if (!known(card)) return unknown(card, cell);
   const what = card.door ? `${KIND_WORD[card.kind]} · ${DOOR_WORD[card.door]}` : card.kind === 'crew' ? `Crew · breaks ${(card.breaks ?? []).map((b) => `${DOOR_WORD[b].toLowerCase()}s`).join(', ')}` : KIND_WORD[card.kind];
+  if (cell && card.kind !== 'monster') return { text: [SAYS.lie(cell.lie_burns ?? 0, spanOf(cell.lies, 'money')[1], cell.lies_by), card.kind === 'trap' && toReader(card)!.replace(/^A lie\. /, '')].filter(Boolean).join(' '), line: what, wiki }; // nothing else it can do counts there
   const lines: string[] = [];
-  if (card.kind === 'monster') lines.push(`Worth ${card.worth}. Locked up at ${card.need} heat, after a night in its cell.`);
+  if (card.kind === 'monster') lines.push(`Worth ${card.worth}. With ${card.need} heat the guards can lock it up, but not in the turn it was laid.`);
   if (card.door) {
-    lines.push(card.shut ? `Closed. Strength ${card.strength}.` : `Strength ${card.strength}, ${card.cost} to close.`);
+    lines.push(card.shut ? `Closed. Strength ${card.strength}.` : `Strength ${card.strength}. ${closing(card)}`);
     if (card.bite) lines.push(card.door === 'shot' ? `Walking on burns ${card.bite}.` : `Walking on puts ${card.bite} heat behind it.`);
   }
   if (card.kind === 'crew') lines.push(`Power ${card.power}: every money paid adds 1.`);
-  if (card.text) lines.push(card.text);
-  return { text: lines.join(' '), line: what, wiki: `card-src-cards-scp-${card.side}-${slug(card.name)}` };
+  if (card.text) lines.push(toReader(card)!);
+  return { text: lines.join(' '), line: what, wiki };
 }
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -102,7 +158,19 @@ export interface Shown extends Beat {
   place: string;
   n: number;
   burned: string[];
+  /** How many cards it costs the thieves, whatever else came of it. */
+  burns: number;
+  /** How much money falls out of their purse, and what was in it. */
+  pays: number;
+  had: number;
+  /** What either side has from it, or the guards lose: in the order it came. */
+  brings: Brought[];
+  /** The thieves' hand as it was before any of it burned, as far as it is known. */
+  hand: string[];
+  /** So much of its time the great curtain hangs: something comes of it in the house (`sent-ways.ts`). All of it if not said. */
+  holds?: number;
 }
+export interface Brought { side: 'guards' | 'thieves'; what: 'money' | 'cards'; n: number }
 type Raw = Record<string, unknown> & { what: string };
 
 /** The thieves' hand when these cards of it have burned. */
@@ -111,19 +179,64 @@ function without(board: Scp, burned: string[]): Record<string, unknown> {
   return { [`${thieves}.hand`]: hand.filter((c) => !burned.includes(c)), [`${thieves}.hand_size`]: Math.max(0, size - burned.length) };
 }
 
+/** What came of the card turned up in this beat, up to the next one: the cards it burns are shown with it. */
+const UNTIL = ['open', 'lock', 'run', 'turn'];
+function cameOf(raw: Raw, all: Raw[], board: Scp): { here: Raw[] } & Pick<Shown, 'burned' | 'burns' | 'pays' | 'had' | 'brings' | 'hand' | 'set'> {
+  const after = all.slice(all.indexOf(raw) + 1), until = after.findIndex((b) => UNTIL.includes(b.what));
+  const here = until < 0 ? after : after.slice(0, until), fires = here.filter((b) => b.what === 'burn');
+  const burned = fires.flatMap((b) => (b.cards as string[] | undefined) ?? []), purses: Record<string, number> = {}, brings: Brought[] = [];
+  let pays = 0;
+  for (const b of here.filter((x) => x.side && (x.what === 'money' || x.what === 'draw'))) {
+    const who = b.side as Who, { side } = board[who], what = b.what === 'money' ? 'money' : 'cards', n = what === 'cards' ? 1 : Number(b.n ?? 0);
+    if (what === 'money') purses[`${who}.money`] = (purses[`${who}.money`] ?? board[who].money) + n;
+    const same = brings.find((x) => x.side === side && x.what === what);
+    if (side === 'thieves' && n < 0) pays -= n;
+    else if (same) same.n += n;
+    else brings.push({ side, what, n });
+  }
+  const set = { ...(burned.length ? without(board, burned) : undefined), ...purses };
+  return { here, burned, burns: fires.reduce((n, b) => n + Number(b.n ?? 0), 0), pays, had: board[sideOf(board, 'thieves')].money, brings, hand: board[sideOf(board, 'thieves')].hand, set: Object.keys(set).length ? set : undefined };
+}
+/** What burned and what was paid is seen on the great curtain that did it. */
+export function onCurtain(raw: Raw, all: Raw[], { cards }: Scp): boolean {
+  const turned = all.slice(0, all.indexOf(raw)).reverse().find((b) => UNTIL.includes(b.what));
+  return (raw.what === 'burn' || raw.what === 'money') && !!turned && (turned.what === 'open' || turned.what === 'lock') && known(cards[turned.card as string]);
+}
+
+/** "burns 2 cards: Chief Sato, Dead Drop", for the record: the great picture shows the same. */
+const burning = (burned: string[], { cards }: Scp): string => `burns ${some(burned.length, 'card')}: ${burned.map((c) => cards[c]?.name).join(', ')}`;
+const paying = (pays: number): string => (pays ? `The thieves lose ${pays} money.` : '');
+const bringing = (brings: Brought[]): string => brings.filter((b) => b.what === 'money').map(({ side, n }) => `The ${side} ${n > 0 ? 'gain' : 'lose'} ${Math.abs(n)} money.`).join(' ');
+const sentences = (...all: string[]): string => all.filter(Boolean).join(' ');
+
+/** How long the great curtain hangs. One card more to see burn, or money more to see fall, and it hangs a little longer; what there is
+ *  nothing to see in, or was known before, half as long (2026-12-24: a lie that takes nothing filled the page like one that takes all).
+ *  `ASH`: until the cards that burn have come out of the hand and are ash; it went when they had just caught fire (2026-12-24). */
+const FULL = 2.6, HALF = 1.3, ASH = 0.5;
+const hangs = (short: boolean, burned: number, pays: number): number => (burned ? ASH : 0) + (short ? HALF + Math.min(HALF, 0.3 * burned + 0.06 * pays) : FULL + Math.min(0.7, 0.06 * pays));
+
+/** The monster that slipped out of its cell by the last thing that was done, and is with the guards again: nothing stood on the page then, and the
+ *  break-in looked as if it had come to nothing (2026-12-24). */
+export const cameBack = ({ coming, step }: { coming: unknown; step?: Step<Scp> | null }): string | undefined =>
+  (coming ? undefined : (step?.beats as unknown as Raw[] | undefined)?.find((b) => b.what === 'slips')?.card as string | undefined);
+
 /** What was behind the last door, and what came of it, as one thing to look at. */
 function opened(raw: Raw, step: Step<Scp>, board: Scp): Shown | null {
-  const card = raw.card as string | null, all = step.beats as unknown as Raw[], after = all.slice(all.indexOf(raw) + 1);
+  const card = raw.card as string | null;
   if (!card || !(card in step.board.cards)) return null;
-  const until = after.findIndex((b) => b.what === 'open' || b.what === 'run' || b.what === 'turn');
-  const here = until < 0 ? after : after.slice(0, until), find = (what: string) => here.find((b) => b.what === what);
-  const steal = find('steal'), lie = find('lie'), burn = here.find((b) => b.what === 'burn' && b.why === 'lie');
-  const burned = (burn?.cards as string[] | undefined) ?? [];
+  const { here, burned, burns, pays, had, brings, hand, set } = cameOf(raw, step.beats as unknown as Raw[], board), find = (what: string) => here.find((b) => b.what === what);
+  const steal = find('steal'), lie = find('lie'), thieves = sideOf(board, 'thieves'), laid = board.cards[card];
+  const { name } = step.board.cards[card], again = board[thieves].won?.some((c) => board.cards[c]?.name === name);
+  const expected = known(laid) && (thieves === 'you' || !!laid.known); // they had looked at it before
+  // The same Paperclip Colony filled the page three times (2026-12-24); cards that burn with it are to be read.
+  const short = steal ? again && !burned.length && !pays : !!lie && (expected || !(burned.length || pays || brings.length));
   const outcome: Outcome = steal ? 'stolen' : lie ? 'lie' : find('slips') ? 'slips' : find('stays') ? 'stays' : 'seen';
   return {
-    kind: 'reveal', shows: card, outcome, sound: outcome === 'lie' ? 'fall' : 'hit', place: raw.place as string, n: Number(steal?.worth ?? lie?.n ?? burn?.n ?? 0),
-    burned, set: burned.length ? without(board, burned) : undefined,
-    says: `Behind the last door: ${step.board.cards[card].name}`,
+    kind: 'reveal', shows: card, outcome, sound: null, place: raw.place as string,
+    lasts: hangs(!!short, burned.length, pays), ...(short && { glance: true }),
+    n: Number(steal?.worth ?? lie?.n ?? burns),
+    burned, burns, pays, had, brings, hand, set,
+    says: sentences(`Behind the last door: ${name}${burned.length ? `, which ${burning(burned, step.board)}` : ''}${pays || brings.some((b) => b.what === 'money') ? '.' : ''}`, paying(pays), bringing(brings)),
   };
 }
 
@@ -135,34 +248,38 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
   const path = place > 0 ? `cells.${place - 1}` : 'office';
   switch (b.what) {
     case 'run':
-      return alone ? null : { kind: 'run', set: { run: after.run ?? { place: b.place, office: place === 0, at: 0, met: 0, path: [], purse: 0, no_way_back: false, door: null, heat: board.cells[place - 1]?.heat ?? 0, lie_burns: 0 } } };
+      // The guards see them come, through the water and up the ladder (`wayUp`).
+      return alone ? null : { kind: 'run', ...(sideOf(board, 'guards') === 'you' && { lasts: 1.7 }), set: { run: after.run ?? { place: b.place, office: place === 0, at: 0, met: 0, path: [], purse: 0, no_way_back: false, door: null, heat: board.cells[place - 1]?.heat ?? 0, lie_burns: 0 } } };
     case 'close': {
       const id = b.card as string | null;
       if (alone || !id || !after.cards[id]) return null;
-      return { kind: 'close', card: id, lasts: 1.6, sound: 'blocked', set: { [`cards.${id}`]: { ...after.cards[id], shut: true }, ...(board.run && { run: { ...board.run, door: id } }) }, says: `${name(id)} closes` };
+      return { kind: 'close', card: id, lasts: 1.6, sound: null, set: { [`cards.${id}`]: { ...after.cards[id], shut: true }, ...(board.run && { run: { ...board.run, door: id } }) }, says: `${name(id)} closes` };
     }
     case 'break': {
       const crew = name(b.by);
-      return { kind: 'break', card: b.card, by_crew: b.by, n, source: null, lasts: 2.4, sound: 'hit', says: `${crew ?? 'The crew'} breaks ${name(b.card) ?? 'the door'}${n ? ` for ${n}` : ''}` };
+      return { kind: 'break', card: b.card, by_crew: b.by, n, source: null, lasts: 2.4, sound: null, says: `${crew ?? 'The crew'} breaks ${name(b.card) ?? 'the door'}${n ? ` for ${n}` : ''}` };
     }
-    case 'way': return { kind: 'way', card: b.card, by_crew: b.by, source: null, lasts: 2.4, sound: 'play', says: `${name(b.by) ?? 'The crew'} gets past ${name(b.card) ?? 'the door'}` };
-    case 'take': return { kind: 'take', card: b.card, n, lasts: 1.6, sound: 'hit', says: `Walks on through ${name(b.card) ?? 'the door'}` };
+    case 'way': return { kind: 'way', card: b.card, by_crew: b.by, source: null, lasts: 2.4, sound: null, says: `${name(b.by) ?? 'The crew'} gets past ${name(b.card) ?? 'the door'}` };
+    case 'take': return { kind: 'take', card: b.card, n, lasts: 1.6, sound: null, says: `Walks on through ${name(b.card) ?? 'the door'}` };
     case 'open': return opened(b, step, board);
     case 'back': { // the guards see what their curtain has done; at the last door only the thieves' doubt can have turned them back
       const cell = board.cells[place - 1], card = cell?.card ? board.cards[cell.card] : undefined;
       if (sideOf(board, 'guards') !== 'you' || !known(card)) return null;
       const lie = card.kind !== 'monster', tape = board.run?.door !== null ? 'They turn back' : lie ? 'They believed it' : 'They let it lie';
-      return { kind: 'back', place: b.place, tape, lasts: 2.2, sound: 'block', set: { run: null }, says: null }; // written on the curtain (`Room`)
+      return { kind: 'back', place: b.place, tape, lasts: 2.2, sound: 'away', set: { run: null }, says: null }; // written on the curtain (`Room`)
     }
-    case 'lock': return {
-      kind: 'reveal', shows: b.card as string, outcome: 'locked', sound: 'block', place: b.place as string, n: Number(b.worth), burned: [],
-      says: `${name(b.card)} is locked up: ${b.worth}`,
-    } satisfies Shown;
+    case 'lock': {
+      const { burned, burns, pays, had, brings, hand, set } = cameOf(b, all, board);
+      return {
+        kind: 'reveal', shows: b.card as string, outcome: 'locked', lasts: hangs(false, burned.length, pays), sound: null, place: b.place as string, n: Number(b.worth), burned, burns, pays, had, brings, hand,
+        set, says: sentences(`${name(b.card)} is locked up: ${b.worth}${burned.length ? `, and it ${burning(burned, after)}` : ''}${pays || brings.some((x) => x.what === 'money') ? '.' : ''}`, paying(pays), bringing(brings)),
+      } satisfies Shown;
+    }
     case 'burn': {
       const cards = (b.cards as string[] | undefined) ?? [];
-      if (b.why === 'lie' && before.some((x) => x.what === 'open')) return null; // shown with what burned them
+      if (onCurtain(b, all, after)) return null;
       return {
-        kind: 'burn', cards, n, set: without(board, cards),
+        kind: 'burn', cards, n, lasts: cards.length ? 1.6 : 1, set: without(board, cards),
         says: cards.length ? `Burned: ${cards.map(name).join(', ')}` : 'There is no card left to burn',
       };
     }
@@ -171,7 +288,7 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
       if (place === 0) return board.run ? { kind: 'heat', set: { 'run.heat': board.run.heat + n } } : null;
       return board.cells[place - 1]?.card ? { kind: 'heat', place: b.place, set: { [`${path}.heat`]: board.cells[place - 1].heat + n }, says: `${placeName(place)}: ${n > 0 ? '+' : '−'}${Math.abs(n)} heat` } : null;
     case 'money':
-      if (alone || !who) return null;
+      if (alone || !who || onCurtain(b, all, after)) return null;
       return { kind: 'money', set: { [`${who}.money`]: board[who].money + n }, by: who, says: n > 0 ? `gains ${n} money` : `loses ${-n} money` };
     case 'draw': {
       if (!who || before[before.length - 1]?.what === 'draw' && before[before.length - 1]?.side === who) return null;
@@ -186,3 +303,8 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
     default: return null;
   }
 }
+
+/** Whether they are past the door they stand at: it gave way in one of the beats so far, and stays open until they are at the
+ *  next one. `walksThrough`: who goes through it shut. */
+export const isThrough = (beats: readonly Beat[], door: string | null, walksThrough: (crew: string) => boolean): boolean =>
+  door !== null && beats.some((b) => b.card === door && (b.kind === 'break' || b.kind === 'take' || (b.kind === 'way' && !walksThrough(b.by_crew as string))));

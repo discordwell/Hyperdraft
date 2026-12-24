@@ -5,10 +5,16 @@ a player meets: ``PrioritySystem.get_legal_actions`` (the list the server
 sends the client and the bot picks from), the action's execution, and
 ``ManaSystem.can_cast`` / ``pay_cost`` (auto-pay).
 """
+from itertools import combinations
+
 from mtg_small_cards import CARDS
+from src.ai.mtg import registry
+from src.ai.mtg.port import PORT
 from src.cards.card_factories import make_land
 from src.engine import ActionType, Event, EventType, Game, PlayerAction, make_creature
 from src.engine.activated import register_activated_ability
+from src.engine.mana import ManaCost
+from src.engine.steady import supposing
 from src.engine.turn import Phase, Step
 from src.engine.types import ZoneType
 
@@ -301,3 +307,82 @@ def test_a_land_that_makes_two_colourless_pays_two_generic():
 
     assert _pays(game, a, "{2}") == (True, True)
     assert archway.state.tapped
+
+
+def _paid(board, hand, cast):
+    """What stays untapped, by name, when the first of ``hand`` so called is cast from these lands."""
+    game, a, _ = _game()
+    game.state.active_player = a.id
+    lands = [_card(game, a, name) for name in board]
+    held = [_card(game, a, name, ZoneType.HAND) for name in hand]
+    card = next(c for c in held if c.name == cast)
+    assert _pays(game, a, card.characteristics.mana_cost, for_card=card) == (True, True)
+    return sorted(land.name for land in lands if not land.state.tapped)
+
+
+def test_the_lands_leave_the_mana_another_card_of_the_hand_needs():
+    """Reported 2026-12-24: Badgermole Cub took the only black mana from Requiting Hex, for the sake of what Soulstone Sanctuary
+    does for {4}, which three lands never paid."""
+    assert _paid(["Blooming Marsh", "Swamp", "Soulstone Sanctuary"], ["Badgermole Cub", "Requiting Hex"], "Badgermole Cub") == ["Swamp"]
+    # Two others that need different lands: both can still be cast.
+    lands = ["Forest", "Mountain", "Swamp", "Plains", "Forest"]
+    assert _paid(lands, ["Badgermole Cub", "Requiting Hex", "Shock"], "Badgermole Cub") == ["Forest", "Mountain", "Swamp"]
+    # What a land does besides is kept for as long as it can be paid.
+    assert "Soulstone Sanctuary" in _paid(["Forest"] * 6 + ["Soulstone Sanctuary"], ["Badgermole Cub"], "Badgermole Cub")
+
+
+def test_no_payment_takes_a_second_spell_that_another_would_leave():
+    """Over the hands of played matches: whichever card is paid for, as many others can still be cast as after the best of all
+    the ways to pay for it."""
+    seen = 0
+    for seed, decks in ((8, ("azorius_simulacrum_netdeck", "jeskai_control_netdeck")),
+                        (17, ("golgari_midrange_netdeck", "sc32_2026_02_03_1st_mono_green_landfall_netdeck"))):
+        match = registry.build_match(seed, *decks, *[registry.BOTS["random"](seed, deck) for deck in decks])
+        game = match.game
+        PORT.start(game)
+        while (decision := PORT.decision(game)) is not None and game.state.turn_number < 24:
+            if decision.kind == "main" and decision.seat == game.state.active_player and game.stack.is_empty():
+                seen += _paid_as_well_as_can_be(game, decision.seat)
+            PORT.apply(game, match.bots[decision.seat].decide(game, decision, PORT))
+    assert seen > 20
+
+
+def _paid_as_well_as_can_be(game, player: str) -> int:
+    """Pays for each card of the hand that can be paid for, where that leaves a choice, and says how often it did."""
+    mana, objects = game.mana_system, game.state.objects
+    sources = [objects[s.land_id] for s in mana.get_untapped_mana_sources(player)]
+    hand = [card for i in game.state.zones[f"hand_{player}"].objects if (card := objects[i]).characteristics.mana_cost]
+    costs = {card.id: ManaCost.parse(card.characteristics.mana_cost) for card in hand}
+    seen = 0
+
+    def others(card, tapped) -> int:
+        with supposing():
+            for land in sources:
+                land.state.tapped = land in tapped
+            try:
+                return sum(mana.can_cast(player, costs[c.id], max(1, costs[c.id].x_count), for_card=c) for c in hand if c is not card)
+            finally:
+                for land in sources:
+                    land.state.tapped = False
+
+    def pays(card, tapped) -> bool:
+        with supposing():
+            for land in sources:
+                land.state.tapped = land not in tapped
+            try:
+                return mana.can_cast(player, costs[card.id], for_card=card)
+            finally:
+                for land in sources:
+                    land.state.tapped = False
+
+    for card in hand:
+        if len(sources) > 9 or len(hand) < 2 or not mana.can_cast(player, costs[card.id], for_card=card):
+            continue
+        plan = mana._plan(player, mana.get_pool(player), costs[card.id], 0, card, kindest=True)
+        ours = [objects[s.land_id] for s in plan.tapped]
+        assert pays(card, ours)
+        if len(ours) < len(sources):
+            best = max(others(card, way) for way in combinations(sources, len(ours)) if pays(card, way))
+            assert others(card, ours) == best, (card.name, [c.name for c in hand], [s.name for s in sources], [s.name for s in ours])
+            seen += best > 0
+    return seen

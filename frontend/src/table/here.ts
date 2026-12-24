@@ -1,6 +1,6 @@
 /** What a board knows of the match and of the hand over it: `usePlay()`, filled in by `PlayProvider` (`play.tsx`). */
 import { createContext, useContext, type MutableRefObject } from 'react';
-import type { GameModule } from './module';
+import type { GameModule, Laying } from './module';
 import type { Board, Move } from './types';
 import type { Table } from './useTable';
 import type { Change, Fate, Shown } from './kit/compare';
@@ -17,16 +17,21 @@ export interface Preview {
 export type Grip = 'drag' | 'click' | 'tap';
 
 export interface Look {
+  /** The card's; a sign, which is no card, has none (''), and says of itself what it means (`kit/signs.ts`). */
   id: string;
   /** It stays until sent away, and its words can be hovered. */
   pinned: boolean;
   /** What it stands beside. Default: the thing of this id. */
   at?: HTMLElement;
+  /** The sign on it that was pointed at: what that means is told first. */
+  on?: Element | null;
 }
 
 /** Where a note stands that is about what the pointer just did. */
 export const POINTER = 'pointer';
 export const NOT_YET = 'Your last move is not over yet';
+/** px a thing let go beside what it can be aimed at still finds it: a fingertip, or the gap between two units. */
+export const NEAR = { finger: 34, mouse: 14 };
 
 export interface Note {
   words: string;
@@ -44,24 +49,47 @@ export interface Play<B extends Board = Board> {
   by: Grip | null;
   /** It has been let go and the server has not answered yet. */
   sent: boolean;
+  /** What is held goes along with the pointer; or it stays where it lies and is aimed at things. Neither: it is only lifted. */
+  carried: boolean;
+  points: boolean;
   asked: Question;
   aim: Spot | null;
   /** The move that letting go now would make. */
   aimed: Move | null;
+  /** What the move that is looked at would do; let go, what it will do, until that has been seen to happen (`kit/foreseen.ts`). */
   preview: Preview | null;
+  /** How long the blow this board has come with is still on its way, in ms: what comes of it is seen then. Null: the board does not
+   * follow from the one before (one looks back), and all of it is there at once. */
+  lands: number | null;
   /** Several things to do with what is held, or several ways to do it: the person is asked which. */
   ways: Move[] | null;
+  /** What is held is drawn as its one use (`GameModule.again`), which this is: pressed again, it is made. */
+  again: Move | null;
   /** Things to do with it beside aiming it at what is lit. */
   beside: Move[] | null;
   /** Pointed out as the answer to what is asked, and not given yet: the same again, or the big button, does it. */
   marked: Move | null;
+  /** Marked for the move that takes one card of several (`GameModule.gathers`). */
+  gathered: ReadonlySet<string>;
+  /** The answers laid out for a question that comes again and again (`GameModule.lays`), by the thing each lies on: those that
+   * have not been made yet. `laying`: how far that is, null when nothing is asked so; `going`: they are being made. */
+  laid: ReadonlyMap<string, number>;
+  laying: (Laying & { going: boolean }) | null;
+  /** Clicks and buttons that still wait for their turn. */
+  queued: boolean;
+  /** What a card raised to answer them does now: the big button does it, and so does a second touch where it needs no target. */
+  fires: Move | null;
   /** The hand card under the pointer or finger. */
   raised: string | null;
   looking: Look | null;
+  /** Where the card stood that was read last: taken up, it comes from there. */
+  readAt: MutableRefObject<{ id: string; rect: DOMRect } | null>;
   notes: Note | null;
   pointer: MutableRefObject<{ x: number; y: number; touch: boolean }>;
-  /** Where the held card was let go, for it to land from. */
-  landed: MutableRefObject<{ id: string; rect: DOMRect } | null>;
+  /** Where it was last pressed down. */
+  pressedAt: MutableRefObject<{ x: number; y: number }>;
+  /** Where the held card was when the board changed, for it to land from. `hidden`: nobody saw it there (it lay in a deck), and it comes with its back up. */
+  landed: MutableRefObject<{ id: string; rect: DOMRect; hidden?: boolean } | null>;
 
   /** The cards of a zone ("you.minions"), with ghosts of the ones the previewed move would bring. */
   zone: (path: string) => Shown[];
@@ -72,6 +100,12 @@ export interface Play<B extends Board = Board> {
   open: (spot: Spot) => boolean;
 
   make: (move: Move) => void;
+  /** Make the gathered moves one after another, and then this one. */
+  makeAll: (then: Move) => void;
+  /** Lay one more answer on a thing, or take one back from it; without an id, the last one laid. */
+  lay: (id: string | null, back?: boolean) => void;
+  /** Make all that is laid. */
+  makeLaid: () => void;
   /** Rest on a move's button: it is previewed until null. `was`: only if that is the one rested on, for a button that goes
    * away (a preview may take it off the board while another one is rested on). */
   rest: (move: Move | null, was?: Move) => void;

@@ -1,0 +1,292 @@
+// The encounter screen on the phone form (DESIGN 1.1; unit hermark-phone): a phone held sideways, 712 to 932 design
+// pixels wide and 300 to 430 tall at scale 1, so a design pixel is a CSS pixel and 44 is 44. Not the desk's tables
+// shrunk: the desk stacks the run bar, the case band's strip, the intent lane, the figures, their plates and a hand of
+// whole cards; at 390 tall that leaves the figures a few pixels. Here:
+// - the case band's panel stands at the top left and the run bar's buttons at the top right, in one strip;
+// - each figure's intent chips stand over its own head (no lane of their own);
+// - the hand is a row of tabs along the foot, each card's name in sight, its whole face one tap away (PhoneHand.tsx);
+// - END TURN, big, at the bottom right under the right thumb, the spend clip's slots beside it, and the energy and
+//   the piles in a column at the bottom left under the left thumb;
+// - the figures, their plates and the picture take everything between.
+// The picture keeps its width and its 82% line on the feet; its top goes behind the strip as far as it must.
+
+import type { EncounterCounts, EncounterLayout } from "./encounter.ts";
+import { AUGIE_AHEAD, AUGIE_PLATE, AUGIE_REACH, BAND, BIG_SHRINK, CHIP_H, ENEMY_AHEAD, ENEMY_PLATE_MAX, HEAD, OWED, ROW_CLEAR, SCENE_MIN, enemyCentres, favorRects, laneBubbles, lieOver, slotShare, symbolScale } from "./encounter.ts";
+import { PHONE } from "./phone.ts";
+import type { Frame, Rect } from "./screens.ts";
+import { rect, right } from "./screens.ts";
+import { STAGE, markLift, standAt } from "./stand.ts";
+import { skin } from "../theme/skin.ts";
+
+/** The phone's encounter sizes, in design (= CSS) pixels. */
+export const PHONE_ENC = {
+  /** A hand tab's height and the bottom row's: a finger's press and a name in two lines. */
+  row: 48,
+  /** The room under the bottom row and round the screen's edge. */
+  edge: 6,
+  /** END TURN's width: the biggest press on the screen, under the right thumb. */
+  endTurn: 124,
+  /** A spend slot in the clip: a small card's picture over its symbols, a press wide. */
+  slot: { w: 44, h: 48 },
+  /** The left column's width: the energy burst and the piles, each a press. */
+  column: 56,
+  /** The run bar's buttons at the top right: the relics, the deck, the casebook, the log and the menu. */
+  bar: 300,
+  /**
+   * What the last act's kit adds to the bar: four slots and their gaps. Regression (unit hermark-phone, mend r1): in
+   * act 3 the bar ran 66 px left of its 300 (more with ten relics), its Relics over the band's optional-step press.
+   */
+  kit: 84,
+  /** An enemy's plate: its HP bar and number, its statuses under. */
+  plateH: 44,
+  /** The widest a hand tab is: a long name on one line. */
+  tabMax: 132,
+} as const;
+
+const GAP = 4;
+const TAB_GAP = 4;
+
+/**
+ * The raised card's controls column (PhoneHand.tsx): wide enough for PLAY ON and a long enemy's name on two lines;
+ * `rows` presses a tap tall (its close mark, PLAY or AIM, SPEND), `gap` apart, the column `apart` from the face and
+ * `edge` from the screen's sides.
+ */
+export const RAISED = { controls: 132, rows: 3, gap: 6, apart: 8, edge: 8 } as const;
+
+/** The raised card's face and its controls column, on a phone. */
+export type RaisedRects = { readonly face: Rect; readonly controls: Rect };
+
+/** What covering a part costs where the raised card stands: the marked foe's plate, a foe's plate, a foe's figure. */
+const COVER = { marked: 1e6, plate: 1e4, figure: 1e3 } as const;
+
+/**
+ * Where a raised card's face and its controls stand (PhoneHand.tsx `RaisedFace`). `targets` are the indexes (into the
+ * layout's plates) of the enemies the card can be played on, `marked` the one the guided cellar marks.
+ *
+ * The controls column stands beside the face's top, its close mark first, so no control reaches down to the plates'
+ * row and a tap on a plate is always the plate's. A card that takes no foe stands over its tab, its controls on its
+ * right where they fit. A card that takes a foe stands where it covers no target's plate (the marked one above all),
+ * then no target's figure, as near its tab as that allows, its controls on whichever side does that: the player taps
+ * the card and then the foe (LN503). Regression (unit hermark-phone, verify r2): with one foe, a card raised from the
+ * third tab stood its controls over the foe's plate, SPEND on its middle, and the tap that should have played it spent it.
+ */
+export function phoneRaisedRects(l: EncounterLayout, tab: Rect, targets: readonly number[] = [], marked: number | null = null): RaisedRects {
+  const W_ = l.backdrop.w;
+  const card = l.card;
+  const top = l.bottom.y - 6 - card.h;
+  const h = RAISED.rows * PHONE.tap + (RAISED.rows - 1) * RAISED.gap;
+  const step = card.w + RAISED.apart;
+  const want = tab.x + tab.w / 2 - card.w / 2;
+  const place = (x: number, side: "right" | "left"): RaisedRects => ({ face: rect(x, top, card.w, card.h), controls: rect(side === "right" ? x + step : x - RAISED.apart - RAISED.controls, top, RAISED.controls, h) });
+  const hits = (a: Rect, b: Rect) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 0.5 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0.5;
+  const cost = (r: RaisedRects): number => {
+    let c = 0;
+    for (const i of targets) {
+      const plate = l.enemyPlates[i];
+      const slot = l.enemySlots[i];
+      if (plate !== undefined && (hits(r.face, plate) || hits(r.controls, plate))) c += i === marked ? COVER.marked : COVER.plate;
+      if (slot !== undefined && (hits(r.face, slot) || hits(r.controls, slot))) c += COVER.figure;
+    }
+    return c;
+  };
+  const sides = [
+    { side: "right" as const, from: RAISED.edge, to: W_ - RAISED.edge - step - RAISED.controls },
+    { side: "left" as const, from: RAISED.edge + RAISED.controls + RAISED.apart, to: W_ - RAISED.edge - card.w },
+  ];
+  // Where the face may stand: over its tab, at each end of its room, and just clear of each target's plate and figure.
+  const edges = targets.flatMap((i) => [l.enemyPlates[i], l.enemySlots[i]].flatMap((r) => (r === undefined ? [] : [r.x - card.w - 1, r.x + r.w + 1, r.x - step - RAISED.controls - 1, r.x + r.w + RAISED.apart + RAISED.controls + 1])));
+  let best: { readonly r: RaisedRects; readonly score: number } | null = null;
+  for (const s of sides) {
+    if (s.to < s.from) continue;
+    for (const x0 of [want, s.from, s.to, ...edges]) {
+      const r = place(Math.max(s.from, Math.min(s.to, x0)), s.side);
+      // A cover first, then the way from the tab; the right side where all else is equal.
+      const score = cost(r) + Math.abs(r.face.x - want) + (s.side === "left" ? 0.5 : 0);
+      if (best === null || score < best.score) best = { r, score };
+    }
+  }
+  return best?.r ?? place(Math.max(RAISED.edge, Math.min(W_ - RAISED.edge - step - RAISED.controls, want)), "right");
+}
+
+/**
+ * The phone clip's spend slots, in one row ending at the clip's right end: a card that opens one more (rules 11 and 13)
+ * draws it at the row's left, over the hand's end, until it closes.
+ */
+export function phoneSlotRects(clip: Rect, slot: { readonly w: number; readonly h: number }, n: number): Rect[] {
+  const from = right(clip) - n * (slot.w + TAB_GAP);
+  return Array.from({ length: n }, (_, i) => rect(from + i * (slot.w + TAB_GAP), clip.y, slot.w, slot.h));
+}
+
+export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
+  const u = symbolScale(f);
+  const W_ = f.size.w;
+  const H_ = f.size.h;
+  const E = PHONE_ENC;
+
+  // The top strip: the band's panel at the left, the bar's buttons at the right, as tall as the panel.
+  const bandTop = E.edge;
+  const panelH = (2 * BAND.pad + 2 * BAND.tray + BAND.tile) * u + 4;
+  const barW = E.bar + (c.kit === true ? E.kit : 0);
+  const runBar = rect(W_ - barW, 0, barW, PHONE.tap);
+  const band = rect(E.edge, bandTop, W_ - barW - 2 * E.edge, panelH);
+  const stripFoot = Math.max(bandTop + panelH, PHONE.tap) + GAP;
+  const caseBand = rect(0, 0, W_, stripFoot);
+
+  // The bottom row: the hand's tabs, the clip and END TURN, on the screen's foot.
+  const rowY = H_ - E.edge - E.row;
+  const endTurn = rect(W_ - E.edge - E.endTurn, rowY, E.endTurn, E.row);
+  // The undo press stands left of END TURN (SpendClip.tsx), a press square.
+  const undoW = PHONE.tap + 12;
+  const slots = Math.max(1, c.spendSlots);
+  const clipW = TAB_GAP + slots * (E.slot.w + TAB_GAP);
+  const clip = rect(endTurn.x - undoW - GAP - clipW, rowY, clipW, E.row);
+  const clipSlots = phoneSlotRects(clip, E.slot, c.spendSlots);
+  const leftColumnW = E.column;
+  const handX = E.edge + leftColumnW + 2 * GAP;
+  const handW = Math.max(0, clip.x - 2 * GAP - handX);
+  // One row of tabs while each is a press wide; a bigger hand takes a second row over the first, each a press tall.
+  const perRow = Math.max(1, Math.floor((handW + TAB_GAP) / (PHONE.tap + TAB_GAP)));
+  const rows = c.hand > perRow ? 2 : 1;
+  const tabH = rows === 1 ? E.row : PHONE.tap;
+  const handY = rows === 1 ? rowY : H_ - E.edge - 2 * PHONE.tap - TAB_GAP;
+  const hand = rect(handX, handY, handW, H_ - E.edge - handY);
+  const tableTop = handY - GAP;
+  const handCards: Rect[] = [];
+  if (c.hand > 0) {
+    const first = rows === 1 ? c.hand : Math.ceil(c.hand / 2);
+    const tabW = Math.min(E.tabMax, (handW - (first - 1) * TAB_GAP) / first);
+    for (let i = 0; i < c.hand; i++) {
+      const row = i < first ? 0 : 1;
+      const k = row === 0 ? i : i - first;
+      handCards.push(rect(handX + k * (tabW + TAB_GAP), handY + row * (tabH + TAB_GAP), tabW, tabH));
+    }
+  }
+  // A card's whole face where it stands raised over its tab, and as it is carried: the desk's wide card, over the
+  // strip where the stage is shorter than it (it is put back with a tap).
+  const faceRoom = tableTop - 2 * GAP - E.edge;
+  const faceH = Math.min(212, faceRoom);
+  const card = { w: Math.round((faceH * 152) / 212), h: faceH };
+
+  // The figures between the strip and the bottom row: the chips over the heads, the plates over the bottom row.
+  const unit = W_ * STAGE.aspect;
+  const plateH = E.plateH;
+  const feetY = tableTop - GAP - plateH - GAP;
+  const plateY = feetY + GAP;
+  const picture = rect(0, feetY - STAGE.feet * unit, W_, unit);
+  const below = stripFoot;
+  const stage = rect(0, below, W_, tableTop - below);
+  const laneH = CHIP_H * u;
+  const laneY = below + GAP;
+  const ceiling = laneY + laneH + GAP;
+  const ruling = (STAGE.feet - STAGE.head) * unit;
+  const bigRoom = feetY - below;
+  const tallest = Math.max(1, c.tallest, ...c.heights);
+  const base = Math.min(ruling, feetY - ceiling);
+  const figureH = tallest <= 1 ? base : Math.min(base, Math.max(bigRoom / tallest, BIG_SHRINK * base));
+  const enemyHeights = c.heights.map((share) => Math.min(share * figureH, share > 1 ? bigRoom : feetY - ceiling));
+
+  const spot = standAt(picture, c.augie);
+  const augieX = spot.x;
+  const augieH = figureH * spot.scale;
+  const clear = markLift(c.augie) > 0 ? 0 : (augieX + AUGIE_AHEAD[c.pose ?? "idle"] * W_ * (augieH / ruling) + ENEMY_AHEAD * figureH * Math.max(1, c.heights[0] ?? 1) * Math.min(1, c.rowK ?? 1) + ROW_CLEAR * u) / W_;
+  const shares = enemyCentres(c.heights.length, clear, c.near);
+  const slotW = slotShare(Math.max(1, c.heights.length), clear) * W_;
+  const enemySlots = shares.map((s) => rect(s * W_ - slotW / 2, below, slotW, feetY - below));
+  const enemyFeet = shares.map((s) => ({ x: s * W_, y: feetY }));
+  const fits = slotW - 8;
+  const plateW = Math.min(ENEMY_PLATE_MAX * u, fits);
+  const enemyPlates = enemySlots.map((s) => rect(Math.min(W_ - E.edge - plateW, s.x + (s.w - plateW) / 2), plateY, plateW, plateH));
+  const enemyDrawn = enemyHeights.map((h) => h * Math.min(1, c.rowK ?? 1));
+  const heads = enemyFeet.map((p, i) => {
+    const h = enemyDrawn[i]!;
+    return feetY - h < laneY + laneH ? rect(p.x - HEAD.ahead * h, feetY - h, (HEAD.ahead + HEAD.behind) * h, HEAD.deep * h) : null;
+  });
+
+  const rowX = enemySlots[0]?.x ?? STAGE.enemyX[0] * W_;
+  const rowRight = enemySlots.length > 0 ? right(enemySlots[enemySlots.length - 1]!) : W_ - 16;
+  const reach = augieH / ruling;
+  const augieBack = augieX - AUGIE_REACH.left * W_ * reach;
+  const ahead = { from: augieX + AUGIE_REACH.right * W_ * reach + 8, to: rowX - 8 };
+  const behind = { from: E.edge + leftColumnW + GAP, to: augieBack - 8 };
+  const gap = ahead.to - ahead.from >= SCENE_MIN * u || behind.to - behind.from <= ahead.to - ahead.from ? ahead : behind;
+  const sceneW = Math.max(0, Math.min(252, gap.to - gap.from));
+  const scene = rect(gap.from + (gap.to - gap.from - sceneW) / 2, laneY, sceneW, laneH);
+  const midStage = rect(gap.from, below, Math.max(0, gap.to - gap.from), tableTop - below);
+
+  // Each figure's chips over its own head, in its slot's stretch; a head that rises to the strip has them beside it.
+  const spans = laneBubbles(right(scene) + 2 * GAP, W_ - 8, slotW, enemyFeet.map((p, i) => ({ x: p.x, head: heads[i] === null ? null : { from: heads[i]!.x, to: right(heads[i]!) } })));
+  const laneFoot = laneY + laneH;
+  const chips = spans.map((sp, i) => {
+    const head = heads[i];
+    const over = enemyFeet[i]!.x;
+    const top = feetY - enemyDrawn[i]! * (1 + skin.motion.breathScale);
+    const at = { x: sp.from, w: sp.to - sp.from, over };
+    if (head === null || head === undefined) return { ...at, foot: Math.max(laneFoot, top - GAP), align: "centre" as const };
+    return { ...at, foot: laneFoot, align: sp.to <= head.x + 1e-9 ? ("end" as const) : ("start" as const) };
+  });
+  const laneFrom = Math.min(rowX, ...spans.map((sp) => sp.from));
+  const intentLane = rect(laneFrom, laneY, Math.max(rowRight, ...spans.map((sp) => sp.to)) - laneFrom, laneH);
+
+  // Augie's plate under his feet, clear of the left column and of the first enemy's plate.
+  const pw = Math.min(AUGIE_PLATE.w * u, (enemyPlates[0]?.x ?? W_) - 2 * GAP - (E.edge + leftColumnW + 2 * GAP));
+  const plateTo = (enemyPlates[0]?.x ?? W_) - 2 * GAP - pw;
+  const playerPlate = rect(Math.max(E.edge + leftColumnW + 2 * GAP, Math.min(plateTo, augieX - AUGIE_PLATE.left * pw)), plateY, pw, plateH);
+  // The left column: the piles over the energy, from the bottom row's foot up.
+  const columnH = Math.min(tableTop - below, 3 * (PHONE.tap + GAP) + E.row + 8);
+  const leftColumn = rect(E.edge, H_ - E.edge - columnH, leftColumnW, columnH);
+  // Beside the left column, from under the strip to over the plate: the cards in play, or who owes you one from its foot
+  // up, with no heading, or before the detective where he stands there; in more columns than one where that is too low for them.
+  const margin = rect(E.edge + leftColumnW + 2 * GAP, below + GAP, 110, Math.max(0, playerPlate.y - GAP - (below + GAP)));
+  const owed = c.owed ?? 0;
+  const owedAt = (x: number): Rect[] => {
+    const columns = Math.ceil(owed / Math.max(1, Math.floor(margin.h / (PHONE.tap + OWED.gap))));
+    return favorRects(x, playerPlate.y - GAP, columns > 1 ? 92 : margin.w, PHONE.tap, owed, columns);
+  };
+  const inMargin = owedAt(margin.x);
+  const before = owedAt(ahead.from + 2 * GAP);
+  const onHim = (r: Rect): boolean => right(r) > augieBack + GAP;
+  const favors = inMargin.some(onHim) && before.every((r) => right(r) <= ahead.to) ? before : inMargin;
+  // The cards in play: where they would lie on him or on those, a count of them over the left column (InPlayRail.tsx).
+  const inPlay = !onHim(margin) && !favors.some((r) => lieOver(margin, r)) ? margin : { ...margin, x: E.edge, w: leftColumnW, h: PHONE.tap };
+
+  return {
+    u,
+    phone: true,
+    runBar,
+    caseBand,
+    band,
+    backdrop: rect(0, 0, W_, H_),
+    picture,
+    stage,
+    inPlay,
+    favors,
+    favorsHead: null,
+    midStage,
+    asides: { ahead: rect(ahead.from, below, Math.max(0, ahead.to - ahead.from), tableTop - below), behind: rect(behind.from, below, Math.max(0, behind.to - behind.from), tableTop - below) },
+    scene,
+    intentLane,
+    augie: { feet: { x: augieX, y: spot.y }, height: augieH },
+    augieBack,
+    floor: feetY,
+    figureH,
+    enemySlots,
+    enemyFeet,
+    enemyHeights,
+    enemyDrawn,
+    heads,
+    unit,
+    ceiling,
+    enemyPlates,
+    chips,
+    playerPlate,
+    bottom: rect(0, tableTop, W_, H_ - tableTop),
+    leftColumn,
+    hand,
+    handCards,
+    card,
+    clip,
+    clipSlots,
+    spendSlot: E.slot,
+    endTurn,
+  };
+}

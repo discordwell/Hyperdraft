@@ -1,12 +1,15 @@
 """Pictures are served small, and only pictures: an address cannot climb out of their folders."""
+import importlib
 import json
 import urllib.error
+from collections import defaultdict
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from src.server import pictures
+from src.server.routes.wiki import WIKI_GAMES
 
 
 @pytest.fixture
@@ -119,3 +122,16 @@ def test_a_yugioh_picture_is_fetched_once_and_only_for_a_card_of_the_table(clien
     assert client.get("/api/pic/ygo/1.jpg").status_code == 404
     assert client.get("/api/pic/ygo/..%2f..%2fsecret.png").status_code == 404
     assert len(asked) == 1
+
+
+def test_no_two_cards_of_a_game_share_a_painting():
+    """Kindling's Wake and Lullaby had one between them, and nobody could tell them apart in a hand (2026-12-23)."""
+    shared = {}
+    for game in sorted(WIKI_GAMES):
+        wear = defaultdict(set)
+        for card in importlib.import_module(f"src.wiki.{game}").build().cards:
+            if card.art:
+                wear[str(card.art)].add(card.key.name)
+        assert wear, f"{game} shows no painting at all"
+        shared |= {(game, art): sorted(names) for art, names in wear.items() if len(names) > 1}
+    assert not shared

@@ -1,0 +1,73 @@
+// The numbers and names the terms, their questions and their proofs say, read from the pack (content-noir's economy and
+// tuning) and the engine, so none is typed twice.
+
+import { RACK, RULE_FACTORS, goldRange } from "../../../packages/core/src/index.ts";
+import { noir } from "../../../packages/content-noir/src/index.ts";
+
+export { noir };
+
+export const eco = noir.content.economy;
+export const tune = noir.content.tuning;
+const has = <T>(v: T | null | undefined, what: string): T => {
+  if (v === null || v === undefined) throw new Error(`wiki/numbers.ts: the pack has no ${what}, and the wiki says it has`);
+  return v;
+};
+export const floor = has(tune.floor, "Floor");
+export const lastWave = has(tune.lastWaveGrows, "last wave that grows");
+
+/** Rule 118: a soured lead's days. The engine keeps the number to itself; test/wiki-questions.test.ts reads it off a board. */
+export const SOUR_DAYS = 2;
+
+const pct = (bps: number): string => `${Math.round(bps / 100)}%`;
+
+/** Rule 74's "50% more" and rule 75's "a third less", from the engine's factors. */
+export const MORE = pct(RULE_FACTORS.exposed - 10000);
+export const LESS = Math.round((10000 - RULE_FACTORS.shaken) / 100) === 33 ? "a third" : pct(10000 - RULE_FACTORS.shaken);
+export const REST = pct(eco.restHeal);
+export const REST_HP = Math.floor((eco.maxHp * eco.restHeal) / 10000);
+export const HARD_BETWEEN = pct(eco.bossHealMissing.hard);
+export const HARD_HP = pct(eco.hard.eliteBossHp - 10000);
+
+/** The Drunk at which an Attack starts to miss, and at which symbols start to die. */
+export const MISS_FROM = tune.missByDrunk.findIndex((x) => x > 0);
+export const DEAD_FROM = tune.deadByDrunk.findIndex((x) => x > 0);
+export const missAt = (drunk: number): string => pct(tune.missByDrunk[drunk]!);
+export const deadAt = (drunk: number): string => pct(tune.deadByDrunk[drunk]!);
+
+/** "1 wild", "2 wilds". */
+export const wilds = (n: number): string => `${n} ${n === 1 ? "wild" : "wilds"}`;
+
+/** How many can owe you one at a time. */
+export const FAVORS = RACK;
+
+/** What a case of a kind pays in gold, from the least any act pays for one to the most. */
+export const pays = (tier: "normal" | "elite" | "boss"): string => {
+  // The last act's boss case pays nothing (rule 102).
+  const acts = noir.content.acts.filter((_, i, all) => tier !== "boss" || i < all.length - 1).map((a) => goldRange(eco, tier, 1, a));
+  const [lo, hi] = [Math.min(...acts.map((g) => g.lo)), Math.max(...acts.map((g) => g.hi))];
+  return lo < hi ? `${lo} to ${hi}` : `${lo}`;
+};
+
+/** The last day a lead can be followed in an act with no late case. */
+export const LAST_FREE = eco.daysPerAct - 1;
+
+export const cardName = (id: string): string => {
+  const def = Object.values(noir.content.cards).find((c) => c.id === id);
+  if (def === undefined) throw new Error(`wiki/numbers.ts: no card ${id}`);
+  return def.name;
+};
+export const relicName = (id: string): string => {
+  const def = Object.values(noir.content.relics).find((r) => r.id === id);
+  if (def === undefined) throw new Error(`wiki/numbers.ts: no relic ${id}`);
+  return def.name;
+};
+
+/** The acts whose cases of one kind all have more health each day (content `CaseDef.grows`), in words, and the day it stops. */
+const growsIn = (tier: "normal" | "elite"): { readonly acts: string; readonly until: number } => {
+  const all = Object.values(noir.content.cases).filter((c) => c.tier === tier);
+  const acts = noir.content.acts.map((a) => a.act).filter((act) => all.filter((c) => c.act === act).every((c) => c.grows !== undefined));
+  return { acts: `${acts.length === 1 ? "Act" : "Acts"} ${acts.join(" and ")}`, until: Math.max(...all.filter((c) => acts.includes(c.act)).map((c) => c.grows!.days[1])) };
+};
+/** Where an elite has less health the earlier you go, and where everybody in an ordinary case does. */
+export const ELITES_GROW = growsIn("elite");
+export const CASES_GROW = growsIn("normal");

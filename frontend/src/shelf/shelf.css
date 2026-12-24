@@ -8,19 +8,23 @@
   min-height: 100vh;
   max-width: 1728px;
   margin: 0 auto;
-  padding: 0 var(--edge) 22px;
+  padding: 0 var(--edge) 12px;
   color: var(--ink);
+  transition: opacity .14s ease-out;
 }
+.shelf[data-arriving] { opacity: 0; }
 
 .shelf-mast {
   display: flex;
-  justify-content: space-between;
-  padding: 18px 0 0;
-  font: 500 12px/1 var(--font-mono);
-  letter-spacing: .14em;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 26px;
+  padding: 14px 0 0;
 }
-
-.shelf-mast a { color: inherit; text-decoration: none; }
+.shelf-mast h1 { margin: 0; font: 400 clamp(40px, 3.4vw, 58px)/1 var(--font-serif); letter-spacing: -.005em; }
+.shelf-mast h1 a { color: inherit; text-decoration: none; }
+.shelf-mast p { margin: 0; font: 400 19px/1.35 var(--font-sans); color: var(--ink-2); }
+.shelf-mast p a { color: inherit; text-underline-offset: 3px; }
 
 .shelf-head {
   display: flex;
@@ -28,15 +32,14 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 8px 32px;
-  padding: 10px 0 16px;
+  padding: 10px 0 12px;
 }
 
-.shelf-head h1,
 .shelf-head h2 {
   margin: 0;
-  font-size: clamp(34px, 3.2vw, 52px);
-  line-height: 1.05;
-  letter-spacing: -.02em;
+  font-size: clamp(27px, 2vw, 34px);
+  line-height: 1.1;
+  letter-spacing: -.015em;
 }
 
 .shelf-head a { color: inherit; text-decoration: none; }
@@ -45,7 +48,7 @@
 
 .shelf-cards:not(:first-child) { padding-top: 34px; }
 
-/* Two halves a row, then thirds (Shelf.tsx, `halves`). */
+/* The first large with two beside it, then two halves a row, then thirds (Shelf.tsx, `rows`). */
 .shelf-big {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -54,15 +57,22 @@
 
 .shelf-big .shelf-box { grid-column: span 2; }
 .shelf-big .shelf-half { grid-column: span 3; }
+.shelf-big .shelf-lead { grid-column: span 4; grid-row: span 2; }
+
+/* The tail of the roguelikes: one row of small ones under the large (order.ts). */
+.shelf-tail { margin-top: 22px; }
 
 /* The door for a person's own AI, on the card games' heading row. */
 .shelf-guest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; font: 400 16px/1.4 var(--font-sans); color: var(--ink-2); }
 .shelf-guest a { padding: 9px 16px; border: 1px solid var(--ink); font-weight: 600; color: var(--ink); }
 .shelf-guest a::after { content: none; }
 .shelf-guest a:hover { background: var(--ink); color: var(--paper); }
+.shelf-box.shelf-guest { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: space-between; gap: 18px; padding: 20px 18px 18px; background: var(--ink); color: var(--paper); font: 400 clamp(24px, 1.75vw, 30px)/1.16 var(--font-serif); }
+.shelf-box.shelf-guest a { border: 0; padding: 12px 16px; background: var(--paper); font: 600 16px/1.25 var(--font-sans); text-align: center; }
+.shelf-box.shelf-guest a:hover { background: var(--sodium); color: var(--ink); }
 
 /* While the list is on its way its room is kept, so the card games do not stand first and then jump down. */
-.shelf-big[aria-busy="true"] { min-height: 170vh; }
+.shelf-big[aria-busy="true"] { min-height: 190vh; }
 
 .shelf-small {
   display: grid;
@@ -70,22 +80,32 @@
   gap: 18px;
 }
 
-.shelf-older { margin: 8px 0 0; }
-.shelf-older a,
-.shelf-list a { color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--ink-3); text-underline-offset: 3px; }
-.shelf-older a { font: 400 15px/2.4 var(--font-sans); }
-.shelf-older a:hover,
-.shelf-list a:hover { color: var(--ink); }
+.shelf-small.shelf-row {
+  --shown: 4.28;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 4 * 18px) / var(--shown));
+  margin-right: calc(-1 * var(--edge)); /* it runs out of the page */
+  padding-right: var(--edge);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.shelf-row > * { scroll-snap-align: start; }
 
-.shelf-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.shelf-list a { font: 400 26px/1.7 var(--font-serif); }
+.shelf-arrows { display: flex; gap: 8px; }
+.shelf-arrows button { width: 44px; height: 44px; border: 1px solid var(--ink); background: none; color: var(--ink); font: 400 22px/1 var(--font-sans); cursor: pointer; }
+.shelf-arrows button:hover { background: var(--ink); color: var(--paper); }
+.shelf-arrows button:disabled { opacity: .3; background: none; color: var(--ink); cursor: default; }
 
 .shelf-box {
   display: grid;
-  grid-template: auto 1fr / minmax(0, 1fr) auto;
+  grid-template: auto auto 1fr / minmax(0, 1fr) auto; /* the picture, what is new, the words beside the ways in */
   background: var(--paper-2);
   border: 1px solid var(--ink);
 }
+.shelf-words, .shelf-ways { grid-row: 3; }
 
 .shelf-picture {
   grid-column: 1 / -1;
@@ -96,7 +116,25 @@
   border-bottom: 1px solid var(--ink);
 }
 
-.shelf-half .shelf-picture { aspect-ratio: 16 / 9; }
+.shelf-half .shelf-picture,
+.shelf-lead .shelf-picture { aspect-ratio: 16 / 9; }
+/* The first and the two beside it are of one height: their pictures take what the words leave. */
+@media (min-width: 1181px) {
+  .shelf-beside { grid-template-rows: minmax(190px, 1fr) auto auto; }
+  .shelf-lead { grid-template-rows: 1fr auto auto; }
+  .shelf-lead .shelf-picture::before { content: ""; display: block; padding-top: 56.25%; }
+  .shelf-lead .shelf-picture,
+  .shelf-beside .shelf-picture { position: relative; aspect-ratio: auto; }
+  .shelf-lead .shelf-picture > *,
+  .shelf-beside .shelf-picture > * { position: absolute; inset: 0; }
+  .shelf-beside .shelf-picture img { object-position: 50% 30%; }
+  .shelf-beside .shelf-ahead { background-position: 50% 30%; }
+  .shelf-lead .shelf-words { padding: 16px 8px 18px 22px; }
+  .shelf-lead .shelf-words h3 { font-size: 44px; }
+  .shelf-lead .shelf-words p { font-size: 18px; }
+  .shelf-lead .shelf-ways { padding: 20px 22px 12px 8px; }
+  .shelf-lead .shelf-play { min-width: 132px; min-height: 54px; font-size: 19px; }
+}
 
 .shelf-picture img {
   display: block;
@@ -106,20 +144,26 @@
   object-position: 50% 0;
   transition: transform .5s cubic-bezier(.2, .7, .2, 1);
 }
+.shelf-ahead img { opacity: 0; transition: transform .5s cubic-bezier(.2, .7, .2, 1), opacity .22s ease-out; }
+.shelf-ahead img[data-here] { opacity: 1; }
 
 .shelf-small .shelf-picture { position: relative; }
 .shelf-picture .t-record { position: absolute; bottom: 0; left: 0; padding: 7px 11px; background: var(--paper-2); color: var(--ink); font: 500 13px/1 var(--font-sans); }
 
-/* What is new since you last opened it: over the picture's upper edge, so that no box grows. */
-.shelf-box { position: relative; }
-.shelf-new { position: absolute; top: 0; left: 0; max-width: 100%; margin: 0; padding: 8px 14px 9px 10px; background: var(--paper); color: var(--ink); font: 500 15px/1.35 var(--font-sans); pointer-events: none; }
-.shelf-new b { margin-right: 6px; padding: 2px 7px 3px; background: var(--sodium); font-weight: 700; }
-.shelf-small .shelf-new { font-size: 14px; }
+/* What is new since you last opened it: a strip under the picture, which stays whole. */
+.shelf-new { grid-row: 2; grid-column: 1 / -1; margin: 0; padding: 7px 14px 8px 18px; border-bottom: 1px solid var(--ink); background: var(--paper); color: var(--ink); font: 500 15px/1.35 var(--font-sans); }
+.shelf-new b { margin: 0 6px 0 0; padding: 2px 7px 3px; background: var(--sodium); font-weight: 700; }
+.shelf-small .shelf-new { padding-left: 14px; font-size: 14px; }
 
 .shelf-box:hover .shelf-picture img { transform: scale(1.025); }
 
-/* The room of a picture that is not near yet: it has to stand somewhere to be seen coming. */
-.shelf-ahead { display: block; height: 100%; }
+/* The room of a picture, in its own colours until it is here. One that is not near yet has to stand somewhere to be seen coming. */
+.shelf-ahead { display: block; height: 100%; background-size: cover; background-position: 50% 0; }
+
+/* A picture with windows in it, and what stands behind them. */
+.shelf-ahead { position: relative; }
+.shelf-ahead > img { position: relative; }
+.shelf-ahead > .shelf-laid { position: absolute; height: auto; opacity: 1; translate: -50% -50%; }
 
 .shelf-faces { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; height: 100%; }
 .shelf-faces img { min-height: 0; object-position: 50% 25%; }
@@ -137,7 +181,6 @@
 
 .shelf-words { padding: 14px 8px 16px 18px; }
 
-.shelf-words h2,
 .shelf-words h3 {
   margin: 0;
   font-size: 32px;
@@ -175,9 +218,9 @@
   cursor: pointer;
 }
 
-.shelf-play[data-again] { background: var(--sodium); color: var(--ink); }
+.shelf-play[data-again], .shelf-play[data-first] { background: var(--sodium); color: var(--ink); }
 .shelf-play:hover { background: color-mix(in oklab, var(--ink), var(--paper) 22%); }
-.shelf-play[data-again]:hover { background: color-mix(in oklab, var(--sodium), var(--paper) 25%); }
+.shelf-play[data-again]:hover, .shelf-play[data-first]:hover { background: color-mix(in oklab, var(--sodium), var(--paper) 25%); }
 .shelf-play:disabled { cursor: default; }
 .shelf-play[aria-busy="true"] { opacity: .6; }
 
@@ -199,6 +242,16 @@
 .shelf-small .shelf-words p { font-size: 14.5px; }
 .shelf-small .shelf-play { min-width: 0; min-height: 38px; padding: 0 15px; font-size: 15px; }
 
+/* The name and Play on one row, the sentence under them over the whole width. */
+@media (min-width: 701px) {
+  .shelf-small .shelf-box:not(.shelf-guest) { grid-template: auto auto auto 1fr / minmax(0, 1fr) auto; }
+  .shelf-small .shelf-words { display: contents; }
+  .shelf-small .shelf-words h3 { grid-row: 3; align-self: center; padding: 11px 0 0 14px; }
+  .shelf-small .shelf-words p { grid-row: 4; grid-column: 1 / -1; margin: 0; padding: 7px 14px 15px; }
+  .shelf-small .shelf-ways { padding: 11px 14px 0 4px; }
+  .shelf-tail .shelf-words h3 { align-self: start; padding-top: 16px; } /* beside Play, with a wiki under it or not */
+}
+
 .shelf-none { margin: 0 0 24px; font: 400 17px/1.45 var(--font-sans); color: var(--ink-2); }
 
 .shelf a:focus-visible,
@@ -206,35 +259,45 @@
 
 @media (max-width: 1180px) {
   .shelf-small { grid-template-columns: repeat(var(--fewer), minmax(0, 1fr)); }
+  .shelf-small.shelf-row { --shown: 3.1; }
+  .shelf-big .shelf-lead { grid-column: 1 / -1; grid-row: auto; }
+  .shelf-big .shelf-beside { grid-column: span 3; }
 }
 
 @media (max-width: 900px) {
   .shelf-big .shelf-box,
   .shelf-big .shelf-half { grid-column: span 3; }
   .shelf-small { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shelf-small.shelf-row { --shown: 2.2; }
 }
 
 @media (max-width: 700px) {
-  .shelf-mast { padding-top: 14px; }
+  .shelf-mast { padding-top: 12px; }
+  .shelf-mast p { font-size: 16px; }
   .shelf-head { padding: 8px 0 12px; }
   .shelf-big { gap: 16px; }
   .shelf-big[aria-busy="true"] { min-height: 310vh; }
   .shelf-big .shelf-box,
-  .shelf-big .shelf-half { grid-column: 1 / -1; }
+  .shelf-big .shelf-half,
+  .shelf-big .shelf-beside { grid-column: 1 / -1; }
   .shelf-big .shelf-picture { aspect-ratio: 16 / 9; }
   /* The name and the ways in on one row, the sentence under them over the whole width. */
-  .shelf-big .shelf-box { grid-template: auto auto 1fr / minmax(0, 1fr) auto; }
+  .shelf-big .shelf-box { grid-template: auto auto auto 1fr / minmax(0, 1fr) auto; }
   .shelf-big .shelf-words { display: contents; }
-  .shelf-big .shelf-words h2 { align-self: center; padding: 10px 0 0 14px; font-size: 28px; }
-  .shelf-big .shelf-words p { grid-column: 1 / -1; grid-row: 3; margin: 0; padding: 8px 14px 14px; font-size: 15.5px; }
+  .shelf-big .shelf-words h3 { grid-row: 3; align-self: center; padding: 10px 0 0 14px; font-size: 28px; }
+  .shelf-big .shelf-words p { grid-column: 1 / -1; grid-row: 4; margin: 0; padding: 8px 14px 14px; font-size: 15.5px; }
   .shelf-big .shelf-ways { flex-direction: row-reverse; gap: 14px; padding: 10px 14px 0 4px; }
   /* Two card games a row, Play along the foot of each. */
   .shelf-small { gap: 12px; }
-  .shelf-small .shelf-box { grid-template: auto 1fr auto / minmax(0, 1fr); }
+  .shelf-small.shelf-row { grid-auto-columns: 74%; }
+  .shelf-arrows { display: none; } /* a finger pushes it */
+  .shelf-small .shelf-box { grid-template: auto auto 1fr auto / minmax(0, 1fr); }
+  .shelf-small .shelf-ways { grid-row: 4; }
   .shelf-small .shelf-words { padding: 9px 11px 10px; }
   .shelf-small .shelf-words h3 { font-size: 24px; }
   .shelf-small .shelf-words p { font-size: 14px; line-height: 1.35; }
-  .shelf-small .shelf-new { padding: 5px 8px 6px 7px; font-size: 13px; line-height: 1.3; }
+  .shelf-new { padding-left: 14px; }
+  .shelf-small .shelf-new { padding: 5px 8px 6px 11px; font-size: 13px; line-height: 1.3; }
   .shelf-small .shelf-ways { padding: 0; }
   .shelf-small .shelf-play { min-height: 44px; }
   .shelf-small .shelf-plate { font-size: 24px; }
@@ -242,7 +305,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shelf-picture img { transition: none; }
+  .shelf-picture img, .shelf-ahead img { transition: none; }
   .shelf-box:hover .shelf-picture img { transform: none; }
 }
 

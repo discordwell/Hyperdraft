@@ -1,4 +1,4 @@
-// The chunk command of last-train's forks job (bible/forks.json `job`; the probes stage runs it, harness/jobs/T5.job.ts):
+// The chunk command of last-train's forks job (bible/forks.json `job`):
 // one arm of one fork on its population, for the fork's players, on a range of a seed pool.
 //
 //   node games/last-train/players/forks.ts --fork <id> --arm <name> --pool dev --from <n> --to <n> --workers <n> [--out <file>] [--lift <file>]
@@ -33,10 +33,10 @@ import { ROUTE_SHAPE } from "../../../packages/discover/src/routes.ts";
 import { shaped } from "../../../packages/discover/src/shape.ts";
 import { rewardPool } from "../../../packages/discover/src/stages.ts";
 import { scalersOf } from "../../../packages/discover/src/scalers.ts";
-import { forksJob } from "../../../harness/jobs/T5.job.ts";
+import { forksJob } from "../../../packages/sim/src/forks-file.ts";
 import { TARGETS } from "../../../harness/targets.ts";
 import type { CardKey, FightKey, FittingKey } from "../content/keys.ts";
-import { FIGHTS, FIGHT_KEYS, STARTER, fight } from "../content/keys.ts";
+import { DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, STARTER, fight } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import type { DeckName } from "./decks.ts";
 import { ACT_DECKS, ACT_FLATCARS, DECKS, Highballer, JADE, PAYBACK, PAYBACK_CARDS, TrainOnly, pairOf } from "./decks.ts";
@@ -149,8 +149,8 @@ export type Played = RunRecord | FightRecord | DummyRecord | PaybackRecord;
 
 /** The routes measure's fights (`pnpm discover:routes`): every boss and every hard fight. */
 export const ROUTES_FIGHTS: readonly FightKey[] = FIGHT_KEYS.filter((k) => FIGHTS[k].tier !== "normal");
-/** The nine plain fights, three an act, one of each trouble mark. */
-export const PLAIN_FIGHTS: readonly FightKey[] = FIGHT_KEYS.filter((k) => FIGHTS[k].tier === "normal");
+/** The nine plain fights of the chart, three an act, one of each trouble mark. */
+export const PLAIN_FIGHTS: readonly FightKey[] = DEALT_FIGHTS.filter((k) => FIGHTS[k].tier === "normal");
 /** Payback's fights: Act 1's plain fights, one of each mark, in the routes measure's shape. */
 export const PAYBACK_FIGHTS: readonly FightKey[] = PLAIN_FIGHTS.filter((k) => FIGHTS[k].act === 1);
 /** Turns a payback read follows the card from the turn it is coupled or played (modes.mjs `payback`). */
@@ -212,7 +212,7 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
     measure: (r) => M.highball(r),
   },
   "plays-itself": {
-    about: "whole runs, three acts; arm berth-a-boss takes a Berth after each boss beaten, its card the run's best car (record.ts bestCar)",
+    about: "whole runs, three acts; arm berth-a-boss takes the Berth after the first boss beaten, its card the run's best car (record.ts bestCar)",
     units: (arm, seeds) => runs(seeds, "run", arm === "berth-a-boss" ? "berth" : "plain"),
     measure: (r) => M.playsItselfFork(r),
   },

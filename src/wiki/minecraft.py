@@ -30,16 +30,33 @@ def constants() -> dict[str, object]:
     dug = {f"{name.upper()}_{word}": _amounts(C.GROUND[lane, depth])
            for lane, name in enumerate(C.LANES) for depth, word in enumerate(("FIRST", "THEN", "DEEP"), 1)}
     return {
-        **dug, "HEALTH": C.HEALTH, "OIL": C.OIL, "HAND": _WORDS[C.HAND], "HAND_LIMIT": _WORDS[C.HAND_LIMIT].capitalize(), "ROOM": _WORDS[C.LANE_ROOM].capitalize(),
+        **dug, **{f"MINED_{name.upper()}": said for name, said in mined().items()}, "HEALTH": C.HEALTH, "OIL": C.OIL, "HAND": _WORDS[C.HAND], "HAND_LIMIT": _WORDS[C.HAND_LIMIT].capitalize(), "ROOM": _WORDS[C.LANE_ROOM].capitalize(),
         "SQUARES": _WORDS[C.SQUARES], "DAYS": _WORDS[C.DAYS], "NIGHTS": _WORDS[C.NIGHTS], "FIST": C.fist(bare, 0),
         "TORCH": _amounts(C.RECIPES["torch"]), "WALL": _amounts(C.RECIPES["wall"]), "SWORD": _amounts(C.RECIPES["sword"]),
         "SWORD_HITS": C.card("Iron Sword").atk, "WALL_HEALTH": C.card("Wall").hp, "BED_HEALTH": C.card("Bed").hp,
+        "SLEEPLESS": next(d.name for d in C.CARDS.values() if "dreads" in d.keys),
         "MORE": re.sub(r"(\d+) ", r"\1 more ", _amounts(tuple(b - a for a, b in zip(*C.START)))), "DECK": len(DECKS["builder"]),
         "COPIES": _WORDS[max(names.count(n) for names in DECKS.values() for n in names)],
     }
 
 
-# id, heading, paragraphs, questions, the test that plays it
+def mined() -> dict[str, str]:
+    """Where each thing one owns comes from: what a finger on it is told (`words.json`), and the wiki."""
+    def where(kind: int) -> str:
+        first = {lane: next((d for d in range(1, C.DEEPEST + 1) if C.GROUND[lane, d][kind]), None) for lane in range(3)}
+        at = sorted((depth, C.LANES[lane]) for lane, depth in first.items() if depth)
+        return "Mined " + ", and ".join(f"in the {name}" + ("" if depth == 1 else f"{',' if len(at) == 1 else ''} from the {('second', 'third')[depth - 2]} time on")
+                                        for depth, name in at) + "."
+    return {name: where(kind) for kind, name in enumerate(C.MATERIALS)}
+
+
+def signs() -> dict[str, list[str]]:
+    """The signs that stand on a card, which the wiki shows over its sentence (`words.json`). What a Bed is, stands on none."""
+    can = {d.name: [name for key, (name, _) in KEYWORDS.items() if key in d.keys and key != "bed"] for d in _served()}
+    return {name: keys for name, keys in can.items() if keys}
+
+
+# id, heading, paragraphs, questions, the test that plays it. `{{blade}}` is a sign: `signs.tsx` of the table draws it
 MANUAL = (
     ("you", "You", (
         "Once a turn you pick yourself up and put yourself down on one thing. On the ground of a lane, you mine it. On something in a lane, "
@@ -47,9 +64,18 @@ MANUAL = (
         "There you stand until your next turn. If no mob of yours guards that lane, the enemy can strike you past all your walls.",
     ), (
         ("Can I stay at home?", "Yes. Then every strike has to come through your base."),
-        ("Does a mob hit me back when I strike it?", "Yes, by its attack. Armor takes its share of that."),
+        ("Does a mob hit me back when I strike it?", "Yes, by its attack. Armor takes its share of that.",
+         "i lost health when i attacked"),
         ("What if I strike a monster inside my own base?", "You stay at home."),
-        ("Can I mine and strike in one turn?", "One of the two, unless you carry an Iron Pickaxe."),
+        ("Can I mine and strike in one turn?", "One of the two, unless you carry an Iron Pickaxe.",
+         "dig and attack", "mine and strike in the same turn"),
+        ("Why can I act only once?", "You yourself do one thing a turn: mine one lane, or strike once. Your mobs each do one thing too.",
+         "why can i only dig once", "dig twice", "mine again this turn", "can i mine and attack in the same turn", "i cant strike any more"),
+        ("Why was I hit though I have walls?", "Where you mined or struck you stand until your next turn. With no guard of yours in that lane they can hit you there, past your walls.",
+         "i got hit and i have walls", "they hit me past my walls", "why am i standing in the lane", "how do i get home"),
+        ("How do I go to another lane?", "Pick your own figure up and put it down there: on the ground, and you mine; on something of theirs, and you strike it. You do it once a turn, and "
+         "stand there until your next one.",
+         "how do i move my guy", "how do i go down to the cave", "move my player", "walk to the cave", "how do i move", "move to the forest"),
     ), "test_you_as_the_wiki_tells_it"),
     ("mining", "Mining", (
         "Where you mine yourself you dig one deeper, and the next time there is more.",
@@ -61,6 +87,23 @@ MANUAL = (
         ("Can I mine where enemy mobs stand?", "Yes. They can strike you there, if no mob of yours guards you."),
         ("Does the enemy get more where I have dug?", "No. Each side digs its own."),
         ("Do I need light to mine?", "You do not. Folk do."),
+        ("Where do I get wood?", "{MINED_WOOD} It gives {FOREST_FIRST}, then {FOREST_THEN}, and from then on {FOREST_DEEP}.",
+         "get more wood", "need more wood every turn", "i have no wood", "find wood"),
+        ("What are the materials for?", "They pay for your cards, and for the Torch, the Wall and the Iron Sword that you can always make.",
+         "what is wood good for", "what do i do with stone", "what is iron for", "what is redstone for", "what are the five boxes at the bottom left"),
+        ("Where do I get stone?", "{MINED_STONE} The hills give {HILLS_FIRST}, then {HILLS_THEN}, and from then on {HILLS_DEEP}.",
+         "get more stone", "i have no stone", "find stone", "where is stone"),
+        ("Where do I get iron?", "{MINED_IRON}",
+         "how do i get iron", "get more iron", "i have no iron", "find iron"),
+        ("Where do I get redstone?", "{MINED_REDSTONE} The cave gives {CAVE_FIRST}, then {CAVE_THEN}, and from then on {CAVE_DEEP}.",
+         "how do i get redstone", "i have no redstone", "find redstone", "red crystals where"),
+        ("Where do I get diamonds?", "{MINED_DIAMOND}",
+         "where are the diamonds", "how do i get diamonds", "find a diamond", "i need a diamond"),
+        ("What are the small pictures over a lane?", "What you get if you mine there now.",
+         "little pictures over the rocks", "pictures over the tree stump", "pictures over the cave", "the small blocks over the forest"),
+        ("Why do I get more there the next time?", "You dug one deeper. Every lane gives more the second time you mine it yourself, and most from the third time on. The pictures over it show what it"
+         " gives now.",
+         "why is there more wood now", "there were 2 logs and now there are more", "does mining get better"),
     ), "test_mining_as_the_wiki_tells_it"),
     ("mobs", "Mobs", (
         "From the turn after it comes, a mob does one thing a turn. It strikes down its lane, it mines if it is a worker, or it steps to the "
@@ -70,7 +113,21 @@ MANUAL = (
         ("Can a mob guard in the turn it comes?", "Yes, at once."),
         ("Does it still guard when it has stepped?", "Yes, in its new lane."),
         ("How many fit into a lane?", "{ROOM} of each side."),
-        ("Do mobs heal?", "Only when a card says so."),
+        ("Do mobs heal?", "Only when a card says so.",
+         "do my mobs heal", "does damage stay"),
+        ("Why can't my mob attack?", "It came this turn, or it is tired: it has struck, mined or stepped already. Each mob does one thing a turn.",
+         "new monster wont attack", "my mob does nothing", "why cant my guy attack again", "moved my guy and now he cant attack", "it cannot strike",
+         "why cant i attack", "my creature cant attack",
+         "i just put him there and he does nothing", "my skeleton wont shoot"),
+        ("What is the difference between folk and monsters?", "Folk come only into lit lanes, monsters only into dark ones. At night monsters can also come into the enemy's base.",
+         "folk or monster", "who is a monster", "why are some cards purple", "kinds of mobs"),
+        ("What are the three rows in the middle?", "The three lanes: the forest, the hills and the cave. Each leads from your base to theirs. Mobs strike along them, and there you mine.",
+         "what are the lanes", "the three paths", "what is the forest", "rows between the bases", "tree rocks and cave"),
+        ("How do I block?", "You do nothing for it. A mob that is not tired guards its lane, and their strikes there must hit it first. So leave one untired in each lane. "
+         "Where nobody guards, walls take the hits before you do.",
+         "guard my base", "defend my lane", "protect myself from mobs"),
+        ("Where did my mob go?", "It was struck down, or what it struck hit back, or a card took it. A Creeper blows itself up as it strikes.",
+         "my mob disappeared", "my monster is gone after it attacked", "my creeper is gone", "it exploded"),
     ), "test_mobs_as_the_wiki_tells_it"),
     ("strikes", "Strikes", (
         "While an enemy mob guards the lane, a strike must be aimed at a guard. If none does, you choose: a mob there, the torch, their "
@@ -83,7 +140,21 @@ MANUAL = (
         ("Does a tired mob hit back?", "Yes."),
         ("Do walls hit back?", "No."),
         ("Does a strike at a player who stands in the lane meet the walls?", "No. It hits them alone, and at once."),
-        ("What does armor do?", "It takes its number off every hit on you."),
+        ("What does armor do?", "It takes its number off every hit on you.",
+         "the blue shirt under their heart", "blue shirt", "diamond armor on the player"),
+        ("Why can't I strike the player?", "A mob of theirs is on guard in that lane, so you must strike it first. What is left of the hit goes on into the base behind it.",
+         "it makes me hit the other guy first", "why cant i attack the player", "why must i attack this mob", "why cant i strike what i want",
+         "cant hit the base", "it wont let me hit the player"),
+        ("Why did my attack do nothing?", "Walls and buildings behind the lane take the strike first, and armor takes its number off every hit on a player.",
+         "my strike did nothing", "attack did no damage", "hit went into the wall not into him", "my attack did less", "why did the health not go down",
+         "no damage to the player"),
+        ("How do I strike their base?", "Strike down a lane in which no mob of theirs is on guard. The hit goes into the squares behind it from front to back, and then into the player.",
+         "attack the enemy base", "hit the base", "how do i attack", "attack the player", "how do i hurt the other player"),
+        ("Why did my mob die when it attacked?", "What it strikes hits back by its attack. Only a mob with Ranged takes no hit back.",
+         "i attacked and my guy died", "my mob lost health when it attacked", "they hit back"),
+        ("How do I attack?", "Drag a mob onto what it should strike in its lane. A mob of theirs on guard comes first. If there is none, it can strike their base, and what is "
+         "left of the strike goes through to the player. Once a turn you can strike yourself too.",
+         "how do i strike", "make my mob fight", "how do i fight"),
     ), "test_strikes_as_the_wiki_tells_it"),
     ("light", "Light and dark", (
         "Each side has {DAYS} turns by day, then {NIGHTS} by night. By day everything is lit except the cave. By night only what glows gives light, "
@@ -95,15 +166,34 @@ MANUAL = (
         ("What happens to folk when it gets dark around them?", "They stay, and can strike. They cannot mine until there is light."),
         ("What happens to monsters in the light?", "Nothing, unless they burn or their card says so."),
         ("Does anything in my base keep monsters out?", "Each thing keeps them off its own square, lit or not."),
-        ("How does a torch go out?", "One hit is enough. In a lane, once nobody guards it."),
+        ("How does a torch go out?", "One hit is enough. In a lane, once nobody guards it. Some monsters put it out as they come, guard or no guard."),
+        ("Why can't I put this mob there?", "Folk need a lit lane, monsters a dark one. By day only the cave is dark, and at night everything is, except where a torch shines.",
+         "why cant i play this monster", "why cant i put it there", "cant put my zombie in the forest", "cant put my villager in the cave",
+         "monster does not go into the lane", "wont let me place it",
+         "cant put my skeleton on the grass", "cant put my monster outside"),
+        ("Why can't I put a monster into their base?", "It must be night, and the square empty and dark. A torch lights its own square and those beside it.",
+         "cant put a monster in their base", "how do i get into their base", "monster in the enemy base"),
+        ("Can they come into my base at night?", "Yes, monsters can come onto every empty square of it that is dark. Light it, or put something on it.",
+         "a monster just appeared inside my base", "there is a monster in my house", "monsters in my base", "how did it get into my base",
+         "monster came through the wall"),
+        ("What is a torch for?", "It lights a lane for both sides, or its square of your base and those beside it. Monsters cannot come where it shines, and folk can.",
+         "what does the torch do", "what is the torch for", "why do i need light", "use a torch"),
+        ("How long does night last?", "{NIGHTS} turns of each side, and day {DAYS}.",
+         "how long is the night", "when is it day again", "when does night begin", "why is it dark", "day and night"),
+        ("Why did my monster burn?", "It has the sign Burns: it is destroyed at daybreak if it stands in the light. In the dark cave it is safe.",
+         "my zombie died at daybreak", "why did my zombie burn", "my zombie is gone", "skeleton burned"),
+        ("Why did I lose health?", "A mob struck down a lane that nobody of yours guards. Or a monster stands inside your base: it strikes you past all walls. Or a card did it. The "
+         "clock at the top of the table shows which.",
+         "lost a heart and nobody hit me", "i took damage at night", "my health went down"),
     ), "test_light_as_the_wiki_tells_it"),
     ("base", "Your base", (
         "Your base is {SQUARES} squares, three behind each lane. What stands on them takes the strikes that come down that lane before you do.",
         "A monster inside your base is past all that. It strikes you, or something beside it.",
     ), (
-        ("How do I get rid of it?", "Strike it yourself, or with a mob in the lane before it."),
+        ("How do I get rid of it?", "Strike it yourself, or with a mob in the lane before it.",
+         "monster in my base what now", "kill the monster in my base"),
         ("Can it act in the turn it comes?", "No, unless it is quick or a card says so."),
-        ("Does it leave in the morning?", "No. It stays until it is destroyed."),
+        ("Does it leave at daybreak?", "No. It stays until it is destroyed."),
         ("Can I build where it stands?", "No."),
     ), "test_the_base_as_the_wiki_tells_it"),
     ("crafting", "Crafting", (
@@ -113,6 +203,13 @@ MANUAL = (
         ("How often?", "As often as you can pay."),
         ("Where does a torch go?", "Onto an empty square of your base, or into a lane that has none."),
         ("Can I wear two weapons?", "No. You wear one weapon, one armor and one tool. A new one takes the old one's place."),
+        ("How do I make a torch, a wall or a sword?", "They stand beside your hand in every turn, with their price over them. Drag a torch or a wall to where it should stand. The sword you wear at once.",
+         "the three pictures at the bottom left", "how do i build a wall", "how do i make a torch", "how do i craft", "how do i use a sword", "make a sword",
+         "what can i craft", "put down a wall"),
+        ("How do I hit harder myself?", "Wear a weapon. Your bare hand deals {FIST}, an Iron Sword {SWORD_HITS}, and some cards bring better ones.",
+         "my own strike is weak", "do more damage myself", "stronger weapon", "get a better sword"),
+        ("Where did my sword go?", "A new weapon takes the place of the old one, and when you wake in your Bed all your gear is gone.",
+         "my armor is gone", "lost my sword", "gear is gone"),
     ), "test_crafting_as_the_wiki_tells_it"),
     ("bed", "The Bed, and the end", (
         "You have {HEALTH} health, and a Bed. The first time you would fall, you wake in it with {HEALTH} health again. Your gear is gone, and "
@@ -124,29 +221,64 @@ MANUAL = (
         ("Can I get a new Bed?", "No."),
         ("Do I lose when my deck is empty?", "No. You draw no more, that is all."),
         ("What if both fall at once?", "Nobody wins."),
+        ("Why do they have full health again?", "Their Bed woke them. It does so once: it is used up now, and their gear is gone.",
+         "why did they come back to life", "he was at 0 and now has 20 again", "they did not die", "i killed him and he is alive", "what is the bed for",
+         "what does the bed do"),
+        ("How do I break their Bed?", "Strike down the hills: it stands on the back square there, behind any guard and whatever is built in front. Or put a monster beside it at night.",
+         "how come i cant hit their bed", "destroy the bed", "hit their bed", "where is the bed", "attack the bed",
+         "why wont my archer shoot their bed", "my mob does not hit the bed"),
+        ("How do I heal?", "Only through cards that say so. And the Bed gives you all your health again, once.",
+         "get health back", "how to heal", "heal myself"),
+        ("How do I win?", "Strike until they have no health left. The first time they wake up in their Bed with {HEALTH} health again, unless you have broken it. The next "
+         "time you have won. You also win when they have {OIL} oil.",
+         "do i win when his heart is at 0"),
     ), "test_the_bed_as_the_wiki_tells_it"),
     ("turn", "The start, and a turn", (
         "Each begins with {HAND} cards. The second player has {MORE}, and the first player does not draw in their first turn.",
         "In your turn you draw a card. Then play cards, craft, act yourself and use your mobs, in any order.",
-        "A deck is {DECK} cards, {COPIES} of each.",
+        "A deck is {DECK} cards, and at most {COPIES} are the same.",
     ), (
         ("How many cards can I hold?", "{HAND_LIMIT}. With a full hand you draw none, and the card stays in your deck."),
-        ("When do things happen that say “each morning”?", "When your turn begins. “Each evening” is when it ends."),
+        ("How do I get more cards?", "You draw one at the start of each turn. More come only from cards that say so, such as a Chest.",
+         "draw more cards", "no cards left in my hand", "how to get more cards"),
+        ("Why can't I play this card?", "What is grey in its price you do not have yet: touch the card, and the lane that gives it lights up. Or it has no place now: folk need light, monsters the dark, and a building an empty square. The "
+         "cards you can play now have a gold edge.",
+         "cant play a card", "my card is grey", "card does not work", "not enough materials"),
     ), "test_a_turn_as_the_wiki_tells_it"),
+    ("signs", "The signs", (
+        "On the table stand signs and numbers. Point at one, or rest a finger on it, to read what it says there.",
+        "Under a mob, or what is built: {{blade}}its attack, {{heart}}its health, {{hurt}}darker once it has lost some. In the sword's place {{nap}}it is tired, "
+        "{{ice}}it is frozen. {{gold}}With a gold edge it can act now. While you aim, {{red}}red is what you can strike, {{blue}}blue is what of yours you can choose.",
+        "At the top of a card stands what it costs, at its side what it can do: {{pick}}Worker, it can mine. {{bolt}}Quick, it acts in the turn it comes. "
+        "{{bow}}Ranged, nothing hits it back. {{feather}}Flies, past those who do not. {{arrow}}Reach, it guards against what flies. {{hook}}Climbs, over blocks. "
+        "{{tunnel}}Digs, through blocks. {{drip}}Oil, it leaves some on a player. {{flame}}Burns, at daybreak in the light. {{lantern}}Glows, at night.",
+        "By each player: {{life}}their health, {{crack}}with a crack once no Bed wakes them, {{drop}}so much oil. {{fan}}The cards in a hand, {{pile}}left in a deck, "
+        "{{grave}}in a graveyard. The sword under a player is what their own strike deals.",
+        "What you own: {{wood}}wood, {{stone}}stone, {{iron}}iron, {{redstone}}redstone, {{diamond}}diamond. Over the forest, the hills and the cave lies what they give. "
+        "{{grey}}Grey there, it is mined this turn. Grey in a price, you lack it.",
+        "In the sky: {{moon}}so many turns until night, {{sun}}until day, {{fog}}until the fog lifts. Your turns and theirs count.",
+        "On the ground: {{eyes}}a dark, empty square of yours at night, where monsters can come. {{corners}}This player can be struck past all walls.",
+        "Before you let go: {{then}}what a number will be, {{skull}}it will be destroyed, {{back}}it goes back to a hand, {{home}}what you bring home.",
+    ), (
+        ("Why is the heart cracked while the Bed still stands?", "A {SLEEPLESS} is inside that base. While it is there, the Bed wakes nobody."),
+    ), "test_the_signs_as_the_wiki_tells_it"),
 )
 
 _PROOF = {id: proof for id, _, _, _, proof in MANUAL}
-# Words the cards use that are no keyword: term, sentence, the section whose test plays it
+# Words the cards and the signs use that are no keyword: term, sentence, the section whose test plays it. On the table they are
+# told by the same sentences (`words.json`).
 WORDS = (
     ("Folk", "Come into lit lanes only.", "light"),
     ("Monster", "Comes into dark lanes, and at night onto dark, empty squares of the enemy's base.", "light"),
     ("Mob", "Folk or a monster.", "mobs"),
     ("Guard", "While it is not tired, enemies must strike it before anything else in its lane.", "strikes"),
-    ("Tired", "It has acted, and guards nothing until its owner's next turn.", "mobs"),
+    ("Tired", "It does nothing more, and guards nothing, until its owner's next turn.", "mobs"),
+    ("Frozen", "Tired, and still tired through its owner's next turn.", "words"),
     ("Dark", "The cave, and everything at night, where no torch shines.", "light"),
     ("Block", "Stands on a square of your base and takes strikes. Some monsters climb over blocks or dig through them.", "words"),
     ("Building", "Stands on a square of your base and takes strikes, and does what it says.", "base"),
     ("Gear", "You wear it: one weapon, one armor, one tool.", "crafting"),
+    ("Graveyard", "Where cards lie once they are used, destroyed or discarded. Either side may look through both.", "words"),
 )
 _PLAYED = {**_PROOF, "words": "test_the_keywords_do_what_they_say"}
 

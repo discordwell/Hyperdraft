@@ -1,4 +1,6 @@
 """Green: creatures that grow, a graveyard that fills, power four and what it earns."""
+from collections import Counter
+
 from src.cards.cube.kit import *  # noqa: F403
 from src.cards.cube.kit import ANYTIME, TRICK
 
@@ -20,7 +22,7 @@ def fetch_land(c):
 
 
 rule("Sakura-Tribe Elder", acts=(Act("", fetch_land, pay=sac_self, stops="blocks end stack", label="Sacrifice: find a basic land"),))
-rule("Imperious Perfect", acts=(Act("{G}", tokens("Elf Warrior"), tap=True, stops="end", label="Create an Elf Warrior"),),
+rule("Imperious Perfect", acts=(Act("{G}", tokens("Elf Warrior"), tap=True, stops="attack end", label="Create an Elf Warrior"),),
      stat=(team(1, 1, others=True, ok=lambda o: named(o, "Elf")),))
 rule("Elvish Visionary", etb(draws(1)))
 
@@ -37,9 +39,10 @@ def _ooze(c):
 
 
 rule("Scavenging Ooze", acts=(Act("{G}", _ooze, specs=(Spec(lambda g, s, src, o: True, where="grave",
-                                                            label="Exile a card from a graveyard"),), label="Exile a card"),))
+                                                            label="Exile a card from a graveyard"),), label="Exile a card",
+                                       stops="stack blocks end"),))
 rule("Strangleroot Geist")
-rule("Eternal Witness", etb(lambda c: c.to_hand(c.t()), grave(lambda card: True, "A card in your graveyard", optional=True)))
+rule("Eternal Witness", etb(lambda c: c.to_hand(c.t()), grave(lambda card: True, "A card in your graveyard")))
 rule("Thrashing Brontodon", acts=(Act("{1}", lambda c: c.destroy(c.t()), pay=sac_self, stops="stack blocks end", specs=(aim(
     lambda g, s, src, o: "Artifact" in o.card.types or "Enchantment" in o.card.types, "Target artifact or enchantment"),),
     label="Sacrifice: destroy an artifact or enchantment"),))
@@ -63,7 +66,7 @@ def _fright(g, o):
 rule("Splinterfright", my("upkeep", lambda c: c.mill(2)), pt=_fright)
 rule("Steel Leaf Champion")
 rule("Penumbra Spider", dies(tokens("Spider")))
-rule("Briarhorn", etb(lambda c: c.pump(c.t(), 3, 3), GOOD), stops="attack blocks end")
+rule("Briarhorn", etb(lambda c: c.pump(c.t(), 3, 3), GOOD), stops=ANYTIME)
 rule("Armorcraft Judge", etb(lambda c: c.draw(sum(1 for o in creatures(c.g, c.ctl) if o.plus))))
 
 
@@ -76,8 +79,16 @@ rule("Thragtusk", etb(lambda c: c.gain(5)), Trigger("leaves", lambda g, me, e: e
 
 
 def _spread(c):
+    goes = Counter()
     for n in range(4):
-        c.put(c.pick(c.team(), f"Counter {n + 1} of 4 goes on"))
+        one = c.pick(c.team(), f"Counter {n + 1} of 4 goes on")
+        if one is not None:
+            goes[one] += 1
+            c.g.obj[one].plus += 1      # seen at once; they are put there together, once it is known how many each gets
+            c.g.vw = None
+    for one, n in goes.items():
+        c.g.obj[one].plus -= n
+        c.put(one, n)
 
 
 rule("Verdurous Gearhulk", etb(_spread))

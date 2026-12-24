@@ -1,0 +1,123 @@
+// A room's bonus on the pages (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; mechanics/cage/steps.ts). The fight
+// page draws the room's step by his plate, its words behind a hover; the reward page draws a step that costs the room's
+// prize money as an offer of its own. Regression: the cage judged no step and offered none, and an offer the cage made on
+// the reward page, with no drawing of its own, stood as a plain button reading "MECH".
+// From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/bonus.test.tsx
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
+import { caseId, cloneState, createLog, encSim, finishEncounter, newRun, observe, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import type { ActionKey, DesignBox, GameShape, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { encounterState, seedsOf } from "../../../../packages/sim/src/index.ts";
+import { game } from "../../content/index.ts";
+import { kindId } from "../../mechanics/cage/cards.ts";
+import { stepLine } from "../../mechanics/cage/words.ts";
+import type { CageState } from "../../mechanics/types.ts";
+import { CAGE } from "../../mechanics/types.ts";
+import { CageCounts } from "../cage.tsx";
+import { glyphs } from "../glyphs.tsx";
+import client from "../index.tsx";
+import type { BeastObs, BeastState, Model, Shape } from "../shape.tsx";
+import { turnOf } from "../turn.tsx";
+import { rewardParts } from "../views.tsx";
+
+const [DEV] = seedsOf("dev", 1);
+const CASE = (key: string): CaseId => caseId(`beast_${key}`);
+const html = (x: string): string => x.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
+
+/** A fight of this room's, with a deck of ten Surprise!. */
+const fight = (key: string): GameState => encounterState(game, { caseId: CASE(key), difficulty: "regular", soured: false, deck: Array.from({ length: 10 }, () => ({ card: kindId("surprise"), upgraded: false })), relics: [], flags: [], hp: game.content.economy.maxHp }, 1);
+
+/** The room's fight on a run's plan, won with every thing it holds shut behind one door: its reward page follows. */
+function wonIn(key: string): GameState {
+  const state = cloneState(newRun(game, { seed: seed(DEV!), difficulty: "regular" }));
+  const map = state.run.map!;
+  const first = map.stops.find((x) => x.row === 0)!;
+  map.at = first.id;
+  map.taken.push(first.id);
+  state.run.closed.push(CASE("lockers"));
+  state.run.act = game.content.cases[CASE(key)]!.act;
+  startEncounter({ game, state, log: createLog(false) }, { caseId: CASE(key), soured: false, street: { act: state.run.act, day: 1 } });
+  const es = encSim({ game, state, log: createLog(false) });
+  const s = es.enc.mech![CAGE] as unknown as CageState;
+  const kinds = es.enc.enemies.map((e) => e.enemy as string);
+  s.cells = [{ heads: kinds.length, kinds, classes: kinds.map(() => "safe" as const), row: 1, hundred: false }];
+  s.cornered = {};
+  es.enc.outcome = "victory";
+  finishEncounter(es);
+  return state;
+}
+
+const counts = (state: GameState): string => {
+  const t = turnOf(game, state);
+  if (t === null) throw new Error("no turn waits on the player");
+  const store = new Store({ randomSeed: () => 1, strict: true, game: { ...tiny, glyphs }, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(CageCounts, { cage: t.cage, chalk: 0, box: { x: 0, y: 0, w: 220, h: 60 }, preview: null })));
+};
+
+function page(state: GameState, size: { readonly w: number; readonly h: number } = { w: 1440, h: 900 }, form?: "phone"): string {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(JSON.parse(JSON.stringify(state)) as BeastState);
+  const b = form === undefined ? boxFor(size) : boxFor(size, form);
+  if (!b.ok) throw new Error("no box");
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
+}
+
+const modelOf = (s: GameState): Model => {
+  const o = { ...observe(game, s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] } as BeastObs;
+  const legal = o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: l.action })) as Legal<Shape>[];
+  return { obs: o, shown: o, view: null, legal, aim: null, rest: null, scene: 0, shell: {} as ShellState };
+};
+
+describe("a room's bonus on the fight page", () => {
+  it("stands by his plate, its name, what it asks and what it pays behind its hover", () => {
+    const state = fight("tenant");
+    const t = turnOf(game, state)!;
+    expect(t.cage.step?.name).toBe("Stay for tea");
+    const markup = counts(state);
+    expect(markup).toContain('data-step="open"');
+    expect(markup).toContain(`data-tip="${html("Bonus: Stay for tea")}" data-tip-line="${html(stepLine(t.cage.step!))}"`);
+  });
+
+  it("is not drawn in a room that has none", () => {
+    expect(turnOf(game, fight("lockers"))!.cage.step).toBeUndefined();
+  });
+});
+
+describe("a room's bonus on the reward page", () => {
+  it("is an offer of its own, by its name, with its price and its pay, and no button reads MECH", () => {
+    const state = wonIn("showers");
+    const parts = rewardParts(modelOf(state));
+    expect(parts.bonus.map((b) => b.name)).toEqual(["Wash the night off"]);
+    expect(parts.bonus[0]!.k).not.toBeNull();
+    expect(parts.plain.map((l) => l.action.t)).not.toContain("mech");
+    const markup = page(state);
+    expect(markup).toContain('data-region="bonus"');
+    expect(markup).toContain(html(`For ${parts.bonus[0]!.price}: ${parts.bonus[0]!.gives}`));
+    expect(markup).not.toContain(">MECH<");
+    // Its popout goes on to the bonus's page in the wiki, on a desk and on a phone.
+    for (const drawn of [markup, page(state, { w: 844, h: 390 }, "phone")]) expect(/data-region="bonus"[\s\S]*?<button[^>]*>/.exec(drawn)?.[0]).toContain('data-thing="t:bonus"');
+  });
+
+  // Regression (beast-wiki, 2026-12-20): the phone's reward page drew no bonus, and left it out of its ways too, so the
+  // offer was out of a finger's reach.
+  it("is an offer of its own on a phone too, a finger's row above the ways out, at every size a phone is held", () => {
+    const state = wonIn("showers");
+    const parts = rewardParts(modelOf(state));
+    for (const size of [{ w: 844, h: 390 }, { w: 932, h: 430 }, { w: 800, h: 360 }, { w: 750, h: 340 }]) {
+      const markup = page(state, size, "phone");
+      expect(markup, `${size.w}x${size.h}`).toContain('data-region="bonus"');
+      expect(markup, `${size.w}x${size.h}`).toContain(html(parts.bonus[0]!.name));
+    }
+  });
+});

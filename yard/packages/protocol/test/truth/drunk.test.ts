@@ -13,7 +13,12 @@ import { narrate, renderObservation } from "../../src/index.ts";
 import { act, bigStep, caseOf, edit, enc, encounterOf, end, enemy, flat, gameWith, noir, play, rand, randomAction, randomSetup, screen, skill, start } from "./helpers.ts";
 
 const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 150);
-const TIMEOUT = Math.max(5_000, ENCOUNTERS * 40);
+/**
+ * The project's own limit (vitest.config.ts, `game`: 60 seconds) at the least, and more for a raised count, as the trunk
+ * mended properties.test.ts (7ce111dd8). It was 6 seconds, which rule 172's 150 encounters take alone (5.4 to 6.1
+ * seconds, pelagic's T4 fixer, 2026-12-20), so the test failed under a full parallel run with nothing wrong.
+ */
+const TIMEOUT = Math.max(600_000, ENCOUNTERS * 400);
 const DRINKS = Object.values(noir.content.cards).filter((c) => c.type !== "junk" && c.base.effect.some((op) => op.op === "drink")).map((c) => c.id);
 
 /** Player-phase states with no choice pending, from random encounters with six extra drinks, played by the random policy. */

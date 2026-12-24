@@ -1,0 +1,139 @@
+// A card of the hand on a phone. At rest it is its picture, its numbers and its name, which ten cards side by side have
+// room for; its whole rule is on the large card a tap brings (held.tsx).
+
+import type { PointerEvent } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { cardLabel } from "../../../../packages/core/src/index.ts";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import type { CardFace } from "../../../../packages/shell/src/game.ts";
+import type { Says } from "../../../../packages/shell/src/page.ts";
+import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
+import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Lock } from "../locks.tsx";
+import type { HandCard } from "../table.tsx";
+import { faceOf } from "../table.tsx";
+import { marksOf } from "./marks.ts";
+
+const faces = new WeakMap<HandCard, CardFace>();
+/** The card's face with none of the frame's own marks on it: what stands on it at rest is drawn here. */
+function restFace(card: HandCard): CardFace {
+  let face = faces.get(card);
+  if (face === undefined) faces.set(card, (face = Object.assign(faceOf(card), { glyph: null })));
+  return face;
+}
+
+/** How narrow a name may be pressed before its letters are too thin to read: past that its words are broken. */
+const NARROWEST = 0.76;
+
+const VOWEL = /[aeiouy]/i;
+/** Two letters a syllable opens with, and two that close one: no line ends between them. */
+const OPENS = /^([bcdfgkpt][lr]|s[chklmnptw]|[cpstw]h|tw)$/i, CLOSES = /^(ng|ck|gh)$/i;
+
+/** Words made of two that the rule under this would break elsewhere. */
+const MADE_OF: Readonly<Record<string, number>> = { Groundswell: 6, Shellback: 5, Breakers: 5, Breakwater: 5, Tinderbox: 6, Lightkeeper: 5, Soundings: 5, Mooring: 4 };
+
+/** A word broken once, as near its middle as it is said in two: Search-light, Tinder-box. */
+export function halved(word: string): string {
+  const made = MADE_OF[word.replace("+", "")];
+  if (made !== undefined) return `${word.slice(0, made)}\u00ad${word.slice(made)}`;
+  let best = 0, off = Infinity;
+  for (let i = 3; i <= word.length - 3; i++) {
+    const [a, b, c] = [word[i - 1]!, word[i]!, word[i + 1]!];
+    if (VOWEL.test(b) || OPENS.test(a + b) || CLOSES.test(a + b)) continue;
+    const open = VOWEL.test(a);
+    if (open && !VOWEL.test(c) && !OPENS.test(b + c)) continue;
+    const away = Math.abs(i - word.length / 2) + (open ? 1 : 0);
+    if (away < off) [best, off] = [i, away];
+  }
+  return best === 0 ? word : `${word.slice(0, best)}\u00ad${word.slice(best)}`;
+}
+
+/** A name of three words or more on two lines, broken where the longer of them is shortest: Fan the / Wick. */
+export function onTwo(words: readonly string[]): string {
+  const at = (i: number) => [words.slice(0, i).join("\u00a0"), words.slice(i).join("\u00a0")] as const;
+  const longer = (i: number) => Math.max(...at(i).map((line) => line.length));
+  return at(words.reduce((best, _, i) => (i > 0 && longer(i) < longer(best) ? i : best), 1)).join(" ");
+}
+
+function Rest({ card, width, live }: { readonly card: HandCard; readonly width: number; readonly live: boolean }) {
+  const fx = useStore().fx;
+  const flying = () => fx.flying(card.uid);
+  const hidden = useSyncExternalStore(fx.subscribe, flying, flying);
+  const title = cardLabel(card), words = title.split(" ");
+  const name = useRef<HTMLSpanElement>(null);
+  const room = width - 8, set = `${title} ${room}`;
+  const marks = marksOf(card.text), said = marks.map((m) => m.n).join();
+  // Two numbers one over the other leave the name two lines, or they would stand under the cost.
+  const stacked = width < 66 && marks.length > 1;
+  const [thin, setThin] = useState({ set: "", broken: false });
+  const broken = thin.set === set && thin.broken;
+  // Broken, it took more lines than stand here (Strike a Mat-ch): it stays whole, however narrow.
+  const whole = stacked && words.length > 1 || thin.set === set && !thin.broken;
+  useLayoutEffect(() => {
+    const el = name.current;
+    if (el === null) return;
+    el.style.transform = "";
+    const press = room / el.scrollWidth;
+    if (press < NARROWEST && !broken && !whole) setThin({ set, broken: true });
+    else if (broken && el.scrollHeight > el.clientHeight + 2) setThin({ set, broken: false });
+    else if (press < 1) el.style.transform = `scaleX(${press})`;
+  }, [set, room, broken, whole]);
+  const numbers = useRef<HTMLSpanElement>(null);
+  // A number is pressed narrower until all of it is in sight: 10×23 cut by the next card would read 10×2.
+  useLayoutEffect(() => {
+    for (const el of numbers.current?.querySelectorAll<HTMLElement>("[data-mark]") ?? []) el.style.transform = el.offsetWidth > room + 2 ? `scaleX(${(room + 2) / el.offsetWidth})` : "";
+  }, [said, room]);
+  return (
+    <span aria-hidden="true" className="ph-rest" data-spine-marks="" style={{ width, visibility: hidden ? "hidden" : "visible" }}>
+      {card.cost !== null && <span className="ph-cost display" data-live={live ? "" : undefined}>{card.cost}</span>}
+      <span className="ph-art">
+        <Art artKey={`card/${card.card}`} w={96} h={64} />
+      </span>
+      <span ref={numbers} className="ph-marks display">
+        {marks.length === 0 ? (
+          <Glyph name={card.type === "habit" ? "habit" : card.type === "junk" ? "junk" : "later"} size={16} />
+        ) : (
+          marks.slice(0, width < 66 ? 2 : 3).map((m) => (
+            <span key={m.glyph} data-mark={m.glyph} style={m.n.length > 4 ? { fontSize: 13, letterSpacing: "-0.03em" } : undefined}>
+              <Glyph name={m.glyph} size={13} />
+              {m.n}
+            </span>
+          ))
+        )}
+      </span>
+      <span ref={name} data-spine-name="" className="display ph-name">
+        {broken ? words.map(halved).join(" ") : words.length > 2 ? onTwo(words) : title}
+      </span>
+    </span>
+  );
+}
+
+export function HandCardButton(props: {
+  readonly card: HandCard;
+  readonly slot: HandSlot;
+  readonly z: number;
+  readonly lifted: boolean;
+  /** It can be played or chosen now. */
+  readonly live: boolean;
+  readonly says: Says | null;
+  /** The Verger's lock on it (locks.tsx). */
+  readonly lock: number | "sprung" | null;
+  readonly onPick: () => void;
+  readonly onDrag: ((e: PointerEvent<HTMLDivElement>) => void) | undefined;
+}) {
+  const { card, slot: r } = props;
+  // However long it is held, the face opens no words of its own: let go, the card is lifted, and the large one says them all.
+  return (
+    <div className="ph-slot" onPointerDown={(e) => tips.touchCancel(e)} data-tip-through="" data-lifted={props.lifted ? "" : undefined} style={{ left: r.x, top: r.y, width: r.w, height: r.h, zIndex: props.z }}>
+      <UiButton control="aim" label={card.name} selected={props.lifted} onClick={props.onPick} attrs={{ "data-fan": "hand" }} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0 }}>
+        <Card face={restFace(card)} w={r.w} h={r.h} zone="hand" playable={props.live} kindWord={false} selected={props.lifted} spine says={props.says} onPointerDown={props.onDrag} />
+      </UiButton>
+      <Rest card={card} width={r.inSight} live={props.live} />
+      <Lock on={props.lock} size={30} seen={r.inSight} />
+    </div>
+  );
+}

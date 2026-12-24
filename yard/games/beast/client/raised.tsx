@@ -1,4 +1,4 @@
-// A card's raised face, anywhere a card is drawn (the G2 architect, 2026-12-17; harness/stages/G2.md, standing
+// A card's raised face, anywhere a card is drawn (the G2 architect, 2026-12-17; standing
 // affordances: "Any card anywhere shows its upgraded face"; screens.json "Card reward": "the raised face shows wherever
 // a card is inspected (L118)", "Deck view": "its raised face on a toggle"). The owner, 2026-12-06 (core observe.ts
 // `CardFaceView.upgrade`): "when I right-click on a card, I should be able to see the upgraded version or what it would
@@ -21,12 +21,14 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } fr
 import { createPortal } from "react-dom";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
-import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Card } from "./pictured.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TIP_PRESS_MS, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { whenHeld } from "../../../packages/shell/src/ui/hold.ts";
+import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { LoudOver } from "./fight.tsx";
 import type { BeastFace } from "./table.tsx";
-import { faceOf, loudNumber } from "./table.tsx";
+import { faceOf, loudNumber, readAgainst } from "./table.tsx";
 
 /** A card's face one tier up as `faceOf` draws it, and what its tooltip says beside the face it has now. */
 export type Raised = { readonly face: BeastFace; readonly said: { readonly title: string; readonly line: string } };
@@ -50,7 +52,7 @@ export function raisedOf(c: CardFaceView, uid: number, o: Pick<Observation, "run
   const tier = c.tier + 1;
   if (u.from.text === u.to.text && u.from.cost === u.to.cost && loudNumber(o, c) === loudNumber(o, { card: c.card, tier })) return null;
   const up: CardFaceView = { ...c, tier, upgraded: true, cost: u.to.cost, text: u.to.text, tierMark: c.tierMark.word === null ? { word: null, plus: c.tierMark.plus + 1 } : c.tierMark, upgrade: null };
-  const face = faceOf(up, uid, o);
+  const face = readAgainst(faceOf(up, uid, o), faceOf({ ...c, text: u.from.text }, uid, o));
   return { face, said: { title: `${c.name}, made better`, line: face.text } };
 }
 
@@ -188,7 +190,8 @@ export const IN_THE_WAY = '[data-move-on], [data-control], [data-action-key], [d
 /** The boxes a raised face of the card in `el` stands clear of, in `host`'s design px (`k` its scale): its layer's controls and cards, never the card itself, what holds it, or the face. */
 function inTheWay(el: HTMLElement, host: HTMLElement, k: number): readonly Box[] {
   const b = host.getBoundingClientRect();
-  const layer = el.closest<HTMLElement>('[data-region^="drawer-"]') ?? host;
+  // In a drawer or a deck opened over the page, that layer's own: what lies under it is in no one's way.
+  const layer = el.closest<HTMLElement>('[data-region^="drawer-"], [data-region="take-out"]') ?? host;
   const out: Box[] = [];
   for (const e of layer.querySelectorAll<HTMLElement>(IN_THE_WAY)) {
     if (el.contains(e) || e.contains(el) || e.closest('[data-region="raised"]') !== null) continue;
@@ -243,7 +246,7 @@ function FaceDrawn(props: { readonly face: BeastFace; readonly w: number; readon
 
 /**
  * The face drawn beside its card: the card made better, with its words a tooltip, a ring of the focus ink and the
- * raised mark on a chip over its top edge, so it never reads as one more card offered or of the hand. A picture, never a
+ * raised mark on a chip that stands on its top edge, off its name (a first-time player, 2026-12-22), so it never reads as one more card offered or of the hand. A picture, never a
  * control: a press on it goes no further (React carries a portal's events to its parents: an offered card is its take
  * button), and a right-click on it shuts it.
  */
@@ -257,6 +260,7 @@ function FaceBeside(props: { readonly raised: Raised; readonly uid: number; read
       role="group"
       aria-label={props.raised.said.title}
       data-region="raised"
+      data-tip-clear=""
       data-raised-of={String(props.uid)}
       data-raised-side={props.side}
       onPointerDown={(e) => {
@@ -275,7 +279,7 @@ function FaceBeside(props: { readonly raised: Raised; readonly uid: number; read
       <span aria-hidden="true" style={{ position: "absolute", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", ...mark }}>
         <Glyph name="raised" size={14} />
       </span>
-      <span aria-hidden="true" data-raised-badge="" style={{ position: "absolute", left: "50%", top: -RAISED_BADGE / 2, width: RAISED_BADGE, height: RAISED_BADGE, transform: "translateX(-50%)", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--focus)", pointerEvents: "none" }}>
+      <span aria-hidden="true" data-raised-badge="" style={{ position: "absolute", left: "50%", bottom: "calc(100% - 4px)", width: RAISED_BADGE, height: RAISED_BADGE, transform: "translateX(-50%)", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--focus)", pointerEvents: "none" }}>
         <Glyph name="raised" size={RAISED_BADGE - 8} />
       </span>
     </div>
@@ -312,13 +316,20 @@ export function RaisedFace(props: { readonly card: CardFaceView; readonly uid: n
   });
   const isOpen = raised !== null && props.shown !== true && openUid === props.uid && (snap.shell.drawer !== null) === inDrawer;
   const [at, setAt] = useState<At | null>(null);
+  /** A long press opened the face: the words it opened are laid out again clear of the face once it is drawn. */
+  const keepWords = useRef(false);
+  useLayoutEffect(() => {
+    if (!keepWords.current || !isOpen || at === null) return;
+    keepWords.current = false;
+    tips.takePress({ keep: true });
+  }, [isOpen, at]);
 
   // A long press with a finger or a pen opens it (a mouse's right press opens it by its menu); its release clicks nothing.
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const unheld = useRef<(() => void) | null>(null);
   const from = useRef<{ readonly x: number; readonly y: number } | null>(null);
   const stop = (): void => {
-    if (timer.current !== null) clearTimeout(timer.current);
-    timer.current = null;
+    unheld.current?.();
+    unheld.current = null;
   };
   useEffect(() => stop, []);
 
@@ -369,18 +380,22 @@ export function RaisedFace(props: { readonly card: CardFaceView; readonly uid: n
     pressOpened = false;
     if (e.pointerType === "mouse" || e.button !== 0) return;
     from.current = { x: e.clientX, y: e.clientY };
-    timer.current = setTimeout(() => {
-      timer.current = null;
+    unheld.current = whenHeld(e.timeStamp, TIP_PRESS_MS, () => {
+      unheld.current = null;
+      // A finger that lifted the card into a drag and rests opens nothing over it (drag.ts lifts it at 6 design px, under
+      // this press's slop).
+      if (drags.get() !== null) return;
       pressOpened = true;
-      // The card's own tooltip, timed by the same press, gives way to the face (Tip.tsx `takePress`).
-      tips.clear();
-      tips.takePress();
+      // The words the same press opened (the innermost anchor's: a word on the card, or the card's own) stay, laid out
+      // again clear of the face once it is drawn (Tip.tsx `takePress`, the layout effect below). Regression (the kit's
+      // shell-touch verifier, 2026-12-19; gfx/input/tip.touch.spec.ts "the innermost anchor"): the face closed them.
+      keepWords.current = true;
       openRaised(props.uid);
-    }, TIP_PRESS_MS);
+    });
   };
   const onPointerMove = (e: PointerEvent<HTMLElement>): void => {
     const f = from.current;
-    if (timer.current !== null && f !== null && Math.hypot(e.clientX - f.x, e.clientY - f.y) > PRESS_SLOP) stop();
+    if (unheld.current !== null && f !== null && Math.hypot(e.clientX - f.x, e.clientY - f.y) > PRESS_SLOP) stop();
   };
   const onClickCapture = (e: MouseEvent<HTMLElement>): void => {
     if (!tookPress()) return;

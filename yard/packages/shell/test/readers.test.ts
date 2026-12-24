@@ -2,8 +2,7 @@
 // header when no --game is given (the X5 check, 2026-12-08: `pnpm sim:runlog` read a stub run as the first game's and
 // refused it with "replay it with the same commit", the wrong remedy; owner-runs' hint line left --game out).
 
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { afterAll, describe, expect, it } from "vitest";
@@ -13,13 +12,14 @@ import { RunLogBox } from "../src/session/runlog.ts";
 import { memoryStore } from "../src/session/save.ts";
 import { Session } from "../src/session/session.ts";
 import type { Shape } from "../../../harness/scaffold/client/engine.tsx";
+import { testDir } from "../../tmp/src/test.ts";
 
 const YARD = join(import.meta.dirname, "../../..");
 // The stub's client: the template, under the stub's id (as its build names it).
 const template = ((await import(/* @vite-ignore */ join(YARD, "harness/scaffold/client/index.tsx"))) as { readonly default: GameClient<Shape> }).default;
 const stub: GameClient<Shape> = { ...template, id: "stub", ns: "stub" as GameClient<Shape>["ns"] };
 
-const tmp = mkdtempSync(join(tmpdir(), "yard-readers-"));
+const tmp = testDir("yard-readers-");
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 /** A person's stub run as a play server's folder holds it: the chunks' lines, one file a run. */

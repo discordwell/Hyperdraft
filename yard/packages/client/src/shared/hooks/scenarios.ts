@@ -213,8 +213,8 @@ const rosasTabNight = drunkNight("client-drunk-rosas-tab", "Drunk 5 under Rosa's
 
 /**
  * The two hand choices (SPEC §6.6) as a played card leaves them, so the word count reads every pending choice's screen
- * (screen look 2, defect 3: the scry screen held 54 words, and no counted encounter opened a choice). Tip-Off puts two
- * cards on top of the draw pile; Process of Elimination Exhausts up to two.
+ * (screen look 2, defect 3: the scry screen held 54 words, and no counted encounter opened a choice). Stack the Deck puts
+ * two cards on top of the draw pile; Process of Elimination Exhausts up to two.
  */
 const choice = (id: string, title: string, label: string, cardIdOf: string): Example => ({
   id,
@@ -234,7 +234,7 @@ const choice = (id: string, title: string, label: string, cardIdOf: string): Exa
   },
   script: [{ act: { do: "play", card: label, target: null } }],
 });
-const topdeckChoice = choice("client-topdeck", "Tip-Off played: put two cards on top of the draw pile", "TipOff", "tip_off");
+const topdeckChoice = choice("client-topdeck", "Stack the Deck played: put two cards on top of the draw pile", "StackTheDeck", "stack_the_deck");
 const exhaustChoice = choice("client-exhaust", "Process of Elimination played: Exhaust up to two cards", "Process", "process_of_elimination");
 
 /**

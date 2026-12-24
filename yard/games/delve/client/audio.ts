@@ -2,7 +2,7 @@
 // Delve's sound as the shell plays it (packages/shell/src/game.ts `GameAudio`; asks G5-shell-plays, G5-shell-audio-shape,
 // answered by harness HV-c, cce8a0d78). The effects are drawn in the page by the shared synth from the game's patches
 // (audio/patches.ts), each take seeded as the audio report's renderer seeds it (packages/client/tools/audio/render-sfx.ts
-// `renderPatch`), so the page plays what the report measured. The beds are the files audio/build.ts builds from their
+// `renderPatch`), so the page plays what the report measured. The beds are the files tools/audio/build.ts builds from their
 // pinned downloads into audio/built/, which git ignores: a checkout that has not built them names no bed, and plays
 // none. The rules are audio/cues.ts's, given as they are.
 
@@ -51,7 +51,8 @@ const BEDS = bedsOf(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { ea
  */
 export function eventSound(e: DelveEvent): DelveSound | null {
   if (e.e !== "row") return soundOf(e as GameEvent);
-  if (e.from === "hand" && e.to?.startsWith("block:") === true) return "row.lay";
+  // A card moved along the course is heard as it is set down.
+  if (e.to?.startsWith("block:") === true) return "row.lay";
   if (e.from?.startsWith("block:") === true && e.to === "hand") return "row.lift";
   return null;
 }
@@ -68,6 +69,10 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       const id = bedFor(page, where);
       return beds[id] === undefined ? null : id;
     },
+    // ADDENDUM-15 item 2 (2026-12-20): a bed's file is fetched when its bed is first wanted. Regression (the Mac's
+    // browser check of the hosted b5251c643): the press that unlocks sound on the title made every bed's element, and
+    // the browser fetched all six beds (about 8.6 MB) where the build before fetched the one that played.
+    loads: "wanted",
   };
 }
 

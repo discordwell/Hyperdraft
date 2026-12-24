@@ -7,19 +7,9 @@
 
 import type { ActNo, CaseTier } from "@yard/core";
 import type { ScreenKind } from "../shared/app/store.ts";
+import type { BedId } from "./files.ts";
 
-export type BedId =
-  | "once-in-a-while"
-  | "stay-around"
-  | "drunken-saloon"
-  | "moil"
-  | "spy-loop"
-  | "passenger"
-  | "ambient-horror"
-  | "shadows-gather"
-  | "rain"
-  | "bar"
-  | "room-tone";
+export type { BedId };
 
 export const BED_IDS: readonly BedId[] = [
   "once-in-a-while",

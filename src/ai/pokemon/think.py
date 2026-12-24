@@ -27,6 +27,11 @@ class Effort:
     ahead: int  # turns played on after this one
     sure: float = 0.98  # a move the policy is this sure of is made without a thought
     doubt: float = 0.004  # a move it finds less likely than this is not looked at
+    win: int = 0  # positions looked at for a line that surely wins this turn
+    most: int = 99  # the moves such a line may have
+    safe: int = 0  # positions looked at in a turn for an end of it that does not lie open to a win in sight
+    plans: int = 0  # how many of ours that could go forward in place of the Active are weighed beside the likely moves; 0: no plans at all
+    last: int = 0  # with so many Prize cards left to either side such a plan is played on to the end of the match as well
 
 
 # ---------------------------------------------------------------- moves worth a look
@@ -72,9 +77,62 @@ def throwing(g: Game, listed: list[Move]) -> list[Move]:
     return [least]
 
 
+def machine_works(g: Game, me: int, m: Mon, card: C.Card) -> bool:
+    """Whether ``m`` can attack with a Technical Machine this turn, which is all it is there for: it goes at the end of it."""
+    s = g.seats[me]
+    if C.why_still(g, me, m) or (m is not s.active and s.retreated):
+        return False
+    if lack("".join(g.letters(m)), card.attacks[0].cost) > (0 if s.attached else 1):
+        return False
+    unseen = {g.cards[c].evolves_from for c in s.deck + s.prizes}
+    return any(g.face(x).name in unseen for x in (s.bench if m is s.active else s.mons()) if x is not m)
+
+
+def stands(g: Game, me: int) -> tuple:
+    """Everything a card played by ``me`` can have changed, but what lies in the discard pile."""
+    return (sorted(g.seats[me].hand), len(g.seats[1 - me].hand), g.stadium, len(g.seats[me].deck),
+            [[(m.id, mon_key(g, m)) for m in s.mons()] + [s.boost] for s in g.seats])
+
+
+def comes_to(g: Game, me: int, move: Move, policy: Policy, rng: random.Random, looks: int = 4) -> tuple[bool, float]:
+    """Whether a card that is played now does anything at all, and how often an attack follows it in this turn: for a
+    Technical Machine, its own."""
+    does, attacks = False, 0
+    machine = [a.name for a in g.cards[move[1]].attacks]
+    for _ in range(looks):
+        world = fork_for_seat(g, SEATS[me], PORT, random.Random(rng.getrandbits(64)))
+        was = stands(world, me)
+        was[0].remove(move[1])
+        C.make(world, move)
+        settled = False
+        while not world.over and world.turn == g.turn:
+            if world.asked is None and not settled:
+                settled, does = True, does or stands(world, me) != was
+            moves = options(world)
+            made = moves[0] if len(moves) == 1 else policy.best(world, C.mover(world), moves)
+            if made[0] == "attack":
+                attacks += not machine or world.attacks(world.seats[me].active)[int(made[1])].name in machine
+                break
+            C.make(world, made)
+        does = does or not settled
+    return does, attacks / looks
+
+
+def adds_nothing(g: Game, me: int, card: C.Card) -> bool:
+    """Whether it is only there for an Ability that one of ours in play gives already, as often as we like."""
+    return card.ability is not None and not card.ability.once and not LORE.main[card.n] and any(
+        g.has(m, card.ability.name) for m in g.seats[me].mons())
+
+
 def idle(g: Game, me: int, move: Move) -> bool:
     """A move the rules allow and that does nothing as things stand."""
     s, foe = g.seats[me], g.seats[1 - me].active
+    a = g.asked
+    if a is not None and move[0] == "pick":
+        if a.kind == "target" and g.phase == "attack":  # an attack that would be held off there
+            target = g.mon(move[1])
+            return target is not None and g.owner(target.id) != me and g.guard(me, s.active, target) is not None
+        return a.kind == "search" and move[1] in g.cards and adds_nothing(g, me, g.cards[move[1]])
     if move[0] == "attack":
         name = g.attacks(s.active)[int(move[1])].name
         if name == "Blazing Destruction":
@@ -84,6 +142,8 @@ def idle(g: Game, me: int, move: Move) -> bool:
         stores, spare = Stores(g, me), 0 if s.attached else 1
         return not any(might(g, me, m, foe, known(g, m).have, spare, stores) for m in s.mons()) and not damage_now(
             g, 1 - me, foe, s.active, known(g, foe).have, 1)
+    if move[0] == "play" and len(move) > 2 and g.cards[move[1]].kind == C.TOOL and g.cards[move[1]].attacks:
+        return not machine_works(g, me, g.mon(move[2]), g.cards[move[1]])
     harder = move[0] == "play" and g.cards[move[1]].name == "Black Belt's Training" or move == ("pick", "harder")
     return harder and foe is not None and "ex" not in g.face(foe).tags
 
@@ -95,7 +155,10 @@ def options(g: Game) -> list[Move]:
         return throwing(g, C.moves(g))
     listed = PORT.moves(g)
     me = g.mover if a is None else a.seat
-    listed = [m for m in listed if not idle(g, me, m)] or listed
+    kept = [m for m in listed if not idle(g, me, m)]
+    if not kept and a is not None and ("stop",) in C.moves(g):
+        return [("stop",)]
+    listed = kept or listed
     if a is not None:
         if a.where != "play" or len(listed) < 3:
             return listed
@@ -181,6 +244,7 @@ def chance(g: Game, me: int, value: Value) -> float:
 class Tried:
     move: Move
     prior: float
+    strikes: bool = False  # played on with an attack straight after it
     won: list[float] = field(default_factory=list)
 
     @property
@@ -202,35 +266,97 @@ def likely(policy: Policy, g: Game, me: int, moves: list[Move]) -> list[Tried]:
     return sorted((Tried(m, x / total) for m, x in zip(moves, e)), key=lambda t: -t.prior)
 
 
+def plans(g: Game, me: int, tried: list[Tried], fresh: int) -> list[Tried]:
+    """What is weighed before an attack ends the turn, however seldom the policy thinks of it: an Energy laid down first; another that
+    strikes in place of one that would fall to what they can do next turn; one of theirs pulled up that can be Knocked Out now."""
+    attack = max((t.prior for t in tried if t.move[0] == "attack"), default=0.0)
+    s, foe = g.seats[me], g.seats[1 - me]
+    front, target = s.active, foe.active
+    if not attack or front is None or target is None:
+        return []
+    out = [Tried(t.move, max(t.prior, attack), True) for t in tried if t.move[0] == "energy"][:1]
+
+    def threat(to: Mon) -> int:
+        return max([damage_now(g, 1 - me, m, to, known(g, m).have, 1) for m in foe.mons()])
+
+    if threat(front) >= g.left(front):
+        others = []
+        for t in tried:
+            if t.move[0] == "retreat":
+                m = g.mon(t.move[1])
+                done = damage_now(g, me, m, target, known(g, m).have, 0)
+                if done > 0:
+                    others.append(((threat(m) < g.left(m), done >= g.left(target), done), t))
+        others.sort(key=lambda x: x[0], reverse=True)
+        out += [Tried(t.move, t.prior, True) for _, t in others[:fresh]]
+    pulled = []
+    for t in tried:
+        if t.move[0] == "play" and len(t.move) > 2 and g.owner(t.move[2]) != me:
+            m = g.mon(t.move[2])
+            if damage_now(g, me, front, m, known(g, front).have, 0) >= g.left(m):
+                pulled.append(((g.face(m).prizes, damage_now(g, 1 - me, m, front, known(g, m).have, 1)), t))
+    pulled.sort(key=lambda x: x[0], reverse=True)
+    return out + [Tried(t.move, t.prior, True) for _, t in pulled[:1]]
+
+
+def strike(g: Game, me: int, policy: Policy) -> None:
+    """The attack that ends the turn, with what is asked before it."""
+    while not g.over and g.phase == "main" and C.mover(g) == me:
+        moves = options(g)
+        if g.asked is None:
+            moves = [m for m in moves if m[0] == "attack"]
+            if not moves:
+                return
+        C.make(g, moves[0] if len(moves) == 1 else policy.best(g, me, moves))
+
+
+TO_THE_END = 200  # turns
 FEWEST, STEP = 6, 3  # deals before a move may drop out, and between two looks at who may
 
 
-def behind(t: Tried, best: Tried) -> bool:
-    """Whether ``t`` is surely worse than ``best``, by the deals both were played on in, or as good as the same."""
+def behind(t: Tried, best: Tried, same: bool = True) -> bool:
+    """Whether ``t`` is surely worse than ``best``, by the deals both were played on in, or with ``same`` as good as the same."""
     n = min(len(t.won), len(best.won))
     gaps = [b - a for a, b in zip(t.won, best.won)]
     mean = sum(gaps) / n
     error = math.sqrt((sum((x - mean) ** 2 for x in gaps) + 0.01) / (n * (n - 1)))
-    return mean > 2.2 * error or (mean >= 0 and mean + error < 0.006)
+    return mean > 2.2 * error or (same and mean >= 0 and mean + error < 0.006)
 
 
 def weigh(game: Game, me: int, policy: Policy, value: Value, effort: Effort, rng: random.Random,
           late: Optional[Callable[[], bool]] = None) -> tuple[list[Tried], int]:
     """The moves of ``game`` (as ``me`` sees it), best first; and how many play-ons that took."""
     tried = likely(policy, game, me, options(game))
-    if tried[0].prior >= effort.sure or len(tried) == 1:
+    if len(tried) == 1:
+        return tried, 0
+    sure = tried[0].prior >= effort.sure
+    more: list[Tried] = []
+    if effort.plans and game.asked is None and game.phase == "main" and not (sure and tried[0].move[0] != "attack"):
+        more = plans(game, me, tried, effort.plans)
+    if sure and not more:
         return tried, 0
     alive = [t for t in tried[:effort.wide] if t.prior >= effort.doubt]
+    likely_ones = [t.move for t in alive if t.move[0] == "energy"]
+    alive = [t for t in more if t.move not in likely_ones] + alive
+    weighed = list(alive)
     until = game.turn + 1 + effort.ahead
     if game.phase == "setup":  # who begins shows late, and so does what one begins with
         until += 40 if game.asked.kind == "first" else 4
+    fork = any(t.move[0] != "energy" for t in more)
+    ends = fork and min(len(s.prizes) for s in game.seats) <= effort.last
+    deals = effort.deals // 3 if sure and not fork else effort.deals  # only whether an Energy does harm
     seat, plays = SEATS[me], 0
-    for deal in range(1, effort.deals + 1):
+    for deal in range(1, deals + 1):
         world = fork_for_seat(game, seat, PORT, random.Random(rng.getrandbits(64)))
         for t in alive:
             g = world.copied()
             C.make(g, t.move)
-            t.won.append(chance(run_on(g, policy, until), me, value))
+            if t.strikes:
+                strike(g, me, policy)
+            won = chance(run_on(g, policy, until), me, value)
+            if ends and not g.over:
+                won = (won + chance(run_on(g, policy, TO_THE_END), me, value)) / 2
+            t.won.append(won)
         plays += len(alive)
         if deal >= FEWEST and deal % STEP == 0:
             best = max(alive, key=lambda t: t.worth)
@@ -240,4 +366,9 @@ def weigh(game: Game, me: int, policy: Policy, value: Value, effort: Effort, rng
         if late is not None and late():
             break
     alive.sort(key=lambda t: -t.worth)
+    if more and alive[0].move[0] == "attack":  # an Energy that is no worse goes first: the attack is still there after it
+        laid = [t for t in weighed if t.move[0] == "energy" and not behind(t, alive[0], same=False)]
+        if laid:
+            first = max(laid, key=lambda t: t.worth)
+            alive = [first] + [t for t in alive if t is not first]
     return alive + sorted((t for t in tried if t not in alive), key=lambda t: (-t.worth, -t.prior)), plays

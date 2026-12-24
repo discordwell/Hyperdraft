@@ -14,7 +14,12 @@ prompt (whitespace aside) that the call asked for.
 
 batch reads a JSON list of {"prompt", "out", "refs"?, "transparent"?}; relative
 paths resolve against the JSON file's folder. Jobs whose out exists are skipped,
-so a batch stopped half way is run again whole. After --stop-after jobs in a row
+so a batch stopped half way is run again whole. The game's key picture
+(yard/games/<id>/key.png) goes first among the references of every job, with a
+sentence that says to paint in its hand (`with_key`): the game is --game's, or
+the one whose folder (games/<id>, art-runs/yard-<id>) the JSON file stands in.
+A job with "key": false is painted without it: the key pictures themselves are.
+After --stop-after jobs in a row
 fail (default 3: a usage limit, or a session with no image tool), the rest are
 not started and the batch exits 1 saying why, rather than spending every job.
 
@@ -96,10 +101,13 @@ def find_rollout(workdir, since):
     """The rollout whose session ran in our unique workdir."""
     want = os.path.realpath(workdir)
     for f in glob.glob(str(CODEX_HOME / "sessions/*/*/*/rollout-*.jsonl")):
-        if os.path.getmtime(f) < since - 5:
+        try:
+            if os.path.getmtime(f) < since - 5:
+                continue
+            with open(f) as fh:
+                meta = json.loads(fh.readline() or "{}").get("payload", {})
+        except FileNotFoundError:  # another picture's session, removed between the listing and the look (its run cleans up after itself)
             continue
-        with open(f) as fh:
-            meta = json.loads(fh.readline()).get("payload", {})
         if os.path.realpath(meta.get("cwd", "")) == want:
             return Path(f)
     return None
@@ -189,6 +197,9 @@ def generate(prompt, out, refs=(), transparent=False, timeout=900):
         "tool_seconds": round(gen_at - call_at, 1) if call_at else None,
     }
     Path(str(out) + ".json").write_text(json.dumps(meta, indent=1, ensure_ascii=False) + "\n")
+    # Codex's record of the session holds the whole picture once more: 1,289 of them were 6.4 GB on 2026-12-22. What it proved is in the
+    # provenance now, so it goes; a session that made no good picture keeps its record, to be read.
+    rollout.unlink(missing_ok=True)
     return meta
 
 
@@ -376,9 +387,36 @@ def cmd_gen(a):
     return 0
 
 
+# What a job is told of the key picture. One hand for all of a screen, and nothing of what the picture shows: eight fights
+# painted from a picture of a fish all came back as fish (2026-12-23).
+HAND = ("The first reference is a finished picture of this game. Paint what follows with the same hand: the same marks, the "
+        "same colours, the same light, the same finish. Take nothing it shows: not its things, not its place, not where they stand.")
+
+
+def key_picture(jobs_file, game=None):
+    """The key picture of the game a jobs file is for, or None: `game`'s, else that of the folder the file stands in."""
+    games = Path(__file__).resolve().parents[2] / "games"
+    parts = Path(jobs_file).resolve().parent.parts
+    ids = [game] if game else [p[5:] if p.startswith("yard-") else p for at, p in zip(("", *parts), parts) if p.startswith("yard-") or at == "games"]
+    return next((games / i / "key.png" for i in reversed(ids) if (games / i / "key.png").is_file()), None)
+
+
+def with_key(job, key, base):
+    """A job's prompt and references, the key picture first among them."""
+    refs = [(base / r).resolve() for r in job.get("refs", [])]
+    if key is None or job.get("key") is False:
+        return job["prompt"], refs
+    return f"{HAND}\n\n{job['prompt']}", [key, *(r for r in refs if r != key)]
+
+
 def cmd_batch(a):
     base = Path(a.jobs).resolve().parent
     jobs = json.loads(Path(a.jobs).read_text())
+    key = key_picture(a.jobs, a.game)
+    if a.game and key is None:
+        print(f"codex_image: yard/games/{a.game}/key.png is not there; settle the game's key picture first (docs/yard/HOW.md, 4)", file=sys.stderr)
+        return 2
+    print(f"codex_image: {'no key picture: each job is painted as it says' if key is None or all(j.get('key') is False for j in jobs) else 'every job in the hand of ' + shown(key)}", file=sys.stderr)
     lock = image_lock(not a.no_wait)
     if lock is None:
         print("codex_image: another run holds the image tool (--no-wait)", file=sys.stderr)
@@ -394,8 +432,8 @@ def cmd_batch(a):
         if state["stopped"] is not None:
             return {"out": shown(out), "status": "not started"}
         try:
-            meta = generate(job["prompt"], out, [base / r for r in job.get("refs", [])],
-                            job.get("transparent", False), a.timeout)
+            prompt, refs = with_key(job, key, base)
+            meta = generate(prompt, out, refs, job.get("transparent", False), a.timeout)
             res = {"out": shown(out), "status": "ok", "mode": meta["mode"], "wall_seconds": meta["wall_seconds"],
                    "tool_seconds": meta["tool_seconds"]}
         except Exception as e:  # one bad job must not stop the batch
@@ -564,6 +602,7 @@ def main(argv=None):
     g.add_argument("--no-wait", action="store_true", help="exit 4 when another run holds the image tool")
     b = sub.add_parser("batch", help="a JSON list of jobs")
     b.add_argument("jobs")
+    b.add_argument("--game", help="the game whose key picture leads every job (default: the one the file's folder names)")
     b.add_argument("-j", type=int, default=3, help="sessions at once (default 3)")
     b.add_argument("--timeout", type=int, default=900)
     b.add_argument("--stop-after", type=int, default=3, help="start no more jobs after this many fail in a row (0: never stop)")

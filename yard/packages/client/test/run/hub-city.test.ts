@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { newRun, seed } from "@yard/core";
+import { newRun, nobodyCalls, seed } from "@yard/core";
 import { A1_11, A1_9, DISTRICT_IDS, inside, noir, noirCity } from "@yard/content-noir";
 import { parseManifest } from "../../src/shared/assets/catalog.ts";
 import { officeLayout, paintedCity } from "../../src/run/hub/city.ts";
@@ -23,7 +23,6 @@ const square = (x0: number, y0: number, x1: number, y1: number) => [[x0, y0], [x
 const HUB = {
   "map/harrow": {
     districts: { flats: square(0, 0, 0.5, 0.6), narrows: square(0, 0.6, 0.5, 0.9) },
-    partial: { act1_crown_hill_gate: square(0.56, 0.08, 0.66, 0.2) },
     buildings: { office: square(0.27, 0.52, 0.32, 0.57) },
     where: { the_roofs: { district: "flats", spot: [0.2, 0.28] }, nowhere: { district: "atlantis", spot: [0.5, 0.5] } },
   },
@@ -58,13 +57,12 @@ describe("the painted city", () => {
   const map = parseManifest({ ...base, hub: HUB })!.hub.map!;
   const city = paintedCity(noirCity, map);
 
-  it("draws the painting's districts, buildings and Act 1's gate, and keeps the design's for a part it does not measure", () => {
+  it("draws the painting's districts and buildings, and keeps the design's for a part it does not measure", () => {
     expect(city.districts.flats.poly).toEqual(map.districts["flats"]);
     expect(city.districts.crown_hill.poly).toEqual(noirCity.districts.crown_hill.poly);
     expect(city.districts.flats.name).toBe(noirCity.districts.flats.name);
     expect(city.buildings.office.poly).toEqual(map.buildings["office"]);
     expect(city.buildings.morgue.poly).toEqual(noirCity.buildings.morgue.poly);
-    expect(city.acts[1].partial[0]!.poly).toEqual(map.partial["act1_crown_hill_gate"]);
   });
 
   it("moves a case's pin to the painting's spot, and ignores a spot in no district", () => {
@@ -130,6 +128,7 @@ describe("the hot tip's elite between cases", () => {
       { lead: A1_11, lastDay: 8, soured: false },
     ];
     s.run.offered = [A1_9, A1_11];
+    nobodyCalls(noir, s.run);
     s.run.actLog = { followed: 2, lastOffDuty: 0 };
     const { store, clock } = testStore();
     store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
@@ -176,6 +175,7 @@ describe("the office's arrivals and days (BUILD-WORDS W4)", () => {
     s.run.day = day;
     s.run.leads = leads.map((lead) => ({ lead: lead as typeof A1_9, lastDay: Math.min(11, day + 2), soured: false }));
     s.run.offered = leads.map((l) => l as typeof A1_9);
+    nobodyCalls(noir, s.run);
     s.run.actLog = { followed: 2, lastOffDuty: 0 };
     const { store, clock } = testStore();
     store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));

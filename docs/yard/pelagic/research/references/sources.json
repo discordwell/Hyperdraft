@@ -1,0 +1,2066 @@
+{
+ "game": "pelagic",
+ "written": "2026-12-19",
+ "families": [
+  "the glow",
+  "the midnight",
+  "the floor",
+  "the vessel",
+  "the plates",
+  "the deep games",
+  "the table"
+ ],
+ "directions": "ABCDE",
+ "hues": {
+  "yellow + lime": [
+   "yellow",
+   "lime"
+  ],
+  "green + emerald": [
+   "green",
+   "emerald"
+  ],
+  "cyan + azure": [
+   "cyan",
+   "azure"
+  ],
+  "blue": [
+   "blue"
+  ],
+  "violet": [
+   "violet"
+  ],
+  "magenta + rose": [
+   "magenta",
+   "rose"
+  ]
+ },
+ "refs": [
+  {
+   "id": "glow-sea-sparkle",
+   "name": "Photographs of sea sparkle on shores by night",
+   "family": "the glow",
+   "directions": [],
+   "cite": "R1",
+   "population": "5 Wikimedia Commons files of the dinoflagellate Noctiluca's light in waves and harbours at night, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Mareel - Bioluminescence in Norra Grundsund harbor 1.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Mareel - Bioluminescence in Norra Grundsund harbor 2.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Blue Tears in the Matsu Islands.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Sea sparkle at Kamakura Yuigahama Beach, Japan on March 2017.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:發光的藍眼淚.jpg"
+    }
+   ]
+  },
+  {
+   "id": "glow-noaa-2009",
+   "name": "NOAA's Bioluminescence 2009 expedition photographs",
+   "family": "the glow",
+   "directions": [],
+   "cite": "R2",
+   "population": "3 Wikimedia Commons files of NOAA Ocean Exploration's 2009 bioluminescence expedition: corals at depth under blue light, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Expl2335 - Flickr - NOAA Photo Library.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Expl2336 - Flickr - NOAA Photo Library.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Expl2337 - Flickr - NOAA Photo Library.jpg"
+    }
+   ]
+  },
+  {
+   "id": "glow-comb-jellies",
+   "name": "Photographs of comb jellies",
+   "family": "the glow",
+   "directions": [],
+   "cite": "R3",
+   "population": "6 Wikimedia Commons files of living comb jellies, their comb rows lit, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Comb Jelly.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Comb jelly (198583323).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Bathocyroe fosteri.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Callianira bialata.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Haeckelia rubra.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Lobed comb jellyfish (12105).jpg"
+    }
+   ]
+  },
+  {
+   "id": "glow-red-jellies",
+   "name": "Photographs of Atolla and the helmet jelly",
+   "family": "the glow",
+   "directions": [],
+   "cite": "R4",
+   "population": "2 Wikimedia Commons files of the deep's red coronate jellies Atolla and Periphylla, alive, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Atolla wyvillei (Operation Deep Scope 2004).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Periphylla periphylla 231613607.jpg"
+    }
+   ]
+  },
+  {
+   "id": "glow-pyrosomes",
+   "name": "Photographs of pyrosomes and salps",
+   "family": "the glow",
+   "directions": [],
+   "cite": "R5",
+   "population": "3 Wikimedia Commons files of pyrosomes and a salp, colonial tunicates that glow, in the water, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Pyrosoma atlanticum.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Pyrosoma atlanticum (12258).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Bioluminescent Salp.jpg"
+    }
+   ]
+  },
+  {
+   "id": "glow-photophores",
+   "name": "Photographs of photophores and glowing fishes",
+   "family": "the glow",
+   "directions": [],
+   "cite": "R6",
+   "population": "3 Wikimedia Commons files of a hatchetfish's glowing belly, a midshipman's photophores and a shrimp spewing light, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Hatchetfish bioluminescence.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Porichthys plectrodon photophores.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Shrimp Bioluminescence (23503861701).jpg"
+    }
+   ]
+  },
+  {
+   "id": "glow-siphonophores",
+   "name": "Photographs of siphonophores and the crystal jelly",
+   "family": "the glow",
+   "directions": [],
+   "cite": "R7",
+   "population": "5 Wikimedia Commons files of living siphonophores and Aequorea, the jelly whose glow gave biology its green protein, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Aequorea4.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Aequorea3.jpeg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Photographs of living siphonophores.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Siphonophora - Turner Brockman - 469221668.jpeg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Muggiaea atlantica.png"
+    }
+   ]
+  },
+  {
+   "id": "mid-vampire-squid",
+   "name": "Photographs of the vampire squid alive",
+   "family": "the midnight",
+   "directions": [],
+   "cite": "R8",
+   "population": "2 Wikimedia Commons files of a young vampire squid filmed alive from a remotely operated vehicle, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:MBNMS - Juvenile Vampire Squid (27667875204).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:MBNMS juvenile vampire squid (49041024167).jpg"
+    }
+   ]
+  },
+  {
+   "id": "mid-dumbo",
+   "name": "Photographs of deep-sea octopuses alive",
+   "family": "the midnight",
+   "directions": [
+    "B"
+   ],
+   "cite": "R9",
+   "population": "4 Wikimedia Commons files of dumbo and other deep octopuses filmed by remotely operated vehicles, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Dumbo-hires.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Mar22-1-hires.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Grimpoteuthis bathynectes.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Baby Octopus - Graneledone verrucosa.jpg"
+    }
+   ]
+  },
+  {
+   "id": "mid-specimens",
+   "name": "Photographs of the deep's animals as specimens",
+   "family": "the midnight",
+   "directions": [],
+   "cite": "R10",
+   "population": "7 Wikimedia Commons files of anglerfishes, gulper eels, a vampire squid and a barreleye preserved, in jars and on ice, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Melanocetus johnsonii by NOAA.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Hal - Melanocetus johnsonii - 3.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Hal - Melanocetus johnsonii - 4.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Hal - Eurypharynx pelecanoides - 1.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Hal - Eurypharynx pelecanoides - 2.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Pu - Vampyroteuthis infernalis - 2.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Barreleye-fish GoK.jpg"
+    }
+   ]
+  },
+  {
+   "id": "mid-squids",
+   "name": "Photographs of deep-sea squids",
+   "family": "the midnight",
+   "directions": [],
+   "cite": "R11",
+   "population": "4 Wikimedia Commons files of the bigfin squid at depth, a whip-lash squid, a glass squid and the cock-eyed squid in a lamp's light or a ship's tank, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Magnapinna sp. - Expl8176.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Chiroteuthis sp.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Cranchiidae sp.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Histioteuthis reversa (Michael Vecchione, NOAA).JPG"
+    }
+   ]
+  },
+  {
+   "id": "mid-jellies",
+   "name": "Photographs of deep-sea jellies",
+   "family": "the midnight",
+   "directions": [],
+   "cite": "R12",
+   "population": "4 Wikimedia Commons files of medusae of the midnight zone filmed from submersibles, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Halitrephes Maasi.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Expl0393 - Flickr - NOAA Photo Library.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Pink Jellyfish (43101678440).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Bathykorus bouilloni.jpg"
+    }
+   ]
+  },
+  {
+   "id": "mid-fishes",
+   "name": "Photographs of deep-sea fishes",
+   "family": "the midnight",
+   "directions": [
+    "D"
+   ],
+   "cite": "R13",
+   "population": "3 Wikimedia Commons files of an oreo and the fangtooth in a lamp's light and two lanternfishes fresh from a net, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Oreosomatidae.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Anoplogaster cornuta 2012.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Lanternfish by NOAA.jpg"
+    }
+   ]
+  },
+  {
+   "id": "floor-black-smokers",
+   "name": "Photographs of black smokers",
+   "family": "the floor",
+   "directions": [
+    "C"
+   ],
+   "cite": "R14",
+   "population": "4 Wikimedia Commons files of black-smoker vents photographed from submersibles, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:BlackSmoker.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:MARUM Schwarzer Raucher.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Sully Vent.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Blackdiamante hirez.jpg"
+    }
+   ]
+  },
+  {
+   "id": "floor-white-vents",
+   "name": "Photographs of white smokers and venting gas",
+   "family": "the floor",
+   "directions": [
+    "C"
+   ],
+   "cite": "R15",
+   "population": "3 Wikimedia Commons files of white smokers and liquid carbon dioxide bubbling from the floor, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Champagne vent white smokers.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Eifuku chimneys bubbles.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Expl1534 (9734552643).jpg"
+    }
+   ]
+  },
+  {
+   "id": "floor-vent-life",
+   "name": "Photographs of life at vents",
+   "family": "the floor",
+   "directions": [
+    "B"
+   ],
+   "cite": "R16",
+   "population": "6 Wikimedia Commons files of giant tube worms, vent crabs and shrimps, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Campagne Phare 2002 - Vers géants (Riftia Pachyptila) dans leur habitat (Ifremer 00569-68101).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Vers géants (Riftia Pachyptila) dans leur habitat (Ifremer 00569-68102).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Fauna on hydrothermal vents.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:MARUM Schwarzer Raucher Fauna.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Dense mass of anomuran crab Kiwa around deep-sea hydrothermal vent.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Alvinocaris.jpg"
+    }
+   ]
+  },
+  {
+   "id": "floor-seeps",
+   "name": "Photographs of cold seeps and brine pools",
+   "family": "the floor",
+   "directions": [
+    "D"
+   ],
+   "cite": "R17",
+   "population": "5 Wikimedia Commons files of cold seeps, a brine pool's shore, seep mussels and bacterial mats, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Expl1771 - Flickr - NOAA Photo Library.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:2018 Gulf of Mexico Brine Pool.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Volcan Napoli et ses lacs de saumure (Ifremer 00577-68902 - 27841).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Volcan Napoli et ses lacs de saumure (Ifremer 00577-68902 - 27842).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Volcan Napoli et ses lacs de saumure (Ifremer 00577-68902 - 27843).jpg"
+    }
+   ]
+  },
+  {
+   "id": "floor-whale-fall",
+   "name": "A photograph of a whale fall",
+   "family": "the floor",
+   "directions": [
+    "A",
+    "E"
+   ],
+   "cite": "R18",
+   "population": "1 Wikimedia Commons file of a whale's skeleton on the floor, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Whalefall hires.jpg"
+    }
+   ]
+  },
+  {
+   "id": "floor-coral-sponge",
+   "name": "Photographs of deep coral and glass-sponge gardens",
+   "family": "the floor",
+   "directions": [],
+   "cite": "R19",
+   "population": "7 Wikimedia Commons files of deep-water corals and glass sponges photographed from submersibles, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Paragorgia arborea.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Lophelia pertusa NOAA.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Rockfish with deep sea coral.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Red Bubblegum Coral and Rockfish, Farallon Escarpment - NOAA.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Expl1220 (9667398334).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Expl1623 - Flickr - NOAA Photo Library.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Expl1607 - Flickr - NOAA Photo Library.jpg"
+    }
+   ]
+  },
+  {
+   "id": "floor-plain",
+   "name": "Photographs of the abyssal plain and its animals",
+   "family": "the floor",
+   "directions": [
+    "A",
+    "D"
+   ],
+   "cite": "R20",
+   "population": "6 Wikimedia Commons files of sea pigs, a giant isopod, nodules, a grenadier and a sea cucumber on the floor, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Scotoplanes globosa and crab.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Scotoplanes globosa.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Bathynomus giganteus hi-res.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Konkrecje na dnie oceanu.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Macrouridae.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Sibogaster-bathyheuretor-hires.jpg"
+    }
+   ]
+  },
+  {
+   "id": "floor-marine-snow",
+   "name": "A photograph of marine snow",
+   "family": "the floor",
+   "directions": [],
+   "cite": "R21",
+   "population": "1 Wikimedia Commons file of marine snow in a lamp's light, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Marine snow.jpg"
+    }
+   ]
+  },
+  {
+   "id": "vessel-alvin",
+   "name": "Photographs of the submersible Alvin",
+   "family": "the vessel",
+   "directions": [],
+   "cite": "R22",
+   "population": "4 Wikimedia Commons files of the submersible Alvin at sea, on deck and sunk on the floor in 1968, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:ALVIN submersible.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Alvin (DSV-2) and Atlantis II(2).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:ALVIN Panorama.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Alvin (DSV-2) sunk 1968.jpg"
+    }
+   ]
+  },
+  {
+   "id": "vessel-trieste",
+   "name": "Photographs of the bathyscaphe Trieste",
+   "family": "the vessel",
+   "directions": [
+    "E"
+   ],
+   "cite": "R23",
+   "population": "2 Wikimedia Commons files of the bathyscaphe Trieste at sea in 1959 and 1960, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Bathyscaphe Trieste.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Bathyscaphe Trieste with USS Lewis (DE-535) over the Marianas Trench, 23 January 1960 (NH 96797).jpg"
+    }
+   ]
+  },
+  {
+   "id": "vessel-spheres",
+   "name": "Photographs of the bathysphere and the bathyscaphe FNRS-3",
+   "family": "the vessel",
+   "directions": [
+    "B"
+   ],
+   "cite": "R24",
+   "population": "2 Wikimedia Commons files of the bathysphere on display and the bathyscaphe FNRS-3 ashore, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Bathysphere.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:FRNS III (HDR) 01.jpg"
+    }
+   ]
+  },
+  {
+   "id": "vessel-rovs",
+   "name": "Photographs of remotely operated vehicles",
+   "family": "the vessel",
+   "directions": [],
+   "cite": "R25",
+   "population": "7 Wikimedia Commons files of remotely operated vehicles at work, under water, at depth and on deck, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:ROV working on a subsea structure.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:ROV with plankton nets.png"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Cutletrov.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Deep Discoverer (51816198671).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:ROV and coral - Retriever Seamount.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:ROV Hercules 2005.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:ROV JASON AT42-22.jpg"
+    }
+   ]
+  },
+  {
+   "id": "vessel-shinkai-mir",
+   "name": "Photographs of the submersibles Shinkai 6500 and Mir",
+   "family": "the vessel",
+   "directions": [],
+   "cite": "R26",
+   "population": "3 Wikimedia Commons files of two crewed deep submersibles on display and on a pier, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Shinnkai 6500 01.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Shinnkai 6500 02.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Submersibles MIR 1 and 2 Lausanne.jpg"
+    }
+   ]
+  },
+  {
+   "id": "vessel-hard-suits",
+   "name": "Photographs of atmospheric diving suits",
+   "family": "the vessel",
+   "directions": [],
+   "cite": "R27",
+   "population": "5 Wikimedia Commons files of hard diving suits in museums, from a French suit of the 1880s to the Exosuit, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:JIM suit in Naval Undersea Museum.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Exosuit Side.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Exosuit Back.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:1913 US Navy ADS at Man in the Sea Museum Panama City with mechanical lobster claws Bhargav.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Scaphandre Carmagnolle MnM Paris.jpg"
+    }
+   ]
+  },
+  {
+   "id": "vessel-new-craft",
+   "name": "Photographs of later deep craft",
+   "family": "the vessel",
+   "directions": [],
+   "cite": "R28",
+   "population": "4 Wikimedia Commons files of a full-depth submersible, an autonomous vehicle and small submersibles ashore, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "photographs",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Limiting Factor at the Cumberland East Bay (South Georgia Island).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Submarí Ictineu 3 sencer.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Nautile (sous-marin de poche) - La Vilette - Paris - 2003.JPG"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Orpheus AUV.jpg"
+    }
+   ]
+  },
+  {
+   "id": "plates-haeckel-medusae",
+   "name": "Haeckel's medusae, Art Forms in Nature",
+   "family": "the plates",
+   "directions": [],
+   "cite": "R29",
+   "population": "5 Wikimedia Commons files of Ernst Haeckel's plates of medusae, 1899 to 1904, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "paintings",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Haeckel Discomedusae 8.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Haeckel Anthomedusae.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Haeckel Narcomedusae.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Haeckel Peromedusae.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Haeckel Cubomedusae.jpg"
+    }
+   ]
+  },
+  {
+   "id": "plates-haeckel-siphon",
+   "name": "Haeckel's siphonophores, radiolarians and glass sponges, Art Forms in Nature",
+   "family": "the plates",
+   "directions": [
+    "E"
+   ],
+   "cite": "R30",
+   "population": "5 Wikimedia Commons files of Ernst Haeckel's plates of siphonophores, radiolarians and glass sponges, 1899 to 1904, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "paintings",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Haeckel Siphonophorae.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Siphonophorae. - Staatsquallen LCCN2015648923.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Haeckel Spumellaria.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Haeckel Stephoidea edit.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Haeckel Hexactinellae.jpg"
+    }
+   ]
+  },
+  {
+   "id": "plates-verne",
+   "name": "Neuville's and Riou's engravings under the sea, Twenty Thousand Leagues",
+   "family": "the plates",
+   "directions": [
+    "A",
+    "E"
+   ],
+   "cite": "R31",
+   "population": "4 Wikimedia Commons files of the 1871 Hetzel edition's engravings of the sea floor and its animals, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "paintings",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:'Twenty Thousand Leagues Under the Sea' by Neuville and Riou 031.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:'Twenty Thousand Leagues Under the Sea' by Neuville and Riou 039.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:'Twenty Thousand Leagues Under the Sea' by Neuville and Riou 079.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:'Twenty Thousand Leagues Under the Sea' by Neuville and Riou 107.jpg"
+    }
+   ]
+  },
+  {
+   "id": "plates-luminous",
+   "name": "Old prints of the luminous deep",
+   "family": "the plates",
+   "directions": [],
+   "cite": "R32",
+   "population": "4 Wikimedia Commons files of prints of glowing deep-sea fishes, red deep-sea shrimps and comb jellies from books of 1880 to 1912, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "paintings",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:The depths of the ocean; a general account of the modern science of oceanography based largely on the scientific researches of the Norwegian steamer Michael Sars in the North Atlantic (1912) (20674653149).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:FMIB 35304 Luminous Fish of the Deep Sea.jpeg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:FMIB 45451 Glow-Fishes Whose Phosphorescence is Probably Under the Direct Control of the Will.jpeg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:FMIB 36342 Luminescent Ctenophora (Pleurobrachia pileus, etc).jpeg"
+    }
+   ]
+  },
+  {
+   "id": "plates-valdivia-medusae",
+   "name": "The Valdivia's and others' plates of deep medusae",
+   "family": "the plates",
+   "directions": [],
+   "cite": "R33",
+   "population": "4 Wikimedia Commons files of plates of deep-sea medusae from the German deep-sea expedition of 1898 to 1899 and the Siboga expedition, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "paintings",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Die acraspeden Medusen der deutschen Tiefsee-Expedition 1898-1899 (17840687966).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Die acraspeden Medusen der deutschen Tiefsee-Expedition 1898-1899 (17246614883).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Die medusen (Plate X) (5982661966).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Die scyphomedusen der Siboga-expedition (1903) (20945391015).jpg"
+    }
+   ]
+  },
+  {
+   "id": "plates-panceri",
+   "name": "Panceri's plate of light organs, 1872",
+   "family": "the plates",
+   "directions": [
+    "D"
+   ],
+   "cite": "R34",
+   "population": "1 Wikimedia Commons file of a chromolithograph of an acorn worm's light, from Paolo Panceri's plates of luminous organs (two more were not fetched, under Not reached), listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "paintings",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Balanoglossus minutus Kowalevsky, 1866 accepted as Glossobalanus minutus (Kowalevsky, 1866).jpg"
+    }
+   ]
+  },
+  {
+   "id": "plates-cephalopods",
+   "name": "Old plates of deep-sea cephalopods and fishes",
+   "family": "the plates",
+   "directions": [],
+   "cite": "R35",
+   "population": "5 Wikimedia Commons files of plates and engravings of the vampire squid, an anglerfish, a cephalopod from Monaco's campaigns and a gulper eel, listed under The pictures by file name, as Commons held them on 2026-12-19",
+   "medium": "paintings",
+   "pictures": [
+    {
+     "kind": "commons",
+     "title": "File:Vampyroteuthis infernalis Chun 1910.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Vampyroteuthis1.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Melanocetus johnsonii4.jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Résultats des campagnes scientifiques accomplies sur son yacht (CÉPHALOPODES (III) PL. V) (6298609064).jpg"
+    },
+    {
+     "kind": "commons",
+     "title": "File:Cold-Blooded Vertebrates Part I Plate 30.jpg"
+    }
+   ]
+  },
+  {
+   "id": "deep-264710",
+   "name": "Subnautica",
+   "family": "the deep games",
+   "directions": [],
+   "cite": "R36",
+   "population": "the store's first 6 screenshots of 10, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 264710,
+     "id": 0,
+     "file": "ss_e182b6b20bb797500f9f63c561586d920d44e37c"
+    },
+    {
+     "kind": "steam",
+     "appid": 264710,
+     "id": 1,
+     "file": "ss_970a13f246e33e0df26d93baf9f8e975732adb4b"
+    },
+    {
+     "kind": "steam",
+     "appid": 264710,
+     "id": 2,
+     "file": "ss_5f2f2ea498cdc632cbffd6cf37c1a09670eb3272"
+    },
+    {
+     "kind": "steam",
+     "appid": 264710,
+     "id": 3,
+     "file": "ss_cebc378d2f7bc78978c21db4e3c5e12ccd067349"
+    },
+    {
+     "kind": "steam",
+     "appid": 264710,
+     "id": 4,
+     "file": "ss_0ace7f8b4350b8fbdd16345a76bc30545256e918"
+    },
+    {
+     "kind": "steam",
+     "appid": 264710,
+     "id": 5,
+     "file": "ss_f0eeabe108c2bc2b3e370b9828fb280035b50db2"
+    }
+   ]
+  },
+  {
+   "id": "deep-848450",
+   "name": "Subnautica: Below Zero",
+   "family": "the deep games",
+   "directions": [],
+   "cite": "R37",
+   "population": "the store's first 6 screenshots of 9, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 848450,
+     "id": 0,
+     "file": "ss_5011daad83f8494eda0826e4bbc91181239ad5d7"
+    },
+    {
+     "kind": "steam",
+     "appid": 848450,
+     "id": 1,
+     "file": "ss_69bdcf6ce29ba61650f0b2551a3494af67be09ac"
+    },
+    {
+     "kind": "steam",
+     "appid": 848450,
+     "id": 2,
+     "file": "ss_3c3403337b972d4913e3a6b4f34e0f47e484c042"
+    },
+    {
+     "kind": "steam",
+     "appid": 848450,
+     "id": 3,
+     "file": "ss_5bc21362aa200d08fe25203cbe50debedd8f11a3"
+    },
+    {
+     "kind": "steam",
+     "appid": 848450,
+     "id": 4,
+     "file": "ss_9e3d6ab0db5442f7bcbeb923da47d3a80023f50f"
+    },
+    {
+     "kind": "steam",
+     "appid": 848450,
+     "id": 5,
+     "file": "ss_e5c0f0272552f4aff9129ce3683131bdabd5983c"
+    }
+   ]
+  },
+  {
+   "id": "deep-384190",
+   "name": "ABZU",
+   "family": "the deep games",
+   "directions": [],
+   "cite": "R38",
+   "population": "the store's screenshots as its appdetails list stood on 2026-12-19: 6 of 7, the second to the seventh, since the first is an award's badge and no screen of the game",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 384190,
+     "id": 1,
+     "file": "ss_b1038245a188f63c24a8112b7a36311e3d851935"
+    },
+    {
+     "kind": "steam",
+     "appid": 384190,
+     "id": 2,
+     "file": "ss_47a6412b84130bb2c5508b0e34365ff12263bed3"
+    },
+    {
+     "kind": "steam",
+     "appid": 384190,
+     "id": 3,
+     "file": "ss_9ad3c0fba255bf54bbe4c6db2aa96a0d8acca892"
+    },
+    {
+     "kind": "steam",
+     "appid": 384190,
+     "id": 4,
+     "file": "ss_71b3809eb957c8af9d43ef9d282f7ef3267d73db"
+    },
+    {
+     "kind": "steam",
+     "appid": 384190,
+     "id": 5,
+     "file": "ss_d47acc2f4600310d41d966a55752948692891eaa"
+    },
+    {
+     "kind": "steam",
+     "appid": 384190,
+     "id": 6,
+     "file": "ss_b5138022d32b69aa5157630dee665433934017d7"
+    }
+   ]
+  },
+  {
+   "id": "deep-1562430",
+   "name": "DREDGE",
+   "family": "the deep games",
+   "directions": [],
+   "cite": "R39",
+   "population": "the store's first 6 screenshots of 13, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1562430,
+     "id": 0,
+     "file": "ss_70f88014423ed93eaa111c0d0daca2c500f76908"
+    },
+    {
+     "kind": "steam",
+     "appid": 1562430,
+     "id": 1,
+     "file": "ss_d4d4b14c5cd071307e27b4e9737f23f28b096248"
+    },
+    {
+     "kind": "steam",
+     "appid": 1562430,
+     "id": 2,
+     "file": "ss_9529104cde1af2ffbb715cab42bbb3012fb9b7d8"
+    },
+    {
+     "kind": "steam",
+     "appid": 1562430,
+     "id": 3,
+     "file": "ss_b60f2ff50997c5da29fcd783770053263aac26c0"
+    },
+    {
+     "kind": "steam",
+     "appid": 1562430,
+     "id": 4,
+     "file": "ss_e964290b6a6a6941e299ba5be00fd3d98aec6d06"
+    },
+    {
+     "kind": "steam",
+     "appid": 1562430,
+     "id": 5,
+     "file": "ss_87d0d9ba6e7851a07778ac696d56af8e0ab71a21"
+    }
+   ]
+  },
+  {
+   "id": "deep-1846170",
+   "name": "Iron Lung",
+   "family": "the deep games",
+   "directions": [],
+   "cite": "R40",
+   "population": "the store's first 6 screenshots of 6, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1846170,
+     "id": 0,
+     "file": "ss_8f6028d45627c23f4818e881860aec6ef029fbbf"
+    },
+    {
+     "kind": "steam",
+     "appid": 1846170,
+     "id": 1,
+     "file": "ss_1c62a35a9022be7973eacaa117f6c5b4a37d71d1"
+    },
+    {
+     "kind": "steam",
+     "appid": 1846170,
+     "id": 2,
+     "file": "ss_88dfadc6433914520fa9b48c91260bd5a1251c27"
+    },
+    {
+     "kind": "steam",
+     "appid": 1846170,
+     "id": 3,
+     "file": "ss_2356416dc8749fb2ec956e83b7b714dab974b69a"
+    },
+    {
+     "kind": "steam",
+     "appid": 1846170,
+     "id": 4,
+     "file": "ss_e17953b908d595b7e9009f426442a5ce21b4130b"
+    },
+    {
+     "kind": "steam",
+     "appid": 1846170,
+     "id": 5,
+     "file": "ss_d05f13e01909ca215c998fb346b4caba55eef40c"
+    }
+   ]
+  },
+  {
+   "id": "deep-602960",
+   "name": "Barotrauma",
+   "family": "the deep games",
+   "directions": [],
+   "cite": "R41",
+   "population": "the store's first 6 screenshots of 15, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 602960,
+     "id": 0,
+     "file": "ss_cdf5cbde141fb93a0b23c6adca5378f73e1beeca"
+    },
+    {
+     "kind": "steam",
+     "appid": 602960,
+     "id": 1,
+     "file": "ss_3f76fab8878cc134ec1e0032ab91797eed96722d"
+    },
+    {
+     "kind": "steam",
+     "appid": 602960,
+     "id": 2,
+     "file": "ss_c56f6f41ab1ec9f98bd449fa7167ec3456dcd306"
+    },
+    {
+     "kind": "steam",
+     "appid": 602960,
+     "id": 3,
+     "file": "ss_0158c673e50cf77c4f94e1fa75ae3fddd5629dd3"
+    },
+    {
+     "kind": "steam",
+     "appid": 602960,
+     "id": 4,
+     "file": "ss_af8b85b25acb48ffaab395f668366f60eeb38a03"
+    },
+    {
+     "kind": "steam",
+     "appid": 602960,
+     "id": 5,
+     "file": "ss_99e0455cbbf263fe6a900f11890519b3f340ffa3"
+    }
+   ]
+  },
+  {
+   "id": "deep-282140",
+   "name": "SOMA",
+   "family": "the deep games",
+   "directions": [],
+   "cite": "R42",
+   "population": "the store's first 6 screenshots of 9, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 282140,
+     "id": 0,
+     "file": "ss_21b43d4cb49ef3332eefbb4957ec96e075543ef1"
+    },
+    {
+     "kind": "steam",
+     "appid": 282140,
+     "id": 1,
+     "file": "ss_5ee5231b847ec7397554af8b2efe25caeef5d7c5"
+    },
+    {
+     "kind": "steam",
+     "appid": 282140,
+     "id": 2,
+     "file": "ss_4f83ec9749915f42276cf6a96ee9e8e5d8fcec60"
+    },
+    {
+     "kind": "steam",
+     "appid": 282140,
+     "id": 3,
+     "file": "ss_e19b8e8b9b453aff00651ebd3e8a2639b581bc73"
+    },
+    {
+     "kind": "steam",
+     "appid": 282140,
+     "id": 4,
+     "file": "ss_d2fa7284b9610be9655700c6fa60bf44f7affce8"
+    },
+    {
+     "kind": "steam",
+     "appid": 282140,
+     "id": 5,
+     "file": "ss_710730af566289fac26be35af9eeb9580020f6e8"
+    }
+   ]
+  },
+  {
+   "id": "deep-890720",
+   "name": "In Other Waters",
+   "family": "the deep games",
+   "directions": [
+    "C"
+   ],
+   "cite": "R43",
+   "population": "the store's first 6 screenshots of 8, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 890720,
+     "id": 6,
+     "file": "ss_56ac5fbdc110728334815853f14cbc5d8892eb58"
+    },
+    {
+     "kind": "steam",
+     "appid": 890720,
+     "id": 7,
+     "file": "ss_7634cc261c8b4fbd63ede481d699a890b9d5eedb"
+    },
+    {
+     "kind": "steam",
+     "appid": 890720,
+     "id": 8,
+     "file": "ss_b865830914b1ad6b0ec62ec672cc644f2116f8df"
+    },
+    {
+     "kind": "steam",
+     "appid": 890720,
+     "id": 9,
+     "file": "ss_4e4fd3702b9c2565faedf42fcdf16add7293356e"
+    },
+    {
+     "kind": "steam",
+     "appid": 890720,
+     "id": 10,
+     "file": "ss_8e953318bc4f829587bbb0168496dde238dc1907"
+    },
+    {
+     "kind": "steam",
+     "appid": 890720,
+     "id": 11,
+     "file": "ss_2d54e423db28949853e52bf48f49811248f9800b"
+    }
+   ]
+  },
+  {
+   "id": "deep-1325890",
+   "name": "SILT",
+   "family": "the deep games",
+   "directions": [
+    "E"
+   ],
+   "cite": "R44",
+   "population": "the store's first 6 screenshots of 8, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1325890,
+     "id": 5,
+     "file": "ss_c83edc9547f1bef9f6fc4166e7fb06f8ddd9a973"
+    },
+    {
+     "kind": "steam",
+     "appid": 1325890,
+     "id": 6,
+     "file": "ss_77ef903ea31575873e545ce2bead7934a62a9869"
+    },
+    {
+     "kind": "steam",
+     "appid": 1325890,
+     "id": 7,
+     "file": "ss_bbfb808bdcf0e7f6f18356248f2f258fbb32dcba"
+    },
+    {
+     "kind": "steam",
+     "appid": 1325890,
+     "id": 8,
+     "file": "ss_7ddcad986381964924b77938707c55d5877c127c"
+    },
+    {
+     "kind": "steam",
+     "appid": 1325890,
+     "id": 9,
+     "file": "ss_875ce68b981f1b8bea2093af06477514d7e094c4"
+    },
+    {
+     "kind": "steam",
+     "appid": 1325890,
+     "id": 10,
+     "file": "ss_1f8c280d05cb16982a8edc4608b031790f3bbf3e"
+    }
+   ]
+  },
+  {
+   "id": "deep-883360",
+   "name": "Beyond Blue",
+   "family": "the deep games",
+   "directions": [],
+   "cite": "R45",
+   "population": "the store's first 6 screenshots of 20, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 883360,
+     "id": 0,
+     "file": "ss_852182a1a053df6f1a5b9599dcbedc0711619c0c"
+    },
+    {
+     "kind": "steam",
+     "appid": 883360,
+     "id": 1,
+     "file": "ss_079cfa295696ef5b217f738f550aca503f545ea7"
+    },
+    {
+     "kind": "steam",
+     "appid": 883360,
+     "id": 2,
+     "file": "ss_4f028710dc505e7a7ca0c3ca7a75796368c47aeb"
+    },
+    {
+     "kind": "steam",
+     "appid": 883360,
+     "id": 3,
+     "file": "ss_929ac59957d16ec49071951390fb9c71acf53119"
+    },
+    {
+     "kind": "steam",
+     "appid": 883360,
+     "id": 4,
+     "file": "ss_361bc5fd8645c877aae2f2e2089a3036347a5e28"
+    },
+    {
+     "kind": "steam",
+     "appid": 883360,
+     "id": 5,
+     "file": "ss_879dd7220d8727ec8f850b5c2e1979a8adcc2831"
+    }
+   ]
+  },
+  {
+   "id": "deep-1975440",
+   "name": "Under The Waves",
+   "family": "the deep games",
+   "directions": [],
+   "cite": "R46",
+   "population": "the store's first 6 screenshots of 9, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1975440,
+     "id": 0,
+     "file": "ss_bfcfdf1774f2a2a55c997bc4c81ffda11380aa26"
+    },
+    {
+     "kind": "steam",
+     "appid": 1975440,
+     "id": 1,
+     "file": "ss_05f3c5bae4f10aa723a9d20bb4e1052823c8b07c"
+    },
+    {
+     "kind": "steam",
+     "appid": 1975440,
+     "id": 2,
+     "file": "ss_167306a9116def1a9101587cbdc09f9db224edfb"
+    },
+    {
+     "kind": "steam",
+     "appid": 1975440,
+     "id": 3,
+     "file": "ss_bc574e3133890bbfa7da8bc281f3796472746a3d"
+    },
+    {
+     "kind": "steam",
+     "appid": 1975440,
+     "id": 4,
+     "file": "ss_ab794930bab43262a54a9f4c0e81c722838f6cb6"
+    },
+    {
+     "kind": "steam",
+     "appid": 1975440,
+     "id": 5,
+     "file": "ss_5f3d685b8de5b6e06f62a3cc69855f7390442db6"
+    }
+   ]
+  },
+  {
+   "id": "deep-366870",
+   "name": "Narcosis",
+   "family": "the deep games",
+   "directions": [],
+   "cite": "R47",
+   "population": "the store's first 6 screenshots of 12, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 366870,
+     "id": 0,
+     "file": "ss_455fc9dede2255e55eca970d4e4fba0237f8fa46"
+    },
+    {
+     "kind": "steam",
+     "appid": 366870,
+     "id": 1,
+     "file": "ss_9868356d3858db923d9601a692c35c3b9666ef32"
+    },
+    {
+     "kind": "steam",
+     "appid": 366870,
+     "id": 2,
+     "file": "ss_e5b1268255ed9c46af9c96d2510b482f68f3c521"
+    },
+    {
+     "kind": "steam",
+     "appid": 366870,
+     "id": 3,
+     "file": "ss_57cbea17f19e2973db620c9ce8a741afa0468a35"
+    },
+    {
+     "kind": "steam",
+     "appid": 366870,
+     "id": 4,
+     "file": "ss_1a6c7aacc323c823ce4c147e53c00279d28abdd9"
+    },
+    {
+     "kind": "steam",
+     "appid": 366870,
+     "id": 5,
+     "file": "ss_1c8cd782924face9290a7f4a9eca53795f7f9848"
+    }
+   ]
+  },
+  {
+   "id": "deep-446790",
+   "name": "Diluvion: Resubmerged",
+   "family": "the deep games",
+   "directions": [],
+   "cite": "R48",
+   "population": "the store's first 6 screenshots of 8, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 446790,
+     "id": 0,
+     "file": "ss_c0caf7bf251d9a140596828b9f13068783faed5f"
+    },
+    {
+     "kind": "steam",
+     "appid": 446790,
+     "id": 1,
+     "file": "ss_9c1fe12ac0f5c7a13c10798b7698891f66ef0880"
+    },
+    {
+     "kind": "steam",
+     "appid": 446790,
+     "id": 2,
+     "file": "ss_5e62a08e38e05d80a059537d2406436ad2350913"
+    },
+    {
+     "kind": "steam",
+     "appid": 446790,
+     "id": 3,
+     "file": "ss_21391c4d7b6749226f40c70c492a0183f27bad26"
+    },
+    {
+     "kind": "steam",
+     "appid": 446790,
+     "id": 4,
+     "file": "ss_778f45c768e439f25d1377c783dc544245a3636c"
+    },
+    {
+     "kind": "steam",
+     "appid": 446790,
+     "id": 5,
+     "file": "ss_09287e0a11b6ed001289664dcb080aa3f9c780bf"
+    }
+   ]
+  },
+  {
+   "id": "table-646570",
+   "name": "Slay the Spire",
+   "family": "the table",
+   "directions": [],
+   "cite": "R49",
+   "population": "the store's first 6 screenshots of 6, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 0,
+     "file": "ss_c171816f7ecd35b5b46d2fa27532f4c5b8ca3cc5"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 1,
+     "file": "ss_01aa3e7759e457bfbf2422f31c325d7b3ba8a6eb"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 2,
+     "file": "ss_b757436d08ba08292796bfed9c60e7cc99d5f2c3"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 3,
+     "file": "ss_1299d7fe55771cf564848c5046fbef7936178440"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 4,
+     "file": "ss_8af73365121b1b1e2d8004fca2cbffb9b9f6d7a5"
+    },
+    {
+     "kind": "steam",
+     "appid": 646570,
+     "id": 5,
+     "file": "ss_5b2b32f09da5a5bed99d5c5168b50fd681a4690c"
+    }
+   ]
+  },
+  {
+   "id": "table-1092790",
+   "name": "Inscryption",
+   "family": "the table",
+   "directions": [],
+   "cite": "R50",
+   "population": "the store's first 6 screenshots of 8, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 0,
+     "file": "ss_0191a69b0e94a9a7784f5b81e27f06379910645a"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 1,
+     "file": "ss_3b714682e9e0a214df1630a234e9f6764528eece"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 2,
+     "file": "ss_7bfe728822807d232398df1cb1a5d64addd3d8fb"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 3,
+     "file": "ss_79a146c36a3f0b728a8e0085327cec8c7fba82d6"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 4,
+     "file": "ss_738220c84b63522c4ca8c77fbff1ddb252ea0fe9"
+    },
+    {
+     "kind": "steam",
+     "appid": 1092790,
+     "id": 5,
+     "file": "ss_e3338b329e4d92b56121f2e849486ee805a56169"
+    }
+   ]
+  },
+  {
+   "id": "table-2742830",
+   "name": "Monster Train 2",
+   "family": "the table",
+   "directions": [],
+   "cite": "R51",
+   "population": "the store's first 6 screenshots of 10, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 2742830,
+     "id": 24,
+     "file": "ss_c7d7b211276aa8e30caea22789786daf0ad118e1"
+    },
+    {
+     "kind": "steam",
+     "appid": 2742830,
+     "id": 25,
+     "file": "ss_63ad70bede999265c852acd74ca91747fdd2280d"
+    },
+    {
+     "kind": "steam",
+     "appid": 2742830,
+     "id": 26,
+     "file": "ss_c5a5a06f35b12fcc88bc585c41ade318c31de60d"
+    },
+    {
+     "kind": "steam",
+     "appid": 2742830,
+     "id": 27,
+     "file": "ss_a05741fe8485ee0c0a46510a5c28902fe9ecd287"
+    },
+    {
+     "kind": "steam",
+     "appid": 2742830,
+     "id": 28,
+     "file": "ss_8f797bcd439a02a6c0fb75a17e6e07e74e2d9c71"
+    },
+    {
+     "kind": "steam",
+     "appid": 2742830,
+     "id": 29,
+     "file": "ss_cbdf81f37bff6dd594e46b5e32a901914377149a"
+    }
+   ]
+  },
+  {
+   "id": "table-1811990",
+   "name": "Wildfrost",
+   "family": "the table",
+   "directions": [],
+   "cite": "R52",
+   "population": "the store's first 6 screenshots of 12, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 0,
+     "file": "ss_d7ed2146d858a0abd02a8256befe264328595537"
+    },
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 1,
+     "file": "ss_81c4f6108af5679782590dfbce1a3f948069d27b"
+    },
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 2,
+     "file": "ss_099d1276c899b5d6813bb2fd354fe1f0c9dbe789"
+    },
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 3,
+     "file": "ss_b749d8c76c55e060e44b7db56dfedc615333035f"
+    },
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 4,
+     "file": "ss_e398f9145d22a6afa92676dde13e32cff418f91d"
+    },
+    {
+     "kind": "steam",
+     "appid": 1811990,
+     "id": 5,
+     "file": "ss_d9f7f1d4fc074ac1db54295677f415010d12bbed"
+    }
+   ]
+  },
+  {
+   "id": "table-2179850",
+   "name": "Cobalt Core",
+   "family": "the table",
+   "directions": [],
+   "cite": "R53",
+   "population": "the store's first 6 screenshots of 10, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 2179850,
+     "id": 0,
+     "file": "ss_61d8442fc974476e7d4f5d521cb61a577995315f"
+    },
+    {
+     "kind": "steam",
+     "appid": 2179850,
+     "id": 1,
+     "file": "ss_9accfa526e235a4a5ee331969f8a315cb67bb94f"
+    },
+    {
+     "kind": "steam",
+     "appid": 2179850,
+     "id": 2,
+     "file": "ss_62a984c6b1eddb3316ce648981f0a3527702d345"
+    },
+    {
+     "kind": "steam",
+     "appid": 2179850,
+     "id": 3,
+     "file": "ss_6087eccadbec96d9dbebe2d2f7a08af80c73fd1c"
+    },
+    {
+     "kind": "steam",
+     "appid": 2179850,
+     "id": 4,
+     "file": "ss_72195592b11810ac9be63e505096678324717121"
+    },
+    {
+     "kind": "steam",
+     "appid": 2179850,
+     "id": 5,
+     "file": "ss_c6f47f8b880b5d4c6a14cd720559f799eff2f25c"
+    }
+   ]
+  },
+  {
+   "id": "table-531640",
+   "name": "Eternal Card Game",
+   "family": "the table",
+   "directions": [],
+   "cite": "R54",
+   "population": "the store's first 6 screenshots of 9, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 531640,
+     "id": 0,
+     "file": "ss_3fd41f6b97aa702482575fee1f33eff5be2589fc"
+    },
+    {
+     "kind": "steam",
+     "appid": 531640,
+     "id": 1,
+     "file": "ss_84d466727e2ecc0d73d0b8cd5197c5a21450cdbb"
+    },
+    {
+     "kind": "steam",
+     "appid": 531640,
+     "id": 2,
+     "file": "ss_0d47627d486dc6e19ee1a72ee67a1e51bc72f1f9"
+    },
+    {
+     "kind": "steam",
+     "appid": 531640,
+     "id": 3,
+     "file": "ss_0e8fb899211e4065af4e3dcdd3fb63f537d4338d"
+    },
+    {
+     "kind": "steam",
+     "appid": 531640,
+     "id": 4,
+     "file": "ss_087c1ce6e702ac15bd3dec4c09b80710165700fc"
+    },
+    {
+     "kind": "steam",
+     "appid": 531640,
+     "id": 5,
+     "file": "ss_b570aa365efad81ee3d5c4b005ad5250fcfa2c08"
+    }
+   ]
+  },
+  {
+   "id": "table-1284410",
+   "name": "GWENT: The Witcher Card Game",
+   "family": "the table",
+   "directions": [],
+   "cite": "R55",
+   "population": "the store's screenshots as its appdetails list stood on 2026-12-19: 5 of 5, all it lists",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 1284410,
+     "id": 0,
+     "file": "ss_fd667c9c685235f8c018c2f518933d754838d19a"
+    },
+    {
+     "kind": "steam",
+     "appid": 1284410,
+     "id": 1,
+     "file": "ss_7698c5df9f72aca36dbca0f1b63eb29488f608e2"
+    },
+    {
+     "kind": "steam",
+     "appid": 1284410,
+     "id": 2,
+     "file": "ss_d0fd9bf653bf706856ecddb26af023932e0b74fd"
+    },
+    {
+     "kind": "steam",
+     "appid": 1284410,
+     "id": 3,
+     "file": "ss_2d17cc665fbab97cc96f43bead1a13ef73d3bb5b"
+    },
+    {
+     "kind": "steam",
+     "appid": 1284410,
+     "id": 4,
+     "file": "ss_5fc08b085e1c4e8a1be2a0b5a110a9dd47f54c6b"
+    }
+   ]
+  },
+  {
+   "id": "table-397060",
+   "name": "Faeria",
+   "family": "the table",
+   "directions": [],
+   "cite": "R56",
+   "population": "the store's first 6 screenshots of 12, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 397060,
+     "id": 0,
+     "file": "ss_b6e63e433787861222a7feeaf617fb5d9c36efd1"
+    },
+    {
+     "kind": "steam",
+     "appid": 397060,
+     "id": 1,
+     "file": "ss_4d807bace6b1cfd4b2dd8b39703ed5b66306f596"
+    },
+    {
+     "kind": "steam",
+     "appid": 397060,
+     "id": 2,
+     "file": "ss_48527901b7ea283fd17c810f7e0351afe9b6166f"
+    },
+    {
+     "kind": "steam",
+     "appid": 397060,
+     "id": 3,
+     "file": "ss_c99aedbdf15163b172e7c0029048e615cad5b8d2"
+    },
+    {
+     "kind": "steam",
+     "appid": 397060,
+     "id": 4,
+     "file": "ss_224ad122d70ef229f1b55254a8526569ea3cfdbc"
+    },
+    {
+     "kind": "steam",
+     "appid": 397060,
+     "id": 5,
+     "file": "ss_de8c332f3c763bd2f9ae7552452ffa436c13e624"
+    }
+   ]
+  },
+  {
+   "id": "table-839910",
+   "name": "Mythgard",
+   "family": "the table",
+   "directions": [],
+   "cite": "R57",
+   "population": "the store's first 6 screenshots of 7, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 839910,
+     "id": 0,
+     "file": "ss_ecca53d34e8d96e6689a5b3dfdbd93ba7e7bf820"
+    },
+    {
+     "kind": "steam",
+     "appid": 839910,
+     "id": 1,
+     "file": "ss_45210936b4a4ecafdca7b82c144957c0c20ad28a"
+    },
+    {
+     "kind": "steam",
+     "appid": 839910,
+     "id": 2,
+     "file": "ss_0d2a0ce48e7d255de1319d021d30dba7b35f9159"
+    },
+    {
+     "kind": "steam",
+     "appid": 839910,
+     "id": 3,
+     "file": "ss_b3875a9984611f3fc8b984332d5b4944200aba63"
+    },
+    {
+     "kind": "steam",
+     "appid": 839910,
+     "id": 4,
+     "file": "ss_1c3dd6c1cc6d1ab8ed41687d95f3ee61ee6543fa"
+    },
+    {
+     "kind": "steam",
+     "appid": 839910,
+     "id": 5,
+     "file": "ss_a0b6ca71b0aad046d72ccb7a4da1388ae7f93918"
+    }
+   ]
+  },
+  {
+   "id": "table-2584990",
+   "name": "Shadowverse: Worlds Beyond",
+   "family": "the table",
+   "directions": [],
+   "cite": "R58",
+   "population": "the store's first 6 screenshots of 7, as its appdetails list stood on 2026-12-19",
+   "pictures": [
+    {
+     "kind": "steam",
+     "appid": 2584990,
+     "id": 0,
+     "file": "ss_f3dd6ed6319a0f4bd96e3a40cdfa047657f71455"
+    },
+    {
+     "kind": "steam",
+     "appid": 2584990,
+     "id": 1,
+     "file": "ss_0f49783eba8bb5052b26d03bfc3410b0d8a32c2a"
+    },
+    {
+     "kind": "steam",
+     "appid": 2584990,
+     "id": 2,
+     "file": "ss_628a3ed6fe53abb08870e88ea1912d82d8b1ed85"
+    },
+    {
+     "kind": "steam",
+     "appid": 2584990,
+     "id": 3,
+     "file": "ss_2d503fd26bc89e99241374f25020c47e64111687"
+    },
+    {
+     "kind": "steam",
+     "appid": 2584990,
+     "id": 4,
+     "file": "ss_916caf8d47e3f242ea43e8d6bdac669bc9bbd8e9"
+    },
+    {
+     "kind": "steam",
+     "appid": 2584990,
+     "id": 5,
+     "file": "ss_0f839ec72be59d27614576acf61e8cd89c0d5686"
+    }
+   ]
+  }
+ ]
+}

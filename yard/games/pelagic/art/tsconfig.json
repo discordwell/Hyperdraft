@@ -1,0 +1,13 @@
+{
+  "//": "Pelagic's look's tests (*.test.ts) and their canvas (pen.ts). They import the skin, which runs in the page and reads three from the shell, so this holds the skin's own settings. The drafts under look/ have their own projects.",
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "typeRoots": ["../../../node_modules/@types", "../../../packages/shell/node_modules/@types"],
+    "paths": { "*": ["../../../packages/shell/node_modules/@types/*", "../../../packages/shell/node_modules/*"] }
+  },
+  "include": ["*.ts"]
+}

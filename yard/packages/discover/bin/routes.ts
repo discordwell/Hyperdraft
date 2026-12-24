@@ -100,6 +100,7 @@ log(`routes: ${ref.export} on ${difficulty}; ${census.scalers.length} scalers ($
 if (census.unread.length > 0) log(`routes: no module statement reaches ${census.unread.join(", ")}: their effects are the module's data, which the lab cannot read (the contract member \`scales\`)`);
 
 const drawGrows = drawGrowsWithDeck(game, difficulty);
+const baseWindow = game.rules.mechanics.defining.measures?.baseWindow;
 const measured = await measureOn(runPool, measureScalers({
   game,
   gameId: gameArg,
@@ -123,6 +124,7 @@ const measured = await measureOn(runPool, measureScalers({
   log,
   // Ask T3-routes-size: a game whose hand grows with its deck reads each deck against a base of its own size.
   drawGrows,
+  ...(baseWindow === undefined ? {} : { baseWindow }),
 }));
 
 // Whole runs: the reference, and a line drafted by the lab's card values in the starter, on fresh seeds; the stronger reads.
@@ -160,8 +162,9 @@ const result: RoutesMeasured = {
   base: measured.base,
   reads: measured.reads,
   runs,
-  stressBy: game.rules.mechanics.defining.atZero === "stays" ? "refill" : "health",
+  stressBy: game.rules.mechanics.defining.atZero === "stays" ? "refill" : game.rules.mechanics.defining.measures?.stress === "named" ? "named" : "health",
   ...(drawGrows ? { sized: true as const } : {}),
+  ...(baseWindow === undefined ? {} : { baseWindow }),
   ...(readAt === null ? {} : { tier: readAt }),
 };
 mkdirSync(dirname(out), { recursive: true });

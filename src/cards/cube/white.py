@@ -30,11 +30,15 @@ def _save_team(c):
 rule("Selfless Spirit", acts=(Act("", _save_team, pay=sac_self, stops=TRICK, label="Sacrifice: your team is indestructible"),))
 
 
+PRINCE = ("Scry 2", "Gain 3 life")
+
+
 def _prince(c):
     if c.t() is not None:
         c.later("end", _return, (c.exile(c.t()), c.ctl))
-    elif c.item.tg[0] is None:
-        if c.choose([("mode", "Scry 2"), ("mode", "Gain 3 life")], "Choose one")[1] == "Scry 2":
+    elif c.item.tg[0] is None:      # with nobody there to be sent away the two are asked about here
+        way = PRINCE[c.item.mode - 1] if c.item.mode else c.choose([("mode", w) for w in PRINCE], "Choose one")[1]
+        if way == "Scry 2":
             c.scry(2)
         else:
             c.gain(3)
@@ -46,8 +50,8 @@ def _return(c):
 
 
 rule("Charming Prince", etb(_prince, aim(
-    lambda g, s, src, o: is_creature(o) and o.owner == s and o.ctl == s and (src is None or o.id != src.id),
-    "A creature of yours leaves until the end step", good=True, optional="Scry or life instead")))
+    lambda g, s, src, o: is_creature(o) and o.owner == s and (src is None or o.id != src.id),     # also one they have taken
+    "A creature of yours goes and comes back, or", good=True, optional=PRINCE)))
 rule("Flickerwisp", etb(lambda c: c.later("end", _return, (c.exile(c.t()), None)),
                         aim(lambda g, s, src, o: src is None or o.id != src.id, "Another target permanent")))
 rule("Blade Splicer", etb(tokens("Phyrexian Golem")), stat=(team(0, 0, "first strike", ok=lambda o: named(o, "Golem")),))
@@ -87,7 +91,7 @@ def _tap_kithkin(c):
 rule("Cloudgoat Ranger", etb(tokens("Kithkin Soldier", 3)),
      acts=(Act("", lambda c: c.pump(c.me if c.src else None, 2, 0, "flying"), pay=_tap_kithkin,
                can=lambda g, me, seat: sum(1 for o in mine(g, seat) if named(o, "Kithkin") and not o.tapped) >= 3,
-               label="Tap three Kithkin: +2/+0 and flying"),))
+               label="Tap three Kithkin: +2/+0 and flying", stops="blocks"),))
 
 
 def _thune(c):
@@ -106,10 +110,15 @@ def _condemn(c):
 
 
 rule("Condemn", **spell(_condemn, aim(lambda g, s, src, o: o.id in g.att, "Target attacking creature"), stops="attack blocks"))
-rule("Ephemerate", **spell(lambda c: c.blink(c.t()), MINE, stops=TRICK))
+rule("Ephemerate", **spell(lambda c: c.blink(c.t()), MINE, stops="stack attack blocks"))   # an attacker that is tapped comes back to block
 
 
-rule("Journey to Nowhere", etb(hold, CREATURE))
+def _journey(c):
+    """Two abilities, not Banisher Priest's one: gone before its first has happened, it has nothing to give back."""
+    hold(c) if c.src is not None else c.exile(c.t())
+
+
+rule("Journey to Nowhere", etb(_journey, CREATURE))
 rule("Raise the Alarm", **spell(tokens("Soldier", 2), stops="attack end"))
 rule("Valorous Stance", stops=frozenset(ANYTIME.split()), modes=(
     Mode(lambda c: c.pump(c.t(), 0, 0, "indestructible"), (GOOD,), label="Indestructible"),

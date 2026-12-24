@@ -1,12 +1,13 @@
 /** The window over the table: every card of a colour opens panes on that colour's country, and a card on the sill says how
  * many there are. (A number on the glass itself is a number of lands: the deck's page.) */
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { say } from '../../../audio';
 import { COLOURS, Pip, type Colour } from '../../../magic';
 import { Lamp, Pane } from '../car';
 import type { PackCard } from './api';
+import { some } from './signs';
 import { usePhone } from './touch';
-
-const WORDS: Record<Colour, string> = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' };
+import { WORDS } from './words';
 
 export const countOf = (names: readonly string[], cards: Record<string, PackCard>): Record<Colour, number> =>
   Object.fromEntries(COLOURS.map((c) => [c, names.filter((n) => cards[n]?.colors?.includes(c)).length])) as Record<Colour, number>;
@@ -28,11 +29,17 @@ export function shareOut(count: Record<Colour, number>, panes: number): Record<C
 }
 
 export function Window({ count, lit, left, right }: { count: Record<Colour, number>; lit?: boolean; left?: ReactNode; right?: ReactNode }) {
-  const phone = usePhone();
+  const phone = !!usePhone();
   const panes = phone ? 8 : 16;
   const share = shareOut(count, panes);
   const row = COLOURS.flatMap((c) => Array.from({ length: share[c] }, (_, i) => ({ of: c, count: count[c] && i === (share[c] - 1) >> 1 ? count[c] : undefined })));
-  const half = (from: number, to: number) => row.slice(from, to).map((p, i) => <Pane key={from + i} of={p.of}>{p.count !== undefined && <span className="dr-tally"><Pip of={p.of} /><b>{p.count}</b></span>}</Pane>);
+  const half = (from: number, to: number) => row.slice(from, to).map((p, i) => <Pane key={from + i} of={p.of}>{p.count !== undefined && <span key={p.count} className="dr-tally" data-say={`${some(p.count, 'card')} ${p.count === 1 ? 'is' : 'are'} ${WORDS[p.of]}. The more there are of a colour, the more of the window is its country.`}><Pip of={p.of} /><b>{p.count}</b></span>}</Pane>);
+  // Another country comes to a pane: its shutter falls and opens again.
+  const views = row.map((p) => p.of).join(''), were = useRef(views);
+  useEffect(() => {
+    if (were.current !== views) say('pane', { after: 0.05 });
+    were.current = views;
+  }, [views]);
   const said = COLOURS.filter((c) => count[c]).map((c) => `${count[c]} ${WORDS[c]}`).join(', ');
   return (
     <div className="dr-window" data-window="">

@@ -21,6 +21,7 @@ from __future__ import annotations
 import fnmatch
 import json
 import os
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -34,6 +35,15 @@ os.environ.setdefault("HYPERDRAFT_SERVER_AGENTS", "on")
 
 # A card whose code trips fails the test that met it; in a match it is skipped and told (src/engine/faults.py).
 os.environ.setdefault("HYPERDRAFT_STRICT", "1")
+
+
+@pytest.fixture(autouse=True)
+def _a_disk_with_room(monkeypatch):
+    """A match keeps its position only while the disk has room, and no test may hang on how full this machine is: two
+    failed on a disk with 1.9 GB left, as if saved matches were lost (2026-12-23)."""
+    if (store := sys.modules.get("src.table.store")) is not None:
+        monkeypatch.setattr(store, "_free", lambda _folder: 1 << 40)
+
 
 GAMES = ("mtg", "hearthstone", "pokemon", "yugioh", "cats", "clankers", "depths", "finance", "minecraft", "scp")
 DOMAINS = (*GAMES, "deckbuilder", "shared")

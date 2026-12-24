@@ -9,7 +9,7 @@ Each side has forty cards, one creature **in front** and up to four on the **ben
 **Your turn.** You draw two cards. Then, in any order:
 
 - **Lay** small creatures from your hand on the bench, as many as fit.
-- **Feed**, once a turn. Any card of your hand can be food: it is used up, and its light stays with the creature that ate it. There are five lights: ember, rain, leaf, sun and moon. Crystals give two.
+- **Feed**, once a turn. Any card of your hand can be food: it is used up, and its light stays with the creature it was fed to. There are five lights: ember, rain, leaf, sun and moon. Crystals give two.
 - **Grow.** A creature that holds the lights a larger form asks for can become it. The larger forms are never drawn: they are always there, for whoever has the lights. Most small ones can become one of two grown ones, and those one of two vast ones; a few small ones never grow. A creature grows once a turn, and not in the turn it was laid. It keeps its lights and its damage.
 - Play **charms**, and set a **place**, which holds for both sides until another is set.
 - **Step back**, once a turn: the one in front changes places with one on the bench. A small one goes free, a grown one leaves a light behind, a vast one two.
@@ -17,7 +17,7 @@ Each side has forty cards, one creature **in front** and up to four on the **ben
 
 Whoever begins draws one card in the first turn and cannot attack in it.
 
-**Ghosts.** What falls leaves a ghost on the table. Either side may feed it to a creature instead of a card. It gives one light for each size it had, and its **haunt**, a small power that stays for good. Whoever lost the creature moves first, and draws a card; what they leave, the other side may eat.
+**Ghosts.** What falls leaves a ghost on the table. Either side may feed it to a creature instead of a card. It gives one light for each size it had, and its **haunt**, a small power that stays for good. Whoever lost the creature moves first, and draws a card; what they leave, the other side may feed.
 
 **With nobody in front** an attack puts out one candle. **With an empty deck** at the start of your turn a candle goes out too.
 
@@ -31,7 +31,7 @@ Which card can I do without? Everything in the hand is a card to play or a light
 |---|---|---|
 | **Storm in a Jar** | ember, rain | Turns with three or four feedings. Dragonets sting, grow and strike harder for each. |
 | **The Old Orchard** | leaf, sun | A full bench of trees and cats that heal, take less damage and end as something with eighteen health. It strikes harder for each creature on the bench. |
-| **The Fen King's Court** | leaf, moon | Lose small ones on purpose, feed on what falls on either side, and grow a king who eats every ghost on the table. |
+| **The Fen King's Court** | leaf, moon | Lose small ones on purpose, feed on what falls on either side, and grow a king who is fed every ghost on the table. |
 | **Thieves by Moonlight** | rain, moon | Take their lights for your own, pull the wrong one to the front, make the large one small, put it to sleep. |
 | **The Red Tent** | ember, moon | Hit first and hit hard. What falls hurts whoever felled it. |
 | **First Light** | ember, sun | Change places every turn: birds that strike harder in the turn they arrive. |

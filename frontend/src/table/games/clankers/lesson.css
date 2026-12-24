@@ -1,0 +1,15 @@
+/* A yellow plate off the shop floor, bolted on at both ends. */
+.t-table[data-game=clankers] .t-lesson > p {
+  border-radius: 0 0 5px 5px; color: #241a1c; box-shadow: 0 0 0 2px #241a1c, 0 7px 12px rgb(44 38 58 / .35);
+  background:
+    radial-gradient(circle at 50% 50%, #6d5a33 0 1px, #fbeecb 1.6px 3px, #241a1c 3.6px 4px, transparent 4.6px) 5px 50% / 14px 14px no-repeat,
+    radial-gradient(circle at 50% 50%, #6d5a33 0 1px, #fbeecb 1.6px 3px, #241a1c 3.6px 4px, transparent 4.6px) right 5px top 50% / 14px 14px no-repeat,
+    linear-gradient(rgb(255 246 222 / .55) 0 2px, transparent 2px),
+    repeating-linear-gradient(118deg, #241a1c 0 9px, transparent 9px 18px) 0 100% / 100% 6px no-repeat,
+    linear-gradient(#ffd35c, #eda92a);
+}
+@media (min-width: 701px) { .t-table[data-game=clankers] .t-lesson > p { padding: 10px 38px 17px; } }
+@media (max-width: 700px) {
+  .t-table[data-game=clankers] .t-lesson > p { padding: 12px 22px 6px 26px; font-size: 16px; line-height: 1.06; background-size: 14px 14px, 14px 14px, auto, 100% 4px, auto; }
+  .t-table[data-game=clankers] .t-lesson-steps { left: 32px; top: 5px; }
+}

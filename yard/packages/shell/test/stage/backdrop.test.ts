@@ -3,7 +3,8 @@
 // screen; the shade is clear over the figures and solid at the stage's foot.
 
 import { describe, expect, it } from "vitest";
-import { backdropSource, coverRect } from "../../src/stage/backdrop.ts";
+import { coverRect } from "../../src/stage/backdrop.ts";
+import { backdropSource } from "../../src/stage/place.ts";
 import { SHADE_ALPHA, shadeAt, shadeStops } from "../../src/stage/shade.ts";
 import { fixtureArt, fixtureTable } from "./fixture.ts";
 
@@ -33,6 +34,13 @@ describe("the backdrop", () => {
       expect(r.y).toBeLessThanOrEqual(1e-9);
       expect(r.x + r.w / 2).toBeCloseTo(w / 2, 6);
       expect(coverRect({ w: 2 * w, h: 2 * h }, { w, h }, true)).toEqual({ x: 0, y: 0, w, h });
+      // A row held (the rail a train stands on): on the same row of the stage however the picture is cropped.
+      for (const wider of [0, 225]) {
+        const held = coverRect({ w: 1672, h: 941 }, { w: w + wider, h }, false, 0.39);
+        expect(held.y + 0.39 * held.h).toBeCloseTo(0.39 * h, 6);
+        expect(held.y).toBeLessThanOrEqual(1e-9);
+        expect(held.y + held.h).toBeGreaterThanOrEqual(h - 1e-9);
+      }
     }
   });
 });

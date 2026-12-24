@@ -1,23 +1,17 @@
 // The art check's built part (DESIGN 7.3, the built route): what a model route can get wrong. Its rule on made-up
-// facts; the example style's miner and prowler built clean and passing; each built plant caught by the registered check;
-// a painted style's finals passed with nothing read.
+// facts, and the example style's miner and prowler built clean and passing.
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import type { Ctx, Plant, Verdict } from "../../../harness/checks/types.ts";
-import { openHarness } from "../../../harness/checks/registry.ts";
-import { loadGame, loadPlan } from "../../../harness/cmd/check.ts";
-import type { ArtCtx } from "../../../harness/checks/art/run.ts";
 import { plantedBatch } from "../built/plant.ts";
 import { readBatch } from "./batch.ts";
 import { artCheck, defaultParts } from "./check.ts";
-import { REPO } from "./game.ts";
 import type { BuiltFacts } from "./rules.ts";
 import { POSE_LINE, built } from "./rules.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
-const scratch = mkdtempSync(join(tmpdir(), "yard-built-check-"));
+const scratch = testDir("yard-built-check-");
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 const facts = (over: Partial<BuiltFacts> = {}): BuiltFacts => ({
@@ -67,60 +61,5 @@ describe("a built batch", () => {
     mkdirSync(painted, { recursive: true });
     writeFileSync(join(painted, "manifest.json"), JSON.stringify({ characters: {}, people: {}, backgrounds: {} }));
     expect(defaultParts(readBatch(painted), false)).not.toContain("built");
-  }, 300_000);
-});
-
-describe("each built plant is caught by art.built", () => {
-  const run = async (plantId: string | null, art?: ArtCtx["art"]): Promise<Verdict> => {
-    const h = await openHarness(join(REPO, "yard/harness"));
-    expect(h.registry.refused.filter((r) => r.id.startsWith("art."))).toEqual([]);
-    const check = h.registry.checks.get("art.built")!;
-    expect(check.plants).toEqual(["art.built-off-baseline", "art.built-idle-again", "art.built-recolour", "art.built-stale"]);
-    const game = await loadGame("four-dollars");
-    const plan = await loadPlan("four-dollars", game);
-    const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
-    const ctx: ArtCtx = { gameId: "four-dollars", plan, root: join(REPO, "yard"), stamp, workers: 2, plant: plantId, ...(art === undefined ? {} : { art }) };
-    if (plantId === null) return check.run(game, ctx as Ctx);
-    const plant: Plant = h.registry.plants.get(plantId)!;
-    const planted = await plant.make(game, ctx);
-    return check.run(planted.game, planted.ctx);
-  };
-  const paths = (v: Verdict): string[] => (v.faults ?? []).map((f) => f.path);
-
-  it("a clean built batch passes", async () => {
-    const v = await run(null, { what: "the example, built", dir: await plantedBatch("clean", () => undefined) });
-    expect(v.state, v.evidence).toBe("pass");
-    expect(v.examined).toBeGreaterThan(0);
-  }, 300_000);
-  it("a painted style's finals pass with nothing read", async () => {
-    const painted = join(scratch, "painted-finals");
-    mkdirSync(painted, { recursive: true });
-    const v = await run(null, { what: "a painted style's finals", dir: painted });
-    expect(v.state).toBe("pass");
-    expect(v.examined).toBe(0);
-    expect(v.evidence).toContain("painted");
-  });
-  // Regression: the winning prototype's miner idle held its pick under its feet, and the finals stood the blade on the
-  // baseline (yard/notes/harness-HK-b.md). The plant puts that pose back.
-  it("the miner floating on its pick", async () => {
-    const v = await run("art.built-off-baseline");
-    expect(v.state).toBe("fail");
-    expect(paths(v)).toContain("char.miner.idle");
-  }, 300_000);
-  it("the prowler's attack written as its idle", async () => {
-    const v = await run("art.built-idle-again");
-    expect(v.state).toBe("fail");
-    expect(paths(v)).toContain("char.prowler.attack");
-  }, 300_000);
-  it("a hound recoloured from the prowler's model", async () => {
-    const v = await run("art.built-recolour");
-    expect(v.state).toBe("fail");
-    expect(paths(v)).toContain("hound+prowler");
-  }, 300_000);
-  // Regression (ask T6-built-skip, 2026-12-10): a record naming a model renamed since threw ENOENT out of the check.
-  it("a batch whose prowler was renamed after it was built: a fault naming the model, never a throw", async () => {
-    const v = await run("art.built-stale");
-    expect(v.state).toBe("fail");
-    expect(JSON.stringify(v)).toContain("figures/prowler.vox is no longer in");
   }, 300_000);
 });

@@ -22,7 +22,7 @@ describe("the Fell's first minute, the second fight's decks (LN110)", () => {
     expect(m.budgetTurn).toBeLessThan(FIRST_MINUTE.budget);
   }, 300_000);
 
-  // T5 r3 looker-rules R3: the Fell on Hard, as the owner plays it first, read 44.4% before T5 r3 sized it.
+  // T5 r3 looker-rules R3: the Fell on Hard read 44.4% before T5 r3 sized it.
   it.fails("on Hard, with Hard's Rubble in every deck, the same two lines hold", async () => {
     const m = await firstMinute({ decks: SECOND_FIGHT_DECKS, seeds: 20, difficulty: "hard" });
     expect(m.fights).toBe(420);

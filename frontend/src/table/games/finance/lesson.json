@@ -1,0 +1,26 @@
+{
+  "seed": 2,
+  "decks": { "you": "Bull Run", "foe": "Old Money" },
+  "before": [{ "kind": "keep" }],
+  "later": "Do anything else you like, then end your turn.",
+  "else": [
+    { "say": "Your Trader blocks it, so press the button, and they strike.", "do": { "kind": "done" }, "beside": { "kind": "unblock" } },
+    { "say": "They attack, so drag {card} onto one of theirs to block it, or let it come.", "do": { "kind": "block" } },
+    { "say": "None of yours can block, so let it come.", "do": { "kind": "done" }, "if": { "phase": "block" } }
+  ],
+  "steps": [
+    { "say": "Drag {card} onto the table, because you can borrow on each Trader.", "do": { "kind": "play", "card": ["Bull Calf", "Dove", "Groundhog"] }, "or": [{ "kind": "play" }] },
+    { "say": "Drag {card} onto the pump, and each Debt gives it 1 more Attack.", "do": { "kind": "borrow" } },
+    { "say": "A Debt gives you Cash too, so play {card} with it.", "do": { "kind": "play", "card": ["Day Trader", "Bull Calf", "Dove", "Groundhog"] }, "or": [{ "kind": "play" }],
+      "else": [{ "say": "A Debt gives you Cash too, so play {card} with it.", "do": { "kind": "play" } }] },
+    { "say": "End your turn, and pay today’s Rate for each Debt.", "do": { "kind": "end" }, "if": { "you.bill": 1 },
+      "else": [{ "say": "End your turn, and your Traders can attack in the next.", "do": { "kind": "end" } }] },
+    { "say": "Press Attack, because you win when their Capital is 0.", "do": { "kind": "fight" },
+      "else": [{ "say": "Drag {card} forward into the street, to attack with it.", "do": { "kind": "send" } }] },
+    { "say": "Touch a red Debt to pay it back, before a day with a high Rate.", "do": { "kind": "repay" },
+      "else": [
+        { "say": "You cannot pay any back today, so end your turn.", "do": { "kind": "end" }, "if": { "you.debt": 1 } },
+        { "say": "You owe nothing now, so drag {card} onto the pump once more.", "do": { "kind": "borrow" }, "if": { "you.debt": 0 } }
+      ] }
+  ]
+}

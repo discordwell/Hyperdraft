@@ -11,12 +11,14 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame } from "../../shared/layout/screens.ts";
+import { WIDE, isPhone } from "../../shared/layout/screens.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { RunBar } from "../../shared/ui/RunBar.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
+import { Words } from "../../shared/ui/Words.tsx";
 import { morning } from "../account.ts";
-import { CasePicture } from "../LeadCard.tsx";
-import { Fact } from "../parts.tsx";
+import { CasePicture, OpenDays } from "../LeadCard.tsx";
+import { Fact, PayCoin } from "../parts.tsx";
 import { LeadPop, TipMark } from "./CityMap.tsx";
 import { DayOffSign } from "./dayoff.tsx";
 import { figureOf } from "./parts.tsx";
@@ -82,8 +84,7 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
   const l = props.pin.lead;
   const hook = leadHooks[l.lead] ?? l.title;
   const store = useStore();
-  const tip = useTip({ title: l.title, line: hook });
-  const left = l.lastDay - props.day + 1;
+  const tip = useTip({ title: l.title, line: hook, story: true, page: l.redPencil ? "t:elite" : "t:lead" });
   const pay = l.pays[0];
   const doorH = props.w * DOOR_ASPECT;
   const figure = figureOf(props.pin.contact);
@@ -114,13 +115,9 @@ function Station(props: { readonly pin: Pin; readonly x: number; readonly feet: 
         <span data-hook="true">{hook}</span>
         <span className="facts">
           {l.routes.length === 0 && l.hints[0] !== undefined && <Fact sym={l.hints[0]} size={16} focusable={false} tip={{ title: `Hint: ${l.hints[0]}`, line: "The symbol its case asks for most." }} />}
-          <span className="day-pips" data-lead-days={left} data-last={left <= 1 ? "true" : undefined}>
-            {Array.from({ length: Math.max(1, Math.min(left, 6)) }, (_, i) => (
-              <span key={i} className="day-pip" />
-            ))}
-          </span>
+          <OpenDays lead={l} day={props.day} />
           {l.tip === true && <TipMark size={16} />}
-          {pay !== undefined && <Fact sym="coin" n={pay.gold} size={16} focusable={false} tip={{ title: `${pay.gold} gold`, line: "" }} />}
+          {pay !== undefined && <PayCoin pay={pay} size={16} focusable={false} />}
           {pay?.card === true && <Fact sym="gift" size={16} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
           {pay?.relic === true && <Fact sym="relic" size={16} focusable={false} tip={{ title: "A relic", line: "" }} />}
           {/* The piece its case would give today (rule 190; Her Mark 4c, K4), beside its pay. */}
@@ -161,23 +158,23 @@ export function District(props: { readonly frame: Frame; readonly district: City
   const d = noirCity.districts[props.district];
   const W = props.frame.size.w;
   const H = props.frame.size.h;
-  const hazed = !noirCity.acts[act].open.includes(props.district);
-  const partial = noirCity.acts[act].partial.some((p) => p.district === props.district);
-  const pins = hazed && !partial ? [] : pinsOf(obs.screen, store.game.content, harrow()).filter((p) => p.district === props.district);
-  const buildings = hazed ? [] : buildingsOf(act).filter((b) => b.id !== "office" && noirCity.buildings[b.id].district === props.district);
+  const pins = pinsOf(obs.screen, store.game.content, harrow()).filter((p) => p.district === props.district);
+  const buildings = buildingsOf(act).filter((b) => b.id !== "office" && noirCity.buildings[b.id].district === props.district);
   const n = pins.length + buildings.length;
   const xs = stationXs(n);
-  // The doorways stand on one line a little above the plate's floor line, their tags hung under them.
-  const feet = H * noirCity.stations.feet - 40;
+  // The doorways stand on one line a little above the plate's floor line, their tags hung under them; on a phone high
+  // enough that a tag (its words cut to two lines, hub/style.ts) ends over THE MAP (verify r1: a tag's facts ran past
+  // the foot of a 390 window).
+  const feet = isPhone(props.frame) ? Math.min(H * noirCity.stations.feet - 40, H - 132) : H * noirCity.stations.feet - 40;
   // Each station's doorway and figure fit their slot's spacing with a gap.
   const spacing = n > 1 ? (xs[1]! - xs[0]!) * W : W * 0.3;
-  const w = Math.min(150, (spacing - 18) / STATION_SPAN, H * 0.2);
+  const w = Math.min(150 * Math.max(1, W / WIDE.w), (spacing - 18) / STATION_SPAN, H * 0.2);
   const { arrived } = morning(snap.lastEvents);
-  const quiet = !hazed && n === 0;
+  const quiet = n === 0;
   const open = openLead === null ? null : (obs.screen.leads.find((l) => l.lead === openLead.lead) ?? null);
   return (
-    <div data-region="district" data-hub="district" data-district={props.district} data-hazed={hazed ? "true" : undefined} className="hub">
-      <div className="hub-pic" style={{ inset: 0, filter: hazed ? "brightness(0.45) grayscale(0.4)" : undefined }}>
+    <div data-region="district" data-hub="district" data-district={props.district} data-quiet={quiet ? "true" : undefined} className="hub">
+      <div className="hub-pic" style={{ inset: 0, filter: quiet ? "brightness(0.6)" : undefined }}>
         <Art assetKey={d.plate} act={act} fit="cover" />
       </div>
       <RunBar style={{ height: 36 }} />
@@ -194,7 +191,7 @@ export function District(props: { readonly frame: Frame; readonly district: City
       ))}
       {quiet && (
         <div className="teaser" data-region="quiet">
-          No leads here today.
+          <Words text="No leads here today." />
         </div>
       )}
       {open !== null && openLead !== null && <LeadPop lead={open} obs={obs} x={openLead.x} y={openLead.y} w={250} h={410} frame={props.frame} must={obs.screen.mustFollow?.lead === open.lead} onClose={() => setOpenLead(null)} />}

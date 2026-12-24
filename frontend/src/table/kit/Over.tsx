@@ -1,11 +1,20 @@
 /** What the frame draws over a board: the held card, the line to what it is aimed at, the opponent's move as it is announced, and notes. */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { POINTER, usePlay } from '../here';
+import { POINTER, usePlay, type Play } from '../here';
 import { aboutOf } from '../module';
 import type { Step } from '../types';
-import { TABLE, thing } from './acting';
-import { copyOf, within } from './motion';
+import { played as playedOf } from '../beats';
+import { TABLE, refusalOf, thing } from './acting';
+import { clearOf, covered, leavesAt, upFrom, type Box } from './clear';
+import { GONE, UNSEEN, zonesOf } from './compare';
+import { goesFar, wayOf, LATE_MS, type Point, type Way } from './drift';
+import { follow, lean, type Carried } from './carry';
+import { within } from './flies';
+import { awayBy, copyOf, still } from './motion';
 import { CardBack } from './face';
+import { asPlayed, comesFrom, comesUp, type Up } from './shown';
+import { roomIn } from './Inspect';
+import { neededOf } from './signs';
 import { Words } from './Words';
 
 /** The middle of the side of a box that faces a point: a line that ends there leaves what is inside to be read. */
@@ -19,65 +28,122 @@ function edge(r: DOMRect, to: { x: number; y: number }): { x: number; y: number 
 const placeOf = (step: Step) => `${step.by === 'foe' ? 'theirs' : 'place'}:${step.placement}`;
 const middle = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
-/** The held card under the pointer, or a line from it when what it asks for is a target. */
+const FALL_MS = 120; // let go over its place, it is down there before the answer can have come
+const HOME_MS = 260;
+const VAST = 0.3; // of the window
+const FINGER = 0.34; // of its height a card is held above the finger that would cover it
+
+/** What the pointer has been carrying: whose card, on which step, and how it hung there last. */
+interface Hung {
+  id: string;
+  n: number | undefined;
+  at: Carried;
+  w: number;
+  /** How much larger than its own size the game's CSS draws a held card. */
+  drawn: number;
+}
+
+/** The held card on its way with the pointer, or a line from it when what it asks for is a target. */
 export function Held() {
   const play = usePlay();
-  const { hold, by, aim, asked, sent, el, pointer, ways } = play;
-  const card = useRef<HTMLDivElement>(null);
+  const { hold, by, aim, sent, el, pointer, ways, carried, points, notes, readAt, table: { step, coming } } = play;
+  const box = useRef<HTMLDivElement>(null);
+  const hung = useRef<Hung | null>(null);
+  const told = useRef(notes);
   const source = hold?.source ?? null;
-  const targets = [...asked.spots.keys()].some((s) => s.startsWith('thing:')) || (sent && play.aim?.startsWith('thing:'));
   const from = hold?.picked.length ? el(`ghost:${source}`) ?? [...hold.picked].reverse().map(el).find((e) => e?.getClientRects().length) ?? null : null; // a place that is gone once it is chosen has no edge to start from
-  const drawn = useRef(false); // what was a line stays one while its move is on the way, and nothing is asked any more
-  if (!sent) drawn.current = !!source && (targets || hold!.picked.length > 0);
-  const lines = !!source && drawn.current;
-  const carried = !!source && !lines && !ways && by !== 'tap';
+  const lines = points && !ways && !(play.aimed && !aim);
 
   useLayoutEffect(() => {
-    const box = card.current;
-    if (!box) return;
-    box.replaceChildren();
-    const el0 = source === null ? null : el(thing(source));
-    if (!carried || !el0) return;
-    const copy = copyOf(el0);
+    const own = box.current, was = hung.current, refused = notes !== told.current && !!notes?.at;
+    told.current = notes;
+    if (!own) return;
+    if (!carried || source === null) {
+      hung.current = null;
+      own.replaceChildren();
+      // Not played: it goes home by itself. After a new board everything has gone where it stands (motion.tsx).
+      const home = was && was.n === step?.n && coming?.source !== was.id ? el(thing(was.id)) : null, to = home?.getBoundingClientRect();
+      if (!was || !home || !to?.width || still() || typeof home.animate !== 'function' || home.dataset.ownWay !== undefined) return;
+      const grown = (was.w * was.drawn * was.at.grown) / to.width, scale = String(grown);
+      const { x, y } = awayBy(home, was.at.x - to.left - to.width / 2, was.at.y - to.top - to.height / 2, grown);
+      const stands = (dx: number, offset?: number): Keyframe => ({ translate: `${x + dx}px ${y}px`, scale, opacity: 1, zIndex: 60, ...(offset !== undefined && { offset }) });
+      home.animate(
+        [...(refused ? [stands(0), stands(-11, 0.1), stands(10, 0.22), stands(-7, 0.34), stands(4, 0.43)] : []), { ...stands(0, refused ? 0.5 : 0), easing: 'cubic-bezier(.35,0,.2,1)' }, { translate: '0 0', scale: '1', opacity: 1, zIndex: 60 }],
+        { duration: refused ? HOME_MS * 2 : HOME_MS },
+      );
+      return;
+    }
+    const lies = el(thing(source));
+    if (!lies) return;
+    const copy = copyOf(lies), w = lies.offsetWidth, h = lies.offsetHeight, r = readAt.current?.id === source ? readAt.current.rect : lies.getBoundingClientRect(); // it was being read: large, over its place
+    readAt.current = null;
     copy.removeAttribute('style');
-    copy.className = `${el0.className} t-held-card`;
-    const w = el0.offsetWidth;
-    const h = el0.offsetHeight;
+    copy.className = `${lies.className} t-held-card`;
     Object.assign(copy.style, { position: 'absolute', left: `${-w / 2}px`, top: `${-h / 2}px`, bottom: 'auto', width: `${w}px`, height: `${h}px`, margin: '0', transform: 'none' });
-    box.append(copy);
+    const shadow = document.createElement('span');
+    shadow.className = 't-held-shadow';
+    copy.append(shadow);
+    own.style.transform = '';
+    own.replaceChildren(copy);
+    own.dataset.from = lies.closest('[data-hand]') ? 'hand' : 'table';
+    const drawn = copy.getBoundingClientRect().width / w || 1;
+    hung.current = { id: source, n: step?.n, w, drawn, at: { x: r.left + r.width / 2, y: r.top + r.height / 2, vx: 0, vy: 0, grown: r.width / w / drawn || 1 } };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source, carried, el]);
 
-  useEffect(() => {
-    if (!carried || sent) return;
-    const box = card.current;
-    let last = pointer.current?.x ?? 0;
-    let tilt = 0;
-    let frame = 0;
-    const put = () => {
-      const p = pointer.current;
-      if (box && p) {
-        tilt += (Math.max(-14, Math.min(14, (p.x - last) * 0.9)) - tilt) * 0.25;
-        last = p.x;
-        box.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${tilt.toFixed(2)}deg)`;
-      }
-      frame = requestAnimationFrame(put);
+  useLayoutEffect(() => {
+    const own = box.current, has = hung.current;
+    if (!carried || !own || !has) return;
+    let frame = 0, last = performance.now();
+    const calm = still();
+    const put = (lies = 1) => {
+      const { x, y, grown } = has.at, tilt = lean(has.at, calm ? 0 : lies);
+      own.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) perspective(900px) rotateX(${tilt.x.toFixed(2)}deg) rotateY(${tilt.y.toFixed(2)}deg) rotateZ(${tilt.z.toFixed(2)}deg) scale(${grown.toFixed(3)})`;
     };
-    put();
+    if (sent) {
+      // Down where it will stand, as far as that is seen already; there it waits for the answer.
+      const first = { ...has.at }, began = last;
+      const spot = (el(`ghost:${source}`) ?? (aim?.startsWith('place:') ? el(aim) : null))?.getBoundingClientRect();
+      const size = (own.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0, small = !!spot?.width && spot.width < size * 1.8;
+      const to = small ? { x: spot!.left + spot!.width / 2, y: spot!.top + spot!.height / 2 } : first;
+      const fall = () => {
+        const t = calm ? 1 : Math.min(1, (performance.now() - began) / FALL_MS), down = t * t;
+        has.at = { x: first.x + (to.x - first.x) * down, y: first.y + (to.y - first.y) * down, vx: first.vx * (1 - t), vy: first.vy * (1 - t), grown: first.grown + (1 - first.grown) * down };
+        put(1 - t);
+        if (t < 1) frame = requestAnimationFrame(fall);
+      };
+      fall();
+      return () => cancelAnimationFrame(frame);
+    }
+    const go = () => {
+      const now = performance.now(), p = pointer.current;
+      if (p) {
+        const to = { x: p.x, y: p.y - (p.touch ? ((own.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0) * FINGER : 0) };
+        has.at = calm ? { ...has.at, ...to, grown: 1 } : follow(has.at, to, (now - last) / 1000);
+      }
+      last = now;
+      put();
+      frame = requestAnimationFrame(go);
+    };
+    go();
     return () => cancelAnimationFrame(frame);
-  }, [carried, sent, pointer]);
+    // Where it was let go is where it falls: what is aimed at does not change after that.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source, carried, sent, pointer, el]);
 
   return (
     <>
-      <div ref={card} className="t-held" data-aimed={aim ? '' : undefined} hidden={!carried} />
-      {lines && !ways && !(play.aimed && !aim) && <Line from={() => (from ?? el(thing(source!)))?.getBoundingClientRect() ?? null}
+      <div ref={box} className="t-held" data-card={source ?? undefined} data-aimed={aim ? '' : undefined} data-falls={sent ? '' : undefined} hidden={!carried} />
+      {lines && <Line from={() => (from ?? el(thing(source!)))?.getBoundingClientRect() ?? null}
         to={() => (aim && aim !== TABLE ? el(aim)?.getBoundingClientRect() ?? null : null)} follow={!sent && by !== 'tap'} sure={!!aim && aim !== TABLE} />}
     </>
   );
 }
 
-/** A line that swells from its start and ends in a point; it follows the pointer until it has an end. */
-function Line({ from, to, follow = false, sure = false, good = false, quiet = false }: {
-  from: () => DOMRect | null; to: () => DOMRect | null; follow?: boolean; sure?: boolean; good?: boolean; quiet?: boolean;
+/** A line that swells from its start and ends in a point; it follows the pointer until it has an end. `under`: the parts of the card held up
+ * that it comes from; it begins at their edge and lies under them. */
+function Line({ from, to, under, follow = false, sure = false, good = false, quiet = false }: {
+  from: () => DOMRect | null; to: () => DOMRect | null; under?: () => DOMRect[]; follow?: boolean; sure?: boolean; good?: boolean; quiet?: boolean;
 }) {
   const { pointer } = usePlay();
   const own = useRef<SVGSVGElement>(null);
@@ -86,24 +152,26 @@ function Line({ from, to, follow = false, sure = false, good = false, quiet = fa
   const out = useRef<SVGPathElement>(null);
   const line = useRef<SVGGElement>(null);
   const mask = useId();
-  const ends = useRef({ from, to });
-  ends.current = { from, to };
+  const ends = useRef({ from, to, under });
+  ends.current = { from, to, under };
   useEffect(() => {
     let frame = 0;
     let was: string | null = null, lay = '';
     const draw = () => {
-      const a0 = ends.current.from();
+      const lies = ends.current.from(), a0 = lies?.width ? lies : null; // a card on its way out of the page has no place: the line came from the page's corner
       const b0 = ends.current.to();
       const p = pointer.current;
       if (own.current) own.current.style.visibility = a0 && (b0 || follow) ? '' : 'hidden';
       if (a0 && (b0 || (follow && p))) {
-        const a = middle(a0);
+        const parts = (b0 && ends.current.under?.()) || [];
+        own.current?.toggleAttribute('data-under', parts.length > 0);
+        const a = b0 && parts.length ? leavesAt(parts, middle(b0)) : middle(a0);
         const b = b0 ? edge(b0, a) : { x: p!.x, y: p!.y };
         const far = Math.hypot(b.x - a.x, b.y - a.y);
         const ux = far ? (b.x - a.x) / far : 0;
         const uy = far ? (b.y - a.y) / far : 0;
         // out of the source's edge, up to the target's
-        const start = Math.min(far * 0.4, Math.min(a0.width, a0.height) * 0.42);
+        const start = parts.length ? 0 : Math.min(far * 0.4, Math.min(a0.width, a0.height) * 0.42);
         const s = { x: a.x + ux * start, y: a.y + uy * start };
         const bend = Math.min(70, far * 0.16) * (b.x >= a.x ? -1 : 1);
         const c = { x: (s.x + b.x) / 2 - uy * bend, y: (s.y + b.y) / 2 + ux * bend };
@@ -145,35 +213,171 @@ export function Arrow({ from, to, good }: { from: string; to: string; good?: boo
   return <Line quiet sure good={good} from={at(from)} to={at(to)} />;
 }
 
+/** Where a thing held up over the table may be: under the strip, and never over your hand. */
+export function roomFor(box: HTMLElement, height: number): Box {
+  const table = box.closest('.t-table'), strip = table?.querySelector('.t-strip')?.getBoundingClientRect().bottom ?? 0;
+  const hand = table?.querySelector('.t-play [data-hand]')?.getBoundingClientRect(), foot = hand?.width && hand.top > window.innerHeight * 0.6 ? hand.top : window.innerHeight;
+  return { left: 8, top: strip + 6, width: window.innerWidth - 16, height: Math.max(height, foot - strip - 14) };
+}
+
+/** Where something will stand, measured while it is still on its way there. */
+function atRest<T>(it: HTMLElement, measure: () => T): T {
+  const comes = (it.getAnimations?.() ?? []).map((a) => ({ a, at: a.currentTime }));
+  for (const { a } of comes) a.currentTime = 1e5;
+  const is = measure();
+  for (const { a, at } of comes) a.currentTime = at;
+  return is;
+}
+
+/** What is seen of what is held up: its face, and its words, which may be wider than it is, or hang out of its face, or a game hides them. */
+const partsOf = (box: HTMLElement | null): DOMRect[] => [...(box?.children ?? [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+
+/** Moves what is held up off the things it is about, if it lies over them where the board's own style puts it, and then over as little as may be of the `rest` of the table. Where it stands then, with its words. */
+export function standClear(box: HTMLElement, about: DOMRect[], rest: DOMRect[] = []): Box {
+  const comes = (box.getAnimations?.() ?? []).map((a) => ({ a, at: a.currentTime })); // measured as it will stand, not on its way there
+  for (const { a } of comes) a.currentTime = 1e5;
+  Object.assign(box.style, { left: '', top: '', right: '', bottom: '', translate: '' });
+  delete box.dataset.beside;
+  const own = box.getBoundingClientRect(), parts = partsOf(box);
+  if (!parts.length) parts.push(own);
+  const left = Math.min(...parts.map((r) => r.left)), top = Math.min(...parts.map((r) => r.top));
+  const home = { left, top, width: Math.max(...parts.map((r) => r.right)) - left, height: Math.max(own.top + box.scrollHeight, ...parts.map((r) => r.bottom)) - top }, room = roomFor(box, home.height);
+  let to: Box = home;
+  if (covered(home, about)) {
+    // Where only its words lie over it, they go beside the card, and it stands where their others do.
+    const [face, words] = parts, beside = () => {
+      box.dataset.beside = '';
+      const w = box.children[1].getBoundingClientRect();
+      return !covered(w, about) && w.left >= room.left && w.right <= room.left + room.width;
+    };
+    if (words && !covered(face, about) && beside()) to = { left: face.left, top: face.top, width: face.width, height: face.height }; // a rect cannot be spread
+    else {
+      delete box.dataset.beside;
+      to = clearOf(home, about, room, rest);
+      if (to !== home) Object.assign(box.style, { left: `${to.left + own.left - left}px`, top: `${to.top + own.top - top}px`, right: 'auto', bottom: 'auto', translate: 'none' });
+    }
+  }
+  for (const { a, at } of comes) a.currentTime = at;
+  return to;
+}
+
+/** What a card held up is for: where a beat of it says (`toward`), else where it will lie, else whom it is aimed at, else whom what it does is `about`, else its pile, else whoever plays it; and where nothing says it, the middle of their side. */
+export function goalOf({ el, board }: Pick<Play, 'el' | 'board'>, step: Step, id: string, about: readonly DOMRect[], toward: string[] = []): Point {
+  const seen = (keys: string[]) => keys.flatMap((key) => el(key)?.getBoundingClientRect() ?? []).filter((r) => r.width);
+  const mean = (rects: readonly DOMRect[]) => ({ x: rects.reduce((sum, r) => sum + middle(r).x, 0) / rects.length, y: rects.reduce((sum, r) => sum + middle(r).y, 0) / rects.length });
+  const zone = zonesOf(step.board).get(id), now = zonesOf(board), pile = zone !== undefined && (UNSEEN.test(zone) || GONE.test(zone) || !!el(`zone:${zone}`)?.closest('.t-pile')), lies = zone !== undefined && zone !== now.get(id) && !pile; // a game may call its pile what it likes
+  const ways = [
+    () => seen(toward),
+    () => (step.source === id && step.placement !== null ? seen([placeOf(step)]) : []),
+    () => (lies ? seen([`zone:${zone}`]) : []),
+    () => (lies ? seen([...now].filter(([, at]) => at === zone).map(([other]) => thing(other))) : []), // beside whoever stands there already
+    () => seen(step.targets.filter((at) => at !== id).map(thing)),
+    () => about,
+    () => seen([thing(id)]), // it lies there and is used: it goes back
+    () => (!lies && zone !== undefined ? seen([`zone:${zone}`]) : []),
+    () => (step.by === null ? [] : seen([thing(step.by)])), // it works for whoever plays it
+  ];
+  for (const way of ways) {
+    const rects = way();
+    if (rects.length) return mean(rects);
+  }
+  const all = el('zone:board')?.getBoundingClientRect() ?? new DOMRect(0, 0, window.innerWidth, window.innerHeight);
+  return { x: all.left + all.width / 2, y: all.top + all.height * (step.by === 'you' ? 0.62 : 0.38) };
+}
+
+const WAY_MS = 360; // a card out of their hand to where it is read, at the most
+const MEANT_PX = 6; // the pointer went to it, it did not only lie there
+
 /** The opponent's move over the board as it still stands: the card held up large, and a line to each thing it is aimed at. */
 export function Announce() {
-  const { table, board, game, el } = usePlay();
+  const play = usePlay(), { table, board, game, el } = play;
   const { coming, beats, beat, shows } = table;
-  const card = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null), back = useRef<HTMLDivElement>(null);
+  const up = useRef<Up | null>(null);
+  // What it is aimed at, now and in all that comes of it, is seen beside the card and not under it.
+  useLayoutEffect(() => {
+    const held = box.current, face = card.current;
+    if (!held || !face || !coming || !shows) return;
+    const told = playedOf(coming, table.steps[coming.n - 1]?.board, game.beat), toward = told.flatMap((b) => b.beat.toward ?? []);
+    const inside = told.flatMap((b) => [...(b.beat.targets ?? []), ...Object.keys(b.beat.set ?? {}).map((path) => path.split('.')[0])]);
+    const about = [...new Set([...coming.targets, ...inside])].filter((at) => at !== shows.id).flatMap((at) => el(thing(at)) ?? []).filter((e) => !e.closest('[data-hand]'));
+    const others = play.keys().flatMap((key) => (key.startsWith('thing:') && key !== thing(shows.id) ? el(key) ?? [] : [])).filter((e) => !about.includes(e) && !e.closest('[data-hand]'));
+    // It stands clear, and from there it goes on toward what it is for, over none of them.
+    let last = '';
+    const stand = (): Way => {
+      const seen = (all: HTMLElement[]) => all.map((e) => e.getBoundingClientRect()).filter((r) => r.width), rects = seen(about), home = standClear(held, rects, seen(others)), wide = face.offsetWidth;
+      last = `${held.offsetWidth} ${held.scrollHeight}`;
+      const goal = goalOf(play, coming, shows.id, rects, toward);
+      held.dataset.goal = `${Math.round(goal.x)} ${Math.round(goal.y)}`; // and there it goes in the end (motion.tsx), if its thing comes to lie nowhere
+      return wayOf(home, goal, rects, roomFor(held, home.height), goesFar(wide, table.upMs));
+    };
+    const way = stand();
+    const from = el('zone:board')?.querySelector('[data-own-shown]') ? null : comesFrom(play, shows.id, coming.by === 'you' ? 'you' : 'foe', face.offsetWidth);
+    up.current = comesUp({ box: held, face, back: back.current }, from, Math.min(WAY_MS, table.pace * (shows.fresh ? 0.28 : 0.18)), { way, ms: table.upMs + LATE_MS, as: game.drifts ?? 'slides' });
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { // it grows once its picture is there
+      if (last === `${held.offsetWidth} ${held.scrollHeight}`) return;
+      up.current?.again(stand);
+    });
+    watch?.observe(held);
+    return () => {
+      watch?.disconnect();
+      up.current?.ends();
+      up.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coming, shows?.id]);
+  // With the pointer on it, it stays. One that comes up under a pointer that lies still does not: nobody has asked for it.
+  useEffect(() => {
+    if (!shows) return;
+    let from: { x: number; y: number } | null = null, on = false;
+    const look = (e: PointerEvent) => {
+      from ??= { x: e.clientX, y: e.clientY };
+      if (e.type === 'pointermove' && !on && Math.hypot(e.clientX - from.x, e.clientY - from.y) < MEANT_PX) return;
+      const lifted = e.type !== 'pointerdown' && e.pointerType !== 'mouse' && (e.type === 'pointerup' || e.type === 'pointercancel');
+      const is = !lifted && [box.current, ...(box.current?.children ?? [])].some((part) => {
+        const r = part?.getBoundingClientRect();
+        return !!r?.width && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      });
+      if (is === on) return;
+      table.keep(on = is);
+      up.current?.holds(on);
+    };
+    const all = ['pointermove', 'pointerdown', 'pointerup', 'pointercancel'] as const;
+    for (const type of all) window.addEventListener(type, look, true);
+    return () => {
+      for (const type of all) window.removeEventListener(type, look, true);
+      if (on) table.keep(false);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [coming?.n, shows?.id]);
   if (!coming) return null;
   const id = coming.source;
-  const face = shows ? coming.board.cards[shows.id] ?? board.cards[shows.id] : undefined;
+  const { card: face, board: then } = shows ? asPlayed(shows.id, board, coming.board) : { card: undefined, board };
   const { Face } = game;
   const held = shows && (face || !el(thing(shows.id))) ? shows : null; // one nobody may know is held up as its back, unless it stands there
   const played = held?.id === id;
   const own = coming.by === 'you' && !table.page?.watch && played; // your own card: you know what it says
-  const about = held && face && !own ? aboutOf(game, face, held.id, coming.board) : undefined;
+  const about = held && face && !own ? aboutOf(game, face, held.id, then) : undefined;
   const text = about?.announced === undefined ? about?.text : about.announced;
   const spots = beat ? (beat.targets ?? []).map(thing)
-    : coming.beats.length ? [] : [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [placeOf(coming)] : [])];
+    : coming.beats.length || coming.kind === 'alone' ? [] : [...coming.targets.map(thing), ...(coming.placement !== null && !played ? [placeOf(coming)] : [])];
   const from = beat ? (beat.source ?? null) : id;
   const lines = [...new Set(spots)].filter((spot) => from === null || spot !== thing(from)); // two blows of one fight may fall on one creature
   const origin = () => (from === (held?.id ?? id) && card.current) || (from !== null && el(thing(from))) || card.current || el('foe');
   return (
     <>
       {held && (
-        <div className="t-announce-card" key={`${coming.n} ${held.id}`} data-card={held.id}>
-          <div ref={card} className="t-announce-face">{face ? <Face id={held.id} card={face} size="large" /> : <CardBack />}</div>
+        <div ref={box} className="t-announce-card" key={`${coming.n} ${held.id}`} data-card={held.id}>
+          <div ref={card} className="t-announce-face">
+            {face ? <Face id={held.id} card={face} size="large" /> : <CardBack />}
+            {face && <div ref={back} className="t-announce-back" hidden aria-hidden><Face id={held.id} card={undefined} size="large" /></div>}
+          </div>
           {text && <p className="t-announce-words"><Words text={text} terms={game.spoken ?? game.terms ?? {}} draw={game.signs} /></p>}
         </div>
       )}
       {lines.map((spot) => (
-        <Line good={beat?.good} key={`${coming.n}.${beats.length}${spot}`} sure to={() => el(spot)?.getBoundingClientRect() ?? null} from={() => origin()?.getBoundingClientRect() ?? null} />
+        <Line good={beat?.good} key={`${coming.n}.${beats.length}${spot}`} sure to={() => el(spot)?.getBoundingClientRect() ?? null} from={() => origin()?.getBoundingClientRect() ?? null}
+          under={() => (card.current && origin() === card.current ? partsOf(box.current) : [])} />
       ))}
       {beat?.words && <Said key={`${coming.n}.${beats.length}`} words={beat.words} good={beat.good} at={spots.length ? spots : from !== null ? [thing(from)] : []} />}
     </>
@@ -204,20 +408,64 @@ function place(box: HTMLElement, at: DOMRect | undefined) {
   box.style.top = `${Math.max(48, y)}px`;
 }
 
+/** Under a finger a card taken up covers nothing of what its move needs (`upFrom`). At a desk it stands as the board's style has it. */
+function standsUp(card: HTMLElement, about: readonly Box[]) {
+  const from = getComputedStyle(card).transform;
+  Object.assign(card.style, { transition: 'none', transform: '' }); // measured as it will stand, not on its way there
+  const now = card.getBoundingClientRect(), style = getComputedStyle(card), by = new DOMMatrix(style.transform), [ox, oy] = style.transformOrigin.split(' ').map(parseFloat);
+  const w = card.offsetWidth, h = card.offsetHeight, dx = w / 2 - ox, dy = h / 2 - oy;
+  const x = now.left + now.width / 2 - by.e - (by.a - 1) * dx, y = now.top + now.height / 2 - by.f - (by.a - 1) * dy; // its middle without any transform
+  const slot = { left: x - w / 2, top: y - h / 2, width: w, height: h }, to = upFrom(now, slot, about, { left: 4, top: 0, width: window.innerWidth - 8, height: window.innerHeight }), size = to.width / w;
+  card.style.transform = from;
+  card.getBoundingClientRect(); // it goes there from where it is
+  Object.assign(card.style, { transition: '', transform: to === now ? '' : `translate(${to.left + to.width / 2 - x - (size - 1) * dx}px, ${to.top + to.height / 2 - y - (size - 1) * dy}px) scale(${size})` });
+}
+
+/** The card of the hand that is taken up, on a phone; whoever draws the hand. */
+export function TakenUp() {
+  const play = usePlay(), { raised, hold, by, asked, ways, el, pointer } = play;
+  useLayoutEffect(() => {
+    const board = el('zone:board'), card = pointer.current.touch ? board?.querySelector<HTMLElement>('.t-hand-card:is([data-raised], [data-held=tap])') : null;
+    if (!board || !card) return;
+    standsUp(card, neededOf(play, board));
+    return () => { card.style.transform = ''; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [raised, hold?.source, by, asked, ways]);
+  return null;
+}
+
 /** A few words where they are needed: why a thing cannot be used, or that a card did not work. */
 export function Notes() {
-  const { notes, el, pointer } = usePlay();
+  const play = usePlay(), { game, notes, note, el, keys, pointer, looking, hold, table } = play;
+  const said = !!notes && !hold && !!looking && notes.at === thing(looking.id) && refusalOf(table.moves, looking.id, game.refusal) === notes.words; // it stands on what is read already, and is stressed there
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current;
     if (!box || !notes) return;
     const p = pointer.current;
-    const at = notes.at === POINTER ? new DOMRect(p.x, p.y - 12, 0, 0) : notes.at ? el(notes.at)?.getBoundingClientRect() : undefined;
+    const about = notes.at && notes.at !== POINTER ? el(notes.at) : null;
+    // A card of the hand that was read or pulled is still up over the table: it is said where it goes back to.
+    const there = about ? atRest(about, () => about.getBoundingClientRect()) : undefined;
+    // Half the table is no spot to say it at: then it is said at the pointer too.
+    const at = notes.at === POINTER || (there && there.width * there.height > window.innerWidth * window.innerHeight * VAST) ? new DOMRect(p.x, p.y - 12, 0, 0) : there;
     place(box, at);
-  }, [notes, el, pointer]);
+    // On a phone everything stands close: it goes to the nearest place where it lies on no card of the table, no button and no number of yours.
+    const board = box.closest('.t-table')?.querySelector('.t-board');
+    if (!p.touch || !at || !board) return;
+    const cards = keys().filter((key) => key.startsWith('thing:')).flatMap((key) => el(key) ?? []), rects = (hand: boolean) => cards.filter((e) => !!e.closest('[data-hand]') === hand).map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+    const home = { left: parseFloat(box.style.left), top: parseFloat(box.style.top), width: box.offsetWidth, height: box.offsetHeight }, to = clearOf(home, [...neededOf(play, board), ...rects(false)], roomIn(box.closest('.t-table')), rects(true));
+    if (to !== home) Object.assign(box.style, { left: `${to.left}px`, top: `${to.top}px` });
+  }, [notes, said, el, keys, pointer]);
+  // It goes with the next touch, wherever that is.
+  useEffect(() => {
+    if (!notes) return;
+    const touched = (e: PointerEvent) => e.pointerType !== 'mouse' && note(null);
+    window.addEventListener('pointerdown', touched, true);
+    return () => window.removeEventListener('pointerdown', touched, true);
+  }, [notes, note]);
   return (
     <div role="status" aria-live="polite">
-      {notes && <div ref={own} key={notes.n} className="t-note">{notes.words}</div>}
+      {notes && !said && <div ref={own} key={notes.n} className="t-note">{notes.words}</div>}
     </div>
   );
 }
@@ -237,14 +485,15 @@ export function LastCards() {
   return zone ? <div ref={own} className="t-note" data-forecast="">Takes the last card</div> : null;
 }
 
-/** Says that it is your turn, once, and gets out of the way. */
+/** Says that it is your turn, once, and gets out of the way. It lies on the line between the halves, where a board marks that with `data-seam`. */
 export function Banner({ words }: { words: string | null }) {
-  const [shown, setShown] = useState<{ words: string; n: number } | null>(null);
+  const [shown, setShown] = useState<{ words: string; n: number; seam?: number } | null>(null);
   useEffect(() => {
     if (!words) return;
-    setShown((was) => ({ words, n: (was?.n ?? 0) + 1 }));
-    const timer = setTimeout(() => setShown(null), 1300);
+    const seam = document.querySelector('[data-seam]')?.getBoundingClientRect();
+    setShown((was) => ({ words, n: (was?.n ?? 0) + 1, seam: seam && seam.top + seam.height / 2 }));
+    const timer = setTimeout(() => setShown(null), 950);
     return () => clearTimeout(timer);
   }, [words]);
-  return shown ? <div className="t-banner" key={shown.n} aria-live="polite"><span>{shown.words}</span></div> : null;
+  return shown ? <div className="t-banner" key={shown.n} style={shown.seam === undefined ? undefined : { bottom: 'auto', height: 2 * shown.seam }} aria-live="polite"><span>{shown.words}</span></div> : null;
 }

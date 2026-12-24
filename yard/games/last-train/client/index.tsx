@@ -6,14 +6,17 @@
 // 2026-12-14, LN311 and LN313 (the owner: "The official title and the title that you show can be "Last Train.""): the
 // title the game shows is Last Train, the manifest's; the title page draws it as its logo (title.tsx).
 //
-// No dress: the fight stands on the whole page under a plain bar, so `frame` is not given. No sound yet (LN202 is J1's).
+// No dress: the fight stands on the whole page under a plain bar, so `frame` is not given. Its sound is
+// the shell's nine sounds over one track (audio.ts).
 // The stage table's `renderer` slot is art.tsx's, left open for the volumetric Theatre (LN328, LN368): the 2D stage and
 // the painted poses are the fallback the screen checks read.
 
-import type { GameClient } from "../../../packages/shell/src/game.ts";
+import { createElement } from "react";
+import type { GameClient, SkinSet } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { art, stage } from "./art.tsx";
+import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
@@ -22,15 +25,27 @@ import { gestures } from "./gestures.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { INTRO } from "./intro.ts";
+import { nextPictures } from "./next.ts";
+import { runSaid } from "./ran.ts";
+import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
-import { skins } from "./skin.tsx";
+import { nightLine } from "./skin.tsx";
 import { slice } from "./slice.tsx";
+import { BILL } from "./road.tsx";
+import { BillOn } from "./stop.tsx";
+import { PLACE_PX, TITLE_ENGINE, TITLE_PLACE } from "./title.tsx";
 import { views } from "./views.tsx";
-import { BLOCK_WORDS, KEYWORDS, KINDS } from "./words.tsx";
+import { cardFace, thingPage, upgradesFor, why } from "./wiki.tsx";
+import { BLOCK_WORDS, KINDS } from "./words.tsx";
+import { terms } from "../wiki/terms.ts";
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the game's own id. */
 const id = env["VITE_YARD_GAME"] ?? "last-train";
+
+/** The skin with what is pinned on a card, which the game's own art draws (skin.tsx stands under the art). */
+const worn = { ...nightLine, card: { pinned: (what: string, h: number) => (what === BILL ? createElement(BillOn, { h, tips: false }) : null) } };
+const skin: SkinSet = { skins: [worn], pick: () => worn };
 
 export const client: GameClient<Shape> = {
   id,
@@ -40,14 +55,16 @@ export const client: GameClient<Shape> = {
     title: env["VITE_YARD_TITLE"] ?? "Last Train",
     hook: env["VITE_YARD_HOOK"] ?? null,
     drawers: { deck: "Deck" },
-    keywords: KEYWORDS,
+    // The game's terms mark every rules sentence and open their pages (../wiki/terms.ts), so no keyword is said apart.
+    terms,
+    keywords: {},
     block: BLOCK_WORDS,
     kinds: KINDS,
     credits: CREDITS,
     hard: hardLine(game.content.economy, game.content.cards[game.content.hardJunk]?.name ?? null),
   },
   engine,
-  skin: skins,
+  skin,
   art,
   glyphs,
   views,
@@ -57,8 +74,22 @@ export const client: GameClient<Shape> = {
   gestures,
   frames,
   facts,
-  audio: null,
+  audio,
+  wiki: { cardFace, why, thingPage },
+  upgradesOf: (face) => upgradesFor(face),
   hooks: null,
+  nextPictures,
+  sent,
+  // Drawn on a desk's box and on a phone's held sideways (the YARD kit, last-train-phone, 2026-12-19): each view, the
+  // stage and the layout functions branch on `box.form` (phone/).
+  forms: ["desk", "phone"],
+  // His window is 1728 by 934 (the owner's brief, 2026-12-22): every page fills it.
+  fillsWindow: true,
+  // The shared look at the draw pile (the shell's ui/Sort.tsx) reads the pack's observation, which this game's wraps.
+  sort: { observation: (o) => o.inner },
+  runSaid,
+  // The title's own poster on a phone held upright: the engine on the line at dusk.
+  cover: { ground: TITLE_PLACE, figure: TITLE_ENGINE, stands: PLACE_PX.rail },
 };
 
 export default defineGame<Shape>(client);

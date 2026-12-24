@@ -11,6 +11,8 @@ export interface Card {
   kind: Kind | 'back';
   sub: string;
   text: string;
+  /** What it says instead of its printed words, on the field and with a monster that hangs on it. */
+  says?: string;
   art: string;
   /** The moments it answers. */
   answers: string[];
@@ -30,13 +32,19 @@ export interface Card {
   since?: number;
   down?: boolean;
   printed?: [number, number];
+  /** Yours, face-down: the attack it has once it is turned up. */
+  turned_up?: number;
   held_by?: string[];
+  /** The cards on the field that change its attack for as long as they lie there. */
+  raised_by?: string[];
   frozen?: boolean;
   charge?: number;
   used?: boolean;
   home?: Side | null;
   ready?: boolean;
   why_not?: string | null;
+  /** Yours, and it can do nothing now: its refused move says why, and the frame tells that. */
+  idle?: boolean;
 
   /** A spell or trap on the field. */
   up?: boolean;
@@ -113,6 +121,10 @@ export interface DuelBoard extends Board {
   guess: { at: string[]; cost: number; done: boolean };
   asks: { asked: Side; card: string | null; what: string; may?: boolean } | null;
   clashes: Record<string, Record<string, Clash>>;
+  /** The moves, by id, that close the battle while another monster could still attack. */
+  ends_battle?: string[];
+  /** The monsters of your hand that would not attack this turn, came they now. */
+  no_attack?: string[];
   unseen: Unseen[];
   cards: Record<string, Card & Record<string, unknown>>;
 }

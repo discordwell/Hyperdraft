@@ -2,13 +2,13 @@
 // filter a browser writes, two takes of the same pictures are clean, and a planted shift of two pixels is flagged with
 // its box and named as a shift. On real builds: loops/README.md, and notes/harness-X2.md for the check as run.
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { deflateSync, crc32 } from "node:zlib";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Picture } from "./picture-diff.ts";
 import { clean, decodePng, diffLine, diffPictures, diffTakes, encodePng, playOfId } from "./picture-diff.ts";
+import { testDir } from "../packages/tmp/src/test.ts";
 
 /** A dark field with a lit card at (x, y) and some texture, so a shift has something to find. */
 function scene(width: number, height: number, cardX: number, cardY: number): Picture {
@@ -99,7 +99,7 @@ describe("comparing two takes", () => {
   const dirs: string[] = [];
   /** A take's folder; `filter` writes each picture as an RGB PNG under that row filter, else as an RGBA one. */
   const takeOf = (pictures: Record<string, Picture>, filter?: number): string => {
-    const d = mkdtempSync(join(tmpdir(), "x2-take-"));
+    const d = testDir("x2-take-");
     dirs.push(d);
     for (const [name, p] of Object.entries(pictures)) writeFileSync(join(d, name), filter === undefined ? encodePng(p) : rgbPng(p, () => filter));
     return d;

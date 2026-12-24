@@ -70,8 +70,8 @@ describe("T5 r5 triage: the cage pack's defects the players found", () => {
   // bars and Loud were free.
   it("F2: a dare lost as the run's last fight clears costs its forfeit", () => {
     const start = D.edit(D.fight("last"), (es) => void es.enc.enemies.splice(1));
-    const dared = D.turn(D.herd(D.withHand(start, [D.LAST_TO_LEAVE, D.STEEL]), 1), [D.LAST_TO_LEAVE], "press");
-    const plain = D.turn(D.herd(D.withHand(start, [D.STEEL, D.DUCK]), 1), [D.STEEL], "press");
+    const dared = D.turn(D.herd(D.withHand(start, [D.LAST_TO_LEAVE, D.BIG_BARS]), 1), [D.LAST_TO_LEAVE], "press");
+    const plain = D.turn(D.herd(D.withHand(start, [D.BIG_BARS, D.DUCK]), 1), [D.BIG_BARS], "press");
     expect(dared.state.screen.screen, "the scaffold's boss is the run's last fight").toBe("over");
     expect(plain.state.screen.screen).toBe("over");
     expect(D.owedIn(dared.state).owed, "nothing is left owed when no fight follows").toEqual([]);
@@ -199,7 +199,8 @@ describe("T5 r5 triage: the cage pack's defects the players found", () => {
 
   // F11 (LN255, the triage's pick; models a and d, first-timer-a and -b): Put Up Bars, Duck and Hello, Everybody! are
   // kept by kind, so the remover thins only the four Surprise!, the starter's one aimed scare. One copy of each kept kind
-  // stays kept, so Duck's calm is in every deck (LN153) and the rest can go. The fixer's reading (T5 r5 p1): the shop
+  // stays kept, so a calm is in every deck (LN153), Duck's halfway one since
+  // 2026-12-21 (LN743), and the rest can go. The fixer's reading (T5 r5 p1): the shop
   // removes one card a visit, so every copy is offered while another of it stays, as each Surprise! is, and the last
   // copy never is.
   it("F11: the remover may take any copy of a kept kind but its last", () => {

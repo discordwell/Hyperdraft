@@ -5,20 +5,28 @@ may write its own ``TableGame.tell``; ``position`` here is what it gets without 
 """
 from __future__ import annotations
 
+import json
 import re
 from typing import Any, Iterable, Optional
 
 _COUNTED = re.compile(r"\bc0+([0-9a-f]+)\b")
-_ONE_WORD = re.compile(r'\["(\w+)"\]')
 ENDS = {"end", "end_turn"}  # the kinds of move that end a turn
-NOT_FACTS = {"name", "text", "art", "id", "face", "picture", "rules"}  # of a card: said elsewhere, or for the eye
+NOT_FACTS = {"name", "text", "across", "ember_across", "art", "id", "face", "picture", "rules"}  # of a card: said elsewhere, or for the eye
 
 
 def short(id_: str) -> str:
-    """A move or card id as it is told: the counted ids without their zeros, a list of one word as the word, everything else as
-    it is."""
-    word = _ONE_WORD.fullmatch(id_)
-    return word[1] if word else _COUNTED.sub(r"\1", id_)
+    """A move or card id as it is told: the counted ids without their zeros, and a list as its words with colons between them,
+    since a small model puts the brackets and quotes of ["play","c3",[]] wrong one time in five."""
+    if id_.startswith("["):
+        parts = json.loads(id_)
+        while parts and not parts[-1]:  # nothing, none and not
+            parts.pop()
+        id_ = ":".join(_word(p) for p in parts)
+    return _COUNTED.sub(r"\1", id_)
+
+
+def _word(part: Any) -> str:
+    return ",".join(map(_word, part)) or "-" if isinstance(part, list) else part if isinstance(part, str) else json.dumps(part)
 
 
 def slug(name: str) -> str:
@@ -94,14 +102,17 @@ def position(board: dict[str, Any]) -> str:
     return "\n".join(_part("Table", rest, cards) + _part("You", board["you"], cards) + _part("They", board["foe"], cards))
 
 
-def _places(board: dict[str, Any]) -> dict[str, str]:
-    """Where each card lies: card id -> "your hand", "their minions"."""
-    cards, where = board.get("cards", {}), {}
+def _places(board: dict[str, Any]) -> tuple[dict[str, str], set[str]]:
+    """Where each card lies: card id -> "your hand", "their minions", or what it is on; and the places where it is not sure what
+    lies there."""
+    cards, where, loose = board.get("cards", {}), {}, set()
 
     def walk(part: Any, path: str) -> None:
         if isinstance(part, str):
             if part in cards:
                 where.setdefault(part, path)
+        elif _is_unsure(part):
+            loose.add(path)
         elif isinstance(part, dict):
             for key, v in part.items():
                 if key not in ("cards", "id"):
@@ -113,39 +124,47 @@ def _places(board: dict[str, Any]) -> dict[str, str]:
     for side, word in (("you", "your"), ("foe", "their")):
         walk(board.get(side), word)
     walk({k: v for k, v in board.items() if k not in ("you", "foe", "cards")}, "")
-    return where
+    for id_, known in cards.items():
+        under = known.get("on") if isinstance(known, dict) else None
+        if id_ not in where and isinstance(under, str) and under in cards:
+            where[id_] = f"on [{short(under)}]"
+    return where, loose
 
 
-def _numbers(part: Any, cards: dict[str, Any], path: str = "") -> dict[str, Any]:
+def _numbers(part: Any, cards: dict[str, Any], unsaid: frozenset[str], path: str = "") -> dict[str, Any]:
     """The plain values of a side by their path."""
     if isinstance(part, dict) and not _is_unsure(part):
         found: dict[str, Any] = {}
         for key, v in part.items():
-            if key not in ("id", "art"):
-                found.update(_numbers(v, cards, f"{path} {key}".replace("_", " ").strip()))
+            if key not in ("id", "art") and key not in unsaid:
+                found.update(_numbers(v, cards, unsaid, f"{path} {key}".replace("_", " ").strip()))
         return found
     if isinstance(part, list) or (isinstance(part, str) and part in cards):
         return {}
     return {path: part}
 
 
-def changes(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
-    """What is different between two boards of one side, in words: numbers, then cards that moved or changed."""
+def changes(before: dict[str, Any], after: dict[str, Any], unsaid: frozenset[str] = frozenset()) -> list[str]:
+    """What is different between two boards of one side, in words: numbers, then cards that moved or changed. Nothing of the
+    keys in ``unsaid``."""
     said: list[str] = []
     for side, word in (("you", "you"), ("foe", "they")):
-        was, now = _numbers(before.get(side), before["cards"]), _numbers(after.get(side), after["cards"])
-        diffs = [f"{k} {value(was.get(k))} -> {value(v)}" for k, v in now.items() if was.get(k) != v]
+        was, now = _numbers(before.get(side), before["cards"], unsaid), _numbers(after.get(side), after["cards"], unsaid)
+        diffs = [f"{k} {value(was.get(k))} -> {value(v)}" for k, v in now.items()
+                 if was.get(k) != v and (k in was or not _is_unsure(v))]  # a row nobody is sure of was no number before: its cards are told below
         if diffs:
             said.append(f"{word}: " + ", ".join(diffs))
-    old, new = _places(before), _places(after)
+    (old, _), (new, loose) = _places(before), _places(after)
     for id_ in {**old, **new}:
         a, b = before["cards"].get(id_), after["cards"].get(id_)
         name = value((b or a or {}).get("name", "?")) if not _is_unsure(b) else value((a or {}).get("name", "?"))
-        if old.get(id_) != new.get(id_):
+        if id_ not in new and old[id_] in loose:
+            said.append(f"[{short(id_)}] {name}: may leave {old[id_]}")
+        elif old.get(id_) != new.get(id_):
             said.append(f"[{short(id_)}] {name}: {old.get(id_, 'new')} -> {new.get(id_, 'out of sight')}")
         elif isinstance(a, dict) and isinstance(b, dict) and not _is_unsure(b) and a != b:
             diffs = [f"{k.replace('_', ' ')} {value(a.get(k))} -> {value(v)}" for k, v in b.items()
-                     if k not in NOT_FACTS and a.get(k) != v]
+                     if k not in NOT_FACTS and k not in unsaid and a.get(k) != v]
             if diffs:
                 said.append(f"[{short(id_)}] {name}: " + ", ".join(diffs))
     return said
@@ -173,17 +192,46 @@ def listed(moves: Iterable[Any], limit: int = 80) -> str:
     return "\n".join(lines)
 
 
-_SIGNS = str.maketrans("", "", "[]\"'` ")
+def _words(id_: str) -> list[str]:
+    """The words of a handle, whatever stands between them; what says "none" at its end is left out."""
+    words = re.findall(r"\w+", id_.lower())
+    while len(words) > 1 and words[-1] in ("0", "false", "null"):
+        words.pop()
+    return words
 
 
 def find(moves: Iterable[Any], said: str) -> Optional[Any]:
-    """The move a reader means by a handle, a full id or its exact words. The brackets and quotes of a handle may be left out."""
+    """The move a reader means by a handle, a full id or its exact words; or, where only one move can be meant, by a handle with
+    other signs in it or without its end, or by some of the words."""
     said = said.strip().strip("`")
     able = list(moves)
     for match in (lambda m: said in (m.id, short(m.id)), lambda m: m.label.lower() == said.lower()):
         hits = [m for m in able if match(m)]
         if hits:
             return next((m for m in hits if not m.disabled_reason), hits[0])
-    bare = said.translate(_SIGNS).lower()
-    hits = [m for m in able if bare and bare in (m.id.translate(_SIGNS).lower(), short(m.id).translate(_SIGNS).lower())]
+    hits = _near([m for m in able if not m.disabled_reason], said)
     return hits[0] if len(hits) == 1 else None
+
+
+def _near(moves: list[Any], said: str) -> list[Any]:
+    """Which of the ``moves`` ``said`` may mean though it names none."""
+    words = _words(said)
+    if not words:
+        return []
+    for match in (lambda m: words in (_words(m.id), _words(short(m.id))),
+                  lambda m: len(words) > 1 and words in (_words(m.id)[:len(words)], _words(short(m.id))[:len(words)]),
+                  lambda m: len(said) > 3 and f" {' '.join(words)} " in f" {' '.join(_words(m.label))} "):
+        if hits := [m for m in moves if match(m)]:
+            return hits
+    return []
+
+
+def no_move(moves: Iterable[Any], said: str) -> str:
+    """What to tell a reader whose ``said`` is no move: which ones it may have meant, or why that one cannot be made."""
+    said, moves = said.strip().strip("`"), list(moves)
+    if near := _near([m for m in moves if not m.disabled_reason], said):
+        return "is not a move now: it could be " + "; ".join(f"{short(m.id)} ({m.label})" for m in near[:6])
+    words = _words(said)
+    refused = {m.disabled_reason: m for m in _near(moves, said) or [
+        m for m in moves if m.disabled_reason and words[:len(_words(m.id))] == _words(m.id)]}  # refused before it says where
+    return "is not a move now" + "".join(f"; {m.label}: {why}" for why, m in list(refused.items())[:3])

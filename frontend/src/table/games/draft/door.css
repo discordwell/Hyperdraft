@@ -5,17 +5,16 @@
 .dr-door h2 { margin: 0; font: 700 52px/1.05 var(--t-display); } .dr-door p { margin: 16px 0 26px; max-width: 34ch; font-size: 23px; line-height: 1.35; }
 .t-table[data-game=draft] .t-door-ready { display: flex; flex-wrap: wrap; gap: 12px; } .t-table[data-game=draft] .t-door-ready .t-button { margin: 0; min-height: 48px; font-size: 17px; }
 .dr-door-ways { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.t-button.dr-door-go { min-height: 60px; padding: 0 30px; font-size: 23px; font-weight: 800; }
 .dr-door-ways .t-continue { min-height: 60px; margin: 0; font-size: 18px; }
 .t-table[data-game=draft] .t-door { padding-top: 196px; gap: 16px; }
 .t-table[data-game=draft] .t-door-picture { position: absolute; inset: 0 auto 0 calc(50% - 50vw); width: 100vw; background: none; } .t-door-picture .dr-window { height: 178px; padding-top: 46px; padding-inline: 34px; } .t-door-picture .dr-bust { width: 96px; }
-.t-table[data-game=draft] .t-door-nav { position: absolute; left: 48px; top: 12px; margin-left: 116px; color: #fff5dc; font-size: 15px; } .t-table[data-game=draft] .t-door-nav a { color: inherit; opacity: .85; }
+.t-table[data-game=draft] .t-door-nav { position: absolute; left: 48px; top: 12px; margin-left: 116px; color: #fff5dc; font-size: 15px; } .t-table[data-game=draft] .t-door-nav a:not(.t-button) { color: inherit; opacity: .85; }
 /* its record stands by the button it is about; what is left in the head is how you stand with your own AI, under the ready decks */
 .t-table[data-game=draft] .t-door-head { display: contents; } .t-table[data-game=draft] .t-door-head h1 { position: absolute; grid-area: auto; left: 48px; top: 7px; color: #fff5dc; font: 700 27px/1.1 var(--t-font); } .t-table[data-game=draft] .t-door-head p, .t-table[data-game=draft] .t-door-record .t-record { display: none; } .t-table[data-game=draft] .t-door-record { order: 1; justify-items: start; }
 .dr-door-words .t-record { margin-top: 24px; font-size: 20px; } .dr-door-words .t-record i { width: 24px; height: 24px; } .dr-door-words .t-record i[data-level=regular] { width: 17px; height: 17px; }
-.t-table[data-game=draft] .t-door .t-button:not(.t-main) { box-shadow: 0 0 0 1px rgb(20 36 60 / .16), 0 3px 6px rgb(40 30 80 / .28); } .t-table[data-game=draft] .t-door .t-button[aria-checked=true] { color: #fffaf0; }
+.t-table[data-game=draft] .t-door .t-button:not(.t-main, [data-new]) { box-shadow: 0 0 0 1px rgb(20 36 60 / .16), 0 3px 6px rgb(40 30 80 / .28); }
 @media (max-width: 700px) {
-  .t-table[data-game=draft] .t-door-foot { background: #f6ecdc; box-shadow: 0 -4px 14px rgb(40 30 80 / .3); } .t-button.dr-door-go { padding: 0 14px; font-size: 20px; white-space: nowrap; }
+  .t-table[data-game=draft] .t-door-foot { background: #f6ecdc; box-shadow: 0 -4px 14px rgb(40 30 80 / .3); }
   .t-door-picture .dr-window { padding-inline: 8px; } .t-door-picture .dr-bust { position: absolute; z-index: 1; bottom: var(--sill); width: 68px; height: 100px; } .t-door-picture .dr-bust:first-child { left: 4px; } .t-door-picture .dr-bust:last-child { right: 2px; } .t-door-picture .dr-bust:nth-last-child(2) { right: 62px; }
   .dr-door-words .t-record { margin-top: 14px; font-size: 17px; }
   .dr-door { grid-template-columns: 1fr; justify-items: center; gap: 12px; padding: 14px 0 8px; } .dr-door-packs .dr-wrap { width: 128px; margin-right: -26px; } .dr-door h2 { font-size: 28px; } .dr-door p { margin: 6px 0 14px; font-size: 17px; }

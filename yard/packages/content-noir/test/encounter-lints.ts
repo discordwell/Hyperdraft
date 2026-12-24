@@ -85,11 +85,14 @@ const harmless = (a: ActionDef): boolean => {
   return !d.hits && !d.calls && !d.fills;
 };
 
+/** His pattern without the moves a step puts a stop to: that he does less once it fills is what the step is for. */
+const unstopped = (p: PatternDef): PatternDef => ({ ...p, swaps: p.swaps.filter((s) => !(s.when.swap === "stepFilled" && s.to === "hesitate")) });
+
 /** Lint 16: an enemy that can show two harmless actions in a row (one that leaves by its fourth action is let off). */
 export function harmlessEnemies(content: Content): string[] {
   const out: string[] = [];
   for (const e of Object.values(content.enemies)) {
-    if (!badRun(e.pattern, 2, harmless)) continue;
+    if (!badRun(unstopped(e.pattern), 2, harmless)) continue;
     // "Or leaves by its fourth": every run of four actions holds a flee.
     if (!badRun(e.pattern, 4, (a) => !does(a.effect).leaves, true)) continue;
     out.push(`${e.id}: can show two harmless actions in a row`);
@@ -115,7 +118,7 @@ export function quietFirstTurns(content: Content): string[] {
 export function eliteNotGrowing(content: Content): string[] {
   return Object.values(content.enemies)
     .filter((e) => e.role === "elite" || e.role === "boss")
-    .filter((e) => badRun(e.pattern, 4, (a) => !does(a.effect).grows))
+    .filter((e) => badRun(unstopped(e.pattern), 4, (a) => !does(a.effect).grows))
     .map((e) => `${e.id}: can show four actions in a row without gaining Grit`);
 }
 
@@ -222,11 +225,14 @@ function drawablePeople(content: Content, c: CaseDef) {
 /**
  * Whether a step names this person as the enemy it defeats: one man is one name (VOICE rule 5), so Benny Lusk the
  * person in Act 2's pictures and Benny Lusk on the plate his Envelope fights are the same words, and "Defeat Benny
- * Lusk" is worked on the plate (the words table, 2026-12-09).
+ * Lusk" is worked on the plate (the words table, 2026-12-09). Alderman Ashworth is Corwin Ashworth once he fights.
  */
 function defeatsByName(content: Content, s: CaseDef["beats"][number]["steps"][number], name: string): boolean {
-  return s.goals.some((g) => g.goal === "defeat" && (typeof g.enemy === "object" ? g.enemy.cast === name : content.enemies[g.enemy]?.name === name));
+  return s.goals.some((g) => g.goal === "defeat" && (typeof g.enemy === "object" ? g.enemy.cast === name : namesOf(name).test(content.enemies[g.enemy]?.name ?? "")));
 }
+
+/** Whether a step says what thing it is worked on: "Swear Nell Pacek" is worked on the witness stand, and she need not be in the picture. */
+const worksAThing = (s: CaseDef["beats"][number]["steps"][number]): boolean => s.subject !== undefined && "thing" in s.subject;
 
 /**
  * Whether the words a step names `name` by also name its subject, a person in the picture: "Haul the driver out" names
@@ -239,13 +245,18 @@ function namesItsSubject(content: Content, s: CaseDef["beats"][number]["steps"][
   return who !== undefined && who !== name && namesOf(name).test(who);
 }
 
+/** The cases whose steps are calls: whoever a step names is on the telephone, and nobody stands in the picture. */
+const ON_THE_TELEPHONE: ReadonlySet<string> = new Set(["the_night_exchange"]);
+
 /** Lint 20's first clause: a step that names a person who is not in the picture while its beat is open. */
 export function namedButNotDrawn(content: Content, c: CaseDef): string[] {
+  if (ON_THE_TELEPHONE.has(c.id)) return [];
   const out: string[] = [];
   const people = drawablePeople(content, c);
   c.beats.forEach((b, i) => {
     const drawn = new Set<string>(peopleAt(c, i).map((p) => p.who));
     for (const s of b.steps) {
+      if (worksAThing(s)) continue;
       for (const p of people) if (namesOf(p.name).test(s.name) && !drawn.has(p.id) && !defeatsByName(content, s, p.name) && !namesItsSubject(content, s, p.name, drawn)) out.push(`${c.id} ${s.key}: names ${p.name}, who is not in the picture`);
     }
   });
@@ -265,6 +276,7 @@ const markX = (m: Mark): number => (typeof m === "number" ? m : m.x);
  * step worked with an enemy (`names`, or a Defeat way) faces right, where every enemy stands (lint 20's spots).
  */
 export function facingFaults(content: Content, c: CaseDef): string[] {
+  if (ON_THE_TELEPHONE.has(c.id)) return [];
   const out: string[] = [];
   const people = drawablePeople(content, c);
   c.beats.forEach((b, i) => {
@@ -273,7 +285,7 @@ export function facingFaults(content: Content, c: CaseDef): string[] {
     for (const s of b.steps) {
       const at = `${c.id} ${s.key}`;
       const faces = s.faces ?? "right";
-      const named = people.find((p) => namesOf(p.name).test(s.name) && !defeatsByName(content, s, p.name) && !namesItsSubject(content, s, p.name, drawnIds));
+      const named = worksAThing(s) ? undefined : people.find((p) => namesOf(p.name).test(s.name) && !defeatsByName(content, s, p.name) && !namesItsSubject(content, s, p.name, drawnIds));
       const subject = s.subject;
       if (named !== undefined && (subject === undefined || !("person" in subject) || subject.person !== named.id)) out.push(`${at}: names ${named.name}, who is not its subject`);
       if (s.pose === "force" && (subject === undefined || !("thing" in subject))) out.push(`${at}: a force step names no thing it pushes`);

@@ -129,7 +129,7 @@ test("by keys: a number picks a card, Left and Right move it, Backspace discards
   expect(errors).toEqual([]);
 });
 
-test("by touch: tap a card then where it goes, tap the tray to discard; a long-press peeks and picks nothing", async ({ browser }) => {
+test("by touch: tap a card then where it goes, tap the tray to discard; a long-press reads the card and picks nothing", async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true });
   const page = await ctx.newPage();
   const errors = await open(page, { example: "scry-stacks", at: 3 });
@@ -141,7 +141,7 @@ test("by touch: tap a card then where it goes, tap the tray to discard; a long-p
   await tap(await centre(card(page, "Snoop")));
   await tap(await centre(page.locator("[data-scry-tray]")));
   expect(await row(page)).toEqual(["Case File", "Sweet Talk", "Gumshoe"]);
-  // A long-press on a card opens its upgrade's peek and picks nothing.
+  // A long-press on a card holds its words and its upgrade, and picks nothing.
   const el = card(page, "Gumshoe");
   const c = await centre(el);
   const ev = { pointerType: "touch", isPrimary: true, clientX: c.x, clientY: c.y, button: 0 };
@@ -149,7 +149,7 @@ test("by touch: tap a card then where it goes, tap the tray to discard; a long-p
   await page.waitForTimeout(600);
   await el.dispatchEvent("pointerup", ev);
   await el.dispatchEvent("click", { clientX: c.x, clientY: c.y });
-  await expect(page.locator("[data-region=peek]")).toHaveAttribute("data-peek-card", "gumshoe");
+  await expect(page.locator('[data-explain="1"][data-pinned] [data-explain-card="gumshoe"]')).toBeVisible();
   await expect(page.locator("[data-scry-card][data-picked=true]")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.locator("[data-region=scry-panel] button", { hasText: "DONE" }).tap();

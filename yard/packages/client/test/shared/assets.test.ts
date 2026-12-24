@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { noir } from "@yard/content-noir";
 import { buildCatalog, catalogSource } from "../../src/shared/assets/catalog.ts";
 import { emblemObject, frameOf } from "../../src/shared/assets/draw/emblem.ts";
+import { objectOf } from "../../src/shared/assets/draw/objects.ts";
 import { motifPath, motifSvg } from "../../src/shared/assets/draw/motif.ts";
 import { hashId } from "../../src/shared/assets/draw/seed.ts";
 
@@ -46,6 +47,16 @@ describe("the asset catalog", () => {
       expect(byLook.get(look), `${def.id} looks like ${byLook.get(look)}`).toBeUndefined();
       byLook.set(look, def.id);
     }
+  });
+
+  // The doubled pool (2026-12-20) has no pictures yet, so each of its cards and relics is drawn in code. Twenty attacks
+  // fell to the one fist and nine relics to another's object, four of them by a word inside the name.
+  it("draws the doubled pool's names as what they are: a booth for Corner Booth, not the boot its letters hold", () => {
+    const drawn = (names: string[]) => names.map(objectOf);
+    expect(drawn(["Corner Booth", "Fight Card", "Shot Glass", "Bar Napkin", "Roll of Nickels"])).toEqual(["booth", "bell", "shotglass", "napkin", "roll"]);
+    expect(drawn(["Calling Card", "Bar Tab", "Two-Headed Coin", "Shoe Leather"])).toEqual(["card", "tumbler", "coin", "shoe"]);
+    // Every relic is drawn as the thing it is named for, none by its first trigger's mark alone.
+    for (const def of Object.values(noir.content.relics)) expect(objectOf(def.name), def.name).not.toBeNull();
   });
 
   it("draws attacks as many different things, not one fist", () => {

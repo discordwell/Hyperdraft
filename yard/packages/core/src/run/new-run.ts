@@ -3,7 +3,7 @@
 import type { CardId, CaseId, FlagId, RelicId, Seed } from "../ids.ts";
 import type { CardDef, Difficulty } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
-import type { CardLifetime, ForcedRoll, GameState, RunState } from "../state.ts";
+import type { CardLifetime, Deal, ForcedRoll, GameState, RunState } from "../state.ts";
 import { SCHEMA } from "../state.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
@@ -12,7 +12,13 @@ import { cardDef, createCard } from "../engine/lookup.ts";
 import { createLog } from "../engine/log.ts";
 import { initRunMech } from "../mechanic.ts";
 import { startDay } from "./days.ts";
-import { foundTier, openFirstChoice } from "./rewards.ts";
+import type { MetCases } from "./deal.ts";
+import { dealFor, metIn } from "./deal.ts";
+import { cardsToCarve, drawStartRelics, foundTier, openDraft, openFirstChoice } from "./rewards.ts";
+import { economyFaults } from "./economy.ts";
+import type { DealBook } from "../deals.ts";
+import { NO_DEALS, bookAfterRun, dealsOf } from "../deals.ts";
+import { dealRule } from "../content.ts";
 import type { TuningName } from "../tunings.ts";
 import { runTuning, withNamedTuning } from "../tunings.ts";
 
@@ -24,17 +30,36 @@ import { runTuning, withNamedTuning } from "../tunings.ts";
 export type Profile = {
   /** Runs finished, won or lost. */
   readonly runsPlayed: number;
-  /** Act 1's cold-open variants this player has started. */
+  /** Act 1's cold-open variants this player has started, the one started last at the end. */
   readonly coldOpensSeen: readonly CaseId[];
+  /** What the player has done with the game's deals (deals.ts). Absent for one who has none to their name, and in a profile from before deals. */
+  readonly deals?: DealBook;
+  /** The run each case was last met in, by its number (deal.ts): what was met goes to the bottom of its pile. Absent before there was a deal. */
+  readonly met?: MetCases;
 };
 
 /** A player who has never played. */
 export const NEW_PROFILE: Profile = { runsPlayed: 0, coldOpensSeen: [] };
 
-/** The profile once this run has ended (rule 150): one more run finished, and its cold open seen. */
-export function profileAfterRun(profile: Profile, state: GameState): Profile {
-  const seen = profile.coldOpensSeen.includes(state.run.coldOpen) ? profile.coldOpensSeen : [...profile.coldOpensSeen, state.run.coldOpen];
-  return { runsPlayed: profile.runsPlayed + 1, coldOpensSeen: seen };
+/** The profile once a run has started on this cold open, played to its end or not: it is the last of those seen. */
+export function withOpenStarted<P extends Profile>(profile: P, open: CaseId): P {
+  return profile.coldOpensSeen.at(-1) === open ? profile : { ...profile, coldOpensSeen: [...profile.coldOpensSeen.filter((c) => c !== open), open] };
+}
+
+/**
+ * The profile once this run has ended (rule 150): one more run finished, its cold open seen, and the cases it met; for a
+ * game with deals (`game` given), the player's book of them with this run in it.
+ */
+export function profileAfterRun(profile: Profile, state: GameState, game?: Game): Profile {
+  const runsPlayed = profile.runsPlayed + 1;
+  const next: Profile = { ...withOpenStarted(profile, state.run.coldOpen), runsPlayed, met: { ...profile.met, ...Object.fromEntries(metIn(state).map((c) => [c, runsPlayed])) } };
+  const deals = game === undefined ? [] : dealsOf(game);
+  if (deals.length === 0) return next;
+  const result = state.screen.screen === "over" ? state.screen.result : null;
+  const hard = state.run.difficulty === "hard";
+  const deal = deals.find((d) => d.tuning === state.run.tuning)?.id ?? null;
+  const far = result === "lost" && hard && state.run.act >= (game?.tunings?.asks?.lostIn ?? Infinity);
+  return { ...next, deals: bookAfterRun(deals, profile.deals ?? NO_DEALS, { deal, won: result === "won", hard, far }) };
 }
 
 export type RunSetup = {
@@ -49,6 +74,8 @@ export type RunSetup = {
   readonly coldOpen?: CaseId;
   /** Rule 150: the player's profile chooses the variant; without one, as in a simulation, a roll on the seed does (rule 161). */
   readonly profile?: Profile;
+  /** A seeded replay names what its run was dealt (deal.ts), over any profile; without either, the seed alone deals. */
+  readonly deal?: Deal;
   readonly forced?: Partial<Record<RngKey, ForcedRoll>>;
   // Overrides for examples and tests. Defaults: the content's starter deck (plus Hangover on Hard), max HP, start gold, nothing else.
   /** `tier` (X4b), where given, is the card's starting tier; with none, where a found card starts, a tier up if `upgraded`. */
@@ -61,22 +88,24 @@ export type RunSetup = {
 
 /** When a card leaves the deck on its own: Junk says so (rules 9, 145), every other card stays. */
 function lifetimeOf(def: CardDef): CardLifetime {
-  if (def.type !== "junk" || def.leaves === "never") return "run";
+  if (def.type !== "junk" || def.leaves === "never" || def.leaves === "shop") return "run";
   return def.leaves;
 }
 
 /**
  * Act 1's cold-open variant (rules 150, 161): the one a seeded replay names;
- * else, with a profile, the first listed that the player has not seen, and
- * once all are seen, the next in turn by runs played; else a roll on the
+ * else, for a player who has started no run, the act's `firstRun` where it has one; else, with a profile, the first listed that the player has not seen, and
+ * once all are seen, the one started longest ago, so none is played twice running, a run given up included; else a roll on the
  * seed, which a forced `index` can state. A single variant needs no roll.
  */
 export function coldOpenFor(game: Game, setup: Pick<RunSetup, "seed" | "coldOpen" | "profile" | "forced">): CaseId {
   const opens = game.content.acts[0].coldOpens;
   if (setup.coldOpen !== undefined) return setup.coldOpen;
-  if (opens.length === 1) return opens[0];
   const profile = setup.profile;
-  if (profile !== undefined) return opens.find((c) => !profile.coldOpensSeen.includes(c)) ?? opens[profile.runsPlayed % opens.length]!;
+  const first = game.content.acts[0].firstRun;
+  if (first !== undefined && profile !== undefined && profile.runsPlayed === 0 && profile.coldOpensSeen.length === 0) return first;
+  if (opens.length === 1) return opens[0];
+  if (profile !== undefined) return opens.find((c) => !profile.coldOpensSeen.includes(c)) ?? profile.coldOpensSeen.find((c) => opens.includes(c))!;
   const forced = setup.forced?.[rngKeys.coldOpen()];
   if (forced !== undefined && forced.forced !== "index") throw new Error(`forced roll ${rngKeys.coldOpen()} is a ${forced.forced}, not an index`);
   const at = forced?.forced === "index" ? forced.index : rollBelow(setup.seed, rngKeys.coldOpen(), 0, opens.length);
@@ -94,24 +123,30 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
   const content = game.content;
   const eco = content.economy;
   const act1 = content.acts[0];
+  const faults = economyFaults(content);
+  if (faults.length > 0) throw new Error(`the content's economy cannot run: ${faults.join("; ")}`);
   const coldOpen = coldOpenFor(game, setup);
-  if (!act1.coldOpens.includes(coldOpen)) throw new Error(`${coldOpen} is not one of act ${act1.act}'s cold opens`);
+  if (!act1.coldOpens.includes(coldOpen) && coldOpen !== act1.firstRun) throw new Error(`${coldOpen} is not one of act ${act1.act}'s cold opens`);
+  // A deal may start the run in a later act, with its own gold and the deck still to be drafted (content `DealRules` opens).
+  const opens = dealRule(game, "opens");
   const deck = setup.deck ?? [
-    ...content.starterDeck.map((card) => ({ card, upgraded: false, tier: content.tuning.starterTier ?? 0 })),
+    ...(opens !== undefined ? [] : content.carves === undefined ? content.starterDeck : cardsToCarve(game, setup.seed)).map((card) => ({ card, upgraded: false, tier: content.tuning.starterTier ?? 0 })),
     // Rule 135.
     ...(setup.difficulty === "hard" ? [{ card: content.hardJunk, upgraded: false }] : []),
   ];
+  const deal = setup.deal ?? dealFor(game, { seed: setup.seed, difficulty: setup.difficulty, ...(setup.profile === undefined ? {} : { runsPlayed: setup.profile.runsPlayed, ...(setup.profile.met === undefined ? {} : { met: setup.profile.met }) }) });
   const run: RunState = {
     seed: setup.seed,
     forced: { ...setup.forced },
     difficulty: setup.difficulty,
     ...runTuning(game),
     coldOpen,
-    act: act1.act,
+    ...(deal === undefined ? {} : { deal }),
+    act: opens?.act ?? act1.act,
     day: 1,
     hp: setup.hp ?? eco.maxHp,
     maxHp: eco.maxHp,
-    gold: setup.gold ?? eco.startGold,
+    gold: setup.gold ?? opens?.gold ?? eco.startGold,
     deck: {},
     nextCardUid: 1,
     relics: [...(setup.relics ?? [])],
@@ -150,8 +185,10 @@ export function newRun(base: Game, setup: RunSetup): GameState {
   const game = setup.tuning === undefined ? base : withNamedTuning(base, setup.tuning);
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run: initialRun(game, setup), screen: { screen: "board" } };
   const sim: Sim = { game, state, log: createLog(false) };
+  drawStartRelics(sim);
   // A game whose run opens on its own choice (content `FirstChoice` at "start") starts day 1 once it is made.
-  if (game.content.firstChoice?.at === "start") openFirstChoice(sim);
+  if (dealRule(game, "opens") !== undefined) openDraft(sim);
+  else if (game.content.firstChoice?.at === "start") openFirstChoice(sim);
   else startDay(sim);
   return state;
 }

@@ -4,9 +4,9 @@
 // and Under the Table took Exhaust.
 
 import { describe, expect, it } from "vitest";
-import { noir } from "@yard/content-noir";
-import { loopOf } from "@yard/core";
-import { LOOP_PLAYS, applyOverrides, longestTurn, loopKey, energyGained, minimize, parseEntry, probeDefaults } from "../src/index.ts";
+import { caseId, loopOf } from "@yard/core";
+import { LOOP_PLAYS, applyOverrides, longestTurn, loopKey, loops, energyGained, minimize, parseEntry, probeDefaults } from "../src/index.ts";
+import { noir } from "./fixtures/first-game.ts";
 
 const base = probeDefaults(noir);
 const deck = (...cards: string[]) => ({ cards: cards.map(parseEntry), relics: [] });
@@ -31,7 +31,11 @@ describe("the loop finder", () => {
   });
 
   it("shrinks a deck that loops to the cards that make the loop", () => {
-    const small = minimize(noir, deck("jab", "pick_the_lock", "duck", "night_owl", "haymaker"), base);
+    // In a case where all five loop too; the probe's own case, the one with the most health in it, moves with the content.
+    const there = { ...base, caseId: caseId("ninth_street_shakedown") };
+    const five = deck("jab", "pick_the_lock", "duck", "night_owl", "haymaker");
+    expect(loops(noir, five, there)).toBe(true);
+    const small = minimize(noir, five, there);
     expect(loopKey(small)).toBe("night_owl + pick_the_lock");
   });
 

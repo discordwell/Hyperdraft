@@ -1,5 +1,5 @@
 // The meadow's first minute (LN27 (1); T5 r2): the starter holds cards that read where they stand, the first foes ask
-// for an order, and fork fell-turn's two lines hold on the first fight the owner plays. The Work's rules on a fake
+// for an order, and fork fell-turn's two lines hold on a run's first fight. The Work's rules on a fake
 // fight, the real port on the pack's fight 1 (Drive Home's count, round 5, promise 25; the snap, promise 24), the
 // leaf's worth of a thing by where it stands, and the first fight's measure through the fork's own runner on dev seeds.
 // The whole population's lines are in first-minute.soak.test.ts. Drive Home's every case, and its breaks, are in
@@ -69,7 +69,7 @@ describe("Drive Home counts the Cairns standing on the course as it fires (2.4; 
     expect(drive([["cairn", 0], ["drive", 1], ["wall", 2]])).toEqual([M(BLUESILVER), M(BLUESILVER)]);
   });
 
-  it("the fake fight's starter tier is the pack's, so a worked edge in work.test is one the game calls worked", () => {
+  it("the fake fight's starter tier is the pack's, so an edge raised past it in work.test is one the game calls raised", () => {
     expect(game.content.tuning.starterTier).toBe(STARTER_TIER);
   });
 
@@ -148,7 +148,7 @@ describe("the leaf's worth of a thing that stands reads where it stands", () => 
   });
 });
 
-describe("the first fight the owner plays asks for an order (fork fell-turn's lines, LN20 (1), LN23 (1))", () => {
+describe("a run's first fight asks for an order (fork fell-turn's lines, LN20 (1), LN23 (1))", () => {
   // LN109 (2026-12-11, the maintainer): the starter is plain hits and guards. It still holds a card that changes the card
   // to its right (the Chisel) and two things that stand (LN20 (1)), and no road's scaler or a card a scaler counts, so no
   // card of it carries a deck (bold.far-stronger: Drive Home took 55% of the starter's damage for 30% of the effort while
@@ -178,8 +178,8 @@ describe("the first fight the owner plays asks for an order (fork fell-turn's li
     expect(m.budgetTurn).toBeLessThan(FIRST_MINUTE.budget);
   }, 60_000);
 
-  // T5 r3 looker-rules R3: the owner plays the meadow on Hard first, and the lines were read on Regular alone.
-  it.fails("on Hard, as the owner plays it first, the first fight with the second fight's decks and Hard's Rubble holds the same two lines", async () => {
+  // T5 r3 looker-rules R3: the lines were read on Regular alone, and they must hold on Hard too.
+  it.fails("on Hard, the first fight with the second fight's decks and Hard's Rubble holds the same two lines", async () => {
     const m = await firstMinute({ fights: [fightId(1)], decks: SECOND_FIGHT_DECKS, seeds: 20, difficulty: "hard" });
     expect(m.fights).toBe(60);
     expect(m.orderBeatsRandom).toBeGreaterThanOrEqual(FIRST_MINUTE.order);

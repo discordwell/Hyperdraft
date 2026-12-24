@@ -25,5 +25,5 @@ describe("the answer probe on a boss's board ended by a Study", () => {
     expect(held?.case).toBe(b!.caseId);
     expect(held!.hand.length).toBeGreaterThan(0);
     expect(held!.hand.every((c) => c.card === one.card && c.tier === 0)).toBe(true);
-  }, 120_000);
+  });
 });

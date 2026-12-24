@@ -1,8 +1,8 @@
 ## The plan
 
-Burn more cards than anyone. Pay in blood, win in fire.
+Burn several cards in one turn. Many of your cards hurt you too, so you must win early.
 
-You are the fastest: nine in ten of your matches are over within seven turns each, one way or the other.
+You are the fastest: more than eight in ten of your matches are over within seven turns each, and most of the others you lose.
 
 Early, burn and burn: every stone is mana now. Your largest minions get cheap there, or wait for Lord Under the Fire.
 
@@ -12,7 +12,7 @@ Late, Lord Under the Fire calls up to three minions out of your hearth at once: 
 
 ## What to keep
 
-Feed the Fire and Pyre Tender (7 more matches won in 100 each).
+Feed the Fire (14 more matches won in 100) and Pyre Tender (8 more).
 
 Pit Lord is better burned first than played on turn three, when his 4 life are too dear.
 
@@ -23,10 +23,10 @@ Pit Lord is better burned first than played on turn three, when his 4 life are t
 - With 16 life left on the other side, eight stones and 8 mana, The Last Fire ends the match.
 - Midnight Rite: burn the cheaper of the two cards you draw, for its printed cost is what it hurts.
 - Dark Bargain with 2 mana over, as long as your life is above 12 or so.
-- Everything Burns also hits both heroes: it can be the last 3.
+- Everything Burns also hits both heroes: it can be the last 3. It melts every stone that lies face down over there: against traps, play it before you attack.
 
 ## Traps
 
-- Your own life: Pit Lord, two goblins and three Bargains are 14 damage you did to yourself. Drink the Heart gives 3 back, once.
+- Your own life: Pit Lord, two goblins and three Bargains are 14 damage you did to yourself. Drink the Heart gives 3 back, and you have two.
 - In a full hearth a burned card only does its Ember and is gone. Take something back first.
 - Minions called out of the hearth do not do what they do when played.

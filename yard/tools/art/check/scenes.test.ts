@@ -2,28 +2,22 @@
 // whole, as a composed screen is, and held to a scene's own lines: at least the hues of the least of the picked style's
 // own kept scenes, its figure band at most the busiest scene the owner accepted at its width. A `scenes` folder beside a
 // `screens` folder is read with it, so a scene moved out of the screens is never left unread; a scene under references
-// with no reading for scenes fails. The rules on made-up readings, the batch and the checks on scenes this test paints,
-// and the first game's accepted scenes as recorded. No test reads a game the harness is carrying.
+// with no reading for scenes fails. The rules on made-up readings, the batch on scenes this test paints, and the first
+// game's accepted scenes as recorded.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Ctx } from "../../../harness/checks/types.ts";
-import type { ArtCtx } from "../../../harness/checks/art/run.ts";
-import busyScene from "../../../harness/plants/art/busy-scene.plant.ts";
-import sceneNoLine from "../../../harness/plants/art/scene-no-line.plant.ts";
-import screensCheck from "../../../harness/checks/art/screens.check.ts";
 import { readBatch } from "./batch.ts";
 import { artCheck, defaultParts, referencesFor } from "./check.ts";
 import { firstGameScenes, recordScreens, recordStyleScenes, withAccepted, withStyleScenes } from "./record.ts";
 import { ReferencesError, parseReferences, referencesText } from "./references.ts";
 import type { References, ScreenAnchors, StyleScenes } from "./rules.ts";
 import { NO_SCENE_LINE, scenes } from "./rules.ts";
+import { testDir } from "../../../packages/tmp/src/test.ts";
 
 const FIRST = referencesFor("four-dollars")!;
-const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
 
 /** References with no reading for scenes. */
 function withoutScenes(r: References): References {
@@ -82,11 +76,9 @@ describe("the scenes rule", () => {
 // one of fine stripes, as the third game's drafts laid out their Act 1 close.
 describe("the batch and the checks on painted scenes", () => {
   let dir = "";
-  let refsAt = { file: "", shown: "", from: "game" as const };
-  const ctx = (art: ArtCtx["art"]): ArtCtx => ({ gameId: "toy", plan: { source: "a test", counts: {} }, root: dir, stamp: STAMP, workers: 1, plant: null, refs: refsAt, ...(art === undefined ? {} : { art }) });
 
   beforeAll(() => {
-    dir = mkdtempSync(join(tmpdir(), "yard-art-scenes-"));
+    dir = testDir("yard-art-scenes-");
     const py = `
 import sys
 from pathlib import Path
@@ -106,9 +98,6 @@ im.save(d / "style/scenes/close.1440x900.png")
 `;
     const r = spawnSync(process.env["YARD_PYTHON"] ?? "python3", ["-I", "-c", py, dir], { encoding: "utf8" });
     if (r.status !== 0) throw new Error(r.stderr);
-    const file = join(dir, "references.json");
-    writeFileSync(file, referencesText(FIRST));
-    refsAt = { file, shown: "test/references.json", from: "game" };
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -132,29 +121,6 @@ im.save(d / "style/scenes/close.1440x900.png")
     expect([calm.parts.scenes!.state, calm.verdict]).toEqual(["pass", "pass"]);
     const unread = artCheck({ batch: readBatch(join(dir, "calm/scenes")), refs: withoutScenes(FIRST), margin: 0.03, wanted: null, workers: 1 });
     expect([unread.parts.scenes!.state, unread.verdict]).toEqual(["fail", "fail"]);
-  });
-
-  it("art.screens reads the scenes beside the screens, and a folder with none on the screens alone", async () => {
-    const v = await screensCheck.run({} as never, ctx({ what: "the painted style", dir: join(dir, "style/screens"), screens: true }) as Ctx);
-    expect(v.state).toBe("fail");
-    expect((v.faults ?? []).filter((f) => f.code === "art.scenes").map((f) => f.path)).toEqual(["scenes/close.1440x900.png"]);
-    expect(v.evidence).toMatch(/scenes: 2 scenes, hues at least 1\.76/);
-    const alone = await screensCheck.run({} as never, ctx({ what: "screens alone", dir: join(dir, "style/screens"), screens: true, only: ["fight.1440x900"] }) as Ctx);
-    expect(alone.evidence).not.toMatch(/scenes:/);
-  });
-
-  it("catches its scene plants: a scene made busy, and a scene against no reading for scenes", async () => {
-    const calm = () => ({ what: "a calm scene", dir: join(dir, "calm/scenes"), scenes: true });
-    expect((await screensCheck.run({} as never, ctx(calm()) as Ctx)).state).toBe("pass");
-    const busy = await busyScene.make({} as never, ctx(calm()) as Ctx);
-    const vb = await screensCheck.run(busy.game, busy.ctx);
-    expect(vb.state).toBe("fail");
-    expect(vb.faults?.find((f) => f.code === "art.scenes")?.message).toMatch(/over the accepted scenes'/);
-    rmSync((busy.ctx as ArtCtx).art!.dir, { recursive: true, force: true });
-    const none = await sceneNoLine.make({} as never, ctx(calm()) as Ctx);
-    const vn = await screensCheck.run(none.game, none.ctx);
-    expect(vn.state).toBe("fail");
-    expect(vn.faults?.find((f) => f.code === "art.scenes")?.message).toMatch(/a scene read against no line/);
   });
 
   it("records a style's own scenes and accepted scenes, and the references read them back", () => {

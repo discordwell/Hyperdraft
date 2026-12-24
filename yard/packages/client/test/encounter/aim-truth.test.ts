@@ -28,10 +28,7 @@ import { referenceGame, referenceState } from "../../src/shared/hooks/reference.
 import { salSpendGame } from "./sal-game.ts";
 
 /**
- * The look's game of the boss (notes/screen-look-2-tools/keys-b.json), to the turn the tag was read, but for its last
- * spend. Ruling 16 (2026-12-04) holds symbols only while the open beat has only a Defeat left, so the look's own line
- * held two keys for the chute; spending Index Cards too on turn 4 holds the chute's three (found by playing every
- * play, spend or keep of the look's other two cards over its four turns: the first line that holds three).
+ * A game of the boss, to a turn on which beating him is all that is left to do.
  */
 const LOOK_BOSS = ["play:1", "play:2:e2", "play:3:e2", "endTurn:4,5", "play:3:e3", "play:2:e2", "play:4", "endTurn:5", "play:3:e2", "play:2:e2", "play:4", "endTurn:5", "play:2:e2", "play:3:e2", "endTurn:4,5"];
 
@@ -130,17 +127,17 @@ function replay(id: ReferenceId, keys: readonly string[]): { game: Game; state: 
 const fresh = (): Tally => ({ tagged: 0, untagged: 0, by: new Map(), bad: [] });
 
 describe("the aim tag is what the killing blow does", () => {
-  it("the Ledger Cage, turn 5: the Ragman alone, the chute's held; Double Cross's tag says the case is cracked, and it is", () => {
+  it("the Ledger Cage, turn 5: the book read and the Ragman alone; Double Cross's tag says the case is cracked, and it is", () => {
     const { game, state: played } = replay("v2-boss", LOOK_BOSS);
     const v = observe(game, played).screen as EncounterView;
     expect(v.enemies.map((e) => e.enemy)).toEqual([RAGMAN]);
-    // The chute asks 2 since tune-fights (2026-12-06; it asked 3), and two are held for it.
-    expect(v.held.symbols).toEqual(["boot", "key"]);
-    // The look's line left him at 14; since tune-fights (2026-12-06) gave him 150 HP it leaves him at 24, so he is put
-    // back at 14, where Double Cross fells him, the moment the tag was read.
+    // He is all that is left of the case.
+    expect(v.beats.flatMap((b) => b.steps.filter((x) => !x.filled).map((x) => x.key))).toEqual(["defeat_the_ragman"]);
+    // The look's line left him where one Double Cross fells him, the moment the tag was read. He is about to attack, and it
+    // deals 7 to a man who is, so he is put at 7.
     const state = structuredClone(played);
     if (state.screen.screen !== "encounter") throw new Error("not an encounter");
-    state.screen.enc.enemies[0]!.hp = 14;
+    state.screen.enc.enemies[0]!.hp = 7;
     const t = fresh();
     check(game, state, "look 2 boss turn 5", t);
     expect(t.bad).toEqual([]);

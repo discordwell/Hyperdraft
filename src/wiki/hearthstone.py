@@ -28,7 +28,7 @@ def constants() -> dict[str, object]:
         "LIFE": C.LIFE, "HAND": _WORDS[C.HAND_MAX], "BOARD": _WORDS[C.BOARD_MAX], "HEARTH": _WORDS[C.HEARTH_MAX], "FIRE": C.FIRE,
         "DRAWS": _WORDS[C.DRAWS], "DEALT_FIRST": _WORDS[C.OPENING[0]], "DEALT_SECOND": _WORDS[C.OPENING[1]],
         "DECK": len(decks.deck(CLASSES[0]).cards), "COPIES": _WORDS[max(n for cards in LISTS.values() for n in cards.values())],
-        "LESS": Def.mellow, "LATE": C.LATE_FIRE, "ZERO": 0, "ONE": 1, "TWO": 2, "THREE": 3,
+        "LESS": C.MELLOW, "LATE": C.LATE_FIRE, "ZERO": 0, "ONE": 1, "TWO": 2, "THREE": 3,
     }
 
 
@@ -40,14 +40,41 @@ MANUAL = (
         "it is a card in your hand again.",
         "With every turn in the hearth a card costs {LESS} less, down to {ZERO}. It stays that cheap when you take it back.",
     ), (
+        ("How do I get more mana?", "Burn a card every turn. Each stone in your hearth gives {ONE} mana, now and in every later turn.",
+         "get more mana faster", "not enough mana, only a little mana", "my mana is too low", "mana ramp"),
+        ("Why can't I burn or take back another card?", "One card a turn goes into your hearth or out of it. If you burned one this turn, you can take none back, and the "
+         "other way round. A full hand can take none back either.",
+         "cant burn another card", "burn two cards in a turn", "why can i only burn one card", "wont let me take a card back out of the fire", "cant take my stone back", "once a turn",
+         "put a second card in the fire", "cant put a 2nd card in the fire"),
         ("Does a stone give mana in the turn I burn it?", "Yes, at once."),
-        ("What does taking a card back cost?", "The burn of this turn, and the stone's {ONE} mana from then on. Its own cost you pay when you play it."),
-        ("Do I lose that mana at once?", "Not if you have spent some of your mana first."),
-        ("Can I play a card straight from the hearth?", "Yes. Drag it onto the table: it is taken back and played in one go."),
-        ("When does a card get cheaper?", "At the start of each of your turns."),
+        ("What does taking a card back cost?", "The burn of this turn, and the stone's {ONE} mana from then on. Its own cost you pay when you play it.",
+         "why did i lose mana", "took my card back and now i have less mana"),
+        ("Do I lose the mana at once when I take a card back?", "Not if you have spent {ONE} mana first. After it you can have at most {ONE} mana more than the stones you have left. From the next turn on you have {ONE} less.",
+         "if i take a card back do i lose the mana now", "do i lose that mana at once", "take back before or after spending mana"),
+        ("What is the small number on a stone?", "What its card costs if you take it back now. It gets {LESS} less with each of your turns.",
+         "tiny number on the burned cards", "numbers in the row of stones", "number on the cards in the fire", "number on the cards in the hearth",
+         "little number on the card i burned"),
+        ("How do I take a card back?", "Drag its stone out of your hearth into your hand, in place of burning a card this turn. Drag it onto the table, and it is taken back and played "
+         "in one go.",
+         "get a burned card back", "drag a stone out", "take a stone out of the fire", "return a card from the hearth to my hand",
+         "can i get a burned card back", "get it back out of the fire",
+         "can i get a card back again and how"),
+        ("Can I play a card straight from the hearth?", "Yes. Drag it onto the table: it is taken back and played in one go.",
+         "play a burned card", "use a card in the fire", "play a stone"),
+        ("When does a card get cheaper?", "At the start of each of your turns.",
+         "how did they play such a big card so early", "why was their big minion so cheap", "big dragon on an early turn",
+         "how did he get out such an expensive card",
+         "how did he get out a dragon that costs so much",
+         "how did he get out a 10 mana dragon on turn 6"),
         ("What if the hearth is full?", "It holds {HEARTH} stones, and you can burn no more. If a card burns another one for you, that one goes "
-         "to the graveyard, and its Ember still happens."),
+         "to the graveyard, and its Ember still happens.", "what if i burn a card with a full hearth", "my hearth is full", "more than nine stones", "why cant i burn any more"),
         ("Does it count as my burn when a card burns something?", "No. You can still tend the hearth yourself."),
+        ("Why do I have less mana than last turn?", "A stone is gone from your hearth: you took it back, or a card used it up or stole it. Or a card Dimmed stones for this turn.",
+         "where did my mana go", "my mana went down", "less mana than last turn"),
+        ("Why do they have more mana than I?", "They have more stones, and each gives one mana. Druid cards burn more of them from the top of the deck, besides the one card a turn. Burn a card "
+         "every turn, and you keep up.",
+         "they have way more mana than me", "druid has more mana", "is he cheating", "the other hero has more mana", "why is he ahead in mana",
+         "how can he have 6 mana when i have 3", "he has twice as much mana"),
     ), "test_the_hearth_as_the_wiki_tells_it"),
     ("words", "What a burned card does", (
         "Ember happens when the card is burned, and costs nothing. Glow works for as long as the card is a stone.",
@@ -55,27 +82,49 @@ MANUAL = (
         "Then it lies there face up.",
         "When a stone melts, its card goes to the graveyard and its mana is gone. When stones Dim, they give no mana next turn.",
     ), (
+        ("How do I play a Trap?", "Burn it. It lies face down in your hearth, gives its mana, and springs by itself on the enemy's turn.",
+         "why cant i play my trap", "a trap is burned, not played", "how do traps work", "when does a trap go off"),
+        ("What did their card in the hearth just do?", "It was a Trap. It lay there face down, and something you did in your turn set it off. It is used up now, and stays "
+         "there as a stone like any other.",
+         "one of their burned cards flipped over on my turn", "a card in their fire turned over", "why did my attack go wrong", "something happened when i attacked", "their stone hurt me"),
         ("Can the enemy see my Trap?", "They see that a stone lies face down, and not which Trap it is."),
         ("Does an Ember happen again?", "Every time the card is burned. Take it back, burn it again, and it does."),
         ("Can a Trap spring twice?", "Not by itself. Take it back and burn it again, and it waits once more."),
         ("What if two Traps wait for the same thing?", "They spring in the order you burned them, if there is still something to spring at."),
         ("Can I Dim more stones than I have?", "Yes, and only those you have go dark. The hearth's own fire always gives its mana."),
+        ("What happened when I burned that card?", "It has an Ember, the tag with the flame: that happens each time the card is burned. A Glow, the tag with the sun, works for as long as the card "
+         "lies in the hearth.",
+         "burned a card and something happened", "the card did something in the fire", "got a soldier from burning a card",
+         "i threw a card in the fire and a soldier came"),
     ), "test_what_burned_cards_do_as_the_wiki_tells_it"),
     ("turn", "A turn", (
         "You draw {DRAWS} cards. Then do as much as you like, in any order: tend the hearth once, play cards, use your hero power once, attack.",
         "Mana you have not spent is lost when the turn ends.",
     ), (
-        ("What if my hand is full?", "It holds {HAND} cards. One drawn into a full hand goes to the graveyard."),
+        ("How do I draw more cards?", "You draw {DRAWS} at the start of every turn. More come only from cards that say so.",
+         "get more cards", "i have no cards in hand", "how many cards do i draw", "card draw"),
+        ("Does mana I do not spend stay for the next turn?", "No, it is lost.", "do unspent mana carry over", "save mana", "keep mana for later", "leftover mana"),
+        ("What if my hand is full?", "It holds {HAND} cards. One drawn into a full hand goes to the graveyard.",
+         "how many cards can i hold", "hand size limit", "drew a card and it went straight to the graveyard", "card went to the discard", "my card was burned when i drew it"),
         ("What if my deck is empty?", "Every draw takes back your oldest stone instead. Without a stone it hurts your hero: {ONE} the first time, then {TWO}, then "
-         "{THREE}, and so on."),
+         "{THREE}, and so on.", "ran out of cards in my deck now what", "no cards left to draw", "deck runs out", "why do i lose life when i draw"),
     ), "test_a_turn_as_the_wiki_tells_it"),
     ("playing", "Playing cards", (
         "A card costs the mana in its corner. A minion joins your side of the table. A spell does what it says and goes to the graveyard. "
         "A weapon gives your hero Attack, for as many blows as it has uses.",
     ), (
-        ("How many minions can I have?", "Up to {BOARD}. With a full side you can play no other, and what a card would summon does not come."),
+        ("Why can't I play this card?", "It costs more mana than you have left, your side is full, or a spell has nothing to aim at. A Trap is never played: burn it. The cards you can "
+         "play now are bright, the others dull.",
+         "card wont play", "card goes back to my hand", "why was my card refused", "cant play anything", "cant afford a card"),
+        ("Why does a spell say 'Nothing to use it on'?", "It needs something to aim at, such as a minion, and there is none it may choose now.",
+         "spell says nothing to use it on", "spell has no target", "why cant i use my spell"),
+        ("How many minions can I have?", "Up to {BOARD}. With a full side you can play no other, and what a card would summon does not come.",
+         "no room for more minions", "my side is full", "maximum minions", "board limit"),
+        ("What is the round picture under my hero?", "The hero power. Pay the mana on it, once a turn, and it does what it says.",
+         "how do i use my hero power", "the circle below my portrait", "round button under my hero", "hero ability"),
         ("What if I take up a second weapon?", "The first one breaks."),
-        ("Can I play a card that has nothing to aim at?", "A minion, yes: it comes, and the rest does not happen. A spell, no."),
+        ("Can I play a card that has nothing to aim at?", "A minion, yes: it comes, and the rest does not happen. A spell, no: one that makes a minion larger wants a minion, and you let go of it there.",
+         "a card wont go on the table", "it lets me take the card but i cant put it down"),
         ("What if a card would cost less than {ZERO}?", "It costs {ZERO}."),
     ), "test_playing_cards_as_the_wiki_tells_it"),
     ("fighting", "Fighting", (
@@ -84,9 +133,32 @@ MANUAL = (
         "with no health left dies.",
         "Your hero can attack once a turn too, while it has Attack.",
     ), (
-        ("Is my hero hurt when it attacks?", "By a minion, yes, as much as its Attack. An enemy hero does not hit back, whatever attacks it."),
+        ("Why can't my minion attack?", "It came this turn, it has attacked already, it is frozen, or it has no Attack. One with Rush or Charge can attack in the turn it comes.",
+         "my minion wont attack", "why cant my new minion attack", "minion cant attack yet", "it arrived this turn", "summoning sickness"),
+        ("Why can't I attack their hero?", "A minion of theirs has Taunt: attack that one first. A minion with Rush can attack only minions in the turn it comes.",
+         "cant hit the enemy hero", "cant attack the face", "something stands in the way", "a taunt stands in the way", "it cannot attack that", "why must i attack this minion"),
+        ("Why did their minion attack at once?", "It has Charge, or Rush, which lets it attack minions in the turn it comes.",
+         "why did their minion attack right away", "their minion attacked the turn it came"),
+        ("Why did my minion die?", "It had no health left. When minions fight, both are hurt, the one that attacks as well: look at the Attack of the other one first.",
+         "why did my minion die when i attacked with it", "my attack hurt my own minion", "do they hit back", "does the other one strike back", "my minion was killed"),
+        ("Do minions heal after the turn?", "No. Damage stays until something heals it.",
+         "does damage heal", "does health come back", "do minions regenerate", "does damage stay"),
+        ("Why did my hit do nothing?", "The minion had a Shield, and the first damage it takes does nothing. The next hit counts.",
+         "hit it for 4 and nothing happened", "my attack did no damage", "damage did not work"),
+        ("Can a minion attack twice?", "Only one with Windfury. All others attack once a turn.", "attack two times", "can i attack again", "it has attacked"),
+        ("Can my hero attack?", "Yes, once a turn, while it has Attack from a weapon, a card or its power.",
+         "can my hero hit too", "how do i attack with my hero", "your hero has no attack", "how do i use a weapon"),
+        ("How do I get health back?", "Some cards heal, and what a minion with Lifesteal deals heals your hero. A hero never has more than {LIFE}.",
+         "how do i heal my hero", "get life back", "restore health", "heal myself"),
+        ("Is my hero hurt when it attacks?", "By a minion, yes, as much as its Attack. An enemy hero does not hit back, whatever attacks it.", "does my hero attack hurt me", "do i lose life when my hero attacks"),
         ("Can healing give more health than before?", "No. A minion heals up to its own health, a hero up to {LIFE}."),
         ("Two minions die at once, and both do something then. Which is first?", "Those of the player whose turn it is, from left to right."),
+        ("How do I attack?", "Drag a minion onto one of theirs, or onto their hero. Each can attack once a turn, from the turn after it came. If a minion of theirs has Taunt, "
+         "attack that one first.",
+         "drag my minion to attack", "hit their hero"),
+        ("How do I block?", "You do nothing for it: in their turn they choose what each minion attacks. But a minion of yours with Taunt must be attacked first, before your "
+         "hero and the others.",
+         "protect my hero", "defend my hero", "guard my hero from attacks"),
     ), "test_fighting_as_the_wiki_tells_it"),
     ("abilities", "Words on minions", (
         "Taunt, Rush, Charge, Shield, Lifesteal, Poison, Stealth, Windfury and Freeze mean the same on every card. Each is explained "
@@ -98,7 +170,7 @@ MANUAL = (
          "choose it yourself."),
         ("Does Poison work through a Shield, or on a hero?", "Neither. It must hurt a minion."),
         ("Does Lifesteal count damage the minion had no health for?", "Yes, all of it."),
-        ("When does a frozen minion thaw?", "At the end of its owner's next turn."),
+        ("When does a frozen minion thaw?", "At the end of its owner's next turn.", "my guy is frozen how long", "how long does freeze last", "unfreeze my minion"),
     ), "test_words_on_minions_as_the_wiki_tells_it"),
     ("winning", "Winning", (
         "Each hero has {LIFE} life. Bring the other one to {ZERO} and you win. Armor is lost before life.",
@@ -111,26 +183,49 @@ MANUAL = (
         "mana in the first turn. Each may put back any of the cards, once, and draws as many new ones.",
         "A deck is {DECK} cards, no more than {COPIES} of each. Every class has one, and a hero power of its own.",
     ), (
+        ("How many cards are in a deck?", "{DECK}, no more than {COPIES} of each.", "deck size", "how big is my deck", "how many copies of a card"),
         ("Can a card I put back come straight back?", "No. The new ones are drawn first. If your deck holds a second copy, that one can come."),
     ), "test_the_start_as_the_wiki_tells_it"),
+    ("signs", "The signs", (
+        "Point at a sign, or rest a finger on it, to read what it says there and why.",
+        "Numbers: {{mana:{THREE}}}mana, {{attack:{THREE}}}Attack, {{life:{THREE}}}Health, {{plate:{THREE}}}Armor, {{uses:{TWO}}}blows left in a weapon.",
+        "Not as printed: {{mana:{TWO}:down}}{{attack:{THREE}:up}}gold is better, {{mana:{THREE}:up}}{{attack:{ONE}:down}}red is worse, and the small point "
+        "says more or less. {{mana:{THREE}:next}}Unlit is the mana of a turn still to come.",
+        "At a hero's life: {{deals:-{THREE}}}so much the other side can deal to him in its turn, {{adds:-{TWO}}}so much more with one card out of its fire, "
+        "{{kills:{THREE}}}and it kills him.",
+        "On the edge of a card: {{flame}}Ember, {{shines}}Glow, {{jaws}}Trap.",
+        "On a spell: {{spark:{THREE}}}damage, {{all:{TWO}}}damage to many, {{skull}}destroys one, {{splinters}}destroys all but one, {{snow}}freezes, "
+        "{{body:{TWO}}}summons, {{up:+{TWO}/+{TWO}}}makes larger, {{sword:+{ONE}}}gives Attack, {{heart:{THREE}}}heals, {{guard:{THREE}}}gives Armor, "
+        "{{card:{TWO}}}draws, {{back}}takes back, {{molten}}melts.",
+        "On a minion: {{drop}}Lifesteal, {{venom}}Poison, {{gust}}Windfury, {{dash}}Rush, {{gallop}}Charge, {{bell}}it does something while it stands there, "
+        "{{broken}}it does something when it dies.",
+        "Round a minion: {{aglow}}it can attack now, {{iron}}Taunt, {{double}}Shield, {{curtain}}Stealth, {{frost}}frozen, {{cracked}}hurt.",
+        "In a hearth: {{blind}}a Trap of theirs, {{grille}}one of yours, both face down, {{lit}}a Glow that works, {{taken}}the next draw takes this stone back.",
+        "In the kiln: {{kindle}}one card you may still burn. By the button: {{sun}}your turn, {{moon}}theirs.",
+    ), (
+        ("What is the small number that comes over another?", "What that one will be after the move you are about to make."),
+        ("What if a spell counts something?", "The number on it is what it comes to if you play it now."),
+        ("Why is the diamond on a card dark?", "You do not have the mana for it now.",
+         "why is my card grey", "all my cards are grey", "greyed out card", "dark card in my hand", "dim card"),
+    ), "test_the_signs_as_the_wiki_tells_it"),
 )
 
 # term, sentence, the test that plays it
 _HEARTH, _BURNED, _MINIONS = MANUAL[0][4], MANUAL[1][4], MANUAL[5][4]
 GLOSSARY = (
-    ("Hearth", "The cards you burned. It holds {HEARTH}, and gives {ONE} mana a turn for each, and {FIRE} for its own fire.", _HEARTH),
-    ("Stone", "A card in the hearth: {ONE} mana a turn. With each turn there it costs {LESS} less, if you take it back.", _HEARTH),
-    ("Burn", "Put a card of your hand into your hearth. One card a turn goes in or out: burn one, or take one back.", _HEARTH),
-    ("Ember", "Happens when you burn the card.", _BURNED),
-    ("Glow", "Works while the card lies in your hearth.", _BURNED),
-    ("Trap", "Is burned face down, and springs once, on the enemy’s turn.", _BURNED),
+    ("Hearth", "Where the burned cards lie. It holds {HEARTH}, and gives {ONE} mana a turn for each, and {FIRE} for its own fire.", _HEARTH),
+    ("Stone", "A card in the hearth: {ONE} mana a turn. With each turn there it costs {LESS} less, if it is taken back.", _HEARTH),
+    ("Burn", "Put a card from the hand into the hearth. One card a turn goes in or out: burn one, or take one back.", _HEARTH),
+    ("Ember", "Happens when the card is burned.", _BURNED),
+    ("Glow", "Works while the card lies in the hearth.", _BURNED),
+    ("Trap", "Is burned face down, and springs once, never on its owner’s turn.", _BURNED),
     ("Melt", "The stone is gone, and its mana with it.", _BURNED),
-    ("Dim", "That many of your stones give no mana next turn.", _BURNED),
-    ("Taunt", "Enemies must attack this first.", _MINIONS),
+    ("Dim", "That many stones give no mana next turn.", _BURNED),
+    ("Taunt", "Whoever attacks must attack this first.", _MINIONS),
     ("Rush", "Can attack minions the turn it comes.", _MINIONS),
     ("Charge", "Can attack the turn it comes.", _MINIONS),
     ("Shield", "The first damage it takes does nothing.", _MINIONS),
-    ("Lifesteal", "Its damage heals your hero as much.", _MINIONS),
+    ("Lifesteal", "Its damage heals the hero of its side as much.", _MINIONS),
     ("Poison", "Destroys any minion it hurts.", _MINIONS),
     ("Stealth", "Cannot be attacked or chosen until it attacks.", _MINIONS),
     ("Windfury", "Can attack twice each turn.", _MINIONS),

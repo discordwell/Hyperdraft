@@ -24,12 +24,21 @@ export function sprite(name: string, debt = 0): Sprite {
   return { src: picture(`${known}.${n}`), w, h, x, y };
 }
 
-const seen = new Set<string>();
+const seen = new Map<string, HTMLImageElement>();
+/** The picture itself, decoded once and kept: what is drawn with it is there at once. */
+export function imageOf(name: string, debt = 0): HTMLImageElement {
+  const { src } = sprite(name, debt);
+  let img = seen.get(src);
+  if (!img) {
+    img = new Image();
+    img.src = src;
+    seen.set(src, img);
+    img.decode?.().catch(() => {});
+  }
+  return img;
+}
+
 /** Have every filling of these at hand, so that a balloon swells without a gap. */
 export function fetchAll(names: Iterable<string>) {
-  for (const name of names) {
-    if (seen.has(name)) continue;
-    seen.add(name);
-    for (const n of Object.keys(sizes[name] ?? {})) new Image().src = picture(`${name}.${n}`);
-  }
+  for (const name of names) for (const n of Object.keys(sizes[name] ?? {})) imageOf(name, Number(n));
 }

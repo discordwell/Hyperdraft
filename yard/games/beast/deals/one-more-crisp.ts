@@ -1,0 +1,20 @@
+// Written from beast-critic's tenth, the one that took Follow That Moth's place (2026-12-22). The rule, one card held at
+// a time and what Buffering does as it comes up, is mechanics/cage/deals.ts.
+
+import type { DealFile } from "../../../packages/core/src/index.ts";
+import { PREFIX, trophyId } from "../content/keys.ts";
+import { kindId } from "../mechanics/cage/cards.ts";
+import { CRISP } from "../mechanics/cage/tuning.ts";
+import { numberWord } from "../mechanics/cage/words.ts";
+
+export const ONE_MORE_CRISP: DealFile = {
+  name: "One More Crisp",
+  face: "You hold one card. Play it and the next comes up, for as long as you dare. If Buffering comes up, your turn is over and the cage bursts.",
+  sets: { [`cards.${PREFIX}buffering.says`]: `When this comes up your turn is over, and the cage bursts whatever your bars. It is never one of the first ${numberWord(CRISP.safe)} cards of a turn.` },
+  // What is worth its draw alone, keeps a card for later or asks for the others in his hand: the next card comes up
+  // anyway, a card draws nothing past it, and there are no others.
+  leaves: [
+    ...(["read_rules", "previously_on", "head_count", "check_locks", "give_away", "sneak_peek", "night_shift", "cardboard_box", "encore", "triple_dog", "wait_for_it", "turn_it_up", "going_live", "jumble_sale", "clear_shelves", "warehouse", "gift_card"] as const).map(kindId),
+    ...(["clipboard", "prize_wheel", "popper", "commentary", "teleprompter", "turnstile", "sticky_note", "must_go", "prize_budget"] as const).map(trophyId),
+  ],
+};

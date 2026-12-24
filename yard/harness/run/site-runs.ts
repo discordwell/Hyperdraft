@@ -12,7 +12,7 @@
 // turns or cards.
 
 import type { Game } from "../../packages/core/src/index.ts";
-import { legalAction, observe } from "../../packages/core/src/index.ts";
+import { facesTaken, legalAction, observe } from "../../packages/core/src/index.ts";
 import type { RunMark } from "../../packages/protocol/src/index.ts";
 import { coreMarks, coreOpening } from "../../packages/protocol/src/index.ts";
 import type { Bot, ReadRun } from "../../packages/sim/src/index.ts";
@@ -98,7 +98,7 @@ export function siteDigest(run: ReadRun, reference: Bot | null): SiteDigest {
       if (st === undefined) continue;
       const d = reference.decide(st.obs, publicModel(g, st.before));
       const a = legalAction(g, st.before, d.key);
-      expertAt.set(o.n, a !== null && a.action.t === "takeCard" ? [a.action.card] : []);
+      expertAt.set(o.n, a !== null && a.action.t === "takeCard" ? facesTaken(st.obs, a.action.card).map((c) => c.card) : []);
     }
   }
   const picks = acc.offers.filter((o) => o.kind === "card").map((o) => ({ offered: o.offered, taken: o.taken, expert: reference === null ? null : (expertAt.get(o.n) ?? []) }));

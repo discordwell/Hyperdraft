@@ -41,6 +41,9 @@ export type AbSummary = {
   readonly bossLo: number;
   readonly bossHi: number;
   readonly bossPairs: number;
+  /** Each arm's mean deck size as the i-th boss case of a run started (a line arm starved of offers shows here). */
+  readonly decksA: readonly number[];
+  readonly decksB: readonly number[];
   /** Seeds B won and A lost, and the reverse. */
   readonly bOnly: number;
   readonly aOnly: number;
@@ -115,9 +118,19 @@ export function summarise(a: readonly RunRow[], b: readonly RunRow[], p: SprtPar
   if (llrB >= accept) decision = "b-better";
   else if (llrA >= accept) decision = "a-better";
   else if (llrB <= reject && llrA <= reject) decision = "no-difference";
+  const decks = (rows: readonly RunRow[]): number[] => {
+    const sum: number[] = [];
+    const n: number[] = [];
+    for (const r of rows)
+      (r.bossDecks ?? []).forEach((d, i) => {
+        sum[i] = (sum[i] ?? 0) + d;
+        n[i] = (n[i] ?? 0) + 1;
+      });
+    return sum.map((v, i) => v / n[i]!);
+  };
   const stalledA = a.filter((r) => r.result === "stalled").length;
   const stalledB = b.filter((r) => r.result === "stalled").length;
-  return { pairs: a.length, winsA, winsB, stalledA, stalledB, winDiff: w.mean, winLo: w.lo, winHi: w.hi, hpDiff: h.mean, hpLo: h.lo, hpHi: h.hi, finalDiff: f.mean, finalLo: f.lo, finalHi: f.hi, bossDiff: bh.mean, bossLo: bh.lo, bossHi: bh.hi, bossPairs: boss.length, bOnly, aOnly, llrB, llrA, decision };
+  return { pairs: a.length, winsA, winsB, stalledA, stalledB, winDiff: w.mean, winLo: w.lo, winHi: w.hi, hpDiff: h.mean, hpLo: h.lo, hpHi: h.hi, finalDiff: f.mean, finalLo: f.lo, finalHi: f.hi, bossDiff: bh.mean, bossLo: bh.lo, bossHi: bh.hi, bossPairs: boss.length, decksA: decks(a), decksB: decks(b), bOnly, aOnly, llrB, llrA, decision };
 }
 
 export function formatAb(s: AbSummary, labelA: string, labelB: string, p: SprtParams = SPRT_DEFAULTS): string {
@@ -131,6 +144,7 @@ export function formatAb(s: AbSummary, labelA: string, labelB: string, p: SprtPa
     `HP when the last fight ended (before the case's heals; 0 if not won) B - A: ${s.hpDiff.toFixed(2)}, 95% CI [${s.hpLo.toFixed(2)}, ${s.hpHi.toFixed(2)}]`,
     `final HP (after the heals; 0 if not won) B - A: ${s.finalDiff.toFixed(2)}, 95% CI [${s.finalLo.toFixed(2)}, ${s.finalHi.toFixed(2)}]`,
     `HP as the boss starts B - A: ${s.bossDiff.toFixed(2)}, 95% CI [${s.bossLo.toFixed(2)}, ${s.bossHi.toFixed(2)}] over ${s.bossPairs} pairs that both reached it`,
+    ...((s.decksA ?? []).length + (s.decksB ?? []).length > 0 ? [`mean deck size as each boss starts: A ${(s.decksA ?? []).map((d) => d.toFixed(1)).join(", ") || "-"}; B ${(s.decksB ?? []).map((d) => d.toFixed(1)).join(", ") || "-"}`] : []),
     `SPRT (two-sided alpha ${p.alpha}, ${p.alpha / 2} a side; beta ${p.beta}; effect ${p.effect} on discordant pairs): LLR B ${s.llrB.toFixed(2)}, LLR A ${s.llrA.toFixed(2)} -> ${s.decision}`,
   ].join("\n");
 }

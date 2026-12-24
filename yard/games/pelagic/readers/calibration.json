@@ -1,0 +1,185 @@
+[
+ {
+  "question": "words",
+  "reader": "claude-opus",
+  "version": "677d17a228",
+  "kind": "model",
+  "run": "a8273b36a45a56c2",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"Octopus fighting. Way dead. Whale asleep.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning partly: It seems to be the narrator speaking to the player, mashing together the opening line and Whisk's question. It also says the whale is asleep, which goes against Maren's line on screen saying it's dead.; a person would say: Leave it out. If the story needs to say something here, a plain line would do, like: \"The whale isn't asleep. It's dead, and it's sinking to the bottom.\""
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 65 words in one mouth, of the reference's lines",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"the Ragman\", \"went up\" is not yet known; a person would say: Separate the game's data notice from Ida's speech. The notice should be its own note: \"We record your runs anonymously to help balance the game. You can turn this off in Settings.\" Ida's lines should stand alone: \"I'm Ida Pruitt, Mr. Sloane. I can't read — would you read this to me? That's my Dot. I owed the Ragman money and he took her for it when she was nine. She's run off from him now. Will you bring her home? Two fellas went up after her an hour ago.\""
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 6483.924396857144,
+   "input": 2728.285714285714,
+   "output": 464.42857142857144
+  },
+  "at": "2026-12-20T08:57:08.606Z",
+  "game": "pelagic",
+  "sig": "ead08c332152a7749dfc6132b51a2afbbd91c88cd5e609978d4e11140f6ba7f3"
+ },
+ {
+  "question": "words",
+  "reader": "claude-sonnet",
+  "version": "9b9e38a4d3",
+  "kind": "model",
+  "run": "a8273b36a45a56c2",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"Octopus fighting. Way dead. Whale asleep.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning lost: It seems to be a garbled summary of the opening premise: an octopus fights to reach a dead whale. The speaker and listener are unclear, and \"Whale asleep\" clashes with Maren's reply that the whale is dead.; a person would say: You're an octopus, fighting your way down to a dead whale."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 65 words in one mouth, of the reference's lines",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "far more than anyone would say here at once; \"the Ragman\", \"Dot\", \"what \"this\" is that Sloane is to read\", \"where \"up\" is\" is not yet known; a person would say: Split it: the data note belongs on its own as a plain game note. Ida would say: \"Mr. Sloane, I can't read. Would you read this to me? My girl Dot ran off from the Ragman. I owed him money and he took her. Will you bring her home? Two fellas went up already.\""
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 3706.3979057142838,
+   "input": 2732.4285714285716,
+   "output": 325
+  },
+  "at": "2026-12-20T08:57:14.843Z",
+  "game": "pelagic",
+  "sig": "2fb9febe43091a47121ea45ca59b618b5975b1320428c4867c7f114e73a7145e"
+ },
+ {
+  "question": "words",
+  "reader": "claude-haiku",
+  "version": "5d919395c9",
+  "kind": "model",
+  "run": "a8273b36a45a56c2",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"Octopus fighting. Way dead. Whale asleep.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning clear: Maren, answering Whisk, is saying the whale is not asleep but dead, and the octopus is still fighting its way down to it.; a person would say: No, it's not asleep. It's dead, and we have to keep fighting our way down to it."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; a name, place or word in it is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 65 words in one mouth, of the reference's lines",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"Ragman\", \"Dot\" is not yet known; a person would say: Mr. Sloane, I can't read. Would you read this to me? It's about my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home? Two fellas went up an hour ago."
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 7103.596400142858,
+   "input": 2730.714285714286,
+   "output": 1105.5714285714287
+  },
+  "at": "2026-12-20T08:57:30.153Z",
+  "game": "pelagic",
+  "sig": "3878a520de9f6b3a81572de93c17fc60111075ad1159911640047956ccf18035"
+ }
+]

@@ -8,6 +8,9 @@ confirms, from the first main phase or in the window where an instant may still 
     keep, mulligan | land, cast, act, mana | send, home, send_all, attack, combat, end | guard, unguard, block
     pass | choose, first | hold
 
+A card of the hand that is no move is listed too, refused, with the reason (``why.py``).
+
+A person is asked where an answer now is better than one later, and what needs none happens (``go_on``, ``stops.py``).
 In a copy that was dealt again for somebody's eyes (``redeal``) the other side does not answer, so a preview shows what
 the move does if it is let happen."""
 from __future__ import annotations
@@ -18,7 +21,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Optional
 
 from src.ai.core.port import Action, Decision, Outcome, Result, View
-from src.ai.draft import stops
+from src.ai.draft import stops, why
 from src.ai.draft.words import Words, listed
 from src.engine import draft_core as D
 
@@ -26,7 +29,17 @@ SEATS = D.PLAYERS
 SEAT_INDEX = {name: i for i, name in enumerate(SEATS)}
 KIND = {"main": "main", "respond": "respond", "attack": "attack", "block": "block", "target": "target",
         "choice": "choice", "mulligan": "mulligan"}
-CAUSE = {"life": "Out of life", "empty library": "Out of cards"}
+CAUSE = {"life": "life ran out", "empty library": "library ran out"}      # whose, the reader says
+
+
+@dataclass(frozen=True)
+class Meant:
+    """"Attack" or "End turn", pressed in ``turn``, before a creature of one's own asked something at the beginning of combat.
+    ``able``: who could attack then."""
+
+    what: str
+    turn: int
+    able: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -41,21 +54,104 @@ class DraftGame:
     told: dict[str, list] = field(default_factory=dict)     # what happened inside the last move, by reader (the table's)
     _core_world_seat: Optional[str] = None      # ``core/fork.py``: the seat this copy was dealt again for
     waved: tuple = ()       # the attack a person last let through (``stops.scene``)
+    struck: Any = None      # in a look ahead: the blows that fell in it (the table's, ``_draft_board.Struck``)
+    meant: Optional["Meant"] = None     # what a person pressed, while a question on the way to it waits
 
     def copied(self) -> "DraftGame":
         """A whole copy, as ``src.ai.core.fork`` takes it."""
         return DraftGame(D.clone(self.g), self.people, self.placed[:], [dict(c) for c in self.casts],
-                         {reader: list(told) for reader, told in self.told.items()}, self._core_world_seat, self.waved)
+                         {reader: list(told) for reader, told in self.told.items()}, self._core_world_seat, self.waved, self.struck, self.meant)
+
+
+def still_placed(game: DraftGame) -> list[tuple[str, str]]:
+    """What is ``placed`` and can still be there: a creature sent to attack may have left the table since."""
+    g = game.g
+    if g.att:
+        pairs = set(D.block_pairs(g))
+        return [p for p in game.placed if tuple(p) in pairs]
+    able = set(D.can_attack(g, g.active))
+    return [p for p in game.placed if p[0] in able]
 
 
 def go_on(game: DraftGame, move: tuple) -> None:
     """``move`` is made, and what needs no answer from a person (``stops``) happens."""
     g = game.g
-    if move == D.PASS and g.ask.window == "attack" and g.ask.seat in game.people:
+    if move == D.PASS and g.ask.window in ("attack", "blocks") and g.ask.seat in game.people:
         game.waved = stops.scene(g)
     D.apply(g, move)
     while (a := g.ask) is not None and a.kind == "respond" and a.seat in game.people and not stops.asks(g, game.waved):
         D.apply(g, D.PASS)
+
+
+def stand(game: DraftGame) -> None:
+    """What is laid out and can still be there, and in the attack whoever has no choice."""
+    g = game.g
+    game.placed = still_placed(game) if g.ask is not None else []
+    if g.ask is not None and g.ask.kind == "attack":
+        there = {p[0] for p in game.placed}
+        game.placed += [(i, SEATS[1 - g.active]) for i in D.must_attack(g) if i not in there]
+
+
+def attack(game: DraftGame, able: Optional[frozenset[str]]) -> Optional[str]:
+    """The attack as it is placed: declared, or why it cannot be. ``able``: who could attack when it was pressed, in the main
+    phase. A question of one's own on the way is answered first (``carry_on``); where something else came between, the
+    attack stands there to be looked at again."""
+    g = game.g
+    a, group = g.ask, tuple(i for i, _ in game.placed)
+    if able is not None:
+        if a is not None and a.seat == g.active and a.kind in ("target", "choice"):
+            game.meant = Meant("attack", g.turn, able)
+        now, must = D.can_attack(g, g.active), D.must_attack(g)
+        came = tuple(i for i in now if i not in able)       # who came just now and has to attack goes along
+        if a is None or a.kind != "attack" or not able <= set(now) or any(i not in must for i in came):
+            stand(game)
+            return None
+        group += tuple(i for i in came if i not in group)
+    refused = D.check_attack(g, group)
+    if refused:
+        return refused
+    game.placed = []
+    go_on(game, ("attack", group))
+    return None
+
+
+def end_turn(game: DraftGame) -> None:
+    """On to the other side's turn, as far as nobody has to attack; a question on the way is answered first."""
+    g, me, turn = game.g, game.g.active, game.g.turn
+    game.placed = []
+    for _ in range(4):
+        a = g.ask
+        if a is None or a.seat != me or g.turn != turn:
+            return
+        if a.kind == "attack" and not D.must_attack(g):
+            go_on(game, ("attack", ()))
+        elif a.kind == "main":
+            go_on(game, D.PASS)
+        else:
+            if a.kind == "attack":
+                stand(game)
+            elif a.kind in ("target", "choice"):
+                game.meant = Meant("end", turn)
+            return
+
+
+def carry_on(game: DraftGame, move: tuple) -> None:
+    """The question on the way to what a person had pressed is answered, so that is done: they need not say it twice. Not once
+    somebody did anything else in between."""
+    g, meant = game.g, game.meant
+    if move[0] not in ("pick", "pass") or g.ask is None or g.turn != meant.turn:
+        game.meant = None
+    elif g.ask.seat == g.active and g.ask.kind in ("main", "attack"):
+        game.meant = None
+        if meant.what == "attack":
+            attack(game, meant.able)
+        elif g.quiet is None:       # a look ahead stays in the turn: it shows what the answer does
+            end_turn(game)
+
+
+def on_table(g: D.Game, ref: str) -> str:
+    """What stands on the table for ``ref``: a spell on its way lies there as its card."""
+    return next((it.src for it in g.stack if it.id == ref and it.kind == "spell"), ref)
 
 
 def write(move: tuple) -> str:
@@ -126,11 +222,11 @@ class DraftPort:
         if kind in ("land", "cast", "act", "mana"):
             source = move[1]
         if kind == "cast":
-            targets, x = tuple(r for r in move[3] if r is not None), move[4] or None
+            targets, x = tuple(on_table(g, r) for r in move[3] if r is not None), move[4] or None
             way = (several or {}).get(source, {}).get((move[2], move[5], move[6]))
             modes = () if way is None else (way,)
         elif kind == "act":
-            targets = tuple(r for r in move[3] if r is not None)
+            targets = tuple(on_table(g, r) for r in move[3] if r is not None)
             if len(g.obj[source].card.acts) > 1:
                 modes = (move[2],)
         elif kind == "attack":
@@ -141,9 +237,11 @@ class DraftPort:
             option = move[1]
             kind = "first" if a.window == "order" else "choose"
             if isinstance(option, str):
-                targets = (option,)
-            elif isinstance(option, tuple) and option[0] in ("top", "bottom"):
+                targets = (on_table(g, option),)
+            elif isinstance(option, tuple) and option[0] in ("top", "bottom", "grave"):
                 targets, extra["placement"] = (option[1],), option[0]
+            elif isinstance(option, tuple) and option[0] == "scry":
+                targets, extra["placement"] = option[1], "top" if option[1] else "bottom"
         return Action(write(move), words.move(move), kind, source=source, targets=targets, modes=modes, x=x, **extra)
 
     def apply(self, game: DraftGame, a: Action) -> Result:
@@ -159,6 +257,10 @@ class DraftPort:
             seen[name] = seen.get(name, 0) + 1
         g.log = []
         go_on(game, move)
+        if game.placed:
+            game.placed = still_placed(game)
+        if game.meant is not None:
+            carry_on(game, move)
         return Result(True, events=tuple(str(n[0]) for n in g.log))
 
     def outcome(self, game: DraftGame) -> Optional[Outcome]:
@@ -214,9 +316,27 @@ def _use(a: Action) -> Optional[str]:
     return f"use:{read(a.id)[2]}" if a.kind in ("act", "mana") else None
 
 
-def _shoots_itself(g: D.Game, m: tuple) -> bool:
-    """A harmful use aimed at the creature it belongs to (Mogg Fanatic at Mogg Fanatic): legal, and never meant."""
-    return m[0] == "act" and m[1] in m[3][:1] and not g.obj[m[1]].card.acts[m[2]].specs[0].good
+def _never_meant(g: D.Game, m: tuple) -> bool:
+    """Legal, and nobody wants it: a harmful use aimed at the creature it belongs to (Mogg Fanatic at Mogg Fanatic), and a
+    crew for a Vehicle that is tapped and can neither attack nor block."""
+    if m[0] != "act":
+        return False
+    act = g.obj[m[1]].card.acts[m[2]]
+    return m[1] in m[3][:1] and not act.specs[0].good or act.label == "Crew" and g.obj[m[1]].tapped
+
+
+def _turning_up(game: DraftGame, moves: list[Action]) -> list[Action]:
+    """What is asked for on the table is chosen by one click where Undo can take it back: so each says beforehand whether
+    it shows the chooser a card they have not seen."""
+    g, me = game.g, game.g.ask.seat
+
+    def shows(a: Action) -> bool:
+        if not a.targets or a.placement or a.targets[0] not in (*g.bf, *SEATS):
+            return False
+        then = game.copied()
+        go_on(then, read(a.id))
+        return then.g.peeks[me] != g.peeks[me]
+    return [replace(a, chance=shows(a)) for a in moves]
 
 
 class HandPort(DraftPort):
@@ -240,10 +360,10 @@ class HandPort(DraftPort):
             return []
         words, kind = Words(g, g.ask.seat), g.ask.kind
         if kind in ("choice", "target", "mulligan"):
-            return apart(self.actions(game, D.moves(g)))
+            return _turning_up(game, apart(self.actions(game, D.moves(g))))
         moves: list[Action] = []
         if kind in ("main", "respond"):
-            moves += self.actions(game, [m for m in D.moves(g) if m[0] != "pass" and not _shoots_itself(g, m)])
+            moves += self.actions(game, [m for m in D.moves(g) if m[0] != "pass" and not _never_meant(g, m)])
         if kind == "main":
             if g.step == "main1":
                 moves += self._sending(game, words)
@@ -261,7 +381,7 @@ class HandPort(DraftPort):
             moves += self._guards(game, words)
         else:
             moves.append(self.actions(game, [D.PASS])[0])
-        moves = apart(_side_by_side(moves))
+        moves = apart(_side_by_side(moves) + why.refused(g, g.ask.seat, moves))
         wary = g.wary >> g.ask.seat & 1
         moves.append(Action("hold", "Ask you only where it matters" if wary else "Ask you every time you could answer", "hold"))
         return moves
@@ -319,79 +439,37 @@ class HandPort(DraftPort):
     def _go(self, game: DraftGame, what: str) -> Result:
         g, me = game.g, game.g.ask.seat
         g.log = []
-        placed, turn = tuple(game.placed), g.turn
+        placed, game.meant = tuple(game.placed), None
         if what == "combat":
             game.placed = []
             go_on(game, D.PASS)
-            self._stand(game)
+            stand(game)
         elif what == "attack":
-            able = set(D.can_attack(g, me)) if g.ask.kind == "main" else None
+            able = frozenset(D.can_attack(g, me)) if g.ask.kind == "main" else None
             if able is not None:
                 go_on(game, D.PASS)
-            ask, came = g.ask, ()
-            if ask is not None and ask.kind == "attack" and able is not None:
-                now, must = D.can_attack(g, me), D.must_attack(g)
-                came = tuple(i for i in now if i not in able)
-                if not able <= set(now) or any(i not in must for i in came):
-                    ask = None
-            if ask is None or ask.kind != "attack":
-                self._stand(game)       # something came between: the attack is looked at again
-                return Result(True)
-            group = tuple(a for a, _ in placed) + came      # who came just now and has to attack goes along
-            refused = D.check_attack(g, group)
-            if refused:
+            if refused := attack(game, able):
                 return Result(False, refused)
-            game.placed = []
-            go_on(game, ("attack", group))
         elif what == "block":
-            laid, attack = placed, list(g.att)
+            laid, came = placed, list(g.att)
             if g.ask.kind == "respond":
                 go_on(game, D.PASS)
-            if g.ask is None or g.ask.kind != "block" or g.att != attack or D.check_blocks(g, laid):
-                self._stand(game)
+            if g.ask is None or g.ask.kind != "block" or g.att != came or D.check_blocks(g, laid):
+                stand(game)
                 return Result(True)
             game.placed = []
             go_on(game, ("block", laid))
         elif what == "end":
-            game.placed = []
-            for _ in range(4):
-                a = g.ask
-                if a is None or a.seat != me or g.turn != turn:
-                    break
-                if a.kind == "attack":
-                    if D.must_attack(g):
-                        self._stand(game)
-                        break
-                    go_on(game, ("attack", ()))
-                elif a.kind == "main":
-                    go_on(game, D.PASS)
-                else:
-                    break
+            end_turn(game)
         else:
             return Result(False, f"There is no move called {what}")
         return Result(True, events=tuple(str(n[0]) for n in g.log))
 
-    @staticmethod
-    def _stand(game: DraftGame) -> None:
-        """What is laid out and can still be there, and in the attack whoever has no choice."""
-        g = game.g
-        if g.ask is None:
-            game.placed = []
-        elif g.ask.kind == "block" or g.ask.window == "attack":
-            fine = set(D.block_pairs(g))
-            game.placed = [p for p in game.placed if tuple(p) in fine]
-        else:
-            fine = set(D.can_attack(g, g.active))
-            game.placed = [p for p in game.placed if p[0] in fine]
-            if g.ask.kind == "attack":
-                there = {p[0] for p in game.placed}
-                game.placed += [(i, SEATS[1 - g.active]) for i in D.must_attack(g) if i not in there]
-
     def do(self, game: DraftGame, move: tuple) -> Result:
         before = game.g.ask.kind, game.g.step
         done = super().do(game, move)
-        if (game.g.ask.kind if game.g.ask else "", game.g.step) != before or game.placed:
-            self._stand(game)
+        if (game.g.ask.kind if game.g.ask else "", game.g.step) != before:
+            stand(game)
         return done
 
 

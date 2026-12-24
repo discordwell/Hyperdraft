@@ -2,9 +2,9 @@
 
 Whatever they burn is yours to use, and your healing hurts them.
 
-Stay alive: matches of ten turns each and more you win seven times in ten, those that end within seven only two.
+Stay alive: matches of ten turns each and more you win seven times in ten, those that end within seven only one in four.
 
-Read their hearth every turn: it is your second hand. Early, Ash Reader copies the best card there, Bell Ringer draws a card with each minion you heal, Burning Prayer and Cellar Scorpion hold the table. Smoke Drinker grows with every card either of you burns: against a deck that burns two a turn he is your best early minion.
+Read their hearth every turn: it is your second hand. Early, Ash Reader copies the best card there, Bell Ringer draws a card with each minion you heal, Burning Prayer and Cellar Scorpion hold the table. Smoke Drinker grows with every card either of you burns, fastest against a deck that burns two a turn.
 
 In the middle, Steal the Fire takes a stone, its mana and its price: a card that has lain long comes to you cheap. It costs 1 less for each stone they have more than you, so it is best when you are behind. Mercy Turned makes each heal a blow at the enemy hero for as much.
 
@@ -12,13 +12,14 @@ Late, Morning Star, The Whisper and Speaker for the Ashes win the matches they a
 
 ## What to keep
 
-Nothing in particular: no card made more than 6 matches in 100 of difference here. Take the cheap ones, Bell Ringer first.
+Last Rites (5 more matches won in 100). Put Mercy Turned back (7 fewer).
 
-Mercy Turned is a good first burn.
+Burn something dear first: The Whisper or Morning Star.
 
 ## Lines
 
 - Mercy Turned, then Open Heart: 2 to everything of theirs, and 2 more to the hero for each of your characters it mends.
+- Open Heart costs 6, and 1 less for each minion they have: let them put out a fourth, then clear them for 2 mana.
 - Bell Ringer hurt by one, then Paper Ward or Mercy on him: cards every turn.
 - Steal the Fire on the stone they are waiting for, the turn before it is cheap enough. It takes a mana from them for good.
 - Ash Gleaner swaps a stone that has grown cheap for a card you do not need.

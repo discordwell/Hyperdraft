@@ -1,6 +1,6 @@
 /** What comes off the loom, laid on the page. */
 import { createContext, useContext, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
-import { useBaked, type Job } from './cloth/bake';
+import { bake, useBaked, type Job } from './cloth/bake';
 import type { Who } from '../../types';
 import { FIELD, LAND, type Dye } from './cloth/dye';
 import { treeBox } from './cloth/ground';
@@ -14,21 +14,64 @@ export const useGrain = () => useContext(Grain);
 /** `n` units, for a style. */
 export const u = (n: number): string => `calc(var(--u) * ${Math.round(n * 100) / 100})`;
 
-export function Sheet({ of, className = '', style }: { of: ImageBitmap | undefined; className?: string; style?: CSSProperties }) {
+/** `solid`: nothing shows through it, and the browser leaves out what lies beneath. `dim`: paler and darker, as what is tapped; painted once, for the same reason as `Lights`. */
+export function Sheet({ of, className = '', style, solid = false, dim = false }: { of: ImageBitmap | undefined; className?: string; style?: CSSProperties; solid?: boolean; dim?: boolean }) {
   const own = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const sheet = own.current;
     if (!sheet || !of || !of.width) return;
     sheet.width = of.width;
     sheet.height = of.height;
-    sheet.getContext('2d')?.drawImage(of, 0, 0);
-  }, [of]);
+    const c = sheet.getContext('2d', { alpha: !solid });
+    c?.drawImage(of, 0, 0);
+    if (!c || !dim) return;
+    for (const [how, colour] of [['saturation', 'rgb(128 128 128 / .5)'], ['source-over', 'rgb(0 0 0 / .17)']] as const) {
+      c.globalCompositeOperation = how;
+      c.fillStyle = colour;
+      c.fillRect(0, 0, of.width, of.height);
+    }
+    c.globalCompositeOperation = 'destination-in'; // only it, and not the air round it
+    c.drawImage(of, 0, 0);
+  }, [of, solid, dim]);
   return <canvas ref={own} className={className} style={style} aria-hidden />;
+}
+
+/** How far a light reaches past what it lies behind, in units. */
+const REACH = 28;
+/** The lights that can lie behind a creature: how wide, in units, and in which colour, the widest first. */
+const LIGHTS = {
+  use: [[5, '#ffdf8daa'], [4, '#ffdf8daa'], [1.5, '#ffeeb8'], [1.5, '#ffeeb8']],
+  spot: [[6.5, '#ff9a7a'], [5, '#ff9a7a'], [1.5, '#fff'], [1.5, '#fff']],
+  aimed: [[3, '#dcb25c'], [10, '#ffcf6d'], [10, '#ffcf6d'], [2, '#fff'], [2, '#fff']],
+} as const;
+
+/** The light behind a woven thing that can act, be aimed at or is aimed at, painted once. As a `filter` it was reckoned anew for
+ *  every picture in which anything moved, and one creature took half of the time each picture had. */
+export const Lights = ({ of, style }: { of: ImageBitmap; style: CSSProperties }) => <span className="ty-lights" style={style}>{(Object.keys(LIGHTS) as (keyof typeof LIGHTS)[]).map((kind) => <Light key={kind} of={of} kind={kind} />)}</span>;
+
+function Light({ of, kind }: { of: ImageBitmap; kind: keyof typeof LIGHTS }) {
+  const own = useRef<HTMLCanvasElement>(null), k = useGrain(), wide = of.width / k, tall = of.height / k, w = Math.round(wide) + REACH * 2, h = Math.round(tall) + REACH * 2;
+  useLayoutEffect(() => {
+    const sheet = own.current;
+    if (!sheet) return;
+    sheet.width = w;
+    sheet.height = h;
+    const c = sheet.getContext('2d');
+    if (!c) return;
+    c.shadowOffsetX = w * 2; // only the shadow falls on the sheet
+    for (const [far, colour] of LIGHTS[kind]) {
+      c.shadowBlur = far * 2;
+      c.shadowColor = colour;
+      c.drawImage(of, REACH - w * 2, REACH, wide, tall);
+    }
+  }, [of, kind, w, h, wide, tall]);
+  const share = (n: number, whole: number) => `${((n / whole) * 100).toFixed(2)}%`;
+  return <canvas ref={own} data-for={kind} style={{ left: share(-REACH, wide), top: share(-REACH, tall), width: share(w, wide), height: share(h, tall) }} aria-hidden />;
 }
 
 function Woven({ job, className, style }: { job: Job; className?: string; style?: CSSProperties }) {
   const got = useBaked(job);
-  return <Sheet of={got?.on} className={`ty-sheet ${className ?? ''}`} style={{ ...style, opacity: got ? 1 : 0 }} />;
+  return <Sheet of={got?.on} solid={job.what === 'ground'} className={`ty-sheet ${className ?? ''}`} style={{ ...style, opacity: got ? 1 : 0 }} />;
 }
 
 /** The cloth of a match: the door weaves it ahead. */
@@ -47,20 +90,25 @@ export function groundOf(l: Layout, dyes: Record<Who, Dye[]>): Job {
   };
 }
 
-/** The countries as they are dyed, plain until the flowers are in. */
-export function Ground({ l, dyes }: { l: Layout; dyes: Record<Who, Dye[]> }) {
+/** The countries as they are dyed, plain until the flowers are in. `awaited`: the page is not turned to it before (the frame reads `data-arriving`). */
+export function Ground({ l, dyes, awaited = false }: { l: Layout; dyes: Record<Who, Dye[]>; awaited?: boolean }) {
   const of = (who: Who) => LAND[dyes[who][0]].ground, { foe, you } = l.hem, a = `${(((foe.y + foe.hang * 0.6) / l.H) * 100).toFixed(1)}%`, b = `${(((you.y + you.hang * 0.6) / l.H) * 100).toFixed(1)}%`;
+  const job = groundOf(l, dyes), here = useBaked(job) !== undefined;
   return (
     <>
-      <div className="ty-ground" style={{ background: `linear-gradient(${of('foe')} ${a}, ${FIELD.ground} ${a} ${b}, ${of('you')} ${b})` }} />
-      <Woven job={groundOf(l, dyes)} className="ty-ground" />
+      <div className="ty-ground" data-arriving={awaited && !here ? '' : undefined} style={{ background: `linear-gradient(${of('foe')} ${a}, ${FIELD.ground} ${a} ${b}, ${of('you')} ${b})` }} />
+      <Woven job={job} className="ty-ground" />
     </>
   );
 }
 
+const treeOf = (h: number, dyes: Dye[], k: number, seed: number): Job => ({ what: 'tree', h, dyes, k, seed });
+/** The tree `Tree` draws, woven before it is asked for. */
+export const plant = (h: number, dyes: Dye[], seed: number): Promise<unknown> => bake(treeOf(h, dyes, 2, seed));
+
 export function Tree({ x, y, h, dyes, seed }: { x: number; y: number; h: number; dyes: Dye[]; seed: number }) {
   const k = useGrain(), { w, up, foot } = treeBox(h);
-  return <Woven job={{ what: 'tree', h, dyes, k, seed }} style={{ left: u(x - w / 2), top: u(y - up), width: u(w), height: u(up + foot) }} />;
+  return <Woven job={treeOf(h, dyes, k, seed)} className="ty-tree" style={{ left: u(x - w / 2), top: u(y - up), width: u(w), height: u(up + foot) }} />;
 }
 
 /** The end: the loser's half comes off the loom, from its edge to its hem, and the bare warp is left. */

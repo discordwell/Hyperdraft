@@ -1,0 +1,43 @@
+{
+ "signs": {
+  "{red:blade 1500}": ["This monster stands in attack, and this is its ATK.", "the red sword with a number", "the red sword"],
+  "{solid:blade 1500}": ["This monster can still attack this turn.", "the red label with a white sword", "the red box with a number", "the red label"],
+  "{blue:shield 1600}": ["This monster stands in defence, and this is its DEF.", "the blue shield with a number", "the blue shield", "the card that lies on its side"],
+  "{blue:shield ?}": ["A face-down monster. Nobody has seen it yet.", "the blue shield with a question mark", "a questionmark on a shield", "the card lying sideways with a shield and a question mark"],
+  "{red:blade 1500 up}": ["Its ATK is higher than printed.", "the green triangle at a number", "the green arrow up"],
+  "{red:blade 1500 down}": ["Its ATK is lower than printed.", "the purple triangle at a number", "the arrow down at a number"],
+  "{plain:waits}": ["It cannot attack now.", "the hourglass on a monster", "the hourglass"],
+  "{plain:charge}": ["A counter it can give up for its effect.", "the lightning on a monster", "the lightning"],
+  "{plain:blade}": ["This card answers an attack.", "the black sword on a card", "the black sword"],
+  "{plain:summon}": ["", "the arrow into a box", "the arrow down on a card"],
+  "{plain:end}": ["This card answers the end of a turn.", "the setting sun", "the half sun on a card"],
+  "{plain:chain}": ["This card answers another card being played.", "the chain", "the links on a card"],
+  "{plain:stays}": ["", "the pin on a card", "the nail"],
+  "{plain:hit}": ["This card answers a card that would remove it.", "the black star with spikes", "the black star on a card", "the explosion on a card"],
+  "{plain:waits} On a face-down card": ["It works from the next turn on.", "the hourglass on a face-down card"],
+  "{went:blade 1500 by}": ["This face-down card let an attack of that strength pass, so it most likely does not answer attacks like it.", "the sword with an arrow on a face-down card", "the number on their face-down card"],
+  "{solid:asks}": ["", "the red question mark", "the question mark on their card", "the question mark on a face-down card"],
+  "{out:blade}": ["Somebody guessed this and was wrong.", "the crossed out sword", "the sword with a red line"],
+  "{plain:neither}": ["This card answers neither an attack nor a summon.", "the three dots on a card", "the three black squares"],
+  "{blue:yes}": ["The guess was right, and the card is destroyed.", "the blue tick", "the blue check mark"],
+  "{red:no}": ["The guess was wrong.", "the red cross", "the red x"],
+  "{plain:clock}": ["So many turns are left.", "the clock on a card", "the clock"],
+  "{red:blade 1500} At a life": ["So much the monsters over there can take from this life.", "the red sword by my life", "the red sword next to the life points"],
+  "{solid:skull}": ["All of this life is lost.", "the white skull", "the skull"],
+  "{solid:-1500}": ["So much life is lost now.", "the red box with a minus", "the red minus number"],
+  "{open:-1500}": ["So much life is lost if nothing answers.", "the red minus number in a frame", "the white box with a red minus"],
+  "{blue:spared}": ["Battle takes nothing from this life this turn.", "the blue shield by a life"],
+  "{plain:grave}": ["The graveyard, where used and destroyed cards lie.", "the gravestone", "the grave", "the tombstone", "the little tombstone and a number", "the gravestone with a number beside the deck"],
+  "{plain:banished}": ["", "the card with a cross", "the black card with an x", "the box with an x next to my graveyard", "the small pile with an x under the graveyard"],
+  "{plain:deck}": ["Cards that wait outside your deck.", "the two black cards", "the black pile"],
+  "{plain:give}": ["", "the black box with a slot", "the urn", "the two little chests"],
+  "{plain:spell}": ["Let go here and the spell is played now.", "the black star with four points", "the four pointed star"],
+  "{plain:ended}": ["What you do there ends your attacks for this turn.", "the crossed out black sword", "the sword with a black line"],
+  "{red:no} In your hand": ["The card being played is undone.", "the red cross on a card being played"]
+ },
+ "called": {
+  "t:continuous": ["a continuous card"],
+  "t:normal-summon": ["put a monster on the table", "play a monster"]
+ },
+ "same": {"sacrifice": "tribute", "creature": "monster", "minion": "monster", "hp": "life", "health": "life", "grave": "graveyard", "exile": "banish", "defense": "defence", "defend": "defence", "sideways": "defence"}
+}

@@ -1,11 +1,23 @@
 /**
  * One form for each number, hand-cut and painted: a red warhead for power, a white hull section that fills with water as
  * it is hurt, a brass torpedo for the price in Torpedoes, a disc of sonar glass for the price in Sonar.
+ * A warhead says how its torpedo stands as well: edged with gold when it can be fired now, as the cards are that can be
+ * played; cold steel under a sandglass when it must wait for the next turn; hollow when it is gone.
+ *
+ * On the page stands a sign and its number and no sentence (owner 2026-12-23); what it means is its `data-say`, which the frame tells
+ * under a pointer at rest and a held finger, and the wiki's chapter "The signs" draws each of them out of `SIGNS`.
  */
-import type { CSSProperties, ReactNode } from 'react';
+import { Fragment, type CSSProperties, type ReactNode } from 'react';
+import { Skull } from '../../kit/icons';
+import { DEPTHS, DEPTH_NAMES } from './board-state';
+import { PENNANTS } from './scene/layout';
 import { clamp, mix, rng } from './scene/maths';
 
-export type PlateKind = 'power' | 'hull' | 'torpedo' | 'sonar';
+export const PLATES = ['power', 'hull', 'torpedo', 'sonar'] as const;
+export type PlateKind = (typeof PLATES)[number];
+/** How a boat's torpedo stands; plain red: it lies ready, and nothing it could hit is in sight. */
+export const TUBES = ['fires', 'waits', 'spent'] as const;
+export type Tube = (typeof TUBES)[number];
 
 type P = [number, number];
 const bezier = (p: number[], n = 9): P[] => Array.from({ length: n }, (_, k) => {
@@ -23,6 +35,7 @@ const FORMS: Record<PlateKind, { w: number; h: number; edge: P[]; fill: string; 
   sonar: { w: 46, h: 46, fill: 's', rim: '#cdb47c', rimWidth: 3.4, wobble: 0.55, edge: outline([23, 3, 34, 3, 43, 12, 43, 23], [43, 23, 43, 34, 34, 43, 23, 43], [23, 43, 12, 43, 3, 34, 3, 23], [3, 23, 3, 12, 12, 3, 23, 3]) },
 };
 const INKS = '<linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c95236"/><stop offset=".5" stop-color="#a83a25"/><stop offset="1" stop-color="#6f2216"/></linearGradient>'
+  + '<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ba0a5"/><stop offset=".5" stop-color="#5f777e"/><stop offset="1" stop-color="#38505a"/></linearGradient>'
   + '<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f1de"/><stop offset="1" stop-color="#cfc6ab"/></linearGradient>'
   + '<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9c981"/><stop offset=".35" stop-color="#cda253"/><stop offset="1" stop-color="#7d5a25"/></linearGradient>'
   + '<radialGradient id="s" cx=".42" cy=".36" r=".75"><stop offset="0" stop-color="#2f8078"/><stop offset=".6" stop-color="#134c50"/><stop offset="1" stop-color="#0a2b30"/></radialGradient>';
@@ -39,13 +52,14 @@ function brushed(edge: P[], seed: number, amount: number): string {
 }
 
 const made = new Map<string, string>();
-/** The plate as a picture. `flood`: how much of the hull is under water, 0 to 1; `spent`: the tube is empty. */
-function plate(kind: PlateKind, seed: number, foe: boolean, flood: number, spent: boolean): string {
+/** The plate as a picture. `flood`: how much of the hull is under water, 0 to 1. */
+function plate(kind: PlateKind, seed: number, foe: boolean, flood: number, tube?: Tube): string {
   const step = Math.ceil(clamp(flood, 0, 1) * 12);
-  const key = `${kind}${seed}${foe}${step}${spent}`;
+  const key = `${kind}${seed}${foe}${step}${tube}`;
   const known = made.get(key);
   if (known) return known;
-  const { w, h, edge, fill, rim, rimWidth, wobble } = FORMS[kind];
+  const { w, h, edge, wobble, ...form } = FORMS[kind];
+  const [fill, rim, rimWidth] = tube === 'fires' ? [form.fill, '#ffdf8e', 4.2] : tube === 'waits' ? ['w', '#14242b', form.rimWidth] : [form.fill, form.rim, form.rimWidth];
   const R = rng(seed + kind.length * 31);
   const d = brushed(edge, seed + kind.length, wobble);
   let paint = '';
@@ -56,13 +70,13 @@ function plate(kind: PlateKind, seed: number, foe: boolean, flood: number, spent
   const level = 42 - 37 * (step / 12);
   const wave = `M0 ${level.toFixed(1)}q6 -3 12 0t12 0t12 0t12 0`;
   const water = step ? `<path d="${wave}V48H0Z" fill="#3b8d92" opacity=".92"/><path d="${wave}" fill="none" stroke="#d6efe2" stroke-width="1.6" opacity=".8"/>` : '';
-  const marks = kind === 'power' ? '<path d="M8 9H27C37 9 45 13 49 19" fill="none" stroke="#f0a283" stroke-width="1.8" opacity=".6"/>'
+  const marks = kind === 'power' ? `<path d="M8 9H27C37 9 45 13 49 19" fill="none" stroke="${tube === 'waits' ? '#d3e0de' : '#f0a283'}" stroke-width="1.8" opacity=".6"/>`
     : kind === 'torpedo' ? '<path d="M66 6V34" stroke="#4d350f" stroke-width="1.8"/><path d="M24 9.5H60" stroke="#fdeec4" stroke-width="1.8" opacity=".7"/>'
       : kind === 'sonar' ? '<circle cx="23" cy="23" r="13" fill="none" stroke="#8fdcc8" stroke-width="1.1" opacity=".55"/><path d="M23 3V43M3 23H43" stroke="#8fdcc8" stroke-width=".9" opacity=".38"/>' : '';
   const tail = kind === 'torpedo' ? `<path d="M22 8L13 1.5H5.5L11.5 14V26L5.5 38.5H13L22 32Z" fill="#86612a" stroke="${rim}" stroke-width="2" stroke-linejoin="round"/><ellipse cx="6" cy="20" rx="2.4" ry="9" fill="#3a2a10"/>` : '';
-  const body = spent
+  const body = tube === 'spent'
     ? `<path d="${d}" fill="#1c2b31" fill-opacity=".72" stroke="#b98a78" stroke-width="2.4" stroke-dasharray="5 3.2" stroke-linejoin="round"/>`
-    : `${tail}<clipPath id="c"><path d="${d}"/></clipPath><path d="${d}" fill="url(#${fill})"/><g clip-path="url(#c)">${water}${marks}${paint}</g><path d="${d}" fill="none" stroke="${rim}" stroke-width="${rimWidth}" stroke-linejoin="round"/>`;
+    : `${tail}<clipPath id="c"><path d="${d}"/></clipPath>${tube === 'fires' ? `<path d="${d}" fill="none" stroke="${form.rim}" stroke-width="7" stroke-linejoin="round"/>` : ''}<path d="${d}" fill="url(#${fill})"/><g clip-path="url(#c)">${water}${marks}${paint}</g><path d="${d}" fill="none" stroke="${rim}" stroke-width="${rimWidth}" stroke-linejoin="round"/>`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w * 2}" height="${h * 2}"><defs>${INKS}</defs><g${foe ? ` transform="translate(${w} 0) scale(-1 1)"` : ''}>${body}</g></svg>`;
   const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   made.set(key, url);
@@ -76,11 +90,11 @@ export interface PlateProps {
   foe?: boolean;
   /** Full, for a hull. */
   max?: number;
-  spent?: boolean;
-  /** What it would become: shown larger, in red. */
-  then?: boolean;
-  /** What it was, before what it would become. */
-  was?: boolean;
+  tube?: Tube;
+  /** What it would become, beside what it is: larger when nothing would be left. */
+  then?: 'less' | 'none' | 'more';
+  /** That has come this moment: it goes into the number. */
+  went?: boolean;
   /** What it may become, if somebody steps in. */
   maybe?: boolean;
   className?: string;
@@ -88,20 +102,29 @@ export interface PlateProps {
   title?: string;
 }
 
-export function Plate({ is, children, foe = false, max, spent = false, then, was, maybe, className = '', style, title }: PlateProps) {
+export function Plate({ is, children, foe = false, max, tube, then, went, maybe, className = '', style, title }: PlateProps) {
   const n = typeof children === 'number' ? children : null;
   const seed = (n ?? 5) % 7;
   const { w, h } = FORMS[is];
   return (
     <i
-      className={`dp-plate ${className}`} data-is={is} data-foe={foe ? '' : undefined} data-spent={spent ? '' : undefined}
-      data-then={then ? '' : undefined} data-was={was ? '' : undefined} data-maybe={maybe ? '' : undefined} title={title}
-      style={{ ...style, aspectRatio: `${w} / ${h}`, backgroundImage: plate(is, seed, foe && is === 'power', max && n !== null ? 1 - n / max : 0, spent || !!maybe) }}
+      className={`dp-plate ${className}`} data-is={is} data-foe={foe ? '' : undefined} data-tube={tube}
+      data-then={then} data-went={went ? '' : undefined} data-maybe={maybe ? '' : undefined} title={title}
+      style={{ ...style, aspectRatio: `${w} / ${h}`, backgroundImage: plate(is, seed, foe && is === 'power', max && n !== null ? 1 - n / max : 0, maybe ? 'spent' : tube) }}
     >
       <b>{children}</b>
+      {tube === 'waits' && <Sandglass />}
     </i>
   );
 }
+
+/** Launched this turn: it has to wait. */
+const Sandglass = () => (
+  <svg className="dp-sand" viewBox="0 0 26 32" aria-hidden>
+    <path d="M4 3H22V7C22 12 16 13 16 16S22 20 22 25V29H4V25C4 20 10 19 10 16S4 12 4 7Z" fill="#14242b" stroke="#f1ead3" strokeWidth="3" strokeLinejoin="round" />
+    <path d="M8.500 9H17.500L13 14.500ZM13 20L18.500 26H7.500Z" fill="#ffdf8e" />
+  </svg>
+);
 
 /** A price: Torpedoes, then Sonar; nothing at all is a torpedo with a nought. */
 export function Price({ of: [torpedoes, sonar], className = '' }: { of: readonly [number, number]; className?: string }) {
@@ -113,9 +136,11 @@ export function Price({ of: [torpedoes, sonar], className = '' }: { of: readonly
   );
 }
 
+interface Says { 'data-say'?: string; 'data-goes'?: string }
+
 /** Seen by the other side, or out of its sight. */
-export const Eye = ({ shut = false, then = false }: { shut?: boolean; then?: boolean }) => (
-  <svg className="dp-eye" data-then={then ? '' : undefined} viewBox="0 0 44 28" aria-hidden>
+export const Eye = ({ shut = false, then = false, ...says }: { shut?: boolean; then?: boolean } & Says) => (
+  <svg key={shut ? 'shut' : 'open'} className="dp-eye" data-open={shut ? undefined : ''} data-then={then ? '' : undefined} viewBox="0 0 44 28" aria-hidden {...says}>
     <path d="M2 14C10 3 34 3 42 14C34 25 10 25 2 14Z" fill={shut ? 'none' : '#f1ead3'} stroke={shut ? '#f1ead3' : '#17262c'} strokeWidth="2.6" />
     {shut ? <path d="M7 25L37 3" stroke="#f1ead3" strokeWidth="3" /> : <><circle cx="22" cy="14" r="7" fill="#17262c" /><circle cx="24.5" cy="11.5" r="2" fill="#f1ead3" /></>}
   </svg>
@@ -125,16 +150,55 @@ export const To = ({ foe = false }: { foe?: boolean }) => (
   <svg className="dp-to" viewBox="0 0 16 20" style={foe ? { transform: 'scaleX(-1)' } : undefined} aria-hidden><path d="M2 2L14 10L2 18Z" fill="#f1ead3" stroke="#17262c" strokeWidth="1.5" /></svg>
 );
 
-/** What a torpedo loses on its way. */
-export const Loss = ({ n }: { n: number }) => <span className="dp-loss"><span>−{n}</span><small>distance</small></span>;
+/** What a torpedo loses on its way: so much for the depths it goes through. */
+export const Loss = ({ n }: { n: number }) => (
+  <span className="dp-loss">−{n}<svg viewBox="0 0 20 34" aria-hidden>{['#06202a', '#f6efd8'].map((ink, i) => <path key={ink} d="M10 3V31M4 9L10 3L16 9M4 25L10 31L16 25M5 17H15" fill="none" stroke={ink} strokeWidth={i ? 2.8 : 6} strokeLinecap="round" strokeLinejoin="round" />)}</svg></span>
+);
 
-/** It can step in and take the shot; `unsure` when nobody can know. */
-export const Guard = ({ unsure = false }: { unsure?: boolean }) => (
-  <svg className="dp-guard" viewBox="0 0 48 50" aria-hidden>
-    <path d="M5 5H43V21C43 36 34 45 24 45S5 36 5 21Z" fill={unsure ? '#16363f' : '#2d7377'} stroke="#f1ead3" strokeWidth="3.6" strokeDasharray={unsure ? '6 4' : undefined} />
-    {unsure ? <path d="M17 18a7 7 0 1 1 10 6.500c-2.300 1.200-3.200 2.300-3.200 4.500M23.800 34.500v.5" fill="none" stroke="#f1ead3" strokeWidth="4" strokeLinecap="round" />
-      : <path d="M14 22H32M25 14L33 22L25 30" fill="none" stroke="#f1ead3" strokeWidth="4" />}
+/** Who can step into a torpedo's way and take it: this one; perhaps, for nobody can know; this one, once it is known who fired; nobody. */
+export const GUARDS = ['can', 'may', 'later', 'nobody'] as const;
+export type Guards = (typeof GUARDS)[number];
+const SHIELDS: Record<Guards, { fill: string; dash?: string; on: ReactNode }> = {
+  can: { fill: '#2d7377', on: <path d="M14 22H32M25 14L33 22L25 30" fill="none" stroke="#f1ead3" strokeWidth="4" /> },
+  may: { fill: '#16363f', dash: '6 4', on: <path d="M17 18a7 7 0 1 1 10 6.500c-2.300 1.200-3.200 2.300-3.200 4.500M23.800 34.500v.5" fill="none" stroke="#f1ead3" strokeWidth="4" strokeLinecap="round" /> },
+  later: { fill: '#16363f', on: <><path d="M11 22C16 14.500 32 14.500 37 22C32 29.500 16 29.500 11 22Z" fill="none" stroke="#f1ead3" strokeWidth="2.8" /><path d="M15 30L33 14" stroke="#f1ead3" strokeWidth="3" /></> },
+  nobody: { fill: '#5b2016', on: <path d="M15 14L33 32M33 14L15 32" fill="none" stroke="#f1ead3" strokeWidth="4.600" strokeLinecap="round" /> },
+};
+export const Guard = ({ who, ...says }: { who: Guards } & Says) => (
+  <svg className="dp-guard" data-who={who} viewBox="0 0 48 50" aria-hidden {...says}>
+    <path d="M5 5H43V21C43 36 34 45 24 45S5 36 5 21Z" fill={SHIELDS[who].fill} stroke="#f1ead3" strokeWidth="3.6" strokeDasharray={SHIELDS[who].dash} />
+    {SHIELDS[who].on}
   </svg>
+);
+
+/** What is seen has not happened yet: the next tap does it. */
+export const Again = (says: Says & { style?: CSSProperties }) => (
+  <svg className="dp-again" viewBox="0 0 60 60" aria-hidden {...says}><circle cx="30" cy="30" r="7" /><circle cx="30" cy="30" r="15" /><circle cx="30" cy="30" r="25" /></svg>
+);
+
+/** The sun over the light's lower edge. */
+export const Disc = ({ children }: { children?: ReactNode }) => (
+  <span className="dp-disc">
+    <svg viewBox="0 0 42 42" aria-hidden>
+      <defs><radialGradient id="dp-sun"><stop offset="0" stopColor="#fbeeb6" /><stop offset="1" stopColor="#e2ba5a" /></radialGradient></defs>
+      {Array.from({ length: 12 }, (_, i) => <path key={i} d="M21 -2L24 5H18Z" fill="#e9c66c" transform={`rotate(${i * 30} 21 21)`} />)}
+      <circle cx="21" cy="21" r="14" fill="url(#dp-sun)" stroke="#5d4312" strokeWidth="1.6" />
+    </svg>
+    <b>{children}</b>
+  </span>
+);
+
+/** The mark of a depth, as it hangs on the lead line (the stage paints it there). */
+export const Pennant = ({ depth }: { depth: number }) => {
+  const [colour, at, h] = PENNANTS[depth];
+  return <svg className="dp-pennant" viewBox="-3 -30 30 56" aria-hidden><path d="M0 -30V26" stroke="#e8dcb8" strokeWidth="3" />{at.map((y) => <path key={y} d={`M0 ${y}L24 ${y + 2}L20 ${y + h / 2 + 1}L24 ${y + h}L0 ${y + h - 1}Z`} fill={colour} stroke="#08121699" strokeWidth="1.2" />)}</svg>;
+};
+
+/** Which depths it can go to: five marks, the ones it reaches filled. */
+export const Reach = ({ top = 0, floor = 4 }: { top?: number; floor?: number }) => (
+  <span className="dp-reach" aria-label={top === floor ? `${DEPTH_NAMES[top]} only` : `${DEPTH_NAMES[top]} to ${DEPTH_NAMES[floor]}`}>
+    {DEPTHS.map((d) => <i key={d} data-on={d >= top && d <= floor ? '' : undefined} />)}
+  </span>
 );
 
 /** The back of a card: a folded sea chart. */
@@ -152,3 +216,42 @@ export const Wreck = ({ className = '' }: { className?: string }) => (
     <path d="M2 31q5 -4 9.500 0t9.500 0t9.500 0t8 -1" fill="none" stroke="#d9cfb4" strokeWidth="2" opacity=".7" />
   </svg>
 );
+
+/** Every sign of the table by its name in the wiki (`{{head}}` in `src/wiki/depths.py`), with a number where it has one. A name is none of the
+ * game's words, which the wiki makes links of. Tests hold that none is missing here (`signs.test.tsx`) or there (`tests/table/test_depths_wiki.py`). */
+export const SIGNS: Readonly<Record<string, (n?: number) => ReactNode>> = {
+  plate: (n = 12) => <Plate is="hull" max={20}>{n}</Plate>,
+  head: (n = 3) => <Plate is="power">{n}</Plate>,
+  ready: (n = 3) => <Plate is="power" tube="fires">{n}</Plate>,
+  sand: (n = 3) => <Plate is="power" tube="waits">{n}</Plate>,
+  hollow: (n = 3) => <Plate is="power" tube="spent">{n}</Plate>,
+  open: () => <Eye />,
+  shut: () => <Eye shut />,
+  glass: (n = 2) => <Plate is="sonar">{n}</Plate>,
+  brass: (n = 2) => <Plate is="torpedo">{n}</Plate>,
+  to: () => <To />,
+  skull: () => <Skull />,
+  dashed: (n = 4) => <Plate is="hull" maybe>{n}</Plate>,
+  depths: (n = 2) => <Loss n={n} />,
+  again: () => <Again />,
+  shield: () => <Guard who="can" />,
+  asks: () => <Guard who="may" />,
+  later: () => <Guard who="later" />,
+  nobody: () => <Guard who="nobody" />,
+  sun: (n = 2) => <Disc>{n}</Disc>,
+  pennant: (n = 1) => <Pennant depth={n} />,
+  reach: () => <Reach top={1} floor={3} />,
+  chart: () => <Chart />,
+  wreck: () => <Wreck />,
+};
+
+const NAMED = /\{([a-z]+(?::\d+)?)\}/;
+/** A sentence of the wiki with its signs in it. A sign and the word after it stay on one line. */
+export function withSigns(text: string): ReactNode {
+  if (!NAMED.test(text)) return text;
+  return text.split(NAMED).map((words, i, all) => { // words, sign, words, sign, words
+    if (i % 2) return null;
+    const [name, n] = i ? all[i - 1].split(':') : [], [, word = '', rest = ''] = /^(\S*)([\s\S]*)$/.exec(words) ?? [];
+    return <Fragment key={i}>{name === undefined ? words : <><span className="dp-inline"><span className="dp-chip" aria-hidden>{SIGNS[name]?.(n === undefined ? n : Number(n))}</span>{word}</span>{rest}</>}</Fragment>;
+  });
+}

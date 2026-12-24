@@ -8,25 +8,21 @@
 // start of turns 1 to 5 and again after that turn's plays, the deck playing
 // its first legal play until none is left and then spending to its limit;
 // and once more with the deck doing nothing at all, so a rival's meter
-// climbs. The card under test is put in the hand with 3 energy, as a draw
+// climbs. Then the first state of each case as a Grit deck and a scry deck
+// meet it: 4 Grit, the draw pile seen, 10 cards scried. The card under test is put in the hand with 3 energy, as a draw
 // could have put it: on the right, Paired if it shares a symbol with the card
 // to its left (rule 91).
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardDef, CardId, GameState } from "@yard/core";
 import { cardUid, legalActions, parseSpendPayload, spendAction, step } from "@yard/core";
-import { noir } from "../src/index.ts";
-import { edit, enc, gameWith, start, sym } from "./verify/helpers.ts";
+import { edit, enc, gameWith, start, sym, noir } from "./verify/helpers.ts";
 
 const SLOT = "upgrade_slot";
-/** Off the Books and Second Opinion as they were before review R19: each upgrade filled more of an optional step that asks for 1. */
-const before: CardDef[] = [
-  { ...sym("r19_off_the_books", "wild"), base: { cost: 0, keywords: ["exhaust"], effect: [{ op: "fill", n: 1, on: "optional" }] }, upgraded: { cost: 0, keywords: ["exhaust"], effect: [{ op: "fill", n: 2, on: "optional" }] } } as CardDef,
-  { ...sym("r19_second_opinion", "wild"), base: { cost: 1, keywords: [], effect: [{ op: "fill", n: 2, on: "optional" }, { op: "draw", n: 1 }] }, upgraded: { cost: 1, keywords: [], effect: [{ op: "fill", n: 3, on: "optional" }, { op: "draw", n: 1 }] } } as CardDef,
-];
-const game = gameWith({ cards: [sym(SLOT), ...before] });
+const game = gameWith({ cards: [sym(SLOT)] });
 const UID = cardUid(1);
-const playable = Object.values(noir.content.cards).filter((c): c is Exclude<CardDef, { type: "junk" }> => c.type !== "junk");
+// A favor is a card nobody upgrades: it is thrown once, off the rack. A card of one form says so (core `oneForm`).
+const playable = Object.values(noir.content.cards).filter((c): c is Exclude<CardDef, { type: "junk" }> => c.type !== "junk" && c.favor !== true && c.oneForm !== true);
 
 const firstLegal = (s: GameState): Action => legalActions(game, s)[0]!.action;
 const go = (s: GameState, a: Action): GameState | null => {
@@ -44,10 +40,16 @@ const unmarked = (x: GameState | null): string =>
         if (card !== undefined) c.run.deck[UID] = { ...card, tier: 0 };
       }));
 
+/** A look keeps all it turns up, so a card that reads the window has one to read; any other choice takes the first way. */
+function answer(s: GameState): Action {
+  const { choice } = enc(s).pending!;
+  return choice.choice === "scryPlace" ? { t: "scryPlace", window: [...enc(s).piles.window, ...choice.revealed] } : firstLegal(s);
+}
+
 /** Answers any choice the same way for both faces; the state then, and after holding the rest of the turn. */
 function settle(s: GameState | null): string {
   let x = s;
-  for (let i = 0; i < 20 && x !== null && x.screen.screen === "encounter" && x.screen.enc.pending !== null; i++) x = go(x, firstLegal(x));
+  for (let i = 0; i < 20 && x !== null && x.screen.screen === "encounter" && x.screen.enc.pending !== null; i++) x = go(x, answer(x));
   const now = unmarked(x);
   if (x !== null && inPlayerTurn(x)) x = go(x, spendAction([]));
   return `${now}\n${unmarked(x)}`;
@@ -77,6 +79,14 @@ function reachedStates(): GameState[] {
       }
     }
   }
+  const opened = new Map(out.map((s) => [enc(s).caseId, s] as const));
+  for (const s of opened.values())
+    out.push(edit(s, (c) => {
+      const { piles, player } = enc(c);
+      player.statuses.grit = 4;
+      piles.window.push(...piles.unseen.splice(0));
+      enc(c).scried = 10;
+    }));
   return out;
 }
 
@@ -129,14 +139,9 @@ describe("lint 13: every upgraded face behaves differently from its base in a st
     expect(states.some((s) => enc(s).piles.window.length > 0)).toBe(true);
   });
 
-  it.each(playable.map((c) => [c.name, c.id] as const))("%s", (_name, id) => {
+  // Case Board+ pays an energy more for a step that fills after it is down: two turns on, past what these states see.
+  it.each(playable.filter((c) => c.id !== "case_board").map((c) => [c.name, c.id] as const))("%s", (_name, id) => {
     expect(difference(id, states), "no reachable state tells the upgrade from the base").not.toBeNull();
   });
 
-  it("finds review finding R19: the old Off the Books and Second Opinion upgrades are told from nothing", () => {
-    // In Act 1's states, where the finding was made: the later acts' cases reach a state that tells the old Off the Books
-    // apart, so the finding is held to the states it was made in.
-    const act1 = states.filter((s) => noir.content.cases[enc(s).caseId]!.act === 1);
-    for (const c of before) expect(difference(c.id, act1), c.id).toBeNull();
-  });
 });

@@ -8,6 +8,8 @@ import type { CardSymbol } from "@yard/core";
 import { EncounterFx, acceptsOf, pickTokens } from "../../src/encounter/fx/fx.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { legalOf } from "../../src/shared/app/legal.ts";
+import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
+import { testStore } from "../shared/store-runs.ts";
 import { assets, enc, render, s1, tagsWith, uidOf } from "./helpers.ts";
 
 /** A page where every selector finds a 20 by 20 box, recording what was asked. */
@@ -101,6 +103,32 @@ describe("the effects layer", () => {
     };
     expect(hangs("Jab")).toEqual(behind);
     expect(hangs("Case File")).toEqual(point);
+  });
+
+  // Regression (2026-12-22): core named every card in play and relic that did its thing, and the screen lit none of them.
+  it("lights a card in play as it does its thing, on the plaque the rail draws for it", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.setSettings({ speed: "normal" });
+    store.load(firstTurnSession(store.game, "wine_cellar", { cards: Array.from({ length: 30 }, () => "bad_temper") }));
+    clock.advance(1000);
+    store.timeline.finish();
+    const page = fakePage();
+    const fx = new EncounterFx(store, page.locate);
+    const temper = uidOf(store, "Bad Temper");
+    expect(store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.action.card === temper)!.key)).toBeNull();
+    store.timeline.finish();
+    clock.advance(1000);
+    expect(tagsWith(render(store), { "data-habit-plaque": "true", "data-card-uid": String(temper) })).toHaveLength(1);
+    store.press(store.endTurnKey()!);
+    let lit = 0;
+    for (let t = 0; t < 12000 && store.timeline.busy(); t += 20) {
+      clock.advance(20);
+      lit = Math.max(lit, fx.active().filter((it) => it.kind === "light").length);
+    }
+    expect(lit).toBe(1);
+    expect(page.asked).toContain(`[data-region=in-play] [data-card-uid="${temper}"]`);
+    expect(fx.active()).toEqual([]);
   });
 
   it("reads which symbols a step takes from its words, and keeps a symbol a later step needs", () => {

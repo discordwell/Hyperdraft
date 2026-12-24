@@ -69,6 +69,9 @@ export function bake(job: Job, rank: number = SHOWN): Promise<Baked | null> {
   return made;
 }
 
+/** Whether it is painted (or cannot be). */
+export const isBaked = (job: Job): boolean => ready.has(keyOf(job));
+
 /** A picture with the order it was painted by. */
 export interface Hung<J extends Job = Job> { job: J; out: Baked }
 
