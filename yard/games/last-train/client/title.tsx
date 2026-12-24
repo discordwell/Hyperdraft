@@ -28,6 +28,7 @@ import { RecordNotice } from "../../../packages/shell/src/app/NewRun.tsx";
 import type { Way } from "../../../packages/shell/src/app/Starts.tsx";
 import { useStarts } from "../../../packages/shell/src/app/Starts.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -47,6 +48,7 @@ import { Painted, PaintedPlace } from "./night.tsx";
 import type { Ready, Shape } from "./shape.tsx";
 import { StartLink } from "./start.tsx";
 import { expects } from "./telling.ts";
+import { TRIAL, isTrial } from "./trying.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -75,6 +77,13 @@ function Mark(props: { readonly artKey: string; readonly alt: string; readonly t
 
 /** What the page says to somebody who comes from the tutorial. */
 export const READY: Readonly<Record<Ready, string>> = { won: "You're ready", lost: "Once more?" };
+
+/** The bosses to open directly, where the address asks for them (trying.ts). */
+function Trial(props: { readonly left: number; readonly top: number }) {
+  const { it } = useLater(TRIAL);
+  useEffect(() => void TRIAL.want(), []);
+  return it === null ? null : <it.Bosses style={props} />;
+}
 
 export function Title(props: Props) {
   const { size } = props.box;
@@ -119,6 +128,7 @@ export function Title(props: Props) {
       <PaintedPlace>
         <Painted W={size.w} H={size.h} l={l} rides={model.asks === "hard"} />
       </PaintedPlace>
+      {isTrial() && <Trial left={l.line.x} top={l.line.y + 3 * l.line.px} />}
       <div data-region="title-head" style={{ position: "absolute", inset: 0 }}>
         {ready !== undefined ? (
           <CutTitle as="h1" px={l.says.px} style={{ position: "absolute", left: l.says.x, top: l.says.y, margin: 0, whiteSpace: "nowrap" }}>
