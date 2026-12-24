@@ -2,7 +2,7 @@
 // it stands, by the mouse or the finger. At a stop every key is a button of the page; in a fight the orders go in by their keys, and End turn
 // and Undo are pressed. The runs that are put in come from here too: she is dealt to an act with every fight on the way won, so that her
 // deck and her parts are what a run has there.
-// `whole` (site.check.mjs --run) is one run in a row: the first lessons with the finger, three acts, the page read again at the end of the
+// `learns` is the tutorial from its first lesson to its last, with the finger. `whole` (site.check.mjs --run) is one run in a row: three acts, the page read again at the end of the
 // first two, the wiki opened on the map and in a match, and the last page. A fight she loses is named, and she goes on as if she had won it.
 import { answer } from '../play/grid/players/captain.mjs'
 import { player } from '../play/grid/players/who.mjs'
@@ -107,8 +107,8 @@ export async function sail(p, { seed, act, from = 0, to = 99, begun = false, don
   console.log(`${over ? `act ${act + 1} done` : `act ${act + 1}, stop ${from} to ${s.at}: done`}, ${phone ? 'by touch' : 'on the desk'}, ${Math.round((Date.now() - began) / 1000)} s, ${done.match} matches${lost.length ? `, lost and taken as won: ${lost.join('; ')}` : ', none lost'}; Undo after a reload ${done.undo ? 'held' : 'NOT TRIED'}, the look back ${done.last ? 'opened and closed' : 'NOT TRIED'}`)
 }
 
-/** The first lessons, every order and every End turn given where the finger gives it. */
-async function learns(p) {
+/** The tutorial, every order and every End turn given where the finger gives it. */
+export async function learns(p) {
   const { page, phone, T, rest, shot } = p, { press, until } = hand(p), tap = ([x, y]) => (phone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
   /** The keys that get a lesson right. */
   const right = (l, s = l.state, keys = []) => { if (fight.see(s).waits) s = fight.step(s, 'his:').state; const open = fight.legal(s).map((k) => k.key).filter((k) => opens(l, s, k)); if (!open.length) return l.good(s, l.state) ? keys : null; for (const k of open) { const all = right(l, fight.step(s, k).state, [...keys, k]); if (all) return all } return null }
@@ -133,7 +133,7 @@ async function reads(p, at) {
 }
 export async function whole(p) {
   const { page, saved, mine, again, rest, shot, errors } = p, { until, stopped } = hand(p), done = { undo: false, match: 0, back: false }, read = {}
-  await learns(p); await until(stopped, null, 'the map after the lessons'); await shot('map after the lessons')
+  await until(stopped, null, 'the map'); await shot('map')
   for (const act of [0, 1, 2]) {
     must(await sail(p, { act, begun: true, done, visits: async (s) => { if (s.act !== 1 || read[s.place] || (s.place === 'fight' && !s.fight.captain)) return; read[s.place] = true; if (s.place === 'fight') await rest(); else await until(stopped, null, where(s)); await page.waitForTimeout(600); await reads(p, s.place === 'fight' ? 'in a match' : 'on the map') } }), `act ${act + 1} was not sailed to its end`)
     if (act === 2) break; await until(stopped, null, `the end of act ${act + 1}`, 15000); await shot(`end of act ${act + 1}`); const was = JSON.stringify(await saved()); await again(); await until(stopped, null, `the end of act ${act + 1}, read again`, 15000); must(JSON.stringify(await mine()) === was && JSON.stringify(await saved()) === was, `the run is another one after a reload at the end of act ${act + 1}`); await shot(`end of act ${act + 1} read again`); say(`the page read again at the end of act ${act + 1}: the same run`)

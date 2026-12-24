@@ -656,10 +656,9 @@ function sheds(t, d) {
   t.fly([d.cell[0] + ahead[0] * 1.6, d.cell[1] + ahead[1] * 1.6], '−1<i>plate</i>', `shed ${d.to === 'me' ? 'harm' : 'good'}`)
 }
 
-// ---------------------------------------------------------------- before the first fight; afterwards it is in the menu
-const SEEN = 'broadside.shadow.refresher', seen = (set) => { try { if (set) localStorage.setItem(SEEN, '1'); return !!localStorage.getItem(SEEN) } catch { return false } }
-/** Whatever fight stood there stands there again. */
-const led = (show) => (t, first) => { const stood = t.guided ? null : t.state, was = t.road?.on, out = () => { seen(true); const last = t.scene.shot(); if (!t.road?.back(was, true)) { t.begin(stood); if (first) t.menu() } if (!t.road?.on || t.road.state.place === 'fight') t.melts(last) /* onto the map the eye goes up from her (the list of 23 December, 9) */ }; if (first) return show(t, out); if (was && t.road.state.place !== 'fight') t.passes(); else t.melts(t.scene.shot()); show(t, out) } // after the very first lessons he chooses what to begin: the voyage stands first there (a player who was told nothing had to look for it, 2026-12-22)
+// ---------------------------------------------------------------- the tutorial: from the title and from the menu, and never by itself
+/** Whatever stood there stands there again, and from the title it is the title: there it is opened by itself, and no run stands under it. */
+const led = (show) => (t, first) => { const alone = host?.tutorial?.(), stood = t.guided ? null : t.state, was = t.road?.on, out = () => { if (alone) return host.taught(); const last = t.scene.shot(); if (!t.road?.back(was, true)) t.begin(stood); if (!t.road?.on || t.road.state.place === 'fight') t.melts(last) /* onto the map the eye goes up from her (the list of 23 December, 9) */ }; if (first) return show(t, out); if (was && t.road.state.place !== 'fight') t.passes(); else t.melts(t.scene.shot()); show(t, out) }
 /** What takes long is thought out a few milliseconds at a time, so that the picture does not stand still meanwhile. on(): whether anybody still waits for it; if not, it ends with nothing. */
 const slowly = (it, on = () => true) => new Promise((done, fails) => {
   const more = () => { const stop = performance.now() + 7; try { while (on()) { const r = it.next(); if (r.done) return done(r.value); if (performance.now() > stop && !document.hidden) return void setTimeout(more, 4) } done() } catch (e) { fails(e) } }
@@ -674,7 +673,5 @@ const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
 /** The ship of the run that waits behind Continue, for the first page: what is left of her, and her parts where they sit. (The list of 23 December, 10.) */
 const hers = (s) => (s && !s.end ? { deck: s.deck, parts: s.parts, sits: s.sits, lights: Math.max(1, s.fight ? rules.see(s.fight).me.hull : s.hull), of: s.of } : undefined)
-const untaught = () => (options.refresher && !host?.trial?.() && !seen() && !/fight|wall|look/.test(location.hash) ? options.refresher : null)
-if (!host) untaught()?.(table, true)
 /** In the shell the first page comes first, whatever was pressed on it meanwhile: the picture that stood there until now is this one, and she goes from it into the run. */
-else setTimeout(() => table.front(rules.start(2, 'match.other', 'hard', hers(host.saved?.())) /* The Other One stands near on the title page */, () => { table.goesOn = () => { delete table.goesOn /* once */; table.goes(untaught()) }; host.stands(); if (!host.front()) table.goesOn() }))
+if (host) setTimeout(() => table.front(rules.start(2, 'match.other', 'hard', hers(host.saved?.())) /* The Other One stands near on the title page */, () => { table.goesOn = () => { delete table.goesOn /* once */; table.goes(host.tutorial() ? options.refresher : null) }; host.stands(); if (!host.front()) table.goesOn() }))

@@ -25,7 +25,7 @@ const helpers = () => {
 const lies = (page) => page.evaluate(() => ({ menu: !document.querySelector('.tb-panel').hidden, text: document.querySelector('.tb-panel').innerText.slice(0, 60), road: !!document.querySelector('.road') && !document.querySelector('.road').hidden }))
 
 /** A match in which the next End turn takes four off him: his bare stern has Bombers behind it. */
-const [{ board, lessons }, duel] = await Promise.all([import('../shadow/lessons.mjs'), import('../shadow/rules.mjs')]), struck = duel.step({ ...structuredClone(lessons[5].state) }, 'send:s1:him:stern').state, all = lessons.map((l) => l.state).find((s) => s.him && s.ships.length)
+const [{ board, lessons }, duel] = await Promise.all([import('../shadow/lessons.mjs'), import('../shadow/rules.mjs')]), lesson = (over) => lessons.find((l) => l.over === over).state, struck = duel.step({ ...structuredClone(lesson('The other great ship')) }, 'send:s1:him:stern').state, all = lessons.map((l) => l.state).find((s) => s.him && s.ships.length)
 
 /** Four fights a few turns old, with as many of hers out as there can be: a full board, and "×2" beside some of them. */
 const full = [['road.vanguard', 2, 5], ['road.launchers', 2, 5], ['match.boarder', 1, 5], ['match.ambush', 2, 4]].map(([id, seed, turns]) => { let s = duel.start(seed, id, 'hard', { deck: ['corvette', 'fighters', 'corvette', 'bombers', 'tug', 'frigate', 'fighters', 'corvette', 'drones'], parts: [] })
@@ -129,7 +129,7 @@ const CASES = {
   // (A stranger on the desk, 23 December, letter 41 of the lead: Bombers let go right on his engines went to his starboard side, a Spread let go near her nose to the port bow bay, and Fighters let go on a Gunship farther off than they go said nothing.) Points of a great ship: so many spaces ahead of its middle, so many to starboard, at the height of its deck
   'what is let go on his last third goes to his stern, and what cannot get there says why and stays': async (page) => {
     await page.setViewportSize({ width: 1280, height: 720 }); const at = await holds(page); for (const [to, want] of [[[-3.4, 0], 'stern'], [[-2.4, -1], 'stern'], [[-2.4, 1], 'stern'], [[0, 1], 4], [[0, -1], null], [[2.5, 0], null]]) {
-      await page.evaluate((s) => window.table.begin(s), lessons[5].state); await stands(page); const [from, end] = await page.evaluate(([to]) => { const { scene: sc, seen: V } = window.table, [a, b] = V.him.facing; return [sc.px(sc.flat(V.ships[0].cell)), sc.px(sc.flat([V.him.at[0] + a * to[0] - b * to[1], V.him.at[1] + b * to[0] + a * to[1]]), sc.UP)] }, [to])
+      await page.evaluate((s) => window.table.begin(s), lesson('The other great ship')); await stands(page); const [from, end] = await page.evaluate(([to]) => { const { scene: sc, seen: V } = window.table, [a, b] = V.him.facing; return [sc.px(sc.flat(V.ships[0].cell)), sc.px(sc.flat([V.him.at[0] + a * to[0] - b * to[1], V.him.at[1] + b * to[0] + a * to[1]]), sc.UP)] }, [to])
       const why = await at.drag(from, end), went = await page.evaluate(() => window.table.state.ships[0]), said = await noOf(page); if ((went.on === 'him' ? went.at : null) !== want) return `let go at ${to}: ${went.on} ${went.at}, and not ${want}`
       if (want === null && (went.sent || !/^Out of reach: goes 4$|^way blocked$/.test(why) || said !== why)) return `let go at ${to}: it said "${why}" and then "${said}"${went.sent ? ', and it went' : ''}`; if (want !== null && why) return `let go at ${to}: "${why}"`
     } return true
@@ -143,7 +143,7 @@ const CASES = {
   },
   // (The same stranger: in the lesson the torpedo was laid by the mark of where the Chaser goes, and she had gone two on. Its way ran through the Chaser and looked like any other.)
   'a torpedo that is carried over a bay marks whom it will hit, and the way of one that hits nobody has no point at its end': async (page) => {
-    await page.setViewportSize({ width: 1280, height: 720 }); await page.evaluate((s) => window.table.begin(s), lessons[2].state); await stands(page)
+    await page.setViewportSize({ width: 1280, height: 720 }); await page.evaluate((s) => window.table.begin(s), lesson('Torpedo')); await stands(page)
     const over = async (bay) => { const [from, to] = await page.evaluate((bay) => { const { scene: sc, seen: V } = window.table, r = document.querySelector('.tb-hand .card').getBoundingClientRect(), c = V.me.bays[bay].cells, at = c.map((q) => sc.px(sc.flat(q), sc.UP)); return [[r.x + r.width / 2, r.y + r.height / 2], [0, 1].map((i) => at.reduce((n, p) => n + p[i], 0) / at.length)] }, bay)
       await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move(from[0], from[1] - 80, { steps: 3 }); await page.mouse.move(...to, { steps: 4 }); await page.waitForTimeout(400)
       const told = await page.evaluate(() => { const t = window.table, { low, flat, S } = t.scene, line = low.line, tip = low.tip, f = t.seen.foes[0], [x, z] = flat(f.at), near = ([a, b], far) => Math.hypot(a - x, b - z) < S * far; let ring = 0, points = 0
@@ -160,8 +160,8 @@ const CASES = {
       const { me } = t.seen, bays = me.bays.map((b) => flat(b.at)), nearest = ([x, z]) => bays.map(([a, b], i) => [Math.hypot(a - x, b - z), i]).sort((a, b) => a[0] - b[0])[0][1]
       return { points: all.filter((q) => q.k === 'tip' && q.red && !q.up).map((q) => nearest(q.pts[0])), frames: [...new Set(all.filter((q) => q.up && q.red && q.k === 'line').flatMap((q) => q.pts.length ? [nearest(q.pts.reduce((n, p) => [n[0] + p[0] / q.pts.length, n[1] + p[1] / q.pts.length], [0, 0]))] : []))], S, all: all.filter((q) => q.red && !q.up).map((q) => q.pts), flat0: flat([0, 0]), flat1: flat([1, 1]) } }) }
     const two = (s) => { const one = duel.step(s, 'end').state; return [duel.see(one), duel.step(one, 'end').events.filter((e) => e.t === 'hit' && e.to === 'me' && e.dmg).map((e) => e.bay)] }
-    const [, [bay]] = two(lessons[2].state), hit = await drawn(lessons[2].state); if (hit.points.join() !== String(bay) || !hit.frames.includes(bay)) return `the Chaser hits bay ${bay} next turn, and what points at her points at ${hit.points.join(' and ') || 'nothing'}, framed ${hit.frames.join(' and ') || 'nothing'}`
-    const [then, none] = two(lessons[4].state), q = then.foes.find((f) => f.kind === 'chaser'), idle = await drawn(lessons[4].state), at = q.at.map((n, i) => idle.flat0[i] + n * (idle.flat1[i] - idle.flat0[i])); if (none.length) return 'somebody hits her in that lesson now: find another state'
+    const [, [bay]] = two(lesson('Torpedo')), hit = await drawn(lesson('Torpedo')); if (hit.points.join() !== String(bay) || !hit.frames.includes(bay)) return `the Chaser hits bay ${bay} next turn, and what points at her points at ${hit.points.join(' and ') || 'nothing'}, framed ${hit.frames.join(' and ') || 'nothing'}`
+    const [then, none] = two(lesson('In her way')), q = then.foes.find((f) => f.kind === 'chaser'), idle = await drawn(lesson('In her way')), at = q.at.map((n, i) => idle.flat0[i] + n * (idle.flat1[i] - idle.flat0[i])); if (none.length) return 'somebody hits her in that lesson now: find another state'
     const red = idle.all.filter((pts) => pts.some((p) => Math.hypot(p[0] - at[0], p[1] - at[1]) < idle.S * 0.45)); return !red.length || `the Chaser does nothing to her where it goes, and ${red.length} red lines and shapes lie there`
   },
   // (The same stranger: a gun lay in a bay that is shot at, the list said "Gun hit", End turn stopped warning, and the tag at her hull still said "next −2".)

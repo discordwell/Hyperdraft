@@ -14,6 +14,8 @@ import type { Run } from "../play/run/road.mjs";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { plate } from "../play/grid/pieces/plate.js";
 import type { Shape } from "./engine.ts";
+import { TUTORIAL } from "./engine.ts";
+import { learned } from "./last.ts";
 import { savedRun } from "./saved.ts";
 import { Title } from "./title.tsx";
 import picture from "./title.webp?inline";
@@ -54,6 +56,9 @@ const whole = (box: Box) => ({ position: "absolute", left: -box.offset.x / box.s
 /** The same place for what only fills it, in the box's own measure: the page before the script is drawn without knowing the scale. */
 const filled = ({ bleed }: Box) => ({ position: "absolute", left: -(bleed?.left ?? 0), right: -(bleed?.right ?? 0), top: -(bleed?.top ?? 0), bottom: -(bleed?.bottom ?? 0) }) as const;
 
+/** Whether it is the tutorial that stands there by itself, from the title. */
+const learns = (store: Store<Shape>): boolean => store.getSnapshot().shell.mode === "fixture" && new URLSearchParams(location.search).get("start") === TUTORIAL;
+
 /** The title and all of a run: one view for every page of the shell, so that the window it holds stays when a run begins. */
 export function Game(props: ViewProps<Shape>) {
   const { box } = props;
@@ -71,7 +76,10 @@ export function Game(props: ViewProps<Shape>) {
     if (!front) {
       setVisit((n) => Math.max(1, n)); // opened by its address on one boss there was no title before it
       // The press is answered first: the name and the buttons go. What the page does then takes longer than a picture.
-      let goes = requestAnimationFrame(() => (goes = window.setTimeout(() => pageNow()?.goesOn?.())));
+      let goes = requestAnimationFrame(() => (goes = window.setTimeout(() => {
+        if (learns(store)) learned(); // by whatever way it is left
+        pageNow()?.goesOn?.();
+      })));
       return () => (cancelAnimationFrame(goes), clearTimeout(goes));
     }
     setStands(false);
@@ -107,6 +115,8 @@ export function Game(props: ViewProps<Shape>) {
       saved: () => (store.getSnapshot().shell.save.kind === "ok" ? savedRun(store.game) : null),
       front: () => store.getSnapshot().shell.screen !== "game",
       trial: () => store.getSnapshot().shell.mode === "fixture",
+      tutorial: () => learns(store),
+      taught: () => void store.send({ kind: "title" }),
       stands: () => setStands(true),
     };
     let gone = false;
