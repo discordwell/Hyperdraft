@@ -25,6 +25,7 @@
 // - A power down, while anything is loose: never by the turns the room has left, which Fright shortens.
 // - Who waits in the cage behind Foot in the Door, by the next door, as far as the bars up hold it: what the leaf charges
 //   for its standing, and one cell of it and of who comes in beside it. Those bars are taken, and hold nobody loose.
+// - Who has moved out, by what it is in his next fight (`putOff`): a won fight's leaf counts it too.
 //
 // The search reads this once a line has ended the turn and the things' turn has run (core `Mechanic.value`; ask
 // T5-leaf-after-end, LN354): the hand is discarded and the cage is empty but for who waits in it, so no term prices a card in hand or a cage the
@@ -32,14 +33,14 @@
 // hand could land, the turn's Loud and Star Power by the readers in hand): no leaf ever read them.
 
 import type { CardFace, CardId, CardUid, EncSim, EnemyState, Game, RelicId } from "../../../../packages/core/src/index.ts";
-import { cardOf, caseHere, defOf, enemyDef, faceOf } from "../../../../packages/core/src/index.ts";
+import { cardOf, caseHere, defOf, enemyDef, enemyId, faceOf } from "../../../../packages/core/src/index.ts";
 import { CORNERED, trophyId } from "../../content/keys.ts";
 import { BUILT_TROPHY_KEYS, CAGE, DARE_TROPHIES, TROPHY_KEYS } from "../types.ts";
 import type { CageTrophyKey } from "./words.ts";
 import { ajarNow, barsWaiting, doorBars } from "./ops/build.ts";
 import { familyOf, poolHypeWorth, poolValue, trophyRule } from "./ops/index.ts";
 import type { CageState, Cell, MadeCard, RuleCtx } from "../types.ts";
-import { cageOps, ruleCtx } from "./data.ts";
+import { cageOps, ruleCtx, thingDataOf } from "./data.ts";
 import { isLetIn } from "./let-in.ts";
 import { madeFace, madeSeen } from "./made.ts";
 import { plainWorth } from "./plain.ts";
@@ -106,6 +107,16 @@ export function roomsBrought(es: EncSim): number {
     v += w.came * (room + FOE_STANDS);
   });
   return v;
+}
+
+/**
+ * What those who moved out of this fight ask of him in his next (You Won a House!, 2026-12-24), at the leaf's own prices:
+ * each stands there with its whole nerve, or in the cage with its push, and is one more behind a door with another. A thing
+ * gone costs a leaf nothing, so a searching player would send away whatever he could. One who came for a pizza pays nothing there.
+ */
+function putOff(es: EncSim, s: CageState, prize: number): number {
+  const more = cellPay({ heads: 2 }) - cellPay({ heads: 1 });
+  return (s.movedOut ?? []).reduce((n, who) => n + (who.caged === true ? BAR * (thingDataOf(es.game, who.enemy)?.push ?? 0) : FOE_HP * enemyDef(es.game.content, enemyId(who.enemy)).hp + FOE_STANDS) - (who.free === true ? 0 : prize * more), 0);
 }
 
 /** The cage's operations on a card's face, or none for junk. */
@@ -184,7 +195,7 @@ export function barsHeld(bars: number, loose: readonly { readonly push: number; 
 export function cageValue(es: EncSim, s: CageState, runWorth: number, rungs: number | null = null): number {
   const ctx = ruleCtx(es);
   const prize = prizeWorth(es) * runWorth;
-  let v = (rungs === null ? prize * s.cells.reduce((n, c) => n + cellPay(c), 0) : rungs * runWorth) + roomsBrought(es) - prize * (s.spentOnThem ?? 0);
+  let v = (rungs === null ? prize * s.cells.reduce((n, c) => n + cellPay(c), 0) : rungs * runWorth) + roomsBrought(es) - prize * (s.spentOnThem ?? 0) - putOff(es, s, prize);
   if (es.enc.outcome !== null) return v;
 
   const port = cagePort(es, null);
@@ -517,8 +528,6 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
       return cards(n * k.caged);
     case "prize":
       return f.hit;
-    case "prizeAll":
-      return f.hit * f.loose;
     case "hype":
       return hype(n);
     case "doubleHype":

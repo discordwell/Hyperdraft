@@ -35,6 +35,12 @@ export function outIn(e: GameEvent | MechEvent): number | null {
   return sign !== null && (OUT_KINDS as readonly string[]).includes(sign.kind) && "thing" in sign.on ? sign.on.thing : null;
 }
 
+/** Who steps back into the cage out of a cell by a card of his (Group Photo, 2026-12-24): its uid now, and the one it was shut in under. Null for any other event. */
+export function backIn(e: GameEvent): { readonly uid: number; readonly was: number } | null {
+  // At the end of its nerve, as nobody else who comes in is: a cell a thing burns open lets it out loose.
+  return e.e === "arrived" && e.was !== undefined && e.hp === 0 ? { uid: e.enemy as unknown as number, was: e.was as unknown as number } : null;
+}
+
 /** Every sign of the turn's end and of the things' moves after it, in order, as ending the turn on `payload` now would play them. */
 export function signsAhead(es: EncSim, payload = "press"): readonly FoeSign[] {
   if (cageIn(es).foes === undefined) return [];

@@ -45,7 +45,7 @@ import { BOSSES_LATER, gameAt, isRisen } from "./acts.ts";
 import { RISEN } from "../content/act3/index.ts";
 import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape.tsx";
-import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
+import { backIn, outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { staysIn } from "../mechanics/cage/foes/index.ts";
 import type { BeastSound } from "../audio/cues.ts";
 import { BOSS_FIRST, BOSS_SLAM, BREAKS_IN, CARD_HORN, CARD_SOUND, COMES_SOUND, EGG, FOLLOWS_STRIKES, FURNACE, PACK_BOSSES, bossLunge, bossStands, setsOut, slam, soundOf, struck, BOSS_FALLS, HIS_FALLS, HIS_SLAM, LOCK_THROWN } from "../audio/cues.ts";
@@ -58,7 +58,7 @@ import { LAST_DOOR, offAir, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wo
 import type { LastDoor } from "./last-door.ts";
 import { CHANGES, FURNACE_OPENS, HIS_STILL, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
 import { THROW } from "./skin/lock-throw.ts";
-import { ALL_ALONG, LAYS, PALM, ROOM_ACTS, WIPES, roomMove } from "./skin/room-acts.ts";
+import { ALL_ALONG, LAYS, PALM, ROOM_ACTS, STEPS_BACK, WIPES, roomMove } from "./skin/room-acts.ts";
 import { quietOf } from "./quiet.ts";
 import type { Quiet } from "./quiet.ts";
 import { GREY_MAN, WIPE_IT_CLEAN } from "./all-along.ts";
@@ -240,6 +240,18 @@ function runsOut(uid: number, cue: EventCue, at: At): readonly Beat[] {
     { beat: "sound", sound: "thing.flees" },
     { beat: "defeat", who: thingFigure(uid), how: "flee", weight: weightOf(thingFigure(uid), at), by: { pose: RUNS_OFF, ms: RUNS_OFF_MS, waits: last ? RUNS_OFF_MS + FLIGHT.quiet : FLIGHT.next } },
   ];
+}
+
+/**
+ * One shut in steps back into the cage (Group Photo, 2026-12-24): out of the place it had in its cell, close behind the one
+ * before it, and each heard on the cage's floor, a little lower than the last. The replay goes on once all are in.
+ */
+function stepsBack(it: { readonly uid: number; readonly was: number }, cue: EventCue, at: At): readonly Beat[] {
+  const isBack = (e: BeastEvent): boolean => backIn(e as unknown as GameEvent) !== null;
+  const nth = earlier(cue).filter(isBack).length, last = noneLater(cue, isBack), who = thingFigure(it.uid);
+  const heard = { beat: "sound", sound: "cage.rattle", rate: 1.2 - 0.07 * nth, gain: -5, instead: true } as const;
+  if (at.level === "off") return [{ beat: "arrive", who, from: "right" }, heard];
+  return [{ beat: "arrive", who, from: "right", by: roomMove("stepsBack", { at: [thingFigure(it.was)], waits: last ? ROOM_ACTS.stepsBack.ms : STEPS_BACK.next }) }, { ...heard, after: STEPS_BACK.lands }];
 }
 
 /** Who was shut in the cell a cue's event opens (mechanics/cage/foes/masked.ts), by the uid each was caged under: those that come in right after it. */
@@ -1374,6 +1386,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (upAnAct(cue, "actEnded")) return [UNHEARD];
       return e.cause === "heal" && e.delta > 0 && !partOfBurst(cue) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived": {
+      const back = backIn(e as unknown as GameEvent);
+      if (back !== null) return stepsBack(back, cue, at);
       if (isRisen(e.def as string) && at.level !== "off") {
         // He is another only where he comes back unlocked; with the fire he is who he was.
         const first = e.def === BOSSES_LATER.enemies.unlocked ? firstForm(at) : null;

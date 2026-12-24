@@ -55,6 +55,7 @@ import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
 import { GATE_ENTER, GATE_WRITTEN, afterDoors, atDoor, gateCleared, gateOf, gateStart, gateTurnEndAfter, gateTurnEndBefore, gateTurnStart, gateView, hangKey, inLine } from "./gate.ts";
 import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, playedIn, staysPut } from "./one-hand.ts";
 import { cageOffer } from "./pays.ts";
+import { comeAlong, noHouse, staysHome, waitsOn } from "./house.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
 import { CAGE_RULES, CAGE_TROPHY_KEYS, ENTER_REFUSED, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageRulesAt, cageTell, cageTrophyText, endForecast, enemyOpText, gateEndName, payloadName } from "./words.ts";
@@ -323,7 +324,8 @@ function landsOn(es: EncSim, s: CageState, ev: CageCardEv, card: CardUid, target
 }
 
 /** Whether a card changes a loose thing for one in the cage (Switcheroo). */
-const swaps = (es: EncSim, card: CardUid): boolean => faceNow(es, card)?.effect.some((o) => o.op === "mech" && (o.ev === "swap" || o.ev === "swapNear")) === true;
+const says = (es: EncSim, card: CardUid, ...words: readonly CageCardEv[]): boolean => faceNow(es, card)?.effect.some((o) => o.op === "mech" && words.some((ev) => o.ev === ev)) === true;
+const swaps = (es: EncSim, card: CardUid): boolean => says(es, card, "swap", "swapNear");
 
 /** The loose things a card aimed at this one would land on now (`landsOn`), read with nothing changed. */
 function wouldLand(es: EncSim, s: CageState, card: CardUid, enemy: EnemyUid): readonly ThingView[] {
@@ -373,6 +375,15 @@ function nobodyToPay(es: EncSim, s: CageState, card: CardUid): string | null {
   if (asks.length === 0 || asks.some((a) => a.not === null)) return null;
   const dear = asks.filter((a) => a.not === "dear").map((a) => a.price);
   return dear.length === 0 ? REFUSED.allKept() : REFUSED.tooDear(Math.min(...dear), es.run.gold);
+}
+
+/** Why a card that has a thing move out is refused now (You Won a House!), or null: where his next fight has no room for one, and with nobody loose but a boss. */
+function nobodyMoves(es: EncSim, s: CageState, card: CardUid): string | null {
+  if (!says(es, card, "moveOut", "moveIn")) return null;
+  const no = noHouse(es.game, es.run);
+  if (no !== null) return REFUSED.noHouse[no];
+  const loose = es.enc.enemies.filter((e) => !s.inCage.includes(e.uid));
+  return loose.length > 0 && loose.every((e) => staysHome(es.game, e.enemy)) ? REFUSED.staysHome() : null;
 }
 
 /** The Fright the aim of a card itself lands on a thing, before the card's own words: `aimed`, done on a copy. */
@@ -444,7 +455,7 @@ export const cage: Mechanic = {
   // Every loose thing, one kept waiting at its nerve too, and nothing in the cage (cage/foes; 2026-12-22). A4 r3 (the
   // act-three author): no card aims at a figure that stands aside, as no rule reads one (port.ts `things`). Under One
   // More Crisp, with nobody loose, what is in the cage: the card he holds can always be played.
-  // 2026-12-24: a card may itself take one loose thing and not another (Switcheroo, `swapsAt`; I'll Pay You to Get In, `asksAt`).
+  // 2026-12-24: a card may itself take one loose thing and not another (Switcheroo, `swapsAt`; I'll Pay You to Get In, `asksAt`; You Won a House!, `staysHome`).
   aimable: (es: EncSim, s: Json, enemy: EnemyUid, card: CardUid): boolean => {
     const can = (inside: boolean) => (e: { readonly uid: EnemyUid; readonly enemy: string }): boolean => cageOf(s).inCage.includes(e.uid) === inside && thingDataOf(es.game, e.enemy)?.aside !== true;
     const e = es.enc.enemies.find((x) => x.uid === enemy);
@@ -452,6 +463,7 @@ export const cage: Mechanic = {
     if (can(false)(e)) {
       if (holdsOne(es.game)) return true;
       if (payRate(es, card) !== null) return asksAt(es, cageOf(s), card, enemy)?.not === null;
+      if (says(es, card, "moveOut", "moveIn")) return !staysHome(es.game, e.enemy);
       return !swaps(es, card) || swapsAt(es, cageOf(s), card, enemy) !== null;
     }
     return holdsOne(es.game) && can(true)(e) && !es.enc.enemies.some(can(false));
@@ -469,10 +481,15 @@ export const cage: Mechanic = {
     const kept = keptOf(es);
     openingBlock(es, t.firstHandBlock && !holdsOne(es.game));
     const waiting = queueAt(es);
+    // Before the room is counted: whoever comes along is one of its own.
+    const along = comeAlong(es, kept);
     const s: CageState = { ...emptyCage(writtenOf(es, waiting), trophiesOf(es).biscuit ? t.tin : 0), ...sleepersOf(es, kept) };
     openOneHand(es, s);
     if (kept?.better !== undefined) s.better = kept.better;
     if (waiting.length > 0) s.waiting = waiting;
+    if (along.all.length > 0) s.cameAlong = along.all;
+    if (along.free.length > 0) s.letIn = along.free;
+    s.inCage.push(...along.caged);
     // A4 r3: the front gate's chain (gate.ts), the Doorman alone at the start.
     const gate = gateStart(es);
     if (gate !== undefined) s.gate = gate;
@@ -525,6 +542,7 @@ export const cage: Mechanic = {
         ...(extra.length === 0 ? {} : { extra }),
         ...playedStill(es),
         ...shutInLast(es, cells),
+        ...waitsOn(es, s === null ? null : cageOf(s), blockOf(r)),
         ...((better ?? 0) > 0 ? { better: better! } : {}),
       } satisfies CageRun;
     },
@@ -595,7 +613,7 @@ export const cage: Mechanic = {
     // A card a thing on the board keeps him from playing (cage/foes; 2026-12-22).
     const kept = st.foes === undefined ? null : foesShut(pointOf(es, st), cardInfo(es, card)!);
     if (kept !== null) return kept;
-    const why = refusedByPool(es, st, face) ?? nobodyToPay(es, st, card) ?? pickRefused(es, st, face);
+    const why = refusedByPool(es, st, face) ?? nobodyToPay(es, st, card) ?? nobodyMoves(es, st, card) ?? pickRefused(es, st, face);
     if (why !== null) return why;
     // A used-up card that would do nothing at all is refused, so it is not spent for nothing (cage.picks' edge).
     return spentForNothing(es, st, face) ? nothingWhy(face) : null;
@@ -767,8 +785,9 @@ export const cage: Mechanic = {
   // Promise 23: the things caged over those the fight writes, counted from its start; a burst takes back no cell.
   progress: (es: EncSim, s: Json): number => {
     const st = cageOf(s);
-    // The things caged, each once (a cell's `kinds`): a Special Guest's heads count twice in its pay, never in progress.
-    const caged = st.cells.reduce((n, c) => n + c.kinds.length, 0);
+    // The things caged, each once (a cell's `kinds`): a Special Guest's heads count twice in its pay, never in progress. One
+    // that was in a cell and is in the room again (a burned cell's, Group Photo's) has been caged all the same.
+    const caged = st.cells.reduce((n, c) => n + c.kinds.length, 0) + (st.opened?.length ?? 0);
     return st.written <= 0 ? (es.enc.enemies.length === 0 ? 1 : 0) : Math.min(1, caged / st.written);
   },
   // A4 r1 (the fixer): the room's optional step at the leaf (steps.ts `stepValue`), so a searching player plays for it.

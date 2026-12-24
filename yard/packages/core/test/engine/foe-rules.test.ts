@@ -236,6 +236,19 @@ describe("a module's rules for its foes", () => {
     expect(folded(both).enemies.map((e) => e.uid)).toEqual([third, 4, 5]);
   });
 
+  it("one a module puts back as if it had never gone makes its move in the turn that comes, where a new one waits a turn", () => {
+    const hits = (acts: boolean): number => {
+      const es = fight({}, { caseId: K.plain, enemies: [{ enemy: E.dummy }, { enemy: E.dummy }] });
+      const [, second] = es.enc.enemies.map((e) => e.uid);
+      defeatEnemies(es, [second!], "caged");
+      const uid = addEnemy(es, E.dummy, { origin: arrivalOrigin(es, E.dummy), cast: null, ownStep: null, from: null, was: second!, ...(acts ? { acts } : {}) });
+      const it = es.enc.enemies.find((e) => e.uid === uid)!;
+      expect([it.justIn, it.intent !== null]).toEqual([!acts, true]);
+      return labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:player")).length;
+    };
+    expect([hits(false), hits(true)]).toEqual([1, 2]);
+  });
+
   it("a module changes the move a foe shows, and a turn lost stays lost", () => {
     const es = fight({});
     const foe = es.enc.enemies[0]!;

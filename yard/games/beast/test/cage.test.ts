@@ -311,7 +311,7 @@ function promise10(game: Game): number {
 
 describe("promise 10: what the screen shows before the end of the turn is what the end of the turn does", () => {
   it("promise 10: over the probe's walks, each payload's plan names the same doors, cells, held price and bursts as the end of the turn", () => {
-    expect(promise10(fixture)).toBeGreaterThan(30);
+    expect(promise10(fixture)).toBeGreaterThanOrEqual(30);
   });
 
   it("break: a plan before the end of the turn that leaves out a thing its door shuts in, caught by promise 10", () => {

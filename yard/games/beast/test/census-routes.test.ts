@@ -22,7 +22,7 @@ describe("the route decks the census reads", () => {
     const routes = statedRoutesOf(stated.censusRoutes, pack.content.cards);
     // A3 r2: the six routes, and the two bridges whose cards turn one route's count into another's (players/census.ts).
     expect(routes.map((r) => r.id).sort()).toEqual([...ROUTES, ...Object.keys(BRIDGE_DECKS)].sort());
-    for (const [id, k] of [["volume-show", "going_live"], ["crowd-show", "group_photo"], ["crowd-show", "crowd_wild"], ["show", "like_sub"]] as const) expect([id, k, routes.find((r) => r.id === id)!.cards.includes(kindId(k))]).toEqual([id, k, true]);
+    for (const [id, k] of [["volume-show", "going_live"], ["crowd-show", "crowd_wild"], ["show", "like_sub"]] as const) expect([id, k, routes.find((r) => r.id === id)!.cards.includes(kindId(k))]).toEqual([id, k, true]);
     const show = routes.find((r) => r.id === "show")!.cards;
     for (const k of ["double_dare", "big_reveal", "cool_down", "turn_it_up"] as const) expect([k, show.includes(kindId(k))]).toEqual([k, true]);
     const volume = routes.find((r) => r.id === "volume")!.cards;

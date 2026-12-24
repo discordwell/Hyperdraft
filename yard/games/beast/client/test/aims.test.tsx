@@ -111,7 +111,7 @@ describe("the deck's list", () => {
   });
 });
 
-const CARDS: readonly KindKey[] = ["over_shoulder", "peekaboo", "got_you", "shout_out", "creepy_mask", "never_seen", "prize", "house", "last_one", "lose_count", "selfie", "short_circuit"];
+const CARDS: readonly KindKey[] = ["over_shoulder", "peekaboo", "got_you", "shout_out", "creepy_mask", "never_seen", "prize", "last_one", "lose_count", "selfie", "short_circuit"];
 
 describe("what the page shows before a play is what the play does", () => {
   it.each(CARDS.flatMap((k) => ([0, 1] as const).map((t) => [(KINDS[k] as Kind).name + (t > 0 ? "+" : ""), k, t] as const)))("%s, on each thing, after two cards aimed at it, with marks on the room", (_name, k, tier) => {
@@ -135,23 +135,21 @@ describe("what the page shows before a play is what the play does", () => {
   });
 
   it("a hidden move thrown back shows the least it does and says why, and nothing on the page tells the rest", () => {
-    for (const k of ["prize", "house"] as const) {
-      const s = room("coat_rack", [[k, 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st) => foes(st).forEach(ownMoves));
-      const rack = turn(s).cage.things.find((x) => x.marks.some((m) => m.id === "hiding"))!;
-      const { after, key } = cast(s, k, k === "prize" ? rack.uid : null);
-      const pv = turn(s).previews[key]!;
-      const loud = (KINDS[k] as Kind).upgraded.loud;
-      expect(pv.things[String(rack.uid)]).toEqual({ fright: rack.fright + loud, panic: 0, push: rack.push, inCage: false, marks: {}, atLeast: true });
-      expect(breakPreview(rack, pv.things[String(rack.uid)]!)!.title).toBe(`${rack.fright + loud} Fright or more`);
-      expect(turn(after).cage.things.find((x) => x.uid === rack.uid)!.fright).toBeGreaterThan(rack.fright + loud);
-      // A move that hits for another number makes the same preview.
-      const other = room("coat_rack", [[k, 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st) => {
-        foes(st).forEach(ownMoves);
-        const e = foes(st).find((x) => x.uid === rack.uid)!;
-        (e.statuses as unknown as Record<string, number>)[STARSTRUCK] = 1;
-      });
-      expect(turn(other).previews[key]!.things[String(rack.uid)]).toEqual(pv.things[String(rack.uid)]);
-    }
+    const s = room("coat_rack", [["prize", 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st) => foes(st).forEach(ownMoves));
+    const rack = turn(s).cage.things.find((x) => x.marks.some((m) => m.id === "hiding"))!;
+    const { after, key } = cast(s, "prize", rack.uid);
+    const pv = turn(s).previews[key]!;
+    const loud = (KINDS.prize as Kind).upgraded.loud;
+    expect(pv.things[String(rack.uid)]).toEqual({ fright: rack.fright + loud, panic: 0, push: rack.push, inCage: false, marks: {}, atLeast: true });
+    expect(breakPreview(rack, pv.things[String(rack.uid)]!)!.title).toBe(`${rack.fright + loud} Fright or more`);
+    expect(turn(after).cage.things.find((x) => x.uid === rack.uid)!.fright).toBeGreaterThan(rack.fright + loud);
+    // A move that hits for another number makes the same preview.
+    const other = room("coat_rack", [["prize", 1], ["duck", 0], ["duck", 0], ["duck", 0], ["duck", 0]], (st) => {
+      foes(st).forEach(ownMoves);
+      const e = foes(st).find((x) => x.uid === rack.uid)!;
+      (e.statuses as unknown as Record<string, number>)[STARSTRUCK] = 1;
+    });
+    expect(turn(other).previews[key]!.things[String(rack.uid)]).toEqual(pv.things[String(rack.uid)]);
   });
 
   it("Last One In made better marks the two it takes, and plain the one", () => {

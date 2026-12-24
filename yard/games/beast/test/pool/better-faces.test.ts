@@ -148,7 +148,6 @@ const ROWS: readonly Row[] = [
   { card: "squeeze_in", from: { caged: [4] }, plain: { bars: 4 + 4 + 3, used: 1 }, better: { bars: 4 + 4 + 3, used: 0 } },
   { card: "mixed_company", from: { caged: [0, 0] }, plain: { bars: 3 + 6 }, better: { bars: 3 + 9 } },
   { card: "peer_pressure", from: { caged: [0, 0] }, plain: { him: 2 + 3 * 2 }, better: { him: 2 + 5 * 2 } },
-  { card: "group_photo", from: { caged: [0, 0] }, plain: { hype: 1 + 2 * 2 }, better: { hype: 1 + 3 * 2 } },
   { card: "bring_friend", plain: { him: 5 + 5 + 1, moth: 1 }, better: { him: 5 + 9 + 1, moth: 1 } },
   // The card's own Loud runs the loose moth in: a third of its nerve of 8, or half.
   { card: "pile_in", from: { caged: [0], moth: 7 }, plain: { him: 1 + 2, panic: 1 }, better: { him: 1 + 4, panic: 1 } },

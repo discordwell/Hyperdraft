@@ -374,16 +374,20 @@ export function inForGood(m: Pick<Model, "obs" | "shown" | "view">): "still" | "
  * two cells through its beat. Only an observation that says nothing of cells (no `cellHeads`) stands each alone.
  */
 export function cellGroups(m: Pick<Model, "obs" | "shown" | "view">): readonly (readonly number[])[] {
-  const caged = cagedOf(m).map((c) => c.uid);
-  const heads = pageObs(m)?.cellHeads;
+  const o = pageObs(m), heads = o?.cellHeads, now = new Set(cagedOf(m).map((c) => c.uid));
+  // As the page's observation has them, then what the replay has shut since: one that a cell lets out in between leaves its
+  // cell in its place, however few are still in it (Group Photo, 2026-12-24: the last cell of two was drawn as two).
+  const seen = ((o === null ? null : encounterOf(o))?.caged ?? []).map((c) => c.uid as unknown as number), old = new Set(seen);
+  const caged = [...seen, ...[...now].filter((uid) => !old.has(uid))];
   const out: number[][] = [];
   let at = 0;
   for (const n of heads ?? []) {
     if (at >= caged.length) break;
-    out.push(caged.slice(at, at + n));
+    out.push(caged.slice(at, at + n).filter((uid) => now.has(uid) || heads === undefined));
     at += n;
   }
   if (at < caged.length) out.push(...(heads === undefined ? caged.slice(at).map((u) => [u]) : [caged.slice(at)]));
+  while (out.at(-1)?.length === 0) out.pop();
   return out;
 }
 
@@ -452,12 +456,13 @@ type AsHeld = Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "play"
  */
 export const expectedOf = (m: AsHeld): readonly Arrival[] => (m.play == null ? [] : (turnShown(m)?.previews[m.play]?.arrives ?? []));
 
-/** Whom a card of his has let in and who is not in the room yet, as the step plays: their homes are kept for them. */
+/** Whom a card of his has let in and who is not in the room yet, as the step plays: their homes are kept for them. Those Group Photo has back stand in the cage. */
 function onTheirWay(m: Pick<Model, "obs" | "shown" | "view">): readonly { readonly uid: number; readonly enemy: string }[] {
   const now = encounterOf(m.obs), page = encounterOf(pageObs(m));
   if (now === null || page === null || now === page || now.case.id !== page.case.id) return [];
   const here = new Set([...page.enemies, ...standing(m)].map((e) => e.uid as unknown as number));
-  return now.enemies.flatMap((e) => ((uid) => (here.has(uid) || lineOf(cageOf(m.obs), uid)?.letIn !== true ? [] : [{ uid, enemy: e.enemy as string }]))(e.uid as unknown as number));
+  const comes = (uid: number): boolean => ((x) => x?.letIn === true && !x.inCage)(lineOf(cageOf(m.obs), uid));
+  return now.enemies.flatMap((e) => ((uid) => (here.has(uid) || !comes(uid) ? [] : [{ uid, enemy: e.enemy as string }]))(e.uid as unknown as number));
 }
 
 /** Every thing of the page's fight the stage has a home for: the page's things, those the view has folded in, the shut, those a card of his lets in, and those still to come. */
@@ -1144,7 +1149,7 @@ const laidIn = (dress: Dress | null): LayoutOf => {
     // His own door shuts on the Doorman where he stands, and nothing on the floor moves for it till he is out of that cell (`layoutWith`).
     const own = ownKey(m);
     const stays = own !== null && own.loose && !own.out ? own.uid : null;
-    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, shut: lastShut(m) !== null, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => stays === null || !c.includes(stays)), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(inTheYard(o) && !inTheRoom(m) ? { roomDoor: figureReach(ROOM_DOOR_ART) } : {}), ...(furnaceNow(m) === null ? {} : { furnace: true }), ...(encounterOf(o)!.case.id === GATES.chains ? { chains: true } : {}) };
+    const input: LayoutInput = { box, framed: framedOf(dress, box), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, uid === stays ? "loose" : standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), gap: (turnShown(m)?.cage ?? cageOf(o))?.gap, shut: lastShut(m) !== null, hasSideDoor: doorRoom(o), sideDoor: new Map(comersOf(m).flatMap((c) => (c.door ? [[c.into ?? c.uid, c.into === null ? "waits" : "in"] as const] : []))), cells: cellGroups(m).filter((c) => c.length > 0 && (stays === null || !c.includes(stays))), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside, ...(inTheYard(o) && !inTheRoom(m) ? { roomDoor: figureReach(ROOM_DOOR_ART) } : {}), ...(furnaceNow(m) === null ? {} : { furnace: true }), ...(encounterOf(o)!.case.id === GATES.chains ? { chains: true } : {}) };
     // A phone's box lays the same parts out for a finger (phone/fight.tsx).
     return box.form === "phone" ? phoneFightLayout(input) : layoutFrom(input);
   };
@@ -1386,8 +1391,10 @@ export function sceneWith(dress: Dress | null): SceneOf {
         else figures.push({ id: t.figure, art, faces: "left", feet: { x: feet.x - (t.stand === "loose" ? nearer(t.uid, s.height) : 0), y: feet.y }, height: s.height * (keyOf(enemy) === "extra_dog" && !up ? 0.8 : 1), weight: halvedWeight(weightOf(enemy, g), now(t.uid)?.foe?.halved), kind: "fighter", dark: enemy === GREY_MAN && unlit(m), ...(was === undefined ? {} : { was: thingFigure(was) }) });
       }
     }
-    // The box on the floor by the first who came for it, from when the card is played for as long as one of them is loose.
-    const first = l.things.filter((t) => (t.stand === "loose" && now(t.uid)?.letIn === true) || (m.told?.pizza === true && onWay.has(t.uid))).sort((a, b) => a.uid - b.uid)[0];
+    // The box on the floor by the first who came for it, from when the card is played for as long as one of them is loose. There
+    // is none in the fight after it, where one of them waited (You Won a House!).
+    const forIt = (x: CageThing | null | undefined): boolean => x?.letIn === true && !x.marks.some((k) => k.id === "moved");
+    const first = l.things.filter((t) => (t.stand === "loose" && forIt(now(t.uid))) || (m.told?.pizza === true && onWay.has(t.uid))).sort((a, b) => a.uid - b.uid)[0];
     if (first !== undefined) figures.push(pizzaBoxAt(l.stands.get(first.figure)!, first.uid, local));
     // The side door: shut in front of whoever waits at it, and open behind whoever has stepped in.
     const waiting = new Set(comersOf(m).flatMap((c) => (c.door && c.into === null ? [thingFigure(c.uid)] : [])));
@@ -1726,7 +1733,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   spook: { glyph: "spooked", bare: true },
   star: { glyph: "starstruck", bare: true },
   prize: { glyph: "gift", bare: true },
-  prizeAll: { glyph: "gift", bare: true },
   runNow: { glyph: "runs", bare: true },
   shutNow: { glyph: "shut", bare: true },
   lockOne: { glyph: "cell", bare: true },
@@ -1745,7 +1751,6 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   hypeByMarks: { glyph: "hype", per: "mark" },
   scareByLost: { glyph: "scare", per: "counted" },
   prizeBack: { glyph: "gift", bare: true, and: { glyph: "scare", n: null, per: "hit" } },
-  prizeAllBack: { glyph: "gift", bare: true, and: { glyph: "scare", n: null, per: "hit" } },
   scareByStars: { glyph: "scare", per: "starstruck" },
   spookLoose: { glyph: "spooked", bare: true },
   hushNext: { glyph: "quiet", bare: true },
@@ -1861,6 +1866,11 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   jam: { glyph: "push", bare: true },
   jamLeast: { glyph: "push", bare: true },
   stampede: { glyph: "scare", per: "push", as: "share" },
+  // Group Photo and You Won a House! (2026-12-24): whoever was shut in is in the cage again, and a thing moves out.
+  stepBack: { glyph: "runs", bare: true },
+  stepBackHalf: { glyph: "runs", bare: true, and: { glyph: "push", n: 50, as: "share" } },
+  moveOut: { glyph: "house", bare: true },
+  moveIn: { glyph: "house", bare: true, and: { glyph: "runs", n: null } },
   // Turn It Up: each card he plays after it is so much louder. Counted by the card, so it is not read as its own Loud beside it.
   loudUp: { glyph: "loud", per: "played" },
 };

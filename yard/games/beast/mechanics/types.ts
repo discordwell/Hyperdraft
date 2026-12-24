@@ -277,7 +277,6 @@ export type CardData = {
  *   calm that lands after the run-in (`calmAfter`) pays for all of it: `barsByCalm` (n percent of it as bars, rounded
  *   down), `drawByCalm` (a card for every n of it). Each is worth under a bar a point, so a thing broken with no panic
  *   costs less than one frightened too far and calmed.
- * - `prizeAll` (n 0): every loose thing holds a prize (You Won a House!).
  * - Powers, each used up and down for the fight, every copy adding (F4): `scaffold` (n 0: a shut door takes only the
  *   bars it needs, and each copy past the first puts up bars as it shuts; B5), `echo` (n percent: each thing that runs
  *   in frightens every loose thing by n percent of its own nerve, 33 a third exactly; Everybody Back In 33, B12), `wild`
@@ -308,7 +307,7 @@ export type CardData = {
  */
 export type BuiltCardEv =
   | "aimed" | "scare" | "spook" | "star" | "prize" | "scareByHype" | "scareByPush" | "scareByStatuses" | "doubleFright"
-  | "loud" | "scareLoose" | "bars" | "hype" | "draw" | "calm" | "barsByCalm" | "drawByCalm" | "prizeAll"
+  | "loud" | "scareLoose" | "bars" | "hype" | "draw" | "calm" | "barsByCalm" | "drawByCalm"
   | "scaffold" | "echo" | "wild" | "amp" | "megaphone" | "louder"
   | "barsByHype" | "cooldown" | "doubleHype" | "hypeByPanic"
   | "scareByNoise" | "barsByNoise"
@@ -318,7 +317,7 @@ export type BuiltCardEv =
 /** The probe's words, which rules.ts, words.ts and value.ts say case by case (the part P-rules'). */
 export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
   "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
-  "loud", "scareLoose", "bars", "hype", "draw", "calm", "barsByCalm", "drawByCalm", "prizeAll",
+  "loud", "scareLoose", "bars", "hype", "draw", "calm", "barsByCalm", "drawByCalm",
   "scaffold", "echo", "wild", "amp", "megaphone", "louder",
   "barsByHype", "cooldown", "doubleHype", "hypeByPanic",
   "scareByNoise", "barsByNoise",
@@ -372,7 +371,9 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   2026-12-24: `swap` (its thing runs in and what ran in last goes out at half its nerve), `swapNear` (the same, out n short of its nerve),
  *   `stampede` (this turn, a cage that bursts frightens everything n percent of its whole push, to 1 short at most, and what got out makes no move),
  *   `payIn` (its thing walks in for 1 prize money for every n Fright it still needs), `letIn` (n D-Class come into the room, who
- *   bring no prize money), `letInByHeads` (n more for each head in the cage).
+ *   bring no prize money), `letInByHeads` (n more for each head in the cage), `stepBack` (everything shut in this fight is in the
+ *   cage again, calm, but a boss), `stepBackHalf` (the same, and each pushes half as long as it is in there),
+ *   `moveOut` (its thing leaves the fight and is in his next one from the start), `moveIn` (the same, and it is in the cage there).
  * - build: `spareTurn` (this turn's door leaves the bars it did not need standing), `spareHalf` (those, and n percent of
  *   the bars it did need), `cheapHold` (a held
  *   door this turn costs n a bar), `halfHold` (1 for every n bars), `releaseOne` (the thing in the cage that pushes least
@@ -406,7 +407,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  * - aims: many aims at one thing, and the marks (2026-12-22, the cards round): `aimAgain` (n 0: the card's next hit, one
  *   more card aimed at its thing), `scareByAims` (n for each time a card was aimed at it this turn before this aim),
  *   `hypeByMarks` (Hype n for each kind of mark on it), `scareByLost` (n for each point `uncount` took off its hits),
- *   `prizeBack` and `prizeAllBack` (a prize, and as Fright all the move it takes would have hit him for),
+ *   `prizeBack` (a prize, and as Fright all the move it takes would have hit him for),
  *   `scareByStars` (n on it for each Starstruck on any loose thing), `unstarLoose` (all of them off).
  * - picks: cards chosen from a page (2026-12-24; ops/picks.ts says each): `pickDraw` (n Hype for each card taken from the draw
  *   pile), `pickUsed` (as many as n cards used up this fight), `pickNew` (one of n cards he does not own, for this fight),
@@ -417,12 +418,12 @@ export const POOL_WORDS = {
   show: ["onCamera", "onCameraLoose", "stream", "hypeByNoise", "hypeBlock", "hypeLoud", "premiere", "hypeByLoose", "hypeTurn", "hypeMore"],
   volume: ["mosh", "aimByNoise", "stack", "loudUp", "calmAfter", "loudAsTop", "saves"],
   dread: ["creep", "creepLoose", "doubleCreep", "doubleCreepLoose", "haunt", "hauntTwo", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepGrows", "creepGrowsNow", "doubleTick", "creepLooseByNoise"],
-  crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "usedUpOn", "swap", "swapNear", "stampede", "payIn", "letIn", "letInByHeads"],
+  crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "usedUpOn", "swap", "swapNear", "stampede", "payIn", "letIn", "letInByHeads", "stepBack", "stepBackHalf", "moveOut", "moveIn"],
   clean: ["stopAtNerve", "passOver", "softNoise", "barsByClean", "blockByCalm", "soothe", "sootheRoom", "edge", "backIfCalm"],
   build: ["spareTurn", "spareHalf", "cheapHold", "halfHold", "releaseOne", "releaseNear", "barsByOut", "blockToBars", "brawl", "drawByCells", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow", "tug", "ajar", "barsNextByHeads", "jam", "jamLeast"],
   giveaway: ["scareByUsed", "barsByUsed", "scareLooseByUsed", "giveAll", "giveaway", "blockByUsed", "drawByGiven"],
   turn: ["scareByTurns", "scareFirst", "scareByDrawn", "barsByDrawn", "barsNext", "barsAfter", "keepBlock", "blockByPlays", "barsByPlays", "quietTwice", "trade", "drawTraded", "box", "hypeByLeft", "blockByLeft", "leftBack", "creepByQuiet", "takeBack", "takeBetter"],
-  aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose"],
+  aims: ["aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "scareByStars", "unstarLoose"],
   picks: ["pickDraw", "pickUsed", "pickNew", "pickNewBetter"],
 } as const;
 /** A family of the pool's words, by the file that builds them. */
@@ -442,7 +443,7 @@ export const AIMED_EVS: readonly CageCardEv[] = [
   "scareByHeads", "scareByGuests",
   "scareByTurns", "scareFirst", "scareByDrawn",
   "aimAgain", "scareByAims", "hypeByMarks", "scareByLost", "prizeBack", "scareByStars",
-  "backIfCalm", "swap", "swapNear", "payIn",
+  "backIfCalm", "swap", "swapNear", "payIn", "moveOut", "moveIn",
 ];
 /** The words whose count makes a card's own Loud (`CageState.loudAs`), its printed number the least it is: a card with one is a loud card, unless its n is 0. */
 export const LOUD_BY: ReadonlySet<string> = new Set<CageCardEv>(["loudAsTop"]);
@@ -704,8 +705,16 @@ export type CageState = {
   gotOut?: { [uid: string]: number };
   /** While a burned cell's things come in, so that one of them knows where it comes from (cage/foes `enters`). */
   opening?: true;
-  /** The things a burned cell let back in, by uid, while they are on the board (cage/foes `openCell`): the run has counted them as shut in. */
+  /** The things a burned cell let back in, or a card (Group Photo), by uid, while they are on the board (rules.ts `openCell`, `stepBack`): the run has counted them as shut in. */
   opened?: readonly number[];
+  /** Who has moved out of this fight and waits for him in the next (You Won a House!; cage/house.ts). Absent: nobody. */
+  movedOut?: Housed[];
+  /** Who came along from the fight before. Absent: nobody. */
+  cameAlong?: readonly { readonly uid: number; readonly enemy: string; /** It came for a pizza in the fight it moved out of (`Housed.free`). */ readonly free?: true }[];
+  /** One of the room's own has moved out: a room's bonus that asks for all of them is lost (cage/steps.ts). */
+  ownMoved?: true;
+  /** The kinds of the first cell this fight shut, once Group Photo has emptied it: for a room's bonus that asks who was first. */
+  firstShut?: readonly string[];
   /** Where the card being played lands, while a thing sends its aim elsewhere (cage/foes `reaches`): the card, and the things it lands on. Absent: where it was aimed. */
   lands?: { readonly card: number; readonly on: readonly number[] };
   /**
@@ -759,7 +768,11 @@ export type CageRun = {
   better?: number;
   /** Under Shush Storage: the things shut in in the last fight, by enemy id (cage/deals.ts). */
   last?: readonly string[];
+  /** Who moved out of a fight and waits for him in his next (cage/house.ts). Absent: nobody. */
+  housed?: readonly Housed[];
 };
+/** One who waits for him in his next fight, by enemy id; `caged`: in the cage there, from the start (You Won a House!'s better face); `free`: it came for a pizza, and brings no prize money there either (let-in.ts). */
+export type Housed = { readonly enemy: string; readonly caged?: true; readonly free?: true };
 export type PaidExtra = { readonly from: "trophy" | "step" | "rung"; readonly n: number; /** The one trophy that paid it, where one did. */ readonly by?: TrophyKey };
 
 // ---- the rules, pure functions on a port (20.1, item 2) ------------------------------------------------------------
@@ -915,6 +928,13 @@ export type CagePort = {
   /** How many more the floor has a place for (cage/let-in.ts), and up to n D-Class come in, as anything that comes in on his turn does (FREE PIZZA!): who. */
   readonly places: () => number;
   readonly bringIn: (n: number) => readonly number[];
+  /**
+   * Of all he has shut in in this fight, by kind in the order they were, everybody but a boss is in the room again at the
+   * end of their nerve, about to move as if they had never gone (Group Photo): the place each has in `kinds`, and who it is now.
+   */
+  readonly bringBack: (kinds: readonly string[]) => readonly { readonly place: number; readonly uid: number }[];
+  /** A thing leaves the fight, and no cell has it (You Won a House!). */
+  readonly moveOut: (uid: number) => void;
   /** Half of all a thing has goes into an egg of its own at the end of the row (cage/foes/scp_3199.ts). */
   readonly layEgg: (uid: number) => void;
   /** Every card left in his hand goes in the box, less those that stay in it by their own word (box.ts). */

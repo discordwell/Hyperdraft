@@ -39,8 +39,8 @@ export const SOUNDS = [
   "rot.comes", "rot.takes", "rot.gives",
   // His scare, and what it does to a thing
   "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.calms", "thing.found", "thing.prized", "thing.winds", "thing.lunge",
-  // What a card of his is heard as, where it is a sound of its own (`NOSE`, `CARD_SOUND`): a nose squeezed, a rope that holds, two who change places
-  "nose.honk", "rope.creaks", "swap.pop",
+  // What a card of his is heard as, where it is a sound of its own (`NOSE`, `CARD_SOUND`): a nose squeezed, a rope that holds, two who change places, a flash lamp, a front door's bell and its keys
+  "nose.honk", "rope.creaks", "swap.pop", "photo.flash", "house.won",
   // It comes for him, by the kind of body it has (`COMES_SOUND`)
   "comes.paws", "comes.heap", "comes.stone", "comes.person",
   // and two bosses' own (`BOSS_FIRST`, `BOSS_LUNGES`): the flap of SCP-2006's sheet, SCP-3199's long dry legs
@@ -411,11 +411,13 @@ export function struck(sound: "hit.beast" | "fright.land", force: number): reado
 /**
  * What a card is heard as as it lands, where it is no plain scare (2026-12-24, as asked: "each card is heard for what it is
  * and could be named with closed eyes"). Tug of War's rope is hauled taut, creaks and gives a little; Switcheroo's two
- * change places with one pop.
+ * change places with one pop; Group Photo's old camera goes off; and You Won a House! rings at its door and hands over the keys.
  */
 export const CARD_SOUND: Readonly<Record<string, SoundAsk & { readonly sound: BeastSound }>> = {
   [kindId("tug_of_war")]: { sound: "rope.creaks" },
   [kindId("switcheroo")]: { sound: "swap.pop" },
+  [kindId("group_photo")]: { sound: "photo.flash" },
+  [kindId("house")]: { sound: "house.won" },
 };
 /** And the horn of his scare, where the card has another: Got Your Nose! squeezes the thing's own, and only then does it take Fright (ms). */
 export const CARD_HORN: Readonly<Record<string, { readonly horn: SoundAsk & { readonly sound: BeastSound }; readonly then: number }>> = {

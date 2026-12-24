@@ -115,7 +115,7 @@ function rich(entry: Entry, trophies: readonly TrophyKey[] = []): GameState {
       // A card came before it this turn: its number is its own work, and Creeped Out has landed.
       es.enc.turnState.played = 1;
       for (const th of es.enc.enemies.slice(0, 2)) famOf(c, "dread").creep[`${th.uid}`] = { "-1": 4 };
-      c.cells.push({ heads: 1, kinds: ["x"], classes: ["safe"], row: 1, hundred: true });
+      c.cells.push({ heads: 1, kinds: [es.enc.enemies[0]!.enemy], classes: ["safe"], row: 1, hundred: true });
     },
     trophies,
   );

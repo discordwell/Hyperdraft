@@ -9,7 +9,7 @@
 // - `scareByAims n` (Got You Again): n for each time a card was aimed at its thing this turn before this one.
 // - `hypeByMarks n` (Shout-Out): Hype n for each kind of mark on its thing (rules.ts `statusesOn`).
 // - `scareByLost n` (Lose Count): n for each point the card's `uncount` (ops/marks.ts) took off its thing's hits.
-// - `prizeBack` (Prize Nobody Asked For), `prizeAllBack` (You Won a House!): the prize, and all the move it takes would have
+// - `prizeBack` (Prize Nobody Asked For): the prize, and all the move it takes would have
 //   hit him for (types.ts `ThingView.blow`), as Fright; a move lost before the card gives none.
 // - `scareByStars n`, `unstarLoose` (Meet and Greet): n for each Starstruck on any loose thing, then all of them off.
 //
@@ -72,9 +72,6 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     case "prizeBack":
       if (aim !== undefined) prizeBack(w, aim);
       return;
-    case "prizeAllBack":
-      for (const th of kit.reached()) prizeBack(w, th);
-      return;
     case "scareByStars": {
       if (aim === undefined) return;
       const stars = starsLoose(kit.loose());
@@ -111,8 +108,6 @@ function text(ev: PoolCardEv, _k: number, q: Quantity, who: Who, said: Said): st
       return `frighten ${who} ${num} for each point its hits lost`;
     case "prizeBack":
       return `give ${who} a prize: ${PRIZE_DOES}. ${PRIZE_BACK}`;
-    case "prizeAllBack":
-      return `give every loose thing a prize: ${PRIZE_DOES}. ${PRIZE_BACK}`;
     case "scareByStars":
       return `frighten ${who} ${num} for each Starstruck on any loose thing`;
     case "unstarLoose":
@@ -179,8 +174,6 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return fright(n * GROWN);
     case "prizeBack":
       return HIT + fright(HIT);
-    case "prizeAllBack":
-      return (HIT + fright(HIT)) * LOOSE;
     case "scareByStars":
       return fright(n * STARS);
     case "unstarLoose":
@@ -197,7 +190,6 @@ const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   hypeByMarks: "kinds of mark on it",
   scareByLost: "points its hits lose",
   prizeBack: "what its move would have hit for",
-  prizeAllBack: "what its move would have hit for",
   scareByStars: "Starstruck on what is loose",
 };
 

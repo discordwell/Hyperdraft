@@ -15,19 +15,19 @@ const LIT = {
     "lockOne", "stack", "barsByHeads", "barsOnRun", "barsByClean", "spareTurn", "spareHalf", "cheapHold", "halfHold",
     "barsByOut", "blockToBars", "brawl", "barsByDrew", "barsByCaught", "barsByCaughtAgain", "barsUp", "holdNow",
     "barsByUsed", "barsByDrawn", "barsNext", "barsAfter", "barsByPlays", "ajar", "barsNextByHeads", "jam", "jamLeast",
-    "stampede",
+    "stampede", "stepBack", "stepBackHalf",
   ],
   caged: ["calm", "mosh", "calmAfter", "soothe", "sootheRoom", "releaseOne", "releaseNear"],
   loose: [
     "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
-    "loud", "scareLoose", "prizeAll", "scareByNoise", "rattle", "runNow", "jitter", "jitterLoose",
+    "loud", "scareLoose", "scareByNoise", "rattle", "runNow", "jitter", "jitterLoose",
     "scareByStar", "unstar", "uncount", "spookLoose", "onCamera", "onCameraLoose", "premiere",
     "aimByNoise", "loudAsTop", "creep", "creepLoose", "doubleCreep", "doubleCreepLoose", "tickNow", "scareByCreep",
     "creepByFright", "copyCreep", "creepGrowsNow", "creepLooseByNoise", "guest", "scareByHeads", "scareClass",
     "passOn", "passBoth", "runAll", "scareRun", "scareRunUp", "scareByLoose", "scareByGuests", "scareByShut", "swap",
     "swapNear", "stopAtNerve", "passOver", "softNoise", "edge", "backIfCalm", "tug", "scareByUsed",
     "scareLooseByUsed", "scareByTurns", "scareFirst", "scareByDrawn", "creepByQuiet", "aimAgain", "scareByAims",
-    "scareByLost", "prizeBack", "prizeAllBack", "scareByStars", "unstarLoose", "payIn",
+    "scareByLost", "prizeBack", "scareByStars", "unstarLoose", "payIn", "moveOut", "moveIn",
   ],
   heard: ["saves"],
   played: ["takeBack", "takeBetter"],
@@ -51,15 +51,15 @@ const LIT_OF: Readonly<Record<string, Lit>> & Readonly<Record<Unsaid, never>> = 
  * `cage`, `caged`, `loose`, `heard`, `played`, `floor`: whether a word of the card lights them. `whole`: which things have the whole ring before the card is over
  * one: those it would run in, or for Got Your Nose! only those it would come back for. `swaps`: it changes one thing for
  * another, so both have a ring (Switcheroo). `pays`: only the thing it lands on has a ring, with what that one asks over
- * its head (I'll Pay You to Get In). `door`: what it lights by what the door then does: everything that waits in the
+ * its head (I'll Pay You to Get In). `moves`: it sends one on to his next fight, loose or in the cage (You Won a House!). `door`: what it lights by what the door then does: everything that waits in the
  * cage (Foot in the Door), the one whose push counts (Traffic Jam), or, once the cage is short, everything the burst frightens
  * (Stampede). As asked, 2026-12-24.
  */
-export type Lights = { readonly cage: boolean; readonly caged: boolean; readonly loose: boolean; readonly heard: boolean; readonly played: boolean; readonly floor: boolean; readonly whole: "runs" | "back"; readonly swaps: boolean; readonly pays: boolean; readonly door: "waits" | "counts" | "burst" | null };
+export type Lights = { readonly cage: boolean; readonly caged: boolean; readonly loose: boolean; readonly heard: boolean; readonly played: boolean; readonly floor: boolean; readonly whole: "runs" | "back"; readonly swaps: boolean; readonly pays: boolean; readonly moves: "loose" | "caged" | null; readonly door: "waits" | "counts" | "burst" | null };
 
 export function lightsOf(face: Pick<CardFace, "effect">): Lights {
   const evs = cageOps(face.effect).map((o) => o.ev);
   const lights = (at: Lit): boolean => evs.some((ev) => LIT_OF[ev] === at);
   const has = (...words: readonly CageCardEv[]): boolean => words.some((ev) => evs.includes(ev));
-  return { cage: lights("cage"), caged: lights("caged"), loose: lights("loose"), heard: lights("heard"), played: lights("played"), floor: lights("floor"), whole: evs.includes("backIfCalm") ? "back" : "runs", swaps: has("swap", "swapNear"), pays: has("payIn"), door: has("ajar") ? "waits" : has("jam", "jamLeast") ? "counts" : has("stampede") ? "burst" : null };
+  return { cage: lights("cage"), caged: lights("caged"), loose: lights("loose"), heard: lights("heard"), played: lights("played"), floor: lights("floor"), whole: evs.includes("backIfCalm") ? "back" : "runs", swaps: has("swap", "swapNear"), pays: has("payIn"), moves: has("moveOut") ? "loose" : has("moveIn") ? "caged" : null, door: has("ajar") ? "waits" : has("jam", "jamLeast") ? "counts" : has("stampede") ? "burst" : null };
 }

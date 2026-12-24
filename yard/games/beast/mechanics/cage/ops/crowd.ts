@@ -26,6 +26,11 @@
 //   that asks for more than he has, stays out and is paid nothing.
 // - FREE PIZZA! (`letIn` n, `letInByHeads` n; 2026-12-24): n D-Class come into the room, and n more for each head in the
 //   cage. What they are and what they are left out of is let-in.ts.
+// - Group Photo (`stepBack`; 2026-12-24): everything shut in this fight but a boss is in the cage again, calm (rules.ts `stepBack`).
+//   So three doors on one, which pay 3, become one door on three, which pays 9, for all their push at once; at its better
+//   face (`stepBackHalf`) for half of it.
+// - You Won a House! (`moveOut`; 2026-12-24): the thing the card lands on leaves the fight, and is in his next one from its
+//   first moment (cage/house.ts); at its better face (`moveIn`) in the cage already.
 // - Trophies: Velvet Rope (a guest pushes half), Funhouse Mirror (each thing that runs in after another in a turn is a guest;
 //   2026-12-22: only what Everybody Back In ran in was, a card 15 runs of 100 are offered in Act 1), Collector's Shelf
 //   (each guest two more heads, not one), Clown Car (things push a quarter less; a held door costs twice). Their numbers
@@ -42,7 +47,7 @@ import { makersOf } from "../../../content/statuses.ts";
 import { THINGS } from "../../../content/things.ts";
 import { thingDataOf } from "../data.ts";
 import { cagePort } from "../port.ts";
-import { NOBODY_TO_SWAP, countHeads, frightOf, frightenShort, keptOut, lastIn, pushOf, swapOf, walkPrice } from "../rules.ts";
+import { NOBODY_SHUT_IN, NOBODY_TO_SWAP, countHeads, frightOf, frightenShort, keptOut, lastIn, pushOf, swapOf, walkPrice } from "../rules.ts";
 import { cageTuning } from "../tuning.ts";
 import { plainSaid } from "../plain.ts";
 import type { CardFight } from "../value.ts";
@@ -50,6 +55,7 @@ import { BAR, FOE_HP, moneyWorth } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 import { numberWord } from "../words.ts";
 import { release } from "./build.ts";
+import { soften } from "./clean.ts";
 import type { Family, PushTold, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
 
 /** The family's fight state (`CageState.fam.crowd`), plain JSON. */
@@ -311,6 +317,16 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       kit.runIn(aim.uid);
       return;
     }
+    case "stepBack":
+      kit.stepBack();
+      return;
+    case "stepBackHalf":
+      soften(s, kit.stepBack());
+      return;
+    case "moveOut":
+    case "moveIn":
+      if (aim !== undefined) kit.moveOut(aim.uid, ev === "moveIn");
+      return;
     case "runAll": {
       const fit = kit.reached().filter((t) => kit.frightOf(t) >= shareUp(t.nerve, n));
       if (fit.length === 0) {
@@ -401,6 +417,15 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `${comers(k)}. ${k === 1 ? "He brings" : "They bring"} no prize money`;
     case "letInByHeads":
       return `${comers(k)} for each thing in the cage. They bring no prize money`;
+    // As asked, 2026-12-24, in these words, as the next three.
+    case "stepBack":
+      return "everything you shut in this fight steps back into the cage, calm";
+    case "stepBackHalf":
+      return "everything you shut in this fight steps back into the cage, calm, and pushes half";
+    case "moveOut":
+      return `${who === "a thing" ? "a loose thing" : who} moves out. It waits for you in your next fight`;
+    case "moveIn":
+      return `${who === "a thing" ? "a loose thing" : who} moves out. It waits in the cage in your next fight`;
     case "runAll":
       return runsAt("every loose thing", k);
     case "scareRun":
@@ -446,6 +471,10 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `Something keeps ${it} waiting, so it isn't paid.`;
     case "crowd:letsIn":
       return n === 1 ? `1 ${THINGS.moth.name} comes for the pizza.` : `${n} ${THINGS.moth.name} come for the pizza.`;
+    case "crowd:back":
+      return `${numberWord(n).replace(/^./, (x) => x.toUpperCase())} ${n === 1 ? "steps" : "step"} back into the cage, calm.`;
+    case "crowd:movesOut":
+      return `${it.charAt(0).toUpperCase()}${it.slice(1)} moves out, and waits in the next fight.`;
     case "crowd:none":
       return "Nothing loose is frightened enough to run in.";
     default:
@@ -531,6 +560,16 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // All it still needs, about half its nerve as the card is played, less what it asks for that.
     case "payIn":
       return Math.max(0, fright(k.nerve / 2) - MONEY_AT_TEN * walkPrice(k.nerve / 2, n));
+    // A fight's doors as one, at the square of all they held; the bars for it are those the doors had taken, once more.
+    case "stepBack":
+    case "stepBackHalf":
+      return MONEY_AT_TEN * (RUNNERS * RUNNERS - FIGHT.doors * CELL * CELL) + (ev === "stepBackHalf" ? bars((RUNNERS * k.push) / 2) : 0);
+    // Half its nerve and its next hit, off this fight and onto the next: what it costs there is the leaf's (`value`).
+    case "moveOut":
+      return fright(k.nerve / 2) + FIGHT.hit;
+    // And its whole nerve in the next, for a door on it there.
+    case "moveIn":
+      return fright(k.nerve / 2) + FIGHT.hit + fright(k.nerve);
     // Its Fright on the room, and once more where that runs one in.
     case "scareRun":
       return fright(n) * FIGHT.loose * (1 + FIGHT.later);
@@ -695,6 +734,7 @@ export const crowd: Family = {
   },
   refuse: (ev, { s, port }) => {
     if (ev === "swap" || ev === "swapNear") return lastIn(s) === null ? NOBODY_TO_SWAP : null;
+    if (ev === "stepBack" || ev === "stepBackHalf") return s.cells.length === 0 ? NOBODY_SHUT_IN : null;
     if (ev !== "letIn") return null;
     // Nobody comes to a room that is over with this hand, nor to the open door of SCP-3125's, where there is no fight.
     return s.oneHand !== undefined ? ONE_HAND_ONLY : s.gate?.stage === "door" ? NO_FIGHT : port.places() === 0 ? NO_PLACE : null;

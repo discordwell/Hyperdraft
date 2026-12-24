@@ -31,6 +31,7 @@ import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { foeFalls, foeMisses, foes, foesCount, foesDone, foesDrew, foesEnter, foesHalve, foeStays, foesBreakIn, foesLast, foesOutside, foesPass, foesPush, foesShutOut, foesSlip, foesWait, foesWalk, takenBy } from "./foes/index.ts";
 import { STORAGE, burstFright, corneredBy } from "./tuning.ts";
 import { asleepIn } from "./deals.ts";
+import { cameWith, notOwn, ownCells } from "./house.ts";
 import { isLetIn } from "./let-in.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
@@ -296,6 +297,8 @@ export const walkPrice = (left: number, n: number): number => Math.ceil(Math.max
 
 /** Why a card that swaps two is refused while nobody is in there it can let out. */
 export const NOBODY_TO_SWAP = "nobody is in the cage to swap places with";
+/** Why Group Photo is refused before anything is shut in. */
+export const NOBODY_SHUT_IN = "nobody has been shut in yet in this fight";
 
 /** Why a card that shuts the door is refused while nobody is in there but what stays. */
 export const NOBODY_TO_SHUT = "nobody in the cage can be shut in";
@@ -624,7 +627,7 @@ function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { r
   (s.gotOut ??= {})[key(uid)] = (s.gotOut?.[key(uid)] ?? 0) + 1;
   s.inCage = s.inCage.filter((u) => u !== uid);
   delete s.panic[key(uid)];
-  if (!isLetIn(s, uid)) s.escaped = (s.escaped ?? 0) + 1;
+  if (!notOwn(s, uid)) s.escaped = (s.escaped ?? 0) + 1;
   port.sign({ ...by, on: { thing: uid } });
   port.restoreNerve(uid, th.nerve - Math.floor(th.nerve / 2));
   const p = pointCtx(s, port, ctx);
@@ -654,6 +657,58 @@ function openCell(s: CageState, port: CagePort, ctx: RuleCtx): number | null {
     port.loseNerve(uid, Math.floor((viewOf(port, uid)?.nerve ?? 0) / 2));
   }
   return s.cells.length;
+}
+
+/**
+ * Everything he has shut in in this fight steps back into the cage, calm and with nothing on it (Group Photo, 2026-12-24).
+ * Its cells are gone, and their pay with them, until a door shuts on it again; the run has counted it already
+ * (`opened`). A boss stays in its cell. It runs in from nowhere, so nothing that waits for a run-in hears of it, and if
+ * the cage bursts it makes its move like the others. Whoever came for a pizza (let-in.ts) brings no prize money this time
+ * either. Returns who came.
+ */
+function stepBack(s: CageState, port: CagePort, ctx: RuleCtx): readonly number[] {
+  s.opening = true;
+  const free = s.cells.flatMap((c) => c.kinds.map((_, i) => c.letIn?.at.includes(i) === true));
+  const back = port.bringBack(s.cells.flatMap((c) => c.kinds));
+  foesEnter(pointCtx(s, port, ctx));
+  delete s.opening;
+  if (back.length === 0) return [];
+  const first = ownCells(s, port.things().map((th) => th.uid))[0];
+  if (first !== undefined) s.firstShut ??= first;
+  let place = 0;
+  s.cells = s.cells.flatMap(({ letIn: _, ...c }) => {
+    const from = place;
+    place += c.kinds.length;
+    const stays = c.kinds.map((_, i) => !back.some((x) => x.place === from + i));
+    const of = <T>(all: readonly T[]): readonly T[] => all.filter((_, i) => stays[i]);
+    // Only a boss stays, and no boss comes for a pizza.
+    return stays.every((x) => x) ? [c] : stays.some((x) => x) ? [{ ...c, heads: of(c.kinds).length, kinds: of(c.kinds), classes: of(c.classes) }] : [];
+  });
+  const uids = back.map((x) => x.uid);
+  s.inCage.push(...uids);
+  s.opened = [...(s.opened ?? []), ...uids];
+  const again = back.flatMap((x) => (free[x.place] === true ? [x.uid] : []));
+  if (again.length > 0) s.letIn = [...(s.letIn ?? []), ...again];
+  port.emit("crowd:back", uids.length);
+  return uids;
+}
+
+/**
+ * A thing moves out (You Won a House!, 2026-12-24): it is in no cell and on no list here, and the fight writes one less.
+ * `caged`: it waits in the cage. Whoever came for a pizza (let-in.ts) is none of the room's own, and brings no prize money in
+ * the next fight either.
+ */
+function moveOut(s: CageState, port: CagePort, uid: number, caged: boolean): void {
+  const th = viewOf(port, uid);
+  if (th === undefined) return;
+  const free = isLetIn(s, uid);
+  (s.movedOut ??= []).push({ enemy: th.enemy, ...(caged ? { caged } : {}), ...(free ? { free } : {}) });
+  s.written -= 1;
+  if (cameWith(s, uid)) s.cameAlong = s.cameAlong!.filter((x) => x.uid !== uid);
+  else if (!free) s.ownMoved = true;
+  forget(s, [uid]);
+  port.emit("crowd:movesOut", 0, uid);
+  port.moveOut(uid);
 }
 
 /**
@@ -758,7 +813,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   const mark: TurnMark = { kind: "burst", out: out.length };
   s.marks.push(mark);
   s.breaking = [...s.inCage];
-  s.escaped = (s.escaped ?? 0) + out.filter((th) => !isLetIn(s, th.uid)).length;
+  s.escaped = (s.escaped ?? 0) + out.filter((th) => !notOwn(s, th.uid)).length;
   for (const th of out) {
     const fright = burstFright(th.nerve, ctx.t, th.wanes === true ? (s.cornered[key(th.uid)] ?? 0) : 0);
     port.restoreNerve(th.uid, th.nerve - fright);
@@ -973,6 +1028,8 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     goIn: (uid) => goIn(s, port, ctx, uid),
     getOut: (uid, by) => getOut(s, port, ctx, uid, by),
     openCell: () => openCell(s, port, ctx),
+    stepBack: () => stepBack(s, port, ctx),
+    moveOut: (uid, caged) => moveOut(s, port, uid, caged),
     noise: (n) => landNoise(s, port, ctx, { ...n, stray: true }),
     door: (who, how) => door(s, port, who, { held: how.held, mid: how.mid, own: null }, ctx),
     aimAgain: (uid) => {
@@ -1120,9 +1177,6 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     case "barsByCalm":
     case "drawByCalm":
       calming(s).pays.push({ ev, n });
-      return;
-    case "prizeAll":
-      for (const { uid } of reached(s, port)) prize(s, port, ctx, uid);
       return;
     case "scaffold":
       // B5, the fixer's F4: a count of the copies down.

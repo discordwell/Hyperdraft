@@ -48,12 +48,12 @@ export const GIVEAWAY_DECK: readonly PoolKey[] = ["give_away", "gift_card", "pri
 /**
  * The bridges (A3 r2; judge-buildable 3.6, judge-bold B18 and B20): a card that turns one route's count into another's is
  * meant for a deck that holds both halves, which no route's deck does, so it read as a dud in each. Going Live: the
- * Volume's big cards, then Going Live, Superfan and the Show's Hype readers. Group Photo and The Crowd Goes Wild: the
- * Crowd's run-in chain and Special Guest, then the Show's Hype readers.
+ * Volume's big cards, then Going Live, Superfan and the Show's Hype readers. The Crowd Goes Wild: the Crowd's
+ * run-in chain and Special Guest, then the Show's Hype readers. (Group Photo gave Hype by the head until 2026-12-24.)
  */
 export const BRIDGE_DECKS: Readonly<Record<string, readonly PoolKey[]>> = {
   "volume-show": ["encore", "jump_scare", "lights_out", "going_live", "superfan", "unboxing", "crowd_barrier", "premiere"],
-  "crowd-show": ["pile_in", "bump", "plus_one", "group_photo", "crowd_wild", "unboxing", "crowd_barrier"],
+  "crowd-show": ["pile_in", "bump", "plus_one", "crowd_wild", "unboxing", "crowd_barrier"],
 };
 
 /** Each route's deck, by its route. */

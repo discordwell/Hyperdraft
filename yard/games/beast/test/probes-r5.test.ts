@@ -169,11 +169,10 @@ describe("T5 r5 triage: the cage pack's defects the players found", () => {
   // loses its next move. / D-Class 2 takes the prize, and loses its next move.") and tells a burst's fall to half the
   // nerve as healing ("D-Class 2 mends 4, to 4.").
   it("F10: a prize's lost move is told once a thing", () => {
-    const h0 = packFight(["house", "duck", "duck", "duck", "duck"]);
-    const houseUid = Object.values(h0.run.deck).find((x) => x.card === kindId("house"))!.uid;
-    const house = told(h0, (k) => k === `play:${houseUid}`);
-    const moves = house.lines.join("\n").match(/loses its next move/g) ?? [];
-    expect(moves.length, house.lines.join("\n")).toBeLessThanOrEqual(3);
+    const h0 = packFight(["prize", "duck", "duck", "duck", "duck"]);
+    const uid = Object.values(h0.run.deck).find((x) => x.card === kindId("prize"))!.uid;
+    const { lines } = told(h0, (k) => k.startsWith(`play:${uid}:`));
+    expect(lines.join("\n").match(/loses its next move/g) ?? [], lines.join("\n")).toHaveLength(1);
   });
 
   // The same class (the fixer, T5 r5 p1): the count's rise was told by the chassis's status line and the cage's own.

@@ -20,7 +20,7 @@ import { caseDef, caseHere, dealOnEntry, emitMech, gainGold, healRun, mapRulesOf
 import type { CageRun, CageState, CageStep, StepOwed, StepPay } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { caseDataOf } from "./data.ts";
-import { isLetIn, ownKinds } from "./let-in.ts";
+import { notOwn, ownCells } from "./house.ts";
 import { moneyWorth } from "./value.ts";
 
 /**
@@ -47,12 +47,12 @@ export function stepAmount(game: Game, maxHp: number, pays: "heal" | "gold"): nu
  */
 export type StepNow = "open" | "kept" | "lost" | "met";
 
-/** Whether nobody is left to shut in but whom a card of his let in. */
-const onlyLetIn = (es: EncSim, s: CageState): boolean => es.enc.enemies.length > 0 && es.enc.enemies.every((e) => isLetIn(s, e.uid)) && !es.enc.waves.some((w) => w.came === 0);
+/** Whether nobody of the room's own is left to shut in, and somebody else is. */
+const onlyOthers = (es: EncSim, s: CageState): boolean => es.enc.enemies.length > 0 && es.enc.enemies.every((e) => notOwn(s, e.uid)) && !es.enc.waves.some((w) => w.came === 0);
 
-/** Whether a thing of this kind is still on the board or still to come in this fight: a later wave, a call, the gate's line. */
+/** Whether a thing of this kind, of the room's own, is still on the board or still to come in this fight: a later wave, a call, the gate's line. */
 function stillToShut(es: EncSim, s: CageState, thing: string): boolean {
-  if (es.enc.enemies.some((e) => (e.enemy as string) === thing && !isLetIn(s, e.uid))) return true;
+  if (es.enc.enemies.some((e) => (e.enemy as string) === thing && !notOwn(s, e.uid))) return true;
   const c = caseHere(es);
   if (es.enc.waves.some((w, i) => w.came === 0 && (c.waves[i]?.enemies ?? []).some((slot) => (slot.enemy as string) === thing))) return true;
   const calls = caseDataOf(es.game, es.enc.caseId).calls ?? [];
@@ -62,32 +62,34 @@ function stillToShut(es: EncSim, s: CageState, thing: string): boolean {
 
 /**
  * The step as the fight stands (`StepNow`), judged from the cells it shut and the things that got out: the room's own, for
- * nobody asks for whom a card of his let in (let-in.ts; 2026-12-24).
+ * nobody asks for whoever came along from an earlier fight or for a pizza (house.ts `notOwn`; 2026-12-24). One of its own who
+ * has moved out is not shut in, so a step that asks for all of them is lost.
  */
 export function stepNow(es: EncSim, s: CageState, step: CageStep): StepNow {
   const won = es.enc.outcome === "victory";
   const j = step.judge;
-  const cells = s.cells.map(ownKinds).filter((kinds) => kinds.length > 0);
+  const cells = ownCells(s, es.enc.enemies.map((e) => e.uid));
   switch (j.judge) {
     case "or-prize":
       return won ? "met" : "open";
     case "clean":
-      if ((s.escaped ?? 0) > 0) return "lost";
+      if ((s.escaped ?? 0) > 0 || s.ownMoved === true) return "lost";
       return won ? "met" : "open";
     case "one-cell":
+      if (s.ownMoved === true) return "lost";
       if (won) return cells.length === 1 ? "met" : "lost";
-      // A fight not yet won has something still to shut, which takes a second door: whoever was let in may have it.
-      return cells.length === 0 ? "open" : cells.length === 1 && onlyLetIn(es, s) ? "kept" : "lost";
+      // A fight not yet won has something still to shut, which takes a second door: whoever is none of its own may have it.
+      return cells.length === 0 ? "open" : cells.length === 1 && onlyOthers(es, s) ? "kept" : "lost";
     case "first": {
-      const first = cells[0];
-      if (first === undefined) return won ? "lost" : "open";
-      const only = first.every((k) => k === j.thing);
+      const first = s.firstShut ?? cells[0];
+      if (first === undefined) return won || !stillToShut(es, s, j.thing) ? "lost" : "open";
+      const only = first.length > 0 && first.every((k) => k === j.thing);
       return !only ? "lost" : won ? "met" : "kept";
     }
     case "last": {
       if (won) return cells[cells.length - 1]?.includes(j.thing) === true ? "met" : "lost";
-      // Shut in already with none of its kind left to shut: something after it is still to be shut.
-      return cells.some((c) => c.includes(j.thing)) && !stillToShut(es, s, j.thing) && !onlyLetIn(es, s) ? "lost" : "open";
+      // None of its kind left to shut: something is still to be shut, after it or with it gone, unless all that is left is none of the room's own.
+      return stillToShut(es, s, j.thing) || (cells[cells.length - 1]?.includes(j.thing) === true && onlyOthers(es, s)) ? "open" : "lost";
     }
   }
 }
