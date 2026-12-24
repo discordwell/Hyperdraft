@@ -61,7 +61,7 @@ import { LAYS_MS, PLATE_FALLS_MS, PLATE_STAYS_MS } from "./blow.ts";
 import { paceOf } from "./going.ts";
 import type { PlayAhead } from "../mechanics/train/forecast.ts";
 import { round, withCount } from "./train-said.tsx";
-import { BurntAfter, CHIP_W, COMES_PHONE, CarriageWork, Comes, CowsMark, FoeBadge, GoneMark, EnergyLeft, LineMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadObs, asItFalls, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, idleOf, marksWith, meantAt, meantOnPhone, nowHitRect, playsIn, shownAhead, shutBy, sightOn, sightX, workLine, workOf, leverWith, linesWith, StaysMark, MarkOnBar, StartsWith, movesWith, MoveMark, movesSaid } from "./ahead.tsx";
+import { BurntAfter, CHIP_W, COMES_PHONE, CarriageWork, Comes, CowsMark, WORK_ROW, FoeBadge, GoneMark, EnergyLeft, LineMark, NextTurn, NowBlock, NowHit, PlainFire, SIGHT, Sight, WorkLines, aheadObs, asItFalls, badgeRect, badgeWide, chipsAt, comesOf, comesPlace, countAfter, cowsSaid, fells, givesInAll, goneAt, idleOf, marksWith, meantAt, meantOnPhone, nowHitRect, playsIn, shownAhead, shutBy, sightOn, sightX, workLine, workOf, leverWith, linesWith, StaysMark, MarkOnBar, StartsWith, movesWith, MoveMark, movesSaid } from "./ahead.tsx";
 import { aspectOf, hasOwnCar, risesAtWork } from "./art.tsx";
 import { useAtWork } from "./at-work.ts";
 import { Purse } from "./clopper.tsx";
@@ -1331,7 +1331,11 @@ export function Fight(props: Props) {
         const signsHere = struckAt.filter((x) => x.flatcar === f.flatcar);
         const hung = phone !== null && spot.chip.y > l.rail ? spot.chip : null;
         // On a phone both stand at the carriage's foot: its own number on the left half, what comes at it on the right.
-        const halves = phone !== null && hung === null && work !== null && work.chips.length > 0 && signsHere.length > 0;
+        // A finger that carries a card here hides the carriage's foot, so what the card will do stands over it then, where the sky
+        // has room for it. Regression (by finger at 844 by 390, 2026-12-24): the number stood under the finger until it let go.
+        const skyFrom = working !== null && working.rect.y < raised.y ? working.rect.y + working.rect.h : l.bar.h;
+        const overHead = phone !== null && hung === null && hatAt === null && work?.held === true && raised.y - skyFrom >= WORK_ROW * work.chips.length + 6;
+        const halves = phone !== null && hung === null && !overHead && work !== null && work.chips.length > 0 && signsHere.length > 0;
         const stays = top === null ? undefined : fight?.stays?.find((x) => x.card === top.uid);
         /** By its card, or, of a carriage held to be moved, by the place it will have. */
         const lineOf = (card: number | undefined): readonly LineNow[] => playLines.filter((x) => (moveKey !== null ? x.flatcar === f.flatcar : (x.by ?? x.card) === card));
@@ -1370,7 +1374,7 @@ export function Fight(props: Props) {
             {laidHeld !== null && takesHeld(f) && <span data-laid-mark="" style={{ position: "relative", zIndex: "calc(var(--z-live) + 1)" }}>{markFor(DROP.flatcar(f.flatcar), laidHeld.to.to === "carriage" && laidHeld.to.flatcar === f.flatcar, laidHeld.to.to !== "back")}</span>}
             {alight && <PlainFire car={spot.box} />}
             <StruckSigns signs={signsHere} car={spot.box} card={hung} u={phone === null ? 1 : PHONE.u} beside={halves} />
-            {work !== null && work.chips.length > 0 && <CarriageWork flatcar={f.flatcar} chips={work.chips} over={raised} gap={workGap} under={phone !== null} held={work.held} beside={halves} />}
+            {work !== null && work.chips.length > 0 && <CarriageWork flatcar={f.flatcar} chips={work.chips} over={raised} gap={overHead ? 6 : workGap} under={phone !== null && !overHead} held={work.held} beside={halves} />}
           </div>
         );
       })}
