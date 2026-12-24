@@ -3,21 +3,21 @@
 // hackles rise while she will snap back at what hits her (../foe-looks.ts `bristles`).
 
 import { INK as I } from "../skin.tsx";
-import { about, shut, type Body } from "./joints.ts";
+import { about, legAt, shut, type Body } from "./joints.ts";
 
 export const denMother: Body = (m, s) => {
   // `flat`: how far she is down on the ground, her legs out from under her.
   const b = m.add.bind(m), ready = s.doing === "bristles", low = s.down ? 7 : s.low, flat = Math.max(0, Math.min(1, (low-4)/3)), hip = 14-low*.6-flat*3, stride = s.down ? 84 : s.stride;
   // Haunches: the highest of her, and what throws her forward.
-  for (const z of [0, 7]) about(m, 21,hip, (z ? .7+.3*flat : 1)*-stride, () => {
-    b(I.furDeep, 17,hip-6,z-1, 8,10,5, "hide", z ? -3 : 1); b(I.furDeep, 20,2,z, 4,hip-5,4, "hide", z ? -4 : -1); b(I.ash, 17,0,z-.6, 7,2.6,5, "hide", z ? -3 : 0);
+  for (const z of [0, 7]) legAt(m, s, z ? "far hind" : "hind", 21,hip, (z ? .7+.3*flat : 1)*-stride, (up) => {
+    b(I.furDeep, 17,hip-6,z-1, 8,10,5, "hide", z ? -3 : 1); b(I.furDeep, 20,2+up,z, 4,hip-5-up,4, "hide", z ? -4 : -1); b(I.ash, 17,up,z-.6, 7,2.6,5, "hide", z ? -3 : 0);
   });
   about(m, 21,hip, s.tilt*(ready ? .3 : .8)-13*(1-flat), () => {
     b(I.furDeep, 4,hip-5,0, 20,12,10, "hide"); b(I.ash, 5,hip-6.4,.6, 17,2.4,8.6, "hide", -2); b(I.furDeep, 14,hip+5,.6, 11,4,9, "hide", 1);
     // Old scars on her flank.
     for (const [x, y] of [[9,hip],[12,hip+1.4],[15,hip+.6]] as const) b(I.ash, x,y,-.6, 1,4.6,.8);
     // Her front legs are set wide, and dig in.
-    for (const z of [-1, 8]) about(m, 4,hip-3, (z < 0 ? 1 : -.7-.3*flat)*stride+12*(1-flat), () => { b(I.furDeep, 1,hip-13,z, 6,11,4.4, "hide", z < 0 ? 0 : -4); b(I.ash, -3,hip-15,z-.6, 9,3,5.4, "hide", z < 0 ? 0 : -3); for (const x of [-3,-.4,2.2]) b(I.rime, x-1,hip-15,z-1, 1.6,1.8,1); });
+    for (const z of [-1, 8]) legAt(m, s, z < 0 ? "front" : "far front", 4,hip-3, (z < 0 ? 1 : -.7-.3*flat)*stride+12*(1-flat), (up) => { b(I.furDeep, 1,hip-13+up,z, 6,11-up,4.4, "hide", z < 0 ? 0 : -4); b(I.ash, -3,hip-15+up,z-.6, 9,3,5.4, "hide", z < 0 ? 0 : -3); for (const x of [-3,-.4,2.2]) b(I.rime, x-1,hip-15+up,z-1, 1.6,1.8,1); });
     // The ruff: long fur round her neck, in tufts that stand out over one another.
     b(I.mane, -1,hip-6,-.6, 9,18,11.4, "hide");
     for (const [y, long, z] of [[8,4,2],[3,6,-.4],[-3,7,-1.6],[-8,6,-.6]] as const) { b(I.ash, -4-(y < 0 ? 1 : 0),hip+y,z, 5,long,12-z*2, "hide", y%2 ? 1 : 0); b(I.mane, 2,hip+y-1.6,z-1, 4,long-1,2, "hide", 1); }

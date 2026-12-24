@@ -4,7 +4,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { later } from "../src/app/later.ts";
+import { holdUntil, later } from "../src/app/later.ts";
+import { askFor } from "../src/art/coming.ts";
 import { laterPicture, laterStills, laterTheatre } from "../src/cinema/later.tsx";
 import type { StageProps, StageTable } from "../src/game.ts";
 import { Stage, stagePart } from "../src/stage/Stage.tsx";
@@ -98,6 +99,27 @@ describe("the cast's small pictures", () => {
     c.draw("moth");
     expect(told).toHaveBeenCalledOnce();
     expect(stills.of("moth")).toEqual({ url: "moth" });
+  });
+
+  // Regression (the owner's line, 2026-12-24): the cards of a first fight, drawn under its story, called for the whole of the
+  // fight's stage as the story opened, and the story's first picture came 2.3 s later than it could.
+  it("call for the cast in its turn: after the story he is about to see, and after what the page itself is drawn with", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("Image", class {});
+    let storyIsHere = () => {};
+    holdUntil(new Promise<void>((on) => (storyIsHere = on)));
+    const fetched = vi.fn(() => Promise.resolve(cast()));
+    const picture = askFor("a-door.webp");
+    laterStills(later(fetched), (m) => m.stills).ask("moth", () => {});
+    const calls: number[] = [];
+    for (const then of [() => {}, storyIsHere, picture]) {
+      then();
+      await vi.advanceTimersByTimeAsync(2000);
+      calls.push(fetched.mock.calls.length);
+    }
+    expect(calls).toEqual([0, 0, 1]);
+    holdUntil(Promise.resolve());
+    vi.useRealTimers();
   });
 
   it("are none where no 3D draws, or the cast will not come", async () => {

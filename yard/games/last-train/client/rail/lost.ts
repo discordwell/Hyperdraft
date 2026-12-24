@@ -1,7 +1,8 @@
 // A carriage coming onto the train and one going off it, whole. As a card couples, its carriage comes down out of a puff
 // of steam onto the flatcar that waits for it (ride.ts `drops`). One that a blow takes breaks as the blow lands: its load
-// flies up in pieces cut out of its own painting (broken.ts), the rest goes up and over after them, and all of it is down
-// behind the track within half a second, while its flatcar goes on empty. One a hook takes is held askew on its rail, reeled in on the chain (drives.ts), and
+// flies up in pieces cut out of its own painting (broken.ts), the rest goes up and over after them, before whoever took it
+// as they rise and behind the train as they fall, and all of it is down behind the track within half a second, while its
+// flatcar goes on empty. One a hook takes is held askew on its rail, reeled in on the chain (drives.ts), and
 // hangs from the hook until the hook lets it go. The page's train has already changed when
 // any of this is seen, so each is a second drawing of the carriage, off the picture the stage has in hand.
 
@@ -34,11 +35,15 @@ const DOWN = 1.3;
 /** Its pieces: how long they fly, each a little longer than the one before, and how high, how far apart and how fast turning. */
 const PIECES = { ms: 400, more: 25, high: [1.15, 1.6, 1.3, 0.95], apart: 0.3, turns: [-3.4, 2.2, -2.7, 4.1] } as const;
 
+/** How fast something thrown sets out to rise so high, and come down so far under where it set out, in one way. */
+const setsOut = (high: number, down: number): number => 2 * high + 2 * Math.sqrt(high * (high + down));
 /** How far down something thrown is, `u` (0 to 1) of its way: `high` over where it set out at the most, and `down` under it at the end. */
 export function thrownTo(u: number, high: number, down: number): number {
-  const a = 2 * high + 2 * Math.sqrt(high * (high + down));
+  const a = setsOut(high, down);
   return (a + down) * u * u - a * u;
 }
+/** The share of its way at which it is highest. */
+const topOf = (high: number, down: number): number => setsOut(high, down) / (2 * (setsOut(high, down) + down));
 /** A hook jerks a carriage so far along its rail, px at scale 1, and it hangs so far askew; then so long until it is in, and how large it hangs there, by the hook's own breadth. */
 const JERK = 20;
 const ASKEW = 0.13;
@@ -169,11 +174,18 @@ export class Lost {
     thud(this.marks, lands, place, 2, k);
   }
 
+  /** What a blow throws off flies before everybody while it rises, and behind them all from its highest on. */
+  private rises(s: Sprite, rising: boolean): void {
+    const layer = rising ? this.front : this.sinks;
+    if (s.parent !== layer) layer.addChild(s);
+  }
+
   /**
    * A carriage is torn off by the blow that lands at `t`: its load breaks, and over it goes, to the far side of the train,
    * so it comes down on none of those beside it; `paint`: its card's own. `way`: how far the land has gone by at the rail,
    * px on the stage: it carries off what is seen where the carriage went down.
-   * Regression (filmed, 2026-12-24): it lay on its roof beside the train for a second and more, over the next foe's blow.
+   * Regressions (filmed, 2026-12-24): it lay on its roof beside the train for a second and more, over the next foe's blow;
+   * and it broke behind whoever took it, so that a Sawyer, who is wider than a carriage, hid the break itself.
    */
   torn(at: Standing, t: number, paint: string, way: () => number, k: number): void {
     const o = bare(at.art) ? null : this.outlines.of(at.art);
@@ -181,8 +193,10 @@ export class Lost {
     if (o === null || b === null) return this.scraps(this.beyond, t, at.x, at.y - 0.4 * at.h, at.y, 4, paint, k);
     this.rail.clear().rect(-1e4, -1e4, 2e4, 1e4 + at.y).fill({ color: DRAW.white });
     const size = at.h / b.wreck.h;
-    this.fly(b.wreck.texture, size / b.k, this.sinks, t, t + HELD_MS + OVER_MS, (s, now) => {
+    const highest = topOf(HIGH, DOWN);
+    this.fly(b.wreck.texture, size / b.k, this.front, t, t + HELD_MS + OVER_MS, (s, now) => {
       const held = over(now, t, HELD_MS), u = over(now, t + HELD_MS, OVER_MS);
+      this.rises(s, u < highest);
       s.position.set(at.x + 9 * k * held + ALONG * at.w * u, at.y - at.h / 2 - 7 * k * held * (1 - u) + at.h * thrownTo(u, HIGH, DOWN));
       s.rotation = 0.07 * held + TURNED * u ** 1.15;
     });
@@ -191,8 +205,10 @@ export class Lost {
       const [x, y] = [at.x + (p.x - b.wreck.w / 2) * size, at.y - at.h + p.y * size];
       const [high, down] = [PIECES.high[i % PIECES.high.length]! * at.h, at.y - y + 0.75 * Math.hypot(p.w, p.h) * size];
       const along = ((i + 0.5) / b.pieces.length - 0.35) * 4 * PIECES.apart * 0.5 * at.w;
-      this.fly(p.texture, size / b.k, this.sinks, t, t + ms, (s, now) => {
+      const top = topOf(high, down);
+      this.fly(p.texture, size / b.k, this.front, t, t + ms, (s, now) => {
         const u = over(now, t, ms);
+        this.rises(s, u < top);
         s.position.set(x + along * u, y + thrownTo(u, high, down));
         s.rotation = PIECES.turns[i % PIECES.turns.length]! * u;
       });
@@ -363,8 +379,6 @@ export class Lost {
   draw(t: number, moving: boolean): void {
     this.beyond.draw(t, moving);
     if (!moving) this.stop();
-    this.sinks.visible = this.rail.visible = this.sinks.children.length > 0;
-    if (this.copies.length === 0) return;
     this.copies = this.copies.filter((c) => {
       if (t < c.to) return true;
       this.drop(c);
@@ -376,5 +390,6 @@ export class Lost {
       this.drop(c);
       return false;
     });
+    this.sinks.visible = this.rail.visible = this.sinks.children.length > 0;
   }
 }

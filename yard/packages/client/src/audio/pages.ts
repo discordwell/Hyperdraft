@@ -29,9 +29,11 @@ export type Page = {
   readonly session: number;
   /** How often he has gone back a step (store `undo`). */
   readonly back: number;
+  /** He is on his way into the case and not in it yet: the picture of it tells its own door (run/GoThere.tsx). */
+  readonly outside: boolean;
 };
 
-export function pageOf(s: Snapshot): Page {
+export function pageOf(s: Snapshot, outside = false): Page {
   const { prologue, cutscene } = s;
   return {
     screen: s.screen,
@@ -49,6 +51,7 @@ export function pageOf(s: Snapshot): Page {
     read: s.page,
     session: s.session,
     back: s.wentBack,
+    outside,
   };
 }
 
@@ -94,8 +97,8 @@ export function pageSounds(was: Page, now: Page): readonly Heard[] {
   else if (now.shop !== was.shop) say(now.shop ? "shop.bell" : "door.shut");
   else if (now.ask !== was.ask) say(now.ask === null ? "card.discard" : "page.turn");
   else if (now.screen !== was.screen) {
-    if (now.screen === "tellers" || (now.screen === "title" && was.screen === "tellers") || now.screen === "reward" || now.screen === "study" || now.screen === "over") say("page.turn");
-    else if (now.screen === "encounter" && was.screen === "board") say("door.open");
+    if (now.screen === "reward" || now.screen === "study" || now.screen === "over") say("page.turn");
+    else if (now.screen === "encounter" && was.screen === "board") say(now.outside ? null : "door.open");
     else say(walks(was, now));
   } else say(walks(was, now));
   if (now.read > was.read && now.screen === "board") say("page.turn");

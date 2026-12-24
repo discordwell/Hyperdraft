@@ -47,7 +47,14 @@ export const END_TURN_LINE = "Cards you coupled this turn activate, then the foe
  * What a Highball does, in the same order: `passes`, the passes it makes, and the `drag` it clears, told while there is some. Regression (a player's run, 2026-12-23): it said
  * one more pass with Till the Cows Come Home coupled, which makes it two.
  */
-export const highballLine = (passes: number, drag: number): string => `Your whole train activates ${passes === 1 ? "once" : often(passes)} more, before the foes act${drag > 0 ? ", and your Drag is gone" : ""}.`;
+export const highballLine = (passes: number, drag: number, first: readonly string[] = []): string =>
+  `${firstLine(first)}Your whole train activates ${passes === 1 ? "once" : often(passes)} more, before ${first.length === 0 ? "the foes act" : "any other foe acts"}${drag > 0 ? ", and your Drag is gone" : ""}.`;
+
+/**
+ * Who moves before the pull does anything, in a sentence of its own ahead of what the pull does. Regression (a look,
+ * 2026-12-24): against the Tuba, which moves before a Highball, the lever said the train goes "before the foes act".
+ */
+export const firstLine = (names: readonly string[]): string => (names.length === 0 ? "" : `${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!.replace(/^The /, "the ")}`} move${names.length === 1 ? "s" : ""} first. `);
 
 export const often = (n: number): string => (n === 2 ? "twice" : `${n} times`);
 

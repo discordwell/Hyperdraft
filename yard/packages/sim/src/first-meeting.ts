@@ -10,7 +10,8 @@
 //             that the foe's own data names is told, for that is its rule
 //             what the foe does beside its moves and the screen does not say, until its first fight is over: a reaction,
 //             or a switch or a number in its module's data that other foes of the game do without; a foe with traits
-//             has these written on it, and they are told. A play the game refuses because of it tells it at once
+//             has these written on it, and so has every foe of a game whose page writes them (`WRITTEN`): they are
+//             told. A play the game refuses because of it tells it at once
 //
 // So a foe whose moves are all it does costs nothing to meet, and one with a hidden rule costs what that rule does to a
 // player who did not expect it. There is no handicap and no number of any game's.
@@ -56,6 +57,13 @@ function isWorded(game: Game, flag: string): boolean {
 const recordsOf = (def: EnemyDef): (readonly [module: string, data: Readonly<Record<string, Json>>])[] =>
   Object.entries(def.mech ?? {}).flatMap(([m, d]) => (typeof d === "object" && d !== null && !Array.isArray(d) ? [[m, d as Readonly<Record<string, Json>>] as const] : []));
 
+/**
+ * The modules whose page writes a foe's own switches and numbers on the foe, as a badge or in its line: the train's (Last
+ * Train), the reef's (Pelagic), the course's (Delve!). Core does not say so of a game, so they stand here. Until 2026-12-24
+ * nobody was told them: a beginner Highballed all fight long into a foe whose badge says what a Highball brings.
+ */
+const WRITTEN: ReadonlySet<string> = new Set(["train", "fall", "course"]);
+
 const wordsIn = (d: Json): string[] => (typeof d === "string" ? [d] : typeof d !== "object" || d === null ? [] : Object.values(d).flatMap(wordsIn));
 
 /** A foe without its reactions and the switches and numbers `isOwn` says are its own; the foe itself where it has none. */
@@ -88,7 +96,7 @@ export class Meetings {
     this.game = game;
     this.foes = game.content.enemies;
     const all = Object.values(this.foes);
-    const isOwn = (module: string, key: string): boolean => all.some((def) => recordsOf(def).every(([m, data]) => m !== module || !Object.hasOwn(data, key)));
+    const isOwn = (module: string, key: string): boolean => !WRITTEN.has(module) && all.some((def) => recordsOf(def).every(([m, data]) => m !== module || !Object.hasOwn(data, key)));
     this.silent = Object.fromEntries(Object.entries(this.foes).map(([id, def]) => [id, (def.traits ?? []).length > 0 ? def : withoutSilent(def, isOwn)]));
     const flags = new Set(all.flatMap(effectsOf).flatMap(flagsIn));
     this.unworded = new Set([...flags].filter((f) => !isWorded(game, f)).map(markOf));

@@ -64,8 +64,10 @@ export function done(game: Game, before: GameState, payload: string) {
   const hp = new Map(encOf(before)!.enemies.map((e) => [e.uid as number, e.hp]));
   let daisy = before.run.hp;
   let stands: number | null = null;
-  /** The foes still to act: a block each, in board order, none for one just in or one that has fallen. */
-  const row = encOf(before)!.enemies.filter((e) => !e.justIn).map((e) => e.uid as number);
+  /** The foes still to act: a block each, in board order, none for one just in, one that has moved or one that has fallen. */
+  const row = encOf(before)!.enemies.filter((e) => !e.justIn && e.moved !== true).map((e) => e.uid as number);
+  /** The one told to move before a Highball, whose block comes next. */
+  let quick: number | null = null;
   const acted = new Set<number>();
   const felled = new Map<number, Falls>();
   const came = new Map<number, number>();
@@ -74,6 +76,8 @@ export function done(game: Game, before: GameState, payload: string) {
   let damage = 0;
   /** As the foes begin to act, or the fight is over: that, and Daisy's Block; and how many carriages the lever set alight. */
   const by = { damage: 0, block: encOf(before)!.player.block };
+  /** Her Block that went on the hits of those who moved before a Highball. */
+  let met = 0;
   let theirs = false;
   let lit = 0;
   /** The cards that came up from her next turn's start on, and whether a full hand ended a draw there. */
@@ -88,13 +92,19 @@ export function done(game: Game, before: GameState, payload: string) {
     }
     if (e !== "act" && !theirs) {
       if (e.e === "block" && e.unit.unit === "player") by.block = e.after;
+      if (e.e === "hit" && e.target.unit === "player") met += e.absorbed;
       if (e.e === "mech" && e.by === TRAIN && e.ev === "wide") lit = e.n;
     }
     if (e === "act") {
-      while (row.length > 0 && hp.get(row[0]!) === 0) row.shift();
-      if (row.length > 0) acted.add(row.shift()!);
+      if (quick !== null) acted.add(row.splice(row.indexOf(quick), 1)[0]!);
+      else {
+        while (row.length > 0 && hp.get(row[0]!) === 0) row.shift();
+        if (row.length > 0) acted.add(row.shift()!);
+      }
+      quick = null;
       continue;
     }
+    if (e.e === "mech" && e.by === TRAIN && e.ev === "quick") quick = e.about!.foe as number;
     if (e.e === "turnStarted") drew = { n: 0, full: false };
     if (drew !== null && e.e === "handFull") drew = { ...drew, full: true };
     if (drew !== null && e.e === "cardMoved" && e.to === "hand" && (e.from === "window" || e.from === "unseen")) drew = { ...drew, n: drew.n + 1 };
@@ -116,7 +126,7 @@ export function done(game: Game, before: GameState, payload: string) {
   const after = encOf(r.state);
   const ended = all[end];
   const result = typeof ended === "object" && ended.e === "encounterEnded" ? ended.result : null;
-  return { events: r.events, state: r.state, by, damage, lit, drew, lost: lostIn(r.events), hp, felled, came, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), pan: ashOf(r.state)?.pan ?? null, tips: flat(r.events).some((e) => e.e === "mech" && e.by === ASH && e.ev === "tipped"), won: result === "victory", falls: result === "loss" };
+  return { events: r.events, state: r.state, by, met, damage, lit, drew, lost: lostIn(r.events), hp, felled, came, daisy, stands, heat: trainOf(r.state)?.heat ?? null, drag: trainOf(r.state)?.drag ?? null, cinders: after === null ? null : (ashOf(r.state)?.thrown ?? 0) - (ashOf(before)?.thrown ?? 0), pan: ashOf(r.state)?.pan ?? null, tips: flat(r.events).some((e) => e.e === "mech" && e.by === ASH && e.ev === "tipped"), won: result === "victory", falls: result === "loss" };
 }
 
 /** Holds a reading to what was done; returns whether every number of it was sure. */

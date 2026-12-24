@@ -1,10 +1,11 @@
 // What turns a part of a block model about a point of it, and how a figure stands on a frame (cast.ts, men.ts).
 
-import type { Blow } from "./foes.ts";
+import type { Leg } from "../gaits.ts";
+import type { Going } from "./foes.ts";
 import type { Model } from "./voxels.ts";
 
 /** How a figure holds itself on this frame. All 0: at rest. */
-export type Stance = Blow & {
+export type Stance = Going & {
   /** What its own rule has it do now, as its art says it (../foe-looks.ts), or "". */
   readonly doing: string;
   /** What a picture of it shows: it is struck, it lies, it winds up, it strikes. */
@@ -25,4 +26,10 @@ export function about(m: Model, x: number, y: number, deg: number, build: () => 
   if (deg === 0) return build();
   const a = -deg*Math.PI/180, c = Math.cos(a), s = Math.sin(a);
   m.turn({ o: [x,y,0], axes: [[c,s,0],[-s,c,0],[0,0,1]] }, () => m.joint(-x,-y,0,build));
+}
+
+/** A leg that hangs at (x, y): turned as it goes, its paw so far `up` off the ground, or by `deg` where the body stands or strikes. */
+export function legAt(m: Model, s: Going, which: Leg, x: number, y: number, deg: number, build: (up: number) => void) {
+  const step = s.legs?.[which];
+  about(m, x, y, step?.turn ?? deg, () => build(step?.up ?? 0));
 }

@@ -32,6 +32,8 @@ import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer, fullOf } from "../ui/Drawer.tsx";
 import { useCardsBeside } from "../ui/Offered.tsx";
 import { PageRules } from "../ui/RunBar.tsx";
+import { KeptLayer } from "../kept/Layer.tsx";
+import { keptIn } from "../kept/shelf.ts";
 import { WayBack } from "../ui/WayBack.tsx";
 import { fingerCanTouch } from "../theme/touch.ts";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
@@ -53,6 +55,7 @@ import { EARLY, leftStills } from "./early.ts";
 import { pagesNow } from "../wiki/pages.ts";
 import type { Snapshot, Store } from "./store.ts";
 import { SETTINGS_DRAWER, sendOf } from "./store.ts";
+import { needsStage } from "./turn.ts";
 import { BoxContext } from "./box.ts";
 import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
@@ -229,6 +232,8 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
     store.scene = props.scene;
     return () => void (store.scene = null);
   }, [store, props.scene]);
+  const covered = props.inert || props.scene.hidden === true;
+  useLayoutEffect(() => void (store.stageCovered = covered), [store, covered]);
   if (Stage === null) return null;
   const skin = store.skin;
   return (
@@ -276,7 +281,7 @@ function OwnSettings(props: { readonly children: ReactNode }) {
 }
 
 /**
- * The drawer open now: the settings and the credits, the shell's or a page of the game's own, or a game's by its name. When the last one shuts, the focus goes back to
+ * The drawer open now: a kept run's page, the settings and the credits, the shell's or a page of the game's own, or a game's by its name. When the last one shuts, the focus goes back to
  * what opened the first, and opens no tooltip there (ask G2-tip-escape). Regression (2026-12-23): SETTINGS opens CREDITS
  * over a page still inert, which takes no focus between the two, and Escape out of CREDITS left the focus on nothing.
  */
@@ -290,9 +295,11 @@ export function DrawerLayer(props: { readonly box: DesignBox; readonly name: str
     opener.current = document.activeElement as HTMLElement | null;
   }, []);
   useEffect(() => () => focusQuietly(opener.current), []);
+  const kept = keptIn(props.name);
   // As wide as what is in it asks for once that is here, where it comes behind the title.
   useComingPart(store.game.views.part ?? null);
   const { box, column } = useCardsBeside(props.name, props.box);
+  if (kept !== null) return <KeptLayer box={props.box} runId={kept} />;
   const { views } = store.game;
   const [Own, Shells] = props.name === SETTINGS_DRAWER ? [views.settings, Settings] : props.name === CREDITS_DRAWER ? [views.credits, Credits] : [];
   const own = Own === undefined ? null : <Own box={props.box} model={snap.model} send={send} />;
@@ -634,12 +641,13 @@ export function App() {
   // goes on to the run. A fight he comes to first says it is on its way, in place of a page with nobody on it; a page of the
   // introduction or a panel over the fight is something to read meanwhile, and is drawn as it is.
   const part = useMemo(() => (Stage === null ? null : stagePart(store.game.stage)), [Stage, store]);
+  store.stagePart = part;
   const partComing = useComingPart(part);
   const alone = useAlone(store, intro, s.screen === "game", f?.form);
   useEffect(() => {
     if (s.screen === "game" && intro === null) void part?.want();
   }, [part, s.screen, intro === null]);
-  const waits = partComing && s.screen === "game" && kind === "fight" && intro === null && Over === undefined;
+  const waits = partComing && needsStage(store, snap);
   // Under the introduction, a game whose pages wait for what they need (`GameClient.needs`) draws nothing of a fight whose
   // stage is on its way: the pictures of its hand would have the line before the one he looks at, and before the stage.
   const unready = partComing && s.screen === "game" && kind === "fight" && intro !== null && store.game.needs !== undefined;

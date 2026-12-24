@@ -68,7 +68,11 @@ function countedOf(took: readonly Took[], more: string): readonly string[] {
 function doesLine(e: Pick<End, "foe" | "took" | "gone">, name: Names, his: number | null): string {
   const own = e.foe !== null && his !== null, others = own ? e.took.filter((t) => t.uid !== e.foe) : e.took;
   const names = others.map((t) => name(t.uid)), one = own ? name(e.foe!) : null, apart = others.length <= BY_NAME && new Set(names).size === names.length;
-  const said = [...(own ? [becomesOf(e, name, his)] : []), ...(apart ? others.map((t) => takesOf(t, (uid) => (name(uid) === one ? "another" : name(uid)))) : countedOf(others, own ? " more" : " of them"))];
+  const each = (t: Took): string => takesOf(t, (uid) => (name(uid) === one ? "another" : name(uid)));
+  // Those whom their own turn only heals, by as much, are told in one.
+  const healed = (t: Took): number => (t.hp === 0 && !t.falls && t.up === undefined ? (t.healed ?? 0) : 0), alike = (t: Took): readonly Took[] => others.filter((x) => healed(x) > 0 && healed(x) === healed(t));
+  const byName = others.flatMap((t) => (alike(t).length < 2 ? [each(t)] : alike(t)[0] === t ? [`their turn heals ${andList(alike(t).map((x) => name(x.uid)))} back up by ${healed(t)}`] : []));
+  const said = [...(own ? [becomesOf(e, name, his)] : []), ...(apart ? byName : countedOf(others, own ? " more" : " of them"))];
   const does = said.length === 0 ? "" : capitalize(andList(said)), gone = e.gone ?? "";
   return does === "" ? gone : gone === "" ? `${does}.` : `${does}, and ${gone.charAt(0).toLowerCase()}${gone.slice(1)}`;
 }

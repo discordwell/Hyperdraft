@@ -439,6 +439,13 @@ function wonBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
 const isMachine = (foe: EnemyView): boolean => gaitOf(foe.enemy) === "wheels";
 /** Whether an event is a blow landing on the train: one on Daisy or on what stands before her, or a carriage taken off it. */
 const isBlow = (e: LtEvent): boolean => (isHit(e) ? e.target.unit === "player" : isTrain(e) && isTakes(e.ev));
+const isFreeze = (e: LtEvent): boolean => isTrain(e) && e.ev === "freeze";
+/**
+ * Whether an event told in an act is what its foe throws at the train: a blow, or, in an act with none, that it stops a
+ * carriage. Regression (a stranger's look, 2026-12-24): the Mail Van stood still for all of its turn, and who had stopped
+ * the third carriage could not be seen.
+ */
+const landsIn = (told: readonly LtEvent[]): ((e: LtEvent) => boolean) => (told.some(isBlow) ? isBlow : isFreeze);
 
 /** What a machine flings in a move, by the move, where that is not what it always throws (rail/drives.ts). */
 const FLINGS: Readonly<Record<string, Fling>> = { devil_table_1: "kitchens", devil_table_2: "stabs", devil_table_3: "gravy", medicine_show_1: "weight", medicine_show_2: "juggles" };
@@ -501,7 +508,7 @@ const litBefore = (foe: EnemyView, at: At): number | undefined => (at.log?.some(
 /** One in the moon shows his next move, and the light goes on to it. A fight's first is there as he has come, and where it stays as it is he pulls no cord. */
 function moonTurns(e: Extract<GameEvent, { e: "intent" }>, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
   const foe = e.actor === null || e.again === true || within.some((b) => b.block === "encounterStart") ? null : foeAt(e.actor as number, at);
-  const light = foe === null || foe.hp <= 0 ? null : moonOf(String(foe.enemy), e.action as string);
+  const light = foe === null ? null : moonOf(String(foe.enemy), e.action as string);
   return light === null || foe === null || light === litBefore(foe, at) ? [] : [{ beat: "hold", ms: CORD_MS }, ...cord(light)];
 }
 
@@ -548,7 +555,8 @@ function givesBeats(e: Mech, within: readonly Block<LtEvent>[], at: At): readonl
 function blowBeats(b: Block<LtEvent>, foe: NonNullable<ReturnType<typeof actorOf>>, within: readonly Block<LtEvent>[], at: At): readonly Beat[] {
   const who = FIG.foe(foe.uid as number);
   const events = flat(b).filter((e) => !isGives(e));
-  const cars = events.flatMap((e) => (isTrain(e) && (e.ev === "loose" || e.ev === "saved" || isTakes(e.ev)) ? [flatcarOf(e)] : [])).filter((n): n is number => n !== null);
+  const lands = landsIn(events);
+  const cars = events.flatMap((e) => (isTrain(e) && (e.ev === "loose" || e.ev === "saved" || lands(e)) ? [flatcarOf(e)] : [])).filter((n): n is number => n !== null);
   const onHero = flat(b, BLOCK.car).filter((e) => e.e === "hit" && (e as Extract<GameEvent, { e: "hit" }>).target.unit === "player").length;
   const targets = cars.length > 0 ? cars.map(FIG.car) : onHero > 0 ? [FIG.hero] : [];
   const hits = cars.length > 0 ? cars.length : onHero;
@@ -563,7 +571,7 @@ function blowBeats(b: Block<LtEvent>, foe: NonNullable<ReturnType<typeof actorOf
     return [{ beat: "attack", who, at: [...new Set(targets)], hits, swing: "shot", weight, stays: true, flies: SHADE_MS[light as 0 | 1 | 2], own: true }, { beat: "scenery", cue: `shade:${light}:${dogs}`, who, n: takenAt(events, events.findIndex(isBlow)) }, ...Array.from({ length: dogs - 1 }, (_, i) => heard("voice.hound", { after: 90 * i, rate: 0.8 - 0.12 * i, gain: -4 }))];
   }
   if (isMachine(foe)) {
-    const first = events.findIndex(isBlow);
+    const first = events.findIndex(lands);
     const does = (es: readonly LtEvent[]): readonly Beat[] => es.flatMap((e) => eventBeats(e, at, [...within, b]));
     // Each of its blows, in the order they land: the first of them is what the drive ends with (stage/timeline.ts).
     // Regression (the Company Town, 2026-12-23): it shells the engine and then a carriage, and the engine was struck while it still stood.
@@ -805,6 +813,8 @@ function paidOf(e: LtEvent & Extract<GameEvent, { e: "hp" }>, parent: Block<LtEv
   return [{ beat: "hit", who, amount: -e.delta, blocked: false, by: null, ...weightOf(-e.delta, falls) }, heard("by.iron", { gain: 1, dip: 8 }), heard("wood.1", { after: 60 }), ...(falls ? [] : [heard("scrip.in", { after: 450, gain: -2 })]), { beat: "hold", ms: falls ? BURST_MS.fells : PAYS_MS.seen }];
 }
 
+/** How long the foe that moves before her Highball is seen to start. */
+const QUICK_MS = 220;
 /** How long a foe that joins the train is seen there before the carriage does anything, and how long after a moo it is heard again. */
 const HIRED_MS = 420;
 const MOOS_AGAIN_MS = 900;
@@ -842,6 +852,9 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
       return n === null || e.n === 0 ? [] : [{ beat: "hit", who: FIG.car(n), amount: e.n, blocked: false, by: null }];
     case "hook":
       return n === null ? [] : [{ beat: "hit", who: FIG.car(n), amount: 0, blocked: false, by: null }, { beat: "scenery", cue: "hooked", who: FIG.car(n), ...(hook === null ? {} : { n: hook }), ms: HOOKED_MS }];
+    // What stopped it lands on it, where its act has no blow that does.
+    case "freeze":
+      return n === null || hook === null || parent === undefined || landsIn(flat(parent)) !== isFreeze ? [] : [{ beat: "hit", who: FIG.car(n), amount: 0, blocked: false, by: null }];
     case "drag":
       return [{ beat: "status", who: FIG.caboose, glyph: "drag", delta: e.n, ms: COUNTS_MS }];
     case "heat":
@@ -897,6 +910,12 @@ function trainBeats(e: Mech, parent: Block<LtEvent> | undefined, inTurn: boolean
       return [heard("hand.better", { rate: 1.25, gain: -2 }), { beat: "hold", ms: at.level === "off" ? 60 : 190 }];
     case "carried":
       return [heard("card.slide", { rate: 0.8 }), heard("hand.latch", { after: 90 }), { beat: "hold", ms: at.level === "off" ? 60 : 190 }];
+    // The first to move before her Highball is seen to start, with a crack; those after it follow on its heels.
+    case "quick": {
+      const foe = e.about?.foe as number | undefined;
+      if (foe === undefined || beside(e, parent).before.some((x) => isTrain(x) && x.ev === "quick")) return [];
+      return [{ beat: "turn", who: FIG.foe(foe) }, heard("by.whip", { rate: 1.2, gain: -2, dip: 8 }), { beat: "hold", ms: at.level === "off" ? 0 : QUICK_MS }];
+    }
     // Those left have no hit of their own: seen to stand alone before they go.
     case "flees":
       return [{ beat: "hold", ms: 320 }];

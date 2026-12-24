@@ -289,6 +289,7 @@ describe("what an entry says that has no room for its words", () => {
     expect(["cut", "crusher", "plate", "four"].map((id) => sumOf(faceOf(handOf([id], 3)[0]!))?.text)).toEqual(["6", "14", "7", "4×1"]);
     expect(sumOf(faceOf(handOf(["bigger"], 3)[0]!))).toBeUndefined();
     expect([["eyes", 0, "gain 12 Shell straight after."], ["plate", 1, "Gain 7 Shell, twice if you are Soft."]].map(([id, tier, words]) => figuresOf(id as string, tier as number, words as string)[0]?.text)).toEqual(["12", "7"]);
+    expect([["drag", 0, "with a fifth of its full health as Shell (38)."], ["drag", 1, "as Shell (38) and all the Shell of your old shell (34)."], ["stand", 0, "stands in front of you with all its Shell (30)."]].map(([id, tier, words]) => figuresOf(id as string, tier as number, words as string))).toEqual([38, 72, 30].map((n) => [{ glyph: "stand", text: String(n) }]));
     // What Loy offers for her Shell is energy, and one of it (mechanics/beasts/loy.ts).
     expect(figuresOf("offer", 0, "Loy takes 8 Shell off you. Gain 1 energy.")).toEqual([{ glyph: "energy", text: "1" }]);
   });

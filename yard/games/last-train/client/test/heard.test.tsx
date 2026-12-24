@@ -1,8 +1,9 @@
 // What a fight is heard as (heard.ts, beds.ts): every foe speaks before his blow and falls as what he is, a blow has the
 // size and the body of what it lands on, and what plays under a page keeps the picture's own time.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { RATE } from "../../../../packages/client/tools/audio/loudness.ts";
+import { forgetComing, hasLanded } from "../../../../packages/shell/src/art/coming.ts";
 import type { ActionKey, Beat, GameAudio, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
@@ -26,6 +27,7 @@ import { client } from "../index.tsx";
 import { CRUISE, HARD, RUN } from "../rail/parts.ts";
 import { JOINT } from "../rail/ride.ts";
 import type { LtEvent, LtObs, LtState, Shape } from "../shape.tsx";
+import { expects, openingLeft, paintingsHere } from "../telling.ts";
 
 type Sounded = Extract<Beat, { readonly beat: "sound" }>;
 const heard = (beats: readonly Beat[]): readonly Sounded[] => beats.filter((b): b is Sounded => b.beat === "sound");
@@ -61,6 +63,37 @@ describe("what plays under a page", () => {
     // As many whole bars as close on themselves, and little of the track's own length.
     expect((OPENS.seconds / (8 / 3)) % 8).toBeCloseTo(0, 6);
     expect(OPENS.seconds).toBeGreaterThan(30);
+  });
+
+  // Regression (the same film): those bars waited for all that is fetched behind the opening and the cab, and nothing was heard but wheels for 27 s.
+  it("has the line for those bars from the opening's last painting on, or as the opening is left or none is told", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("Image", class {});
+    const files = ["one.webp", "two.webp"], first = () => paintingsHere(files);
+    expect(bedsHere({ "../audio/built/opens.webm": "/opens.webm" }, first)["opens"]).toMatchObject({ after: first });
+    const said: string[] = [];
+    const asked = (by: string) => void first().then(() => said.push(by));
+    asked("both");
+    hasLanded("one.webp");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(said).toEqual([]);
+    hasLanded("two.webp");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(said).toEqual(["both"]);
+    forgetComing();
+    expects(false);
+    asked("none is told");
+    await vi.advanceTimersByTimeAsync(0);
+    expects(true);
+    asked("left");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(said).toEqual(["both", "none is told"]);
+    openingLeft();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(said).toEqual(["both", "none is told", "left"]);
+    forgetComing();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 
   // Regression (the same film): 260 KB of fire came before the first hand's cards, in a fight where nothing burned.

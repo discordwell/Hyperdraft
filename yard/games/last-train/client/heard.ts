@@ -117,7 +117,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   vulture: { voice: "voice.bird", on: "hide", falls: "falls.bird", by: "by.jaws" },
   mail_engine: { ...ENGINE, rate: 1.2, by: "by.fire" },
   gun_car: { voice: "voice.crane", on: "iron", falls: "falls.machine", by: "by.gun" },
-  mail_van: { ...MACHINE, voice: "voice.motor", on: "wood", rate: 0.84 },
+  mail_van: { ...MACHINE, voice: "voice.motor", on: "wood", by: "by.club", rate: 0.84 },
   drover: { ...RIDER, rate: 0.84 },
   trestle_foreman: { ...MAN, rate: 0.8, by: "by.club" },
   sawyer: { voice: "voice.saw", on: "hide", falls: "falls.beast", rate: 1.1 },
