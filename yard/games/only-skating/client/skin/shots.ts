@@ -1,5 +1,6 @@
 import * as T from 'three';
 import type { Shot, Shots } from '../../../../packages/shell/src/cinema/scene.tsx';
+import { makeCrosses } from './crosses.ts';
 
 // What leaves a gun (game.ts Beat "attack" `flies`): the star at its mouth, the smoke that hangs before it, what is on
 // its way, and the grit where it lands. One sheet a shot, its shader told how long ago it left.
@@ -96,10 +97,14 @@ export function makeShots(): Shots {
     return { sheet, u };
   });
   root.visible = false;
+  const crosses = makeCrosses();
+  root.add(crosses.root);
   return {
     root,
-    draw(shots: readonly Shot[]) {
-      root.visible = shots.length > 0;
+    draw(all: readonly Shot[]) {
+      root.visible = all.length > 0;
+      crosses.draw(all);
+      const shots = all.filter((x) => x.sent === undefined);
       sheets.forEach(({ sheet, u }, i) => {
         const shot = shots[i];
         sheet.visible = shot !== undefined;

@@ -7,7 +7,11 @@ import type { Act, Told } from "../../../../packages/shell/src/stage/director.ts
 import { figureOf, makeCast, makeFallen } from "./cast.ts";
 import { frontNow } from "./front.ts";
 import { dressedIn } from "./moth-coats.ts";
-import { PORTER, ROOM_DOOR_ART, SIDE_DOOR } from "./names.ts";
+import { BURNING, HUGE_HAND, HUGE_ONE, PORTER, ROOM_DOOR_ART, SIDE_DOOR } from "./names.ts";
+import { type Chains2317, chainsAre, chainsNow } from "./chains-now.ts";
+import { type Fire457, fireIs } from "./fire-now.ts";
+import { makeFist, makeGiant } from "./scp_2317.ts";
+import { makeFire } from "./scp_457.ts";
 import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
 import { ROOM, type Body, type Room } from "./places.ts";
 import { figureReach } from "../art.tsx";
@@ -63,6 +67,9 @@ const IN_A_FIGHT = { size: 0.93, right: 0.125 };
  * fight the hand he waves with was cut off by the window's left edge.
  */
 export function inFight(key: string) {
+  if (key === BURNING) return makeFire(key);
+  if (key === HUGE_HAND) return makeFist(key);
+  if (key === HUGE_ONE) return makeGiant(key, chainsNow);
   if (key !== "hero") return cast(key);
   const { root: him, animate, plays, fears, wins, watches } = makeCast(key, true);
   him.scale.setScalar(IN_A_FIGHT.size);
@@ -92,7 +99,7 @@ const Stage = makeStage({ ...show, makeCast: inFight, makeAhead: eachFly, front:
 
 /** The scene as the fight's table sets it (table.tsx `sceneWith`): with the open cage's place, in the stage's own rect, and its lights down while the door that wins the fight has just slammed, further down on a boss (../last-door.ts). `won`: what he does for having won, from when it is told on and behind the page of what it paid (../room-behind.tsx).
  * Regression (2026-12-23): it was a stance in his key, so the page built another Beast, of another size and place than the fight's, who then stood in every fight after it. */
-export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low"; readonly won?: Won; /** His eyes stay on what stands still while he looks at it. */ readonly gaze?: true };
+export type CagedScene = StageScene & { readonly cage?: Pick<Rect, "x" | "w">; readonly lights?: "dim" | "low"; readonly won?: Won; /** His eyes stay on what stands still while he looks at it. */ readonly gaze?: true; /** How SCP-2317 stands in the open cage (skin/scp_2317.ts). */ readonly chains?: Chains2317; /** How SCP-457 stands in the Doorman's furnace (skin/scp_457.ts). */ readonly fire?: Fire457 };
 /** Where the cage stands in the fight on the page, for the acts he plays at it (hero.ts): one stage is drawn at a time. */
 let room: Room = ROOM;
 /** What he does on it for having won (`CagedScene.won`). */
@@ -116,6 +123,8 @@ export function Theatre(props: StageProps) {
   room = roomOf(props.scene);
   won = (props.scene as CagedScene).won ?? null;
   gaze = (props.scene as CagedScene).gaze === true;
+  chainsAre((props.scene as CagedScene).chains ?? null);
+  fireIs((props.scene as CagedScene).fire ?? null);
   // Its moths in the coat of its room.
   const scene = useMemo(() => ({ ...props.scene, figures: props.scene.figures.map((f) => ({ ...f, art: dressedIn(props.scene.backdrop, f.art) })) }), [props.scene]);
   // A page held for a picture of it waits for its cards' pictures as well (stills.ts).

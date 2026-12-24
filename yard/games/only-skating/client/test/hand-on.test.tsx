@@ -2,10 +2,10 @@
 
 import type { PointerEvent } from "react";
 import { act, useState } from "react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import type { HandLies } from "../hand-on.ts";
-import { useHandOn } from "../hand-on.ts";
+import { HAND_PLACE, KEPT_MS, SETS_OUT_MS, useHandOn } from "../hand-on.ts";
 import { HAND_ROW } from "../table.tsx";
 
 const ROOM = 1300;
@@ -35,4 +35,72 @@ it("the card the pointer rests on is up again once another was played by its num
   expect(up()).toBe(3);
   await act(async () => on.zone.onPointerLeave({ pointerType: "mouse" } as unknown as PointerEvent));
   expect(up()).toBeNull();
+});
+
+// Regression (played by thumb at 844 by 390, 2026-12-24): each card played had the others spread anew at once, and the thumb
+// already on its way to Ollie picked up Board Up. Nobody moves till it has let the hand be, and then a press means the card
+// that was there as it set out.
+it("cards keep their places for the thumb that has played one, and a press as they close up means the one it saw there", async () => {
+  vi.useFakeTimers();
+  try {
+    let on!: ReturnType<typeof useHandOn>, lies!: HandLies, plays!: (left: readonly number[]) => void, lifts!: (uid: number | null) => void;
+    const Hand = () => {
+      const [cards, setCards] = useState<readonly number[]>([1, 2, 3, 4, 5, 6, 7]), [up, setUp] = useState<number | null>(null);
+      [plays, lifts] = [setCards, setUp];
+      on = useHandOn();
+      on.zone.ref.current = ZONE;
+      lies = on.lay(cards, ROOM, { ...HAND_ROW, whole: Infinity }, up, false);
+      return null;
+    };
+    const { tells } = await mounted(<Hand />);
+    class Place {
+      readonly uid: number;
+      constructor(uid: number) {
+        this.uid = uid;
+      }
+      closest = () => this;
+      getAttribute = (name: string) => (name === HAND_PLACE ? String(this.uid) : null);
+    }
+    vi.stubGlobal("Element", Place);
+    /** Where each card is seen, and which is seen at `x`. */
+    const seen = () => new Map(lies.row.uids.map((uid, i) => [uid, lies.row.spots[i]!.x + (lies.way?.by[i] ?? 0)]));
+    const at = (x: number) => lies.row.uids[lies.row.spots.findLastIndex((_, i) => x >= [...seen().values()][i]!)]!;
+    const press = (x: number) => act(async () => on.finger({ type: "pointerdown", clientX: x, timeStamp: performance.now(), target: new Place(at(x)) } as unknown as PointerEvent));
+    const wait = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
+
+    // A tap lifts the third, a tap on the stage plays it.
+    await press(seen().get(3)! + 10);
+    await tells("pointerup", {});
+    await act(async () => lifts(3));
+    const was = seen();
+    was.delete(3);
+    await act(async () => (lifts(null), plays([1, 2, 4, 5, 6, 7])));
+    expect(seen()).toEqual(was);
+    await wait(KEPT_MS - 100);
+    // A thumb on the hand meanwhile: they wait for it, and as long again.
+    let on7: number | null = null;
+    await act(async () => void (on7 = on.finger({ type: "pointerdown", clientX: was.get(7)! + 10, timeStamp: performance.now(), target: new Place(7) } as unknown as PointerEvent)));
+    expect(on7).toBe(7);
+    await wait(2 * KEPT_MS);
+    expect(seen()).toEqual(was);
+    await tells("pointerup", {});
+    await wait(KEPT_MS - 100);
+    expect(seen()).toEqual(was);
+    await wait(100);
+    expect(seen()).not.toEqual(was);
+
+    // The thumb that set out before they closed up comes down where another stands now.
+    const moved = [...was].find(([uid, x]) => ![uid, undefined].includes(at(x + 10)))!;
+    const thumb = () => on.finger({ type: "pointerdown", clientX: moved[1] + 10, timeStamp: performance.now(), target: new Place(at(moved[1] + 10)) } as unknown as PointerEvent);
+    await wait(SETS_OUT_MS - 50);
+    let picks: number | null = null;
+    await act(async () => void (picks = thumb()));
+    expect(picks).toBe(moved[0]);
+    await tells("pointerup", {});
+    await wait(100);
+    await act(async () => void (picks = thumb()));
+    expect(picks).toBe(at(moved[1] + 10));
+  } finally {
+    vi.useRealTimers();
+  }
 });

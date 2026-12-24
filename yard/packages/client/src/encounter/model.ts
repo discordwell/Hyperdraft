@@ -54,6 +54,9 @@ export type Extra = {
   readonly box: Rect;
 };
 
+/** A card of yours that lies before somebody who plays it at you, and what it does in his hands: the damage you take of it before your Block, and the Block he has of it. */
+export type LaidCard = { readonly uid: CardUid; readonly hits: number; readonly covers: number };
+
 export type EncounterModel = {
   readonly obs: Observation;
   /** Labels: names, steps, intents' words. */
@@ -66,6 +69,8 @@ export type EncounterModel = {
   /** Those lying beaten who will get up, each where he stood. */
   readonly lying: readonly Lying[];
   readonly faceOf: (uid: number) => CardView | HandCardView | null;
+  /** The same card as it is printed, with nothing of yours in its numbers. */
+  readonly printedOf: (uid: number) => CardView | null;
   /** The hand as presented, in core order; staged cards keep their slot. */
   readonly hand: readonly HandSlot[];
   /** Whoever of yours goes by a card's being Paired. */
@@ -75,6 +80,8 @@ export type EncounterModel = {
   readonly playsOf: (uid: number) => readonly PlayOption[];
   /** Whose move comes to nothing as the turn stands, a staged spend counted (`idleOf`): there is nothing of theirs to stop. Absent while a replay runs. */
   readonly idle?: ReadonlySet<number>;
+  /** The cards of yours somebody plays at you if the turn ends as it stands, a staged spend counted, in a case that lays just those out (core content CaseDef.faceUp "his"); while a replay runs, those of them still there. Absent in any other. */
+  readonly laid?: readonly LaidCard[];
   readonly enemyName: (uid: number) => string;
   /** An enemy's kind (its EnemyId), a dying one's included, or null when no observation of this session named it. */
   readonly kindOf: (uid: number) => string | null;
@@ -138,6 +145,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   }
   const staged = new Set<number>(snap.staging.spend);
   const faceOf = (uid: number) => faces.get(uid) ?? null;
+  const printedOf = (uid: number) => obs.run.deck.find((c) => c.uid === uid) ?? null;
   const readers = pairReaders(content, obs.run, pv, faceOf);
   const hand = pv.hand.filter((h) => !away.has(h.uid)).map((h) => ({ uid: h.uid, paired: h.paired && readers.length > 0, staged: staged.has(h.uid) }));
   const plays = new Map<number, PlayOption[]>();
@@ -209,6 +217,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     layout,
     lying,
     faceOf,
+    printedOf,
     hand,
     pairReaders: readers,
     serves,

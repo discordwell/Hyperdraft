@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import type { DesignBox, FigureId, GameClient, GameShape, Intro, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
 import { introScreens, lessonOf } from "../game.ts";
 import { ATTR } from "../page.ts";
-import type { BoxResult, Form } from "../layout/screens.ts";
+import type { BoxResult, Fills, Form } from "../layout/screens.ts";
 import { DESK_ONLY, boxOf } from "../layout/screens.ts";
 import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
@@ -81,7 +81,7 @@ tips.setWiki((page) => wiki.open(page));
  * form that fits the window inside the device's insets (layout/screens.ts `boxOf`; a game that names none, the desk's),
  * as wide as the window for a game that asks (`GameClient.fillsWindow`).
  */
-function useBox(forms: readonly Form[], fills: boolean, bleeds: boolean): BoxResult {
+function useBox(forms: readonly Form[], fills: Fills, bleeds: boolean): BoxResult {
   const v = useViewport();
   return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets, fills, bleeds), [v.w, v.h, v.insets, forms, fills, bleeds]);
 }
@@ -516,7 +516,8 @@ export function App() {
   const snap = useSnap();
   const { Stage, load } = useParts();
   const wikiOpen = useSyncExternalStore(wiki.subscribe, wiki.isOpen, wiki.isOpen);
-  const fit = useBox(store.game.forms ?? DESK_ONLY, store.game.fillsWindow === true, store.game.bleeds === true);
+  const fills = store.game.fillsWindow === true;
+  const fit = useBox(store.game.forms ?? DESK_ONLY, snap.shell.screen === "game" ? fills : (store.game.titleFills ?? fills), store.game.bleeds === true);
   if (fit.ok) lastBox.set(store, fit.box);
   const { box: fits, ask } = framing(fit, lastBox.get(store) ?? null, fingerCanTouch());
   const bleeds = store.game.stage.bleeds === true;

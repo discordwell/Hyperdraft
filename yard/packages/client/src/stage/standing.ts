@@ -439,6 +439,8 @@ export type Shown = {
   readonly dark?: boolean;
   /** Nothing moves by itself: the light does not come up on him, it is there. */
   readonly still?: boolean;
+  /** Seen the other way round, as in a mirror: a painting has one side a face looks to. A stance drawn at a width under nothing is a body turned its back. */
+  readonly mirrored?: boolean;
   /** A turn of a body beside what he does himself (the sheets show him from the sides by it), radians. */
   readonly turn?: number;
   /** How far the wind lifts a body's coat, radians. */
@@ -649,7 +651,8 @@ export class Standing {
     const yaw = body !== null || o.dark === true ? 0 : Math.max(-TURN.most, Math.min(TURN.most, s.lean * TURN.lean + o.sway * TURN.idle));
     const c = Math.cos(yaw);
     const n = Math.sin(yaw);
-    const kx = s.sx * unit;
+    const wideK = s.sx * unit;
+    const kx = o.mirrored === true ? -wideK : wideK;
     const ky = s.sy * unit;
     this.u.uUnder.value = UNDER * ky;
     this.u.uFloor.value = (o.sunk ?? 0) > 0 ? (cy - s.ground) * unit : -1e6;
@@ -657,7 +660,7 @@ export class Standing {
     const up = Math.cos(s.lean + s.turn) * ky;
     const ct = Math.cos(s.turn) * kx;
     const st = -Math.sin(s.turn) * kx;
-    this.figure.matrix.set(ct * c, over, ct * n, x, st * c, up, st * n, (cy - s.y) * unit, -n * kx, 0, c * kx, z, 0, 0, 0, 1);
+    this.figure.matrix.set(ct * c, over, ct * n, x, st * c, up, st * n, (cy - s.y) * unit, -n * wideK, 0, c * wideK, z, 0, 0, 0, 1);
     this.figure.renderOrder = 10 + rank;
     this.dive(body, s.file, o);
     this.shadow.matrix.set(kx, Math.sin(s.lean + s.turn) * ky * 0.4, 0, x, 0, ky, 0, (cy - s.ground) * unit, 0, 0, 1, -8, 0, 0, 0, 1);
@@ -665,7 +668,7 @@ export class Standing {
     if (pole !== null) this.raise((pole.x - cx) * unit, (cy - pole.y) * unit, x, (cy - s.y) * unit, z - 0.05, tall * ky, pole.topped, o);
     // The dark under him is as wide as his stance, and thins as a hop lifts him.
     const floor = (cy - s.ground) * unit;
-    const wide = Math.max(0.3, Math.min(0.62 * tall, s.art.right - s.art.left) * kx, (lies === null ? 0.7 * tall : 0.8 * (lies.right - lies.left)) * fallen * kx);
+    const wide = Math.max(0.3, Math.min(0.62 * tall, s.art.right - s.art.left) * wideK, (lies === null ? 0.7 * tall : 0.8 * (lies.right - lies.left)) * fallen * wideK);
     const lift = Math.max(0, s.ground - s.y) / Math.max(1, tall * s.sy);
     this.under.position.set(x + (lies === null ? -o.side * 0.2 * tall : (lies.left + lies.right) / 2) * fallen * kx, floor, -7.5);
     this.under.scale.set(wide * 1.15 * (1 - 0.5 * o.drain), wide * 0.2, 1);
@@ -680,7 +683,7 @@ export class Standing {
       const foot = body?.soles[i];
       q.visible = foot !== undefined && o.clip === null && lift < 0.02 && o.drain < 0.5 && fallen < 0.2 && (o.sunk ?? 0) === 0;
       if (foot === undefined) continue;
-      const across = (foot.right - foot.left) * kx;
+      const across = (foot.right - foot.left) * wideK;
       q.position.set(x + ((foot.left + foot.right) / 2) * kx, floor + (foot.up + 0.004 * tall) * ky, -7.4);
       q.scale.set(across * 1.5, Math.max(across * 0.24, 0.03 * tall * ky), 1);
     }

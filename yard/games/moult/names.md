@@ -53,3 +53,5 @@ A name changes only when it points the wrong way, or when hardly anybody knows t
 | jar | `spirit` | Raw Spirit | Pick-Me-Up |
 | jar | `pepper` | Pepper Paste | Twice-Ground Pepper |
 | card | `grub_in` | Grub | Grub in Your Shell |
+| card | `claw` | Break a Claw Off It | The Old Claw Will Do |
+| card | `rope` | Roped at the Wrist | Lend a Hand |

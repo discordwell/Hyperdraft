@@ -206,6 +206,8 @@ export type SampleOpts = {
   readonly level?: MotionLevel;
   /** How far the figure it rides on has moved from its place (director.ts `sampleOf`), added to its own. */
   readonly carry?: { readonly dx: number; readonly dy: number };
+  /** It is in a move of its own, which goes as high as it goes: how high a drawing of that pose would be hung is not added to it. */
+  readonly own?: boolean;
 };
 
 /** The idle at the page's clock `now`: the breath, the sway and, at lively, the fidgets. */
@@ -268,7 +270,7 @@ const dimmed = (turn: number): number => 1 - (1 - TURNED.light) * turn;
 export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const pose = r.pose.at(t);
   // A pose drawn off the ground stands its height above the feet (StageFigure.lifts); the ground, and the shadow on it, stay.
-  const raised = (r.lifts[pose] ?? 0) * r.height;
+  const raised = o.own === true ? 0 : (r.lifts[pose] ?? 0) * r.height;
   if (o.reduced || o.level === "off") {
     // No idles and no walks: everyone is where they end, as they end.
     return { x: r.slot.final() + (o.carry?.dx ?? 0), y: r.feetY - raised + (o.carry?.dy ?? 0), ground: r.feetY + (o.carry?.dy ?? 0), rotation: r.side * TURNED.lean * r.turn.final(), low: false, skew: 0, sx: 1, sy: 1, whole: 1, body: null, pose, from: null, ink: r.ink.at(t), stone: r.stone.at(t), flash: false, drain: 0, split: 0, pool: r.pool.final(), value: r.value.final() * dimmed(r.turn.final()), rim: r.rim.final(), alpha: r.alpha.final(), ...(r.laid === null ? {} : { lies: { ...r.laid, over: 1 } }) };

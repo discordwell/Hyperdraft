@@ -52,4 +52,6 @@ export const once: NonNullable<OwnEntries["once"]> = {
   "c:jar_spirit": "Raw Spirit",
   "c:jar_pepper": "Pepper Paste",
   "c:grub_in": "Grub",
+  "c:claw": "Break a Claw Off It",
+  "c:rope": "Roped at the Wrist",
 };

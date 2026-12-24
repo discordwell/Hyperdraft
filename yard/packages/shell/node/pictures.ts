@@ -41,6 +41,15 @@ export function sizeOf(file: string): Size | null {
   } finally {
     closeSync(f);
   }
+  return sizeIn(b);
+}
+
+/** The same of a picture's bytes, of which the first 32 are enough (an AVIF's: its first 512). */
+export function sizeIn(b: Buffer): Size | null {
+  if (b.toString("latin1", 4, 12) === "ftypavif") {
+    const at = b.subarray(0, 512).indexOf("ispe");
+    return at < 0 ? null : { w: b.readUInt32BE(at + 8), h: b.readUInt32BE(at + 12) };
+  }
   if (b.toString("latin1", 1, 4) === "PNG") return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
   if (b.toString("latin1", 0, 4) !== "RIFF" || b.toString("latin1", 8, 12) !== "WEBP") return null;
   const kind = b.toString("latin1", 12, 16);
