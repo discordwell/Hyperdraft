@@ -4,7 +4,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GameShape, Log } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -530,6 +530,15 @@ describe("SCP-106 behind a card", () => {
     expect(on(moved)).toEqual({ "rot-here": at(1), "fingers-here": at(1), "rot-next": at(2), caught: [0] });
     // Caught, he is behind none of them until the next turn.
     expect(on(playIn(moved, 1, 0))).toEqual({});
+  });
+
+  // Regression (his run filmed, 2026-12-24): of a new hand the rot and his fingers stood in the empty place, and the card flew in between them.
+  it.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("comes with the card, and is not in its place before it, on %s", (_, w, h) => {
+    const store = storeOf(f);
+    const flies = vi.spyOn(store.fx, "flying").mockImplementation((uid) => uid === at(0)[0]);
+    expect(marks(drawnOf(store, w, h))).toEqual({ "rot-next": at(1) });
+    flies.mockRestore();
+    expect(marks(drawnOf(store, w, h))).toEqual({ "rot-here": at(0), "fingers-here": at(0), "rot-next": at(1) });
   });
 
   it.each([["a desk", 1728, 934], ["a phone", 844, 390]] as const)("END TURN names the card he takes, and he has it in his chest until he runs in, on %s", (_, w, h) => {
