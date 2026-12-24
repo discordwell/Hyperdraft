@@ -60,3 +60,4 @@ pieces/*.webp -filter -diff -merge
 char.cook.attack.webp -filter -diff -merge
 char.cook.hit.webp -filter -diff -merge
 char.villain.*.webp -filter -diff -merge
+char.lord.*.webp -filter -diff -merge
