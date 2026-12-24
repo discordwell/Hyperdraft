@@ -184,7 +184,7 @@ class Minecraft(TableGame):
 _YOU = (
     (r"\bthe other player's (?=events)", "your "), (r"\bthe other player's", "yours"), (r"\bthe other player has\b", "you have"),
     (r"\bthe other player (get|take|draw)s\b", r"you \1"), (r"\bthe other base\b", "your base"),
-    (r"\bthe player\b", "you"), (r"\benemy mob\b", "mob of yours"),
+    (r"\bthe player\b", "you"), (r"\ban enemy (mob or building|mob|block)\b", r"a \1 of yours"), (r"\benemy mob\b", "mob of yours"),
     (r"\blit for you\b", "lit for them"),  # the folk of a Beacon
     (r"^dig\b", "they dig"), (r"^mine\b", "they mine"),
 )
