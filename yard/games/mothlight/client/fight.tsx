@@ -275,10 +275,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             : { position: "absolute", left: l.window.x, width: l.window.w, top: l.bandTop, height: l.window.y + l.window.h - l.bandTop, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)", borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }
         }
       >
-        {/* Undo and the lantern stand over the button, inside its width, so a hand of ten cards never covers them. */}
-        <div style={{ position: "absolute", right: 20, bottom: 24, width: END_W, display: "grid", justifyItems: "stretch", gap: 10 }}>
+        {/* Undo and the lantern stand over the button, inside its width, so a hand of ten cards never covers them; what is wider reaches in from the window's edge, and never out over it. */}
+        <div data-region="turn-column" style={{ position: "absolute", right: 20, bottom: 24, width: END_W, display: "grid", gridTemplateColumns: "100%", justifyItems: "stretch", gap: 10 }}>
           <Reminders enc={enc} />
-          <div style={{ display: "flex", alignItems: "end", justifyContent: "space-between", minHeight: 48 }}>
+          <div style={{ display: "flex", alignItems: "end", justifyContent: "space-between", minHeight: 48, justifySelf: "end", minWidth: "100%", gap: 8 }}>
             <UndoButton />
             {choice === null && <OnOne act={o.run.act} lantern={o.lantern} wick={wickOf(enc)} energy={v?.energy ?? enc.energy} would={wonBy(enemies.map((e) => onFoe(e.uid)))} />}
           </div>

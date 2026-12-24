@@ -234,7 +234,7 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
 :where([data-region="lesson"]) button[data-is="on"] { background: var(--focus); color: var(--ink); }
 :where([data-region="lesson"][data-form="phone"]) { gap: 0 12px; padding: 2px 4px 2px 10px; font-size: var(--fs-md); }
 :where([data-region="lesson"][data-form="phone"][data-low][data-waits]) { top: auto; bottom: 48px; left: calc(50% - 32px); }
-body:has([data-region="lesson"]) :where([data-region="run-bar"]) { visibility: hidden; }
+body:has([data-region="lesson"]) :where([data-region="run-bar"], [data-region="corner"]) { visibility: hidden; }
 body:has([data-region="lesson"][data-waits="end"]) :where([data-control="end-turn"]:not(:disabled)) { outline: 3px solid var(--focus); outline-offset: 5px; }
 /* A key hint is a keycap, drawn only while the keyboard was the last input (app/input.ts). */
 .keycap {

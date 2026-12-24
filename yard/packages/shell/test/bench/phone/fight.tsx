@@ -74,7 +74,6 @@ export function PhoneFight(props: Props) {
         style={{ ...at(t.bar) }}
         left={<><BarItem glyph="gold" n={o.inner.run.gold} valueOf="gold" label={`Gold ${o.inner.run.gold}`} tip={{ title: `${o.inner.run.gold} gold`, line: "Spent between fights." }} /><HeldThings /></>}
         middle={middle}
-        right={<BarItem glyph="deck" n={o.inner.run.deck.length} valueOf="deck" label={`Deck ${o.inner.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: "Your deck", line: "Every card you own." }} />}
         variant={null}
       />
       <Plate plate={heroPlate(o.inner, enc, v, hp)} name="You" rect={placed(HERO).plate} u={PLATE_U} />
