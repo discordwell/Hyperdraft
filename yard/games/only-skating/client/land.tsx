@@ -61,6 +61,8 @@ const NEXT_TO = 3;
 /** So far, of how large the energy's sign is, its figure stands off the points of the splash; the bolt that is alone gives it that room, nearer the word and nearer its figure (`BOLT`). */
 const THIN = 0.25;
 export const landOut = (look: LandLook): number => LOOKS[look.size].out;
+/** How high it is, with its price's splash. */
+export const landHigh = (look: LandLook): number => (LOOKS[look.size].h + LOOKS[look.size].price) / 2 + 1;
 /** How near each other the middles of two who stand beside each other are, at the nearest. */
 export const nearest = (foes: readonly { readonly plate: { readonly x: number; readonly w: number } }[]): number => {
   const mids = foes.map((f) => f.plate.x + f.plate.w / 2).sort((a, b) => a - b);
@@ -147,7 +149,7 @@ const ASKS: ReadonlySet<SpotMark["does"]> = new Set(["coin", "short", "thrown", 
 /** What it asks is all it costs: none of her health. */
 const onlyAsks = (mark: LandMarked | undefined, price: Priced | undefined): boolean => mark?.asks === true && typeof price?.comes === "object" && "n" in price.comes && price.comes.n === 0;
 
-/** Over a card that stands whole over a phone's hand (phone/fight.tsx): it is looked at for what stands here. */
+/** Over a card of a desk's hand that is up: it is looked at for what stands here. On a phone the strip goes onto that card's head (phone/fight.tsx). */
 const OVER_CARD = "calc(var(--z-live) + 3)";
 const BARE: CSSProperties = { transform: "translateX(-50%)", display: "inline-flex", alignItems: "center", minWidth: 0, minHeight: 0, padding: 0, border: "none", borderRadius: 0, background: "none", whiteSpace: "nowrap" };
 

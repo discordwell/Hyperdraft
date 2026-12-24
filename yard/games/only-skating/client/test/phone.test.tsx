@@ -661,13 +661,14 @@ describe("a hand card on a phone", () => {
     expect(new Set(strips(at(0)))).toEqual(new Set(["none"]));
   });
 
-  // Regression (2026-12-24, somebody who played Act 1 by thumb): the card lay over the LAND she lifted it for, and "22" read as "2".
-  it("stands under LAND's strip and its price while it is looked at", () => {
+  // Regression (2026-12-24, somebody new, by thumb): LAND's strip lay across the picture of the card she held. Before that
+  // the card lay over half of the strip, and "22" read as "2": test/on-head.test.tsx has where the strip is then.
+  it("lies over all of the page while it is up, LAND's strips and whoever is turned up with them", () => {
     const { html } = phoneMarkup(frames.find((x) => x.id === "fight-line")!.save as GameState, [844, 390], null, 0);
     const over = (what: string): number[] => [...html.matchAll(new RegExp(`<[a-z]+[^>]*${what}="[^"]*"[^>]*z-index:calc\\(var\\(--z-live\\) \\+ (\\d+)\\)`, "g"))].map((m) => Number(m[1]));
     expect(over("data-peek-of")).toHaveLength(1);
-    expect(over("data-land").length).toBeGreaterThan(0);
-    expect(Math.min(...over("data-land"))).toBeGreaterThan(over("data-peek-of")[0]!);
+    expect(over("data-strip-on-head").length).toBeGreaterThan(0);
+    expect(Math.max(...over("data-strip-on-head"))).toBeLessThan(over("data-peek-of")[0]!);
   });
 
   // 2026-12-22: a card in a phone's hand was a name over an empty face, so each had to be lifted to be known.

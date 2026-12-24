@@ -1,5 +1,5 @@
 // What a card of the hand is lifted for on a phone is in sight while it is up: what her line comes to, and each foe's health
-// and bar (on-head.ts), whichever card it is and however many she holds.
+// and bar with the landing on him (on-head.ts), whichever card it is and however many she holds.
 // Regression (played by thumb at 844 by 390, 2026-12-24): the third card of five lay on the line's total, those after it on
 // the first foe's health and half his bar.
 
@@ -15,7 +15,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import client from "../index.tsx";
 import { position } from "../lesson.ts";
-import { ON_HEAD, onItsHead } from "../on-head.ts";
+import { ON_HEAD, STRIP_ON_HEAD, onItsHead } from "../on-head.ts";
 import { PhoneFight } from "../phone/fight.tsx";
 import { phoneLayoutFor } from "../phone/fight.tsx";
 import type { Shape } from "../shape.tsx";
@@ -47,16 +47,24 @@ const boxOf = (s: Readonly<Record<string, unknown>>): Box => ({ x: px(s["left"])
 /** How far a style's `translate` takes it up. */
 const upBy = (s: Readonly<Record<string, unknown>>): number => (s["translate"] === "none" ? 0 : -px(String(s["translate"]).split(" ")[1]));
 const meet = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-/** The least room a line's total takes: two figures. */
-const TOTAL = { w: 30, h: 34 };
+/** The least room a line's total takes: two figures; and a landing's strip, from its middle and its top. */
+const TOTAL = { w: 30, h: 34 }, STRIP = { half: 30, h: 28 };
 
-it.each(HANDS.flatMap((hand) => FOES.map((foes) => [hand, foes.length, foes] as const)))("whichever of %s cards is up before %s foes, the line's total and each foe's bar are clear of it", async (hand, _, foes) => {
+it.each(HANDS.flatMap((hand) => FOES.map((foes) => [hand, foes.length, foes] as const)))("whichever of %s cards is up before %s foes, the line's total, each foe's bar and the landing on him are clear of it", async (hand, _, foes) => {
   for (let up = 0; up < hand; up++) {
     const { on, line } = await lifted(hand, foes, up), card = boxOf(on.styles("data-peek")[0]!), all = on.styles(ON_HEAD);
     const plates = all.filter((s) => px(s["width"]) > 0), total = all.filter((s) => px(s["width"]) === 0);
     expect([plates.length, total.length], `card ${up + 1}`).toEqual([foes.length, 1]);
     for (const s of [...plates.map((s) => ({ s, at: boxOf(s) })), ...total.map((s) => ({ s, at: { ...TOTAL, x: line.x + line.w - TOTAL.w, y: line.y + line.h - TOTAL.h } }))])
       expect(meet({ ...s.at, y: s.at.y - upBy(s.s) }, card), `card ${up + 1}: ${JSON.stringify(s.at)} under ${JSON.stringify(card)}`).toBe(false);
+    // His bar and his strip go up as one.
+    const lands = on.styles("data-land"), strips = on.styles(STRIP_ON_HEAD);
+    expect([lands.length, strips.length], `card ${up + 1}`).toEqual([foes.length, foes.length]);
+    for (const [i, s] of strips.entries()) {
+      const at = { x: px(lands[i]!["left"]) - STRIP.half, y: px(lands[i]!["top"]) - upBy(s), w: 2 * STRIP.half, h: STRIP.h };
+      expect(meet(at, card), `card ${up + 1}: the strip ${JSON.stringify(at)} under ${JSON.stringify(card)}`).toBe(false);
+      expect(upBy(plates[i]!), `card ${up + 1}`).toBe(upBy(s));
+    }
   }
 });
 
