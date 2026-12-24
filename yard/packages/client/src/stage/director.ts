@@ -2739,6 +2739,19 @@ export class Director {
   }
 
   /**
+   * He goes back to another turn or another case: the next scene is placed as a stage's first one is. Whoever was here may
+   * be somebody else there under the same number, and the dark of a loss does not go by itself.
+   */
+  anew(): void {
+    this.rigs.clear();
+    this.cameIn.clear();
+    this.fx = [];
+    this.snap();
+    this.placedOnce = false;
+    this.rowKnown = false;
+  }
+
+  /**
    * A snap (a skip to the end, or Instant): show the end state with no motion.
    * Every figure stands in its slot in its pose at rest, a leaving one is gone,
    * no cut, mark, punch or pause is under way, and the lamp is back on Augie.

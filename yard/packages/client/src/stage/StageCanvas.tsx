@@ -133,7 +133,8 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       if (hooked()) hooks.__yardStage = { session, probe: () => a.probe(), ready: () => a.ready(), draw: () => a.draw1(), covers: (pts) => a.covers(pts) };
       const l = latest.current;
       a.layout(l.w, l.h, l.resolution, l.scene);
-      unsubscribe = store.timeline.subscribe((d) => a.onCue(d));
+      const stops = [store.timeline.subscribe((d) => a.onCue(d)), store.timeline.onDrop(() => a.anew())];
+      unsubscribe = () => stops.forEach((stop) => stop());
       void a.ready().then(() => !cancelled && stageStands(store).set(true));
     });
     return () => {
