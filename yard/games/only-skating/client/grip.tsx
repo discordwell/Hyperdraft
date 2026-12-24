@@ -5,7 +5,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
-import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { UndoButton, undoStands } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -118,10 +118,11 @@ export function Pile(props: { readonly form: Form; readonly x: number; readonly 
 
 // ---- taking back ------------------------------------------------------------------------------------------------------------
 
-/** UNDO, its right edge at `right` on the drawn page. On Regular it stands all through, on Hard while there is something to take back. */
+/** UNDO, its right edge at `right` on the drawn page. On Regular it stands all through, on Hard and in the tutorial while there is something to take back. */
 export function Undo(props: { readonly form: Form; readonly right: number }) {
   const z = AT[props.form].undo;
-  if (!undoStands(useSnap())) return null;
+  const store = useStore(), snap = useSnap();
+  if (!undoStands(snap) || (snap.shell.undoDepth === 0 && store.inTutorial() !== null)) return null;
   return (
     <UndoPaper sign={z.sign} lies={props.form === "phone" ? "over" : "row"} attrs={{ "data-goes": "" }} style={{ position: "absolute", left: 0, width: u(props.right), top: u(z.y), display: "flex", justifyContent: "flex-end", pointerEvents: "none" }}>
       <UndoButton style={{ pointerEvents: "auto", flexDirection: props.form === "phone" ? "column" : "row", gap: u(props.form === "phone" ? 0 : 6), minWidth: 0, minHeight: 0, height: u(z.h), padding: z.pad.replace(/([\d.]+)px/g, (_, n: string) => u(Number(n))), border: "none", borderRadius: 0, fontSize: u(z.f), letterSpacing: "0.02em" }} />
