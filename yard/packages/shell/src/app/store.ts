@@ -15,7 +15,7 @@ import type { KeyValueStore } from "../session/save.ts";
 import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSettings, readSlot, storedPast, writeLast, writePast, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
 import type { WayList } from "../session/lines.ts";
-import { linesOf, stepLines } from "../session/lines.ts";
+import { endsWith, linesOf, stepLines } from "../session/lines.ts";
 import type { Leads } from "../session/stood.ts";
 import { stoodAt } from "../session/stood.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
@@ -985,7 +985,7 @@ export class Store<G extends GameShape> {
    * "boss" on Regular, where the way back begins at the last act's.
    */
   nothingToUndo(): "yet" | "kept" | "boss" {
-    if (this.session?.difficulty === "regular") return this.session.undoDepth() === 0 && this.session.beginsLater() ? "boss" : "yet";
+    if (this.session?.difficulty === "regular") return this.session.undoDepth() === 0 && this.session.begins() === "later" ? "boss" : "yet";
     return this.keptOn !== null && this.keptOn === this.pageNow() ? "kept" : "yet";
   }
 
@@ -1050,7 +1050,7 @@ export class Store<G extends GameShape> {
     const regular = s.difficulty === "regular";
     // On Hard what goes back is a few steps of one place: each has its line.
     const lines = regular ? linesOf(moments.map((o) => stoodAt(this.game, o)), at) : stepLines(s.stepNames(), at);
-    return { lines, at, ends: s.beginsLater() ? (regular ? "The last boss stays beaten: this is as far back as you can go." : "What came before showed you something new: it stands.") : "The run began here." };
+    return { lines, at, ends: endsWith(s.begins(), s.difficulty) };
   }
 
   /** Opens the way back by the button pressed (`by`); false where nothing goes back or forward. */

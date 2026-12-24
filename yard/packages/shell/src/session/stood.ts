@@ -25,12 +25,12 @@ type Chassis = {
 const PAGES: Readonly<Record<string, { readonly stop: string; readonly before?: string }>> = { reward: { stop: "the reward" }, fence: { stop: "the shop", before: "you bought anything" } };
 
 /** A moment as the game names it (`GameClient.stood`), else as the chassis's observation says it; null in a game that has neither, and for a run that is over. */
-export function stoodAt<G extends GameShape>(game: Pick<GameClient<G>, "sort" | "stood">, obs: ObsOf<G>): Stood | null {
+export function stoodAt<G extends GameShape>(game: Pick<GameClient<G>, "sort" | "stood" | "stopGlyphs">, obs: ObsOf<G>): Stood | null {
   if (game.stood !== undefined) return game.stood(obs);
   const o = chassisOf(game, obs) as Chassis | null | undefined;
   const screen = o?.screen;
   if (screen === undefined || screen.view === "over") return null;
-  const map = o?.run?.map, here = map?.stops.find((s) => s.id === map.at), sign = here === undefined ? {} : { sign: here.kind };
+  const map = o?.run?.map, here = map?.stops.find((s) => s.id === map.at), sign = here === undefined ? {} : { sign: game.stopGlyphs?.()[here.kind] ?? here.kind };
   if (screen.view === "encounter" && screen.turn !== undefined) return { turn: screen.turn, fight: screen.case?.name ?? "", ...sign };
   const page = PAGES[screen.view];
   if (page !== undefined) return { ...page, ...(screen.view === "reward" ? {} : sign) };

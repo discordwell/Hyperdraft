@@ -2,13 +2,22 @@
 // a turn of the fight one stands in, a line a fight and a stop before it, and what lies ahead again of what was gone back
 // over. Pure; ui/WayBack.tsx draws it.
 
+import type { Difficulty } from "../engine.ts";
 import type { Stood } from "./stood.ts";
+import type { Begins } from "./way.ts";
 
-/** A line: the moment a press on it leads to, what it says, its sign, and whether one stands there, went back past it or came past it. */
+/** A line: the moment a press on it leads to, what it says, a fight's or a stop's sign, and whether one stands there, went back past it or came past it. */
 export type Line = { readonly at: number; readonly says: string; readonly sign: string | null; readonly where: "ahead" | "here" | "behind" };
 
 /** The whole list: its lines, the moment the run stands at, and why it ends where it does. */
 export type WayList = { readonly lines: readonly Line[]; readonly at: number; readonly ends: string };
+
+/** Why the list ends where it does, under its oldest line. */
+export function endsWith(begins: Begins, difficulty: Difficulty): string {
+  if (begins === "run") return "The run began here.";
+  if (begins === null) return "This is as far back as you can go.";
+  return difficulty === "regular" ? "The last boss stays beaten: this is as far back as you can go." : "What came before showed you something new: it stands.";
+}
 
 const first = (s: string): string => `${s.slice(0, 1).toUpperCase()}${s.slice(1)}`;
 
@@ -45,7 +54,7 @@ export function linesOf(stood: readonly (Stood | null)[], at: number): readonly 
         const now = stood[i];
         if (now === null || now === undefined || !("turn" in now) || now.turn === turn) continue;
         turn = now.turn;
-        marks.push({ at: i, says: `Turn ${turn}`, sign });
+        marks.push({ at: i, says: `Turn ${turn}`, sign: null });
       }
   }
   if (marks.at(-1)?.at !== newest) marks.push({ at: newest, says: at === newest ? "Now" : "Where you were", sign: null });

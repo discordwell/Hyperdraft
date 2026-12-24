@@ -18,6 +18,7 @@ import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { endTurnKey } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./grid.tsx";
 import { hardLine } from "./hard.ts";
 import { withLesson } from "./lesson/engine.ts";
 import { game } from "../content/index.ts";
@@ -83,6 +84,7 @@ const client: GameClient<Shape> = {
   skin: skins,
   art,
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   slice: withFeats(slice),
   cues: heard(cues),
   stage,

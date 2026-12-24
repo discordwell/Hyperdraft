@@ -13,7 +13,7 @@ boss! It should also let you undo shopping decisions and choices when you haven'
 
 - **One press is one step.** The button's words say where it leads: "Back to turn 3: before Brace."
 - **Held for a third of a second, right-clicked, or pressed on its small arrow, it opens the way back**: on Regular a line for each turn of this
-  fight, and for each fight and stop before it. Pointing at a line shows the page as it stood there. A press goes there, and the list stays, so he can look and go on, back or forward again. On Hard it has a line for each step.
+  fight, and for each fight and stop before it. Pointing at a line shows the page as it stood there. A press goes there, and the list stays, so he can look and go on, back or forward again. On Hard it has a line for each step. Under the last line stands why it ends there.
 - **Forward again** by the same list, Ctrl+Shift+Z, Command+Shift+Z or Ctrl+Y, until he does something else.
 - **The luck stays the same.** The same play after going back draws the same cards.
 - **A lost run goes on.** UNDO on its last page leads back into the fight, and the run is a run again: its save, its wins in a row, its record.
@@ -36,7 +36,8 @@ Most of it needs nothing. Look at these five:
 5. **`engine.marks` with `act: true`** on the fight that ends an act: `coreMarks` does it. Without it Regular goes back to the run's start.
 
 `GameClient.stood(obs)` names a moment in the game's own words, with one of its `glyphs` as the sign. A game on `packages/core` needs none: the shell reads the turn, the fight's
-name, the stop's name and its kind from the observation.
+name, the stop's name and its kind from the observation. `GameClient.stopGlyphs()` gives the glyph of each kind of stop, as on the game's map: a fight's or a stop's line
+stands behind it. Without it a line has the glyph named as the kind is, or none.
 
 ## What is recorded
 

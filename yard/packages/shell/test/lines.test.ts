@@ -23,7 +23,7 @@ describe("the way back's lines", () => {
 
   it("are the turns of this fight and, before it, a line a fight and a stop; the map between two has none", () => {
     expect(said(way, 12)).toEqual(["12 here Turn 3", "11 behind Turn 2", "9 behind Turn 1", "6 behind The shop: before you bought anything", "4 behind The reward: before you chose", "1 behind The Bum Steer: from its start", "0 behind The map: before you chose"]);
-    expect(linesOf(way, 12).map((l) => l.sign)).toEqual(["elite", "elite", "elite", "shop", null, "fight", null]);
+    expect(linesOf(way, 12).map((l) => l.sign)).toEqual([null, null, null, "shop", null, "fight", null]);
   });
 
   it("have a line for now where the newest moment is no line's own, and leave it as the way forward", () => {

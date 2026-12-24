@@ -22,6 +22,7 @@ import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
 import { numbers } from "./numbers.tsx";
 import { glyphs } from "./glyphs.tsx";
+import { mapGlyphs } from "./grid.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
 import { voxel } from "./skin.tsx";
@@ -142,6 +143,7 @@ export default defineGame<Shape>({
   skin: { skins: [dressed], pick: () => dressed },
   art,
   glyphs,
+  stopGlyphs: () => mapGlyphs(),
   views,
   slice,
   cues,
