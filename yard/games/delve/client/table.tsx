@@ -1370,9 +1370,10 @@ export function headOf(intent: Intent | null): { readonly over: Intent | null; r
   return { over: { ...intent, chips: over }, rest };
 }
 
-/** The steps of The King's house over his head, by the sign their two blocks have. */
+/** A blow of the King's house has the sign of its two blocks, over his head and in his row of moves: it steps. */
+export const stepSign = (glyph: string): string => (BLOW.has(glyph) ? "foot" : glyph);
 export const onFeet = (over: Intent | null, f: CourseView["foes"][number] | undefined): Intent | null =>
-  over === null || f?.ask !== "kinghouse" ? over : { ...over, chips: over.chips.map((c) => (BLOW.has(c.glyph) ? { ...c, glyph: "foot" } : c)) };
+  over === null || f?.ask !== "kinghouse" ? over : { ...over, chips: over.chips.map((c) => ({ ...c, glyph: stepSign(c.glyph) })) };
 
 /**
  * A foe's head with what it snaps back for in the Work as laid beside its blow, as large as the blow (as asked, 2026-12-23,
