@@ -7,7 +7,7 @@ import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { betterWith, underRelics } from "../pack.tsx";
 import { INK } from "../inks.ts";
-import { Initial, nameOf } from "./entry.tsx";
+import { Initial, Named } from "./entry.tsx";
 import { hangs } from "./foot.ts";
 
 const TIP = ".tip:has(.m-becomes-head)";
@@ -61,7 +61,7 @@ export const Becomes = (props: { readonly face: CardFace; readonly relics: reado
     {up !== undefined && (
       <span className="m-entry m-becomes" data-upgrade="1" data-kind={up.kind} data-rarity={up.rarity}>
         <Initial cost={up.cost} />
-        <b className="m-entry-name">{nameOf(up)}</b>
+        <b className="m-entry-name"><span><Named face={up} /></span></b>
         <span className="m-entry-says" data-words="rules"><RulesText text={up.text} was={props.face.text} size={15} tips={false} /></span>
       </span>
     )}

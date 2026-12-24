@@ -14,7 +14,8 @@ import { CUT_OUT } from "./signs/signs.ts";
 import type { EndCost } from "../mechanics/ends.ts";
 import type { BeastsView } from "../mechanics/beasts.ts";
 import { FALL, OVER, PAST, beastsIn } from "../mechanics/beasts.ts";
-import type { NextBlow } from "../mechanics/beasts/own.ts";
+import type { LaterBlow, NextBlow, Resting } from "../mechanics/beasts/own.ts";
+import { counted } from "../mechanics/beasts/own.ts";
 import { OPEN } from "../mechanics/beasts/loy.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import type { ThingView } from "../mechanics/things.ts";
@@ -244,14 +245,16 @@ export const SHELL_SAYS = "Stops damage. What is left stays on from turn to turn
 /** What is on somebody, in the order it stands there: its Shell, what has a number and so runs out or grows, and then what holds as it is. */
 export const signsOn = (p: PlateModel): readonly StatusChip[] => [
   ...(p.block > 0 ? [{ glyph: SHELL, n: p.block, title: game.words?.block ?? "Shell", tip: SHELL_SAYS }] : []),
-  ...p.statuses.filter((c) => c.shown !== "none"), ...p.statuses.filter((c) => c.shown === "none"),
+  ...stands(p).filter((c) => c.shown !== "none"), ...stands(p).filter((c) => c.shown === "none"),
 ];
+const rests = (c: Mark): boolean => c.rests === true;
+const stands = (p: PlateModel): readonly StatusChip[] => p.statuses.filter((c) => !rests(c));
 /** A number beside its sign, as it is written. */
 export const numberOf = (c: StatusChip): string => (c.shown === "none" ? "" : `${c.shown === "adds" ? "+" : ""}${c.n}`);
 
-/** The same for the note on whoever it is: as it stands at its feet, and what each means. */
+/** The same for the note on whoever it is: as it stands at its feet, and what each means; and after that the rules that do not matter in this turn. */
 const tellsOf = (c: StatusChip) => ({ glyph: c.glyph, number: numberOf(c), title: titleOf(c), tip: c.tip });
-export const toldOf = (p: PlateModel) => signsOn(p).map(tellsOf);
+export const toldOf = (p: PlateModel) => [...signsOn(p), ...p.statuses.filter(rests)].map(tellsOf);
 
 /** The layout with what stands at everybody's feet. */
 export function withSigns(l: Layout, told: ReadonlyMap<FigureId, Told>, measure: Measure, phone: boolean): Layout {
@@ -343,7 +346,7 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
   });
 
 /** A beast's live count, and the rule of its own that it is the count of (mechanics/beasts.ts `marks`): they are one mark. */
-const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", ballTo: "ball", pairsLeft: "pairs", named: "measures", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", sewn: "sews", deep: "begs", next: "courses" };
+const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", ballTo: "ball", pairsLeft: "pairs", named: "measures", toNext: "carries", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", nips: "springs", leg: "scratches", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", sewn: "sews", deep: "begs", next: "courses", handed: "offers" };
 
 /** The sign a beast's rule has at its feet, by the rule's name or by its count's: over what rises or falls by it stands the same one (beats.tsx `titled`, stage/deeds.ts). */
 export const signOfRule = (id: string): string => ((of) => (of in glyphs ? of : "act"))(COUNTS_OF[id] ?? id);
@@ -359,20 +362,22 @@ export const COUNTERS = {
 export const dragsSays = (long: { readonly from: number; readonly n: number }): string => `From turn ${long.from} every foe gains ${long.n} Might as each turn starts.`;
 
 /** A rule or a state that is not told by another's sign, or by a blow's. */
-export const hasOwnSign = (id: string): boolean => COUNTS_OF[id] === undefined && id !== "next";
+export const hasOwnSign = (id: string): boolean => COUNTS_OF[id] === undefined && id !== "next" && id !== "inTurns";
 
 /** When a blow comes that does not wait for the turn's end: its sign stands over its head beside the blow's. */
 const COMES: ReadonlySet<string> = new Set(["atFirst", "primed"]);
 
+/** A foe's rule that does not matter in this turn (mechanics/beasts/own.ts `rests`): the note on the foe has it, and nothing stands at its feet. */
+export type Mark = StatusChip & { readonly rests?: true };
 /** A foe's own rules as marks under it: each with its number now, where it keeps one, and its words. */
-export function traitChips(e: Pick<EnemyView, "traits">): StatusChip[] {
+export function traitChips(e: Pick<EnemyView, "traits">): Mark[] {
   const all = e.traits ?? [];
   // Its orders hang between it and her, and what comes next turn stands over its head (`laterOf`), unless a rule of its own says it.
-  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && !COMES.has(t.id) && t.id !== "order" && t.id !== "orderNext" && t.id !== "next");
+  const own = all.filter((t) => !all.some((r) => r.id === COUNTS_OF[t.id]) && !COMES.has(t.id) && t.id !== "order" && t.id !== "orderNext" && t.id !== "next" && t.id !== "inTurns");
   return own.map((t) => {
     const live = all.find((x) => COUNTS_OF[x.id] === t.id);
     const n = (live?.id === "next" ? undefined : live?.n) ?? t.n;
-    return { glyph: t.id in glyphs ? t.id : "act", n: n ?? 1, title: t.name, tip: live === undefined || t.says.includes(live.says) ? t.says : `${t.says} ${live.says}`, ...(n === undefined ? { shown: "none" as const } : {}) };
+    return { glyph: t.id in glyphs ? t.id : "act", n: n ?? 1, title: t.name, tip: live === undefined || t.says.includes(live.says) ? t.says : `${t.says} ${live.says}`, ...(n === undefined ? { shown: "none" as const } : {}), ...((t as Partial<Resting>).rests === true ? { rests: true as const } : {}) };
   });
 }
 
@@ -391,6 +396,8 @@ const LATER: ReadonlySet<string> = new Set(["winds", "steps", "coming", "out", "
 const AT_NONE: ReadonlySet<string> = new Set(["undoes", "pours"]), IDLE: ReadonlySet<string> = new Set(["lays", "dons"]);
 /** What takes a limb and heals by its number: beside the sign it would be read as so many limbs. */
 const NUMBERLESS: ReadonlySet<string> = new Set(["trims"]);
+/** The number that stands beside the sign of a foe's own deed; none for a blow of the next turn (`nextChips`). */
+export const numberIn = (ev: string, n: number): number | null => ((n === 0 && !AT_NONE.has(ev)) || NUMBERLESS.has(ev) || LATER.has(ev) ? null : n);
 /** Loy pulls on a shell: her cast, by the sign it has at his feet, or if none is left the next of his own. */
 const intoOf = (ev: string, n: number): string | null => (ev === "runs" || (ev === "takes_cast" && n === 0) ? "toNext" : ev === "takes_cast" ? "toCast" : null);
 export const deedGlyph = (ev: string, by: string, n = 1): string => (LATER.has(ev) ? "winds" : intoOf(ev, n) ?? wordGlyph(ev, by));
@@ -421,7 +428,7 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
     case "mech":
       // A word of the game's own rule: its number stands on the chip, since a player weighs it as they weigh a hit.
-      return { glyph: deedGlyph(p.ev, p.by, p.n), n: (p.n === 0 && !AT_NONE.has(p.ev)) || NUMBERLESS.has(p.ev) ? null : p.n, times: 1, tip: said(p.text) };
+      return { glyph: deedGlyph(p.ev, p.by, p.n), n: numberIn(p.ev, p.n), times: 1, tip: said(p.text) };
     default:
       // A part of the chassis's first game (a rival's meter, a story flag): the engine's sentence for the whole intent.
       return { glyph: "act", n: null, times: 1, tip: i.text };
@@ -430,14 +437,19 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
 
 /** The blows of the turn after, each with how often it comes, where the rules tell them (mechanics/beasts/own.ts `comesNext`). */
 const nextOf = (traits: EnemyView["traits"]): Pick<NextBlow, "what" | "hits"> => { const { what = "", hits = [] } = ((traits ?? []).find((t) => t.id === "next") ?? {}) as Partial<NextBlow>; return { what, hits }; };
-/** Each as this turn's stand on their signs: 26 three times, and not 78. The first says what it is. */
-const nextChips = (traits: EnemyView["traits"]): readonly IntentChip[] => (({ what, hits }) => hits.map(({ n, times }, k) => ({ glyph: "winds", n, times, tip: `Next turn: ${k === 0 ? `${what}:` : "And"} ${blowOf(n, times)}.` })))(nextOf(traits));
+/**
+ * That one is drawn back, on one sign and without a number: a pale 10 over the Watchman in the first turn of all was read as this turn's blow, and
+ * two Plates were laid against it (the sixth newcomer, 2026-12-24). How hard is told where it is pointed at, each blow as this turn's are: 26 three times, and not 78.
+ */
+const nextChips = (traits: EnemyView["traits"]): readonly IntentChip[] => (({ what, hits }) => (hits.length === 0 ? [] : [{ glyph: "winds", n: null, times: 1, tip: `Next turn: ${what}: ${hits.map(({ n, times }) => blowOf(n, times)).join(" and ")}.` }]))(nextOf(traits));
 /** Whether that part of a move is such a blow, and its number all of it. */
 export const isNext = (p: PartView, traits: EnemyView["traits"]): boolean => p.part === "mech" && p.n > 0 && deedGlyph(p.ev, p.by, p.n) === "winds" && nextOf(traits).hits.length > 0;
 /** What comes a turn later, where a rule of its own tells it and its move does not: the blow it only puts off, the door's behind which it stands; or that none comes, for he runs. One that only looks says so at its feet (`COUNTS_OF`). */
 export const laterOf = (traits: EnemyView["traits"], parts: readonly PartView[]): Intent["chips"] => (traits ?? []).flatMap((t, _i, all): IntentChip[] => {
   // One blow, one sign: the move that draws it back shows it already.
   if (t.id === "next" && t.n !== undefined) return parts.some((p) => isNext(p, traits)) ? [] : [...nextChips(traits)];
+  // One some turns off: how many, and the blow.
+  if (t.id === "inTurns") return (({ n, turns, says }) => [{ glyph: t.id, n: turns, times: 1, tip: `In ${counted(turns, "turn")} a great blow comes.` }, { glyph: "wears", n, times: 1, tip: says }])(t as LaterBlow);
   const glyph = COMES.has(t.id) ? t.id : t.id !== "next" || all.some((r) => r.id === COUNTS_OF["next"]) ? null : "runs";
   return glyph === null ? [] : [{ glyph, n: null, times: 1, tip: `${t.name}: ${t.says}` }];
 });
@@ -564,6 +576,9 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, c
   const long = beastsIn(enc)?.drags[e.uid];
   return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(runs === null ? {} : { instead: { drawn: <NextShell figure={enemyId(e.uid)} shell={runs.shell} ahead={aheadOf(runs.shell)!} hp={hp} max={e.maxHp} keeps={runs.keeps} phone={phone} />, said: `the next shell, health ${hp} of ${e.maxHp}`, bar: true as const } }), ...(keeps === undefined ? {} : { instead: { drawn: <><Kept figure={enemyId(e.uid)} max={e.maxHp} keeps={keeps} /><HpNumbers figure={enemyId(e.uid)} hp={hp} max={e.maxHp} u={1} /></>, said: `health ${hp} of ${e.maxHp}, no less than ${keeps}`, bar: true as const } }), ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 22, lineHeight: 1 }}><Glyph name={SHELL} size={24} style={{ filter: CUT_OUT }} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses).map((c) => (long === undefined || c.glyph !== MIGHT ? c : { ...c, tip: `${c.tip} ${dragsSays(long)}` })), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc)), ...underLeg(beastsIn(enc)?.under, e.uid as unknown as number), ...worstHurt(beastsIn(enc)?.cuts, e.uid as unknown as number)], intent: lands, tip: [next, ...(keeps === undefined ? [] : [`No hit takes its health below ${keeps} now.`])].filter((x) => x !== "").join(" ") };
 }
+
+/** The plate of a foe as the page shows it: as the replay has told it, and while the moult is pointed at as it will be after that. The Second in the Queue stood at 51 of 74, and is whole then (a player, 2026-12-24). */
+export const plateShown = (e: EnemyView, then: EncounterView | null, v: Presented | null, enc: EncounterView, counts: readonly Count[], phone: boolean): PlateModel => enemyPlate(foeShown(e, then), then === null ? v : null, enc.intentsHidden, counts, then ?? enc, phone);
 
 /**
  * A card's face as the shell's frame draws it; an offered card (no uid) takes the one given. Its tier reads as core's

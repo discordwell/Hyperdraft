@@ -15,12 +15,13 @@ import { homeScreen } from "./node/home-screen.ts";
 import type { IconInks } from "./node/icons.ts";
 import { yardChecks } from "./node/checks.ts";
 import { cutOf, plainName } from "./node/cut.ts";
-import { earlyTitle, withEarlyTitle } from "./node/early.ts";
+import { earlyTitle, scriptOf, withEarlyTitle, withStart } from "./node/early.ts";
 import { yardPack } from "./node/pack.ts";
 import type { Copies } from "./node/pictures.ts";
 import { runWith, yardMade } from "./node/made.ts";
 import { picturesCache, yardPictures } from "./node/pictures.ts";
 import { yardTerms } from "./node/terms.ts";
+import { workerFiles } from "./node/worker-files.ts";
 import { weighsFirstPage } from "./node/weigh.ts";
 import type { SentTable } from "./src/art/sent.ts";
 import type { SkinSet } from "./src/game.ts";
@@ -64,7 +65,7 @@ function titleFirst(m: Manifest, copies: Copies): Plugin {
         const title = await earlyTitle(m, { planned: hasPlan(m), records: !["", "off"].includes(process.env["VITE_YARD_RUNLOG"] ?? "runlog"), urlOf });
         if ("none" in title) {
           process.once("exit", () => console.warn(`${m.id} opens on its waiting page, for its title was not drawn in Node: ${title.none}`));
-          return html;
+          return withStart(html, await scriptOf(null));
         }
         return withEarlyTitle(html, title, urlOf);
       },
@@ -118,5 +119,7 @@ export default defineConfig({
   resolve: { dedupe: ["react", "react-dom", "pixi.js", "three"] },
   server: { port: 4318, strictPort: true, fs: { allow: [YARD] } },
   preview: { port: 4318, strictPort: true },
+  // A game's workers: the pack the page plays, and for one that looks back at a lost fight (src/lookback) the strong player's tables.
+  worker: { plugins: () => [yardPack(game.module, manifest), workerFiles(YARD, game.id)], rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES } } },
   build: { outDir: process.env["YARD_BUILD_INTO"] ?? `dist/${game.id}`, emptyOutDir: true, target: "es2023", sourcemap: true, chunkSizeWarningLimit: 2000, chunkImportMap: true, rolldownOptions: { treeshake: { moduleSideEffects: EXAMPLES }, output: { chunkFileNames: plainName, codeSplitting: cutOf(YARD) } } },
 });

@@ -528,6 +528,8 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
     s.holds *= n;
   },
   strip: (es, s, n) => void (s.dropped += loseBlock(es, PLAYER, n)),
+  // Taken by the foe that asked for it (mechanics/beasts.ts `given`).
+  gives: () => undefined,
   stripAll: (es, s) => void (s.dropped += loseBlock(es, PLAYER, es.enc.player.block)),
   hang(es, s) { s.hung += loseBlock(es, PLAYER, es.enc.player.block); },
   dropCast: (es, s) => layCast(es, s, s.dropped),
@@ -926,7 +928,7 @@ export const RULES = [
   { id: "moult.shell", text: `What is left of your Shell stays on from turn to turn. A shell holds ${TUNING.holds} at first; what goes over is lost.` },
   { id: "moult.moult", text: `Once a turn, for ${TUNING.cost} energy, moult: shed all your Shell. Gain 1 Might for every ${TUNING.per} Shell shed, your shell holds ${TUNING.grows} more, and lost limbs grow back, once a turn. ${DOUBLE}` },
   { id: "moult.smell", text: "Foes smell a moult. One that was not going to attack goes for you instead." },
-  { id: "moult.limb", text: "You draw one card fewer each turn for each limb lost. The first moult of a turn grows them all back. You start with four and never lose the last." },
+  { id: "moult.limb", text: "You draw one card fewer each turn for each limb lost. A moult grows them all back. You start with four and never lose the last." },
   { id: "moult.cast", text: "The cast is the last shell you shed. Cards use it. A cast that stands in front of you takes the hits before you do. With one behind you and one in front, cards use the one behind you first." },
 ] as const;
 
