@@ -164,10 +164,20 @@ const holdsHers = (deck: readonly { readonly rarity: string }[]): boolean => dec
 function Opens(props: { readonly r: Rect; readonly px: number; readonly stacked: boolean; readonly control: string; readonly words: TipWords; readonly onOpen: () => void; readonly children: React.ReactNode }) {
   return (
     <TipButton words={props.words} data-control={props.control} {...{ [KEYS_AT]: props.control }} onClick={props.onOpen} style={{ ...placed(props.r), ...sideWords(props.stacked), fontSize: props.px }}>
+      {!props.stacked && <Straps h={props.r.h} />}
       {props.children}
     </TipButton>
   );
 }
+/** What each of the two hangs by on a desk, bolted to the foot of the car's side: `h` px tall itself. */
+const Straps = (props: { readonly h: number }) => (
+  <>
+    {["11%", "83%"].map((left) => (
+      <span key={left} aria-hidden="true" style={{ position: "absolute", left, bottom: "90%", width: props.h * 0.36, height: props.h * 0.4, zIndex: -2, boxSizing: "border-box", border: "2px solid var(--game-ink-plum-deep)", borderRadius: 3, background: `radial-gradient(circle at 50% ${props.h * 0.13}px, var(--game-ink-plum-deep) 0 ${props.h * 0.06}px, transparent ${props.h * 0.07}px), var(--game-ink-steel)` }} />
+    ))}
+  </>
+);
+
 /** On a phone, over the lever, the price stands under the words. */
 const sideWords = (stacked: boolean): CSSProperties => ({ ...SIDE_WORDS, ...(stacked ? { flexDirection: "column", gap: 2, lineHeight: 1 } : {}) });
 const SIDE_WORDS = { padding: 0, minWidth: 0, minHeight: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: ".5em", whiteSpace: "nowrap" } as const;
@@ -181,6 +191,7 @@ function Shut(props: { readonly r: Rect; readonly px: number; readonly stacked: 
   const tip = useTip(props.words);
   return (
     <button type="button" aria-disabled="true" {...{ [KEYS_AT]: props.control }} {...tip} {...tooDear(props.short)} {...press("back")} aria-label={props.words.title} style={{ ...placed(props.r), ...sideWords(props.stacked), fontSize: props.px, color: "var(--game-ink-bone-dim)" }}>
+      {!props.stacked && <Straps h={props.r.h} />}
       {props.children}
     </button>
   );

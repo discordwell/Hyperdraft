@@ -1,19 +1,28 @@
 // Last Train's glyphs (packages/shell/src/game.ts `GlyphSet`; shape.tsx `GLYPHS` names every one): each an SVG body in
-// a 24-unit box in the current colour, with its name for a tooltip and label mode. Intents, statuses, the run bar, the
-// train's counts and the chart's stops draw from it (the early slice's art unit, 2026-12-14). Drawn as the railway's
-// own signs where the thing is the railway's (a water tower, an engine shed, a semaphore for the way on), and plain
-// where it is the fight's (a hit, Block). Each title is the game's own word, short enough to read in label mode; a foe's
-// signs take theirs from foe-signs.ts.
+// a 24-unit box in the current colour, with its name for a tooltip and label mode; her card alone has its own paint.
+// Intents, statuses, the run bar, the train's counts and the chart's stops draw from it (the early slice's art unit,
+// 2026-12-14). Drawn as the railway's own signs where the thing is the railway's (a water tower, an engine shed, a
+// semaphore for the way on), and plain where it is the fight's (a hit, Block). Each title is the game's own word, short
+// enough to read in label mode; a foe's signs take theirs from foe-signs.ts.
 
 import type { GlyphSet } from "../../../packages/shell/src/game.ts";
 import { UNREAD_GLYPH } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { SIGN_SAYS } from "./foe-signs.ts";
 import type { GlyphName } from "./shape.tsx";
+import { INK } from "./skin.tsx";
+import { CLOPPER_SIGN } from "./station-cuts.ts";
 
 const fill = (d: string): string => `<path d="${d}" fill="currentColor"/>`;
 const line = (d: string, w = 2.2): string => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const dot = (x: number, y: number, r: number): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor"/>`;
 const ring = (x: number, y: number, r: number, w = 2.2): string => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="currentColor" stroke-width="${w}"/>`;
+
+/**
+ * Her blue Clopper card: money has this one sign wherever it is said (the owner, 2026-12-23), before what she has
+ * (clopper.tsx `Purse`), what a thing costs, what one pays and what a foe takes. It alone is in its own paint, in a plum
+ * edge that holds it on any ground.
+ */
+const herCard = (x: number, y: number, k: number): string => `<g transform="translate(${x} ${y}) scale(${k})">${CLOPPER_SIGN.of}<rect x="1.2" y="1.2" width="45.6" height="27.6" rx="3.6" fill="none" stroke="${INK.plumDeep}" stroke-width="2.4"/></g>`;
 
 /** A small flatcar on its two trucks, the base the train's glyphs stand on. */
 const FLATCAR = `${line("M2 15h20")}${dot(7, 18.5, 2)}${dot(17, 18.5, 2)}`;
@@ -30,13 +39,14 @@ export const SHELL_GLYPHS: readonly string[] = [UNREAD_GLYPH];
 export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: string; readonly title: string } } = {
   // ---- the run bar and the piles ----
   health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },
-  // The run's money is the Cash Cow's scrip: a punched ticket of the company store.
-  gold: { svg: `${line("M3 7h18v10H3zM7 7v10")}${dot(14.5, 12, 2.2)}`, title: "Money" },
+  gold: { svg: herCard(0, 4.5, 0.5), title: "Money" },
   deck: { svg: line("M6 4h11v16H6zM9 2h11v16"), title: "Deck" },
   // A fitting: a hex nut on its bolt.
   relic: { svg: `${line("M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5Z")}${ring(12, 12, 3.4)}`, title: "Fitting" },
   // Energy is the boiler's pressure (packet section 5): a gauge with its needle up.
   energy: { svg: `${ring(12, 13, 8.5)}${line("M12 13l4.5-5.5")}${dot(12, 13, 1.8)}${line("M7 4.5l-1.5-2M17 4.5l1.5-2", 1.8)}`, title: "Energy" },
+  /** A card that comes to the hand undrawn: a fan of three, as they are held. */
+  hand: { svg: `<path d="M.7 8L5.2 5.6L6.6 19.8ZM7.3 4.6L12.8 4L8.8 18ZM15 4L23 6.4L19.3 19.4L11.2 17Z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>`, title: "Hand" },
   draw: { svg: line("M5 5h10v14H5zM19 9v10M17 17l2 2 2-2"), title: "Draw pile" },
   discard: { svg: line("M9 5h10v14H9zM5 9v10M3 11l2-2 2 2"), title: "Discard pile" },
 
@@ -84,8 +94,8 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   freeze: { svg: line("M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.3 3.8l2.7 2.4 2.7-2.4M9.3 20.2l2.7-2.4 2.7 2.4", 2), title: SIGN_SAYS.freeze.title },
   // Turns the train round: two arrows, each after the other.
   turn: { svg: line("M4 10a8.3 8.3 0 0 1 14.6-3.4M20 14a8.3 8.3 0 0 1-14.6 3.4M19.5 2.5v4.7h-4.7M4.5 21.5v-4.7h4.7", 2.4), title: SIGN_SAYS.turn.title },
-  // Takes money: the punched ticket of the run bar, and down it goes.
-  rob: { svg: `${line("M2 4.5h14v8.5H2zM5.5 4.5V13", 2)}${dot(10.8, 8.7, 1.9)}${line("M19.5 8v12.5M16 17l3.5 3.5L23 17", 2.4)}`, title: SIGN_SAYS.rob.title },
+  // Takes money: her card, and down it goes.
+  rob: { svg: `${herCard(0, 3, 0.35)}${line("M19.5 8v12.5M16 17l3.5 3.5L23 17", 2.4)}`, title: SIGN_SAYS.rob.title },
   // Halves your Heat: Heat's flame, only its lower half burning.
   halve: { svg: `${line("M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.4-5.2C9.6 10 10.6 11 11.6 11 11.2 8 11 5 12 2Z", 1.6)}${fill("M7 13h10a5 5 0 0 1-10 0Z")}${line("M2.5 13H21.5", 1.8)}`, title: SIGN_SAYS.halve.title },
   // Drops Cinders into the ash pan: one falling into it.

@@ -104,4 +104,10 @@ describe("where one that lies is drawn", () => {
     expect(left.shadow.x).toBeCloseTo(-15);
     expect(right.shadow.x).toBeCloseTo(15);
   });
+  it("has its shadow under what of it lies nearer too, and as far behind it as ever", () => {
+    const [flat, near] = [lyingAt({ ...LIES, over: 1 }, -1, drawn).shadow, lyingAt({ ...LIES, over: 1, nearer: 0.25 }, -1, drawn).shadow];
+    expect(near.y - near.deep).toBeCloseTo(flat.y - flat.deep);
+    expect(near.y + near.deep).toBeGreaterThan(flat.y + flat.deep + 0.3 * 0.25 * drawn.h);
+    expect([near.x, near.wide]).toEqual([flat.x, flat.wide]);
+  });
 });
