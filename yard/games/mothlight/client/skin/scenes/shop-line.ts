@@ -9,16 +9,16 @@ import { Heap, TAU, abs, cos, max, min, ramp, sin, times } from "./cove-stuff.ts
 import { THINGS } from "./cove-things.ts";
 import { PEG, PX, WICKS, on } from "./shop-plan.ts";
 
-const WIDE = 230 / PX, HIGH = 366 / PX;
+const WIDE = 230 / PX, HIGH = 376 / PX;
 /** A cloth's own cut and folds: `u` across and `v` down, about the point of the line it is pegged at. */
 const cloth = (i: number) => (u: number, v: number): V3 => {
   const x = (u - 0.5) * WIDE, from = (at: number): number => abs(u - at), pegged = min(from(0.3), from(0.7)), drop = (0.05 * ramp(pegged, 0, 0.3) + 0.012 * sin(u * 9 + i)) * (1 - v) ** 3;
   const pulls = Math.exp(-((pegged / 0.07) ** 2)) * Math.exp(-v * 5), side = max(0, abs(u - 0.5) * 2 - 0.86) / 0.14;
-  const folds = 0.035 * sin(u * 21 + i * 2.1 + 1.6 * sin(v * 3 + i)) * (0.35 + 0.65 * v) + 0.03 * sin(u * 8 + i) * v, hem = 0.028 * sin(u * 13 + i * 1.9) + 0.018 * sin(u * 29 + i);
+  const folds = 0.035 * sin(u * 21 + i * 2.1 + 1.6 * sin(v * 3 + i)) * (0.35 + 0.65 * v) + 0.03 * sin(u * 8 + i) * v, hem = 0.04 + 0.024 * sin(u * 13 + i * 1.9) + 0.016 * sin(u * 29 + i);
   return [x * (1 + 0.012 * sin(v * 7 + i * 1.3) * (u < 0.5 ? 1 : 0.7)) + 0.012 * sin(v * 11 + i * 2) * side, 0.022 - drop - v * HIGH * (1 + (hem / HIGH) * v ** 6), folds + 0.05 * pulls + 0.05 * v - 0.03 * side];
 };
 const LINEN: Stuff = { color: "#e6c08a", under: "#8a5a34", of: "cloth", rough: 0.92, thin: 1 };
-const DYES = ["#f0d6a8", "#ecd0a6", "#f2d7a2", "#e9cca2", "#efd4aa"] as const;
+const DYES = ["#f2d698", "#eed092", "#f4d892", "#ebcc90", "#f1d49a"] as const;
 const PATCHED = ["#a8623c", "#5b6a86", "#94503c"] as const;
 
 /** The line, and card `i`'s cloth on it with its two pegs: one group for each, about its own point of the line. */
@@ -33,10 +33,10 @@ export function lineOf({ she, stuff, onFrame }: Making): void {
     sways.add(hangs);
     const heap = new Heap(), cut = cloth(i), grain = (_x: number, _y: number, _z: number, u: number, v: number): V3 => [u * WIDE + i * 3.3, v * HIGH, v * 0.8];
     heap.sheet({ ...LINEN, color: DYES[i]! }, 26, 22, cut, grain);
-    // Its hem, turned over and sewn, and the seam down the middle where two widths meet.
+    // Its hem, turned over and sewn, below the price wherever it waves, and the seam where two widths meet, beside the price.
     const hem: Stuff = { ...LINEN, color: "#b9824c", thin: 0.55 };
     for (const [n, f] of [[34, (k: number) => cut(k, 0.996)], [22, (k: number) => cut(0.004, k)], [22, (k: number) => cut(0.996, k)], [26, (k: number) => cut(k, 0.004)]] as const) heap.limb(hem, Array.from({ length: n + 1 }, (_, k) => f(k / n)), 0.011, n, 4);
-    heap.sheet(hem, 2, 30, (u, v) => { const [x, y, z] = cut(0.5 + (i - 2) * 0.03 + (u - 0.5) * 0.02, v); return [x, y, z + 0.006]; }, grain);
+    heap.sheet(hem, 2, 30, (u, v) => { const [x, y, z] = cut(0.33 + (i - 2) * 0.012 + (u - 0.5) * 0.02, v); return [x, y, z + 0.006]; }, grain);
     // Mended at a corner, clear of the price.
     if (i % 2 === 0) {
       const mend = (u: number, v: number): V3 => { const [x, y, z] = cut(0.045 + u * 0.115 + 0.012 * v, 0.915 + v * 0.055 - 0.008 * u); return [x, y, z + 0.024]; };

@@ -102,8 +102,8 @@ export function makeShop(act: Act): Elsewhere {
   moon.position.set(...look.moon.way).multiplyScalar(8);
   const front = new THREE.DirectionalLight(look.front, 0.5);
   front.position.set(-2.5, 3, 7);
-  root.add(moon, moon.target, front, front.target, sky);
-  she.add(fire);
+  // Not in her: the water's mirror leaves her out, and a light less has every colour there compiled anew, as she comes.
+  root.add(fire, moon, moon.target, front, front.target, sky);
   const lamps = { value: Array.from({ length: 10 }, () => new THREE.Vector4()) };
   const stuff = { plain: lampsIn(makeStuff(light), lamps, THROUGH), straw: lampsIn(makeStuff(light, { ground: STRAW }), lamps, "(face * .4 + .6) * min(1.5, .6 + d2 * 9.)"), cloth: lampsIn(makeStuff(light, { sways: true }), lamps, SAIL, "vec3(1.3, .98, .50)") };
   /** Where each of her small lamps gives its light from: behind its cloth, low, where the price is; on its wick; and one for all on her rail. */
@@ -168,9 +168,9 @@ export function makeShop(act: Act): Elsewhere {
         spot.applyMatrix4(she.matrixWorld);
         lamps.value[i]!.set(spot.x, spot.y, spot.z, power);
       });
-      fire.position.set(FLAME[0] + 0.02 * sin(time * 7.1), FLAME[1] + 0.04 * sin(time * 5.3), FLAME[2] + 0.02 * sin(time * 6.1));
+      fire.position.set(FLAME[0] + 0.02 * sin(time * 7.1), FLAME[1] + 0.04 * sin(time * 5.3), FLAME[2] + 0.02 * sin(time * 6.1)).applyMatrix4(she.matrixWorld);
       fire.intensity = 13 * burnt;
-      light.lamp.value.copy(fire.position).applyMatrix4(she.matrixWorld);
+      light.lamp.value.copy(fire.position);
       moon.intensity = look.moon.shine * (1 - 0.9 * f.dark);
       sky.intensity = look.dim * (1 - 0.9 * f.dark);
       for (const frame of frames) frame(now_);
