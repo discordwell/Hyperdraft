@@ -40,10 +40,11 @@ export const SKATE_WITH_HER = bibleWord("fight/redeem", "Skate with her");
 /** The turn's two ends, as their buttons say them: the line landed on a foe, or her riding on through their turn (bible `fight/end-on-a-foe`, `fight/end-turn`). */
 export const LAND = bibleWord("fight/end-on-a-foe", "Land");
 /**
- * A press on LAND lands though an explanation is open, which closes with it (ui/Tip.tsx `tapWhilePinned`): the button says
- * what it does, and nobody presses it to be rid of the words. Regression (played by thumb, 2026-12-24): it only closed them.
+ * A press on LAND or RIDE ON does what the button says though an explanation is open, which closes with it (ui/Tip.tsx
+ * `tapWhilePinned`): nobody presses one of them to be rid of the words. Regression (played by thumb, 2026-12-24): it only
+ * closed them, and a turn was thought ridden that was not; three taps rode once.
  */
-export const LANDS_THROUGH = { "data-tip-through": "" } as const;
+export const ENDS_THROUGH = { "data-tip-through": "" } as const;
 export const RIDE_ON = bibleWord("fight/end-turn", "Ride on");
 
 /** Each kind's name, one and many, as the line's words say it (line/words.ts `KIND_WORD`), and as a title. */
