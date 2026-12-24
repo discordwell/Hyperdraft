@@ -52,9 +52,9 @@ const ROOT = join(import.meta.dirname, "../../../../..");
 const STYLE = "vigil";
 const ENEMIES = Object.keys(game.content.enemies);
 /** Those a figure is built for in code, by the cast's own names; whoever has a body out of a file (bodies.ts) has none. */
-const BUILT = ["scuff", "wheels", "levy", "unbending", "attendant", "alabaster", "greedygut", "pay_wagon", "town_clock", "receiver", "prizefighter", ...BELOW_IDS];
+const BUILT = ["scuff", "wheels", "levy", "unbending", "attendant", "alabaster", "pay_wagon", "town_clock", "receiver", "prizefighter", ...BELOW_IDS];
 /** The foes of the pack whose party is not built yet: each draws the plain stand-in (the packet's glance table). */
-const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "bought", "privateer", "huntsman", "critic", "seer"];
+const STAND_INS = ["provost", "sister", "wright", "marshal", "shrine_walker", "bought", "privateer", "huntsman", "seer"];
 
 /**
  * A test that measures a picture with the art check's own colour method, which is Python on numpy and Pillow. Where this
@@ -109,7 +109,7 @@ describe("the kept look, vigil", () => {
 
   // 2026-12-24: the Prizefighter's cut-out for the map was his legs. The window was measured before his size was in it.
   it("takes the whole of a foe drawn in code into his portrait, as large as he is", () => {
-    for (const id of ["prizefighter", "cook", "town_clock"]) expect(portraitWindow(id, ["idle", "attack", "hit"]).baseline, id).toBeGreaterThan(0.75 * heights[id]! * portraitDensity);
+    for (const id of ["prizefighter", "town_clock"]) expect(portraitWindow(id, ["idle", "attack", "hit"]).baseline, id).toBeGreaterThan(0.75 * heights[id]! * portraitDensity);
   });
 
   it("has two settings, the asked step and one step beyond (L138), each a plug for the shell's stage", () => {

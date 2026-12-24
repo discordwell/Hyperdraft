@@ -23,6 +23,8 @@ export const NARROW: Size = { w: 1024, h: 768 };
  * keeps a band of ground at each side, past which no page has anything to say.
  */
 export const WIDEST = 1800;
+/** How wide a box may be drawn to fill its window: false, no wider than the desk's own shape; true, to `WIDEST`; or to a width of its own. */
+export type Fills = boolean | number;
 /**
  * The smallest the box is drawn, as a share of its design size: below it (a phone, a window a few hundred pixels
  * across) the client asks for landscape.
@@ -104,15 +106,15 @@ const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.m
  * bit (test/forms.test.ts holds it to a frozen copy of the function before the phone form).
  *
  * `fills` is a game's that asks for its window whole (game.ts `GameClient.fillsWindow`): where a window is wider than the
- * desk box's shape, the box is widened to it, up to `WIDEST`, its height and scale as they were, so nothing but the
+ * desk box's shape, the box is widened to it, up to `WIDEST` (or the width it names, `Fills`), its height and scale as they were, so nothing but the
  * width changes; `fx` stays 1 there, so a page places by `size.w`. Regression (the owner's window, 2026-12-22): at 1728
  * by 934 a plain band 117 px wide stood at each side of every page.
  */
-export function boxFor(viewport: Size, form: Form = "desk", fills = false): BoxResult {
+export function boxFor(viewport: Size, form: Form = "desk", fills: Fills = false): BoxResult {
   const { narrow, wide, minScale } = FORMS[form];
   const held = { w: clamp(viewport.w, narrow.w, wide.w), h: clamp(viewport.h, narrow.h, wide.h) };
   const scale = Math.min(viewport.w / held.w, viewport.h / held.h);
-  const size = fills && form === "desk" && held.w * scale < viewport.w ? { w: Math.min(WIDEST, viewport.w / scale), h: held.h } : held;
+  const size = fills !== false && form === "desk" && held.w * scale < viewport.w ? { w: Math.min(fills === true ? WIDEST : fills, viewport.w / scale), h: held.h } : held;
   if (scale < minScale) return { ok: false, reason: form === "desk" ? "landscape" : viewport.h > viewport.w ? "turn" : "small" };
   return {
     ok: true,
@@ -142,7 +144,7 @@ function past(viewport: Size, { size, scale, offset }: DesignBox): Insets {
  * one); any other, a window already on its side among them, gets `small`, which never asks for a turn. `fills`: a desk
  * box as wide as the window (`boxFor`). `bleeds`: a phone's box says how far the window goes past it (`DesignBox.bleed`).
  */
-export function boxOf(viewport: Size, forms: readonly Form[], insets: Insets = NO_INSETS, fills = false, bleeds = false): BoxResult {
+export function boxOf(viewport: Size, forms: readonly Form[], insets: Insets = NO_INSETS, fills: Fills = false, bleeds = false): BoxResult {
   const room = { w: Math.max(0, viewport.w - insets.left - insets.right), h: Math.max(0, viewport.h - insets.top - insets.bottom) };
   const list = forms.length === 0 ? DESK_ONLY : forms;
   for (const form of list) {

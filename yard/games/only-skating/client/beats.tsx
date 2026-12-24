@@ -510,7 +510,7 @@ const BREAKS_UP = { sound: "case.floor", rate: 1.3, gain: -5, after: 90 } as con
  */
 function goesDown(e: Of<"hp">, cue: EventCue, at: At): readonly Beat[] {
   if (e.unit.unit !== "enemy" || e.delta >= 0 || !fells(e.unit.uid, cue) || !goesOver(e.unit.uid, cue)) return [];
-  return [{ beat: "defeat", who: FIG.foe(e.unit.uid), how: "down", weight: weightOf(FIG.foe(e.unit.uid), at) }, { beat: "sound", ...THUD, after: fallsFor(foeAt(at, FIG.foe(e.unit.uid)) ?? "") - 20 }];
+  return [{ beat: "defeat", who: FIG.foe(e.unit.uid), how: "down", weight: weightOf(FIG.foe(e.unit.uid), at), back: true }, { beat: "sound", ...THUD, after: fallsFor(foeAt(at, FIG.foe(e.unit.uid)) ?? "", true) - 20 }];
 }
 
 /** Whether health of hers that goes is a blow's own: one that got through her Block, with no loss of hers since. */
@@ -1003,7 +1003,7 @@ function stopped(cue: EventCue, at: At): readonly FigureId[] {
 function thrownBy(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   if (at.level === "off") return [];
   const thing = (e.about?.own as SpotDone | SpotMoved | undefined)?.thing, { list, i } = placeOf(cue), apart = GOES_OVER[thing ?? ""];
-  const over = (who: FigureId, after: number, lies: number): readonly Beat[] => [{ beat: "trips", who, after, lies }, { beat: "sound", ...THUD, after: after + fallsFor(foeAt(at, who) ?? "") }];
+  const over = (who: FigureId, after: number, lies: number): readonly Beat[] => [{ beat: "trips", who, after, lies }, { beat: "sound", ...THUD, after: after + fallsFor(foeAt(at, who) ?? "", true) }];
   const under = thing !== "statue" ? [] : list.slice(i + 1).flatMap((x) => (!isBlock(x) && x.e === "defeated" ? [FIG.foe(x.enemy)] : []));
   return [...stopped(cue, at).flatMap((who, n): readonly Beat[] => (apart === undefined ? [{ beat: "trips", who }] : over(who, apart * n, LIES_THERE_FOR))), ...under.flatMap((who) => over(who, UNDER_IT.after, UNDER_IT.lies))];
 }
