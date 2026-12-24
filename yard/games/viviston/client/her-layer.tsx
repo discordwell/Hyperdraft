@@ -14,11 +14,12 @@ import type { Body } from "./her.ts";
 import { boxPart, partsOf, withMaybe } from "./her.ts";
 import { wanted } from "../look/wanted.ts";
 import { opening } from "./move/pace.ts";
+import { Travels } from "./move/travels.ts";
 import { point, usePoint } from "./point.ts";
 import { tendon } from "./shapes.ts";
 import { cardFree } from "../ship/card.ts";
 import { answered, nextFrame } from "../ship/waits.ts";
-import type { Her as Living, Mark, Part, Told, View } from "./ship.ts";
+import type { Her as Living, Mark, Part, Seat, Told, View } from "./ship.ts";
 import { body as made } from "./ship.ts";
 
 const LAYERS = ["water", "sheet", "hold", "her", "front"] as const;
@@ -142,14 +143,18 @@ function show(parts: Part[]): void {
     void answered(() => undefined, AGAIN, 0).then(() => { if (!growing && told === "") show(later); });
   });
 }
+/** From page to page she goes herself (asked for so, 2026-12-24). */
+const travels = new Travels(under, (drawn) => void ship?.tell({ drawn }));
 const look = (view: View): void => {
   const key = JSON.stringify([view, innerWidth, innerHeight]);
   if (key === seen) return;
   seen = key;
-  void theShip()?.tell({ view });
+  const drawn = travels.stands(view.is === "whole" ? view : null);
+  void theShip()?.tell({ view, drawn });
 };
 /** Puts her at a place of the page, whole. */
-export function standAt(box: DesignBox, stand: Stand): void { look({ is: "whole", at: inWindow(box, stand), long: stand.w * box.scale }); }
+export function standAt(box: DesignBox, stand: Stand): void { look({ is: "whole", ...seatOf(box, stand) }); }
+const seatOf = (box: DesignBox, stand: Stand): Seat => ({ at: inWindow(box, stand), long: stand.w * box.scale });
 export const inWindow = (box: DesignBox, { x, y }: Stand): { x: number; y: number } => ({ x: x * box.scale + box.offset.x, y: y * box.scale + box.offset.y });
 /** A part's place in the window, on a page that she is on. */
 export const placeOf = (part: string): ReturnType<Living["place"]> => (ship === null || under().her.style.visibility === "hidden" ? null : ship.place(part));
@@ -185,6 +190,8 @@ function HerHere({ deck, people, arms, containers, racks, far, wounds = [], size
   const body: Body = { deck, people, arms, containers, racks, ...(far === undefined ? {} : { far }) };
   const key = JSON.stringify([deck, people.map((p) => p.id), arms, containers, racks, far]);
   const [top, bottom] = view.band ?? [];
+  // The page has come: she sets out for her place on it. Who is dead drifts there by herself, and who was not seen simply stands there.
+  useLayoutEffect(() => { if (away) travels.stands(null); else travels.turns(seatOf(box, view), !dead); }, []);
   useLayoutEffect(() => {
     const el = under().her;
     el.style.visibility = away ? "hidden" : "visible";

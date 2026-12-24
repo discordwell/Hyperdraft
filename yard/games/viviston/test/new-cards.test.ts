@@ -88,20 +88,19 @@ describe("Cargo Vise", () => {
 describe("In Tow", () => {
   const tow = (hand: readonly string[], more: Partial<Board> = {}): State => press(on({ hand, foes: [{ pull: 8 }], on: Object.fromEntries(hand.map((_, i) => [`a${i}`, "f1"])), ...more }), "put:f1:4");
 
-  it("tows only a caught ship: on a Hostage Line every hand on it keeps its place", () => {
-    const s = tow(["dogLead", "inTow", "palm"], { foes: [{ pull: 20 }] });
-    expect([caught(s), ask(s).taken()]).toEqual([false, 3]);
-    expect(ask(tow(["dogLead", "inTow", "palm"], { foes: [{ pull: 5 }] })).taken()).toBe(0);
+  it("frees the hands on a ship that nothing catches while a container stands by her tail, and not the hand on that", () => {
+    const at = (bay: number): State => press(on({ hand: ["inTow:5", "palm:8", "palm"], foes: ["sentence"], on: { a0: "f1", a1: "f1", a2: "c0" } }), `put:c0:${bay}`), s = at(4), then = end(s);
+    expect([ask(at(3)).taken(), ask(s).taken(), caught(s)]).toEqual([3, 1, false]);
+    expect([then.arms.length, ask(then).taken()]).toEqual([3 + 4, 5]);
   });
-  it("isn't kept by what Shared Tendon has of the free places", () => {
-    const s = tow(["dogLead", "inTow", "everybodyPull"], { foes: [{ pull: 8 }] });
-    expect([caught(s), ask(s).taken(), ask(s).gripOn("f1")]).toEqual([false, 3, 3 + 3 + 1]);
+  it("frees none on another ship, wherever that stands", () => {
+    expect(ask(tow(["palm:8", "palm", "inTow"], { on: { a0: "f1", a1: "f1", a2: "c0" } })).taken()).toBe(3);
   });
-  it("says that the ship will be loose after the turn, and else how many hands take no place", () => {
-    const at = (grip: number): string => says(on({ hand: [`palm:${grip}`, `inTow:${grip}`], foes: [{ pull: 8 }], on: { a0: "f1", a1: "f1" } }), "f1")[4]!;
-    expect([at(4), at(5)]).toEqual(["Loose after this turn", "2 hands take no place: 5 new"]);
-    const then = end(tow(["palm:5", "inTow:5"]));
-    expect([caught(then), then.arms.length, ask(then).taken()]).toEqual([true, 2 + 5, 5]);
+  it("says of the ship and of a container how many hands take no place, and that it is over with the turn", () => {
+    const ship = (grip: number): string => says(on({ hand: ["palm:9", `inTow:${grip}`], foes: [{ pull: 8 }], on: { a0: "f1", a1: "f1" } }), "f1")[4]!;
+    expect([ship(1), ship(2)]).toEqual(["Over before new hands come", "2 hands take no place: 5 free"]);
+    const crate = (n: number): readonly string[] => says(on({ hand: ["palm", "inTow:5"], foes: [{ pull: 20, acts: [{ t: "shot", n, rib: 4 }] }], on: { a0: "c0", a1: "f1" } }), "c0");
+    expect([crate(0)[3], crate(0)[4], crate(99)[4]]).toEqual(["stands", "1 hand takes no place: 4 free", "Over before new hands come"]);
   });
   it("comes to no ship any more beside Perch, which rests", () => {
     expect(RESTS).toContain("hatStand");

@@ -65,7 +65,7 @@ import { aside, beside } from "./marks.ts";
 import { type Asks, Wrists } from "./wrists.ts";
 import { shows, torn as tornLoose } from "./shows.ts";
 import { apart, bayOf, linked, pairOf, ROPES, winds } from "./chains.ts";
-import { behind, convoy, DRAWN, filed, grazes, hooked, inFile, moorings, moved, near, RANK, sign, tag } from "./kinds.ts";
+import { behind, convoy, DRAWN, filed, grazes, hooked, inFile, moorings, moved, near, RANK, sign, tag, towline } from "./kinds.ts";
 import type { Line } from "./teach.ts";
 import { asNow, carries, END, known, leads, learnt, line, saw, stays } from "./teach.ts";
 import { takes } from "./taken.ts";
@@ -2038,13 +2038,15 @@ export class Stage {
   private clocked: number | null = null; /** Seconds since the picture before this one. */ private passed = 0;
   /** The page has gone on to this state: what was playing is over, also when not one picture of it was drawn (a hidden window). */
   private settle(s: Shown, undone = false): void {
+    // The page after it is no fight, and what the page still has is the fight before its last turn: for one picture all of its ships stood there again, whole (found 2026-12-24).
+    const done = this.playing?.begun === true && !undone && s.next === null;
     if (this.playing?.begun === true) this.playing.rest(this, this.view as Fight);
     if (this.playing?.begun === true && !undone && !this.o.calm) this.relieves(this.view as Fight, s.see);
     if (this.playing !== null) this.fx = this.fx.filter((e) => e.k !== "say" || e.stays === true);
-    if (s.see.over === null) this.ebbs("");
+    if (s.see.over === null && !done) this.ebbs("");
     this.shaken?.cancel(); this.o.her.tell({ struck: null });
     /* cut short: everything stands where it belongs */ if (undone || (this.playing !== null && this.clocked !== null && this.clocked < this.playing.ms - 1000 * Math.max(0.05, 2 * this.passed))) { this.bringing.clear(); for (const id of this.quarried.keys()) this.quarried.set(id, 0); }
-    this.playing = null; this.sets.clear(); this.going = null; this.idle = null; this.view = clone(s.see); if (undone) { this.finale = null; this.past.clear(); } this.flights.clear(); this.poised = null; this.locked.clear();
+    this.playing = null; this.sets.clear(); this.going = null; this.idle = null; this.view = done ? this.view : clone(s.see); if (undone) { this.finale = null; this.past.clear(); } this.flights.clear(); this.poised = null; this.locked.clear();
   }
   /** Another moment of this fight is looked at on the way back, or the fight itself again: it stands there whole, no act is played or heard for it, and no hand of hers goes from the one to the other (asked for so, 2026-12-24). */
   private leaps(s: Shown): void {
@@ -2814,6 +2816,7 @@ export class Stage {
     this.drifting.length = 0; this.load = null;
     this.fruits.leaves(g, this.z, this.now); this.golds = {}; for (const q of v.things) this.thing(/* nearer to us than the ship it comes from (asked for so, 2026-12-24) */ this.isPlanter(q) && handsOn(v, q.id).length === 0 ? t : g, t, q, end?.state ?? null, about !== null && !about.has(q.id) ? 0.5 : 1);
     this.gilds();
+    { const tail = this.stock(); if (tail !== null) towline(t, this.tied(v, then), tail, eye); }
     this.grave = end !== null && end.state.over === null && rules.ends(end.state).state.over === "lost";
     for (let r = 0; r < RIBS; r++) this.wound(t, v, r, end, about !== null && !about.has(`w${r}`) ? 0.4 : 1);
     weapons();
@@ -3115,10 +3118,24 @@ export class Stage {
   /** The lines between ships, and those there would be if one let go here. As one goes out the ship on it is pulled up short (Convoy Line: asked for so, 2026-12-24). */
   private strung(v: Fight, then: Fight): readonly { readonly from: string; readonly to: string; readonly since: number | null }[] {
     const { rules } = this.o, on = rules.tows(v), key = (q: { readonly from: string; readonly to: string }): string => `${q.from} ${q.to}`, fresh = on.filter((q) => !this.lines.has(key(q)));
-    for (const k of [...this.lines.keys()]) if (!on.some((q) => key(q) === k)) this.lines.delete(k);
+    for (const k of [...this.lines.keys()]) if (!k.includes("~") && !on.some((q) => key(q) === k)) this.lines.delete(k);
     for (const q of fresh) { this.lines.set(key(q), this.now); const a = this.pos.get(q.from), b = this.pos.get(q.to); if (a !== undefined && b !== undefined && !this.o.calm) { b.vx += (a.x - b.x) * 0.6; b.vy += (a.y - b.y) * 0.6; b.shake = 0.7; } }
     if (fresh.length > 0) this.voice({ t: "strung", n: fresh.length });
     return [...on.map((q) => ({ ...q, since: this.lines.get(key(q)) ?? null })), ...(then === v ? [] : rules.tows(then).filter((q) => !on.some((o) => key(o) === key(q))).map((q) => ({ ...q, since: null })))].filter((q) => this.pos.has(q.from) && this.pos.has(q.to));
+  }
+  /** Her tail, right before her flukes: from her last bay on her back falls, and where it leaps up a fluke lies over it. */
+  private stock(): (Spot & { readonly thick: number }) | null {
+    const by = 3 * this.u; let at: (Spot & { readonly thick: number }) | null = null, was = -Infinity;
+    for (let x = this.rib(4).x; x > this.rib(4).x - 260 * this.u; x -= by) { const top = herBack.at(x), low = herBack.belly(x); if (top === null || low === null || top < was - 3 * by) break; was = top; at = { x: x + 14 * this.u, y: (top + low) / 2, thick: low - top }; }
+    return at;
+  }
+  /** The lines that are made fast about her tail, and those that would be if one let go here (In Tow: asked for so, 2026-12-24). */
+  private tied(v: Fight, then: Fight): Parameters<typeof towline>[1] {
+    const { rules } = this.o, on = rules.ties(v), key = (q: { readonly hand: string; readonly to: string }): string => `${q.hand}~${q.to}`, fresh = on.filter((q) => !this.lines.has(key(q)));
+    for (const q of fresh) this.lines.set(key(q), this.now); if (fresh.length > 0) this.voice({ t: "strung", n: fresh.length });
+    for (const k of [...this.lines.keys()]) if (k.includes("~") && !on.some((q) => key(q) === k)) this.lines.delete(k);
+    return [...on.map((q) => ({ ...q, since: this.lines.get(key(q)) ?? null })), ...(then === v ? [] : rules.ties(then).filter((q) => !on.some((o) => key(o) === key(q))).map((q) => ({ ...q, since: null })))]
+      .flatMap((q) => (this.pos.has(q.hand) && this.pos.has(q.to) ? [{ hand: this.arms.ends?.(q.hand)?.hand ?? this.p(q.hand), round: q.to === q.ship ? null : q.to, since: q.since }] : []));
   }
   /** What it takes to catch a ship, or that it is caught, or cannot be, and beside that what becomes of it. */
   private holdsAt(t: CanvasRenderingContext2D, f: Foe, how: { readonly caught: boolean; readonly far: boolean; /** The board it is said of: with what is in the air let go of. */ readonly as: Fight; readonly need: number | null; readonly grip: number; readonly will: number; readonly warns: boolean; readonly loosens: (Token & { readonly says: string }) | null; /** What her hands have on it next turn with those that wait until then. */ readonly rises: { readonly grip: number; readonly pull: number; readonly says: string } | null; readonly only: boolean }): void {
@@ -3309,7 +3326,7 @@ export class Stage {
     this.halt(HALT); const p = this.p(id); if (this.trial && !stone) this.add({ k: "chips", of: this.kindOf(id), line: this.spar(id), x: p.x, y: p.y, way: { x: 0, y: -1 }, n: 18, size: 12, color: PLATE, from: this.now, life: 1.5, seed: this.now * 11 + p.x });
     if (set) this.add({ k: "bits", x: p.x, y: p.y, n: 26, color: "#c9c3b4", from: this.now, life: 1.1, seed: this.now * 7 + p.x });
     /* with the wall go its shutters, and the hands on them */ const all = (this.view as Fight).arms.filter((a) => a.on === id || (slab?.kind === HAS_GATES && foeOf(this.view as Fight, a.on)?.kind === GATE));
-    const gone = gives?.tears ?? 0, /* it stands still first and makes that good afterwards (`halts`) */ wall = gone === 0 ? undefined : Math.round((1000 * (gone < 2.5 * HALT ? HALT + (gone - 0.1 * HALT) / 1.6 : gone)) / this.rate);
+    const gone = gives?.tears ?? 0, wall = gone === 0 ? undefined : Math.round((1000 * this.lasts(gone)) / this.rate);
     if (into !== null) { const n = this.takesIn(this.view as Fight, [[into, p.x]]).get(into); if (n === undefined) this.racked.delete(into); else this.racked.set(into, n); }
     /* on trial it hangs bent in all of them until it tears, and then in the one that has it (asked for so, 2026-12-24) */ if (this.trial) { const has = by === null ? null : this.p(by), /* a wall cracks, and the piece comes out of it where her hand is; the rest falls after it (asked for so, 2026-12-24) */ quarried = stone && has !== null && into !== null, { tears, hauls, off } = gives ?? { tears: quarried ? TEARS.held : 0, hauls: HAULS, off: quarried ? { x: has.x - p.x, y: has.y - p.y } : { x: 0, y: 0 } }; if (quarried) this.quarried.set(into, this.now + tears); if (quarried) this.add({ k: "bits", x: has.x, y: has.y, n: 22, color: "#c9c3b4", from: this.now + tears, life: 0.9, seed: this.now * 13 + has.x }); this.bringing.breaks(into ?? id, { x: p.x + off.x, y: p.y + off.y }, this.now, { tears, hauls }, by === null ? null : { id: by, at: this.p(by) }, new Map(all.flatMap((a) => (a.id === by ? [] : [[a.id, { ...this.p(a.id) }]])))); for (const a of all) { const q = this.pos.get(a.id); this.fists.set(a.id, this.now + tears + (a.id === by ? hauls + 0.05 : 0)); if (q !== undefined) q.shake = 1; } return wall; }
     for (const a of all) { const q = this.pos.get(a.id), at = this.p(a.id), long = Math.hypot(at.x - p.x, at.y - p.y) || 1; this.opens(a.id); if (q !== undefined) { q.vx += ((at.x - p.x) / long) * 620 * this.z; q.vy += ((at.y - p.y) / long) * 620 * this.z; } }
@@ -3395,8 +3412,11 @@ export class Stage {
   /** Time on the board stands nearly still while something breaks, and makes good for it at once afterwards. */
   private halts(dt: number): number {
     const { left, owes } = this.stop; if (left <= 0 && owes <= 0) return dt;
-    const held = Math.min(left, dt) * 0.9, back = left > 0 ? 0 : Math.min(owes, 0.6 * dt); this.stop = { left: left - dt, owes: owes + held - back }; return dt - held + back;
+    // Of a picture in which it ends, one part stands and the other makes good already: so it takes the same time on every screen.
+    const still = Math.min(Math.max(0, left), dt), held = 0.9 * still, back = Math.min(owes + held, 0.6 * (dt - still)); this.stop = { left: left - still, owes: owes + held - back }; return dt - held + back;
   }
+  /** How long it takes until the board has gone on by so many seconds: it stands first and makes good for that afterwards, and for what it still owes of a blow before. */
+  private lasts(secs: number): number { const { left, owes } = this.stop, stood = 0.1 * left, back = (owes + 0.9 * left) / 0.6; return secs <= stood ? 10 * secs : secs <= stood + 1.6 * back ? left + (secs - stood) / 1.6 : secs - owes; }
   /** What she was told last of her containers that held a blow. */
   private bent = "{}";
   private tellsBent(all: Readonly<Record<string, readonly Dent[]>>): void { const now = JSON.stringify(all); if (now !== this.bent) { this.bent = now; this.o.her.tell({ dented: all }); } }

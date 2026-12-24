@@ -22,7 +22,7 @@ import { NEW_LOOK } from "../weapons.ts";
 // The beds.
 
 const PLACES = {
-  title: { secs: B.TITLE, play: B.title },
+  title: { secs: B.TITLE_FIRST, play: B.title },
   "chart.1": { secs: B.LANES, play: B.lanes },
   "chart.2": { secs: B.RING, play: B.theRing },
   "chart.3": { secs: B.ROADS, play: B.roads },

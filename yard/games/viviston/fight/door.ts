@@ -11,7 +11,7 @@ import { named, without } from "./without.ts";
 import { actText, tell, type Told } from "./words.ts";
 
 /** A bay where something may stand: what the words of her hands give for it there, by the hand, and the caught ships that would come loose. */
-export type Seating = { readonly rib: number; readonly gives: readonly { readonly arm: string; readonly says: string; /** It gives nothing there, and says why: the ship would be loose after the turn. */ readonly ends: boolean }[]; readonly loose: readonly string[]; /** The ship is dragged there, past the bays between, and has been squeezed also where it then comes loose. */ readonly drags: boolean };
+export type Seating = { readonly rib: number; readonly gives: readonly { readonly arm: string; readonly says: string; /** It gives nothing there, and says why: that is over when the turn is. */ readonly ends: boolean }[]; readonly loose: readonly string[]; /** The ship is dragged there, past the bays between, and has been squeezed also where it then comes loose. */ readonly drags: boolean };
 /** What stands on the board, asked of the rules. */
 export type Asked = {
   /** The grip of a hand on what it holds, or on this one of several, with everything that adds to it. */

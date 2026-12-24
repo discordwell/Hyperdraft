@@ -110,6 +110,8 @@ function answers(b: Band, song: Sung, at: number, unit: number, loud: number, se
 // The title: her in the dark, humming, and once somebody on the radio.
 
 export const TITLE = 188;
+/** Its first part, which is all that is played: up to where she begins her tune again, on the chord it began with. The whole is four times as long in the making, and until it is made the title is silent (reported 2026-12-24). */
+export const TITLE_FIRST = 44;
 export function title(ctx: BaseAudioContext, grown: number): void {
   const b = new Band(ctx, "title", TITLE, LEVEL.title, "ribs", 0.55);
   const { far, near } = her(grown);
