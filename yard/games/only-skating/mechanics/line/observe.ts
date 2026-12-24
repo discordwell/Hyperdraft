@@ -13,7 +13,7 @@
 // whose move is hidden makes none, and she cannot fall in it, so every hit counts.
 
 import type { AmountNow, CardId, CardUid, EncSim, EnemyId, EnemyState, EnemyUid, EventLog, GameEvent, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
-import { SCREEN_SEED, actionDef, andList, capitalize, cardLabel, cloneState, defOf, encSim, endTurnThroughEnemyTurn, enemyDef, intentHidden, onInAt, redrawPiles, startPlayerTurn, tierMark, wordsOf } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, actionDef, andList, capitalize, cloneState, encSim, endTurnThroughEnemyTurn, enemyDef, intentHidden, onInAt, redrawPiles, startPlayerTurn, wordsOf } from "../../../../packages/core/src/index.ts";
 import { gods } from "../../bible/story.ts";
 import { counterWords, settle } from "../feats.ts";
 import type { Settlement } from "../feats.ts";
@@ -23,6 +23,7 @@ import { KINDS, LINE, LINE_EV, emptyBar, leadOf, payloadText, unpackBar } from "
 import { barLanded, holds, withFirst } from "./bar.ts";
 import { boardSays, boardView, mustRide, rideTimes } from "./boards.ts";
 import { holdsFor, mealGoes, stampOf, stampsFor, takesNow, waitedAll } from "./company.ts";
+import { cardName, nameOfCard } from "./card-name.ts";
 import { chipperView } from "./chipper.ts";
 import { crowdCards, crowdView } from "./crowd.ts";
 import { onceOff, readerNow, staleKind } from "./cardop.ts";
@@ -49,14 +50,6 @@ function foeName(es: EncSim, e: EnemyState): string {
   const name = nameOf(e);
   const twin = es.enc.enemies.some((x) => x.uid !== e.uid && nameOf(x) === name);
   return wordsOf(es.game).foeNumbers === "twins" && !twin ? name : `${name} ${e.uid}`;
-}
-
-/** A card of the run by its uid as the screen names it ("Kickflip+"), or "a card" for one the run does not hold. */
-function cardName(es: EncSim, uid: number): string {
-  const inst = es.run.deck[uid as CardUid];
-  if (inst === undefined) return "a card";
-  const def = defOf(es.game, es.run, uid as CardUid);
-  return cardLabel({ name: def.name, tierMark: tierMark(es.game, def, inst.tier) });
 }
 
 /** A god by the kind of trick that is his (story `gods`): "the Kick". */
@@ -483,7 +476,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     counter: counter.words,
     missing: counter.missing,
     notches: s.notches,
-    company: { meals: s.company.meals.map((m) => ({ name: m.card === null ? null : (es.game.content.cards[m.card as CardId]?.name ?? null), bar: m.bar })), feeds, goes: feeds && mealGoes(es, s), before: s.company.before, stamped: s.company.stamped, fresh: s.company.fresh ?? [], waits: waits === null ? null : { ...waits, name: cardName(es, waits.uid), full: waitedAll(es, waits) }, takes: takesNow(es, s) },
+    company: { meals: s.company.meals.map((m) => ({ name: m.card === null ? null : nameOfCard(es.game, m.card as CardId, m.fixed === true ? 1 : 0), bar: m.bar })), feeds, goes: feeds && mealGoes(es, s), before: s.company.before, stamped: s.company.stamped, fresh: s.company.fresh ?? [], waits: waits === null ? null : { ...waits, name: cardName(es, waits.uid), full: waitedAll(es, waits) }, takes: takesNow(es, s) },
     grows: growing(es, ride.nextBlow),
     beats: beats === null ? null : { last: cardName(es, beats.last), first: { uid: beats.first as number, name: cardName(es, beats.first) } },
     owes: holds(es, "crossed_ledger") ? (s.owes ?? []) : [],
