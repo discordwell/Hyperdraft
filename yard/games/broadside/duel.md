@@ -72,7 +72,7 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 | Long Range | Goes beside her, out of her reach | Swing toward him, inside four spaces | 3.6, 1.6, 4.3 |
 | Boarder | Comes in from the side to lie beside her | Straight on, and keep the bays on that side full | 2.6, 4.7, 5.6 |
 | In and Out | Passes wide, flights out one turn and home the next | Not toward him | 2.1, 4.9, 1.3 |
-| Spearhead | Down her own lane behind a Frigate | Swing away, out of the lane, and come at his back | 3.1, 3.1, 1.4 |
+| Spearhead | Down her own lane with two Frigates | Swing away, out of the lane, and come at his back | 3.1, 3.1, 1.4 |
 | The Salvo | On one side of her, two Launchers on the other | Counted before the Launchers stood there | |
 | Twice Over | Keeps all of them with him until they go together | Swing toward him, at the bays | 5.4, 2.4, 7.9 |
 | Dead Stop | Crosses her way slowly, side to her | Swing away and pass behind him | 3.4, 4.3, 1.4 |
@@ -110,6 +110,25 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 More hull gave Long Fuse, Ambush and Held Fire nothing (12 to 14, 13 to 15, 13 to 15). What did: a part that brings his own trick to her, and where he begins. Full Side's guns go off within three spaces, five from middle to middle; from ten away he never came there, and two or three loaded guns stayed silent the whole match. At six they go off in turn one at whoever does nothing, so he begins at seven.
 
 **Where he begins decides more than his hull** (23 December, counted). Bow to bow at 14 ahead he is on her in turn three, and a swing takes two: Headlong cost 8.4 of 12 there and 4.2 from 22 ahead, with the same hull and deck. Begin him 16 to 24 off. Whoever stays keeps away until turn twelve and then comes at her (`last`): without that, The Carrier still stood at turn 25 in every fourth match. From then on it matters more to him every turn, and from turn 16 on he goes one space more a turn than she does: of two that are as fast, the one who runs is never met (`comes` in duel.mjs). Against a player who only runs, twelve matches of the three who stay ended between turns 11 and 27.
+
+**The worst single turn** (letter 43 of the lead, 24 December: "who takes 8 or more in a turn that nothing on the turn before could have halved is a fault, whatever he costs on average"). Every captain and end on 20 real decks of his act, hull as she came to him. For each turn of 8 or more her turn before was played again with every swing, the Throttle, and each card of her hand, and he answered anew.
+
+| Worst turn | Who (turns of 8 or more in 20 matches) |
+|---|---|
+| 5 or less | Held Fire, Sealed, Sealed in act 2, Full Side in act 2, Twice Over: none |
+| 6 or 7 | Long Fuse, The Carrier, Close Escort, Boarder, Blind Side, Held Fire in act 2, Ambush in act 2: none |
+| 8 or 9 | Headlong 1, Ambush 1, Full Side 1, Interceptor 2, Long Range 1, In and Out 1, Spearhead 1, Interceptor in act 2 1, Dead Stop 2, One Pass 1, Headlong in act 2 2 |
+| 12 | Mine Belt 3, The Salvo 4, Long Fuse in act 2 1, Closing In 1, The Other One 3 |
+
+All but two of these 26 turns had an answer that left her 3 or more better off: in 15 a swing on the turn before, in 7 one card (a flight or a Guard Flight in the way, a Gun loaded), in 2 to lay nothing. Those stay: that is a captain one learns. The two without one were a ram by One Pass and by Headlong in act 2, and both had just laid **Full Burn+**: his ram goes on through all four spaces and takes 2 hull in each, past any armor, in the very turn he lays the card, and she can no longer swing out of it. On 100 matches each it was 2 and 1. Both have the plain card now. Headlong in act 2: turns of 8 or more 9 and now 2, he costs 2.3 as before. One Pass: 9 and now 5, 3.8 and now 3.3. None without an answer. **Spearhead** had two of them (letter 48, 24 December, 100 matches): 14 turns of 8 or more, 5 without an answer, 3.1 of 12. With one plain card it was 11 and 4, so it is the card itself; with both plain 4 and none, but he cost 1.7. A Destroyer out from the start gives nothing (1.7), two Frigates give 0.3, and with a section of hull more he is at 2.6 again: 100 matches of him as he stands, 3 lost, 3 turns of 8 or more, each with an answer (one of them with few: 31 of 440 things she could have done). So no captain of acts 1 and 2 has the refitted Full Burn, and that stands as a rule in `captains.mjs`; in act 3 it was counted for Blind Side (none without an answer).
+
+**Where the answer is one card** (letter 48, 24 December). Of the turns above whose best answer was a card, seven were asked again for one without: every swing, every ship sent, or nothing at all. Five have it. Two do not: Interceptor once (8 of 10 in turn five; only Fighters laid the turn before help) and The Salvo twice (12 of 12 in turn five and 8 of 9 in turn nine; only Fighters+).
+
+**Cold Start** (an end of act 1; letters 48 and 50, 24 December). His rule is `ends/coldstart.mjs`: he lies across her way with a card in every bay, each bay sleeps, one more is awake every turn, and as long as one sleeps he neither goes nor swings and has six more armor on every side. On the real decks of 40 runs that stood at that door he costs 2.3 of 12, The Carrier 2.6; over 100 matches 2.2, 2 lost, one turn of 8 or more and that with an answer, none left to the clock. Against one deck of each plan, 12 matches (The Carrier in brackets, 10 matches): fighters 5.5 (1.7), escorts 3.1 (7.3), guns 5.7 (10.3), torpedoes 1.0 (10.4), ram 2.9 (8.9). So he is the end that a fighter deck does not want and a ram or a torpedo does. What decided it:
+
+- **Where he lies.** With his long side across her lane a ram is there in turn three. With his bow at her lane, beside it, he cost 4.3 and 5 turns of 8 or more in 40, and most of all the ram.
+- **The armor and not the hull.** With two or three more he was beaten in his sleep by everybody and cost 1.2 to 1.7, almost all of it what her own rams cost, whether he had 18 hull or 28. With six he wakes with most of it, unless she has rammed.
+- **What wakes when.** The bays she does not see wake first, with ships in them that come round to her. The guns on her side wake last, and she can shoot them out of their bays before.
 
 **What each costs her** (23 December, 12:13 UTC: 80 whole Hard runs of the strong player on the rules of now, 56 of 100 won; in brackets the 80 runs an hour before, 54 won, when Long Fuse had two strong torpedoes of each kind, Second Pass went by further off, Full Side had 14 hull and Long Range 10; 12 hull, give or take 0.6; a captain of act 1 is met in act 2 as well).
 

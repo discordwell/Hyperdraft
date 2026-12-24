@@ -1,6 +1,7 @@
 // The captains: who sits in the other chair of a match. ../../../duel.md says what a match is, README.md how the rules read this. Data only.
 // Every card and part is hers too, with the same numbers: what one takes after a match comes out of `deck`, and a part off `parts`. So each deck holds something worth taking, and it is what beat her there.
 // name: how he fights. hull: of 12 for her on Hard. deck: ids of cards.mjs, a 2 at the end is the upgrade. at: where he lies when it begins, [ahead of her, to her starboard, face against hers: 0 her way, 2 toward her]. far: so many turns he looks ahead. foes: who is with him (road.mjs). brings: ships of his that are out from the start, by their cards, besides what his parts bring. laid: mines of his that lie there before anybody has moved, [ahead of her, to her starboard] each. loaded: guns that lie loaded from the start on the side he shows her. stays: he holds the end of an act and does not get away; last: his temper from the twelfth turn on. then: { from, near, temper }: from that turn on, or as soon as she is that near, this is his temper. chase: from that turn on he makes one space more than she does. later: { from, parts }: from that turn on he has these parts too, told from the start in his box and two turns before at his ship. rubble, drift: the rubble he fights in and which way it moves, mass: the middle of the dark mass, ground.mjs.
+// No captain of acts 1 and 2 has the refitted Full Burn: his ram through four spaces in the turn he lays it is a blow nobody can answer (letter 48 of the lead, 24 December 2026).
 // No Destroyer+ in any deck here: a torpedo every turn takes half her hull in two, and no answer to it is in her pool before act 3 (the players hand and the lead, 23 December 2026).
 // temper: the weights of ../players/tempers.mjs, one of the five there and what is different in him. does: what he does, in one sentence, for the map (../board/road.js; the lead, 23 December 2026). It is a promise: whatever it says he does has to be so in two turns of three (letter 29). asks: what he asks of whoever meets him, in a sentence for a reader (../../../wiki/pages.ts). No number of a part or a card in either: the part says its own when one points at it (the lead, 23 December 2026: two hints had gone stale).
 import { TEMPERS } from '../players/tempers.mjs'
@@ -21,7 +22,7 @@ export const CAPTAINS = [[
     does: 'He comes straight at you, to ram, and comes round again.',
     asks: 'Get out of the way late, so that he goes past and shows his back; then he comes round. Or hit his bow every turn as he comes: it wears, and then your hits go through.',
     deck: [...n(3, 'gun'), ...n(2, 'corvette2', 'grapple', 'fighters', 'boat'), 'corvette'], // no Ahead and no Tug, and less set on the ram: with the Ram's bow whole he cost 3.5 of 12 where he cost 1.8 (23 December). Two of his Corvettes are bettered since a Grapple holds from the next turn only (letter 40 of the lead: what he loses by it he gets back in something else): 3.7 before, 2.1 with that, 2.8 with them, 40 matches each
-    again: { now: 'Now a Throttle makes him faster.', parts: ['ram', 'telegraph'], deck: [...n(2, 'grapple', 'tug', 'gun2', 'fighters'), ...n(1, 'corvette', 'corvette2', 'ahead2', 'boat')] } },
+    again: { now: 'Now a Throttle makes him faster.', parts: ['ram', 'telegraph'], deck: [...n(2, 'grapple', 'tug', 'gun2', 'fighters'), ...n(1, 'corvette', 'corvette2', 'ahead', 'boat')] /* a plain Full Burn: with the bettered one a ram went on through four spaces, 2 hull each past any armor, in the turn he laid it. Of 100 matches 9 had a turn of 8 or more and one of them no answer the turn before; now 2, and none; he costs 2.3 as before (letter 43 of the lead, 24 December 2026) */ } },
   { id: 'fuse', name: 'Long Fuse', hull: 9, parts: ['magazine'], temper: like('salvo', { nerve: 0.3, wish: { beyond: 16 } }), far: 2, at: [8, -8, 0], rubble: [...rock(1, -5), ...rock(11, -5)],
     ...comes(5, like('salvo', { near: 5, pull: 3, care: 7, bite: 13, salvo: 10, alone: 2, ram: 30, wish: { meet: 14 } })),
     does: 'He sends torpedoes from the start, the slow ones first, and after a few turns he comes for you.',
@@ -61,6 +62,13 @@ export const CAPTAINS = [[
     does: 'Two Shield Ships stand between you and him, and Fighters are already out.',
     asks: 'Two Shield Ships stand between you and him, and what you fire ends there. Go through them with your bow, or come round from his other side.',
     deck: [...n(4, 'bombers'), ...n(3, 'fighters'), ...n(2, 'drones', 'guard', 'scramble'), 'tender'] },
+  { id: 'coldstart', name: 'Cold Start', hull: 24, parts: ['gundeck'], temper: like('wall', { near: 6, pull: 0, guns: 4, wish: { closed: 10 } }), far: 2, at: [12, 2, 3] /* across her way, so that whoever goes straight on rams his side while he sleeps; with his bow at her lane he cost 4.3 of 12, and 2.3 so (24 December, 40 matches) */, rubble: [...rock(5, 7), ...rock(18, -3)], stays: 1, last: LAST,
+    end: 'coldstart',
+    ...comes(7, like('wall', { near: 4, pull: 5, care: 7, bite: 12, guns: 4, ram: 30, wish: { along: 20, closed: 8, meet: 14 } })),
+    // the owner's side, 24 December 2026, in these words
+    does: 'He starts asleep, with armor all around. Every turn another of his bays wakes up, until all of him is awake.',
+    asks: 'He starts asleep, with armor all around. Every turn another of his bays wakes up, until all of him is awake. Ram him while he sleeps, for a ram goes past armor. Guns can shoot out what lies in a bay before it wakes.',
+    deck: [...n(2, 'corvette2', 'frigate', 'corvette', 'bombers'), ...n(1, 'gun', 'gun2', 'torpedo', 'grapple', 'fighters')] },
 ], [
   // ------------------------------------------------ act 2: six with two things that work together
   { id: 'belt', name: 'Mine Belt', hull: 13, parts: ['rack', 'rail'], temper: like('wall', { near: 10, pull: 1, guns: 0.5, stern: 2, salvo: 2, bow: 0, ram: 0, nerve: 0.6, wish: { across: 24, belted: 40 } }), far: 3, at: [13, -6, 1], laid: [[4, -7], [6, 8], [11, 0]] /* one on each way she can take, and a gap beside each. Without them he was solved by any swing in turn one: 0.3 of 12, for then he lies eleven spaces off to her side, and nothing he lays gets before her again */, rubble: [...rock(5, -12), ...rock(18, 3)], drift: 'starboard',
@@ -85,14 +93,21 @@ export const CAPTAINS = [[
     does: 'His flights come home and go out again in the same turn.',
     asks: 'His flights come home and go out again in the same turn, so do not wait until they are empty. Strike them while they are out, or go for him.',
     deck: [...n(3, 'fighters', 'bombers'), ...n(2, 'aboard'), ...n(1, 'fighters2', 'bombers2', 'lead2', 'scramble2', 'again', 'corvette')] },
-  { id: 'spearhead', name: 'Spearhead', hull: 7, parts: ['ram'], temper: like('ram', { near: 5, ram: 24, ships: 1.5, care: 9, wish: { facing: 8, spear: 10 } }), far: 3, at: [24, 1, 2], rubble: [...rock(15, 1), ...rock(9, 5), ...rock(4, 8)], drift: 'port',
-    does: 'He comes bow on to ram, with Frigates and a Destroyer, and nothing guards his back.',
-    asks: 'He comes bow on to ram, with Frigates and a Destroyer, and nothing guards his back: get behind him.',
-    deck: [...n(2, 'frigate', 'corvette', 'tender', 'ahead2', 'torpedo'), ...n(1, 'destroyer', 'grapple', 'tug2')] },
+  { id: 'spearhead', name: 'Spearhead', hull: 7, parts: ['ram'], temper: like('ram', { near: 5, ram: 24, ships: 1.5, care: 9, wish: { facing: 8, spear: 10 } }), far: 3, brings: ['frigate', 'frigate'] /* two Frigates with him from the start, for the refitted Full Burn he had: with it 14 turns of 8 or more in 100 matches and 5 of them with no answer the turn before; with a plain one 4 and none, but he cost 1.7 of 12 where he cost 3.1. With the two 2.0, and 2.5 with a section of hull more (letters 43 and 48 of the lead, 24 December 2026) */, at: [24, 1, 2], rubble: [...rock(15, 1), ...rock(9, 5), ...rock(4, 8)], drift: 'port',
+    does: 'He comes bow on to ram, two Frigates with him, and nothing guards his back.',
+    asks: 'He comes bow on to ram, two Frigates with him, and nothing guards his back: get behind him.',
+    deck: [...n(2, 'frigate', 'corvette', 'tender', 'ahead', 'torpedo'), ...n(1, 'destroyer', 'grapple', 'tug2')] },
   { id: 'salvo', name: 'The Salvo', hull: 16, parts: ['magazine', 'bowTugs'], temper: like('salvo', { salvo: 10, alone: -7 }), ...comes(7, like('salvo', { salvo: 10, alone: -7, near: 5, pull: 4, care: 7, bite: 12 })) /* he comes for whoever waits (the lead, 23 December: 13 turns for a careful player, "he needs something that makes waiting cost"): with a Throttle he slowed down again and stayed away. The same 3.9 of 12, 7 turns for 8, and of 88 matches 11 went to turn twelve where 18 did */, far: 3, at: [16, -10, 2], rubble: [...rock(4, -6), ...rock(9, -9), ...rock(13, -4)], drift: 'starboard', stays: 1, last: LAST, foes: [[0, 'torpedoBoat', 5, 8], [0, 'torpedoBoat', 10, 8]],
     does: 'He sends all of it in one turn from one side, and two Launchers send from the other. Wait, and he comes for you.',
     asks: 'He sends from one side, all of it in one turn, and two Launchers send from the other. Do not stay between them: your bow can look at one side only. Do not wait either: after a few turns he comes for you.',
     deck: [...n(3, 'torpedo2', 'slow2'), ...n(2, 'rerun', 'bombers2', 'corvette2'), ...n(1, 'spread2', 'guard2', 'destroyer', 'grapple2')] },
+  { id: 'onecable', name: 'One Cable', hull: 15, parts: ['gundeck', 'bowTugs'], temper: like('wall', { near: 7, pull: 3, guns: 4, stern: 24, bow: 2, care: 10, wish: { closed: 10, along: 8 } }), far: 3, at: [14, -8, 2], rubble: [...rock(6, 6), ...rock(18, 2)], stays: 1, last: LAST,
+    end: 'onecable',
+    ...comes(8, like('wall', { near: 5, pull: 4, care: 7, bite: 12, guns: 4, stern: 24, ram: 20, wish: { closed: 10, along: 12 } })),
+    // the owner's side, 24 December 2026; "whatever is between you" in their words: torpedoes are not cut
+    does: 'From turn two, both ships hang on one cable. Whoever turns drags the other around, and the cable cuts every small ship between you.',
+    asks: 'From turn two, both ships hang on one cable. Whoever turns drags the other around, and the cable cuts every small ship between you. Swing, and he stays where he is for that turn: then your torpedoes find him. Send small ships to his far side.',
+    deck: [...n(3, 'gun2'), ...n(2, 'gun', 'close2', 'corvette2', 'hold2'), ...n(1, 'over', 'torpedo2', 'seal2', 'grapple2')] },
 ], [
   // ------------------------------------------------ act 3: five with a deck that is whole
   { id: 'twice', name: 'Twice Over', hull: 15, parts: ['deck2', 'catapult', 'rail', 'patrol', 'bunkers'], brings: ['bombers'] /* what works twice is out from the start, and with Long Tanks it reaches her: without them 1.7 of 12. His Bombers are plain, all of them: bettered ones cost her 3.9, these 3.5 (23 December, the same 90 decks) */, temper: like('hangar', { near: 9, hunt: 1.6, care: 11, wish: { guarded: 10 } }), far: 3, at: [20, -9, 2], mass: [11, -5],
@@ -111,7 +126,7 @@ export const CAPTAINS = [[
     ...comes(5, like('wall', { near: 5, pull: 3, care: 9, guns: 4, bow: 0, stern: 14, ram: 20, wish: { along: 18, fast: 6 } })),
     does: 'He goes past you once, close and fast, and his guns go off as he does.',
     asks: 'He goes past you once, close and fast, and his guns go off as he does. Hit him as he goes by: he does not come back.',
-    deck: [...n(3, 'torpedo2', 'corvette2', 'guard2'), ...n(2, 'gun2'), ...n(1, 'destroyer', 'ahead2', 'slow2')] },
+    deck: [...n(3, 'torpedo2', 'corvette2', 'guard2'), ...n(2, 'gun2'), ...n(1, 'destroyer', 'ahead', 'slow2')] /* a plain Full Burn, as with Headlong in act 2: 8 at once from a ram with no answer the turn before, twice in 100 matches. Turns of 8 or more 9 and now 5, he costs 3.3 and not 3.8 (letter 43 of the lead, 24 December 2026) */ },
   { id: 'closing', name: 'Closing In', hull: 9, parts: ['bowTugs', 'rack', 'rail', 'deck2'], temper: like('hunter', { near: 4, pull: 3, hunt: 2, ships: 1.4, guns: 2, stern: 14, wish: { along: 18, mined: 8, closed: 6 } }), far: 3, at: [17, -11, 2], mass: [8, -6], brings: ['frigate2', 'frigate2', 'corvette2'], foes: [[0, 'minelayer', 12, 4, 2]],
     ...comes(5, like('hunter', { near: 4, pull: 5, hunt: 2, ships: 1.4, guns: 2, stern: 14, wish: { along: 18, mined: 8, closed: 6 } })), // nobody who is as fast never lets her get away: from turn five he is faster. 3.5 of 12 with the Frigates and the Minelayer, 2.1 before (23 December). A Corvette+ is out with them since his Grapples hold from the next turn only (letter 40 of the lead, 23 December): 2.9 before, 2.2 with that, 2.8 with it, on the decks of the later runs; on decks without a Magazine and half as many better cards he costs 7
     does: 'He never lets you get further away, and takes your ways one after the other: a Minelayer and his Frigates are out as he begins.',

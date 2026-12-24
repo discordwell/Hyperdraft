@@ -28,6 +28,7 @@ export const ICONS = {
   ram: { name: 'Ram', says: 'A bow goes into the other great ship, past any armor. Whoever rams lies still for a turn.' },
   blocked: { name: 'Way blocked', says: 'Somebody lies right before this bay. What is in it stays there until the way is free.' },
   shut: { name: 'Held shut', says: 'A small ship of his lies at this bay. Nothing goes in and nothing comes out.' },
+  sleeps: { name: 'Asleep', says: 'Nothing goes into this bay and nothing comes out of it, and a gun in it is silent. It is awake when these turns are over.' },
   waits: { name: 'Waits', says: 'As many small ships are out as can be. This one goes by itself when there is room.' },
   early: { name: 'Lost before it fires', says: 'This gun is hit before her guns fire, and is lost.' },
   stops: { name: 'Stopped', says: 'Something takes the blow, and what lies behind it loses nothing.' },
@@ -57,6 +58,9 @@ export const ICONS = {
   rare: { name: 'Rare', says: 'The rarest cards.' },
   won: { name: 'Fights won', says: 'So many fights of this run lie behind her.' },
   stop: { name: 'Stops', says: 'This stop, and the last one before whoever holds the way out.' },
+  map: { name: 'Map', says: 'Where she has been, and where she can still go.' },
+  wiki: { name: 'Wiki', says: 'Every card, every ship and every rule.' },
+  menu: { name: 'Menu', says: 'Sound, how quick a turn plays, and the way out.' },
   pic: { name: '', says: '' }, // a card, a part or a small foe by its own picture: its name and its sentence come with it
   none: { name: 'Nobody in reach', says: 'No loaded gun of hers has anybody before it this turn.' },
 }
@@ -76,14 +80,14 @@ const ALL = { ...ICONS, ...WORDS }, esc = (t) => String(t ?? '').replace(/[&<>"]
 
 /** The bare drawing. */
 export const drawn = (id) => DRAWN[id] === undefined ? '' : `<svg class="ic-pic" viewBox="0 0 32 32" aria-hidden="true">${DRAWN[id]}</svg>`
-/** A sign and its number, as html. n: the number, or what stands in its place. turns: in so many turns, 1 is this one: a slanted bar stands before that number, so that it is not read as a loss. his, harm: whose it is, and that it is her loss. pic: a small picture in the place of the drawing, as html (small, below). says: what is to be told here, instead of what the set says; more: a line after it. name: another name for it here. on: it is told in the box of the thing it stands on (table.js, about), and has none of its own. */
+/** A sign and its number, as html. n: the number, or what stands in its place. turns: in so many turns, 1 is this one: a slanted bar stands before that number, so that it is not read as a loss. his, harm: whose it is, and that it is her loss. pic: a small picture in the place of the drawing, as html (small, below). says: what is to be told here, instead of what the set says; more: a line after it. name: another name for it here. cap: the key that does it. on: it is told in the box of the thing it stands on (table.js, about), and has none of its own. */
 export function icon(id, n = null, { turns = null, his = false, harm = false, pic = '', on = false, cls = '', ...how } = {}) {
   const k = turns ?? n; return `<span class="ic${his ? ' his' : ''}${harm ? ' harm' : ''}${cls ? ` ${cls}` : ''}" ${on ? `data-on="${id}"` : told(id, { n, turns, ...how })}>${pic || drawn(id)}${turns === null ? '' : '<i class="in"></i>'}${k === null || k === '' ? '' : `<b>${esc(k)}</b>`}</span>`
 }
 /** A thing as one sees it from above, small: a small foe, a ship, a torpedo (table.js draws it; its rule fills --small), or the picture of a card or a part. */
 export const small = (id, his = false) => `<i class="ic-small" data-small="${his ? 'his' : 'her'}:${esc(id)}"></i>`
 /** What makes an element that is there already open the box of a sign. */
-export const told = (id, { n = null, turns = null, says = '', more = '', name = '' } = {}) => [['icon', id], ['n', n], ['turns', turns], ['says', says], ['more', more], ['name', name]].filter(([, v]) => v !== null && v !== '').map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')
+export const told = (id, { n = null, turns = null, says = '', more = '', name = '', cap = '' } = {}) => [['icon', id], ['cap', cap], ['n', n], ['turns', turns], ['says', says], ['more', more], ['name', name]].filter(([, v]) => v !== null && v !== '').map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')
 
 /** The first word in this text that has no sign, and so nothing one could point at. A box holds one or two plain sentences, and a word that is a sign is explained where that sign stands (the lead, 2026-12-23: "and not by a second and third paragraph in the same box"). */
 export const word = (text) => Object.keys(WORDS).map((id) => [text.search(WORDS[id].word), id]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null
@@ -93,5 +97,5 @@ export const saysOf = (all) => all.map(({ id, says }) => `<p class="does">${draw
 /** What the box says of these signs. */
 export function box(all) {
   const texts = all.map(({ id, says, more, turns }) => [says || ALL[id]?.says || '', more, turns != null && !says /* what is said here says when */ ? (turns > 1 ? `In ${turns} turns: this one is the first.` : 'At the end of this turn.') : ''].filter(Boolean))
-  return all.map(({ id, n, name, his, harm, turns }, i) => `<h3 class="${his ? 'his' : ''}${harm ? ' harm' : ''}">${ICONS[id] ? drawn(id) : ''}${esc(name || ALL[id]?.name || '')}${n != null && n !== '' ? `<span>${turns != null ? '<i class="in"></i>' : ''}${esc(n)}</span>` : ''}</h3>${texts[i].map((l) => `<p>${esc(l)}</p>`).join('')}`).join('') + (all.length > 1 ? '' : under(word(texts.flat().join(' '))))
+  return all.map(({ id, n, name, cap, his, harm, turns }, i) => `<h3 class="${his ? 'his' : ''}${harm ? ' harm' : ''}">${ICONS[id] ? drawn(id) : ''}${esc(name || ALL[id]?.name || '')}${n != null && n !== '' ? `<span>${turns != null ? '<i class="in"></i>' : ''}${esc(n)}</span>` : ''}${cap ? `<kbd>${esc(cap)}</kbd>` : ''}</h3>${texts[i].map((l) => `<p>${esc(l)}</p>`).join('')}`).join('') + (all.length > 1 ? '' : under(word(texts.flat().join(' '))))
 }

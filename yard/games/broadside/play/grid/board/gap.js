@@ -1,0 +1,187 @@
+// gap.js: what the game is about, seen on its map by somebody who reads nothing: she opens the ice. (The owner, 2026-12-23: what lies under a game is worked out and then seen.)
+// Plates of ice lie between the stops, and the ways are the cracks in them. Where she has gone the crack is a black lane as wide as she is, and it stays. Freighters sit fast in the ice at the stops ahead; those she has come to follow her in the lane, bow to the planet. A wall of ice shuts the act, and whoever holds its end lies in the one opening of it.
+// All of it is made from how the run stands (road.js says it, `shows`), and nothing of it is kept anywhere. It belongs to the map (chart.js), which puts `g` into its own group and tells it the time.
+import * as T from 'three'
+import { clamp, lerp, rnd, smooth } from '../pieces/hulls.js'
+import { INK, vec } from '../pieces/palette.js'
+import { U } from '../her/look.js'
+import { ACTS } from '../../run/table.mjs'
+import { flat } from '../pieces/worlds.js'
+
+const OPEN = 158, THICK = 66 // half of the opening in the wall; one layer of the wall
+const PLATE = 40, OF = ACTS.reduce((n, a) => n + a.rows, 0) // how wide one of the plates is that he pushes into the last gap, and how many there are in a run: one for every stop (../../run/table.mjs, ACTS)
+const LANE = 68, CRACK = 15 // half as wide as the lane behind her is, for she is that wide; half of a way nobody has gone
+/** Act by act: how large a plate is, how much longer along the orbit than across it, how near two seeds may lie and how many are thrown (few: slabs with open space between them), how much space lies round one and how many of a hundred are missing, at the left end of the act and before its wall, how many are large, and how much it moves:
+ *  loose plates; a dense field, ridge beside ridge; plates like towns, which grind on each other. */
+const ICE = [{ size: 132, thin: 1, apart: 0.56, thrown: 2.4, space: [15, 2], gone: [26, 0], large: 13, moves: 1 }, { size: 124, thin: 1.9, apart: 0.5, thrown: 4, space: [5, 2], gone: [5, 0], large: 14, moves: 0.4 }, { size: 184, thin: 1.15, apart: 0.6, thrown: 4, space: [11, 5], gone: [8, 2], large: 10, moves: 2.4 }]
+const FILE = 128, SLOW = 8, LAG = 230 // the freighters behind her: from one to the next; how fast they come on while she lies still, in units a second; how far one lies behind its place when the map is opened
+const SEEN = `uniform float uSeen; vec3 seen(vec3 c){ return mix(${vec(INK.space)}, c, uSeen); }`
+
+/** Boxes in one geometry, each with its tone: [x, y, z, long, high, wide, tone]. */
+function boxes(list) {
+  const P = [], N = [], K = []; for (const [x, y, z, l, h, w, tone] of list) { const b = new T.BoxGeometry(l, h, w).toNonIndexed(), p = b.attributes.position, n = b.attributes.normal; for (let i = 0; i < p.count; i++) { P.push(p.getX(i) + x, p.getY(i) + y, p.getZ(i) + z); N.push(n.getX(i), n.getY(i), n.getZ(i)); K.push(tone) } b.dispose() }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('tone', new T.Float32BufferAttribute(K, 1)); return g
+}
+/** One freighter, as long as 1, bow to +x: blunt, a spine and what it carries, and the bridge behind. tone 2: what its engine gives. */
+const FREIGHTER = [[0.40, 0, 0, 0.18, 0.20, 0.34, 1], [0, 0, 0, 0.84, 0.10, 0.10, 0.4], [0.21, 0.04, 0, 0.15, 0.22, 0.42, 0.72], [0.03, 0.04, 0, 0.13, 0.22, 0.42, 0.92], [-0.14, 0.04, 0, 0.15, 0.22, 0.42, 0.72], [-0.36, 0.06, 0, 0.20, 0.30, 0.36, 1], [-0.60, 0, 0, 0.30, 0.02, 0.13, 2]]
+
+/** The point of a line that lies nearest: how far away, where, by how much of the line, and which way the line goes there. */
+function nearest(line, x, z) {
+  let best = 1e9, a = 0, b = 0, k = 0, u = 1, v = 0; const n = line.length - 1
+  for (let i = 0; i < n; i++) { const [px, pz] = line[i], dx = line[i + 1][0] - px, dz = line[i + 1][1] - pz, l = dx * dx + dz * dz || 1, t = clamp(((x - px) * dx + (z - pz) * dz) / l), qx = px + dx * t, qz = pz + dz * t, d = (x - qx) ** 2 + (z - qz) ** 2; if (d < best) { best = d; a = qx; b = qz; k = (i + t) / n; const m = Math.sqrt(l); u = dx / m; v = dz / m } }
+  return { far: Math.sqrt(best), x: a, z: b, k, u, v }
+}
+/** Points that are asked for by their place. free: whether none lies nearer than that, which is at most G. */
+function spots(G) { const at = new Map(), cell = (x, z) => Math.floor(x / G) * 8192 + Math.floor(z / G); return { put(x, z) { const k = cell(x, z); at.has(k) ? at.get(k).push([x, z]) : at.set(k, [[x, z]]) }, free(x, z, far) { const k = cell(x, z); for (let i = -8192; i < 8193; i += 8192) for (let j = -1; j < 2; j++) for (const [a, b] of at.get(k + i + j) ?? []) if ((a - x) ** 2 + (b - z) ** 2 < far * far) return false; return true } } }
+/** The plates as they broke: around each seed all that is nearer to it than to any other. Seeds that lie in pairs, one on each side of a way, have their crack on the way itself. Gives [{ me, at: [[x, z, who]] }]: me, who: which seed it is, and which lies beyond the edge that begins there. */
+function plates(seeds, size) {
+  const S = size * 1.6, box = new Map(), key = (i, j) => i * 4096 + j, put = seeds.map(([x, z], i) => { const k = key(Math.floor(x / S) + 900, Math.floor(z / S) + 900); box.has(k) ? box.get(k).push(i) : box.set(k, [i]); return k })
+  return seeds.map(([x, z], me) => {
+    const r = size * 0.74, round = []; for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) for (const o of box.get(put[me] + key(i, j)) ?? []) { const d = (seeds[o][0] - x) ** 2 + (seeds[o][1] - z) ** 2; if (o !== me && d < 4.6 * r * r) round.push([d, seeds[o], o]) } round.sort((a, b) => a[0] - b[0])
+    let at = [[-r, -r * 0.8], [r * 0.9, -r], [r, r * 0.85], [-r * 0.85, r]].map(([a, b]) => [x + a, z + b, -1])
+    let most = 9 * r * r; for (const [d, [a, b], who] of round) { if (d > 4 * most) break; const mx = (a + x) / 2, mz = (b + z) / 2, nx = a - x, nz = b - z, side = ([p, q]) => (p - mx) * nx + (q - mz) * nz, out = []; at.forEach((p, i) => { const q = at[(i + 1) % at.length], s = side(p), t = side(q); if (s <= 0) out.push(p); if ((s < 0) !== (t < 0)) { const k = s / (s - t); out.push([lerp(p[0], q[0], k), lerp(p[1], q[1], k), s <= 0 ? who : p[2]]) } }); if (out.length < 3) { at = out; break } if (out.length !== at.length || out.some((p, i) => p !== at[i])) { at = out; most = 0; for (const p of at) most = Math.max(most, (p[0] - x) ** 2 + (p[1] - z) ** 2) } }
+    return { me, at }
+  }).filter((q) => q.at.length > 2)
+}
+
+/** Out of the way of a line, to that side of it where the middle of the plate lies. thin: the line ends in a point, as wide there as a bow. */
+const parts = (p, q, line, wide, thin) => { const o = nearest(line, p[0], p[1]); if (thin) wide *= 1 - 0.9 * smooth(0.5, 0.92, o.k); if (o.far >= wide) return p; const s = (q.x - o.x) * -o.v + (q.z - o.z) * o.u < 0 ? -1 : 1, m = s * wide - (p[0] - o.x) * -o.v - (p[1] - o.z) * o.u; return [p[0] - o.v * m, p[1] + o.u * m] }
+const ragged = (p, wide) => wide * (0.90 + 0.34 * rnd(Math.round(p[0] * 0.21) * 31 + Math.round(p[1] * 0.21), 84))
+/** Whether a line lies between two points. */
+const between = (line, a, b) => { const side = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]) > 0; for (let i = 1; i < line.length; i++) if (side(a, b, line[i - 1]) !== side(a, b, line[i]) && side(line[i - 1], line[i], a) !== side(line[i - 1], line[i], b)) return true; return false }
+/** The ice of an act as it lies there before she comes: [{ x, z, i, mx, mz, at: [[x, z, crack]] }]. x, z, i: the middle and the number of the plate it is part of: a large plate is several that hold together, and between two of them runs a hairline (crack 1) or nothing (2). mx, mz: its own middle.
+ *  ways: every way there is, each as a line; slits: the cracks in which freighters sit fast, each as a line to the tip of a bow, `wide` to each side; holes: where nothing may lie, [x, z, r]; inside(x, z, i): whether there is ice at all. */
+function lies({ ways, slits, wide, holes, inside, box, act }) {
+  const { size, thin, apart, thrown, space, gone, large } = ICE[act], half = size * 0.40, drawn = [...ways, ...slits].map((w) => w.map(([x, z]) => [x * thin, z])), seeds = holes.map(([x, z]) => [x * thin, z]) /* what would lie in a hole is left out */, taken = spots(size * 0.62), goes = spots(half * 0.8), free = taken.free, on = (pair, x) => lerp(pair[0], pair[1], clamp((x - box[0]) / (box[1] - box[0])))
+  const put = (x, z) => { if (holes.some(([a, b, r]) => Math.hypot(a - x / thin, b - z) < r)) return; seeds.push([x, z]); taken.put(x, z) }; for (const w of drawn) for (let i = 1; i < w.length; i++) for (const k of [0, 0.5]) goes.put(lerp(w[i - 1][0], w[i][0], k), lerp(w[i - 1][1], w[i][1], k))
+  for (const w of slits) for (const k of [0.25, 0.8]) for (const s of [-1, 1]) put(lerp(w[0][0], w[1][0], k) * thin, w[0][1] + s * Math.min(half * 0.8, wide * 2.4))
+  for (const w of drawn.slice(0, ways.length)) { let run = size * 0.4; for (let i = 1; i < w.length; i++) { const [ax, az] = w[i - 1], [bx, bz] = w[i], l = Math.hypot(bx - ax, bz - az); run += l; if (run < size * 0.74) continue; run = 0; const u = (bx - ax) / l, v = (bz - az) / l, two = [[bx - v * half, bz + u * half], [bx + v * half, bz - u * half]]; if (two.every(([x, z]) => free(x, z, size * 0.5))) for (const [x, z] of two) put(x, z) } }
+  const [x0, x1, z0, z1] = [box[0] * thin, box[1] * thin, box[2], box[3]], many = Math.floor((x1 - x0) * (z1 - z0) / (size * size) * thrown)
+  // a few large ones, wherever no way runs through them, and round each of them what broke off
+  const big = [], held = []; for (let i = 0; i < many; i++) { const x = lerp(x0, x1, rnd(i, act + 71)), z = lerp(z0, z1, rnd(i, act + 72)), r = size * (0.84 + 0.40 * rnd(i, 73)); if (big.every(([a, b, q]) => Math.hypot(a - x, b - z) > r + q + size * 0.7) && goes.free(x, z, half * 0.8) && !drawn.some((w) => nearest(w, x, z).far < size * 0.5) && rnd(i, 70) * 100 < large) big.push([x, z, r]) }
+  for (const [n, [x, z, r]] of big.entries()) for (let i = 0; i < 9; i++) { const a = rnd(n * 9 + Math.floor(i / 3), 77) * 6.283 + (i % 3) * 0.19, q = r + size * (0.22 + 0.20 * rnd(n * 9 + i, 78)), u = x + q * Math.cos(a), v = z + q * Math.sin(a); if (free(u, v, size * 0.17) && goes.free(u, v, half * 0.8)) put(u, v) }
+  for (let i = 0; i < many; i++) { const x = lerp(x0, x1, rnd(i, act + 81)), z = lerp(z0, z1, rnd(i, act + 82)); if (free(x, z, size * apart * (0.8 + 0.5 * rnd(i, 79))) && goes.free(x, z, half * 0.8)) put(x, z) }
+  for (const [x, z, r] of big) held.push([x, z, r]); const hold = seeds.map(([x, z]) => held.findIndex(([a, b, r]) => Math.hypot(a - x, b - z) < r && !drawn.some((w) => between(w, [a, b], [x, z]))))
+  const all = plates(seeds, size).filter(({ me }) => me >= holes.length).map(({ me, at }) => { const [mx, mz] = seeds[me], h = hold[me], [x, z] = h < 0 ? [mx, mz] : held[h]; return { x: x / thin, z, i: h < 0 ? me : 5000 + h, h, mx: mx / thin, mz, at: at.map(([a, b, who]) => [a / thin, b, h >= 0 && who >= 0 && hold[who] === h ? (rnd(Math.min(me, who) * 7 + Math.max(me, who), 69) < 0.4 ? 1 : 2) : 0]) } })
+    .filter((q) => inside(q.x, q.z, q.i) && (q.h >= 0 || rnd(q.i, 83) * 100 > on(gone, q.x) || ways.some((w) => nearest(w, q.x, q.z).far < size * 0.7)))
+  // each a little smaller than its place, broken roughly along every way there is, and away from what stands on the map
+  const sides = ways.map((w) => [0, 1].flatMap((i) => [Math.min(...w.map((p) => p[i])), Math.max(...w.map((p) => p[i]))])), near = (q, reach) => ways.filter((w, i) => { const [a, b, c, d] = sides[i]; return q.mx > a - reach && q.mx < b + reach && q.mz > c - reach && q.mz < d + reach && nearest(w, q.mx, q.mz).far < reach })
+  for (const q of all) {
+    const mine = near(q, size * 1.6), tight = slits.filter((w) => nearest(w, q.mx, q.mz).far < size * 1.6), here = holes.filter(([x, z, r]) => Math.hypot(q.mx - x, q.mz - z) < r + size), out = []; q.at.forEach((p, k) => { const o = q.at[(k + 1) % q.at.length], l = Math.hypot(o[0] - p[0], o[1] - p[1]), mid = [(p[0] + o[0]) / 2, (p[1] + o[1]) / 2], by = mine.some((w) => nearest(w, ...mid).far < 60) || tight.some((w) => nearest(w, ...mid).far < 40) || here.some(([x, z, r]) => Math.hypot(mid[0] - x, mid[1] - z) < r + 0.5 * l), n = by ? Math.max(1, Math.round(l / (tight.length ? 20 : 32))) : 1; for (let j = 0; j < n; j++) out.push([lerp(p[0], o[0], j / n), lerp(p[1], o[1], j / n), p[2]]) })
+    q.at = out.map((p) => { const l = Math.hypot(p[0] - q.x, p[1] - q.z) || 1, k = Math.max(0.2, 1 - on(space, q.x) / l); let o = [q.x + (p[0] - q.x) * k, q.z + (p[1] - q.z) * k]; for (const w of mine) o = parts(o, q, w, ragged(p, CRACK)); for (const w of tight) o = parts(o, q, w, wide, 1); for (const [x, z, r] of here) { const d = Math.hypot(o[0] - x, o[1] - z), far = r * (0.92 + 0.22 * rnd(Math.round(p[0] * 0.2) + Math.round(p[1] * 0.2) * 17, 85)); if (d < far) o = d < 1 ? [x + far, z] : [x + (o[0] - x) * far / d, z + (o[1] - z) * far / d] } return [o[0], o[1], p[2]] })
+  }
+  return all
+}
+let kept = { key: '' } // the ice that was broken last: the map is made anew after every fight, and it is the same ice
+/** The field on the map. lane(past, now): where she has gone, and where she goes just now. */
+function field(key, how, uSeen) {
+  if (kept.key !== key) kept = { key, all: lies(how) }
+  const { size, moves } = ICE[how.act], { all } = kept, edges = all.reduce((n, q) => n + q.at.length, 0), V = edges * 9, P = new Float32Array(V * 3), O = new Float32Array(V * 3), A = new Float32Array(V * 4), B = new Float32Array(V * 3), g = new T.BufferGeometry(), HIGH = -44, DEEP = 30
+  for (const [k, a, n] of [['position', P, 3], ['opens', O, 3], ['how', A, 4], ['own', B, 3]]) g.setAttribute(k, new T.BufferAttribute(a, n)) // opens: how far it still gives way, and when, by how much of her way; how: how far from the edge, how the edge lies to the sun (-9: a hairline in a plate, -5: no edge at all), the tone of its plate, 1 for its side and -1 where the break is fresh, along her lane; own: its plate's middle and number
+  const uGone = { value: 9 }, stuff = flat('ice', `attribute vec3 opens, own; attribute vec4 how; varying vec4 vHow; varying float vGlint; uniform float uT, uGone;
+    void main(){ float on = smoothstep(0.0, 0.10, uGone - opens.z), n = own.z, w = ${(0.055 * moves).toFixed(4)}; vHow = how; if(how.w < 0.5) vHow.w = min(how.w, -on*step(1.0, abs(opens.x) + abs(opens.y))*step(how.x, 0.0)); vec3 p = position; p.xz += opens.xy*on; vec2 o = p.xz - own.xy; float a = 0.010*${moves.toFixed(2)}*sin(uT*0.11 + n*2.4), tip = w*sin(uT*0.23 + n*1.7), tilt = w*cos(uT*0.19 + n*2.9);
+      p.xz = own.xy + vec2(o.x - o.y*a, o.y + o.x*a) + 2.4*${moves.toFixed(2)}*vec2(sin(uT*0.17 + n), cos(uT*0.14 + n*1.3)); p.y += o.x*tip + o.y*tilt; vGlint = (tilt - tip)/${(0.11 * Math.max(moves, 0.1)).toFixed(4)}; gl_Position = projectionMatrix*modelViewMatrix*vec4(p, 1.0); }`,
+  `varying vec4 vHow; varying float vGlint; ${SEEN} void main(){ float fresh = clamp(-vHow.w, 0.0, 1.0), wide = vHow.y < -8.0 ? 1.1 : 2.4 + 2.6*fresh, line = 1.0 - smoothstep(wide, wide + fwidth(vHow.x), vHow.x), lit = smoothstep(0.05, 0.75, vHow.y); /* a thin pale edge only where the light strikes, brightest where she broke it: ice, and no stone (the lead, 2026-12-24) */
+    vec3 c = mix(${vec(INK.night)}, ${vec(INK.ice)}, vHow.w > 0.5 ? 0.02 : vHow.y < -8.0 && line > 0.0 ? mix(0.15, 0.0, line) : 0.12 + 0.10*vHow.z + 0.03*vGlint); if(vHow.w <= 0.5) c = mix(c, mix(${vec(INK.ice)}, ${vec(INK.star)}, 0.6), line*lit*(${how.act === 1 ? '0.30' : '0.42'} + 0.55*fresh)); gl_FragColor = vec4(seen(c), 1.0); }`, { uniforms: { uSeen, uGone }, with: { side: T.DoubleSide } }), m = new T.Mesh(g, stuff); m.frustumCulled = false; m.renderOrder = -39
+  /** past: the lines she has gone; now: the one she goes along now, with how much of it lies before her bow. */
+  function lane(past, now = null) {
+    let v = 0; const put = (p, y, o, e, sun, tone, side, q) => { P[v * 3] = p[0]; P[v * 3 + 1] = y; P[v * 3 + 2] = p[1]; O[v * 3] = o[0]; O[v * 3 + 1] = o[1]; O[v * 3 + 2] = o[2]; A[v * 4] = e; A[v * 4 + 1] = sun; A[v * 4 + 2] = tone; A[v * 4 + 3] = side; B[v * 3] = q.x; B[v * 3 + 1] = q.z; B[v * 3 + 2] = q.i; v++ }, none = [0, 0, -9]
+    for (const q of all) {
+      const mine = past.filter((l) => nearest(l, q.mx, q.mz).far < size * 1.6), next = now && nearest(now.line, q.mx, q.mz).far < size * 1.6, at = q.at.map((p) => { let o = p; for (const l of mine.length > 1 ? [...mine, ...mine] : mine) o = parts(o, q, l, ragged(p, LANE)); return o }), fresh = at.map((p, i) => (p === q.at[i] ? 0 : -1)), goes = at.map((p, i) => { if (!next) return none; const o = parts(p, q, now.line, ragged(q.at[i], LANE)); return o === p ? none : [o[0] - p[0], o[1] - p[1], nearest(now.line, p[0], p[1]).k * now.long - now.ahead] })
+      if (mine.length > 1 && at.some((p) => mine.some((l) => nearest(l, p[0], p[1]).far < LANE * 0.6))) continue // between two lanes nothing is left of it
+      const n = at.length, mx = at.reduce((s, p) => s + p[0], 0) / n, mz = at.reduce((s, p) => s + p[1], 0) / n, mid = [mx, mz], tone = rnd(q.i, 86), shift = next ? [goes.reduce((s, o) => s + o[0], 0) / n, goes.reduce((s, o) => s + o[1], 0) / n, Math.min(...goes.map((o) => (o === none ? 9 : o[2])), 9)] : none
+      for (let i = 0; i < n; i++) { const a = at[i], b = at[(i + 1) % n], oa = goes[i], ob = goes[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, far = Math.abs((mx - a[0]) * dz - (mz - a[1]) * dx) / l, s = ((a[0] + b[0]) / 2 - mx) * dz - ((a[1] + b[1]) / 2 - mz) * dx < 0 ? -1 : 1, sun = q.at[i][2] ? (q.at[i][2] === 1 ? -9 : -5) : (dz * -0.68 - dx * -0.73) * s / l
+        put(mid, HIGH, shift, far, sun, tone, 0, q); put(a, HIGH, oa, 0, sun, tone, fresh[i], q); put(b, HIGH, ob, 0, sun, tone, fresh[(i + 1) % n], q); put(a, HIGH, oa, 0, sun, tone, 1, q); put(b, HIGH, ob, 0, sun, tone, 1, q); put(a, HIGH - DEEP, oa, 0, sun, tone, 1, q); put(b, HIGH, ob, 0, sun, tone, 1, q); put(b, HIGH - DEEP, ob, 0, sun, tone, 1, q); put(a, HIGH - DEEP, oa, 0, sun, tone, 1, q) }
+    }
+    g.setDrawRange(0, v); for (const k of ['position', 'opens', 'how', 'own']) g.attributes[k].needsUpdate = true
+  }
+  return { m, lane, uGone, count: all.length }
+}
+
+export function gap({ act, rows, abreast, STEP, WIDE, HALF, place, course, mid, phone, calm }) {
+  const g = new T.Group(), uSeen = { value: 1 }, uDots = { value: 1 }, uHigh = { value: 400 }, r0 = mid - (rows + 1) * STEP, LONG = phone ? 104 : 62, M = new T.Object3D(), end = place(rows + 1, null) // r0: the orbit the wall stands on; LONG: of a freighter. On a phone it is larger, or it would be dust there
+
+  // ---- the wall, and beyond it the last gap of the run, which the other ship shuts. On the maps of the first acts it is far off before the planet, nearer in the second; in the third it is the end of the map. All of it blocks of ice in one draw
+  const far = [{ size: 0.36, x: 430, z: -430, r: 3000 }, { size: 0.64, x: 330, z: -470, r: 3400 }][act], S = far?.size ?? 1, HER = [mid, 0, r0], HIS = far ? [end[0] + far.x + far.r, far.z, far.r] : HER, wide1 = (n) => (OPEN + PLATE / 2 * (OF - n)) * S // HER, HIS: the rounds on which the two walls stand, x, z and how wide: his lies where the page has room for it, above whoever holds this act's gap; S: how large everything is there; wide1: half of what is open when so many plates stand in it
+  const named = (z) => (z > 0 && z < (phone ? 470 : 390) ? 0.42 : 1) /* under the name of him who holds this act's gap it is dark, for that is read */, blocks = [], layers = (on, open, size, tone, most, from) => { for (const layer of [0, 1]) { const q = on[2] + (layer - 0.5) * THICK * size, first = open / q; for (const side of [-1, 1]) for (let a = first, i = from + layer * 100 + (side > 0 ? 50 : 0); a < most; i++) { const long = (74 + 58 * rnd(i, act + 21)) * size, w = long / q; const at = side * (a + w / 2); blocks.push({ on, r: q, a: at, low: 100 * size, long: long - 7 * size, thick: (THICK - 7) * size, high: ((a === first ? 150 : 84) + 60 * rnd(i, 31)) * size, tone: tone(q * Math.sin(at)), i }); a += w } } }
+  layers(HER, far ? OPEN : wide1(0), 1, named, Math.asin(Math.min(0.96, 3.1 * WIDE / r0)), 0); if (far) layers(HIS, wide1(0), S, () => 0.8, 0.36, 400)
+  const FIRST = blocks.length, side = (i) => (i % 2 ? -1 : 1), seat = (i) => side(i) * (wide1(0) - (Math.floor(i / 2) + 0.5) * PLATE * S) / HIS[2]; for (let i = 0; i < OF; i++) blocks.push({ on: HIS, r: HIS[2], a: seat(i), low: 100 * S, long: (PLATE - 5) * S, thick: THICK * 1.9 * S, high: (128 + 40 * rnd(i, 33)) * S, tone: far ? 1.2 : 1.15 * named(HIS[2] * Math.sin(seat(i))), i: 800 + i }) // the plates he pushes into it, one from each side in turn
+  const wall = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), flat('wall', `attribute float tone; varying vec3 vP; varying float vI, vTone; float h(float n){ return fract(sin(n*12.9898)*43758.5453); } void main(){ float i = float(gl_InstanceID); vec3 c = sign(position), j = vec3(h(i + c.x*3.1 + c.z*7.7), h(i*1.7 + c.x*5.3 + c.z*2.9), h(i*2.3 + c.z*4.1 + c.x*1.3)) - 0.5; vec4 p = modelMatrix*instanceMatrix*vec4(position + j*vec3(0.16, 0.22, 0.12), 1.0); vP = p.xyz; vI = h(i + 0.5); vTone = tone; gl_Position = projectionMatrix*viewMatrix*p; }`,
+    `varying vec3 vP; varying float vI, vTone; uniform vec3 uSun; ${SEEN} void main(){ vec3 N = normalize(cross(dFdx(vP), dFdy(vP))); if(dot(N, cameraPosition - vP) < 0.0) N = -N; float l = dot(N, uSun); gl_FragColor = vec4(seen(${vec(INK.ice)}*(N.y > 0.7 ? 0.46 + 0.20*vI : l > 0.25 ? 0.78 : 0.18)*vTone), 1.0); }`, { uniforms: { uSeen } }), blocks.length), tones = new T.InstancedBufferAttribute(new Float32Array(blocks.length), 1)
+  /** back: so far toward the planet from where it belongs; shown: how large it is of what it will be. */
+  const lay = (n, back = 0, shown = 1, tone = blocks[n].tone) => { const { on, r, a, low, long, thick, high } = blocks[n], q = r - back; M.position.set(on[0] - q * Math.cos(a), high / 2 - low, on[1] + q * Math.sin(a)); M.rotation.set(0, a, 0); M.scale.set(thick, high, long).multiplyScalar(shown); M.updateMatrix(); wall.setMatrixAt(n, M.matrix); tones.setX(n, tone); wall.instanceMatrix.needsUpdate = tones.needsUpdate = true }
+  wall.geometry.setAttribute('tone', tones); wall.frustumCulled = false; wall.renderOrder = -38
+  blocks.forEach((_, n) => lay(n))
+
+  // ---- the other ship: of her own build, as large as she is, and small because he is far. chart.js puts him into `him`. He lies behind the gap with the next plate at his bow, and each time she goes on he pushes it in
+  const him = new T.Group(), PUSH = 0.62, BACK = (far ? 230 : 74) * S, laid = { n: 0, now: null } // seconds until a plate is in its place; how far it lies from there before; n: how many stand there; now: { t, heard } while he pushes one
+  him.scale.setScalar(S);
+  /** Everything of the last gap as it stands. u: how far he has pushed the next plate, 0 to 1; v: how far he has come from there to the one after it. */
+  function shut(u = 0, v = 0) {
+    const n = laid.n, sway = Math.sin(U.uT.value * 0.4) * 3 * S * (calm ? 0 : 1); for (let i = 0; i < OF; i++) lay(FIRST + i, i < n ? 0 : i === n ? BACK * (1 - u) : i === n + 1 ? BACK * (1 + 0.6 * (1 - v)) : 0, i < n || i === n ? 1 : i === n + 1 ? v : 0, blocks[FIRST + i].tone * (i === n ? 0.8 + 0.2 * u + (u >= 1 ? 0.7 * (1 - v) : 0) : i === n + 1 ? 0.8 : 1))
+    if (!far) { const to = n < OF ? u * (1 - v) : 0; him.position.set(16 * to, 0, side(n) * 12 * to); him.rotation.set(0, -side(n) * 0.13 * to, 0); return } // on the last map he lies in what is left of it, and swings toward the plate that he shuts
+    const at = Math.min(n, OF - 1), to = Math.min(n + 1, OF - 1), off = Math.sin(Math.PI * v) * 90 * S, a = lerp(seat(at), seat(to), v), q = HIS[2] - THICK * 0.95 * S - (HALF + 6) * S - BACK * (1 - u * (1 - v)) - off + sway; him.position.set(HIS[0] - q * Math.cos(a), 0, HIS[1] + q * Math.sin(a)); him.rotation.set(0, a + Math.PI, 0)
+  }
+
+  // ---- the freighters, and the lamp of each
+  const MOST = rows * abreast * 3 + 8, ships = new T.InstancedMesh(boxes(FREIGHTER), flat('freighter', `attribute float tone; attribute vec2 how; varying vec3 vN; varying float vTone, vPlain; void main(){ vec3 p = position; vTone = tone; vPlain = how.y; if(tone > 1.5) p.x = -0.45 + (p.x + 0.45)*how.x; vN = normalize(mat3(instanceMatrix)*normal); gl_Position = projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p, 1.0); }`,
+    `varying vec3 vN; varying float vTone, vPlain; uniform vec3 uSun; ${SEEN} void main(){ gl_FragColor = vec4(seen(mix(${vec(INK.space)}, vTone > 1.5 ? ${vec(INK.fire)} : ${vec(INK.star)}*vTone*(vN.y > 0.7 ? 1.0 : dot(normalize(vN), uSun) > 0.25 ? 0.8 : 0.42), vPlain)), 1.0); }`, { uniforms: { uSeen } }), MOST), how = new T.InstancedBufferAttribute(new Float32Array(MOST * 2), 2) // how: how much its engine gives, and how plainly it is seen
+  ships.geometry.setAttribute('how', how); ships.frustumCulled = false; ships.renderOrder = -14; ships.count = 0
+  const lampAt = new T.BufferAttribute(new Float32Array(MOST * 3), 3), lampIs = new T.BufferAttribute(new Float32Array(MOST), 1), lampOf = new T.BufferGeometry(); lampOf.setAttribute('position', lampAt); lampOf.setAttribute('plain', lampIs)
+  const lamps = new T.Points(lampOf, flat('lamp', `attribute float plain; varying float vPlain; uniform float uDots, uHigh; void main(){ vPlain = plain; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); gl_PointSize = max(${phone ? '7.0' : '9.0'}*uDots, ${(LONG * 0.22).toFixed(1)}*projectionMatrix[1][1]*uHigh/gl_Position.w); }`, `varying float vPlain; ${SEEN} void main(){ float d = length(gl_PointCoord*2.0 - 1.0), a = d < 0.44 ? 1.0 : 0.26*(1.0 - d)/0.56; if(a <= 0.0) discard; gl_FragColor = vec4(${vec(INK.haul)}, a*uSeen*vPlain); }`, { uniforms: { uSeen, uDots, uHigh }, with: { transparent: true, depthTest: false, depthWrite: false } })); lamps.frustumCulled = false; lamps.renderOrder = -13
+  lamps.onBeforeRender = (R) => { uDots.value = R.getPixelRatio(); uHigh.value = R.domElement.height / 2 }
+  // ---- what crumbles off as the ice gives way: it flies apart at her bow and comes to rest in the lane
+  const BITS = 90, bits = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), flat('bits', 'varying vec3 vN; void main(){ vN = normalize(mat3(instanceMatrix)*normal); gl_Position = projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position, 1.0); }', `varying vec3 vN; uniform vec3 uSun; ${SEEN} void main(){ gl_FragColor = vec4(seen(mix(${vec(INK.night)}, ${vec(INK.ice)}, vN.y > 0.6 ? 0.62 : dot(normalize(vN), uSun) > 0.2 ? 0.9 : 0.16)), 1.0); }`, { uniforms: { uSeen } }), BITS); bits.frustumCulled = false; bits.renderOrder = -37; bits.count = 0
+  g.add(wall, ships, lamps, bits, him); shut()
+
+  // ---- where she has gone, as one long line
+  const POINTS = 24, run = (from, to) => { if (from[0] < 0) return [[-2.2 * STEP, 0], place(0)]; const f = course(from, to); return Array.from({ length: POINTS + 1 }, (_, i) => f(i / POINTS)) }
+  const on = (l, by) => { const [a, b] = l.at(-2), [x, z] = l.at(-1), d = Math.hypot(x - a, z - b) || 1; return [...l, [x + (x - a) / d * by, z + (z - b) / d * by]] }, long = (l) => l.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0)
+  let trail = [], sums = [0], ice = null, ways = '', is = { way: [], stuck: [], free: [] }, trip = null, file = [], shown = false // trail: the points of her lane, sums: how far each lies along it; file: the freighters behind her, the nearest first; trip: she is on her way now
+  const measure = () => { sums = [0]; for (let i = 1; i < trail.length; i++) sums.push(sums[i - 1] + Math.hypot(trail[i][0] - trail[i - 1][0], trail[i][1] - trail[i - 1][1])) }
+  /** Where one lies who has come so far along the lane, and how. */
+  const along = (s) => { let i = sums.length - 1; while (i > 1 && sums[i - 1] > s) i--; const a = trail[i - 1], b = trail[i], k = (s - sums[i - 1]) / (sums[i] - sums[i - 1] || 1); return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), Math.atan2(b[1] - a[1], b[0] - a[0])] }
+  /** Where a freighter sits fast at a stop: beyond the mark of it and clear of its ways. On a phone nearer to it and at its side, for there the names of the next lane stand close above. */
+  const berth = (at, lane, i) => { const [x, z] = place(at, lane); const q = rnd(at * 7 + (lane ?? 0), act + 75); return phone ? [x + 150 + 22 * q + i * 24, z - 84 - 24 * q - i * 52] : [x + 120 * q - 50 + i * 84, z - 164 - 20 * rnd(at * 7 + (lane ?? 0), 76)] }
+  const FAST = -42 // how low one lies that sits fast: in the crack, with the ice at its sides
+  /** They press on and are held: one after another gives a push, goes a little forward, and slides slowly back. */
+  const press = (i, t) => { if (calm) return [0, 0.5]; const f = (t / 6.4 + rnd(i, 72)) % 1; return [13 * (smooth(0, 0.22, f) - smooth(0.36, 1, f)), smooth(0, 0.07, f) * (1 - smooth(0.16, 0.34, f))] }
+  const goal = (j, head) => head - HALF - 0.5 * LONG - 60 - j * (FILE + (LONG - 62) * 0.8)
+  function stand(clock) {
+    let n = 0; const put = (x, y, z, turn, burn, plain) => { if (n >= MOST) return; M.position.set(x, y, z); M.rotation.set(0, -turn, 0); M.scale.setScalar(LONG); M.updateMatrix(); ships.setMatrixAt(n, M.matrix); how.setXY(n, burn, plain); lampAt.setXYZ(n, x + LONG * 0.12, y + 16, z); lampIs.setX(n, plain); n++ }
+    const past = is.way.length ? is.way.at(-1)[0] : 0
+    for (const [at, lane, count] of is.stuck) for (let i = 0; i < count; i++) { const [x, z] = berth(at, lane, i), [on, burn] = press(at * 7 + lane * 3 + i, clock); put(x + on * 0.5, FAST, z, 0, 0.2 + burn, at > past ? 1 : 0.42) }
+    for (const q of file) { const [x, z, turn] = along(Math.max(q.s, 0)), b = smooth(0, 1, q.b); put(lerp(q.from?.[0] ?? x, x, b), lerp(FAST, -26, b) + 50 * b * (1 - b), lerp(q.from?.[1] ?? z, z, b), turn * b, 0.35 + clamp(q.v / 150, 0, 1.2), clamp((q.s + 40) / 40)) }
+    ships.count = n; lampOf.setDrawRange(0, n); ships.instanceMatrix.needsUpdate = how.needsUpdate = lampAt.needsUpdate = lampIs.needsUpdate = true
+  }
+  /** f: the course she is on; k: how much of it she has gone; ahead: how much of it lies under her bow. */
+  function crumbs(k) {
+    const { f, ahead } = trip; bits.count = BITS
+    for (let i = 0; i < BITS; i++) { const at = (i + rnd(i, 91)) / BITS * 1.06, t = (k + ahead - at) / 0.42, [x, z] = f(clamp(at)), [a, b] = f(clamp(at + 0.01)), [c, d] = f(clamp(at - 0.01)), l = Math.hypot(a - c, b - d) || 1, side = i % 2 ? 1 : -1, go = 1 - Math.exp(-3 * Math.max(t, 0)), off = side * (18 + go * (30 + 60 * rnd(i, 92))), on = go * 50 * rnd(i, 93)
+      M.position.set(x + (a - c) / l * on - (b - d) / l * off, -30 + 90 * rnd(i, 94) * go * (1 - go), z + (b - d) / l * on + (a - c) / l * off); M.rotation.set(rnd(i, 95) * 6 + 5 * go, rnd(i, 96) * 6 + 4 * go, 0); M.scale.setScalar(t <= 0 ? 0 : (3 + 11 * rnd(i, 97) ** 2) * (1 - smooth(0.7, 1.7, t))); M.updateMatrix(); bits.setMatrixAt(i, M.matrix) } bits.instanceMatrix.needsUpdate = true
+  }
+  const lines = () => is.way.slice(1).map((to, i) => on(run(is.way[i], to), HALF + 26))
+  return {
+    g, him, lines, /** Where he lies at rest, for whoever points at him: [x, z]. */ get last() { return [him.position.x, him.position.z] },
+    /** For a check: how many follow her, how many sit fast, and how near to the middle of her lane the ice comes, in units. */
+    tells() { const p = ice.m.geometry.attributes.position; let clear = 1e9; const way = lines(); for (let i = 0; i < ice.m.geometry.drawRange.count; i += 9) for (const l of way) clear = Math.min(clear, nearest(l, p.getX(i + 1), p.getZ(i + 1)).far); return { file: file.length, fast: is.stuck.reduce((n, q) => n + q[2], 0), clear: Math.round(clear), laid: laid.n, open: Math.round(2 * wide1(laid.n) / S) } },
+    /** How it stands, whatever came before. ways: every way there is, [[from, to]]; way: every stop she has been to, in order, and whence she came; laid: how many plates he has pushed into the last gap; stuck: the freighters that still sit fast, [[at, lane, how many]]; free: those of the stops she has cleared, the same way. */
+    shows(now) {
+      const same = JSON.stringify(now); if (same === shown) return; const first = !shown; shown = same; is = now; trip = null; bits.count = 0; laid.n = now.laid ?? 0; laid.now = null; shut()
+      if (JSON.stringify(now.ways) !== ways) { ways = JSON.stringify(now.ways); ice?.m.removeFromParent(); ice?.m.geometry.dispose(); const x0 = act ? -1.7 * STEP : 0.36 * STEP, sit = [...now.stuck, ...now.free ?? []].flatMap(([at, lane, n]) => Array.from({ length: n }, (_, i) => { const [x, z] = berth(at, lane, i); const l = phone ? 1.1 : 1.7; return [[x - l * LONG, z], [x + (l + 0.1) * LONG, z]] })), stops = [...new Set(now.ways.flat().map((q) => q.join()))].map((q) => q.split(',')).map(([at, lane]) => [...place(+at, lane === '' ? null : +lane), +at > rows ? OPEN : phone ? 118 : 86])
+        ice = field(`${act} ${phone} ${ways} ${sit}`, { ways: now.ways.map(([a, b]) => run(a, b)), slits: sit, wide: LONG * 0.27, holes: stops, act, box: [x0, (rows + 1.6) * STEP, -1440, 1500], inside: (x, z, i) => mid - Math.hypot(mid - x, z) > x0 + 0.5 * STEP * rnd(i, 87) && Math.hypot(mid - x, z) > r0 + THICK + 30 && Math.abs(z) < 1130 + 330 * rnd(i, 88) }, uSeen); g.add(ice.m) }
+      ice.lane(lines()); ice.uGone.value = 9; trail = is.way.slice(1).flatMap((to, i) => run(is.way[i], to).slice(i ? 1 : 0)); if (trail.length < 2) trail = [[-2.2 * STEP, 0], place(0)]; measure(); const head = sums.at(-1)
+      const old = new Map(file.map((q) => [q.key, q])); file = [...is.free ?? []].reverse().flatMap(([at, lane, n]) => Array.from({ length: n }, (_, i) => ({ key: `${at}.${lane}.${i}`, at, lane, i }))).map((q, j) => old.get(q.key) ?? { ...q, s: goal(j, head) - (calm ? 0 : first ? LAG * (0.7 + 0.5 * rnd(j, 74)) : 60), v: 0, b: first || calm ? 1 : 0, from: berth(q.at, q.lane, q.i) }); stand(0)
+    },
+    /** She goes from one stop to the next now, and he pushes one plate more into the last gap: heard is called when it locks there. The end of an act is no stop. */
+    goes({ from, to, heard }) { if (to[0] <= rows && laid.n < OF) laid.now = { t: 0, heard }; const l = run(from, to), whole = on(l, HALF + 26), n = long(l); trip = { base: sums.at(-1), long: n, f: course(from, to), ahead: (HALF + 20) / n }; ice?.lane(lines(), { line: whole, long: long(whole) / n, ahead: trip.ahead }); if (ice) ice.uGone.value = 0; trail = [...trail, ...l.slice(1)]; measure() },
+    /** Whatever goes on is over. */
+    now() { if (laid.now) { laid.n++; laid.now = null; shut() } if (!trip) return; trip = null; if (ice) ice.uGone.value = 9; bits.count = 0 },
+    /** k: how much of her way she has gone, null while she lies still; dim: 1 on the map, 0 where the eye is down with her. */
+    frame(dt, clock, { k = null, dim = 1 } = {}) {
+      uSeen.value = dim; g.visible = dim > 0.004; if (ice) ice.uGone.value = k ?? 9; if (trip && k !== null) crumbs(k)
+      if (laid.now) { const t = laid.now.t += dt, u = clamp(t / PUSH); if (u >= 1) { laid.now.heard?.(); laid.now.heard = null } shut(u * u * (3 - 2 * u), smooth(0, 1, (t - PUSH - 0.25) / 1.2)); if (t > PUSH + 1.45) { laid.n++; laid.now = null } } else if (!calm) shut()
+      const head = trip ? trip.base + trip.long * (k ?? 1) : sums.at(-1); if (!calm) file.forEach((q, j) => { const left = goal(j, head) - q.s; q.v = left <= 0 ? 0 : left > LAG ? SLOW + (left - LAG) * 2.2 : SLOW * left / LAG; q.s += Math.min(q.v * dt, Math.max(left, 0)); q.b = Math.min(1, q.b + dt / 1.6) }); stand(clock)
+    },
+  }
+}

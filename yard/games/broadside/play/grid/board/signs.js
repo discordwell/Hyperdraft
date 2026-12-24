@@ -3,7 +3,7 @@
 import { bodies } from './future.js'
 import { HARM } from './tones.js'
 
-const GONE = new Set(['destroyed', 'crushed', 'fuel', 'lost']), DEAL = '#f2f6fc'
+const GONE = new Set(['destroyed', 'crushed', 'cut', 'fuel', 'lost']), DEAL = '#f2f6fc'
 const from = (g, a, o) => { const [u, v] = g.facing; return [g.at[0] + a * u - o * v, g.at[1] + a * v + o * u] }, END = { bow: [2.7, 0], stern: [-2.8, 0], port: [0, -0.8], starboard: [0, 0.8] }
 
 /** What a blow brought, and who stopped how much of it: the armor of that side, what lay in that bay, or her bulkheads. The box of a number adds up to it. (2026-12-23: "−8 · Bombers ×2: 8 · Armor stops 2" was read as 6; three of them brought 12, the armor took 2 and the Gun that lay there 2.) */
@@ -43,8 +43,8 @@ function torn(t, cells, up) {
   for (const s of [1, -1]) { const e = (k) => m + s * (gap + k), side = long ? [[e(j), u], [s > 0 ? a : l, u], [s > 0 ? a : l, b], [e(-j * 0.2), b]] : [[l, e(j)], [l, s > 0 ? b : u], [a, s > 0 ? b : u], [a, e(-j * 0.2)]]; for (const [w, tone, y] of [[10, '#0b1020', 0], [5, HARM, 0.2]]) high.line(side, w, tone, 1, { y: up + y }) }
 }
 const mid = (cells) => [0, 1].map((i) => cells.reduce((n, c) => n + c[i], 0) / cells.length)
-/** What a mark says: "3 of 5" of a small foe, that is reached by 3 and breaks at 5; "3 of 6" of a side of his whose armor takes 6; and −2 as soon as 2 go through. One look, one meaning: so much of what it takes is there. ("0 of 6" stood there for a quarter of an hour, none of six through, and "of" meant two things.) */
-export const amount = (m) => (m.of ? `${m.n} of ${m.of}` : m.n ? `−${m.n}` : `${m.all} of ${Math.max(m.all, m.armor)}`)
+/** What a mark says: "0" on a side of his whose armor was reached and passed while what lies in his bays took the rest: his hull loses nothing, and the crosses say what is gone ("8 of 8" stood there, and his armor takes 2: act 2 by hand, 2026-12-24). "3 of 5" of a small foe, that is reached by 3 and breaks at 5; "3 of 6" of a side of his whose armor takes 6; and −2 as soon as 2 go through. One look, one meaning: so much of what it takes is there. ("0 of 6" stood there for a quarter of an hour, none of six through, and "of" meant two things.) */
+export const amount = (m) => (m.of ? `${m.n} of ${m.of}` : m.n ? `−${m.n}` : m.all > m.armor ? '0' : `${m.all} of ${m.armor}`)
 /** left: what is left of the blow of this or that one with what is held or pointed at; it stands beside the number that it changes. Gives where the crosses lie, [place, height, half its size]: no number lies on one. */
 export function signs(t, f, left = new Map()) {
   const { flat, px, S, UP } = t.scene, { marks, crosses } = taken(f), all = bodies(f.seen), hers = (id) => id === 'me' || all.find((b) => b.id === id)?.mine; t.scene.doomed(new Set(crosses.filter((c) => c.mine && c.to !== 'me' && c.to !== t.held).map((c) => c.to)))

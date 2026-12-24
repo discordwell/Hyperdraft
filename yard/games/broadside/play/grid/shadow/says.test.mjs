@@ -95,3 +95,9 @@ test('two guns that hit one side are told as two', () => {
   const s = step(start(3, 'match.first', 'hard'), 'his:').state, gun = () => ({ card: 'gun', what: 'gun', hull: 1 }); Object.assign(s, { rubble: [], torps: [], foes: [], hand: [], ships: [], still: 1, bays: [null, null, null, gun(), gun(), null] }); [s.him.x, s.him.y] = cell(s, 0, 5); Object.assign(s.him, { ships: [], hand: [], still: 1, seal: 0, parts: [], bays: Array(6).fill(null) })
   const [m] = taken(future(rules, step(s, 'fire').state, 1)).marks.filter((q) => q.to === 'him'); assert.deepEqual([...m.brought.values()], [[3, 3]])
 })
+
+// "8 of 8" stood at his side, as if his armor took it all. It takes 2, and what lay in two of his bays took the rest and was gone. (Act 2 by hand, 2026-12-24.)
+test('where his armor is passed and what lies in his bay takes the rest, his side says 0', () => {
+  const s = step(start(3, 'match.first', 'hard'), 'his:').state; Object.assign(s, { rubble: [], torps: [], foes: [], hand: [], ships: [], still: 1 }); [s.him.x, s.him.y] = cell(s, 0, 9); Object.assign(s.him, { ships: [], hand: [], still: 1, seal: 0, parts: [], bays: Array.from({ length: 6 }, () => ({ card: 'gun', what: 'gun', hull: 2 })) }); shipIn(s, 'bombers', cell(s, 0, 7)); s.ships.at(-1).on = 'him'
+  const [m] = taken(future(rules, s, 1)).marks.filter((q) => q.to === 'him'); assert.deepEqual([m.all, m.n, amount(m)], [4, 0, '0'])
+})

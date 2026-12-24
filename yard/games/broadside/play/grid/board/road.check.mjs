@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The run on the built page, by the mouse and on a phone by the finger: node grid/board/road.check.mjs [desk|phone] [alone|meets|takes|lists|walk: only these] [fought] [whole] [say] [pics=where/name] from yard/games/broadside/play. One browser.
+// The run on the built page, by the mouse and on a phone by the finger: node grid/board/road.check.mjs [desk|phone] [alone|meets|takes|lists|ice|walk: only these] [fought] [whole] [say] [pics=where/name] from yard/games/broadside/play. One browser.
 // From the lessons, if there are any, through the menu onto the map, then act 1 through every kind of stop to its end and over into the next: every button that can be pressed there is looked for under the pointer, the stop is answered, and she goes on.
 // With `whole` it goes on through all three acts to the last page. With `pics` there is a picture of every stop.
 // The fights are settled and not fought, for the table has a check of its own (../shadow/mouse.check.mjs); with `fought` the test player fights them on the page, order by order.
@@ -7,15 +7,17 @@
 // (22 December: a stop that was not a fight could not be named and the page stood still; every test was green, for none of them opened the page.)
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { road } from '../../run/road.mjs'
 import { ways } from '../../run/chart.mjs'
+import { ACTS } from '../../run/table.mjs'
 import { answer } from '../players/captain.mjs'
 import { REGULAR } from '../players/match.mjs'
 import { player } from '../players/who.mjs'
+import * as table from '../shadow/rules.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), cache = join(homedir(), '.cache/ms-playwright'), KINDS = ['fight', 'captain', 'signal', 'yard', 'wreck', 'quiet'], DESK = { width: 1728, height: 934 }, PHONE = { width: 844, height: 390 }
 const { chromium } = createRequire(join(here, '../../../../../packages/shell/package.json'))('@playwright/test')
@@ -188,6 +190,17 @@ async function lists(size, touch) {
   await stands('yard'); await act('list:strike'); await reads('cards to strike off'); await act('list:build'); await reads('ships to build again'); await stands('signal'); await reads('cards a signal wants')
   assert.deepEqual(errors, [], name); assert.deepEqual(bad, [], name); await page.context().close()
 }
-const CASES = { alone, meets, takes, lists, walk: goes }, args = process.argv.slice(2), only = args.filter((a) => a in CASES), later = [] // what does not stand whole on the page: told at the end, with exit code 2, when everything has been walked. It advises and holds no build back
+/** What lies under the game is seen on the map: where she has gone the ice is open as wide as she is, and the freighters of the stops she has come to follow her. A run that is opened in its middle has the same lane and the same freighters as one that was gone stop by stop. Far off the other ship has pushed one plate into the last gap for every stop, and pointed at he is told as every captain is. */
+async function ice(size, touch) {
+  const open = async () => { const page = await (await browser.newContext({ viewport: size, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' })).newPage(); page.on('pageerror', (e) => errors.push(e.stack)); await page.goto(`file://${join(here, '../shadow/index.html')}?ship=block`); await page.waitForFunction(() => window.table?.road, null, { polling: 50 }); await page.evaluate(() => { document.querySelector('.tb-guide .skip')?.click(); document.querySelector('.tb-panel').hidden = true }); return page }
+  const errors = [], name = `${touch ? 'phone' : 'desk'}, the ice`, run = (() => { const all = []; let s = road(table).start(5, 'hard'), n = 5; const R = road(table), die = () => { n = (Math.imul(n, 1103515245) + 12345) >>> 0; return (n >>> 8) / 16777216 }; while (s.at < 4 && !s.end) { if (s.place === 'fight') { s = R.stands(s, { ...structuredClone(s.fight), over: 'won' }, true); all.push(s); continue } const keys = R.legal(s).map((k) => k.key), go = keys.includes('sail'); if (!s.at && go) all.push(s); s = R.step(s, go ? 'sail' : keys[Math.floor(die() * keys.length)]).state; if (go && s.place === 'stop') all.push(s) } return all })()
+  const shows = (page, s) => page.evaluate(async (s) => { window.table.road.state = s; for (let i = 0; i < 400 && !window.table.road.map; i++) await new Promise((go) => setTimeout(go, 25)); return window.table.road.map.tells() }, s), page = await open(), told = []; for (const s of run) told.push(await shows(page, s))
+  assert.equal(told[0].file, 0, `${name}: somebody follows her before the first stop`); assert.ok(told.at(-1).file > told[1].file && told[1].file > 0, `${name}: ${told.map((q) => q.file)} follow her, stop by stop`); assert.ok(told.every((q) => q.file + q.fast === told[0].fast), `${name}: a freighter is lost on the way`); for (const q of told.slice(1)) assert.ok(q.clear >= 36, `${name}: the ice comes as near as ${q.clear} to the middle of her lane`)
+  told.forEach((q, i) => { assert.equal(q.laid, i, `${name}: at stop ${i} there are ${q.laid} plates in the last gap`); assert.ok(!i || q.open < told[i - 1].open, `${name}: the last gap is as open at stop ${i} as before it`) })
+  const him = await page.evaluate(() => { const r = window.table.road; if (!document.querySelector('.road').matches('.see-chart')) r.act('side:chart'); const b = document.querySelector('.stop.last').getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2; return { x, y, free: !!document.elementFromPoint(x, y)?.closest('.stop.last') } }); assert.ok(him.free, `${name}: something lies on the last one`); await (touch ? page.touchscreen.tap(him.x, him.y) : page.mouse.move(him.x, him.y, { steps: 4 })); await page.waitForFunction(() => /The Other One/.test(document.querySelector('.road .tip:not([hidden])')?.innerText ?? ''), null, { timeout: 20000, polling: 50 })
+  await page.context().close(); const again = await open(); assert.deepEqual(await shows(again, run.at(-1)), told.at(-1), `${name}: opened in the middle it is another`);   for (const was of JSON.parse(readFileSync(join(here, '../../../test/saved-before-guns.json'), 'utf8'))) { const R = road(table), old = R.migrate(was), s = old.fight ? R.stands(old, { ...structuredClone(old.fight), over: 'won' }, true) : old, q = await shows(again, s), at = `${name}, a run of an earlier build at stop ${s.at} of act ${s.act + 1}`; assert.equal(q.laid, ACTS.slice(0, s.act).reduce((n, a) => n + a.rows, s.at), `${at}: ${q.laid} plates in the last gap`); assert.ok(q.file > 0 && q.clear >= 36, `${at}: ${q.file} follow her, and the ice is ${q.clear} from the middle of her lane`) }
+  assert.deepEqual(errors, [], name); await again.context().close()
+}
+const CASES = { alone, meets, takes, lists, ice, walk: goes }, args = process.argv.slice(2), only = args.filter((a) => a in CASES), later = [] // what does not stand whole on the page: told at the end, with exit code 2, when everything has been walked. It advises and holds no build back
 try { for (const screen of ['desk', 'phone']) if (!args.includes(screen === 'desk' ? 'phone' : 'desk')) { const at = [screen === 'desk' ? DESK : PHONE, screen === 'phone']; for (const [name, one] of Object.entries(CASES)) if (!only.length || only.includes(name)) await one(...at, args.includes('fought')) } } finally { await browser.close() }
 if (later.length) { console.error(later.join('\n')); process.exitCode = 2 }
