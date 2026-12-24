@@ -41,7 +41,7 @@ export type Reach = {
   readonly tone?: number;
   readonly palm: Spot;
   /** What it holds: its middle, how large it is, and what: a ship, a wound of hers, or another thing. The fingers close round it. Null: it holds nothing. */
-  readonly on: (Spot & { readonly r: number; readonly is?: "ship" | "wound" | "thing"; /** A place on a hull that is this hand's own, and `r` is half as thick as the hull is there: the fingers lie over it, or the whole hand is behind it; "box": it hangs from the hand, that lies on its upper edge; "edge": it hangs from her hand, the fingers before it from above and the thumb behind it; "up": it is held up from below, the fingers before it and the thumb behind it; "pinned": it lies on her hand, and that is behind it whatever it is. */ readonly hull?: "over" | "under" | "box" | "edge" | "up" | "pinned" }) | null;
+  readonly on: (Spot & { readonly r: number; readonly is?: "ship" | "wound" | "thing"; /** A place on a hull that is this hand's own, and `r` is half as thick as the hull is there: the fingers lie over it, or the whole hand is behind it; "box": it hangs from the hand, that lies on its upper edge; "edge": it hangs from her hand, the fingers before it from above and the thumb behind it; "up": it is held up from below, the fingers before it and the thumb behind it; "pinned": it lies on her hand, and that is behind it whatever it is. */ readonly hull?: "over" | "under" | "box" | "edge" | "up" | "pinned"; /** That hull is so high that all of her arm lies before it, and not only her hand. */ readonly tall?: boolean }) | null;
   /** What it holds is as thin as a spar there: the fingers close round it. */
   readonly round?: boolean;
   /** Half the width of the palm. */
