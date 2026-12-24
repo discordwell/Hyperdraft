@@ -5,7 +5,7 @@
 import type { Foe } from "./foe.ts";
 
 /** What everyone in the cage with him adds to his push. */
-const EACH = 2;
+export const EACH = 2;
 
 export const captain: Foe = {
   says: () => `In the cage he pushes ${EACH} harder for everyone in there with him.`,
