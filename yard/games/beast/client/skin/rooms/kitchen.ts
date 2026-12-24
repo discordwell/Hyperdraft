@@ -80,13 +80,12 @@ function pot(b: Brush, pen: Pen): void {
   for (const [at, y, l] of [[-126, 20, 110], [30, 16, 74], [118, 14, 40], [-68, 18, 48]] as const) b.stroke("#f0ffa8", 6, [x + at, RIM + y], [x + at - 1, RIM + y + l]);
   b.oval(x - 130, RANGE.top + 2, 54, 7, "#1c2c14"); b.oval(x - 130, RANGE.top, 48, 6, "#b4d848");
 }
-/** What keeps it in, by the middle of the pot's rim at 0,0: a board, and on the board a block out of the wall. */
+/** What keeps it in, by the middle of the pot's rim at 0,0: a board, and on the board two bricks. */
 function board(b: Brush): void {
   const ink = "#1c0c14", half = POT.half + 8;
   b.round(-half - 6, -18, half * 2 + 12, 28, 6, ink); b.round(-half, -12, half * 2, 16, 3, b.across(-half, half, "#b87c48", "#eabc80", "#c08850", "#6e4426"));
   for (const [x, y, w] of [[-160, -7, 96], [-30, -3, 130], [96, -8, 60]] as const) b.rect(x, y, w, 2.5, "#6e442690");
-  b.round(-40, -86, 136, 72, 6, ink); b.round(-34, -80, 124, 62, 3, b.across(-34, 90, "#a8a0a8", "#dcd6d4", "#8a828c"));
-  for (const x of [-18, 36]) { b.round(x, -66, 38, 35, 4, ink); b.rect(x + 5, -61, 28, 7, "#5a505c"); }
+  for (const [x, y] of [[-48, -51], [-26, -85]] as const) { b.round(x - 5, y - 5, 130, 40, 5, ink); b.round(x, y, 120, 30, 3, b.across(x, x + 120, "#a84c38", "#dc7c5c", "#8c3c30")); b.rect(x + 8, y + 3, 74, 4, "#ffd8c070"); }
 }
 
 function wall(pen: Pen): void {
