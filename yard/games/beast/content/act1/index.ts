@@ -155,10 +155,13 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "wheels", scene: "a1-first-wheels", kind: "open", things: ["chair", "chair"] },
 
   // Row 2 (the bible's day 2): before Ruth is back, so no one stands behind him.
-  { key: "guards", scene: "a1-guards", kind: "fight", things: ["guard", "guard"] },
+  // 2026-12-24: in Two Guards, at the drain and in Two Chairs what wound up on turn one struck together on turn two, for
+  // 30, 32 and 30 with the rest of the room, and one point short of catching both guards cost a new player 25 health. The
+  // second strikes a turn later now, as in the Barricade: no plain room of the first four rows brings more than 26 at once.
+  { key: "guards", scene: "a1-guards", kind: "fight", things: ["guard", "guard"], inTurn: true },
   { key: "moths", scene: "a1-moths", kind: "fight", things: ["moth", "moth", "moth"] },
   // The hands at the drain, the moth over them at the light.
-  { key: "drain", scene: "a1-drain", kind: "fight", things: ["hands", "hands", "moth"] },
+  { key: "drain", scene: "a1-drain", kind: "fight", things: ["hands", "hands", "moth"], inTurn: true },
   // The moth in front of the tenant's chair, the tenant reading at the back of his cell.
   { key: "tenant", scene: "a1-tenant", kind: "odd", things: ["moth"], people: [TENANT_AT] },
   // One hand long (content/one-hand.ts): four asleep round their dinner.
@@ -172,7 +175,7 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
 
   // Row 3 on: Ruth is back, behind him.
   // The guard riding the front chair, the second chair beside it.
-  { key: "chairs", scene: "a1-chairs", kind: "fight", things: ["chair", "chair", "guard"], people: [RUTH_BEHIND] },
+  { key: "chairs", scene: "a1-chairs", kind: "fight", things: ["chair", "chair", "guard"], inTurn: true, people: [RUTH_BEHIND] },
   // Two heaps of left shoes hopping out of the cupboard.
   { key: "prizes", scene: "a1-prizes", kind: "odd", things: ["shoes", "shoes"], people: [RUTH_BEHIND] },
   // One hand long: three asleep on what other people lost.
