@@ -8,6 +8,7 @@ import { gape } from "./gape.ts";
 import { DEATH, STILL, homes } from "./ends.ts";
 import { letsAt } from "./flights.ts";
 import { gifts } from "./given.ts";
+import { told as numbered } from "./gash.ts";
 import { pxOf } from "./hits.ts";
 import { inTurn } from "./order.ts";
 import type { Ev, Fight, Hand, Thing } from "./seam.ts";
@@ -385,7 +386,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
       if (rib === null || ribAt === null) break;
       const through = e.t === "wound", blunt = e.t === "batter", to = through ? rib : blunt ? s.dents(ribAt) : s.front(ribAt); if (crossed(events, e)) break; if (!seen.has(e)) s.marks(e.by ?? "", { x: to.x, y: to.y - 34 * z }, "#ffb3a5");
       if (s.bursts(e.by ?? "")) { bits(to, "#ffb27a", 26); s.add({ k: "ring", x: to.x, y: to.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); }
-      if (through) { open(e.now ?? (wound?.n ?? 0) + n); bits(rib, "#d2374a", 6 + Math.min(24, Math.round(1.2 * n))); s.add({ k: "say", x: rib.x, y: rib.y - 58 * z, of: { id: `w${ribAt}`, x: 0, y: -58 * z, way: { x: 0, y: -42 * z } }, text: `${n}`, px: pxOf(n), color: "#ff7a68", from: now, life: 1, stays: true }); /* one that Thin Skin makes of a blunt blow: it falls on her as that does, and the hand closes over it (asked for so, 2026-12-24) */ if (e.soft !== undefined) s.clenches(e.soft, takes / 1000); if (room !== null) s.struck(ribAt, n, room, e.soft === undefined ? null : (e.by ?? "")); }
+      if (through) { const was = wound?.n ?? 0, is = e.now ?? was + n; if (wound !== undefined) wound.n = is; s.gashed(ribAt, was, is, n, e.by ?? null, room === null); s.add({ k: "say", x: rib.x, y: rib.y - 58 * z, of: { id: `w${ribAt}`, x: 0, y: -58 * z, way: { x: 0, y: -42 * z } }, text: `${n}`, px: pxOf(n), color: "#ff7a68", from: room === null ? now : now + numbered(n), life: 1, stays: true }); /* one that Thin Skin makes of a blunt blow: it falls on her as that does, and the hand closes over it (asked for so, 2026-12-24) */ if (e.soft !== undefined) s.clenches(e.soft, takes / 1000); if (room !== null) s.struck(ribAt, n, room, e.soft === undefined ? null : (e.by ?? "")); }
       else if (blunt) { if (room !== null) { s.struck(ribAt, n, room, e.by ?? ""); s.pours(ribAt, n, takes / 1000, quick.has(e)); } }
       else {
         if (thing !== undefined && e.t === "block") { thing.n = Math.max(0, thing.n - n); say(to, `−${n}`, "#ebe4d8", /* one that is torn: between its halves, for a hand comes to rest above */ s.her.rests === true && thing.n === 0 ? -34 : 44); }
