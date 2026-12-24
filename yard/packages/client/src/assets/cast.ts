@@ -42,7 +42,7 @@ export type SpeakerId = (typeof SPEAKERS)[number];
  * brakeman, Doc at the edge). A test fails when content names a person in neither list.
  */
 // Act 2's (Her Mark 4b, W13): Strand and the company guard at Section Four's gate, Nell at the cage, Dunne on the rally's
-// floor, the strikers waist-deep at the sluice gate, and the strikers' coffee urn on the scabs' wagon, a thing (it stands
+// floor, the strikers waist-deep at the sluice gate, and the strikers' can of coffee on the scabs' wagon, a thing (it stands
 // still: stage/rig.ts STILL).
 // Act 3's (Her Mark 4c, W13): the mayor's portrait in crepe and the black candle (things: they stand still), the laundry
 // truck's own driver and the marked man on the Last Car.

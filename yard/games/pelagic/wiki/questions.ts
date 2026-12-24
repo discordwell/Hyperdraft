@@ -17,7 +17,7 @@
 import type { CardId, RelicId } from "../../../packages/core/src/index.ts";
 import type { Question } from "../../../packages/wiki/src/registry.ts";
 import type { FightKey } from "../content/foes.ts";
-import { EASIER, HUNTER_SPECS } from "../content/foes.ts";
+import { EASIER, HUNTER_SPECS, STEPS_UP } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import { hunterOf } from "../content/keys.ts";
 import { cardOf, faceAt, idOf } from "../mechanics/fall/data.ts";
@@ -80,7 +80,7 @@ const { most } = ruleOf("a2-oarfish", "cap");
 /** "nine tenths": what comes back between two acts of the health she has lost. */
 const back = `${numberWord(eco.bossHealMissing.regular / 1000)} tenths`;
 /** How much more health a hunter has on Hard, as a part of what it has on Regular. */
-const more = { 85: "a sixth" }[EASIER.health];
+const [more, moreThere] = [{ 85: "a sixth" }[EASIER.health], { 75: "a third" }[STEPS_UP.health]];
 
 export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- food
@@ -113,7 +113,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- what happens to a follower
   "t:follower": [
     { id: "orders-kept", q: "Do I have to give my orders again every turn?", a: "No. Each follower stays where you put it for as long as it can. One that would sink there goes back to waiting, and so does one that finds no food to eat or no strike to guard.", also: ["Do my fish keep attacking by themselves?", "Why did my fish go home and wait?", "Does my guard stay a guard?"] },
-    { id: "floor-next-fight", q: "Are my followers still there in the next fight?", a: "No. Their cards are back in your deck, and you cast them again. What they had grown is gone, unless a card or a keepsake says they keep it.", also: ["Do my fish stay big after the fight?", "Does my floor carry over?", "Do they keep what they ate?"] },
+    { id: "floor-next-fight", q: "Are my followers still there in the next fight?", a: "No. Their cards are back in your deck, and you cast them again. What they had grown is gone, unless their card says it lasts for the run.", also: ["Do my fish stay big after the fight?", "Does my floor carry over?", "Do they keep what they ate?"] },
   ],
   "t:join": [
     { id: "join-back", q: "Does a follower that comes back do what it does as it joins again?", a: "Yes. Cast again, brought back or made to leave and join, it does it every time.", also: ["Does it trigger again when I replay it?", "Does a freed follower count as joining?", "When the Lancetfish spits my fish out, does it do its joining thing again?"] },
@@ -213,9 +213,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:dazzled": [
     { id: "dazzle-hunter", q: "Does Dazzling the hunter stop its strike?", a: "No. The strike still comes, halved.", also: ["What does Dazzle do to the hunter?"] },
-    { id: "glow-which-strike", q: "Which of the hunter's strikes does Glow ink halve?", a: "The one you put it on. Until you do, the one where it saves you the most health behind your guards. Drag the light in the fight to put it on another.", also: ["Can I choose which strike is halved?", "Which strike does a Dazzle halve?", "Why did it halve the wrong strike?", "I inked Glow and I still lose just as much health. Why?", "Glow ink did nothing", "The number didn't change after Dazzle", "Glow took the big one and I wanted the other", "Is Dazzle broken?"] },
+    { id: "glow-which-strike", q: "Which of the hunter's strikes does Glow ink halve?", a: "The one where that saves you the most as you ink. It stays there, whoever guards then, until you drag the light to another strike.", also: ["Can I choose which strike is halved?", "Which strike does a Dazzle halve?", "Why did it halve the wrong strike?", "I inked Glow and I still lose just as much health. Why?", "Glow ink did nothing", "The number didn't change after Dazzle", "Glow took the big one and I wanted the other", "Is Dazzle broken?"] },
     { id: "dazzle-block", q: "Can a Dazzled kin block?", a: "No. It neither blocks nor strikes nor eats this round." },
-    { id: "jet-and-glow", q: "If Jet Away makes a strike miss, does Glow ink halve the next one?", a: "Yes. The light lies where it saves you the most, and a strike that misses takes nothing, so it moves on to the next.", also: ["Do Jet Away and Dazzle go on the same strike?", "Does it matter if I ink before or after Jet Away?", "Can I dodge one strike with Jet Away and halve another with Glow?", "Which strike misses after Jet Away?"] },
+    { id: "jet-and-glow", q: "If Jet Away makes a strike miss, does Glow ink halve the next one?", a: "Yes. A light on a strike that misses moves to another.", also: ["Do Jet Away and Dazzle go on the same strike?", "Does it matter if I ink before or after Jet Away?", "Can I dodge one strike with Jet Away and halve another with Glow?", "Which strike misses after Jet Away?"] },
     { id: "dazzle-odd", q: "How is an odd strike halved?", a: "It is rounded down, in your favour." },
   ],
   // ---- ink
@@ -381,7 +381,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "undo-lost", q: "I died. Can I go back?", a: "Yes, on Regular: UNDO takes back the turn you died in. On Hard the run is over.", also: ["Can I undo losing?", "Is my run over when my health is gone?", "Can I retry the last fight?"] },
     { id: "undo-same-draw", q: "If I undo a draw and draw again, do I get other cards?", a: "No. The same cards come again, and the hunter does the same again.", also: ["Can I reroll my draw with undo?", "Is it random again after undo?", "Will the enemy do something else if I go back?"] },
   ],
-  "c:silt": [{ id: "on-hard", q: "What is different on Hard?", a: `Every hunter has about ${more} more health and strikes ${EASIER.strike} harder, your deck holds Silt, and UNDO takes back neither a card drawn nor a turn ended.`, also: ["What does hard mode change?", "Is undo different on Hard?", "How much stronger are the hunters on Hard?", "Why do I have Silt?"] }],
+  "c:silt": [{ id: "on-hard", q: "What is different on Hard?", a: `Every hunter has about ${more} more health and strikes ${EASIER.strike} harder. In a hard fight of Act 1 and a plain one of Act 2 that is ${moreThere} more health and ${STEPS_UP.strike} harder. Your deck holds Silt, and UNDO takes back neither a card drawn nor a turn ended.`, also: ["What does hard mode change?", "Is undo different on Hard?", "How much stronger are the hunters on Hard?", "Why do I have Silt?"] }],
   // ---- between the fights
   "u:fall.deck": [
     { id: "deck-adds", q: "Do I have to send a card home for each new one?", a: "No. The new card goes into your deck whether you send one home or not, and a deck can hold as many cards as you like.", also: ["Does a new card replace an old one?", "What does \"instead of\" ask me?", "Can my deck have more than ten cards?"] },
@@ -389,7 +389,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "home-who", q: "I took a card. Why am I offered only a few of mine to leave at home for it?", a: `You are asked only about cards you started with, and not about ${BOSUN}, ${WHISK} or one you practised or put back yourself. On your deck's page you can leave any of them at home, the new card too.`, also: ["It only offers me a Wreckfish to give up", "Why can't I send my new card home instead?", "Why can I pick from only a few cards for who stays home?"] },
     { id: "deck-filled", q: "Why is a card I left at home back in my deck?", a: "A new act asks for a bigger deck, and what is missing comes from home by itself, the cards you took on the way first. If you own too few, you go on with all you have.", also: ["Who put my old card back?", "Does my deck change by itself in Act 2?", "What if I don't have enough cards for the next act?"] },
   ],
-  "t:deeds": [{ id: "together-when", q: `Do ${BOSUN} and ${WHISK} have to live through the whole fight for ${DEED_NAME.together}?`, a: "No. They only have to stand on your floor as you win. One who sank and came back counts, and so does one cast that very turn.", also: ["What is Bring everyone through?", "Can I cast Whisk on the last turn for the bonus?", "Do I lose the bonus if Bosun died once?"] }],
+  "t:deeds": [{ id: "together-when", q: `Do ${BOSUN} and ${WHISK} have to be on my floor for ${DEED_NAME.together}?`, a: "No. It is enough that neither of them sinks in the fight. In your hand or your deck they are safe, and so is one a hunter has swallowed. But both must be in your deck: with one of them left at home nobody pays you for it.", also: ["What is Bring everyone through?", "Should I wait until I draw Whisk for the bonus?", "Do I lose the bonus if Bosun died once?"] }],
   "t:the-cleaners": [{ id: "shop-undo", q: "Can I put back something I bought by mistake?", a: "Yes. Until you go on to the next stop, UNDO takes back what you bought, thing by thing, and you have your catch again.", also: ["Can I return a card to the shop?", "Can I undo buying something?", "I bought the wrong card, can I get my catch back?"] }],
   "t:practised": [{ id: "rest-practice-price", q: "If I practise at a Rest, does the next one at the cleaners cost more?", a: "No. Only what you practise at the cleaners raises their price, and it never goes down again.", also: ["Does the practice price ever go down again?", "Why does practising cost more now?", "Do Rests count toward the shop's price?"] }],
   "t:keepsake": [{ id: "keepsake-left", q: "If I leave a keepsake, can I still find it later?", a: "Yes. What you left can turn up again, and what you own never does. But a boss's keepsakes come from that boss alone, and what you leave there is gone for the run.", also: ["Is a keepsake I didn't take gone for good?", "Can the same keepsake be offered again?", "Can I get a boss's other keepsake later?"] }],

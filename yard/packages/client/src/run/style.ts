@@ -416,6 +416,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .reward-grid.open-file .deck-strip { gap: 22px; flex-wrap: nowrap; color: var(--ink); font-size: 26px; }
 [data-form="phone"] .reward-foot > .enc-line { margin-left: auto; }
 [data-form="phone"] .reward-grid.open-file .tag-out { right: -4px; bottom: 0; }
+[data-form="phone"] .tag-out { flex: none; white-space: nowrap; }
 /* It comes up from below shut and opens; as he chooses, its string pulls tight and it shuts over what is left in it. */
 .open-file::before, .open-file > .col, .file-string, .open-file .tag-out { animation: file-opens calc(240ms * var(--pace)) var(--ease-out) backwards; }
 .open-file::after { animation: from-below calc(240ms * var(--pace)) var(--ease-out) backwards; }
@@ -525,8 +526,10 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .fence-relics .ware :is(.relic-tag, .remove-said) { grid-area: 1 / 2 / 3 / 3; align-self: center; }
 [data-form="phone"] .fence-relics .remove-said { width: 100%; box-sizing: border-box; padding: 10px; background: var(--paper); border: 2px solid var(--ink); border-radius: 2px; }
 [data-form="phone"] .fence-relics .ware[data-cannot="true"] :is(.emblem, .remove-pic, .relic-tag, .remove-said) { filter: grayscale(0.7) brightness(0.55); }
-[data-form="phone"] .relic-in-hand { width: 280px; }
-[data-form="phone"] .relic-in-hand .relic-ware .emblem { width: 110px; height: 110px; }
+/* The window has only what is under the corner's signs, 344 px: the picture stands beside its words, so that a long relic's fit with the largest words too. */
+[data-form="phone"] .relic-in-hand { width: min(440px, 62vw); }
+[data-form="phone"] .relic-in-hand .relic-ware { flex-direction: row; gap: 14px; }
+[data-form="phone"] .relic-in-hand .relic-ware .emblem { flex: none; width: 88px; height: 88px; }
 [data-form="phone"] .picked-up { padding: 14px 16px; gap: 12px; }
 /* A signature under whoever has signed (Tellers.tsx). */
 .filed-signed { position: absolute; left: -4%; bottom: -14%; width: 112%; height: 37%; color: var(--paper); filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink)); }
@@ -581,7 +584,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .job-stamp { right: 4px; bottom: 4px; font-size: ${asText(13)}; padding: 1px 5px 0; }
 [data-form="phone"] .lead-title { font-size: var(--fs-lg); line-height: 1; }
 [data-form="phone"] .lead-title[data-pencil="true"] { margin: 6px 6px 5px; }
-[data-form="phone"] .lead-hook { flex-shrink: 100; font-size: ${asText(12)}; line-height: 1.3; }
+[data-form="phone"] .lead-hook { flex-shrink: 100; min-height: 0; font-size: ${asText(12)}; line-height: 1.3; }
 [data-form="phone"] .lead-shut { font-size: ${asText(12)}; line-height: 1.2; }
 [data-form="phone"] .lead-ready { font-size: ${asText(12)}; gap: 0 6px; }
 [data-form="phone"] .lead-facts { gap: 2px 6px; padding-top: 4px; min-height: 0; }

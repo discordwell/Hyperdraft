@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { isGameId } from "../../packages/core/src/manifest.ts";
 import { withWorld, worldOf } from "../run/own.ts";
-import { NOTHING_WRITTEN, Refused, oneLine, refuse, samey, setJobs, tableOf, textOf } from "../run/picture-set.ts";
+import { NOTHING_ADDED, NOTHING_WRITTEN, Refused, oneLine, refuse, samey, setJobs, tableOf, textOf } from "../run/picture-set.ts";
 import { paste, sizeOf, writeKey, writeSet, writeSheet } from "../run/world-page.ts";
 
 export const about = "--game <id> --scene <file> | --take <number> | --right|--wrong \"<number>: <what they saw>\" | --set <table> | --place <picture> --at x,y,w,h: one scene in six manners, then the thing the game is about in six designs, then four pictures in that hand, each seen by somebody told nothing before he sees it (`pnpm yard picture` says the rest)";
@@ -251,7 +251,7 @@ function jobsOf(round: RoundName, { scene, things, his, lines, designs, from }: 
   return prompts.map((p, i) => {
     const prompt = p.join("\n\n");
     const name = createHash("sha256").update(prompt + (from?.is ?? "")).digest("hex").slice(0, 8);
-    return { prompt, out: `${round}/${ROUNDS[round] + i}-${name}.png`, key: false, ...(from === undefined ? {} : { refs: [from.file] }) };
+    return { prompt: `${prompt} ${NOTHING_ADDED}`, out: `${round}/${ROUNDS[round] + i}-${name}.png`, key: false, ...(from === undefined ? {} : { refs: [from.file] }) };
   });
 }
 

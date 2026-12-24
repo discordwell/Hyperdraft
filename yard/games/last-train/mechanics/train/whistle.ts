@@ -1,13 +1,16 @@
 // The end of the turn (a "whistle" in the code). `whistle` does the payload's turn end in this order, each step but the
 // last two stopping once the fight is over:
 //
-// 1. The foes are settled. From here until the next turn starts the turn is ending: what the train draws and gains is
-//    kept for the next turn (types.ts `Promised`).
-// 2. The laid cards couple, front to back: those laid in the turn, and those the payload lays, which are paid for now.
-//    Then each fires once, front to back, in a pass of their own that Drag does not hold, with those laid over a loaded
+// 1. What each carriage hits for is read, for a foe who goes for the one that hits hardest (`turn.hits`). The foes are
+//    settled. From here until the next turn starts the turn is ending: what the train draws and gains is
+//    kept for the next turn (types.ts `Promised`). With a foe's train beside hers, the lever moves the one along the other
+//    first of all (foe-words/beside.ts).
+// 2. What the payload lays is paid for, and then the lever: a card that spends what energy is left, as it couples, spends
+//    none of the lever's. The laid cards that do their Play line as well do it, front to back, and then every laid card
+//    couples, front to back: those laid in the turn, and those the payload lays. Then each fires once, front to back, in a pass of their own that Drag does not hold, with those laid over a loaded
 //    carriage in the turn, and is heard (`coupled`). The foes are settled.
-// 3. The lever. A highball: its energy, then the whole train runs again and its Cinders drop. Wide open: its energy, every
-//    car is set alight, then that same pass. The foes are settled.
+// 3. The lever. A highball: the whole train runs again and its Cinders drop. Wide open: every car is set alight, then that
+//    same pass. The foes are settled.
 // 4. What listens for the end of the turn hears it (`turnEnd`). The foes are settled.
 // 5. Runaway Boiler's burn: for each clause, 1 damage for every `boilerEvery` Heat left.
 // 6. The fires: each alight car's count falls by 1, and those at 0 burn up, front to back. Each comes off the train to the
@@ -15,39 +18,48 @@
 //    next turn's hand, front one first, unless something else has promised it there or back onto the train. One that can't
 //    be destroyed or never burns up stays, and its fire goes out.
 // 7. The Cinders in the hand burn, each heard by the train, and `held` says how many: the ash bills them. The foes are
-//    settled.
-// 8. What waits for the next turn is told: `later`, `laterEnergy` and `laterBlock`.
+//    settled. Then the bottles a foe handed out leave the hand and the piles: those not drunk are his.
+// 8. What waits for the next turn is told: `later`, `laterEnergy` and `laterBlock`; with the moon behind a foe, the energy
+//    she has left is part of it (foe-words/moon.ts).
 // 9. The train as the foes' turn begins is kept (`turn.lineup`), which their words read, and what cards played left for
 //    this turn is over, but for what keeps the hand, which core asks for next.
 //
 // What a turn's end will do is this function on a copy (`payload.ts` `forecastOn`), so what is shown is what happens.
 
 import { cindersThrown } from "../ash/tuning.ts";
-import type { Lay, TrainCtx, Whistle } from "../types.ts";
+import type { Laid, Lay, TrainCtx, Whistle } from "../types.ts";
 import { at } from "../types.ts";
 import { foesThere } from "./aim.ts";
 import { settleIn, stand } from "./couple.ts";
 import { burnCinder } from "./family/load.ts";
+import { besideAtEnd } from "./foe-words/beside.ts";
+import { bottlesGo } from "./foe-words/bottles.ts";
+import { keepsEnergy } from "./foe-words/moon.ts";
 import { settleFoes } from "./foes.ts";
 import { happens } from "./hear.ts";
-import { holding, reaches, stays } from "./holds.ts";
-import { payLay } from "./lays.ts";
+import { holding, reaches, stays, useUp } from "./holds.ts";
+import { doesBothLines, payLay } from "./lays.ts";
 import { leverCost } from "./payload.ts";
 import { coupledFlatcars, flatcarOf, freshRun, leave, light, newChain, runTrain } from "./run.ts";
 import { isBoxcar } from "./side.ts";
 import { strike } from "./strike.ts";
+import { coupledInOrder } from "./who.ts";
 
 /** The end of the turn on a payload. */
 export function whistle(ctx: TrainCtx, w: Whistle): void {
   const { s, port } = ctx;
+  s.turn.hits = port.hits(w);
   settleFoes(ctx);
   s.turn.ending = "laid";
-  if (!port.over()) coupleLaid(ctx, w.lays);
+  if (!port.over()) besideAtEnd(ctx, w.lever);
+  if (!port.over()) {
+    paysFor(ctx, w);
+    coupleLaid(ctx);
+  }
   // The last lay of the turn is paid for: what comes back to the hand from here on is there for the next.
   delete s.turn.returned;
   if (!port.over() && w.lever !== "end") {
     s.turn.ending = "lever";
-    port.spendEnergy(leverCost(ctx, w.lever));
     if (w.lever === "wide") fireTrain(ctx);
     highball(ctx);
     settleFoes(ctx);
@@ -60,6 +72,8 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
   if (!port.over()) burnBoiler(ctx);
   if (!port.over()) burnCars(ctx);
   if (!port.over()) burnHand(ctx);
+  if (!port.over()) bottlesGo(ctx);
+  if (!port.over()) keepsEnergy(ctx);
   if (!port.over() && s.next.draw > 0) port.emit("later", s.next.draw);
   if (!port.over() && s.next.energy > 0) port.emit("laterEnergy", s.next.energy);
   if (!port.over() && s.next.block > 0) port.emit("laterBlock", s.next.block);
@@ -68,19 +82,31 @@ export function whistle(ctx: TrainCtx, w: Whistle): void {
   s.lasting = s.lasting.filter((l) => l.till !== "turnEnd" || (l.rule.do === "while" && l.rule.what === "keepHand"));
 }
 
-/** Step 2. */
-function coupleLaid(ctx: TrainCtx, payload: readonly Lay[]): void {
-  const { s, port, t } = ctx;
-  // Each is paid for and out of the hand before any couples: a hand of ten has a place for a card laid over, and what
-  // hears one couple finds no carriage empty that a card is laid on.
-  const front = (a: Lay, b: Lay): number => a.flatcar - b.flatcar;
-  for (const lay of [...payload].sort(front)) {
+const byPlace = (a: Lay, b: Lay): number => a.flatcar - b.flatcar;
+
+/** Step 2, what is paid: each lay is out of the hand before any couples, so a hand of ten has a place for a card laid over, and what hears one couple finds no carriage empty that a card is laid on. */
+function paysFor(ctx: TrainCtx, w: Whistle): void {
+  const { s, port } = ctx;
+  for (const lay of [...w.lays].sort(byPlace)) {
     s.laid.push({ ...lay, ...payLay(ctx, lay.card), from: 0 });
     port.couple(lay.card);
   }
-  const lays: readonly Lay[] = [...s.laid].sort(front);
+  port.spendEnergy(leverCost(ctx, w.lever));
+  // Wide open costs the same whatever makes a Highball cheaper (payload.ts), so it leaves the first free one for later.
+  if (w.lever === "highball") useUp(ctx, "highballCost");
+}
+
+/** Step 2, the laid cards. */
+function coupleLaid(ctx: TrainCtx): void {
+  const { s, port, t } = ctx;
+  const lays: readonly Laid[] = [...s.laid].sort(byPlace);
   if (lays.length + s.turn.swung.length === 0) return;
+  // Before any stands: a card that destroys the back carriage, or lights the last two, would do it to itself.
+  for (const l of lays) doesBothLines(ctx, l);
+  if (port.over()) return;
+  const order = coupledInOrder(ctx);
   for (const lay of lays) stand(ctx, lay);
+  s.order = order.filter((c) => s.order.includes(c));
   // Each card once, though one laid over, taken off and laid again was laid twice.
   const first = [...new Set([...s.turn.swung, ...lays.map((l) => l.card)])].sort((a, b) => (flatcarOf(ctx, a) ?? 0) - (flatcarOf(ctx, b) ?? 0));
   if (t.firesAtCoupling) s.run = freshRun();
@@ -127,6 +153,7 @@ function burnCars(ctx: TrainCtx): void {
     }
     leave(ctx, f, "discard", undefined, "burnUp");
     isBackNextTurn(ctx, uid);
+    ctx.sees?.burnUp?.(uid, t.burnUp);
     const last = { at: { face: "played", card: uid, target: null } as const, chain: newChain("hand"), about: null, dealt: 0, took: 0 };
     for (const foe of foesThere(ctx).map((x) => x.uid)) {
       if (port.over()) break;
@@ -183,6 +210,7 @@ export function highball(ctx: TrainCtx, clean = false): number {
   const n = runTrain(ctx, "highball");
   for (let i = holding(ctx, "morePasses", 0); i > 0 && !ctx.port.over(); i--) runTrain(ctx, "highball");
   ctx.s.turn.highballed += 1;
+  ctx.s.next.highballed = true;
   if (!clean) {
     ctx.port.emit("highball", n);
     ctx.port.drop(cindersThrown(n, holding(ctx, "fewerCinders", 0)));

@@ -33,7 +33,8 @@ export async function signsWritten(): Promise<ReadonlyMap<string, string>> {
   for (const file of WRITTEN.flatMap(sources)) {
     const say = (words: string) => {
       // What draws nothing (a line's end, a mark of the page's own) needs no letter.
-      for (const sign of words) if (!signs.has(sign) && !/\p{C}/u.test(sign)) signs.set(sign, file);
+      // A title and a card's name are drawn in capitals, so "é" needs its "É" as well.
+      for (const sign of words + words.toUpperCase()) if (!signs.has(sign) && !/\p{C}/u.test(sign)) signs.set(sign, file);
     };
     const text = readFileSync(join(YARD, file), "utf8");
     if (file.endsWith(".json")) say(text);

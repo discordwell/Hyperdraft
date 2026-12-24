@@ -15,6 +15,7 @@ import { ofTheCorner } from "../shared/ui/Corner.tsx";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { pageOfCase } from "../shared/wiki/pages.ts";
 import { paced } from "../shared/app/pace.ts";
+import { behindPictures } from "../shared/app/store.ts";
 import { PAYS, SLIP, slipTall } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { bottom } from "../shared/layout/screens.ts";
@@ -98,6 +99,9 @@ export function oursAt(m: EncounterModel, names: readonly Rect[] = []): Rect[] {
   ];
 }
 
+/** What the reckoning itself may be out by, in square pixels. */
+const HAIR = 0.01;
+
 /** The narrowest slip under the file that comes over nobody's face, nobody's signs (`ways`: those of who is not here yet) and no card on the table; else one beside it, as tall as the file, else one further along its foot; where none is clear, the one that covers least of them. */
 function liesAt(m: EncounterModel, ways: readonly Rect[], letters: number, size: number, file: { readonly w: number; readonly h: number }, top: number, names: readonly Rect[], first: number): Lies & { /** Off all signs. */ readonly clear: boolean; /** And off everybody's face. */ readonly free: boolean } {
   const { u, band, backdrop, augie, runBar } = m.layout;
@@ -148,7 +152,7 @@ function liesAt(m: EncounterModel, ways: readonly Rect[], letters: number, size:
     ...[x, ...past].flatMap((at) => [...narrow, ...upTo(at, thin)].filter((w) => band.x + at + w < backdrop.w - band.x - x).map((w): Lies => ({ beside: false, x: at, y: file.h, w, top }))),
   ];
   const best = [...under, ...beside, ...along, ...more].reduce((a, l) => (covers(l).all < covers(a).all - 1 ? l : a));
-  if (covers(best).signs <= 1) return { ...best, clear: true, free: covers(best).faces <= 1 };
+  if (covers(best).signs < HAIR) return { ...best, clear: true, free: covers(best).faces <= 1 };
   // No place is clear of them all: then the sign of the room, or of who comes in, stands on the slip's blank head, and its words
   // begin under it. Regression (a phone, 2026-12-24): the clock at the Mayor's Special lay on the rule's "Everyone" and its 8.
   const lower = [...under, ...along, ...more.filter((l) => !l.beside)].flatMap((l): Lies[] => {
@@ -157,7 +161,8 @@ function liesAt(m: EncounterModel, ways: readonly Rect[], letters: number, size:
     return from > l.top ? [{ ...l, top: from }] : [];
   });
   const last = lower.reduce((a, l) => (covers(l).all < covers(a).all - 1 ? l : a), best);
-  return { ...last, clear: covers(last).signs <= 1, free: covers(last).signs <= 1 && covers(last).faces <= 1 };
+  const clear = covers(last).signs < HAIR;
+  return { ...last, clear, free: clear && covers(last).faces <= 1 };
 }
 
 /** How long the slip takes to go back under the file, as styles.ts .enc-says has it. */
@@ -200,12 +205,15 @@ function useSlip(m: EncounterModel): { readonly line: string; /** It is the rule
   // The press that ends the first fight's showing (Demo.tsx) folds nothing: what the slip says is read after it.
   const showing = useRef(false);
   showing.current = demoOwed(snap);
+  // Black, a picture or an act's card before the fight waits for a press of its own, and he has not seen the slip yet.
+  // Regression (2026-12-24, by finger from the title): the press that took the hook's black page away folded the rule under it.
+  const seen = m.live && !behindPictures(snap);
   useEffect(() => {
-    if (!out || !m.live) return;
+    if (!out || !seen) return;
     const press = (e: PointerEvent | KeyboardEvent) => {
       // A look at his deck or the map is no press on the fight: the slip lies as it lay when he comes back.
       if (ofTheCorner(e) || overThePage(e.target)) return;
-      if (("key" in e ? NO_PRESS.has(e.key) : e.button !== 0) || showing.current) return;
+      if (("key" in e ? e.repeat || NO_PRESS.has(e.key) : e.button !== 0) || showing.current) return;
       if (tells) store.markTaught("step");
       opens.fold();
       if (first) setFolded(m.enc.case.id);
@@ -216,7 +224,7 @@ function useSlip(m: EncounterModel): { readonly line: string; /** It is the rule
       window.removeEventListener("pointerdown", press, { capture: true });
       window.removeEventListener("keydown", press, { capture: true });
     };
-  }, [out, tells, m.live, m.enc.case.id]);
+  }, [out, tells, seen, m.enc.case.id]);
   // Gone back, it is no longer there.
   const waits = first && !dealt;
   const [back, setBack] = useState(!out && !waits);

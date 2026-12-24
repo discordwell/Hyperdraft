@@ -188,15 +188,20 @@ export function payRect(m: EncounterModel): Rect | null {
 }
 
 /**
- * Where every row stands that is no fighter's own as his turn begins: the room's at its place, who the door tells, and who
- * comes in as the turn ends; for whatever finds a place beside them (the rule's slip, Says.tsx).
+ * Where every row stands that is no fighter's own as his turn begins: the room's at its place, or in the Scene's lane where
+ * it has none (SceneChips.tsx), who the door tells, and who comes in as the turn ends; for whatever finds a place beside
+ * them (the rule's slip, Says.tsx). Regression (seen on a phone, 2026-12-24): in the Ragman's Vault the clock, in the lane,
+ * lay on the slip's first words.
  */
 export function waysAt(m: EncounterModel, content: Content, plan: ScreenPlan | null, file: readonly Rect[]): Rect[] {
   const { at, intent, tell } = m.enc.scene;
   const comes = arriving(plan), figures = figuresFor(m, comes);
   const rows = comes.flatMap((a, i) => ((chips) => (chips === 0 ? [] : [arrivalSpec(m, content, a, figures[i], chips)]))(arrivalChips(m, plan!, a)));
   const specs = [...(at === null || intent === null ? [] : [roomSpec(m, at)]), ...(tell === null || comes.some((a) => a.arrival.wave === tell.wave) ? [] : [tellSpec(m, content, tell)]), ...rows];
-  return placeWays(m, specs, file, bareOf(m, plan)).map((s) => rowRect(s, m.layout.u));
+  const u = m.layout.u;
+  const lane = m.layout.scene, laneW = Math.min(lane.w, ROOM_W * u);
+  const inLane = at !== null || intent === null ? [] : [{ x: lane.x + (lane.w - laneW) / 2, y: lane.y + lane.h - CHIP_H * u, w: laneW, h: CHIP_H * u }];
+  return [...inLane, ...placeWays(m, specs, file, bareOf(m, plan)).map((s) => rowRect(s, u))];
 }
 
 /** The box of a row where it is placed. */
