@@ -271,6 +271,13 @@ describe("a foe's intent", () => {
   const hitOf = (flags?: readonly string[]) => ({ part: "hit", how: "club", hits: 1, perHit: 5, byThen: [], ...(flags === undefined ? {} : { flags }) }) as never;
 
   // First-timer 4: a plain Rifle Butt was headed "Takes coin", a Grab "Bite", a Wright's hit "Blast".
+  // Regression (2026-12-24, somebody who read the debt's prices): against four of them RIDE ON's words lay on the blow of one, as she added up what riding costs.
+  it("has every explanation keep off what stands over each of them", () => {
+    const over = page(troopers()).split("data-intent-of=").slice(0, -1).map((x) => x.slice(x.lastIndexOf('data-goes="out"')));
+    expect(over.length).toBeGreaterThan(1);
+    for (const x of over) expect(x).toMatch(/^data-goes="out" data-tip-clear="others"/);
+  });
+
   it("heads a plain hit of every party 'Hit', and a loot's hit that it takes coin", () => {
     for (const enemy of Object.keys(FOES)) {
       const e = { ...base(), enemy, intent: { action: "x", name: "Swing", text: "", hesitate: false, nothing: null, parts: [hitOf()] } } as unknown as EnemyView;

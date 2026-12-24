@@ -1,6 +1,6 @@
 // Which card of her hand she looks at, and how the row lies meanwhile (hand-row.ts has the arithmetic, the shell's row.ts
-// under it). The pointer is on a card by where it is along the row, wherever the cards stand just then, so a card that has
-// come up large or gone aside takes no place of another's. While cards come and go under a resting pointer the one it is on
+// under it). The pointer is on the card it is seen on, one come up large as far as that reaches: the next one comes up where
+// this one ends, and lies under the pointer from there on. While cards come and go under a resting pointer the one it is on
 // stays there; the row lies evenly again once the pointer has left. The keys' focus looks at a card too, and the last of
 // the two says. A finger rests nowhere, and the thumb that has played one card is on its way to the next: nobody moves
 // till it has let the hand be for a while (`KEPT_MS`), and where the row does move, a press means the card that was there as
@@ -115,9 +115,9 @@ export function useHandOn() {
       under: (e, finger) => {
         const now = laid.current ?? row;
         if (finger || zone.current === null) return finger ? touched(e) : null;
-        const x = along(zone.current, e.clientX);
-        // Past the row's ends is no place, but a card come up large or gone aside there reaches out over them.
-        return now.uids[onAt(now, x)] ?? row.uids[seenAt(lies, x)] ?? null;
+        const x = along(zone.current, e.clientX), seen = seenAt(lies, x);
+        // Past the row's ends is no place, but a card gone aside there reaches out over them.
+        return (lies.at >= 0 && seen === lies.at ? row.uids[seen] : (now.uids[onAt(now, x)] ?? row.uids[seen])) ?? null;
       },
     };
     shown.current = lies;
@@ -148,11 +148,11 @@ export function useHandOn() {
     finger.current = { last: false, down: false };
     const x = along(zone.current, e.clientX), up = now.at < 0 ? undefined : row.uids[now.at];
     const place = row.uids[onAt(row, x)] ?? null, seen = now.row.uids[seenAt(now, x)] ?? null;
-    // The card the pointer has brought up lies over its neighbours' places, and there the places say. One that it comes onto
-    // where that has gone aside, or was brought up by something else (picked up, or gone to by the keys), is the one it is on.
-    const own = seen === null || (seen === up && seen === had?.uid);
-    if (!own) keep(seen, x, false);
-    const uid = own ? (place ?? seen) : seen;
+    // It is on the card that is seen there: one come up large as far as it is drawn, over its neighbours' places too, so that
+    // it can be taken by any part of it (the owner, 2026-12-24), and one that has gone aside where that has gone to. One it
+    // has not brought up itself (picked up, or gone to by the keys) it comes onto there; in a gap the places say.
+    if (seen !== null && (seen !== up || seen !== had?.uid)) keep(seen, x, false);
+    const uid = seen ?? place;
     rests.current = { x, uid, finger: false };
     if (had?.uid !== uid) setLook({ uid });
   };
