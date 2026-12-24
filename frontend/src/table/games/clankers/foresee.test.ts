@@ -22,6 +22,12 @@ it('your own attack reads what the fight leaves, for the turn goes on', () => {
   expect(foresee(attacked('you'), null).shop.foe).toBe(7);
 });
 
+it('what an attack leaves in their Workshop Sprinkler stands on it before anybody goes', () => {
+  const board = attacked('you');
+  expect(foresee(board, null).water.size).toBe(0);
+  expect(foresee({ ...board, attack: { ...board.attack!, water_after: { w: 5 } } }, null).water.get('w')).toBe(5);
+});
+
 // On what the number in the ring hangs was a sentence on the page (the owner, 2026-12-23): it is a sign, and told where one points at it.
 it('the number beside a workshop that is attacked says what it hangs on where one points at it', () => {
   const told = (by: 'you' | 'foe', phase: string, back: number | null = null) => {

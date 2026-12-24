@@ -9,10 +9,12 @@ Needs mypy, setuptools and a C compiler; ``--try`` does not.
 """
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,7 +56,7 @@ def compiled(modules: list[str], out: Path) -> None:
 
 
 MATCH = """
-import importlib, json, sys
+import importlib, json, signal, sys
 from collections import defaultdict
 from src.ai.core import bench
 from src.table.game import Setup, table_game
@@ -73,14 +75,31 @@ while match.foe_step() and n < 60:
     kept, n = json.loads(json.dumps(match.written()[1])), n + 1
     if rules.position(rules.stand_up(kept, dealt.game))["position"] != kept["position"]:
         sys.exit("a position comes back as another")
-print(sys.argv[1], "plays:", r.play(r.build_match(1, a, b, r.BOTS["regular"](1, a), r.BOTS["regular"](2, b)), r.CAPS, bench.Meter("ab", defaultdict(list))).winner)
+def play(level):
+    return r.play(r.build_match(1, a, b, r.BOTS[level](1, a), r.BOTS[level](2, b)), r.CAPS, bench.Meter("ab", defaultdict(list))).winner
+said = f"{sys.argv[1]} plays: {play('regular')}"
+class Enough(BaseException): pass
+def enough(*_): raise Enough
+# Hard thinks with parts that Regular never calls (2026-12-24: the draft's crashed compiled, and only there). It plays for a while.
+signal.signal(signal.SIGALRM, enough)
+signal.alarm(HARD_S)
+try:
+    said += f", on Hard {play('hard')}"
+except Enough:
+    said += ", on Hard for a while"
+signal.alarm(0)
+print(said)
 """
+HARD_S = 15
+AT_ONCE = 4
 
 
 def tried() -> None:
     """The files beside a core change too: what compiled may still not run with them (2026-12-22: no card could be made)."""
-    for name, modules in CORES.items():
-        if subprocess.run([sys.executable, "-c", MATCH, name], cwd=ROOT).returncode:
+    with ThreadPoolExecutor(min(AT_ONCE, os.cpu_count() or 1)) as side_by_side:
+        ran = list(side_by_side.map(lambda name: subprocess.run([sys.executable, "-c", f"HARD_S = {HARD_S}{MATCH}", name], cwd=ROOT).returncode, CORES))
+    for failed, (name, modules) in zip(ran, CORES.items()):
+        if failed:
             print(name, "does not run compiled: plain Python it is")
             for module in modules:
                 for made in (ROOT / module).parent.glob(f"{Path(module).stem}.*.so"):

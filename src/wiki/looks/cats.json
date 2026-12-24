@@ -2,7 +2,7 @@
  "signs": {
   "{rosette}": ["This works when the cat wins its round.", "the pink rosette", "the pink ribbon", "the pink flower", "the medal"],
   "{torn}": ["This works when the cat loses its round.", "the torn grey rosette", "the grey broken ribbon"],
-  "{arrow}": ["", "the yellow arrow", "the arrow to the right"],
+  "{arrow}": ["", "the yellow arrow", "the arrow", "the arrow to the right"],
   "{nap}": ["This works when the cat lies down at a place.", "the sleeping cat", "the cat with zz"],
   "{behind}": ["This works while your house has fewer points than theirs.", "the two cards with numbers", "the small card before a big one"],
   "{sofa}": ["", "the red couch", "the red sofa", "the sofa"],
@@ -16,7 +16,7 @@
   "{sofa:theirs none}": ["It helps nobody there.", "the crossed out couch", "the couch with a red cross"],
   "{plate:+2}": ["So many points.", "the blue sign with a plus", "the blue plate with a number", "blue numbers on a cat"],
   "{brass:+2}": ["", "the yellow coin with a plus", "the gold circle with a plus", "yellow numbers on a cat"],
-  "{gift:+2}": ["Your next cat is so much better.", "the medal with a bow", "the gold coin with a red bow"],
+  "{gift:+2}": ["Your next cat is so much better.", "the +2 with a bow", "the medal with a bow", "the gold coin with a red bow"],
   "{room:4}": ["So many can eat at the bowl before all are sick.", "the black pot with a number"],
   "{plate:2 each}": ["So many points for each cat.", "the blue sign with a small cat", "the number with a cat head"],
   "{head}": ["One of your cats.", "the orange cat head", "the orange cat"],
@@ -31,18 +31,18 @@
   "{peek}": ["You see their hand.", "the green eye", "the eye"],
   "{peek:quilt}": ["They see your hand.", "the eye with a blanket"],
   "{secret}": ["Nobody is told the place.", "the bell with a question mark", "the grey thing with a question mark"],
-  "{hushed}": ["The other cat's power does nothing.", "the crossed out star", "the star with a red line"],
+  "{hushed}": ["The other cat's power does nothing.", "the crossed out star", "the star with a red line", "the red pencil star"],
   "{tag:4}": ["How good the cat is now. In most rounds the bigger number wins.", "the yellow circle with a number", "the gold number on a cat", "the number on a cat"],
-  "{swift}": ["", "the green sign with a plus and an arrow", "the green square on a cat", "the turquoise sign"],
+  "{swift}": ["", "the green sign with a plus and an arrow", "the green square on a cat", "the turquoise sign", "the green square with +2 and an arrow"],
   "{heavy}": ["", "the pink house on a cat", "the pink square with a paw"],
   "{alley}": ["", "the small three over a nine", "the red sign with 3 and 9", "the red sign with two numbers", "the 3 over the 9", "the brown square with two coins"],
-  "{masked}": ["", "the black mask on a cat", "the bandit mask", "the cat with a mask"],
+  "{masked}": ["", "the black mask on a cat", "cat with a burglar mask", "the bandit mask", "the cat with a mask"],
   "{high}": ["The bigger number wins.", "the big nine over a three", "the pink rosette with a nine"],
   "{low}": ["The smaller number wins this round, because a Scrappy cat leads.", "the red sign on the table with two coins"],
   "{brass:=}": ["The numbers are the same, and the cat that led wins.", "the yellow circle with an equals sign", "the equals sign"],
   "{beats:3/12}": ["Against so many of the cats they may answer with, your cat wins.", "the rosette with two numbers", "the fraction by a cat", "the 3/12"],
   "{points:3}": ["The points this place gives now.", "the blue number at a place"],
-  "{helps:+1}": ["So much better the couch makes the cats of its house.", "the gold number at the couch"],
+  "{helps:+1}": ["So much better the couch makes the cats of its house.", "the gold number at the couch", "the gold plus on the couch", "what does +3 on the red couch mean"],
   "{mouths}": ["How many eat at the bowl, and how many it holds.", "the row of dots at the bowl", "the yellow dots under the bowl"],
   "{ring}": ["The place this round is for.", "the dashed circle", "the white dotted ring"],
   "{points:12}": ["All points of this house.", "the blue number by a house"],
@@ -51,13 +51,16 @@
   "{clock}": ["How far the match is.", "the alarm clock", "the clock"],
   "{ticket:+2}": ["What this move brings you.", "the green ticket", "the green number"],
   "{ticket:-5}": ["What this move costs you.", "the red ticket", "the red number"],
-  "{ticket:~+3}": ["What this mostly brings against a cat nobody has seen.", "the ticket with a wave", "the green number with a wavy line"],
+  "{ticket:~+3}": ["What this mostly brings against a cat nobody has seen.", "the ticket with a wave", "what does ~+3 mean", "the green number with a wavy line"],
   "{rosette} While you hold a cat over a place": ["What happens if you win the round.", "the rosette while I hold a cat"],
   "{torn} While you hold a cat over a place": ["What happens if they win the round.", "the grey rosette while I hold a cat"],
   "{head:?}": ["You will choose something then.", "the orange cat with a question mark"],
   "{head:? theirs}": ["They will choose something then.", "the grey cat with a question mark"]
  },
  "called": {
-  "t:sick": ["the green cats", "why are the cats green"]
- }
+  "t:sick": ["the green cats", "why are the cats green"],
+  "t:sneaky": ["the cat under a blanket", "the cat under a striped blanket", "why is there a cat under a blanket"],
+  "t:runs-off": ["ran off the couch", "ran away", "chased off"]
+ },
+ "same": {"sofa": "couch", "food": "bowl", "sun": "sunbeam", "score": "points", "trick": "round", "creature": "cat", "monster": "cat", "strength": "number", "power": "number", "race": "breed"}
 }

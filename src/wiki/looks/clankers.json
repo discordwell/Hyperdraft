@@ -8,11 +8,11 @@
   "[slot weapon]": ["A mount with a weapon or a gadget on it.", "the small red wheel under a robot"],
   "[slot armour]": ["A mount with armour on it.", "the small blue hexagon under a robot"],
   "[slot lost]": ["This part is about to come off.", "the crossed red wheel"],
-  "[ring 8 5]": ["The number in the ring is what will be left.", "the number in a ring", "the small circle at a number"],
+  "[ring 8 5]": ["The number in the ring is what will be left.", "the number in a ring", "the number in a white circle next to my life", "the small circle at a number"],
   "[open]": ["This will be left of the workshop if nobody blocks.", "the crossed out shield over a workshop"],
   "[end]": ["This will be left of the workshop when this turn ends.", "the hourglass over a workshop", "the hourglass"],
-  "[back]": ["This will be left in their next turn, if all of them attack and your ready robots block.", "the arrow that turns back over a workshop"],
-  "[dial 3]": ["", "the white dial with a number", "the brass circle with a number", "the clock with a number on a card", "the number at the top of a card"],
+  "[back]": ["This will be left in their next turn, if all of them attack and your ready robots block.", "the arrow that turns back over a workshop", "my own base going down when i want to attack", "a grey number at my own workshop"],
+  "[dial 3]": ["", "the white dial with a number", "the brass circle with a number", "the clock with a number on a card", "the clock number bottom right", "the number at the top of a card", "the round clock thing", "the round clock with a number"],
   "[papers 5]": ["So many cards are in that hand.", "the white papers with a number"],
   "[crate 20]": ["So many cards are in that deck.", "the brown box with a number", "the wooden crate"],
   "[hours 3]": ["So many turns until overtime.", "the red alarm clock", "the alarm clock"],
@@ -36,7 +36,7 @@
   "[hit 5]": ["Whoever knocks this off is hit for so much.", "the yellow star with a number"],
   "[stops]": ["What is left of a hit goes no further.", "the arrow against a wall"],
   "[sealed]": ["Their programs do nothing to it.", "the crossed out program"],
-  "[repairs]": ["It is repaired: some damage is taken off.", "the wrench", "the spanner"],
+  "[repairs]": ["It is repaired: some damage is taken off.", "the wrench", "the spanner", "the wrench icon"],
   "[cuts]": ["The outermost part of the other robot comes off.", "the scissors"],
   "[sheds]": ["One of its own parts comes off.", "the hexagon with an arrow down"],
   "[takes]": ["What it knocks off is yours.", "the magnet"],
@@ -53,10 +53,13 @@
   "[card]": ["You draw a card.", "the yellow card with a plus"],
   "[again]": ["A program runs again.", "the round arrow", "the circle arrow"],
   "[again x2]": ["A program runs twice more.", "the round arrow with x2"],
+  "[water 3]": ["A Workshop Sprinkler lasts so many attacks more, and then it is gone.", "the drop with a number", "the water drop"],
   "[builds +2]": ["So many more robots.", "the yellow robot with a plus"]
  },
  "called": {
+  "t:outermost": ["the outermost part"],
   "t:yard": ["the strip in the middle", "the junk in the middle", "the parts on the floor", "the scrap heap"],
   "t:workshop": ["the house with a number", "my base"]
- }
+ },
+ "same": {"mana": "compute", "energy": "compute", "life": "workshop", "creature": "robot", "minion": "robot", "mech": "robot", "bot": "robot", "heal": "repair", "tired": "exhausted", "armor": "plating"}
 }

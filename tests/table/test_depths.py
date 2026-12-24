@@ -236,6 +236,27 @@ def test_a_phantom_grows_unseen_and_a_guess_at_a_shape_knows_how_far():
     assert boat.extra == 2
 
 
+@pytest.mark.parametrize("theirs, mined", [({"Triton": DEEP}, False), ({"Triton": DEEP, "Rubber Decoy": DEEP}, False), ({"Triton": DEEP, "Stalker": SURFACE}, True)])
+def test_what_a_card_does_by_itself_next_is_shown_as_it_then_happens(theirs, mined):
+    """2026-12-24: a Black Sea Doctrine took hull each turn, and how much of it came next stood nowhere."""
+    s = sea({"Phantom": DEEP, "Light Carrier": SURFACE, "Wolf Cub": MID, "Magnetic Mine": CRUSH}, theirs)
+    if mined:
+        s.put(1, CARDS["Magnetic Mine"], PERISCOPE, "their mine")  # nobody of mine lies there
+    for side in (0, 1):
+        s.sides[side].standing = [Held(f"order{side}", CARDS["Black Sea Doctrine"])]
+    seen = board(DepthsGame(s), "p1")["cards"]
+    says = {name: seen[name]["next"] for name in ("order0", "order1", "Phantom", "Light Carrier", "Magnetic Mine")}
+    assert says["Phantom"] == {"power": 1} and says["Light Carrier"] == {"boats": 1} and says["Magnetic Mine"] == {"mine": CARDS["Magnetic Mine"].n}
+    left, power, boats = [s.flagship(i).left for i in (0, 1)], s.power(s.boats["Phantom"]), len(s.of(0))
+    C.do(s, Move("end"))
+    assert left[1] - s.flagship(1).left == says["order0"]["hits"] > 0
+    assert s.power(s.boats["Phantom"]) - power == 1
+    C.do(s, Move("end"))
+    did = left[0] - s.flagship(0).left
+    assert says["order1"]["hits"] <= did <= says["order1"].get("most", says["order1"]["hits"])
+    assert len(s.of(0)) - boats == 1
+
+
 def _walk(seed: int, moves: int):
     """Positions of a match between two fleets that move at random."""
     rng = random.Random(seed)

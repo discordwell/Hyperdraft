@@ -1,7 +1,8 @@
 import type { ComponentType } from "react";
 import type { Address, Reached, TurnSign } from "../../../../wiki/src/entries.ts";
-import type { Form, Size } from "../../layout/screens.ts";
+import type { Size } from "../../layout/screens.ts";
 import type { LitThing, Stands } from "../lit-thing.ts";
+import type { WikiForm } from "../room.ts";
 import type { Draw } from "./draw.ts";
 import type { Place, Wiki } from "./made.ts";
 export declare const SORTS: {
@@ -59,7 +60,7 @@ export type Frame = {
     readonly page: string | null;
     readonly go: (page: string | null) => void;
     readonly close: () => void;
-    readonly form: Form;
+    readonly form: WikiForm;
     readonly box: Size;
     readonly hard: boolean;
     readonly reached: Reached;

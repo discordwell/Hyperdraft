@@ -1,14 +1,14 @@
 {
- "commit": "9de1e80faf4fa39e136a1c6ba66001fc02dcf3d0",
+ "commit": "92b39ccf82ee15c25b605529dc6c09c821d8d532",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-24T09:51:18Z",
+ "moved": "2026-12-24T11:54:34Z",
  "news": {
-  "said": "A new boss, Riverboat Queen",
-  "at": "2026-12-24T09:51:18Z"
+  "said": "Smoke hides a move from cards",
+  "at": "2026-12-24T11:54:34Z"
  }
 }

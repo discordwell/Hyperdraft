@@ -212,12 +212,12 @@ def _other(game: Any, seat: str) -> str:
 # ---------------------------------------------------------------------------
 
 def _advance(game: Any) -> None:
-    """Run segments and window steps until a decision is open or play stops at a turn's end."""
+    """Run segments and window steps until a decision is open, somebody has lost, or play stops at a turn's end."""
     cur = _cursor(game)
     while cur["decision"] is None:
         if cur["window"] is not None:
             _window_step(game)
-        elif not _segment_step(game):
+        elif game.is_game_over() or not _segment_step(game):    # the blow that kills is the last one (reported 2026-12-24)
             return
 
 

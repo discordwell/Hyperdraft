@@ -81,5 +81,92 @@
   "monarch": "Each monarch takes a card from you, even if a trap removes it as it arrives. [Mobius the Frost Monarch] destroys two spells or traps, so lay few. With [Brain Control] they take your best monster and give it up for one.",
   "burn": "Attack from the start: time works for them. Save [Heavy Storm] and [Mystical Space Typhoon] for cards that stop your attacks, such as [Gravity Bind]. [Des Koala] takes 400 life for each card in your hand.",
   "dragon": "A destroyed [Blue-Eyes White Dragon] often comes back. Banish it with [Bottomless Trap Hole] or [Caius the Shadow Monarch], or take it with [Snatch Steal]. After its attack [Spear Dragon] stands in defence with 0 DEF, so almost anything beats it."
- }
+ },
+ "asks": [
+  {
+   "ask": "How do I beat a strong monster?",
+   "answer": "Destroy it with a card, such as [Smashing Ground], or with a trap when it attacks. Until you have one, lay monsters in defence, so that it costs you no life.",
+   "also": [
+    "how do i beat a 3000 dragon",
+    "how do i beat blue eyes",
+    "their monster is too strong",
+    "kill a big monster"
+   ]
+  },
+  {
+   "ask": "Should I attack when they have a face-down card?",
+   "answer": "Yes, but send first the monster you can best lose. If it lets the attack pass, it most likely does not wait for attacks. Keep one monster in your hand.",
+   "also": [
+    "should i attack when they have a face down card",
+    "should i attack into a face down card",
+    "is it a trap"
+   ]
+  },
+  {
+   "ask": "When should I use my trap?",
+   "answer": "At the first good chance. What it lets pass is written on it, and helps them to guess it.",
+   "also": [
+    "when do i use my trap now or wait",
+    "should i wait with my trap",
+    "use the trap now"
+   ]
+  },
+  {
+   "ask": "Attack or defence?",
+   "answer": "In attack when yours is the stronger one. In defence when a stronger monster could hit it, because then you lose no life.",
+   "also": [
+    "attack or defence which is better",
+    "should i put it in defence",
+    "face up or face down",
+    "summon or set"
+   ]
+  },
+  {
+   "ask": "How do I make my monster stronger?",
+   "answer": "With cards that stay on the table, such as [The A. Forces] for warriors, or with an Equip card on one monster.",
+   "also": [
+    "make my monster stronger",
+    "more attack",
+    "raise the attack"
+   ]
+  },
+  {
+   "ask": "Which card should I throw away?",
+   "answer": "What you cannot use soon, such as a second strong monster while you have nothing to give up for it.",
+   "also": [
+    "which card to throw away at end of turn",
+    "what do i discard"
+   ]
+  },
+  {
+   "ask": "Which deck is good to begin with?",
+   "answer": "Warriors, the deck of the tutorial: summon a cheap monster each turn and attack.",
+   "also": [
+    "what deck is good for beginners",
+    "which deck is easiest",
+    "easiest deck",
+    "best deck for a beginner",
+    "which deck should i start with"
+   ]
+  },
+  {
+   "ask": "Should I attack a face-down monster?",
+   "answer": "With a strong one, yes. It is turned up first, and if its DEF is higher than your ATK you lose the difference. Its Flip effect happens too. With only weak monsters, leave it or destroy it with a card.",
+   "also": [
+    "should i hit the face down one or leave it",
+    "attack the hidden monster",
+    "is it safe to attack a face down monster"
+   ]
+  },
+  {
+   "ask": "Should I play all my cards at once?",
+   "answer": "No. Play what helps now, such as a spell that opens the way for an attack. Lay at most two cards face-down, because a Heavy Storm destroys them all, and keep one monster in your hand.",
+   "also": [
+    "better to play all my spells at once or save some",
+    "save my cards",
+    "should i keep cards in my hand",
+    "use everything now"
+   ]
+  }
+ ]
 }

@@ -1,9 +1,9 @@
 {
  "signs": {
-  "{plate}": ["", "the white number on a boat", "the white label with a number", "the grey bucket with a number"],
-  "{head}": ["", "the red number on a boat", "the red number", "the red bullet with a number", "the red bullet", "the red label"],
-  "{ready}": ["This boat can fire now.", "the red bullet with a gold edge", "the glowing red number"],
-  "{sand}": ["It was launched this turn. It can fire from your next turn on.", "the grey bullet with an hourglass", "the hourglass on a boat", "the hourglass"],
+  "{plate}": ["", "the white number on a boat", "the white number", "the white shield", "the white label with a number", "the grey bucket with a number"],
+  "{head}": ["", "the red number on a boat", "the red number on my boat", "the red number", "the red bullet with a number", "the red bullet", "the red label"],
+  "{ready}": ["This boat can fire now.", "the red bullet with a gold edge", "the glowing red bullet"],
+  "{sand}": ["It was launched this turn. It can fire from your next turn on.", "the grey bullet with an hourglass", "the hourglass on my boat", "the hourglass on a boat", "the hourglass"],
   "{hollow}": ["It has fired. It loads again when your next turn begins.", "the empty bullet with a dashed edge", "the dashed outline with a number"],
   "{open}": ["They see this boat of yours.", "the open eye", "the white eye", "the eye on my boat"],
   "{shut}": ["", "the crossed out eye", "the closed eye", "the eye with a line through it"],
@@ -29,5 +29,6 @@
  },
  "called": {
   "t:the-light": ["the bright water", "the bright part at the top"]
- }
+ },
+ "same": {"mana": "torpedoes", "hp": "hull", "health": "hull", "life": "hull", "ship": "boat", "submarine": "boat", "sub": "boat", "radar": "sonar", "attack": "fire", "shoot": "fire"}
 }

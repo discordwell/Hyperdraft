@@ -9,6 +9,7 @@ import { strokeCoin } from './Life';
 import { RESTS_MS, STILL_PX, downBy, laidOn, moved, rested } from './pull';
 import { Crate, Fitted, Slip, minus } from './signs';
 import { Discard } from './Street';
+import { KINDS, useTool, type Way } from './tool';
 import TERMS from './terms.json';
 import type { FinanceBoard } from './types';
 
@@ -16,8 +17,6 @@ import type { FinanceBoard } from './types';
 const LAID_MS = 110;
 /** One who rests there and has never pulled is shown which way; this browser remembers that they have. */
 const ASKS_MS = 550, PULLED = 'hyperdraft:finance:pulled';
-const KINDS = { pump: 'borrow', cash: 'repay' } as const;
-type Way = keyof typeof KINDS;
 
 /** Laid on the pump, a Trader borrows one Debt, and one more for each pull down on the handle; the board shows each. Let go, it
  *  has borrowed that many. On the coin it pays back the same way. Tapped there, it is asked how much. Gives back the strokes so far. */
@@ -140,24 +139,27 @@ function usePouring(): { n: number; into: Way | null; asks: boolean } {
 export function Till({ pumping }: { pumping: boolean }) {
   const { open, board, hold, note, table, sent, aim } = usePlay<FinanceBoard>();
   const air = open('place:pump'), pay = open('place:cash');
-  const { n, into, asks } = usePouring();
+  const { n, into, asks } = usePouring(), tool = useTool();
   const ask = (e: MouseEvent) => {
-    if (hold || !table.yours || !(e.target as HTMLElement).closest('[data-place=pump]')) return;
-    note(table.moves.some((m) => m.kind === 'borrow' && m.why_not === null) ? 'Bring a Trader to the pump' : 'None of your Traders can take more Debt now', 'place:pump');
+    const way = (e.target as HTMLElement).closest<HTMLElement>('[data-place=pump], [data-place=cash]')?.dataset.place as Way | undefined;
+    if (hold || !table.yours || !way) return;
+    const can = table.moves.some((m) => m.kind === KINDS[way] && m.why_not === null);
+    note(way === 'pump' ? (can ? 'Bring a Trader to the pump' : 'None of your Traders can take more Debt now')
+      : can ? 'Bring a Trader to the coin: it pays back a Debt' : table.moves.find((m) => m.kind === 'repay' && m.x)?.why_not ?? 'None of your Traders has a Debt', `place:${way}`);
   };
   /** What it does there, and how often it has. */
   const says = (way: Way, word: string) => <>{word}{into === way && n > 0 && ` ${n}`}{into === way && asks && <em aria-label="Pull down for more"><svg viewBox="0 0 24 24" aria-hidden><path d="M4 3l8 8 8-8M4 12l8 8 8-8" /></svg></em>}</>;
   return (
-    <div className="fi-till" data-pouring={n ? into : undefined} data-poured={sent && (aim === 'place:pump' || aim === 'place:cash') ? '' : undefined} onClick={ask}>
-      <Place name="cash" exact meant className="fi-cash" label="Your Cash" title={TERMS.Cash}>
+    <div className="fi-till" data-pouring={n ? into : undefined} data-pulling={tool.pulled ?? undefined} data-poured={sent && (aim === 'place:pump' || aim === 'place:cash') ? '' : undefined} onClick={ask}>
+      <Place name="cash" exact meant className="fi-cash" {...tool.on('cash')} label="Your Cash" title={TERMS.Cash}>
         <Stat of="you.cash" floats={false} label="Your Cash" />
-        <small data-now={pay ? '' : undefined}>{says('cash', pay ? 'Pay back' : 'Cash')}</small>
+        <small data-now={pay || tool.pulled === 'cash' ? '' : undefined}>{says('cash', pay || tool.pulled === 'cash' ? 'Pay back' : 'Cash')}</small>
       </Place>
       <Pile of="you.library" label="Your library" className="fi-pile"><Crate />{board.you.library === 0 && <span className="fi-dry" title={`With no card left to draw you lose ${board.you.empty_draw_costs} Capital`}><Slip>{minus(-board.you.empty_draw_costs)}</Slip></span>}</Pile>
       <Discard who="you" />
-      <Place name="pump" exact meant className="fi-pump" label="Borrow" title="A Trader laid on it takes 1 Debt: 1 Cash now, and 1 more Attack. Each pull down is 1 Debt more." data-pumping={pumping && !n ? '' : undefined}>
+      <Place name="pump" exact meant className="fi-pump" {...tool.on('pump')} label="Borrow" title="A Trader laid on it takes 1 Debt: 1 Cash now, and 1 more Attack. Each pull down is 1 Debt more." data-pumping={pumping && !n ? '' : undefined}>
         <Fitted name="handle" className="fi-handle" /><Fitted name="pump" />
-        <small data-now={air ? '' : undefined}>{says('pump', 'Borrow')}</small>
+        <small data-now={air || tool.pulled === 'pump' ? '' : undefined}>{says('pump', 'Borrow')}</small>
       </Place>
     </div>
   );
