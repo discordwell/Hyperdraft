@@ -17,6 +17,7 @@ import type { Action, CardDef, CardUid, CaseId, EncSim, Game, GameState, RelicDe
 import { blockWord, cardId, cloneState, endTurn, endTurnThroughEnemyTurn, faceNow, handChoiceOptions, isOffered, mechActName, mechActs, mechOfferCards, mechOffersRelic, mechState, mechValue, payloadsOf, playActionsOf, playCost, rngKeys, scryMenu, seed as seedOf, shuffled, statusTableOf, step, wordsOf } from "@yard/core";
 import type { EncounterSetup, Rand } from "./bot.ts";
 import { encounterState, rand } from "./bot.ts";
+import { cardNamed } from "./kit-record.ts";
 import { countRefs, readCount } from "./counts.ts";
 import { applyInPlace, nodeKey, simIn } from "./model.ts";
 import { canMake } from "./moves.ts";
@@ -185,7 +186,7 @@ export class LoopFinder {
   begin(pieces: readonly Piece[], seed: number): GameState | null {
     const { game, caseId } = this;
     const jars = those("jar ", pieces) as never[];
-    const deck = pieces.filter(isCard).map((p) => ({ card: cardId(plain(p)), upgraded: p.endsWith("+") }));
+    const deck = pieces.filter(isCard).map((p) => cardNamed(game, p));
     const state = this.fight(caseId, "regular", seed, { deck, relics: [...new Set(those("relic ", pieces))] as never[], ...(jars.length === 0 ? {} : { favors: jars }) });
     const enc = encOf(state);
     if (enc === null) return null;

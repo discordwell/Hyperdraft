@@ -23,7 +23,7 @@ const STANDS_BACK: Readonly<Record<string, readonly [dB: number, ms: number]>> =
 /** How far a sound's pitch strays from one time to the next, in semitones: too little to be another blow, enough not to be the same one twice. */
 const STRAYS = [0, 0.32, -0.24, 0.14, -0.35, 0.23, -0.12] as const;
 /** What is no note strays that far; what has one in it a third as far; what is struck over the music, what climbs in a row and what a foe is known by, not at all. */
-const LOOSE = /^(blow|weight|hurt|planks|mark|gold|touch|foe\.falls|flame|bleed|block|page|oar|turn|card\.(draw|lay|drop|burn|shuffle|shadow))/;
+const LOOSE = /^(blow|weight|hurt|planks|mark|gold|touch|foe\.falls|flame|bleed|block|page|lift|oar|turn|card\.(draw|lay|drop|burn|shuffle|shadow))/;
 const HELD = /^(voice|note|won|card\.rise|foe\.learns|fight|keeper|beacon|act|run)/;
 const strays = (sound: string, n: number): number => (HELD.test(sound) ? 1 : 2 ** (STRAYS[n % STRAYS.length]! / (LOOSE.test(sound) ? 12 : 36)));
 
