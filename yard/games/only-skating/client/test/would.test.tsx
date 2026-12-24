@@ -326,6 +326,23 @@ describe.each([
     expect(await page(state, phone, null)).not.toContain("data-would-land");
   });
 
+  // Regression (2026-12-24, somebody new, with a line up): pointing at a card took the hatched part and what is left off every bar, just when it was wanted.
+  it("says on each one's bar what landing there with the card leaves him, with a line up already", async () => {
+    let seen = 0;
+    for (const card of ["ollie", "ollie_flip", "nose_grab"] as const) {
+      const state = holding(card, []), first = plays(state)[0]!;
+      expect(Object.keys(numbersOf(client.engine.observe(state))!.ends).some((k) => k.startsWith("endTurn:land:")), "a line is up").toBe(true);
+      const then = played(state, first.key)!, looked = await page(state, phone, first.card);
+      for (const [key, end] of Object.entries(then.ends)) {
+        const uid = /^endTurn:land:(\d+)$/.exec(key)?.[1];
+        if (uid === undefined || end === UNSURE) continue;
+        expect(looked, `${card} on ${uid}`).toContain(`data-scrape="${end.leaves}"`);
+        seen++;
+      }
+    }
+    expect(seen).toBeGreaterThan(1);
+  });
+
   it("shows her health with a card that costs her some", async () => {
     let seen = 0;
     for (const card of CARD_KEYS) {

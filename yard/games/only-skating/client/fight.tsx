@@ -52,7 +52,7 @@ import type { Lifts } from "./hand-on.ts";
 import { HAND_PLACE, liftedFrom, useHandOn } from "./hand-on.ts";
 import { SCUFFED } from "./scuffed.tsx";
 import type { Gets, LineChip } from "./kerb-line.tsx";
-import { Line } from "./kerb-line.tsx";
+import { Line, LineHeld } from "./kerb-line.tsx";
 import { Carried, HerLight, inTheAir, stands, teaches } from "./hand-moves.tsx";
 import { laidW } from "./hand-row.ts";
 export { RAISED } from "./hand-moves.tsx";
@@ -84,7 +84,7 @@ import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
 import { kerbFalls } from "./kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
-import { KIND_NAME, LINE_UID, NextIn, asksFirst, landingAt, landings, lineFace, nextAt, offSign, outOf, skateEnd, speaksOfGrip } from "./line.tsx";
+import { KIND_NAME, NextIn, asksFirst, landingAt, landings, nextAt, offSign, outOf, skateEnd, speaksOfGrip } from "./line.tsx";
 import type { Stamp } from "./line.tsx";
 import { HandStamp, NOTHING } from "./line.tsx";
 import { scoringNothing } from "./signs.tsx";
@@ -972,14 +972,14 @@ export function Fight(props: Props) {
       <Asked onAsk={setAsksRide}>
         <RideOn form="desk" turn={m.obs?.turn ?? null} name={name} price={m.obs?.turn?.sticker == null ? undefined : costs.prices.get(m.obs.turn.sticker)} parts={costs.tail} thing={thing} block={enc.block} open={(mech?.line.cards.length ?? 0) > 0} lead={mech?.line.lead ?? null} offSign={offSign(mech?.line ?? null, false)} choosing={choice === null ? null : { says: choiceWords(choice), left: choice.remaining, done }} asked={asksFirst(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} playing={theirs || (enc.pending !== null && choice === null)} hp={m.obs?.run.hp ?? null} />
       </Asked>
+      {mech !== null && <LineHeld line={mech.line} cards={() => laidChips(mech.line, o, [], null)} l={l} wide={box.size.w} />}
       <DragLayer
         faceOf={(uid) => {
-          if (uid === LINE_UID) return mech === null ? null : lineFace(mech.line);
           const h = held.hand.find((x) => x.uid === uid);
           return h === undefined ? null : faceOf(h);
         }}
         draw={(face, w, h) => {
-          const p = drags.get()?.from === ZONE.line ? undefined : lies.row.spots[0];
+          const p = lies.row.spots[0];
           const own = p === undefined ? { w, h } : { w: laidW(p), h: SLOT_MOST.h };
           return (
             <Carried w={w} h={h} own={own}>
