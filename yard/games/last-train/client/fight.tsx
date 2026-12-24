@@ -42,6 +42,7 @@ import { useTextPx } from "../../../packages/shell/src/ui/text-px.ts";
 import { asText } from "../../../packages/shell/src/theme/text.ts";
 import type { Point } from "./come.ts";
 import { usePointerMoves, wasThere } from "./come.ts";
+import { fightFirst } from "./next.ts";
 import { CarriageCard, StageWords, foePage, placed, refusal, whyNot } from "./wiki.tsx";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
@@ -877,6 +878,7 @@ export function Fight(props: Props) {
     if (!playsKnown && turnNow !== null && turnNow > PLAYS_BY) taught.tell("plays");
   }, [turnNow]);
   useTutorialEnds(m, send);
+  useEffect(() => (o === null ? undefined : fightFirst(o)), []);
   // On the way down to what is clicked: the click that plays the last card finds them standing.
   useEffect(() => {
     const on = (e: MouseEvent): void => void (e.detail > 0 && !store.interceptsInput() && hurriesFall(store.getSnapshot().model as Props["model"], e.target instanceof Element ? e.target : null) && store.skip());

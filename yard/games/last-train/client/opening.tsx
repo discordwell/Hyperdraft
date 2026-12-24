@@ -244,7 +244,10 @@ export function Opening(props: IntroDrawn & { readonly screens: readonly IntroSc
     e.stopPropagation();
     setEnded(n);
   };
-  useEffect(() => fetchNow([...screens.map((s) => s.picture), AFTER].flatMap((picture) => art.picture(picture) ?? [])), []);
+  useEffect(() => {
+    const [first, ...others] = [...screens.map((s) => s.picture), AFTER].flatMap((picture) => art.picture(picture) ?? []);
+    return first === undefined ? undefined : fetchNow([first], others);
+  }, []);
   const [go, skip]: [Rect, Rect] =
     form === "desk" ? [{ x: W - 360 * d, y: H - 128 * d, w: 320 * d, h: 92 * d }, { x: 40 * d, y: H - 84 * d, w: 400 * d, h: Math.max(44, 50 * d) }] : [{ x: W - 186, y: H - 64, w: 170, h: 52 }, { x: 14, y: H - 56, w: 260, h: 44 }];
   return (
