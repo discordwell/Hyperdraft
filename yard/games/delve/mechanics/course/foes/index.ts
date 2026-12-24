@@ -15,6 +15,7 @@ import { oreWonBy } from "../ops/dig.ts";
 import { falls } from "../ops/walls.ts";
 import { cardName, coursePort, foeName, stateOf } from "../port.ts";
 import { freeBlocks } from "../work.ts";
+import { badger } from "./badger.ts";
 import { bear } from "./bear.ts";
 import { bearer } from "./bearer.ts";
 import { climber } from "./climber.ts";
@@ -50,6 +51,7 @@ import { signText } from "./words.ts";
 
 /** Every foe with a question, by its key in the content (`delve_<key>`). */
 export const FOES: { readonly [key: string]: Foe } = {
+  badger,
   bear,
   bearer,
   climber,
@@ -199,10 +201,10 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
   const e = enemyByUid(es, foe as EnemyUid) ?? was;
   const by: EffectCtx = { source: { src: "enemy", enemy: foe as EnemyUid }, target: null, subject: null, paired: false };
   const lands = (amount: number): number => (e === null ? 0 : computeHit(amount, was === null ? e.statuses : null, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game)));
-  /** The attacks of the move it shows, before its statuses; what a piece of the kit takes out of it is out. */
-  const blows = (): { readonly amount: number; readonly times: number }[] => {
+  /** The attacks of the move it shows, or of another of its own, before its statuses; what a piece of the kit takes out of it is out. */
+  const blows = (move?: ActionId): { readonly amount: number; readonly times: number }[] => {
     if (e === null || e.intent === null) return [];
-    const { effect } = actionDef(patternOf(es, e), e.intent.action, es.run.difficulty);
+    const { effect } = actionDef(patternOf(es, e), move ?? e.intent.action, es.run.difficulty);
     const made = (ops: Effect): Effect => ops.flatMap((op) => (op.op === "if" && op.cond.cond === "flag" ? made(es.run.flags.includes(op.cond.flag) === op.cond.set ? op.then : op.else) : [op]));
     return made(effect).flatMap((op) => {
       if (op.op !== "attack") return [];
@@ -269,6 +271,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
       dealHit(es, by.source, null, { unit: "enemy", uid: onto as EnemyUid }, e.maxHp, false);
     },
     lands: (amount) => (amount !== undefined ? lands(amount) : blows().reduce((sum, b) => sum + lands(b.amount) * b.times, 0)),
+    wouldLand: (move, more) => (e === null ? 0 : blows(moveIdOf(es.game, e.enemy, move)).reduce((sum, b) => sum + lands(b.amount + more) * b.times, 0)),
     rise: e?.statuses[RISE] ?? 0,
     drawn: drawnIn(es),
     show: (name) => {
