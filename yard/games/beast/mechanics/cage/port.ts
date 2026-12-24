@@ -16,6 +16,7 @@ import { CAGE } from "../types.ts";
 import { handToBox, outOfBox, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, drawsNothing } from "./deals.ts";
 import { remake } from "./made.ts";
+import { cardSaid } from "./named.ts";
 import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
 import { ringAhead } from "./ring.ts";
@@ -375,7 +376,7 @@ export function nerveGone(es: EncSim, uid: number, n: number): void {
  * `tell`.
  */
 export function cagePort(es: EncSim, card: CardUid | null): CagePort {
-  const cardName = (uid: number): string => defOf(es.game, es.run, uid as CardUid).name;
+  const cardName = (uid: number): string => cardSaid(es, uid as CardUid);
   const find = (uid: number): EnemyState | undefined => es.enc.enemies.find((e) => e.uid === uid);
   const by: EffectSource | undefined = card === null ? undefined : { src: "card", card, attack: false };
   const lose = (uid: number, n: number, from: EffectSource | undefined): number => {

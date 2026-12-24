@@ -21,10 +21,20 @@ export const nameSize = (room: number, most: number): number => Math.min(most, M
 export const nameW = (name: string, px: number, track: number = TRACK): number => widthOf(name, px, "loud", track);
 /** The letters of a name too long for its row's size come this much closer before they are smaller (the shell's ui/card/name.ts `lineNameSteps`). */
 const CLOSE = -0.02;
-export type NameSet = { readonly px: number; readonly track: number };
-/** How `name` is set on its one line of `room` px in a row whose names are `size` px: never cut, never ended by dots. */
-export const nameIn = (name: string, room: number, size: number): NameSet =>
-  nameW(name, size) <= room ? { px: size, track: TRACK } : { px: Math.min(size, Math.floor((2 * room) / nameW(name, 1, CLOSE)) / 2), track: CLOSE };
+/** A name's own letters, and the + behind a card made better (plus.tsx). */
+export function apart(label: string): { readonly name: string; readonly plus: string } {
+  const name = label.replace(/\++$/, "");
+  return { name, plus: label.slice(name.length) };
+}
+/** A name on its line: its letters at `px`, `track` ems apart, and its + at `size`, the row's. */
+export type NameSet = ReturnType<typeof apart> & { readonly px: number; readonly track: number; readonly size: number };
+/** How `label` is set on its one line of `room` px in a row whose names are `size` px: never cut, never ended by dots, its + never smaller than the row. */
+export function nameIn(label: string, room: number, size: number): NameSet {
+  const { name, plus } = apart(label), left = room - nameW(plus, size);
+  return { name, plus, size, ...(nameW(name, size) <= left ? { px: size, track: TRACK } : { px: Math.min(size, Math.floor((2 * left) / nameW(name, 1, CLOSE)) / 2), track: CLOSE }) };
+}
+/** How wide a name so set stands, its + with it. */
+export const setW = (s: NameSet): number => nameW(s.name, s.px, s.track) + nameW(s.plus, s.size);
 
 /** The sentence a card's words end on, which its mark says too; not one that counts ("Loud 2 for each"). */
 export const SAYS_LOUD = /\s*\b(?:Loud \d+(?: \((?:\d+|quiet) now\))?|Quiet(?: \(Loud \d+ now\))?)\.$/;

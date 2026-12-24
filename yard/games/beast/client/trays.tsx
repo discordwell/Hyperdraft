@@ -4,7 +4,7 @@
 import type { CSSProperties } from "react";
 import { useState } from "react";
 import type { CardFaceView, FenceView, Observation } from "../../../packages/core/src/index.ts";
-import { andList } from "../../../packages/core/src/index.ts";
+import { andList, cardLabel } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -17,6 +17,7 @@ import { lineH, wrap } from "./phone/rect.tsx";
 import type { Lamp } from "./machine.tsx";
 import { Card, useCardPicture } from "./pictured.tsx";
 import { RaisedFace } from "./raised.tsx";
+import { RowName } from "./plus.tsx";
 import type { NameSet } from "./reads.ts";
 import { nameIn, nameSize } from "./reads.ts";
 import type { Shape } from "./shape.tsx";
@@ -35,7 +36,7 @@ export type TrayThing =
 /** A tray: what lies on it, its price (`full`: struck out, where the tray is at half price), and what buys it whole. */
 export type Tray = { readonly id: string; readonly things: readonly TrayThing[]; readonly price: number; readonly full?: number; readonly sold: boolean; readonly k: ActionKey | null };
 
-export const thingName = (t: TrayThing): string => (t.on === "card" ? t.card.name : t.name);
+export const thingName = (t: TrayThing): string => (t.on === "card" ? cardLabel(t.card) : t.name);
 /** How many cards a tray puts in his deck. */
 export const trayCards = (t: Pick<Tray, "things">): number => t.things.filter((x) => x.on === "card").length;
 export const trayName = (t: Pick<Tray, "things">): string => andList(t.things.map(thingName));
@@ -233,7 +234,7 @@ export function MiniThing(props: { readonly t: TrayThing; readonly o: Observatio
   const { t, w, h } = props;
   const face = t.on === "card" ? faceOf(t.card, t.uid, props.o) : null;
   const picture = useCardPicture(t.on === "card" ? (t.card.card as string) : null);
-  const title = face?.title ?? thingName(t), name = miniName(title, w);
+  const name = miniName(thingName(t), w);
   const pic = Math.max(0, h - name.h - 8);
   return (
     <span data-mini={t.on} style={{ width: w, height: h, boxSizing: "border-box", flex: "none", display: "flex", flexDirection: "column", padding: 2, borderRadius: 5, background: "var(--card)", color: "var(--on-card)", border: `2px solid ${PALETTE.ink}`, overflow: "hidden" }}>
@@ -242,8 +243,8 @@ export function MiniThing(props: { readonly t: TrayThing; readonly o: Observatio
           {t.on === "trophy" ? <TrophyPicture relic={t.relic} side={pic} /> : picture !== null ? <span style={{ width: w - 8, height: pic }}><Art artKey={picture} w={w - 8} h={pic} fit="cover" style={{ objectPosition: liesIn(picture, w - 8, pic) }} /></span> : face?.glyph && <Glyph name={face.glyph} size={Math.min(28, pic - 4)} />}
         </span>
       )}
-      <span className="display" style={{ flex: 1, display: "grid", placeItems: "center", fontSize: name.px, letterSpacing: `${name.track}em`, lineHeight: 1.2, whiteSpace: "nowrap" }}>
-        {title}
+      <span className="display" style={{ flex: 1, display: "grid", placeItems: "center", fontSize: name.size, lineHeight: 1.2, whiteSpace: "nowrap" }}>
+        <span><RowName set={name} /></span>
       </span>
     </span>
   );

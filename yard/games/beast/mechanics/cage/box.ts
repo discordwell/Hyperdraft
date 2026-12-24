@@ -5,10 +5,11 @@
 // fight does: the deck is whole.
 
 import type { CardUid, EncSim } from "../../../../packages/core/src/index.ts";
-import { defOf, emitMech, faceOf, toExhausted, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
+import { emitMech, faceOf, toExhausted, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import type { CageState } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { holdsWholeDeck } from "./deals.ts";
+import { cardSaid } from "./named.ts";
 import { moreDealt } from "./ops/marks.ts";
 
 /** The cards in the box now. */
@@ -30,7 +31,7 @@ export function usedUp(es: EncSim): readonly CardUid[] {
 export function putInBox(es: EncSim, box: CardUid[], uid: CardUid): void {
   box.push(uid);
   toExhausted(es, uid);
-  const { name } = defOf(es.game, es.run, uid);
+  const name = cardSaid(es, uid);
   emitMech(es, CAGE, "turn:boxed", 1, () => `${name} goes in the box until your next turn.`, { card: uid });
 }
 
@@ -60,7 +61,7 @@ export function nextHand(es: EncSim, s: CageState): number | null {
 export function outOfBox(es: EncSim, box: readonly CardUid[]): void {
   for (const uid of box) {
     toHandOrDiscard(es, uid);
-    const { name } = defOf(es.game, es.run, uid);
+    const name = cardSaid(es, uid);
     emitMech(es, CAGE, "turn:unboxed", 1, () => `${name} comes back out of the box.`, { card: uid });
   }
 }

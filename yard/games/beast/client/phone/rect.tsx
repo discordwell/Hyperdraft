@@ -41,7 +41,7 @@ export const RULES_LEAST = 12;
  * (2026-12-23): in phone/pages.tsx it was read before it was there, where fight.tsx was loaded first (cover-still.test,
  * dress.test).
  */
-export const SAID_TAB = { least: 250, name: 14, words: 15, side: 8, count: 44 } as const;
+export const SAID_TAB = { least: 250, name: 18, words: 15, side: 8, count: 44 } as const;
 
 /** The room kept at the box's left and right edges, where a phone's corners round and a notch may stand. */
 export const SIDE = 12;

@@ -10,6 +10,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { Card, useCardPicture } from "./pictured.tsx";
+import { RowName, titleOf } from "./plus.tsx";
 import { nameIn, nameSize } from "./reads.ts";
 import { ZONE } from "./shape.tsx";
 import { Loud, loudOf, withoutLoud } from "./skin.tsx";
@@ -43,16 +44,15 @@ export function StripCard(props: { readonly face: CardFace; readonly inSight: nu
   const picture = useCardPicture(face.id ?? null);
   // All names of a row are of one size on one line, so all its pictures begin at one height.
   const room = inSight - EDGE - CLEAR, size = nameSize(room, NAME_MOST), tall = Math.ceil(size * LINE), top = NAME_TOP + tall + 2;
-  const name = `${face.title}${face.upgraded === true ? "+" : ""}`;
-  const set = nameIn(name, room, size);
+  const name = titleOf(face);
   const window = { w: w - 2 * EDGE, h: h - top - EDGE };
   return (
     <span data-strip="" style={{ position: "relative", display: "block", width: w, height: h }}>
       <Card face={withoutLoud({ ...face, text: "" })} w={w} h={h} zone={ZONE.hand} playable={props.playable} tips read spine selected={props.selected} says={props.says} onPointerDown={props.onPointerDown} />
       <span aria-hidden="true" style={{ position: "absolute", inset: 3, borderRadius: 2, background: "var(--card, var(--paper))", color: "var(--on-card, var(--ink))", pointerEvents: "none", ...away }} />
       <span aria-hidden="true" style={{ position: "absolute", inset: 0, color: "var(--on-card, var(--ink))", pointerEvents: "none", ...away }}>
-        <span className="display" data-strip-name={name} style={{ position: "absolute", left: EDGE, top: NAME_TOP, width: room, height: tall, display: "flex", justifyContent: "center", alignItems: "center", fontSize: set.px, lineHeight: LINE, letterSpacing: `${set.track}em`, whiteSpace: "nowrap" }}>
-          {name}
+        <span className="display" data-strip-name={name} style={{ position: "absolute", left: EDGE, top: NAME_TOP, width: room, height: tall, display: "flex", justifyContent: "center", alignItems: "center", fontSize: size, lineHeight: LINE, whiteSpace: "nowrap" }}>
+          <RowName set={nameIn(name, room, size)} />
         </span>
         <span data-strip-picture="" style={{ position: "absolute", left: EDGE, top, width: window.w, height: window.h, overflow: "hidden", borderRadius: 2, background: "var(--chip)", display: "grid", placeItems: picture === null ? "center start" : undefined }}>
           {picture !== null ? <Art artKey={picture} w={window.w} h={window.h} style={{ objectPosition: liesIn(picture, window.w, window.h, inSight - EDGE - 2) }} /> : face.glyph !== null && <span style={{ width: inSight - EDGE - CLEAR, display: "grid", placeItems: "center" }}><Glyph name={face.glyph} size={Math.min(52, inSight - 24)} /></span>}

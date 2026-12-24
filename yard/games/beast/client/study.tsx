@@ -6,6 +6,7 @@
 import type { CSSProperties } from "react";
 import { useRef, useState } from "react";
 import { Card } from "./pictured.tsx";
+import { titleOf } from "./plus.tsx";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -69,11 +70,11 @@ function Listed(props: { readonly s: Stack; readonly o: Observation; readonly at
           {drawn}
         </span>
       ) : why !== null ? (
-        <span data-kept="" role="img" aria-label={`${face.title}. ${why}`} style={{ display: "flex", ...SHORT }}>
+        <span data-kept="" role="img" aria-label={`${titleOf(face)}. ${why}`} style={{ display: "flex", ...SHORT }}>
           {drawn}
         </span>
       ) : (
-        <ActionButton actionKey={s.k} tip={null} label={now === null ? `${act.says(face.title)}. ${face.text}` : `${now.title}. ${now.text} Made better: ${then.text}`} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, display: "flex" }}>
+        <ActionButton actionKey={s.k} tip={null} label={now === null ? `${act.says(titleOf(face))}. ${face.text}` : `${titleOf(now)}. ${now.text} Made better: ${then.text}`} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, ...HOLDS, display: "flex" }}>
           {drawn}
         </ActionButton>
       )}

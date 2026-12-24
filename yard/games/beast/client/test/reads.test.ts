@@ -7,7 +7,7 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { DRESS } from "../dress.tsx";
 import client from "../index.tsx";
-import { leastPicture, nameIn, nameSize, nameW, wordsSize } from "../reads.ts";
+import { leastPicture, nameIn, nameSize, nameW, setW, wordsSize } from "../reads.ts";
 import { framedOf, layoutFrom, upIn } from "../table.tsx";
 
 const NAMES = Object.values(game.content.cards).flatMap((c) => [c.name, `${c.name}+`]);
@@ -21,8 +21,10 @@ describe("the names of a row", () => {
   it("stand on one line in their room, and at most one in ten of the game's smaller than the rest", () => {
     for (let room = 60; room <= 200; room += 4) {
       const size = nameSize(room, 24), set = NAMES.map((x) => nameIn(x, room, size));
-      expect(set.filter((s, i) => nameW(NAMES[i]!, s.px, s.track) > room), `${room}`).toEqual([]);
+      expect(set.filter((s) => setW(s) > room), `${room}`).toEqual([]);
       expect(set.filter((s) => s.px < size).length, `${room}`).toBeLessThanOrEqual(NAMES.length / 10);
+      // The + of a card made better is as large as the row, whatever its name is.
+      expect(set.filter((s, i) => `${s.name}${s.plus}` !== NAMES[i] || s.size !== size || (s.plus === "+") !== NAMES[i]!.endsWith("+"))).toEqual([]);
       // And no larger size is as good to them.
       if (size < 24) expect(NAMES.filter((x) => nameW(x, size + 0.5) > room).length, `${room}`).toBeGreaterThan(NAMES.length / 10 - 1);
     }

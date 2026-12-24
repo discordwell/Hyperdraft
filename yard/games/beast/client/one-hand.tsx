@@ -18,6 +18,8 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { numberWord, oneMoreCosts, rungPays } from "../mechanics/cage/words.ts";
 import { SPARE, widthOf } from "./letters.ts";
+import { RowName } from "./plus.tsx";
+import { nameIn } from "./reads.ts";
 import type { CageTurn, CageView, PlayPreview, ThingAfter } from "./shape.tsx";
 import { VALUE, thingFigure } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -270,7 +272,7 @@ type DrawCopy = (uid: number) => ReactNode;
 function CopySign(props: { readonly r: Rung; readonly size: number; readonly drawn: DrawCopy | undefined }) {
   const card = props.r.card ?? null;
   if (card !== null && props.drawn !== undefined) return <>{props.drawn(card.uid)}</>;
-  return <><Pays r={props.r} size={props.size} />{card !== null && <span style={{ maxWidth: NAME_MOST, overflow: "hidden", textOverflow: "ellipsis" }}>{card.name}</span>}</>;
+  return <><Pays r={props.r} size={props.size} />{card !== null && <span><RowName set={nameIn(card.name, NAME_MOST, signFont(true, true))} /></span>}</>;
 }
 
 /**

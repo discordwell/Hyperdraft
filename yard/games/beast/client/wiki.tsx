@@ -3,7 +3,7 @@
 // the fight as a refused action's Why sends it (`why`), and the first fight's guide (`tutorial`).
 
 import type { CardDef, CardFaceView, CardId, Game, Observation } from "../../../packages/core/src/index.ts";
-import { cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
+import { cardLabel, cardTextAt, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import type { CardFace, TutorialSeen, TutorialStep, WhyState } from "../../../packages/shell/src/game.ts";
 import { compileTerms, findTerms } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
@@ -66,7 +66,7 @@ export function upgradesFor(face: CardFace, g: Game = game): readonly CardFace[]
 export function why(m: Model): WhyState | null {
   const enc = encounterOf(m.obs);
   if (enc === null) return null;
-  const hand = presentedHand(m)?.hand.map((h) => (h.playable ? h.name : `${h.name} (not now${h.why ? `: ${h.why}` : ""})`)) ?? [];
+  const hand = presentedHand(m)?.hand.map((h) => (h.playable ? cardLabel(h) : `${cardLabel(h)} (not now${h.why ? `: ${h.why}` : ""})`)) ?? [];
   const things = enc.enemies.map((e) => ({ name: e.name, fright: e.maxHp - e.hp, nerve: e.maxHp }));
   return { hand, table: { things } };
 }

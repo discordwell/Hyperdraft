@@ -1429,7 +1429,7 @@ function EndTurnDisc(props: { readonly o: EndOffer; readonly free: number; reado
         <DoorUnder o={o} held={props.held} />
         <DoorsUnder o={o} />
         <CostUnder o={o} />
-        {o.sinks !== undefined && <SinksUnder name={o.sinks.name} />}
+        {o.sinks !== undefined && <SinksUnder name={o.sinks.name} w={props.w} />}
       </EndUnder>
     </div>
   );

@@ -25,8 +25,8 @@ import { sizeOf } from "../table.tsx";
 import { phoneBar, rightCorner } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { CAPTION_PX, ENDS_W, END_ROW, HELD_PX, LINE, MARK_W, READ_FACE_MOST, TAB_IN, captionHolds, endRow, heldFace, phoneCardSheet, phoneFightLayout, phoneHandSlots, sheetNote, TAB_GAP, TAB_NAME_LEAST, tabName } from "../phone/fight.tsx";
-import { nameW } from "../reads.ts";
+import { CAPTION_PX, ENDS_W, END_ROW, HELD_PX, LINE, MARK_W, READ_FACE_MOST, captionHolds, endRow, heldFace, phoneCardSheet, phoneFightLayout, phoneHandSlots, sheetNote, TAB_GAP, TAB_NAME_LEAST, tabName, tabNameRoom } from "../phone/fight.tsx";
+import { setW } from "../reads.ts";
 import { CAGE_BODY, HUDDLE } from "../shares.ts";
 import type { FightNeeds } from "../phone/pages.tsx";
 import { bagStep } from "../bag.tsx";
@@ -403,7 +403,7 @@ describe("the fight on a phone", () => {
         for (const name of names) {
           const set = tabName(name, w);
           expect(set.px, `${name}, ${what}`).toBeGreaterThanOrEqual(TAB_NAME_LEAST);
-          expect(nameW(name, set.px, set.track), `${name}, ${what}`).toBeLessThanOrEqual(w - TAB_IN);
+          expect(setW(set), `${name}, ${what}`).toBeLessThanOrEqual(tabNameRoom(w));
         }
       }
     }
@@ -508,7 +508,7 @@ describe("the pages between fights on a phone", () => {
       // A thing on a tray says its whole name on one line. Regression (2026-12-23): "UNDER OBSER-VATION", a word broken in its middle.
       for (const name of [...Object.values(game.content.cards), ...Object.values(game.content.relics)].map((d) => d.name)) {
         const said = miniName(name, shop.thing.w);
-        expect([name, nameW(name, said.px, said.track) <= shop.thing.w - 8, said.h + 8 <= shop.thing.h], `${at(s)}, ${shop.thing.w} by ${shop.thing.h}`).toEqual([name, true, true]);
+        expect([name, setW(said) <= shop.thing.w - 8, said.h + 8 <= shop.thing.h], `${at(s)}, ${shop.thing.w} by ${shop.thing.h}`).toEqual([name, true, true]);
         expect(said.px, `${at(s)}, ${name}`).toBeGreaterThanOrEqual(s.w >= 844 ? 11 : 8);
       }
       // A tray raised: its two things a read face's width, clear of each other, of BUY and of the close mark.
