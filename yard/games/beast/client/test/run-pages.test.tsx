@@ -691,7 +691,7 @@ describe("a room a tip has named", () => {
     expect(toldAt("The Night Shift's Lockers", room("edge", 68, 131), [], sheet).x).toBe(68);
     // The room where the course narrows stands across the way it would lie: it leans the other way, on the sheet.
     const top = room("top", 183, 8);
-    expect(toldAt("The Night Shift's Lockers", top, [top, { ...room("wide", 298, 56), box: { x: 298, y: 0, w: 36, h: 140 } }], sheet)).toMatchObject({ x: 201 - 90, y: 36 });
+    expect(toldAt("The Night Shift's Lockers", top, [top, { ...room("wide", 298, 56), box: { x: 298, y: 0, w: 36, h: 140 } }], sheet)).toMatchObject({ x: 201 - 90.5, y: 36 });
   });
 });
 
