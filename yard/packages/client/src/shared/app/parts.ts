@@ -10,6 +10,8 @@ const faces = (): Promise<void> => (typeof document === "undefined" || document.
 
 /** The title's picture, Augie on his street: the 3D library and the bodies people are drawn with. */
 export const TITLE_PICTURE = later(() => import("../../stage/title.tsx"));
+/** The people a run's end stands on its page (run/end/EndPage.tsx). */
+export const END_PEOPLE = later(() => import("../../stage/end-people.tsx"));
 /** The fight's page, with every face its words are measured in. */
 export const FIGHT = later(async () => {
   const [fight] = await Promise.all([import("../../encounter/fight.ts"), faces()]);
@@ -18,7 +20,7 @@ export const FIGHT = later(async () => {
 /** What the page knows of every picture but the opening's (assets/tables.ts): whatever comes after a run's first fight waits for it. */
 export const PICTURES = later(async () => {
   const { REST } = await import("../assets/rest.ts");
-  if (REST !== null) learn(REST);
+  if (REST !== null) learn(await REST());
   return REST;
 });
 /** The wiki's panel and the words it explains, which the page marks from then on. */

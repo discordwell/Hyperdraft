@@ -16,6 +16,7 @@ import { AIM_LIFT, designPoint, stopsHim } from "./drag.ts";
 import { handPlaces } from "./hand-places.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 import type { Aim } from "./targeting.ts";
+import { playsThere } from "./targeting.ts";
 
 /** The point on a target the line ends at: its chest (the mock's 45% down from the head). */
 function chest(m: EncounterModel, i: number): { readonly x: number; readonly y: number } {
@@ -54,6 +55,8 @@ export function AimLayer(props: { readonly m: EncounterModel; readonly options: 
   const slot = uid === null || drag !== null ? null : handPlaces(store).of(m).get(uid as CardUid);
   const card = drag !== null ? props.parked : slot === undefined || slot === null ? null : { ...slot, y: slot.y - AIM_LIFT * u };
   const i = solid === null ? -1 : m.pv.enemies.findIndex((e) => e.uid === solid);
+  // Over a slot, a step or the clip no blow comes, so nobody wears its ring.
+  const rings = playsThere(drag);
   const answers = drag !== null && stopsHim(drag.zone) && drag.target !== null ? slotOf(drag.target, drag.zone === "ahead") : null;
   const to = answers !== null ? answers : i >= 0 ? chest(m, i) : drag !== null && props.parked !== null ? { x: drag.x, y: drag.y } : null;
   const from = card === null ? null : { x: card.x + card.w / 2, y: card.y };
@@ -63,7 +66,7 @@ export function AimLayer(props: { readonly m: EncounterModel; readonly options: 
     <>
       <svg data-region="aim-rings" aria-hidden="true" width={W} height={H} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", overflow: "visible" }}>
         {m.pv.enemies.map((e, k) => {
-          if (!reach.has(e.uid)) return null;
+          if (!rings || !reach.has(e.uid)) return null;
           const feet = l.enemyFeet[k]!;
           const plate = l.enemyPlates[k]!;
           const rx = Math.min(plate.w, l.enemySlots[k]!.w) * 0.46;

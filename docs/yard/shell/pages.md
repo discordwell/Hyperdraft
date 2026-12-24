@@ -211,6 +211,8 @@ where the row, the open table and the places stand, and keeps which card is up i
 - A hand of a game's own has the same from `startDrag({ aims: true, ... })` (`src/ui/drag.ts`) and `<AimLayer>`, which is told where
   it starts and which places take the card, and draws itself as the pointer moves. One that says itself what is under a point
   (`over`) says with `stands` where that is, for a finger's arrow to stay on it.
+  A card that a click picks up and the mouse takes along has it from `carry({ aims: true, ... })`. Where the open table sends a card on to its one foe, `sent` says where
+  on that foe the arrow's point stands.
 - What to do next with a card picked up (`[data-where-it-goes]`) is said over the card, and goes aside for the table's `places`.
   Where they leave it no room it stands on them, unless the game shows by itself where the card goes (`hintClear`): there it is not said.
 - The place a game gives for a foe is the box it marks him by, all of it: whatever looks to be his takes the card.
@@ -233,7 +235,8 @@ card's left edge and width in px of the row, and cards may be of many widths.
   the pointer still under it.
 - `use-row.ts`: `useRow(uids, spots, keeps)` keeps a row so in React. Say `reads(uid, x)` when the mouse has really moved on a
   card (`moved(e)`) and `left()` as it goes; draw from `row.spots`. Where a face still glides to its place, `whose(uid, x)` says
-  whose place the move came to. A line of cards may lie on a swell, and a hand may stand in two lines. What stands beside the
+  whose place the move came to. Ask it again at the press, which can come before the page is drawn anew, and where it names
+  another card give `startDrag` that one with `pressFor(e)`. A line of cards may lie on a swell, and a hand may stand in two lines. What stands beside the
   hand and is less than half as high as a card is in no line of it. `gives: 1` is for cards that cannot be covered: as others
   come they are laid anew at once, and the row moves under the pointer so that it stays on the same card.
 - `raise.ts`: `raise(spots, at, size, room)` is a raised card's rectangle with the others' ways aside, `answering` what answers

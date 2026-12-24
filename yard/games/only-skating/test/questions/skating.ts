@@ -3,12 +3,13 @@
 
 import { expect } from "vitest";
 import type { GameState, LogEntry } from "../../../../packages/core/src/index.ts";
-import { legalAction } from "../../../../packages/core/src/index.ts";
-import { undoable } from "../../client/undo.ts";
+import { legalAction, legalActions, observe, step } from "../../../../packages/core/src/index.ts";
+import { goesBack, undoable } from "../../client/undo.ts";
 import { game } from "../../content/index.ts";
 import { fight } from "../../content/keys.ts";
 import type { Bar } from "../../mechanics/types.ts";
 import { barSize, emptyBar } from "../../mechanics/types.ts";
+import { atShop } from "../helpers/stops.ts";
 import { act, edit, endTurn, fightOf, inHand, lineIn, nextFight, read } from "../helpers/fight.ts";
 import type { Proofs } from "../helpers/proof.ts";
 import { AT_PLAIN, barOf, blockIs, closingHits, falls, foeHp, foes, hitsOn, hp, lands, legal, lined, marked, plays, rides, start, takes, timesOf, viewOf, wins } from "../helpers/proof.ts";
@@ -61,7 +62,7 @@ export const PROOFS: Proofs = {
   },
   "take-it-back": {
     says: "yes",
-    shows: "the client's own rule for Undo: a plain play is taken back, a play that drew and the end of a turn are not",
+    shows: "the client's own rule for Undo: a plain play is taken back, a play that drew and the end of a turn are not; a card bought and the shop left are, the way to the next stop is not",
     run: () => {
       const undoes = (s: GameState, key: string): boolean => {
         const did = legalAction(game, s, key)!;
@@ -71,6 +72,14 @@ export const PROOFS: Proofs = {
       expect(undoes(s, `play:${inHand(game, s, "ollie")[0]}`)).toBe(true);
       expect(undoes(s, `play:${inHand(game, s, "scout")[0]}`)).toBe(false);
       expect(undoes(s, "endTurn:ride")).toBe(false);
+      const shop = atShop();
+      const from = (x: GameState, t: string) => {
+        const { action } = legalActions(game, x).find((l) => l.action.t === t)!;
+        const take = (y: GameState) => ((r) => (r.ok ? r.state : null))(step(game, y, action));
+        return { back: goesBack({ before: x, take, shows: (y) => observe(game, y) }), next: take(x)! };
+      };
+      const left = from(shop, "leaveFence");
+      expect([from(shop, "buyCard").back, left.back, from(left.next, "travel").back]).toEqual([true, true, false]);
     },
   },
   "in-one-turn": {

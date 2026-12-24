@@ -4,6 +4,7 @@
 // moves takes its sound with it. It costs a page without sound nothing, and a name with no sound is silent.
 
 import type { CardSymbol } from "@yard/core";
+import { isBack } from "../shared/app/pace.ts";
 
 /**
  * What a picture tells.
@@ -35,7 +36,7 @@ export type Told = {
 let ear: ((name: DoorName, told: Told) => void) | null = null;
 
 export function sound(name: DoorName, told: Told = {}): void {
-  ear?.(name, told);
+  if (!isBack()) ear?.(name, told);
 }
 
 /** The page's sound, once (install.ts); a test's own ear. */

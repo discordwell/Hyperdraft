@@ -176,9 +176,9 @@ function PipsLantern({ o, line, pace }: { readonly o: MothObs; readonly line: Li
  * The corner of every page of a run, which the shell lays over it: the deck, the map, the rules and the settings, in this
  * order (the owner, 2026-12-24: "You should always have a map button that you can pull up"; the order is every game's).
  * `map`: the page is the map itself, where its sign stands pressed; null where there is none yet. `back`: what was done
- * at this stop can be taken back.
+ * at this stop can be taken back; `under`: a drawer lies over the page, whose sign to shut it is just there, so this one waits.
  */
-export function Quay({ box, cards, map, back }: { readonly box: DesignBox; readonly cards: number; readonly map: "here" | "away" | null; readonly back: boolean }) {
+export function Quay({ box, cards, map, back, under }: { readonly box: DesignBox; readonly cards: number; readonly map: "here" | "away" | null; readonly back: boolean; readonly under: boolean }) {
   const store = useStore(), { press, quay, to } = lineOf(box), high = topOf(box), phone = box.form === "phone", deck = useLanded("deck", cards);
   const top = high - (phone ? 7 : 12), size = phone ? 32 : 42, post = phone ? 7 : 10;
   const at = (i: number): CSSProperties => ({ left: quay - (QUAY - i) * press, width: press, minWidth: press, height: press, padding: 0 });
@@ -195,7 +195,7 @@ export function Quay({ box, cards, map, back }: { readonly box: DesignBox; reado
       {map !== null && <MapButton here={map === "here"} tip={{ title: "The map", line: "Every stop of this coast and the ways between them." }} style={at(1)}>{picture("chart")}</MapButton>}
       {store.game.words.terms !== undefined && <RulesButton style={at(2)}>{picture("book")}</RulesButton>}
       <SettingsButton style={at(3)}>{picture("burner")}</SettingsButton>
-      {back && <UndoButton style={backAt(box, store.deal() !== null)} />}
+      {back && <UndoButton style={{ ...backAt(box, store.deal() !== null), ...(under ? { visibility: "hidden" } : {}) }} />}
     </div>
   );
 }
@@ -204,8 +204,8 @@ export function Quay({ box, cards, map, back }: { readonly box: DesignBox; reado
 function backAt(box: DesignBox, deal: boolean): CSSProperties {
   const { quay, press } = lineOf(box);
   return box.form === "phone"
-    ? { top: 0, left: quay - box.size.w + (deal ? press : 0) + 4, width: 62, height: 48, padding: "8px 0 0", fontSize: 13 }
-    : { top: topOf(box) - 6, left: "auto", right: 12, width: 96, height: 76, padding: "22px 0 0", fontSize: 16 };
+    ? { position: "absolute", top: 0, left: quay - box.size.w + (deal ? press : 0) + 4, width: 62, height: 48, padding: "8px 0 0", fontSize: 13 }
+    : { position: "absolute", top: topOf(box) - 6, left: "auto", right: 12, width: 96, height: 76, padding: "22px 0 0", fontSize: 16 };
 }
 
 /** The run's deal, or the tuning it plays where that is not the game's own, on the line's far end. */

@@ -48,6 +48,8 @@ const head = (hard: boolean): { readonly health: number; readonly coin: number }
 /** Who stands there, and how many of them are paid for by a landing: all it fells, where it leaves nobody and somebody is still to come. */
 const heads = (es: SpotAt["es"]): number => es.enc.enemies.filter((e) => e.hp > 0).length;
 const paidFor = (es: SpotAt["es"], landing: Landing | null): number => (landing === null || lotsLeft(es) === 0 || !empties(es, landing) ? 0 : heads(es));
+/** What is paid for `n` of them, by the kind her bar has most of, as the picture that the sign, LAND and the row of who is next draw. */
+const paidIn = (kind: Kind | null, n: number, hard: boolean): SpotMark => (kind === "hands" ? { does: "coin", n: `${n * head(hard).coin}` } : kind === "flip" ? { does: "short", n: `${n}` } : costs(n * head(hard).health));
 
 /** The tricks of a turn that wake one of those in the pit, and how many of them the beam holds. */
 const LOUD = 6;
@@ -205,8 +207,7 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     // The kind that is ahead and by how many, and what clearing this room would cost with the bar as it is.
     sign: (h, at) => {
       const kind = at === null ? null : mostKind(at.s), n = at === null ? OPENS : heads(at.es);
-      const mark: SpotMark = kind === "hands" ? { does: "coin", n: `${n * head(h).coin}` } : kind === "flip" ? { does: "short", n: `${n}` } : costs(n * head(h).health);
-      return figure(at === null || kind === null ? null : ahead(at.s.bar), [mark], { ...(kind === null ? {} : { kind }), bad: at !== null && paidFor(at.es, landsNow(at.es, at.s)) > 0, rests: at !== null && lotsLeft(at.es) === 0 });
+      return figure(at === null || kind === null ? null : ahead(at.s.bar), [paidIn(kind, n, h)], { ...(kind === null ? {} : { kind }), bad: at !== null && paidFor(at.es, landsNow(at.es, at.s)) > 0, rests: at !== null && lotsLeft(at.es) === 0 });
     },
     pays: [],
     place: true,
@@ -218,8 +219,10 @@ export const HARD_SPOTS: Readonly<Record<string, SpotRow>> = {
     arrives: ({ es, s }, landing) => {
       const kind = mostKind(s), each = head(isHard(es)).coin, n = landing === null ? heads(es) : paidFor(es, landing);
       const asks = `If most of that landing is hand tricks they take ${each} coin for each one it fells; if it's flips, a card.`;
-      if (kind === "hands") return { ...takesCoin(n * each), paid: true, asks, says: n === 0 ? "" : `It clears the room: they take ${n * each} coin as they step in.` };
-      return kind === "flip" ? { ...cuts(n, asks), paid: true } : null;
+      // On the button that asks for it, the picture of it stands under what it deals.
+      const mark = n === 0 ? {} : { mark: paidIn(kind, n, isHard(es)) };
+      if (kind === "hands") return { ...takesCoin(n * each), ...mark, paid: true, asks, says: n === 0 ? "" : `It clears the room: they take ${n * each} coin as they step in.` };
+      return kind === "flip" ? { ...cuts(n, asks), ...mark, paid: true } : null;
     },
     // The cloth is off while this line would clear the room.
     at: (at) => (paidFor(at.es, landsNow(at.es, at.s)) > 0 ? 1 : 0),

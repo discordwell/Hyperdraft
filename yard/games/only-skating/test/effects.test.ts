@@ -104,7 +104,7 @@ describe("spin", () => {
     const s = played(["kickflip", "one_foot", "sticky_feet", "revert"]);
     expect([line(s).bar.flip, line(s).bar.spin, line(s).bar.hands]).toEqual([0, 3, 1]);
   });
-  it("Red Mist: 3 cards and 3 energy next turn for each foe a landing fells, a landing that fells none paying nothing", () => {
+  it("Who's Next?: 3 cards and 3 energy next turn for each foe a landing fells, a landing that fells none paying nothing", () => {
     const s = edit(game, played(["red_mist", "kickflip"], "seer_pair"), (es) => void (es.enc.enemies[0]!.hp = 1));
     const after = land(s);
     expect([read(game, after).enc.piles.hand.length, read(game, after).enc.player.energy]).toEqual([8, 6]);
@@ -204,7 +204,7 @@ describe("grind", () => {
     expect(after[1]!.hp).toBe(20 - blockOf(end));
     expect(after[0]!.hp).toBe(read(game, s).enc.enemies[0]!.hp);
   });
-  it("Sparks: a foe that hits her takes 6, plus 6 for each grind on the bar, through its Block or into her Block alike", () => {
+  it("Hot to the Touch: a foe that hits her takes 6, plus 6 for each grind on the bar, through its Block or into her Block alike", () => {
     const s = played(["sparks", "handrail", "handrail"], "seer");
     const before = read(game, s).enc.enemies[0]!.hp;
     const after = ride(s);
@@ -241,7 +241,7 @@ describe("hands", () => {
     const p = read(game, s).enc.pending;
     expect(p?.choice.choice === "scryPlace" ? p.choice.revealed.length : null).toBe(3);
   });
-  it("Yank: a landing spends a Grip and every foe deals half until her next turn", () => {
+  it("Disarm: a landing spends a Grip and every foe deals half until her next turn", () => {
     const hurt = (keys: readonly CardKey[]): number => {
       const s = played(keys, "bite");
       return s.run!.hp - land(s).run!.hp;

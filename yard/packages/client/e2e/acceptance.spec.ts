@@ -252,7 +252,7 @@ for (const size of [WIDE, NARROW]) {
       const left = await text(page, "[data-region=left-column]");
       check(id, "The left column shows the energy burst at 3, the draw pile 5 and the discard pile 0 as a glyph and a count, no window and no exhausted pile, and no words", (await page.locator("[data-energy='3']").count()) === 1 && (await page.locator("[data-pile=draw][data-pile-count='5']").count()) === 1 && (await page.locator("[data-pile=discard][data-pile-count='0']").count()) === 1 && (await page.locator("[data-pile=exhausted], [data-region=window]").count()) === 0 && !/[A-Z]/i.test(left), left);
       // Seed 1's cold open as core2 deals it (notes/screen-c1.notes.md, checked in Node).
-      const bands = await page.locator("[data-hand-uid]").evaluateAll((els) => els.map((x) => (x.querySelector("[data-spend] .symbols")?.getAttribute("aria-label") ?? "").split(" ").filter((s) => s !== "")));
+      const bands = await page.locator("[data-hand-uid]").evaluateAll((els) => els.map((x) => (x.querySelector(".enc-band .symbols")?.getAttribute("aria-label") ?? "").split(" ").filter((s) => s !== "")));
       check(id, "The hand holds Jab, Shot of Rye, Jab, Duck, Case File in that order, with costs 1, 0, 1, 1, 1 and spend bands [boot], [lips], [boot], [key], [lens][book]", JSON.stringify(e.hand.map((h) => [h.name, h.cost])) === JSON.stringify([["Jab", 1], ["Shot of Rye", 0], ["Jab", 1], ["Duck", 1], ["Case File", 1]]) && JSON.stringify(await page.locator("[data-hand-uid]").evaluateAll((els) => els.map((x) => x.getAttribute("data-hand-uid")))) === JSON.stringify(e.hand.map((h) => String(h.uid))) && JSON.stringify(bands) === JSON.stringify([["boot"], ["lips"], ["boot"], ["key"], ["lens", "book"]]), JSON.stringify(bands));
       // Drunk's glasses went with the redraw (ui-v2 D18): Augie's Drunk chip stands on his row only once he drinks. The
       // clip's words went with audit 5.3 C4 (ui-v2 D19): the spend limit is the number of dashed slots.
@@ -300,8 +300,8 @@ test("S3 encounter-aim", async ({ page }) =>
     await page.locator("[data-enemy-uid]").first().hover();
     const id = "S3 1440";
     const controls = await page.locator("[data-card-controls]").allInnerTexts();
-    // A selected card's controls stand on the card, on the half the press did not land on (a README departure).
-    check(id, "PLAY and SPEND stand on the selected Jab", controls.join(" ").includes("PLAY ▲") && controls.join(" ").includes("SPEND"), controls.join(" | "));
+    // A selected card's controls stand beside the card, over no words (a README departure).
+    check(id, "PLAY and SPEND stand beside the selected Jab", controls.join(" ").includes("PLAY ▲") && controls.join(" ").includes("SPEND"), controls.join(" | "));
     const cut = await page.locator("[data-hp-cut]").first().getAttribute("data-hp-cut");
     check(id, "The Ragpicker's HP bar shows a cut of 6, from 14 to 8", cut === "8", `cut to ${cut}`);
     // Mock a1 (screen look 1, defect 6): the aim as a ring at the target's feet and a line from the card to its chest.
@@ -326,10 +326,9 @@ for (const size of [NARROW, WIDE]) {
       // overlapping them on both axes.
       const touch = rows.some((a, i) => rows.some((b, j) => i < j && a.r.right > b.r.left && b.r.right > a.r.left)) || (sceneBox !== null && rows.some((b) => b.r.bottom > sceneBox.y && b.r.top < sceneBox.y + sceneBox.height && b.r.right > sceneBox.x && b.r.left < sceneBox.x + sceneBox.width));
       check(id, "Six Sewer Rats in one row, each plate 5/5 with no name and a bite 2 chip over it, the chips at one height, none touching another or the Scene's chips", plates.length === 6 && plates.every((p) => p.includes("5/5") && !/[A-Z]/i.test(p)) && rows.length === 6 && rows.every((b) => b.bite === 1) && tops.size === 1 && !touch, `${plates.length} plates, ${rows.length} rows, tops ${[...tops].join(",")}`);
-      // Rule 155 (decision 1, 2026-12-04): with six rats standing the drain's pick does nothing and shows so, its door dashed with 0 (ui-v2 r-crowded).
-      const drain = page.locator('[data-scene-chips] [data-chip=none][data-chip-sym=arrive][data-chip-n="0"]');
-      // Screen look 1, defect 10: the dashed 0 read as "empty", so a does-nothing chip has its glyph and face struck out.
-      check(id, "The drain's arrival is its door chip dashed with 0, its door and the rat's face struck out, with no words", (await drain.count()) === 1 && (await drain.locator("[data-struck=true] [data-face=sewer_rat]").count()) === 1 && e.scene.intent?.nothing === "noEffect" && !/[A-Z]/i.test(await text(page, "[data-scene-chips]")), await text(page, "[data-scene-chips]"));
+      // Rule 155: with six rats standing the drain's pick does nothing, and shows the pause as whoever does nothing (2026-12-24).
+      const drain = page.locator("[data-scene-chips] [data-chip=none][data-chip-sym=hesitate]");
+      check(id, "The drain, which can bring nobody more, shows the pause, with no words", (await drain.count()) === 1 && e.scene.intent?.nothing === "noEffect" && !/[A-Z]/i.test(await text(page, "[data-scene-chips]")), await text(page, "[data-scene-chips]"));
       const pp = await text(page, "[data-region=player-plate]");
       check(id, "Augie's plate reads 56/70 and the heart tag −12, with no words", pp.includes("56/70") && (await page.locator('[data-region=player-plate] [data-heart-tag="12"]').count()) === 1 && !/[A-Z]/i.test(pp), pp);
       const lit = await text(page, "[data-step-key][data-current=true]");
@@ -562,10 +561,11 @@ test("S15 boss-relic, S17 study, S18 room9, S19 over-lost", async ({ page }) =>
     errors = await open(page, WIDE, { example: "study", at: exampleAt("study", (x) => x.screen.view === "study") });
     o = await obs(page);
     const left = o.screen.view === "study" ? o.screen.left : -1;
-    // Read by eye (screen R4): each card once, equal ones together with their count, its upgraded face with the changes
-    // marked; the upgrades left as pips.
-    const marked = await page.locator(".study-slot").evaluateAll((all) => all.reduce((n, el) => n + (el.querySelector("[data-up]") === null ? 0 : Number(el.querySelector("[data-many]")?.getAttribute("data-many") ?? 1)), 0));
-    check("S17 1440", "Each card shows once, upgraded, with what the upgrade changes marked on it, and the pips equal left", o.screen.view === "study" && marked === o.screen.upgrades.length && (await page.locator(`[data-region=study] [data-left="${left}"] [data-on=true]`).count()) === left, `left ${left}, ${marked} marked`);
+    // Read by eye (screen R4): each card once, equal ones together with their count, as it is; what the one beside the
+    // list becomes marked on it; the upgrades left as pips.
+    const plain = await page.locator(".study-slot").evaluateAll((all) => all.reduce((n, el) => n + (el.querySelector("[data-up]") !== null ? 0 : Number(el.querySelector("[data-many]")?.getAttribute("data-many") ?? 1)), 0));
+    const marked = await page.locator("[data-region=beside] [data-up]").count();
+    check("S17 1440", "Each card shows once, as it is, with what the upgrade changes marked on the large one beside the list, and the pips equal left", o.screen.view === "study" && plain === o.screen.upgrades.length && marked > 0 && (await page.locator(`[data-region=study] [data-left="${left}"] [data-on=true]`).count()) === left, `left ${left}, ${plain} as they are, ${marked} marks`);
     await shoot(page, "S17-study");
     check("console", "No console error", errors.length === 0, errors.join("; "));
 
@@ -574,14 +574,13 @@ test("S15 boss-relic, S17 study, S18 room9, S19 over-lost", async ({ page }) =>
     errors = await open(page, WIDE, { newRun: { seed: 2, difficulty: "hard" } }, { save: true });
     await hooks(page, (y) => y.driveTo("over", 3000));
     await waitIdle(page);
-    // The words build (BUILD-WORDS W10): no heading; the scene is the thing on the table, Strand's face beside his line.
+    // The words build (BUILD-WORDS W10): no heading; the scene is the thing on the table before Strand.
     const line = await text(page, '[data-region=room9] [data-room9-line]');
-    check("S18 1440", "Room 9 shows no heading, Strand's face and the From the Top scene's line on a new profile", (await page.locator("body").getAttribute("data-screen")) === "room9" && (await page.locator("[data-region=room9] h2").count()) === 0 && (await page.locator('[data-region=room9] [data-face="strand"]').count()) === 1 && /drinking my coffee/i.test(line), line);
+    check("S18 1440", "Room 9 shows no heading, the coffee and the From the Top scene's line on a new profile", (await page.locator("body").getAttribute("data-screen")) === "room9" && (await page.locator("[data-region=room9] h2").count()) === 0 && (await page.locator('[data-region=room9] [data-on-table="coffee"]').count()) === 1 && /drinking my coffee/i.test(line), line);
     await shoot(page, "S18-room9");
     const over = await text(page, "[data-region=room9]");
-    // Read by eye (screen R4): the run is a row of days, each case its picture and its cost in HP.
-    // The words build (BUILD-WORDS W10): no seed and no COPY; the struck tile says where he died, under the pointer.
-    check("S19 1440", "It shows each case worked as a day, the lost one stamped, no seed or COPY, and AGAIN, FROM THE TOP", (await page.locator("[data-region=account] [data-day-tile]").count()) > 0 && (await page.locator('[data-region=account] [data-fatal="true"]').count()) === 1 && !/SEED/i.test(over) && !over.includes("COPY") && /AGAIN, FROM THE TOP/i.test(over), over.slice(0, 200));
+    // The words build (BUILD-WORDS W10): no seed and no COPY; the leaf's day says where he died, under the pointer.
+    check("S19 1440", "It shows the day the run ended on, whoever ended it and him, no seed or COPY, and AGAIN, FROM THE TOP", (await page.locator("[data-stands]").count()) === 2 && (await page.locator('[data-region=account] [data-fatal="true"]').count()) === 1 && !/SEED/i.test(over) && !over.includes("COPY") && /AGAIN, FROM THE TOP/i.test(over), over.slice(0, 200));
     await shoot(page, "S19-over-lost");
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),
@@ -594,10 +593,8 @@ for (const size of [WIDE, NARROW]) {
       const id = `S20 ${size.width}`;
       const title = await text(page, "[data-region=title]");
       check(id, '"HYPERDRAFT YARD" in capitals over "Harrow, 1931", and no "Her Mark"', title.includes("HYPERDRAFT YARD") && /HARROW, 1931/i.test(title) && !/HER MARK/i.test(title), title.slice(0, 80));
-      const first = await page.locator("[data-region=title] button").first().innerText();
-      // Screen R4 (2026-12-05): "On the title NEW RUN is the first choice and the guided wine cellar the second."
-      const second = await page.locator("[data-region=title] button").nth(1).innerText();
-      check(id, "NEW RUN is the first button and TUTORIAL the second", /NEW RUN/i.test(first) && /TUTORIAL/i.test(second), `${first} | ${second}`);
+      const names = (await page.locator("[data-region=title] button").allInnerTexts()).slice(0, 3).map((n) => n.trim().toUpperCase());
+      check(id, "REGULAR, HARD and TUTORIAL are the first three buttons", names.join(" | ") === "REGULAR | HARD | TUTORIAL", names.join(" | "));
       await shoot(page, "S20-title");
       check("console", "No console error", errors.length === 0, errors.join("; "));
     }),
@@ -607,7 +604,7 @@ for (const size of [WIDE, NARROW]) {
 test("S21 the lesson, S22 inspect-enemy", async ({ page }) =>
   guard("S21 the lesson, S22 inspect-enemy", async () => {
     let errors = await open(page, WIDE, null);
-    await page.locator("[data-control=guided]").click();
+    await page.locator("[data-control=tutorial]").click();
     await waitIdle(page);
     // The first position through the controls it points at: select the pulsing card, AIM, then the pulsing plate.
     await page.locator('[data-guide="play"] [data-select]').click({ position: { x: 20, y: 60 } });

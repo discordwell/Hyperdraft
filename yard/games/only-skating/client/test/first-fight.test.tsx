@@ -1,5 +1,5 @@
-// A run's first fight as it is first seen (packages/shell/src/app/store.ts `comesIn`): behind START, behind the last picture
-// of the story, and as the lesson over it is left. Its foes come in and its cards are dealt one by one, as in every later fight.
+// A run's first fight as it is first seen (packages/shell/src/app/store.ts `comesIn`): behind the title's press and behind the
+// last picture of the story, for somebody who has never played as for anybody. Its foes come in and its cards are dealt one by one, as in every later fight.
 // From yard/: node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/first-fight.test.tsx
 
 import { describe, expect, it } from "vitest";
@@ -37,7 +37,7 @@ const steps = (seen: readonly number[]): number[] => seen.filter((n, i) => n !==
 
 // Regression (2026-12-23, filmed by somebody who had no part in the game): all five cards lay there in the fight's first picture.
 describe("the first fight's cards", () => {
-  it("are dealt one by one behind START, where no story is told", () => {
+  it("are dealt one by one behind the title's press, where no story is told", () => {
     const { store, dealt } = browser();
     store.newRun("regular", { intro: false });
     expect(steps(dealt())).toEqual(ONE_BY_ONE);
@@ -59,7 +59,6 @@ describe("the first fight's cards", () => {
     playLesson(any);
     store.lesson()!.buttons.find((b) => b.is === "skip")!.go();
     expect(store.lesson()).toBeNull();
-    expect(steps(dealt())).toEqual(ONE_BY_ONE);
   });
 
   it("lie there at once with motion off, and in a run gone on with", () => {

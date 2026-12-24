@@ -31,6 +31,7 @@ import { debtTuning } from "../debt/tuning.ts";
 import { blessingsHeld, debtsOwed } from "../state.ts";
 import type { Bar, HitFlag, Kind, LineCard, LineFoeEv, LineState } from "../types.ts";
 import { HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS } from "../types.ts";
+import { cardName } from "./card-name.ts";
 import { ofTheCall } from "./crowd.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { collect } from "./park.ts";
@@ -53,12 +54,12 @@ export const FOE_STATUSES: StatusTable = [
   { id: FOE_STATUS.lantern, behaviour: "hitBonus", ticks: "never", name: "Lanterns", note: `Each of its hits deals ${LANTERN_PER} more for each blessing you hold.` },
   { id: FOE_STATUS.oath, behaviour: "hitBonus", ticks: "never", name: "Sworn", note: `Each of its hits deals ${OATH_PER} more for each debt you owe.` },
   { id: FOE_STATUS.cue, behaviour: "hitBonus", ticks: "never", name: "On Cue", note: "Its hit this turn is doubled: your line is riding." },
-  // A foe she has yanked off balance (Yank): halved until the line takes it off as her next turn starts. The share is the tuning's (`shakenBps`).
+  // A foe she has disarmed (Disarm): halved until the line takes it off as her next turn starts. The share is the tuning's (`shakenBps`).
   // Bedtime's count (habits.ts `upLate`).
   { id: FOE_STATUS.upLate, behaviour: "hitBonus", ticks: "never", name: "Up Late", note: "Its hits are harder by this for the turns you have ridden on. Land on it and it goes." },
   // The Receiver's (park.ts).
   { id: FOE_STATUS.interest, behaviour: "hitBonus", ticks: "never", name: "Interest", note: "Its hits are harder by this. It goes up every turn, and by half the Block it wears." },
-  { id: FOE_STATUS.yanked, behaviour: "dealsLess", ticks: "never", name: "Yanked", note: "Its hits deal half until your next turn." },
+  { id: FOE_STATUS.yanked, behaviour: "dealsLess", ticks: "never", name: "Disarmed", note: "Its hits deal half until your next turn." },
 ];
 
 // ---- who says what ---------------------------------------------------------------------------------------------------------
@@ -214,7 +215,7 @@ export const lineEnemyOp: { readonly apply: (es: EncSim, s: LineState, ev: strin
         return;
       case "mark":
         s.marked = true;
-        emitMech(es, LINE, FOE_EV.marked, 1, () => `${foeName(es, by)} marks you: your next landing is a fifth smaller.`);
+        emitMech(es, LINE, FOE_EV.marked, 1, () => `${foeName(es, by)} throws you off balance: your next landing is a fifth smaller.`);
         return;
       case "heckle":
         s.heckled = true;
@@ -500,6 +501,9 @@ export function robs(es: EncSim, k: number, by: EnemyUid): void {
   takeCoin(es, k, (took) => `${foeName(es, by)} takes ${took} coin.`, by);
 }
 
+/** Which cards of her line a polish took, for the page to take them off as he does it. */
+export type Polished = { readonly cards: readonly number[] };
+
 /**
  * Polish and the Receiver's reach: a riding line loses its last `k` tricks, their points and what each put on the bar as played (`LineCard.put`,
  * the extras a part, a blessing, a Wind Up or a spot added with it); a plain card stays. In the last fight a trick the crowd called goes
@@ -516,8 +520,11 @@ export function polish(es: EncSim, s: LineState, k: number, by: EnemyUid | null)
   }
   if (taken.length === 0) return;
   const names = taken.map((c) => cardName(es, c.uid)).join(" and ");
-  emitMech(es, LINE, FOE_EV.polished, taken.length, () => `${foeName(es, by)} takes ${names} off your line.`);
+  emitMech(es, LINE, FOE_EV.polished, taken.length, () => `${foeName(es, by)} takes ${names} off your line.`, { own: { cards: taken.map((c) => c.uid) } satisfies Polished });
 }
+
+/** Who has a trick of hers in his frame, for the page to hang it there as he does it. */
+export type Hung = { readonly by: number };
 
 /** The framer takes the best trick of a riding line that no one has in a frame: it scores only when she lands on him, or once he falls. */
 function frame(es: EncSim, s: LineState, by: EnemyUid): void {
@@ -525,7 +532,7 @@ function frame(es: EncSim, s: LineState, by: EnemyUid): void {
   const best = s.cards.filter((c) => !c.plain && c.points > 0 && c.framed === undefined).sort((a, b) => b.points - a.points)[0];
   if (best === undefined) return;
   best.framed = by as number;
-  emitMech(es, LINE, FOE_EV.framed, best.uid, () => `${foeName(es, by)} frames ${cardName(es, best.uid)}: it scores only if you land on it.`);
+  emitMech(es, LINE, FOE_EV.framed, best.uid, () => `${foeName(es, by)} frames ${cardName(es, best.uid)}: it scores only if you land on it.`, { own: { by: by as number } satisfies Hung });
 }
 
 /** The net: a riding line of `k` points or more loses 1 Grip. */
@@ -631,8 +638,6 @@ function isTrick(es: EncSim, uid: CardUid): boolean {
   const print = symbolsAt(d, card.tier);
   return KINDS.some((k) => print[k] > 0);
 }
-
-export const cardName = (es: EncSim, uid: number): string => defOf(es.game, es.run, uid as CardUid).name;
 
 /**
  * A foe as the screen names it: its cast name or its name, and its number beside a twin ("Wright 1"). A word said with

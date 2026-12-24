@@ -23,6 +23,12 @@ export const lightFingers: RoomRule = {
     afterDraw: (es) => { if (es.enc.turn === 1) takes(es); },
     turnEnd: takes,
   },
+  // By the time he comes to swing in the turn after, he has one more of yours, whichever it is.
+  turnAhead: (es) => {
+    const him = thief(es);
+    const card = dearestFirst(es, [...es.enc.piles.discard, ...es.enc.piles.unseen])[0];
+    if (him !== undefined && card !== undefined) takeCard(es, card, him.uid);
+  },
   // The hand in the order he would take it, so a screen can mark the first that is not already going to the pitch.
   observe: (es) => {
     const him = thief(es);

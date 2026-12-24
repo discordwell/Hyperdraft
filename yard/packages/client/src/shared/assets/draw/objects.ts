@@ -159,7 +159,7 @@ const LEXICON: readonly (readonly [RegExp, ObjectName])[] = [
   [/spare no expense/, "bills"],
   [/public record/, "ledgers"],
   [/knock heads/, "heads"],
-  [/shake him down/, "coin"],
+  [/shake the truth/, "coin"],
   [/bender/, "bottle"],
   [/roundhouse/, "roundhouse"],
   [/the hard way/, "wall"],

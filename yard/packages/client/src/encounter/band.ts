@@ -5,7 +5,7 @@
 // to be done concurrently or they can be done in parallel". So the band is the
 // case's beats left to right (rule 183): a beat of several steps is one tray,
 // open together; a step is a tile of symbols and pips, named only while its
-// beat is open; a Defeat is the burst with its enemy's face; a filled step is
+// beat is open; a Defeat is a man on the floor with its enemy's face; a filled step is
 // stamped; the fist is lit only once the last wave is in (ruling 5) and barred until then. Every
 // count is the engine's (the pips are `placed`, the ghosts its own landing,
 // endTurnPlan's `landing`), and every sentence a step used to print is its
@@ -16,7 +16,7 @@ import type { CardSymbol, EncounterView, EnemyId, IntentView, PartView, SpendLan
 import { EVERYTHING, answerThing, openBeatIndex } from "@yard/core";
 import { foundIn } from "@yard/content-noir";
 import type { SymbolName } from "../shared/theme/symbols.ts";
-import { partSymbol, words } from "../shared/theme/symbols.ts";
+import { grantMark, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { plainLine } from "../shared/ui/flags.ts";
 import { clearedFlags, rewriteDelta, rewriteLine, signed } from "./chips.ts";
@@ -26,9 +26,9 @@ export type Way =
   | { readonly way: "symbols"; readonly accepts: readonly CardSymbol[]; readonly count: number; readonly placed: number; readonly ghost: number }
   | { readonly way: "defeat"; readonly enemy: EnemyId; readonly cast: string | null; readonly done: boolean }
   /** Something done (core DeedGoal): whom it is about, its mark, and how often of how often. */
-  | { readonly way: "deed"; readonly enemy: EnemyId | null; readonly mark: string; readonly count: number; readonly placed: number; readonly missed: boolean };
+  | { readonly way: "deed"; readonly enemy: EnemyId | null; readonly mark: string; readonly pic?: { readonly pic: string; readonly n?: number }; readonly count: number; readonly placed: number; readonly missed: boolean };
 
-/** One glyph of an on-fill tab (ui-v2 D9), with the faces it is about: who comes in, who leaves, whose move changes; `n` the coin it pays. */
+/** One glyph of an on-fill tab (ui-v2 D9), with the faces it is about: who comes in, who leaves, whose move changes; `n` how much of it. */
 export type TabPart = { readonly sym: SymbolName; readonly faces: readonly EnemyId[]; readonly n?: string };
 
 export type TileState = "done" | "open" | "locked";
@@ -67,7 +67,7 @@ export type Tile = {
   readonly label: string;
 };
 
-export type BandBeat = { readonly state: TileState; /** Any one of them is enough. */ readonly any: boolean; readonly tiles: readonly Tile[] };
+export type BandBeat = { readonly state: TileState; /** Any one of them is enough. */ readonly any: boolean; /** It opens as a turn starts, and has yet to (core BeatView `nextTurn`). */ readonly waits: boolean; readonly tiles: readonly Tile[] };
 
 export type Band = {
   /** The case's name: the band's tooltip title (the title block's words, audit 5.3 C2). */
@@ -101,6 +101,8 @@ export type BandInputs = {
   readonly ahead?: { readonly symbols: number; readonly fills: boolean };
   /** The staged spend's landing (core's endTurnPlan `landing`): each step's count after it, and the steps it fills. */
   readonly preview: SpendLanding | null;
+  /** Where the rival's meter stands once the turn is ended as it is planned (core's endTurnPlan `meter`), or null where nothing is planned. */
+  readonly meterNext?: number | null;
   readonly meanings: Readonly<Record<string, string>>;
   /** The case's name as the run says it (the lead followed into it: Session.caseTitle), or null for the case's own. */
   readonly title?: string | null;
@@ -136,7 +138,7 @@ export function partLine(p: PartView, stepName: (key: StepKey) => string, who: (
  */
 export function rewardMarks(parts: readonly PartView[]): Tile["reward"] {
   const mark = (p: PartView): Tile["reward"][number] => {
-    if (p.part === "reward") return p.grant.grant === "gold" ? { sym: "coin", n: `+${p.grant.amount}` } : { sym: p.grant.grant === "card" ? "gift" : p.grant.grant === "favor" ? "owed" : p.grant.grant === "relic" || p.grant.grant === "namedRelic" ? "relic" : "clue", n: null };
+    if (p.part === "reward") return p.grant.grant === "gold" ? { sym: "coin", n: `+${p.grant.amount}` } : grantMark(p.grant);
     if (p.part === "heal") return { sym: "heal", n: `+${p.amount}` };
     // The hot tip: a lead card with a clock, or, with no elite left for it, its gold.
     if (p.part === "tip") return p.gold === null ? { sym: "tip", n: null } : { sym: "coin", n: `+${p.gold}` };
@@ -170,13 +172,45 @@ export function tabOf(parts: readonly PartView[]): TabPart[] {
         return { sym: "flee", faces: p.who === "self" || p.who === "all" ? [] : [p.who] };
       case "swap":
         return { sym: "swap", faces: p.actor === null ? [] : [p.actor] };
-      case "reward":
-        return p.grant.grant === "gold" ? { sym: "coin", faces: [], n: `${p.grant.amount}` } : { sym: partSymbol(p), faces: [] };
-      default:
-        return { sym: partSymbol(p), faces: [] };
+      default: {
+        const n = tabNumber(p);
+        return { sym: partSymbol(p), faces: [], ...(n === null ? {} : { n }) };
+      }
     }
   });
-  return all.filter((t, i) => i === 0 || t.sym !== all[i - 1]!.sym || t.faces.join() !== all[i - 1]!.faces.join());
+  return all.filter((t, i) => i === 0 || t.sym !== all[i - 1]!.sym || t.n !== all[i - 1]!.n || t.faces.join() !== all[i - 1]!.faces.join());
+}
+
+/** How much of it: the number beside its glyph on the tab, null where there is none to say. */
+function tabNumber(p: PartView): string | null {
+  switch (p.part) {
+    case "reward":
+      return grantMark(p.grant).n;
+    case "status":
+      return `${p.stacks}`;
+    case "hit":
+      return p.hits === 1 ? `${p.perHit}` : `${p.hits}\u00d7${p.perHit}`;
+    case "block":
+    case "harm":
+      return `${p.amount}`;
+    case "heal":
+    case "mend":
+      return `+${p.amount}`;
+    case "energy":
+    case "advance":
+    case "fill":
+      return `+${p.n}`;
+    case "drinks":
+      return `${p.n}`;
+    case "drain":
+      return `\u2212${p.n}`;
+    case "tip":
+      return p.gold === null ? null : `${p.gold}`;
+    case "mech":
+      return mechNumber(p.ev, p.n);
+    default:
+      return null;
+  }
 }
 
 /** Who a Defeat step names, in words, from what the observation shows of them: their cast, or their name on the board or where they wait. */
@@ -195,14 +229,14 @@ function defeatWho(enc: EncounterView, enemy: EnemyId, cast: string | null): str
 function ways(goals: StepView["goals"], placed: number, after: number | undefined): Way[] {
   const settled = goals.some((g) => g.goal === "defeat" && g.done);
   return goals.filter((g) => !(settled && g.goal === "symbols")).map((g): Way => {
-    if (g.goal === "deed") return { way: "deed", enemy: g.enemy, mark: g.mark, count: g.count, placed: g.done, missed: g.missed };
+    if (g.goal === "deed") return { way: "deed", enemy: g.enemy, mark: g.mark, ...(g.pic === undefined ? {} : { pic: g.pic }), count: g.count, placed: g.done, missed: g.missed };
     if (g.goal === "defeat") return { way: "defeat", enemy: g.enemy, cast: g.cast, done: g.done };
     const ghost = after === undefined ? 0 : Math.max(0, Math.min(g.count, after) - placed);
     return { way: "symbols", accepts: g.accepts, count: g.count, placed: Math.min(placed, g.count), ghost };
   });
 }
 
-function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null): TipWords {
+function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState, ghost: number, meanings: Readonly<Record<string, string>>, found: string | null, waits: string | null): TipWords {
   if (found !== null) return { page: "t:step", title: s.name, line: found };
   const defeat = s.goals.find((g) => g.goal === "defeat");
   const twoWay = s.goals.length > 1;
@@ -221,6 +255,7 @@ function tileTip(enc: EncounterView, s: StepView, any: boolean, state: TileState
   // build's cold look (2026-12-09) read "Open together with ..., in any order. Opens when The tickets is done." as a
   // state machine's notes.
   if (s.life !== undefined && state !== "done") lines.push(`${s.life.name} loses ${s.life.each} health with that.${s.life.left === null ? "" : ` Deal him ${s.life.left} more first, and ${s.life.risen} gets up as his.`}`);
+  if (waits !== null) lines.push(`It opens the turn after ${waits} is done.`);
   if (s.onFill !== null) lines.push(sentence(plainLine(s.onFill, meanings)));
   return { page: "t:step", title: twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null };
 }
@@ -239,7 +274,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
   const progress = inp.shown.length > 0 ? inp.shown : enc.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, placed: s.placed, size: s.size, filled: s.filled, ...(s.life?.lost === true ? { lost: true as const } : {}), ...(s.over === true ? { over: true as const } : {}) })) }));
   const open = openBeatIndex(progress);
   const beats = enc.beats.map((b, bi): BandBeat => {
-    const beatState: TileState = bi < open ? "done" : bi === open ? "open" : "locked";
+    const beatState: TileState = bi < open ? "done" : bi === open && b.nextTurn !== true ? "open" : "locked";
+    const waits = b.nextTurn === true ? (enc.beats[bi - 1]?.steps.at(-1)?.name ?? null) : null;
     const tiles = b.steps.map((s): Tile => {
       const p = shown.get(s.key);
       const filled = p?.filled ?? s.filled;
@@ -268,11 +304,11 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         startRelic: s.startRelic ?? null,
         found,
         asks: !filled && foundIn(enc.case.id, s.key) !== null,
-        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found),
+        tip: tileTip(enc, s, b.any === true, state, ghost, inp.meanings, found, waits),
         label: tileLabel(s, state, placed, inp.meanings, found),
       };
     });
-    return { state: beatState, any: b.any === true, tiles };
+    return { state: beatState, any: b.any === true, waits: b.nextTurn === true, tiles };
   });
 
   const now = enc.optional;
@@ -306,7 +342,8 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             asks: false,
             ghostDone: !o.filled && fills(inp.preview, o.key, true),
             // R7 (story v3 10.3, 2026-12-09): an optional step pays, so its words no longer say the case never needs it.
-            tip: { page: "t:optional-step", title: `${o.name} · optional`, line: found !== null ? `${found} ${reward}` : o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
+            // What one does with it they do say (a first half hour, 2026-12-23: the dashed box in the Dance with lips, a ring and a heart was explained by nothing).
+            tip: { page: "t:optional-step", title: `${o.name} · optional`, line: found !== null ? `${found} ${capital(reward)}` : o.filled ? `Done: ${reward}` : `${o.size === null ? sentence(o.text) : `Beside the case: spend ${o.text} here before it closes.`} If it fills: ${reward}`, math: ghost > 0 ? `Ending your turn now fills ${ghost} more.` : null },
             label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} done. If it fills: ${reward}`,
           };
         })();
@@ -317,9 +354,9 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       ? null
       : (() => {
           const filled = inp.meter ?? m.filled;
-          // The boxes the Advances shown now fill if you end your turn now (their parts are 0 when they will do nothing, rule 155).
-          const adv = enc.enemies.reduce((n, e) => n + (e.intent?.parts ?? []).reduce((k, p) => k + (p.part === "advance" ? p.n : 0), 0), 0);
-          const next = Math.max(0, Math.min(m.size - filled, adv));
+          // Regression (a reader, 2026-12-24, Women at the Gate): the boxes were added up from the moves shown, and three men
+          // just in, who sit the turn out, promised three. They are read off the turn itself.
+          const next = Math.max(0, Math.min(m.size, inp.meterNext ?? 0) - filled);
           const stepName = (k: StepKey) => enc.beats.flatMap((b) => b.steps).find((x) => x.key === k)?.name ?? k;
           const result = m.resultParts.map((p) => partLine(p, stepName, (e, cast) => defeatWho(enc, e, cast) ?? "that one")).filter((x): x is string => x !== null).join(" ") || sentence(m.result);
           // Rule 62: only an enemy it names fills it, so beating them stops it, where cards touch them at all.
@@ -352,7 +389,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
 export type ComingMove = { readonly intent: IntentView | null; readonly by: string | null; readonly later: boolean };
 
 /** What a coming move does to a step: how many more it will ask, or how many come off it ("all": whatever stands there next turn; null: the same count); next turn's; what stops it, where one symbol does; and a line of words. */
-export type ComingRewrite = { readonly n: number | "all" | null; readonly later: boolean; readonly stop: CardSymbol | null; readonly says: string | null };
+export type ComingRewrite = { readonly n: number | "all" | null; readonly later: boolean; readonly stop: CardSymbol | null; /** It makes the step longer, or takes off what stands on it. */ readonly against: boolean; readonly says: string | null };
 
 /**
  * The steps coming moves rewrite: the moves of the Scene and of everybody in the room, and what the told wave does as it
@@ -375,8 +412,9 @@ export function comingRewrites(m: { readonly enc: EncounterView }, moves: readon
     const d = all ? "all" : p.back !== undefined ? -(later ? (p.upTo ?? p.back) : p.back) : (p.grows ?? rewriteDelta(p, steps));
     const n = d === 0 ? null : d;
     const says = by === null || stop === null ? null : `${later ? "Next turn" : "As this turn ends"} ${by}: ${n === null ? "it changes" : n === "all" ? "all of it off" : signed(n)}. ${capital(answerThing({ symbol: stop }, {}))} ${stop === "lips" ? "stop" : "stops"} it.`;
+    const against = (typeof n === "number" && n > 0) || p.upTo !== undefined || p.back !== undefined || was?.against === true;
     const sum = was === undefined || was.n === null ? n : n === null ? was.n : was.n === "all" || n === "all" ? "all" : was.n + n;
-    out.set(p.step, { n: sum, later, stop: was === undefined || was.stop === stop ? stop : null, says: [was?.says ?? null, says].filter((x) => x !== null).join(" ") || null });
+    out.set(p.step, { n: sum, later, stop: was === undefined || was.stop === stop ? stop : null, against, says: [was?.says ?? null, says].filter((x) => x !== null).join(" ") || null });
   }
   return out;
 }

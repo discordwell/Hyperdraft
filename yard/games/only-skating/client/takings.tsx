@@ -11,12 +11,16 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { CURVE, PACE, paceOf } from "./pace.ts";
+import { RAISES } from "./raise.tsx";
 import type { Model, SkateObs } from "./shape.tsx";
 import { CONTROL, pageObs } from "./shape.tsx";
 import { DEALS_MS, HOLDS } from "./turns.ts";
 
 /** The copy of a thing, and where it stood. */
 type Lifted = { readonly copy: HTMLElement; readonly at: Rect; readonly from: HTMLElement; readonly rest: readonly HTMLElement[] };
+
+/** Her deck's sign (corner.tsx): where a card she takes goes. */
+const DECK = `[data-region="corner"] [${ATTR.control}="${CONTROL.deck}"]`;
 
 /** Marks a page reads its controls by, which a picture of one must not have. */
 const MARKS = /^(id|tabindex|role|aria-.*|data-(action-key|control|zone|thing|region|tip.*|value.*|card-uid|page))$/;
@@ -30,9 +34,11 @@ export function copyOf(el: HTMLElement): HTMLElement {
 
 /** The picture of what a press takes: the card or the part pressed itself, or the one a closer look shows. */
 function lift(pressed: Element): Lifted | null {
-  const control = pressed.closest<HTMLElement>(`[${ATTR.actionKey}]`);
-  if (control === null) return null;
-  const key = control.getAttribute(ATTR.actionKey)!, verb = key.split(":")[0]!;
+  const button = pressed.closest<HTMLElement>(`[${ATTR.actionKey}]`);
+  if (button === null) return null;
+  const key = button.getAttribute(ATTR.actionKey)!, verb = key.split(":")[0]!;
+  // What the tail takes is the one chosen (raise.tsx), and flies from where that stands.
+  const control = document.querySelector<HTMLElement>(`[${RAISES}="${CSS.escape(key)}"] > button`) ?? button;
   const closer = control.closest('[data-region="closer"]');
   const shown = closer === null ? control : (closer.querySelector<HTMLElement>('[data-region="closer-cards"] > :last-child') ?? closer.querySelector<HTMLElement>('[data-region="closer-thing"] [data-art]')?.parentElement ?? null);
   if (shown === null) return null;
@@ -40,7 +46,7 @@ function lift(pressed: Element): Lifted | null {
   // Bought out of a closer look, it is gone from the shelf it lay on.
   const from = closer === null ? control : (document.querySelector<HTMLElement>(`[${ATTR.control}="closer:${CSS.escape(key)}"]`) ?? thing);
   // Of the things one may be taken of, the others are left lying.
-  const rest = closer !== null || !verb.startsWith("take") ? [] : [...document.querySelectorAll<HTMLElement>(`[${ATTR.actionKey}^="${verb}:"]`)].filter((x) => x !== control);
+  const rest = closer !== null || !verb.startsWith("take") ? [] : [...document.querySelectorAll<HTMLElement>(`[${ATTR.actionKey}^="${verb}:"], [${RAISES}^="${verb}:"]`)].filter((x) => !x.contains(control));
   return { copy: copyOf(thing), at: designRect(thing), from, rest };
 }
 
@@ -104,12 +110,10 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
     pressed.current = null;
     const bar = over.closest('[data-region="run-bar"]') ?? over.parentElement!;
     const sticks = gives === "card" ? document.querySelector("[data-next-sticker]") : null;
-    const goal = sticks ?? (gives === "card" ? bar.querySelector(`[data-control="${CONTROL.deck}"]`) : bar);
+    const goal = sticks ?? (gives === "card" ? document.querySelector(DECK) : (bar.querySelector("[data-next-part]") ?? bar));
     if (goal === null) return;
     const to = designRect(goal), at = thing.at, small = (sticks !== null ? to.w * 0.8 : gives === "card" ? 24 : PART) / at.w;
-    // Her parts end where the bar's own room does, the newest last.
-    const last = gives === "card" ? 0 : to.x + to.w - Number.parseFloat(getComputedStyle(bar).paddingRight || "0") - PART / 2;
-    const end = { x: sticks !== null ? to.x + to.w / 2 : gives === "card" ? to.x + 14 : last, y: to.y + to.h / 2 };
+    const end = { x: sticks !== null ? to.x + to.w / 2 : to.x + (gives === "card" ? 14 : 0), y: to.y + to.h / 2 };
     const home = designRect(over);
     Object.assign(thing.copy.style, { position: "absolute", margin: "0", left: `${at.x - home.x}px`, top: `${at.y - home.y}px`, width: `${at.w}px`, height: `${at.h}px`, transformOrigin: "50% 50%", visibility: "visible" });
     over.append(thing.copy);
@@ -166,7 +170,7 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
   // It is there: the deck knocks as it counts, and a part as it is on.
   useLayoutEffect(() => {
     const bar = layer.current?.closest('[data-region="run-bar"]');
-    if (had !== null && deck > had.deck && pace > 0) knock(bar?.querySelector(`[data-control="${CONTROL.deck}"]`), PACE.letGo * pace);
+    if (had !== null && deck > had.deck && pace > 0) knock(document.querySelector(DECK), PACE.letGo * pace);
     if (had !== null && parts > had.parts && pace > 0) knock(bar?.querySelector('[data-region="parts"] > :last-child'), PACE.letGo * pace);
     if (shown !== null) had = { deck, parts, place };
   }, [deck, parts, place]);
@@ -227,7 +231,7 @@ function deal(pace: number, after: number): () => void {
     removeEventListener("keydown", all, true);
   };
   const all = (e: Event): void => {
-    if (e.target instanceof Element && e.target.closest('[data-region="run-bar"]') !== null) return;
+    if (e.target instanceof Element && e.target.closest('[data-region="run-bar"], [data-region="corner"]') !== null) return;
     e.preventDefault();
     e.stopPropagation();
     end();

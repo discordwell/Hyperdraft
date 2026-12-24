@@ -57,7 +57,7 @@ function missingByPart(): Record<string, string[]> {
 
 describe("the skeleton itself: the decided pool, whole and consistent", () => {
   // A3 r2 (bold R2): the Anvil, an uncommon, makes 101. A4 r2 (2026-12-18, LN452): a starter of Cracks at each rarity, 104.
-  // A4 r3 (2026-12-19, LN465): Spalling Hammer, a common, 105. (LN467) Wedge Cairn, an uncommon bridge, 106.
+  // A4 r3 (2026-12-19, LN465): Cracking Hammer, a common, 105. (LN467) Wedge Cairn, an uncommon bridge, 106.
   // 2026-12-22: three uncommons made common (Heaped Cairn, Hammer, Wedge Cairn) and six rares uncommon, now that a raise adds to every card.
   // Raise a Course, an uncommon made common, which the mason had one fewer of than any other road.
   it("holds the plan's counts: 106 reward cards (48 common, 42 uncommon, 16 rare), the starter's six kinds, 54 keepsakes, 5 statuses, 6 archetypes", () => {

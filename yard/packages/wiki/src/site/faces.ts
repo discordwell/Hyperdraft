@@ -89,7 +89,9 @@ export function cardFace(model: Model, from: string, c: CardFacts, upgraded: boo
   const cost = upgraded ? c.upgradedCost : c.cost;
   const head = upgraded ? c.upgradedHead : c.head;
   // Named as every screen names it at that tier (core cardLabel, X4c): "Jab+", "Pick (bluesilver)".
-  const name = esc(upgraded && c.upgradedName !== null ? c.upgradedName : c.name);
+  // The owner, 2026-12-24, for every game: "cards should show if they have an upgrade or not. Little + next to the card
+  // title!" An exact wish: the + is heavier than the name, in a colour of its own, and stays at the last word's end.
+  const name = esc(upgraded && c.upgradedName !== null ? c.upgradedName : c.name).replace(/\++$/, (plus) => `<b class="cf-plus">${plus}</b>`);
   const title = link ? a(from, cardPath(c), name, "cf-title") : `<span class="cf-title">${name}</span>`;
   return `<article class="cardface cf-${c.def.type}${upgraded ? " cf-up" : ""}" data-rarity="${esc(c.def.rarity)}">${rarityCorner(model, c.def.rarity)}
 <div class="cf-bar">${cost === null ? "" : `<span class="cf-cost" title="Energy">${cost}</span>`}${title}</div>

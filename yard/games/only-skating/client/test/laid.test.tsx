@@ -20,7 +20,7 @@ async function justCome() {
 }
 
 const drawn = (view: unknown, form: "desk" | "phone"): string =>
-  renderToStaticMarkup(createElement(view as ComponentType<ViewProps<Shape>>, { model: { obs: null, shown: null }, send: () => undefined, box: { form } } as unknown as ViewProps<Shape>));
+  renderToStaticMarkup(createElement(view as ComponentType<ViewProps<Shape>>, { model: { obs: null, shown: null, legal: [], scene: 0 }, send: () => undefined, box: { form } } as unknown as ViewProps<Shape>));
 
 const onPhone = (yes: boolean): void => void vi.stubGlobal("document", { querySelector: (q: string) => (yes && q === '[data-form="phone"]' ? {} : null) });
 

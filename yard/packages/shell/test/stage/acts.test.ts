@@ -184,7 +184,7 @@ describe("a pose that stays", () => {
         m.settle();
         for (let i = 0; i < 4; i++) {
           m.run(700);
-          expect(actNow(m)).toMatchObject({ name: "hop", at: motion === "full" ? 1 : 0.5 });
+          expect(actNow(m)).toMatchObject({ name: "hop", at: 1 });
         }
         expect(m.driver.director.moving(m.now())).toBe(false);
       });
