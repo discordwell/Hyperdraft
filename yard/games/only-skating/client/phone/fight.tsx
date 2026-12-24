@@ -59,6 +59,7 @@ import { BlowMarks, FourLit, LandingCount, chestIn } from "../sum.tsx";
 import { LINE_UID, LandComes, LandMark, NextIn, SkateMark, Sticker, asksFirst, blockThen, landingAt, landings, lineFace, offSign, runsOnTo, signLeast, skateEnd, speaksOfGrip, written } from "../line.tsx";
 import type { N } from "../num.tsx";
 import type { SmallCard } from "../card-plus.tsx";
+import { CutPlus } from "../card-plus.tsx";
 import { CardPile, PILE_PHONE, PileDoor } from "../pile.tsx";
 import { Foretold, Num, WOULD_FRAMES, wouldPace } from "../num.tsx";
 import { costWith, endThen, fallsWith, hitsMore, landsWith, useWould } from "../would.ts";
@@ -491,7 +492,7 @@ export function PhoneFight(props: Props) {
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} phone />}
-      {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} phone />}
+      {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} named={(m.comes ?? null) !== null} phone />}
       <div style={aside ? { ...ASIDE, opacity: 0 } : ASIDE}>
         {mech !== null && dealt && <NextIn line={mech.line} room={PHONE_NEXT} phone style={{ left: foesPart(box.size.w).from - PHONE.gap, top: TOP.foot + 2, transform: "translateX(-100%)" }} />}
       </div>
@@ -513,6 +514,7 @@ export function PhoneFight(props: Props) {
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null)} size={20} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={at(inPlayRect(l, box, overPot))} />}
+      {held.inPlay.some((f) => f.upgraded || f.title.includes("+")) && <CutPlus on={`${held.inPlay.map((f) => f.title).join()} ${inPlayRect(l, box, overPot).w}`} />}
       {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}
       <LetOff said={m.said} on="phone" stage={l.stage} wide={box.size.w} top={0.3} />
       {speaks && (

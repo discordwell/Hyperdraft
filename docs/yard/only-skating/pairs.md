@@ -117,9 +117,22 @@ A part that does nothing reads 5 in this table, and all of it is good to about �
 
 - **Marble Bearings, Pro Model, Patchwork Deck:** each is for a deck a run does not have in Act 1, so none is offered there any more. Pro Model is only offered with a Style in the deck.
 - **The Dark God's Wheels, Cracked Deck:** only offered to someone who holds a blessing.
-- **Bail Money** is a second life and **Long Ride Home** works between two fights. One fight shows neither.
+- **Bail Money** is a second life and **Long Ride Home** works between two fights. One fight shows neither; for the second see "Between two fights".
 - **Flat Bar, Double Set, Loose Trucks, Can of Worms:** each has a price, and a deck of its own. Flat Bar is worth 2 to 4 to a deck of Act 1, which is where it is first offered, and costs a deck of Act 3 with many free cards.
 - The parts that work on the map, at a shop or at a card reward are not weighed by a fight: Bolt Cutters, All-Nighter, Shopping Cart, Dumpster Key, Stencil, Hat on the Ground, No Skating Sign.
+
+## Between two fights
+
+Long Ride Home, counted over fights one after another with the same run (2026-12-24, on Hard, a reward taken after each). In the first two columns the player knows the order of her draws and wins as soon as she can: six chains, 39 fights before the boss of Act 1. In the third she plays for the bar: three chains.
+
+| | won on turn 1 | the first boss | played for the bar: the first boss |
+|---|---|---|---|
+| without the part | 4 | not before turn 5 | |
+| the bar of every win is kept (as it was) | 21 | on turn 1 in one of six | turn 2 or 3 for 4 to 19 health, and 9 to 20 paid on the way |
+| only what this fight put up is kept | 19 | not before turn 5 | turn 4 for 30 to 45 |
+| the bar of a win after turn 1 (as it is) | 12 | not before turn 5 | turn 2 or 3 for 9 to 19, and 40 to 55 health paid on the way; not in five turns for the one who spent the bar on the fight before |
+
+A player who does not know her draws and does not play for the bar lost to that boss in two of four chains without the part and in one of four with it. In Act 2 it is as strong as it was, since hardly a fight there is won on turn 1: the same player came to that act's boss in three chains of three, and without the part fell in the fourth fight in all three.
 
 ## The strongest two
 
@@ -139,7 +152,7 @@ These fights are against foes with about a boss's health for the time (three tim
 | 4. **Blood Tape** + Triple Flip | 41 | 18, -7 | 23 ± 4 | any boss, end of Act 1 at the soonest | a rare card |
 | 5. **Sawdust** + Powerslide | 28, now 31 | 7, -3, now 21, -3 | 21 ± 5, now 11 | a shop or a hard fight, **from Act 2 on** | a common card |
 | 6. **Pro Model** + Too Easy | 28 | 5, 5 | 18 ± 4 | a shop or a hard fight, **from Act 2 on** | a rare card |
-| 7. **Wood Chipper** + 900 | 41 | 25, -5 | 17 ± 7 | the first Stash, now a shop or a hard fight, **from Act 2 on** | a rare card |
+| 7. **Wood Chipper** + 900 | 41 | 25, -5 | 17 ± 7 | the first Stash, now a hard fight's own, a shop or a hard fight, **from Act 2 on** | a rare card |
 | 8. **Sawdust** + Push | 22, now 27 | 7, -3, now 21, -3 | 15 ± 5, now 7 | a shop or a hard fight, **from Act 2 on** | an uncommon card |
 | 9. **Sawdust** + Bank It | 21, now 27 | 7, -4, now 21, -4 | 14 ± 4, now 6 | a shop or a hard fight, **from Act 2 on** | a common card |
 | 10. **Sponsor's Sticker** + Triple Flip | 40 | 27, -7 | 13 ± 4 | a shop | a rare card |

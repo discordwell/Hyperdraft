@@ -4538,7 +4538,7 @@
   ],
   "new": true,
   "landing": 1,
-  "where": "dealt anywhere, from Act 2 on"
+  "where": "The Teeming, Grown's own, and dealt anywhere from Act 2 on"
  },
  {
   "key": "the_provosts_whistle",
@@ -4661,8 +4661,8 @@
   "name": "Long Ride Home",
   "kind": "keepsake",
   "rarity": "rare",
-  "text": "The bar you win a fight with starts the next one.",
-  "job": "A fight won without landing pays the next.",
+  "text": "Win after turn 1: your bar starts the next fight.",
+  "job": "The last landing of a fight pays the next, unless the first turn won it.",
   "enables": [
    "kept trick"
   ],

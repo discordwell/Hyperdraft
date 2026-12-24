@@ -78,7 +78,7 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 ### What stands by the road
 
 - **The wood chipper** is the Levy's: they tow it from street to street for the boards they take, and what is left of some lies under its
-  neck. It has got loose from them and will eat anything, once.
+  neck. It has got loose from them and will eat anything, once. It stands where the road stops, at The Teeming, Grown: they could not get it over the girder.
 - **The chalk ring** is how skaters leave word: whoever was here before her marked the thing that can be done something with.
 - **The oak bar at the gate** held it shut before the iron came. They took it out of its hooks and laid it over the pay chests.
 - **The far side of the pit** has a lamp on, and a telephone box: the road goes on there, and somebody still pays for the light.
