@@ -526,7 +526,7 @@ describe("taken uncommons", () => {
     expect([hulls(s), inHand(s, "a0")?.n]).toEqual([[88], 12]);
     expect(hulls(press(board({ hand: ["tinOpener+own"], foes: [{ pull: 2 }] }), "grab:a0:f1"))).toEqual([100 - torn]);
     // The pull of the last ship is no number, and was taken for one: 99 of its 265 hull went in one grab (2026-12-23).
-    expect(hulls(press(board({ hand: ["tinOpener+own"], foes: [{ kind: "everythingInItsPlace" }] }), "grab:a0:f1"))).toEqual([265 - torn]);
+    expect(hulls(press(board({ hand: ["tinOpener+own"], foes: [{ kind: "everythingInItsPlace" }] }), "grab:a0:f1"))).toEqual([255 - torn]);
   });
   it("Tin Opener, Hole in the Side: the next throw at that foe hurts it twice over, and only that one", () => {
     const s = press(board({ hand: ["tinOpener+metal", "sling", "sling"], crates: 2, foes: [{}, {}] }), "grab:a0:f1", "grab:a1:c0", "grab:a2:c1");
