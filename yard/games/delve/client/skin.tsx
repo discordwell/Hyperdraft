@@ -66,6 +66,8 @@ export const LIGHT: { readonly [P in Place]: string } = { fell: INK.flame, salt:
 
 /** A hit, a figure gone to stone, or an actor standing beyond the lamp. */
 export type Lighting = number | "flash" | "stone" | `${"eyes" | "lamps"}-${number}`;
+/** So many steps darker is a figure on the stage that stands past the light. */
+export const UNLIT = 4;
 /** What gives light of its own in the dark: gold and lit eyes on a figure, a lamp's glass in a room. */
 const GLOWS = { eyes: [INK.gold, INK.litEye], lamps: [INK.lamp, INK.flame] } as const;
 const glowing = new Map<string, ReadonlySet<string>>();

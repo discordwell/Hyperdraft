@@ -72,7 +72,7 @@ import { OverCourse } from "./house-over.tsx";
 import { Frame, Under } from "./frame/frame.tsx";
 import { PhonePiles, Piles } from "./frame/piles.tsx";
 import { DIGIT_EM } from "./type.ts";
-import { READ, aheadWords, withSnaps, darkHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksHere, metByWalls, noiseOf, pageObs, reachHeld, rosterOf, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, cutOf, asleepHead, sleepsOn } from "./table.tsx";
+import { READ, standsDark, aheadWords, withSnaps, darkHead, hourAt, foesDid, playedGame, EDGE, cellAt, JUST_IN_LINE, LINE_GAP, HOUSED, isKing, onFeet, LINE_U, RULE_U, FOE_WORDS, wordsIn, foeSays, movesOfKind, movesWith, chipItem, markName, chipNamePx, plateScale, courseOf, digitsOf, encounterOf, faceOf, foeNameIn, foePlate, bothSides, foeSaid, headOf, heroPlate, heroSaid, intentOf, letGo, nearBlock, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksHere, metByWalls, noiseOf, pageObs, reachHeld, rosterOf, rowShown, standing, statusLine, stonedNow, waitingOf, wavesCameIn, lineKeyOf, LOST_LINE, cutOf, asleepHead, sleepsOn } from "./table.tsx";
 import { movesRow, withMoves, withRule } from "./foe-moves.tsx";
 import type { Listed } from "./phone/hand.tsx";
 import { PhoneColumn, PhoneHand, chipsListed, listedWords, listsAttrs } from "./phone/hand.tsx";
@@ -81,6 +81,7 @@ import { ON_GROUND, freePlaces, lineOn, openingOn } from "./phone/ground.ts";
 import { GAP, HEAD_U_LEAST, columnOf, headRows, headWidth, isPhone, phoneRefusal, phoneHandSlots } from "./phone/fight.tsx";
 import { SIDE } from "./phone/rect.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
+import { NeckOf, adderAreas, bareBlocks, liesOn, piecesOn } from "./adder.tsx";
 import { Coiled } from "./coils.tsx";
 import { ruleSign, ruleSoon } from "./rule-signs.ts";
 import { SignTag, namesOn, signGlyph, signsListed, signsOf, signsOn, tagOf, tagScale, tagWidth } from "./signs.tsx";
@@ -1597,6 +1598,10 @@ export function Fight(props: Props) {
       <UnderSheet phone={phone !== null} open={read !== undefined}>
       <CutFace place={ground} hour={hour} l={l} />
       {frame}
+      {(course?.foes ?? []).filter(liesOn).map((own) => {
+        const e = foes.find((x) => (x.uid as unknown as number) === own.uid);
+        return <NeckOf key={own.uid} uid={own.uid} now={e === undefined ? null : { n: own.pieces.length, l, f: placed(foeFigure(own.uid)), art: look.figureArt(e.enemy), dark: standsDark(m, own.uid) }} />;
+      })}
       {phone !== null ? (
         <PhoneColumn figure={HERO} r={columnOf(phone, HERO, figureBox(hero, figureAspect("hero")))} words={heroSaid(hp, o.inner.run.maxHp)} rows={heroRows} />
       ) : (
@@ -1645,6 +1650,7 @@ export function Fight(props: Props) {
             ) : (
               <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={listedWords(said, rows)} rows={rows} page={foePage(e.enemy)} answers={m.aim == null ? foeTouched(e.enemy, fig) : undefined} />
             )}
+            {liesOn(own) && adderAreas(l, piecesOn(m, own), f, course === null || (dragged ?? m.aim) !== null ? new Set() : bareBlocks(course, row.laid, o.turn?.widths ?? {})).map((r, k) => (phone !== null ? <PhoneColumn key={k} figure={fig} r={r} words={said} rows={rows} page={foePage(e.enemy)} /> : <FigureTip key={k} figure={fig} r={r} words={listedWords(said, rows)} page={foePage(e.enemy)} answers={m.aim == null ? foeTouched(e.enemy, fig) : undefined} />))}
             {gold !== null && <Breastplate figure={fig} n={gold} at={f} least={phone === null ? READ : 19} />}
             <FoeHead figure={fig} intent={head} p={f.intent} place={place} row={headRow[i]} turns={own?.asleep === undefined || !sleepsOn(head) ? undefined : { n: own.asleep.turns, words: { title: "Asleep", line: own.has ?? "" } }} {...(phone === null ? {} : { says: { words: said, rows, page: foePage(e.enemy) } })} />
             {cut.part === undefined || own?.ask !== "serpent" ? drawn : <Coiled hp={plate.hp} max={plate.maxHp} coil={cut.part}>{drawn}</Coiled>}

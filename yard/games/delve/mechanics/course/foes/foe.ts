@@ -115,6 +115,8 @@ export type Foe = {
   readonly covers?: (me: FoeState) => readonly [number, number] | null;
   /** The line as a hit from blocks `from` to `to` finds it, front to back; `who` is the end the hit looks from. -1 beside the course. A hit on every foe asks nothing. */
   readonly line?: (x: FoeCtx, line: readonly FoeRef[], who: "front" | "farthest", from: number, to: number) => readonly FoeRef[];
+  /** It lies along the course in pieces: those a hit from blocks `from` to `to` strikes, each with the whole hit; with `every`, a hit on every foe. -1 beside the course. */
+  readonly pieces?: (x: FoeCtx, from: number, to: number, every: boolean) => readonly number[];
   /** The Work starts, with the row as she laid it: nothing has fired. */
   readonly starts?: (x: FoeCtx, laid: readonly LaidAt[]) => void;
   /** The Work comes to a block, before it fires, an empty one too. */

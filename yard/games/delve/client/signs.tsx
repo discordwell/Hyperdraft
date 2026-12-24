@@ -170,6 +170,8 @@ export const SIGN: { readonly [K in SignKind]: SignLook } = {
   heaves: { as: "ground", glyph: "broken", title: "His blow comes up here", rank: 89 },
   holds: { as: "ground", glyph: "broken", title: "Holds his blow", rank: 65, good: true },
   staffed: { as: "ground", glyph: "broken", title: "Broken open by his staff", rank: 28 },
+  // The Adder (2026-12-24): what is left of the piece over a block stands on that piece (adder.tsx).
+  piece: { as: "ground", glyph: "health", title: "The piece over it", rank: 3, good: true },
   // The King's house (2026-12-24): what a foot strikes for has a place of its own at the block's foot (`Foot`), beside what stands there.
   stomps: { as: "ground", glyph: "foot", title: "A foot comes down here", rank: 88 },
   shaded: { as: "ground", glyph: "foot", title: "Under a foot", rank: 28 },

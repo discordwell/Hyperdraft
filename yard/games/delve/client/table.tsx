@@ -63,7 +63,7 @@ import { BELOW, DUSK } from "./plan.ts";
 import { isLow } from "./skin/hurt.ts";
 import { PIECES } from "./skin/walker.ts";
 import { TOLD_LINE_H, chipsApart, phoneFightLayout, waitingApart } from "./phone/fight.tsx";
-import { BELT, LIP, PILES, WALL, pilesEnd } from "./frame/room.ts";
+import { BACK, BELT, LIP, PILES, WALL, pilesEnd } from "./frame/room.ts";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
 
@@ -233,7 +233,7 @@ export const TOLD_CHIP_H = 26 * 0.8 + 14;
  * How wide each figure stands for its height (art.tsx `figureAspect`): the foes left to right, then the arrivals told;
  * and which foes are an elite or a boss (`heavy`), that may fill their place. `lined`: which arrivals have a name or a count of turns over their chip.
  */
-export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[]; readonly heavy?: readonly boolean[]; readonly tall?: readonly (number | undefined)[]; readonly lined?: readonly boolean[] };
+export type FigureShapes = { readonly foes?: readonly number[]; readonly told?: readonly number[]; readonly heavy?: readonly boolean[]; readonly tall?: readonly (number | undefined)[]; readonly lined?: readonly boolean[]; /** One of them lies along her blocks: the strip over the row's marks is his (`BACK`). */ readonly lies?: boolean };
 
 /** The room a foe's intent takes over its head, from its figure's top to the page's: the chips and their gap. */
 const INTENT_ROOM = 50;
@@ -247,7 +247,7 @@ const CHARACTERS: Readonly<Record<string, { readonly height: number } | undefine
  */
 export function tallOf(enemy: string): number | undefined {
   // The King's house and the King in gold have no finals of their own: as tall as they are built beside her (skin/walker.ts, skin/gilded.ts; 2026-12-24).
-  if (enemy === HOUSED || enemy === GILDED) return figure(`enemy/${enemy}`).h / figure("hero").h;
+  if (enemy === HOUSED || enemy === GILDED || enemy === ADDER) return figure(`enemy/${enemy}`).h / figure("hero").h;
   const hero = CHARACTERS["player"]?.height;
   const it = CHARACTERS[enemy]?.height;
   return hero === undefined || it === undefined || hero <= 0 ? undefined : it / hero;
@@ -366,7 +366,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // marks and their names stay inside it (T7 r3 fixer, 2026-12-09, looker-screen 2, looker-first-timer F4: "Snaps back"
   // and its number fell under the plate, in ink that could not be read on the dark ground).
   const plateH = PLATE_H + (names ? NAMES_ROOM : 0);
-  const plateTop = courseTop - 6 - plateH;
+  const plateTop = courseTop - 6 - plateH - (shapes.lies === true ? BACK.desk : 0);
   const stage: Rect = { x: 0, y: 0, w: W, h: plateTop };
   // Leave a row of visible paving in front of every pair of boots.
   const ground = plateTop - Math.round(stage.h * .083);
@@ -856,7 +856,7 @@ export function layoutOfModel(m: Pick<Model, "obs" | "shown" | "view"> & { reado
   // their plates, statuses and intents blinking out, before the replay came to the tell.
   const told = (noiseOf(o)?.told.length ?? 0) + (o === null || enc === null ? 0 : wavesComing(o.inner, enc).length);
   const ahead = Math.max(0, told - (rosterOf(m).length - (enc?.enemies.length ?? 0) - late.size));
-  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)), lined: waiting.map((t) => t.from !== "cleared") };
+  const shapes: FigureShapes = { foes: foes.map((e) => figureAspect(look.figureArt(e.enemy))), told: waiting.map((t) => figureAspect(look.figureArt(t.enemy))), heavy: foes.map((e) => weightOf(e.enemy) !== "medium"), tall: foes.map((e) => tallOf(e.enemy)), lined: waiting.map((t) => t.from !== "cleared"), lies: courseOf(o)?.foes.some((f) => f.pieces !== undefined) === true };
   const group = foes.length + ahead;
   const pack = o === null || enc === null ? 0 : Math.max(packOf(o, enc), group);
   const l = fightLayout(box, foes.map((e) => e.uid), waiting.length, courseOf(o)?.len ?? 4, courseCap(o), shapes, pack, group, m.shell?.settings?.labels === true);
@@ -976,6 +976,12 @@ export function hourAt(place: Place, map: MapView | undefined, fight: CaseId): H
   return own === undefined && row > 0 ? { gone, round: "cave", deep: row, fight } : { gone, round: own ?? "meadow" };
 }
 
+/** Whether a foe is drawn dark: it stands unlit on the Fell, or stands in Wren's lamplight now and won't, with who this Work wakes in front of it (`dims`). */
+export function standsDark(m: Pick<Model, "obs" | "shown" | "view">, uid: number): boolean {
+  const o = pageObs(m), course = courseOf(o);
+  return (course?.place ?? "fell") === "fell" && !lightFired(m) && (course?.foes.find((f) => f.uid === uid)?.lit === false || o?.turn?.after.foes.find((f) => f.uid === uid)?.dims === true);
+}
+
 /**
  * What the stage stands now (Views.stage): Wren, each foe the replay has brought in (dark while it stands unlit on the
  * Fell, until a light the Work fires reaches it, or while the Work as laid would leave it in the dark), and each arrival the noise has told, waiting dark past the light. Null
@@ -990,9 +996,6 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   const l = layoutOfModel(m, box);
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   const foes = standing(m);
-  const lamp = lightFired(m);
-  // And who stands in Wren's lamplight now and won't, with who this Work wakes in front of him (`dims`).
-  const unlitOnFell = (uid: number) => place === "fell" && !lamp && (course?.foes.find((f) => f.uid === uid)?.lit === false || o.turn?.after.foes.find((f) => f.uid === uid)?.dims === true);
   const told = { will: o.turn?.after.signs ?? [], done: stillDone(m), fist: course?.foes.find((f) => f.ask === "stowe") };
   const by = mender(m), fallen = lying(m);
   // What each foe holds or does by its own rule (foe-looks.ts), on its figure.
@@ -1009,7 +1012,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
     const e = foes.find((x) => foeFigure(x.uid as unknown as number) === f.id);
     const low = fallen.find((x) => foeFigure(x.uid) === f.id);
     if (low !== undefined) return [{ id: f.id, art: doingArt(look.figureArt(low.enemy), LIES), faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(low.enemy), kind: "down", dark: false }];
-    return e === undefined ? [] : [{ id: f.id, art: artOf(e), faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy), kind: "fighter", dark: unlitOnFell(e.uid as unknown as number) }];
+    return e === undefined ? [] : [{ id: f.id, art: artOf(e), faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy), kind: "fighter", dark: standsDark(m, e.uid as unknown as number) }];
   });
   const coming = waitingOf(m);
   const waiting: StageFigure[] = l.told.flatMap((f, i) => {
@@ -1808,6 +1811,8 @@ export const GILDED = "delve_kinggold";
 export const VILLAIN = "delve_stowe";
 /** The King in his walking house. */
 export const HOUSED = "delve_kinghouse";
+/** The Adder, a boss of Act 1, that lies along her row. */
+export const ADDER = "delve_adder";
 /** Whether a foe is The King, whichever way he comes. */
 export const isKing = (enemy: string): boolean => KINGS.includes(enemy as EnemyId);
 

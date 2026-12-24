@@ -19,7 +19,7 @@ import { hourAt } from "../table.tsx";
 const SECOND = Math.round(1000 / STEP), SIZES = [[417, 98], [422, 75]] as const;
 const under = (fight: string): Hour => ({ gone: 0.8, round: "cave", deep: 5, fight });
 const ROOMS: readonly (readonly [string, Place, Hour])[] = [
-  ["the cave with the well", "fell", under("another")], ["the cave with the seam", "fell", under(IDS.burrow)], ["the sett", "fell", under(IDS.badger)], ["the Stone Ring", "fell", { gone: 0.5, round: "ring" }], ["the cave of ice", "fell", { gone: 0.5, round: "ice" }],
+  ["the cave with the well", "fell", under("another")], ["the cave with the seam", "fell", under(IDS.burrow)], ["the sett", "fell", under(IDS.badger)], ["the old skin", "fell", under(IDS.adder)], ["the Stone Ring", "fell", { gone: 0.5, round: "ring" }], ["the cave of ice", "fell", { gone: 0.5, round: "ice" }],
   ...Object.keys(PLACES).map((fight) => {
     const place = game.content.cases[fight as CaseId]!.act === 2 ? "salt" : "hall";
     return [`${game.content.cases[fight as CaseId]!.name} (${fight})`, place, hourAt(place, undefined, fight as CaseId)] as const;

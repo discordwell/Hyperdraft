@@ -162,6 +162,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   stopped: { svg: `<path d="M12 1.2L22.2 4.8V12C22.2 17.4 18 21 12 22.8C6 21 1.8 17.4 1.8 12V4.8ZM5.4 9.6V13.8H18.6V9.6Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Stopped" },
   // An arrow against a bar: a hit goes no further than the coil's end.
   coil: { svg: line("M1.8 12H11.4", 3.6) + solid("M9.6 5.4L17.4 12L9.6 18.6Z") + line("M20.4 1.8V22.2", 3.6), title: "No further" },
+  // A body in three pieces, thin at the tail, and an arrow up into the one straight over it: The Adder's.
+  over: { svg: solid("M0.6 5.4H6.6V9H0.6Z") + solid("M8.1 3H15.9V9H8.1Z") + solid("M17.4 0.6H23.4V9H17.4Z") + solid("M12 11.1L19.2 17.7H14.1V23.4H9.9V17.7H4.8Z"), title: "Straight over it" },
   // A ring grown on a shell, and one with a piece struck out of it.
   ring: { svg: `<path d="M12 1.2A10.8 10.8 0 1 0 12 22.8A10.8 10.8 0 1 0 12 1.2ZM12 6.6A5.4 5.4 0 1 1 12 17.4A5.4 5.4 0 1 1 12 6.6Z" fill="currentColor" fill-rule="evenodd"/>`, title: "Ring" },
   "ring-broken": { svg: line("M6.4 6.4A8.1 8.1 0 1 0 17.6 6.4", 5.4) + solid("M9 1.2L13.2 4.8L10.8 8.4L15 12L10.2 10.8L7.8 6.6Z"), title: "Breaks a ring" },

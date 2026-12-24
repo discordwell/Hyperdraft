@@ -962,7 +962,7 @@ export const ENDING = { won: "Your house is still standing.", lost: "The King’
 /** The ending's one press to the next run, won or lost (ui/Again.tsx says the difficulty after it, 2026-12-22). */
 export const AGAIN_WORDS = "Defend the house again";
 /** The same of a run that set out at a boss (boss-start.ts), however it ended. */
-const BOSS_AGAIN = "Fight him again";
+const bossAgain = (whom: "him" | "it") => `Fight ${whom} again`;
 
 /**
  * The fight Wren fell in, by the pack's record of the run's last fight (engine.tsx `fellIn`): its name, and the kind of
@@ -1063,8 +1063,8 @@ function Ending(props: Props) {
   const ways = (credits: boolean) => (
     <div data-region="ways" className="row" style={{ gap: phone ? 8 : 14, alignItems: "center", justifyContent: "center", flexWrap: "nowrap" }}>
       {setOut !== null ? (
-        <TipButton words={{ title: BOSS_AGAIN, line: `Before ${setOut.boss.before} once more, with the same pack.` }} data-control="again" data-move-on="new-run" style={again} onClick={() => props.send({ kind: "start", name: setOut.name })}>
-          {BOSS_AGAIN}
+        <TipButton words={{ title: bossAgain(setOut.boss.whom), line: `Before ${setOut.boss.before} once more, with the same pack.` }} data-control="again" data-move-on="new-run" style={again} onClick={() => props.send({ kind: "start", name: setOut.name })}>
+          {bossAgain(setOut.boss.whom)}
         </TipButton>
       ) : (
         <>

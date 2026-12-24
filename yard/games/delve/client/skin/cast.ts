@@ -3,6 +3,7 @@
 import { LIES, SLEEPS } from "../foe-looks.ts";
 import { INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
+import { adder } from "./adder.ts";
 import { kingsHead } from "./kings-head.ts";
 import { FOE_BLOWS, STILL, type Blow, type BlowName } from "./foes.ts";
 import { gilded } from "./gilded.ts";
@@ -34,6 +35,7 @@ const cast: Record<string, Person | Creature> = {
   delver2: person(I.tile, I.peat, I.furPale, "mattock"),
   eel: animal("serpent", I.water, I.ice),
   serpent: animal("serpent", I.jade, I.crown),
+  adder: animal("serpent", I.jade, I.coal),
   shell: animal("shell", I.shellDeep, I.ash),
   crawler: animal("crawler", I.shell, I.moss),
   climber: animal("crawler", I.furPale, I.slate),
@@ -70,7 +72,7 @@ export function inksOf(key: string): readonly string[] {
 
 const poses = ["idle", "attack", "contact", "hit", "recover", "defeat"] as const;
 const unarmed = poses.filter(p => p !== "contact");
-export const posesOf = (key: string) => ["person", "house"].includes(look(key).family) || ["tor", "badger", "serpent", "thaw", "shell", "hungry"].includes(nameOf(key)) ? poses : unarmed;
+export const posesOf = (key: string) => ["person", "house"].includes(look(key).family) || ["tor", "adder", "badger", "serpent", "thaw", "shell", "hungry"].includes(nameOf(key)) ? poses : unarmed;
 
 const FAMILY_BLOWS: Readonly<Record<Family, readonly [BlowName, BlowName]>> = {
   person: ["chop", "stand"], stone: ["slam", "stand"], beast: ["bite", "howl"], bear: ["maul", "roar"], thaw: ["gore", "roar"],
@@ -802,6 +804,7 @@ export function standIn(m: Model, key: string, pose: string, blow?: Blow) {
   if (id === "badger") badger(m, s, wokenOf(s), about);
   else if (p.family === "person") miner(m, id, p, s, pose === "empty" || (id !== "stowe" && s.doing.startsWith("laden")) || s.doing === "horn");
   else if (p.family === "stone") crag(m, id, p, s);
+  else if (id === "adder") adder(m, s);
   else if (p.family === "serpent" || p.family === "crawler" || p.family === "shell") lake(m, id, p, s);
   else beast(m, id, p, s);
   }));
