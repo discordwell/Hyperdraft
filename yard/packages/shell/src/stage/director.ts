@@ -21,7 +21,7 @@ import { VALUE } from "./light.ts";
 import type { IdleSeed, Sample, SampleOpts } from "./rig.ts";
 import { STAND_IN_LEAN, hash01, idleSeed, sample, shakeAt, smooth } from "./rig.ts";
 import { CLEARS, CROSSES, DOORWAY, GETS_UP_MS, GOES_DOWN, MOVE_MS } from "./timing.ts";
-import { ACT_LEAD, KILL_GAP, MOTION, SHAKEN, blowPause, heavyBlow, stepOutMs } from "./weight.ts";
+import { ACT_LEAD, KILL_GAP, MOTION, SHAKEN, RIDES_HOME, blowPause, heavyBlow, stepOutMs } from "./weight.ts";
 import { ARRIVE_FADE_MS } from "../ui/presence.ts";
 import type { Carry } from "./scenery.ts";
 
@@ -296,6 +296,8 @@ export type Told = {
   readonly shows?: string;
   /** For one that watches (`Cast.watchful`): the move of its own (game.ts Beat "pose") that the one it faces is in the middle of, when that began and how long ago. */
   readonly saw?: { readonly name: string; readonly began: number; readonly ms: number };
+  /** Its way home on wheels from a blow (game.ts Beat "attack" `rides`): when it set out, how long ago that is and how long the way takes, ms, and how far it has come of how far it goes, in its heights. Told until it has settled in its place, and no more once a blow has met it on the way. */
+  readonly home?: { readonly began: number; readonly ms: number; readonly of: number; readonly gone: number; readonly all: number };
   /** It stands over one its blow has ended (game.ts Beat "hit" `ends`): how far it has come to look down at them, 0 to 1. */
   readonly over?: number;
 };
@@ -343,6 +345,10 @@ const DRAWS = { back: 0.07, lean: 0.1, into: 0.16 } as const;
 const THROWN_OFF = { back: 0.16, lean: 0.14, ms: 90 } as const;
 /** How long after the stop of its last blow one who is to be home by a time (game.ts Beat "attack" `home`) sets off. */
 const TURNS_MS = 110;
+/** How far one that will ride home goes on into whom it struck until it kicks off him, in its heights. */
+const PRESSES = 0.05;
+/** How far before its place one that rides home hops up on to it, at the least, and how far before the edge of what it stands on, in its heights. */
+const RIDES_FROM = 0.6, RIDES_CLEAR = 0.3;
 /** How long the mark of a Block that leaves its figure standing is seen, ms. */
 const GUARDED_MS = 240;
 /** A body going home on its own legs takes this much longer over each stride than on its way to a blow. */
@@ -597,6 +603,11 @@ export type Rig = {
   holds: number | null;
   /** When it is in its place again after its last blow, ms from it, where its attack says (game.ts Beat "attack" `home`). */
   back: number | null;
+  /** How far this side of whom it struck last it comes down as it rides home, in its heights, or null for one that walks (game.ts Beat "attack" `rides`); and that way, once it is on it. */
+  wheels: number | null;
+  homeward: { readonly t0: number; readonly ms: number } | null;
+  /** When whoever struck it kicked off it to ride home, or null. */
+  kicked: number | null;
   /** When the stage first drew it, on the page's clock: its breath starts from there, so a room starts out of step. */
   born: number;
   /** When it gets home from a blow struck away from its place (stage time), -Infinity when it is not on its way; and when it set out. */
@@ -779,6 +790,9 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     overThem: false,
     holds: null,
     back: null,
+    wheels: null,
+    homeward: null,
+    kicked: null,
     born: Number.NaN,
     fall: null,
     lowUntil: Number.NEGATIVE_INFINITY,
@@ -1801,6 +1815,8 @@ export class Director {
     r.thrown = null;
     r.standsOver = null;
     r.back = b.home ?? null;
+    r.wheels = b.rides ?? null;
+    r.homeward = null;
     if (!there) r.approach = 0;
     r.swept = false;
     r.past = b.past === true;
@@ -2181,6 +2197,27 @@ export class Director {
   }
 
   /**
+   * Home on wheels from its last blow on `v`, which has it at `from` (game.ts Beat "attack" `rides`): from `t` on off him and
+   * down on the ground they stand on, along that behind the row, and up on to the place it stands on.
+   */
+  private rideHome(r: Rig, v: Rig, t: number, from: number): void {
+    const ms = this.walkBack(r), lands = t + RIDES_HOME.down * ms, pops = t + RIDES_HOME.pops * ms, home = t + ms;
+    const own = this.standsOn(r), low = Math.max(0, (this.ground?.floor ?? v.feetY) - own), x = r.slot.final();
+    // It has to be up before the edge of what it stands on.
+    const under = this.ground?.raised.find((g) => x > g.from && x < g.to && g.top === own), edge = under === undefined ? 0 : r.side === 1 ? under.to - x : x - under.from;
+    const foot = Math.min(from, Math.max(RIDES_FROM * r.height, edge + RIDES_CLEAR * r.height)), down = Math.max(foot, from - r.wheels! * r.height);
+    r.lunge.to(t, lands - t, down, ease.linear).to(lands, pops - lands, foot, ease.rides).to(pops, home - pops, 0, ease.soft);
+    if (low > 0) r.dy.to(t, lands - t, low, ease.gains).to(pops, (home - pops) * 0.6, 0, ease.soft);
+    r.homeward = { t0: t, ms };
+    this.comesHome(r, t, home);
+    this.home(r, t, lands - t);
+    // He takes the kick, unless this blow has him down by then (`goDown`).
+    const { far, by, up } = RIDES_HOME.kicks;
+    v.kicked = t;
+    v.knock.to(t, by, far * v.height, ease.out).to(t + by, up - by, 0, ease.inOut);
+  }
+
+  /**
    * From the blow that ended `v` he does not go home: from `t` on he walks up to them, in front of whoever is on his way,
    * and stands over them where they lie. One who struck from too far off to be there by `until` has come as far as he walks till then.
    */
@@ -2555,7 +2592,9 @@ export class Director {
     const { struck: s, walked: w } = r;
     const struck = s === null || t < s.t0 || t > s.t0 + STRUCK.ms ? null : { ms: t - s.t0, toward: s.toward, hard: s.hard, big: s.big, flash: s.flash, ...(s.held ? { held: true as const } : {}), ...(s.on === undefined ? {} : { on: s.on }), ...(s.pulled ? { pulled: true as const } : {}), ...(s.shaken ? { shaken: true as const } : {}) };
     const walked = w === null || t < w.t0 || t > w.t0 + w.of + WALKED_MS ? null : { ms: t - w.t0, of: w.of };
-    return struck === null && walked === null && body === null ? null : { struck, walked, ...body };
+    const h = r.homeward, x = (at: number): number => r.slot.at(at) + r.side * r.lunge.at(at);
+    const home = h === null || t < h.t0 || t >= h.t0 + h.ms + RIDES_HOME.stays || (s !== null && s.t0 > h.t0 && t >= s.t0) ? null : { began: h.t0, ms: t - h.t0, of: h.ms, gone: Math.abs(x(t) - x(h.t0)) / r.height, all: Math.abs(x(h.t0 + h.ms) - x(h.t0)) / r.height };
+    return struck === null && walked === null && body === null && home === null ? null : { struck, walked, ...body, ...(home === null ? {} : { home }) };
   }
 
   /** Whether one stands in the blow it took, with motion off. */
@@ -2720,11 +2759,24 @@ export class Director {
     const since = t - k.t - k.hs;
     const over = r.fellAt !== null;
     const part = since <= 0 ? 1 : over ? 1 - ease.in(Math.min(1, since / GOES_DOWN.fall)) : since < RISES_MS ? (1 - since / RISES_MS) ** 2 : 0;
-    if (part === 0) return UNBENT;
-    if (k.through <= 0) return r.looks.blocks === "stands" ? UNBENT : { bend: BRACED * part, light: 0 };
+    const kicked = over ? 0 : this.kickedAt(r, t);
+    if (part === 0) return kicked === 0 ? UNBENT : { bend: kicked, light: 0 };
+    if (k.through <= 0) return r.looks.blocks === "stands" ? UNBENT : { bend: Math.max(kicked, BRACED * part), light: 0 };
     const grown = (least: number): number => (k.force === undefined ? 1 : least + (1 - least) * k.force);
     const lit = since <= 0 ? 1 - (0.5 * (t - k.t)) / k.hs : 0.5 * Math.max(0, 1 - since / RISES_MS) ** 2;
-    return { bend: grown(0.35) * part, light: k.dark === true ? 0 : grown(0.6) * lit };
+    return { bend: Math.max(kicked, grown(0.35) * part), light: k.dark === true ? 0 : grown(0.6) * lit };
+  }
+
+  /** Which way across the stage a figure is going at `t`, 1 to the right; the way it faces where it stands. */
+  heads(r: Rig, t: number): 1 | -1 {
+    const x = (at: number): number => r.slot.at(at) + r.side * r.lunge.at(at), gone = x(t) - x(t - 8);
+    return Math.abs(gone) < 0.2 ? r.side : gone > 0 ? 1 : -1;
+  }
+
+  /** How far a figure is bent by whoever kicked off it to ride home, 0 to 1. */
+  private kickedAt(r: Rig, t: number): number {
+    const { by, up, bend } = RIDES_HOME.kicks, ms = r.kicked === null ? -1 : t - r.kicked;
+    return ms < 0 || ms >= up ? 0 : bend * (ms < by ? ease.out(ms / by) : 1 - ease.inOut((ms - by) / (up - by)));
   }
 
   /** The picture is where it stands. */
@@ -3065,6 +3117,13 @@ export class Director {
     if (!more && a.leap.at(t) !== 0 && a.looks.leaps === true && a.rides === null) {
       a.lunge.set(t, reach);
       this.leapHome(a, recoilAt, t + dur, homeMs);
+      return;
+    }
+    if (a.wheels !== null && !more && !comes && v !== undefined && a.approach > 0) {
+      // It holds on to him, bent to him a little, until it kicks off.
+      const off = t + dur + (a.holds ?? 0);
+      a.lunge.set(t, reach).to(t + lies, Math.max(0, off - t - lies), reach + PRESSES * a.height, ease.out);
+      this.rideHome(a, v, off, a.lunge.at(off));
       return;
     }
     const off = whole && v?.looks.blocks === "stands";
