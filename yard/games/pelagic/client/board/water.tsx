@@ -1265,10 +1265,10 @@ function Turns(props: { readonly v: HunterView; readonly turn: number; readonly 
   // Where it is seen how hard each turn is, that is all there is to say of one it is away in, or back in.
   const marks = new Map([...props.marks].filter(([, g]) => b.hard.size === 0 || !SIZED.includes(g)));
   const [on, mark0] = [...marks].find(([n]) => n >= turn) ?? [];
-  const does = on === undefined || mark0 === undefined ? "" : `It ${DOES[mark0] ?? ""} on turn ${on}. `;
+  const does = on === undefined || mark0 === undefined ? "Its" : `It ${DOES[mark0] ?? ""} on turn ${on}, and its`;
   const then = b.hard.get(turn + 1);
   const next = then === undefined ? "" : then === 0 ? "Nothing strikes then. " : "What strikes then, as this turn stands. ";
-  const tip = useTip({ title: then === undefined ? `Turn ${turn}` : "Next turn", line: last === null ? "" : `${next}${does}${turn >= last ? "It is in its frenzy." : `Its frenzy begins on turn ${last}${v.sooner ? " at the latest" : ""}.`}` }, { page: THING.term(TERM.stages) });
+  const tip = useTip({ title: then === undefined ? `Turn ${turn}` : "Next turn", line: last === null ? "" : `${next}${turn >= last ? "It is in its frenzy." : `${does} frenzy begins on turn ${last}${v.sooner ? " at the latest" : ""}.`}` }, { page: THING.term(TERM.stages) });
   const row = useRef<HTMLSpanElement>(null);
   // A finger's tap opens its words, and they stay.
   const opened = useSyncExternalStore(tips.subscribe, () => tips.get()?.el === row.current && row.current !== null, () => false);
@@ -1332,7 +1332,7 @@ function NextNumbers(props: { readonly board: Board; readonly u: Measure; readon
     <>
       {b.lanes.length > 0 && <style>{GLANCE}</style>}
       {[...nextWays(b, homes(b, u), u).values()].map((w) => (
-        <span key={String(w.lane.ref)} data-next={String(w.lane.ref)} className="display" style={{ ...PILL, position: "absolute", left: 0, top: 0, zIndex: 5, pointerEvents: "none", transform: placed(tagOf(from, u, w), props.k), height: Math.round(props.size * 1.42), minWidth: Math.round(props.size * 1.42), gap: 3, padding: `0 ${Math.round(props.size * 0.4)}px`, borderRadius: props.size, border: "2px dashed", fontSize: props.size, ...PLATE.strike }}>
+        <span key={String(w.lane.ref)} data-next={String(w.lane.ref)} data-tip-clear="" className="display" style={{ ...PILL, position: "absolute", left: 0, top: 0, zIndex: 5, pointerEvents: "none", transform: placed(tagOf(from, u, w), props.k), height: Math.round(props.size * 1.42), minWidth: Math.round(props.size * 1.42), gap: 3, padding: `0 ${Math.round(props.size * 0.4)}px`, borderRadius: props.size, border: "2px dashed", fontSize: props.size, ...PLATE.strike }}>
           {w.lane.hidden ? <Glyph name="hidden" size={props.size} /> : w.lane.amount}
           {marksOf(w.lane).map((g) => <Glyph key={g} name={g} size={Math.round(props.size * 0.86)} />)}
         </span>
