@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from src.cards.kindling import BOOK
 from src.engine.kindling_core import ANY, KIN, LIGHTS, Card
-from src.wiki.about import Row, listed
+from src.wiki.about import Row, in_general, listed
 
 _CARDS = [c for c in BOOK.cards.values() if c.kind == KIN]
 
@@ -60,10 +60,54 @@ def _reached(form: Card) -> Row:
     return (form.name, f"How do I get {form.name}?", how, f"how do i make {form.name}", f"where does {form.name} come from", f"lights for {form.name}")
 
 
+#: A row by hand says what to do about them.
+_OWN_WAY = ("Grandroot",)
+_WORDS = ("no", "one", "two", "three", "four", "five", "six", "seven")
+
+
+def _always(form: Card, what: str) -> int:
+    return sum(d.n for p in form.powers if p.when == "always" for d in p.does if d.op == what)
+
+
+def _heals(form: Card) -> bool:
+    return any(d.op == "heal" and d.who in ("self", "mine", "front") for does in (*(p.does for p in form.powers), *(a.does for a in form.attacks)) for d in does)
+
+
+def attacks(form: Card, hard: int) -> int:
+    """So many attacks for this much bring it down."""
+    each = hard - _always(form, "hide") - _always(form, "all hide")
+    return -(-form.health // each) if each > 0 else 0
+
+
+def beaten() -> list[Card]:
+    return [c for c in _CARDS if c.name not in _OWN_WAY]
+
+
+def _beat(form: Card) -> Row:
+    small, large = attacks(form, 2), attacks(form, 4)
+    less = _always(form, "hide") + _always(form, "all hide")
+    says = [f"It has {form.health} health" + (f", and every attack does {less} less to it." if less else ", and damage stays on it."),
+            f"{_WORDS[large].capitalize()} attacks for 4 bring it down".replace("One attacks for 4 bring", "One attack for 4 brings") + (f", or {_WORDS[small]} for 2." if small and form.size == 1 else ".")]
+    if less:
+        says.append("Firecracker does its full 2.")
+    if back := _always(form, "sting"):
+        says.append(f"Whoever attacks it takes {back}.")
+    if _heals(form):
+        says.append("It can heal, so do not leave it alone in between.")
+    if form.size == 1:
+        forms = BOOK.grows.get(form.id, ())
+        says.append(f"Do it before it grows: as {listed([f.name for f in forms], 'or')} it has {min(f.health for f in forms)} health{' or more' if len({f.health for f in forms}) > 1 else ''}." if forms else "It never grows.")
+    else:
+        gone = form.size - _always(form, "dim")
+        says.append(f"Keep a small one of yours in front meanwhile: if it falls, only one candle goes out. When {form.name} falls, {_WORDS[gone]} {'does' if gone == 1 else 'do'}.")
+    return (form.name, f"How do I beat {form.name}?", " ".join(says), f"what beats {form.name}", f"what kills {form.name}", f"how do i fell {form.name}", f"how do i kill {form.name}", f"how do i get rid of {form.name}")
+
+
 def about() -> list[Row]:
-    return [
+    return in_general([
         *(_becomes(c) for c in _CARDS if c.size == 1 and c.id in BOOK.grows),
         *(_reached(c) for c in _CARDS if c.size > 1),
+        *(_beat(c) for c in beaten()),
 
         # Dragonets
         ("Sizzle", "When does Sizzle do its 1 damage?", "Each time you feed Sizzle, on the bench too: the enemy in front takes 1. With Bellows you can feed it three cards in one turn. Once it has grown it no longer does that.",
@@ -306,5 +350,5 @@ def about() -> list[Row]:
          "red tent both sides", "red tent small creatures"),
         ("Sunrise Fort", "Whom does the Sunrise Fort make stronger?", "Whoever has come to the front this turn, on both sides: 2 more damage until the turn ends. So change your front before you attack.",
          "sunrise fort both sides", "sunrise fort damage"),
-    ]
+    ])
 

@@ -9,11 +9,17 @@ import re
 
 from src.ai.draft.drafter import COLOURS, RATINGS
 from src.cards.cube import CUBE
-from src.cards.cube.plans import GIVES, WANTS
+from src.cards.cube.plans import GIVES, PLANS, WANTS
 from src.engine.draft_core import CARDS
-from src.wiki.about import Row, listed
+from src.wiki.about import Row, in_general, listed
+from src.wiki.magic_asks import played_when, price
 
 _COLOUR = {"W": "white", "U": "blue", "B": "black", "R": "red", "G": "green"}
+
+NINJAS = tuple(n for n in CUBE if "Ninjutsu {" in CARDS[n].text)
+GROWING = tuple(n for n in CUBE if "\nEvolve" in f"\n{CARDS[n].text}")
+#: What does something as it dies, and is better exiled or sent back.
+DYING = tuple(n for n in CUBE if re.search(r"^When (this creature|\w+)( enters or)? dies", CARDS[n].text, re.M) and CARDS[n].creature)
 
 # --------------------------------------------------------------------------------------- how good a card is
 
@@ -35,12 +41,14 @@ def rank(name: str) -> int:
 def partners(name: str) -> tuple[str, list[str]]:
     """What the card asks for, and the best three that give it; or "" and the best three that ask for what it gives. All of them
     can be in one deck of two colours with it."""
+    # A name with a comma or an "and" in it cannot be read in a list of names.
+    plain = [n for n in RANKED if n != name and "," not in n and " and " not in n]
     for tag, says in _WANTED.items():
-        giving = [n for n in RANKED if n != name and tag in GIVES.get(n, ()) and len(set(COLOURS[n]) | set(COLOURS[name])) <= 2]
+        giving = [n for n in plain if tag in GIVES.get(n, ()) and len(set(COLOURS[n]) | set(COLOURS[name])) <= 2]
         if tag in WANTS.get(name, ()) and len(giving) >= 3:
             return says, giving[:3]
     gives = set(GIVES.get(name, ()))
-    asking = [n for n in RANKED if n != name and gives & set(WANTS.get(n, ())) and len(set(COLOURS[n]) | set(COLOURS[name])) <= 2]
+    asking = [n for n in plain if gives & set(WANTS.get(n, ())) and len(set(COLOURS[n]) | set(COLOURS[name])) <= 2]
     # First those that live on it: they ask for nothing else, and do not bring it themselves.
     return "", sorted(asking, key=lambda n: (bool(gives & set(GIVES.get(n, ()))), len(WANTS[n])))[:3]
 
@@ -59,6 +67,49 @@ def _take(name: str) -> Row:
     if with_:
         says += f" It wants {wants}, such as {listed(with_)}." if wants else f" It goes well with {listed(with_)}."
     return (name, f"Should I take {name}?", says, f"is {name} good", f"how good is {name}", f"{name} or another card", f"what goes well with {name}")
+
+
+# --------------------------------------------------------------------------------------- when a card can be cast
+
+#: What must be there before a card can be cast, in other words than the card's own.
+_NEEDS = {
+    "Target creature you control": "a creature of yours", "Target creature": "a creature to aim it at", "Target nonland permanent": "something on the table that is no land",
+    "Target nonwhite creature": "a creature that is not white", "Target nonblack creature": "a creature that is not black", "Target spell": "", "Target creature spell": "",
+    "Target attacking creature": "a creature that attacks", "Target creature that costs 2 or less (4 if something of yours left)":
+    "a creature that costs 2 or less, or up to 4 when something of yours has left the table this turn",
+    "A creature card that costs 3 or less in your graveyard": "a creature that costs 3 or less in your graveyard",
+    "A creature card in your graveyard": "two creatures in your graveyard, and one on the table to give up for them", "A creature card in a graveyard": "a creature in one of the two graveyards",
+    "+1/+1 counter on up to two creatures": "",
+}
+
+
+def quick(name: str) -> bool:
+    return "Instant" in CARDS[name].types or "flash" in CARDS[name].kw
+
+
+def needs(name: str) -> str:
+    """What it must have on the table or in a graveyard: a spell that aims at something is not cast without it."""
+    card = CARDS[name]
+    if card.aura:
+        return "a creature to put it on"
+    first = [m.specs for m in card.modes or ()]
+    if card.pay:
+        return "a creature of yours to give up for it"
+    if not first or not all(first) or first[0][0].players:
+        return ""
+    if len(first[0]) == 2 and "opponent" in first[0][1].label:
+        return "a creature of yours and one of theirs"
+    label = first[0][0].label
+    what = label.removeprefix("Target ")
+    return _NEEDS[label] if label in _NEEDS else f"{'an' if what[0] in 'aeiou' else 'a'} {what}"
+
+
+def _play(name: str) -> Row:
+    answers = [m.specs[0].label for m in CARDS[name].modes or () if m.specs and m.specs[0].where == "stack"]
+    when = played_when(quick(name), answers[0] if answers else "")
+    there = f" There must be {needs(name)}." if needs(name) else ""
+    less = ", less 1 for each card you exile from your graveyard" if CARDS[name].delve else ""
+    return (name, f"Why can’t I play {name}?", f"It costs {price(CARDS[name].printed_cost)}{less}. {when}{there}", f"{name} wont play", f"cant cast {name}", f"what does {name} cost", f"what mana for {name}")
 
 
 # --------------------------------------------------------------------------------------- whom a card may hit
@@ -119,19 +170,111 @@ def _fight(name: str) -> Row:
     return (name, f"Does {mine} get hurt by {name}?" if mine != "it" else f"Does {name} get hurt when it fights?", says, f"{name} damage back", f"does {name} hit back", f"{name} which creature")
 
 
-FIGHTS = ("Prey Upon", "Epic Confrontation", "Affectionate Indrik", "Ram Through", "Domri's Ambush")
+# --------------------------------------------------------------------------------------- how to get rid of a creature
 
-NINJAS = tuple(n for n in CUBE if "Ninjutsu {" in CARDS[n].text)
-GROWING = tuple(n for n in CUBE if "\nEvolve" in f"\n{CARDS[n].text}")
-#: What does something as it dies, and is better exiled or sent back.
-DYING = tuple(n for n in CUBE if re.search(r"^When (this creature|\w+)( enters or)? dies", CARDS[n].text, re.M) and CARDS[n].creature)
+#: A spell that deals so much damage, for each toughness it is just enough for.
+ENOUGH = {2: "Burst Lightning", 3: "Lightning Bolt", 4: "Flame Slash"}
+#: By hand below: what the table says of the others is not the whole truth about them.
+_OWN_WAY = ("Adanto Vanguard", "Luminarch Aspirant", "Phantasmal Dragon", "Reassembling Skeleton", "Grave Titan", "Thragtusk", "Falkenrath Aristocrat", "Strangleroot Geist", "Lotleth Troll", "Angel of Invention")
+
+
+def beaten() -> list[str]:
+    """Every creature of the cube whose size stands on the card."""
+    return [n for n in CUBE if CARDS[n].creature and not CARDS[n].enters and CARDS[n].t and n not in _OWN_WAY]
+
+
+def holds(name: str) -> bool:
+    """Whether it keeps something of theirs for as long as it is there."""
+    return re.search(r"for as long as|until this creature leaves", CARDS[name].text) is not None
+
+
+def spent(name: str) -> bool:
+    """Whether it has done all it does once it has arrived, and is small."""
+    lines = [re.sub(r" ?\(.*?\)", "", line) for line in CARDS[name].text.split("\n")]
+    return CARDS[name].p <= 2 and any(re.match(r"When .* enters\b", line) for line in lines) and all(
+        re.match(r"When .* enters\b", line) or line.lower() in CARDS[name].kw for line in lines)
+
+
+def _beat(name: str) -> Row:
+    c = CARDS[name]
+    says = [f"It is a {c.p}/{c.t}, so " + (f"{'any damage' if c.t == 1 else f'{c.t} damage'} kills it{f', such as {ENOUGH[c.t]}' if c.t in ENOUGH else ''}." if c.t <= 4 else
+                                          "a damage spell is hardly ever enough: destroy it, exile it, or send it back to the hand.")]
+    if "B" in c.colors:
+        says.append("Doom Blade does not get it, because it is black.")
+    if "unblockable" in c.kw or name == "Tetsuko Umezawa, Fugitive":     # she makes herself so
+        says.append("No creature can block it.")
+    elif "shadow" in c.kw:
+        says.append("Only a creature with shadow can block it.")
+    elif "flying" in c.kw:
+        says.append("Only a creature with flying or reach can block it.")
+    elif "deathtouch" in c.kw:
+        says.append("What it touches dies, so block it with your least creature.")
+    elif c.t >= 4 and c.p:
+        says.append("Or block it with two together.")
+    if holds(name):
+        says.append("When it leaves the table, what it took comes back.")
+    elif name in DYING:
+        says.append("It does something as it dies, so exile it or send it back if you can.")
+    elif spent(name):
+        says.append("What it does as it arrives is done by then, so keep your best spell for another.")
+    elif re.search(r"[Ww]henever.*counter on (this|it)", c.text):
+        says.append("It grows, so do it early.")
+    return (name, f"How do I beat {name}?", " ".join(says), f"how do i get rid of {name}", f"what kills {name}", f"how do i kill {name}", f"how do i stop {name}", f"how do i block {name}")
+
+
+# --------------------------------------------------------------------------------------- what makes a creature larger
+
+def grows(name: str) -> tuple[str, bool] | None:
+    """What makes it larger, and whether that stays; None for those that do not grow by themselves."""
+    c = CARDS[name]
+    if "evolve" in c.kw:
+        return "Each creature with more power or more toughness that comes to its owner's side gives it a +1/+1 counter", True
+    if "prowess" in c.kw:
+        return "Each spell of its owner that is no creature gives it +1/+1", False
+    m = re.search(r"Whenever you (cast an instant or sorcery spell|cast a noncreature spell|gain life), (?:this creature gets (\+\d/\+\d)|(put a \+1/\+1 counter) on this creature)", c.text)
+    if m is None:
+        return None
+    by = {"cast an instant or sorcery spell": "Each instant and each sorcery of its owner", "cast a noncreature spell": "Each spell of its owner that is no creature", "gain life": "Every time its owner gains life"}[m[1]]
+    return f"{by} {'it gets' if m[1] == 'gain life' else 'gives it'} {m[2] or 'a +1/+1 counter'}", bool(m[3])
+
+
+def _grow(name: str) -> Row:
+    why, stays = grows(name)
+    return (name, f"Why does {name} get bigger?", f"{why}. {'The counters stay, so theirs is best killed early.' if stays else 'That lasts until the end of the turn, so aim at theirs when their lands are used.'}",
+            f"why did {name} get bigger", f"{name} grows", f"{name} is suddenly larger")
+
+
+# --------------------------------------------------------------------------------------- where a token comes from
+
+TOKENS = tuple(c.name for c in CARDS.values() if c.token)
+
+
+def makers(token: str) -> list[str]:
+    """The cards whose text makes such a token."""
+    other = "|".join(t for t in TOKENS if t != token and token in t)
+    makes = re.compile(rf"(?:[Cc]reates?|[Pp]uts?)\b[^.]*\b{token}s?\b[^.]*\btokens?|[Cc]reate[^.]*token named {token}")
+    return [n for n in CUBE if (text := re.sub(other, "", CARDS[n].text) if other else CARDS[n].text) and (makes.search(text) or token == "Clue" and "nvestigate" in text)]
+
+
+def _token(token: str) -> Row:
+    c, by = CARDS[token], makers(token)
+    what = f"a {c.p}/{c.t}{' that flies' if 'flying' in c.kw else f' with {listed(sorted(c.kw))}' if c.kw else ''}" if c.creature else {
+        "Clue": "pay 2 and give it up, and you draw a card", "Treasure": "give it up for one mana of any colour"}[token]
+    ask = f"Where does {token} come from?" if token == "Ragavan" else f"Where does the {token} come from?"
+    return (token, ask, f"From another card: {listed(by, 'or') if len(by) < 7 else listed([*by[:6], 'others'], 'or')}. It is {what}." if c.creature else
+            f"From another card: {listed(by, 'or') if len(by) < 7 else listed([*by[:6], 'others'], 'or')}. What it is for: {what}.",
+            f"{token} token", f"why does he have a {token}", f"which card makes a {token}")
+
+
+FIGHTS = ("Prey Upon", "Epic Confrontation", "Affectionate Indrik", "Ram Through", "Domri's Ambush")
 
 
 # --------------------------------------------------------------------------------------- and by hand
 
 def about() -> list[Row]:
-    return [
-        *(_take(n) for n in CUBE), *(_burn(n) for n in _BURNS), *(_spare(n) for n in _SPARES), *(_fight(n) for n in FIGHTS),
+    return in_general([
+        *(_take(n) for n in CUBE), *(_play(n) for n in CUBE), *(_burn(n) for n in _BURNS), *(_spare(n) for n in _SPARES), *(_fight(n) for n in FIGHTS),
+        *(_beat(n) for n in beaten()), *(_grow(n) for n in CUBE if grows(n)), *(_token(t) for t in TOKENS if makers(t)),
 
         # white
         ("Banisher Priest", "What happens when Banisher Priest leaves?", "The creature she took comes back at once, as if it had just been played: it does again what it does as it arrives, and its counters are gone. "
@@ -153,13 +296,13 @@ def about() -> list[Row]:
          "unbreakable formation when", "unbreakable formation counters"),
         ("Selfless Spirit", "When should I give up Selfless Spirit?", "When a spell would destroy your creatures, or in a fight after the blocks are chosen: until the end of the turn nothing destroys them. Exile, -5/-5 and what goes back to the hand still work.",
          "selfless spirit sacrifice", "selfless spirit against fumigate"),
-        ("Adanto Vanguard", "When should I pay 4 life for Adanto Vanguard?", "When it would die and you have life to spare: in a fight it wins, or in answer to a spell that destroys or burns it. It works until the end of the turn. Exile takes it all the same.",
+        ("Adanto Vanguard", "When should I pay 4 life for Adanto Vanguard?", "When it would die and you have life to spare: in a fight in which it kills the other creature, or in answer to a spell that destroys or burns it. It works until the end of the turn. Exile takes it all the same.",
          "adanto vanguard 4 life", "how do i kill adanto vanguard", "adanto vanguard does not die"),
         ("Kor Skyfisher", "What should I take back with Kor Skyfisher?", "A land you have already used this turn: if you have laid none yet, you lay it again and lose nothing. Or a creature that does something as it arrives, to play it once more.",
          "kor skyfisher return which", "skyfisher took my land"),
         ("Soul Warden", "Does Soul Warden count their creatures too?", "Yes, every other creature that comes, on either side, and tokens as well. So three Goblins from one card are 3 life.",
-         "soul warden tokens", "why does he gain life all the time", "soul warden my creatures or theirs"),
-        ("Luminarch Aspirant", "How do I beat Luminarch Aspirant?", "Kill it at once. In each of its owner's turns it puts a counter on a creature before the attack, so it is a 2/2 when it first attacks and larger each turn after that.",
+         "soul warden tokens", "does soul warden trigger for their creatures", "why does he gain life all the time", "soul warden my creatures or theirs"),
+        ("Luminarch Aspirant", "How do I beat Luminarch Aspirant?", "Kill it at once. In each of its owner's turns it puts a counter on a creature before the attack, so it is a 3/3 when it first attacks and larger each turn after that.",
          "luminarch aspirant grows", "why does the aspirant get bigger every turn"),
         ("Angel of Invention", "Counters or two Servos with Angel of Invention?", "The Servos, mostly: the Angel gives each of them +1/+1, so you have three creatures. The counters make her a 4/3 that flies, which is better when you need to win the race or gain life.",
          "angel of invention choice", "fabricate"),
@@ -183,7 +326,7 @@ def about() -> list[Row]:
          "claustrophobia my creature", "my creature does not stand up", "how do i get rid of claustrophobia"),
         ("Exclude", "Which spells does Exclude counter?", "Creature spells only. A creature that comes in another way cannot be countered with it: a ninja swapped in, a token, or one brought back from the graveyard.",
          "exclude an instant", "exclude a ninja", "exclude does not work"),
-        ("Exclude", "Exclude, or a creature in my own turn?", "The creature, while your side of the table is empty: it blocks and attacks. Keep the lands for Exclude when you are ahead, or when they are about to have the mana for something large.",
+        ("Exclude", "Exclude, or a creature in my own turn?", "The creature, while your side of the table is empty: it blocks and attacks. Keep the mana for Exclude when you are ahead, or when they are about to have the mana for something large.",
          "exclude or jadelight ranger on turn 3", "hold up exclude or play a creature", "counterspell or creature"),
         ("Mana Leak", "How do I play around Mana Leak?", "Keep 3 mana more than your spell costs. When Mana Leak takes effect you are asked for 3, and if you pay, your spell happens. So it is strong early and weak late.",
          "mana leak pay 3", "play around mana leak", "when is mana leak good"),
@@ -204,7 +347,7 @@ def about() -> list[Row]:
         ("Treasure Cruise", "How much does Treasure Cruise cost?", "8, and 1 less for each card you exile from your graveyard, down to a single blue mana. You need not exile any that you still want.",
          "treasure cruise delve", "treasure cruise cheaper"),
         ("Gurmag Angler", "How much does Gurmag Angler cost?", "7, and 1 less for each card you exile from your graveyard, down to a single black mana. With four cards there it is a 5/5 for three.",
-         "gurmag angler delve", "gurmag angler cheaper"),
+         "gurmag angler delve", "gurmag angler cheaper", "how many cards in my graveyard for gurmag angler"),
 
         # black
         ("Blood Artist", "Whose creatures count for Blood Artist?", "All of them, on both sides, tokens too, and Blood Artist itself. Each time one dies, its owner makes a player lose 1 life, mostly the other one, and gains 1. So kill it first: it is a 0/1.",
@@ -223,7 +366,7 @@ def about() -> list[Row]:
          "unearth which creature", "unearth cycling"),
         ("Victimize", "Do I need three creatures for Victimize?", "Yes: two in your graveyard, which come back tapped, and one on the table that you give up for them. Give up a token or one that does something as it dies.",
          "victimize which creatures", "victimize sacrifice"),
-        ("Reassembling Skeleton", "How often does Reassembling Skeleton come back?", "As often as you pay 2. It comes back tapped, so it blocks from their next turn but one. Feed it to every card of yours that wants a sacrifice.",
+        ("Reassembling Skeleton", "How often does Reassembling Skeleton come back?", "As often as you pay 2, in their turn too. It comes back tapped, so it cannot block before your next turn has begun. Feed it to every card of yours that wants a sacrifice.",
          "reassembling skeleton again", "how do i get rid of the skeleton"),
         ("Village Rites", "When should I cast Village Rites?", "When a creature of yours is about to die anyway: after it has blocked, or in answer to a spell that kills it. A creature you borrowed for the turn will do as well.",
          "village rites sacrifice", "village rites which creature"),
@@ -264,16 +407,16 @@ def about() -> list[Row]:
         ("Overrun", "When should I cast Overrun?", "In your main phase, right before you attack with everybody. Each creature gets +3/+3 and what the blockers do not take goes through. Count first: three small ones add 9 damage and more.",
          "overrun before the attack", "overrun win"),
         ("Rancor", "Do I lose Rancor when the creature dies?", "No, it goes back to your hand, and you cast it again for one green mana. It is lost only when they counter it or kill the creature before it lands.",
-         "rancor comes back", "rancor on which creature"),
+         "rancor comes back", "when should i use rancor", "rancor on which creature"),
         ("Sakura-Tribe Elder", "When should I give up Sakura-Tribe Elder?", "Block with it first and then sacrifice it: the attacker stays blocked, you take no damage, and you get the land. Early you may do it at once, when you need the mana next turn.",
-         "sakura tribe elder block", "sakura tribe elder land"),
+         "sakura tribe elder block", "sakura tribe elder block and then sacrifice", "sakura tribe elder land"),
         ("Steel Leaf Champion", "How do I block Steel Leaf Champion?", "Only with creatures of power 3 or more. Two of those together kill it. Otherwise use a spell.",
          "steel leaf champion cant block", "why cant my small creature block it"),
         ("Thragtusk", "Do I get the Beast when Thragtusk is exiled?", "Yes. It comes whenever Thragtusk leaves the table, also when it is exiled, sent back to the hand or sent away for a moment. Each time it arrives you gain 5 life.",
          "thragtusk exile", "thragtusk beast token", "how do i beat thragtusk"),
         ("Managorger Hydra", "Whose spells make Managorger Hydra grow?", "Everybody's, theirs and yours, creatures too. So kill it early, or it is too large for a damage spell.",
          "managorger hydra grows", "why does the hydra get bigger"),
-        ("Tireless Tracker", "What do I do with a Clue?", "Pay 2 and give it up: you draw a card. Do it when you have mana left over, best at the end of their turn. With Tireless Tracker each one also gives it a +1/+1 counter.",
+        ("Tireless Tracker", "What do I do with a Clue?", "Pay 2 and give it up: you draw a card. It is never in a hurry: cast your other cards first, and use it when mana is left over. With Tireless Tracker each one also gives it a +1/+1 counter.",
          "clue token", "what is a clue", "how do i use the clue"),
         ("Verdurous Gearhulk", "Where should the four counters of Verdurous Gearhulk go?", "On creatures that can attack this turn, or all on the Gearhulk for an 8/8. When they have a spell that kills one, spread them.",
          "verdurous gearhulk counters"),
@@ -283,7 +426,7 @@ def about() -> list[Row]:
          "figure of destiny steps", "figure of destiny end of turn", "figure of destiny 8/8"),
         ("Mayhem Devil", "What counts for Mayhem Devil?", "Anything that anybody sacrifices: creatures, a Clue, a Treasure, a card that gives itself up. Each time it deals 1 damage wherever its owner likes. Kill it first.",
          "mayhem devil trigger", "why do i get damage when i use my clue"),
-        ("Bloodbraid Elf", "What do I get with Bloodbraid Elf?", "The first card from the top of your library that is no land and costs less than 4, cast for nothing. You cannot choose it. So cast your other things first only if you need their mana, and attack at once: the Elf has haste.",
+        ("Bloodbraid Elf", "What do I get with Bloodbraid Elf?", "The first card from the top of your library that is no land and costs less than 4, cast for nothing. You cannot choose it. The Elf has haste, so cast it before your attack.",
          "bloodbraid elf cascade", "cascade which card"),
         ("Falkenrath Aristocrat", "How do I kill Falkenrath Aristocrat?", "While it has creatures to give up, a spell that destroys or burns it does nothing. Exile it, send it back to the hand, or kill the small creatures around it first. It has only 1 toughness, so -1/-1 kills it too.",
          "falkenrath aristocrat indestructible", "falkenrath aristocrat does not die"),
@@ -303,10 +446,10 @@ def about() -> list[Row]:
          "copter crewed but wont attack", "copter does not attack", "how do i crew", "crew with a new creature"),
         ("Smuggler's Copter", "How do I kill Smuggler’s Copter?", "It is a creature only while it is crewed. So use an instant in the fight, or a card that destroys artifacts, at any time. A spell of your own turn that hits only creatures finds nothing there.",
          "cant aim at the copter", "kill a vehicle"),
-        ("Walking Ballista", "How much should I pay for X in Walking Ballista?", "Each counter costs 2 mana: with four lands it is a 2/2. With nothing for X it dies at once. When it would die, take its counters off first and deal 1 damage with each.",
-         "walking ballista x", "ballista dies when i cast it"),
-        ("Hangarback Walker", "How much should I pay for X in Hangarback Walker?", "Each counter costs 2 mana: with four lands it is a 2/2. With nothing for X it dies at once. When it dies you get a 1/1 Thopter that flies for each counter, so they do not like to kill it. Exile or a trip to the hand brings no Thopters.",
-         "hangarback walker x", "hangarback thopters"),
+        ("Walking Ballista", "How much should I pay for X in Walking Ballista?", "As much as you can. Each counter costs 2 mana: with two lands it is a 1/1, with four a 2/2. When it would die, take its counters off first and deal 1 damage with each.",
+         "walking ballista x", "how do i beat walking ballista", "walking ballista died right away"),
+        ("Hangarback Walker", "How much should I pay for X in Hangarback Walker?", "As much as you can. Each counter costs 2 mana: with two lands it is a 1/1, with four a 2/2. When it dies you get a 1/1 Thopter that flies for each counter, so they do not like to kill it. Exile or a trip to the hand brings no Thopters.",
+         "hangarback walker x", "hangarback thopters", "how do i beat hangarback walker", "how do i get rid of hangarback walker", "hangarback walker died right away"),
         ("Triskelion", "When should I use the counters of Triskelion?", "When it kills something, at any time: each deals 1 damage. When Triskelion is about to die, use all three first. Without them it is a 1/1.",
          "triskelion counters", "triskelion three damage"),
         ("Loxodon Warhammer", "Who should carry Loxodon Warhammer?", "A creature that is hard to block, one that flies for example. It costs 3 each time to hand it over, only in your main phase. It stays on the table when its creature dies.",
@@ -321,9 +464,24 @@ def about() -> list[Row]:
         ("#cards", "What happens to a token I take back for a ninja?", "It is gone for good, because a token never goes to a hand. You may still pay with it, and the ninja comes. A creature that does something as it arrives is worth more: you cast it again.",
          "used a token for ninjitsu where is it", "ninjutsu with a token", "my token disappeared", "token returned to hand"),
         ("#cards", "Why did my creature with evolve not grow?", "The new creature must have more power or more toughness than it has now. One of the two is enough, the same size is not. So play the small ones first and then each time a larger one. A token counts, and a creature of theirs does not.",
-         "does the shark grow if i play a creature the same size", "evolve did not work", "when does evolve happen", *(f"{n} did not grow" for n in GROWING)),
+         "does the shark grow if i play a creature the same size", "evolve did not work", "when does evolve happen", "when does evolve trigger", "do tokens trigger evolve", *(f"{n} did not grow" for n in GROWING)),
         ("#cards", "How do I get rid of a creature that does something as it dies?", "Exile it: Swords to Plowshares, Vraska's Contempt, Journey to Nowhere and Banisher Priest do. Or send it back to the hand, or take it with Control Magic. Then nothing has died, and nothing happens.",
-         "it always leaves something behind when i kill it", *(f"how do i beat {n}" for n in DYING)),
+         "it always leaves something behind when i kill it", "it leaves a token behind when it dies"),
+        *(("#deck", f"What do {listed(sorted((_COLOUR[c] for c in pair), key=list(_COLOUR.values()).index))} do together?", f"{plan.line} The wiki calls such a deck {plan.name}.",
+           f"is {_COLOUR[pair[0]]} {_COLOUR[pair[1]]} good", f"is {_COLOUR[pair[1]]} {_COLOUR[pair[0]]} good", f"a good deck for {_COLOUR[pair[1]]} {_COLOUR[pair[0]]}", f"which cards for {_COLOUR[pair[0]]} and {_COLOUR[pair[1]]}")
+          for pair, plan in PLANS.items() if "".join(sorted(pair, key="WUBRG".index)) == pair),
+        *(("#packs", f"Which {word} cards are the best?", f"{listed([n for n in RANKED if COLOURS[n] == c][:6])}: decks that drew them have won most often.", f"best cards for {word}", f"best {word} card", f"what should i take in {word}", f"is {word} good", f"should i play {word}") for c, word in _COLOUR.items()),
+        ("#packs", "Which cards of two colours are the best?", f"{listed([n for n in RANKED if len(COLOURS[n]) == 2][:6])}: decks that drew them have won most often. But they fit only one pair, so take them once you play it.", "best two colour cards", "best gold cards", "is a two colour card worth it"),
+        ("#packs", "Which cards without a colour are the best?", f"{listed([n for n in RANKED if not COLOURS[n]][:6])}: decks that drew them have won most often, and they fit every deck.", "best cards with no colour", "best artifact", "best grey card"),
+        ("#cards", "Can one creature carry two Equipment?", "Yes, as many as you like, and auras besides. You pay the equip cost for each. When the creature dies, Equipment stays on the table and auras are lost.",
+         "two swords on one creature", "equip the same creature twice", "do i lose bonesplitter when my creature dies", "what happens to equipment when the creature dies"),
+        ("#cards", "Can I sacrifice a creature that is tapped?", "Yes, tapped or not, and in the turn it came too.",
+         "sacrifice a tapped creature", "sacrifice a creature that attacked", "sacrifice a creature i just played"),
+        ("#fight", "Does deathtouch count when a card makes two creatures fight?", "Yes. Any damage from a creature with deathtouch kills a creature, in a fight that a card makes too. So a 1/1 with deathtouch and Prey Upon kill anything.",
+         "deathtouch with prey upon", "deathtouch and fight spell", "does deathtouch work with fight"),
+        ("#cards", "How did a dead creature come back?", "A card brought it: Reanimate, Unearth and Victimize bring creatures from a graveyard to the table, and Eternal Witness brings a card back to the hand. Strangleroot Geist and Reassembling Skeleton come back by themselves. "
+         "What is exiled does not come back that way, so exile what they want back.",
+         "it came back from the graveyard", "i killed it and it is back", "how do i bring back a dead creature", "get a creature out of my graveyard"),
         ("#fight", "Can I sacrifice a creature that has blocked?", "Yes, and it is often right: the attacker stays blocked and deals you no damage, unless it has trample. So give up a creature that would die anyway for what it brings, such as a card, a land or 1 damage.",
          "sacrifice after blocking", "give up a blocker", "block and then sacrifice"),
         ("#casting", "What should I send back to their hand?", "What cost them the most mana, a token, because it is gone for good, or a creature that carries an aura. Not one that does something as it arrives: they do it again. In answer it also saves a creature of yours.",
@@ -334,4 +492,4 @@ def about() -> list[Row]:
          "can i see whats in brunos deck before we play", "what is in adas deck", "look at the other decks"),
         ("#signs", "What is the number under my name in a match?", "The mana you can still make this turn: the colours your unused lands give, and how much it is in all. At 0 all of them are used. They are ready again when your next turn begins.",
          "0 under my name", "number beside the coloured circles by my name", "how much mana do i have left"),
-    ]
+    ])

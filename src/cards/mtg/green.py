@@ -278,7 +278,7 @@ def fecund_greenshell_setup(obj: GameObject, state: GameState) -> list[Intercept
         return create_choice_and_resolve(
             st, choice_type="shockland", player_id=obj.controller,
             prompt=f"Fecund Greenshell: where does {top.name} go?",
-            options=[True, False], says=("Onto the battlefield, tapped", "Into your hand"), source_id=obj.id, handler=chosen, heuristic_pick=[True],
+            options=[True, False], says=("Onto the battlefield, tapped", "Into your hand"), source_id=obj.id, handler=chosen, heuristic_pick=[True], about=top.id,
         )
 
     def ten_lands(target: GameObject, st: GameState) -> bool:

@@ -517,9 +517,10 @@ function asks({ board, table, card }: Play<MagicBoard>, l: Layout, aside: boolea
   );
 }
 
-/** Where a question stands: in the middle of the cloth, unless a spell is there, or a fight that whoever lives still walks home from. Then at a desk between the trees on
+/** Where a question stands: in the middle of the cloth, unless a spell is there, or a fight that whoever lives still walks home from, or it is no more than
+ * a line and its answers and somebody stands there (the critic, 2026-12-24: it lay over what had just come). Then at a desk between the trees on
  * the right, and on a phone over the hand, or above it when the answer is a card in it. */
-const askedAt = ({ stack, ask, you, combat }: MagicBoard) => (!combat?.lanes.length && !stack.length ? 'middle' : ask?.options.some((o) => o.card && you.hand.includes(o.card)) ? 'above' : 'aside');
+const askedAt = ({ stack, ask, you, foe, combat }: MagicBoard, laid: boolean) => (!combat?.lanes.length && !stack.length && (laid || ![...you.creatures, ...foe.creatures].length) ? 'middle' : ask?.options.some((o) => o.card && you.hand.includes(o.card)) ? 'above' : 'aside');
 
 /** What comes of it if this one of theirs, alone, blocks the attacker in the hand. */
 function Could({ could, at, tall }: { could: Combat['could'][number]; at: Spot; tall: number }) {
@@ -568,7 +569,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   }).sort((a, b) => a.at.x - b.at.x);
   const warded = attacking || ['attack', 'block', 'divide'].includes(board.ask?.kind ?? '') ? [] : stands.filter((s) => s.who === 'foe' && card(s.id)?.ward && asked.spots.has(`thing:${s.id}`));
   // From here on to the right nobody stands: what is laid out to choose from hides no fight there.
-  const asks = askedAt(board), free = Math.max(l.W - 520, Math.min(l.W - 350, 12 + Math.max(...stands.map((s) => s.spot.x + (sizeOf(card(s.id)).w * s.spot.k) / 2), ...lanes.map((b) => b.x + b.w / 2))));
+  const asks = askedAt(board, offers(board, table).length > 0 || table.moves.some((m) => m.kind === 'choose' && m.placement !== null)), free = Math.max(l.W - 520, Math.min(l.W - 350, 12 + Math.max(...stands.map((s) => s.spot.x + (sizeOf(card(s.id)).w * s.spot.k) / 2), ...lanes.map((b) => b.x + b.w / 2))));
   const first = board.step === 'mulligan' && !!board.ask; // the hand is kept, given back, or a part of it goes to the bottom: one page
   const undone = table.over ? SIDES.filter((who) => table.over!.won !== (who === 'you')) : [];
   const worn = (id: string) => [...board.you.others, ...board.foe.others].filter((o) => board.cards[o]?.on === id);

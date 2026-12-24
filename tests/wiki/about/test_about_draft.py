@@ -1,16 +1,18 @@
 """What `src/wiki/about/draft.py` says of the cards of the cube, played from a position laid by hand."""
 from __future__ import annotations
 
+import functools
 import re
 
 import pytest
 from played import plays, unplayed
 
 from src.ai.draft.drafter import COLOURS, RATINGS, Drafter
-from src.cards.cube import CUBE
+from src.cards.cube import BASICS, CUBE
 from src.cards.cube.plans import GIVES, WANTS
 from src.engine import draft_core as D
 from src.wiki.about import draft as said
+from src.wiki.about import listed, read
 from tests.draft.scene import Scene
 
 BEAR, ELVES = "Vorstclaw", "Llanowar Elves"         # a 7/7 with no words; a 1/1
@@ -36,6 +38,10 @@ def theirs(attacker: str = "", **scene) -> Scene:
     return s
 
 
+def asked(s: Scene, seat: int = 0) -> bool:
+    return s.g.ask.seat == seat and s.g.ask.kind in ("choice", "target")
+
+
 def through(s: Scene) -> Scene:
     """The fight to its end, with nothing more done in it."""
     s._unblocked()
@@ -48,16 +54,18 @@ def through(s: Scene) -> Scene:
 def chosen(s: Scene, *names: str) -> Scene:
     """Whatever is asked of me, these if they are offered."""
     s._unblocked()
-    while s.g.ask.kind == "choice" and s.g.ask.seat == 0:
+    while asked(s):
         offered = {(s.g.obj[o].card.name if isinstance(o, str) and o in s.g.obj else o): o for o in s.g.ask.options}
         s.do(("pick", next((offered[n] for n in names if n in offered), s.g.ask.options[-1])))
         s._unblocked()
     return s
 
 
-def when_they_cast(answer: str, their: str, *at: str, **scene) -> Scene:
+def when_they_cast(answer: str, their: str, *at: str, theirs=(), **scene) -> Scene:
     """Their turn, and this spell of theirs waits for an answer."""
-    s = Scene(hand=[answer], their_hand=[their], their_lands=8, **scene).end()
+    s = Scene(hand=[answer], their_hand=[their], theirs=["Island", "Swamp", "Forest"] * 4 + list(theirs), **scene)
+    while s.g.active == 0 or s.g.ask.kind != "main":
+        D.apply(s.g, (s.g.ask.kind, ()) if s.g.ask.kind in ("attack", "block") else D.PASS)
     s.g.wary = 1
     return s.cast(their, *at)
 
@@ -79,6 +87,47 @@ def test_how_good_a_card_is_and_what_it_goes_with():
             assert set(gives[other]) & set(asks[name]) and len(set(COLOURS[other]) | set(COLOURS[name])) <= 2, (name, other)
 
 
+def pays(name: str, short: int = 0, wrong: bool = False) -> list[str]:
+    """Lands that pay for it to the last mana, or for all but ``short``; or as many, and none of a colour it asks for."""
+    cost = D.card_named(name).cost
+    asked, least = [p[0] for p in cost.pips], cost.generic + cost.x
+    other = next(c for c in "WUBRG" if c not in "".join(cost.pips))
+    lands = [BASICS[c] for c in ([other] * len(asked) if wrong else asked) + [other] * least]
+    return lands[short:]
+
+
+@plays("draft", *(f"Why can’t I play {n}?" for n in CUBE))
+def test_what_a_card_costs_and_when_it_can_be_cast():
+    around = dict(theirs=[ELVES, BEAR], grave=[ELVES, ELVES], lands=0)
+    for name in CUBE:
+        card, answers = D.card_named(name), "waits to happen" in said._play(name)[2]
+        assert said.quick(name) == ("at any time" in said._play(name)[2]) or answers
+        if answers or name == "Condemn":
+            continue
+        assert Scene(hand=[name], mine=[ELVES, *pays(name)], **around).ways(name), name
+        if card.cost.value and name != "Llanowar Elves" or card.cost.x:
+            assert not Scene(hand=[name], mine=["Vorstclaw", *pays(name, short=1)], **(around | {"grave": []})).ways(name), f"{name} for one mana less"
+        if card.cost.pips:
+            assert not Scene(hand=[name], mine=["Vorstclaw", *pays(name, wrong=True)], **(around | {"grave": []})).ways(name), f"{name} without its colours"
+        bare = Scene(hand=[name], mine=pays(name), lands=0)
+        assert bool(bare.ways(name)) == (not said.needs(name)), f"{name} with nothing there"
+        s = Scene(hand=[name], mine=[ELVES, *pays(name)], **around).end()
+        s.g.wary = 1
+        while s.g.ask.seat == 1 and s.g.active == 1:
+            D.apply(s.g, (s.g.ask.kind, ()) if s.g.ask.kind in ("attack", "block") else D.PASS)
+        assert bool(s.g.active == 1 and s.ways(name)) == said.quick(name), f"{name} in their turn"
+
+
+@plays("draft", *(f"Which {word} cards are the best?" for word in said._COLOUR.values()), "Which cards of two colours are the best?", "Which cards without a colour are the best?")
+def test_the_best_cards_of_each_colour():
+    said_of = {a.ask: a.answer for a in read("draft")}
+    for of in ("W", "U", "B", "R", "G", "two", ""):
+        here = [n for n in CUBE if (len(COLOURS[n]) == 2 if of == "two" else COLOURS[n] == of)]
+        answer = said_of[f"Which {said._COLOUR[of]} cards are the best?" if of in said._COLOUR else "Which cards of two colours are the best?" if of else "Which cards without a colour are the best?"]
+        named = [n for n in here if n in answer]
+        assert len(named) == 6 and min(RATINGS[n] for n in named) >= max(RATINGS[n] for n in here if n not in named), of
+
+
 @plays("draft", *(f"Can I aim {n} at the player?" for n in said._BURNS))
 def test_whom_a_burn_spell_may_hit():
     for name in said._BURNS:
@@ -95,10 +144,10 @@ def test_whom_a_burn_spell_may_hit():
     assert Scene(hand=["Sunlance"], theirs=[BEAR], colours="W").cast("Sunlance", BEAR).obj(BEAR).dmg == 3
     s = Scene(hand=["Arc Trail"], theirs=[ELVES, BEAR], colours="R").cast("Arc Trail", BEAR, ELVES)
     assert s.obj(BEAR).dmg == 2 and s.zone(ELVES) == "grave"
-    s = Scene(hand=["Electrolyze"], theirs=[ELVES, "Soul Warden"], colours="UR").cast("Electrolyze", ELVES, "Soul Warden")
+    s = Scene(hand=["Electrolyze"], theirs=[ELVES, "Soul Warden"], colours="UR").cast("Electrolyze", ELVES, "Soul Warden", mode=1)
     assert s.zone(ELVES) == s.zone("Soul Warden") == "grave" and len(s.names("hand")) == 1
     s = Scene(hand=["Fling"], mine=[BEAR], colours="R").cast("Fling", "them")
-    s.pick(BEAR) if s.g.ask.kind == "choice" else None
+    s.pick(BEAR) if asked(s) else None
     assert s.life[1] == 13 and s.zone(BEAR) == "grave"
     for name in ("Flame Slash", "Sunlance"):
         assert not Scene(hand=[name], theirs=[BEAR], colours="RW").end().ways(name), "not in their turn"
@@ -123,12 +172,11 @@ def test_whom_a_kill_spell_spares(name):
         assert s.names("lib", 1)[-1] == BEAR and s.life[1] == 27
         return
     spared = {"Doom Blade": lambda c: "B" in c.colors, "Sunlance": lambda c: "W" in c.colors, "Valorous Stance": lambda c: c.t < 4, "Selesnya Charm": lambda c: c.p < 5,
-              "Claim the Firstborn": lambda c: c.mv > 3, "Putrefy": lambda c: False, "Terminate": lambda c: False, "Fatal Push": lambda c: False}[name]
+              "Claim the Firstborn": lambda c: c.mv > 3, "Putrefy": lambda c: False, "Terminate": lambda c: False, "Fatal Push": lambda c: c.mv > 2}[name]
     odd = {"Splinterfright", "Crackling Drake", "Jarad, Golgari Lich Lord"} | {n for n in CREATURES if card(n).t == 0 or "enters with" in card(n).text}   # how large they are is counted
     assert could_take(name) - odd == {n for n in CREATURES if not spared(card(n))} - odd
     if name == "Fatal Push":
-        for aim, dies in ((ELVES, True), ("Vampire Nighthawk", False)):
-            assert (Scene(hand=[name], theirs=[aim], colours="B").cast(name, aim).zone(aim) == "grave") == dies
+        assert Scene(hand=[name], theirs=[ELVES], colours="B").cast(name, ELVES).zone(ELVES) == "grave"
         s = Scene(hand=[name], mine=["Mogg Fanatic"], theirs=["Hellrider", "Grave Titan"], colours="B").use("Mogg Fanatic", "them").cast(name, "Hellrider")
         assert s.zone("Hellrider") == "grave", "something of mine has left"
     if name == "Putrefy":
@@ -139,6 +187,45 @@ def test_whom_a_kill_spell_spares(name):
     if name in ("Fatal Push", "Claim the Firstborn"):
         s = Scene(hand=[name, "Raise the Alarm"], theirs=[], colours="WB" if name == "Fatal Push" else "WR").cast("Raise the Alarm")
         assert "Soldier" in aims(s, name), "a token costs nothing"
+
+
+@plays("draft", *(said._beat(n)[1] for n in said.beaten()))
+def test_how_every_creature_is_beaten():
+    burns = {2: "Burst Lightning", 3: "Lightning Bolt", 4: "Flame Slash"}
+    for name in said.beaten():
+        card, says = D.card_named(name), said._beat(name)[2]
+        for deals, burn in burns.items():
+            s = Scene(hand=[burn], theirs=[name], colours="R")
+            s.cast(burn, name)
+            assert on_table(s, name, 1) == (deals < card.t) or name == "Selfless Spirit", (name, burn)
+            assert deals != card.t or burn in says or card.t == 1, name
+        assert (name in could_take_doom()) != ("Doom Blade" in says), name
+        s = Scene(mine=[name], theirs=[ELVES, "Vorstclaw"])
+        can = any(D.can_block(s.g, s.id(n), s.id(name)) for n in (ELVES, "Vorstclaw"))
+        assert can != ("Only a creature with" in says or "No creature" in says), name
+        assert ("as it dies" in says) == (name in said.DYING), name
+    assert [n for n in said.beaten() if said.holds(n)] == ["Banisher Priest", "Sower of Temptation"], "played above and below"
+
+
+@functools.cache
+def could_take_doom() -> set[str]:
+    return could_take("Doom Blade") | {"Splinterfright"}
+
+
+@plays("draft", *(said._token(t)[1] for t in said.TOKENS if said.makers(t)))
+def test_every_token_has_the_cards_that_make_it():
+    """The core makes a token by its name, so the file that holds a card's rules names what that card makes."""
+    import inspect
+    import pkgutil
+
+    import src.cards.cube as cube
+    source = "\n".join(inspect.getsource(__import__(f"src.cards.cube.{m.name}", fromlist=["x"])) for m in pkgutil.iter_modules(cube.__path__))
+    assert [t for t in said.TOKENS if not said.makers(t)] == ["Insect"]
+    for token in said.TOKENS:
+        assert f'"{token}"' in source, token
+        for name in said.makers(token):
+            size = re.search(rf"(\d)/(\d)[^.]*\b{token}", D.card_named(name).text)
+            assert size is None or (int(size[1]), int(size[2])) == (D.card_named(token).p, D.card_named(token).t), (name, token)
 
 
 @plays("draft", *(said._fight(n)[1] for n in said.FIGHTS))
@@ -157,13 +244,13 @@ def test_who_is_hurt_when_a_card_makes_them_fight(name):
 @plays("draft", "What happens when Banisher Priest leaves?", "How do I get back what Journey to Nowhere took?")
 def test_what_was_taken_comes_back():
     s = Scene(hand=["Banisher Priest", "Doom Blade"], theirs=["Blade Splicer+2"], colours="WB").cast("Banisher Priest")
-    s.pick("Blade Splicer") if s.g.ask.kind == "choice" else None
+    s.pick("Blade Splicer") if asked(s) else None
     assert s.zone("Blade Splicer") == "exile" and s.size("Banisher Priest") == (2, 2)
     s.cast("Doom Blade", "Banisher Priest")
     assert s.obj("Blade Splicer").plus == 0 and s.count("Golem", 1) + s.count("Phyrexian Golem", 1) == 1
     for answer, colours in (("Mortify", "WB"), ("Into the Roil", "WU"), ("Thrashing Brontodon", "WG")):
-        s = Scene(hand=["Journey to Nowhere", answer][:1 if "Bron" in answer else 2], mine=[answer] if "Bron" in answer else [], theirs=[BEAR], colours=colours).cast("Journey to Nowhere")
-        assert chosen(s, BEAR).zone(BEAR) == "exile"
+        s = Scene(hand=["Journey to Nowhere", answer][:1 if "Bron" in answer else 2], mine=[answer] if "Bron" in answer else [], theirs=[BEAR], colours=colours, lands=9).cast("Journey to Nowhere")
+        assert chosen(s, BEAR).zone(BEAR) == "exile", s.g.log
         s.use(answer, "Journey to Nowhere") if "Bron" in answer else s.cast(answer, "Journey to Nowhere")
         assert on_table(s, BEAR, 1), answer
 
@@ -181,12 +268,12 @@ def test_away_and_back():
         s = when_they_cast(saves, "Doom Blade", "Cloudblazer", mine=["Cloudblazer"], colours=colours)
         held = len(s.names("hand"))
         s.cast(saves, *(["Cloudblazer"] if saves == "Ephemerate" else []))
-        while s.g.ask.kind == "choice" or s.g.stack:
-            s.pick("Cloudblazer") if s.g.ask.kind == "choice" else D.apply(s.g, D.PASS)
+        while asked(s) or s.g.stack:
+            s.pick("Cloudblazer") if asked(s) else D.apply(s.g, D.PASS)
         assert on_table(s, "Cloudblazer") and len(s.names("hand")) == held - 1 + 2, saves
     assert "Restoration Angel" not in str(D.card_named("Restoration Angel").text.split("non-Angel")[0][-30:]), "no Angel"
     s = Scene(mine=["Soulherder", "Cloudblazer+1"])
-    while s.g.ask.kind != "choice" and s.g.active == 0:
+    while not asked(s) and s.g.active == 0:
         s.pass_() if s.g.ask.kind != "attack" else s.do(("attack", ()))
     s.pick("Cloudblazer")
     assert s.obj("Soulherder").plus == 1 and s.obj("Cloudblazer").plus == 0 and s.life[0] == 22
@@ -194,7 +281,7 @@ def test_away_and_back():
     offered = {s.g.obj[o].card.name for o in s.ask.options if o in s.g.obj}
     assert "Cloudblazer" in offered and not offered & {"Plains", "Island"}
     s.pick("Cloudblazer")
-    s.pick(None) if s.g.ask.kind == "choice" else None
+    s.pick(None) if asked(s) else None
     assert not s.obj("Cloudblazer").tapped and s.life[0] == 22
 
 
@@ -219,17 +306,17 @@ def test_white_spells_and_what_does_not_die():
 def test_white_creatures():
     s = Scene(hand=["Kor Skyfisher"], lands=2, colours="W").cast("Kor Skyfisher").pick("Plains")
     s.do(("land", s.id("Plains", ("hand",))))
-    assert s.g.lands_free if hasattr(s.g, "lands_free") else len([i for i in s.g.bf if s.g.obj[i].card.name == "Plains" and not s.g.obj[i].tapped]) == 1
+    assert [s.g.obj[i].tapped for i in s.g.bf if s.g.obj[i].card.name == "Plains"].count(False) == 1, "it can be used again"
     s = Scene(hand=["Hordeling Outburst", ELVES], mine=["Soul Warden"], colours="RG").cast("Hordeling Outburst")
     assert s.life[0] == 23
-    s = Scene(mine=["Soul Warden"], their_hand=[ELVES], their_lands=0, theirs=[]).end()
-    s = when_they_cast("Condemn", ELVES, mine=["Soul Warden"], colours="W") if "Forest" in str(D.BASICS if hasattr(D, "BASICS") else "") else Scene(mine=["Soul Warden"], theirs=["Imperious Perfect"], their_lands=0)
-    assert s.life[0] == 20
-    s = Scene(hand=["Luminarch Aspirant"], colours="W").cast("Luminarch Aspirant").end().end()
-    s.attack("Luminarch Aspirant") if s.g.ask.kind == "main" else None
-    while s.g.ask.kind == "choice":
-        s.pick("Luminarch Aspirant")
-    assert s.obj("Luminarch Aspirant").plus >= 1
+    s = when_they_cast("Condemn", ELVES, mine=["Soul Warden"], colours="W")
+    while s.g.stack:
+        D.apply(s.g, D.PASS)
+    assert s.life[0] == 21
+    s = Scene(hand=["Luminarch Aspirant"], colours="W").cast("Luminarch Aspirant")
+    while s.g.ask.kind != "attack":
+        chosen(s, "Luminarch Aspirant") if asked(s) else D.apply(s.g, D.PASS)
+    assert s.g.ask.kind == "attack" and s.size("Luminarch Aspirant") == (3, 3)
     s = Scene(hand=["Angel of Invention"], colours="W").cast("Angel of Invention")
     options = s.ask.options
     assert len(options) == 2
@@ -281,7 +368,7 @@ def test_tapped_creatures():
     assert s.id(BEAR) not in D.can_attack(s.g, 1)
 
     s = Scene(hand=["Frost Lynx"], theirs=[BEAR]).cast("Frost Lynx")
-    s.pick(BEAR) if s.g.ask.kind == "choice" else None
+    s.pick(BEAR) if asked(s) else None
     assert s.obj(BEAR).tapped and s.end().obj(BEAR).tapped and s.end().obj(BEAR).tapped and not s.end().obj(BEAR).tapped
     s = Scene(hand=["Claustrophobia"], theirs=["Mogg Fanatic", "Imperious Perfect"]).cast("Claustrophobia", "Mogg Fanatic")
     s.g.wary = 1
@@ -291,7 +378,7 @@ def test_tapped_creatures():
 
 @plays("draft", "Which spells does Exclude counter?", "How do I play around Mana Leak?")
 def test_counterspells():
-    assert when_they_cast("Exclude", ELVES, colours="U", theirs=["Alloy Myr"]).ways("Exclude")
+    assert when_they_cast("Exclude", ELVES, colours="U").ways("Exclude")
     assert not when_they_cast("Exclude", "Treasure Cruise", colours="U").ways("Exclude")
     s = when_they_cast("Mana Leak", "Cloudkin Seer", colours="U")
     s.cast("Mana Leak", s.g.stack[0].id)
@@ -324,7 +411,7 @@ def test_blue_creatures():
     assert s.zone("Phantasmal Dragon") == "grave"
     assert Scene(mine=["Serendib Efreet"]).end().end().life[0] == 19
     s = Scene(hand=["Reflector Mage"], theirs=["Cloudkin Seer"], their_lands=6).cast("Reflector Mage")
-    s.pick("Cloudkin Seer") if s.g.ask.kind == "choice" else None
+    s.pick("Cloudkin Seer") if asked(s) else None
     s.end()
     assert not s.ways("Cloudkin Seer"), "not in their next turn"
     assert s.end().end().ways("Cloudkin Seer")
@@ -357,19 +444,17 @@ def test_more_blue_and_delve():
 @plays("draft", "Whose creatures count for Blood Artist?", "When does Tragic Slip kill a large creature?", "Is it worth a creature to make Vicious Offering stronger?")
 def test_when_something_dies():
     s = Scene(hand=["Doom Blade", "Raise the Alarm", "Village Rites"], theirs=["Blood Artist"], colours="WB").cast("Raise the Alarm").cast("Village Rites")
-    chosen(s, "Soldier")
-    while s.g.ask.seat == 1 and s.g.ask.kind == "choice":
-        D.apply(s.g, ("pick", D.PLAYERS[0]))
-    assert s.life == (19, 21), "my token died"
+    D.apply(s.g, ("pick", D.PLAYERS[0]))
+    assert through(s).life == (19, 21), "my token died"
     s = Scene(hand=["Doom Blade"], mine=["Blood Artist"], theirs=[ELVES], colours="B").cast("Doom Blade", ELVES)
-    s.pick("them") if s.g.ask.kind == "choice" else None
+    s.pick("them") if asked(s) else None
     assert s.life == (21, 19)
     s = Scene(hand=["Tragic Slip", "Tragic Slip"], mine=["Mogg Fanatic"], theirs=[BEAR], colours="B").cast("Tragic Slip", BEAR)
     assert s.size(BEAR) == (6, 6)
     assert s.use("Mogg Fanatic", "them").cast("Tragic Slip", BEAR).zone(BEAR) == "grave"
     for kick, dies in ((False, False), (True, True)):
         s = Scene(hand=["Vicious Offering"], mine=[ELVES], theirs=["Deadbridge Goliath"], colours="B").cast("Vicious Offering", "Deadbridge Goliath", kick=kick)
-        s.pick(ELVES) if s.g.ask.seat == 0 and s.g.ask.kind == "choice" else None
+        s.pick(ELVES) if asked(s) else None
         assert (s.zone("Deadbridge Goliath") == "grave") == dies
 
 
@@ -378,7 +463,7 @@ def test_when_something_dies():
 def test_black_creatures_and_the_graveyard():
     s = Scene(hand=["Gatekeeper of Malakir"], theirs=[BEAR, ELVES], colours="B", lands=3).cast("Gatekeeper of Malakir", kick=True)
     chosen(s, D.PLAYERS[1])
-    if s.g.ask.seat == 1 and s.g.ask.kind == "choice":
+    if asked(s, 1):
         D.apply(s.g, ("pick", s.id(ELVES)))
     assert on_table(s, BEAR, 1) and not on_table(s, ELVES, 1), "they choose"
     assert Scene(hand=["Gray Merchant of Asphodel"], colours="B").cast("Gray Merchant of Asphodel").life == (22, 18)
@@ -388,7 +473,7 @@ def test_black_creatures_and_the_graveyard():
     assert aims(s, "Unearth") == {ELVES} and on_table(s.cast("Unearth", ELVES), ELVES)
     assert not Scene(hand=["Victimize"], mine=[ELVES], grave=[BEAR], colours="B").ways("Victimize")
     s = Scene(hand=["Victimize"], mine=[ELVES], grave=[BEAR, "Grave Titan"], colours="B").cast("Victimize", BEAR, "Grave Titan")
-    s.pick(ELVES) if s.g.ask.kind == "choice" else None
+    s.pick(ELVES) if asked(s) else None
     assert s.obj(BEAR).tapped and on_table(s, "Grave Titan") and s.zone(ELVES) == "grave"
 
 
@@ -396,18 +481,18 @@ def test_black_creatures_and_the_graveyard():
        "Do I choose what I throw away for Hypnotic Specter?")
 def test_more_black():
     s = Scene(hand=["Village Rites", "Village Rites"], mine=["Reassembling Skeleton"], colours="B").cast("Village Rites")
-    s.pick("Reassembling Skeleton") if s.g.ask.kind == "choice" else None
+    s.pick("Reassembling Skeleton") if asked(s) else None
     s.use("Reassembling Skeleton")
     assert s.obj("Reassembling Skeleton").tapped and len(s.names("hand")) == 3
     s.cast("Village Rites")
-    s.pick("Reassembling Skeleton") if s.g.ask.kind == "choice" else None
+    s.pick("Reassembling Skeleton") if asked(s) else None
     assert s.use("Reassembling Skeleton").count("Reassembling Skeleton") == 1
     s = Scene(mine=["Grave Titan"]).attack("Grave Titan")
     assert s.count("Zombie") == 2 and not Scene(hand=["Doom Blade"], theirs=["Grave Titan"], colours="B").ways("Doom Blade")
     s = Scene(mine=["Ophiomancer"]).end()
     assert s.count("Snake") == 1 and s.end().count("Snake") == 1 and s.has("Snake", "deathtouch")
     s = Scene(mine=["Hypnotic Specter"], their_hand=[ELVES, BEAR]).attack("Hypnotic Specter")
-    assert len(s.names("hand", 1)) == 1 and s.g.ask.kind != "choice"
+    assert len(s.names("hand", 1)) == 1 and not asked(s)
 
 
 # ------------------------------------------------------------------------------------------------ red
@@ -417,7 +502,7 @@ def test_borrowed_creatures_and_bombardment():
     s = Scene(hand=["Claim the Firstborn"], mine=["Goblin Bombardment"], theirs=["Blade Splicer"], colours="R").cast("Claim the Firstborn", "Blade Splicer").attack("Blade Splicer")
     assert through(s).life[1] == 19
     s.use("Goblin Bombardment", "them")
-    s.pick("Blade Splicer") if s.g.ask.kind == "choice" else None
+    s.pick("Blade Splicer") if asked(s) else None
     assert s.life[1] == 18 and "Blade Splicer" in s.end().names("grave", 1)
     s = Scene(hand=["Claim the Firstborn"], theirs=["Blade Splicer"], colours="R").cast("Claim the Firstborn", "Blade Splicer").end()
     assert on_table(s, "Blade Splicer", 1)
@@ -425,7 +510,7 @@ def test_borrowed_creatures_and_bombardment():
     assert {s.g.obj[o].card.name for o in s.ask.options if o in s.g.obj} >= {BEAR, "Skullclamp"}
     assert s.pick(BEAR).attack(BEAR, "Zealous Conscripts").life[1] == 10 and on_table(s.end(), BEAR, 1)
     s = Scene(hand=["Flametongue Kavu"], colours="R").cast("Flametongue Kavu")
-    s.pick("Flametongue Kavu") if s.g.ask.kind == "choice" else None
+    s.pick("Flametongue Kavu") if asked(s) else None
     assert s.zone("Flametongue Kavu") == "grave"
 
 
@@ -461,6 +546,13 @@ def test_geist_overrun_and_rancor():
     assert s.zone("Strangleroot Geist") == "grave"
     s = Scene(hand=["Overrun"], mine=[ELVES, "Soul Warden", "Mogg Fanatic"], colours="G").cast("Overrun").attack(ELVES, "Soul Warden", "Mogg Fanatic")
     assert through(s).life[1] == 20 - 12
+    s = Scene(hand=["Rancor"], mine=[ELVES], theirs=["Mogg Fanatic"], colours="G")
+    s.g.wary = 2
+    D.apply(s.g, next(m for m in s.ways("Rancor") if m[3] == (s.id(ELVES),)))
+    s.do(("act", s.id("Mogg Fanatic"), 0, (s.id(ELVES),)))
+    while s.g.stack:
+        D.apply(s.g, D.PASS)
+    assert s.names("grave") == [ELVES, "Rancor"], "it had not landed yet"
     s = Scene(hand=["Rancor", "Doom Blade"], mine=[ELVES], colours="GB").cast("Rancor", ELVES).cast("Doom Blade", ELVES)
     assert s.names("hand") == ["Rancor"]
 
@@ -473,7 +565,7 @@ def test_green_creatures():
     lands = len([i for i in s.g.bf if s.g.obj[i].card.land and s.g.obj[i].ctl == 0])
     s.use("Sakura-Tribe Elder")
     while s.g.active == 1 and not s.g.over:
-        s.pick(s.ask.options[0]) if s.g.ask.kind == "choice" else s.do(D.PASS)
+        s.pick(s.ask.options[0]) if asked(s) else s.do(D.PASS)
     assert s.life[0] == 20 and len([i for i in s.g.bf if s.g.obj[i].card.land and s.g.obj[i].ctl == 0]) == lands + 1
     s = Scene(mine=["Steel Leaf Champion"], theirs=["Attended Knight", "Deadbridge Goliath"]).attack("Steel Leaf Champion")
     champion = s.id("Steel Leaf Champion")
@@ -486,13 +578,13 @@ def test_green_creatures():
 
 @plays("draft", "What do I do with a Clue?", "Where should the four counters of Verdurous Gearhulk go?")
 def test_tracker_and_gearhulk():
-    s = Scene(hand=["Forest"], mine=["Tireless Tracker"], colours="G").do(("land", None)) if False else Scene(hand=["Forest"], mine=["Tireless Tracker"], colours="G")
+    s = Scene(hand=["Forest"], mine=["Tireless Tracker"], colours="G")
     s.do(("land", s.id("Forest", ("hand",))))
     assert s.count("Clue") == 1
     s.use("Clue")
     assert s.obj("Tireless Tracker").plus == 1 and len(s.names("hand")) == 1
     s = Scene(hand=["Verdurous Gearhulk"], colours="G").cast("Verdurous Gearhulk")
-    while s.g.ask.kind == "choice":
+    while asked(s):
         s.do(("pick", s.ask.options[0]))
     assert s.size("Verdurous Gearhulk") == (8, 8)
 
@@ -509,14 +601,14 @@ def test_gold_creatures():
     s = Scene(mine=["Figure of Destiny"], colours="R").use("Figure of Destiny", n=0).end().end()
     assert s.size("Figure of Destiny") == (2, 2)
     s = Scene(mine=["Clue"], theirs=["Mayhem Devil"]).use("Clue")
-    while s.g.ask.seat == 1 and s.g.ask.kind == "choice":
+    while asked(s, 1):
         D.apply(s.g, ("pick", D.PLAYERS[0]))
     assert s.life[0] == 19
     s = Scene(hand=["Bloodbraid Elf"], library=["Forest", "Hellrider", "Raise the Alarm", BEAR], colours="RG").cast("Bloodbraid Elf")
-    s.pick(True) if s.g.ask.kind == "choice" else None
+    s.do(("pick", s.ask.options[0]))
     assert s.count("Soldier") == 2 and s.id("Bloodbraid Elf") in D.can_attack(s.g, 0)
     s = Scene(hand=["Terminate", "Swords to Plowshares", "Tragic Slip"], mine=["Falkenrath Aristocrat", ELVES], colours="BRW", lands=9).use("Falkenrath Aristocrat")
-    s.pick(ELVES) if s.g.ask.kind == "choice" else None
+    s.pick(ELVES) if asked(s) else None
     s.cast("Terminate", "Falkenrath Aristocrat")
     assert on_table(s, "Falkenrath Aristocrat") and s.cast("Tragic Slip", "Falkenrath Aristocrat").zone("Falkenrath Aristocrat") == "grave"
 
@@ -548,13 +640,13 @@ def test_equipment_and_the_copter():
     s = Scene(hand=["Raise the Alarm"], mine=["Skullclamp"], colours="W").cast("Raise the Alarm").use("Skullclamp", "Soldier")
     assert s.count("Soldier") == 1 and len(s.names("hand")) == 2
     s = Scene(hand=[copter], mine=[ELVES]).cast(copter).use(copter)
-    s.pick(ELVES) if s.g.ask.kind == "choice" else None
+    s.pick(ELVES) if asked(s) else None
     assert s.id(copter) not in D.can_attack(s.g, 0)
     s = Scene(hand=[ELVES], mine=[copter], colours="G")
     s.pass_()
     assert s.id(copter) not in D.can_attack(s.g, 0), "nobody has crewed it"
     s = Scene(hand=[ELVES], mine=[copter], colours="G").cast(ELVES).use(copter)
-    s.pick(ELVES) if s.g.ask.kind == "choice" else None
+    s.pick(ELVES) if asked(s) else None
     assert s.id(copter) in D.can_attack(s.g, 0), "one that came this turn may crew"
     s = Scene(hand=["Terminate", "Putrefy", "Flame Slash"], theirs=[copter], colours="BRG", lands=9)
     assert not s.ways("Terminate") and not s.ways("Flame Slash") and s.ways("Putrefy")
@@ -575,7 +667,7 @@ def test_creatures_made_of_counters():
     for _ in range(3):
         s.use("Triskelion", "them")
     assert s.life[1] == 17 and s.size("Triskelion") == (1, 1)
-    assert Scene(mine=["Walking Ballista+2"]).use("Walking Ballista", "them", n=1).life[1] == 19
+    assert Scene(mine=["Walking Ballista+2"]).use("Walking Ballista", "them").life[1] == 19
 
 
 # ------------------------------------------------------------------------------------------------ about no one card
@@ -585,8 +677,8 @@ def test_creatures_made_of_counters():
 def test_every_ninja_comes_attacking(name):
     s = Scene(hand=[name, "Raise the Alarm"], mine=["Cloudkin Seer"], colours="WUB", lands=12).cast("Raise the Alarm").attack("Cloudkin Seer").block()
     s.use(name, "Cloudkin Seer")
-    assert through(s).life[1] == 20 - s.size(name)[0], "in the same fight, and the other deals none"
-    while s.g.ask.kind == "choice" and s.g.ask.seat == 0:
+    assert through(chosen(s, None)).life[1] == 20 - s.size(name)[0], "in the same fight, and the other deals none"
+    while asked(s):
         s.do(("pick", s.ask.options[-1]))
     assert "Cloudkin Seer" in s.names("hand")
     held = len(s.names("hand"))
@@ -615,7 +707,7 @@ def test_what_is_exiled_or_sent_back_has_not_died(name):
     def after(answer: str, colours: str) -> Scene:
         s = Scene(hand=[answer], theirs=[name + "+1"], colours=colours)
         s.cast(answer, *([] if answer in ("Journey to Nowhere", "Banisher Priest") else [name]))
-        s.pick(name) if s.g.ask.kind == "choice" and s.g.ask.seat == 0 else None
+        s.pick(name) if asked(s) else None
         return s
     for answer, colours in (("Swords to Plowshares", "W"), ("Vraska's Contempt", "B"), ("Journey to Nowhere", "W"), ("Banisher Priest", "W"), ("Into the Roil", "U"), ("Control Magic", "U")):
         s = after(answer, colours)
@@ -638,6 +730,55 @@ def test_the_number_under_a_name_is_the_mana_left():
     from src.table.games import _draft_board
     source = open(_draft_board.__file__, encoding="utf-8").read()
     assert '"mana"' in source
+
+
+@plays("draft", *(f"Why does {n} get bigger?" for n in CUBE if said.grows(n)))
+def test_what_makes_a_creature_larger():
+    growing = [n for n in CUBE if said.grows(n)]
+    assert len(growing) == 11
+    for name in growing:
+        why, stays = said.grows(name)
+        s = Scene(hand=["Raise the Alarm", "Bone Splinters", ELVES, "Lone Missionary"], mine=[name], theirs=[BEAR], colours="WBG", lands=12)
+        was, by = s.size(name), {}
+        for card in (ELVES, "Raise the Alarm", "Lone Missionary"):
+            before = s.size(name)
+            s.cast(card)
+            chosen(s)
+            by[card] = s.size(name) != before
+        p, t = D.card_named(name).p, D.card_named(name).t
+        assert by["Raise the Alarm"] == ("evolve" not in D.card_named(name).kw and "life" not in why), name
+        assert by[ELVES] == ("side gives" in why and (p < 1 or t < 1)), name
+        assert "life" not in why or by["Lone Missionary"], name
+        assert (s.obj(name).plus > 0) == (stays and s.size(name) != was), name
+        assert (s.end().size(name) != was) == (stays and s.obj(name).plus > 0), name
+
+
+@plays("draft", *(f"What do {listed([said._COLOUR[c] for c in pair])} do together?" for pair in ("WU", "UB", "BR", "RG", "WG", "WB", "UR", "BG", "WR", "UG")))
+def test_each_pair_of_colours_has_its_plan():
+    """The sentence is the plan's own, which the ready deck of the pair is built by."""
+    from src.cards.cube.decks import DECKS
+    from src.cards.cube.plans import PLANS
+    for pair in DECKS:
+        assert PLANS[pair].line in {a.answer.split(" The wiki calls")[0] for a in read("draft")}
+
+
+@plays("draft", "Can one creature carry two Equipment?", "Can I sacrifice a creature that is tapped?", "Does deathtouch count when a card makes two creatures fight?", "How did a dead creature come back?")
+def test_what_may_be_done_with_a_creature():
+    s = Scene(hand=["Doom Blade"], mine=["Bonesplitter", "Loxodon Warhammer", ELVES], colours="B", lands=9).use("Bonesplitter", ELVES).use("Loxodon Warhammer", ELVES)
+    assert s.size(ELVES) == (1 + 2 + 3, 1)
+    s.cast("Doom Blade", ELVES)
+    assert on_table(s, "Bonesplitter") and on_table(s, "Loxodon Warhammer")
+    s = Scene(mine=["Goblin Bombardment", BEAR]).attack(BEAR)
+    assert through(s).obj(BEAR).tapped
+    s.use("Goblin Bombardment", "them")
+    chosen(s, BEAR)
+    assert s.life[1] == 20 - 7 - 1 and s.zone(BEAR) == "grave"
+    s = Scene(hand=[ELVES], mine=["Goblin Bombardment"], colours="G").cast(ELVES).use("Goblin Bombardment", "them")
+    assert chosen(s, ELVES).zone(ELVES) == "grave"
+    s = Scene(hand=["Prey Upon"], mine=["Snake"], theirs=[BEAR], colours="G").cast("Prey Upon", "Snake", BEAR)
+    assert s.zone(BEAR) == "grave"
+    s = Scene(hand=["Eternal Witness"], grave=[BEAR], colours="G").cast("Eternal Witness")
+    assert BEAR in chosen(s, BEAR).names("hand")
 
 
 def test_every_question_is_played():
