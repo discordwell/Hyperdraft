@@ -9,7 +9,7 @@ import { AGAIN, CAPTAINS } from './captains.mjs'
 import { CARDS } from './cards.mjs'
 import { NOTES, WORDS } from './words.mjs'
 import { burns, ghosted, plan, track } from '../board/plan.js'
-import { amount, signs, taken } from '../board/signs.js'
+import { amount, boxOf, called, signs, taken } from '../board/signs.js'
 import { aims, lines, volley } from '../board/guns.js'
 import { drawn, icon, ICONS, saysOf, small } from '../board/icons.js'
 import { clawAt, grapples, holdsHer } from '../board/grapple.js'
@@ -291,7 +291,7 @@ function bay(t, me, c, shot = null, tone = HERS, first = null) {
 }
 /** Which of her bays is hit in the turn after this one, as things stand: the rows at the left say the side and no more (a stranger, 2026-12-23). Dashed and pale beside what is hit now. */
 function soon(t, me, turn) {
-  const sc = t.scene, hits = new Map(), ends = new Map(), body = new Map(turn ? bodies(turn.before).map((q) => [q.id, q]) : []), named = (h) => { const q = body.get(h.by); return h.by === 'him' ? 'gun' : q ? cards[q.card]?.name ?? kinds[q.kind]?.name ?? q.kind : cards[h.by]?.name ?? kinds[h.by]?.name ?? h.by }, by = (l) => ` <i>${[...new Set(l)].join(', ')}</i>`
+  const sc = t.scene, hits = new Map(), ends = new Map(), body = new Map(turn ? bodies(turn.before).map((q) => [q.id, q]) : []), named = (h) => { const q = body.get(h.by); return h.by === 'him' ? 'gun' : q ? cards[q.card]?.name ?? called(q.kind, WORDS) : called(h.by, WORDS) }, by = (l) => ` <i>${[...new Set(l)].join(', ')}</i>`
   for (const h of (turn?.shots ?? []).flatMap((s) => s.hits).concat(turn?.bumps ?? [])) if (h.to === 'me' && h.bay >= 0) { const q = hits.get(h.bay) ?? [0, null, []]; hits.set(h.bay, [q[0] + (h.dmg || 0), h.lost ? cards[h.card]?.name ?? h.card : q[1], [...q[2], named(h)]]) } else if (h.to === 'me' && h.dmg && h.cell && turn.before.me) { const m = turn.before.me, side = (h.cell[0] - m.at[0]) * m.facing[0] + (h.cell[1] - m.at[1]) * m.facing[1] > 0 ? 'bow' : 'stern', q = ends.get(side) ?? [0, []]; ends.set(side, [q[0] + h.dmg, [...q[1], named(h)]]) }
   for (const e of turn?.events ?? []) if (e.t === 'ram') { const n = e.by === 'both' || e.to === 'me' ? e.dmg : e.cost, side = e.by === 'both' || e.to === 'him' ? 'bow' : e.side, q = ends.get(side) ?? [0, []]; if (n) ends.set(side, [q[0] + n, [...q[1], 'ram']]) }
   const all = (turn?.shots ?? []).flatMap((s) => s.hits).concat(turn?.bumps ?? []), cls = `soon${t.focus && (/^(me$|him$|bay:)/.test(t.focus) || all.some((h) => h.to === 'me' && h.by === t.focus)) ? '' : ' bare'}` // the number stands on her; whose it is stands in the rows at the left, and there when one points at her or at who brings it (letter 36)
@@ -306,11 +306,8 @@ function told(t, f, what) {
   if (what.startsWith('twice:')) { const k = rules.legal(t.state).find((k) => k.key === what); return k ? `<h3>×2</h3><p>The ${t.esc(k.text)} this turn and ${/works twice$/.test(k.text) ? 'rests' : 'rest'} the next, for one order.</p>` : null } // pointed at, or a finger rests on it (2026-12-23: that it rests stood nowhere)
   if (what === 'later:him') return laters(t, t.seen.him?.later) || null
   const [kind, to, place] = what.split(':'), m = kind === 'less' && taken(f).marks.find((q) => q.to === to && String(q.place) === place); if (!m) return null
-  const { seen, state, turns: [turn] } = f, g = { me: seen.me, him: seen.him }[to], body = new Map([...bodies(turn.after), ...bodies(seen)].map((q) => [q.id, q])), side = g?.bays[place]?.side ?? place, who = (id) => { const q = body.get(id); return id === 'him' || id === 'me' ? 'Gun' : q ? cards[q.card]?.name ?? name(q) : cards[id]?.name ?? kinds[id]?.name ?? id }
-  const own = to === 'him' ? state.him : state, it = to === 'him' ? 'He' : 'She', ram = turn.events.find((e) => e.t === 'ram' && [e.to, e.by, 'both'].includes(e.by === 'both' ? 'both' : to)), rams = (n) => (ram.by === 'both' ? `Bow to bow: ${n}` : ram.by === to ? `Ramming costs ${n}` : side !== 'bow' ? `Ram: ${n}` : `${it} ${rules.gripped(own) ? 'is held' : own.still === 1 ? 'lies still' : 'stands'} and cannot give way: ${n}`)
-  const by = new Map(); for (const [id, blows] of m.brought) { const w = id === 'ram' ? 'ram' : who(id); by.set(w, [...(by.get(w) ?? []), ...blows]) }
-  const all = [...by].map(([w, l]) => { const n = l.reduce((a, b) => a + b, 0); return w === 'ram' ? rams(n) : `${w}${l.length > 1 ? ` ×${l.length}` : ''}: ${n}` }), stops = [...m.stops].map(([w, n]) => { const s = w === 'armor' ? 'Armor' : w === 'bulkheads' ? WORDS.parts[w].name : `${to === 'him' ? 'His' : 'Your'} ${cards[w]?.name ?? w}`; return `${s} ${/s$/.test(s) ? 'stop' : 'stops'} ${n}.` }).join(' ')
-  return `<h3>${t.esc(g ? side[0].toUpperCase() + side.slice(1) : who(to))}<span>${amount(m)}</span></h3>${all.map((l) => `<p class="does">${t.esc(l)}</p>`).join('')}${stops ? `<p>${t.esc(stops)}</p>` : ''}${to === 'me' && t.root.classList.contains('phone') ? t.account() : ''}`
+  const { title, lines, stops } = boxOf(f, m, WORDS, rules.gripped)
+  return `<h3>${t.esc(title)}<span>${amount(m)}</span></h3>${lines.map((l) => `<p class="does">${t.esc(l)}</p>`).join('')}${stops ? `<p>${t.esc(stops)}</p>` : ''}${to === 'me' && t.root.classList.contains('phone') ? t.account() : ''}`
 }
 /** Of a torpedo that is on its way: whether it can still turn. (The lead, 2026-12-23, letter 42b: his words.) */
 const flies = (t, id) => { const p = t.state.torps?.find((q) => `s${q.id}` === id && q.kind === 'torpedo'); return p ? (p.turns > 1 ? 'can still turn twice' : p.turns ? 'can still turn once' : 'goes straight on') : null }
