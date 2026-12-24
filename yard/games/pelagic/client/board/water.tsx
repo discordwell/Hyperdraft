@@ -594,6 +594,10 @@ export function Water(props: Props) {
         </Pinned>
       ))}
 
+      {!b.playing && b.hunter?.fate?.word === "whale" && b.hunter.eats !== null && b.hunter.eats.gives > 0 && (
+        <Pinned name="whale" at={pin("whale")} k={k} style={{ zIndex: 4 }}><Tag size={small} tone="strike" attrs={{ "data-whale-gives": String(b.hunter.eats.gives) }}><Glyph name="strike" size={Math.round(small * 0.9)} />+{b.hunter.eats.gives}</Tag></Pinned>
+      )}
+
       {/* What the arms round Maren put on each strike, by the sleeve of hers that strikes; and the squeeze, on the ring it is made with: it comes down no lane. */}
       {clasp !== null && clasp.harder > 0 && !b.playing && b.fish.filter((f) => f.strike !== null && f.order.kind === "s").map((f) => (
         <Pinned key={f.id} name={`sleeve:${f.fig}`} at={pin(`sleeve:${f.fig}`)} k={k} style={{ zIndex: 3 }}><Sleeve n={clasp.harder} size={Math.round(small * 0.92)} of={f.fig} /></Pinned>
@@ -1282,6 +1286,9 @@ function useWaits(telling: boolean): boolean {
   return now;
 }
 
+/** What a boss's rule says in one row: all of it where that is short, or the first thing it says. */
+const inRow = (says: string): string => (says.length <= 36 ? says : says.split(/[.,;]/)[0]!).replace(/\.$/, "");
+
 /** A boss's own rule: one line of it, how his fight turns, and what it counts by its side; what is left out is told whoever points at it. With no `width` it is one row; a tap says the rest. */
 function OwnRule(props: { readonly own: Own; readonly line: string; readonly telling: boolean; readonly size: number; readonly width: number | null }) {
   const { count, then, turns } = props.own;
@@ -1291,7 +1298,7 @@ function OwnRule(props: { readonly own: Own; readonly line: string; readonly tel
   if (props.width === null) {
     return (
       <span {...tip} data-region="own-rule" className="display" style={{ ...ROW, height: "1.7em", fontSize: props.size, fontWeight: 750, background: "var(--ink)", color: "var(--game-hunt)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-        {count === null || count.what === "health to go" ? says.replace(/\.$/, "") : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}${props.own.word === "clasp" ? ` ${count.what}` : ""}`}`}
+        {count === null || count.what === "health to go" ? inRow(says) : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}${props.own.word === "clasp" ? ` ${count.what}` : ""}`}`}
       </span>
     );
   }

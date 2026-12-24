@@ -20,6 +20,7 @@ import { asTold, standNow } from "../told.ts";
 import { ahead, orderOf } from "../turn.tsx";
 import type { Fate } from "./fate.ts";
 import { fateOf } from "./fate.ts";
+import { ruleOf } from "./signs.ts";
 import type { Pt } from "./measure.ts";
 import { clamp } from "./measure.ts";
 import type { FoodPart } from "./heap.ts";
@@ -321,7 +322,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   // The most one hit takes from the hunter, where its hunt counts it in hits.
   const most = fall.hunter?.own?.count?.what === "hits" ? (fall.hunter.own.count.each ?? Infinity) : Infinity;
   const blunts = fall.hunter?.own?.word === "wards" || fall.hunter?.own?.word === "curls";
-  const fate = fateOf(fall, out);
+  const fate = fateOf(fall, out, chief === undefined ? null : ruleOf({ foe: chief }));
   const mealOf = (who: FigureId): number | null => (fate?.word === "smallest" ? (fate.meals.find((x) => x.who === who)?.n ?? null) : null);
   const fish = fall.followers.map((f): Fish => {
     const a = after?.followers[f.id];
@@ -448,7 +449,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const grown = h === undefined ? 0 : grownOf(h);
   // One that sleeps has said it waits, and strikes all the same once her orders wake it.
   const strikes = out?.strikes.some((x) => x.foe === (h?.uid as number | undefined) && x.comes) === true;
-  const hunter: Hunter | null = h === undefined ? null : { uid: h.uid as number, fig: FIG.foe(h.uid as number), name: h.name, art: figureOf("foe", h.enemy as string), boss: isBoss(h), foe: h, hp: leaves && playing && v !== null && !v.enemies.some((x) => x.uid === h.uid) ? (ha?.hp ?? h.hp) : hpNow(h), max: h.maxHp, after: key?.won === true ? 0 : (ha?.hp ?? key?.foes[h.uid as number]?.hp ?? h.hp), dies: key?.won === true || (ha !== undefined && ha.dies !== null && !leaves), leaves, does: strikes && doesOf(h, false) === "wait" ? "strike" : doesOf(h, false), rests: rests(h), tail: tailOf(fall.hunter, h, out), own: ownOf(fall.hunter, h, key, out), greets: (v?.turn ?? enc.turn) === 1 && m.local?.met !== undefined && !m.local.met.includes(h.enemy as string), ate: ha?.eats ?? 0, grown: { now: grown, then: begun ? grown : Math.max(grown, grownOf(chief!) + growsBy(h) + (eats?.n ?? 0) + (fate?.word === "clasp" ? fate.soon - fate.arms : 0) + (fall.hunter?.growsNext ?? 0)) }, eats, stings: stingOf(h.uid as number, fall.hunter?.stung ?? 0, ha?.dies === "hunt" && !leaves), view: fall.hunter, fate, body: ownBody };
+  const hunter: Hunter | null = h === undefined ? null : { uid: h.uid as number, fig: FIG.foe(h.uid as number), name: h.name, art: figureOf("foe", h.enemy as string), boss: isBoss(h), foe: h, hp: leaves && playing && v !== null && !v.enemies.some((x) => x.uid === h.uid) ? (ha?.hp ?? h.hp) : hpNow(h), max: h.maxHp, after: key?.won === true ? 0 : (ha?.hp ?? key?.foes[h.uid as number]?.hp ?? h.hp), dies: key?.won === true || (ha !== undefined && ha.dies !== null && !leaves), leaves, does: strikes && doesOf(h, false) === "wait" ? "strike" : doesOf(h, false), rests: rests(h), tail: tailOf(fall.hunter, h, out), own: ownOf(fall.hunter, h, key, out), greets: (v?.turn ?? enc.turn) === 1 && m.local?.met !== undefined && !m.local.met.includes(h.enemy as string), ate: ha?.eats ?? 0, grown: { now: grown, then: begun ? grown : Math.max(grown, grownOf(chief!) + growsBy(h) + (eats?.gives ?? 0) + (fate?.word === "clasp" ? fate.soon - fate.arms : 0) + (fall.hunter?.growsNext ?? 0)) }, eats, stings: stingOf(h.uid as number, fall.hunter?.stung ?? 0, ha?.dies === "hunt" && !leaves), view: fall.hunter, fate, body: ownBody };
 
   // Before the engine has an answer to the plan (her stones wait for their colours), the strikes as the fall shows them.
   const shown = out?.strikes ?? fall.strikes.map((x): StrikeAhead => ({ ref: x.ref, foe: x.foe, amount: x.n ?? 0, flags: x.flags, comes: key?.won !== true, lands: x.n ?? 0, reaches: 0, bites: null, guards: [] }));

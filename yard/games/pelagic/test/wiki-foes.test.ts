@@ -39,11 +39,18 @@ function told(fight: string, turn: number): number {
   return sum(fight, each[step]!) + (turn - from - step) * grows * strikes * times(fight, each[step]!);
 }
 
+/** What Carmine's fight turns by is there for long, the whale or her draw pile: until then his turns are those written, and his pack comes. */
+const lasting = (key: keyof typeof HUNTER_SPECS): Partial<Given> => ((word) => (word === "whale" ? { food: 40 } : word === "inks" ? { deck: Array<string>(70).fill("krill") } : {}))(HUNTER_SPECS[key]!.own?.word);
+
 /** The hunt with its hunter alone, on a turn of hers. */
 class Alone extends Water {
   constructor(given: Given) {
     super(given);
     this.clear();
+    // Of the whale he has had a meal on turn 1, which is his rule's too.
+    const [e] = this.es.enc.enemies;
+    if (HUNTER_SPECS[given.hunt as keyof typeof HUNTER_SPECS]?.own?.word === "whale") foeMark(this.s, e!.uid).growth = 0;
+    showMarks(this.es, this.s, e!.uid);
   }
   /** Sends the kin away, and heals her, so that what the hunter does is all there is. */
   clear(): void {
@@ -66,11 +73,16 @@ class Alone extends Water {
 describe("a hunter's page", () => {
   for (const { key } of FIGHTS)
     it(`gives what lands, turn by turn: ${key}`, () => {
-      const w = new Alone({ hunt: key, health: game.content.enemies[idOf(hunterOf(key)) as keyof typeof game.content.enemies]!.hp });
-      w.s.fall = 0;
+      const w = new Alone({ hunt: key, ...lasting(key), health: game.content.enemies[idOf(hunterOf(key)) as keyof typeof game.content.enemies]!.hp });
+      const { own } = HUNTER_SPECS[key]!;
+      // What it stirs up is counted by its rule and not by its turns; and so is Carmine's meal, which hers have had here.
+      const bare = (): void => {
+        w.s.fall = own?.word === "whale" ? 20 : 0;
+        if (own?.word === "whale") w.s.ledger.turn.eaten = own.each;
+      };
+      bare();
       const lost: number[] = [];
       const says: number[] = [];
-      const { own } = HUNTER_SPECS[key]!;
       const last = own?.word === "breath" ? own.at : 10;
       for (let turn = 2; turn <= last; turn++) {
         w.end();
@@ -78,8 +90,7 @@ describe("a hunter's page", () => {
         // Of one that is four, the three sent away have fallen, and its own strike is so much harder for each.
         says.push(told(key, turn) + (own?.word === "parts" ? 3 * own.each : 0));
         if (w.state.screen.screen === "encounter") w.clear();
-        // What it stirs up is counted by its rule and not by its turns.
-        if (w.state.screen.screen === "encounter") w.s.fall = 0;
+        if (w.state.screen.screen === "encounter") bare();
       }
       expect(lost).toEqual(says);
       expect(w.state.screen.screen).toBe(last === 10 ? "encounter" : "reward");
@@ -200,7 +211,7 @@ describe("a hunter's page", () => {
 
   it("gives who comes, and on which turns", () => {
     for (const { key } of FIGHTS) {
-      const w = new Water({ hunt: key, first: "set" });
+      const w = new Water({ hunt: key, first: "set", ...lasting(key) });
       const come: number[] = Array(w.kin.length).fill(1) as number[];
       for (let turn = 2; turn <= 9; turn++) {
         w.state.run.hp = w.state.run.maxHp;

@@ -19,7 +19,7 @@ import { game } from "../../content/index.ts";
 import { KIN, MET, hunterOf } from "../../content/keys.ts";
 import { OWN_PAGES } from "../../content/own-pages.ts";
 import { idOf, wholeCost } from "../../mechanics/fall/data.ts";
-import { foe, ruleSaid } from "../../wiki/foes.ts";
+import { foe, ruleSaid, wayOf } from "../../wiki/foes.ts";
 import { terms as given } from "../../wiki/terms.ts";
 import { coloursOf, headOf, printedFaceOf } from "../cards.tsx";
 import { depthName } from "../run-said.ts";
@@ -94,7 +94,7 @@ const HUNTS = ([1, 2, 3] as const).map((act) => ({
 export function FoeCell(props: { readonly id: string; readonly act: Act; readonly kind: "foe" | "kin"; readonly met: boolean }) {
   const { id, act, kind, met } = props;
   const page = THING.foe(id);
-  const name = game.content.enemies[id as keyof typeof game.content.enemies]!.name;
+  const name = wayOf(id) ?? game.content.enemies[id as keyof typeof game.content.enemies]!.name;
   const tip = useTip(met ? { title: name, line: ruleSaid(id) ?? foe(id)!.line } : { title: "Not met yet", line: "Its name and its page are here once you have met it." }, met ? { page, acts: true } : {});
   const picture = <span data-lore-water="" aria-hidden="true" style={{ background: WATER[act] }}><Art artKey={ART.foe(id)} w={kind === "foe" ? 190 : 100} h={kind === "foe" ? 118 : 66} fit="contain" /></span>;
   return met ? <Cell kind={kind} name={name} page={page} tip={tip}>{picture}</Cell> : <span {...tip} role="img" aria-label="Not met yet" data-lore-cell={kind} data-lore-dark="">{picture}</span>;

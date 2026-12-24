@@ -146,9 +146,11 @@ export const facts: FactsTable<Shape> = {
     const at: Record<string, string> = {};
     for (const c of sc.hand) at[`card:${c.uid}`] = ZONE.hand;
     for (const c of sc.discard) at[`card:${c.uid}`] = ZONE.discard;
-    const loot = new Set((fall?.loot ?? []).map((x) => x.card));
+    for (const c of fall?.covered ?? []) at[`card:${c.card}`] = ZONE.inked;
+    const lost = new Set((fall?.inked ?? []).map((c) => c.card)), loot = new Set((fall?.loot ?? []).map((x) => x.card));
     for (const c of sc.exhausted) {
       const uid = c.uid as number;
+      if (lost.has(uid)) continue;
       at[`card:${uid}`] = loot.has(uid) ? ZONE.loot : floor.has(uid) ? ZONE.floor : laid.has(uid) ? ZONE.sources : ZONE.exhausted;
     }
     return at;

@@ -116,7 +116,8 @@ function whole({ body, moves }: Rig) {
   const front = length(body, 0, BREAK), back = length(body, BREAK, LONG), mouth = body.joint(), look = round(mouth, 46, false), torn = body.joint(), tear = round(torn, 41, true, -99)
   tear(0, 1, 0, 0, 0)
   moves.push((m: Told) => {
-    const { t, breath, strike, coil, recoil, sink, leave, turn = 0 } = m, live = 1 - sink, slow = t * .95, light = burning(m), off = clamp(turn, 0, 1), gone = off > .97
+    // As it lies down (goes.ts `sleeps`) it is not told to sink all the way, and all of it goes dark.
+    const { t, breath, strike, coil, recoil, leave, turn = 0 } = m, sink = min(1, m.sink * 2.4), live = 1 - sink, slow = t * .95, light = burning({ ...m, sink }), off = clamp(turn, 0, 1), gone = off > .97
     // It swims by drawing itself together, ring behind ring.
     const pump = (s: number) => .035 * sin(t * 2.2 - s * .028) * live
     const swell = (s: number) => 1 + pump(s) + coil * (.16 - .1 * s / LONG) - .1 * strike * (1 - s / LONG) + .05 * breath - recoil * .12 * sin(s * .05 + 1) ** 2 - .1 * sink

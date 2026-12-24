@@ -155,7 +155,7 @@ type HunterSpec = {
 };
 
 /** The Phantom Jelly's four arms, in the order they come down. */
-const RIBBONS: Turn = [light(9), light(8, "beckon"), heavy(7), heavy(8, "gape")];
+const RIBBONS: Turn = [light(10), light(9, "beckon"), heavy(7), heavy(9, "gape")];
 /** Squeezes with all her arms: no guard stops it. */
 const squeeze = (n: number): Strike => ({ does: "strike", n, flags: ["heavy", "through", "squeeze"] });
 
@@ -372,8 +372,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Let nobody sink: guards thick enough to live, or none, where a thin one is what any other hunt wants there.
   "a3-unfed": { name: "The One That Hasn't Eaten", health: 100,
     own: { word: "feeds", each: 8, says: "Each of yours it sinks gives it 8 health." },
-    turns: [[grow(1)], [heavy(10, "gape"), light(8), light(6)], [heavy(13, "gape"), light(9), light(7)], [heavy(11, "gape"), heavy(10, "gape"), light(8)], [heavy(14, "gape"), light(10), light(7)], [heavy(12, "gape"), heavy(11, "gape"), light(8)]],
-    frenzy: [[heavy(15, "gape"), light(9), light(7)]], grows: 2 },
+    turns: [[grow(1)], [heavy(10, "gape"), light(8), light(7)], [heavy(13, "gape"), light(9), light(8)], [heavy(11, "gape"), heavy(10, "gape"), light(9)], [heavy(14, "gape"), light(10), light(8)], [heavy(12, "gape"), heavy(11, "gape"), light(9)]],
+    frenzy: [[heavy(15, "gape"), light(10), light(8)]], grows: 2 },
   // A race: who grows as fast as it does, and who goes with whom, since a crowd with Shoal reaches as high as one great one.
   "a3-spider": { name: "Long Legs", health: 104, how: "reach",
     own: { word: "tall", at: 3, each: 1, says: "It stands taller each turn, and only strong strikes reach it." },
@@ -402,9 +402,23 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // of hers a turn and more, and three guards: thick ones for his light strikes one turn, any at all for his heavy ones the next.
   "boss-3": { name: "Carmine", health: 100, how: "reach",
     own: { word: "smallest", risen: 2, jets: 45, says: "Each turn he eats the smallest creature and strikes with its power." },
-    turns: [[grow(1)], [light(9), light(7)], [heavy(16), light(10), light(7)], [light(12), light(10), light(7)], [heavy(17), light(10), light(8)], [light(12), heavy(13), light(9)], [heavy(18), light(11), light(8)]],
+    turns: [[grow(1)], [light(9), light(7)], [heavy(16), light(10), light(4)], [light(12), light(10), light(5)], [heavy(17), light(10), light(8)], [light(12), heavy(13), light(9)], [heavy(18), light(11), light(8)]],
     frenzy: [[light(13), heavy(15), light(9)]], second: { health: 115, each: 10 },
     turned: { turns: [[light(12), light(11), light(10)], [heavy(15), heavy(14), heavy(13)]], frenzy: false } },
+  // Six arms at the whale, and one of hers that eats empties two of them. A share of three was gone each turn before he came
+  // to it: a deck that wins a run has two that eat to spare on any turn, and he never was a bit stronger.
+  "boss-3b": { name: "Carmine", health: 420, how: "reach",
+    own: { word: "whale", each: 6, per: 2, says: "Each turn he eats 6 of the whale, and every 2 make each strike of his 1 stronger for the rest of the fight. What your animals eat this turn comes off his 6." },
+    turns: [[rest("Feed")], [light(12), light(11), light(5)], [heavy(20), light(12), light(10)], [light(16), light(14), light(11)], [heavy(22), light(15), light(12)], [light(17), light(16), light(13)], [heavy(24), light(16), light(14)]],
+    frenzy: [[light(19), light(17), light(14)], [heavy(26), light(17), light(15)]],
+    turned: { turns: [[light(19), light(17), light(14)], [heavy(26), light(17), light(15)]], frenzy: true } },
+  // A thin deck comes to the end of its draw pile two turns sooner than a thick one, and misses each card of it more. Who
+  // hits him hard loses none: so every turn she weighs the two cards that lie open against a guard more.
+  "boss-3c": { name: "Carmine", health: 350, how: "reach",
+    own: { word: "inks", cards: 2, each: 30, says: "Each turn his ink covers the next two cards of your draw pile, and they are gone for this fight. Each 30 damage he takes that turn clears one." },
+    turns: [[rest("Darken")], [light(12), light(11), light(7)], [heavy(21), light(14), light(10)], [light(16), light(15), light(12)], [heavy(24), light(16), light(14)], [light(18), heavy(19), light(14)], [heavy(26), light(17), light(15)]],
+    frenzy: [[light(20), light(18), light(15)], [heavy(28), light(19), light(17)]],
+    turned: { turns: [[light(20), light(18), light(15)], [heavy(28), light(19), light(17)]], frenzy: true } },
 };
 
 // ---- as core holds them -----------------------------------------------------------------------------------------------

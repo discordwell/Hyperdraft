@@ -32,7 +32,7 @@ import { isHeld, newWorks, stepWorks, stings, works } from "./works.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
 import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, slipAt } from "./holdfast.ts";
-import { INSIDE, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
+import { INSIDE, holdsPiece, inkedAt, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Cast, Tip } from "./cast.ts";
 import type { End } from "./end.ts";
 import { bedded, darkOf, laidAt, lampOf } from "./end.ts";
@@ -1364,6 +1364,35 @@ export class Scene {
           round();
         }
         this.after(secs, () => this.past.struck.add(uid));
+        return;
+      }
+      case "covers": {
+        // His ink shuts over it: black where the card was, and he has his arm back.
+        const at = inkedAt(this.board, this.m, n);
+        a.play = { coil: 0.5, strike: 0, tense: 0 };
+        this.burst(at.x, at.y, WATER.murk, 16, 190);
+        this.after(this.calm ? 0 : secs, () => (a.play = a.gone ? a.play : null));
+        return;
+      }
+      case "clears": {
+        const at = inkedAt(this.board, this.m, n);
+        this.fizz(at.x, at.y, 8);
+        return;
+      }
+      case "bare": {
+        // The last of the whale is in him, or of her draw pile: he goes red all over, and the water shakes with it.
+        this.counted = 1;
+        a.tween = null;
+        a.play = { coil: 1, strike: 0, tense: 0 };
+        a.shake = this.calm ? 0 : 1.2;
+        this.mood.quake = Math.max(this.mood.quake, 1.1);
+        this.burst(a.x, a.y, WATER.theirs, 22, 420);
+        for (let i = 0; i < 3; i++) this.after(this.calm ? 0 : 0.12 + i * 0.12, () => this.ring(a.x, a.y, a.w * (0.5 + 0.26 * i)));
+        this.after(this.calm ? 0 : secs * 0.5, () => {
+          a.play = { strike: 1, coil: 0 };
+          a.swell = 0.22;
+        });
+        this.after(this.calm ? 0 : secs, () => (a.play = a.gone ? a.play : null));
         return;
       }
       case "mad": {
@@ -3450,7 +3479,9 @@ export class Scene {
         const e = this.actor(c.id);
         const q = e === undefined ? m.food : this.jaws(e);
         const t = this.calm ? 0 : this.clock;
-        to = { x: q.x + (c.i % 2 === 1 ? 13 : -7) + 9 * Math.floor(c.i / 2) + 3 * Math.sin(t * 5 + i), y: q.y + (c.i % 2 === 1 ? 9 : 13) + 3 * Math.cos(t * 4 + i) };
+        // Carmine has each piece in an arm of its own.
+        const arm = c.id === b.hunter?.fig ? holdsPiece(this, c.i) : null;
+        to = arm ?? { x: q.x + (c.i % 2 === 1 ? 13 : -7) + 9 * Math.floor(c.i / 2) + 3 * Math.sin(t * 5 + i), y: q.y + (c.i % 2 === 1 ? 9 : 13) + 3 * Math.cos(t * 4 + i) };
       }
       if (p.falls !== null && dt < 1) falling(this, p, to);
       else {

@@ -11,7 +11,7 @@ import type { Store } from "../../../packages/shell/src/app/store.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { fightId } from "../content/fights.ts";
-import { foeId } from "../content/foes.ts";
+import { HUNTER_SPECS, foeId } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import type { KitPiece } from "../content/keys.ts";
 import { FIGHTS, hunterOf } from "../content/keys.ts";
@@ -55,12 +55,16 @@ const BOSSES: readonly Fight[] = FIGHTS.filter((f) => f.tier === "boss");
 const foeOf = (f: Fight) => game.content.enemies[foeId(hunterOf(f.key))]!;
 const dashed = (s: string): string => s.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-");
 
-/** Each boss by the name it is asked for: the last word of its own ("Auntie Glim" is `glim`), or all of it where another boss has that word too. */
+/**
+ * Each boss by the name it is asked for: the last word of its own ("Auntie Glim" is `glim`), or all of it where another boss
+ * has that word too. Carmine is three fights by one name: after the first, the word of his rule stands behind it (`carmine-whale`).
+ */
 const NAMES: readonly (readonly [name: string, fight: Fight])[] = BOSSES.map((f) => {
   const all = dashed(foeOf(f).name);
   const last = all.split("-").at(-1)!;
   const many = BOSSES.filter((b) => dashed(foeOf(b).name).split("-").at(-1) === last).length > 1;
-  return [many ? all : last, f] as const;
+  const again = BOSSES.find((b) => foeOf(b).name === foeOf(f).name) !== f;
+  return [again ? `${all}-${HUNTER_SPECS[f.key]!.own!.word}` : many ? all : last, f] as const;
 });
 /** The fight that a name asks for: its short name, its whole name or its key. */
 const fightOf = (name: string): Fight | null => NAMES.find(([n, f]) => n === name || dashed(foeOf(f).name) === name || f.key === name)?.[1] ?? null;

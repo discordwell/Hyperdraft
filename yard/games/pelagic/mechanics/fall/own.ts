@@ -6,7 +6,7 @@
 // The forecast needs nothing from here: it plays the turn, and the rule plays with it.
 
 import type { ActionDef, EncSim, EnemyDef, EnemyState } from "../../../../packages/core/src/index.ts";
-import { actionDef, andList, enemyByUid, enemyDef, enemyId, healEnemy, patternOf } from "../../../../packages/core/src/index.ts";
+import { actionDef, andList, enemyByUid, enemyDef, enemyId, healEnemy, patternOf, turnUp } from "../../../../packages/core/src/index.ts";
 import type { FallState, Follower, OwnRule, OwnWord, Was, Who } from "../types.ts";
 import { FALL_EV } from "../types.ts";
 import { foeOf, idOf } from "./data.ts";
@@ -34,6 +34,8 @@ type Moments = {
   readonly opens: readonly [];
   /** Her turn starts: the new kin have come, and nothing is shown yet. */
   readonly starts: readonly [];
+  /** She has drawn for the turn. */
+  readonly drawn: readonly [];
   /** The hunter lost `lost` health of one hit, and stands. */
   readonly hurt: readonly [lost: number];
   /** The hunt's turn begins: the Sting is taken, and nothing has struck. */
@@ -646,6 +648,58 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       s.flags[PACK_NOW] = power;
     },
   },
+  // What hers ate or burned this turn comes off his share, and not off the heap alone: one that eats takes a piece out of
+  // his arms, and there is something to be done about him every turn.
+  whale: {
+    later: () => "When nothing is left of the whale he frenzies.",
+    now: ({ s }) => (s.flags[TURNED] === undefined ? null : "Nothing is left of the whale. What sinks he eats."),
+    // He reddens with what he has eaten, and is red all over once it is gone.
+    figure: (at) => (at.s.flags[TURNED] === undefined ? Math.min(0.7, grownBy(at) / 20) : 1),
+    // On turn 1 too he eats, but strikes nothing.
+    heeds: ({ es }) => es.enc.turn > 1,
+    begins: (at) => {
+      const { es, s, e } = at;
+      const n = shareOf(at);
+      if (n > 0 && blotted(es, s)) return goesWithout(es, s, e);
+      if (n > 0) {
+        s.fall -= n;
+        foeGrows(es, s, e.uid, mealGives(at.own, n));
+        tell(es, s, FALL_EV.huntEats, n, { who: { e: e.uid }, cause: ruleCause("own") });
+      }
+      if (s.fall > 0 || s.flags[TURNED] !== undefined) return;
+      turnsHunt(es, s);
+      tell(es, s, FALL_EV.bare, 0, { who: { e: e.uid }, cause: ruleCause("own") });
+    },
+  },
+  // Two of her cards a turn would be a clock and no more: they lie open all through her turn, and what she does in it has
+  // them back, whatever she would do else. One she draws or looks at is out of his ink by itself.
+  inks: {
+    later: () => "When your draw pile runs out he frenzies.",
+    now: ({ s }) => (s.flags[TURNED] === undefined ? null : "Your draw pile has run out."),
+    figure: ({ s }) => (s.flags[TURNED] === undefined ? 0 : 1),
+    drawn: ({ es, s, own }) => {
+      turnUp(es, own.cards);
+      for (const [i, uid] of es.enc.piles.window.slice(0, own.cards).entries()) s.flags[`${UNDER}${i}`] = uid;
+    },
+    begins: ({ es, s, e, own }) => {
+      const lie = underInk(es, s);
+      if (lie.length > 0 && blotted(es, s)) goesWithout(es, s, e);
+      else
+        for (const [i, uid] of lie.entries()) {
+          const lacks = Math.max(0, (i + 1) * own.each - s.ledger.turn.hunterbled);
+          if (lacks > 0) {
+            moveCard(es, s, uid, "floor");
+            (s.inked ??= []).push(uid);
+          }
+          tell(es, s, lacks > 0 ? FALL_EV.covers : FALL_EV.clears, lacks, { who: { c: uid }, foe: { e: e.uid }, cause: ruleCause("own") });
+        }
+      const { piles } = es.enc;
+      // Shuffled once more than as the fight opened, it had run out by then.
+      if (s.flags[TURNED] !== undefined || (piles.window.length + piles.unseen.length > 0 && es.enc.shuffles <= 1)) return;
+      turnsHunt(es, s);
+      tell(es, s, FALL_EV.dry, 0, { who: { e: e.uid }, cause: ruleCause("own") });
+    },
+  },
   steals: {
     later: (own, at) => `At ${at(own.at)} health he drops them all, and they cost you nothing. Then he frenzies.`,
     now: (at) => {
@@ -705,6 +759,16 @@ const harderNow = ({ es, s, own }: At<Extract<OwnRule, { readonly word: "parts" 
 function oneFell(at: At<Extract<OwnRule, { readonly word: "parts" }>>, who: Who, was?: Was): void {
   if (at.e.hp > 0) tell(at.es, at.s, FALL_EV.partFell, harderNow(at), { who, foe: { e: at.e.uid }, cause: ruleCause("own"), ...(was === undefined ? {} : { was }) });
 }
+/** The flags that keep which cards of her draw pile lie under his ink this turn, by their place in it. */
+const UNDER = "turn.under";
+/** The cards of her draw pile under his ink, the next to be drawn first: those she has drawn or looked at since are out of it. */
+export const underInk = (es: EncSim, s: FallState): readonly number[] => es.enc.piles.window.filter((uid) => Object.entries(s.flags).some(([k, n]) => k.startsWith(UNDER) && n === (uid as number)));
+/** How much of the whale he eats as the hunt's turn begins, as things stand. */
+const shareOf = ({ s, own }: At<Extract<OwnRule, { readonly word: "whale" }>>): number => Math.min(s.fall, Math.max(0, own.each - s.ledger.turn.eaten - s.ledger.turn.burned));
+/** What `n` food gives each strike of whoever eats it: 1 for each, and of the whale 1 for every `per`. */
+export const mealGives = (own: OwnRule | undefined, n: number): number => (own?.word === "whale" ? Math.floor(n / own.per) : n);
+/** Whether he eats of the whale this turn: his meal is told ahead as any hunter's is. */
+export const ownFeeds = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.at.own.word === "whale";
 /** All he took comes back to her hand, and costs nothing until it is cast. */
 function givesBack(es: EncSim, s: FallState): void {
   for (const uid of s.loot?.splice(0) ?? []) {
