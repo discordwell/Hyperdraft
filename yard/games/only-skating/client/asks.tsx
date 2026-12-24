@@ -94,19 +94,19 @@ export function Asks(props: { readonly debt: Pick<FightMech["debt"]["owed"][numb
 /** The debt a Bailiff on the stage stands for, by his uid, or null. */
 export const debtOn = (mech: Pick<FightMech, "debt"> | null, uid: number): FightMech["debt"]["owed"][number] | null => mech?.debt.owed.find((d) => d.stands === uid) ?? null;
 
-/** The debts whose Bailiff is not on the stage, or has no room over him for it (`bare`), each its god's mark and what it asks. */
-export function AsksElsewhere(props: { readonly debt: FightMech["debt"]; readonly then: Numbers["debts"] | null; readonly px: number; readonly bare?: (bailiff: number) => boolean }) {
+/** Over the iron, what each debt asks whose Bailiff is not on the stage, or has no room over him for it (`bare`), by its god's mark. */
+export function Owes(props: { readonly debt: FightMech["debt"]; readonly then: Numbers["debts"] | null; readonly px: number; readonly bare?: (bailiff: number) => boolean; readonly at: CSSProperties }) {
+  const owed = props.debt.owed.filter((d) => (d.stands === null || props.bare?.(d.stands) === true) && d.ways.length > 0);
+  if (owed.length === 0) return null;
   return (
-    <>
-      {props.debt.owed.flatMap((d) =>
-        (d.stands !== null && props.bare?.(d.stands) !== true) || d.ways.length === 0 ? [] : [
-          <span key={d.id} data-debt-asks={d.id} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-            <GodOf god={d.god} px={props.px} />
-            <Asks debt={d} then={props.then?.[String(d.id)] ?? null} px={props.px} />
-          </span>,
-        ],
-      )}
-    </>
+    <span data-counter="" data-goes="" style={{ position: "absolute", display: "flex", alignItems: "center", gap: 14, lineHeight: 1.1, whiteSpace: "nowrap", color: "var(--paper)", textShadow: "0 1px 2px var(--ink)", zIndex: "var(--z-live)", ...props.at }}>
+      {owed.map((d) => (
+        <span key={d.id} data-debt-asks={d.id} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+          <GodOf god={d.god} px={props.px} />
+          <Asks debt={d} then={props.then?.[String(d.id)] ?? null} px={props.px} />
+        </span>
+      ))}
+    </span>
   );
 }
 

@@ -340,7 +340,7 @@ const DONE_TO_HER: Readonly<Partial<Record<GlyphName, SkateSound>>> = { whistled
 
 function stampAsks(b: BeatOf<"status">): readonly Ask[] {
   if (b.delta <= 0) return [];
-  if (b.who !== HERO) return [{ sound: b.glyph === "gold" ? "coin.spent" : "mark.foe" }];
+  if (b.who !== HERO) return [{ sound: b.glyph === "gold" ? "coin.spent" : "mark.foe", ...(b.after === undefined ? {} : { after: b.after }) }];
   switch (b.glyph) {
     // The golden hand's coin falls in its own sound; what she tells the crowd is answered by the crowd; a fall is heard as she falls.
     case "gold":

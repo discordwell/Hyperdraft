@@ -10,7 +10,7 @@
 // gods (`gods`) and the tricks the Wrights hold (`seized`) beside it (turn.tsx). Every file is .tsx so the
 // harness's own TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
-import type { Action, Difficulty, EventBlock, GameEvent, GameState, LogEntry, Profile, RunSetup } from "../../../packages/core/src/index.ts";
+import type { Action, Difficulty, EventBlock, GameEvent, GameState, Profile, RunSetup } from "../../../packages/core/src/index.ts";
 import { NEW_PROFILE, SCHEMA, contentHash, continueRetired, dealTable, foldEvents, gameForRun, knownVariant, legalAction, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, runBegins, seed, statusTableOf, step, variantsOf, withOpenStarted, withOpened } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
@@ -18,10 +18,10 @@ import { game } from "../content/index.ts";
 import { heldBy } from "../mechanics/line/fit.ts";
 import { wholeSave } from "../mechanics/saved.ts";
 import { lineRunOf } from "../mechanics/state.ts";
-import type { Chance } from "./chance.ts";
 import { chanceOf } from "./chance.ts";
+import { NEW_DIARY, diaryAfter } from "./diary.ts";
 import { DOORS } from "./doors.ts";
-import type { Shape } from "./shape.tsx";
+import type { Shape, SkateState } from "./shape.tsx";
 import { goesBack, undoable, walk } from "./undo.ts";
 import { traceIn } from "./trace.tsx";
 import { freeInDeck, godsIn, seizedOf, turnIn } from "./turn.tsx";
@@ -34,13 +34,28 @@ const asBlocks = (log: Log<GameEvent>): EventBlock[] => log as unknown as EventB
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
 
 const played = (state: GameState) => gameForRun(game, state.run);
-/** What a lost run's last step left: what would have kept her up, for the page that says it. */
-const lost = new WeakMap<GameState, Chance>();
 
 /** The fight each observation was read from, for a card played ahead on a copy of it (would.ts); and what each state is read as. */
 const readFrom = new WeakMap<Shape["obs"], GameState>();
 const readAs = new WeakMap<GameState, Shape["obs"]>();
 export const stateOf = (o: Shape["obs"]): GameState | null => readFrom.get(o) ?? null;
+const readsAs = (state: SkateState, read: Shape["obs"]): Shape["obs"] => {
+  const obs: Shape["obs"] = state.diary === undefined ? read : { ...read, diary: state.diary };
+  readFrom.set(obs, state);
+  readAs.set(state, obs);
+  return obs;
+};
+
+/** A state as its page has it, but for what is written down of the run. */
+function look(state: GameState): Shape["obs"] {
+  const g = played(state);
+  const obs = observe(g, state);
+  const trace = traceIn(g, state, obs);
+  const tally = obs.screen.view === "over" ? lineRunOf(state.run)?.tally : undefined;
+  const barred = obs.screen.view === "over" || obs.screen.view === "encounter" ? undefined : lineRunOf(state.run)?.refused;
+  return { ...freeInDeck(state, obs), turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs), held: heldBy(state.run), ...(trace === null ? {} : { trace }), ...(barred === undefined ? {} : { barred }), ...(tally === undefined ? {} : { tally }) };
+}
+const observed = (state: SkateState): Shape["obs"] => readAs.get(state) ?? readsAs(state, look(state));
 
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
@@ -61,19 +76,7 @@ export const engine: Engine<Shape> = {
   variantOf: (state) => state.run.tuning ?? null,
   // A run an earlier build saved goes on where this one can still show it and play it (the game says `anyBuild`).
   migrateSave: (state) => continueRetired(game, wholeSave(game, state as GameState)),
-  observe: (state) => {
-    const known = readAs.get(state);
-    if (known !== undefined) return known;
-    const g = played(state);
-    const obs = observe(g, state);
-    const trace = traceIn(g, state, obs);
-    const tally = obs.screen.view === "over" ? lineRunOf(state.run)?.tally : undefined;
-    const barred = obs.screen.view === "over" || obs.screen.view === "encounter" ? undefined : lineRunOf(state.run)?.refused;
-    const read: Shape["obs"] = { ...freeInDeck(state, obs), turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs), held: heldBy(state.run), ...(trace === null ? {} : { trace }), ...(barred === undefined ? {} : { barred }), ...(lost.has(state) ? { chance: lost.get(state)! } : {}), ...(tally === undefined ? {} : { tally }) };
-    readFrom.set(read, state);
-    readAs.set(state, read);
-    return read;
-  },
+  observe: observed,
   // Every end of the turn is offered, a landing on each foe and the ride among them: each is a control of its own
   // (shape.tsx `END`; every action offered has its control: packages/shell/gfx/run.ts).
   legal: (obs) => obs.legal.map((l) => ({ key: l.key as string as ActionKey, action: l.action })),
@@ -83,9 +86,12 @@ export const engine: Engine<Shape> = {
     if (l === null) return { ok: false, reason: "That is no longer possible." };
     const r = step(g, state, l.action);
     if (!r.ok) return { ok: false, reason: "That is no longer possible." };
+    const before = observed(state), after = look(r.state);
     const chance = r.state.screen.screen === "over" && r.state.screen.result !== "won" ? chanceOf(g, state, key) : null;
-    if (chance !== null) lost.set(r.state, chance);
-    return { ok: true, state: r.state, action: l.action, log: r.events };
+    const diary = diaryAfter({ key, before, after, shown: playerEvents(r.events, before, after) as unknown as Log<GameEvent>, chance }, state.diary ?? NEW_DIARY);
+    const now: SkateState = { ...r.state, diary };
+    readsAs(now, after);
+    return { ok: true, state: now, action: l.action, log: r.events };
   },
   present: (state) => playerView(state),
   // The game's own statuses: a fight's start and a foe coming in hold each of them at 0, as the engine gives them (X4c).
@@ -104,7 +110,7 @@ export const engine: Engine<Shape> = {
   undoable: (action, log, before) => {
     if (before.screen.screen === "encounter") return undoable(action, asBlocks(log));
     const take = (from: GameState): GameState | null => ((r) => (r.ok ? r.state : null))(step(played(from), from, action));
-    return goesBack({ before, take, shows: engine.observe });
+    return goesBack({ before, take, shows: observed });
   },
   ended: (log) => {
     let out: "won" | "lost" | null = null;

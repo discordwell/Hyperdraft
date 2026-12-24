@@ -9,7 +9,7 @@ import { fightOf, read } from "../../test/helpers/fight.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
 import { chanceOf } from "../chance.ts";
 import type { Road } from "../hindsight.ts";
-import { NEW_ROAD, hindsight, roadAfter, roadRead } from "../hindsight.ts";
+import { NEW_ROAD, hindsight, roadAfter } from "../hindsight.ts";
 import type { SkateObs } from "../shape.tsx";
 
 const run = (x: object = {}) => ({ act: 2, hp: 12, maxHp: 70, gold: 40, ...x });
@@ -19,7 +19,8 @@ const obs = (x: object): SkateObs => x as unknown as SkateObs;
 const fell = (o: { readonly run?: object; readonly ends?: readonly object[]; readonly chance?: object; readonly key?: string } = {}) => ({
   key: o.key ?? "endTurn:ride",
   before: obs({ run: run(o.run), screen: { view: "encounter", enemies: foes }, turn: { ends: o.ends ?? [{ key: "endTurn:ride", kind: "ride", foe: null, after: { takes: 30 } }] } }),
-  after: obs({ run: run({ ...o.run, hp: 0 }), screen: { view: "over", result: "lost" }, ...(o.chance === undefined ? {} : { chance: o.chance }) }),
+  after: obs({ run: run({ ...o.run, hp: 0 }), screen: { view: "over", result: "lost" }}),
+  ...(o.chance === undefined ? {} : { chance: o.chance as never }),
 });
 const NOTHING = { card: null, block: null };
 const ride = (takes: number | null) => ({ key: "endTurn:ride", kind: "ride", foe: null, after: takes === null ? null : { takes } });
@@ -70,7 +71,6 @@ describe("the act as it is remembered", () => {
     let r = roadAfter({ key: "go", before: board(60), after: enc(60) }, NEW_ROAD);
     r = roadAfter({ key: "land", before: enc(30), after: board(19) }, r);
     expect(r.hard).toEqual({ name: "The Huntsman", took: 41 });
-    expect(roadRead(JSON.parse(JSON.stringify(r)))).toEqual(r);
     expect(roadAfter({ key: "rest", before: board(19), after: board(40) }, r).hard).toBeNull();
   });
 });
