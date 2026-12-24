@@ -4,7 +4,7 @@
  "why": "No kettle and no teapot in any game of ours, nor anything that is taken for one at a glance: a round lidded pot with a spout, or with a handle over it. What stands there instead belongs to this very place, and somebody there uses it.",
  "who_judges": "For whoever judges a picture, never for the hand. Lay it over the one that was sent: outside the place in `where` nothing may have moved. Then look at it as small as the game shows it and say what the thing is: if anybody says kettle, teapot or coffee pot, it goes back.",
  "done_by_hand": "Not asked for, since the change is made in the standing picture: close.study (the cufflink is a flat round brass one with a small flame cut into its face), dayoff.cobbler (an open tin, no spout), bg.case.day_twenty (a plain gold ball on the dome). Nor person.old_sandhog, whom the game shows nowhere: person.old_miner stands in his place.",
- "held_back": "Shown nowhere until their new painting is here, and then by themselves (yard/packages/client/art/held.json): close.coffee, close.picket, char.sawyer_2.idle with its body, bust.sawyer_2. The picture sent for them still shows the thing that goes. In all others its place is empty already; on the wagon of person.coffee_wagon stands an open can with two ears until then.",
+ "painted": "All eleven came on 24 December and are in the game.",
  "subjects": [
   {
    "key": "dayoff.desk",
@@ -126,8 +126,8 @@
    "key": "char.sawyer_2.idle",
    "no": 7,
    "name": "The second sawyer",
-   "what": "In the hand at the left side of the picture he holds, in place of what is in it now, a long flat steel file with a short wooden handle: his fist round the handle, the blade straight out toward the left edge and a little upward, as long as his forearm and hand together, at the height of his eye. He shuts one eye and looks along it. Everything else of him stays: the cotton wool in his ears, the mallet and the two wedges in his belt, the clothes and their colours, how he stands.",
-   "where": "The file from 8% to 40% of the width, at 22% to 28% of the height, clear of his face and of his sleeve.",
+   "what": "In the hand at the left side of the picture he holds, in place of what is in it now, a flat steel rasp, a dull dark grey bar of the same breadth to its blunt, squarely cut end, its broad side roughened with crossed rows of teeth, with a short wooden handle: his fist round the handle, the bar straight out toward the left edge and a little upward, as long as his forearm and hand together, at the height of his eye. He shuts one eye and looks along it. Everything else of him stays: the cotton wool in his ears, the mallet and the two wedges in his belt, the clothes and their colours, how he stands.",
+   "where": "The rasp from 6% to 33% of the width, at 16% to 26% of the height, clear of his face and of his sleeve.",
    "cut_out": true,
    "hand": "char.sawyer_2.idle",
    "same_person_as": null,
@@ -137,14 +137,14 @@
    ],
    "drawn_height": 686,
    "for": "Day Twenty (Act 1): two men are hired to saw down a flagpole.",
-   "note": "The game makes a body in three dimensions of this picture, so the blade must be seen from its side, flat and wide, with ground all round it. The body is made anew when it comes. char.sawyer_2.attack and char.sawyer_2.hit, not painted so far, stand in 2026-12-22.json with the same file in his hand, and are painted after this one."
+   "note": "The game makes a body in three dimensions of this picture, so the bar must be seen from its side, flat and wide, with ground all round it. The body is made anew when it comes. char.sawyer_2.attack and char.sawyer_2.hit, not painted so far, stand in 2026-12-22.json with the same rasp in his hand, and are painted after this one."
   },
   {
    "key": "bust.sawyer_2",
    "no": 8,
    "name": "The second sawyer, his face",
-   "what": "In the hand at the left side of the picture he holds, in place of what is in it now, the long flat steel file of the second picture, upright and a little slanted, its wooden handle in his fist, and looks along it with one eye shut. Everything else of him stays.",
-   "where": "The file from 0% to 22% of the width; it may run out at the upper left.",
+   "what": "In the hand at the left side of the picture he holds, in place of what is in it now, the flat steel rasp of the second picture, upright and a little slanted, its wooden handle in his fist, and looks along it with one eye shut. Everything else of him stays.",
+   "where": "The rasp from 0% to 22% of the width; it may run out at the upper left.",
    "cut_out": true,
    "hand": "bust.sawyer_2",
    "same_person_as": "char.sawyer_2.idle",
@@ -203,7 +203,7 @@
    "key": "bg.case.sorkin_writes_everything_down",
    "no": 11,
    "name": "Sorkin's shelf of pledges",
-   "what": "On the long high shelf at the right, among the other silver, stand two things more, each with its white pawn ticket on a string: an open prize cup with two handles and no lid, the winner's name on it scratched out; and at the far right end a silver hand mirror, lying on its face. The tickets that hang there stay.",
+   "what": "On the long high shelf at the right, among the other silver, stand two things more, each with its white pawn ticket on a string: a tall open prize cup on a thin stem with two handles and no lid, the winner's name on it scratched out; and at the far right end a silver hand mirror, lying on its face. The tickets that hang there stay.",
    "where": "The cup from 70% to 80% of the width and 12% to 25% of the height; the mirror from 93% to 100% of the width at 22% to 25% of the height. Cool grey silver like the rest of the shelf.",
    "cut_out": false,
    "hand": "bg.case.sorkin_writes_everything_down",
