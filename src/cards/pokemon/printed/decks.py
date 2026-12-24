@@ -85,9 +85,9 @@ DECKS: dict[str, dict[str, int]] = {
         "Psychic Energy": 8, "Darkness Energy": 2,
     },
     "Dragapult": {
-        "Dreepy": 4, "Drakloak": 4, "Dragapult ex": 2, "Bloodmoon Ursaluna ex": 1, "Mimikyu": 1, "Manaphy": 1,
+        "Dreepy": 4, "Drakloak": 4, "Dragapult ex": 2, "Bloodmoon Ursaluna ex": 1, "Manaphy": 1,
         "Arven": 3, "Crispin": 3, "Iono": 3, "Boss's Orders": 3, "Professor's Research": 1,
-        "Buddy-Buddy Poffin": 4, "Ultra Ball": 4, "Nest Ball": 2, "Rare Candy": 2, "Night Stretcher": 2,
+        "Buddy-Buddy Poffin": 4, "Ultra Ball": 4, "Nest Ball": 2, "Rare Candy": 2, "Night Stretcher": 3,
         "Super Rod": 1, "Counter Catcher": 1, "Earthen Vessel": 2, "Switch": 2,
         "Sparkling Crystal": 1, "Technical Machine: Evolution": 1, "Artazon": 2,
         "Fire Energy": 5, "Psychic Energy": 5,

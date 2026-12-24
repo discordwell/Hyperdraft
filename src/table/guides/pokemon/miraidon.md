@@ -37,5 +37,3 @@ Mimikyu takes nothing from Pokémon ex. Raikou is the one who takes it.
 ## Against Dragapult
 
 Battle Cage keeps the counters of Phantom Dive off your Bench. The blow in front still does 200.
-
-Their one Mimikyu takes nothing from your Pokémon ex. Raikou takes it.

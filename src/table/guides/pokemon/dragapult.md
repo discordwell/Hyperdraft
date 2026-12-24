@@ -16,13 +16,11 @@ Sparkling Crystal makes Phantom Dive cost one Energy less: attack a turn early.
 
 Small Basics with 60 or 70 Hit Points fall to counters alone. Against a deck that evolves, six counters on a Basic now take away the Pokémon it would become.
 
-Mimikyu takes no damage from the attacks of Pokémon ex. Send it to the front while the next Dragapult ex gets its Energy. Its own attack puts seven damage counters on the Pokémon in front, for one Psychic Energy and one of any kind.
-
 Bloodmoon Ursaluna ex attacks for one Energy less with each Prize card they have taken. It is the way out when no Dragapult ex is ready, not the plan: Phantom Dive wins more.
 
 ## Traps
 
-Dragapult ex gives two Prize cards, and there are only two in the deck. Have the second growing behind the first before the first falls. Night Stretcher or Super Rod brings one back.
+Dragapult ex gives two Prize cards, and there are only two in the deck. Have the second growing behind the first before the first falls. Each of the three Night Stretcher can bring one back.
 
 With a single Dreepy down after the first turn you win about one match in three. Search for the second before anything else.
 
@@ -44,4 +42,4 @@ Mimikyu in front takes nothing from Dragapult ex. Dragon Headbutt of a Drakloak 
 
 ## Against Festival
 
-Every Applin on the Bench falls to four counters. Three in four Phantom Dives take two Pokémon here. None of theirs is a Pokémon ex, so Mimikyu stops nothing.
+Every Applin on the Bench falls to four counters. Three in four Phantom Dives take two Pokémon here.
