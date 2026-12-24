@@ -97,7 +97,6 @@ import type { FightObs, FoePlace, FoeSpot, Lever as Notch, Lost, Shape, TrainLay
 import type { Points } from "./taught.tsx";
 import { PLAYS_BY, Ticket, useHurry, useTaught } from "./taught.tsx";
 import { pullsByKey, takesNone } from "./touch.ts";
-import type { SignName } from "./foe-signs.ts";
 import { AIM_HERE, ALIGHT_ALREADY, END_TURN_LINE, HEAT_LINE, IDLE_LINE, PAN_LINE, PAN_TIPS, SIGHT_LESSON, SIGHT_LINE, burnsLine, fellsLine, givesLine, highballLine, throwsLine, wideLine } from "./words.tsx";
 import { CONTROL, DROP, FIG, VALUE, ZONE, faceOf, isHouse, pageObs, paintToken, troubleOf } from "./shape.tsx";
 import type { FlatcarCards, HandCard as HeldCard, Holds, TrainCard } from "./table.tsx";
@@ -311,18 +310,24 @@ export function handLine(p: { readonly plays: number; readonly target: string | 
 }
 
 /**
- * A free flatcar: what it is for when pointed at, and how many carriages she has. A ring round it is a held card's alone, the hand's own. Regression (a
- * player's look, 2026-12-22): a card only read ringed the carriages, so one put back by Escape looked still held.
+ * A free flatcar: what it is for when pointed at, or what took the card it bore in the last step (`lost`), and how many
+ * carriages she has. A ring round it is a held card's alone, the hand's own. Regression (a player's look, 2026-12-22): a
+ * card only read ringed the carriages, so one put back by Escape looked still held.
+ *
+ * No sign stands on one that was lost. Regression (a stranger's look, 2026-12-24): it bore the sign of the foe's move that
+ * had taken it, which is the sign of a blow to come, and she kept her cards off that carriage for nothing.
  */
-function FreeFlatcar(props: { readonly flatcar: number; readonly rect: Rect; readonly count: TrainCount | undefined }) {
-  const tip = useTip(withCount({ title: `Carriage ${props.flatcar}: empty`, line: freeFlatcarLine(useInputKind()) }, props.count), { focusable: false });
-  return <span {...tip} data-free-flatcar={props.flatcar} style={at(props.rect)} />;
+function FreeFlatcar(props: { readonly flatcar: number; readonly rect: Rect; readonly count: TrainCount | undefined; readonly lost: TipWords | null }) {
+  const free = { title: `Carriage ${props.flatcar}: empty`, line: freeFlatcarLine(useInputKind()) };
+  const tip = useTip(withCount(props.lost ?? free, props.count), { focusable: false });
+  return <span {...tip} data-free-flatcar={props.flatcar} {...(props.lost === null ? {} : { role: "img", "aria-label": props.lost.title })} style={at(props.rect)} />;
 }
 
 /**
- * What a car taken off says: how it went, by whom, and where its card is now. `onHook`: a hooked card is still on the
- * hook. Regression (T7 r2 looker-screen 10): the hook car fell in the step that hooked the car, and the mark still said
- * the card rode with the hook.
+ * What a car taken off says until the next step: how it went, by whom, and where its card is now. Regression (early slice,
+ * verifier r1 finding 7): the Brand Inspector's car and the Hangman's hooked car went, and the page said no cause.
+ * `onHook`: a hooked card is still on the hook. Regression (T7 r2 looker-screen 10): the hook car fell in the step that
+ * hooked the car, and its words still said the card rode with the hook.
  */
 export function lostLine(l: Lost, card: string, onHook = true): { readonly title: string; readonly line: string } {
   const who = l.by ?? "";
@@ -342,23 +347,6 @@ const LOST_SAYS: Readonly<Record<Lost["how"], readonly [did: string, where: stri
   cut: ["dropped", " into the canyon"],
   kick: ["kicked", " off the train"],
 };
-
-/** The sign a carriage taken off is marked with: the foe's own for what took it (foe-signs.ts). */
-const LOST_GLYPH: Readonly<Record<Lost["how"], SignName>> = { hook: "hook", pull: "pull", tip: "tip", cut: "cut", kick: "kick", loose: "car-hit" };
-
-/**
- * A car the last step took off, marked on its empty flatcar until the next step: the glyph of how it went, the words
- * behind a hover. Regression (early slice, verifier r1 finding 7): the Brand Inspector's car and the Hangman's hooked
- * car went with no cause on the screen.
- */
-function LostCar(props: { readonly lost: Lost; readonly card: string; readonly onHook: boolean; readonly rect: Rect }) {
-  const tip = useTip(lostLine(props.lost, props.card, props.onHook), { focusable: false });
-  return (
-    <span {...tip} data-lost-car={props.lost.flatcar} role="img" aria-label={`Carriage ${props.lost.flatcar}: destroyed`} style={{ ...at(props.rect), zIndex: "var(--z-live)", display: "grid", placeItems: "center", borderRadius: 4, background: "var(--plate)", border: "2px dashed var(--line)", opacity: 0.9 }}>
-      <Glyph name={LOST_GLYPH[props.lost.how]} size={Math.max(16, Math.round(props.rect.h * 0.6))} />
-    </span>
-  );
-}
 
 /** The hook load's size: the hook's glyph and a small picture of each card on the hook, over the hook car's plate. */
 export const HOOK_LOAD = { h: 40, card: 34, gap: 4, over: 4 } as const;
@@ -443,18 +431,24 @@ const HELD_SIGN = { drag: { glyph: "drag", ink: "var(--game-drag)", then: "Drag 
  * The flatcar's number on a square plate, as a car's number is painted, never in the round disc a card's cost wears.
  * Regression (T7 r2 first-timer 14): in the disc it read as the card's cost. `says`: what it says when pointed at.
  */
-function ChipNumber(props: { readonly flatcar: number; readonly size: number; readonly next: boolean; readonly says: TipWords | null }) {
-  const { size: n, next } = props;
+function ChipNumber(props: { readonly flatcar: number; readonly size: number; readonly says: TipWords | null }) {
+  const { size: n } = props;
   const tip = useTip(props.says ?? { title: "", line: "" }, { focusable: false, page: "t:carriage" });
   return (
-    <span {...(props.says === null ? {} : tip)} aria-hidden="true" data-flatcar-number={props.flatcar} className="display" style={{ position: "absolute", left: -NUMBER.over, bottom: -NUMBER.over, width: n, height: n, borderRadius: 2, display: "grid", placeItems: "center", fontSize: Math.max(11, n - 4.5), lineHeight: 1, background: next ? "var(--game-ring)" : "var(--plate)", color: next ? "var(--ink)" : "var(--on-plate)", border: "1px solid var(--line)" }}>
+    <span {...(props.says === null ? {} : tip)} aria-hidden="true" data-flatcar-number={props.flatcar} className="display" style={{ position: "absolute", left: -NUMBER.over, bottom: -NUMBER.over, width: n, height: n, borderRadius: 2, display: "grid", placeItems: "center", fontSize: Math.max(11, n - 4.5), lineHeight: 1, background: "var(--plate)", color: "var(--on-plate)", border: "1px solid var(--line)" }}>
       {props.flatcar}
     </span>
   );
 }
 
-/** A card's small face over its car: its picture framed in its paint, its flatcar's number, the ring of the next to fire. `number`: what the number says. */
-function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard; readonly flatcar: number; readonly zone: string; readonly rect: Rect; readonly next: boolean; readonly marked: boolean; readonly torn?: boolean; readonly says?: Says | null; readonly held?: HeldBack | null; readonly claimed?: boolean }) {
+/**
+ * A card's small face over its car: its picture framed in its paint, its flatcar's number. `number`: what the number says.
+ *
+ * Its frame says its paint and nothing else. Regression (a stranger's look, 2026-12-24): the one that activates first wore a
+ * yellow frame and number, said nowhere; she took it for the one a foe goes for, the more as an Outrider shoots "your first
+ * yellow carriage".
+ */
+function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard; readonly flatcar: number; readonly zone: string; readonly rect: Rect; readonly marked: boolean; readonly torn?: boolean; readonly says?: Says | null; readonly held?: HeldBack | null; readonly claimed?: boolean }) {
   const { rect, card } = props;
   const n = Math.max(NUMBER.least, Math.min(NUMBER.most, Math.round(rect.h * NUMBER.share)));
   return (
@@ -462,7 +456,6 @@ function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard;
       {...(props.says == null ? {} : saysAttrs(props.says))}
       data-card-uid={card.uid}
       data-card-zone={props.zone}
-      data-next-to-fire={props.next ? "true" : undefined}
       style={{
         position: "relative",
         display: "block",
@@ -471,7 +464,6 @@ function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard;
         boxSizing: "border-box",
         borderRadius: 4,
         overflow: "visible",
-        boxShadow: props.next ? "0 0 0 2px var(--game-ring), 0 0 8px var(--game-ring)" : undefined,
         opacity: card.sits !== null ? 0.45 : 1,
       }}
     >
@@ -480,7 +472,7 @@ function ChipFace(props: { readonly number?: TipWords; readonly card: TrainCard;
           {card.kind !== null && <Art artKey={`card/${card.kind}`} w={rect.w} h={rect.h} fit="cover" alt={i > 0 ? "" : card.name} />}
         </span>
       ))}
-      <ChipNumber flatcar={props.flatcar} size={n} next={props.next} says={props.number ?? null} />
+      <ChipNumber flatcar={props.flatcar} size={n} says={props.number ?? null} />
       {card.upgraded && <PlusAlone h={rect.h} />}
       <CarriageCard uid={card.uid} kind={card.kind} />
       {/* What holds the carriage back, or will once the foe's act lands: the foe's own glyph for it, so the eye joins the
@@ -550,7 +542,7 @@ function CoupledChip(props: { readonly count: TrainCount | undefined; readonly f
   return (
     <Rests onRest={props.onRest}>
       <span {...tip} data-clears={up > 0 ? "" : undefined} style={{ ...at(props.rect), zIndex: "var(--z-live)", ...(up > 0 ? { transform: `translateY(${-up}px)` } : {}), ...(ms > 0 ? { transition: `transform ${ms}ms ease-out` } : {}) }}>
-        <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.car(f.flatcar)} rect={props.rect} next={f.next} marked={false} torn={props.torn} held={props.held} claimed={props.claimed} number={withCount(props.words, props.count)} />
+        <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.car(f.flatcar)} rect={props.rect} marked={false} torn={props.torn} held={props.held} claimed={props.claimed} number={withCount(props.words, props.count)} />
         {props.marks}
       </span>
     </Rests>
@@ -587,7 +579,7 @@ function MarkedChip(props: { readonly count: TrainCount | undefined; readonly f:
         <ActionButton actionKey={card.lift} tip={tip} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, border: "none", background: "transparent", zIndex: "var(--z-live)", touchAction: "none", ...(props.aloft ? { opacity: 0.35 } : {}) }}>
           {ms > 0 && <style>{COMES_DOWN}</style>}
           <span style={{ display: "block", ...(ms > 0 ? { animation: `lt-comes-down ${ms}ms cubic-bezier(.6, 0, .9, .5)`, transformOrigin: "50% 100%" } : {}) }}>
-            <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} next={f.next} marked torn={props.torn} says={liftSays(card.uid, card.lift)} held={props.held} claimed={props.claimed} number={withCount(words, props.count)} />
+            <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} marked torn={props.torn} says={liftSays(card.uid, card.lift)} held={props.held} claimed={props.claimed} number={withCount(words, props.count)} />
             {props.marks}
           </span>
         </ActionButton>
@@ -919,6 +911,13 @@ export function Fight(props: Props) {
     const c = o.inner.run.deck.find((x) => (x.uid as unknown as number) === uid);
     return c === undefined ? "Its card" : cardLabel(c);
   };
+  /** What a carriage the last step took off says of it; null for any other. */
+  const lostSays = (flatcar: number): TipWords | null => {
+    const lost = lostNow.get(flatcar);
+    if (lost === undefined) return null;
+    const card = cardName(lost.card);
+    return lostLine(lost, card, hook.includes(card));
+  };
   // The cards on a hook, by name (the train's view), and one's kind for its picture.
   const hook = fight?.train.hook ?? [];
   const kindNamed = (name: string): string | null => (o.inner.run.deck.find((c) => cardLabel(c) === name)?.card as string | undefined) ?? null;
@@ -1178,7 +1177,7 @@ export function Fight(props: Props) {
           </div>
         );
       })}
-      {/* The train's parts: each card on its car, the next to fire ringed; a picked card's flatcars, each a press that lays it. */}
+      {/* The train's parts: each card on its car; a picked card's flatcars, each a press that lays it. */}
       {cars.map((f) => {
         const spot = l.cars[f.flatcar - 1];
         if (spot === undefined) return null;
@@ -1202,7 +1201,7 @@ export function Fight(props: Props) {
         return (
           <div key={f.flatcar} style={trainIn}>
             {/* On a phone a finger's size at least about its middle: ten flatcars at 750 by 340 stood 43.5 wide, 43 tall at 712 by 300 (last-train-phone verify r1). */}
-            {f.coupled === null && f.marked === null && aim === null && <FreeFlatcar flatcar={f.flatcar} rect={phone === null ? spot.drop : pressed(spot.drop)} count={o.count} />}
+            {f.coupled === null && f.marked === null && aim === null && <FreeFlatcar flatcar={f.flatcar} rect={phone === null ? spot.drop : pressed(spot.drop)} count={o.count} lost={lostSays(f.flatcar)} />}
             {f.coupled !== null && isCrate(f.coupled) && <CarLoad flatcar={f.flatcar} card={f.coupled} car={spot.box} />}
             {/* Where a card that burned up on it comes back from (beats.tsx), with nothing on it any more. */}
             <span data-zone={ZONE.car(f.flatcar)} aria-hidden="true" style={{ ...at(spot.chip), pointerEvents: "none" }} />
@@ -1210,7 +1209,6 @@ export function Fight(props: Props) {
             {phone === null && top !== null && rest?.on === "carriage" && rest.flatcar === f.flatcar && <span data-tip-clear="" aria-hidden="true" style={{ ...at(raised), pointerEvents: "none" }} />}
             {f.coupled !== null && f.coupled.sits !== null && <SitsOut flatcar={f.flatcar} rect={spot.box} />}
             {f.coupled !== null && <CoupledChip count={o.count} f={f} card={f.coupled} rect={spot.chip} clears={f.coupled.kind === null ? 0 : chipClears(spot.chip, spot.box, risesAtWork(f.coupled.kind), l.bar.h)} words={coupled.get(f.flatcar)!} torn={loses.has(f.coupled.uid)} held={f.marked === null ? heldBy(f) : null} claimed={claim !== undefined && f.marked === null} marks={f.marked === null ? marks : null} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
-            {f.coupled === null && f.marked === null && lostNow.get(f.flatcar) !== undefined && <LostCar lost={lostNow.get(f.flatcar)!} card={cardName(lostNow.get(f.flatcar)!.card)} onHook={hook.includes(cardName(lostNow.get(f.flatcar)!.card))} rect={spot.chip} />}
             {f.marked !== null && <MarkedChip count={o.count} f={f} card={f.marked} rect={raised} work={worksAt(f.flatcar, f.marked.uid)} marks={marks} torn={loses.has(f.marked.uid)} held={heldBy(f)} claimed={claim !== undefined} places={laidPlaces} aloft={laidHeld?.card === f.marked.uid} onRest={resting({ on: "carriage", flatcar: f.flatcar })} />}
             {/* A card held over a free carriage is not on it yet, and the hat is where it will be. */}
             {top === null && hat !== null && <span style={{ ...at(raised), pointerEvents: "none", zIndex: "var(--z-live)" }}>{hat}</span>}
@@ -1310,7 +1308,7 @@ export function Fight(props: Props) {
       <LaidGhost
         face={(uid) => {
           const f = cars.find((c) => c.marked?.uid === uid);
-          return f === undefined ? null : <ChipFace card={f.marked!} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={l.cars[f.flatcar - 1]!.chip} next={false} marked held={null} />;
+          return f === undefined ? null : <ChipFace card={f.marked!} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={l.cars[f.flatcar - 1]!.chip} marked held={null} />;
         }}
       />
       {phone === null && heldIdle && (

@@ -666,8 +666,8 @@ export type TrainCard = {
   readonly goesOut: boolean;
 };
 
-/** What a flatcar holds as the page draws it: the card coupled there, the card laid there (its lift while legal; `stays`: a card played since counted it, so it has none), and whether it fires next. */
-export type FlatcarCards = { readonly flatcar: number; readonly coupled: TrainCard | null; readonly marked: (TrainCard & { readonly lift: ActionKey | null; readonly stays: boolean }) | null; readonly next: boolean };
+/** What a flatcar holds as the page draws it: the card coupled there, and the card laid there (its lift while legal; `stays`: a card played since counted it, so it has none). */
+export type FlatcarCards = { readonly flatcar: number; readonly coupled: TrainCard | null; readonly marked: (TrainCard & { readonly lift: ActionKey | null; readonly stays: boolean }) | null };
 
 /** A card's name as the screen shows it, from the newest deck, else the page's. */
 function nameOf(m: Pick<Model, "obs" | "shown">, uid: number): string {
@@ -678,20 +678,13 @@ function nameOf(m: Pick<Model, "obs" | "shown">, uid: number): string {
   return "a card";
 }
 
-/** The flatcar the next activation comes from once the turn ends (the turn ahead's first), or null. */
-export function nextToFire(o: LtObs | null): number | null {
-  return o?.fight?.end?.cars[0]?.flatcar ?? null;
-}
-
 /**
  * Every flatcar's cards as the page draws them: the card the presented view couples there (its line and whether it
- * sits out from the observation that holds it), the card laid there (with its lift's key while legal), and the ring of the
- * next to fire.
+ * sits out from the observation that holds it), and the card laid there (with its lift's key while legal).
  */
 export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">): readonly FlatcarCards[] {
   const o = pageObs(m);
   const n = flatcarsOf(o);
-  const next = nextToFire(m.obs);
   const views = [m.obs?.fight?.train.flatcars ?? [], o?.fight?.train.flatcars ?? []];
   const deck = (m.obs ?? o)?.inner ?? null;
   const tierOf = (uid: number): number => deck?.run.deck.find((x) => (x.uid as unknown as number) === uid)?.tier ?? 0;
@@ -714,7 +707,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const line = laid === null || laid.kind === null ? "" : (said ?? carWords(game, laid.kind, tierOf(laid.uid), { flatcar: f, coupled: atWhistle }) ?? "");
     const stays = views[0]!.find((x) => x.flatcar === f)?.laid?.stays === true;
     const marked = laid === null ? null : { ...laid, line, sits: null, cows: 0, herd: 0, alight: null, goesOut: false, lift, stays };
-    return { flatcar: f, coupled, marked, next: next === f };
+    return { flatcar: f, coupled, marked };
   });
 }
 
