@@ -22,6 +22,15 @@ export const FINE = 10;
 const FAR = 1.1;
 /** What the drawn net says less than this of is in a crack. */
 export const OPEN = WIDEST/FAR*255;
+/**
+ * The two pieces of the net that are stone on her (crust.ts), over her elbow and on her knee: where the middle of each lies
+ * and how far it goes, round the limb and along it. An island whose middle lies in one is stone and the next is cloth, so
+ * the stone ends where chips have broken off it along its cracks; `RAGGED`: how much sooner or later than the others some do.
+ */
+export const PIECES = { elbow: { at: [9.6, 39.4], far: [6.4, 6.6] }, knee: { at: [2.4, 19.7], far: [8, 6.8] } } as const satisfies Record<string, { readonly at: XY; readonly far: XY }>;
+const RAGGED = .3;
+/** How far out from the middle of a piece a place on the net is, 1 at its end. */
+export const outOf = ({ at, far }: { readonly at: XY; readonly far: XY }, p: XY): number => Math.hypot(across(at, p)/far[0], (p[1]-at[1])/far[1]);
 
 /** How far a line of cracks that goes the way the limb goes may go on, in units; how much it turns from that way at the most, across for one along; and how near one begins to where another ends that is seen as going on in it. */
 const LINE = 4.6, TURNS = .7, NEAR = .8;
@@ -30,21 +39,24 @@ const LINE = 4.6, TURNS = .7, NEAR = .8;
 type Crack = { readonly a: XY; readonly b: XY; readonly wide: number };
 /** A corner of an island, and whose island lies beyond its edge from there on. */
 type Corner = { readonly at: XY; readonly by: number };
-/** The edge between two islands, from its end nearer to the knuckles on, and their middles. */
-type Edge = { readonly a: XY; readonly b: XY; readonly of: readonly [XY, XY] };
+/** The edge between two islands, from its end nearer to the knuckles on, their middles, and whether one of them is stone and one cloth. */
+type Edge = { readonly a: XY; readonly b: XY; readonly of: readonly [XY, XY]; readonly rim: boolean };
+/** The islands' edges, and those islands that are stone, each by its corners. */
+type Net = { readonly edges: readonly Edge[]; readonly stone: readonly (readonly XY[])[] };
 
 const mix = (a: XY, b: XY, k: number): XY => [a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k];
 /** How far across from one to the other, the short way round the limb. */
 const across = (a: XY, b: XY) => { const x = Math.abs(b[0]-a[0])%LAID.round; return Math.min(x, LAID.round-x); };
 const apart = (a: XY, b: XY) => Math.hypot(b[0]-a[0], b[1]-a[1]);
 
-/** The edges of islands that lie round points thrown at random, no two too near: where two of the points are equally far. */
-function edges(r: () => number): Edge[] {
-  const middles: XY[] = [], all: Edge[] = [], { round, along } = LAID;
+/** Islands that lie round points thrown at random, no two too near: the edges are where two of the points are equally far. */
+function islands(r: () => number): Net {
+  const middles: XY[] = [], all: Edge[] = [], stone: XY[][] = [], { round, along } = LAID;
   for (let i = 0; i < 5000; i++) {
     const p: XY = [r()*round, r()*along];
     if (middles.every(q => Math.hypot(across(p, q), p[1]-q[1]) > NET.apart*(.62+.5*((q[0]*7.3+q[1]*3.1)%1)))) middles.push(p);
   }
+  const isStone = middles.map((p, i) => Object.values(PIECES).some(piece => outOf(piece, p) < 1+RAGGED*((i*.618)%1-.5)));
   // Each one three times over, since the net joins itself round the limb.
   const every = middles.flatMap((p, i) => [-round, 0, round].map(by => ({ i, at: [p[0]+by, p[1]] as XY })));
   middles.forEach((p, i) => {
@@ -58,12 +70,13 @@ function edges(r: () => number): Edge[] {
         return t <= 0 ? [{ at: meets, by: c.by }] : [];
       });
     });
+    if (isStone[i]) stone.push(island.map(c => c.at));
     island.forEach((c, k) => {
       const q = every[c.by], a = c.at, b = island[(k+1)%island.length]!.at;
-      if (q && (q.i > i || (q.i === i && q.at[0] > p[0]))) all.push(a[1] < b[1] ? { a, b, of: [p, q.at] } : { a: b, b: a, of: [p, q.at] });
+      if (q && (q.i > i || (q.i === i && q.at[0] > p[0]))) all.push({ ...(a[1] < b[1] ? { a, b } : { a: b, b: a }), of: [p, q.at], rim: isStone[i] !== isStone[q.i] });
     });
   });
-  return all;
+  return { edges: all, stone };
 }
 
 /** Those of them that make no line along the limb: one that would go on in such a line for too long is left out. */
@@ -79,8 +92,8 @@ function unlined(all: readonly Edge[]): readonly Edge[] {
 }
 
 /** All the cracks, each of a few short broken steps, and here and there a fork that ends in an island. */
-function cracks(): Crack[] {
-  const r = random(86), all: Crack[] = [];
+function cracks(edges: readonly Edge[], r: () => number): Crack[] {
+  const all: Crack[] = [];
   function crack(a: XY, b: XY, wide: number): readonly XY[] {
     const long = apart(a, b), n = Math.max(2, Math.round(long/.9)), steps: XY[] = [a];
     for (let i = 1; i < n; i++) {
@@ -91,7 +104,7 @@ function cracks(): Crack[] {
     steps.slice(1).forEach((to, i) => all.push({ a: steps[i]!, b: to, wide: wide*(.8+.4*r()) }));
     return steps;
   }
-  for (const { a, b, of } of unlined(edges(r).filter(() => r() >= NET.open))) {
+  for (const { a, b, of } of unlined(edges.filter(() => r() >= NET.open))) {
     const steps = crack(a, b, NET.thin+(NET.most-NET.thin)*r()**1.6);
     if (r() < NET.forks) {
       const root = steps[1+Math.floor(r()*(steps.length-2))]!;
@@ -102,19 +115,39 @@ function cracks(): Crack[] {
 }
 
 let drawn: T.DataTexture | undefined;
-/** The net, drawn: how far each point of it is from the nearest crack, 255 for `FAR`; from one that is thinner than the widest, so much farther. */
+/**
+ * The net, drawn, two numbers a point: how far it is from the nearest crack, 255 for `FAR`, and from one that is thinner than
+ * the widest so much farther; and how far from where the stone ends, more than the middle of 255 on the stone and less off it.
+ */
 export function crackNet(): T.DataTexture {
   if (drawn) return drawn;
-  const w = LAID.round*FINE, h = LAID.along*FINE, far = new Float32Array(w*h).fill(FAR);
-  for (const { a, b, wide } of cracks()) {
-    const dx = b[0]-a[0], dy = b[1]-a[1], long = dx*dx+dy*dy;
-    const low = (k: 0 | 1) => Math.floor((Math.min(a[k], b[k])-FAR)*FINE), high = (k: 0 | 1) => (Math.max(a[k], b[k])+FAR)*FINE;
+  const w = LAID.round*FINE, h = LAID.along*FINE, r = random(86), { edges, stone } = islands(r);
+  const near = (all: readonly Crack[]): Float32Array => {
+    const far = new Float32Array(w*h).fill(FAR);
+    for (const { a, b, wide } of all) {
+      const dx = b[0]-a[0], dy = b[1]-a[1], long = dx*dx+dy*dy;
+      const low = (k: 0 | 1) => Math.floor((Math.min(a[k], b[k])-FAR)*FINE), high = (k: 0 | 1) => (Math.max(a[k], b[k])+FAR)*FINE;
+      for (let y = Math.max(0, low(1)); y < Math.min(h, high(1)); y++) for (let x = low(0); x < high(0); x++) {
+        const px = (x+.5)/FINE-a[0], py = (y+.5)/FINE-a[1], k = T.MathUtils.clamp((px*dx+py*dy)/long, 0, 1), i = y*w+(x%w+w)%w;
+        far[i] = Math.min(far[i]!, Math.hypot(px-k*dx, py-k*dy)+WIDEST-WIDE*wide);
+      }
+    }
+    return far;
+  };
+  const far = near(cracks(edges, r)), end = near(edges.filter(edge => edge.rim).map(({ a, b }) => ({ a, b, wide: WIDEST/WIDE }))), on = new Uint8Array(w*h);
+  for (const corners of stone) {
+    const low = (k: 0 | 1) => Math.floor(Math.min(...corners.map(c => c[k]))*FINE), high = (k: 0 | 1) => Math.max(...corners.map(c => c[k]))*FINE;
     for (let y = Math.max(0, low(1)); y < Math.min(h, high(1)); y++) for (let x = low(0); x < high(0); x++) {
-      const px = (x+.5)/FINE-a[0], py = (y+.5)/FINE-a[1], k = T.MathUtils.clamp((px*dx+py*dy)/long, 0, 1), i = y*w+(x%w+w)%w;
-      far[i] = Math.min(far[i]!, Math.hypot(px-k*dx, py-k*dy)+WIDEST-WIDE*wide);
+      const p: XY = [(x+.5)/FINE, (y+.5)/FINE];
+      if (corners.every((a, i) => { const b = corners[(i+1)%corners.length]!; return (b[0]-a[0])*(p[1]-a[1]) >= (b[1]-a[1])*(p[0]-a[0]); })) on[y*w+(x%w+w)%w] = 1;
     }
   }
-  drawn = new T.DataTexture(Uint8Array.from(far, d => Math.round(d/FAR*255)), w, h, T.RedFormat);
+  const net = new Uint8Array(2*w*h);
+  for (let i = 0; i < w*h; i++) {
+    net[2*i] = Math.round(far[i]!/FAR*255);
+    net[2*i+1] = Math.round((1+(on[i] ? 1 : -1)*Math.min(1, end[i]!/FAR))*127.5);
+  }
+  drawn = new T.DataTexture(net, w, h, T.RGFormat);
   drawn.wrapS = T.RepeatWrapping;
   drawn.wrapT = T.MirroredRepeatWrapping;
   drawn.minFilter = drawn.magFilter = T.LinearFilter;
@@ -126,19 +159,23 @@ export function crackNet(): T.DataTexture {
 /** What a material of one's own that has the cracks in it is told. In stone their light falls on less of it, so that it stays grey. */
 export const crackUniforms = (stone: boolean) => ({
   net: { value: crackNet() }, violet: { value: rgb(P.violet) }, arc: { value: rgb(P.arc) }, ink: { value: rgb(P.fissure) },
-  bold: { value: fineCloth() ? 0 : .07 }, shine: { value: stone ? .12 : fineCloth() ? .36 : .24 }, glaze: { value: stone ? 0 : .1 }
+  bold: { value: fineCloth() ? 0 : .07 }, shine: { value: stone ? .05 : fineCloth() ? .36 : .24 }, glaze: { value: stone ? 0 : .1 }
 });
 /** And what it calls. `cracked`: what is seen of the cracks, and how much of what is under them it hides; `where` on the net, and half a point of the page there (`point`), both in units; `much`: how far it is cracked there, 0 to 1. */
 export const CRACKED = `
   uniform sampler2D net;
   uniform vec3 violet, arc, ink;
   uniform float bold, shine, glaze;
+  // How far from the nearest crack, in units.
+  float inCrack(vec2 where){ return texture2D(net,where/vec2(${LAID.round}.,${LAID.along}.)).r*${FAR}; }
+  // How far in from where the stone ends, in units; less than nothing off it.
+  float onStone(vec2 where){ return (texture2D(net,where/vec2(${LAID.round}.,${LAID.along}.)).g-.5)*${(2*FAR).toFixed(1)}; }
   // How much of a point of the page a line covers, so far off and so wide: its light and its dark edges may all lie in one.
   float covers(float d,float wide,float point){
     return max(0.,min(wide,d+point)-max(-wide,d-point))/(2.*point);
   }
   vec4 cracked(vec2 where,float point,float much){
-    float d=texture2D(net,where/vec2(${LAID.round}.,${LAID.along}.)).r*${FAR};
+    float d=inCrack(where);
     point=clamp(point,.012,.6);
     float wide=${WIDEST}*much+bold*smoothstep(.1,.5,much);
     // The glaze between them is paler than the cloth.
