@@ -63,6 +63,8 @@ example ("I was simply spitballing", 12-04). A line goes when code comes to hold
   upgrade) just doesn't work very well". (12-23) What both do instead: [BAR.md](BAR.md), **hand**, **pointing** and **card-list**.
 - Borrow a mechanic if the game teaches it: "just give me a refresher on how they work before playing the game". (12-22) Of the battleship's six
   steps on the real board: "ohh I like the tutorial". (12-23)
+- "Cards should show if they have an upgrade or not. Little + next to the card title!" (12-24) Wherever the card or its name stands, at the size of the
+  hand, outside what shrinks; ++ for the second. Any other mark may stand beside it. So with whatever a game upgrades that is no card.
 - Say a game's odd rule at the start, with its number: it "felt very good". (12-12, to Codex)
 - A preview is "as accurate as actual combat". (12-18) A summary always, the working on a toggle or a hover. (12-21)
 - Never have a keyword and then the same thing spelled out. (12-21) Rules pages: "You only write about the end result." (12-06)
