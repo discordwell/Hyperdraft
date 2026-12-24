@@ -208,6 +208,7 @@ export function highball(ctx: TrainCtx, clean = false): number {
   const n = runTrain(ctx, "highball");
   for (let i = holding(ctx, "morePasses", 0); i > 0 && !ctx.port.over(); i--) runTrain(ctx, "highball");
   ctx.s.turn.highballed += 1;
+  ctx.s.next.highballed = true;
   if (!clean) {
     ctx.port.emit("highball", n);
     ctx.port.drop(cindersThrown(n, holding(ctx, "fewerCinders", 0)));
