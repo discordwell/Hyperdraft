@@ -242,7 +242,7 @@ export class Joint extends T.Group {
   tube(color: string, path: Knot[], finish = 0, belly?: string, steps = 4, cups: 1 | -1 | 0 = 0) {
     const line = new T.CatmullRomCurve3(path.map(([x, y, z]) => new T.Vector3(x, y, z)))
     const rows = (path.length - 1) * (this.distant ? 2 : this.detail ? steps : Math.ceil(steps * .45))
-    const facets = this.distant ? (path[0]![3] < 3 ? 4 : 6) : path[0]![3] < 2 ? (this.detail ? 9 : 4) : (this.detail ? 20 : this.smooth ? 10 : 8)
+    const facets = this.distant ? (path[0]![3] < 3 ? 4 : 6) : path[0]![3] < 2 ? (this.detail ? 9 : 4) : (this.detail ? 20 : this.smooth ? (path.some(k => k[3] > 24) ? 26 : 10) : 8)
     const xyz: number[] = [], idx: number[] = [], under: number[] = []
     for (let i = 0; i <= rows; i++) {
       const t = i / rows, center = line.getPoint(t), tangent = line.getTangent(t)

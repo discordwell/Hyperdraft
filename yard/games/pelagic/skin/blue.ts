@@ -1,8 +1,10 @@
 import type { Rig } from './poses.ts'
 import { eye, type XY, type Joint } from './sculpt.ts'
 import { p } from './palette.ts'
+import { limber, plump } from './pool/hunters_blue.ts'
+import { round, straight, strikesWith } from './reach.ts'
 
-const { sin, cos, PI } = Math
+const { sin, cos, PI, min } = Math
 const steel = '#637996', silver = '#becad5'
 
 function fork(j: Joint, ink: string, long = false) {
@@ -122,33 +124,53 @@ export function rockfish({ body, moves }: Rig) {
   })
 }
 
+// The bell of the Alarm Jelly, the threads that hang together, and the Long One: whatever hangs of them is one soft line each.
 export function stinger({ body, moves }: Rig, kind: 'jelly' | 'thread' | 'siphonophore') {
   const chain = kind !== 'jelly', count = chain ? (kind === 'thread' ? 4 : 17) : 9
+  body.smooth = true
   const bell = body.joint()
   if (!chain) {
-    bell.tube(p.drift,[[0,4,0,34],[0,11,0,35],[0,23,0,32],[0,34,0,23],[0,40,0,0]],0,p.pink,7)
+    bell.tube(p.drift,plump([[0,1,0,31],[0,4,0,34.4],[0,11,0,35],[0,23,0,32],[0,33,0,23.4],[0,38.6,0,11],[0,40,0,.1]],16),0,p.pink,1)
+    // Its hem hangs in soft folds, and a rib runs up from between each two.
     for (let i=-3; i<=3; i++) {
-      const x = i*10, z = 36*cos(i*.34)
-      bell.oval(p.opal,x,4,z-5,6,5,6)
-      bell.tube(p.pearl,[[0,38,8,.3],[.74*x,30,.72*z,1.4],[x,7,z,.72]])
+      const a = i*.42, x = 33*sin(a), z = 33*cos(a)
+      bell.oval(p.opal,x,3.4,z-3,7.4,5.4,6)
+      bell.tube(p.pearl,plump([[.1*x,39.6,.1*z,.3],[.52*x,34.4,.6*z,1.1],[.86*x,22,.9*z,1.5],[1.03*x,8,1.05*z,.8]],8),0,undefined,1)
     }
   }
-  for (let i=0; i<count; i++) {
+  const arms = Array.from({ length: count }, (_, i) => {
     const u = i/(count-1), x = (u-.5)*(chain ? count*6 : 60)
     const y = chain ? 9+11*sin(PI*u)-23*u : 4
     if (chain) {
       bell.oval(p.opal,x,y,0,5.7,10,5,-.38)
       bell.oval(p.core,x,y+4,3,3.7,4,3,0,1)
     }
-    const arm = body.joint(x,y-1,3*sin(i))
-    const h = 38+24*sin(i*4.26)**2, r = chain ? 1.2 : i%3 ? 1.1 : 3
-    arm.tube(i%2 ? p.pink : p.pearl,[[0,0,0,r],[3,-14,3,r*.78],
-      [-2,-h*.56,1,r*.65],[3,-h*.81,0,r*.36],[-3,-h,4,.06]])
-    moves.push(({ t, strike, recoil, leave }) => {
-      arm.rotation.z = -.33+.12*sin(2*t+i*.7)+1.25*strike-.7*recoil
-      arm.scale.y = 1-.65*leave+.5*strike
+    const arm = body.joint(x,y-1,3*sin(i)), h = 40+25*sin(i*4.26)**2, r = chain ? 1.3 : i%3 ? 1.2 : 3.4
+    const n = 14, lie = limber(arm,h,n), coat = i%2 ? p.pink : p.pearl
+    arm.tube(coat,straight(h,v => r*(1-.78*v)*(i%3 || chain ? 1 : 1+.14*sin(v*26)),chain ? 9 : n),0,undefined,1)
+    return { arm, lie, h, r, i, coat }
+  })
+  // It strikes with those in front: a thick one, and a thread on either side of it; the Long One with three alike.
+  if (kind !== 'thread') for (const [k, side] of (chain ? [[count-2,0],[count-3,-1],[count-1,1]] : [[6,0],[5,-1],[7,1]]) as readonly (readonly [number, number])[]) {
+    const { arm, lie, h, r, coat } = arms[k]!, long = 90, thick = r > 2, lamps = thick ? [] : Array.from({ length: 8 }, (_, i) => 26+i*8)
+    strikesWith(body, {
+      rest: arm, long, root: 16, end: 12, broad: thick ? 1.75 : 2.3, side, beads: lamps,
+      line: () => Array.from({ length: 8 }, (_, i) => lie.at(h*i/7)),
+      draw(skin, beads) {
+        skin.tube(coat,straight(long,v => r*(1-.7*v)*(1+.5*(1-v)**6)*(thick ? 1+.1*sin(v*44)*min(1,4*v) : 1)*round(v,.08),46),0,p.opal,1)
+        // What stings on a thread shines a little.
+        for (const s of lamps) beads.oval(p.core,-s,0,r*.3,r*1.05,r,r*.85,0,1)
+      },
     })
   }
+  moves.push(({ t, strike, coil, recoil, sink, leave }) => {
+    const live = 1-sink
+    for (const { arm, lie, i } of arms) {
+      const lean = -.33+.12*sin(2*t+i*.7)*live+1.25*strike-.7*recoil-.5*coil
+      lie.turn(0,0,u => PI/2+lean*(.45+.75*u)+live*(.34*sin(1.7*t-u*3.6+i*1.3)*u+.1*sin(3.1*t-u*6+i)*u)-(.3+.12*(i%3))*coil*sin(PI*u)+.9*sink*u*(i%2 ? 1 : -1),{ taut: 1-.65*leave+.5*strike })
+      arm.rotation.z = 0
+    }
+  })
   moves.push(({ breath, strike, recoil, leave }) => {
     bell.scale.set(1+.08*breath-.3*leave,1-.13*breath+.2*strike-.25*recoil,1)
     body.rotation.z += .24-.38*strike

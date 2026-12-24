@@ -29,8 +29,8 @@ import { paintBottomOver, paintBottomUnder, paintBottomWater, slidesOff, thins }
 import { paintEndOver, paintEndUnder } from "./skin-end.ts";
 import { paintHeld } from "./skin-holdfast.ts";
 import { eightNow } from "./arms.ts";
-import { isAway, sentFigure } from "./blows.ts";
-import { paintBlows, paintLimb, soreness } from "./skin-blows.ts";
+import { isAway, outOf, sentFigure } from "./blows.ts";
+import { paintBlows, soreness } from "./skin-blows.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
 import { paintSparksOver, paintSparksUnder, paintSparksWater } from "./skin-sparks.ts";
 import { paintWorksOver, paintWorksUnder, simmering, worksFigures } from "./skin-works.ts";
@@ -54,6 +54,7 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
   const clock = s.calm ? Infinity : s.clock;
   const end = a.end === null ? null : laidAt(a.end, clock);
   const k = a.s * (1 + a.swell) * Math.sqrt(clamp(a.fade));
+  const limb = outOf(s, a);
   return {
     id: a.id,
     art: a.art,
@@ -69,6 +70,7 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     light: (end?.light ?? 1) - (a.side === "hers" ? 0.55 * s.gloom : 0) - 0.3 * limp(a) - 0.18 * clamp(a.wan) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0) - (a.id === s.board.hunter?.fig ? 0.9 * clamp(s.sparks.glare.hides) : 0),
     // Whoever has been bitten hollow is that much paler, for as long as it lives.
     pale: Math.max(end?.pale ?? 0, a.end === null ? (a.flash > 0.04 ? 1 + 0.96 * clamp(a.flash) : 0) : 2 * flashOf(a.end, clock), 0.86 * clamp(a.dead), 0.72 * clamp(a.wan), a.side === "hers" && a.id !== FIG.hero ? 0.1 * Math.min(5, s.holes.get(a.id) ?? 0) : 0),
+    ...(limb === null ? {} : { limb }),
     glass: clamp(a.glass),
     // Where Maren falls the light is hers alone.
     dark: clamp(Math.max(a.haunt, a.id === FIG.hero ? 0 : (a.side === "hers" ? 0.5 : 0.86) * s.down)),
@@ -261,7 +263,6 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
       if (l.past > 0.03 && !l.done && way.len - from > 24) current(g, way, from, way.len, width(lane.reaches, l.way.rows) * 0.6, width(lane.reaches, l.way.rows), L, clock, { alpha: open * clamp(l.past), quiet: 34, swells });
     }
   }
-  paintLimb(g, s);
   paintWorksUnder(g, s, act);
   paintStalks(g, s);
   paintBossUnder(g, s, act);

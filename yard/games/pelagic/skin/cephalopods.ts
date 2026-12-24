@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { hers, p } from './palette.ts'
-import { CUPS, eye, type Cup, type Joint, type Knot } from './sculpt.ts'
+import { CUPS, eye, type Cup, type Joint, type Knot, type V } from './sculpt.ts'
 import type { Rig, Spent } from './poses.ts'
+import { drawnOut, round, straight, strikesWith } from './reach.ts'
 
 /** An arm of Maren's: its skin, its pale side and the two rows of cups along that. */
 export function suckers(j: Joint, path: Knot[], spacing: number, side: 1 | -1) {
@@ -200,34 +201,54 @@ export const ARMS = 8
  * that has somebody to reach for where that one is (client/board/cast.ts), by the joint's `aim`; the others stay in.
  */
 function reaching(j: Joint, looks: Joint, r: number, moves: Rig['moves']) {
-  const LONG = 100
+  // Each is one skin: a stalk that thins as it is drawn out, and a club that keeps its shape, with its cups in two rows.
+  const LONG = 100, CLUB = 52, ALL = LONG + 38, pad = Array.from({ length: 12 }, (_, i) => ALL - 8 - i * 3.4), few = Array.from({ length: 6 }, (_, i) => 26 + i * 10)
+  const drawn = { long: ALL, root: 26, end: CLUB, beads: [...pad, ...few] }
+  const girth = (u: number) => {
+    const s = u * ALL + 4, q = (s - (ALL - CLUB)) / CLUB, soft = T.MathUtils.smoothstep
+    return T.MathUtils.lerp(5.6, 2.8, soft(s, 0, ALL - CLUB)) * (1 - soft(q, .3, .8)) + 5.7 * soft(q, 0, .5) * (1 - soft(q, .5, 1) ** 1.6 * .96)
+  }
+  const draw = (skin: Joint, beads: Joint) => {
+    skin.tube(p.pearl, straight(ALL, girth, 40, u => girth(u) * .84), 0, p.opal, 1)
+    pad.forEach((s, i) => { for (const row of [-1, 1]) { const g = girth(s / ALL); beads.oval(i === 7 && row > 0 ? p.red : '#d998b1', -s + row * .8, row * g * .37, g * .7, Math.min(1.7, g * .34), Math.min(1.5, g * .3), g * .24, 0, 2) } })
+    for (const s of few) beads.oval('#d998b1', -s, -1.2, girth(s / ALL) * .78, 1.3, 1.15, .9, 0, 2)
+  }
   const arms = Array.from({ length: ARMS }, (_, i) => {
     const side = i % 2 ? 1 : -1, k = Math.floor(i / 2)
     const lead = j.joint(13 - k * 1.5, side * (8 - k * 2.2), 9 + k * 2)
     lead.name = 'arm' + i
-    const stalk = lead.joint(), club = lead.joint(LONG, 0, 0)
-    stalk.tube(p.pearl, [[-4,0,0,5.4],[18,2*side,1,4.2],[45,3.4*side,2,3.3],[76,1.4*side,1,3],[LONG+1,0,0,3]], 0, p.opal, 6)
-    club.tube(p.pearl, [[-3,0,0,2.9],[7,-.6*side,0,5.4,4.4],[18,-1.6*side,0,6.2,4.6],[28,-4.4*side,0,3.6,3],[35,-8*side,0,.1]], 0, p.opal, 6)
-    for (let q = 0; q < 9; q++) club.oval(q % 4 === 1 ? p.red : '#d998b1', 4 + q * 2.8, (q % 2 ? 1.9 : -1.9) - side * q * .3, 4.6, 1.5, 1.4, 1, 0, 2)
-    return { lead, stalk, club, side }
+    const skin = lead.joint(), beads = lead.joint()
+    skin.smooth = beads.smooth = true
+    draw(skin, beads)
+    const lay = drawnOut(skin, beads, drawn), end = lead.joint()
+    const line: T.Vector3[] = Array.from({ length: 25 }, () => new T.Vector3())
+    /** So long, and its club turned so far from its stalk, softly. */
+    const lie = (long: number, turn: number) => {
+      const all = long + 34, step = all / 24
+      let x = 0, y = 0
+      for (let n = 0; n < line.length; n++) {
+        const s = n * step, a = .07 * side * Math.sin(Math.PI * Math.min(1, s / long)) + turn * T.MathUtils.smoothstep(s, long - 30, long + 30)
+        if (n) { x += step * Math.cos(a); y += step * Math.sin(a) }
+        line[n]!.set(x, y, 0)
+      }
+      lay(line, 1, 1)
+      end.position.copy(line[23]!)
+    }
+    return { lead, lie, line, side }
   })
+  // The one he strikes Maren with is the lower of his two.
+  strikesWith(j, { ...drawn, rest: arms[0]!.lead, broad: 1.4, line: () => arms[0]!.line.map(({ x, y, z }): V => [x, y, z]), draw })
   moves.push(({ t, strike: a, recoil: h, coil: c }) => {
     looks.position.set(3 + .3 * r, 0, looks.position.z)
-    arms.forEach(({ lead, stalk, club, side }, i) => {
+    arms.forEach(({ lead, lie, side }, i) => {
       lead.visible = i < 2
-      const long = 46 + 22 * a - 18 * c - 16 * h
       lead.rotation.z = side * (.34 + .3 * c + .2 * h - .16 * a) + .04 * Math.sin(t * 2 + i)
-      stalk.scale.x = long / LONG
-      club.position.x = long
-      club.rotation.z = -side * .5
+      if (i < 2) lie(46 + 22 * a - 18 * c - 16 * h, -side * (.7 + .1 * Math.sin(t * 1.7 + i * 2)))
       const aim: Aim = (x, y, way) => {
         const far = Math.hypot(x, y)
-        const reach = Math.max(24, way * (far - 22))
         lead.visible = true
         lead.rotation.z = Math.atan2(y, x) + .02 * Math.sin(t * 2.3 + i * 1.7)
-        stalk.scale.x = reach / LONG
-        club.position.x = reach
-        club.rotation.z = .14 * Math.sin(t * 1.9 + i)
+        lie(Math.max(24, way * (far - 22)), .2 * Math.sin(t * 1.9 + i))
         // His eye is on the first of them.
         if (i === 0) looks.position.set(3 + .32 * r * x / (far || 1), .32 * r * y / (far || 1), looks.position.z)
       }
@@ -296,6 +317,22 @@ export function squid({ body: j, moves }: Rig, kind: Squid, fighting = false) {
       [len * .77, y * (9 + i % 3) - 3, z * 8, 1.36], [len, y * 8 - 5, z * 8, .76],
       [len + 3, y * 6 - 4, z * 7, 0]
     ], 0, p.pink)
+    // Whoever has no long arms strikes with the one that is nearest to us; the frozen one has hooks on it.
+    if (!chief && i === 0) {
+      const long = 78, thick = heavy ? 3.7 : 2.3, cups = Array.from({ length: 15 }, (_, k) => 13 + k * 4.2), girth = (u: number) => thick * (1 - .72 * u) * round(u)
+      strikesWith(j, {
+        rest: arm, long, root: 18, end: 14, broad: heavy ? 1.5 : 1.8, beads: cups,
+        line: () => [[0, 0, 0], [9, 0, 6], [len * .4, -1, 7.4], [len * .77, -3, 8], [len, -5, 8], [len + 3, -4, 7]],
+        draw(skin, beads) {
+          skin.tube(p.opal, straight(long, girth, 46), 0, p.pink, 1)
+          for (const s of cups) {
+            const q = girth(s / long)
+            if (frozen) beads.tube('#4a4468', [[-s + 1, -q * .5, q * .7, q * .4], [-s - 1, -q * 1.25, q * .8, q * .34], [-s - 3.4, -q * 1.5, q * .8, .05]], 0, undefined, 2)
+            else beads.oval(p.rose, -s, -q * .4, q * .72, Math.min(1.7, q * .5), Math.min(1.7, q * .46), q * .3, 0, 2)
+          }
+        },
+      })
+    }
     moves.push(({ t, strike: a, recoil: h, leave }) => {
       arm.rotation.z = .09 * Math.sin(i + t * 2.2) - (a + leave) * y * .27 + y * h * .57
       if (cold) arm.rotation.z -= .53 + .18*y

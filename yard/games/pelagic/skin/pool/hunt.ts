@@ -3,6 +3,7 @@ import * as T from 'three'
 import { p } from '../palette.ts'
 import type { Rig } from '../poses.ts'
 import { eye, type Joint, type Knot, type V, type XY } from '../sculpt.ts'
+import { round, straight, strikesWith } from '../reach.ts'
 import type { Made } from './make.ts'
 
 const { sin, cos, PI, max, min, hypot, floor, abs } = Math
@@ -727,7 +728,14 @@ function packLeader({ body: j, moves }: Rig) {
   const arms = Array.from({ length: 8 }, (_, i) => {
     const call = i < 2, s = i % 2 ? -1 : 1, arm = j.joint(), l = call ? 62 : 44 + (i * 5 % 9)
     arm.tube(call ? bar : i % 2 ? coat : p.opal, Array.from({ length: 13 }, (_, k): Knot => { const u = k / 12; return [-u * l, 0, 0, (call ? 5.4 : 4.6) * (1 - u) ** .7 + .1] }), call ? 2 : 0, call ? undefined : p.pink, 1)
-    return { lie: limber(arm, l, 14), call, s, i }
+    const lie = limber(arm, l, 14)
+    // One of the two that call is the one that strikes.
+    if (i === 0) strikesWith(j, {
+      rest: arm, long: l, root: 14, end: 10, broad: 1.35,
+      line: () => Array.from({ length: 10 }, (_, k) => lie.at(l * k / 9)),
+      draw: skin => { skin.tube(bar, straight(l, u => 5.2 * (1 - .66 * u) * round(u, .1), 46), 2, undefined, 1) },
+    })
+    return { lie, call, s, i }
   })
   moves.push(({ t, breath, strike, coil, recoil, sink, leave }) => {
     const live = 1 - sink
