@@ -81,6 +81,7 @@ export const ACT_THREE_THING_KEYS = [
   "kennel_dog", "crawler", "fence_walker", "big_moth", "storm_arm", "gate_guard", "extra_dog", "pole", "runner",
   "scp_079", "scp_035", "scp_682", "gate_one", "gate_two", "gate_chains", "gate_fire", "scp_2317", "scp_3125", "spider", "door", "terminal", "portal", "scrap",
   "squid", "corgi", "goat", "gator", "truck", "crab",
+  "hands", "third_chair", "captain",
 ] as const;
 export type ActThreeThingKey = (typeof ACT_THREE_THING_KEYS)[number];
 export const actThreeThingId = (k: ActThreeThingKey): EnemyId => enemyId(`${PREFIX}a3_${k}`);
@@ -244,7 +245,7 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   // SCP-610's (19/7; 3x3, 5), shaking: three arms, then four.
   // One card gives it 6 Fright at most, 5 on Hard (mechanics/cage/foes/pole.ts; 2026-12-22): its nerve is four full cards,
   // five on Hard. 32 before, when it counted his draws as well.
-  pole: { name: "SCP-076-2", role: "regular", nerve: 24, push: 12, cls: "keter", moves: [move("Three Cuts", "reach", 4, 3), move("A Blade in Each Hand", "reach", 3, 4)] },
+  pole: { name: "SCP-076-2", role: "regular", nerve: 24, push: 12, cls: "keter", moves: [move("Three Cuts", "reach", 4, 3), move("A Blade in Each Hand", "reach", 3, 4)], waits: "Yawn" },
   // Between SCP-610 and the Thing with a Thousand Eyes (26/10; 5, 3x3, 9): the biggest thing in the Site, on the road.
   // What it asks is in mechanics/cage/foes/runner.ts (2026-12-22). Later that day: it heaves itself up a turn before it
   // rolls over, which had come on turn two with the moth's dive, 25 at once. Then its push, 17 before: doors that gave way
@@ -413,6 +414,12 @@ export const ACT_THREE_THINGS: Readonly<Record<ActThreeThingKey, ActThreeThing>>
   truck: { name: "SCP-3899", role: "regular", nerve: 23, push: 10, cls: "keter", moves: [move("Full Beam", "reach", 6), move("Death of All Barriers", "club", 10)], waits: "Rev the Engine" },
   // SCP-1568: 8, 12. Bigger than the Field Medic, whose rule it has, for it comes alone.
   crab: { name: "SCP-1568", role: "regular", nerve: 30, push: 10, cls: "euclid", moves: [move("One Claw", "club", 8), move("Both Claws", "club", 4, 3)], waits: "Listen at the Bars" },
+  // Nine-Tailed Fox once more, whom he has met in the two acts before (2026-12-24): the same three at this act's size, each a kind of its
+  // own here (content/units.ts `firstOf`) with the rule he had. The Fox Shield: 8, 9. The Fox Breacher: 10, 13, and his ram as it was. The Fox
+  // Captain: 8, 12.
+  hands: { name: "Fox Shield", role: "regular", nerve: 17, push: 9, cls: "euclid", moves: [move("Two Shots", "gun", 4, 2), move("Shield Bash", "club", 9)], waits: "Brace the Shield" },
+  third_chair: { name: "Fox Breacher", role: "regular", nerve: 27, push: 11, cls: "euclid", moves: [move("Elbow, Elbow", "club", 5, 2), move("Swing the Ram", "club", 13)], waits: "Take a Run-up" },
+  captain: { name: "Fox Captain", role: "regular", nerve: 28, push: 9, cls: "euclid", moves: [move("Sidearm", "gun", 8), move("Open Fire", "gun", 4, 3)], waits: "Hand Up" },
   portal: {
     name: "The Portal", role: "regular", nerve: 5, push: 0, cls: "safe", aside: true,
     moves: [still("Tearing Open")],

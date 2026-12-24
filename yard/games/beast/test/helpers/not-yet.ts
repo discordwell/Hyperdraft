@@ -5,7 +5,7 @@
 export const NOT_YET: readonly string[] = [
   "beast_squonk",
   ...["clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "white"].map((k) => `beast_a2_${k}`),
-  ...["squid", "corgi", "goat", "gator", "truck", "crab"].map((k) => `beast_a3_${k}`),
+  ...["kennel_dog", "crawler", "big_moth", "storm_arm", "gate_guard"].map((k) => `beast_a3_${k}`),
 ];
 /** Those of them an act has, by their ids. */
 export const notYetIn = (act: 1 | 2 | 3): readonly string[] => NOT_YET.filter((id) => (act === 1 ? !/^beast_a\d_/.test(id) : id.startsWith(`beast_a${act}_`)));

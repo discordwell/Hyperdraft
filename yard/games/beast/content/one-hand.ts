@@ -48,10 +48,10 @@ const LOST: readonly RungPay[] = [{ pays: "money", n: PURSE }, { pays: "off" }, 
 /** The bars that stand there hold what sleeps on the purse, and no more. */
 const lost = (on: readonly EnemyId[]): OneHand => ({ bars: 4, rungs: LOST.map((pays, i) => ({ at: on[i]!, pays })) });
 
-/** Each kind's cage data, by its things. In Lost Property the two big ones keep the question they ask anywhere, and what sleeps on the purse asks none; in the Copy Room the Wrong Copy alone keeps its own; in the others only nerve and push count. */
+/** Each kind's cage data, by its things. In Lost Property the two big ones keep the question they ask anywhere, and what sleeps on the purse asks none, and in the Yard none of them does: a parked truck would lean on the bars in its sleep, and the dog would fetch (2026-12-24). In the Copy Room the Wrong Copy alone keeps its own; in the others only nerve and push count. */
 const ROOMS: Readonly<Record<OneHandRoom, (things: readonly EnemyId[], act: ActNo) => Pick<CaseData, "oneHand" | "plain">>> = {
   feeding: (things, act) => ({ oneHand: act === 2 ? CANTEEN : FEEDING, plain: things }),
-  lost: (things) => ({ oneHand: lost(things), plain: things.slice(0, 1) }),
+  lost: (things, act) => ({ oneHand: lost(things), plain: act === 3 ? things : things.slice(0, 1) }),
   more: (things) => ({ oneHand: ONE_MORE, plain: things }),
   copies: (things) => ({ oneHand: copyRoom(things), plain: things.slice(0, 2) }),
   lift: (things, act) => ({ oneHand: act === 1 ? SERVICE_LIFT : GOODS_LIFT, plain: things }),
