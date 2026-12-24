@@ -265,7 +265,8 @@ const netted = (thrown: Ev, e: Ev): boolean => thrown.t === "throw" && e.t === "
 const cuts = (events: readonly Ev[], i: number): string | null => { const e = events[i], then = events[i + 1]; return (e?.t === "cut" ? e.arm : e?.t === "act" && (then?.t === "letgo" || then?.t === "out") ? then.arm : null) ?? null; };
 /** What is seen on the ship that does it, in a piece of it that comes down: a hand goes limp that it puts to sleep, one piece for each; or lights of the city go out. Whose, and which piece (asked for so, 2026-12-24). */
 function falls(events: readonly Ev[], e: Ev): { readonly by: string; readonly piece: number } | null {
-  const i = events.indexOf(e), act = events[i - 1]; if (act?.t !== "act" || act.by == null) return null; if (e.t === "dark") return { by: act.by, piece: 0 };
+  if (e.t === "dark") return e.by == null ? null : { by: e.by, piece: 0 };
+  const i = events.indexOf(e), act = events[i - 1]; if (act?.t !== "act" || act.by == null) return null;
   return e.t === "letgo" && act.act === "snuff" ? { by: act.by, piece: events.slice(0, i - 1).filter((q) => q.t === "act" && q.act === "snuff" && q.by === act.by).length } : null;
 }
 /** What has been seen on its way: it needs no mark. */
