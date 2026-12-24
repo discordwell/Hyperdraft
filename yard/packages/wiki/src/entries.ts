@@ -378,6 +378,11 @@ export type Entries = {
   readonly pages: readonly PageEntry[];
   /** Addresses that lead to another entry, each with that entry's: a page of the game's own that an event or a stop tells. Whoever opens the first is shown the second. */
   readonly moved: Readonly<Partial<Record<Address, Address>>>;
+  /**
+   * What players of other games say for what this one calls otherwise, each word with the one it leads to as well: `{ mana: "energy" }`.
+   * Absent, the search has the roguelikes' (monster is foe, armor is block); with none in it, it takes every word for itself.
+   */
+  readonly same?: Readonly<Record<string, string>>;
   readonly asks: readonly Ask[];
   readonly plans: readonly Plan[];
   readonly mistakes: readonly Mistake[];
@@ -475,6 +480,7 @@ export function entryFaults(e: Entries): string[] {
     paths.set(path, x.to);
     if (x.it.name.trim() === "") out.push(`${x.to}: has no name`);
   }
+  for (const [w, to] of Object.entries(e.same ?? {})) if (![w, to].every((x) => /^[a-z]+$/.test(x))) out.push(`same: "${w}" to "${to}" is not one word for another, both in small letters`);
   const leads = (where: string, tos: readonly string[]): void => { for (const to of tos) if (!at.has(to)) out.push(`${where}: nothing stands at ${to}`); };
   const texts = (where: string, ...xs: readonly (Marked | undefined)[]): void => {
     for (const x of xs) {

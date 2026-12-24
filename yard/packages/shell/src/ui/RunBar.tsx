@@ -164,8 +164,8 @@ export const storyTip = (store: Pick<Store<GameShape>, "tells">): TipWords => ({
 /**
  * The Rules control of a page with no run bar (the title and the new-run page, the ending: the game's own page or the
  * shell's; the introduction with no pictures): the shell stands one at its top right, labelled as the title page's.
- * `stop` keeps its press from the page under it (the introduction goes on at a press anywhere). It stands down on an
- * ending the game draws with the run bar and on a title page with one of its own (theme/css.ts).
+ * `stop` keeps its press from the page under it (the introduction goes on at a press anywhere). It stands down on a
+ * title or an ending with one of its own (theme/css.ts).
  * Regression (2026-12-22; the owner reads a game's wiki before he plays it): a title page a game draws itself had no way
  * to its wiki, which opened from the new-run page on.
  * `plan`: beside it the way to the page a run is planned from (wiki/store.ts `PLAN_PAGE`), for a build that has one.
