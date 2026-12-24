@@ -5,6 +5,7 @@ import { composed } from "./compose-away.ts";
 import { Piece, blue, chalk, coat, cream, emerald, gloss, grape, ink, lilac, navy, pool, sides, slate, steel, teal, white } from "./kit.ts";
 import { buildProp, type PropName } from "./props.ts";
 import { pictureQueue, type Pictures } from "./queue.ts";
+import { CAGE_THINGS } from "./chain_things.ts";
 import { SECTION_THINGS, buildSectionThing } from "./wiki-things.ts";
 
 // Each trophy as the object it is named for, built from the shapes the cast and his props are (kit.ts), and its picture
@@ -109,7 +110,7 @@ const cross = (p: Piece, color: number, x: number, y: number, z: number, wide: n
 
 type Build = (p: Piece) => void;
 /** One of his props as it is, or a build of its own; how it is turned: about its height, toward us, and in the picture's plane. */
-type Trophy = readonly [PropName | Build, turn?: number, nod?: number, lean?: number];
+export type Trophy = readonly [PropName | Build, turn?: number, nod?: number, lean?: number];
 const TURN = -.5, NOD = .24;
 
 const TROPHIES: Readonly<Record<string, Trophy>> = {
@@ -364,16 +365,13 @@ export const ROOM_THINGS = {
   }, -.3, .26],
 } as const satisfies Readonly<Record<string, Trophy>>;
 
-const rowOf = (name: string): Trophy | undefined => TROPHIES[nameOf(name)] ?? (ROOM_THINGS as Readonly<Record<string, Trophy>>)[name];
+const rowOf = (name: string): Trophy | undefined => TROPHIES[nameOf(name)] ?? (ROOM_THINGS as Readonly<Record<string, Trophy>>)[name] ?? (CAGE_THINGS as Readonly<Record<string, Trophy>>)[name];
 
 /** What a picture is drawn under: a trophy's own name, and a section's once, where it looks the same small as large. */
 const nameOf = (name: string): string => {
   const section = sectionIn(name);
   return section === null ? name.replace(/^beast_/, "") : `section/${section}${name.endsWith("/small") && "small" in SECTION_THINGS[section] ? "/small" : ""}`;
 };
-
-/** The pictures of the wiki's shelf, the large and the small. */
-const SHELF: readonly string[] = [...new Set(Object.keys(SECTION_THINGS).flatMap((id) => [nameOf(`section/${id}`), nameOf(`section/${id}/small`)]))];
 
 /** A picture's side, in pixels: the largest a locker shows a trophy at, and a bay of the Rest room its thing, on a sharp screen. */
 const SIDE = 512, BAY_SIDE = 1024;
@@ -439,6 +437,9 @@ function build(name: string, material: THREE.Material): THREE.Group {
   return (section === null ? buildTrophy(name, material) : buildSectionThing(section, material, name.endsWith("/small")))!;
 }
 
+/** The pictures of the wiki's shelf, the large and the small. */
+const SHELF: readonly string[] = [...new Set(Object.keys(SECTION_THINGS).flatMap((id) => [nameOf(`section/${id}`), nameOf(`section/${id}/small`)]))];
+
 /** Each trophy's picture by its id, each thing's of the Rest room and of the wiki's sections by its name, drawn once for the page's life; `none` for one with no build here. */
 function makeTrophies(): Omit<Pictures, "soon"> & { /** Has every one drawn in the page's idle moments, so no locker, tray, bay or shelf of the wiki stands empty as it opens: the shelf's first, since it opens over any page. */ readonly soon: () => void } {
   let studio: Studio | null = null;
@@ -458,7 +459,7 @@ function makeTrophies(): Omit<Pictures, "soon"> & { /** Has every one drawn in t
   return {
     of: (relic) => (none(relic) ? "none" : queue.of(nameOf(relic))),
     ask: (relic, told) => (none(relic) ? () => {} : queue.ask(nameOf(relic), told)),
-    soon: () => { if (!unavailable()) queue.soon([], [...SHELF, ...Object.keys(ROOM_THINGS), ...Object.keys(TROPHIES)]); },
+    soon: () => { if (!unavailable()) queue.soon([], [...SHELF, ...Object.keys(ROOM_THINGS), ...Object.keys(TROPHIES), ...Object.keys(CAGE_THINGS)]); },
   };
 }
 export const trophies = makeTrophies();

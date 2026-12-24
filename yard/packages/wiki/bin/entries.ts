@@ -15,7 +15,7 @@ import type { GameState, Manifest } from "@yard/core";
 import { clientOf as clientPart, gameArg, pathIn, readManifest } from "../../core/node/manifest.ts";
 import { loadDrawingClient } from "../../shell/node/load.ts";
 import type { EntriesFrom } from "../src/build-entries.ts";
-import { buildEntries } from "../src/build-entries.ts";
+import { buildEntries, onceIn } from "../src/build-entries.ts";
 import type { Entries, Pic } from "../src/entries.ts";
 import { allEntries, entryFaults, readEntries } from "../src/entries.ts";
 import type { OwnEntries } from "../src/entries-own.ts";
@@ -26,7 +26,7 @@ import { stillSaid, straysOf } from "../src/made/strays.ts";
 import type { Reader } from "../src/made/turns.ts";
 import type { PackWikiData } from "../src/pack.ts";
 import { packSource } from "../src/pack.ts";
-import { loadPlan } from "../src/plan/load.ts";
+import { loadPlan, planFileOf } from "../src/plan/load.ts";
 import type { Meant } from "../src/registry.ts";
 import { unmetRows } from "../src/said.ts";
 import type { WikiGame } from "../src/build.ts";
@@ -96,12 +96,14 @@ export async function entriesFrom(m: Manifest, { odds = true } = {}): Promise<En
   const { events, eventKinds, stops } = (await moduleAt<Pick<OwnEntries, "events" | "eventKinds" | "stops">>(m, "events.ts")) ?? {};
   const hints = (await moduleAt<{ readonly hints: Hints }>(m, "hints.ts"))?.hints;
   const plan = odds ? (await loadPlan(m))?.plan : undefined;
+  // The shelf has a tab for the plan where a run can be planned, and nowhere else: it leads to that page (shell bin/build.ts `hasPlan`).
+  const { plan: planTab, ...sections } = own.sections ?? {}, plans = existsSync(join(m.root, planFileOf(m.id)));
   const { read, glyphs, draws } = await clientOf(m, own.unhidden);
   return {
     id: m.id, title: m.title, ...(m.hook === undefined ? {} : { hook: m.hook }), game,
     terms: { ...all, terms: all.terms.filter((t) => !unmet.has(t.id)) }, ...(given?.rules === undefined ? {} : { rules: given.rules }),
     wiki: { own: wikiOwn, signWords: (sign) => signWords(art.glyphWords(sign), glyphs(sign)), ...(comesBack === undefined ? {} : { comesBack }) },
-    own: { ...own, ...(events === undefined ? {} : { events }), ...(eventKinds === undefined ? {} : { eventKinds }), ...(stops === undefined ? {} : { stops: stops.map((s) => ({ ...own.stops?.find((x) => x.id === s.id), ...s })) }) },
+    own: { ...own, sections: { ...sections, ...(plans ? { plan: planTab ?? {} } : {}) }, ...(events === undefined ? {} : { events }), ...(eventKinds === undefined ? {} : { eventKinds }), ...(stops === undefined ? {} : { stops: stops.map((s) => ({ ...own.stops?.find((x) => x.id === s.id), ...s })) }) },
     ...(hints === undefined ? {} : { hints }), ...(plan === undefined ? {} : { plan }), read, draws,
   };
 }
@@ -162,5 +164,5 @@ if (import.meta.main) {
     writeFileSync(join(resolve(out), "entries.json"), text);
   }
   if (say !== undefined) console.log(JSON.stringify(allEntries(e).find((x) => x.to === say)?.it ?? null, null, 1));
-  for (const line of [...told(e, text), ...[...straysOf(from, e), ...stillSaid(from.own, e)].map((x) => `- ${x}`)]) console.log(line);
+  for (const line of [...told(e, text), ...[...straysOf(from, e), ...stillSaid({ once: onceIn(from) }, e)].map((x) => `- ${x}`)]) console.log(line);
 }

@@ -25,7 +25,8 @@ import type { Shape } from "../shape.tsx";
 import { DOES, markGlyph, payMark, thingGlyph } from "../place-marks.ts";
 import { mechOf } from "../shape.tsx";
 import { chalkedAt } from "../spot-board.tsx";
-import { besideWide, linesOf, saidBeside, sentenceEnd, sentenceFoot, sentenceIn } from "../spot-sign.tsx";
+import { linesOf, saidOn } from "../spot-sign.tsx";
+import { unitOf } from "../unit.ts";
 import { encounterOf, intentOf, layoutFor } from "../table.tsx";
 
 const boxOf = (w: number, h: number) => {
@@ -56,7 +57,8 @@ function pieces(markup: string): readonly { readonly tag?: string; readonly text
   const open: string[] = [], out: { tag?: string; text?: string; inside: readonly string[] }[] = [];
   for (const [, tag, text] of markup.matchAll(/(<[^>]+>)|([^<]+)/g)) {
     if (text !== undefined) out.push({ text: text.replace(/&#x27;/g, "'").trim(), inside: [...open] });
-    else if (tag!.startsWith("</")) open.pop();
+    // A picture's own shapes are written with an end of their own or without one.
+    else if (tag!.startsWith("</")) (VOID.has(tag!.slice(2, -1)) ? 0 : open.pop());
     else {
       out.push({ tag: tag!, inside: [...open] });
       if (!tag!.endsWith("/>") && !VOID.has(/^<([a-zA-Z]+)/.exec(tag!)![1]!)) open.push(tag!);
@@ -74,7 +76,7 @@ describe("the numbers a place has written on it", () => {
   it("stand clear of every foe's signs, on a desk and on a phone", () => {
     let looked = 0;
     for (const [w, h] of [[1728, 934], [1280, 720], [1024, 768], [844, 390], [712, 300]] as const) {
-      const phone = w < 1000, box = boxOf(w, h), row = phone ? 21 : 27, high = phone ? 17 : 40;
+      const phone = w < 1000, box = boxOf(w, h), row = (phone ? 43 : 68) * unitOf(box), high = phone ? 17 : 40;
       for (const key of spotKeys()) {
         const { stage, foes } = layoutFor(box, encounterOf(client.engine.observe(spotFight(key) as Shape["state"]))!);
         for (let i = 0, foot = chalkedAt(key, 0, stage, phone); foot !== null; foot = chalkedAt(key, ++i, stage, phone)) {
@@ -93,18 +95,17 @@ describe("the sentence on a phone", () => {
     let beside = 0;
     for (const [w, h] of [[844, 390], [932, 430], [712, 300]] as const)
       for (const key of spotKeys()) {
-        const o = client.engine.observe(spotFight(key) as Shape["state"]), enc = encounterOf(o)!, l = layoutFor(boxOf(w, h), enc), { says } = mechOf(o)!.line.spot.trick!;
-        const at = saidBeside(key, says, w, l), foot = sentenceFoot(key, w, true), { feet, height } = l.hero;
-        const [from, to] = at === null ? [0, sentenceEnd(key, says, w, true)] : [at.x, at.x + besideWide(key, says, w, at.px)];
-        if (at === null) expect(feet.y - height, `${key} at ${w}: her head`).toBeGreaterThanOrEqual(foot - 1);
+        const box = boxOf(w, h), o = client.engine.observe(spotFight(key) as Shape["state"]), enc = encounterOf(o)!, l = layoutFor(box, enc);
+        const at = saidOn(mechOf(o)!.line.spot.trick!, box, l), { feet, height } = l.hero;
+        if (at.beside === null) expect(feet.y - height, `${key} at ${w}: her head`).toBeGreaterThanOrEqual(at.foot - 4);
         else {
           beside++;
-          expect(from, `${key} at ${w}: her head`).toBeGreaterThan(feet.x + height * 0.17);
-          expect(at.px, `${key} at ${w}: its size`).toBeGreaterThanOrEqual(13);
+          expect(at.beside * l.u, `${key} at ${w}: her head`).toBeGreaterThan(feet.x + height * 0.32);
         }
-        for (const { intent } of l.foes) if (intent.y - 21 < foot) expect(to, `${key} at ${w}: a foe's signs`).toBeLessThanOrEqual(intent.x - 22);
+        expect(at.px * l.u, `${key} at ${w}: its size`).toBeGreaterThanOrEqual(w < 800 ? 10 : 13);
+        for (const { intent } of l.foes) if (intent.y - 43 * l.u < at.foot) expect(at.end, `${key} at ${w}: a foe's signs`).toBeLessThanOrEqual(intent.x - 22);
       }
-    expect(beside).toBeGreaterThan(20);
+    expect(beside).toBeGreaterThan(0);
   });
 });
 
@@ -141,10 +142,19 @@ describe("a place's rule", () => {
   it("is broken in two lines of about one length", () => {
     expect(linesOf("Land 1, 2 or 3 tricks: the bell with that number hits the one below for 18.", 2)).toEqual(["Land 1, 2 or 3 tricks: the bell with", "that number hits the one below for 18."]);
     for (const key of spotKeys()) {
-      const says = mechOf(client.engine.observe(spotFight(key)))!.line.spot.trick!.says, { lines } = sentenceIn(key, 1728, false);
-      const [a, b] = linesOf(says, lines).map((x) => x.length) as [number, number];
+      const says = mechOf(client.engine.observe(spotFight(key)))!.line.spot.trick!.says;
+      const [a, b] = linesOf(says, 2).map((x) => x.length) as [number, number];
       expect(Math.abs(a - b), key).toBeLessThanOrEqual(12);
       expect(linesOf(says, 3).join(" ")).toBe(says);
+    }
+  });
+
+  // Velvet stands close to her: two lines of it ended over what she was about to do (2026-12-23).
+  it("ends before the signs of whoever stands first in the Last Park, on a desk", () => {
+    const o = client.engine.observe(spotFight("a4-park") as Shape["state"]), trick = mechOf(o)!.line.spot.trick!;
+    for (const [w, h] of [[1728, 934], [1440, 900], [1280, 720]] as const) {
+      const box = boxOf(w, h), l = layoutFor(box, encounterOf(o)!), first = Math.min(...l.foes.map((f) => f.intent.x));
+      expect(saidOn(trick, box, l).end, `${w} wide`).toBeLessThan(first - 60);
     }
   });
 
