@@ -485,13 +485,18 @@ function answers(act: Block<DelveEvent>, e: Of<"hp">, at: At): readonly Beat[] {
   const there = new Set((at.view.inner.encounter?.enemies ?? []).map((x) => x.uid as unknown as number));
   return signsOf(act).flatMap((s): Beat[] => (s.kind === "steps" && there.has(s.foe) ? [{ beat: "own", move: KING_NOTCH, who: foeFigure(s.foe), ms: 0 }] : []));
 }
+/** What the ore she digs takes of The Geode flies off it as her pick lands, as it does where a hit knocks one out (2026-12-24, as asked). */
+function oreTakes(cue: EventCue, at: At): readonly Beat[] {
+  const lost = courseOf(at.before ?? null)?.seam.all === true ? restOfFire(cue).find(isBite) : undefined;
+  return lost === undefined ? [] : [{ ...lands(foeFigure(lost.unit.uid), -lost.delta, -lost.delta), light: true }];
+}
 /** Its health falls as its Cracks have opened, and then it goes about its act, or goes down. What takes the last of it in her Work, the ore dug out of the Geode, has it go down there and then. */
 function bitten(cue: EventCue, at: At): readonly Beat[] {
   const act = cue.within.at(-1), e = cue.event;
   if (!isBite(e)) return [];
   if (act?.block !== "enemyAct") {
     const { list, i } = placeOf(cue), foe = e.unit.uid as unknown as number;
-    return list.slice(i + 1).some((x) => isBite(x) && (x.unit.uid as unknown as number) === foe) ? [] : goesDown(cue, foe, at);
+    return [...pastNotch(e, -e.delta, at), ...(list.slice(i + 1).some((x) => isBite(x) && (x.unit.uid as unknown as number) === foe) ? [] : goesDown(cue, foe, at))];
   }
   if (act.children.find(isBite) !== e) return [];
   const uid = actorOf(act, cue.within.slice(0, -1), at), now: Beat = { beat: "hold", ms: 0 };
@@ -882,6 +887,8 @@ function signBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
   if (sign.kind === "sets") return off || !("block" in sign.on) ? [] : [{ beat: "own", move: KING_SETS, who: foeFigure(sign.foe), n: sign.on.block, ms: 0 }];
   if (sign.kind === "cracks") return [{ beat: "own", move: GOES_UNDER, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.under }];
   if (sign.kind === "beds" || sign.kind === "wakes") return [{ beat: "own", move: sign.kind === "beds" ? DIGS_IN : WOKEN_UP, who: foeFigure(sign.foe), ms: off ? 0 : HOLD[sign.kind] }];
+  // The ore her hit knocks out of it takes its health there and then: the bar falls with the event after.
+  if (sign.kind === "knocks") return [lands(foeFigure(sign.foe), sign.off ?? 0, sign.off ?? 0)];
   if (sign.kind === "empties") return [{ beat: "own", move: GEODE_OPENS, who: foeFigure(sign.foe), ms: off ? 0 : HOLD.gapes }];
   if (sign.kind === "fills") return off ? [] : [{ beat: "own", move: GEODE_FILLS, who: foeFigure(sign.foe), ms: HOLD.fills }];
   if (sign.kind === "chips" || sign.kind === "gilds" || sign.kind === "patched") return goldBeats(sign, stoppedBy(e) !== null, off);
@@ -917,7 +924,7 @@ function mechBeats(e: Of<"mech">, cue: EventCue, at: At): readonly Beat[] {
       const dig = before(cue)[0];
       // Her act is a dig already where her card is known (plays.ts): the pose is for a stage that plays none.
       const acted = dig?.e === "mech" && playOf(dig, placeOf(cue).list, at) !== null && !("level" in at && at.level === "off");
-      return [...(dig !== undefined && isFire(dig) && !acted ? [{ beat: "pose", who: HERO, pose: "contact" } as const] : []), ...oreHeld(HOLD.dig, e, at), ...heardBeats(e, at)];
+      return [...(dig !== undefined && isFire(dig) && !acted ? [{ beat: "pose", who: HERO, pose: "contact" } as const] : []), ...oreHeld(HOLD.dig, e, at), ...oreTakes(cue, at), ...heardBeats(e, at)];
     }
     case "walled": {
       // Of several blows that come from both sides (2026-12-23) the wall's part is told with each, and held for on the last: a
