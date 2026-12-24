@@ -129,6 +129,13 @@ const voices: Record<string, Voice> = {
     creak(s, 0.12, 0.3, 140, 0.35);
     china(s, 0.03, 0.8, 0.9);
   }), 2),
+  rises: v(980, -4, (s) => s.hall(0.9, 1100, -11, () => { // out of the pile, and from below the floor of the car
+    s.burst({ at: 0, dur: 0.46, type: 'bandpass', freq: 130, to: 640, q: 1.1, attack: 0.3, peak: 1.5 });
+    drone(s, 0, note('D2'), 0.6, 1, 280);
+    creak(s, 0.03, 0.36, 92, 0.6);
+    paper(s, 0.24, 0.16, 700, 2600, 0.8);
+    for (const [i, name] of (['D4', 'F4', 'A4'] as const).entries()) glass(s, 0.34 + i * 0.07, note(name), 0.42, 0.22);
+  }), 2),
   climb: v(320, -11, (s) => { // one glass after the other is struck, up the row
     glass(s, 0, note('D5'), 0.3, 0.6);
     wood(s, 0, 294, 0.5, 0.05);

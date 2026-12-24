@@ -8,6 +8,7 @@ import { exiledOf, goesAway, takesIn } from './away';
 import { Bits, burst, ring, scrap } from './bits';
 import { BOLT, bolt, glowOf, isLightning, shakes } from './bolt';
 import { clockOf, isLast, useFallen } from './clock';
+import { graveOf, heaves, revives, wisps } from './dead';
 import { DRAWS, reach } from './reach';
 import { climbs, great, useRise } from './rises';
 import { flares, gives, jolts, stepsBack, weigh } from './felt';
@@ -220,6 +221,20 @@ export function Blows() {
     if (lit && from) bits.current?.add(bolt({ from: item ? { x: from.x, y: from.y - from.h * 0.2 /* out of its painting */ } : from, to: hits.map((t) => lay(t)!), lands, much: Number(top.text.match(/(\d+) damage/)?.[1] ?? 2), last: ends, glow: glowOf(spell) }));
     else if (does === 'burn' || does === 'stop') draw(hits.map((t) => ({ mark: does, ...lay(t)!, spent: !card(t), from: does === 'burn' ? from : null, n: null, size: 1.1, late: lands - 20, flew: lands - 20 - wind * 0.6 })));
     return () => [strikes, ...gone].forEach((a) => a?.cancel()); // from there the frame takes it to its pile
+    // One beat, once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat]);
+
+  // Who is brought back out of a graveyard is held up like whoever comes by a spell, and rises out of its pile to there.
+  useLayoutEffect(() => {
+    const id = beat?.kind === 'comes' && typeof beat.shows === 'string' ? beat.shows : null, who = id === null ? null : graveOf(board, id), pile = who && el(`zone:${who}.graveyard`), home = own.current?.getBoundingClientRect(), r = pile ? pile.getBoundingClientRect() : null;
+    if (!pile || !r?.width || !home) return;
+    const face = document.querySelector(`.t-announce-card[data-card="${CSS.escape(id!)}"] .t-announce-face`), x = r.left + r.width / 2 - home.left, y = r.top + r.height / 2 - home.top;
+    say('rises', { pan: pan(x) });
+    if (still()) return;
+    heaves(pile);
+    revives(face);
+    bits.current?.add([ring(x, y, r.width, '#8a6fd0', 0, 380), ...(face ? wisps({ x, y }, () => { const f = face.getBoundingClientRect(); return f.width ? { x: f.left + f.width / 2 - home.left, y: f.top + f.height / 2 - home.top } : null; }, r.width) : []), ...burst(scrap, { x, y, dx: 0, dy: who === 'you' ? -1 : 1, wide: 1.1, n: 14, speed: 420, colours: ['#4b3a86', '#8a6fd0', '#fff6e2'], size: 0.7, falls: 700 })]);
     // One beat, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
