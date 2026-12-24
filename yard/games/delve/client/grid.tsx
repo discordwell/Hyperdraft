@@ -119,12 +119,17 @@ export function Tag(props: { readonly big?: boolean; readonly glyph?: GlyphName;
   );
 }
 
-/** A stop's tooltip: who waits there where the map shows him (`who`), its kind's word and what is there, and of a plain fight ahead the ore it pays beyond what is dug. */
+/**
+ * A stop's tooltip: who waits there where the map shows him (`who`), else its kind's word; under it what is there, and of a
+ * plain fight ahead the ore it pays beyond what is dug. Regression (played by finger on a phone, 2026-12-23): the kind and
+ * all it says were the title, nine lines of capitals over the stops beside it.
+ */
 export function wayWords(stop: MapFacts["stops"][number], word: string, who?: string): { readonly title: string; readonly line: string } {
-  const title = stop.says === undefined || stop.says === "" ? word : `${word}: ${stop.says}`;
-  if (who !== undefined) return { title: who, line: `${title}.` };
-  if (!payMarked(stop)) return { title, line: stop.name ?? "" };
-  return { title, line: `Win it for ${stopPays(stop).map((p) => p.says).join(" and ")} on top of what you dig.` };
+  const says = stop.says ?? "";
+  if (who !== undefined) return { title: who, line: says === "" ? `${word}.` : `${word}: ${says}.` };
+  const pays = payMarked(stop) ? stopPays(stop).map((p) => p.says).join(" and ") : "";
+  const more = pays !== "" ? `Win it for ${pays} on top of what you dig.` : (stop.name ?? "");
+  return { title: word, line: [says === "" ? "" : `${says[0]!.toUpperCase()}${says.slice(1).replace(/\.$/, "")}.`, more].filter((x) => x !== "").join(" ") };
 }
 
 /** The tag of a harder fight: the word the map marks its way with. */

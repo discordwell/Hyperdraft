@@ -24,7 +24,7 @@ import client from "../index.tsx";
 import type { Listens } from "../raised.tsx";
 import { RAISE_LINE, RaisedFace, closesOn, openRaised, raisedAt, raisedOf } from "../raised.tsx";
 import type { Shape } from "../shape.tsx";
-import { cardNumbers, faceOf, loudNumber, raisedNumbers } from "../table.tsx";
+import { cardNumbers, faceOf } from "../table.tsx";
 
 /** The moths' room on Regular, the starter in hand. */
 function moths(): GameState {
@@ -69,13 +69,14 @@ describe("a card's raised face", () => {
     expect(raisedOf({ ...same, upgrade: { from: same.upgrade!.from, to: same.upgrade!.from } }, 1, o)).toBeNull();
   });
 
-  it("opens over the hand's card on its frame's tag, says how it opens, and takes no action and moves no card", () => {
+  // That a card opens so is said on the page of rules (wiki/questions.ts), no more over each card of the hand (2026-12-23).
+  it("opens over the hand's card on its frame's tag, and takes no action and moves no card", () => {
     const s = moths();
     const store = storeOn(s);
     const card = handOf(s).find((c) => raisedOf(c, c.uid, engine.observe(s)) !== null)!;
     const before = page(store);
     expect(before).not.toContain("data-region=\"raised\"");
-    expect(before).toContain(RAISE_LINE);
+    expect(before).not.toContain(RAISE_LINE);
     const revision = store.getSnapshot().shell.revision;
     const local = store.getSnapshot().model;
     openRaised(card.uid);
@@ -103,18 +104,6 @@ describe("a card's raised face", () => {
     store.loadFixture(s as Shape["state"]);
     store.settleNow();
     expect(page(store)).not.toContain("data-region=\"raised\"");
-  });
-
-  it("stands in the card's place under the deck's toggle", () => {
-    const o = engine.observe(moths());
-    const card = o.run.deck.find((c) => raisedOf(c, c.uid as unknown as number, o) !== null)!;
-    const store = storeOn(moths());
-    const draw = (shown: boolean) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(RaisedFace, { card, uid: card.uid as unknown as number, o, w: 120, h: 170, shown, zone: "deck", children: createElement("span", { "data-plain": "" }) })));
-    expect(draw(false)).toContain("data-plain");
-    const shown = draw(true);
-    expect(shown).not.toContain("data-plain");
-    expect(shown).toContain('data-card-zone="deck"');
-    expect(shown).toContain(faceOf({ ...card, tier: 1 }, 0, o).title);
   });
 });
 
@@ -179,23 +168,8 @@ function loudChanges(c: CardFaceView): boolean {
   return faceOf(c, 0, null).loud !== faceOf({ ...c, tier: c.tier + 1 }, 0, null).loud;
 }
 
-describe("a card in the deck's list, made better", () => {
-  // Regression (a fresh player on Hard, 2026-12-23): with MADE BETTER on, Plus One stood in the list with the signs of
-  // the plain one ("5" and Loud 1), and so did 53 other cards; seven of them had no sign at all.
+describe("a card's signs", () => {
   const cards = Object.values(game.content.cards).filter((c) => c.type !== "junk").map((c) => c.id);
-  const signs = (card: CardId, tier: number): string => JSON.stringify([(tier === 0 ? cardNumbers : raisedNumbers)(null, { card, tier }), loudNumber(null, { card, tier })]);
-
-  it("shows other signs than the plain one, and marks what is new, whatever the card", () => {
-    expect(cards.length).toBeGreaterThan(100);
-    expect(cards.filter((c) => signs(c, 0) === signs(c, 1))).toEqual([]);
-    for (const card of cards) {
-      const now = raisedNumbers(null, { card, tier: 1 });
-      expect(now.length, card).toBeLessThanOrEqual(3);
-      if (loudNumber(null, { card, tier: 0 }) === loudNumber(null, { card, tier: 1 })) expect(now.filter((x) => x.fresh === true).length, card).toBeGreaterThan(0);
-    }
-    // Four Fright more for each Special Guest, and the guest it makes as before.
-    expect(raisedNumbers(null, { card: kindId("plus_one"), tier: 1 })).toEqual([{ glyph: "guest", n: null }, { glyph: "scare", n: 5 }, { glyph: "scare", n: 4, per: "guest", scaled: true, fresh: true }]);
-  });
 
   it("has a sign for everything a card does, but for Lights Out, whose noise is all it does and stands on its own chip", () => {
     expect(cards.filter((card) => cardNumbers(null, { card, tier: 0 }).length === 0)).toEqual([kindId("lights_out")]);

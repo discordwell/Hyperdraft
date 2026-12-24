@@ -246,7 +246,10 @@ function atRest(): GameState {
   map.at = map.stops.find((x) => x.row === 4 && x.kind !== "bench")!.id;
   s.run.map = map;
   endDay({ game, state: s, log: createLog(false) });
-  return s;
+  // The map waits for the press before every stop (2026-12-23): the one way on from here is the rest.
+  const [on, ...others] = legalActions(game, s).filter((l) => l.action.t === "travel");
+  if (on === undefined || others.length > 0) throw new Error("no single way on to the rest");
+  return after(s, on.action);
 }
 const after = (s: GameState, a: Action): GameState => {
   const r = step(game, s, a);
@@ -450,7 +453,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "wall-again": {
     says: "no",
-    shows: "a Drystone Wall stands two Works and gains, breaks, and laid again stands as it first did; a Turf Wall laid flat stands again with one gain; with a Rebuild standing the broken wall is laid again as a wall a tier higher is first laid",
+    shows: "a Drystone Wall stands two Works and gains, breaks, and laid again stands as it first did; a Turf Wall laid flat stands again with one gain; with a Rebuild standing the broken wall is laid again as a wall a level higher is first laid",
     play: () => {
       const first = wallHealth(["wall"], "wall@1", 1);
       const grown = fight(["wall"]).work("wall@1").work().on(1)!.health;
@@ -502,7 +505,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "fires-twice-on-the-face": {
     says: "fact",
-    shows: "Swing Through and a Pick on the face with 1 ore left: it digs the ore, then hits as a Pick does; with ore for both fires it digs twice and hits nothing",
+    shows: "Swing Through and a Pick on the face with 1 ore left: it digs the ore, then hits as a Pick does; with ore for both activates it digs twice and hits nothing",
     play: () => {
       const deck: Card[] = ["swing", "pick"];
       const f = fight(deck, { seam: seam(1) }).work("swing@3 pick@4");
@@ -598,7 +601,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "two-tempers": {
     says: "yes",
-    shows: "a Pick right of two Tempers hits harder than right of one, and harder there than between them; both ring in a Work that lifts it, and neither in a later Work with no edge laid",
+    shows: "a Pick right of two Tempers hits harder than right of one, and harder there than between them; both ring in a Work that lifts it, and neither in a later Work with no tool laid",
     play: () => {
       const deck: Card[] = ["temper", "temper", "pick"];
       const none = dealt("pick@3", deck);
@@ -615,7 +618,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "two-folds": {
     says: "yes",
-    shows: "a Brace just right of a wall has it hit for more with two Folds standing than with one, by as much again, where the walls that are no Fold are the same, and one just left of it mends it for as much; both ring; and a second Fold raises what the first gives by nothing, where a second Drystone does",
+    shows: "a Brace just right of a wall has it hit for more with two Folds standing than with one, by as much again, where the walls that are no Fold are the same, and one just left of it heals it for as much; both ring; and a second Fold raises what the first gives by nothing, where a second Drystone does",
     play: () => {
       const deck: Card[] = ["fold", "fold", "wall", "wall", "brace"];
       // The walls laid in one Work, and in the next a Brace beside the Drystone on block 1: what its wall hits the foe for.
@@ -641,21 +644,20 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "drawn-edge": {
     says: "yes",
-    shows: "a Temper lifts a Drive Home after Draw the Edge and no other Drive Home; a Pick beside the drawn one hits harder than beside another Pick; laid again with no Draw the Edge, the Drive Home hits as it always did",
+    shows: "a Temper lifts a Drive Home after Sharpen and no other Drive Home; Drill the Line cracks more for the drawn one than for a Pick; laid again with no Sharpen, the Drive Home hits as it always did",
     play: () => {
       const deck: Card[] = ["temper", "drawedge", "drive", "pick", "pick"];
       expect(dealt("temper@1 drive@2", deck)).toBe(dealt("drive@1", deck));
       expect(dealt("temper@1 drawedge@2 drive@3", deck)).toBeGreaterThan(dealt("drawedge@1 drive@2", deck));
-      // A Temper reads how many edges are there from its second Work on (2026-12-23).
-      const under = (row: string): number => fight(deck).work("temper@1").work(row).hurt();
-      const beside = (row: string): number => under(row) - under(row.replace("pick@2 ", ""));
-      expect(beside("pick@2 drawedge@3 drive@4")).toBeGreaterThan(beside("pick@2 pick2@3"));
+      // Drill the Line's Cracks go by how many edges are laid.
+      const cracks = (row: string): number => dealt(`drillline@1 ${row}`, ["drillline", ...deck]) - dealt(row, ["drillline", ...deck]);
+      expect(cracks("drawedge@2 drive@3")).toBeGreaterThan(cracks("pick@2"));
       expect(fight(deck).work("drawedge@1 drive@2").work("drive@1").hurt()).toBe(dealt("drawedge@1 drive@2", deck) + dealt("drive@1", deck));
     },
   },
   "honed-twice": {
     says: "yes",
-    shows: "a Pick after Hone and Swing Through hits as it is and then a tier higher, and fires two tiers higher at the next Work; after two Hones it climbs two tiers each time",
+    shows: "a Pick after Hone and Swing Through hits as it is and then a level higher, and gains two levels at the next Work; after two Hones it climbs two levels each time",
     play: () => {
       const deck: Card[] = ["hone", "hone", "swing", "pick"];
       const at = (tier: number): number => dealt("pick@1", [["pick", tier]]);
@@ -795,7 +797,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "shop-gives": {
     says: "fact",
-    shows: "a common of tier 3 pays for a common of the Trader's alone, which comes at tier 3; a starting card pays for it with gold and never without; a keepsake, a card no fight gives and a card taken out each cost gold",
+    shows: "a common of level 3 pays for a common of the Trader's alone, which comes at level 3; a starting card pays for it with gold and never without; a keepsake, a card no fight gives and a card taken out each cost gold",
     play: () => {
       const s = atTrader(["hone", "staggered"], 999);
       const trades = (at: GameState, from: KindKey) => legalActions(game, at).flatMap(({ action: a }) => (a.t === "tradeCard" && at.run.deck[a.give]!.card === kindId(from) ? [a] : []));

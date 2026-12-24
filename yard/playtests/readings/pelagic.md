@@ -1,10 +1,9 @@
-# Pelagic: Hard with pairs that meet more often, 23 December 2026 (1b71ca653), read by 13:50 UTC
+# Pelagic: the new cards and mana, 24 December 2026 (8b10f7706, the build that is out), read by 00:32 UTC
 
-- **A strong human should win about half the runs on Hard.** Our strongest test player, going boldly over the map, won 16 of 30, so 36 to 70 in 100, as on the build before (719ddd158).
-- **A player with a person's habits wins about one run in three:** 11 of 30, so 22 to 54 in 100. It was 8 of the same 30 two builds before. One of its runs found no end within an hour and counts as not won.
-- **They're Not Waving is the hunt to look at.** It ended 3 of the 15 runs of the strongest that met it and takes 22 health, where Act 3's ordinary hunts take 9. The Hairy Crab does most of it, and hits hardest on turn 6.
-- **Bosses end fewer runs than before:** Act 2's two ended 2 of 26 for the strongest, Carmine 2 of 18. Carmine still takes 28 health.
-- **Cold Squid is right now:** 11 health, and it ended 1 of 32 meetings.
-- **The pairs meet twice as often and are still rare.** Once one half was held, the other was shown later in 10 of 33 cases (5 of 31 before). Both halves were held together in 2 of 30 runs, and both were won.
-- **What to change first:** a step off the Hairy Crab. Then make the other half of a pair certain at the next shop or boss, if a pair is to be a plan. None of the seven is too strong when held.
-- How: 60 runs on Hard from the same 30 starts, 30 by each of two test players that see only what a player sees.
+- **A strong human should win a bit under half the runs on Hard.** Our strongest test player won 9 of 20, so 26 to 66 in 100. On the same starts it won 14 on the build before (00042733b).
+- **A player with a person's habits wins about one run in three:** 6 of 20, so 15 to 52 in 100; 12 before.
+- **Act 1 asks something now.** A hard hunt there takes 14 health, where it took next to nothing, and Broadbill takes 21.
+- **Carmine, at the end, is the hardest thing in the game.** He takes 47 health from the strongest player and ended 6 of the 15 runs that came to him.
+- **Nearly every second turn leaves one way to spend the mana, or none:** 591 of 1,207 turns from turn 3 on.
+- **What to change first:** a small step off Carmine. Then a step on for two of Act 3's hard hunts, which take less than those of Act 1: Four Ribbons and The One That Hasn't Eaten take 7 health each.
+- How: 40 whole runs on Hard from the same 20 starts, 20 by each of two test players that see only what a player sees. Regular was not played.

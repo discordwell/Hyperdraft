@@ -50,8 +50,12 @@ export function doingOf(f: Asking | undefined, told: Told): string | null {
       const took = said(told.done, "takes");
       return `box-${Math.min(BOX, (f.holds?.length ?? 0) + took)}${took === 0 && said(told.will, "takes") > 0 ? "-asks" : ""}`;
     }
-    // The third card splits it.
-    case "stone": { if (said(told.done, "splits") > 0) return "split"; const n = (f.n ?? 0) + said(told.done, "sticks"); return n === 0 ? null : `stuck-${Math.min(n, 3)}`; }
+    // The third card splits it. The one of the row it will keep is seen in it before the press (2026-12-23, as asked: "the card is seen sticking in him").
+    case "stone": {
+      if (said(told.done, "splits") > 0) return "split";
+      const n = Math.min((f.n ?? 0) + said(told.done, "sticks"), 3), comes = said(told.will, "sticks") > said(told.done, "sticks") && n < 3;
+      return n === 0 && !comes ? null : `stuck-${n}${comes ? "-comes" : ""}`;
+    }
     // It gets up as it hears her: a step for each blow past its first.
     case "bear": return told.blows > 1 ? `hears-${Math.min(HEARS, told.blows - 1)}` : null;
     // The Den Mother crouches with her teeth bared while a blow of the row is still to come that she will snap at.

@@ -300,9 +300,9 @@ describe("the probe pack", () => {
   it("plays the cage and the dare on the Site's plan, in the game's words and statuses", () => {
     expect([game.rules.mechanics.defining.id, game.rules.mechanics.risk?.id]).toEqual(["cage", "dare"]);
     expect(game.content.map).toBe(PLAN);
-    expect(game.words).toMatchObject({ hero: "the Beast", health: "nerve left", heroHealth: "health", caged: "is shut in", beat: "cage", pass: "win", passed: "won" });
+    expect(game.words).toMatchObject({ hero: "the Beast", health: "Fright left to break", heroHealth: "health", caged: "is shut in", beat: "cage", pass: "win", passed: "won" });
     // LN124, LN161, LN229.
-    expect(game.words).toMatchObject({ money: "prize money", relic: "trophy", outFirst: "it is shut in first", hits: "reached", statusEnds: "ends", goal: "one", healthLost: "nerve" });
+    expect(game.words).toMatchObject({ money: "prize money", relic: "trophy", outFirst: "it is shut in first", hits: "reached", statusEnds: "ends", goal: "one", healthLost: "Fright to break" });
     // A3 r1 (B6): Starstruck stacks, so its count is said; Cornered and the count are what they add.
     expect(game.words?.statusCounts).toEqual({ [CORNERED]: "adds", [COUNTED]: "adds", [BAG]: "adds" });
     for (const w of [game.words?.hardJunk, game.words?.unknownHolds, game.words?.opening]) expect(w?.trim()).toBeTruthy();
@@ -332,7 +332,7 @@ describe("the probe pack", () => {
     }
     expect(fights).toBeGreaterThan(1);
     expect([...screens].sort()).toEqual(expect.arrayContaining(["board", "encounter", "reward"]));
-  }, 300_000);
+  });
 });
 
 // ---- promise 14: the kept cards ------------------------------------------------------------------------------------

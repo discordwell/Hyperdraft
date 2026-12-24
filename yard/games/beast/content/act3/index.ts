@@ -438,16 +438,17 @@ const OPENING: readonly EndingSlot[] = panelsOf("a3-open", OPENING_LINES);
  * anywhere."; "He's still waiting."; Ruth writing on his page; her rules in the morning; and "Day one." up at the camera.
  *
  * Each moment has a picture of its own (client/skin/day_one.ts), named by what it shows (the coordinator, 2026-12-23):
- * nine of the ten pages stood over the yard with SCP-3125 in its cage, which a run that walked away never shut in. The
- * last is the end card's, his block with everybody this run shut in (client/back_in.tsx).
+ * nine of the ten pages stood over the yard with SCP-3125 in its cage, which a run that walked away never shut in. Nor
+ * did one that read the script through and shut in no spider: its cage stands open and empty (a3-end-loose). The last
+ * is the end card's, his block with everybody this run shut in (client/back_in.tsx).
  */
 const ENDING_LINES: readonly StoryLine[] = sceneOf("a3-end").lines ?? [];
 const WON_SET: Condition = { cond: "flag", flag: WON, set: true };
 const KEPT_SET: Condition = { cond: "flag", flag: KEPT, set: true };
 /** Each picture as its choices, first that holds: what it shows, the lines of a3-end by their place, and the flags it needs. */
 const ENDING_CHOICES: readonly (readonly { readonly shows: string; readonly lines: readonly number[]; readonly when: readonly Condition[] }[])[] = [
-  [{ shows: "scene/a3-end", lines: [0], when: [WON_SET] }, { shows: "scene/a3-end-room-open", lines: [4], when: [] }],
-  [{ shows: "scene/a3-end", lines: [1, 2], when: [WON_SET] }],
+  [{ shows: "scene/a3-end", lines: [0], when: [WON_SET, KEPT_SET] }, { shows: "scene/a3-end-loose", lines: [0], when: [WON_SET] }, { shows: "scene/a3-end-room-open", lines: [4], when: [] }],
+  [{ shows: "scene/a3-end", lines: [1, 2], when: [WON_SET, KEPT_SET] }, { shows: "scene/a3-end-loose", lines: [1, 2], when: [WON_SET] }],
   [{ shows: "scene/a3-end-room-shut", lines: [3], when: [WON_SET] }],
   [{ shows: "scene/a3-end-kept", lines: [5], when: [KEPT_SET] }],
   [{ shows: "scene/a3-end-gate", lines: [6], when: [] }],

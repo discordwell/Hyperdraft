@@ -43,6 +43,8 @@ export const ICONS = {
   light: [['M6.6 7.4H11.2V13.4H6.6ZM12.8 7.4H17.4V13.4H12.8ZM6.6 15H11.2V21H6.6ZM12.8 15H17.4V21H12.8Z'], ['M12 1.6V4M4.4 3.8L5.4 4.9M19.6 3.8L18.6 4.9M1.4 11.4H3.4M20.6 11.4H22.6', 1.9]],
   /** A small ship with its flame long behind it: no hand is in it, and so it is never taken for `far`. */
   leaves: [['M10 14L1.8 22.2', 2.8], ['M6.6 11.6L2.8 15.4M12.4 17.4L8.6 21.2', 2.2], ['M8.6 10.8L12.8 5L22.8 1.2L19 11.2L13.2 15.4L12.6 11.4Z']],
+  /** An arrow that turns round, as on UNDO: what was done is taken back (asked for so, 2026-12-24). */
+  back: [['M4.4 9H14.8A5.7 5.7 0 0 1 14.8 20.4H8.6', 3], ['M9.4 2.6V15.4L1.4 9Z']],
   /** A ship that breaks out of the ring of our hands. */
   loose: [['M12.6 4.4A9 9 0 1 0 20.6 12.2', 3], ['M8.6 17.2L12.4 9.4L23 1L20.4 6.6L15.2 13.6Z']],
   drifts: [['M1.8 12H3.4M7 12H9.4', 2.6], ['M12.4 4.8L22.6 12L12.4 19.2Z']],

@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import type { Cuff, Reach, Spot } from "../client/fight/arms-types.ts";
-import { bear, calm, her, under } from "../client/her-layer.tsx";
+import type { Layers } from "../client/her-layer.tsx";
+import { calm, useSea } from "../client/her-layer.tsx";
 import type { Painted, Pose } from "../client/hold-hand.ts";
 import { highOf, laidOn, onPage, otherHand, takenBy, turned } from "../client/hold-hand.ts";
 import { ease, mixed } from "../client/move/flights.ts";
@@ -59,10 +60,10 @@ const QUIET = 0.83, STILL = 0.95;
 /** Where what leaves her hands goes: null: away over her back. `s`: it is put down there, and is so large then. */
 type Off = { readonly to: (Spot & { readonly s?: number }) | null };
 /** What leaves her hands goes on by itself: to her mouth, back into its cubicle, or away over her back. */
-function goesOff(el: HTMLElement, at: Seat, to: Off["to"], w: number, h: number, nth: number): void {
+function goesOff({ front }: Layers, el: HTMLElement, at: Seat, to: Off["to"], w: number, h: number, nth: number): void {
   const k = pace();
   if (k === 0 || document.hidden) return;
-  const { front } = under(), by = (p: Spot, s: number, turn: number): string => `translate(${p.x - w / 2}px, ${p.y - h / 2}px) scale(${s}) rotate(${turn}deg)`, away = nth % 2 === 0 ? 1 : -1;
+  const by = (p: Spot, s: number, turn: number): string => `translate(${p.x - w / 2}px, ${p.y - h / 2}px) scale(${s}) rotate(${turn}deg)`, away = nth % 2 === 0 ? 1 : -1;
   front.append(el);
   const end = to ?? { x: at.x + away * innerWidth * 0.05, y: at.y - innerHeight * 0.2 };
   el.animate([{ transform: by(at, at.s, 0), opacity: 1 }, { opacity: to === null ? 0.7 : 1, offset: to?.s === undefined ? 0.55 : 0.8 }, { transform: by(end, to === null ? 0.72 * at.s : (to.s ?? 0.16), away * (to === null ? 26 : to.s === undefined ? 12 : 0)), opacity: 0 }], { duration: (to === null ? 900 : 480) * k, easing: to === null ? "cubic-bezier(.3,.1,.6,1)" : "ease-in", fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
@@ -73,10 +74,10 @@ type Seat = Spot & { readonly s: number };
 const LIFTS = 700;
 const rises = (from: Seat, to: Seat, u: number): Seat => ({ x: mixed(from.x, to.x, ease(Math.max(0, (u - 0.3) / 0.7))), y: mixed(from.y, to.y, ease(Math.min(1, u / 0.85))), s: mixed(from.s, to.s, ease(u)) });
 /** A hand that keeps what it has goes down behind her with it. */
-function sinks(el: HTMLElement, by: number): void {
+function sinks({ hold }: Layers, el: HTMLElement, by: number): void {
   const k = pace(), at = el.style.transform || "translate(0, 0)";
   if (k === 0 || document.hidden) return;
-  under().hold.append(el);
+  hold.append(el);
   el.style.cssText += ";position:absolute;left:0;top:0;transform-origin:0 0;max-width:none";
   el.animate([{ transform: at, opacity: 1 }, { opacity: 1, offset: 0.6 }, { transform: `translate(0, ${by}px) ${at}`, opacity: 0 }], { duration: 520 * k, easing: "ease-in", fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
 }
@@ -135,7 +136,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
   /** Other arms of hers beside these, `t` in seconds. One whose hand lies on her (`on.is` "wound") is before her, the others behind her. */
   readonly also?: (t: number) => readonly Reach[];
 }): ReactNode {
-  const [hosts, put] = useState<readonly [HTMLElement, HTMLElement] | null>(null);
+  const sea = useSea(), [hosts, put] = useState<readonly [HTMLElement, HTMLElement] | null>(null);
   // What was let go stays before her until it is back.
   const [out, bring] = useState<string | null>(null);
   if (lifted !== null && goes && out !== lifted) bring(lifted);
@@ -144,8 +145,9 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
   useEffect(() => {
     const layer = (): HTMLDivElement => Object.assign(document.createElement("div"), { className: "hf-hold-layer" }), [back, behindHer, lone, fore, beforeHer] = [layer(), layer(), layer(), layer(), layer()];
     // The arm of what is pulled comes up behind her, but before the other hands.
-    under().hold.append(back, behindHer, lone);
-    under().front.append(fore, beforeHer);
+    const layers = sea.under(), { bear } = sea;
+    layers.hold.append(back, behindHer, lone);
+    layers.front.append(fore, beforeHer);
     // No hand is seen without its arm: until both can be drawn there is none (2026-12-23).
     for (const x of [behindHer, beforeHer]) x.style.visibility = "hidden";
     put([behindHer, beforeHer]);
@@ -163,13 +165,13 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, bef
         const spot = sizes.get(id), seat = seats.get(id), goes = told.current.leaves?.(id) ?? null, k = told.current.box.scale;
         pictures.delete(id); seats.delete(id); sizes.delete(id);
         if (spot === undefined || seat === undefined || goes === null) continue;
-        if (spot.whole !== null) sinks(img, spot.thing.h * 1.6 * k);
-        else goesOff(img, seat, goes.to, spot.thing.w * k, spot.thing.h * k, nth++);
+        if (spot.whole !== null) sinks(layers, img, spot.thing.h * 1.6 * k);
+        else goesOff(layers, img, seat, goes.to, spot.thing.w * k, spot.thing.h * k, nth++);
       }
     };
     const draw = (t: number): void => {
       frame = requestAnimationFrame(draw);
-      const ship = her(), bow = ship?.place("rib:0"), stern = ship?.place("rib:4");
+      const ship = sea.her(), bow = ship?.place("rib:0"), stern = ship?.place("rib:4");
       if (ship == null || bow == null || stern == null) return;
       if (behind.there?.() === false || alone.there?.() === false || before.there?.() === false) return;
       if (!folded) { bear({ hang: false }); folded = true; for (const x of [behindHer, beforeHer]) x.style.visibility = ""; }

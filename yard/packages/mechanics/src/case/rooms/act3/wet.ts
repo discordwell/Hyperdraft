@@ -32,6 +32,6 @@ export const wetRule: RoomRule<Run | null> = {
   observe: (es, s) => {
     const n = hands(es);
     const here = es.enc.piles.hand.map((h) => h.uid).filter((uid) => runOf(s).includes(uid));
-    return { short: n === 0 ? "Your next hand stays dry" : `${n} ${n === 1 ? "card gets" : "cards get"} wet next turn`, marked: here.length === 0 ? null : { cards: here, says: "The ink ran" } };
+    return { short: n === 0 ? "Your next hand stays dry" : `${n} ${n === 1 ? "card gets" : "cards get"} wet next turn`, sign: { n }, marked: here.length === 0 ? null : { cards: here, says: "The ink ran" } };
   },
 };

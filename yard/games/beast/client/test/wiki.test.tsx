@@ -172,7 +172,7 @@ describe("the ask box, asked in a player's own words", () => {
     for (const [page, ...asked] of [
       ["t:cornered", "Why did the monster hit harder after it got out?", "Why does it hit harder after it escaped?", "Why is the creature stronger now?", "why did the thing do more damage after it got out of the cage"],
       ["t:burst", "What happens when a monster escapes?", "What happens if the cage breaks?"],
-      ["t:nerve", "How much health does a monster have?", "What are its hit points?"],
+      ["t:fright", "How much health does a monster have?", "What are its hit points?"],
       ["u:cage.nerve", "How do I kill a monster?"],
       ["t:cage", "How do I catch a monster?", "How do I trap it?"],
       ["t:fright", "How do I scare a monster?", "How do I attack?"],
@@ -327,12 +327,9 @@ describe("the signs the answers name, as the pages draw them", () => {
     expect(cuts).toEqual(["3"]);
   });
 
-  // The proposed answer read "0/34" off the line; on a desk a thing with no Fright on it shows its 0 alone, and its nerve
-  // by the target, so the answer says what each number is and names the target.
-  it("nerve-numbers: the line gives Fright, then nerve; the target what is left, and the class's box the push", () => {
+  it("nerve-numbers: the line gives Fright, then where it breaks, and the arrow at a wall the push", () => {
     const plays = [["surprise", 1], ["hello", null]] as const;
     const deck = ["surprise", "hello", "duck", "duck", "duck"] as const;
-    // The example's own room, and a room of two things: over three a phone's line has no room for what is left (phone/play.tsx `LEFT_IN_LINE`).
     for (const room of ["room_096", "guards"]) {
       const s = roomWith(room, deck, plays);
       const { nerve, push } = lineOf(s);
@@ -343,19 +340,14 @@ describe("the signs the answers name, as the pages draw them", () => {
         expect(at('data-value-of="fright:e1">10<'), said).toBeGreaterThan(0);
         expect(at(`data-value-of="nerve:e1">${nerve}<`), said).toBeGreaterThan(at('data-value-of="fright:e1">10<'));
         expect(at(`data-value-of="push:e1">${push}<`), said).toBeGreaterThan(0);
-        if (room === "room_096" && on === "a phone") continue;
-        expect(at(`data-value-of="fright-left:e1">${nerve - 10}<`), said).toBeGreaterThan(0);
-        expect(line.slice(0, at('data-value-of="fright-left:e1"')), said).toContain(`aria-label="${glyphs.target.title}"`);
+        expect(line.slice(0, at('data-value-of="push:e1"')), said).toContain('data-glyph="push"');
       }
     }
     expect(answerOf("nerve-numbers")).toContain("at 10/34 it takes 24 more");
   });
 
-  it("views: the eye and the thumb at the top count what he has shut in cells, and more for each", () => {
-    for (const [on, markup] of drawnOn(moths())) {
-      expect(markup, on).toMatch(new RegExp(`data-tip="Watching"[\\s\\S]{0,1600}>${watching(0)}<`));
-      expect(markup, on).toMatch(new RegExp(`data-tip="Likes"[\\s\\S]{0,1600}>${likes(0)}<`));
-    }
+  it("views: the eye and the thumb at the top count what he has shut in cells, more for each, and wait while he fights", () => {
+    for (const [on, markup] of drawnOn(moths())) expect(markup, on).not.toMatch(/data-tip="(?:Watching|Likes|Subscribed|Your channel)"/);
     for (const n of [0, 1, 5]) expect([watching(n + 1) > watching(n), likes(n + 1) > likes(n)]).toEqual([true, true]);
   });
 
@@ -415,7 +407,6 @@ describe("the popouts that open the run's own pages", () => {
       forgetPages();
     }
     expect(["t:cell", "t:hard"].every((p) => held.has(p))).toBe(true);
-    for (const [on, markup] of drawnOn(moths())) for (const tip of ["Watching", "Likes"]) expect(new RegExp(`<[^>]*data-tip="${tip}"[^>]*>`).exec(markup)?.[0], `${tip} on ${on}`).not.toContain("data-thing");
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     const setup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(NewRun)));
     for (const tip of ["Regular", "Hard"]) expect(new RegExp(`<[^>]*data-tip="${tip}"[^>]*>`).exec(setup)?.[0], tip).not.toContain("data-thing");
@@ -466,13 +457,13 @@ describe("the first fight's guide", () => {
   // The owner, 2026-12-22 (BRIEF 5.99): the odd rule is said with its number before the first choice it touches.
   it("says each odd rule once, with its number, as it first matters", () => {
     const g = guided(["surprise", "put_up_bars", "surprise", "duck", "hello"]);
-    expect(g.says()).toBe("free: All 5 cards are free to play. Click one, then the thing to frighten.");
+    expect(g.says()).toBe("free: All 5 cards are free to play. Click one, then what lights up.");
     g.pick(0);
     expect(g.says()).toBe("noise: Loud 1: the noise frightens everything by 1, in the cage too.");
     g.play(0);
     expect(g.says(), "it stays while the marks it left are new").toContain("noise: Loud 1");
     g.play(1);
-    expect(g.says()).toBe("run: Fill a thing's bar, and it runs into your cage.");
+    expect(g.says()).toBe("run: Frighten a thing until it breaks, and it runs into your cage.");
     g.play(2);
     expect(g.says()).toMatch(/^door: When you end the turn, what is in the cage pushes \d+\. (Put up \d+ more bars? to shut it in|Your 6 bars hold, and the door shuts)\.$/);
     g.endTurn();
@@ -534,7 +525,7 @@ describe("the first fight's guide", () => {
       piles.hand = whole.slice(0, n);
       for (const [size, form] of [[{ w: 1728, h: 934 }, undefined], [{ w: 712, h: 300 }, "phone"]] as const) {
         const said = /data-free-cards="[^>]*>(.*?)FREE/.exec(page(s, size, form))?.[1]?.replace(/<[^>]*>/g, "") ?? null;
-        expect(said, `${size.w}x${size.h} with ${n}`).toBe(n === 0 ? null : n === 1 ? "1 CARD " : "5 CARDS ");
+        expect(said, `${size.w}x${size.h} with ${n}`).toBe(n === 0 ? null : n === 1 ? "1 " : "ALL 5 ");
       }
     }
   });

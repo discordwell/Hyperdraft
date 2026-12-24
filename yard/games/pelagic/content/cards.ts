@@ -19,11 +19,11 @@ export const STARTER_CARDS: Cards = {
     fact: "He is a grouper. Groupers shake their heads at a moray to ask it along on a hunt.",
     cost: cost(1, "drift"), body: [2, 3],
     plain: {
-      text: "When you play a trick, he has +1 power this turn.",
+      text: "Each trick gives him +1 power this turn.",
       rule: ["trick: pump(me,1,0)"],
     },
     practised: {
-      text: "When you play a trick, he has +1 power this turn, and can strike and still guard.",
+      text: "Each trick gives him +1 power this turn, and he can strike and still guard.",
       rule: ["trick: pump(me,1,0); wake(me)"],
     },
   }),
@@ -33,11 +33,11 @@ export const STARTER_CARDS: Cards = {
     fact: "He is a goatfish, and finds his food by feeling for it in the sand with two whiskers under his chin.",
     cost: cost(0, "glow"), body: [1, 2],
     plain: {
-      text: "When he joins, look at the top two cards of your deck and take one.",
+      text: "When he joins, look at your top two cards and take one.",
       rule: ["joins: look(2)"],
     },
     practised: {
-      text: "When he joins or eats, look at the top two cards of your deck and take one.",
+      text: "When he joins or eats, look at your top two cards and take one.",
       rule: ["joins: look(2)", "eats: look(2)"],
     },
   }),
@@ -79,7 +79,7 @@ export const STARTER_CARDS: Cards = {
       ask: one("foe"),
     },
     practised: {
-      text: "2 damage to a foe, and 1 more for each trick you played before it this turn.",
+      text: "2 damage to a foe, and 1 more for each trick before it this turn.",
       rule: ["cast: hit(aim,2+tricks-1)"],
       ask: one("foe"),
     },

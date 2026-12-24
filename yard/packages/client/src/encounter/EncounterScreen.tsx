@@ -24,7 +24,7 @@ import { CaseBand } from "./CaseBand.tsx";
 import { ChoiceBanner } from "./ChoiceBanner.tsx";
 import { FirstFightDemo } from "./Demo.tsx";
 import { Lessons } from "./Lessons.tsx";
-import { dragOf, parkedAt } from "./drag.ts";
+import { dragOf, parkedAt, stopsHim } from "./drag.ts";
 import { handPlaces } from "./hand-places.ts";
 import { AimLayer } from "./AimLayer.tsx";
 import { DragLayer } from "./DragLayer.tsx";
@@ -46,20 +46,20 @@ import { encounterModel, rememberModel } from "./model.ts";
 import { at } from "./place.ts";
 import { PlayerPlate } from "./PlayerPlate.tsx";
 import type { ScreenPlan } from "./plan.ts";
-import { heartOf } from "./plan.ts";
+import { heartOf, hookAsEnds, idleOf } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryPanel } from "./ScryPanel.tsx";
 import { Tune } from "./Tune.tsx";
 import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
-import { aimOf, clearTags, hpCuts, playAfter, sentOff, statusGhosts } from "./targeting.ts";
-import { WayChips, sceneIntent } from "./WayChips.tsx";
+import { aimOf, clearTags, clearsAll, hpCuts, playAfter, sentOff, statusGhosts } from "./targeting.ts";
+import { WayChips, fallsNow, sceneIntent } from "./WayChips.tsx";
 import { comingMoves } from "./IntentChips.tsx";
 import { comingRewrites } from "./band.ts";
 
-/** A foe on the page: his figure, his plate and his chips. */
-const FOES = "[data-enemy-hit], [data-enemy-uid], [data-intent-of]";
+/** What says nothing while a deed is played: a foe's figure, his plate and his chips, and how the turn would end. */
+const HUSHED = "[data-enemy-hit], [data-enemy-uid], [data-intent-of], [data-region=end-turn]";
 
 export function EncounterScreen(props: { readonly frame: Frame }) {
   const store = useStore();
@@ -79,23 +79,26 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   // The row's scale as the stage drew it (stage/fit.ts), so what stands by the figures stands by them as drawn.
   const fit = stageFit(store);
   const rowK = useSyncExternalStore(fit.subscribe, fit.get, fit.get);
-  const m = encounterModel(snap, props.frame, store.game.content, away, rowK, placing);
+  const drawn = encounterModel(snap, props.frame, store.game.content, away, rowK, placing);
   const session = store.currentSession();
+  const settled = drawn !== null && drawn.live && !snap.busy;
+  // The plan of ending the turn now with the staged spend (core's endTurnPlan): the chips, the arrival's chips, the
+  // ghost pips and END TURN read it once the screen is settled (while a replay runs the chips are the intents it
+  // presents); the heart tag and the hatch read the newest one throughout, as Incoming did.
+  const ended = drawn !== null && drawn.live ? (session?.plan(snap.staging.spend, snap.staging.optionalFirst, snap.staging.sent) ?? null) : null;
+  const plan: ScreenPlan | null = ended === null || !settled ? null : { plan: ended, staged: snap.staging.spend.length > 0 };
+  // What a scry turned up waits until the card that asked for it is in his hand.
+  const told = drawn !== null && drawn.enc.pending?.choice === "scryPlace" && fx.scryAhead() ? { ...drawn, enc: { ...drawn.enc, pending: null } } : drawn;
+  const m = told === null || plan === null ? told : { ...told, enc: hookAsEnds(told.enc, plan.plan), idle: idleOf(plan) };
   if (m !== null) {
     fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card, m.layout.backdrop, reducedMotion);
     rememberModel(store, m);
   }
-  const settled = m !== null && m.live && !snap.busy;
   // Nobody's words open over a deed as it is played.
   useEffect(() => {
-    tips.hush(snap.busy ? FOES : null);
+    tips.hush(snap.busy ? HUSHED : null);
     return () => tips.hush(null);
   }, [snap.busy]);
-  // The plan of ending the turn now with the staged spend (core's endTurnPlan): the chips, the arrival's chips, the
-  // ghost pips and END TURN read it once the screen is settled (while a replay runs the chips are the intents it
-  // presents); the heart tag and the hatch read the newest one throughout, as Incoming did.
-  const ended = m !== null && m.live ? (session?.plan(snap.staging.spend, snap.staging.optionalFirst) ?? null) : null;
-  const plan: ScreenPlan | null = ended === null || !settled ? null : { plan: ended, staged: snap.staging.spend.length > 0 };
   // The card whose play the screen previews: the one being dragged, else the selected one.
   const previewUid = dragging?.uid ?? snap.selected;
   const options = m !== null && previewUid !== null && settled ? m.playsOf(previewUid) : [];
@@ -115,11 +118,12 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const parked = m !== null && dragging !== null ? parkedAt(m, dragging, options, snap.staging.spend, handPlaces(store).of(m)) : null;
   const roomIntent = m === null ? null : roomIntentOf(snap, m.enc);
   const scene: StageScene | null = useMemo(
-    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, lying: m.lying, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, stage: snap.stage, roomIntent, intents: snap.intents })),
-    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, m?.augie.pose, snap.stage, reducedMotion, roomIntent, snap.intents],
+    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, lying: m.lying, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, step: m.augie.step, stage: snap.stage, roomIntent, intents: snap.intents })),
+    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, m?.augie.pose, m?.augie.step, snap.stage, reducedMotion, roomIntent, snap.intents],
   );
   if (m === null || scene === null) return null;
   const spendable = store.spendable();
+  const falls = fallsNow(m, snap, plan, clears, clearsAll(settled ? session : null, shownOptions, m.pv.enemies));
   return (
     <div data-region="encounter" data-ends={ending ?? undefined} data-comes={reducedMotion ? undefined : (boss ?? undefined)} className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
@@ -128,7 +132,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <div data-region="stage" aria-hidden="true" style={at(m.layout.stage, { pointerEvents: "none" })} />
       {/* On a phone they stand over the strip's chips and their tap pads, which reach up into them. */}
       <HisInFight u={m.layout.u} purse={m.enc.paysGold === true || (m.enc.mech?.["case"] as CaseView | undefined)?.sale?.pays === "gold" || ending === "won" || fx.closed() !== null} {...(m.layout.phone === true ? { style: { zIndex: "var(--z-preview)" } } : {})} />
-      <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, [sceneIntent(m, plan, snap.intents), ...comingMoves(m, plan, snap.intents)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
+      <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, [{ intent: sceneIntent(m, plan, snap.intents), by: null, later: false }, ...comingMoves(m, plan, snap.intents, stopsHim(dragging?.zone) ? { uid: dragging!.target!, later: dragging!.zone === "ahead" } : null)], snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
       <Leaves by="left">
         <InPlayRail m={m} />
         <Favors m={m} />
@@ -144,9 +148,9 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <SceneChips m={m} plan={plan} reduced={reducedMotion} />
       <EnemyHits m={m} aim={aim} reduced={reducedMotion} />
       {settled && dragging === null && <RoomTake m={m} />}
-      <Enemies m={m} aim={aim} cut={cuts} off={off} ghostChips={ghosts} clears={clears} plan={plan} reduced={reducedMotion} />
+      <Enemies m={m} aim={aim} held={options.some((o) => o.target !== null)} cut={cuts} off={off} ghostChips={ghosts} clears={clears} plan={plan} reduced={reducedMotion} />
       {/* After the enemies, so the page reads and Tab reaches them in the order they act: the room, the wave, who a spend brings. */}
-      <WayChips m={m} plan={plan} reduced={reducedMotion} />
+      <WayChips m={m} plan={plan} falls={falls} reduced={reducedMotion} />
       </Leaves>
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
       <LineBubble m={m} />

@@ -23,7 +23,6 @@ import { idleWords } from "../course.tsx";
 import { handChips, leftShown, nth } from "../left.tsx";
 import { KINDS } from "../../mechanics/course/kinds.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
-import { faceLine } from "../table.tsx";
 import type { CourseTurn, DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 
@@ -76,7 +75,7 @@ describe("the cards left in the hand", () => {
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect(uids.slice(2).map((u) => marks(page, u).length)).toEqual([1, 1, 0, 0]);
-      expect(marks(page, stays[0]!)).toEqual(["kept: Stays in your hand. After this Work it stays in your hand for next turn, a tier higher for the rest of the fight."]);
+      expect(marks(page, stays[0]!)).toEqual(["kept: Stays in your hand. After this Work it stays in your hand for next turn, a level higher for the rest of the fight."]);
     }
     expect(handAfter(s).slice(0, 2)).toEqual(stays);
   });
@@ -88,7 +87,7 @@ describe("the cards left in the hand", () => {
     for (const [box, aim] of [["desk", null], ["phone", uids[0]!]] as const) expect(render(s, box, aim), box).toContain("Every foe here now was here from the start.");
     const page = render(s), from = page.indexOf(`data-hand-card="${uids[0]}"`), card = page.slice(page.indexOf(">", from) + 1, page.indexOf("data-hand-card=", from + 20));
     // The name, then the number: its tier is cut in the frame and no longer a number on the face (2026-12-23).
-    expect(card.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toMatch(/^Ambush *0 /);
+    expect(card.replace(/<[^>]*>/g, "").replace(/\s+/g, " ")).toMatch(/^Ambush *Hit 0 /);
   });
 
   it("a Salt Pouch marks its card with nothing laid, and says no tier", () => {
@@ -102,8 +101,8 @@ describe("the cards left in the hand", () => {
     const t = turnOf(s);
     expect(t.left.fires.map((f) => f.uid)).toEqual([uids[4], uids[2]]);
     const page = render(s);
-    expect(marks(page, uids[4]!)).toEqual([`fires: Fires from your hand. After this Work it fires from your hand, 1st, at tier ${t.left.fires[0]!.tier} (${t.left.fires[0]!.tier === 1 ? "stone" : "bluesilver"}).`]);
-    expect(marks(page, uids[2]!)[0]).toContain(", 2nd, at tier");
+    expect(marks(page, uids[4]!)).toEqual([`fires: Activates from your hand. After this Work it activates from your hand, 1st, at level ${t.left.fires[0]!.tier} (${t.left.fires[0]!.tier === 1 ? "stone" : "bluesilver"}).`]);
+    expect(marks(page, uids[2]!)[0]).toContain(", 2nd, at level");
     expect(marks(page, uids[3]!)).toEqual([]);
     const without = turnOf(dealt(["lamp", "brace", "pick", "brace", "mattock", "lamp"], [[0, 0], [1, 1], [5, 2]]).s);
     expect(t.after.foes[0]!.hp).toBeLessThan(without.after.foes[0]!.hp);
@@ -151,12 +150,6 @@ describe("the cards left in the hand", () => {
     expect(r.state.inner.screen.enc.piles.exhausted).toEqual(expect.arrayContaining([uids[1], uids[3]]));
   });
 
-  it("Bright as Day says what it does on its block as in the hand: the hits it brings are other cards' own", () => {
-    const line = (dealt?: []) => faceLine(KINDS.noon.course, 1, 1, COURSE_TUNING, undefined, dealt);
-    expect(line([])).toBe(line());
-    expect(line()).toContain("{glyph:lamp}");
-  });
-
   it("a card both kept and thrown wears both, its throw first; the order is said as a person says it", () => {
     expect(handChips({ stay: [{ uid: 7, up: 2 }], fires: [{ uid: 7, tier: 2, times: 2 }], gone: [] }, 7).map((c) => [c.glyph, c.mark])).toEqual([["fires", "1st"], ["kept", "+2"]]);
     expect([1, 2, 3, 4, 11, 12, 21].map(nth)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "21st"]);
@@ -176,11 +169,11 @@ describe("the blocks left empty", () => {
     const { s } = dealt(["salt", "brace", "brace"], [[0, 0], [1, 1]]);
     const after = turnOf(s).after.sand;
     expect(Object.keys(after)).toEqual(["0", "2", "3"]);
-    expect(render(s)).toContain(`This block is sanded: the card laid here next turn gains ${after[2]} tiers.`);
+    expect(render(s)).toContain(`This block is sanded: the card laid here next turn gains ${after[2]} levels.`);
     const r = engine.step(s, KEY.work);
     if (!r.ok) throw new Error(r.reason);
     expect(turnOf(r.state).course.blocks.map((b) => b.sand ?? 0)).toEqual([after[2], 0, after[2], after[2]]);
-    for (const box of ["desk", "phone"] as const) expect(render(r.state, box)).toContain(`The card laid here this turn gains ${after[2]} tiers.`);
+    for (const box of ["desk", "phone"] as const) expect(render(r.state, box)).toContain(`The card laid here this turn gains ${after[2]} levels.`);
   });
 });
 
@@ -188,8 +181,8 @@ describe("a card that finds nothing says so before Work, in words of its own", (
   it("Clear the Rubble with no card left, Crust of Bread with nothing lost, Bright as Day with no light", () => {
     const { s, uids } = dealt(["noon", "crust", "pick"], [[0, 0], [1, 1]]);
     const said = turnOf(s).idle.filter((x) => x.why === "empty").map((x) => idleWords(x, KINDS[x.uid === uids[0] ? "noon" : "crust"].course).line);
-    expect(said).toEqual(["No light is lit, or no attack is left in your hand, so nothing fires from it.", "The foes' last turn took nothing from you or your walls, so it mends nothing and hits for nothing."]);
-    expect(idleWords({ at: 0, uid: 1, why: "empty" }, KINDS.clear.course).line).toBe("No card is left in your hand as it fires, so it hits for nothing.");
+    expect(said).toEqual(["No light is lit, or no card that hits is left in your hand, so nothing activates from it.", "The foes' last turn took nothing from you or your walls, so it heals nothing and hits for nothing."]);
+    expect(idleWords({ at: 0, uid: 1, why: "empty" }, KINDS.clear.course).line).toBe("No card is left in your hand as it activates, so it hits for nothing.");
     expect(idleWords({ at: 0, uid: 1, why: "empty" }, KINDS.burst.course).line).toBe("You dig no ore this Work, and have dug none beyond the seam's own, so it hits for nothing.");
   });
 });

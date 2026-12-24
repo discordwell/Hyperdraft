@@ -1,8 +1,8 @@
 {
   "id": "broadside",
-  "title": "Student Driver",
-  "hook": "Take your driving test in a battleship. Load her sides with cards, steer her past the other drivers, and honk.",
-  "pack": { "module": "yard/games/broadside/content/index.ts", "export": "game" },
+  "title": "Ponderous",
+  "hook": "You command a heavy spaceship that turns one turn late, against captains who command one like it.",
+  "pack": { "module": "yard/games/broadside/content/index.ts", "export": "run" },
   "rules": "own",
   "client": "yard/games/broadside/client/index.tsx"
 }

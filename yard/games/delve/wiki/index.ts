@@ -48,9 +48,10 @@ import { getsWords, priceWords } from "../mechanics/course/events.ts";
 import { DRAW_PER_FOUND } from "../mechanics/course/index.ts";
 import { ruleOf, snapsPast } from "../mechanics/course/foes/index.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
+import { sizes } from "../mechanics/course/who.ts";
 import { PLACE_NAMES, tierName } from "../mechanics/course/words.ts";
 import { wakingWords } from "../mechanics/noise/index.ts";
-import { noiseTuning } from "../mechanics/noise/tuning.ts";
+import { NOISE_TUNING, noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { Place } from "../mechanics/types.ts";
 import { PLACES } from "../mechanics/types.ts";
 import { exampleStyle, exampleWords } from "./examples.ts";
@@ -127,7 +128,7 @@ const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   guard: { title: "Guard", line: "It gains the number beside it in Guard. A hit on it takes its Guard before its health." },
   arrive: { title: "Calls one in", line: "As many more foes as the number beside it come into the fight." },
   // A foe's mend, drawn as the fight screen draws it (client/table.tsx `partsOf`).
-  health: { title: "Mends", line: "It mends the number beside it: it gets back that much health, never above its most." },
+  health: { title: "Heals", line: "It heals the number beside it: it gets back that much health, never above its most." },
 };
 const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard", arrives: "arrive", heal: "health" };
 
@@ -209,7 +210,7 @@ const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? ""
 /** A figure of each act, in a list: "10 in Act 1, 35 in Act 2 and 50 in Act 3". */
 const byAct = (of: readonly number[]): string => listed(game.content.acts.map(({ act }) => `${of[act - 1]} in Act ${act}`));
 /** What a dig on gives, and its price (rule course.dig-on), which neither the run's page nor the page a run is planned on said until 2026-12-22. */
-const DIG_ON = `After a fight won, but not the act's boss's, you may dig on, at most ${said(COURSE.digOnMost)} times there. A dig gives ore of that fight's seam: ${byAct(COURSE.digOnOre)}. It gives who waits with the act's boss more health for each noise of that fight, your digs there counted: ${byAct(COURSE.digOnHealth)}. Where nobody waits yet, it wakes one who goes to wait there, with that health where it is more than his own.`;
+const DIG_ON = `After a fight won, but not the act's boss's, you may dig on, at most ${said(COURSE.digOnMost)} times there. A dig gives ore of that fight's seam: ${byAct(COURSE.digOnOre)}. It gives who waits with the act's boss more health for each noise of that fight, your digs there counted: ${byAct(COURSE.digOnHealth)}. Where nobody waits yet, it wakes one who goes to wait there, with that health where it is more than his own. Each of his hits is one harder for every ${NOISE_TUNING.moreAHit} health he has gained so.`;
 const ACTS_SAID = (acts: readonly number[]): string => (acts.length === 1 ? `Act ${acts[0]}` : `Acts ${listed(acts.map(String))}`);
 
 /** The offers' tier in an act (core rewards.ts `actTier`): the act's tier, or one below at the act's share, never below stone. */
@@ -233,7 +234,7 @@ function digLine(d: DigDef, act: number): string {
   const foe = woken.k === "waits" ? game.content.enemies[foeId(woken.foe)]!.name : "";
   const swings = `${SWING_NOISE} noise a swing`;
   const next = "stands in your next fight from its first turn";
-  const sleeper = woken.k === "waits" && woken.level > 1 ? `${oneOf(foe)} at noise level ${woken.level}` : oneOf(foe);
+  const sleeper = woken.k === "waits" && woken.level > 1 ? `${oneOf(foe)} of size ${woken.level}` : oneOf(foe);
   const gives = (c: Change): string => (c.k === "card" ? oneOf(game.content.cards[kindId(c.kind)]!.name) : getWord(game, atAct(act), c));
   if (d.arrow !== undefined) {
     const looks = site.kinds.filter((k) => k === "mark").length;
@@ -250,13 +251,12 @@ function digLine(d: DigDef, act: number): string {
   const n = (k: number): string => (k === 1 ? "the first swing" : `swing ${k}`);
   const wakes =
     woken.k === "bites" ? `What sleeps in the walls wakes at ${n(d.wakes)} below it, and bites for ${woken.hp[act - 1]} health as you climb past`
-    : d.hears === "turns" ? `Each swing wakes one more ${foe}. The first ${next}, and each after it makes that one ${levels(woken.grows)} heavier`
+    : d.hears === "turns" ? `Each swing wakes one more ${foe}. The first ${next}, and each after it makes that one ${sizes(woken.grows)} bigger`
     : d.hears === "all" ? `${cap(sleeper)} hears every swing, and at ${n(d.wakes)} it wakes and ${next}`
-    : `Each ${foe} asleep in the rock wakes at ${n(d.wakes)} on a block that touches it, and ${next}. A second makes that one ${levels(woken.grows)} heavier instead`;
+    : `Each ${foe} asleep in the rock wakes at ${n(d.wakes)} on a block that touches it, and ${next}. A second makes that one ${sizes(woken.grows)} bigger instead`;
   return `You dig, at ${swings}${d.climb ? ", and as much for each block of the climb out" : ""}. ${[...gold, all, ...(d.falls === undefined ? [] : [`A loose stone falls once the block under it is gone, and takes ${d.falls} health`]), wakes].join(". ")}. Walk on whenever you like.`;
 }
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
-const levels = (n: number): string => (n === 1 ? "a level" : `${said(n)} levels`);
 
 /** An event with every choice as its button and the event's page say it (mechanics/course/events.ts `priceWords`, `getsWords`), at the numbers of an act; `when` stands after its name. */
 export function eventLine(e: EventDef, act: number, when = ""): string {
@@ -297,6 +297,7 @@ function runParts(): OwnPart[] {
         DIG_ON,
         `A fight pays ${gold(ECO.gold.normal)} gold, a Hard fight ${gold(ECO.gold.elite)} and a boss ${gold(ECO.gold.boss)}; the last boss pays none.`,
         `Then you take one of ${said(OFFER ?? 0)} cards, or skip them. After a fight each card is common, uncommon or rare at these odds: ${odds(ECO.offerOdds.normal)}. After a Hard fight: ${odds(ECO.offerOdds.elite)}. A boss offers rare cards only.${WALLS_COME === 1 ? "" : ` ${WALLS_COME === 2 ? "A wall comes twice" : `A wall comes ${said(WALLS_COME)} times`} as often as another card as rare as it is.`}`,
+        "In the first act Landslide and Capstone come only to a deck with a Cairn in it, and Shatter and Brittle Ground to one that gives Cracks, or beside a card that does.",
         `Each common card shown adds ${pct(ECO.rarePity.perCommon)} to the chance that the next card is rare, and a rare shown takes that back to ${pct(ECO.rarePity.start)}.`,
         `A card offered by a reward or an event, or sold at a stall, comes ${acts.map(tierSaid).join("; ")}.`,
         `Between the acts you heal ${pct(ECO.bossHealMissing.regular)} of the health you are missing (${pct(ECO.bossHealMissing.hard)} on Hard).`,
@@ -326,7 +327,7 @@ export const DARK: Readonly<Record<Place, string>> = {
 export const wikiData: PackWikiData = {
   differ: {
     // W1 r1 p1 (looker-first-timer F9): no line that the rest is familiar; nine ways it is not follow.
-    lede: "Delve! is a roguelike deckbuilder. You play Wren, and you lay your cards on a row of blocks, the course, which fires from left to right when you end your turn.",
+    lede: "Delve! is a roguelike deckbuilder. You play Wren, and you lay your cards on a row of blocks, the course, which activates from left to right when you end your turn.",
     standard: [
       // looker-first-timer F4: Hard's junk card, as the run shows it before the first choice.
       `You start with a deck of ${said(STARTER)} cards${FIRST?.draw === undefined ? "" : `, and choose ${FIRST.partners === undefined ? `one more from ${said(FIRST.draw)}` : `two more from ${said(FIRST.draw)} pairs`}`}.${RUBBLE === undefined ? "" : ` On Hard the deck also holds a ${RUBBLE}, which is never laid.`} Each turn you draw a hand, lay cards, then end your turn.`,
@@ -347,19 +348,19 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "The Work",
-        text: "When you end your turn, the Work fires the course once, from left to right: each card you laid, and every thing built on the course. Then the foes act.",
+        text: "When you end your turn, the Work activates the cards on the course once, from left to right: each card you laid, and every thing built on the course. Then the foes act.",
         rules: rules("course.work-order"),
       },
       {
         title: "Order matters",
         // looker-first-timer F10: Edge, which five of the starter's cards say.
-        text: "\"Next\" is the block just right of a card, and \"to the right\" is every block after it. No card changes a card to its left unless its words say so. A card fires at its tier, raised by every tier it gained to its left in this Work. A card whose words start with Edge is an edge, and some cards lift the edges to their right.",
+        text: "\"Next\" is the block just right of a card, and \"to the right\" is every block after it. No card changes a card to its left unless its words say so. A card activates at its level, raised by every level it gained to its left in this Work. A tool is a card like a Pick, a Chisel or a Sledge, and some cards lift the tools to their right.",
         rules: rules("course.next", "course.tier", "course.temper-row"),
       },
       {
         title: "Things that stand",
         // looker-first-timer F10: Cairn, which the first choice's cards count.
-        text: "A card that stays on its block is built when the Work comes to it, keeps its block for the fight and fires at every Work. A Cairn is one, and some cards count the Cairns standing. When the course is full, a card may be laid over a thing that stands.",
+        text: "A card that stays on its block is built when the Work comes to it, keeps its block for the fight and activates every turn. A Cairn is one, and some cards count the Cairns standing. When the course is full, a card may be laid over a thing that stands.",
         rules: rules("course.stands", "course.full", "course.count"),
       },
       {
@@ -375,12 +376,12 @@ export const wikiData: PackWikiData = {
       {
         title: "Dig the seam, raise your cards",
         // looker-first-timer F8: the face's tier limit, as rule course.face states it.
-        text: `While the fight's seam holds ore, the last block of the course is its face: a card that digs, laid there, digs ore in place of the rest of its words, if its tier is no more than ${said(COURSE.digReach)} below the seam's metal. Ore is paid when the fight is won, and after each fight the forge spends it to raise your cards a tier at a time.`,
+        text: `While the fight's seam holds ore, a card that digs, laid on the last block of the course, digs ore in place of the rest of its words, if its level is no more than ${said(COURSE.digReach)} below the seam's metal. Ore is paid when the fight is won, and after each fight the forge spends it to raise your cards a level at a time.`,
         rules: rules("course.face", "course.forge"),
       },
       {
         title: "Dig on, if you dare",
-        text: `After a fight won, but not the act's boss's, the face stands open, and you may dig on for more ore. What wakes waits with the act's boss. One waits at most, and each dig in the act gives it more health than the one before.`,
+        text: `After a fight won, but not the act's boss's, you may dig on for more ore. What wakes waits with the act's boss. One waits at most, and each dig in the act gives it more health than the one before, and harder hits as it grows.`,
         rules: rules("course.dig-on"),
       },
       {
@@ -401,7 +402,7 @@ export const wikiData: PackWikiData = {
       {
         title: "The act remembers",
         // looker-first-timer F7: the fights' own noise, as rule noise.act-count states them.
-        text: `Everything heard goes on to the act's count, each swing at an Event you dig at too, and each fight won adds ${CELL} more, a harder fight ${CELL_HARDER}. Each later fight of the act opens a noise level higher for every ${NOISE.actStep} noise of it, so what sleeps there is heavier. The count starts again at each new act.`,
+        text: `Everything heard goes on to the act's count, each swing at an Event you dig at too, and each fight won adds ${CELL} more, a harder fight ${CELL_HARDER}. In each later fight of the act what wakes comes one size bigger for every ${NOISE.actStep} noise of it. The count starts again at each new act.`,
         rules: rules("noise.act-count"),
       },
     ],

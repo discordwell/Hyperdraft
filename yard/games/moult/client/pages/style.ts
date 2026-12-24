@@ -4,6 +4,7 @@
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../skin.tsx";
 import { BOARD_CSS } from "./board.ts";
+import { FOOT_CSS } from "./foot.ts";
 import { ACTED_CSS } from "./acted.tsx";
 import { BREATH_CSS } from "./figures.tsx";
 import { WHERE_CSS } from "./where.tsx";
@@ -14,12 +15,15 @@ import { ENTRY_CSS } from "./entry.tsx";
 import { CHOICE_CSS } from "./choice.tsx";
 import { REST_CSS } from "./rest.tsx";
 import { REWRITE_CSS } from "./rewrite.tsx";
-import { STUDY_CSS } from "./study.tsx";
+import { PLACE_CSS } from "./place.tsx";
 import { STALL_CSS } from "./stallcss.ts";
 import { HERS_CSS } from "./hers.tsx";
 import { PHONE_CSS } from "./phone.ts";
 import { PRIZE_CSS } from "./prize.tsx";
+import { SAID_CSS } from "./said.tsx";
 import { TAKES_CSS } from "./takes.tsx";
+import { OUT_CSS } from "./out.tsx";
+import { WHOLE_CSS } from "./whole.tsx";
 import { GROWS_MS, SLEEPS, TAKES_MS } from "./times.ts";
 
 const PAGE = `
@@ -27,7 +31,7 @@ const PAGE = `
 .m-page h1, .m-page h2 { font-family: var(--font-display); font-weight: 600; margin: 0; line-height: 1; }
 .m-page p { margin: 0; }
 .m-beside { position: absolute; }
-.m-beside > .m-picture { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 100% 60%; user-select: none; }
+.m-beside > .m-picture { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 100% 60%; }
 /* A painted one stands on the lower edge, with as much cut at either side. */
 .m-beside:not([data-drawn]) > .m-picture { object-position: 50% 100%; }
 .m-beside > .m-picture[data-of="page/lost"] { object-fit: contain; }
@@ -63,6 +67,7 @@ const PAGE = `
 .m-owed { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 34px; box-sizing: border-box; padding: 0 8px 5px; background: ${INK.flake}; box-shadow: inset 0 0 0 1.5px ${INK.line}; color: ${INK.lobster}; }
 .m-owed b { font-family: var(--font-display); font-weight: 700; font-size: 19px; line-height: 1; color: ${INK.iron}; }
 .m-owed i { position: absolute; left: 8px; right: 8px; bottom: 4px; display: flex; gap: 3px; }
+.m-owed[data-most] b { border-top: 1.5px solid currentcolor; padding-top: 1px; }
 .m-owed s { width: 6px; height: 4px; background: ${INK.iron}; }
 .m-owed[data-foes] { background: ${INK.iron}; box-shadow: none; color: ${INK.horn}; }
 .m-owed[data-foes] b { color: ${INK.flake}; }
@@ -77,7 +82,7 @@ const PAGE = `
 const FRONT = `
 .m-standing { position: absolute; z-index: 1; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
 .m-figure { position: relative; flex: none; }
-.m-figure img { position: relative; height: 100%; width: auto; display: block; user-select: none; }
+.m-figure img { position: relative; height: 100%; width: auto; display: block; }
 .m-figure[data-of="foe"] { margin-left: -4%; }
 .m-figure[data-of="her"] { z-index: 1; }
 .m-figure[data-of="cast"] { margin-right: -6%; }
@@ -97,6 +102,11 @@ const FRONT = `
 .m-side nav .m-main { margin: 0 0 calc(14 * var(--u)) calc(16 * var(--u)); }
 .m-before { display: flex; flex-direction: column; gap: calc(8 * var(--u)); font-size: max(14px, calc(20 * var(--u))); }
 .m-before p { text-align: left !important; }
+.m-before .small { font-size: max(14px, calc(17 * var(--u))); }
+[data-form="desk"].m-front .m-side:has([data-control="continue"]) { gap: calc(19 * var(--u)); }
+/* Back, Rules and The story stand in one line under Start: one under the other they pushed what is written below them off the leaf (2026-12-23). */
+[data-form="desk"].m-front[data-region="new-run"] nav { display: grid; grid-template-columns: repeat(3, max-content); }
+[data-form="desk"].m-front[data-region="new-run"] nav .m-main { grid-column: 1 / -1; justify-self: start; }
 .m-picks { display: flex; flex-direction: column; gap: calc(14 * var(--u)); align-self: stretch; }
 .m-pick, .m-pick:hover { display: flex; flex-direction: column; align-items: flex-start; gap: calc(4 * var(--u)); text-align: left; background: none; color: ${INK.iron}; border: none; border-left: calc(9 * var(--u)) solid ${INK.cast}; border-radius: 0; box-shadow: none; padding: calc(6 * var(--u)) calc(20 * var(--u)) calc(9 * var(--u)); min-height: 0; }
 .m-pick:active:not(:disabled) { translate: none; box-shadow: none; }
@@ -110,7 +120,9 @@ const FRONT = `
 /* A run to go on with has a line of its own under Continue; her wins stand beside Settings and Rules then, the last row there is room for (2026-12-23). */
 [data-form="phone"].m-front [data-region="goes-on"] { font-size: 14px; }
 [data-form="phone"].m-front nav:has([data-control="continue"]) > :nth-child(2) { margin-right: calc(150 * var(--u)); }
-[data-form="phone"].m-front .m-side:has([data-control="continue"]) .m-before { position: absolute; right: 0; bottom: 14px; }
+[data-form="phone"].m-front .m-side:has([data-control="continue"]) .m-before { position: absolute; left: 47%; right: 0; bottom: 0; min-height: 44px; justify-content: center; line-height: 1.25; text-wrap: balance; }
+[data-form="phone"].m-front .m-before .small { font-size: clamp(12px, calc(34 * var(--u)), 14px); }
+[data-form="phone"].m-front[data-region="new-run"] .m-before { gap: 1px; } [data-form="phone"].m-front[data-region="new-run"] .m-before p { line-height: 1.2 !important; }
 [data-form="phone"].m-front .m-side:has([data-control="continue"]) [data-region="last-runs"] { display: none !important; }
 `;
 
@@ -118,7 +130,7 @@ const TOLD = `
 .m-plate { position: absolute; z-index: 2; color: ${INK.iron}; }
 .m-sheet { position: absolute; inset: 0; }
 .m-told .m-plate { left: calc(96 * var(--u)); right: calc(64 * var(--u)); bottom: calc(34 * var(--u)); height: calc(200 * var(--u)); display: flex; align-items: center; justify-content: space-between; gap: calc(48 * var(--u)); }
-body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-control="rules"], [data-region^="drawer-"]:not([data-region="drawer-settings"]) [data-control="rules"] { display: none; }
+body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-control="rules"], [data-region^="drawer-"]:not([data-region="drawer-settings"]) [data-control="rules"]:not(.m-tab) { display: none; }
 /* What lies under an open drawer is shut to the hand; it does not go pale for that. */
 [inert] .m-page button:not(:disabled) { opacity: 1; }
 .m-told .m-plate[data-bare] { height: calc(56 * var(--u)); justify-content: flex-end; }
@@ -126,7 +138,7 @@ body:has(.m-told, .m-front, .m-end) [data-region="page-rules"], .m-told [data-co
 .m-told .m-plate[data-placed] > div { flex: 1; min-width: 0; max-width: none; align-items: start; }
 /* The first said is read first, though it stand on the right: the answer begins a clear step lower, and comes a breath later. (The lead, 2026-12-23) */
 .m-told .m-plate[data-placed] p { grid-area: 1 / 1; } .m-told .m-plate[data-placed] p + p { margin-top: calc(74 * var(--u)); animation: m-words .25s 1s both; }
-.m-told p { line-height: 1.26; text-wrap: pretty; }
+.m-told p { line-height: 1.26; }
 .m-told p b { display: block; color: ${INK.lobster}; font-size: max(14px, .8em); }
 .m-told nav { display: flex; flex: none; align-items: center; gap: calc(22 * var(--u)); margin-left: auto; }
 .m-told nav button, .m-told nav button:hover { display: block; background: none; border: none; box-shadow: none; min-height: 0; padding: calc(8 * var(--u)) calc(14 * var(--u)) calc(12 * var(--u)); color: ${INK.iron}; font-family: var(--font-display); font-weight: 600; font-size: max(17px, calc(28 * var(--u))); line-height: 1; text-transform: lowercase; }
@@ -161,6 +173,7 @@ const MAP = `
 .m-map[data-grows] .m-rises { animation: m-rises ${GROWS_MS * 0.8}ms cubic-bezier(.3, .2, .6, 1) backwards; }
 @keyframes m-heaves { from { translate: 0 100%; } }
 .m-ground { overflow: hidden; }
+.m-aside { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .m-aside span { position: absolute; }
 .m-map[data-grows] .m-heaves { animation: m-heaves ${GROWS_MS * 0.5}ms cubic-bezier(.2, .6, .3, 1) backwards; }
 .m-map[data-grows] .m-tree path[pathLength] { animation: m-road ${GROWS_MS * 0.1}ms calc(var(--up) * ${GROWS_MS * 0.72}ms) linear backwards; }
 .m-map[data-grows] .m-tree g[style] { animation: m-comes ${GROWS_MS * 0.1}ms calc(var(--up) * ${GROWS_MS * 0.72}ms + ${GROWS_MS * 0.08}ms) backwards; }
@@ -170,12 +183,14 @@ const MAP = `
 .m-walker { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 1; }
 .m-walker > span { position: absolute; left: 0; bottom: 0; translate: -50% 0; transform-origin: 50% 100%; }
 /* Cut out of vellum, so she stands clear of whatever she walks over. */
-.m-walker img { width: 100%; height: 100%; user-select: none; filter: ${[[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0 ${INK.flake})`).join(" ")}; }
+.m-walker img { width: 100%; height: 100%; filter: ${[[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0 ${INK.flake})`).join(" ")}; }
 
 .m-stop, .m-stop:hover, .m-stop:active:not(:disabled) { position: absolute; translate: -50% -50%; width: max(40px, calc(50 * var(--u))); height: max(40px, calc(50 * var(--u))); padding: 0; min-width: 0; min-height: 0; background: none; border: none; border-image: none; box-shadow: none; display: grid; place-items: center; border-radius: 50%; }
 .m-map i { --ink: ${INK.iron}; --on: ${INK.flake}; }
 .m-stop i, .m-ahead li i { display: grid; place-items: center; width: calc(38 * var(--u)); height: calc(38 * var(--u)); box-sizing: border-box; border-radius: 50%; background: var(--on); color: var(--ink); border: calc(2 * var(--u)) solid ${INK.iron}; transition: scale .12s, translate .12s, opacity .14s, background .14s; }
 .m-stop i svg, .m-ahead li i svg { width: 76%; height: 76%; }
+/* The farther up it is, the more of what the map is painted on lies over it, as a hill far off is blue; and the smaller it is. */
+.m-stop i { position: relative; } .m-stop i::after { content: ""; position: absolute; inset: calc(-2.4 * var(--u)); border-radius: 50%; background: var(--ground); opacity: calc(.72 * var(--haze) * var(--quiet)); transition: opacity .14s; } .m-stop:is(:hover, :focus-visible) i::after { opacity: 0; }
 .m-map [data-stop-kind="hard"] i, .m-map [data-kind="hard"] i { --ink: ${INK.flake}; --on: ${INK.umber}; }
 .m-stop[data-stop-kind="hard"] i { width: calc(46 * var(--u)); height: calc(46 * var(--u)); }
 .m-stop[data-off] i { opacity: .42; }
@@ -191,6 +206,8 @@ const MAP = `
 .m-stop[data-mark] i { outline: calc(4 * var(--u)) solid ${INK.horn}; outline-offset: calc(2 * var(--u)); }
 .m-stop:hover i, .m-stop:focus-visible i { scale: 1.16; translate: 0 calc(-4 * var(--u)); }
 .m-stop:focus-visible { outline: none; }
+/* What the climb to it costs, under the stop: on her Climbing Irons all four looked alike (a stranger, 2026-12-23). */
+.m-climb { position: absolute; top: calc(50% + 25 * var(--u)); left: 50%; translate: -50% 0; display: inline-flex; align-items: center; gap: 2px; padding: 0 5px 1px; font-size: max(16px, calc(19 * var(--u))); line-height: 1.15; font-weight: 700; white-space: nowrap; background: var(--chip); color: var(--on-chip); border: 1.5px solid var(--chip-frame); } .m-climb svg { width: .95em; height: .95em; }
 .m-stop:focus-visible i { outline: 3px solid ${INK.iron}; outline-offset: 3px; }
 .m-tells dl { margin: 6px 0 0; } .m-tells dl > div { margin-top: 5px; } .m-tells dt { font-weight: 700; } .m-tells dd { margin: 0; } .m-tells p { margin: 8px 0 0; }
 
@@ -198,7 +215,7 @@ const MAP = `
 .m-boss { z-index: 1; }
 .m-boss, .m-boss:hover, .m-boss:active:not(:disabled) { position: absolute; translate: -50% -100%; background: none; border: none; border-image: none; box-shadow: none; padding: 0; min-width: 0; min-height: 0; color: ${INK.iron}; width: calc(310 * var(--u)); height: calc(164 * var(--u)); }
 .m-crown { position: absolute; inset: 0; } .m-crown.m-crown { --in: 14px; }
-.m-boss img { position: absolute; left: 50%; translate: -50% 0; bottom: calc(15 * var(--u)); height: 82%; width: auto; user-select: none; }
+.m-boss img { position: absolute; left: 50%; translate: -50% 0; bottom: calc(15 * var(--u)); height: 82%; width: auto; }
 .m-shape { position: absolute; left: 6%; right: 6%; bottom: calc(15 * var(--u)); height: 82%; background: ${INK.umber}; mask-size: contain; mask-repeat: no-repeat; mask-position: 50% 100%; }
 .m-shape[data-on="deep"] { background: ${INK.flake}; }
 .m-boss > svg { position: absolute; left: 50%; translate: -50% 0; bottom: 12%; height: 70%; width: auto; }
@@ -209,24 +226,23 @@ const MAP = `
 
 .m-ahead { position: absolute; left: calc(30 * var(--u)); top: calc(24 * var(--u)); width: calc(272 * var(--u)); pointer-events: none; }
 .m-ahead h1 { font-size: calc(60 * var(--u)); line-height: 1.08; }
-.m-ahead p { margin-top: calc(26 * var(--u)); font-size: calc(22 * var(--u)); }
+.m-ahead p { margin-top: calc(26 * var(--u)); font-size: calc(21 * var(--u)); line-height: 1.2; height: 1.2em; white-space: nowrap; }
 .m-ahead ul { list-style: none; margin: calc(12 * var(--u)) 0 0; padding: 0; border-top: calc(2 * var(--u)) solid ${INK.iron}; }
 .m-ahead li { display: grid; grid-template-columns: calc(52 * var(--u)) 1fr auto; align-items: center; height: calc(56 * var(--u)); border-bottom: 1px solid ${INK.line}; font-size: calc(24 * var(--u)); }
 .m-ahead li i { width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
 .m-ahead li b { font-family: var(--font-display); font-weight: 600; font-size: calc(30 * var(--u)); white-space: nowrap; }
 .m-ahead li[data-none] { opacity: .45; }
 
-.m-map[data-form="phone"] { --s: 30px; }
+.m-map[data-form="phone"] { --s: 30px; } .m-map[data-form="phone"] .m-stop[data-stop-been="next"] { --s: 35px; }
 .m-map[data-form="phone"] .m-stop i { width: var(--s) !important; height: var(--s) !important; border-width: 1.5px; }
 .m-map[data-form="phone"] .m-boss { translate: -50% -50%; width: 124px; height: 84px; }
-.m-map[data-form="phone"] .m-boss b { left: auto; right: 0; top: calc(100% + 5px); translate: none; max-width: 124px; white-space: normal; text-align: right; font-size: 19px; line-height: .95; }
+.m-map[data-form="phone"] .m-boss b { left: auto; right: 0; top: calc(100% + 5px); translate: none; max-width: 124px; white-space: normal; text-align: right; font-size: 19px; line-height: .95; /* The flight up to him goes under the first letter. */ text-shadow: ${Array.from({ length: 5 }, () => `0 0 3px ${INK.vellum}`).join(", ")}; }
 .m-map[data-form="phone"] .m-ahead { left: auto; right: 14px; top: 6px; width: auto; }
-.m-map[data-form="phone"] .m-ahead h1 { font-size: 16px; }
+.m-map[data-form="phone"] .m-ahead h1 { font-size: 16px; text-align: right; }
+.m-map[data-form="phone"] .m-ahead p { margin-top: 12px; height: auto; font-size: 16px; line-height: 1.15; text-align: right; } .m-map[data-form="phone"] .m-ahead p b { display: block; font-family: var(--font-display); font-weight: 700; font-size: 19px; }
 `;
 
 const OFFERS = `
-.m-face { display: block; position: relative; }
-.m-face > span { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: block; text-align: left; }
 .m-card, .m-card:hover, .m-card:active:not(:disabled) { display: block; padding: 0; min-width: 0; min-height: 0; background: none; border: none; box-shadow: none; border-radius: 0; color: inherit; font-weight: 500; transition: translate .12s ease-out; }
 .m-card:not(:disabled):hover { translate: 0 calc(-10 * var(--u)); }
 .m-card:active:not(:disabled) { translate: 0 calc(-4 * var(--u)); }
@@ -240,22 +256,13 @@ button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; backg
 .m-offer { display: flex; flex-direction: column; padding: calc(44 * var(--u)) calc(64 * var(--u)) calc(26 * var(--u)); gap: calc(16 * var(--u)); }
 .m-frieze ~ .m-top { margin-top: calc(164 * var(--u)); }
 .m-top { flex: none; height: calc(104 * var(--u)); display: flex; align-items: center; justify-content: space-between; gap: calc(40 * var(--u)); }
-.m-offer .m-things { flex: 1; }
 .m-foot { display: flex; justify-content: center; min-height: calc(62 * var(--u)); }
 .m-paid { display: flex; align-items: center; gap: calc(32 * var(--u)); font-size: max(16px, calc(28 * var(--u))); white-space: nowrap; }
 .m-paid [data-art], .m-paid .m-jar { flex: none; width: calc(58 * var(--u)); height: calc(58 * var(--u)); overflow: hidden; display: inline-grid; place-items: center; }
 .m-paid span { display: inline-flex; align-items: center; gap: calc(8 * var(--u)); }
+/* What a jar found does stands under its name (a blind player, 2026-12-23: "no word on that page what it does"); a phone has no room for it and says it on a tap. */
 .m-paid span:first-child { font-family: var(--font-display); font-weight: 600; font-size: 1.3em; }
 
-.m-things { display: flex; justify-content: center; align-items: center; gap: calc(40 * var(--u)); }
-.m-tile, .m-tile:hover { position: relative; display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: calc(10 * var(--u)); background: ${INK.flake}; border: none; border-radius: 0;  color: ${INK.iron}; padding: calc(22 * var(--u)) calc(24 * var(--u)) calc(24 * var(--u)); width: calc(400 * var(--u)); min-height: calc(480 * var(--u)); white-space: normal; transition: translate .12s, box-shadow .12s; }
-.m-tile > [data-art], .m-tile > img, .m-tile > :first-child { width: calc(210 * var(--u)) !important; height: calc(210 * var(--u)) !important; align-self: center; }
-.m-tile b { font-family: var(--font-display); font-weight: 600; font-size: max(17px, calc(36 * var(--u))); line-height: 1.05; }
-.m-tile [data-words] { font-family: var(--font-body); font-weight: 500; font-size: max(14px, calc(25 * var(--u))); line-height: 1.22; }
-.m-tile:not(:disabled):hover { translate: calc(-3 * var(--u)) calc(-6 * var(--u));  }
-.m-tile:active:not(:disabled) { translate: 0 3px; }
-.m-tile:focus-visible { outline: 4px solid ${INK.iron}; outline-offset: calc(6 * var(--u)); }
-button.m-tile.m-tile:disabled { opacity: 1; cursor: default; border: none; background: ${INK.flake};  }
 
 .m-top .m-foot { min-height: 0; }
 
@@ -281,8 +288,6 @@ const SHOP = `
 `;
 
 const REST = `
-[data-region="take-out"] { --on-back: ${INK.iron}; --back: ${INK.chalk}; background: ${INK.chalk} !important; backdrop-filter: none !important; color: ${INK.iron} !important; }
-[data-take-out-ask] h2 { font-size: calc(46 * var(--u, .9px)) !important; }
 
 .m-rest > .m-head { position: absolute; left: calc(96 * var(--u)); top: calc(64 * var(--u)); }
 /* Dusk falls over the whole page, and in the picture the gold goes blue (pages/sleeper.tsx). */
@@ -319,9 +324,8 @@ const RULES = `
 
 const EVENT = `
 .m-event { display: flex; flex-direction: column; align-items: flex-start; padding: calc(44 * var(--u)) calc(72 * var(--u)) calc(24 * var(--u)); gap: calc(28 * var(--u)); overflow-y: auto; }
-.m-event .m-head { width: calc(1096 * var(--u)); box-sizing: border-box; }
-.m-event .m-head { gap: calc(18 * var(--u)); }
-.m-event .m-head p { max-width: none; font-size: max(15px, calc(28 * var(--u))); line-height: 1.32; }
+.m-event .m-head { box-sizing: border-box; gap: calc(18 * var(--u)); }
+.m-event .m-head p { font-size: max(15px, calc(28 * var(--u))); line-height: 1.32; }
 .m-event .m-head p b { display: block; margin-bottom: calc(8 * var(--u)); color: ${INK.lobster}; font-weight: 700; }
 `;
 
@@ -329,32 +333,11 @@ const DECK = `
 [data-region="drawer-deck"], [data-region="drawer-relics"], [data-region="drawer-map"], [data-region="drawer-draw"], [data-region="drawer-discard"] { border-left: none !important; background: ${INK.chalk}; color: ${INK.iron}; padding: 14px 40px 0 !important; }
 [data-region^="drawer-"] h2 { font-size: 34px; text-transform: lowercase; }
 [data-region^="drawer-"] h2::first-letter { text-transform: uppercase; }
-.m-spread { position: relative; margin: 0 auto; }
-.m-spread-list { display: grid; width: 100%; height: 100%; box-sizing: border-box; justify-content: safe center; align-content: safe center; overflow: hidden; }
-.m-spread-list[data-more] { overflow-y: auto; align-content: start; scrollbar-width: none; scroll-snap-type: y proximity; scroll-padding-top: 14px; user-select: none; }
-.m-spread-list[data-more]::-webkit-scrollbar { display: none; }
-.m-spread-card { position: relative; scroll-snap-align: start; }
-.m-spread > .m-more, .m-spread > .m-more:hover { position: absolute; z-index: 2; right: calc(6 * var(--u)); bottom: calc(14 * var(--u)); display: flex; align-items: center; gap: calc(12 * var(--u)); min-height: 44px; padding: calc(8 * var(--u)) calc(22 * var(--u)) calc(11 * var(--u)); font-family: var(--font-display); font-weight: 600; font-size: max(17px, calc(30 * var(--u))); line-height: 1; }
-.m-many { position: absolute; right: calc(-8 * var(--u)); bottom: calc(-10 * var(--u)); min-width: calc(48 * var(--u)); padding: calc(4 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)); text-align: center; font-family: var(--font-display); font-weight: 600; font-size: max(15px, calc(26 * var(--u))); line-height: 1; }
-.m-out { position: absolute; left: var(--f-left); right: var(--f-right); top: var(--f-top); bottom: 0; z-index: 3; background: ${INK.chalk}; color: ${INK.iron}; }
-/* The tabs are sewn onto the leaf, and reach a little way over it. */
-.m-out[data-form="desk"] { right: calc(var(--f-right) + 21 * var(--k)); }
-.m-out .m-top { justify-content: flex-start; align-items: center; min-height: calc(98 * var(--u)); }
-.m-out .m-top p { font-size: max(14px, calc(24 * var(--u))); }
-/* What goes is at the left, and the ways on stay at the right, however long its name is. */
-.m-out .m-take { order: 1; margin-left: auto; } .m-out.m-offer .m-top .m-foot { order: 2; margin-left: 0; }
-.m-out .m-take.m-take { display: inline-flex; align-items: center; gap: calc(16 * var(--u)); }
-.m-take.m-take:disabled { opacity: .45; }
-.m-take.m-take > span { text-transform: none; }
-.m-take.m-take:not(:disabled) .m-price { color: inherit; }
-.m-out[data-cutting] .m-top > :not(.m-head) { visibility: hidden; }
-.m-out[data-cutting] { overflow: hidden; }
-.m-out .m-card { position: relative; }
-.m-out .m-card[data-picked] { outline: calc(7 * var(--u)) solid ${INK.lobster}; outline-offset: calc(5 * var(--u)); }
-.m-stays { position: relative; display: block; opacity: .4; }
 .m-means { margin: 6px 0 0; display: flex; flex-direction: column; gap: 5px; font-size: var(--fs-sm); line-height: 1.25; }
 .m-means dt { display: inline; font-weight: 700; margin-right: 6px; }
 .m-means dd { display: inline; margin: 0; }
+.m-signed { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; padding: 0; list-style: none; } .m-signed > li { display: contents; } .m-signed p { margin: 0; align-self: center; }
+.m-signed span:has(> svg) { display: inline-flex; align-items: center; gap: 3px; align-self: start; } .m-signed b { font-size: 18px; line-height: 1; }
 
 .m-end-side { position: absolute; z-index: 2; left: calc(56 * var(--u)); top: calc(26 * var(--u)); height: calc(var(--high) - 26 * var(--u)); width: var(--wide); display: flex; flex-direction: column; gap: calc(18 * var(--u)); }
 .m-end-side > * { flex: none; }
@@ -382,7 +365,7 @@ const DECK = `
 .m-run-in { position: relative; display: flex; align-items: flex-end; height: var(--row); }
 .m-run-ground { position: absolute; left: 0; bottom: -1px; }
 .m-run-fight { position: relative; flex: none; height: 100%; pointer-events: auto; outline-offset: 2px; }
-.m-run-fight > img { position: absolute; max-width: none; user-select: none; }
+.m-run-fight > img { position: absolute; max-width: none; }
 .m-run-fight > b { position: absolute; left: 50%; translate: -50% 0; font-family: var(--font-display); font-weight: 700; font-size: max(19px, calc(.4 * var(--row))); line-height: 1; color: ${INK.hornDark}; -webkit-text-stroke: 5px ${INK.flake}; paint-order: stroke fill; }
 .m-run-in > i { position: relative; flex: none; align-self: stretch; margin-bottom: calc(-1 * var(--under)); padding: calc(var(--row) + 1px) 0 0 7px; box-sizing: border-box; font-family: var(--font-display); font-style: normal; font-size: max(14px, calc(20 * var(--u))); line-height: 1.1; white-space: nowrap; color: ${INK.umber}; }
 .m-run-in > i::before { content: ""; position: absolute; left: 0; top: calc(.08 * var(--row)); bottom: 2px; width: 2px; background: ${INK.horn}; box-shadow: 1px 0 0 ${INK.iron}; }
@@ -393,4 +376,4 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `.m-end-deck [data-
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${STUDY_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${EDGES_CSS}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ENTRY_CSS}\n${HERS_CSS}\n${TAKES_CSS}\n${PRIZE_CSS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${BOARD_CSS}\n${FOOT_CSS}\n${SAID_CSS}\n${WHOLE_CSS}\n${OUT_CSS}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n${CHOICE_CSS}\n${REST_CSS}\n${PLACE_CSS}\n${REWRITE_CSS}\n${STALL_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;

@@ -19,7 +19,7 @@ import { botOptions, makeBot } from "../src/task.ts";
 import { ActsRecord } from "./acts.ts";
 import { RunRecord } from "./kit-record.ts";
 import type { KitRow } from "./kit-row.ts";
-import { OpensLikeAPerson } from "./opening.ts";
+import { OpensLikeAPerson, OpensWith } from "./opening.ts";
 import type { AtFight } from "./given.ts";
 import type { Position } from "./position.ts";
 import { RoundTrip } from "./round-trip.ts";
@@ -30,7 +30,7 @@ import { signedFlags } from "./signed-table.ts";
 export class NoSuchPlayer extends Error {}
 
 /** What the command lays on a player, by its flag there: `--cards FILE`, `--habits NAME`, `--route NAME`, `--route-numbers FILE`, `--camp SHARE`, `--turned HOW`, `--draft HOW`. */
-export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string };
+export type Laid = { readonly cards?: string; readonly habits?: string; readonly route?: string; readonly routeNumbers?: string; readonly camp?: string; readonly turned?: string; readonly draft?: string; readonly opens?: string };
 
 /** The kit's own ways to draft, by the word after `--draft`: by trial fights (trial-draft.ts), and with the deck chosen by them as well (deck-trials.ts). */
 const BY_TRIALS: Readonly<Record<string, (game: Game, inner: Bot, o: BotOptions) => Promise<Bot>>> = {
@@ -56,6 +56,8 @@ export type Start = {
   readonly difficulty: string;
   readonly salt: number;
   readonly log?: { readonly id: string; readonly hash?: string; readonly profile?: unknown; readonly tuning?: string; readonly coldOpen?: string };
+  /** The named tuning of the game the run is played under, where one was asked for; a log's own stands in the log. */
+  readonly tuning?: string;
   /** In place of a run, a fight set up by hand (position.ts). */
   readonly position?: Position;
   /** A run gone through again: its actions by their keys, in the player's place. */
@@ -138,6 +140,15 @@ const LAYS: readonly Lay[] = [
   {
     flag: "turned",
     on: turnedOf,
+  },
+  {
+    // Over every way to choose: the first choice of the run is what is tried.
+    flag: "opens",
+    on: async (game, inner, thing) => {
+      const { cards, relics } = game.content;
+      if (!Object.hasOwn(cards, thing) && !Object.hasOwn(relics, thing)) throw new NoSuchPlayer(`--opens: this build has no card or relic named ${thing}. They are named like ${[cards, relics].flatMap((all) => Object.keys(all).slice(0, 3)).join(", ")}`);
+      return new OpensWith(inner, thing);
+    },
   },
 ];
 
@@ -242,7 +253,7 @@ export async function playerOf(ask: Ask): Promise<Player> {
   return {
     plays,
     play: async (start, cut) => {
-      const tuning = start.log?.tuning;
+      const tuning = start.tuning ?? start.log?.tuning;
       const its = tuning === undefined ? game : core.withNamedTuning(game, tuning as Parameters<typeof core.withNamedTuning>[1]);
       return playOne(ask.game, its, await make(its, start.salt), start, plays, config.overrides, ask.acts, cut);
     },
@@ -357,6 +368,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     seed: start.seed,
     difficulty: start.difficulty,
     salt: start.salt,
+    ...(start.tuning === undefined ? {} : { tuning: start.tuning }),
     ...(log === undefined ? {} : { start: log.id }),
     ...(position === undefined ? {} : { start: position.id, mech: state.run.mech }),
     ...(at === undefined ? {} : { start: at.id, ...(began?.had === undefined ? {} : { had: began.had }), ...(began?.gave === undefined ? {} : { gave: began.gave }) }),

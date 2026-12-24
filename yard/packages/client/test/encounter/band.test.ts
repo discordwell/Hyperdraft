@@ -202,9 +202,9 @@ describe("the case's beats (rule 183; ui-v2 D9)", () => {
 });
 
 describe("the way through by fighting (rule 181, ruling 5)", () => {
-  it("draws the fist only once the last wave is in, lit, a hat for each enemy standing", async () => {
+  it("bars the fist until the last wave is in, then lights it, a hat for each enemy standing", async () => {
     expect(tagsWith((await bandMarkup(referenceSession("v2-tell"))).band, { "data-fist": "4" })).toHaveLength(0);
-    expect((await bandMarkup(referenceSession("v2-tell"))).band).not.toContain("data-fist");
+    expect(tagsWith((await bandMarkup(referenceSession("v2-tell"))).band, { "data-fist-barred": "true" })).toHaveLength(1);
     const after = await bandMarkup(referenceSession("v2-tell-after"));
     expect(after.e.fightThrough).toEqual({ standing: 4 });
     expect(tagsWith(after.band, { "data-fist": "4" })).toHaveLength(1);
@@ -286,7 +286,7 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     // The step and its pay are one control, not pressed, and it carries the step's words.
     const control = tagsWith(band, { "data-control": "optional-first", "aria-pressed": "false", "data-tip": `${opt.name} · optional` });
     expect(control).toHaveLength(1);
-    expect(control[0]).toContain("If it fills: 10 gold.");
+    expect(control[0]).toContain("If it fills: $10.");
     // After it, its reward as the coin and "+10" (mock r-rain), from rewardParts.
     expect(opt.rewardParts).toMatchObject([{ part: "reward", grant: { grant: "gold", amount: 10 } }]);
     expect(tagsWith(band, { "data-reward": "coin", "data-reward-n": "+10" })).toHaveLength(1);
@@ -309,7 +309,7 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     const e = exampleSession(noir, "client-pier-nine", "start").obs().screen as EncounterView;
     const parts = [
       { part: "flag", flag: flagId("cufflink"), meaning: "x" },
-      { part: "reward", grant: { grant: "gold", amount: 10 }, says: "10 gold" },
+      { part: "reward", grant: { grant: "gold", amount: 10 }, says: "$10" },
       { part: "reward", grant: { grant: "card", tier: "normal" }, says: "a card" },
       { part: "heal", amount: 3 },
     ] as unknown as NonNullable<EncounterView["optional"]>["rewardParts"];
@@ -343,6 +343,16 @@ describe("a pass by fighting that sets a flag", () => {
     expect(`${chip.tip.title} ${chip.tip.line}`).not.toMatch(/\*\w+\*/);
   });
 
+  it("stands barred beside the steps while somebody is still to come, and only in a case that beating them closes", () => {
+    const e = exampleSession(noir, "client-pier-nine", "start").obs().screen as EncounterView;
+    const inputs = { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} };
+    const next = { ...e, fightThrough: null, ifCleared: { ...passed, then: "next" as const, text: "2 Yard Bulls come in" } };
+    const fist = bandOf(next, { ...inputs, fights: true }).fist;
+    expect([fist?.waits, fist?.standing, fist?.tip.line]).toEqual([true, 0, "Somebody is still to come. Once they're all in, you can close the case by beating everybody."]);
+    expect(bandOf(next, { ...inputs, fights: false }).fist).toBeNull();
+    expect(bandOf({ ...next, ifCleared: { ...next.ifCleared, then: "again" } }, { ...inputs, fights: true }).fist).toBeNull();
+  });
+
   it("shows on the fist: its clue and its tooltip, in place of \"Nothing extra for it\"", () => {
     const e = exampleSession(noir, "client-pier-nine", "start").obs().screen as EncounterView;
     const inputs = { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} };
@@ -351,6 +361,7 @@ describe("a pass by fighting that sets a flag", () => {
     expect(plain.fist?.tip.line).toBe("Beat these 2 and the case closes. Nothing extra for it.");
     const warned = bandOf({ ...e, fightThrough: { standing: 1 }, ifCleared: passed }, inputs);
     expect(warned.fist?.sets).toEqual(["The Ragman was warned"]);
+    expect(warned.fist?.waits).toBe(false);
     // The words build's cold look (2026-12-09): the flag comes of closing it by fighting, not of winning.
     expect(warned.fist?.tip.line).toBe("Beat this one and the case closes. Closing it by fighting: The Ragman was warned.");
   });

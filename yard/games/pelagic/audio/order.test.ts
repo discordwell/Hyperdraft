@@ -6,7 +6,9 @@ import { describe, expect, test } from "vitest";
 import { renderPatch } from "../../../packages/client/tools/audio/render-sfx.ts";
 import type { SoundAsk } from "../../../packages/shell/src/game.ts";
 import { RATE } from "../../../packages/shell/src/audio/level.ts";
-import { LANDS_AT, heardComing, heardGoing, heardLanding, heardOnHer } from "../client/blow.ts";
+import type { Heft } from "../client/blow.ts";
+import { LANDS_AT, force, heardComing, heardGoing, heardLanding, heardOnGuard, heardOnHer, heardUnder, heft, weighs } from "../client/blow.ts";
+import { comingOf, loomsHeard } from "../client/looms.ts";
 import { WORKS, heardOf } from "../client/works.ts";
 import { conductor } from "./chain.ts";
 import type { PelagicSound } from "./cues.ts";
@@ -14,7 +16,10 @@ import { BLOWS, HANDS, busOf } from "./cues.ts";
 import { MIX } from "./mix.ts";
 import { PATCHES } from "./patches.ts";
 
-const EVERY = Array.from({ length: 20 }, (_, i) => i + 1);
+/** What a blow takes, up to nearly all of one who had this much. */
+const HAD = 56;
+const EVERY = [...Array.from({ length: 20 }, (_, i) => i + 1), 28, 40, 54];
+const blow = (n: number): Heft => heft(n, weighs(n, HAD));
 const drawn = new Map<string, Promise<Float32Array>>();
 const take = (id: PelagicSound, v = 0): Promise<Float32Array> => {
   const key = `${id}.${v}`;
@@ -68,9 +73,12 @@ const asked = async (a: SoundAsk): Promise<number> => (await strength(a.sound as
 
 describe("the order of what is heard", () => {
   test("a blow on Maren is louder than the same blow on a hunter, and both than all else of a turn", async () => {
-    const her = await Promise.all(EVERY.map((n) => asked(heardOnHer(n, 0))));
-    const theirs = await Promise.all(EVERY.map((n) => asked(heardLanding([n])[0]!)));
-    for (const [i, n] of EVERY.entries()) expect(her[i]! - theirs[i]!, `a blow of ${n}`).toBeGreaterThan(1);
+    const her = await Promise.all(EVERY.map((n) => asked(heardOnHer(blow(n).w, 0))));
+    const theirs = await Promise.all(EVERY.map((n) => asked(heardLanding([blow(n)])[0]![0]!)));
+    for (const [i, n] of EVERY.entries()) {
+      expect(her[i]! - theirs[i]!, `a blow of ${n}`).toBeGreaterThan(1);
+      expect(her[i]! - (await asked(heardOnGuard(force(n), 0))), `a blow of ${n} on a guard`).toBeGreaterThan(1);
+    }
     const rest = await Promise.all((["guard.dies", "sink.0", "leave", "join.big.0", "eat.big", "grown", "mana.0", "card.play", "turn.start", "turn.hunt"] as const).map(async (id) => [id, await strength(id)] as const));
     for (const [id, db] of rest) expect(Math.min(...theirs) - db, id).toBeGreaterThan(1);
   });
@@ -98,7 +106,8 @@ describe("the order of what is heard", () => {
 });
 
 describe("a blow", () => {
-  const CONTACTS = [...BLOWS.filter((id) => !["hunt.winds", "hunt.comes", "strike.goes"].includes(id)), "hit.0", "hit.heavy", "guard.dies", "stung", "works.snap", "works.slap", "end.blow"] as const satisfies readonly PelagicSound[];
+  // What moves in the water under a blow has none of its own.
+  const CONTACTS = [...BLOWS.filter((id) => !["hunt.winds", "hunt.comes", "strike.goes", "blow.deep"].includes(id)), "hit.0", "hit.heavy", "stung", "works.snap", "works.slap", "works.hiss", "end.blow"] as const satisfies readonly PelagicSound[];
 
   // The shell starts a sound 25 ms after its cue at the latest, and the picture's contact is held for longer than that.
   test("begins with its contact", async () => {
@@ -110,11 +119,12 @@ describe("a blow", () => {
 
   test("is louder than its own wind-up, whatever it takes", async () => {
     for (const n of EVERY) {
-      for (const nth of ["first", "next"] as const) expect(await asked(heardOnHer(n, 1)) - await asked(heardComing(n, nth, 400)), `${nth} of theirs, ${n}`).toBeGreaterThan(3);
-      expect(await asked(heardLanding([n])[0]!) - await asked(heardGoing(n, 330)), `hers, ${n}`).toBeGreaterThan(3);
+      for (const [on, w] of [[heardOnHer, blow(n).w], [heardOnGuard, force(n)]] as const) for (const nth of ["first", "next"] as const) expect(await asked(on(w, 1)) - await asked(heardComing(w, nth, 400)), `${nth} of theirs, ${n}`).toBeGreaterThan(3);
+      expect(await asked(heardLanding([blow(n)])[0]![0]!) - await asked(heardGoing(blow(n).w, 330)), `hers, ${n}`).toBeGreaterThan(3);
       for (const how of WORKS) {
         const lands = heardOf(how, n, true);
-        const comes = heardOf(how, n, false);
+        // Food that is Vented is heard as it goes up: 3 of health for each.
+        const comes = how === "vents" ? { sound: n >= 9 ? "vent.big" : "vent.small" } : heardOf(how, n, false);
         // What tears the bed open has its contact in it.
         if (comes === null || how === "quake") continue;
         const hit = await strength(n >= 7 ? "hit.heavy" : "hit.0");
@@ -133,25 +143,50 @@ describe("a blow", () => {
       while (at > 0 && strongest(x.subarray(Math.max(0, at - RATE / 50), at), 20).db < most - 30) at -= RATE / 50;
       return at / RATE;
     };
-    for (const [less, more] of [["strike.light", "strike.mid"], ["strike.mid", "strike.heavy"], ["maren.light", "maren.heavy"], ["hit.0", "hit.heavy"], ["blow.light", "blow.heavy"], ["vent.small", "vent.big"]] as const) {
+    for (const [less, more] of [["strike.light", "strike.mid"], ["strike.mid", "strike.heavy"], ["maren.light", "maren.heavy"], ["hit.0", "hit.heavy"], ["blow.light", "blow.heavy"], ["guard.holds", "guard.heavy"], ["vent.small", "vent.big"]] as const) {
       expect(await low(more), `${more} is deeper than ${less}`).toBeGreaterThan(await low(less));
       expect(await lasts(more), `${more} lasts longer than ${less}`).toBeGreaterThan(1.2 * (await lasts(less)));
     }
-    expect(heardOnHer(6, 0).rate!).toBeLessThan(heardOnHer(1, 0).rate!);
-    expect(heardOnHer(14, 0).rate!).toBeLessThan(heardOnHer(7, 0).rate!);
+    for (const on of [heardOnHer, heardOnGuard]) {
+      expect(on(force(6), 0).rate!).toBeLessThan(on(force(1), 0).rate!);
+      expect(on(force(14), 0).rate!).toBeLessThan(on(force(7), 0).rate!);
+    }
+    // Regression (the judge's film, 2026-12-23): 17 of her 60 and 32 of her 43 were one sound.
+    const [some, most] = [weighs(17, 60), weighs(32, 43)];
+    expect(heardOnHer(most, 0).rate!).toBeLessThan(0.85 * heardOnHer(some, 0).rate!);
+    expect(heardUnder(most)[0]!.rate!).toBeLessThan(0.85 * heardUnder(some)[0]!.rate!);
+    expect(heardUnder(0.9)).toEqual([]);
   });
 
   test("is no copy of the one before it", () => {
     for (const n of EVERY) {
-      const row = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => heardOnHer(n, i));
+      const row = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => heardOnHer(blow(n).w, i));
       for (const [i, x] of row.slice(1).entries()) {
         expect(Math.abs(Math.log2(x.rate! / row[i]!.rate!)) * 12, `${n}, the ${i + 2}.`).toBeGreaterThan(0.4);
         expect(x.gain).not.toBe(row[i]!.gain);
       }
-      const hers = heardLanding([n, n, n, n]);
+      const hers = heardLanding([n, n, n, n].map(blow)).map((x) => x[0]!);
       for (const [i, x] of hers.slice(1).entries()) expect(x.rate!).toBeGreaterThan(hers[i]!.rate! * 1.03);
     }
   });
+});
+
+// The critic, 2026-12-23: six games had one silence before a boss. Here something goes by over her, and is heard from the first of it.
+test("nothing is empty while a boss comes: the water it pushes, till it is there itself", async () => {
+  for (const foe of ["hunter_boss_1", "hunter_boss_1b", "hunter_boss_2", "hunter_boss_2b", "hunter_boss_3"]) {
+    const how = comingOf(foe);
+    const all = new Float32Array(Math.ceil(RATE * (how.comes + how.secs + 3)));
+    for (const { at, sound } of loomsHeard(how)) {
+      if (sound.endsWith("@ready")) continue;
+      const x = through(await take(sound as PelagicSound), ...EAR);
+      const from = Math.round(at * RATE);
+      for (let i = 0; i < x.length && from + i < all.length; i++) all[from + i]! += x[i]!;
+    }
+    for (let t = 0.1; t < how.comes + how.secs; t += 0.1) {
+      const now = strongest(all.subarray(Math.round(t * RATE), Math.round((t + 0.1) * RATE)), 100).db - 0.691 + 3.01 + MIX.gain.master;
+      expect(now, `${foe}, ${t.toFixed(1)} s`).toBeGreaterThan(-32);
+    }
+  }
 });
 
 test("twelve of anything small in one moment stay under one heavy blow", async () => {

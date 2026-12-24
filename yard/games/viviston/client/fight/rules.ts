@@ -10,7 +10,9 @@ import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door } from "../../fight/door.ts";
 import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, racksIn, step } from "../../fight/engine.ts";
 import { type Arm, type Did, NEVER, repays, type State } from "../../fight/types.ts";
+import { doerOf } from "../../fight/without.ts";
 import { getsIn } from "../../fight/words.ts";
+import type { Since } from "../../rules/fight-door.ts";
 import { fill } from "../../rules/fill.ts";
 import { does, foretell } from "./foretell.ts";
 import type { Icon } from "../../look/icons.ts";
@@ -25,6 +27,7 @@ const tried = (it: { readonly state: State; readonly events: readonly unknown[] 
 const asked = new WeakMap<Fight, Asked>();
 /** Many small blows of one ship in a sentence. */
 const rained = (n: number, bays: number, blunt: boolean, /** They are missiles, that come down a turn later. */ flies = false): string => (flies ? `Lets ${["no", "one", "two", "three", "four", "five"][bays] ?? bays} missiles of ${n} go, each at another bay. They land next turn.` : `Strikes ${["no", "one", "two", "three", "four", "all five"][bays] ?? bays} bays for ${n} each.`) + ` ${getsIn(blunt)}`;
+const fallen = (all: readonly Act[], blunt: boolean): string => { const wait = all[0]?.in ?? 0; return `Falls on all five bays${wait <= 0 ? "" : wait === 1 ? " next turn" : ` in ${wait} turns`}, ${all.reduce((n, q) => n + (q.n ?? 0), 0)} in all. ${getsIn(blunt)}`; };
 const blunts = new WeakMap<Act, boolean>();
 const ask = (f: Fight): Asked => { let a = asked.get(f); if (a === undefined) asked.set(f, (a = door.ask(state(f)))); return a; };
 
@@ -205,6 +208,10 @@ const named = (a: Hand): string => { const name = tongue.name(a.card); return /^
 export const rules: Rules = {
   tries(f, key) { const it = step(door.known, state(f), key); return tried({ ...it, state: hidden(state(f), it.state) }); },
   can: (f, key) => can(door.known, state(f), key),
+  takesBack(since, hand) {
+    const r = door.without(since as unknown as Since<State>, hand), did = since.acts.findLast((key) => doerOf(key) === hand); if (r === null || did === undefined) return null;
+    const without = tried({ state: r.state, events: [] }).state; return { state: without, keys: may(without), did, goes: [...new Set(r.goes.flatMap((key) => doerOf(key) ?? []))], names: r.names };
+  },
   ends(f) { let it = ended.get(f); if (it === undefined) ended.set(f, (it = tried(forecast(door.known, state(f))))); return it; },
   power: (f, a, on) => ask(f).power(a.id, on),
   gripOn: (f, id) => ask(f).gripOn(id),
@@ -306,7 +313,7 @@ export const rules: Rules = {
       case "never": { if ((KINDS[foe.kind]?.pull ?? 0) < NEVER && foe.memo?.["blood"] !== undefined) return "Can't be caught until Appeal is."; const why = own(); return /^Can't be caught/.test(why) ? why : `Can't be caught. ${why}`; }
       case "far": return rules.reach(f, foe)?.why ?? "Out of reach.";
       case "burn": { const it = foe.acts.find((q) => q.t === "graze"); return `Burns you for ${it?.n ?? 0} as the turn ends${it?.always === true && rules.pull(f, foe) !== null ? ", even caught" : ""}.`; }
-      case "blow": return a === undefined ? "" : a.t === "load" ? `Strikes for ${a.n ?? 0} ${(a.in ?? 1) <= 1 ? "next turn" : `in ${a.in} turns`}. ${getsIn(rules.blunt(f, foe, a))}` : ((many) => (many > 1 ? rained(a.n ?? 0, many, rules.blunt(f, foe, a), a.t === "lob") : actOf(f, foe, a)))(a.t === "shot" || a.t === "lob" ? new Set(foe.acts.flatMap((q) => (q.t === a.t && q.n === a.n && (q.in ?? 0) <= 0 && rules.blunt(f, foe, q) === rules.blunt(f, foe, a) ? (rules.aims(f, foe, q) ?? []) : []))).size : 0);
+      case "blow": return a === undefined ? "" : /* all of Sentence comes down at once: its number is that of all bays */ foe.acts.some((q) => q.t === "falls") ? fallen(foe.acts.filter((q) => q.t === "shot"), rules.blunt(f, foe, a)) : a.t === "load" ? `Strikes for ${a.n ?? 0} ${(a.in ?? 1) <= 1 ? "next turn" : `in ${a.in} turns`}. ${getsIn(rules.blunt(f, foe, a))}` : ((many) => (many > 1 ? rained(a.n ?? 0, many, rules.blunt(f, foe, a), a.t === "lob") : actOf(f, foe, a)))(a.t === "shot" || a.t === "lob" ? new Set(foe.acts.flatMap((q) => (q.t === a.t && q.n === a.n && (q.in ?? 0) <= 0 && rules.blunt(f, foe, q) === rules.blunt(f, foe, a) ? (rules.aims(f, foe, q) ?? []) : []))).size : 0);
       default: { const other: never = icon; return other; }
     }
   },

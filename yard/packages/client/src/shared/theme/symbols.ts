@@ -461,8 +461,8 @@ export const SYMBOLS = {
   coin: {
     family: "reward",
     svg: `<circle cx="12" cy="12" r="9.8"/><path d="M15 8.9c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6.2 1.7 6.2 4.8 0 1.4-1.3 2.4-3.2 2.4-1.4 0-2.6-.6-3.2-1.6M12 5.2v13.6" ${CUT(1.7)}/>`,
-    name: "Gold",
-    title: "{n} gold",
+    name: "Money",
+    title: "${n}",
     line: "Paid when this fills.",
   },
   clue: {
@@ -577,14 +577,6 @@ export const SYMBOLS = {
     title: "A relic",
     line: "",
   },
-  vanish: {
-    family: "run",
-    // A snowflake: the lead goes cold and is gone.
-    svg: `<path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10" ${S} stroke-width="2.4"/><path d="M9.2 3.4 12 6.2l2.8-2.8M9.2 20.6 12 17.8l2.8 2.8M3.6 10.8l3.8-1.1-1-3.8M20.4 13.2l-3.8 1.1 1 3.8M3.6 13.2l3.8 1.1-1 3.8M20.4 10.8l-3.8-1.1 1-3.8" ${S} stroke-width="2"/>`,
-    name: "Goes cold",
-    title: "Goes cold",
-    line: "After its last day it comes off the map.",
-  },
   sour: {
     family: "run",
     // A lemon: the lead goes sour.
@@ -624,6 +616,14 @@ export const SYMBOLS = {
     name: "Closed today",
     title: "Closed today",
     line: "{why}",
+  },
+  dayOff: {
+    family: "run",
+    // A leaf of the calendar with a made bed on it: a day he does not go out.
+    svg: `<path d="M3.2 3.6h17.6v17H3.2Z" ${S} stroke-width="2"/><path d="M2.2 2.2h19.6v5H2.2Z"/><path d="M6.6 10.4v7.8M6.6 15.6h10.8v2.6" ${S} stroke-width="1.8"/><path d="M9.6 11.6h5.2a2.6 2.6 0 0 1 2.6 2.6v.6H9.6Z"/>`,
+    name: "Days off left",
+    title: "{n} days off left",
+    line: "Resting, studying and shopping take a whole day each.",
   },
   casebook: {
     family: "run",
@@ -677,8 +677,8 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
   hat: "t:passed", folder: "t:passed", meter: "t:rival",
   coin: "t:gold", energy: "t:energy", tag: "t:relic", owed: "t:favor", clue: "t:flag", tip: "t:hot-tip", heart: "t:incoming", heal: "t:hp", first: "t:optional-step", next: "t:turn",
   deck: "t:draw-pile", discard: "t:discard-pile", eye: "t:window", exhaust: "t:exhaust", spend: "t:spend", undo: null,
-  link: "t:paired", relic: "t:relic", vanish: "t:goes-cold", sour: "t:sours", consequence: "t:consequence",
-  upgrade: "t:upgrade", remove: "t:removal", closed: "t:off-duty", casebook: "t:flag", log: null,
+  link: "t:paired", relic: "t:relic", sour: "t:sours", consequence: "t:consequence",
+  upgrade: "t:upgrade", remove: "t:removal", closed: "t:off-duty", dayOff: "t:off-duty", casebook: "t:flag", log: null,
   boot: "t:boot", lens: "t:lens", lips: "t:lips", key: "t:key", book: "t:book", wild: "t:wild",
   pip: "t:step", pipOn: "t:step", pipGhost: "t:step",
 };
@@ -690,7 +690,7 @@ export const SYMBOL_PAGE: { readonly [S in SymbolName]: string | null } = {
  */
 export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   /** An intent chip, its riders, a room chip, the tell, an on-fill tab. */
-  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "advance", "rewrite", "saw", "stove", "mover", "swap", "heal", "clue", "coin"],
+  intent: ["energy", "tag", "fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "earth", "reach", "hatchet", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "cuff", "hidden", "clock", "justIn", "advance", "rewrite", "saw", "stove", "mover", "swap", "heal", "clue", "coin", "wild", "deck"],
   /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
   status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
   /** A step tile, its on-fill tab and the band's joins. */
@@ -701,10 +701,10 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   table: ["deck", "discard", "eye", "exhaust", "spend", "undo", "next", "first", "plus", "chevron", "link", "wild"],
   /** A step's pips. */
   pips: ["pip", "pipOn", "pipGhost"],
-  /** A lead's card on the board: its hint, what it pays, what going cold does, a lead to the same case, one pushed off tomorrow (its days left are dots, not symbols). */
-  lead: ["boot", "lens", "lips", "key", "book", "coin", "gift", "relic", "vanish", "sour", "consequence", "link", "flee", "tip"],
-  /** The days off: what each gives and a closed one; and the calendar's past days and its boss (the days off left are dots, not symbols). */
-  duty: ["heal", "upgrade", "coin", "closed", "ko", "tick"],
+  /** A lead's card on the board: its hint, what it pays, what going cold does, a lead to the same case, one pushed off tomorrow (its last day is a leaf of the calendar with its number). */
+  lead: ["boot", "lens", "lips", "key", "book", "coin", "gift", "relic", "sour", "consequence", "link", "flee", "tip"],
+  /** The days off: what each gives and a closed one; the calendar's past days and its boss; and the days off left. */
+  duty: ["heal", "upgrade", "coin", "closed", "dayOff", "ko", "tick"],
   /** The run bar and the summary: HP, gold, the deck, the Casebook, the Log, a relic, a case's cost in HP. */
   run: ["heart", "coin", "deck", "casebook", "log", "relic", "remove", "tick"],
 };
@@ -715,10 +715,13 @@ export const HOW_SYMBOL: { readonly [H in HowDone]: SymbolName } = { fist: "fist
   earth: "earth", reach: "reach", hatchet: "hatchet" };
 
 /** What a move or a step tells a fight's own rule (mechanics case/rooms), by the word it says it with. */
-const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", bought: "coin", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover" };
+const MECH_SYMBOL: { readonly [ev: string]: SymbolName } = { sway: "saw", pot: "coin", bought: "coin", slow: "spend", crash: "wheel", hatchet: "hatchet", burn: "stove", carry: "mover", back: "mover", habit: "deck", boxed: "deck" };
 
-/** The number beside it where that is no gain (`+n`): what somebody else is hit for, one card burned, a thing carried out. */
-export const mechNumber = (ev: string, n: number): string | null => (ev === "hatchet" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : ev === "carry" ? `\u2212${n}` : `+${n}`);
+/** The number beside it where that is no gain (`+n`): what you may spend next turn, what somebody else is hit for, one card burned, a thing carried out, a card of yours taken. */
+export const mechNumber = (ev: string, n: number): string | null => (ev === "slow" ? "1" : ev === "hatchet" ? String(n) : ev === "burn" ? (n > 1 ? String(n) : null) : ev === "carry" || mechHarms(ev) ? `\u2212${n}` : `+${n}`);
+
+/** What of it takes a card of yours, so its sign is red. */
+export const mechHarms = (ev: string): boolean => ev === "habit" || ev === "boxed";
 
 export const STATUS_SYMBOL: { readonly [S in StatusId]: SymbolName } = { exposed: "exposed", shaken: "shaken", bleeding: "bleeding", grit: "grit" };
 
@@ -759,6 +762,8 @@ export function partSymbol(p: PartView): SymbolName {
       return "pour";
     case "advance":
       return "advance";
+    case "fill":
+      return "wild";
     // Rule 60 (Her Mark 4b, K5): the water a Scene raises hurts the kinds it names, drawn as the water's hit; a drain
     // takes boxes off the red track, drawn as its advance with a minus.
     case "harm":

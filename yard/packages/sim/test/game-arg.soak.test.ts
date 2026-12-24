@@ -47,8 +47,7 @@ const COMMANDS: readonly (readonly [string, readonly string[], RegExp | null])[]
   ["tune-eval", ["score", "--file", o("states.json"), ...W, ...G], null],
   ["digest", ["--out", o("digest.txt"), ...W, ...G], null],
   ["fit", ["--runs", "1,1", "--rounds", "1", "--samples", "2", "--race", "off", "--census-runs", "1", ...W, "--dir", o("fit"), "--write", o("fit/table.json"), ...G], null],
-  // The probe's energy card loops: loops.ts plays it and exits 1 on its own verdict, which is the probe's to have.
-  ["loops", ["200", "1", ...G], /loops in 200 random decks/],
+  ["loops", ["--seconds", "5", ...W, ...G], null],
   ["sim-bench", ["--starter", ...W, ...G], /probe has no STAND-IN bench/],
   ["build-value", ["--relics", o("relics.json"), "--runs", "1", "--skills", "greedy", ...W, "--out", o("build-value.json"), ...G], /probe has no STAND-IN bench/],
   ["trace", [...W, ...G], /probe has no trace/],

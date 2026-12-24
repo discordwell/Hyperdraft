@@ -35,7 +35,11 @@ export const DEBT_TUNING: DebtTuning = {
   // habits on Hard, five of them from 55 to 72 health, 7 of 20 before that, and 4 of the strongest's first 10 (`players`,
   // 2026-12-23); every room that lasts longer made him worse. So he is weak at first again, a quarter more for each, doubles
   // as he did, and stops where one blow of his can't take all the health she can have.
-  bailiff: { hp: [20, 180, 400, 600], hit: [2, 12, 25, 30], most: [40, 40, 60, 60], perBlessing: 1 / 4, times: 2, door: [1, 2, 3, 4], room: { hp: [20, 60, 160, 160], hit: [2, 6, 10, 6] } },
+  // At a first hit of 25 in Act 3 and 30 in Act 4 he still opened at his most, with the blessings she has by then: of the
+  // strongest's fights at Lord Alabaster 10 of 21 with one at the door ended the run, 3 of 12 with none, four of them on one
+  // blow of 31 to 50 on turn 2 or 3 (`players`, 2026-12-23). At 13 and 14 he hits for 26 to 38 on turn 2 and is at his most
+  // from turn 3 or 4, so she has a turn to fell him or pay him.
+  bailiff: { hp: [20, 180, 400, 600], hit: [2, 12, 13, 14], most: [40, 40, 60, 60], perBlessing: 1 / 4, times: 2, door: [1, 2, 3, 4], room: { hp: [20, 60, 160, 160], hit: [2, 6, 10, 6] } },
   // 2.8 (draft-1's sizes): the Carver's hit half again as hard; the Scab's rots half her Block; the Catch's takes 1 Grip.
   manners: { cut: 1.5, rot: 0.5, grip: 1 },
   // 2.10 (LN633): two rails' Bailiffs on Velvet's account, 20 health and a hit of 3 that doubles each turn they stand.

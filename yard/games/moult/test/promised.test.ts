@@ -6,7 +6,7 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { cardId, createLog, favorId, gainFavor, legalActions, modulesOf, newRun, observe, relicId, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { viewOf } from "../mechanics/moult.ts";
-import { promised } from "../mechanics/things.ts";
+import { gives, promised } from "../mechanics/things.ts";
 
 const press = (state: GameState, is: (key: string) => boolean): GameState => {
   const found = legalActions(game, state).find((l) => is(l.key));
@@ -63,6 +63,9 @@ describe("what the map promises", () => {
         expect(got.card, says).toBe(/a card/.test(says));
         const some = /(a|two) relics?\b/.exec(says);
         expect(got.relics, says).toBe(some === null ? 0 : NUMBER[some[1]!]);
+        // The list beside the map says it in two words.
+        const few = gives(game, at.state.run, kind);
+        expect(few, says).toBe(kind === "hard" ? ["", "a relic", "two relics"][got.relics] : got.card ? "a card" : "a jar");
         const range = /(\d+) to (\d+) pearls/.exec(says);
         if (range !== null) expect(got.gold >= Number(range[1]) && got.gold <= Number(range[2]), `${got.gold}: ${says}`).toBe(true);
         else expect(got.gold > 0, `${got.gold}: ${says}`).toBe(false);
@@ -257,6 +260,17 @@ describe("a jar is gone once it is used", () => {
     return press(state, (k) => k.startsWith(`play:${bottle}`));
   }
   it.each(JARS)("%s", (jar) => expect(drunk(jar).run.favors ?? []).toEqual([]));
+  // Squid Guts was offered after the moult, when half of it does nothing, and with the chalk still wet (a hand run, 2026-12-23).
+  it("and one that is a moult is not used where she cannot moult, and says why", () => {
+    const at = (state: GameState): Extract<GameState["screen"], { screen: "encounter" }>["enc"] => { if (state.screen.screen !== "encounter") throw new Error("no fight there"); return state.screen.enc; };
+    const start = newRun(game, { seed: seed(1), difficulty: "hard", deck: Array.from({ length: 5 }, () => ({ card: cardId("cut"), upgraded: false })) });
+    for (const jar of ["guts", "chalk"]) gainFavor({ game, state: start, log: createLog(false) } as never, favorId(jar));
+    const fight = press(start, (k) => k.startsWith("travel:")), [guts, chalk] = at(fight).rack!.map((r) => r.card);
+    const why = (state: GameState): string | null | undefined => { const { screen } = observe(game, state); return screen.view === "encounter" ? screen.rack!.find((r) => r.card.uid === guts)!.card.why : "no fight"; };
+    const offered = (state: GameState): boolean => legalActions(game, state).some(({ key }) => (key as string).startsWith(`play:${guts}`));
+    const seen = [fight, press(fight, (k) => k.startsWith("mech:")), press(fight, (k) => k.startsWith(`play:${chalk}`))].map((state) => [offered(state), why(state) ?? null]);
+    expect(seen).toEqual([[true, null], [false, "No Shell on."], [false, "The chalk is still wet."]]);
+  });
   it("and two of them end the fight", () => expect(JARS.filter((jar) => drunk(jar).screen.screen !== "encounter").sort()).toEqual(["guts", "lime"]));
 });
 
@@ -293,7 +307,7 @@ describe("a card's hits left when its foe has fallen", () => {
   it("go on with the Two Collars, and of And the One Behind Him, with what the killing hit had over", () => {
     expect(against("a3_coursers", ["couple"], "four", [1, 50])).toEqual({ 2: 47 });
     expect(against("a3_coursers", ["couple", "trap"], "joint", [5, 50])).toEqual({ 2: 50 - 2 - 7 });
-    expect(against("a3_coursers", ["trap"], "behind", [5, 50])).toEqual({ 2: 50 - 11 - 16 });
+    expect(against("a3_coursers", ["trap"], "behind", [5, 90])).toEqual({ 2: 90 - 11 - 16 });
   });
   // "Nothing hurts it", and a left-over hit of All Four at Once+ killed it as it got up (a hand run, 2026-12-23).
   it("do nothing to a Blackbeetle that gets up without its head", () => {

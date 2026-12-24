@@ -167,8 +167,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("night_owl"), name: "Night Owl", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],
-    base: spentFace(0, [draw(1)], [delay(gainEnergy(1))]),
-    upgraded: spentFace(0, [draw(1)], [delay(gainEnergy(1), draw(1))]),
+    base: spentFace(0, [draw(1)], [delay(gainEnergy(1))], ["onceATurn"]),
+    upgraded: spentFace(0, [draw(1)], [delay(gainEnergy(1), draw(1))], ["onceATurn"]),
   },
   {
     id: cardId("crowd_control"), name: "Crowd Control", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["key"],
@@ -290,7 +290,7 @@ export const neutralCards: readonly CardDef[] = [
   {
     id: cardId("clean_slate"), name: "Clean Slate", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],
     base: face(0, [exhaustFromHand(2), raiseThisTurn]),
-    upgraded: face(0, [exhaustFromHand(2), draw(1), raiseThisTurn]),
+    upgraded: face(0, [exhaustFromHand(2), draw(1), raiseThisTurn], ["onceATurn"]),
   },
   {
     id: cardId("morning_edition"), name: "Morning Edition", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["lens"],
@@ -312,8 +312,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("on_a_roll"), name: "On a Roll", rarity: "uncommon", archetype: "neutral", type: "skill", symbols: ["wild"],
-    base: face(1, [when(atLeast({ count: "playedThisTurn" }, 3), gainEnergy(1), draw(2))]),
-    upgraded: face(1, [draw(1), when(atLeast({ count: "playedThisTurn" }, 3), gainEnergy(1), draw(2))]),
+    base: face(1, [when(atLeast({ count: "playedThisTurn" }, 3), gainEnergy(1), draw(2))], ["onceATurn"]),
+    upgraded: face(1, [draw(1), when(atLeast({ count: "playedThisTurn" }, 3), gainEnergy(1), draw(2))], ["onceATurn"]),
   },
   {
     // The upgrade's "Apply 1 Shaken to all enemies." is not the plan's: with the Shaken on a miss alone, lint 13 found no

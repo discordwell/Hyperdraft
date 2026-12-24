@@ -152,7 +152,7 @@ describe("F7: the seam's line lists no card for a covered face", () => {
     const text = renderObservation(observe(fixture, s0));
     expect(text).toMatch(/Seam: 4 bluesilver ore left/);
     expect(text).not.toMatch(/Seam: [^\n]*dig it with/);
-    expect(text).toMatch(/Seam: [^\n]*Drystone Wall on the last block covers the face, so nothing can dig/);
+    expect(text).toMatch(/Seam: [^\n]*Drystone Wall stands on the last block, so nothing can dig/);
   });
 });
 

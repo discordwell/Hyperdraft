@@ -2,7 +2,7 @@
 // step's `encounterEnd` block. Saved in the envelope, so a reload on the
 // reward screen still shows it.
 
-import type { EncounterWay, EventBlock, FindDef, FlagId, KitPiece, LogEntry, Observation, PartView, RelicId } from "@yard/core";
+import type { EncounterWay, EventBlock, FavorId, FindDef, FlagId, KitPiece, LogEntry, Observation, PartView, RelicId, Screen } from "@yard/core";
 import type { Finding } from "./found.ts";
 
 export type CaseReceipt = {
@@ -33,6 +33,8 @@ export type CaseReceipt = {
    * Ball's tile, never on that fight's receipt.
    */
   readonly flags?: readonly FlagId[];
+  /** Who owes him one for it (Two Undertakers' Mr. Plumb), come now or as the choices are made. Absent where nobody does. */
+  readonly favors?: readonly FavorId[];
   /** Closed with his fists: how many ordinary cases of the run now are, who all remember it (Grudge Night, fights.md 67). */
   readonly grudges?: number;
   /** What the case told him, in the order he found it, then the questions left open (found.ts). Absent for a case that asks nothing. */
@@ -68,6 +70,12 @@ export function findSettled(events: readonly EventBlock[]): NonNullable<CaseRece
     else if (x.e === "gold" && refused !== null) return { refused, gold: x.delta };
   }
   return null;
+}
+
+/** Who owes him one from a step that closed a case: told in it, or still behind the choices of the reward it opened. */
+export function owedBy(events: readonly EventBlock[], screen: Screen): readonly FavorId[] {
+  const told = [...walk(events)].flatMap((x) => (!("block" in x) && x.e === "favor" && x.how === "owed" ? [x.favor] : []));
+  return [...told, ...(screen.screen === "reward" ? screen.later.flatMap((r) => (r.choice === "favor" ? [r.favor] : [])) : [])];
 }
 
 /** The receipt of a step that closed a case with a victory, or null. */

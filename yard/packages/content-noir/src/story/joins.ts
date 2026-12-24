@@ -48,7 +48,6 @@ export function everyJoin(story: Story, acts: Acts): Join[] {
       const did: Did = { kind: "dayOff", off: d.kind };
       push(d.kind, tell(story, did, [], [], act, DAY).scene);
       for (const w of d.lineWhen ?? []) push(`${d.kind} [${flagsOf(w).join(",")}]`, tell(story, did, [], flagsOf(w), act, DAY).scene);
-      handOn(did, d.kind);
     }
 
     // Each office day's one spoken line, told on its day with nothing else, as the office shows it.

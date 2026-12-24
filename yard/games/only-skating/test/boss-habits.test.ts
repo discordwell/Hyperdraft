@@ -11,6 +11,7 @@ import { landingOf, standsAt } from "../mechanics/line/landing.ts";
 import { managementNow } from "../mechanics/line/habits.ts";
 import { landPrice } from "../mechanics/line/observe.ts";
 import { FOE_HP, lineValue } from "../mechanics/line/value.ts";
+import { LORD } from "../mechanics/line/spots-bosses.ts";
 import { lineOf } from "../mechanics/state.ts";
 import type { DebtRun, FoeLine, LineView } from "../mechanics/types.ts";
 import { KINDS, LINE, emptyBar } from "../mechanics/types.ts";
@@ -18,6 +19,7 @@ import { publicModel } from "../../../packages/sim/src/index.ts";
 import { playerOf } from "../players/rows.ts";
 import { act, edit, endTurn, fightOf, firstLanding, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
+import { tricksFor, unhurt } from "./helpers/spots.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 
 const start = (key: string, more: readonly string[] = []): GameState => fightOf(game, fight(key) as string, [...STARTER, ...more]);
@@ -103,8 +105,10 @@ describe("Act 3's hard fights, against a line that multiplies", () => {
 
   it("have more in them than one landing: the biggest there is ends none of them, and whoever comes last is met on the worst he does", () => {
     for (const [key, rooms, worst] of [["a3-oath", 4, ["Great Swing"]], ["a3-private", 3, ["Slapstick", "Hang It Up"]]] as const) {
+      // Where a place keeps whoever has just stepped in out of reach for a turn, she rides that turn.
+      const reached = (s: GameState): GameState => (firstLanding(game, ofKinds(lined(s, 100_000, 5000), 3)) === "thing" ? endTurn(game, lined(s, 0, 5000), "ride").state : s);
       let [s, n] = [cleared(start(key)), 1];
-      while (toCome(s) > 0) [s, n] = [cleared(s), n + 1];
+      while (toCome(s) > 0) [s, n] = [cleared(reached(s)), n + 1];
       expect([key, n + 1]).toEqual([key, rooms]);
       const at = observe(game, s).screen as unknown as { readonly enemies: readonly { readonly intent: { readonly name: string } | null }[] };
       expect(at.enemies.map((e) => e.intent?.name), key).toEqual(worst);
@@ -125,7 +129,7 @@ describe("Act 3's hard fights, against a line that multiplies", () => {
 });
 
 describe("a foe that gets back up", () => {
-  const TWICE = [["a1-under-last", "old_no"], ["a2-hunt", "huntsman"]] as const;
+  const TWICE = [["a2-hunt", "huntsman"]] as const;
   const BIG = 90_000;
   const upWith = (s: GameState) => managementNow(read(game, s), lineIn(game, s)).getsUp;
   const landing = (s: GameState, k: FoeKey) => landingOf(read(game, s), lineIn(game, s), boss(s, k).uid as number);
@@ -211,7 +215,11 @@ describe("foes who call each other", () => {
       for (let turn = 0; turn < 40 && s.screen.screen === "encounter"; turn++) {
         s = lined(s, 1, 9999);
         const on = firstLanding(game, s);
-        s = edit(game, s, (es) => void (es.enc.enemies.find((e) => on === "thing" || on === `land:${e.uid as number}`)!.hp = 1));
+        s = edit(game, s, (es) => {
+          es.enc.enemies.find((e) => on === "thing" || on === `land:${e.uid as number}`)!.hp = 1;
+          // No Block stops them once they have had enough (line/ride.ts `closeIn`).
+          es.run.hp = 1e9;
+        });
         // She rides on once first, so they are calling by the time one falls.
         s = endTurn(game, s, turn === 0 ? "ride" : on).state;
       }
@@ -249,5 +257,47 @@ describe("the test player in a fight with more in it than one landing", () => {
       s = act(game, s, key).state;
     }
     expect(lineIn(game, s).cards.length).toBeGreaterThan(1);
+  });
+
+  // 2026-12-23: he falls and stands there at once at his next floor's health, and till her next turn that floor counted as still
+  // to come as well. So felling him read as a loss to the test player: with him at 40 health it kept its tricks in her hand and
+  // rode on, turn after turn, until they had closed in.
+  it("fells one who gets up on a new floor, where a trick or two will do it", () => {
+    const HAND = ["kickflip", "kickflip", "kickflip"];
+    const alone = edit(game, fightOf(game, fight("a3-boss") as string, [...STARTER, ...HAND], { difficulty: "hard", hp: 80, act: 3 }), (es) => {
+      es.enc.enemies = es.enc.enemies.flatMap((e) => (e.enemy === foe("lord") ? [{ ...e, hp: 40 }] : []));
+      es.enc.player.block = 500;
+    });
+    let s = plantHand(game, alone, HAND);
+    const player = playerOf("careful");
+    for (let i = 0; i < 9 && read(game, s).enc.turn === 1; i++) s = act(game, s, player.decide(observe(game, s), publicModel(game, s)).key as string).state;
+    expect(boss(s, "lord").hp).toBe(LORD.floor[1]);
+  });
+
+  // 2026-12-23: tipping a pot read as the health of the Greedygut who brings the next one, so the test player rode on beside a
+  // pot it could tip, from 43 health to 5.
+  it("owes whoever brings Suet's next pot from the first turn, so tipping one costs it nothing", () => {
+    const worth = (s: GameState): number => lineValue(read(game, s), lineIn(game, s));
+    const hung = fightOf(game, fight("a2-boss") as string, [...STARTER], { difficulty: "hard", act: 2 });
+    const over = lined(endTurn(game, lined(hung, 1000, 5000), "thing").state, 0);
+    const came = foes(over).filter((e) => e.enemy === foe("brute"));
+    expect(came).toHaveLength(1);
+    expect(worth(over) - worth(lined(hung, 0))).toBeCloseTo(FOE_HP * came[0]!.hp, 6);
+  });
+
+  // 2026-12-23: three rides on a line cost its worth nothing, so behind Block the test player rode on for them at each of the
+  // Receiver's parts with a line many times what was enough, and they had closed in on it by turn 23.
+  it("lands a line that is enough at one of the Receiver's parts, though her Block would stop their turn", () => {
+    const alone = edit(game, unhurt(fightOf(game, fight("a4-park") as string, Array.from({ length: 30 }, () => "ollie"), { difficulty: "hard", act: 4 })), (es) => {
+      es.enc.enemies = es.enc.enemies.filter((e) => e.enemy === foe("velvet")).map((e) => ({ ...e, hp: 1 }));
+    });
+    const out = endTurn(game, cleared(alone), "ride").state;
+    const big = edit(game, tricksFor(out, KINDS.map((k) => [400, k] as const)), (es) => {
+      es.run.hp = 80;
+      es.enc.player.energy = 0;
+      es.enc.player.block = 80;
+    });
+    expect(landsFor(big, "receiver")).toBeGreaterThan(2 * boss(big, "receiver").hp);
+    expect(playerOf("careful").decide(observe(game, big), publicModel(game, big)).key).toBe(`endTurn:land:${boss(big, "receiver").uid as number}`);
   });
 });

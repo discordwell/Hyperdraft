@@ -290,7 +290,7 @@ test("what her containers are for is said once, when the first is gone, and not 
 test("a part whose gift is for a hand says first where it goes, and over a ship that only its grip counts there", () => {
   const all = Object.values(PARTS).filter((p) => p.gives === "hand");
   expect(all.map((p) => p.id).sort()).toEqual(["goodBoots", "growingPains", "hatStand", "mother", "somebodysAnchor"]);
-  for (const p of all) expect(p.text, p.id).toMatch(p.id === "growingPains" ? /^Put it on any other hand: / : /^Put it on a hand that holds something: /);
+  for (const p of all) expect(p.text, p.id).toMatch(p.id === "growingPains" ? /^Put it on any other hand: / : /^Put it on a hand that holds(?: something)?: /);
   const over = (card: string, to = "f1"): string => does(board({ hand: [card, "palm"], foes: [{ kind: "picket", pull: 20 }], wounds: { 2: 9 }, on: { a1: "f1" }, turn: 2 }), `grab:a0:${to}`);
   expect(over("goodBoots")).toBe(`Holds: ${PARTS["palm"]!.grip + PARTS["goodBoots"]!.grip} of 20. Only its grip counts here. Overdrive is for another hand`);
   expect(over("goodBoots", "w2")).toBe(`Closes ${PARTS["goodBoots"]!.grip} of 9. Only its grip counts here. Overdrive is for another hand`);

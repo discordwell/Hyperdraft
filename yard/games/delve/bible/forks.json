@@ -378,7 +378,7 @@
         {
           "name": "three-a-step",
           "sets": {
-            "tuning.mech.course.temperPer": 3
+            "tuning.mech.course.temperPer": [3, 3, 3, 3, 3]
           }
         },
         {

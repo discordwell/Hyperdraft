@@ -118,6 +118,18 @@ export function implement(kind: Tool, metal?: string) {
   return m.project();
 }
 
+/** Her lamp on its side, where she fell, its glass to the right: lit, or gone out (2026-12-23, as asked: "her lamp lies there, lit, till the page has left it, and goes out then"). */
+export function fallenLamp(lit: boolean) {
+  const m = new Model();
+  m.add(I.slate, 0, 0, 2, 5, 3, 3);
+  m.add(I.slate, 4, 2, 2, 5, 3, 3);
+  m.add(I.brass, 8, 1, 0, 2, 9, 7, "steel");
+  m.add(lit ? I.amber : I.brass, 10, 0, 0, 9, 11, 7, lit ? "glass" : "steel");
+  m.add(lit ? I.lamp : I.slateDeep, 11, 2, -1, 7, 7, 1, "glass");
+  if (lit) m.add(I.moss, 13, 4, -1, 3, 3, 1, "glass");
+  return m.project();
+}
+
 export function cuttingEdge() {
   const m = new Model();
   m.add(I.wood,0,0,0,4,5,3,"grain");

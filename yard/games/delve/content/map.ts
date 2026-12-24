@@ -72,12 +72,7 @@ export const MAP: MapRules = {
   // A4 (2026-12-18): a piece of an act's story stands no higher than its own row (act1/index.ts, act3/fights.ts): one
   // that names Marl below the middle fight, where he is met; the King's Gate on the row before the bunk.
   caseRows: CASE_ROWS,
-  // ADDENDUM 10 item 7 (2026-12-19): a stop with one way on passed by itself, so leaving the Trader walked through a full
-  // health bunk into the boss with no map shown, which reads as a skipped choice. No owner's word asked for that (the
-  // ledger's B5.21-one-way-board and LN379: "One way on is fine. Look at the Slay the Spire maps"). The map is shown
-  // before the boss, the boss its one stop. The cold open, the middle fight and the bunk are still gone to at once; the
-  // bunk waits there on its own choice (2026-12-22), at full health too, so no bunk is passed unseen.
-  // 2026-12-22: a raise at the forge on the map ends on the map ("The free raise on the map starts the next fight by
-  // itself. It should end on the map."), its one way on waiting for the press.
-  waits: ["last", "acted"],
+  // 2026-12-23, as asked: every stop after the act's first waits for the press on the map, one way on or many, for on a
+  // phone the stall's LEAVE walked into a hard fight with no map between.
+  waits: ["rooms"],
 };

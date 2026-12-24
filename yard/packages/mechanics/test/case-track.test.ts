@@ -636,6 +636,23 @@ describe("Hunch (rules 2, 7, 26)", () => {
     expect(t.step("a").placed).toBe(1);
   });
 
+  // Regression (a player, 2026-12-23, The Mayor's Special): two cards let go on the train made a wild, and it went to the
+  // book, the step the Mayor was about to strike.
+  it("the wild two cards make goes to the step they were both put on, as long as it has room", () => {
+    const placed = (n: number, sent: Record<number, string>): number[] => {
+      const t = setup({ steps: [step("book", [sym(4, "book", "lens")]), step("train", [sym(n, "key", "boot")])], beats: [[0, 1]], hand: [["boot", "lens"], ["key", "lips"]] });
+      endTurnSpend(t.es, [t.uid(1), t.uid(2)], false, Object.fromEntries(Object.entries(sent).map(([i, to]) => [t.uid(Number(i)), k(to)])));
+      expect(t.eventsOf("hunch")).toEqual([{ e: "hunch", wilds: 1 }]);
+      return [t.step("book").placed, t.step("train").placed];
+    };
+    expect(placed(6, { 1: "train", 2: "train" })).toEqual([1, 3]);
+    // Put on neither, or on one each, the case places it as it places everything.
+    expect(placed(6, {})).toEqual(placed(6, { 1: "book", 2: "train" }));
+    expect(placed(6, {})).toEqual([2, 2]);
+    // A step their own symbols fill leaves it for the other.
+    expect(placed(2, { 1: "train", 2: "train" })).toEqual([2, 2]);
+  });
+
   it("rule 26: Eureka's bonus is added to a Hunch that fires", () => {
     const t = setup({ steps: [step("a", [sym(3, "book")])], hand: [["boot", "lens"], ["lips", "key"]], relics: [RELICS.eureka] });
     endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
