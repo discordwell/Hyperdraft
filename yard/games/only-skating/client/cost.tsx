@@ -22,7 +22,7 @@ import { u } from "./unit.ts";
 
 export { u, unit, unitOf } from "./unit.ts";
 
-const shade = (a: number): string => `rgba(${COSTS.shade},${a})`;
+export const shade = (a: number): string => `rgba(${COSTS.shade},${a})`;
 
 /** Six uneven stars of eleven points, in a box of 100 about its middle. */
 const STARS = [
@@ -138,6 +138,9 @@ export const useThing = (name: string): string => {
   return url === null ? "none" : `url("${url}")`;
 };
 
+/** The paper for what the shell itself draws on the page (sheet.ts `--paper-of`: its drawers), whose texture no stylesheet can name. */
+export const PaperOf = () => <style>{`:root { --paper-of: ${useThing("paper")}; }`}</style>;
+
 /** The strip of paper UNDO is, in a fight and between fights, with its arrow `sign` px high (sheet.ts `[data-undo]`): the button lies in it. */
 export function UndoPaper(props: { readonly sign: number; readonly style: CSSProperties; readonly children: ReactNode; readonly attrs?: object }) {
   return <span data-undo="" {...props.attrs} style={{ ...props.style, ["--paper-of" as string]: useThing("paper"), ["--sign" as string]: u(props.sign) }}>{props.children}</span>;
@@ -161,15 +164,15 @@ export function Strip(props: { readonly h: number; readonly f: number; readonly 
 }
 
 /** Her Block, given or taken off her: a shield with `+4` or `−4` in it. */
-function Shield(props: { readonly h: number; readonly says: string; readonly gives: boolean }) {
+export function Shield(props: { readonly h: number; readonly says: string; /** Block that comes or goes; absent, Block there is. */ readonly gives?: boolean; readonly would?: boolean; readonly attrs?: object }) {
   const { h } = props;
   return (
-    <span style={{ position: "relative", display: "inline-grid", placeItems: "center", flex: "none", width: u(h * 0.84), height: u(h), fontFamily: "var(--font-display)", fontSize: u(h * (props.says.length > 2 ? 0.46 : 0.56)), lineHeight: 1, color: props.gives ? COSTS.hersDeep : COSTS.theirs }}>
+    <span style={{ position: "relative", display: "inline-grid", placeItems: "center", flex: "none", width: u(h * 0.84), height: u(h), fontFamily: "var(--font-display)", fontSize: u(h * (props.says.length > 2 ? 0.46 : 0.56)), lineHeight: 1, color: props.gives === undefined ? COSTS.ink : props.gives ? COSTS.hersDeep : COSTS.theirs }}>
       <svg aria-hidden="true" viewBox="0 0 42 50" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", overflow: "visible" }}>
-        <path d="M21 1.5L39 8 37.5 27Q35 40 21 48.5 7 40 4.5 27L3 8Z" fill={COSTS.bone} stroke={props.gives ? COSTS.hers : COSTS.outline} strokeWidth={2.5} />
+        <path d="M21 1.5L39 8 37.5 27Q35 40 21 48.5 7 40 4.5 27L3 8Z" fill={COSTS.bone} stroke={props.gives === true ? COSTS.hers : COSTS.outline} strokeWidth={2.5} />
         <path d="M21 6.5L34.7 11.3 33.5 26.5Q31.3 36.5 21 43.2 10.7 36.5 8.5 26.5L7.3 11.3Z" fill="none" stroke={COSTS.steel} strokeWidth={1.8} />
       </svg>
-      <span style={{ position: "relative", top: u(h * -0.04) }}>{props.says}</span>
+      <span {...props.attrs} style={{ position: "relative", top: u(h * -0.04), ...(props.would === true ? { ...WOULD_LINE, backgroundImage: "linear-gradient(currentColor, currentColor)" } : {}) }}>{props.says}</span>
     </span>
   );
 }
