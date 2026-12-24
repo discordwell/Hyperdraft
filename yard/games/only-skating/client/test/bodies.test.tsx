@@ -401,6 +401,23 @@ describe("the bodies out of files", () => {
     }
   });
 
+  // Regression (2026-12-24, filmed in the Larder): the Greedygut went to her and home with both feet off the floor over his shadow through
+  // every stride, the Trooper too, and those with knees at the end of each.
+  it("has a foot on the floor at every moment of a walk, whoever has feet", async () => {
+    for (const id of IDS) {
+      const row: Body = BODIES[id];
+      if (row.posed || row.foot === null || row.goes === "scuttles" || row.goes === "hauls") continue;
+      const cast = stand(await read(id), { height: 1, ground: 0, turn: -33, falls: row.falls, goes: row.goes, strikes: { ...STRIKES, ...row.strikes } }), told = { struck: null, walked: null };
+      const low = (): number => Math.min(...meshesOf(cast.root).flatMap((m) => Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) => cornerOf(m, i, new Vector3()).y)));
+      cast.animate(0, 0, 0, null, told);
+      for (const way of [-1, 1] as const) for (let at = 0; at < 3; at += 0.23) {
+        cast.animate(1 + at, 0, 0, null, { ...told, steps: { at, of: 3, way } });
+        settle(cast.root);
+        expect(low(), `${id} ${way} at ${at}`).toBeLessThan(0.01);
+      }
+    }
+  });
+
   it("has one Mummer at a time do her trick after her, back as he stood soon after, and none of it once he is struck or where nothing moves", async () => {
     const { falls, goes, strikes } = BODIES.mummer, figure = await read("mummer"), stood = (): Cast => stand(figure, { height: 1, ground: 0, turn: -33, falls, goes, strikes: { ...STRIKES, ...strikes }, copies: () => "hop" });
     const [one, two] = [stood(), stood()];

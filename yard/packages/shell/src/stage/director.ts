@@ -2647,13 +2647,15 @@ export class Director {
 
   /**
    * The ground `r` lies on, or comes down on, at `t`: how far of the way down it is, 0 to 1, how far down the stage that ground is where it
-   * is now, and whether it is raised on the floor. Null for one on its feet, and where the scene says nothing of its ground.
+   * is now, and whether it is `narrow`: the top of a thing raised on the floor, or the floor before such a thing, up whose front he
+   * would else lie. Null for one on its feet, and where the scene says nothing of its ground.
    */
-  liesOn(r: Rig, t: number): { readonly down: number; readonly y: number; readonly raised: boolean } | null {
+  liesOn(r: Rig, t: number): { readonly down: number; readonly y: number; readonly narrow: boolean } | null {
     const down = r.down.at(t);
     if (this.ground === null || down <= 0) return null;
     const on = this.standsOn(r);
-    return { down, y: on + r.dy.at(t), raised: on < this.ground.floor };
+    const [left, right] = this.lyingAt(r);
+    return { down, y: on + r.dy.at(t), narrow: on < this.ground.floor || this.ground.raised.some(({ from, to }) => right > from && left < to) };
   }
 
   /** From where to where on the stage `r` lies once it is down, thrown as far as the blow that fells it throws it. */
