@@ -2,6 +2,7 @@
 
 import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { useEffect, useMemo } from "react";
+import { stateHash } from "../../../packages/protocol/src/runlog/hash.ts";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
@@ -21,7 +22,7 @@ import type { Difficulty } from "../rules/types.ts";
 import { First } from "./first/first.tsx";
 import { AtWork, Stars, useLeaves } from "./at-work.tsx";
 import { Greets } from "./greets.tsx";
-import type { DesignBox } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, Envelope } from "../../../packages/shell/src/game.ts";
 import type { Stand } from "./her-layer.tsx";
 import { Her, afterHer, within } from "./her-layer.tsx";
 import { lastLook } from "./last.ts";
@@ -61,6 +62,13 @@ export function great(box: DesignBox): { readonly view: Stand; readonly foot: nu
   const { band: _, ...view } = sitting({ x: w / 2 + (mid.x - WIDE / 2) * k, y, w: (k * FLANK.w) / HER.k, band: [0, h] }, y); return { view, foot: top + (BELLY - TOPS) * k };
 }
 
+/** Whether the way back that a save has can be gone in this build: where a rule or a card has changed since, its last steps lead elsewhere, and the session drops it (`Session.wayOf`). */
+function leadsBack({ state, undo }: Envelope<Shape>): boolean {
+  if (undo === null) return false; const { near } = undo, keys = undo.keys.slice(near?.at ?? 0); let at = near?.state ?? undo.base;
+  for (const key of keys) { const r = engine.step(at, key as Parameters<typeof engine.step>[1]); if (!r.ok) return false; at = r.state; }
+  return keys.length > 0 && stateHash(at) === stateHash(state);
+}
+
 export function Title({ box, model, send }: Props) {
   // The chart comes next: the stops on it are there with it.
   useEffect(() => afterHer(() => { for (const name of STOP_PICTURES) void picture(name); }), []);
@@ -74,15 +82,15 @@ export function Title({ box, model, send }: Props) {
   // One run is kept, however it set out. The page of another way to set out cannot go on with it, but says that it is there and asks before a new one takes its place.
   // One that was won is over: the title before the script knows no more of it than that.
   const held = save.kind === "ok" && save.won !== true && store.lastStep()?.ended == null, elsewhere = save.kind === "stale", ended = save.kind === "ok" && save.lost === true;
-  const { kept, by, steps } = useMemo(() => {
+  const { kept, by, back } = useMemo(() => {
     const device = held || elsewhere || ended ? store.deviceStore() : null;
     const slot = device === null ? null : readSlot<Shape>(device, expectOf(store.game));
-    return slot?.kind === "ok" ? { kept: engine.observe(slot.envelope.state), by: slot.envelope.variant, steps: slot.envelope.undo?.keys.length ?? 0 } : { kept: null, by: null, steps: 0 };
+    return slot?.kind === "ok" ? { kept: engine.observe(slot.envelope.state), by: slot.envelope.variant, back: ended && leadsBack(slot.envelope) } : { kept: null, by: null, back: false };
   }, [held, elsewhere, ended, store]);
   // A run that is over is kept, but there is nothing in it to go on with: not on the page it ended on, and not when the game is opened again.
   const over = kept !== null && "at" in kept.page && kept.page.at === "end", saved = held && !over, runs = over ? null : kept;
   // A lost one on Regular can be gone back into, a step before its end (asked for so, 2026-12-24).
-  const lost = !import.meta.env.SSR && ended && over && kept.difficulty === "regular" && steps > 0 ? kept : null;
+  const lost = !import.meta.env.SSR && ended && over && kept.difficulty === "regular" && back ? kept : null;
   // She stands here as she is in the run that goes on, so that going on with it has nothing to build.
   const waits = saved ? runs : null, which = runs === null ? "" : TITLE_WORDS.waits(by === null ? null : (book.starts[by]?.title ?? null), runs.difficulty === "hard", runs.act, runs.day);
   // The page may stand at the address of another way to set out (content/starts.ts).

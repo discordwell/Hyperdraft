@@ -54,6 +54,7 @@ function opened(kept = memoryStore()) {
   return {
     store, kept, ways,
     steels: () => { ways(); return Object.fromEntries([...drawn.matchAll(/data-control="([^"]+)"[^>]*><i class="hf-steel" data-steel="([a-z]+)"/g)].map(([, control, of]) => [control, of])); },
+    lost: () => { ways(); return drawn.includes('data-control="lost"'); },
     lit: () => ways().filter((w) => w.lit).map((w) => w.control),
     says: (control: string) => ways().find((w) => w.control === control)?.says,
     press: (control: string) => { ways(); does.get(control)?.({ detail: 0, clientX: 0, clientY: 0, timeStamp: 0 }); },
@@ -92,6 +93,19 @@ describe("the containers that the ways to start are painted on", () => {
   it("have one colour each, so that none is taken for another", () => {
     const { store, kept } = opened(); store.newRun("regular"); const [way] = [...store.getSnapshot().model.legal]; store.send({ kind: "act", key: way as never });
     expect(opened(kept).steels()).toEqual({ continue: "rust", "new-regular": "blue", "new-hard": "red", tutorial: "green" });
+  });
+});
+
+// 2026-12-24: of a save that a newer build cannot go back in, the line led to the page the run had ended on, with nothing to undo there.
+describe("a run that was lost", () => {
+  const lost = (difficulty: "regular" | "hard") => { const { store, kept } = opened(); store.newRun(difficulty); for (let i = 0; i < 2000 && store.lastStep()?.ended == null; i++) { const legal = [...store.getSnapshot().model.legal]; store.send({ kind: "act", key: (legal.find((k) => k === "f:end") ?? legal[0]) as never }); store.settleNow(); } expect(store.lastStep()?.ended).toBe("lost"); return kept; };
+  it("can be gone back into on Regular, and not on Hard", () => {
+    expect([opened(lost("regular")).lost(), opened(lost("hard")).lost()]).toEqual([true, false]);
+  });
+
+  it("is not offered where its way back leads elsewhere in this build", () => {
+    const kept = lost("regular"), at = storageKey(namespaceOf("viviston"), KEY.save), save = JSON.parse(kept.getItem(at)!); delete save.undo.near; save.undo.keys = save.undo.keys.slice(1); kept.setItem(at, JSON.stringify(save));
+    expect(opened(kept).lost()).toBe(false);
   });
 });
 
