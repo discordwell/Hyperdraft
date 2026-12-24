@@ -219,6 +219,23 @@ test("that a full hand can go over to something else is said once, when no empty
   expect(known("full")).toBe(false);
 });
 
+// A wreck stayed in the hand, and the blow went in beside it (asked for so, 2026-12-24).
+test("a wreck in a hand is said to take what comes to an open bay, by a line once and by itself whenever it is pointed at", async () => {
+  vi.resetModules();
+  const { line, learnt } = await import("../client/fight/teach.ts");
+  for (const what of ["fling", "full", "half", "slips", "caught", "wound", "cover", "drifts"]) learnt(what);
+  const taken = (n: number, more: object = {}) => step(K, board({ hand: ["palm", "palm"], crates: 3, foes: [{ kind: "picket", acts: [{ t: "shot", n, rib: 1 }] }], things: [{ kind: "wreck", of: "picket", n: 12 }], turn: 1, ...more }), "grab:a0:k2").state as unknown as Fight;
+  const f = taken(23), k = f.arms[0]!.on!, set = step(K, f as never, `put:${k}:1`).state as unknown as Fight;
+  expect(line(f, rules, null)).toEqual({ what: "wreck covers", at: "w1", text: "This blow is 23. The wreck you hold takes 12 of it in front of its bay." });
+  expect(rules.tell(f, k)!.now).toContain("In front of the bay that is hit it takes 12 of the 23.");
+  expect(rules.tell(taken(9), k)!.now).toContain("it takes all of the 9.");
+  expect(rules.tell(f, k)!.now).not.toContain("A hand can take it.");
+  // Where nothing comes, it can stand there all the same; and set down it is not said again.
+  expect(rules.tell(taken(9, { foes: [{ kind: "picket", acts: [] }] }), k)!.now).toContain("It can stand in front of a bay.");
+  expect(line(set, rules, null)?.what).not.toBe("wreck covers");
+  expect(line(f, rules, null)?.what).not.toBe("wreck covers");
+});
+
 test("where a shot comes to an open rib, a container is said to stop it, once", () => {
   for (const what of ["fling", "full", "half", "slips", "caught", "wound"]) learnt(what);
   const at = (blood: number, n = 9, more: object = {}): Fight => board({ hand: ["palm", "palm"], crates: 3, foes: [{ kind: "picket", acts: [{ t: "shot", n, rib: 1 }] }], blood, turn: 1, ...more }) as unknown as Fight;
@@ -265,9 +282,13 @@ test("that a dark city makes their blows larger is said once, by a ship that str
   learnt("cover");
   const at = (lights: number, more: object = {}): State => board({ hand: ["palm"], foes: ["picket"], lights, turn: 2, ...more }), said = (s: State) => line(s as unknown as Fight, rules, null), blow = (s: State): number => (step(K, s, "end").state.foes[0]?.acts[0]?.n ?? 0);
   expect(said(at(31))).toBe(null);
-  expect(said(at(30))).toEqual({ what: "harder", at: "f1", text: "The darker the city, the harder they strike: every blow is 1 larger now." });
+  expect(said(at(30))).toEqual({ what: "harder", at: "f1", text: "The darker the city, the harder they strike: each ship's first blow of a turn is 1 larger now." });
   expect(said(at(18))?.text).toContain("2 larger");
   expect([blow(at(30)) - blow(at(31)), blow(at(18)) - blow(at(31))]).toEqual([1, 2]);
+  // It had said "every blow": of a ship that strikes twice only the first is larger, and of one whose number is how many they are, none (asked for so, 2026-12-24).
+  const twice = (lights: number): (number | undefined)[] => board({ hand: ["palm"], foes: ["greaser"], lights, turn: 2 }).foes[0]!.acts.map((a) => a.n), [first, second] = twice(40);
+  expect(twice(20)).toEqual([first! + 2, second]);
+  expect(said(at(20, { foes: ["muster"] }))).toBe(null);
   learnt("harder");
   expect(said(at(30))).toBe(null);
 });
@@ -497,4 +518,17 @@ test("what the plate, the ring, the number or the rib already say of an order is
   expect(both(load, "throw:c0:f1")).toEqual([expect.stringMatching(/^Throw: 36 to \d+$/), "Throw"]);
   expect(both(loud, "grab:a1:f1")).toEqual([expect.stringMatching(/^Holds: 6 of \d+\. Its blows grow to \d+\.$/), expect.stringMatching(/^Its blows grow to \d+\.$/)]);
   expect(both(led, "put:f1:2")).toEqual(["Stands here", ""]);
+});
+
+// Two tables of the page had their own words for what a hand holds, and called a missile a slug (2026-12-24).
+test("a missile and a planter are called on the page what their cards say, taken hold of, let go of, or taken off you", () => {
+  const flying = (kind: string): State => { let s = board({ hand: ["palm:9", "palm:9"], deck: ["palm:9", "palm:9", "palm:9", "palm:9"], foes: [kind], blood: 900 }); for (let i = 0; i < 6 && !s.things.some((x) => x.kind === "shell"); i++) s = step(K, s, "end").state; return s; };
+  for (const [kind, word] of [["tagalong", "missile"], ["glasshouse", "planter"]] as const) {
+    const s = flying(kind), it = s.things.find((x) => x.kind === "shell")!.id, a = s.arms.find((x) => x.on === null && !x.acted)!.id, held = step(K, s, `grab:${a}:${it}`).state;
+    expect(does(s, `grab:${a}:${it}`), kind).toContain(`the ${word}`);
+    const next = { ...held, arms: held.arms.map((x) => ({ ...x, acted: false })) }, wound = { ...next, wounds: next.wounds.map((w, i) => (i === 0 ? { ...w, n: 5, was: 5 } : w)) };
+    expect(does(wound, `move:${a}:w0`), kind).toMatch(new RegExp(`^Lets go of the ${word}\\.`));
+    const thief = board({ hand: ["palm"], foes: ["bailiff"] }), taken = { ...held, foes: [{ ...thief.foes[0]!, id: "f9", acts: [{ t: "seize", id: it }] }] };
+    expect(rules.tell(taken as unknown as Fight, "f9")?.now, kind).toContain(`Takes your ${word}.`);
+  }
 });

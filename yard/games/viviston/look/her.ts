@@ -112,7 +112,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
 
   if (F.bays !== undefined) herBack.stands = true;
   const roots = F.bays === undefined ? [] : [...F.bays.roots.above.map((q, i) => ({ ...q, id: `above:${i}`, out: { x: 0, y: -1 } })), ...F.bays.roots.below.map((q, i) => ({ ...q, id: `below:${i}`, out: { x: 0, y: 1 } }))];
-  herBack.post = (x) => { if (!seen() || !open) return false; const X = (x - ox - shift().x) / k; return (F.bays?.roots.above ?? []).some((q) => /* two may share one */ Math.abs(q.x - X) < SHARE / 2 + 6); };
+  herBack.post = (x) => { if (!seen() || !open) return false; const X = (x - ox - shift().x) / k; return (F.bays?.roots.above ?? []).some((q) => /* two may share one */ Math.abs(q.x - X) < SHARE / 2 + 6) || /* on its way from one to the next it is as slender: broad, it ended in a ragged edge over her doors (2026-12-24) */ (F.bays?.at ?? []).some(({ storeys: [up] }) => Math.abs(up.x - X) < up.wide / 2); };
   herBack.posts = (part) => (seen() && open ? (F.bays?.roots.above ?? []).map((q) => ox + (q.x + part * SHARE) * k + shift().x) : []);
   herBack.root = (x, y) => { if (!seen() || roots.length === 0) return null; const o = shift(), X = (x - ox - o.x) / k, Y = (y - oy - o.y) / k, q = roots.reduce((a, b) => (Math.hypot(b.x - X, b.y - Y) < Math.hypot(a.x - X, a.y - Y) ? b : a)); return { x: ox + q.x * k + o.x, y: oy + q.y * k + o.y, wide: q.wide * k, out: q.out, id: q.id }; };
   herBack.belly = (x) => { if (!seen()) return null; const o = shift(), Y = low[Math.round((x - ox - o.x) / k)]; return Y == null ? null : oy + Y * k + o.y; };

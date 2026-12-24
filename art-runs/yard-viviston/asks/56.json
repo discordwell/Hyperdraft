@@ -1,0 +1,102 @@
+[
+ {
+  "out": "../in/look/muster-ram.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A small warship of the Melk, of the same yard as the ship of the second reference: plates that do not match, olive, slate, bone white and bare grey, bolted edge over edge, engines at the right end, cold and dark, no flame. It is one of twelve of a gang, short and blunt, hardly longer than its engine, twice as long as high, made of plates off ships they have broken. It is shown VERY SMALL in the game, hardly longer than a thumb, so it has one single clear shape and few, large plates. It crushes, it does not cut: no blade, no teeth, no point, no spike, no saw, no claws, no hands, no guns, no windows, no lights. On its back and on its belly sit two plain square clamps each, with which it hangs on the next one. It fills the width of the picture. Its whole front, at the left end, is one square block of dark iron, as thick as the hull and flat in front. Seen from its left side and a little from above, so that one sees some of its back.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/muster-hammer.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A small warship of the Melk, of the same yard as the ship of the second reference: plates that do not match, olive, slate, bone white and bare grey, bolted edge over edge, engines at the right end, cold and dark, no flame. It is one of twelve of a gang, short and blunt, hardly longer than its engine, twice as long as high, made of plates off ships they have broken. It is shown VERY SMALL in the game, hardly longer than a thumb, so it has one single clear shape and few, large plates. It crushes, it does not cut: no blade, no teeth, no point, no spike, no saw, no claws, no hands, no guns, no windows, no lights. On its back and on its belly sit two plain square clamps each, with which it hangs on the next one. It fills the width of the picture. At the left end a round, dark iron hammer head, wider than the hull is high, sits on a short rail over the bow, drawn back against the hull. An exact side view, level.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/muster-press.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. A small warship of the Melk, of the same yard as the ship of the second reference: plates that do not match, olive, slate, bone white and bare grey, bolted edge over edge, engines at the right end, cold and dark, no flame. It is one of twelve of a gang, short and blunt, hardly longer than its engine, twice as long as high, made of plates off ships they have broken. It is shown VERY SMALL in the game, hardly longer than a thumb, so it has one single clear shape and few, large plates. It crushes, it does not cut: no blade, no teeth, no point, no spike, no saw, no claws, no hands, no guns, no windows, no lights. On its back and on its belly sit two plain square clamps each, with which it hangs on the next one. It fills the width of the picture. At the left end a flat, broad plate of dark iron stands across the bow, taller than the hull, on two thick pistons that are drawn in. Seen from its left side and a little from below, so that one sees some of its belly.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/corvette-1.png"
+  ]
+ },
+ {
+  "out": "../in/look/muster-whole.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. It fills the width of the picture. Seen from its left side and a little from above. Twelve small blunt warships of the Melk, all of the kind of the second reference, lie plate to plate, four side by side and three behind each other, clamped together without any gap, so closely that at the first look they are ONE great dark ship with twelve cold engines at its right end and one broad, stepped, blunt front at its left. Only at the second look does one see the seams between them, thin dark lines that run straight through. It is nearly black, slate and dark olive, and only the upper left edges catch the light, so that it stands there as a great threatening shape. No blade, no teeth, no point, no claws, no hands, no guns, no windows, no lights, no flame.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/muster-ram.png"
+  ]
+ },
+ {
+  "out": "../in/look/muster-ram-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the ship of the second reference, same view, same size, same place, same plates, with one change: the iron block is driven back into the hull as far as half its length, its front face dented, and the plates round it are bulged outwards.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/muster-ram.png"
+  ]
+ },
+ {
+  "out": "../in/look/muster-hammer-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the ship of the second reference, same view, same size, same place, same plates, with one change: the hammer head has run out to the left end of its rail, a good third of the ship's length in front of the hull.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/muster-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/muster-press-strikes.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the ship of the second reference, same view, same size, same place, same plates, with one change: the plate is pushed out to the left on its two pistons, which are now bare and as long as a third of the ship.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/muster-press.png"
+  ]
+ },
+ {
+  "out": "../in/look/muster-ram-broken.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the ship of the second reference, same view, same size, same place, same plates, with one change: it is broken in two: the front with its iron tool is torn off the engine and hangs a hand's breadth to the left of it, turned a little downwards; the plates at the break are bent outwards, inside it is dark and empty, the clamps hold nothing. No fire, no smoke, no small splinters.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/muster-ram.png"
+  ]
+ },
+ {
+  "out": "../in/look/muster-hammer-broken.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the ship of the second reference, same view, same size, same place, same plates, with one change: it is broken in two: the front with its iron tool is torn off the engine and hangs a hand's breadth to the left of it, turned a little downwards; the plates at the break are bent outwards, inside it is dark and empty, the clamps hold nothing. No fire, no smoke, no small splinters.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/muster-hammer.png"
+  ]
+ },
+ {
+  "out": "../in/look/muster-press-broken.png",
+  "size": "1536x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand of the first reference: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss. Light from the upper left. Nothing old: no stitches, rivets, brass, ropes, sails, lamps, no quay. No lettering. One thing alone, cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no shadow on anything, its whole outline well inside the picture. Exactly the ship of the second reference, same view, same size, same place, same plates, with one change: it is broken in two: the front with its iron tool is torn off the engine and hangs a hand's breadth to the left of it, turned a little downwards; the plates at the break are bent outwards, inside it is dark and empty, the clamps hold nothing. No fire, no smoke, no small splinters.",
+  "refs": [
+   "key/key-fight-ribs.jpg",
+   "../in/look/muster-press.png"
+  ]
+ }
+]

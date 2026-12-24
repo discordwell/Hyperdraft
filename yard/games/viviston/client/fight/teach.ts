@@ -6,7 +6,7 @@ import { BAR } from "../words.ts";
 import { does } from "./foretell.ts";
 import { lit } from "./kinds.ts";
 import type { Fight, Foe, Hand, Rules, Thing } from "./seam.ts";
-import { benched, caughtIn, foeOf, goesIn, handsOn } from "./seam.ts";
+import { benched, caughtIn, foeOf, handsOn, open } from "./seam.ts";
 import { ownKey } from "../keys.ts";
 
 const KEY = ownKey("fight.seen");
@@ -37,18 +37,13 @@ export const carries: Hears = (would) => hears?.(would);
 
 export type Line = { readonly what: string; readonly at: string; readonly text: string };
 /** Lines that ask for something to be done: they may stand a second turn. All others are read in one. */
-const ASKS: ReadonlySet<string> = new Set(["wound", "cable", "shell", "drifts", "half", "fling", "holds", "cover", "front", /* a hand can stow it in the turn after it took it, and that is shown then (asked for so, 2026-12-23) */ "wreck"]);
+const ASKS: ReadonlySet<string> = new Set(["wound", "cable", "shell", "drifts", "half", "fling", "holds", "cover", "wreck covers", "front", /* a hand can stow it in the turn after it took it, and that is shown then (asked for so, 2026-12-23) */ "wreck"]);
 /** Whether a line goes on standing where it stands: it is still true of the same thing, and has not had its time. `turn`: when it was first seen. */
 export const stays = (said: Line & { readonly turn: number | null }, now: Line | null, turn: number): boolean => now?.what === said.what && now.at === said.at && (said.turn === null || turn - said.turn < (ASKS.has(said.what) ? 2 : 1));
 /** The line that stands, with the numbers of this moment: a blow made smaller was still told at its first size beside a rib that said the new one. */
 export const asNow = <L extends Line>(said: L, now: Line | null): L => (now?.what === said.what && now.at === said.at ? { ...said, text: now.text } : said);
 /** Where a line stands that is about the end of the turn: beside its button. */
 export const END = "end";
-/** The worst shot that comes to a rib with nothing in front of it as this turn ends. */
-export function open(f: Fight, rules: Rules): { readonly rib: number; readonly n: number } | null {
-  const all = rules.ends(f).events.flatMap((e) => (goesIn(e) && typeof e.rib === "number" && (e.n ?? 0) >= 4 && rules.front(f, e.rib) === null ? [{ rib: e.rib, n: e.n as number }] : []));
-  return all.sort((a, b) => b.n - a.n)[0] ?? null;
-}
 /** What is new on the board now and has never been spoken of: the first of these. */
 /** `turned`: the hand whose act was just taken back. `dropped`: the ships that let go of what they had taken as they were caught this turn, and the thing. `fewer`: a container she had is gone. `act`: of the run. */
 export function line(f: Fight, rules: Rules, dragging: string | null, dropped: ReadonlyMap<string, string> = new Map(), fewer = false, act = 1, turned: string | null = null): Line | null {
@@ -63,12 +58,13 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   if (f.things.some((x) => x.kind === "wreck" && held(x.id))) learnt("drifts");
   if (f.things.some((x) => typeof x.land === "number" && held(x.id))) learnt("shell");
   if (rules.ends(f).events.some((e) => e.t === "block" && e.id?.[0] === "c")) learnt("cover");
+  if (rules.ends(f).events.some((e) => e.t === "block" && f.things.some((x) => x.id === e.id && x.kind === "wreck"))) learnt("wreck covers");
   if (dragging !== null || hushed) return null;
   // Said as a hand that has acted is pressed for the first time (asked for so, 2026-12-24).
   say("taken back", f.arms.find((a) => a.id === turned), "Taken back: it can act again. Next time you can pull it straight to something else.");
   // What it had taken lies there again, for this turn: said before all else, and where it came from (2026-12-22; the words were asked for so by the lead).
   const back = (x: Foe): Thing | undefined => f.things.find((q) => q.id === dropped.get(x.id)), gave = f.foes.find((x) => rules.caught(f, x) && back(x) !== undefined), it = gave === undefined ? undefined : back(gave);
-  say("dropped", gave, `${gave !== undefined && rules.goesOn(gave.kind) ? "Caught. It can't strike now." : "Caught. It does nothing now."} It dropped your ${it?.kind === "crate" ? "container" : it?.kind}.`);
+  say("dropped", gave, `${gave !== undefined && rules.goesOn(gave.kind) ? "Caught. It can't strike now." : "Caught. It does nothing now."} It dropped your ${it === undefined ? "" : rules.noun(it)}.`);
   // The shutters (cells then) were taken for what has to be broken (asked for so by the lead, 2026-12-22): on the first turn it is said of the ship itself, before all else.
   const long = f.turn === 1 ? f.foes.find((x) => x.kind === "everythingInItsPlace") : undefined;
   say("ship", long, `Break the hull of ${rules.who("everythingInItsPlace")} itself and it's over. A hand on a shutter only holds it shut.`);
@@ -91,11 +87,14 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("window", rules.ends(f).state.foes.some((x) => x.kind === "everythingInItsPlace") ? f.foes.find((x) => x.kind === "station" && lit(x) && !rules.caught(f, x)) : undefined, "It strikes from the open shutter.");
   // What a container on her back is good for was said only once a hand had taken one. It is said where a shot comes.
   const hit = open(f, rules), crate = f.things.find((x) => x.kind === "crate" && x.home !== null);
+  // A wreck stayed in the hand and the blow went in beside it: nothing on the page said that it can stand there too (asked for so, 2026-12-24).
+  const near = hit === null ? undefined : f.things.filter((x) => x.kind === "wreck" && x.rib === null && held(x.id)).sort((a, b) => b.n - a.n)[0];
+  say("wreck covers", near && hit ? `w${hit.rib}` : undefined, `This blow is ${hit?.n ?? 0}. The wreck you hold takes ${(near?.n ?? 0) >= (hit?.n ?? 0) ? "all" : near?.n} of it in front of its bay.`);
   say("cover", hit !== null && crate !== undefined && free ? `w${hit.rib}` : undefined, /* it stands beside the way of the blow, far from the bay */ `This blow is ${hit?.n ?? 0}. A container held in front of its bay takes ${(crate?.n ?? 0) >= (hit?.n ?? 0) ? "all" : crate?.n} of it.`);
   // Both asked for so by the lead (2026-12-23): "wait a turn" said nothing of whose turn or of what, and "their blows +1" stood in the bar with no reason.
   say("late", f.foes.find((x) => x.kind === "usualChannels" && !rules.caught(f, x)), /* a throw was taken for a hit by a stranger: it is named (asked for so, 2026-12-24) */ "Until it is caught, your first two grabs or throws each turn come a turn late.");
   const more = harderAt(f.lights ?? Infinity);
-  say("harder", more > 0 ? f.foes.find((x) => !rules.caught(f, x) && x.acts.some((a) => a.n !== undefined && (a.in ?? 0) === 0)) : undefined, BAR.harder(more));
+  say("harder", more > 0 ? f.foes.find((x) => !rules.caught(f, x) && x.acts.some((a) => a.rib !== undefined && a.n !== undefined && a.counts !== true && (a.in ?? 0) === 0)) : undefined, BAR.harder(more));
   // A ship that fires or goes off though it is caught speaks for itself, and of one that breaks as the turn ends this is the smaller thing.
   const fast = f.foes.find((x: Foe) => rules.caught(f, x) && rules.ends(f).state.foes.some((y) => y.id === x.id) && !x.acts.some((a) => does(x, a, rules.ends(f), caughtIn(rules, f))) && !rules.ends(f).events.some((e) => e.t === "gun" && e.id === x.id));
   say("caught", fast, fast !== undefined && rules.goesOn(fast.kind) ? "Caught. It can't strike now." : "Caught. It does nothing now.");

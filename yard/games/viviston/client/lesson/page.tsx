@@ -12,7 +12,7 @@ import { ahead } from "../../ship-painted/ahead.ts";
 import type { Observation } from "../../rules/observe.ts";
 import type { Model, Shape } from "../engine.ts";
 import { FightPage } from "../fight.tsx";
-import { putAway } from "../fight/board.tsx";
+import { putAway, stageNow } from "../fight/board.tsx";
 import { rules } from "../fight/rules.ts";
 import type { Fight } from "../fight/seam.ts";
 import { hush, learnt } from "../fight/teach.ts";
@@ -32,6 +32,7 @@ const CSS = `
 .hf-lesson[data-waits="order"] .hf-go.hf-go { opacity: .5; box-shadow: none; } .hf-lesson[data-waits="order"] .hf-go.hf-next::before { opacity: 0; }
 .hf-ask { position: fixed; z-index: 8; user-select: none; -webkit-user-select: none; box-sizing: border-box; left: 50%; top: 14px; transform: translateX(-50%); width: min(1000px, calc(100vw - 32px)); min-height: 76px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 20px; padding: 10px 14px 12px 20px; background: var(--game-lamp); color: #1c1710; border-radius: 14px 4px 15px 5px; box-shadow: 0 5px 18px rgba(8,16,16,.5); font: 700 19px/1.25 "Averia Serif", serif; }
 /* it comes out of the dark with what it speaks of (asked for so, 2026-12-23) */ .hf-ask { transition: opacity .3s; } [data-dark] .hf-ask[data-at="0"] { opacity: 0; transition: none; }
+/* what is said comes when the hands and the ships it speaks of are there: it stood there for seconds alone (asked for so, 2026-12-24) */ .hf-ask p { transition: opacity .25s; } .hf-ask[data-early] p { visibility: hidden; opacity: 0; transition: none; }
 .hf-ask[data-out] { opacity: 0; transition: opacity .3s; pointer-events: none; }
 .hf-ask small { display: block; font: 400 max(var(--least), 14px)/1.2 "Averia Sans", sans-serif; white-space: nowrap; } .hf-ask h2 { margin: 0; font: 700 24px/1.15 "Averia Serif", serif; white-space: nowrap; } .hf-ask p { margin: 0; text-wrap: balance; }
 .hf-ask > div { display: flex; gap: 8px; align-items: center; }
@@ -46,7 +47,7 @@ export const useLesson = (): boolean => useSyncExternalStore(hear, lies, lies);
 type Laid = { readonly store: Store<Shape>; readonly n: number };
 
 export function LessonPage({ box }: Props) {
-  const own = useStore(), [laid, lay] = useState<Laid | null>(null), [said, say] = useState<Said | null>(null), [out, goes] = useState(false);
+  const own = useStore(), [laid, lay] = useState<Laid | null>(null), [said, say] = useState<Said | null>(null), [out, goes] = useState(false), [newest, begins] = useState(0), here = useHere(laid?.n ?? 0);
   // Taken back only once the run's own board is laid: its ships come as the lesson's did.
   useEffect(() => () => hush(false), []);
   useLayoutEffect(() => {
@@ -60,7 +61,7 @@ export function LessonPage({ box }: Props) {
     void all.reduce((before, f) => before.then(() => fightBrings(f)), Promise.resolve());
     let n = 0;
     const after = (then: () => void): void => { const turn = ++n; void putAway().then(() => { if (turn === n) then(); }); };
-    const board = table(own, (store) => after(() => lay({ store, n })));
+    const board = table(own, (store) => { after(() => lay({ store, n })); begins(n); });
     lead(board, six, say, (how) => { if (how === "done") TAUGHT.forEach(learnt); goes(true); after(() => leave(how)); });
     return () => { n++; board.end(); };
   }, [own]);
@@ -69,9 +70,20 @@ export function LessonPage({ box }: Props) {
     <StoreContext.Provider value={laid.store as unknown as Store<GameShape>}>
       <style>{CSS}</style>
       <div className="hf-lesson" data-waits={said.waits ?? ""}><Position key={laid.n} box={box} /></div>
-      <Box said={said} out={out} phone={isPhone(box)} />
+      <Box said={said} out={out} early={laid.n !== newest || here !== newest} phone={isPhone(box)} />
     </StoreContext.Provider>
   );
+}
+
+/** The position whose hands and ships are all seen by now, by its number. */
+function useHere(n: number): number {
+  const [here, comes] = useState(0);
+  useEffect(() => {
+    if (n === 0) return; let frame = 0;
+    const look = (): void => { if (stageNow()?.here === true) comes(n); else frame = requestAnimationFrame(look); };
+    look(); return () => cancelAnimationFrame(frame);
+  }, [n]);
+  return here;
 }
 
 function Position({ box }: Pick<Props, "box">) {
@@ -85,12 +97,13 @@ function Position({ box }: Pick<Props, "box">) {
   return <FightPage box={box} model={model as unknown as Model} send={sendOf(store as unknown as Store<Shape>)} />;
 }
 
-function Box({ said, out, phone }: { readonly said: Said; readonly out: boolean; readonly phone: boolean }) {
+/** `early`: what it speaks of is not there yet. */
+function Box({ said, out, early, phone }: { readonly said: Said; readonly out: boolean; readonly early: boolean; readonly phone: boolean }) {
   const on = useRef<HTMLButtonElement>(null);
   // What goes on is under the keys as soon as it is there.
   useEffect(() => { on.current?.focus({ preventScroll: true }); }, [said.good, said.at]);
   return (
-    <aside className="hf-ask" data-out={out ? "" : undefined} data-at={said.at} data-form={phone ? "phone" : "desk"} data-good={said.good ?? undefined} data-region="lesson" aria-live="polite">
+    <aside className="hf-ask" data-out={out ? "" : undefined} data-early={early && !out ? "" : undefined} data-at={said.at} data-form={phone ? "phone" : "desk"} data-good={said.good ?? undefined} data-region="lesson" aria-live="polite">
       <span><small>{`${said.at + 1} of ${said.of}`}</small><h2>{said.over}</h2></span>
       <p>{said.text}</p>
       <div>{said.buttons.map(({ word, is, go }) => <button key={word} ref={is === "on" ? on : undefined} type="button" data-is={is} data-control={`lesson-${word.toLowerCase()}`} onClick={go}>{word}</button>)}</div>

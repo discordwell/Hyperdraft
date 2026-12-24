@@ -22,6 +22,7 @@ import { layOf } from "./aboard-lay.ts";
 import { url } from "./art.ts";
 import { useCarry } from "./carry.tsx";
 import { shotOf } from "./people.ts";
+import { Lit } from "./lit.tsx";
 import { Places, meets, onHer } from "./places.tsx";
 import type { Sized } from "./row.ts";
 import type { Goes } from "./scene.tsx";
@@ -118,6 +119,8 @@ function Asked(props: Props & { readonly page: AskOf<"aboard"> }): ReactNode {
             </button>
           );
         })}
+        {/* Where whoever is up can go: into her, or away again (asked for so, 2026-12-24). */}
+        {now !== null && taken === null && <Lit up box={box} all={(refuse ? GOALS : GOALS.slice(0, 1)).map((g) => ({ key: g, at: () => { const at = where()?.[g] ?? null; return at === null || g === "side" ? at : /* as far as it is let go of there */ { ...at, y: at.y + 0.14 * at.h, h: 1.72 * at.h }; }, hot: goal === g }))} />}
         <Places all={refuse ? GOALS : GOALS.slice(0, 1)} where={where} box={box} lifted={now !== null} goal={goal} shows={(g) => (g === "side" ? looked !== null && goal !== "gone" : now !== null)} says={{ side: null, gone: null }}>
           {(g) => <span {...place(g)}>{(g === "side" ? who : [""]).map((id) => <ActionButton key={id} actionKey={g === "side" ? `yes:${id}` : "nobody"} className="hf-put" control={g === "side" ? "yes" : "sinks"} tip={null} attrs={now !== null && (g === "gone" || id === now) ? { "data-on": "" } : {}}>{null}</ActionButton>)}</span>}
         </Places>

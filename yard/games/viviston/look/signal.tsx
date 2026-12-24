@@ -68,7 +68,10 @@ function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: O
       const hand = it()?.asks('hand', can) === true ? (it()?.handAt(at) ?? null) : null; if (hand !== null) return { is: 'hand', arm: hand };
       const part = it()?.asks('box', can) === true ? (her()?.pick(at.x, at.y) ?? null) : null; return part?.startsWith('box:') === true ? { is: 'box', box: Number(part.slice(4)) } : null;
     };
-    const begins = (taken: Taken, e: PointerEvent): void => { if (it()?.pulls(taken, { x: e.clientX, y: e.clientY }) !== true) return; has = e.pointerId; shell.dataset['pulls'] = 'has'; };
+    const begins = (taken: Taken, e: PointerEvent): void => { if (it()?.pulls(taken, { x: e.clientX, y: e.clientY }, can) !== true) return; has = e.pointerId; shell.dataset['pulls'] = 'has'; aims(null); };
+    const buttonOf = (id: string | null): HTMLButtonElement | null => (id === null ? null : page.querySelector<HTMLButtonElement>(`.lk-answer[data-control="choose-${id}"]:not(:disabled)`));
+    /** Held to a place, what comes of its answer is told as if the mouse were on its words. */ let aimed: string | null = null;
+    const aims = (id: string | null): void => { for (const one of page.querySelectorAll<HTMLElement>('.lk-answer')) { const its = idOf(one as HTMLButtonElement); if (it()?.takes(its) === true) one.dataset['takes'] = its === id ? 'here' : 'it'; else delete one.dataset['takes']; } if (id === aimed) return; const [was, now] = [buttonOf(aimed), buttonOf(id)]; aimed = id; for (const [what, to, other] of [['pointerout', was, now], ['pointerover', now, was]] as const) to?.dispatchEvent(new PointerEvent(what, { bubbles: true, pointerType: 'mouse', relatedTarget: other })); };
     const down = (e: PointerEvent): void => {
       if (e.button !== 0 || has !== null) return; eats = false; const taken = takenAt(e); if (taken === null) return;
       // A press on a thing is its answer; only what is moved is pulled.
@@ -77,12 +80,12 @@ function useCalling(root: RefObject<HTMLElement | null>, { box }: Props, open: O
     const move = (e: PointerEvent): void => {
       if (waits !== null && e.pointerId === waits.pointer && Math.hypot(e.clientX - waits.x, e.clientY - waits.y) > 7) { begins(waits.taken, e); waits = null; }
       if (has === null) { if (e.pointerType === 'mouse' && shell.dataset['pulls'] !== 'does') { if (takenAt(e) !== null) shell.dataset['pulls'] = 'can'; else delete shell.dataset['pulls']; } return; }
-      if (e.pointerId === has) it()?.moves({ x: e.clientX, y: e.clientY });
+      if (e.pointerId !== has) return; const over = answerAt(e); it()?.moves({ x: e.clientX, y: e.clientY }, over === null ? null : idOf(over)); aims(it()?.aimed() ?? null);
     };
     const up = (e: PointerEvent): void => {
       waits = null; if (e.pointerId !== has) return; has = null; eats = true; setTimeout(() => { eats = false; }); delete shell.dataset['pulls'];
-      const over = answerAt(e), what = it()?.has() ?? null, id = e.type !== 'pointerup' ? null : (it()?.away() ?? (over !== null && it()?.deed(idOf(over))?.takes === what ? idOf(over) : null)), to = id === null ? null : page.querySelector<HTMLButtonElement>(`.lk-answer[data-control="choose-${id}"]:not(:disabled)`);
-      it()?.drops(to === null ? null : id, () => { if (to !== null) gives(to); });
+      const id = e.type !== 'pointerup' ? null : (it()?.aimed() ?? null), to = buttonOf(id);
+      it()?.drops(to === null ? null : id, () => { if (to !== null) gives(to); }); aims(null);
     };
     page.addEventListener('click', press, true); addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
     return () => { page.removeEventListener('click', press, true); removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); delete shell.dataset['pulls']; };

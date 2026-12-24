@@ -12,7 +12,7 @@ import { Figure, Mark } from "../marks.tsx";
 import { Steps } from "../steps/draw.tsx";
 import { steps } from "../steps/play.ts";
 import { RULED_ARMS, RULED_PEOPLE } from "../../wiki/rulings.ts";
-import { AboardNow, Answers, ArmPic, Chance, HersNow, PersonArt, Say, To, StopSign } from "./bits.tsx";
+import { AboardNow, Answers, Asked, ArmPic, Chance, HersNow, PersonArt, Say, To, StopSign } from "./bits.tsx";
 import { OnlyHers } from "./parts.tsx";
 import { Shut } from "./stops.tsx";
 
@@ -88,6 +88,7 @@ export function PersonPage({ id }: { readonly id: string }) {
           {after.length > 0 && <Shut what={STOPS_SAY.shut.after}>{signalRows(after)}</Shut>}
         </>}
         <Exactly line={EXACT_PEOPLE[id]} more={RULED_PEOPLE[id]} own={`r:${id}`} />
+        <Asked of={`r:${id}`} inFight />
       </section></div>
     </article>
   );
@@ -103,6 +104,7 @@ export function ArmPage({ id }: { readonly id: string }) {
         <p><Say text={`${armsOf(bossOf(id))} ${PEOPLE_SAY.armOne} ${PEOPLE_SAY.armOnce}`} own={`a:${id}`} /></p>
         <ul><li><To to="t:boss" className="hb-from-stop"><Mark name="her" size={30} /><b>{ACT_NAMES[bossOf(id) - 1]}</b></To><Chance p={Math.min(1, ARMS_SHOWN / kindsOf(bossOf(id)).length)} /><span>{PEOPLE_SAY.armShown}: {bosses.filter((f) => actsOf(f).includes(bossOf(id))).map(nameOf).join(", ")}</span></li></ul>
         <Exactly line={EXACT_ARMS[id]} more={RULED_ARMS[id]} own={`a:${id}`} />
+        <Asked of={`a:${id}`} inFight />
       </section></div>
     </article>
   );

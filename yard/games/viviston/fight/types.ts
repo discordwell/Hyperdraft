@@ -512,9 +512,21 @@ export type FoeHooks<N = Numbers> = {
  * What a way changes. A hook given here takes the place of the part's own of that name. Its text stands under the part's own, unless it
  * begins with "Instead:"; then it takes their place.
  */
-export type PartWay<N> = { readonly name: string; readonly text: string; readonly n?: Partial<N>; readonly grip?: number; readonly places?: number; readonly on?: Hooks<N>; readonly now?: Showing<N>; /** Grown so, it gives something wherever it is put. */ readonly gives?: "anywhere" };
+export type PartWay<N> = { readonly name: string; readonly text: string; readonly n?: Partial<N>; readonly grip?: number; readonly places?: number; readonly on?: Hooks<N>; readonly now?: Showing<N>; readonly seat?: Seat<N>; /** Grown so, it gives something wherever it is put. */ readonly gives?: "anywhere" };
 /** What the words cannot say because it changes: a line under them, its numbers counted from the state. null: there is nothing to say now. */
 export type Showing<N> = { readonly text: string; n(c: C, a: Hand, n: N): Numbers | null };
+/**
+ * Where a ship or a thing has to stand for the words of a part to do something. Asked of every hand of hers, whatever it holds, on the board as it
+ * would be (`seats` in engine.ts): `id` stands where it would stand, and `c` answers as it would then. The page lights those bays before it is let go.
+ */
+export type Seat<N> = {
+  /** The bays its words speak of now, whether anything stands there or not. */
+  bays(c: C, a: Hand, n: N): readonly number[];
+  /** What it gives there, in two or three words: "Pull {was} to {is}". */
+  readonly text: string;
+  /** Its numbers if `id` stands where it stands now; null: it gives nothing there. */
+  n(c: C, a: Hand, n: N, id: string): Numbers | null;
+};
 
 export type PartOf<N> = {
   readonly id: string;
@@ -537,6 +549,7 @@ export type PartOf<N> = {
   readonly own?: PartWay<N>;
   readonly metal?: PartWay<N>;
   readonly now?: Showing<N>;
+  readonly seat?: Seat<N>;
   readonly on?: Hooks<N>;
 };
 export type Part = PartOf<any>;
@@ -578,6 +591,8 @@ export type FoeOf<N> = {
   readonly tally?: boolean;
   /** Its number is a count of something and no hull: nothing of ours but what its own line names takes it down. So it is never "the ship with the least hull", nor the next one where something goes on to that (2026-12-24). */
   readonly counted?: true;
+  /** Those who wait behind it come when it lets them out. Where no such ship is there any more they come by themselves (asked for so, 2026-12-24). */
+  readonly lets?: true;
   /** While it is there and not caught, another foe is out of reach: 1, or the share of it that is. For the players: it comes first. */
   readonly bars?: number;
   /** It strikes with a hammer, a ram, a weight or a press: what gets through takes the blood at once and leaves no wound. Left out, its weapon has an edge, and opens one. (asked for so, 2026-12-23). */
@@ -586,6 +601,8 @@ export type FoeOf<N> = {
   readonly light?: boolean;
   /** It is made fast at both ends: however many hands have it, nobody sets it before a bay. */
   readonly rooted?: boolean;
+  /** Nobody gets hold of it: what hands have of it is this other ship, by its kind. Where we know the ship at the way out to be thin, it is there (asked for so, 2026-12-24). */
+  readonly handsOn?: string;
   /** What it will do this turn. `roll(k)`: 0 to k-1. */
   plan(f: SeenFoe, turn: number, roll: (k: number) => number, n: N, c: C): readonly Act[];
   /** What is said of its `call`, with `{x}` from `n`; without it "Calls a Clerk." */
@@ -649,8 +666,6 @@ export interface C {
   hulled(f: SeenFoe): boolean;
   /** The foe with the least hull, and never one whose number is no hull (`FoeKind.counted`); `not` is left out. */
   weakest(not?: string): SeenFoe | undefined;
-  /** The foe with the most hull. */
-  strongest(not?: string): SeenFoe | undefined;
   /** The foe that stands after this one, round to the first; undefined when it is alone. `among`: those that may be meant. */
   nextFoe(id: string, among?: (f: SeenFoe) => boolean): SeenFoe | undefined;
   /** Whether a hand gets hold of this at all: false for a ship that is out of reach, or that lets no hand near it. */

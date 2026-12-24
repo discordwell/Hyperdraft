@@ -15,7 +15,7 @@ import { NAMED, listed } from "../look/list-lay.ts";
 import { partIn, partOf } from "../look/parts.ts";
 import { SHOTS } from "../look/shots.ts";
 import { PEOPLE } from "../content/people.ts";
-import { berthed, berthsOf, idles } from "../look/stows.ts";
+import { berthed, berthsBy, berthsOf, idles } from "../look/stows.ts";
 import { cargoIn } from "../rules/cubicles.ts";
 import type { Observation } from "../rules/observe.ts";
 import { begin, quick, wander } from "./quick.ts";
@@ -107,6 +107,15 @@ describe("a list of her parts, where one is chosen or only looked at", () => {
   });
 });
 
+// "You leave one part here" with somebody who comes back for it: the words of what was pointed at lay over that on a phone, and the first row did in a narrow window (2026-12-24).
+it("what is under the title of a list begins where the title ends, and one that is short moves nothing", () => {
+  const cells = ["palm", "sling", "greatArm", "greenThumb", "mother"].map((id) => ({ ...faceOf({ id, way: "own" }), broad: 0.8 }));
+  for (const [form, w, h, bar] of [["phone", 844, 390, 40], ["desk", 1024, 768, 36], ["desk", 1440, 800, 50]] as const) {
+    const box = { form, size: { w, h } }, was = listed(box, [{ cells }], bar), at = listed(box, [{ cells }], bar, 77), under = form === "phone" ? "place" : "view";
+    expect(listed(box, [{ cells }], bar, 33)).toEqual(was); expect(at[under].y, `${w}`).toBeGreaterThan(at.title.y + 77); expect(at[under].y + at[under].h, `${w}`).toBeCloseTo(was[under].y + was[under].h);
+  }
+});
+
 const count = (html: string, what: string): number => html.split(what).length - 1;
 /** The first page of a run that is wanted. */
 function met(wants: (obs: Observation) => boolean): Observation {
@@ -181,4 +190,9 @@ describe("where her containers stand at a dock", () => {
     // Each stays in the bay of its own crane as long as there is room.
     for (let i = 0; i < 40; i++) { const it = idles(hold, berths, i)!; expect(bay(it.to)).toBe(bay(it.from)); }
   });
+});
+
+it("what is left of a wreck stands in the very cubicle that it was let go of over, and nobody else moves for it (asked for so, 2026-12-24)", () => {
+  const hold = { all: 16, parts: 0, containers: 5 }, was = berthsOf(hold), free = berthsOf({ ...hold, containers: 16 }).filter((n) => !was.includes(n));
+  for (const at of free) expect(berthsBy({ ...hold, containers: 6 }, [{ fate: "strip", at }, { fate: null }], was)).toEqual([...was, at]);
 });

@@ -13,7 +13,7 @@ import { RESTS, rests } from "../content/parts/found.ts";
 import { die, loose } from "../rules/dice.ts";
 import { drawChart, gentle } from "../rules/chart.ts";
 import { hitsIn, hullIn, meetingOf, rulesOf } from "../rules/reckon.ts";
-import type { CardInDeck, CardOffer, Place, RunState, StopKind } from "../rules/types.ts";
+import type { CardInDeck, Place, RunState, StopKind } from "../rules/types.ts";
 import type { Made, Route, Step } from "../wiki/odds.ts";
 import { EXACT_ARMS, EXACT_FOES, EXACT_PARTS, EXACT_PEOPLE } from "../wiki/exact.ts";
 import { anySignal, buried, layGraveyard, layLifeboat, layPort, layWrecks, show, shownAt, sold, somebody } from "../rules/stock.ts";
@@ -22,10 +22,13 @@ import { FORMER, formerNow } from "../wiki/former.ts";
 import { BEGIN_RULES, entries, PART_IDS, RULE_LIST, STOPS, carriersOf, entryAt, groupsWith, holdsBack, leadsTo, linesOf, lookUp, onlyWith } from "../wiki/pages.ts";
 import type { Door } from "../fight/door.ts";
 import { RULES as LAW } from "../fight/engine.ts";
-import { EXAMPLE, RIBS } from "../wiki/fight.ts";
+import { EXAMPLE, MANY, RIBS, WORDS } from "../wiki/fight.ts";
+import { hints } from "../wiki/hints.ts";
+import { QUESTIONS } from "../wiki/questions.ts";
+import { NAMES, SIGNAL_NAMES } from "../content/names.ts";
+import { GROUPS } from "../content/groups.ts";
 import { nameOf as inFight } from "../fight/words.ts";
 import { RULED_ARMS, RULED_PARTS, RULED_PEOPLE } from "../wiki/rulings.ts";
-import { NEVER } from "../wiki/shape.ts";
 import { SIGNED, signsOf } from "../wiki/signs.ts";
 import { hersOf } from "../wiki/hers.ts";
 import { NEW_TALES } from "../story/signals-2.ts";
@@ -35,7 +38,7 @@ import { ACT_NAMES, actsOf, elsewhere, exactOf, homeOf, nameOf, sheetOf, signalN
 import { USUAL } from "../wiki/usual.ts";
 import { buildHandbook } from "../wiki/build.ts";
 import { trip, waterOf } from "../wiki/waters.ts";
-import { ARMS_SHOWN, CITY, FOLLOWS_SAY, PARTS_SAY, PEOPLE_SAY, QUESTIONS, SHIPS_SAY, percents } from "../wiki/words.ts";
+import { ARMS_SHOWN, FOLLOWS_SAY, PARTS_SAY, PEOPLE_SAY, SHIPS_SAY, percents } from "../wiki/words.ts";
 import { begin, press as play, quick } from "./quick.ts";
 import { K, ask, board, end, events, night, press, allowed } from "./board.ts";
 
@@ -131,6 +134,59 @@ describe("the wiki", () => {
   it("says the siege adds to a ship's numbers where it does, and nowhere else", () => {
     const sum = (id: string, turn: number, lights: number) => board({ hand: [], foes: [id], turn, lights }).foes[0]?.acts.reduce((n, a) => n + (a.n ?? 0), 0) ?? 0;
     for (const id of Object.keys(book.foes)) expect([1, 2, 3, 4, 5, 6].some((turn) => sum(id, turn, 0) > sum(id, turn, 40)), id).toBe(sheetOf(id).fires !== null);
+  });
+
+  // The bar, the yellow line and the chart had said "every blow" (asked for so, 2026-12-24).
+  it("says that only the first blow of a ship in a turn is larger in a darker city, and of whom none is", () => {
+    const acts = (id: string, turn: number, lights: number) => (board({ hand: [], foes: [id], turn, lights }).foes[0]?.acts ?? []).filter((a) => a.t !== "load" && a.rib !== undefined && a.n !== undefined).map((a) => a.n!);
+    let several = 0;
+    for (const id of Object.keys(book.foes)) for (let turn = 1; turn <= 6; turn++) {
+      const plain = acts(id, turn, 40), more = acts(id, turn, 10).map((n, i) => n - plain[i]!);
+      if (sheetOf(id).fires === null) expect(more.filter((n) => n !== 0), id).toEqual([]);
+      else expect(more, `${id}, turn ${turn}`).toEqual(plain.map((_, i) => (i === 0 ? 3 : 0)));
+      if (more.length > 1) several++;
+    }
+    expect(several).toBeGreaterThan(20);
+    const more = at("t:siege").text;
+    expect(more).toContain("the first blow of each ship in a turn");
+    expect(more).toContain(`but not for ${MANY}`);
+    expect(MANY).toBe(nameOf("muster").replace("The", "the"));
+  });
+
+  it("says how many ships are there at once, and of whom there can be more", () => {
+    const most = (group: string): number => { const g = GROUPS[group]!; let s = (book.door as Door).start({ ...meetingOf(book, { ...START, act: g.act }, g.rank, group), blood: 9999, seed: 1 }) as State, n = s.foes.length; for (let i = 0; i < 6 && s.over === null; i++) { s = end(s); n = Math.max(n, s.foes.length); } return n; };
+    const many = Object.keys(GROUPS).filter((g) => most(g) > LAW.foes);
+    expect(many).toEqual(["muster"]);
+    expect(at("t:foe").text).toContain(`At most ${LAW.foes} are there at once, but up to ${most("muster")} of ${MANY}.`);
+  });
+
+  // "On a Lap twice" and "one Boarding Arm" stood on two pages long after both had other names (2026-12-24). Whatever a sentence of the wiki calls by a name
+  // is called so today: a former name stands nowhere but where a part's page says that it was called so (`former.ts`), which is no sentence here.
+  it("calls nobody and nothing by a name that nothing has", () => {
+    const sentences = (x: unknown): string[] => (typeof x === "string" ? [x] : typeof x === "object" && x !== null ? Object.values(x).flatMap(sentences) : []);
+    const bare = (name: string): string => name.replace(/^(?:The|An?) /, "");
+    const names = [...Object.values(NAMES), ...Object.values(SIGNAL_NAMES), ...ACT_NAMES, ...entries().map((e) => e.title), ...Object.values(PARTS).flatMap((p) => ("own" in p ? [p.own?.name, p.metal?.name] : [])), ...Object.keys(book.people).flatMap((id) => nameOf(id).split(" ")), "Hard", "Regular", "Viviston", "Mac", "I", "I've", "I'm"].flatMap((x) => (x === undefined ? [] : [bare(x)])).sort((a, b) => b.length - a.length);
+    const known = new RegExp(`(?<!\\w)(?:${names.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?:e?s)?(?!\\w)`, "g");
+    const said = [EXACT_PARTS, EXACT_PEOPLE, EXACT_ARMS, EXACT_FOES, RULED_PARTS, RULED_PEOPLE, RULED_ARMS, WORDS, RULE_LIST, BEGIN_RULES, linesOf, QUESTIONS, hints].flatMap(sentences), left = said.map((line) => line.replace(known, "*"));
+    expect(said.length).toBeGreaterThan(900);
+    const nobody = left.flatMap((line) => [...line.matchAll(/(?<=[a-z,;:)] )[A-Z][\w'-]*(?: [A-Z][\w'-]*)*/g)].map((m) => `${m[0]}: ${line}`));
+    expect(nobody).toEqual([]);
+    for (const former of Object.values(FORMER)) expect(left.filter((line) => new RegExp(`\\b${former}\\b`).test(line)), former).toEqual([]);
+  });
+
+  it("names on the pages of a slip and of letting go those for whom one of them is none", () => {
+    const [slip, letGo] = [at("t:slip").text, at("t:let-go").text];
+    for (const id of ["goodBoots", "sixtieth"]) for (const page of [slip, letGo]) expect(page).toContain(nameOf(id));
+    // Squeeze Engine: a hand that slips drives nothing, one that is opened does, and a Chain Stopper takes both.
+    const on = (grip: number) => board({ hand: ["palm:9", "goodBoots", `palm:${grip}`, "coldHands:3"], foes: [{ hull: 90 }, { hull: 90 }], on: { a0: "f1", a1: "a0", a2: "f2", a3: "f2" } }), hull = (s: State): number => s.foes[0]!.hull, stopper = (s: State): number => s.arms.find((a) => a.id === "a3")!.grip;
+    const slipped = end(on(1)), kept = end(on(2)), opened = press(on(2), "drop:a2");
+    expect([hull(slipped) - hull(kept), stopper(slipped) - stopper(kept)]).toEqual([0, 1]);
+    expect([hull(opened) < 90, stopper(opened)]).toEqual([true, 4]);
+    // The Sixtieth: a ship that a hand is opened from does nothing that turn; one that was thrown and lives strikes.
+    const caught = (s: State) => s.foes.find((f) => f.id === "f1")!, thrown = board({ hand: ["palm:9", "palm:9"], people: ["sixtieth"], foes: [{ hull: 40, pull: 5, acts: [{ t: "shot", rib: 1, n: 5 }] }, { hull: 9 }], on: { a0: "f1" } });
+    expect(caught(press(thrown, "drop:a0")).still).toBeGreaterThan(0);
+    const free = { ...thrown, foes: thrown.foes.map((f) => (f.id === "f1" ? { ...f, tame: true } : f)) };
+    expect(caught(press(free, "throw:f1:f2")).still).toBe(0);
   });
 
   // The Ram's page said "Every turn: Shot for 40"; it comes in every three turns (2026-12-22).
@@ -456,211 +512,7 @@ describe("the odds", () => {
 });
 
 // ---------------------------------------------------------------------------
-// What people ask, played.
-
-const start = (more: Partial<RunState> = {}): RunState => ({ ...begin(3), ...more });
-const keys = (s: RunState): string[] => run.legal(s).map((a) => a.key);
-const go = (s: RunState, key: string): RunState => { const r = run.step(s, key); if (!r.ok) throw new Error(`${r.why}; there is ${keys(s).join(" ")}`); return r.state; };
-const taken = Object.keys(book.cards).find((id) => book.cards[id]?.family === "taken" && book.cards[id]?.rarity === "common") as string;
-const joined = (n: number): CardInDeck[] => Array.from({ length: n }, (_, i) => ({ uid: `x${i}`, id: taken, level: 0, way: null, from: "port" }));
-const offer: CardOffer = { id: taken, level: 0, way: null };
-const boxes = (n: number): Place => ({ at: "graveyard", things: [{ card: null, salvage: Object.keys(book.salvage).find((id) => book.salvage[id]?.does.some((u) => u.v === "containers")) as string, hands: 0, lifted: n > 0 }] });
-const wreck = (s: RunState): RunState => ({ ...s, asks: [{ ask: "wrecks", rank: "fight", group: Object.keys(book.groups)[0] as string, wrecks: [{ foe: Object.keys(book.foes)[0] as string, parts: [offer], fate: null }] }] });
-/** She grafts a part off a wreck. */
-const grafts = (s: RunState): RunState => { const w = wreck(s); return go(w, keys(w).find((k) => k.startsWith("graft")) as string); };
-/** She lies before a stop of this kind, with every other stop but the way out made. */
-const before = (kind: StopKind, s = start()): { s: RunState; id: string } => {
-  const id = s.chart.stops.find((x) => x.kind === kind)?.id as string;
-  return { id, s: { ...s, been: s.chart.stops.filter((x) => x.id !== id && x.kind !== "boss").map((x) => x.id) } };
-};
-/** What a ship on the board does each turn: a shot at the second rib. */
-const shoots = (n: number) => ({ t: "shot", rib: 1, n });
-const quiet = (s: RunState): RunState => ({ ...s, place: { at: "quiet", done: 0 } });
-
-const HAND_ARMS = Object.keys(book.arms).filter((id) => /\bhand in it\b/.test(tongue.personWords(id)));
-const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number]["id"]]: () => void } = {
-  "which-hand": () => {
-    expect(HAND_ARMS.length).toBeGreaterThan(0);
-    for (const arm of HAND_ARMS) {
-      const s = board({ hand: ["palm", "sling", "seam"], foes: [{}], places: ["plain", "plain", arm] });
-      const seats = (x: typeof s) => x.arms.map((a) => a.at);
-      expect(seats(s), arm).toEqual([0, 1, 2]);
-      const moved = press(s, "sit:a0:2");
-      expect(seats(moved), arm).toEqual([2, 1, 0]);
-      expect(allowed(moved, "grab:a0:f1") && allowed(moved, "grab:a2:f1"), arm).toBe(true);
-      // Neither a hand that has acted nor one whose place is held by such a hand.
-      expect(allowed(press(s, "grab:a0:f1"), "sit:a0:2"), arm).toBe(false);
-      expect(allowed(press(s, "grab:a2:f1"), "sit:a0:2"), arm).toBe(false);
-    }
-  },
-  "die-outside": () => {
-    const { s, id } = before("quiet", start({ blood: 2, lights: 0 }));
-    expect(go(s, `go:${id}`).blood).toBe(1);
-  },
-  "over-full": () => {
-    const s = start({ blood: 69, bloodMax: 70, lights: 10 });
-    expect(go(quiet(s), "heal").blood).toBe(70);
-  },
-  "no-room": () => {
-    const s = start();
-    const full = { ...s, deck: [...s.deck, ...joined(s.racks - s.containers)] };
-    const asked = grafts(full);
-    expect(keys(asked).sort()).toEqual(["over:container", ...joined(s.racks - s.containers).map((c) => `over:${c.uid}`)].sort());
-    const paid = go(asked, "over:container"), swapped = go(asked, "over:x0");
-    expect([paid.containers, paid.deck.length]).toEqual([s.containers - 1, full.deck.length + 1]);
-    expect([swapped.containers, swapped.deck.length, swapped.deck.some((c) => c.uid === "x0")]).toEqual([s.containers, full.deck.length, false]);
-  },
-  "all-parts": () => {
-    const s = start({ containers: 0 });
-    const asked = grafts({ ...s, deck: [...s.deck, ...joined(s.racks)] });
-    expect(keys(asked).sort()).toEqual(joined(s.racks).map((c) => `over:${c.uid}`).sort());
-    expect(go(asked, "over:x1").deck.length).toBe(s.deck.length + s.racks);
-  },
-  "starter-frees": () => {
-    const s = start({ containers: 0 });
-    const full = go({ ...s, deck: [...s.deck, ...joined(s.racks)], place: { at: "port", deals: [], home: true } }, "home");
-    const less = go(full, `home:${s.deck[0]?.uid}`);
-    expect(grafts(less).asks[0]?.ask).toBe("room");
-    expect(grafts(go(full, "home:x0")).asks[0]?.ask).not.toBe("room");
-  },
-  "lost-box": () => {
-    const s = start();
-    const tight = { ...s, containers: s.racks, place: boxes(1) };
-    expect(go(tight, "done").containers).toBe(s.racks);
-  },
-  "one-fate": () => {
-    const s = wreck(start({ blood: 20 }));
-    const after = go(s, keys(s).find((k) => k.startsWith("graft")) as string);
-    expect(keys(after).some((k) => k.startsWith("eat") || k.startsWith("strip"))).toBe(false);
-  },
-  twice: () => {
-    const s = quiet(start()), uid = s.deck[0]?.uid as string, aboard = (id: string): RunState => ({ ...s, people: [{ id, counts: {} }] });
-    const both = Object.keys(book.people).find((id) => rulesOf(book, aboard(id)).bothWays > 0) as string;
-    const again = (x: RunState): string[] => keys(go(go(go(go(x, "further"), `pick:${uid}`), "way:own"), "further"));
-    expect(again(s)).not.toContain(`pick:${uid}`);
-    expect(again(aboard(both))).toContain(`pick:${uid}`);
-  },
-  "sail-past": () => {
-    const s = start();
-    const open = keys(s).filter((k) => k.startsWith("go:")).map((k) => k.slice(3));
-    const near = s.chart.stops[0]?.lanes.map((l) => l.to) ?? [];
-    expect([...open].sort()).toEqual([...near].sort());
-  },
-  "come-back": () => {
-    const { s, id } = before("port");
-    const left = go(go(s, `go:${id}`), "leave");
-    expect(keys(left)).not.toContain(`go:${id}`);
-    expect(keys(left).some((k) => k.startsWith("go:"))).toBe(true);
-  },
-  "look-free": () => {
-    const s = quiet(start());
-    expect(go(s, "leave").day).toBe(s.day);
-  },
-  "more-each": () => {
-    let s = quiet(start({ blood: 5 }));
-    const spent: number[] = [];
-    for (let i = 0; i < 3; i++) { const next = go(s, "heal"); spent.push(next.day - s.day); s = { ...next, blood: 5 }; }
-    expect(spent).toEqual([1, 2, 3]);
-  },
-  "dark-days": () => {
-    const { s, id } = before("port", start({ blood: 60, lights: 0 }));
-    const there = go(s, `go:${id}`);
-    expect(60 - there.blood).toBe((there.day - s.day) * book.numbers.dark);
-  },
-  "city-fires": () => {
-    const { relights, acts } = book.numbers, begun = start({ containers: CITY.containers }), id = begun.chart.stops.find((x) => x.kind === "boss")?.id as string, s = { ...begun, chart: { ...begun.chart, stops: begun.chart.stops.map((x) => (x.id === id ? { ...x, group: "everythingInItsPlace" } : x)) } };
-    const near = (lights: number): RunState => ({ ...s, lights, act: acts, been: s.chart.stops.filter((x) => x.id !== id).map((x) => x.id) }), days = run.observe(near(30)).chart.stops.find((x) => x.id === id)?.days ?? 0;
-    const there = go(near(CITY.lights + days), `go:${id}`), hulls = (x: RunState): number[] => (x.place.at === "fight" ? (x.place.fight as ReturnType<typeof board>).foes.map((f) => f.hull) : []);
-    const [was, now] = [hulls(there), hulls(go(there, "f:end"))], most = Math.max(...was);
-    expect(was.map((n, i) => n - (now[i] ?? 0))).toEqual(was.map((n) => (n === most ? CITY.turn(relights) : 0)));
-    expect(at("t:light").text).toContain(`${CITY.turn(relights)} a turn`);
-  },
-  "lit-again": () => {
-    const s = start({ lights: 20, containers: 5 }), id = s.chart.stops.find((x) => x.kind === "boss")?.id as string;
-    const near: RunState = { ...s, act: book.numbers.acts, been: s.chart.stops.filter((x) => x.id !== id).map((x) => x.id) };
-    const there = go(near, `go:${id}`), days = run.observe(near).chart.stops.find((x) => x.id === id)?.days ?? 0;
-    expect([there.lights, there.containers]).toEqual([20 - days + 5 * book.numbers.relights, 5]);
-  },
-  "breaks-first": () => {
-    const s = end(board({ hand: ["palm"], foes: [{ hull: 1, acts: [shoots(5)] }, {}], on: { a0: "f1" } }));
-    expect(s.foes.map((f) => f.id)).toEqual(["f2"]);
-    expect(s.wounds.every((w) => w.n === 0)).toBe(true);
-  },
-  "last-grip": () => {
-    let s = board({ hand: ["palm"], foes: [{ pull: 1, acts: [shoots(5)] }], on: { a0: "f1" } });
-    while (s.arms.find((a) => a.id === "a0" && a.on === "f1")) { expect(s.wounds[1]?.n).toBe(0); s = end(s); }
-    expect(s.wounds[1]?.n).toBe(0);
-    expect(end(s).wounds[1]?.n).toBe(5);
-  },
-  // Asked by the owner of a part that multiplies its squeeze (2026-12-23): whether it catches so, too.
-  "squeeze-only": () => {
-    const turn = (hand: readonly string[], on: Readonly<Record<string, string>>, pull: number) => end(board({ hand: [...hand], foes: [{ hull: 99, pull, acts: [shoots(5)] }], on }));
-    for (const [hand, on, grip] of [[["stillTicking+metal:5"], { a0: "f1" }, 5], [["politeCough:2"], { a0: "f1" }, 2], [["palm:3", "goodBoots+metal"], { a0: "f1", a1: "a0" }, 3]] as const) {
-      expect(turn(hand, on, grip).wounds[1]?.n, `${hand[0]} catches with ${grip}`).toBe(0);
-      expect(turn(hand, on, grip + 1).wounds[1]?.n, `${hand[0]} does not catch with more`).toBe(5);
-    }
-    // One that has squeezed for twice its grip still catches with what is left of it.
-    const once = end(board({ hand: ["stillTicking+metal:5"], foes: [{ hull: 99, pull: 5, acts: [shoots(5)] }], on: { a0: "f1" } })), twice = end(once);
-    expect([99 - (once.foes[0]?.hull ?? 0), (once.foes[0]?.hull ?? 0) - (twice.foes[0]?.hull ?? 0), twice.wounds[1]?.n]).toEqual([5, 8, 5]);
-    for (const [id, way] of [["stillTicking", "metal"], ["politeCough", null]] as const) expect(tongue.card(id, way).text).toMatch(/For catching, (its|that hand's) grip stays as it is\./);
-  },
-  "caught-scrapes": () => {
-    const s = board({ hand: ["palm"], foes: [{ kind: "tick", pull: 1, acts: [{ ...shoots(5), n: 5 }, { t: "graze", n: 3, always: true }] }], on: { a0: "f1" } }), after = end(s);
-    expect([after.blood, after.wounds.every((w) => w.n === 0)]).toEqual([s.blood - 3, true]);
-    expect(end(board({ hand: [], blood: 3, foes: [{ kind: "tick", acts: [{ t: "graze", n: 3, always: true }] }] })).over).toBe("lost");
-    // Of every ship that scrapes, on its own first turn: caught, it goes on exactly where its line says so.
-    const blood = (kind: string, caught: boolean): number => { const x = board({ hand: [], foes: [caught ? { kind, caught } : kind] }); return x.foes[0]?.acts.some((a) => a.t === "graze") ? x.blood - end(x).blood : 0; };
-    const scrapers = Object.keys(book.foes).filter((kind) => sheetOf(kind).pull < NEVER && blood(kind, false) > 0 && /burns you/i.test(sheetOf(kind).rule));
-    expect(scrapers.length).toBeGreaterThan(0);
-    for (const kind of scrapers) expect(blood(kind, true) > 0, kind).toBe(/(even caught|caught or not)/i.test(sheetOf(kind).rule));
-  },
-  "held-wound": () => {
-    const s = board({ hand: ["palm"], foes: [{}], wounds: { 1: 9 }, on: { a0: "w1" } }), left = 9 - (s.arms[0]?.grip ?? 0);
-    expect([end(s).wounds[1]?.n, 70 - end(s).blood]).toEqual([left, left]);
-  },
-  "changes": () => {
-    const s = board({ hand: ["palm"], foes: [{}], wounds: { 1: 5 }, on: { a0: "f1" } });
-    expect(press(s, "move:a0:w1").arms[0]?.on).toBe("w1");
-    const open = press(s, "drop:a0");
-    expect([open.arms[0]?.limp, allowed(open, "grab:a0:w1")]).toEqual([true, false]);
-    const acted = press(board({ hand: ["palm"], foes: [{}], wounds: { 1: 5 } }), "grab:a0:f1");
-    expect(allowed(acted, "move:a0:w1")).toBe(false);
-  },
-  "too-small": () => {
-    const s = end(board({ hand: ["palm"], foes: [{ acts: [shoots(9)] }], things: [{ kind: "crate", n: 4, in: "a0", rib: 1 }] }));
-    expect([s.things.length, s.wounds[1]?.n]).toEqual([0, 5]);
-  },
-  "lives-through": () => {
-    const s = press(end(board({ hand: ["palm"], foes: [{ pull: 1, acts: [shoots(5)] }, { hull: 20 }], on: { a0: "f1" } })), "throw:f1:f2");
-    expect(s.foes.map((f) => f.id)).toEqual(["f1"]);
-    expect(s.arms.some((a) => a.on === "f1")).toBe(false);
-    expect(end(s).wounds[1]?.n).toBe(5);
-  },
-  "others-on-it": () => {
-    const t = board({ hand: ["palm", "seam"], foes: [{}], things: [{ kind: "crate", in: "a0" }] }), id = t.things[0]?.id as string;
-    const both = press(end(press(t, `grab:a1:${id}`)), `throw:${id}:f1`);
-    expect(both.arms.filter((a) => ["a0", "a1"].includes(a.id)).map((a) => [a.on, a.limp])).toEqual([[null, true], [null, true]]);
-  },
-  "both-out": () => { const s = end(board({ hand: ["palm"], foes: [{ hull: 1 }], blood: 3, wounds: { 1: 5 }, on: { a0: "f1" } })); expect([s.over, s.blood]).toEqual(["won", 1]); },
-  "late-wreck": () => {
-    const t = board({ hand: ["palm", "palm"], foes: [{ hull: 5 }], things: [{ kind: "crate", in: "a0" }] });
-    const s = press(end(t), `throw:${t.things[0]?.id}:f1`), wreck = s.things.find((x) => x.kind === "wreck")?.id;
-    expect([s.foes.length, s.over]).toEqual([0, null]);
-    expect(allowed(s, `grab:a1:${wreck}`)).toBe(true);
-  },
-  "ask-twice": () => {
-    const { s, id } = before("lifeboat");
-    const there = go(s, `go:${id}`), [ask] = there.asks;
-    if (ask?.ask !== "aboard") return expect.fail("nobody asks");
-    expect(new Set(ask.who).size).toBe(book.numbers.lifeboat);
-    for (const key of ask.who.map((id) => `yes:${id}`)) for (const who of ask.who) expect(go(there, key).shown.people).toContain(who);
-  },
-  "say-no": () => {
-    const { s } = before("lifeboat"), there: RunState = { ...s, asks: [{ ask: "aboard", who: ["tam"], from: "hard", deal: null }] };
-    const { shown: _shown, story: _story, ...run } = go(there, "nobody"), { shown: _was, story: _before, ...as } = s;
-    expect(run).toEqual(as);
-  },
-};
+// What is said beside each ship, played.
 
 const DECK = Array.from({ length: 6 }, () => "palm:9");
 const shotsOf = (s: ReturnType<typeof board>) => (s.foes[0]?.acts ?? []).filter((a) => a.t === "shot");
@@ -1083,14 +935,10 @@ describe("a signal's page", () => {
   });
 });
 
-describe("what people ask", () => {
+describe("the lines of a ship's page", () => {
   it.each(Object.keys(EXACT_FOES))("says beside %s what it does", (id) => {
     expect(book.foes[id], id).toBeDefined();
     NAMED[id]!();
   });
 
-  for (const [rule, asked] of Object.entries(QUESTIONS)) for (const q of asked) it(`${rule}: ${q.q} ${q.a}`, () => PLAYED[q.id as keyof typeof PLAYED]());
-  it("has a proof for every answer, and no proof for none", () => {
-    expect(Object.keys(PLAYED).sort()).toEqual(Object.values(QUESTIONS).flatMap((x) => x.map((q) => q.id as string)).sort());
-  });
 });

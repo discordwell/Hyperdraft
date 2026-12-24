@@ -49,7 +49,7 @@ export function racksIn(s: Pick<State, "cubicles" | "bays"> & { readonly things:
 }
 
 type Any = Hooks<any, any, any>;
-export type Def = { readonly id: string; readonly n: Numbers; readonly on: Any; readonly grip: number; readonly places: number; readonly brief: boolean; readonly now: Part["now"]; readonly alone: readonly Def[] };
+export type Def = { readonly id: string; readonly n: Numbers; readonly on: Any; readonly grip: number; readonly places: number; readonly brief: boolean; readonly now: Part["now"]; readonly seat: Part["seat"]; readonly alone: readonly Def[] };
 /** What somebody aboard, or a kind of place, does. */
 type RuleDef = Def & { readonly text: string; readonly asks: { readonly text: string; readonly d: Def } | null };
 type Kit = { readonly base: Def; readonly own: Def; readonly metal: Def; readonly both: Def };
@@ -97,20 +97,20 @@ export function know(book: FightBook): Known {
     const face = (way: Way | null): Def => {
       const w = way === null ? undefined : p[way];
       return def(p.id, {
-        n: { ...p.n, ...w?.n } as Numbers, on: { ...p.on, ...w?.on } as Any, grip: w?.grip ?? p.grip, places: w?.places ?? p.places, brief: p.brief ?? false, now: w?.now ?? p.now,
+        n: { ...p.n, ...w?.n } as Numbers, on: { ...p.on, ...w?.on } as Any, grip: w?.grip ?? p.grip, places: w?.places ?? p.places, brief: p.brief ?? false, now: w?.now ?? p.now, seat: w?.seat ?? p.seat,
       });
     };
     const [o, m] = [p.own, p.metal];
     const both = def(p.id, {
       n: { ...p.n, ...o?.n, ...m?.n } as Numbers, on: joined((p.on ?? {}) as Any, (o?.on ?? {}) as Any, (m?.on ?? {}) as Any), grip: Math.max(o?.grip ?? p.grip, m?.grip ?? p.grip), places: Math.min(o?.places ?? p.places, m?.places ?? p.places), brief: p.brief ?? false,
-      now: o?.now ?? m?.now ?? p.now,
+      now: o?.now ?? m?.now ?? p.now, seat: o?.seat ?? m?.seat ?? p.seat,
     });
     return { base: face(null), own: face("own"), metal: face("metal"), both };
   };
   const rules = (of: FightBook["people"]): Map<string, RuleDef> =>
     new Map(Object.entries(of).flatMap(([id, r]) => {
       if (!r) return [];
-      const d = (on: unknown): Def => def(id, { n: r.n, on: on as Any, grip: 0, places: 0, brief: false, now: undefined });
+      const d = (on: unknown): Def => def(id, { n: r.n, on: on as Any, grip: 0, places: 0, brief: false, now: undefined, seat: undefined });
       return [[id, { ...d(r.on), text: r.text, asks: r.asks ? { text: r.asks.text, d: d(r.asks.on) } : null }]];
     }));
   return {
@@ -400,17 +400,31 @@ export class Fight implements C {
   private mayStand(id: string, rib: number): boolean {
     return this.keepsOff(id, rib) === null;
   }
-  /** What is known to be fired at a rib as this turn ends. */
-  private firedAt(rib: number): number {
-    return this.s.foes.reduce((n, f) => n + (f.still > 0 ? 0 : f.acts.reduce((m, a) => m + (a.t === "shot" && a.rib === rib && (a.in ?? 0) <= 0 && (a.always === true || !this.caught(f)) ? (a.n ?? 0) : 0), 0)), 0);
+  /** What is known to come down on a rib as this turn ends: the missiles that land there, the blows that go there, and a ship that goes off there. A container goes to a missile and to a Fuse as it does to a blow (asked for so, 2026-12-24). */
+  private comesAt(rib: number): number {
+    const { s } = this;
+    let n = 0;
+    for (const x of s.things) if (x.land === rib && x.air <= 0) n += x.n;
+    for (const f of s.foes) {
+      if (f.still > 0) continue;
+      const caught = this.caught(f);
+      for (const a of f.acts) {
+        if ((a.t !== "shot" && a.t !== "blast") || (a.in ?? 0) > 0 || (caught && a.always !== true)) continue;
+        const other = this.foe(a.if ?? null);
+        if (a.if !== undefined && (other === undefined || this.caught(other))) continue;
+        const at = a.t === "blast" ? (f.rib ?? a.rib) : typeof a.rib === "number" ? this.aimedAt(a.rib, f) : this.drawnTo(f);
+        if (at === rib) n += a.n ?? 0;
+      }
+    }
+    return n;
   }
   /** Where a container stands that is taken from her back: before the rib it lay at, unless nothing comes there and another is hit with nothing before it: no second drag is needed for that (asked for so by a tester, 2026-12-22). */
   private shield(id: string, home: number): number | null {
     const own = this.at(home) === undefined ? home : null;
-    if (own !== null && this.firedAt(own) > 0) return own;
+    if (own !== null && this.comesAt(own) > 0) return own;
     let worst = own, most = 0;
     for (let r = 0; r < this.s.wounds.length; r++) {
-      const n = this.firedAt(r);
+      const n = this.comesAt(r);
       if (n > most && this.front(r) === undefined && this.mayStand(id, r)) { most = n; worst = r; }
     }
     return worst;
@@ -472,9 +486,6 @@ export class Fight implements C {
   hulled(f: SeenFoe): boolean { return this.kind(f).counted !== true; }
   weakest(not?: string): Foe | undefined {
     return this.s.foes.filter((f) => this.hulled(f)).reduce<Foe | undefined>((p, q) => (q.id === not || (p !== undefined && (q.hull > p.hull || (q.hull === p.hull && q.slot > p.slot))) ? p : q), undefined);
-  }
-  strongest(not?: string): Foe | undefined {
-    return this.s.foes.reduce<Foe | undefined>((p, q) => (q.id === not || (p !== undefined && q.hull <= p.hull) ? p : q), undefined);
   }
   nextFoe(id: string, among: (f: SeenFoe) => boolean = () => true): Foe | undefined {
     const at = this.foe(id)?.slot ?? -1;
@@ -1695,6 +1706,29 @@ export class Fight implements C {
   private canPut(x: Thing | Foe | undefined): boolean {
     return x !== undefined && this.isHeld(x.id) && (!("hull" in x) || (this.standing(x) && this.kind(x).rooted !== true));
   }
+  /** What her hands give for this standing where it stands now, by their parts' `seat`. */
+  private gains(id: string): readonly Gain[] {
+    return this.s.arms.flatMap((a) => this.defs(a).flatMap((d): readonly Gain[] => {
+      const n = d.seat?.n(this, a, d.n, id) ?? null;
+      return d.seat === undefined || n === null ? NONE : [{ arm: a.id, text: d.seat.text, n: { ...d.n, ...n } }];
+    }));
+  }
+  /** The bays that the words of a hand speak of now. */
+  baysOf(a: Hand): readonly number[] {
+    return [...new Set(this.defs(a).flatMap((d) => d.seat?.bays(this, a, d.n) ?? NONE))];
+  }
+  seats(id: string): readonly Seated[] {
+    const x = this.thing(id) ?? this.foe(id), caught = this.caughtNow();
+    if (this.s.over !== null || !this.canPut(x)) return NONE;
+    return this.s.wounds.flatMap((_, rib): readonly Seated[] => {
+      if (x?.rib === rib) return [{ rib, gains: this.gains(id), loose: NONE }];
+      if (!this.can(`put:${id}:${rib}`)) return NONE;
+      const then = new Fight(this.k, copy(this.s), true);
+      then.press(`put:${id}:${rib}`);
+      const still = then.caughtNow();
+      return [{ rib, gains: then.gains(id), loose: [...caught].filter((f) => !still.has(f)) }];
+    });
+  }
   private canSit(a: Arm, p: number): boolean {
     const free = (b: Arm): boolean => b.on === null && this.ready(b);
     const other = this.s.arms.find((b) => b.at === p);
@@ -2380,7 +2414,7 @@ export class Fight implements C {
   private arrive(): void {
     const { s } = this;
     if (s.comes === undefined || s.comes.length === 0) return;
-    const alone = !s.foes.some((f) => !this.kind(f).meek), near = s.comes.map((x) => (x.sent ? x : { ...x, in: Math.max(0, x.in - 1) })), next = alone ? Math.min(...near.flatMap((x) => (x.sent ? [] : [x.in]))) : 0, now = (x: Coming): boolean => x.in <= (x.sent ? 0 : next);
+    const alone = !s.foes.some((f) => !this.kind(f).meek), lets = s.foes.some((f) => this.kind(f).lets === true), near = s.comes.map((x): Coming => { if (x.sent && lets) return x; const { sent: _, ...own } = x; return { ...own, in: Math.max(0, x.in - 1) }; }), next = alone ? Math.min(...near.flatMap((x) => (x.sent ? [] : [x.in]))) : 0, now = (x: Coming): boolean => x.in <= (x.sent ? 0 : next);
     s.comes = near.filter((x) => !now(x));
     for (const x of near) if (now(x) && this.enter(x.kind, x.slot, x.blood, x.harder) === undefined) s.comes = [...s.comes, { ...x, in: x.sent ? 0 : 1 }].sort((a, b) => a.slot - b.slot);
   }
@@ -2437,8 +2471,9 @@ export class Fight implements C {
     for (const [i, kind] of foes.entries()) if (!arrives.some((x) => x.foe === i)) this.enter(kind);
     if (back.length > 0) this.arrive();
     if (this.s.begins.includes("wounded")) Object.assign(this.s.wounds[RULES.middle] as Wound, { n: RULES.wounded, was: RULES.wounded });
-    const boss = this.s.begins.includes("weak") ? this.strongest() : undefined;
-    if (boss) boss.thin = "";
+    // The first of its group is the ship at the way out, whoever stands beside it with more hull: at Appeal the mark was on a ship that had come back (asked for so, 2026-12-24).
+    const [boss] = this.s.begins.includes("weak") ? this.s.foes : NONE, by = boss && this.kind(boss).handsOn, thin = this.s.foes.find((f) => f.kind === by) ?? boss;
+    if (thin) thin.thin = "";
     for (const c of this.s.deck.slice()) {
       const d = this.def(c);
       if (d.on.fightStart !== undefined) this.call(d, "fightStart", c, null);
@@ -2507,6 +2542,12 @@ export function forecast(k: Known, s: State): Stepped {
   }
   return { state: f.s, events: f.ev, showed: f.showed };
 }
+/** A bay where something may stand: what her hands give for it there, and which ships that are caught would not be any more, itself or another. */
+export type Seated = { readonly rib: number; readonly gains: readonly Gain[]; readonly loose: readonly string[] };
+/** `arm`: whose words give it. `text`, `n`: `Seat.text`, and every number for it. */
+export type Gain = { readonly arm: string; readonly text: string; readonly n: Numbers };
+/** Every bay that something held may be set before, the one it stands at among them, each asked of the board as it would be then. */
+export const seats = (k: Known, s: State, id: string): readonly Seated[] => new Fight(k, s).seats(id);
 export const keys = (k: Known, s: State, every = false): string[] => new Fight(k, s).keys(every);
 export const can = (k: Known, s: State, key: string): boolean => new Fight(k, s).can(key);
 export function guess(k: Known, s: State, seed: number): State {

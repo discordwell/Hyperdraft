@@ -16,7 +16,7 @@ export const hands = (n: number): string => s(n, "hand");
 export const lights = (n: number): string => s(n, "light");
 
 /** On Regular, in the owner's words, the same in every game (asked for so, 2026-12-24). */
-const UNDOES = "Undo as far back as the last boss.";
+export const UNDOES = "Undo as far back as the last boss.";
 
 export const TITLE_WORDS = {
   // Who she is, what is to be done and what presses: two plain sentences, and no other opening (asked for so, 2026-12-23).
@@ -49,10 +49,11 @@ export const BAR = {
   // The lead, 2026-12-22: the lights say both ways in numbers, what each does for us and what fewer of them cost.
   lights: { title: "Lights", line: (n: number, dark: number): string => (n <= 0 ? `No light of Viviston is left. Nothing helps in the last fight, and each day costs ${dark} blood.` : `${lights(n)} of Viviston. In the last fight each light takes 1 hull off the last ship every turn. One goes out each day.`) },
   // The lead, 2026-12-22: "The siege tightens", with these marks and this effect: the mark we are past, and the next.
-  siege: (marks: readonly { readonly lights: number; readonly harder: number }[]): string => `With ${marks.map((m, i) => `${m.lights === 0 ? "none" : m.lights}${i === 0 ? `${m.lights === 0 ? "" : " or fewer"} lights their blows are` : ","} ${m.harder} larger`).join("; with ")}.`,
+  siege: (marks: readonly { readonly lights: number; readonly harder: number }[]): string => `With ${marks.map((m, i) => `${m.lights === 0 ? "none" : m.lights}${i === 0 ? `${m.lights === 0 ? "" : " or fewer"} lights each ship's first blow of a turn is` : ","} ${m.harder} larger`).join("; with ")}.`,
   // The lead, 2026-12-23: why, in one sentence, where the mark of a blow and its +1 are pointed at, and the first time it is so.
   blows: "Their blows",
-  harder: (n: number): string => `The darker the city, the harder they strike: every blow is ${n} larger now.`,
+  // Only the first blow of each ship in a turn is (asked for so, 2026-12-24): fight/engine.ts `planned`.
+  harder: (n: number): string => `The darker the city, the harder they strike: each ship's first blow of a turn is ${n} larger now.`,
   darker: (lights: number, harder: number): string => `With ${lights === 0 ? "no light" : `${lights} lights`} left it is ${harder}.`,
   // On the bar it is a mark and its number (asked for so, 2026-12-23).
   day: (n: number, costs: number | null): { readonly title: string; readonly line: string } => ({ title: `Day ${n}`, line: costs === null ? "Each day one light of the city goes out." : CHART.dark(costs) }),
@@ -119,7 +120,7 @@ export const CHART = {
   relit: (n: number): string => `and ${n} for what you carry`,
   bleeds: (n: number): string => `No light is left to lose: it costs ${n} blood instead.`,
   dark: (n: number): string => `The city is dark. Every day costs ${n} blood now.`,
-  harder: (n: number): string => `and their blows are ${n} larger`,
+  harder: (n: number): string => `and each ship's first blow is ${n} larger`,
   /** Of a prison ship. Of the runs that fought one, the worst tenth lost 23 to 60 of 70 blood, by which one it was (players/run.ts). */
   hits: "It strikes hard, and can take half your blood.",
   // Asked for by the lead, 2026-12-23: what a fight will about cost, and what it costs if it goes badly, in these words. The second is said in red.

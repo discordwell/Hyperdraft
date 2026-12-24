@@ -59,7 +59,7 @@ const HELPS: Readonly<Record<string, string>> = {
   blockship: "Put {hands:word} hands on it in your first turn, and it's gone as that turn ends. Until then you can only hit the others or throw at them.",
   ram: "Go at the others first. It strikes only every {turns:nth} turn: have it caught as that turn ends, and spend no hands on catching it before.",
   duellist: "Go at the others first. It lets one hand near it a turn, so use a strong one, and once only its own kind are left, they leave.",
-  lighter: "Don't leave it for last, for it lifts a container every turn. Break it, and you get them all back.",
+  lighter: "Don't leave it for last, for it lifts a container every turn. Broken, it drops them all, and what no hand takes before the fight is over is lost.",
   relief: "Don't begin with it, for it only waits. Have it caught when another ship breaks, or it takes the wreck and does that one's work.",
   lightsOutAtNine: "Put many hands on it, and change those that have held on for long. It puts those to sleep, while a new hold is safe.",
   wipeYourFeet: "Squeeze it in one turn and throw at it in the next. The fewer hands hold when it passes over, the smaller its next blow.",
@@ -87,8 +87,8 @@ export const hints: Hints = {
   // Those that saved most in counted fights of acts 2 and 3.
   ways: [
     {
-      name: "Throw at everybody", cards: ["bigLoudOne", "sling", "longNose"],
-      lines: ["A Casting Rod throws in the turn it grabs, and lands harder for every other throw of that turn. Made better as Breaks Up, it hits every ship.", "So throw all you can in one turn. A Sling throws as it grabs, too, and a Long Lance hits every ship to the right of the first."],
+      name: "Throw at everybody", cards: ["letterbox", "bigLoudOne", "sling"],
+      lines: ["A Shutter Trap made better as All Shutters grabs all the blows of a ship as one missile, once a fight. Next turn you can throw that.", "A Casting Rod made better as Breaks Up hits every ship, with the numbers of all you throw that turn. So throw the missile and all else in one turn."],
     },
     {
       name: "Squeeze again and again", cards: ["politeCough", "oneWithButtons"],
