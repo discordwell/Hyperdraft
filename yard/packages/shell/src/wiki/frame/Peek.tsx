@@ -185,7 +185,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
       const whole = thing?.kind === "card", next = whole && has + 1 < tiers;
       const width = CARD_W[form].peek;
       const says = whole || thing === null ? null : nowSaid(thing, x.it.tiers.flatMap((t) => t.text.map((s) => bare(s.text))).join(" "));
-      const words = wordsOfCard(w, x.it.words).filter((t) => t.plain !== undefined && !everywhere(w, t.id)).slice(0, 3);
+      const words = wordsOfCard(w, x.it.words).filter((t) => t.plain !== undefined && t.known !== true && !everywhere(w, t.id)).slice(0, 3);
       return (
         <>
           {(next || !whole) && (
@@ -244,7 +244,7 @@ function Told(props: { readonly x: AnyEntry; readonly thing: LitThing | null; re
           <p>
             <Plain text={x.it.line} />
           </p>
-          {word?.plain !== undefined && word.plain !== x.it.line && (
+          {word?.plain !== undefined && word.known !== true && word.plain !== x.it.line && (
             <p>
               <Plain text={word.plain} />
             </p>
