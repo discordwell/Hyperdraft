@@ -1150,7 +1150,7 @@ export function courseLines(view: Json): string[] {
     lines.push(`  Foes, front first: ${v.foes.map((f) => foeLine(f, v.place, numbered(f))).join("; ")}.`);
     for (const l of snapLines(v.foes)) lines.push(`  ${l}`);
     // What each kind of foe asks (2026-12-22, course/foes), once a kind.
-    for (const f of v.foes.filter((x, i) => x.says !== undefined && v.foes.findIndex((y) => y.ask === x.ask) === i)) lines.push(`  ${f.name}: ${f.says}`);
+    for (const f of v.foes.filter((x, i) => x.says !== undefined && v.foes.findIndex((y) => y.ask === x.ask) === i)) lines.push(`  ${f.name}: ${f.says}${f.ask === "kinggold" ? ` The number is ${f.n} now.` : ""}`);
     for (const f of v.foes) if (f.has !== undefined) lines.push(`  ${f.name}${numbered(f) ? ` ${f.uid}` : ""}: ${f.has}`);
   }
   // A row typed as the actions name its cards (T5 r1 finding F6), with an example from this hand: a fixed one named

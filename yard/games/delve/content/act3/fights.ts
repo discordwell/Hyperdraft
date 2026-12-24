@@ -168,7 +168,7 @@ function caseOf(f: Act3Fight): CaseDef {
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-    opening: f.kind === "boss" ? BOSS_SAYS.king : null, people: [], enemies: act3Slots(f.foes, f.turnOne), waves, ...(joins.length === 0 ? {} : { hardWaves: [second(act3Slots(joins)), ...(f.hardLater === undefined ? [] : [second(act3Slots(f.hardLater.foes, f.hardLater.turnOne), f.hardLater.turn)])] }),
+    opening: f.kind === "boss" ? { ...BOSS_SAYS.king, who: { by: "enemy", enemy: act3FoeId(f.foes.at(-1)!) } } : null, people: [], enemies: act3Slots(f.foes, f.turnOne), waves, ...(joins.length === 0 ? {} : { hardWaves: [second(act3Slots(joins)), ...(f.hardLater === undefined ? [] : [second(act3Slots(f.hardLater.foes, f.hardLater.turnOne), f.hardLater.turn)])] }),
     scene: { name: ACT3_PLACE_NAME, pattern: null },
     beats: [],
     optional: null, rival: null,
