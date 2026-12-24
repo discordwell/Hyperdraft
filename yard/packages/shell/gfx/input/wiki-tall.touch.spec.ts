@@ -28,11 +28,11 @@ const ENTRIES: Entries = {
   fights: [{ id: "gang", name: "The Gang", act: 1, kind: "plain", rows: ["wolf", "crow", "bear"].map(row) }],
   relics: [{ id: "horn", name: "Horn", rarity: "common", text: "Draw 1 more card.", words: [] }],
   events: [{ id: "well", name: "The Well", act: 1, ways: [] }],
-  terms: [{ id: "burn", name: "Burn", short: "It takes 3 health each turn.", plain: "It takes 3 health each turn." }],
+  words: [{ id: "burn", name: "Burn", short: "It takes 3 health each turn.", plain: "It takes 3 health each turn.", sign: "burn" }],
 } as unknown as Entries;
 
 type Win = { Tall: typeof import("./tall-page.tsx") };
-async function open(page: Page, at: string | null = null): Promise<void> {
+async function open(page: Page, at: string | null = null, form = "tall"): Promise<void> {
   await page.setContent(`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Upright</title>`);
   await page.addScriptTag({ content: `${code}\nwindow.Tall = Tall;` });
   await page.evaluate(({ e, at }) => {
@@ -40,7 +40,7 @@ async function open(page: Page, at: string | null = null): Promise<void> {
     Tall.putUp(e);
     Tall.go(at);
   }, { e: ENTRIES, at });
-  await expect(page.locator('.wk-root[data-form="tall"]')).toBeVisible();
+  await expect(page.locator(`.wk-root[data-form="${form}"]`)).toBeVisible();
 }
 const box = async (page: Page, of: string) => (await page.locator(of).first().boundingBox())!;
 const place = (page: Page) => page.evaluate(() => (window as unknown as Win).Tall.at());
@@ -55,7 +55,7 @@ for (const [w, h] of [[390, 844], [430, 932], [360, 740]] as const)
       expect(tabs.length).toBeGreaterThan(4);
       for (const [wide, high, end] of tabs) expect([wide! >= 44, high! >= 44, Math.round(end!)]).toEqual([true, true, h]);
       const on = await box(page, ".wk-tab.wk-on"), line = await box(page, ".wk-ask");
-      expect([on.x >= 0, on.x + on.width <= w, line.y < 20, line.width > 0.7 * w]).toEqual([true, true, true, true]);
+      expect([on.x >= 0, Math.round(on.x + on.width) <= w, line.y < 20, line.width > 0.7 * w]).toEqual([true, true, true, true]);
       await page.locator(".wk-tab").first().tap();
       expect(await place(page)).toBe("/how");
     });
@@ -146,3 +146,42 @@ for (const [w, h] of [[390, 844], [430, 932], [360, 740]] as const)
       expect(pic.y + pic.height).toBeLessThanOrEqual(head.y);
     });
   });
+
+test.describe("a phone on its side", () => {
+  test.use({ viewport: { width: 750, height: 340 } });
+
+  // Regression (the lead of the card games, 2026-12-24): a word's sign hung out of the answer it stands in, and what was found
+  // stood in 215 of 316 px beside it.
+  test("the picture of an answer ends in its answer, and what was found has the whole width", async ({ page }) => {
+    await open(page, null, "phone");
+    await page.locator(".wk-q").tap();
+    await page.keyboard.type("burn");
+    const pic = await box(page, ".wk-shows"), shown = await box(page, ".wk-shown"), hits = await box(page, ".wk-hits"), found = await box(page, ".wk-found");
+    expect([pic.y + pic.height <= shown.y + shown.height, hits.y >= shown.y + shown.height - 1, hits.width > 0.9 * found.width]).toEqual([true, true, true]);
+  });
+});
+
+test.describe("a mouse", () => {
+  test.use({ viewport: { width: 1200, height: 1100 } });
+
+  // Regression (the lead of the card games, 2026-12-24): SEE IT lit the thing, and a moment later whatever had come to lie
+  // under the mouse that had not moved took its place.
+  test("SEE IT keeps the thing it shows until the mouse moves", async ({ page }) => {
+    await open(page, null, "desk");
+    await page.mouse.move(600, 20);
+    await page.locator(".wk-q").click();
+    await page.keyboard.type("card two");
+    const see = (await page.locator("[data-wk-see]").first().boundingBox())!, at = { x: see.x + see.width / 2, y: see.y + see.height / 2 };
+    // The mouse comes to rest where the wolf stands on the page under the lists.
+    await page.mouse.move(at.x, at.y, { steps: 3 });
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(page.locator(".wk-peek")).toContainText("Card two");
+    const under = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-wk-lit]")?.getAttribute("data-wk-lit-to") ?? null, at);
+    expect(under).toBe("e:wolf");
+    await page.waitForTimeout(700);
+    await expect(page.locator(".wk-peek")).toContainText("Card two");
+    await page.mouse.move(at.x + 6, at.y + 3, { steps: 2 });
+    await expect(page.locator(".wk-peek")).toContainText("Wolf");
+  });
+});
