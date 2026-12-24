@@ -311,7 +311,7 @@ export const anchor: CaseDef = {
 
 /** The Kessler yards at night: the water tower with the chalk mark on a leg at the left, the yard office and the fence at the right. */
 const YARD_OFFICE = wayId("yard_office");
-const yards: Place = { plate: "bg/case/chalk_on_the_water_tower", mirror: false, ways: [{ id: YARD_OFFICE, at: { x: 0.8, lift: 0.4 } }] };
+const yards: Place = { plate: "bg/case/chalk_on_the_water_tower", mirror: false, ways: [{ id: YARD_OFFICE, at: { x: 0.8, lift: 0.4, comes: { how: "door", by: { x: 0.85, lift: 0.11 } } } }] };
 /** The bull on the yard gate, whom the fence step names (rules 35, 37, 146). */
 const GATE_BULL = "the gate bull";
 

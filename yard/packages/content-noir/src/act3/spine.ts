@@ -26,10 +26,12 @@ const cast = (enemy: EnemySlot["enemy"], name: string): EnemySlot => ({ enemy, c
 // The cold open (day 1): The Civic Improvement Ball
 
 const MIRROR = wayId("mirror");
+/** The tall glass stands on the floor: they come forward in it, and step over its frame. */
+const OUT_OF_THE_GLASS = { x: 0.86, lift: 0.3, comes: { how: "walks", by: { x: 0.86, lift: 0.05 } } } as const;
 const SERVICE_DOOR = wayId("service_door");
-const ballroom: Place = { plate: "bg/case/the_civic_improvement_ball", mirror: false, ways: [{ id: MIRROR, at: { x: 0.86, lift: 0.3 } }, { id: SERVICE_DOOR, at: { x: 0.96, lift: 0.12 } }] };
+const ballroom: Place = { plate: "bg/case/the_civic_improvement_ball", mirror: false, ways: [{ id: MIRROR, at: OUT_OF_THE_GLASS }, { id: SERVICE_DOOR, at: { x: 0.96, lift: 0.12 } }] };
 /** Act3-staged.md section 9 asks 1 and 2: the same room with its lights out, the mirror's glass gone dark with one lit window. */
-const ballroomDark: Place = { ...ballroom, dark: true, ways: [{ id: MIRROR, at: { x: 0.86, lift: 0.3 }, overlay: "fx.mirror_door" }, { id: SERVICE_DOOR, at: { x: 0.96, lift: 0.12 } }] };
+const ballroomDark: Place = { ...ballroom, dark: true, ways: [{ id: MIRROR, at: OUT_OF_THE_GLASS, overlay: "fx.mirror_door" }, { id: SERVICE_DOOR, at: { x: 0.96, lift: 0.12 } }] };
 const OUT_THE_SIDE_DOOR = "out_the_side_door";
 
 /**

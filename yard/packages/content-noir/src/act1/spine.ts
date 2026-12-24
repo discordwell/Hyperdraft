@@ -26,7 +26,7 @@ const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, own
 
 /** Dot's window onto the fire escape, at the right: the Ragman's people came in by it, and more come up it. */
 const WINDOW = wayId("window");
-const dotsRoom: Place = { plate: "bg/case/somebodys_been_in_her_room", mirror: false, ways: [{ id: WINDOW, at: { x: 0.9, lift: 0.45 } }] };
+const dotsRoom: Place = { plate: "bg/case/somebodys_been_in_her_room", mirror: false, ways: [{ id: WINDOW, at: { x: 0.9, lift: 0.45, comes: { how: "jumps", by: { x: 0.9, lift: 0.43 } } } }] };
 
 /**
  * Encounter v2 6.2, staged by hand (2026-12-04). The owner, 2026-12-04 (BRIEF
@@ -157,7 +157,7 @@ export const fultonStreetAtDawn: CaseDef = {
 
 /** The jungle under the Kessler Viaduct: bedrolls at the left, the pier at the centre, lean-tos at the right, and the far arch the yard bulls come through. */
 const ARCH = wayId("arch");
-const jungle: Place = { plate: "bg/case/the_jungle_under_the_viaduct", mirror: false, ways: [{ id: ARCH, at: { x: 0.8, lift: 0.35 } }] };
+const jungle: Place = { plate: "bg/case/the_jungle_under_the_viaduct", mirror: false, ways: [{ id: ARCH, at: { x: 0.8, lift: 0.35, comes: { how: "walks" } } }] };
 
 /**
  * Encounter v2 6.6, staged by hand (batch B2, 2026-12-04): the act's midpoint and

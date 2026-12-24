@@ -70,7 +70,7 @@ const lamplight = action("lamplight", "Caught in the Light", [apply("exposed", 2
 /** A room that helps the enemy: the new lamp Exposes you every enemy turn until it is put out (rule 139). */
 export const lamplightersRound: CaseDef = {
   id: LAMPLIGHTERS_ROUND, name: "The New Lamp", act: 3, tier: "normal", street: false,
-  place: { plate: "bg/case/the_lamplighters_round", mirror: false, ways: [{ id: YARD_OFFICE, at: { x: 0.92, lift: 0.5 } }] },
+  place: { plate: "bg/case/the_lamplighters_round", mirror: false, ways: [{ id: YARD_OFFICE, at: { x: 0.92, lift: 0.5, comes: { how: "jumps", by: { x: 0.92, lift: 0.48 } } } }] },
   opening: null,
   people: [],
   enemies: [slot(LAMPLIGHTER), cast(MASKED_GUEST, "a masked gentleman")],
@@ -130,7 +130,7 @@ export const stopPress: CaseDef = {
 const STUDY_MIRROR = wayId("mirror");
 /** Ashworth's gate at the top of Crown Hill: the act's painting under a case key (act3-staged.md section 9 ask 7). */
 const ashworthsGate: Place = { plate: "bg/case/ashworths_gate", mirror: false, ways: [] };
-const studyLit: Place = { plate: "bg/case/ashworths_mirrors", mirror: false, ways: [{ id: STUDY_MIRROR, at: { x: 0.5, lift: 0.45 }, overlay: "fx.mirror_door" }] };
+const studyLit: Place = { plate: "bg/case/ashworths_mirrors", mirror: false, ways: [{ id: STUDY_MIRROR, at: { x: 0.5, lift: 0.45, comes: { how: "jumps", by: { x: 0.5, lift: 0.34 } } }, overlay: "fx.mirror_door" }] };
 
 /** Breaking the thing the enemies come out of, as the last beat: until the mirror is broken its Tenants come back each time the room is cleared. */
 export const ashworthsMirrors: CaseDef = {

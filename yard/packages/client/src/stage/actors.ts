@@ -32,7 +32,7 @@ import { RIM_PX, SHADE } from "./figure-shade.ts";
 import { raster } from "./raster.ts";
 import { tieFilter } from "./tie.ts";
 import type { Reach } from "./body.ts";
-import { bodyOf, bodyState, canAct, isMade, reachIn } from "./body.ts";
+import { bodyOf, bodyState, canAct, isMade, lastOf, reachIn } from "./body.ts";
 import type { Body, Sample, Stride, Wound } from "./rig.ts";
 import { deformAt } from "./rig.ts";
 
@@ -276,6 +276,8 @@ export type Stance = {
   readonly from: { readonly left: number } | null;
   /** Where he is in his walk (rig.ts `strideAt`). */
   readonly stride?: Stride | null;
+  /** How deep he crouches, 0 to 1. */
+  readonly crouch?: number;
   /** The pose he is asked for that has no painting: his standing body does it by its joints (body.ts `Act`). Absent or "" for none. */
   readonly does?: string;
   /** The blow he is winding up for (rig.ts `Wound`), and how many he has thrown. */
@@ -581,7 +583,7 @@ export class ActorView {
    */
   acts(pose: string): boolean {
     if (this.begun.pose === pose) return this.begun.joints;
-    return this.solid && canAct(pose, bodyOf(paintingFile(this.id, "", "idle"))) && !(this.hasArt(pose) && bodyState(paintingFile(this.id, "", pose)) === "ready");
+    return this.solid && canAct(pose, bodyOf(paintingFile(this.id, "", "idle")), lastOf(paintingFile(this.id, "", "idle"))) && !(this.hasArt(pose) && bodyState(paintingFile(this.id, "", pose)) === "ready");
   }
 
   /** How far his standing body reaches as it does `pose` by its joints, or null where a painting shows it. */
@@ -751,6 +753,7 @@ export class ActorView {
       body: s.drain > 0 ? null : s.body,
       from: s.from === null || s.drain > 0 ? null : { left: s.from.left },
       stride: s.stride ?? null,
+      crouch: s.crouch ?? 0,
       does: act ? s.pose : "",
       // Whoever strikes is drawn back for it first, by the joints of the body he stands in: a painted blow has none of its own.
       winds: s.winds == null ? null : this.acts(s.winds.pose) ? s.winds : { ...s.winds, pose: "attack" },

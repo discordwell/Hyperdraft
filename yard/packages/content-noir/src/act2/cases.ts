@@ -35,7 +35,7 @@ const day9Torpedo = wave([later(STRIKE_BROKEN, TORPEDO)], 2);
 // A2-1. Crates Off the Molly B. (hint boot): the act's straight fight.
 
 const SHIP_RAIL = wayId("ship_rail");
-const narrows: Place = { plate: "bg/case/crates_off_the_molly_b", mirror: false, ways: [{ id: SHIP_RAIL, at: { x: 0.8, lift: 0.4 } }] };
+const narrows: Place = { plate: "bg/case/crates_off_the_molly_b", mirror: false, ways: [{ id: SHIP_RAIL, at: { x: 0.8, lift: 0.4, comes: { how: "jumps" } } }] };
 
 /** What a crate does to whoever is under it. */
 const A_CRATE = 12;
@@ -65,7 +65,7 @@ export const mollyB: CaseDef = {
 // A2-2. The Steward in the Footing (hint key): starts the chain to A2-8.
 
 const TRENCH_LADDER = wayId("trench_ladder");
-const theFooting: Place = { plate: "bg/case/the_steward_in_the_footing", mirror: false, ways: [{ id: TRENCH_LADDER, at: { x: 0.9, lift: 0.3 } }] };
+const theFooting: Place = { plate: "bg/case/the_steward_in_the_footing", mirror: false, ways: [{ id: TRENCH_LADDER, at: { x: 0.9, lift: 0.3, comes: { how: "jumps" } } }] };
 export const A2_8 = leadId("a2_8_glass_plates");
 
 /**

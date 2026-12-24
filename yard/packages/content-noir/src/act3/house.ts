@@ -36,7 +36,7 @@ const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, own
 
 const STAIR = wayId("stair");
 const CHAMBER_MIRROR = wayId("mirror");
-const THE_GLASS = { x: 0.84, lift: 0.3 } as const;
+const THE_GLASS = { x: 0.84, lift: 0.3, comes: { how: "walks", by: { x: 0.84, lift: 0.05 } } } as const;
 const chamber: Place = {
   plate: "bg/case/under_crown_hill", mirror: false,
   ways: [{ id: STAIR, at: { x: 0.2, lift: 0.4 } }, { id: CHAMBER_MIRROR, at: THE_GLASS, overlay: "fx.mirror_door" }],

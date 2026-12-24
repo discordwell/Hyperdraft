@@ -822,28 +822,85 @@ describe("a hit taken", () => {
     expect(s4.amp).toBeCloseTo(2, 5);
   });
 
-  // Regressions: off the Jungle's viaduct a Yard Bull walked down through the air into the row; and before that he was there
-  // in under 200 ms, his way timed by its sideways part alone.
-  it("drops one who comes in from up high to the floor, and walks him in from there", () => {
+  // Regressions: off the Jungle's viaduct a Yard Bull walked down through the air into the row; before that he was there in under
+  // 200 ms, his way timed by its sideways part alone; and then he dropped with his shadow on the wall behind him, as large as
+  // he was near (a film of a whole run, 2026-12-24).
+  it("has one who comes in from up high crouch there and jump once, over the spot he lands on, and walk in from it", () => {
     const d = new Director(env());
-    const high = { key: "w:0:0", wave: 0, id: "yard_bull", role: "minion", name: "Yard Bull", cast: null, feet: { x: 1250, y: 250 }, height: 110, due: true, clip: null, face: null };
+    const high = { key: "w:0:0", wave: 0, id: "ragpicker", role: "minion", name: "Ragpicker", cast: null, feet: { x: 1250, y: 250 }, height: 110, due: true, clip: null, face: null };
     d.place({ ...scene([]), waiting: [high] }, 0);
     d.waveIn(0, 100);
     d.arrive(1, null, 100);
-    d.place(scene([{ uid: 1, id: "yard_bull", x: 1000 }]), 100);
+    d.place(scene([{ uid: 1, id: "ragpicker", x: 1000 }]), 100);
     const r = rig(d, 1);
+    expect(look(d, 1, 100)).toMatchObject({ x: 1250, crouch: 1 });
     expect(look(d, 1, 100).y).toBeCloseTo(250, 0);
-    const lands = 100 + 220;
-    const floor = r.feetY + r.dy.at(lands);
-    expect(floor).toBeGreaterThan(500);
+    const lands = 100 + 240;
+    // His shadow is on the floor from the first moment, and never larger than he stands there.
+    for (let t = 100; t <= lands; t += 20) expect(look(d, 1, t).ground, `at ${t}`).toBe(r.feetY);
+    for (let t = 100; t <= lands; t += 20) expect(r.grow.at(t)).toBeLessThanOrEqual(1);
+    expect(look(d, 1, lands).y).toBeCloseTo(r.feetY, 0);
     // He sets off when he has landed, not before: nobody walks on air.
-    expect(r.slot.at(lands)).toBe(1250);
+    expect(Math.abs(r.slot.at(lands) - 1250)).toBeLessThan(80);
     expect(r.walk!.t0).toBeGreaterThanOrEqual(lands);
-    expect(r.walk!.t1 - r.walk!.t0).toBeCloseTo(walkMs(Math.hypot(250, r.feetY - floor), 1440), 3);
+    expect(r.walk!.t1 - r.walk!.t0).toBeCloseTo(walkMs(r.slot.at(lands) - 1000, 1440), 3);
     expect(d.foot(1, r.walk!.t1 - 1)).toMatchObject({ comes: true });
     expect(d.foot(1, r.walk!.t1)).toEqual({ off: 0, comes: false, light: 1 });
-    // The dark he waited in goes off him as he drops.
+    // The dark he waited in goes off him as he jumps.
+    expect(look(d, 1, 100).value).toBeLessThan(0.3);
     expect(look(d, 1, lands).value).toBe(1);
+  });
+
+  it("has one who comes from far back in the room walk forward out of the dark, his feet on the floor all the way", () => {
+    const d = new Director(env());
+    d.place(scene([]), 0);
+    d.arrive(1, { x: 0.8, lift: 0.35, comes: { how: "walks" } }, 100);
+    d.place(scene([{ uid: 1, id: "yard_bull", x: 1000 }]), 100);
+    const r = rig(d, 1);
+    const [first, last] = [look(d, 1, 100), look(d, 1, r.walk!.t1)];
+    expect(first.value).toBeLessThan(0.3);
+    expect(last).toMatchObject({ x: 1000, value: 1, crouch: 0 });
+    let from = first;
+    for (let t = 120; t <= r.walk!.t1; t += 20) {
+      const to = look(d, 1, t);
+      expect(r.lift.at(t)).toBe(0);
+      expect(to.ground).toBeGreaterThanOrEqual(from.ground);
+      expect(to.value).toBeGreaterThanOrEqual(from.value);
+      from = to;
+    }
+  });
+
+  // Regression (a film of a whole run, 2026-12-24): men who were run off slid out as shapes of blue paper, still facing you.
+  it("has one who is run off turn round and run out in his own colours, or back through the door he came by", () => {
+    const d = new Director(env());
+    d.place(scene([{ uid: 1, id: "pickpocket", x: 900 }]), 0);
+    d.defeat(1, "fled", 1000);
+    const r = rig(d, 1);
+    const gone = r.leaveAt!;
+    expect(look(d, 1, 1000).mirrored).toBe(false);
+    let [x, yaw] = [900, 0];
+    for (let t = 1000; t < gone; t += 1000 / 60) {
+      const s = look(d, 1, t);
+      expect(s).toMatchObject({ ink: false, drain: 0, value: 1, alpha: 1 });
+      expect(s.x).toBeGreaterThanOrEqual(x - 1);
+      expect(Math.abs(s.yaw! - yaw), "he turns, he is not turned").toBeLessThan(0.7);
+      [x, yaw] = [s.x, s.yaw!];
+    }
+    expect(look(d, 1, 1200)).toMatchObject({ mirrored: true, yaw: 0, stride: { runs: true } });
+    expect(x).toBeGreaterThan(1440);
+    // His bar goes out as he turns.
+    expect(d.foot(1, 1000)!.light).toBe(1);
+    expect(d.foot(1, 1300)!.light).toBe(0);
+
+    const inBy = new Director(env());
+    inBy.place(scene([]), 0);
+    inBy.arrive(2, { x: 0.97, lift: 0.12 }, 100);
+    inBy.place(scene([{ uid: 2, id: "goon", x: 900 }]), 100);
+    inBy.defeat(2, "fled", 2000);
+    const out = look(inBy, 2, rig(inBy, 2).leaveAt!);
+    expect(out.x).toBeLessThan(1440);
+    expect(out.y).toBeLessThan(rig(inBy, 2).feetY - 20);
+    expect(out.alpha).toBe(0);
   });
 
   it("closes the row on foot when the light has gone off the one who fell, and says how far each still has to go", () => {

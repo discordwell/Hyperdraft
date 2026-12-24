@@ -458,7 +458,14 @@ export function grownStep(def: StepDef, g: StepGrowth, actor: DefeatTarget | nul
  * 0.17 before staging); `lift` raises it, as a share of the plate's height,
  * for stairs and sills.
  */
-export type Mark = number | { readonly x: number; readonly lift: number };
+export type Mark = number | { readonly x: number; readonly lift: number; /** Of a way into the picture. */ readonly comes?: Comes };
+
+/**
+ * How one comes in by a way that lies above the floor of the picture: he `jumps` down from a sill, a rail or a rung, he
+ * `walks` forward from far back in it, or he steps out of a `door`. `by`: the sill, a spot he walks over, or the door, where
+ * that is not where his wave's tell stands.
+ */
+export type Comes = { readonly how: "jumps" | "walks"; readonly by?: { readonly x: number; readonly lift: number } } | { readonly how: "door"; readonly by: { readonly x: number; readonly lift: number } };
 
 /** A plate in the art catalog: a case's own background, a district's, or an act's. */
 export type PlateKey = `bg/case/${string}` | `bg/district/${string}` | `bg/act/${ActNo}`;
