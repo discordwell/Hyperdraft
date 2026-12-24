@@ -56,7 +56,7 @@ for(const id of ['city.stair','front.trench','dome.pool','city.rail','city.drain
 const tricks:Record<string,string> = { kickflip:'flip', fifty_fifty:'grind', melon:'grab', five_forty:'spin', ollie:'pop' };
 add('relic.gift', 'relic', 1024, 1024);
 // Proofs beside the lineup: Scuff with each god's change on her and all four, and the four gods' shapes in the dark.
-for(const id of ['intro_city','wagon_gate','lineup','no_pass','changes','gods']) add('panel.'+id,'panel');
+for(const id of ['intro_city','lineup','no_pass','changes','gods']) add('panel.'+id,'panel');
 // Her changes at the size she stands in a fight at 1024 x 768, where each must still read (T6 r5, the referee's finding 2).
 add(CHANGES_AT_FIGHT.id, 'panel', CHANGES_AT_FIGHT.width, CHANGES_AT_FIGHT.height);
 for (const key of Object.keys(runScenes)) add('scene.'+key, 'panel', 1600, 900);
