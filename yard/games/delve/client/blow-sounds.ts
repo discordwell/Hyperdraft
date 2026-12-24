@@ -258,7 +258,7 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [KING_HEAVES]: (ms) => [ask("king.under", { after: Math.max(0, ms * STAFF.up - 400) })],
   [KING_HELD]: (ms) => [ask("king.under", { after: Math.max(0, ms * STAFF.up - 400), gain: -3 })],
   // The King's walking house: its beams grind as a foot goes up, and all of it is heard where it comes down (skin/king-house.ts).
-  [HOUSE_COMES]: (ms) => treads(COMES_BY.map(([, down]) => down * ms)),
+  [HOUSE_COMES]: () => treads(COMES_BY.map(([, down]) => down * COMES.ms)),
   [HOUSE_NEARS]: (ms) => [ask("move.drag", { rate: 0.7, gain: -4 }), ...treads([ms * 0.5, ms])],
   [HOUSE_LIFTS]: () => [ask("move.drag", { rate: 0.9, gain: -2 })],
   [HOUSE_STEPS]: (ms) => [ask("course.stood", { after: ms, rate: 0.6 })],
@@ -275,6 +275,21 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   // Nothing sounds after her fall until the page; the music has gone with the blow (skin/quiet.ts).
   [WREN_FALLS]: () => [ask("blow.deep", { rate: 0.8 }), ask("foe.fall", { after: Math.round(LIES.ms * LIES.down), gain: -2 })],
 };
+
+/**
+ * What a boss who walks in is heard by before the ground moves under him (2026-12-24, as asked: "each its own kind before
+ * the common arrival, under half a second"): the Adder hisses, the Badger's claws scrape twice, the Mason's chisel is on
+ * stone, the Gas Toad breathes out, and an ore rings in the Geode's stone. Five of them came in with one and the same sound.
+ */
+const COMES_FIRST: Readonly<Record<string, readonly Ask[]>> = {
+  delve_adder: [ask("wind.breath", { rate: 1.8, gain: 1.5 })],
+  delve_badger: [ask("move.dig", { rate: 1.9, gain: 5 }), ask("move.dig", { after: 150, rate: 1.7, gain: 6 })],
+  delve_maren: [0, 150, 300].map((after, n) => ask("body.stone", { after, rate: 1.7 - 0.1 * n, gain: 4 + n })),
+  delve_toad: [ask("body.hide", { rate: 0.6, gain: -2 }), ask("wind.breath", { rate: 1.2, gain: 1 })],
+  delve_geode: [ask("body.stone", { rate: 0.6 }), ask("gold.lands", { after: 110, rate: 0.55, gain: 6 })],
+};
+/** From that to the common arrival, ms. */
+const THEN_STANDS = 330;
 
 /** How long the Gas Toad's gas has caught before the blast of it strikes, ms (beats.tsx `HOLD.moves`). */
 const CAUGHT = 340;
@@ -345,6 +360,8 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
     if (b.beat === "hit") out.push(...contact(b, h).map((a) => (b.after === undefined ? a : { ...a, after: (a.after ?? 0) + b.after })));
     if (b.beat === "defeat" || (b.beat === "own" && (b.move === FELLED || b.move === BOSS_FALLS))) out.push(...fallsAs(b, h));
     if (h.off) continue;
+    const first = b.beat === "arrive" ? COMES_FIRST[h.foe(b.who) ?? ""] : undefined;
+    if (first !== undefined) out.push(...first, ask("foe.arrive.boss", { after: THEN_STANDS }));
     const plan = planOf(b);
     if (plan !== null && (plan.blows.length > 0 || plan.digs > 0)) {
       const sound = h.lands === "light" ? "swing.light" : "swing.pick";
