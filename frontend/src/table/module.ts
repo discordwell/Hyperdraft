@@ -228,6 +228,9 @@ export interface GameModule<B extends Board = Board> {
   /** Whether one click on a thing that answers the game's question is the whole answer: Undo takes it back. `touch`: it is
    * a finger, which has seen nothing yet of what it does. Default: the first click points it out, and the button or the next one gives it. */
   atOnce?: (move: Move, board: B, touch: boolean) => boolean;
+  /** Whether a card let go on its place, with one way left to go on (the only monster there is to be given up for it), takes that by itself:
+   * Undo takes it back. Default: it is asked for, as with several. */
+  sole?: (move: Move, board: B) => boolean;
   /** What it says while a card that may be aimed at one thing more is held: the move is made without that. Default: "Done". */
   stopWord?: (move: Move, board: B) => string;
   /** A kind of move that takes one card of several ("back under", before the first turn): a click marks its card, a second
