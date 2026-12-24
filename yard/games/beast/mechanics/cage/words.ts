@@ -1902,7 +1902,19 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, what it asks and pays, or where it stands.
   if (v.step !== undefined) lines.push(`  ${stepLine(v.step)}`);
   if (v.oneHand !== undefined) lines.push(...oneHandLines(v.oneHand, name));
-  return lines;
+  return asListed(lines, v.things);
+}
+
+/**
+ * Lines with each of several of a name numbered as the text game's own list and its commands number it, by its uid.
+ * Regression (found in a playthrough, 2026-12-24): the list had Little Bear 2 and 3 and the cage's lines Little Bear 1
+ * and 2, so "Little Bear 2" was two of them.
+ */
+function asListed(lines: readonly string[], things: CageView["things"]): readonly string[] {
+  const listed = new Map(things.filter((x) => / \d+$/.test(x.name)).map((x) => [x.name, x.name.replace(/\d+$/, String(x.uid))]));
+  if (listed.size === 0) return lines;
+  const any = new RegExp(`(?:${[...listed.keys()].map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?!\\d)`, "g");
+  return lines.map((line) => line.replace(any, (n) => listed.get(n)!));
 }
 
 /** What a rung of a one-hand room pays, in words. */
@@ -1937,7 +1949,7 @@ function oneHandLines(v: OneHandView, name: (uid: number) => string): string[] {
   const now = (r: RungView): string => (r.now === "got" ? " Yours." : r.now === "held" ? " Yours if the door shuts." : "");
   return [
     `  One hand, and the room is over.${v.asleep.length === 0 ? "" : ` Asleep, and hitting nobody unless a card of yours frightens them: ${nameList(v.asleep.map(name))}.`}`,
-    ...(v.behind.length === 0 ? [] : [`  Awake, but only the hardest of those left outside hits you: ${nameList(v.behind.map(name))}.`]),
+    ...(v.behind.length === 0 ? [] : [`  Awake: ${nameList(v.behind.map(name))}. Of those left outside, only the one that hits hardest hits you.`]),
     ...v.rungs.map((r) => {
       const asks = r.push !== undefined ? `Shut the door on a push of ${r.push}` : r.heads === undefined ? (r.on === null || r.on === undefined ? "Shut in" : `Shut in ${name(r.on)}`) : `Shut in ${numberWord(r.heads)}`;
       return `  ${asks}: ${rungPays(r)}.${now(r)}`;
