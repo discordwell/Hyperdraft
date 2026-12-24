@@ -2494,9 +2494,9 @@
     "idle"
    ],
    "head": [
-    0.5139,
-    0.1901,
-    0.1007
+    0.5075,
+    0.1933,
+    0.0944
    ]
   },
   "seance_banker": {
@@ -3331,13 +3331,13 @@
    ]
   },
   "coffee_wagon": {
-   "height": 0.378,
+   "height": 0.3779,
    "canvas": [
-    715,
+    711,
     719
    ],
    "baseline": 715,
-   "anchor": 405,
+   "anchor": 419,
    "facing": "left"
   },
   "colonel_bixby": {
