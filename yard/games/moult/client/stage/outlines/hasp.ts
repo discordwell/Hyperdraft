@@ -408,9 +408,45 @@ const victualler: Draw = (p) => {
   p.whip(-54, 97, 2.4, -48, 101, 2.2, -48, 116, 1.2);
 };
 
+/** An outline with fur along it: small tufts, each a corner. */
+const furred = (p: Pen, x: number, y: number, rx: number, ry: number, n: number, deep = 3): void => {
+  const pts: number[] = [];
+  for (let i = 0; i < n; i++) for (const [t, r] of [[0, 1], [0.62, 1 + deep / rx]] as const) { const a = ((i + t) / n) * Math.PI * 2; pts.push(x + Math.cos(a) * rx * r, y + Math.sin(a) * ry * r); }
+  p.plate(...pts);
+};
+/** A leaf-cutter bee up on her hind legs, the piece she has cut held out before her to see whether it fits. */
+const upholsterer: Draw = (p) => {
+  // Her wings lie back over her, two and two.
+  p.mass(18, 92, 44, 118, 84, 124, 98, 112, 84, 96, 48, 84, 22, 80);
+  p.gap(() => { p.whip(24, 88, 0.9, 56, 104, 1, 90, 113, 0.7); p.whip(44, 98, 0.8, 58, 92, 0.8, 82, 98, 0.7); });
+  p.over(() => p.mass(18, 84, 46, 92, 76, 84, 84, 72, 66, 66, 36, 70, 18, 76));
+  p.gap(() => p.whip(24, 80, 0.9, 50, 80, 0.9, 76, 75, 0.6));
+  // The far legs.
+  p.limb(16, 44, 7, 0, 30, 6, 4, 12, 5, -4, 2, 3.4);
+  // Behind her waist, short and round, banded, with the brush she carries her flour in under it.
+  p.over(() => p.mass(14, 66, 30, 74, 52, 66, 66, 46, 66, 26, 54, 14, 40, 14, 26, 26, 14, 46));
+  p.gap(() => { p.whip(26, 72, 1.2, 30, 50, 1.4, 22, 34, 1.2); p.whip(40, 72, 1.2, 46, 46, 1.4, 34, 20, 1.2); p.whip(54, 64, 1.2, 58, 40, 1.4, 48, 14, 1.2); });
+  for (const [x, y] of [[16, 40], [21, 32], [27, 25], [33, 19]] as const) p.plate(x + 4, y + 5, x - 7, y - 5, x + 7, y - 2);
+  // Her breast, all fur, and the head on it.
+  p.over(() => furred(p, 8, 78, 21, 20, 17));
+  p.over(() => p.mass(-14, 104, -28, 110, -42, 104, -46, 90, -42, 78, -30, 72, -18, 76, -12, 88));
+  p.gap(() => { p.round(-30, 94, 4.6, 8.4, 0.25); p.whip(-44, 86, 1, -34, 80, 1, -20, 80, 1); });
+  p.whip(-34, 106, 3, -44, 120, 2.6, -60, 116, 2.2, -68, 104, 2); p.whip(-26, 108, 3, -30, 126, 2.6, -46, 132, 2.2, -58, 124, 2);
+  // Shears for jaws.
+  p.over(() => p.plate(-44, 86, -58, 84, -66, 74, -55, 78, -44, 78)); p.over(() => p.plate(-40, 78, -48, 70, -62, 68, -50, 63, -36, 71));
+  // The leaf: an oval cut clean, its rib and its veins.
+  p.over(() => p.put(-56, 40, 1, () => {
+    p.round(0, 0, 21, 33);
+    p.gap(() => { p.whip(0, -30, 1, 1, 0, 1.6, 0, 30, 1); for (const y of [-18, -6, 6, 18]) { p.whip(0, y, 1.1, 9, y + 5, 0.9, 16, y + 11, 0.6); p.whip(0, y, 1.1, -9, y + 5, 0.9, -16, y + 11, 0.6); } });
+  }, 14));
+  // The near legs: two hold it by its edge, one stands.
+  p.over(() => p.limb(-4, 70, 8, -22, 60, 6.6, -40, 66, 4.6, -47, 62, 3)); p.over(() => p.limb(0, 62, 8, -14, 40, 6.6, -30, 26, 4.6, -40, 22, 3));
+  p.over(() => p.limb(24, 40, 10, 6, 26, 7.6, 16, 10, 6, 6, 3, 4)); p.limb(6, 2.4, 3.6, -3, 2.4, 2.6);
+};
+
 export const HASP: Readonly<Record<string, Draw>> = {
   "victuallers-man": victuallersMan, "sabre-wasp": sabreWasp, chinch, "chinch/full": chinchFull, dubber, spitter, "long-legs": longLegs,
   blackbeetle, "blackbeetle/headless": blackbeetleHeadless, "chucker-out": chuckerOut, earwig, "earwig-young": earwigYoung,
   "thumb-splitter": thumbSplitter, "queue-1": queue1, "queue-2": queue2, "queue-3": queue3, "queue-4": queue4, "death-watch": deathWatch,
-  "number-nine": numberNine, "number-nine/shut": numberNineShut, robber, victualler: (p) => p.put(0, 0, 0.92, () => victualler(p)),
+  "number-nine": numberNine, "number-nine/shut": numberNineShut, robber, victualler: (p) => p.put(0, 0, 0.92, () => victualler(p)), upholsterer,
 };
