@@ -41,7 +41,7 @@ export const COURSE_TUNING: CourseTuning = {
   digReach: 1,
   seamPays: "by-ore",
   lodeHeard: true,
-  fellDark: "strike",
+  fellDark: "unread",
   fellShy: true,
   // T5 r1 closed fork fell-light on its arm lamp-free: a Lampstone holds its block only for the Work it is laid, then
   // stands beside the course and still lights. It was the meadow's rule; T3 round 3 (LN53) made it every place's, so the

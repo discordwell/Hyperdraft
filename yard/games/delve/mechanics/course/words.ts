@@ -29,7 +29,7 @@ import { WHO_WORDS, giveWords, hitWords, levels } from "./who.ts";
  */
 export const levelName = (tier: number): string => `level ${tier}`;
 
-/** What a raise is called: "Raise Pick to level 2". A card whose name begins with the verb says it once: "Raise the Fold to level 2". */
+/** What a raise is called: "Raise Pick to level 2". A card whose name begins with the verb says it once: "Ring Wall to level 2". */
 export const raiseName = (name: string, to: number): string => `${/^Raise\b/.test(name) ? "" : "Raise "}${name} to ${levelName(to)}`;
 
 const ofEachOre = (t: Pick<CourseTuning, "seamMetal">, first: string, level: (metal: number) => number): string => {
@@ -200,7 +200,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       return set === null ? line : `${line}. ${set}`;
     }
     case "foldMend": {
-      // Raise the Fold, with no other wall: what more walls give is the keyword's (wiki/terms.ts `fold`), the row's own line
+      // Ring Wall, with no other wall: what more walls give is the keyword's (wiki/terms.ts `fold`), the row's own line
       // for the walls that stand (client/table.tsx `opLine`), and rule course.fold-strike's.
       const gives = foldGives(op, standingWith(op.count, 0).c, standingWith(op.count, 0).data, t) * sizeAt(t, { m: 1, plus: 0 }, tier);
       const out = [`cards beside walls: left heals ${gives}${op.who === null ? "" : `, right hits ${op.who === "front" ? "" : `${WHO_WORDS[op.who]} for `}${gives}`}`];
@@ -245,7 +245,7 @@ function addedTo(before: CourseOp, op: CourseOp, say: Say): string | null {
     if (before.at === "right" && op.at === "next") return `. The next one gains ${say.n(op.per)} more per ${countWords(op.count, say)}`;
     if (before.at === op.at) return `, +${say.n(op.per)} per ${countWords(op.count, say)}`;
   }
-  // 2026-12-22: Gatepost's walls gain health, and meet every hit; Dig In doubles after it guards.
+  // 2026-12-22: Gatepost's walls gain health, and meet every hit; Hunker Down doubles after it guards.
   if (op.op === "unbatter" && before.op === "mendWalls" && before.at === op.at) return ". No hit passes them";
   if (before.op === "guard") {
     if (op.op === "doubleGuard") return ", then double your Guard";
@@ -349,7 +349,7 @@ const statusName = (st: StatusWord): string => cap(st);
 /**
  * A wall's numbers and its own rules (2.5; A3 r1 S16), short, since the wall's kind rule (it takes hits before your
  * health, and breaks at none) is the keyword "wall"'s (LN159): its health, with what `healthPer` gives it after the Work;
- * its gain; whom it bites; the Guard it gives (Rampart); and whether it stands up again. That Raise the Fold does is said
+ * its gain; whom it bites; the Guard it gives (Rampart); and whether it stands up again. That Ring Wall does is said
  * by its keyword alone (wiki/terms.ts `fold`): its card is full.
  */
 function wallText(wall: WallData, tier: number, t: CourseTuning, spike: boolean): string[] {
@@ -413,7 +413,7 @@ function saidOf(data: CourseCardData, tier: number, t: CourseTuning, edges: stri
   }
   const as = countsAs(data, say, name);
   if (only && data.feeds !== undefined && lights.length > 0) {
-    // A thing that is a Cairn and a light and does nothing more (Waymark).
+    // A thing that is a Cairn and a light and does nothing more (Lamp Cairn).
     const [c, l] = [say.n(data.feedsAs ?? 1), say.n((lights[0] as Extract<CourseOp, { op: "light" }>).n ?? 1)];
     parts.push(cap(`${c === 1 ? `a ${FED_WORDS[data.feeds][0]}` : `${numberWord(c)} ${FED_WORDS[data.feeds][1]}`} and ${l === 1 ? "a light" : `${numberWord(l)} lights`}`));
   } else {
@@ -480,9 +480,9 @@ export function faceOf(said: string): FaceWords {
  * A card's face while it digs: the ore it takes in this Work, the largest, then what it does as it digs, and what of its own
  * words holds either way. 2026-12-23, as asked: "Dig 2" largest, "and nothing of a hit it will not make".
  */
-export function digFace({ digs: _, onFace = [], ...data }: CourseCardData, took: number, tier: number, t: CourseTuning, own: Tier = tier): FaceWords {
+export function digFace(name: string, { digs: _, onFace = [], ...data }: CourseCardData, took: number, tier: number, t: CourseTuning, own: Tier = tier): FaceWords {
   const does = sentences(onFace, tier, t, { spike: false, grows: 0, beside: false, edges: "", starter: STONE, tier, own, t, n: (s) => amountAt(t, s, tier, own), each: "", ring: ONE_NOISE.ring });
-  return { first: `Dig ${took}`, rest: [...does, ...saidOf({ ...data, ops: [] }, tier, t, "", STONE, ONE_NOISE, undefined, own)].map((x) => `${x}.`) };
+  return { first: `Dig ${took}`, rest: [...does, ...saidOf({ ...data, ops: [] }, tier, t, "", STONE, ONE_NOISE, name, own)].map((x) => `${x}.`) };
 }
 
 /** What a card's counts come to in the turn as it stands (client/table.tsx `LaidCounts`): each count it reads, the hits of a card whose hits climb (`times`), and what Wren's Rise adds to a hit that is one count's worth. */
@@ -490,10 +490,12 @@ export type CountsNow = Counted & { readonly times?: number; readonly rise?: num
 
 /**
  * A card's face at a tier (client/card.tsx): the first thing it does, and the rest. With `now`, `first` of a card that opens on a
- * count is the number as it stands ("Hit 15"), and the line under it stays the rule ("5 per Cairn.").
+ * count is the number as it stands ("Hit 15"), and the line under it stays the rule ("5 per Cairn."). `name` is asked for, since
+ * what a card counts as goes by it (`countsAs`). Regression (2026-12-24): a face said none, and Cairn Wall, a wall that is
+ * also a Cairn, read as the Drystone Wall does.
  */
-export function faceWords(data: CourseCardData, tier: number, t: CourseTuning, own: Tier = tier, now?: CountsNow): FaceWords {
-  const said = courseText(data, tier, t, undefined, undefined, undefined, undefined, own);
+export function faceWords(name: string, data: CourseCardData, tier: number, t: CourseTuning, own: Tier = tier, now?: CountsNow): FaceWords {
+  const said = courseText(data, tier, t, undefined, undefined, undefined, name, own);
   const first = now === undefined ? null : firstNow(data, tier, t, own, now);
   if (first === null || first.length > FIRST) return faceOf(said);
   // Whom it is on, then what one count gives: "every foe, 5 per light", for the number before it is the turn's own.
@@ -601,7 +603,7 @@ export const NEVER_RAISED = "The forge can't raise it.";
 /** The edges' names, worked out once a content's cards (data.ts `cardData`, the same): every card's words ask for them, and read over the whole pool each time they took a third of an observation. */
 const edgesOf = new WeakMap<object, string>();
 
-/** The cards an edge is, by name, as Temper's words say them ("Pick, Mattock, Sledge or Chisel"; Drive Home is a move from T3 round 4). */
+/** The cards an edge is, by name, as Temper's words say them ("Pick, Mattock, Sledgehammer or Chisel"; Drive Home is a move from T3 round 4). */
 export function edgeNames(game: Game): string {
   const known = edgesOf.get(game.content.cards);
   if (known !== undefined) return known;
@@ -874,7 +876,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     case "short":
       return `${card}${at} does nothing: your pack holds ${n} ore, too little for it to spend. Ore dug this fight reaches your pack once you win.`;
     // A card that changes the cards to its right, with none there (T5 r4 looker-screen S27); a Temper with cards to its
-    // right and no edge among them names the edges (T5 r6 F3: it said nothing was there); Read the Grain with one card
+    // right and no edge among them names the edges (T5 r6 F3: it said nothing was there); Staircase with one card
     // there and no tier for it (2026-12-22).
     case "alone":
       return n === 0 ? `${card}${at}: nothing is to its right for it to change.` : a.edges === undefined ? `${card}${at}: it changes nothing with ${n === 1 ? "one card" : `${n} cards`} to its right.` : `${card}${at}: no ${a.edges} is to its right for it to change.`;
@@ -937,7 +939,7 @@ export function oreText(ore: Readonly<Record<number, number>>, price?: (metal: n
 
 /**
  * One block as the view shows it (index.ts `observe`). `grows` is what a spike's number grows by at each fire, 0 for a
- * thing that does not grow (Raise the Fold and Temper read a count from round 5, and their `n` says nothing then).
+ * thing that does not grow (Ring Wall and Temper read a count from round 5, and their `n` says nothing then).
  */
 export type BlockView = {
   readonly at: number;
@@ -948,7 +950,7 @@ export type BlockView = {
   /** 2026-12-22: the foe that holds it shut this turn, by name (foes/index.ts `shutBy`: the King's Miner's pick lies on it). */
   readonly shut?: string;
   readonly face: boolean;
-  /** 2026-12-22 (Sand the Blocks): the tiers the card laid there this turn gains, on a sanded block. */
+  /** 2026-12-22 (Salt the Ice): the tiers the card laid there this turn gains, on a sanded block. */
   readonly sand?: number;
   /** 2026-12-22: a stone a foe left on it (course/foes/stones.ts). It may still be laid on. */
   readonly stone?: true;
@@ -965,7 +967,8 @@ export type CourseView = {
    * thing is whose count grows (Glowworm Jar).
    */
   readonly beside: readonly { readonly uid: number; readonly name: string; readonly n: number; readonly grows: number; readonly lights?: number; readonly edgesUp?: number; readonly lift?: number }[];
-  readonly seam: { readonly metal: number; readonly ore: number; readonly start: number };
+  /** `all`: it is dug from any block, and none is its face (the Geode, 2026-12-24). */
+  readonly seam: { readonly metal: number; readonly ore: number; readonly start: number; readonly all?: true };
   readonly dug: number;
   readonly loose: number;
   /** 2026-12-22: ore put in the pack beside what was dug (Ore Cart, Lucky Find), paid with it once the fight is won. Absent: none. */
@@ -1040,6 +1043,7 @@ export type CourseView = {
  * it (block 4, the face)" named no card, and a Mattock laid on block 4 was refused).
  */
 function faceLine(v: CourseView): string {
+  if (v.seam.all === true) return stoneLine(v);
   const last = v.blocks[v.len - 1];
   if (last?.stands != null) return `${last.stands.name} stands on the last block, so nothing can dig`;
   if (last?.rime === true) return "the last block is frozen this turn, so nothing can be laid on it";
@@ -1055,6 +1059,14 @@ function faceLine(v: CourseView): string {
   const low = `no ${room.length > 0 ? "other " : ""}digging card in your hand is a high enough level for ${tierName(v.seam.metal)} ore`;
   if (room.length === 0) return low;
   return v.blocked.length < v.diggers ? `${room.join("; ")}; ${low}` : room.join("; ");
+}
+
+/** The same of ore dug from any block. */
+function stoneLine(v: CourseView): string {
+  const way = (r: CourseView["reach"][number]) => `${r.name}${r.after === undefined ? "" : ` once ${r.after.join(" and ")} ${r.after.length > 1 ? "are" : "is"} laid to its left`}`;
+  if (v.reach.length > 0) return `dig it from any block with ${[...new Set(v.reach.map(way))].join(" or ")}`;
+  if (v.diggers === 0) return "no card in your hand digs";
+  return v.blocked.length === v.diggers ? "no card that digs has room" : `no digging card in your hand is a high enough level for ${tierName(v.seam.metal)} ore`;
 }
 
 /** Blocks from 0 as a person counts them from 1: "block 4", "blocks 3 and 4", "blocks 2 to 4". */
@@ -1082,7 +1094,8 @@ function foeLine(f: CourseView["foes"][number], place: Place, numbered: boolean)
   // Where the feet of The King's house come down is said whole in what he `has`.
   const at = f.at === undefined || f.ask === "kinghouse" ? null : `${f.hangs === true ? "over" : "at"} block ${f.at + 1}${f.next === undefined ? "" : `, block ${f.next + 1} next`}`;
   const n = f.ask === undefined || f.n === undefined ? null : (N_SAID[f.as ?? f.ask]?.(f.n) ?? null);
-  const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null, at, n];
+  const pieces = f.pieces === undefined ? null : `its pieces from block 1 on: ${f.pieces.map((h) => (h === 0 ? "fallen" : `${h} health`)).join(", ")}`;
+  const marks = [f.front ? "front" : null, f.lit ? "lit" : UNLIT[place], f.night ? "night thing" : null, at, n, pieces];
   return `${f.name}${numbered ? ` ${f.uid}` : ""} (${marks.filter((m) => m !== null).join(", ")})`;
 }
 
@@ -1125,7 +1138,7 @@ function blockLine(b: BlockView): string {
  */
 const DARK: Readonly<Record<Place, string>> = {
   // Ask T7-lamp-words: the condition the lights' words say, here too.
-  fell: "The foes behind the front are in the dark. You can't see what they will do, and their hits get past your Guard, though walls still stop them. A light you set down lights them all, and a night thing still in the dark when the light reaches it loses its next move.",
+  fell: "The foes behind the front are in the dark. You can't see what they will do. A light you set down lights them all, and a night thing still in the dark when the light reaches it loses its next move.",
   // A light settles them: it ends Ravenous and nothing more (2.11; ask T7-sleep-words: "back to sleep" read as a foe
   // that does nothing).
   salt: "Night things in the dark are Ravenous: their hits deal more. A light you set down settles them, so they are no longer Ravenous.",
@@ -1152,7 +1165,7 @@ export function courseLines(view: Json): string[] {
   // T5 r9 looker-first-timer F8 (b): the run line's ore stays as it was until the fight is won, so the seam says when.
   const dug = v.dug + v.loose;
   const found = v.extra ?? 0, burnt = v.burnt ?? 0;
-  lines.push(`  Seam: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${burnt > 0 ? `, ${burnt} of it blown up` : ""}${dug + found - burnt > 0 ? `, ${burnt > 0 ? "the rest " : ""}yours when the fight is won` : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
+  lines.push(`  ${v.seam.all === true ? "Ore in the stone" : "Seam"}: ${seam}; ${dug} dug this fight${found > 0 ? ` and ${found} more found` : ""}${burnt > 0 ? `, ${burnt} of it blown up` : ""}${dug + found - burnt > 0 ? `, ${burnt > 0 ? "the rest " : ""}yours when the fight is won` : ""}; ${v.seam.ore > 0 ? faceLine(v) : "nothing left to take"}.`);
   // F8 (c): on the meadow the front foe stands in Wren's lamp, so with no foe behind it the dark says nothing (LN34).
   const dark = v.lit ? "Every foe is lit." : v.place === "fell" && !v.foes.some((f) => !f.front) ? null : DARK[v.place];
   if (dark !== null) lines.push(`  ${dark}`);

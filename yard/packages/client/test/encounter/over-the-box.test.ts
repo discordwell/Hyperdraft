@@ -89,6 +89,11 @@ describe("a card in the air over the box of a man who makes his move all the sam
     const regan = over("Stumpy Regan");
     expect(regan).not.toContain('aria-label="Stopped.');
     expect(chipsOf(regan, enc(store).enemies.find((e) => e.name === "Stumpy Regan")!.uid)).toContain('aria-label="Swings Wide');
+    // Mrs. Abernathy's hatchet goes with the glass, and her own sign says so while the card is over his box.
+    const hers = enc(store).enemies.find((e) => e.name === "Mrs. Abernathy")!.uid;
+    dragOf(store).set(null);
+    expect(chipsOf(render(store), hers)).toContain("14 damage to you");
+    expect(chipsOf(regan, hers)).not.toContain("damage to you");
     const doorman = over("The Doorman");
     expect(doorman).toContain('aria-label="Stopped. The Doorman does nothing this turn."');
     expect(chipsOf(doorman, enc(store).enemies.find((e) => e.name === "The Doorman")!.uid)).not.toContain("data-struck");

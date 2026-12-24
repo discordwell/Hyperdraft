@@ -54,7 +54,7 @@ describe("Drive Home counts the Cairns standing on the course as it fires (2.4; 
     workEvents(s, row.map(([k, at]) => `${uidOf(s, k)}@${at}`).join(",")).flatMap((e) => (e.e === "hit" && e.target.unit === "enemy" ? [e.amount] : []));
 
   // A3 r1 (bold B2): Drive Home's hits are separate, each of its size.
-  it("promise 25: on the first fight, through the engine, the starter's Cairn built to its left gives Drive Home two hits a tier up, and Swing Through before it twice that; a wall and a Lampstone laid with it add nothing", () => {
+  it("promise 25: on the first fight, through the engine, the starter's Cairn built to its left gives Drive Home two hits a tier up, and Once More before it twice that; a wall and a Lampstone laid with it add nothing", () => {
     expect(DECK.filter((k) => KINDS[k].course.ops.some((o) => o.op === "hit" || o.op === "hitPer" || o.op === "stone"))).toEqual(["pick"]);
     for (const k of DECK) expect(uidOf(s, k), `${k} in the first hand`).toBeDefined();
     expect(drive([["cairn", 0], ["drive", 1]])).toEqual([M(BLUESILVER), M(BLUESILVER)]);
@@ -152,7 +152,7 @@ describe("a run's first fight asks for an order (fork fell-turn's lines, LN20 (1
   // LN109 (2026-12-11, the maintainer): the starter is plain hits and guards. It still holds a card that changes the card
   // to its right (the Chisel) and two things that stand (LN20 (1)), and no road's scaler or a card a scaler counts, so no
   // card of it carries a deck (bold.far-stronger: Drive Home took 55% of the starter's damage for 30% of the effort while
-  // the starter held it, its Cairn, Read the Grain and Swing Through).
+  // the starter held it, its Cairn, Staircase and Once More).
   it("the starter holds a card that changes the next card and two things that stand, and no road's scaler or anything a scaler counts", () => {
     const ops = STARTER.flatMap((k) => KINDS[k].course.ops.map((o) => o.op));
     expect(ops).toEqual(expect.arrayContaining(["tier", "guard"]));

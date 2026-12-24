@@ -348,7 +348,8 @@ export const HUB_CSS = `
 /* While a lead's card is turned up over the map, a note about another pin would be read as about that card. */
 body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 /* On a phone's small map a long note on one line, 375 px wide, had no clear place and stood on THE OFFICE (2026-12-20). */
-[data-form="phone"] .margin-note[data-long="true"] { white-space: normal; width: max-content; max-width: 232px; line-height: 1.25; }
+.margin-note[data-long="very"] { white-space: normal; width: max-content; max-width: 42ch; line-height: 1.25; }
+[data-form="phone"] .margin-note[data-long] { white-space: normal; width: max-content; max-width: 232px; line-height: 1.25; }
 .margin-arrow { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; overflow: visible; }
 .margin-arrow path { fill: none; stroke: var(--paper); stroke-width: 3; stroke-linecap: round; }
 

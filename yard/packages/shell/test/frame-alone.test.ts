@@ -61,4 +61,15 @@ describe("the wiki's frame by itself", () => {
     const classes = new Set([...FRAME_CSS.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{[^{}]*\}/g, "{}").matchAll(/\.([a-z][\w-]*)/g)].map((m) => m[1]!));
     expect([...classes].filter((c) => !/^wk(-|$)/.test(c))).toEqual([]);
   });
+
+  // Regression (2026-12-24): a game draws every plain button of its pages as a ticket of its own, and "Let go" stood in the
+  // ticket's own colour under the cards held. Such a rule leaves out what has a class.
+  it("gives each of its buttons a class, so that no game's look for a plain button is laid on it", () => {
+    const buttons = FILES.flatMap((f) => {
+      const text = readFileSync(f, "utf8");
+      return [...text.matchAll(/<button\b/g)].map((m) => text.slice(m.index, text.indexOf(">\n", m.index)));
+    });
+    expect(buttons.length).toBeGreaterThan(8);
+    expect(buttons.filter((b) => !b.includes("className="))).toEqual([]);
+  });
 });

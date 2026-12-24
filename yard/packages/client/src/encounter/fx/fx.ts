@@ -295,6 +295,17 @@ export class EncounterFx {
       dragOf(store).caught(null);
       this.letGo();
     });
+    // He went back: the page is another turn's or case's, and nothing told of the one he left is on it. Regression (seen,
+    // 2026-12-24): out of a lost run or a reward back into the fight, its table stayed cleared, with no hand and no UNDO.
+    store.timeline.onDrop(() => {
+      this.letGo();
+      this.items = [];
+      this.deeds.clear();
+      this.ending = null;
+      this.boss = null;
+      this.holds(store.timeline.view());
+      this.bump();
+    });
   }
 
   /** The screen tells the effects what it draws now. */
@@ -557,6 +568,12 @@ export class EncounterFx {
     });
   }
 
+  /** The tray as `view` has it. */
+  private holds(view: View): void {
+    const held = view.encounter?.held;
+    this.tray = held === undefined ? { symbols: [], wilds: 0 } : { symbols: [...held.symbols], wilds: held.wilds };
+  }
+
   /**
    * From here on it hears this replay, `view` the page as it stands: from its first cue, or in the middle of one where the page draws its
    * first fight. Regression (2026-12-24, somebody who opened the page again on the eve of the boss): made in the middle, it began again
@@ -566,8 +583,7 @@ export class EncounterFx {
     this.replay = replay;
     this.awaitBoss();
     // A replay starts on a block or its first event, before any `held` has folded: the tray as it stood.
-    const held = view.encounter?.held;
-    this.tray = held === undefined ? { symbols: [], wilds: 0 } : { symbols: [...held.symbols], wilds: held.wilds };
+    this.holds(view);
   }
 
   private onCue(d: Delivered): void {

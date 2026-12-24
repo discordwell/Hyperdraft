@@ -38,8 +38,9 @@ const EDGE = 12;
 /** How often a note that stands looks whether its thing is still where it was. */
 const LOOKS_MS = 200;
 
-/** A note of more letters than this takes two lines on a phone (style.ts). */
+/** A note of more letters than the first takes two lines on a phone, of more than the second on a desk too (style.ts). */
 const LONG_NOTE = 36;
+const VERY_LONG_NOTE = 52;
 
 type Placed = { /** The thing's own box, and the note's size, as it was put there for. */ readonly by: string; readonly n: Note; readonly line: string; readonly el: HTMLElement; readonly note: Box; readonly from: Point; readonly to: Point };
 
@@ -133,7 +134,7 @@ export function Margin() {
   const head = (turn: number) => `L ${to.x - 10 * (ux * Math.cos(turn) - uy * Math.sin(turn))} ${to.y - 10 * (uy * Math.cos(turn) + ux * Math.sin(turn))}`;
   return (
     <>
-      <div ref={box} className="margin-note" data-region="margin-note" data-note={placed.n.id} data-note-at={placed.n.at} data-long={placed.line.length > LONG_NOTE ? "true" : undefined} style={{ left: placed.note.x, top: placed.note.y }}>
+      <div ref={box} className="margin-note" data-region="margin-note" data-note={placed.n.id} data-note-at={placed.n.at} data-long={placed.line.length > VERY_LONG_NOTE ? "very" : placed.line.length > LONG_NOTE ? "true" : undefined} style={{ left: placed.note.x, top: placed.note.y }}>
         {placed.line}
       </div>
       <svg className="margin-arrow" style={{ left: 0, top: 0, width: 1, height: 1 }} aria-hidden="true">

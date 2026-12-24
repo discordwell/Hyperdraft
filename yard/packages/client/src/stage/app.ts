@@ -491,6 +491,11 @@ export class StageApp {
     this.tickLate();
   }
 
+  /** He goes back to another turn or another case: the scene laid out next stands as the first one did. */
+  anew(): void {
+    this.driver.director.anew();
+  }
+
   /** Ticks once at the end of this frame, after every loop of the clock and every cue it delivered (`late`). */
   private tickLate(): void {
     if (this.late || this.destroyed) return;

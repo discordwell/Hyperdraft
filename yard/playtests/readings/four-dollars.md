@@ -1,10 +1,10 @@
-# Harrow, 1931: the live build (59d06e4c3), read by 07:57 UTC on 24 December 2026
+# Harrow, 1931: whole runs on Hard (the live build 1c6e5856f, whose rules are those of 12ce956b54), read by 11:19 UTC on 24 December 2026
 
-- **A strong human should win between four and five runs in ten on Hard.** Our strongest test player won 9 of 20 on the rules of be386efbf. The rooms changed since were played one by one; no whole runs were counted on them.
-- **The deck decides the run.** The same player wins none of 20 with the starting deck alone, 2 with cards taken by chance, and 9 when it chooses.
-- **The Other Mr. Sloane is a boss, and a fair one now.** He plays your cards at you without your Grit, so a turn of his takes 31 health at the most, where one took 46. He can still kill with two such turns one after the other, and he shows both before they come. He stays uneven: some decks pay him nothing.
-- **The Croupier who raises the stake is a fair elite.** He takes 14 health, and beats only decks that come to him with 5 or less.
-- **Every Death in Harrow sorts the decks.** It takes 15 health on average: nothing from four of nine decks, 46 from one, and it beat one that came in with 49. Five Chairs takes 10 and has no bad turn any more.
-- **Two rooms still ask a strong deck for nothing.** The Reading Room has lost the blow that killed on turn 2; without it 20 of 28 meetings cost nothing. The Midnight Reading has a third step now and is still free in seven of ten, because these decks kill everybody in the room before the third step matters.
-- **What to change first:** the Reading Room, by a first turn that asks something; then the Midnight Reading, by those who stand in it and not by a longer case.
-- How: Hard only, by the strongest test player, which sees only what a player sees. Twenty whole runs with each of the three decks on be386efbf; then each changed room from the decks that came to it, 6 to 28 meetings each. The Reading Room and the Midnight Reading were met in builds with the same rules for them. Mr. Sloane as he is now was met nine times, three times each by the three decks he had hurt most. Health is what was lost less what keepsakes gave back.
+- **A strong human should win a little more than half of the runs on Hard.** Our strongest test player won 11 of 20, and the player with a person's habits 13 of 19. On an earlier build of today the strongest won 9 of the same 20 starts.
+- **Nobody falls in Act 1.** The runs that ended did so in Acts 2 and 3, and no single case ends many: Down Number Nine ended three, all of which came to it with under 23 health.
+- **Act 1's big men take too long to go down once there is nothing left to solve.** In 15 of 25 meetings Captain Royce still stood when the last step that asks for symbols was full, mostly with more than half of his health, and one to five turns more went by. The Ragman, the professor of the School on Cable Street and Victor keep a player waiting the same way. In Acts 2 and 3 it hardly happens.
+- **Captain Royce and the Ragman cost enough, but threaten nobody.** Each takes 10 to 14 health, and neither ended a run of these two players.
+- **The dearest hard case is Nobody Move.** It took 32 health in seven meetings, let nobody by for nothing and ended one run.
+- **The changed rooms hold in whole runs.** The Reading Room took 12 health in fifteen meetings, seven of them free; The Other Mr. Sloane 5 in ten. Neither ended a run.
+- **What to change first:** what the men of Act 1 do once the last step is full, Captain Royce first. That is being made.
+- How: twenty starts on Hard by each player, one run of the second still going. The first takes what serves the deck best; the second takes cards and routes as a person does and thinks as hard in a fight. Both see only what a player sees. Health is what was lost less what keepsakes gave back.

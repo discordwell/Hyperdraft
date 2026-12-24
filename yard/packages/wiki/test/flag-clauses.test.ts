@@ -15,7 +15,7 @@ const withMeaning = (flag: FlagId, meaning: string): Game => ({ ...noir, content
 
 describe("a flag's meaning in a condition", () => {
   it("stands as a clause when it is a sentence with a verb, and not when it names a thing", () => {
-    for (const m of ["You took a cufflink off Mr. Ashworth's desk.", "The Ragman was warned.", "Walt Pacek is home.", "One more man joins every case.", "Old Tuesday taught you the chalk marks.", "You have Mr. Ashworth's letter."]) expect(standsAsClause(m), m).toBe(true);
+    for (const m of ["You took a cufflink off Mr. Ashworth's desk.", "The Ragman was warned.", "Walt Pacek is home.", "One more man joins every case.", "Old Tuesday taught you the chalk marks.", "You have Mr. Ashworth's letter.", "you shut it in at the end of the row."]) expect(standsAsClause(m), m).toBe(true);
     for (const m of ["Mr. Ashworth's letter", "C. Ashworth's signature", "Sorkin's pawn tickets", "The special police's pay", "A brass lamp pin"]) expect(standsAsClause(m), m).toBe(false);
   });
 

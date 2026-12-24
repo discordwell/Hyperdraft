@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/app/App.tsx";
 import { PartsContext, StoreContext } from "../src/app/context.tsx";
+import { later } from "../src/app/later.ts";
 import type { Store } from "../src/app/store.ts";
 import { boxFor } from "../src/layout/screens.ts";
 import type { GameShape, RulesPage } from "../src/game.ts";
@@ -29,20 +30,32 @@ const own = { ...tiny, words, views: { ...tiny.views, settings: () => createElem
 beforeEach(() => void (last = null));
 afterEach(() => wiki.close());
 
-describe("the settings and the credits", () => {
-  const page = (game: typeof tiny, drawer: string): string => {
-    const { store } = testStore({ game });
-    store.openDrawer(drawer);
-    vi.stubGlobal("Image", class {});
-    vi.stubGlobal("location", { search: "" });
-    vi.stubGlobal("window", { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 1, matchMedia: () => ({ matches: false }) });
-    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PartsContext.Provider, { value: { Stage } }, createElement(App))));
-  };
+/** The title, and over it a drawer where one is open. */
+const page = (game: typeof tiny, drawer: string | null): string => {
+  const { store } = testStore({ game });
+  if (drawer !== null) store.openDrawer(drawer);
+  vi.stubGlobal("Image", class {});
+  vi.stubGlobal("location", { search: "" });
+  vi.stubGlobal("window", { innerWidth: 1440, innerHeight: 900, devicePixelRatio: 1, matchMedia: () => ({ matches: false }) });
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(PartsContext.Provider, { value: { Stage } }, createElement(App))));
+};
 
+describe("the settings and the credits", () => {
   it.each([["settings", "Settings"], ["credits", "Credits"]])("are the game's page where it has one, and the shell's drawer where it has none: %s", (drawer, name) => {
     expect(tagsWith(page(own, drawer), { "data-own": name })).toHaveLength(1);
     expect(tagsWith(page(own, drawer), { "data-region": `drawer-${drawer}` })).toHaveLength(0);
     expect(tagsWith(page({ ...tiny, words }, drawer), { "data-region": `drawer-${drawer}` })).toHaveLength(1);
+  });
+});
+
+describe("the way to the wiki", () => {
+  // Regression (Only Skating's lead, 2026-12-24, of strangers on two titles): the title said WIKI, and the settings and the page RULES.
+  it.each([["wiki", "rules", { ...tiny, words, wiki: { frame: later(async () => ({})) } }], ["rules", "wiki", { ...tiny, words }]])("has one name on the title, in the settings and to a screen reader: %s", (name, other, game) => {
+    for (const html of [page(game, "settings"), page(game, null)]) {
+      const said = html.replace(/<style[^]*?<\/style>/g, "").match(/aria-label="[^"]*"|>[^<]+/g)!.join(" ").toLowerCase();
+      expect(said).toMatch(new RegExp(`\\b${name}\\b`));
+      expect(said).not.toMatch(new RegExp(`\\b${other}\\b`));
+    }
   });
 });
 

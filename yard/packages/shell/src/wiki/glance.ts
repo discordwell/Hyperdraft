@@ -10,7 +10,7 @@ import { isWikiKey, openByKey, pointedEl } from "./key.ts";
 import { hasPage } from "./pages.ts";
 import { wiki } from "./store.ts";
 
-export { GLANCE_MS, WIKI_KEY, isLooking } from "./key.ts";
+export { GLANCE_MS, WIKI_KEY, isLooking, isWikiKey } from "./key.ts";
 
 /** The page of what the pointer is on, where the wiki has one. */
 export function pointedAt(doc: Document = document): string | null {

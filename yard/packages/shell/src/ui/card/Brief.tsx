@@ -11,7 +11,7 @@ import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Glyph } from "../Glyph.tsx";
 import type { NameStep } from "./name.ts";
-import { nameBox, syllables } from "./name.ts";
+import { nameBox, plusesOf, syllables, titleOf } from "./name.ts";
 
 /** Under this height a face is low (a phone's hand): its foot stands on the picture's corner, not in a row of its own. */
 export const LOW = 90;
@@ -36,7 +36,7 @@ export function BriefFace(props: { readonly face: CardFace; readonly w: number; 
   const low = h < LOW;
   const edge = low ? 3 : 4;
   const fonts = useFontsIn();
-  const key = `${f.title}|${f.upgraded}|${w}|${h}|${fonts}`;
+  const key = `${titleOf(f)}|${w}|${h}|${fonts}`;
   const [fit, setFit] = useState({ key: "", step: 0 });
   const now = fit.key === key ? fit.step : 0;
   const name = useRef<HTMLSpanElement>(null);
@@ -65,7 +65,7 @@ export function BriefFace(props: { readonly face: CardFace; readonly w: number; 
         {s !== undefined && (
           <span ref={name} className="display" data-card-name="true" data-fit-name={now} style={{ flex: "none", ...line }}>
             {said(f.title, s)}
-            {f.upgraded ? "+" : ""}
+            {plusesOf(f)}
           </span>
         )}
       </div>

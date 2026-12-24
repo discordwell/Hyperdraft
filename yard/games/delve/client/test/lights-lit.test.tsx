@@ -6,14 +6,16 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
+import type { EncounterView } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { STARTER, kindId } from "../../mechanics/course/kinds.ts";
@@ -22,19 +24,33 @@ import { besideWords } from "../course.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Model, Shape } from "../shape.tsx";
-import { KEY } from "../shape.tsx";
-import { LIGHTS_TITLE, heroPlate, lightFired, lightsChip, rowLights } from "../table.tsx";
+import { KEY, foeFigure } from "../shape.tsx";
+import { LIGHTS_TITLE, heroPlate, lightFired, lightsChip, marksHere, rowLights } from "../table.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { countGlyph } from "../ops/counts.tsx";
 
-function render(state: DelveState): string {
+/** What a pointer resting on a thing or a finger held on it opens, whole, on that thing: its title, its sentence and the list under them. */
+vi.mock("../../../../packages/shell/src/ui/Tip.tsx", async (real) => {
+  const tip = await real<typeof import("../../../../packages/shell/src/ui/Tip.tsx")>();
+  const useTip: typeof tip.useTip = (words, opts) => ({ ...tip.useTip(words, opts), "data-opens": [words.title, words.line, words.extra?.key ?? ""].join("\n") });
+  return { ...tip, useTip };
+});
+
+function render(state: DelveState, form: "desk" | "phone" = "desk"): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state);
-  const b = boxFor({ w: 1440, h: 900 });
+  const b = form === "desk" ? boxFor({ w: 1440, h: 900 }) : boxFor({ w: 844, h: 390 }, "phone");
   if (!b.ok) throw new Error("no box");
-  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(Page, { box: b.box }))));
 }
+/** A sentence as the page writes it in an attribute. */
+const text = (s: string): string => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
+/** What foe `uid` opens under the pointer or a held finger: on him, and on the sign over his head. */
+const opened = (page: string, uid: number) => {
+  const words = (part: string): string => /data-opens="([^"]*)"/.exec(part)?.[1] ?? "", fig = foeFigure(uid);
+  return { him: words(new RegExp(`<[^>]*data-figure-tip="${fig}"[^>]*>`).exec(page)?.[0] ?? ""), head: words(page.slice(page.indexOf(`data-head-of="${fig}"`)).slice(0, 4000)) };
+};
 
 /** The Old Country's first fight's first turn, the first hand card made `kind`. */
 function withCard(kind: KindKey): { readonly s: DelveState; readonly uid: number } {
@@ -115,7 +131,19 @@ describe("LN444: the light a Lamp Niche's wall holds is a light on the fight pag
     expect(rowLights(o)).toBe(true);
     const at = (fired: number) => ({ obs: o, shown: o, view: { ...engine.present(both), fired }, legal: o.legal, aim: null, dug: [], shell: {} }) as unknown as Model;
     expect([lightFired(at(0)), lightFired(at(o.turn!.fires.length))]).toEqual([false, true]);
-    expect(render(both)).toContain("The light on your blocks lights it when it activates.");
+    // Regression (2026-12-24): the dark's sign is no longer under a foe, and its words were nowhere on a desk where a foe's
+    // own rule had used up his 45. What the pointer and a held finger open on him says the light laid, and with none laid
+    // what the dark hides is said there or on the "?" over his head.
+    // Who tells his move in the dark too (the Miner at his pick) has nothing hidden for a light to show.
+    // One that has just come in does nothing this turn, and says that he hides what comes after.
+    const before = engine.observe({ inner, row: [] }), hidden = (before.inner.screen as EncounterView).enemies.filter((e) => e.intentHidden === true).map((e) => e.uid as unknown as number);
+    const hides = (uid: number, said: string): boolean => [marksHere(before, { uid, enemy: "" }, null).find((x) => x.glyph === "dark")!.tip.line, "from where you stand you can't see what comes after."].some((line) => said.includes(text(line)));
+    expect(hidden.length, "a foe hides his move").toBeGreaterThan(0);
+    for (const form of ["desk", "phone"] as const) for (const uid of hidden) {
+      const bare = opened(render({ inner, row: [] }, form), uid), laid = opened(render(both, form), uid);
+      expect(hides(uid, `${bare.him}\n${bare.head}`), `${form}: ${bare.him}`).toBe(true);
+      for (const words of [laid.him, laid.head]) expect(words, form).toContain("he light on your blocks lights it when it activates.");
+    }
   });
 });
 

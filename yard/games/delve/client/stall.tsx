@@ -26,7 +26,7 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { CardFaceView, CardView, FenceView, Observation, OnSale, RelicId, TradeWorth } from "../../../packages/core/src/index.ts";
-import { cardsForSale, tradeWorth } from "../../../packages/core/src/index.ts";
+import { cardLabel, cardsForSale, tradeWorth } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, Size, ViewProps } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -40,7 +40,7 @@ import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
-import { cardText, levelName } from "../mechanics/course/words.ts";
+import { cardText } from "../mechanics/course/words.ts";
 import type { Change } from "./event.ts";
 import { Card, OFFERS } from "./card.tsx";
 import { useDragged, useDropUnder } from "./course.tsx";
@@ -59,14 +59,14 @@ import { ROWS } from "./skin/digs.ts";
 import { CRUSHER, IN_MOUTH, OVER_STONES, UNDER_STONES, type CartAt } from "./skin/stall.ts";
 import { RoadsideStall } from "./skin/theatre.tsx";
 import { UnderCart } from "./stall-life.tsx";
-import { faceOf, playedGame } from "./table.tsx";
+import { faceOf, markAt, playedGame } from "./table.tsx";
 import { DeckOut, GoldPrice, removalCosts, staysWhy } from "./takeout.tsx";
 import { whyMore } from "./things.tsx";
 import { TRADE, TradePair } from "./trade.tsx";
 import type { Stock } from "./views.tsx";
 import { WALL, overBelt } from "./frame/room.ts";
 import { type Hers, Herself, hersIn } from "./frame/herself.tsx";
-import { CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SmallCard, EmptyPlace, CardForGold, PriceTag, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine } from "./views.tsx";
+import { CARD, CARD_BUTTON, KeepsakeWare, Leftover, ON_TAG, PAD, PRICE_TAG, Page, SmallCard, EmptyPlace, CardForGold, PriceTag, WarePrice, leftOver, pageObs, SMALL_LAYOUT, goneWords, stockLine, wareFace } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -263,7 +263,7 @@ export const WHY = {
 
 /** Why a card of the pack pays for no ware. */
 export function whyNot(s: Stall, c: PackCard, o: Observation): string {
-  if (c.worth === null) return WHY.nothing(c.card.name);
+  if (c.worth === null) return WHY.nothing(cardLabel(c.card));
   const { rarity, gold } = c.worth;
   if (!s.first.some((x) => !x.slot.sold && x.slot.card.rarity === rarity && x.slot.card.card !== c.card.card)) return WHY.noWare(rarity);
   return gold > s.gold ? WHY.takes(gold, s.gold) : staysWhy(c.card, playedGame(o));
@@ -332,7 +332,7 @@ export function useTrading(props: Props, s: Stall, o: Observation) {
 }
 
 /** The uids her first shelf's cards are drawn under. */
-const WARE_UID = 3000;
+export const WARE_UID = 3000;
 /** What her own two for gold are drawn by. */
 export const OWN_UID = 3100;
 
@@ -348,7 +348,7 @@ export function inMetal(c: CardFaceView, tier: number, o: Observation): CardFace
   const g = playedGame(o);
   const def = g.content.cards[c.card];
   const text = def === undefined || tier === c.tier ? null : cardText(g, def, tier, o.run.relics.map((r) => r.relic));
-  return text === null ? c : { ...c, tier, text, upgrade: null, tierMark: { word: c.tierMark.word === null ? null : levelName(tier), plus: c.tierMark.plus + tier - c.tier } };
+  return text === null ? c : { ...c, tier, text, upgrade: null, tierMark: markAt(c, tier, o) };
 }
 
 /** How one of hers stands: at rest, lit for the card held, dark for it, or traded. `gold`: what the card held needs on top for it. */
@@ -470,7 +470,7 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
             <span {...comesUp(over)} style={{ display: "block" }}>
               <span style={{ display: "block", ...light }}>
                 <SmallCard layout={layout} size={size}>
-                  <Card face={f.face} w={layout.w} h={layout.h} zone="shop" tips kindWord={false} />
+                  <Card {...wareFace(f.face, layout)} zone="shop" />
                 </SmallCard>
               </span>
             </span>
@@ -508,7 +508,7 @@ export function Crusher(props: { readonly s: Stall; readonly held: PackCard | nu
   const line = removalLine(s.removal, price, s.gold);
   // Used on this page, all of it says which card went: the card's own picture in it is narrower than a finger on a phone.
   const gone = s.removal === "used" ? props.gone : null;
-  const says = gone === null ? { title: "Take a card out", line } : { title: goneWords(gone.name).title, line: `${goneWords(gone.name).line} ${line}` };
+  const says = gone === null ? { title: "Take a card out", line } : { title: goneWords(cardLabel(gone)).title, line: `${goneWords(cardLabel(gone)).line} ${line}` };
   const tip = useTip({ ...says, ...whyMore(s.removal === "short", line, says.title) }, { focusable: false });
   const as: Lit["as"] = held === null ? "rest" : s.takeOut(held.uid) !== null ? "lit" : "dark";
   const stock: Stock = s.removal === "used" ? "sold" : s.removal === "short" ? "short" : "open";
@@ -713,6 +713,9 @@ export function stallLayout(box: Size, n: { readonly first: number; readonly own
   };
 }
 
+/** How many of each kind the cart's shelves hold. */
+export const shelvesOf = (s: Stall) => ({ first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
+
 /** What stands over a group of the stall, as a sign on its tag: the two sold for gold, and the pack, whose cards trade. */
 export const CAPTIONS = {
   own: { glyph: "stall", title: "Only at a stall", line: "No fight gives you these cards. Any deck can use them." },
@@ -756,7 +759,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   // The card lifted is as large as one of a hand, under the pointer.
   const lift = useLift(props, s, o, (at) => ({ x: at.x - SMALL_LAYOUT.w / 2, y: at.y - SMALL_LAYOUT.h / 2, ...SMALL_LAYOUT }));
   const leaveTip = useTip({ title: "Leave", line: "Go back to the map." });
-  const l = stallLayout(props.box.size, { first: s.first.length, own: s.own.length, keepsakes: s.fence.relics.length });
+  const l = stallLayout(props.box.size, shelvesOf(s));
   const page = overBelt(props.box.size, "desk");
   const list = useRef<HTMLDivElement>(null);
   // The card pointed at, of the pack's or of hers: it stands large between the two while it is there.

@@ -313,7 +313,8 @@ export function App() {
         // Until then it is dark there: a press goes on, as on any beat of the opening.
         <div data-region="prologue" data-phase="coming" className="dark" style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)" }} onClick={() => store.advancePrologue()} />
       ))}
-      {lit > 0 && <LampUp key={lit} />}
+      {/* The fight's first frame is its dearest, and a phone stands on it: he sees the fight in that frame, not black. Regression (a first half hour, 2026-12-24): two seconds of black after the act's card. */}
+      {lit > 0 && <LampUp key={lit} from={0.6} />}
       {fight !== null && snap.actCard !== null && snap.seam === null && <fight.ActCard card={snap.actCard} />}
       {/* Rule 186 between two acts: the heal, the act's card, then the opening; any cutscene over all. */}
       {run !== null && <run.Beats beat={beatOf(snap.seam, snap.cutscene)} next={() => (snap.cutscene !== null ? store.advanceCutscene() : store.advanceSeam())} />}

@@ -41,14 +41,15 @@ class El {
     return [];
   }
   isConnected = true;
-  /** An offer that lies face down still, and how often it has been taken. */
+  /** Something offered that is turned over, whether it lies face down still, and how often it has been taken. */
+  offered = false;
   down = false;
   clicks = 0;
   click(): void {
     this.clicks++;
   }
   querySelector(selector: string): { getAnimations: () => object[] } | null {
-    return selector === ".turn-face" ? { getAnimations: () => (this.down ? [{ animationName: "turns-up", playState: "running" }] : []) } : null;
+    return selector === ".turn-face" && this.offered ? { getAnimations: () => (this.down ? [{ animationName: "turns-up", playState: "running" }] : []) } : null;
   }
   /** How often it has begun to come to its light: from the dark, each time. */
   dark = 0;
@@ -264,7 +265,7 @@ describe("a press on an offer that lies face down still", () => {
     aim.press(at(new El({ "data-select": "7" }, new El({ "data-region": "encounter" }))), 1000, HERE);
     const reward = new El({ "data-region": "reward" });
     offer = new El({ "data-action-key": "take:1" }, reward, { left: 600, top: 200, right: 1100, bottom: 700 });
-    offer.down = true;
+    offer.offered = offer.down = true;
     aim.turned(at(reward) as unknown as Element);
     frames = [];
     aim.came(reward, 1040, 1010);
@@ -281,6 +282,27 @@ describe("a press on an offer that lies face down still", () => {
     offer.down = false;
     for (const ms of [1600, 1620, 1640]) goesOn(ms);
     expect(offer.clicks).toBe(1);
+  });
+
+  // Regression (2026-12-24): its face was up 400 ms after the page came and the page took no press before 500.
+  it("is kept as well where it has just turned over and the page takes no press yet", () => {
+    aim.moved(THERE);
+    offer.down = false;
+    expect(aim.press(at(offer), 1420, THERE)).toBe(true);
+    expect(aim.click(at(offer), 1440)).toBe(false);
+    goesOn(1460);
+    expect(offer.clicks, "it has not stood long enough to be seen").toBe(0);
+    for (const ms of [1240 + STAND_MS, 1520, 1540]) goesOn(ms);
+    expect(offer.clicks).toBe(1);
+  });
+
+  it("is dropped where he presses something else before it is taken", () => {
+    aim.moved(THERE);
+    expect(pressed(1400)).toBe(false);
+    aim.press(at(new El({})), 1450, HERE);
+    offer.down = false;
+    for (const ms of [1600, 1620, 2000]) goesOn(ms);
+    expect(offer.clicks).toBe(0);
   });
 
   it("takes nothing where the folder was still coming, nor where it came up under his hand", () => {
