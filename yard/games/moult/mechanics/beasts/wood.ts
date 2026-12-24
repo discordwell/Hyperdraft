@@ -69,6 +69,7 @@ export const WOOD: Table<WoodRule> = {
   // flat: it is on its back.
   topples: {
     words: { name: "Comes in hard", says: () => "If your Shell stops all of its charge, it lands on its back and loses its next turn." },
+    rests: (a, r) => shows(a.e) !== r.on,
     put: (a) => (a.mine.flat ? "back" : null),
     landed(a, r, hit, move) {
       if (move !== r.on || (hit.lost ?? 0) > 0 || a.s.beasts.missed) return;
@@ -119,6 +120,7 @@ export const WOOD: Table<WoodRule> = {
   // n: hits that have heated it.
   heats: {
     words: { name: "Boils", says: (r) => `While it shows Spray, each hit on it adds ${r.n} to the spray.` },
+    rests: (a, r) => shows(a.e) !== r.on,
     size: (a, r, move, n) => (move === r.on ? n + r.n * a.mine.n : n),
     struck: (a, r) => void (shows(a.e) === r.on && (a.mine.n += 1)),
     acted: (a) => void (a.mine.n = 0),
@@ -126,6 +128,7 @@ export const WOOD: Table<WoodRule> = {
   // in: it is burying; n: turns the grave has been dug; done: it has young.
   buries: {
     words: { name: "Buries the dead", says: () => "When another foe dies, a Sexton buries it: two turns later three grubs come up." },
+    rests: (a) => !a.mine.in && a.es.enc.enemies.every((e) => e.uid === a.e.uid || has(a, e, "small")),
     live: true,
     put: (a) => (a.mine.in ? "buries" : null),
     size: (a, r, move, n) => (move === "bite" && a.mine.done ? r.bite : move === (LUNGE as string) && a.mine.in ? r.lunge : n),
@@ -166,9 +169,10 @@ export const WOOD: Table<WoodRule> = {
   },
   smells: {
     words: { name: "One nest", says: (r) => `When one dies, the others smell it and hit ${r.n} harder.` },
+    rests: (a) => a.es.enc.enemies.every((e) => e.uid === a.e.uid || e.enemy !== a.e.enemy),
     fell(a, r) { for (const e of a.es.enc.enemies) if (e.enemy === a.e.enemy) might(a.es, e, r.n, r.is); },
   },
-  reaches: { words: { name: "Narrow head", says: () => "After it squeaks, its next bite goes past Shell." } },
+  reaches: { words: { name: "Narrow head", says: () => "After it squeaks, its next bite goes past Shell." }, rests: (a) => shows(a.e) !== "squeaks" },
   // in: he is in a cast; n: the Shell it had.
   dresses: {
     words: { name: "Wants a shell", says: () => "If your cast is lying there when your turn ends, it gets in and wears its Shell." },
@@ -183,7 +187,7 @@ export const WOOD: Table<WoodRule> = {
       say(a, "dresses", cast, "Gets into your cast.");
     },
     fell: (a) => void (a.mine.in && a.e.block > 0 && (a.s.cast = a.e.block)),
-    marks: ({ mine }) => (mine.in ? [{ id: "cast", name: "In your cast", says: "Kill it and the cast lies there again, with what is left in it." }] : []),
+    marks: ({ mine }) => (mine.in ? [{ id: "cast", name: "In your cast", says: "Kill it to have the cast back, with what is left." }] : []),
     worth: (a) => (a.mine.in ? -6 : 0),
   },
   // n: steps down; more: what its sand has grown by; done: the sand has taken health this turn.
@@ -206,7 +210,7 @@ export const WOOD: Table<WoodRule> = {
       if (move === "jaws") Object.assign(a.mine, { n: 0, more: a.mine.more + r.sand });
       a.mine.done = false;
     },
-    marks: ({ mine }, r) => [{ id: "steps", name: "Steps down", n: mine.n, says: mine.n === 0 ? "You are at the lip." : `Your hits on it deal ${r.more * mine.n} more.` }],
+    marks: ({ mine }, r) => [{ id: "steps", name: "Steps down", n: mine.n, says: mine.n === 0 ? "You are at the lip." : `Now ${r.more * mine.n} more.` }],
     worth: (a, r) => (a.mine.n >= r.deep ? -6 : 0),
   },
   halves: {
@@ -236,7 +240,9 @@ export const WOOD: Table<WoodRule> = {
     size: (a, _r, move, n) => (move === "throws" ? a.es.enc.player.block : n),
   },
   rasps: {
-    words: { name: "Wants lime", says: () => "It puts on the Shell it rasps off you." },
+    // "It puts on the Shell it rasps off you": its Dart took 31, and it put on none (the sixth newcomer, 2026-12-24).
+    words: { name: "Wants lime", says: () => "It puts on the Shell that its Rasp takes off you." },
+    rests: (a, r) => shows(a.e) !== r.on,
     landed: (a, r, hit, move) => void (move === r.on && plates(a.es, a.e, hit.absorbed ?? 0, r.is)),
   },
   // in: it is behind its lid; done: it has had it; n: turns it has shot from in there.
@@ -244,6 +250,7 @@ export const WOOD: Table<WoodRule> = {
   // stood before it and made some. Now the door is the hard part, and how long that lasts is hers to say.
   lid: {
     words: { name: "Shuts its door", says: (r) => `At half its health it shuts itself in with ${r.shell} Shell and shoots darts at you, one more each turn, until you break the lid.`, more: () => "It does so once, and the hit that sends it in takes it no lower than half. In there it cannot smell you." },
+    over: (a) => a.mine.done && !a.mine.in,
     put: (a) => (a.mine.in ? "shut" : null),
     // The blow that would have carried it past half meets the door.
     takes: ({ e, mine }, _r, n) => (mine.done ? n : Math.min(n, e.block + Math.max(0, e.hp - Math.floor(e.maxHp / 2)))),
@@ -297,7 +304,7 @@ export const WOOD: Table<WoodRule> = {
     acted(a, r) {
       Object.assign(a.mine, { n: Math.min(r.far, a.mine.n + r.back), more: a.mine.more + r.more, done: false });
     },
-    marks: (a, r) => (a.mine.n === 0 ? [] : [{ id: "ballTo", name: "The ball", n: a.mine.n, says: `${a.mine.n} more damage and the ball goes over it for ${weighs(a, r)}.` }]),
+    marks: (a, r) => (a.mine.n === 0 ? [] : [{ id: "ballTo", name: "The ball", n: a.mine.n, says: `${a.mine.n} more damage and it gets ${weighs(a, r)}.` }]),
     // Near her it is a blow to come, near the beast one that it gets.
     worth: (a, r) => (weighs(a, r) * (r.far / 2 - a.mine.n)) / r.far,
   },

@@ -195,7 +195,7 @@ export type Rule =
   | "unsmelt"
   /** A new cast keeps the Shell of the one before it; Shell knocked off her goes into the cast. */
   | "nest" | "nestKnocked"
-  /** After a moult her next n attacks hit once more. */
+  /** After a moult each hit of her next n attacks lands twice. */
   | "milk"
   /** While she is Soft each Might of hers stops n of a hit and is gone; the foe takes what it stops. */
   | "barely" | "barelyBack"
