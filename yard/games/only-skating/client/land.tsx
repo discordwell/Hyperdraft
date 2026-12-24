@@ -19,7 +19,7 @@ import type { NoLand } from "./board-sign.tsx";
 import { PartSign, Price, Strip, WOULD_LINE, u } from "./cost.tsx";
 import type { Costs, Left, Priced, SeenPart } from "./costs.ts";
 import { firstPart, isAll } from "./costs.ts";
-import { Claim, KIND_NAME, LAND, SKATE_WITH_HER, ULTIMATE, afterLine, claimsOf, tookWords } from "./line.tsx";
+import { Claim, KIND_NAME, LAND, LANDS_THROUGH, SKATE_WITH_HER, ULTIMATE, afterLine, claimsOf, tookWords } from "./line.tsx";
 import { whole } from "./sum.tsx";
 import { UNSURE } from "./num.tsx";
 import { markGlyph, thingGlyph } from "./place-marks.ts";
@@ -69,8 +69,10 @@ export function landLine(e: End, name: (uid: number) => string, hp: number | nul
 /**
  * The strip on its foe, its middle at `x` and its top at `y`. `then`: with the card looked at, or null where that card
  * leaves no such landing. `points`: he is pointed at. `parts`: what it costs her that stands nowhere else on the page.
+ * `taken`: a card that goes anywhere on the stage is up, and has the press here as on all of it (fight.tsx `StageTake`): the
+ * price is what landing comes to after that card, so a press that landed the line without it did something else than it said.
  */
-export function LandMark(props: { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly at: { readonly x: number; readonly y: number }; readonly look: LandLook; readonly name: (uid: number) => string; readonly hp: number | null; readonly price: Priced; readonly points: boolean; readonly aimed: boolean; readonly parts: readonly SeenPart[]; readonly thing: string | null }) {
+export function LandMark(props: { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly at: { readonly x: number; readonly y: number }; readonly look: LandLook; readonly name: (uid: number) => string; readonly hp: number | null; readonly price: Priced; readonly points: boolean; readonly aimed: boolean; readonly taken: boolean; readonly parts: readonly SeenPart[]; readonly thing: string | null }) {
   const { end: e, then, look, hp, aimed } = props, uid = e.foe ?? 0;
   const tip = useTip({ title: `${LAND} on ${props.name(uid)}: ${whole(e.deals ?? 0)} damage`, line: landLine(e, props.name, hp) });
   const arrived = useAlong(FIG.foe(uid));
@@ -80,8 +82,8 @@ export function LandMark(props: { readonly end: End; readonly then?: EndNumbers 
       actionKey={e.key}
       tip={tip}
       // No tooltip lies over it, the line's own above all: it is what she reads the line for (shell `placeTip`).
-      attrs={{ "data-tip-clear": "", "data-own-touch": "", "data-land": FIG.foe(uid), [ATTR.goesWith]: FIG.foe(uid), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.points ? { "data-points": "" } : {}) }}
-      style={{ ...BARE, position: "absolute", left: props.at.x, top: props.at.y, ...(small(look) ? { paddingTop: u(REACH), marginTop: u(-REACH) } : {}), zIndex: OVER_CARD, pointerEvents: aimed ? "none" : "auto", ...arrivedStyle(arrived) }}
+      attrs={{ "data-tip-clear": "", "data-own-touch": "", ...LANDS_THROUGH, "data-land": FIG.foe(uid), [ATTR.goesWith]: FIG.foe(uid), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.points ? { "data-points": "" } : {}) }}
+      style={{ ...BARE, position: "absolute", left: props.at.x, top: props.at.y, ...(small(look) ? { paddingTop: u(REACH), marginTop: u(-REACH) } : {}), zIndex: OVER_CARD, pointerEvents: aimed || props.taken ? "none" : "auto", ...arrivedStyle(arrived) }}
     >
       <LandFace look={look} cannot={aimed || gone} price={props.price} star={uid + 2} part={aimed || gone ? null : firstPart(props.parts)} mark={aimed || gone || then?.trick === false ? undefined : markOf(e, then)} thing={props.thing} brings={e.brings} goesOn={e.goesOn === true} wins={then == null || then.wins === UNSURE ? e.wins : then.wins} />
       {claimsOf(e).map((s, i) => (
@@ -149,12 +151,12 @@ function LandFace(props: { readonly look: LandLook; readonly cannot: boolean; re
 }
 
 /** The landing on the place's own thing, about that: the same strip, and after the word what it is landed on and how many of them that goes over. */
-export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly at: Point; readonly look: LandLook; readonly on: string; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly price: Priced; readonly parts: readonly SeenPart[]; readonly thing: string; readonly onAsk: (on: boolean) => void }) {
+export function ThingMark(props: { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly at: Point; readonly look: LandLook; readonly on: string; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly price: Priced; readonly parts: readonly SeenPart[]; readonly thing: string; readonly taken: boolean; readonly onAsk: (on: boolean) => void }) {
   const { end: e, then, look, hp, onAsk } = props, z = LOOKS[look.size], took = tookWords(e.took, props.foeName);
   const tip = useTip({ title: `${LAND} on ${props.on}: ${whole(e.deals ?? 0)} on each of them`, line: `${e.words}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, hp)}`}` });
   return (
     <Asked onAsk={onAsk}>
-      <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", "data-land": "thing" }} style={{ ...BARE, position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: "auto" }}>
+      <ActionButton actionKey={e.key} tip={tip} attrs={{ "data-tip-clear": "", "data-own-touch": "", ...LANDS_THROUGH, "data-land": "thing" }} style={{ ...BARE, position: "absolute", left: props.at.x, top: `calc(${props.at.y}px - ${u(z.price / 2)})`, zIndex: OVER_CARD, pointerEvents: props.taken ? "none" : "auto" }}>
         <LandFace look={look} cannot={then === null} price={props.price} star={2} part={firstPart(props.parts)} thing={props.thing} brings={false} goesOn={e.goesOn === true} wins={then == null || then.wins === UNSURE ? e.wins : then.wins} on={
           <span data-lands-on={props.thing} style={{ display: "inline-flex", alignItems: "center" }}>
             <Glyph name={thingGlyph(props.thing)} style={{ width: "1em", height: "1em" }} />
@@ -200,10 +202,10 @@ export function SkateMark(props: { readonly end: End; readonly h?: number; reado
 }
 
 /** Where no landing reaches him yet, or none does (board-sign.tsx `noLanding`): the strip as faint as what takes no press, with why on it, and the words under the pointer. */
-export function NoLanding(props: { readonly why: NoLand; readonly at: Point; readonly look: LandLook }) {
+export function NoLanding(props: { readonly why: NoLand; readonly at: Point; readonly look: LandLook; /** As `LandMark`'s. */ readonly taken: boolean }) {
   const { signs, title, line } = props.why, z = LOOKS[props.look.size], tip = useTip({ title, line }, { focusable: false });
   return (
-    <span {...tip} data-no-landing={signs[0]!.glyph} role="img" aria-label={`${title}. ${line}`.trim()} style={{ ...BARE, position: "absolute", left: props.at.x, top: props.at.y, zIndex: OVER_CARD }}>
+    <span {...tip} data-no-landing={signs[0]!.glyph} role="img" aria-label={`${title}. ${line}`.trim()} style={{ ...BARE, position: "absolute", left: props.at.x, top: props.at.y, zIndex: OVER_CARD, ...(props.taken ? { pointerEvents: "none" } : {}) }}>
       <Strip h={z.h} f={z.f} cannot pad={`0 ${u(z.pad[0])}`}>
         {signs.map((s) => (
           <span key={s.glyph} style={{ display: "inline-flex", alignItems: "center", gap: u(2) }}>

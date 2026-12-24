@@ -31,10 +31,10 @@ import { DEBT, KINDS, LINE, SHAPE_KIND } from "../mechanics/types.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { habitTrait, getsUpTrait, noKind } from "../mechanics/line/habits.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
-import { backPay } from "../mechanics/line/spots-bosses.ts";
+import { backPay, gunsSay } from "../mechanics/line/spots-bosses.ts";
 import type { ActPack, FoeKey, FoeKind, FoeSpec } from "./keys.ts";
 import { FIGHTS, FIGHT_KEYS, FOES, NEWCOMER, fight, foe, likeOf, looksLike } from "./keys.ts";
-import { levelled } from "./level.ts";
+import { LEVEL, levelled } from "./level.ts";
 
 // ---- a foe's acts and role ----------------------------------------------------------------------------------------------
 
@@ -141,12 +141,11 @@ const DOORS = 270;
 /** The most men before the Pay Wagon at once, and the next men up: with each of its moves it calls one more than the last time. */
 const MEN = 5;
 const men = (n: number): Does => ({ call: "unpaid", n, upTo: MEN });
-/** Its cannon fires every second turn, and harder each time: the times it does before the last of them repeats. */
-const SHOTS = 9;
 const WAGON = {
   doors: move("Shut the Doors", null, block(DOORS), men(3)),
-  load: move("Load the Gun", null, men(MEN)),
-  shots: Array.from({ length: SHOTS }, (_, i): Move => move("Cannon", "gun", hit(5 + 3 * i), men(Math.min(4 + i, MEN)))),
+  // Every plate that is off makes it more (mechanics/line/spots-bosses.ts `GUN`).
+  first: move("Cannon", "gun", hit(6), men(4)),
+  shot: move("Cannon", "gun", hit(6), men(MEN)),
 };
 
 /** The Unbending turn round slowly, and the plate swings with them: a hit as they turn (T5 finding 9 and LN74). */
@@ -196,7 +195,7 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
     name: "The Provost",
     hp: 52,
     ...rounds((r) => [PROVOST.whistle, pistol(r), PROVOST.call]),
-    traits: [{ id: "reloads", name: "Reloads", says: "Its pistol hits 3 more each time it fires." }],
+    traits: [{ id: "reloads", name: "Better Aim Each Time", says: "Its pistol hits 3 more each time it fires." }],
   },
   // sim `cathedral`: 72 health; three hits of 3 and 1 more each round, then Block 10 and a hit of 7. It opens as a
   // Wright does, with a hit of 7 that seizes a trick, once a fight, so the Wrights' hard fight asks their act.
@@ -211,17 +210,17 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
     name: "Unbending Captain",
     hp: 60,
     ...rounds((r) => [CAPTAIN.wall, hammer(r), CAPTAIN.turn]),
-    traits: [{ id: "unbending", name: "Unbending", says: "Its Great Hammer hits 3 more each time it swings." }],
+    traits: [{ id: "unbending", name: "Harder Each Time", says: "Its Great Hammer hits 3 more each time it swings." }],
   },
   // Two men stand before it, and more each turn: what they do to it is its place's (mechanics/line/spots-bosses.ts).
   pay_wagon: {
     name: "The Pay Wagon",
-    hp: 256,
-    first: [WAGON.doors, ...WAGON.shots.slice(0, -1).flatMap((shot) => [shot, WAGON.load])],
-    cycle: [WAGON.shots.at(-1)!, WAGON.load],
+    hp: 280,
+    first: [WAGON.doors, WAGON.first],
+    cycle: [WAGON.shot],
     traits: [
       { id: "behind_men", name: "Behind the Queue", says: "You can't land on it while a man stands before it. A landing on the men goes on through them into it." },
-      { id: "gun_crew", name: "Gun Crew", says: "Its cannon fires every second turn, and hits 3 more each time." },
+      { id: "gun_crew", name: "Gun Crew", says: gunsSay(false), hardSays: gunsSay(true) },
     ],
   },
   // A tower: it makes no move of its own, and what it does to her is its place's (mechanics/line/spots-bosses.ts).
@@ -246,7 +245,7 @@ export const ACT1_FOES: Readonly<Partial<Record<FoeKey, Foe>>> = {
     hp: 92,
     // The small one first: nobody is met with a No before she has seen what his signs do.
     ...rounds((r) => [OLD_NO.post, move("No", "club", hit(11 + 3 * (r - 1))), OLD_NO.nono]),
-    traits: [{ id: "firmer", name: "Firmer Each Time", says: "His No hits 3 more each time he says it." }],
+    traits: [{ id: "firmer", name: "Louder Each Time", says: "His No hits 3 more each time he says it." }],
   },
   no_spin: sign("spin"),
   no_grind: sign("grind"),
@@ -350,7 +349,8 @@ export function spotOf(key: string, kinds: readonly Kind[] | undefined = SPOT_KI
   if (f === undefined || kinds === undefined) throw new Error(`content: no fight or no spot kinds for ${key}`);
   if (kinds[0] !== SHAPE_KIND[f.spot] || new Set(kinds).size !== kinds.length) throw new Error(`content: ${key}'s spot is a ${f.spot}, whose first kind is ${SHAPE_KIND[f.spot]}; it wears ${kinds.join(", ")}`);
   if (f.act === 4) return { spot: f.spot, kinds, ultimate: "always", park: true, trick: key };
-  return { spot: f.spot, kinds, ...(rowOf(key) !== null ? { trick: key } : key === NEWCOMER ? { bare: true as const } : {}) };
+  const { hit, later } = LEVEL[f.act].plain;
+  return { spot: f.spot, kinds, ...(rowOf(key) !== null ? { trick: key } : key === NEWCOMER ? { bare: true as const } : {}), ...(f.tier === "normal" || later === undefined ? {} : { even: hit / later }) };
 }
 
 // ---- a fight's way in (LN548; story 7: "every way in is one spoken line or a zine note") ---------------------------------
@@ -525,7 +525,8 @@ export function actPackOf(act: 1 | 2 | 3, name: string, foes: readonly EnemyDef[
   // card core pays. The Last Park's wins the run and pays nothing.
   const pays = (k: string): CaseDef["onClose"] => (FIGHTS[k]!.tier === "boss" ? [{ op: "reward", grant: { grant: "deck", does: "remove", n: 1 } }] : []);
   // T5 r7: each act's foes at the act's level (content/level.ts).
-  return { foes: foes.map((f) => levelled(f, act)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...roomsOwn(x, act), ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null, ...(w.onIn === undefined ? {} : { onIn: w.onIn.regular, hardOnIn: w.onIn.hard }) })) }, orders[k])), leads, act: actDef };
+  const opensOn = new Set<string>(Object.values(orders).flatMap((room) => room.flatMap((x) => (x === "late" ? [] : x))));
+  return { foes: foes.map((f) => levelled(f, act, opensOn)), fights: keys.map((k) => caseDefOf(k, rooms[k]!, { onClose: pays(k), waves: (later[k] ?? []).map((w) => ({ enemies: w.foes.map((x) => ({ enemy: foe(x), cast: null, ownStep: null, ...roomsOwn(x, act), ...(w.opensOn?.[x] === undefined ? {} : { opensOn: w.opensOn[x] }) })) as unknown as NonEmpty<EnemySlot>, turn: null, ...(w.onIn === undefined ? {} : { onIn: w.onIn.regular, hardOnIn: w.onIn.hard }) })) }, orders[k])), leads, act: actDef };
 }
 
 // ---- Act 1's fights --------------------------------------------------------------------------------------------------------

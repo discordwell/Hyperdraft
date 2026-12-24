@@ -66,7 +66,8 @@ deck, a folded map, a zine with a question on its cover, the radio. The zine is 
 the map shuts it. D and M open and shut the deck and the map, each from the other's drawer too. On the map's own page its sign stands lit and M does nothing. The first lesson, the
 introduction and the end of a run have none. `cornerSizes` in `client/margins.ts` says how large they are and where what is under them begins; a foe who
 would have his intent up there has it lower (`clearOfSigns` in `client/table.tsx`), and who is next in stands before them. On a phone it
-stands beside his head where there is no room over it (`intentAt` in `client/phone/table.ts`).
+stands beside his head where there is no room over it (`intentAt` in `client/phone/table.ts`), and what pays a Bailiff's debt stands by the counter
+then, by its god's mark.
 
 **The map over a page.** The act's map lies over the whole page down to the kerb, where the map's own page has it (`views.full`, `client/map-over.tsx`), only looked at:
 her stop, the ways open next lit, the boss at the end, everything saying what it is. The sign, M, Escape or a press on the kerb put it away, and the page
@@ -233,7 +234,7 @@ The starting numbers are Slay the Spire's by intent ("for now", `content/index.t
 proportion to every other. Only what is not a multiple of 25 is rounded: she starts with 96 where 95.04 would be exact, and a fight
 pays 14.5 on average where 14.4 would. That is about one part in a hundred. It also ends the odd prices: a half price of 37 becomes 36, a fixed card
 at 112 becomes 108. What a part counts in steps of 25 goes along (the
-Sponsor's Sticker takes 24, the Strongbox counts over 144). The small sums cards and parts pay (3, 8, 15, 20, 30) stay as they are. It is still a
+Pay to Play takes 24, the Strongbox counts over 144). The small sums cards and parts pay (3, 8, 15, 20, 30) stay as they are. It is still a
 change of the rules, so it waits for whoever sets Hard, and then takes one run of the test players, before and after.
 
 **Does not change:** 70 health in the rules, 3 energy, foes' health and blows, points. Rescaling health would touch every blow in the game for nothing.
@@ -325,6 +326,21 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
   grey, and a foe who loses his turn has a struck splash. On a LAND, a hit that runs on is seen on the next man's own number.
 - **Stills:** `frame/built-kerb.jpg` is the reward with the kerb, `frame/built-fight-land.jpg` a fight of Act 1 and `frame/built-fight.jpg` the same moment
   while LAND still stood at their feet, `frame/built-fight-act-3.jpg` one of Act 3 with seven tricks in the line and seven parts.
+
+### By thumb (2026-12-24, the lesson and Act 1 played on a phone held sideways)
+
+A tap does what was meant or nothing, and no tap spends a card.
+
+- **What she can take is raised first.** The first tap on a reward's card, or on a part, brings it up large; the second takes it, as in the hand
+  (`client/raise.tsx`). The close look opens over the thing that was tapped, so a second tap on the same place does it (`client/closer.tsx` `overIt`).
+- **A card that is up has the whole stage.** The place's sign, who is next in, the line and LAND's own strip let the press through to it
+  (`client/fight.tsx` `OverStage`; `taken` in `client/land.tsx`). Their words open by a hold.
+- **LAND lands through an explanation that is open**, which closes with it (`LANDS_THROUGH`). RIDE ON does not: that tap only closes the words.
+- **The hand waits for the thumb.** For a moment after a card is played a tap means the card that stood there as it began, and the others set out
+  only once the finger has been off (`client/hand-on.ts` `KEPT_MS`, `SETS_OUT_MS`).
+- **The map on a phone** stands whole where its stops keep room for a thumb, and scrolls to where she is where they don't, dark with an arrow at
+  each edge it goes on past (`client/grid.tsx` `ON_PHONE`, `client/phone/pages.tsx` `zineSize`).
+- **What a card in the shop costs lies on the card**, and her parts from the third on are a list, each with its picture.
 
 ### Where the stickers stand (steps 3 to 5)
 

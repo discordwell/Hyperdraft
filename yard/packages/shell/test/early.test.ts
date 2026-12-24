@@ -53,6 +53,8 @@ describe("the title before the script", () => {
       const fit = boxOf({ w, h }, titles.forms, undefined, titles.fills);
       if (!fit.ok) continue;
       for (const kept of kepts) {
+        // A title that begins a run itself has no page behind it.
+        if (titles.direct && !("runs" in kept)) continue;
         const html = earlyMarkup(titles, kept, fit.box)!;
         for (const [name, still] of Object.entries(stills)) if (html.includes(`url(&quot;${still}&quot;)`) || html.includes(`url("${still}")`)) stood.add(name);
         const early = bare(html).replace(/^<div[^>]*>|<\/div>$/g, "");
