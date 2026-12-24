@@ -44,6 +44,9 @@ const CSS = `
 /* A key, and the one that is picked. */
 .wk .wk-btn::before { background: ${PALETTE.paper}; }
 .wk.wk-root .wk-btn { color: ${PALETTE.ink}; }
+/* On paper a white key is not seen: there it is his camera's glass. */
+.wk .wk-shown .wk-btn::before { background: ${GLASS}; }
+.wk.wk-root .wk-shown .wk-btn { color: ${PALETTE.paper}; }
 .wk .wk-switch button::before, .wk .wk-chip::before, .wk .wk-more .wk-chip::before { background: ${GLASS}; box-shadow: inset 0 0 0 1.5px ${PALETTE.steel}; }
 .wk .wk-switch button[aria-pressed="true"]::before, .wk .wk-chip[aria-pressed="true"]::before { background: ${GLASS}; box-shadow: inset 0 0 0 3.5px ${PALETTE.pink}; }
 .wk.wk-root .wk-switch button[aria-pressed="true"], .wk.wk-root .wk-chip[aria-pressed="true"] { color: ${PALETTE.paper}; }

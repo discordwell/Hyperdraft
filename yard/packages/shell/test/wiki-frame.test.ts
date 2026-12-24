@@ -11,7 +11,7 @@ import { besides, fewTurns, nowSaid } from "../src/wiki/frame/Peek.tsx";
 import { costOf } from "../src/wiki/frame/pages/cards.tsx";
 import { namedAs, namesAt, readingOrder, tagOf } from "../src/wiki/frame/Table.tsx";
 import { ENTRIES } from "../src/wiki/entries.ts";
-import { cardsIn, standsAt, together } from "../src/wiki/lit.ts";
+import { cardsIn, standsAt, standsIn, together } from "../src/wiki/lit.ts";
 import { entryPages, hasPage, setFramed } from "../src/wiki/pages.ts";
 import { stoodBack } from "../src/wiki/room.ts";
 import type { WikiState } from "../src/wiki/store.ts";
@@ -171,6 +171,15 @@ describe("the page under the wiki", () => {
   });
 
 
+  // Regression (2026-12-24, the Beast on a phone): "CAGE" lay over the count of its bars.
+  it("keeps a thing's name off the numbers that stand in its box, which take no touch of their own there", () => {
+    const at = (left: number, top: number, width: number, height: number) => ({ r: { left, top, width, height } });
+    const cage = at(209, 172, 87, 96), plate = at(210, 233, 86, 34), away = at(359, 233, 114, 34);
+    expect(standsIn(cage.r, [cage, plate, away])).toEqual([plate]);
+    const [name] = namesAt([{ w: 33, h: 16, of: box(209, 172, 87, 96), foe: false }], [box(210, 233, 86, 34), box(179, 272, 68, 43), box(249, 272, 68, 43)], { w: 667, h: 331 });
+    expect(meets({ ...name!, w: 33, h: 16 }, box(210, 233, 86, 34))).toBe(false);
+  });
+
   it("follows a card that was held up back into its row, and forgets what is gone", () => {
     expect(standsAt({ parts: [[el(0, 0, 9, 9, false), el(300, 150, 100, 130)]] }, page, 800)).toEqual({ x: 200, y: 100, w: 100, h: 130 });
     expect(standsAt({ parts: [[el(0, 0, 9, 9, false)]] }, page, 800)).toBeNull();
@@ -243,12 +252,20 @@ describe("what a game draws in the wiki itself", () => {
   const card = { id: "brace", name: "Brace", kind: "skill", tiers: [{ text: "Gain 5 Block." }], goes: [{ head: "With", with: ["r:cup"] }] };
   const entries = { ...noEntries({ id: "x", title: "X" }), cards: [card], relics: [{ id: "cup", name: "Cup", text: "Shines." }] } as unknown as Entries;
   const face: CardFace = { uid: 0, id: "brace", title: "Brace", first: "Gain 5 Block.", text: "", kind: "skill", rarity: "common", art: null, glyph: null, cost: 1, upgraded: false };
-  const drawn = (dress: WikiFrame): string => {
+  const drawn = (dress: WikiFrame, e: Entries = entries, page = "c:brace"): string => {
     vi.stubGlobal("location", { origin: "http://localhost", pathname: "/play/" });
     const { store } = testStore({ game: { ...tiny, wiki: { ...tiny.wiki, cardFace: () => face } } });
-    const state = { stack: ["c:brace"], why: null } as unknown as WikiState;
-    return render(store, createElement(BoxContext.Provider, { value: boxAt(1440, 900) }, createElement(WikiFrameView, { state, entries, dress })));
+    const state = { stack: [page], why: null } as unknown as WikiState;
+    return render(store, createElement(BoxContext.Provider, { value: boxAt(1440, 900) }, createElement(WikiFrameView, { state, entries: e, dress })));
   };
+
+  // Regression (the Beast's, 2026-12-24): its things break at a Fright, and "8 health" stood on their pages.
+  it("calls what a foe loses by the game's word", () => {
+    const foes = [{ id: "crab", name: "Crab", act: 1, role: "plain", health: { regular: "20" }, rule: "It hits twice.", fights: [] }];
+    const of = (say: Entries["say"]) => drawn({}, { ...entries, foes, say } as unknown as Entries, "e:crab").replace(/<[^>]*>/g, "");
+    expect(of({})).toContain("20health");
+    expect(of({ health: "shell left" })).toContain("20shell left");
+  });
 
   it("is its own card and its own pictures, with the frame's under what it has none of", () => {
     const m = drawn({
