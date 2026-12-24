@@ -85,7 +85,7 @@
  "asks": [
   {
    "ask": "How do I beat a strong monster?",
-   "answer": "Destroy it with a card, such as [Smashing Ground], or with a trap when it attacks. Until you have one, lay monsters in defence, so that it costs you no life.",
+   "answer": "Destroy it with a card, such as [Smashing Ground], or with a trap when it attacks. Until you have one, lay monsters in defence: those cost you no life when they fall, except against Airknight Parshath and Spear Dragon, which pierce.",
    "also": [
     "how do i beat a 3000 dragon",
     "how do i beat blue eyes",
@@ -115,7 +115,7 @@
   },
   {
    "ask": "Attack or defence?",
-   "answer": "In attack when yours is the stronger one. In defence when a stronger monster could hit it, because then you lose no life.",
+   "answer": "In attack when yours is the stronger one. In defence when a stronger monster could hit it, because then you lose no life, unless it pierces.",
    "also": [
     "attack or defence which is better",
     "should i put it in defence",

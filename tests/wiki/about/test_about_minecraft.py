@@ -906,12 +906,15 @@ def test_what_a_turn_brings():
 @plays("minecraft", "Can a new mob strike at once?", "Do I have to strike?", "Can I play cards after I strike?")
 def test_new_mobs_and_the_order_of_a_turn():
     quick = {m.name for m in MOBS if "quick" in m.keys}
-    assert quick == {"Wolf Pack", "Alex's Scout", "Cave Dweller"} == set(re.findall(r"\[([^\]]+)\]", SAID["#mobs", "Can a new mob strike at once?"]))
+    assert {*quick, "Blood Moon"} == {"Wolf Pack", "Alex's Scout", "Cave Dweller", "Blood Moon"} == set(re.findall(r"\[([^\]]+)\]", SAID["#mobs", "Can a new mob strike at once?"]))
     at = At("Iron Golem lane1", hand="Wolf Pack, Snow Golem", torches=(0, 1, 2))
     assert ("end",) in C.legal(at.w)
     at.strike(at.mine[0], next(iter(at.aims(at.mine[0]))))
     new = [at.play(name, sorted(at.places(name))[0]) for name in ("Wolf Pack", "Snow Golem")]
     assert [bool(at.aims(m)) for m in new] == [True, False]
+    at = At(hand="Blood Moon, Zombie", theirs=("Snow Golem lane0",))
+    at.play("Blood Moon")
+    assert at.aims(at.play("Zombie", "lane0")), "a monster played after it"
 
 
 @plays("minecraft", "Can I end my turn without doing anything?", "How much health do I have?")

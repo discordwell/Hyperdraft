@@ -71,6 +71,27 @@ def test_a_monster_in_defence():
     assert s.life == (8000, 8000 - 800)
 
 
+@plays("yugioh", "Can I save my monster from a card that is aimed at it?")
+def test_what_answers_a_card_aimed_at_a_monster():
+    """Every card of the decks that hits a monster, against every one that waits; Chain Strike may be piled on and saves nobody."""
+    helps = {}
+    for card in ("Smashing Ground", "Brain Control", "Dark Hole", "Lightning Vortex", "Enemy Controller", MOON, "Ring of Destruction", "Compulsory Evacuation Device", "Snatch Steal", "Nightmare Wheel"):
+        for waits in WAITING:
+            held = CARDS[card].kind == Y.SPELL and CARDS[card].sub != "quick"
+            s = Scene(first=1, mine=["Sangan"], backs=[waits], hand=["Kuriboh"], theirs=["Masked Dragon"], their_hand=[card, "Kuriboh"] if held else [], their_backs=[] if held else [card])
+            hit = [m for m in s.moves() if m[1] == f"their {card}" and (not m[2] or "Sangan" in m[2])]
+            if not hit:  # Nightmare Wheel only answers
+                s = Scene(mine=["Sangan"], backs=[waits], theirs=["Masked Dragon"], their_backs=[card]).do("attack", "Sangan", "their Masked Dragon")
+                hit = [m for m in s.moves() if m[1] == f"their {card}"]
+            s.do(*hit[0][:2], *hit[0][2])
+            if s.asked == (0, "respond") and any(m[1] == waits for m in s.moves()):
+                helps.setdefault(waits, set()).add(card)
+    assert set(helps) == {TYPHOON, "Chain Strike"} and helps[TYPHOON] == {"Snatch Steal", "Nightmare Wheel"}
+    s = Scene(first=1, mine=["Sangan"], backs=[TYPHOON], their_hand=["Snatch Steal"]).do("play", "their Snatch Steal", "Sangan")
+    s.do(*next(m for m in s.moves() if m[1] == TYPHOON)[:2], "their Snatch Steal")
+    assert calm(s).at("Sangan") == "field"
+
+
 # ------------------------------------------------------------------------------------------------ what waits face-down
 
 MOMENTS = {"attack": ("attack", "their Luster Dragon", "Sangan"), "summon": ("summon", "their Vorse Raider"), "end": ("end",),

@@ -111,7 +111,7 @@ const voices: Record<string, Voice> = {
   // The day.
   turn: { ms: 1500, level: -10, draw: (s) => { bell(s, 0, 1318, 0.7, 0.7); bell(s, 0.14, 1760, 1.2, 0.8); } },
   theirs: { ms: 1100, level: -17, draw: (s) => { bell(s, 0, 587, 0.9, 0.8); s.burst({ at: 0, dur: 0.5, type: 'lowpass', freq: 320, attack: 0.12, peak: 0.5 }); } },
-  begin: { ms: 2300, level: -9, draw: (s) => { people(s, 0, 1.9, 13, 1, AH, 1.16); for (const [i, at] of [0.5, 0.64].entries()) bell(s, at, 1046, 1.1, 0.35 + i * 0.1); } },
+  begin: { ms: 2300, level: -9, draw: (s) => { people(s, 0, 1.9, 13, 1, AH, 1.16); for (const [i, at] of [0.5, 0.64].entries()) bell(s, at, 1046, 1.1, 0.35 + i * 0.1); for (const [i, at] of [0.6, 0.71, 0.82, 0.93, 1.08].entries()) flap(s, at, 0.4 - i * 0.04, 620 + i * 40); } }, // the flags run out, the banners are let down
   // What the game says itself, the soonest first: they are drawn in this order. The air that goes into a Trader that comes, in three sizes.
   airs: { ms: 420, level: -13, variants: 2, draw: (s) => { air(s, 0, 0.3, 1500, 3100, 0.8, 0.1); squeak(s, 0.2, 0.1, 480, 720, 0.45); } },
   airm: { ms: 620, level: -12, variants: 2, draw: (s) => { air(s, 0, 0.46, 1000, 2700, 0.9, 0.16); squeak(s, 0.2, 0.12, 300, 390, 0.35); squeak(s, 0.38, 0.12, 380, 560, 0.5); } },
