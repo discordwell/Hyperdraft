@@ -177,12 +177,12 @@ const HANDS = [0, 1, 2, 3, 4, 5, 6, 7];
 for (const hand of HANDS)
   test(`nothing lies under anything else at any window, and the first press on a sign says what it is there: pages ${hand + 1} of ${HANDS.length}`, async ({ page }) => {
     test.setTimeout(480_000);
-    const found: string[] = [];
     const asked = new Set<string>();
     await page.goto("index.html?hooks=1&sharp=0.4");
     await hooks(page, (y) => y.setSpeed("instant"));
     for (const stop of PAGES.filter((_, i) => i % HANDS.length === hand)) {
       await openAt(page, stop);
+      const found: string[] = [];
       for (const [width, height] of stop.first ? SIZES : ALWAYS) {
         await page.setViewportSize({ width, height });
         await waitIdle(page);
@@ -190,11 +190,11 @@ for (const hand of HANDS)
         for await (const what of opened(page, stop, always ? Infinity : 1)) {
           const wrong = await liesOver(page);
           if (width === 1728 && !what.includes("the card of") && what !== "with one taken up") wrong.push(...(await pressed(page, asked)));
-          for (const w of wrong) found.push(`${stop.name}, ${what}, ${width}x${height}: ${w}`);
+          for (const w of wrong) found.push(`${what}, ${width}x${height}: ${w}`);
         }
       }
+      expect.soft(found, stop.name).toEqual([]);
     }
-    expect(found).toEqual([]);
   });
 
 test("a press on what a sign says opens its page of the wiki", async ({ page }) => {
