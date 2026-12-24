@@ -15,7 +15,7 @@ import { caseDef, emitMech, enemyByUid } from "../../../../packages/core/src/ind
 import { debtOf, featsInput } from "../state.ts";
 import { settle } from "../feats.ts";
 import { arrives } from "./arrives.ts";
-import { barLanded, withFirst } from "./bar.ts";
+import { barCounted, withFirst } from "./bar.ts";
 import { evenShare } from "./data.ts";
 import type { CardKey, PartKey } from "../../content/keys.ts";
 import type { CaseLine, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotDone, SpotFigure, SpotNow, SpotPay, SpotSign, SpotTrickView } from "../types.ts";
@@ -85,7 +85,7 @@ function here(es: EncSim, s: LineState): (SpotAt & { readonly row: SpotRow }) | 
 function leavesNobody(es: EncSim, s: LineState, landing: Landing): boolean {
   if (landing.endsFight) return true;
   if (es.enc.waves.some((w) => w.came === 0)) return false;
-  const paid = new Set(settle({ ...featsInput(es, barLanded(es, s.bar)), first: withFirst(es) }).letGo.map((x) => x.debt));
+  const paid = new Set(settle({ ...featsInput(es, barCounted(es, s.bar)), first: withFirst(es) }).letGo.map((x) => x.debt));
   const go = new Set([...(landing.trick?.goes ?? []), ...(debtOf(es)?.standing ?? []).filter((b) => paid.has(b.debt)).map((b) => b.uid)]);
   return landing.up.every((uid) => go.has(uid as number)) && es.enc.enemies.every((e) => landing.fells.includes(e.uid) || go.has(e.uid as number));
 }
