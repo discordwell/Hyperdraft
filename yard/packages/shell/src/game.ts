@@ -884,6 +884,9 @@ export type Replayer<G extends GameShape> = {
   readonly errors: readonly string[];
 };
 
+/** What a page cannot be seen without (`GameClient.needs`): pictures by their addresses, the most important first, and a promise for what the game fetches in a way of its own. */
+export type Needs = readonly (string | Promise<unknown> | null)[] | Promise<unknown> | null;
+
 /** What the replay needs: the clock, the game's fold and cue table, the newest observation and the motion setting. */
 export type ReplayerDeps<G extends GameShape> = {
   readonly clock: Clock;
@@ -2421,12 +2424,18 @@ export type GameClient<G extends GameShape> = {
    */
   readonly turn?: false | ((from: string, to: string) => { readonly ms: number } | null | undefined);
   /**
-   * What the page he goes to is drawn with and is not here yet, while it is on its way: by the page's name, as `turn` has it,
-   * and what the run shows there; null where nothing is missed. Until it has come or was given up on, the page he goes from stands as it did
-   * (app/turn.ts). It is asked for the topmost of what stands alone: under an introduction or a panel a fight comes meanwhile. Absent: a page comes at once, and a fight
-   * still on its way says so.
+   * What the page he goes to cannot be seen without, asked before it is drawn: by the page's name as `turn` has it (`run`,
+   * `fight`, `reward`, `service:shop`, `intro`, `over:scene`: the topmost of what comes), and what the run shows there. The
+   * addresses of its pictures, the most important first: those that are here cost nothing, the others are fetched in that
+   * order before anything else, a few at a time. A promise for what the game fetches in a way of its own; both may stand in
+   * one list. Null where nothing is missed. The page he goes from stands until all of it is here, for five seconds at the
+   * most (app/turn.ts).
+   *
+   * A page waits for the pictures it shows by itself, once it is drawn (app/whole.ts). This is for what cannot be read off
+   * it: what is painted into a canvas or stands in a sheet, an opening that begins to play, and which of them comes first.
+   * Absent: every page is drawn at once, and waits for what it shows.
    */
-  readonly needs?: (page: string, obs: ObsOf<G> | null) => Promise<unknown> | null;
+  readonly needs?: (page: string, obs: ObsOf<G> | null) => Needs;
   /**
    * A run that begins in a fight comes to it as the way over the map comes to any other (`Engine.begins`): its foes come in
    * and its cards are dealt once the page is seen. Absent: they stand there, but after the lesson of a game that has `coached`.

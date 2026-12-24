@@ -18,6 +18,7 @@ import { useLayoutEffect, useRef } from "react";
 import { nightOver } from "./asleep.ts";
 import { carries, isThere, opens, setsOut, waitsFor, wayOf } from "./passages.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { NOTHING } from "../../../packages/shell/src/art/coming.ts";
 import { sew } from "./sewn.ts";
 import { moved } from "./stall.ts";
 import { holds, saidOf } from "./sums.ts";
@@ -73,7 +74,10 @@ function keepsPose(el: HTMLElement, copy: HTMLElement): void {
 }
 
 export function copyOf(el: HTMLElement): HTMLElement {
-  const copy = el.cloneNode(true) as HTMLElement, buttons = el.querySelectorAll("button");
+  const copy = el.cloneNode(true) as HTMLElement, buttons = el.querySelectorAll("button"), pictures = el.querySelectorAll("img");
+  // What had not come to the page comes to no copy of it: nobody sees it there. Regression (measured on the owner's line,
+  // 2026-12-24): the title's sea and its Pip, 190 KB, went on coming under the story and had half the line.
+  copy.querySelectorAll("img").forEach((img, i) => { if (!pictures[i]!.complete) img.src = NOTHING; });
   keepsPose(el, copy);
   // The shell dims a button that is inert, as all of a copy is.
   copy.querySelectorAll("button").forEach((b, i) => { b.style.opacity = getComputedStyle(buttons[i]!).opacity; });
@@ -428,14 +432,14 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     if (left?.bare === true) for (const x of document.querySelectorAll(`${OVERS}, [data-region="corner"]`)) x.setAttribute("data-comes", "");
     if (into === "open" && left !== null && left.dark !== null) keepsDark(el, left.dark);
     if (into === "covered" && takes > 0 && moves(el) && (left !== null || last)) {
-      const waits = left === null ? 0 : waitOf(left), way = last ? null : wayOf(el), fades = last ? TURNS.ends : el.querySelector(".trader") !== null ? TURNS.alongside : comesOf(left), comes = way?.ms ?? fades;
       const was = left?.form === "covered" ? left.copy : null, home = el.parentElement;
+      const waits = left === null ? 0 : waitOf(left), way = last ? null : wayOf(el, was), fades = last ? TURNS.ends : el.querySelector(".trader") !== null ? TURNS.alongside : comesOf(left), comes = way?.ms ?? fades;
       el.dataset["turns"] = "";
       waitsFor(waits * takes, comes * takes);
-      const all = [...go(el, comes)];
+      // Where he stands on it is measured before the page itself moves.
+      const all = [...go(el, comes), ...carries(el)];
       if (way !== null && home !== null) all.push(...way.run({ el, home, was, after: waits * takes, pace: takes }));
       else all.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: comes * takes, delay: waits * takes, easing: comes === TURNS.beside ? "ease-in-out" : "ease-out", fill: "backwards" }));
-      all.push(...carries(el));
       if (waits > 0) all.push(noPressIn(el, waits * takes));
       untilPressed(all);
     }

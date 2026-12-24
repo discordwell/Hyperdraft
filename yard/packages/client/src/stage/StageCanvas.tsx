@@ -27,6 +27,7 @@ import { stageReach, stageStands } from "./reach.ts";
 import { stageResolution } from "./resolution.ts";
 import { motionLevel } from "./level.ts";
 import type { StageScene } from "./scene.ts";
+import { unmade } from "./unmade.ts";
 
 /** What the director reads from the game: the poses of §8.2 and whether an act is an attack. */
 export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
@@ -137,13 +138,17 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       // How long each enemy steps out to strike and Augie dashes to his, so the store times an act and a play by them,
       // and where his hand is (stage/reach.ts).
       const onPage = <P extends { readonly x: number; readonly y: number }>(p: P | null): P | null => (p === null ? null : { ...p, x: latest.current.x + p.x, y: latest.current.y + p.y });
-      stageReach(store).set({ step: (uid) => a.stepOut(uid), dash: (uid) => a.dash(uid), hand: () => onPage(a.hand()), chest: (who) => onPage(a.chest(who)), struck: (who) => onPage(a.struck(who)), foot: (uid) => a.foot(uid), enters: (uid) => a.enters(uid) });
+      stageReach(store).set({ step: (uid) => a.stepOut(uid), dash: (uid) => a.dash(uid), hand: () => onPage(a.hand()), chest: (who) => onPage(a.chest(who)), face: () => onPage(a.face()), struck: (who) => onPage(a.struck(who)), foot: (uid) => a.foot(uid), enters: (uid) => a.enters(uid) });
       if (hooked()) hooks.__yardStage = { session, probe: () => a.probe(), ready: () => a.ready(), draw: () => a.draw1(), covers: (pts) => a.covers(pts) };
       const l = latest.current;
       a.layout(l.w, l.h, l.resolution, l.scene);
       const stops = [store.timeline.subscribe((d) => a.onCue(d)), store.timeline.onDrop(() => a.anew())];
       unsubscribe = () => stops.forEach((stop) => stop());
       void a.ready().then(() => !cancelled && stageStands(store).set(true));
+    }).catch((e: unknown) => {
+      // Built and then unable to stand its first scene: the plain picture is better than an empty canvas.
+      unmade("stage for the fight", e);
+      if (!cancelled) setFailed(true);
     });
     return () => {
       cancelled = true;

@@ -19,7 +19,10 @@ import client from "../index.tsx";
 import { rowOf, spotSays, spotSign } from "../../mechanics/line/spots.ts";
 import { signRows } from "../place-marks.ts";
 import { UNMET, layerOf, mapGlyphs, spotKindsOf, stopWords, trickOf, whoWaits, zineGeometry } from "../grid.tsx";
+import { cornerSizes } from "../margins.ts";
+import { printOf } from "../paper-map.tsx";
 import { spotsAhead } from "../sets-ahead.ts";
+import { COSTS, MAP } from "../skin/palette.ts";
 import { spotOfFight } from "../spots.ts";
 import type { Model } from "../shape.tsx";
 import { HER, bossFoe, caseAt, standsAt } from "../stop-figure.tsx";
@@ -122,25 +125,30 @@ describe("the run page's view of the act ahead", () => {
     }
   });
 
-  // The verifier's breaks M49 and M50 (T7 r1, 2026-12-15): a hard fight drawn without its second ring, or at a plain
-  // stop's size, passed the suite.
-  it("draws a hard fight ringed twice and larger than a plain fight", () => {
-    const map = mapOf(hard);
+  // The verifier's breaks M49 and M50 (T7 r1, 2026-12-15): a hard fight drawn as a plain one, or at a plain stop's size,
+  // passed the suite.
+  it("says by the base at a stop's foot whether it is open, hers or a hard fight, which stands larger than a plain one", () => {
+    const map = mapOf(hard), next = map.next ?? [];
     const html = renderState(client, hard, [1440, 900]);
     const size = (tag: string): number => Number(/width:\s*([0-9.]+)px/.exec(attr(tag, "style") ?? "")![1]);
     const tagOf = (id: string): string => tagsWith(html, { "data-stop": id }).find((t) => t.includes("style="))!;
-    const hards = map.stops.filter((x) => x.kind === "hard");
-    const plains = map.stops.filter((x) => x.kind === "fight" && !(map.next ?? []).includes(x.id) && x.id !== map.at);
-    expect(hards.length).toBeGreaterThan(0);
-    expect(plains.length).toBeGreaterThan(0);
-    const plain = size(tagOf(plains[0]!.id));
-    for (const h of hards) {
-      const tag = tagOf(h.id);
-      expect(attr(tag, "style"), h.id).toMatch(/box-shadow:[^;]*inset 0 0 0 5px/);
-      const open = (map.next ?? []).includes(h.id);
-      expect(size(tag), h.id).toBeGreaterThanOrEqual(Math.round(plain * 1.2 * (open ? 1.1 : 1)) - 1);
+    const baseOf = (id: string): string => { const at = html.indexOf(tagOf(id)); return /<span[^>]*data-base="[^>]*>/.exec(html.slice(at))![0]; };
+    const red = COSTS.theirs, plain = map.stops.find((x) => x.kind === "fight" && x.been === undefined && !next.includes(x.id))!;
+    for (const s of map.stops) {
+      const base = baseOf(s.id), kind = attr(base, "data-base"), hardOne = s.kind.endsWith("hard") || s.kind === LAST_STOP;
+      expect(kind, s.id).toBe(s.id === map.at ? "her" : next.includes(s.id) ? "open" : s.been === "passed" ? "gone" : s.been === "taken" ? "been" : hardOne ? "hard" : "plain");
+      if (s.been !== "passed") expect(attr(base, "style")!.includes(red), s.id).toBe(hardOne);
     }
-    for (const p of plains) expect(attr(tagOf(p.id), "style"), p.id).not.toMatch(/inset 0 0 0 5px/);
+    const hards = map.stops.filter((x) => x.kind === "hard");
+    expect(hards.some((x) => next.includes(x.id))).toBe(true);
+    for (const h of hards) expect(size(tagOf(h.id)), h.id).toBeGreaterThanOrEqual(Math.round(size(tagOf(plain.id)) * 1.2 * (next.includes(h.id) ? 1.1 : 1)) - 1);
+  });
+
+  it("has every act's ground printed for its paper", () => {
+    for (const { act } of game.content.acts) {
+      expect(client.art.picture(`thing/${printOf(act)}`), `act ${act}`).not.toBeNull();
+      expect(MAP.sheet[act], `act ${act}`).toBeDefined();
+    }
   });
 
   // The verifier's finding 12: a Shop not reached yet was drawn in her pen's rose, the ink of a way on.
@@ -209,6 +217,25 @@ describe("the run page's view of the act ahead", () => {
       }
       expect(stops.filter((x) => x.kind === "door").map((x) => x.who?.art)).toEqual([cutOut("many")]);
     }
+  });
+
+  // Regression (2026-12-24, 844 by 390): at the top stop before Act 1's boss she stood with her head under the map's sign at the page's corner.
+  it("stands nobody with their head under the four signs at a phone's corner", () => {
+    const px = (style: string, of: string): number => Number(new RegExp(`(?:^|;)${of}:(-?[0-9.]+)px`).exec(style)![1]);
+    const last = playTo(3, (_, o) => o.screen.view === "board" && (o.run.map?.next ?? []).some((id) => o.run.map!.stops.find((x) => x.id === id)!.kind === LAST_STOP), walkOn);
+    const signs = cornerSizes(844, true);
+    let under = 0;
+    for (const s of [ways, last]) {
+      const html = renderState(client, s, [844, 390], "phone");
+      for (const x of mapOf(s).stops) {
+        const from = html.indexOf(` data-stop="${x.id}"`), at = attr(tagsWith(html, { "data-stop": x.id })[0]!, "style")!, d = px(at, "width"), end = html.indexOf(" data-stop=", from + 1);
+        const who = tagsWith(html.slice(from, end < 0 ? undefined : end), {}).find((t) => t.includes("data-stands="));
+        if (who === undefined || px(at, "left") + d / 2 < signs.x) continue;
+        under++;
+        expect(px(at, "top") + d / 2 + 0.34 * d - px(attr(who, "style")!, "height"), x.id).toBeGreaterThanOrEqual(signs.foot - 0.5);
+      }
+    }
+    expect(under).toBeGreaterThan(4);
   });
 
   // "Quiet Please, Lost Property Stash, ladder up" (2026-12-23): two names ran into the next stop's.
