@@ -31,7 +31,7 @@ import type { StoryPicture } from "./scenes.tsx";
 import { WholeScene } from "./scenes.tsx";
 import { opensOn, whenHere } from "./arrive.ts";
 import { Front, filesIn, painted } from "./staged.tsx";
-import { collecting, stopPicture } from "./stop.tsx";
+import { collecting, stopPicture, trainOnLand } from "./stop.tsx";
 import { stopOf } from "./stopnow.ts";
 import { phoneDrawerFace } from "./phone/pages.tsx";
 
@@ -137,6 +137,20 @@ export function endingPictures(flags: readonly string[] = []): readonly StoryPic
   return said.map((lines, i) => picturedOf(`scene/a3-end-${i + 1}`, lines));
 }
 
+/**
+ * A scene whose picture shows the act's own boss, on a run with another (content/seams.ts `<scene>@<his fight>`), before it
+ * has a picture of its own: her train on the act's land, with what is said over it.
+ */
+function onTheLand(o: LtObs, panel: string): Staging | null {
+  const [, act] = /^scene\/a([1-9])-.*@/.exec(panel) ?? [];
+  return act === undefined || art.picture(panelKey(panel)) !== null && panelKey(panel) !== backdropOf(Number(act)) ? null : trainOnLand(o, Number(act));
+}
+/** A scene's picture on this run, with its lines. */
+const toldOn = (o: LtObs, panel: string, lines: readonly Said[]): StoryPicture => {
+  const land = onTheLand(o, panel);
+  return land === null ? picturedOf(panel, lines) : stagedAs(land, lines);
+};
+
 /** A panel's picture with its lines. */
 export function picturedOf(panel: string, lines: readonly Said[]): StoryPicture {
   const picture = panelKey(panel);
@@ -236,7 +250,7 @@ const SCENE_PICTURES: Readonly<Record<string, string>> = {
  * painted and unused.
  */
 export function panelKey(panel: string): string {
-  const id = panel.replace(/^(scene|panel)\//, "");
+  const id = panel.replace(/^(scene|panel)\//, "").replace("@", "-");
   const own = `panel/${id.replace(/-/g, "_")}`;
   if (art.picture(own) !== null) return own;
   const act = /^a([1-9])-/.exec(id);
@@ -256,11 +270,11 @@ export function seamPictures(o: LtObs | null): readonly StoryPicture[] {
     ...inPictures(o.seam).flatMap((p) => {
       const said = saidOn(p);
       // The last of what is said there is said over the carriages he takes, as they roll away.
-      return taken !== null && p.panel === COLLECTS ? [picturedOf(p.panel, said.slice(0, -1)), stagedAs(taken, said.slice(-1))] : [picturedOf(p.panel, said)];
+      return taken !== null && p.panel === COLLECTS ? [picturedOf(p.panel, said.slice(0, -1)), stagedAs(taken, said.slice(-1))] : [toldOn(o, p.panel, said)];
     }),
     ...(o.inner.run.map?.scenes ?? []).filter((x) => !here.includes(x.id)).flatMap((x) => {
       const met = stopPicture(o, x.id);
-      return inPictures(x.panels).map((p) => (met === null ? picturedOf(p.panel, saidOn(p)) : stagedAs(met, saidOn(p))));
+      return inPictures(x.panels).map((p) => (met === null ? toldOn(o, p.panel, saidOn(p)) : stagedAs(met, saidOn(p))));
     }),
   ];
   const won = o.inner.screen.view === "over" && o.inner.screen.result === "won";

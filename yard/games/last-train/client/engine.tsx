@@ -28,6 +28,7 @@ import {
   legalAction,
   mechActProblem,
   newRun,
+  bossCase,
   observe,
   payloadsOf,
   playerEvents,
@@ -37,6 +38,7 @@ import {
   statusTableOf,
   step,
   variantsOf,
+  withOpened,
 } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
@@ -657,7 +659,7 @@ export const engine: Engine<Shape> = {
     const road: RoadObs | null = train === null ? null : { stop: s.inner.screen.screen === "encounter" ? null : stopNow(g, run), train: trainOf(g, run), ...s.did };
     const { bills = [] } = roadOf(train);
     const aboard = (train?.riders ?? []).filter(isRider).map((key) => ({ key, name: RIDERS[key].name, text: carriedWords(g, RIDERS[key]) }));
-    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(s.went === undefined ? {} : { went: s.went }) };
+    return { inner, lays: laidOn(g, s.inner), seam: s.seam, fight: fightOf(g, s, inner, legal), legal, flatcars, ...(start === null ? {} : { start }), ...(train === null ? {} : { carriages: train.flatcars }), ...(berths.length === 0 ? {} : { berths }), ...(road === null ? {} : { road }), ...(aboard.length === 0 ? {} : { aboard }), ...(bills.length === 0 ? {} : { billed: bills }), ...(s.went === undefined ? {} : { went: s.went }), bosses: g.content.acts.map((a) => String(bossCase(g, { ...run, act: a.act }))) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {
@@ -707,11 +709,13 @@ export const engine: Engine<Shape> = {
     fresh: NEW_PROFILE,
     parse: (raw) => {
       const r = (typeof raw === "object" && raw !== null ? raw : {}) as Partial<Profile>;
-      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [] };
+      // Regression (2026-12-23): what a player had met was dropped here, so after the page was opened again a run could be dealt the boss of the one before it.
+      return { runsPlayed: typeof r.runsPlayed === "number" ? r.runsPlayed : 0, coldOpensSeen: Array.isArray(r.coldOpensSeen) ? r.coldOpensSeen : [], ...(typeof r.met === "object" && r.met !== null ? { met: r.met } : {}), ...(Array.isArray(r.opened) ? { opened: r.opened } : {}) };
     },
     // A cold open counts as seen once started, so abandoning the run for a new one does not deal it again (rule 150).
     started: (p, s) => (p.coldOpensSeen.includes(s.inner.run.coldOpen) ? p : { ...p, coldOpensSeen: [...p.coldOpensSeen, s.inner.run.coldOpen] }),
     afterRun: (p, s) => profileAfterRun(p, s.inner),
+    left: (p, s) => withOpened(p, s.inner),
   },
   // A player of the pack reads `inner`. A turn it plays in a fight ends on a payload: here, each card the payload lays is
   // laid on its flatcar, in flatcar order, then the whistle. Every other key is the pack's own.

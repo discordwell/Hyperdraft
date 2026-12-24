@@ -202,7 +202,7 @@ function saysOf(id: string): TipWords {
 }
 
 /** Said wherever the train is a carriage short: the chart's note and the caboose in a fight. */
-export const CARRIAGE_SHORT = "Your train is a carriage short until you beat the Hangman Express.";
+export const CARRIAGE_SHORT = "Your train is a carriage short until you beat the boss of Act 1.";
 /**
  * The caboose while he has her back carriage. Regression (a player's run on Hard, 2026-12-23): Mabel's stop gave a
  * carriage, the fight after it had as many as the one before, and nothing in the fight said why.

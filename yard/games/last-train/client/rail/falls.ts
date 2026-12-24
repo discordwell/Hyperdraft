@@ -11,6 +11,7 @@
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { PoseArt } from "../../../../packages/shell/src/stage/actors.ts";
+import { standsOf } from "../../content/keys.ts";
 import { UP_AGAIN_MS } from "../arrival.ts";
 import { DRAW } from "../skin.tsx";
 import { goesBy } from "./land.ts";
@@ -234,11 +235,30 @@ const LAST: Way = {
   jolts: [700],
 };
 
+/** One with no way of his own yet: he goes down on his nose, whole, and the land takes him. */
+const DOWN: Omit<Way, "art"> = {
+  pose: "hit",
+  shape: 0,
+  lies: 1200,
+  parts: [{ name: "all", about: [0.12, 0.98], turn: [[0, 0], [90, 1], [200, -1], [560, -9, "in"], [700, -6, "out"], [900, -11, "in"], [980, -9.5, "out"], [1200, -11, "in"]], y: [[200, 0], [560, 0.02, "in"], [900, 0.07, "in"], [1200, 0.09]], left: [200, 1100] }],
+  earth: { on: "all", at: [0.08, 0.95], from: 520, to: 1130 },
+  bursts: [{ on: "all", at: [0.35, 0.5], t: 900, ms: 430, r: 0.13 }],
+  hiss: { on: "all", at: [0.4, 0.45], t: 1080, ms: 1300, r: 0.035 },
+  jolts: [560, 900],
+};
+const downs = new Map<string, Way>();
+/** How whoever is drawn by `art` goes: his own way, or for a boss with none yet (content/foes/rows.ts `stands`) the plain one. */
+export function fallOf(art: string): Way | undefined {
+  if (FALLS[art] !== undefined || standsOf(art.replace(/^enemy\//, "")) === undefined) return FALLS[art];
+  if (!downs.has(art)) downs.set(art, { ...DOWN, art });
+  return downs.get(art);
+}
+
 /** The ways by what tells them (beats.tsx): whose they are, and by his fall or his coming. */
 export const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [HORSE.art]: HORSE, [LAST.art]: LAST };
 export const COMES: Readonly<Record<string, Way>> = { [THROWN.art]: THROWN };
 /** Whoever has a way of his own is cut up before it is wanted. */
-const waysOf = (art: string): readonly Way[] => [FALLS[art], COMES[art], ...(art === HORSE.art ? [LAST, THROWN] : [])].filter((w): w is Way => w !== undefined);
+const waysOf = (art: string): readonly Way[] => [fallOf(art), COMES[art], ...(art === HORSE.art ? [LAST, THROWN] : [])].filter((w): w is Way => w !== undefined);
 
 /** The dark that comes up over the act's sky as its last boss lies: from when, and by when it is all there. */
 const DARK = { from: 620, by: 1400 } as const;
@@ -363,7 +383,7 @@ export class Falls {
 
   /** `who` goes at `t`, or comes (the man thrown), by his own way from where he was last drawn; false where he has none, or it is not cut. */
   start(who: FigureId, art: string, comes: boolean, t: number, rail: number): boolean {
-    const way = (comes ? COMES : FALLS)[art];
+    const way = comes ? COMES[art] : fallOf(art);
     const at = this.saw.get(who);
     if (way === undefined || at === undefined || way.parts.some((p) => !this.cuts.has(Falls.key(way, p)))) return false;
     const sprites = new Map<string, Container>();
@@ -392,7 +412,7 @@ export class Falls {
 
   /** The page stands still: whoever falls lies there, and nothing moves. */
   lies(who: FigureId, art: string, rail: number): void {
-    if ((FALLS[art]?.lies ?? 0) > 0) this.start(who, art, false, Number.NEGATIVE_INFINITY, rail);
+    if ((fallOf(art)?.lies ?? 0) > 0) this.start(who, art, false, Number.NEGATIVE_INFINITY, rail);
   }
 
   clear(): void {

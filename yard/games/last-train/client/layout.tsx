@@ -14,6 +14,7 @@ import type { DesignBox, Point, Rect } from "../../../packages/shell/src/game.ts
 import type { HandLay, HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { game } from "../content/index.ts";
+import { standsOf } from "../content/keys.ts";
 import type { FoeData } from "../mechanics/types.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { TRAIN } from "../mechanics/types.ts";
@@ -231,7 +232,7 @@ const foeData = (kind: string): FoeData | undefined => enemies[kind]?.mech?.[TRA
 /** Whether a foe kind is the Devil riding: its train data's role is the Devil's (content foes.ts). */
 export const isRider = (kind: string): boolean => foeData(kind)?.role === "devil";
 /** How many times the one height a foe on the ground stands. */
-export const stature = (kind: string): number => (isRider(kind) ? RIDER : kind === "hound" ? HOUND : 1);
+export const stature = (kind: string): number => standsOf(kind)?.tall ?? (isRider(kind) ? RIDER : kind === "hound" ? HOUND : 1);
 /** The most models the Company Town has standing (the train's tuning). */
 const MODELS = trainTuning(game).townModels;
 
