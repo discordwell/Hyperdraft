@@ -620,7 +620,7 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     reads: ["line"],
   }),
   plainAdds: isSo({
-    say: (n) => `each of them adds ${figure(n)} to the multiplier`,
+    say: (n) => `each adds ${figure(n)} to the multiplier`,
     worth: (n, p) => 1.8 * n * LANDS_FOR * p.point,
     terms: [],
     reads: ["line"],
@@ -1169,7 +1169,7 @@ function doneWords(c: Clause, does: boolean): string {
       said.push(`${said.pop()}, each adding ${figure(d.n)} to the multiplier`);
       continue;
     }
-    // Two things said of the same cards: "is multiplied too, and each of them adds 1 to the multiplier".
+    // Two things said of the same cards: "is multiplied too, and each adds 1 to the multiplier".
     if (flat?.act === "plainTimes" && d.act === "plainAdds") {
       said.push(`${said.pop()}, and ${doWords(d, c)}`);
       continue;

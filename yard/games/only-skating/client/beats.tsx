@@ -91,8 +91,6 @@ export const HOLD = {
   place: 420,
   /** Something of the place comes to somebody (a bell, the tram): until it is on him, and what it does to him is seen after. */
   comes: 560,
-  /** Her lap: until she comes into the picture again (skin/tricks.ts `roundAgain`). */
-  lap: 860,
   /** The Wood Chipper chews on what it was fed. */
   chews: 620,
   /** A Bailiff comes in for a debt, said over the stage as he walks in. */
@@ -1054,8 +1052,8 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return [...guardsHer(met, at, theirs.guards), { beat: "attack", who: FIG.foe(front), at: [HERO], hits: 1, swing: put ? "sweep" : "blow", weight: "small", with: BOOT, ...(put ? {} : { raises: COMES.boot }), ...(stays ? { holds: COMES.stands } : { home: COMES.home, ...(theirs.bails ? {} : { overlaps: true as const }) }) }];
     }
     case LINE_EV.lapped:
-      // The card sent her off on the first of them (`ontoLine`); what it gives comes as she rolls in again, and then they close in.
-      return at.level === "off" ? [] : Array.from({ length: e.n }, (_, i) => [...(i === 0 ? [] : [{ ...move(LAP_CARD, AS.trick), quick: true } as Beat]), hold(HOLD.lap - (i === 0 ? PACE.way : 0), at.level)]).flat();
+      // The card sent her off on the first of them (`playBeats`); what it gives comes once she is back, and then they close in.
+      return at.level === "off" ? [] : Array.from({ length: e.n - 1 }, () => move(LAP_CARD, AS.card));
     case LINE_EV.fired:
       // The Wood Chipper chews (chipper.tsx) before anything comes out of it.
       return e.about?.relic === "wood_chipper" ? [hold(HOLD.chews, at.level)] : [];

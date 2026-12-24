@@ -900,6 +900,30 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does Let It Ride add more each time I ride?", "Does a card's Ride effect happen every time I ride?"],
     },
   ],
+  "c:lap_of_honour": [
+    {
+      id: "lap-and-ride",
+      q: `Is ${card("lap_of_honour")} the same as riding on?`,
+      a: `No. Your cards that say Ride do what they do, they close in on you once, and the next closing-in hit is twice as big, as after a ride. But it's still your turn: you can play more cards, land, or ride on as well. Nothing comes off the bar, no Grip is spent, and nobody takes his turn.`,
+      also: ["Can I land after Lap of Honour?", "Does Lap of Honour cost me a turn?", "How often do they close in for two laps?", "Does Let It Ride count a lap as a ride?"],
+    },
+  ],
+  "c:any_second_now": [
+    {
+      id: "which-closing-in",
+      q: `Which hit does ${card("any_second_now")} count?`,
+      a: `The one you'd take if you rode on now. It doubles every turn you don't land, and the multiplier grows with it. When you land, the hit is counted first and then starts again from the smallest.`,
+      also: ["What is the next closing-in hit?", "Why did Any Second Now add only 2?", "Does Any Second Now grow while it lies in the line?", "Does Lap of Honour make Any Second Now bigger?"],
+    },
+  ],
+  "c:back_to_basics": [
+    {
+      id: "which-are-plain",
+      q: `Which cards does ${card("back_to_basics")} multiply?`,
+      a: `Your plain cards, the ones with damage and no symbol, like an Ollie. ${card("back_to_basics")} is one itself. It works for those already in the line and for those you play after it, until the line is landed or lost.`,
+      also: ["What is a plain card?", "Does Back to Basics multiply an Ollie I played before it?", "Do two Back to Basics multiply twice?"],
+    },
+  ],
   "c:carve": [
     {
       id: "carve-later-spins",

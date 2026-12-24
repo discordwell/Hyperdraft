@@ -56,7 +56,7 @@ describe("their words", () => {
         ],
         [
           "+8 damage. In the line: the damage of your plain cards is multiplied too.",
-          "+8 damage. In the line: the damage of your plain cards is multiplied too and each of them adds 1 to the multiplier.",
+          "+8 damage. In the line: the damage of your plain cards is multiplied too, and each adds 1 to the multiplier.",
         ],
         [
           "+2 to the line. A flip. In the line: the next closing-in hit is added to the multiplier.",

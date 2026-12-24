@@ -52,7 +52,7 @@ import type { Lifts } from "./hand-on.ts";
 import { HAND_PLACE, liftedFrom, useHandOn } from "./hand-on.ts";
 import { SCUFFED } from "./scuffed.tsx";
 import type { Gets, LineChip } from "./kerb-line.tsx";
-import { Line, LineHeld } from "./kerb-line.tsx";
+import { Line, LineHeld, splitOf } from "./kerb-line.tsx";
 import { Carried, HerLight, inTheAir, stands, teaches } from "./hand-moves.tsx";
 import { laidW } from "./hand-row.ts";
 export { RAISED } from "./hand-moves.tsx";
@@ -489,27 +489,35 @@ export function lineChips(v: LineView, o: SkateObs, wiped: Wiped = []): LineChip
     const held = o.run.deck.find((d) => (d.uid as number) === c.uid);
     const def = held === undefined ? undefined : game.content.cards[held.card as keyof typeof game.content.cards];
     const does = def === undefined ? null : cardFxOf(def);
-    const says = countedFx(played, (does === null ? [] : wornFx(does.fx, c.stale ?? 1)[held!.tier > 0 ? 1 : 0]), !c.plain).filter((x) => x.on !== "play").map((x) => clauseWords(x, false));
+    const fx = countedFx(played, (does === null ? [] : wornFx(does.fx, c.stale ?? 1)[held!.tier > 0 ? 1 : 0]), !c.plain), says = fx.filter((x) => x.on !== "play").map((x) => clauseWords(x, false));
+    const closes = v.closing.next * fx.flatMap((x) => (x.on === "while" ? x.do : [])).reduce((n, d) => n + (d.act === "closingTimes" ? d.n : 0), 0);
     const off = Object.fromEntries(KINDS.flatMap((k) => {
       const n = Math.min(gone[k], c.put[k] ?? 0);
       gone[k] -= n;
       return n === 0 ? [] : [[k, n]];
     }));
-    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, off, ...(c.into === undefined ? {} : { into: c.into }), put: c.put, ...lies(smallCard(held)), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }), ...(goes?.uid === c.uid && !c.plain ? { loses: goes.loses } : {}), ...(wiped.includes(c.uid) && !v.cards.slice(i + 1).some((x) => x.uid === c.uid) ? { wiped: true as const } : {}) };
+    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, off, ...(c.into === undefined ? {} : { into: c.into }), put: c.put, ...lies(smallCard(held)), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(closes === 0 ? {} : { closes }), ...(fx.some((x) => x.on === "ride") ? { rides: true as const } : {}), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }), ...(goes?.uid === c.uid && !c.plain ? { loses: goes.loses } : {}), ...(wiped.includes(c.uid) && !v.cards.slice(i + 1).some((x) => x.uid === c.uid) ? { wiped: true as const } : {}) };
   });
+}
+
+/** Whether a card of her hand makes what her line says of a ride happen (Lap of Honour). */
+export function goesRound(o: Pick<SkateObs, "run">, uid: number | null): boolean {
+  const held = o.run.deck.find((d) => (d.uid as number) === uid), def = held === undefined ? undefined : game.content.cards[held.card as keyof typeof game.content.cards];
+  return def !== undefined && (cardFxOf(def)?.fx[held!.tier > 0 ? 1 : 0] ?? []).some((x) => x.do.some((d) => d.act === "lap"));
 }
 
 /**
  * Those cards as what she looks at would leave them (`then`; would.ts): what each would give there, one it takes off the
- * line as going, one it brings as coming, and in the place of one nobody can know yet a card with nothing said of it.
+ * line as going, one it brings as coming, and in the place of one nobody can know yet a card with nothing said of it. One
+ * that counts for more by it is lit; so is one that says Ride, where she asks after a ride or a lap (`round`).
  */
-export function laidChips(v: LineView, o: SkateObs, wiped: Wiped, then: Numbers["line"] | null): readonly LineChip[] {
-  const now = lineChips(v, o, wiped);
-  if (then === null || then.cards === UNSURE) return now;
+export function laidChips(v: LineView, o: SkateObs, wiped: Wiped, then: Numbers["line"] | null, round = false): readonly LineChip[] {
+  const now = lineChips(v, o, wiped), lights = (c: LineChip, was: LineChip): LineChip => ((round && c.rides === true) || splitOf(c).line > splitOf(was).line ? { ...c, lit: true } : c);
+  if (then === null || then.cards === UNSURE) return round ? now.map((c) => lights(c, c)) : now;
   const known = then.cards.flatMap((c) => (c === UNSURE ? [] : [c])), bar = KINDS.some((k) => then.bar[k] === UNSURE) ? v.bar : (then.bar as Bar);
   const chips = lineChips({ ...v, cards: known, bar }, o), laid: LineChip[] = [];
   let next = 0;
-  for (const c of now) laid.push(chips[next]?.uid === c.uid ? chips[next++]! : { ...c, goes: true });
+  for (const c of now) laid.push(chips[next]?.uid === c.uid ? lights(chips[next++]!, c) : { ...c, goes: true });
   const unknown = then.cards.length - known.length;
   return [...laid, ...chips.slice(next).map((c) => ({ ...c, comes: true as const })), ...Array.from({ length: unknown }, (_, i): LineChip => ({ uid: -2 - i, name: "", points: 0, plain: false, put: {}, comes: true, unsure: true }))];
 }
@@ -869,7 +877,7 @@ export function Fight(props: Props) {
       })}
       {takes !== null && <Asked onAsk={setAsksStage}><StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} says={teach} /></Asked>}
       <OverStage takes={takes} act={act}>
-      {mech !== null && <Line line={mech.line} lies={l.line} k={l.u} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null)} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} />}
+      {mech !== null && <Line line={mech.line} lies={l.line} k={l.u} then={lineThen} gets={gets} same={looksAt} on={landedOn(o.turn, asked)} cards={laidChips(mech.line, o, m.wiped ?? [], dealt ? lineThen : null, dealt && !theirs && (asksRide || goesRound(o, looksAt)))} turn={o.turn} dealt={dealt} land={act} blocked={blocked} takes={onHer} />}
       {mech !== null && <Owes debt={mech.debt} then={would?.then.debts ?? null} px={17} at={{ left: l.hero.feet.x + l.hero.height * 0.5, bottom: box.size.h - l.kerb.y + 6 * l.u }} />}
       {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} box={box} l={l} fresh={fresh} card={(uid) => cardSeen(o, uid)} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
