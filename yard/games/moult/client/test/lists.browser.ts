@@ -3,7 +3,7 @@
 // over the others; at an upgrade today's card and tomorrow's stand there together, with what changes marked. So on a desk
 // the pointer goes from entry to entry, and neither the list nor the place moves, neither lies on the other, and the place
 // has the card pointed at, whole. On a phone a press opens the one card, and Back puts it away. A cost that changes is
-// marked as a word is (a player, 2026-12-23: Topple+ costs 0, and nothing said so). A pile of a fight opens at a tap. And
+// marked as a word is (a player, 2026-12-23: Push It Over+ costs 0, and nothing said so). A pile of a fight opens at a tap. And
 // a card on any page, held by a right click or a finger, says what its words mean and what it is made better, as one in
 // the hand does. On the built page, from yard/:
 //   node games/moult/client/test/lists.browser.ts [--only 1728x934] [--dist DIR]
@@ -160,7 +160,7 @@ for (const size of ["1728x934", "1440x900", "844x390", "667x375"]) {
   const nth = async (name: string): Promise<number> => (await page.locator(NAME).allTextContents()).indexOf(name);
   const press = async (i: number): Promise<void> => { await bring(page, i); const p = await mid(page, ENTRY, i); await (phone ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y)); await page.waitForTimeout(60); };
   await load(at(FEW, study), null);
-  let i = await nth("Topple+"), before = await revision(page);
+  let i = await nth("Push It Over+"), before = await revision(page);
   await bring(page, i);
   wants(`${size}, upgrade: the new cost is marked in the list`, await page.locator(ENTRY).nth(i).locator(".card-new").first().textContent(), "Costs 0.");
   if (!phone) wants(`${size}, upgrade: nothing is done before a card is held`, await page.locator(".m-ask button").isDisabled(), true);
@@ -169,7 +169,7 @@ for (const size of ["1728x934", "1440x900", "844x390", "667x375"]) {
   if (!phone) {
     await bring(page, 0);
     for (const j of [0, 3, 5]) { const p = await mid(page, ENTRY, j); await page.mouse.move(p.x, p.y, { steps: 3 }); }
-    wants(`${size}, upgrade: a card held stays`, (await look(page, ".m-place", ENTRY)).shows, "Topple");
+    wants(`${size}, upgrade: a card held stays`, (await look(page, ".m-place", ENTRY)).shows, "Push It Over");
     await page.keyboard.press("Escape");
     wants(`${size}, upgrade: Escape puts it back, and stays on the page`, [await page.locator(".m-ask button").isDisabled(), await page.locator(ENTRY).count() > 0], [true, true]);
     await bring(page, i);
@@ -187,7 +187,7 @@ for (const size of ["1728x934", "1440x900", "844x390", "667x375"]) {
   await page.locator('[data-control="deck"]').first().click();
   await page.locator(ENTRY).first().waitFor();
   const has = await page.locator(NAME).allTextContents();
-  wants(`${size}, upgrade: and to that card alone`, has.filter((x) => x.endsWith("+")), ["Topple+"]);
+  wants(`${size}, upgrade: and to that card alone`, has.filter((x) => x.endsWith("+")), ["Push It Over+"]);
   await page.keyboard.press("Escape");
   if (!phone) {
     await load(at(FEW, study), null);
@@ -238,11 +238,12 @@ for (const size of ["1728x934", "1440x900", "844x390", "667x375"]) {
   const finger = phone ? await page.context().newCDPSession(page) : null, HELD = '.tip[data-pinned="true"]';
   // A long name stands on two lines, and has marks in it that are not seen.
   const bare = (x: string): string => x.replace(/[^\p{L}\p{N}+]/gu, "");
-  for (const { name, state, opens, sel, named } of [
-    { name: "three offered", state: at(MANY, spoils), opens: null, sel: OFFER, named: ".m-entry-name > span" },
-    { name: "the shop", state: at(FEW, shop), opens: null, sel: ".m-hangs:not([data-gone])", named: "[data-card-name]" },
-    { name: "an event", state: at(FEW, squires), opens: null, sel: ".m-entered", named: "b > span" },
-    { name: "her deck", state: at(MANY, shop), opens: '[data-control="deck"]', sel: ENTRY, named: ".m-entry-name > span" },
+  // On a phone's stall and in her deck a finger held on a card opens it large, as one that taps it (2026-12-24).
+  for (const { name, state, opens, sel, named, held } of [
+    { name: "three offered", state: at(MANY, spoils), opens: null, sel: OFFER, named: ".m-entry-name > span", held: HELD },
+    { name: "the shop", state: at(FEW, shop), opens: null, sel: ".m-hangs:not([data-gone])", named: "[data-card-name]", held: phone ? ".m-large" : HELD },
+    { name: "an event", state: at(FEW, squires), opens: null, sel: ".m-entered", named: "b > span", held: HELD },
+    { name: "her deck", state: at(MANY, shop), opens: '[data-control="deck"]', sel: ENTRY, named: ".m-entry-name > span", held: phone ? '.m-place[data-form="leaf"]' : HELD },
   ]) {
     await load(state, opens);
     const wrong: string[] = [], n = await page.locator(sel).count();
@@ -253,16 +254,16 @@ for (const size of ["1728x934", "1440x900", "844x390", "667x375"]) {
       if (!(await card.evaluate((e, at) => e.contains(document.elementFromPoint(at.x, at.y)), p))) { console.log("note", `${size}, ${name}: ${of} is not in sight`); continue; }
       if (finger !== null) await finger.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [p] });
       else { await page.mouse.move(p.x, p.y, { steps: 3 }); await page.mouse.click(p.x, p.y, { button: "right" }); }
-      const shown = await page.locator(HELD).waitFor({ timeout: 3000 }).then(() => true, () => false);
+      const shown = await page.locator(held).waitFor({ timeout: 3000 }).then(() => true, () => false);
       if (finger !== null) await finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       if (!shown) { wrong.push(`${of}: nothing`); break; }
-      const said = await page.locator(HELD).evaluate((e) => ({ title: (e as HTMLElement).dataset["tipOpen"]!, better: e.querySelector("[data-upgrade]")?.textContent ?? "", means: [...e.querySelectorAll("dt")].map((x) => x.textContent!.toLowerCase()) }));
+      const said = await page.locator(held).evaluate((e) => ({ title: (e as HTMLElement).dataset["tipOpen"] ?? e.textContent!, better: e.querySelector("[data-upgrade]")?.textContent ?? e.querySelector(".m-pair")?.textContent ?? "", means: [...e.querySelectorAll("dt")].map((x) => x.textContent!.toLowerCase()) }));
       if (!said.title.includes(of)) wrong.push(`${of}: it is of ${said.title}`);
       if (!bare(said.better).includes(bare(`${of}+`))) wrong.push(`${of}: not what it is made better, but ${JSON.stringify(said.better.slice(0, 40))}`);
-      for (const [word] of says.matchAll(/\b(?:Might|moult|cast|Soft)\b/gi)) if (!said.means.includes(word.toLowerCase())) wrong.push(`${of}: not what ${word} is`);
+      for (const [word] of says.matchAll(/\b(?:Might|moult|old shell|Soft)\b/gi)) if (!said.means.includes(word.toLowerCase())) wrong.push(`${of}: not what ${word} is`);
       if (sel === OFFER) { const { over } = await look(page, HELD, REST); if (over.length > 0) wrong.push(`${of}: lies over ${over.join(", ")}`); }
       await page.keyboard.press("Escape");
-      await page.locator(HELD).waitFor({ state: "detached" });
+      await page.locator(held).waitFor({ state: "detached" });
     }
     wants(`${size}, ${name}: each held says its words and what it is made better`, n === 0 ? ["no card"] : wrong.slice(0, 6), []);
   }

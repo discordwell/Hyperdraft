@@ -13,6 +13,7 @@ import { Marked } from "./marked.tsx";
 import { useMeanings } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { fieldIn, roomOf } from "./page.tsx";
+import { Becomes } from "./said.tsx";
 import type { Ware } from "./stall.tsx";
 import { COUNTER, Hung, Lies, Stall } from "./stall.tsx";
 
@@ -55,6 +56,7 @@ function Large(props: { readonly box: Props["box"]; readonly act: number; readon
       <div className="m-large-says">
         {w.face === undefined && <><h2>{w.name}</h2><p data-words="rules"><Marked text={w.says} /></p></>}
         {means?.node}
+        {w.face !== undefined && <Becomes face={w.face} relics={[]} />}
       </div>
       {/* Bought, it goes from its own place among the others. */}
       <div className="m-large-buys" onClick={onShut}>
