@@ -8,6 +8,7 @@ import type { CSSProperties } from "react";
 import type { CardFace } from "../game.ts";
 import { PHONE, pressRoom } from "../theme/css.ts";
 import { cardPage } from "../wiki/pages.ts";
+import { titleOf } from "./card/name.ts";
 import { Glyph } from "./Glyph.tsx";
 import { useTip } from "./Tip.tsx";
 
@@ -22,7 +23,7 @@ const PLAQUE_H = 30;
 export function plaquesOf(faces: readonly CardFace[]): readonly { readonly face: CardFace; readonly uids: readonly number[] }[] {
   const out: { face: CardFace; uids: number[] }[] = [];
   for (const f of faces) {
-    const same = out.find((p) => p.face.id === f.id && p.face.title === f.title && p.face.upgraded === f.upgraded);
+    const same = out.find((p) => p.face.id === f.id && titleOf(p.face) === titleOf(f));
     if (same === undefined) out.push({ face: f, uids: [f.uid] });
     else same.uids.push(f.uid);
   }
@@ -31,7 +32,7 @@ export function plaquesOf(faces: readonly CardFace[]): readonly { readonly face:
 
 function Plaque(props: { readonly face: CardFace; readonly uids: readonly number[]; readonly fired: Fired | null; readonly phone: boolean; readonly zone: string }) {
   const { face, uids, fired, phone } = props;
-  const name = `${face.title}${face.upgraded ? "+" : ""}`;
+  const name = titleOf(face);
   const tip = useTip({ title: uids.length > 1 ? `${name}, ${uids.length} in play` : name, line: face.text }, { page: cardPage(face), acts: false });
   const lit = fired !== null && uids.includes(fired.uid);
   const w = 34;

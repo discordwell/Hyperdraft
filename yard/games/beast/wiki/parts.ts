@@ -8,8 +8,9 @@ import type { CaseDef, EnemyDef, Game, RunState } from "../../../packages/core/s
 import { caseSlots, orList } from "../../../packages/core/src/index.ts";
 import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { pageRules } from "../content/act3/things.ts";
+import { WAYS } from "../content/act3/ways.ts";
 import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
-import { asksNothingIn, ruleOf, saysOf } from "../mechanics/cage/foes/index.ts";
+import { asksNothingIn, ruleOf, saysOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
 import type { OneHand, Rung } from "../mechanics/types.ts";
@@ -109,15 +110,26 @@ function oneHandPart(game: Game, c: CaseDef, { bars, inside = 0, dreams = 0, run
   };
 }
 
-/**
- * How the things of the Hard fights a run went past come into its last fight (mechanics/cage/gate.ts, index.ts
- * `letThrough`): by the line, for as long as the boss is out, each short of the nerve that waiting took. The front page,
- * the glossary, the run's plan and the last fight's own page all say it.
- */
-export function letIn(game: Game): string {
+/** How those who wait in line come into the last fight (mechanics/cage/gate.ts, index.ts `letThrough`): for as long as the boss is out, each short of the nerve that waiting took. */
+function inLine(game: Game): string {
   const waited = Object.values(game.content.cases).map((c) => caseDataOf(game, c.id)).find((d) => d.queue === true)?.waited ?? 0;
   const left = waited === 0 ? "" : `, each ${share(100 * (100 - waited))} short of breaking`;
-  return `Those that went ahead wait there in line, and are let in one at a time${left}, until the last boss is out of the fight.`;
+  return `let in one at a time${left}, until the last boss is out of the fight`;
+}
+
+/**
+ * What the things of the Hard fights a run went past do at its end: they come in in one of the ways its last boss fights,
+ * and in no other (content/act3/ways.ts, 2026-12-24). The front page, the glossary and the run's plan all say it.
+ */
+export const letIn = (game: Game): string =>
+  `In a run where the last boss opens his door to everything you walked past, they are ${inLine(game)}. In any other run none of them comes. Every map shows which it is, from your first step on.`;
+
+/** What the last boss comes back with once he is shut in, on the page of each way he fights (content/act3/ways.ts). */
+function comesBack(game: Game, caseId: string): string[] {
+  const gate = caseDataOf(game, caseId).gate;
+  if (gate?.comes === undefined) return [];
+  const name = (id: string): string => enemyOf(game, id)?.name ?? id;
+  return [`${WAYS[gate.comes].says} He comes back as ${name(gate.risen)}${gate.with === undefined ? "" : `, and ${name(gate.with)} sits in your cage`}.`];
 }
 
 /** A fight's own parts: its bonus step, what its cells pay, who hides there, what its calls bring in, the front gate's queue. */
@@ -137,14 +149,14 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
   else if (c.tier !== "boss" || c.act < Math.max(...game.content.acts.map((a) => a.act))) {
     out.push({ title: "Prize money", lines: ["As the fight is won, each cell pays prize money by the square of how many are in it."] });
   }
-  const room: string[] = [];
+  const room: string[] = [...comesBack(game, caseId)];
   const hiders = [...hidersIn(game, caseId)];
   if (hiders.length > 0) room.push(`${cap(and(hiders.map((h) => thingSaid(game, h))))} ${hiders.length === 1 ? "hides" : "hide"} here: its intent shows once a card is aimed at it.`);
   room.push(...callsIn(game, c));
   if (data.queue === true) {
     const last = (data.calls ?? []).map((id) => aName(enemyOf(game, id)?.name ?? id));
     room.push(
-      `Every Hard fight you went past this run, in any act, sends its first thing here. It comes at its own act's size. ${letIn(game)}`,
+      `Every Hard fight you went past this run, in any act, sends its first thing here. It comes at its own act's size. They wait there in line, and are ${inLine(game)}.`,
       ...(last.length === 0 ? [] : [`Behind them in the line ${last.length === 1 ? "stands" : "stand"} ${and(last)}, and nothing has frightened them yet.`]),
     );
   }
@@ -200,7 +212,7 @@ function neverMet(game: Game, id: string): boolean {
 export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   const t = thingDataOf(game, enemyId);
   if (t === null) return [];
-  const lines = [...ruleOf(enemyId), ...pageRules(enemyId), `In the cage it pushes the bars with ${t.push}.${hardPushSaid(game, enemyId, t.push)} Its class is ${cap(t.cls)}.`];
+  const lines = [...ruleOf(enemyId), ...pageRules(enemyId), `${staysIn(enemyId) ? "" : `In the cage it pushes the bars with ${t.push}.${hardPushSaid(game, enemyId, t.push)} `}Its class is ${cap(t.cls)}.`];
   if (t.hides === true) lines.push("It hides: its intent shows once a card is aimed at it.");
   else {
     const rooms = hidesIn(game, enemyId);
@@ -238,7 +250,7 @@ export function mapStops(game: Game): OwnStop[] {
         ? k.hidden === true
           ? `It shows as ${k.word} until you reach it${mostOneHand(game) ? `. ${ONE_HAND_ROOMS}` : ", and holds a fight."}`
           : d.tier === "elite"
-            ? "It holds a Hard fight. If you take any other stop on its row, its thing goes on ahead to the front gate at the end of Act 3 and waits there for you."
+            ? "It holds a Hard fight. If you take any other stop on its row, its thing goes on ahead to the front gate at the end of Act 3, and comes in there in a run where the last boss opens his door to it."
             : "It holds a fight."
         : d.does === "prize"
           ? `It holds no fight: it offers a choice of ${d.relics ?? 0} trophies, and you take one or leave both.`
@@ -330,7 +342,7 @@ export function runParts(game: Game): OwnPart[] {
       title: "The starter deck",
       lines: [
         `You start with ${starter.length} cards: ${and(named)}.`,
-        `These are starter cards. No fight, Stores or Shop offers a starter card: they offer ${and(rarities)} cards. Read makes a starter card better as it does any other.`,
+        `These are starter cards. No fight, Lockers or Shop offers a starter card: they offer ${and(rarities)} cards. Read makes a starter card better as it does any other.`,
         "The Shop takes a starter card out of your deck as it does any other, but never the last Put Up Bars, Duck or Hello, Everybody!.",
       ],
     },

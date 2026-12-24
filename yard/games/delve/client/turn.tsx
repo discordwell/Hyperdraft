@@ -11,7 +11,7 @@ import { cardData, cardWidth, courseOf, laidCards, rowView, workRules } from "..
 import type { Counted, Preview, Struck } from "../mechanics/course/forecast.ts";
 import { foesTurn, forecastWork, preview, startsFire } from "../mechanics/course/forecast.ts";
 import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
-import { coursePort } from "../mechanics/course/port.ts";
+import { coursePort, ownName } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
 import { countEdges, edgesOn, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { driveHits, foldCounted, foldGives, foldsStanding, temperMore, temperTiers } from "../mechanics/course/standing.ts";
@@ -49,8 +49,7 @@ export const takes = (game: Game, inner: GameState, row: readonly Laid[]): boole
 
 /** A card of the run by its name, as the hand shows it. */
 function cardName(game: Game, inner: GameState, uid: number): string {
-  const id = inner.run.deck[uid as keyof GameState["run"]["deck"]]?.card;
-  return id === undefined ? "a card" : (game.content.cards[id]?.name ?? id);
+  return inner.run.deck[uid as keyof GameState["run"]["deck"]] === undefined ? "a card" : ownName(game, inner.run.deck, uid);
 }
 
 /** Said when the pack refuses a row and gives no words of its own; the course always gives some. */
@@ -140,7 +139,7 @@ type Forecast = ReturnType<typeof forecastWork>;
  */
 export function dealtOf(p: Preview | null, which: "dealt" | "stopped" = "dealt"): Record<number, Struck[]> {
   const out: Record<number, Struck[]> = {};
-  for (const d of p?.[which] ?? []) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire, foe: d.foe });
+  for (const d of p?.[which] ?? []) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire, foe: d.foe, ...(d.piece === undefined ? {} : { piece: d.piece }) });
   return out;
 }
 
@@ -175,7 +174,7 @@ const sameHits = (a: readonly HitPart[], b: readonly HitPart[]): boolean => a.le
 /** The fight once the row's Work is done, before the foes' turn (course/forecast.ts `forecastWork`), as `observe` shows it. */
 function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview | null, plan: EndTurnPlan | null, payload: string): Outcome {
   const after = f === null ? inner : f.after;
-  // What the foes' turn does to them and the walls, and the Guard it leaves Wren (2026-12-22; Buttress, Rebuild, Standing Stone, Get Behind the Wall).
+  // What the foes' turn does to them and the walls, and the Guard it leaves Wren (2026-12-22; Bounce Back, Rebuild, Standing Stone, Get Behind the Wall).
   const then = f === null ? { hits: [], walls: [], guard: 0, bites: [], signs: [] } : foesTurn(game, inner, payload, after);
   const o = observe(game, after);
   const enc = o.screen.view === "encounter" ? o.screen : null;
@@ -289,11 +288,11 @@ const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) 
 
 /**
  * Each fire of the forecast's Work that changes nothing: the course says `nothing` or `alone` after the fire it is about.
- * `alone` carries the count of cards to the fire's right, the event's own n (ask T5-alone-line: a Temper before a Swing
- * Through and a Drive Home was said to have nothing to its right). And each card of the row that never fires, the fight
+ * `alone` carries the count of cards to the fire's right, the event's own n (ask T5-alone-line: a Temper before a Once
+ * More and a Drive Home was said to have nothing to its right). And each card of the row that never fires, the fight
  * over in the Work first (`unfired`; T7 r3 fixer, 2026-12-09, looker-rules 2: a Pick on the face right of the
  * winning blow showed no mark, and the face still said a Pick laid there digs, though the Work stopped before it). And
- * each card that spends ore with too little in the pack at every fire (`short`; 2026-12-22, Pay Dirt).
+ * each card that spends ore with too little in the pack at every fire (`short`; 2026-12-22, Throw Ore).
  */
 export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[] = []): Idle[] {
   if (f === null) return [];
@@ -318,7 +317,7 @@ export function idleOf(f: Forecast, fires: readonly Fire[], row: readonly Laid[]
 }
 
 /**
- * Whether all a card does is by counts, and every one read 0, or to a kind of foe it found none of: a wall's whole health may be by a count (Tailings Heap), and
+ * Whether all a card does is by counts, and every one read 0, or to a kind of foe it found none of: a wall's whole health may be by a count (Dirt Heap), and
  * Clear the Rubble's junk is among the hand it counts.
  */
 function countsNothing(data: CourseCardData, counted: Counted | undefined): boolean {
@@ -332,11 +331,11 @@ function countsNothing(data: CourseCardData, counted: Counted | undefined): bool
 }
 
 /**
- * Each block whose card does only what it counts (Burst the Vein, Dowsing, Look for Flaws), and in the Work as laid
+ * Each block whose card does only what it counts (Burst the Vein, Behind the Ore, Look for Flaws), and in the Work as laid
  * counted nothing, as an idle `empty` (T7 r6 fixer, 2026-12-09, looker-first-timer F4: Burst the Vein laid with no ore
  * dug hit for nothing, and nothing on the course said so). It reads the count the Work itself read (`Preview.counts`),
  * so a card that counts after this Work is not said to change nothing at its fire (2026-12-22). A wall whose whole health
- * is a count of nothing (Tailings Heap with no ore dug) is one too: it breaks as the Work ends.
+ * is a count of nothing (Dirt Heap with no ore dug) is one too: it breaks as the Work ends.
  */
 function emptyOf(game: Game, inner: GameState, p: Preview | null): Idle[] {
   const out: Idle[] = [];
@@ -462,7 +461,7 @@ function besideOf(inner: GameState, course: CourseView, fires: readonly Fire[]):
   }));
 }
 
-/** The op by which a card reads a count (a road's scaler: Drive Home, Raise the Fold, Temper), if it has one. */
+/** The op by which a card reads a count (a road's scaler: Drive Home, Ring Wall, Temper), if it has one. */
 type ScaleOp = Extract<CourseOp, { readonly op: Scale["op"] }>;
 const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find((op): op is ScaleOp => op.op === "hitStanding" || op.op === "foldMend" || op.op === "edgeTier" || op.op === "countLaid");
 
@@ -474,7 +473,7 @@ const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find
  *
  * - Drive Home: the Cairns standing as it fires (those built to its left this Work count, those to its right do not
  *   yet), and its hits in sizes (`driveHits`);
- * - Raise the Fold: the other walls standing once the Work is done (`foldCounted`), and what it gives (`foldGives`);
+ * - Ring Wall: the other walls standing once the Work is done (`foldCounted`), and what it gives (`foldGives`);
  * - Temper: its tiers, the lift the Work gave it as it fired it (its number, promise 29), and the edges it read
  *   for that lift (`temperTiers`: every one from beside the course, those to its right from its block);
  * - Counting Stones: the cards it has counted once the Work is done, toward the next that fires more (its own number).
@@ -549,7 +548,7 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
       }
       case "edgeTier": {
         // The Work's own lift: a Temper it fired holds it as its number. The count is the one the Work makes for that lift,
-        // by the one function it reads (2026-12-22: a Sledge counts as two and a Draw the Edge makes one of any card, so a
+        // by the one function it reads (2026-12-22: a Sledgehammer counts as two and a Draw the Edge makes one of any card, so a
         // count got back from the lift no longer names the cards).
         const lift = firedNow.has(uid) ? (c.built.find((b) => b.uid === uid)?.n ?? null) : null;
         const count = countEdges(edgesLaid, s.end, r.t, r.starterTier, c.seam.metal, op.at);

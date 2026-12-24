@@ -1,5 +1,5 @@
 // The drafter reads what a found calm pays (2026-12-21, LN743). Its table (players/run-policy.json) was fitted before
-// Hold Still, Mosh Pit and Mic Drop paid for the panic they take off; what a card's
+// Hold Still, Shake It Off and Mic Drop paid for the panic they take off; what a card's
 // words are worth reaches it through the cage's own price (value.ts `cageCardWorth`, the policy's `misc`), so the pay
 // moves each card's score with no weight set by hand, which would count it twice.
 

@@ -47,6 +47,8 @@
 
 import type { ActionDef, EnemyDef, EnemyId, HowDone, NonEmpty, Op } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
+import { BEHIND, STRIKE } from "../../mechanics/cage/foes/scp_1471.ts";
+import { BROOD, PECKS } from "../../mechanics/cage/foes/scp_3199.ts";
 import type { ThingClass, ThingData } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { hardNerveOf } from "../hard.ts";
@@ -55,7 +57,7 @@ import { hitOf, waitOf } from "../things.ts";
 
 /** Act 2's kinds, by key: the enemy id is `beast_a2_<key>`. */
 export const ACT_TWO_THING_KEYS = [
-  "security", "clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "vents", "white", "quiet", "scp_914", "copy", "scp_049", "patient", "scp_106", "director",
+  "security", "clerk", "typewriter", "lab_rat", "specimen", "masked", "head", "vents", "white", "quiet", "scp_914", "copy", "scp_049", "patient", "scp_106", "director", "scp_1471", "scp_3199",
 ] as const;
 export type ActTwoThingKey = (typeof ACT_TWO_THING_KEYS)[number];
 export const actTwoThingId = (k: ActTwoThingKey): EnemyId => enemyId(`${PREFIX}a2_${k}`);
@@ -67,7 +69,9 @@ type Move = {
   readonly hit: number;
   readonly times: number;
   /** The cage's word it also says: `cut` n bars, `call` the case's nth call, or `winds` for a next move of n (mechanics/types.ts `CageEnemyEv`). */
-  readonly cage?: { readonly ev: "cut" | "call" | "burn" | "winds"; readonly n: number };
+  readonly cage?: { readonly ev: "cut" | "call" | "burn" | "winds" | "hatches"; readonly n: number };
+  /** It lays an egg after all that (mechanics/cage/foes/scp_3199.ts). */
+  readonly lays?: true;
   /** Nerve it mends on itself. */
   readonly mend?: number;
 };
@@ -81,18 +85,22 @@ type ThingTwo = {
   /** Run once, in order, before the cycle. */
   readonly opener?: readonly Move[];
   readonly moves: NonEmpty<Move>;
-  /** Moves the cycle never comes to, which only its own rule puts in (mechanics/cage/foes `puts`). */
+  /** Moves the cycle never comes to, which only its own rule puts in (mechanics/cage/foes `puts`, `picks`). */
   readonly apart?: readonly Move[];
   /** The name of the turn it waits out where its room has it (index.ts `Piece.waits`), with its first move said over it. */
   readonly waits?: string;
   readonly hides?: true;
   readonly counts?: number;
+  /** The word on each of its hits (core `AttackOp.flags`), for one whose own rule says when it lands. */
+  readonly word?: string;
 };
 
 const hit = (name: string, how: HowDone, n: number, times = 1): Move => ({ name, how, hit: n, times });
 const cuts = (name: string, how: HowDone, n: number, bars: number): Move => ({ name, how, hit: n, times: 1, cage: { ev: "cut", n: bars } });
 /** A call of the case's nth thing (`mech.cage.calls`), with a hit or none. */
 const calls = (name: string, nth: number, how: HowDone | null = null, n = 0): Move => ({ name, how, hit: n, times: 1, cage: { ev: "call", n: nth } });
+/** An egg's turn: it hatches, and lays where it is big enough to. */
+const hatches = (name: string, lays?: true): Move => ({ name, how: null, hit: 0, times: 1, cage: { ev: "hatches", n: 0 }, ...(lays === undefined ? {} : { lays }) });
 /** A move that hits and cuts n bars off the cage, or hits several times and cuts. */
 const rots = (name: string, how: HowDone, n: number, times: number, bars: number): Move => ({ name, how, hit: n, times, cage: { ev: "cut", n: bars } });
 
@@ -213,6 +221,17 @@ export const ACT_TWO_THINGS: Readonly<Record<ActTwoThingKey, ThingTwo>> = {
     opener: [calls("Security to the Lift", 0)],
     moves: [hit("Hold Him", "fist", 9), hit("Stand Aside", "fist", 4, 2), ...woundUp("Reach for the Switch", hit("Shutters Down", "club", 21))],
   },
+  // SCP-1471, the act's second boss (2026-12-24): as big as O-5 and alone. Its one move is a step, and the blow once it is
+  // right behind him, in his turn or at its end (mechanics/cage/foes/scp_1471.ts).
+  scp_1471: { name: "SCP-1471", role: "boss", nerve: 175, push: 30, cls: "euclid", moves: [hit("Right Behind You", "reach", STRIKE)], word: BEHIND },
+  // SCP-3199, the act's third (2026-12-24): as big as the other two, and alone as the fight opens. It lays, and its nerve and
+  // its push halve three times, so both are eights. Which of its moves each of them makes is its rule's (mechanics/cage/foes/scp_3199.ts).
+  scp_3199: {
+    name: "SCP-3199", role: "boss", nerve: 176, push: 32, cls: "keter",
+    moves: [{ ...hit(BROOD.lays, "reach", PECKS[0]), lays: true }],
+    // The quarter's comes last, so a fight saved before it had one of its own finds the others where they were.
+    apart: [hit(BROOD.pecks, "reach", PECKS[3]), hatches(BROOD.hatchesAndLays, true), hatches(BROOD.hatches), { ...hit(BROOD.laysSoft, "reach", PECKS[2]), lays: true }],
+  },
 };
 
 function nonEmpty<T>(xs: readonly T[], what: string): NonEmpty<T> {
@@ -222,11 +241,12 @@ function nonEmpty<T>(xs: readonly T[], what: string): NonEmpty<T> {
 }
 
 /** A move's operations: its hit, its mend, then the cage's word it says. A move that only calls has no hit. */
-function effectOf(m: Move): Op[] {
+function effectOf(m: Move, word?: string): Op[] {
   const out: Op[] = [];
-  if (m.hit > 0) out.push({ op: "attack", amount: m.hit, times: m.times });
+  if (m.hit > 0) out.push({ op: "attack", amount: m.hit, times: m.times, ...(word === undefined ? {} : { flags: [word] }) });
   if (m.mend !== undefined) out.push({ op: "mend", amount: m.mend, target: { sel: "self" } } as Op);
   if (m.cage !== undefined) out.push({ op: "mech", id: CAGE, ev: m.cage.ev, n: m.cage.n } as Op);
+  if (m.lays === true) out.push({ op: "mech", id: CAGE, ev: "lays", n: 0 } as Op);
   return out;
 }
 
@@ -237,7 +257,7 @@ export function actTwoThingDef(key: ActTwoThingKey): EnemyDef {
   const actions = all.map((m, i): ActionDef => ({
     id: actionId(`${PREFIX}a2_${key}_${i + 1}`),
     name: m.name,
-    effect: effectOf(m),
+    effect: effectOf(m, t.word),
     ...(m.how === null || m.hit === 0 ? {} : { how: m.how }),
   }));
   const waits = t.waits === undefined ? [] : [waitOf(`a2_${key}`, t.waits, t.moves[0])];

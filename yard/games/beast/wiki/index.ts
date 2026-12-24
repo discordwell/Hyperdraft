@@ -34,6 +34,7 @@ import { exampleWords } from "./examples.ts";
 import { BASED_ON, LICENCE_LINE, NOTICE } from "./notice.ts";
 import { caseParts, enemyParts, letIn, mapStops, oneHandPays, runParts } from "./parts.ts";
 import { READINGS, STRONG_DECK } from "./readings.ts";
+import { WAS } from "./was.ts";
 
 /** The rule sections by the player's words: the cage's rules, and the dares'. */
 const SECTION_TITLES: Readonly<Record<string, string>> = { cage: "The cage", dare: "Dares" };
@@ -63,7 +64,7 @@ const FORFEIT = dareTuning(game).forfeit;
 const STEP = dareTuning(game).step;
 /** What a Hard fight walked past sets (content/map.ts `PLAN.passed`): its flag's meaning, the same for every Hard room. */
 const LOOSE_AHEAD = Object.values(game.content.map?.passed ?? {}).length > 0;
-/** The trophies a Stores stop offers (content/map.ts, the kind that `does: "prize"`). */
+/** The trophies a Lockers stop offers (content/map.ts, the kind that `does: "prize"`). */
 const STORES = Object.values(game.content.map?.kinds ?? {}).flatMap((k) => (k.does.does === "prize" ? [k.does.relics ?? 0] : []))[0];
 
 /**
@@ -114,6 +115,7 @@ const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   call: { title: "Calls one in", line: "It calls one more thing into the room." },
   heal: { title: "Fright off", line: "It takes N Fright off itself." },
   hesitate: { title: "Does nothing", line: "It does nothing this turn." },
+  grows: { title: "Hits harder each time", line: "This hit is N more each time it comes." },
 };
 
 /**
@@ -136,10 +138,10 @@ export const wikiData: PackWikiData = {
     standard: [
       "Each turn you draw 5 cards, play them for their text, then end your turn.",
       // W1 r2, looker-rules F8: a hider shows no intent until a card is aimed at it (rule 17), and the map has Unknown
-      // stops; looker-first-timer 5: the basics named Stores and never said what it is.
+      // stops; looker-first-timer 5: the basics named Lockers and never said what it is.
       "Things show their intents before they act, but one that hides shows its intent only once a card is aimed at it. Block stops their hits until your next turn.",
       "After a fight you take one of a few cards or skip them. Your health carries over. Three acts, each ending in a boss. Lose all your health and the run is over.",
-      `Each act is a map of stops: Fights, Hard fights, Unknown stops, most of them rooms one hand long, Rests, Shops and Stores, which offer a choice of ${STORES} trophies. Trophies are this game's relics.`,
+      `Each act is a map of stops: Fights, Hard fights, Unknown stops, most of them rooms one hand long, Rests, Shops and Lockers, which offer a choice of ${STORES} trophies. Trophies are this game's relics.`,
     ],
     different: [
       {
@@ -158,7 +160,7 @@ export const wikiData: PackWikiData = {
         title: "Loud cards scare everything",
         // W1 r1 (looker-rules F8, looker-first-timer surprise 4): Quiet cards frighten what their words say; only their
         // noise is none.
-        text: "When a card has done its act, everything not shut in takes the card's Loud number as Fright, in the cage or out, its own target too. A card with no Loud number on it is quiet: it frightens only what its words say.",
+        text: "When a card has done its act, everything not shut in takes the card's Loud number as Fright, in the cage or out. What the card itself frightens has it in its number already. A card with no Loud number on it is quiet: it frightens only what its words say.",
         rules: rules("cage.loud"),
       },
       {
@@ -243,6 +245,7 @@ export const wikiData: PackWikiData = {
     enemyParts: (id) => enemyParts(game, id),
     runParts: runParts(game),
     stops: mapStops(game),
+    was: WAS,
     readings: READINGS,
     strongDeck: STRONG_DECK,
     // The only move the game itself sets that no thing's own rule puts in is the spider's, on the last turn of the act.

@@ -211,7 +211,7 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
     measure: (r) => M.left(r.fights, r.acts, NAMES),
   },
   "draw-back": {
-    about: "the plain deck with three Read Me the Rules, the Show and the Volume, decks of seventeen x an act of Act 2's size with health carried, for the reference player",
+    about: "the plain deck with three New Plan, the Show and the Volume, decks of seventeen x an act of Act 2's size with health carried, for the reference player",
     units: (seeds) => actUnits(seeds, ["draw3", "show", "volume"], 2, ["reference"]),
     measure: (r) => M.drawBack(r.acts, NAMES),
   },

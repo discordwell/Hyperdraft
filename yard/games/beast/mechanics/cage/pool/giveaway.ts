@@ -7,7 +7,7 @@
 // read the cards used up this fight, played or given (ops/giveaway.ts), so a give-away ahead of a reader on one card
 // counts for it: Bargain Bin gives one away and then reads it. The route's makers are its give-aways (Give It Away,
 // Clear the Shelves, Bargain Bin's own) and its used-up cards (Gift Card); its readers each have a floor at no count
-// (Bargain Bin's scare, Bars on the House's bars, Biggest Giveaway Ever's spread, Bury the Tape's draw); Empty the
+// (Bargain Bin's scare, Bars on the House's bars, Biggest Giveaway Ever's spread, Lost Episodes' draw); Empty the
 // Warehouse makes its count from the hand it uses up, so the hand is its floor (the fixer's F2).
 
 import type { Kind } from "../kind.ts";
@@ -33,5 +33,5 @@ export const GIVEAWAY_KINDS = {
   // The bridge into the Show: cards used up into Hype, used up once a fight (F1). A3 r1
   // (P-giveaway): the synthesis's `giveAway 1, draw 3, topdeck 1, hypeByUsed 2` said itself in 43 words, over
   // `cards.words` (content.card-words). 2026-12-24: it draws nothing, and counts the card it uses up.
-  bury_tape: { name: "Bury the Tape", group: "giveaway", route: "giveaway", role: "reader", aimed: false, usedUp: true, rarity: "rare", base: face(0, giveAway(1), c("hypeByUsed", 3)), upgraded: face(0, giveAway(1), c("hypeByUsed", 4)) },
+  bury_tape: { name: "Lost Episodes", group: "giveaway", route: "giveaway", role: "reader", aimed: false, usedUp: true, rarity: "rare", base: face(0, giveAway(1), c("hypeByUsed", 3)), upgraded: face(0, giveAway(1), c("hypeByUsed", 4)) },
 } as const satisfies Record<string, Kind>;

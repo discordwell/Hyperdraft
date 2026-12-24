@@ -2,7 +2,7 @@
 // Temper's rule (B1, LN167 R1) is P-roads's; its data here.
 //
 // A4 r2 (2026-12-18; LN445, LN449, LN450, LN451, LN456): no card marks an edge "worked" any more. Temper, Edge on Edge
-// and Bellows Chain count the edges on the row (`temperBar`: every edge, or the edges raised past the starter's metal),
+// and Two-Headed Hammer count the edges on the row (`temperBar`: every edge, or the edges raised past the starter's metal),
 // and the smith's other cards lift what the row shows, so the forecast, which is the Work (forecast.ts), shows it. The
 // words tests at the end fail on any player's word "worked", and on "work" said for anything but the Work.
 

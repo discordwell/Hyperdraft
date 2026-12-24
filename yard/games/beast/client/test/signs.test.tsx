@@ -359,7 +359,7 @@ describe("the sign over a thing while a card is held", () => {
 });
 
 // Regression (the fresh player, 2026-12-22, on the build of 018a6b393): SCP-173, looked at, said "It holds a prize, so it
-// loses its next move". A thing Cut to Black had stopped still said so on this day's page.
+// loses its next move". A thing Cliffhanger had stopped still said so on this day's page.
 describe("the reason over a thing that loses its next move", () => {
   const lost = (f: FoeFight) => {
     const { screen } = observe(f.game, f.s);
@@ -391,7 +391,7 @@ describe("the reason over a thing that loses its next move", () => {
     expect(seen).toBeGreaterThan(20);
   });
 
-  it("is the stop, where Cut to Black stopped it one short of its nerve", () => {
+  it("is the stop, where Cliffhanger stopped it one short of its nerve", () => {
     const nerve = lineOf(foeFight(["kennel_dog"], ["duck"]), 0).nerve;
     // Surprise! is 5 and a noise of 1.
     const f = playIn(foeFight([{ key: "kennel_dog", fright: nerve - 7 }], ["cut_to_black", "surprise"], { bars: 20 }), 0);
@@ -787,7 +787,7 @@ describe("SCP-914's booths", () => {
 
   it("shows a card's numbers in it only where they leave its name whole", () => {
     const n = (k: number) => Array.from({ length: k }, () => ({ glyph: "fright", n: 10 }) as unknown as CardNumber);
-    expect([["Surprise!", 1], ["Jump Scare", 2], ["The Unboxing", 3]].map(([title, k]) => boothNumbers(title as string, n(k as number), 1, 80).length)).toEqual([1, 2, 0]);
+    expect([1, 2, 3].map((k) => boothNumbers(n(k), 1, 80).length)).toEqual([1, 2, 0]);
   });
 
   it("lets the card out of the right one as the turn ends, the left one empty, and is done with it by the next hand", () => {

@@ -12,8 +12,9 @@ const reopened = (p: Partial<Profile>): Profile => engine.profiles.parse(JSON.pa
 const several = game.content.acts.filter((a) => bossesOf(a).length > 1);
 
 describe("an act with several bosses", () => {
-  it("is Act 1, on the Grey Man or on SCP-939", () => {
-    expect(bossesOf(game.content.acts[0]).map((b) => game.content.cases[b.fallback]!.enemies.map((e) => game.content.enemies[e.enemy]!.name))).toEqual([["The Grey Man"], ["SCP-939"]]);
+  it("is Act 1, on the Grey Man, on SCP-939 or on SCP-2006, and Act 2, on O-5, on SCP-1471 or on SCP-3199", () => {
+    const names = game.content.acts.slice(0, 2).map((a) => bossesOf(a).map((b) => game.content.cases[b.fallback]!.enemies.map((e) => game.content.enemies[e.enemy]!.name)));
+    expect(names).toEqual([[["The Grey Man"], ["SCP-939"], ["SCP-2006"]], [["O-5"], ["SCP-1471"], ["SCP-3199"]]]);
   });
 
   it.each(several.map((a) => [a.name, a] as const))("ends %s on each in turn for one player", (_, act) => {
