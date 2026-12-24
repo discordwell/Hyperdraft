@@ -23,7 +23,7 @@ import { ringAround } from "../fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { CAST_DRAWN } from "../skin/cast-drawn.ts";
 import type { Stance } from "../skin/foe-acts.ts";
-import { DOORMAN_READY, LEAPS, POUNCES, READY, stanced } from "../skin/foe-acts.ts";
+import { DOORMAN_READY, GRASPS, LEAPS, POUNCES, READY, stanced } from "../skin/foe-acts.ts";
 import { SIDE_DOOR } from "../skin/names.ts";
 import { CAST_RIGHT } from "../skin/reach.ts";
 import { inFight } from "../skin/theatre.tsx";
@@ -141,6 +141,35 @@ describe("the way SCP-939 comes for him", () => {
       expect(over.length, `${size}: over it`).toBeGreaterThan(10);
       expect(Math.max(...over), `${size}: its lowest foot under the cage's top, in px`).toBeLessThanOrEqual(2);
       expect(nearest, `${size}: at him`).toBeLessThan(him.feet.x + 0.3 * him.height);
+    }
+  });
+});
+
+// Regression (filmed, 2026-12-24): its arms folded up at the first of five blows and nothing of it came near him.
+describe("the way SCP-3125 strikes him", () => {
+  it("has an arm on him as each of its five blows lands, and off him between two", () => {
+    const m = modelOf(caughtPart()), who = thingFigure(standing(m).find((e) => (e.enemy as string).endsWith("scp_3125"))!.uid as unknown as number);
+    for (const { size, box } of BOXES) {
+      const l = fightLayout(DRESS, m, box)!, s = l.stands.get(who)!, him = l.stands.get(HERO)!, unit = s.height * UNIT, floor = s.feet.y - MIDDLE * s.height;
+      const { root, animate } = inFight(sceneWith(DRESS)(m, box)!.figures.find((x) => x.id === who)!.art);
+      const drawn = (landed: number, next: number) => {
+        animate(3 + landed + next, 0, 0, { name: GRASPS, began: 3, at: landed === 0 ? next / 2 : 0.5, to: { across: (him.feet.x - s.feet.x) / unit, up: 0, tall: him.height / s.height }, blows: { landed, of: 5, next } });
+        root.updateMatrixWorld(true);
+        const points: THREE.Vector3[] = [];
+        root.traverse((x) => {
+          if (!(x instanceof THREE.Mesh) || !x.visible) return;
+          const at = x.geometry.getAttribute("position");
+          for (let i = 0; i < at.count; i += 7) points.push(new THREE.Vector3().fromBufferAttribute(at, i).applyMatrix4(x.matrixWorld));
+        });
+        return points.map((p) => ({ x: s.feet.x + p.x * unit, y: floor - p.y * unit }));
+      };
+      const nearest = (landed: number, next: number): number => Math.min(...drawn(landed, next).map((p) => p.x));
+      for (const k of [1, 2, 3, 4, 5]) {
+        const on = nearest(k, 0);
+        expect(on, `${size}: blow ${k}`).toBeLessThan(him.feet.x + 0.1 * him.height);
+        expect(on, `${size}: blow ${k}, not past him`).toBeGreaterThan(him.feet.x - 0.25 * him.height);
+        expect(nearest(k - 1, 0.5), `${size}: before blow ${k}`).toBeGreaterThan(on + 0.3 * him.height);
+      }
     }
   });
 });

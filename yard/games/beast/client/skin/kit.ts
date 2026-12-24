@@ -7,6 +7,7 @@ import * as THREE from 'three';
 // when it attacks (`charge`). `Kit` is what a figure's builder is handed; `Build` is a builder.
 
 import type { Stance } from './foe-acts.ts';
+import type { Grasps } from './foe-pose.ts';
 
 export type Motion = (time: number, attack: number, hit: number) => void;
 /** Where a figure has gone from its place by itself, across and up in its own heights: the stage's shadow and glow go with it. */
@@ -170,6 +171,8 @@ export type Mood = {
   readonly hatches: number | null;
   /** How far it is through throwing a lock (lock-throw.ts), or null while it throws none (the Doorman). */
   readonly throws: number | null;
+  /** Which of its arms are out for him, or null while none is (SCP-3125). */
+  readonly grasps: Grasps | null;
 };
 
 /**

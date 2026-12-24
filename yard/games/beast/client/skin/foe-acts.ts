@@ -239,6 +239,29 @@ const baresAt: FoeAct = {
 };
 
 /**
+ * SCP-3125 strikes him from where it hangs (2026-12-24, as asked: "each of the five is one arm that reaches him"): for each of
+ * several blows one of its five arms is drawn back, shoots out over the cage and is on him as that blow lands, and is home as
+ * the next one does; for a single blow all five are on him at once. Its arms are scp_3125.ts's. Regression (filmed,
+ * 2026-12-24): they folded up at the first blow and stayed so, and he was hit five times by nothing.
+ */
+export const GRASPS = "grasps";
+const ARMS = 5;
+/** Drawn back, and then quicker and quicker; and off him again, both over their part of the way, 0 to 1. */
+const outTo = (u: number): number => -0.3 * swell(u, 0, 0.26, 0.5) + max(0, (u - 0.34) / 0.66) ** 1.8, homeAgain = (u: number): number => 1 - ease(u, 0.1, 0.72);
+const graspsAt: FoeAct = {
+  ms: 1000, aim: "him",
+  at: (t, to, { landed, of, next } = { landed: 0, of: 1, next: 0 }) => {
+    const all = of <= 1, comes = landed < of ? landed % ARMS : -1, goes = landed > 0 ? (landed - 1) % ARMS : -1;
+    const out = landed === 0 ? min(1, t / 500) : next, back = landed < of ? next : max(0, t - 500) / 500;
+    const arms = Array.from({ length: ARMS }, (_, i) => {
+      if (all) return landed === 0 ? outTo(max(0, out - 0.03 * i) / (1 - 0.03 * i)) : homeAgain(back);
+      return i === comes ? outTo(out) : i === goes ? homeAgain(back) : 0;
+    });
+    return { attack: 0.3 * trip(t, 0, 200, 560, 900), ...(to === null ? {} : { grasps: { arms, to } }) };
+  },
+};
+
+/**
  * A spider of SCP-3125's room jumps on him from where it stands, over the cage and whoever is in its way, hangs on him for
  * the blow and is thrown back where it came from. All that are loose crouch at once and leave together, and each lands on
  * him `POUNCE.next` after the one before (2026-12-24, asked for so: "they should all attack at once"; beats.tsx `pounces`).
@@ -589,7 +612,7 @@ export const unstanced = (key: string): readonly [key: string, stances: readonly
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
 /** The act a move's name says, or null. */
-export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === LEAPS ? leapsAt : name === BARES ? baresAt : name === POUNCES ? pouncesAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
+export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === LEAPS ? leapsAt : name === BARES ? baresAt : name === POUNCES ? pouncesAt : name === GRASPS ? graspsAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
 
 /** Where a body stands from its place, tipped on its foot and grown from the floor: its middle, half its height over the floor at rest. */
 export function middleOf(p: FoePose): readonly [across: number, up: number] {
