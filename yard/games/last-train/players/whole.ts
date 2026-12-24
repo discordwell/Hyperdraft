@@ -12,6 +12,7 @@
 // it comes so far; --openings plays on from those of one act, so a change is read on the same trains again and again,
 // without what came before, and --one ends a run with its first fight,
 // and --room a3_mail puts that fight at the stop ahead of every one, so a room is read on all the same trains.
+// --boss a2_town puts that boss at the end of its act, in whole runs and in kept ones; it may be given once for each act.
 // --give puts these fittings and cards on every train as it opens, and --till 3 ends a run as Act 3 begins.
 // One row a run goes to --out, and --read prints the same of rows already played. --cards and --fights add a line for each.
 // --shy goes round Act 1's hard fights where there is a way, and --sign takes those of the Devil's offers.
@@ -21,7 +22,7 @@ import { appendFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } f
 import { cpus } from "node:os";
 import { parseArgs } from "node:util";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
-import type { Action, Game, GameState, Json } from "../../../packages/core/src/index.ts";
+import type { Action, CaseId, Game, GameState, Json } from "../../../packages/core/src/index.ts";
 import { caseDef, deckCards, legalAction, newRun, observe, seed, step, withNamedTuning } from "../../../packages/core/src/index.ts";
 import { makeBot, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import type { CardKey, FightKey } from "../content/keys.ts";
@@ -45,7 +46,7 @@ const { values: o } = parseArgs({
   args: isMainThread ? process.argv.slice(2) : (workerData as { argv: string[] }).argv,
   options: {
     runs: { type: "string", default: "40" }, from: { type: "string", default: "0" }, bot: { type: "string", default: "greedy" }, tuning: { type: "string", default: "as-decided" }, regular: { type: "boolean", default: false },
-    threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, with: { type: "string", multiple: true, default: [] }, foes: { type: "string", multiple: true, default: [] }, out: { type: "string" }, sign: { type: "string", default: "" }, shy: { type: "boolean", default: false }, keep: { type: "string" }, openings: { type: "string" }, give: { type: "string", default: "" }, till: { type: "string", default: "4" }, one: { type: "boolean", default: false }, room: { type: "string" }, act: { type: "string", default: "3" }, read: { type: "string", multiple: true }, cards: { type: "boolean", default: false }, fights: { type: "boolean", default: false },
+    threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, with: { type: "string", multiple: true, default: [] }, foes: { type: "string", multiple: true, default: [] }, out: { type: "string" }, sign: { type: "string", default: "" }, shy: { type: "boolean", default: false }, keep: { type: "string" }, openings: { type: "string" }, give: { type: "string", default: "" }, till: { type: "string", default: "4" }, one: { type: "boolean", default: false }, room: { type: "string" }, boss: { type: "string", multiple: true, default: [] }, act: { type: "string", default: "3" }, read: { type: "string", multiple: true }, cards: { type: "boolean", default: false }, fights: { type: "boolean", default: false },
   },
 });
 
@@ -73,6 +74,12 @@ function withRoom(s: GameState, fight: string): GameState {
   const stops = map.stops.map((x) => (x.id.replace(/[a-z]$/, "") === String(s.run.day) ? { ...x, kind: "fight", case: fight } : x));
   return { ...s, run: { ...s.run, map: { ...map, stops } } } as GameState;
 }
+/** The run with this boss at the end of its act, whoever it was dealt. */
+function withBoss(game: Game, s: GameState, boss: string): GameState {
+  const { id, act } = caseDef(game.content, boss as CaseId);
+  const { places, last } = s.run.deal ?? { places: {}, last: [] };
+  return { ...s, run: { ...s.run, deal: { ...s.run.deal, last, places: { ...places, [act]: { ...places[act], boss: id } } } } };
+}
 /** The day of Act 1 a run is kept on: its middle, with a first few cards taken and its hard fights still ahead. */
 const MIDDLE = 5;
 
@@ -82,6 +89,7 @@ function playNth(game: Game, n: number): Row {
   let s = o.openings === undefined ? newRun(game, { seed: seed(seedsOf("dev", 1, n)[0]!), difficulty: o.regular ? "regular" : "hard" }) : (JSON.parse(readFileSync(openingOf(o.openings, o.act, n), "utf8")) as GameState);
   let act = o.openings === undefined ? 0 : s.run.act;
   if (o.room !== undefined) s = withRoom(s, o.room);
+  for (const boss of o.boss) s = withBoss(game, s, boss);
   s = given(game, s, o.give.split(",").filter((k) => k !== ""));
   bot.reset();
   const fights: Fight[] = [];

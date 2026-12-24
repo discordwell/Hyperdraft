@@ -271,7 +271,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "t:grit": [
     { id: "strength-fist", q: "What does the fist on a foe mean?", a: "The fist is Strength. By a foe's health, +1 means each of its hits does 1 more. In its next move, the fist is Strength the foe is about to gain.", also: ["what does the fist mean", "what is the +1 on enemies", "what does the fist with a number mean", "what does the fist +1 on enemies mean", "an enemy has a fist icon with 3", "what is the fist icon"] },
-    { id: "strength-lose", q: "Can a foe lose its Strength?", a: `Only ${theFoe("hangman")} can: what its hook gave it goes when the ${foe("hook_car")} falls. Any other Strength stays for the whole fight.`, also: ["how do I remove Strength", "can I make a foe weaker", "does Strength wear off"] },
+    { id: "strength-lose", q: "Can a foe lose its Strength?", a: `Some of it. A foe that gained Strength when a carriage was taken off your train, like ${theFoe("hangman")}, loses it when the foe holding that carriage falls. Any other Strength stays for the whole fight.`, also: ["how do I remove Strength", "can I make a foe weaker", "does Strength wear off"] },
   ],
   "t:exposed": [
     { id: "flag-long", q: "How long does Flagged for 2 turns last?", a: "This turn and the next. Your carriages' hits as you end that next turn still count.", also: ["how long does Flagged last", "when does Flagged wear off", "is Flagged for 1 turn only this turn"] },

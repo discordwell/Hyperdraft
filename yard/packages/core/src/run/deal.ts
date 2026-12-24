@@ -74,10 +74,14 @@ export function dealFor(game: Game, setup: { readonly seed: Seed; readonly diffi
   return Object.keys(places).length === 0 && lastMet.length === 0 && opened.length === 0 ? undefined : { places, last, ...(relics.length === 0 ? {} : { relics }), ...(opened.length === 0 ? {} : { opened }) };
 }
 
-/** The cases this run met, each one closed and the one it was lost in, the callers, and the relics of its first choice. */
+/** The dealt bosses a run on a map has shown its player: a map shows who waits at the end of its act from the first step. */
+export const bossesShown = (run: RunState): readonly CaseId[] =>
+  run.map === undefined ? [] : Object.entries(run.deal?.places ?? {}).flatMap(([act, p]) => (Number(act) <= run.act && p.boss !== undefined ? [p.boss] : []));
+
+/** The cases this run met, each one closed and the one it was lost in, the bosses its maps showed, the callers, and the relics of its first choice. */
 export function metIn(state: GameState): readonly string[] {
   const lost = state.screen.screen === "encounter" ? state.screen.enc.caseId : state.run.lastEncounter?.case;
-  return [...new Set([...state.run.closed, ...(lost === undefined ? [] : [lost]), ...(state.run.called ?? []).map((c) => c.id), ...(state.run.shown?.first ?? [])])];
+  return [...new Set([...state.run.closed, ...(lost === undefined ? [] : [lost]), ...bossesShown(state.run), ...(state.run.called ?? []).map((c) => c.id), ...(state.run.shown?.first ?? [])])];
 }
 
 const dealt = new WeakMap<ActDef, Map<string, ActDef>>();
