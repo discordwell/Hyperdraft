@@ -3,8 +3,9 @@
 
 import type { Purse } from "../engine.ts";
 
-export type Counted = "blood" | "containers" | "lights" | "day";
-const COUNTED = ["blood", "containers", "lights", "day"] as const;
+/** The lights have a clock of their own (`look/city/burns.ts`). */
+export type Counted = "blood" | "containers" | "day";
+const COUNTED = ["blood", "containers", "day"] as const;
 /** When the first step of a number is, and how long after it each next one: ms. */
 export type Steps = { readonly first: number; readonly apart: number };
 type Walk = Steps & { readonly from: number; readonly to: number };
