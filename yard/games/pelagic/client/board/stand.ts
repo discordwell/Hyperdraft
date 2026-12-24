@@ -531,14 +531,15 @@ export function hunterTag(b: Pick<Board, "hunter" | "lanes">, m: Measure, of: Pi
   if (of?.flags.includes("sword") === true) return ((letter(m, 20, 13) * (m.phone ? 2.4 : 1.16 * (2 + of.flags.length))) / 2 + 6) / m.k;
   const first = m.phone ? 104 : 46;
   if (b.hunter === null) return first;
-  const box = lifeBox(m, { moves: b.hunter.after !== b.hunter.hp, doubt: false, marks: Math.max(1, statusesOn(b.hunter.foe)) });
+  const box = lifeBox(m, { moves: b.hunter.after !== b.hunter.hp, doubt: false, marks: Math.max(1, statusesOn(unlit(b))) });
   const left = lifeLeft(m, m.hunterBar.x, box, false);
   const wide = first + (m.hunterBar.x * m.k - (box.w - box.more) / 2 - left) / m.k;
   // A narrow hunter throws from over its own life, and one that strikes twice from level with it: all its numbers stand
   // side by side with it, none on its heart (Pelagic's screen, 2026-12-22: the second strike's number stood on it).
   // What the arms round Maren add is written there too, about as wide as two marks.
   const sleeve = !m.phone && b.hunter.fate?.word === "clasp" && b.hunter.fate.harder > 0 ? 2 : 0;
-  const marks = Math.max(0, ...b.lanes.filter((l) => byHunter(l.ref)).map((l) => l.flags.length)) + sleeve;
+  const his = b.lanes.filter((l) => byHunter(l.ref));
+  const marks = Math.max(0, ...his.map((l) => l.flags.length)) + (his.some((l) => l.lit) ? 1 : 0) + sleeve;
   const half = (letter(m, 20, 13) * 1.16 * (2 + (m.phone ? 0 : marks))) / 2;
   // A big one throws from so far out before its life that nothing more is needed.
   const big = m.phone && hunterSize(b).w * 0.48 >= THROWS;
@@ -549,6 +550,11 @@ export function hunterTag(b: Pick<Board, "hunter" | "lanes">, m: Measure, of: Pi
 const THROWS = 176;
 const throwsFrom = (m: Measure, hunter: Size): number => m.hunter.x - Math.min(THROWS, hunter.w * 0.48);
 
+/** The hunter's statuses but for the Dazzles that lie on strikes of its: each is seen there, and is not said twice. */
+export function unlit(b: Pick<Board, "hunter" | "lanes">): { readonly statuses: Readonly<Record<string, number>> } {
+  const statuses = b.hunter!.foe.statuses as Readonly<Record<string, number>>;
+  return { statuses: { ...statuses, dazzled: Math.max(0, (statuses["dazzled"] ?? 0) - b.lanes.filter((l) => l.lit).length) } };
+}
 /** How many statuses stand on a foe's life: its Sting hangs off the end of it instead (water.tsx `StungMark`). */
 export const statusesOn = (e: { readonly statuses: object }): number => Object.entries(e.statuses).filter(([id, n]) => id !== "stung" && id !== "grown" && typeof n === "number" && n > 0).length;
 

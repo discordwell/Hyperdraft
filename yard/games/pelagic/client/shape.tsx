@@ -33,7 +33,7 @@ import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { WayView } from "../mechanics/fall/gang.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
 import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
-import { FALL, FALL_EV, parsePayload, payloadText } from "../mechanics/types.ts";
+import { FALL, FALL_EV, lightText, parsePayload, payloadText } from "../mechanics/types.ts";
 
 export type { Body, CardKind, Colour, EatView, FallPayload, FallView, StrikePart, FollowerView, KinBlock, KinView, ManaCost, OrderKind, PlayWay, StrikerAhead, StrikeRef, Thing, Told };
 
@@ -51,6 +51,8 @@ export const strikeRef = (x: string): StrikeRef => (x.startsWith("h") ? (x as St
 export const KEY = {
   /** Sets one follower's order in the draft: `order:3:s`, `order:3:s@12`, `order:3:w`, `order:5:g>h2`, `order:5:g>12`, `order:3:s>h`. */
   order: (follower: number, o: OrderChoice) => `order:${follower}:${orderText(o)}` as ActionKey,
+  /** Puts the Dazzles on the hunter on these of its strikes: `light:h2`, `light:h.h3`. */
+  light: (on: readonly StrikeRef[]) => `light:${lightText(on)}` as ActionKey,
   /** Opens the spend step (the hand above its limit as END TURN is pressed, 3.2 step 6), and backs out of it. */
   spendOpen: "spend:open" as ActionKey,
   spendBack: "spend:back" as ActionKey,
@@ -62,6 +64,7 @@ export const KEY = {
 
 export type ClientKey =
   | { readonly t: "order"; readonly follower: number; readonly order: OrderChoice }
+  | { readonly t: "light"; readonly on: readonly StrikeRef[] }
   | { readonly t: "spendOpen" }
   | { readonly t: "spendBack" }
   | { readonly t: "spend"; readonly card: number };
@@ -72,6 +75,8 @@ export function readKey(key: string): ClientKey | null {
   if (key === KEY.spendBack) return { t: "spendBack" };
   const spend = /^spend:([0-9]+)$/.exec(key);
   if (spend !== null) return { t: "spend", card: Number(spend[1]) };
+  const light = /^light:(h[0-9]*(?:\.h[0-9]*)*)$/.exec(key);
+  if (light !== null) return { t: "light", on: light[1]!.split(".").map(strikeRef) };
   const order = /^order:([0-9]+):([sgew])(?:@([0-9]+))?(?:>(h[0-9]*|[0-9]+))?$/.exec(key);
   if (order === null) return null;
   const kind = order[2] as OrderKind;
@@ -175,6 +180,8 @@ export type StrikeAhead = {
   /** Whom of hers it bites, unguarded, by a rule that has it leave Maren alone. */
   readonly bites: number | null;
   readonly guards: readonly { readonly follower: number; readonly takes: number }[];
+  /** A Dazzle lies on it: `amount` is what that leaves. */
+  readonly lit: boolean;
 };
 
 /**
@@ -247,6 +254,8 @@ export type TurnView = {
   readonly draft: FallPayload;
   /** Each follower's ways to act, by follower id. */
   readonly choices: Readonly<Record<number, readonly Way[]>>;
+  /** The strikes the Dazzles on the hunter lie on, the one she misses least first, and its others: one may be moved to any of those. */
+  readonly lights: { readonly lit: readonly StrikeRef[]; readonly may: readonly StrikeRef[] };
   /**
    * What the kin do if END TURN is pressed on the draft: who blocks whom, and why (the module's own `kinBlocks`; the
    * owner, 2026-12-21: what a foe will do in answer to the player is seen before he commits).
@@ -625,6 +634,7 @@ export const DROP = {
   pearl: (c: Colour) => `pearl:${c}`,
   act: "act",
   rise: "rise",
+  light: (on: StrikeRef) => `light:${on}`,
   place: (o: OrderChoice) => `place:${orderText(o)}`,
 } as const;
 
@@ -639,6 +649,8 @@ export const CONTROL = {
   follower: (id: number) => `follower:${id}`,
   place: (o: OrderChoice) => DROP.place(o),
   rise: DROP.rise,
+  /** The number of a strike a Dazzle lies on, where that is picked up. */
+  light: (on: StrikeRef) => `lies:${on}`,
   spend: (card: number) => `spend:${card}`,
   spendBack: "spend-back",
   setting: (key: string) => `setting:${key}`,

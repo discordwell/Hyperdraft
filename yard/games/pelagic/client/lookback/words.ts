@@ -2,6 +2,7 @@
 // (engine.tsx `nameOf`: "Rockfish guards the hunter's strike"). A card played and an ink turn by themselves ("Play Krill",
 // "Ink with Scraps"); a follower is told to do what the page says it does.
 
+import { andList } from "../../../../packages/core/src/index.ts";
 import type { Did, Words } from "../../../../packages/lookback/src/words.ts";
 import { didOf } from "../../../../packages/lookback/src/words.ts";
 import { strikesOn } from "../../mechanics/fall/block.ts";
@@ -81,6 +82,10 @@ function together(steps: readonly { readonly key: string; readonly on: Looked }[
 function tellOf(key: string, on: Looked): Did | null {
   const k = readKey(key), { play, then } = thenOf(key);
   if (k?.t === "order") return orderDid(on, k.follower, k.order);
+  if (k?.t === "light") {
+    const which = andList(k.on.map((x) => strikeIs({ ...on, plan: { ...on.plan, light: [] } }, x)));
+    return { do: `halve ${which}`, ...same(`halved ${which}`) };
+  }
   if (k?.t === "spend") return didOf(turns.name(on, key as ActionKey).replace(/^(?:Spend|Keep)/, "Give up"));
   if (then !== null) {
     const card = didOf(turns.name(on, play as ActionKey)), guard = orderDid(on, 0, then, "it");

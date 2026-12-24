@@ -1,0 +1,155 @@
+// A Dazzle on the hunter lies on one of its strikes, and she says on which (the lead, 2026-12-24: "She moves it to another
+// strike by the same gestures the page has already for strikes"): it is picked up at the number of the strike it lies on and
+// let go on another, or that other is pressed. While it is over a strike, or the pointer on one, the turn is shown as it
+// would be with it there (turn.tsx `ahead`); a change is a change of the draft, free, and UNDO takes it back.
+
+import type { CSSProperties, PointerEvent as ReactPointer, ReactNode, RefObject } from "react";
+import { useEffect, useRef } from "react";
+import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
+import type { ActionKey, Send, Touched } from "../../../../packages/shell/src/game.ts";
+import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
+import { swallowReleaseClick } from "../../../../packages/shell/src/ui/click.ts";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import type { TipProps } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
+import type { StrikeRef } from "../../mechanics/types.ts";
+import type { Shape, TurnView } from "../shape.tsx";
+import { CONTROL, DROP } from "../shape.tsx";
+import { lightKey } from "../turn.tsx";
+import { MOVED, besides, onWater, overFinger } from "./hands.ts";
+import { live, placed } from "./live.ts";
+import type { Measure, Pt } from "./measure.ts";
+import { nearWay } from "./measure.ts";
+import type { LaneWay } from "./stand.ts";
+
+/** What her hand may do at a strike's number: pick up the Dazzle that lies on it, or press it to bring one there. */
+export type LightAt = { readonly t: "lies"; readonly grab: (e: ReactPointer<HTMLElement>) => void } | { readonly t: "comes"; readonly key: ActionKey };
+/** How far from a strike a Dazzle may be let go and still lie on it, in units. */
+const REACH = 70;
+
+type Sea = { readonly water: RefObject<HTMLElement | null>; readonly turn: TurnView | null; readonly planning: boolean; readonly u: Measure; readonly ways: readonly LaneWay[]; /** A strike that comes down no way, by where its number stands. */ readonly rings: readonly (Pt & { readonly ref: StrikeRef })[]; readonly send: Send<Shape> };
+
+/** The Dazzles on the hunter as her hand has them: what may be done at each strike, and the one she holds, to be drawn. */
+export function useLights(sea: Sea): { readonly at: (ref: StrikeRef) => LightAt | null; readonly held: ReactNode } {
+  const latest = useRef(sea);
+  latest.current = sea;
+  const orb = useRef<HTMLSpanElement>(null);
+  const drop = useRef<(() => void) | null>(null);
+  useEffect(() => () => drop.current?.(), []);
+
+  const grab = (from: StrikeRef) => (e: ReactPointer<HTMLElement>): void => {
+    if (e.button !== 0 || !e.isPrimary || latest.current.turn?.lights.may.length === 0) return;
+    const touch = e.pointerType !== "mouse";
+    const it: Touched = { kind: "control", id: CONTROL.light(from) };
+    const start = { x: e.clientX, y: e.clientY };
+    let moved = false;
+    let over: ActionKey | null = null;
+    const carry = (ev: PointerEvent): void => {
+      const { water, turn, u, ways, rings } = latest.current;
+      const q = onWater(water.current, ev, u);
+      const p = { x: q.x, y: q.y - (touch ? overFinger(u) : 0) };
+      if (orb.current !== null) Object.assign(orb.current.style, { opacity: "1", transform: placed(p, u.k) });
+      const lights = turn?.lights ?? { lit: [], may: [] };
+      const near = [...ways.map((w) => ({ ref: w.lane.ref, d: nearWay(w.way, p) })), ...rings.map((r) => ({ ref: r.ref, d: Math.hypot(r.x - p.x, r.y - p.y) }))]
+        .filter((x) => x.d < REACH && (lights.may.includes(x.ref) || lights.lit.includes(x.ref)))
+        .sort((a, b) => a.d - b.d)[0];
+      over = near === undefined ? null : lightKey({ lights }, near.ref, from);
+      live.hold(over === null ? null : { t: "key", key: over });
+    };
+    const move = (ev: PointerEvent): void => {
+      if (ev.pointerId !== e.pointerId || (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < MOVED)) return;
+      if (!moved) {
+        tips.lifted(e.pointerId);
+        sayTouch("lift", it);
+      }
+      moved = true;
+      carry(ev);
+    };
+    const stop = (): void => {
+      drop.current = null;
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("pointerup", up, true);
+      window.removeEventListener("pointercancel", lost, true);
+      window.removeEventListener("blur", lost);
+      window.removeEventListener("keydown", escape, true);
+      if (moved) live.hold(null);
+      if (orb.current !== null) orb.current.style.opacity = "0";
+    };
+    const up = (ev: PointerEvent): void => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (moved) {
+        carry(ev);
+        swallowReleaseClick();
+      }
+      const key = moved ? over : null;
+      stop();
+      if (key !== null) latest.current.send({ kind: "act", key });
+      else if (moved) sayTouch("back", it);
+    };
+    const lost = (): void => {
+      stop();
+      if (moved) sayTouch("back", it);
+    };
+    const escape = (ev: KeyboardEvent): void => {
+      if (ev.key !== "Escape") return;
+      ev.stopPropagation();
+      lost();
+    };
+    drop.current = stop;
+    window.addEventListener("pointermove", move, true);
+    window.addEventListener("pointerup", up, true);
+    window.addEventListener("pointercancel", lost, true);
+    window.addEventListener("blur", lost);
+    window.addEventListener("keydown", escape, true);
+  };
+
+  const { turn, planning, u } = sea;
+  const size = Math.round((u.phone ? 74 : 46) * u.k);
+  return {
+    at: (ref) => {
+      if (turn === null || !planning || turn.lights.may.length === 0) return null;
+      if (turn.lights.lit.includes(ref)) return { t: "lies", grab: grab(ref) };
+      const key = lightKey(turn, ref);
+      return key === null ? null : { t: "comes", key };
+    },
+    held: (
+      <span ref={orb} data-region="light-held" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, opacity: 0, pointerEvents: "none", zIndex: 9, display: "inline-flex", alignItems: "center", justifyContent: "center", width: size, height: size, borderRadius: 99, color: "var(--ink)", background: "var(--game-glow)", boxShadow: "0 0 0 2px var(--ink), 0 0 22px 8px var(--game-lit)" }}>
+        <Glyph name="dazzled" size={Math.round(size * 0.74)} />
+      </span>
+    ),
+  };
+}
+
+/** The same in words, for whoever points at that number. */
+export const aimSaid = (light: LightAt | null): string | null => (light === null ? null : light.t === "lies" ? "A Dazzle halves it: drag that to another strike." : "Press to bring the Dazzle here.");
+
+/** A strike's number, for a hand that has a Dazzle to put: `reach` is how far round it a press still finds it, in px. */
+export function Aimed(props: { readonly of: StrikeRef; readonly light: LightAt | null; readonly tip: TipProps; readonly reach: number; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const { of, light, tip, attrs } = props;
+  const wide = light === null ? null : <span aria-hidden="true" style={{ position: "absolute", inset: -props.reach }} />;
+  if (light?.t === "comes") return <Comes {...props} light={light} wide={wide} />;
+  return (
+    <span {...(light === null ? tip : besides(tip, { onPointerDown: light.grab }))} {...attrs} {...(light === null ? {} : { "data-control": CONTROL.light(of) })} style={{ position: "relative", display: "inline-flex", ...props.style, ...(light === null ? {} : { cursor: "grab", touchAction: "none" }) }}>
+      {props.children}
+      {wide}
+    </span>
+  );
+}
+
+function Comes(props: { readonly of: StrikeRef; readonly light: Extract<LightAt, { readonly t: "comes" }>; readonly tip: TipProps; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly wide: ReactNode; readonly children: ReactNode }) {
+  const { key } = props.light;
+  const mine = useRef(false);
+  const show = (on: boolean): void => {
+    if (on ? live.held() !== null : !mine.current) return;
+    mine.current = on;
+    live.hold(on ? { t: "key", key } : null);
+  };
+  useEffect(() => () => show(false), []);
+  const tip = besides(props.tip, { onPointerEnter: (e) => e.pointerType === "mouse" && show(true), onPointerLeave: () => show(false), onFocus: () => show(true), onBlur: () => show(false) });
+  return (
+    <ActionButton actionKey={key} tip={tip} onPressed={() => show(false)} attrs={{ ...props.attrs, "data-drop": DROP.light(props.of) }} style={{ display: "inline-flex", minWidth: 0, minHeight: 0, padding: 0, margin: 0, background: "transparent", border: "none", font: "inherit", color: "inherit", position: "relative", ...props.style, cursor: "pointer" }}>
+      {props.children}
+      {props.wide}
+    </ActionButton>
+  );
+}

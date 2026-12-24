@@ -309,13 +309,16 @@ export function inPlace(orders: readonly Order[]): readonly Order[] {
   return out;
 }
 
+/** The hunter's strikes she has put a Dazzle on, written the one way. */
+export const lightText = (on: readonly StrikeRef[]): string => [...on].sort((a, b) => strikeNth(a) - strikeNth(b)).join(".");
+
 /** The payload as a string, in the one order `parsePayload` reads: the orders (`inPlace`), the lights by their strikes, then the cards given up. */
 export function payloadText(p: FallPayload): string {
   const orders = inPlace(p.orders)
     .map((o) => `${o.follower}:${o.kind}${o.at === undefined ? "" : `@${o.at}`}${o.guards === undefined ? "" : `>${o.guards}`}`)
     .join(",");
-  const light = [...(p.light ?? [])].sort((a, b) => strikeNth(a) - strikeNth(b));
-  return `${orders}${light.length > 0 ? `;light:${light.join(".")}` : ""}${p.spend.length > 0 ? `;spend:${p.spend.join(".")}` : ""}`;
+  const light = lightText(p.light ?? []);
+  return `${orders}${light === "" ? "" : `;light:${light}`}${p.spend.length > 0 ? `;spend:${p.spend.join(".")}` : ""}`;
 }
 
 /** The payload a string names, or why it names none (in words the text game can show). Order of the parts is free. */
