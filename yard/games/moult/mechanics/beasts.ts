@@ -18,7 +18,7 @@ import { ASIDE, BALL, BANG, FALL, OVER, PAST, PLAYER, SELF, STAYS_DRAWN, calledB
 import type { WoodRule } from "./beasts/wood.ts";
 import { WOOD, WOOD_DEEDS, ballIn } from "./beasts/wood.ts";
 import type { Fight } from "./moult.ts";
-import { LUNGE, arrives, holdsNow } from "./moult.ts";
+import { LUNGE, arrives, cannotSmell, holdsNow, holdsRule, smellers } from "./moult.ts";
 import { MOULT } from "./kinds.ts";
 
 export { ASIDE, BALL, BANG, FALL, GRUB, GUARDS, OVER, PAST, STAYS_DRAWN, smellsSays };
@@ -339,12 +339,12 @@ const drags = (es: EncSim): { readonly from: number; readonly n: number } => ({ 
 /** One that gains nothing as a fight drags on. */
 const young = (es: EncSim, e: EnemyState): boolean => dataOf(es, e.enemy).rules.some((r) => r.is === "young");
 
-/** What it comes with if it smells her, as that stands now. With 40 in the Gunner's claw it said "20 or more", and 40 came (2026-12-23). */
+/** What it comes with if it smells her, as that stands now; nothing where it cannot, as a Blackbeetle without its head. With 40 in the Gunner's claw it said "20 or more", and 40 came (2026-12-23). */
 function smellsNow(a: At): readonly FoeTrait[] {
   const def = enemyDef(a.es.game.content, a.e.enemy), smells = def.traits?.find((t) => t.id === SMELLS), lunge = def.pattern.actions.find((x) => (x.id as string) === "lunge");
-  if (smells === undefined || lunge === undefined) return [];
+  if (smells === undefined || lunge === undefined || cannotSmell(a.es, a.e) || holdsRule(a.es, "unsmelt")) return [];
   const { n, times } = a.hits("lunge");
-  return [{ id: SMELLS, name: smells.name, says: smellsSays(lunge.name, `${n}`, times, opsIn(lunge.effect).some((o) => o.op === "attack" && o.flags?.includes(PAST) === true)) }];
+  return [{ id: SMELLS, name: smells.name, says: smellsSays(lunge.name, `${n}`, times, opsIn(lunge.effect).some((o) => o.op === "attack" && o.flags?.includes(PAST) === true), smellers(a.es).includes(a.e.uid)) }];
 }
 /** What it carries of its own rule now, beside the rule itself. */
 function marks(a: At): FoeTrait[] {
