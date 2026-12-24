@@ -161,6 +161,9 @@ describe("what the foes have on the course", () => {
     expect(goesBy(done, 4, 60)?.zIndex).toBeGreaterThan(0);
     expect([5, 3].map((uid) => goesBy(done, uid, 60)?.opacity)).toEqual([0, 0]);
     expect(goesBy(done, 6, 60)).toBeNull();
+    // Regression (2026-12-24): a wall whose light a foe took went with it, and was back, dark, with her next turn.
+    const lit = doneTo([{ foe: 7, kind: "takes", on: { light: 5 } }]);
+    expect([goesBy(lit, 5, 60), lit.lights.get(5)]).toEqual([null, 7]);
     // What a rock rolls into jolts, and goes where the rock throws it down.
     const rolled = doneTo([{ foe: 7, kind: "rolls", on: { card: 5 }, n: 9 }]);
     expect(goesBy(rolled, 5, 60)?.animation).toContain("delve-jolts");
@@ -213,6 +216,9 @@ describe("what a foe holds or does on the stage", () => {
     expect(does({ ask: "foreman", n: 3 })).toBe("calls-3");
     expect(does({ ask: "thief", n: 3 }, { done: [sign("shakes")] })).toBe("sack-2");
     expect(does({ ask: "thief", n: 3 }, { done: [sign("takes")] })).toBe("sack-4");
+    expect(does({ uid: 7, ask: "thief", n: 3 }, { done: [{ ...sign("takes"), foe: 7 }], carries: 7 }), "fuller once the light is in it").toBe("sack-3");
+    // The Shield-bearer has it on his arm or behind her blocks, never both.
+    expect([does({ ask: "bearer" }), does({ ask: "bearer", from: 3, to: 5 }), does({ ask: "bearer" }, { done: [{ ...sign("turns"), on: { block: 3, to: 5 } }] }), does({ ask: "bearer", from: 3, to: 5 }, { done: [sign("lowers")] }), does({ uid: 7, ask: "bearer", from: 3, to: 5 }, { done: [{ ...sign("lowers"), foe: 7 }], carries: 7 })]).toEqual([null, "set", "set", null, "set"]);
     expect(does({ ask: "crawler", at: 3 })).toBe("hangs");
     expect(does({ ask: undefined })).toBeNull();
   });

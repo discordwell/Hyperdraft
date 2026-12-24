@@ -464,6 +464,8 @@ export type DelveView = {
    * and a stone that had landed on it would be gone from it and come back (2026-12-22). Absent: nothing.
    */
   readonly signs?: readonly Happened[];
+  /** The foe a light of hers is on its way to, or his own shield as he takes it up: the event the replay tells now. */
+  readonly carries?: number;
   /** The last turn whose Work is over, the foes' part of it still to come. */
   readonly worked?: number;
   /** The ore that has left the seam in the last turn that took any, dug by a card or by a foe, less what a card put back, so the seam's count goes down as it happens (2026-12-22). Absent: none has. */
