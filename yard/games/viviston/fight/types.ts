@@ -733,8 +733,8 @@ export interface C {
   rest(): void;
   /** It may act again this turn. */
   again(a: Hand): void;
-  /** It squeezes what it holds now. */
-  squeeze(a: Hand): void;
+  /** It squeezes what it holds now. `more`: so much harder than by its grip. */
+  squeeze(a: Hand, more?: number): void;
   /** Throws this now, held or not. Uses no act. `times`: it hurts so many times over. */
   hurl(id: string, to: string, times?: number): void;
   /** For this fight it is this part. */

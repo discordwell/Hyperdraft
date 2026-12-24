@@ -1111,8 +1111,8 @@ export class Fight implements C {
     a.acted = a.threw = a.limp = false;
     this.ev.push({ t: "again", arm: a.id });
   }
-  squeeze(a: Hand): void {
-    for (const id of heldBy(a)) if (this.inPlay(a) && holds(a, id)) { const g = this.power(a, id), x = this.work(a as Arm, id, g); this.press1(id, x, gives(a.id, g, x)); }
+  squeeze(a: Hand, more = 0): void {
+    for (const id of heldBy(a)) if (this.inPlay(a) && holds(a, id)) { const g = this.power(a, id) + more, x = this.work(a as Arm, id, g); this.press1(id, x, gives(a.id, g, x)); }
   }
   become(h: Hand, card: string, way: Face): void {
     const a = h as Arm;
