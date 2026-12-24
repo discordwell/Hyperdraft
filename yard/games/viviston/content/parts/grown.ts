@@ -551,7 +551,8 @@ const swallows = (c: C, a: Hand, n: { readonly turns: number; readonly few: numb
   const f = c.foe(a.on), rib = f?.rib ?? null;
   if (f === undefined || rib === null || !c.stayed(f) || !c.emptyBays().includes(rib)) return null;
   const stood = a.memo["ship"] === f.id && a.memo["bay"] === rib && a.memo["on"] === c.s.turn - 1 ? 1 : 0;
-  return { f, rib, left: has(a, "gullet", "own") && a.ever["fed"] === 1 ? n.few : n.turns - stood };
+  const next = has(a, "gullet", "own") ? n.few : n.turns;
+  return { f, rib, left: Math.min(n.turns - stood, a.ever["fed"] === 1 ? next : n.turns) };
 };
 export const gullet = part({
   id: "gullet", name: "Gullet", family: "grown", rarity: "rare", looks: "jaw", grip: 4, places: 1, n: { turns: 2, few: 1 },
