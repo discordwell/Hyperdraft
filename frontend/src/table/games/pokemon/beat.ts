@@ -15,8 +15,8 @@ const ASIDE = { cards: 1.25, strike: 0.7, counters: 0.7, heal: 0.6 };
 /** A blow at one of yours stands until it has been felt, however long their turn has been. */
 const FALLS_ON_YOU = 1.4;
 
-/** An Ability of yours from the third time on in a match (theirs: `USED` in pace.ts), and one damage counter of several that you have laid out: the next leaves while it flies. */
-const KNOWN = 0.5, VOLLEY = 0.12;
+/** An Ability of yours from the third time on in a match (theirs: `USED` in pace.ts), and each damage counter that you have laid out: they leave together (`volley` in Fx.tsx). */
+const KNOWN = 0.5, VOLLEY = 0.05;
 
 /** The step's own line names whom it Knocks Out (`tell` in index.tsx). */
 export const TELLS_OUT = /^(attack|ability|play|pick|part|stop)$/;
@@ -48,7 +48,7 @@ export function beat(raw: Record<string, unknown>, board: PokemonBoard, step?: P
   const begins = b.kind === 'first' ? BEGINS.first : b.kind === 'mulligan' ? BEGINS[goesOn(raw, b, step?.beats) ? 'then' : 'shown'] : b.kind === 'draw' && board.turn === 0 ? BEGINS.deal : undefined;
   const lasts = begins ?? (b.kind === 'strike' ? (still() ? 0.2 : aside ? Math.min(ASIDE.strike, strike) : strike)
     : aside ? (b.kind === 'draw' ? undefined : b.kind === 'counters' ? ASIDE.counters : b.kind === 'heal' ? ASIDE.heal : b.arts?.length ? ASIDE.cards : undefined)
-      : falls ? FALLS_ON_YOU : b.kind === 'counters' && b.by ? VOLLEY : (b.kind === 'ko' || b.kind === 'prize') && !still() ? 1.6 : undefined);
+      : falls ? FALLS_ON_YOU : b.kind === 'counters' && b.by ? (board.ask?.lay?.each ? VOLLEY : 0.4) : (b.kind === 'ko' || b.kind === 'prize') && !still() ? 1.6 : undefined);
   return {
     ...raw, kind: b.kind, set, says: says(b, board, step), ...(last && { last }), ...(aside && { aside }), ...(from && { struck_by: from.by, type: from.type }),
     ...(lasts !== undefined && { lasts }), ...(b.kind === 'strike' && { acts: true, down: true }),

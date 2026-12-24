@@ -61,7 +61,7 @@ function Spread(is: { ask: Question; stop?: Move }) {
   const from = ask.where === 'discard' ? 'Your discard pile' : ask.where === 'hand' ? 'Your hand' : ask.looked_at.length ? 'The top of your deck' : 'Your deck';
   const open = (id: string) => has(id) || (gives ? gone.length < ask.lay!.many && gives.includes(id) && !gone.includes(id) : ask.options.includes(id) || laying?.as?.has(id));
   return (
-    <div ref={own} className="pk-spread t-stuff t-large" data-aside={aside ? '' : undefined} data-marked={marked || laid.size ? '' : undefined} data-lays={of || gives ? '' : undefined} data-gives={gives ? '' : undefined} data-more={more && !aside ? '' : undefined} data-n={size(ids.length)} style={{ '--n': ids.length } as CSSProperties}>
+    <div ref={own} className="pk-spread t-stuff t-large" data-aside={aside ? '' : undefined} data-marked={marked || laid.size ? '' : undefined} data-lays={of || gives ? '' : undefined} data-stops={(of || gives) && ask.may_stop !== null ? '' : undefined} data-gives={gives ? '' : undefined} data-more={more && !aside ? '' : undefined} data-n={size(ids.length)} style={{ '--n': ids.length } as CSSProperties}>
       <div className="pk-spread-head">
         {by && <span className="pk-spread-by" data-look={by}><Scan card={board.cards[by]} width={150} /></span>}
         <span><small>{from}</small><strong>{askedFor(ask)}</strong></span>
