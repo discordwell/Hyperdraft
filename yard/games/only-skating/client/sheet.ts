@@ -34,6 +34,7 @@ const OUTLINE = "border: none; border-radius: 6px; background: color-mix(in srgb
 const STROKE = `content: ""; position: absolute; inset: auto var(--stroke-sides, 26px) var(--stroke, 3px); height: var(--stroke-high, 13px); background: var(--game-spray); mask: ${PULL} 0 0 / 100% 100%; animation: skate-pull var(--short) var(--ride-ease) both; pointer-events: none;`;
 /** The title's smallest lines: as large as the rest of it is drawn, but never under 13 px of the glass (`--k`, cover.tsx). */
 const LINE = `max(${asText(18)}, calc(${asText(13)} / var(--k, 1)))`;
+const LAST = `${TITLE} [data-region="last-runs"]`, WAIT = `${TITLE} [data-region="boards-wait"]`;
 const WAYS = `${TITLE} [data-row="ways"]`, QUIET = `${TITLE} [data-row="quiet"]`, SAID = `${TITLE} [data-row="said"]`;
 
 /**
@@ -64,6 +65,15 @@ ${WAYS}:has([data-asking]) ~ [data-row="said"] { visibility: hidden; }
 ${QUIET} { --stroke: -12px; --stroke-sides: -8px; display: flex; align-items: center; gap: 34px; margin-top: 10px; }
 ${QUIET} button { ${BARE}; position: relative; font-size: ${gothic(28)}; }
 ${TITLE} [data-region="past"] { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 14px; }
+/* Her last runs, each its foe's head beside its act and its number (last-runs.tsx). */
+${LAST} { display: flex; align-items: center; gap: 30px; }
+${LAST} > span { display: inline-flex; align-items: center; gap: 10px; }
+${LAST} > span > span { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; white-space: nowrap; }
+${LAST} small { font: 500 ${LINE}/1 var(--font-body); color: var(--game-bone); }
+${LAST} b { font-size: ${gothic(34)}; line-height: 0.85; font-weight: inherit; color: var(--game-brass, var(--hot)); }
+/* The boards that wait stand behind HARD, their tops over its edge (title.tsx). */
+${WAIT} { position: absolute; inset: auto 0 100%; height: 42px; overflow: hidden; display: flex; justify-content: center; pointer-events: none; }
+${WAIT} > span { flex: none; width: 100px; height: 100px; margin: -2px -31px 0; }
 @keyframes skate-pull { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -4px 0 0); } }
 /* PLAN A RUN and THE STORY stand in the title's row. */
 body:has(${TITLE}) [data-region="page-rules"] button { display: none; }
@@ -84,9 +94,18 @@ body:has(${NEW_RUN}) [data-region="page-rules"] button { ${BARE}; margin-inline:
 [data-form="phone"] ${SAID} [data-region="record-notice"] { max-width: none !important; white-space: nowrap; }
 [data-form="phone"] ${QUIET} { gap: 22px; margin-top: 0; }
 [data-form="phone"] ${QUIET} button { font-size: ${gothic(20)}; }
-/* How many she has won stands beside the last row of a phone, and the marks of her last runs have no room there. */
-[data-form="phone"] ${TITLE} [data-region="past"] { position: absolute; right: 24px; bottom: 12px; margin: 0; }
-[data-form="phone"] ${TITLE} [data-region="last-runs"] { display: none !important; }
+/* What she has done stands beside the last row of a phone. */
+[data-form="phone"] ${TITLE} [data-region="past"] { position: absolute; right: 24px; bottom: 6px; margin: 0; flex-direction: row; align-items: center; gap: 12px; }
+[data-form="phone"] ${LAST} > span { gap: 7px; }
+[data-form="phone"] ${LAST} small { font-size: 13px; }
+[data-form="phone"] ${LAST} b { font-size: ${gothic(24)}; }
+[data-form="phone"] ${TITLE} [data-region="streak"] { max-width: 176px !important; text-align: right !important; line-height: 15px !important; }
+/* A phone has the line of the story over HARD's edge: there they stand on its plate, beside the word. */
+[data-form="phone"] ${WAIT} { inset: 7px 4px 0 auto; width: 36px; height: auto; }
+[data-form="phone"] ${WAYS} button:has([data-region="boards-wait"]) { padding-right: 28px; }
+[data-form="phone"] ${WAIT} > span { zoom: 0.3; }
+[data-form="phone"] ${WAYS}:has([data-control="continue"]) [data-region="boards-wait"] { right: 2px; width: 30px; }
+[data-form="phone"] ${WAYS}:has([data-control="continue"]) [data-region="boards-wait"] > span { zoom: 0.26; }
 `;
 
 /**
@@ -198,6 +217,9 @@ button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
 const leaves = `
 @keyframes skate-plate-goes { to { opacity: 0; } }
 `;
+
+/** Where a card is on its way to in her hand nothing of it is seen yet, and it takes no press there: the card seen there does. */
+const comes = `[data-hand-place]:has([data-flying]) { pointer-events: none; }`;
 
 /** The signs at the page's corner (corner.tsx): each lies on whatever the page has there, and the one whose page is open is lit. */
 const CORNER = '[data-region="corner"]';
@@ -369,4 +391,4 @@ const refused = `
 `;
 
 /** Every size of it said in px is the player's (TEXT in Settings). */
-export const SHEET = sheetAsText([letters, STICKERS, leaves, SLIP, refused, buttons, corner, kerb, drawers, title, newRun, ending, picture, story, TURNS].join("\n"));
+export const SHEET = sheetAsText([letters, STICKERS, leaves, comes, SLIP, refused, buttons, corner, kerb, drawers, title, newRun, ending, picture, story, TURNS].join("\n"));

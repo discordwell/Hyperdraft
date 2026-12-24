@@ -136,6 +136,15 @@ Who has only been painted standing fights all the same: his standing body strike
   One who strikes nobody shows his painted `attack` as his `move`. A blow painted drawn back strikes by `past`: his arm swings
   from the painting out to where it lands (Royce). Give `body` an `under` over the whole breadth such an arm covers.
 
+## The second of a trade
+
+A trade that comes back in a fight can be painted as several people: `ragpicker_2` beside `ragpicker`. `mates` in
+`src/assets/acts/act1.ts` to `act3.ts` names them by the first one's painting. From the day `char.<name>.idle` has a body he is
+the next of his trade to come in, where he waits, where he fights, on the door's sign and on the wiki's page; before that nobody
+sees him. Make him like anybody else. Begin with the first one's cuts: he holds the same things in the same hands. Where a fight
+has more of the trade than there are people, he comes round again and needs a coat of his own in `../coats.ts`
+(`test/stage/next-man.test.ts` names whom it misses).
+
 ## One painted beaten
 
 He goes down on the legs of his standing body and ends in his `defeat` painting. That entry then says where the two meet:

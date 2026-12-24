@@ -37,6 +37,7 @@ import type { N, Takes } from "./num.tsx";
 import { Taking, UNSURE, WORSE_ON_PAPER } from "./num.tsx";
 import { GOES_UP, ON_HEAD, hopped, onItsHead } from "./on-head.ts";
 import { PACE, pageRate } from "./pace.ts";
+import { cardMiddle } from "./middles.ts";
 import { markGlyph } from "./place-marks.ts";
 import type { FightLayout, Kind, LineTurn, LineView } from "./shape.tsx";
 import { CONTROL, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph } from "./shape.tsx";
@@ -133,15 +134,20 @@ export function chipWords(t: LineChip): TipWords {
 
 /** A card of the line as it was drawn first, in px of its own: every other size of it is that one, larger. */
 export const CARD = { w: 54, h: 40 } as const;
-/** A figure's width in the page's letters, as a share of their size. */
-const FIGURE = 0.47;
+/** How wide each of the page's letters is that a number is written in, as a share of their size (skin.tsx draws them a quarter larger than a size says); any other figure is as wide as `any`. */
+const LETTER: Readonly<Record<string, number>> = { "+": 0.68, "×": 0.57, "1": 0.33, ".": 0.23, M: 0.64, any: 0.48 };
+const wideOf = (text: string): number => [...text].reduce((n, x) => n + (LETTER[x] ?? LETTER["any"]!), 0);
 /** What a card keeps free of its width: its edge at both sides, and a hair. */
 const EDGE = 6;
+/** What is inside the edge of a card of which `room` px are seen: where the next lies over it, it has one edge. */
+const inside = (room: number): number => room - (room < CARD.w ? 2 : 4);
 /** More signs than this are each drawn once, with how many. */
 const EACH_SIGN = 3;
 
 /** How wide a sign is with how many of it there are. */
-const signWide = (n: number, sign: number): number => sign + (n > 1 ? (1 + String(n).length) * sign * 0.5 : 0);
+const signWide = (n: number, sign: number): number => sign * (1 + (n > 1 ? wideOf(`×${n}`) * TIMES_OF : 0));
+/** How large that number is written, of the sign's size. */
+const TIMES_OF = 0.9;
 
 /** What it adds as it is written: what the multiplier takes in its gold, what goes on after it in bone. */
 const addsOn = (t: LineChip): readonly { readonly text: string; readonly ink: string }[] => {
@@ -152,24 +158,28 @@ const addsOn = (t: LineChip): readonly { readonly text: string; readonly ink: st
 
 /**
  * What a card of the line says in the `w` px of it that are seen: all it gives, whatever the width, so that the cards add
- * up to the sum beside them. Its number stands at the foot, as large as it fits there, its two parts one over the other
- * where they don't fit side by side; the signs of what it put on the bar stand before the number, or over it where the
- * foot is full. `text`: at so many times the normal TEXT all of it is larger, on a card as large as it was. Regression (the owner's Mac, 2026-12-23): of six cards up the last showed its grind and not its +11.
+ * up to the sum beside them. Its number stands in a dark band at the foot, as large as it fits there, its two parts one
+ * over the other where they don't fit side by side; the signs of what it put on the bar stand before the number, a little
+ * smaller if that brings them in, or on the picture where the foot is full. `band`: how high that is, and the picture has
+ * the rest. `text`: at so many times the normal TEXT all of it is larger, on a card as large as it was.
+ * Regressions: of six cards up the last showed its grind and not its +11 (the owner's Mac, 2026-12-23); the +4 of a hand
+ * trick and a flip touched the card's edge (2026-12-24).
  */
 export function stuckLay(t: LineChip, w: number, text = 1) {
-  const h = CARD.h, room = w - EDGE, most = Math.round(h * 0.42 * text), large = Math.round(15 * text);
+  const h = CARD.h - 4, room = inside(w) - 2, most = Math.round(h * 0.42 * text), large = Math.round(15 * text), least = Math.round(11 * text);
   const adds = addsOn(t), all = KINDS.map((k) => ({ k, n: t.put[k] ?? 0 })).filter((x) => x.n > 0);
   const signs = all.reduce((n, x) => n + x.n, 0) > EACH_SIGN ? all : all.flatMap(({ k, n }) => Array.from({ length: n }, () => ({ k, n: 1 })));
-  const sized = (texts: readonly string[]): number => Math.min(most, Math.floor(room / (Math.max(...texts.map((x) => x.length)) * FIGURE)));
-  const one = sized([adds.map((x) => x.text).join("")]), apart = adds.length > 1 && one < 13, px = apart ? Math.min(Math.floor((h - 4) / 2), sized(adds.map((x) => x.text))) : one;
-  const wide = (sign: number): number => signs.reduce((n, x) => n + signWide(x.n, sign) + 1, 0);
-  const beside = !apart && wide(large) + adds.reduce((n, x) => n + x.text.length, 0) * FIGURE * px <= room;
-  if (beside || signs.length === 0) return { adds, apart, px, signs, sign: large, beside };
-  // One over the other in the height there is inside its edge, the signs in what the number leaves them.
-  const high = h - 4, foot = Math.min(px, Math.round(high * 0.54));
-  let sign = Math.min(large, high - foot - 1);
+  const sized = (texts: readonly string[]): number => Math.min(most, Math.floor(room / Math.max(...texts.map(wideOf))));
+  const one = sized([adds.map((x) => x.text).join("")]), apart = adds.length > 1 && one < 13, px = apart ? Math.min(Math.floor(h / 2), sized(adds.map((x) => x.text))) : one;
+  const wide = (sign: number): number => signs.reduce((n, x) => n + signWide(x.n, sign) + 1, 0), number = adds.reduce((n, x) => n + wideOf(x.text), 0) * px;
+  let sign = large;
+  while (!apart && sign > least && wide(sign) + number > room) sign--;
+  if (signs.length === 0 || (!apart && wide(sign) + number <= room)) return { adds, apart, px, signs, sign, beside: true, band: apart ? h : px + 1 };
+  // One over the other in the height there is inside its edge, the signs in what the number leaves them, small enough for her to be seen beside them.
+  const foot = Math.min(px, Math.round(h * 0.54));
+  sign = Math.min(Math.round(13 * text), h - foot - 1);
   while (sign > 8 && wide(sign) > room) sign--;
-  return { adds, apart, px: foot, signs, sign, beside };
+  return { adds, apart, px: foot, signs, sign, beside: false, band: apart ? h : foot + 1 };
 }
 
 /** A stale trick is worn: the ink rubbed thin, more so the staler it is. */
@@ -184,23 +194,39 @@ const signsOf = (signs: readonly { readonly k: Kind; readonly n: number }[], sig
   signs.map(({ k, n }, i) => {
     const gone = (off[k] ?? 0) >= signs.slice(0, i + 1).reduce((m, x) => m + (x.k === k ? x.n : 0), 0);
     return (
-      <span key={i} data-puts={`${k}:${n}`} {...(gone ? { "data-off": "" } : {})} style={{ display: "inline-flex", alignItems: "center", fontSize: sign * 0.9, ...(gone ? { opacity: 0.45, filter: "saturate(0)" } : {}) }}>
+      <span key={i} data-puts={`${k}:${n}`} {...(gone ? { "data-off": "" } : {})} style={{ display: "inline-flex", alignItems: "center", fontSize: sign * TIMES_OF, ...(gone ? { opacity: 0.45, filter: "saturate(0)" } : {}) }}>
         <Glyph name={kindGlyph(k)} size={sign} />
         {n > 1 && `×${n}`}
       </span>
     );
   });
 
+/** How much nearer its picture is seen on a card so small than as large as it just fills it: at twice the size of a thumb, who does what is all there is to tell. */
+const NEARER = 1.3;
+/**
+ * Its picture in the `w` by `h` px that neither its number nor the next card lies over, about the picture's middle.
+ * Regression (2026-12-24): it lay under all of the card, and the number's band covered the lower half of it: an Ollie Flip
+ * was plain blue, with her under the band.
+ */
+function Seen(props: { readonly art: string; readonly w: number; readonly h: number }) {
+  const { art, w, h } = props, tall = Math.max(w / 2, h) * NEARER, wide = 2 * tall, [across, down] = cardMiddle(art, w / wide);
+  return (
+    <span style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden" }}>
+      <span style={{ position: "absolute", left: across * (w - wide), top: down * (h - tall), width: wide, height: tall }}><Art artKey={art} w={wide} h={tall} fit="cover" /></span>
+    </span>
+  );
+}
+
 /** A card in the line: its picture, and on the `room` px of it that are seen what it gives (`stuckLay`). */
 export function Stuck(props: { readonly card: LineChip; readonly room?: number }) {
-  const { card: t, room = CARD.w } = props, { adds, apart, px, signs, sign, beside } = stuckLay(t, room, useTextFactor());
-  const put = signsOf(signs, sign, t.off ?? {}), seen = room - 4;
+  const { card: t, room = CARD.w } = props, { adds, apart, px, signs, sign, beside, band } = stuckLay(t, room, useTextFactor());
+  const put = signsOf(signs, sign, t.off ?? {}), seen = inside(room), high = CARD.h - 4;
   return (
     <span className="display" style={faceOf(t)}>
-      {t.art != null && <span style={{ position: "absolute", inset: 0 }}><Art artKey={t.art} w={CARD.w} h={CARD.h} fit="cover" /></span>}
+      {t.art != null && <Seen art={t.art} w={seen} h={band === high ? high : high - band} />}
       {t.fixed === true && <PicturePlus h={CARD.h} {...(t.loses === undefined && room === CARD.w ? {} : { style: { right: "auto", left: 0 } })} />}
-      {!beside && put.length > 0 && <span style={{ ...ROW, width: seen, bottom: px + 1, filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 2px var(--ink))" }}>{put}</span>}
-      <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: apart ? 2 * px : px + 1, background: "color-mix(in srgb, var(--ink) 78%, transparent)" }} />
+      {!beside && put.length > 0 && <span style={{ ...ROW, justifyContent: "flex-start", width: seen, bottom: px + 1, filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 2px var(--ink))" }}>{put}</span>}
+      <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, background: "color-mix(in srgb, var(--ink) 78%, transparent)" }} />
       <span data-adds={adds.map((x) => x.text).join("")} style={{ ...ROW, width: seen, bottom: 0, minHeight: px + 1, flexDirection: apart ? "column" : "row", fontSize: px }}>
         {beside && put}
         {adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>)}

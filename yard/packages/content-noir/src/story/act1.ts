@@ -237,7 +237,7 @@ export const act1Leads: readonly LeadStory[] = [
 ];
 
 // A day off's close is a picture with no words (first-run.new.md 40 and 97; act1.read.md 83): the desk at two with the
-// coffee pot; Augie asleep on the cot under the map, his shoes on; Sorkin's long glass counter, the back room's curtain
+// heel of his sandwich; Augie asleep on the cot under the map, his shoes on; Sorkin's long glass counter, the back room's curtain
 // nailed shut once the run has read his tickets.
 export const act1DaysOff: readonly DayOffStory[] = [
   { act: 1, kind: "rest", picture: "dayoff/cot", speaker: "augie", line: [] },
