@@ -115,7 +115,7 @@ function ofBeat({ beat, before, after, usual }: Moment<CatsBoard>): Cue[] {
   else if (kind === 'well') cues.push({ voice: 'well', pan });
   else if (kind === 'leaves' || kind === 'visits') cues.push({ voice: 'scurry', pan, gain: kind === 'visits' ? -3 : 0 });
   else if (usual.some((c) => c.voice === 'draw')) cues.push({ voice: 'draw' });
-  if (kind !== 'sick' && kind !== 'counts' && kind !== 'falls') cues.push(...points(before, after, (still() ? 0 : landsMs(beat as CatBeat | null, before.trick, roomNow()) / 1000) || 0.12));
+  if (kind !== 'sick' && kind !== 'counts' && kind !== 'falls' && !(kind === 'points' && (beat as CatBeat).gains)) cues.push(...points(before, after, (still() ? 0 : landsMs(beat as CatBeat | null, before.trick, roomNow()) / 1000) || 0.12));
   if (after.turn > before.turn && after.phase !== 'over') cues.push(...(after.turn === after.rounds ? [0.1, 0.6].map((s) => ({ voice: 'round', after: s, pitch: -5 })) : [{ voice: 'round', after: 0.1 }])); // the last one is struck twice, and lower
   return cues; // a fight, a cat that comes down, and points that are counted out are said by the scene that shows them (scene.ts)
 }

@@ -674,6 +674,42 @@ describe('a match in the page', () => {
     });
   });
 
+  // Munkidori's damage counters were four presses, and the last answer was three as good as always (Pokémon, a critic, 2026-12-24).
+  it('an answer that stands ready goes with the press, less if so wanted, is foreseen with it, and Undo takes both back', async () => {
+    const asks = board({ asks: true }), hurt = board({}, { life: 7 });
+    const Ready = () => { const { takeFewer, fewer } = usePlay(); return <><Small /><button type="button" onClick={() => takeFewer('imp', 1)}>{`one fewer than ${3 - (fewer.get('imp') ?? 0)}`}</button></>; };
+    vi.mocked(loadGame).mockResolvedValue(defineGame({
+      ...small, Board: Ready, brings: (m, _, fewer) => (m.id === 'bolt-imp' ? [`count ${3 - (fewer.get('imp') ?? 0)}`] : []), between: (b) => 'asks' in b,
+    } as Parameters<typeof defineGame>[0]));
+    let at = 0;
+    const answer = fetch, can = { can: true, why: null }, count = [3, 2, 1].map((n) => move(`count ${n}`, { kind: 'pick' }));
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (/\/(move|undo)$/.test(url)) {
+        at++;
+        moved = url.endsWith('/undo') ? (at === 3 ? page([step(3, asks, { kind: 'undo', undoes: 1 })], { moves: count, undo: can }) : page([step(4, board(), { kind: 'undo', undoes: 0 })]))
+          : at === 1 ? page([step(1, asks)], { moves: count, undo: can }) : page([step(2, hurt)], { undo: can });
+      }
+      return answer(url, init);
+    });
+    await sit();
+    under(screen.getByLabelText('Bolt'));
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointerup', window, 10, 200);
+    fireEvent.click(screen.getByRole('button', { name: 'one fewer than 3' }));
+    expect(screen.getByRole('button', { name: 'one fewer than 2' })).toBeTruthy(); // it is still held
+    under(screen.getByLabelText('Imp'));
+    point('pointermove', window, 50, 20);
+    await waitFor(() => expect(sent.filter((x) => x.path.endsWith('/preview')).map((x) => x.body.move)).toContain('bolt-imp\ncount 2'));
+    point('pointerdown', screen.getByLabelText('Imp'), 50, 20);
+    point('pointerup', window, 50, 20);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'count 2']));
+    await waitFor(() => expect(screen.getByRole('button', { name: /Undo/ })).not.toHaveAttribute('aria-disabled'), { timeout: 4000 });
+    expect(screen.getByRole('button', { name: 'one fewer than 3' })).toBeTruthy(); // the most stands ready again
+    fireEvent.click(screen.getByRole('button', { name: /Undo/ }));
+    await waitFor(() => expect(sent.filter((x) => x.path.endsWith('/undo'))).toHaveLength(2));
+    await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.can).toBe('use'), { timeout: 4000 });
+  });
+
   it('the only line of a touched thing\'s menu is pointed out by a finger and then taken', async () => {
     first = page([step(0, board({ you: { hand: ['bolt'], units: ['cub'] }, cards: { ...board().cards, cub: { name: 'Cub' } } }))], { moves: [...MOVES, move('roar', { source: 'cub', kind: 'power', label: 'Roar' })] });
     await sit();
@@ -1951,6 +1987,36 @@ describe('a match in the page', () => {
     await waitFor(() => expect(document.querySelector('.t-play')!.hasAttribute('data-watching')).toBe(true));
     expect(screen.queryByText('Next')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'End turn' }), { detail: 1, clientX: 600, clientY: 500 });
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'end']));
+  });
+
+  // While they thought about each shot of a Drone all lamps went out, the button said "Thinking" and then "Next", and a press was lost (Depths, 2026-12-24).
+  it('while they answer a thing you used, your turn stands there as it was, and what is pressed has its turn afterwards', async () => {
+    const own = (more: object = {}, foe: object = {}) => board({ active: 'you', ...more }, foe);
+    const pause = (ms: number) => act(async () => { await new Promise((ok) => setTimeout(ok, ms)); });
+    first = page([step(0, own())], { moves: [MOVES[0], move('rock-imp', { source: 'rock', targets: ['imp'] }), MOVES[2]] });
+    await sit();
+    under(screen.getByLabelText('Imp'));
+    moved = page([step(1, own(), { source: 'bolt', targets: ['imp'] })], { turn: 'foe', moves: [], moving: 'foe' });
+    first = page([step(2, own({}, { units: [] }), { by: 'foe', kind: 'let', targets: ['imp'] })], { moves: [MOVES[2]] });
+    let answer = () => {};
+    const get = fetch;
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (init?.method !== 'POST' && sent.length) await new Promise<void>((done) => { answer = done; });
+      return get(url, init);
+    });
+    point('pointerdown', screen.getByLabelText('Bolt'), 10, 200);
+    point('pointermove', window, 50, 20);
+    point('pointerup', window, 50, 20);
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+    await pause(120);
+    expect(screen.getByLabelText('Rock').dataset.can).toBe('use');
+    expect(document.querySelector('.t-play')!.hasAttribute('data-watching')).toBe(false);
+    expect([screen.queryByText('Thinking'), screen.queryByText('Beta is thinking')]).toEqual([null, null]);
+    fireEvent.click(screen.getByRole('button', { name: 'End turn' }), { detail: 1, clientX: 600, clientY: 500 });
+    await pause(60);
+    expect(moves()).toEqual(['bolt-imp']);
+    answer();
     await waitFor(() => expect(moves()).toEqual(['bolt-imp', 'end']));
   });
 
