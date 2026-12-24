@@ -1325,7 +1325,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     // not one it hides, has lost or is shut in before, and not once its blow has landed.
     const readyOf = (uid: number, enemy: string, stand: ThingStand): Stance | null => {
       const move = standing(m).find((y) => (y.uid as unknown as number) === uid);
-      if (move === undefined || move.intentHidden === true || move.intent === null || !strikesNow(move.intent) || room?.going?.includes(uid) === true) return null;
+      if (move === undefined || move.intentHidden === true || move.intent === null || !strikesNow(move.intent) || move.justIn || room?.going?.includes(uid) === true) return null;
       if (m.told?.struck?.includes(thingFigure(uid)) === true || (stand === "cage" && caughtByEvery(m.obs?.turn ?? turn, uid))) return null;
       const ready = readyFor(keyOf(enemy), move.intent.name);
       // It is no taller than he is on a phone (`comesNearer`), so his shoulders are further up it and further to its left.
@@ -1445,7 +1445,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
 export const expectedFigure = (uid: number): FigureId => `expected:${thingFigure(uid)}`;
 
 /** Where the pizza box lies, in the heights of the first who came for it: how far before him, and how tall it is with its lid up. */
-const PIZZA = { before: 0.5, tall: 0.36 };
+const PIZZA = { before: 0.42, tall: 0.42 };
 const pizzaBoxAt = (s: Stand, uid: number, local: (p: Point) => Point): StageFigure => ({ id: `pizza:${uid}`, art: PIZZA_BOX, faces: "left", feet: ((p) => ({ x: p.x - PIZZA.before * s.height, y: p.y + 1 }))(local(s.feet)), height: PIZZA.tall * s.height, weight: "small", kind: "bystander", dark: false });
 
 /** The cut the fight's stage stands in, while a scene of the last room's script is told (script-shots.ts), or null. */
@@ -2227,7 +2227,7 @@ export const UNLOCKS_TIP = "He's in the cage, and the door shuts on him when you
  * next move (core's Hesitate) a move lost, and why (`lost`, the mark it wears for it: `lostTip`), or that it waits behind
  * another and what it would hit for; else each part. Null for a thing with none.
  */
-export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught: ReturnType<typeof caughtByEvery> = false, g: Game = game, waiting: readonly string[] = [], lost: LostBy = null): Intent | null {
+export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy" | "justIn">>, caught: ReturnType<typeof caughtByEvery> = false, g: Game = game, waiting: readonly string[] = [], lost: LostBy = null): Intent | null {
   const i = intentSays(e, caught, g, waiting, lost);
   const name = e.enemy === undefined ? "" : g.content.enemies[e.enemy]!.name;
   return i === null ? null : { ...i, chips: i.chips.map((c) => ({ ...c, tip: asWho(name, c.tip) })) };
@@ -2244,8 +2244,16 @@ function intentSays(e: Parameters<typeof intentOf>[0], caught: ReturnType<typeof
   if (i.hesitate && lost !== null && typeof lost === "object") return { chips: [{ glyph: "waits", n: lost.behind, times: 1, tip: lostTip(lost, 0) }], unread: false };
   if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: lostTip(lost, data?.counts ?? 0) }], unread: false };
   const now = (e.statuses ?? {}) as unknown as Readonly<Record<string, number>>;
-  return { chips: i.parts.flatMap((p) => chipsOf(p, i, now, waiting)), unread: false };
+  const chips = i.parts.flatMap((p) => chipsOf(p, i, now, waiting));
+  return { chips: e.justIn === true ? chips.map(nextTurn) : chips, unread: false };
 }
+
+/**
+ * The hit of one that came in during this turn of his: it sits this one out (core rule 54), so it wears the dashed fist of
+ * a hit next turn. Regression (filmed, 2026-12-24): the two who came for FREE PIZZA! wore a full 4 each, and END TURN
+ * said that nobody but the Grey Man hits.
+ */
+const nextTurn = (c: IntentChip): IntentChip => (c.glyph === "hit" ? { ...c, glyph: "winds", later: true, tip: `${c.tip} Not this turn, for it has only just come in.` } : c);
 
 /**
  * A kind of thing's moves in order, for its hover (G2's standing affordance: "Every enemy's hover shows its pattern"), in

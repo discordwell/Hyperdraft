@@ -50,7 +50,7 @@ import { DROP, HERO, VALUE, barsDrawn, thingFigure } from "../shape.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { TAB_GHOST } from "../phone/play.tsx";
 import { BAR_H } from "../phone/rect.tsx";
-import { caughtByEvery, encounterOf, expectedFigure, fightLayout, loudNow } from "../table.tsx";
+import { caughtByEvery, encounterOf, expectedFigure, fightLayout, intentOf, loudNow } from "../table.tsx";
 
 // ---- the handlers React is given ---------------------------------------------------------------------------------------------
 
@@ -685,7 +685,9 @@ describe("a card picked up, before it is over anything", () => {
     if (!r.ok) throw new Error("FREE PIZZA! is not played");
     const then = fightLayout(DRESS, table(r.state, box).model(), box)!;
     for (const [figure, s] of then.stands) expect([figure, held.stands.get(figure)?.feet]).toEqual([figure, s.feet]);
-    expect(engine.observe(r.state).turn!.previews[key]).toBeUndefined();
+    // Regression (filmed, 2026-12-24): they sit this turn out, and wore the fist of one who does not.
+    const row = encounterOf(engine.observe(r.state))!.enemies;
+    expect(row.map((e) => intentOf(e)!.chips.map((c) => [c.glyph, c.n, c.later === true]))).toEqual(row.map((e) => (arrives!.some((x) => x.uid === (e.uid as unknown as number)) ? [["winds", 4, true]] : expect.not.arrayContaining([["winds", 4, true]]))));
   });
 
   it.each(FORMS)("I'll Pay You to Get In rings whoever would walk in, each with what it asks over its head, and the rest say why not, on a %s", (form, w, h) => {
