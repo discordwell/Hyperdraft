@@ -18,6 +18,7 @@ import { ACT_THREE_THINGS } from "../../content/act3/things.ts";
 import { ONE_HAND } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { FOES, keyOf } from "../../mechanics/cage/foes/index.ts";
+import { BREATH_FROM } from "../../mechanics/cage/foes/scp_939.ts";
 import type { CageState, SignKind } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
@@ -557,9 +558,9 @@ describe("the rules as they are played", () => {
     expect(goes(playIn(playIn(f, 0), 1), "off")).toEqual([2]);
     expect(goes(playIn(f, 2))).toEqual([SEARCHES]);
     expect(goes(f, "off")).toEqual([]);
-    // From turn 7 it hears him breathe, so it finds him after a quiet turn too.
+    // Once it hears him breathe, it finds him after a quiet turn too.
     let late = f;
-    for (let turn = 1; turn < 7; turn++) late = press(late).after;
+    for (let turn = 1; turn < BREATH_FROM; turn++) late = press(late).after;
     expect(goes(late)).toEqual([LEAPS, 1]);
   });
 
