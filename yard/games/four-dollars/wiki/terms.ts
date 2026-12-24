@@ -189,7 +189,7 @@ export const terms: GameTerms = {
       text: [
         "Win a run on Hard and Lt. Strand calls the next witness. Each of them tells the case another way, and a run begun with one goes their way to its end.",
         "They're always on Hard, and they count for your wins in a row. Augie can always tell it himself.",
-        "Whoever you win with signs the statement. The new-run page keeps them all, and anybody who's been called can tell it again.",
+        "Whoever you win with signs the statement. They're on the title, under Hard, and anybody you've played as can tell it again.",
         ...Object.values(WITNESSES).map((w) => `${w.name}: ${w.deal.face} ${w.exactly}`),
       ].join("\n"),
       asks: ["witness", "witnesses", "next witness", "after I win", "after I win on Hard", "won on Hard", "what do I do after winning", "the way she tells it", "how do I unlock more", ...Object.values(WITNESSES).map((w) => w.name)],

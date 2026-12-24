@@ -103,7 +103,7 @@ Files: `encounter/styles.ts`, `Hand.tsx`, `HandCard.tsx`, `hand-places.ts`, `Tip
 
 **2. A card lifted, carried, let go (509).**
 Now: let go over a man it jumps back towards its slot, crosses Augie and hangs behind his shoulder until 700. The man's tip opens and lies over the whole deed.
-Shall be: lifted it grows to 1.06 in 90 and is exactly under the pointer. It leans into its speed, 8 degrees at most, and is upright 120 after it stops. Over a place that takes it, it slides in and lies there, in 100 (2026-12-24: an attack had a parked place of its own). The ring on the man closes from 1.25 to 1 in 90 and is solid. The zones for PLAY and SPEND slide in, 90. Let go over nothing it springs back in 180 as today. Played, it goes from where he let it go into Augie's hand in 150, down to a third of its size, and is gone as the deed begins. After the deed it flies from his hand to the discard in 160. Only a card that still asks something stays up, and never over a man. No foe's tip while a deed plays, nor after a drop until the pointer has left that man.
+Shall be: lifted it grows to 1.06 in 90 and is exactly under the pointer. It leans into its speed, 8 degrees at most, and is upright 120 after it stops. Over a place that takes it, it slides in and lies there, in 100 (2026-12-24: an attack had a parked place of its own). The ring on the man closes from 1.25 to 1 in 90 and is solid. The zones for PLAY and SPEND slide in, 90. Let go over nothing it springs back in 180 as today. Played, it goes from where he let it go into Augie's hand in 150, down to a third of its size, and is gone as the deed begins. The deed of a blow begins with his drawing back: its card is in his fist by 60 and closed into it by 90 (`INTO_FIST`), and no paper lies on him as he strikes. After the deed it comes out from behind his back and is on the discard in 160, never between him and the man. Only a card that still asks something stays up, and never over a man. No foe's tip while a deed plays, nor after a drop until the pointer has left that man.
 Sound: `lift`, `aim`, `back` as it lands in its slot.
 Why: the deed must grow out of his own hand.
 Files: `encounter/drag.ts`, `DragLayer.tsx`, `AimLayer.tsx`, `fx/fx.ts` (play, leave), `model.ts` (`playBehind`), `Tip.tsx`.
@@ -139,6 +139,7 @@ Files: `encounter/cues.ts`, `fx/fx.ts`, `FxLayer.tsx`, `CaseBand.tsx`, `Encounte
 Now: a man whose blow is his own painting never draws his arm back, so he stands and then has struck. A shot is a star of 18 px and two frames.
 Shall be: everybody draws back. Augie does it while the card flies into his hand, so it costs no time; from 15 on it takes 90 longer. `actors.ts` drops `winds` for a pose that is painted; give those the wound of "attack". Make the general wound in `body.ts` larger: his fist goes back 60 px at least on the page. Of the men met most, the ten without a wound of their own get one in `stage/cast/`.
 The chip of the man who acts swells to 1.15 as his act begins and goes at his contact, in 90. The next intents slide in when all have struck. Several blows close up as in rule 6.
+What strikes ends in the man's own body, 8 to 24 px deep, at the height it comes in at: his jaw, his coat, the sack on his back, and never the hand or the stick he holds out (`beginsAt` in `stage/body.ts`; `test/stage/fists.test.ts` holds it over everybody). Augie's fist comes in the last 40. The star bursts on his knuckles and goes back with the man, for 150.
 The shot: the gun arm comes level in 160. 80 dead still, the music down. Then on one frame the crack, the star at 2.5 times its size for 50, and the whole room with everybody in it lit by it, within three flashes a second. A paper streak for 34. He is thrown 1.4 times as far. Then the room falls to 0.8 of its light and comes back over 400, smoke stands at the muzzle for 600 (the paper puffs that are dust today), and the gun sinks in 300.
 Sound: the blow or the crack on the contact frame.
 Why: without the arm going back the first third of every blow is missing.
@@ -147,7 +148,7 @@ Files: `stage/actors.ts`, `body.ts`, `cast/*.json`, `director.ts` (`windUp`, the
 
 **6. The number and the bar (350).**
 Now: a small box "-6 · BLOCKED 5" at the plate, far from the blow. 6 and 60 are one size.
-Shall be: the bare number at the chest of the one struck, on the side away from the striker. Up 40 px in 160, stands 250, gone in 120. Cream with an ink edge on a foe, red with a cream edge on Augie. His own is a third larger, begins at the star where the blow struck him and rises to the side of his hat in 240. Only what got through is the number. The bar as in rule 6. The hatch of what is to come is hidden while a deed plays. What Block takes knocks the shield from 1.25 to 1 and counts it down. The shield and what it took stand where the blow came, at his shins if it came there. Block gained falls on as a stamp, without its "+5 BLOCK".
+Shall be: the bare number behind the one struck, at the height of his chest: a foe's on the wall 6 px off his back, never on him, or over his far shoulder where the next man stands too near (`wall` in `stage/director.ts`). Up 40 px in 160, stands 250, gone in 120. Cream with an ink edge on a foe, red with a cream edge on Augie. His own is a third larger, begins at the star where the blow struck him and rises to the side of his hat in 240. Only what got through is the number. The bar as in rule 6. The hatch of what is to come is hidden while a deed plays. What Block takes knocks the shield from 1.25 to 1 and counts it down. The shield and what it took stand where the blow came, at his shins if it came there. Block gained falls on as a stamp, without its "+5 BLOCK".
 Sound: none of its own. It is the blow's, or Block's.
 Why: he must see it where he looks.
 Files: `encounter/cues.ts`, `FxLayer.tsx`, `PlateParts.tsx`, `EnemyPlate.tsx`, `PlayerPlate.tsx`.
@@ -190,9 +191,9 @@ Files: `encounter/EncounterScreen.tsx`, `Says.tsx`, `durations.ts`.
 
 **13. Several blows of one card (4 a run, 16 blows).**
 Was: the arm stood out and he slid a little with each number, the numbers lay on each other, and with the first man down he struck the air where that man had stood.
-Is: one fist and then the other. After each blow he steps back 20 and draws the arm, and is in again on the number. When the next blow is on another man he strides on to him. The numbers of one card on one man fan out from the first and none lies on another, nor on what he is about to do, on a phone either. No longer than before.
+Is: one fist and then the other. After each blow he steps back 20 and draws the arm, and is in again on the number. When the next blow is on another man he strides on to him. The numbers of one card on one man climb the wall behind him from the first and none lies on another, nor on him, on a phone either. No longer than before.
 How: `boot` and `other` (the body of his blow to the left, seen the other way round, so his bandaged left stays his left); `Rig.arm` draws the arm back by the joints of his standing body (`cast/augie.json` `idle.acts`). A blow counts in `Rig.blows`, and the body starts anew with each.
-Files: `stage/director.ts` (`strike`, `AGAIN`), `stage/actors.ts`, `stage/standing.ts`, `encounter/fx/fx.ts` (`FAN`).
+Files: `stage/director.ts` (`strike`, `AGAIN`), `stage/actors.ts`, `stage/standing.ts`, `encounter/fx/fx.ts` (`COLUMN`).
 
 **14. What he strikes with (`THING_OF` in `shared/theme/poses.ts`).**
 Was: the sound of a gun, a club, a bottle, a book, and his bare fist.

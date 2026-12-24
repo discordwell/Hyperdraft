@@ -96,7 +96,8 @@ function begun(p: Page): number[] {
 const WAYS: readonly (readonly [string, () => Page])[] = [
   ["REGULAR on the title", () => ((p) => (p.store.startRun("regular"), p))(open())],
   ["HARD on the title", () => ((p) => (p.store.startRun("hard"), p))(open())],
-  ["a witness on the title's own page", () => ((p) => (p.store.openTellers(), p.store.callWitness("deal-dot"), p))(open())],
+  ["Dot Pruitt on the title", () => ((p) => (p.store.callWitness("deal-dot"), p))(open())],
+  ["June Lacey on the title, who begins with no case", () => ((p) => (p.store.callWitness("deal-june"), p))(open())],
   ["AGAIN after a loss", () => ((p) => (p.store.again(), p))(lost())],
   ["REGULAR after a loss on Hard", () => ((p) => (p.store.next("regular"), p))(lost())],
   ["HARD after a loss", () => ((p) => (p.store.next("hard"), p))(lost())],
