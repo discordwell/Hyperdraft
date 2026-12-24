@@ -44,6 +44,7 @@ import { BOSSES_LATER, gameAt, isRisen } from "./acts.ts";
 import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape.tsx";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
+import { staysIn } from "../mechanics/cage/foes/index.ts";
 import type { BeastSound } from "../audio/cues.ts";
 import { BOSS_SLAM, COMES_SOUND, PACK_BOSSES, slam, soundOf, struck } from "../audio/cues.ts";
 import { bodyKind, slamOf, type BodyKind } from "./skin/foe-bodies.ts";
@@ -58,6 +59,7 @@ import { ALL_ALONG, LAYS, PALM, ROOM_ACTS, WIPES, roomMove } from "./skin/room-a
 import { quietOf } from "./quiet.ts";
 import type { Quiet } from "./quiet.ts";
 import { GREY_MAN, WIPE_IT_CLEAN } from "./all-along.ts";
+import { RISE_MS } from "./chained.tsx";
 import { CLOSES_ON } from "./script-lines.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { stopBeats } from "./stops.ts";
@@ -1255,6 +1257,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (e.def === BOSSES_LATER.enemies.scp3125 && at.level !== "off") return [hold(INTO_THE_LIGHT, at)];
       // The door has stood there all fight (room-door.ts).
       if (e.def === BOSSES_LATER.enemies.door && at.level !== "off") return [hold(ROOM_OPENS, at)];
+      // SCP-2317 comes up in the open cage, drawn there and on no stage (chained.tsx).
+      if (staysIn(e.def as string)) return [{ beat: "sound", sound: "cage.rattle" }, ...(at.level === "off" ? [] : [hold(RISE_MS + 300, at)])];
       const way = outOfHisDoor(e.enemy as number, at);
       return roomComes(thingFigure(e.enemy as number), e.def as string, at) ?? [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...way }, ...entersBeats(e, cue, at, way.out !== undefined)];
     }
@@ -1272,6 +1276,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       // Ruth sits there until the page turns, with every spider gone or in its cell: she and her desk slid off to the right before the ending.
       if (standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.terminal) return [hold(GOING.quiet, at)];
       if (e.how === "fled" && standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.door) return walksOff(at);
+      if (e.how === "fled" && staysIn((standing(e.enemy as number, at)?.def?.id ?? "") as string)) return [];
       if (e.how === "fled") return runsOut(e.enemy as number, cue, at);
       return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
     }

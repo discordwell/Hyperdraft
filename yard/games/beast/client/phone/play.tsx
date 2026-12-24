@@ -84,7 +84,7 @@ import { BAR_ITEM, phoneBar, rightCorner } from "./bar.tsx";
 import { OfferFan, offerTip } from "../offer.tsx";
 import type { Door } from "../door.tsx";
 import { CageBars, Slammed, filled, rising, useRises } from "../door.tsx";
-import { ChainedBody, Chains, chainedBox, chainedIn, chainedSays } from "../chained.tsx";
+import { ChainedBody, Chains, chainedBox, chainedNow, chainedSays } from "../chained.tsx";
 import type { Tally } from "../pay.tsx";
 import { BonusSign, CagePay, CountPay, bonusWon, payRows } from "../pay.tsx";
 import { Leaving, Mores, RungTag, idleSign, rungRows, sleepRows } from "../one-hand.tsx";
@@ -304,7 +304,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
   const signsNow = b.shownTurn?.signs ?? [], signsThen = endsHeld(b.heldPlays, signsNow);
   const hero = l.stands.get(HERO)!;
   const cut = fightCut(m, l);
-  const chained = chainedIn(b.cage);
+  const chained = chainedNow(b.m, b.cage);
   const backdrop = look.backdrop(b.enc.case.id as string, b.cage?.gate?.stage);
   const sheetCard = inHand(sheet);
   const heldCard = inHand(heldOn);
@@ -745,7 +745,7 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   const free = b.freeAim;
   cols.push({ id: HERO, r: l.phone.heroColumn, words: free === null ? { title: "The Beast", line: "You. Get every one of them back in a cage." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage });
   // What stands in the cage for good is read where it stands, over the cage too.
-  const chained = chainedIn(b.cage), stood = l.phone.cageColumn;
+  const chained = chainedNow(b.m, b.cage), stood = l.phone.cageColumn;
   const high = chained === null ? 0 : Math.max(0, stood.y - Math.max(l.phone.caption.y + l.phone.caption.h, chainedBox(l.cage, l.stage, chained).y));
   cols.push({ id: "cage", r: { ...stood, y: stood.y - high, h: stood.h + high }, words: free === null ? chained !== null ? chainedSays(chained) : { title: "The cage", line: "A thing runs in the moment it breaks, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, rows: free === null ? [...(b.cage === null ? [] : payRows(b.cage.pays, b.cage.step)), ...rungRows(b.cage), ...(b.cage?.offer === undefined ? [] : [offerTip(b.cage.offer.cards)])] : [], page: free !== null ? null : chained === null ? thingPage("The cage") : foePage(b.things.find((e) => (e.uid as unknown as number) === chained.uid)?.enemy as string ?? "") });
   for (const t of l.things) {

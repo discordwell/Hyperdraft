@@ -75,7 +75,7 @@ import type { Dress, Said } from "./dress.tsx";
 import { DRESS, INKS, countsWait, givenBack, withoutRoute } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
-import { ChainedBody, ChainedSpot, Chains, chainedIn, chainedSays } from "./chained.tsx";
+import { ChainedBody, ChainedSpot, Chains, chainedNow, chainedSays } from "./chained.tsx";
 import { lastDoor, slamFor } from "./last-door.ts";
 import { deckSays } from "./bag.tsx";
 import { Finder, Shade } from "./finder.tsx";
@@ -2134,7 +2134,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   if ("phone" in l)
     return <PhoneFight bits={{ m, room, send, dress, barDress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, doors: doors === null ? null : { ...doors, faint: doorsNew }, barsThen, row: inSlot, missed: missedBy(preview?.does ?? sureOf(heldPlays)), heldPlays, pales: palesNow, aimedAt, tight, burst, tally, barObs, calming, pick, pickOn, things, caged, said, held, come, heroModel, landed, ahead, choice, done, enemyOf, inCage, coming, comers, played, theatre, lens, firstOn, lit, turnKey, machines: signed.filter((t) => t.dial !== undefined && !t.x.inCage), signed, small: smallCard, lineOf: (uid) => lineOf(cage, uid), over, overThing: drag === null ? overThing : dragOver, goesTo, on }} />;
   const cut = fightCut(m, l);
-  const chained = chainedIn(cage);
+  const chained = chainedNow(m, cage);
   const backdrop = look.backdrop(enc.case.id as string, cage?.gate?.stage);
   // The door that wins the fight is shutting on what stands in the cage.
   const shutting = l.things.some((t) => t.stand === "cage" && caged.some((c) => c.uid === t.uid));
