@@ -26,15 +26,6 @@ export function refuse(by: Refuses, now: number): boolean {
   hears.forEach((hear) => hear(by));
   return true;
 }
-let up: string | null = null;
-/** A card let go where it stays picked up: the hand says it refused, as it flies back, and he does not. */
-export const staysUp = (card: number): void => void (up = String(card));
-/** Whether what the hand says it refused is that card; asked once. */
-export function stoodUp(card: string): boolean {
-  const was = up;
-  up = null;
-  return was === card;
-}
 /** How far he is into his No at `now`, 0 to 1: there at once, and out of it again before it is over. */
 export function saysNo(now: number): number {
   if (last?.by !== "him") return 0;

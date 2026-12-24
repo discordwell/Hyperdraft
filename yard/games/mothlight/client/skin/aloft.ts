@@ -3,8 +3,8 @@
 // the lamp; the gallery, the dead lamp, the coast and the ferry are built here. `node export-panels.mjs harbour` draws it.
 
 import * as THREE from "three";
-import type { Pose } from "./figures.ts";
-import { strike } from "./figures.ts";
+import type { Pose } from "./poses.ts";
+import { strike } from "./poses.ts";
 import { makeFoe } from "./foes.ts";
 import { beaconAt } from "./light.ts";
 import type { Glow } from "./night.ts";

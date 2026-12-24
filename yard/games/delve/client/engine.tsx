@@ -10,7 +10,7 @@ import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observat
 import { LAST_STOP, NEW_PROFILE, SCHEMA, cardLabel, contentHash, dealTable, fightHeal, foldEvents, gameForRun, healAfterCase, hubAtOf, knownVariant, legalAction, legalActions, makeMap, mapView, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
-import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Did, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { LESSON_STEPS, lessonBoard, lessonStart } from "../content/lesson.ts";
 import { BOSS_STARTS } from "./boss-start.ts";
@@ -249,6 +249,14 @@ function innerName(o: Observation, key: ActionKey): string {
     default:
       return plain(named.name);
   }
+}
+
+/** What she did by a step on the map: a stop's name there says what the stop holds. */
+function didOf(o: DelveObs, key: ActionKey): Did | null {
+  const map = o.inner.run.map, stop = key.startsWith("travel:") ? map?.stops.find((x) => `travel:${x.id}` === key) : undefined;
+  if (map === undefined || stop === undefined) return null;
+  const to = stop.name ?? `the ${(map.kinds[stop.kind] ?? stop.kind).toLowerCase()}`;
+  return { do: `go to ${to}`, did: `went to ${to}`, done: `gone to ${to}` };
 }
 
 /** A protocol name with its numbers taken out: "Raise Pick+ #2 to level 3" is "Raise Pick+ to level 3". */
@@ -591,6 +599,13 @@ export function whatIf(o: DelveObs, key: ActionKey): DelveObs | null {
   return made;
 }
 
+/** Whether `whatIf` has the answer already, so that asking it takes no time. */
+export const isReckoned = (o: DelveObs, key: ActionKey): boolean => ((at) => at === undefined || at.ifs.has(key))(seen.get(o));
+
+/** Every place on the course a card of this turn can be put, by the key that puts it there: what a hand may ask `whatIf` as it picks a card up. */
+export const placesNext = (o: DelveObs): readonly ActionKey[] =>
+  o.turn === null ? [] : [...Object.values(o.turn.spots), ...Object.values(o.turn.moves)].flatMap((all) => all.flatMap((s) => (s !== null && "key" in s ? [s.key] : [])));
+
 /**
  * What the ways on from the page she stands at come to, as they were looked behind: the press that takes one has its step
  * and its page made, which took it 20 to 100 ms (2026-12-23). Of one page alone, the last looked from.
@@ -778,6 +793,7 @@ export const engine: Engine<Shape> = {
   },
   shown: shownOf,
   name: nameOf,
+  did: didOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => [
     ...linesOf(log, before, after),

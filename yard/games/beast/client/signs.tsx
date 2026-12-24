@@ -34,6 +34,8 @@ export type SignsProps = {
   readonly preview: PlayPreview | null;
   /** What the card held does whichever thing it goes to (`sureOf`). */
   readonly sure: readonly FoeSign[];
+  /** What it would do with each, over none of them yet (`fatesOf`); null over one, and with none picked up. */
+  readonly fates: Fates | null;
   /** What the things' rules do as the turn ends (`CageTurn.signs`): with the card held played, whichever thing it goes to, or as the turn stands with none held. */
   readonly ends: readonly FoeSign[];
   /** The same as the turn stands, so that what only the card held would bring is drawn as that. */
@@ -182,16 +184,15 @@ const overHeads = (things: readonly Signed[], x: number, u: number): number => M
  * aimed at before it is played (mechanics/cage/foes/moth.ts); and over one of its kind that stays, asleep or held back,
  * that it does. Only a play aimed for good says so, never the least of several.
  */
-export function WhoGoes(props: { readonly things: readonly Signed[]; readonly preview: PlayPreview | null; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
+export function WhoGoes(props: { readonly things: readonly Signed[]; readonly preview: PlayPreview | null; /** Over no thing yet: those that stay wherever it goes (`fatesOf`). */ readonly stays: readonly number[]; readonly cage: Rect; readonly stage: Rect; readonly u: number }) {
   const { things, preview: pv, cage, stage, u } = props;
-  if (pv === null) return null;
-  const inside = new Set([...pv.runsIn, ...pv.shutsIn, ...walkOutOf(pv.does)]);
+  const inside = pv === null ? new Set<number>() : goesIn(pv);
   const loose = things.filter((t) => !t.x.inCage), goes = loose.filter((t) => inside.has(t.x.uid));
-  if (goes.length === 0) return null;
+  const stays = loose.filter((t) => (pv === null ? props.stays.includes(t.x.uid) : goes.length > 0 && t.follows === true && !inside.has(t.x.uid)));
   return (
     <>
-      <Goes from={goes.map((t) => t.box)} over={overHeads(loose, Math.max(...goes.map((t) => t.box.x)), u)} cage={cage} stage={stage} u={u} />
-      {loose.filter((t) => t.follows === true && !inside.has(t.x.uid)).map((t) => (
+      {goes.length > 0 && <Goes from={goes.map((t) => t.box)} over={overHeads(loose, Math.max(...goes.map((t) => t.box.x)), u)} cage={cage} stage={stage} u={u} />}
+      {stays.map((t) => (
         <Said key={t.x.uid} tip={{ title: "It stays out", line: t.x.plain === true ? `In this room ${t.x.name} follows nobody.` : `Something holds ${t.x.name} back.` }} attrs={{ "data-stays": String(t.x.uid), "data-preview": "" }} at={tagAt(t, stage, u)} style={{ display: "flex", justifyContent: "center" }}>
           <Tag faint u={u}>STAYS</Tag>
         </Said>
@@ -470,6 +471,23 @@ function HisDoor(props: { readonly t: Signed; /** His pole says what it is under
 
 /** The things that run in with the card held and walk straight out of the guard's door, of the signs of its play. */
 const walkOutOf = (does: readonly FoeSign[]): readonly number[] => does.flatMap((s) => (s.kind === "walksOut" && "thing" in s.on ? [s.on.thing] : []));
+
+/** Who goes into the cage with a play: by itself, behind another or shut in, and who walks straight out again. */
+const goesIn = (pv: PlayPreview): ReadonlySet<number> => new Set([...pv.runsIn, ...pv.shutsIn, ...walkOutOf(pv.does)]);
+
+/** What a card picked up would do with the things it can go to, by uid: those its play there gets into the cage, those it misses, and the followers none of its plays takes along. */
+export type Fates = { readonly runs: readonly number[]; readonly misses: readonly number[]; readonly stays: readonly number[] };
+/** The same of its plays, before it is over a thing: each is told from the others at once (as asked, 2026-12-24). */
+export function fatesOf(plays: readonly { readonly target: number | null; readonly pv: PlayPreview | null }[], followers: readonly number[]): Fates {
+  const aimed = plays.flatMap(({ target, pv }) => (target === null || pv === null ? [] : [{ target, goes: goesIn(pv), out: walkOutOf(pv.does), missed: missedBy(pv.does) }]));
+  const misses = aimed.filter((p) => p.missed.includes(p.target)).map((p) => p.target);
+  const opens = aimed.filter((p) => p.goes.size > 0);
+  return {
+    runs: aimed.filter((p) => p.goes.has(p.target) && !p.out.includes(p.target)).map((p) => p.target),
+    misses,
+    stays: opens.length === 0 ? [] : followers.filter((uid) => !misses.includes(uid) && !opens.some((p) => p.goes.has(uid))),
+  };
+}
 
 /** Over the cage's gate, how many bars short it is with the card held played. */
 const shortAt = (gate: Point, cage: Rect, u: number): Rect => ({ x: gate.x - 92 * u, y: cage.y - 40 * u, w: 148 * u, h: 34 * u });
@@ -926,7 +944,7 @@ export function Signs(props: SignsProps) {
           </Said>
         );
       })}
-      {props.things.filter((t) => missedBy(does).includes(t.x.uid)).map((t) => <Misses key={`misses-${t.x.uid}`} who={t.x.name} uid={t.x.uid} at={tagAt(t, props.stage, u)} u={u} />)}
+      {props.things.filter((t) => missedBy(does).includes(t.x.uid) || props.fates?.misses.includes(t.x.uid) === true).map((t) => <Misses key={`misses-${t.x.uid}`} who={t.x.name} uid={t.x.uid} at={tagAt(t, props.stage, u)} u={u} />)}
       {ending("walksIn").flatMap(({ s, faint }) => loose.filter((t) => t.x.uid === s.foe).map((t) => <WalksIn key={`walks-${s.foe}`} t={t} faint={faint} cage={props.cage} stage={props.stage} u={u} />))}
       <OtherDoorway things={props.things} out={doorwayOf(ending("stepsOut"))} door={props.preview?.door ?? props.door} held={props.preview !== null} cage={props.cage} u={u} />
       <Pulls things={props.things} ends={ending("pulled")} cage={props.cage} stage={props.stage} u={u} />
@@ -955,7 +973,7 @@ export function Signs(props: SignsProps) {
           </Said>
         );
       })}
-      <WhoGoes things={props.things} preview={props.preview} cage={props.cage} stage={props.stage} u={u} />
+      <WhoGoes things={props.things} preview={props.preview} stays={props.fates?.stays ?? []} cage={props.cage} stage={props.stage} u={u} />
       <GetsOut things={props.things} preview={props.preview} cage={props.cage} stage={props.stage} u={u} />
       {props.things.flatMap((t) => {
         const n = props.typed[String(t.x.uid)];

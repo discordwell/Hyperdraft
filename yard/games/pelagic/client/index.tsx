@@ -22,6 +22,7 @@
 
 import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { later } from "../../../packages/shell/src/app/later.ts";
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import { game } from "../content/index.ts";
 import manifest from "../game.json" with { type: "json" };
@@ -87,7 +88,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   turn,
   runSaid,
   goesOn,
-  wiki: { cardFace: (card) => printedFaceOf(card, 0), meant: meantBy, ...lore },
+  wiki: { cardFace: (card) => printedFaceOf(card, 0), meant: meantBy, frame: later(async () => (await import("./skin-wiki.tsx")).DRESS), ...lore },
   upgradesOf,
   // A look at her deck is drawn in the water by the game's own page (looking.tsx).
   sort: "own",

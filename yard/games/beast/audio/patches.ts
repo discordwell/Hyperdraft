@@ -625,16 +625,16 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     steel(s, 0.86, s.vary(240, 0.04), 0.42, 0.9);
     s.grains({ at: 0.86, span: 0.2, count: 16, dur: [0.003, 0.009], freq: [800, 2600], q: 4, db: [-16, -5] });
   }, 1),
-  // The furnace's roar sinks to nothing, its iron door creaks round and falls to on it (client/unlocks.ts `FURNACE_SHUTS`),
-  // and the iron ticks as it cools.
-  "fall.fire": fx(1900, -3, (s) => {
+  // The furnace's roar sinks to nothing and the iron ticks as it cools; then its door creaks round and falls to
+  // (client/unlocks.ts `FURNACE_SHUTS`).
+  "fall.fire": fx(2500, -3, (s) => {
     const [out, from, shut] = [FURNACE_SHUTS.out / 1000, FURNACE_SHUTS.after / 1000, (FURNACE_SHUTS.after + FURNACE_SHUTS.ms) / 1000];
     s.chain(s.noise(0, out + 0.35), s.filter("lowpass", 900, 1.1, { to: 80, at: 0, until: out + 0.3 }), s.swell(0, 0.02, 0.1, 0.9, out + 0.2));
     growl(s, 0.02, out + 0.25, 120, 0.5);
     s.burst({ at: from, dur: shut - from, type: "bandpass", freq: 420, to: 900, q: 0.8, attack: (shut - from) * 0.9, peak: 0.3 });
     thump(s, shut, 88, 0.22, 0.8);
     steel(s, shut, s.vary(205, 0.03), 0.5, 0.9);
-    for (const [at, f] of [[1.32, 2300], [1.51, 1900], [1.74, 2100]] as const) steel(s, at, s.vary(f, 0.04), 0.05, 0.22);
+    for (const [at, f] of [[0.78, 2300], [1.02, 1900], [1.31, 2100]] as const) steel(s, at, s.vary(f, 0.04), 0.05, 0.22);
   }, 1),
   // The Grey Man, a photograph that took too long: the shutter falls on it, its two curtains one after the other, the smear
   // of his face runs out to nothing, and an empty suit is down.
