@@ -208,7 +208,7 @@ it('runs a shot for 1 home at once when they have answered it, and takes no long
   const { asked: [fired, home], nobody: [all] } = told(1);
   expect(fired).toBeLessThan(0.2);
   expect(home).toBeLessThan(0.5);
-  expect(Math.abs(fired + home + 0.3 - all)).toBeLessThan(0.1); // they think for so long (\`SMALL\` in src/ai/depths/bot.py): the time tells nothing
+  expect(Math.abs(fired + home + 0.3 - all)).toBeLessThan(0.1); // they think for so long (`SMALL` in src/ai/depths/bot.py): the time tells nothing
   expect(told(3).nobody[0]).toBeGreaterThan(1.5);
 });
 

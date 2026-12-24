@@ -11,6 +11,7 @@ import type { Table } from '../useTable';
 import { still } from './motion';
 
 const GOES_MS = 620;
+
 /** Who is lit: whose turn it is, or else who has to act, or else whoever was before. */
 function useLit(table: Table, game: GameModule): { lit: Who | null; turn: Who | null } {
   const { board, over } = table, before = useRef<Who | null>(null);
