@@ -44,7 +44,7 @@ const wearing = (s: GameState, shell: number): GameState => {
 /** What the button says, and what she then has more. */
 const pays = (s: GameState): readonly number[] => [view(s).moult.might, might(go(s, "mech")) - might(s)];
 
-it("counts what she walks in with once, and what the Borrowed Cuirass adds to it not at all on turn 1", () => {
+it("counts what she walks in with once, and what the Borrowed Breastplate adds to it not at all on turn 1", () => {
   expect([view(begin("cut")).shell, view(begin("cut")).old, ...pays(begin("cut"))]).toEqual([15, 0, 3, 3]);
   expect([view(begin("cut", ["cuirass"])).shell, view(begin("cut", ["cuirass"])).idle, ...pays(begin("cut", ["cuirass"]))]).toEqual([30, 15, 3, 3]);
   const kept = go(begin("cut", ["cuirass"]), "endTurn");
@@ -95,15 +95,15 @@ it("takes the newest off first when she sheds a part", () => {
 });
 
 it("does not count new Shell as old in place of what came off as her turn began", () => {
-  // Somebody's Door: 14 on, and 7 off as the next turn starts.
+  // Borrowed Door: 14 on, and 7 off as the next turn starts.
   const next = go(wearing(begin("takedoor"), 10), "play", "endTurn");
   expect([view(next).shell, view(next).old]).toEqual([17, 17]);
   const more = go(next, "play");
   expect([view(more).shell, view(more).old, ...pays(more)]).toEqual([30, 17, 9, 9]);
 });
 
-// Skin and All+ kept 38 Shell on, and a moult after it made Might of the same 38 again, on turn 1 to 3 (by hand, 2026-12-23).
-it("pays once in a turn for the Shell that Skin and All keeps on her, and double again in her next", () => {
+// Have It Both Ways+ kept 38 Shell on, and a moult after it made Might of the same 38 again, on turn 1 to 3 (by hand, 2026-12-23).
+it("pays once in a turn for the Shell that Have It Both Ways keeps on her, and double again in her next", () => {
   const worn = go(wearing(begin("skin"), 20), "endTurn"), skinned = go(worn, "play");
   expect([might(skinned) - might(worn), view(skinned).shell, view(skinned).idle, ...pays(skinned)]).toEqual([8, 20, 20, 0, 0]);
   const next = go(skinned, "endTurn");
@@ -141,8 +141,8 @@ it("asks 2 health for a moult through the Shoehorn after the first in a turn, by
   expect(view(bare(next)).moult.health).toBe(0);
 });
 
-// With A Size Too Small+ on, the button said 7 and the moult gave 6: the health was counted by fives after a moult by fours (2026-12-23).
-it("counts the health under the Butcher's Apron as the Shell of the same moult", () => {
+// With Thick, but It Pinches+ on, the button said 7 and the moult gave 6: the health was counted by fives after a moult by fours (2026-12-23).
+it("counts the health under the Bloody Apron as the Shell of the same moult", () => {
   const tight = go(wearing(begin("tight", ["apron"], true), 0), "play"), m = encOf(tight).mech!["moult"] as unknown as { things: { lost: number } };
   m.things.lost = 23;
   const [says, gets] = pays(tight);
@@ -157,8 +157,8 @@ it("says what took health for a second moult and what had waited since last turn
     if (!r.ok) throw new Error(`refused to ${t}`);
     return narrate(r.events, observe(game, s), observe(game, r.state)).join(" ");
   };
-  expect(told(wearing(go(begin("already"), "mech"), 20), "mech")).toContain("You lose 3 health to Already Split.");
-  expect(told(wearing(go(begin("paper"), "play", "mech"), 20), "mech")).toContain("You lose 3 health to Papershell.");
+  expect(told(wearing(go(begin("already"), "mech"), 20), "mech")).toContain("You lose 3 health to Comes Off Easy.");
+  expect(told(wearing(go(begin("paper"), "play", "mech"), 20), "mech")).toContain("You lose 3 health to One After Another.");
   const later = go(begin("tomorrow"), "play");
   Object.assign((encOf(later).mech as unknown as { moult: object }).moult, { due: 5 });
   expect(told(later, "endTurn")).toContain("You lose 5 health to Feel It Tomorrow.");

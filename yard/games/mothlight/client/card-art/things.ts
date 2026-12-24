@@ -1,7 +1,7 @@
 // Things more than one card shows, so that a lantern or a moth is the same one everywhere. Each stands around 0 0; put it in
 // its place with the pen's `at`.
 
-import type { Pen } from "./kit.ts";
+import { oval, type Pen } from "./kit.ts";
 
 const r1 = (n: number): string => String(Math.round(n * 10) / 10);
 /** Pines, each `[x, foot, height]`. */
@@ -27,4 +27,10 @@ export function moth(p: Pen, o: { readonly wing: string; readonly under: string;
 export function rope(p: Pen, d: string, wide: number, color: string, lay: string): string {
   const gap = wide * 0.62, strand = (share: number, dash: string): string => p.line(d, lay, wide * share, 0.7, dash);
   return p.line(d, p.c.ink, wide + 2.4) + p.line(d, color, wide) + `<g stroke-linecap="butt">${strand(1, `1.3 ${r1(gap - 1.3)}`)}${p.line(d, color, wide * 0.62)}${strand(0.62, `0 ${r1(gap / 4)} 1.3 ${r1(gap * 0.75 - 1.3)}`)}${p.line(d, color, wide * 0.3)}${strand(0.3, `0 ${r1(gap / 2)} 1.3 ${r1(gap / 2 - 1.3)}`)}</g>`;
+}
+
+/** Fireflies alight, each 31 long at size 1 and flying the way of its turn (0 is right). `wings`: how pale they stand, less against a dark sky, or it is a flower. */
+export function fireflies(p: Pen, places: readonly (readonly [x: number, y: number, turn: number, size: number])[], wings = 0.8): string {
+  const { c } = p;
+  return p.many(p.fill(oval(0, 0, 11), c.glow, 0.3) + p.glow(0, 0, 20, c.warm, 0.8) + p.fill("M4-1C-4-6-8-14-4-19C3-17 7-9 6-1ZM6-1C6-9 12-16 18-16C19-9 14-3 7 0Z", c.hot, wings) + p.fill(oval(9, 1, 5, 2.8), c.ink) + p.fill(oval(-1, 1.5, 6.5, 5), c.hot), places);
 }

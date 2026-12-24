@@ -103,9 +103,9 @@ describe("the note of a blow", () => {
     }
     // The Headsman's sway was -3 damage: the hurdle halves his cut too, and it was taken off whole.
     expect(blows.filter((b) => b.n! < 0)).toEqual([]);
-    const halved = blows.filter((b) => b.says.includes("Hurdle"));
+    const halved = blows.filter((b) => b.says.includes("Bit of Fence"));
     expect(halved.length).toBeGreaterThan(50);
-    for (const b of halved) expect(b.says).toMatch(/It would be \d+: the Wattle Hurdle halves it this once, as long as you stay Soft\./);
+    for (const b of halved) expect(b.says).toMatch(/It would be \d+: the Bit of Fence halves it this once, as long as you stay Soft\./);
   });
   // 14 stood over his head and at her feet, and 7 came.
   it("has the Headsman's cut as it lands, over his head and at her feet", () => {

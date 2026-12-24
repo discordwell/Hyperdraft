@@ -90,7 +90,7 @@ const LOYS = "Loy has had a turn in it";
 const ORDERS = [
   { name: "Nobody strikes", by: "Play an attack" },
   { name: "Nobody puts anything on", by: "Gain Shell" },
-  { name: "Nobody casts", by: "Moult" },
+  { name: "Nobody moults", by: "Moult" },
   { name: "Three things each", by: "Play a fourth card" },
   { name: "Nobody sits there in armour", by: "End the turn with Shell on" },
 ] as const;
@@ -172,7 +172,7 @@ const empties = (a: At): readonly EnemyState[] => a.es.enc.enemies.filter((e) =>
 export const KING: Table<KingRule> = {
   // The first hit on it in a turn of hers, whatever makes it, till she ends the turn (done): not one that kills it, and not what lands once she can do no more about it.
   squirts: {
-    words: { name: "Sprays when hit", says: () => "Hit it, or end your turn while its tail is up, and the Shell you wear then will not count double.", more: () => "A cast that stands in front of you takes nothing of what it sprays." },
+    words: { name: "Sprays when hit", says: () => "Hit it, or end your turn while its tail is up, and the Shell you wear then will not count double.", more: () => "An old shell that stands in front of you takes nothing of what it sprays." },
     rests: () => true,
     turn: (a) => void (a.mine.done = false),
     closing(a, r) {
@@ -317,7 +317,7 @@ export const KING: Table<KingRule> = {
   },
   // in: it is on her. 2026-12-23: with it in the room turn 1 was for putting on, as much as would go; now the thickest shell is the one it wants.
   begs: {
-    words: { name: "Fastens on you", says: (r) => `Moult, end a turn in ${r.deep} Shell, or hit it and leave it alive, and it fastens on you: ${r.n} a turn, past Shell, until it is dead.`, more: (r) => `It takes ${r.more} more each time. A moult does not take it off, and a cast that stands in front of you takes nothing of it.` },
+    words: { name: "Fastens on you", says: (r) => `Moult, end a turn in ${r.deep} Shell, or hit it and leave it alive, and it fastens on you: ${r.n} a turn, past Shell, until it is dead.`, more: (r) => `It takes ${r.more} more each time. A moult does not take it off, and an old shell that stands in front of you takes nothing of it.` },
     live: true,
     put: (a, r) => (a.mine.in || a.es.enc.player.block >= r.deep ? "sucks" : null),
     dusk: (a, r) => { if (a.es.enc.player.block >= r.deep) fastens(a); },

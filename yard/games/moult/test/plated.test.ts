@@ -1,4 +1,4 @@
-// What a card takes is what it said it would. A Crusher+ showing 0 took 8 Shell while Pay in Plate was out, and said nothing
+// What a card takes is what it said it would. A Crusher+ showing 0 took 8 Shell while Pay in Shell was out, and said nothing
 // of it (the sixth newcomer, 2026-12-24): the Shell was reckoned after what made the card free was gone.
 
 import { describe, expect, it } from "vitest";
@@ -30,16 +30,16 @@ function told(state: GameState, card: string): { readonly energy: number; readon
 const WAYS: Readonly<Record<string, { readonly relics?: readonly string[]; readonly jars?: readonly string[]; readonly hand?: string; readonly rest?: string; readonly does: readonly string[] }>> = {
   "with nothing else": { does: [] },
   "after a moult": { does: ["moult"] },
-  "after a moult with Tilting Oil": { relics: ["oil"], does: ["moult"] },
+  "after a moult with Oil for New Joints": { relics: ["oil"], does: ["moult"] },
   "while Soft with Nothing in the Way+": { hand: "teneral+", does: ["play teneral", "moult"] },
-  "drawn by an Ammonia Rag": { jars: ["ammonia"], hand: "", rest: "crusher+ crusher+ crusher+ crusher+ crusher+ crusher+ crusher+ crusher+", does: ["play jar_ammonia"] },
+  "drawn by an Wake-Up Rag": { jars: ["ammonia"], hand: "", rest: "crusher+ crusher+ crusher+ crusher+ crusher+ crusher+ crusher+ crusher+", does: ["play jar_ammonia"] },
   "back by the Robber's Thumb": { relics: ["thumb"], does: ["play crusher", "end"] },
   "for a limb with the Nippers": { relics: ["nippers"], does: [] },
-  "as the first attack with Gaff": { relics: ["gaff"], does: [] },
-  "with the Long Sledge": { relics: ["sledge"], does: [] },
-  "with the Long Sledge after a moult with Tilting Oil": { relics: ["oil", "sledge"], does: ["moult"] },
+  "as the first attack with Quick Hook": { relics: ["gaff"], does: [] },
+  "with the Sledgehammer": { relics: ["sledge"], does: [] },
+  "with the Sledgehammer after a moult with Oil for New Joints": { relics: ["oil", "sledge"], does: ["moult"] },
 };
-describe("with Pay in Plate out, a card takes the energy and the Shell it says", () => {
+describe("with Pay in Shell out, a card takes the energy and the Shell it says", () => {
   for (const [name, way] of Object.entries(WAYS)) {
     for (const energy of [0, 1, 2, 3]) {
       for (const worn of [0, 20]) {
