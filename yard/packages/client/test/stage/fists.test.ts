@@ -93,20 +93,23 @@ function inside(d: Director, views: Map<Who, ActorView>, a: Who, v: Who, t: numb
 }
 
 describe("his fist meets the man it is for", () => {
-  it("is in the body of everyone he strikes, near by and across the room, and no deeper than his sleeve", () => {
+  it("is in the body of everyone he strikes, near by and across the room, with either fist and as he fells him, and no deeper than his sleeve", () => {
     const off: string[] = [];
     for (const id of people)
-      for (const x of [420, 880]) {
+      for (const [x, points, fells, fist] of [[420, 6, null, 0], [880, 6, null, 1], [420, 9, "foe", 1], [600, 24, "last", 0], [600, 3, null, 1]] as const) {
         const { d, views } = stage(id, x);
+        const a = d.rigs.get("augie")!;
+        a.blows = fist;
         const blow = 150 + d.dash(1);
         d.blowAt = blow;
         d.blowOn = 1;
         d.playCard(7, 0);
-        d.hit(1, 6, 0, "augie", blow, 220 + stopOf(6, "medium"));
+        d.hit(1, points, 0, "augie", blow, 220 + stopOf(points, "medium"), fells);
+        if (fells !== null) d.hp(1, "damage", 0, blow);
         // What lies on the floor he strikes with his fist straight down, between his feet.
-        if (d.rigs.get("augie")!.pose.at(blow) === "low") continue;
+        if (a.pose.at(blow) === "low") continue;
         const deep = inside(d, views, "augie", 1, blow);
-        if (!(deep >= 4) || deep > OVERLAP_PX + 14) off.push(`${id} at ${x}: ${Math.round(deep)}`);
+        if (!(deep >= 4) || deep > OVERLAP_PX + 14) off.push(`${id} at ${x}, ${points} points${fells === null ? "" : ", felled"}: ${Math.round(deep)}`);
       }
     expect(people.length).toBeGreaterThan(150);
     expect(off).toEqual([]);

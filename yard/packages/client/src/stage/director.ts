@@ -215,9 +215,9 @@ const COCKS = 230;
  */
 const AGAIN = { least: 70, into: 45, back: 20, lean: 4 * DEG } as const;
 
-/** Augie's step into a blow follows a man who gives under it, up to so many times its own length; and how far one gives at most, in his heights. */
-const FOLLOWS = 3;
-const GIVES_WAY = 0.2;
+/** Augie's step into a blow follows a man who gives under it, up to so many times its own length, and one it fells further; and how far one gives who stays up, in his heights. */
+const FOLLOWS = { gives: 3, falls: 5.5 } as const;
+const GIVES_WAY = 0.24;
 /** So much longer he is drawn along a blow as it lands, and the one struck so much shorter. */
 const STRETCH = 0.06;
 
@@ -473,7 +473,7 @@ export type Rig = {
   /** The blows landed on it in a row (4.6): the knock builds 1, 1.5, 2 times while one attacker keeps hitting. */
   chain: { readonly by: Who | null; readonly n: number; readonly until: number };
   /** The last hit it took, so a killing `hp` that follows can make it a kill's. */
-  took: { readonly t: number; readonly amount: number; readonly absorbed: number; readonly by: Who | null; readonly hs: number } | null;
+  took: { readonly t: number; readonly amount: number; readonly absorbed: number; readonly by: Who | null; readonly hs: number; /** It was known to fell him as it landed, and he took it so. */ readonly fells: boolean } | null;
   /**
    * Its act's wind-up still to come: from when, to the blow, and the earliest its raise painting may show (its act's start,
    * or the end of a reaction). A reaction before the blow (a Bleeding tick at the act's start, a status, a trigger) plays
@@ -1748,7 +1748,7 @@ export class Director {
     const end = near === 0 ? null : this.ends(a, "boot");
     const body = end === null ? null : (this.env.front?.(v.who, "hit", (end.up * (1 + STRETCH) + v.feetY - a.feetY) / (1 - STRETCH)) ?? null);
     if (end === null || body === null) return near;
-    return Math.max(near, v.slot.final() - a.slot.final() - end.ahead - body + this.into(a) + GIVES_WAY * v.height - FOLLOWS * this.stepIn());
+    return Math.max(near, v.slot.final() - a.slot.final() - end.ahead - body + this.into(a) + GIVES_WAY * v.height - FOLLOWS.gives * this.stepIn());
   }
 
   /** How enemy `uid` does the hits of the act he shows, or the one way his kind has; null where nothing says. */
@@ -2201,10 +2201,10 @@ export class Director {
       this.flinch(v, t);
       const n = attacker !== null && v.chain.by === attacker && t <= v.chain.until ? v.chain.n + 1 : 1;
       v.chain = { by: attacker, n, until: t + dur + 60 };
-      v.took = { t, amount, absorbed, by: attacker, hs };
+      v.took = { t, amount, absorbed, by: attacker, hs, fells: fells !== null };
       v.taken++;
       const heavy = heavyBlow(amount, aw) && !whole;
-      this.react(v, { t, amount, through, hs, kill: false, n, toward, heavy, until: more ? t + dur : null, ...(target === "augie" && !whole ? { turns: t + dur } : {}), next, by });
+      this.react(v, { t, amount, through, hs, kill: fells !== null, n, toward, heavy, until: more ? t + dur : null, ...(target === "augie" && !whole ? { turns: t + dur } : {}), next, by });
       // The stage punch: a heavy or a boss slams (down too), a big blow by anyone jolts.
       if (!whole) {
         const px = joltOf(amount, aw, struck);
@@ -2366,7 +2366,7 @@ export class Director {
       // and walks back at once.
       const step = this.stepIn();
       met = v === undefined || a.pose.at(t) === "low" ? null : this.meet(a, v, t);
-      reach = a.approach + (met === null ? step : Math.max(-step, Math.min(FOLLOWS * step, met - a.approach)));
+      reach = a.approach + (met === null ? step : Math.max(-step, Math.min((v?.took?.fells === true ? FOLLOWS.falls : FOLLOWS.gives) * step, met - a.approach)));
       back = a.approach;
     } else {
       // An enemy's lands in its victim as drawn on the number's frame, from a step out or from where it stood (BRIEF 5.4).
@@ -2519,7 +2519,7 @@ export class Director {
     }
     if (after <= 0 && cause !== "heal") {
       const took = r.took;
-      if (cause === "damage" && took !== null && took.t === t && !this.reduced) {
+      if (cause === "damage" && took !== null && took.t === t && !took.fells && !this.reduced) {
         // A killing blow knocks half as far again, with a bigger mark and ink flecks; lively punches every kill.
         this.fx = this.fx.filter((f) => !((f.kind === "impact" || f.kind === "guard") && f.who === who && f.t0 === t));
         const a = took.by === null ? undefined : this.rigs.get(took.by);
