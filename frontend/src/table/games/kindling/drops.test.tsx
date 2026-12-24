@@ -1,7 +1,8 @@
 /**
  * A card let go on one of your creatures. Hold Fast speaks of the creature in front: let go on that one, it was burnt as food while one
  * might still feed this turn, and played once one had (2026-12-24). So every charm, place and crystal is let go here on every creature, on
- * its body and on its cups, before anything is fed and after, as the server says it (`recorded/kindling.json`).
+ * its body and on its cups, before anything is fed and after, as the server says it (`recorded/kindling.json`). And what aims at nobody is
+ * played on every body: Bellows, let go on a wing of the vast one in front, was burnt (2026-12-24).
  */
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -72,7 +73,8 @@ const pointer = (on: Element, type: string, [clientX, clientY]: readonly [number
 const SOON = { interval: 2 };
 const HAND = [300, 760] as const, THERE = [620, 420] as const;
 
-/** Pull a card out of the hand to there, and let go. What was made of it, and the words that stood over the creature meanwhile. */
+/** Pull a card out of the hand to there, and let go. What was made of it; what it said meanwhile that letting go would do, at the card or, at
+ * the end of a line, at the creature; and what else the creature offered. */
 async function drop(card: string, on: string, where: Where) {
   const from = document.querySelector(`.t-hand-card[data-thing="${card}"]`)!;
   lies = from;
@@ -84,15 +86,20 @@ async function drop(card: string, on: string, where: Where) {
   fireEvent.pointerEnter(at);
   fireEvent.pointerOver(at);
   pointer(at, 'pointermove', THERE);
-  const words = [...document.querySelectorAll('.kin-spot .kin-verb')].map((e) => e.textContent!);
+  const verbs = [...document.querySelectorAll('.kin-spot .kin-verb')], lets = document.querySelector<HTMLElement>('.kin')!.dataset.lets;
+  const says = [...(lets ? [lets === 'feed' ? 'Feed' : 'Play'] : []), ...verbs.filter((e) => e.hasAttribute('data-on')).map((e) => e.textContent!)];
+  const else_ = verbs.filter((e) => !e.hasAttribute('data-on')).map((e) => e.textContent!);
   pointer(at, 'pointerup', THERE);
   await act(async () => { await new Promise((ok) => setTimeout(ok, 0)); });
   fireEvent.keyDown(document.body, { key: 'Escape' });
   await waitFor(() => expect(document.querySelector('.t-play')).not.toHaveAttribute('data-holding'), SOON);
   const made = sent.shift();
   expect(sent).toEqual([]);
-  return { made: made?.split(':')[0] ?? null, words, note: document.querySelector('.t-note')?.textContent ?? null };
+  return { made: made?.split(':')[0] ?? null, says, else_, note: document.querySelector('.t-note')?.textContent ?? null };
 }
+
+/** A charm that can be played and asks for nobody. */
+const aimless = (held: Held[string]) => held.moves.some(([, kind, placement, targets, , why_not]) => kind === 'play' && why_not === null && placement === null && !targets.length);
 
 const CREATURES = { some: ['x0', 'y00', 'y01'], none: ['x0'], full: ['x0', 'y03'] };
 const HAND_OF = 6; // so many cards at a time: a hand of all of them is slow to draw
@@ -111,10 +118,14 @@ describe.each(['some', 'none', 'full'] as const)('with %s on the bench', (bench)
       for (const id of CREATURES[bench]) {
         const cups = await drop(card, id, 'cups'), body = await drop(card, id, 'body');
         expect([card, id, cups.made]).toEqual([card, id, fed === 'fed' ? null : 'feed']);
-        if (body.made === 'play') expect([card, id, body.words, cups.words]).toEqual([card, id, ['Play', 'Feed'], ['Play', 'Feed']]);
+        if (aimless(all[name][card])) expect([card, id, body.made]).toEqual([card, id, 'play']);
+        if (body.made === 'play') expect([card, id, body.says, body.else_]).toEqual([card, id, ['Play'], ['Feed']]);
+        if (cups.made === 'feed') expect([card, id, cups.says]).toEqual([card, id, ['Feed']]);
         (both[`${card} on ${id}`] ??= []).push(body);
       }
-      if (bench === 'none') expect([card, (await drop(card, '', 'wall')).made]).not.toEqual([card, 'feed']); // the only one there is to feed
+      const wall = await drop(card, '', 'wall');
+      if (bench === 'none') expect([card, wall.made]).not.toEqual([card, 'feed']); // the only one there is to feed
+      if (aimless(all[name][card])) expect([card, wall.made, wall.says]).toEqual([card, 'play', ['Play']]);
     }
   }, 120_000);
 
@@ -125,11 +136,12 @@ describe.each(['some', 'none', 'full'] as const)('with %s on the bench', (bench)
   });
 });
 
-it('Hold Fast is played on the creature in front and fed to its cups, and says why not once one has fed', async () => {
+it('Hold Fast is played over either creature and fed to its cups, and says why not once one has fed', async () => {
   await sit('some, fed', ['holdfast']);
   expect(await drop('holdfast', 'x0', 'body')).toMatchObject({ made: 'play' });
   expect(await drop('holdfast', 'x0', 'cups')).toMatchObject({ made: null, note: FED });
-  expect(await drop('holdfast', 'y00', 'body')).toMatchObject({ made: null, note: FED });
+  expect(await drop('holdfast', 'y00', 'body')).toMatchObject({ made: 'play' });
+  expect(await drop('holdfast', 'y00', 'cups')).toMatchObject({ made: null, note: FED });
 });
 
 it('a creature let go on one of a full bench is not burnt', async () => {
