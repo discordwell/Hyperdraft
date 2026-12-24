@@ -523,7 +523,8 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
     const away = run.told.some((t) => (t.ev === FALL_EV.away || t.ev === FALL_EV.air) && its(t));
     const hp = away ? Math.max(1, x.hp - sum((t) => foeOf(t.foe) === uid || its(t), FALL_EV.strike, FALL_EV.stung)) : (then.enc.enemies.find((y) => y.uid === x.uid)?.hp ?? 0);
     const rises = run.told.some((t) => t.ev === FALL_EV.second && its(t));
-    const dies = uid === hunter ? (won ? (run.hunt === null ? "end" : "hunt") : null) : (sinks(its)?.at ?? null);
+    // The last body of a hunter of several falls as the hunt is won, and nothing is told of it.
+    const dies = uid !== hunter && !(won && hp === 0) ? (sinks(its)?.at ?? null) : !won ? null : (sinks(its)?.at ?? (run.hunt === null ? "end" : "hunt"));
     foes[uid] = { loses: rises ? x.hp : Math.max(0, x.hp - hp), hp, dies, eats: sum(its, FALL_EV.huntEats) };
   }
 
