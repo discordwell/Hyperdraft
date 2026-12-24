@@ -252,6 +252,12 @@ export function road(toy) {
     if (lies.one && !lies.one.parts.length) { mend(s, lies.one.crew); delete lies.one } // with no part to weigh it against, hands for nothing are no choice
     s.here = { won: { ...brings, mended: s.hull - left }, ...lies }; s.place = 'stop'
   }
+  /** A run that stands before this end of an act with what a real one had there (`doors.mjs`), its first turn yet to come: for whoever opens a boss directly. `end`: his id. */
+  function meets(seed, end, { deck, parts, sits, hull, steel, left }) {
+    const s = { ...start(seed), act: T.acts.findIndex((a) => a.end.includes(end)), deck, parts, sits, hull, steel, left, chart: null, here: null }
+    lays(s); s.chart = { ...s.chart, end }; const [way] = ways(s.chart); s.way = [...way, null]; s.at = s.way.length
+    fights(s, end); return s
+  }
 
   // ------------------------------------------------ the five that everybody uses
   function start(seed, hard = 'hard') {
@@ -321,7 +327,7 @@ export function road(toy) {
     } catch { return null }
   }
 
-  return { start, legal, step, see, over, stands, replay, migrate, lineup, captain, isCard, isShip, refitted, plain, stopAt, partOf, lies, rows: rowsOf, PARTS, REFITTED, act }
+  return { start, meets, legal, step, see, over, stands, replay, migrate, lineup, captain, isCard, isShip, refitted, plain, stopAt, partOf, lies, rows: rowsOf, PARTS, REFITTED, act }
 }
 
 /** What has changed in a text against the old one, word by word: [[word, 1 new, 0 as it was or -1 gone]]. A word is the same whatever stop stands behind it. */

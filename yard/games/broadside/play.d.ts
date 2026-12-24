@@ -26,8 +26,10 @@ declare module "*/run/road.mjs" {
   export type Fight = { readonly [k: string]: unknown };
   export type Key = { readonly key: string; readonly kind: string; readonly text?: string };
   export type Happened = { readonly t: string; readonly [k: string]: unknown };
+  export type Door = { readonly deck: readonly string[]; readonly parts: readonly string[]; readonly sits: readonly (string | null)[]; readonly hull: number; readonly steel: number; readonly left: readonly string[] };
   export type Road = {
     start(seed: number, hard: Hard): Run;
+    /** a run that stands before this end of an act, with what a real one had there */ meets(seed: number, end: string, door: Door): Run;
     /** how many stops the act she is in has before its last captain */ rows(s: Run): number;
     legal(s: Run): readonly Key[];
     step(s: Run, key: string): { readonly state: Run; readonly events: readonly Happened[] };
@@ -49,6 +51,11 @@ declare module "*/run/road.mjs" {
   export function road(fight: unknown): Road;
   /** What is new in a text against the old one: [word, 1 new, 0 as it was, -1 gone]. */
   export function fresh(was: string, is: string): readonly (readonly [string, 1 | 0 | -1])[];
+}
+
+declare module "*/run/doors.mjs" {
+  import type { Door } from "*/run/road.mjs";
+  export const DOORS: readonly (readonly Door[])[];
 }
 
 declare module "*/shadow/rules.mjs" {

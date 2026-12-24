@@ -3,6 +3,7 @@
 // out here a second time. Needs no page, so a recorded run is played again through it in Node.
 
 import { fight, run } from "../content/run.ts";
+import { DOORS } from "../play/run/doors.mjs";
 import type { Run } from "../play/run/road.mjs";
 import { VERSION } from "../play/run/road.mjs";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
@@ -61,6 +62,11 @@ export const engine: Engine<Shape> = {
   variants: [],
   variantOf: () => null,
   newRun: ({ seed, difficulty }) => run.start(seed, difficulty),
+  // Each who ends an act, opened directly by the page's address, for the owner and for test players: `?trial&start=carrier`. On Hard, with
+  // what a real run had when it came to him, another one each time.
+  starts: Object.fromEntries(
+    DOORS.flatMap((doors, act) => run.act(act).end.map((id) => [id.replace("match.", ""), (seed: number) => run.meets(seed, id, doors[seed % doors.length]!)])),
+  ),
   observe: (s) => s,
   legal: (s) => run.legal(s).map(({ key, kind }): Legal<Shape> => ({ key: key as ActionKey, action: { key, kind } })),
   step(s, key) {
