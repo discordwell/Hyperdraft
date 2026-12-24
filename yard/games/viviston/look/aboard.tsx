@@ -60,7 +60,7 @@ function useStands(): boolean {
 
 export function AskedPage(props: Props) {
   const { obs } = props.model, page = obs?.page !== undefined && "ask" in obs.page && obs.page.ask === "aboard" ? (obs.page as AskOf<"aboard">) : null;
-  return page === null || obs === null ? null : <Asked {...props} page={page} />;
+  return page === null || obs === null ? null : /* whoever asks after them is another page: on the same one nobody could be taken in any more */ <Asked key={page.who.join()} {...props} page={page} />;
 }
 function Asked(props: Props & { readonly page: AskOf<"aboard"> }): ReactNode {
   const { box, model, send, page: { who: all, from } } = props, who = inOrder(all), k = box.scale, { w, h } = box.size, refuse = model.legal.has("nobody" as ActionKey), under = ABOARD.under(from, who.length, refuse);

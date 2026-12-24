@@ -51,6 +51,7 @@ export function wordOf(key: string, { page, racks }: Pick<Observation, "page" | 
 
 /** The press that was made last: when, and when the page heard of it, which may have stood still between the two. `says`: where a word can stand for it, in letters so large; a pull has none, for one sees the thing go. */
 type Press = { readonly at: number; readonly heard: number; readonly spot: Spot; readonly box: Box | null; readonly byKey: boolean; readonly pull: boolean; readonly says: { readonly x: number; readonly y: number; readonly wide: number; readonly font: string } | null };
+/** `now`: where something was done last. It is kept once it is open again: a press may have been made before that, and the page may hear of it only then. */
 let last: Press | null = null, down: Spot | null = null, now: (Shut & { readonly key: string; readonly passes: boolean }) | null = null, plate: HTMLElement | null = null, walked = false;
 /** A press answers for what the run does so long after the page has heard it. */
 const ANSWERS = 4000;
@@ -64,18 +65,18 @@ function pressOf(on: Element | null, spot: Spot, byKey: boolean, at: number): Pr
   return { at, heard, spot, box: thing.getBoundingClientRect(), byKey, pull: false, says: { x: r.left + r.width / 2, y: r.top + r.height / 2, wide: r.width, font: `700 ${(parseFloat(fontSize) * k).toFixed(1)}px/1.1 ${fontFamily}` } };
 }
 
-function opens(): void { now = null; plate?.remove(); plate = null; }
+const unsaid = (): void => { plate?.remove(); plate = null; }, opens = (): void => { now = null; unsaid(); };
 /** `nth`: the picture since the run has it. The first draws the new page, and by the second it stands on the screen. */
 function look(mine: NonNullable<typeof now>, nth = 0): void {
   if (now?.key !== mine.key || now.since !== mine.since) return;
   const at = performance.now(), next = now.sent ? nth + 1 : 0; if (next <= 2 || comes()) now = { ...now, drawn: at };
-  if (isShut(now, at)) requestAnimationFrame(() => look(mine, next)); else opens();
+  if (isShut(now, at)) requestAnimationFrame(() => look(mine, next)); else unsaid();
 }
 /** It is done here, and the run may not have it yet: her hand closes first. */
 export function does(key: string, before: Pick<Observation, "page" | "racks">, sent = false, passes = false): void {
-  const at = performance.now(); if (now !== null && now.key === key && !now.sent) { now = { ...now, sent, drawn: at, passes }; return; }
+  const at = performance.now(); if (now !== null && now.key === key && !now.sent && isShut(now, at)) { now = { ...now, sent, drawn: at, passes }; return; }
   if (last === null || at - last.heard > ANSWERS) return;
-  opens(); const word = wordOf(key, before), mine = (now = { key, spot: last.spot, box: last.box, byKey: last.byKey, since: at, sent, drawn: at, passes }), { says } = last; walked = false;
+  unsaid(); const word = wordOf(key, before), mine = (now = { key, spot: last.spot, box: last.box, byKey: last.byKey, since: at, sent, drawn: at, passes }), { says } = last; walked = false;
   if (word !== null && says !== null) { plate = Object.assign(document.createElement("span"), { className: "hf-press hf-did", textContent: word }); plate.style.cssText = `left:${says.x}px;top:${says.y}px;min-width:${says.wide.toFixed(0)}px;font:${says.font}`; plate.ariaHidden = "true"; document.body.append(plate); }
   last = null; requestAnimationFrame(() => look(mine));
 }

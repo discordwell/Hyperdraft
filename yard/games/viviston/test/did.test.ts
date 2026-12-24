@@ -64,6 +64,9 @@ test("a page that stands still between the two hears the second one late, and it
 test("a page that stands still before it hears the first one says it all the same, and is shut from then on", () => {
   const made = now; now += 4500; expect(press(HERE, "mouse", 0, made)).toBe(true); lasts(200); did.done("graft:0:looseOne", before(wrecks()), false); expect(plates.at(-1)).toMatchObject({ textContent: DID.taken, there: true }); lasts(600); expect(press(HERE)).toBe(false);
 });
+test("a press that was made while the place was shut takes nothing, though the page hears of it only once it is open again", () => {
+  takes(); const made = now + 600; lasts(did.SEEN + 400); expect(plates.at(-1)?.there).toBe(false); expect(press(HERE, "mouse", 1, made)).toBe(false); expect(press(HERE)).toBe(true);
+});
 test("another place takes a press at once", () => { takes(); lasts(40); expect(press(THERE)).toBe(true); });
 test("a finger's tap opens no words there either, and what presses by itself is told to wait", () => {
   takes(); lasts(300); expect([isGuarded({ x: 700, y: 350, at: now }), isGuarded({ x: 1000, y: 350, at: now }), isGuarding(now)]).toEqual([true, false, true]); lasts(700); expect(isGuarding(now)).toBe(false);
