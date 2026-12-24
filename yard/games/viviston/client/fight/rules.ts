@@ -9,7 +9,7 @@ import { PEOPLE } from "../../content/people.ts";
 import { shortOf } from "../../content/shorts.ts";
 import type { Asked, Door, Seating } from "../../fight/door.ts";
 import { Fight as Engine, RULES, bruise, can, copy, forecast, guess, heldBy, keys as legal, racksIn, cubiclesIn, step } from "../../fight/engine.ts";
-import { type Arm, type Card, type Did, GUARDED, NEVER, repays, type State, type Thing as EngineThing } from "../../fight/types.ts";
+import { type Arm, type Card, type Did, GUARDED, NEVER, onHard, piecesOf, repays, type State, type Thing as EngineThing } from "../../fight/types.ts";
 import { doerOf } from "../../fight/without.ts";
 import { getsIn, inWords, softBy } from "../../fight/words.ts";
 import type { Since } from "../../rules/fight-door.ts";
@@ -372,6 +372,7 @@ export const rules: Rules = {
     if (is === undefined) { const it = bruise(door.known, state(f), rib, x, by); all.set(key, (is = it === null ? null : { n: it.n, hand: tongue.name(it.hand.card) })); } return is;
   },
   weakest: (f) => foeOf(f, ask(f).weakest()),
+  pieces: (f, foe) => { const k = KINDS[foe.kind]; return k === undefined ? null : piecesOf(f.hard === true ? onHard(k) : k, { ...foe, lost: foe.lost ?? 0 }); },
   haulers: (kind) => { const k = KINDS[kind], n = (k?.n as Record<string, number> | undefined)?.["hands"]; return k?.bars === 1 && n !== undefined ? n : null; },
   means(f, foe, icon, a) {
     const own = (): string => { const k = KINDS[foe.kind]; return k === undefined ? "" : (fill(k.text, k.n as Record<string, number>).split(/(?<=[.!?])\s+/)[0] ?? ""); };

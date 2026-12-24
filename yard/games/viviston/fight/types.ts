@@ -646,6 +646,13 @@ export const onHard = (k: FoeKind): FoeKind => (k.hard === undefined ? k : { ...
 export const cutsOf = ({ pieces = 1 }: Pick<FoeKind, "pieces">, max: number): readonly number[] => Array.from({ length: pieces }, (_, i) => Math.floor((max * (pieces - 1 - i)) / pieces));
 /** The least hull this turn can leave it: the end of the piece it was at as the turn began. */
 export const leastHull = (k: Pick<FoeKind, "pieces">, f: Pick<Foe, "hull" | "lost" | "max">): number => (k.pieces === undefined ? 0 : (cutsOf(k, f.max).find((cut) => cut < f.hull + f.lost) ?? 0));
+/** Where a ship in pieces stands: how many it is built of, how many are gone, what the one at stake had, and what this turn can still take of it. 0: it has taken that one, and the next is not to be had before the next turn. */
+export type Pieces = { readonly many: number; readonly gone: number; readonly of: number; readonly left: number };
+export const piecesOf = (k: Pick<FoeKind, "pieces">, f: Pick<Foe, "hull" | "lost" | "max">): Pieces | null => {
+  if (k.pieces === undefined) return null;
+  const cuts = cutsOf(k, f.max), least = leastHull(k, f), at = cuts.indexOf(least), left = Math.max(0, f.hull - least);
+  return { many: k.pieces, gone: left === 0 ? at + 1 : at, of: (at === 0 ? f.max : cuts[at - 1]!) - least, left };
+};
 export const foe = <N extends Record<string, number>>(f: FoeOf<N>): FoeOf<N> => f;
 
 // ---------------------------------------------------------------------------

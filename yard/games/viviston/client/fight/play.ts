@@ -10,7 +10,7 @@ import { letsAt } from "./flights.ts";
 import { gifts } from "./given.ts";
 import { pxOf } from "./hits.ts";
 import { inTurn } from "./order.ts";
-import type { Ev, Fight, Hand, Thing } from "./seam.ts";
+import type { Ev, Fight, Foe, Hand, Thing } from "./seam.ts";
 import { foeOf, goesIn, handOf, holds, isWound, thingOf } from "./seam.ts";
 import { CLENCH, EACH, LANDS, rows } from "./rows.ts";
 import type { Stage } from "./stage.ts";
@@ -296,6 +296,8 @@ const under = new WeakMap<Stage, string>();
 /** What the state of a hand has of the cubicle it has just stowed something in. */
 const stowed = (rack: number | undefined): Partial<Hand> => ({ acted: true, memo: { stowed: rack } }) as unknown as Partial<Hand>;
 const setHand = (v: Fight, id: string | null | undefined, to: Partial<Hand>): void => { v.arms = v.arms.map((a) => (a.id === id ? { ...a, ...to } : a)); };
+/** Its hull goes down to so much, and what it has lost this turn goes up with that. */
+const takesOff = (foe: Foe, to: number): void => { if (foe.lost !== undefined && to < foe.hull) foe.lost += foe.hull - to; foe.hull = to; };
 /** A thing that was not there before, with all that the rules may ask of it. */
 const aThing = (id: string, kind: string, n: number, more: Partial<Thing>): Thing => ({ ...{ stands: false, held: 0, aim: null, bag: [], by: null, air: 0, words: null, card: null, plan: [], memo: {} }, id, kind, n, of: null, rib: null, home: null, left: null, land: null, ...more });
 
@@ -318,9 +320,9 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "squeeze": s.presses(id, takes / 1000, foe === undefined ? 0 : n / Math.max(1, foe.hull)); break;
     // One of the hands on it: it has begun to close; and then it has taken its part.
     case "grips": if (e.arm !== undefined && e.why !== "more") s.clenches(e.arm, takes / 1000); break;
-    case "gives": if (foe !== undefined) { foe.hull = Math.max(/* a ship may take less than they give (asked for so, 2026-12-24) */ later.find(({ e: q }) => q.t === "hurt" && q.id === id && q.by === "hands")?.e.left ?? 0, foe.hull - n); s.takesPart(id, e.arm ?? null, n, takes / 1000); if (e.arm !== undefined && e.why === "more") s.jaws(e.arm); } break;
+    case "gives": if (foe !== undefined) { takesOff(foe, Math.max(/* a ship may take less than they give (asked for so, 2026-12-24) */ later.find(({ e: q }) => q.t === "hurt" && q.id === id && q.by === "hands")?.e.left ?? 0, foe.hull - n)); s.takesPart(id, e.arm ?? null, n, takes / 1000); if (e.arm !== undefined && e.why === "more") s.jaws(e.arm); } break;
     case "hurt": if (foe !== undefined) {
-        foe.hull = hull ?? e.left ?? foe.hull - n; s.counts(id, -n);
+        takesOff(foe, hull ?? e.left ?? foe.hull - n); s.counts(id, -n);
         // What is taken off Sentence in the turn it falls comes down on nobody: its blow is said as it will be.
         if (foe.kind === HANGS) foe.acts = foe.acts.map((a) => { const falls = a.t !== "shot" ? undefined : later.find((q) => HITS.has(q.e.t) && q.e.by === id && q.e.rib === a.rib)?.e.n; return falls === undefined ? a : { ...a, n: falls }; });
         if (e.by === "hands") { s.yields(id); break; }
