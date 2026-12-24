@@ -188,8 +188,10 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
   const attrs = { ...props.attrs, "data-part": why, "data-part-n": says, role: "img", "aria-label": partSaid(p), ...(p.pale ? { "data-pale": "" } : {}) };
   if (why === "block" || why === "bares") return <span {...attrs} style={box}><Shield h={h * 1.18} says={`${why === "block" ? "+" : "−"}${says}`} gives={why === "block"} /></span>;
   if (why === "mends") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Plaster h={h * 0.94} />+{says}</span>;
-  if (why === "grip") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Glyph name="grip" style={look} />{says}</span>;
-  if (why === "energy") return <span {...attrs} style={box}><Glyph name="energy" style={look} /><span style={p.would ? WOULD_LINE : undefined}>{says}</span></span>;
+  // Her Grip goes: without the minus its number was read as that of the man who closes in beside it.
+  if (why === "grip") return <span {...attrs} style={{ ...box, color: COSTS.hers }}><Glyph name="grip" style={look} />−{says}</span>;
+  // The clock is her next turn, as on a card: the bolt alone was read as what this end asks of her energy.
+  if (why === "energy") return <span {...attrs} style={box}><Glyph name="turns" style={look} /><Glyph name="energy" style={look} /><span style={p.would ? WOULD_LINE : undefined}>{says}</span></span>;
   const { god } = p.part, sign = god !== undefined ? godGlyph(god) : why === "place" ? (thing === null ? "land" : thingGlyph(thing)) : p.part.foe === true ? "fee" : SIGN[why]!;
   return (
     <span {...attrs} style={box}>
@@ -220,8 +222,8 @@ export const partWide = (p: SeenPart, h: number, all = false): number => {
     case "block":
     case "bares": return h * 1.18 * 0.84;
     case "mends": return h * (0.4 + 0.3 * (n + 1));
-    case "energy":
-    case "grip": return h * (0.92 + 0.3 * n);
+    case "energy": return h * (2 * (0.82 + 0.09) + 0.3 * n);
+    case "grip": return h * (0.92 + 0.3 * (n + 1));
     default: return h * (0.82 + 0.09 + (n > 2 ? 1.5 : 38 / 34));
   }
 };
