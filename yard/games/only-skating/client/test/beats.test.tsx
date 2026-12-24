@@ -1058,6 +1058,18 @@ describe("the Last Park", () => {
     expect(beatsOf(land.laid, "arrive").map((b) => b.who)).toContain(FIG.foe(receiver!.uid as number));
   });
 
+  // Regression (filmed, 2026-12-24): the rules log no hit on her at 1, and Scuff went up and back down where she stood, the
+  // landing's number beside her, and never came near Velvet.
+  it("has the landing that finds Velvet at 1 strike her, with all it brought, before the Receiver comes", () => {
+    const s = park(1), v = FIG.foe(foeUid(s, "velvet")), { laid } = take(s, `endTurn:land:${foeUid(s, "velvet")}`);
+    expect(beatsOf(laid, "attack").filter((b) => b.who === FIG.hero)).toMatchObject([{ at: [v], hits: 1 }]);
+    const met = beatsOf(laid, "hit").filter((b) => b.who === v);
+    expect(met).toMatchObject([{ blocked: false }]);
+    expect(met[0]!.amount).toBeGreaterThan(1);
+    const first = (has: (c: (typeof laid)[number]) => boolean): number => laid.findIndex(has);
+    expect(first((c) => c.beats.some((b) => b.beat === "hit" && b.who === v))).toBeLessThan(first((c) => c.beats.some((b) => b.beat === "arrive")));
+  });
+
   // Regression (filmed, 2026-12-24): after "Skate with her" Velvet hung there for three and a half seconds in which nothing
   // happened, and then went down into her shadow, as where the Receiver takes her.
   it("has Velvet ride off with the rest where Scuff skates with her, soon, and turns the page when all of them are gone", () => {

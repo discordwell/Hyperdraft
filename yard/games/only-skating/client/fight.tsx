@@ -771,7 +771,6 @@ export function Fight(props: Props) {
   const mech = lessOff(mechOf(o), m.crumpled);
   const crowd = mech?.line.crowd ?? null;
   const chipper = mech?.line.chipper ?? null;
-  const opening = openingLines(enc, mech?.line ?? null, boardLine(o, deal));
   const name = (uid: number): string => ((e) => e?.cast ?? e?.name ?? "one of them")(laid.enemies.find((e) => (e.uid as number) === uid));
   const act = (key: ActionKey) => send({ kind: "act", key });
   const openPile = (drawer: string) => send({ kind: "drawer", open: drawer });
@@ -781,6 +780,8 @@ export function Fight(props: Props) {
   const lands = landings(o.turn);
   const skate = skateEnd(o.turn);
   const theirs = m.shell.replayKind === "other", rides = rideLeaves(o, asksRide && !theirs);
+  // Gone as they set out: whoever comes over to her passes where it hangs.
+  const opening = theirs ? [] : openingLines(enc, mech?.line ?? null, boardLine(o, deal));
   const aim = m.aim;
   const { asked, costs, moves, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, held: { each: onEach, on: onWhom } });
   const back = litTricks(o, would, asked);
