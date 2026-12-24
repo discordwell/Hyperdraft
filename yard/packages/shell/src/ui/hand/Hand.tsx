@@ -22,6 +22,7 @@ import type { AimInks } from "../AimLayer.tsx";
 import { AimLayer, BESIDE } from "../AimLayer.tsx";
 import { ActionButton, UiButton } from "../Button.tsx";
 import { Card, useFlying } from "../card/Card.tsx";
+import { titleOf } from "../card/name.ts";
 import { lastPress, swallowAgain } from "../click.ts";
 import { DragLayer } from "../DragLayer.tsx";
 import type { HeldSize } from "../drag.ts";
@@ -203,7 +204,7 @@ const ruleOf = (card: HandCard): string | null => (card.rule !== undefined && ca
 
 function tipOf(card: HandCard, how: string): TipWords {
   const rule = ruleOf(card);
-  return card.tip ?? { title: `${card.face.title}${card.face.upgraded ? "+" : ""}`, line: rule === null ? how : `${rule} ${how}` };
+  return card.tip ?? { title: titleOf(card.face), line: rule === null ? how : `${rule} ${how}` };
 }
 
 /** How long the mouse rests on a raised card before the rule its face does not say is told beside it, in ms. */

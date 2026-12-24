@@ -29,6 +29,7 @@ import type { ActionKey, CardFace, DesignBox } from "../game.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { ActionButton } from "./Button.tsx";
 import { Card } from "./card/Card.tsx";
+import { titleOf } from "./card/name.ts";
 import { TIP_PRESS_MS, focusQuietly, tips, useTip } from "./Tip.tsx";
 import { ATTR, saysAttrs } from "../page.ts";
 import type { SortCardView, SortChoice } from "./sort.ts";
@@ -195,7 +196,7 @@ export function TakePanel(props: { readonly choice: SortChoice; readonly box: De
 function TakeCard(props: { readonly uid: number; readonly face: CardFace; readonly card: { readonly w: number; readonly h: number }; readonly phone: boolean }) {
   const words = wordsOf(useStore().game, useSnap().obs);
   const key = sortKey([props.uid], new Set());
-  const tip = useTip({ title: props.face.title, line: words.takeTip }, { focusOpens: false });
+  const tip = useTip({ title: titleOf(props.face), line: words.takeTip }, { focusOpens: false });
   return (
     <ActionButton
       actionKey={key}
@@ -228,7 +229,7 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
   const [laid, setLaid] = useState<number | null>(null);
   /** Whether the panel is hidden to show the page under it, all but the control that brings it back. */
   const [peeking, setPeeking] = useState(false);
-  /** A press that ended a drag is no click. */
+  /** A press that ended a drag is no click, nor is one that a finger's release has already taken. */
   const dragged = useRef(false);
   const slots = useRef(new Map<number, HTMLElement>());
   const done = useRef<HTMLButtonElement>(null);
@@ -290,6 +291,14 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
       move(picked, order.indexOf(uid));
       setPicked(null);
     }
+  };
+  /**
+   * A click on a card, or on the place that lies over it once one is lifted: the click after a finger's tap comes to that
+   * place, and must not put the card down that the tap has just lifted.
+   */
+  const clicked = (uid: number) => {
+    if (dragged.current) dragged.current = false;
+    else press(uid);
   };
   const onPointerDown = (uid: number) => (e: PointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
@@ -411,13 +420,7 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={() => setDrag(null)}
-            onClick={() => {
-              if (dragged.current) {
-                dragged.current = false;
-                return;
-              }
-              press(uid);
-            }}
+            onClick={() => clicked(uid)}
             onKeyDown={onKeyDown(uid)}
             onToggle={() => toggle(uid)}
           />
@@ -431,7 +434,10 @@ export function SortPanel(props: { readonly choice: SortChoice; readonly box: De
             {...(i === (to ?? -1) ? { [SORT.overAttr]: "" } : {})}
             onPointerEnter={() => setPointed(i)}
             onPointerLeave={() => setPointed((x) => (x === i ? null : x))}
-            onClick={() => press(uid)}
+            onPointerDown={() => {
+              dragged.current = false;
+            }}
+            onClick={() => clicked(uid)}
             style={{ position: "absolute", left: `calc(50% + ${(i - (order.length - 1) / 2) * pitch - L.card.w / 2}px)`, top: 0, width: L.card.w, height: L.card.h, boxSizing: "border-box", borderRadius: "var(--radius-card)", outline: `3px ${i === to ? "solid" : "dashed"} var(--hot)`, outlineOffset: 1, ...(i === to ? { boxShadow: "0 0 16px 4px var(--hot)" } : {}), zIndex: 2, cursor: "pointer", pointerEvents: picked === null || drag !== null ? "none" : "auto" }}
           />
         ))}
@@ -476,7 +482,7 @@ function SortSlot(props: {
 }) {
   const { uid, face, out, lifted, drag } = props;
   const words = wordsOf(useStore().game, useSnap().obs);
-  const tip = useTip({ title: face.title, line: words.cardLine }, { focusOpens: false });
+  const tip = useTip({ title: titleOf(face), line: words.cardLine }, { focusOpens: false });
   const switchTip = useTip(out ? words.discardedTip : words.discardTip, { focusOpens: false });
   const both = <E,>(a: ((e: E) => void) | undefined, b: (e: E) => void) => (e: E) => {
     a?.(e);
@@ -497,7 +503,7 @@ function SortSlot(props: {
         {...(out ? { [SORT.outAttr]: "true" } : {})}
         {...saysAttrs({ what: "leaves", of: `card:${uid}`, n: null, on: [props.answer] })}
         data-selected={lifted ? "true" : undefined}
-        aria-label={`${face.title}, ${props.place + 1} of ${props.of}${out ? `, ${words.discardedTip.title.toLowerCase()}` : ""}. ${words.cardHow}`}
+        aria-label={`${titleOf(face)}, ${props.place + 1} of ${props.of}${out ? `, ${words.discardedTip.title.toLowerCase()}` : ""}. ${words.cardHow}`}
         aria-pressed={lifted}
         onPointerDown={both(tip.onPointerDown, props.onPointerDown)}
         onPointerMove={both(tip.onPointerMove, props.onPointerMove)}
@@ -525,7 +531,7 @@ function SortSlot(props: {
         {/* No part of the face opens words of its own here: a press on it is the card's. */}
         <Card face={face} w={props.card.w} h={props.card.h} tips={false} kindWord={false} selected={lifted} {...(props.phone ? { textLeast: PHONE.words, wordsFirst: true } : {})} />
       </button>
-      <button type="button" {...switchTip} {...{ [SORT.discardAttr]: String(uid) }} aria-pressed={out} aria-label={`${words.discardTip.title} ${face.title}`} onClick={props.onToggle} style={switchStyle}>
+      <button type="button" {...switchTip} {...{ [SORT.discardAttr]: String(uid) }} aria-pressed={out} aria-label={`${words.discardTip.title} ${titleOf(face)}`} onClick={props.onToggle} style={switchStyle}>
         {label}
       </button>
     </div>

@@ -3,7 +3,7 @@
 // (between.ts). On the owner's line they are half a second before it. The page he goes from stands until the next one is
 // here (`pageNeeds`, first.ts), and one that did not come is asked for until it does.
 
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { useEffect, useLayoutEffect } from "react";
 import { later, useLater } from "../../../packages/shell/src/app/later.ts";
 import type { Route, View, ViewProps, Views } from "../../../packages/shell/src/game.ts";
@@ -16,9 +16,10 @@ import { Fight, fightKeys } from "./fight.tsx";
 import { lastDoor, layerOf } from "./grid.tsx";
 import { RestedOver, SceneOver, overPictures } from "./over.tsx";
 import { mapPlace } from "./map-over.tsx";
+import { usePageCovered } from "./over-page.ts";
 import { drawerKey } from "./pile.tsx";
 import type { Model, PagesBetween, Shape } from "./shape.tsx";
-import { DRAWER, pageObs } from "./shape.tsx";
+import { DRAWER, offerOf, pageObs } from "./shape.tsx";
 import { stageScene } from "./stood.ts";
 import { BOARDS_DRESS } from "./skin/boards.tsx";
 
@@ -83,13 +84,20 @@ function byForm(name: keyof PagesBetween): View<Shape> {
   };
 }
 
-/** Whether the page she is on is the act's map itself, with no scene over it. */
-const onMap = (m: Model): boolean => route(m).view === "run" && m.scene >= overPictures(m).length;
+/**
+ * Whether the page she is on is the act's map itself, whole and in her reach: no scene over it, nothing brought up large
+ * over it, and on a phone no offer of the gods beside it, which takes the end of the act.
+ */
+function useOnMap(props: Pick<Props, "model" | "box">): boolean {
+  const { model: m, box } = props, covered = usePageCovered();
+  return route(m).view === "run" && m.scene >= overPictures(m).length && !covered && !(box.form === "phone" && offerOf(pageObs(m)).length > 0);
+}
+const PageCorner = (props: Props): ReactNode => <Corner {...props} isMap={useOnMap(props)} />;
 
 /** The map called up over the page. Where the page under the deck is the map, that page is what she asked for. */
 const MapUp = byForm("map");
 function MapDrawer(props: Props) {
-  const here = onMap(props.model), { send } = props;
+  const here = useOnMap(props), { send } = props;
   useLayoutEffect(() => {
     if (here) send({ kind: "drawer", open: null });
   }, [here, send]);
@@ -120,7 +128,7 @@ export function viewsOf(_dress: Dress | null): Views<Shape> {
     ending: byForm("ending"),
     drawers: { deck: byForm("deck"), draw: byForm("draw"), discard: byForm("discard"), map: MapDrawer },
     full: { [DRAWER.map]: mapPlace },
-    corner: (props) => <Corner {...props} isMap={onMap(props.model)} />,
+    corner: PageCorner,
     drawerRoom: (name, m, box) => PAGES.now().it?.drawerRoom(name, m, box) ?? null,
     drawerKey: (key, m) => (route(m).view === "fight" ? drawerKey(key, m) : null),
     route,

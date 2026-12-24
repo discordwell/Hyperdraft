@@ -150,7 +150,7 @@ function Words(props: { readonly as: keyof typeof WORDS; readonly box: DesignBox
 
 function Title(props: { readonly as: keyof typeof WORDS; /** Its own size, where the words are many. */ readonly px?: number; readonly children: ReactNode }) {
   const px = WORDS[props.as].title[useForm() === "phone" ? 1 : 0];
-  return <h1 className="display" style={{ margin: 0, fontSize: props.px ?? px, lineHeight: 0.86, textWrap: "balance" }}>{props.children}</h1>;
+  return <h1 className="display" style={{ margin: 0, fontSize: props.px ?? px, lineHeight: props.as === "deals" ? 1 : 0.86, textWrap: "balance" }}>{props.children}</h1>;
 }
 
 /** The line the story keeps for a run lost in this act (bible/story.ts `loss/act-<n>`): the dark gods say it. */

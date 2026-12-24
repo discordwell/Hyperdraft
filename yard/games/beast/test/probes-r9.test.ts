@@ -67,9 +67,9 @@ const screen = (s: GameState): readonly string[] => renderObservation(observe(pa
 const words = (k: KindKey, tier = 0): string => pack.rules.mechanics.defining.cardText?.(pack, pack.content.cards[kindId(k)]!, tier) ?? "";
 
 describe("T5 r9: the defects this round's lookers found", () => {
-  // Looker-rules 1, looker-screen S2, looker-first-timer F1: Turn It Up from no Hype said "You gain 3 Hype, to 3." and then
+  // Looker-rules 1, looker-screen S2, looker-first-timer F1: Trending from no Hype said "You gain 3 Hype, to 3." and then
   // "You have no Hype to read.", the idle reason written for Hype at none.
-  it("R1, S2, F1: Turn It Up short of its Hype says there is too little to draw, never that there is none", () => {
+  it("R1, S2, F1: Trending short of its Hype says there is too little to draw, never that there is none", () => {
     const { lines } = playKind(handOf(packFight([...STARTER, "turn_it_up", "unboxing"]), ["turn_it_up"]), "turn_it_up");
     expect(lines).toContain("You gain 3 Hype, to 3.");
     expect(lines).toContain("Too little Hype to draw a card.");
@@ -87,8 +87,8 @@ describe("T5 r9: the defects this round's lookers found", () => {
     expect(read(after.state, pack).enc.piles.hand.length).toBe(read(s, pack).enc.piles.hand.length - 1);
     expect(screen(after.state)).toContain("  Loud this turn: 3, the numbers on the cards you played, added up.");
     // Its better face too since 2026-12-22: it grows with the room, not with its noise.
-    expect(words("hello", 0)).toBe("Frighten every loose thing 2. Loud 2.");
-    expect(words("hello", 1)).toBe("Frighten every loose thing 2, +1 for each loose thing. Loud 2.");
+    expect(words("hello", 0)).toBe("Frighten every loose thing 4. Loud 2.");
+    expect(words("hello", 1)).toBe("Frighten every loose thing 4, +1 for each loose thing. Loud 2.");
   });
 
   // Looker-rules 3 (LN139, LN297, LN296): The Bullhorn lifted the first loud card of any size, the starter's own Surprise!
@@ -104,7 +104,7 @@ describe("T5 r9: the defects this round's lookers found", () => {
     expect(moduleRelicText(pack, pack.content.relics[trophyId("bullhorn")]!)).toBe(`Every Loud is ${CAGE_TUNING.bullhorn} more. Price: in the cage too.`);
   });
 
-  it("The Bullhorn's 1 comes on top of what Up to Eleven gives a card", () => {
+  it("The Bullhorn's 1 comes on top of what Turn It Up gives a card", () => {
     const s = handOf(packFight([...STARTER, "eleven"], { relics: ["bullhorn"] }), ["eleven", "hello"]);
     const lifted = playKind(s, "eleven");
     expect(lifted.lines).toContain(`The Bullhorn: this card is Loud ${3 + CAGE_TUNING.bullhorn}.`);
@@ -177,7 +177,7 @@ describe("T5 r9: the defects this round's lookers found", () => {
   });
 
   // Looker-screen S5: four effects changed a number and did not name themselves (round 7's S3 class).
-  it("S5: Earplugs, The Crowd Goes Wild, Megaphone and Spare Key each name themselves where they change a number", () => {
+  it("S5: Earplugs, The Crowd Goes Wild, Star Power and Doorstop each name themselves where they change a number", () => {
     const caged = (relics: readonly TrophyKey[], kinds: readonly KindKey[]) =>
       ed(handOf(packFight([...STARTER, ...kinds], { relics }), ["hello", ...kinds]), (es, c) => {
         putIn(es, c, es.enc.enemies[0]!.uid);
@@ -187,19 +187,19 @@ describe("T5 r9: the defects this round's lookers found", () => {
     // The Crowd Goes Wild's power down, a door in the middle of the turn pays it.
     const wild = ed(caged([], ["slam"]), (_es, c) => void (c.powers.wild = 1));
     expect(playKind(wild, "slam").lines.some((l) => l.startsWith("The Crowd Goes Wild: you gain 1 Hype."))).toBe(true);
-    // Megaphone on, the next aimed card frightens by the Hype too, and Megaphone is named for it.
+    // Star Power on, the next aimed card frightens by the Hype too, and Star Power is named for it.
     const loud = ed(handOf(packFight([...STARTER, "unboxing"]), ["unboxing"]), (_es, c) => {
       c.megaphone = 1;
       c.hype = 6;
     });
-    expect(playKind(loud, "unboxing").lines.some((l) => /^Megaphone: .* takes your 6 Hype as Fright\.$/.test(l))).toBe(true);
-    // Spare Key: the forecast and the hold name it.
+    expect(playKind(loud, "unboxing").lines.some((l) => /^Star Power: .* takes your 6 Hype as Fright\.$/.test(l))).toBe(true);
+    // Doorstop: the forecast and the hold name it.
     const short = ed(packFight(STARTER, { relics: ["spare_key"] }), (es, c) => {
       putIn(es, c, es.enc.enemies[0]!.uid);
       c.bars = 1;
     });
-    expect(screen(short).some((l) => /hold the door \(take \d+, 1 a bar under Spare Key\)/.test(l))).toBe(true);
-    expect(told(short, (k) => k === "endTurn:hold").lines).toContain("Spare Key: holding the door costs 1 health a bar.");
+    expect(screen(short).some((l) => /hold the door \(take \d+, 1 a bar under Doorstop\)/.test(l))).toBe(true);
+    expect(told(short, (k) => k === "endTurn:hold").lines).toContain("Doorstop: holding the door costs 1 health a bar.");
   });
 
   // Looker-screen S6: Squeeze In on an empty cage said there was nothing to read and was used up for nothing, where A

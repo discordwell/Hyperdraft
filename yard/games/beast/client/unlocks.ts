@@ -17,3 +17,9 @@ export const CHANGES = 1200;
 export const GIVES_WAY = 260;
 /** He steps out of what is left of it to his place, and it lies at the side, open and empty. */
 export const GOES = 420;
+/**
+ * Where he comes back with his furnace (furnace.tsx), it comes up where he stood once he is past, this long after that
+ * step begins, and its door swings open. (2026-12-24, seen on film: it came up over him while he still stood there.)
+ */
+export const FURNACE_COMES = { after: 260, ms: 240 } as const;
+export const FURNACE_OPENS = { after: 500, ms: 400 } as const;

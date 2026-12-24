@@ -104,8 +104,7 @@ describe("the wiki's pages of delve's things", () => {
     const file = parseAskFile(JSON.parse(JSON.stringify(ask)));
     const compiled = compileTerms(terms, MANIFEST.title);
     for (const [page, ...asked] of [
-      ["t:guard", "How do I get a shield?", "What does armor do?"],
-      ["t:dark", "Why did the monster hit me through my shield?"],
+      ["t:guard", "How do I get a shield?", "What does armor do?", "Why did the monster hit me through my shield?"],
       ["t:rise", "Why did it hit harder?", "What does strength do?"],
       ["t:exposed", "How do I make a monster take more damage?", "What is vulnerable?"],
       ["t:shaken", "How do I make a foe weaker?"],

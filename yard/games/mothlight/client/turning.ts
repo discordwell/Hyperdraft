@@ -47,7 +47,7 @@ const NAMED = "small[data-region]";
 /** The pages with no string of lights over them. */
 const BARE = '.harbour, .shore-new-run, [data-region="ending"]';
 /** What begins a run: the page answers it at once, though a newer build may have to be asked for first (the shell's app/newest.ts). */
-const SETS_OUT = '[data-control="start"], [data-control="again"], [data-deal]';
+const SETS_OUT = '[data-control="start"], [data-control="again"], [data-deal], [data-sets-out]';
 /** Longer than the shell takes to begin a run whatever happens. */
 const GONE_MS = 4000;
 /** What lies over every page of a run, and is not the page's own. */
@@ -451,10 +451,11 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     };
     el.addEventListener("pointermove", moved);
     let going: ReturnType<typeof setTimeout> | undefined;
-    const pressed = (e: Event) => {
+    const pressed = (e: MouseEvent) => {
       if (!(e.target instanceof Element)) return;
       keepCorner();
-      if (e.target.closest(SETS_OUT) !== null && now.current.pace > 0) {
+      // The second click of a double one begins nothing on the title: it has only just been asked there (the shell's starts.ts, `SURE_MS`).
+      if (e.target.closest(SETS_OUT) !== null && e.detail < 2 && now.current.pace > 0) {
         el.dataset["going"] = "";
         clearTimeout(going);
         going = setTimeout(() => { delete el.dataset["going"]; }, GONE_MS);

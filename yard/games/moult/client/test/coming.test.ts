@@ -80,11 +80,21 @@ describe.each(late)("%s, deep in its act", (_, room, last) => {
     }
   });
 
-  it("nobody comes at a stop before that, nor on Regular: the room is over when it is empty", () => {
-    for (const early of [met(room, from(room) - 1), met(room, 12, "regular")]) {
+  it("at a stop before that nobody comes, or the first of them alone, and on Regular nobody: the room is over when it is empty", () => {
+    const { soon = 0 } = (game.content.cases[room as never]!.mech![MOULT] as RoomData).late!, regular = met(room, 12, "regular");
+    expect(sign(regular)).toBeNull();
+    expect(isOver(regular)).toBe(true);
+    let early = met(room, from(room) - 1);
+    expect(sign(early)?.n ?? 0).toBe(soon);
+    if (soon > 0) {
+      const waits = clears(early);
+      expect(waits.screen.screen).toBe("encounter");
+      early = waits;
+      for (let turn = 1; turn <= last; turn++) early = does(early, "endTurn");
+      expect(kinds(early).filter((k) => k !== "grub")).toHaveLength(soon);
       expect(sign(early)).toBeNull();
-      expect(isOver(early)).toBe(true);
     }
+    expect(isOver(early)).toBe(true);
   });
 
   it("who strikes as they come is told with the blow a turn before, dead or alive the rest", () => {
