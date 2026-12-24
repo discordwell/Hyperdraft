@@ -138,7 +138,10 @@ describe.each(SIZES)("at %i by %i", (w, h) => {
       expect(drawer, "the whole page").toMatch(new RegExp(`data-region="drawer-map"[^>]*left:0(px)?;top:0(px)?;width:${box.size.w}px`));
       expect([...seen.keys()].sort()).toEqual(map.stops.map((s) => s.id as string).sort());
       if (map.at != null) expect(seen.get(map.at)).toContain('aria-current="location"');
-      for (const id of map.next) expect(seen.get(id), "a way still open").toContain('data-stop-been="next"');
+      // Regression (2026-12-24): from a Rest, where she chooses to heal or to fix, and from its Fix, the map lit no way on.
+      const ways = map.after ?? map.next;
+      expect(ways, "where she goes from here").not.toHaveLength(0);
+      expect([...seen].filter(([, a]) => a.includes('data-stop-been="next"')).map(([id]) => id).sort()).toEqual([...ways].sort());
       expect(seen.get(map.stops.find((s) => s.kind === LAST_STOP)!.id), "who waits at the end").toMatch(/aria-label="[^"]+"/);
       expect(drawer, "nothing on it goes anywhere").not.toContain("data-action-key");
       shut();

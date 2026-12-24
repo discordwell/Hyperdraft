@@ -41,11 +41,23 @@ describe("a stop of rest or study, one or the other", () => {
     expect(states.length).toBeGreaterThan(0);
   });
 
-  it("waits on the choice: the board lists its two actions and no path on, and the map shows no next stop", () => {
+  it("waits on the choice: the board lists its two actions and no path on, and the map shows no next stop, only those open after", () => {
     for (const s of states) {
       expect(s.screen.screen).toBe("board");
       expect(legalActions(rooms, s).map((l) => l.key).filter((k) => !k.startsWith("mech:"))).toEqual(["offDuty:rest", "offDuty:study"]);
-      expect(observe(rooms, s).run.map!.next).toEqual([]);
+      const { next, after, at, stops, paths } = observe(rooms, s).run.map!, here = stops.find((x) => x.id === at)!;
+      expect(next).toEqual([]);
+      expect(after).toEqual(stops.filter((x) => x.row === here.row + 1 && paths.some(([a, b]) => a === at && b === x.id)).map((x) => x.id));
+      expect(after).not.toHaveLength(0);
+    }
+  });
+
+  it("the choice made, the ways on are the ones it showed", () => {
+    for (const s of states) {
+      const { after } = observe(rooms, s).run.map!, on = act(s, "offDuty:rest");
+      if (on.screen.screen !== "board") continue;
+      const { next, after: none } = observe(rooms, on).run.map!;
+      expect([next, none]).toEqual([after, undefined]);
     }
   });
 
