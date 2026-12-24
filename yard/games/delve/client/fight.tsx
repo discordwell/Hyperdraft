@@ -48,7 +48,7 @@ import { foeTouched } from "./answers.ts";
 import { oreInks } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
 import type { Ground as CarryGround, Taken } from "./carried.ts";
-import { ON_KEY, goesTo, groundIn, useCarried, useOnKey } from "./carried.ts";
+import { ON_KEY, goesTo, groundIn, useCarried, useClicksTaken, useOnKey } from "./carried.ts";
 import { Chip, Course, HeldOver, HeldSmall, lyingAt, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
 import { useRaises } from "./hand-lifts.tsx";
@@ -1406,7 +1406,7 @@ export function Fight(props: Props) {
   const under = useRef<CarryGround | null>(null);
   const dropKey = useDropKey(real, under);
   const [pointed, setPointed] = useState<{ readonly key: ActionKey; readonly aim: number | null; readonly obs: DelveObs | null } | null>(null);
-  const dragged = useDragged(), onKey = useOnKey();
+  const dragged = useDragged(), onKey = useOnKey(), clicks = useClicksTaken();
   // A place pointed at with another card picked, or before the row changed, says nothing of this one; and with a card in the air, where that is says it alone.
   const goes = dropKey ?? (dragged === null && pointed !== null && real.aim !== null && pointed.aim === real.aim && pointed.obs === real.obs ? pointed.key : null);
   const m = useMemo(() => modelIf(real, goes), [real, goes]);
@@ -1662,7 +1662,7 @@ export function Fight(props: Props) {
   const heroRows = [...(gas === null || gas.n === 0 ? [] : [blastListed(gas, "her", toadName)]), ...chipsListed(null, wren.statuses, [], heroNext === null ? null : nextListed(heroNext.hero, dark, heroNext.won))];
   return (
     <SheetRoom.Provider value={phone?.phone.sheet ?? null}>
-    <div data-region="fight" {...stoneOn(m)} data-was-bare={bare.current ? "" : undefined} data-won={won === null ? undefined : ""} style={won === null ? { ...FIGHT, ...inks } : { ...FIGHT, ...inks, ["--won-after" as never]: `${Math.round(won)}ms`, ["--won-ms" as never]: `${Math.round(HAND_SINKS * pace)}ms` }} {...(phone !== null && (picked !== undefined || read !== undefined) ? putsBack(back) : {})}>
+    <div data-region="fight" {...stoneOn(m)} {...clicks} data-was-bare={bare.current ? "" : undefined} data-won={won === null ? undefined : ""} style={won === null ? { ...FIGHT, ...inks } : { ...FIGHT, ...inks, ["--won-after" as never]: `${Math.round(won)}ms`, ["--won-ms" as never]: `${Math.round(HAND_SINKS * pace)}ms` }} {...(phone !== null && (picked !== undefined || read !== undefined) ? putsBack(back) : {})}>
       {bare.current && <style>{COMES_CSS}</style>}
       {won !== null && <style>{WON_CSS}</style>}
       <UnderSheet phone={phone !== null} open={read !== undefined}>
