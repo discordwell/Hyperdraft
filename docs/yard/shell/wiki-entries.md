@@ -95,17 +95,18 @@ is not said before either. Rules that give away a second life or the end go into
 
 | Part | What stands in it |
 | --- | --- |
-| `say` | The game's own words for what every game has (relics, money), the acts by name with their `ground`, who says the hints (`helper`), and examples of what to type |
+| `say` | The game's own words for what every game has (relics, money), the acts by name with their `ground`, who says the hints (`helper`), and `examples` of what to type: each is a name or a question that finds something from the first day on |
 | `sections` | For each of `how`, `cards`, `decks`, `foes`, `relics`, `events`, `words`, `hints` and `plan`: a name of its own, a picture, a line. Give the eight that every game has (all but `decks`) a picture each |
 | `how` | How a turn goes in four to eight steps, what makes it hard, how a run goes |
 | `cards`, `groups` | Every level a card can reach, each with its whole text; what it is about, by the id of a group; what goes well with it (`goes`) under a head that says why |
 | `decks` | Ready decks, in a game that has them |
 | `foes`, `fights`, `aims` | A foe has the one sentence that makes it another foe than the rest. Its turns stand in its fights, for a number often hangs on who stands beside it |
 | `relics`, `events`, `eventKinds`, `stops` | Every choice of an event with what it asks and what it gives |
-| `words`, `wordGroups`, `signs` | `plain` says what a word means in one or two sentences with no other of the game's words in it. `short` and `exact` are the rules' own. `first` numbers those a newcomer needs first |
+| `words`, `wordGroups`, `signs` | `plain` says what a word means in one or two sentences with no other of the game's words in it. `shows` is the card, foe, relic, event or stop whose picture shows best what it means. `short` and `exact` are the rules' own. `first` numbers those a newcomer needs first |
 | `asks` | Small questions in a newcomer's words, about thirty of them, each on the page of what it is about. The search puts their answers first |
 | `plans`, `mistakes` | What a run can be about, and what beginners do wrong with what to do instead |
-| `pages` | Explanations with no other place |
+| `pages` | Explanations with no other place. One thing has one entry: what an event or a stop tells is no page as well |
+| `moved` | Addresses that lead to another entry, for what still opens the old one: `{ "u:steakhouse": "v:steakhouse" }` |
 
 A foe's turns:
 
@@ -152,4 +153,5 @@ turns show the page's own signs.
 | The old names of what was renamed, for the search | `once` |
 
 `--game` also says where a table speaks of something that is gone, which picture is not there, and which text still has an old
-name. `packages/wiki/test/entries/<id>.test.ts` holds a game's file: copy one and put your id in it.
+name. A page of the game's own (`terms.pages`) that has the name of another entry is left out, and its address leads there.
+`packages/wiki/test/entries/<id>.test.ts` holds a game's file: copy one and put your id in it.
