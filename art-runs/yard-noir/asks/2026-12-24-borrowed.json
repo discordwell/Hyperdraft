@@ -182,7 +182,8 @@
    "drawn_height": 806,
    "told_from": [
     "char.the_numbers_man.idle as it is today, and char.big_sal.idle (one and the same outfit on two fat men: camel overcoat, wine-red suit, blue tie, grey hat with a black band; Big Sal himself speaks as soon as this case is closed)",
-    "char.torpedo.idle (a grey pinstripe suit, a grey hat, a gun)"
+    "char.torpedo.idle (a grey pinstripe suit, a grey hat, a gun)",
+    "char.mack.idle (Act 1: a thin man with the same small moustache in a sky-blue pinstripe suit, bare-headed, a razor in his hand)"
    ],
    "note": "Painted once already, but as a double of Big Sal, and as another man than the one on the map's card (lead.numbers_man), which is right: the text of the case finds the betting slips in his hatband. The coins are the rule of the fight: they must be seen small. Met by 13 of 60 runs; the card on the map by 15.",
    "keep_out": "A camel overcoat, a grey hat, a wine-red suit, a fat man; a gun; writing on the slips or on the book; coins in the air; the book across his face."
@@ -345,7 +346,8 @@
     "char.goon.idle (the body he has today: shirt sleeves and red braces)",
     "char.mugger.idle (the Cable Street Tough beside him: red jacket, mustard cap, a pipe held high)",
     "char.tiny_roarke.idle (the third man of the five)",
-    "char.precinct_dick.idle (a purple coat with a belt, a derby)"
+    "char.precinct_dick.idle (a purple coat with a belt, a derby)",
+    "char.runner.idle (Act 1: a thin man in a long plum coat of patches)"
    ],
    "note": "Carried over from the list of 23 December, where he was not painted; the cap is pushed back now, so that his face is seen. Met by 9 of 60 runs, twice in the one fight.",
    "keep_out": "The pipe lifted; the cap over his eyes; the scarf over his mouth; steps or a railing."
