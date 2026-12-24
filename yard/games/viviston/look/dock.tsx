@@ -35,7 +35,7 @@ import { berthed, berthsOf, type Berths, type Goes, type Hold, idles } from './s
 import type { Skin } from './skins.tsx';
 import { SKINS, firstOf } from './skins.tsx';
 import type { Stand } from '../client/her-layer.tsx';
-import { BARE, byHand, DESK, desk, inOrder, PHONE, type Place, placed, type Told } from './dock-row.ts';
+import { BARE, DESK, desk, inOrder, phone as phoneRows, type Place, type Told } from './dock-row.ts';
 import { useDrawn } from './there.ts';
 import { Asks, Collar, Comes, Drop, Grows, Knife, PartHeld, Spine } from './station.tsx';
 
@@ -69,13 +69,13 @@ function home({ home: h }: Port, obs: Observation, tip: ReturnType<typeof useTip
   return { key: 'home', control: 'home', who: PORT.home.title, price, can: h, done: PORT.home.done, name: PORT.home.name, says: [PORT.home.line], words: PORT.home.line, serves: true, shape: BARE.home, thing: (of) => <Asks {...of} high={of.high * of.place.less} />, over: { tip, /* a finger's first tap says what it is, as everywhere here */ ...(price > 0 || phone ? { will: { containers: obs.containers - price } } : {}) } };
 }
 
-/** What it costs: the very containers it takes, the last of hers, `top` the first of them. What she has not got is only an outline, and one that is on its way there or home a shadow (asked for so, 2026-12-23). */
-const Price = ({ n, top, has, racks, away }: { readonly n: number; readonly top: number; readonly has: number; readonly racks: number; readonly away: ReadonlySet<number> | undefined }) => <>{Array.from({ length: n }, (_, i) => (i < has ? <img key={i} src={url(`box-${paintNumber(boxPaint(top - i, racks))}`)} data-away={away?.has(i) === true} alt="" draggable={false} /> : <i key={i} />))}</>;
+/** What it costs: the very containers it takes, the last of hers, `top` the first of them. What she has not got is only an outline, which swells when the thing is pressed all the same (`client/move/refuse.ts`; asked for so, 2026-12-24), and one that is on its way there or home a shadow (asked for so, 2026-12-23). */
+const Price = ({ n, top, has, racks, away }: { readonly n: number; readonly top: number; readonly has: number; readonly racks: number; readonly away: ReadonlySet<number> | undefined }) => <>{Array.from({ length: n }, (_, i) => (i < has ? <img key={i} src={url(`box-${paintNumber(boxPaint(top - i, racks))}`)} data-away={away?.has(i) === true} alt="" draggable={false} /> : <i key={i} data-lacks="true" />))}</>;
 
 function Hangs({ o, obs, high, skin, place, paid, away }: { readonly o: Offer; readonly obs: Observation; readonly high: number; readonly skin: Skin; readonly place: Place; /** The first of the containers it was paid with, once it is. */ readonly paid: number | null; readonly away: ReadonlySet<number> | undefined }) {
   const gone = !o.can.open && o.can.why === 'done', why = o.can.open || o.can.why === null ? null : o.can.why, hand = useRef<HTMLSpanElement>(null), { el: pointed } = usePoint(), said = pointed !== null && hand.current !== null && pointed.contains(hand.current), up = useDrawn(hand) || gone, { price: n } = o, top = gone ? paid ?? obs.containers + n - 1 : obs.containers - 1;
   return (
-    <Choice {...o.over} k={o.key} className={`lk-offer${up ? '' : ' lk-yet'}${o.serves === true ? ' lk-serves' : ''}${said ? ' lk-said' : ''}`} control={o.control} can={o.can} quiet>
+    <Choice {...o.over} k={o.key} className={`lk-offer${up ? '' : ' lk-yet'}${o.serves === true ? ' lk-serves' : ''}${said ? ' lk-said' : ''}`} control={o.control} can={o.can} says quiet>
       <span className="lk-unseen">{o.who}</span>
       <span ref={hand} className="lk-hand" data-of={o.key} data-gone={gone} {...(o.stands === true ? { 'data-stands': '' } : {})}>{o.stands !== true && <Collar front={false} />}{!gone && o.thing({ high, skin, place })}{o.stands !== true && <Collar front />}{!gone && up && o.grip}</span>
       {/* What was paid stays on the station beside the empty collar (asked for so, 2026-12-23). */}
@@ -212,23 +212,21 @@ function useWork(crew: RefObject<Crew | null>, obs: Observation | null, stands: 
 export function DockPage(props: Props) {
   const { box, model, send } = props, { obs } = model;
   const page = obs !== null && 'at' in obs.page && obs.page.at === 'port' ? obs.page : null;
-  const phone = isPhone(box), { w, h } = box.size;
+  const phone = isPhone(box), { w } = box.size;
   // She lies a little lower than in a fight, so that the hands of the station have room; on a phone smaller too, between Undo and Undock (asked for so, 2026-12-23).
   const tip = useTip({ title: PORT.home.name, line: PORT.home.next(page?.home.next ?? 1) }), some = obs === null || page === null ? [] : [...page.deals.map((d) => offered(d, obs, send, phone)), home(page, obs, tip, phone)];
-  const across = phone && some.length > 4 ? Math.ceil(some.length / 2) : some.length, all = inOrder(some, across), rows = across < all.length ? [all.slice(0, across), all.slice(across)] : [all];
-  const room = useMemo(() => (phone ? null : desk(all, box)), [obs, box]), places = room === null ? rows.map((row) => placed(row, PHONE.high, box)) : [room.places];
-  const stand = room?.stand ?? { x: w * 0.5, y: h * 0.80, w: w * 0.4 }, { layer, owed, lifted, away, empty } = useCrew(props, page, stand);
+  const { places, high, highs, letters, name, stand, ...laid } = useMemo(() => { if (phone && some.length > 0) return phoneRows(some, box); const row = inOrder(some, some.length), at = desk(row, box); return { ...at, rows: [row], places: [at.places], highs: [at.high], letters: DESK.letters }; }, [obs, box]), rows = laid.rows.map((row) => row.map(({ key }) => some.find((o) => o.key === key)!));
+  const { layer, owed, lifted, away, empty } = useCrew(props, page, stand);
   if (obs === null || page === null) return null;
-  const people = firstOf(obs.act, obs.chart.at), high = room?.high ?? PHONE.high;
-  const { letters, highs } = room === null ? byHand(rows, places) : { letters: DESK.letters, highs: [room.high] };
+  const people = firstOf(obs.act, obs.chart.at);
   return (
     <Page {...props} at="port" made="dock" bare rest={barOf(box)} stand={stand} body={{ ...bodyOf(obs), containers: obs.containers + owed }} hidden={[...away, ...(lifted === null ? [] : [lifted])]} {...(lifted === null ? {} : { without: 'touch' })} foot={<Go k="leave">{PORT.leave}</Go>}>
       <h1 className="lk-unseen">{PORT.title}</h1>
-      <div className="lk-dock" style={{ '--letters': `${letters}px`, '--name': `${room?.name ?? PHONE.name}px` } as CSSProperties}>
+      <div className="lk-dock" style={{ '--letters': `${letters}px`, '--name': `${name}px` } as CSSProperties}>
         <Knife />{rows.map((row, r) => {
           const at = places[r]!, last = at.at(-1), end = last === undefined ? 0 : last.own?.stands.end === 'last' ? w + 20 : last.left + (phone ? last.hand : last.own === null ? last.wrist + 0.2 * high + 72 : last.wide + 8);
           return <div key={r} className="lk-row" style={{ '--end': `${end}px`, '--high': `${high}px`, '--row': `${highs[r]!}px` } as CSSProperties}><Spine />{row.map((o, i) => { const place = at[i]!, was = at[i - 1]; return (
-            <span key={o.key} className="lk-place" data-end={place.own?.stands.end ?? undefined} data-behind={o.person !== undefined} style={{ width: place.wide, marginLeft: place.left - (was === undefined ? 0 : was.left + was.wide), '--wrist': `${place.wrist}px`, '--hand': `${place.hand}px`, '--cost': `${place.own?.cost ?? place.cost ?? 0}px` } as CSSProperties}><Hangs o={o} paid={before?.paid.get(o.key) ?? null} away={empty.get(o.key)} obs={obs} high={high} place={place} skin={SKINS[(people + some.indexOf(o)) % SKINS.length]!} /></span>); })}</div>;
+            <span key={o.key} className="lk-place" data-end={place.own?.stands.end ?? undefined} data-behind={o.person !== undefined} data-lined={place.lined} style={{ width: place.wide, marginLeft: place.left - (was === undefined ? 0 : was.left + was.wide), '--wrist': `${place.wrist}px`, '--hand': `${place.hand}px`, '--cost': `${place.own?.cost ?? place.cost ?? 0}px` } as CSSProperties}><Hangs o={o} paid={before?.paid.get(o.key) ?? null} away={empty.get(o.key)} obs={obs} high={high} place={place} skin={SKINS[(people + some.indexOf(o)) % SKINS.length]!} /></span>); })}</div>;
         })}
       </div>
       {layer}

@@ -99,7 +99,7 @@ function sizes(all: readonly { readonly need: (less: number) => Need; readonly w
 }
 type InRow = { readonly room: number } | { readonly ways: readonly ((less: number) => Need)[]; /** So wide is what is said of it, at the least. */ readonly words: number };
 /** The places of a row. What is broad in its picture has a broader place, and where there is no more room it is smaller: nothing that is held out, and no price, lies on what is beside it, stands over the words of that, or goes over the edge of the page (2026-12-23). `room`: somebody has one of their own. `ways`: what a hand needs, for each side on which its price may stand. `beside`: the words stand beside each hand, and not under it. */
-export function standing(row: readonly InRow[], ends: { readonly first: boolean; readonly last: boolean }, { w, gap, side, beside }: { readonly w: number; readonly gap: number; readonly side: number; readonly beside: { readonly hand: number; readonly most: number; readonly words: number } | null }): readonly At[] {
+export function standing(row: readonly InRow[], ends: { readonly first: boolean; readonly last: boolean }, { w, gap, side, beside }: { readonly w: number; readonly gap: number; readonly side: number; readonly beside: { readonly hand: number; readonly most: number; /** How wide the words of each stand, who have so much room together. */ readonly words: (room: number) => readonly number[] } | null }): readonly At[] {
   const over = beside === null ? 0 : 3, chosen = sides(row.map((r) => ('ways' in r ? r.ways : [() => ({ left: 0, right: 0, cost: null })]))), rooms = row.map((r) => ('room' in r ? r.room : null)), sum = (all: readonly (number | null)[]): number => all.reduce<number>((n, x) => n + (x ?? 0), 0), free = w - 2 * side - gap * (row.length - 1) - sum(rooms);
   const those = row.flatMap((r, i) => ('ways' in r ? [{ i, need: chosen[i]!, words: r.words }] : [])), hands: number[] = rooms.map((x) => x ?? 0), less = row.map(() => 1);
   if (beside !== null) for (const { i, need } of those) { hands[i] = Math.max(beside.hand, Math.min(longOf(need, 1) - 2 * over, beside.most)); less[i] = fits(need, hands[i]! + 2 * over); }
@@ -109,9 +109,9 @@ export function standing(row: readonly InRow[], ends: { readonly first: boolean;
     let spare = free - those.reduce((n, { i }) => n + hands[i]!, 0); const narrow = those.map(({ i }) => i).sort((a, b) => hands[a]! - hands[b]!);
     for (let n = 1; n <= narrow.length && spare > 0; n++) { const up = Math.min(WIDEST, n < narrow.length ? hands[narrow[n]!]! : Infinity), each = Math.min(spare / n, Math.max(0, up - hands[narrow[n - 1]!]!)); for (const i of narrow.slice(0, n)) hands[i]! += each; spare -= each * n; }
   }
-  const words = beside === null ? 0 : Math.min(beside.words, (free + sum(rooms) - sum(hands)) / row.length);
+  const words = beside?.words(free + sum(rooms) - sum(hands));
   // The wrist is where all wrists are, but so that nothing goes further than `over` out of the room of its hand.
-  return along(hands.map((x) => x + words), ends, { w, gap, side }).map((at, i) => {
+  return along(hands.map((x, i) => x + (words?.[i] ?? 0)), ends, { w, gap, side }).map((at, i) => {
     const hand = hands[i]!; if (rooms[i] !== null) return { ...at, hand, wrist: WRIST * hand, less: 1, cost: null };
     const { left, right, cost } = chosen[i]!(less[i]!), wrist = Math.max(left - over, Math.min(hand + over - right, WRIST * hand)); return { ...at, hand, wrist, less: less[i]!, cost: cost === null ? null : wrist + cost };
   });
