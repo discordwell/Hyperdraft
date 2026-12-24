@@ -42,7 +42,7 @@ import type { Lights, Stand } from "./show.ts";
 import { makeShow } from "./show.ts";
 import { makeSigns } from "./signs.ts";
 import { frays, makeSilk } from "./silk.ts";
-import { STILL, makeSway, pressed, strikes, thrown } from "./sway.ts";
+import { STILL, makeSway, pressed, sends, strikes, thrown } from "./sway.ts";
 
 /** How close the one who strikes and the one struck come, from middle to middle, in heights of both. */
 const NEAR = 0.34;
@@ -552,6 +552,8 @@ export function Crossing(props: StageProps) {
       const plate = document.querySelector(`[data-plate-of="${who}"]`), { x, y } = latest.current.scene.rect;
       if (plate === null) return null;
       const r = designRect(plate);
+      // One with a name has that over its plate, and the number beside it (from film, 2026-12-24: −7 stood in the last letters of "The Buoy King").
+      if (document.querySelector(`[data-keeper-name="${who}"]`) !== null) return { x: r.x - x + r.w + 34, y: r.y - y + r.h / 2 + 13, w: 0, h: 0 };
       return { x: r.x - x + r.w / 2, y: r.y - y, w: r.w / 2, h: r.h };
     };
     /** The numbers a cue brings, over whom they happen to. */
@@ -592,6 +594,7 @@ export function Crossing(props: StageProps) {
         marks(b, t);
         const aims = b.beat === "own" ? aimsOf(b.move) : null;
         if (b.beat === "own" && aims !== null) goes(b.who, aims, cue, t, dur);
+        if (b.beat === "pose" && b.who === HERO && dur > 0 && /^again:[^:]+:[1-9]/.test(b.pose)) sway.goes(HERO, t, sends(dur), false);
         const struck = b.beat === "own" ? struckOf(b.move) : null, bled = b.beat === "own" ? /^(bleeds|burns):(\d+)$/.exec(b.move) : null;
         if (b.beat === "own" && struck !== null) {
           says("held", b.who, struck.held);

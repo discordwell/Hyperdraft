@@ -1,5 +1,6 @@
-// The gang's drawer (the run bar's gang item opens it): the deck's page (going.tsx), where she sees her cards and, between
-// fights, chooses which go down with her; in a fight, her piles (piles.tsx), which a press on a pile opens too.
+// The gang's drawer (her cards at the page's top right open it, or D: corner.tsx): the deck's page (going.tsx), where she
+// sees her cards and, between fights, chooses which go down with her; in a fight, her piles (piles.tsx), which a press on a
+// pile opens too.
 
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { DECK_WORDS } from "./deck.tsx";

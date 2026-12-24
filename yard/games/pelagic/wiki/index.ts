@@ -84,7 +84,7 @@ const HOW_TO_PLAY: NonNullable<PackWikiData["differ"]> = {
     },
     {
       title: "A full floor still takes one more",
-      text: `Your floor has ${numberWord(t.floor)} places. A follower cast on a full floor joins and does what it does as it joins. Then your smallest sinks to make room. Of two as small, a fry goes first.`,
+      text: `Your floor has ${numberWord(t.floor)} places. A follower cast on a full floor joins and does what it does as it joins. Then one sinks to make room: a ghost or a fry that has not grown, or else your smallest.`,
       rules: rules("floor", "full-floor"),
     },
     {
