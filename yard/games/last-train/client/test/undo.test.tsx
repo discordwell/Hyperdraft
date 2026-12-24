@@ -186,6 +186,16 @@ describe("the page UNDO goes back to", () => {
     expect(cameBy(modelOf(store))).not.toBe(undefined);
   });
 
+  it("has the train standing at the stop: it does not roll in a second time", () => {
+    const store = storeOf(standing("find", { act: 2 }));
+    expect(redrawOver(store, DESK, "desk")).toContain("lt-goes-in");
+    press(store, keyOf(store, "mech", "road:loose"));
+    back(store);
+    const page = redrawOver(store, DESK, "desk");
+    expect(tagsWith(page, { "data-region": "wreck" }).length).toBe(1);
+    expect(page).not.toContain("lt-goes-in");
+  });
+
   it("has UNDO on its bar while there is something to take back, on both forms, and says what", () => {
     for (const [size, form] of [[DESK, "desk"], [PHONE, "phone"]] as const) {
       const store = storeOf(shop("regular"));
