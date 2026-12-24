@@ -2581,10 +2581,11 @@ test("what somebody aboard puts into a hand has their name beside it for a momen
       frame?.(16 + t);
       // It drifts with the number it broke off with; what it grows by is written beside it in the picture in which its number jumps.
       if (stage.view?.things.some((q) => q.id === wreck.id) !== true) continue;
-      const on = (stage as unknown as { p(id: string): Spot }).p(wreck.id), seen = written.filter((q) => /^\d+$/.test(q.s)).reduce((a, b) => (Math.hypot(a.x - on.x, a.y - on.y) <= Math.hypot(b.x - on.x, b.y - on.y) ? a : b)).s, says = written.filter((q) => q.s === "+5").length;
+      // Its own number, at it: it flies past another ship's, which for a picture is as near.
+      const on = (stage as unknown as { p(id: string): Spot }).p(wreck.id), reads = (n: number): boolean => written.some((q) => q.s === String(n) && Math.hypot(q.x - on.x, q.y - on.y) < 24), says = written.filter((q) => q.s === "+5").length;
       if (stage.view.arms.some((a) => a.on === wreck.id)) held = Math.min(held, t);
       if (says > 0) jumps = Math.min(jumps, t);
-      expect([seen, says], `${w} ${calm} ${t}`).toEqual(says > 0 ? [String(wreck.n), 1] : [String(wreck.n - 5), 0]);
+      expect([reads(wreck.n - 5), reads(wreck.n), says], `${w} ${calm} ${t}`).toEqual(says > 0 ? [false, true, 1] : [true, false, 0]);
     }
     expect(jumps - held, `${w} ${calm}`).toBeLessThanOrEqual(calm ? 0 : 200);
     // The turn is over when it always was: the hand can throw now, whatever is still to be seen.
@@ -2708,6 +2709,25 @@ test("what is left of a ship is hauled down by the hand that has it and lies on 
     expect(far(it.p(it.wreck), it.home(it.wreck)), "it lies there").toBeLessThan(12);
     expect([it.told.down.length, it.told.dips.length], cut ? "nothing of it any more" : "heard and felt").toEqual(cut ? [0, 0] : [1, 1]); if (!cut) { expect(it.told.down[0]).toBeGreaterThan(120); expect(it.told.dips[0]).toBeGreaterThan(5); }
     it.stage.dispose();
+  }
+});
+
+// It went on counting below nothing, and leapt after each halt, further on one screen than on another: a hull was seen to tear 25 ms before it was heard (2026-12-24).
+test("after a halt the board makes good for it evenly, in the same time on every screen", async () => {
+  for (const hz of [30, 60, 90, 120, 144]) {
+    const stage = up(1728, 934, false, false), at = stage as unknown as { readonly now: number }, step = 1000 / hz, s = board({ hand: ["palm"], foes: [{ kind: "picket", hull: 60, acts: [] }], turn: 2 }) as unknown as Fight; let now = 1000;
+    stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set() }); await opens(stage); for (let i = 0; i < 60; i++) frame?.((now += step));
+    stage.halt(0.09); const from = at.now, began = now, went: number[] = []; let was = from; const reaches = (secs: number): number => { while (at.now - from < secs - 1e-6) { frame?.((now += step)); went.push(at.now - was); was = at.now; } return now - began; };
+    for (const [secs, ms] of [[0.1, 147], [0.3, 300]] as const) expect(Math.abs(reaches(secs) - ms), `${secs} s of the board at ${hz} pictures a second`).toBeLessThanOrEqual(step + 1);
+    expect(Math.max(...went), "it does not leap").toBeLessThan((1.7 * step) / 1000);
+    // What is said ahead of its moment counts on that, also while a blow before is still owed for: the third ship of a turn tore 25 ms before it was heard (2026-12-24).
+    for (const since of [0, 0.03, 0.12, 0.2]) for (const secs of [0.05, 0.1, 0.3, 0.5]) {
+      for (let i = 0; i < hz; i++) frame?.((now += step));
+      stage.halt(0.09); for (let t = 0; t < since; t += step / 1000) frame?.((now += step)); stage.halt(0.09);
+      const says = 1000 * (stage as unknown as { lasts(secs: number): number }).lasts(secs), then = at.now, asked = now; while (at.now - then < secs - 1e-6) frame?.((now += step));
+      expect(Math.abs(now - asked - says), `${secs} s of the board, ${since} s after another blow, at ${hz} pictures a second`).toBeLessThanOrEqual(step + 1);
+    }
+    stage.dispose();
   }
 });
 
