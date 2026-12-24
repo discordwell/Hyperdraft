@@ -749,8 +749,8 @@ export function mountTable(root, toy, words = {}, given = {}) {
   // Menu opens at any moment, also while she breaks up or the eye is on its way (the lead, 2026-12-23); what else lies on the page answers as soon as it is seen, and every other press is the end of what goes on
   root.addEventListener('pointerdown', (e) => { ended = false; if (e.target.closest(`[data-do=menu]${root.matches('.flies') ? '' : ', .tb-top, .road.flat, .tb-panel:not(:has(.ends)), .tb-panel button'}`) || !skip()) return; ended = true; e.stopPropagation(); e.preventDefault() }, true)
   root.addEventListener('click', (e) => { if (ended && e.detail /* not one of the keyboard */) { ended = false; e.stopPropagation(); e.preventDefault() } }, true)
-  /** The first press: from now on she may be heard. */
-  const wakes = () => { if (woken) return; woken = true; if (options.sound !== false && options.host?.loud() !== false) { loud = true; sc.hear(true) } }
+  /** The first press: from now on she may be heard. A browser that wants a press of its own for it, inside this page, has the next one. */
+  const wakes = () => { if (woken) { if (loud) sc.hear(true); return } woken = true; if (options.sound !== false && options.host?.loud() !== false) { loud = true; sc.hear(true) } }
   let began = null, rested = null; root.addEventListener('pointerdown', (e) => { const b = e.target.closest?.('button:enabled'); began = b && { b, x: e.clientX, y: e.clientY }; clearTimeout(rested?.wait); rested = null; const k = e.pointerType === 'touch' && !busy && b?.closest('.tag') && b.dataset.key; if (k) { const r = rested = { wait: setTimeout(() => { r.told = true; focus = k; about() }, 450) } } }, true)
   for (const how of ['pointerup', 'pointercancel']) root.addEventListener(how, () => clearTimeout(rested?.wait), true)
   root.addEventListener('click', (e) => {
