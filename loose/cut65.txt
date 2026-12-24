@@ -1,0 +1,5 @@
+build 65 = 0d47e9a4e965a9b22915165198e83f8dff52fb06
+changed on the server: src/table/guides/pokemon/dragapult.md src/wiki/cats.py src/wiki/clankers.py src/wiki/depths.py src/wiki/draft.py src/wiki/finance.py src/wiki/hearthstone.py src/wiki/hints/cats.json src/wiki/hints/depths.json src/wiki/hints/hearthstone.json src/wiki/hints/minecraft.json src/wiki/hints/mtg.json src/wiki/hints/pokemon.json src/wiki/hints/scp.json src/wiki/hints/yugioh.json src/wiki/kindling.py src/wiki/looks/cats.json src/wiki/looks/clankers.json src/wiki/looks/minecraft.json src/wiki/looks/mtg.json src/wiki/magic_asks.py src/wiki/minecraft.py src/wiki/mtg.py src/wiki/pokemon.py src/wiki/questions.json src/wiki/scp.py src/wiki/yugioh.py 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: pokemon phone depths desk scp phone

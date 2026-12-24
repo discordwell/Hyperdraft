@@ -1,0 +1,8 @@
+exec(open('/tmp/ask/t.py').read().split("Z=(")[0]); Z=('Naptime Denial','Naptime Denial')
+trick('dinners','phantom',2,pre=[(1,2,'biscuit')]*4,d=Z)
+h=trick('inkblot','phantom',2,pre=[(0,2,'biscuit')]*3,d=Z); print(E.score(h,0)); E.play(h,4*50); print(E.score(h,0))
+trick('shadowloaf','snuggles',2,pre=[(1,0,'biscuit')]*2,d=Z)
+trick('primadonna','tufts',1)
+trick('whiskers','phantom',1,leader=1,d=Z)
+h=fresh('Naptime Denial','Naptime Denial'); setc(h,50,'eclipse'); setc(h,51,'toby'); h.lay(50,0,1); h.lay(51,0,1); print(E.sun_each(h,0))
+h=fresh('Naptime Tyrants','Couch Empire'); setc(h,51,'toby'); h.lay(51,0,2); print(E.score(h,0),h.totals[0][:3])

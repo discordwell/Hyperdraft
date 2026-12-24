@@ -14,6 +14,6 @@ for p in range(int(sys.argv[2]) if len(sys.argv)>2 else 14):
         if ok is not True and line not in bad:
             bad[line]=1; print('---',ok if ok else 'FALSE',told); print('   lit',[x.label for x in lit][:4]); print('   open',[x.label for x in o.open][:10]); print('   before',[s.label for s in m.steps[-4:]])
         return rng.choice(o.open) if rng.random()<T.STRAY else None
-    L.play(g,'regular',choose=rng.choice,sense=sense)
+    L.play(g,'regular',None if p%2 else 100+p,choose=rng.choice,sense=sense)
 for l,n in sorted(said.items(),key=lambda x:-x[1]): print(n,l)
 print('never said:',[l for l in claims if l not in said])

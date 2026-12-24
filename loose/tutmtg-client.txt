@@ -1,7 +1,0 @@
-on machine 0 (0 is this one), where the line is shortest
-type check: exit 0
- Test Files  15 passed (15)
-      Tests  328 passed (328)
-   Duration  82.43s (transform 25.71s, setup 4.18s, collect 20.24s, tests 136.95s, environment 8.75s, prepare 2.64s)
-tests: exit 0
-whole output: /tmp/client-tests-MontOq

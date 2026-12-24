@@ -1,18 +1,15 @@
-import sys; sys.path.insert(0,'~/lab/pk12/hard')
-from pos import *
-from src.ai.pokemon.think import *
-from src.ai.pokemon.policy import Policy
-g=p1(); p=Policy(); t=likely(p,g,0,options(g)); print([(x.move,round(x.prior,3)) for x in t][:4]); print(plans(g,0,t)); print(g.phase,g.asked)
-from src.ai.pokemon.value import Value
-from src.ai.pokemon.port import words
-import src.ai.pokemon.think as T
-def full(g, me=0, n=60, seed=3):
-    rng=random.Random(seed); policy,value=Policy(),Value(); tried=likely(policy,g,me,options(g)); al=[*plans(g,me,tried),*[t for t in tried[:8] if t.prior>=.004]]
-    for d in range(n):
-        world=fork_for_seat(g,SEATS[me],PORT,random.Random(rng.getrandbits(64)))
-        for t in al:
-            w=world.copied(); C.make(w,t.move)
-            if t.strikes: strike(w,me,policy)
-            t.won.append(chance(run_on(w,policy,g.turn+3),me,value))
-    for t in sorted(al,key=lambda t:-t.worth): print(f"  {t.mean:.3f} worth {t.worth:.3f} prior {t.prior:.3f} {'!' if t.strikes else ' '} {words(g,me,t.move)}")
-for f in (p1,p2): print(f.__name__); full(f())
+import sys; sys.path.insert(0,'~/lab/m15')
+from at import match
+m,log=match('~/lab/critic12/ids/f35a0cb9f6f24701.json',71)
+g=m.game; ms=g.mana_system; me='c000001e'
+from src.engine.mana import ManaCost
+for s in ms.get_untapped_mana_sources(me): print(s.land_name,s.land_id,s.fights,s.does,s.dearness,s.added, [a.options for a in s.abilities])
+p=ms._plan(me,ms.get_pool(me),ManaCost.parse('{1}'),0,None,kindest=True)
+print([s.land_id for s in p.tapped])
+print([(a.id,a.label) for a in m.legal(m.mover)][:4])
+import traceback
+o=ms.pay_cost
+def pc(*a,**k):
+    print('PAY',a,k); r=o(*a,**k); print([x for x in g.state.zones['battlefield'].objects if g.state.objects[x].state.tapped]); return r
+ms.pay_cost=pc
+print(m.act(log[71]))

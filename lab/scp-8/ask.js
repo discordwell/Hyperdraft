@@ -1,7 +1,0 @@
-// the pages that ask something, and what is told there. N="drop press"
-const fs = await import('node:fs'), P = JSON.parse(fs.readFileSync('~/lab/scp-8/parked.json')), out = []
-for (const size of (process.env.S ?? '1728x934 390x844').split(' ')) { const [w, h] = size.split('x').map(Number), desk = w > 1000; if (desk) await mouse(w, h); else await fresh(w, h); await page().goto(`${B}/draft/scp`); await page().evaluate(() => localStorage.setItem('hyperdraft:table:intro', JSON.stringify(['scp'])))
-  for (const n of process.env.N.split(' ')) { if (!P[n]) continue; await page().goto(`${B}/play/${P[n]}`); await page().waitForSelector('.t-play', { timeout: 20000 }); await wait(4200); await shot(`k-${n}-${w}`); out.push(`== ${n} ${w}`)
-    for (const sel of (process.env.SEL ?? '.scp-asks|.scp-asks .scp-way|.scp-asks .scp-way:nth-child(2)|.scp-asks .scp-mark').split('|')) { const b = await box(sel); if (!b) continue; if (desk) { await page().mouse.move(5, h / 2); await wait(100); await page().mouse.move(b.x - 1, b.y); await page().mouse.move(b.x, b.y); await wait(700) } else { await down(b.x, b.y); await wait(700) }
-      out.push(`  ${sel}: ${await page().evaluate(() => document.querySelector('.t-read-words')?.innerText.replace(/\n/g, ' | ') ?? '-- NOTHING')}`); await shot(`k-${n}-${w}-${out.length}`); if (!desk) { await up(); await wait(80); await page().keyboard.press('Escape'); await wait(200) } } } }
-return out.join('\n') + problems().join('\n')

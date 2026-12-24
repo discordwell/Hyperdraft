@@ -3,3 +3,11 @@ changed on the server: src/engine/depths_core.py src/table/games/depths.py src/t
 older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
 2 names gone from all of src/cards
 matches: cats desk hearthstone phone pokemon desk mtg phone yugioh desk depths phone clankers desk finance phone minecraft desk kindling phone draft desk scp phone
+type check: exit 0
+      Tests  2084 passed (2084)
+3685 tests dealt:
+1843 passed in 115.85s (0:01:55)
+1841 passed, 1 skipped in 150.39s (0:02:30)
+1202 passed, 44 skipped in 104.70s (0:01:44)
+matches: 12 of 12, threw: 0, broke: 0
+12:10

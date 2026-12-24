@@ -1,1 +1,10 @@
 far: three heavy things run on machine 4, yours waits for a place
+5: 11 and 8 of 12 won
+8: 12 and 9 of 12 won
+10: 11 and 5 of 12 won
+11: 12 and 4 of 12 won
+12: 10 and 4 of 12 won
+14: 9 and 5 of 12 won
+16: 9 and 5 of 12 won
+21: 9 and 5 of 12 won
+21 of the deals 1-70 can be followed
