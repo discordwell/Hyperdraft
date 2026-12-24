@@ -11,6 +11,7 @@ import { game as pack } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
+import { thingDataOf } from "../../mechanics/cage/data.ts";
 import { signIn, signsAhead } from "../../mechanics/cage/foes/forecast.ts";
 import { foesEnter, keyOf, staysIn } from "../../mechanics/cage/foes/index.ts";
 import { at as points } from "../../mechanics/cage/ops/index.ts";
@@ -53,6 +54,16 @@ export function thingId(key: string, game: Game = pack): EnemyId {
   const id = (Object.keys(game.content.enemies) as EnemyId[]).find((x) => keyOf(x) === key);
   if (id === undefined) throw new Error(`no thing has the key ${key}`);
   return id;
+}
+
+/**
+ * The key of a thing by the Fright it breaks at and the push it has, the first of the pack's that fits and is none of
+ * `not`: for a test that needs one to stand there, whoever it is (2026-12-24). `plain` takes its own rule from it.
+ */
+export function keyBy(fits: (nerve: number, push: number) => boolean, ...not: readonly string[]): string {
+  const found = Object.values(pack.content.enemies).find((e) => e.role !== "boss" && !not.includes(keyOf(e.id)) && e.pattern.actions[0]?.effect.some((op) => op.op === "attack") === true && fits(e.hp, thingDataOf(pack, e.id)?.push ?? 0));
+  if (found === undefined) throw new Error("no thing of the pack fits");
+  return keyOf(found.id);
 }
 
 /** A fight whose things ask nothing of their own and none winds up on turn one, for a test of the cage's plain numbers on the pack's rooms (2026-12-22). Those that come in later still ask. */

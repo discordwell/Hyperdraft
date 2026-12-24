@@ -32,7 +32,7 @@ import { game } from "../../content/index.ts";
 import { PREFIX, thingId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
 import type { FoeFight, ThingPut } from "../../test/helpers/foe-fight.ts";
-import { foeFight, plain } from "../../test/helpers/foe-fight.ts";
+import { foeFight, keyBy, plain } from "../../test/helpers/foe-fight.ts";
 import { endLine } from "../cage.tsx";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
@@ -615,7 +615,8 @@ describe("a card picked up, before it is over anything", () => {
   });
 
   it.each(FORMS)("Force It Shut rings who its door shuts in and says over the rest that they get out, on a %s", (form, w, h) => {
-    const f = foeFight([caged("rats"), caged("monitor"), caged("eyes"), "moth"], ["final_round", "duck"], { bars: 6 });
+    const hard = keyBy((_, push) => push > 8);
+    const f = foeFight([caged(keyBy((_, push) => push > 0 && push <= 6)), caged(hard), caged(keyBy((_, push) => push > 8, hard)), "moth"], ["final_round", "duck"], { bars: 6 });
     const card = f.hand[0] as unknown as number;
     const { shutsIn } = engine.observe(f.s as BeastState).turn!.previews[`play:${card}`]!;
     expect(shutsIn.length).toBeGreaterThan(0);

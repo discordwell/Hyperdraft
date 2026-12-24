@@ -22,8 +22,8 @@
 //   `barsByCaughtAgain` n: as many again for each cell shut this fight.
 // - `barsUp` n (Deluxe Cage, a power; F4: copies add): every card that puts up bars puts up n percent more, rounded
 //   down. Where a card's bars go up is rules.ts `addBars`, which folds a card's bars through the `barsPut` point.
-// - `shutFit` n (Force It Shut, 2026-12-24): the door shuts now on as many as the bars hold (`fitNow`), and everything else in
-//   the cage gets out, as Not You lets one out: halfway to its nerve, or n short of it where n is above 0.
+// - `shutFit` (Force It Shut, 2026-12-24): the door shuts now on as many as the bars hold (`fitNow`), and everything else in
+//   the cage gets out halfway to its nerve, as Not You lets one out, and loses its move.
 // - `tug` n (Tug of War, 2026-12-24): this turn, n percent of the push of every loose thing counts as bars at the door. It is
 //   no bar that stands: rules.ts `pullOf` reads it, and with it every number of the door's.
 // - `ajar` (Foot in the Door, 2026-12-24): this turn's door shuts on nobody while the bars hold (rules.ts `endOfTurn`): who is
@@ -248,7 +248,11 @@ function shutFit(w: WordAct): void {
   if (ajarNow(w.s)) return w.port.emit("build:footIn", 0);
   const fit = fitNow(w.s, w.port, w.ctx);
   if (fit.length === 0) return w.kit.idle("shutEmpty");
-  for (const { uid } of w.kit.caged()) if (!fit.includes(uid)) release(w, uid, w.n > 0 ? w.n : undefined);
+  for (const { uid } of w.kit.caged())
+    if (!fit.includes(uid)) {
+      release(w, uid);
+      w.kit.stop(uid);
+    }
   w.kit.door(fit, { held: false, mid: true });
 }
 
@@ -430,7 +434,7 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     case "barsUp":
       return `this fight, cards put up ${liftWords(k)}`;
     case "shutFit":
-      return `shut in as many as the bars hold, hardest pushers first. The rest get out${k > 0 ? `, ${num} short of breaking` : ""}`;
+      return "shut in the hardest pushers the bars hold. The rest get out and lose their move";
     default:
       return ev;
   }
@@ -555,9 +559,9 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // Every bars card for the turns left: a hand's bars, its percent more.
     case "barsUp":
       return bars(((2 * k.bars * n) / 100) * FIGHT.turnsLeft);
-    // A door now, and on the turns the cage is short what fits is kept where all of it would have got out.
+    // A door now, and on the turns the cage is short what fits is kept where all of it would have got out, and the rest do not hit.
     case "shutFit":
-      return k.caged * (BAR * k.loudAfter + FIGHT.hit * (1 + (n > 0 ? FIGHT.later : 0)));
+      return k.caged * (BAR * k.loudAfter + 2 * FIGHT.hit);
     default:
       return 0;
   }
