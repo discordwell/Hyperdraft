@@ -21,7 +21,7 @@
 // window-value term (eval.ts windowValue) is highest (scryChoice).
 
 import type { Action, CardUid, EncSim, EndTurnPayloads, Game, GameState } from "@yard/core";
-import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, mechChoicePick, mechHabitWorth, mechStepPick, mechTurnsLeft, openBeatIndex, openSteps, payloadsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
+import { cardOf, cloneState, defOf, endTurnThroughEnemyTurn, handChoiceOptions, leavesUnplayed, mechChoicePick, mechHabitWorth, mechListPick, mechStepPick, mechTurnsLeft, openBeatIndex, openSteps, payloadsOf, scryShown, startPlayerTurn, staysAtZero } from "@yard/core";
 import { clocked } from "./clock.ts";
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { healthLeft } from "./health-left.ts";
@@ -202,6 +202,11 @@ export function scryExact(es: EncSim): Action {
 export function handChoice(es: EncSim): Action {
   const pending = es.enc.pending;
   if (pending === null || pending.choice.choice === "scryPlace") throw new Error("handChoice: no hand choice pending");
+  if (pending.choice.choice === "fromList") {
+    const card = mechListPick(es, pending.choice);
+    if (card === null && leavesUnplayed(es.enc)) throw new Error(`${pending.choice.by.id} opens a list for ${pending.choice.by.ev} and picks nothing of it: its card should not be playable`);
+    return card === null ? { t: "doneChoosing" } : { t: "chooseCard", card };
+  }
   if (pending.choice.choice === "exhaustFromHand" && pending.choice.by !== undefined) {
     if (pending.choice.steps !== undefined) {
       const step = mechStepPick(es, pending.choice.by);
@@ -210,7 +215,7 @@ export function handChoice(es: EncSim): Action {
     const card = mechChoicePick(es, pending.choice.by);
     return card === null ? { t: "doneChoosing" } : { t: "chooseCard", card };
   }
-  const options = handChoiceOptions(es.enc);
+  const options = handChoiceOptions(es);
   const scored = options
     .filter((a): a is Extract<Action, { t: "chooseCard" }> => a.t === "chooseCard")
     .map((a) => ({ a, v: handCardValue(es, a.card) }));

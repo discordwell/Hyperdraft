@@ -126,11 +126,11 @@ function turning(store: Store<Shape>): { change: (() => void) | null } {
 
 type Read = { readonly page: string; readonly moves: readonly string[]; readonly buttons: readonly string[]; readonly words: readonly string[] };
 const wordsIn = (markup: string): readonly string[] => markup.replace(/<style[^>]*>.*?<\/style>/gs, "").split(/<[^>]*>/).map((x) => x.trim()).filter((x) => x !== "");
-/** What stands on the glass: the moves that can be made there, every button, and its words. */
+/** What stands on the glass: the moves that can be made there (a thing that costs something counts by what pays for it), every button, and its words. */
 function read(store: Store<Shape>, [w, h]: (typeof FORMS)[number]): Read {
   const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(w, h) })));
   const attr = (tag: string, name: string): string | undefined => new RegExp(` ${name}="([^"]*)"`).exec(tag)?.[1];
-  const buttons = [...markup.matchAll(/<button([^>]*)>(.*?)<\/button>/gs)].map((m) => ({ key: attr(m[1]!, "data-action-key"), name: attr(m[1]!, "data-control") ?? attr(m[1]!, "aria-label") ?? wordsIn(m[2]!).join(" "), off: m[1]!.includes(' disabled=""') }));
+  const buttons = [...markup.matchAll(/<button([^>]*)>(.*?)<\/button>/gs)].map((m) => ({ key: attr(m[1]!, "data-action-key") ?? attr(m[1]!, "data-goods"), name: attr(m[1]!, "data-control") ?? attr(m[1]!, "aria-label") ?? wordsIn(m[2]!).join(" "), off: m[1]!.includes(' disabled=""') }));
   return { page: pageAt(store.page.getSnapshot()), moves: buttons.flatMap((b) => (b.key === undefined ? [] : [b.key])), buttons: buttons.map((b) => `${b.key ?? b.name}${b.off ? " (dead)" : ""}`), words: wordsIn(markup) };
 }
 

@@ -39,6 +39,7 @@ import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
 import { overBelt } from "../frame/room.ts";
 import { forgeOffers, mapBox, rewardParts, runForge, runParts } from "../views.tsx";
 import { doesOf, obsOf, played } from "./deep-run.ts";
+import { withNone } from "./control-of.ts";
 
 const modelOf = (o: DelveObs): Model => ({ obs: o, shown: o, view: null, legal: o.legal, aim: null, raised: null, opening: null, rested: 0, shell: {} as ShellState });
 
@@ -216,7 +217,7 @@ describe("the run page: the act's map", () => {
       for (const [w, h] of SIZE_GRID) {
         const page = render(s, w, h);
         expect(page, `${w}x${h}`).toContain('data-region="run"');
-        for (const l of o.legal) expect(page, `${w}x${h}: ${l.key}`).toContain(`data-action-key="${html(l.key)}"`);
+        expect(withNone(page, o.legal.map((l) => l.key)), `${w}x${h}`).toEqual([]);
       }
     }
   });
@@ -497,7 +498,7 @@ describe("the reward", () => {
   it("draws every forge offer on a ground its name is read on, on the map and in the won fight's room", () => {
     for (const s of [board, won])
       for (const [w, h] of [[1728, 934], [844, 390]] as const) {
-        const tiles = [...render(s, w, h).matchAll(/<button[^>]*data-action-key="mech:course:raise:\d+"[^>]*>/g)].map((t) => t[0]);
+        const tiles = [...render(s, w, h).matchAll(/<button[^>]*data-(?:action-key|goods)="mech:course:raise:\d+"[^>]*>/g)].map((t) => t[0]);
         expect(tiles.length, `${w} by ${h}`).toBeGreaterThan(0);
         for (const t of tiles) expect(/style="([^"]*)"/.exec(t)?.[1], `${w} by ${h}`).toMatch(/background:(transparent|var\(--plate\))/);
       }

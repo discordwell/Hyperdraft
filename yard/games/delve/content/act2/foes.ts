@@ -150,8 +150,8 @@ export const FOES_TWO = {
   // New, 2026-12-18 (A4, story 7.2, The Ravine: "Things are climbing out of a crack in the cave floor, deeper than your
   // light"). A night thing of the caves: long arms that grab past a wall, then claw.
   // 2026-12-22 (the foes' round): it Grabs, and in a turn something of hers has hit it, it Scratches
-  // (course/foes/climber.ts).
-  climber: { name: "Ravine Climber", hp: [42, 48], night: true, role: "regular", moves: [move("Grab", "reach", reach([15, 24])), move("Scratch", "bite", hit([8, 12])), move("Climb Out", "bite", hit([4, 5]))], order: [0] },
+  // (course/foes/climber.ts). In Shell and Climber it opens on Climb On, up onto the Shell-Beast (course/foes/rider.ts).
+  climber: { name: "Ravine Climber", hp: [42, 48], night: true, role: "regular", moves: [move("Grab", "reach", reach([15, 24])), move("Scratch", "bite", hit([8, 12])), move("Climb Out", "bite", hit([4, 5])), move("Climb On", null)], order: [0] },
   // New, 2026-12-18 (A4, story 7.2, The Mason's Foreman: "with a hammer as big as you are"). The act's second harder
   // fight (story 12: its pool fights are A4's to build). He drives his hammer into a wall, sweeps it over them, and
   // bellows for the watch.

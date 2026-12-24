@@ -71,7 +71,7 @@ describe("which rooms hold whom (art/fallen.ts)", () => {
     const matches = readdirSync(dir)
       .filter((f) => f.endsWith(".json"))
       .flatMap((f) => (JSON.parse(readFileSync(join(dir, f), "utf8")) as { rows: { match?: string[] }[] }).rows.flatMap((r) => r.match ?? []));
-    expect(matches).toContain("d 9341");
+    expect(matches).toContain("scp 087 b");
     const plain = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
     const badges = [...new Set(EVERYONE.map((p) => plain(p.who)))];
     for (const m of matches) expect(badges.filter((b) => b.includes(plain(m))), m).toEqual([]);

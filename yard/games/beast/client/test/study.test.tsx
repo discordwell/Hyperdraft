@@ -102,7 +102,7 @@ describe("the list on Ruth's page", () => {
     const markup = pageOf(state);
     expect(widths(markup)).toHaveLength(list.length);
     for (const s of list) {
-      expect(markup).toContain(`data-action-key="upgrade:${s.uid}"`);
+      expect(markup).toContain(`data-goods="upgrade:${s.uid}"`);
       if (s.n > 1) expect(markup).toContain(`data-copies-chip="${s.n}"`);
     }
     const [row, large] = markup.split("data-study-large=") as [string, string];
@@ -117,8 +117,8 @@ describe("the list on Ruth's page", () => {
     const all = engine.legal(o).filter((l) => l.action.t === "upgrade");
     expect(all.length).toBeGreaterThan(listOf(state).list.length);
     for (const l of all) {
-      const key = /data-action-key="([^"]+)"/.exec((gestures(l as never, o) as { steps: readonly { at: string }[] }).steps[0]!.at)![1]!;
-      expect(markup, l.key as string).toContain(`data-action-key="${key}"`);
+      const key = /data-goods="([^"]+)"/.exec((gestures(l as never, o) as { via: readonly string[] }).via[0]!)![1]!;
+      expect(markup, l.key as string).toContain(`data-goods="${key}"`);
       const [to, of] = [key.split(":")[1], (l.action as { card: number }).card].map((uid) => o.run.deck.find((c) => c.uid === Number(uid))!);
       expect([to!.card, to!.tier]).toEqual([of!.card, of!.tier]);
     }
@@ -174,12 +174,12 @@ describe("what is new on a card Ruth would make better", () => {
 });
 
 describe("a press on Ruth's page", () => {
-  it("is the button's that takes the card, which says what it is and what it becomes", () => {
+  it("is on the card, which says what it is and what it becomes", () => {
     const state = studyOf(PLAYERS.slice(0, 5));
     const markup = pageOf(state);
     const { o, list } = listOf(state);
     for (const s of list) {
-      const { now, then } = facesOf(s, o), button = markup.split("<button").find((b) => b.includes(`data-action-key="upgrade:${s.uid}"`))!;
+      const { now, then } = facesOf(s, o), button = markup.split("<button").find((b) => b.includes(`data-goods="upgrade:${s.uid}"`))!;
       expect(text(`<${button}`.replace(/^[^>]*aria-label="([^"]*)".*$/s, "$1"))).toBe(`${now!.title}. ${now!.text} Made better: ${then.text}`);
     }
   });

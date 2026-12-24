@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import type { CardFaceView, CardView, Observation } from "../../../packages/core/src/index.ts";
 import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
+import { listArrows } from "../../../packages/shell/src/ui/CardList.tsx";
 import { RunDeal } from "../../../packages/shell/src/ui/Deals.tsx";
 import { cardPage } from "../../../packages/shell/src/wiki/pages.ts";
 import { BOARD } from "./blocks.ts";
@@ -26,18 +27,21 @@ function Kind(props: { readonly each: Each; readonly o: Observation }) {
   const tip = useListed(f.said, cardPage(f.face));
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={props.o} w={STRIP.wide} h={STRIP.least} grows face={CARD}>
-      <span {...tip} data-card-uid={c.uid} data-card-zone={ZONE.deck} style={{ display: "block", height: "100%" }}>
+      <span {...tip} data-list-card="" data-card-uid={c.uid} data-card-zone={ZONE.deck} style={{ display: "block", height: "100%" }}>
         <Strip card={c} o={props.o} alike={uids.length} />
       </span>
     </Peekable>
   );
 }
 
+/** The board on which a thing stands large beside where it is. */
+export const PANE_PAD = 14;
+export const PANE: CSSProperties = { position: "absolute", zIndex: 5, pointerEvents: "none", ...BOARD, padding: PANE_PAD, gap: 10, alignItems: "center" };
 /** The card pointed at in a list, large, in the place the list has for it; `uid`: what it is drawn by, where it is none of the deck's; `line`: what its page says of it. */
 export function CardPane(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly line?: string; readonly style: CSSProperties }) {
   const { card: c, uid } = props, box = useDesignBox(), size = paneFace(overBelt(box?.size ?? { w: 1024, h: 768 }, "desk"));
   return (
-    <div data-card-pane={uid} aria-hidden="true" className="col" style={{ position: "absolute", zIndex: 5, pointerEvents: "none", ...BOARD, padding: 14, gap: 10, alignItems: "center", ...props.style }}>
+    <div data-card-pane={uid} aria-hidden="true" className="col" style={{ ...PANE, ...props.style }}>
       <PaneFace faced={faceOf(c, uid, props.o)} tier={c.tier} size={size} />
       {props.line !== undefined && <span data-words="rules" style={{ maxWidth: size.w, fontSize: "var(--fs-md)", lineHeight: 1.3, textAlign: "center", textWrap: "balance" }}>{props.line}</span>}
     </div>
@@ -67,7 +71,7 @@ function Kinds(props: { readonly cards: readonly CardView[]; readonly o: Observa
   };
   return (
     <>
-      <div data-zone={ZONE.deck} onPointerLeave={() => setOver(null)} onBlur={() => setOver(null)} style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${STRIP.wide}px, 1fr))`, gridAutoRows: "max-content", gap: 6, padding: "8px 2px 4px" }}>
+      <div data-zone={ZONE.deck} onKeyDown={listArrows} onPointerLeave={() => setOver(null)} onBlur={() => setOver(null)} style={{ display: "grid", gridTemplateColumns: `repeat(auto-fit, minmax(${STRIP.wide}px, 1fr))`, gridAutoRows: "max-content", gap: 6, padding: "8px 2px 4px" }}>
         {eachOnce(cards, o).map((each) => (
           <div key={each.card.uid} onPointerEnter={point(each.card)} onFocus={point(each.card)} style={{ minWidth: 0 }}>
             <Kind each={each} o={o} />

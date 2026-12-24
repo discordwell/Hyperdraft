@@ -238,8 +238,9 @@ describe("P-trophies: the rules, played on a fake room", () => {
     const plain = room(["second_camera"], [MOTH], { card: { ...aimed, aimed: false } });
     applyCardEv(plain.s, plain.port, "loud", 1, null, plain.ctx);
     expect(plain.fright(1)).toBe(1);
-    applyCardEv(r.s, r.port, "reveal", 1, null, r.ctx);
-    expect([r.s.hype, r.fright(1)]).toEqual([0, 1 + TROPHY_NUMBERS.second_camera.loud + 10]);
+    const before = r.hero.block;
+    applyCardEv(r.s, r.port, "cooldown", 1, null, r.ctx);
+    expect([r.s.hype, r.hero.block - before]).toEqual([0, 10]);
   });
 
   it("Prop Box: an aimed card frightens its thing 1 more, and 2 more for each of its statuses and marks", () => {

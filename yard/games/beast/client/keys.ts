@@ -17,8 +17,8 @@ export const MAIN_FACE: CSSProperties = { background: "var(--paper)", color: "va
 /** The shell's own controls that carry a page on: a story's pictures, the first pages, and what takes the card picked. */
 const SHELLS = ["intro-continue", "scene-continue", "start", "take-out"].map((c) => `button[data-control="${c}"]`);
 
-/** The shell's drawers, and its rules, which open as one. */
-const DRAWER = ':is(.ink[data-region^="drawer-"], [data-region="wiki"] > .ink)';
+/** The shell's drawers, its rules, which open as one, and the page's cards that stand small beside the open plan (its ui/Offered.tsx). */
+const DRAWER = ':is(.ink[data-region^="drawer-"], .ink[data-region="offered"], [data-region="wiki"] > .ink)';
 
 /**
  * A drawer is his camera's menu over the picture that stands still, as the settings are (camera-menu.tsx): its glass, its
