@@ -76,7 +76,7 @@ const paired = (deck: Build["deck"], berth: CardKey): BuildSet["builds"] =>
   Object.fromEntries([["none", { deck, flatcars: 7 }], ...FITTING_KEYS.flatMap((a, i) => FITTING_KEYS.slice(i).map((b): [string, Build] => [a === b ? a : `${a} ${b}`, { deck, flatcars: 7, fittings: a === b ? [a] : [a, b], ...([a, b].includes(BERTH) ? { berth } : {}) }]))]);
 
 /** The cards that multiply, or pay for a turn's worth at once, and the fittings that do most for any train. */
-const BURSTS: readonly CardKey[] = ["till_the_cows_come_home", "rolling_blaze", "loading_dock", "firebox_blast", "ram", "crankshaft", "iron_hide", "pressure_cooker", "stokers_pride", "runaway_boiler", "high_steaks", "blowdown", "raise_the_steaks", "udder_destruction", "stampede", "golden_calf", "yardmaster", "perpetual_mootion", "coupling_rod", "double_shift", "double_header", "trip_hammer", "overtime", "calving_season", "herd_instinct", "round_up", "cattle_car", "meltdown", "ashes_to_ashes"];
+const BURSTS: readonly CardKey[] = ["till_the_cows_come_home", "rolling_blaze", "loading_dock", "firebox_blast", "ram", "crankshaft", "iron_hide", "pressure_cooker", "stokers_pride", "runaway_boiler", "high_steaks", "blowdown", "raise_the_steaks", "udder_destruction", "stampede", "golden_calf", "yardmaster", "perpetual_mootion", "coupling_rod", "double_shift", "double_header", "trip_hammer", "overtime", "calving_season", "herd_instinct", "round_up", "cattle_car", "meltdown", "ashes_to_ashes", "deja_moo", "look_no_hooves", "youre_hired"];
 const GOOD_FITTINGS: readonly FittingKey[] = ["company_time", "open_gate", "express_ticket", "straight_through_firebox", "salt_lick", "loose_screw", "brass_bell"];
 /** Each two of those cards, upgraded, and each of them with one of those fittings, added to a deck of no kind as an act holds it. */
 const bursts = (act: "act2" | "act3"): Record<string, Build> => {
@@ -89,7 +89,7 @@ const bursts = (act: "act2" | "act3"): Record<string, Build> => {
 /** What each kind of deck takes for one of its own, in place of another: the card that goes, and the one that comes. */
 const NEWER: Readonly<Partial<Record<keyof typeof CORES, readonly (readonly [Build["deck"][number], Build["deck"][number]])[]>>> = {
   firebox: [["runaway_boiler", "blast_pipe"]],
-  works: [["crankshaft", "asleep_at_the_switch"]],
+  works: [["crankshaft", "asleep_at_the_switch"], ["overtime", "look_no_hooves"]],
   dining: [["mail_car", "on_the_fly"]],
   ash: [["spark_shower", "clinkers_rake"]],
   bullbar: [["ram", "sleeping_car"]],

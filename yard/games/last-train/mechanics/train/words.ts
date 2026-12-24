@@ -19,7 +19,7 @@
 
 import type { CardDef, Game, RelicDef, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { wordsOf } from "../../../../packages/core/src/index.ts";
-import type { AshTuning, CardData, Rule, TrainTuning } from "../types.ts";
+import type { Act, AshTuning, ByTier, CardData, Rule, TrainTuning } from "../types.ts";
 import { BOXCAR, CINDER } from "../../content/keys.ts";
 import { ASH_TUNING, ashTuning } from "../ash/tuning.ts";
 import { relicRules, relicSays } from "./bolted.ts";
@@ -96,8 +96,16 @@ export function hardJunkWords(game: Game, t: TrainTuning = TRAIN_TUNING, lays: n
 /** An empty boxcar's words: nobody plays or lays one. */
 const BOXCAR_WORDS = "It rides at the back from the start of the fight. It does nothing, and it takes a hit like any carriage. Once it's destroyed, it's gone for the fight.";
 
-/** What a card's words in the hand read of the fight: what a Cinder deals played, or null where none can be, how many she has, and what playing this card and laying it cost now. */
-export type InHand = { readonly deals: number | null; readonly cinders: number; readonly costs: number; readonly lays: number };
+/** What a card's words in the hand read of the fight: what a Cinder deals played, or null where none can be, how many she has, and what playing this card and laying it cost now. `blow`: what a foe who joined deals, on the card he became. */
+export type InHand = { readonly deals: number | null; readonly cinders: number; readonly costs: number; readonly lays: number; readonly blow?: number };
+
+/** A foe who joined, with his own number on him: his sides say what they deal, and no longer where it came from. */
+function withBlow(d: CardData, blow: number | undefined): CardData {
+  if (blow === undefined) return d;
+  const said = (acts: readonly Act[]): readonly Act[] => acts.map((a): Act => (a.do === "hit" && a.equal?.of === "blow" ? { do: "hit", n: a.n + blow } : a));
+  const both = ([base, upgraded]: ByTier<readonly Act[]>): ByTier<readonly Act[]> => [said(base), said(upgraded)];
+  return { ...d, played: both(d.played), coupled: both(d.coupled) };
+}
 
 /** A card's words at a tier (the module's `cardText`), read with the relics `held` where it is in a run; null for a card that is no train card. `now`: in the hand in a fight (`InHand`). */
 export function cardWords(game: Game, card: CardDef, tier: number, held: readonly string[] = [], now: InHand | null = null): string | null {
@@ -106,13 +114,13 @@ export function cardWords(game: Game, card: CardDef, tier: number, held: readonl
   if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, trainTuning(game), now?.lays);
   if (card.type === "junk" || !("base" in card)) return null;
   const d = cardData(card);
-  return d === null ? null : dataWords(d, tier, trainTuning(game), now?.costs ?? (tier > 0 ? card.upgraded : card.base).cost, ashTuning(game), now?.cinders, now?.lays);
+  return d === null ? null : dataWords(withBlow(d, now?.blow), tier, trainTuning(game), now?.costs ?? (tier > 0 ? card.upgraded : card.base).cost, ashTuning(game), now?.cinders, now?.lays);
 }
 
 /** A card's words where it stands on the train, or would: its Couple side at its tier, read at the place, and whether it is alight there; null for a card with no train data (a dead carriage). */
 export function carWords(game: Game, key: string, tier: number, place: Place): string | null {
   const d = dataOf(game)(key);
-  return d === null ? null : `${sideWords(d, "coupled", tierOf(tier), trainTuning(game), ashTuning(game), place)}${aflame(place.alight, place.alightTimes ?? 2, place.goesOut)}`;
+  return d === null ? null : `${sideWords(withBlow(d, place.blow), "coupled", tierOf(tier), trainTuning(game), ashTuning(game), place)}${aflame(place.alight, place.alightTimes ?? 2, place.goesOut)}`;
 }
 
 /** A fitting's words: its own sentence where it has one, else its rules', as a carriage would say them. */

@@ -609,7 +609,7 @@ export function GoneMark(props: { readonly gone: GoneAt; readonly now: boolean; 
 }
 
 /** When a carriage does its Play line, in the words of its mark. */
-const LINE_WHEN: Readonly<Record<LineNow["when"], string>> = { now: "It does its Play line", laid: "As it couples it does its Play line too", lost: "If it is destroyed it does its Play line" };
+const LINE_WHEN: Readonly<Record<LineNow["when"], string>> = { now: "It does its Play line", laid: "As it couples it does its Play line too", lost: "If it is destroyed it does its Play line", turn: "Each turn it does this Play line" };
 /** What the mark says: when, how often, and the line itself, as its card says it. */
 const lineSaid = (line: LineNow, words: string): string => `${LINE_WHEN[line.when]}${line.times > 1 ? ` ${often(line.times)}` : ""}: ${cardSides(words)?.[0]?.text.trim() ?? words}`;
 

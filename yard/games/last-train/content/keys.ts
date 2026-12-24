@@ -36,6 +36,9 @@ export const CINDER: CardId = cardId("cinder");
 /** An empty boxcar: junk that rides the train from a fight's start (`boxcars`) and is in no deck, hand or pile. */
 export const BOXCAR: CardId = cardId("boxcar");
 
+/** The card a foe becomes that joins her train (mechanics/train/hire.ts): made in a fight and gone with it. */
+export const HIRED = "hired_hand" satisfies CardKey;
+
 /** The starter deck, in order. */
 export const STARTER: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "brace", "brace", "brace", "brace", "brace"];
 

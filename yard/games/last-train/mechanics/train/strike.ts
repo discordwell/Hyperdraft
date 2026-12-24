@@ -9,6 +9,7 @@ import { aimOf, foesThere } from "./aim.ts";
 import { copyDealt } from "./foe-words/copies.ts";
 import { foeOwn, kinFell, makesRoom } from "./foes.ts";
 import { happens } from "./hear.ts";
+import { fallsAs } from "./hire.ts";
 import { holding } from "./holds.ts";
 
 /** Whether a foe stands on the board now. */
@@ -48,6 +49,7 @@ export function hitNow(ctx: TrainCtx, act: ActOf<"hit">, d: Doing): { readonly n
 export function hit(ctx: TrainCtx, act: ActOf<"hit">, d: Doing): void {
   const { n, times } = hitNow(ctx, act, d);
   let felled = false;
+  delete d.fell;
   for (let i = 0; i < times && !ctx.port.over(); i++) felled = (act.to === undefined ? hitOne(ctx, d, n) : hitEach(ctx, d, act.to, n)) || felled;
   makesRoom(ctx);
   if (felled && act.fells !== undefined) doAll(ctx, act.fells, d);
@@ -101,6 +103,7 @@ export function strike(ctx: TrainCtx, d: Doing, foe: number, n: number, only = f
   const car = d.at.face === "coupled" ? d.at : null;
   const own = foeOwn(ctx, foe);
   const byHand = fromTheHand(ctx, d);
+  const fell = fallsAs(ctx, foe);
   const lands = car !== null ? n + holding(ctx, "hitsMore", 0) : own?.air === true && byHand ? Math.floor(n / 2) : n;
   const took = ctx.port.hit(foe, lands, d.at.face === "bolted" ? d.at.key : d.at.card, true);
   ctx.sees?.hit?.(foe);
@@ -114,7 +117,8 @@ export function strike(ctx: TrainCtx, d: Doing, foe: number, n: number, only = f
   d.dealt += took;
   if (!standing(ctx, foe)) {
     if (only) kinFell(ctx);
-    happens(ctx, "felled", { ...aboutOf(d), foe }, d.chain);
+    (d.fell ??= []).push(fell);
+    happens(ctx, "felled", { ...aboutOf(d), foe, fell }, d.chain);
   }
   if (own?.pricks !== undefined && !ctx.port.over()) {
     ctx.port.emit("prick", own.pricks, { foe });

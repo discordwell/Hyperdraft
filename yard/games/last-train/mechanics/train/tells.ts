@@ -1,7 +1,7 @@
 // The log's line for each of the train's public events (the module's `tell`), by its `ev`.
 
 import type { MechEvent, Words } from "../../../../packages/core/src/index.ts";
-import { cinders } from "./say.ts";
+import { cinders, numberWord } from "./say.ts";
 
 /** A carriage's number from an event's `about.block` (core's place, from 0), or null. */
 const flatcarOf = (ev: MechEvent): number | null => (ev.about?.block === undefined ? null : ev.about.block + 1);
@@ -33,7 +33,9 @@ const carriages = (n: number): string => (n === 1 ? "1 carriage" : `${n} carriag
  * - `heat`: a card or a carriage made Heat (`n` the Heat added), about the card.
  * - `swap`: two carriages change places (`about` the one nearer the locomotive, `n` the other's number).
  * - `pickUp`: a carriage joins the train between fights (`n` the carriages the next fight starts with, 0 of a full train, which pays money).
- * - `line`: the card of a carriage does its Play line, its hits the chassis's lines after; `lined`: it has, and says no line.
+ * - `again`: a foe will do what it does this turn again (`n` the turns). `hire`: a foe that fell joins the train (`about` its
+ *   card, and its carriage where it couples; `n` what it deals). `noHand`: no hand is drawn as the turn starts.
+ * - `line`: the card of a carriage does its Play line, or another card's (`n` not 0), its hits the chassis's lines after; `lined`: it has, and says no line.
  *   `moved`: a carriage moved by hand (`n` the place it came from).
  * - `lay`, `lift`: a card laid in the turn, or taken back; `rest`: a carriage misses its turn in the pass; `out`: a fire goes
  *   out; `returned`: a card is back in the hand; `tuned`: a carriage works as if upgraded; `laterBlock`: Block promised; `eased`: Drag taken off (`n`).
@@ -101,7 +103,10 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   makeWay: () => "A model drives off to make room for the house.",
   crash: () => "Your train runs into the house.",
   lay: (ev, _w, card) => `${card ?? "A card"} is on ${flatcarOf(ev) === null ? "the train" : `carriage ${flatcarOf(ev)}`}, and activates as your turn ends.`,
-  line: (ev, _w, card) => `${cardOn(ev, card)} does its Play line.`,
+  line: (ev, _w, card) => (ev.n > 0 ? `${carOf(ev)} does ${card === undefined ? "a card's Play line" : `the Play line of ${card}`}.` : `${cardOn(ev, card)} does its Play line.`),
+  again: (ev) => `It does the same again ${ev.n === 1 ? "next turn" : `for the next ${numberWord(ev.n)} turns`}.`,
+  hire: (ev) => `It joins your train${flatcarOf(ev) === null ? ", in your hand" : ` on carriage ${flatcarOf(ev)}`}: ${ev.n} damage each time it activates.`,
+  noHand: () => "You draw no hand this turn.",
   lined: () => "",
   moved: (ev, _w, card) => `${card ?? "A carriage"} moves from carriage ${ev.n} to ${flatcarOf(ev) === null ? "another place" : `carriage ${flatcarOf(ev)}`}.`,
   lift: (_ev, _w, card) => `${card ?? "A card"} comes back to your hand.`,

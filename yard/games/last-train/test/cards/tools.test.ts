@@ -39,6 +39,10 @@ describe("the tools", () => {
       says: "Play: Deal # damage and Flag the foe for # turn. Couple: Deal # damage; # to a Flagged foe.",
       plus: "Play: Deal # damage and Flag the foe for # turns. Couple: Deal # damage; # to a Flagged foe.",
     },
+    deja_moo: {
+      says: "Play: Gain # Block. What a foe does this turn, it does again next turn. Couple: Each turn it does the Play line of the last card you played.",
+      plus: "Play: Gain # Block. What a foe does this turn, it does again for the next two turns. Couple: Each turn it does the Play lines of the last two cards you played.",
+    },
     rattle_the_rails: {
       says: "Play: Gain # Block and Rattle a foe for # turn. Couple: Rattle the foe your train aims at for # turn.",
       plus: "Play: Gain # Block and Rattle a foe for # turns. Couple: Rattle every foe for # turn.",
@@ -63,6 +67,11 @@ describe("the tools", () => {
       plus: "Play: Gain # energy. Every foe gains # Strength. Couple for #: Gain # energy and draw a card. Every foe gains # Strength.",
     },
     train_robbery: { says: "Play: Deal # damage. If the foe falls, gain # money. Couple: Deal # damage. Whenever a foe falls, gain # money." },
+    youre_hired: {
+      says: "Play: Deal # damage. If that fells a foe about to hit, it joins your train and deals that blow every pass. Couple: The first foe to fall each turn joins your train, if it was about to hit.",
+      plus: "Play: Deal # damage. If that fells a foe about to hit, it joins your train and deals that blow every pass. Couple: Every foe that falls joins your train, if it was about to hit.",
+    },
+    hired_hand: { says: "Play or couple: Deal damage equal to the blow this foe had for you.", plus: "Play for #, or couple for #: Deal damage equal to the blow this foe had for you." },
     tune_up: {
       says: "Play: Your two front carriages work as if upgraded for this fight. Draw a card. Couple: The carriages on either side work as if upgraded.",
       plus: "Play: Your three front carriages work as if upgraded for this fight. Draw a card. Couple: Every other carriage works as if upgraded.",

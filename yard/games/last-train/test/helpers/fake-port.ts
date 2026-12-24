@@ -14,9 +14,9 @@ import { KINDS, cardDefOf } from "../../mechanics/train/cards.ts";
 import type { FittingRow } from "../../content/fittings.ts";
 import { FITTINGS } from "../../content/fittings.ts";
 import type { CardKey, FittingKey } from "../../content/keys.ts";
-import { CARD_KEYS } from "../../content/keys.ts";
+import { CARD_KEYS, HIRED } from "../../content/keys.ts";
 
-export type FakeFoe = { uid: number; key: string; hp: number; maxHp: number; at: Trouble; role: FoeRole | null; inWay: boolean; names: number[]; strength: number; flagged: number; rattled: number };
+export type FakeFoe = { uid: number; key: string; hp: number; maxHp: number; at: Trouble; role: FoeRole | null; inWay: boolean; names: number[]; strength: number; flagged: number; rattled: number; blow?: number; move?: string };
 
 /** What the fake port did, in order. */
 export type FakeEntry =
@@ -35,6 +35,7 @@ export type FakeEntry =
   | { readonly e: "addFoe"; readonly key: string; readonly hp: number; readonly uid: number }
   | { readonly e: "sendOff"; readonly foes: readonly number[] }
   | { readonly e: "pay" | "mend"; readonly foe: number; readonly n: number }
+  | { readonly e: "showsNext"; readonly foe: number; readonly moves: readonly string[]; readonly turns: number }
   | { readonly e: "mech"; readonly ev: string; readonly n: number; readonly about?: { readonly card?: number; readonly flatcar?: number; readonly foe?: number } };
 
 export type FakeFight = {
@@ -308,6 +309,13 @@ export function fakePort(f: FakeFight): TrainPort {
       f.log.push({ e: "foeHit", foe, n, flags: [...flags], lost });
       return lost;
     },
+    hire: () => {
+      f.cards.set(++made, { key: HIRED, tier: 0, cinder: false });
+      return made;
+    },
+    blow: (foe) => f.foes.find((x) => x.uid === foe && x.hp > 0)?.blow ?? 0,
+    move: (foe) => f.foes.find((x) => x.uid === foe && x.hp > 0)?.move ?? null,
+    showsNext: (foe, moves, turns) => void f.log.push({ e: "showsNext", foe, moves: [...moves], turns }),
   };
 }
 

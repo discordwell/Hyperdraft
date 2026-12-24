@@ -553,7 +553,7 @@ describe("the train's value through the engine, on the probe pack", () => {
       if (es.enc.outcome !== null) break;
       const t = trainOf(game, leaf);
       const ctx = ctxOf(es, t);
-      const dry = playRuns(ctx, leafOf(es, ctx.port, ctx.data)).runs[0]!;
+      const dry = playRuns(ctx, leafOf(es, ctx)).runs[0]!;
       const gang = es.enc.enemies[0]!.hp;
       startPlayerTurn(es);
       expect(gang - (es.enc.enemies[0]?.hp ?? 0), `turn ${es.enc.turn}`).toBe(dry.dmg);
