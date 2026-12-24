@@ -46,7 +46,7 @@ describe("the table", () => {
 });
 
 // The page hides every hit where the end clears the room (client/turn.tsx `clears`), so the last things shut in may ask nothing
-// that costs him health first. Regression (a fresh player, 2026-12-22): the Clerk did, from inside.
+// that costs him health first. Regression (a fresh player, 2026-12-22): Law's Left Hand did, from inside.
 describe("a door that shuts on all that is left", () => {
   it.each(Object.keys(FOES))("%s, alone in the cage with five cards left in the hand: costs him nothing", (key) => {
     for (const hard of [false, true]) {
@@ -56,7 +56,7 @@ describe("a door that shuts on all that is left", () => {
   });
 });
 
-// Regression (2026-12-22): the Extra Dog's page said it alternates sitting and fetching, and the Masked Man's that
+// Regression (2026-12-22): the Extra Dog's page said it alternates sitting and fetching, and the Fire Eater's that
 // something else comes "when the fight calls for it", so no turn of either could be planned from it.
 describe("a move a thing's own rule puts in", () => {
   const putters = Object.values(game.content.enemies).filter((e) => mechFoePuts(game, e.id) !== null);
@@ -96,7 +96,7 @@ describe("a move a thing's own rule puts in", () => {
   });
 });
 
-// Regression (2026-12-23, the wiki's own check: "Kennel Dog: opens, 1100 of 4600 differ"): two of the three at Loose Dogs growl
+// Regression (2026-12-23, the wiki's own check: "Foxhound: opens, 1100 of 4600 differ"): two of the three at Loose Dogs growl
 // in place of showing their teeth and then snap, and the page said "Always opens with Show Its Teeth". The hover of one that
 // growls had it show its teeth next, over a sign that said it hits for 12.
 describe("a move a room has a thing make before its order", () => {
@@ -111,7 +111,7 @@ describe("a move a room has a thing make before its order", () => {
     for (const c of claims) expect(checkClaim(c, tracks.get(id)!, new Map(), new Map(), b.setByFight), `${id}: ${c.kind}`).toMatchObject({ ok: true });
   });
 
-  it("the Kennel Dog's page and its hover both have one that growled snap next", () => {
+  it("the Foxhound's page and its hover both have one that growled snap next", () => {
     const dog = game.content.enemies[enemyId("beast_a3_kennel_dog")]!;
     const growl = dog.pattern.actions.find((a) => a.name === "Growl Low")!.id;
     const page = describeEnemy(game, dog).sentences.map(plainSentence);
