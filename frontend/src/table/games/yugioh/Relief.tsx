@@ -2,6 +2,7 @@
  *  and what is taken from the life stays in the stone as a crack through him. */
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { usePlay } from '../../kit';
+import { still } from '../../kit/motion';
 import { cracks } from './cracks';
 import { flat, laid, type Court } from './layout';
 import { useCourt } from './Slab';
@@ -30,11 +31,18 @@ export function scars(court: Court, side: Side, life: number): Scar[] {
 export function Relief({ side }: { side: Side }) {
   const court = useCourt(), { board, table } = usePlay<DuelBoard>(), { life } = board[side], own = HEWN[table.page?.decks[side].id ?? ''], at = court.relief?.[side];
   const split = useMemo(() => scars(court, side, life), [court, side, life]), seen = useRef(false), [x, y] = court.project(court.life[side].x, 0, court.life[side].z);
+  const stone = useRef<HTMLImageElement>(null), had = useRef(life);
   useEffect(() => { seen.current = true; }, []);
+  useEffect(() => { // it is he who is hit: he starts out of the stone and settles back into it
+    const lost = had.current - life, by = Math.min(1, lost / 2000) * 9 * court.s * (side === 'foe' ? -1 : 1), own = stone.current;
+    had.current = life;
+    if (lost <= 0 || still() || typeof own?.animate !== 'function') return;
+    own.animate([{ opacity: 1, translate: `0 ${by}px` }, { opacity: 1, translate: `0 ${-by * 0.4}px`, offset: 0.16 }, { opacity: 1, translate: '0 0', offset: 0.3 }, { opacity: getComputedStyle(own).opacity, translate: '0 0' }], { duration: 620, easing: 'ease-out' });
+  }, [life]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!own || !at) return null;
   return (
     <>
-      <img className="yg-relief" data-side={side} src={own} alt="" draggable={false} width={SIZE} height={SIZE} style={{ transform: laid(SIZE, SIZE, flat(court, at)), '--foot': `${Math.min(100, Math.round((((side === 'foe' ? SHORE : Infinity) - at.z) / at.d + 0.5) * 100))}%` } as CSSProperties} />
+      <img ref={stone} className="yg-relief" data-side={side} src={own} alt="" draggable={false} width={SIZE} height={SIZE} style={{ transform: laid(SIZE, SIZE, flat(court, at)), '--foot': `${Math.min(100, Math.round((((side === 'foe' ? SHORE : Infinity) - at.z) / at.d + 0.5) * 100))}%` } as CSSProperties} />
       {split.length > 0 && <svg className="yg-scars" aria-hidden data-seen={seen.current || undefined} style={{ '--x': `${x}px`, '--y': `${y}px` } as CSSProperties}>{split.map(({ open, d }, i) => <g key={`${i}.${open}`}><path className="yg-ruin-light" d={d} /><path d={d} /></g>)}</svg>}
     </>
   );

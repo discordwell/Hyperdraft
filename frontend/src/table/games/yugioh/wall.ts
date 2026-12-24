@@ -83,7 +83,7 @@ export function paintWall(canvas: HTMLCanvasElement): Wall | null {
   for (const [i, name] of ['A', 'B', 'W', 'G'].entries()) g.uniform1i(g.getUniformLocation(wall, name), i);
   const frame = g.createFramebuffer(), calm = still(), first = performance.now();
   let pictures = [texture(1, 1), texture(1, 1)], ground = texture(1, 1), glints = texture(1, 1), light: [number, number, number] = [1, 1, 1];
-  let phone = false, begun = false, turned = 0, next = 0, drawn = 0, busy = false, quickest = Infinity, tried = 0, ended = false;
+  let phone = false, begun = false, plastered = false, turned = 0, next = 0, drawn = 0, busy = false, quickest = Infinity, tried = 0, ended = false;
   const set = (own: WebGLProgram, name: string, ...v: number[]) => { const at = g.getUniformLocation(own, name); if (v.length === 3) g.uniform3f(at, v[0], v[1], v[2]); else if (v.length === 2) g.uniform2f(at, v[0], v[1]); else g.uniform1f(at, v[0]); };
   const small = () => [Math.ceil(canvas.width / 4), Math.ceil(canvas.height / 4)] as const;
   /** Draws with this program, on the page or into `into`. */
@@ -141,9 +141,10 @@ export function paintWall(canvas: HTMLCanvasElement): Wall | null {
       wake();
     },
     size(w, h, narrow) {
-      if (canvas.width === w && canvas.height === h && phone === narrow) return;
+      if (plastered && canvas.width === w && canvas.height === h && phone === narrow) return; // the page may have had another wall on it
       Object.assign(canvas, { width: w, height: h });
       phone = narrow;
+      plastered = true;
       for (const old of [ground, glints]) g.deleteTexture(old);
       ground = texture(w, h);
       glints = texture(...small());
