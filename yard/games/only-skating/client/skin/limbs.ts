@@ -2,17 +2,12 @@ import * as T from 'three';
 import { group, box, egg, loft, rod, ring, both, v, type Pt } from './materials.ts';
 import { P } from './palette.ts';
 
-export function limb(parent: T.Object3D, c: number, r: number, arm: boolean, lower: boolean, heavy: boolean) {
+export function limb(parent: T.Object3D, c: number, r: number, arm: boolean, lower: boolean) {
   const g = group(parent);
   loft(g, c, [[0, r*.88, r*.89], [2, r*1.04, r], [5, r, r], [9, r*.91, r*.92], [13, r*.82, r*.85],
-    [15, r*.93, r*.96], [17, r*.81, r*.88], [20, r*.79, r*.81]], heavy ? .61 : .91, heavy ? .006 : .039);
-  if (heavy) box(g, c, 0, .5, 0, r*1.9, r*1.53, r*1.8, 1.74);
-  else egg(g, c, 0, 1, 0, r*.92, r*.89, r*.93);
-  if (heavy) {
-    for (const y of [3, 16]) loft(g, P.nickel, [[y-1, r*1.08, r*1.08], [y+.63, r*1.1, r*1.1], [y+1, r*.99, r]], .62);
-    box(g, P.iron, 0, 10, r*.89, 1.55*r, 15, 2, .65);
-    for (const s of both) for (const d of both) egg(g, P.brass, s*r*.55, 10+d*5, r+.17, .57);
-  } else if (lower) {
+    [15, r*.93, r*.96], [17, r*.81, r*.88], [20, r*.79, r*.81]], .91, .039);
+  egg(g, c, 0, 1, 0, r*.92, r*.89, r*.93);
+  if (lower) {
     const cuff = arm ? c === P.teal ? P.moss : c === P.alabaster ? P.aged : P.boot : P.hide;
     loft(g, cuff, [[15, r*.95, r*.97], [18, r*.89, r*.91], [20, r*.89, r*.91]]);
     if (arm) ring(g, P.brass, 0, 16, 0, r*.94, .28, true);

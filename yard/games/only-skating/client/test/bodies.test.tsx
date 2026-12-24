@@ -552,6 +552,11 @@ describe("the bodies out of files", () => {
         expect(end, what).toBeLessThan(1.05);
         if (using === "grab") expect(high(lidOf(cast)), what).toBeLessThan(0.24);
       }
+      // Fire comes out from under the lid, not out of his apron.
+      const boils = stood();
+      boils.goesOn({ swing: { at: 0.9, left: 1, by: "blow", with: "flame" } });
+      settle(boils.cast.root);
+      expect(boils.cast.muzzle!.getWorldPosition(new Vector3()).distanceTo(middle(lidOf(boils.cast))), `${runs}`).toBeLessThan(0.1);
       // What he knows of the fight is in his face, and Block on him takes none of it.
       const plain = stood(), grim = stood();
       plain.goesOn({});
@@ -569,13 +574,12 @@ describe("the bodies out of files", () => {
     }
   });
 
-  // Regression (2026-12-23, seen on film): where he stood off the middle of the stage, the Oathless Knight's legs were drawn up out of sight from the moment he went over until he stood again.
   // Regression (filmed 2026-12-23): soldiers and Sergeants lay a fifth of their height under the front edge of the floor.
   it("lies on the ground it is laid on with all it wears and holds, whichever body it is, none of it under that and none of it in the air", { timeout: 60_000 }, async () => {
-    for (const [key, row] of Object.entries(WHOSE)) {
+    for (const [key, row] of Object.entries(WHOSE) as [string, NonNullable<(typeof WHOSE)[string]>][]) {
       const body: Body = BODIES[row.body];
       if (body.posed) continue;
-      const cast = stand(await read(row.body), { height: row.tall, ground: 0, turn: -33, falls: body.falls, goes: body.goes, coat: row.coat, without: row.without, swells: row.swells, grown: body.grown, strikes: { ...STRIKES, ...body.strikes } });
+      const cast = stand(await read(row.body), { height: row.tall, ground: 0, turn: -33, falls: body.falls, goes: body.goes, coat: row.coat, without: row.without, swells: row.swells, strikes: { ...STRIKES, ...body.strikes } });
       const group = new Group(), line = 1.7;
       group.add(cast.root);
       group.scale.setScalar(2);
@@ -603,6 +607,7 @@ describe("the bodies out of files", () => {
     }
   });
 
+  // Regression (2026-12-23, seen on film): where he stood off the middle of the stage, the Oathless Knight's legs were drawn up out of sight from the moment he went over until he stood again.
   it("keeps every body whole as it falls, lies and gets up again, and does all of it alike wherever on the stage it stands", async () => {
     for (const id of IDS) {
       const row: Body = BODIES[id];
