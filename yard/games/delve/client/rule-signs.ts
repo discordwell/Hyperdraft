@@ -2,10 +2,10 @@
 // Drive Home four times on a Risen Stone: "4 more" stood under him, was read as four more foes, "and the rule that decides
 // the fight lies in there"). "In its place stands the ONE sign of the foe's own rule, from the first turn on, before any
 // card is laid ... every foe whose rule changes what my next card does or costs. A foe with no such rule shows health and
-// nothing."
+// nothing." Nor does one whose rule stands on her block already (`NO_RULE_SIGN`).
 //
 // One sign for one thing in the whole game: no two rules here share a glyph but where they are one rule (the two Diggers,
-// the two Menders, the Fieldstone and the rock of Bluesilver), and what a foe does to a thing of hers wears the same glyph
+// the two Menders), and what a foe does to a thing of hers wears the same glyph
 // there (signs.tsx `SIGN`). What each says is the foe's own sentence (course/foes `brief`), so no word of a rule is written here.
 
 import { BADGER } from "../content/act1/foes.ts";
@@ -56,6 +56,7 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
   badger: ({ uid, asleep }, at) => (asleep === undefined || at.signs.some((s) => s.foe === uid && s.kind === "wakes") ? { glyph: "wakes", n: BADGER.angrier, title: `Woken, his Claw hits ${BADGER.angrier} harder` } : { glyph: "noise", n: asleep.heard ?? 0, said: heardSaid(asleep.heard ?? 0), title: `${NOISE_TUNING.mark} noise wakes him` }),
   bear: () => ({ glyph: "hears", title: "Hears you" }),
   bearer: () => ({ glyph: "stopped", title: "His shield" }),
+  // On the Shell-Beast's back (`as`) too: there it must be hit before that falls.
   climber: () => ({ glyph: "must-hit", title: "Must be hit" }),
   crawler: () => ({ glyph: "crawler", title: "Hangs over a block" }),
   dam: (f) => ({ glyph: "snap-past", n: f.snaps, title: `Snaps back ${f.snaps}` }),
@@ -78,12 +79,11 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
   // Its feet have what they strike for, over its head and on their blocks.
   kinghouse: () => ({ glyph: "foot", title: "Steps on two blocks" }),
   maren: () => ({ glyph: "pushed", title: "Pushes" }),
-  // A Fieldstone, and a rock of Bluesilver (`as`): one roll.
-  pebble: () => ({ glyph: "rolls", title: "Rolls" }),
   ringstone: (f, at) => (f.front && at.ring > 1 ? { glyph: "turned", title: "The ring turns" } : null),
   serpent: (f, at) => (f.n === undefined ? null : ((n) => ({ glyph: "coil" as const, n, title: `One card, ${n} at most` }))(toCoilsEnd(at.hp, f.n))),
   shell: () => ({ glyph: "gets-in", n: 1, title: "One card gets in" }),
-  stone: (f) => ({ glyph: "stuck", n: f.n ?? 0, said: `${f.n ?? 0}/${SPLITS}`, title: "Cards stick in it" }),
+  // As asked, 2026-12-24, after a stranger who read "0/3" and "split it" as two foes to come: what 3/3 is, in a picture.
+  stone: (f) => ({ glyph: "halves", n: f.n ?? 0, said: `${f.n ?? 0}/${SPLITS}`, title: "Cards stick in it" }),
   stowe: () => ({ glyph: "claim", title: "Takes a card" }),
   tender: MENDER,
   tender2: MENDER,
@@ -99,6 +99,8 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
 /** The foes whose rule has no sign, and why: what each does is seen on something else, or changes nothing she lays. */
 export const NO_RULE_SIGN: { readonly [ask: string]: string } = {
   noonman: "the ore it has dug stands under it with its number",
+  // And a rock of Bluesilver (`as`), whose ore stands on the block it faces. As asked, 2026-12-24: "the same clock on both plates" of a first fight said twice what the block says once.
+  pebble: "the block it rolls down wears the roll and its number, in the turn it rolls",
 };
 
 /** What a foe with no question of its own but a snap says of it: a Starving Wolf, the Great Tor. */
@@ -122,5 +124,5 @@ export function ruleSoon(f: Foe | undefined, signs: readonly FoeSign[]): { reado
   }
   if (f?.ask !== "stone") return null;
   const sign = signs.find((s) => s.foe === f.uid && s.kind === "splits") ?? signs.find((s) => s.foe === f.uid && s.kind === "sticks");
-  return sign === undefined ? null : { sign, n: `${Math.min(SPLITS, (f.n ?? 0) + 1)}/${SPLITS}` };
+  return sign === undefined ? null : { sign: { ...sign, on: { foe: f.uid } }, n: `${Math.min(SPLITS, (f.n ?? 0) + 1)}/${SPLITS}` };
 }

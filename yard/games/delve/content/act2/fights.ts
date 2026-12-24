@@ -71,6 +71,8 @@ export type ActTwoFight = {
   /** Its Crawlers start over the last block, where the face is. */
   readonly over?: CourseCaseData["over"];
   readonly noHole?: true;
+  /** What a kind of foe asks here in place of its own question (`mech.course.asks`). */
+  readonly asks?: CourseCaseData["asks"];
   /** The piece of the King's kit it gives as it closes. */
   readonly gives?: Piece;
 };
@@ -125,11 +127,14 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // three (2026-12-23): on turn two it met a full row before any wall, up to 47 on Hard, and what the room cost was nothing
   // or the whole run. On Hard a crawler comes from turn two; a second eel shocked the same row twice.
   { key: "a2.mid.pack", id: own("mid_pack"), slot: "midpoint", foes: ["hod", "eel"], turnOne: { 1: { opensWith: [actionId("eel_2"), actionId("eel_1")] } }, hard: ["crawler"], sends: "eel" },
-  // Which card strikes whom: one card a Work gets into the shell-beast, and the climber behind it that nothing hits grabs her
-  // past her walls. The one uncoils on turn one and the other sits it out: unlit, its Climb Out beside that was 26 on Hard
-  // with nothing laid. On Hard a hod-carrier comes from turn two, his stones where she leaves a gap; a second climber with him
-  // grabbed for 24 more on the turn he came in, and the room cost 30 of whole runs.
-  { key: "a2.mid.rope", id: own("mid_rope"), slot: "midpoint", foes: ["shell", "climber"], turnOne: { 0: { opensWith: [actionId("shell_4")] }, 1: "waits" }, hard: ["hod"], sends: "crawler" },
+  // Which card strikes whom, and in what order: one card a Work gets into the shell-beast, and the climber on its back jumps at
+  // her as it falls, unless something of hers hit it first. The one uncoils on turn one while the other climbs on: unlit, its
+  // Climb Out beside that was 26 on Hard with nothing laid. On Hard a hod-carrier comes from turn two, his stones where she
+  // leaves a gap; a second climber with him grabbed for 24 more on the turn he came in, and the room cost 30 of whole runs.
+  // The jump is of 2026-12-24, as asked ("change Shell and Climber's opening, so that a quick deck pays something there, and take
+  // a little off what comes after"): of twenty of the players' packs twelve paid nothing, and three fell on turn two or three to
+  // the Snap and the Grab of one turn. While it rides it only Scratches (mechanics/course/foes/rider.ts).
+  { key: "a2.mid.rope", id: own("mid_rope"), slot: "midpoint", foes: ["shell", "climber"], turnOne: { 0: { opensWith: [actionId("shell_4")] }, 1: { opensWith: [actionId("climber_4")] } }, asks: { climber: "rider" }, hard: ["hod"], sends: "crawler" },
 
   // ---- the pool ----------------------------------------------------------------------------------------------------
   // Together: the shell-beast alone (the probe pack's fight 9).
@@ -187,7 +192,7 @@ export const tierOf = (s: Slot): CaseTier => (s === "elite" ? "elite" : s === "b
 export const nameOf = (f: ActTwoFight): string => sceneTwo(f.key).title;
 
 function caseOf(f: ActTwoFight): CaseDef {
-  const course: CourseCaseData = { place: "salt", ...(f.seam === undefined ? {} : { seam: f.seam }), ...(f.over === undefined ? {} : { over: f.over }), ...(f.noHole === undefined ? {} : { noHole: f.noHole }) };
+  const course: CourseCaseData = { place: "salt", ...(f.seam === undefined ? {} : { seam: f.seam }), ...(f.over === undefined ? {} : { over: f.over }), ...(f.noHole === undefined ? {} : { noHole: f.noHole }), ...(f.asks === undefined ? {} : { asks: f.asks }) };
   const noise: NoiseCaseData = { sends: foeIdTwo(f.sends) };
   // Who else comes on Hard (content/second.ts).
   const joins = f.hard ?? (f.slot === "elite" ? [f.sends] : f.by === undefined && (f.slot === "cold-open" || f.slot === "pool") ? [f.foes[0]!] : undefined);

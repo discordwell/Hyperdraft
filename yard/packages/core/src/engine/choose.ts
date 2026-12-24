@@ -7,6 +7,8 @@
 //
 // The fan-out is one action per card in hand (at most 10), never a subset, so
 // a search sees at most 10 children per decision.
+//
+// A choice from a list (pick.ts) is answered by the same actions.
 
 import type { CardUid, EnemyUid, StepKey } from "../ids.ts";
 import type { Action } from "../actions.ts";
@@ -14,6 +16,7 @@ import type { EncSim } from "../rules.ts";
 import type { EncounterState, ModuleWord } from "../state.ts";
 import { mechTakeChosen, mechTakeOff } from "../mechanic.ts";
 import { drive, pause } from "./interpreter.ts";
+import { leaveList, leavesUnplayed, listOpen, listTakes, takeFromList } from "./pick.ts";
 import { toDrawTop, toExhausted } from "./zones.ts";
 
 export type HandChoice = "topdeck" | "exhaustFromHand";
@@ -47,7 +50,7 @@ export function beginStepChoice(es: EncSim, by: ModuleWord, steps: readonly Step
 /** The cards of the hand the open choice may take: all of them, unless it names its own. */
 export function choosable(enc: EncounterState): readonly CardUid[] {
   const choice = enc.pending?.choice;
-  if (choice === undefined || choice.choice === "scryPlace") return [];
+  if (choice === undefined || choice.choice === "scryPlace" || choice.choice === "fromList") return [];
   const of = choice.choice === "exhaustFromHand" ? choice.cards : undefined;
   return enc.piles.hand.map((h) => h.uid).filter((uid) => of === undefined || of.includes(uid));
 }
@@ -58,25 +61,31 @@ export function choosableSteps(enc: EncounterState): readonly StepKey[] {
   return choice?.choice === "exhaustFromHand" ? [...new Set(choice.steps ?? [])] : [];
 }
 
-/** The legal answers: every card it may take (Junk included) or every step, and for an exhaust, `doneChoosing`. */
-export function handChoiceOptions(enc: EncounterState): Action[] {
+/** The legal answers: every card it may take (Junk included) or every step, and for an exhaust or a list, `doneChoosing`. */
+export function handChoiceOptions(es: EncSim): Action[] {
+  const { enc } = es;
   const choice = enc.pending?.choice;
   if (choice === undefined || choice.choice === "scryPlace") return [];
+  if (choice.choice === "fromList") return [...listTakes(es).map((card): Action => ({ t: "chooseCard", card })), { t: "doneChoosing" }];
   const out: Action[] = choosable(enc).map((card) => ({ t: "chooseCard", card }));
   for (const step of choosableSteps(enc)) out.push({ t: "chooseStep", step });
   if (choice.choice === "exhaustFromHand" && choice.must !== true) out.push({ t: "doneChoosing" });
   return out;
 }
 
+/** The same for whoever tries them all: leaving a list whose card is not played yet does nothing, and would be tried for ever. */
+export const answersToTry = (es: EncSim): Action[] => handChoiceOptions(es).filter((a) => a.t !== "doneChoosing" || !leavesUnplayed(es.enc));
+
 /**
- * Takes one card: on top of the draw pile, so the last one chosen is drawn
+ * Takes one card of the hand: on top of the draw pile, so the last one chosen is drawn
  * first (rule 89), Exhausted (rule 6), or handed to the module whose word
- * asked, with the step it was put `on` or the enemy it was given `to`. The choice ends when no choices or no cards are left.
+ * asked, with the step it was put `on` or the enemy it was given `to`. The choice ends when no choices or no cards are left. Or one of a list (pick.ts).
  */
 export function chooseCard(es: EncSim, uid: CardUid, on?: StepKey, to?: EnemyUid): void {
+  if (listOpen(es.enc) !== null) return takeFromList(es, uid);
   const enc = es.enc;
   const pending = enc.pending;
-  if (pending === null || pending.choice.choice === "scryPlace") throw new Error("chooseCard: no hand choice is pending");
+  if (pending === null || pending.choice.choice === "scryPlace" || pending.choice.choice === "fromList") throw new Error("chooseCard: no hand choice is pending");
   if (!choosable(enc).includes(uid)) throw new Error(`chooseCard: card ${uid} is not one to choose`);
   const choice = pending.choice;
   // What the module does with the card happens whole before the next is asked for, so nothing waits for an answer while it does.
@@ -103,8 +112,9 @@ export function chooseStep(es: EncSim, step: StepKey): void {
   enc.pending = { choice: { ...choice, steps, remaining: steps.length }, stack: pending.stack };
 }
 
-/** V13: "up to N": Exhaust no more. */
+/** V13: "up to N": Exhaust no more. Or a list left as it is. */
 export function doneChoosing(es: EncSim): void {
+  if (listOpen(es.enc) !== null) return leaveList(es);
   const pending = es.enc.pending;
   if (pending?.choice.choice !== "exhaustFromHand" || pending.choice.must === true) throw new Error("doneChoosing: no exhaust choice is pending");
   resume(es);

@@ -27,6 +27,7 @@ import type { DelveState, Model, Shape } from "../shape.tsx";
 import { STONE } from "../frame/room.ts";
 import { TAP } from "../phone/rect.tsx";
 import { statLines } from "../stats.tsx";
+import { kingsPage } from "../things.tsx";
 import { deskRock } from "../views.tsx";
 
 const ACTS = [1, 2, 3] as const;
@@ -68,7 +69,8 @@ describe("the way The King comes", () => {
       const s = mapOf(act, comes), said = page(s, w, h), way = comes ?? KING_COMES[0]!, at = `act ${act}, ${way.way}`;
       expect(said.includes(way.says), at).toBe(true);
       for (const other of KING_COMES) if (other !== way) expect(said.includes(other.says), at).toBe(false);
-      expect(said.includes(`data-king-comes="${way.way}"`), at).toBe(true);
+      // The wiki has a page of him for each way he comes, all under one name: his sign leads to the one he comes by.
+      expect(new RegExp(`<[^>]*data-king-comes="${way.way}"[^>]*>`).exec(said)?.[0], at).toContain(`data-thing="${kingsPage(way)}"`);
     }
   });
 
@@ -94,7 +96,8 @@ describe("the way The King comes", () => {
   });
 
   it("is the first line of this run, on every page of a run that has a map", () => {
-    for (const k of KING_COMES) expect(statLines(engine.observe({ inner: mapOf(1, k), row: [] }))[0]).toMatchObject({ label: "At the end", said: `The King ${HE_COMES[k.way]}`, words: { line: k.says } });
+    for (const k of KING_COMES) expect(statLines(engine.observe({ inner: mapOf(1, k), row: [] }))[0]).toMatchObject({ label: "At the end", said: `The King ${HE_COMES[k.way]}`, words: { line: k.says }, page: kingsPage(k) });
+    expect(KING_COMES.map(kingsPage)).toEqual([...new Set(KING_COMES.map(kingsPage))]);
   });
 
   // As asked on 2026-12-24: the run knows from its first step which King waits, so each thing says what it does to him there.

@@ -33,7 +33,7 @@ function drawn(obs: DelveObs, box: Box = "desk", replay: { readonly shown: Delve
   const b = boxFor(SIZES[box], box);
   if (!b.ok) throw new Error("no box");
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  const course = createElement(Course, { m, real: m, l: layoutOfModel(m, b.box), act: () => {}, say: (() => {}) as never, hands: { onDown: undefined, over: () => {} } });
+  const course = createElement(Course, { m, real: m, l: layoutOfModel(m, b.box), act: () => {}, say: (() => {}) as never, hands: { onDown: undefined, onTake: () => false, over: () => {} } });
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, course));
 }
 

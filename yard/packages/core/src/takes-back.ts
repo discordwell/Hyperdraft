@@ -5,6 +5,7 @@ import type { Action } from "./actions.ts";
 import { publicSample } from "./engine/public-sample.ts";
 import { step } from "./engine/step.ts";
 import type { GameEvent, LogEntry } from "./events.ts";
+import type { CardUid } from "./ids.ts";
 import { seed } from "./ids.ts";
 import { isPlayAct } from "./mechanic.ts";
 import { observe } from "./observe.ts";
@@ -14,11 +15,13 @@ import type { GameState } from "./state.ts";
 /** In a fight: a play, an answer, a choice of cards. An end of turn is none, whatever it shows. */
 const IN_FIGHT: ReadonlySet<Action["t"]> = new Set(["play", "answer", "chooseCard", "chooseStep", "doneChoosing"]);
 
-/** Whether an event of a fight shows something that was hidden before it. */
-export function reveals(e: GameEvent): boolean {
+/** Whether an event of a fight shows something that was hidden before it. `named`: the card the step itself names, which its list showed him before (engine/pick.ts): that it comes out of the draw pile is no news. */
+export function reveals(e: GameEvent, named: CardUid | null = null): boolean {
   switch (e.e) {
     case "cardMoved":
-      return e.from === "unseen" || e.to === "revealed";
+      return (e.from === "unseen" && e.card !== named) || e.to === "revealed";
+    case "mech":
+      return e.about?.news === true;
     // A move lost shows nothing that was not on the screen.
     case "intent":
       return !e.hesitate;
@@ -66,8 +69,9 @@ function changes(a: unknown, b: unknown, at = ""): readonly string[] {
  * it stands. Whoever shows such a number keeps the number, not the roll (Harrow's blows on the map, 2026-12-24).
  */
 export function takesBack(game: Game, before: GameState, action: Action, log: readonly LogEntry[]): boolean {
-  if (before.screen.screen === "encounter") return (IN_FIGHT.has(action.t) || isPlayAct(game, action)) && !any(log, reveals);
-  if (SETS_OUT.has(action.t) || any(log, reveals)) return false;
+  const named = action.t === "chooseCard" ? action.card : null, news = (e: GameEvent): boolean => reveals(e, named);
+  if (before.screen.screen === "encounter") return (IN_FIGHT.has(action.t) || isPlayAct(game, action)) && !any(log, news);
+  if (SETS_OUT.has(action.t) || any(log, news)) return false;
   let first: string | null = null;
   for (let way = 1; way <= WAYS; way++) {
     const copy = publicSample(game, before, seed(way));

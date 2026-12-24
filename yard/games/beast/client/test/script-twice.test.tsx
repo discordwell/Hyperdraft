@@ -53,7 +53,7 @@ describe("the last room's script, played through", () => {
         if (l === null) return root.render(null);
         const cut = cutOf(m, l.stage, l.stands.get(HERO), undefined);
         const things = standing(m).map((x) => ({ uid: x.uid, enemy: x.enemy }));
-        root.render(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ScriptOver, { m, cut, l, things, room: l.window })));
+        root.render(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(ScriptOver, { m, cut, l, things, counts: [], room: l.window })));
       });
     const play = async (hurries = false, start = from, opens = 1, ends = 8) => {
       const shown: Shown[] = [], heard: Heard[] = [];
