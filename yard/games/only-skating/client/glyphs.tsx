@@ -146,8 +146,8 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   skate: { svg: SOMEONE(6.3) + SOMEONE(17.7) + strip("M8 8.2L12 11.2L16 8.2", 2.3) + LONG_BOARD, title: "Skate with her" },
   // The Last Park's crowd: three of them, arms up.
   crowd: { svg: cut("M1.2 13.8h6v8.7h-6ZM16.8 13.8h6v8.7h-6ZM8.3 11h7.4v11.5H8.3Z") + dot(4.2, 11, 2.2) + dot(19.8, 11, 2.2) + dot(12, 7.5, 2.7) + strip("M9.5 12.5L6.8 1.5M14.5 12.5L17.2 1.5", 2.6), title: "The crowd" },
-  // The Pay Wagon's men: a crowbar, for the plate a man she stops tears off it.
-  plate: { svg: strip("M5 20.5L15.5 7.5q2.2-2.7 4.7-1.2 2.3 1.6.8 5", 4) + cut("M.8 17.5l3-2.6 6.7 5.9-3 2.7Z"), title: "Tears a plate off" },
+  // The Pay Wagon, a strongbox on wheels, and what a man she stops tears off it.
+  plate: { svg: cut("M.4 3.2H14V5.6H.4ZM1 6.6H13.4V16.2H1ZM5 8.6V14.2H9.4V8.6Z") + dot(4.1, 19.2, 2.9) + dot(10.3, 19.2, 2.9) + LESS, title: "Tears a plate off" },
   sand: { svg: cut("M.8 22.5L8.5 13h7l7.7 9.5ZM10.3 2h3.4v3.4h-3.4ZM4.5 5h3v3h-3ZM16.5 5.5h3v3h-3ZM10.3 8.3h3.4v3.2h-3.4Z"), title: "Sand" },
   seized: { svg: `<g transform="translate(6.6 12) rotate(-7) scale(.96)">${cut("M-5.6-10.5H5.6V10.5H-5.6ZM0-5L-3.6 0L0 5L3.6 0Z")}</g>` + LESS, title: "Takes a trick" },
   // A trick of hers in somebody's fist: he has it until he falls. And whoever stands where no landing comes: a man behind a wall.
