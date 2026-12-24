@@ -52,8 +52,8 @@ export type Place = {
   readonly exact?: boolean;
   /** How far past its edge, in design px, it still takes a card let go on the open table: a slip off it is no play elsewhere. Absent: hardly at all. */
   readonly near?: number;
-  /** The part of it an aimed card's arrow stops at, on the side it comes from, and never lies over (`HandCard.aims`): the number the play makes there. Absent: the middle of the place. */
-  readonly holds?: Rect;
+  /** Where what the play does there is said, while an aimed card is up and the place chosen with no drag (`HandCard.aims`): its arrow's point stands under it. Absent: in the middle of the place. */
+  readonly told?: Rect;
   /** Its word while it takes no card ("FULL"): said while a card it can't take is held over it, and let go there the card goes back. */
   readonly shut?: string;
 };
@@ -119,7 +119,7 @@ const waysOf = (card: Playable): readonly Way[] => (card.answer === undefined ? 
 type Does = { readonly t: "play"; readonly key: ActionKey; readonly claims?: Says } | { readonly t: "mark"; readonly marked: boolean } | { readonly t: "go"; readonly key: ActionKey | null } | { readonly t: "give" } | { readonly t: "shut"; readonly word: string };
 
 /** A place of one held card, or a part of a place that takes it in two ways. */
-export type Spot = Required<Pick<Place, "name" | "rect" | "says" | "exact">> & Pick<Place, "line" | "near" | "holds"> & { readonly id: string; readonly does: Does };
+export type Spot = Required<Pick<Place, "name" | "rect" | "says" | "exact">> & Pick<Place, "line" | "near" | "told"> & { readonly id: string; readonly does: Does };
 
 /** What a press or a drop comes to: the card is played, is held by the game at a place, is up with what it has marked, or is back in the hand, with why where it was refused. */
 export type Then = { readonly t: "play"; readonly key: ActionKey } | { readonly t: "give"; readonly at: string } | { readonly t: "up"; readonly marked: readonly string[] } | { readonly t: "back"; readonly why?: string };
