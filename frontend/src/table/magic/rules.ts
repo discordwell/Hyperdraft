@@ -5,6 +5,7 @@ import { withSigns } from './mana';
 import { TERMS } from './signs';
 import { heavyOf } from '../kit/carry';
 import { still } from '../kit/motion';
+import { heldSays } from './says';
 import { has, type MagicBoard } from './shape';
 import { clockOf } from './clock';
 import { blowOf } from './strikes';
@@ -78,7 +79,7 @@ export const magic: Pick<GameModule<MagicBoard>, 'terms' | 'signs' | 'says' | 'a
     const text = card.text.replace(/ ?\([^)]*\)/g, ''), leaves = card.warped ? 'It leaves when this turn ends, and may be cast again later from exile.' : undefined;
     const tapped = card.tapped && !card.keywords?.includes('stays tapped') ? 'Tapped: it has been used, and stands up again when its side’s next turn begins.' : undefined;
     const land = has(card, 'Land');
-    return { text, now: [leaves, tapped].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves && `${text}\n${leaves}`, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };
+    return { text, now: [leaves, tapped, heldSays(card)].filter(Boolean).join('\n') || undefined, announced: land && text.split('\n').every((line) => ONLY_MANA.test(line)) ? null : leaves && `${text}\n${leaves}`, line: card.line, glance: !text && land, terms: Object.keys(TERMS).filter((t) => card.keywords?.includes(t.toLowerCase())) };
   },
   beat: blowOf,
   lands: (of, has) => (of.kind === 'blow' ? clockOf(has, of as Beat).lands : null),

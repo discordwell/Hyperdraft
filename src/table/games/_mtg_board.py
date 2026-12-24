@@ -173,6 +173,8 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
         if base is not None and obj.zone not in (ZoneType.BATTLEFIELD, ZoneType.STACK):
             size = base
         out.update(power=size[0], toughness=size[1], base=base)
+    if obj.zone == ZoneType.EXILE:
+        out["held_by"] = _held_by(state, obj)
     if obj.zone in (ZoneType.STACK, ZoneType.BATTLEFIELD) and is_warp_pending(obj):
         out.update(warped=parse_warp_cost(text).to_string())
     if obj.zone == ZoneType.BATTLEFIELD:
@@ -188,6 +190,15 @@ def card(game: Any, obj: Any, seat: str) -> dict[str, Any]:
         out["keywords"] = [said for k, said in SAID.items() if has_ability(obj, k, state)]
         out["ward"] = (said := _WARD.search(text)) and said[1]
     return {k: v for k, v in out.items() if k in ("name", "types", "line", "text") or not (v is None or v is False or v == [] or v == {})}
+
+
+_HOLDS = re.compile(r"until this \w+ leaves the battlefield")
+
+
+def _held_by(state: Any, obj: Any) -> Optional[str]:
+    """Who keeps this card in exile for as long as they stand."""
+    there = (state.objects[i] for i in state.zones["battlefield"].objects)
+    return next((o.name for o in there if obj.id in o.state.exiled_with_source and _HOLDS.search(getattr(o.card_def, "text", "") or "")), None)
 
 
 _WARD = re.compile(r"^Ward[ —]+(?:Pay |Waterbend )?(.+?)\.?(?: \(|$)", re.M)      # its price, as printed

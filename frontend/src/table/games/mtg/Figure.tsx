@@ -1,7 +1,7 @@
 /** A creature cut from its painting and woven into the cloth; its numbers and signs lie over everything woven. */
 import { memo, useId, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { Painting, Skull, Thing, usePlay } from '../../kit';
-import { Cost, Moon, TERMS, SignOf, cardAt, countersSay, drawn, has, meaning, signsOf, type Card, type MagicBoard } from '../../magic';
+import { Cost, Moon, Out, Snail, TERMS, SignOf, cardAt, countersSay, drawn, has, meaning, signsOf, type Card, type MagicBoard } from '../../magic';
 import { useAir } from '../../magic/clock';
 import { useGift } from '../../magic/gift';
 import { useBaked, type Job } from './cloth/bake';
@@ -14,6 +14,8 @@ import type { Spot } from './layout';
 /** What the fight or the move in the hand does to a creature. */
 export interface Fall {
   dies: boolean;
+  /** It is exiled and does not die: what is said of that. */
+  away?: string;
   /** Damage it takes and lives. */
   hurt: number;
 }
@@ -86,12 +88,7 @@ function Badge({ id }: { id: string }) {
   return <Thing id={id} className="ty-badge">{card && <Painting art={drawn(card.art)} width={90} />}</Thing>;
 }
 
-export const SNAIL = (
-  <svg className="ty-snail" viewBox="0 0 44 30" aria-label="It came this turn" data-say="It cannot attack yet.">
-    {[[INK, 5.5, 6], ['#c9b98f', 2.6, 3.2]].map(([c, a, b]) => <g key={c} fill="none" stroke={c as string} strokeLinecap="round"><path d="M3 27c8-1 9-6 15-6h14c3 0 4-8 4-12l3-6m-3 7l6-5" strokeWidth={a} /><path d="M3 27h28c4 0 6-4 6-9" strokeWidth={b} /></g>)}
-    <circle cx="19" cy="13.500" r="11" fill="#d98a72" stroke={INK} strokeWidth="1.800" /><path d="M19 13.500a2.500 2.500 0 0 1 3 3 5 5 0 0 1-8.500-1 7 7 0 0 1 12-6" fill="none" stroke={INK} strokeWidth="1.900" />
-  </svg>
-);
+export const SNAIL = <Snail className="ty-snail" />;
 
 const waits = (card: Card | undefined, mine: boolean) => !!card?.sick && mine && !card.keywords?.includes('haste');
 
@@ -146,8 +143,8 @@ export function Plate({ id, spot, ghost, fall, told = true, then, count, mine, c
       <span className="ty-tag">
         {waits(card, mine) && !spot.bare && SNAIL}
         {half > 0 && <span className="ty-signs">{all.slice(0, half).map(sign)}</span>}
-        <span className="ty-pt" aria-label={`${was.p} power, ${was.t} toughness left${fall?.dies ? ': it dies' : changes ? `, would be ${will.p} and ${will.t}` : ''}`}>
-          {fall?.dies ? <em className="ty-will" data-dies="" data-say="It dies of this."><Skull /></em> : changes && <em className="ty-will" data-say={`After this it is ${will.p}/${will.t}.`}><b data-way={goes(will.p, was.p)}>{will.p}</b><i>/</i><b data-way={goes(will.t, was.t)}>{will.t}</b></em>}
+        <span className="ty-pt" aria-label={`${was.p} power, ${was.t} toughness left${fall?.dies ? (fall.away ? ': it is exiled' : ': it dies') : changes ? `, would be ${will.p} and ${will.t}` : ''}`}>
+          {fall?.dies ? <em className="ty-will" data-dies={fall.away ? 'away' : ''} data-say={fall.away ?? 'It dies of this.'}>{fall.away ? <Out /> : <Skull />}</em> : changes && <em className="ty-will" data-say={`After this it is ${will.p}/${will.t}.`}><b data-way={goes(will.p, was.p)}>{will.p}</b><i>/</i><b data-way={goes(will.t, was.t)}>{will.t}</b></em>}
           <b data-way={way(was.p, p0)}>{was.p}</b><i>/</i><b data-way={way(was.t, t0)}>{was.t}</b>
           {!!more && <em className="ty-more" data-say={countersSay(stays ? next! : card)}>{more}</em>}
         </span>
