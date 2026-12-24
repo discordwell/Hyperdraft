@@ -33,7 +33,7 @@ import { goesOn, runSaid } from "./ran.tsx";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
-import { stills } from "./skin/site.tsx";
+import { siteComes, stills } from "./skin/site.tsx";
 import { slice } from "./slice.tsx";
 import { faceOf, playedGame } from "./table.tsx";
 import { viewsOf } from "./views.tsx";
@@ -171,6 +171,9 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // and says where the kept cards go.
   sort: { face: (c, o) => faceOf(c as unknown as CardView, c.uid, o), line: () => LOOK_ASKS, lineTip: (choice) => LOOK_LINE(choice.cards.length) },
   nextPictures,
+  // A fight comes with the Site it is drawn in, and is not drawn under the story before that is here. Regression (a line of
+  // 130 KB a second, 2026-12-24): its hand asked for the Site's 460 KB beside the story's first picture, which came 2 s later for it.
+  needs: (page) => (page === "fight" ? siteComes() : null),
   storySince: (m) => storySince(m.history?.scenes),
   sent,
   // The kit's stage 2 (2026-12-19): the owner asked to play beast on a phone, by touch alone, held sideways (phone/).
