@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { NUMBERS } from '../content/numbers.ts';
 import { Quarters } from '../client/city.tsx';
+import { staysOf } from './city/order.ts';
 import { calm, under } from '../client/her-layer.tsx';
 import { pace } from '../client/move/pace.ts';
 import { placeOf } from '../client/pages.tsx';
@@ -17,7 +18,7 @@ import { fitted } from './calls/call.ts';
 import { type Painted, painted, paintings } from './corrigan.ts';
 import { Crew } from './errands.ts';
 import { whale } from './index.ts';
-import { aheadOf, FLIES, paintNight, PLAIN, plainIn, type View } from './seam-sky.ts';
+import { aheadOf, FLIES, paintNight, PLAIN, plainIn, type View, windowsOf } from './seam-sky.ts';
 
 /** The window, in the pixels of the page. */
 const viewOf = ({ scale: k, offset }: DesignBox): View => ({ x: -offset.x / k, y: -offset.y / k, w: innerWidth / k, h: innerHeight / k });
@@ -32,21 +33,22 @@ const BEHIND: Readonly<Record<string, readonly Piece[]>> = {
   usualChannels: HARROW.map(small),
   // Its two jaws have come off: each of its three pictures is as large as the whole ship.
   capstan: ([['body', 230, 340, 12, -7], ['beak', 250, 270, -22, 40], ['jaw', 210, 400, 40, -50]] as const).map(([of, x, y, turn, by]) => small({ src: `capstan-${of}`, at: [x, y], wide: 620, turn, by })),
-  properDistance: [{ src: 'adrift-garden', at: [330, 330], wide: 236, turn: -16, by: 14 }, { src: 'adrift-stern', at: [110, 376], wide: 270, turn: 158, by: -20 }, { src: 'adrift-reel', at: [560, 400], wide: 250, turn: 32, by: 34 }, { src: 'adrift-bow', at: [644, 216], wide: 270, turn: -34, by: -30 }],
+  // Its bow half went to pieces before; this is the half that was left.
+  properDistance: [{ src: 'winter-garden-broken', at: [310, 350], wide: 460, turn: 16, by: -12 }],
 };
 /** So many quarters of the city come on one after the other, ms apart; and when her blood goes up, ms. */
 const LIGHTS = 38, HEALS = 2700;
 /** Where the light comes from, in the page: the upper left. */
 const SUN = [-0.66, -0.75] as const;
 
-/** The plain of the ring, drifting off to the left as she flies on. Of the windows of the city so many burn as it has lights left, and those glimmer that what she carries would light. */
-function Plain({ box, on, lit, comes, past }: { readonly box: DesignBox; readonly on: boolean; /** 0 to 1. */ readonly lit: number; readonly comes: number; readonly past: boolean }) {
-  const at = plainIn(viewOf(box)), of = PLAIN.windows.length, [src, setSrc] = useState<string | null>(null);
+/** The plain of the ring, drifting off to the left as she flies on. In its city just those windows burn that are the lights left on the map, and those glimmer that what she carries would light. */
+function Plain({ box, on, of, drawn, lit, comes, past }: { readonly box: DesignBox; readonly on: boolean; readonly of: number; readonly drawn: number; readonly lit: number; readonly comes: number; readonly past: boolean }) {
+  const at = plainIn(viewOf(box)), stays = staysOf(drawn, of), [src, setSrc] = useState<string | null>(null);
   useEffect(() => { let gone = false; void picture(PLAIN.src).then((im) => { if (!gone) setSrc(im.src); }); return () => { gone = true; }; }, []);
   return (
     <div className="lk-plain" data-there={src !== null} style={{ left: at.x, top: at.y, width: PLAIN.w, height: PLAIN.h, scale: `${at.k}` }}><div>
       {src !== null && <img src={src} alt="" />}
-      {PLAIN.windows.map(([x, y, w, h], i) => { /* the outer ones go out first */ const q = [...PLAIN.windows.keys()].toSorted((a, b) => Math.abs(PLAIN.windows[a]![0] - PLAIN.city[0]) - Math.abs(PLAIN.windows[b]![0] - PLAIN.city[0])).indexOf(i) + 0.5; return <i key={i} data-lit={on && q < lit * of} data-comes={q >= lit * of && q < comes * of} style={{ left: x, top: y, width: w, height: h, transitionDelay: past ? '0s' : `calc(${1100 + q * 2 * LIGHTS}ms * var(--pace, 1))` }} />; })}
+      {windowsOf(of).map(([x, y, w, h, ours], q) => { const nth = stays[q]!; return <i key={q} data-ours={ours} data-lit={on && nth < lit} data-comes={nth >= lit && nth < comes} style={{ left: x, top: y, width: w, height: h, transitionDelay: past ? '0s' : `calc(${1100 + nth * LIGHTS}ms * var(--pace, 1))` }} />; })}
     </div></div>
   );
 }
@@ -88,8 +90,8 @@ export function CrossingPage(props: Props) {
       {createPortal(
         <div className="lk-cross" data-past={past} data-ends={act}>
           <div className="lk-cross-page" style={lies}>
-            {act === 1 ? <Plain box={laid} on={on} lit={lights / lightsMax} comes={(lights + more) / lightsMax} past={past} /> : <div className="lk-ahead"><Night box={laid} />
-              <Quarters s={city.w / 1000} shown={laid.scale} far of={lightsMax} drawn={obs.city} quarter={(q) => ({ 'data-lit': on && q < lights, 'data-comes': q >= lights && q < lights + more, style: { transitionDelay: past ? '0s' : `calc(${1100 + q * LIGHTS}ms * var(--pace, 1))` } })} style={{ left: city.x - city.w / 2, top: city.y - city.w * 0.287 }} />
+            {act === 1 ? <Plain box={laid} on={on} of={lightsMax} drawn={obs.city} lit={lights} comes={lights + more} past={past} /> : <div className="lk-ahead"><Night box={laid} />
+              <Quarters s={city.w / 1000} shown={laid.scale} near="middle" of={lightsMax} drawn={obs.city} quarter={(q) => ({ 'data-lit': on && q < lights, 'data-comes': q >= lights && q < lights + more, style: { transitionDelay: past ? '0s' : `calc(${1100 + q * LIGHTS}ms * var(--pace, 1))` } })} style={{ left: city.x - city.w / 2, top: city.y - city.w * 0.287 }} />
             </div>}
             {(BEHIND[lastBoss(obs) ?? ''] ?? []).map((p, i) => <i key={i} className="lk-piece" style={{ left: p.at[0], top: p.at[1], '--turn': `${p.turn}deg`, '--by': `${p.by}deg` } as CSSProperties}><Wreck {...p} k={laid.scale} /></i>)}
           </div>

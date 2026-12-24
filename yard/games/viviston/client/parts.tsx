@@ -3,11 +3,11 @@
 
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from "react";
 import type { RefObject } from "react";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { book, tongue } from "../content/game.ts";
 import { PEOPLE } from "../content/people.ts";
 import type { Can, Observation, Room } from "../rules/observe.ts";
-import { SIEGE, harderAt } from "../rules/siege.ts";
+import { harderAt } from "../rules/siege.ts";
 import type { CardOffer, Held } from "../rules/types.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";

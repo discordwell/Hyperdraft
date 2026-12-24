@@ -821,10 +821,11 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect(left(["palm:9"], ["boom"], { a0: "f1" }), "alone").toEqual([hull - 9]);
     expect(left(["palm:9", "palm:99"], ["boom", "boom"], { a0: "f1", a1: "f2" }), "the other breaks").toEqual([hull - 9]);
   },
-  // Its quiet turns, its blocks and what is held before a bay are played in sentence.test.ts.
+  // Both falls, the hands that stay on it, its blocks and what is held before a bay are played in sentence.test.ts.
   sentence: () => {
-    const due = { ...board({ hand: ["palm:4"], foes: ["sentence"], blood: 90, city: 5, turn: 8, on: { a0: "f1" } }) }, s = { ...due, foes: due.foes.map((f) => ({ ...f, hull: 51 })) }, after = night(s), fell = (events(s, "end") as readonly { readonly t: string; readonly n?: number; readonly rib?: number }[]).filter((e) => e.t === "batter");
-    // 4 are squeezed out of it, 5 burned: 42 fall, and the two that are over fall in the middle.
+    const due = board({ hand: ["palm:4"], foes: ["sentence"], blood: 90, city: 5, turn: 8, on: { a0: "f1" } }), s = { ...due, foes: due.foes.map((f) => ({ ...f, hull: 219, memo: { ...f.memo, fell: 1 }, acts: f.acts.map((a) => (a.t === "rises" ? { t: "ends" } : a)) })) };
+    const after = night(s), fell = (events(s, "end") as readonly { readonly t: string; readonly n?: number; readonly rib?: number }[]).filter((e) => e.t === "batter");
+    // 4 are squeezed out of it, 5 burned: of 210 a fifth falls, 42, and the two that are over fall in the middle.
     expect(fell.toSorted((a, b) => (a.rib ?? 0) - (b.rib ?? 0)).map((e) => e.n)).toEqual([8, 9, 9, 8, 8]); expect([after.over, after.blood]).toEqual(["won", 90 - 42]);
     const later = end({ ...s, foes: s.foes.map((f) => ({ ...f, still: 1 })) }); expect([later.over, later.blood, later.turn, end(later).over]).toEqual([null, 90, 9, "won"]);
   },
