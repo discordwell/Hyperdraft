@@ -66,6 +66,20 @@ const LOOK: CSSProperties = { display: "inline-flex", flexDirection: "column", a
 
 /** How long a press stands on UNDO before the way back opens (ui/WayBack.tsx), and how far it may move meanwhile. */
 const HOLD_MS = 350, SLOP = 10;
+/** How far off the button the press that opened the way back goes on, in px, and was a drag of something else: a card's that began beside it (a stranger, 2026-12-24). */
+const DRAGGED = 40;
+
+/** While the press that opened the way back is still down: `gone` once it goes off the button, and not to the list. */
+function draggedOff(by: HTMLElement, pointerId: number, gone: () => void): void {
+  const stop = new AbortController(), { left, right, top, bottom } = by.getBoundingClientRect();
+  const move = (e: globalThis.PointerEvent): void => {
+    if (e.pointerId !== pointerId || Math.max(left - e.clientX, e.clientX - right, top - e.clientY, e.clientY - bottom) < DRAGGED || document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-region="way-back"] [role="menu"]')) return;
+    stop.abort();
+    gone();
+  };
+  window.addEventListener("pointermove", move, { capture: true, signal: stop.signal });
+  for (const over of ["pointerup", "pointercancel"]) window.addEventListener(over, () => stop.abort(), { capture: true, signal: stop.signal });
+}
 
 /** Opens the way back by a hold, a right click, the small arrow in the button's corner, or an arrow key on the button; a short press is UNDO's own. For a button a game draws itself too. */
 export function useWayBack(on: boolean): Pick<HTMLAttributes<HTMLButtonElement>, "onPointerDown" | "onPointerMove" | "onPointerUp" | "onPointerCancel" | "onPointerLeave" | "onContextMenu" | "onKeyDown"> & { /** Whether the press this click ends has opened it. */ readonly opened: () => boolean; readonly open: (by: HTMLElement) => void } {
@@ -89,8 +103,12 @@ export function useWayBack(on: boolean): Pick<HTMLAttributes<HTMLButtonElement>,
       did.current = false;
       drop();
       if (!on || e.button !== 0) return;
-      const by = e.currentTarget;
-      press.current = { x: e.clientX, y: e.clientY, off: whenHeld(e.timeStamp, HOLD_MS, () => open(by)) };
+      const by = e.currentTarget, { pointerId } = e;
+      const held = (): void => {
+        open(by);
+        if (did.current) draggedOff(by, pointerId, () => store.closeWay());
+      };
+      press.current = { x: e.clientX, y: e.clientY, off: whenHeld(e.timeStamp, HOLD_MS, held) };
     },
     onPointerMove: (e) => {
       if (press.current !== null && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > SLOP) drop();
