@@ -8,6 +8,7 @@ import { gap } from "./gap.ts";
 // Midnight Sound
 import { keeper } from "./keeper.ts";
 import { names } from "./names.ts";
+import { shark } from "./shark.ts";
 import { slack } from "./slack.ts";
 import { voice } from "./voice.ts";
 import { wake } from "./wake.ts";
@@ -20,7 +21,7 @@ export const DARKS: Readonly<Record<string, (act: number) => Scene>> = {
   // The Drowned Choir
 
   // Midnight Sound
-  keeper, slack, voice, wake, names,
+  shark, keeper, slack, voice, wake, names,
 
   // A wreck, in any act
 };
