@@ -122,7 +122,7 @@ def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None,
             if any(meets(act, step, [match.steps[seen - 1].board, step.board], step.by) for act in (want["do"], *want.get("or", []))):
                 at += 1
                 turns.clear()
-            elif step.by == "you" and not tried(want, step, [match.steps[seen - 1].board, step.board]):
+            elif step.by == "you" and match.steps[seen - 1].board.get("active") != "foe" and not tried(want, step, [match.steps[seen - 1].board, step.board]):
                 turns.add(match.steps[seen - 1].board["turn"])
             seen += 1
         if at == len(lesson["steps"]):
