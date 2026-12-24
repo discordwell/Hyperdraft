@@ -75,7 +75,10 @@ class Knot {
     held.by = this;
     for (const on of [...(body.hears.get("focusin") ?? [])]) on({ type: "focusin", target: this, relatedTarget: null, bubbles: true, preventDefault() {}, stopPropagation() {} });
   }
-  scrollIntoView() {}
+  /** As Chrome's answer (161), a promise each: an effect that hands it to React as its clean-up stops the page as what it stood on goes (2026-12-24). */
+  scrollIntoView() { return Promise.resolve(); }
+  scrollTo() { return Promise.resolve(); }
+  scrollBy() { return Promise.resolve(); }
   /** Of the selectors a page asks up the tree for: tags, and attributes with their values or without (`button, [data-x="1"]`). */
   closest(what: string): Knot | null { return this.matches(what) ? this : (this.parentNode?.closest(what) ?? null); }
   /** The nearest that `is` so, from itself up. */

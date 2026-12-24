@@ -34,12 +34,8 @@ const LATE = 8000;
 /** The controls each kind of page had pressed already, by their names: a run's next fight has most of the last one's. */
 export type Pressed = Map<string, Set<string>>;
 
-/**
- * Stands the game at `state` and presses every control there twice, and what a press opens as well, but none that is named as
- * paying. Nothing a press sends is done, so the page stays at `state`: `sent` is told of each action, by the control that sent it.
- * What a page of the same kind had pressed before (`before`) is left out.
- */
-export async function pressAll<G extends GameShape>(game: GameClient<G>, state: G["state"], form: "desk" | "phone", sent: (key: string, by: string) => void, before: Pressed = new Map()): Promise<{ readonly pressed: number; readonly goods: number }> {
+/** Stands the game's whole page at `state`, on a clock of the test's own (`vi.useRealTimers` gives the time back). */
+export async function stoodAt<G extends GameShape>(game: GameClient<G>, state: G["state"], form: "desk" | "phone") {
   const at = boxFor(form === "desk" ? { w: 1440, h: 900 } : { w: 844, h: 390 }, form, game.fillsWindow);
   if (!at.ok) throw new Error("no box");
   const store = new Store<G>({ randomSeed: () => 1, strict: true, game, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
@@ -49,14 +45,23 @@ export async function pressAll<G extends GameShape>(game: GameClient<G>, state: 
   store.setSettings({ speed: "normal", motion: "full" });
   store.loadFixture(structuredClone(state));
   store.settleNow();
-  const really = store.send;
-  let by = "";
-  store.send = (input) => (input.kind === "act" ? (sent(input.key, by), null) : really(input));
   // Every picture is painted on nothing, and nothing moves by the frame.
   Object.assign(Knot.prototype, { getContext: (kind: string) => (kind === "2d" ? NOTHING : null), toDataURL: () => "" });
   const still = { requestAnimationFrame: () => 0, cancelAnimationFrame: () => {}, devicePixelRatio: 1, Path2D: class { constructor() { return NOTHING; } } };
   Object.assign(globalThis, still);
   const page = await mounted(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: at.box }, createElement(Page, { box: at.box }))), still);
+  return { store, page };
+}
+
+/**
+ * Stands the game at `state` and presses every control there twice, and what a press opens as well, but none that is named as
+ * paying. Nothing a press sends is done, so the page stays at `state`: `sent` is told of each action, by the control that sent it.
+ * What a page of the same kind had pressed before (`before`) is left out.
+ */
+export async function pressAll<G extends GameShape>(game: GameClient<G>, state: G["state"], form: "desk" | "phone", sent: (key: string, by: string) => void, before: Pressed = new Map()): Promise<{ readonly pressed: number; readonly goods: number }> {
+  const { store, page } = await stoodAt(game, state, form), really = store.send;
+  let by = "";
+  store.send = (input) => (input.kind === "act" ? (sent(input.key, by), null) : really(input));
   const kind = standing(game.views, store.getSnapshot()).page, known = before.get(kind) ?? new Set<string>(), done = new Set<string>(), goods = new Set<string>();
   before.set(kind, known);
   for (let n = 0; n < 400; n++) {
