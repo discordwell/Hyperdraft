@@ -88,11 +88,12 @@ describe("the Coiled Shell-Beast's shell", () => {
     for (const caseId of ["delve_fight_9", "delve_fight_12"] as const) {
       const opens = opening(caseId as never, { deck: [], relics: [], flags: [] }, 1);
       const second = bareTurn(opens);
-      // On Hard each has another beside it from turn two (content/second.ts, act2/fights.ts). The eel is only seen on that
-      // turn, so what it takes is the Snap alone.
-      expect([caseId, shows(opens), shows(second)]).toEqual([caseId, ["Uncoil"], ["Snap", caseId === "delve_fight_9" ? "Snap" : "Shock"]]);
+      // On Hard each has another beside it, from turn two (content/second.ts) or coiled from turn one (act2/fights.ts).
+      expect([caseId, shows(opens), shows(second)]).toEqual([caseId, caseId === "delve_fight_9" ? ["Uncoil"] : ["Uncoil", "Coil"], ["Snap", caseId === "delve_fight_9" ? "Snap" : "Bite"]]);
       expect(opens.run.hp - second.run.hp).toBe(14 + 3);
-      if (caseId === "delve_fight_12") expect(second.run.hp - bareTurn(second).run.hp).toBe(30 + 2 + 3 + 2 * 6);
+      // The Snap with its two rings, and the Bite after a Coil that raised it by 2: more than she has left, so she is given more.
+      const tough = { ...second, run: { ...second.run, hp: 200 } };
+      if (caseId === "delve_fight_12") expect(200 - bareTurn(tough).run.hp).toBe(30 + 2 + 3 + 2 * 6 + 17 + 2 + 3);
     }
   });
 

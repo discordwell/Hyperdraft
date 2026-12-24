@@ -22,7 +22,7 @@ import { actionId, caseId } from "../../../../packages/core/src/index.ts";
 import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { gives } from "../kit.ts";
-import { second, sooner } from "../second.ts";
+import { second } from "../second.ts";
 import { BOSS_SAYS } from "../told.ts";
 import type { TurnOne } from "../turn-one.ts";
 import type { InActTwo } from "./foes.ts";
@@ -60,8 +60,8 @@ export type ActTwoFight = {
   readonly hardOpens?: TurnOne;
   /** The turn the second wave is in the room at the latest, whether the first has fallen or not (core `WaveDef.turn`). Absent: it waits for the cleared room. */
   readonly by?: number;
-  /** On Hard it is there a turn before `by` and does nothing that turn (content/second.ts). */
-  readonly sooner?: true;
+  /** On Hard the second wave stands in the room from the start, and this is what it does first, by his place among them (as `turnOne`; core `WaveDef.hardFromTheStart`). On Regular it comes in as `by` and the cleared room say. */
+  readonly hardAtOnce?: TurnOne;
   /** What foes of the first wave do on the foes' first turn, by their place in `foes` (2026-12-22, the first turn: "Unavoidable damage on the first turn feels bad"; test/first-turn.test.ts). */
   readonly turnOne?: TurnOne;
   /** What the noise wakes here. */
@@ -149,8 +149,10 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   { key: "a2.shellbeast", id: kept(9), slot: "pool", foes: ["shell"], turnOne: { 0: { opensWith: [actionId("shell_4")] } }, asks: { shell: "coiled" }, sends: "eel" },
   // In order: the shell-beast, then an eel (the probe pack's fight 12, where they came together until 2026-12-22). The
   // eel waits for turn three at most: with the shell felled first every time the room cost 3 health on Hard, and 22 with
-  // the eel there from turn two. On Hard it is there on turn two and does nothing (2026-12-24).
-  { key: "a2.shell", id: kept(12), slot: "pool", foes: ["shell"], turnOne: { 0: { opensWith: [actionId("shell_4")] } }, then: ["eel"], after: true, by: 3, sooner: true, sends: "eel" },
+  // the eel there from turn two. On Hard it is there from turn one, coiled, and bites on turn two (2026-12-24, as asked: a room is to
+  // ask from turn three on what one great blow does not end). One card a Work gets into the shell, so the room asks where the
+  // others go. It came on turn two and did nothing before, and by its first bite the shell was felled.
+  { key: "a2.shell", id: kept(12), slot: "pool", foes: ["shell"], turnOne: { 0: { opensWith: [actionId("shell_4")] } }, then: ["eel"], after: true, by: 3, hardAtOnce: { 0: { hardOpensWith: [actionId("eel_2"), actionId("eel_1")] } }, sends: "eel" },
   // In order: two eels, then what moves under the water comes up when they fall.
   { key: "a2.lake", id: own("lake"), slot: "pool", foes: ["eel", "eel"], then: ["shell"], sends: "eel" },
   // In order: two crawlers grazing, then two more off the wall.
@@ -205,7 +207,7 @@ function caseOf(f: ActTwoFight): CaseDef {
   const noise: NoiseCaseData = { sends: foeIdTwo(f.sends) };
   // Who else comes on Hard (content/second.ts).
   const joins = f.hard ?? (f.slot === "elite" ? [f.sends] : f.by === undefined && (f.slot === "cold-open" || f.slot === "pool") ? [f.foes[0]!] : undefined);
-  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.sooner === true && f.by !== undefined ? sooner(f.by) : {}), ...(f.after === true ? { afterTurnEnd: true } : {}) }];
+  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: slotsTwo(f.then, f.hardAtOnce) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null, ...(f.hardAtOnce === undefined ? {} : { hardFromTheStart: true }), ...(f.after === true ? { afterTurnEnd: true } : {}) }];
   return {
     id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
     place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
