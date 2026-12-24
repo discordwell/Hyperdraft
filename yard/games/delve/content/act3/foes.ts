@@ -140,8 +140,9 @@ export const KING = {
  * 2026-12-24, as asked: 60 on Hard in place of 45. With 45, and a kick in the turn it lies, 1 of the strongest test
  * player's 21 packs ended here and 14 paid nothing.
  * `nears`: what its left foot strikes for as it comes near, on turn one, on one block; 0 for none (2026-12-24, as asked: "on
- * Hard one foot comes down on turn one, for 30, on a marked block"). 14 of 17 packs paid him nothing, and it is the turn
- * nobody had been asked about.
+ * Hard one foot comes down on turn one, for 30, on a marked block"), the turn nobody had been asked about. Over 47 packs that
+ * had reached a King on Hard, same starts, 21 health a meeting without it and 24 with it, 11 ended and 13, 26 unhurt and 21;
+ * of the 17 that had met this one, 12 and 18.
  */
 export const HOUSE: { readonly [k in "hp" | "step" | "piece" | "patch" | "nears"]: readonly [number, number] } & { readonly grows: number; readonly parts: number } = { hp: [1100, 3600], step: [27, 60], grows: 2, piece: [10, 20], patch: [30, 40], nears: [0, 30], parts: 4 };
 /** What a foot of it strikes for so many turns after its first step. */
