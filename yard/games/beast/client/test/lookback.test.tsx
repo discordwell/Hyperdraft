@@ -3,7 +3,7 @@
 // the page has its words.
 
 import { describe, expect, it } from "vitest";
-import { lostOnPurpose } from "../../../../packages/lookback/test/lost-on-purpose.ts";
+import { lostBeforeAnUpdate, lostOnPurpose } from "../../../../packages/lookback/test/lost-on-purpose.ts";
 import { startOf, turnsOf } from "../../../../packages/lookback/src/fight.ts";
 import type { CardId, GameState } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
@@ -14,13 +14,14 @@ import { clientWith } from "../index.tsx";
 import { DRESS } from "../dress.tsx";
 import { rules, words } from "../lookback.worker.ts";
 
+const client = clientWith(DRESS);
 const on = lostOnPurpose(rules, words);
 
 /** Act 1's fights, the first deck with a bar more, by the health she comes with. */
 function* fights(): Generator<GameState> {
   const deck = [...STARTER, "steel_bars" as const].map((k) => ({ card: kindId(k) as CardId, upgraded: false, tier: 0 }));
-  for (const c of Object.values(game.content.cases).filter((x) => x.act === 1 && x.tier === "normal"))
-    for (const hp of [16, 24, 32, 40]) yield encounterState(game, { caseId: c.id, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp }, 77);
+  for (const hp of [16, 22, 28])
+    for (const c of Object.values(game.content.cases).filter((x) => x.act === 1 && x.tier !== "boss")) yield encounterState(game, { caseId: c.id, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp }, 77);
 }
 
 describe("a lost fight looked back at", () => {
@@ -56,4 +57,8 @@ describe("the words for a step", () => {
   });
 });
 
-it("the client has the worker the button asks", () => expect(clientWith(DRESS).lookback).toBeTypeOf("function"));
+it("a run lost before an update can still be asked about after it", () => {
+  const fight = lostBeforeAnUpdate(client, (keys) => keys.find((k) => /^endTurn/.test(k)));
+  expect(fight).toMatchObject({ lost: true, whole: true });
+});
+it("the client has the worker the button asks", () => expect(client.lookback).toBeTypeOf("function"));

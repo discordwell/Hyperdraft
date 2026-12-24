@@ -6,9 +6,12 @@
 
 import { cardLabel, observe } from "../../core/src/index.ts";
 import type { ActionKey, GameShape, StateOf } from "../../shell/src/engine.ts";
+import type { GameClient } from "../../shell/src/game.ts";
 import type { FightKept } from "../../shell/src/lookback/kept.ts";
 import type { Told } from "../../shell/src/lookback/talk.ts";
-import { cardOf, everyChange } from "../src/changes.ts";
+import { memoryStore, readSlot } from "../../shell/src/session/save.ts";
+import { Session, expectOf } from "../../shell/src/session/session.ts";
+import { cardOf, everyChange, sizeOf } from "../src/changes.ts";
 import type { Rules, Turn } from "../src/fight.ts";
 import { keysOf, markOf, packOf, startOf, turnsOf } from "../src/fight.ts";
 import { answer, lookBack } from "../src/look.ts";
@@ -53,8 +56,8 @@ export function lostOnPurpose<G extends GameShape>(r: Rules<G>, words: Words = {
   const kept = (base: StateOf<G>, keys: readonly ActionKey[], before: FightKept<G>["before"] = []): FightKept<G> => ({ id: "x", name: "x", hp: packOf(r, base).run.hp, whole: true, base, keys, before, lost: true });
 
   /**
-   * The first of `fights` that such a blunder with a card of that name loses; not in its last turn. No other small change of
-   * that turn saves it as well: of two that win as much the smaller is told.
+   * The first of `fights` that such a blunder with a card of that name loses, in its second turn to its fourth. No other
+   * change as small saves that turn as well: of two that win as much the smaller is told.
    */
   function planted(fights: Iterable<StateOf<G>>, blunder: Blunder, is: (card: string) => boolean = () => true): Planted<G> {
     for (const base of fights) {
@@ -69,12 +72,13 @@ export function lostOnPurpose<G extends GameShape>(r: Rules<G>, words: Words = {
           const others = blunder === "kept" ? [[]] : legal.filter((l) => l.key !== x.key && cardOf(l.action) === uid).map((l) => [l.key]);
           for (const other of others) {
             const wrong = [...did.slice(0, j), ...other, ...did.slice(j + 1)], came = taken(r, on, wrong);
-            if (came.left > 0 || came.came !== "ended" || isLost(came.state)) continue;
-            const rest = line(came.state);
+            if (came.left > 0 || came.came !== "ended") continue;
+            const rest = isLost(came.state) ? { keys: [], end: came.state } : line(came.state);
             if (!isLost(rest.end) || wins(on, wrong, 6) > 0 || wins(on, [], 4) < 4) continue;
             const lost = kept(base, [...turns!.slice(0, i).flatMap(keysOf), ...wrong, ...rest.keys]);
-            const small = everyChange(r, turnsOf(r, lost)![i]!.parts[0]!, 0).filter((c) => (c.kind === "other" && c.about[0] !== uid) || c.kind === "end" || (blunder === "kept" && c.kind === "other"));
-            if (small.some((c) => wins(on, c.keys, 4) > 2)) continue;
+            // What is as small a change as putting the blunder right, and is another.
+            const right = blunder === "kept" ? "more" : "other", rivals = everyChange(r, turnsOf(r, lost)![i]!.parts[0]!, 0).filter((c) => sizeOf(c) <= sizeOf({ ...c, kind: right }) && !(c.kind === right && c.about[0] === uid));
+            if (rivals.some((c) => wins(on, c.keys, 4) > 2)) continue;
             return { fight: lost, turn, card: cardLabel(card), step: j };
           }
         }
@@ -84,4 +88,23 @@ export function lostOnPurpose<G extends GameShape>(r: Rules<G>, words: Words = {
   }
 
   return { step, isLost, told, line, wins, kept, planted };
+}
+
+/**
+ * The fight there is to ask about once a lost run's save is opened by the game's next build, as everybody's is after an
+ * update: a run that takes the first way on everywhere and `press` in its fights, until it is lost. Null where that build
+ * has nothing to ask about any more.
+ */
+export function lostBeforeAnUpdate<G extends GameShape>(client: GameClient<G>, press: (keys: readonly string[]) => string | undefined): FightKept<G> | null {
+  const store = memoryStore(), init = { store, runlog: null, client: null, kept: () => null, at: () => null };
+  const s = Session.newRun(client, { seed: 5, difficulty: "hard", variant: null }, { ...init, by: "one-build", mode: "run", profile: client.engine.profiles.fresh });
+  for (let n = 0; !s.over(); n++) {
+    if (n > 400) throw new Error("the run did not end");
+    const keys = s.legal().map((l) => l.key as string);
+    s.act(press(keys) ?? keys[0]!);
+  }
+  if (s.lostFight() === null) throw new Error("the run was lost in no fight");
+  const saved = readSlot<G>(store, expectOf(client, "the-next-build"));
+  if (saved.kind !== "ok") throw new Error(saved.kind);
+  return Session.resume(client, saved.envelope, { ...init, by: "the-next-build" }).lostFight();
 }

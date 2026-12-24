@@ -104,10 +104,6 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
   const turns = turnsOf(r, fight), last = turns?.at(-1);
   if (turns === null || last === undefined || !leftOf(r, last.after).lost) return tell({ lines: [say.cannot], end: "cannot" });
 
-  // 0. What the last turn lacked: it is only looked at, so it is there first. Said until a turn is found that decided, and beside it.
-  const lastly = await lastTurn(), closing = (decided: number | null): readonly string[] => (decided === turns.length - 1 ? [] : lastly);
-  if (lastly.length > 0) tell({ lines: lastly, end: null });
-
   const began = now();
   ownTurn(r, startOf(turns.at(-2) ?? last));
   const steps = now() - began > STEPS.slowMs ? STEPS.few : STEPS.all;
@@ -130,8 +126,11 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
   const cost = costly === undefined || costly.cost <= 0 ? [] : [say.cost(costly)];
   // From the last two turns first. Where one of them is won half the time or more, no turn before it is asked about.
   let decides = -1, half = HALF;
-  const back = [n - 1, n - 2].filter((t) => t >= 0);
-  await Promise.all(back.map((t) => from(t, FROM_START)));
+  const back = [n - 1, n - 2].filter((t) => t >= 0), asked = Promise.all(back.map((t) => from(t, FROM_START)));
+  // Meanwhile what the last turn lacked: that is only looked at, so it is there first, and stands beside whatever other turn is found.
+  const lastly = await lastTurn(), closing = (decided: number | null): readonly string[] => (decided === n - 1 ? [] : lastly);
+  if (lastly.length > 0) tell({ lines: lastly, end: null });
+  await asked;
   for (const t of back) if (decides < 0 && share(before.get(t)!) >= half) decides = t;
   if (decides < 0) {
     if (n > 2) tell({ lines: [say.gone(turns[n - 2]!.n, before.get(n - 2)!), ...lastly], end: null });
@@ -182,7 +181,7 @@ export async function lookBack<G extends GameShape>(r: Rules<G>, fight: FightKep
 
   // 3. That turn with one thing of it changed at a time.
   const found = await changed(worst.turn, worst.part);
-  if (found === null) return tell({ lines: [turned(worst.turn), say.none, ...cost, ...closing(worst.turn)], end: "nothing" });
+  if (found === null) return tell({ lines: [turned(worst.turn), share(worst.done) >= HALF ? say.luck(worst.done) : say.none, ...cost, ...closing(worst.turn)], end: "nothing" });
   tell({ lines: [...found.lines, ...closing(worst.turn)], end: "found", show: found.show });
 
   async function changed(at: number, partAt: number): Promise<{ readonly lines: readonly string[]; readonly show: Shown } | null> {

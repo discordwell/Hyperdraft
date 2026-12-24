@@ -3,7 +3,7 @@
 // as it was worked.
 
 import { describe, expect, it } from "vitest";
-import { lostOnPurpose } from "../../../../packages/lookback/test/lost-on-purpose.ts";
+import { lostBeforeAnUpdate, lostOnPurpose } from "../../../../packages/lookback/test/lost-on-purpose.ts";
 import { keysOf, startOf, turnsOf } from "../../../../packages/lookback/src/fight.ts";
 import type { CardId } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
@@ -19,10 +19,10 @@ const { engine } = rules;
 const on = lostOnPurpose(rules, words);
 
 /** Act 1's fights with the first deck, by the health she comes with. */
-function* fights(hps: readonly number[] = [12, 20, 28, 36]): Generator<StateOf<Shape>> {
+function* fights(hps: readonly number[] = [28, 36]): Generator<StateOf<Shape>> {
   const deck = STARTER.map((k) => ({ card: kindId(k) as CardId, upgraded: false, tier: 1 }));
-  for (const c of Object.values(game.content.cases).filter((x) => x.act === 1 && x.tier === "normal"))
-    for (const hp of hps) yield engine.pack!.enter!(encounterState(game, { caseId: c.id, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp }, 77));
+  for (const hp of hps)
+    for (const c of Object.values(game.content.cases).filter((x) => x.act === 1 && x.tier !== "boss")) yield engine.pack!.enter!(encounterState(game, { caseId: c.id, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp }, 77));
 }
 
 describe("a lost fight looked back at", () => {
@@ -52,4 +52,8 @@ describe("a lost fight looked back at", () => {
 });
 
 it("the Work is told by its button", () => expect(words.step!(KEY.work, "")!.did).toBe("pressed WORK"));
+it("a run lost before an update can still be asked about after it", () => {
+  const fight = lostBeforeAnUpdate(client, (keys) => keys.find((k) => /^work/.test(k)));
+  expect(fight).toMatchObject({ lost: true, whole: true });
+});
 it("the client has the worker the button asks", () => expect(client.lookback).toBeTypeOf("function"));
