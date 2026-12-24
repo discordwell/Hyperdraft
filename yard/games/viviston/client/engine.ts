@@ -122,7 +122,7 @@ export const FIGHT = "f:";
 function takesBack({ fight, since }: { readonly fight: unknown; readonly since?: Since<unknown> }, key: string): Act | null {
   if (!key.startsWith(FIGHT + TAKE_BACK)) return null;
   const own = key.slice(FIGHT.length), [, hand = "", ...rest] = own.split(":"), a = (fight as Fighting).arms.find((x) => x.id === hand), was = since === undefined || rest.length === 0 ? null : book.door.without(since, hand), instead = was === null ? null : book.door.read(was.state, rest.join(":"));
-  return { key, do: "fight", fight: { key: own, kind: "back", moves: true, text: `${FIGHT_WORDS.back(a === undefined ? "" : nameOf(a.card))}${instead === null ? "" : `. ${instead.text}`}` } satisfies FightAct };
+  return { key, do: "fight", fight: { key: own, kind: "back", moves: true, text: `${FIGHT_WORDS.back(a === undefined ? "" : `${nameOf(a.card)}${plusOf(a)}`)}${instead === null ? "" : `. ${instead.text}`}` } satisfies FightAct };
 }
 function actOf(s: RunState, key: string): Act {
   const back = s.place.at === "fight" ? takesBack(s.place, key) : null;
