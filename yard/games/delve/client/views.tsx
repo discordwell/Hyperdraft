@@ -31,7 +31,7 @@ import { titleSheet } from "./skin/title-page.ts";
 import { TitlePage, WagersPage } from "./title.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
-import { TEXT_MORE, asText } from "../../../packages/shell/src/theme/text.ts";
+import { TEXT_MORE } from "../../../packages/shell/src/theme/text.ts";
 import type { FaceAhead } from "../../../packages/shell/src/ui/card/FacesAhead.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { ASKS, WhyLost } from "../../../packages/shell/src/lookback/WhyLost.tsx";
