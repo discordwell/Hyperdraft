@@ -237,7 +237,7 @@ ${won === null ? "" : `[data-region="won-page"] [data-deal-mark="${won}"] [data-
 `;
 
 /** How wide the wall of `n` boards is on a desk (packages/shell/src/ui/Deals.tsx `DealWall`): its name, and each board with the gap before it. The fewest px her words take beside it. */
-const wallWide = (n: number): number => 114 + 54 * n, SAYS = 320;
+const wallWide = (n: number): number => 114 + 54 * n, SAYS = 300;
 /**
  * How a win on Hard is laid out: how tall her cart stands, the room beside it, whether her words and the wall of `boards`
  * share a line of that, and how much smaller both are drawn where it holds less than the wall. The title is smaller where it
