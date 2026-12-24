@@ -1,0 +1,5 @@
+build 93 = 93757507549c31f8595698a6120c5768087ccd39
+changed on the server: src/ai/minecraft/port.py src/ai/scp/bot.py src/ai/scp/port.py src/ai/scp/quick.py src/engine/scp_core.py src/server/routes/table.py src/table/games/scp.py src/table/match.py src/wiki/hints/yugioh.json src/wiki/scp.py src/wiki/steps.json 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
+0 names gone from all of src/cards
+matches: cats phone hearthstone desk pokemon phone yugioh desk scp phone minecraft desk kindling phone draft desk mtg phone depths desk clankers phone finance desk
