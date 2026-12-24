@@ -233,7 +233,7 @@ export const PROOFS: Proofs = {
     },
   },
   "look-free": {
-    says: "fact", shows: "The drift is entered and left on the same day.",
+    says: "no", shows: "The drift is entered and left on the same day.",
     run: () => {
       const s = quiet(begun());
       expect(go(s, "leave").day).toBe(s.day);
