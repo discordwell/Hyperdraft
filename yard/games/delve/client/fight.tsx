@@ -671,6 +671,11 @@ export function waitingWords(t: Waiting, won: boolean, clears = false, came: Cam
 /** A chip on the stage with Names on: its name on a plate in the tooltip's inks, read on any ground the stage has. */
 const NAMED_ON_STAGE: CSSProperties = { background: "var(--tip)", color: "var(--on-tip)", borderRadius: 6, padding: "0 2px 2px" };
 
+/** When one who waits comes in, as his chip says it before his health; null where the turns stand over it. */
+const whenOf = (t: Waiting): string | null => (t.second !== undefined ? `turn ${t.second.turn}` : t.from === "cleared" ? "then" : null);
+/** About how wide a phone draws what stands over one who waits: his name, or his chip. */
+const overWidth = (t: Waiting): number => Math.max(t.second === undefined ? 0 : 8 + 6.2 * t.name.length, 30 + 8.5 * digitsOf(t.hp) + 6 * (whenOf(t)?.length ?? 0));
+
 /**
  * A figure waiting past the light, its chip over its head: what it is, and its health. It waits for its figure. Beside the
  * chip, where the Work as laid brings it in and strikes it, what the Work leaves of it, short of the rim's right edge.
@@ -681,7 +686,7 @@ function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; re
   const { t, came } = props;
   const arrived = useArrived(t.id);
   const names = useSnap().shell.settings.labels, phone = useForm() === "phone";
-  const when = t.second !== undefined ? `turn ${t.second.turn}` : t.from === "cleared" ? "then" : null;
+  const when = whenOf(t);
   return (
     <div data-waiting={t.id} aria-hidden={props.quiet || undefined} style={{ position: "absolute", left: props.p.x, top: props.p.y, display: "flex", alignItems: "flex-start", gap: 3, transform: `translate(min(-50%, calc(${props.right - props.p.x}px - 100%)), -100%)`, zIndex: "var(--z-live)", ...arrivedStyle(arrived), ...(props.quiet ? { pointerEvents: "none" } : {}) }}>
       {/* A wave comes once the foes standing have fallen, and the noise's in its own time: one word tells the two apart. */}
@@ -755,9 +760,13 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
     return [{ t, f, came, line, held, moves }];
   });
   const rows: Listed[] = !phone ? [] : told.map((x): Listed => ({ glyph: "health", title: toldWords(x.t, x.line).title, n: x.t.hp, line: x.line, under: withMoves({ title: "", line: "" }, x.moves).extra }));
+  // As asked (2026-12-23): the column is as wide as what stands in it. "then 20" lay left of it, where a finger found nothing.
+  const column = isPhone(l) ? columnOf(l, "rim" as FigureId, l.rim) : l.rim, end = l.rim.x + l.rim.w;
+  const left = Math.floor(Math.min(column.x, ...told.map(({ t, f }) => Math.min(f.intent.x - overWidth(t) / 2, end - overWidth(t)))));
+  const rim: Rect = { ...column, x: left, w: column.x + column.w - left };
   return (
     <>
-      {rows.length > 0 && isPhone(l) && <PhoneColumn figure={"rim" as FigureId} r={columnOf(l, "rim" as FigureId, l.rim)} words={{ title: RIM_TITLE, line: "" }} rows={rows} rim />}
+      {rows.length > 0 && isPhone(l) && <PhoneColumn figure={"rim" as FigureId} r={rim} words={{ title: RIM_TITLE, line: "" }} rows={rows} rim />}
       {told.map(({ t, f, came, line, held, moves }) => {
         const r = figureBox(f, figureAspect(look.figureArt(t.enemy)));
         // Its figure has a hover too, as every figure does (T7 r2 fixer, 2026-12-09, looker-rules 8).
