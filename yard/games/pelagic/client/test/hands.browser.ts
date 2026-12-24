@@ -238,17 +238,22 @@ for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefin
         }
         else count(`${form} undone`);
       }
-      // Taken up and carried, then Escape; and taken up and put back on itself: nothing is given.
+      // Taken up and carried, then Escape or the mouse's other button: nothing is given, and nothing opens. Regression (the
+      // lead, 2026-12-24): with the other button the fish stayed on the pointer, and went wherever that came up.
       const a = await rested(`[data-control="follower:${x.id}"]`);
       const z = await mid('[data-drop="place:s"]');
-      if (!touch && a !== null && z !== null) {
-        await down(a);
-        await move(a, z);
-        await page.keyboard.press("Escape");
+      for (const by of touch || a === null || z === null ? [] : (["Escape", "other button"] as const)) {
+        await down(a!);
+        await move(a!, z!);
+        if (by === "Escape") await page.keyboard.press("Escape");
+        else {
+          await page.mouse.down({ button: "right" });
+          await page.mouse.up({ button: "right" });
+        }
         await up();
         await still(page);
-        if ((await draftNow()) !== from) fault(form, n, x.id, "Escape gave an order");
-        else count("escaped");
+        if ((await draftNow()) !== from) fault(form, n, x.id, by, "gave an order");
+        else count(`home by ${by}`);
       }
       // Left at one of its ways, so the next fish meets a fuller board.
       const keep = ways[(i + n) % Math.max(1, ways.length)];

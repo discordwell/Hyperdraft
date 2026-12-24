@@ -18,6 +18,7 @@ import type { Statuses } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Rect, Send, StatusChip, Touched } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { swallowReleaseClick } from "../../../../packages/shell/src/ui/click.ts";
+import { untilTakenAway } from "../../../../packages/shell/src/ui/taken-away.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../../packages/shell/src/ui/Glyph.tsx";
@@ -460,11 +461,9 @@ export function Water(props: Props) {
       carry(ev);
     };
     const stop = (): void => {
+      kept();
       window.removeEventListener("pointermove", move, true);
       window.removeEventListener("pointerup", up, true);
-      window.removeEventListener("pointercancel", lost, true);
-      window.removeEventListener("blur", lost);
-      window.removeEventListener("keydown", escape, true);
     };
     const up = (ev: PointerEvent): void => {
       if (ev.pointerId !== e.pointerId) return;
@@ -486,16 +485,9 @@ export function Water(props: Props) {
       live.drop(true);
       if (moved) sayTouch("back", inHerHand(f.id));
     };
-    const escape = (ev: KeyboardEvent): void => {
-      if (ev.key !== "Escape") return;
-      ev.stopPropagation();
-      lost();
-    };
+    const kept = untilTakenAway({ pointerId: e.pointerId, held: () => moved, lost });
     window.addEventListener("pointermove", move, true);
     window.addEventListener("pointerup", up, true);
-    window.addEventListener("pointercancel", lost, true);
-    window.addEventListener("blur", lost);
-    window.addEventListener("keydown", escape, true);
   };
 
   /** With a fish picked up: the next press on the water puts it there, or takes up the fish it lands on. */

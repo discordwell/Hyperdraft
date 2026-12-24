@@ -9,6 +9,7 @@ import { sayTouch } from "../../../../packages/shell/src/audio/touch.ts";
 import type { ActionKey, Send, Touched } from "../../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { swallowReleaseClick } from "../../../../packages/shell/src/ui/click.ts";
+import { untilTakenAway } from "../../../../packages/shell/src/ui/taken-away.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipProps } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -83,11 +84,9 @@ export function useLights(sea: Sea): { readonly at: (ref: StrikeRef) => LightAt 
     };
     const stop = (): void => {
       drop.current = null;
+      kept();
       window.removeEventListener("pointermove", move, true);
       window.removeEventListener("pointerup", up, true);
-      window.removeEventListener("pointercancel", lost, true);
-      window.removeEventListener("blur", lost);
-      window.removeEventListener("keydown", escape, true);
       if (moved) live.hold(null);
       if (orb.current !== null) orb.current.style.opacity = "0";
       left.removeAttribute("data-light-left");
@@ -107,17 +106,10 @@ export function useLights(sea: Sea): { readonly at: (ref: StrikeRef) => LightAt 
       stop();
       if (moved) sayTouch("back", it);
     };
-    const escape = (ev: KeyboardEvent): void => {
-      if (ev.key !== "Escape") return;
-      ev.stopPropagation();
-      lost();
-    };
     drop.current = stop;
+    const kept = untilTakenAway({ pointerId: e.pointerId, held: () => moved, lost });
     window.addEventListener("pointermove", move, true);
     window.addEventListener("pointerup", up, true);
-    window.addEventListener("pointercancel", lost, true);
-    window.addEventListener("blur", lost);
-    window.addEventListener("keydown", escape, true);
   };
 
   const { turn, planning, u } = sea;
