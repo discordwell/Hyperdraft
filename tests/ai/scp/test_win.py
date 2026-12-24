@@ -26,6 +26,10 @@ LISTS = {
                     photograph=2, oracle=2, sideways=3, coldtrail=1, sprint=3, press=2, embassy=2, fire=1),
     "wreckers": dict(helix=3, cross=2, sato=3, motorcade=2, van=1, briefcase=1, safehouse=2, redstring=1, benefactor=1, fire=3, sprint=2, embassy=1,
                      press=1, photograph=1, oracle=2, bell=4),
+    "corridor": dict(ocean=3, clockwork=1, saint=3, rain=2, vending=1, mold=1, zero=2, lastdoor=2, vault=1, lattice=1, hallway=2, team=2, choir=1,
+                     theater=1, budget=2, anchor=1, coverstory=2, drill=2),
+    "graves": dict(sato=3, cross=2, noname=2, defector=1, van=2, briefcase=1, borrowedlock=2, safehouse=2, redstring=1, press=2, sprint=2, sideways=2,
+                   embassy=1, blackout=2, oracle=2, bell=2, coldtrail=1),
 }
 
 
