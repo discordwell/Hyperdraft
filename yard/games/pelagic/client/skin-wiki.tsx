@@ -154,7 +154,7 @@ ${JOINED}
 /* the stops and what waits at them: each its picture (skin/map/places.ts), as wide as there is room */
 .wk :is(.wk-evt, .wk-one-event .wk-scenic) { border: 3px solid ${p.ink}; border-radius: 16px; }
 .wk .wk-evt { background: ${faint(9)}; }
-.wk .wk-pic:has(> ${PLACE}) { box-sizing: border-box; border: 3px solid ${p.ink}; border-radius: 16px; }
+.wk .wk-pic:has(> ${PLACE}) { box-sizing: border-box; overflow: hidden; border: 3px solid ${p.ink}; border-radius: 16px; }
 .wk ${PLACE} { object-fit: cover !important; }
 .wk .wk-stop .wk-pic { width: 100% !important; height: auto !important; aspect-ratio: 8 / 5; }
 .wk .wk-hs:has(> ${PLACE}) { width: 64px !important; height: 42px !important; border-radius: 10px; }
