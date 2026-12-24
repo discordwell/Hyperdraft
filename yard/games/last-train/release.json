@@ -1,14 +1,14 @@
 {
- "commit": "7352a9a53bfd81dc1aa99d4e3461b9df62bb37ed",
+ "commit": "f961d5fa4d5c54629d750bd363aa4b4f7ee3ba9c",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-24T05:24:19Z",
+ "moved": "2026-12-24T05:58:14Z",
  "news": {
-  "said": "Shorter fights, two new names",
-  "at": "2026-12-24T05:24:19Z"
+  "said": "Undo to the last boss, why lost",
+  "at": "2026-12-24T05:58:14Z"
  }
 }
