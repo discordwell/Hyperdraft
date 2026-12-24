@@ -6,8 +6,8 @@
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/acts.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { Action, CaseId, EndingPanel, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, cloneState, createLog, finishEndedEncounters, gameForRun, makeMap, mapFaults, relicText, travel } from "../../../../packages/core/src/index.ts";
+import type { Action, CaseId, EndingPanel, GameEvent, GameState, LogEntry, RunState } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, cloneState, createLog, finishEndedEncounters, gameForRun, makeMap, mapFaults, panelsOf as corePanelsOf, relicText, travel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Log } from "../../../../packages/shell/src/game.ts";
 import { story } from "../../bible/story.ts";
 import { SHUT_IN, pieceCaseId } from "../../content/act1/index.ts";
@@ -189,6 +189,15 @@ describe("Act 1's boss beaten", () => {
       const told = leaveRewards(won(atLast(s)).state).events.find((e) => e.e === "actEnded") as Extract<GameEvent, { e: "actEnded" }>;
       expect(new Set(told.panels.map((p) => p.panel))).toEqual(new Set([picture]));
     }
+  });
+
+  // Regression (2026-12-24, the bosses beaten one after another): the Grey Man stood at his bars and spoke as Act 3 began
+  // in a run that had shut in SCP-939 and never met him.
+  it("leaves the Grey Man in the block as Act 3 begins only where it was him", () => {
+    const home = game.content.map!.scenes!.find((x) => x.id === "a3-home")!;
+    const shows = (flags: readonly string[]) => corePanelsOf(game, { flags, kit: [] } as unknown as RunState, home.panels).map((p) => p.panel);
+    expect(shows([])).toEqual(["scene/a3-home"]);
+    for (const x of Object.values(SHUT_IN)) expect(shows([x!.flag])).toEqual([]);
   });
 
   it("is followed by a seam: Act 1's closing, then Act 2's card alone, and Act 2's plan", () => {
