@@ -4,6 +4,7 @@
 import type { Book } from "./book.ts";
 import { journeys } from "./chart.ts";
 import type { Meeting } from "./fight-door.ts";
+import { rollAt } from "./dice.ts";
 import { asked, choiceNo, daysCost, daysMore, eatOf, fedBy, furtherable, freeRacks, grafted, healOf, homeFor, joinedParts, liftOf, meetingOf, relitAt, rulesOf } from "./reckon.ts";
 import { harderAt, nextAt, type Tightening } from "./siege.ts";
 import { prisoner } from "./stock.ts";
@@ -145,6 +146,8 @@ export type Observation = {
   /** Quarters still lit, and how many there were. */
   readonly lights: number;
   readonly lightsMax: number;
+  /** A number of this run's own, the same from its first day to its last: by it a page knows which of the lights go when. No rule asks for it. */
+  readonly city: number;
   /** Once no quarter is lit, every day costs this much blood instead. */
   readonly dark: number;
   /** The siege tightens (`SIEGE` in rules/siege.ts): how much harder every shot of every foe hits now, and the next step of it. */
@@ -170,6 +173,9 @@ export type Observation = {
   readonly tally: Tally;
 };
 
+/** Which roll of the seed says it: none is taken from the run's dice, so what they roll stays as it was. */
+const LIGHTS_ROLL = 40;
+
 /** Which way a part grew, for whoever draws both side by side. */
 export const WAYS: readonly Way[] = ["own", "metal"];
 
@@ -181,7 +187,7 @@ type Press = (key: string, from?: RunState) => Stepped | Refused;
 export function observe(book: Book, s: RunState, legal: readonly Act[], press: Press): Observation {
   const parts = grafted(s);
   return {
-    difficulty: s.difficulty, act: s.act, acts: book.numbers.acts, day: s.day, lights: s.lights, lightsMax: book.numbers.start.lights, dark: book.numbers.dark, siege: { harder: harderAt(s.lights), next: nextAt(s.lights) },
+    difficulty: s.difficulty, act: s.act, acts: book.numbers.acts, day: s.day, lights: s.lights, lightsMax: book.numbers.start.lights, city: Math.floor(rollAt(s.dice.seed, LIGHTS_ROLL) * 2 ** 32), dark: book.numbers.dark, siege: { harder: harderAt(s.lights), next: nextAt(s.lights) },
     blood: s.blood, bloodMax: s.bloodMax, racks: { all: s.racks, parts, containers: s.containers, free: freeRacks(s) }, containers: s.containers,
     deck: s.deck, people: s.people, arms: s.arms, rules: rulesOf(book, s), begins: s.begins, chosen: s.chosen, story: s.story, legal, tally: s.tally,
     chart: { stops: seenStops(book, s), at: s.at, trail: s.been }, road: s.road ?? [],

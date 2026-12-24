@@ -1,13 +1,16 @@
 // The last page in the new look. Lost: it is the fight's own black, and she goes on in it as she drifted off, still, her arms loose, what she carried drifting out of her; far off hangs the city she did not reach (asked for so, 2026-12-23).
 // Won: the same page the other way round. She has come in among the lights and lies in them, holding up what she has; her containers are set down, the way is whole, and who was aboard is there (asked for so, 2026-12-23).
 // What there is to know stands at what it is about: the days at the end of the way she came, the containers where they drift, the lights under the city. Nothing waits for anything on it.
+import { Craft } from '../client/craft.tsx';
+import { GROUPS } from '../content/groups.ts';
 import type { CSSProperties } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { useTip } from '../../../packages/shell/src/ui/Tip.tsx';
 import type { Observation } from '../rules/observe.ts';
-import { CITY, Quarters } from '../client/city.tsx';
+import { Quarters } from '../client/city.tsx';
+import { CITY } from './city/draw.ts';
 import { groupName, groupSaid, nameOf } from '../client/engine.ts';
 import { type Pile, faceOf, lineOf } from '../client/face.ts';
 import { TILT } from '../ship/dead.ts';
@@ -71,8 +74,8 @@ function piled(many: number, box: DesignBox): readonly Berth[] {
 
 type Made = Observation['road'][number];
 function Passed({ stop, x, y, size, wait }: { readonly stop: Made; readonly x: number; readonly y: number; readonly size: number; readonly wait: number }) {
-  const { kind, group, act } = stop, tip = useTip({ title: stopName(kind, act), line: group === null ? stopLine(kind, act) : groupName(group) });
-  return <span {...tip} className="lk-passed" style={{ left: x - size / 2, top: y - size / 2, '--wait': wait } as CSSProperties}><Node kind={kind} size={size} whose={(kind === 'boss' || kind === 'hard') && group !== null ? met(group) : undefined} /></span>;
+  const { kind, group, act } = stop, lead = GROUPS[group ?? '']?.foes[0], tip = useTip({ title: stopName(kind, act), line: group === null ? stopLine(kind, act) : groupName(group) });
+  return <span {...tip} className="lk-passed" style={{ left: x - size / 2, top: y - size / 2, '--wait': wait } as CSSProperties}>{/* whoever ended an act is seen as on its chart */ kind === 'boss' && lead !== undefined ? <span style={{ display: 'block', width: 0, margin: `${-0.34 * size}px 0 0 ${-0.7 * size}px` }}><Craft own id={lead} w={size * 2.4} /></span> : <Node kind={kind} size={size} whose={(kind === 'boss' || kind === 'hard') && group !== null ? met(group) : undefined} />}</span>;
 }
 /** The way she came, as a way on the chart is, every stop of it; what was left of it to the city; and from its end up to her what says on the chart where she lies. */
 function Road({ obs, box, won }: { readonly obs: Observation; readonly box: DesignBox; readonly won: boolean }) {
@@ -136,11 +139,11 @@ function Guests({ people, phone, most, rows, wide: line }: { readonly people: Ob
   return <div className="lk-guests" style={{ gridTemplateColumns: `repeat(${Math.min(n, named ? most : rows > 1 ? 4 : 10)}, ${wide}px)`, marginLeft: /* a long name keeps off the edge of a phone */ Math.max((size - wide) / 2, phone ? -7 : -Infinity) }}>{people.map(({ id }) => <Guest key={id} id={id} size={size} named={named} />)}</div>;
 }
 
-/** The city she has come to, behind her and her arms: its quarters come on from the heart out. */
+/** The city she has come to, behind her and her arms: its quarters come on one after another, the harbour first and those that nearly went out last. */
 function Arrived({ obs, box, at: { x, y, w } }: { readonly obs: Observation; readonly box: DesignBox; readonly at: Stand }) {
   const [host] = useState(() => Object.assign(document.createElement('div'), { className: 'lk-city' })), s = (w * box.size.w * box.scale) / 1000;
   useEffect(() => { under().hold.prepend(host); const on = shine(under().front); return () => { host.remove(); on.dispose(); }; }, [host]);
-  return createPortal(<Quarters s={s} far={false} of={obs.lightsMax} runs={obs.lights} quarter={(q) => ({ 'data-lit': q < obs.lights, style: { '--nth': q } as CSSProperties })} style={{ left: x * box.size.w * box.scale + box.offset.x - s * 500, top: y * box.size.h * box.scale + box.offset.y - s * 500 * CITY }} />, host);
+  return createPortal(<Quarters s={s} far={false} of={obs.lightsMax} drawn={obs.city} runs={obs.lights} quarter={(q) => ({ 'data-lit': q < obs.lights, style: { '--nth': q } as CSSProperties })} style={{ left: x * box.size.w * box.scale + box.offset.x - s * 500, top: y * box.size.h * box.scale + box.offset.y - s * 500 * CITY }} />, host);
 }
 
 /** The page of a run that has ended. */
@@ -170,7 +173,7 @@ function Ended(props: Props & { readonly obs: Observation; readonly won: boolean
       {won && <Arrived obs={obs} box={box} at={city} />}
       <div className="lk-end" data-won={won}>
         <div className="lk-words"><h1>{won ? END.won : END.lost}{how.map((line) => <small key={line}>{line}</small>)}</h1><Guests people={obs.people} phone={phone} most={won ? 6 : 3} rows={won ? 1 : 2} wide={phone ? 66 : won ? 138 : 104} /></div>
-        {!won && <span className="lk-far" style={{ left: city.x * w - wide / 2, top: city.y * h - (wide * CITY) / 2, width: wide, height: wide * CITY }}><Quarters s={wide / 1000} shown={box.scale} far of={obs.lightsMax} quarter={(q) => ({ 'data-lit': q < obs.lights })} /></span>}
+        {!won && <span className="lk-far" style={{ left: city.x * w - wide / 2, top: city.y * h - (wide * CITY) / 2, width: wide, height: wide * CITY }}><Quarters s={wide / 1000} shown={box.scale} far of={obs.lightsMax} drawn={obs.city} quarter={(q) => ({ 'data-lit': q < obs.lights })} /></span>}
         <p className="lk-lights" style={{ left: lights[0] * w, top: lights[1] * h }}><b>{obs.lights}</b> {END.lights(obs.lights).replace(/^\d+ /, '')}</p>
         {many > 0 && <p className="lk-cargo" style={{ left: cargo[0] * w, top: cargo[1] * h }}><b>{many}</b> {(won ? END.arrived : END.carried)(many).replace(/^\d+ /, '')}</p>}
         <Road obs={obs} box={box} won={won} />

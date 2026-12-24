@@ -3,19 +3,13 @@
 // what touches her, and the ram is the heaviest blow of the act. Seconds below are those of the board: `HARROW` in client/fight/entry.ts, `rams` in look/moves.ts,
 // `SINKS` and `GIVES` in look/parting.ts. Its bite on any other turn is `harrow.look` in bites.ts.
 
-import { rubs, slab, trembles, yields } from "./bites.ts";
+import { cracks, rubs, slab, trembles, yields } from "./bites.ts";
 import type { Drawn } from "./flesh.ts";
 import { grains, gust, inside, stretch, strike, thud, wet } from "./flesh.ts";
 import type { Bench } from "./kit.ts";
 import { BAR, line, mix } from "./kit.ts";
 import { grind, near } from "./them.ts";
 
-/** One bone of hers cracks: a dry blow with nothing after it, and the hollow of the rib round it. */
-function cracks(b: Bench, at: number, freq: number, loud: number, out: AudioNode): void {
-  strike(b, at, loud, { freq, ratios: BAR.slice(0, 3), ring: 0.045, secs: 0.09, hard: 0.55 }, out);
-  gust(b, [[at, 0], [at + 0.002, 0.9 * loud], [at + 0.028, 0]], "bandpass", [[at, 1500], [at + 0.028, 620]], 1.1, out);
-  thud(b, at, freq * 0.5, freq * 0.27, 0.1, 0.6 * loud, out);
-}
 /** For a moment after `at` nothing is heard: the blow was too much. */
 const deaf = (b: Bench, at: number, secs: number, out: AudioNode): GainNode => { const g = b.gain(1, out); line(g.gain, [[0, 1], [at, 1], [at + 0.02, 0.04], [at + secs, 0.04], [at + secs + 0.05, 1]]); return g; };
 

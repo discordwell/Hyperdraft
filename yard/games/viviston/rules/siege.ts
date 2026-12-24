@@ -1,5 +1,5 @@
 // The siege tightens. Every quarter of the city that goes dark frees guns to look for her, so each time ten more are out
-// every shot of every foe hits harder. One table: the fight adds it to its shots, the page draws it on the row of lights,
+// every shot of every foe hits harder. One table: the fight adds it to its shots, the bar says it where its lights are pointed at,
 // the wiki prints it.
 
 export type Tightening = {

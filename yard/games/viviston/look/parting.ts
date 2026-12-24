@@ -1,7 +1,7 @@
 // A ship comes apart: the half of it that nobody keeps, the plates that were over the break, and for one that goes off the light of it and its tanks. Nothing falls out here and nothing slows down: all of it turns over and goes on until it is gone.
 import { clamp } from './art.ts';
 import { amid, type Art, paintHalf, paintPlate, QUIET } from './hull.ts';
-import { isBeaten, type Ship } from './ships.ts';
+import { forPage, isBeaten, type Ship, type Torn } from './ships.ts';
 import { LOOSE, type Piece, piece as loose, SHEET, splinter } from './splinter.ts';
 
 /** `at`, `turn`, `k`: where its middle was, how it lay and how large it was; `t`: when; `hot`: it went off. */
@@ -13,6 +13,13 @@ const chance = (seed: number, i: number): number => { const v = Math.sin(seed * 
 /** How far something is that was struck off: quick at first, and then on and on. */
 const goes = (t: number, fast: number): number => fast * (0.45 * (1 - Math.exp(-t * 7)) + 0.55 * t);
 
+/** Each half is painted once, as large as it is seen: it only drifts, and to cut out its torn edge anew for every picture is much work. */
+const halves = new WeakMap<Parting, Map<'bow' | 'stern', HTMLCanvasElement>>(), ROOM = 60;
+function half(g: G, art: Art, p: Parting, torn: Torn, side: 'bow' | 'stern', d: number): void {
+  const { s } = p, dots = p.k * d, all = halves.get(p) ?? new Map<'bow' | 'stern', HTMLCanvasElement>(); halves.set(p, all); let it = all.get(side);
+  if (it === undefined) { it = document.createElement('canvas'); it.width = Math.ceil((s.w + 2 * ROOM) * dots); it.height = Math.ceil((Math.max(2 * s.mid[1], art(forPage(s)[0]!).height) + 2 * ROOM) * dots); const c = it.getContext('2d')!; c.imageSmoothingQuality = 'high'; c.scale(dots, dots); c.translate(ROOM, ROOM); paintHalf(c, art, s, torn, side, { ...QUIET, gone: p.flown?.length ?? 0 }, true); all.set(side, it); }
+  g.drawImage(it, -ROOM, -ROOM, it.width / dots, it.height / dots);
+}
 /** What comes loose out of one of theirs, the furthest first: how many, how long, how fast along it and how far aside at the most, all for a ship 420 points long; how fast it turns, in radians, and whether it tips over and is as thin as an edge now and then (asked for so, 2026-12-23). */
 type Loosens = { readonly what: Piece | 'spar' | 'glass'; readonly n: number; readonly long: readonly [number, number]; readonly fast: readonly [number, number]; readonly aside: number; readonly spins: number; readonly tips?: true };
 const LOOSENS: readonly Loosens[] = [
@@ -46,8 +53,8 @@ export function parts(g: G, art: Art, p: Parting, t: number, d: number): void {
   const piece = (x: number, along: number, across: number, spin: number, draw: () => void): void => { base(); g.rotate(p.turn); g.translate(goes(t, along) * z, goes(t, across) * z); g.scale(k, k); g.translate(x - s.mid[0], 0); g.rotate(spin * t); g.translate(-x, -s.mid[1]); draw(); };
   if (s.glass !== undefined) {
     // Two halves drift apart and turn slowly, the engine comes off where it sat, and between them goes all that was held in there.
-    if (torn !== null && p.sheds !== true) piece((torn.x + s.w) / 2, 84, 6, 0.2, () => paintHalf(g, art, s, torn, 'stern', { ...QUIET, gone: p.flown?.length ?? 0 }, true));
-    if (torn !== null && p.kept !== true) piece(torn.x / 2, -96, p.sheds === true ? -30 : 12, -0.16, () => paintHalf(g, art, s, torn, 'bow', { ...QUIET, gone: p.flown?.length ?? 0 }));
+    if (torn !== null && p.sheds !== true) piece((torn.x + s.w) / 2, 84, 6, 0.2, () => half(g, art, p, torn, 'stern', d));
+    if (torn !== null && p.kept !== true) piece(torn.x / 2, p.sheds === true ? -190 : -96, p.sheds === true ? -24 : 12, -0.16, () => half(g, art, p, torn, 'bow', d));
     const { joint } = s; if (joint !== undefined && p.sheds !== true) { const long = 3.3 * joint[1]; piece(joint[0], 150, 44, -0.7, () => { g.translate(joint[0] + 0.3 * long, amid(s)); loose(g, art(LOOSE), 'engine', long); }); }
     loosens(g, art, p, t, base, z, p.sheds === true ? -0.22 : ((torn?.x ?? s.mid[0]) - s.mid[0]) / s.w, p.sheds === true ? 0.4 : 0.6); g.globalAlpha = 1; return;
   }
