@@ -66,7 +66,14 @@ lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { t
   encounter's. The answer is one for the page: two places that show it show the same, and it is asked once.
 - **Words.** Cards and foes go by the names the player reads, and END TURN is said by itself. A key that is neither a card nor the end of
   the turn gets its words in the second argument of `serve` (`Words` in `packages/lookback/src/words.ts`). Last Train says
-  its lever that way: "pulled the lever to HIGHBALL".
+  its lever that way: "pulled the lever to HIGHBALL". The second argument of `step` is what stood there, so that a word can
+  depend on it. `not` is what leaving the step out is called ("let Rockfish wait"), and `who` the name in it that becomes
+  "it" the second time.
+- **A game whose keys are not the steps of a turn** gives an engine of its own for this and says how the page's fight goes into
+  it and back (`Rules.page`). In Pelagic the orders of the followers are keys of the page's, may stand over from the turn
+  before, and are all named again in END TURN's key: with one of them changed, END TURN is another key. Its
+  `client/lookback/turns.ts` makes a turn of what was done in it, each thing once. An action that is no card's says whose it is
+  (`who`), and then another order to the same follower is tried in its place.
 - **An engine not on core** writes its own worker. What page and worker say to each other is `src/lookback/talk.ts`, and no
   word in it is a rule of a game.
 
