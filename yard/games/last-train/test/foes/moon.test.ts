@@ -25,7 +25,7 @@ import { act, edit, trainIn } from "../helpers/train-fixture.ts";
 const HIGHBALL = ":hb";
 const WIDE = ":wo";
 /** His three hits on Hard, the Strength each move brings him, and what each card she keeps adds. */
-const [BITE, SHADOW, HIGH, GROWS, KEPT] = [16, 28, 40, 3, 3];
+const [BITE, SHADOW, HIGH, GROWS, KEPT] = [14, 24, 36, 3, 4];
 /** What a Headbutt deals played and coupled, and a carriage as it burns up. */
 const [BUTT, CAR] = [6, 2];
 
@@ -280,7 +280,7 @@ describe("each card she keeps is more on his hit", () => {
   /** Her hand with that many Headbutts in it, under one of his moons. */
   const hand = (turns: number, n: number): GameState => under(turns, ["brace"], { hand: Array.from({ length: n }, () => "headbutt" as const), energy: 6 });
 
-  it("3 for each, under every moon, and the number over his head has them in it before the turn ends", () => {
+  it("4 for each, under every moon, and the number over his head has them in it before the turn ends", () => {
     // His Strength by then.
     const plain = [BITE, SHADOW + GROWS, HIGH + 2 * GROWS];
     for (const [turns, base] of plain.entries())
@@ -290,7 +290,7 @@ describe("each card she keeps is more on his hit", () => {
       }
   });
 
-  it("one played is 3 less at once, and so is one coupled as the turn ends, whatever the lever does", () => {
+  it("one played is 4 less at once, and so is one coupled as the turn ends, whatever the lever does", () => {
     const s = hand(1, 4);
     const played = playsAsSaid(game, s, plays(s, "headbutt"));
     expect(sign(s) - sign(played)).toBe(KEPT);
@@ -348,8 +348,8 @@ describe("his three moves", () => {
   it("begins lower on Regular, and a card she keeps adds less", () => {
     const s = night([], { difficulty: "regular" });
     const two = end(s).state;
-    expect([him(s).hp, hits(end(s)), hits(end(holding(two, 0))), hits(end(two))]).toEqual([1200, [11], [20 + GROWS], [20 + GROWS + 5 * 2]]);
-    expect(signSays(s).join("\n")).toContain("He hits 2 harder for each card you keep.");
+    expect([him(s).hp, hits(end(s)), hits(end(holding(two, 0))), hits(end(two))]).toEqual([1200, [10], [17 + GROWS], [17 + GROWS + 5 * 3]]);
+    expect(signSays(s).join("\n")).toContain("He hits 3 harder for each card you keep.");
   });
 
   it("ends with the blow that fells him: he does not move after it, and nothing of him comes back", () => {
@@ -378,6 +378,6 @@ describe("what his sign says", () => {
       "Half moon: he takes your damage as it is. Next turn it is full, and he takes double.",
       "Full moon: he takes double damage. Next turn it is dark, and nothing can hurt him.",
     ]);
-    expect(signSays(s).join("\n")).toContain("You keep the energy and the cards you don't use for your next turn. He hits 3 harder for each card you keep.");
+    expect(signSays(s).join("\n")).toContain("You keep the energy and the cards you don't use for your next turn. He hits 4 harder for each card you keep.");
   });
 });

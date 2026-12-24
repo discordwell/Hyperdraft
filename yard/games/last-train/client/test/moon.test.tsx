@@ -137,9 +137,9 @@ describe("what she keeps, on the page", () => {
     expect(marksOf(holding(0)).els.some((e) => e.attrs["data-next-turn"] === "draw")).toBe(false);
   });
 
-  it("each card in her hand is 3 on the number over his head, and its words say so", () => {
+  it("each card in her hand is 4 on the number over his head, and its words say so", () => {
     const over = (n: number): readonly string[] => [...marksOf(holding(n)).markup.matchAll(/aria-label="[^"]*Sleep Tight: (\d+) damage[^"]*\n([^"]*)"/g)].map((m) => `${m[1]}. ${m[2]}`);
-    for (const [n, hit] of [[0, 16], [4, 28], [10, 46]] as const) expect(new Set(over(n)), `${n} kept`).toEqual(new Set([`${hit}. He hits 3 harder for each card you keep.`]));
+    for (const [n, hit] of [[0, 14], [4, 30], [10, 54]] as const) expect(new Set(over(n)), `${n} kept`).toEqual(new Set([`${hit}. He hits 4 harder for each card you keep.`]));
   });
 
   // Regression (the same look): beside a sign that says ×0 the Highball said 48 damage, which End turn dealt too, and 4 energy,
