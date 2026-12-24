@@ -192,6 +192,8 @@ export const hints: Hints = {
     loy_stag: "Moult on the turn Loy Throws you, because without Shell the fall takes nothing. Then put on all the Shell you can for the next turn.",
     loy_wallfish: "Wear little Shell on the turn Loy Rasps, because Loy puts on what comes off you. Put on all you can for the Dart, which comes the turn after it is drawn back.",
     loy_hornet: "Moult while you still have a limb to spare, or Loy carries you off, and Shell does not stop all of that. On the turn Loy Circles, put on Shell for the Sting that comes next.",
+    loy_dor: "Hit Loy hard every turn, or the ball comes over you, and it is heavier each time. On a turn when it will reach you, have Shell on for the whole weight of it.",
+    loy_forty_legs: "Hit Loy as often as you can, because a small hit takes off a pair of legs just as a big one does. Moult when most of them are off.",
     loy_her: `Make your first hit each turn a small one. On the turn Loy is about to climb out, knock Loy's Shell off, because what is left of it makes the ${card("crusher")} hit harder.`,
     loy_you: "Win with a few great attacks, because each one you play is one more hit on you. Knock Loy's Shell off before you moult, or Loy moults it into Might.",
     loy_cast: "Break it quickly. This one does not come down on you, and Loy is out in the open again. Leave no other cast lying.",
