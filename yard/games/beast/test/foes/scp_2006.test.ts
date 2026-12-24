@@ -119,13 +119,17 @@ describe("SCP-2006", () => {
     expect(gives({ ...f, s: back }, 1)).toEqual([again]);
   });
 
-  it.each([false, true])("gathers itself for a turn, showing what the next one hits for, and then hits for that (Hard: %s)", (hard) => {
-    const f = fight(["duck"], { hard, room: "boss_2006" });
-    const one = asShown(f);
-    expect(one.lost).toBe(0);
-    const two = asShown(one.after);
-    expect(two.lost).toBeGreaterThan(0);
-    expect(moveOf(f, 0)).toContain(String(two.lost));
-    expect(moveOf(one.after, 0)).toBe(`Drop the Sheet ${two.lost}`);
+  it.each([false, true])("hits every turn for what it says, and each of its two moves harder the next time round (Hard: %s)", (hard) => {
+    let f = fight(["duck"], { hard, room: "boss_2006" });
+    const lost: number[] = [];
+    for (const name of ["Say Boo", "Drop the Sheet", "Say Boo", "Drop the Sheet"]) {
+      const said = moveOf(f, 0), turn = asShown(f);
+      expect(said).toBe(`${name} ${turn.lost}`);
+      lost.push(turn.lost);
+      f = turn.after;
+    }
+    expect(lost[1]).toBeGreaterThan(lost[0]!);
+    expect(lost[2]).toBeGreaterThan(lost[0]!);
+    expect(lost[3]).toBeGreaterThan(lost[1]!);
   });
 });
