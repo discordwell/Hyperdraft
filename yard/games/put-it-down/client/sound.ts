@@ -11,12 +11,14 @@ import { CARDS } from "../fight/cards.ts";
 import { cardOf } from "../fight/door.ts";
 import { GO_EACH, HERS_LATER, PRESS, passes, setsDown, when } from "../fight/times.ts";
 import type { PageEvent, Shape } from "./engine.ts";
-import { FIGHT, uidOf } from "./engine.ts";
+import { FIGHT, pitched, uidOf } from "./engine.ts";
 import { CLIMBS_MS } from "./house.ts";
 import { CLOSING, closes, isOnTheWay } from "./music/closing.ts";
 
 /** What is taken flies so long to where it is kept, and is heard as it lands; then the clock in the bar runs to the new time. In ms at Normal. */
 export const FLIES_MS = 350, CLOCK_MS = 500;
+/** A hand is dealt from left to right, a key to an eighth of the fight's beat (82 to the minute, music/states.ts), and each is heard as it lands in the row (key.tsx) and goes down. */
+export const DEALT = { gap: 92, sounds: 215 } as const;
 /** A key that was tuned stays where it is until its note has come right. */
 const TUNED_MS = 380;
 
@@ -187,9 +189,19 @@ const KEY_OF: ReadonlyMap<string, number> = (() => {
 export function noteOf(id: string, level: number): { readonly sound: string; readonly rate: number } {
   const midi = KEY_OF.get(id);
   if (midi === undefined) return { sound: "stuck", rate: 1 };
+  return keyAt(midi, level);
+}
+function keyAt(midi: number, level: number): { readonly sound: string; readonly rate: number } {
   const f = 440 * semis(midi - 69);
   const i = DRAWN.reduce((best, d, n) => (Math.abs(Math.log(d / f)) < Math.abs(Math.log(DRAWN[best]! / f)) ? n : best), 0);
   return { sound: `note.${i}${level > 0 ? "" : ".sour"}`, rate: f / DRAWN[i]! };
+}
+/** The keys a hand is dealt on, up to the C over the middle one: five to the octave, so that they sound well over every chord the two hands of the fight are at. */
+const RUN: readonly number[] = [48, 50, 52, 55, 57, 60, 62, 64, 67, 69, 72];
+/** What is heard as a key lands in the row: the hand is one run up the keys, and its last key the C, whatever the cards are. Each is as sour as its card is, and a curse has nothing behind it. */
+function dealtAt(f: Fight, uid: string, deals: number): SoundAsk {
+  const { id, level } = cardOf(f, uid), place = pitched(f, f.hand).indexOf(uid);
+  return CARDS[id]?.build === "curse" ? { sound: "stuck", gain: -4 } : { ...keyAt(RUN[Math.max(0, RUN.length - deals + place)]!, level), gain: -8 };
 }
 
 // ---- what is heard when ---------------------------------------------------------------------------------------------
@@ -285,12 +297,12 @@ export function cueOf(e: PageEvent, before: ObsOf<Shape> | null, level: MotionLe
     const lands = e.flies.what.map((x): SoundAsk => (x.t === "thing" ? { sound: "crate.on", gain: 2 } : x.t === "rungs" ? { sound: "note.5", rate: semis(3), gain: -6 } : x.t === "out" ? { sound: "crate.on", rate: 0.7, gain: -6 } : { sound: "crate.on", rate: 1.7, gain: -2 }));
     return level === "off" ? said(lands) : [{ beat: "hold", ms: FLIES_MS }, ...said(lands.map((a) => ({ ...a, after: FLIES_MS - 20 })))];
   }
-  // They climb to the next stop, the page turns to it, and the hand is run down the keys: each comes with its own note, and goes with the felt.
+  // They climb to the next stop, the page turns to it, and the hand comes as a run up the keys, and goes with the felt.
   if (e.e === "climbs") return level === "off" ? [] : [{ beat: "hold", ms: CLIMBS_MS }, ...said(steps(5, 30, 96, 2))];
   if (e.e === "opens") return [{ beat: "cut" }];
   if (e.e === "key") {
-    const { id, level: up } = cardOf(e.shown.fight, e.uid), pile = e.shown.fight.gone.includes(e.uid) ? "discard" : "spent";
-    return e.goes === "in" ? [{ beat: "card", uid: uidOf(e.uid), from: "draw", to: "hand", gap: 78 }, ...said([{ ...noteOf(id, up), ...(level === "off" ? {} : { after: 90 }), gain: -13 }])] : [{ beat: "card", uid: uidOf(e.uid), from: "hand", to: pile, gap: 34, behind: true }, ...said([{ sound: "felt" }])];
+    if (e.goes === "in") return [{ beat: "card", uid: uidOf(e.uid), from: "draw", to: "hand", gap: DEALT.gap }, ...said([{ ...dealtAt(e.shown.fight, e.uid, e.deals ?? e.shown.fight.hand.length), ...(level === "off" ? {} : { after: DEALT.sounds }) }])];
+    return [{ beat: "card", uid: uidOf(e.uid), from: "hand", to: e.shown.fight.gone.includes(e.uid) ? "discard" : "spent", gap: 34, behind: true }, ...said([{ sound: "felt" }])];
   }
   // A cue without a beat would begin with the last moment of the fight and wipe it off the board: these wait till it is over.
   const after: Beat = { beat: "hold", ms: 0 };

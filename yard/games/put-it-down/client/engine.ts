@@ -94,7 +94,7 @@ export const endsAt = (asked: number | null, now: number, f: Fight): boolean => 
 
 const fightIn = (s: RunState<Mine>): Fight | null => (s.place.at === "fight" && s.asks.length === 0 ? (s.place.fight as Fight) : null);
 /** As they lie in the hand: his low ones first. */
-const pitched = (f: Fight, uids: readonly string[]): readonly string[] => [...uids].sort((a, b) => pitch(cardOf(f, a).id) - pitch(cardOf(f, b).id));
+export const pitched = (f: Fight, uids: readonly string[]): readonly string[] => [...uids].sort((a, b) => pitch(cardOf(f, a).id) - pitch(cardOf(f, b).id));
 /**
  * The keys that go in a step, each a step of the page by itself: what leaves the hand, then the fight's moments, then what is dealt. The rules
  * move them all at once, and a hand came and went in one frame (a marker's film, 12-23).

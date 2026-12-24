@@ -25,6 +25,8 @@ const PARTED: Readonly<Record<string, string>> = { Counterweight: "Counter\u00ad
 const parted = (title: string): string => title.split(" ").map((word) => PARTED[word] ?? word).join(" ");
 /** The front of a key, seen while it is up. */
 const LIP = 12;
+/** How a key that is dealt goes down and comes up: so far, all of it in so long, and this share of that on the way down. */
+const DIPS = { by: 14, ms: 270, down: 0.22 } as const;
 /** The black keys end here, whatever the picture gives way. */
 const BLACK = 0.27;
 /** A covered key lower than this lies in a phone's hand, or is held as small: its name takes two lines of 12 px, and its picture what is left. */
@@ -45,6 +47,13 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
   const flying = useFlying(face.uid);
   const phone = useForm() === "phone";
   const text = useRef<HTMLDivElement>(null);
+  const key = useRef<HTMLDivElement>(null);
+  const flew = useRef(flying);
+  // Come down in the row it goes down under its own weight, as its note sounds (sound.ts `DEALT`), and up again. None flies with motion off.
+  useLayoutEffect(() => {
+    if (flew.current && !flying && zone === "hand") key.current?.animate([{ translate: "0 0" }, { translate: `0 ${DIPS.by}px`, offset: DIPS.down, easing: "ease-out" }, { translate: "0 0" }], { duration: DIPS.ms, easing: "ease-in" });
+    flew.current = flying;
+  }, [flying]);
   const called = useRef<HTMLSpanElement>(null);
   const [step, setStep] = useState(0);
   const steps = phone ? PHONE : zone === "hand" ? HAND : PAGE;
@@ -80,7 +89,7 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
   const black = { w: Math.max(18, Math.round(seen * 0.16)), h: Math.min(phone && !low ? back : h, Math.round((h - (front?.h ?? 0)) * (low ? 0.36 : BLACK))) };
   return (
     <div
-      className="card" data-card={face.title} data-card-uid={face.uid} data-card-zone={zone} data-card-kind={face.kind} data-rarity={face.rarity}
+      ref={key} className="card" data-card={face.title} data-card-uid={face.uid} data-card-zone={zone} data-card-kind={face.kind} data-rarity={face.rarity}
       data-upgraded={face.upgraded ? "true" : undefined} data-tier={face.tier} data-selected={selected ? "true" : undefined}
       style={{ position: "relative", width: w, height: h, textAlign: "center", color: INK.lacquer, borderRadius: "3px 3px 9px 9px", overflow: "hidden", transform: sunk ? `translateY(${low ? 5 : LIP - 3}px)` : undefined, transition: "transform 90ms ease-out", boxShadow: playable ? `0 3px 0 ${INK.shade}, 0 10px 16px rgb(0 0 0 / 0.35)` : "none", filter: playable ? undefined : "brightness(0.74) saturate(0.7)", ...style, ...(flying ? { visibility: "hidden" } : {}) }}
     >

@@ -22,14 +22,13 @@ import type { End, Shown } from "../fight/beam.ts";
 import type { Fight } from "../fight/door.ts";
 import { landingOf } from "../fight/landings.ts";
 import { BREATH, cardOf, costNow, whyNot } from "../fight/door.ts";
-import { pitch } from "../fight/cards.ts";
 import { setsDown } from "../fight/times.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { pageTakenBy } from "../../../packages/shell/src/app/keys.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import { whole } from "./art.tsx";
-import { FIGHT, endsAt } from "./engine.ts";
+import { FIGHT, endsAt, pitched } from "./engine.ts";
 import { Key } from "./key.tsx";
 import { BAR_READS, freeOfBar, onPage, phoneFight } from "./phone.ts";
 import { Rungs } from "./rungs.tsx";
@@ -180,7 +179,7 @@ export function FightPage(props: Props) {
   // In the lesson its words stand at the top of the page, where somebody's head and number are: all of it stands lower, and the hand is nearly empty.
   const board: Rect = on !== null ? on.rect : { x: 16, y: BAR_H + 12 + (f.lesson ? 96 : 0), w: w - 32, h: top - BAR_H - 24 };
   const plays = now ? [...m.legal].flatMap((k) => ((play) => (play === null ? [] : [{ ...play, key: key(k) }]))(playOf(k.slice(FIGHT.length)))) : [];
-  const cards = [...f.hand].sort((a, b) => pitch(cardOf(f, a).id) - pitch(cardOf(f, b).id)).map((uid): HandCard => {
+  const cards = pitched(f, f.hand).map((uid): HandCard => {
     const { id, level } = cardOf(f, uid);
     // A key that came back in this turn costs more, and shows it.
     const cost = costNow(f, uid);

@@ -3,7 +3,7 @@
 import { expect, test } from "vitest";
 import type { Ev, Fight, Shown } from "../../fight/beam.ts";
 import { HERS_LATER, setsDown } from "../../fight/times.ts";
-import { FIGHT, type PageEvent, engine } from "../engine.ts";
+import { FIGHT, type PageEvent, engine, pitched } from "../engine.ts";
 import { lesson } from "../lesson.ts";
 import { audio } from "../music.ts";
 import { closes } from "../music/closing.ts";
@@ -29,4 +29,17 @@ test("the last one's going has it, and with no motion only the chord it comes to
   expect(heard("light")).toEqual(expect.arrayContaining(["door.0", "door.1", "door.2", "door.3", "lands.his", "lands.hers"]));
   expect(heard("off").filter((s) => /^(door|lands)/.test(s))).toEqual(["lands.his", "lands.hers"]);
   for (const s of heard("light")) expect(audio.sounds, s).toHaveProperty([s]);
+});
+
+test("a hand is dealt as one run up the keys, whatever its cards are, and a curse in it is dull", () => {
+  const drawn = [98, 164.81, 261.63, 440, 783.99, 1567.98], stands = lesson.run(lesson.steps()[0]!.state as Fight);
+  const deck = ["grip", "heave", "geton", "shove", "stuck", "heave"].map((id, i) => ({ uid: `c${i + 1}`, id, level: i % 2 })), fight = { ...((stands.place as { fight: Fight }).fight), cards: deck };
+  for (const n of [1, 3, 6]) {
+    const all = pitched(fight, deck.slice(0, n).map((c) => c.uid));
+    const heard = all.map((uid, i) => cueOf({ e: "key", uid, goes: "in", deals: n, shown: { fight: { ...fight, hand: all.slice(0, i + 1) }, ev: null, ms: 0 } }, null).flatMap((b) => (b.beat === "sound" ? [b] : []))[0]!);
+    const notes = heard.flatMap(({ sound, rate }) => (sound === "stuck" ? [] : [drawn[Number(sound.split(".")[1])]! * rate!]));
+    expect(notes).toEqual([...notes].sort((a, b) => a - b));
+    expect(new Set(notes).size).toBe(all.filter((uid) => uid !== "c5").length);
+    if (n < 5) expect(notes.at(-1)).toBeCloseTo(523.25, 0);
+  }
 });
