@@ -311,7 +311,7 @@ export function SetCard({ id, side, slot, row, ghost }: { id: string; side: Side
   const up = !!card?.up, link = board.chain.find((l) => l.card === id), away = up && (table.shows?.id === id || !!link) && isHeld(card, link?.by ?? side, board), live = up || !!card?.live, s = useSolid(court.back(side, slot, row, live));
   useTurned(id, own, card, ghost || away ? undefined : up ? 'up' : 'set');
   if (!card) return null;
-  const guess = side === 'foe' && board.guess.at.includes(id) && !board.guess.done && board.active === 'you';
+  const guess = side === 'foe' && !!card?.hidden && board.guess.at.includes(id) && !board.guess.done && board.active === 'you';
   return (
     <Thing
       id={id} ghost={ghost} className="yg-block yg-back" style={{ ...boxStyle(s), '--w': `${s.box.width}px` } as CSSProperties}

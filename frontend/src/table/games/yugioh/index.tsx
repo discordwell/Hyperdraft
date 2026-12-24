@@ -64,7 +64,7 @@ function lying(card: Card, id: string, board: DuelBoard): string[] {
   if (went) said.push(card.yours ? `They saw it let ${went} pass.` : `Let ${went} pass.`);
   if (not.length) said.push(`Does not answer ${not.join(' or ')}.`);
   if (out.includes('neither')) said.push('Answers an attack or a summon.');
-  if (board.guess.at.includes(id)) said.push(board.guess.done ? 'You have made your Guess for this turn.' : `${board.active === 'you' ? 'Guess' : 'On your turn you may guess'} what it answers: right, it is destroyed; wrong, you lose ${board.guess.cost}.`);
+  if (card.hidden && board.guess.at.includes(id)) said.push(board.guess.done ? 'You have made your Guess for this turn.' : `${board.active === 'you' ? 'Guess' : 'On your turn you may guess'} what it answers: right, it is destroyed; wrong, you lose ${board.guess.cost}.`);
   // lead, 2026-12-24 (polish-13): these words.
   else if (card.hidden) said.push(`You may guess this card once you have attacked or summoned and it stayed down. Right: it is destroyed. Wrong: you lose ${board.guess.cost}.`);
   return said;

@@ -219,10 +219,11 @@ class Yugioh(TableGame):
     # ---- what the screen shows
 
     def at_end(self, game: Any, seat: str) -> dict[str, Any]:
-        """What still lies face-down is seen for what it was."""
+        """What still lies face-down is seen for what it was. ``guess`` stays: by where a board's lists say the cards lie, a match
+        that is over is found again after an update (``_lying``), those that ended before there was this too."""
         d = (game.settled or game.duel).copy()
         d.known |= {x.id for s in (0, 1) for x in (*d.mons(s), *d.backs(s)) if (x.pos == SET if isinstance(x, Mon) else not x.up)}
-        return self.board(DuelGame(d), seat)
+        return {**self.board(DuelGame(d), seat), "guess": self.board(game, seat)["guess"]}
 
     def board(self, game: Any, seat: str) -> dict[str, Any]:
         d, me = game.settled or game.duel, SEATS.index(seat)
