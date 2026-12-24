@@ -169,13 +169,11 @@
       "kind": "character",
       "owner": "a video game (SCP – Containment Breach)",
       "match": [
-        "d 9341",
-        "d9341",
         "dr maynard",
         "agent skinner"
       ],
-      "instead": "beast's own hero and cast",
-      "why": "The game's player character and its invented staff [read: genre R34, R40]."
+      "instead": "beast's own hero and cast; D-9341 by his number, credited",
+      "why": "The game's player character and its invented staff [read: genre R34, R40]. [amended: 2026-12-24, as licence-1 was for SCP-173] D-9341 is a man of Act 2: that game is under CC BY-SA 3.0 as its source's page says, so his number stands with its credit, and its staff stay out."
     },
     {
       "id": "genre-15",
@@ -347,7 +345,7 @@
         "ikea"
       ],
       "instead": "a furniture warehouse",
-      "why": "The entry describes a store 'previously owned by and branded as IKEA' [read: genre R22]; LN12 (1) bars real company names."
+      "why": "The entry describes a store 'previously owned by and branded as IKEA' [read: genre R22]; LN12 (1) bars real company names. [2026-12-24] The one place it stands is the entry's title in the credit of SCP-3008 (licence-3), as the licence asks."
     },
     {
       "id": "genre-31",

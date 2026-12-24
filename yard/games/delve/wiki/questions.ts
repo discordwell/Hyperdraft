@@ -177,7 +177,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "move-laid",
       q: "Can I move a card after I have laid it?",
-      a: "Yes, until you press Work. Drag it to another block, or press it to take it back to your hand.",
+      a: "Yes, until you press Work. Drag it to another block or back to your hand. With a mouse you can also click it, and click again where you want it. A tap on it takes it back to your hand.",
       also: ["Can I take a card back from a block?", "Can I take back a card I laid?", "Can I change where a card lies?", "Can I put a laid card back in my hand?"],
     },
   ],

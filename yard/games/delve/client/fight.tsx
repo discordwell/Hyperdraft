@@ -6,11 +6,12 @@
 //
 // The turn (synthesis 2.2, 2.3): drag a hand card onto a block (or press it, then a block) to lay it; drag a laid card
 // along the course to move it, the others making room (rearrange.ts), or off the course to take it back; press a laid
-// card to lift it back; press Work, or E, to fire the row. While a card is held over a place, every number on the page is
+// card to lift it back. A mouse's click takes up a card of the hand or a laid one, which then goes with the mouse to the next
+// click (carried.ts). Press Work, or E, to fire the row. While a card is held over a place, every number on the page is
 // what laying it there would make it (`modelIf`). A block that refuses a card says why. No energy, no timer, no
 // turn number: numbers and glyphs at rest, their sentences in tooltips (L74; LN34).
 
-import type { CSSProperties, HTMLAttributes, PointerEvent, ReactNode } from "react";
+import type { CSSProperties, HTMLAttributes, PointerEvent, ReactNode, RefObject } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { EnemyId, EnemyView, IntentView, MovesView } from "../../../packages/core/src/index.ts";
@@ -19,8 +20,8 @@ import type { Says } from "../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
-import type { DragState, DragStore } from "../../../packages/shell/src/ui/drag.ts";
-import { designPoint, designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import type { DragState, DragStore, DropTarget } from "../../../packages/shell/src/ui/drag.ts";
+import { designPoint, designRect, drags, startDrag, targetsOnPage } from "../../../packages/shell/src/ui/drag.ts";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { glyphTitle } from "./glyphs.tsx";
@@ -46,6 +47,8 @@ import { ReadsLit } from "./reads.tsx";
 import { foeTouched } from "./answers.ts";
 import { oreInks } from "./bar.tsx";
 import { setDown } from "./beats.tsx";
+import type { Ground as CarryGround, Taken } from "./carried.ts";
+import { goesTo, groundIn, useCarried } from "./carried.ts";
 import { Chip, Course, HeldOver, HeldSmall, lyingAt, rowFace, useDragged, workPressed } from "./course.tsx";
 import { whatIf } from "./engine.tsx";
 import { useRaises } from "./hand-lifts.tsx";
@@ -1207,13 +1210,20 @@ export function watchAway(store: DragStore, hand: () => Rect | null, say: (uid: 
     seen = back.id;
     const was = last;
     last = null;
-    if (was === null || was.over !== null || was.from !== ZONE.hand) return;
+    // One that went with the mouse says it itself where a click lets it go (carried.ts), and nothing where WORK or UNDO sent it home.
+    if (was === null || was.over !== null || was.from !== ZONE.hand || was.carried === true) return;
     const h = hand();
     if (h !== null && h.w > 0 && was.x >= h.x && was.x <= h.x + h.w && was.y >= h.y && was.y <= h.y + h.h) return;
     const { x, y } = was.at ?? was;
     say(was.uid, { x, y });
   });
 }
+
+/**
+ * `nearBlock` of the blocks as they stand on the page. The shell keeps places that go by the pointer, as the blocks do, from
+ * what it asks about near ones. Regression (2026-12-24): since they do, a card let go beside a block was laid on none.
+ */
+export const besideBlocks = (_: readonly DropTarget[], p: { readonly x: number; readonly y: number }, hand: Rect | null): DropTarget | null => nearBlock(targetsOnPage(), p, hand);
 
 /**
  * What a card dropped on the page does (table.tsx `letGo`): on a block that takes it, it is laid or moved there (`act`),
@@ -1239,21 +1249,21 @@ export function dropper(turn: () => CourseTurn | null, act: (key: ActionKey) => 
  * The key letting go of the dragged card now would send, or null where it would send none. Read as the key alone, so the
  * page draws again when the card comes over another place, never for each move of the pointer.
  */
-function useDropKey(m: Model): ActionKey | null {
+function useDropKey(m: Model, ground: RefObject<CarryGround | null>): ActionKey | null {
   const read = (): ActionKey | null => {
     const d = drags.get();
     const turn = m.obs?.turn ?? null;
-    const r = d === null || turn === null ? null : letGo(turn, d);
+    const r = d === null || turn === null ? null : goesTo(turn, d, ground.current);
     return r !== null && "key" in r ? r.key : null;
   };
   return useSyncExternalStore(drags.subscribe, read, read);
 }
 
-/** A hand card dragged is under the pointer, and one nothing took is on its way home: its place in the hand is kept, faint, until it lies there, so the card is seen in one place. A phone's tab writes its own opacity. */
+/** A hand card dragged is under the pointer, and one nothing took is on its way home: its place in the hand is kept, faint, until it lies there, so the card is seen in one place; one may be on its way as the next is taken up. A phone's tab writes its own opacity. */
 export function LiftedFromHand() {
-  const away = () => (drags.get() ?? drags.getBack())?.uid ?? null;
-  const uid = useSyncExternalStore(drags.subscribe, away, away);
-  return uid === null ? null : <style>{`[data-zone="${ZONE.hand}"] [data-card-uid="${uid}"] { opacity: 0.3 !important; }`}</style>;
+  const away = () => [drags.get(), drags.getBack()].flatMap((x) => (x === null ? [] : [`[data-zone="${ZONE.hand}"] [data-card-uid="${x.uid}"]`])).join(", ");
+  const places = useSyncExternalStore(drags.subscribe, away, away);
+  return places === "" ? null : <style>{`${places} { opacity: 0.3 !important; }`}</style>;
 }
 
 /**
@@ -1431,15 +1441,23 @@ export function Fight(props: Props) {
   latest.current = real;
   // While a card is held over a place, the page reads as if it were laid there: dragged there, or picked by a click with
   // the pointer on the place.
-  const dropKey = useDropKey(real);
+  const under = useRef<CarryGround | null>(null);
+  const dropKey = useDropKey(real, under);
   const [pointed, setPointed] = useState<{ readonly key: ActionKey; readonly aim: number | null; readonly obs: DelveObs | null } | null>(null);
-  // A place pointed at with another card picked, or before the row changed, says nothing of this one.
-  const goes = dropKey ?? (pointed !== null && real.aim !== null && pointed.aim === real.aim && pointed.obs === real.obs ? pointed.key : null);
+  const dragged = useDragged();
+  // A place pointed at with another card picked, or before the row changed, says nothing of this one; and with a card in the air, where that is says it alone.
+  const goes = dropKey ?? (dragged === null && pointed !== null && real.aim !== null && pointed.aim === real.aim && pointed.obs === real.obs ? pointed.key : null);
   const m = useMemo(() => modelIf(real, goes), [real, goes]);
   const store = useStore();
   const { settings: { labels: names, motion }, busy } = useSnap().shell, pace = usePace();
-  const dragged = useDragged();
   const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const takesUp = useCarried(real, under, {
+    lay: (key) => setDown(() => send({ kind: "act", key })),
+    say: refuser(setRefusal),
+    away: (uid) => awayWords(latest.current.obs?.turn ?? null, uid),
+    drop: () => send({ kind: "local", msg: { t: "drop" } }),
+    blocked: () => latest.current.shell.replayKind === "other",
+  });
   // The opening gone by (its number): on a phone the stage's line waits for it, as the short stage holds one of them.
   const [openingGone, setOpeningGone] = useState<number | null>(null);
   useEffect(() => {
@@ -1467,6 +1485,7 @@ export function Fight(props: Props) {
   const v = m.view?.inner.encounter ?? null;
   const course = courseOf(o);
   const place = course?.place ?? "fell";
+  under.current = isPhone(l) || course === null ? null : groundIn(l, course.len);
   // Every nugget of the page is this seam's metal (2026-12-23: ore is the nugget everywhere, the rock is the seam alone).
   const inks = course === null ? {} : oreInks(course.seam.metal);
   // Until the replay has folded the fight's start in, nothing of it is drawn but the ground: no foe, no card, no number.
@@ -1546,7 +1565,7 @@ export function Fight(props: Props) {
   const lifted = (uid: number, from: string, e: PointerEvent<HTMLElement>, card: Rect) => {
     // A card of the hand that no block takes is not lifted: the press that would have says why (2026-12-24, as asked of every card).
     const no = from === ZONE.hand ? laysNowhere(latest.current.obs?.turn ?? null, uid) : null;
-    startDrag({ uid, from, event: e.nativeEvent, card, blocked, near: nearBlock, away: from !== ZONE.hand, onDrop: (_, _over, held) => dropped(held), ...(no === null ? {} : { refuse: (point) => say(no, 0, point) }) });
+    startDrag({ uid, from, event: e.nativeEvent, card, blocked, near: besideBlocks, away: from !== ZONE.hand, onDrop: (_, _over, held) => dropped(held), ...(no === null ? {} : { refuse: (point) => say(no, 0, point) }) });
   };
   const dragLaid = (uid: number, from: number) => (e: PointerEvent<HTMLElement>) => {
     const r = designRect(e.currentTarget);
@@ -1572,10 +1591,21 @@ export function Fight(props: Props) {
     const { w, h } = cellAt(l.course, 0, o.turn?.widths[s.uid] ?? 1), k = Math.max(1, HELD_LEAST.w / w, HELD_LEAST.h / h);
     return { w: w * k, h: lyingAt(o, s.uid, { x: 0, y: 0, w: w * k, h: h * k }).h };
   };
-  const pick = (uid: number) => {
+  const pick = (uid: number, by: Taken | null) => {
     const p = pressCard(turn, m.aim, uid);
-    if ("why" in p) say(p.why, 0);
-    else send({ kind: "local", msg: p.msg });
+    if ("why" in p) {
+      if (m.aim !== null && by !== null) send({ kind: "local", msg: { t: "drop" } });
+      return say(p.why, 0);
+    }
+    send({ kind: "local", msg: p.msg });
+    if (p.msg.t === "aim" && by !== null) takesUp(uid, ZONE.hand, by);
+  };
+  // A laid card goes with the mouse from a click on; with one in the air already the click is that one's.
+  const takeLaid = (uid: number, from: number, by: Taken): boolean => {
+    if (turn?.moves[uid] === undefined || drags.get() !== null || blocked()) return false;
+    send({ kind: "local", msg: { t: "aim", card: uid } });
+    takesUp(uid, ZONE.block(from), by);
+    return true;
   };
   // A chassis action the fight offers that is none of the course's (no delve card opens one): its button, named as the
   // engine names it, so no legal action is left without a control. Read from the presented page's own observation, as
@@ -1746,7 +1776,7 @@ export function Fight(props: Props) {
           boss's opening, "LAST FIGHT", lay under Wren's line). Its time starts once it shows, so it is still read. */}
       {stageLineOf(o) !== null && lineKeyOf(o) !== (m.linePassed ?? null) && (m.opening === null || shares || openingGone === m.opening.n) && <StageLine key={lineKeyOf(o)!} line={stageLineOf(o)!} l={l} figures={bodies} free={free === null ? [] : [free.past, free.between]} />}
       </UnderSheet>
-      <Course m={m} real={real} l={l} act={act} say={picked === undefined ? say : (why, at) => (say(why, at), back())} hands={{ onDown: turn !== null ? dragLaid : undefined, over: (key) => setPointed(key === null ? null : { key, aim: real.aim, obs: real.obs }) }} />
+      <Course m={m} real={real} l={l} act={act} say={picked === undefined ? say : (why, at) => (say(why, at), back())} hands={{ onDown: turn !== null ? dragLaid : undefined, onTake: takeLaid, over: (key) => setPointed(key === null ? null : { key, aim: real.aim, obs: real.obs }) }} />
       {refusal !== null && refusal.point === undefined && <BlockSaysNo key={refusal.n} at={refusal.at} />}
       {refusal !== null && (
         <div role="status" data-refusal={refusal.point === undefined ? refusal.at : "away"} style={{ position: "absolute", ...(phone !== null ? ((r) => ({ left: r.x, top: r.y, width: r.w, minHeight: r.h, boxSizing: "border-box" as const, display: "grid", alignContent: "center" }))(phoneRefusal(phone, refusal.at, refusal.point, picked === undefined ? null : pickedAt(phone, picked.faced.face, foesFrom))) : refusalBox(l, refusal)), padding: "3px 10px", background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 6, fontSize: "var(--fs-md)", textAlign: "center", zIndex: "var(--z-flight)", pointerEvents: "none" }}>
@@ -1787,7 +1817,7 @@ export function Fight(props: Props) {
           items={hand.map((h, i) => ({ uid: h.uid, card: h.card, faced: h.faced, chips: h.chips, raised: h.raised, takes: takes[i]!, more: m.more?.includes(h.uid) === true, order: orderIn(left, h.uid), firing: throwing === h.uid, can: plays(h), why: laysNowhere(turnFor(h.uid), h.uid), says: costSays(o, h.uid), ahead: ahead(i) }))}
           aim={m.aim}
           onDown={turn === null ? undefined : (uid, e, card) => lifted(uid, ZONE.hand, e, card)}
-          onPick={(uid) => turn !== null && pick(uid)}
+          onPick={(uid, by) => turn !== null && pick(uid, by)}
         />
         </>
       )}
@@ -1807,7 +1837,7 @@ export function Fight(props: Props) {
       <OreFlies l={l} />
       <LiftedFromHand />
       <ReadsLit o={o} picked={m.aim} />
-      <DragLayer faceOf={heldFace} sizeAt={heldSize} {...(phone === null ? (dropKey === null ? {} : { draw: (face, w, h) => <HeldOver m={m} o={o} face={face} w={w} h={h} /> }) : { draw: (face, w, h) => <HeldSmall m={m} o={o} face={face} w={w} h={h} /> })} />
+      <DragLayer faceOf={heldFace} sizeAt={heldSize} {...(phone === null ? (dragged === null || !laidNow.has(dragged) ? {} : { draw: (face, w, h) => <HeldOver m={m} o={o} face={face} w={w} h={h} /> }) : { draw: (face, w, h) => <HeldSmall m={m} o={o} face={face} w={w} h={h} /> })} />
     </div>
     </SheetRoom.Provider>
   );
