@@ -124,12 +124,6 @@ export function routeKey<G extends GameShape>(store: Store<G>, e: KeyPress): boo
     return true;
   }
   if (taken !== null) {
-    // Over the deck or the map that a game's own signs opened, its key puts it away, and the other's opens that one in its place.
-    if (sign !== null && SIGN_DRAWERS.some((d) => taken === `drawer:${d}`)) {
-      store.openDrawer(sign);
-      e.preventDefault();
-      return true;
-    }
     // The way back is gone by the same keys while it stands open.
     const listed = taken === "way back" && onTheWay(e);
     // What lies over the run's page with its bar on it (`Views.over`) has UNDO there, and its keys with it. Regression (2026-12-24): gone
