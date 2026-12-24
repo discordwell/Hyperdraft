@@ -61,6 +61,15 @@ describe('what a press on a cell and a card let go there mean', () => {
     expect(found(trade('t1', 'mon', 'Once a turn'))).toEqual([]);
   });
 
+  // Its gear stood framed and wanted a card, the Embassy was carried onto it, and was played (2026-12-24).
+  it('is a sale for a card of the hand let go on The Broken Auction, as for one pressed after it', () => {
+    const sell = (id: string, card: string, why: string | null = null) => move(id, { kind: 'use', source: 'auction', targets: [card], placement: null, why_not: why });
+    const thieves = { ...guards, you: { side: 'thieves', hand: ['embassy', 'bell'] } } as unknown as Scp, all = [sell('s1', 'embassy'), sell('s2', 'bell')];
+    expect(moves(all, thieves).slice(2).map(({ id, source, targets }) => ({ id, source, targets }))).toEqual([{ id: 's1', source: 'embassy', targets: ['auction'] }, { id: 's2', source: 'bell', targets: ['auction'] }]);
+    const used = [sell('s1', 'embassy', 'Once a turn')];
+    expect(moves(used, thieves)).toBe(used);
+  });
+
   it('is nothing else for the thieves, or where neither is to be had', () => {
     const all = [heat(1), lock(1, null)];
     expect(moves(all, { ...guards, you: { side: 'thieves', hand: [] } } as unknown as Scp)).toBe(all);
