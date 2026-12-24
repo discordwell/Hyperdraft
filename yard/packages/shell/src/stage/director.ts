@@ -3491,8 +3491,8 @@ export class Director {
     if (this.reduced) {
       if (how === "fall") r.pose.cut(t, falls ? "defeat" : "hit");
       if (stays) r.kind = "down";
-      // Down on ground the scene knows of, he lies on it till he has been seen there.
-      else r.leaveAt = t + (this.ground !== null && r.down.final() > 0 ? LIES_ON.still : beat.reducedHold);
+      // Down on ground the scene knows of, he lies on it as long as with motion on.
+      else r.leaveAt = t + (this.ground !== null && r.down.final() > 0 ? LIES_ON.still + LIES_ON.fades : beat.reducedHold);
       return;
     }
     if (by !== undefined) {
@@ -3654,6 +3654,7 @@ export class Director {
       if (this.ground !== null && knocks === null && (this.env.plays?.(r.who, "defeat") ?? false) !== false) this.act(r.who, "defeat", t, 0, [], [], undefined, true);
       r.pool.place(0);
       r.value.place(r.bright * LIES.light);
+      if (this.ground !== null) r.knock.place(this.throwsTo(r, 0, null));
       r.down.place(1);
       return;
     }
