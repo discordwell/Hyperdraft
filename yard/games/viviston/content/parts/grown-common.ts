@@ -328,16 +328,19 @@ export const hug = part({
   text: "Its squeeze takes pull from a ship for good, not hull. Less grip then catches that ship.",
   job: "makes a foe easier for everybody",
   on: {
-    work: (c, _, n, id, g) => {
+    work: (c, a, n, id, g) => {
       const f = c.foe(id);
       if (!f) return;
       const took = loosen(c, id, g, n.least);
       if (n.shots * took > 0) c.weaken(f, n.shots * took);
-      if (n.least === 0 && f.pull <= 0) c.keep(f, FOR_GOOD);
+      if (n.least > 0 || f.pull > 0) return 0;
+      // What is no hull does not break: that one stays caught, or whoever Appeal still had to let out would never come.
+      if (c.hulled(f)) c.breakFoe(f, a);
+      else c.keep(f, FOR_GOOD);
       return 0;
     },
   },
-  own: { name: "Full Stall", grip: 5, n: { least: 0 }, text: "With no pull left, the ship stays caught for the rest of the fight, without a hand." },
+  own: { name: "Full Stall", grip: 5, n: { least: 0 }, text: "With no pull left, the ship breaks." },
   metal: { name: "Smothered Blows", n: { shots: 1 }, text: "Every blow of that ship gets smaller by as much, too." },
 });
 
