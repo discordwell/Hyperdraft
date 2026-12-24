@@ -1,5 +1,5 @@
-on machine 4
-far: three heavy things run on machine 4, yours waits for a place
+on machine 1
+far: three heavy things run on machine 1, yours waits for a place
 clankers compiled
 depths compiled
 draft compiled
@@ -23,17 +23,4 @@ clankers plays: 0
 scp plays: 1
 pokemon plays: 0
 mtg plays: 0
-E           src.table.match.Stale: stop is not a move now
-E       AssertionError: assert {'draft'} == {'cats', 'cla...thstone', ...}
-E         
-E         Extra items in the right set:
-E         'clankers'
-E         'cats'
-E         'depths'
-E         'finance'
-E         'minecraft'...
-E         
-E         ...Full output truncated, use '-vv' to show
-FAILED tests/table/test_guest.py::test_a_line_looked_at_is_the_line_played[pokemon]
-FAILED tests/table/test_lessons.py::test_every_game_has_a_tutorial - Assertio...
-2 failed, 1128 passed, 42 skipped in 240.80s (0:04:00)
+1129 passed, 42 skipped in 86.97s (0:01:26)

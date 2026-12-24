@@ -1,5 +1,13 @@
-build 53 = 252edc6fe2119aacb9e34921946615e76bb4b057
+build 53 = 83d15f443ce42c6b1f6df748fbee5ff9861d43a1
 changed on the server: src/ai/core/uncollected.py src/ai/depths/think.py src/ai/kindling/port.py src/ai/minecraft/bot.py src/ai/pokemon/bot.py src/ai/pokemon/think.py src/ai/yugioh/bot.py src/engine/activated.py src/engine/clankers_core.py src/engine/depths_core.py src/engine/hearthstone_core.py src/engine/kindling_core.py src/engine/mana.py src/engine/pokemon_core.py src/table/game.py src/table/games/_draft_board.py src/table/games/clankers.py src/table/games/depths.py src/table/games/hearthstone.py src/table/games/kindling.py src/table/games/minecraft.py src/table/games/pokemon.py src/table/match.py src/wiki/clankers.py src/wiki/entries.py src/wiki/scp.py 
 older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, mtg, pokemon, scp, yugioh
 2 names gone from all of src/cards
 matches: hearthstone phone pokemon desk mtg phone yugioh desk depths phone clankers desk minecraft phone kindling desk draft phone scp desk finance phone cats desk
+type check: exit 0
+      Tests  1973 passed (1973)
+3525 tests dealt:
+1763 passed in 125.40s (0:02:05)
+1761 passed, 1 skipped in 251.80s (0:04:11)
+1129 passed, 42 skipped in 86.97s (0:01:26)
+matches: 12 of 12, threw: 0, broke: 0
+07:23
