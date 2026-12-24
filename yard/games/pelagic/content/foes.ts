@@ -229,9 +229,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[sword(21), light(7), light(4)]],
     turned: { turns: [[light(7), light(6), light(6)], [heavy(10), light(6), light(5)]], frenzy: true } },
   // Who bleeds this turn, she or he: a strike of hers sets his pack on him, and a strike of his that gets past her guards sets it
-  // on her. So she strikes with what she can and keeps every drop, or holds still a turn and they bite nobody. His own strikes
-  // are few and thick early, then a light one beside the thick, which is the one that is let through. Once he cannot stop
-  // bleeding the pack has him every turn, and her only if she bled: a clean turn is worth all of them, and so is a pack left alive.
+  // on her. So she strikes with what she can and keeps every drop, or holds still a turn and they bite nobody. From turn 3
+  // he strikes three times: with two strikes the two ghosts of one ink stopped all he had, nobody ever bled of him, and his
+  // pack bit only him (1.4 health a hunt, 2026-12-24). So one is let through, or a guard more stands in its way. Once he cannot
+  // stop bleeding the pack has him every turn, and her only if she bled: a clean turn is worth all of them, and so is a pack left alive.
   "boss-1b": { name: "Gloves", health: 58,
     own: { word: "blood", at: 32, kin: kinKey("kin-silky", 1), more: 2, says: "His pack bites whoever bled this turn, even him." },
     turns: [[grow(1)], [light(3), light(3)], [heavy(9), light(3)], [light(6), light(4)], [heavy(11, "through"), light(4), light(2)], [light(8), light(5), light(2)], [heavy(13, "through"), light(5), light(3)]],

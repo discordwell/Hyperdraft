@@ -71,7 +71,7 @@ function bell() {
 const winks: Who = (act, { x, y, k }) => {
   const her = profile('flasher',act,false), dark = '#271539', lit = '#a2404c', sways = hangs(10*k,6*k,3900,0,2,[x+60*k,y]), box = (X: number, Y: number, w: number, h: number) => [X-w*k,Y-h*k,2*w*k,2*h*k] as const
   const lid = (s: number, open: number) => path(`M-46 ${-s*2}A46 46 0 0 ${s > 0 ? 1 : 0} 46 ${-s*2}Q0 ${-s*open} -46 ${-s*2}Z`,dark,lit,5)
-  const lamps = ([[-106,-92,.7,0],[-176,22,.64,1]] as const).map(([u,v,big,i]) => ({ X: x+u*k, Y: y+v*k, z: big*k, i }))
+  const lamps = ([[-132,-88,.7,0],[-184,28,.64,1]] as const).map(([u,v,big,i]) => ({ X: x+u*k, Y: y+v*k, z: big*k, i }))
   const turns = (i: number, from: number, to: number) => ({ ms: 5200, ease: 'linear', steps: ([[0,0],[.46,0],[.48,1],[.94,1],[.96,0],[1,0]] as const).map(([at,on]) => ({ at, seen: on === i ? to : from })) })
   return [
     ...lamps.map(({ X, Y, i }) => moves(light(X,Y,190*k,160*k),box(X,Y,200,170),sways,turns(i,.12,1))),
