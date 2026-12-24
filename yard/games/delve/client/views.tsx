@@ -1570,6 +1570,8 @@ export const views: Views<Shape> = {
   drawers: { [DRAWER.deck]: inDrawer(Deck), [DRAWER.map]: inDrawer(MapOver), [DRAWER.draw]: inDrawer(DrawPile), [DRAWER.discard]: inDrawer(DiscardPile), [DRAWER.stats]: inDrawer(Stats) },
   // The act's map lies where it says itself (map-over.tsx), on a desk at one side of the page.
   full: { [DRAWER.map]: (box: DesignBox) => ({ x: 0, y: 0, ...box.size }) },
+  // On a desk it lies beside the cards she chooses between (map-over.tsx).
+  keepsOffers: true,
   corner: RunCorner,
   settings: SettingsBench,
   route,
