@@ -810,7 +810,7 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
         )}
         {o.kit !== undefined && (
           <span style={{ ...ON_PLATE, pointerEvents: "auto" }}>
-            <KitTaken flag={o.kit} />
+            <KitTaken flag={o.kit} o={o} />
           </span>
         )}
         {rest.length > 0 && (
@@ -940,7 +940,7 @@ function OpeningReward(props: Props) {
  * picture from the keepsakes' voxel models, its name, and what it does in his fight. It is Wren's now: never a control.
  * Its two lines are story and rules words (shell Offer.tsx's way), so the reward's words at rest stay its own.
  */
-function KitTaken(props: { readonly flag: string }) {
+function KitTaken(props: { readonly flag: string; readonly o: DelveObs }) {
   const name = KIT_FLAGS.find((f) => f.id === props.flag)?.name ?? props.flag;
   return (
     <div data-kit-taken={props.flag} className="row" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: KIT_TAKEN_H }}>
@@ -950,7 +950,7 @@ function KitTaken(props: { readonly flag: string }) {
       <span className="col" style={{ gap: 2, alignItems: "flex-start" }}>
         <span data-words="story" className="display" style={{ fontSize: "var(--fs-lg)" }}>{`You took ${name.replace(/^The /, "the ")}.`}</span>
         <span data-words="rules">
-          <Words text={kitDoes(props.flag)} />
+          <Words text={kitDoes(props.flag, props.o)} />
         </span>
       </span>
     </div>
