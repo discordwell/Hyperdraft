@@ -8,7 +8,7 @@ import type { PageKind, View, ViewProps, Views, Waiting } from "../../../package
 import { game } from "../content/index.ts";
 import { pageWaits } from "./arrive.ts";
 import { hasOwnCar } from "./art.tsx";
-import { RunPage, layerOf } from "./chart.tsx";
+import { MapOver, RunPage, cornerOf, layerOf, mapSpread } from "./chart.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { giftOver } from "./gift.tsx";
 import { Offer } from "./offer.tsx";
@@ -99,7 +99,9 @@ export const views: Views<Shape> = {
   // The services by the pack's screen names: the Cash Cow's shop (`fence`) and the engine shed (`study`); and the station both a drink and the shed are chosen at.
   services: { fence: behindIris(onLine("service", Shop)), study: behindIris(onLine("service", Shed)), station: behindIris(onLine("service", Station)) },
   ending: onStart(Ending),
-  drawers: { deck: DeckDrawer },
+  drawers: { deck: DeckDrawer, map: MapOver },
+  spread: { map: mapSpread },
+  corner: cornerOf,
   // One board over the page for all three, its flaps turning from one to the next (rows.tsx).
   settings: SettingsBoard,
   credits: CreditsBoard,

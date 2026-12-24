@@ -152,6 +152,7 @@ const TITLED: Readonly<Record<string, string>> = {
   "Remove a card": "t:shop",
   "Remove it": "t:shop",
   "Sell a card": "t:shop",
+  Map: "t:map",
   "What you owe": "t:bill-of-sale",
   "A carriage picked up": "t:pick-up",
   "No room for a carriage": "t:pick-up",

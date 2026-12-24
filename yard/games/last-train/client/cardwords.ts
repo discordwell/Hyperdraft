@@ -81,7 +81,7 @@ export const CARD_CSS = `
 }
 /* No word of a note stands alone on its last line. */
 .small { text-wrap: pretty; }
-[data-value-of], [data-region="run-bar"] { font-variant-numeric: tabular-nums; }
+[data-value-of], [data-region="run-bar"], [data-region="run-bar"] button { font-variant-numeric: tabular-nums; }
 /* The game's own words: heavier, and underlined under the pointer, for they say what they mean. */
 :root .kw { font-weight: ${WORDS_HEAVY.own}; }
 :root [data-side-name] .kw { font-weight: inherit; }

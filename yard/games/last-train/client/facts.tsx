@@ -456,6 +456,7 @@ function scripted(variant: string | null = null): readonly FrameRecord[] {
           const page = lt(own(at));
           push(foes === 1 ? "fight" : `fight-${foes}`, page);
           if (foes === 1) push("fight-deck", page, ["drawer:deck"]);
+          if (foes === 1) push("fight-map", page, ["drawer:map"]);
           if (sc.hand.length >= 10) push("fight-hand-10", page);
           const train = trainOf(at);
           // The highball offered where it does something: a car coupled to run, or Drag to clear.
