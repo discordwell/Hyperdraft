@@ -29,10 +29,10 @@ FIVE = {"heavier-than-he-looks": ("heavier", (330, 0, 1080)), "what-a-racket": (
 CRATE = {"one-more-crate": ("toolbox", (330, 80, 1342))}
 # A page shows the middle of its picture, wider than it was painted: with shares behind the name, only from here to there of its height, and from
 # there on of its width, so that the faces stand in that middle and what is on the board (at its right) stands before nobody.
-PAGES = {"places/shop": ("bg.shop", 0.04, 0.74), "places/rest": "bg.rest", "places/won": "bg.won", "places/lost": "bg.lost", "places/offer": ("bg.offer", 0.04, 0.9, 0.14)}
+PAGES = {"places/rest": "bg.rest", "places/won": "bg.won", "places/lost": "bg.lost", "places/offer": ("bg.offer", 0.04, 0.9, 0.14)}
 STOPS = {"places/narrow-door": ("stop.door", 0, 0.76), "places/blind-tuner": "stop.tuner", "places/soup": "stop.soup", "stops/wedding": "stop.wedding", "stops/dentist": ("stop.dentist", 0.02, 0.88), "stops/exam": "stop.exam", "stops/card-players": ("stop.cards", 0, 0.82), "stops/echo": "stop.echo", "stops/basket": "stop.basket"}
 # What stands on the lid and came cut out already, and how high it stands there. It is kept at six times that, for where it is offered.
-LID = {"lid/oil-tin": ("relic.oil", 46), "lid/sack-of-rice": ("relic.rice", 48), "lid/spare-webbing": ("relic.webbing", 58), "lid/rubber-gloves": ("relic.gloves", 24), "lid/lent-watch": ("relic.watch", 36)}
+LID = {"lid/sack-of-rice": ("relic.rice", 48), "lid/spare-webbing": ("relic.webbing", 58), "lid/rubber-gloves": ("relic.gloves", 24), "lid/lent-watch": ("relic.watch", 36)}
 
 
 def lid(sets):

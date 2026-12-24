@@ -54,7 +54,7 @@ const SHAPES: Readonly<Record<string, string>> = {
   "foe/night": fill("M34 98L36 44h28l2 54H54l-4-30-4 30Z", INK.linen) + line("M42 46v50M58 46v50", INK.red, 3) + dot(50, 28, 13, INK.skin) + fill("M36 24q14-20 28 0l-6-3-8 2-8-2Z", INK.lacquer) + fill("M14 50h24v26H14Z", INK.bone),
   "foe/lift": fill("M8 4h84v94H8Z", INK.seam) + fill("M16 12h68v80H16Z", INK.lamp) + fill("M16 12h20v80H16ZM64 12h20v80H64Z", INK.dust) + line("M50 12v80", INK.dark, 2) + dot(90, 52, 3, INK.red),
   "foe/crate": fill("M16 44h68v54H16Z", INK.ochre) + line("M16 62h68M16 80h68M36 44v54M64 44v54", INK.brass, 4),
-  "relic/oil": fill("M30 40h40v54H30Z", INK.leaf) + line("M56 40L78 12", INK.dust, 6) + fill("M38 56h24v18H38Z", INK.linen),
+  "relic/oil": fill("M30 40h40v54H30Z", INK.leaf) + line("M50 40V16", INK.dust, 6) + fill("M38 56h24v18H38Z", INK.linen),
   "relic/cage": line("M22 90h56M26 90V46a24 24 0 0 1 48 0v44M42 90V26M58 90V26M50 22V8", INK.brass, 4) + dot(50, 66, 9, INK.lamp),
   "relic/rice": fill("M22 34q28-16 56 0l6 58H16Z", INK.linen) + line("M26 34q24 12 48 0", INK.rust, 5),
   "relic/skate": fill("M4 38q6 14 20 14h52q14 0 20-14l-6-4q-6 8-16 8H26q-10 0-16-8Z", INK.rust) + dot(28, 64, 9, INK.ivory) + dot(72, 64, 9, INK.ivory) + dot(28, 64, 3, INK.slate) + dot(72, 64, 3, INK.slate),

@@ -16,7 +16,7 @@ function painted(picture: string): readonly [number, number] {
   if (kind === "VP8L") return ((n) => [1 + (n & 0x3fff), 1 + ((n >>> 14) & 0x3fff)] as const)(b.readUInt32LE(21));
   return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
 }
-const PAGES = ["bg/title", "bg/fight", "bg/shop", "bg/rest", "bg/won", "bg/lost", "bg/offer", ...Object.keys(EVENTS).map((id) => `stop/${id}`)];
+const PAGES = ["bg/title", "bg/fight", "bg/rest", "bg/won", "bg/lost", "bg/offer", ...Object.keys(EVENTS).map((id) => `stop/${id}`)];
 
 it.each(PAGES)("%s has a life of its own, told in the px it was painted in, and no two of its pieces keep one beat", (picture) => {
   const place = PLACES[picture]!, [w, h] = painted(picture);
