@@ -68,6 +68,20 @@ import { twin } from "./twin.ts";
 import { typewriter } from "./typewriter.ts";
 import { vents } from "./vents.ts";
 import { white } from "./white.ts";
+import { squonk } from "./squonk.ts";
+import { robot } from "./robot.ts";
+import { brass } from "./brass.ts";
+import { ink } from "./ink.ts";
+import { grub } from "./grub.ts";
+import { hawk } from "./hawk.ts";
+import { hider } from "./hider.ts";
+import { snake } from "./snake.ts";
+import { squid } from "./squid.ts";
+import { corgi } from "./corgi.ts";
+import { goat } from "./goat.ts";
+import { gator } from "./gator.ts";
+import { truck } from "./truck.ts";
+import { crab } from "./crab.ts";
 
 /** Every kind of thing that asks a question, by its key: its id with no `beast_` and no act. */
 export const FOES: Readonly<Record<string, Foe>> = {
@@ -133,6 +147,21 @@ export const FOES: Readonly<Record<string, Foe>> = {
   gull,
   suit,
   scrap,
+  // More of the wiki in the rooms (2026-12-24).
+  squonk,
+  robot,
+  brass,
+  ink,
+  grub,
+  hawk,
+  hider,
+  snake,
+  squid,
+  corgi,
+  goat,
+  gator,
+  truck,
+  crab,
 };
 
 /** A kind's key, from its id: "specimen" for `beast_a2_specimen`. */

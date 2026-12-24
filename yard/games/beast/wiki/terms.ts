@@ -601,6 +601,20 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_a2_gull": ["SCP 3586", "3586", "gull", "gulls", "seagull"],
   "e:beast_a2_suit": ["SCP 4723", "4723", "cat", "cats", "man in a suit"],
   "e:beast_a3_scrap": ["SCP 1661", "1661", "propeller", "aircraft parts", "screwdriver"],
+  "e:beast_squonk": ["SCP 9192", "9192", "squonk", "puddle", "crying pig", "pig"],
+  "e:beast_a2_robot": ["SCP 1370", "1370", "robot", "war on everybody"],
+  "e:beast_a2_brass": ["SCP 531", "531", "brass cat", "brass cats", "statue of a cat"],
+  "e:beast_a2_ink": ["SCP 2303", "2303", "ink", "inkblot", "blank paper"],
+  "e:beast_a2_grub": ["SCP 7416", "7416", "grub", "laws", "rules read"],
+  "e:beast_a2_hawk": ["SCP 4384", "4384", "hawk", "bird", "thunder"],
+  "e:beast_a2_hider": ["SCP 9404", "9404", "hider", "claws", "behind somebody"],
+  "e:beast_a2_snake": ["SCP 8647", "8647", "snake", "doors", "opens my cell"],
+  "e:beast_a3_squid": ["SCP 7566", "7566", "squid", "walking door", "knocks"],
+  "e:beast_a3_corgi": ["SCP 3097", "3097", "corgi", "corgis", "big dog"],
+  "e:beast_a3_goat": ["SCP 1175", "1175", "goat", "skull", "statues with horns"],
+  "e:beast_a3_gator": ["SCP 3579", "3579", "alligator", "alligators", "crocodile"],
+  "e:beast_a3_truck": ["SCP 3899", "3899", "truck", "lorry"],
+  "e:beast_a3_crab": ["SCP 1568", "1568", "crab", "boat", "fishing boat"],
 };
 
 export const terms: GameTerms = {

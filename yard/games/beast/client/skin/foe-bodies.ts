@@ -181,6 +181,8 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   scp_173: "stone", scp_1471: "stone", tapper: "stone",
   // The small fry (2026-12-24; fodder/).
   balloons: "small", king: "small", pin: "small", scout: "small", scrap: "small", gorilla: "small", penguin: "small", suit: "small", hut: "small", lizard: "small", gull: "small",
+  // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: one with a body of its own is "small" too. The rest stand on two feet.
+  squonk: "paws", corgi: "paws", gator: "paws", ink: "heap", grub: "heap", brass: "stone", truck: "stone",
   director: "person",
 };
 /** How a body stands `ms` after a blow landed on it, or null once it has it out of its body. */

@@ -176,6 +176,13 @@ const WORD: Readonly<Record<Foe, RegExp>> = {
   scp_3199: /\bSCP-3199\b/,
   gull: /\bgulls?\b/i,
   suit: /\bmen in suits\b/i,
+  robot: /\brobot\b/i,
+  brass: /\bbrass cats?\b/i,
+  ink: /\bink\b/i,
+  grub: /\bgrub\b/i,
+  hawk: /\bhawk\b/i,
+  hider: /\bclaws\b/i,
+  snake: /\bsnake\b/i,
 };
 
 describe("act two's words", () => {

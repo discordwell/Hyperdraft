@@ -19,6 +19,7 @@ import { FURNACE_SHUTS, SPRINGS } from "../client/unlocks.ts";
 import { CHAINS } from "../mechanics/cage/foes/scp_2317.ts";
 import type { BeastSound } from "./cues.ts";
 import { FRY_PATCHES } from "./fry.ts";
+import { SCPS_PATCHES } from "./scps.ts";
 import { ENTERS_PATCHES, LANDS_PATCHES } from "./kinds.ts";
 
 const fx = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Patch => ({ ms, variants, level, draw });
@@ -1025,6 +1026,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
   ...ENTERS_PATCHES,
   ...LANDS_PATCHES,
   ...FRY_PATCHES,
+  ...SCPS_PATCHES,
   // Block took all of it: he ducked, and it hits the cushion.
   "hit.blocked": fx(200, -2, (s) => {
     s.burst({ at: 0, dur: 0.06, type: "lowpass", freq: 700, q: 0.7, attack: 0.001 });

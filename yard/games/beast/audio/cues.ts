@@ -30,6 +30,7 @@ import { SPRINGS } from "../client/unlocks.ts";
 import type { BedId } from "./beds.ts";
 import { type Refuses, refusedBy } from "../client/skin/no.ts";
 import { FRY_SOUNDS } from "./fry.ts";
+import { SCPS_SOUNDS } from "./scps.ts";
 import { KIND_ENTERS, KIND_LANDS } from "./kinds.ts";
 
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
@@ -50,6 +51,8 @@ export const SOUNDS = [
   ...KIND_ENTERS, ...KIND_LANDS,
   // The small fry, each with a voice of its own (fry.ts)
   ...FRY_SOUNDS,
+  // Fourteen more numbers, the same (scps.ts)
+  ...SCPS_SOUNDS,
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
   "cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut",

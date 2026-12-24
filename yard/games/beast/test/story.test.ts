@@ -199,6 +199,7 @@ describe("a room's lines", () => {
     lizard: /\blizards?\b/i,
     penguin: /\bpenguin\b/i,
     scout: /\bvery small\b/i,
+    squonk: /\bcrying\b/i,
   };
   const dealt = (p: Piece): readonly Foe[] => [...p.things, ...(p.then?.things ?? [])];
   const said = (p: Piece): string => linesOf(sceneOf(p.scene)).map((l) => l.text).join(" ");

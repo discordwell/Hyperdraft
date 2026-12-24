@@ -27,6 +27,21 @@ export const FIRST_REACH: Readonly<Record<string, number>> = {
 };
 
 export const CAST_REACH: Readonly<Record<string, number>> = {
+  // Fourteen more numbers (2026-12-24; scps/), as their stand-ins measure.
+  "enemy/beast_squonk": 0.701,
+  "enemy/beast_a2_robot": 0.357,
+  "enemy/beast_a2_brass": 0.262,
+  "enemy/beast_a2_ink": 0.279,
+  "enemy/beast_a2_grub": 1.109,
+  "enemy/beast_a2_hawk": 0.194,
+  "enemy/beast_a2_hider": 0.336,
+  "enemy/beast_a2_snake": 0.447,
+  "enemy/beast_a3_squid": 0.287,
+  "enemy/beast_a3_corgi": 0.545,
+  "enemy/beast_a3_goat": 0.191,
+  "enemy/beast_a3_gator": 2.056,
+  "enemy/beast_a3_truck": 0.476,
+  "enemy/beast_a3_crab": 0.852,
   "enemy/beast_a2_clerk": 0.372,
   "enemy/beast_a2_copy": 0.702,
   "enemy/beast_a2_gull": 0.635,
@@ -120,6 +135,21 @@ export const CAST_LIES: Readonly<Record<string, { readonly reach: number; readon
  * (table.tsx `closesUp`). test/whole-row.test.tsx measures every one against its line and says the line to write.
  */
 export const CAST_RIGHT: Readonly<Record<string, number>> = {
+  // Fourteen more numbers (2026-12-24; scps/), as their stand-ins measure.
+  "enemy/beast_squonk": 0.87,
+  "enemy/beast_a2_robot": 0.56,
+  "enemy/beast_a2_brass": 0.49,
+  "enemy/beast_a2_ink": 0.54,
+  "enemy/beast_a2_grub": 1.33,
+  "enemy/beast_a2_hawk": 0.35,
+  "enemy/beast_a2_hider": 0.54,
+  "enemy/beast_a2_snake": 0.6,
+  "enemy/beast_a3_squid": 0.61,
+  "enemy/beast_a3_corgi": 0.69,
+  "enemy/beast_a3_goat": 0.42,
+  "enemy/beast_a3_gator": 2.32,
+  "enemy/beast_a3_truck": 0.77,
+  "enemy/beast_a3_crab": 1.12,
   "enemy/beast_a2_clerk": 0.38,
   "enemy/beast_a2_copy": 0.72,
   "enemy/beast_a2_gull": 0.71,

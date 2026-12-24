@@ -48,7 +48,7 @@ import type { Thing } from "../things.ts";
 import { windUpOf } from "../things.ts";
 
 /** Act 1's own kinds, by key: the enemy id is `beast_<key>`. */
-export const ACT_ONE_THING_KEYS = ["third_chair", "shoes", "tapper", "gold", "twin", "old_wing", "scp_173", "scp_096", "scp_1048", "bear", "scp_939", "scp_2006", "captain", "balloons", "hut", "gorilla", "king", "pin", "lizard", "penguin", "scout"] as const;
+export const ACT_ONE_THING_KEYS = ["third_chair", "shoes", "tapper", "gold", "twin", "old_wing", "scp_173", "scp_096", "scp_1048", "bear", "scp_939", "scp_2006", "captain", "balloons", "hut", "gorilla", "king", "pin", "lizard", "penguin", "scout", "squonk"] as const;
 export type ActOneThingKey = (typeof ACT_ONE_THING_KEYS)[number];
 export const actOneThingId = (k: ActOneThingKey) => enemyId(`${PREFIX}${k}`);
 
@@ -125,6 +125,9 @@ export const ACT_ONE_THINGS: Readonly<Record<ActOneThingKey, ActOneThing>> = {
   penguin: { name: "SCP-7598", role: "regular", nerve: 18, push: 5, cls: "keter", moves: [move("Explode", "flame", BLAST.hit)] },
   // SCP-3198: 5, 6, but at him only when nobody big stands in front of it.
   scout: { name: "SCP-3198", role: "regular", nerve: 9, push: 3, cls: "euclid", moves: [move("Open Fire", "gun", 1, 5), move("Everything They've Got", "gun", 3, 2)], winds: ["Take Cover", "Fire at Will"] },
+  // More of the wiki in the rooms (2026-12-24, as asked for: "I would like more of the enemies to be SCPs"); acts 2 and 3 have the
+  // other thirteen. SCP-9192: 4, 6, and 10 where it winds up. What it asks is in mechanics/cage/foes/squonk.ts.
+  squonk: { name: "SCP-9192", role: "regular", nerve: 10, push: 5, cls: "euclid", moves: [move("Sob at You", "reach", 4), move("Slip in the Puddle", "reach", 3, 2)], winds: ["Well Up", "Burst into Tears"], long: true },
 };
 
 /** A move's operations: its hit, if any, then the cage's word it says (a build is a call and hits nothing). */

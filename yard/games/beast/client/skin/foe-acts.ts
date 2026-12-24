@@ -582,6 +582,9 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   gorilla: { Slingshot: "braced", "Bucket on the Door": "braced_2", "Glitter Bomb": "braced_3" },
   penguin: "braced",
   suit: { "Hands Up": "braced", Claws: "braced_2" },
+  // Fourteen more numbers (2026-12-24; scps/), stand-ins yet: a posture for all of a kind's blows.
+  squonk: "crouches", robot: "cocks", brass: "tilts", ink: "tilts", grub: "tilts", hawk: "cocks", hider: "cocks", snake: "tilts",
+  squid: "tilts", corgi: "crouches", goat: "cocks", gator: "crouches", truck: "tilts", crab: "tilts",
   director: { "Hold Him": "orders", "Stand Aside": "orders", "Shutters Down": "switches" },
 };
 /** The posture a thing has before a move of its own that will hit him; null for one that has none: the Hard rooms' and the bosses', but O-5's (the Doorman has `DOORMAN_READY`). */
