@@ -170,6 +170,6 @@ describe("a gift of the gods that a landing pays for", () => {
     const id = "bloodIn", s = lineFor(unhurt(fightOf(game, fight("a1-example"), STARTER, { debt: (r) => ({ ...r, blessings: [{ id, god: blessingDef(id).god, act: 1, debt: 1 }] }) })), 12);
     const turn = turnOf(s)!, c = costsOf(turn, null, null, { hp: s.run.hp, block: read(game, s).enc.player.block }, null), landing = turn.ends.find((e) => e.kind === "land")!;
     expect(c.place).toBeNull();
-    expect(c.strips.get(landing.key)!.map((p) => p.part)).toContainEqual(expect.objectContaining({ why: "asks", name: blessingDef(id).name, n: 1 }));
+    expect(c.strips.get(landing.key)!.map((p) => p.part)).toContainEqual(expect.objectContaining({ why: "asks", name: blessingDef(id).name, god: blessingDef(id).god, n: 1 }));
   });
 });
