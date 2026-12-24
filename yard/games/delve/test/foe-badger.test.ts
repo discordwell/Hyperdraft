@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
+import { enemyId } from "../../../packages/core/src/index.ts";
 import { BADGER } from "../content/act1/foes.ts";
 import { game } from "../content/index.ts";
 import { CRACKS, RISE } from "../content/statuses.ts";
@@ -102,6 +103,10 @@ describe("The Badger", () => {
     const t = turnOf(asleep(2 * NOTCH + 60, ["wall"], { stilled: true }));
     expect([t.lost, t.hp, t.me.asleep?.turns]).toEqual([0, 2 * NOTCH + 60, sleeps]);
     expect(turnOf(asleep(2 * NOTCH + 60, ["pick"], { stilled: true }))).toMatchObject({ lost: 0, rise: angrier });
+  });
+
+  it("goes on in a fight saved before he struck at a notch: digging in he strikes, and asleep he sleeps", () => {
+    expect(game.content.enemies[enemyId("delve_badger")]!.pattern.actions.map((a) => [a.id, a.name])).toEqual([["badger_1", "Claw"], ["badger_2", "Claw"], ["badger_3", "Sleep"]]);
   });
 
   it("says so", () => {
