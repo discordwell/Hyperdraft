@@ -147,20 +147,22 @@ const fires = (c: C, f: SeenFoe): void => {
 };
 /** The bay nearest her tail. */
 const TAIL = 4;
-/** Whether this ship is in tow. One that is loose is not, wherever a line keeps it; what `caught` asks on its way here is answered without the tow. */
-const towed = (c: C, id: string | null, far: number): boolean => { const f = c.foe(id); return f !== undefined && f.rib !== null && f.rib >= TAIL - far && c.caught(f); };
-const tows = (c: C, a: Hand, far: number, b: Hand): boolean => a.on !== null && c.held(b).some((id) => towed(c, id, far));
+/** Whether anything stands there to make a line fast to: the ship itself, another, or something she has. So also a ship that nothing catches can be in tow (asked for so, 2026-12-24). */
+const fast = (c: C, far: number): boolean => c.s.wounds.some((_, rib) => rib >= TAIL - far && c.front(rib) !== undefined);
+/** The ship this hand has in tow. */
+const towing = (c: C, a: Hand, far: number): SeenFoe | undefined => (fast(c, far) ? c.held(a).flatMap((id) => c.foe(id) ?? [])[0] : undefined);
+const tows = (c: C, a: Hand, far: number, b: Hand): boolean => { const f = towing(c, a, far); return f !== undefined && c.held(b).includes(f.id); };
 export const inTow = part({
   id: "inTow", name: "In Tow", family: "taken", rarity: "rare", looks: "cable", grip: 3, places: 1, n: { far: 0, none: 0 },
-  text: "While it holds, hands on a caught ship in front of the bay nearest your tail take no place.",
-  job: "a whole set of new hands while a ship stays caught",
+  text: "No hand on the ship it holds takes a place while anything stands in front of the bay nearest your tail.",
+  job: "a whole set of new hands for as long as something is kept by her tail",
   seat: {
-    bays: (c, _a, n) => c.s.wounds.flatMap((_, rib) => (rib >= TAIL - n.far ? [rib] : [])), text: "{x|hand takes|hands take} no place: {comes} new", lasts: "Loose after this turn",
-    n: (c, a, n, id) => (a.on !== null && towed(c, id, n.far) ? { x: c.holders(id).length } : null),
+    bays: (c, _a, n) => c.s.wounds.flatMap((_, rib) => (rib >= TAIL - n.far ? [rib] : [])), text: "{x|hand takes|hands take} no place: {free} free", lasts: "Over before new hands come",
+    n: (c, a, n, id) => { const f = towing(c, a, n.far), rib = (c.foe(id) ?? c.thing(id))?.rib ?? null; return f === undefined || rib === null || rib < TAIL - n.far ? null : { x: c.holders(f.id).length }; },
   },
   on: { places: (c, a, n, p) => (tows(c, a, n.far, a) ? n.none : p), placesOther: (c, a, n, p, b) => (tows(c, a, n.far, b) ? n.none : p) },
-  own: { name: "Swung Round", grip: 4, text: "When you throw that ship, no hand lets go of it.", on: { keepsHold: (c, a, n, id) => a.on !== null && towed(c, id, n.far) } },
-  metal: { name: "Long Tow", grip: 4, n: { far: 1 }, text: "It works in front of the bay beside that one, too." },
+  own: { name: "Swung Round", grip: 4, text: "When you throw that ship, no hand lets go of it.", on: { keepsHold: (c, a, n, id) => towing(c, a, n.far)?.id === id } },
+  metal: { name: "Long Tow", grip: 4, n: { far: 1 }, text: "The bay beside that one will do, too." },
 });
 
 export const captainsChair = part({
