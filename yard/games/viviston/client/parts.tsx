@@ -325,6 +325,8 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
   return (
     <span className="hf-racks" {...tip} data-value-of="racks">
       {racks.map((r, i) => {
+        // A cubicle that a part has is on her, with the part in it, and no box in this row: "it fills with dark and pink boxes", and nobody read them (asked for so, 2026-12-24). What stands here is what she carries and what still has room.
+        if (r.holds === "part" && i !== freed && i !== will?.goes) return null;
         const takes = next === i;
         const change = lost.has(i) ? "lost" : takes ? "take" : i === will?.goes ? "overboard" : i === freed ? "free" : r.holds === "container" && will?.goes === undefined && i >= to ? "goes" : r.holds === "nothing" && i >= has && i < to ? "comes" : undefined;
         return (

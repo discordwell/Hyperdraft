@@ -14,6 +14,7 @@ import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
 import { stageNow } from "./fight/board.tsx";
 import { FightPage, board } from "./fight.tsx";
+import { speaksOf } from "./face.ts";
 import { AT_HER } from "./frame.ts";
 import { Handbook } from "./handbook/over.tsx";
 import { HandsPage } from "./hold.tsx";
@@ -105,6 +106,7 @@ const styled = (page: View<Shape>): View<Shape> => {
   return (props) => {
     if (import.meta.env.SSR) return <Of {...props} />;
     dress();
+    speaksOf(props.model.obs?.deck ?? null);
     cameBy(props.model.shell);
     useFinished(props.model.shell.jump);
     // A scene takes her canvas, and before the new look what is opened does so too: the page under them is not drawn meanwhile.
@@ -159,7 +161,8 @@ export default defineGame<Shape>({
   ...(TRIAL ? { opensOn: "look" } : {}),
   words: { title: TITLE, hook: TITLE_WORDS.hook, drawers: { her: BAR.her.title, map: BAR.map.title }, keywords: {}, hard: TITLE_WORDS.hard.line, regular: TITLE_WORDS.regular.line },
   art: { picture: () => null, figure: () => null, standIn: () => () => NOTHING },
-  stage: { poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => NOTHING }), pool: null },
+  // The fight is a page of ours and no scene stands on the shell's canvas: with a renderer that draws nothing that canvas is never fetched, and no fight waits for it (asked for so, 2026-12-24).
+  stage: { renderer: () => null, drawsFlat: true, poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => NOTHING }), pool: null },
   slice: {
     init: () => fresh,
     model: (i): Model => ({ obs: i.shown ?? i.obs, newest: i.obs, purse: i.view ?? { blood: 0, bloodMax: 1, containers: 0, lights: 0, day: 1 }, legal: new Set(i.legal.map((l) => l.key)), local: i.local, shell: i.shell, profile: i.profile }),
