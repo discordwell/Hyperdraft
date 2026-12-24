@@ -36,6 +36,8 @@ export const move = (id: string, name: string, how: ActionDef["how"] | null, ...
 type Order = { readonly opener?: readonly string[]; readonly cycle: readonly string[] };
 type Beast = {
   readonly hp: number;
+  /** An ordinary one's health on Regular, where that is not 85 in 100 of Hard's. */
+  readonly regular?: number;
   readonly moves: readonly ActionDef[];
   /** The order they come round in; absent, every move in turn. */
   readonly order?: Order;
@@ -67,9 +69,12 @@ function lungeOf(id: string, b: Beast): readonly ActionDef[] {
   return [{ ...b.lunge, id: actionId("lunge"), effect: [...b.lunge.effect, ...(draws.length > 0 ? [winds()] : [])] }];
 }
 
+/** On Regular an ordinary foe has 85 in 100 of the health it has on Hard. */
+const REGULAR = 0.85;
 /**
- * A beast, with the same health on Regular as on Hard. It was 85 in 100 of that on Regular: a newcomer who had never played was not once in danger
- * there and had the first boss down in two turns (2026-12-24), and since that day a lost fight on Regular can be taken back.
+ * A beast: its health is Hard's. The hard fights and the bosses keep all of it on Regular, too: a newcomer had the Ant-lion down before it bit and
+ * the Stag before it threw, and saw nothing of what they are there for (2026-12-24). The ordinary ones had
+ * troubled nobody; at whole health too they left 11 of 28 runs of a player that hardly moults to come out of the wood, where it had been 18.
  */
 export function beast(id: string, name: string, b: Beast): EnemyDef {
   const order: Order = b.order ?? { cycle: b.moves.map((m) => m.id) };
@@ -82,7 +87,7 @@ export function beast(id: string, name: string, b: Beast): EnemyDef {
   const rules = b.rules ?? [], traits = [...traitsOf(rules), ...nose(b)];
   const data: BeastData = { rules, grows: b.grows ?? {}, blind: b.blind ?? [] };
   return {
-    id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: b.hp, hardBaseHp: b.hp, triggers: [], pattern,
+    id: enemyId(id), name, acts: b.acts ?? [1], role: b.role ?? "regular", hp: b.regular ?? (b.role === undefined ? Math.round(b.hp * REGULAR) : b.hp), hardBaseHp: b.hp, triggers: [], pattern,
     mech: { [MOULT]: data as unknown as Json }, ...(traits.length === 0 ? {} : { traits }),
   };
 }

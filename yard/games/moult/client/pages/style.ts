@@ -304,6 +304,7 @@ const DECK = `
 .m-why > div { flex: 0 1 auto; min-height: 0; overflow-y: auto; } .m-why p { margin: 0; text-align: left !important; } .m-why p + p { margin-top: calc(6 * var(--u)); }
 .m-why > .m-way { flex: none; } .m-why-now { width: 100%; } .m-why-now progress { display: block; width: 100%; height: 5px; margin-top: 6px; accent-color: ${MANNER.book.initial.skill}; }
 .m-end nav { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: flex-start; gap: calc(6 * var(--u)) calc(12 * var(--u)); margin-top: auto; }
+.m-end [data-control="undo"] { flex-direction: row !important; gap: 7px !important; padding: 2px 16px 2px 12px !important; font-size: max(16px, calc(24 * var(--u))) !important; }
 .m-end nav .m-way { white-space: nowrap; font-size: max(17px, calc(28 * var(--u))); }
 .m-end nav .m-way.m-main { font-size: max(19px, calc(32 * var(--u))); }
 .m-initials.m-initials, .m-initials.m-initials:is(:hover, :active) { display: flex; flex-wrap: wrap; align-items: center; gap: calc(5 * var(--u)); width: 100%; min-height: 0; padding: calc(4 * var(--u)) 0; background: none; border: none; border-image: none; box-shadow: none; color: ${INK.iron}; text-align: left; }

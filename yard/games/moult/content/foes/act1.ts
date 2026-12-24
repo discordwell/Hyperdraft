@@ -8,16 +8,16 @@ export const beasts1: EnemyDef[] = [
   // ---- ordinary ----
   // The first two stops of every run. 2026-12-23, the lead: they show without a word that a moult pays. The Watchman's first
   // charge is one that the shell she walks in with stops; then it lies there, cannot smell her, and is Cracked. The Trap-jaw
-  // stings twice before it bites again. Both have the health for what a moult gives to be seen.
+  // stings twice before it bites again. Both have the health for what a moult gives to be seen, on Regular too.
   beast("watchman", "Lousy Watchman", {
-    hp: 96,
+    hp: 96, regular: 90,
     moves: [move("wings", "Opens its wing-cases", null, winds()), move("charge", "Charge", "reach", strikes(10)), move("shove", "Shove", "club", strikes(8))],
     put: [move("back", "On its back", null, does("lies", 0))],
     lunge: move("lunge", "Barges", "club", strikes(14)),
     rules: [{ is: "topples", on: "charge" }], grows: { charge: 8 }, blind: ["back"],
   }),
   beast("trapjaw", "Trap-jaw", {
-    hp: 68,
+    hp: 68, regular: 66,
     moves: [move("jaws", "Jaws", "hook", strikes(10)), move("stings", "Stings, and draws its jaws open", "knife", strikes(6))],
     order: { opener: ["jaws", "stings", "stings"], cycle: ["jaws", "stings"] },
     put: [move("spent", "Jaws shut", null, does("spent", 0))],

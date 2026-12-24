@@ -253,7 +253,7 @@ export const entries: OwnEntries = {
   },
   sections: {
     how: { pic: "page/her" }, cards: { pic: "c:crusher" }, foes: { pic: "e:stag" }, relics: { pic: "r:stone" }, events: { pic: "event/scales" }, words: { pic: "glyph:moult" },
-    hints: { line: "Decks that win often mix two of these.", pic: "e:watchman" }, plan: { pic: "glyph:map" },
+    hints: { line: "Decks that win often mix two of these.", pic: "e:watchman" },
   },
   how: HOW,
   plain: PLAIN,
