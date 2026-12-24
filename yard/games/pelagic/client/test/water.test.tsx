@@ -30,12 +30,12 @@ import type { Measure, Pt } from "../board/measure.ts";
 import { cornerRoom } from "../frame.ts";
 import { along, letter, lifeBox, lifeLeft, measureOf, plateH, plateWide, stagesAt, nearWay } from "../board/measure.ts";
 import { tallOf } from "../board/size.ts";
-import { restPins, seenAt } from "../board/pins.ts";
+import { nextTags, restPins, seenAt } from "../board/pins.ts";
 import { COLOURS, orbsAt, signsAt } from "../board/ink/painter.ts";
 import { slotsAt, slotsBox } from "../board/ink/skin-arms.ts";
 import { Scene } from "../board/scene.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
-import { INKED, atTheTop, attackers, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, homes, hunterTag, inkedAt, kinSize, restOf, roomIn, tires } from "../board/stand.ts";
+import { INKED, atTheTop, attackers, fishScale, fishSize, folds, ghostsAt, guardSpot, hangs, homes, hunterTag, inkedAt, kinSize, nextWays, restOf, roomIn, tires } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import { Fight, fightKeys } from "../fight.tsx";
 import client from "../index.tsx";
@@ -840,6 +840,15 @@ describe("where everyone stands", () => {
     const comes = strikesOn(w.es, w.s, []).map((x) => x.amount);
     expect([said(first).map(Number).sort(), hard(first, 1), hard(first, 2)]).toEqual([[...comes].sort(), "0", String(comes.reduce((a, b) => a + b, 0))]);
     expect(said(page())).toEqual([]);
+  });
+
+  it.each([["desk", DESK], ["phone", boxOf(844, 390, "phone")]] as const)("a coming strike's number stands before the hunter's life and words, on a %s, also of one of the kin that is not here yet", (_, box) => {
+    const w = new Water({ hunt: "boss-1b", first: "dealt", health: 80 });
+    const { b, u } = at(modelOf({ inner: w.state, draft: NO_DRAFT, spending: false }), box);
+    const here = homes(b, u);
+    const tags = [...nextTags(b, new Set(here.keys()), u, [...nextWays(b, here, u).values()])];
+    expect(tags.filter(([way]) => !here.has(way.lane.foe) && way.lane.foe !== b.hunter!.uid).length).toBeGreaterThan(0);
+    for (const [way, pin] of tags) expect(pin.x * u.k + letter(u, 20, 13), String(way.lane.ref)).toBeLessThan(lifeLeft(u, u.hunterBar.x, lifeBox(u, { moves: false, doubt: false, marks: 1 }), false));
   });
 
   it("says of a kin that grows on a phone what it is, which is its strike: with what it comes to beside it the numbers lay over the whole of it", () => {

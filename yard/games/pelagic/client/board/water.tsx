@@ -60,7 +60,7 @@ import { along, letter, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measur
 import { edgeOf } from "./skin-pale.ts";
 import { DOOM, LOSS, PLATE, heapAt } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
-import { boxesOf, marksOf, restPins, tagOf, tagged } from "./pins.ts";
+import { boxesOf, marksOf, nextTags, restPins, tagOf, tagged } from "./pins.ts";
 import type { Corner } from "./stings.ts";
 import { FIRST_CORNER, markSize, stepAside, stingCorners } from "./stings.ts";
 import type { LaneWay, Rest } from "./stand.ts";
@@ -1310,12 +1310,12 @@ function NextNumbers(props: { readonly board: Board; readonly u: Measure; readon
   const { board: b, u } = props;
   const on = useSyncExternalStore(live.subscribe, live.glancing, live.glancing);
   if (!nextSeen(b, on)) return null;
-  const from = { hunter: b.hunter, lanes: b.next };
+  const at = homes(b, u);
   return (
     <>
       {b.lanes.length > 0 && <style>{GLANCE}</style>}
-      {[...nextWays(b, homes(b, u), u).values()].map((w) => (
-        <span key={String(w.lane.ref)} data-next={String(w.lane.ref)} data-tip-clear="" className="display" style={{ ...PILL, position: "absolute", left: 0, top: 0, zIndex: 5, pointerEvents: "none", transform: placed(tagOf(from, u, w), props.k), height: Math.round(props.size * 1.42), minWidth: Math.round(props.size * 1.42), gap: 3, padding: `0 ${Math.round(props.size * 0.4)}px`, borderRadius: props.size, border: "2px dashed", fontSize: props.size, ...PLATE.strike }}>
+      {[...nextTags(b, new Set(at.keys()), u, [...nextWays(b, at, u).values()])].map(([w, pin]) => (
+        <span key={String(w.lane.ref)} data-next={String(w.lane.ref)} data-tip-clear="" className="display" style={{ ...PILL, position: "absolute", left: 0, top: 0, zIndex: 5, pointerEvents: "none", transform: placed(pin, props.k), height: Math.round(props.size * 1.42), minWidth: Math.round(props.size * 1.42), gap: 3, padding: `0 ${Math.round(props.size * 0.4)}px`, borderRadius: props.size, border: "2px dashed", fontSize: props.size, ...PLATE.strike }}>
           {w.lane.hidden ? <Glyph name="hidden" size={props.size} /> : w.lane.amount}
           {marksOf(w.lane).map((g) => <Glyph key={g} name={g} size={Math.round(props.size * 0.86)} />)}
         </span>
