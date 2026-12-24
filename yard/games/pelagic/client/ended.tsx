@@ -87,7 +87,10 @@ function Foot({ o, box, send, won, why }: Page & { readonly won: boolean; readon
 }
 
 /** The stone that says what lost the fight: how wide, how far from the side of the page, and how large its words. */
-const STONE = { desk: { w: 660, side: 28, words: 20, padding: "22px 34px 30px" }, phone: { w: 440, side: PHONE.edge, words: 15, padding: "12px 20px 18px" } } as const;
+const STONE = { desk: { w: 660, side: 28, words: 20, padding: "22px 34px 30px" }, phone: { w: 480, side: PHONE.edge, words: 15, padding: "16px 26px 20px" } } as const;
+
+/** The RULES control's place at the top of the page, which the stone stays under. */
+const STONE_UNDER = 62;
 
 /** "Why did I lose?" beside the title's control; what is found is written on a stone over the page's foot, on the side she does not lie on. */
 function Why({ o, box, fell }: Pick<Page, "o" | "box"> & { readonly fell: number | null }) {
@@ -99,7 +102,7 @@ function Why({ o, box, fell }: Pick<Page, "o" | "box"> & { readonly fell: number
   return (
     <WhyLost
       style={{ ...tallOf(phone), ...ON_WATER }}
-      box={{ position: "absolute", right, bottom: h, width: w, maxWidth: "none", minHeight: 0, padding, border: 0, borderRadius: 0, color: "var(--ink)", background: stone === undefined ? "var(--paper)" : `url("${stone}") 0 0 / 100% 100% no-repeat`, fontSize: words, lineHeight: 1.25 }}
+      box={{ position: "absolute", right, bottom: h, width: w, maxWidth: "none", minHeight: 0, maxHeight: box.size.h - h - edge - STONE_UNDER, padding, border: 0, borderRadius: 0, color: "var(--ink)", background: stone === undefined ? "var(--paper)" : `url("${stone}") 0 0 / 100% 100% no-repeat`, fontSize: words, lineHeight: 1.25 }}
     />
   );
 }
