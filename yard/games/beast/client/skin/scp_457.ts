@@ -163,7 +163,7 @@ const wayOf = (big: number): Way => (big < FIRST ? mix<Way & Mixed>(THIN as Way 
 /** The tips of his fingers, and where they lay hold of the arch as he leans out. */
 const TIPS: V3 = [(HAND.x - .5) * ARCH.w, (1 - HAND.y) * ARCH.h, -20], EDGE: V3 = [89, 152, 34];
 /** How deep in the arch he stands, how far he comes out of it to strike, and how far he leans. */
-const STANDS_AT = -34, COMES = 74, LEANS = .46;
+const STANDS_AT = -34, COMES = 120, LEANS = .46;
 
 type Arch = readonly [half: number, high: number, shoulder: number];
 const MOUTH: Arch = [87, 268, 184];
