@@ -1,10 +1,10 @@
-# Harrow, 1931: whole runs on Hard with the three new cards (the live build dd47efc10), read by 13:53 UTC on 24 December 2026
+# Harrow, 1931: whole runs on Hard with the men who take symbols at the end (live since 14:16, b87b3a234), read by 14:53 UTC on 24 December 2026
 
-- **A strong human should win about half of the runs on Hard.** Our strongest test player won 9 of 20, and the player with a person's habits 13 of 20. On the build before, 12ce956b54, it was 11 and 13 from the same starts.
-- **The three new cards are as good as the others, and our players pass them over.** Switcheroo was offered 46 times and taken twice, The Old One-Two and The Murder Weapon never. Where the player with habits had to take them it won 11 of 20. Switcheroo is played three of four times it comes to the hand, The Old One-Two every second time.
-- **Nobody falls in Act 1.** The runs that ended did so in Acts 2 and 3. The Ashworth House ended three, The Mayor's Special and Sluice Gate Nine two each, and no other case more than one.
-- **Act 1's big men take too long to go down once there is nothing left to solve.** Captain Royce still stands with more than half of his health when the last step that asks for symbols is full, and one to five turns more go by. The Ragman, the professor of the School on Cable Street and Victor keep a player waiting the same way. In Acts 2 and 3 it hardly happens.
-- **Captain Royce and the Ragman threaten nobody.** Each takes 8 to 12 health, and neither ended a run.
-- **The dearest hard case is Nobody Move.** It took 30 to 35 health in eight meetings and ended one run.
-- **What to change first:** what the men of Act 1 do once the last step is full, Captain Royce first. That is being made.
-- How: twenty starts on Hard by each player on 8796104c1, whose cards are the live ones; and twenty more by the second in which it took each of the three cards wherever it was offered. The first takes what serves the deck best, the second takes cards and routes as a person does and thinks as hard in a fight. Both see only what a player sees. The waits were counted on 12ce956b54. Regular was not played.
+- **A strong human should win about half of the runs on Hard.** Our strongest test player won 10 of 20, and the player with a person's habits 9 of 20. On the build before, the same starts gave 9 and 13.
+- **Nobody keeps you waiting any more.** Captain Royce, the Ragman, the professor of the School on Cable Street and Victor go down about half a turn after the last step is full, and never later than two turns. Before it was a turn on the middle, and up to five.
+- **They cost as much as before.** Royce takes 10 health and the Ragman 9. One run of 40 ended at the Ragman's Loft, the only one that fell in Act 1.
+- **The hard cases of Act 2 weigh much the same.** Before the same decks Nobody Move and Coyle's Furnace take 15 health and Pour Night 22.
+- **Down Number Nine is the hardest ordinary case of Act 2.** It takes 15 health and ended two of the runs.
+- **Most lost runs end in Act 3,** three of them at The Ashworth House.
+- **What to change first:** nothing in what these runs show.
+- How: twenty starts on Hard by each of two players on 339ec23b7, whose rules are the live ones, beside the same starts on 8796104c1. The first takes what serves the deck best, the second takes cards and routes as a person does and thinks as hard in a fight. Both see only what a player sees. The three hard cases were set before one deck of each of 39 of these runs, dealt twice. Regular was not played.
