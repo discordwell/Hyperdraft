@@ -1285,3 +1285,15 @@ it("keeps her plate off the wagers a win on Hard lays out, where no room is left
   expect(/data-ending="won" data-low=""/.test(markup)).toBe(true);
   expect(markup).not.toContain('data-region="herself"');
 });
+
+// Regression (a phone's pages looked through, 2026-12-24): a wager's name in the sky of a won run left "Your house is still
+// standing." 6 px at 667 by 331. Its mark stands there alone.
+it("says that her house is still standing in letters he can read, beside a wager too", () => {
+  for (const s of PHONES) {
+    const { markup } = onPhone(frame("ending-won-deals"), s, "mouse");
+    const large = Number(/<h1[^>]*font-size:(\d+)px[^>]*>Your house is still standing\./.exec(markup)?.[1]);
+    expect(large, at(s)).toBeGreaterThanOrEqual(14);
+    expect(markup).toContain("data-run-deal=");
+    expect(markup).not.toContain('data-region="run-deal"');
+  }
+});
