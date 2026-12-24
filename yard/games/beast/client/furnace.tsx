@@ -3,32 +3,31 @@
 // with none played, the one he would take out of the hand. He is bigger for all he has burned. What he hits for hangs
 // over the arch (shares.ts `lastRoom`), and the door falls shut as the Doorman is shut in.
 //
-// The arch, the man and the door are three parts in the arch's own box, so each can be drawn anew without the others.
+// He, the arch and its door are a figure of the stage's (skin/scp_457.ts), which stands where this has its box; the card in
+// his hand is here. Where the page has no 3D all three are drawn here too, him as a dark cut-out in his fire.
 
 import type { ReactNode } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { Fire } from "../mechanics/types.ts";
 import type { CageView, FoeSign, Model } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
 import type { SignsProps } from "./signs.tsx";
+import { ARCH, HAND, eaten } from "./skin/fire-now.ts";
 import { PALETTE } from "./skin/palette.ts";
 import { furnaceNow, lineOf } from "./table.tsx";
 import { FURNACE_OPENS } from "./unlocks.ts";
 
 /** The arch's box as it is drawn in, and how wide it is for its height (shares.ts lays it out by this). */
-const BOX = { w: 234, h: 300 } as const;
-/** The tips of his two fingers, in shares of that box: the same point however big he is, for the card stands on them, turned so far. */
-const HAND = { x: 0.24, y: 0.42 } as const;
+const BOX = ARCH;
+/** How far the card on his fingers is turned. */
 const TURNED = -6;
 /** How wide the card in his hand is, of the arch. */
 const CARD = 0.24;
-/** What he has burned when he fills the arch: about ten cards. */
-const FULL = 60;
-export const eaten = (fed: number): number => Math.min(1, fed / FULL);
 
 const ORANGE = "#F58A2E";
 const MOUTH = "M30 300V116Q30 32 117 32Q204 32 204 116V300Z";
@@ -126,6 +125,8 @@ type FurnaceProps = {
   readonly still: boolean;
   /** He is just out of his cell: its door swings open, and no card is held up yet. */
   readonly opens: boolean;
+  /** The page has no 3D, so the furnace is drawn here. */
+  readonly drawn: boolean;
 };
 
 /** What it says when pointed at. */
@@ -169,9 +170,9 @@ function Furnace(props: FurnaceProps) {
   const hand = { x: at.w * HAND.x, y: at.h * HAND.y, w: at.w * CARD };
   return (
     <div data-region="furnace" data-shut={String(fire === null)} data-fed={String(fire?.fed ?? 0)} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, ...(still ? {} : { animation: "yard-comes 400ms ease-out" }) }}>
-      {!still && <style>{LICKS}</style>}
+      {!still && props.drawn && <style>{LICKS}</style>}
       <span {...tip} role="img" aria-label={`${words.title}. ${words.line}`} style={{ position: "absolute", inset: 0 }}>
-        <FurnaceDrawn w={at.w} h={at.h} fed={fire?.fed ?? null} still={still} opens={props.opens} />
+        {props.drawn && <FurnaceDrawn w={at.w} h={at.h} fed={fire?.fed ?? null} still={still} opens={props.opens} />}
       </span>
       <span data-zone={ZONE.furnace} aria-hidden="true" style={{ position: "absolute", left: hand.x - hand.w / 2, top: hand.y - hand.w * 1.4, width: hand.w, height: hand.w * 1.4, pointerEvents: "none" }} />
       {!props.opens && fire !== null && sign !== null && uid !== null && <InHand sign={sign} faint={faint} played={faint || props.played.includes(uid)} at={hand} small={props.small} u={u} />}
@@ -181,12 +182,12 @@ function Furnace(props: FurnaceProps) {
 
 /** The furnace on the fight's page, at `at` where the room has one (table.tsx `furnaceNow`). `now` and `then`: what the things' rules do as the turn ends, as it stands and with the card held played. */
 export function TheFurnace(props: { readonly m: Model; readonly at: Rect | undefined; readonly cage: CageView | null; readonly now: readonly FoeSign[]; readonly then: readonly FoeSign[]; readonly played: readonly number[]; readonly small: SignsProps["small"]; readonly u: number }) {
-  const { m, at } = props, stands = furnaceNow(m);
+  const { m, at } = props, stands = furnaceNow(m), theatre = useOwnStage();
   // It opens as he is out of his cell, not while he stands up in it.
   if (at === undefined || stands === null || m.told?.gate === "changes") return null;
   const burns = (signs: readonly FoeSign[]): FoeSign | null => signs.find((s) => s.kind === "feeds") ?? null;
   const fire = stands.of === null ? null : (lineOf(props.cage, stands.of)?.foe?.fire ?? NOT_YET);
-  return <Furnace at={at} fire={fire} now={burns(props.now)} then={burns(props.then)} played={props.played} small={props.small} u={props.u} still={levelOf(m.shell.settings.motion) === "off"} opens={m.told?.gate === "free"} />;
+  return <Furnace at={at} fire={fire} now={burns(props.now)} then={burns(props.then)} played={props.played} small={props.small} u={props.u} still={levelOf(m.shell.settings.motion) === "off"} opens={m.told?.gate === "free"} drawn={!theatre} />;
 }
 /** The fire before the fight has said what is in it. */
 const NOT_YET: Fire = { fed: 0, last: null, hand: [] };
