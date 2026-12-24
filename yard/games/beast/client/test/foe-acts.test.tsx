@@ -441,7 +441,7 @@ describe("how a thing stands while its rule holds it so", () => {
 // ---- as the replay plays them ------------------------------------------------------------------------------------------
 
 const STATUSES = statusTableOf(game);
-const obsOf = (s: FoeFight["s"]): BeastObs => ({ ...observe(game, s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] });
+const obsOf = (s: FoeFight["s"]): BeastObs => ({ ...observe(game, s), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] });
 /** The cues of one press, as the replay lays them out at Normal speed. */
 function cuesOf(f: FoeFight, key: string, level: MotionLevel = "light"): readonly Laid<Shape>[] {
   const l = legalAction(game, f.s, key);

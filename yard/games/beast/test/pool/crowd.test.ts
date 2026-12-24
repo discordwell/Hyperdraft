@@ -86,7 +86,7 @@ describe("Special Guest (synthesis 7 and 9.2; the fixer's F1)", () => {
     const end = endOfTurn(r.s, r.port, "press", r.ctx);
     expect(end.mark).toMatchObject({ kind: "door", heads: 2, held: false, mid: false, spare: 7 });
     expect(r.s.cells.map((c) => c.heads)).toEqual([2]);
-    expect(cellPay(r.s.cells[0]!, false)).toBe(4);
+    expect(cellPay(r.s.cells[0]!)).toBe(4);
     // It pushes as itself, and the state keeps no guest for a thing gone into its cell.
     expect(r.said("taken")).toEqual([{ ev: "taken", n: 10 }]);
     expect(r.s.fam?.crowd?.guests).toEqual({});
@@ -405,7 +405,6 @@ describe("the Crowd's words, worth and what they grow with", () => {
       passBoth: "its Fright",
       scareByLoose: "loose things",
       scareByGuests: "things that count as 2",
-      creepByGuests: "things that count as 2",
       scareByShut: "things in the cage",
     });
   });

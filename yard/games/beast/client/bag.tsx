@@ -1,11 +1,9 @@
-// The Doorman's look into the bag, on every page a card is taken or lost on (2026-12-22; the rule: mechanics/cage/bag.ts,
-// its one number bag-words.ts `FREE_CARDS`): the deck's count of the free ones, and what one card more or less makes of
-// his hits. The rule in words is under the pointer alone (the owner, 2026-12-23: "an icon with numbers is all you need").
+// The Doorman's look into the bag (2026-12-22; the rule: mechanics/cage/bag.ts, its one number bag-words.ts
+// `FREE_CARDS`): the deck's own count says how many are free and how many are over, and while a card is pointed at, what
+// it comes to with it. The rule in words is under the pointer alone (the owner, 2026-12-23: "an icon with numbers is all you need").
 
-import type { CSSProperties } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import type { Game, Observation } from "../../../packages/core/src/index.ts";
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { bagOver, freeCards } from "../mechanics/cage/bag.ts";
 import { gameAt } from "./acts.ts";
 import { HOLDS } from "./skin.tsx";
@@ -24,20 +22,14 @@ export function bagOf(o: RunSeen | null, g: Game = gameAt(o)): Bag | null {
 /** The deck's own count: "22/25" while the free ones last, then "28 +3". */
 export const bagCount = (b: Bag): string => (b.over === 0 ? `${b.cards}/${b.free}` : `${b.cards} +${b.over}`);
 
-/** What so many cards more (`by` 1, or a tray's 2) or one less (-1) make of that count: the same sign before and after. */
-export const bagStep = (b: Bag, by: number): string => `${bagCount(b)} → ${bagCount({ ...b, cards: b.cards + by, over: bagOver(b.cards + by, b.free) })}`;
+/** What the count comes to with `by` cards more, or less: "11/25", "26 +1". */
+export const countThen = (b: Bag, by: number): string => bagCount({ ...b, cards: b.cards + by, over: bagOver(b.cards + by, b.free) });
 
 /** The rule in a sentence, with where the deck stands: every bag figure's hover. */
 export function bagTip(b: Bag): { readonly title: string; readonly line: string } {
   const now = b.over === 0 ? `Each one over makes every hit of his 1 harder.` : `You are ${b.over} over, so every hit of his is ${b.over} harder.`;
   return { title: b.over === 0 ? `Your deck: ${b.cards} of ${b.free} free` : `Your deck: ${b.cards} cards, ${b.free} free`, line: `The Doorman, your last fight, lets ${b.free} cards in free. ${now}` };
 }
-
-/** Whether the page of a won fight writes the bag's step beside its cards: once one more makes his hits harder. The bar's count says the rest. */
-export const bagMatters = (o: RunSeen | null): boolean => {
-  const b = bagOf(o);
-  return b !== null && b.cards >= b.free;
-};
 
 /** What the deck's bar item counts: his count of it between fights, the cards alone in one. */
 export function deckCount(o: RunSeen, fight = false): string {
@@ -56,37 +48,31 @@ export function deckSays(o: RunSeen, fight = false): { readonly count: string; r
   return { count: deckCount(o, fight), tip, label: b === null ? `Deck: ${n} cards` : `Deck: ${b.over === 0 ? `${n} of ${b.free} free` : `${n} cards, ${b.over} over`}` };
 }
 
-/** The words of a `BagLine`, for the phone's layouts too, which keep them their room. */
-export function bagWords(o: RunSeen | null, by: number): string | null {
+// What is pointed at now and what it would do to the deck: the deck's own count says it, wherever that stands, so no page
+// writes a line of its own (2026-12-24: one thing says a thing once).
+let pointed: { readonly by: number } | null = null;
+const readers = new Set<() => void>();
+const points = (x: typeof pointed): void => {
+  pointed = x;
+  for (const f of readers) f();
+};
+const watch = (f: () => void): (() => void) => (readers.add(f), () => void readers.delete(f));
+
+/** Stands on a page for as long as what is pointed at would put `by` cards in the deck, or take them out. */
+export function DeckStep(props: { readonly by: number }) {
+  useEffect(() => {
+    const mine = { by: props.by };
+    points(mine);
+    return () => {
+      if (pointed === mine) points(null);
+    };
+  }, [props.by]);
+  return null;
+}
+
+/** What the deck's item says between fights (`deckSays`), and while something is pointed at, its count then (`then`). */
+export function useDeckSays(o: RunSeen): ReturnType<typeof deckSays> & { readonly then?: { readonly from: number; readonly to: string } } {
+  const by = useSyncExternalStore(watch, () => pointed?.by ?? 0, () => 0);
   const b = bagOf(o);
-  return b === null ? null : bagStep(b, by);
-}
-
-/**
- * What a card taken, bought or taken out makes of the deck's count, beside the cards. With none in hand (`by` 0) it keeps
- * its room and is not seen: the bar's count says how it stands. The rule itself is under the pointer (`bagTip`).
- */
-export function BagLine(props: { readonly o: RunSeen; readonly by: number; readonly style?: CSSProperties }) {
-  const b = bagOf(props.o);
-  const words = bagWords(props.o, props.by === 0 ? 1 : props.by);
-  const tip = useTip(b === null ? { title: "", line: "" } : bagTip(b), { focusable: false });
-  if (words === null) return null;
-  return (
-    <span {...tip} data-bag-line="" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-md)", lineHeight: 1.25, whiteSpace: "nowrap", ...(props.by === 0 ? { visibility: "hidden" } : {}), ...props.style }}>
-      <Glyph name="deck" size={18} />
-      <span>{words}</span>
-    </span>
-  );
-}
-
-/** The same in the button that takes the card on a phone, whose sheet covers the page. */
-export function BagInButton(props: { readonly o: RunSeen; readonly by?: number }) {
-  const b = bagOf(props.o);
-  if (b === null) return null;
-  return (
-    <span data-bag-line="" style={{ display: "inline-flex", alignItems: "center", gap: 4, ...HOLDS, fontSize: 12, lineHeight: 1.2, whiteSpace: "nowrap" }}>
-      <Glyph name="deck" size={12} />
-      {bagStep(b, props.by ?? 1)}
-    </span>
-  );
+  return { ...deckSays(o), ...(by === 0 || b === null ? {} : { then: { from: b.cards, to: countThen(b, by) } }) };
 }

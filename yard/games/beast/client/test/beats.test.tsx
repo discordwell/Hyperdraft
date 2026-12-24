@@ -13,6 +13,7 @@ import type { EventBlock, GameEvent, GameState, Observation, View } from "../../
 import { NEW_PROFILE, foldEvents, legalAction, newRun, observe, playerEvents, playerView, seed, statusTableOf, step } from "../../../../packages/core/src/index.ts";
 import type { Beat, Block, Log, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
+import { walkMs } from "../../../../packages/shell/src/stage/director.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
 import { game } from "../../content/index.ts";
@@ -50,7 +51,7 @@ function turnOf(o: Observation, played: readonly number[]): CageTurn | null {
   if (o.screen.view !== "encounter" || cage === undefined) return null;
   return { cage, dare: (o.screen.mech?.["dare"] ?? { open: [], due: [] }) as unknown as DareView, ends: [], previews: {}, signs: [], typed: {}, kept: [], doors: null, field: null, played, chalk: 0 };
 }
-const beastObs = (o: Observation, played: readonly number[] = []): BeastObs => ({ ...o, turn: turnOf(o, played), block: [], inCells: 0, wonLast: null, owed: [], fallen: [] });
+const beastObs = (o: Observation, played: readonly number[] = []): BeastObs => ({ ...o, turn: turnOf(o, played), block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] });
 
 /** Lays a step's shown log out as the replay does, at Normal speed, with figures that reach each other where they stand. */
 function layOut(from: View, shown: Log<BeastEvent>, after: BeastObs, before: BeastObs, level: MotionLevel = "light"): readonly Laid<Shape>[] {
@@ -458,6 +459,9 @@ describe("beast's cue table on the cage", () => {
     expect(laid.find((c) => { const e = eventOf(c); return e?.e === "hp" && e.unit.unit === "player"; })!.at).toBe(blow.c.at);
     expect(cut.c.at - down).toBeGreaterThan(400);
     expect(cut.c.at - down).toBeLessThan(1200);
+    // Who struck him is home again by then, from the far end of the room too (filmed 2026-12-24: he hung halfway, before the cage).
+    const [landed] = laid.flatMap((c) => Object.values(c.blows ?? {})).flat().filter((b) => b.who === HERO).slice(-1);
+    expect(landed!.at + landed!.dur + walkMs(1000, 1000)).toBeLessThan(cut.c.at);
     // He is still down as the page turns.
     expect(cut.c.at + cut.c.dur).toBeLessThan(from + FALLS_MS);
     expect(all(lost("off").laid, "pose").filter(({ b }) => b.pose === FALLS)).toEqual([]);

@@ -24,14 +24,13 @@ import { SHADOW_ALPHA } from "../../../../packages/shell/src/stage/light.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { REDO_ONLY, art as tables } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
-import { PIECES } from "../../content/fights.ts";
-import { PREFIX, THING_KEYS } from "../../content/keys.ts";
+import { THING_KEYS } from "../../content/keys.ts";
 import { ACT_PLATE, CROWD, FINAL_NAMES, NINE_CROWD, PLATE, PLAN_ROWS, ROLE_ART, ROOMS, artWith, figureReach, figureScale, groundOf, look, planRowY, sceneOf, smudgeIn, stage, standIns, standInFamily } from "../art.tsx";
 import { story } from "../../bible/story.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { FallenRole } from "../shape.tsx";
 import { ART, GLYPHS, HERO_ART, THING_ART } from "../shape.tsx";
-import { CHALK, PALETTE, TAG_HOLES, gloss, skins, speakerSvg } from "../skin.tsx";
+import { CHALK, PALETTE, gloss, skins, speakerSvg } from "../skin.tsx";
 import { DRESS, INKS as INKS_DRESS } from "../dress.tsx";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
@@ -379,8 +378,7 @@ describe("the fallen", () => {
       expect(f!.poses!["idle"], r).toMatch(/nothing of a wound or of blood/);
     }
     const places = tables.places ?? {};
-    expect(Object.keys(places).sort()).toEqual(PIECES.map((p) => `bg/case/${PREFIX}${p.key}`).sort());
-    expect(Object.keys(places).sort()).toEqual(Object.values(game.content.cases).map((c) => c.place.plate).sort());
+    expect(Object.keys(places).sort()).toEqual([...new Set(Object.values(game.content.cases).map((c) => c.place.plate))].sort());
     for (const [key, p] of Object.entries(places)) expect(p.scene, key).toMatch(/battle-damaged/);
   });
 });
@@ -785,14 +783,14 @@ describe("the skin", () => {
     expect(slot(gloss.card!.over!(face(null, "starter"), 33))).toBe("<div></div>");
     // A picture its words left too low for the mark wears none of it, never a cut one.
     expect(slot(gloss.card!.over!(face(3, "starter"), 20))).toBe("<div></div>");
-    // Every face hangs its tag, a starter's and a card's never offered too (G2 r2 p0, the first-timer 9, 2026-12-17).
+    // Every face says its rarity on its top edge, a starter's and a card's never offered too (G2 r2 p0, the first-timer 9,
+    // 2026-12-17), and hangs no tag for it: the frame's colour is the mark.
     for (const r of ["starter", "common", "uncommon", "rare", "special"] as const) {
       const tag = slot(gloss.card!.rarity!(face(1, r)));
       expect(tag, r).toContain(`data-rarity-mark="${r}"`);
       expect(tag, r).toMatch(/aria-label="[^"]+"/);
-      expect((tag.match(/<circle /g) ?? []).length, r).toBe(TAG_HOLES[r]);
+      expect(tag, r).not.toContain("<svg");
     }
-    expect(slot(gloss.card!.rarity!(face(1, "rare")))).toContain(PALETTE.pink);
   });
 
   // Regression (G1 r2, 2026-12-17; art.outline): the 2D stage drew its own 1.6 px ink keyline round every figure, an ink

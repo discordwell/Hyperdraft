@@ -39,7 +39,7 @@ const tokens = (s: string): string[] => s.split(/\s+/).filter((w) => /\p{L}/u.te
 /** A new run's first page: the cold open's fight, with the client's reads beside the observation (shape.tsx `BeastObs`). */
 function opening(): BeastObs {
   const s = newRun(game, { seed: seed(7), difficulty: "regular", profile: NEW_PROFILE });
-  return { ...observe(game, s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] };
+  return { ...observe(game, s), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] };
 }
 
 /** The same page, standing in another room's fight. */
@@ -329,7 +329,7 @@ describe("the window and the Route", () => {
   // was one part, whole, and the chapter said "Act 2" with no place.
   it("draws the Route a part for each of the three acts, the acts behind him whole, and names each act's place", () => {
     const start = packRun({ seed: 7, difficulty: "regular", variant: null });
-    const at = (s: ReturnType<typeof packRun>): BeastObs => ({ ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] });
+    const at = (s: ReturnType<typeof packRun>): BeastObs => ({ ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] });
     const [one, two, three] = [at(start), at(atAct(start, 2)), at(atAct(start, 3))];
     expect(gameAt(one).content.acts.map((a) => a.act)).toEqual([1, 2, 3]);
     // Each act's first fight, the room he stands in not behind him yet.

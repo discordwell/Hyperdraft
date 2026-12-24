@@ -13,6 +13,7 @@ import { ACT_ONE_ELITES } from './elites1.ts';
 import { ACT_TWO_ELITES } from './elites2.ts';
 import { ACT_THREE_ELITES } from './elites3.ts';
 import { OLD_THINGS } from './old_things.ts';
+import { SCP_939_FIGURE } from './scp_939.ts';
 import { SIDE_DOOR_FIGURE } from './side_door.ts';
 import { WON, type Won } from './acts.ts';
 import { actGoes, buildHero, type Hero } from './hero.ts';
@@ -87,6 +88,7 @@ const FIGURES: Readonly<Record<string, Build>> = {
   ...GREY_MAN_FIGURES, ...O5_FIGURES, ...DOORMAN_FIGURES, ...SCP_3125_FIGURES,
   ...ACT_ONE_ELITES, ...ACT_TWO_ELITES, ...ACT_THREE_ELITES,
   ...OLD_THINGS,
+  ...SCP_939_FIGURE,
   ...SIDE_DOOR_FIGURE,
 };
 

@@ -151,7 +151,7 @@ function StopThing(props: { readonly stop: TapeStop; readonly side: number }) {
     return (
       <span style={{ display: "block", width: side * 0.8, height: side }}>
         <span style={{ display: "block", width: MACHINE * 0.8, height: MACHINE, transform: `scale(${side / MACHINE})`, transformOrigin: "0 0" }}>
-          <Machine w={MACHINE * 0.8} h={MACHINE} slot={null} chute={null}>{null}</Machine>
+          <Machine w={MACHINE * 0.8} h={MACHINE} chute={null}>{null}</Machine>
         </span>
       </span>
     );

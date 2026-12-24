@@ -29,7 +29,6 @@ import { CAPTION_PX, ENDS_W, END_ROW, HELD_PX, LINE, MARK_W, READ_FACE_MOST, cap
 import { setW } from "../reads.ts";
 import { CAGE_BODY, HUDDLE } from "../shares.ts";
 import type { FightNeeds } from "../phone/pages.tsx";
-import { bagStep } from "../bag.tsx";
 import type { Tagged } from "../in-locker.ts";
 import { TAKE, inLocker } from "../in-locker.ts";
 import { miniName } from "../trays.tsx";
@@ -383,8 +382,6 @@ describe("the fight on a phone", () => {
         }
       const sheet = phoneCardSheet(box, true);
       keep({ size: s, parts: sheetParts(sheet, 0) }, "a card's sheet");
-      // Under TAKE and BUY stands what the card does to the bag (bag.tsx), on one line: seen over the button's edges at 132 (2026-12-22).
-      for (const cards of [22, 28, 37]) expect(wrap(bagStep({ cards, free: 25, over: Math.max(0, cards - 25) }, 1), 12, sheet.act!.w - 8).lines, `${at(s)}: the bag under TAKE, ${cards} cards`).toBe(1);
     }
   });
 
@@ -428,12 +425,12 @@ describe("the pages between fights on a phone", () => {
   it("draws the plan across with every room a finger's size and no two rooms over each other", () => {
     for (const s of SIZES)
       for (const perRow of [Array.from({ length: 12 }, () => 4), [1, 2, 3, 4, 3, 2, 1, 4, 4, 3, 2, 1]]) {
-        const page = phoneRunLayout(s, { bar: RUN_BAR, rows: 12, perRow, rested: false, plain: 1 });
+        const page = phoneRunLayout(s, { bar: RUN_BAR, rows: 12, perRow, rested: false });
         keep(page, "the run page");
         // A room drawn leaves its corridors room: at least a quarter of the row's pitch between two rows' rooms.
         expect(page.geometry.pitch.x - page.geometry.drawn.w).toBeGreaterThanOrEqual(page.geometry.pitch.x * 0.3);
       }
-    for (const s of SIZES) keep(phoneRunLayout(s, { bar: RUN_BAR, rows: 12, perRow: [4], rested: true, plain: 1 }), "the run page, rested");
+    for (const s of SIZES) keep(phoneRunLayout(s, { bar: RUN_BAR, rows: 12, perRow: [1, 4], rested: true }), "the run page, rested");
   });
 
   it("lets what the Rest room offers into its wall, one bay each", () => {
@@ -452,8 +449,6 @@ describe("the pages between fights on a phone", () => {
       // A fight's fullest cell gives two to five cards (mechanics/cage/pays.ts `cageOffer`), and is drawn over them.
       for (const cards of [1, 2, 3, 4, 5]) {
         const page = phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, paid: true, ways: 1 });
-        // The bag's longest figures (bag.tsx, 2026-12-22).
-        keep(phoneRewardLayout(s, { bar: RUN_BAR, cell: true, cards, paid: true, ways: 1, bag: "28 +3 → 29 +4" }), `the reward, ${cards} cards, with the bag's line`);
         keep(page, `the reward, ${cards} cards`);
         expect(page.cardsScroll, `${at(s)}: ${cards} cards in sight`).toBe(false);
         expect(page.face.w, `${at(s)}: ${cards} cards' faces`).toBeGreaterThanOrEqual(cards > 3 ? 88 : 136);

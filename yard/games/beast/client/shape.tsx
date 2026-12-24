@@ -203,8 +203,8 @@ export type PlayPreview = {
   readonly things: Readonly<Record<string, ThingAfter>>;
 };
 
-/** The pick a card held makes: Last One In's one thing or, made better, its two (`runTwo`), A Hundred Days' one, Cage Match's fighters at each face, and There, There's one. */
-export type CardPick = "runNow" | "runTwo" | "lockOne" | "brawl" | "brawlOn" | "soothe";
+/** The pick a card held makes: Last One In's one thing or, made better, its two (`runTwo`), A Hundred Days' one, Cage Match's fighters, and There, There's one. */
+export type CardPick = "runNow" | "runTwo" | "lockOne" | "brawl" | "soothe";
 
 /** The fight's turn while it waits on the player (null during a pending choice from the hand): what the fight page draws. */
 export type CageTurn = {
@@ -265,6 +265,8 @@ export type FallenIn = (runSeed: number, act: number, row: number, caseId: strin
  * wrapper, so every page of the template that reads an `Observation` reads this one unchanged.
  */
 export type BeastObs = Observation & {
+  /** Each act's last fight as the run was dealt it, by its case, in the acts' order (engine.tsx `bossesDealt`). */
+  readonly bosses: readonly string[];
   /** The fight's turn; null on every other screen and moment. */
   readonly turn: CageTurn | null;
   /** His block: every cell shut in the fights he has won (the cage's run state, `run.mech.cage`), in order. */
@@ -275,8 +277,6 @@ export type BeastObs = Observation & {
   readonly wonLast: string | null;
   /** The forfeits of dares lost as a room cleared, owed at the next fight's first turn (the dare's run state, `owed`). */
   readonly owed: readonly number[];
-  /** The bars the last fight's won dares put up in the next, or put up in this one (the dare's run state, `ahead`); absent with none. */
-  readonly ahead?: number;
   /** The fallen on this fight's floor (`fallenIn`); empty off a fight. */
   readonly fallen: readonly Fallen[];
   /**
@@ -296,14 +296,14 @@ export type BeastObs = Observation & {
 };
 
 /**
- * What a won fight's cells paid as it closed (the cage's run close: each cell the square of its head count, twice under
- * Mixed Bag for a cell of two classes or more): each cell of the fight, in the order shut, and the pay in all. `tier`:
+ * What a won fight's cells paid as it closed (the cage's run close: each cell the square of its head count): each
+ * cell of the fight, in the order shut, and the pay in all. `tier`:
  * what a Hard fight or an act's boss paid on top (core's tier pay, the pack's `economy.gold`; LN540), the number its
  * close drew, and the tier's range it drew from (`lo` to `hi`, one number where the tier is flat); absent after a plain
  * fight. `extra`: every other coin the fight brought, by the name of what brought it (a trophy, the room's bonus, the
  * dares won), less than none for pay given back for the bonus; absent for none. `rungs`: the pay is a one-hand room's, by its signs, and no cell's. `glyph`: its mark on a phone.
  */
-export type Paid = { readonly rungs?: true; readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly glyph: GlyphName }[] };
+export type Paid = { readonly rungs?: true; readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly glyph: GlyphName }[] };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
 
@@ -1082,9 +1082,10 @@ export type Seam = { readonly ended: number; readonly began: number; readonly na
 /**
  * One act's plan as he left it (story 6.1, "The record": "At the end of a run the three plans are its history"): the
  * act, and its map as the run page drew it at the act's end, the rooms he went through `been: "taken"` (each a door he
- * shut and chalked) and the rooms walked past `been: "passed"`.
+ * shut and chalked) and the rooms walked past `been: "passed"`. `last`: the case its act ended on; absent on one kept
+ * before 2026-12-24, when every act had one.
  */
-export type KeptPlan = { readonly act: number; readonly map: MapFacts };
+export type KeptPlan = { readonly act: number; readonly map: MapFacts; readonly last?: string };
 
 /**
  * A past video: one finished run on this device (screens.json "Run history and compendium": "Past runs are his past

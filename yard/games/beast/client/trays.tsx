@@ -25,7 +25,7 @@ import { liesIn } from "./skin/pictures.ts";
 import { HOLDS, PALETTE, useRead } from "./skin.tsx";
 import { faceOf } from "./table.tsx";
 import { TrophyPicture } from "./trophy-picture.tsx";
-import { HalfMark, NotNow, OwnCaption, Price, UNSEEN, notNow } from "./views.tsx";
+import { NotNow, OwnCaption, Price, UNSEEN, notNow } from "./views.tsx";
 import { thingAttr, trophyPage } from "./wiki.tsx";
 
 /** What lies on a tray: a card (`own`: one no fight gives) or a trophy. */
@@ -121,7 +121,6 @@ function TrayForSale(props: { readonly t: Tray; readonly o: Observation; readonl
         {t.things.some((x) => x.on === "card" && x.own) && <OwnCaption />}
         {up ? <Buy t={t} /> : <Tag t={t} off={off} />}
       </span>
-      {t.full !== undefined && <HalfMark />}
     </ActionButton>
   );
   return (
@@ -174,7 +173,7 @@ function ThingOnTray(props: { readonly t: TrayThing; readonly o: Observation; re
   );
 }
 
-/** Its words' sizes: the larger ones, a card's beside it, where its picture keeps half of what is under its name; the others where it keeps two fifths. */
+/** Its words' sizes: the larger ones, a card's beside it, where its picture keeps nine twentieths of what is under its name; the others where it keeps two fifths. */
 const TROPHY_PX = { large: [20, 19, 18, 17, 16], least: [15, 14, 13, 12, 11] } as const;
 /** A trophy's name at its largest, and the least height of its picture. */
 const TROPHY_NAME = 24, TROPHY_PIC = 28;
@@ -192,7 +191,7 @@ export function trophyFace(t: { readonly name: string; readonly text: string }, 
   const tall = (text: number | null): number => (text === null ? 0 : wrap(t.text, text, inner).lines * lineH(text));
   // As it is drawn: its lines at 1.15 and 1.3, its margins and the gaps between its three parts.
   const holds = (text: number): boolean => name.px * 1.15 + TROPHY_PIC + wrap(t.text, text, inner).lines * text * 1.3 <= h - 24;
-  const large = Math.max(least, TROPHY_PX.large.find((px) => tall(px) <= under * 0.5) ?? TROPHY_PX.least.find((px) => tall(px) <= under * 0.6) ?? 11);
+  const large = Math.max(least, TROPHY_PX.large.find((px) => tall(px) <= under * 0.55) ?? TROPHY_PX.least.find((px) => tall(px) <= under * 0.6) ?? 11);
   const text = holds(large) ? large : ([...TROPHY_PX.large, ...TROPHY_PX.least].find(holds) ?? null);
   return { name, text, pic: Math.max(TROPHY_PIC, Math.min(Math.round(w * 0.62), Math.floor(under - tall(text)))) };
 }

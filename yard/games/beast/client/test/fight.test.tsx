@@ -624,7 +624,7 @@ describe("a door shut on the things in the cage", () => {
     const won = press(s, o.turn!.ends.find((e) => e.payload === "press")!.key);
     const r = engine.observe(won);
     expect(r.screen.view).toBe("reward");
-    expect(r.paid).toEqual({ pay: 4, cells: [{ heads: 2, pays: 4 }], mixed: false });
+    expect(r.paid).toEqual({ pay: 4, cells: [{ heads: 2, pays: 4 }] });
     expect(won.run.gold - s.run.gold).toBe(4);
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
     store.setSettings({ speed: "instant" });
@@ -790,7 +790,7 @@ describe("Hype in a deck that reads none", () => {
     expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.hype}"[^>]*>${raised}<`));
     expect(markup).toContain(`data-tip-line="${HYPE_UNREAD}"`);
     // Regression (G2 r2 p0, the first-timer 7, 2026-12-17): the words left out the cards Turn It Up draws for Hype.
-    for (const line of [HYPE_UNREAD, client.words.keywords!["Hype"]!]) expect(line).toMatch(/cards drawn|or cards some cards give/);
+    for (const line of [HYPE_UNREAD, client.words.keywords!["Hype"]!]) expect(line).toMatch(/cards drawn|draw cards|Block or cards/);
     expect(client.facts.truth(o)[VALUE.hype]).toBe(raised);
     expect(hypeDrawn({ hype: 5 }, 2)).toEqual({ n: 5, read: true });
     expect(hypeDrawn({ hype: null }, 0)).toBeNull();

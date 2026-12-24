@@ -20,7 +20,6 @@ import { pieceCaseId } from "../content/fights.ts";
 import { fightId } from "../content/keys.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
 import { cage } from "../mechanics/cage/index.ts";
-import { jitteryTitle } from "../mechanics/cage/ops/marks.ts";
 import type { KindKey, KindOp } from "../mechanics/cage/cards.ts";
 import { CARDS as SKELETON } from "../content/pool/skeleton.ts";
 import { KINDS, KIND_KEYS, PREFIX, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
@@ -81,7 +80,6 @@ function num(k: KindKey, tier: number, word: string): number {
 /** The faces whose own count makes their Loud (2026-12-22), each by tier: their last sentence. */
 const LOUD_BY: Readonly<Partial<Record<KindKey, readonly (string | undefined)[]>>> = {
   encore: [undefined, " Loud 3, or as loud as your loudest card this turn."],
-  jumble_sale: [" Loud 1 for each.", " Loud 1 for each."],
 };
 
 describe("a card's words, read from its operations", () => {
@@ -102,7 +100,7 @@ describe("a card's words, read from its operations", () => {
 
   it("the starter reads as section 4 says, at both tiers", () => {
     const want: Readonly<Record<"surprise" | "put_up_bars" | "duck" | "hello", readonly [string, string]>> = {
-      surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. Spare Fright hits another thing. Its noise is never more than a thing needs. Loud 1."],
+      surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. Spare Fright hits another thing. Loud 1."],
       put_up_bars: ["Put up 6 bars. Quiet.", "Put up 6 bars, +3 for each calm thing in the cage. Quiet."],
       duck: ["Gain 5 Block. Calm the cage halfway. Quiet.", "Calm the cage halfway. Gain 5 Block, +2 for each push calmed. Quiet."],
       // T5 r9 (looker-rules finding 2): its Loud under the big line, at both faces since 2026-12-22.
@@ -183,7 +181,7 @@ describe("a card's words, read from its operations", () => {
   it("core's operations on a card are said in core's words, and another module's word in that module's; a card put back says where it goes", () => {
     expect(textAt("give_away", 0)).toContain("raw 2 cards, put one on top. Quiet.");
     expect(textAt("read_rules", 0)).toBe("Discard as many as 2 cards. Draw as many, +1. Quiet.");
-    expect(textAt("take_cover", 1)).toBe("Gain 7 Block, then half as much as you have. What is left stays for next turn. Quiet.");
+    expect(textAt("take_cover", 1)).toBe("Gain 11 Block, and what is left of your Block stays for next turn. Quiet.");
     // A3 r1: the dares' numbers are P-dares'; the order (the dare first, the cage's words, Used up, the Loud) is the cage's.
     expect(textAt("last_to_leave", 0)).toBe(`Dare: the next door shuts on ${num("last_to_leave", 0, "bet")} or more. Put up ${num("last_to_leave", 0, "bars")} bars. Quiet.`);
     expect(textAt("double_dare", 0)).toBe(`Dare: the next door shuts on ${num("double_dare", 0, "bet")} or more. Gain ${num("double_dare", 0, "hype")} Hype. ${loudSaid(faceOf("double_dare", 0).loud)}`);
@@ -221,22 +219,19 @@ describe("a card's words, read from its operations", () => {
   // Regression (2026-12-21): seven faces ran past their box in a full hand. And (the coordinator, 2026-12-22): Thumbnail
   // Face, Speaker Stack and Triple Dog Dare had no picture in the hand, for "the words give way, not the picture". Drawn
   // at 1728 by 934, where the hand's words are 14 px, a face of 130 letters or fewer keeps its picture under a name of one
-  // line or two. The faces named here say more and have none; a new one shortens its words.
+  // line or two. 2026-12-24: 108 is the longest there is, and a new one shortens its words.
   it("no card says more than leaves its picture in the hand", () => {
-    const BARE = ["Mosh Pit+", "Double Dare+", "Empty the Warehouse", "Empty the Warehouse+"];
     const faces = Object.values(pack.content.cards).flatMap((c) =>
       Array.from({ length: topTier(pack) + 1 }, (_, tier) => ({ card: `${c.name}${"+".repeat(tier)}`, letters: cardTextAt({ game: pack, combat: null }, c, tier).length })),
     );
-    expect(faces.filter((x) => x.letters > (BARE.includes(x.card) ? 145 : 130))).toEqual([]);
+    expect(faces.filter((x) => x.letters > 108)).toEqual([]);
   });
 
-  // The coordinator, 2026-12-22, of the nine cards rebuilt that day: "no upgraded card of the nine you rebuild may go
-  // over 150 letters; if a card needs more words than that, it does one thing too many."
-  it("the nine cards rebuilt say their better face in 150 letters", () => {
-    const nine = ["Take Cover", "Wait For It", "Lean on It", "Cage Match", "Check the Locks", "Tally Marks", "There, There", "Not You", "Behind the Bars"];
-    const faces = Object.values(pack.content.cards).filter((c) => nine.includes(c.name)).map((c) => ({ card: c.name, letters: cardTextAt({ game: pack, combat: null }, c, 1).length }));
-    expect(faces.map((x) => x.card).sort()).toEqual([...nine].sort());
-    expect(faces.filter((x) => x.letters > 150)).toEqual([]);
+  // Regression (a first-time player on Hard, 2026-12-24): "Cards that add to it add 3 times as much. Price: what you aimed at
+  // this fight pushes 2 more." was read three times. A trophy says one thing, and a boss's its price: two sentences.
+  it("no trophy says more than two sentences, or more letters than a card", () => {
+    const said = Object.values(pack.content.relics).map((r) => ({ name: r.name, text: relicText({ game: pack, combat: null }, r) }));
+    expect(said.filter((x) => x.text.length > 108 || x.text.split(/(?<=[.!?]) /).length > 2)).toEqual([]);
   });
 });
 
@@ -249,15 +244,13 @@ describe("a card's words under the trophies the run holds (TT-4)", () => {
       ["big_reveal", "confetti", "Spend all your Hype", "Spend half your Hype"],
       ["unboxing", "second_camera", "+3 for each Hype. Loud 1.", "+6 for each Hype. Loud 2."],
       ["turn_it_up", "second_camera", "Draw a card for every 4 Hype.", "Draw a card for every 2 Hype."],
-      ["jump_scare", "bullhorn", "Loud 3.", "Loud 5."],
+      ["jump_scare", "bullhorn", "Loud 3.", "Loud 4."],
       ["plus_one", "indoor", "Loud 1.", "Quiet."],
-      ["bargain_bin", "clearance", "+4 for each card used up", "+8 for each card used up"],
+      ["bargain_bin", "must_go", "+4 for each card used up", "+8 for each card used up"],
     ];
     for (const [k, held, printed, lifted] of cases) {
       expect([k, held, under(k, []).includes(printed), under(k, [held]).includes(lifted)]).toEqual([k, held, true, true]);
     }
-    // What a trophy sets of a mark is said on the thing that wears it.
-    expect([jitteryTitle(1), jitteryTitle(1, true)]).toEqual(["Takes 1 more Fright from each card aimed at it", "Takes 3 more Fright from each card aimed at it"]);
   });
 
   // A3 r2 referee (G1, L52): the dare's clause took no trophies, so every dare face printed the base stakes for the whole
@@ -461,7 +454,6 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     handSize: () => 0,
     firstCard: () => false,
     useUpHand: () => 0,
-    useUpTop: () => 0,
     askHand: () => {},
     handToBox: () => {},
     fromBox: () => {},
@@ -481,7 +473,7 @@ function cageWith(o: Partial<CageState>): CageState {
   return {
     bars: 0, inCage: [], panic: {}, hype: 0, noise: 0, louder: 0, megaphone: 0,
     powers: { scaffold: 0, echo: 0, wild: 0, amp: 0 },
-    spooked: [], prized: [], cornered: {}, found: [], drawn: 0, bigPlayed: 0, popperCount: 0, chalk: { ready: 0, pending: 0 }, marks: [], cells: [], dares: 0,
+    spooked: [], prized: [], cornered: {}, found: [], drawn: 0, popperCount: 0, chalk: { ready: 0, pending: 0 }, marks: [], cells: [], dares: 0,
     spent: { padlock: false, padded: false }, written: 1, arrived: {}, called: [],
     ...o,
   };

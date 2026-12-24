@@ -244,7 +244,7 @@ export function Cover(props: ViewProps<Shape>) {
   // As high on the one page as on the other, so the name stands still as NEW RUN is pressed.
   const high = Math.round(titleSize * 1.88) + (finished ? 325 : 290);
   const others: CSSProperties = phone === null ? { display: "grid", gridTemplateColumns: "repeat(2, minmax(150px, auto))", gap: 10 } : { display: "grid", gridTemplateColumns: `repeat(${phone.cols}, minmax(0, 1fr))`, gap: 8, flex: 1, minWidth: 0 };
-  const other: CSSProperties | undefined = phone === null ? undefined : { minHeight: TAP, padding: "0 6px", fontSize: 13, whiteSpace: "nowrap" };
+  const other: CSSProperties | undefined = phone === null ? undefined : { minHeight: TAP, padding: "0 6px", fontSize: 17, whiteSpace: "nowrap" };
   const ask = () => props.send({ kind: "newRunPage" });
   const newRunButton = saved ? (
     <TipButton words={COVER_TIPS.newRun} data-control="new-run" data-move-on="new-run" onClick={ask} style={other}>
@@ -265,7 +265,7 @@ export function Cover(props: ViewProps<Shape>) {
       </div>
     );
   // The gate's heading on its one line keeps left of his raised hand as the name does.
-  const gateSize = phone !== null ? 22 : `min(var(--fs-title), ${Math.floor(aroundHim / across(GATE_WORDS.title))}px)`;
+  const gateSize = phone !== null ? 22 : `min(var(--fs-title), ${Math.floor(aroundHim / across(GATE_WORDS.title(atGate ?? "queue")))}px)`;
   return (
     <div data-region={asks ? undefined : "title"} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
@@ -283,8 +283,8 @@ export function Cover(props: ViewProps<Shape>) {
       </div>
       {asks ? (
         <HowHardCard {...props} card={card} width={cardW} high={high} titleSize={titleSize} />
-      ) : atGate ? (
-        <GateCard paper={card} name={{ ...NAME, fontSize: gateSize }} phone={phone !== null} send={props.send} onTitle={() => (leaveGate(), setAtGate(false))} />
+      ) : atGate !== null ? (
+        <GateCard at={atGate} paper={card} name={{ ...NAME, fontSize: gateSize }} phone={phone !== null} send={props.send} onTitle={() => (leaveGate(), setAtGate(null))} />
       ) : (
         <div data-region="cover" className="col" style={phone === null ? { ...card, minHeight: high + chalkRoom } : card}>
           <h1 className="display" style={{ ...NAME, fontSize: titleSize }}>

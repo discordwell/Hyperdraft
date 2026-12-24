@@ -95,17 +95,18 @@ export const gloss: Skin = {
     // Every ink by name: `--game-ink-pink`, `--game-ink-chalk-light`...
     ...Object.fromEntries(Object.entries(PALETTE).map(([k, v]) => [`ink-${kebab(k)}`, v])),
   },
-  card: { over: loudOver, reads: readsAt, term: termMark, rarity: (f) => <Tag face={f} />, rarityRoom: () => 0, kind: "none" },
+  card: { over: loudOver, reads: readsAt, term: termMark, rarity: (f, at) => <RarityEdge face={f} phone={at?.form === "phone"} />, rarityRoom: () => 0, kind: "none" },
   // `geometricPrecision`: a browser that sets each letter on a whole px ate the room between two words (2026-12-24). Said of
   // a button by its own name, since the browser's own sheet takes it back there: a hand's cards and a phone's tabs are buttons.
   // A loud line, and a button, take the loud face's own steps.
   // The + behind a better card's name (plus.tsx) is pink, so that it is a sign and no letter of the name.
   // A mouse's tip is read across a desk: 16.6 px at 1728 wide, its name in proportion (as asked, 2026-12-23). The box and
   // its small lines go with it (the shell's theme/css.ts `.tip`); a finger's stays at the shell's 14, close to the eye.
+  // A card's last line is no single number ("Frighten it / 2.").
   // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
   // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
   // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23).
-  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${LOUD_FS.lg}px; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; }`,
+  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${LOUD_FS.lg}px; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; }`,
 };
 
 /** A button that holds more than its own words: the loud face writes capitals alone, so what else stands in it is in the plain one. */
@@ -223,10 +224,7 @@ export function readsAt(f: CardFace, w: number, h: number): FaceReads | null {
   return { name, words: wordsSize(w, h), text: rest === "" ? f.text : rest, one: true };
 }
 
-/** Holes punched in a card's tag by rarity: none for a starter or a card given. */
-export const TAG_HOLES: Readonly<Record<CardFace["rarity"], number>> = { starter: 0, special: 0, common: 1, uncommon: 2, rare: 3 };
-
-const TAG_WORDS: Readonly<Record<CardFace["rarity"], { readonly title: string; readonly line: string }>> = {
+const RARITY_SAID: Readonly<Record<CardFace["rarity"], { readonly title: string; readonly line: string }>> = {
   starter: { title: "Starter", line: "Every run starts with it. It is never offered." },
   special: { title: "Never offered", line: "The run puts it in your deck." },
   common: { title: "Common", line: "Offered most often of all cards." },
@@ -234,41 +232,26 @@ const TAG_WORDS: Readonly<Record<CardFace["rarity"], { readonly title: string; r
   rare: RARITY_WORDS.rare,
 };
 
-/**
- * The tag's ink by rarity: steel, the doors' slate blue, his pink; a starter's the card's own paper, a card never
- * offered the dark steel. Regression (G2 r2 p0, the first-timer 9, 2026-12-17): Put Up Bars, Duck, Surprise! and
- * Hello, Everybody! hung no tag, where every card won hung one, and the brief asks every face for its rarity mark.
- */
-export const TAG_INK: Readonly<Record<CardFace["rarity"], string>> = { starter: PALETTE.paper, special: PALETTE.steelDark, common: PALETTE.steel, uncommon: PALETTE.door, rare: PALETTE.pink };
-
-/** How far the punched tag stands above its card's top edge: whatever lies above a card keeps this much clear. */
+/** How far a sign hung on a card's top edge stands above it (a dare that can't be won): whatever lies above a card keeps this much clear. */
 export const TAG_ABOVE = 14;
 
 /**
- * How far it reaches down over the card: its border and no further. Regression (the fresh player, 2026-12-22): it reached
+ * How far it reaches down over the card: its border and no further. Regression (the fresh player, 2026-12-22): one reached
  * 12 px in, over the last letters of the names (THUMBNAIL, OVER YOUR) of a card made better or taken out.
  */
 export const TAG_OVER = 4;
-const TAG_H = TAG_ABOVE + TAG_OVER;
+
+/** How far the edge that says its rarity reaches above the card and over it: the line a mouse points at, and what a finger needs. */
+const EDGE = { desk: { above: 4, over: TAG_OVER }, phone: { above: TAG_ABOVE, over: 6 } } as const;
 
 /**
- * The punched tag (packet section 3): a paper tag hung on its string from the card's top edge near its right corner,
- * with one, two or three holes, a starter's and a card's never offered with none. It ends over the card's border, so it
- * covers no letter of its name.
+ * The word for a card's rarity, under the pointer of its top edge, whose colour shows it. A starter and a card given have
+ * one as well. Regression (G2 r2 p0, 2026-12-17): Put Up Bars, Duck, Surprise! and Hello, Everybody! said none.
  */
-function Tag(props: { readonly face: CardFace }) {
+function RarityEdge(props: { readonly face: CardFace; readonly phone: boolean }) {
   const r = props.face.rarity;
-  const holes = TAG_HOLES[r];
-  const words = TAG_WORDS[r];
+  const words = RARITY_SAID[r];
   const tip = useTip(words, { focusable: false });
-  const ink = TAG_INK[r];
-  const hole = (i: number) => <circle key={i} cx={7} cy={5 + i * 4.4} r={1.5} fill={PALETTE.ink} />;
-  return (
-    <span {...tip} data-rarity-mark={r} role="img" aria-label={words.title} style={{ position: "absolute", right: 12, top: -TAG_ABOVE, width: 14, height: TAG_H, zIndex: 1 }}>
-      <svg width={14} height={TAG_H} viewBox={`0 0 14 ${TAG_H}`} style={{ display: "block", overflow: "visible" }} aria-hidden="true">
-        <path d={`M1 3.5L7 0.6L13 3.5V${TAG_H - 3.4}L7 ${TAG_H - 0.6}L1 ${TAG_H - 3.4}Z`} fill={ink} stroke={PALETTE.ink} strokeWidth={1.2} strokeLinejoin="round" />
-        {Array.from({ length: holes }, (_, i) => hole(i))}
-      </svg>
-    </span>
-  );
+  const { above, over } = props.phone ? EDGE.phone : EDGE.desk;
+  return <span {...tip} data-rarity-mark={r} role="img" aria-label={words.title} style={{ position: "absolute", left: 0, right: 0, top: -above, height: above + over, zIndex: 1 }} />;
 }
