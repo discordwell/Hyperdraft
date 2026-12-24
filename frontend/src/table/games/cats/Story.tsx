@@ -3,7 +3,7 @@ import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { say } from '../../audio';
 import type { Step } from '../../types';
 import { Head } from './Drawn';
-import { roundsOf, tellOf, turningOf, wentBy } from './rounds';
+import { deedOf, roundsOf, tellOf, turningOf, wentBy } from './rounds';
 import { Token } from './Signs';
 import type { CatsBoard } from './types';
 
@@ -36,7 +36,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<CatsBoard>[]; o
       <div className="cats-story-rounds" onPointerDown={slides} onPointerMove={slides}>
         {rounds.map((r, i) => (
           <button
-            key={r.round} type="button" data-way={r.swing > 0 ? 'you' : r.swing < 0 ? 'foe' : undefined} data-turned={r === turned ? '' : undefined} data-told={r === told ? '' : undefined}
+            key={r.round} type="button" data-way={r.swing > 0 ? 'you' : r.swing < 0 ? 'foe' : undefined} data-did={r.swing ? undefined : deedOf(r)?.who} data-turned={r === turned ? '' : undefined} data-told={r === told ? '' : undefined}
             onPointerEnter={(e) => e.pointerType === 'mouse' && tell(r.round)} onFocus={(e) => e.currentTarget.matches(':focus-visible') && tell(r.round)}
             onClick={() => {
               if (!finger.current.came) onRound(r.n);

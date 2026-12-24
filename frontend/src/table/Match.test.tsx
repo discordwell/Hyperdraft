@@ -2021,6 +2021,34 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
   });
 
+  // Its Ember's target wanted two touches where a minion is drawn onto its own in one pull (a critic, 2026-12-24).
+  it('what asks for its target from the place where it was put is drawn on from there in one pull, and goes on asking when it hits nothing', async () => {
+    first = page([step(0, board({}, { units: ['imp', 'orc'] }))], { moves: ['imp', 'orc'].map((x) => move(`bolt-${x}`, { source: 'bolt', targets: [x], placement: 'kiln' })) });
+    first.steps[0].board.cards.orc = { name: 'Orc', health: 2 };
+    await sit();
+    const imp = screen.getByLabelText('Imp'), kiln = document.querySelector('[data-place=kiln]')!;
+    under(kiln);
+    point('pointerdown', screen.getByLabelText('Bolt'), 5, 400, 'touch');
+    for (const y of [360, 300]) point('pointermove', window, 5, y, 'touch');
+    point('pointerup', window, 5, 300, 'touch');
+    await waitFor(() => expect(imp.dataset.can).toBe('spot'));
+    const pull = (to: Element, type = 'touch') => {
+      under(kiln);
+      point('pointerdown', kiln, 300, 300, type);
+      point('pointermove', window, 300, 260, type);
+      under(to);
+      point('pointermove', window, 300, 100, type);
+    };
+    pull(document.querySelector('.t-board')!);
+    point('pointerup', window, 300, 100, 'touch');
+    expect(imp.dataset.can).toBe('spot');
+    pull(imp);
+    await waitFor(() => expect(imp.dataset.aimed).toBeDefined());
+    expect(moves()).toEqual([]);
+    point('pointerup', window, 300, 100, 'touch');
+    await waitFor(() => expect(moves()).toEqual(['bolt-imp']));
+  });
+
   // The draft, 24 December 2026: an attacker that the block foreseen lifted by 44 px was gone from under the hand, and four blocks let go there were two.
   it.each([['is let go of', 'drag'], ['is clicked', 'click']])('what is aimed at keeps the place it had before what is foreseen moved it: %s', async (_, how) => {
     await sit();

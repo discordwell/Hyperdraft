@@ -115,6 +115,15 @@ FACES: dict[str, str] = {
     "Charizard": "Charizard ex", "Chien-Pao": "Chien-Pao ex", "Miraidon": "Miraidon ex", "Gardevoir": "Gardevoir ex",
     "Dragapult": "Dragapult ex", "Festival": "Dipplin",
 }
+# The five cards that make a deck, its face in the middle.
+FIVES: dict[str, tuple[str, str, str, str, str]] = {
+    "Charizard": ("Charmander", "Rare Candy", "Charizard ex", "Chi-Yu", "Pidgeot ex"),
+    "Chien-Pao": ("Frigibax", "Baxcalibur", "Chien-Pao ex", "Superior Energy Retrieval", "Radiant Greninja"),
+    "Miraidon": ("Raikou", "Iron Hands ex", "Miraidon ex", "Electric Generator", "Latias ex"),
+    "Gardevoir": ("Ralts", "Kirlia", "Gardevoir ex", "Munkidori", "Drifloon"),
+    "Dragapult": ("Dreepy", "Drakloak", "Dragapult ex", "Crispin", "Bloodmoon Ursaluna ex"),
+    "Festival": ("Applin", "Festival Grounds", "Dipplin", "Seaking", "Thwackey"),
+}
 
 
 def deck_list(deck: str) -> list[str]:
