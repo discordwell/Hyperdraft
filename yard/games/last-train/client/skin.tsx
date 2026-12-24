@@ -124,8 +124,8 @@ export const nightLine: Skin = {
     // already is. Regression (G1 r1, art.outline): with no keyline, a pale foe on Act 3's ash ground and the flatcars
     // on its canyon rim lost their edge, 41 figures out on the composed fights; edged in plum, 142 (the figures' own line
     // is plum, so a plum edge outside it erases it); in steel, 22. A struck figure flashes toward white fire, never red
-    // (section 7); the light under whoever acts is lamp-lemon.
-    stage: { keyline: INK.steel, flash: INK.white, pool: INK.lemon, dark: INK.slateDeep, rim: INK.steel, shade: INK.plumDeep },
+    // (section 7); the light under whoever acts is lamp-lemon, and so is the heart of a blow's star: a dark one was a hole in it.
+    stage: { keyline: INK.steel, flash: INK.white, pool: INK.lemon, dark: INK.slateDeep, rim: INK.steel, shade: INK.plumDeep, heart: INK.lemon },
   },
   fonts: {
     // A card's rules are in the words' face wherever it stands: inside a button (the hand, a reward, the shop) they would
