@@ -38,6 +38,7 @@ export const ICONS = {
   comes: { name: 'Comes', says: 'It is there when these turns are over.' },
   rock: { name: 'Rubble', says: 'Blocks of rock and ice. No shot and no torpedo goes through it.' },
   ices: { name: 'Ice', says: 'Plates of ice he pushes in between the two great ships when this turn ends. None comes where a great ship has gone.' },
+  arm: { name: 'Arm', says: 'Small ships of hers under an arm are crushed as he goes. So much on one side of him in one turn, or her bow in it, breaks the arm off there.' },
   falls: { name: 'Falls', says: 'When the turn ends, everything but him comes so many spaces nearer to him: she, her ships and every torpedo, his too.' },
   // between two fights
   captain: { name: 'Captain', says: 'A match against one ship as large as hers.' },

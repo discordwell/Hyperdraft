@@ -134,7 +134,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     D = base = rules.over(S) || !rules.deals ? [] : dealt(S)
     for (const k of legal) if (!k.card && !/^(send:|load:|twice:|his)/.test(k.key) && k.kind !== 'end' && k.kind !== 'take' && !(V.me.sides && k.to?.side)) { const i = standing.findIndex((q) => q.key === k.key); if (i < 0) standing.push(k); else standing[i] = k }
     standing.sort((a, b) => ORDER.indexOf(keyOf(a)) - ORDER.indexOf(keyOf(b)))
-    sc.parts?.(V.me.parts ?? [])
+    sc.parts?.(V.me.parts ?? []); if (V.him?.end?.arms) sc.arms(V.him.end.arms, V.turn === 1 || wide)
     if (!busy) { hull = V.me.hull; if (wide) frame(V, F, 0.6) }
     road?.keep(S, since, guide ? null : tape.slice(1).map((q) => q.key)); since = null
     if (!busy || !rules.over(S)) dress() // how a fight ends is not told before it is seen
