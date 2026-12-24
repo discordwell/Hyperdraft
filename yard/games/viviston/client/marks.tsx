@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import type { StopKind } from "../rules/types.ts";
 import { wanted } from "../look/wanted.ts";
 import { Node } from "./node.tsx";
-import { paintedFace } from "../look/people.ts";
+import { url } from "../look/art.ts";
+import { FACES, shotOf } from "../look/people.ts";
 import { painted } from "./art.ts";
 import { nameOf } from "./engine.ts";
 import { HEADS } from "./heads.ts";
@@ -101,16 +102,19 @@ export function StopBadge({ kind, size, className, whose }: { readonly kind: Sto
 
 /** The picture of somebody, and where their head is in it. The new look has its own of some (look/people.ts). */
 export function seen(id: string): { readonly src: string | null; readonly head: (typeof HEADS)[string] | undefined } {
-  const own = wanted ? paintedFace(id) : null;
-  return own ?? { src: painted(`whole/${id}`), head: HEADS[id] };
+  const shot = wanted ? shotOf(id) : null;
+  return shot === null ? { src: painted(`whole/${id}`), head: HEADS[id] } : { src: url(shot.file), head: shot.round };
 }
+const Cut = ({ src, size, style }: { readonly src: string; readonly size: number; readonly style: CSSProperties }) => <span className="hf-photo" style={{ width: size, height: size }}><img src={src} alt="" draggable={false} style={{ position: "absolute", maxWidth: "none", ...style }} /></span>;
+/** A face that is cut out already (`look/people.ts` FACES). */
+export const Small = ({ id, size }: { readonly id: string; readonly size: number }) => <Cut src={url(`face-${id}`)} size={size} style={{ inset: 0, width: size, height: size }} />;
 /** Somebody's face, small. */
 export function Face({ id, size }: { readonly id: string; readonly size: number }) {
-  const { src: url, head } = seen(id);
-  const style = { width: size, height: size };
-  if (url === null || head === undefined) return <span className="hf-photo hf-photo-back" style={{ ...style, fontSize: size * 0.46 }}><b>{nameOf(id).replace(/^The /, "").charAt(0)}</b></span>;
+  if (wanted && id in FACES) return <Small id={id} size={size} />;
+  const { src, head } = seen(id);
+  if (src === null || head === undefined) return <span className="hf-photo hf-photo-back" style={{ width: size, height: size, fontSize: size * 0.46 }}><b>{nameOf(id).replace(/^The /, "").charAt(0)}</b></span>;
   const [x, y, wide] = head, w = size / wide;
-  return <span className="hf-photo" style={style}><img src={url} alt="" style={{ position: "absolute", maxWidth: "none", width: w, left: size / 2 - x * w, top: size / 2 - y * w }} /></span>;
+  return <Cut src={src} size={size} style={{ width: w, left: size / 2 - x * w, top: size / 2 - y * w }} />;
 }
 /** The pod somebody lies in, shut and dark. */
 const Pod = ({ id, w, h }: { readonly id: string; readonly w: number | string; readonly h: number | string }) => (
