@@ -41,7 +41,7 @@ import { FixedSign } from "../cart.tsx";
 import { Deed } from "../cost.tsx";
 import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
-import { fitsOf } from "../fit.tsx";
+import { CardFit, fitsOf } from "../fit.tsx";
 import { QuitsHead } from "../quits.tsx";
 import type { Raised } from "../raise.tsx";
 import { OfferedInAir, Raise, TakeIt, useOfferedInAir, useRaised } from "../raise.tsx";
@@ -157,7 +157,10 @@ function OfferedFace(props: { readonly face: ReturnType<typeof faceOf>; readonly
 }
 
 /** A card offered or chosen: the button that takes it, its face inside, its upgrades in its explanation held by a finger (LN528). */
-function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey | null; readonly uid: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string; readonly price?: number | undefined; readonly full?: number | undefined; readonly fixed?: boolean | undefined; readonly sold?: boolean | undefined; /** The name it is looked at closer by, where taking it costs something (closer.tsx). */ readonly at?: string | undefined; readonly onLook?: ((name: string) => void) | undefined; /** Taken for nothing: its first tap raises it (raise.tsx). */ readonly raised?: Raised | undefined; /** How it hangs among the others then. */ readonly even?: Even | undefined; readonly all?: boolean | undefined; /** Her board is on the page: it can be dragged there. */ readonly onto?: boolean | undefined; }) {
+/** How many of her deck an offered card works with, over its upper edge. */
+const OVER_IT: CSSProperties = { position: "absolute", left: "50%", top: 0, translate: "-50% -55%", zIndex: 1 };
+
+function OfferedCard(props: { readonly face: CardFaceView; /** Hers, where it is one of a run's offer. */ readonly deck?: readonly Owned[] | undefined; readonly k: ActionKey | null; readonly uid: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string; readonly price?: number | undefined; readonly full?: number | undefined; readonly fixed?: boolean | undefined; readonly sold?: boolean | undefined; /** The name it is looked at closer by, where taking it costs something (closer.tsx). */ readonly at?: string | undefined; readonly onLook?: ((name: string) => void) | undefined; /** Taken for nothing: its first tap raises it (raise.tsx). */ readonly raised?: Raised | undefined; /** How it hangs among the others then. */ readonly even?: Even | undefined; readonly all?: boolean | undefined; /** Her board is on the page: it can be dragged there. */ readonly onto?: boolean | undefined; }) {
   const line = props.k === null && props.price !== undefined ? `You need ${props.price} coin.` : props.take;
   const tip = useTip({ title: cardLabel(props.face), line });
   const face = <OfferedFace face={faceOf(props.face, props.uid)} size={props.size} zone={props.zone} even={props.even} />;
@@ -165,6 +168,7 @@ function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey
     return (
       <Raise k={props.k} raised={props.raised} {...(props.all === true ? { all: true } : {})} {...(props.onto === true ? { onto: { uid: props.uid } } : {})} name={cardLabel(props.face)} line={line}>
         {face}
+        {props.deck !== undefined && <CardFit phone face={props.face} deck={props.deck} style={OVER_IT} />}
       </Raise>
     );
   // A card bought leaves its place empty (T7 r5 p1, first-timer 5), as on the desk.
@@ -209,13 +213,13 @@ const LEANS = [-0.5, 0.35, 0.6] as const;
 const longest = (faces: readonly CardFaceView[]): number => Math.max(0, ...faces.map((f) => f.text.length));
 
 /** A row of offered cards that wraps where the page scrolls. At a list's size each has its words whole (card-list.tsx). */
-function Offered(props: { readonly onLook?: (name: string) => void; readonly raised?: Raised; /** One takes them all. */ readonly all?: boolean; /** Each can be dragged to her board. */ readonly onto?: boolean; readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number; readonly fixed?: boolean; readonly sold?: boolean; readonly at?: string }[]; readonly wide?: boolean; readonly gap?: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string }) {
+function Offered(props: { readonly deck?: readonly Owned[]; readonly onLook?: (name: string) => void; readonly raised?: Raised; /** One takes them all. */ readonly all?: boolean; /** Each can be dragged to her board. */ readonly onto?: boolean; readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price?: number; readonly full?: number; readonly fixed?: boolean; readonly sold?: boolean; readonly at?: string }[]; readonly wide?: boolean; readonly gap?: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string }) {
   // All that hang to be chosen from are of one height, and their pictures have what the longest of their rules leaves.
   const letters = longest(props.cards.map((c) => c.face)), even = (i: number): Even | undefined => (props.raised === undefined ? undefined : { lean: LEANS[i % LEANS.length]!, letters });
   return (
     <div className="row" data-zone={props.zone} data-glide="" style={{ justifyContent: "center", gap: props.gap ?? PHONE.gap, flexShrink: 0, ...(props.raised === undefined ? {} : { paddingTop: LIFTED }), ...(props.wide === false ? {} : { width: "100%" }) }}>
       {props.cards.map((c, i) => (
-        <OfferedCard key={c.uid} face={c.face} k={c.key} uid={c.uid} zone={props.zone} size={props.size} take={props.take} price={c.price} full={c.full} fixed={c.fixed} sold={c.sold} at={c.at} onLook={props.onLook} raised={props.raised} even={even(i)} all={props.all} onto={props.onto} />
+        <OfferedCard key={c.uid} face={c.face} k={c.key} uid={c.uid} zone={props.zone} size={props.size} take={props.take} price={c.price} full={c.full} fixed={c.fixed} sold={c.sold} at={c.at} onLook={props.onLook} raised={props.raised} deck={props.deck} even={even(i)} all={props.all} onto={props.onto} />
       ))}
     </div>
   );
@@ -505,7 +509,7 @@ function PhoneReward(props: Props) {
     <>
       <Page {...props} region="reward" {...(low ? { clear: true as const } : {})} way={ways} behind={<><Wall w={props.box.size.w} h={props.box.size.h - kerbH(props.box)} />{coin && !beside && <div style={{ position: "absolute", left: PHONE.edge, top: 0, width: cornerSizes(props.box.size.w, true).x - PHONE.edge, height: topOf(props), display: "flex", alignItems: "center", justifyContent: "center" }}>{coin}</div>}</>}>
         {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} phone />}
-        {choice?.choice === "card" && <Offered zone={ZONE.reward} size={size} gap={between} raised={raised} all={all} onto={board > 0} take={choice.own === true ? "You keep one. The others go." : all ? "All of them go into your deck." : "One of them goes into your deck."} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: OFFERED + i }))} />}
+        {choice?.choice === "card" && <Offered zone={ZONE.reward} {...(o === null ? {} : { deck: o.run.deck as unknown as readonly Owned[] })} size={size} gap={between} raised={raised} all={all} onto={board > 0} take={choice.own === true ? "You keep one. The others go." : all ? "All of them go into your deck." : "One of them goes into your deck."} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: OFFERED + i }))} />}
         {relics.length > 0 && (
           <div className="row" style={{ alignItems: "center", justifyContent: "center", gap: PHONE.gap, flexShrink: 0, maxWidth: "100%", ...unit(k) }}>
             {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.round(r.h * 0.34)} phone />}

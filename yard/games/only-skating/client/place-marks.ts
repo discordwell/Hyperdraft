@@ -28,7 +28,7 @@ export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName; read
   harder: { glyph: "hit", says: "hits you harder" },
   heavier: { glyph: "heavier", says: "heavier, the one that hit you" },
   up: { glyph: "gets_up", says: "gets up again" },
-  plate: { glyph: "plate", says: "health off the Pay Wagon" },
+  plate: { glyph: "plate", says: "health for the Pay Wagon" },
   gate: { glyph: "boss", says: "health for whoever waits at the gate" },
   coin: { glyph: "fee", says: "of your coin" },
   short: { glyph: "shorthanded", says: "off your next hand" },

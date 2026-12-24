@@ -49,7 +49,8 @@
 //
 // --fidget [SEED]: played by somebody who does other things between the moves (fidget.ts): opens the map and shuts it, takes
 // moves back, loads the page again, turns the phone, presses a button twice. After each the page must stand as it did and the
-// next move must go. A fault says what was done before it, and its pictures (before and after) and the save it began from lie in
+// next move must go. After a press that ends a turn or leads to another page the mouse stays where it pressed, and the page must
+// say what it says with the mouse off it. A fault says what was done before it, and its pictures (before and after) and the save it began from lie in
 // `faults` beside the act's file. The same seed does the same again, from any action (--from-action). Off unless named.
 // --fidget-every N: before about every Nth move (3). --fidget-only NAME: this one alone, or several. --picture-every N: a
 // picture of the page after every Nth action, into `pics` there, to be looked at.
@@ -82,7 +83,7 @@ import { gameRefOf, loadGame, makeBot, parseFlags } from "../packages/sim/src/in
 import { graphicsOf } from "./client.ts";
 import { buildId } from "./facts.ts";
 import type { Hands, Told } from "./fidget.ts";
-import { FIDGET_NAMES, Fidgets, chanceOf, keepsPress, pressAgain, pressAhead, putDown, takenUp } from "./fidget.ts";
+import { FIDGET_NAMES, Fidgets, chanceOf, keepsPress, lastOf, leftThere, pressAgain, pressAhead, putDown, takenUp } from "./fidget.ts";
 import type { KeptSession, Walk } from "./one-act.ts";
 import { keptWalk, lineLog, saveAfter, sessionAfter, stateAfter, through, walk } from "./one-act.ts";
 import { openUp } from "./page-up.ts";
@@ -357,10 +358,11 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
         let how: string = fidget?.does.manner(n) ?? "plain";
         const at = performance.now(), manner = how, twice = how.startsWith("twice"), next = piece?.walk.keys[n + 1];
         if (!e.step(s, key).ok) throw new Error(`the player made ${key} at action ${n + 1}, which the engine does not take there`);
-        const before = await revisionOf(page);
+        const before = await revisionOf(page), pageWas = fidget === undefined ? "" : await kindOf(page);
+        let made = "";
         try {
           if (manner === "hurried" || manner === "twice") await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
-          const made = await perform(page, key, by);
+          made = await perform(page, key, by);
           gestures[made] = (gestures[made] ?? 0) + 1;
           if (twice && made === "click") {
             const { gap, came } = await pressAgain(hands!);
@@ -395,6 +397,14 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
         if (act > UNTIL) break run;
         // A pointer left where it pressed rests on whatever comes to lie there: a card of the next hand, and the page then shows what that card would do.
         const pressed = performance.now();
+        if (made === "click" && by.kind === "desk" && fidget !== undefined && how === "plain") {
+          await still(page);
+          if ((/^end/i.test(key) || (await kindOf(page)) !== pageWas) && fidget.does.leaves()) {
+            const { looks, before: rests } = await leftThere(hands!);
+            if (looks.length > 0) piece?.log(`     the mouse left where it pressed ${key}:${looks.map((l) => `\n       LOOK: ${l}`).join("")}`);
+            await fidget.found(n, { id: "left", did: `${key}, the mouse left where it pressed`, gone: 0, fault: null, looks, before: rests }, page);
+          }
+        }
         if (by.kind === "desk") await page.mouse.move(1, 1);
         await still(page);
         await pastPanels(page, by, underPicture);
@@ -440,6 +450,7 @@ async function playRun(browser: Browser, url: string, client: Client, pack: Game
   } finally {
     if (error !== null || diverged !== null) {
       piece?.log(`STOPPED after action ${n}: ${error ?? divergenceText(diverged!)}`);
+      if (piece?.fidget !== undefined) piece.log(`     ${await lastOf(page).catch(() => "the page is gone")}`);
       // What stood on the page when the run stopped, beside the record.
       const shot = join(dirname(new URL(import.meta.url).pathname), "..", dirname(wholeSubpath(o.game)), `stopped-${o.difficulty}-${o.size}${piece === undefined ? "" : `-seed${o.seed}-${n}`}.png`);
       mkdirSync(dirname(shot), { recursive: true });
