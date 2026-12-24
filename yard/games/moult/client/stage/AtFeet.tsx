@@ -13,15 +13,16 @@ import { rulesOf } from "../pages/meaning.tsx";
 import { DESK, PHONE } from "../plates.ts";
 import { CUT_OUT } from "../signs/signs.ts";
 import type { Written } from "../table.tsx";
+import type { Ahead } from "./NextShell.tsx";
 import { SHELL, numberOf, signsOn, titleOf, toldOf, wordOf } from "../table.tsx";
 
 type Chip = PlateModel["statuses"][number];
 
-/** One thing that is on somebody: its sign and its number. */
-function OnIt(props: { readonly figure: string; readonly chip: Chip; readonly size: number }) {
+/** One thing that is on somebody: its sign and its number. `ahead`: the shell it says he goes into next. */
+function OnIt(props: { readonly figure: string; readonly chip: Chip; readonly size: number; readonly ahead: Ahead | null }) {
   const { chip: c, figure } = props, name = titleOf(c), number = numberOf(c), terms = useTerms();
   const term = c.page !== undefined ? null : (termNamed(terms, name) ?? terms?.terms.find((t) => t.glyph === c.glyph) ?? null), page = c.page ?? (term === null ? null : termPage(term.id));
-  const tip = useTip({ title: name, line: c.tip }, page === null ? {} : { page });
+  const tip = useTip({ title: name, line: c.tip, extra: rulesOf(props.ahead?.own ?? []) }, page === null ? {} : { page });
   return (
     <span {...tip} {...(term === null ? {} : { "data-term-of": term.id })} role="img" aria-label={`${wordOf(c)}. ${c.tip}`} data-status-of={figure} data-status={c.glyph} data-status-count={c.shown}>
       <Glyph name={c.glyph} size={props.size} />
@@ -31,7 +32,7 @@ function OnIt(props: { readonly figure: string; readonly chip: Chip; readonly si
 }
 
 /** `vellum`: it lies on the page and not on the ground of the picture. */
-export function AtFeet(props: { readonly plate: PlateModel; readonly name: string; readonly rect: Rect; readonly written: Written; readonly vellum?: boolean }) {
+export function AtFeet(props: { readonly plate: PlateModel; readonly name: string; readonly rect: Rect; readonly written: Written; readonly vellum?: boolean; /** The shell Loy goes into next. */ readonly ahead?: Ahead | null }) {
   const { plate: p, written } = props, arrived = useAlong(p.figure), health = `health ${p.hp} of ${p.maxHp}`, all = signsOn(p);
   const tip = useTip({ title: props.name, line: p.tip ?? `Health ${p.hp} of ${p.maxHp}.`, extra: rulesOf(toldOf(p)) }, { focusable: true });
   return (
@@ -42,7 +43,7 @@ export function AtFeet(props: { readonly plate: PlateModel; readonly name: strin
         {(p.instead === undefined || p.instead.bar === true) && <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={12} label={`${props.name}: ${health}`} {...(p.soon === undefined ? {} : { soon: p.soon })} />}
       </span>
       <span className="m-on" data-status-row={p.figure} style={{ columnGap: written.apart }}>
-        {all.map((c) => <OnIt key={c.glyph} figure={p.figure} chip={c} size={written.sign} />)}
+        {all.map((c) => <OnIt key={c.glyph} figure={p.figure} chip={c} size={written.sign} ahead={c.glyph === "toNext" ? props.ahead ?? null : null} />)}
       </span>
     </div>
   );

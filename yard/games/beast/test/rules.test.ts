@@ -237,28 +237,27 @@ function promise17(apply: ApplyFn): void {
   const cool = fakeRoom([BIG], { s: { hype: 6 } });
   playFace(cool, F.coolDown, null, apply);
   expect([cool.s.hype, cool.hero.block]).toEqual([0, 18]);
-  // At Hype 0 The Unboxing frightens 6 (and its Loud 1), and Crowd Barrier puts up 6 bars.
+  // At Hype 0 Worth the Hype frightens 6 (and its Loud 1), and Crowd Barrier puts up 6 bars.
   const unbox = fakeRoom([BIG, BIG]);
   playFace(unbox, F.unboxing, 1, apply);
   expect([unbox.fright(1), unbox.fright(2)]).toEqual([6 + 1, 1]);
   const barrier = fakeRoom([BIG]);
   playFace(barrier, F.crowdBarrier, null, apply);
   expect(barrier.s.bars).toBe(6);
-  // Air Horn after four Surprise! and the kept Hello, Everybody! reads no big noise: its act is 3 on every loose thing
-  // (T5 r9, looker-rules finding 2: the kept card is under the big line). After Lights Out, 23.
+  // Echo after four Surprise! and the kept Hello, Everybody! counts all five: Loud 6 (2026-12-24). After Scream in the Dark, 5.
   const horn = fakeRoom([BIG, BIG]);
   for (let i = 0; i < 4; i++) playFace(horn, F.surprise, 1, apply);
   playFace(horn, F.hello, null, apply);
-  expect(horn.s.noise).toBe(0);
+  expect(horn.s.noise).toBe(4 * 1 + 2);
   const a = horn.fright(2);
   playFace(horn, F.airHorn, null, apply);
-  expect(horn.fright(2) - a).toBe(3);
+  expect(horn.fright(2) - a).toBe(3 + 4 * 6);
   turnStartRules(horn.s, horn.port, horn.ctx, 2);
   playFace(horn, F.lightsOut, null, apply);
   expect(horn.s.noise).toBe(5);
   const b = horn.fright(2);
   playFace(horn, F.airHorn, null, apply);
-  expect(horn.fright(2) - b).toBe(23);
+  expect(horn.fright(2) - b).toBe(3 + 4 * 5);
 
   // Every route card of the pack, by its role.
   const roleOf = (k: KindKey): string | undefined => (KINDS[k] as { readonly role?: string }).role;
@@ -526,7 +525,7 @@ describe("LN248: a door is marked before the chassis cages anyone", () => {
 // ---- the rest of the rules, word by word ---------------------------------------------------------------------------
 
 describe("the noise (2.3, 3.1, 8.2)", () => {
-  it("a Spooked thing hears every Loud number once more for each Spooked on it (B7), in the cage too", () => {
+  it("a Jumpy thing hears every Loud number once more for each Jumpy on it (B7), in the cage too", () => {
     const r = fakeRoom([BIG, at(MOTH)], { inside: [2] });
     const MASK = { aimed: true, ops: [["scare", 4], ["spook", 0]], loud: 1 } as const;
     playFace(r, MASK, 1);
@@ -535,7 +534,7 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     r.s.spooked.push(2);
     applyCardEv(r.s, r.port, "loud", 3, null, r.ctx);
     expect([r.fright(1), r.fright(2)]).toEqual([6 + 6, 8 + 1 + 6]);
-    // A second Spooked on the first: a Loud 3 lands three times on it.
+    // A second Jumpy on the first: a Loud 3 lands three times on it.
     playFace(r, MASK, 1);
     const before = r.fright(1);
     applyCardEv(r.s, r.port, "loud", 3, null, r.ctx);
@@ -559,72 +558,57 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
 
   // TT-0.1 (A3 r1, a built defect): "this turn, every Loud number counts twice" read as though it doubled what landed
   // before it. Its words now say "for the rest of this turn", and a card before it keeps what it landed: an Encore (Loud
-  // 3) then Louder! leaves the big noise at 3.
+  // 3) then Louder! leaves the turn's Loud at 3.
   it("TT-0.1: Louder! after a big card leaves its noise as it landed, as its words say", () => {
     const r = fakeRoom([BIG]);
     playFace(r, { loud: 3 });
     applyCardEv(r.s, r.port, "louder", 1, null, r.ctx);
     expect(r.s.noise).toBe(3);
-    expect(cageOpText("louder", 1, () => "")).toBe("for the rest of this turn, every Loud number counts once more");
+    expect(cageOpText("louder", 1, () => "")).toBe("for the rest of this turn, every Loud lands once more");
   });
 
-  it("the big noise adds the Loud of cards of 3 or more as it landed; Make Some Noise! adds a landing to only those for each copy (B2); the turn's start empties it", () => {
+  it("every card adds its Loud to the turn's, once however often it lands; Make Some Noise! adds a landing to only those of 3 or more for each copy (B2); the turn's start empties it", () => {
     const r = fakeRoom([BIG]);
     applyCardEv(r.s, r.port, "amp", 0, null, r.ctx);
     expect(r.s.powers.amp).toBe(1);
     playFace(r, { aimed: true, ops: [["scare", 5]], loud: 1 }, 1);
     playFace(r, { aimed: true, ops: [["scare", 12]], loud: 3 }, 1);
-    expect(r.s.noise).toBe(6);
+    expect(r.s.noise).toBe(1 + 3);
     expect(r.fright(1)).toBe(5 + 1 + (12 + 6));
     // B2: a second copy, and a Loud 3 lands three times.
     applyCardEv(r.s, r.port, "amp", 0, null, r.ctx);
     const before = r.fright(1);
     playFace(r, { loud: 3 });
-    expect([r.fright(1) - before, r.s.noise]).toEqual([9, 15]);
+    expect([r.fright(1) - before, r.s.noise]).toEqual([9, 1 + 3 + 3]);
     turnStartRules(r.s, r.port, r.ctx, 2);
     expect(r.s.noise).toBe(0);
     expect(r.s.powers.amp).toBe(2);
   });
 
-  it("Wall of Sound reads the big noise: 6 and 3 for each point", () => {
+  it("Wall of Sound counts this turn's Loud: 6 and 3 for each", () => {
     const r = fakeRoom([BIG]);
     playFace(r, F.lightsOut, null);
     playFace(r, F.wallOfSound, null);
     expect(r.s.bars).toBe(6 + 3 * 5);
   });
 
-  it("The Bullhorn lifts every card of Loud 3 or more as printed and a card aimed after one (B14); Indoor Voice makes a card of Loud 1 quiet; Earplugs keep it out of the cage; Party Popper draws on every card of Loud 3 or more (B8)", () => {
+  it("The Bullhorn lifts every loud card by 1 and no quiet one (2026-12-24); Indoor Voice makes a card of Loud 1 quiet; Earplugs keep it out of the cage; Party Popper draws on every card of Loud 3 or more (B8)", () => {
     const SURPRISE = { aimed: true, ops: [["scare", 5]], loud: 1 } as const;
     const BIG_CARD = { aimed: true, ops: [["scare", 12]], loud: 3 } as const;
-    // The starter's Surprise! before a big card is never lifted; every big card is; a Surprise! after one is Loud 1 more.
     const horn = fakeRoom([BIG], { ctx: ctxOf({}, ["bullhorn"]) });
     playFace(horn, { loud: 0, ops: [["bars", 6]] });
+    expect(horn.fright(1)).toBe(0);
     playFace(horn, SURPRISE, 1);
-    expect(horn.fright(1)).toBe(5 + 1);
+    expect(horn.fright(1)).toBe(5 + 1 + T.bullhorn);
     playFace(horn, BIG_CARD, 1);
-    playFace(horn, BIG_CARD, 1);
-    // The second big card is aimed after the first, so it takes both lifts, as the trophy's two sentences say.
-    const bigs = 2 * (12 + 3 + T.bullhorn) + CAGE_POOL.bullhornAimed;
-    expect(horn.fright(1)).toBe(6 + bigs);
-    playFace(horn, SURPRISE, 1);
-    expect(horn.fright(1)).toBe(6 + bigs + 5 + 1 + CAGE_POOL.bullhornAimed);
-    // A quiet card he does not aim is not lifted after a big card.
-    const quiet = horn.fright(1);
-    playFace(horn, { loud: 0, ops: [["bars", 6]] });
-    expect(horn.fright(1)).toBe(quiet);
-    // The next turn starts with no big card played: the Surprise! is Loud 1 again.
-    turnStartRules(horn.s, horn.port, horn.ctx, 2);
-    const next = horn.fright(1);
-    playFace(horn, SURPRISE, 1);
-    expect(horn.fright(1) - next).toBe(5 + 1);
-    // Indoor Voice: a card that is Loud 1 as it lands makes no noise; under The Bullhorn, a Surprise! after a big card is
-    // Loud 2, so it lands.
-    const indoor = fakeRoom([BIG], { ctx: ctxOf({}, ["indoor", "bullhorn"]) });
+    expect(horn.fright(1)).toBe(5 + 1 + 12 + 3 + 2 * T.bullhorn);
+    // Indoor Voice: a card that is Loud 1 as it lands makes no noise; under The Bullhorn a Surprise! is Loud 2, so it lands.
+    const indoor = fakeRoom([BIG], { ctx: ctxOf({}, ["indoor"]) });
     playFace(indoor, SURPRISE, 1);
-    expect([indoor.fright(1), indoor.s.bigPlayed]).toEqual([5, 0]);
-    playFace(indoor, BIG_CARD, 1);
-    playFace(indoor, SURPRISE, 1);
-    expect(indoor.fright(1)).toBe(5 + 12 + 3 + T.bullhorn + 5 + 1 + CAGE_POOL.bullhornAimed);
+    expect(indoor.fright(1)).toBe(5);
+    const louder = fakeRoom([BIG], { ctx: ctxOf({}, ["indoor", "bullhorn"]) });
+    playFace(louder, SURPRISE, 1);
+    expect(louder.fright(1)).toBe(5 + 1 + T.bullhorn);
     const plugs = fakeRoom([BIG, at(MOTH)], { inside: [2], ctx: ctxOf({}, ["earplugs"]) });
     playFace(plugs, { ops: [["scareLoose", 2]], loud: 2 });
     expect([plugs.fright(1), plugs.fright(2)]).toEqual([2 + 2, 8]);
@@ -638,7 +622,7 @@ describe("the noise (2.3, 3.1, 8.2)", () => {
     playFace(popper, BIG_CARD, 1);
     playFace(popper, BIG_CARD, 1);
     playFace(popper, { loud: 5 });
-    // What a trophy draws counts too: Previously On reads every card drawn after his five (the cards round, 2026-12-22).
+    // What a trophy draws counts too: Extra! Extra! reads every card drawn after his five (the cards round, 2026-12-22).
     expect([popper.hero.hand, popper.s.drawn]).toEqual([PLAIN.popper.draw + 3, PLAIN.popper.draw + 3]);
   });
 });
@@ -661,7 +645,7 @@ describe("the run-in (2.4)", () => {
     applyCardEv(r.s, r.port, "echo", 33, null, r.ctx);
     applyCardEv(r.s, r.port, "loud", 1, null, r.ctx);
     expect([r.s.inCage, r.fright(2)]).toEqual([[1], 1 + 10]);
-    expect(cageOpText("echo", 33, () => "33")).toBe("this fight, what runs in frightens every loose thing by ⅓ of the Fright it broke at");
+    expect(cageOpText("echo", 33, () => "33")).toBe("this fight, what runs in frightens every loose thing by ⅓ of what it broke at");
   });
 
   it("Fright past the nerve is panic, kept by the cage while the chassis's nerve stops at 0", () => {
@@ -698,7 +682,7 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
     expect(pad.s.bars).toBe(2);
   });
 
-  it("Spare Key's door costs its price a bar; the door-price fork's third arm offers no held door", () => {
+  it("Doorstop's door costs its price a bar; the door-price fork's third arm offers no held door", () => {
     const key = fakeRoom([at(MOTH, 3)], { inside: [1], s: { bars: 4 }, ctx: ctxOf({}, ["spare_key"]) });
     expect(holdPrice(key.s, key.port, key.ctx)).toBe(3 * T.spareKey);
     const none = fakeRoom([at(MOTH, 3)], { inside: [1], s: { bars: 4 }, ctx: ctxOf({ door: "none" }) });
@@ -708,18 +692,18 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
 
   // T5 r6: the Chalk landed at the door, so a door at the turn's end raised Fright by the turn, which Fright's sentence
   // does not say (content.counts-explained), and a loose thing it took past its nerve stayed loose through the things' turn.
-  it("Ring Light and The Crowd Goes Wild pay Hype at a door; a door readies The Stick of Chalk for each head shut in, whose Fright lands with the next card; no turn's end raises Fright", () => {
+  it("Ring Light and The Crowd Goes Wild pay Hype at a door; a door readies The Stick of Chalk, whose Fright lands with the next card; no turn's end raises Fright", () => {
     const r = fakeRoom([at(MOTH), at(MOTH), at(MOTH), { ...MOTH, fright: 3 }], { inside: [1, 2, 3], s: { bars: 12 }, ctx: ctxOf({}, ["ring_light", "chalk"]) });
     applyCardEv(r.s, r.port, "wild", 1, null, r.ctx);
     endOfTurn(r.s, r.port, "press", r.ctx);
     expect(r.s.hype).toBe(T.ringLight + 3);
-    // For each head it shut on: a door on one gave nothing, and most doors shut on one (2026-12-23).
-    expect([r.fright(4), r.s.panic, r.s.chalk]).toEqual([3, {}, { ready: 3 * T.chalk, pending: 0 }]);
+    // However many it shut on (2026-12-24: it was so much for each).
+    expect([r.fright(4), r.s.panic, r.s.chalk]).toEqual([3, {}, { ready: T.chalk, pending: 0 }]);
     expect(r.s.inCage).toEqual([]);
     // His next card, a quiet one, lands it, and a thing it brings to its nerve runs in after the card.
     playFace(r, { ops: [["bars", 6]], loud: 0 });
-    expect([r.fright(4), r.s.chalk, r.s.inCage]).toEqual([3 + 3 * T.chalk, { ready: 0, pending: 0 }, 3 + 3 * T.chalk >= MOTH.nerve ? [4] : []]);
-    // A door of one: Ring Light pays, and the chalk is ready for one.
+    expect([r.fright(4), r.s.chalk, r.s.inCage]).toEqual([3 + T.chalk, { ready: 0, pending: 0 }, 3 + T.chalk >= MOTH.nerve ? [4] : []]);
+    // A door of one: Ring Light pays, and the chalk is ready with as much.
     const one = fakeRoom([at(MOTH), BIG], { inside: [1], s: { bars: 8 }, ctx: ctxOf({}, ["ring_light", "chalk"]) });
     endOfTurn(one.s, one.port, "press", one.ctx);
     expect([one.s.hype, one.fright(2), one.s.chalk]).toEqual([T.ringLight, 0, { ready: T.chalk, pending: 0 }]);
@@ -740,10 +724,10 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
     expect(r.s.drawn).toBe(2);
   });
 
-  it("Previously On frightens 3 more for each card drawn after the five this turn", () => {
+  it("Extra! Extra! frightens 3 more for each card drawn after the five this turn", () => {
     const r = fakeRoom([BIG]);
     playFace(r, F.encore, null);
-    // Turn It Up draws a card for every 4 Hype, its own 3 counted (T5 r8, LN250): at 1 Hype before it, one card.
+    // Trending draws a card for every 4 Hype, its own 3 counted (T5 r8, LN250): at 1 Hype before it, one card.
     r.s.hype = 1;
     playFace(r, F.turnItUp, null);
     const was = r.fright(1);
@@ -755,7 +739,7 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
 });
 
 describe("Hype and the statuses (3.2, 8.5, 10)", () => {
-  it("promise 16: Megaphone lasts the turn and works only through a card he aims at a thing; each copy adds his Hype again (B4)", () => {
+  it("promise 16: Star Power lasts the turn and works only through a card he aims at a thing; each copy adds his Hype again (B4)", () => {
     const r = fakeRoom([BIG], { s: { hype: 5 } });
     applyCardEv(r.s, r.port, "megaphone", 0, null, r.ctx);
     const SURPRISE = { aimed: true, ops: [["scare", 5]], loud: 1 } as const;
@@ -797,7 +781,7 @@ describe("Hype and the statuses (3.2, 8.5, 10)", () => {
     expect(r.said("found")).toEqual([{ ev: "found", n: 0, foe: 1 }]);
   });
 
-  it("Never Seen Anything Like It counts Cornered, Spooked, Starstruck and a prize; Double Take doubles one thing's Fright", () => {
+  it("Never Seen Anything Like It counts Cornered, Jumpy, Starstruck and a prize; Double Take doubles one thing's Fright", () => {
     const r = fakeRoom([{ ...BIG, fright: 10 }]);
     r.s.cornered["1"] = 1;
     playFace(r, F.creepyMask, 1);
@@ -848,12 +832,12 @@ describe("the state as a fight starts and as a turn starts", () => {
     expect([s.bars, s.inCage, s.hype, s.written, s.powers, s.marks, s.cells]).toEqual([0, [], 2, 3, { scaffold: 0, echo: 0, wild: 0, amp: 0 }, [], []]);
   });
 
-  it("the turn's start puts the turn's counts back to none and empties the marks, and keeps the bars, Hype, the powers and the Spooked", () => {
-    const r = fakeRoom([BIG], { s: { bars: 9, hype: 4, noise: 7, louder: 1, megaphone: 1, drawn: 3, bigPlayed: 2, marks: [{ kind: "burst", out: 1 }], spooked: [1] } });
+  it("the turn's start puts the turn's counts back to none and empties the marks, and keeps the bars, Hype, the powers and the Jumpy", () => {
+    const r = fakeRoom([BIG], { s: { bars: 9, hype: 4, noise: 7, louder: 1, megaphone: 1, drawn: 3, marks: [{ kind: "burst", out: 1 }], spooked: [1] } });
     r.s.powers.echo = 25;
     const ctx: RuleCtx = r.ctx;
     turnStartRules(r.s, r.port, ctx, 5);
-    expect([r.s.noise, r.s.louder, r.s.megaphone, r.s.drawn, r.s.bigPlayed, r.s.marks]).toEqual([0, 0, 0, 0, 0, []]);
+    expect([r.s.noise, r.s.louder, r.s.megaphone, r.s.drawn, r.s.marks]).toEqual([0, 0, 0, 0, []]);
     expect([r.s.bars, r.s.hype, r.s.powers.echo, r.s.spooked]).toEqual([9, 4, 25, [1]]);
   });
 });
@@ -883,7 +867,7 @@ describe("corners the words leave to the rules", () => {
     expect(r.fright(3)).toBe(5);
   });
 
-  it("Double Take doubles a thing's Fright with its panic: a moth Megaphone took 2 past its nerve goes from 10 to 20, and its Loud 1", () => {
+  it("Double Take doubles a thing's Fright with its panic: a moth Star Power took 2 past its nerve goes from 10 to 20, and its Loud 1", () => {
     const r = fakeRoom([MOTH], { s: { hype: 10, megaphone: 1 } });
     playFace(r, F.doubleTake, 1);
     expect(r.fright(1)).toBe(2 * 10 + 1);

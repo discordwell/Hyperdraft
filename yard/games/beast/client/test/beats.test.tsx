@@ -13,8 +13,13 @@ import type { EventBlock, GameEvent, GameState, Observation, View } from "../../
 import { NEW_PROFILE, foldEvents, legalAction, newRun, observe, playerEvents, playerView, seed, statusTableOf, step } from "../../../../packages/core/src/index.ts";
 import type { Beat, Block, Log, MotionLevel } from "../../../../packages/shell/src/game.ts";
 import type { Laid } from "../../../../packages/shell/src/stage/timeline.ts";
+import { walkMs } from "../../../../packages/shell/src/stage/director.ts";
 import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
+import { FOLLOWS_STRIKES, FURNACE } from "../../audio/cues.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { GATES } from "../../content/act3/index.ts";
+import { edit } from "../../test/helpers/cage-fixture.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, COUNTED, thingId } from "../../content/keys.ts";
 import { foeFight, thingId as keyed } from "../../test/helpers/foe-fight.ts";
@@ -24,13 +29,14 @@ import { BOSSES_LATER } from "../acts.ts";
 import type { BeastEvent, BeastObs, CageTold, CageTurn, CageView, DareView, Model, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
 import { ACT_LEAD, CHASE, DOOR, DOOR_WINS, FALLS, FALLS_MS, THUMB, WON, staying } from "../skin/acts.ts";
-import { BURSTS, FLEES, RUNS_OFF, RUNS_OFF_MS, foeActOf } from "../skin/foe-acts.ts";
+import { BURSTS, FLEES, FOE_LEAD, RUNS_OFF, RUNS_OFF_MS, foeActOf } from "../skin/foe-acts.ts";
 import { slamOf } from "../skin/foe-bodies.ts";
 import type { FoePose } from "../skin/foe-pose.ts";
 import { LANDS } from "../skin/motions.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, STANDS_EMPTY, UNFOLDS } from "../room-door.ts";
 import { ROOM_ACTS, ruthAt } from "../skin/room-acts.ts";
 import { toldAfter } from "../slice.tsx";
+import { CHANGES, FURNACE_OPENS } from "../unlocks.ts";
 import { standing } from "../table.tsx";
 
 const STATUSES = statusTableOf(game);
@@ -50,7 +56,7 @@ function turnOf(o: Observation, played: readonly number[]): CageTurn | null {
   if (o.screen.view !== "encounter" || cage === undefined) return null;
   return { cage, dare: (o.screen.mech?.["dare"] ?? { open: [], due: [] }) as unknown as DareView, ends: [], previews: {}, signs: [], typed: {}, kept: [], doors: null, field: null, played, chalk: 0 };
 }
-const beastObs = (o: Observation, played: readonly number[] = []): BeastObs => ({ ...o, turn: turnOf(o, played), block: [], inCells: 0, wonLast: null, owed: [], fallen: [] });
+const beastObs = (o: Observation, played: readonly number[] = []): BeastObs => ({ ...o, turn: turnOf(o, played), block: [], inCells: 0, bosses: [], wonLast: null, owed: [], fallen: [] });
 
 /** Lays a step's shown log out as the replay does, at Normal speed, with figures that reach each other where they stand. */
 function layOut(from: View, shown: Log<BeastEvent>, after: BeastObs, before: BeastObs, level: MotionLevel = "light"): readonly Laid<Shape>[] {
@@ -308,7 +314,7 @@ describe("beast's cue table on the cage", () => {
     expect({ ...ruthAt(ROOM_ACTS.runsIn.ms), stride: 0 }).toEqual(ruthAt(null));
   });
 
-  // The card SCP-3125's field takes is seen going to it; the Grey Man's only leaves the hand.
+  // The card SCP-3125's field takes is seen going to it (and the Grey Man's into his palm: grey-man.test.tsx).
   it("flies the card a field takes into SCP-3125's part, and to the discard pile under any other", () => {
     const { view, obs } = handOpen();
     const card = enc(obs).hand[0]!.uid as unknown as number;
@@ -420,7 +426,21 @@ describe("beast's cue table on the cage", () => {
     };
     const kinds = { moth: "wings", chair: "wheels", lab_rat: "paws", rats: "heap", hands: "arms", crawler: "rug", fence_walker: "legs", scp_173: "stone", guard: "person" } as const;
     for (const [key, kind] of Object.entries(kinds)) expect(heard(key), key).toEqual([`comes.${kind}`, "hit.beast", `lands.${kind}`]);
-    for (const key of ["bear", "grey", "director"]) expect(heard(key), key).toEqual(["thing.lunge", "hit.beast"]);
+    for (const key of ["bear", "director"]) expect(heard(key), key).toEqual(["thing.lunge", "hit.beast"]);
+  });
+
+  // Asked for 2026-12-24: SCP-1471's blow is the heaviest it has, and there is silence right after it.
+  it("strikes him with SCP-1471's own blow, by his card and by the turn's end, and the music is gone from there on", () => {
+    for (const how of ["Put Up Bars", "press"]) {
+      const s = edit(foeFight(["scp_1471"], ["put_up_bars"]).s, (_es, c) => void (Object.values(c.foes!)[0]!.away = 1));
+      const { laid } = new Fight(s).act(how), blow = all(laid, "hit").find(({ b }) => b.who === HERO)!;
+      const own = all(laid, "sound").filter(({ b }) => b.sound === "follows.strikes");
+      expect(own.map(({ b }) => [b.instead, b.dip]), how).toEqual([[true, FOLLOWS_STRIKES.dip]]);
+      expect(all(laid, "sound").map(({ b }) => b.sound), how).not.toContain("thing.lunge");
+      const { b, c } = own[0]!, lands = b.lands === undefined ? c.at + FOE_LEAD : c.at + c.dur;
+      expect(Math.abs(lands - blow.c.at), `${how}: its arms are down as the blow lands`).toBeLessThan(40);
+      expect(c.at + b.dipFor! - blow.c.at, how).toBeGreaterThan(1500);
+    }
   });
 
   // Asked for 2026-12-23: "eyes shut, one tells who came"; of several the second and third 3 dB softer, and never more than three.
@@ -458,6 +478,9 @@ describe("beast's cue table on the cage", () => {
     expect(laid.find((c) => { const e = eventOf(c); return e?.e === "hp" && e.unit.unit === "player"; })!.at).toBe(blow.c.at);
     expect(cut.c.at - down).toBeGreaterThan(400);
     expect(cut.c.at - down).toBeLessThan(1200);
+    // Who struck him is home again by then, from the far end of the room too (filmed 2026-12-24: he hung halfway, before the cage).
+    const [landed] = laid.flatMap((c) => Object.values(c.blows ?? {})).flat().filter((b) => b.who === HERO).slice(-1);
+    expect(landed!.at + landed!.dur + walkMs(1000, 1000)).toBeLessThan(cut.c.at);
     // He is still down as the page turns.
     expect(cut.c.at + cut.c.dur).toBeLessThan(from + FALLS_MS);
     expect(all(lost("off").laid, "pose").filter(({ b }) => b.pose === FALLS)).toEqual([]);
@@ -760,6 +783,27 @@ describe("beast's cue table on the cage", () => {
     expect(wrong).toEqual([]);
     // The runs met what the cage does at a turn's end and in its middle, so the three readings are not empty.
     expect(["ran", "panicked", "shut", "burst", "held", "calmed"].filter((ev) => !seen.has(ev))).toEqual([]);
+  });
+
+  it("hears the Doorman's furnace roar as its door swings open, once, and one short rush as a card burns", () => {
+    const deck = ["duck", "duck", "hello", "hello", "surprise"].map((k) => ({ card: `beast_${k}`, upgraded: false, tier: 0 as const }));
+    const first = encounterState(game, { caseId: GATES.fire, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 } as never, 1);
+    const f = new Fight(edit(first, (es, c) => {
+      for (const e of es.enc.enemies) {
+        e.hp = 0;
+        if (!c.inCage.includes(e.uid)) c.inCage.push(e.uid);
+      }
+      c.bars = 400;
+    }, game));
+    const fires = (laid: readonly Laid<Shape>[]) => all(laid, "sound").filter(({ b }) => [FURNACE.opens.rate, FURNACE.burns.rate].includes(b.rate as never)).map(({ b, c }) => ({ ...b, on: eventOf(c) }));
+    // His first form is shut in, and he is back: its door swings when it stands there, which is once he is out of his cell.
+    const roars = fires(f.act("press").laid);
+    expect(roars).toMatchObject([{ ...FURNACE.opens, after: CHANGES + FURNACE_OPENS.after, on: { e: "mech", ev: "unlocked" } }]);
+    const turn = f.act("press").laid;
+    expect(fires(turn)).toMatchObject([{ ...FURNACE.burns, instead: true, on: { e: "mech", ev: "sign" } }]);
+    // The card goes into the fire, and is not torn too.
+    const into = all(turn, "card").find(({ b }) => b.to === ZONE.furnace)!;
+    expect(beatsOf(into.c, "sound")).toEqual([{ beat: "sound", sound: "card.discard", instead: true }]);
   });
 
   it("holds the cage's numbers at light, and at off only as long as each number takes to read", () => {

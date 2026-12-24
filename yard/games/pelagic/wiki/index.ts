@@ -15,6 +15,7 @@ import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
 import { CREDITS } from "../client/credits.ts";
 import { game } from "../content/index.ts";
+import { cardOf } from "../mechanics/fall/data.ts";
 import { FALL } from "../mechanics/types.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallCardHead, fallCardText, frenzyIsThrough, numberWord } from "../mechanics/fall/words.ts";
@@ -35,6 +36,8 @@ const rules = (...ids: string[]): number[] =>
 
 const t = fallTuning(game);
 const eco = game.content.economy;
+
+const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 
 const HOW_TO_PLAY: NonNullable<PackWikiData["differ"]> = {
   lede: "You are Maren, an octopus, and you are following a dead whale down to the bottom of the sea. The fish you cast stay and fight beside you, and each turn you choose who strikes, who guards and who eats.",
@@ -64,7 +67,7 @@ const HOW_TO_PLAY: NonNullable<PackWikiData["differ"]> = {
     },
     {
       title: "The hunt gets worse by the turn",
-      text: "On turn 1 the hunter circles and nothing can hurt you. Then it hunts, with a light strike one turn and a heavy one the next. From the turn on its plate it frenzies, and strikes harder every turn until one of you is gone.",
+      text: "On turn 1 the hunter circles and nothing can hurt you. Then it hunts, with a light strike one turn and a heavy one the next. When the beads under its health are full it frenzies, and strikes harder every turn until one of you is gone.",
       rules: rules("stages", "grows"),
     },
     {
@@ -84,7 +87,7 @@ const HOW_TO_PLAY: NonNullable<PackWikiData["differ"]> = {
     },
     {
       title: "A full floor still takes one more",
-      text: `Your floor has ${numberWord(t.floor)} places. A follower cast on a full floor joins and does what it does as it joins. Then your smallest sinks to make room. Of two as small, a fry goes first.`,
+      text: `Your floor has ${numberWord(t.floor)} places. A follower cast on a full floor joins and does what it does as it joins. Then one sinks to make room: a ghost or a fry that has not grown, or else your smallest.`,
       rules: rules("floor", "full-floor"),
     },
     {
@@ -100,25 +103,21 @@ const HOW_TO_PLAY: NonNullable<PackWikiData["differ"]> = {
 /** A card a run can come by before the last fight: the starter's, the plain sources and every card on offer. */
 const met = (c: CardFacts): boolean => c.def.rarity !== "special";
 
-/** The cards by what they cost and are, which the chassis's table does not know of this game's. */
+/** The cards by what they cost and are, which the chassis's table does not know of this game's. What one says when practised is left to its page: with it the manual was 13,901 words (2026-12-23). */
 function cardsSection(model: Model): ManualSection {
   const KINDS = [["starter", "The cards you start with"], ["common", "Common cards"], ["uncommon", "Uncommon cards"], ["rare", "Rare cards"]] as const;
-  const row = ({ def }: CardFacts): string[] => {
-    const plain = fallCardText(game, def, 0) ?? "";
-    const practised = fallCardText(game, def, 1) ?? "";
-    return [def.name, fallCardHead(game, def, 0) ?? "", plain, practised === plain ? "" : practised];
-  };
+  const row = ({ def }: CardFacts): string[] => [def.name, fallCardHead(game, def, 0) ?? "", fallCardText(game, def, 0) ?? ""];
   return {
     id: "cards",
     title: "Cards",
-    blocks: KINDS.flatMap(([rarity, title]) => {
+    blocks: [{ kind: "p", text: "What a card says once it is practised stands on its own page." } as const, ...KINDS.flatMap(([rarity, title]) => {
       const rows = model.cards.filter((c) => c.def.rarity === rarity).map(row).sort((a, b) => a[0]!.localeCompare(b[0]!));
-      return rows.length === 0 ? [] : [{ kind: "h3", text: title } as const, { kind: "table", head: ["Card", "Cost and kind", "What it says", "Practised"], rows } as const];
-    }),
+      return rows.length === 0 ? [] : [{ kind: "h3", text: title } as const, { kind: "table", head: ["Card", "Cost and kind", "What it says"], rows } as const];
+    })],
   };
 }
 
-/** The hunters of Act 1 and the kin that come with them, each as its page tells it, but for who it is. What holds of every hunter is said once. */
+/** The hunters of Act 1 and the kin that come with them, each as its page tells it, but for who it is. What most hunters' pages say alike is said once, over them all: one of which it is not true says what is in its place. */
 function foesSection(model: Model): ManualSection {
   const act1 = model.enemies.filter((e) => e.def.acts.includes(1));
   const parts = (id: string) => enemyParts(id).filter((p) => p.title !== "Who it is");
@@ -126,14 +125,14 @@ function foesSection(model: Model): ManualSection {
   const kin = act1.filter((e) => !e.def.id.startsWith("hunter") && parts(e.def.id).some((p) => p.title === "Where it comes"));
   const p = (text: string) => ({ kind: "p", text }) as const;
   const told = (id: string) => parts(id).flatMap((x) => x.lines);
-  const every = told(hunters[0]?.def.id ?? "").filter((l) => hunters.every((e) => told(e.def.id).includes(l)));
-  const lines = (title: string, first: string, id: string) => [{ kind: "h3", text: title } as const, p(first), ...told(id).filter((l) => !every.includes(l)).map(p)];
+  const most = [...new Set(hunters.flatMap((e) => told(e.def.id)))].filter((l) => hunters.filter((e) => told(e.def.id).includes(l)).length > hunters.length / 2);
+  const lines = (title: string, first: string, id: string) => [{ kind: "h3", text: title } as const, p(first), ...told(id).filter((l) => !most.includes(l)).map(p)];
   return {
     id: "enemies-act-1",
     title: "The hunters of Act 1",
     blocks: [
-      p("This holds of every hunter here:"),
-      ...every.map(p),
+      p("This holds of every hunter here whose own part does not say otherwise."),
+      ...most.map(p),
       ...hunters.flatMap((e) => lines(e.def.name, `It has ${e.hpRegular} health, and ${e.hpHard[0]?.hp ?? e.hpRegular} on Hard.`, e.def.id)),
       ...kin.flatMap((e) => lines(e.def.name, `Its body is ${mechFoeBody(game, e.def.id)}.`, e.def.id)),
     ],
@@ -164,5 +163,5 @@ export const wikiData: PackWikiData = {
   look: LOOK,
   // The hunters and kin of Acts 2 and 3 stay folded; in the game each act's open once a run has come there.
   foldsFrom: 2,
-  own: { manual, foe, enemyParts, pays: (id) => pays(game, id), caseParts: (id) => caseParts(game, id), runParts: runParts(game) },
+  own: { cardType: (id) => cap(cardOf(game, id)?.kind ?? "junk"), manual, foe, enemyParts, pays: (id) => pays(game, id), caseParts: (id) => caseParts(game, id), runParts: runParts(game) },
 };

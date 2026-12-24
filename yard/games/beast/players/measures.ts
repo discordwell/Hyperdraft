@@ -176,7 +176,7 @@ export function left(fights: readonly FightRecord[], acts: readonly ActRecord[],
   };
 }
 
-/** draw-back: acts of Act 2 cleared by the plain deck with three Read Me the Rules over the better route's. */
+/** draw-back: acts of Act 2 cleared by the plain deck with three New Plan over the better route's. */
 export function drawBack(acts: readonly ActRecord[], n: Names) {
   const decks = actsByDeck(acts, n.reference);
   const better = bestOf(decks, [n.show, n.volume]);

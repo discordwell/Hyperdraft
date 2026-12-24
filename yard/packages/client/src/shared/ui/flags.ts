@@ -7,16 +7,13 @@
 
 import type { Content, FlagId } from "@yard/core";
 
-type Run = { readonly act: number; readonly flags: readonly FlagId[]; readonly promises?: readonly { readonly open: boolean }[] };
+type Run = { readonly act: number; readonly flags: readonly FlagId[] };
 
 /** What the run knows that still holds: an act's calendar (who joins its cases from what day) is over with the act. */
 export function known(content: Content, run: Run): readonly FlagId[] {
   const over = new Set(content.acts.filter((a) => a.act !== run.act).flatMap((a) => (a.calendar ?? []).map((c) => c.flag)));
   return run.flags.filter((f) => !over.has(f));
 }
-
-/** What the Casebook counts: what you have learned, and what you were promised and have not had yet. */
-export const inCasebook = (content: Content, run: Run): number => known(content, run).length + (run.promises ?? []).filter((p) => p.open).length;
 
 export type FlagPart = { readonly text: string } | { readonly meaning: string };
 

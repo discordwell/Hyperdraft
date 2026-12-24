@@ -14,6 +14,7 @@ import type { GlyphName } from "./shape.tsx";
 import { keyOf } from "./skin/acts.ts";
 import { PALETTE } from "./skin/palette.ts";
 import { drawnPicture, pictureComes, pictureOf } from "./skin/pictures.ts";
+import { BY_FOOT, BY_TOP } from "./skin/shots.ts";
 import { shots } from "./skin/site.tsx";
 
 /** The name of a card's picture in the art table once it is drawn, for a face; null until then. */
@@ -35,9 +36,12 @@ function bareCss(): string {
   return ` ${at.join(", ")} { clip-path: inset(0 0 calc(100% - var(--stroke-hair)) 0); } ${at.map((x) => `${x} > *`).join(", ")} { visibility: hidden; }`;
 }
 
+/** The end of its picture a low window shows, where that is not the middle (skin/shots.ts). */
+const endOf = (cards: readonly string[], at: string): string => ` ${cards.map((card) => `.card-window > img[data-art="${pictureOf(card)}"]`).join(", ")} { object-position: 50% ${at}; }`;
+
 // The window's one row is as tall as the window, so a low one (a card with many words) shows the picture's middle,
 // where his face is, and not its top. Regression (seen on the pages, 2026-12-22): it showed the top of his head.
-const CSS = '.card-window:has(> img[data-art^="act/"]) { grid-template-rows: 100%; } .card-window > img[data-art^="act/"] { object-position: 50% 38%; }' + bareCss();
+export const CSS = '.card-window:has(> img[data-art^="act/"]) { grid-template-rows: 100%; } .card-window > img[data-art^="act/"] { object-position: 50% 38%; }' + endOf(BY_TOP, "0%") + endOf(BY_FOOT, "100%") + bareCss();
 if (typeof document !== "undefined") document.head.appendChild(Object.assign(document.createElement("style"), { id: "beast-pictured", textContent: CSS }));
 
 /**

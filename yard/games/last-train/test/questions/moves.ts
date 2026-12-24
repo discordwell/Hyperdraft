@@ -63,6 +63,8 @@ export const playedIn = (g: Game, p: Play): void => expect(runExample(g, example
 const hub = (payload: string): Step => ({ act: { do: "hub", id: TRAIN, payload } });
 /** The sight set on a foe, by its place in the fight (from 1). */
 export const aim = (foe: number): Step => hub(`aim:${foe}`);
+/** A Cinder thrown at a foe out of the ash pan, by the foe's place. */
+export const fling = (foe: number): Step => hub(`cinder:${foe}`);
 /** The state as the foes have acted, before the next turn starts. */
 export const after = (...checks: Extract<Step, { readonly afterEnemyTurn: unknown }>["afterEnemyTurn"]): Step => ({ afterEnemyTurn: checks });
 
@@ -82,8 +84,9 @@ export const ended = (result: "victory" | "loss") => ({ check: "ended", result }
 export const inDeck = (label: string, is: boolean): MechCheck => ({ check: "inDeck", card: label, is });
 export const strength = (unit: string, is: number) => ({ check: "status", unit, status: "grit", is }) as const;
 export const flagged = (unit: string, is: number) => ({ check: "status", unit, status: "exposed", is }) as const;
-/** The Cinders in the draw pile and the hand. */
-export const cindersAre = (is: number): MechCheck => ({ check: "observed", id: ASH, at: "cinders", is });
+/** The Cinders in the hand, and those in the ash pan. */
+export const cindersAre = (is: number): MechCheck => ({ check: "observed", id: ASH, at: "held", is });
+export const panIs = (is: number): MechCheck => ({ check: "observed", id: ASH, at: "pan", is });
 export const ashEvents = (...are: string[]): MechCheck => ({ check: "events", id: ASH, are });
 /** A Cinder coupled on a carriage (from 1). */
 export const deadOn = (flatcar: number): MechCheck => seen(`flatcars.${flatcar - 1}.card.key`, "cinder");
@@ -100,3 +103,5 @@ export const lit = (label: string, flatcar: number, n: number): string => `light
 /** An alight carriage's two activations in one pass. */
 export const twice = (label: string, flatcar: number, took = 0, did: readonly string[] = []): string[] => [0, 1].flatMap((k) => [`firing:${k}@${flatcar - 1}/${label}`, ...did, `fire:${took}@${flatcar - 1}/${label}`]);
 export const burnsUp = (label: string, flatcar: number): string => `burnUp:0@${flatcar - 1}/${label}`;
+/** The card of one that burned up, back in the hand as your turn starts. */
+export const returned = (label: string): string => `returned:0/${label}`;

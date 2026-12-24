@@ -11,24 +11,21 @@ import { LASTS, aCarriage, alone, clause, numberWord, often, opening, times } fr
 import { hit } from "../strike.ts";
 import { hearsRow, holdRow, tallyRow } from "../table.ts";
 import type { Pricing } from "../worth.ts";
-import { FELLS, MEANS } from "../worth.ts";
+import { FELLS, MEANS, TURNS } from "../worth.ts";
 
 /** Whom a hit lands on, after "damage". */
 const TO: Readonly<Record<NonNullable<ActOf<"hit">["to"]>, string>> = { all: " to every foe", aboard: " to every foe standing on a carriage", heard: " to that foe" };
 /** How many foes that is in a typical fight. */
 const FOES: Readonly<Record<NonNullable<ActOf<"hit">["to"]>, number>> = { all: MEANS.foes, aboard: 0.4, heard: 1 };
 
-function hitSays(a: ActOf<"hit">, w: Saying, prev: Parameters<Family<"hit", never, never, never>["acts"]["hit"]["says"]>[2]): Part {
+function hitSays(a: ActOf<"hit">, w: Saying): Part {
   const c = withCows(a, w);
   const deal = (n: number): string => `deal ${n} damage${a.to === undefined ? "" : TO[a.to]}${often(a.times)}`;
   const parts: string[] = [];
   let joins = false;
   if (a.equal !== undefined) {
-    parts.push(`deal damage equal to ${shareSaid(a.equal)}${a.to === undefined ? "" : TO[a.to]}${c.n === 0 ? "" : `, and ${c.n} more`}`);
+    parts.push(`deal damage equal to ${shareSaid(a.equal)}${a.to === undefined ? "" : TO[a.to]}${c.n === 0 ? "" : `, plus ${c.n}`}`);
     joins = true;
-  } else if (c.per === "took" && prev?.do === "spend" && prev.upTo === true) {
-    // The Heat it asks for is said in the hit itself: "for each Heat you spend, up to 5".
-    parts.push(`${c.plus === undefined ? deal(c.n) : `${deal(c.plus)}, and ${c.n} more`} for each ${prev.what === "block" ? "Block" : prev.what === "energy" ? "energy" : "Heat"} you spend, up to ${prev.n}`);
   } else {
     const p = counted(c, w, deal);
     joins = !p.alone;
@@ -83,16 +80,16 @@ function ifSays(a: ActOf<"if">, w: Saying): Part {
 function onSays(a: Listen, w: Saying): string {
   const [only] = a.then;
   if (a.first !== undefined && hearsOf(a).includes("played") && a.then.length === 1 && only?.do === "activate" && only.who === "self") {
-    if (a.first <= 2) return `the first card you play each turn activates this carriage again${a.first === 2 ? ", and so does the second" : ""}`;
-    return `the first ${numberWord(a.first)} cards you play each turn each activate this carriage again`;
+    return a.first === 1 ? "the first card you play each turn activates this carriage again" : `the first ${numberWord(a.first)} cards you play each turn activate this carriage once each`;
   }
   const asks = a.when === undefined ? "" : `, ${tallyRow(a.when.count).asks(a.when.least ?? 1, w.face)}`;
   return `${opening(hearsOf(a).map(hearsRow), a)}${asks}, ${inner(a.then, w)}`;
 }
 
-/** How often in a turn a listener answers. */
+/** How often a listener answers: in a turn, or for one a card played has left for so many times (`uses`), in the fight it has left. */
 function answersOften(a: Listen, v: Pricing): number {
   const often = hearsOf(a).reduce((n, h) => n + hearsRow(h).often, 0) * (a.when === undefined ? 1 : v.found(a.when));
+  if (a.uses !== undefined) return Math.min(a.uses, often * (a.till === "fight" ? TURNS / 2 : 1));
   if (a.nth !== undefined) return a.nth.reduce((n, k) => n + Math.min(1, often / k), 0);
   if (a.every !== undefined) return often / a.every;
   return a.first === undefined ? often : Math.min(a.first, often);
@@ -110,7 +107,7 @@ export const BASE: Family<"hit" | "if" | "on" | "while", "hitCars" | "took" | "h
   tallies: {
     hitCars: {
       reads: (ctx) => above0(ctx.s.run.damage),
-      each: { played: "carriage that dealt damage in the last pass", coupled: "carriage that has dealt damage this pass" },
+      each: { played: "carriage that did damage in the last pass", coupled: "carriage that dealt damage this pass" },
       asks: (least) => `if ${least === 1 ? "a carriage has" : `${least} carriages have`} dealt damage this pass`,
       mean: 1.5,
       grows: SCALE_COUNTS.hits,

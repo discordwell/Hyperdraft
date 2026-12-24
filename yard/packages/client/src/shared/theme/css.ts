@@ -179,6 +179,8 @@ export function skinCss(skin: Skin): string {
 :root[data-act="3"] { ${spotVars(skin, 3)} }
 :root[data-act="none"] { ${spotVars(skin, "none")} }
 *, *::before, *::after { box-sizing: border-box; }
+/* A picture that has failed and is asked for again (assets/retry.ts): what lies under it shows, and no browser's sign for a broken one. */
+img[data-lost] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"); }
 html, body { margin: 0; height: 100%; overflow: clip; }
 body {
   background: var(--ground); color: var(--paper);
@@ -221,7 +223,7 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 .drawer[data-drawer="going"] { animation: drawer-out calc(130ms * var(--pace)) var(--ease-in) forwards; pointer-events: none; }
 @keyframes drawer-in { from { translate: 103% 0; } }
 @keyframes drawer-out { to { translate: 103% 0; } }
-.drawer-cards { display: grid; grid-template-columns: repeat(auto-fill, var(--card-w)); gap: 12px; justify-content: space-between; }
+.drawer-cards { display: grid; grid-template-columns: repeat(auto-fill, calc(var(--card-w) * var(--face-k, 1))); gap: 14px 12px; justify-content: space-between; }
 /* The dark is black (hub look, defect 14: it was the skin's navy ink): the ink taken down to near-black. */
 .dark { isolation: isolate; }
 .dark::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--ink); filter: brightness(0.18) saturate(0.4); }
@@ -244,7 +246,7 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 /* The owner's list, 2026-12-23: "Nothing under 16", at 1728 wide. A card's own small words are set for the size it is seen at. */
 @media (min-width: 1600px) {
   [data-form="desk"], [data-form="desk"] :is(.run-screen, .hub, .drawer, [data-region="run-bar"]) { --fs-2xs: 16px; --fs-xs: 16px; --fs-sm: 16px; --fs-md: 16px; }
-  [data-form="desk"] :is(.lead-job, .lead-ready, .lead-shut, .by-day, .pay-says, .pay-way, .pay-more, .called-rule, .pin-job, .day-strip span, [data-region="run-bar"]) { font-size: 16px; }
+  [data-form="desk"] :is(.lead-ready, .lead-shut, .by-day, .pay-says, .pay-more, .called-rule, .pin-job, .day-strip span, [data-region="run-bar"]) { font-size: 16px; }
   [data-form="desk"] :is(.name-under, .pin-tag .fact-n) { font-size: 16px !important; }
 }
 [data-form="desk"] :is(.enc-card, .face[data-card]) { --fs-2xs: ${skin.fontSize["2xs"]}px; --fs-xs: ${skin.fontSize.xs}px; --fs-sm: ${skin.fontSize.sm}px; --fs-md: ${skin.fontSize.md}px; }

@@ -15,11 +15,14 @@ import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
 import { boxOf } from "../../../../packages/shell/src/layout/screens.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { render, tagsWith, testStore } from "../../../../packages/shell/test/helpers.ts";
+import { HUNTER_SPECS } from "../../content/foes.ts";
 import { game } from "../../content/index.ts";
+import { LAST_ACT, MET } from "../../content/keys.ts";
 import { Water } from "../../test/helpers/water.ts";
 import { TERM } from "../../content/term-ids.ts";
 import { RunBar } from "../bar.tsx";
 import { KEEPSAKE_DRAWER } from "../drawers.ts";
+import { GangDrawer } from "../gang.tsx";
 import { layerOf, mapRows } from "../grid.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { ART, THING, VALUE } from "../shape.tsx";
@@ -134,6 +137,20 @@ describe("where each place of a run is drawn", () => {
     PAGES.forEach(look);
     for (let n = 1; n <= 10 && wanted.some((page) => !met.has(page)); n++) pagesOf([...walk(n)]).forEach(look);
     expect([...met]).toEqual(expect.arrayContaining(wanted));
+  });
+});
+
+describe("who waits at the foot of an act", () => {
+  /** The last stop as the map has it with that boss dealt. */
+  const last = (foot: string) => {
+    const m = modelOf(newRun(game, { seed: seed(1), difficulty: "regular" }));
+    return layerOf({ ...m, obs: { ...m.obs!, foot } }).map!.stops.find((x) => x.kind === "last")!;
+  };
+  it("is Carmine in the last act, by his name and with how he will fight, and nobody who is named before", () => {
+    const [ways, others] = [true, false].map((his) => MET.filter((f) => f.tier === "boss" && (f.act === LAST_ACT) === his)) as [typeof MET, typeof MET];
+    expect(ways.length).toBeGreaterThan(1);
+    for (const f of ways) expect([last(f.key).name, `${last(f.key).says}.`]).toEqual(["Carmine", HUNTER_SPECS[f.key]!.own!.says]);
+    for (const f of others) expect(last(f.key).name).toBeUndefined();
   });
 });
 
@@ -315,6 +332,17 @@ describe("the ending", () => {
       expect(tagsWith(html, { "data-stop-been": "next" })).toHaveLength(0);
       expect(gangOfHers(o).length).toBeGreaterThan(0);
       expect(html.match(/<span data-by="way"/g)).toHaveLength(gangOfHers(o).length);
+    }
+  });
+
+  it("opens THE GANG from its picture, where every one of the deck is seen and nothing is asked of it any more", () => {
+    for (const [ending, states] of [[won, WON], [lost, LOST]] as const) {
+      const m = { ...ending, obs: engine.observe({ inner: states[states.length - 1]!, draft: null, spending: false }) };
+      expect(tagsWith(drawn(DESK, createElement(views.ending!, { model: m, box: DESK, send })), { "data-control": "gang" })).toHaveLength(1);
+      const gang = drawn(DESK, createElement(GangDrawer, { model: m, box: DESK, send }));
+      expect(gang).toContain("data-deck-card=");
+      expect(gang).not.toContain("data-moves=");
+      expect(tagsWith(gang, { "data-words": "least" })).toHaveLength(0);
     }
   });
 

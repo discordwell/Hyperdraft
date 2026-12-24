@@ -19,3 +19,10 @@ export function sentRow(table: SentTable, name: string): Sent | null {
     .sort((a, b) => b.length - a.length)[0];
   return key === undefined ? null : table[key]!;
 }
+
+/**
+ * A picture painted in code, as pixels: rows from the top, each pixel its red, green and blue, and with `clear` a fourth byte,
+ * how much of it is there. Here, since the build and the wiki read it too (node/pictures.ts), and a project that compiles
+ * no page cannot read coming.ts.
+ */
+export type Painted = { readonly w: number; readonly h: number; readonly rgb: Uint8Array; readonly clear?: true };

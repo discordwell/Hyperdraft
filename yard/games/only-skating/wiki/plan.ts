@@ -3,7 +3,7 @@
 // every number are the debt's own (mechanics/debt), and what is shown where is asked of the function that shows it.
 
 import type { ActNo, CaseId, Game, GameState, MapState, RunState } from "../../../packages/core/src/index.ts";
-import { initialRun, makeMap, seed } from "../../../packages/core/src/index.ts";
+import { initialRun, makeMap, rewardCards, seed } from "../../../packages/core/src/index.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 import { numberWord, shareWords } from "../../../packages/wiki/src/plan/core.ts";
 import type { Offer, Pool, Thing } from "../../../packages/wiki/src/plan/plan.ts";
@@ -17,6 +17,7 @@ import { debtPrice, moreEach } from "../mechanics/debt/price.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
 import { askWords } from "../mechanics/feats.ts";
+import { plainAtFirst } from "../mechanics/line/first-offer.ts";
 import { rowOf, spotKeys } from "../mechanics/line/spots.ts";
 import { debtRunOf } from "../mechanics/state.ts";
 import type { BlessingId, Kind as God } from "../mechanics/types.ts";
@@ -90,7 +91,9 @@ const offersAll: Game = { ...game, rules: { ...game.rules, mechanics: { ...mecha
 export const own: OwnPlan = {
   kinds: [{ id: "blessing", one: "blessing", many: "blessings" }],
   things: BLESSINGS,
-  pools: { blessings: pool(EVERY), ...(AT_PUMP.length === EVERY.length ? {} : { pump: pool(AT_PUMP) }) },
+  pools: { firstPage: { holds: rewardCards(game).filter((c) => plainAtFirst(game, c.id)).map((c) => ({ id: `c:${c.id}` })) }, blessings: pool(EVERY), ...(AT_PUMP.length === EVERY.length ? {} : { pump: pool(AT_PUMP) }) },
+  // The cards after the run's very first fight (mechanics/line/first-offer.ts): every later fight's are any of the pool's.
+  page: (draws, _tier, act, stop) => (act === 1 && stop === "first" ? { draws: draws.map((d) => ({ ...d, pool: "firstPage" })), note: "These do only what your first fight shows you: they put a trick or points on the line, give Block or energy, or draw a card. Every other card comes from your second fight on." } : {}),
   // Whoever comes up with her is no offer's: the hole holds one of them, and the hard fight at its end gives it.
   from: { ...Object.fromEntries(under!.holds!.map((h) => [String(h.relic), "Beat Old No, at the end of the undercity. He holds one of three, not the same one every run."])), ...BY_TRICK },
   stops: {

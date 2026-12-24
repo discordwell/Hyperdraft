@@ -5,10 +5,10 @@
 // The ground is one picture on a layer of its own: nothing that moves over it has it painted again.
 
 import type { CSSProperties } from "react";
-import { useMemo, useSyncExternalStore } from "react";
-import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useMemo } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
+import { at } from "../../../packages/shell/src/ui/place.ts";
 import { depthOf } from "../skin/places.ts";
 import { LIP, bedIn, shore } from "../skin/shore.ts";
 import { waterOf } from "../skin/waters.ts";
@@ -27,7 +27,7 @@ export function Ground(props: { readonly backdrop: string; readonly top: number;
 }
 
 /** The bed's colours in a hunt's water. */
-const bedOf = (backdrop: string): ReturnType<typeof bedIn> => bedIn(depthOf(backdrop), waterOf(backdrop));
+export const bedOf = (backdrop: string): ReturnType<typeof bedIn> => bedIn(depthOf(backdrop), waterOf(backdrop));
 
 /** Numbers of a card's own that never change, 0 to 1: `nth` apart from one another. */
 const own = (uid: number, nth: number): number => {
@@ -44,82 +44,69 @@ export const leanOf = (uid: number): number => (own(uid, 0) < 0.5 ? -1 : 1) * (2
 const RISES = 5;
 export const riseOf = (uid: number, phone: boolean): number => (phone ? 0 : Math.round((own(uid, 2) * 2 - 1) * RISES));
 
+/** The grains of sand that run off a card's foot as it comes up: from where along it, how large, which way and how long; the most at its two corners. */
+export const grainsOf = (uid: number): readonly { readonly x: number; readonly r: number; readonly dx: number; readonly dy: number; readonly ms: number; readonly late: number; readonly lit: boolean }[] =>
+  Array.from({ length: 14 }, (_, i) => {
+    const [a, b, c] = [own(uid, 20 + 3 * i), own(uid, 21 + 3 * i), own(uid, 22 + 3 * i)];
+    const x = i % 3 === 2 ? 0.2 + 0.6 * a : i % 3 === 0 ? 0.14 * a : 1 - 0.14 * a;
+    return { x, r: 2.5 + 3 * b, dx: Math.round((x - 0.5) * 26 * c), dy: Math.round(12 + 16 * b), ms: Math.round(240 + 180 * c), late: Math.round(70 * a), lit: i % 4 === 1 };
+  });
+
 /** Whether the row's cards stand askew: not where it is so full that it scrolls. */
 export const stands = (spots: readonly HandSpot[], row: Rect): boolean => (spots.at(-1)?.x ?? 0) + (spots.at(-1)?.w ?? 0) <= row.w + 1;
 
-/** A card pointed at, taken up or reached by the keys: straight, and whole over those beside it. */
-const STRAIGHT = ":is([data-hand-card]:hover, [data-hand-card][data-up], [data-hand-card]:has(:focus-visible))";
-/** The lean goes and comes in this long, in ms. */
-const LEAN_MS = 140;
-/**
- * The cards' lean. One pointed at, taken up or reached by the keys stands straight, and so does one in the air: it is
- * measured there, and leans once it is down. On the card inside, for the yard's hand has no word for it yet.
- */
-export function Askew(props: { readonly uids: readonly number[] }) {
-  const { uids } = props;
-  const { fx } = useStore();
-  const lying = (): string => uids.filter((uid) => !fx.flying(uid)).join();
-  const down = useSyncExternalStore(fx.subscribe, lying, lying);
-  const each = down === "" ? "" : down.split(",").map((uid) => `[data-hand-card='${uid}'] { --lean: ${leanOf(Number(uid)).toFixed(2)}deg; }`).join("\n");
-  return (
-    <style>{`${each}
-[data-hand-card] > button { rotate: var(--lean, 0deg); transition: translate 120ms ease-out, rotate ${LEAN_MS}ms ease-out; }
-${STRAIGHT} { z-index: 60 !important; }
-${STRAIGHT} > button { rotate: 0deg; }`}</style>
-  );
+/** The heap's height at a card's two corners and at its middle, where a fish has its numbers, in px over the card's foot; and how far it goes on under that and to its sides. */
+const HEAP = { corner: 8, middle: 2, high: 14, below: 14, beside: 14 } as const;
+/** How wide a card is that a heap is drawn for: another's is this one drawn wider or narrower. */
+const HEAP_OF = 140;
+
+/** The heap at a card's foot, as a picture in CSS. */
+function heapOf(uid: number, heap: string, lit: string): string {
+  const { corner, middle, high, below, beside } = HEAP;
+  const [w, h] = [HEAP_OF, high];
+  const up = (nth: number, most: number): string => (h - most * (0.7 + 0.6 * own(uid, nth))).toFixed(1);
+  const top = `M${2 - beside} ${h + 6}C${-beside * 0.4} ${up(3, corner)} ${w * 0.08} ${up(4, corner)} ${w * 0.2} ${up(5, middle)}S${w * 0.62} ${h + 2} ${w * 0.8} ${up(6, middle)}S${w + beside * 0.5} ${up(7, corner)} ${w + beside - 2} ${h + 6}`;
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-beside} 0 ${w + 2 * beside} ${h + below}" preserveAspectRatio="none"><linearGradient id="h" x2="0" y2="1"><stop offset=".55" stop-color="${heap}"/><stop offset="1" stop-color="${heap}" stop-opacity="0"/></linearGradient><path d="${top}V${h + below}H${2 - beside}Z" fill="url(#h)"/><path d="${top}" fill="none" stroke="${lit}" stroke-width="1.6" stroke-linecap="round" opacity=".8"/></svg>`)}")`;
 }
-
-/** A slot's place on the page, and the uid of the card in it. */
-export type Stood = { readonly uid: number; readonly rect: Rect };
-
-/** The heap's height at a card's two corners and at its middle, where a fish has its numbers, in px over the card's foot. */
-const HEAP = { corner: 8, middle: 2, below: 14, beside: 12 } as const;
-/** Moves with the card it is of (packages/shell/src/ui/hand/moves.ts glides that to its new place). */
-const goes = (r: Rect, pace: number): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, pointerEvents: "none", ...(pace === 0 ? {} : { transition: `left ${180 * pace}ms cubic-bezier(.2, .7, .2, 1)` }) });
-
-/** What the cards have pressed into the ground, under them. */
-export function Hollows(props: { readonly backdrop: string; readonly cards: readonly Stood[]; readonly pace: number }) {
-  const { hollow } = bedOf(props.backdrop);
-  return (
-    <>
-      {props.cards.map(({ uid, rect: r }) => (
-        <div key={uid} aria-hidden="true" style={goes(r, props.pace)}>
-          <svg width={r.w + 24} height={r.h + 20} viewBox={`-10 -6 ${r.w + 24} ${r.h + 20}`} style={{ position: "absolute", left: -10, top: -6 }}>
-            <rect x={-1} y={3} width={r.w + 6} height={r.h + 3} rx={12} transform={`rotate(${leanOf(uid).toFixed(2)} ${r.w / 2} ${r.h / 2})`} fill={hollow} opacity={0.5} />
-          </svg>
-        </div>
-      ))}
-    </>
-  );
-}
-
-/** The heap at a card's foot, over it. */
-function heapOf(uid: number, w: number, h: number): string {
-  const up = (nth: number, most: number): number => h - most * (0.7 + 0.6 * own(uid, nth));
-  const { corner, middle, beside } = HEAP;
-  return `M${-beside} ${h + 6}C${-beside * 0.4} ${up(3, corner)} ${w * 0.08} ${up(4, corner)} ${w * 0.2} ${up(5, middle)}S${w * 0.62} ${h + 2} ${w * 0.8} ${up(6, middle)}S${w + beside * 0.5} ${up(7, corner)} ${w + beside} ${h + 6}`;
-}
-export function Heaps(props: { readonly backdrop: string; readonly cards: readonly Stood[]; readonly pace: number }) {
+/** Where a heap lies at the foot of a card that stands in the box `rect`. */
+const atFoot = (r: Rect): Rect => ({ x: r.x - HEAP.beside, y: r.y + r.h - HEAP.high, w: r.w + 2 * HEAP.beside, h: HEAP.high + HEAP.below });
+/** The heaps at the feet of cards that lie in the sand on another page than the hunt's. */
+export function Heaps(props: { readonly backdrop: string; readonly cards: readonly { readonly uid: number; readonly rect: Rect }[] }) {
   const { heap, lit } = bedOf(props.backdrop);
+  return props.cards.map(({ uid, rect }) => <div key={uid} data-heap="" aria-hidden="true" style={{ ...at(atFoot(rect)), pointerEvents: "none", backgroundImage: heapOf(uid, heap, lit), backgroundSize: "100% 100%" }} />);
+}
+
+/** A card in the sand: how far it stands out of the row (`out`), of which `rest` is its own height at rest. */
+export type InSand = { readonly uid: number; readonly out: number; readonly rest: number };
+
+/**
+ * The sand each card of the row stands in: what it has pressed into the ground, under it, and on a desk the heap at its
+ * foot, over it. Both are of the card's own place in the yard's hand (ui/hand/Hand.tsx `data-aside`), so they go wherever
+ * it goes, and stay in the ground as it is taken out of it.
+ */
+export function Sand(props: { readonly backdrop: string; readonly cards: readonly InSand[]; readonly phone: boolean; /** Whether they stand in it: not where the row is so full that it scrolls (`stands`). */ readonly stands: boolean }) {
+  const { backdrop, cards, phone } = props;
+  const uids = cards.map((c) => c.uid).join();
+  const drawn = useMemo(() => {
+    const { hollow, heap, lit } = bedOf(backdrop);
+    const each = uids === "" ? [] : uids.split(",").map(Number);
+    return `[data-hand-card] [data-aside]::before { content: ""; position: absolute; z-index: -1; pointer-events: none; left: -1px; top: calc(3px + var(--dug)); width: calc(100% + 6px); height: calc(100% + 3px); border-radius: 12px; background: ${hollow}; opacity: 0.5; rotate: var(--lies); }
+${each.map((uid) => `[data-hand-card='${uid}'] { --lies: ${leanOf(uid).toFixed(2)}deg; }`).join("\n")}
+${phone ? "" : `[data-hand-card] [data-aside]::after { content: ""; position: absolute; z-index: 2; pointer-events: none; left: ${-HEAP.beside}px; top: calc(100% - ${HEAP.high}px + var(--dug)); width: calc(100% + ${2 * HEAP.beside}px); height: ${HEAP.high + HEAP.below}px; background-size: 100% 100%; }
+${each.map((uid) => `[data-hand-card='${uid}'] [data-aside]::after { background-image: ${heapOf(uid, heap, lit)}; }`).join("\n")}`}`;
+  }, [backdrop, uids, phone]);
+  // One that stands out of the row answers the pointer down to its hole: the press that took it out puts it back from the same point.
+  const stand = cards.map(({ uid, out, rest }) => `[data-hand-card='${uid}'] { margin-top: ${-out}px; --out: ${out - rest}px; }`).join("\n");
   return (
-    <>
-      <svg width={0} height={0} aria-hidden="true" style={{ position: "absolute" }}>
-        <linearGradient id="pg-heap" x2="0" y2="1"><stop offset="0" stopColor={heap} /><stop offset=".55" stopColor={heap} /><stop offset="1" stopColor={heap} stopOpacity={0} /></linearGradient>
-      </svg>
-      {props.cards.map(({ uid, rect: r }) => {
-        const top = heapOf(uid, r.w, 14);
-        return (
-          <div key={uid} data-heap="" aria-hidden="true" style={goes(r, props.pace)}>
-            <svg width={r.w + 28} height={14 + HEAP.below} viewBox={`-14 0 ${r.w + 28} ${14 + HEAP.below}`} style={{ position: "absolute", left: -14, top: r.h - 14 }}>
-              <path d={`${top}V${14 + HEAP.below}H${-HEAP.beside}Z`} fill="url(#pg-heap)" />
-              <path d={top} fill="none" stroke={lit} strokeWidth={1.6} strokeLinecap="round" opacity={0.8} />
-            </svg>
-          </div>
-        );
-      })}
-    </>
+    <style>{`${props.stands ? drawn : ""}
+[data-hand-card] { --dug: var(--out, 0px); }
+[data-hand-card][data-up] { --dug: calc(var(--out, 0px) + ${UP}px); }
+[data-hand-card] > button { height: calc(100% + var(--dug) + ${HEAP.below}px) !important; }
+${stand}`}</style>
   );
 }
+/** How far the yard's hand stands a card that is up out of its row, in px (its Hand.tsx `LIFT`). */
+const UP = 12;
 
 /** A flat dark stone under something written, as large as that: what stood on the dark band is read on it as it was. */
 export function Stone(props: { readonly nth: number }) {

@@ -7,7 +7,8 @@ import type { StatusId, StatusKey, StatusStacks, StatusTable, Statuses } from ".
 import { statusKit, statusTableOf } from "../statuses.ts";
 import type { UnitRef } from "../events.ts";
 import { enemyByUid } from "./lookup.ts";
-import { fireHook, hasStatic, staticsOf } from "./triggers.ts";
+import { hasStatic, staticsOf } from "./in-force.ts";
+import { fireHook } from "./triggers.ts";
 import { loseHp, twinsOf } from "./damage.ts";
 import { idiv } from "../math.ts";
 import { mechFoeBleeds, runStatusApplied } from "../mechanic.ts";
@@ -28,6 +29,7 @@ function isGone(es: EncSim, unit: UnitRef): boolean {
 export function changeStacks(es: EncSim, unit: UnitRef, status: StatusKey, delta: number): void {
   const s: StatusStacks = statusesOf(es, unit);
   const before = s[status] ?? 0;
+  if (before === 0 && delta <= 0) return;
   const cap = statusKit(statusTableOf(es.game)).byId.get(status)?.cap;
   const after = Math.min(cap ?? Infinity, Math.max(0, before + delta));
   const change = after - before;

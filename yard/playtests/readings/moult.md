@@ -1,10 +1,10 @@
-# Moult: five new starts by hand on Hard (df02c35a40), read by 22:44 UTC on 23 December 2026
+# Moult: the same five starts by hand on Hard (404d1856b), read by 06:01 UTC on 24 December 2026
 
-- **A strong human should win most runs on Hard.** Four of five were won, by readers who knew the cards and the foes but had never seen these starts. Five of five were won on the build before (a5db7a40d2), with notes from earlier runs.
-- **Perkin Loy is the danger now.** He took 44 health in 11 turns, where he took 16 in 7 on the two builds before, and he ended the one lost run in his last shell. All five came to him with 65 health or more.
-- **The rooms before him ask no more than they did.** In Act 3 the other 31 fights cost 3.3 health each and 20 cost nothing. The hard kings cost nobody anything in six meetings.
-- **Every deck walks through Act 3 until Loy, each with other cards.** One went through seven rooms, three of them hard, without a scratch: Camp Bed, Shoehorn and Long Sledge with Crusher+ and Lobster Pick+.
-- **Bill of Fare with Shan't Miss It ends a room on turn 1 and leaves no cards for Loy.** That was the deck that lost.
-- **What to change first:** give the hard kings and one or two ordinary rooms Loy's rule, that a foe cannot fall below a quarter of its health before it has had its turn. Three of the five readers asked for it.
-- **What felt unfair:** Loy in the open stops at a quarter of his health and does not show it, and four of five ran into that. When only the headless one of the Two Blackbeetles is left, cards are refused with "It ate last turn", though nothing ate.
-- How: five readers, each playing one run card by card from the start. The computer players were not run on this build. Room by room for the builds before: [moult-rooms.md](moult-rooms.md).
+- **A strong human wins nearly every run on Hard.** All five were won, with 51 to 72 health left. On the two builds before it was four of five.
+- **Perkin Loy as your squire takes nothing from a good deck.** Four met him and every point of health they lost was the price of their own cards. He is down in 4 to 6 turns, and his length comes from the rule that no turn takes him below two thirds and then one third.
+- **The second room of the wood asks something now:** 3 to 10 health, where it was 0 to 3. The first room still costs nothing.
+- **The Thumb-splitter is fair.** Its arm no longer falls at a moment the screen did not name, and nobody came out of it more than 5 health poorer.
+- **Who comes in during a fight is seen by everybody, and in Act 3 it hardly matters.** Six rooms there had a newcomer, and together they cost 1 health. In the wood he makes a player keep Shell for him or kill him first.
+- **Vinegaroon and Taster is the ordinary room of Act 3 that hurts:** 18 and 7 health in two of six meetings.
+- **What to change first:** give Loy as your squire a blow that a miss or a fed limb does not answer. Then let the newcomers of Act 3 act on the turn they come in.
+- How: five readers, each playing one run card by card from the start, on the starts of the page before. The live build has other names for cards and the same foes, but for who comes in at two places in Act 3. Room by room for older builds: [moult-rooms.md](moult-rooms.md).

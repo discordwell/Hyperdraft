@@ -1,4 +1,4 @@
-// `cage`, the defining module (synthesis 13.1): the cage, its bars and its door, Fright and panic, Hype, the big noise,
+// `cage`, the defining module (synthesis 13.1): the cage, its bars and its door, Fright and panic, Hype, the turn's Loud,
 // the run-in, the end of the turn's two payloads, Cornered, the block, on the mechanic contract
 // (docs/yard/harness/X4-contract.md, HR-A's members included). Owned by the T4 unit "cage": the members' names and their
 // wiring to the other units' files are the architect's; the unit fills each body and keeps the export.
@@ -11,8 +11,7 @@
 // cage) less a figure that stands aside (A4 r3: the front gate's door, terminal and portal, types.ts `ThingData.aside`);
 // `init` an empty cage (The Biscuit Tin's Hype), the first hand's quiet Block card ordered into the hand (promise 13),
 // `written` from the case's enemies and waves; `run` the block (`close` on a win and on a loss, LN229: the fight's
-// cells to the block, prize money by the square of each cell's heads on a win, once more for each
-// class past the first under Mixed Bag); `hooks.turnStart` `turnStartRules`; `hooks.turnEnd` `endOfTurn` on the
+// cells to the block, prize money by the square of each cell's heads on a win); `hooks.turnStart` `turnStartRules`; `hooks.turnEnd` `endOfTurn` on the
 // payload; `cardOp.apply` `applyCardEv` through a port made for the card; `enemyOp` `cut`, `call`, and A4's `open`
 // and `forget` (the front gate's queue and SCP-3125; `cleared` brings the rest of the queue); `canPlay` refuses A
 // Hundred Days with the cage empty and Last One In with no thing to pick (by the room, never by a target: 13.5, G2), and
@@ -27,9 +26,9 @@
 // past (`CaseData` `queue`). So an arrival never lowers `progress` (promise 23).
 
 import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Json, Mechanic } from "../../../../packages/core/src/index.ts";
-import { CLEARED_MOST, addEnemy, arrivalOrigin, caseHere, defOf, enemyDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
+import { CLEARED_MOST, addEnemy, arrivalOrigin, caseHere, copyState, defOf, enemyDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, StepOwed } from "../types.ts";
-import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, barsAhead, key } from "../types.ts";
+import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { CHOICE_WORDS, blockKept, pickChosen, takeChosen } from "./ops/turn.ts";
@@ -40,6 +39,8 @@ import { OPEN_MOST, cageCheck, cageOps, cardDataOf, caseDataOf, hidersIn, queueO
 import { madeFace, madeOf, unmake } from "./made.ts";
 import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, putsOf } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
+import { BEHIND, behindSays } from "./foes/scp_1471.ts";
+import { EACH_LOUD, EACH_LOUD_SAYS } from "./foes/scp_939.ts";
 import { pointOf } from "./point.ts";
 import { plainPays } from "./plain.ts";
 import { cagePort, cardInfo, dryPort, hardBlowOn, moveIdOf, moveNamed, nerveGone, quietBlock, woundNow } from "./port.ts";
@@ -198,7 +199,7 @@ function openingBlock(es: EncSim, on: boolean): void {
 function spentForNothing(es: EncSim, s: CageState, face: CardFace): boolean {
   if (!face.keywords.includes("exhaust")) return false;
   if (!face.effect.every((o) => o.op === "mech" && o.id === CAGE && o.target === undefined)) return false;
-  const copy = structuredClone(s);
+  const copy = copyState(s);
   const dry = dryPort(es);
   const ctx = ruleCtx(es);
   for (const o of cageOps(face.effect)) applyCardEv(copy, dry.port, o.ev as CageCardEv, o.n, null, ctx);
@@ -215,10 +216,12 @@ function nothingWhy(face: CardFace): string {
   return REFUSED.nothing();
 }
 
-/** Why a pool word of this face is refused by its family now (Final Round on an empty cage, or at a price that would end the run), or null. */
+/** Why a pool word of this face is refused by its family now (Force It Shut on an empty cage, or at a price that would end the run), or null. */
 function refusedByPool(es: EncSim, s: CageState, face: CardFace): string | null {
+  const port = cagePort(es, null);
+  const ctx = ruleCtx(es);
   for (const { ev, n } of cageOps(face.effect)) {
-    const why = poolRefusal(ev, { s, port: cagePort(es, null), ctx: ruleCtx(es), n: Number.isFinite(n) ? n : 0 });
+    const why = poolRefusal(ev, { s, port, ctx, n: Number.isFinite(n) ? n : 0 });
     if (why !== null) return why;
   }
   return null;
@@ -293,6 +296,27 @@ function call(es: EncSim, s: CageState, n: number): void {
 }
 
 /**
+ * A thing lays an egg (cage/foes/scp_3199.ts): half of all it has goes into another of its kind, at the end of the
+ * row, which takes its first move next turn. The nerve they have left between them stays what it was, but that nothing
+ * loose is ever at 0, so the last point of it is on both.
+ */
+function layEgg(es: EncSim, s: CageState, by: EnemyUid): void {
+  const e = es.enc.enemies.find((x) => x.uid === by)!;
+  const me = s.foes![by]!;
+  cagePort(es, null).sign({ foe: by, kind: "lays", on: { thing: by } });
+  const half = e.maxHp / 2;
+  const left = Math.floor(e.hp / 2);
+  me.halved = (me.halved ?? 0) + 1;
+  s.written++;
+  const egg = addEnemy(es, e.enemy, { origin: arrivalOrigin(es, e.enemy), cast: null, ownStep: null, from: null, hp: half, left: Math.max(1, left) });
+  s.arrived[key(egg)] = es.enc.turn;
+  s.foes![egg] = { ask: me.ask, halved: me.halved, egg: true };
+  // Its own half goes as the egg stands there with it: the page shows both numbers in one moment.
+  nerveGone(es, by, left);
+  e.maxHp = half;
+}
+
+/**
  * The things one word of a card acts on: the one it is aimed at, unless a thing's own rule sends the card elsewhere
  * (cage/foes `reaches`; 2026-12-22), on others, on more or on none, and none it misses (`misses`). Read once a card, as it is aimed, and kept until it is
  * done. A word that is not aimed acts once whatever the aim, as does every word of a card nothing sends on.
@@ -317,7 +341,7 @@ function landsOn(es: EncSim, s: CageState, ev: CageCardEv, card: CardUid, target
 }
 
 /** A thing and its rule, where it has the one asked for. That is looked up before the point is made: every read of a thing's hit asks here. */
-const askedOf = (es: EncSim, s: Json, foe: EnemyUid, k: "puts" | "blow" | "acts" | "after"): ReturnType<typeof foeAt> => {
+const askedOf = (es: EncSim, s: Json, foe: EnemyUid, k: "puts" | "picks" | "blow" | "acts" | "after"): ReturnType<typeof foeAt> => {
   const own = cageOf(s).foes?.[foe];
   return own === undefined || FOES[own.ask]?.[k] === undefined ? null : foeAt(pointOf(es, cageOf(s)), foe);
 };
@@ -331,6 +355,8 @@ const FOE_RULES: FoeRules = {
   move: (es, s, foe, picked) => {
     // One that came in during the things' own turn has not taken up its rule yet: core tells of arrivals in his turn alone.
     if (cageOf(s).foes?.[foe] === undefined) foesEnter(pointOf(es, cageOf(s)));
+    const own = askedOf(es, s, foe, "picks");
+    if (own?.foe.picks !== undefined) return moveNamed(es, foe, own.foe.picks(own.x));
     const a = askedOf(es, s, foe, "puts");
     return a?.foe.puts?.when(a.x) === true ? moveNamed(es, foe, a.foe.puts.move) : picked;
   },
@@ -339,8 +365,10 @@ const FOE_RULES: FoeRules = {
     const a = askedOf(es, s, foe, "blow");
     const own = a?.foe.blow === undefined ? null : a.foe.blow(a.x, as);
     const who = es.enc.enemies.find((e) => e.uid === foe);
-    const more = who === undefined ? 0 : hardBlowOn(es, who.enemy, { ...as, ...own });
-    return more === 0 ? own : { amount: (own ?? as).amount + more, times: (own ?? as).times };
+    const sized = { ...as, ...own };
+    // Hits that are still counted say what each would be, so they are as hard with none yet as with one.
+    const more = who === undefined ? 0 : hardBlowOn(es, who.enemy, own?.counting === true ? { ...sized, times: Math.max(1, sized.times) } : sized);
+    return more === 0 ? own : { ...own, amount: (own ?? as).amount + more, times: (own ?? as).times };
   },
   acts: (es, s, foe) => {
     if (staysPut(es, cageOf(s), foe)) return true;
@@ -390,15 +418,14 @@ export const cage: Mechanic = {
     if (acts("init")) {
       const ctx = ruleCtx(es);
       const port = cagePort(es, null);
-      at.init({ s, port, ctx, kit: kitOf(s, port, ctx), block: kept?.cells ?? [], ahead: barsAhead(es) });
+      at.init({ s, port, ctx, kit: kitOf(s, port, ctx), block: kept?.cells ?? [] });
     }
     return s as unknown as Json;
   },
   run: {
     init: (): Json => ({ cells: [] }) satisfies CageRun,
     // 2.8, 12.2, promise 22: the fight's cells go to the block, won or lost (LN229); a won fight pays each cell the
-    // square of its head count, once more for each class past the first under Mixed Bag (A3 r1, the fixer's F1: no cap
-    // at two). Nothing reads the turns the fight took or the days on a door.
+    // square of its head count. Nothing reads the turns the fight took or the days on a door.
     close: (es: EncSim, s: Json, r: Json): Json => {
       const cells: readonly Cell[] = s === null ? [] : cageOf(s).cells;
       const won = es.enc.outcome === "victory";
@@ -408,15 +435,11 @@ export const cage: Mechanic = {
       const more = s !== null && acts("close") ? at.close({ es, s: cageOf(s), ctx: ruleCtx(es), won }) : 0;
       let owed: StepOwed | undefined;
       const extra: PaidExtra[] = [];
-      const mixed = trophiesOf(es).mixed_bag;
       if (won) {
         const rungs = s !== null && cageOf(s).oneHand !== undefined;
-        const doubled = (c: Cell): boolean => mixed && new Set(c.classes).size >= 2;
-        const pay = rungs ? closeOneHand(es, cageOf(s)) : cells.reduce((sum, c) => sum + cellPay(c, mixed), 0);
-        // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2), Mixed Bag named
-        // where it doubled a cell (T5 r8, looker-screen S4: the reason's numbers did not add up to the pay). The cells'
-        // pay alone: a family's money more (Donation Box) says its own line (A3 r1's integrator, P-giveaway's report).
-        if (pay > 0) cagePort(es, null).emit(rungs ? "paidRungs" : cells.some(doubled) ? "paidMixed" : "paid", pay);
+        const pay = rungs ? closeOneHand(es, cageOf(s)) : cells.reduce((sum, c) => sum + cellPay(c), 0);
+        // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2). The cells' pay alone: a family's money more (Donation Box) says its own line (A3 r1's integrator, P-giveaway's report).
+        if (pay > 0) cagePort(es, null).emit(rungs ? "paidRungs" : "paid", pay);
         if (pay + more > 0) gainGold(es, pay + more);
         // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, met and paid now, or owed to the reward
         // page in place of the prize money just paid (steps.ts).
@@ -438,7 +461,6 @@ export const cage: Mechanic = {
         cells: [...blockOf(r).cells, ...cells],
         ...(owed === undefined ? {} : { owed }),
         ...(extra.length === 0 ? {} : { extra }),
-        ...(won ? { mixed } : {}),
         ...playedStill(es),
         ...shutInLast(es, cells),
         ...((better ?? 0) > 0 ? { better: better! } : {}),
@@ -502,7 +524,7 @@ export const cage: Mechanic = {
     if (holdsOne(es.game) && st.inCage.length === 0) return null;
     const evs = cageOps(face.effect).map((o) => o.ev);
     if (holdsOne(es.game)) return refusedByPool(es, st, face);
-    if (evs.includes("lockOne") && pickLock(st, cagePort(es, null), ruleCtx(es)) === null) return REFUSED.lockEmpty();
+    if (evs.includes("lockOne") && pickLock(st, cagePort(es, null), ruleCtx(es)) === null) return REFUSED.lockEmpty(st.inCage.length === 0);
     // Squeeze In, used up, reads the push in the cage: on an empty one it would be spent for nothing (T5 r9, looker-screen
     // S6), so it is refused as A Hundred Days is.
     if (evs.includes("barsByPush") && st.inCage.length === 0) return REFUSED.pushEmpty();
@@ -535,7 +557,7 @@ export const cage: Mechanic = {
   },
   // A card a thing on the board gives back to him as it is done (cage/foes; 2026-12-22).
   playedTo: (_es: EncSim, s: Json, card: CardUid) => (foesHandBack(cageOf(s), card) ? "hand" : null),
-  // Cards of his hand a card's word asks for: Read Me the Rules' discards, and what goes in the Cardboard Box (ops/turn.ts).
+  // Cards of his hand a card's word asks for: New Plan's discards, and what goes in the Cardboard Box (ops/turn.ts).
   handChoice: {
     take: (es: EncSim, s: Json, ev: string, card: CardUid): void => takeChosen(es, cageOf(s), ev, card),
     words: (ev: string) => CHOICE_WORDS[ev]!,
@@ -548,6 +570,7 @@ export const cage: Mechanic = {
   draw: (es: EncSim, _s: Json, chassis: number): number => (holdsOne(es.game) ? oneDraw(es) : trousersDraw(es, chassis)),
   standing: heldBack,
   foes: FOE_RULES,
+  hitWords: (_game, flag, at) => (flag === EACH_LOUD ? EACH_LOUD_SAYS : flag === BEHIND ? behindSays(at === undefined ? undefined : (at.es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes?.[at.enemy]?.away) : null),
   enemyOp: {
     apply: (es: EncSim, s: Json, ev: string, n: number, by: EnemyUid | null): void => {
       const st = cageOf(s);
@@ -572,6 +595,12 @@ export const cage: Mechanic = {
       if (ev === "winds" || ev === "windsLong") {
         // It changes nothing: the blow it says is a move of its own, next turn's or the one after.
         if (by !== null) pointOf(es, st).port.sign({ foe: by, kind: ev, on: { thing: by }, n: woundNow(es, by, ev === "winds" ? 1 : 2, n) });
+        return;
+      }
+      if (ev === "lays") return layEgg(es, st, by!);
+      if (ev === "hatches") {
+        delete st.foes![by!]!.egg;
+        pointOf(es, st).port.sign({ foe: by!, kind: "hatches", on: { thing: by! } });
         return;
       }
       // A4 r3: a spider's Derealizing does nothing at its move; the gate takes it away as the turn ends (gate.ts).
@@ -629,6 +658,7 @@ export const cage: Mechanic = {
       if (w === "") return BARE;
       if (/^press\b/.test(w)) return "press";
       if (/^(shut|the door shuts)\b/.test(w)) return "shut";
+      if (/^the bars (hold|give)\b/.test(w)) return "press";
       if (/^(the cage bursts|let it burst|burst)\b/.test(w)) return "burst";
       return null;
     },
