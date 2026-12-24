@@ -3,6 +3,7 @@
 out of the paintings in art-runs/yard-beast/raw/title (orders.json has the words each was ordered by).
 
   python3 games/beast/art/title-line.py [beast] [host] [cage] [bag] [hall] [cover]      from yard/; nothing named: all
+  python3 games/beast/art/title-line.py measure      how far the two lie from each other where the line may stand, in points of the canvas
 
 He was painted whole and from the front (beast), and once more with his arm stretched out (beast-arm); then the young man
 he was, over that painting: his face and money (host) and the same arm (host-arm); then both with their eyes shut. The
@@ -287,7 +288,7 @@ def figures(which):
         x, y, w, h = PIECES[who]
         a = a[y : y + h, x : x + w]
         webp(a, OUT / f"{who}.webp", 1, 84, 80)
-        webp(a, OUT / f"{who}-small.webp", 0.6, 72, 60)
+        webp(a, OUT / f"{who}-small.webp", 0.6, 66, 60)
 
 
 def hanging(name):
@@ -350,7 +351,29 @@ def cover():
     write(page.convert("RGB"), COVER, 86)
 
 
+def measure():
+    """In each upright row of points that the line may cut his face at: by how much the one has to be moved up or down to go on best in the other."""
+    both, cloth = {}, {}
+    for who in ("beast", "host"):
+        x, y, w, h = PIECES[who]
+        a = np.asarray(Image.open(OUT / f"{who}.webp").convert("RGB")).astype(int)[:, REST - 20 - x : REST + 20 - x]
+        cloth[who] = np.argmax((np.minimum(a[..., 1], a[..., 2]) > a[..., 0] + 35)[400:], axis=0)
+        light = np.zeros((H, W), np.float32)
+        light[y : y + h, x : x + w] = pre(np.asarray(Image.open(OUT / f"{who}.webp").convert("RGBA")).astype(np.float32) / 255)[..., :3] @ [0.3, 0.59, 0.11]
+        both[who] = np.gradient(gaussian_filter(light, 1.2), axis=0)
+    for name, (x0, x1, y0, y1) in {"left eye": (616, 664, 186, 240), "right eye": (704, 752, 186, 240), "grin": (584, 790, 262, 408), "money": (125, 335, 335, 440)}.items():
+        off = []
+        for x in range(x0, x1):
+            of = both["beast"][y0:y1, x]
+            fits = [np.square(of - both["host"][y0 + d : y1 + d, x]).sum() for d in range(-24, 25)]
+            off.append(abs(int(np.argmin(fits)) - 24))
+        print(f"{name}: {np.mean(off):.1f} on the whole, {np.percentile(off, 90):.0f} in nine of ten rows, {max(off)} at most")
+    print(f"collar beside the line's rest: {np.abs(cloth['beast'] - cloth['host']).mean():.1f}")
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["measure"]:
+        sys.exit(measure())
     asked = sys.argv[1:] or ["beast", "host", "cage", "bag", "hall", "cover"]
     if two := [n for n in ("beast", "host") if n in asked]:
         figures(two)
