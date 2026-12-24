@@ -193,7 +193,7 @@ describe("delve's cue table", () => {
     const [wall, pick] = w.row;
     const flights = laid.filter((c) => inBlock(c, "endTurn")).flatMap((c) => beatsOf(c, "card"));
     expect(flights.filter((b) => b.uid === wall!.uid)).toEqual([]);
-    expect(flights.filter((b) => b.uid === pick!.uid)).toEqual([{ beat: "card", uid: pick!.uid, from: "block:1", to: "discard" }]);
+    expect(flights.filter((b) => b.uid === pick!.uid)).toMatchObject([{ beat: "card", uid: pick!.uid, from: "block:1", to: "discard" }]);
     const rest = flights.filter((b) => b.uid !== pick!.uid && b.from === "hand");
     expect(rest.length).toBeGreaterThan(0);
     for (const b of rest) expect(b.to).toBe("discard");
@@ -538,9 +538,9 @@ describe("delve's cue table", () => {
     expect(loosed!.c.dur).toBeGreaterThan(0);
     expect(seen(rang!.c.beats)).toEqual([]);
     // After the Work the Lampstone flies from its block to beside the course; Struck Lode stands and never flies.
-    expect(seen(beside!.c.beats)).toEqual([{ beat: "card", uid: lamp!.uid, from: "block:0", to: ZONE.beside }]);
+    expect(seen(beside!.c.beats)).toMatchObject([{ beat: "card", uid: lamp!.uid, from: "block:0", to: ZONE.beside }]);
     const flights = one.flatMap((c) => beatsOf(c, "card"));
-    expect(flights.filter((b) => b.uid === lamp!.uid)).toEqual([{ beat: "card", uid: lamp!.uid, from: "block:0", to: ZONE.beside }]);
+    expect(flights.filter((b) => b.uid === lamp!.uid)).toMatchObject([{ beat: "card", uid: lamp!.uid, from: "block:0", to: ZONE.beside }]);
     expect(flights.filter((b) => b.uid === lode!.uid)).toEqual([]);
 
     // The next Work: the Lampstone beside the course fires first, on a moment of its own and from no block, before the
@@ -567,8 +567,8 @@ describe("delve's cue table", () => {
     const first = mech("beside");
     const second = mech("beside");
     const log = [endTurn(mech("fired"), mech("built"), mech("fired"), mech("fired"), mech("built"), first, second)];
-    expect(beatsAt(log, first, view, obs)).toEqual([{ beat: "card", uid: 1, from: "block:0", to: ZONE.beside }]);
-    expect(beatsAt(log, second, view, obs)).toEqual([{ beat: "card", uid: 3, from: "block:2", to: ZONE.beside }]);
+    expect(beatsAt(log, first, view, obs)).toMatchObject([{ beat: "card", uid: 1, from: "block:0", to: ZONE.beside }]);
+    expect(beatsAt(log, second, view, obs)).toMatchObject([{ beat: "card", uid: 3, from: "block:2", to: ZONE.beside }]);
   });
 
   // LN39 (1): with motion off nothing winds up, and still no blow lands before the attack it is part of.

@@ -43,12 +43,12 @@ const BANNED_PATHS = [/^packages\/content-[\w-]+\//, /^packages\/client\//, /^pa
 /**
  * The two halves of the wiki package a shell file may reach, by path (the YARD kit, 2026-12-19: a game's terms are drawn
  * in the game, and its build writes wiki/ask.json). The browser half (the registry and its matcher; since 2026-12-24 what
- * a wiki knows and how one finds something in it, entries.ts and find.ts) takes nothing
+ * a wiki knows, how one finds something in it, and how a sign over a foe stands in its tables: entries.ts, find.ts, meant.ts) takes nothing
  * but types from the engine, which a test below holds, so any shell file may import it. The half that reads a game from
  * disk and writes the file, and the page its runs are planned from, runs in Node at build time and is in no bundle: only the shell's build script may import it.
  * The rest of the wiki (its builder, its cases, the sim) stays out.
  */
-const WIKI_TERMS = ["packages/wiki/src/registry.ts", "packages/wiki/src/match.ts", "packages/wiki/src/entries.ts", "packages/wiki/src/find.ts"];
+const WIKI_TERMS = ["packages/wiki/src/registry.ts", "packages/wiki/src/match.ts", "packages/wiki/src/entries.ts", "packages/wiki/src/find.ts", "packages/wiki/src/meant.ts"];
 const WIKI_AT_BUILD = ["packages/wiki/src/load-terms.ts", "packages/wiki/bin/ask.ts", "packages/wiki/bin/entries.ts", "packages/wiki/src/plan/load.ts", "packages/wiki/src/plan/look.ts"];
 
 /**
@@ -65,6 +65,8 @@ export function badImport(file: string, spec: string): string | null {
   const to = relative(YARD, resolve(YARD, file, "..", spec));
   if (WIKI_TERMS.includes(to)) return null;
   if (file.startsWith("packages/shell/bin/") && WIKI_AT_BUILD.includes(to)) return null;
+  // The frame's test asks the page a run is planned on which colours it has: no source of the shell may.
+  if (file.startsWith("packages/shell/test/") && to === "packages/wiki/src/plan/look.ts") return null;
   // The template's own tests read it, as a test may read the game it is a fixture of; the bench fixture is a game's
   // client (games/bench), on the template and the scaffold's pack.
   if (file.startsWith("packages/shell/test/") && to.startsWith("harness/scaffold/client/")) return null;

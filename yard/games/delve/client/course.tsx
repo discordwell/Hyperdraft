@@ -64,7 +64,7 @@ import type { Listed } from "./phone/hand.tsx";
 import { listedWords, listsAttrs } from "./phone/hand.tsx";
 import { PHONE_QUIET_CSS, namesPrinted, useQuietNames } from "./phone/names.tsx";
 import { SmallCard } from "./phone/small.tsx";
-import { LAID_BAND, SEAM_TAKEN_W, SIGN, SeamTaken, SignGround, SignMarks, SignTag, namesOn, seamTaken, signsAt, signsListed, signsOf, signsOn, sparedBy, tagOf, wornBy, wornWidth } from "./signs.tsx";
+import { LAID_BAND, SEAM_TAKEN_W, SIGN, SeamTaken, SignGround, SignMarks, SignTag, namesOn, seamTaken, signsAt, signsListed, signsOf, signsOn, spanOf, sparedBy, tagOf, wornBy, wornWidth } from "./signs.tsx";
 import type { Bearer, Names, Sign, Worn } from "./signs.tsx";
 import { cardPage, thingPage } from "./things.tsx";
 import { enamel } from "./enamel.ts";
@@ -201,7 +201,7 @@ function Block(props: {
   const answers = props.aim === null && !props.covered && !b.rime && b.shut === undefined;
   const reach = held !== null || props.covered ? 0 : Math.max(phone ? c.marks : 0, props.rise);
   return (
-    <div {...(under ? {} : tip)} {...(under ? {} : listsAttrs(rows))} data-touched={answers ? `block:${b.at}` : undefined} data-drop={DROP.block(b.at)} data-zone={ZONE.block(b.at)} data-block={b.at} data-block-shows={shows ? "" : undefined} data-lit={props.lit > 0 ? props.lit : undefined} data-cracked={props.ground ?? undefined} style={{ ...place(cell), ...(props.ground === "stirs" ? STIRS : {}), ...(props.done.blocks.has(b.at) ? GONE : movedBy(-[...props.done.blocks].filter((x) => x < b.at).length * (c.block + c.gap))) }}>
+    <div {...(under ? {} : tip)} {...(under ? {} : listsAttrs(rows))} data-touched={answers ? `block:${b.at}` : undefined} data-drop={DROP.block(b.at)} data-drop-by="pointer" data-zone={ZONE.block(b.at)} data-block={b.at} data-block-shows={shows ? "" : undefined} data-lit={props.lit > 0 ? props.lit : undefined} data-cracked={props.ground ?? undefined} style={{ ...place(cell), ...(props.ground === "stirs" ? STIRS : {}), ...(props.done.blocks.has(b.at) ? GONE : movedBy(-[...props.done.blocks].filter((x) => x < b.at).length * (c.block + c.gap))) }}>
       {props.lit > 0 && <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: cellAt(c, b.at, props.lit).w, height: cell.h, outline: "var(--stroke-heavy) solid var(--focus)", outlineOffset: 2, pointerEvents: "none" }} />}
       {/* On a phone the block's tap reaches over its marks' row, which takes no press: one target a finger's size. On both it reaches over what stands out of it. */}
       {reach > 0 && <span data-block-reach={b.at} aria-hidden="true" style={{ position: "absolute", left: 0, top: -reach, width: cell.w, height: reach }} />}
@@ -1509,12 +1509,12 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       ))}
       {/* Where the card in the hand lands if it is let go now: the brightest thing on the row (as asked, 2026-12-23: "it is lit before one lets go"). */}
       {lands !== undefined && <span data-lands={lands.at} aria-hidden="true" style={{ ...place(cellAt(l.course, lands.at, widthOf(lands.uid))), borderRadius: 6, outline: "var(--stroke-heavy) solid var(--focus)", outlineOffset: 2, background: "color-mix(in srgb, var(--focus) 22%, transparent)", boxShadow: "0 0 18px 4px var(--focus)", pointerEvents: "none", zIndex: 3 }} />}
-      <Ledges lifting={lifting} lifts={shownTurn?.lifts ?? []} nameOf={nameOf} quiet={held !== null} bearers={[...laid.filter((b) => b.uid !== dragged), /* One with a card on it (One Last Job) gives its levels still. */ ...standing(() => true)]} course={l.course} phone={phone} />
+      <Ledges lifting={lifting} lifts={shownTurn?.lifts ?? []} nameOf={nameOf} quiet={held !== null} bearers={[...laid.filter((b) => b.uid !== dragged), /* One with a card on it (One Last Job) gives its levels still. */ ...standing(() => true)]} course={l.course} phone={phone} runs={signs.range.flatMap((s) => (s.kind === "stretch" ? [spanOf(s)!] : []))} />
       {lying !== undefined && <AdderRow pieces={pieces} was={lying.pieces} full={full} l={l} front dark={standsDark(m, lying.uid)} />}
       <SignMarks on={signs} names={names} course={l.course} bearers={bearers} air={dragged} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} holes={holes} picked={held === null ? null : turn?.holders[held] === undefined ? "other" : { left: turn.holders[held] }} slides={isPhone(l) && l.phone.scrolls} />
       {fired === 0 && shownTurn?.burns !== undefined && <Burnt burns={shownTurn.burns} course={l.course} phone={phone} />}
       {held !== null && <Betweens between={places.between} over={row === lies ? null : (row.laid.find((x) => x.uid === held)?.at ?? null)} course={l.course} />}
-      {held !== null && <Gains gains={places.gains} lies={lands === undefined ? null : { at: lands.at, width: widthOf(lands.uid) }} course={l.course} phone={phone} />}
+      {held !== null && <Gains gains={places.gains} lies={lands === undefined ? null : { at: lands.at, width: widthOf(lands.uid) }} walls={new Set(course.blocks.flatMap((b) => (b.stands?.wall === true ? [b.at] : [])))} course={l.course} phone={phone} />}
       {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the
           card picked in that place and lifts nothing (T7 r3 fixer, 2026-12-09, looker-first-timer F7: a click on a full
           block with a card picked lifted the card laid there and let go of the one held). Under a drag a block that takes it

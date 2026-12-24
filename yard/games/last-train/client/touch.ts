@@ -80,7 +80,7 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^map$/, CHART_TURNS],
   [/^drawer-close$/, SHUTS],
   [/^(back|to-title)$/, GOES_BACK],
-  [/^(new-run|new-regular|new-hard|continue|done-choosing)$|^(offDuty|mech:train:(road|buck|berth)):?/, GOES_ON],
+  [/^(new-(regular|hard)|lesson|continue|done-choosing)$|^(offDuty|mech:train:(road|buck|berth)):?/, GOES_ON],
 ];
 /** An offered card is pressed as a card: what is done with it goes by where it lies. One laid on a carriage is taken off it, and heard as it goes. */
 const OFFERED: Readonly<Record<string, Ask>> = { [ZONE.reward]: ask("hand.card"), [ZONE.shop]: ask("hand.pay"), [ZONE.shed]: ask("hand.better") };

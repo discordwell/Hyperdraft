@@ -60,6 +60,8 @@ export type Count =
   | { readonly count: "tagged" }
   /** Cards of yours that somebody here holds (engine/taken.ts). */
   | { readonly count: "taken" }
+  /** The symbols this card has just taken off the case (`takeSymbols`). */
+  | { readonly count: "torn" }
   /** Enemies who will attack you at the end of this turn: the attack they show now, not one just in or made to Hesitate (engine/intents.ts aboutToAttack). */
   | { readonly count: "aboutToAttack" }
   /** Enemies on the board who will not (`aboutToAttack`). */
@@ -316,6 +318,14 @@ export type SoberUpOp = { readonly op: "soberUp" };
 export type ThisTurnOp = { readonly op: "thisTurn"; readonly rule: "hand" | "paired" | "both" | "block" | "wild" };
 /** The cards you spent last turn (EncounterState.spentLast) come back to your hand, Paired, from the discard pile or the draw pile; `free`: and cost nothing (HandCard.free). One already in your hand becomes Paired. */
 export type TakeBackOp = { readonly op: "takeBack"; readonly free?: true };
+/** Your energy and your spend limit change places for this turn; `up`: the lower of the two rises to match the other. */
+export type ChangePlacesOp = { readonly op: "changePlaces"; readonly up?: true };
+/** You may spend the card that lay beside this one in your hand, on its right or on each side, now and over the spend limit. */
+export type SpendBesideOp = { readonly op: "spendBeside"; readonly sides: "right" | "both" };
+/** You take any number of symbols off the case's open steps, one at a time; the `torn` count is how many. */
+export type TakeSymbolsOp = { readonly op: "takeSymbols" };
+/** What `takeSymbols` took goes back on the steps it came off, as far as they still have room. */
+export type PutSymbolsBackOp = { readonly op: "putSymbolsBack" };
 /** The next cards of the draw pile lie in your window, as if you had scried them and kept them all. No choice, so a relic may do it. */
 export type TurnUpOp = { readonly op: "turnUp"; readonly n: number };
 /** A Hunch now, without the symbols (rule 26): its wilds are placed as a Fill's are, and what watches for a Hunch happens. */
@@ -467,6 +477,10 @@ export type Op =
   | SoberUpOp
   | ThisTurnOp
   | TakeBackOp
+  | ChangePlacesOp
+  | SpendBesideOp
+  | TakeSymbolsOp
+  | PutSymbolsBackOp
   | AttackOp
   | GainBlockOp
   | MendOp
@@ -522,15 +536,15 @@ const INTENT = [
 /**
  * Which slot of content may use which operations. The type system does not
  * enforce this (an `if` holds any Effect); the content lint does, using this
- * table, and the interpreter assumes it. Only the card slot may pause (scry,
- * topdeck, exhaustFromHand). `spent` is a card's Spent: text (V18) and a
+ * table, and the interpreter assumes it. Only the card slot may pause
+ * (PAUSING_OPS). `spent` is a card's Spent: text (V18) and a
  * delayed effect's body (V11); `run` is a `caseClosed` trigger's (V27).
  */
 export const OPS_ALLOWED_IN = {
   card: [
     "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
     "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "twice", "spread", "turnAround", "drawUntil", "hunch", "setPaired", "mech", "if", "repeat", "addJunk",
-    "comeBack", "takeGrit", "shakeOff", "bleedNow", "soberUp", "thisTurn", "takeBack", "flee", "heal",
+    "comeBack", "takeGrit", "shakeOff", "bleedNow", "soberUp", "thisTurn", "takeBack", "changePlaces", "spendBeside", "takeSymbols", "putSymbolsBack", "flee", "heal",
   ],
   /** What somebody who owes you one does (content `FavorDef`), beside what a card may do. */
   favor: ["damage", "block", "draw", "scry", "gainEnergy", "applyStatus", "changeIntent", "fill", "delay", "heal", "takeAway", "getOut", "anySymbol", "if"],
@@ -549,7 +563,7 @@ export const OPS_ALLOWED_IN = {
 } as const satisfies Record<string, readonly OpKind[]>;
 
 /** Operations that pause for a choice (only the card slot holds them). */
-export const PAUSING_OPS = ["scry", "topdeck", "exhaustFromHand"] as const satisfies readonly OpKind[];
+export const PAUSING_OPS = ["scry", "topdeck", "exhaustFromHand", "spendBeside", "takeSymbols"] as const satisfies readonly OpKind[];
 
 // ---------------------------------------------------------------------------
 // Hooks and triggers (section 8, "Hooks")
@@ -567,7 +581,7 @@ export type Trigger =
   | { readonly on: "turnStart"; readonly when: Condition | null; readonly effect: Effect }
   /** Subject: the drawn card. */
   | { readonly on: "cardDrawn"; readonly when: Condition | null; readonly effect: Effect }
-  /** Subject: the drawn card that became Paired (rule 91). */
+  /** Subject: the card that became Paired in the hand: the one drawn beside one like it (rule 91), one made Paired, or one taken back so. */
   | { readonly on: "cardDrawnPaired"; readonly when: Condition | null; readonly effect: Effect }
   /**
    * Subject: the unit the status went on. Rule 79 orders these between
@@ -623,7 +637,9 @@ export type Trigger =
   | { readonly on: "enemyArrived"; readonly when: Condition | null; readonly effect: Effect }
   /** Once for each enemy who attacks you, as his action ends, however many times he hit and whatever your Block took. Subject: the enemy. */
   | { readonly on: "enemyAttacked"; readonly when: Condition | null; readonly effect: Effect }
-  /** V26: after a case step's on-fill effect and reactions (never the last step, rule 39), or after the optional step's reward. */
+  /** The first hit on you in a fight, whoever or whatever lands it: before it meets your Block, so Block gained here takes it. */
+  | { readonly on: "firstHit"; readonly when: Condition | null; readonly effect: Effect }
+  /** V26: after a case step's on-fill effect and reactions (never the last step, rule 39), and after the optional step's reward. `optional`: after that one alone. */
   | { readonly on: "playerStepFilled"; readonly optional: boolean; readonly when: Condition | null; readonly effect: Effect }
   /** V27, rule 96: after the heal, before the gold. `run` slot: heal and gold rewards. */
   | { readonly on: "caseClosed"; readonly when: Condition | null; readonly effect: Effect }

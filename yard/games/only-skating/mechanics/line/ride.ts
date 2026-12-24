@@ -20,9 +20,9 @@ import { debtTuning } from "../debt/tuning.ts";
 import { blessingWorks } from "../state.ts";
 import type { LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
-import { applyDecay, blessingSize, decayOf, mostOn, rideTrickOf } from "./bar.ts";
+import { applyDecay, barCounted, blessingSize, decayOf, mostOn, rideTrickOf } from "./bar.ts";
 import { rideGrows } from "./boards.ts";
-import { addPoints, fire, hurtable, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
+import { addPoints, fire, fireLine, hurtable, loseHealth, onlyAsked, partGrips, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
 import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
 import { partNow } from "./fit.ts";
@@ -158,7 +158,8 @@ export function rideOn(es: EncSim, s: LineState): void {
   const quiet = spotQuiet(es, s) && !hadEnough(es);
   spotRides(es, s, did);
   if (es.enc.outcome !== null) return;
-  const trick = s.cards.length > 0 ? rideTrickOf(s.bar) : null;
+  const trick = s.cards.length > 0 ? rideTrickOf(barCounted(es, s.bar)) : null;
+  if (trick !== null && rideTrickOf(s.bar) === null) partDid(es, "grip_tape_halo", 1);
   if (s.held > 0 && trick !== "deadHang") payHeld(es, s);
   s.riding = trick;
   const hit = roped(es, s) || whistles(es, s) || quiet ? 0 : closesFor(es, s);
@@ -194,6 +195,26 @@ export function closeInAnyway(es: EncSim, s: LineState): void {
 }
 
 /**
+ * A lap (Lap of Honour): everything in her line that says Ride happens, as on a ride, and what it gives her next turn comes
+ * next turn. It is no ride of hers: no Style, part or place hears it, no god trick is held, no Grip goes and nothing comes
+ * off the bar. What the rides of a line count, it counts (`bar.ts` `ridesOf`). `nth`: which time round, where it goes twice.
+ */
+export function lapRides(es: EncSim, s: LineState, nth: number): void {
+  if (es.enc.outcome !== null) return;
+  emitMech(es, LINE, LINE_EV.lapped, nth);
+  fireLine(es, s, "ride");
+}
+
+/** The lap is done, and they close in, once: with what they would have closed in with had she ridden on, and the next hit is twice that. */
+export function lapEnds(es: EncSim, s: LineState): void {
+  if (es.enc.outcome !== null) return;
+  const hit = closesFor(es, s);
+  if (!allJustIn(es) && s.landedOn.length === 0) s.closing += 1;
+  closeIn(es, s, null, hit, LINE_EV.rode);
+  pitPays(es, hit);
+}
+
+/**
  * They close in with `hit`, said as `ev`: on her line under Hangtime, held over her under Dead Hang, else on her. Neither
  * bears more than she has health: past that they have come close enough to pull her down, and it lands. A line that could
  * end the fight was ridden on for ever otherwise, since what hung never fell on the turn it was landed (2026-12-23, a
@@ -216,10 +237,19 @@ function closeIn(es: EncSim, s: LineState, trick: LineState["riding"], hit: numb
     emitMech(es, LINE, ev, hit);
     if (hit <= 0 || es.enc.outcome !== null) return;
     // Block that doubles each turn keeps up with a hit that does (2026-12-23, a run's Last Park: 26 turns behind it, and
-    // then one hit of 32768). So once they have had enough, no Block stops it.
-    if (hadEnough(es)) loseHealth(es, s, hit);
-    else dealHit(es, LINE_SOURCE, null, { unit: "player" }, hit, false);
+    // then one hit of 32768). So once they have had enough, no Block stops it. It is a hit for all that: her footing goes by it.
+    if (hadEnough(es)) {
+      const before = es.run.hp;
+      loseHealth(es, s, hit);
+      if (es.run.hp < before) gotThrough(s);
+    } else dealHit(es, LINE_SOURCE, null, { unit: "player" }, hit, false);
   }
+}
+
+/** A hit took health off her: she is not untouched this turn, and where a line rides it costs her a Grip or her footing (`rideTakes`). */
+function gotThrough(s: LineState): void {
+  s.scratched = true;
+  if (s.rode && s.cards.length > 0) s.tookOnRide = true;
 }
 
 /** What a ride just ridden takes as her next turn starts: a Grip where their turn took her health; her footing where there was none to take; else nothing, or where a card holds her up. Bald Grip Tape takes a Grip every time, and where there is none health in its place, never her last. */
@@ -410,9 +440,8 @@ export function lineAfterHit(es: EncSim, s: LineState, hit: IncomingHit): void {
     fire(es, s, "hit", { foe: hit.source.enemy });
   }
   if (lost <= 0) return;
-  s.scratched = true;
   fire(es, s, "hurt", { lost });
-  if (s.rode && s.cards.length > 0) s.tookOnRide = true;
+  gotThrough(s);
   if (hit.flags.includes(dueFlag("flip"))) s.noSaves = true;
   if (hit.flags.includes(dueFlag("hands")) && s.grip > 0) {
     s.grip = Math.max(0, s.grip - debtTuning(es.game).manners.grip);

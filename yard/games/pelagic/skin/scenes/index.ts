@@ -1,5 +1,5 @@
 import type { Colour } from '../../mechanics/types.ts'
-import { stamp } from '../marks.ts'
+import { eitherOf, stamp } from '../marks.ts'
 import { shots as a } from '../shots/a.ts'
 import { shots as own } from '../shots/own.ts'
 import { drift } from './drift.ts'
@@ -13,10 +13,10 @@ import { pairs } from './pairs.ts'
 /** The tricks, and the followers of the first deck. */
 const cards: Scenes = { ...glow, ...drift, ...heat, ...pairs, ...hers, ...own, ...a }
 
-/** The picture drawn for this one card, by its id; none for a follower whose picture comes later (shots/index.ts) and for a card nobody has drawn yet. A source carries its marks, all a phone's hand shows of its colours, inside what the tallest card's picture leaves of the sides. */
+/** The picture drawn for this one card, by its id; none for a follower whose picture comes later (shots/index.ts) and for a card nobody has drawn yet. A source carries its mark, all a phone's hand shows of its colours, where a card of a hand of twelve still shows it whole (2026-12-24). */
 export function sceneOf(id: string, colours: readonly Colour[]): string | undefined {
   const place = places[id]?.()
-  return place === undefined ? cards[id]?.() : place + colours.map((c,i) => stamp(c,1205-186*i,640,170)).join('')
+  return place === undefined ? cards[id]?.() : place + stamp(eitherOf(colours),900,575,170)
 }
 
 /** Whether `sceneOf` has this card's picture. */

@@ -1,7 +1,7 @@
 // The pictures the player meets next, nearest first (the shell's `GameClient.nextPictures`: fetched behind the page, one
 // at a time, so a story picture is there as its scene opens on a line of 60 to 90 KB a second; 2026-12-22): before a run
 // the introduction's; the kerb every page stands on; the cards of the deck; the foes' heads; who stands on the act's map; the act's scenes in the order the map plays
-// them, with the plate its pages stand on; the cards a win or the shop may offer; each later act's scenes; and at the end
+// them, with the plate its pages stand on, and the next act's opening; the cards a win or the shop may offer; each later act's scenes; and at the end
 // every other picture a page draws. A figure's poses beside its idle are the flat stage's alone (`?nowebgl`), so they are
 // never fetched ahead.
 
@@ -9,7 +9,7 @@ import type { ShellState } from "../../../packages/shell/src/game.ts";
 import type { Condition } from "../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { CUT_OUTS, FINAL_NAMES, art, cutOut, headOf } from "./art.tsx";
+import { CUT_OUTS, FINAL_NAMES, art, cutOut, headOf, look } from "./art.tsx";
 import { INTRO } from "./intro.ts";
 import { KERB_PIECES } from "./kerb.tsx";
 import type { SkateObs } from "./shape.tsx";
@@ -23,7 +23,7 @@ const SCENES = ["open", "home", "rest", "mid", "late", "close"] as const;
 /** The rarities a win offers, the commonest first. */
 const OFFERED = ["common", "uncommon", "rare"] as const;
 
-const card = (id: string): Picture => art.picture(ART.card(id));
+const card = (id: string): Picture => { const key = look.cardArt(id); return key === null ? null : art.picture(key); };
 const final = (name: string): Picture => art.picture(name);
 
 /** The scenes that play only where one boss was dealt, or another was (bible/story.ts `his`): what each asks, by its picture. */
@@ -107,6 +107,8 @@ export function nextPictures(o: SkateObs | null): readonly Picture[] {
     ...CUT_OUTS.filter((n) => n.startsWith("sign/")).map(final),
     ...pageOf(act, o),
     ...storyOf(act, boss),
+    // The next act's opening is the page after this act's closing.
+    ...later.slice(0, 1).flatMap((a) => storyOf(a, dealtAt(o, a)).slice(0, 1)),
     ...OFFERED.flatMap((r) => cards.filter((c) => c.rarity === r).map((c) => card(String(c.id)))),
     ...Object.keys(game.content.relics).map((id) => art.picture(ART.part(id))),
     ...later.flatMap((a) => storyOf(a, dealtAt(o, a))),

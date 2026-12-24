@@ -295,10 +295,10 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
       const n = losesOf(es, onto, e.maxHp);
       if (n > 0) dealHit(es, by.source, null, { unit: "enemy", uid: onto as EnemyUid }, n, false);
     },
-    blast: (it, her) => {
+    blast: (it, her, flags) => {
       if (e === null || enemyByUid(es, e.uid) === null) return;
       dealHit(es, by.source, null, { unit: "enemy", uid: e.uid }, it, false);
-      if (enemyByUid(es, e.uid) !== null) dealHit(es, by.source, null, { unit: "player" }, her, false);
+      if (enemyByUid(es, e.uid) !== null) dealHit(es, by.source, null, { unit: "player" }, her, false, flags);
       // One more foe she has felled, as the Work counts them.
       else if (es.enc.phase === "player") c.fallen = (c.fallen ?? 0) + 1;
     },
@@ -625,5 +625,5 @@ export function askOf(es: EncSim, c: CourseState, uid: FoeRef): Omit<FoeState, "
   const me = c.foes?.[uid];
   if (me === undefined) return {};
   const { own: _own, ...seen } = me, n = numberNow(es, c, uid, me);
-  return n === undefined ? seen : { ...seen, n };
+  return n === undefined ? seen : { ...seen, n, ...(me.feetFor === undefined ? {} : { feetFor: ctxOf(es, c, uid, me).lands(me.feetFor) }) };
 }

@@ -8,7 +8,8 @@ import { placeOf as panelAt } from "../../src/encounter/Inspect.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { slipAt } from "../../src/encounter/Says.tsx";
 import { tuneBox, tuneEnd } from "../../src/encounter/Tune.tsx";
-import { habitsAt, rowsAt, waysAt } from "../../src/encounter/ways.ts";
+import type { ScreenPlan } from "../../src/encounter/plan.ts";
+import { bareOf, habitsAt, placeWays, roomSpec, rowsAt, standSpec, waysAt } from "../../src/encounter/ways.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { BAND, PAYS, SLIP, slipTall } from "../../src/shared/layout/encounter.ts";
 import { overlaps } from "../../src/shared/layout/screens.ts";
@@ -146,8 +147,8 @@ it("a held man's panel on a phone has room for his name beside its two buttons, 
 // the arrow of the next turn before it lay on the slip's words, "Drop >", at Dutch Albrecht's Funeral; on a phone, where
 // a head cost it as much as a chip, a row lay on it in many cases. The chips are drawn over it, so it goes over a head first.
 it("the odd rule's slip lies under no row of chips, a man's own, the room's or who comes in's, in any case that has a place for it", () => {
-  // Big Sal's row and his Goon's fill the strip, and the Mayor's four and the Undertaker's sons a phone's.
-  const nowhere = new Set(["desk big_sals_back_office", "phone the_mayors_special", "phone the_undertaker"]);
+  // Big Sal's row and his Goon's fill the strip.
+  const nowhere = new Set(["desk big_sals_back_office"]);
   const on = new Set<string>();
   for (const id of Object.keys(noir.content.cases)) {
     const { store, clock } = testStore();
@@ -157,17 +158,49 @@ it("the odd rule's slip lies under no row of chips, a man's own, the room's or w
     if (letters === undefined) continue;
     const plan = store.currentSession()!.plan([], false)!;
     // A short file and a long one, as the page measures them.
-    for (const [form, frame, w, h] of [["desk", frameAt(1728, 934), 466, 96], ["desk", frameAt(1728, 934), 880, 104], ["phone", phoneFrame(), 420, 76], ["phone", phoneFrame(), 576, 72]] as const) {
+    for (const [form, frame, w, h] of [["desk", frameAt(1728, 934), 466, 96], ["desk", frameAt(1728, 934), 880, 104], ["phone", phoneFrame(), 245, 66], ["phone", phoneFrame(), 420, 76], ["phone", phoneFrame(), 576, 72]] as const) {
       const m = encounterModel(store.getSnapshot(), frame, noir.content)!;
       const { band, u } = m.layout;
       const [size, top] = form === "phone" ? [SLIP.phone, PAYS.tabs * u] : [SLIP.size * u, 1.6 * PAYS.bare * u];
       const ways = waysAt(m, noir.content, { plan, staged: false }, [{ x: band.x, y: band.y, w, h }]);
       const at = slipAt(m, ways, letters, size, { w, h }, top);
-      const slip = { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, size, at.beside ? SLIP.foot * size : top) };
-      if ([...rowsAt(m), ...ways].some((r) => overlaps(slip, r))) on.add(`${form} ${id}`);
+      const slip = { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, size, at.top) };
+      // Where the Mayor's four fill a phone's strip, the room's sign stands on the slip's blank head, its words under it.
+      const words = at.top > top ? { ...slip, y: slip.y + at.top, h: slip.h - at.top } : slip;
+      if (rowsAt(m).some((r) => overlaps(slip, r)) || ways.some((r) => overlaps(words, r))) on.add(`${form} ${id}`);
     }
   }
   expect([...on].filter((x) => !nowhere.has(x))).toEqual([]);
+});
+
+// Regression (a player with a phone, 2026-12-24): his health hung under the odd rule's slip in the first turn, went up 73
+// to 109 px as the second began, and lay on what the band plays in the Dance.
+it("on a phone his health keeps its place from the first turn on, off the slip and off what the band plays, in every case", () => {
+  const bad: string[] = [];
+  let slips = 0;
+  for (const id of Object.keys(noir.content.cases)) {
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(noir, id, {}));
+    clock.advance(400);
+    const snap = store.getSnapshot();
+    const first = encounterModel(snap, phoneFrame(), noir.content)!;
+    const second = encounterModel({ ...snap, encounter: { ...snap.encounter!, turn: 2 } }, phoneFrame(), noir.content)!;
+    const health = first.layout.health!;
+    if (JSON.stringify(second.layout.health) !== JSON.stringify(health)) bad.push(`${id}: it goes`);
+    // The band's sign on a phone hangs from the stage's top, 38 px tall.
+    if (overlaps(health, { x: 0, y: first.layout.stage.y, w: tuneEnd(first), h: 38 })) bad.push(`${id}: on the tune`);
+    const letters = (noir.content.cases[id as CaseId]!.mech?.["case"] as CaseRoom | undefined)?.says?.line.length;
+    if (letters === undefined) continue;
+    slips++;
+    const { band, u } = first.layout;
+    // A file of one step, as at Ring the Bell, and longer ones.
+    for (const [w, h, top] of [[180, 66, 1.6 * PAYS.bare * u], [245, 66, 1.6 * PAYS.bare * u], [420, 76, PAYS.tabs * u]] as const) {
+      const at = slipAt(first, [], letters, SLIP.phone, { w, h }, top);
+      if (overlaps(health, { x: band.x + at.x, y: band.y + at.y, w: at.w, h: slipTall(letters, at.w, SLIP.phone, top) })) bad.push(`${id}: under the slip of a file ${w} wide`);
+    }
+  }
+  expect(bad).toEqual([]);
+  expect(slips).toBeGreaterThan(50);
 });
 
 it("a phone's rule sign hangs right of what the band plays, and the slip with what he found right of the sign", () => {
@@ -177,4 +210,20 @@ it("a phone's rule sign hangs right of what the band plays, and the slip with wh
   const m = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
   expect(tuneEnd(m)).toBeGreaterThan(160);
   expect(tuneEnd(encounterModel(store.getSnapshot(), frameAt(1728, 934), noir.content)!)).toBe(0);
+});
+
+// Regression (seen on a phone, 2026-12-24): in the Midnight Incline, every move hidden and both men stopped by what he spent, the
+// five who come in kept off the places of those two, over whom nothing stood, and two of the five lay on one another.
+it("five who come in stand side by side on a phone where the men who stand there show nothing", () => {
+  const { store, clock } = testStore();
+  store.load(firstTurnSession(noir, "the_midnight_incline"));
+  clock.advance(400);
+  const seen = encounterModel(store.getSnapshot(), phoneFrame(), noir.content)!;
+  const m = { ...seen, enc: { ...seen.enc, intentsHidden: true } };
+  const plan = { staged: true, plan: { actors: m.enc.enemies.map((e) => ({ uid: e.uid, arrival: null, acts: false })) } } as unknown as ScreenPlan;
+  // Beside the room's own sign, at the right.
+  const come = [roomSpec(m, m.enc.scene.at!), ...Array.from({ length: 5 }, () => standSpec(m, [], null, 1))];
+  const rows = placeWays(m, come, undefined, bareOf(m, plan)).map((s) => ({ x: s.over - s.rowW / 2, y: s.foot - 20, w: s.rowW, h: 20 }));
+  expect(rows.flatMap((a, i) => rows.slice(i + 1).filter((b) => overlaps(a, b)))).toEqual([]);
+  expect(bareOf(m, { ...plan, staged: false })).not.toContain(true);
 });

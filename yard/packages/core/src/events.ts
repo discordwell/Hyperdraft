@@ -66,8 +66,9 @@ export type GameEvent =
   /**
    * One hit after rule 65's pipeline. `hp` and `block` events follow it. `taken` is what modules took of a hit on the
    * player before Block (mechanic.ts, ask T3-contract 1), absent when they took nothing; Block absorbed of the rest.
+   * `gold`: the run's money that went for it, absent for none.
    */
-  | { readonly e: "hit"; readonly target: UnitRef; readonly amount: number; readonly attack: boolean; readonly absorbed: number; readonly taken?: number }
+  | { readonly e: "hit"; readonly target: UnitRef; readonly amount: number; readonly attack: boolean; readonly absorbed: number; readonly taken?: number; readonly gold?: number }
   /**
    * A module's public event (mechanic.ts emitMech): what it did, and how much. `told`: the module's own words for it
    * (Mechanic.tell, X4b), where it has some. `about`: what it is about (the card, its place, the enemy), where the module
@@ -85,7 +86,7 @@ export type GameEvent =
   | { readonly e: "energy"; readonly delta: number; readonly after: number }
   | { readonly e: "drunk"; readonly delta: number; readonly after: number }
   /** An enemy was given what his intent asks (engine/answer.ts), a card pitched at him or `gold`: his `intent` event follows. `ahead`: for the move he makes next turn, and it follows then. */
-  | { readonly e: "answered"; readonly enemy: EnemyUid; readonly card: CardUid | null; readonly gold: number; readonly ahead?: true }
+  | { readonly e: "answered"; readonly enemy: EnemyUid; readonly card: CardUid | null; readonly gold: number; readonly ahead?: true; readonly acts?: true }
   | { readonly e: "spendLimit"; readonly delta: number; readonly lasts: "turn" | "encounter" }
   /**
    * `from`: where it comes in, a spot of the picture: its wave's waiting spot or way in (core/src/stage.ts waveMark),
@@ -124,8 +125,8 @@ export type GameEvent =
   /** A relic's, Habit's or enemy's trigger fires (rule 79), so a client can flash it. */
   | { readonly e: "triggered"; readonly by: TriggerSource; readonly on: Trigger["on"] }
   /** Rule 46 / 53: an intent shown. `actor` null is the Scene. */
-  /** `again`: a move it had lost this turn and has back, so one the player has seen (changeIntent.ts `resume`). */
-  | { readonly e: "intent"; readonly actor: EnemyUid | null; readonly action: ActionId; readonly hesitate: boolean; readonly again?: true }
+  /** One the player has seen: `again`, a move it had lost this turn and has back (changeIntent.ts `resume`); `second`, the one that stood beside the first (engine/second.ts), unless his moves are hidden. */
+  | { readonly e: "intent"; readonly actor: EnemyUid | null; readonly action: ActionId; readonly hesitate: boolean; readonly again?: true; readonly second?: true }
   // The case (rules 21-45, 60-62)
   | { readonly e: "spent"; readonly cards: readonly CardUid[]; readonly symbols: readonly CardSymbol[] }
   | { readonly e: "hunch"; readonly wilds: number }

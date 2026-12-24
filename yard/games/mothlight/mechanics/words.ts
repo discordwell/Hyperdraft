@@ -17,6 +17,7 @@ import type { Amount, CardDef, CardFace, CardNow, Count, DelayedEffect, Effect, 
 import { computeHit, evalAmount, hitFactors, hitOn, mechHitBonus, partsInHand, statusTableOf, statusesOf } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf } from "./kinds.ts";
 import { WICK } from "./kinds.ts";
+import { beamed, wouldBeam } from "./beam.ts";
 import { outOfReach } from "./foes.ts";
 
 type Slot = { readonly how: "$" | "#" | "@"; readonly of: "" | "b" | "t"; readonly path: readonly string[]; readonly as: string | null };
@@ -32,7 +33,10 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
   if (data === undefined) return null;
   const printed = side === 1 ? card.upgraded : card.base;
   const face = game.rules.mechanics.defining.face?.({ relics: held ?? now?.run.relics ?? [] } as never, card.id, printed, now?.inHand as never) ?? printed;
-  const parts = now?.fight != null && now.inHand !== null ? partsInHand(now.fight, now.inHand) : null;
+  // In the hand, a card that would go to every foe says so.
+  const wide = now?.fight != null && now.inHand !== null && wouldBeam(now.fight, now.inHand);
+  const effect = wide ? beamed(face.effect) : face.effect;
+  const parts = now?.fight != null && now.inHand !== null ? partsInHand(now.fight, now.inHand, effect) : null;
   const at = (k: number): Now | null => {
     const c = parts?.(k).combat;
     return c == null ? null : { es: c.es, ctx: c.ctx, known: c.countsUnknown !== true, hits: c.es.enc.enemies.length === 1 ? (c.landed ?? []).map((h) => h.amount) : [] };
@@ -40,15 +44,20 @@ export function cardWords(game: Game, card: CardDef, tier: number, held?: readon
   // What a card does when it burns is told by the fight as it stands.
   const burning: Now | null = now?.fight != null && now.inHand !== null
     ? { es: now.fight, ctx: { source: { src: "card", card: now.inHand, attack: true }, target: null, subject: null, paired: false }, known: true, hits: [] } : null;
-  const words = data.says[side].replace(SLOT, (_all, how: Slot["how"], of: Slot["of"], path: string, as: string | undefined) => {
+  const words = (wide ? WIDE.reduce((said, [one, every]) => said.replace(one, every), data.says[side]) : data.says[side]).replace(SLOT, (_all, how: Slot["how"], of: Slot["of"], path: string, as: string | undefined) => {
     const steps = path.split(/(?=[.!])/);
-    const op = opAt(of === "b" ? (data.sides[side].whenBurns ?? []) : of === "t" ? "triggers" : face.effect, steps, card, side);
-    const waits = of === "" && steps.length > 1 && face.effect[Number(steps[0])]?.op === "delay";
+    const op = opAt(of === "b" ? (data.sides[side].whenBurns ?? []) : of === "t" ? "triggers" : effect, steps, card, side);
+    const waits = of === "" && steps.length > 1 && effect[Number(steps[0])]?.op === "delay";
     const now = of === "" ? at(Number(steps[0])) : of === "b" ? burning : null;
     return fill({ how, of, path: steps, as: as ?? null }, op, now !== null && waits ? { ...now, later: true } : now);
   });
-  return [has(face, "pocket") ? "Stays." : "", words.replace("{each}", () => String(data.sides[side].held?.each)).replace("{kept}", () => keptNow(card, now)), has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
+  return [has(face, "pocket") ? "Stays." : "", (wide ? words.replace(/ to every foe(?= and [^.,]* to every foe)/g, "") : words).replace("{each}", () => String(data.sides[side].held?.each)).replace("{kept}", () => keptNow(card, now)), has(face, "exhaust") ? "Burns." : "", has(face, "fleeting") ? "Gone when your turn ends." : ""].filter((w) => w !== "").join(" ");
 }
+/** What a card's sentence says of one foe beside its numbers, and of every foe. "If it fells the foe" still asks about the one aimed at. */
+const WIDE: readonly (readonly [string, string])[] = [
+  ["The foe bleeds", "They bleed"], ["it bleeds", "they bleed"], ["Give a foe", "Give"], ["a foe has", "every foe has"], ["Eat all of a foe's Block.", "Eat the Block of every foe."], ["If it has none, apply 1 Exposed.", "Each foe with none gets 1 Exposed."],
+  ["A foe loses its", "Every foe loses its"], ["double its Bleeding", "double the Bleeding of each"], ["triple its Bleeding", "triple the Bleeding of each"],
+];
 /** Of a Power in play, the Block the foes would leave you. It plays the turn's end on in a copy, so no other card may ask. */
 function keptNow(card: CardDef, now: CardNow | undefined): string {
   const fight = now?.fight;

@@ -68,8 +68,8 @@ export function RaisedNumber(props: { readonly raised: Raised; readonly w: numbe
 }
 
 /** The ledges what is lifted stands on, each reaching back over the gap to what lies before it, and each lifter's own number where its ledge begins. */
-export function Ledges(props: { readonly lifting: Lifting; readonly lifts: CourseTurn["lifts"]; readonly nameOf: (uid: number) => string; /** A card is held: no mark takes its press. */ readonly quiet: boolean; readonly bearers: readonly Bearer[]; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
-  const { course, phone } = props;
+export function Ledges(props: { readonly lifting: Lifting; readonly lifts: CourseTurn["lifts"]; readonly nameOf: (uid: number) => string; /** A card is held: no mark takes its press. */ readonly quiet: boolean; readonly bearers: readonly Bearer[]; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean; /** The blocks a foe's blow runs along, a line at their foot. */ readonly runs?: readonly (readonly [number, number])[] }) {
+  const { course, phone, runs = [] } = props;
   const up = RAISED[phone ? "phone" : "desk"];
   const on = (b: Bearer) => cellAt(course, b.at, b.width);
   return (
@@ -79,10 +79,12 @@ export function Ledges(props: { readonly lifting: Lifting; readonly lifts: Cours
         return <span key={`ledge-${b.uid}`} data-lifted={b.uid} aria-hidden="true" style={{ ...place({ x: r.x - course.gap, y: r.y + r.h - up, w: r.w + course.gap, h: up + (phone ? 1 : 3) }), boxSizing: "border-box", background: INK.moss, borderBottom: EDGE, zIndex: 2, pointerEvents: "none", transition: "left var(--t-fast)" }} />;
       })}
       {props.bearers.flatMap((b) => {
-        const n = props.lifting.by.get(b.uid), r = on(b);
+        const n = props.lifting.by.get(b.uid), r = on(b), last = b.at + b.width - 1;
+        // Regression (2026-12-24, seen at 844x390 and 667x331): the line of a Lake Eel's blow ran through the "+1". There it stands above that line and its number.
+        const lies = phone && runs.some(([from, to]) => from <= last && last < to) ? 19 : up / 2;
         return n === undefined ? [] : [
           // On a phone it stands on the joint, half over the two blocks: hung under it, as on a desk, it lay under the hand's cards (2026-12-23).
-          <span key={`gives-${b.uid}`} style={{ ...place({ x: r.x + r.w + course.gap / 2, y: r.y + r.h - up / 2, w: 0, h: 0 }), display: "grid", placeItems: "center", ...(phone ? { placeContent: "center" } : {}), overflow: "visible", zIndex: 4, pointerEvents: "none" }}>
+          <span key={`gives-${b.uid}`} style={{ ...place({ x: r.x + r.w + course.gap / 2, y: r.y + r.h - lies, w: 0, h: 0 }), display: "grid", placeItems: "center", ...(phone ? { placeContent: "center" } : {}), overflow: "visible", zIndex: 4, pointerEvents: "none" }}>
             <Gives uid={b.uid} n={n} phone={phone} says={givesWords(b.uid, props.lifts, props.nameOf)} quiet={props.quiet} />
           </span>,
         ];

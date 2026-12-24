@@ -21,7 +21,8 @@ export type PartPop = { readonly relic: string; readonly n: number; readonly at:
 const POP_MS = 1500;
 /** How many stand at once: a new one takes the place of the oldest. */
 const POPS = 3;
-const POP_H = 44;
+/** How high one is, and how far from the next: a phone's is a row of its picture and what it did, no name. */
+const POP = { desk: { h: 44, gap: 6 }, phone: { h: 28, gap: 4 } } as const;
 
 /** The pops once a cue is heard: a part that did something joins those still up, over the last of them, and the oldest goes. One still up that does it again says the two together, in its own place. */
 export function poppedAt(d: Pick<Delivered<GameEvent>, "cue" | "at" | "seq" | "replay">, pops: readonly PartPop[]): readonly PartPop[] {
@@ -40,8 +41,21 @@ export function poppedAt(d: Pick<Delivered<GameEvent>, "cue" | "at" | "seq" | "r
 const FRAMES = `@keyframes skate-pop { 0% { opacity: 0; transform: translateX(-10px) scale(.7) } 12% { opacity: 1; transform: none } 78% { opacity: 1; transform: none } 100% { opacity: 0; transform: translateY(-14px) } }
 @keyframes skate-held { 0% { opacity: 0 } 15% { opacity: 1 } 60% { opacity: 1 } 100% { opacity: 0 } }`;
 
-/** The parts at work over her head, `at` the left end and the top of the lowest; the next stands above it. */
-export function PartPops(props: { readonly pops: readonly PartPop[]; readonly relics: Observation["run"]["relics"]; readonly at: { readonly x: number; readonly y: number } }) {
+/**
+ * Where the lowest of them stands, the others over it: on a desk clear of her face, over her head; on a phone, whose stage
+ * has no room there, beside her, where a landing's count has just been.
+ */
+export function popsAt(hero: { readonly feet: { readonly x: number; readonly y: number }; readonly height: number }, phone = false): { readonly x: number; readonly y: number } {
+  if (phone) return { x: hero.feet.x + hero.height * 0.56, y: hero.feet.y - POP.phone.h + 4 };
+  return { x: Math.max(8, hero.feet.x - hero.height * 0.42), y: hero.feet.y - hero.height * 1.02 - POP.desk.h };
+}
+
+/** The top of the one in this row, `y` being the lowest one's. */
+export const popTop = (y: number, row: number, phone = false): number => { const { h, gap } = POP[phone ? "phone" : "desk"]; return y - row * (h + gap); };
+
+/** The parts at work, `at` the left end and the top of the lowest (`popsAt`); the next stands above it. */
+export function PartPops(props: { readonly pops: readonly PartPop[]; readonly relics: Observation["run"]["relics"]; readonly at: { readonly x: number; readonly y: number }; readonly phone?: true }) {
+  const phone = props.phone === true, { h } = POP[phone ? "phone" : "desk"];
   return (
     <>
       <style>{FRAMES}</style>
@@ -49,14 +63,14 @@ export function PartPops(props: { readonly pops: readonly PartPop[]; readonly re
         const key = partKey(p.relic);
         const name = props.relics.find((r) => r.relic === p.relic)?.name;
         if (key === null || name === undefined) return null;
-        const row: CSSProperties = { position: "absolute", left: props.at.x, top: props.at.y - p.row * (POP_H + 6), pointerEvents: "none", zIndex: "var(--z-live)", opacity: 0, animation: `skate-pop ${POP_MS}ms ease-out` };
+        const row: CSSProperties = { position: "absolute", left: props.at.x, top: popTop(props.at.y, p.row, phone), pointerEvents: "none", zIndex: "var(--z-live)", opacity: 0, animation: `skate-pop ${POP_MS}ms ease-out` };
         return (
           <div key={p.k} data-pop={p.relic} style={row}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 8, height: POP_H, padding: "0 12px 0 3px", borderRadius: POP_H / 2, background: "var(--chip)", border: "2px solid var(--hot)", color: "var(--on-chip)", whiteSpace: "nowrap" }}>
-              <ThingHeld thing={{ picture: ART.part(p.relic), name, text: "" }} size={POP_H - 8} />
+            <span style={{ display: "inline-flex", alignItems: "center", gap: phone ? 5 : 8, height: h, padding: phone ? "0 9px 0 2px" : "0 12px 0 3px", borderRadius: h / 2, background: "var(--chip)", border: "2px solid var(--hot)", color: "var(--on-chip)", whiteSpace: "nowrap" }}>
+              <ThingHeld thing={{ picture: ART.part(p.relic), name, text: "" }} size={h - 8} />
               <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.1 }}>
-                <span style={{ fontSize: 12 }}>{name}</span>
-                <b style={{ fontSize: 15 }}>{PART_ROWS[key].did(p.n)}</b>
+                {!phone && <span style={{ fontSize: 12 }}>{name}</span>}
+                <b style={{ fontSize: phone ? 13 : 15 }}>{PART_ROWS[key].did(p.n)}</b>
               </span>
             </span>
           </div>

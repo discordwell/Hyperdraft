@@ -36,7 +36,7 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 4. *In Act 3 whoever steps in does his own trick too* (below).
 5. *Cards offered later come fixed*, half of them in Act 2 and all from Act 3 on, a rare never (`upgradedOfferByAct`,
    `content/index.ts`). So a card taken late is worth more than an Ollie she has had fixed.
-6. *Play a card first.* What stayed in the line after a landing doesn't land again by itself (`onlyStayed`,
+6. *Put a card in the line first.* What stayed in the line after a landing doesn't land again by itself (`onlyStayed`,
    `mechanics/line/payload.ts`). She may ride it, or play one card and land it all.
 7. *A trick again is worth less* (below).
 8. *Each last fight by its own rule* ([bosses.md](bosses.md)): men who are paid in plates, pots that hang between her and
@@ -51,7 +51,7 @@ nothing to a strong deck and the end of a middling one. These ask something of e
 | last | 1.68, 1.65 | 5, 1.6 | 9.5, 2.4 |
 
 The Prizefighter's health is Suet's kind of number (680 before the level, 3,400 on Hard, and less than the others' share of it on Regular) and his blow is `PUNCH` (8, and 1 more for
-each 70 he has lost or has waiting in her line). The lord's floors and marks are `LORD` (600, 900 and 1,300; a mark costs her 1, 1 and 2), his health and his cart's blow in
+each 70 he has lost or has waiting in her line). The Two Brothers have 240 each before the level, 1,200 on Hard, and hit by `PLANK` (12, and 1 more for each 40 between them). The lord's floors and marks are `LORD` (600, 900 and 1,300; a mark costs her 1, 1 and 2), his health and his cart's blow in
 the Deep Pool are `DEEP`, his health, his own blow and what a piece hits for in The Collection `COLLECTION`, Suet's pots are `POT` (a landing
 of 150 for the first, 70 more for each next one, 25 more for each turn over the fire), the Last Park's are `PARK_LEVEL`, the
 hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is
@@ -236,7 +236,7 @@ decks and twelve middling ones, one fight each on Hard; Scouts with twelve decks
 | More Attendants | the landing's last trick, or its Fix, twice | 6.2, 3.5 | 0.3, 3.3 | 10.0, 4.6 | 7.1, 4.0 |
 | Next in Line | 8 health for two at once | 10.5, 3.6 | 6.6, 2.6 | 9.6, 3.8 | 6.8, 3.0 |
 | Private View | 8 health, 25 coin or a card for each one felled | 12.1, 4.3 | 10.1, 5.3 | 17.5, 5.8 | 14.2, 5.0 |
-| Scouts | a tenth of what he is dragged for | | | 5.2, 3.0 | 6.7, 3.0 |
+| Scouts | a tenth of what he is dragged for (since then: of the health he loses) | | | 5.2, 3.0 | 6.7, 3.0 |
 
 No middling deck finds one of them dearer by more than a point or two, and none fell, where four had. A strong deck loses no
 more health than it did. What it pays now is a card for the rest of the run, coin or a short hand, and it chooses which.
@@ -262,7 +262,7 @@ these decks did.
 - *Whoever steps in in Act 2's ordinary rooms on Hard hitting as hard as on the road* (`STEPS_IN` 1.5 for 0.4, 24 December). Meant
   for the fights that are over before anybody's second move. It cost whoever chose their cards as much as the first ten: 14.5
   health for 11.4, and 32.1 for 29.4 (24 meetings each). At 3 it was 23.8 and 39.5. Real decks from Suet's door, in four of the
-  rooms: 1.6 for 1.0 with a starting deck, 4.2 for 3.1 with a chosen one. Everybody clears a room a turn, so everybody meets it.
+  rooms: 1.6 for 1.0 with a small one (no card taken after a fight, most of its tricks bought), 4.2 for 3.1 with a chosen one. Everybody clears a room a turn, so everybody meets it.
 - *Act 3's hits as they were (2.4) with a third room.* The rooms were right and the blows were not: a run ended at one blow.
   So the rooms stayed and the hits came down, the foes' own turns most.
 - *The lord with floors of 1,700, 2,400 and 3,400.* None of ten careful runs got past him. Longer is dearer for a middling

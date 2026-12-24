@@ -17,10 +17,10 @@ import { engine } from "../engine.tsx";
 import { GOLD } from "../../content/act3/index.ts";
 import { KIT } from "../../content/kit.ts";
 import { GOLD_CHIPS, GOLD_GILDS, GOLD_PATCHED } from "../gold-moves.ts";
-import { HOUSE_HELD, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "../house-moves.ts";
+import { HOUSE_DRAWS, HOUSE_HELD, HOUSE_KICKS, HOUSE_LIFTS, HOUSE_LOSES, HOUSE_MS, HOUSE_NEARS, HOUSE_RISES, HOUSE_STEPS, HOUSE_TRIPS } from "../house-moves.ts";
 import { BOSS_FALLS, handSinksAfter, COMES_UP, TUNNELS, GEODE_FILLS, GEODE_OPENS, GEODE_SNAPS, GEODE_THROWS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROUNDS, STOPPED, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "../foe-looks.ts";
 import type { DelveState, Model, Shape } from "../shape.tsx";
-import { HERO, KEY, foeFigure } from "../shape.tsx";
+import { HERO, KEY, ZONE, foeFigure } from "../shape.tsx";
 import { figureAspect } from "../skin/cast.ts";
 import { GILT, giltAt } from "../skin/gilded.ts";
 import { STEP as BEAT, gutters, heardAt, stooped } from "../skin/hurt.ts";
@@ -240,6 +240,34 @@ describe("the one the noise wakes", () => {
     expect(bare).toBeGreaterThan(20);
     expect(plates[0]).toBe(false);
     expect(plates.at(-1)).toBe(true);
+  });
+});
+
+describe("the pace of a turn (2026-12-24)", () => {
+  type Seen = ReturnType<typeof played>["seen"];
+  const card = (c: Seen[number], to: string) => c.beats.some((b) => b.beat === "card" && b.to === to), last = (seen: Seen, who: (id: string) => boolean) => hits(seen, who).at(-1)!;
+  // The page stood still while the hand was let go, and again for the whole of the last blow before the deal: a turn's wait was 4.8 s, 0.9 s of it for that.
+  it("lets the hand go under the last of her Work, and deals the new one under the foes' last blow, once that has had its contact", () => {
+    const f = foeFight([{ key: "wolf", hp: 90, full: 90 }], ["brace", "pick", "pick"], { lit: true, len: 5 }), { seen } = played(lay(f), () => {});
+    const hers = last(seen, (who) => who !== HERO), theirs = last(seen, (who) => who === HERO), goes = seen.filter((c) => card(c, ZONE.discard)).map((c) => c.t), comes = seen.filter((c) => card(c, ZONE.hand)).map((c) => c.t);
+    expect(goes).toHaveLength(3);
+    expect(goes[0]! - hers).toBeGreaterThanOrEqual(50);
+    expect(goes[0]! - hers).toBeLessThanOrEqual(80);
+    expect(hits(seen, (who) => who === HERO)[0]!, "nobody strikes her before the hand is all but gone").toBeGreaterThan(goes.at(-1)!);
+    expect(comes[0]! - theirs).toBeGreaterThanOrEqual(140);
+    expect(comes[0]! - theirs).toBeLessThanOrEqual(170);
+  });
+
+  it("lets the rings of a dig run on under what follows it, and a wall's stone has its contact to itself: they are heard only after that", () => {
+    const f = foeFight([{ key: "stone", hp: 90, full: 90 }], ["turf", "fold", "mattock"], { meadow: true, sleeps: true }), { seen } = played(lay(f), () => {});
+    const knocks = seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" && b.sound === "noise.heard" ? [{ from: c.t, t: c.t + (b.after ?? 0) }] : [])));
+    const dug = knocks.filter((k) => k.from === knocks.at(-1)!.from), stone = hits(seen, (who) => who !== HERO).find((t) => t > dug[0]!.from)!;
+    expect(dug.length).toBeGreaterThan(2);
+    expect(dug[0]!.t - stone).toBeGreaterThanOrEqual(70);
+    expect(dug[0]!.t - stone).toBeLessThanOrEqual(90);
+    // His eyes open once the last mark is lit.
+    const opens = seen.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" && b.sound === "noise.mark" ? [c.t + (b.after ?? 0)] : [])));
+    for (const t of opens) expect(t).toBeGreaterThan(dug.at(-1)!.t);
   });
 });
 
@@ -673,28 +701,35 @@ describe("the King's walking house in the replay", () => {
     expect(down[1]!).toBeGreaterThanOrEqual(struck[0]!);
   });
 
-  it("falls over where a wall holds a foot, and then gets up", () => {
+  it("falls over where a wall holds a foot, draws back the leg that is free, kicks with it, and then gets up", () => {
     const f = steps([null, null, { stands: { kind: "wall", health: 60 } }]), from = { inner: f.s, row: [] }, page = standing(from), s = page.works(from, () => {});
-    expect(own(page.seen)).toEqual([[HOUSE_STEPS, 0], [HOUSE_HELD, 2], [HOUSE_TRIPS, null]]);
+    expect(own(page.seen)).toEqual([[HOUSE_STEPS, 0], [HOUSE_HELD, 2], [HOUSE_TRIPS, 0], [HOUSE_DRAWS, null]]);
     page.rests();
+    const from2 = page.seen.length;
     page.works({ ...s, row: [] }, () => {});
-    expect(own(page.seen).slice(3)).toEqual([[HOUSE_RISES, null], [HOUSE_LIFTS, null]]);
+    page.rests();
+    const turn = page.seen.slice(from2), at = turn.find((c) => c.beats.some((b) => b.beat === "own" && b.move === HOUSE_KICKS))!.t, struck = hits(turn, (who) => who === HERO);
+    expect(own(turn)).toEqual([[HOUSE_KICKS, 0], [HOUSE_RISES, null], [HOUSE_LIFTS, null]]);
+    // Her health goes as the foot lands, and it gets up after that.
+    expect(struck).toHaveLength(1);
+    expect(struck[0]! - at).toBeGreaterThanOrEqual(HOUSE_MS.kicks);
+    expect(turn.find((c) => c.beats.some((b) => b.beat === "own" && b.move === HOUSE_RISES))!.t).toBeGreaterThanOrEqual(struck[0]!);
   });
 
   it("loses a piece onto her blocks at each notch her Work takes it past, before its feet come down", () => {
     const f = steps(["pick"], { past: 1, hp: 501 }), { seen } = played(lay(f), () => {});
-    expect(own(seen)).toEqual([[HOUSE_LOSES, 2], [HOUSE_STEPS, 0], [HOUSE_HELD, 2], [HOUSE_TRIPS, null]]);
+    expect(own(seen)).toEqual([[HOUSE_LOSES, 2], [HOUSE_STEPS, 0], [HOUSE_HELD, 2], [HOUSE_TRIPS, 0], [HOUSE_DRAWS, null]]);
   });
 
   it("has the left foot held where the wall is under that one, and goes over only once the right one is down", () => {
     const { seen } = played({ inner: steps([{ stands: { kind: "wall", health: 60 } }]).s, row: [] }, () => {}), at = (move: string) => seen.find((c) => c.beats.some((b) => b.beat === "own" && b.move === move))!.t;
-    expect(own(seen)).toEqual([[HOUSE_HELD, 0], [HOUSE_STEPS, 2], [HOUSE_TRIPS, null]]);
+    expect(own(seen)).toEqual([[HOUSE_HELD, 0], [HOUSE_STEPS, 2], [HOUSE_TRIPS, 1], [HOUSE_DRAWS, null]]);
     expect(at(HOUSE_TRIPS) - at(HOUSE_STEPS)).toBeGreaterThanOrEqual(HOUSE_MS.then);
   });
 
   it("has its first foot held by the shield of the Shield-bearer, with no blow of it", () => {
     const { seen } = played(lay(steps([], { warm: true })), () => {});
-    expect(own(seen)).toEqual([[HOUSE_HELD, 0], [HOUSE_STEPS, 2], [HOUSE_TRIPS, null]]);
+    expect(own(seen)).toEqual([[HOUSE_HELD, 0], [HOUSE_STEPS, 2], [HOUSE_TRIPS, 1], [HOUSE_DRAWS, null]]);
     expect(hits(seen, (who) => who === HERO)).toHaveLength(1);
   });
 });

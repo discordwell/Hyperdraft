@@ -49,6 +49,8 @@ export type Fall = {
   readonly tails?: true;
   /** By when what goes its own way as he falls lies (joints.ts `Apart`), ms: absent, as he does. */
   readonly apart?: number;
+  /** He goes over from where his feet are: no blow throws him up or back as he falls, however heavy (stage/director.ts `DirectorEnv.stays`). */
+  readonly stays?: true;
   /** What of that stays his all the same, by its joint's name: what he strikes with, in the hand that has it. */
   readonly keeps?: RegExp;
   /** He looks after what he lets go of as he falls, as his file has it (joints.ts `Glance`). */
@@ -126,7 +128,7 @@ export const FALLS = {
   /** Thin, leaning back already, and too proud to put a foot behind him: he lets go of what he holds, leans further back than anybody can, hangs there, and goes over in one piece. */
   topples: {
     knocks: [{ at: TOPPLED, hard: 1 }],
-    apart: CROSSED, tails: true,
+    apart: CROSSED, tails: true, stays: true,
     at(ms) {
       const down = part(ms, 0, TOPPLED), jars = jar(ms, TOPPLED, 200);
       return { ...UP, over: 0.07 * soft(part(down, 0, 0.26)) + 1.43 * down ** 2.8 - 0.07 * jars, crown: -0.2 * soft(part(down, 0.1, 0.8)) + 0.1 * jars, chest: 0.04 * jars, limp: soft(part(ms, 0.42 * TOPPLED, TOPPLED + 120)) };
@@ -188,7 +190,7 @@ export const FALLS = {
   lets: {
     knocks: [{ at: FAILS, hard: 0.5 }, { at: BOWS, hard: 0.8 }, { at: SNAPS, hard: 0.3 }],
     apart: SNAPS / 0.84, keeps: /^weapon$/, minds: true, back: "hands",
-    ends: { hips: { ahead: 0.02, down: 0.2, faces: 58 }, trunk: { bent: 60, turned: 0 }, head: { faces: 44, down: 24 }, front: { ahead: -0.06, up: 0, heel: 70 }, back: { ahead: -0.2, up: 0, heel: 70 }, hand: { at: -72, out: 0.94, aside: 0, up: 0 }, holds: 3, other: { at: -84, out: 0.94, aside: 0, up: 0 } },
+    ends: { hips: { ahead: 0.02, down: 0.2, faces: 58 }, trunk: { bent: 60, turned: 0 }, head: { faces: 44, down: 24 }, front: { ahead: -0.06, up: 0, heel: 70 }, back: { ahead: -0.2, up: 0, heel: 70 }, hand: { at: -72, out: 0.94, aside: 0, up: 0 }, holds: 8, other: { at: -84, out: 0.94, aside: 0, up: 0 } },
     at(ms) {
       const gives = soft(part(ms, 170, FAILS)), sits = 0.25 * soft(part(ms, 40, 280)) + 0.75 * gives ** 1.6, sinks = part(ms, FAILS - 90, BOWS) ** 1.7, hands = soft(part(ms, FAILS - 80, BOWS - 10)), jars = jar(ms, BOWS, 200);
       return { ...UP, sinks: { legs: sits * (1 - 0.05 * jar(ms, FAILS, 150)), trunk: 0.2 * sits + 0.8 * sinks - 0.05 * jars, head: 0.75 * soft(part(ms, FAILS - 40, BOWS + 50)) + 0.25 * soft(part(ms, SNAPS, SNAPS + 220)) - 0.15 * jars, hands: 0.25 * gives + 0.75 * hands, holds: hands } };

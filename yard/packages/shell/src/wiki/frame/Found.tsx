@@ -10,12 +10,12 @@ import type { AnyEntry, Ask, HintAt, Reached, SectionId } from "../../../../wiki
 import { bare, pathOf } from "../../../../wiki/src/entries.ts";
 import { find, shownOf } from "../../../../wiki/src/find.ts";
 import { CARD_W, Face, Gl, Pic, Plain, Row, To, Txt, Wide, cls, few, useShut } from "./bits.tsx";
-import { WaysOf } from "./pages/events.tsx";
 import type { Wiki } from "./made.ts";
 import { apartIn, cap, headOf, lineOf, picOf, shutBy, untold } from "./made.ts";
 import { Short } from "./Peek.tsx";
 import type { Frame, LitPage } from "./state.ts";
 import { useFrame, useReading } from "./state.ts";
+import { WayLines } from "./ways.tsx";
 
 /** One line of what was found: an entry, or a question on its page. */
 export type Result = { readonly to: string; readonly ask?: Ask };
@@ -89,10 +89,12 @@ export function Found(props: { readonly found: Results | null; readonly chosen: 
       </div>
     );
   const at = found.order[Math.min(chosen, found.order.length - 1)]!;
+  // An event's ways may make the box higher, and end where it can grow no further (ways.tsx).
+  const ways = at.ask === undefined && w.at.get(at.to)?.kind === "v";
   let n = 0;
   return (
     <div className={cls("wk-found", found.wide && "wk-wide")} data-wk-found="">
-      <div className="wk-shown" role="status" key={at.ask?.id ?? at.to}>
+      <div className={cls("wk-shown", ways && "wk-grows")} role="status" key={at.ask?.id ?? at.to}>
         {at.ask === undefined ? <Preview to={at.to} lit={props.lit} /> : <Answered ask={at.ask} lit={props.lit} />}
       </div>
       <div className="wk-hits" ref={list}>
@@ -204,7 +206,8 @@ function Shows(props: { readonly of: AnyEntry }) {
     }
   })();
   if (drawn === null) return null;
-  const sign = x !== of && of.kind === "t" ? of.it.sign : undefined;
+  // A stop is drawn by its sign already.
+  const sign = x !== of && x.kind !== "s" && of.kind === "t" ? of.it.sign : undefined;
   return (
     <div className="wk-shows">
       {drawn}
@@ -303,7 +306,7 @@ function Told(props: { readonly x: AnyEntry; readonly lit: LitPage }) {
         <>
           <h2>{x.it.name}</h2>
           <Shows of={x} />
-          <WaysOf of={x.it} />
+          <WayLines of={x.it} />
         </>
       );
     case "r":

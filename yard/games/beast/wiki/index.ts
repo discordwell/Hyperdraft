@@ -175,12 +175,12 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Short on bars",
-        text: `You choose. Hold the door: you lose ${DOOR} health for each bar short, and Block does not stop it. Or let the cage burst: everything in it gets out at half the Fright it breaks at, and hits half again as hard for each time it got out. Its hits break the bars first, a bar for each point, and only the rest reaches you. Bars it does not break stay up.`,
+        text: `You choose. Hold the door: you lose ${DOOR} health for each bar short, and Block does not stop it. Or let the cage burst: everything in it gets out at half the Fright it breaks at, or at what it had if that is less, and hits half again as hard for each time it got out. Its hits break the bars first, a bar for each point, and only the rest reaches you. Bars it does not break stay up.`,
         rules: rules("cage.short", "cage.cornered"),
       },
       {
         title: "Their turn",
-        text: "The cage is empty on the things' turn: everything not shut in acts.",
+        text: "Everything not shut in acts on the things' turn, but what waits in the cage behind a door you kept open.",
         rules: rules("cage.their-turn"),
       },
       {

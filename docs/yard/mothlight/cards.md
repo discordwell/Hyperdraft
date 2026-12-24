@@ -89,7 +89,7 @@ You stand behind Block and strike with it. Block is gone when your next turn sta
 | **Lightkeeper** `keeper` | 1 | uncommon | Gain 6 Block, 4 more for each light in your lantern. | Gain 6 Block, 4 more for each light in your lantern and 1 for each Flame. | The streak as Block | the Wick | 1 |
 | **Anchor Light** `anchor` (Power) | 2 | uncommon | Whenever you gain Flame, gain 5 Block. Gain 3 Flame now. | Whenever you gain Flame, gain 3 Block for each Flame gained. Gain 3 Flame now. | Flame as Block | the Wick | 12+ |
 | **Sea Glass** `glass` | 1 | uncommon | Gain 4 Block. Then double your Block. Burns. | Gain 4 Block. Then double your Block. | Doubles the Block you have |  |  |
-| **Moth-Eaten** `eaten` | 0 | uncommon | Stays. Eat all of a foe's Block. It is yours now. | Stays. Eat the Block of every foe. It is yours now. | A foe's Block becomes yours |  | small |
+| **Moth-Eaten** `eaten` | 0 | uncommon | Stays. Eat all of a foe's Block. It is yours now. If it has none, apply 1 Exposed. | Stays. Eat the Block of every foe. It is yours now. Each foe with none gets 1 Exposed. | A foe's Block becomes yours |  | small |
 | **Keelhaul** `keelhaul` | 1 | uncommon | Gain 6 Block. Apply Bleeding equal to half your Block. | Gain 6 Block. Apply Bleeding equal to half your Block to every foe. | Block as Bleeding | the Brine | 13 |
 | **Breakers** `breakers` | 1 | uncommon | Lose all your Block. Deal 12 damage to every foe, 2 more for each Block lost. | Lose all your Block. Deal 12 damage to every foe, 2 more for each Block lost. Next turn, gain it back. | Payoff: gives up the wall |  | 8+, 14 |
 | **Spray** `spray` (Power) | 1 | uncommon | Gain 5 Block. Whenever a card gives you Block, deal 4 damage to every foe. | Gain 5 Block. Whenever you gain Block, deal 4 damage to every foe. | Rewards many small Blocks | the Wings | 12 |
@@ -200,7 +200,7 @@ You play many cheap cards. Fireflies are plays that cost nothing, and a few card
 | **Slipstream** `stream` | 4 | uncommon | Deal 12 damage twice. Costs 1 less for each card you played this turn. | Deal 12 damage 3 times. Costs 1 less for each card you played this turn. | Payoff: free after a long turn | the Wick | 6 |
 | **Moth Dance** `dance` (Power) | 2 | uncommon | Put 2 Fireflies in your hand. Whenever you play a card that costs nothing, deal 5 damage to every foe. | Put 2 Fireflies in your hand. Whenever you play a card that costs nothing, deal 8 damage to every foe. | Free cards strike everyone | the Ash | 4, 12 |
 | **Updraft** `updraft` | 0 | uncommon | Lose 1 Flame. Draw 2 cards. | Lose 1 Flame. Draw until you hold 6 cards. | Flame into cards | the Wick | 11+, 14 |
-| **Firefly Swarm** `swarm` | 1 | uncommon | Put a Firefly in your hand for each card you played this turn, this one too. Burns. | Put a Firefly in your hand for each card you played this turn, this one too. Fireflies deal 2 more this fight. Burns. | A long turn makes a longer one | the Ash | 4 |
+| **Round She Goes** `goesround` (Power) | 0 | uncommon | Put 2 Fireflies in your hand. With 1 energy left, what you aim at one foe reaches every foe. | Put 2 Fireflies in your hand. With 1 or 2 energy left, what you aim at one foe reaches every foe. | One energy left turns every blow into a sweep | the Wick, the Brine |  |
 | **Echo Chamber** `echo` | 1 | rare | Deal 10 damage, once for each card you play first. | Deal 10 damage to every foe, once for each card you play first. | Payoff: plays times Flame | the Wick |  |
 | **Dawn Chorus** `chorus` (Power) | 1 | rare | Draw 2 cards. From then on, each card you draw after your first play of a turn deals 9 damage to every foe. | Draw 2 cards. From then on, each card you draw after your first play of a turn deals 13 damage to every foe. | Drawing is the attack | the Tide, the Ash | 11, 12 |
 | **Every Third Wave** `third` (Power) | 2 | rare | Draw a card. Every third card you play in a turn happens twice. | Draw a card. Every third card you play happens twice, counted on from turn to turn. | Makes the order of cards matter | the Wall | 10 |
@@ -335,13 +335,12 @@ Used by Pour the Oil and Cupped Hands. Open the Sluice spends the last energy to
 
 ### 4. Cards made in a fight
 
-Used by Marsh Wisp, Ash Moths, Open the Jar, Moth Dance, Firefly Swarm, Warm Nest and Firefly Jar, and by the upgraded Cast Off.
+Used by Marsh Wisp, Ash Moths, Open the Jar, Moth Dance, Round She Goes, Warm Nest and Firefly Jar, and by the upgraded Cast Off.
 
 - A Firefly goes to your hand. When your hand is full, it is not made.
 - A Firefly lives only in your hand. When your turn ends, or when anything would move it to a pile, it is gone. That is not burning.
 - A Firefly you play burns. It counts as a card burned and as a card played.
 - This keeps a turn finite. If a Firefly could reach the draw pile, Everburning Lamp and Tinderbox could run on it for ever.
-- An upgraded Firefly Swarm adds 2 damage to every Firefly for the rest of the fight, those in your hand included.
 - When every card that can hurt a foe has burned, by damage or by Bleeding, each turn starts with a Firefly in your hand. A Power in play that deals damage counts as such a card. Without this a deck that had burned all its blows and kept its Block could neither win nor lose.
 - The Shadows of Marsh Wisp are the ones foes already give. They are gone after the fight.
 
@@ -465,7 +464,9 @@ Used by Burn Both Ends, White Flame, Blow Out the Lamp, Drink the Lamp Dry, Brea
 - Leave a Light On counts the energy you win on, 2 Flame for each, while the card is in your hand. Two of them count as one. The page says at the lamps what would come along.
 - With Look Over There the foes choose as each of them strikes. With the same Flame on both sides they hit you. A ring on the water shows whom they would hit now.
 - What a Bow Wave has left over is the damage past the foe's Block and health, with Flame and Exposed in it already. It hits each foe once, before your first hand. A wave that wins that fight leaves your lantern as it was.
-- Moth-Eaten can only be played at a foe that has Block. While a foe guards the others, that foe is the one.
+- Moth-Eaten looks at each foe as it finds it: one with Block loses it to you, one without gets the Exposed.
+- With Round She Goes a card counts the energy left once it is paid for. The part that goes to the foe aimed at goes to every foe, and each foe's own marks and Block are read for it. What the card gives you comes once. Prism stays as it is: it already hands one foe's marks to all.
+- A foe with spines pricks for a card's own hits. A prick that lands on a foe, through Look Over There or Turn the Wave, is not answered by another.
 - After Blow Out the Lamp, hits miss in the order they come, however hard they are. A foe that hits three times uses three. A miss takes nothing off your Block, and what is not used waits for the turn after.
 - Shelter the Lamp, Deep Water and Signal Flare are found no more. A run that has one keeps it.
 - Glass Float reads the cards you played as your turn ends and pays as the next one starts. It adds no line to the list.

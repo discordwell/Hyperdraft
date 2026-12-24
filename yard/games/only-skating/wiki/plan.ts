@@ -3,11 +3,14 @@
 // every number are the debt's own (mechanics/debt), and what is shown where is asked of the function that shows it.
 
 import type { ActNo, CaseId, Game, GameState, MapState, RunState } from "../../../packages/core/src/index.ts";
-import { initialRun, makeMap, rewardCards, seed } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, initialRun, makeMap, rewardCards, seed } from "../../../packages/core/src/index.ts";
 import type { OwnPlan } from "../../../packages/wiki/src/plan/core.ts";
 import { numberWord, shareWords } from "../../../packages/wiki/src/plan/core.ts";
+import type { PlanLook } from "../../../packages/wiki/src/plan/look.ts";
 import type { Offer, Pool, Thing } from "../../../packages/wiki/src/plan/plan.ts";
 import { gods } from "../bible/story.ts";
+import { PALETTE } from "../client/skin/inks.ts";
+import { STOP_SIGNS, UNDERCITY_SIGN } from "../client/skin/stop-signs.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, fight, part } from "../content/keys.ts";
 import { MAP } from "../content/map.ts";
@@ -88,7 +91,14 @@ const BY_TRICK = Object.fromEntries(spotKeys().flatMap((k) => rowOf(k)!.pays.fla
 const { mechanics } = game.rules;
 const offersAll: Game = { ...game, rules: { ...game.rules, mechanics: { ...mechanics, defining: Object.create(mechanics.defining, { offersRelic: { value: undefined }, relicSuits: { value: undefined } }) as typeof mechanics.defining } } };
 
+const { fight: FIGHT_SIGN, hard: HARD_SIGN } = STOP_SIGNS;
+const SIGNS: NonNullable<OwnPlan["signs"]> = { ...STOP_SIGNS, first: FIGHT_SIGN, again: FIGHT_SIGN, under: FIGHT_SIGN, under_hard: HARD_SIGN, door: UNDERCITY_SIGN, [LAST_STOP]: STOP_SIGNS.boss };
+
+/** A chance is brass, as a coin and a rare card are: mint is hers alone (the owner's sheet, 2026-12-24). */
+export const look: PlanLook = { bar: PALETTE.brass };
+
 export const own: OwnPlan = {
+  signs: SIGNS,
   kinds: [{ id: "blessing", one: "blessing", many: "blessings" }],
   things: BLESSINGS,
   pools: { firstPage: { holds: rewardCards(game).filter((c) => plainAtFirst(game, c.id)).map((c) => ({ id: `c:${c.id}` })) }, blessings: pool(EVERY), ...(AT_PUMP.length === EVERY.length ? {} : { pump: pool(AT_PUMP) }) },

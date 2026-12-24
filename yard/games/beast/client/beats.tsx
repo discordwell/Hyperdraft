@@ -48,8 +48,8 @@ import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { staysIn } from "../mechanics/cage/foes/index.ts";
 import type { BeastSound } from "../audio/cues.ts";
-import { BOSS_FALLS, BOSS_FIRST, BOSS_SLAM, BREAKS_IN, COMES_SOUND, EGG, FOLLOWS_STRIKES, FURNACE, HIS_FALLS, HIS_SLAM, PACK_BOSSES, bossLunge, bossStands, setsOut, slam, soundOf, struck } from "../audio/cues.ts";
-import { GOES_DOWN, bodyKind, slamOf, type BodyKind } from "./skin/foe-bodies.ts";
+import { BOSS_FIRST, BOSS_SLAM, BREAKS_IN, CARD_HORN, CARD_SOUND, COMES_SOUND, EGG, FOLLOWS_STRIKES, FURNACE, PACK_BOSSES, bossLunge, bossStands, setsOut, slam, soundOf, struck, BOSS_FALLS, HIS_FALLS, HIS_SLAM } from "../audio/cues.ts";
+import { bodyKind, slamOf, type BodyKind, GOES_DOWN } from "./skin/foe-bodies.ts";
 import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
 import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, LEAPS, LEAPT_HOME, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, UNLOCKS, foeActOf, halvedWeight } from "./skin/foe-acts.ts";
@@ -166,10 +166,15 @@ function outOfHisDoor(uid: number, at: At): { readonly out?: WayOut } {
   return him === undefined || (him.uid as number) === uid ? {} : { out: { of: thingFigure(him.uid as number), ...LITTLE_DOOR } };
 }
 
-/** An egg comes out of the one that laid it (mechanics/cage/foes/scp_3199.ts; 2026-12-24), at its feet. */
-function outOfItsMother(cue: EventCue): { readonly out?: WayOut } {
-  const lays = earlier(cue).flatMap((x) => signIn(x) ?? []).at(-1);
-  return lays?.kind === "lays" ? { out: { of: thingFigure(lays.foe), laid: true } } : {};
+/**
+ * An egg comes out of the one that laid it (mechanics/cage/foes/scp_3199.ts; 2026-12-24), at its feet. The one that is there
+ * as the fight opens on Hard was laid before he came, and told by no sign: it comes out of the one that comes in with it.
+ */
+function outOfItsMother(e: Of<"arrived">, cue: EventCue): { readonly out?: WayOut } {
+  const before = earlier(cue);
+  const lays = before.flatMap((x) => signIn(x) ?? []).at(-1);
+  const mother = lays?.kind === "lays" ? lays.foe : e.def === actTwoThingId("scp_3199") ? before.flatMap((x) => (x.e === "arrived" && x.def === e.def ? [x.enemy as number] : []))[0] : undefined;
+  return mother === undefined ? {} : { out: { of: thingFigure(mother), laid: true } };
 }
 
 /** The Doorman's first form as the step opens, which his second is once his cell is open. */
@@ -694,6 +699,11 @@ function echoes(cue: EventCue, at: At): boolean {
   return k > 0 && groups[k]!.kind !== "blow" && groups.slice(0, k).some((x) => x === hisOf(block, groups, at) && x.landings.some((l) => l.uid === uid && l.panic > 0));
 }
 
+/** The horn a play has in place of his own (audio/cues.ts `CARD_HORN`), where it has one. */
+function hornOf(block: Block<BeastEvent> | null, at: At): (typeof CARD_HORN)[string] | undefined {
+  return block?.block === "play" ? CARD_HORN[faceOf(block, at)?.card ?? ""] : undefined;
+}
+
 /** A landing's cue: a blow's hit; a volley's first landing carries every pop of it, the rest none (they fold with it). A chair in it rolls what is spare on to the next. */
 function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   const block = frightBlock(cue.within);
@@ -715,7 +725,9 @@ function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   // He sounds his horn in its face, not as he sets out for it, the lower the bigger the scare (2026-12-23).
   // The noise after his own blow is seen on each and not heard as a second one (2026-12-23), but where it is the harder.
   const after = g.kind !== "blow" && !his && most <= PLAIN && block?.block === "play" && hisOf(block, groups, at) !== undefined;
-  const honks: readonly Beat[] = [...(after ? [] : lands("fright.land", force, isFright(cue.event))), ...(his ? [{ beat: "sound", sound: "beast.honk", rate: 1.12 - 0.27 * force } as const] : [])];
+  const own = his ? hornOf(block, at) : undefined;
+  const horn: readonly Beat[] = !his ? [] : [{ beat: "sound", ...(own?.horn ?? { sound: "beast.honk", rate: 1.12 - 0.27 * force }) }];
+  const honks: readonly Beat[] = [...(after ? [] : lands("fright.land", force, isFright(cue.event), own?.then)), ...horn];
   return g.kind === "blow" ? [...pops, ...honks] : [hold(HOLD.volley, at, Math.max(...g.landings.map((l) => l.amount))), ...pops, ...honks];
 }
 
@@ -919,7 +931,10 @@ const keyOn = (e: Mech, _cue: EventCue, at: At): readonly Beat[] => {
  */
 const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) => readonly Beat[] } = {
   // Its pop is the landing's (`frightBeats`), with a `panic` stamp.
-  panicked: (_e, cue, at) => [...(echoes(cue, at) ? [] : [{ beat: "sound", sound: "fright.panic" } as const]), ...frightBeats(cue, at)],
+  panicked: (_e, cue, at) => {
+    const horn = hornOf(frightBlock(cue.within), at);
+    return [...(echoes(cue, at) ? [] : [{ beat: "sound", sound: "fright.panic", ...(horn === undefined ? {} : { after: horn.then }) } as const]), ...frightBeats(cue, at)];
+  },
   // After the card's beats: its flight and the stamp; the next scene lays it in the cage (the stage takes it there), and
   // he runs home behind the first of them. One that runs in with no panic wears the exact break's mark, the one its
   // forecast showed (2026-12-22).
@@ -1138,6 +1153,10 @@ function cardBeats(e: Of<"cardMoved">, cue: EventCue, at: At): readonly Beat[] {
   if (to === ZONE.palm) {
     return [{ beat: "card", uid: e.card, from, to }, { beat: "pose", who: greyMan(at)!, pose: "palms", ms: ROOM_ACTS.palms.ms, quick: true, as: "attack" }, { beat: "sound", sound: "lamps.out", instead: true }, hold(PALM.wipes, at)];
   }
+  // One he played that comes back to him is laid back in its place, and not drawn (Got Your Nose!, 2026-12-24). Those of
+  // this turn lie face up beside the piles, and come from there (Just a Rehearsal).
+  const lay = e.from === "discard" && e.to === "hand" && at.before?.turn?.played.includes(e.card as unknown as number) === true;
+  if (lay || (e.from === "resolving" && e.to === "hand")) return [{ beat: "card", uid: e.card, from: lay ? ZONE.played : from, to }, { beat: "sound", sound: "card.back", gain: 4, instead: true }];
   // One that goes down with SCP-106 is not screwed up: it leaves the hand as any does, and the rot is heard to take it. So does one that burns, and the fire is heard.
   return [{ beat: "card", uid: e.card, from, to }, ...(to === ZONE.wall || to === ZONE.furnace ? [{ beat: "sound", sound: "card.discard", instead: true } as const] : [])];
 }
@@ -1249,10 +1268,12 @@ function playBeats(play: Block<BeastEvent>, at: At): readonly Beat[] {
   const act = face === null || at.level === "off" ? null : actNamed(artSlug(face.card));
   const goes = act === null || !goesTo(act) || scare !== null ? null : aimOf(play, at);
   const waits = act !== null && goesTo(act) && flat(play).some((e) => isCage(e, "ran"));
+  const own = face === null ? undefined : CARD_SOUND[face.card];
   return [
     { beat: "pose", who: HERO, pose: face === null || act === null ? "play" : waits ? staying(artSlug(face.card)) : artSlug(face.card), as: "play", ...(act === null || scare !== null ? {} : { ms: ACT_MS }), ...(goes === null ? {} : { at: [thingFigure(goes)] }) },
     ...(uid === null ? [] : [{ beat: "card", uid, from: ZONE.hand, to: ZONE.played } as const]),
     ...(scare === null ? (goes === null ? [] : [{ beat: "sound", sound: "beast.leaps" } as const]) : [scare.blow, rush("beast.leaps", scare.force)]),
+    ...(own === undefined ? [] : [{ beat: "sound", ...own, ...(act === null ? {} : { after: ACT_LEAD }) } as const]),
     ...(act === null ? [] : [hold(ACT_LEAD, at)]),
   ];
 }
@@ -1350,7 +1371,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (e.def === BOSSES_LATER.enemies.scp3125 && at.level !== "off") return [hold(INTO_THE_LIGHT, at)];
       // The door has stood there all fight (room-door.ts).
       if (e.def === BOSSES_LATER.enemies.door && at.level !== "off") return [hold(ROOM_OPENS, at)];
-      const laid = outOfItsMother(cue);
+      const laid = outOfItsMother(e, cue);
       if (laid.out !== undefined) return [{ beat: "arrive", who: thingFigure(e.enemy as number), from: "right", ...laid }];
       // SCP-2317 comes up in the open cage, a figure of the stage that no entrance of the stage's own brings (chained.tsx `huge`).
       if (staysIn(e.def as string)) return [{ beat: "sound", sound: "cage.rattle" }, ...(at.level === "off" ? [] : [hold(RISE_MS + 300, at)])];

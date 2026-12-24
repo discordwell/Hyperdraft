@@ -22,7 +22,7 @@ import type { ActionDef, EnemyDef, Json, Op } from "../../../packages/core/src/i
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
-import { GOES_UP, IN_DARK, strikesLeft } from "../mechanics/fall/own.ts";
+import { DOWN_THERE, GOES_UP, IN_DARK, STILL, strikesLeft } from "../mechanics/fall/own.ts";
 import { numberWord } from "../mechanics/fall/words.ts";
 import type { Family, FallFoe, HitFlag, OwnRule } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
@@ -73,8 +73,8 @@ const rested = (called: string): Turn => [rest(called)];
 
 // ---- the kin ------------------------------------------------------------------------------------------------------------
 
-/** `wave`: it strikes, and then Grows. */
-type KinMove = "strike" | "wait" | { readonly eat: number } | { readonly grow: number } | { readonly wave: number };
+/** `wave`: it strikes, and then Grows. `brood`: it makes the strikes of the hunter's other bodies harder. */
+type KinMove = "strike" | "wait" | { readonly brood: number } | { readonly eat: number } | { readonly grow: number } | { readonly wave: number };
 type KinSpec = {
   readonly name: string;
   readonly family: Family;
@@ -88,6 +88,8 @@ type KinSpec = {
   readonly shell?: number;
   /** It has no eyes: nothing Dazzles it. */
   readonly blind?: true;
+  /** It is one of the hunter's own bodies (mechanics/fall/parts.ts): what it has is counted in the hunter's health too. */
+  readonly part?: true;
   readonly how?: ActionDef["how"];
 };
 type Body = readonly [power: number, toughness: number];
@@ -105,7 +107,7 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   "kin-isopod": { name: "Isopod", family: "legs", bodies: [[1, 4], [2, 5], [2, 6]], moves: ["wait", "strike"], shell: 1 },
   // It strikes every turn, so it never blocks.
   "kin-gannet": { name: "Gannet", family: "teeth", bodies: [[3, 1], [3, 2], [4, 2]], moves: ["strike", "strike"] },
-  // It strikes every turn, so it never blocks, and the smallest guard is worth one of them. What it bites off is gone for the fight.
+  // It strikes every turn, so it never blocks, and the smallest guard is worth one of them. What it bites off is gone until the bitten one leaves the floor.
   "kin-cookie": { name: "Cookiecutter", family: "teeth", bodies: [[1, 1], [2, 4], [3, 2]], moves: ["strike", "strike"] },
   // Carmine's own. It strikes every turn, so it never blocks.
   "kin-pack": { name: "Pale Squid", family: "flashes", bodies: [[2, 2], [2, 3], [2, 3]], moves: ["strike", "strike"], how: "reach" },
@@ -117,6 +119,12 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   "kin-waver": { name: "Waver", family: "legs", bodies: [[1, 3], [2, 3], [2, 5]], moves: [{ wave: 1 }, { wave: 1 }] },
   // It never strikes, so it can block every turn, and no light puts it off.
   "kin-sponge": { name: "Sponge", family: "legs", bodies: [[0, 5], [0, 7], [0, 9]], moves: ["wait", "wait"], blind: true },
+  // Three of the four that are the Man o' War; the fourth, its sail, is the hunter. Each strikes every turn, but for the brood, which makes the others worse.
+  "kin-mouth": { name: "Mouth", family: "threads", bodies: [[10, 14], [10, 14], [10, 14]], moves: ["strike", "strike"], part: true },
+  "kin-tentacle": { name: "Tentacle", family: "threads", bodies: [[5, 12], [5, 12], [5, 12]], moves: ["strike", "strike"], threads: FALL_TUNING.threads, part: true, how: "reach" },
+  // The back half of the Fire Body, once it is broken: it has the health that was left as it broke.
+  "kin-half": { name: "Back Half", family: "lure", bodies: [[14, 1], [14, 1], [14, 1]], moves: ["strike", "strike"], part: true, how: "reach" },
+  "kin-brood": { name: "Brood", family: "threads", bodies: [[0, 12], [0, 12], [0, 12]], moves: [{ brood: 1 }, { brood: 1 }], part: true },
 };
 
 // ---- the hunters ----------------------------------------------------------------------------------------------------------
@@ -223,15 +231,15 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[sword(21), light(7), light(4)]],
     turned: { turns: [[light(7), light(6), light(6)], [heavy(10), light(6), light(5)]], frenzy: true } },
   // Who bleeds this turn, she or he: a strike of hers sets his pack on him, and a strike of his that gets past her guards sets it
-  // on her. So she strikes with what she can and keeps every drop, or holds still a turn and they bite nobody. From turn 3
-  // he strikes three times: with two strikes the two ghosts of one ink stopped all he had, nobody ever bled of him, and his
-  // pack bit only him (1.4 health a hunt, 2026-12-24). So one is let through, or a guard more stands in its way. Once he cannot
+  // on her. So she strikes with what she can and keeps every drop, or holds still a turn and they bite nobody. He strikes
+  // three times, from turn 2 on: with two strikes the two ghosts of one ink stopped all he had, nobody ever bled of him, and
+  // his pack bit only him (4.3 health a hunt before 19 decks, 2026-12-24). So one is let through, or a guard more stands in its way. Once he cannot
   // stop bleeding the pack has him every turn, and her only if she bled: a clean turn is worth all of them, and so is a pack left alive.
   "boss-1b": { name: "Gloves", health: 58,
     own: { word: "blood", at: 32, kin: kinKey("kin-silky", 1), more: 2, says: "His pack bites whoever bled this turn, even him." },
-    turns: [[grow(1)], [light(3), light(3)], [heavy(9), light(3)], [light(6), light(4)], [heavy(11, "through"), light(4), light(2)], [light(8), light(5), light(2)], [heavy(13, "through"), light(5), light(3)]],
-    frenzy: [[heavy(12), light(7), light(3)]],
-    turned: { turns: [[heavy(11, "through"), light(6), light(4)]], frenzy: true } },
+    turns: [[grow(1)], [light(4), light(4), light(3)], [heavy(9), light(5), light(3)], [light(6), light(4), light(3)], [heavy(12, "through"), light(4), light(3)], [light(8), light(5), light(3)], [heavy(14, "through"), light(5), light(3)]],
+    frenzy: [[heavy(13), light(7), light(4)]],
+    turned: { turns: [[heavy(12, "through"), light(5), light(4)]], frenzy: true } },
   // What to leave in her hand: he takes the dearest card she has not played, so she plays the dear one now, or keeps one dearer
   // than the one she cannot do without, or inks what he would have. All he took comes back at half his health and costs
   // nothing, so that is best done early in a turn of hers, with a trick or a Vent, and not as it ends. He stands alone, and
@@ -241,6 +249,13 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(6), light(4)], [heavy(11), light(6)], [light(8), light(6), light(4)], [heavy(14), light(7), light(4)], [light(9), light(7), light(6)], [heavy(16), light(8), light(5)]],
     frenzy: [[heavy(17), light(9), light(6)]],
     turned: { turns: [[light(9), light(8), light(7)], [heavy(14), light(8), light(7)]], frenzy: true } },
+  // In which order: the sail's strikes are many and go through her guards, the mouth's is the hardest, the tentacle stings whatever touches it, and the brood
+  // makes all of them harder every turn. The health is all four together, 22 of it the sail's own. It has no turn that turns
+  // the fight, for each that falls does.
+  "boss-1d": { name: "Man o' War", health: 60,
+    own: { word: "parts", each: 2, says: "When one of the four falls, the others strike 2 harder." },
+    turns: [rested("Drift"), [light(8), light(6)], [light(8), light(6)], [light(7), light(6)], [light(7), light(6)], [light(7), light(6), light(4)], [light(7), light(6), light(4)]],
+    frenzy: [[light(8), light(7), light(5)]] },
   // ---- Act 2, the Sparks
   // What to ink with, and when: each cloud is a strike in the turn after, so the last ink before the end is free and every other one is owed.
   "a2-first-lamp": { name: "Dragonfish", health: 58,
@@ -270,7 +285,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(10), heavy(13), light(4)]] },
   // Whom to stand in front of: they leave her alone and go for the best thing she has, every turn, until something small is in their way.
   "a2-cookies": { name: "Cookiecutters", several: true, health: 52,
-    own: { word: "bites", says: "The small ones bite your biggest, and what they bite off is gone for this fight." },
+    own: { word: "bites", says: "The small ones bite your biggest, and it stays that much smaller until it leaves your floor." },
     turns: [[grow(1)], [light(6), light(4)], [heavy(9), light(5), light(3)], [light(7), light(5), light(4)], [heavy(10), light(5), light(4)]],
     frenzy: [[light(8), heavy(9), light(3)]] },
   // Whether to pay now or later: it strikes hardest first, and again on turn 5, so the turns between are hers to strike in. (Nothing grows on turn 1.)
@@ -313,11 +328,28 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turned: { turns: [[light(11), heavy(13), light(7)], [heavy(16), light(9), light(7)], [light(11), heavy(15), light(8)]], frenzy: true, answers: [light(9), heavy(10), light(6)] } },
   // What she lets in, and what she keeps out: an arm round Maren is +1 for everybody. Many small bodies, and a time for the fifth arm.
   // From then on she squeezes beside her strikes, and a squeeze is an arm more: a sixth, a seventh and an eighth are hers unasked.
+  // Three of her turns before that squeeze too: without, a deck that stopped her first small strikes stopped all of them, and
+  // never had an arm of hers on it (2026-12-24). Bigger strikes did not mend that.
   "boss-2b": { name: "Mother Holdfast", health: 160, how: "reach",
     own: { word: "clasp", at: 5, most: 8, holds: "goatfish", says: "Each strike that reaches you holds on, and everyone strikes 1 harder." },
-    turns: [[grow(1)], [light(5), light(4)], [heavy(13), light(5), light(3)], [light(7), light(6), light(5)], [heavy(15), light(6), light(5)], [light(9), light(7), light(6)], [heavy(17), light(7), light(6)]],
+    turns: [[grow(1)], [light(5), light(4)], [squeeze(8), light(5), light(3)], [heavy(13), light(5), light(3)], [squeeze(6), light(6), light(5)], [heavy(15), light(6), light(5)], [squeeze(9), light(7), light(6)]],
     frenzy: [[light(10), heavy(16), light(8)]],
     turned: { turns: [[squeeze(4), light(5), light(4)], [squeeze(5), light(6), light(5)], [squeeze(7), light(7), light(6)], [squeeze(9), light(8), light(7)]], frenzy: true } },
+  // What to spend her mana on: as much on one colour as on another and none goes dark, or all on one now and all on the other
+  // next turn. Once both her lamps are open the first way is shut, and whoever spends on two colours has neither next turn.
+  "boss-2c": { name: "The Flasher", health: 100, how: "reach",
+    own: { word: "blinds", at: 52, says: "The colour you spend most on gives you no mana next turn." },
+    turns: [[grow(1)], [light(10), light(8), light(5)], [heavy(15), light(9), light(7)], [light(12), light(10), light(8)], [heavy(17), light(10), light(8)], [light(13), light(11), light(9)], [heavy(19), light(11), light(9)]],
+    frenzy: [[light(14), heavy(18), light(10)]],
+    turned: { turns: [[light(13), light(11), light(9)], [heavy(18), light(11), light(9)]], frenzy: true } },
+  // When to strike: it is weak in no turn, and every one in which she waits it strikes harder; but what a turn of hers leaves
+  // it with as it breaks is there twice, so 20 more in that turn are 40 less to do. A deck that takes off a little every turn
+  // brings it just under the mark and has all of it before it again.
+  "boss-2d": { name: "The Fire Body", health: 120, how: "reach",
+    own: { word: "splits", at: 60, kin: kinKey("kin-half", 2), says: "At half its health it breaks in two. Each half has all that is left." },
+    turns: [[grow(1)], [light(10), light(8), light(6)], [heavy(15), light(9), light(7)], [light(13), light(10), light(8)], [heavy(18), light(11), light(8)], [light(14), light(12), light(9)], [heavy(20), light(12), light(9)]],
+    frenzy: [[light(14), heavy(18), light(10)]],
+    turned: { turns: [[light(13), light(10)], [heavy(18), light(10)]], frenzy: true } },
   // ---- Act 3, the Bottom
   // Who strikes, who guards and who eats, turn about: whoever met it last turn is worth half of what a fresh one is until it
   // has eaten. Its guards are slimed too since 2026-12-23: a deck that held back until one great turn never felt the rule.
@@ -337,7 +369,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(10), heavy(14), light(6)]], grows: 2 },
   // Eat, to guard yourself: a heap of food is a danger for once.
   "a3-rattails": { name: "Rattails", several: true, health: 115,
-    own: { word: "smells", says: "Their strikes are 1 stronger for each food in the fall." },
+    own: { word: "smells", says: "Their strikes are 1 stronger for each food on the sand." },
     turns: [[grow(1)], [light(7), light(5), stir(3)], [heavy(11), light(6), stir(2)], [light(9), light(6), stir(2)], [heavy(12), light(6), stir(2)]],
     // Two strikes and not three: each food is on every one of them.
     frenzy: [[light(9), heavy(12), stir(2)]], grows: 2 },
@@ -467,11 +499,16 @@ export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   const strikes = (t: Turn): number => t.filter((m) => m.does === "strike").length;
   const fewer = own?.word !== "ribbons" ? [] : written.flatMap(([id, t]) => Array.from({ length: Math.max(0, strikes(t) - own.from) }, (_, i) => actionOf(`${id}_x${own.from + i}`, t.slice(0, own.from + i) as unknown as Turn, h.how)));
   const last = own?.word !== "breath" ? [] : written.flatMap(([id, t]) => (strikes(t) === 0 ? [] : [actionOf(`${id}_${GOES_UP}`, [...t, air] as unknown as Turn, h.how)]));
+  // One of several bodies: each turn as it is once its own is gone and the others go on.
+  const several = own?.word === "parts" ? written.map(([id]) => id) : own?.word === "splits" ? (h.turned?.turns ?? []).map((_, i) => `turned_${i + 1}`) : [];
+  const down = several.map((id) => actionOf(`${id}_${DOWN_THERE}`, rested("Down"), h.how));
   // One that sleeps: whichever turn it wakes on, the turns it has awake.
   const woken = h.turns.flatMap((_, i) => (i === 0 ? [] : (h.awake ?? []).map((t, k) => actionOf(`turn_${i + 1}_w${k + 1}`, t, h.how))));
+  // One that swallows: each turn it does that on, without it, for when her card hushes it.
+  const still = own?.word !== "holds" ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "swallow") ? [actionOf(`${id}_${STILL}`, t.filter((m) => m.does !== "swallow") as unknown as Turn, h.how)] : []));
   const { answers } = h.turned ?? {};
   const answered = answers === undefined ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? [actionOf(`${id}_${IN_DARK}`, [...t, ...frenzied(answers)] as unknown as Turn, h.how)] : []));
-  const forms = most === 1 ? [...armed, ...fewer, ...last, ...woken, ...answered] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
+  const forms = most === 1 ? [...armed, ...fewer, ...last, ...down, ...woken, ...still, ...answered] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
   // A turn that eats and strikes, over an empty fall: the strike alone.
   const dry = written.flatMap(([id, t]) => {
     const left = t.filter((m) => m.does !== "eat");
@@ -504,13 +541,16 @@ export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   };
 }
 
-const WAIT: ActionDef = { id: actionId("wait"), name: "Wait", effect: [{ op: "mech", id: FALL, ev: "wait", n: 0 }] };
+/** `n`: 1 for one that never blocks, whatever it does. */
+const wait = (n: 0 | 1): ActionDef => ({ id: actionId("wait"), name: "Wait", effect: [{ op: "mech", id: FALL, ev: "wait", n }] });
+const WAIT = wait(0);
 
 /** A kin's action. Its Wait stands among its actions even where its round has none: it is what it shows on turn 1. */
 function kinAction(m: KinMove, power: number, how: ActionDef["how"] = "bite"): ActionDef {
   if (m === "wait") return WAIT;
   if (m === "strike") return { id: actionId("strike"), name: "Strike", effect: [{ op: "attack", amount: power, times: 1 }], how };
   if ("wave" in m) return { id: actionId("wave"), name: "Wave", effect: [{ op: "attack", amount: power, times: 1 }, { op: "mech", id: FALL, ev: "grow", n: m.wave }], how };
+  if ("brood" in m) return { id: actionId("brood"), name: "Brood", effect: [{ op: "mech", id: FALL, ev: "brood", n: m.brood }] };
   if ("grow" in m) return { id: actionId("grow"), name: "Grow", effect: [{ op: "mech", id: FALL, ev: "grow", n: m.grow }] };
   return { id: actionId("eat"), name: "Eat", effect: [{ op: "mech", id: FALL, ev: "eat", n: m.eat }] };
 }
@@ -522,8 +562,8 @@ function kinFoe(kin: Kin, act: ActNumber): EnemyDef {
   const k = KIN_SPECS[kin];
   const [power, toughness] = k.bodies[act - 1]!;
   const [first, ...more] = kinMoves(kin, act).map((m) => kinAction(m, power, k.how));
-  const others = [...more, WAIT].filter((a, i, all) => a.id !== first!.id && all.findIndex((b) => b.id === a.id) === i);
-  const data: FallFoe = { role: "kin", family: k.family, power, ...(k.threads === undefined ? {} : { threads: k.threads }), ...(k.shell === undefined ? {} : { shell: k.shell }), ...(k.blind === true ? { blind: true as const } : {}) };
+  const others = [...more, k.part === true ? wait(1) : WAIT].filter((a, i, all) => a.id !== first!.id && all.findIndex((b) => b.id === a.id) === i);
+  const data: FallFoe = { role: "kin", family: k.family, power, ...(k.threads === undefined ? {} : { threads: k.threads }), ...(k.shell === undefined ? {} : { shell: k.shell }), ...(k.blind === true ? { blind: true as const } : {}), ...(k.part === true ? { part: true as const } : {}) };
   return {
     id: foeId(kinKey(kin, act)),
     name: k.name,

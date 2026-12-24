@@ -50,22 +50,20 @@ const stone: PartShot & { readonly frame: readonly [number, number] } = { frame:
   for (let i = 0; i < 7; i++) { const x = (r()-.5)*(LONG-1.6), y = .1+r()*.32, w = .3+r()*.5, up = (r()-.4)*.14; k.put(new T.TubeGeometry(new T.CatmullRomCurve3([[-w, 0], [-w*.2, up], [w, up*.4]].map(([a, b]) => new T.Vector3(x+a!, y+b!, .012))), 20, .009+r()*.008, 5), C.black, {}); }
 } };
 
-/** The way on: a board's tail, grip side up, its plies seen along the lower edge, two bolts where the truck was. */
-const tail: PartShot = { from: [-3, -30], edge: COLD, build(k) {
-  const long = 4.6, wide = 1.04, part = [.16, 1] as const;
-  for (const [i, ply] of [C.ply, 0x2f6f63, C.wood, C.red, C.ply].entries()) k.deck(i === 0 ? C.grip : C.wood, long-i*.012, wide-i*.012, { at: [0, 0, -i*.075] }, ply, part);
-  for (const y of [-.22, .22]) { k.rod(C.bright, [.56, y, .02], [.56, y, .075], .062, .05); k.rod(C.black, [.56, y, .07], [.56, y, .08], .026, .026, 6); }
-} };
-
-/** Six-sided, a hole through it, its edge broken where the spanner took it. */
-function nut(k: Kit, r: number): void {
-  const six = (q: number, from = 30) => Array.from({ length: 6 }, (_, i) => [Math.cos((from+i*60)*Math.PI/180)*q, Math.sin((from+i*60)*Math.PI/180)*q] as const), hole = Array.from({ length: 36 }, (_, i) => [Math.cos(-i*Math.PI/18)*r*.52, Math.sin(-i*Math.PI/18)*r*.52] as const);
-  k.cut(C.brass, six(r), r*.62, {}, [hole], r*.07); k.ring(C.gold, r*.62, r*.06, { at: [0, 0, r*.36] });
-  for (const z of [-.2, 0, .2]) k.ring(C.dark, r*.52, r*.03, { at: [0, 0, z*r] });
+/**
+ * A coin of the city, `r` across the half: a thick round of brass with a raised rim, its field a little domed so that it
+ * takes the light, and struck on it her board seen from the side, on its two wheels.
+ */
+function coin(k: Kit, r: number): void {
+  const deep = r*.34, front = deep/2, top = front+r*.2;
+  k.put(new T.LatheGeometry([[0, -front], [r*.96, -front], [r, -front+r*.05], [r, front-r*.05], [r*.96, front], [r*.8, front-r*.02], ...[.6, .4, .2, 0].map((q) => [r*q, front+(top-front)*(1-(q/.8)**2)])].map(([x, y]) => new T.Vector2(x, y)), 72), C.brass, { turn: [90, 0, 0] });
+  k.ring(C.gold, r*.9, r*.12, { at: [0, 0, front] }); k.ring(C.dark, r*.785, r*.025, { at: [0, 0, front] });
+  const z = top-r*.01, w = r*.12;
+  k.rod(C.gold, [-r*.36, -r*.02, z], [r*.36, -r*.02, z], w, w); for (const s of [-1, 1]) { k.rod(C.gold, [s*r*.35, -r*.02, z], [s*r*.6, r*.2, z-r*.05], w, w); k.ball(C.gold, w, { at: [s*r*.6, r*.2, z-r*.05] }); k.ball(C.gold, r*.17, { at: [s*r*.29, -r*.28, z-r*.02], size: [1, 1, .6] }); }
 }
-/** Two of them, one leaning on the other. */
-const nuts: PartShot = { from: [-16, 14], build(k) {
-  nut(k.sub({ at: [.74, .42, -.3], turn: [-12, -10, 12] }), .84); nut(k.sub({ at: [-.46, -.28, .34], turn: [8, 14, -9] }), .98);
+/** Two of them, one behind the other, as the sign of her coin has them, tilted to the light. The board on each goes up a slope: level, with its wheels for eyes, it is a cross face. */
+const coins: PartShot = { from: [-16, 14], build(k) {
+  coin(k.sub({ at: [.74, .42, -.3], turn: [-34, -16, 38] }), .84); coin(k.sub({ at: [-.46, -.28, .34], turn: [-32, -8, 30] }), .98);
 } };
 
 /** The army's own small set, in worn olive: a speaker, a dial, three keys, a handle and an aerial that has been sat on. */
@@ -107,4 +105,4 @@ const help: PartShot = { from: [-8, 6], lean: 5, edge: COLD, build(k) {
   k.box(C.sky, 1.1, .36, .05, { at: [-.1, 1.4, .08], turn: [0, 0, -5] });
 } };
 
-export const KERB_SHOTS: Readonly<Record<string, PartShot & { readonly frame?: readonly [number, number] }>> = { 'thing.kerb_iron': iron, 'thing.kerb_stone': stone, 'thing.kerb_tail': tail, 'thing.kerb_nuts': nuts, 'thing.kerb_radio': radio, 'thing.kerb_deck': deck, 'thing.kerb_book': book, 'thing.kerb_help': help };
+export const KERB_SHOTS: Readonly<Record<string, PartShot & { readonly frame?: readonly [number, number] }>> = { 'thing.kerb_iron': iron, 'thing.kerb_stone': stone, 'thing.kerb_coins': coins, 'thing.kerb_radio': radio, 'thing.kerb_deck': deck, 'thing.kerb_book': book, 'thing.kerb_help': help };

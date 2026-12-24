@@ -104,7 +104,7 @@ What a rule does is one of these, always with the same picture. The first three 
 
 | Mark | Means | Its picture |
 | --- | --- | --- |
-| spares | he does not hit her this turn | new: the sword with the red ring struck across it, as a forbidden kind has |
+| spares | he does not hit her this turn | the red splash that is every hit, struck out (`client/skin/splash.ts`) |
 | over | the fight is over | new: a chequered flag |
 | strikes | it hits them, for so much | new: a man and the blow on him |
 | nobody | nobody else comes in | `arrive` with the red ring |
@@ -177,6 +177,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | The Teeming, Grown | `eyes` | 3: tricks until the next one wakes | in the colour of a loss when it is one | **one more comes**; **health** −8 |  |
 | Suet the Cook | `pot` | 150+: the heat of the pot: what a landing on it must be | a landing that big | **hits them** 150 |  |
 | The Prizefighter | `fists` | 8: what he hits for now, with what waits in her line | a line that leaves him standing | **hits you harder** 23, on the landing: the blow that comes back after it |  |
+| The Two Brothers | `plank` | 12: what the one with more health left hits for now | landing on the one who has less: it sets them further apart | **hits you harder** 28, on the landing: the blow that comes back after it |  |
 
 ### Act 3
 
@@ -200,7 +201,7 @@ The numbers are examples, on Hard. What a place pays is in words here and a pict
 | The Oathless | `hand` | 3: tricks until the next fist | in the colour of a loss when it is one | **health** −4, all the fists there are, counted |  |
 | Private View | `cloth` | the kind her bar has most of, and by how many; none while two are level | in the colour of a loss while this line would clear the room | what clearing it costs with the bar as it is: **health** −16, **coin** 50 or **short** 2 |  |
 | Lord Alabaster, The Clean Floor | `marks` | 2/4: marks on his floor, of those it wants before she can land on him; from then on only how many | it has them | **hits them** 160, 80 a mark, as the turn ends; **health** −2, 1 a mark, 2 on the last floor |  |
-| Lord Alabaster, The Deep Pool | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | **hits them** harder, **you** harder, **costs you health** with what the ride's sand takes past her Block; RIDE ON has the next step's ×3 |  |
+| Lord Alabaster, The Deep Pool | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | **hits them** harder, **you** harder, **costs you health** −4, what a landing's sand takes past her Block, from turn 2; RIDE ON has the next step's ×3 and its own sand |  |
 | Lord Alabaster, The Collection | `hung` | 4: pieces of the park still over the pool | never | **harder** +25, a piece that falls, while one hangs; **hits them** ×2, a kind whose piece is down |  |
 
 ### The Last Park
@@ -281,12 +282,12 @@ list stays so that none of them comes back. One is kept apart on purpose: `frame
 if it is landed on him, and what is seized does not.
 
 1. **`waits` (two people) means four things.** "Just in", "lost its turn", "Bailiffs take turns: his is turn 3", and next in
-   line. All of them say that he does not hit this turn: in a fight that is the struck sword, with the turns until he does
-   as its number.
+   line. All of them say that he does not hit this turn: in a fight that is the struck splash, with the turns until he
+   does as its number.
 2. **`bell` is the Sisters' penance and their hit**, in the very fights whose bell means that they do not hit. The penance
-   is a trick × so much, their hit is the sword. The bell belongs to the place.
+   is a trick × so much, their hit is the splash. The bell belongs to the place.
 3. **Nine pictures for one hit.** `hit`, `bayonet`, `bayonet_coin`, `jaw`, `broom_hit`, `bell_hit`, `hammer`, `burst` and
-   `cue` are all explained as "Hit". One sword. Only what differs has a mark of its own: a coin under it, ×2 if she rides.
+   `cue` are all explained as "Hit". One splash. Only what differs has a mark of its own: a coin under it, ×2 if she rides.
 4. **`plate` counted two things**: plates at the Pressed Men ("2 plates off"), health at the Pay Wagon (40). It is the
    Wagon's now, the health it takes; the Pressed Men's is `gate`, health off whoever this run's boss is.
 5. **Taking a trick has five pictures**: `broom` (Polish), `wheel` (Seize), `hook` (Reach), `seized`, `framed`. And "Polish"

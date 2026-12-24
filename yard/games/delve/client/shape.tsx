@@ -34,6 +34,7 @@ import type { ArrivalView, NoiseView } from "../mechanics/noise/index.ts";
 import type { DugStop, FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
 import type { EventPage } from "./event.ts";
 import type { Dug } from "./place-times.ts";
+import type { Swung } from "./dig-times.ts";
 import type { DenLook, Depth } from "./skin/den.ts";
 import type { LoudWork } from "./heard.ts";
 
@@ -404,6 +405,8 @@ export type CourseTurn = {
    * 2026-12-19, LN446). A card absent fires no dig.
    */
   readonly dug: Readonly<Record<number, readonly number[]>>;
+  /** Which of the noises the Work as laid makes, by their order, a stone of one of her walls follows at once: the rings of those wait for it (heard.ts). */
+  readonly flung: readonly number[];
   /** The ore the Work as laid puts back in the seam (Put It Back, 2026-12-24). */
   readonly putBack: number;
   /** The blocks the row burns (Burn That Bridge, 2026-12-24), and what then stands elsewhere as her next turn starts: from which block to which. Absent: it burns none. */
@@ -555,6 +558,8 @@ export type Local = {
   readonly paid?: PaidNow | null;
   /** What the last step dug out at the flattened cottage (place-times.ts). Absent or null: nothing. */
   readonly dug?: Dug | null;
+  /** The swing the last step was, at a site that is dug (dig-times.ts). Absent or null: none. */
+  readonly swung?: Swung | null;
   /** What the step under way took off a reward's page, on its way to where it is kept (taken.tsx). Absent or null: nothing. */
   readonly took?: Took | null;
   /** What is pressed at the trader's to trade (2026-12-22, stall.tsx): a card of the pack, one of hers, or both, which stand side by side to be agreed to. Absent: nothing. */
@@ -665,6 +670,7 @@ export type Model = {
   /** As `Local`'s; absent: none, and shut. */
   readonly spent?: Spent | null;
   readonly dug?: Dug | null;
+  readonly swung?: Swung | null;
   readonly passes?: Night | null;
   readonly night?: NightWork | null;
   readonly nightPick?: number | null;
@@ -706,7 +712,8 @@ export const foeFigure = (uid: number): FigureId => `e${uid}`;
 /**
  * Wren as the one struck while she is out in her row (2026-12-22, the coordinator: "the Den Mother's "-4" rises from Wren,
  * where she stands"): the shell writes a blow's number over the struck figure's plate, or where a zone of its name lies
- * (packages/shell/src/stage/fx/fx.ts), and skin/theatre.tsx keeps this one's on her. The stage takes it for HERO.
+ * (packages/shell/src/stage/fx/fx.ts), and skin/theatre.tsx keeps this one's on her, nightfall.tsx on her as she sleeps. The
+ * stage takes it for HERO.
  */
 export const HERO_OUT: FigureId = "hero-out";
 /** `k` is the arrival's index in the noise's `told`, from 0 (facts.tsx and table.tsx read it so). */

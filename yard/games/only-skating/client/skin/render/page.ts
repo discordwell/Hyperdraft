@@ -2,12 +2,13 @@ import '@fontsource/league-gothic/index.css';
 import '@fontsource/courier-prime/index.css';
 import '@fontsource/source-serif-4/index.css';
 import { makeWorld } from '../world.ts';
-import { gift, panel, lineup, proofChanges, proofGods, heights } from '../pictures.ts';
+import { brothers, gift, panel, lineup, proofChanges, proofGods, heights } from '../pictures.ts';
 import { drawCover } from '../cover.ts';
 import { drawStill } from '../cover.tsx';
 import { TITLE_STILL } from '../../shape.tsx';
 import { coverOf, lightOf } from '../covers.ts';
 import { fetchEveryBody } from '../figures.ts';
+import { fetchPrizefighter } from '../prizefighter.ts';
 import { mapPage } from '../map.ts';
 import { home } from '../home.ts';
 import { offer } from '../offer.ts';
@@ -19,10 +20,8 @@ import { skaterPoses, type Move } from '../poses.ts';
 import { CHANGES_AT_FIGHT, SCREEN_SIZES, SHOWN_ONLY } from './sizes.ts';
 import { drawTheatre, theatreShots } from './theatre.ts';
 import { drawStrip, stripShots } from './strip.ts';
-import { fetchLift, lift, runScenes } from '../scenes.ts';
 import { BELOW_IDS } from '../below/names.ts';
-import { shop, mapSpread } from '../workshop.ts';
-import { dome } from '../craters.ts';
+import { dome } from '../dome.ts';
 type Kind = 'figure' | 'place' | 'relic' | 'panel' | 'screen' | 'scene' | 'theatre' | 'strip';
 type Shot = { id: string; file: string; kind: Kind; width: number; height: number; transparent: boolean; mask: boolean };
 const shots: Shot[] = [];
@@ -34,13 +33,13 @@ function portraits(id: string, moves: readonly Move[]) {
   for (const move of moves) add('char.'+id+'.'+move, 'figure', width, height);
 }
 // Each stands in his window as he is drawn, so those who come out of files are here first.
-await fetchEveryBody();
+await Promise.all([fetchEveryBody(), fetchPrizefighter()]);
 portraits('player', ['idle', ...skaterPoses]);
 add(`char.player.${TITLE_STILL.pose}`, 'figure', Math.round(640*TITLE_STILL.wide), Math.round(640*TITLE_STILL.high));
 // Velvet is the last fight's foe (story 7.4): she hangs at 1 health, where she cannot fall.
 portraits('villain', ['idle','sit','attack','hit','hang']);
 for (const id of ['trooper','sergeant','front_trooper','deep_trooper','knight','knight_captain','oathless',
-  'attendant','crater_attendant','deep_attendant','framer','lord','brute','cook','prizefighter','bailiff','pay_wagon','town_clock','receiver']) {
+  'attendant','crater_attendant','deep_attendant','framer','lord','brute','cook','prizefighter','brother','bailiff','pay_wagon','town_clock','receiver']) {
   portraits(id, ['idle','attack','hit']);
 }
 // T7 r5 fixer (2026-12-20): the twelve parties that drew as the plain figure on the Theatre, once each has a height.
@@ -55,15 +54,14 @@ for(const id of ['city.stair','front.trench','dome.pool','city.rail','city.drain
 const tricks:Record<string,string> = { kickflip:'flip', fifty_fifty:'grind', melon:'grab', five_forty:'spin', ollie:'pop' };
 add('relic.gift', 'relic', 1024, 1024);
 // Proofs beside the lineup: Scuff with each god's change on her and all four, and the four gods' shapes in the dark.
-for(const id of ['intro_city','lineup','no_pass','changes','gods']) add('panel.'+id,'panel');
+for(const id of ['lineup','no_pass','changes','gods']) add('panel.'+id,'panel');
 // Her changes at the size she stands in a fight at 1024 x 768, where each must still read (T6 r5, the referee's finding 2).
 add(CHANGES_AT_FIGHT.id, 'panel', CHANGES_AT_FIGHT.width, CHANGES_AT_FIGHT.height);
-for (const key of Object.keys(runScenes)) add('scene.'+key, 'panel', 1600, 900);
-add('panel.intro_lift','panel',1600,900);
-add('panel.intro_zine','panel',1600,900);
-add('panel.intro_road','panel',1600,900);
+// The story's pictures (scene.*, panel.intro_*) are painted (art-runs/yard-only-skating/asks): nothing here draws them.
 // Lord Alabaster's dome by itself, as the act's page has it on the horizon at the end of the road.
 add('thing.dome','figure',1200,480);
+// The Two Brothers on the two ends of their plank, as one: the map's, the wiki's and the sign's (render/wiki.ts).
+add('thing.brothers','figure',1600,1100);
 // The act a composed fight is of, by its screen's number (4, 5 and 10 are no fight).
 const ACT: Record<string, number> = { '1':1, '2':2, '3':3, '6':1, '7':2, '8':3, '9':4, '11':4 };
 for(const [w,h] of SCREEN_SIZES) {
@@ -100,7 +98,7 @@ function changesAtFightSize(s: ReturnType<typeof stage>) {
   });
 }
 async function draw(id: string, { mask }: { mask: boolean }) {
-  await fetchEveryBody(); await fetchLift();
+  await fetchEveryBody();
   await Promise.all(['League Gothic','Courier Prime','Source Serif 4'].map(name=>document.fonts.load('18px "'+name+'"')));
   const shot = shots.find(x => x.id === id)!;
   if (shot.kind === 'strip') { await drawStrip(root, id); await frame(); await frame(); return; }
@@ -113,6 +111,7 @@ async function draw(id: string, { mask }: { mask: boolean }) {
   const s = stage(shot.width, shot.height, id.includes('beyond')?'beyond':'asked');
   root.replaceChildren(r.domElement);
   if (id === 'thing.dome') dome(s.actors, 0, -2.2, 0, 11.4);
+  else if (id === 'thing.brothers') brothers(s);
   else if (shot.kind === 'figure') portrait(s, id.split('.')[1]!, id.split('.')[2] as Move);
   if (shot.kind === 'place') {
     s.sky.add(makeWorld(id).root);
@@ -123,11 +122,6 @@ async function draw(id: string, { mask }: { mask: boolean }) {
   else if (id === 'panel.gods') proofGods(s);
   else if (id === CHANGES_AT_FIGHT.id) changesAtFightSize(s);
   else if (id === 'panel.no_pass') fight(s,1,false,pics,true);
-  else if (id.startsWith('scene.')) runScenes[id.slice(6)]!(s);
-  else if (id === 'panel.intro_lift') lift(s);
-  else if (id === 'panel.intro_zine') shop(s);
-  else if (id === 'panel.intro_road') mapSpread(s);
-  else if (shot.kind === 'panel') panel(s, id.includes('intro_city'));
   let overlay = '';
   if (id.startsWith('4-')) overlay = mapPage(s, mask);
   else if (id.startsWith('5-')) overlay = home(s, mask);

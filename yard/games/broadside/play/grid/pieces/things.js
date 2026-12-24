@@ -9,6 +9,7 @@ import { FIT, fitted } from '../her/fit.js'
 import { hinge } from '../her/tube.js'
 import { body, BOATS, boatOf } from './hulls.js'
 import { INK } from './palette.js'
+import { SHAPES } from './scrap.js'
 
 const PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), P = INK.her, B = INK.herToo, W = INK.herSide, D = INK.herDark, L = INK.hers
 // ---------------------------------------------------------------- shapes that only a picture has
@@ -45,6 +46,14 @@ const wound = (g) => {
 }
 /** a length of his side, from above: he fills all that lies below it */
 const hisSide = (g) => hue(g, INK.him).prism([[-110, 4], [110, 4], [110, 56], [-110, 56]], -24, -14, { bev: 1.4 })
+/** a length of his side, lying flat, with a long tear along x: hot at its lips, his frames bare in it, and what is left of the plates there bent up */
+const rent = (g) => {
+  const mid = [[-104, 2], [-82, -5], [-66, 6], [-47, -8], [-30, 5], [-9, -9], [9, 6], [27, -6], [45, 8], [64, -4], [84, 5], [104, -2]], lip = (s, more = 0) => mid.map(([x, z]) => [x, z + s * (15 * (1 - (x / 104) ** 2) + more)])
+  hue(g, INK.him).prism([...lip(-1), [104, -90], [-104, -90]], -6, 0, { bev: 0.8 }); hue(g, INK.himToo).prism([[-104, 90], [104, 90], ...lip(1).reverse()], -6, 0, { bev: 0.8 })
+  hue(g, INK.told, KIND.bare).prism([...lip(-1, 1), ...lip(1, 1).reverse()], -9, -8, { bev: 0 }); hue(g, INK.space, KIND.bare).prism([...lip(-1, -3.4), ...lip(1, -3.4).reverse()].filter(([x]) => Math.abs(x) < 90), -8, -7.4, { bev: 0 })
+  for (const [x, q] of [[-58, 0.1], [-24, -0.12], [14, 0.06], [52, -0.1]]) g.at(x, -7, 0, [0, q, 0], () => hue(g, INK.himDark ?? D).box(0, 0, 0, 4, 3, 34, { bev: 0.3 }))
+  for (const [x, z, q, l, w] of [[-70, -4, -1, 13, 13], [-38, -18, -0.7, 17, 15], [-2, -23, -0.9, 14, 12], [33, -17, -0.6, 18, 14], [66, -10, -1, 11, 10], [-52, 16, 0.8, 13, 12], [-16, 14, 0.6, 18, 15], [20, 18, 1, 13, 11], [54, 16, 0.7, 16, 13]]) g.at(x, -1, z, [q, 0.15 * Math.sin(x), 0], () => hue(g, INK.him).prism([[-w / 2, 0], [w / 2, 0], [w * 0.36, Math.sign(-q) * -l], [-w * 0.1, Math.sign(-q) * -l * 0.72], [-w * 0.42, Math.sign(-q) * -l * 0.9]].map(([u, v]) => [u, -v]), -0.8, 0.8, { bev: 0.4 }))
+}
 /** a bay from inside: one stands at its back wall, and its mouth is open toward +z */
 const within = (g) => {
   const X = 27, H = 26, Z = 40; hue(g, INK.bay).box(0, -1, 0, 2 * X, 1, 2 * Z, { bev: 0 }); hue(g, D).box(0, H, 0, 2 * X, 1, 2 * Z, { bev: 0 }); for (const s of [-1, 1]) { hue(g, W).box(s * X, 0, 0, 1, H, 2 * Z, { bev: 0 }); hue(g, P).box(s * (X - 1.4), 0, Z, 5, H, 4, { bev: 0.6 }); hue(g, INK.lamp, KIND.lamp).box(s * (X - 3), 0.1, -2, 1, 0.6, 2 * Z - 8, { bev: 0 }); for (const z of [-20, 0, 20]) hue(g, B).box(s * (X - 1), 0, z, 2, H, 4, { bev: 0.4 }) }
@@ -77,6 +86,11 @@ export const PLAIN = {
   rerun: [-26, 38, (a) => { a.ship('torpedoOurs', { at: [20, 0, 0], run: 0.2 }); a.ship('torpedoOurs', { at: [-22, 0, 0], run: 0.2 }) }],
   ahead: [-58, 24, (a) => { a.her({ run: 1 }); for (const [x, y, z, r] of slabs.engines) a.flame([x, y, z], [x - 130, y, z], r * 1.3) }],
   seal: [28, 26, (a) => { a.steel(bays(1)); a.steel((g) => { for (let i = 0; i < 4; i++) hue(g, P).box(0, 0.4 + i * 4.1, 15.4 + (i % 2) * 1.2, 38.6, 3.6, 2.4, { bev: 0.8 }) }) }],
+  roll: [40, 40, (a) => { const q = 1.1, p = (x, y, z) => [x, Math.cos(q) * y - Math.sin(q) * z, Math.sin(q) * y + Math.cos(q) * z]; a.her({ turn: [q, 0, 0], run: 0.5 }); for (const [x, , z] of slabs.jets) for (const s of [-1, 1]) a.flame(p(x, 8 * s, -54 * s), p(x, 84 * s, -64 * s), 11) }, { perspective: true, fov: 46, eye: [250, 60, 150], target: [50, 0, 10], sun: [0.9, 0.3, 0.1] }],
+  // out of her open stern: a cradle, a plate, a crane arm, and a truss that has just met a bow
+  jettison: [180, 20, (a) => { a.her({ run: 0.3 }); for (const [i, x, y, z, ...turn] of [[1, -214, 10, 30, 0.3, 0.3, 0.12], [0, -246, 34, -34, 0.9, 0.7, 0.5], [2, -262, -4, 36, 0.2, 2.6, 0.5], [3, -308, 24, -14, 0.7, -0.5, 0.3]]) a.steel(SHAPES[i], { at: [x, y, z], turn, k: 1.15 }); a.ship('gunboat', { his: true, at: [-352, 6, 10], k: 3.2 }); a.burst([-318, 16, 10], 26) }, { perspective: true, fov: 44, eye: [-300, 70, 130], target: [-262, 6, 0] }],
+  // his side stands open, one small craft comes to weld it, and the next torpedo is there first
+  seam: [180, 40, (a) => { a.steel(rent); a.ship('torpedoOurs', { at: [6, 34, 6], turn: [0, 0.35, -1.05], k: 1.7 }); a.flame([-4, 53, 10], [-24, 92, 17], 6); a.ship('tug', { his: true, at: [60, 18, 40], turn: 2.5, k: 1.3 }); a.burst([-46, -2, -4], 16) }, { perspective: true, fov: 42, eye: [0, 130, 90], target: [4, 10, 4] }],
   hold: [42, 26, (a) => { a.steel(turret(2, 4.2, 12, 30)); for (const z of [-6.5, 6.5]) a.burst([28.4, 7, z], 8) }],
   // ---- what stays when he is beaten: the crew of his yard, and it mends her
   hisCrew: [30, 22, (a) => { a.steel(mended); for (const [x, y] of [[-17, 3], [0, 6]]) a.ship('tug', { his: true, at: [x, y, 40], turn: -PI / 2, k: 1.5, run: 0.35 }); a.burst([-27, 20, 22], 17); a.burst([12, 22, 22], 17) }],

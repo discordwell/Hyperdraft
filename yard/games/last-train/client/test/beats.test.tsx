@@ -457,6 +457,23 @@ describe("the cue table on the foes' turn", () => {
     expect(b).toMatchObject({ at: [FIG.hero, FIG.car(2)], hits: 3 });
     expect(laid[i]!.at + laid[i]!.dur).toBe(laid[blows[0]!.i]!.at);
   });
+
+  // Regression (a player's look, 2026-12-24): the train's run into the house was two things a page apart, a star on Daisy's
+  // cab, and the house in pieces under the cowcatcher.
+  it("lands what Daisy takes of running into the house on the house", () => {
+    const opened = structuredClone(fightStart(game, "a2_town"));
+    if (opened.inner.screen.screen !== "encounter") throw new Error("no fight");
+    (opened.inner.screen.enc.enemies[0] as { hp: number }).hp = 281;
+    Object.assign(opened.inner.run, { hp: 200, maxHp: 200 });
+    const card = engine.legal(engine.observe(opened)).map((l) => String(l.key)).find((k) => k.startsWith("play:") && k.endsWith(":e1"))!;
+    const { laid, state } = stepLaid(steps(opened, [card, "endTurn:"]).state, "endTurn:");
+    expect(engine.present(state).inner.encounter?.enemies).toHaveLength(1);
+    const { i, b } = first(laid, (x) => x.beat === "hit" && x.who === FIG.hero && x.on !== undefined);
+    expect(b).toMatchObject({ on: "e2" });
+    expect(first(laid, (x) => x.beat === "scenery" && x.cue === "rams").i).toBe(i - 1);
+    // Whatever else hits her that turn lands on her.
+    expect(beats(laid).filter((x) => x.b.beat === "hit" && x.b.on !== undefined)).toHaveLength(1);
+  });
 });
 
 describe("health given back", () => {

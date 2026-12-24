@@ -7,19 +7,22 @@
 //   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/phone-layout.test.tsx
 
 import { describe, expect, it } from "vitest";
-import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
+import type { ActionKey, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
+import { TABLE, spotUnder } from "../../../../packages/shell/src/ui/hand/plays.ts";
 import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
+import { stageDrop } from "../held.ts";
 import { ROOMS } from "../../content/fights.ts";
 import type { FightKey } from "../../content/keys.ts";
 import { fight } from "../../content/keys.ts";
+import { Pot } from "../rail/pot.ts";
 import { openingOf } from "../said.ts";
 import { game } from "../../content/index.ts";
 import { chipsAt } from "../ahead.tsx";
 import { aspectOf } from "../art.tsx";
 import { sightOver } from "./sight.ts";
-import { CAR, COUPLING, leverPress, leverRows } from "../layout.tsx";
+import { CAR, COUPLING, goesUnder, leverPress, leverRows } from "../layout.tsx";
 import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
@@ -122,6 +125,8 @@ describe("the fight on a phone", () => {
 
   // Regression (looked at, 2026-12-23): at 844 by 390 what a foe meant to do stood on its legs or wheels, half of it
   // beside them, and in a fight with foes ahead the energy and the piles stood at the other end of the page.
+  // One who goes under her train stands clear of its first copy under her engine, where her own plate is over its head: what
+  // it means to do stands beside that plate, at its shoulder (a stranger's look, 2026-12-24).
   it("has what each foe on the ground means to do over its own head, and the energy and the piles in one place in every fight", () => {
     const faults: string[] = [];
     for (const size of PHONE_SIZES) {
@@ -132,7 +137,9 @@ describe("the fight on a phone", () => {
         for (const f of l.foes) {
           if (f.place.at === "aboard") continue;
           const middle = f.box.x + f.box.w / 2;
-          if (f.intent.y > f.box.y + EPS || Math.abs(f.intent.x - middle) > f.box.w / 2 + EPS) faults.push(`${size.w}x${size.h} ${name}: ${f.id}'s is off its head`);
+          const past = intentPress(f.intent).x - l.hero.plate.x - l.hero.plate.w;
+          const under = goesUnder(input.foes.find((x) => x.uid === f.uid)!.kind);
+          if (f.intent.y > f.box.y + EPS || (under ? Math.abs(past) > TAP / 2 : Math.abs(f.intent.x - middle) > f.box.w / 2 + EPS)) faults.push(`${size.w}x${size.h} ${name}: ${f.id}'s is off its head`);
         }
       }
       expect(places.size, `${size.w}x${size.h}`).toBe(1);
@@ -227,6 +234,19 @@ describe("the fight on a phone", () => {
         if (lands === null || lands.startsWith("flatcar")) faults.push(`${size.w}x${size.h} ${name}: the stage's aim lands on ${lands}`);
       }
     expect(faults.slice(0, 40)).toEqual([]);
+  });
+
+  // Regression (a player's look by finger, 2026-12-24): the ground reached down over the counters to the tabs, so a card
+  // pulled up a little and let go beside them was played.
+  it("plays no card let go beside the counters, and leaves it the ground over them", () => {
+    for (const size of PHONE_GRID) {
+      const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [] }, aspectOf);
+      const ground = stageDrop(l), spots = [{ id: TABLE, name: TABLE, rect: ground, says: "", exact: false, does: { t: "play", key: "play" as ActionKey } }] as const;
+      const over = (y: number): string | null => spotUnder(spots, l.hand, ground, l.counters.x + l.counters.w + 30, y);
+      expect([size, over(l.counters.y + l.phone.piles[2].h / 2)]).toEqual([size, null]);
+      expect([size, over(l.counters.y - 10)]).toEqual([size, TABLE]);
+      expect(ground.h).toBeGreaterThan(100);
+    }
   });
 
   it("keeps the lever in the bottom right corner and the hand along the bottom, under the thumbs", () => {
@@ -354,6 +374,19 @@ describe("the line said as a fight opens, on a phone", () => {
         for (const p of [l.hero.plate, ...l.foes.map((f) => f.plate).filter((q) => q.y === l.hero.plate.y)]) if (meets(r, p)) faults.push(`${size.w}x${size.h} ${name}`);
       }
     expect(faults.slice(0, 20)).toEqual([]);
+  });
+
+  // Regression (played at 844 by 390, 2026-12-24): the Riverboat Queen stands with her feet right of her picture's middle, and
+  // her line was written over her rake and the chip on it through all of turn 1.
+  it("is written clear of the Riverboat Queen's rake", () => {
+    const lines = openingOf(fight("a1_queen") as string);
+    for (const size of PHONE_SIZES) {
+      const l = phoneTrainLayout(box(size), { flatcars: 5, cars: {}, foes: [{ uid: 1, kind: "riverboat_queen", place: { at: "alongside" } as FoePlace }] }, aspectOf);
+      const [r, she] = [phoneCaptionRoom(l, lines), l.foes[0]!];
+      const rake = Pot.rake({ art: she.art, x: she.feet.x, y: she.feet.y, w: she.box.w, h: she.box.h }, "idle");
+      const chips = { x: rake.x - rake.r, y: rake.y - 4 * rake.r, w: 2 * rake.r, h: 5 * rake.r };
+      expect([meets(r, chips), meets(r, { ...she.box, x: chips.x })], `${size.w}x${size.h}`).toEqual([false, false]);
+    }
   });
 
   // Regression (a player's run, 2026-12-22): with two dogs alongside no ground was left, and the line that says which
@@ -524,7 +557,7 @@ describe("a held card's sheet and the bar", () => {
   // Regression (played by touch at 844 by 390, 2026-12-22): Clinker's two lines on the bar cut the last digit of "2/12".
   it("leaves the money and the day whole beside a line said on the bar", () => {
     const item = (text: string): number => Math.max(TAP, 18 + 5 + textW(text.length, 16, "digits"));
-    for (const [money, day] of [["99", "2/12"], ["999", "2/12"], ["141", "10/12"]] as const) expect(BAR_PARTS.left, `${money}, ${day}`).toBeGreaterThanOrEqual(12 + item(money) + 14 + item(day));
+    for (const [money, day] of [["20", "2/12"], ["112", "2/12"], ["112", "10/12"]] as const) expect(BAR_PARTS.left, `${money}, ${day}`).toBeGreaterThanOrEqual(12 + item(money) + 14 + item(day));
   });
 });
 

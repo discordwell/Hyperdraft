@@ -1,11 +1,13 @@
-// RULES as this game draws it (packages/shell/src/game.ts `WikiParts`): its front in four drawers of pictures, a word's sign
-// beside the word, and the page of a foe, a card and a keepsake. The front stands from the press, its drawers' names over
+// RULES as this game draws it (packages/shell/src/game.ts `WikiParts`): its front in five drawers of pictures, a word's sign
+// beside the word, and the page of a foe, a card, a keepsake and an Unknown. The front stands from the press, its drawers' names over
 // empty places; what fills them is asked for as the player comes near RULES, so neither the title nor a fight waits for it.
 
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { WikiIndex, WikiParts } from "../../../packages/shell/src/game.ts";
 import { later, useLater } from "../../../packages/shell/src/app/later.ts";
+import { TERM } from "../content/term-ids.ts";
+import { UNKNOWN_WAYS } from "../mechanics/fall/gang.ts";
 import { Again, PICTURES } from "./later.tsx";
 import type { Shape } from "./shape.tsx";
 
@@ -23,7 +25,7 @@ function Lore(props: { readonly draw: (it: typeof import("./lore/index.tsx")) =>
   return lost && props.asks === true ? <div style={{ position: "relative", height: 120 }}><Again part={LORE} /></div> : props.till;
 }
 
-const DRAWERS = { signs: "Signs", hunters: "Hunters", cards: "Gang and tricks", keepsakes: "Keepsakes" } as const;
+const DRAWERS = { signs: "Signs", hunters: "Hunters", cards: "Gang and tricks", keepsakes: "Keepsakes", unknowns: "Unknowns" } as const;
 export type Drawer = keyof typeof DRAWERS;
 /** The drawer that stands open, on the way back from a page and the next time RULES is opened. */
 let last: Drawer = "signs";
@@ -55,11 +57,12 @@ export const lore: Pick<WikiParts<Shape>, "index" | "page" | "near"> = {
   near,
   page: (page, hard) => {
     const id = page.id.slice(2);
+    if (page.id === `t:${TERM.unknown}`) return { sign: <Lore draw={({ WordSign }) => <WordSign page={page.id} />} />, body: <Lore asks draw={({ UnknownWord }) => <UnknownWord page={page} />} /> };
     switch (page.kind) {
       case "foe": return { whole: true, sign: <Lore draw={({ FoePicture }) => <FoePicture id={id} />} />, body: <Lore asks draw={({ FoePage }) => <FoePage id={id} hard={hard} />} /> };
       case "card": return { whole: true, body: <Lore asks draw={({ CardPage }) => <CardPage page={page} />} /> };
       case "trophy": return { whole: true, sign: <Lore draw={({ KeepsakePicture }) => <KeepsakePicture id={id} />} />, body: <Lore asks draw={({ KeepsakePage }) => <KeepsakePage page={page} />} /> };
-      case "term": case "rule": return { sign: <Lore draw={({ WordSign }) => <WordSign page={page.id} />} /> };
+      case "term": case "rule": return Object.hasOwn(UNKNOWN_WAYS, id) ? { whole: true, sign: <Lore draw={({ UnknownPicture }) => <UnknownPicture id={id} />} />, body: <Lore asks draw={({ UnknownPage }) => <UnknownPage id={id} />} /> } : { sign: <Lore draw={({ WordSign }) => <WordSign page={page.id} />} /> };
     }
   },
 };

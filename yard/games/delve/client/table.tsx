@@ -47,7 +47,9 @@ import type { Heavier } from "../mechanics/noise/index.ts";
 import { drawsWords, heavierWords, oneOf } from "../mechanics/noise/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, FoeKind, FoeSign, Size as OpSize, WaitRoom } from "../mechanics/types.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
-import { figure } from "./skin/cast.ts";
+import { foeHeight, isHeavy, type FoeRoom } from "./foe-heights.ts";
+import { figure, ownLook } from "./skin/cast.ts";
+import { manOf } from "./skin/men.ts";
 import { DEN, denW } from "./skin/den.ts";
 import { figureAspect, look } from "./art.tsx";
 import { LIES, doingArt, doingOf, KING_STANDS, kingOver, menOn, slabsUnder } from "./foe-looks.ts";
@@ -241,6 +243,10 @@ const HEAVY_PLATE_W = 300;
 const FOE_GAP = 12;
 /** The widest place a foe stands in, and how much wider than its place a foe's figure may stand. */
 const FOE_SLOT_MAX = 400;
+/** The same of an elite or a boss who has the row to himself but for one place. */
+const LEAD_SLOT_MAX = 560;
+/** The place of an elite or a boss who stands with two ordinary foes or more, beside one of theirs. */
+const LEAD_PLACE = 1.25;
 /**
  * The narrowest place a foe stands in while the stage has room to its left: a crowded fight's foes move toward Wren
  * before their plates grow too narrow for their health (T7 r2 fixer, 2026-12-09, looker-screen 4: at 1024 by 768 a
@@ -271,16 +277,20 @@ const INTENT_ROOM = 50;
 /** The voxel finals' figures (final/voxel/manifest.json): each one's height, as a share of its picture's ground. */
 const CHARACTERS: Readonly<Record<string, { readonly height: number } | undefined>> = (VOXEL as { readonly characters?: Readonly<Record<string, { readonly height: number }>> }).characters ?? {};
 
+/** The Adder's head as it lies along the ground is broad and low: it stands so much of her height, over all who live there. */
+const OWN_TALL: Readonly<Record<string, number>> = { delve_adder: 1.1 };
+
 /**
- * How tall a built figure stands beside Wren, by its content id (`delve_wolf`): its final's height over hers, or
- * undefined for a figure the art run has not built (a stand-in, sized as a foe is).
+ * How tall a foe stands beside Wren, by its content id (`delve_wolf`): its final's height over hers; one that has no
+ * final, or a body of his own since (skin/men.ts), as tall as he is built beside her; or undefined for one nobody has built (a stand-in, sized as a
+ * foe is). Regression (2026-12-24): eighteen of the thirty-eight had no final and were sized as stand-ins, so the Toad,
+ * the Badger and the Geode stood lower than a watchman, and a Fieldstone as tall as they.
  */
 export function tallOf(enemy: string): number | undefined {
-  // The King's house and the King in gold have no finals of their own: as tall as they are built beside her (skin/walker.ts, skin/gilded.ts; 2026-12-24).
-  if (enemy === HOUSED || enemy === GILDED || enemy === ADDER) return figure(`enemy/${enemy}`).h / figure("hero").h;
-  const hero = CHARACTERS["player"]?.height;
-  const it = CHARACTERS[enemy]?.height;
-  return hero === undefined || it === undefined || hero <= 0 ? undefined : it / hero;
+  const own = OWN_TALL[enemy], hero = CHARACTERS["player"]?.height, it = manOf(enemy.replace("delve_", "")) === undefined ? CHARACTERS[enemy]?.height : undefined;
+  if (own !== undefined) return own;
+  if (hero !== undefined && it !== undefined && hero > 0) return it / hero;
+  return ownLook(`enemy/${enemy}`) ? figure(`enemy/${enemy}`).h / figure("hero").h : undefined;
 }
 
 /**
@@ -438,21 +448,25 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const captionEnd = heroX + heroH * figureAspect("hero") / 2 + 216;
   const from = most > 3 ? rowStart : Math.max(rowStart, captionEnd);
   const slot = Math.min(FOE_SLOT_MAX, (to - from) / most);
-  const plateW = (i: number): number => Math.min(shapes.heavy?.[i] === true ? HEAVY_PLATE_W : FOE_PLATE_W, slot - FOE_GAP);
-  const first = from + (to - from - k * slot) / 2 + slot / 2;
-  const foeH = Math.min(280, room * 0.68);
-  const fits = (full: number, room: number, aspect: number | undefined): number => Math.round(Math.min(full, (room * FOE_SPREAD) / Math.max(0.1, aspect ?? 1)));
   const common = Math.min(slot, (to - from) / Math.max(most, COMMON_PACK));
+  // An elite or a boss among ordinary foes has more of the row than they. With one before him, or none yet, that is all
+  // but that one's place, which is a pack's; behind more of them a place wider than theirs. With no more than theirs a
+  // broad boss stood lower than his folk (2026-12-24).
+  const leads = most > 1 && foes.filter((_, i) => isHeavy(shapes, i)).length === 1, lead = most === 2 ? 2 : LEAD_PLACE;
+  const folk = leads ? Math.min(common, (to - from) / (most - 1 + lead)) : slot;
+  const places = Array.from({ length: k }, (_, i) => (leads && isHeavy(shapes, i) ? Math.min(LEAD_SLOT_MAX, folk * lead) : folk));
+  const start = from + (to - from - places.reduce((w, p) => w + p, 0)) / 2;
+  const middle = (i: number): number => start + places.slice(0, i).reduce((w, p) => w + p, 0) + places[i]! / 2;
+  const plateW = (i: number): number => Math.min(isHeavy(shapes, i) ? HEAVY_PLATE_W : FOE_PLATE_W, places[i]! - FOE_GAP);
+  // Beside ordinary foes he stands over the gap they leave.
+  const wide = (i: number): number => (!isHeavy(shapes, i) ? Math.min(common, folk) * FOE_SPREAD : places[i]! * FOE_SPREAD + (isHeavy(shapes, i - 1) || isHeavy(shapes, i + 1) ? 0 : common * (1 - FOE_SPREAD)));
   // A built figure stands at its height beside Wren's as the voxel finals give it (final/voxel/manifest.json
   // `characters.*.height`), so the King stands over his folk and a crawler at Wren's knee; no taller than leaves its
   // intent on the page. A stand-in stands at a foe's height as before (T7 r9 fight unit, 2026-12-11).
-  const tallest = room - INTENT_ROOM;
-  const full = (i: number): number => {
-    const t = shapes.tall?.[i];
-    return t === undefined ? foeH : Math.min(tallest, heroH * t);
-  };
+  const foeH = Math.min(280, room * 0.68);
+  const holds: FoeRoom = { tallest: room - INTENT_ROOM, her: heroH, standIn: foeH };
   const hero = place(HERO, heroX, heroH, HERO_PLATE_W);
-  const figures = [{ ...hero, plate: { ...hero.plate, x: heroPlate.x } }, ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, fits(full(i), shapes.heavy?.[i] === true ? slot : common, shapes.foes?.[i]), plateW(i)))];
+  const figures = [{ ...hero, plate: { ...hero.plate, x: heroPlate.x } }, ...foes.map((uid, i) => place(foeFigure(uid), middle(i), foeHeight(shapes, i, wide(i), holds), plateW(i)))];
   // Each arrival told stands inside the rim, wholly in the window: the first at the window's edge, each later one a step
   // toward the light, all of them narrower the more there are (T7 r1 fixer, 2026-12-09, the verifier's finding 3: sized
   // to twice the rim and centred on it, a told wolf stood half off the window and over the last foe). Each stands short
@@ -462,7 +476,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // leaving drifted past the window's edge; looker-first-timer F5: two told wolves 24 px apart merged into one shape
   // with eight legs, their 45 px chips one over the other).
   const inner = rimW - Math.ceil((EXIT_SLIDE * W) / 1440) - 2;
-  const apart = waitingApart(told, inner, (k - foes.length) * slot);
+  const apart = waitingApart(told, inner, places.slice(foes.length).reduce((w, p) => w + p, 0));
   const waiting = Array.from({ length: told }, (_, i) => {
     const height = Math.round(Math.min(foeH * 0.7, apart.w / Math.max(0.1, shapes.told?.[i] ?? 1)));
     return place(toldFigure(i), rim.x + inner - apart.w / 2 - i * apart.step, height, rimW);
@@ -924,7 +938,8 @@ function goldSeen(m: Pick<Model, "obs" | "shown">, he: EnemyView): GoldSeen {
 /** His house as the page has it: what falls off it as a replay runs is the stage's own to tell (house-moves.ts). */
 function houseSeen(m: Pick<Model, "obs" | "shown">, he: EnemyView): HouseSeen {
   const f = seenIn(m, he), notches = Array.from({ length: HOUSE.parts - 1 }, (_, i) => i + 1);
-  return { lost: notches.filter((i) => he.hp * HOUSE.parts <= he.maxHp * i).length, lies: f?.down === true, up: f?.at !== undefined };
+  const lies = f?.down === true, foot = f?.at !== undefined ? "left" : f?.next !== undefined ? "right" : null;
+  return { lost: notches.filter((i) => he.hp * HOUSE.parts <= he.maxHp * i).length, lies, up: !lies && f?.at !== undefined, ...(lies && foot !== null ? { kicks: foot } : {}) };
 }
 
 /**
@@ -1026,7 +1041,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
   const l = layoutOfModel(m, box);
   const local = (p: { readonly x: number; readonly y: number }) => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
   const foes = standing(m);
-  const told = { will: o.turn?.after.signs ?? [], done: stillDone(m), fist: course?.foes.find((f) => f.ask === "stowe"), ore: oreTold(m, o) };
+  const told = { will: o.turn?.after.signs ?? [], done: stillDone(m), fist: course?.foes.find((f) => f.ask === "stowe"), ore: oreTold(m, o), stones: course?.blocks.filter((b) => b.stone === true).length ?? 0 };
   const by = mender(m), fallen = lying(m);
   // What each foe holds or does by its own rule (foe-looks.ts), on its figure.
   const artOf = (e: (typeof foes)[number]): string => {

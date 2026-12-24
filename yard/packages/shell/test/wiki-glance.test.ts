@@ -11,15 +11,19 @@ import { testStore } from "./helpers.ts";
 
 const framed: GameClient<TinyShape> = { ...tiny, wiki: { ...tiny.wiki, frame: later(async () => ({})) } };
 
-/** W down at 1000 ms and up `held` ms later, on a page that is busy for a second meanwhile. */
-function pressed(held: number, store = testStore({ game: framed }).store): void {
+/** W down at 1000 ms and up `held` ms later, which the page, busy for a second, hears at 2100; the wiki is drawn at `drawnAt`. */
+function pressed(held: number, { store = testStore({ game: framed }).store, drawnAt = 1016 } = {}): void {
   const heard = new Map<string, (e: unknown) => void>();
   vi.stubGlobal("document", { querySelectorAll: () => [], activeElement: null });
   vi.stubGlobal("addEventListener", (type: string, told: (e: unknown) => void) => heard.set(type, told));
   vi.stubGlobal("removeEventListener", (type: string) => heard.delete(type));
+  const frames: (() => void)[] = [];
+  vi.stubGlobal("requestAnimationFrame", (told: () => void) => frames.push(told));
   const now = vi.spyOn(performance, "now").mockReturnValue(1000);
   const key = { key: "w", code: "KeyW", repeat: false, metaKey: false, altKey: false, ctrlKey: false, shiftKey: false, target: null, preventDefault: () => {} };
   expect(wikiTakes(store, { ...key, timeStamp: 1000 })).toBe(true);
+  now.mockReturnValue(drawnAt);
+  for (const told of frames) told();
   now.mockReturnValue(2100);
   heard.get("keyup")!({ ...key, timeStamp: 1000 + held });
 }
@@ -34,7 +38,7 @@ describe("the wiki's key", () => {
   // Regression (2026-12-24, both games on a slow machine): the first W opened the wiki and shut it at once, for the page
   // heard the key go up only when the wiki was drawn, and took it for one held down.
   it("opens it by a short press, however long the page takes to draw it", () => {
-    pressed(80);
+    pressed(80, { drawnAt: 2090 });
     expect(wiki.isOpen()).toBe(true);
   });
 
@@ -47,7 +51,7 @@ describe("the wiki's key", () => {
     expect(store.openWay(null)).toBe(true);
     let list: unknown = "unread";
     wiki.asksFirst(() => ((list = store.wayList()), null));
-    pressed(80, store);
+    pressed(80, { store });
     wiki.asksFirst(null);
     expect([wiki.isOpen(), list]).toEqual([true, null]);
   });

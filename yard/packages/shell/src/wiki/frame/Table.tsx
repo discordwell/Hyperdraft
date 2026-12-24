@@ -6,7 +6,7 @@
 // down, and everything that has an entry stays lit with its name; one points at a thing and its answer stands beside it".
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { LitThing, Stands } from "../lit-thing.ts";
+import type { LitThing, Part, Stands } from "../lit-thing.ts";
 import { ROOM } from "../room.ts";
 import { cls, useShut } from "./bits.tsx";
 import { cap } from "./made.ts";
@@ -53,8 +53,9 @@ export function tagOf(t: Pick<LitThing, "to" | "kind" | "wears">, name: string, 
 /** What a name says once: a kind of thing, and each foe, of two of a kind too, however many places it stands in (a phone has its plate apart from its figure). */
 export const namedAs = (t: Pick<LitThing, "to" | "kind" | "who">, i: number): string => (t.who !== undefined ? `${t.to} ${t.who}` : t.kind === "foe" ? `${t.to} #${i}` : t.to);
 
-/** A name to be written: how large it is, on what, and where the plate under a figure begins. */
-export type Name = { readonly w: number; readonly h: number; readonly of: Flat; readonly seam?: number; readonly foe: boolean };
+/** A name to be written: how large it is, on what, where words and numbers stand on that, and where the plate under a figure begins. */
+export type Name = { readonly w: number; readonly h: number; readonly of: Flat; readonly reads?: readonly Flat[]; readonly seam?: number; readonly foe: boolean };
+const partOf = (b: Flat, r: Part): Flat => ({ x: b.x + r.x * b.w, y: b.y + r.y * b.h, w: r.w * b.w, h: r.h * b.h });
 const cut = (a: Flat, b: Flat): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
 /** What a place for a name costs: a px² of something one reads there, of a name written before it, a px to one side, and each place that would have been better. */
@@ -62,23 +63,25 @@ const COST = { hides: 4, name: 8, aside: 6, way: 60 } as const;
 
 /**
  * Where each name is written, at its thing: under a foe, else on the seam between it and its plate, else over its head; on
- * the lower edge of anything else, else inside it, else on its upper edge. Where that covers something one reads there
- * (`keep`: the cards, the plates and the small signs) or another name, it goes to one side, past it, or to the next of them.
+ * the lower edge of anything else, else inside it, else on its upper edge, else under it or beside it. Where that covers
+ * something one reads there (`keep`: the cards, the plates and the small signs; and the words and numbers on the things) or
+ * another name, it goes to one side, past it, or to the next of them.
  */
 export function namesAt(names: readonly Name[], keep: readonly Flat[], room: { readonly w: number; readonly h: number }): readonly { readonly x: number; readonly y: number }[] {
-  const put: Flat[] = [];
+  const put: Flat[] = [], read = [...keep, ...names.flatMap((n) => n.reads ?? [])];
   return names.map(({ w, h, of, seam, foe }) => {
-    const x = Math.max(0, Math.min(room.w - w, of.x + (of.w - w) / 2));
-    const low = of.y + of.h, ways = foe ? [low + 2, ...(seam === undefined ? [] : [seam - h - 1]), of.y - h - 2] : [low - h / 2, low - h - 3, of.y - h / 2];
+    const x = Math.max(0, Math.min(room.w - w, of.x + (of.w - w) / 2)), low = of.y + of.h, on = (...ys: readonly number[]) => ys.map((y) => ({ x, y }));
+    const beside = [of.x + of.w + 4, of.x - w - 4].map((at) => ({ x: at, y: of.y + (of.h - h) / 2 }));
+    const ways = foe ? on(low + 2, ...(seam === undefined ? [] : [seam - h - 1]), of.y - h - 2, low - h) : [...on(low - h / 2, low - h - 3, of.y - h / 2, low + 2), ...beside];
     let best: { readonly at: Flat; readonly cost: number } | null = null;
-    [...ways, ...(foe ? [low - h] : [])].forEach((y, way) => {
-      if (y < 0 || y + h > room.h) return;
-      const past = [...keep, ...put].filter((b) => cut({ x, y, w, h }, b) > 0).flatMap((b) => [b.x + b.w + 2, b.x - w - 2]);
-      for (const to of [x, ...past]) {
+    ways.forEach((way, n) => {
+      if (way.y < 0 || way.y + h > room.h) return;
+      const over = (at: Flat, all: readonly Flat[]): number => all.reduce((sum, b) => sum + cut(at, b), 0);
+      const past = way.x !== x ? [] : [...read, ...put].filter((b) => cut({ ...way, w, h }, b) > 0).flatMap((b) => [b.x + b.w + 2, b.x - w - 2]);
+      for (const to of [way.x, ...past]) {
         // To one side it is still its name while half of it stands at the thing.
-        if (to < 0 || to + w > room.w || Math.min(to + w, of.x + of.w) - Math.max(to, of.x) < Math.min(w, of.w) / 2) continue;
-        const at = { x: to, y, w, h }, over = (all: readonly Flat[]): number => all.reduce((n, b) => n + cut(at, b), 0);
-        const cost = COST.hides * over(keep) + COST.name * over(put) + COST.aside * Math.abs(to - x) + COST.way * way;
+        if (to < 0 || to + w > room.w || (to !== way.x && Math.min(to + w, of.x + of.w) - Math.max(to, of.x) < Math.min(w, of.w) / 2)) continue;
+        const at = { x: to, y: way.y, w, h }, cost = COST.hides * over(at, read) + COST.name * over(at, put) + COST.aside * Math.abs(to - way.x) + COST.way * n;
         if (best === null || cost < best.cost) best = { at, cost };
       }
     });
@@ -107,21 +110,23 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
     const tags = [...table.current!.querySelectorAll<HTMLElement>(".wk-tag")].map((el) => ({ el, i: Number(el.parentElement!.dataset["wkLit"]) }));
     tags.sort((a, b) => Number(lit.things[b.i]!.kind === "foe") - Number(lit.things[a.i]!.kind === "foe"));
     const drawn = (b: Box): Flat => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
-    const tagged = new Set(tags.map((t) => t.i));
+    const tagged = new Set(tags.map((t) => t.i)), reads = (i: number): readonly Flat[] => (lit.things[i]!.reads ?? []).map((r) => partOf(drawn(at[i]!), r));
     // A card is read wherever it lies: a phone's ticket of it, 62 px high, is no "card" by its shape, and a foe's name lay on it.
-    const read = (i: number): boolean => !tagged.has(i) && (lit.things[i]!.kind !== "thing" || lit.things[i]!.face !== undefined);
-    const keep = order.flatMap((i) => (read(i) ? [drawn(at[i]!)] : (at[i]!.signs ?? []).map(drawn)));
-    const names = tags.map(({ el, i }): Name => ({ w: el.offsetWidth, h: el.offsetHeight, of: drawn(at[i]!), foe: lit.things[i]!.kind === "foe", ...(at[i]!.seam === undefined ? {} : { seam: at[i]!.seam! * k }) }));
+    const whole = (i: number): boolean => lit.things[i]!.kind !== "thing" || lit.things[i]!.face !== undefined;
+    const keep = order.flatMap((i) => (!tagged.has(i) && whole(i) ? [drawn(at[i]!)] : [...(at[i]!.signs ?? []).map(drawn), ...(tagged.has(i) ? [] : reads(i))]));
+    const names = tags.map(({ el, i }): Name => ({ w: el.offsetWidth, h: el.offsetHeight, of: drawn(at[i]!), reads: reads(i), foe: lit.things[i]!.kind === "foe", ...(at[i]!.seam === undefined ? {} : { seam: at[i]!.seam! * k }) }));
     namesAt(names, keep, { w: box.w * k, h: box.h * k }).forEach((p, n) => {
       const { el } = tags[n]!, { of } = names[n]!;
       el.style.left = `${p.x - of.x}px`;
       el.style.top = `${p.y - of.y}px`;
     });
   });
+  // What is small is lit as by a lamp; what is as high as the page has corners of its own, with something in them.
   const holes = order.map((i) => {
-    const b = at[i]!, crisp = lit.things[i]!.kind === "card" || lit.things[i]!.kind === "sign" || lit.things[i]!.face !== undefined;
-    const m = crisp ? 2 : -4, width = Math.max(2, b.w * k + 2 * m), height = Math.max(2, b.h * k + 2 * m);
-    return { i, crisp, hole: <rect key={i} x={b.x * k - m} y={b.y * k - m} width={width} height={height} rx={crisp ? 8 : Math.min(width, height) / 2.6} /> };
+    const b = at[i]!, { kind, face } = lit.things[i]!, crisp = kind === "card" || kind === "sign" || face !== undefined, whole = kind === "thing" && b.h > 0.7 * box.h;
+    // A small figure, one on a phone, would lie wholly in its hole's soft edge.
+    const m = crisp || whole ? 2 : Math.min(b.w, b.h) * k < 40 ? 8 : -4, width = Math.max(2, b.w * k + 2 * m), height = Math.max(2, b.h * k + 2 * m);
+    return { i, crisp, hole: <rect key={i} x={b.x * k - m} y={b.y * k - m} width={width} height={height} rx={crisp || whole ? 8 : Math.min(width, height) / 2.6} /> };
   });
   const soft = holes.filter((h) => !h.crisp).map((h) => h.hole);
   return (
