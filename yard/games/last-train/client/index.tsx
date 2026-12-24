@@ -93,6 +93,7 @@ export const client: GameClient<Shape> = {
   sort: { observation: (o) => o.inner },
   runSaid,
   goesOn,
+  lookback: () => new Worker(new URL("./lookback.worker.ts", import.meta.url), { type: "module" }),
   // The title's own poster on a phone held upright: the engine on the line at dusk.
   cover: { ground: TITLE_PLACE, figure: TITLE_ENGINE, stands: PLACE_PX.rail },
 };
