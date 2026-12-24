@@ -108,13 +108,15 @@ function planks(p:T.Object3D,x:number,y:number,z:number,w:number) {
   weather(g,2,-32);
 }
 
-export function dinner(s:Stage) {
+export function dinner(s:Stage,his=true) {
   ground(s,'bg.front.trench');
   const p=s.actors;
   load(p,-.94,1.53,-3.4,1.82);
-  cauldron(p,-2.49,.038,-2.04,.87);
-  const cook=player(s,'cook',-3.65,.068,-1.9,.655,'idle',.08,true);
-  joint(cook,'weapon').rotation.z=.93;
+  if(his) {
+    cauldron(p,-2.49,.038,-2.04,.87);
+    const cook=player(s,'cook',-3.65,.068,-1.9,.655,'idle',.08,true);
+    joint(cook,'weapon').rotation.z=.93;
+  }
   ledge(p,-3.12,.037,-2.25,2.92,.39);
   const n=nibs(s,1.77,-2.28,.09,3.98,.12);
   reach(n,-1,[-37,55,9],[-41,31,27]);
@@ -162,19 +164,21 @@ export function bunker(s:Stage) {
   stand(s,'wheels',-1.75,-1.72,2.2,8.9,'idle',.1);
 }
 
-export function fire(s:Stage) {
+export function fire(s:Stage,his=true) {
   ground(s,'bg.front.trench');
   const p=s.actors;
   wall(p,-1.84,.65,-3.73,6.16,5.1);
   sandbags(p,-.9,-1.49,-2.46,17,4);
   poolOfLight(p,P.fill,-1.71,.77,-3.35,5.73,4.79,.43);
   poolOfLight(p,P.wick,-1.74,-.04,-3.28,4.35,3.94,.28);
-  const cook=stand(s,'cook',2.57,-1.27,.11,2.29);
-  const blade=joint(cook,'weapon');
-  blade.position.set(-48,45,24);
-  blade.rotation.z=.19;
-  reach(cook,-1,[-44,57,4],[-48,45,27]);
-  poolOfLight(blade,P.violet,-11,32,-3,69,79,.63);
+  if(his) {
+    const cook=stand(s,'cook',2.57,-1.27,.11,2.29);
+    const blade=joint(cook,'weapon');
+    blade.position.set(-48,45,24);
+    blade.rotation.z=.19;
+    reach(cook,-1,[-44,57,4],[-48,45,27]);
+    poolOfLight(blade,P.violet,-11,32,-3,69,79,.63);
+  }
   const v=stand(s,'velvet',-.52,-1.29,1.04,2.32,'idle',.17);
   hover(v,-1.29,.042);
   reach(v,1,[26,57,7],[49,63,17]);
@@ -295,14 +299,14 @@ export function road(s:Stage) {
   poolOfLight(p,P.flare,.17,.32,-1.63,3.96,2.64,.31);
 }
 
-export function journey(s:Stage) {
+export function journey(s:Stage,his=true) {
   highway(s);
   const p=s.actors;
   dome(p,-.27,.06,-6.34,6.16);
   load(p,-1.36,1.27,-4.05,.88,false);
   load(p,.29,.76,-3.43,1.04);
   for(let j=0;j<6;j++) {
-    const a=player(s,j===5?'cook':'brute',1.53+j*.525,.456+j*.035,-2.8,.432,'march',2.72,false,j);
+    const a=player(s,his&&j===5?'cook':'brute',1.53+j*.525,.456+j*.035,-2.8,.432,'march',2.72,false,j);
     if(j!==5) joint(a,'weapon').visible=j%2===0;
   }
   ledge(p,2.99,.56,-3.04,3.12,.61).rotation.z=.067;

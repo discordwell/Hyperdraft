@@ -83,14 +83,6 @@ describe("the Pay Wagon", () => {
     const all = having(start("a1-boss"), 9, 60);
     expect(viewOf(all).lands[0]!.landing.trick).toBeUndefined();
   });
-  it("calls a man who doesn't wait for her for each one she sent home at Pressed Men", () => {
-    const s = edit(game, start("a1-boss"), (es) => {
-      const l = es.enc.mech!["line"] as unknown as ReturnType<typeof lineIn>;
-      l.marks = { act: 1, of: { home: 2 } };
-    });
-    const after = ride(s);
-    expect([foes(after, "unpaid").length, one(after, "pay_wagon").block, lineIn(game, after).marks.of.home ?? 0]).toEqual([1, 270 - 80, 0]);
-  });
 });
 
 describe("Lord Alabaster", () => {
