@@ -62,9 +62,9 @@ import { called } from "./meant.ts";
 import { useMurmurs } from "./murmur.ts";
 import { AskLook, useAway } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
-import { Asked, RingsCome, useWaiter, waits, withWaiter } from "./naming.tsx";
+import { Asked, RingsCome, useWaiter, waits, withOffer, withWaiter } from "./naming.tsx";
 import { Sources, sourceName, sourcesAt } from "./pool.tsx";
-import { armsOut, colourAt, giveInk, inkOf, placesAsked, waysOf } from "./play.ts";
+import { armsOut, colourAt, colourInk, giveInk, inkOf, placesAsked, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, InkCard, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { Clear } from "./spent.tsx";
@@ -197,8 +197,10 @@ function Verdict(props: { readonly board: Board; readonly rect: Rect }) {
   const v = verdict === null ? null : VERDICT[verdict];
   const tip = useTip({ title: v?.words ?? "This turn", line: v?.line(props.board) ?? "Nothing ends this turn." });
   if (v === null) return null;
+  // YOU WIN looks like a key, lime like END TURN's shell under it, and people press it: it presses END TURN. YOU DIE is a sign alone.
+  const press = verdict === "wins" ? () => document.querySelector<HTMLElement>(`[data-control="${CONTROL.endTurn}"]`)?.click() : undefined;
   return (
-    <div {...tip} data-region="verdict" data-verdict={verdict!} role="status" className="display" style={{ ...at(props.rect), ...v.look, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxSizing: "border-box", borderWidth: 2.5, borderStyle: "solid", borderColor: "currentcolor", borderRadius: 12, fontSize: doubt ? 21 : 26, fontWeight: 850, lineHeight: 1, letterSpacing: 0.6, whiteSpace: "nowrap" }}>
+    <div {...tip} onClick={press} data-region="verdict" data-verdict={verdict!} role="status" className="display" style={{ ...at(props.rect), ...v.look, ...(press && { cursor: "pointer" }), display: "flex", alignItems: "center", justifyContent: "center", gap: 8, boxSizing: "border-box", borderWidth: 2.5, borderStyle: "solid", borderColor: "currentcolor", borderRadius: 12, fontSize: doubt ? 21 : 26, fontWeight: 850, lineHeight: 1, letterSpacing: 0.6, whiteSpace: "nowrap" }}>
       <Glyph name={verdict === "dies" ? "dies" : "strike"} size={24} />
       {v.words}
       {doubt && <Glyph name="hidden" size={20} />}
@@ -381,7 +383,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
   const drawn = told !== null && props.taught ? { ...told, next: [] } : told;
   const seen = quiet && drawn !== null ? unwritten(drawn) : drawn;
   const waiter = useWaiter(card, card === null ? null : (hands?.hand.find((x) => x.uid === card.now.uid)?.card ?? null), l?.stage ?? null, l === null ? 1 : measureOf(l.stage, box.form === "phone").k, m.shell.settings);
-  const board = seen === null ? null : withWaiter(seen, waiter);
+  const board = seen === null ? null : withWaiter(withOffer(seen, card, (m.obs as PgObs | null)?.turn ?? null), waiter);
   const riser = useRiser(m, board);
   const away = useAway();
   const [inkSeen, setInkSeen] = useState(false);
@@ -433,7 +435,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
     const view = viewOf(uid);
     const colour = colourAt(drop);
     if (t === null || view === null || colour === undefined) return;
-    inked(giveInk(view, m.local.arms, colour));
+    inked(giveInk(fall, view, m.local.arms, colour));
   };
   /** What stands in her arms from now on; the ink itself, once that is all it needs. */
   const inked = (arms: readonly InkCard[]): void => {
@@ -527,7 +529,7 @@ function Hunt(props: Props & { /** In the tutorial, where each water shows only 
       {swims !== null && <style>{SWIMS}</style>}
       <RunBar m={m} box={box} send={send} foot={l.bandTop} deedsThen={board.deeds} {...(phone ? { piles: <PhonePiles draw={draw} spent={spent} laid={exhausted} onOpen={openPiles} /> } : {})} />
       <Ground backdrop={backdrop} top={l.bandTop} w={box.size.w} h={box.size.h - l.bandTop} phone={phone} />
-      <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(uid, colour) => inked(m.local.arms.map((x) => (x.card === uid ? { card: uid, colour } : x)))} onLook={setInkSeen} />
+      <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} pace={paceOf(m.shell.settings)} still={levelOf(m.shell.settings.motion) === "off"} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} onColour={(i, colour) => inked(colourInk(fall, m.local.arms, i, colour))} onLook={setInkSeen} />
       {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div data-in-water="" inert={looking} style={{ display: "contents" }}>
         <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} rooms={card?.view.rooms ?? 0} />

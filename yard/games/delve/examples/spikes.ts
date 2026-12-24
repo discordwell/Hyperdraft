@@ -169,7 +169,7 @@ const BURST_ORE: ModuleExample = {
 // other walls standing and 6 times with three, and one laid to the right of a wall has it hit the front foe for as much.
 const FOLD_STRIKE: ModuleExample = {
   id: "fold-strike",
-  title: "Under Raise the Fold a card laid to the left of a wall heals it, one laid to its right has it hit the front foe for as much, and one between two walls does both",
+  title: "Under Ring Wall a card laid to the left of a wall heals it, one laid to its right has it hit the front foe for as much, and one between two walls does both",
   teaches: [],
   setup: {
     ...STILL,
@@ -399,10 +399,10 @@ const LODE_ORE: ModuleExample = {
 };
 
 // light.fell, promises 14 and 21: on the meadow the front Digger stands in Wren's lamp; the one behind is unlit, shows an
-// unread intent, and its hits pass Guard and meet walls, until a lampstone lights every foe.
+// unread intent until a lampstone lights every foe, and its hits meet Guard and then walls, as any foe's.
 const UNLIT_STRIKE: ModuleExample = {
   id: "unlit-strike",
-  title: "On the meadow the foe behind the front is unlit: its intent is hidden and its hits pass Guard but meet walls, until a light stands",
+  title: "On the meadow the foe behind the front is unlit: its intent is hidden until a light stands, and its hits meet Guard and then walls, as any foe's",
   teaches: [],
   setup: {
     ...base,
@@ -414,13 +414,13 @@ const UNLIT_STRIKE: ModuleExample = {
   },
   script: [
     { expect: [{ check: "intent", actor: "D1", is: "Strike 11" }, { check: "intent", actor: "D2", is: "none" }] },
-    // Guard 12: the front Digger's 11 meets it; the unlit one's 11 passes it.
+    // Guard 12 meets both Diggers' 11, the unlit one's too: 10 come through.
     { act: { do: "endTurn", payload: "{BraceA}@0,{BraceB}@1" } },
-    { afterEnemyTurn: [{ check: "hp", is: 59 }, { check: "block", is: 1 }] },
-    // Guard 18 and a wall of 24, each Digger with its second ore: the front one's 8 and 8 meet Guard; the unlit one's meet the wall.
+    { afterEnemyTurn: [{ check: "hp", is: 60 }, { check: "block", is: 0 }] },
+    // Guard 18 and a wall of 24, each Digger with its second ore, 8 twice each: Guard takes the first 18 of the 32, the wall the rest.
     { act: { do: "endTurn", payload: "{Wall}@0,{BraceA}@1,{BraceB}@2,{BraceC}@3" } },
-    { afterEnemyTurn: [{ check: "hp", is: 59 }, { check: "block", is: 2 }] },
-    { expect: [{ check: "observed", id: "course", at: "blocks.0.stands.health", is: 8 }] },
+    { afterEnemyTurn: [{ check: "hp", is: 60 }, { check: "block", is: 0 }] },
+    { expect: [{ check: "observed", id: "course", at: "blocks.0.stands.health", is: 10 }] },
     // A lampstone lights every foe: the one behind shows its intent.
     { act: { do: "endTurn", payload: "{Lamp}@1" } },
     { expect: [{ check: "observed", id: "course", at: "foes.1.lit", is: true }, { check: "intent", actor: "D2", is: "Strike 13" }] },

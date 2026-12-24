@@ -117,7 +117,7 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
     expect(found({ ...fixture, statuses: fixture.statuses!.filter((d) => d.id !== "ravenous") }, "tuning", "no status ravenous")).toBeDefined();
   });
 
-  // Round 5 (16.0 item 5; 16.3): a spike grows (Light the Room, Struck Lode) or counts (Raise the Fold, Temper).
+  // Round 5 (16.0 item 5; 16.3): a spike grows (Light the Room, Struck Lode) or counts (Ring Wall, Temper).
   it("break: a spike that neither grows nor counts, and one that does both, caught by course.check", () => {
     const temper = json(KINDS.temper.course);
     expect(found(withCard("temper", { ...temper, ops: [] }), "card", "a spike that neither grows nor counts")).toBeDefined();

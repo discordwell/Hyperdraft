@@ -2,7 +2,8 @@
 // The shell asks for drawings by key and dimensions. Keep combat and page
 // geometry with their existing owners. This table supplies only the surfaces.
 
-import { backdrop, courseStone, pitch, strata } from "./skin/rooms.ts";
+import { strata } from "./skin/grounds.ts";
+import { backdrop, courseStone, pitch } from "./skin/rooms.ts";
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { LIES } from "./foe-looks.ts";

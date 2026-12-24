@@ -58,6 +58,11 @@ const NO_CAUSE: Cause = { by: "rule", key: "static" };
 /** A static's value as a number: `now` 1 and `fight` 2 for the one that says from when. */
 const toNumber = (x: unknown): number => (typeof x === "number" ? x : x === true ? 1 : x === "now" ? 1 : x === "fight" ? 2 : 0);
 
+/** A static of a card of hers on no floor, which reads nobody's body; 0 without. */
+export function cardsOwn(es: EncSim, s: FallState, uid: number, name: string): number {
+  const inst = es.run.deck[uid as CardUid];
+  return inst === undefined ? 0 : valueOf(es, s, wordsOf(es.game, inst.card, inst.tier), name, null);
+}
 /** A static of one body alone, its guests left out; 0 without. */
 export const ownStatic = (es: EncSim, s: FallState, f: Follower, name: string): number => valueOf(es, s, wordsNow(es, f), name, f);
 

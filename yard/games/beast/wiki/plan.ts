@@ -55,12 +55,15 @@ const PAST: readonly string[] = [
 ];
 
 /** The same at the last boss, where a reader looked for it (2026-12-22): how many stand before him, and how many of them come in there. */
-const BEFORE_LAST = `${HARD_STAND} before the last boss. The ones you went past, ${between({ least: HARD.stand.least - HARD.way.most, most: HARD.stand.most - HARD.way.least })} of them, wait at the front gate and join his fight.`;
+const BEFORE_LAST = `${HARD_STAND} before the last boss. The ones you went past, ${between({ least: HARD.stand.least - HARD.way.most, most: HARD.stand.most - HARD.way.least })} of them, wait at the front gate, and join his fight in a run where he opens his door to them.`;
 
 /** His look into the bag, which the page left out: a run planned from it brought 30 cards to a boss that lets in 25 free (2026-12-23). */
 const BAG = `The last boss counts your deck, ${hardCard} too on Hard: for each card over ${bagFree}, each of its hits lands 1 harder.`;
 /** A card at work, which only his own page says and nowhere what it is (2026-12-23). */
-const KEYS = `${ringSays(keyStepIn(game, Object.values(cases).find((c) => c.act === LAST && c.tier === "boss")!.id))} A card at work is one you played that says "This fight".`;
+const KEYS = `Where he opens his door to everything you walked past, h${ringSays(keyStepIn(game, Object.values(cases).find((c) => c.act === LAST && c.tier === "boss")!.id)).slice(1)} A card at work is one you played that says "This fight".`;
+/** The ways he comes back, by the names of their pages (2026-12-24; content/act3/ways.ts). */
+const LAST_ROOMS = Object.values(cases).filter((c) => c.act === LAST && c.tier === "boss").map((c) => c.name);
+const HIS_WAYS = `He comes back in one of ${numberWord(LAST_ROOMS.length)} ways, and every map of the run shows which. Each has its own page: ${LAST_ROOMS.join("; ")}.`;
 
 /**
  * How often an Unknown is a fight, by act, out of 1: a room one hand long shows no cards (mechanics/cage/pays.ts
@@ -143,7 +146,7 @@ export const own: OwnPlan = {
     boss: { mayPay: PAID_BY_CELL, gives: [CELLS, BEFORE_LAST, BAG] },
   },
   hidden: {
-    [LAST]: [{ title: "What the last boss does", lines: [`${first!.name} breaks at ${first!.hp} Fright. Shut him in, and the turn after he unlocks his own cell and comes back with ${second!.hp}.`, KEYS] }],
+    [LAST]: [{ title: "What the last boss does", lines: [`${first!.name} breaks at ${first!.hp} Fright. Shut him in, and the turn after he unlocks his own cell and comes back with ${second!.hp}.`, HIS_WAYS, KEYS] }],
   },
   page: (_draws, _tier, act, stop) => (UNKNOWN_KINDS.has(stop) ? { chance: fightsAtUnknown(act) } : {}),
   taken: `What a room pays more for is not counted. A room one hand long shows no cards, and the trophies it puts up are not counted.`,

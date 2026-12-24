@@ -28,7 +28,7 @@ describe("P-noise: the noise's ops (synthesis 12.2 S36, S42, S43, S44)", () => {
     expect(callsOf(f.calls, "fired").filter((c) => c.card === 2).length).toBe(3);
   });
 
-  it("S42 noise: a card's rings are heard as a spike's (Feather and Plug's three)", () => {
+  it("S42 noise: a card's rings are heard as a spike's (Crack It Open's three)", () => {
     const { f } = workOnce([laid(1, move("plug", { op: "noise", n: 3 }), 0)]);
     expect(eventsOf(f.calls, "rang")).toEqual([1, 1, 1]);
   });
@@ -57,17 +57,17 @@ describe("whom a card names has one form of words (course/who.ts)", () => {
 const say = (tier = 1): Say => ({ spike: false, grows: 0, beside: false, each: "", edges: "card that hits", starter: 1, tier, own: tier, t: COURSE_TUNING, n: (s) => amountAt(COURSE_TUNING, s, tier, tier) });
 
 describe("P-noise: the noise's ops at their edges, in words and in the measure", () => {
-  it("repeat with no marks fires the next card once, and stacks with a Swing Through's second fire", () => {
+  it("repeat with no marks fires the next card once, and stacks with a Once More's second fire", () => {
     const echo = move("echo", { op: "repeat", at: "next", count: "marks" });
     const none = workOnce([laid(1, echo, 0), laid(2, edge, 1)], { foes: [{ hp: 999 }] });
     expect(callsOf(none.f.calls, "fired").filter((c) => c.card === 2).length).toBe(1);
     const swing = move("swing", { op: "twice", at: "next" });
     const both = workOnce([laid(1, swing, 0), laid(2, echo, 1), laid(3, edge, 2)], { foes: [{ hp: 999 }], fight: (x) => void (x.marks = 2) });
-    // The Swing Through fires Deep Echo twice, each fire adding two: the edge fires five times.
+    // The Once More fires Deep Echo twice, each fire adding two: the edge fires five times.
     expect(callsOf(both.f.calls, "fired").filter((c) => c.card === 3).length).toBe(5);
   });
 
-  it("a card's rings are each one ring, named by the card and its block, so a Swing Through before it rings it twice over", () => {
+  it("a card's rings are each one ring, named by the card and its block, so a Once More before it rings it twice over", () => {
     const plug = move("plug", { op: "noise", n: 3 });
     const { f } = workOnce([laid(1, move("swing", { op: "twice", at: "next" }), 0), laid(2, plug, 1)]);
     expect(callsOf(f.calls, "emit").filter((c) => c.ev === "rang").map((c) => [c.n, c.about])).toEqual(Array.from({ length: 6 }, () => [1, { card: 2, block: 1 }]));

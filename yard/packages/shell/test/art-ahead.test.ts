@@ -254,6 +254,36 @@ describe("a picture the page stands without", () => {
     expect(then).toHaveBeenCalledTimes(1);
     expect(not).not.toHaveBeenCalled();
   });
+
+  // Regression (a first visit measured, 2026-12-24): the wiki's files, asked for behind a title, let go a painting that had all but come.
+  it("leaves room between two for what is asked for though nobody waits for it yet", async () => {
+    const l = line(), ahead = new Ahead(l.deps), said: string[] = [];
+    await ahead.between().then(() => said.push("none on its way"));
+    ahead.next(() => ["painting", "card"]);
+    await looks(QUIET_LOOKS);
+    void ahead.between().then(() => said.push("the painting is here"));
+    await looks(3);
+    expect([l.asked, said]).toEqual([["painting"], ["none on its way"]]);
+    await l.lands("painting");
+    expect([l.asked, l.letGo, said]).toEqual([["painting"], [], ["none on its way", "the painting is here"]]);
+    l.page(["the wiki"]);
+    await looks(QUIET_LOOKS + 1);
+    expect(l.asked).toEqual(["painting"]);
+    l.page([]);
+    await looks(QUIET_LOOKS + 1);
+    expect(l.asked).toEqual(["painting", "card"]);
+  });
+
+  it("holds nobody up once the one on its way is let go", async () => {
+    const l = line(), ahead = new Ahead(l.deps), said = vi.fn();
+    ahead.next(() => ["painting"]);
+    await looks(QUIET_LOOKS);
+    void ahead.between().then(said);
+    l.page(["a card he took"]);
+    await looks(1);
+    expect(l.letGo).toEqual(["painting"]);
+    expect(said).toHaveBeenCalledOnce();
+  });
 });
 
 describe("a game that gives no order of its own", () => {
@@ -262,18 +292,22 @@ describe("a game that gives no order of its own", () => {
     art: { picture: (k: string) => (k === "relic/none" ? null : `${k}.webp`), figure: (a: string, p: string) => `${a}.${p}.webp`, standIn: () => () => "" },
     stage: { poses: () => ["idle", "hit"] },
     wiki: { cardFace: (id: string) => (id === "plain" ? null : ({ art: `card/${id}` } as CardFace)) },
+    engine: { profiles: { fresh: null }, newRun: () => ["jab"], observe: (deck: readonly string[]) => holds(...deck) },
   } as unknown as GameClient<GameShape>;
+  const holds = (...deck: readonly string[]) => ({ run: { deck: deck.map((card) => ({ card })) } });
 
-  it("has its introduction's before a run, then its cards', trophies' and foes' by its wiki's pages", () => {
+  // Regression (a first visit measured, 2026-12-24): the cards came in the wiki's order, and the first hand's among the last.
+  it("has its introduction's before a run, then the cards he begins with or carries, then its cards', trophies' and foes' by its wiki's pages", () => {
     const pages = ["t:burn", "c:ram", "c:plain", "r:bell", "r:none", "e:eel", "u:hand"];
     const things = ["card/ram.webp", "relic/bell.webp", null, "enemy/eel.idle.webp", "enemy/eel.hit.webp"];
-    expect(plainOrder(game, false, pages)).toEqual(["panel/road.webp", ...things]);
-    expect(plainOrder(game, true, pages)).toEqual(things);
+    expect(plainOrder(game, null, pages)).toEqual(["panel/road.webp", "card/jab.webp", ...things]);
+    expect(plainOrder(game, holds("jab", "kick", "jab", "plain"), pages)).toEqual(["card/jab.webp", "card/kick.webp", ...things]);
+    expect(plainOrder(game, {}, pages)).toEqual(things);
   });
 
   it("has the title's and the new-run page's before any of them, and none of those once a run is on, as a game with an order of its own", () => {
     const [near, intro, card] = [["https://here/hero.webp"], "panel/road.webp", "card/ram.webp"];
-    expect(comesNext(game, null, ["c:ram"], near)).toEqual([...near, intro, card]);
+    expect(comesNext(game, null, ["c:ram"], near)).toEqual([...near, intro, "card/jab.webp", card]);
     expect(comesNext(game, {}, ["c:ram"], near)).toEqual([card]);
     const own = { ...game, nextPictures: (obs: unknown) => [obs === null ? "deck.webp" : "offer.webp"] };
     expect(comesNext(own, null, ["c:ram"], near)).toEqual([...near, "deck.webp"]);

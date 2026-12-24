@@ -58,7 +58,7 @@ import { cornerRoom } from "../frame.ts";
 import type { Measure, Pt } from "./measure.ts";
 import { along, letter, ruleLetter, lifeBox, lifeLeft, stagesAt } from "./measure.ts";
 import { edgeOf } from "./skin-pale.ts";
-import { DOOM, LOSS, PLATE, heapAt } from "./skin-paint.ts";
+import { DOOM, LOSS, PLATE, TAKES, heapAt } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
 import { boxesOf, marksOf, nextTags, restPins, tagOf, tagged } from "./pins.ts";
 import type { Corner } from "./stings.ts";
@@ -173,10 +173,10 @@ function LampNumber(props: { readonly own: Own; /** What she has lost of it in t
 }
 
 /** A number on the water: what is lost in the colour of loss, what the hunter loses in its own. */
-function Tag(props: { readonly size: number; readonly tone: "loss" | "hunt" | "strike" | "plain"; readonly field?: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>> | undefined }) {
+function Tag(props: { readonly size: number; readonly tone: "loss" | "hunt" | "strike" | "plain"; readonly field?: string; readonly children: ReactNode; readonly attrs?: Readonly<Record<string, string>> | undefined; /** Lit as every place that takes what is held: the card in the hand changes it. */ readonly takes?: boolean }) {
   const look: CSSProperties = props.tone === "loss" ? { background: LOSS, color: "var(--ink)", borderColor: "var(--ink)" } : props.tone === "hunt" ? { background: "var(--game-hunt)", color: "var(--ink)", borderColor: "var(--ink)" } : props.tone === "strike" ? PLATE.strike : { background: "var(--ink)", color: "var(--paper)", borderColor: "var(--line)" };
   return (
-    <span {...props.attrs} data-value-of={props.field} className="display" style={{ ...PILL, height: Math.round(props.size * 1.42), minWidth: Math.round(props.size * 1.42), gap: 3, padding: `0 ${Math.round(props.size * 0.4)}px`, borderRadius: props.size, borderWidth: 2, borderStyle: "solid", fontSize: props.size, ...look }}>
+    <span {...props.attrs} data-value-of={props.field} className="display" style={{ ...PILL, height: Math.round(props.size * 1.42), minWidth: Math.round(props.size * 1.42), gap: 3, padding: `0 ${Math.round(props.size * 0.4)}px`, borderRadius: props.size, borderWidth: 2, borderStyle: "solid", fontSize: props.size, ...look, ...(props.takes === true ? { borderColor: TAKES, boxShadow: `0 0 0 2px var(--ink), 0 0 12px 4px ${TAKES}` } : {}) }}>
       {props.children}
     </span>
   );
@@ -1053,7 +1053,7 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
     <div data-lane={String(lane.ref)} data-comes={lane.comes ? "" : undefined} style={{ display: "contents" }}>
       {says && lane.comes && !fallen(b) && (
         <span ref={live.pin(`lane:${lane.ref}`)} data-tip-clear="" style={{ ...stop, transform: placed(from, k) }}>
-          <Aimed of={lane.ref} light={props.light} tip={tip} reach={props.u.phone ? 9 : 5}><Tag size={big} tone="strike" attrs={lane.lit ? LIT : undefined}>
+          <Aimed of={lane.ref} light={props.light} tip={tip} reach={props.u.phone ? 9 : 5}><Tag size={big} tone="strike" takes={lane.less === true} attrs={lane.lit ? LIT : undefined}>
             {lane.hidden ? <><Glyph name="hidden" size={Math.round(big * 0.95)} /><Glyph name="dark" size={big} /></> : (
               <>
                 {lane.lit && <Bead size={big} />}
@@ -1066,6 +1066,8 @@ function LaneNumbers(props: { readonly way: LaneWay; readonly u: Measure; readon
           <span style={BAIT_AT}><Bait n={b.playing || lane.hidden ? 0 : b.bait.each * lane.reaches} size={props.small} of={String(lane.ref)} /></span>
         </span>
       )}
+      {/* A kin's strike says no number of its own where its plate does, and still says its food. Regression (the lead, 2026-12-24): with Chum kept the hunter's 5 showed +5 and the squid's 2 nothing. */}
+      {!says && lane.comes && !lane.hidden && !b.playing && !fallen(b) && <span style={{ ...stop, pointerEvents: "none", transform: placed(from, k) }}><Bait n={b.bait.each * lane.reaches} size={props.small} of={String(lane.ref)} /></span>}
       {props.math && !lane.hidden && !b.playing && lane.comes && lane.bites === null && (
         <span {...lands} style={{ ...stop, transform: placed(end, k) }}>
           <Tag size={props.small} tone={lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(lane.ref)} attrs={WORKING}>{lane.reaches > 0 ? `−${lane.reaches}` : "0"}</Tag>

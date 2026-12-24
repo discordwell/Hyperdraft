@@ -275,7 +275,7 @@ describe("a follower on a full floor", () => {
   it("is asked for by each ghost of the ink that finds none free, before the ink is given", () => {
     const { s, uid } = holding(afterInks(crowded(), 0), "source_drift");
     const fall = fallView(engine, s);
-    const arms = giveInk(viewIn(s, uid), [], null);
+    const arms = giveInk(fall, viewIn(s, uid), [], null);
     expect([inkOf(fall, arms), placesAsked(fall, arms)]).toEqual([null, { given: [], more: 1 }]);
     const id = fall.followers[2]!.id;
     const key = inkOf(fall, givePlace(arms, id))!;
@@ -284,7 +284,7 @@ describe("a follower on a full floor", () => {
     expect(r.ok && fallView(engine, r.state).followers.map((f) => f.id).includes(id)).toBe(false);
     // With room for it nobody is asked.
     const free = holding(afterInks(start, 0), "source_drift");
-    expect(inkOf(fallView(engine, free.s), giveInk(viewIn(free.s, free.uid), [], null))).toBe(inkKey([{ card: free.uid }]));
+    expect(inkOf(fallView(engine, free.s), giveInk(fallView(engine, free.s), viewIn(free.s, free.uid), [], null))).toBe(inkKey([{ card: free.uid }]));
   });
 });
 
