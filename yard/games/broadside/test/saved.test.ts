@@ -13,6 +13,7 @@ import type { Run } from "../play/run/road.mjs";
 import { undone } from "../play/run/undo.mjs";
 import type { Shape } from "../client/engine.ts";
 import { engine } from "../client/engine.ts";
+import { PAGES } from "../wiki/pages.ts";
 
 const old = JSON.parse(readFileSync(new URL("./saved-before-guns.json", import.meta.url), "utf8")) as readonly Run[];
 const game = { id: "broadside", ns: "broadside" as never, engine };
@@ -83,6 +84,10 @@ describe("the session's run", () => {
     expect(next.obs().lost?.parts).toEqual(state.parts);
     expect(next.obs().lost?.deck.length).toBeGreaterThan(0);
     expect(engine.profiles.parse({ lost: { deck: 3 } })).toEqual({ lost: null });
+    // It is kept through every run that is won after it, and his page says so (a player's question, 24 December 2026).
+    const won = engine.profiles.afterRun(profile, { ...state, deck: ["gun"], parts: [] } as Run, "won");
+    expect(won.lost).toEqual(profile.lost);
+    expect(PAGES.find((p) => p.id === "w:match.otherLost")?.text).toContain("the last ship you lost, however long ago that was");
   });
   it("refuses a key that is not legal", () => {
     expect(engine.step(inFight, "nothing" as ActionKey).ok).toBe(false);
@@ -338,6 +343,11 @@ describe("a run an earlier build saved", () => {
       for (const key of keys) { const r = engine.step(s, key as ActionKey); if (!r.ok) throw new Error(`${key}: ${r.reason}`); s = r.state; }
     }
     expect(engine.legal(s).length).toBeGreaterThan(0);
+  });
+  // Until 23 December 2026 a Frigate or a Destroyer that was lost was lost for good, and a Foundry built it again.
+  it("with a ship that was lost for good keeps it, and a Foundry still builds it", () => {
+    const o = openEnvelope<Shape>(left({ ...copy(old[0]!), wrecked: ["frigate"] } as Run), now);
+    expect(o.kind === "ok" && (o.envelope.state as unknown as { wrecked: string[] }).wrecked).toEqual(["frigate"]);
   });
   it("is refused when it is over", () => {
     expect(engine.migrateSave!({ ...inFight, place: "end", end: "lost", fight: null }, "a", "b")).toBeNull();

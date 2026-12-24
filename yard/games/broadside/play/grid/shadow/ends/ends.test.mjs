@@ -140,6 +140,12 @@ test('The Halves: the back runs where it was told a turn before, and whoever is 
   }
   assert.ok(runs >= 3, `${runs} runs`); assert.ok(rams, 'a ship that gives no order is met')
 })
+test('The Halves: a Grapple on the back holds it from the next turn on, for two: laid in the turn in which it runs it comes too late; and no sign counts down to a run while it is held', () => { // it stopped the ram of that very turn and held for three (24 December 2026)
+  const told = (s) => rules.see(s).him.end.in, rams = (r) => r.events.filter((e) => e.t === 'ram' && e.to === 'me').length, turns = (s, ...keys) => { const out = []; let q = keys.reduce((a, key) => rules.step(a, key).state, { ...s, orders: 3, waits: 0 }); for (let i = 0; i < 4; i++) { const b = backOf(q), r = rules.step(q, 'end'); out.push({ in: told(q), rams: rams(r), lies: String(b.at) === String(backOf(r.state).at) }); q = { ...r.state, lights: 12, waits: 0, hand: [] } } return out }
+  let s = halved(); const lays = (q) => { const r = { ...q, orders: 3, hand: [{ uid: 'g', id: 'grapple' }] }; return rules.legal(r).find((k) => k.key.startsWith('card:g:f'))?.key }
+  for (let i = 0; i < 40 && !(told(s) === 1 && lays(s) && rams(rules.step(s, 'end'))); i++) s = { ...rules.step(s, 'end').state, lights: 12, waits: 0 }
+  const held = turns({ ...s, hand: [{ uid: 'g', id: 'grapple' }] }, lays(s)); assert.deepEqual(held.slice(0, 3), [{ in: 1, rams: 1, lies: false }, { in: 0, rams: 0, lies: true }, { in: 0, rams: 0, lies: true }]); assert.ok(held[3].in > 0, 'and then it looks for a way again')
+})
 test('The Halves: when the front is gone first he is the back, and the match is won with both gone and not before', () => {
   const s = halved(), back = backOf(s), next = { ...s, him: { ...s.him, lights: 1 } }, then = quiet(blow(next, 4)), told = rules.see(then); assert.equal(rules.over(then), null); assert.equal(backOf(then), undefined); assert.deepEqual([told.him.hull, told.him.hullMax, told.him.end.back], [back.hull, back.hull, 'him'])
   let last = then; for (let i = 0; i < 12 && !rules.over(last); i++) last = quiet(blow({ ...last, lights: 12 }, 4, 710 + i)); assert.equal(rules.over(last), 'won')

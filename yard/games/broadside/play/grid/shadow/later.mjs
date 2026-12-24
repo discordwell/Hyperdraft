@@ -10,7 +10,7 @@ const takes = (her, b) => b >= 0 && !!her.bays[b] && !her.parts.includes('bunker
 /** What one of his ships could do to her next turn, by the side it does it to: { id, to: { side: { n, m, open } }, past, more }. n: its blow. m: a second one, when it is told to work twice. open: it can get to a bay with nothing in it, or to her bow or stern. past: what goes past her armor, a mine under her keel. t: his ship is `me` in it. */
 function reachOf(t, p, g, swept) {
   const K = CARDS[p.card], to = {}, all = p.held ? new Map() : ways(t, p, g), at = [[p.x, p.y], ...[...all.keys()].map((n) => [n % W, Math.floor(n / W)])], her = t.him, body = K.bursts ? B.cells(lies(her)) : []
-  const near = new Set(), add = (side, n, m, open) => { const q = to[side] ??= { n: 0, m: 0, open: false }; q.n = Math.max(q.n, n); q.m = Math.max(q.m, m); q.open ||= open }
+  let near = false; const add = (side, n, m, open) => { const q = to[side] ??= { n: 0, m: 0, open: false }; q.n = Math.max(q.n, n); q.m = Math.max(q.m, m); q.open ||= open }
   const hits = K.hits && !(K.loads && p.load <= 0) ? K.hits : 0, again = hits && !(K.loads && p.load < 2) ? hits : 0
   const sends = K.sends && p.age % K.sends === 0 ? CARDS.torpedo.hits + (t.parts.includes('magazine') ? PARTS.magazine.hits : 0) : 0
   const flies = (x, y, way, left, turns, beside) => {
@@ -22,7 +22,7 @@ function reachOf(t, p, g, swept) {
     if (swept[(y + dy * left) * W + x + dx * left]) brings('bow') // it lies where she goes, and she runs over it
   }
   for (const [x, y] of at) {
-    const part = partOf(her, x, y); if (part !== null) near.add(sideOf(part)); if (part !== null && hits) add(sideOf(part), hits, again, !takes(her, part))
+    const part = partOf(her, x, y); if (part !== null && p.card !== 'claw') near = true; if (part !== null && hits) add(sideOf(part), hits, again, !takes(her, part))
     if (K.bursts && typeof part === 'number' && her.shut[part] !== 'taken' && !her.parts.includes('rail')) { const done = x === p.x && y === p.y && p.boards === `him${part}` ? p.boarded : 0; add(sideOf(part), done + 1 >= K.boards ? K.bursts : 0, done + 1 < K.boards && done + 2 >= K.boards ? K.bursts : 0, true) } // the bay it takes blows up
     if (K.bursts) for (const q of her.ships) if (Math.abs(q.x - x) + Math.abs(q.y - y) === 1) { // or the small ship it takes, and the nearest to that is hit
       const far = (a, b) => Math.abs(a - q.x) + Math.abs(b - q.y), [d, c] = body.map((c) => [far(...c), c]).sort((a, b) => a[0] - b[0])[0]; if (her.ships.some((o) => o !== q && far(o.x, o.y) < d)) continue
@@ -72,7 +72,7 @@ export function most(each, ends, sure) {
       for (const p of from.ships) p.guard = 0 // it stops the first hit, and he chooses which one that is, or breaks it before
       const { events } = ends(from), hits = [], past = []
       for (const e of events) if (e.t === 'ram') { const n = e.to === 'me' || e.to === 'both' ? e.dmg : e.cost; if (n) past.push({ id: 'ram', n }) } else if (e.t === 'hit' && e.to === 'me' && !ships.has(e.by)) { if (e.side) hits.push({ side: e.side, n: e.n, bay: CARDS[e.by]?.gun && (CARDS[e.by].through || some(s, e.side)) ? -1 : e.bay, by: CARDS[e.by]?.gun ? 'guns' : e.by }); else if (e.dmg) past.push({ id: e.by, n: e.dmg }) }
-      const all = them(from, () => { const g = grid(from), swept = course(from.him).swept, out = s.him.ships.map((p) => reachOf(from, p, g, swept)); for (const q of out) if (q.leads) for (const side in q.to) { const more = Math.min(2, out.filter((r) => r !== q && r.near.has(side)).length); q.to[side].n += more; if (q.to[side].m) q.to[side].m += more } return out.filter((_, i) => !s.him.ships[i].rests) }), laid = all.filter((q) => q.past).map((q) => ({ id: q.id, n: q.past }))
+      const all = them(from, () => { const g = grid(from), swept = course(from.him).swept, out = s.him.ships.map((p) => reachOf(from, p, g, swept)); for (const q of out) if (q.leads) for (const side in q.to) { const more = out.filter((r) => r !== q && r.near).length; q.to[side].n += more; if (q.to[side].m) q.to[side].m += more } return out.filter((_, i) => !s.him.ships[i].rests) }), laid = all.filter((q) => q.past).map((q) => ({ id: q.id, n: q.past }))
       const got = best(s, all, hits, s.him.orders - fires - (tug?.more ? RULES.twice : 0), [...past, ...laid, ...(tug ? [{ id: sid(tug.p), n: 0 }] : [])]); if (got.n > top.n) top = got
     }
   }

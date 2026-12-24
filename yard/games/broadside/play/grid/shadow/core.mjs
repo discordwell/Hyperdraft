@@ -5,7 +5,7 @@
 // What goes out of her bays is ./ships.mjs, who comes at her ./foes.mjs, the numbers of the cards ./cards.mjs.
 import { board, long } from '../rules/board.mjs'
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { aboard, along, bait, bays, budge, busy, carried, clear, dodge, fits, guarded, hang, hangs, hurt, inTube, left, load, lose, onward, rails, rel, restand, rounds, run, settled, shipIn, shutBy, trail, work, worksOn } from './ships.mjs'
+import { aboard, along, bait, bays, budge, busy, carried, clear, dodge, fits, guarded, hang, hangs, hurt, inTube, left, load, lose, mines, onward, rails, rel, restand, rounds, run, settled, shipIn, shutBy, trail, work, worksOn } from './ships.mjs'
 import { FOES, breakOff, cellsOf, come, fid, foe, midOf, moves, settle, sizeOf, spot, theyAim, theyFire, theyGo, tight, trips, wideOf } from './foes.mjs'
 import { match, seat, them } from './duel.mjs'
 import { rule } from './ends/index.mjs'
@@ -317,7 +317,7 @@ export function end(s, weigh = false) {
   if (s.him) return match(s, weigh)
   if (s.helm) { s.helm.in--; say({ t: 'order', is: s.helm.in ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in }) }
   for (let i = 0; i <= rounds(s); i++) work(s, i)
-  rails(s); drawn(s); torpedoes(s); tight(s)
+  rails(s); drawn(s); torpedoes(s); mines(s); tight(s)
   theyFire(s)
   if (s.over) return s
   if (s.foes.length || s.late.length) { theyGo(s); sail(s); if (s.over) return s; if (s.foes.length || s.late.length) { moved(s); bays(s) } }
@@ -367,7 +367,7 @@ export function gunsOf(s) {
   const brings = s.bays.map((c, b) => (s.took[`gun${b}`] && gunOn(s, b)?.itself ? 0 : count(s, b))), full = [fullSide(s, 0), fullSide(s, 3)]
   say({ t: 'brings', n: brings.slice(), full: { port: full[0], starboard: full[1] } }); return { brings, full }
 }
-/** Under Hold Fire each loaded gun stops one torpedo or small ship that strikes at its side, the nearest gun first, and stays loaded: a torpedo is gone, a ship takes what the gun brings and does not strike. b: the bay it would strike. The bay of the gun that does it, -1 for none; it does it once a turn.
+/** Under Hold Fire each loaded gun stops one torpedo or small ship that strikes at its side, the nearest gun first, and stays loaded: a torpedo is gone, a Slow one lies there with hull 1 and strikes in the turn after, a ship takes what the gun brings and does not strike. b: the bay it would strike. The bay of the gun that does it, -1 for none; it does it once a turn.
  *  (The lead, 2026-12-23: "Hold Fire does something at once". A bigger Fire next turn alone was laid in 2 of 100 turns.)
  *  A Close Gun does it in every turn, to whoever comes within its spaces. cells: where that one is. far: it shoots from further off than right beside her, and only a Close Gun is faster then.
  *  (The lead, 23 December 2026: "hits the first thing that comes within three", torpedoes and flights too, before they strike. In 60 matches it stood loaded for 216 turns, went off in 33, and let 16 flights lie.) */
@@ -400,7 +400,7 @@ function sail(s) {
   if (by && !swings) s.helm = null
   else if (by) { const q = B.turnsBy(p, by), was = B.nums(p); s.face = q.face; s.helm = null; say({ t: 'turn', id: 'me', at: [s.x, s.y], face: s.face, by, pivot: 0 }); under(s, q.nums, dark); scrapes(s, q.nums, by); wake(s, was); settled(s); fires() }
   else for (let i = 0; i < far && !s.over; i++) {
-    const q = B.goes(p), was = B.nums(p); [s.x, s.y] = p.at = [...q.at]; say({ t: 'go', id: 'me', at: [s.x, s.y] }); under(s, q.nums, dark, true); wake(s, was); along(s); fires()
+    const q = B.goes(p), was = B.nums(p); [s.x, s.y] = p.at = [...q.at]; say({ t: 'go', id: 'me', at: [s.x, s.y] }); under(s, q.nums, dark, true); wake(s, was); along(s); meets(s, q.nums); fires()
   }
 }
 export function wake(s, was) { const now = B.nums(her(s)); breaks(s, (n) => now.includes(n)); for (const n of was) if (!now.includes(n) && !s.wake.includes(n)) s.wake.push(n) }
@@ -411,18 +411,19 @@ function aside(s, f, on) {
   if (at) { [f.x, f.y] = at; say({ t: 'shove', id: fid(f), at: midOf(f), by: 'me' }) }
 }
 /** A mine goes off under her keel, past any armor. (On the bow, where a great ship meets it, four of its five were stopped: 23 December.) */
-function blown(s, p) { const n = loses(s, p.n); say({ t: 'hit', by: `s${p.id}`, to: 'me', bay: -1, dmg: n, n: p.n, stopped: 0, cell: [p.x, p.y], his: 1 }) }
-/** Whatever lies in the cells she comes over. ahead: who keeps a place beside her goes with her in a moment. */
+function blown(s, p) { if (guarded(s, null, p.n, `s${p.id}`)) return; const n = loses(s, p.n); say({ t: 'hit', by: `s${p.id}`, to: 'me', bay: -1, dmg: n, n: p.n, stopped: 0, cell: [p.x, p.y], ...(s.him && { his: 1 }) }); if (s.lights <= 0 && !s.him) s.over = 'lost' }
+/** Torpedoes and mines in the cells she has come over, when whoever goes beside her has gone too: his meet her bow or go off under her, and a Guard Flight beside her stops the first of them as it stops a shot. (In a short fight they cost hull past it until 24 December 2026, and so did every mine.) */
+function meets(s, nums) { for (const p of s.torps.slice()) if (nums.includes(p.y * W + p.x)) { if (p.mine) sunk(s, p, 'left'); else { sunk(s, p, 'spent'); if (p.kind === 'mine') blown(s, p); else hitHer(s, p.x, p.y, (s.face + 2) % 4, p.n ?? 3, `s${p.id}`) } } }
+/** Whatever lies in the cells she comes over. ahead: who keeps a place beside her goes with her in a moment, and `meets` comes after that. */
 export function under(s, nums, dark, ahead = false) {
   const on = (x, y) => nums.includes(y * W + x)
-  if (s.him) { // his torpedoes and mines meet her bow, what is his and small is crushed
-    for (const p of s.torps.slice()) if (on(p.x, p.y)) { if (p.mine) sunk(s, p, 'left'); else { sunk(s, p, 'spent'); if (p.kind === 'mine') blown(s, p); else hitHer(s, p.x, p.y, (s.face + 2) % 4, p.n ?? 3, `s${p.id}`) } }
+  if (s.him) { // what is his and small is crushed
     them(s, () => { for (const p of s.ships.slice()) if (on(p.x, p.y)) { if (CARDS[p.card].fly || p.on === 'him') dodge(s, p, dark); else lose(s, p, 'crushed') } })
     for (const f of s.mates.slice()) if (cellsOf(f).some(([x, y]) => on(x, y))) them(s, () => aside(s, f, on)) // a small foe in his way is pushed aside
-  } else for (const p of s.torps.slice()) if (on(p.x, p.y)) { if (p.mine) { sunk(s, p, 'left'); continue } const n = loses(s, p.n ?? 3); say({ t: 'hit', by: `s${p.id}`, to: 'me', dmg: n, stopped: 0, cell: [p.x, p.y] }); sunk(s, p, 'spent'); if (s.lights <= 0) s.over = 'lost' }
-  clear(s, on, dark, ahead)
+  }
+  clear(s, on, dark, ahead); if (!ahead) meets(s, nums)
   for (const f of s.foes.slice()) if (cellsOf(f).some(([x, y]) => on(x, y))) {
-    if (FOES[f.kind].tough) { aside(s, f, on); if (has(s, 'ram') || FOES[f.kind].great) reach(s, f, has(s, 'ram') ? PARTS.ram.hits : RULES.ram, 'ram'); continue }
+    if (FOES[f.kind].tough) { aside(s, f, on); if ((has(s, 'ram') || FOES[f.kind].great) && !s.took[`ram${f.id}`]) { s.took[`ram${f.id}`] = 1; reach(s, f, has(s, 'ram') ? PARTS.ram.hits : RULES.ram, 'ram') } continue } // once a turn, however many spaces she shoves it on: a Breaker straight ahead took 7 for each and broke (a player's question, 24 December 2026)
     const lights = Math.max(0, Math.min(FOES[f.kind].gives ?? 0, s.lightsMax - s.lights)); s.lights += lights
     gone(s, f, 'crushed', { lights })
   }
@@ -435,6 +436,7 @@ function look(s, b, n, full, far1, stays) {
   for (let far = 2; far <= far1; far++) for (const t of ROWS[b % 3]) {
     const [x, y] = cell(s, t, o * far); if (!IN(x, y) || ends.has(t)) continue
     const v = inRubble(s, x, y) ? 2 : g[y * W + x]; if (!v) continue; if (v === 5) { ends.set(t, far); continue } if (v === 2) { if (full) broken.push(y * W + x); else ends.set(t, far); continue } if (v === 4) return null; if (v >= 40 && v < 70) { if (CARDS[(v < 55 ? s.ships[v - 40] : s.him.ships[v - 55]).card].fly && (v < 55 || !K.itself)) continue; if (v < 55) return null } // a ship of hers is in the way: the bay waits. Flights keep clear, his not of a Close Gun of guns
+    if (v >= 10 && v < 40 && FOES[s.foes[v - 10].kind].flight && !K.itself) continue // a Flight of theirs too, as the wiki says: a gun went off at it and not at the Gunship behind it (a player's question, 24 December 2026)
     if (v >= 70 && s.torps[v - 70].mine) continue
     const q = v === 3 ? { him: 1, at: [x, y] } : v >= 70 ? { p: s.torps[v - 70], at: [x, y] } : v >= 55 ? { q: s.him.ships[v - 55], at: [x, y] } : { f: s.foes[v - 10], at: [x, y] }, same = (a) => (q.f && a.f === q.f) || (q.q && a.q === q.q) || (q.him && a.him)
     if (!met) met = q; else if (!q.p && K.through && !same(met) && !more.some(same)) more.push(q)
@@ -450,7 +452,7 @@ function look(s, b, n, full, far1, stays) {
     if (broken.length) breaks(s, (n) => broken.includes(n))
     for (const t of ROWS[b % 3]) say({ t: 'gun', id: 'me', side, bay: b, from: cell(s, t, o), face: way, cells: cells1(t), shot: Math.max(1, n), full, card })
     for (const q of [met, ...more]) {
-      if (q.p) { if (s.torps.includes(q.p)) sunk(s, q.p); continue }
+      if (q.p) { if (s.torps.includes(q.p)) struck(s, q.p); if (s.torps.includes(q.p)) break; continue } // a Slow Torpedo runs on after the first shot, a gun's as well as a Gunship's
       if (q.him) { them(s, () => hitHer(s, ...q.at, way, n, card, !!K.through)); break }
       if (q.q) { them(s, () => hurt(s, q.q, n, card)); if (s.him.ships.includes(q.q)) { if (K.hold) q.q.held = Math.max(q.q.held ?? 0, 2) /* this turn is counted off when it ends, and the next is the one it cannot move in */; break } continue }
       reach(s, q.f, n, card, q.at); if (!s.foes.includes(q.f)) continue
