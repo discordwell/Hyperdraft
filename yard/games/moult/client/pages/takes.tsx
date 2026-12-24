@@ -12,6 +12,9 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { faceOf } from "../table.tsx";
 import type { Owned } from "./deck.tsx";
 import { EntryFace, INITIAL, LINE, TITLE, nameOf } from "./entry.tsx";
+import type { Grows } from "./grown.ts";
+import { asItIs } from "./grown.ts";
+import { useGrows } from "./grows.ts";
 import type { Laid } from "./hers.tsx";
 import { Hers, MARGIN, linesOf } from "./hers.tsx";
 import { INK } from "../inks.ts";
@@ -44,26 +47,26 @@ function sizeFor(longest: Longest, w: number, h: number, name: number, most: num
 }
 
 /** `lines`: how many her entry comes to with one more in it. */
-export function layTakes(box: Props["box"], n: number, longest: Longest, lines: number): Look {
+export function layTakes(box: Props["box"], n: number, longest: Longest, lines: number, grows: Grows = asItIs): Look {
   const room = roomOf(box);
   if (onPhone(box)) {
     const top = 4, h = room.h - top - 4, side = 12, between = 14, head = 34, foot = 44, apart = 4.6, name = 1.85, k = 0.46, pitch = 25.4, rows = Math.floor(h / pitch), colW = 212;
     const each = (h - head - foot - n * apart) / n, wide = room.w - 2 * side - MARGIN * k - colW - between;
-    return { top, h, side, between, k, head, hers: { pitch, letters: 16, rows, fill: rows, cols: 1, colW, gap: 0 }, each, apart, foot, name, ...sizeFor(longest, wide, each, name, 17.5, [Math.min(104, (each - 6) * 1.5), 62], LONG) };
+    return { top, h, side, between, k, head, hers: { pitch, letters: 16, rows, fill: rows, cols: 1, colW, gap: 0 }, each, apart, foot, name, ...sizeFor(longest, wide, each, name, grows(17.5, true), [Math.min(104, (each - 6) * 1.5), 62], LONG) };
   }
   const u = unitOf(box), top = (FRIEZE + 24) * u, h = room.h - top - 20 * u, side = 30 * u, head = 66 * u, foot = 56 * u, apart = 13 * u;
   // One column for as long as it can be read, and only a longer list takes a second.
   const least = Math.max(23.5 * u, 20.5), one = lines <= Math.floor(h / least), pitch = Math.max(least, Math.min((one ? 48 : 30) * u, h / Math.ceil(one ? lines : lines / 2))), rows = Math.floor(h / pitch + 0.01);
-  const hers: Laid = { pitch, letters: Math.max(0.57 * pitch, Math.min(0.67 * pitch, 18.5 * u), 14), rows, fill: one ? rows : Math.ceil(lines / 2), cols: one ? 1 : 2, colW: one ? Math.max(340 * u, 8.75 * pitch) : 250 * u, gap: 14 * u }, name = 2.25, between = (one ? 84 : 44) * u;
+  const hers: Laid = { pitch, letters: Math.max(0.57 * pitch, Math.min(0.67 * pitch, one ? grows(18.5 * u, false) : 18.5 * u), 14), rows, fill: one ? rows : Math.ceil(lines / 2), cols: one ? 1 : 2, colW: one ? Math.max(340 * u, 8.75 * pitch) : 250 * u, gap: 14 * u }, name = 2.25, between = (one ? 84 : 44) * u;
   const each = Math.min(230 * u, (h - head - foot - n * apart) / n), wide = room.w - 2 * side - MARGIN * u - hers.cols * hers.colW - (hers.cols - 1) * hers.gap - between;
-  return { top, h, side, between, k: u, head, hers, each, apart, foot, name, ...sizeFor(longest, wide, each, name, 28 * u, [Math.min(250 * u, (each - 10 * u) * 1.5), 130 * u]) };
+  return { top, h, side, between, k: u, head, hers, each, apart, foot, name, ...sizeFor(longest, wide, each, name, grows(28 * u, false), [Math.min(250 * u, (each - 10 * u) * 1.5), 130 * u]) };
 }
 
 export function Takes(props: { readonly box: Props["box"]; readonly deck: readonly Owned[]; readonly relics: readonly string[]; readonly cards: readonly { readonly of: Offered; readonly k: ActionKey | null }[]; /** The one she has just taken, while the page is held for the pen. */ readonly took: string | null; readonly none: ReactNode; readonly paid: ReactNode }) {
   const { box, deck, cards, took } = props, phone = onPhone(box), [aim, setAim] = useState<string | null>(null), [told, setTold] = useState<string | null>(null);
   const could = cards.find((c) => c.of.card === (took ?? told ?? aim)) ?? null, one = (id: string, on: boolean) => (was: string | null): string | null => (on ? id : was === id ? null : was), as = (of: Offered): Owned => ({ ...of, uid: -1 }) as unknown as Owned;
   const lines = Math.max(...cards.map((c) => linesOf(deck, as(c.of)).length));
-  const look = layTakes(box, cards.length, { text: Math.max(...cards.map((c) => c.of.text.length)), name: Math.max(...cards.map((c) => nameOf(faceOf(c.of, 0)).length)) }, lines), u = unitOf(box), [near, setNear] = useState<CardFace | null>(null);
+  const look = layTakes(box, cards.length, { text: Math.max(...cards.map((c) => c.of.text.length)), name: Math.max(...cards.map((c) => nameOf(faceOf(c.of, 0)).length)) }, lines, useGrows()), u = unitOf(box), [near, setNear] = useState<CardFace | null>(null);
   return (<>
     {!phone && near !== null && took === null && (
       <div className="m-over" style={{ left: 20 * u, top: 2 * u }}>

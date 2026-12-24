@@ -86,11 +86,11 @@ ${P} [data-region="run-bar"] > .m-tab b { font-size: 20px; } ${P} [data-region="
 /* On a page too low for it the deck's tab has its sign and its number, and no word. */
 ${phone(on("deck", " > span"))} { display: var(--f-deck-word, inline); }
 
-${P} .m-margin { width: calc(var(--f-left) - 3px); padding-top: 6px; gap: 5px; }
+${P} .m-margin { width: calc(var(--f-left) - 3px); padding-top: 6px; gap: var(--f-gap, 5px); }
 ${P} .m-heart svg { width: 25px; height: 23px; } ${P} .m-heart > b:first-of-type { font-size: 26px; } ${P} .m-heart i { font-size: 18px; margin-top: 0; padding: 1px 4px 0; }
 ${P} .m-heart:has(.m-healed) > svg { translate: -14px; } ${P} .m-margin .m-healed { font-size: 16px; left: calc(50% - 1px); top: 4px; }
-${P} .m-purse { min-height: 44px; } ${P} .m-purse svg { width: 22px; height: 22px; } ${P} .m-purse b { font-size: 20px; margin-top: 0; }
-${P} .m-jars { height: 44px; align-items: center; } ${P} .m-jars > .m-thing { width: 18px; height: 44px; min-width: 0; min-height: 0; pointer-events: none; } ${P} .m-jars > .m-thing > * { height: 26px !important; }
+${P} .m-purse { min-height: 44px; } ${P} .m-margin:not([data-in="fight"]) .m-purse { min-height: var(--f-purse, 44px); } ${P} .m-purse svg { width: 22px; height: 22px; } ${P} .m-purse b { font-size: 20px; margin-top: 0; }
+${P} .m-jars { height: var(--f-jars, 44px); align-items: center; } ${P} .m-jars > .m-thing { width: 18px; height: var(--f-jars, 44px); min-width: 0; min-height: 0; pointer-events: none; } ${P} .m-jars > .m-thing > * { height: 26px !important; }
 ${P} .m-margin .m-waits { gap: 1px; } ${P} .m-margin .m-owed { justify-content: center; gap: 2px; width: 52px; height: var(--wait, 44px); padding: 0 0 6px; box-sizing: border-box; } ${P} .m-margin .m-owed svg { width: 21px; height: 21px; } ${P} .m-margin .m-owed b { font-size: 16px; }
 ${P} .m-margin .m-owed i { left: 0; right: 0; justify-content: center; bottom: 2px; }
 ${P} .m-badges { display: flex; flex-direction: column; gap: 1px; } ${P} .m-badges > .m-thing { width: 44px; height: 44px; } ${P} .m-badges > .m-thing > b { font-size: 16px; right: -5px; bottom: 0; }

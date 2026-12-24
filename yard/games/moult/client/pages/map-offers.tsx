@@ -14,6 +14,7 @@ import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
 import { withArt } from "../pack.tsx";
 import { Initial, Named, nameOf, useFace } from "./entry.tsx";
+import { grown } from "./grown.ts";
 import type { Room } from "./spots.ts";
 
 const { initial } = MANNER.book;
@@ -56,6 +57,6 @@ export const MAP_OFFERS_CSS = `
 .m-map-offers { position: absolute; left: calc(30 * var(--u)); } .m-map-offers[data-form="phone"] { left: 8px; }
 .m-map-offer { box-sizing: border-box; display: flex; align-items: center; gap: calc(10 * var(--u)); border-bottom: 1px solid ${INK.line}; color: ${INK.iron}; }
 .m-map-offer .m-initial { flex: none; width: calc(38 * var(--u)); height: calc(38 * var(--u)); font-size: calc(28 * var(--u)); }
-.m-map-offer b { flex: 1; min-width: 0; font-family: var(--font-display); font-weight: 700; font-size: calc(21 * var(--u)); line-height: 1.05; }
+.m-map-offer b { flex: 1; min-width: 0; font-family: var(--font-display); font-weight: 700; font-size: ${grown("calc(21 * var(--u))", 6)}; line-height: 1.05; }
 .m-map-offer .m-entry-mini { flex: none; }
 .m-map-offers[data-form="phone"] .m-map-offer { gap: 6px; } .m-map-offers[data-form="phone"] .m-initial { width: 26px; height: 26px; font-size: 19px; } .m-map-offers[data-form="phone"] b { font-size: 14px; }`;
