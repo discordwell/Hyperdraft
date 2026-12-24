@@ -9,7 +9,6 @@ import { compileTerms, termsUsed } from "../../../packages/wiki/src/registry.ts"
 import { fight, run } from "../content/run.ts";
 import { LIES } from "../play/grid/board/foot.js";
 import { drawn, ICONS } from "../play/grid/board/icons.js";
-import given from "../play/grid/names/shadow.json" with { type: "json" };
 import { FOES, RULES } from "../play/grid/shadow/core.mjs";
 import { WORDS } from "../play/grid/shadow/words.mjs";
 import { ACTS, RARE, SIGNALS, YARD } from "../play/run/table.mjs";
@@ -22,7 +21,7 @@ export type Page = AskPage & { readonly shelf: Shelf; /** The heading it stands 
 
 const { ROAD } = fight;
 const compiled = compileTerms(terms);
-const page = (p: Pick<Page, "id" | "kind" | "title" | "shelf" | "under" | "lines" | "short" | "asks">, see: readonly string[] = []): Page => {
+const page = (p: Pick<Page, "id" | "kind" | "title" | "shelf" | "under" | "lines" | "short">, see: readonly string[] = []): Page => {
   const text = p.lines.join("\n");
   return { ...p, text, links: [...new Set([...see, ...termsUsed(compiled, text).map((t) => `t:${t.id}`)])].filter((id) => id !== p.id) };
 };
@@ -34,19 +33,16 @@ const listed = (names: readonly string[]): string => (names.length < 2 ? names.j
 const goesWith = (id: string): readonly string[] => { const pair = hints.pairs?.[id]; return pair === undefined ? [] : [`Goes well with ${listed([...(pair.cards ?? []).map((c) => WORDS.cards[c]!.name), ...(pair.relics ?? []).map((r) => WORDS.parts[r]!.name)])}. ${pair.line ?? ""}`.trim()]; };
 const pairLinks = (id: string): readonly string[] => [...(hints.pairs?.[id]?.cards ?? []).map(cardId), ...(hints.pairs?.[id]?.relics ?? []).map(partId)];
 
-/** The name it had before, for whoever still looks for it by that one (packages/shell/src/wiki/search.ts). Nothing shows it. */
-const before = (of: Readonly<Record<string, { readonly before?: string }>>, id: string): Pick<Page, "asks"> => { const old = of[id]?.before; return old === undefined ? {} : { asks: [old] }; };
-
 const cardPage = (id: string): Page => {
   const card = WORDS.cards[id]!;
   const better = run.REFITTED[id];
   const [kind, how] = ROAD.cards[id] ?? [];
   return page({
-    id: cardId(id), kind: "card", title: card.name, ...before(given.cards, id), shelf: "cards", under: kind !== undefined ? ROAD.trades[kind]! : id === "jammed" ? "In your way" : "Only captains have it",
+    id: cardId(id), kind: "card", title: card.name, shelf: "cards", under: kind !== undefined ? ROAD.trades[kind]! : id === "jammed" ? "In your way" : "Only captains have it",
     lines: [card.text, `${card.goes}. ${orders(card.cost)}`, ...(better === undefined ? [] : [`${WORDS.cards[better]!.name}, refitted: ${WORDS.cards[better]!.text}${WORDS.cards[better]!.cost === card.cost ? "" : ` ${orders(WORDS.cards[better]!.cost)}`}`]), ...goesWith(id), ...(kind === undefined ? [] : [`${ROAD.trades[kind]!}, ${RARE[how!]}.`])],
   }, pairLinks(id));
 };
-const partPage = ([id, size]: readonly [string, "small" | "great"]): Page => page({ id: partId(id), kind: "trophy", title: WORDS.parts[id]!.name, ...before(given.parts, id), shelf: "parts", lines: [WORDS.parts[id]!.text, ...goesWith(id), `${YARD.price[size]} steel in a Foundry.`, "It sits at one of her six bays, one part at each. A part that takes the place of another sends that one off for good, for no steel."] }, pairLinks(id));
+const partPage = ([id, size]: readonly [string, "small" | "great"]): Page => page({ id: partId(id), kind: "trophy", title: WORDS.parts[id]!.name, shelf: "parts", lines: [WORDS.parts[id]!.text, ...goesWith(id), `${YARD.price[size]} steel in a Foundry.`, "It sits at one of her six bays, one part at each. A part that takes the place of another sends that one off for good, for no steel."] }, pairLinks(id));
 /** What helps against whom: nothing for somebody who is met nowhere. */
 const helpsWith = (id: string): readonly string[] => (hints.helps[id] === undefined ? [] : [`What helps: ${hints.helps[id]}`]);
 const foePage = ([kind, f]: readonly [string, (typeof FOES)[string]]): Page => page({ id: `e:${kind}`, kind: "foe", title: WORDS.kinds[kind]!.name, shelf: "foes", lines: [`Size ${f.size}. ${f.hits === 0 ? "" : `Hits for ${f.hits}. `}${f.go === 0 ? "It stays where it is." : `Goes ${f.go}.`}`, WORDS.kinds[kind]!.text, ...helpsWith(kind)] });

@@ -4,7 +4,6 @@
 import { expect, it } from "vitest";
 import { hintFaults, mistakeOf } from "../../../packages/wiki/src/hints.ts";
 import { planFaults, usualRoute } from "../../../packages/wiki/src/plan/plan.ts";
-import { pagesTyped } from "../../../packages/shell/src/wiki/search.ts";
 import { fight, run } from "../content/run.ts";
 import { CARDS, FOES } from "../play/grid/shadow/core.mjs";
 import { hints } from "../wiki/hints.ts";
@@ -31,12 +30,6 @@ it("every page of the rules has a name and something to say, and leads only to p
     expect(p.text, p.id).not.toMatch(/undefined|NaN|null/);
     expect(p.links.filter((id) => !ids.has(id)), p.id).toEqual([]);
   }
-});
-
-it("whoever types the name a card or a part had before comes to its page", () => { // the names of 24 December 2026: names.md
-  const renamed = PAGES.filter((p) => p.asks !== undefined);
-  expect(renamed.length).toBeGreaterThan(0);
-  expect(renamed.filter((p) => !pagesTyped(p.asks![0]!, PAGES).some((q) => q.id === p.id)).map((p) => p.asks![0])).toEqual([]);
 });
 
 it("whatever is pressed on the page of the rules leads to something that stands there", () => {

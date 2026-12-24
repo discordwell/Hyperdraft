@@ -33,8 +33,8 @@ export const ICONS = {
   waits: { name: 'Waits', says: 'As many small ships are out as can be. This one goes by itself when there is room.' },
   early: { name: 'Lost before it fires', says: 'This gun is hit before her guns fire, and is lost.' },
   stops: { name: 'Stopped', says: 'Something takes the blow, and what lies behind it loses nothing.' },
-  leaves: { name: 'Flies off', says: 'He gets away when these turns are over, and nobody has won.' },
-  beaten: { name: 'Beaten', says: 'Half of his hull is gone, so she has won when he flies off after these turns.' },
+  leaves: { name: 'Breaks off', says: 'He gets away when these turns are over, and nobody has won.' },
+  beaten: { name: 'Beaten', says: 'Half of his hull is gone, so she has won when he breaks off after these turns.' },
   comes: { name: 'Comes', says: 'It is there when these turns are over.' },
   // why one of hers does not go where it is held (the lead's letter 53, 2026-12-24: "too far: how many spaces are missing; full")
   far: { name: 'Too far', says: 'So many spaces are missing: it does not go so far in one turn.' },
@@ -48,7 +48,7 @@ export const ICONS = {
   captain: { name: 'Captain', says: 'A match against one ship as large as hers.' },
   mend: { name: 'Mends', says: 'Her hull gets so much back.' },
   refit: { name: 'Refit', says: 'One card is made better, for the rest of the run.' },
-  strike: { name: 'Remove', says: 'One card goes out of her deck, for the rest of the run.' },
+  strike: { name: 'Strike off', says: 'One card goes out of her deck, for the rest of the run.' },
   build: { name: 'Build again', says: 'A ship that was lost for good is built again, and its card is back in her deck.' },
   jammed: { name: 'Jammed', says: 'A card that does nothing and lies in her hand. An hour at Cover clears it.' },
   lost: { name: 'Lost for good', says: 'A ship that is gone from her deck. A foundry can build it again.' },
@@ -59,7 +59,7 @@ export const ICONS = {
   swap: { name: 'One comes off', says: 'All six bays are full: one part of hers comes off for it and stays behind.' },
   craft: { name: 'Small Craft', says: 'Flights: they go over everything and come home for fuel.' },
   escort: { name: 'Escorts', says: 'Small ships that go out and stay with her.' },
-  ordnance: { name: 'Weapons', says: 'Guns, torpedoes and mines.' },
+  ordnance: { name: 'Ordnance', says: 'Guns, torpedoes and mines.' },
   plain: { name: 'Plain', says: 'The most common cards.' },
   uncommon: { name: 'Uncommon', says: 'Rarer than a plain card.' },
   rare: { name: 'Rare', says: 'The rarest cards.' },
@@ -98,7 +98,7 @@ export const small = (id, his = false) => `<i class="ic-small" data-small="${his
 export const told = (id, { n = null, turns = null, says = '', more = '', name = '', cap = '' } = {}) => [['icon', id], ['cap', cap], ['n', n], ['turns', turns], ['says', says], ['more', more], ['name', name]].filter(([, v]) => v !== null && v !== '').map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ')
 
 /** The first word in this text that has no sign, and so nothing one could point at. A box holds one or two plain sentences, and a word that is a sign is explained where that sign stands (the lead, 2026-12-23: "and not by a second and third paragraph in the same box"). */
-export const word = (text) => Object.keys(WORDS).map((id) => [text.search(WORDS[id].word), id]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null
+export const word = (text) => Object.keys(WORDS).filter((id) => WORDS[id].word /* Load has none: it was found in every text, and stood under every box */).map((id) => [text.search(WORDS[id].word), id]).filter(([at]) => at >= 0).sort((a, b) => a[0] - b[0])[0]?.[1] ?? null
 const under = (id) => id ? `<p class="also"><b>${esc(WORDS[id].name)}.</b> ${esc(WORDS[id].says)}</p>` : ''
 /** What the signs that stand on a thing say in the box of that thing: a line each. */
 export const saysOf = (all) => all.map(({ id, says }) => `<p class="does">${drawn(id)} ${named(says || ICONS[id].says)}</p>`).join('')

@@ -33,5 +33,5 @@ const MANY = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight']
 export function ending(events, before, won, kinds) {
   if (!won) { const w = taken(events, before, 0).reduce((a, b) => (a && a.dmg > b.dmg ? a : b), null); return w ? `${w.over ? 'she runs over ' : ''}${named(kinds[w.kind]?.name)}, −${w.dmg}` : '' }
   const e = events.findLast((q) => q.t === 'gone' && before.some((b) => b.id === q.id && b.id !== 'me' && !b.mine)), who = e && kinds[before.find((b) => b.id === e.id).kind]?.name
-  return who ? `the last, ${named(who)}, ${e.why === 'crushed' ? 'is crushed' : e.why === 'left' ? 'flies off' : 'is wrecked'}` : ''
+  return who ? `the last, ${named(who)}, ${e.why === 'crushed' ? 'is crushed' : e.why === 'left' ? 'breaks off' : 'is wrecked'}` : ''
 }

@@ -203,10 +203,10 @@ export function makeRoad(table, toy, words) {
   const which = () => {
     const gives = s.want.pick ? SIGNALS[s.here.signal].choices[s.want.pick][2] : {}
     if (gives.refit) return cards('refit', [{ all: order(R.see(s).refits).map((id) => better(id, { key: `refit:${id}`, n: times(s.deck, id), on: s.want.refit === id, now: s.want.refit === id && id === welding })) }], { takes: phone && ((q) => (q.on ? 'Refitted' : 'Refit')) })
-    return gives.strike ? strikes(phone && ((q) => (q.on ? 'Removed' : 'Remove'))) : ''
+    return gives.strike ? strikes(phone && ((q) => (q.on ? 'Struck off' : 'Strike off'))) : ''
   }
   /** Every card of her deck, and one of them goes. */
-  const strikes = (takes) => cards('strike', [{ all: order(own()).map((id) => { const on = s.want.strike === id; return entry(id, { key: `strike:${id}`, may: R.legal(s).some((k) => k.key === `strike:${id}`), n: times(s.deck, id), on, tag: on && 'Removed' }) }) }], { takes })
+  const strikes = (takes) => cards('strike', [{ all: order(own()).map((id) => { const on = s.want.strike === id; return entry(id, { key: `strike:${id}`, may: R.legal(s).some((k) => k.key === `strike:${id}`), n: times(s.deck, id), on, tag: on && 'Struck off' }) }) }], { takes })
   /** Her hours at Cover: what each has gone to, and a press takes that back; the cards that can be refitted, where the second of two alike comes at the end, when the first is done; and what else an hour can be spent on. */
   function hours(v) {
     const does = s.want.does ?? [], t = v.then, { left } = v.watches, say = (d) => { const [w, id] = d.split(':'); return w === 'mend' ? icon('mend', plus(QUIET.mend.hull)) : w === 'clear' ? icon('jammed', minus(1), { says: 'One Jammed card goes out of her deck.' }) : `${icon(w === 'strip' ? 'strike' : 'refit', null, { says: w === 'strip' ? 'This ship is broken up, and its card goes out of her deck.' : '' })}<b>${plussed(card(w === 'refit' ? R.refitted(id) : id).name)}</b>` }
@@ -348,17 +348,17 @@ export function makeRoad(table, toy, words) {
   function wares(v, top) {
     const { rebuild, strike, plates } = s.here, { plates: n = 0, builds = [], strike: out } = s.want, can = (key) => R.legal(s).some((k) => k.key.startsWith(key)), short = (price) => Math.max(0, price - v.then.steel)
     const lists = (key, name, price, got) => `<button class="hang slim ware${got.length ? ' on' : ''}" data-road="list:${key}"${can(key) ? '' : ' disabled'}><header><span>${name}</span></header><p>${got.length ? `<b>${got.map((id) => plussed(card(id).name)).join(', ')}</b>${priced(price * got.length)}` : priced(price, short(price))}</p></button>`
-    return `<div class="wares" style="top:${top}px">${s.hull < s.of ? `<div class="hang slim ware welds"><header><span>Mend</span></header><p>${icon('mend', plus(Math.min((n || 1) * YARD.plates.hull, s.of - s.hull)))}${priced((n || 1) * plates, n ? 0 : short(plates))}</p>${whole()}</div>` : ''}${s.wrecked.length ? lists('build', 'Build a lost ship again', rebuild, builds.map((i) => s.wrecked[i])) : ''}${lists('strike', 'Remove one card', strike, out ? [out] : [])}</div>`
+    return `<div class="wares" style="top:${top}px">${s.hull < s.of ? `<div class="hang slim ware welds"><header><span>Mend</span></header><p>${icon('mend', plus(Math.min((n || 1) * YARD.plates.hull, s.of - s.hull)))}${priced((n || 1) * plates, n ? 0 : short(plates))}</p>${whole()}</div>` : ''}${s.wrecked.length ? lists('build', 'Build a lost ship again', rebuild, builds.map((i) => s.wrecked[i])) : ''}${lists('strike', 'Strike one card off', strike, out ? [out] : [])}</div>`
   }
   let list = null // which of them has its list open; at Cover what the list below the plates is of
   /** The list hangs on the beam in place of what is for sale, which has run on along it. */
   function decks(v) {
     const box = hooked(lots()), m = W.moored, away = (x) => x - innerWidth * 1.3, build = list === 'build', price = s.here[build ? 'rebuild' : 'strike']; m.fit({ ...box, xs: box.xs.map(away), backs: box.backs.map(([x, ...q]) => [away(x), ...q]) }); m.shows()
-    const takes = phone && ((q) => (q.on ? 'Take it back' : `${build ? 'Build' : 'Remove'} ${icon('steel', price, { on: true })}`)), html = build ? cards('build', [{ all: s.wrecked.map((id, i) => entry(id, { nth: i, key: `build:${i}`, may: R.legal(s).some((k) => k.key === `build:${i}`), on: bought(`build:${i}`), tag: bought(`build:${i}`) && 'Built again' })) }], { takes }) : strikes(takes)
-    return `<div class="hangs lists" style="--beam:${Math.round(box.beam)}px;--how:${phone ? 38 : Math.round(box.top)}px;--from:${Math.round(box.top)}px"><h3 class="title">${build ? 'Build a lost ship again' : 'Remove one card'}${priced(price)}</h3>${html}</div>`
+    const takes = phone && ((q) => (q.on ? 'Take it back' : `${build ? 'Build' : 'Strike off'} ${icon('steel', price, { on: true })}`)), html = build ? cards('build', [{ all: s.wrecked.map((id, i) => entry(id, { nth: i, key: `build:${i}`, may: R.legal(s).some((k) => k.key === `build:${i}`), on: bought(`build:${i}`), tag: bought(`build:${i}`) && 'Built again' })) }], { takes }) : strikes(takes)
+    return `<div class="hangs lists" style="--beam:${Math.round(box.beam)}px;--how:${phone ? 38 : Math.round(box.top)}px;--from:${Math.round(box.top)}px"><h3 class="title">${build ? 'Build a lost ship again' : 'Strike one card off'}${priced(price)}</h3>${html}</div>`
   }
   /** Whom she has met here, and that it is over. (The lead, 2026-12-23, after a stranger took "Closing In: broken" for a fault on her: "Say 'Closing In is beaten.'") */
-  const beat = () => { const q = R.stopAt(s); return s.here.won.away ? `${who(q.id).name} got away` : q.kind === 'fight' ? `${T.trades[q.trade]} are beaten` : `${who(q.id).name} is beaten` }
+  const beat = () => { const q = R.stopAt(s); return s.here.won.away ? `${who(q.id).name} got away` : q.kind === 'fight' ? `${T.trades[q.trade]} ${q.trade < 2 ? 'are' : 'is'} beaten` : `${who(q.id).name} is beaten` }
   /** A ship of theirs by its name: a small foe, or one that a captain has sent out. */
   const called = (id) => (words.kinds?.[id] ?? card(id)).name
   /** Of every card that is taken or bought. */
