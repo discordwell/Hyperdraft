@@ -10,13 +10,13 @@ import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { pageRules } from "../content/act3/things.ts";
 import { WAYS } from "../content/act3/ways.ts";
 import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
-import { asksNothingIn, onHardOf, ruleOf, staysIn } from "../mechanics/cage/foes/index.ts";
+import { aboutOf, asksNothingIn, onHardOf, ruleOf, staysIn } from "../mechanics/cage/foes/index.ts";
 import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
 import type { OneHand, Rung } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
-import { unitOf } from "../content/units.ts";
+import { nickOf, unitOf } from "../content/units.ts";
 import { bossHeals, hardMore, hardNerve, share } from "./pack.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -229,7 +229,10 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   if (harder !== null) lines.push(harder);
   if (neverMet(game, enemyId)) lines.push("No stop on any map holds it, so a run never meets it.");
   if (t.counts !== undefined) lines.push(`Each of its moves, even one a prize takes, makes every hit after it ${t.counts} harder.`);
-  return [{ title: "In the cage", lines }];
+  const about = aboutOf(enemyId), nick = nickOf(enemyId);
+  // What it is stands first: nobody knows it by its number.
+  const first: OwnPart[] = about === null ? [] : [{ title: nick ?? "What it is", lines: [about], place: "first" }];
+  return [...first, { title: "In the cage", lines }];
 }
 
 /**

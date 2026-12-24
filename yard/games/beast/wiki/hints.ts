@@ -84,7 +84,17 @@ export const hints: Hints = {
     beast_scp_939: "It bites once for each Loud card you play in a turn, however loud each is, and after a turn without one it can't find you. Put up its 23 bars on quiet turns: the empty cage keeps them.",
     // Read off twenty decks played against it on Hard (2026-12-24): the ten with the most different cards paid 17 health, the ten with the fewest 29, and two of those were lost.
     beast_scp_2006: "A card frightens it in full only once, and a copy counts as the same card, so in a fight this long many different cards do more than a few played twice. Chills always count in full. Every second turn it hits hardest: have your Block for that one.",
+    beast_balloons: "Its scream frightens the others as it breaks. Bring them all close, then break one, and it can take the rest with it. What is in the cage hears it too and pushes harder.",
+    beast_hut: "Every card after the one that breaks it costs you a bar for each house in the cage. Put up your bars and your Block first, and break them with your last card.",
+    beast_gorilla: "A small hit of its own that you let through walks it into the cage for nothing. Then have 4 bars up on your next turn. Block a big one.",
+    beast_king: "Every pin still loose falls over with it and pays nothing. Take the pins first if you want the prize money. If you want it over, break the ball.",
+    beast_pin: "Break as many pins as you can before the ball runs in: each one behind the same door makes the whole cell pay more.",
+    beast_lizard: "It eats three meals at most, and you get twice that back. Leave it loose as long as your Block holds, and have bars for what it has grown to.",
+    beast_penguin: "Its explosion does your work on everyone else. Have Block up and let it go off once they are close to breaking. If you aren't ready, aim any card at it.",
+    beast_scout: "While somebody big stands in front of it, it shoots at him and not at you. Leave him standing, take the small ones, and have the bars ready for the turn he breaks.",
     // ---- Act 2
+    beast_a2_gull: "Once it is in the cage, each card brings another gull, three of them at most. Break it last to keep them out, or bring them all and shut four in with one door if you have the bars.",
+    beast_a2_suit: "Aim at somebody else. Use noise and cards that frighten every loose thing: that finds the cat.",
     beast_a2_security: "While he is loose you hold four cards, and the rest wait in his net. Break him first, and they come to your hand.",
     beast_a2_clerk: "He shoots you for each card left in your hand as your turn ends. Play your hand empty, or break him first.",
     beast_a2_typewriter: "As your turn ends he plays the noise of your loudest card again. Count that in: it can run somebody else in, and what is in the cage pushes harder for it.",
@@ -104,6 +114,7 @@ export const hints: Hints = {
     beast_a2_scp_1471: "Watch the steps over its head. With one left, the next card you play brings the blow, and so does the end of your turn. Make that card one that gives Block: it works before the blow lands. Take its move with a prize, and no card costs a step that turn.",
     beast_a2_scp_3199: "All of them together need no more Fright and no more bars than the one did, but each one pecks. Let it lay while your Block holds, then shut as many as you can behind one door.",
     // ---- Act 3
+    beast_a3_scrap: "While one of them flies, half of every card of bars is gone. Break them all first and build after, or use bars that no card puts up.",
     beast_a3_kennel_dog: "Your noise lands harder here, in the cage too, so run dogs in with quiet cards. The last of a pack comes in with your next turn's first card and needs bars then.",
     beast_a3_crawler: "He slips out if the door shuts with bars to spare: more than 4, or more than 1 on Hard. Put up just enough, or hold the door.",
     beast_a3_fence_walker: "It steps over a low wall however little it pushes. Have 12 bars up as the door shuts, or 14 on Hard.",

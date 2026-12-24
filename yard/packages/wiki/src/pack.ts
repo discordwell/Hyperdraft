@@ -25,6 +25,7 @@ import type { GameTerms, Question } from "./registry.ts";
 import type { Rule, RuleBook } from "./rules.ts";
 import { unmetRows } from "./said.ts";
 import type { WikiLook } from "./site/look.ts";
+import type { BasedOn } from "./site/pages.ts";
 
 /** What a game's wiki module adds to its pack's declarations: what only a person writes. Every part may be left out. */
 export type PackWikiData = {
@@ -90,8 +91,8 @@ export type PackWikiData = {
    * under (B5.26-licence; ask S1-notice-write). Shown only with `credits`.
    */
   readonly licence?: string;
-  /** A sentence on the page of each thing based on a credited work, by the thing's id, linking the credits page (ask T2-credit-wiki). */
-  readonly basedOn?: Readonly<Record<string, string>>;
+  /** A sentence on the page of each thing based on a credited work, by the thing's id, linking the credits page (ask T2-credit-wiki) and, where it names one, the work's own page. */
+  readonly basedOn?: Readonly<Record<string, BasedOn>>;
   /**
    * The picture table: a thing's art key as the wiki names it (`card/<id>`, `relic/<id>`, `char/<id>/idle`, a fight's
    * place), mapped to the art run's final that draws it where that final's name is another. A key it lacks is its own.

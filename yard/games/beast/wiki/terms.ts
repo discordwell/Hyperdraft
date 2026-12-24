@@ -590,6 +590,17 @@ const ASKS: Readonly<Record<string, readonly string[]>> = {
   "e:beast_a2_scp_106": ["SCP 106", "106"],
   "e:beast_a2_scp_1471": ["SCP 1471", "1471", "photo"],
   "e:beast_a2_scp_3199": ["SCP 3199", "3199", "egg", "eggs", "hatch"],
+  "e:beast_balloons": ["SCP 4743", "4743", "balloon", "balloons", "scream"],
+  "e:beast_hut": ["SCP 3168", "3168", "house", "houses", "hen house"],
+  "e:beast_gorilla": ["SCP 3092", "3092", "gorilla", "gorillas", "stuffed toy"],
+  "e:beast_king": ["SCP 6409", "6409", "bowling ball", "ball"],
+  "e:beast_pin": ["pin", "pins", "skittles"],
+  "e:beast_lizard": ["SCP 1779", "1779", "lizard", "lizards", "eats my money"],
+  "e:beast_penguin": ["SCP 7598", "7598", "penguin", "explodes", "explosion"],
+  "e:beast_scout": ["SCP 3198", "3198", "tiny soldiers", "little car", "small soldiers"],
+  "e:beast_a2_gull": ["SCP 3586", "3586", "gull", "gulls", "seagull"],
+  "e:beast_a2_suit": ["SCP 4723", "4723", "cat", "cats", "man in a suit"],
+  "e:beast_a3_scrap": ["SCP 1661", "1661", "propeller", "aircraft parts", "screwdriver"],
 };
 
 export const terms: GameTerms = {

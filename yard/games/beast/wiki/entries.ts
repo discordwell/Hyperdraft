@@ -14,6 +14,7 @@ import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { events } from "./events.ts";
 import { HOW } from "./hints.ts";
+import { FROM_THE_WIKI } from "./notice.ts";
 import { bagFree, burstShare, doorPrice, readMakes } from "./pack.ts";
 import { caseParts, firstRule } from "./parts.ts";
 import { T } from "./terms.ts";
@@ -254,7 +255,8 @@ export const entries: OwnEntries = {
   foes: Object.fromEntries(
     Object.keys(game.content.enemies).flatMap((id) => {
       const rule = firstRule(game, id);
-      return rule === null ? [] : [[id, { rule, ...(NO_TURNS.includes(id) ? { turns: false as const } : {}) }]];
+      const from = FROM_THE_WIKI[id];
+      return rule === null ? [] : [[id, { rule, ...(NO_TURNS.includes(id) ? { turns: false as const } : {}), ...(from === undefined ? {} : { from: { says: from.says, page: from.page } }) }]];
     }),
   ),
   // What a cell pays is the same in every fight, and stands with the word; what a room one hand long does, its event says.

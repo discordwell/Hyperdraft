@@ -47,7 +47,7 @@ const plain = (s: string) => s.replace(/\*\*/g, "");
 
 let SITE: Site = { title: "", tagline: "", nav: [] };
 /** The sentence on the page of each thing based on a credited work, by the thing's id (buildPages' `basedOn`), when the wiki has a credits page. */
-let BASED_ON: Readonly<Record<string, string>> = {};
+let BASED_ON: Readonly<Record<string, BasedOn>> = {};
 const page = (p: PageSpec) => frame(SITE, p);
 
 // ---------------------------------------------------------------------------
@@ -602,8 +602,10 @@ function drawnAs(model: Model, from: string, e: EnemyFacts): string {
 
 /** The sentence that says what a thing is based on, linking the credits page that credits it; none for a thing based on nothing credited. */
 function basedOnLine(from: string, id: string): string {
-  const line = BASED_ON[id];
-  return line === undefined ? "" : `\n<p class="muted small">${esc(line)} ${a(from, CREDITS_PATH, "Credits")}</p>`;
+  const on = BASED_ON[id];
+  if (on === undefined) return "";
+  const { line, page } = typeof on === "string" ? { line: on, page: null } : on;
+  return `\n<p class="muted small">${esc(line)} ${page === null ? "" : `<a href="${esc(page)}" rel="noreferrer">Its page</a> `}${a(from, CREDITS_PATH, "Credits")}</p>`;
 }
 
 function enemyPage(model: Model, e: EnemyFacts): string {
@@ -1209,7 +1211,9 @@ function navOf(model: Model, planned: boolean): readonly (readonly [string, stri
 }
 
 /** What a game's wiki adds to its pages beside its credits: its licence line at every page's foot, what its things are based on, and what a run gives (plan/plan.ts). */
-export type PagesExtra = { readonly licence?: string; readonly basedOn?: Readonly<Record<string, string>>; readonly plan?: RunPlan };
+/** What a thing is based on, in a sentence, and the page of it where that stands somewhere else. */
+export type BasedOn = string | { readonly line: string; readonly page: string };
+export type PagesExtra = { readonly licence?: string; readonly basedOn?: Readonly<Record<string, BasedOn>>; readonly plan?: RunPlan };
 
 export function buildPages(model: Model, manual: Manual, credits: Credits = [], extra: PagesExtra = {}): Pages {
   const credited = credits.some((p) => p.lines.length > 0);

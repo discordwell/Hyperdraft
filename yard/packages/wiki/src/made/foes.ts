@@ -156,7 +156,7 @@ export function foesOf(from: FoesFrom, fights: readonly FightEntry[], m: Marker)
       id: def.id, name: def.name, ...(waits === undefined ? {} : { waits }), ...(said.asks === undefined ? {} : { asks: said.asks }), ...(said.looks === undefined ? {} : { looks: said.looks }),
       act, role: roleOf(def, stands),
       health: { regular: health.regular, ...(health.hard === null ? {} : { hard: health.hard }) }, rule: said.rule ?? ruleBy(game, def, common, exact, tells), ...(said.hint === undefined ? {} : { hint: said.hint }), ...(aims.length === 0 ? {} : { aims }),
-      ...(told.length === 0 ? {} : { told: told.map((x) => m.mark(x, to, act)) }),
+      ...(told.length === 0 ? {} : { told: told.map((x) => m.mark(x, to, act)) }), ...(said.from === undefined ? {} : { from: said.from }),
       ...(exact.length === 0 ? {} : { exact: exact.map((x) => m.mark(x, to, act)) }), ...(later.length === 0 ? {} : { later: later.map((x) => m.mark(x, to)) }), fights: stands.map((f) => f.id), ...(alone === undefined ? {} : { alone }), ...(words.length === 0 ? {} : { words }),
     };
   });

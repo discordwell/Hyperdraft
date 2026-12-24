@@ -24,6 +24,8 @@ export type OwnFoe = {
   readonly asks?: readonly string[];
   /** No table of its turns in any fight: what it does hangs on what is played, so a number told beforehand is not what comes. Its rule says it. */
   readonly turns?: false;
+  /** Where it comes from, and the page of that outside the game: a work it is taken from. */
+  readonly from?: { readonly says: string; readonly page: string };
 };
 
 export type OwnEntries = {
