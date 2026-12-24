@@ -372,6 +372,14 @@ class Depths(TableGame):
     def board(self, game: DepthsGame, seat: str) -> dict[str, Any]:
         return board(game, seat)
 
+    def at_end(self, game: DepthsGame, seat: str) -> dict[str, Any]:
+        """The light goes down to the bottom, and every shape that lies there is seen for what it is."""
+        sea = game.sea.copy()
+        sea.light, sea.lit = C.CRUSH, ((True,) * len(C.DEPTHS),) * 2
+        for boat in sea.boats.values():
+            boat.found = boat.known = True
+        return board(DepthsGame(sea), seat)
+
     def tell(self, board: dict[str, Any]) -> str:
         return tell(board)
 

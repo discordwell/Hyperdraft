@@ -380,7 +380,8 @@ def _client(loader) -> TestClient:
     return TestClient(app)
 
 
-def test_the_route_serves_a_game_wiki_module_built_at_request_time():
+def test_the_route_serves_a_game_wiki_module_built_at_request_time(monkeypatch):
+    monkeypatch.setattr(wiki_routes.about, "read", lambda game: [])  # what is asked about the real cards does not fit the two of the fixture
     response = _client(wiki_routes.ModuleLoader(FIXTURE_WIKIS)).get("/api/wiki/scp")
     assert response.status_code == 200
     wiki = schema.WikiPayload.model_validate(response.json())
