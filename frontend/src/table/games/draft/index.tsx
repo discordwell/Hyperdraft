@@ -5,6 +5,7 @@ import { blinks } from '../../magic/strikes';
 import { DoorTop, Picture } from './door';
 import { Ending } from './Ending';
 import { intro } from './intro';
+import { uses, withSigns } from './manual';
 import { diningCar } from './match';
 import { runOf } from './run/api';
 import { RunPage } from './run/RunPage';
@@ -41,6 +42,8 @@ export default defineGame<MagicBoard>({
   Run: RunPage,
   after: (page) => (page.run ? { to: runOf(page.run), word: 'Back to the table' } : null),
   wiki: true,
+  signs: withSigns,
+  uses,
   about: (card, id, board) => ({ ...magic.about!(card, id, board), wiki: `card-src-cards-cube-${card.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '')}` }),
   intro,
   greets: true,

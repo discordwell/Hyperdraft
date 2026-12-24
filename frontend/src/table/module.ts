@@ -3,7 +3,7 @@ import type { ComponentType, ReactElement, ReactNode } from 'react';
 import { late } from '../anew';
 import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
-import type { Lesson } from './lesson';
+import type { Lesson } from './lesson-steps';
 import type { Dies } from './kit/compare';
 import type { Drifts } from './kit/drift';
 import type { Way } from './kit/read';
@@ -238,6 +238,11 @@ export interface GameModule<B extends Board = Board> {
   /** Of a thing that can do nothing now, and for another reason in each of its ways: the one that is said when it is touched, short, for it
    * stands there alone. Held, it is read with all of them. Default: each way with its reason, a line each. */
   refusal?: (own: readonly Move[]) => string;
+  /** The spot that answers for another one, to a card that is held and cannot go to that itself: the cell for a door before it.
+   * `spots`: those it can go to ("place:cell/2", "thing:k7"), each with its moves. What answers is lit and takes the card as the spot itself does. */
+  leads?: (spot: string, spots: ReadonlyMap<string, readonly Move[]>, board: B, held: string) => string | null;
+  /** What is said when a card out of the hand is let go on the board where nothing takes it and nothing there says why: where it goes. Default: nothing. */
+  elsewhere?: (spots: ReadonlyMap<string, readonly Move[]>, board: B) => string | null;
   /** What several of the ways to make a move have in common: they stand together under it, and it is said once. */
   modeGroup?: (move: Move, board: B) => string | undefined;
 

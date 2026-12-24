@@ -1,7 +1,7 @@
 /** The room you live in: their house across the garden, the trick on the window sill, your places, your hand on your blanket. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { BoardProps } from '../../module';
-import { Controls, Pile, Place, Thing, usePlay } from '../../kit';
+import { Controls, Place, Thing, usePlay } from '../../kit';
 import type { Hold } from '../../kit/acting';
 import { ahead } from '../../audio';
 import { still } from '../../kit/motion';
@@ -19,8 +19,8 @@ import { PlainRoom } from './Plain';
 import { BOWL_BOX, type Sign } from './paint/signs';
 import { betOf, covered, type Bet } from './bets';
 import { ROUND } from './Story';
-import { PlaceSign, Rivals, Score, Token } from './Signs';
-import { WAVES, endScene, fightScene, overScene, sickScene, turnScene, wellScene } from './scene';
+import { PlaceSign, Rivals, Score, Token, useSaid } from './Signs';
+import { WAVES, endScene, fightScene, overScene, sendScene, sickScene, turnScene, wellScene } from './scene';
 import { moves } from './act';
 import { Stander, Z, hushes, useSpots } from './Stage';
 import { stageOf } from './wait';
@@ -216,6 +216,7 @@ function useScenes(at: Layout, board: CatsBoard, table: BoardProps<CatsBoard>['t
     if (!beat?.side) return;
     if (beat.kind === 'sick') sickScene(room(), beat.side, at);
     if (beat.kind === 'well') wellScene(room(), beat.side);
+    if (beat.sent_by && beat.sent_by !== beat.cat) sendScene(room(), beat, at);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
   useEffect(() => {
@@ -361,8 +362,7 @@ function Head({ who, house, score, told, grown, late, board, s, mine, over }: { 
       <span className="cats-rule" style={{ ...areaOf(house.rule), zIndex: mine ? Z.you : Z.foe }}>
         <span className="cats-frame" data-look={`${who}_head`} data-small="no" data-who={who}><Marks says={board.cards[`${who}_head`]?.says} high={house.rule.h * 0.8} wide={house.rule.w * 0.9} /></span>
       </span>
-      {/* At the corner of your plate: under it hangs the rule. */}
-      {next > 0 && board.phase !== 'over' && <span className="cats-next" data-look={`${who}_next`} data-small="no" data-who={who} style={{ left: house.score.x - (mine ? house.score.h * 0.7 : 0), top: house.score.y + house.score.h * (mine ? -0.5 : 0.5), translate: `-50% ${mine ? '-50%' : '2%'}`, zIndex: mine ? Z.signs : Z.foe + 3 }}><Mark of={`gift:+${next}`} size={Math.max(28, house.score.h * 0.56)} /></span>}
+      {next > 0 && board.phase !== 'over' && <span className="cats-next" data-look={`${who}_next`} data-small="no" data-who={who} style={{ left: house.next[0], top: house.next[1], zIndex: mine ? Z.signs : Z.foe + 3 }}><Mark of={`gift:+${next}`} size={Math.max(28, house.score.h * 0.56)} /></span>}
     </>
   );
 }
@@ -403,7 +403,7 @@ function Sill({ at, board, over, fight, struck, stands }: { at: Layout; board: C
 function Does({ id, leads, at, board, trick, struck, walks, quiet }: { id: string; leads: boolean; at: Layout; board: CatsBoard; trick: Trick; struck: boolean; walks: boolean; quiet: boolean }) {
   const card = board.cards[id], who: Who = leads === (trick.by === 'you') ? 'you' : 'foe', { x, y } = at.marks[who], other = board.cards[(leads ? trick.answer : trick.lead) ?? ''];
   const told = comesTrue(card?.says, {
-    won: struck ? trick.winner === who : null, leads, place: trick.place, counts: ((leads ? trick.parts : trick.answer_parts) ?? []).some(([what]) => what === 'power'), by: trick.why === 'power', hushed: hushes(other),
+    won: struck ? trick.winner === who : null, leads, place: trick.place, counts: ((leads ? trick.parts : trick.answer_parts) ?? []).some(([what]) => what === 'power'), by: trick.why === 'power', hushed: hushes(other), theirs: who === 'foe',
   });
   if (!card) return null;
   return (
@@ -417,18 +417,18 @@ function Does({ id, leads, at, board, trick, struck, walks, quiet }: { id: strin
 const bestOf = (trick: Trick, board: CatsBoard): CatCard | undefined => board.cards[(trick.winner === trick.by ? trick.lead : trick.answer) ?? ''];
 
 function Tools({ at, board }: { at: Layout; board: CatsBoard }) {
-  const { table } = usePlay<CatsBoard>(), s = at.s, undo = table.undo.can;
-  const go = table.watching || table.moves.some((m) => m.kind === 'pass');
+  const { table, bind, marked } = usePlay<CatsBoard>(), s = at.s, undo = table.undo.can, { library, comes } = board.you, basket = useSaid('basket'), clock = useSaid('clock');
+  const go = table.watching || !!marked || table.moves.some((m) => m.kind === 'pass');
   return (
     <>
-      <div className="cats-basket" style={{ left: at.basket.x - at.basket.w / 2, top: at.basket.y - at.basket.w * 0.66, width: at.basket.w, height: at.basket.w * 0.7, zIndex: Z.basket }}>
-        <Pile of="you.library" label="Cats still to come">
-          <Drawing name={board.you.library ? 'basket' : 'basket-empty'} u={at.basket.w / 176} style={{ left: '50%', top: '86%' }} />
-        </Pile>
+      {/* It counts the cats that still come, and not those that stay in it to the end. */}
+      <div ref={bind('zone:you.library')} className="cats-basket" {...basket} style={{ left: at.basket.x - at.basket.w / 2, top: at.basket.y - at.basket.w * 0.66, width: at.basket.w, height: at.basket.w * 0.7, zIndex: Z.basket }}>
+        <Drawing name={library ? 'basket' : 'basket-empty'} u={at.basket.w / 176} style={{ left: '50%', top: '86%' }} />
+        {comes > 0 && <span className="cats-basket-count">{comes}</span>}
       </div>
-      <div className="cats-tools" style={{ ...areaOf(at.tools), zIndex: Z.tools }}>
+      <div className="cats-tools" data-picks={marked ? '' : undefined} style={{ ...areaOf(at.tools), zIndex: Z.tools }}>
         {!at.phone && <Drawing name={undo ? 'yarn' : 'yarn-off'} u={0.98 * s} style={{ left: '25%', top: 46 * s }} />}
-        {!at.phone && <Drawing name={go ? 'clock' : 'clock-off'} n={board.turn} u={0.88 * s} className={go ? 'cats-clock cats-rings' : 'cats-clock'} style={{ left: '75%', top: 50 * s }} />}
+        {!at.phone && <span className="cats-clock-at" {...clock}><Drawing name={go ? 'clock' : 'clock-off'} n={board.turn} u={0.88 * s} className={go ? 'cats-clock cats-rings' : 'cats-clock'} style={{ left: '50%', top: 50 * s }} /></span>}
         <Controls />
       </div>
     </>

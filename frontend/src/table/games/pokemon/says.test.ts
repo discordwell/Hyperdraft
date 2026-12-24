@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { abilitySays, strikeSays } from './plates';
-import type { Card, Strike } from './types';
+import { abilitySays, cardSays, onIt, strikeSays } from './says';
+import type { Card, PokemonBoard, Strike } from './types';
 
 const mon = (more: Partial<Card>): Card => ({ name: 'Charmander', kind: 'Pokémon', type: 'Fire', text: '', art: '', hp: 70, hp_left: 70, ...more });
 const ember = (more: Partial<Strike>): Strike => ({ name: 'Ember', cost: ['Fire'], text: '', damage: 30, paid: true, missing: [], now: 30, now_most: 30, leaves: 40, ...more });
@@ -42,4 +42,19 @@ it('says why an Ability cannot be used', () => {
   expect(abilitySays(safe, null)).toBe('Prevent it.');
   expect(abilitySays(safe, 'Used this turn')).toBe('Used this turn.\nPrevent it.');
   expect(abilitySays({ ...safe, ability_silenced: true, silenced_by: 'Flutter Mane' }, undefined)).toBe('Flutter Mane takes this Ability away.\nPrevent it.');
+});
+
+it('says what a Pokémon has on it, and until when it is held back', () => {
+  const on = (more: Partial<Card>, turn: 'you' | 'foe' = 'you') => onIt(mon({ side: 'you', place: 'active', ...more } as Partial<Card>), { whose_turn: turn } as PokemonBoard);
+  expect(on({})).toBe('');
+  expect(on({ energy: [{ type: 'Fire' }, { type: 'Fire' }, { type: 'Water' }] as Card['energy'], conditions: ['Asleep', 'Burned', 'Poisoned'] })).toBe('On it: 2 Fire Energy and 1 Water Energy.\nIt is Asleep, Burned and Poisoned.');
+  expect(on({ notes: ["Can't attack"] })).toBe("It can't attack this turn.");
+  expect(on({ notes: ["Can't retreat", 'Attacks and retreat cost 1 more'] }, 'foe')).toBe("It can't retreat in its next turn.\nIts attacks and its retreat each cost 1 Energy more in its next turn.");
+  expect(on({ ability_silenced: true, silenced_by: 'Flutter Mane' })).toBe('Flutter Mane takes its Ability away.');
+});
+
+it('says every attack of a card with its printed damage, and the Hit Points that are left', () => {
+  const attacks = [{ name: 'Scratch', cost: ['Colorless'], text: '', printed: '20' }, { name: 'Evolution', cost: ['Colorless'], text: 'Search your deck.', printed: '' }] as unknown as Card['attacks'];
+  expect(cardSays(mon({ stage: 'Basic', attacks, retreat: 1, weakness: 'Water', hp_left: 50 }))).toEqual({ line: 'Basic · Fire · 50 of 70 HP', text: 'Scratch 20.\nEvolution: Search your deck.\nWeak to Water. Retreats for 1 Energy.' });
+  expect(cardSays(mon({ stage: 'Basic', prizes: 2 })).text).toContain('When it is Knocked Out, the other side takes 2 Prize cards.');
 });

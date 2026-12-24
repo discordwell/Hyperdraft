@@ -298,7 +298,7 @@ export function Stander({ spot, at, bout, order, waits, stands, veiled }: { spot
     whisk(!still());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spot.covered]);
-  const tagged = where === 'sill' || where === 'hand', [tx, ty] = key ? tagAt(key, spot.pose, u) : [0, 0], r = at.tag * (where === 'sill' ? 1.12 : 1), { tag, way } = useTurned(spot, at);
+  const tagged = where === 'sill' || where === 'hand', [tx, ty] = key ? tagAt(key, spot.pose, u) : [0, 0], r = at.tag * (where === 'sill' ? 1.12 : 1), sewn = tagged ? r * 1.5 : Math.max(13, 23 * u), { tag, way } = useTurned(spot, at);
   return (
     <Thing
       id={id} ghost={ghost} className="cats-thing" data-where={where} data-hand={where === 'hand' ? '' : undefined} data-up={up ? '' : undefined}
@@ -316,7 +316,7 @@ export function Stander({ spot, at, bout, order, waits, stands, veiled }: { spot
           {!key && <span className="cats-nobody">?</span>}
           {whisked && <span className="cats-whisk" data-who={spot.who} onAnimationEnd={() => whisk(false)}><Drawing name={spot.who === 'you' ? 'drape' : 'blanket'} u={u} /></span>}
           {!air && tag != null && <Tag key={way ? `${tag}` : ''} r={r} won={spot.won} way={way} style={{ left: tx, top: ty }}>{tag}</Tag>}
-          {!air && card?.breed && <Patch of={card.breed} size={tagged ? r * 1.5 : Math.max(13, 23 * u)} idle={spot.idle} plain={!tagged} style={{ position: 'absolute', left: tx, top: ty, translate: where === 'hand' ? '46% -38%' : tagged ? '35% 20%' : '-50% -50%' }} />}
+          {!air && card?.breed && <Patch of={card.breed} size={sewn} idle={spot.idle} plain={!tagged} style={{ position: 'absolute', left: tx, top: tagged ? ty : Math.min(ty, at.hand.y - sewn / 2 - box.y - py) /* clear of the hand, whose cats are touched there */, translate: where === 'hand' ? '46% -38%' : tagged ? '35% 20%' : '-50% -50%' }} />}
         </span>
       </span>
       {where === 'hand' && !ghost && (

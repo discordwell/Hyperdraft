@@ -41,13 +41,23 @@
 .clk-will[data-gone].t-then { scale: 1.2; }
 .clk-ring { animation: clk-ring .16s; }
 .clk-sign .clk-ring { inset: -.6em; width: 3.6em; height: 3.6em; }
-.clk-ring path { fill: none; stroke: #fffdf4; stroke-width: .13; stroke-linecap: round; filter: drop-shadow(0 0 .04em rgb(40 34 40 / .7)); }
+.clk-ring > * { fill: none; stroke: #fffdf4; stroke-width: .13; stroke-linecap: round; filter: drop-shadow(0 0 .04em rgb(40 34 40 / .7)); }
 .clk-duo { position: absolute; display: flex; line-height: 0; transform: translate(-50%, -50%); white-space: nowrap; }
 .clk-duo .clk-sign + .clk-sign { margin-left: -.02em; }
 .clk-does { display: block; flex: none; overflow: visible; margin: .05em -.1em 0 0; filter: drop-shadow(0 .14em .08em rgb(24 26 34 / .42)); }
 .clk-does[data-idle] { filter: grayscale(1) brightness(.78) drop-shadow(0 .14em .08em rgb(24 26 34 / .42)); } /* used this turn, or not outermost */
 :is(.clk-item, .clk-sheet-in, .clk-lying) .clk-does { position: absolute; right: 0; bottom: 100%; margin: 0 0 .06em; } /* where there is no room beside the numbers */
 :is(.t-read-text, .clk-plate[data-order] > p) .clk-does { display: inline-block; vertical-align: -.24em; margin: .3em .35em 0 0; font-size: .58em; filter: none; }
+/* In a sentence, on a sheet and in the wiki: the sign and the word after it on one line. */
+.clk-inline { white-space: nowrap; }
+.clk-mark { display: inline-flex; vertical-align: middle; margin-right: .3em; line-height: 0; font-size: 13px; }
+.clk-mark .clk-pips { position: static; transform: none; width: 1.5em; height: 1.5em; }
+.clk-mark[data-mark=slot] { margin-right: .15em; }
+.clk-mark[data-mark=ring] { margin: .75em 2.6em .45em 0; }
+.clk-mark .clk-lock { width: 1.3em; }
+.clk-mark :is(.clk-papers, .clk-crate) { font-size: .95em; }
+.wiki .clk-does { display: inline-block; vertical-align: middle; margin: 0 .35em 0 0; font-size: 11px; filter: none; }
+.wiki-rule:has(.clk-inline) p { line-height: 2; }
 
 /* ---- robots. The figure stands in the row of its feet; every number lies over every figure. */
 .clk .t-thing { border-radius: 0; }
@@ -87,8 +97,12 @@
 .clk-pips [data-state=comes] path { fill: #fffdf4; stroke: #235a87; }
 .clk-pips [data-state=comes][data-arm] path { stroke: #c93a1c; }
 .clk-pips .clk-slash { stroke: #fffdf4 !important; stroke-width: .5; }
-.clk-lock { position: absolute; width: 1em; left: -.5em; bottom: .9em; }
+.clk-lock { width: 2em; flex: none; }
+/* What a chassis does, over its mounts; and the lock of one that is held. */
+.clk-chassis { position: absolute; left: 0; bottom: 1em; translate: -50% 0; display: flex; align-items: flex-end; gap: .3em; }
+.clk-chassis > .clk-does { margin: 0; }
 .clk-dear { position: absolute !important; font-size: .78em; left: -1.2em; top: -3.6em; }
+.clk-sums:has(.clk-dear) > .clk-chassis { visibility: hidden; }
 
 .clk-robot[data-tired] .clk-whole { filter: brightness(.84) saturate(.42); transform: scaleY(.95); } /* tired, and not burnt: it sits down, and its colour goes */
 /* It is over, and the current of this side is off. */
@@ -171,6 +185,7 @@
 .t-table[data-game=clankers] .t-float:is([data-of$='.body'], [data-of$='.power']) { margin-top: clamp(-50px, -2.9vw, -34px); }
 /* They set out: what each of them is worth in a crowd stands on it; it does not rain numbers. */
 .t-table:has(.clk[data-sets]) .t-float[data-of$='.power'] { visibility: hidden; animation-duration: 1ms !important; animation-delay: 0s !important; }
+.clk-before { position: absolute; inset: 0; z-index: 53; pointer-events: none; } /* over what one carries (.t-held) */
 .clk-if { position: absolute; bottom: 2.6em; right: -1.44em; translate: 50% 0; z-index: 2; line-height: 0; } /* over the ring it speaks of */
 .clk-core[data-side=foe] .clk-if { right: auto; left: -1.44em; translate: -50% 0; }
 .clk-if .clk-does { margin: 0; font-size: max(10px, .32em); }
@@ -254,7 +269,9 @@
 .clk-plate[data-order] > b { font-size: 1.6em; justify-content: center; }
 .clk-plate[data-order] > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-align: center; text-wrap: balance; }
 .clk-plate[data-asks] span { font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; }
+.clk-guards .clk-does { margin: 0; font-size: 1.15em; filter: none; } /* who blocks, asked */
 .clk-plate[data-asks] span > b { display: block; margin-bottom: .3em; font: 700 1.5em/1.08 var(--t-display); }
+.clk-hours { position: relative; display: block; } .clk-hours > svg { position: absolute; inset: -.3em; width: 3em; height: 3em; }
 .clk-clock { z-index: 1880; display: grid; justify-items: center; gap: .2em; translate: -50% -50%; }
 .clk-clock small { white-space: nowrap; padding: .1em .5em .16em; border-radius: .3em; background: #2a2624; color: #fff6e2; font: 700 max(12px, .55em)/1.1 var(--t-display); }
 .clk-clock[data-on] small { background: #b3300f; }

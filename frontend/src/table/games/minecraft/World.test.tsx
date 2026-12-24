@@ -10,10 +10,14 @@ import { loadGame } from '../../module';
 import { tellingOf } from '../../pace';
 import type { Move, Page, Step } from '../../types';
 import { SIGNS } from './art';
+import { TOLD, usesOf, withSigns } from './signs';
 import type { Ground, McBoard, Side } from './board';
 import minecraft from './index';
+import { placesOf } from './scene/places';
 import { bedPieces } from './scene/stage';
+import { rowOf } from './scene/view';
 import sound from './sound';
+import positions from '../../recorded/minecraft.json';
 
 vi.mock('../../module', async (real) => ({ ...(await real<object>()), loadGame: vi.fn() }));
 afterEach(() => vi.unstubAllGlobals());
@@ -22,6 +26,7 @@ const ground = (): Ground => ({ depth: 1, gives: { wood: 2 }, gives_deeper: { wo
 const side = (id: string, bed: string): Side => ({
   id, health: 20, max_health: 20, oil: 0, oil_limit: 8, materials: { wood: 5, stone: 5, iron: 5, redstone: 0, diamond: 0 }, hand: [], hand_size: 0, library: 9,
   graveyard: [], gear: { weapon: null, armor: null, tool: null }, strike: 1, armor: 0, acted: false, stands: 'home', bed,
+  meets: { walks: Array(3).fill(id === 'p1' ? 'p2' : 'p1'), climbs: Array(3).fill(id === 'p1' ? 'p2' : 'p1') },
   base: Array.from({ length: 9 }, (_, q) => ({ piece: q === 7 ? bed : null, lit: true })), crafts: { torch: { wood: 1 }, wall: { stone: 2 }, sword: { wood: 1, iron: 2 } },
 });
 const rest = { name: 'Bed', kind: 'building' as const, health: 6, max_health: 6, lit: true, square: 7, keywords: ['Bed'], says: '', text: '' };
@@ -256,13 +261,14 @@ it('a card in the hand of a phone says each kind it costs once, with how many of
   expect(said()).toEqual(['name']);
 });
 
-it('a square of a base that lets monsters in says so, and one that is lit or built on says nothing', async () => {
+it('a square of a base says whether monsters can come there, and one that is built on is what stands there', async () => {
   const base = world.you.base.map((square, q) => ({ ...square, lit: q !== 0 && q !== 7 }));
   const board: McBoard = { ...world, clock: { ...world.clock, now: 'night', next: 'day' }, you: { ...world.you, base } };
   await open({ ...page, steps: [{ ...page.steps[0], board }] });
   const says = (q: number) => document.querySelector<HTMLElement>(`[data-place="sq${q}"]`)!.dataset.say;
-  expect(says(0)).toMatch(/^Dark and empty: a monster can come here\./);
-  expect([says(1), says(7)]).toEqual([undefined, undefined]);
+  expect(says(0)).toMatch(/^Dark and empty: a monster of theirs can come here\./);
+  expect(says(1)).toMatch(/^Lit: no monster can come here\./);
+  expect(says(7)).toBeUndefined();
 });
 
 it('the heart and the red corners go by the rules, and not by what happens to stand there', async () => {
@@ -291,6 +297,7 @@ it('what the plate under a mob says is the first of what is told of it, once', (
   for (const word of ['Tired', 'Frozen']) expect(minecraft.terms![word]).toBeTruthy();
   expect(told({ side: undefined, lane: undefined }).line).not.toMatch(/Attack/); // in the hand its face says it
   expect(told({ name: 'Torch', kind: 'block', keywords: ['Glows'] }).line).toBe('Block');
+  expect(told({ side: 'foe', says: 'You draw a card.', across: 'They draw a card.' }).text).toBe('They draw a card.'); // one of theirs speaks to you who read it
 });
 
 it('no two signs look alike without their colour', () => {
@@ -304,8 +311,99 @@ it('no two signs look alike without their colour', () => {
   expect(alike).toEqual([]);
 });
 
+it('the wiki draws every sign of the table, and leaves the words of a sentence', () => {
+  const all = render(<>{Object.keys(TOLD).map((name) => <p key={name}>{withSigns(`{${name}}`)}</p>)}</>).container;
+  expect([...all.querySelectorAll('p')].filter((p) => !p.querySelector('.mc-told > *'))).toEqual([]);
+  expect(new Set([...all.querySelectorAll<SVGElement>('[data-sign]')].map((e) => e.dataset.sign))).toEqual(new Set(Object.keys(SIGNS)));
+  expect(render(<>{withSigns('Then {nap}it is tired, {gold}or not.')}</>).container.textContent).toBe('Then 2it is tired, 2or not.');
+  expect(render(<>{withSigns('1 wood, 2 iron')}</>).container.querySelectorAll('.mc-kind')).toHaveLength(2);
+  expect(withSigns('Mine it: 3 wood')).toBe('Mine it: 3 wood');
+  expect(render(<>{usesOf('Wolf Pack')}</>).container.querySelectorAll('[data-sign=Quick]')).toHaveLength(1);
+  expect(usesOf('Wall')).toBeUndefined();
+});
+
 it('the hour and the fog are a sign and a number each, and say what they count', async () => {
   const board: McBoard = { ...world, clock: { ...world.clock, turns_until_next: 1, fog: true, fog_lifts_in: 2 } };
   await open({ ...page, steps: [{ ...page.steps[0], board }] });
   expect([...document.querySelectorAll('.mc-clock')].map((e) => [e.querySelector('svg')!.dataset.sign, e.textContent, e.getAttribute('aria-label')])).toEqual([['moon', '1', 'Night in 1 turn'], ['fog', '2', 'Fog, for 2 turns']]);
+});
+
+it('whatever is drawn round the board says what it means, and the stone is a sign of its own on the card that lies on it', async () => {
+  const lost = { name: 'Zombie', kind: 'monster' as const, attack: 2, health: 3, keywords: [], says: '', text: '' };
+  const board: McBoard = { ...world, you: { ...world.you, oil: 3 }, foe: { ...world.foe, hand_size: 3, library: 23, graveyard: ['l'] }, cards: { ...world.cards, l: lost } };
+  await open({ ...page, steps: [{ ...page.steps[0], board }] });
+  const mute = [...document.querySelectorAll<HTMLElement>('.mc .mc-niche:not([data-thing]), .mc .mc-gives, .mc .mc-clock, .mc .mc-heart, .mc .mc-count, .mc .mc-stone, .mc .mc-figure, .mc .t-pile:not(.mc-grave), .mc .mc-square')]
+    .filter((e) => !e.dataset.say && !e.querySelector('[data-thing]'));
+  expect(mute.map((e) => e.outerHTML)).toEqual([]);
+  expect(document.querySelector('.mc-oil')!.getAttribute('aria-label')).toBe('Your oil: 3 of 8');
+  const stone = document.querySelector<HTMLElement>('.mc-foe .mc-stone')!;
+  expect(stone.closest('[data-look]')).not.toBeNull();
+  expect([stone.dataset.ownTouch, stone.getAttribute('aria-label')]).toEqual(['', 'Their graveyard: 1']);
+  expect(document.querySelector<HTMLElement>('.mc-purse[data-who=you] [data-of=iron]')!.dataset.say).toMatch(/^Mined in the cave.* An Iron Sword costs 2 of it\.$/);
+});
+
+/** The first ten minutes of a new player, 2026-12-24: "both mobs of a lane changed places" when one of them had struck. */
+it('the mobs of a lane keep their places when one of them has struck, and are drawn there', () => {
+  const mob = (tired: boolean) => ({ name: 'Zombie', kind: 'monster' as const, side: 'you' as const, lane: 'hills', attack: 2, health: 3, max_health: 3, tired, keywords: [], says: '', text: '' });
+  const places = placesOf(1728, 894);
+  const row = (...tired: string[]) => {
+    const board: McBoard = { ...world, lanes: world.lanes.map((l, n) => (n === 1 ? { ...l, you: { ...l.you, mobs: ['a', 'b', 'c'] } } : l)), cards: { ...world.cards, ...Object.fromEntries(['a', 'b', 'c'].map((id) => [id, mob(tired.includes(id))])) } };
+    return rowOf(board, places, 'you', 1).mobs;
+  };
+  expect(row('b')).toEqual(row());
+  expect(row('c', 'a')).toEqual(row());
+});
+
+/** The mouse at a point where `el` lies uppermost. */
+function click(el: Element, x: number, y: number) {
+  document.elementFromPoint = () => el;
+  const at = { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse', pointerId: 1, clientX: x, clientY: y };
+  fireEvent(el, new PointerEvent('pointerdown', at));
+  fireEvent(window, new PointerEvent('pointerup', at));
+}
+
+/** The first ten minutes of a new player, 2026-12-24: red corners lay under a player out of reach, and a click there moved the mob to another lane. */
+it.each(positions.map((p, n) => [n, p] as const))('position %i: whatever has corners is struck by a click on it, and whatever a click strikes has corners', async (_, { board, moves }) => {
+  const now = { ...page, steps: [{ ...page.steps[0], board }], moves: moves.map((m) => move(m.id, m as Partial<Move>)) } as unknown as Page;
+  const at = board as unknown as McBoard, foe = at.foe.id;
+  const sent: string[] = [];
+  show(now);
+  vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) => {
+    if (init?.method === 'POST' && /move/.test(_url)) sent.push((JSON.parse(init.body as string) as { move: string }).move);
+    return new Response(JSON.stringify(init?.method === 'POST' ? { ...now, refused: 'Not in this test' } : now));
+  });
+  const all = <E extends HTMLElement>(what: string) => [...document.querySelectorAll<E>(what)];
+  const sources = [...new Set(now.moves.filter((m) => m.why_not === null && /strike|hit/.test(m.kind)).map((m) => m.source!))];
+  await waitFor(() => expect(all(`[data-thing="${sources[0]}"][data-can=use]`)).toHaveLength(1));
+  const nameOf = (e: HTMLElement) => e.dataset.thing ?? e.dataset.place!;
+  const theirs = () => all('.mc-body:not([data-ghost])').filter((e) => (e.dataset.thing === foe || at.cards[e.dataset.thing!]?.side === 'foe')).concat(all('.mc-torch, [data-place^=foe]'));
+  for (const source of sources) {
+    const take = () => { click(all(`[data-thing="${source}"]`)[0], 10, 10); expect(all(`[data-thing="${source}"][data-held]`)).toHaveLength(1); };
+    take();
+    const marked = new Set(theirs().filter((e) => e.dataset.can === 'spot' || e.dataset.met !== undefined).map(nameOf));
+    expect(marked.size).toBeGreaterThan(0);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    for (const name of theirs().map(nameOf)) {
+      // an Iron Golem guards every lane, and down which of them you yourself go to it is asked
+      if (now.moves.filter((m) => m.why_not === null && m.source === source && m.targets[0] === name).length > 1) { expect([...marked]).toContain(name); continue; }
+      take();
+      sent.length = 0;
+      click(theirs().find((e) => nameOf(e) === name)!, 700, 400);
+      const made = now.moves.find((m) => m.id === sent[0]);
+      const said = `${source} on ${name}: ${made?.id}`;
+      if (made) {
+        expect(made.kind, said).toMatch(/strike|hit/);
+        const n = Number(made.placement?.slice(-1)), first = at.you.meets![at.cards[source]?.keywords.includes('Climbs') ? 'climbs' : 'walks'][n];
+        const struck = made.targets[0] ?? (made.placement!.startsWith('torch') ? made.placement! : first === foe ? `foe${n}` : first);
+        expect([...marked], said).toContain(struck);
+        if (marked.has(name) && !(name === foe && struck.startsWith('foe'))) expect(struck, said).toBe(name);
+        await waitFor(() => expect(all(`[data-thing="${sources[0]}"][data-can=use]`)).toHaveLength(1));
+      } else {
+        expect([...marked], said).not.toContain(name);
+        const why = document.querySelector('.t-note')?.textContent;
+        expect(now.moves.map((m) => m.why_not), said).toContain(why);
+      }
+      fireEvent.keyDown(window, { key: 'Escape' });
+    }
+  }
 });

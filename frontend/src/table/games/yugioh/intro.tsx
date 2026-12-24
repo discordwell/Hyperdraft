@@ -73,8 +73,8 @@ export function StrengthScreen() {
 
 /** What somebody new has to know. The letters are the board's own, which have no colon and no semicolon. */
 export const PAGES = [
-  { title: 'Face-down cards answer', text: 'Lay a card in the small row. When they attack or summon, it asks you. Now, or not yet? Once it lets something pass, they may guess it.', Shows: AnswerScreen },
-  { title: 'The higher number stands', text: 'Drag a monster onto the one it attacks. The weaker breaks, and its side loses the difference. Summon one a turn. The strongest cost you others.', Shows: StrengthScreen },
+  { title: 'Lay a trap face down', text: 'Lay a Trap in the small row, where they cannot read it. When they attack or summon a monster, the game asks you whether to use it now.', Shows: AnswerScreen },
+  { title: 'Attack a weaker monster', text: 'Drag your monster onto theirs. The one with the lower number is destroyed, and its owner loses the difference in life points. You may summon one monster a turn.', Shows: StrengthScreen },
 ] as const;
 
 /** The door: the court at noon, empty but for two who wait. */

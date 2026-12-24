@@ -1,6 +1,6 @@
 """Plays a game's first lesson (``frontend/src/table/games/<id>/lesson.json``) on the real rules, as somebody does who follows it.
 
-``frontend/src/table/lesson.ts`` says what the file holds and reads it for the page; ``meets`` here reads an act the same way.
+``frontend/src/table/lesson-steps.ts`` says what the file holds and reads it for the page; ``meets`` here reads an act the same way.
 Rules and decks change; when a lesson no longer holds, look for a deal in which it does:
 
     python -m tests.table.lesson_play kindling [how many seeds]
@@ -17,7 +17,7 @@ from src.table.game import Setup, table_game
 from src.table.match import Match
 
 GAMES = Path(__file__).resolve().parents[2] / "frontend" / "src" / "table" / "games"
-LETS = 2  # turns of yours in which you do other things than the step says, before the lesson ends itself (``lesson.ts``)
+LETS = 2  # turns of yours in which you do other things than the step says, before the lesson ends itself (``lesson-steps.ts``)
 ENDS = ("end_turn", "end", "pass", "done")
 
 
@@ -36,7 +36,7 @@ def _listed(one: Any) -> list[str]:
 def _at(board: dict[str, Any], path: str) -> Any:
     here: Any = board
     for key in path.split("."):
-        here = here.get(key) if isinstance(here, dict) else None
+        here = here.get(key) if isinstance(here, dict) else len(here) if key == "length" and isinstance(here, (list, tuple)) else None
     return here
 
 
@@ -62,6 +62,8 @@ def _is(what: str, id: Optional[str], boards: Iterable[dict[str, Any]]) -> bool:
 def meets(act: dict[str, Any], did: Any, boards: list[dict[str, Any]], by: str = "you") -> bool:
     """Whether a move or a step is what ``act`` asks for; what it does not name may be anything."""
     if by != act.get("by", "you") or ("kind" in act and did.kind not in _listed(act["kind"])):
+        return False
+    if "came" in act and (beats := getattr(did, "beats", None)) is not None and not any(b.get("what") == act["came"] for b in beats):
         return False
     if "card" in act and not any(_is(card, did.source, boards) for card in _listed(act["card"])):
         return False
@@ -93,6 +95,18 @@ def wait(match: Match) -> None:
         match.foe_step()
 
 
+def tried(want: dict[str, Any], did: Any, boards: list[dict[str, Any]]) -> bool:
+    """Whether a step that waits for what comes of a move was followed, though something else came of it."""
+    return "came" in want["do"] and any(meets({k: v for k, v in one["do"].items() if k != "came"}, did, boards) for one in (want, *want.get("else", [])))
+
+
+def says(lesson: dict[str, Any], at: int, board: dict[str, Any], open_moves: list[Any]) -> tuple[str, list[Any]]:
+    """What the lesson says at step ``at`` on this board, and the moves it means by it: none when it says ``later``."""
+    want = lesson["steps"][at]
+    return next(((one["say"], fits) for one in (want, *want.get("else", []), *lesson.get("else", []))
+                 if true(one, board) and (fits := [m for m in open_moves if meets(one["do"], m, [board])])), (lesson["later"], []))
+
+
 def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None) -> Optional[str]:
     """Follow the lesson to its end: None when it holds, or what was in the way."""
     lesson, match = lesson_of(game), sit(game, level, seed)
@@ -106,7 +120,7 @@ def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None)
             if any(meets(act, step, [match.steps[seen - 1].board, step.board], step.by) for act in (want["do"], *want.get("or", []))):
                 at += 1
                 turns.clear()
-            elif step.by == "you":
+            elif step.by == "you" and not tried(want, step, [match.steps[seen - 1].board, step.board]):
                 turns.add(match.steps[seen - 1].board["turn"])
             seen += 1
         if at == len(lesson["steps"]):
@@ -117,8 +131,7 @@ def play(game: str, level: str, seed: Optional[int] = None, say=lambda *_: None)
         if match.ended:
             return f"the match is over before step {at + 1}: {want['say']}"
         open_moves = [m for m in match.legal() if not m.disabled_reason]
-        told, fits = next(((one["say"], fits) for one in (want, *want.get("else", []), *lesson.get("else", []))
-                           if true(one, match.board()) and (fits := [m for m in open_moves if meets(one["do"], m, [match.board()])])), (lesson["later"], []))
+        told, fits = says(lesson, at, match.board(), open_moves)
         if not fits:
             fits = [m for m in open_moves if m.kind in ENDS] or open_moves[-1:]
         say(f"  ({at + 1}) {told}   [{len(fits)} moves]")

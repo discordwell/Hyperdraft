@@ -1,12 +1,15 @@
 """The rules as the wiki tells them (`src/wiki/kindling.py`), each played on the core. Every section of its manual names its test here."""
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from src.cards.kindling import BOOK, DECKS
 from src.engine import kindling_core as C
 from src.wiki import kindling as wiki
 from src.wiki.checks import proof_faults
+from tests.client import client_source
 from tests.table.test_kindling import moves, scene
 
 END = C.Move("end")
@@ -221,6 +224,27 @@ def test_each_haunt_does_what_it_says(haunt):
         assert len(me.hand) == 1
     else:
         raise AssertionError(f"no test plays the haunt {haunt}")
+
+
+def test_the_signs_as_the_wiki_tells_it():
+    """No sign the table can draw (`signs.tsx`) is missing in the chapter, none is told there that it does not draw, and no word of the wiki cuts one in two."""
+    page = client_source("games/kindling/signs.tsx")
+    table = lambda name: re.search(rf"^const {name}\b.*?^}};", page, re.M | re.S)[0]  # noqa: E731
+    text = table("IN_TEXT")
+    names = set(re.findall(r"^  (\w+): \(", text, re.M))
+    drawn = {*re.findall(r"^export (?:const|function) ([A-Z]\w+)", page, re.M)} - {"COLOURS", "LIGHT_WORDS", "GLYPHS", "LightSign", "HauntSign"}  # the first lines of the file, and what is told by name
+    assert {d for d in drawn if f"<{d}" not in text} == set(), "a sign without a name for the wiki"
+    states = set(re.findall(r"of === '(\w+)' &&", page))
+    assert states == set(re.findall(r'<StateSign of="(\w+)"', text)), "a mark without a name for the wiki"
+    haunts = {h.lower() for h in re.findall(r"^  (\w+): ", table("HAUNTS"), re.M)}
+    assert haunts == set(BOOK.haunts)
+    chapter = " ".join(next(s for s in wiki.build().manual if s.id == "signs").paragraphs)
+    told = re.findall(r"\{(\w+)([^}]*)\}(\S?)", chapter)
+    assert {name for name, _, _ in told} == names | haunts
+    assert {more.strip() for name, more, _ in told if name == "seal"} == set(C.LIGHTS)
+    assert all(after for *_, after in told), "a sign that nothing is said of"
+    words = {w.lower() for entry in wiki.build().glossary for w in entry.term.split()}
+    assert not {w for name, more, _ in told for w in (name, *more.split())} & (words - haunts), "a word of the wiki would cut it in two"
 
 
 def test_every_rule_and_word_of_the_wiki_names_a_test_that_exists():

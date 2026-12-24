@@ -3,8 +3,8 @@
 A duel's move (verb, card, picks) is an ``Action`` whose id is ``verb:card:pick+pick``, ``source`` the card, ``targets``
 the cards it picks, ``placement`` where a card of the hand is put, or a monster goes that aims at no card: at the other
 player ("foe"), or over into defence or attack ("turn"). ``PORT`` words a move as both sides may read it ("Sets a
-card"); ``HAND`` is the person's own: it names what they hold, lists every copy, and adds the cards that can do nothing
-now with the reason.
+card"); ``HAND`` is the person's own: it names what they hold, lists every copy, and adds with the reason the cards that can do nothing
+now, and the attack of a monster that can do something else.
 """
 from __future__ import annotations
 
@@ -279,6 +279,11 @@ class DuelPort:
             if duel.flag("no_summon", ask.seat):  # those that may only be set
                 out += [Action(f"no:{c}:summon", f"Summon {duel.name[c]}", "no", source=c, placement=ATK, disabled_reason=SHEEP_ONLY)
                         for c in duel.hand[ask.seat] if c in busy and duel.card(c).kind == MONSTER]
+            # Those that can do something and not attack: drawn at the other side, they say why.
+            out += [Action(f"no:{m.id}:attack{f'+{t}' if t else ''}", f"Attack with {duel.name[m.id]}", "no", source=m.id, targets=(t,) if t else (),
+                           placement=None if t else "foe", disabled_reason=why)
+                    for m in duel.mons(ask.seat) if m.id in busy and m.pos == ATK and (why := Y.why_no_attack(duel, m)) is not None
+                    for t in ("", *(x.id for x in duel.mons(1 - ask.seat)))]
         return out
 
     def apply(self, game: DuelGame, a: Action) -> Result:

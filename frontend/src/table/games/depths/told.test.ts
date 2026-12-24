@@ -2,13 +2,13 @@
 import { expect, it, vi } from 'vitest';
 import { heardIn } from '../../heard';
 import { played } from '../../beats';
-import { follow } from '../../lesson';
+import { follow } from '../../lesson-steps';
 import { tellingOf } from '../../pace';
 import recorded from '../../recorded/depths.json';
 import type { Board as AnyBoard, Move, Step } from '../../types';
 import game from '.';
 import { beat, tell, type DepthsBeat } from './beats';
-import type { DepthsBoard } from './board';
+import type { DepthsBoard } from './board-state';
 import sound from './sound';
 
 vi.mock('./scene/stage', () => ({}));
@@ -70,6 +70,13 @@ it('does not wait before a shape in the dark, where there is nothing to read', (
   expect(told(45).stands).toBeGreaterThan(0.8); // an order of theirs is read
 });
 
+it('tells a card of theirs to whoever reads it, when it is played and where it lies', () => {
+  const { board } = steps[45], id = board.foe.standing[0] ?? board.foe.wreck[0], card = board.cards[id];
+  const about = (across?: string) => game.about!({ ...card, text: 'Your boats go dark.', across }, id, board);
+  expect([about('Their boats go dark.').announced, about('Their boats go dark.').text!.split('\n')[0]]).toEqual(['Their boats go dark.', 'Their boats go dark.']);
+  expect(about().announced).toBe('Your boats go dark.'); // one of yours comes as it is printed
+});
+
 it('says what a guard takes and gives in a line', () => {
   const said = (label: string) => tell({ kind: 'guard', label } as Step<DepthsBoard>);
   expect(said('Your Ace guards: it takes 3 damage (3 → 0, sinks) and fires back for 2 damage (25 → 23)')).toBe('guards with Ace: it takes 3 and sinks and fires back for 2');
@@ -79,8 +86,8 @@ it('says what a guard takes and gives in a line', () => {
 it('tells somebody who is fired at what to do, at whatever step the first lesson stands', () => {
   const move = (kind: string): Move => ({ id: kind, label: kind, kind, source: null, targets: [], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] });
   const told = (...kinds: string[]) => follow(game.lesson!, [steps[0] as unknown as Step], kinds.map(move)).say;
-  expect(told('look', 'end')).toMatch(/look at it/);
-  expect(told('guard', 'let')).toMatch(/let a loaded boat take it/);
+  expect(told('look', 'end')).toMatch(/Sonar to see it/);
+  expect(told('guard', 'let')).toMatch(/let a loaded boat take the hit/);
   expect(told('let')).toMatch(/let it hit/);
 });
 

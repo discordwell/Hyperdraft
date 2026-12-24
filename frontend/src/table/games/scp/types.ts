@@ -145,6 +145,10 @@ export function breaksIn({ coming, beats, board }: { coming: { kind: string | nu
   return coming?.kind === 'run' && !told('reveal') && (board.run !== null || !told('run', 'open', 'back')) ? coming.placement : null;
 }
 
+/** The place a move is about: its own, or the one whose door it points at. */
+export const cellOf = (board: Scp, { placement, targets }: Pick<Move, 'placement' | 'targets'>): string | null =>
+  placement ?? placesOf(board).find(({ doors }) => doors.some((d) => targets.includes(d)))?.place ?? null;
+
 /** The place a point is over, and the move a match, a lamp or one of the crew makes there. */
 export function moveAt(moves: readonly Move[], under: Element | null): Move | null {
   const own = under?.closest<HTMLElement>('[data-move]')?.dataset.move;

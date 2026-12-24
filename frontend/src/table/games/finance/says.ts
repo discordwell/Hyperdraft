@@ -40,6 +40,7 @@ export const leftSays = (who: Who, left: number, after: { card: boolean; attack:
   const taken = [after.card && 'this move', after.attack && 'the attack', after.bill && 'the bill'].filter(Boolean) as string[];
   const all = [taken.slice(0, -1).join(', '), taken[taken.length - 1]].filter(Boolean).join(' and '), open = after.attack && blocked === 'open' ? BLOCKED.open : '';
   if (left > 0) return `${have(who)} have ${left} left after ${all}${open}.`;
+  if (!taken.length) return `${have(who)} have nothing left.`;
   return `${upper(all)} ${taken.length > 1 ? 'take' : 'takes'} ${left ? `${-left} more than` : 'all'} ${have(who).toLowerCase()} have${open}.`;
 };
 

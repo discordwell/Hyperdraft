@@ -1,6 +1,9 @@
-/** What a plate on the Active's card says under the pointer or a held finger: what the attack does to whom, from what to what, what it lacks, and how its number came to be. */
+/**
+ * What the signs of a Pokémon say, in the words of the cards. A plate on the Active's card says under the pointer or a held finger: what the attack does to whom, from what to what, what it lacks, and how its number came to be.
+ */
+import { TERMS } from './terms';
 import type { Who } from '../../types';
-import type { Card, Strike, Type } from './types';
+import type { Card, PokemonBoard, Strike, Type } from './types';
 
 /** "2 Fire Energy", "1 Fire Energy and 1 of any kind". */
 function lacking(missing: readonly Type[]): string {
@@ -49,4 +52,47 @@ export function strikeSays(a: Strike, by: Card, at: Card | undefined, whose: Who
 export function abilitySays(by: Card, whyNot: string | null | undefined): string {
   const why = by.ability_silenced ? `${by.silenced_by ?? 'Another Pokémon'} takes this Ability away` : whyNot ?? (by.ability_used ? 'Used this turn' : '');
   return [why && `${why}.`, by.ability?.text].filter(Boolean).join('\n');
+}
+
+const listed = (all: readonly string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}`);
+
+/** What another card has laid on it until a turn is over: the words of the server's board, the name of its sign, and what it says. */
+export const MARKS: Readonly<Record<string, { name: string; says: string }>> = {
+  "Can't attack": { name: "Can't attack", says: "It can't attack" },
+  "Can't retreat": { name: "Can't retreat", says: "It can't retreat" },
+  'Attacks and retreat cost 1 more': { name: '1 Energy more', says: 'Its attacks and its retreat each cost 1 Energy more' },
+};
+export const markSays = (note: string, card: Card, board: PokemonBoard): string => `${MARKS[note]?.says ?? note} ${board.whose_turn === card.side ? 'this turn' : 'in its next turn'}.`;
+
+export const worthSays = (prizes: number): string => `When it is Knocked Out, the other side takes ${prizes} Prize cards.`;
+
+/** What a Pokémon has on it now: its Energy, its Tool, and what holds it back. */
+export function onIt(card: Card, board: PokemonBoard): string {
+  if (!card.place) return '';
+  const energy = (card.energy ?? []).map((e) => e.type), kinds = [...new Set(energy)].map((t) => `${energy.filter((o) => o === t).length} ${t} Energy`);
+  return [
+    kinds.length && `On it: ${listed(kinds)}.`,
+    card.tool && `${card.tool.name}: ${card.tool.text}`,
+    card.conditions?.length && `It is ${listed(card.conditions)}.`,
+    ...(card.notes ?? []).map((n) => markSays(n, card, board)),
+    card.ability_silenced ? `${card.silenced_by ?? 'Another Pokémon'} takes its Ability away.` : card.ability_used && 'Its Ability is used this turn.',
+  ].filter(Boolean).join('\n');
+}
+
+export const conditionSays = (name: string): string => TERMS[name] ?? '';
+
+/** What a card does, for who reads it: every attack with its damage, and a Pokémon in play with the Hit Points it has left. */
+export function cardSays(card: Card): { line: string; text: string } {
+  const isMon = card.kind === 'Pokémon', prizes = card.prizes ?? 1;
+  const life = card.hp && (card.hp_left !== undefined && card.hp_left !== card.hp ? `${card.hp_left} of ${card.hp} HP` : `${card.hp} HP`);
+  return {
+    line: [card.stage, isMon ? card.type : card.kind, isMon && life].filter(Boolean).join(' · '),
+    text: [
+      card.ability && `${card.ability.name}: ${card.ability.text}`,
+      ...(card.attacks ?? []).map((a) => `${a.name}${a.printed ? ` ${a.printed}` : ''}${a.text ? `: ${a.text}` : '.'}`),
+      !isMon && card.text,
+      prizes > 1 && worthSays(prizes),
+      [card.weakness && `Weak to ${card.weakness}.`, card.resistance && `Resists ${card.resistance}.`, isMon && (card.retreat ? `Retreats for ${card.retreat} Energy.` : 'Retreats for nothing.')].filter(Boolean).join(' '),
+    ].filter(Boolean).join('\n'),
+  };
 }

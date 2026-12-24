@@ -11,7 +11,7 @@ from typing import Any, Iterable, Optional
 
 _COUNTED = re.compile(r"\bc0+([0-9a-f]+)\b")
 ENDS = {"end", "end_turn"}  # the kinds of move that end a turn
-NOT_FACTS = {"name", "text", "across", "art", "id", "face", "picture", "rules"}  # of a card: said elsewhere, or for the eye
+NOT_FACTS = {"name", "text", "across", "ember_across", "art", "id", "face", "picture", "rules"}  # of a card: said elsewhere, or for the eye
 
 
 def short(id_: str) -> str:

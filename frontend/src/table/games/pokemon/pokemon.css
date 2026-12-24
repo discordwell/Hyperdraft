@@ -35,6 +35,7 @@
 .pk-bead[data-type=Lightning], .pk-bead[data-type=Colorless] { color: #33260a; }
 .pk-glyph { display: block; width: 78%; height: 78%; fill: currentColor; }
 .pk-bead[data-empty] { background: #fff; box-shadow: none; outline: calc(2.4 * var(--u)) dashed color-mix(in srgb, var(--bead) 82%, #333); outline-offset: calc(-1 * var(--u)); color: color-mix(in srgb, var(--bead) 82%, #333); }
+.pk-bead[data-empty][data-type=Colorless] { --bead: #9c9484 !important; } /* its own beige was lost on the white plate */
 .pk-bead-comes { animation: pk-pop .3s cubic-bezier(.3, 1.8, .5, 1), pk-pulse .9s .3s ease-in-out infinite alternate; }
 .pk-bead-goes { opacity: .3; filter: grayscale(1); }
 
@@ -94,6 +95,7 @@
 
 /* Hit Points */
 .pk-hp { position: absolute; left: 0; right: 0; bottom: calc(100% + 3 * var(--u)); display: flex; align-items: center; gap: calc(6 * var(--u)); height: calc(24 * var(--u)); padding: 0 calc(6 * var(--u)) 0 calc(8 * var(--u)); border-radius: calc(12 * var(--u)); background: #fff; box-shadow: 0 2px 6px rgb(20 35 60 / .3); --hp: #28a35a; }
+.pk-hp-place { position: absolute; left: 0; right: 0; bottom: 100%; height: calc(32 * var(--u)); pointer-events: none; }
 .pk-hp[data-health=worn] { --hp: #e6a700; }
 .pk-hp[data-health=low] { --hp: #dc3a34; }
 .pk-hp b { min-width: 1.6em; font-size: calc(20 * var(--u)); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -148,7 +150,7 @@
 .pk-conditions { position: absolute; top: 6%; right: -8%; display: grid; gap: calc(4 * var(--u)); justify-items: end; z-index: 3; }
 .pk-conditions i { display: grid; place-items: center; width: calc(34 * var(--u)); height: calc(34 * var(--u)); border-radius: 50%; background: var(--c); color: #fff; box-shadow: 0 0 0 calc(2.5 * var(--u)) #fff, 0 2px 6px rgb(0 0 0 / .4); }
 .pk-conditions svg { width: 74%; height: 74%; }
-.pk-conditions em { padding: 2px calc(8 * var(--u)); border-radius: 9px; background: var(--edge); color: #fff; font: 600 calc(13 * var(--u))/1.3 var(--t-font); }
+.pk-conditions i[data-mark] { border-radius: 24%; background: var(--edge); }
 
 /* What it can do, where its card has it printed, with the numbers as they are now: bands over its painting, which goes on
    under them down to the foot without the printed words (Ground.tsx). The small words unfold where one points. */
@@ -185,7 +187,7 @@
 .pk-strike-name[data-long] { font-size: calc(19 * var(--u)); }
 .pk-force { display: flex; align-items: baseline; gap: calc(4 * var(--u)); font-weight: 900; font-size: calc(49 * var(--u)); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .pk-force[data-twice] { font-size: calc(35 * var(--u)); }
-.pk-force small { font-size: calc(13 * var(--u)); font-weight: 600; letter-spacing: 0; }
+.pk-force small { position: absolute; left: 0; bottom: 88%; font-size: calc(14 * var(--u)); font-weight: 600; letter-spacing: 0; white-space: nowrap; }
 .pk-force { position: relative; }
 .pk-weak { flex: none; align-self: start; width: .46em; height: .46em; margin: 0 -.12em 0 -.02em; fill: var(--type); stroke: #fff; stroke-width: 1.8; paint-order: stroke fill; overflow: visible; }
 .pk-force .pk-counter { --size: calc(62 * var(--u)); }
@@ -253,6 +255,10 @@
 .pk-piles .t-pile[data-empty] > :first-child { opacity: 0; }
 .pk-piles .t-pile[data-empty] { box-shadow: inset 0 0 0 calc(3 * var(--u)) rgb(255 255 255 / .55); }
 .pk-piles .pk-low .t-pile-count { background: var(--t-bad); scale: 1.35; }
+/* over a pile its number is a sign of its own */
+.pk-discard { position: relative; }
+.pk-discard[data-full] .t-pile .t-pile-count { display: none; }
+.pk-discard > b { cursor: pointer; }
 .pk-piles .t-pile-count { background: var(--edge); color: #fff; font-size: calc(16 * var(--u)); }
 
 .pk-their-hand { top: calc(-26 * var(--u)); right: calc(452 * var(--u)); width: var(--A); display: flex; justify-content: center; }
@@ -294,9 +300,14 @@
 .pk-once > span[data-used] { opacity: .3; filter: grayscale(1); scale: .8; }
 .pk-once > span[data-can] { box-shadow: 0 0 0 calc(4 * var(--u)) var(--t-can), 0 3px 9px rgb(20 35 60 / .35); }
 .pk-once > span[data-uses] { scale: 1.18; box-shadow: 0 0 0 4px var(--t-can); }
+.pk-once > [role=button] { position: relative; cursor: pointer; touch-action: manipulation; outline-offset: 4px; }
+.pk-once > [role=button][data-can]:hover { scale: 1.1; }
+/* What a retreat takes, over its sign while the Active is taken up. */
+.pk-price { position: absolute; left: 50%; bottom: calc(100% + 10 * var(--u)); translate: -50% 0; display: flex; align-items: center; gap: calc(5 * var(--u)); padding: calc(3 * var(--u)) calc(5 * var(--u)) calc(3 * var(--u)) calc(12 * var(--u)); border-radius: calc(20 * var(--u)); background: #fff; color: var(--t-ink); font-size: calc(26 * var(--u)); font-weight: 900; line-height: 1; box-shadow: 0 3px 10px rgb(20 35 60 / .4); pointer-events: none; animation: t-in .12s; }
+.pk-price .pk-bead { --size: calc(32 * var(--u)); }
 
 /* ---- a question */
-.pk-asked { position: absolute; left: 50%; top: calc(624 * var(--u)); z-index: 20; translate: -50% 0; display: flex; align-items: center; gap: calc(12 * var(--u)); padding: calc(7 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)) calc(22 * var(--u)); min-height: calc(48 * var(--u)); border-radius: calc(30 * var(--u)); background: var(--edge); color: #fff; box-shadow: 0 6px 20px rgb(20 35 60 / .4); font-size: calc(20 * var(--u)); white-space: nowrap; animation: t-rise .18s; }
+.pk-asked { position: absolute; left: 50%; top: calc(624 * var(--u)); z-index: 20; margin-left: var(--gives, 0px); translate: -50% 0; display: flex; align-items: center; gap: calc(12 * var(--u)); padding: calc(7 * var(--u)) calc(10 * var(--u)) calc(7 * var(--u)) calc(22 * var(--u)); min-height: calc(48 * var(--u)); border-radius: calc(30 * var(--u)); background: var(--edge); color: #fff; box-shadow: 0 6px 20px rgb(20 35 60 / .4); font-size: calc(20 * var(--u)); white-space: nowrap; animation: t-rise .18s; }
 .pk-asked:not(:has(button)) { padding-right: calc(22 * var(--u)); }
 .pk-asked .t-button { min-height: calc(40 * var(--u)); padding: 0 calc(20 * var(--u)); border-radius: calc(22 * var(--u)); font-size: calc(18 * var(--u)); }
 .pk-asked .t-main { background: #ffcb1f; color: #1b2b45; }
@@ -509,7 +520,7 @@
   .pk-strike { min-height: calc(42 * var(--p)); padding: calc(3 * var(--p)) calc(6 * var(--p)); column-gap: calc(5 * var(--p)); }
   .pk-strike-name { font-size: calc(12 * var(--p)); letter-spacing: -.01em; }
   .pk-strike-name[data-long] { font-size: calc(9.6 * var(--p)); }
-  .pk-force small { position: absolute; right: 0; bottom: 92%; font-size: calc(9.5 * var(--p)); white-space: nowrap; }
+  .pk-force small { bottom: 92%; font-size: calc(9.5 * var(--p)); }
   .pk-force { font-size: calc(24 * var(--p)); }
   .pk-force .pk-counter { --size: calc(33 * var(--p)); }
   .pk-weak { width: .56em; height: .56em; }
@@ -564,6 +575,8 @@
   .pk-once { min-height: 0; gap: calc(7 * var(--p)); }
   .pk-once > span { width: calc(32 * var(--p)); height: calc(32 * var(--p)); }
   .pk-once > span:first-child .pk-bead { --size: calc(30 * var(--p)); }
+  .pk-price { left: calc(100% + 6 * var(--p)); bottom: calc(100% + 2 * var(--p)); translate: none; /* beside the number of the Prize cards */ gap: calc(3 * var(--p)); padding: calc(2 * var(--p)) calc(3 * var(--p)) calc(2 * var(--p)) calc(8 * var(--p)); border-radius: calc(14 * var(--p)); font-size: calc(18 * var(--p)); }
+  .pk-price .pk-bead { --size: calc(22 * var(--p)); }
   .pk-end .t-controls { flex: 1; justify-content: flex-end; }
   .pk-end .t-controls .t-button { min-height: calc(42 * var(--p)); font-size: calc(14 * var(--p)); border-radius: calc(13 * var(--p)); }
   .pk-end .t-controls .t-end { flex: none; width: calc(118 * var(--p)); padding: 0 calc(6 * var(--p)); font-size: calc(17 * var(--p)); line-height: 1.05; white-space: normal; text-wrap: balance; } /* as wide whatever it says: Undo beside it stays where it is */
@@ -667,3 +680,33 @@
 
 /* In the wiki a card is shown whole: what it prints is what it does. */
 [data-game=pokemon] .wiki-card-art { aspect-ratio: 63 / 88; }
+
+/* ---- a sign in a sentence of the wiki, as it stands on the table (manual.tsx) */
+.pk-told-row { white-space: nowrap; }
+.pk-told { --u: 1px; --type: #e5432a; position: relative; display: inline-flex; vertical-align: middle; align-items: center; justify-content: center; margin: 3px 5px 4px 1px; color: #1b2b45; font: 900 17px/1 var(--t-font); font-variant-numeric: tabular-nums; }
+.pk-told .pk-bead { --size: 25px; }
+.pk-told-plate { gap: 1px; min-width: 18px; min-height: 26px; padding: 2px 8px; border-radius: 7px; background: #fff; box-shadow: 0 0 0 1px rgb(27 43 69 / .3), 0 1px 3px rgb(10 20 40 / .35); }
+.pk-told-plate .pk-weak { width: 13px; height: 13px; }
+.pk-told-off { background: #57607c; color: #fff; }
+.pk-told-power { min-width: 34px; background: linear-gradient(100deg, #b81d24, #e4463a); border-radius: 3px 8px 3px 8px; }
+.pk-told .pk-counter { --size: 27px; }
+.pk-told-behind { min-width: 34px; margin: 4px 14px 10px 1px; } .pk-told-behind .pk-counter { position: absolute; right: -9px; bottom: -8px; --size: 23px; }
+.pk-told-ko { font-size: 17px; rotate: 8deg; }
+.pk-told-lies i { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: var(--c); color: #fff; box-shadow: 0 0 0 2px #fff, 0 1px 4px rgb(0 0 0 / .45); }
+.pk-told-lies i[data-mark] { border-radius: 24%; background: #1b2b45; }
+.pk-told-lies svg { width: 74%; height: 74%; }
+.pk-told-worth { gap: 3px; } .pk-told-worth i { width: 13px; height: 19px; border-radius: 1.5px; background: linear-gradient(#e23c2f 46%, #17274a 46% 54%, #f7f5ee 54%); box-shadow: 0 0 0 1.5px #1c3f86; }
+.pk-told-waits { width: 24px; height: 24px; box-sizing: border-box; border: 3px dashed #7d8796; border-radius: 50%; background: rgb(27 43 69 / .12); }
+.pk-told-once { width: 28px; height: 28px; border-radius: 50%; background: #fff; color: #d8652f; box-shadow: 0 0 0 1px rgb(27 43 69 / .25), 0 1px 4px rgb(20 35 60 / .35); }
+.pk-told-once svg { width: 62%; } .pk-told-once .pk-bead { --size: 28px; }
+.pk-told-flag { color: #3c9f48; } .pk-told-swap { color: #2458b8; }
+.pk-told-once[data-can] { box-shadow: 0 0 0 3px #f2c200; }
+.pk-told-once[data-used] { opacity: .4; filter: grayscale(1); scale: .85; }
+.pk-told-pile { margin-right: 10px; } .pk-told-pile .pk-back { width: 21px; height: auto; } .pk-told-pile b { position: absolute; right: -8px; bottom: -4px; min-width: 13px; padding: 1px 4px; border-radius: 9px; background: #1b2b45; color: #fff; font-size: 13px; text-align: center; }
+.pk-told-prizes { margin-right: 1px; } .pk-told-prizes b { position: static; margin-left: 4px; background: none; color: inherit; font-size: 20px; }
+.pk-told-low b { background: #c62828; font-size: 16px; }
+.pk-told-heap { padding: 2px 7px; border-radius: 11px; background: #1b2b45; color: #fff; font-size: 15px; box-shadow: 0 0 0 2px #fff; }
+.pk-told-less { width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px #1b2b45; font-size: 21px; }
+.pk-told .pk-coin { width: 27px; height: 27px; animation: none; } .pk-told .pk-coin:not([data-heads]) { transform: rotateX(180deg); }
+.pk-told .pk-coin-side { filter: none; }
+.pk-told-use { gap: 4px; padding: 3px 8px 3px 4px; margin: 0 6px 0 0; } .pk-told-use .pk-bead { --size: 21px; } .pk-told-use b { margin-left: 3px; font-size: 19px; }

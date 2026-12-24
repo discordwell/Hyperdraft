@@ -35,7 +35,8 @@ it('counts the bill of a fight as the fight leaves it, without the Debt of who d
 });
 
 const struck = (phase: string, may_block: Record<string, string[]>, took = 10) => {
-  const foe = { ...side(38 - took, 2, 10), fight_takes: [{ why: 'attack', n: took }] };
+  const out = took >= 38 ? { capital: 0, bill: 0, capital_after_bill: 38 - took, bill_takes: [] } : {}; // whoever is out pays no bill any more
+  const foe = { ...side(38 - took, 2, 10), ...out, fight_takes: [{ why: 'attack', n: took }] };
   const board = { active: 'you', phase, you: side(35, 1), foe: side(38, 2, 10), tape: [], cards: {}, attack: { line: ['fox'], blocks: {}, may_block, as_it_stands: { you: side(35, 1), foe, tape: [], die: [] } } } as unknown as Board;
   const play = { board, table: { moves: [], beats: [], beat: null, yours: true }, bind: () => () => {}, el: () => null, preview: null } as unknown as Play;
   return render(<Here.Provider value={play}><Capital who="foe" lay={layoutOf(1728, 894)} /></Here.Provider>);
@@ -58,4 +59,21 @@ it('says that somebody would be out, and by how much, where the number is below 
   expect(document.querySelector('.fi-left')!.textContent).toBe('−2');
   expect(said('.fi-left')).toBe('The attack and the bill take 2 more than they have.');
   expect(said('.fi-ruin')).toBe('They would be out.');
+});
+
+it('shows no bill to a side the attack leaves with nothing: it will not pay one', () => {
+  struck('main', { fox: [] }, 41);
+  expect(document.querySelector('.fi-red')).toBeNull();
+  expect(document.querySelector('.fi-black')!.textContent).toBe('−41');
+  expect(document.querySelector('.fi-left')!.textContent).toBe('−3');
+  expect(said('.fi-left')).toBe('The attack takes 3 more than they have.');
+});
+
+// The page broke as a match ended: whoever is out has 0, the rules tell what was wanting, and no blow was left to be named (2026-12-24).
+it.each([0, -2])('whoever is out has an empty banner and nothing left over it (%s after the bill)', (capital_after_bill) => {
+  const board = { active: 'foe', phase: 'over', you: { ...side(0, 0), bill: 0, bill_takes: [], capital_after_bill }, foe: side(35, 1), tape: [], cards: {} } as unknown as Board;
+  const play = { board, table: { moves: [], beats: [], beat: null, yours: false }, bind: () => () => {}, el: () => null, preview: null } as unknown as Play;
+  render(<Here.Provider value={play}><Capital who="you" lay={layoutOf(1728, 894)} /></Here.Provider>);
+  expect(document.querySelector('.fi-capital')!.textContent).toBe('0');
+  expect(document.querySelector('.fi-left')).toBeNull();
 });

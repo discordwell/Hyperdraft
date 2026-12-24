@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import itertools
 import random
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -14,15 +15,17 @@ from src.ai.mtg.port import PORT
 from src.engine.steady import steady
 from src.engine.types import EventType, Interceptor, InterceptorPriority, ZoneType
 from src.table.game import Setup, table_game
+from src.table.games._mtg_board import SAID
 from src.table.games.mtg import _by_hand
 from src.table.guest import Guest, Seat
 from src.table.ids import Counter, counted
+from tests.client import client_source
 from tests.table.mtg_table import Hard, Passer, do, foe_moves, labels, names, table
 
 
 def moves(match) -> list[str]:
     """What the person may do, without the settings and the taps by hand."""
-    return [l for l in labels(match) if not l.startswith(("Tap ", "Stop at", "Do not stop", "Keep priority"))]
+    return [l for l in labels(match) if not l.startswith(("Tap ", "Stop at", "Do not stop", "Stop after"))]
 
 
 def story(match, since: int = 0) -> list[tuple]:
@@ -160,6 +163,19 @@ def test_a_land_that_comes_back_when_it_dies_is_shown_to_die():
     do(match, "Declare the attack")
     fight = next(s.board["combat"] for s in match.steps if s.board["combat"] and any(l["blockers"] for l in s.board["combat"]["lanes"]))
     assert fight["lanes"][0]["dies"]
+
+
+def test_what_is_shown_of_a_fight_is_what_comes():
+    """Each attack nobody blocked and each block of some matches, as it was shown and as it went. In 280 a land that was a
+    creature dies and comes back, and the two life its owner never paid were shown gone (2026-12-24)."""
+    from scripts.table.foretold import mtg
+    fights, wrong = 0, []
+    for seed in (*range(1, 13), 280):
+        for shown, came in mtg(seed, "random"):
+            if shown.view != "attack that was blocked":    # shown as it ends if nobody blocks, and said so
+                fights += 1
+                wrong += [(seed, shown.view, said)] if (said := shown.against(*came)) else []
+    assert fights > 50 and wrong == []
 
 
 def test_combat_damage_tells_each_attackers_blows_and_what_strikes_back():
@@ -303,7 +319,7 @@ def test_mistrise_village_shields_a_spell_while_an_ability_waits():
     """The spell its ability shields stopped the match when a triggered ability was waiting too."""
     match = table({"board": ["Hallowed Fountain"] * 8 + ["Mistrise Village", "Artist's Talent"],
                    "hand": ["Consult the Star Charts"] * 2}, {})
-    for start in ("Keep priority", "Cast Consult", "Mistrise Village: ", "Let Mistrise Village's", "Cast Consult"):
+    for start in ("Stop after your own spells", "Cast Consult", "Mistrise Village: ", "Let Mistrise Village's", "Cast Consult"):
         do(match, start)
     assert not match.faults and any(step.kind == "resolve" and step.label.startswith("Consult the Star Charts") for step in match.steps)
 
@@ -487,6 +503,17 @@ def test_the_board_says_how_fast_a_side_is_and_how_far_a_class_or_a_room_has_com
     assert match.board()["you"]["speed"] == 2
     do(match, "Artist's Talent: {2}{R}: Level 2")
     assert [c.get("level") for c in match.board()["cards"].values() if c["name"] == "Artist's Talent"] == [2]
+
+
+def test_every_word_of_a_creature_has_its_sign():
+    """Burnout Bashtronaut at full speed struck twice, and no sign said so: the board called it "double_strike"."""
+    match = table({"board": ["Burnout Bashtronaut"]}, {})
+    match.game.state.players[match.game.state.active_player].speed = 4
+    bashtronaut, = (c for c in match.board()["cards"].values() if c["name"] == "Burnout Bashtronaut")
+    assert {"double strike", "menace"} <= set(bashtronaut["keywords"])
+    signs = set(re.findall(r"""^  (?:'([^']+)'|"([^"]+)"|(\w+)): 'M""", client_source("magic/signs.tsx"), re.M))
+    drawn = {word for found in signs for word in found if word}
+    assert set(SAID.values()) - drawn == {"flash", "hexproof"}, "flash is of no use on the table, and no card of the decks gives hexproof"
 
 
 def test_a_copy_of_a_card_has_the_cards_picture():

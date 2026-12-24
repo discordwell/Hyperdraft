@@ -7,10 +7,11 @@ import { Back, Face } from './Face';
 import { BreakScreen, DeckPicture, DoorPicture, HouseScreen } from './Screens';
 import { Story } from './Story';
 import { Curtained } from './Suspects';
-import { beat, goesOn, lands, leaves } from './sent';
+import { beat, goesOn, lands, leaves } from './sent-ways';
 import { TERMS, aboutCard, cause, tell } from './words';
 import { Uses, usesOf } from './Uses';
 import { withSigns } from './manual';
+import { elsewhere, leads } from './leads';
 import type { Card, Scp } from './types';
 import lesson from './lesson.json';
 import './scp.css';
@@ -33,7 +34,7 @@ function Turned({ size }: Pick<FaceProps<Card>, 'size'>) {
 export default defineGame<Scp>({
   id: 'scp',
   name: 'SCP: Subvert',
-  line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.',
+  line: 'The guards hide monsters and traps in their cells, and score by locking the monsters up. The thieves break in to steal them.',
   credit: <Credit />,
   wiki: true,
   theme: {
@@ -55,9 +56,11 @@ export default defineGame<Scp>({
   signs: withSigns,
   uses: (card) => usesOf(card).length > 0 && <Uses of={card} />,
   calmDeck: true,
+  leads,
+  elsewhere,
   intro: [
-    { title: 'What is behind the curtain?', text: 'The guards lay monsters in the cells, and lies. A monster that is hot enough and has stayed a night is locked up. The thieves break in to steal it first. A lie burns one card of their hand, and one more for each heat on it.', picture: <HouseScreen /> },
-    { title: 'One door at a time', text: 'The guards pay to close a door. The thieves pay to break it, or turn back.', picture: <BreakScreen /> },
+    { title: 'What is behind the curtain?', text: 'The guards lay cards behind the curtains of their cells. Some are monsters, which the thieves want to steal. The others are lies: a thief who opens one loses cards from the hand.', picture: <HouseScreen /> },
+    { title: 'Lock it up, or steal it', text: 'The guards put heat on a monster until they can lock it up. The thieves break in before that. At each door the guards may pay to close it, and the thieves pay to break it or turn back.', picture: <BreakScreen /> },
   ],
   lesson,
   tell,

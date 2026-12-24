@@ -1,7 +1,7 @@
 {
   "seed": 86,
   "before": [{ "kind": "keep" }],
-  "later": "What comes next has to wait for your next turn.",
+  "later": "Do anything else you like, then end your turn.",
   "steps": [
     { "say": "Build a robot to weld things on.", "do": { "kind": "build", "card": ["Salvager-7", "Smelter Frame"] }, "or": [{ "kind": "build" }] },
     { "say": "Weld the gun on it, and it works at once.",

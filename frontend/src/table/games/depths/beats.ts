@@ -1,6 +1,6 @@
 /** What the server's beats come to on the table: what each one leaves on the board, and which are worth a moment of their own. */
 import type { Beat, Step, Who } from '../../types';
-import { DEPTH_NAMES, sideOf, type Card, type DepthsBoard } from './board';
+import { DEPTH_NAMES, sideOf, type Card, type DepthsBoard } from './board-state';
 import type { Blow, How, Into } from './scene/stage';
 
 export type Happens = 'goes' | 'fire' | 'run' | 'strike' | 'guard' | 'hurt' | 'mend' | 'sunk' | 'found' | 'load' | 'mine' | 'light' | 'moves' | 'enter';

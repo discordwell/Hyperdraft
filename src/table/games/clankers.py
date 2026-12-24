@@ -16,6 +16,7 @@ from src.engine import clankers_core as C
 from src.table import telling
 from src.table.game import Dealt, Deck, Setup, TableGame
 from src.table.games._ladder import deal_from
+from src.table.sides import across
 
 #: what of the board follows from the rest: an AI is not told when it changes
 UNSAID = frozenset({
@@ -25,6 +26,11 @@ UNSAID = frozenset({
 #: Who plays a guest's line on for both sides, and who does once the floors are crowded. Without looking for a win when the
 #: workshop is nearly in reach they overlooked four of nine, and a line read "WINS 100%" before the turn that lost the match.
 PLAYER, IN_A_CROWD = replace(QUICKER, sure=600, near=8.0), replace(QUICKEST, sure=600, near=8.0)
+#: What a number of a workshop that lies ahead hangs on, in the words of the page (`said.json`) and of who asks in text.
+AHEAD = {"open": "If nobody blocks, this workshop {left}.",
+         "back": "If all of them attack next turn and your ready robots block, this workshop {left}.",
+         "end": "At the end of this turn, with all that fires then, this workshop {left}.",
+         "stands": "As the attack stands, {what}."}
 PAINTED = {"Affection Module": "affectionexe_add_on"}  # the paintings that are not called what their card is
 
 
@@ -71,8 +77,13 @@ class Clankers(TableGame):
         cards: dict[str, Any] = {}
         side_of = {me: "you", 1 - me: "foe"}
 
-        def printed(c: C.Card) -> dict[str, Any]:
-            told = {"name": c.name, "kind": c.kind, "text": C.says(c), "art": picture(c.name), "printed_cost": c.cost}
+        def worded(text: str, i: Optional[int]) -> dict[str, Any]:
+            """A card's words as they are printed; and with a card of theirs also turned to who reads them across the yard."""
+            return {"text": text} | ({"across": turned} if i == 1 - me and (turned := across(text)) else {})
+
+        def printed(c: C.Card, i: Optional[int]) -> dict[str, Any]:
+            """``i``: the seat it speaks for; nobody's in the yard."""
+            told = {"name": c.name, "kind": c.kind, **worded(C.says(c), i), "art": picture(c.name), "printed_cost": c.cost}
             if c.kind == C.CHASSIS:
                 told["mounts"] = c.mounts
             if c.kind in C.PARTS:
@@ -81,7 +92,7 @@ class Clankers(TableGame):
 
         def in_hand(x: str, i: int) -> str:
             c = s.names[x]
-            told = printed(c) | {"cost": C.price(s, i, c)}
+            told = printed(c, i) | {"cost": C.price(s, i, c)}
             if c.kind in (C.CHASSIS, *C.PARTS):
                 told |= {"power": c.power, "body": c.body}
             if c.kind in C.PARTS:  # what it costs on each robot it can go on
@@ -95,9 +106,10 @@ class Clankers(TableGame):
             return [{"words": a.words, "cost": a.cost, "exhausts": a.exhaust, "done_this_turn": (p if p is not None else r).used}
                     for a in c.acts]
 
-        def part(p: C.Piece, layer: Optional[int] = None, r: Optional[C.Robot] = None, i: int = 0) -> str:
+        def part(p: C.Piece, layer: Optional[int] = None, r: Optional[C.Robot] = None, i: Optional[int] = None) -> str:
             c = p.card
-            told = printed(c) | {"power": c.power + p.plus, "body": p.body, "full_body": c.body + p.extra}
+            told = printed(c, 1 - i if i is not None and c.on.get("shuts") else i) | {  # what is welded on across the yard speaks for who welded it
+                "power": c.power + p.plus, "body": p.body, "full_body": c.body + p.extra}
             if r is not None:
                 told |= {"on": r.id, "layer": layer, "outermost": layer == len(r.parts)}
             if c.acts:
@@ -109,7 +121,7 @@ class Clankers(TableGame):
             c, why = r.card, C.why_no_attack(s, r) if i == s.active else None
             layers = [part(p, n, r, i) for n, p in enumerate(r.parts, 1)]
             own = c.power + r.plus + (c.on["power"](s, i, r, None) if "power" in c.on else 0)
-            told = printed(c) | {
+            told = printed(c, i) | {
                 "called": C.name_of(s, r), "side": side_of[i], "power": power, "body": C.body(r),
                 "chassis_power": own, "chassis_body": r.body, "chassis_full_body": c.body + r.extra,
                 "power_from_others": power - own - r.turn - sum(p.card.power + p.plus for p in r.parts),
@@ -128,12 +140,11 @@ class Clankers(TableGame):
         def side(i: int) -> dict[str, Any]:
             x, own = s.seats[i], i == me
             core = f"core_{SEATS[i]}"
-            cards[core] = {"name": x.core.name, "kind": C.CORE, "text": x.core.text, "art": picture(x.core.name)}
+            cards[core] = {"name": x.core.name, "kind": C.CORE, **worded(x.core.text, i), "art": picture(x.core.name)}
             for m in x.machines:
-                part(m)
-                cards[m.id] = printed(m.card) | ({"can_do": acts(m.card, None, m, i)} if m.card.acts else {})
+                cards[m.id] = printed(m.card, i) | ({"can_do": acts(m.card, None, m, i)} if m.card.acts else {})
             for p in x.spent:
-                cards[p] = printed(s.names[p])
+                cards[p] = printed(s.names[p], i)
             own_turns = (s.turn + (1 if i == 0 else 0)) // 2
             coming = s.turn + 1 if s.active != i else s.turn + 2
             return {
@@ -145,7 +156,7 @@ class Clankers(TableGame):
                 "machines": [m.id for m in x.machines], "programs_run": list(x.spent),
                 "this_turn": {"built": x.built, "welded": x.welded, "programs": x.programs} if s.active == i else None,
                 "workshop_if_they_all_strike_back":
-                    max(0, C.turn_ended(C.blow_back(s)).seats[i].life) if s.active == i and s.phase == "main" else None}
+                    max(0, C.turn_ended(C.their_answer(s)).seats[i].life) if s.active == i and s.phase == "main" else None}
 
         you, foe = side(me), side(1 - me)
         for p in s.yard:
@@ -368,7 +379,8 @@ def _told(board: dict[str, Any]) -> str:
             out.append("  programs run: " + ", ".join(val(known(x)["name"]) if known(x) else "?" for x in ids(s["programs_run"])))
         back = s["workshop_if_they_all_strike_back"]
         if isinstance(back, int) and back < s["workshop"]:
-            out.append(f"  if every robot that stands on the other side now attacks next turn, and whoever is ready then blocks, the workshop is at {back} when that turn ends")
+            said = AHEAD["back"].format(left=f"is down to {back}" if back else "comes down")
+            out.append("  " + (said if s is you else said.replace("of them", "of yours").replace("your ", "their ")))
         if s is you:
             out.append("  hand: " + ("; ".join(held(x) for x in ids(s["hand"])) or "empty"))
         elif ids(s["hand"]):

@@ -143,7 +143,7 @@
 .cats-rule { position: absolute; display: grid; place-items: center; pointer-events: none; }
 .cats-frame { display: grid; place-items: center; padding: calc(7px * var(--k)) calc(12px * var(--k)); border-radius: calc(9px * var(--k)); background: radial-gradient(120% 140% at 30% 0, #46406f, #2c2751 75%); box-shadow: 0 0 0 calc(5px * var(--k)) #c79a5c, 0 0 0 calc(7px * var(--k)) #7a5630, inset 0 2px 8px rgb(12 6 34 / .6), 2px 7px 12px rgb(15 25 45 / .5); pointer-events: auto; }
 .cats-frame[data-who=foe] { padding: calc(4px * var(--k)) calc(9px * var(--k)); box-shadow: 0 0 0 calc(3.5px * var(--k)) #c79a5c, 0 0 0 calc(5px * var(--k)) #7a5630, inset 0 1px 5px rgb(12 6 34 / .6), 1px 4px 6px rgb(80 30 40 / .4); }
-.cats-next { position: absolute; animation: t-pop .22s; }
+.cats-next { position: absolute; translate: -50% -50%; animation: t-pop .22s; }
 
 /* ---- the signs of the rules, as they lie on the blanket, stand under the sill, hang on a wall and stand in a sentence */
 .cats-marks { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
@@ -156,6 +156,13 @@
 @keyframes cats-lit { from { transform: scale(.3); opacity: 0; } 55% { transform: scale(1.3); opacity: 1; } }
 .cats-inline { white-space: nowrap; }
 .cats-inline > .cats-mark { vertical-align: -.42em; margin: -2px .22em -2px .06em; }
+/* a sign of the table in a sentence */
+.cats-as { display: inline-flex; align-items: center; vertical-align: -.42em; margin: 1px .3em 1px .1em; }
+.cats-as > :is(.cats-more, .cats-mouths) { position: static; --h: 60px; }
+.cats-as > .cats-mouths { --h: 44px; }
+.cats-as > .cats-ticket { --h: 30px; animation: none; }
+.cats-as > .cats-ring { position: relative; display: block; width: 34px; height: 24px; border-radius: 5px; background: #6b4a35; } /* a piece of the floor: the ring is white */
+.cats-as > .cats-ring::before { inset: 0; }
 .cats-does { position: absolute; translate: -50% -50%; animation: t-in .2s .35s backwards; transition: opacity .1s; }
 .cats-does[data-quiet] { opacity: 0; }
 
@@ -166,10 +173,12 @@
 .cats-stake-place + .cats-stake-marks { margin-top: calc(-14px * var(--k)); }
 .cats-patch { position: relative; flex: none; display: inline-block; vertical-align: -.3em; rotate: -5deg; pointer-events: none; }
 .cats-patch[data-idle] { opacity: .5; }
+.cats:not([data-asking]) .cats-thing[data-where=house] .cats-patch { pointer-events: auto; } /* a cat that lies has it at its chest, half outside of its box: it is that cat's, and not the floor's */
 .cats-token { position: relative; flex: none; display: grid; place-items: center; filter: drop-shadow(0 4px 4px rgb(40 50 20 / .35)); animation: t-pop .2s; }
 .cats-rivals { position: absolute; translate: 0 -100%; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; pointer-events: none; animation: t-in .16s; }
 .cats[data-phone] .cats-rivals { min-height: var(--high); } /* over the line that says which number wins, not on it */
-.cats-rivals > b { display: flex; align-items: center; gap: 3px; padding: 1px 10px 1px 4px; border-radius: 99px; background: rgb(28 18 52 / .78); color: #fff6e0; }
+.cats-rivals[data-flat] { flex-direction: row; align-items: center; }
+.cats-rivals > b, .cats-beats { display: flex; align-items: center; gap: 3px; padding: 1px 10px 1px 4px; border-radius: 99px; background: rgb(28 18 52 / .78); color: #fff6e0; }
 .cats-rivals > span { display: grid; grid-template-columns: repeat(var(--per), var(--r)); }
 .cats-rival { position: relative; width: var(--r); height: var(--r); pointer-events: auto; }
 .cats-rival::before { content: ''; position: absolute; inset: 4%; border-radius: 50%; background: #fbf1da; box-shadow: 0 0 0 calc(var(--r) * .05) var(--t-bad), 0 2px 4px rgb(25 15 50 / .4); }
@@ -201,26 +210,28 @@
 .cats-label { transition: opacity .16s; }
 .cats-thing[data-air] > .cats-label { opacity: 0; transition: none; }
 .cats-basket { position: absolute; }
-.cats-basket .t-pile { position: absolute; inset: 0; width: 100%; height: 100%; }
-.cats-basket .t-pile-count { right: 14%; bottom: 14%; background: #fbf3dd; color: #6b4636; border-radius: 5px; font: 800 calc(19px * var(--k)) var(--t-font); }
+.cats-basket-count { position: absolute; right: 14%; bottom: 14%; min-width: calc(26px * var(--k)); box-sizing: border-box; padding: calc(3px * var(--k)) calc(7px * var(--k)); background: #fbf3dd; color: #6b4636; border-radius: 5px; font: 800 calc(19px * var(--k))/1 var(--t-font); text-align: center; rotate: -4deg; }
+.cats-clock-at { position: absolute; left: 50%; top: 0; width: 50%; height: 78%; }
 .cats-tools { position: absolute; }
 .cats-tools .t-controls { position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; }
 .cats-tools .t-controls:has(> .t-undo) { grid-template-columns: 1fr 1fr; } /* it stays where it is, whether something stands beside it or not */
 .cats-tools .t-button { height: 100%; padding: 0 4px calc(4px * var(--k)); align-content: end; align-items: flex-end; background: none; box-shadow: none; color: #fdf3df; font: 800 calc(19px * var(--k))/1.05 var(--t-font); text-align: center; text-shadow: 0 1px 3px rgb(20 14 60 / .8); }
 .cats-tools .t-button[aria-disabled] { opacity: .75; }
 .cats-tools .t-undo > span { display: none; }
+/* A place or a cat is pointed out, and the button does it: a patch like that of the next match (`.t-end-again`), over the foot of the clock. */
+.cats-tools[data-picks] .t-end { align-self: end; height: auto; min-height: calc(62px * var(--k)); padding: calc(8px * var(--k)) calc(12px * var(--k)); align-items: center; align-content: center; border-radius: calc(12px * var(--k)); background: #c43f63; color: #fff6e2; text-shadow: none; outline: max(1.5px, calc(2px * var(--k))) dashed rgb(255 246 226 / .8); outline-offset: calc(-5px * var(--k)); box-shadow: 0 calc(3px * var(--k)) calc(7px * var(--k)) rgb(15 10 50 / .45); text-wrap: balance; animation: cats-sewn .3s cubic-bezier(.2, 1.5, .5, 1) backwards; }
+.cats-tools[data-picks] .t-end:hover { background: #d54d71; }
+@keyframes cats-sewn { from { scale: .6; opacity: 0; } }
 .cats-rings { animation: cats-shake 1s linear 1; }
 
 .cats[data-phone] .cats-label { bottom: 5px; height: 34px; }
 .cats[data-phone] .cats-frame { padding: 3px 7px; border-radius: 7px; box-shadow: 0 0 0 2.5px #c79a5c, 0 0 0 3.5px #7a5630, inset 0 1px 5px rgb(12 6 34 / .6), 1px 4px 6px rgb(15 25 45 / .45); }
-.cats[data-phone] .cats-basket .t-pile-count { font-size: 13px; padding: 0 4px; min-width: 18px; right: 6%; bottom: 8%; }
+.cats[data-phone] .cats-basket-count { font-size: 13px; padding: 1px 4px; min-width: 18px; right: 6%; bottom: 8%; }
 .cats[data-phone] .cats-tools .t-controls { gap: 8px; }
 .cats[data-phone] .cats-tools .t-controls:has(> .t-undo) { grid-template-columns: 92px minmax(0, 1fr); }
 .cats[data-phone] .cats-tools .t-button { min-height: 44px; padding: 0 8px; align-items: center; align-content: center; border-radius: 12px; background: #fdf6e4; color: #3a2d45; font-size: 16px; text-shadow: none; box-shadow: 0 2px 6px rgb(15 10 50 / .4); }
 .cats[data-phone] .cats-tools .t-undo > span { display: inline; }
-/* what is picked says itself on the button: the longest takes four lines, and grows upwards */
-.cats[data-phone]:is([data-phase=place], [data-phase=choose]) .cats-tools .t-controls { grid-template-rows: 100%; align-items: end; }
-.cats[data-phone]:is([data-phase=place], [data-phase=choose]) .cats-tools .t-end { height: auto; min-height: 100%; font-size: 14.5px; line-height: 1.04; text-wrap: balance; }
+.cats[data-phone] .cats-tools[data-picks] .t-end { min-height: 100%; padding: 0 8px; border-radius: 12px; background: #c43f63; color: #fff6e2; line-height: 1.04; }
 
 .cats-flat { opacity: 0; } /* only while a large one sits on it (`flat` of the bout) */
 
@@ -369,6 +380,9 @@
 .cats-out[data-who=you] { background: none; box-shadow: 0 0 0 3000px rgb(24 16 58 / .5); }
 @keyframes cats-sick-word { 0% { transform: scale(.3); opacity: 0; } 18% { transform: scale(1.2); opacity: 1; } 30%, 80% { transform: scale(1); opacity: 1; } 100% { transform: translateY(-20px); opacity: 0; } }
 /* ---- the last page (Ending.tsx): the garden says it; on the blanket lies how it went, and the ways on */
+/* The room behind it stands as it stood, and tells of every cat, place and number as before: only what lies on the page itself is in the way. */
+.t-table[data-game=cats] .t-ending { pointer-events: none; }
+.t-ending .cats-end-lap > * { pointer-events: auto; }
 .cats-ending { position: absolute; inset: 0; --felt: calc(3px * var(--s)); }
 .cats-end > * { position: absolute; }
 .cats-end-garden { display: flex; align-items: center; justify-content: center; gap: calc(34px * var(--s)); pointer-events: none; }

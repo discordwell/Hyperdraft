@@ -8,8 +8,9 @@ import type { Beat, Who } from '../../types';
 import { benchOf, hallOf } from './art';
 import { Bench } from './Bench';
 import { Clock, Crane, isLifted, liftsMs, Plate, useLoad } from './Crane';
-import { Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, coreAt, type Torn } from './Floor';
+import { BeforeHand, Chalk, Core, MachineAt, Programs, RobotAt, TheirStore, YardAt, coreAt, type Torn } from './Floor';
 import { isBlow, setsOut, styleOf, timesOf, type Blow, type Clock as Times } from './beat';
+import { WhoBlocks } from './does';
 import { foresee, NOTHING } from './foresee';
 import { grownSpot, hallFor, homesOf, homeward, meets, placesOf, sending, settingOut, sizeOf, yardOf, type Hall, type Homes, type Meets, type Spot } from './layout';
 import { bolted, partsOf } from './Machine';
@@ -85,10 +86,12 @@ function useCrowd({ coming, step, next }: BoardProps<Clankers>['table']) {
 function asks(board: Clankers, yours: boolean): string | null {
   if (board.question) return board.question.side === 'you' ? board.question.words : null;
   if (board.phase === 'mulligan' && yours) return 'Mark what you do not want: you draw as many new';
-  if (board.phase === 'blocks' && board.to_move === 'you' && yours) return 'Put a robot in the way?';
   if (board.phase === 'attacking' && board.attack?.by === 'foe') return 'They attack'; // from the first one that revs up
   return null;
 }
+
+/** They attack, and it is for you to say who stands in the way: the sign of who blocks, asked. */
+const GUARD = { name: 'Who stands in the way?', says: 'One ready robot of yours can stand in the way of each that comes. What is left of a hit still goes on into your workshop.' };
 
 /** Nobody has shown him yet, neither the lesson nor a match before: what it is all about stands over the first question, until that is answered. */
 function useGreeting(asked: boolean): boolean {
@@ -212,7 +215,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
   const goes = mine && !seen.attack?.lanes.some((l) => l.attacker === hold!.source) && table.moves.some((m) => m.kind === 'send' && m.source === hold!.source && !m.why_not) ? hold!.source : null;
   // The sign has the face of whose turn it is: glad of a hit on the other's workshop, and not of one on its own.
   const eyes = table.over ? (table.over.won ? '^' : 'x') : there && struck?.beat.through ? (struck.beat.side === board.active ? 'x' : '^') : board.active === 'you' ? 'o' : 'O';
-  const asked = happening ? null : asks(board, table.yours), greets = useGreeting(!!asked && board.phase === 'mulligan'), words = greets ? <><b>Build robots, and bring their workshop to 0</b>{asked}</> : asked, load = useLoad(board);
+  const guards = !happening && board.phase === 'blocks' && board.to_move === 'you' && table.yours && !board.question, asked = happening ? null : asks(board, table.yours), greets = useGreeting(!!asked && board.phase === 'mulligan'), words = greets ? <><b>Build robots, and bring their workshop to 0</b>{asked}</> : guards ? <WhoBlocks /> : asked, load = useLoad(board);
   const comes_ = load?.theirs && !load.runs && table.shows?.id === load.id ? table.coming?.board ?? board : null, card = comes_ && (comes_.cards[load!.id] ?? board.cards[load!.id]);
   const order = useLasting(comes_ && card ? { id: load!.id, card, board: comes_ } : null, !!words || !!load || !!hold || !!board.attack || !!table.over || table.lookingBack || !!struck?.blow);
   const half = (who: Who) => (
@@ -230,7 +233,7 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       })}
     </>
   );
-  return (
+  return (<>
     <div ref={ref} className="clk" data-own-blow="" data-own-light="" data-phone={hall.phone ? '' : undefined} data-own-shown={load && table.coming?.source === load.id ? '' : undefined} data-phase={board.phase} data-active={board.active} data-lift={lifts ? '' : undefined}
       data-beat={happening ? '' : undefined} data-fight={board.attack ? '' : undefined} data-sets={sets ? '' : undefined} style={{ '--s': s, '--bench': `${hall.bench * s}px` } as CSSProperties}>
       <Place name="floor" className="clk-floor" data-hand={stays ? '' : undefined} style={{ height: (hall.bench + (hall.phone ? 24 : 40)) * s }}>
@@ -243,11 +246,12 @@ export function Board({ board: now, table }: BoardProps<Clankers>) {
       <TheirStore board={board} hall={hall} />
       <Clock board={board} hall={hall} />
       <Smash board={board} hall={hall} places={places} cores={cores} struck={struck} met={met} />
-      <Plate hall={hall} words={words} eyes={eyes} shop={shops[order ? 'foe' : board.active]} order={order} />
+      <Plate hall={hall} words={words} tells={guards ? GUARD : words ? null : { name: board.active === 'you' ? 'Your turn' : 'Their turn' }} eyes={eyes} shop={shops[order ? 'foe' : board.active]} order={order} />
       <Crane board={board} hall={hall} places={places} homes={homes} aside={!!words || !!order} load={load} />
       <Bench board={board} hall={hall} />
     </div>
-  );
+    {mine && play.carried && seen.shop.foe !== undefined && <BeforeHand n={board.foe.workshop} next={seen.shop.foe} open={seen.if.foe} at={cores.foe} hall={hall} />}
+  </>);
 }
 
 /** The board with the cards of a preview that stand on it as ghosts, for their sizes. */

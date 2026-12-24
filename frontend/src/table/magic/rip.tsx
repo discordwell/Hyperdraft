@@ -13,7 +13,7 @@ const HOLE = `M${path([...left, ...right])}Z`, EDGE = `M${path(left)}L${path(rig
 
 /** `after`: nobody was told, and it comes with the blow, so many ms from now. */
 export const Rip = ({ after }: { after?: number }) => (
-  <svg className="mx-rip" data-met={after === undefined ? undefined : ''} style={after === undefined ? undefined : { animationDelay: `${after}ms` }} viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="It will fall" role="img">
+  <svg className="mx-rip" data-met={after === undefined ? undefined : ''} style={after === undefined ? undefined : { animationDelay: `${after}ms` }} viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="It will fall" data-say="It dies of this." role="img">
     <path className="mx-rip-edge" d={EDGE} /><path className="mx-rip-hole" d={HOLE} />
   </svg>
 );

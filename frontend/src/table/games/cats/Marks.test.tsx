@@ -1,8 +1,9 @@
 import { render } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { beatenBy } from './bets';
+import { beatsOf } from './bets';
 import game from './index';
-import { comesTrue, marksIn, rowOf, rowsUnder, withSigns, type Fared } from './Marks';
+import { withSigns } from './AsOnTable';
+import { comesTrue, marksIn, rowOf, rowsUnder, type Fared } from './Marks';
 
 const met: Fared = { won: true, leads: true, place: 'couch', counts: false, by: false, hushed: false };
 
@@ -45,6 +46,10 @@ it('the signs beside a fight are lit by what comes true in it, and tell nothing 
   expect([comesTrue(couch, met), comesTrue(couch, { ...met, place: 'bowl' })]).toEqual([true, false]);
   expect([comesTrue(near, met), comesTrue(near, { ...met, by: true })]).toEqual([false, true]); // he won by his number, or by being close
   expect(comesTrue(wins, { ...met, hushed: true })).toBe(false); // the Brigadier stops it
+  // Of a cat of theirs the couches are told the other way round: the one it lies on is theirs, the one it minds from anywhere is yours.
+  const at = (says: string, theirs: boolean, place: 'couch' | 'bowl') => comesTrue(says, { ...met, theirs, place });
+  expect([at('{sofa:theirs}On their couch', true, 'couch'), at('{sofa:theirs}On their couch', true, 'bowl'), at('{sofa}For each cat on your couch', true, 'bowl'), at('{sofa:none}your couch', true, 'bowl'), at('{sofa:to theirs}she sits', true, 'bowl')]).toEqual([true, false, true, true, true]);
+  expect([at('{sofa:theirs}For each cat on their couch', false, 'bowl'), at('{sofa:also}as well', false, 'bowl')]).toEqual([true, true]);
   expect(comesTrue('{torn}When she loses, {off:theirs}the cat that beat her runs off.', { ...met, won: false, hushed: true })).toBe(false);
 });
 
@@ -57,7 +62,19 @@ it('what makes a cat stronger is said of the couch it comes from, theirs or your
   }
 });
 
-it('by how many of those it may meet a cat is beaten', () => {
-  expect(beatenBy([['a', 3, true], ['b', 9, false], ['c', 1, false]])).toBe('1/3');
-  expect(beatenBy([['a', 3, true], ['b', null, null], ['c', 1, false]])).toBe('1-2/3');
+it('counts those of theirs a cat beats: all of them is a sure win, none of them a sure loss', () => {
+  const met = (...beats: (boolean | null)[]) => beatsOf(beats.map((b, i) => [`cat${i}`, 3, b])); // `b`: whether it beats yours
+  expect(met(false, false, false)).toEqual({ told: '3/3', none: false });
+  expect(met(true, false, false)).toEqual({ told: '2/3', none: false });
+  expect(met(true, null, false)).toEqual({ told: '1-2/3', none: false });
+  expect(met(true, null, true)).toEqual({ told: '0-1/3', none: false });
+  expect(met(true, true, true)).toEqual({ told: '0/3', none: true });
+});
+
+it('says on the big button what it does, short: which one is meant is ringed', () => {
+  const says = (kind: string, label: string, source: string | null = null) => game.pickWord!({ kind, label, source } as never, { cards: { toby: { name: 'Toby' } } } as never);
+  expect(says('place', 'To the bowl, The Alley Phantom goes back to the hand')).toBe('Lie down here');
+  expect(says('choose', 'Take Toby from their bowl, the one from your deck', 'toby')).toBe('Take this one');
+  expect(says('choose', 'Send Toby away', 'toby')).toBe('Send this one away');
+  expect(says('choose', 'Send them to their bowl', 'toby')).toBe('Send them to their bowl');
 });
