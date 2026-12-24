@@ -129,6 +129,10 @@ describe('over a match', () => {
     Range.prototype.getBoundingClientRect = function () { return this.toString() === '4' ? new DOMRect(120, 150, 20, 10) : new DOMRect(280, 100, 20, 20); };
     expect(numbersOn(boat)).toEqual([{ x: 0.1, y: 0.5, w: 0.1, h: 0.1 }, { x: 0.9, y: 0, w: 0.1, h: 0.2 }]);
     Range.prototype.getBoundingClientRect = was;
+    const shop = document.createElement('div');
+    shop.innerHTML = '<i role="img" aria-label="workshop 40"><svg></svg></i>';
+    vi.spyOn(shop.firstElementChild!, 'getBoundingClientRect').mockReturnValue(new DOMRect(200, 150, 20, 50));
+    expect(numbersOn(shop)).toEqual([{ x: 0.5, y: 0.5, w: 0.1, h: 0.5 }]);
   });
 
   // The browser goes back a moment after it is told to: two quick presses went back twice, and off the match.

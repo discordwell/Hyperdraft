@@ -25,16 +25,20 @@ function litOf(points: Pointed[], entries: Entries): LitThing[] {
   return [...things.values()];
 }
 
-/** Where the numbers stand on a thing, in shares of it: no name is written over one (2026-12-24: they lay on the hulls in Depths). */
+/** Where the numbers stand on a thing, in shares of it: no name is written over one (2026-12-24: they lay on the hulls in Depths).
+ *  A number may be drawn and not written (the nut on a workshop of Clankers): then its sign says it in its label. */
 export function numbersOn(el: HTMLElement): Part[] {
-  const at = el.getBoundingClientRect(), texts = [el, ...el.querySelectorAll('*')].flatMap((e) => [...e.childNodes]), out: Part[] = [];
+  const at = el.getBoundingClientRect(), out: Part[] = [];
   if (at.width < 1 || at.height < 1) return out;
-  for (const text of texts) {
-    if (text.nodeType !== Node.TEXT_NODE || !/\d/.test(text.nodeValue ?? '')) continue;
-    const range = document.createRange();
-    range.selectNodeContents(text);
-    const r = range.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) out.push({ x: (r.left - at.left) / at.width, y: (r.top - at.top) / at.height, w: r.width / at.width, h: r.height / at.height });
+  const add = (r: DOMRect) => { if (r.width > 0 && r.height > 0) out.push({ x: (r.left - at.left) / at.width, y: (r.top - at.top) / at.height, w: r.width / at.width, h: r.height / at.height }); };
+  for (const e of [el, ...el.querySelectorAll('*')]) {
+    if (e !== el && e.matches('[role=img]') && /\d/.test(e.getAttribute('aria-label') ?? '') && !/\d/.test(e.textContent ?? '')) add(e.getBoundingClientRect());
+    for (const text of e.childNodes) {
+      if (text.nodeType !== Node.TEXT_NODE || !/\d/.test(text.nodeValue ?? '')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      add(range.getBoundingClientRect());
+    }
   }
   return out;
 }
