@@ -12,7 +12,7 @@ const ONLY = {
   dots: { to: null, says: "Each dot is one turn" },
   edge: { to: "shot", says: "A cut: it opens a wound" },
   block: { to: "shot", says: "A blunt blow: blood at once" },
-  draws: { to: "hand", says: "Hands still to come" },
+  draws: { to: "hand", says: "New hands next turn" },
   way: { to: "day", says: "Each stroke is one day" },
   price: { to: "container", says: "Its price in containers" },
   press: { to: null, says: "One press picks, another takes" },
