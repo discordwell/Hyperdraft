@@ -2718,7 +2718,15 @@ test("after a halt the board makes good for it evenly, in the same time on every
     stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set() }); await opens(stage); for (let i = 0; i < 60; i++) frame?.((now += step));
     stage.halt(0.09); const from = at.now, began = now, went: number[] = []; let was = from; const reaches = (secs: number): number => { while (at.now - from < secs - 1e-6) { frame?.((now += step)); went.push(at.now - was); was = at.now; } return now - began; };
     for (const [secs, ms] of [[0.1, 147], [0.3, 300]] as const) expect(Math.abs(reaches(secs) - ms), `${secs} s of the board at ${hz} pictures a second`).toBeLessThanOrEqual(step + 1);
-    expect(Math.max(...went), "it does not leap").toBeLessThan((1.7 * step) / 1000); stage.dispose();
+    expect(Math.max(...went), "it does not leap").toBeLessThan((1.7 * step) / 1000);
+    // What is said ahead of its moment counts on that, also while a blow before is still owed for: the third ship of a turn tore 25 ms before it was heard (2026-12-24).
+    for (const since of [0, 0.03, 0.12, 0.2]) for (const secs of [0.05, 0.1, 0.3, 0.5]) {
+      for (let i = 0; i < hz; i++) frame?.((now += step));
+      stage.halt(0.09); for (let t = 0; t < since; t += step / 1000) frame?.((now += step)); stage.halt(0.09);
+      const says = 1000 * (stage as unknown as { lasts(secs: number): number }).lasts(secs), then = at.now, asked = now; while (at.now - then < secs - 1e-6) frame?.((now += step));
+      expect(Math.abs(now - asked - says), `${secs} s of the board, ${since} s after another blow, at ${hz} pictures a second`).toBeLessThanOrEqual(step + 1);
+    }
+    stage.dispose();
   }
 });
 
