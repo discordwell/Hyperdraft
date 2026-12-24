@@ -949,8 +949,8 @@ export type IdleWhy = (typeof IDLE_WHY)[number];
 /** SCP-049's slip: the signs his cards are to fit, first to last, and how many of them are filled. */
 export type Slip = { readonly signs: readonly ("quiet" | "loud")[]; readonly filled: number };
 
-/** A card by its uid, and the number the fire takes from it. */
-export type Burns = { readonly card: number; readonly n: number };
+/** A card by its uid and its name, and the number the fire takes from it. */
+export type Burns = { readonly card: number; readonly name: string; readonly n: number };
 /** The fire in the Doorman's furnace: the numbers it has burned (`fed`), the last card he played that it can burn, null until he has played one, and each card of his hand it can burn, left to right. */
 export type Fire = { readonly fed: number; readonly last: Burns | null; readonly hand: readonly Burns[] };
 

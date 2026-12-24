@@ -7,7 +7,7 @@ import type { ActNo, CaseId, Difficulty, EnemyId, Game, GameState, RelicId } fro
 import { NEW_PROFILE, actKeepsKit, adjusted, createLog, economyValue, gameForRun, newRun, seed, startDay, startKit } from "../../../packages/core/src/index.ts";
 import { ACT_TWO, RUTH_HELD } from "../content/act2/index.ts";
 import { actTwoThingId } from "../content/act2/things.ts";
-import { ACT_THREE, GATES } from "../content/act3/index.ts";
+import { ACT_THREE, GATES, RISEN } from "../content/act3/index.ts";
 import { actThreeThingId } from "../content/act3/things.ts";
 import { HARD, LOOSE } from "../content/fights.ts";
 import { game } from "../content/index.ts";
@@ -26,6 +26,9 @@ export const BOSSES_LATER: {
   cases: { director: ACT_TWO.act.boss.fallback, gate: ACT_THREE.act.boss.fallback, gates: GATES },
   enemies: { director: actTwoThingId("director"), doorman: actThreeThingId("gate_one"), unlocked: actThreeThingId("gate_two"), door: actThreeThingId("door"), scp3125: actThreeThingId("scp_3125"), terminal: actThreeThingId("terminal"), portal: actThreeThingId("portal"), spider: actThreeThingId("spider") },
 };
+
+/** Whether this is the Doorman's second form, whichever way he comes back (content/act3/ways.ts). */
+export const isRisen = (enemy: string): boolean => Object.values(RISEN).some((x) => x === enemy);
 
 /**
  * The game a state is observed and stepped against: the pack under the run's tuning (core `gameForRun`, one Game object

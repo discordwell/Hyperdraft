@@ -96,6 +96,7 @@ import { RoomLight } from "../room-light.tsx";
 import { HisLights } from "../his-lights.tsx";
 import { Lamps } from "../lamps.tsx";
 import { Palm } from "../palm.tsx";
+import { TheFurnace } from "../furnace.tsx";
 import { awaited, useAwaited } from "../quiet.ts";
 import type { Come } from "../first-use.ts";
 import { unlessCome } from "../first-use.ts";
@@ -402,6 +403,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           {!shutting && door !== "there" && <OutAtTheGate things={b.signed} door={b.cage.door} then={b.preview?.door ?? null} cage={l.cage} u={0.7} />}
         </div>
       )}
+      <TheFurnace m={m} at={l.furnace} cage={b.cage} now={signsNow} then={signsThen} played={b.shownTurn?.played ?? []} small={b.small} u={0.62} />
       {b.things.map((e) => {
         const uid = e.uid as unknown as number;
         const t = l.things.find((x) => x.uid === uid);

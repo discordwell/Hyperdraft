@@ -112,6 +112,7 @@ import { comesInDark } from "./all-along.ts";
 import { HisLights } from "./his-lights.tsx";
 import { Lamps } from "./lamps.tsx";
 import { Palm } from "./palm.tsx";
+import { TheFurnace } from "./furnace.tsx";
 import { awaited } from "./quiet.ts";
 import type { Come } from "./first-use.ts";
 import { comeBy, unlessCome } from "./first-use.ts";
@@ -2246,6 +2247,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {dealt && cage?.oneHand !== undefined && <Mores cage={cage} turn={shownTurn} plays={heldPlays} feetOf={(uid) => l.signs.get(uid) ?? null} drawn={(uid) => <Twice uid={uid} o={o} />} />}
       {dealt && <OfferFan offer={cage?.offer} preview={preview} boxOf={(on) => (on === "cage" ? l.cage : door !== null ? null : cellBoxOf({ m, l, enemyOf, g: played }, on))} />}
       {dealt && cage !== null && <CagePlate cage={cage} box={l.plate} preview={preview} />}
+      <TheFurnace m={m} at={l.furnace} cage={cage} now={signsNow} then={ends} played={shownTurn?.played ?? []} small={smallCard} u={1} />
       {things.map((e) => {
         const uid = e.uid as unknown as number;
         const t = l.things.find((x) => x.uid === uid);

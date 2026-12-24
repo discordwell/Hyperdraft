@@ -302,7 +302,7 @@ describe("the ending (screens.json 'Death and victory')", () => {
     expect(caught(BLOCK)).toEqual(BLOCK.flatMap((c) => c.kinds));
     const boss = (kind: string): BlockCell => ({ heads: 1, kinds: [kind], classes: ["keter"], days: 0, hundred: false });
     // The Doorman holds the Beast's own door and SCP-3125 is in its room, so neither has a cell of the block.
-    const more = [...BLOCK, boss(foeId("gate_one")), boss(foeId("gate_two")), boss(foeId("scp_3125"))];
+    const more = [...BLOCK, boss(foeId("gate_one")), boss(foeId("gate_two")), boss(foeId("gate_fire")), boss(foeId("scp_3125"))];
     for (const e of ["gate_one", "gate_two", "scp_3125"] as const) expect(game.content.enemies[foeId(e) as never], e).toBeDefined();
     expect(caught(more)).toEqual(BLOCK.flatMap((c) => c.kinds));
     expect(count(draw(over("won", DAY_ONE, more), 2), "data-block-cell=")).toBe(BLOCK.length);

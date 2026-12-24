@@ -15,6 +15,7 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, BedAt, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
+import { RISEN } from "../content/act3/index.ts";
 import { fromTheDoor } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { CORNERED, COUNTED, PREFIX, STARSTRUCK, thingId } from "../content/keys.ts";
@@ -264,7 +265,7 @@ export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
   overflows: "fright.panic", caught: "fright.panic", forgets: "thing.calms",
   // The cards it takes, hands back and changes.
   takes: "card.discard", leaves: "card.discard", handsBack: "card.draw", givesBack: "card.draw", misses: "card.back",
-  doubles: "card.shuffle", refines: "status.star", wrecks: "card.spent", halves: "bars.cut",
+  doubles: "card.shuffle", refines: "status.star", wrecks: "card.spent", feeds: "card.spent", halves: "bars.cut",
   // The bars and the cells.
   noBars: "bars.down", burns: "bars.broken",
   // The noise, eaten.
@@ -334,7 +335,7 @@ export const PACK_BOSSES: ReadonlySet<string> = new Set(Object.values(game.conte
  * is a beat's, client/beats.tsx), the Doorman's second form out of its cell, the door of the room, which opens, and the way
  * through it, which he goes before what is in there is seen.
  */
-const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes", beast_a3_terminal: "ruth.runs", beast_a3_gate_two: "gate.unlocks", beast_a3_door: "room.opens", beast_a3_scp_3125: "room.takes" };
+const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes", beast_a3_terminal: "ruth.runs", ...Object.fromEntries(Object.values(RISEN).map((x) => [x, "gate.unlocks" as const])), beast_a3_door: "room.opens", beast_a3_scp_3125: "room.takes" };
 
 /** A status put on: Cornered, Starstruck and the Counting Man's count each have their own; any other is a stamp. */
 export function statusSound(status: string): BeastSound {

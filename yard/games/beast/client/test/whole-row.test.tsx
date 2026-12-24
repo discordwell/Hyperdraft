@@ -77,7 +77,7 @@ describe("everybody in a fight", () => {
 const BY_RULE: Readonly<Record<string, readonly Stance[]>> = {
   hands: ["holds"], clerk: ["snaps"], copy: ["apes"], vents: ["hides"], kennel_dog: ["listens"], head: ["order"], big_moth: ["leans"], spider: ["thins"],
   scp_096: ["sobs", "seen"], scp_173: ["watched"], scp_035: ["fell"], scp_049: ["writes"], scp_106: ["in_wall"], scp_914: ["ajar", "gapes", "fine", "veryFine", "rough", "coarse"],
-  gate_one: Object.values(DOORMAN_READY), gate_two: Object.values(DOORMAN_READY),
+  gate_one: Object.values(DOORMAN_READY), gate_two: Object.values(DOORMAN_READY), gate_fire: Object.values(DOORMAN_READY),
 };
 
 describe("the room a figure leaning back is given", () => {

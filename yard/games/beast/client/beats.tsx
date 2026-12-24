@@ -40,7 +40,7 @@ import { CORNERED, BAG, COUNTED, thingId } from "../content/keys.ts";
 import { loudSaid } from "../mechanics/cage/words.ts";
 import type { CageEvent } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
-import { BOSSES_LATER, gameAt } from "./acts.ts";
+import { BOSSES_LATER, gameAt, isRisen } from "./acts.ts";
 import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape.tsx";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
@@ -1047,6 +1047,7 @@ function boxFlight(e: Of<"cardMoved">, cue: EventCue, at: At): { readonly from: 
   if (by !== null && isMade(by.kind)) return { from: undefined, to: undefined };
   // SCP-106's sinks into the hole in his chest, and comes out of it again.
   if (e.to === "exhausted" && by?.kind === "sinks") return { from: ZONE_OF[e.from], to: ZONE.wall };
+  if (e.to === "exhausted" && by?.kind === "feeds") return { from: ZONE_OF[e.from], to: ZONE.furnace };
   const back = e.from === "exhausted" ? beside(-1) : null;
   if (back?.kind === "givesBack" && isInWall(back.foe, at)) return { from: ZONE.wall, to: ZONE_OF[e.to] };
   if ((e.to === "exhausted" && by?.kind === "takes") || back?.kind === "givesBack") return { from: undefined, to: undefined };
@@ -1245,8 +1246,9 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (isFright(e)) return frightBeats(cue, at);
       return e.cause === "heal" && e.delta > 0 && !partOfBurst(cue) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived": {
-      if (e.def === BOSSES_LATER.enemies.unlocked && at.level !== "off") {
-        const first = firstForm(at);
+      if (isRisen(e.def as string) && at.level !== "off") {
+        // He is another only where he comes back unlocked; with the fire he is who he was.
+        const first = e.def === BOSSES_LATER.enemies.unlocked ? firstForm(at) : null;
         return [{ beat: "sound", sound: "line.door", after: SWINGS + 60 }, ...(first === null ? [] : [{ beat: "pose", who: thingFigure(first), pose: SEAMS, as: "hit", ms: SWELLS + 300, after: SPEAKS - SWELLS } as const]), hold(SPEAKS, at)];
       }
       // He goes to the door meanwhile, and into its light; what is in there is not seen yet.

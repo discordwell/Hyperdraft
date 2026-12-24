@@ -23,7 +23,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { foePage, signThing, thingPage } from "./wiki.tsx";
-import { ACT_THREE_THINGS } from "../content/act3/things.ts";
 import type { DoorsDo } from "../mechanics/cage/gate.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
@@ -911,13 +910,11 @@ export function hitsLine(h: EndOffer["hits"], lead = "Then they", endsRun = fals
   return `${lead} hit you for ${h.total}${split}${back}.${hidden}${end}`;
 }
 
-const CHANGED = ACT_THREE_THINGS.gate_two.name;
-
 /** Its words, for the hover of what is drawn. */
 export function doorsTip(d: DoorsDo): { readonly title: string; readonly line: string } {
-  const back = `He unlocks the cell and comes back as ${CHANGED}.`;
-  if (d.shuts) return { title: "His own door shuts on him", line: `Your Block stops his whole hit, so his door swings back with ${d.swings} Fright, and that breaks him. ${d.back ? back : "He stays in for good."}` };
-  if (d.back) return { title: "He comes back changed", line: back };
+  const back = d.as === undefined ? null : `He unlocks the cell and comes back as ${game.content.enemies[d.as]!.name}.`;
+  if (d.shuts) return { title: "His own door shuts on him", line: `Your Block stops his whole hit, so his door swings back with ${d.swings} Fright, and that breaks him. ${back ?? "He stays in for good."}` };
+  if (back !== null) return { title: "He comes back changed", line: back };
   const ones = d.gives - d.swings;
   return { title: `${d.gives} Fright on him as your turn ends`, line: [d.swings > 0 ? "Your Block stops his whole hit, so his door swings back on him." : "", ones > 0 ? `What he let in is shut in, and that gives him ${ones}.` : ""].filter((s) => s !== "").join(" ") };
 }

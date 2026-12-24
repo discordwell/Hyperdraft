@@ -600,6 +600,8 @@ export const ZONE = {
   wall: "wall",
   /** The middle of SCP-3125's part: the card its field takes goes into it (skin/field.tsx). */
   field: "field",
+  /** The burning man's hand in the Doorman's furnace: the card that burns goes into it (furnace.tsx). */
+  furnace: "furnace",
   /** The Grey Man's palm: the card his field takes is wiped out in it (palm.tsx). */
   palm: "palm",
   reward: "reward",
@@ -812,6 +814,7 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   refines: "raised",
   doubles: "deck",
   wrecks: "exhausted",
+  feeds: "exhausted",
   halves: "lowered",
   leaves: "raised",
   winds: "winds",
