@@ -423,6 +423,9 @@ async function fromAct(m: ReturnType<typeof loopGame>, dist: string, given: numb
   const file = join(cache, `${name}.txt`);
   const log = lineLog(file);
   console.log(`pnpm full: ${m.id}, act ${from}${until === from ? "" : ` to ${until}`} on ${difficulty} at ${size}${argv.includes("--touch") ? " by touch" : ""}, seed ${w.seed}, actions ${at} to ${to}; a line for each in ${file}`);
+  // A page of other rules than the copy's is a fault in every line, or refuses the save.
+  const built = JSON.parse(readFileSync(join(dist, "save-format.json"), "utf8")) as { readonly contentHash: string };
+  if (built.contentHash !== e.contentHash(null)) throw new Error(`the page under ${dist} was built from other rules than these: pnpm client:build --game ${m.id}`);
   const over = performance.now() + minutes * 60_000, t0 = performance.now();
   const server = await serve(PORT, dist);
   let browser = await launch();
