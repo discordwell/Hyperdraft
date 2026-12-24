@@ -38,7 +38,7 @@ export const halfABridge = part({
   id: "halfABridge", name: "Pair Line", family: "taken", rarity: "rare", looks: "cable", grip: 3, places: 1, n: {},
   text: "When the ship it holds is hurt, the next ship to the right is hurt as much.",
   job: "makes two of them one",
-  on: { hurtHeld: (c, a, _n, f, x) => { const next = c.nextFoe(f.id); if (next) bridges(c, a, next, x); } },
+  on: { hurtHeld: (c, a, _n, f, x) => { const next = c.nextFoe(f.id, (g) => c.hulled(g)); if (next) bridges(c, a, next, x); } },
   own: { name: "Open Pair", grip: 4, text: "When any other ship is hurt, the ship it holds is hurt as much.", on: { anyHurt: (c, a, _n, f, x) => { const held = c.foe(a.on); if (held && f.id !== a.on) bridges(c, a, held, x); } } },
   metal: {
     name: "Caught Together", grip: 4, text: "When another held ship is caught, the ship it holds is caught, too.",
