@@ -30,8 +30,9 @@ export const mayOut = (s) => s.parts.reduce((n, id) => n + (PARTS[id].out ?? 0),
 const outside = (s) => s.ships.reduce((n, p) => n + (p.card !== 'claw'), 0)
 /** Ships that are out, and those on their way out. Who waits in a bay for a place is not counted. */
 export const out = (s) => Math.min(mayOut(s), outside(s) + s.bays.reduce((n, c) => n + (c?.what === 'out' ? pieces(c.card) : 0), 0))
-/** Somebody lies at this bay and holds it shut: a Boarder, and a Boarding Pod of the other side from its first turn there. */
-const boarded = (s, b) => !has(s, 'rail') && ((s.him?.ships ?? []).some((p) => CARDS[p.card].boards && !p.rests && partOf(s, p.x, p.y) === b) || s.foes.some((f) => FOES[f.kind].shuts && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return cellsOf(f).some(([a, c]) => a === x && c === y) })))
+/** Who lies at this bay and holds it shut, or null: a Boarder, and a Boarding Pod of the other side from its first turn there. */
+export const holder = (s, b) => { if (has(s, 'rail')) return null; const p = (s.him?.ships ?? []).find((p) => CARDS[p.card].boards && !p.rests && partOf(s, p.x, p.y) === b), f = !p && s.foes.find((f) => FOES[f.kind].shuts && ROWS[b % 3].some((t) => { const [x, y] = cell(s, t, b < 3 ? -2 : 2); return cellsOf(f).some(([a, c]) => a === x && c === y) })); return p ? sid(p) : f ? fid(f) : null }
+const boarded = (s, b) => holder(s, b) !== null
 export const shutBy = (s, b) => s.shut[b] ?? (boarded(s, b) ? 'boarded' : null)
 export const open = (s, b) => !s.bays[b] && !shutBy(s, b)
 /** The bay a part works on that works on one (PARTS, `bay`), or -1: the one it hangs at. A captain's is the bay the table names, always, and so is hers in a match that began before 23 December 2026. One rule for the Launch Rail, the Standing Patrol and the Standing Escort. (The lead, that day: "a place she chooses for a part must mean something".) */
