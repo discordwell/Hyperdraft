@@ -30,7 +30,7 @@ export const CAST_REACH: Readonly<Record<string, number>> = {
   // Fourteen more numbers (2026-12-24; scps/), as their stand-ins measure.
   "enemy/beast_squonk": 0.701,
   "enemy/beast_a2_robot": 0.454,
-  "enemy/beast_a2_brass": 0.262,
+  "enemy/beast_a2_brass": 0.36,
   "enemy/beast_a2_ink": 0.279,
   "enemy/beast_a2_grub": 1.109,
   "enemy/beast_a2_hawk": 0.194,
@@ -138,7 +138,7 @@ export const CAST_RIGHT: Readonly<Record<string, number>> = {
   // Fourteen more numbers (2026-12-24; scps/), as their stand-ins measure.
   "enemy/beast_squonk": 0.87,
   "enemy/beast_a2_robot": 0.72,
-  "enemy/beast_a2_brass": 0.49,
+  "enemy/beast_a2_brass": 0.37,
   "enemy/beast_a2_ink": 0.54,
   "enemy/beast_a2_grub": 1.33,
   "enemy/beast_a2_hawk": 0.35,

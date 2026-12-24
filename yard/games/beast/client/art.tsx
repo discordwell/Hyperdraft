@@ -394,7 +394,7 @@ const HEIGHTS: Readonly<Record<string, number>> = {
   // a loudspeaker, a door, a fur as high as the ceiling, a dog as big as a van and a truck half again as high as he is, as far as the stage has room.
   beast_squonk: 0.44,
   beast_a2_robot: 0.6,
-  beast_a2_brass: 0.44,
+  beast_a2_brass: 0.54,
   beast_a2_ink: 1.0,
   beast_a2_grub: 0.86,
   beast_a2_hawk: 0.98,
