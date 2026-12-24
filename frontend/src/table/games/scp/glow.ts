@@ -42,6 +42,8 @@ export interface Lit {
   /** The strip lights, by their place in `lamps`: they start when the picture is first seen, and stutter when `shift` changes. */
   strips?: number[];
   shift?: string;
+  /** All of it changes in one blow. */
+  struck?: boolean;
 }
 
 const VERTEX = '#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0,1);}';
@@ -339,7 +341,7 @@ export class Glow {
     this.lit = this.slow ? { ...lit, flame: null } : lit; // a glow of the style sheet's stands for the flame
     const was = this.goal;
     this.goal = values(lit);
-    if (!this.now || this.slow || !this.on || calm()) this.now = [...this.goal];
+    if (!this.now || this.slow || !this.on || lit.struck || calm()) this.now = [...this.goal];
     if (this.lit.flame || flame || was.length !== this.goal.length || was.some((v, i) => v !== this.goal[i])) this.wake();
   }
 
