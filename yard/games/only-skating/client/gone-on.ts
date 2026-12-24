@@ -5,12 +5,10 @@
 
 import { useEffect } from "react";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
-import type { ObsOf } from "../../../packages/shell/src/game.ts";
-import type { Shape } from "./shape.tsx";
 
 /** `on`: the page it was brought up on (`shown` then), or null with nothing up; `down` puts it down. Whether that page has gone on. */
-export function useGoneOn(on: ObsOf<Shape> | null, down: () => void): boolean {
-  const { shown, shell } = useSnap<Shape>();
+export function useGoneOn(on: unknown, down: () => void): boolean {
+  const { shown, shell } = useSnap();
   const past = on !== null && on !== shown, back = shell.back === true;
   useEffect(() => {
     if (past) down();
