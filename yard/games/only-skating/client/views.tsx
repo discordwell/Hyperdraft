@@ -23,7 +23,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { looksLike } from "../content/keys.ts";
-import { Nuts, kerbH } from "./kerb.tsx";
+import { Coins, kerbH } from "./kerb.tsx";
 import { Shelves, cartOf } from "./cart.tsx";
 import { KerbBar } from "./kerb-bar.tsx";
 import { MapOver, mapRoom } from "./map-over.tsx";
@@ -429,7 +429,7 @@ export function FightWon(props: { readonly coin: number; /** Where on the wall i
       {boss === null ? <span className="sr-only">Fight won</span> : `${boss.name.charAt(0).toUpperCase()}${boss.name.slice(1)} ${boss.both === true ? "are" : "is"} down`}
       {props.coin > 0 && (
         <span role="img" aria-label={`${props.coin} coin`}>
-          <Nuts n={props.coin} f={glyph * 1.3} paid />
+          <Coins n={props.coin} f={glyph * 1.3} paid />
         </span>
       )}
       {paid !== null && <PlacePays paid={paid} phone={props.phone === true} />}

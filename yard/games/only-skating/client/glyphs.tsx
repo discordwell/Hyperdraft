@@ -69,7 +69,17 @@ const UNKNOWN = cut("M5.5 8.5C5.5 4 8.2 1.5 12.2 1.5c4 0 6.8 2.4 6.8 6 0 4-4.7 5
 const LANDS = cut("M10 1h4v6h4l-6 6.5L6 7h4Z") + board(17);
 /** The splash that stands over a foe, in the glyph's 24. */
 const splashed = (struck?: boolean): string => `<g transform="translate(12 12) scale(.225 .205)">${splash(struck)}</g>`;
-const HIT = splashed(), TRICK = board(13), ARRIVE = cut("M.5 9.8h8.5V4.5l8.5 7.5-8.5 7.5v-5.3H.5ZM19.5 2.5h4v19h-4Z");
+const HIT = splashed(), TRICK = board(13), ARRIVE = cut("M.8.8H15.4V23.2H12.9V3.3H3.3V23.2H.8ZM5.1 11H11.1V17H10.2V23.2H8.9V18.2H7.3V23.2H6V17H5.1ZM17.2 2.6L23.4.2V23.9L17.2 21.8ZM18.9 11V14.2H20.9V11Z") + dot(8.1, 7.6, 2.5);
+/** A grab come down from above: what it closes on, he takes. */
+const CLAW = cut("M10.4 0H13.6V2H17.2Q22 2.5 23.7 7.8L22.4 13.6L19 11.6L19.6 8.4Q18.6 5.2 15.5 5H8.5Q5.4 5.2 4.4 8.4L5 11.6L1.6 13.6L.3 7.8Q2 2.5 6.8 2H10.4Z");
+/** A fist, closed on what stands out of it: he has it until he falls. */
+const inFist = (held: string, how: string): string => `${held}<g transform="${how} translate(-12 -12)">${look("grip")}</g>`;
+/** Fewer of what stands before it. */
+const FEWER = cut("M12.5 19.8H23.5V23.4H12.5Z");
+/** Three cards of her hand. */
+const FAN = cut("M8.7 2.5h6.6v18H8.7ZM.8 7.5L6.9 5.3v14.9l-2.3.8ZM23.2 7.5l-6.1-2.2v14.9l2.3.8Z");
+/** A wheel of the four inks. */
+const KINDS_ROUND = KINDS.map((k, i) => `<path d="M12 4.5A7.5 7.5 0 0 1 19.5 12" fill="none" stroke="${KIND_INK[k]}" stroke-width="4.5" transform="rotate(${i * 90} 12 12)"/>`).join("");
 /** A card with nothing on it. */
 const CARD = cut("M5.3.6H18.7A2 2 0 0 1 20.7 2.6V21.4A2 2 0 0 1 18.7 23.4H5.3A2 2 0 0 1 3.3 21.4V2.6A2 2 0 0 1 5.3.6ZM7 4.3V19.7H17V4.3Z");
 /** One of theirs, from the front; and one of the worst of them, his spikes round him. */
@@ -88,7 +98,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   // The pile she draws from is shut, its cards face down; what she has played lies loose, face up.
   draw: { svg: cut("M8.6.6H23V16.8H8.6ZM15.8 4.2L11.9 8.7L15.8 13.2L19.7 8.7ZM4.9 3.4H7V18.4H20.2V20.5H4.9ZM1.2 6.4H3.3V21.7H17.2V23.8H1.2Z"), title: "Draw pile" },
   discard: { svg: cut("M.4 7.6L9.2 5.1L13.2 19L4.4 21.5ZM3.2 9.4L7.8 8L9.2 12.8L4.6 14.2ZM14.9 2.5L23.7 5.2L19.5 19.1L10.7 16.4ZM16.3 5.5L20.9 6.9L19.4 11.7L14.9 10.3Z"), title: "Discard pile" },
-  relic: { svg: look("parts"), title: "Board part" },
+  relic: { svg: cut("M4.5 .8H19.5V4.6H14.2L15 12V18.5H9V12L9.8 4.6H4.5ZM2.5 7H4.5Q7.5 7 7.5 10V20Q7.5 23 4.5 23H3.5Q.5 23 .5 20V9Q.5 7 2.5 7ZM19.5 7H21.5Q23.5 7 23.5 9V20Q23.5 23 20.5 23H19.5Q16.5 23 16.5 20V10Q16.5 7 19.5 7Z"), title: "Board part" },
   guard: { svg: look("shield"), title: "Block" },
   hit: { svg: HIT, title: "Hit" },
   arrive: { svg: ARRIVE, title: "Comes in" },
@@ -111,14 +121,14 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   trick: { svg: TRICK, title: "Trick" },
   // The multiplier, in its own gold.
   times: { svg: `<g color="${KIND_INK.spin}">${strip("M5 5l14 14M19 5L5 19", 5)}</g>`, title: "The multiplier" },
-  otherkind: { svg: KINDS.map((k, i) => `<path d="M12 4.5A7.5 7.5 0 0 1 19.5 12" fill="none" stroke="${KIND_INK[k]}" stroke-width="4.5" transform="rotate(${i * 90} 12 12)"/>`).join(""), title: "Any other kind" },
+  otherkind: { svg: KINDS_ROUND, title: "Any other kind" },
   plain: { svg: CARD, title: "Plain card" },
   // LN600: Grip is a count of its own beside the bar, a closed fist; no gods' light (it is no blessing).
   grip: { svg: look("grip"), title: "Grip" },
   // Whoever comes at her, and which way (the owner's sheet, 2026-12-24).
   closing: { svg: dot(17.6, 5.2, 2.7) + cut("M13.4 22V11.6q0-2.6 2.6-2.6h3.2q2.6 0 2.6 2.6V22h-3v-6h-2.4v6z") + cut("M10.6 8.6v3.2H11v3H10.6v3.2L2 13.3z"), title: "Closing in" },
-  held: { svg: cut("M1.5 1.5h21V5.5h-21ZM10.5 5.5h3v3.5h-3Z" + burst(7, 7.2, 3.2, 12, 15.6)), title: "Hanging" },
-  decay: { svg: cut("M1.5 2h21v5h-21ZM4 10h4v4H4ZM11 11.5h4v4h-4ZM17.5 9.5h3.5V13h-3.5ZM7 17.5h3.5V21H7ZM15.5 18.5h3v3h-3Z"), title: "Decay" },
+  held: { svg: cut("M10.9 0H13.1V2.4H22L19 6.2Q15.6 6.4 15.3 9.4H18V12.6H6V9.4H8.7Q8.4 6.8 2 5.6V2.4H10.9ZM5 24Q5.2 21.2 8.5 21.2H15.5Q18.8 21.2 19 24Z") + dot(12, 17.6, 2.8), title: "Hanging" },
+  decay: { svg: `<g transform="translate(-1.8 -1.8) scale(.94)">${KINDS_ROUND}</g>` + FEWER, title: "Decay" },
   // She lies there, and her board is over her with its wheels up.
   wipeout: { svg: `<g transform="translate(1.5 -.2) rotate(12 12 5) matrix(1 0 0 -1 0 12.5)">${board(6.5, 3, 21)}</g>` + cut("M8.8 22L12.5 16L16 15L22.5 22Z") + dot(4.7, 19.5, 3.2), title: "Wipe-out" },
   ultimate: { svg: cut(burst(5, 12, 5.2, 12, 12.8)), title: "Ultimate" },
@@ -126,7 +136,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   "no-land": { svg: struck(LANDS), title: "No landing yet" },
   // Two sorts of card that hit her at the Last Park: one that comes down with the board, and those still in her hand.
   landed: { svg: cut("M5.5.5h13v13.5h-13ZM10.3 2.5v4H7.5L12 11.5l4.5-5h-2.8v-4Z") + board(18.3), title: "Cards you land" },
-  inhand: { svg: cut("M8.7 2.5h6.6v18H8.7ZM.8 7.5L6.9 5.3v14.9l-2.3.8ZM23.2 7.5l-6.1-2.2v14.9l2.3.8Z"), title: "Cards in your hand" },
+  inhand: { svg: FAN, title: "Cards in your hand" },
   ride: { svg: look("ride"), title: "Ride on" },
   "no-ride": { svg: struck(look("ride")), title: "No riding on" },
   skate: { svg: board(6, 1, 16) + board(17.5, 8, 23), title: "Skate with her" },
@@ -135,12 +145,12 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   // The Pay Wagon's men: a crowbar, for the plate a man she stops tears off it.
   plate: { svg: strip("M5 20.5L15.5 7.5q2.2-2.7 4.7-1.2 2.3 1.6.8 5", 4) + cut("M.8 17.5l3-2.6 6.7 5.9-3 2.7Z"), title: "Tears a plate off" },
   sand: { svg: cut("M.8 22.5L8.5 13h7l7.7 9.5ZM10.3 2h3.4v3.4h-3.4ZM4.5 5h3v3h-3ZM16.5 5.5h3v3h-3ZM10.3 8.3h3.4v3.2h-3.4Z"), title: "Sand" },
-  seized: { svg: cut("M3 10h18v12.5H3ZM10.3 13.5v5.5h3.4v-5.5Z") + strip("M7 11V7.5a5 5 0 0 1 10 0V11", 3.6), title: "Takes a trick" },
+  seized: { svg: CLAW + `<g transform="translate(12 15.6) rotate(9)">${cut("M-4.9-7.7H4.9V7.7H-4.9ZM-2.3-5.1V.7H2.3V-5.1Z")}</g>`, title: "Takes a trick" },
   // A trick of hers in somebody's fist: he has it until he falls. And whoever stands where no landing comes: a man behind a wall.
-  kept: { svg: `<g transform="translate(13.5 8) rotate(12)">${cut("M-6-7.5H6V3H-6ZM-3.2-4.8V.2H3.2V-4.8Z")}</g><g transform="translate(11 17) scale(.7) translate(-12 -12)">${look("grip")}</g>`, title: "Seized" },
+  kept: { svg: inFist(`<g transform="translate(13.5 8) rotate(12)">${cut("M-6-7.5H6V3H-6ZM-3.2-4.8V.2H3.2V-4.8Z")}</g>`, "translate(11 17) scale(.7)"), title: "Seized" },
   unreached: { svg: dot(12, 4.9, 4.3) + cut("M4.6 11.8Q5.2 9.8 8 9.8H16Q18.8 9.8 19.4 11.8ZM.8 13.2H11V17.3H.8ZM13 13.2H23.2V17.3H13ZM.8 19.2H5.6V23.3H.8ZM7.6 19.2H16.4V23.3H7.6ZM18.4 19.2H23.2V23.3H18.4Z"), title: "Out of reach" },
-  // ---- the gods: a debt is a crack, each gift its own mark edged in their light ----
-  debt: { svg: dot(12, 12, 10.8) + crack("M8 3.5l3.5 5-3 3.5 4.5 4-2 5"), title: "Debt" },
+  // ---- the gods: a debt is a note of hand torn off along their crack, each gift its own mark edged in their light ----
+  debt: { svg: cut("M1 3H23V15.6L19.4 18L15.7 14.6L12 18L8.3 14.6L4.6 18L1 15.6ZM3.6 5.3H6V13.3H3.6ZM11 5.3A3.3 3.3 0 0 0 7.7 8.6V10A3.3 3.3 0 0 0 14.3 10V8.6A3.3 3.3 0 0 0 11 5.3ZM11 7.7A.9.9 0 0 1 11.9 8.6V10A.9.9 0 0 1 10.1 10V8.6A.9.9 0 0 1 11 7.7ZM15.8 5.3H18.1V10A.8.8 0 0 0 19.1 10V5.3H21.4V10A2.8 2.8 0 0 1 15.8 10Z") + crack("M2.2 18.4L4.6 20.2L8.3 17L12 20.2L15.7 17L19.4 20.2L21.8 18.4", 1.5), title: "Debt" },
   // ---- the gods: each one's mark is its kind's symbol cut as their crack (LN624, LN617) ----
   "god-spin": { svg: god("spin"), title: godTitle("spin") },
   "god-grind": { svg: god("grind"), title: godTitle("grind") },
@@ -149,7 +159,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   // ---- statuses on a foe, and her marks ----
   dues: { svg: dues, title: "Dues" },
   grows: { svg: cut("M8.5 1.8h13.7v13.7h-4.8V10L5.3 22.1 1.9 18.7 14 6.6H8.5Z"), title: "Next time" },
-  grabbed: { svg: `<g transform="translate(12.5 6.8) scale(.625) translate(-12 -12)">${look("hands")}</g>` + cut("M9.5 20.6H16V23.8H9.5ZM1 12.8H20.3A1.7 1.7 0 0 1 20.3 16.2H7.5V16.9H20.3A1.7 1.7 0 0 1 20.3 20.1H3.5L1 17.5Z"), title: "Grabbed" },
+  grabbed: { svg: inFist(dot(11, 3.6, 3.3) + strip("M8.4 9.8L3.4 2.2M13.6 9.8L18.6 2.2", 2.8) + cut("M7.4 8.2H14.6V9.4H7.4Z"), "translate(11.4 17) scale(.875 .7)"), title: "Grabbed" },
   roped: { svg: `<path d="M1.5 6.5H22.5V10H20V21H16.4V10H7.6V21H4V10H1.5Z" fill="${KIND_INK.grind}"/>` + strip("M10.6 1.5V3.6C10.6 6.2 15.4 5.8 15.4 8.5S8.6 10.5 8.6 13.3S15.4 15.2 15.4 18V23", 3), title: "Roped" },
   // The Lantern Men's lamp (2 harder for each blessing she holds) and the Oathless's broken oath (3 harder for each debt).
   lantern: { svg: cut("M9.5.8h5v2.7h-5ZM5 4.5h14l1.5 3.2h-17ZM5.5 9h13v9.5h-13ZM3.5 19.8h17V23h-17Z") + crack("M12 10.8v5.4", 1.4), title: "Lantern" },
@@ -158,26 +168,25 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   yanked: { svg: cut("M3 14.2H16.6V17.4H3ZM8.1 17.4H11.5V23.4H8.1ZM6.6 14.2V8.6L8.9 10.6L10.9 7.7L13 9.7V14.2Z") + `<g transform="translate(17.6 6.6) rotate(48)">${cut("M-3.2 4.8V-2.6L0-7L3.2-2.6V3.2L1.1 5.4L-1 2.8Z")}</g>`, title: "Disarmed" },
   // The Receiver's: what its hits have grown by; and the Block it takes, in a grab (an open hand under it gives).
   interest: { svg: cut("M17.5 1.5h4.8L6.5 22.5H1.7Z") + ring(6, 6.5, 3.3, 3.2) + ring(18, 17.5, 3.3, 3.2), title: "Interest" },
-  collect: { svg: `<g transform="translate(12 15.6) scale(.6)"><path fill-rule="evenodd" d="${icons["shield"]}" fill="currentColor"/></g>` + cut("M2 .5H22V4H20.6L23 11L20.3 14.5L18.7 13.2L19.6 11L17 4H7L4.4 11L5.3 13.2L3.7 14.5L1 11L3.4 4H2Z"), title: "Takes your Block" },
+  collect: { svg: CLAW + `<g transform="translate(12 15.4) scale(.63)"><path fill-rule="evenodd" d="${icons["shield"]}" fill="currentColor"/></g>`, title: "Takes your Block" },
   marked: { svg: `<g transform="translate(12.5 10.5) rotate(-36)">${cut("M-11.5-4.2h3.6l1.8 2H6.1l1.8-2h3.6L8.3 1.2H-8.3ZM-7.4 1.8h4v3.6h-4ZM3.4 1.8h4v3.6h-4Z")}</g>` + strip("M1 22.3H23", 2), title: "Off Balance" },
   // A critic's cross through the trick she did twice; a trick of hers behind glass.
   aim: { svg: ring(12, 12, 6.8, 3.4) + cut("M10.3.5h3.4v6h-3.4ZM10.3 17.5h3.4v6h-3.4ZM.5 10.3h6v3.4h-6ZM17.5 10.3h6v3.4h-6Z"), title: "Aim" },
   heckled: { svg: cut("M1.5 2.5h21v14.5H12L6 22.5V17H1.5Z") + crack("M8.5 7l7 5.5M15.5 7l-7 5.5", 1.8), title: "Heckled" },
-  // The same again: a ditto.
-  stale: { svg: cut("M7.5 3h5.2L7.2 21H2ZM16.8 3H22l-5.5 18h-5.2Z"), title: "Stale" },
-  // A card gone out of the hand she is about to be dealt.
-  shorthanded: { svg: cut("M1.5 2.5h12v19h-12ZM15.8 10h7.7v4h-7.7Z"), title: "Shorthanded" },
+  // The same card twice.
+  stale: { svg: cut("M1.4 5.2H16V23.4H1.4ZM4 7.8V20.8H13.4V7.8ZM8 .6H22.6V18.8H18.2V16.2H20V3.2H10.6V3.8H8Z"), title: "Stale" },
+  // A card fewer in the hand she is about to be dealt.
+  shorthanded: { svg: `<g transform="translate(-.4 -1.5) scale(.84)">${FAN}</g>` + FEWER, title: "Shorthanded" },
   framed: { svg: THINGS.frame!, title: "Framed" },
   // The Management's (line/habits.ts): a clock past bedtime, worms, a finger on lips, a kind of trick forbidden, a bite gone from a card.
   fat: { svg: cut("M10 1c4.5 5.8 7.5 9.5 7.5 13.5a7.5 7.5 0 0 1-15 0C2.5 10.5 5.5 6.8 10 1ZM5.7 14.5a4.3 4.3 0 0 0 4.3 4.3v-2.5a1.8 1.8 0 0 1-1.8-1.8ZM19.7 3.5c1.9 2.4 3 4 3 5.5a3 3 0 0 1-6 0c0-1.5 1.1-3.1 3-5.5Z"), title: "Hot Fat" },
-  falls: { svg: cut("M.8 19.3h22.4V23H.8ZM8.8 12.5L14 6.5l3 1.5 6 9.5H8.8Z") + dot(4.3, 14.3, 3.5), title: "Goes Down" },
-  gets_up: { svg: cut("M12 .8l9 9.2h-5.7v6.5H8.7V10H3ZM2 18.8h20V22.8H2Z"), title: "Gets Back Up" },
+  falls: { svg: cut("M.8 20.9H23.2V23.7H.8ZM8 15.2H14L18.2 5.6L21.2 7L16.5 19.5H8Z") + dot(4, 16.2, 3.3) + strip("M16.8 18.6L22.8 12.4", 2.8), title: "Goes Down" },
+  gets_up: { svg: cut("M.8 20.8H23.2V23.6H.8ZM5.5 8.4H11.5L12 12.6L9.7 13.4L15 15V20H11.8V17.2L6.5 16.5L5.8 18.8H2V16L4.2 15.6ZM18.4 1.4L23.6 7.2H20.1V14H16.7V7.2H13.2Z") + dot(8.2, 4.2, 3.2), title: "Gets Back Up" },
   // The best landing he has seen.
   seen: { svg: cut("M.6 12Q6 4 12 4T23.4 12Q18 20 12 20T.6 12ZM12 6.6A5.4 5.4 0 1 0 12 17.4A5.4 5.4 0 1 0 12 6.6Z") + dot(12, 12, 2.9), title: "Seen Better" },
   // How many turns she has ridden on, which he counts.
   up_late: { svg: cut("M13.6.9A11.3 11.3 0 1 0 23.1 14.8A9.2 9.2 0 0 1 13.6.9ZM19 1.2L20.2 4.4L23.4 5.6L20.2 6.8L19 10L17.8 6.8L14.6 5.6L17.8 4.4Z"), title: "Up Late" },
-  worms: { svg: strip("M1.5 6q3.5-5 7 0t7 0 7 0M1.5 13q3.5-5 7 0t7 0 7 0M1.5 20q3.5-5 7 0t7 0 7 0", 3.3), title: "Worms" },
-  hush: { svg: cut("M1 13.5C3.5 9 6 7.5 8.5 8v12C5.5 19.5 3 17.3 1 13.5ZM23 13.5C20.5 9 18 7.5 15.5 8v12c3-.5 5.5-2.7 7.5-6.5ZM10 3q2-3 4 0v20h-4Z"), title: "Shh" },
+  hush: { svg: cut("M9.5 .6C14 .6 15.4 3.4 15.2 6.6L17.4 10.6L15 11.6V13.2H10.8V15H15V17.2Q15 19.6 12.6 19.6H10.8V23.5H3Q3.3 19 1.8 16Q.6 13.5 .6 10.2C.6 4.6 4 .6 9.5 .6ZM10.4 6.2A1.5 1.5 0 1 0 10.4 9.2A1.5 1.5 0 1 0 10.4 6.2ZM18.8 9.8A1.8 1.8 0 0 1 22.4 9.8V16H23.6V22L22.4 24H16.6V18.2H18.8Z"), title: "Shh" },
   ...NO,
   // ---- what a place's rule does ----
   spares: { svg: splashed(true), title: "Doesn't hit you" },
@@ -187,17 +196,17 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   "no-trick": { svg: struck(TRICK), title: "Not here" },
   eaten: { svg: cut("M2.5 2h9.3a3.4 3.4 0 0 0 2 5 3.4 3.4 0 0 0 3.7 4.2 3.2 3.2 0 0 0 3.5 1.3V22.5H2.5ZM16 1.5h3.2v3.2H16ZM20 6h3v3h-3Z"), title: "Eaten next" },
   worm: { svg: strip("M2 20.5c3-5 5.5-4.5 7 0 1.2 3 5.5 2 6-2 .4-3.5-3-6-2-10 .9-3.7 4-5 7.5-5", 4.6) + dot(20.3, 3.7, 2.7), title: "Eaten for good if you play it first" },
-  put_by: { svg: cut("M1.5 10h21v12.5h-21ZM10.3 11.5v3.8H7.2L12 20.8l4.8-5.5h-3.1v-3.8ZM5 2h14l3 6H2Z"), title: "Left in your hand, it waits, and goes off once more for every turn it does" },
+  put_by: { svg: cut("M5.3.6H18.7A2 2 0 0 1 20.7 2.6V21.4A2 2 0 0 1 18.7 23.4H5.3A2 2 0 0 1 3.3 21.4V2.6A2 2 0 0 1 5.3.6ZM7 4.6V7L10.5 12L7 17V19.4H17V17L13.5 12L17 7V4.6Z"), title: "Left in your hand, it waits, and goes off once more for every turn it does" },
   stamped: { svg: cut("M8 1h8v4l-1.5 5.5H21V16H3v-5.5h6.5L8 5ZM2 18.5h20V22.5H2Z"), title: "Turned into this by the Inspector: it costs nothing" },
-  chip: { svg: cut("M.8 1.5h22.4L18 9.5H6ZM6 11h12l-2 4.8-2-2.6-2 3.3-2-3.3-2 2.6ZM4.5 17.5h3.3v3.3H4.5ZM10.3 19h3.4v3.5h-3.4ZM16.3 17.5h3.2v3.3h-3.2Z"), title: "Out of the Wood Chipper: one free play, then it's gone" },
+  chip: { svg: `<g transform="translate(11 12.5) rotate(-8)">${cut("M-9.5-10.5L-1-10.5L-2.5-6L.5-2.5L-2.5 1.5L-.5 5L-2.5 9.5H-9.5Z")}</g><g transform="translate(13 12.5) rotate(8)">${cut("M1.5-10.5H9.5V9.5H.5L2.5 5L.5 1.5L3.5-2.5L.5-6Z")}</g>`, title: "Out of the Wood Chipper: one free play, then it's gone" },
   whistled: { svg: cut("M.8 9h13a6.5 6.5 0 1 1-6.3 8H.8ZM13.8 13a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 1 0 0-5.2Z") + strip("M14 6.5l2-5M18.5 8l4-3.5M20.5 12l3.5-.5", 2.6), title: "Whistled" },
   // ---- intents, by the parties' wants and acts ----
   whistle: { svg: cut("M.8 6h14a8 8 0 1 1-7.7 10.3H.8ZM14.8 11a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 1 0 0-6.6Z"), title: "Whistle" },
   armour: { svg: look("shield"), title: "Block" },
   mend: { svg: cut("M8.7 1.5h6.6v7.2h7.2v6.6h-7.2v7.2H8.7v-7.2H1.5V8.7h7.2Z"), title: "Mend" },
-  cue: { svg: hitWith(look("ride")), title: "Hit, twice if you ride" },
+  cue: { svg: [[8.6, 10.2], [15.6, 15]].map(([x, y]) => `<g transform="translate(${x} ${y}) scale(.9) translate(-12 -12)">${HIT}</g>`).join(""), title: "Hit, twice if you ride" },
   fee: { svg: cut("M1.5 2h15v9.5a7 7 0 0 0-6 9.5h-9ZM4.5 5.5v2.4h9V5.5ZM4.5 10v2.4h5V10ZM17 13a5.3 5.3 0 1 0 0 10.6A5.3 5.3 0 1 0 17 13ZM17 15.9a2.4 2.4 0 1 1 0 4.8 2.4 2.4 0 1 1 0-4.8Z"), title: "Fee" },
-  net: { svg: cut("M1 2h22l-3.8 20.5H4.8ZM4 4.8l.7 3.7h3.8V4.8ZM11 4.8v3.7h2.3V4.8ZM15.8 4.8v3.7h3.5l.7-3.7ZM5.2 11l.7 3.7h2.6V11ZM11 11v3.7h2.3V11ZM15.8 11v3.7h2.5l.6-3.7ZM6.4 17.2l.5 2.7h1.6v-2.7ZM11 17.2v2.7h2.3v-2.7ZM15.8 17.2v2.7h1.5l.5-2.7Z"), title: "Net" },
+  net: { svg: `<g transform="translate(0 4) rotate(-14)">${cut("M15.5 1.2C20.5 1.2 23.6 3 23.6 5.6Q23.6 7.2 22.6 8.2Q21.5 16 15.5 23.5Q9.5 16 8.4 8.2L7.6 7.3H-2V3.9H7.6C8.6 2.2 11.5 1.2 15.5 1.2ZM15.5 3.8C12.5 3.8 10.3 4.5 10.3 5.6S12.5 7.4 15.5 7.4S20.7 6.7 20.7 5.6S18.5 3.8 15.5 3.8ZM12.6 9.4L10.9 11.2L12.9 13.4L14.6 11.5ZM18.4 9.4L16.4 11.5L18.1 13.4L20.1 11.2ZM15.5 12.7L13.6 14.8L15.5 17.2L17.4 14.8Z")}</g>`, title: "Net" },
   sign: { svg: cut("M16.5.8l5.3 3.7-8.5 12.7L7 19.5l.8-6.5ZM1.5 20h15v3h-15Z"), title: "Sign here" },
   heave: { svg: look("heave"), title: "Heave" },
   first: { svg: cut("M6.5 5.5L12.5 1H16v15h-5V7.5l-2.5 1.8ZM3 18.5h18V22.5H3Z"), title: "At the front" },
@@ -208,7 +217,7 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   scout: { svg: ring(9.5, 9.5, 6.7, 3.6) + cut("M13.5 16.3l2.8-2.8 7 7-2.8 2.8Z"), title: "Look" },
   // ---- a hit that is more than a hit: it takes coin where it gets through, and it hits once for every trick she played ----
   hit_coin: { svg: hitWith(look("coin")), title: "Hit, and takes coin" },
-  penance: { svg: hitWith(TRICK), title: "Hit for each trick" },
+  penance: { svg: `<g transform="translate(11.2 6.4) rotate(45) scale(.9) translate(-12 -12)">${HIT}</g>` + board(18.4, 3, 21), title: "Hit for each trick" },
   // ---- the map: each kind of stop, and each spot's shape ----
   fight: { svg: STOP_SIGNS.fight, title: "Fight" },
   hard: { svg: STOP_SIGNS.hard, title: "Hard fight" },
