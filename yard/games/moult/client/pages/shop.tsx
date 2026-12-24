@@ -65,7 +65,7 @@ export function Shop(props: Props) {
   const wares: readonly Ware[] = [
     ...shop.cards.map((c, i): Ware => ({ id: `card:${c.card.card}`, art: `card/${c.card.card}`, face: faceOf(c.card, 2000 + i), name: c.card.name, says: faceOf(c.card).text, gone: c.sold, k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), short: short(c.price), price: <Price n={c.price} full={c.full} sold={c.sold} short={short(c.price)} /> })),
     ...shop.relics.map((r): Ware => ({ id: `relic:${r.relic}`, art: `relic/${r.relic}`, name: r.name, says: r.text, gone: r.sold, k: r.sold ? null : keyOf(legal, (a) => a.t === "buyRelic" && a.relic === r.relic), short: short(r.price), price: <Price n={r.price} sold={r.sold} short={short(r.price)} /> })),
-    ...moreOf(o).jars.map((j): Ware => ({ id: `jar:${j.id}`, art: `jar/${j.id}`, name: jarName(j.id), says: jarSays(j.id), gone: j.sold, k: j.key as ActionKey | null, why: j.not ?? undefined, short: j.not === null ? short(j.price) : 0, price: <Price n={j.price} sold={j.sold} short={short(j.price)} note={j.not} /> })),
+    ...moreOf(o).jars.map((j): Ware => ({ id: `jar:${j.id}`, art: `jar/${j.id}`, name: jarName(j.id), says: jarSays(j.id), gone: j.sold, k: j.key as ActionKey | null, why: j.not ?? undefined, short: j.not === null ? short(j.price) : 0, price: <Price n={j.price} sold={j.sold} short={j.not === null ? short(j.price) : 0} noRoom={j.not !== null} /> })),
   ];
   const out = shop.removalUsed ? null : <OpenDeck price={shop.removalPrice} short={short(shop.removalPrice)} can={can} ends={ends} onOpen={() => taking(true)} />;
   const on = leave === undefined ? null : <Way k={leave.key} on="leave" main>Leave</Way>;
@@ -104,14 +104,15 @@ const UNDER = stroke(5, 1, 5, 30, 3.6, 64, 4.8, 95, 2.8);
 
 /**
  * What a thing costs. Pressed where she has too little, a red line is drawn under it, and beside it stands how much she
- * lacks (the refusal of this book, asked for on 2026-12-23: nothing shakes).
+ * lacks (the refusal of this book, asked for on 2026-12-23: nothing shakes). So it is with a jar when she can carry no more:
+ * those words in the price's place lay over the label and the wood (a stranger, 2026-12-24).
  */
-function Price(props: { readonly n: number; readonly full?: number | undefined; readonly sold: boolean; /** The pearls she lacks for it. */ readonly short: number; /** Why it cannot be had, where that is not the price. */ readonly note?: string | null }): ReactNode {
-  const { short } = props, pace = usePace(), at = useRef<HTMLSpanElement>(null), [asked, setAsked] = useState<"said" | "goes" | null>(null);
+function Price(props: { readonly n: number; readonly full?: number | undefined; readonly sold: boolean; /** The pearls she lacks for it. */ readonly short: number; /** It is a jar, and she carries all she can. */ readonly noRoom?: boolean }): ReactNode {
+  const { short } = props, shut = short > 0 || props.noRoom === true, pace = usePace(), at = useRef<HTMLSpanElement>(null), [asked, setAsked] = useState<"said" | "goes" | null>(null);
   useEffect(() => {
     // A control that is shut gives no click. On a phone the finger that comes down may be moving the shelf, and the page it opens says it.
     const ware = at.current?.closest<HTMLElement>("button:not(.m-ware)");
-    if (short === 0 || !ware) return;
+    if (!shut || !ware) return;
     let t: ReturnType<typeof setTimeout> | undefined;
     const goes = (): void => {
       clearTimeout(t);
@@ -132,16 +133,15 @@ function Price(props: { readonly n: number; readonly full?: number | undefined; 
       ware.removeEventListener("pointerdown", ask);
       ware.removeEventListener("pointerleave", leaves);
     };
-  }, [short, pace]);
+  }, [shut, short, pace]);
   const fades = { transitionDuration: `${FADES_MS * pace}ms` };
   if (props.sold) return <span className="m-price m-sold">Sold</span>;
-  if (props.note != null) return <span className="m-price m-no">{props.note}</span>;
   return (
-    <span ref={at} className="m-price" data-tip-clear="" data-short={short === 0 ? undefined : ""} data-asked={asked ?? undefined}>
+    <span ref={at} className="m-price" data-tip-clear="" data-short={shut ? "" : undefined} data-asked={asked ?? undefined}>
       <Glyph name="gold" size={24} />
       {props.full !== undefined && <s aria-label={`was ${props.full}`}>{props.full}</s>}
       <b data-half={props.full === undefined ? undefined : ""}>{props.n}</b>
-      {asked !== null && <><svg className="m-under" viewBox="0 0 96 8" aria-hidden style={{ ...fades, animationDuration: `${UNDER_MS * pace}ms` }}><path d={UNDER} /></svg><em role="status" style={fades}>{short} short</em></>}
+      {asked !== null && <><svg className="m-under" viewBox="0 0 96 8" aria-hidden style={{ ...fades, animationDuration: `${UNDER_MS * pace}ms` }}><path d={UNDER} /></svg><em role="status" style={fades}>{props.noRoom === true ? "no room" : `${short} short`}</em></>}
     </span>
   );
 }

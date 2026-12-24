@@ -16,6 +16,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { DIFFICULTY_NAME } from "../../../packages/shell/src/session/past.ts";
+import { HE_COMES } from "../content/act3/ways.ts";
 import { KIT_FLAGS } from "../content/kit.ts";
 import type { COUNTS, DelveObs, GlyphName, PANEL_COUNTS, RunCounts, Shape } from "./shape.tsx";
 import { VALUE, actWord } from "./shape.tsx";
@@ -102,7 +103,7 @@ type Line = { readonly id: string; readonly glyph: GlyphName; readonly label: st
 const DIFFICULTY_LINE = { regular: "On Hard most foes hit harder and have more health.", hard: "Most foes hit harder and have more health than on Regular." } as const;
 
 /**
- * The drawer's lines, in order: the difficulty, the act, the deepest row, Wren's health, the deck, the lights lit (in a
+ * The drawer's lines, in order: who waits at the end of the run (2026-12-24, as asked), the difficulty, the act, the deepest row, Wren's health, the deck, the lights lit (in a
  * fight), the keepsakes, then each count the observation holds that is not null: fights won (every fight is a night held, story 5.1), the hard ones among them, the keepers beaten (in the
  * act that has them), the ore dug. A null count is not drawn.
  */
@@ -112,6 +113,7 @@ export function statLines(o: DelveObs): readonly Line[] {
   const hard = o.inner.run.difficulty;
   const count = (id: (typeof COUNTS)[number] | (typeof PANEL_COUNTS)[number], glyph: GlyphName, label: string, n: number, words: TipWords, of?: number): Line => ({ id, glyph, label, n: { n, field: VALUE.count(id), ...(of === undefined ? {} : { of }) }, words });
   const lines: Line[] = [
+    ...(o.king === undefined ? [] : [{ id: "king", glyph: "boss", label: "At the end", said: `The King ${HE_COMES[o.king.way]}`, words: { title: "The King", line: o.king.says } } as const]),
     { id: "difficulty", glyph: "fight", label: "Difficulty", said: DIFFICULTY_NAME[hard], words: { title: DIFFICULTY_NAME[hard], line: DIFFICULTY_LINE[hard] } },
     count("act", "signpost", "Act", c.act, depth),
     count("row", "depth", "Rows down", c.row, depth),
@@ -133,7 +135,7 @@ function StatLine(props: { readonly line: Line }) {
   const { line } = props;
   const tip = useTip(line.words);
   return (
-    <div {...tip} role="group" data-stat={line.id} style={{ display: "flex", alignItems: "center", gap: 12, lineHeight: 1 }}>
+    <div {...tip} role="group" data-stat={line.id} style={{ ...(line.id === "king" ? { gridColumn: "1 / -1" } : {}), display: "flex", alignItems: "center", gap: 12, lineHeight: 1 }}>
       <Glyph name={line.glyph} size={28} />
       <span style={{ fontSize: "var(--fs-md)", flex: 1 }}>{line.label}</span>
       <span className="display" style={{ fontSize: "var(--fs-xl)" }}>

@@ -1,24 +1,25 @@
 // A run won on Hard (the owner, 2026-12-22, of a won run: he won, wanted another at once, and the page asked nothing of
-// him): the run as Strand keeps it above, and under it who he calls next. Each of them tells the case another way, and a
-// press on one begins it: no screen in between. The last is always Augie, who tells it as it was, over cases and a last
-// man he has not met.
+// him): Room 9, him large in it with his flask up, and Strand calling who tells it next. Each of them tells the case another
+// way; they stand there with what is different their way on a paper before them, and a press on one begins it. Augie, who
+// tells it as it was, over cases and a last man he has not met, has the lit row, HARD.
 
-import type { DealMark, DealOffer, Game, RunView } from "@yard/core";
+import type { DealOffer, Game, RunView } from "@yard/core";
 import { casesDealt, dealNamed, dealTable } from "@yard/core";
 import { witnessOf } from "@yard/content-noir";
 import { useEffect, useMemo, useState } from "react";
+import { NO_SPOT_ACT } from "../assets/ink.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Snapshot } from "../shared/app/store.ts";
-import { resolveAsset } from "../shared/assets/resolve.ts";
-import { useForm } from "../shared/layout/phone.ts";
-import type { ClientProfile, Statement } from "../shared/session/profile.ts";
+import type { ClientProfile } from "../shared/session/profile.ts";
 import { Art } from "../shared/ui/Art.tsx";
-import { Portrait } from "../shared/ui/Face.tsx";
-import { useTip } from "../shared/ui/Tip.tsx";
-import { RunScreen } from "./parts.tsx";
-import { PaperDrops, StatementDays, StatementDeck, StatementRelics } from "./Statement.tsx";
+import { Block } from "../shared/ui/His.tsx";
+import { RelicEmblem } from "../shared/ui/RelicTile.tsx";
 import { EndCount } from "./Streak.tsx";
-import { benchOf, calledFirst, freshFirst, strandLine, toldOf } from "./again.ts";
+import { benchAfter, freshFirst, strandLine } from "./again.ts";
+import type { OnPage } from "./end/EndPage.tsx";
+import { EndPage, EndPeople, useEndSize } from "./end/EndPage.tsx";
+import { Begins, ToTitle } from "./end/WayOn.tsx";
+import { glad, standsBy } from "./end/who.ts";
 
 /** The cases of Harrow a player has never met, by name: two acts may hold one case. */
 export function unseenCases(game: Game, profile: Pick<ClientProfile, "met">): number {
@@ -32,41 +33,6 @@ export function augieOffers(unseen: number): string {
   return `${unseen} ${unseen === 1 ? "case" : "cases"} in Harrow you've never seen, and somebody else at the end.`;
 }
 
-/** Somebody on the bench: a face, a name, and what is different the way they tell it. The whole of it is the button. */
-function Called(props: { readonly id: string; readonly name: string; readonly face: string; readonly rule: string; readonly first: boolean; readonly act: number; readonly onCall: () => void }) {
-  return (
-    <button type="button" className="called" data-control="witness" data-witness={props.id} data-first={props.first ? "true" : undefined} data-move-on="again" onClick={props.onCall}>
-      <span className="called-face" aria-hidden="true">
-        <Portrait art={props.face} act={props.act} />
-      </span>
-      <span className="called-who">
-        <span className="called-name display">{props.name}</span>
-      </span>
-      <span className="called-rule" data-words="rules">
-        {props.rule}
-      </span>
-    </button>
-  );
-}
-
-const AUGIE = "augie";
-
-/** The witnesses to call, whoever `first` names foremost, and Augie after them unless the run was his. A press begins a run on Hard. */
-export function Bench(props: { readonly witnesses: readonly DealOffer[]; readonly first?: string; readonly augie: boolean; readonly act: number }) {
-  const store = useStore();
-  const snap = useSnap();
-  const unseen = useMemo(() => unseenCases(store.pageGame, snap.profile), [store, snap.profile]);
-  return (
-    <div className="bench" data-region="bench">
-      {props.witnesses.map((d) => {
-        const w = witnessOf(d.tuning);
-        return w === null ? null : <Called key={d.id} id={d.id} name={w.name} face={w.face} rule={d.face} first={d.id === props.first} act={props.act} onCall={() => store.callWitness(d.tuning)} />;
-      })}
-      {props.augie && <Called id={AUGIE} name="Augie Sloane" face="bust/augie" rule={augieOffers(unseen)} first={props.first === AUGIE} act={props.act} onCall={() => store.callWitness(null)} />}
-    </div>
-  );
-}
-
 /** After a run lost on Hard: whoever else may tell the next, and Augie where a witness told this one. Null where it would be nobody. */
 export function othersFor(game: Game, { profile, past }: Pick<Snapshot, "profile" | "past">, run: RunView): { readonly witnesses: readonly DealOffer[]; readonly augie: boolean } | null {
   const table = dealTable(game);
@@ -77,151 +43,91 @@ export function othersFor(game: Game, { profile, past }: Pick<Snapshot, "profile
   return witnesses.length === 0 && teller === null ? null : { witnesses, augie: teller !== null };
 }
 
-/** The deck as its count, which opens onto its cards. */
-function DeckPeek(props: { readonly run: RunView }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <span className="deck-peek" onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)} onPointerLeave={() => setOpen(false)}>
-      <button type="button" className="link" data-control="deck-peek" aria-expanded={open} onClick={(e) => setOpen(e.detail === 0 ? !open : true)} onBlur={() => setOpen(false)}>
-        {props.run.deck.length} cards
-      </button>
-      {open && (
-        <span className="deck-peek-list">
-          <StatementDeck run={props.run} />
-        </span>
-      )}
-    </span>
-  );
-}
+/** Where the papers lie, across the page: from the way on's right to the edge, and how far apart. */
+const PAPERS = { from: 566, to: 26, apart: 18 } as const;
+/** How tall they stand beside him. */
+const TALL = { his: 744, theirs: 600, strand: 640 } as const;
 
 export function WonOnHard(props: { readonly run: RunView }) {
   const store = useStore();
   const snap = useSnap();
-  const phone = useForm() === "phone";
-  const [sheet, setSheet] = useState(false);
   const { run } = props;
   const { profile, journal } = snap;
+  const size = useEndSize();
+  const { w, h } = size;
+  const { content } = store.game;
   // Chosen once, as the page opens: having been laid out must not move anybody along the bench.
-  const [bench] = useState(() => {
-    const table = dealTable(store.pageGame);
-    const book = table?.opened(profile);
-    if (table === undefined || book?.deals === undefined) return { witnesses: [], call: null };
-    const call = calledFirst(table.list, book.deals, toldOf(store.game.content, run, journal), profile.lately);
-    return { witnesses: benchOf(table.list, freshFirst(table.offered(book), profile.lately), call?.id ?? null), call };
-  });
-  useEffect(() => store.markCalled(bench.witnesses.map((w) => w.id), bench.call?.id ?? null), [store, bench]);
-  const teller = witnessOf(dealNamed(store.pageGame, run.tuning?.name)?.tuning);
-  const kept = strandLine(profile, teller);
-  const endingArt = (resolveAsset("panel/ending", run.act)?.status ?? "drawn") !== "drawn";
-  const strand = (
-    <div className="won-strand" data-region="strand">
-      <span className="won-bust" data-portrait="strand_statement">
-        <Art assetKey="bust/strand_statement" act={run.act} fit="contain" />
-      </span>
-      <blockquote data-words="story">
-        <span className="won-kept">“{kept === null ? "" : `${kept} `}Next witness.”</span>
-        {bench.call !== null && <span className="won-call">“{bench.call.says}”</span>}
-      </blockquote>
-    </div>
-  );
-  if (phone && sheet)
-    return (
-      <RunScreen region="over" over>
-        <div className="won-sheet">
-          <StatementDays run={run} journal={journal} />
-          <StatementDeck run={run} />
-          <StatementRelics run={run} />
-          <button type="button" data-control="statement-back" data-move-on="back" onClick={() => setSheet(false)}>
-            BACK
-          </button>
-        </div>
-      </RunScreen>
-    );
+  const [bench] = useState(() => benchAfter(store.pageGame, profile, run, journal));
+  useEffect(() => store.markCalled(bench.witnesses.map((x) => x.id), bench.call?.id ?? null), [store, bench]);
+  const unseen = useMemo(() => unseenCases(store.pageGame, snap.profile), [store, snap.profile]);
+  const kept = strandLine(profile, witnessOf(dealNamed(store.pageGame, run.tuning?.name)?.tuning));
+  const wide = (w - PAPERS.from - PAPERS.to + PAPERS.apart) / Math.max(1, bench.witnesses.length);
+  const people = useMemo(() => {
+    const strand = standsBy(content, "strand");
+    const middle = (i: number): number => PAPERS.from + wide * (i + 0.5) - PAPERS.apart / 2;
+    const them = bench.witnesses.flatMap((d, i): OnPage[] => {
+      const x = witnessOf(d.tuning);
+      const s = x === null ? null : standsBy(content, x.face.slice("bust/".length));
+      return x === null || s === null ? [] : [{ file: s.file, faces: s.faces, mirrored: s.faces === 1, x: middle(i), y: h - 170, tall: TALL.theirs * s.share, name: x.name }];
+    });
+    const he: OnPage[] = strand === null ? [] : [{ file: strand.file, faces: strand.faces, x: middle(0) + wide / 2, y: h - 190, tall: TALL.strand, value: 0.85, name: "Lt. Strand" }];
+    return [...he, ...them, glad(436, h + 44, TALL.his, run.act)];
+  }, [content, bench, wide, h, run.act]);
   return (
-    <RunScreen region="over" over>
-      <div className="won">
-        <div className="won-head">
-          {!phone && endingArt && (
-            <PaperDrops className="won-ending">
-              <Art assetKey="panel/ending" act={run.act} />
-            </PaperDrops>
-          )}
-          <div className="won-result">
-            <h1>You won.</h1>
-            <EndCount end={snap.runEnd} />
-            {!phone && <DeckPeek run={run} />}
+    <EndPage region="over" size={size}>
+      <div className="end-place-whole">
+        <Art assetKey="panel/room9" act={NO_SPOT_ACT} />
+      </div>
+      <EndPeople people={people} size={size} />
+      <div className="end-won">
+        <h1>You won.</h1>
+        <EndCount end={snap.runEnd} />
+        <div className="end-his">
+          <div className="end-block">
+            <Block deck={run.deck.length} />
           </div>
-          {phone ? strand : <StatementDays run={run} journal={journal} />}
-        </div>
-        {!phone && strand}
-        <Bench witnesses={bench.witnesses} augie first={bench.call?.id ?? AUGIE} act={run.act} />
-        <div className="won-foot">
-          {phone && (
-            <button type="button" data-control="statement" data-move-on="statement" onClick={() => setSheet(true)}>
-              THE STATEMENT
-            </button>
-          )}
-          <button type="button" data-control="title" data-move-on="title" onClick={() => store.toTitle()}>
-            TITLE
-          </button>
+          <span className="end-relics" data-region="over-relics">
+            {run.relics.map((r) => (
+              <RelicEmblem key={r.relic} relic={r.relic} name={r.name} text={r.text} act={run.act} size={46} />
+            ))}
+          </span>
         </div>
       </div>
-    </RunScreen>
+      <blockquote className="end-says end-calls" data-region="strand" data-words="story" style={{ left: PAPERS.from + wide + 50 }}>
+        <svg className="end-tail" width="1" height="1" aria-hidden="true">
+          <path d={`M8 96 L-46 ${h - 190 - 0.9 * TALL.strand - 24} L8 132Z`} />
+        </svg>
+        <p className="serif">
+          <span className="end-kept">{kept === null ? "" : `${kept} `}Next witness.</span>
+          {bench.call !== null && <span className="end-call">{bench.call.says}</span>}
+        </p>
+      </blockquote>
+      <div className="end-bench" data-region="bench" style={{ left: PAPERS.from, right: PAPERS.to, gap: PAPERS.apart }}>
+        {bench.witnesses.map((d) => (
+          <Called key={d.id} deal={d} first={d.id === bench.call?.id} />
+        ))}
+      </div>
+      <nav className="end-foot end-rows">
+        <Begins difficulty="hard" first of={<span className="serif end-on" data-words="rules">{augieOffers(unseen)}</span>} />
+        <div className="end-less">
+          <Begins difficulty="regular" />
+          <ToTitle />
+        </div>
+      </nav>
+    </EndPage>
   );
 }
 
-/** What a witness signed, in one line, or null for one who has not. */
-export function statementSaid(s: Statement | undefined): string | null {
-  if (s === undefined) return null;
-  return `${s.cases} cases, ${s.byHand === 0 ? "none" : s.byHand} by hand, ${s.cards} cards${s.mostly === undefined ? "" : `, mostly ${s.mostly}`}.`;
-}
-
-/** One of the folder's faces: a press tells a run their way again; one never called is a dark outline that says nothing. */
-function Filed(props: { readonly mark: DealMark; readonly signed: Statement | undefined }) {
+/** What is different the way somebody tells it, on a paper with their name: the whole of it is the button. */
+function Called(props: { readonly deal: DealOffer; readonly first: boolean }) {
   const store = useStore();
-  const { mark } = props;
-  const w = witnessOf(mark.deal.tuning);
-  const kept = statementSaid(props.signed);
-  const tip = useTip({ page: null, title: mark.seen ? (w?.name ?? mark.deal.name) : "Not called yet", line: mark.seen ? `${mark.deal.face}${kept === null ? "" : ` Signed: ${kept}`}` : "" });
-  if (w === null) return null;
+  const { deal } = props;
   return (
-    <button type="button" {...tip} className="filed" data-witness={mark.deal.id} data-seen={mark.seen} data-signed={mark.won > 0} disabled={!mark.seen} aria-label={mark.seen ? `Hard, as ${w.name} tells it. ${mark.deal.face}` : "Not called yet"} onClick={() => store.callWitness(mark.deal.tuning)}>
-      <span className="filed-face">
-        <Portrait art={w.face} act={1} />
+    <button type="button" className="called" data-control="witness" data-witness={deal.id} data-first={props.first ? "true" : undefined} data-move-on="again" onClick={() => store.callWitness(deal.tuning)}>
+      <span className="called-name display">{witnessOf(deal.tuning)?.name}</span>
+      <span className="called-rule" data-words="rules">
+        {deal.face}
       </span>
-      {mark.won > 0 && <Signature name={w.name} />}
     </button>
-  );
-}
-
-/** A name signed in a hurry: a stroke for each letter, tall ones tall. */
-function Signature(props: { readonly name: string }) {
-  let x = 2;
-  const d = [...props.name.toLowerCase()].map((c, i) => {
-    if (c === " ") return ((x += 4), "");
-    const h = i === 0 || "bdfhklt".includes(c) ? 11 : "gjpqy".includes(c) ? -7 : 5;
-    const from = x;
-    x += 5;
-    return `${from === 2 ? "M2 14" : ""} C${from + 1} ${14 - h} ${from + 3} ${14 - h} ${from + 3} 13 S${from + 4} 15 ${x} 13`;
-  });
-  return (
-    <svg className="filed-signed" viewBox={`0 0 ${x + 4} 22`} preserveAspectRatio="none" aria-hidden="true">
-      <path d={`${d.join("")} q4 -2 4 -4`} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" />
-    </svg>
-  );
-}
-
-/** Everybody who tells the case another way, small, for a browser that has won on Hard: a run on Hard as any of them who has been called tells it. */
-export function Folder() {
-  const store = useStore();
-  const snap = useSnap();
-  const table = dealTable(store.pageGame);
-  if (table === undefined || !(snap.past.streaks.hard.wins > 0 || snap.profile.deals?.open === true)) return null;
-  return (
-    <div className="folder" data-region="folder">
-      {table.wall(table.opened(snap.profile)).map((m) => (
-        <Filed key={m.deal.id} mark={m} signed={snap.profile.signed?.[m.deal.id]} />
-      ))}
-    </div>
   );
 }

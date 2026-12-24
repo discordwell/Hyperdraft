@@ -83,6 +83,8 @@ export type WorkDone = {
   readonly laid: readonly { readonly uid: number; readonly at: number; readonly width: number; readonly dug: boolean }[];
   /** This Work's noise as the rim shows it: ore dug and rings, less what was muffled or hushed; never below 0. */
   readonly noise: number;
+  /** The last card or thing of hers that made some of it, on its block (-1 beside the course); undefined where none did. */
+  readonly loud: { readonly card: number; readonly block: number } | undefined;
   /** Everything the Work took from a foe, card by card, in order. */
   readonly tally: readonly Tallied[];
 };
@@ -153,7 +155,7 @@ export type Foe = {
   /** The Work has ended, before the noise is heard and the hand goes. */
   readonly counted?: (x: FoeCtx, done: WorkDone) => void;
   /** The Work has ended, as in `counted`, whatever move it has. */
-  readonly ends?: (x: FoeCtx) => void;
+  readonly ends?: (x: FoeCtx, done: WorkDone) => void;
   /** The move it shows for its next turn, by name, given the one its order chose. */
   readonly shows?: (x: FoeCtx, picked: string) => string;
   /** Its move's attack as it lands now: the number on its head, read from what `counted` wrote; null as the move says it. Rise and the rest come after. */

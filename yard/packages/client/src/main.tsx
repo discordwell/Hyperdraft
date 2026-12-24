@@ -7,11 +7,11 @@ import { createRoot } from "react-dom/client";
 import { nextRun } from "../../shell/src/app/newest.ts";
 import { namespaceOf } from "../../shell/src/game.ts";
 import { browserStore } from "../../shell/src/session/save.ts";
-import { Door, savedRun } from "./run/Door.tsx";
+import { Door, storedFacts } from "./run/Door.tsx";
 import type { Press } from "./run/TitlePage.tsx";
+import TITLE_STILL from "./run/title-still.webp";
 import { trackInput } from "./shared/app/input.ts";
 import { watchFaces, watchPictures } from "./shared/assets/retry.ts";
-import { firstPast } from "./shared/session/past.ts";
 import { SAVE_KEY } from "./shared/session/keys.ts";
 import { installSkin, setSpotAct } from "./shared/theme/css.ts";
 import { skin } from "./shared/theme/skin.ts";
@@ -48,29 +48,34 @@ function saved(): string | null {
 }
 
 /**
- * Whether the page before this one left its run for this one to begin, on a newer build (shared/app/newest.ts): the title is
- * no page of it, so the page waits as it came until the game is here and begins it.
+ * Whether the page before this one left its run for this one to begin, on a newer build (shared/app/newest.ts), or its address
+ * names a boss's door (run/boss-doors.ts): the title is no page of it, so the page waits as it came until the game is here
+ * and begins it.
  */
-const left = nextRun(browserStore(namespaceOf("noir"), true), namespaceOf("noir"), Date.now()) !== null;
+const left = nextRun(browserStore(namespaceOf("noir"), true), namespaceOf("noir"), Date.now()) !== null || new URLSearchParams(location.search).has("start");
 let pressed: Press | null = null;
 let game = false;
 // The title is set in one face, which the page asks for beside this script (vite.config.ts).
 void document.fonts.load('400 20px "League Gothic"', "Aa0").catch(() => []).then(() => {
-  if (!game && !left) root.render(<Door run={savedRun(saved())} past={firstPast(browserStorage())} press={(what) => (pressed = what)} />);
+  if (!game && !left) root.render(<Door facts={storedFacts(browserStorage(), new URLSearchParams(location.search))} press={(what) => (pressed = what)} />);
 });
 
-/** Fetches a file into the browser's own copies before anything asks for it; done when it is there, or lost, or at once in a browser that would never say. */
-const fetched = (attrs: { readonly rel: string; readonly as?: string }, name: string): Promise<void> => {
-  const href = document.querySelector<HTMLMetaElement>(`meta[name=${name}]`)?.content;
-  const link = document.createElement("link");
-  if (href === undefined || !link.relList.supports(attrs.rel)) return Promise.resolve();
-  return new Promise((done) => document.head.append(Object.assign(link, { ...attrs, href, onload: () => done(), onerror: () => done() })));
-};
+/** Fetches the files the page's head names so into the browser's own copies before anything asks for them, all at once; done when they are there, or lost, or at once in a browser that would never say. */
+const fetched = (attrs: { readonly rel: string; readonly as?: string }, name: string): Promise<unknown> =>
+  Promise.all([...document.querySelectorAll<HTMLMetaElement>(`meta[name=${name}]`)].map(({ content: href }) => {
+    const link = document.createElement("link");
+    if (!link.relList.supports(attrs.rel)) return;
+    return new Promise<void>((done) => document.head.append(Object.assign(link, { ...attrs, href, onload: () => done(), onerror: () => done() })));
+  }));
+/** The title's picture, here or lost. */
+const pictured = (): Promise<void> => new Promise((done) => { Object.assign(new Image(), { onload: () => done(), onerror: () => done(), src: TITLE_STILL }); });
 /**
- * The game's script, and the place a first run opens on behind it: the browser takes half a second to set the script up, and
- * the line would stand idle for it. A build says where both are (vite.config.ts `comesNext`).
+ * The game's scripts, and the place a first run opens on behind it: the browser takes half a second to set them up, and
+ * the line would stand idle for it. A build says where they are (vite.config.ts `comesNext`). The title's picture has the
+ * line before them: beside a dozen scripts it came when the last of them did.
  */
 const ahead = async (): Promise<void> => {
+  if (!left) await pictured();
   await fetched({ rel: "modulepreload" }, "game");
   if (saved() === null) void fetched({ rel: "preload", as: "image" }, "place");
 };

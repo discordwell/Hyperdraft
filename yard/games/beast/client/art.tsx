@@ -67,6 +67,7 @@ import titleTutorial from "./skin/title/tutorial.jpg?url";
 import { BOSSES_LATER } from "./acts.ts";
 import { RISEN } from "../content/act3/index.ts";
 import { actOneThingId } from "../content/act1/things.ts";
+import { actTwoThingId } from "../content/act2/things.ts";
 import { game as pack } from "../content/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
@@ -1681,7 +1682,8 @@ export const stage: StageTable = {
   renderer: Theatre,
   poses: posesOf,
   // The Beast is lit by a blow, and a thing answers one with its own body (skin/foe-bodies.ts); a caught thing sits in its cage, and the Beast sulks, for the rest of the fight.
-  looks: (key) => ({ hit: key.startsWith("enemy/") ? "own" : "flash", defeat: "stays" }),
+  // SCP-1471 never walks, as asked (2026-12-24): it stands there, and then it stands here.
+  looks: (key) => ({ hit: key.startsWith("enemy/") ? "own" : "flash", defeat: "stays", ...(unstanced(key)[0] === `enemy/${actTwoThingId("scp_1471")}` ? { enters: "stands", goes: "at once" } as const : {}) }),
   // A place's plate where the style kept one, else its hall drawn for the stage's size.
   backdrop: (key) => (FINALS[plateOf(key).replaceAll("/", ".")] !== undefined ? { picture: plateOf(key) } : { drawn: drawnBackdrop(key) }),
   // The floodlight's pale cyan rings on the concrete under whoever acts.

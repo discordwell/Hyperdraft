@@ -34,11 +34,11 @@ const box = (u: number): CSSProperties => ({
   boxShadow: "0 0 0 1.5px var(--chip-ring)",
 });
 
-/** What will stop the move of somebody at the door, beside its grey chips: a card let go on it goes home. */
+/** What will stop the move of somebody at the door (`uid` null) or just in, beside its grey chips: a card let go on it goes home. */
 export function StopLater(props: { readonly stop: StopView; readonly uid: number | null; readonly u: number; readonly reduced: boolean }) {
   const { stop, u } = props;
   const what = answerThing(stop, {});
-  const tip = useTip({ page: "t:stop-move", title: `Next turn · ${stop.symbol !== null && stop.does !== undefined ? `${stop.does.name}: ${what}` : `${what} ${stop.symbol === "lips" ? "stop" : "stops"} this`}`, line: "He takes it once he is here." }, { reduced: props.reduced, holderClicks: true });
+  const tip = useTip({ page: "t:stop-move", title: `Next turn · ${stop.symbol !== null && stop.does !== undefined ? `${stop.does.name}: ${what}` : `${what} ${stop.symbol === "lips" ? "stop" : "stops"} this`}`, line: props.uid === null ? "He takes it once he is here." : "He takes it next turn." }, { reduced: props.reduced, holderClicks: true });
   return (
     <span {...tip} data-answer-of={props.uid ?? undefined} data-answer-later="true" data-stop={stop.symbol ?? "gold"} role="img" style={{ ...chipColours("board"), ...({ "--cut": "var(--panel)" } as object), ...box(u), background: "var(--panel)", color: "var(--paper)", border: "var(--stroke) dashed var(--paper)", filter: "grayscale(0.9)" }}>
       <Sym name={stop.symbol ?? "coin"} size={26 * u} />
@@ -47,10 +47,13 @@ export function StopLater(props: { readonly stop: StopView; readonly uid: number
   );
 }
 
+/** What is said of a man stopped from a move: on its struck chips and on the filled slot. */
+export const stoppedTip = (who: string, later: boolean) => ({ page: "t:stop-move", title: "Stopped", line: `${who} does nothing ${later ? "next" : "this"} turn.` });
+
 /** The slot of a move he was stopped from a turn before he makes it, filled with what stopped him. */
 export function Stopped(props: { readonly stop: StopView; readonly who: string; readonly u: number; readonly reduced: boolean }) {
   const { stop, u } = props;
-  const tip = useTip({ page: "t:stop-move", title: "Stopped", line: `${props.who} does nothing next turn.` }, { reduced: props.reduced, holderClicks: true });
+  const tip = useTip(stoppedTip(props.who, true), { reduced: props.reduced, holderClicks: true });
   return (
     <span {...tip} data-stopped={stop.symbol ?? "gold"} role="img" style={{ ...chipColours("board"), ...({ "--cut": "var(--spot)" } as object), ...box(u), background: "var(--spot)", color: "var(--on-spot)", border: "var(--stroke) solid var(--spot)" }}>
       <Sym name={stop.symbol ?? "coin"} size={26 * u} />
@@ -83,8 +86,9 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
   const card = dragging?.uid ?? snap.selected;
   const takes = card !== null && answerTakes(m, uid, card, later);
   const hot = dragging !== null && dragging.zone === (later ? "ahead" : "answer") && dragging.target === uid;
-  // A blow is let go beside it as well as on it: it comes to meet one.
+  // A blow is let go beside it as well as on it: it comes to meet one, and is lit but for while the blow hangs over the man himself.
   const meets = dragging !== null && takes && aimed(m, dragging.uid);
+  const lit = takes && !(dragging?.zone === "play" && dragging.target === uid);
   /** What a press sends now: the raised card that answers him, or his price. */
   const sends = snap.selected !== null && answerTakes(m, uid, snap.selected, later) ? answerKey(uid, snap.selected, later) : afford ? answerKey(uid, null) : null;
   const press = () => {
@@ -110,7 +114,7 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
         ...({ "--cut": "var(--panel)" } as object),
         background: hot ? "var(--aim-ring)" : "var(--panel)",
         color: hot ? "var(--aim-halo)" : "var(--paper)",
-        border: `var(--stroke) ${takes ? "solid" : "dashed"} ${takes ? "var(--aim-ring)" : "var(--paper)"}`,
+        border: `var(--stroke) ${lit ? "solid" : "dashed"} ${lit ? "var(--aim-ring)" : "var(--paper)"}`,
         ...box(u),
         cursor: "pointer",
         // Closed: nothing in the hand answers him, or no spend is left.

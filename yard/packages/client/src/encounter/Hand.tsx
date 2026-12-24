@@ -15,21 +15,21 @@ import type { CardUid } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { fxOf } from "./fx/fx.ts";
-import { handPlaces } from "./hand-places.ts";
+import { controlsBeside, handPlaces } from "./hand-places.ts";
 import { pairLine, tiedToNext } from "./pairs.ts";
 import { playersNow } from "./showing.tsx";
 import { designPoint, dragOf } from "./drag.ts";
 import { HandCard } from "./HandCard.tsx";
 import { handTags } from "./Holds.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
-import { useTip } from "../shared/ui/Tip.tsx";
+import { tips, useTip } from "../shared/ui/Tip.tsx";
 import { useVeil } from "./veil.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 
 /**
  * What hangs between two cards says under the pointer what it is, and takes no press: that is the card's it hangs over,
- * and lifts it. It never clips it, though the card's symbols lie there too: nobody who presses a chain means that.
+ * and lifts it.
  * Regression (played, 2026-12-23): a press on the left edge of a card's foot was the chain's, and the card stayed down.
  */
 function under(e: ReactMouseEvent<HTMLElement>): void {
@@ -65,7 +65,7 @@ export function Cuffs(props: { readonly m: EncounterModel; readonly rectOf: (uid
     if (!pulls.has(h.uid) || a === undefined || b === undefined) return null;
     const x = (Math.min(a.x + a.w, b.x) + Math.max(a.x + a.w, b.x)) / 2;
     return (
-      <span key={h.uid} {...tip} onPointerDown={under} onClick={under} data-cuff-link="true" className="enc-cuff-link" aria-hidden="true" style={at({ x: x - side / 2, y: a.y + a.h * hangs - side / 2, w: side, h: side }, { zIndex: 14 })}>
+      <span key={h.uid} {...tip} onPointerDown={under} onClick={under} data-cuff-link="true" className="enc-cuff-link" aria-hidden="true" style={at({ x: 0, y: 0, w: side, h: side }, { zIndex: 14, transform: `translate(${x - side / 2}px, ${a.y + a.h * hangs - side / 2}px)` })}>
         <Sym name="cuff" size={side * 0.72} />
       </span>
     );
@@ -78,7 +78,7 @@ const TIE = { w: 34, h: 26, up: 26, lean: 24 } as const;
 function Chain(props: { readonly x: number; readonly y: number; readonly lean: number; readonly line: string; /** One of the two is up, and it hangs from that one's side. */ readonly up: boolean }) {
   const tip = useTip({ page: "t:paired", title: "Paired", line: props.line }, { focusable: false });
   return (
-    <span {...tip} onPointerDown={under} onClick={under} data-pair-tie="true" className="enc-pair-tie" role="img" aria-label={`Paired. ${props.line}`} style={at({ x: props.x - TIE.w / 2, y: props.y - TIE.h / 2, w: TIE.w, h: TIE.h }, { zIndex: props.up ? "var(--z-inspect)" : 14, transform: `rotate(${props.lean}deg)` })}>
+    <span {...tip} onPointerDown={under} onClick={under} data-pair-tie="true" className="enc-pair-tie" role="img" aria-label={`Paired. ${props.line}`} style={at({ x: 0, y: 0, w: TIE.w, h: TIE.h }, { zIndex: props.up ? "var(--z-inspect)" : 14, transform: `translate(${props.x - TIE.w / 2}px, ${props.y - TIE.h / 2}px) rotate(${props.lean}deg)` })}>
       <Sym name="link" size={TIE.h} />
     </span>
   );
@@ -109,7 +109,7 @@ export function Hand(props: { readonly m: EncounterModel }) {
   const { m } = props;
   const places = handPlaces(store);
   useSyncExternalStore(places.subscribe, places.isOver, places.isOver);
-  // Over the hand: the row and the 60 px above it, where a lifted card and its buttons stand. Read from
+  // Over the hand: the row and the 60 px above it, where a lifted card and what it can do stand. Read from
   // the pointer itself, since a card that unmounts under the pointer never sends its leave.
   const area = m.layout.hand;
   useEffect(() => {
@@ -132,10 +132,19 @@ export function Hand(props: { readonly m: EncounterModel }) {
   const carried = dragOf(store).get() !== null;
   const chosen = useSnap().selected;
   // Chosen by a key, a card stands up though the pointer rests on another.
-  useEffect(() => places.yields(chosen !== null && chosen !== places.pointed()), [chosen]);
+  useEffect(() => {
+    dragOf(store).lifted(chosen);
+    const yields = chosen !== null && chosen !== places.pointed();
+    places.yields(yields);
+    // What the pointed one says would lie on the chosen one's cost and name (played, 2026-12-24).
+    if (yields && tips.get()?.pinned !== true) tips.clear();
+  }, [chosen]);
   const lifted = m.hand.find((h) => h.uid === (pointed ?? chosen));
   const up = carried || lifted === undefined || lifted.staged ? null : lifted.uid;
   const boxes = places.drawn(up);
+  const box = up === null || up !== chosen ? undefined : boxes.get(up);
+  const controls = box === undefined ? null : controlsBeside(m.layout, box);
+  places.holds(up, box ?? null, controls);
   const tied = tiedToNext(m.hand, m.faceOf);
   // What hangs between two cards goes aside with them.
   const ties = m.hand.flatMap((h, i) => {
@@ -160,7 +169,7 @@ export function Hand(props: { readonly m: EncounterModel }) {
       {m.hand.map((h, i) => {
         const r = rects.get(h.uid);
         if (r === undefined) return null;
-        return <HandCard key={h.uid} up={up === h.uid} m={m} slot={h} index={i} rect={r} box={boxes.get(h.uid) ?? r} tied={tied.has(h.uid) || (m.hand[i - 1] !== undefined && tied.has(m.hand[i - 1]!.uid))} spendable={spendable.has(h.uid)} pulls={pulls.has(h.uid)} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
+        return <HandCard key={h.uid} up={up === h.uid} controls={up === h.uid ? controls : null} m={m} slot={h} index={i} rect={r} box={boxes.get(h.uid) ?? r} tied={tied.has(h.uid) || (m.hand[i - 1] !== undefined && tied.has(m.hand[i - 1]!.uid))} spendable={spendable.has(h.uid)} pulls={pulls.has(h.uid)} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
       })}
       <Cuffs m={m} rectOf={(uid) => boxes.get(uid)} />
       {ties.map((t) => (

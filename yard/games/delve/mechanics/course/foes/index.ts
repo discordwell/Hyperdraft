@@ -548,9 +548,11 @@ export function foesCount(es: EncSim, c: CourseState, laid: readonly LaidCard[],
   const t = noiseTuning(es.game);
   const dug = new Set(heard.flatMap((ev) => (ev.by === COURSE && oreWonBy(ev.ev, ev.n) > 0 ? [ev.about?.card as number | undefined] : [])));
   const tally = [...hits, ...crackHarm(es, c, laid, cracked)];
-  const done = { laid: laid.map((l) => ({ uid: l.uid, at: l.at, width: l.width, dug: dug.has(l.uid) })), noise: Math.max(0, workNoise(es, t, heard).units / t.unit), tally };
+  const loud = heard.flatMap((ev) => (ev.by === COURSE && ev.n > 0 && (ev.ev === "dug" || ev.ev === "rang") && ev.about?.card !== undefined ? [ev.about.card as number] : [])).at(-1);
+  const at = loud === undefined ? undefined : (laid.find((l) => l.uid === loud) ?? c.built.find((b) => b.uid === loud))?.at;
+  const done = { loud: loud === undefined ? undefined : { card: loud, block: at ?? -1 }, laid: laid.map((l) => ({ uid: l.uid, at: l.at, width: l.width, dug: dug.has(l.uid) })), noise: Math.max(0, workNoise(es, t, heard).units / t.unit), tally };
   each(es, c, "counted", (hook, x) => (x.move === null ? undefined : hook(x, done)));
-  each(es, c, "ends", (hook, x) => hook(x));
+  each(es, c, "ends", (hook, x) => hook(x, done));
 }
 
 /** What only the foes' own states know of the fight to come, for the player's leaf (value.ts `foesHold`): what they strike for a turn by what they hold, the health they have left that is as good as gone, and the health each can still get up. */

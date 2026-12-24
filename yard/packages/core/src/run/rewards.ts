@@ -773,8 +773,8 @@ export function nextChoice(sim: Sim, screen: RewardScreen): void {
       return;
     }
     if (roll!.choice === "deck") {
-      if (workable(sim.game, sim.state.run, roll!.does, roll!.of).length === 0) continue;
-      sim.state.screen = { screen: "study", left: roll!.n, does: roll!.does, ...(roll!.of === undefined ? {} : { of: roll!.of }), then: screen };
+      if (workable(sim.game, sim.state.run, roll!.does, roll!).length === 0) continue;
+      sim.state.screen = { screen: "study", left: roll!.n, does: roll!.does, ...(roll!.of === undefined ? {} : { of: roll!.of }), ...(roll!.costs === undefined ? {} : { costs: roll!.costs }), then: screen };
       return;
     }
     const choice = rollChoice(sim.game, sim.state.run, roll!);
@@ -988,9 +988,9 @@ export function rewardAction(sim: Sim, action: Action): void {
     }
     if (head.opening !== true) {
       settleRun(sim, "pass");
-      // A relic that takes a card out for one passed (`Economy` "passRemoves"): on the study screen, which comes back here.
-      const out = economyValue(sim.game, sim.state.run, "passRemoves");
-      if (out > 0) screen.later = [{ choice: "deck", does: "remove", n: out }, ...screen.later];
+      // A relic that takes a card out for one passed (`Economy` "passRemoves", for "passCosts" each): on the study screen, which comes back here.
+      const [out, costs] = (["passRemoves", "passCosts"] as const).map((field) => economyValue(sim.game, sim.state.run, field)) as [number, number];
+      if (out > 0) screen.later = [{ choice: "deck", does: "remove", n: out, ...(costs > 0 ? { costs } : {}) }, ...screen.later];
     }
   } else if (!(mayLeave(head) && action.t === "leaveRelic")) {
     throw new Error(`${action.t} does not answer a ${head.choice} choice`);

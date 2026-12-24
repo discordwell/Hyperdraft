@@ -18,11 +18,11 @@ import { follows } from "../../audio/cues.ts";
 import { FAR, STRIKE } from "../../mechanics/cage/foes/scp_1471.ts";
 import { audio } from "../audio.ts";
 import { HEAD } from "../corners.ts";
-import { SKULL } from "../from-far.ts";
+import { SKULL, blowOn } from "../from-far.ts";
 import client from "../index.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { heldFace } from "../phone/fight.tsx";
-import type { Shape } from "../shape.tsx";
+import type { CageTold, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
 import { layoutOf, sceneOf } from "../table.tsx";
@@ -117,12 +117,29 @@ describe.each(SIZES)("SCP-1471 on %s", (_, w, h) => {
     for (const [k, s] of seen.slice(1).entries()) expect([s.x < seen[k]!.x, s.tall > seen[k]!.tall, s.plate], `${FAR - k - 1}`).toEqual([true, true, seen[k]!.plate]);
   });
 
+  it("stands behind him till its blow is done, and is far away again at once, with no sign over it on the way", () => {
+    const f = from(1), id = thingFigure(f.things[0]!), m = storeOf(f).getSnapshot().model;
+    const x = (told: CageTold | null, of: FoeFight = f) => (layoutOf({ ...(of === f ? m : storeOf(of).getSnapshot().model), told }, boxOf(size)) as FightLayout).stands.get(id)!.feet.x;
+    const was = { ran: [], burst: false } as const, far = x(null, from(FAR));
+    expect([x(null), x({ ...was, strikes: id }), x({ ...was, struck: [id] }), x({ ...was, struck: [id], blowOver: true })]).toEqual([x(null), x(null), x(null), far]);
+    const thing = { uid: f.things[0]! as unknown as number, inCage: false, foe: { away: 1 } } as unknown as Parameters<typeof blowOn>[0];
+    expect([null, { ...was, strikes: id }, { ...was, struck: [id] }, { ...was, struck: [id], blowOver: true as const }].map((told) => blowOn(thing, told))).toEqual([null, "on", "on", "over"]);
+  });
+
+  // Seen on the pages, 2026-12-24: with two steps to go it stood behind the empty cage, and read as shut in it.
+  it("never stands behind the cage on its way", () => {
+    for (const steps of FROM_FAR.slice(0, -1)) {
+      const f = from(steps), l = layoutOf(storeOf(f).getSnapshot().model, boxOf(size)) as FightLayout, s = l.stands.get(thingFigure(f.things[0]!))!;
+      expect(s.feet.x - 0.193 * s.height, `${steps} steps`).toBeGreaterThanOrEqual(l.cage.x + l.cage.w);
+    }
+  });
+
   it("keeps its head and its signs off each other, his counts and the page's corners, and its signs off the card he holds, however near it stands", () => {
     for (const steps of FROM_FAR) {
       const f = from(steps), l = layoutOf(storeOf(f).getSnapshot().model, boxOf(size)) as FightLayout, s = l.stands.get(thingFigure(f.things[0]!))!;
       const phone = "phone" in l ? (l as PhoneFightLayout) : null, [w, h] = phone === null ? [110, 34] : [90, 24];
       const sign = { x: s.intent.x - w / 2, y: s.intent.y - h, w, h };
-      const skull = { x: s.feet.x - SKULL.left * s.height, y: s.feet.y - s.height, w: (SKULL.left + SKULL.right) * s.height, h: 0.18 * s.height };
+      const skull = { x: s.feet.x - SKULL.left * s.height, y: s.feet.y - s.height, w: (SKULL.left + SKULL.right) * s.height, h: (1 - SKULL.up + SKULL.high / 2) * s.height };
       const page = phone === null ? { x: 0, y: l.stage.y, w: size[0], h: HEAD } : l.counts, card = phone === null ? null : heldFace(phone);
       const meet = ([a, b]: readonly [Rect, Rect]) => a.x + a.w > b.x + 0.5 && b.x + b.w > a.x + 0.5 && a.y + a.h > b.y + 0.5 && b.y + b.h > a.y + 0.5;
       expect(([[skull, sign], [skull, page], [sign, page], ...(card === null ? [] : [[sign, card]])] as [Rect, Rect][]).filter(meet), `${steps} steps`).toEqual([]);
@@ -151,5 +168,14 @@ describe("SCP-1471 in the cage", () => {
     const f = foeFight([{ key: "scp_1471", in: true }], ["put_up_bars"], { bars: 90 });
     expect(read(f.s, f.game).enc.enemies).toHaveLength(1);
     expect(page(f, [1728, 934], 0)).not.toContain('data-chip-glyph="steps"');
+  });
+
+  // Asked for 2026-12-24: "it is taller than the cage and looks out over the top". The price tag hangs on the cage, and lay over its eyes.
+  it.each(SIZES)("looks out over the top of it, its skull clear of the cage and of its sign: %s", (_, w, h) => {
+    const f = foeFight([{ key: "scp_1471", in: true }], ["put_up_bars"], { bars: 90 }), l = layoutOf(storeOf(f).getSnapshot().model, boxOf([w, h])) as FightLayout;
+    const s = l.stands.get(thingFigure(f.things[0]!))!, him = l.stands.get(HERO)!;
+    expect(s.feet.y - (SKULL.up - SKULL.high / 2) * s.height).toBeLessThanOrEqual(l.cage.y);
+    expect(s.intent.y).toBeLessThanOrEqual(s.feet.y - s.height);
+    expect(s.height).toBeGreaterThan(0.95 * him.height);
   });
 });

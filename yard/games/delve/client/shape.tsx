@@ -838,7 +838,7 @@ export const GLYPHS = [
   // a foe's own rule, where no sign of what he does to a thing says it (rule-signs.ts, 2026-12-24)
   "eats-light", "sack", "tolls", "hears", "gets-in", "must-hit", "called",
   // a blow that comes only if her Work brings it about (the Badger asleep), dashed as all is that is not yet
-  "hit-later",
+  "reach-later",
   // The Gas Toad's blast (2026-12-24): one sign with its two numbers, what it does to her and to the toad (gas.tsx), and nowhere else in the game
   "blast",
   // round 9 (2026-12-11): Light the Room, never the Lampstone's lamp (LN108: a player tells the light that grows from
@@ -1088,8 +1088,8 @@ export type SceneOf = (m: Model, box: DesignBox) => StageScene | null;
 /** A key the page takes (Views.keys' part for a page). */
 export type Keys = (e: KeyboardEvent, m: Model, send: Send<Shape>) => boolean;
 
-/** Her frame round every page of a run, over a page of `size`: her gold, her ore, her keepsakes, the deck, how deep she is, the rules and the settings. `depthTo`: how far down a finger presses that depth, where the page has a press of its own under it. */
-export type FrameProps = { readonly model: Model; readonly send: Send<Shape>; readonly size: Size; readonly depthTo?: number };
+/** Her frame round every page of a run, over a page of `size`: her gold, her ore, her keepsakes, the deck, how deep she is, the rules and the settings. `depthTo`: how far down a finger presses that depth, where the page has a press of its own under it. `king`: who waits at the end of the run, on a phone's map, which shows him under that depth. */
+export type FrameProps = { readonly model: Model; readonly send: Send<Shape>; readonly size: Size; readonly depthTo?: number; readonly king?: KingComes | undefined };
 
 /** The forge's offers on a page between fights (`BoardView.hub`, `RewardView.hub`): each a control with its key. */
 export type Forge = readonly HubView[];
