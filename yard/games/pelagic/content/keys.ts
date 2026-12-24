@@ -21,8 +21,8 @@ export const FRY = "fry";
 
 // ---- keepsakes -------------------------------------------------------------------------------------------------------------
 
-/** The bosses' own keepsakes: two each of Broadbill's, Gloves's, the Bull Sea Lion's, the Man o' War's, Auntie Glim's, Mother Holdfast's and the Flasher's. The rest are content/keepsakes.ts's. */
-export const BOSS_KEEPSAKES = ["bill-chip", "torn-sail", "silkys-tooth", "white-glove", "long-whisker", "stolen-catch", "blue-string", "pink-sail", "scrap-of-glims-light", "glims-rod", "rolled-up-arm", "yellow-bell", "black-eyelid", "lemon-lamp"] as const;
+/** The bosses' own keepsakes: two each of Broadbill's, Gloves's, the Bull Sea Lion's, the Man o' War's, Auntie Glim's, Mother Holdfast's, the Flasher's and the Fire Body's. The rest are content/keepsakes.ts's. */
+export const BOSS_KEEPSAKES = ["bill-chip", "torn-sail", "silkys-tooth", "white-glove", "long-whisker", "stolen-catch", "blue-string", "pink-sail", "scrap-of-glims-light", "glims-rod", "rolled-up-arm", "yellow-bell", "black-eyelid", "lemon-lamp", "torn-ring", "stray-spark"] as const;
 
 // ---- the hunts --------------------------------------------------------------------------------------------------------------
 
