@@ -32,7 +32,7 @@ const all = new Set(); let light, bits, marks, space, size = 1, clock = 0, shots
 
 export { scaleOf }
 /** size: how large what they shoot and what is left of them is drawn, on a phone larger too */
-export function begin(s, { phone = false } = {}) { space = s; grown(phone); size = SIZE * (phone ? 1.25 : 1); light = new Light({ glows: 500, streaks: 700, marks: 40, bits: 1 }); bits = chips(600); marks = bars(160); const keeps = body('corvette', boatOf('corvette'), true); keeps.visible = false; space.scene.add(bits, marks, light, keeps) /* nobody sees that one: with the last ship of a kind its shaders would go, and be built anew in the middle of a turn */; blows.begin(space, { phone, calm }); ridges.begin(space, { calm }); hurt.begin(space, { phone, calm }); claw.begin(space, { phone, still: calm, prick, plate, thrown: (g, ...a) => left.push(pieces({ it: { long: 20, ours: g.side === 'you', light }, k: 1.5, seed: clock }, ...a)) }) }
+export function begin(s, { phone = false } = {}) { space = s; grown(phone); size = SIZE * (phone ? 1.25 : 1); light = new Light({ glows: 500, streaks: 700, marks: 40, bits: 1 }); light.marks.renderOrder = -9.5 /* under the pale bodies (pale.js), or whoever lies pale beside it is red too */; bits = chips(600); marks = bars(160); const keeps = body('corvette', boatOf('corvette'), true); keeps.visible = false; space.scene.add(bits, marks, light, keeps) /* nobody sees that one: with the last ship of a kind its shaders would go, and be built anew in the middle of a turn */; blows.begin(space, { phone, calm }); ridges.begin(space, { calm }); hurt.begin(space, { phone, calm }); claw.begin(space, { phone, still: calm, prick, plate, thrown: (g, ...a) => left.push(pieces({ it: { long: 20, ours: g.side === 'you', light }, k: 1.5, seed: clock }, ...a)) }) }
 export function make(kind, { side = 'them', square = S, seed = all.size } = {}) {
   const p = new T.Group(), own = hullOf(kind, side), it = boatOf(own, side); p.sway = new T.Group(); p.add(p.sway); p.hull = body(own === 'hauler' ? 'haulerHull' : own, it, true); p.sway.add(p.hull)
   if (it.turns) { p.turret = body(it.turns.of, it); p.turret.position.set(...it.turns.at); p.sway.add(p.turret) }
@@ -302,7 +302,7 @@ function grips(p, dt) {
 function heats(p, dt) {
   const k = calm ? 1 : 1 - Math.exp(-dt * 20), to = (now, is) => (Math.abs(is - now) < 0.01 ? is : now + (is - now) * k); p.now = to(p.now ?? 0, +(p.heat === 2)); p.soon = to(p.soon ?? 0, +(p.heat === 1))
   for (const g of [p.hull, p.turret, p.arms, ...(p.talons ?? [])]) for (const m of g?.halos ?? []) m.visible = p.now > 0 || p.soon > 0
-  if (p.now > 0.02 && p.visible) light.disc(p.position, Math.max(p.it.long, p.it.wide) * p.k * 0.5 + 60 * PIXEL.value, INK.harm, 0.9 * p.now) // and a red light on the ground round whoever strikes her now
+  if (p.now > 0.02 && p.visible) light.disc(p.position, Math.max(p.it.long, p.it.wide) * p.k * 0.5 + Math.min(60 * PIXEL.value, 46), INK.harm, 0.8 * p.now) // and a red light on the ground round whoever strikes her now
 }
 /** its engines and lamps, and what light falls on it */
 function lie(p, dt) {
