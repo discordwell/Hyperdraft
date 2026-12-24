@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Box } from "../../src/run/hub/note-place.ts";
-import { NoteSizes, coveredShare, faceOf, hisFace, placeNote, tiltOf } from "../../src/run/hub/note-place.ts";
+import { NoteSizes, coveredShare, faceOf, placeNote, tiltOf } from "../../src/run/hub/note-place.ts";
 
 const cross = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const note = { w: 200, h: 30 };
@@ -104,16 +104,6 @@ describe("a coach's note", () => {
       expect(cross(at.note, k)).toBe(false);
       for (let t = 0; t <= 1; t += 0.02) expect(cross({ x: at.from.x + (at.to.x - at.from.x) * t, y: at.from.y + (at.to.y - at.from.y) * t, w: 0.01, h: 0.01 }, k)).toBe(false);
     }
-  });
-
-  // Regression (2026-12-24, on film): "Fill the steps to close the case." lay over Augie's whole head as he stood up.
-  it("keeps off Augie's face, whom only the stage draws", () => {
-    const [chest, head] = [{ x: 507, y: 340, w: 150, h: 350, side: 1 as const }, { x: 536, y: 216, w: 60, h: 54 }];
-    const face = hisFace(chest);
-    expect([face.x <= head.x, face.y <= head.y, face.x + face.w >= head.x + head.w, face.y + face.h >= head.y + head.h], JSON.stringify(face)).toEqual([true, true, true, true]);
-    const keep = [{ x: 12, y: 12, w: 480, h: 112 }, { x: 510, y: 32, w: 36, h: 44 }, { x: 32, y: 146, w: 204, h: 30 }];
-    const place = (never: readonly Box[]) => placeNote({ x: 40, y: 40, w: 127, h: 64 }, { w: 366, h: 41 }, keep, { x: 12, y: 12, w: 1704, h: 910 }, never)!.note;
-    expect(cross(place([face]), head)).toBe(false);
   });
 
   // Regression (2026-12-24, the map on a phone, on film): the line to the first pin was drawn along the shop's frame, 4 px

@@ -4,8 +4,6 @@
 // on another pin's face, "Spend a card for its symbols instead." on the enemies' HP bars and half under the scry panel,
 // "More are coming." on a speech line. A note always stood above its thing, or below it near the top.
 
-import type { Chest } from "../../stage/reach.ts";
-
 /**
  * What a note never stands over: the screen's own words, faces and numbers. A note on the thing it teaches is weighed
  * by placeNote itself.
@@ -90,7 +88,7 @@ export const RULE = '.enc-says, [data-region="his-health"], [data-name-under]';
  */
 export const PRESSES = "[data-pin], [data-pin-tag], [data-step-key], [data-fist], [data-fist-barred], [data-dayoff], .enc-hand-card";
 
-/** Who stands in the picture: a note never lies on a face (2026-12-22: the landlady's, in the last case's hall), nor on Augie's (`hisFace`). */
+/** Who stands in the picture: a note never lies on a face (2026-12-22: the landlady's, in the last case's hall), nor on Augie's, whom only the stage draws (stage/reach.ts `face`). */
 export const FACES = "[data-stander], [data-enemy-hit]";
 
 export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
@@ -151,9 +149,6 @@ export function coveredShare(thing: Box, covers: readonly Box[]): number {
 
 /** The face at the top of a figure's box. */
 export const faceOf = (figure: Box): Box => ({ x: figure.x + figure.w / 2 - 0.17 * figure.h, y: figure.y, w: 0.34 * figure.h, h: 0.24 * figure.h });
-
-/** Augie's face, whom only the stage draws: his chest is 0.64 of his height over his feet (stage/director.ts `chest`), and his head goes before it. */
-export const hisFace = (c: Chest): Box => faceOf({ x: c.x + c.side * 0.1 * c.h - c.w / 2, y: c.y - 0.36 * c.h, w: c.w, h: c.h });
 
 /** How far into its thing a note's line ends. */
 export const LINE_IN = 4;
