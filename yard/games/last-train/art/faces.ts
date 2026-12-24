@@ -94,7 +94,7 @@ function advance(m: FaceMetrics, table: readonly number[], ch: string): number {
 
 /**
  * How tall a card's words stand at `px` in `w`, both parts and the room round them: each wrapped as a browser wraps it,
- * at its spaces (a hyphen is taken for no break, which can only add a line), its name before it and each mark heavier.
+ * at its spaces (a hyphen is taken for no break, which can only add a line), its name before it, over as many lines as it takes, and each mark heavier.
  * Infinity where a word is wider than its line.
  */
 export function wordsHigh(m: FaceMetrics, { text, marks }: Pick<FaceWords, "text" | "marks">, w: number, px: number): number {
@@ -107,14 +107,19 @@ export function wordsHigh(m: FaceMetrics, { text, marks }: Pick<FaceWords, "text
   let at = 0;
   for (const p of sides ?? [{ name: "", mark: "", text }]) {
     let line = -1;
+    lines += 1;
     if (p.name !== "") {
-      line = TICKET.name - space;
-      for (const ch of p.name.toUpperCase()) line += advance(m, m.name, ch);
+      const wide = (name: string): number => [...name].reduce((n, ch) => n + advance(m, m.name, ch), 0);
+      for (const word of p.name.toUpperCase().split(" ")) {
+        const long = wide(word), on = line < 0 ? long : line + wide(" ") + long;
+        if (on > width) lines += 1;
+        line = on > width ? long : on;
+      }
+      line += TICKET.name - space;
     }
     // The deck's sign and the room behind it (Card.tsx `RulesText`).
     if (p.glyph !== undefined) line = 1.44 - space;
     at += p.name.length + p.mark.length;
-    lines += 1;
     for (const word of p.text.trimEnd().split(" ")) {
       let long = 0;
       for (let i = 0; i < word.length; i++) long += advance(m, kw[at + i] === true ? m.keyword : m.text, word[i]!);
