@@ -31,6 +31,7 @@ import { debtTuning } from "../debt/tuning.ts";
 import { blessingsHeld, debtsOwed } from "../state.ts";
 import type { Bar, HitFlag, Kind, LineCard, LineFoeEv, LineState } from "../types.ts";
 import { HIT_FLAGS, KINDS, LINE, LINE_FOE_EVS } from "../types.ts";
+import { cardName } from "./card-name.ts";
 import { ofTheCall } from "./crowd.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { collect } from "./park.ts";
@@ -634,8 +635,6 @@ function isTrick(es: EncSim, uid: CardUid): boolean {
   const print = symbolsAt(d, card.tier);
   return KINDS.some((k) => print[k] > 0);
 }
-
-export const cardName = (es: EncSim, uid: number): string => defOf(es.game, es.run, uid as CardUid).name;
 
 /**
  * A foe as the screen names it: its cast name or its name, and its number beside a twin ("Wright 1"). A word said with

@@ -14,8 +14,8 @@ import type { EnemyUid } from "../../../packages/core/src/index.ts";
  * a card or a part of hers asks, health she gets back, Block that only comes with the end itself, and Block it costs her first.
  */
 export type PartWhy = "closes" | "falls" | "grip" | "hangs" | "place" | "strikes" | "asks" | "mends" | "block" | "bares";
-/** `n` of it, before her Block. `through`: her Block does not stop it. `name` and `art`: the card or the part of hers that asks. */
-export type BillPart = { readonly why: PartWhy; readonly n: number; readonly through?: true; readonly name?: string; readonly art?: string };
+/** `n` of it, before her Block. `through`: her Block does not stop it. `name` and `art`: the card or the part of hers that asks; `fixed`: a fixed card, whose picture bears its +. */
+export type BillPart = { readonly why: PartWhy; readonly n: number; readonly through?: true; readonly name?: string; readonly art?: string; readonly fixed?: true };
 /** One foe's blows of the turn together, null where his move is hidden. */
 export type Blow = { readonly uid: number; readonly n: number | null };
 export type Bill = { readonly blows: readonly Blow[]; readonly parts: readonly BillPart[] };

@@ -16,6 +16,7 @@
 // The run bar is the phone's (phone/bar.tsx): her health is her plate's. A choice from the hand the engine waits on says
 // so in the bar's middle, never over the hand, and DONE takes the kicktail's place (L100).
 
+import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { FoeTrait } from "../../../../packages/core/src/index.ts";
 import type { CSSProperties, ReactNode } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
@@ -44,7 +45,7 @@ import { u, unit } from "../unit.ts";
 import { BossName, bossName } from "../boss-name.tsx";
 import { ParkDark, darkOf } from "../park-dark.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
-import { AIMED_LOOK, cardArt, choiceWords, endsOn, nothingDone, FEED_LINE, OWN_LAYER, OnceOff, StageTake, choiceSays, costSays, freePlay, lineChips, noted, plannedCost, playAt, playsOf, saidLines, boardLine, openingLines, getsNext, rideLeaves, stayOn, wholeLine } from "../fight.tsx";
+import { AIMED_LOOK, cardSeen, choiceWords, endsOn, nothingDone, FEED_LINE, OWN_LAYER, OnceOff, StageTake, choiceSays, costSays, freePlay, lineChips, noted, plannedCost, playAt, playsOf, saidLines, boardLine, openingLines, getsNext, rideLeaves, stayOn, wholeLine } from "../fight.tsx";
 import { OwesMark, PartPops } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { TurnedUp } from "../trace.tsx";
@@ -199,7 +200,7 @@ function HandControl(props: { readonly card: HandCard; readonly note: string | u
   const free = props.plays.find((p) => p.target === null) ?? null;
   const never = h.type === "junk";
   const how = props.choosing ? TAP_LINE.pick : free !== null ? (props.aimed ? TAP_LINE.up : TAP_LINE.play) : props.plays.length > 0 ? (props.aimed ? TAP_LINE.aimed : TAP_LINE.aim) : props.feeds ? FEED_LINE : never ? TAP_LINE.never : TAP_LINE.not;
-  const tip = useTip({ title: h.name, line: noted(props.note, how) });
+  const tip = useTip({ title: cardLabel(h), line: noted(props.note, how) });
   if (props.choosing)
     return (
       <ActionButton actionKey={props.chosen} tip={tip} style={props.style} attrs={fan}>
@@ -209,12 +210,12 @@ function HandControl(props: { readonly card: HandCard; readonly note: string | u
   // A card that cannot be played now is no control: a tap opens its words, as a disabled button's never would on a phone.
   if (props.plays.length === 0 && !props.feeds)
     return (
-      <span {...tip} {...fan} role="img" aria-label={h.name} style={{ ...props.style, display: "block" }}>
+      <span {...tip} {...fan} role="img" aria-label={cardLabel(h)} style={{ ...props.style, display: "block" }}>
         {props.children}
       </span>
     );
   return (
-    <UiButton control="aim" label={h.name} selected={props.aimed} onClick={props.onPick} style={props.style} attrs={fan} tip={tip}>
+    <UiButton control="aim" label={cardLabel(h)} selected={props.aimed} onClick={props.onPick} style={props.style} attrs={fan} tip={tip}>
       {props.children}
     </UiButton>
   );
@@ -303,7 +304,7 @@ export function PhoneFight(props: Props) {
   const looks = held.hand.find((h) => (h.uid as number) === looksAt) ?? null;
   const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, true);
   const { asked, costs, lefts, stopped, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe });
-  const aimName = aim === null ? "" : (held.hand.find((x) => x.uid === aim)?.name ?? "the card");
+  const picked = aim === null ? undefined : held.hand.find((x) => x.uid === aim), aimName = aim === null ? "" : picked === undefined ? "the card" : cardLabel(picked);
   const heldUid = dragged ?? aim;
   const heldFor = heldUid === null ? [] : playsOf(m.legal, heldUid);
   // A card held that plays with no foe lights the stage it can go on (LN503; looker-rules 3).
@@ -400,7 +401,7 @@ export function PhoneFight(props: Props) {
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch says={teaches(o, enc.turn, mech?.line ?? null)} />}
       {mech !== null && <PhoneLine line={mech.line} then={would?.then.line ?? rides} gets={getsNext(o, held.hand, heldUid, peeked?.uid ?? null, m.shell.replayKind === "own")} same={looksAt} cards={stayOn(lineChips(mech.line, o, m.wiped), would == null ? rides : null)} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} gripSaid={speaksOfGrip(held.hand)} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={13} />} />}
-      {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} box={box} l={l} fresh={fresh} art={(uid) => cardArt(o, uid)} />}
+      {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} price={costs.place} paid={m.paid ?? null} box={box} l={l} fresh={fresh} card={(uid) => cardSeen(o, uid)} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} phone />}

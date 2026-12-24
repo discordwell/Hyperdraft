@@ -287,9 +287,10 @@ describe("the line's points (first-timer 13)", () => {
 // ---- first-timer 12: the Fix page drew the upgraded faces with nothing to say what changes ------------------------------
 
 describe("a fix's words (first-timer 12)", () => {
+  const PLAIN = { word: null, plus: 0 }, FIXED = { word: null, plus: 1 };
   it("say what the upgrade changes: its cost and its words, now and before", () => {
-    expect(fixWords({ name: "Long Rail", cost: 2, text: "Gain 6 Block." }, { name: "Long Rail+", cost: 1, text: "Gain 6 Block." }).line).toBe("It costs 1 energy, not 2.");
-    expect(fixWords({ name: "Ollie", cost: 1, text: "4 points." }, { name: "Ollie+", cost: 1, text: "7 points." }).line).toBe("Now: 7 points. Before: 4 points.");
+    expect(fixWords({ name: "Long Rail", tierMark: PLAIN, cost: 2, text: "Gain 6 Block." }, { name: "Long Rail", tierMark: FIXED, cost: 1, text: "Gain 6 Block." }).line).toBe("It costs 1 energy, not 2.");
+    expect(fixWords({ name: "Ollie", tierMark: PLAIN, cost: 1, text: "4 points." }, { name: "Ollie", tierMark: FIXED, cost: 1, text: "7 points." }).line).toBe("Now: 7 points. Before: 4 points.");
   });
 
   it("are each fix's tooltip on the Fix page", () => {

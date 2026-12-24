@@ -39,6 +39,8 @@ import { staleLine } from "../mechanics/line/stale.ts";
 import { KIND_WORD } from "../mechanics/line/words.ts";
 import type { Lot, SpotArrival, SpotMark, Symbols, TimesPart } from "../mechanics/types.ts";
 import { FoeSign } from "./stop-figure.tsx";
+import { GOD_TRICK_OF } from "../mechanics/types.ts";
+import { PicturePlus } from "./card-plus.tsx";
 import type { KindPart } from "./sum.tsx";
 import { SumParts, figure, partsSaid, whole, wholeFigure } from "./sum.tsx";
 import { FRAMED_EDGE, KIND_INK } from "./skin.tsx";
@@ -381,7 +383,7 @@ const addsOn = (s: { readonly line: number; readonly after: number }): readonly 
 const Adds = (props: { readonly adds: ReturnType<typeof addsOn> }) => props.adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>);
 
 /** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it put on the bar (`put`) and what of that lies there no more (`off`), what it does from the line (`says`), and who has it in a frame (`framed`). */
-export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; readonly off?: Symbols; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number; /** Riding on, which is pointed at, takes it off the line. */ readonly goes?: true; /** A foe has just taken it off the line. */ readonly wiped?: true; /** What the line as it stands costs her of it for good, were it landed. */ readonly loses?: { readonly mark: SpotMark; readonly says: string } };
+export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; readonly off?: Symbols; /** Its picture. */ readonly art?: string | null; /** It is a fixed card. */ readonly fixed?: true; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number; /** Riding on, which is pointed at, takes it off the line. */ readonly goes?: true; /** A foe has just taken it off the line. */ readonly wiped?: true; /** What the line as it stands costs her of it for good, were it landed. */ readonly loses?: { readonly mark: SpotMark; readonly says: string } };
 
 /**
  * The cards drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
@@ -598,6 +600,7 @@ export function Stuck(props: { readonly card: LineChip; readonly w: number; read
   return (
     <>
       {t.art != null && <span style={{ position: "absolute", inset: 0 }}><Art artKey={t.art} w={w} h={h} fit="cover" /></span>}
+      {t.fixed === true && <PicturePlus h={h} {...(t.loses === undefined ? {} : { style: { right: "auto", left: 0 } })} />}
       {!beside && put.length > 0 && <span style={{ ...row, bottom: px + 1, filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 2px var(--ink))" }}>{put}</span>}
       <span data-adds={adds.map((x) => x.text).join("")} style={{ ...row, bottom: 0, minHeight: px + 1, flexDirection: apart ? "column" : "row", background: "color-mix(in srgb, var(--ink) 78%, transparent)", fontSize: px }}>
         {beside && put}

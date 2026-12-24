@@ -11,6 +11,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { BillPart } from "./bill.ts";
+import { PicturePlus } from "./card-plus.tsx";
 import type { Comes, Seen, SeenPart } from "./costs.ts";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
@@ -179,8 +180,11 @@ export function PartSign(props: { readonly part: SeenPart; readonly h: number; r
   return (
     <span {...attrs} style={box}>
       {why === "asks" && art !== undefined ? (
-        <span style={{ display: "inline-flex", borderRadius: "50%", overflow: "hidden", ...look }}>
-          <Art artKey={art} w={Math.round(g)} h={Math.round(g)} fit="cover" />
+        <span style={{ position: "relative", ...look }}>
+          <span style={{ position: "absolute", inset: 0, borderRadius: "50%", overflow: "hidden" }}>
+            <Art artKey={art} w={Math.round(g)} h={Math.round(g)} fit="cover" />
+          </span>
+          {p.part.fixed === true && <PicturePlus h={g} />}
         </span>
       ) : (
         <Glyph name={sign} style={look} />

@@ -9,7 +9,6 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
@@ -17,6 +16,7 @@ import { rowOf } from "../mechanics/line/spots.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotFigure, SpotMark, SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import { Or } from "./asks.tsx";
+import { CardPicture, type SmallCard } from "./card-plus.tsx";
 import { Plaster, Price, Strip } from "./cost.tsx";
 import type { Seen } from "./costs.ts";
 import { KIND_NAME, nextFrom, spotEaten, spotLine } from "./line.tsx";
@@ -126,16 +126,16 @@ const NOT_YET: CSSProperties = { background: `linear-gradient(currentColor, curr
 const square = (px: number): CSSProperties => ({ width: u(px), height: u(px), flex: "none" });
 
 /** The thing of the place and the number that counts. */
-function Thing(props: { readonly thing: string; readonly figure: SpotFigure; readonly thingPx: number; readonly px: number; readonly then?: Would; readonly art?: string | null; /** It stands on the page already, in the sign. */ readonly again?: boolean }) {
+function Thing(props: { readonly thing: string; readonly figure: SpotFigure; readonly thingPx: number; readonly px: number; readonly then?: Would; readonly card?: SmallCard | null; /** It stands on the page already, in the sign. */ readonly again?: boolean }) {
   const { figure: f, thingPx, px } = props;
   return (
     <>
       <Glyph name={thingGlyph(props.thing)} style={square(thingPx)} />
       <Fig now={f.n} then={props.then == null ? undefined : props.then.n} px={px} {...(props.again === true ? {} : { attrs: { "data-sign-n": "" } })} />
       {f.kind !== undefined && <Glyph name={kindGlyph(f.kind)} style={square(px * 0.86)} />}
-      {props.art != null && (
-        <span data-sign-card="" style={{ display: "inline-block", flex: "none", width: u(thingPx * 0.8), height: u(thingPx), overflow: "hidden", borderRadius: u(3), border: `${u(2)} solid var(--game-bone)`, boxSizing: "border-box" }}>
-          <Art artKey={props.art} w={Math.round(thingPx * 0.8)} h={Math.round(thingPx)} fit="cover" />
+      {props.card != null && (
+        <span data-sign-card="" style={{ position: "relative", display: "inline-block", flex: "none", width: u(thingPx * 0.8), height: u(thingPx), overflow: "hidden", borderRadius: u(3), border: `${u(2)} solid var(--game-bone)`, boxSizing: "border-box" }}>
+          <CardPicture of={props.card} w={Math.round(thingPx * 0.8)} h={Math.round(thingPx)} />
         </span>
       )}
     </>
@@ -283,9 +283,9 @@ const FOLD_MS = 160;
 
 /**
  * The sign, with the rule in it as long as nothing has been done. `lit`: the line as it stands would do it. `then`: how
- * it would stand with the card looked at. `fresh`: nothing has been done in this fight. `art`: the picture of a card of hers.
+ * it would stand with the card looked at. `fresh`: nothing has been done in this fight. `card`: the picture of a card of hers.
  */
-export function PlaceSign(props: { readonly line: LineView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; /** What landing costs her here (costs.ts `Costs.place`). */ readonly price: Seen | null; readonly paid: Paid | null; readonly box: DesignBox; readonly l: Pick<FightLayout, "hero" | "foes">; readonly fresh: boolean; readonly art: (uid: number) => string | null }) {
+export function PlaceSign(props: { readonly line: LineView; readonly place: string; readonly lit: boolean; readonly then?: Numbers["spot"] | undefined; /** What landing costs her here (costs.ts `Costs.place`). */ readonly price: Seen | null; readonly paid: Paid | null; readonly box: DesignBox; readonly l: Pick<FightLayout, "hero" | "foes">; readonly fresh: boolean; readonly card: (uid: number) => SmallCard | null }) {
   const { line, paid, box } = props, spot = line.spot, trick = spot.trick;
   const p = box.form === "phone", z = sizeOf(box), w = z.said;
   const still = levelOf(useSnap().shell.settings.motion) === "off";
@@ -319,7 +319,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const open = (first || asked) && says !== null, text = says === null ? null : saidOn(says, box, props.l), beside = text?.beside ?? null;
   /** The sentence stands over what the sign says after its thing: that waits until it has folded. */
   const short = open && beside !== null;
-  const art = says?.sign.card === undefined ? null : props.art(says.sign.card), thing = says === null ? null : { thing: row!.thing, figure: says.sign, then: then?.sign ?? null, art };
+  const card = says?.sign.card === undefined ? null : props.card(says.sign.card), thing = says === null ? null : { thing: row!.thing, figure: says.sign, then: then?.sign ?? null, card };
   const marks = says?.sign.marks ?? [], costs = props.price !== null || marks.some((m) => m.does === "costs"), paying = pays.some((x) => payMark(x).glyphs.length > 0), paper = !short && (costs || marks.length > 0 || paying || kinds.length > 0);
   const end = `0 ${u(z.end[1])} 0 ${u(z.end[0])}`;
   return (

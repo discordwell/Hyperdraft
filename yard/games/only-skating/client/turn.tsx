@@ -11,7 +11,7 @@
 // and the page shows none of it.
 
 import type { CardFaceView, EffectSource, Game, GameEvent, GameState, LegalAction, LogEntry, Observation } from "../../../packages/core/src/index.ts";
-import { cardLabel, cardTextAt, createLog, encSim, endTurnPlan, gameForRun, observe, payloadsOf, step, tierMark, topTier } from "../../../packages/core/src/index.ts";
+import { cardDef, cardLabel, cardTextAt, createLog, encSim, endTurnPlan, gameForRun, observe, payloadsOf, step, tierMark, topTier } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, CardFace } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
@@ -20,6 +20,7 @@ import { askWords, asked } from "../mechanics/feats.ts";
 import { debtRunOf, lineRunOf } from "../mechanics/state.ts";
 import type { DebtRun, Kind, LineState } from "../mechanics/types.ts";
 import { emptyBar } from "../mechanics/types.ts";
+import { nameOfCard } from "../mechanics/line/card-name.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import { KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
@@ -84,7 +85,7 @@ function took(r: Read, why: Takes["why"], n: number, name?: string): void {
   else r.made[at] = { ...r.made[at]!, n: r.made[at]!.n + n };
 }
 
-type Asker = { readonly name?: string; readonly art?: string };
+type Asker = Pick<BillPart, "name" | "art" | "fixed">;
 
 function readEvent(r: Read, e: GameEvent, askerOf: (by: EffectSource) => Asker): void {
   switch (e.e) {
@@ -207,9 +208,14 @@ function lineInFight(state: GameState): LineState | null {
 /** The part or the card of hers a loss comes of, by its name and its picture; what the line takes without a word of falling off is the place's price (spot-verbs.ts `placeCostsHer`). */
 function asker(g: Game, state: GameState, by: EffectSource): Asker {
   if (by.src === "module") return { name: "This place" };
-  const card = by.src === "card" || by.src === "habit" ? state.run.deck[by.card]?.card : undefined;
-  const [name, art] = by.src === "relic" ? [g.content.relics[by.relic]?.name, ART.part(by.relic)] : card === undefined ? [] : [g.content.cards[card]?.name, look.cardArt(card)];
-  return name === undefined ? {} : { name, ...(art == null ? {} : { art }) };
+  if (by.src === "relic") {
+    const name = g.content.relics[by.relic]?.name;
+    return name === undefined ? {} : { name, art: ART.part(by.relic) };
+  }
+  const card = by.src === "card" || by.src === "habit" ? state.run.deck[by.card] : undefined;
+  if (card === undefined) return {};
+  const name = nameOfCard(g, card.card, card.tier), art = look.cardArt(card.card);
+  return { name, ...(art === null ? {} : { art }), ...(tierMark(g, cardDef(g.content, card.card), card.tier).plus > 0 ? { fixed: true as const } : {}) };
 }
 
 /** One end of the turn, priced by its own step, with the line's words for it. */
