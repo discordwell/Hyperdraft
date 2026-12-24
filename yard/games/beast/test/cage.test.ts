@@ -616,14 +616,14 @@ function promise18(game: Game): void {
 describe("promise 18: A Hundred Days and Last One In pick their own thing, and are refused by the room alone", () => {
   it("promise 18: A Hundred Days shuts the eyes in a cell of a hundred days and leaves the moth and the bars; refused on an empty cage; Last One In picks the moth at half its nerve", () => promise18(fixture));
 
-  it("break: a card that may be played on one loose thing and not on another (Last One In aimed), caught by promise 18 and cage.check", () => {
+  it("break: a card aimed at a thing the cage would pick itself (Last One In aimed), caught by promise 18 and cage.check", () => {
     const aimedLast = withContent((c) => {
       const def = c.cards[kindId("last_one")]! as { base: { effect: readonly Json[] }; upgraded: { effect: readonly Json[] } };
       const aim = (f: { effect: readonly Json[] }) => ({ ...f, effect: [{ op: "mech", id: CAGE, ev: "aimed", n: 0, target: { sel: "chosen" } }, ...f.effect] });
       return { ...c, cards: { ...c.cards, [kindId("last_one")]: { ...def, type: "attack", base: aim(def.base), upgraded: aim(def.upgraded) } as never } };
     });
     expect(() => promise18(aimedLast)).toThrow();
-    expect(cageCheck(aimedLast).some((f) => f.message.includes("may be played on one loose thing and not on another"))).toBe(true);
+    expect(cageCheck(aimedLast).some((f) => f.message.includes("would not be the one it is for"))).toBe(true);
   });
 });
 

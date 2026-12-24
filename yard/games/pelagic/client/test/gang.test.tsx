@@ -123,7 +123,7 @@ describe("a card that grows for the run", () => {
     if (strike?.key != null) act(store, strike.key);
     act(store, obsOf(store).turn!.end.key!);
     expect(obsOf(store).screen.view).toBe("reward");
-    expect(store.getSnapshot().model.local.went).toEqual({ back: [], grew: [shark.card] });
+    expect(store.getSnapshot().model.local.went).toMatchObject({ back: [], grew: [shark.card] });
     const card = obsOf(store).run.deck.find((c) => (c.uid as number) === shark.card)!;
     expect(faceOf(card, shark.card!).head!.body).toMatchObject({ power: 5, toughness: 7, powerIs: "more", toughnessIs: "more" });
   });

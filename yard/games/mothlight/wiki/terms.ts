@@ -107,7 +107,7 @@ const COUNTS: Readonly<Partial<Record<CountOf, readonly RoleOf[]>>> = {
   lights: reads(T.light), keeper: reads(T.light, T.flame), out: reads(T.light),
   dropped: reads(T.block), stayed: reads(T.stays), doubled: reads(T.stays), lines: reads(T.later),
   hand: reads(T.hand), lacks: reads(T.hand), pile: reads(T.drawPile), pileEmpty: reads(T.drawPile), deck: reads(T.deck),
-  sips: reads(T.flame), sippable: reads(T.flame), blocked: reads(T.block),
+  sips: reads(T.flame), sippable: reads(T.flame), bare: reads(T.block),
   allBleeding: reads(T.bleeding), came: reads(T.flame), brighter: reads(T.firefly), free: reads(T.free), lastPlays: reads(T.played),
 };
 const ANSWERS: Readonly<Partial<Record<Happened, readonly RoleOf[]>>> = {
@@ -432,7 +432,7 @@ export const terms: GameTerms = {
         "Each point stops 1 damage and is used up.",
         "It adds up. There is no most.",
         "What is left clears as your next turn starts, before you draw.",
-        `${card("eaten")} takes a foe's Block, and it is yours then.`,
+        `${card("eaten")} takes a foe's Block, and it is yours then. A foe with none gets 1 Exposed.`,
         `${card("raft")} and ${card("still")} keep it for your next turn. Two of them in one turn still keep it for one.`,
         "A card that counts your Block counts what you have at that moment, with what the same card has just given you.",
         "It doesn't stop Bleeding.",

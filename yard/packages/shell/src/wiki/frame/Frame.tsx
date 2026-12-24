@@ -59,7 +59,7 @@ function facesOf(store: Store<GameShape>, id: string): readonly CardFace[] {
 }
 
 /**
- * Which of its faces a card on the page has, 0 as found. Regression (Delve!, 2026-12-24): a game may count its tiers from 1 (core
+ * Which of its faces a card on the page has, 0 as found. Regression (2026-12-24): a game may count its tiers from 1 (core
  * `Tuning.starterTier`), and the list of what stands on the page had each card of the hand a level higher than it was.
  */
 export function stepAmong(faces: readonly Pick<CardFace, "tier">[], has: NonNullable<LitThing["face"]>): number {

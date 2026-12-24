@@ -41,11 +41,11 @@ afterEach(async () => {
 });
 
 /** The guards' room on a phone, drawn as a browser holds it, and a finger on it. */
-async function table(w: number, h: number) {
-  const s = cloneState(encounterState(game, { caseId: pieceCaseId({ key: "guards" }), difficulty: "regular", soured: false, deck: [...HAND, "put_up_bars" as const].map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: 70 }, 4)) as BeastState;
+async function table(w: number, h: number, cards: readonly KindKey[] = HAND) {
+  const s = cloneState(encounterState(game, { caseId: pieceCaseId({ key: "guards" }), difficulty: "regular", soured: false, deck: [...cards, "put_up_bars" as const].map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: 70 }, 4)) as BeastState;
   if (s.screen.screen !== "encounter") throw new Error("no fight");
   const { enemies, piles } = s.screen.enc, all = [...piles.hand.map((x) => x.uid), ...piles.unseen];
-  piles.hand = HAND.map((k) => ({ uid: all.splice(all.findIndex((u) => s.run.deck[u]!.card === kindId(k)), 1)[0]!, paired: false }));
+  piles.hand = cards.map((k) => ({ uid: all.splice(all.findIndex((u) => s.run.deck[u]!.card === kindId(k)), 1)[0]!, paired: false }));
   piles.unseen = all;
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
@@ -126,6 +126,8 @@ async function table(w: number, h: number) {
     tab: (uid: number) => middle(tab(uid)),
     /** The card read large, by its number. */
     read: () => { const face = root.having("data-card-read")[0]; return face === undefined ? null : Number([face, ...face.having("data-card-uid")].map((x) => x.attributes.get("data-card-uid")).find((n) => n !== undefined)); },
+    /** All that stands with the card read large, its words among them. */
+    says: () => root.having("data-region").filter((x) => x.attributes.get("data-region") === "held-face").map((x) => x.textContent).join(" "),
     /** What the card in the air says, by its signs. */
     inTheAir: () => root.having("data-air-says").flatMap((x) => x.having("data-card-number").map((n) => n.attributes.get("data-card-number"))),
     rings: () => root.having("data-aim-at").length,
@@ -193,4 +195,14 @@ it("is on a thing whose upper corner the finger is on, though the arrow's head s
   await t.finger.to(t.corner(first));
   await t.finger.up();
   expect(t.played).toEqual([`play:${scare}:e${first}`]);
+}, 60_000);
+
+it("says that a dare can't be won, and why, beside the card it reads, and of one that can be won nothing", async () => {
+  const t = await table(844, 390, ["bet_i_can", "bet_cant", "duck"]), [three, two] = t.hand as [number, number];
+  await t.finger.down(three, 700);
+  expect(t.says()).toContain("This dare can't be won. It bets on shutting the door on three. Only two things are left to shut in.");
+  await t.finger.to(t.tab(two));
+  expect(t.read()).toBe(two);
+  expect(t.says()).not.toContain("can't be won");
+  await t.finger.up();
 }, 60_000);

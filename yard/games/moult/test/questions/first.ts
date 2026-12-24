@@ -877,9 +877,28 @@ export const PROOFS: Proofs = {
       const p = Play.at("a1_watchman", "windback halfway cut cut plate cut cut cut cut cut cut cut cut");
       p.enc.player.block = 30;
       p.play("windback").play("halfway").end();
-      const n = Math.floor((2 * p.view.shedMost) / 15);
+      const n = Math.floor((2 * p.view.shedMost) / 10);
       expect(n).toBeGreaterThan(0);
-      expect([p.energy, p.hand.length, p.might]).toEqual([3 + n, N.draw + n, 0]);
+      // A hand holds ten.
+      expect([p.energy, p.hand.length, p.might]).toEqual([3 + n, Math.min(10, N.draw + n), 0]);
+    },
+  },
+  "loaded-what": {
+    says: "fact", shows: "Headbutt left in an old shell of 1, 3 Might on her, and four Pismires: its damage with the Might and its marks on the one that breaks it, and the card in the discard pile. Lead With the Left, Soft: no card for it.",
+    run() {
+      const with_ = (id: string): Play => {
+        const p = Play.at("a1_pismires", `loaded ${id} plate plate cut cut cut cut cut cut cut cut`);
+        (p.enc.mech!["moult" as never] as { cast: number }).cast = 1;
+        p.enc.player.block = 0;
+        p.play("loaded").does({ t: "chooseCard", card: p.enc.piles.hand.find((h) => p.state.run.deck[h.uid]!.card === id)!.uid });
+        expect(p.enc.piles.discard.some((uid) => p.state.run.deck[uid]!.card === id)).toBe(true);
+        p.enc.player.statuses.grit = 3;
+        for (const e of p.enc.enemies) Object.assign(e, { hp: 60, maxHp: 60 });
+        return p.end();
+      };
+      const nut = with_("nut"), hurt = nut.enc.enemies.filter((e) => e.hp < 60);
+      expect([hurt.length, 60 - hurt[0]!.hp, hurt[0]!.statuses.exposed! > 0]).toEqual([1, 7 + 3, true]);
+      expect(with_("left").hand.length).toBe(N.draw);
     },
   },
 };

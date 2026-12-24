@@ -1,11 +1,10 @@
-// What is listed, on the station board (board.tsx): the settings, the credits, and the rules with the wiki, which is
-// the shell's to say (packages/shell/src/wiki/) and has only its ground and its head from here. One board stands over
-// the page on two posts for all three, so going from one to another turns its flaps and moves nothing.
+// What is listed, on the station board (board.tsx): the settings and the credits. One board stands over the page on two
+// posts for both, so going from one to the other turns its flaps and moves nothing.
 //
 // A flap with a word on it is pressed: bone where it is the one that is on, or the way somewhere; plum where it is
 // another choice. A volume is a row of small ones, bone as far as it is loud, with a grip that is slid along them. The
-// names at the left are single letters and take no press. A sentence, a card and the odds of a run are read as what they
-// are: none of them gains by being cut into flaps.
+// names at the left are single letters and take no press. A sentence is read as what it is and gains nothing by being cut
+// into flaps.
 //
 // What is set is there on the frame of the press: the flap that was chosen is bone from its first frame, and opens the
 // rest of the way after it. Nothing here waits for a letter to have turned.
@@ -13,20 +12,20 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
-import type { DesignBox, RulesPage, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CreditPage } from "../../../packages/shell/src/ui/Credits.tsx";
 import { CLOSE_TIP } from "../../../packages/shell/src/ui/Drawer.tsx";
-import { RULES_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { WIKI_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { Slider } from "../../../packages/shell/src/ui/Settings.tsx";
 import { closes } from "../../../packages/shell/src/ui/click.ts";
 import type { SettingRow, SettingWay } from "../../../packages/shell/src/ui/settings.ts";
 import { useSettings } from "../../../packages/shell/src/ui/settings.ts";
 import { focusQuietly } from "../../../packages/shell/src/ui/Tip.tsx";
-import { PLAN_PAGE, openWiki } from "../../../packages/shell/src/wiki/store.ts";
+import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { Flaps, FlapsCss, boardStyle } from "./board.tsx";
 import { sounds } from "./heard-now.ts";
@@ -254,8 +253,8 @@ export function CreditsBoard({ box }: ViewProps<Shape>) {
       name="Credits"
       dialog={useDrawer(CREDITS_DRAWER, "CREDITS")}
       head={
-        <TipButton className="lt-pick" words={RULES_TIP} data-control="rules" onClick={() => openWiki()} style={{ marginLeft: "auto" }}>
-          {RULES_TIP.title}
+        <TipButton className="lt-pick" words={WIKI_TIP} data-control="rules" onClick={() => openWiki()} style={{ marginLeft: "auto" }}>
+          {WIKI_TIP.title}
         </TipButton>
       }
       shut={<Shut />}
@@ -269,55 +268,5 @@ export function CreditsBoard({ box }: ViewProps<Shape>) {
         ))}
       </List>
     </Board>
-  );
-}
-
-/** The rules and the wiki (game.ts `Views.rules`): what is read there and where each press leads is the shell's. */
-export function RulesBoard(p: RulesPage) {
-  return (
-    <Board
-      box={p.box}
-      name={p.title}
-      dialog={p.dialog}
-      lead={
-        p.back !== null && (
-          <button type="button" className="lt-pick" data-wiki-back="" aria-label="Back" onClick={p.back}>
-            <i className="lt-back" />
-          </button>
-        )
-      }
-      head={
-        <>
-          <div ref={p.ask} data-wiki-head="" />
-          {p.plan !== null && (
-            <button type="button" className="lt-pick" data-wiki-link={PLAN_PAGE} onClick={p.plan}>
-              Plan a run
-            </button>
-          )}
-        </>
-      }
-      shut={
-        <button type="button" className="lt-shut" data-control="board-close" data-wiki-close="" aria-label="Close" onClick={p.close}>
-          ×
-        </button>
-      }
-    >
-      <div className="lt-read" data-planning={p.planning ? "" : undefined}>
-        {p.children}
-      </div>
-    </Board>
-  );
-}
-
-/** A name in the wiki on single flaps (game.ts `WikiParts.lettered`): a page's turns to the next one's, one of a list stands. */
-export function Lettered(props: { readonly name: string; readonly at: "row" | "page" | "part" }) {
-  const rate = useRate();
-  const turns = props.at === "page" && rate !== null;
-  return (
-    <span className="lt-lettered" data-at={props.at}>
-      {props.name.split(" ").map((word, i) => (
-        <Flaps key={i} text={word} turns={turns ? i * 40 : null} runs={ROW_RUNS} {...(rate === null ? {} : { rate })} />
-      ))}
-    </span>
   );
 }

@@ -36,16 +36,18 @@ const shared = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.w, b.x
 const pictureOf = (laid: Laid, id: string): Rect => ({ x: laid.at[id]!.x - 38 * laid.u, y: laid.at[id]!.y - 66 * laid.u, w: 76 * laid.u, h: 76 * laid.u });
 
 /** The part of another stop's picture a name may hide. */
-const MUCH = 0.28;
+const MUCH = 0.1;
 /** A letter's width in the display face as a stop's name is written in it, for its size, with room to spare. */
 const SMALL_LETTER = 0.5;
 
 /**
- * The slip with a stop's own name on it: by its picture, in one line or two, where it hides the least of the stops round
- * it (`others`; those that are `gone`, behind her or closed, matter little), and there under its track sooner than over
- * it or beside it. Regression (a player's look, 2026-12-23):
- * the names of two Unknowns lay on the stations under them. Null where every place by it hides much of another stop, as
- * on the shortest phones: its words name it there. `taken`: what other names have, which it keeps clear of.
+ * The slip with a stop's own name on it: against its picture, in one line or two, where it is clear of the stops round it
+ * (`others`; those that are `gone`, behind her or closed, matter little), and there at its foot sooner than over it or
+ * beside it. Null where every place by it hides much of another stop, as on the shortest phones: its words name it there.
+ * `taken`: what other names have, which it keeps clear of.
+ * Regression (a player's look, 2026-12-23): the names of two Unknowns lay on the stations under them. Regression (a
+ * player's look at a phone, 2026-12-24): a name beside its tunnel, against a fight and nearly on its flames, was read as the
+ * fight's, and another over a station as the station's.
  */
 function slipOf(laid: Laid, id: string, name: string, others: readonly string[], gone: readonly string[], taken: readonly Rect[]): (Rect & { readonly px: number; readonly lines: readonly string[] }) | null {
   const { u, w: W, h: H, rim } = laid;
@@ -57,7 +59,9 @@ function slipOf(laid: Laid, id: string, name: string, others: readonly string[],
   // The room of the name under whoever waits, in two lines: no other name lies on it.
   const end = laid.at[laid.end]!;
   const plate = { x: end.x - laid.bossW / 2, y: end.y + 14 * u, w: laid.bossW, h: 2.7 * (laid.phone ? 14 : Math.max(18, 27 * (W / 1696))) };
-  const own = pictureOf(laid, id);
+  // Its own picture, and what says there that it is an Unknown: the stone round that may lie under the name.
+  const own = { x: p.x - 38 * u, y: p.y - 52 * u, w: 76 * u, h: 57 * u };
+  const sign = { x: p.x - 14 * u, y: p.y - 43 * u, w: 28 * u, h: 43 * u };
   let best: { readonly at: Rect; readonly lines: readonly string[]; readonly cost: number } | null = null;
   for (const lines of [[name], inTwo(name)]) {
     const w = Math.max(...lines.map((l) => l.length)) * px * SMALL_LETTER + 15;
@@ -71,10 +75,11 @@ function slipOf(laid: Laid, id: string, name: string, others: readonly string[],
         if (!middle && !level) continue;
         const at = { x, y, w, h };
         if (shared(at, plate) > 0 || taken.some((q) => shared(at, q) > 0)) continue;
-        const hidden = shared(at, own) + near.reduce((n, q) => n + shared(at, q), 0);
+        const hidden = shared(at, sign) + near.reduce((n, q) => n + shared(at, q), 0);
         // A name against a stop's edge reads as its name too, and lies on the ring round it once it is marked.
         const close = near.reduce((n, q) => n + shared(at, { x: q.x - 9 * u, y: q.y - 9 * u, w: q.w + 18 * u, h: q.h + 18 * u }), 0);
-        const cost = 20 * hidden + dark.reduce((n, q) => n + shared(at, q), 0) + 0.5 * close + Math.abs(x + w / 2 - p.x) + 3 * Math.abs(y - p.y - 9 * u) + (lines.length > 1 ? 30 : 0);
+        const off = Math.max(0, own.x - x - w, x - own.x - own.w, own.y - y - h, y - own.y - own.h);
+        const cost = 20 * hidden + dark.reduce((n, q) => n + shared(at, q), 0) + 5 * close + 20 * off + Math.abs(x + w / 2 - p.x) + 3 * Math.abs(y - p.y - 4 * u) + (lines.length > 1 ? 30 : 0);
         if (best === null || cost < best.cost) best = { at, lines, cost };
       }
   }

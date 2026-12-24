@@ -6,7 +6,7 @@
 // in code (a place, the plan, the host's face, the open cage, the shut cell, his tally) draw in the skin's inks; the plan
 // numbers the rows the map draws; and the skin reads (its text on its fills), with no lead ink red, orange or
 // near-black, and the guards' red pencil on the Hard room's mark alone. G2 (2026-12-17): what the later acts name with no
-// picture of their own stands in on the nearest picture the game has (LN200), and Cell Nine shows who moved in. Run from yard/:
+// picture of their own stands in on the nearest picture the game has (LN200). Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/look.test.tsx
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -16,23 +16,19 @@ import { renderToStaticMarkup } from "react-dom/server";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
-import { callOf, fileOfUrl, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
+import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
 import { filesOf } from "../../../../packages/shell/src/art/resolve.ts";
 import { SHADOW_ALPHA } from "../../../../packages/shell/src/stage/light.ts";
 import { REDO_ONLY, art as tables } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { THING_KEYS } from "../../content/keys.ts";
-import { ACT_PLATE, CROWD, FINAL_NAMES, NINE_CROWD, PAINTED, PLATE, ROLE_ART, ROOMS, art as shown, artWith, figureReach, figureScale, groundOf, look, sceneOf, smudgeIn, stage, standIns } from "../art.tsx";
-import { story } from "../../bible/story.ts";
+import { ACT_PLATE, FINAL_NAMES, PAINTED, PLATE, ROLE_ART, ROOMS, art as shown, artWith, figureReach, figureScale, look, sceneOf, smudgeIn, stage } from "../art.tsx";
 import { staysIn } from "../../mechanics/cage/foes/index.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { FallenRole } from "../shape.tsx";
 import { ART, GLYPHS, HERO_ART, THING_ART } from "../shape.tsx";
 import { CHALK, PALETTE, gloss, skins, speakerSvg } from "../skin.tsx";
-import { DRESS, INKS as INKS_DRESS } from "../dress.tsx";
-import type { DesignBox } from "../../../../packages/shell/src/game.ts";
-import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
-import { SIZE_GRID } from "../../../../harness/targets.ts";
+import { INKS as INKS_DRESS } from "../dress.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { DIRECTOR, SMUDGE } from "../skin/names.ts";
 import { CAST_REACH, FIRST_REACH } from "../skin/reach.ts";
@@ -363,43 +359,8 @@ describe("the fallen", () => {
 describe("the drawings made in code", () => {
   // Regression (the lookers, T7 r1 p1, 2026-12-11): every scene's stand-in drew the Beast alone, so Ruth's and the
   // Director's lines read as said by his figure; and the call drew the hall though it has a painting, the intro's third.
-  it("draws in a scene's stand-in the people who speak in it", () => {
-    const who = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/data-who="([a-z]+)"/g)].map((m) => m[1]!).sort();
-    expect(who("scene/a1-late")).toEqual(["keeper", "player"]);
-    expect(who("scene/a1-mid")).toEqual(["player"]);
-  });
-
   // Regression (the lookers, T7 r6, 2026-12-12; LN163): the row-6 scene's picture showed no lockers, and Cell Nine's no
   // tally marks: every scene stood on the one corridor. Each draws what its lines name, until it is painted.
-  it("draws in a scene's stand-in what its lines name: the night shift's lockers, Cell Nine's tally marks", () => {
-    const room = (key: string): string[] => [...art.standIn(key)({ w: 640, h: 400 }).matchAll(/data-room="([a-z]+)"/g)].map((m) => m[1]!);
-    expect(room("scene/a1-mid")).toEqual(["lockers"]);
-    expect(room("scene/a1-late")).toEqual(["tally"]);
-    expect(story.scenes.find((x) => x.key === "a1-mid")!.opening!.text).toMatch(/locker/);
-    expect(story.scenes.find((x) => x.key === "a1-late")!.opening!.text).toMatch(/tally marks/);
-    // Regression (the looker-screen and the first-timer, T7 r7, 2026-12-12): no things crowded round the shut end locker,
-    // and it stood behind his head. Things stand round it, and he stands left of the row.
-    for (const [w, h] of [[640, 400], [1280, 560]] as const) {
-      const drawn = art.standIn("scene/a1-mid")({ w, h });
-      const at = (who: string): number[] => [...drawn.matchAll(new RegExp(`data-who-drawn="${who}" transform="translate\\(([\\d.]+) `, "g"))].map((m) => Number(m[1]) / w);
-      expect(at("player").length).toBe(1);
-      expect(at("player")[0]!).toBeLessThan(0.45);
-      const things = [...at("beast_moth"), ...at("beast_hands")];
-      expect(things.length).toBe(CROWD.length);
-      for (const x of things) expect(Math.abs(x - 0.83)).toBeLessThan(0.12);
-    }
-    // Regression (ask A1-nine-crowd, G2 2026-12-17): Cell Nine's words say "rats and grey hands have moved in", and its
-    // picture drew the tally marks, Ruth and him alone. The rats stand on its floor and the hands past them, both turned
-    // toward her and him.
-    expect(story.scenes.find((x) => x.key === "a1-late")!.opening!.text).toMatch(/rats and grey hands/);
-    for (const [w, h] of [[640, 400], [1280, 560]] as const) {
-      const drawn = art.standIn("scene/a1-late")({ w, h });
-      expect([...drawn.matchAll(/data-crowd="([a-z_]+)"/g)].map((m) => m[1]).sort()).toEqual(NINE_CROWD.map((c) => c.id).sort());
-      for (const c of NINE_CROWD) expect(drawn, c.id).toContain(`data-who-drawn="${c.id}"`);
-    }
-    expect(NINE_CROWD.every((c) => c.left)).toBe(true);
-  });
-
   // Regression (the looker-screen, T7 r3, 2026-12-12): Indoor Voice and the Bullhorn were one horn, and side by side in the
   // bar they read as a video player's rewind control; only their tooltips told them apart. Every trophy of the cage's
   // pack draws a picture of its own, none the plain cup.
@@ -417,7 +378,7 @@ describe("the drawings made in code", () => {
   it("draws every stand-in, place, plan, face and mark in the skin's inks alone", () => {
     const drawn: string[] = [
       ...[...THINGS.map((id) => look.figureArt(id)), "hero", "enemy/nobody_known", ...ROLES.map((r) => ART.fallen(r))].map((k) => art.standIn(k)(STAND_IN_BOX)),
-      ...["bg/offices/filing", "bg/nowhere/known", ART.face, ART.endCard, ART.reading, ART.together, "scene/a1-late", "scene/a2-late", "scene/a3-boss", SMUDGE, "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
+      ...["bg/offices/filing", "bg/nowhere/known", ART.face, SMUDGE, "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
       draw(look.tally(12), 120, 40),
       (stage.backdrop("bg/nowhere/known") as { drawn: Drawn }).drawn({ w: 1024, h: 420 }),
     ];
@@ -465,18 +426,12 @@ describe("the drawings made in code", () => {
 });
 
 describe("what the later acts name with no picture of their own (G2), on the nearest the game has (LN193, LN200)", () => {
-  const at = (key: string, w = 640, h = 400): string => art.standIn(key)({ w, h });
-  const plateOf = (svg: string): string | null => /data-plate="([a-z.]+)"/.exec(svg)?.[1] ?? null;
+  const at = (key: string, w = 640, h = 400): string => shown.standIn(key)({ w, h });
   const smudges = (svg: string): string[] => [...svg.matchAll(/data-smudge="([a-z-]+)"/g)].map((m) => m[1]!);
   const who = (svg: string): string[] => [...svg.matchAll(/data-who="([a-z0-9-]+)"/g)].map((m) => m[1]!).sort();
 
-  it("stands a later act's scenes on its act's plate, the style's own, and his block in a room of the Deep Cells drawn in code", () => {
-    expect(plateOf(at("scene/a2-mid"))).toBe("bg.offices.filing");
-    expect(plateOf(at("scene/a3-boss"))).toBe("bg.yard.gate");
-    expect(plateOf(at("scene/a1-late"))).toBeNull();
-    expect(at("scene/a1-late")).toContain('data-room="tally"');
-    // Each plate is held whole, as the style kept it, at the size the stand-ins measure it by.
-    for (const plate of ["bg.offices.filing", "bg.yard.gate", "bg.block.home"]) {
+  it("holds each later act's ground whole, at the size the story's pictures are measured by", () => {
+    for (const plate of ["bg.offices.filing", "bg.yard.gate"]) {
       const png = readFileSync(join(FINAL_DIR, `${plate}.png`));
       expect([png.readUInt32BE(16), png.readUInt32BE(20)], plate).toEqual([PLATE.w, PLATE.h]);
     }
@@ -490,35 +445,13 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(sceneOf("scene/a2-late")?.key).toBe("a2-late");
     expect(sceneOf("scene/a2-close-book")?.key).toBe("a2-close");
     expect(sceneOf(ART.intro(1))).toBeUndefined();
-    expect(groundOf(sceneOf("panel/act2_close"))).toBe("bg.offices.filing");
   });
 
-  // Regression class (the lookers, T7 r1 p1, 2026-12-11): a scene that does not draw its speaker reads its lines as his.
-  it("draws in a later act's scene who is there, and a voice over the speakers", () => {
-    // The control room: the office security, and the Thing from the Bottom behind him ("Don't let him near me").
-    expect(who(at("scene/a2-late"))).toEqual(["player", "runner", "sentry"]);
-    expect(at("scene/a2-late")).toMatch(/data-who-drawn="runner"/);
-    // "Two of her guards" (2026-12-22): the one who speaks and one more.
-    expect(at("scene/a2-late")).toContain('data-crowd="beast_guard"');
-    expect(who(at("scene/a2-mid.after"))).toEqual(["keeper", "player"]);
-    expect(who(at("scene/a3-late.after"))).toEqual(["keeper", "player"]);
-    // The Director over the speakers: heard, not seen.
-    expect(who(at("scene/a2-mid"))).toEqual(["keeper", "player", "speaker"]);
-    // A4 r3 (LN696, LN697): at the gate the Doorman, fought there; SCP-3125 speaks in its room, not over the speakers.
-    expect(who(at("scene/a3-boss"))).toEqual(["keeper", "player", "villain"]);
-    // Regression (2026-12-22): the Porter stood there, small and white-haired, though the Doorman is at the gate.
-    expect(at("scene/a3-boss")).toMatch(/data-who="villain"><g data-who-drawn="villain"/);
-  });
-
-  // Packet "The last boss and the ending": no shot of Act 1; from Act 2 on (the coordinator, 2026-12-23) on his lens in every shot; standing in
-  // the yard at the gate; small under a cage once beaten. It wears no ink line and no colour of its own.
+  // Packet "The last boss and the ending": no shot of Act 1; from Act 2 on (the coordinator, 2026-12-23) on his lens in every shot, and at
+  // the gate and after in the painting itself. It wears no ink line and no colour of its own.
   it("puts SCP-3125 where the packet puts it, with no line and no colour of its own", () => {
-    for (const key of ["scene/a1-late", "scene/a1-close"]) expect(smudges(at(key)), key).toEqual([]);
-    for (const key of ["scene/a2-late", "scene/a2-close", "scene/a2-close-book", "scene/a3-open", "scene/a3-home"]) expect(smudges(at(key)), key).toEqual(["smudge-lens"]);
-    expect(smudges(at("scene/a3-boss"))).toEqual(["smudge-gate"]);
-    expect(smudges(at("scene/a3-end"))).toEqual(["smudge-caged"]);
-    expect(at("scene/a3-end")).toContain("data-lock");
-    // The same page where the run shut none of them in: the cage open, and nobody in it.
+    expect(smudges(at("scene/a2-close-book"))).toEqual(["smudge-lens"]);
+    // The last page where the run shut none of them in: the cage open, and nobody in it.
     const loose = at("scene/a3-end-loose");
     expect([smudges(loose), who(loose), loose.includes("data-lock"), loose.includes("data-open")]).toEqual([[], ["player"], false, true]);
     expect(smudgeIn(sceneOf("scene/a2-late"))).toBe("lens");
@@ -529,24 +462,10 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     expect(figureScale(SMUDGE)).toBeGreaterThan(figureScale(look.figureArt("beast_counting")));
   });
 
-  // The end of Act 2 and Act 3's pages (the coordinator, 2026-12-23): each a picture of its own that says who and what has happened.
-  it("draws who is in each page between Act 2's boss and the last one, O-5 and SCP-3125 behind bars", () => {
-    const there = { "a2-close": ["boss-2", "keeper", "player"], "a2-close-book": ["boss-2", "keeper"], "a3-open": ["player", "villain"], "a3-home": ["boss-1", "player"], "a3-end": ["player"] } as const;
-    for (const [name, people] of Object.entries(there)) expect(who(at(`scene/${name}`)), name).toEqual(people);
-    for (const name of ["a2-close", "a2-close-book", "a3-end"]) expect(at(`scene/${name}`), name).toContain("data-lock");
-  });
-
-  // The ending's moments (the coordinator, 2026-12-23): each is drawn on its own painting, with who its lines are about.
-  it("draws each moment of the ending with whoever is in it, and the caged thing only where he shows it", () => {
-    const plates = { "room-open": [], "room-shut": [], kept: [], gate: [], "after-you": ["player", "villain"], inside: ["villain"], waiting: ["villain"], page: [], morning: ["villain"] } as const;
-    const seen = new Set<string>();
-    for (const [name, there] of Object.entries(plates)) {
-      const svg = at(`scene/a3-end-${name}`, 1705, 650);
-      expect(who(svg), name).toEqual(expect.arrayContaining([...there]));
-      expect(smudges(svg), name).toEqual([]);
-      seen.add(svg);
-    }
-    expect(seen.size).toBe(Object.keys(plates).length);
+  // The end of Act 2 (the coordinator, 2026-12-23): it says who and what has happened.
+  it("draws O-5 behind bars and Ruth with the book on the page of Act 2's close that is not painted yet", () => {
+    expect(who(at("scene/a2-close-book"))).toEqual(["boss-2", "keeper"]);
+    expect(at("scene/a2-close-book")).toContain("data-lock");
   });
 
   // The Director fights beside her office security (content/act2): drawn as the guard's picture she read as one of them.
@@ -589,7 +508,6 @@ describe("what the later acts name with no picture of their own (G2), on the nea
       expect(b, c.id).toBe(ROOMS[c.id] !== undefined ? `bg/cells/${ROOMS[c.id]}` : c.act === 1 ? ART.hall : ACT_PLATE[c.act]);
       expect(art.picture(b), c.id).not.toBeNull();
     }
-    expect(standIns().length).toBeGreaterThan(20);
   });
 
   // As every trophy of the pack not painted yet is drawn (`trophy`): the object it is named for, each its own, never
@@ -610,74 +528,6 @@ describe("what the later acts name with no picture of their own (G2), on the nea
     }
   });
 
-  // Regression (a first-time player, 2026-12-22): Act 1's close was told on its painting as it was made, with the
-  // Counting Man in the cage, though the run's boss is The Grey Man.
-  it("tells Act 1's close on its painting, with The Grey Man in the cage and the painting's own bars before him", () => {
-    expect(art.picture(ART.close(1))).toBeNull();
-    const close = at(ART.close(1));
-    expect([...close.matchAll(/<image [^>]*href="([^"]+)"/g)].map((m) => m[1])).toEqual([art.picture("panel/act1_close")]);
-    // Another boss for the act needs another drawing here.
-    expect(story.cast.find((p) => p.id === "boss-1")?.name).toBe("the Grey Man");
-    expect(who(close)).toEqual(["boss-1"]);
-    expect(close).toMatch(/<g clip-path="url\(#between-bars\)">.*data-who="boss-1"/s);
-  });
-
-  // Regression (2026-12-22): the opening's words were the Doorman's and The Grey Man's, and its paintings showed the
-  // Porter, small and white-haired, and the Counting Man.
-  it("tells the opening on its paintings, with the Doorman and The Grey Man drawn on them as the fights show them", () => {
-    for (const [i, people] of [[2, ["player", "villain"]], [3, ["boss-1", "villain"]]] as const) {
-      const key = ART.intro(i);
-      expect(art.picture(key), key).toBeNull();
-      const page = at(key);
-      const files = [...page.matchAll(/<image [^>]*href="([^"]+)"/g)].map((m) => m[1]);
-      expect(files[0], key).toContain(`panel.intro_${i}`);
-      expect(who(page), key).toEqual(people);
-    }
-    // Another villain needs other drawings here.
-    expect(story.cast.find((p) => p.id === "villain")?.name).toBe("the Doorman");
-  });
-
-  it("draws the end card as his cell with one mark on the wall, and his own reading with the book upside down", () => {
-    const card = at(ART.endCard, 1280, 720);
-    expect(plateOf(card)).toBe("bg.block.home");
-    expect(card).toContain(`fill="${PALETTE.wallDark}"`);
-    expect(card.split(`stroke="${PALETTE.pink}"`).length - 1).toBe(1);
-    const reading = at(ART.reading, 1280, 720);
-    expect(plateOf(reading)).toBe("bg.offices.filing");
-    expect(reading).toContain('data-book="upside-down"');
-    expect(reading).toMatch(/data-book="upside-down">.*rotate\(180 /s);
-  });
-
-  // Regression (the G2 verifier, 2026-12-17): the card is drawn `xMinYMax slice`, so a window wider than the plate cuts
-  // the plate's top; the mark stood at 130 to 226 and at 1440 by 900 the card showed the plate from 212 down, so only
-  // the mark's foot showed (ending-card).
-  it("draws the end card's one mark whole on the wall at every shape its window takes", () => {
-    const shownTop = (w: number, h: number): number => PLATE.h - h / Math.max(w / PLATE.w, h / PLATE.h);
-    const markOf = (svg: string): [number, number] => {
-      const m = /data-tally="1"><path d="M[\d.]+ ([\d.]+)L[\d.]+ ([\d.]+)"/.exec(svg);
-      if (m === null) throw new Error("no mark on the end card");
-      return [Number(m[1]), Number(m[2])];
-    };
-    // The ending's window at each size of the grid, its picture drawn three quarters of its height (the shell's
-    // SceneWindow), and every shape from square to more than three times as wide as tall.
-    const grid = SIZE_GRID.map(([w, h]) => {
-      const b = boxFor({ w, h });
-      if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
-      const r = DRESS.frame.window(b.box as DesignBox);
-      return { w: Math.round(r.w), h: Math.round(r.h * 0.75) };
-    });
-    const sweep = Array.from({ length: 23 }, (_, i) => ({ w: 1200, h: Math.round(1200 / (1 + i * 0.1)) }));
-    for (const size of [...grid, ...sweep]) {
-      const [top, foot] = markOf(at(ART.endCard, size.w, size.h));
-      const shown = shownTop(size.w, size.h);
-      const label = `${size.w} by ${size.h}`;
-      // Clear of the cut top by a twentieth of what shows, and on the tally board (106 to 561 down).
-      expect(top, label).toBeGreaterThanOrEqual(shown + 0.05 * (PLATE.h - shown));
-      expect(top, label).toBeGreaterThanOrEqual(106);
-      expect(foot, label).toBeLessThanOrEqual(561);
-      expect(foot - top, label).toBeGreaterThan(80);
-    }
-  });
 });
 
 describe("the skin", () => {

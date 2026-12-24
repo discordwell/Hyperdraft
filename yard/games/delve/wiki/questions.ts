@@ -39,7 +39,7 @@ import { wakingWords } from "../mechanics/noise/index.ts";
 import { noiseNumber, noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { CourseCardData, CourseFoeData, CourseOp, Size, WallData, Whole } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
-import { listed, said } from "./run.ts";
+import { BOSS_KEEPSAKES, listed, said } from "./run.ts";
 
 const t = courseTuning(game);
 const n = noiseTuning(game);
@@ -70,6 +70,8 @@ const wallOf = (k: KindKey): WallData => {
 
 /** What a Pick hits for as it starts and a level higher. */
 export const PICK: readonly [number, number] = [at(opOf("pick", "hit").size), at(opOf("pick", "hit").size, LEVEL + 1)];
+/** What a Pick hits for right after a Step Up. */
+export const STEPPED = at(opOf("pick", "hit").size, LEVEL + at(opOf("shim", "tier").n));
 const MATTOCK = at(opOf("mattock", "hit").size);
 /** What a Mattock digs. */
 export const DIGS = data("mattock").digs! * digAt(t, LEVEL);
@@ -83,6 +85,11 @@ const TAILINGS = at(wallOf("tailings").healthPer!.per);
 if (opOf("scoring", "statusByNext").stacks !== "dealt") throw new Error("wiki/questions.ts: Starter Crack gives a set number of Cracks now");
 const HALF_AGAIN = shareWords(RULE_FACTORS.exposed / 10000 - 1);
 const LESS = shareWords(1 - RULE_FACTORS.shaken / 10000);
+
+/** What of each blow comes from behind her on Hard. */
+const HALF = shareWords(t.behindPart[1]!);
+/** A count that opens an answer. */
+const count = (k: number): string => said(k).replace(/^./, (x) => x.toUpperCase());
 
 // ---- the foes' ---------------------------------------------------------------------------------------------------------
 
@@ -116,6 +123,19 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   // ---- the row and what stands on it ----------------------------------------------------------------------------------
   "t:work": [
     {
+      id: "unlaid-cards",
+      q: "What happens to the cards I don't lay?",
+      a: `They go to your discard pile as the turn ends, and you draw a new hand. When the draw pile is empty, the discard pile is shuffled and you draw from it again. ${card("aside")} or Deep Pocket keeps cards in your hand for the next turn.`,
+      also: [
+        "What happens to my hand at the end of the turn?",
+        "What do I do with cards I don't use?",
+        "Where do cards go that I don't lay?",
+        "When does my deck shuffle?",
+        "How do I keep a card for the next turn?",
+        "What happens when my draw pile is empty?",
+      ],
+    },
+    {
       id: "undo-how-far",
       q: "How far back can I undo?",
       a: "On Regular to the last boss you beat, or to the start of the run, over whole turns and fights. On Hard to your last Work, and between fights to where you came to this stop. A choice there that showed you something new stands.",
@@ -132,6 +152,33 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "If a new foe comes in during my Work, do my other cards hit it?",
       a: "Yes, if it steps in as the last foe falls: the cards further right activate and hit it. What your noise wakes comes in only as the Work ends, so nothing in that row hits it.",
       also: ["I killed the last one and another came, does the rest of my row hit it?", "Does my row go on into the next wave?", "Do my cards still go off when a new wave comes in?"],
+    },
+  ],
+  "t:activate": [
+    {
+      id: "card-order",
+      q: "Does the order of my cards matter?",
+      a: `Yes. They activate from left to right, and most cards that make others stronger do it for those to their right. A ${card("pick")} right after a ${card("shim")} hits for ${STEPPED}, and one before it for ${PICK[0]}.`,
+      also: [
+        "Does it matter which block I lay a card on?",
+        "Does the order I lay my cards in change anything?",
+        "Do my cards go from left to right?",
+        "Does it matter which card is first?",
+      ],
+    },
+  ],
+  "t:block": [
+    {
+      id: "how-many-blocks",
+      q: "How many blocks do I have?",
+      a: `${count(t.lengths[0]!)} in Act 1, ${said(t.lengths[1]!)} in Act 2 and ${said(t.lengths[2]!)} in Act 3. In a fight ${card("prop")} and ${card("foot")} each give you one more. Stone Annex, a keepsake, gives you ${said(KEEP.annex.blocks)} more in every fight.`,
+      also: ["How do I get more blocks?", "How many cards can I lay in a turn?", "How many cards can I play each turn?", "What gives me another block?", "How do I make the row longer?"],
+    },
+    {
+      id: "move-laid",
+      q: "Can I move a card after I have laid it?",
+      a: "Yes, until you press Work. Drag it to another block, or press it to take it back to your hand.",
+      also: ["Can I take a card back from a block?", "Can I take back a card I laid?", "Can I change where a card lies?", "Can I put a laid card back in my hand?"],
     },
   ],
   "t:next": [
@@ -151,6 +198,17 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
   ],
   "t:level": [
+    {
+      id: "plus-on-a-card",
+      q: "What does the + behind a card's name mean?",
+      a: `Each + is one level more, and the card's numbers grow with it: a ${card("pick")} hits for ${PICK[0]}, a ${card("pick")}+ for ${PICK[1]}. The forge adds a + for ore after a fight, and a night at a Rest can add one for none.`,
+      also: [
+        "What does the + on a card mean?",
+        "What does the plus on a card mean?",
+        "What does ++ mean?",
+        "What is a Pick+?",
+      ],
+    },
     {
       id: "number-on-the-block",
       q: "Why does my Pick show a bigger number on the block than in my hand?",
@@ -288,6 +346,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   ],
   "u:course.found-draw": [
     {
+      id: "see-deck",
+      q: "How do I see my deck?",
+      a: "Press the deck in the corner, or D, and you see every card you own. In a fight, press the draw pile or the discard pile to see the cards in it.",
+      also: ["Where is my discard pile?", "Which cards do I have?", "How do I look at my cards?", "What is left in my draw pile?", "How many cards are in my deck?"],
+    },
+    {
       id: "more-cards-a-turn",
       q: "Why do I draw more cards than before?",
       a: `Because you have found more cards. You draw one more each turn for every ${said(t.drawPerFound)} different cards you took on the way, the first morning's among them. Two of the same card count once, and the cards you started with don't count.`,
@@ -311,6 +375,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
   ],
   "t:guard": [
+    {
+      id: "stops-a-hit",
+      q: "What stops a hit?",
+      a: "Your Guard takes it first, then the wall nearest the foes, and only what is left hits you. A hit that reaches goes past your walls.",
+      also: ["How do I stop a hit?", "How do I block?", "How do I defend?", "How do I stop damage?", "How do I not lose health?", "How do I protect myself?", "What takes a hit first?"],
+    },
     {
       id: "guard-next-turn",
       q: "Does my Guard stay for the next turn?",
@@ -516,6 +586,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       q: "How do I see what a foe in the dark will do?",
       a: "Set a light, such as a Lampstone, and every foe's intent shows from your next turn on. On the meadow the front foe needs none, since it stands in the light of Wren's lamp.",
       also: [
+        "What does the question mark over a foe mean?",
+        "Why does a foe have a question mark?",
         "How do I see hidden intents?",
         "How do I see what the enemy is going to do?",
         "Why can't I see what a foe will do?",
@@ -920,6 +992,30 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Is Once More good with Shatter?", "Do I get Shatter's damage two times?", "Does doubling Shatter work?"],
     },
   ],
+  "c:delve_lastjob": [
+    {
+      id: "last-job-on-what",
+      q: "Can I lay One Last Job on a wall I lay this turn?",
+      a: `No. It goes only on something that stood before this turn. That activates ${said(at(opOf("lastjob", "lastJob").n))} times in the Work, then it is thrown down and goes to your discard pile.`,
+      also: ["Can I lay One Last Job on an empty block?", "Can One Last Job go on a card I just laid?", "Does what One Last Job lies on stay?"],
+    },
+  ],
+  "c:delve_grease": [
+    {
+      id: "grease-in-hand",
+      q: "Why can't I lay Elbow Grease?",
+      a: `It works from your hand. While it is there, a card that digs also hits, as it would on another block. With two of them in your hand it hits twice.`,
+      also: ["What do I do with Elbow Grease?", "How do I use Elbow Grease?", "Where do I lay Elbow Grease?", "How does Elbow Grease work?"],
+    },
+  ],
+  "c:delve_bothhands": [
+    {
+      id: "both-hands-levels",
+      q: "Must the two cards beside Both Hands have the same level?",
+      a: `No. They only have to be the same card: a ${card("pick")} and a ${card("pick")}+ both activate again, each at its own level.`,
+      also: ["Do both cards next to Both Hands need the same number of pluses?", "Does Both Hands need two cards that are exactly alike?"],
+    },
+  ],
   "c:delve_scoring": [
     {
       id: "scoring-that-many",
@@ -1247,10 +1343,28 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       a: "No. The wall has to have more health than the foot strikes for, so that it still stands afterwards. If it breaks, the rest of the step hits you.",
       also: ["How much health must a wall have to trip the house?", "Why didn't the house fall over?"],
     },
+    {
+      id: "house-kicks",
+      q: "Which block does the King's house kick while it lies on the ground?",
+      a: "The one where a foot came down and no wall held it. If walls held both feet, it is the left foot's block. A wall there with more health than the kick strikes for takes all of it.",
+      also: ["Why does the King's house hit me after it fell over?", "How do I stop the kick of the King's house?", "Can I trip the house again while it lies?"],
+    },
   ],
 
   // ---- the run --------------------------------------------------------------------------------------------------------
   "u:run.fight": [
+    {
+      id: "on-hard",
+      q: "What is different on Hard?",
+      a: `From Act 2 on every fight's foes have far more health and hit harder, and in most fights ${HALF} of each blow comes from behind you, where no wall stands. In every act a fight heals you less, ${ECO.healAfterCase.hard} health and not ${ECO.healAfterCase.regular}. Your deck starts with a ${game.content.cards[game.content.hardJunk]!.name}, and UNDO goes back no further than your last Work.`,
+      also: ["What does Hard change?", "How much harder is Hard?", "What is the difference between Regular and Hard?", "What makes Hard harder?", "What happens if I play on Hard?"],
+    },
+    {
+      id: "leave-a-fight",
+      q: "Can I run away from a fight?",
+      a: "No. It ends only when you win it or have no health left. On Regular, UNDO can take you back to the map, and you go another way.",
+      also: ["Can I leave a fight?", "Can I flee?", "Can I get out of a fight?", "Can I skip a fight?"],
+    },
     {
       id: "number-after-arrow",
       q: "What is the number after the arrow by my health?",
@@ -1357,7 +1471,28 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["Does burning a card take the upgraded copies?", "Does the fire burn every Brace, Brace+ too?", "Will I lose my Pick+ if I burn a Pick?", "Does burning a card take my raised copies too?", "If I burn a Pick, do I lose my level 2 Pick?", "Which copies go when I burn a card?"],
     },
   ],
+  "t:keepsake": [
+    {
+      id: "get-keepsakes",
+      q: "How do I get keepsakes?",
+      a: `Win a Hard fight and you take one of ${said(ECO.eliteRelicOffer)}; beat the boss of Act 1 or 2 and you take one of ${said(BOSS_KEEPSAKES)}. A Stall sells them for gold, and some Events give one. You keep every one you take.`,
+      also: ["Where do I get keepsakes?", "How do I find more keepsakes?", "How many keepsakes can I carry?", "How do I get relics?", "What gives me a keepsake?"],
+    },
+  ],
   "u:run.event": [
+    {
+      id: "event-signs",
+      q: "What do the signs at an Event mean?",
+      a: "A paper tag is what a choice takes from you, and a plate with a + is what it gives. Plates side by side are a gamble: you get one of them, and the wider one is the likelier. A dark plate is nothing.",
+      also: [
+        "What does the sign on an Event mean?",
+        "What does the paper tag mean?",
+        "What do the plates at an Event mean?",
+        "What does a choice at an Event cost?",
+        "What are my chances at an Event?",
+        "Why are there two plates next to each other?",
+      ],
+    },
     {
       id: "event-dies",
       q: "Can I die at an Event?",
@@ -1394,6 +1529,39 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     },
   ],
   "u:run.ends": [
+    {
+      id: "how-to-win",
+      q: "How do I win?",
+      a: "Beat the boss of every act, and with the third you have won the run. A fight is won when every foe has fallen, a boss's fight as soon as the boss falls.",
+      also: [
+        "How do I win a fight?",
+        "How do I win the run?",
+        "How do I win the game?",
+        "How do I beat the game?",
+        "What is the goal?",
+        "What do I have to do?",
+        "What is the aim of the game?",
+        "When have I won?",
+      ],
+    },
+    {
+      id: "why-lost",
+      q: "Why did I lose?",
+      a: "Press WHY DID I LOSE? on the last page of a lost run. The game plays your last fight again many times and tells you which turn lost it, and what would have been better.",
+      also: ["Why did I die?", "What killed me?", "What did I do wrong?", "How do I find out why I lost?", "What should I have done?", "Which turn lost me the fight?"],
+    },
+    {
+      id: "try-again",
+      q: "Can I go back after I lose?",
+      a: "Yes, on Regular. Press UNDO on the last page and you stand in the fight again, and more presses go back as far as the last boss you beat. On Hard a lost run is over.",
+      also: ["Can I try the last fight again?", "Can I undo losing?", "Can I go on after I die?", "Do I get another try?", "Can I continue a lost run?"],
+    },
+    {
+      id: "same-run",
+      q: "Can I play the same run again?",
+      a: "No. Every new run has another map, other fights and other cards to choose from.",
+      also: ["Is there a daily run?", "Can I type in a seed?", "Is there a seed?", "Is the map the same every run?", "Are the fights the same every time?"],
+    },
     {
       id: "close-mid-fight",
       q: "If I close the game in the middle of a fight, do I lose it?",
