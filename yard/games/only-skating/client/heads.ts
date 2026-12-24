@@ -18,6 +18,8 @@ export const HEADS: Readonly<Partial<Record<string, HeadBox>>> = {
   crater_attendant: ATTENDANT,
   deep_attendant: ATTENDANT,
   mummer: { x: 146, y: 0, side: 190 },
+  // His nose with it, as long as his face is high.
+  critic: { x: 210, y: 8, side: 200 },
   oathless: { x: 134, y: 0, side: 140 },
   cook: { x: 144, y: 48, side: 154 },
   prizefighter: { x: 28, y: 0, side: 118 },

@@ -236,8 +236,8 @@ function attackAt(base: CueTable<Shape>, cue: EventCue, at: At): BeatOf<"attack"
   return base.beats({ t: "block", block: cue.within[i]!, edge: "start", within: cue.within.slice(0, i) } as Cue<GameEvent>, at).find((b): b is BeatOf<"attack"> => b.beat === "attack") ?? null;
 }
 
-/** She is on the stones, and then the run is heard to be over, on across the turn of the page. */
-const herEnd = (after: number): readonly Ask[] => [{ sound: "her.falls", after: after + 190 }, { sound: "run.lost", after: after + 500, dip: GONE }];
+/** She is on the stones (beats.ts `ENDS_HER`: its body meets them 220 into the sound), and then the run is heard to be over, on across the turn of the page. */
+const herEnd = (after: number): readonly Ask[] => [{ sound: "her.falls", after: after + 325 }, { sound: "run.lost", after: after + 635, dip: GONE }];
 
 /** Whether this blow leaves her nothing: her health is told right after it. */
 function endsHer(cue: EventCue): boolean {
@@ -306,8 +306,8 @@ function liesAlready(base: CueTable<Shape>, cue: EventCue, who: string, at: At):
 
 /** When in each fall his body meets them (audio/patches.ts); and what he wears shuts so much later. */
 const BODY = { falls: 245, last: 310, worn: 190 } as const;
-/** How far into the sound of what is heard last of a boss that is: his lid goes over on the stones, his rod breaks. */
-const LAST_OF: Readonly<Record<NonNullable<ReturnType<typeof wornBy>["lies"]>, number>> = { "foe.door": BODY.worn, "foe.wreck": BODY.worn, "foe.lid": 380, "foe.rod": 10 };
+/** How far into the sound of what is heard last of a boss that is: his lid goes over on the stones, his rod breaks; and his quill comes down across him 260 after he has. */
+const LAST_OF: Readonly<Record<NonNullable<ReturnType<typeof wornBy>["lies"]>, number>> = { "foe.door": BODY.worn, "foe.wreck": BODY.worn, "foe.lid": 380, "foe.rod": 10, "foe.quill": BODY.worn };
 
 function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats: readonly Beat[]): readonly Ask[] {
   // Her own is heard with the blow that ends her (`hitAsks`).
@@ -326,7 +326,7 @@ function defeatAsks(b: BeatOf<"defeat">, base: CueTable<Shape>, cue: Cue<GameEve
   // What goes over where it stands is down by now, and was heard (`poseAsks`).
   if (b.weight === "boss" && at.level !== "off" && goesOver(foeAt(at, b.who))) return [];
   const worn = wornBy(foeAt(at, b.who) ?? "").lies;
-  if (b.weight === "boss") return [{ sound: "boss.falls", dip: last ? GONE : 16 }, ...(worn === undefined || at.level === "off" ? [] : [{ sound: worn, after: fallsFor(foeAt(at, b.who) ?? "") - LAST_OF[worn] } satisfies Ask])];
+  if (b.weight === "boss") return [{ sound: "boss.falls", dip: last ? GONE : 16 }, ...(worn === undefined || at.level === "off" ? [] : [{ sound: worn, after: lies(LAST_OF[worn]) } satisfies Ask])];
   const shuts: readonly Ask[] = worn === undefined ? [] : [{ sound: worn, after: lies(BODY.worn) }];
   return [last ? { sound: "foe.last", after: lies(BODY.last), dip: GONE } : { sound: `foe.falls.${Math.min(3, SIZE[b.weight])}`, after: lies(BODY.falls) }, ...shuts];
 }

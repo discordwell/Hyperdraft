@@ -28,7 +28,7 @@ import { move, put, standsOf } from "./limbs.ts";
 import type { Piece, Pieces } from "./pieces.ts";
 import { piecesOf } from "./pieces.ts";
 import type { Among, Copy, Copying, Does } from "./copies.ts";
-import { AMONG, copier } from "./copies.ts";
+import { AMONG, copier, standsOver } from "./copies.ts";
 import type { IdlesBy, Turns } from "./idles.ts";
 import { TURNS, idler, manners } from "./idles.ts";
 import type { Clips, Figure } from "./read.ts";
@@ -330,7 +330,7 @@ export function stand(figure: Figure, as: Stands): Cast {
   show(0, still, 0, still);
   bones.keep();
   const makes = figure.looks === null ? null : faceOf(model, figure.looks, as.turn, figure.tall), fingers = fingersOf(model, figure.curls);
-  const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0, crouch: figure.crouch, jaws, bears: figure.bears, loose, hurt: as.hurt ?? "thrown", rides: figure.rides, pocket: figure.pocket, fingers }, bones.hold, () => lowest() - rests);
+  const body = strikes === undefined ? null : strikerOf({ root, over, round, model, toward: faces }, { height: as.height, ground: as.ground, front: round.rotation.y, looks: as.looks ?? 0, crouch: figure.crouch, broad: figure.broad, jaws, bears: figure.bears, loose, hurt: as.hurt ?? "thrown", rides: figure.rides, pocket: figure.pocket, fingers }, bones.hold, () => lowest() - rests);
   // Without knees to sit down on, one who settles in a heap goes over whole.
   const kneed = LEGS.every((leg) => model.getObjectByName(leg.replace("leg", "shin")) !== undefined), fallOf = (asked: Fall): Fall => (asked.ends !== undefined && (body === null || !kneed) ? FALLS.fold : asked);
   /** How he goes down for good, how where he will be up again by himself, and which of them he is in or would be. */
@@ -676,7 +676,8 @@ export function stand(figure: Figure, as: Stands): Cast {
       const blow = swing && body ? blowOf(swing.by, swing.with) : null, calm = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0);
       now = swing && swing.at > 0.5 ? blow : null;
       if (now !== null && swing?.tall !== undefined) endOf(now, { rises: swing.rises ?? 0, tall: swing.tall });
-      const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", copied = copies?.(time, told?.saw, does) ?? minds(time, told?.mood, does) ?? idles?.(time, waits.far > 0 && does !== "done" && waits.blow?.waits?.easy !== true ? "strikes" : does) ?? null;
+      const does: Does = felled || hit > 0 || (swing && swing.at >= 0.5) ? "done" : swing ? "strikes" : steps ? "goes" : "stands", bowed = does === "done" || told?.over === undefined ? null : standsOver(told.over);
+      const copied = bowed ?? copies?.(time, told?.saw, does) ?? minds(time, told?.mood, does) ?? idles?.(time, waits.far > 0 && does !== "done" && waits.blow?.waits?.easy !== true ? "strikes" : does) ?? null;
       const bent = !steps && !swing && hit > 0;
       readies(told?.ready, time, felled ? "goes" : bent ? "stands" : does);
       const stood = { blow: waits.blow, far: soft(waits.far) };
