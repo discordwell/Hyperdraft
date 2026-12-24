@@ -434,7 +434,7 @@ function otherClause(tc: TextCtx, op: Extract<Op, { op: "mech" }>, held: readonl
 }
 
 /** A clause of a card as its face says it, with its place on the face (now.ts `ClauseAt`); `also` what else in it counts, a second word beside its first (Lean on It); `sum` the Fright a card's hits print together, where it hits more than once; `tail` what is said after the number it makes now. */
-type Clause = { ev: string; text: string; op: number; floor: number | null; also?: readonly ClauseAt[]; sum?: number; tail?: string };
+type Clause = { ev: string; text: string; op: number; floor: number | null; also?: readonly ClauseAt[]; sum?: number; tail?: string; /** It ends the sentence of the clause before it. */ joined?: true };
 /** A card's Loud as its last sentence says it: its place on the face, its number under the run's trophies, 0 for a quiet card, and whether another word's count makes it (Encore); `soFar`, it is what the card has saved up, and 0 is a number too (Hold It In). */
 type LoudSaid = { readonly text: string; readonly op: number; readonly n: number; readonly counted: boolean; readonly soFar?: true };
 /** A face's words, clause by clause: another module's first, each clause of its own, its Loud's last; `shown`, its operations with the numbers the words say. */
@@ -701,6 +701,11 @@ function clausesOf(game: Game, card: CardDef, tier: number, held?: readonly stri
       [last.floor, last.op] = [last.op, i];
       continue;
     }
+    // In these words as asked, 2026-12-24 (Jump Scare's better face): one sentence, a line shorter, so its picture has room in the hand.
+    if (op.ev === "scareLoose" && others && last !== undefined && last.ev === "scareFirst") {
+      body.push({ ev: op.ev, text: `every other loose thing ${q(() => "")}`, op: i, floor: null, joined: true });
+      continue;
+    }
     const text = times === 1 ? clauseOf(op.ev, k, q, who, said) : clauseOf(op.ev, k * times, (noun) => quantity(tc, k * times, noun), who, said);
     // Conga Line's first sentence holds its number, so what it makes now stands there and not after "do it again"; FREE PIZZA!'s too.
     const [first, ...then] = AGAIN.has(op.ev) || op.ev === "letIn" ? text.split(". ") : [text];
@@ -787,10 +792,12 @@ export function cardWith(game: Game, card: CardDef, tier: number, held: readonly
   if (said === null) return null;
   const { face, lead, body, loud } = said;
   const beside = (ops: readonly number[]): readonly number[] => amounts.flatMap((a) => (a.was === undefined && ops.includes(a.op) ? [a.n] : []));
-  const numbered = body.map((b) => {
+  const numbered: string[] = [];
+  for (const b of body) {
     const numbers = beside([b.op, ...(b.also ?? []).map((c) => c.op)]);
-    return `${b.text}${numbers.length === 0 ? "" : ` (${numbers.join(" and ")} now)`}${b.tail ?? ""}`;
-  });
+    const text = `${b.text}${numbers.length === 0 ? "" : ` (${numbers.join(" and ")} now)`}${b.tail ?? ""}`;
+    numbered.push(b.joined === true ? `${numbered.pop()!}, and ${text}` : text);
+  }
   const sentences = [...lead, ...numbered].map(sentence);
   // Every dare card is used up, and the dare's own tip says so (wiki/terms.ts; 2026-12-23, fewer words on a face).
   if (face.keywords.includes("exhaust") && (lead.length === 0 || goneOncePlayed(game, card))) sentences.push(goneOncePlayed(game, card) ? GONE_FOR_GOOD : "Used up.");

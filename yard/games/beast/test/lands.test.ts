@@ -121,6 +121,19 @@ describe("a card of the hand says the Fright its play gives", () => {
   });
 });
 
+describe("near breaking, what a card's noise gives past it", () => {
+  // Seen as it was played (2026-12-24): one thing loose, 3 short of breaking, and Wall of Sound took one off Surprise! and one off
+  // Hello, Everybody!. Both numbers are true. What the noise has left once the thing breaks is panic in the cage, and after
+  // Wall of Sound the cage hears nothing.
+  it("goes off its number once Wall of Sound is played, as it goes off what lands", () => {
+    const near = (k: KindKey, wall: boolean): FoeFight => ((f) => (wall ? playIn(f, 1) : f))(foeFight([{ key: "guard", fright: 11 }], [k, "wall_of_sound"], { bars: 0 }));
+    // A thing's Fright counts its panic, once it has broken.
+    const given = (f: FoeFight, on: number | null): number => viewOf(playIn(f, 0, on)).things[0]!.fright - 11;
+    for (const [k, on, before, after] of [["surprise", 0, 6, 5], ["hello", null, 4, 3]] as const)
+      for (const [wall, n] of [[false, before], [true, after]] as const) expect([k, wall, faceFright(says(near(k, wall))), given(near(k, wall), on)]).toEqual([k, wall, n, n]);
+  });
+});
+
 describe("the number a card prints has its own noise in it", () => {
   // A card that counts prints the floor its count adds to, one that hits more than once each hit, and one that is as strong as something else no number.
   const PLAIN = FACES.filter(([k, tier]) => !/\+\d|, plus|twice\.|times\.|for each\.|by its Chills|that much Fright|Double|do it again|used up\. Used up|as much as/.test(cageCardText(game, game.content.cards[kindId(k)]!, tier)!.replace("three times:", "")));
@@ -131,6 +144,13 @@ describe("the number a card prints has its own noise in it", () => {
     const got = lands(later, 0);
     if (got === null) return;
     expect([printed, faceFright(printed), faceOthers(printed) ?? got[2]]).toEqual([printed, got[0], got[2]]);
+  });
+
+  it("Jump Scare's better face says it in one sentence, on the shelf and in the hand", () => {
+    // In these words, as asked, 2026-12-24.
+    expect(cageCardText(game, game.content.cards[kindId("jump_scare")]!, 1)).toBe("Frighten a thing 15, +8 if no card has frightened it this turn, and every other loose thing 5. Loud 3.");
+    expect(says(room("jump_scare", 1))).toBe("Frighten a thing 15, +8 if no card has frightened it this turn (23 now), and every other loose thing 5. Loud 3.");
+    expect(says(room("jump_scare", 1, { trophies: ["bullhorn"] }))).toBe("Frighten a thing 16, +8 if no card has frightened it this turn (24 now), and every other loose thing 6. Loud 4.");
   });
 
   it("is so for most of the pack's Fright", () => {

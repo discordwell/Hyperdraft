@@ -193,7 +193,7 @@ describe("Just a Rehearsal", () => {
   it("says what it does, at both faces", () => {
     expect(TIERS.map((t) => cageCardText(game, game.content.cards[kindId("just_a_rehearsal")]!, t))).toEqual([
       "Take back the cards you played this turn from your discard pile, Loud +2 this fight. Used up. Quiet.",
-      "Take back the cards you played this turn from your discard pile, upgraded and Loud +2 this fight. Used up. Quiet.",
+      "Take this turn's cards back from your discard pile, upgraded and Loud +2 this fight. Used up. Quiet.",
     ]);
   });
 
@@ -279,7 +279,7 @@ describe("I'll Pay You to Get In", () => {
 
   it("says what it does, at both faces", () => {
     expect(TIERS.map((t) => cageCardText(game, game.content.cards[kindId("pay_you_to_get_in")]!, t))).toEqual(
-      RATE.map((n) => `Pay a thing 1 prize money for every ${n} Fright it still needs to break, and it walks into your cage. Used up. Quiet.`),
+      RATE.map((n) => `Pay a thing 1 prize money for every ${n} Fright it needs to break, and it walks into your cage. Used up. Quiet.`),
     );
   });
 
