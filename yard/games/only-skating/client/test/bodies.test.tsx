@@ -34,7 +34,7 @@ import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { DRAWN_SHARE, FEET_DROP } from "../shape.tsx";
 import type { LayoutOf } from "../shape.tsx";
 import { OVER_HEAD, phoneLayoutOf } from "../phone/table.ts";
-import { layoutOf, placeIn } from "../table.tsx";
+import { groundOf, layoutOf, placeIn } from "../table.tsx";
 
 const fileOf = (id: string): string => join(import.meta.dirname, `../skin/figures/${id}.glb`);
 const IDS = Object.keys(BODIES) as BodyId[], BLOWS: Readonly<Record<string, Blow>> = ROWS;
@@ -532,6 +532,18 @@ describe("the bodies out of files", () => {
         const low = (Math.min(...meshesOf(cast.root).flatMap((m) => Array.from({ length: Math.ceil(m.geometry.getAttribute("position").count / 3) }, (_, i) => cornerOf(m, i * 3, new Vector3()).y))) - line) / 2 / row.tall;
         expect(low, `${key}, ${ms} ms`).toBeGreaterThan(-0.015);
         if (ms > 600) expect(low, `${key} lies`).toBeLessThan(0.03);
+      }
+    }
+  });
+
+  it("has the ground it lies on under everybody of every fight, on a desk and on a phone", () => {
+    const cases = game.content.cases as unknown as Readonly<Record<string, { readonly enemies: readonly { readonly enemy: string }[] }>>;
+    const boxes = [[{ size: { w: 1728, h: 934 }, form: "desk" }, layoutOf], [{ size: { w: 844, h: 390 }, form: "phone" }, phoneLayoutOf]] as unknown as readonly (readonly [DesignBox, LayoutOf])[];
+    for (const [box, of] of boxes) for (const [id, { enemies }] of Object.entries(cases)) {
+      const place = placeIn({ case: { id } } as unknown as Parameters<typeof placeIn>[0]), laid = of(box, enemies.map((e, uid) => ({ uid, enemy: e.enemy })), place), { floor, raised } = groundOf(laid, place);
+      for (const [i, f] of laid.foes.entries()) {
+        const x = f.feet.x - laid.stage.x, y = f.feet.y - laid.stage.y, tops = [floor, ...raised.filter((r) => x > r.from && x < r.to).map((r) => r.top)];
+        expect(Math.min(...tops.map((top) => Math.abs(top - y))) / laid.stage.h, `${enemies[i]!.enemy} in ${id}, ${box.form}`).toBeLessThan(0.05);
       }
     }
   });
