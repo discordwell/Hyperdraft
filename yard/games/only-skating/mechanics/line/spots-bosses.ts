@@ -24,7 +24,7 @@ export const backPay = (hard: boolean): string => `He hits once and goes home. I
  * What each plate that is off adds to the Pay Wagon's shot (content/act1.ts has what it hits for with all of them on), since
  * there was a gun behind it. The number to turn for a harder or a kinder fight.
  */
-export const GUN = { hard: 4, regular: 1 } as const;
+export const GUN = { hard: 3, regular: 1 } as const;
 const gunOf = (hard: boolean): number => (hard ? GUN.hard : GUN.regular);
 /** What stands on the Wagon for it (content/act1.ts). */
 export const gunsSay = (hard: boolean): string => `From turn 2 it fires every turn. There is a gun behind each plate, so every plate that is off makes it hit ${gunOf(hard)} harder.`;
