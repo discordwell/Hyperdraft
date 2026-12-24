@@ -168,6 +168,8 @@ const feetW = (chips: readonly StatusChip[]): number => chips.reduce((w, c) => w
 const EDGE_WORD = 68, FEET_H = 22;
 /** What who is next in may take of a phone's stage left of the foes' part. */
 const PHONE_NEXT = 130;
+/** Who is next in, over the middle of the stage, comes and goes as their turn begins and ends. */
+const ASIDE = { transition: "opacity 120ms linear" } as const;
 
 /** UNDO's width on a phone, a tap and a little (the shell's UndoButton), so the sticker's note stands beside it. */
 const UNDO_W = PHONE.tap + 4;
@@ -356,6 +358,8 @@ export function PhoneFight(props: Props) {
   const name = (uid: number): string => laid.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
   const act = (key: ActionKey) => send({ kind: "act", key });
   const blocked = () => m.shell.replayKind === "other";
+  // Who comes over to her on a phone strikes where it says who is next in: that is gone for their turn.
+  const aside = m.shell.replayKind === "other";
   const legal = new Set(m.legal.map((x) => x.key as string));
   const lands = landings(o.turn);
   const skate = skateEnd(o.turn);
@@ -470,7 +474,9 @@ export function PhoneFight(props: Props) {
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} phone />}
-      {mech !== null && dealt && <NextIn line={mech.line} room={PHONE_NEXT} phone style={{ left: foesPart(box.size.w).from - PHONE.gap, top: TOP.foot + 2, transform: "translateX(-100%)" }} />}
+      <div style={aside ? { ...ASIDE, opacity: 0 } : ASIDE}>
+        {mech !== null && dealt && <NextIn line={mech.line} room={PHONE_NEXT} phone style={{ left: foesPart(box.size.w).from - PHONE.gap, top: TOP.foot + 2, transform: "translateX(-100%)" }} />}
+      </div>
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} phone />}
       {/* Under what her parts do and what is said, which stand over it. */}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} touch />}
