@@ -213,6 +213,9 @@ export function TitlePage(props: TitleFacts & { readonly still: boolean; readonl
 /** The question that stands, kept beside the page: the game's title takes the place of the first script's under it. */
 let kept: Asked | null = null;
 
+/** How far UNDO goes on REGULAR: the owner's clause, 2026-12-24, word for word ("undo as far back as the last boss"). */
+const REGULAR_UNDO = "Undo as far back as the last boss.";
+
 /**
  * Which of REGULAR and HARD has turned into the question, and how it turns back: by a press anywhere else, by Escape, and
  * by itself after a few seconds with the pointer elsewhere.
@@ -299,7 +302,7 @@ export function TitleMenu(props: TitleFacts) {
           click new game and then difficulty every game should have a "Regular" and a "Hard" difficulty options, as well as
           a tutorial that you can click on". One press on REGULAR or HARD and the run begins; only over a saved run does
           the button first ask, in its own place, what is given up. */}
-      <MenuButton {...start("regular")} tip={tip("regular", "")}>
+      <MenuButton {...start("regular")} tip={tip("regular", REGULAR_UNDO)}>
         REGULAR
       </MenuButton>
       <MenuButton {...start("hard")} tip={tip("hard", props.hard ?? "")}>
