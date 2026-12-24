@@ -375,7 +375,7 @@ Counted as built, 24 December, by the careful player, each deck against the Pay 
   land twice or three times, and those are the ones he was made for: what they pay goes by when.
 
 ## 2. Suet the Cook (`a2-boss`): built
-> **He's behind four pots. Land a pot's heat to tip it on them all. A bigger landing tips the next one too.**
+> **Land a pot's heat to tip it. Ride on under one, and he dips you in it.**
 
 Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where the pots' numbers are (`POT`); his own are in `content/act2.ts`.
 - **On the stage, before a card:** the pot across all four lanes with the bus burning under it and its heat chalked on its
@@ -383,23 +383,27 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where the pots' numbers
 - **The rule:** nobody lands on Suet while a pot hangs. She lands on the pot, and a line that comes to its heat tips it: she
   hits it, over it goes, and what was in it comes down on each of them, him too, for just its heat. A line that has the next
   pot's heat as well goes on into that one: 150 tips one, 370 two, 660 three, 1,020 all four. They go over one after another,
-  each a hit of its own on whoever still stands there, 150, 220, 290, 360. What it had over and not enough for the next is gone.
+  each a hit of its own on whoever still stands there, 150, 220, 290, 360. What it has over and not enough for the next is gone;
+  what is over after the last goes on into Suet alone, so 1,690 on a full row fells him at once.
 - **It splashes.** As it goes over she loses 1 health for each whole 100 of heat, and no Block meets that.
 - **The next one:** as that turn ends a Greedygut pushes it in, hotter than the last, and hits her for 5 as he comes. 150, 220,
   290, 360. One she leaves hanging is 25 hotter each turn. After the fourth there are no more, and he stands in the open.
 - **Then he comes for her.** With nothing left to cook he swings his cleaver every turn, twice, and each time harder than the
-  last: 11 twice, 16 twice, 21 twice if the pots went over on turn 1. No more Grab and no more dip. It is on him before a card
+  last: 11 twice, 16 twice, 21 twice if the pots went over on turn 1. No more Grab. It is on him before a card
   ("Nothing Left to Cook"), over him as a hit times two, and on the button that tips the last pot.
-- **He dips her.** Cleaver, Grab for the Pot, Into the Pot: every third move is worth 3 for each 100 of heat. Whoever has hold of
-  her, the pot can still be landed on, and when it goes over she is out of his hands.
+- **He dips her.** Whoever rides on while a pot hangs is dipped in it as her turn ends: 5 health for each 100 of its heat (2 on
+  Regular), past her Block: 7, 11, 14 and 18 for the four. Not in a turn that tipped one, nor by him when he has lost his turn.
+  RIDE ON has the price. His own moves are Cleaver and Grab for the Pot. Whoever has hold of her, the pot can still be landed on,
+  and when it goes over she is out of his hands.
 - **What she sees as she plays:** the number on the pot, and on the button what it does: 150 on each of them, and what it costs
   her. Until the line comes to the heat there is no button on the pot. The board says how hot each one still to come will be.
 - **Why:** nobody eats before it's hot, and he cooks for everybody, so there is always a next one.
 - **There:** Suet, 1,690 health, who doesn't get back up; two Greedyguts (144). On Regular three pots, 90, 180 and 270, each 30
   hotter for a turn's waiting.
-- **It asks a small deck** which turn: 150 now, with a Greedygut who hits as he brings the next one, or 175 next turn, when the
-  dip is a turn nearer.
-- **It asks a big deck** when to have him alone: every pot it skips is a man who doesn't come, and a turn sooner that the cleaver does.
+- **It asks a small deck** which turn: 150 now, with a Greedygut who hits as he brings the next one, or 175 next turn and 7 health
+  for the wait.
+- **It asks a big deck** whether to ride: once under the first pot is the cheapest, and the line it keeps tips more of them at once,
+  and him with them. Every pot it skips is a man who doesn't come, and a turn sooner that the cleaver does.
 - **No turn-1 kill** but for a deck that lands twice in a turn: all four pots are 1,020 of his 1,690.
 - **Counted** on 24 December, twelve decks from the Prizefighter's doors, careful, Hard: 14.8 health (median 10) in 4.1 turns, nobody falls
   and nobody pays less than 3. With what is left after the last pot going into him as well: 9.5 in 2.9 turns, and four of the twelve have
@@ -416,8 +420,8 @@ more big number: a strong deck landed on him on turn 1 and never looked at the p
 a pot that pays more the bigger the landing is asks a deck far too big for nothing at all. What the page did show was the
 pot itself: it is in front of him, as wide as the road. So it stands in the way, and that is the rule. Three things follow:
 - *A landing goes on from pot to pot* (since 24 December; till then each pot asked for one of its own, and a deck that could
-  have killed him on turn 2 did the same thing four times over). What is over after the last one is gone, so he is never tipped
-  over and ended by one number: he stands alone for a turn, and hits twice.
+  have killed him on turn 2 did the same thing four times over). What was over after the last one was gone at first, so that he
+  stood alone for a turn: a strong deck's Block took all of that turn, and a landing of 8,000 did what one of 1,020 does.
 - *The splash.* With Block for everything, a deck strong enough for the pots paid nothing in any fight. 1 for each 100 is
   small, and nobody stands that near a pot and stays dry.
 - *Whoever brings the next one hits as he comes.* A turn that tips a pot had left nobody standing to do anything.
@@ -805,7 +809,7 @@ every sign that stood and into him, and he never got up: 8 health.
 |---|---|---|---|---|---|
 | The Pay Wagon | the queue, and the gun | its guns, every turn, 10 and 4 for each plate off: over its head | stand there behind Block | through them, or wait? | 1, then 2 |
 | The Giant at the Gate | the hammer that hit her last | that hammer: both stand on the stage with their numbers from turn 1 | land now for the light one, or ride once more? | how often can it ride? | built new: one a turn |
-| Suet the Cook | each next pot | the dip, 3 for each 100 of heat: the heat from turn 1, his hand on her a turn before | now, or hotter? | how many at once: the last one brings his cleaver, twice every turn | 0 or 1, then 5 |
+| Suet the Cook | each next pot | the dip, 5 health for each 100 of heat: on RIDE ON, and only if she rides | now, or hotter? | ride once and tip more? The last one brings his cleaver, twice every turn | 0 or 1, then 5 |
 | The Prizefighter | his one blow, with what she has taken off him and what waits in her line | that blow, over his head, live with every card | Block or points, this turn? | is it enough to fell him? | built new: one a turn |
 | The Two Brothers | what one of them has more than the other | that blow, over his head, and on LAND before she lands | which of the two? | Block for the turn after? | built new: one a turn, never both |
 | Lord Alabaster | the marks | none: 1 for each mark, every turn, on the floor as she plays | leave them polishing? | is one more trick worth it? | 0, then 2 |

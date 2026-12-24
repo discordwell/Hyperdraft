@@ -17,7 +17,7 @@ import { useTextFactor } from "../../../packages/shell/src/ui/text-px.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { depthAt } from "../mechanics/line/deep-pool.ts";
 import { payOf } from "../mechanics/line/spot-verbs.ts";
-import { HAULS } from "../mechanics/line/spots-bosses.ts";
+import { DIPPED, HAULS } from "../mechanics/line/spots-bosses.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import type { FoeTrait } from "../../../packages/core/src/index.ts";
@@ -26,7 +26,7 @@ import { FALLS_MS } from "./hour-at.ts";
 import { HourFlies, dialOf } from "./hour.tsx";
 import { FALL, HAULS_MS, SAND_CART, SWINGS_ON } from "./hung-at.ts";
 import { liesNow } from "./plank.ts";
-import { TIPPED, TIPS, tipsFor } from "./tips.ts";
+import { DIPS, TIPPED, TIPS, tipsFor } from "./tips.ts";
 import { landingOn, placeTimes, playbackOf } from "./playback.ts";
 import { payMark } from "./place-marks.ts";
 import type { Priced, SeenPart } from "./costs.ts";
@@ -282,7 +282,7 @@ export function Pours(props: { readonly landed: Landed | null; readonly paid: Pa
 }
 
 /** The things that take longer than a trick, ms: the bag goes with him who has it, the sand of the Deep End's cart is on her as his blow lands, and his collection goes back up on its chains. */
-const LASTS: Readonly<Record<string, number>> = { falls: FALLS_MS, ...Object.fromEntries(Object.entries(TIPPED).map(([name, pots]) => [name, tipsFor(pots)])), bag: GOES_WITH_IT, cart: SAND_CART.ms, [HAULS]: HAULS_MS + SWINGS_ON };
+const LASTS: Readonly<Record<string, number>> = { falls: FALLS_MS, ...Object.fromEntries(Object.entries(TIPPED).map(([name, pots]) => [name, tipsFor(pots)])), bag: GOES_WITH_IT, cart: SAND_CART.ms, [DIPPED]: DIPS.ms, [HAULS]: HAULS_MS + SWINGS_ON };
 
 /** What stands loose on a stair and rolls to its foot as she first comes down there; where the pram is the trick's own thing, the trick has it. */
 const LOOSE = "pram";
@@ -307,8 +307,8 @@ function NewNumber(props: { readonly paid: Paid; readonly stage: Rect; /** The t
 /** Places whose number is written on a thing that goes when the trick is done: it goes with it, and the next one's comes with that. */
 const GOES_WITH_THE_THING: ReadonlySet<string> = new Set(["a2-boss"]);
 
-/** The numbers as they stand while what the place did is played: `paid` is the last of it, or null with nothing playing. */
-const chalkedNow = (trick: Pick<SpotTrickView, "key" | "chalked">, paid: Paid | null, since: number | null): SpotTrickView["chalked"] => (paid === null || !GOES_WITH_THE_THING.has(trick.key) ? trick.chalked : [paid.to === null || (since ?? BROUGHT_MS) < BROUGHT_MS ? null : paid.n]);
+/** The numbers as they stand while what the place did is played: `paid` is the last of it, or null with nothing playing. What another thing of the place does (the Cook dips her) leaves them. */
+const chalkedNow = (trick: Pick<SpotTrickView, "key" | "chalked">, paid: Paid | null, since: number | null): SpotTrickView["chalked"] => (paid === null || (paid.to !== null && paid.thing !== null) || !GOES_WITH_THE_THING.has(trick.key) ? trick.chalked : [paid.to === null || (since ?? BROUGHT_MS) < BROUGHT_MS ? null : paid.n]);
 /** How long the next one is on its way to its place, ms at Normal (skin/spots/camp.ts `PUSHED`). */
 const BROUGHT_MS = 500;
 

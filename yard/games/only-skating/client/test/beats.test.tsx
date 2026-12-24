@@ -37,7 +37,7 @@ import { PACE } from "../pace.ts";
 import { landingOn, playbackOf } from "../playback.ts";
 import { art, look } from "../art.tsx";
 import { lineChips } from "../fight.tsx";
-import { TIPS } from "../tips.ts";
+import { DIPS, TIPS } from "../tips.ts";
 import { fightIn, position } from "../lesson.ts";
 import { fallenAt, slice } from "../slice.tsx";
 import { darkAt, lastPicture, lightOf } from "../last.tsx";
@@ -160,19 +160,33 @@ describe("a landing on Suet's pots", () => {
     return laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "hit" && b.who === FIG.foe(him) ? [{ at: c.at - from, amount: b.amount, force: b.force ?? 0 }] : [])));
   };
 
-  it("tips them one after another, each harder than the last, all four within a second and three quarters", () => {
-    for (const [points, heats] of [[200, [150]], [400, [150, 220]], [1100, [150, 220, 290, 360]]] as const) {
+  it("tips them one after another, each harder than the last, all four within a second and three quarters, and what is over lands on him behind them", () => {
+    for (const [points, heats, pots] of [[200, [150], 1], [400, [150, 220], 2], [1100, [150, 220, 290, 360, 80], 4]] as const) {
       const blows = onHim(points);
       expect(blows.map((b) => b.amount)).toEqual(heats);
       expect(blows[0]!.at).toBeCloseTo(TIPS.down + TIPS.along, 0);
       blows.slice(1).forEach((b, i) => expect(b.at - blows[i]!.at, `${points}, pot ${i + 2}`).toBeGreaterThanOrEqual(TIPS.apart - TIPS.along));
-      expect(blows.at(-1)!.at).toBeLessThanOrEqual(1750);
+      expect(blows[pots - 1]!.at).toBeLessThanOrEqual(1750);
       // LAND says how many go.
-      expect(turnOf(worth(points))!.ends.find((e) => e.kind === "thing")!.gives?.pours).toBe(heats.length);
+      expect(turnOf(worth(points))!.ends.find((e) => e.kind === "thing")!.gives?.pours).toBe(pots);
     }
   });
   it("gives each its own number with motion off as well", () => {
-    expect(onHim(1100, "off").map((b) => b.amount)).toEqual([150, 220, 290, 360]);
+    expect(onHim(1100, "off").map((b) => b.amount)).toEqual([150, 220, 290, 360, 80]);
+  });
+  it("has him seen to dip her as she rides on under one, and it costs her as it is over her, before any of them comes", () => {
+    const s = worth(100), cook = FIG.foe(foeUid(s, "cook")), dip = (level: MotionLevel) => {
+      const { laid } = take(s, "endTurn:ride", level), i = laid.findIndex((c) => isMech(c, LINE, LINE_EV.spotMoved));
+      return { laid, i, does: laid[i]!, hit: laid.slice(i).find((c) => beatsOf([c], "hit").length > 0)! };
+    };
+    const { laid, i, does, hit } = dip("light");
+    expect(beatsOf([does], "attack")).toMatchObject([{ who: cook, at: [FIG.hero], hits: 1, swing: "shot", with: "flame" }]);
+    expect(beatsOf([hit], "hit")).toMatchObject([{ who: FIG.hero, amount: 7, blocked: false }]);
+    expect(hit.at - does.at).toBeCloseTo(DIPS.lid + DIPS.over, 0);
+    expect(beatsOf(laid.slice(0, i), "attack")).toEqual([]);
+    const off = dip("off");
+    expect(beatsOf([off.does], "attack")).toEqual([]);
+    expect(beatsOf([off.hit], "hit")).toMatchObject([{ who: FIG.hero, amount: 7 }]);
   });
 });
 

@@ -517,6 +517,26 @@ export const PROOFS: Proofs = {
       }
     },
   },
+  dipped: {
+    says: "fact",
+    shows: "riding on under a pot costs the answer's health for each 100 of its heat, with Block for all that is thrown at her, on Regular and on Hard; landing on the pot costs its splash alone",
+    run: (a) => {
+      const [regular, hard] = /(\d+) health for each 100 of its heat, (\d+) on Hard/.exec(a)!.slice(1).map(Number) as [number, number];
+      for (const [is, n] of [[false, regular], [true, hard]] as const) {
+        const s = room("a2-boss", { hard: is, block: 200 }), heat = trickOf(s).n;
+        expect(hp(s) - hp(rides(s))).toBe(Math.floor((heat * n) / 100));
+        expect(hp(s) - hp(act(game, lined(s, heat), "endTurn:thing"))).toBe(Math.floor(heat / 100));
+      }
+    },
+  },
+  "more-than-the-pots": {
+    says: "fact",
+    shows: "a landing of the four pots' heat takes that off him, one of 100 more takes 100 more, and one of 50 more than the first pot takes the first pot's",
+    run: () => {
+      const s = room("a2-boss", { hard: true }), him = his(s, "cook"), takes = (points: number): number => him.hp - his(act(game, lined(s, points), "endTurn:thing"), "cook").hp;
+      expect([1020, 1120, 200].map(takes)).toEqual([1020, 1120, 150]);
+    },
+  },
   "one-shot-the-lord": {
     says: "fact",
     shows: "a million on each of his floors: he is up twice on the Clean Floor and once under the Collection, whole each time; in the Deep End he gets up on steps 1 and 2 and stays down on step 3",

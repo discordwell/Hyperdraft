@@ -7,7 +7,7 @@ nothing. One fells a room a turn: what a landing has over runs on, so a row of s
 that stays, so riding on costs it nothing.
 
 Here are six fights that ask both of them something. Each has the rule to the letter, what its signs show and say, the
-decision it makes, what the test players must learn, and the test that holds it. **None of it is built yet.** They stand
+decision it makes, what the test players must learn, and the test that holds it. **In the game:** 3. They stand
 in the order they should be built in, the emptiest first. Which numbers go in at which count is said under
 [the order](#the-order-and-how-much-goes-in).
 
@@ -193,9 +193,7 @@ any more.
 
 ## 3. Suet the Cook (`a2-boss`)
 
-Built after what is being mended on his signs has landed.
-
-**Before.** He stands behind four pots of 150, 220, 290 and 360, and one that hangs is 25 hotter each turn. A landing
+**Before.** He stood behind four pots of 150, 220, 290 and 360, and one that hangs is 25 hotter each turn. A landing
 goes on from pot to pot, and each that goes over falls on everybody with its heat. What was over after the last was
 lost, so a landing of 8,000 took 1,020 off him like one of 1,020, and he always stood alone for one more turn, when a
 strong deck's Block takes all he has. Waiting cost such a deck nothing either: every third turn he dipped her in the

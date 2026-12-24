@@ -6,7 +6,7 @@ import * as T from 'three';
 import { box, cord, egg, loft, plate, ring, rod, type XY } from '../materials.ts';
 import { P } from '../palette.ts';
 import { eased } from '../../plank.ts';
-import { TIPPED, TIPS, tipsFor } from '../../tips.ts';
+import { DIPS, TIPPED, TIPS, tipsFor } from '../../tips.ts';
 import { plankOver } from '../brothers.ts';
 import { DRAWN_SHARE } from '../../shape.tsx';
 import type { Where } from '../../spot-play.ts';
@@ -72,7 +72,25 @@ function dinner(k: Kit, clock: Clock): Made {
     const s = pot.scale.x; pot.rotation.z = angle;
     pot.position.set(across+(EDGE-EDGE*Math.cos(angle)+G*Math.sin(angle))*s, (G-EDGE*Math.sin(angle)-G*Math.cos(angle))*s, -back);
   };
+  // Whoever rides on under it has its rim over her: it tips to her side and what is in it is over her head and shoulders, and falls off them.
+  const bath = sheet(k.pin(k.hero.x, k.hero.y, 3.7), 620, 700, [0, 250, 0], clock, false, `
+    vec2 p=st*vec2(620.,700.);
+    for(int i=0;i<44;i++){
+      vec4 h=fract(sin(float(i)*vec4(12.99,78.23,37.72,93.99)+4.1)*43758.5);
+      float u=(push-.62*h.x)/.24; if(u<0.||u>1.9) continue;
+      vec2 from=vec2(300.+170.*(h.y-.35),330.), to=vec2(300.+210.*(h.z-.5),290.+110.*h.w), at=mix(from,to,u)+vec2(0.,560.*u*(1.-u)*(.7+.5*h.w)), way=normalize(vec2(to.x-from.x,to.y-from.y+560.*(1.-2.*u)));
+      float R=(15.+34.*h.w*h.w)*(1.-.25*max(0.,u-1.)); vec2 d=p-at; d=vec2(dot(d,way)*.55,dot(d,vec2(-way.y,way.x)))/R; float l=dot(d,d);
+      if(l<1.){ a=1.; vec2 o=mat2(way.x,way.y,-way.y,way.x)*d; c=mix(vec3(.2,.1,.05),vec3(.76,.44,.19),clamp(dot(vec3(o,sqrt(1.-l)),normalize(vec3(-.5,.75,.45))),0.,1.)); }
+    }`); bath.visible = false;
   let gone = false, brought = Number.NaN, hot = 0;
+  /** He dips her in the one that hangs: how far along that is. */
+  const dip = (t: number): void => {
+    const ms = t*DIPS.ms, over = DIPS.lid+DIPS.over, back = (ms-over-160)/(DIPS.ms-over-160);
+    const angle = ms <= DIPS.lid*.7 ? 0 : ms < over ? .2*((ms-DIPS.lid*.7)/(over-DIPS.lid*.7))**1.6 : back <= 0 ? .2 : .2*Math.max(0, 1-back*1.7)**2-.022*Math.sin(Math.max(0, back-.59)/.41*Math.PI);
+    // About the edge on her side.
+    pot.rotation.z = angle; pot.position.set(-EDGE+EDGE*Math.cos(angle)+G*Math.sin(angle), G+EDGE*Math.sin(angle)-G*Math.cos(angle), 0);
+    const u = (ms-DIPS.lid)/(DIPS.ms-DIPS.lid); bath.visible = u > 0 && u < 1; push(bath, Math.max(0, u));
+  };
   /** So many of them go over, one after another: how far along that is. */
   const tip = (pots: number, t: number): void => {
     gone = t >= 1; brought = Number.NaN;
@@ -91,6 +109,7 @@ function dinner(k: Kit, clock: Clock): Made {
   return { play: {
     ...Object.fromEntries(Object.entries(TIPPED).map(([name, pots]) => [name, (t: number): void => tip(pots, t)])),
     pot: (t) => { if (t <= 0 && gone) { gone = false; brought = 0; } else if (t > 0 || Number.isNaN(brought)) tip(1, t); },
+    dips: dip,
     heat: (t) => { hot = t; },
   }, idle(time) {
     wheel.rotation.z = -time*.5;
