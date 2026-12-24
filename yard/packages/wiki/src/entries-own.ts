@@ -46,7 +46,7 @@ export type OwnEntries = {
   readonly does?: (card: string) => readonly string[];
   /** What goes with a card or a relic by what it makes and uses, before `hints.ts` `pairs` are added. */
   readonly goes?: (to: Address) => readonly Row[];
-  /** Cards, relics and foes that have no entry, each with the reason. */
+  /** Cards, relics, foes and the terms' own pages that have no entry, each with the reason: a page may be told as a stop. */
   readonly without?: Readonly<Record<Address, string>>;
   /** By an entry's address: what it looks like, for the search; what else a player would type for it; and what tells it from another of the same name. */
   readonly looks?: Readonly<Partial<Record<Address, string>>>;
