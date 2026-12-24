@@ -19,7 +19,7 @@ import { ROOF, TAU, along, clamp, lerp, smooth, swimway, wayThrough } from "./me
 import { goneBy } from "./onward.ts";
 import { IN_INK, blinded, eyeOn, flash, ghost, out, pooled, scald, veil } from "./skin-cloud.ts";
 import type { Deed, G } from "./skin-paint.ts";
-import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, heavy, shut, sign, stillWater, sting, stingers, strand, taken, tentacle, threads } from "./skin-paint.ts";
+import { LOOKS, LOSS, WATER, armOf, bowWave, breath, crossed, current, dazzle, fizzing, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, ready, rim, heavy, shut, sign, stillWater, sting, stingers, strand, taken, tentacle, threads } from "./skin-paint.ts";
 import type { Actor, Rope, Scene } from "./scene.ts";
 import { inInk } from "./scene.ts";
 import { eyeAt } from "./size.ts";
@@ -496,7 +496,8 @@ export const paintOver = passing((g, s, act) => {
   for (const a of s.actors.values()) {
     if (a.fade < 0.1 || s.behind(a) > 0.4) continue;
     const kin = b.kin.find((k) => k.fig === a.id);
-    if (a.fresh > 0.02) bubble(g, a.x, a.y, Math.min(Math.max(a.w, a.h) * 0.56 * (0.9 + 0.1 * a.fresh), Math.max(m.col * 0.5, a.x - m.left - m.col)), clock, clamp(a.fresh));
+    if (a.fresh > 0.02) fizzing(g, a.x, a.y, a.w, a.h, s.calm ? 0.3 : clock, clamp(a.fresh));
+    if (a.shield > 0.02) ready(g, a.x + a.f * a.w * 0.47, a.y + a.h * 0.2, 13.5 * Math.max(1, a.s), s.calm ? 0.5 : clock, clamp(a.shield) * clamp(a.fade));
     // A hunter that goes takes its threads with it.
     const stings = a.on === null && a.hangs === null && !a.gone && a.end === null && !(a.id === b.hunter?.fig && s.past.dead.has(a.id)) ? stungOn(b, a.id) : 0;
     if (stings > 0) stingers(g, a.x, a.y, a.w, a.h, a.rot, stings, clock + a.seed, clamp(a.fade) * (1 - 0.5 * clamp(a.dead)));

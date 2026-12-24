@@ -870,36 +870,42 @@ export function heapAt(i: number, n: number, r: number): Pt {
   return { x: (left - (here - 1) / 2) * r * 2.02, y: -y * r * 1.62 };
 }
 
-/** A fish that came this turn is still in its bubble. */
-export function bubble(g: G, x: number, y: number, r: number, clock: number, alpha: number): void {
+/** One that came this turn has the water it came through on it still: small bubbles that run up off its back. `w`, `h`: as large as it is. */
+export function fizzing(g: G, x: number, y: number, w: number, h: number, clock: number, alpha: number): void {
   if (alpha < 0.02) return;
+  for (let i = 0; i < 5; i++) {
+    const t = (clock * 0.42 + i * 0.382) % 1;
+    g.save();
+    g.globalAlpha *= alpha * Math.sin(Math.PI * t) ** 0.7;
+    g.beginPath();
+    g.arc(x + w * (((i * 0.618) % 1) - 0.62) * 0.8 + 3 * Math.sin(t * 9 + i), y - h * (0.18 + 0.62 * t), 2.4 + 2.2 * ((i * 0.37) % 1) * (0.6 + t), 0, TAU);
+    g.fillStyle = "rgba(252,255,245,.22)";
+    g.fill();
+    g.strokeStyle = C.foam;
+    g.lineWidth = 1.8;
+    g.stroke();
+    g.restore();
+  }
+}
+
+/** The shield of one that can still stand before a strike with no guard: that of the empty place there, filled. */
+export function ready(g: G, x: number, y: number, r: number, clock: number, alpha: number): void {
+  if (alpha < 0.02) return;
+  const beat = 0.5 + 0.5 * Math.sin(clock * 3);
   g.save();
-  g.translate(x, y);
-  g.rotate(0.05 * Math.sin(clock * 1.3));
-  g.scale(1 + 0.02 * Math.sin(clock * 2.1), 1 - 0.02 * Math.sin(clock * 2.1));
   g.globalAlpha *= alpha;
-  const f = g.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.2, 0, 0, r);
-  f.addColorStop(0, "rgba(252,255,245,.05)");
-  f.addColorStop(0.8, "rgba(225,255,246,.16)");
-  f.addColorStop(1, "rgba(252,255,245,.55)");
-  g.beginPath();
-  g.arc(0, 0, r, 0, TAU);
-  g.fillStyle = f;
-  g.fill();
-  g.strokeStyle = "rgba(27,65,53,.55)";
-  g.lineWidth = 4;
-  g.stroke();
-  g.strokeStyle = C.foam;
-  g.lineWidth = 2.2;
-  g.stroke();
-  g.lineCap = "round";
-  g.lineWidth = 5;
-  g.beginPath();
-  g.arc(0, 0, r * 0.8, -2.5, -1.95);
-  g.stroke();
-  g.beginPath();
-  g.arc(0, 0, r * 0.8, -1.75, -1.66);
-  g.stroke();
+  g.translate(x, y);
+  g.scale(1 + 0.05 * beat, 1 + 0.05 * beat);
+  g.shadowColor = C.foam;
+  g.shadowBlur = r * (0.3 + 0.7 * beat);
+  const shield = shieldOf(r);
+  g.lineJoin = "round";
+  g.strokeStyle = C.ink;
+  g.lineWidth = r * 0.5;
+  g.stroke(shield);
+  g.shadowBlur = 0;
+  g.fillStyle = C.foam;
+  g.fill(shield);
   g.restore();
 }
 
