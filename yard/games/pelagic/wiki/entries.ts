@@ -12,6 +12,7 @@ import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallCardText, numberWord } from "../mechanics/fall/words.ts";
 import type { Build } from "../mechanics/types.ts";
 import { enemyParts, foe, kinRound, laterOf, ruleSaid, wayOf } from "./foes.ts";
+import { once } from "./once.ts";
 import { caseParts } from "./run.ts";
 
 const { content } = game, eco = content.economy, t = fallTuning(game);
@@ -253,6 +254,17 @@ const SIGNS: readonly SignEntry[] = [
 const ACT_PLACES = ["blue", "sparks", "bottom"] as const;
 const actOf = (id: string): number => Number(/_(\d)$/.exec(id)?.[1]);
 
+/** The thing whose picture says best what a word means. */
+const SHOWS: OwnEntries["shows"] = {
+  ink: "c:black_water", "the-fall": "c:scraps", drop: "c:scraps", young: "c:ocean_sunfish", stung: "c:mauve_stinger", gulp: "c:sea_cucumber", vent: "c:spout", strike: "c:grouper", rise:
+  "c:lanternfish", shoal: "c:krill", dazzled: "c:viperfish", join: "c:goatfish", eat: "c:basket_star", guard: "c:rockfish", act: "c:yeti_crab", floor: "c:bristlemouth", sink: "c:old_bones", grows:
+  "c:sea_cucumber", source: "c:source_glow", quick: "r:ships_bell", held: "c:false_bottom", mana: "c:source_heat", "spent-pile": "c:old_bones", follower: "c:grouper", "power-and-toughness":
+  "c:grouper", fry: "c:spawning_run", pup: "c:vent_skate", copy: "c:shape_in_the_ink", guest: "c:pilotfish", trick: "c:nip", glow: "c:source_glow", drift: "c:source_drift", heat: "c:source_heat",
+  look: "c:goatfish", keepsake: "r:tide_table", kit: "c:kit_first", block: "e:kin_thread_1", threads: "e:kin_thread_1", through: "e:hunter_boss_1", stages: "e:hunter_a1_tiger", grow:
+  "e:hunter_a1_tiger", "eat-intent": "e:hunter_a1_tiger", "strike-intent": "e:hunter_a1_shark", "wait-intent": "e:kin_squid_1", kin: "e:kin_squid_1", hunter: "e:hunter_a1_first_stragglers", tapped:
+  "e:hunter_a1_thresher", tail: "e:hunter_a1_thresher",
+};
+
 export const entries: OwnEntries = {
   say: {
     relic: ["keepsake", "keepsakes"], upgraded: "Practised", money: "catch",
@@ -267,6 +279,7 @@ export const entries: OwnEntries = {
   },
   how: HOW,
   plain: PLAIN,
+  shows: SHOWS,
   first: ["power-and-toughness", "source", "follower", "strike", "guard", "eat", "ink", "through", "stages"],
   wordGroups: [
     { id: "side", name: "Your animals", words: ["follower", "power-and-toughness", "strike", "guard", "eat", "wait", "act", "floor", "new", "tapped", "join", "sink", "leave", "grows", "size", "creature"] },
@@ -285,6 +298,7 @@ export const entries: OwnEntries = {
     ...cards.filter((c) => content.enemies[c.id as never] !== undefined).map((c) => [`c:${c.id}`, "a small one of the hunter's that joined her: its page as a foe tells it"]),
     ...Object.keys(content.enemies).filter((id) => foe(id) === null).map((id) => [`e:${id}`, "no hunt of this act brings it"]),
   ]),
+  once,
   asks: {
     "t:power-and-toughness": ["attack and health", "two numbers", "2/3"], "t:source": ["land", "energy"], "t:mana": ["energy"], "t:follower": ["creature", "minion", "fish"], "t:tapped": ["tapped", "exhausted"], "t:new": ["summoning sickness"], "t:quick": ["haste"], "t:through": ["trample", "arrow"], "t:fry": ["token"],
     "t:stung": ["poison"], "t:dazzled": ["stun"], "t:guard": ["block", "defend"], "t:stages": ["beads", "enrage", "frenzy"], "t:sink": ["die", "dies", "death"], "t:join": ["enters", "summon"], "t:rise": ["bounce", "return to hand"], "t:spent-pile": ["discard pile", "graveyard"], "t:trick": ["spell"], "t:catch": ["money", "gold", "coins"],
