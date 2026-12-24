@@ -8,6 +8,7 @@ import { Director } from "../../../../packages/shell/src/stage/director.ts";
 import { weightOf } from "../blow.ts";
 import { NUMBER_MS } from "../numbers.tsx";
 import { Bearing } from "../rail/bearing.ts";
+import { Drives } from "../rail/drives.ts";
 import type { Marks } from "../rail/marks.ts";
 import { makeGear } from "../rail/gear.ts";
 import FOES from "../rail/foes.json" with { type: "json" };
@@ -316,6 +317,41 @@ describe("a foe that is struck", () => {
       expect(back, kind).toBeLessThan(0.09);
       expect(forward, kind).toBeLessThan(0.001);
     }
+  });
+});
+
+// Regression (a player's look, 2026-12-24): the Hook Car's own hook hung there while the one it threw flew out and back,
+// and it ran on over the tender of the engine it is coupled to.
+describe("a crane that throws its hook", () => {
+  const crane = { id: "e1", art: "enemy/hook_car", faces: "left", feet: { x: 1200, y: 600 }, height: 160, weight: "medium", kind: "fighter", dark: false } as StageFigure;
+  const LANDS = 1000;
+  const film = (ahead: number) => {
+    const drawn: { from: number; to: number; draw: (pen: never, t: number) => void }[] = [];
+    const drives = new Drives({ add: (from: number, to: number, draw: never) => void drawn.push({ from, to, draw }) } as unknown as Marks);
+    drives.strikes(crane, { lands: LANDS, pace: 1, first: true, size: 1, at: () => ({ id: "e1", art: crane.art, x: 1200, y: 600, w: 300, h: 160, turn: 0 }), hangs: () => ({ x: 1060, y: 560 }), to: () => ({ x: 400, y: 300 }), room: 200, ahead, k: 1 });
+    return Array.from({ length: 100 }, (_, i) => {
+      const t = LANDS - 350 + i * 8;
+      let out = false;
+      const pen: unknown = new Proxy({}, { get: () => () => ((out = true), pen) });
+      // The brakes' sparks are drawn first; the hook is the last mark it makes.
+      const hook = drawn.at(-1)!;
+      if (t >= hook.from && t < hook.to) hook.draw(pen as never, t);
+      return { t, out, ...drives.carry(crane, { dx: 0, dy: 0, turn: 0, breathes: false, value: 1 }, t) };
+    });
+  };
+
+  it("is shown in the picture without one for as long as that one is out, and no longer", () => {
+    const seen = film(Infinity);
+    expect(seen.filter((s) => s.out).length).toBeGreaterThan(20);
+    for (const s of seen) if (s.out) expect(s.pose, `${s.t - LANDS} ms`).toBe("attack");
+    expect(seen[0]!.pose).toBeUndefined();
+    expect(seen.at(-1)!.pose).toBeUndefined();
+  });
+
+  it("runs on at the train, but never into the one before it on its rail", () => {
+    expect(Math.min(...film(Infinity).map((s) => s.dx))).toBeLessThan(-40);
+    expect(Math.min(...film(20).map((s) => s.dx))).toBeGreaterThanOrEqual(-20);
+    expect(Math.min(...film(-30).map((s) => s.dx))).toBeGreaterThanOrEqual(0);
   });
 });
 
