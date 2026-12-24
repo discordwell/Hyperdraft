@@ -51,7 +51,7 @@ function Asks() {
     return (
       <div className="scp-asks t-stuff" data-look={q.card} data-small="">
         <span><Face id={q.card} card={card} size="tiny" /></span>
-        {answers.length > 0 ? <div className="scp-answers">{answers.map((m) => <span key={m.id} className="scp-way" data-own-touch="" data-say={sayAnswer(m)}><MoveButton move={m} twice className="scp-tape">{m.placement ? <><Sign is="eye" />Show it</> : <>Pay<span className="scp-price">−{/\d+/.exec(m.label)?.[0]}<Sign is="coin" /></span></>}</MoveButton></span>)}</div>
+        {answers.length > 0 ? <div className="scp-answers">{answers.map((m) => <span key={m.id} className="scp-way" data-own-touch="" data-say={sayAnswer(m)}><MoveButton move={m} className="scp-tape">{m.placement ? <><Sign is="eye" />Show it</> : <>Pay<span className="scp-price">−{/\d+/.exec(m.label)?.[0]}<Sign is="coin" /></span></>}</MoveButton></span>)}</div>
           : known(card) && <span className="scp-card-n"><Uses of={card} /></span>}
       </div>
     );
