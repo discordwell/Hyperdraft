@@ -232,6 +232,9 @@ test.describe("a mouse", () => {
     await page.locator(".wk-leaf .wk-k", { hasText: "the fair" }).hover();
     await expect(page.locator(".wk-peek")).toContainText("The Fair");
     const beside = await ways(page, ".wk-peek");
+    // The box may lie over the line, and goes as the mouse leaves the word.
+    await page.mouse.move(1190, 1090);
+    await expect(page.locator(".wk-peek")).toHaveCount(0);
     await page.locator(".wk-q").click();
     await page.keyboard.type("fair");
     for (const got of [beside, await ways(page, ".wk-shown")]) {

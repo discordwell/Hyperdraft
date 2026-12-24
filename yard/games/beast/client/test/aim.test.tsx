@@ -575,6 +575,18 @@ describe("a card picked up, before it is over anything", () => {
     expect(down.match(/aria-label="[^"]*gets out and makes no move/g)).toHaveLength(2);
   });
 
+  // Regression (2026-12-24): where the burst leaves it right where it stood, nothing said that the noise sends it in.
+  it.each(FORMS)("Stampede marks whom its noise sends in, wherever the burst then leaves them, on a %s", (form, w, h) => {
+    for (const short of [1, 2]) {
+      const f = foeFight([caged("eyes"), left("monitor", short), "grey"], ["stampede", "duck"]), t = table(f.s, boxAt(w, h, form)), card = f.hand[0] as unknown as number;
+      const pv = engine.observe(f.s as BeastState).turn!.previews[`play:${card}`]!, uid = f.things[1]!;
+      expect([pv.runsIn, pv.things[String(uid)]!.burst]).toEqual([[uid], true]);
+      const page = dragged(t, card, null, false);
+      expect([...page.matchAll(/data-runs-in="([^"]+)"/g)].map((m) => m[1]), `${short} short`).toEqual([thingFigure(uid)]);
+      expect(page).toMatch(/It runs into your cage, and the burst leaves it at \d+ as your turn ends, \d+ short of breaking\./);
+    }
+  });
+
   it("an end says that the door stays open, that holding it takes the foot out, and what a burst under Stampede does", () => {
     const after = (key: KindKey, bars: number): Readonly<Record<string, string>> => {
       const f = foeFight([caged("eyes"), caged("moth"), "monitor"], [key, "duck"], { bars });
