@@ -263,6 +263,11 @@ describe("Lord Alabaster, The Collection", () => {
     return (intent?.parts ?? []).flatMap((p) => (p.part === "hit" ? [p.hits, p.perHit] : []));
   };
   const pieces = (s: GameState): readonly number[] => viewOf(s).spot.trick!.on;
+  /** What stands on him of getting up. */
+  const lordSays = (s: GameState): string | undefined => {
+    const { screen } = observe(game, s);
+    return screen.view === "encounter" ? screen.enemies[0]!.traits?.find((t) => t.id === "hang_it_again")?.says : undefined;
+  };
   const played = (s: GameState, ...keys: readonly string[]): GameState => keys.reduce((at, k) => play(game, at, inHand(game, at, k)[0]!).state, s);
   const dealt = (...keys: readonly string[]): GameState => plantHand(game, fightOf(game, fight("a3-collection"), [...keys, ...Array.from({ length: 10 }, () => "brace")], { hp: 200, difficulty: "hard" }), [...keys]);
 
@@ -302,16 +307,26 @@ describe("Lord Alabaster, The Collection", () => {
     const next = plantHand(game, ride(having(played(dealt("kickflip", "heelflip", "five_o"), "kickflip"), 200)), ["heelflip", "five_o"]);
     expect([lands(next), lands(played(next, "heelflip")), lands(played(next, "five_o"))]).toEqual([2 * kick!, 2 * kick! + 2 * heel!, 2 * kick! + grind!]);
   });
-  it("drops nothing on her once a landing has felled him", () => {
-    const s = edit(game, played(dealt("kickflip"), "kickflip"), (es) => void (es.enc.enemies[0]!.hp = 1));
-    const land = viewOf(s).lands[0]!;
-    expect([land.landing.endsFight, land.landing.trick]).toEqual([true, undefined]);
-    const after = endTurn(game, s, land.payload.replace("endTurn:", "")).state;
-    expect([after.run.lastEncounter?.result, after.run.hp]).toEqual(["victory", s.run.hp]);
+  it("gets up once when he falls, says so before, and hangs all four up again, the one over her head too; and the second time he is down for good", () => {
+    const first = ride(having(played(dealt("smith", "kickflip"), "smith"), 200));
+    const s = edit(game, played(having(plantHand(game, first, ["kickflip"]), 200), "kickflip"), (es) => void (es.enc.enemies[0]!.hp = 1));
+    expect([pieces(s), shows(s)]).toEqual([[2, 2, 0, 1], [1, COLLECTION.own + PIECE]]);
+    const land = viewOf(s).lands[0]!, up = COLLECTION.hp[1].toLocaleString("en-US");
+    expect([land.landing.endsFight, land.landing.trick!.says, lordSays(s)]).toEqual([false, "Then he hangs all of it up again.", `When he falls he gets up once more with ${up} health, and hangs all four pieces up again.`]);
+    // His own blow is all that comes: her Block was for that and the piece.
+    const after = endTurn(game, having(s, COLLECTION.own), land.payload.replace("endTurn:", "")).state;
+    expect([s.run.hp - after.run.hp, lord(after).hp, lord(after).maxHp, pieces(after), shows(after), lordSays(after)]).toEqual([0, COLLECTION.hp[1], COLLECTION.hp[1], [0, 0, 0, 0], [1, COLLECTION.own], undefined]);
+    // The kinds that were down count once again, and bring their pieces with them.
+    const again = played(plantHand(game, after, ["smith"]), "smith");
+    expect([pieces(again), viewOf(again).lands[0]!.landing.trickPoints]).toEqual([[1, 1, 0, 0], viewOf(played(dealt("smith"), "smith")).lands[0]!.landing.trickPoints]);
+    const last = edit(game, again, (es) => void (es.enc.enemies[0]!.hp = 1)), ends = viewOf(last).lands[0]!;
+    expect([ends.landing.endsFight, ends.landing.trick]).toEqual([true, undefined]);
+    const won = endTurn(game, last, ends.payload.replace("endTurn:", "")).state;
+    expect([won.run.lastEncounter?.result, won.run.hp]).toEqual(["victory", last.run.hp]);
   });
   it("is half as heavy on Regular", () => {
     const s = plantHand(game, fightOf(game, fight("a3-collection"), ["kickflip", ...Array.from({ length: 10 }, () => "brace")], { hp: 90, difficulty: "regular" }), ["kickflip"]);
-    expect([lord(s).hp, shows(played(s, "kickflip")), shows(ride(s))]).toEqual([COLLECTION.hp * 0.65, [1, COLLECTION.piece.regular], [1, COLLECTION.own / 2]]);
+    expect([lord(s).hp, shows(played(s, "kickflip")), shows(ride(s))]).toEqual([COLLECTION.hp[0] * 0.65, [1, COLLECTION.piece.regular], [1, COLLECTION.own / 2]]);
   });
 });
 

@@ -14,11 +14,12 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { depthAt } from "../mechanics/line/deep-pool.ts";
 import { payOf } from "../mechanics/line/spot-verbs.ts";
+import { HAULS } from "../mechanics/line/spots-bosses.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
 import type { SpotPay, SpotTrickView } from "../mechanics/types.ts";
 import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { GOES_WITH_IT, HOLD, STRUCK } from "./beats.tsx";
-import { FALL } from "./hung-at.ts";
+import { FALL, HAULS_MS } from "./hung-at.ts";
 import { landingOn, placeTimes, playbackOf } from "./playback.ts";
 import { payMark } from "./place-marks.ts";
 import type { Priced, SeenPart } from "./costs.ts";
@@ -181,7 +182,7 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
     if (paid !== null && paid.to === null) strike();
     const name = paid?.thing ?? own;
     if (name === null || paid === null) return;
-    if (paid.thing !== null || paid.to === null || (paid.to === 1 && (trick.things[name] ?? 0) < 1)) run(name, (name === "bag" ? GOES_WITH_IT : name.startsWith("fall-") ? FALL.ms : HOLD.trick) / 1000, where(paid.foe), paid.rests);
+    if (paid.thing !== null || paid.to === null || (paid.to === 1 && (trick.things[name] ?? 0) < 1)) run(name, (name === "bag" ? GOES_WITH_IT : name.startsWith("fall-") ? FALL.ms : name === HAULS ? HAULS_MS : HOLD.trick) / 1000, where(paid.foe), paid.rests);
     else play(name, paid.to, where(paid.foe));
     // Once a trick, by its moment.
   }, [when]);

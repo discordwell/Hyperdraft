@@ -428,7 +428,10 @@ scene before it, the reward and the story are the ones of every way; his first l
 - **The rule:** the first trick of a kind brings its piece loose, and it swings in over her. As her turn ends, landed or
   ridden, it falls on her for 20, less her Block, and goes on over the edge into the pool. From her next turn it stands
   there with a ×2 on it, and every trick of that kind counts double. A card of two kinds brings two pieces down; one with no
-  symbol, none. If the landing fells him, nothing falls.
+  symbol, none.
+- **He gets up once.** When he falls, he has all four hauled up again, the ones in the pool and the ones over her head, and
+  stands there with 2,000 health where he had 4,500. Nothing falls on her that turn but his own blow. It says so on him, under
+  the pointer, from the first turn, and LAND says it of the landing that would fell him. The second time it is over.
 - **What he does himself:** nothing on turn 1, and 16 a turn from turn 2 on. All that comes is one number over his head: his
   own blow and the pieces that have come loose. LAND and RIDE ON say the same number, because both end the turn. He lets
   the pieces go with his own move: if she takes his turn from him, those that came loose hang there until he has one.
@@ -440,24 +443,29 @@ scene before it, the reward and the story are the ones of every way; his first l
   the next.
 - **It asks a big deck** whether to take 40 or 60 at once on the first turn, when he does nothing himself, for a second turn
   that counts double throughout.
-- **A turn-1 kill** has to be 7,000 with no kind doubled.
+- **No landing ends it,** however large: what it had to spare is lost, and the next line starts from nothing with no kind
+  doubled. A deck whose turn goes on after it lands can do both in one.
 - **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow.
 - **To make it harder or easier:** `COLLECTION.piece`. Every deck pays it once for each kind it wants, so it is felt by all of
-  them; `own` is felt by a deck that has no Block, and `hp` by one that is slow.
+  them; `own` is felt by a deck that has no Block, and `hp` by one that is slow. The second number of `hp` is a turn for every
+  deck however small it is, and dear for one that needs two or three turns to build a line.
 
-| Counted, the strongest test player, twelve decks at his door on Hard | Health | The middle fight | Turns | Runs it ended |
+Counted before he got up again, when he had all his health at once:
+
+| The strongest test player, twelve decks at his door on Hard | Health | The middle fight | Turns | Runs it ended |
 |---|---|---|---|---|
 | 8,000 health, 24 a piece, 20 his own | 32.7 | 38 | 3.9 | 2 of 12 |
-| **as he is:** 7,000, 20 and 16 | 29.7 | 34 | 3.9 | 1 of 12, by a debt's Bailiff after he had fallen |
+| 7,000, 20 and 16 | 29.7 | 34 | 3.9 | 1 of 12, by a debt's Bailiff after he had fallen |
 | 7,000, 16 and 12 | 25.2 | 31 | 4.1 | none |
-| as he is, on Regular | 5.2 | 4 | 2.5 | none |
+| 7,000, 20 and 16, on Regular | 5.2 | 4 | 2.5 | none |
 
-Fourteen other decks, another strong player, each at every last fight of an act: 11.1 for him, 18.6 for the Clean Floor, 5.4 for
-the Deep Pool as it was then, and he ended none of them.
+Fourteen other decks, another strong player, each at every last fight of an act: 11.1 for him in 2.6 turns, 18.6 for the Clean
+Floor, 5.4 for the Deep Pool as it was then, and he ended none of them. Such a deck deals 7,000 in one landing, so more health
+would only have put it off by a card or two. That is why he gets up: it is one more turn, and no blow is dearer.
 
 That player rides on under two and three pieces at once, on a turn that brings little Block, so lighter pieces save it little.
 They would make him free for a deck that takes them one or two at a time behind Block. Of the same decks, played by
-hand with one or two kinds a turn: *18 cards, 42 health:* three turns, 5 health. *15 cards, 60 health:* three turns and
+hand against 7,000 with one or two kinds a turn: *18 cards, 42 health:* three turns, 5 health. *15 cards, 60 health:* three turns and
 nothing, behind 121 Block and then 429. *20 cards, 40 health:* four turns, 1 health. *14 cards, 63 health and hardly any
 Block:* 27 for the first two pieces and 7 a turn after that, two big landings, and at 15 health he still had 3,609.
 
