@@ -30,6 +30,7 @@ export const LEAVES: Readonly<Record<string, Pic>> = {
   "foe/death-watch/rest": { url: new URL("../pictures/book/foe/death-watch/rest.webp", import.meta.url).href, w: 1478, h: 916, foot: [0.356, 0.999], tall: 1, arm: [{ url: new URL("../pictures/book/foe/death-watch/rest.beetle.webp", import.meta.url).href, pin: [0.535, 0.349], tip: [0.101, 0.764], share: 1 }, { url: new URL("../pictures/book/foe/death-watch/rest.beam.webp", import.meta.url).href, pin: [0.677, 0.328], share: 0 }] },
   "foe/doorhead/open": { url: new URL("../pictures/book/foe/doorhead/open.webp", import.meta.url).href, w: 1267, h: 933, foot: [0.6, 0.999], tall: 0.98 },
   "foe/doorhead/rest": { url: new URL("../pictures/book/foe/doorhead/rest.webp", import.meta.url).href, w: 1080, h: 968, foot: [0.5, 0.999], tall: 1 },
+  "foe/dor/rest": { url: new URL("../pictures/book/foe/dor/rest.webp", import.meta.url).href, w: 1230, h: 860, foot: [0.4, 0.985], tall: 1 },
   "foe/dowager-1/rest": { url: new URL("../pictures/book/foe/dowager-1/rest.webp", import.meta.url).href, w: 527, h: 1032, foot: [0.499, 0.999], tall: 0.55 },
   "foe/dowager-empty-1/rest": { url: new URL("../pictures/book/foe/dowager-empty-1/rest.webp", import.meta.url).href, w: 527, h: 1032, foot: [0.499, 0.999], tall: 0.55 },
   "foe/dowager-2/rest": { url: new URL("../pictures/book/foe/dowager-2/rest.webp", import.meta.url).href, w: 955, h: 1176, foot: [0.491, 0.999], tall: 1 },

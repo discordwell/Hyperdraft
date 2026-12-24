@@ -1,22 +1,29 @@
-// The last fight: Perkin Loy, in the shells he has to hand. The King's; whatever she broke at the end of the second act,
-// and of the first; and her own of eleven years ago. Break one and he is out on the floor, running for the next, and
-// what she does to him there is done to that one already. Only hers lies to his hand: he is in it at once, and she meets
-// it whole, for one blow of his at least. Out of the last there is only the man.
+// The last fight: Perkin Loy, in one of the ways a run draws (`LOYS`). Each begins with another foe and has a rule of its
+// own; out of the last shell of each there is only the man, and he is one and the same (`undone`, `sits`).
+// In the shells he has to hand (`wears`, `runs`): the King's; whatever she broke at the end of the second act, and of the
+// first; and her own of eleven years ago. Break one and he is out on the floor, running for the next, and what she does to
+// him there is done to that one already. Only hers lies to his hand: he is in it at once, and she meets it whole, for one
+// blow of his at least.
+// Card for card (`follows`): in hers from the start, and what she plays decides what Loy does.
 
 import type { Content, EncSim, FallenFoe, FlagId, FoeTrait, StatusKey } from "../../../../packages/core/src/index.ts";
-import { changeStacks, defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, setFlag } from "../../../../packages/core/src/index.ts";
+import { changeStacks, defOf, defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, setFlag } from "../../../../packages/core/src/index.ts";
 import { LEFT, LOY as SAYS, brokeFlag } from "../../content/story.ts";
 import { TUNING, atCast } from "../moult.ts";
 import { hasStruck } from "./king.ts";
 import type { At, Beasts, Blow, Coming, DeedOf, Table } from "./own.ts";
-import { becomes, breaksBy, comesNext, isRest, might, notBelow, pick, quarterOf, risesAs, say, unit, whole, yourTurn } from "./own.ts";
+import { becomes, breaksBy, comesNext, isRest, might, notBelow, pick, plates, quarterOf, risesAs, say, unit, whole, yourTurn } from "./own.ts";
 
 /** The first of the shells and the last. Those between them are of the bosses she broke (`shellsOf`). */
 export const SHELLS = { king: "loy_king", hers: "loy_her" } as const;
 const bossesOf = (content: Content, act: 1 | 2): readonly string[] => Object.values(content.cases).filter((c) => c.act === act && c.tier === "boss").map((c) => c.enemies[0]!.enemy as string);
 /** The shells of an act's bosses that he has: a boss `x` whose shell he can wear is a beast `loy_x` too (content/foes/act3.ts). */
 export const shellsOf = (content: Content, act: 1 | 2): readonly string[] => bossesOf(content, act).map((id) => `loy_${id}`).filter((id) => id in content.enemies);
-export const OPEN = "loy_open", CAST = "loy_cast", MAN = "loy";
+export const OPEN = "loy_open", CAST = "loy_cast", MAN = "loy", YOU = "loy_you";
+/** The ways the last fight goes, by their cases: a run draws one of them (content/index.ts). */
+export const LOYS = ["a3_loy", "a3_loy_you"] as const;
+/** Loy, in whatever, or with nothing on. */
+export const isLoy = (foe: string): boolean => foe === MAN || foe.startsWith("loy_");
 
 export type LoyRule =
   /** One of his shells. `far`: the next lies a run away; `stops`: hers is the next; `last`: there is none after it; `light`: it is no more than a cast of hers, and does not come down on her. */
@@ -26,6 +33,8 @@ export type LoyRule =
   | { readonly is: "mended" }
   /** A hit of his that misses is struck again, once (moult.ts `missesOf`). */
   | { readonly is: "again" }
+  /** Loy's move hits once more for each attack of hers this turn, and puts Shell on for each other card (`dons`). Loy's health goes by thirds, one a turn. */
+  | { readonly is: "follows" }
   | { readonly is: "sits" };
 
 const maxOf = (a: At, id: string): number => enemyMaxHp(a.es.game, a.es.run, enemyDef(a.es.game.content, id as never));
@@ -39,6 +48,16 @@ function brokenIn(a: At, act: 1 | 2): readonly string[] {
   return boss === undefined ? [pick(a.es, "loy", has)] : has.filter((id) => id === `loy_${boss}`);
 }
 
+/** Where her hits of one turn stop, for one long health: at the next of its thirds, or nowhere in the last. */
+const stepBelow = (a: At): number => [2, 1].map((k) => Math.ceil((a.e.maxHp * k) / 3)).find((n) => n < a.e.hp) ?? 0;
+/** The last shell of any of the ways is broken: there is only the man, on the floor, and she spares him or does not (`sits`). */
+function undone(a: At, fallen: FallenFoe): void {
+  a.s.broke = { foe: a.e.uid };
+  const man = risesAs(a, fallen, MAN, "sits");
+  Object.assign(man.mine, { n: a.es.enc.turn, done: true });
+  breaksBy(man);
+  say(man, "undone", 1, `Loy undoes it, and sits down on the floor. “${SAYS.floor}”`);
+}
 /**
  * The shell he is in, or runs for, is broken. The one he was in comes down as that turn ends, and he gets into the next; out of the
  * King's he has a turn to run first, and out of a cast he runs at once. Into hers he does not run: "the last and most important
@@ -52,10 +71,7 @@ function out(a: At, fallen: FallenFoe, inCast: boolean): void {
   const next = loy.shells[loy.at];
   if (next === undefined) {
     delete loy.falls;
-    const man = risesAs(a, fallen, MAN, "sits");
-    Object.assign(man.mine, { n: a.es.enc.turn, done: true });
-    breaksBy(man);
-    return say(man, "undone", 1, `Loy undoes it, and sits down on the floor. “${SAYS.floor}”`);
+    return undone(a, fallen);
   }
   // One that still comes down as he runs past the next is the only one that does: he had not got that one on.
   if (!running && !inCast) loy.falls = a.e.enemy as string;
@@ -219,6 +235,24 @@ export const LOY: Table<LoyRule> = {
   },
   // 2026-12-23, the lead: whoever lives by misses won this fight without being asked anything. A shell takes his hits as before.
   again: { words: { name: "Hits again", says: () => "When a hit of Loy's misses, Loy hits again, once." } },
+  // n: her attacks this turn; more: her other cards. A jar is none.
+  follows: {
+    words: {
+      name: "Card for card",
+      says: () => "Loy hits you twice, and once more for each attack you play. Each other card puts Shell on Loy, and when you moult, Loy moults.",
+      more: () => `Loy does it as your turn ends. Jars do not count. Loy's moult takes off all of Loy's Shell, for 1 Might for every ${TUNING.per} of it.`,
+    },
+    again: (a, _r, _move, times) => times + a.mine.n,
+    card(a, _r, card) {
+      if (defOf(a.es.game, a.es.run, card).type === "attack") a.mine.n += 1;
+      else a.mine.more += 1;
+    },
+    turn: (a) => void Object.assign(a.mine, { n: 0, more: 0, stop: stepBelow(a) }),
+    floor: (a) => a.mine.stop || null,
+    marks: (a) => (a.mine.stop ? [{ id: "keeps", name: "Not below", n: a.mine.stop, says: `No hit takes Loy below ${a.mine.stop} this turn.` }] : []),
+    moulted: (a) => void (a.e.block > 0 && climbsOut(a, climbGives(a))),
+    gone: (a, _r, was) => void (was.was.hp <= 0 && undone(a, was)),
+  },
   // n: the turn he sat down in; done: what happens now is not her doing, and does nothing to him.
   // 2026-12-23, the lead: "Nobody spares him without choosing." She has one whole turn with him sitting there, after the one
   // his last shell broke in; if she ends it and has not hit him, he puts the old gauntlet down and goes. On that turn he shows it,
@@ -254,16 +288,18 @@ function rested(a: At): void {
 /** How it ended, for the story. */
 const ends = (a: At, how: FlagId): void => void setFlag(a.es, how);
 
+/** The Might a moult of Loy's gives, and that moult: all the Shell off, as hers. */
+const climbGives = (a: At): number => Math.floor(a.e.block / TUNING.per);
+function climbsOut(a: At, gives: number): void {
+  loseBlock(a.es, unit(a.e), a.e.block);
+  say(a, "sheds", gives, "Loy climbs out, the way you do.");
+  might(a.es, a.e, gives, "copies");
+}
+
 export const LOY_DEEDS = {
-  sheds: {
-    says: (n) => `gains ${n} Might`,
-    now: (a) => Math.floor(a.e.block / TUNING.per),
-    does(a, now) {
-      loseBlock(a.es, unit(a.e), a.e.block);
-      say(a, "sheds", now, "Loy climbs out, the way you do.");
-      might(a.es, a.e, now, "copies");
-    },
-  },
+  sheds: { says: (n) => `gains ${n} Might`, now: climbGives, does: climbsOut },
+  /** Shell for each card of hers this turn that was no attack (`follows`). */
+  dons: { says: (n) => `gains ${n} Shell`, now: (a, n) => n * a.mine.more, does: (a, now) => plates(a.es, a.e, now, "follows") },
   runs: { says: () => "pulls on the next shell" },
   takes_cast: { says: (n) => (n > 0 ? "pulls on your cast" : "pulls on the next shell"), now: (a) => castFor(a)?.n ?? 0 },
   // 2026-12-23, the lead's words.
