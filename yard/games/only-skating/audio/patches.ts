@@ -437,6 +437,14 @@ export const PATCHES = {
       knock(s, t, 1300, 0.7 * k, 0.012);
     }
   }),
+  // A long thin rod breaks under his hand: dry, all at once, and its far end on the stones after it.
+  "foe.rod": fx(620, -9, (s0) => {
+    const s = room(s0, { long: 0.6, wet: 0.2, bright: 3600 });
+    knock(s, 0.01, 2900, 1.2, 0.006);
+    ply(s, 0.012, s.vary(690, 0.04), 1);
+    chips(s, 0.014, 0.08, 7, [-20, -12], [2800, 7600]);
+    for (const [t, k] of [[0.13, 0.5], [0.2, 0.24], [0.245, 0.12]] as const) struck(s, { at: s.vary(t, 0.05), f: s.vary(1180, 0.04), peak: k, ring: 0.05, dull: 0.7 });
+  }),
   // One in a picture frame is struck: the wood of it knocks, and the pane rings in its groove.
   "foe.frame": fx(460, -11, (s0) => {
     const s = room(s0, { long: 0.35, wet: 0.14, bright: 3800 });

@@ -33,7 +33,7 @@ const SOLDIER: Way = { ...MAN, reach: .92 }, KNIGHT: Way = { on: 'legs', stride:
 /** By whose he is: a foe's own row, or that of the body he stands in (../bodies.ts), or of the figure he is drawn as (cast.ts `aliases`). */
 const WAYS: Readonly<Record<string, Way>> = {
   levy: SOLDIER, trooper: SOLDIER, sergeant: { ...MAN, reach: 1.1 }, bailiff: { ...MAN, reach: .72, kicks: .5 },
-  attendant: KEEPER, framer: KEEPER, alabaster: { ...MAN, stride: 120, reach: .52, kicks: .46 },
+  attendant: KEEPER, framer: KEEPER, lord: { ...MAN, stride: 120, reach: .52, kicks: .46 },
   unbending: KNIGHT, oathless: KNIGHT, brute: { on: 'legs', stride: 108, jolt: 1, reach: 1.24, kicks: .78 },
   cook: { on: 'legs', stride: 124, jolt: 1.6, reach: 1.24, kicks: .78 }, prizefighter: { on: 'legs', stride: 138, jolt: 1.6, reach: .7, kicks: .42 }, receiver: { on: 'legs', stride: 130, reach: 1.06, kicks: .5 },
   provost: OFFICER, marshal: OFFICER, velvet: { on: 'rides', stride: 200, reach: .5 }, bought: { on: 'rides', stride: 200, reach: .7 },

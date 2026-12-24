@@ -273,7 +273,7 @@ function nextIn(es: EncSim, s: LineState, landing: Landing | null = null): Pick<
     const { pattern } = enemyDef(es.game.content, x.enemy);
     const first = x.opensOn ?? pattern.opener[0] ?? (pattern.then.kind === "cycle" ? pattern.then.order[0] : undefined);
     const n = first === undefined ? null : hitsOf(actionDef(pattern, first, es.run.difficulty), oathsNow(es));
-    return n === null ? null : Math.round(n * evenShare(es.game, es.enc.caseId, x.enemy, first!));
+    return n === null ? null : Math.round(n * evenShare(es.game, es.enc.caseId, x.enemy, first!, es.run.difficulty));
   });
   const own = slots.length === 0 ? null : swingsHere(es, s, landing);
   const comes = slots.length === 0 ? null : spotComes(es, s);
