@@ -6,16 +6,12 @@ import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { useDesignBox } from "../../../shell/src/app/box.ts";
 import type { Form } from "../../../shell/src/layout/screens.ts";
-import { artManifest } from "../shared/assets/resolve.ts";
 import { ahead } from "../shared/assets/ahead.ts";
-import { shapeAt } from "../shared/assets/shapes.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { TITLE_AUGIE, titlePicture } from "../shared/layout/title-picture.ts";
-import type { Stance } from "./actors.ts";
+import { SHOWN, atRest, falling, feetOf } from "./at-rest.ts";
 import { bodyOf, loadBody, loadFolds } from "./body.ts";
 import { stageResolution } from "./resolution.ts";
-import { IDLES } from "./rig.ts";
-import type { Shown } from "./standing.ts";
 import { Standing } from "./standing.ts";
 import { DOOR_SPOT, DOOR_TALL, HIS_SPOT, TitleStreet } from "./title-street.ts";
 import { breathAt, windAt } from "./title-night.ts";
@@ -32,43 +28,6 @@ const WET = 4;
 
 /** Where Augie's shadow falls: away from the marquee, over the stones toward us. */
 const SHADOW = [-0.66, -0.13] as const;
-
-const BLACK = new THREE.Color(0);
-const SHOWN: Shown = { tint: null, toward: 0, drain: 0, value: 1, alpha: 1, rim: 0, rimColor: BLACK, clip: null, lamp: 0, act: 1, side: 1, sway: 0, now: 0, time: 0, still: true };
-
-/** Someone at rest with his feet at (`x`, `y`) on the page, `tall` pixels high, at `t` seconds. */
-function atRest(id: string, x: number, y: number, tall: number, side: 1 | -1, t: number): { readonly stance: Stance; readonly sway: number } | null {
-  const shape = shapeAt(`${restOf(id)}.webp`);
-  if (shape === null) return null;
-  const entry = artManifest()?.characters[id];
-  const idle = IDLES.medium;
-  const turn = ((t * 1000) / idle.period) * Math.PI * 2;
-  const k = tall / (shape.bottom - shape.top);
-  const sway = Math.sin(t * 0.62);
-  return {
-    sway,
-    stance: {
-      id, file: restOf(id), art: { ...shape, texture: null, mask: null, status: "real" }, ax: entry?.anchor ?? shape.feetX, ay: entry?.baseline ?? shape.bottom,
-      x, y, ground: y, sx: k * side, sy: k, lean: idle.sway * sway, turn: 0,
-      body: { rise: -0.5 * idle.rise * Math.cos(turn), nod: -0.5 * idle.nod * Math.cos(turn - idle.lag * Math.PI * 2), waist: 0, hem: 0 }, from: null,
-    },
-  };
-}
-
-/** The feet a body is placed by, as the fight's stage gives them (actors.ts `askBodies`). */
-const feetOf = (id: string): { readonly x: number; readonly y: number } => {
-  const entry = artManifest()?.characters[id];
-  const shape = shapeAt(`${restOf(id)}.webp`);
-  return { x: entry?.anchor ?? shape?.feetX ?? 0, y: entry?.baseline ?? shape?.bottom ?? 0 };
-};
-
-/** A light that falls from `x`, `y`, `z`. */
-function falling(scene: THREE.Scene, color: number, much: number, x: number, y: number, z: number): THREE.DirectionalLight {
-  const l = new THREE.DirectionalLight(color, much);
-  l.position.set(x, y, z);
-  scene.add(l);
-  return l;
-}
 
 type Fit = { readonly scale: number; readonly form: Form };
 
@@ -114,7 +73,7 @@ export class Picture {
     this.theirs.add(new THREE.HemisphereLight(0xff6a86, 0x2a0414, 0.7), this.other.root);
     falling(this.theirs, 0xffb070, 1.2, 4, 3, 0.6);
     this.passing = [falling(this.his, 0xfff0d2, 0, 0, 1, 4), falling(this.theirs, 0xfff0d2, 0, 0, 1, 4)];
-    this.ready = Promise.all([TitleStreet.load(), loadBody(restOf(AUGIE), feetOf(AUGIE))]).then(([street, body]) => {
+    this.ready = Promise.all([TitleStreet.load(), loadBody(restOf(AUGIE), feetOf(restOf(AUGIE)))]).then(([street, body]) => {
       if (this.gone) return street.destroy();
       this.street = street;
       if (body !== null) street.standsIn(body, TITLE_AUGIE.tall * 941);
@@ -131,7 +90,7 @@ export class Picture {
     this.still = still;
     if (at === this.at) return;
     this.at = at;
-    if (at !== null) void ahead.settled().then(() => (this.gone ? null : Promise.all([loadBody(restOf(at), feetOf(at)), loadFolds(restOf(at))]))).then(() => this.still && this.draw(0));
+    if (at !== null) void ahead.settled().then(() => (this.gone ? null : Promise.all([loadBody(restOf(at), feetOf(restOf(at))), loadFolds(restOf(at))]))).then(() => this.still && this.draw(0));
   }
 
   look(x: number, y: number): void {
@@ -166,15 +125,15 @@ export class Picture {
 
     const unit = 5 / h;
     const here = street.onPage(HIS_SPOT);
-    const his = atRest(AUGIE, here.x, here.y, TITLE_AUGIE.tall * rect.h, 1, t);
+    const his = atRest({ file: restOf(AUGIE), x: here.x, y: here.y, tall: TITLE_AUGIE.tall * rect.h }, t);
     const breath = breathAt(t);
     this.key.intensity = 2.5 * (1 + 2 * breath);
     if (his !== null) this.augie.show(his.stance, { ...SHOWN, sway: his.sway, now: t, time: t, lamp: 0.35, falls: SHADOW, wind: this.still ? 0 : windAt(t), dark: bodyOf(restOf(AUGIE)) === null }, 0, unit, w / 2, h / 2);
     const door = street.onPage(DOOR_SPOT);
     const lit = street.lampsOn(DOOR_SPOT);
-    const theirs = this.at === null ? null : atRest(this.at, door.x, door.y, DOOR_TALL * rect.h, -1, t + 2);
+    const theirs = this.at === null ? null : atRest({ file: restOf(this.at), x: door.x, y: door.y, tall: DOOR_TALL * rect.h }, t + 2);
     this.other.root.visible = theirs !== null;
-    if (theirs !== null) this.other.show(theirs.stance, { ...SHOWN, sway: theirs.sway, now: t + 2, time: t, side: -1, value: 0.18 + 1.1 * lit.bright, dark: bodyOf(theirs.stance.file) === null }, 0, unit, w / 2, h / 2);
+    if (theirs !== null) this.other.show(theirs.stance, { ...SHOWN, sway: theirs.sway, now: t + 2, time: t, side: -1, mirrored: true, value: 0.18 + 1.1 * lit.bright, dark: bodyOf(theirs.stance.file) === null }, 0, unit, w / 2, h / 2);
     for (const [light, spot] of [[this.passing[0]!, HIS_SPOT], [this.passing[1]!, DOOR_SPOT]] as const) {
       const l = street.lampsOn(spot);
       light.intensity = 3.2 * l.bright;

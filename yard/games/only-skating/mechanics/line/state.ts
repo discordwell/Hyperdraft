@@ -129,11 +129,11 @@ function remembered(es: EncSim, s: LineState | null, before: Remembered | undefi
   return { best: Math.max(before?.best ?? 0, top), longest: Math.max(before?.longest ?? 0, s.longest) };
 }
 
-/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with; the Notched Deck's points; what whoever came with her has done; the marks the act's spots have left her with; how many times over the last landing that won a fight could have won it all; and what the run counts of its tricks and is refused next (`boards.ts`). Null for nothing. */
+/** What the run keeps of the line as a fight closes: under Long Ride Home, the bar it was won with, but for a fight won on its first turn (a bar that grew from one such win to the next won most of Act 1 for nothing); the Notched Deck's points; what whoever came with her has done; the marks the act's spots have left her with; how many times over the last landing that won a fight could have won it all; and what the run counts of its tricks and is refused next (`boards.ts`). Null for nothing. */
 export function keepLine(es: EncSim, s: LineState | null, before: LineRun | null): LineRun | null {
   // A copy the Wood Chipper made has its card's points, and is gone with the fight.
   const notches = Object.fromEntries(Object.entries(s?.notches ?? before?.notches ?? {}).filter(([uid]) => s?.chips?.includes(Number(uid)) !== true));
-  const bar = s !== null && es.enc.outcome === "victory" && es.run.relics.includes(part("long_ride_home")) ? { ...(s.wonWith ?? s.bar) } : null;
+  const bar = s !== null && es.enc.outcome === "victory" && es.enc.turn > 1 && es.run.relics.includes(part("long_ride_home")) ? { ...(s.wonWith ?? s.bar) } : null;
   const company = s?.company ?? before?.company ?? NO_COMPANY;
   const over = s?.over ?? before?.over ?? null;
   const tally = tallyAfter(es, s, before?.tally);

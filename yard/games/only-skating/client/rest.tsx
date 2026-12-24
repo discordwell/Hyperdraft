@@ -74,7 +74,7 @@ export function restClose(things: readonly RestThing[], key: string, px: number,
   return {
     key: t.k,
     show: { picture: <ThingPicture art={t.art} px={px} />, name: t.tip.title, text: t.tip.line },
-    take: t.word,
+    take: { word: t.word },
     ...(t.name !== "rest" ? {} : hang === undefined || health === undefined ? { stays: "stands" as const } : { rest: { art: t.art, hang, ...health, to: Math.min(health.max, health.hp + heal), stands: STANDS.rest, ...(heal > 0 ? { attrs: saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [t.k] }) } : {}) } }),
   };
 }
@@ -115,7 +115,7 @@ export function RestPlace(props: { readonly things: readonly RestThing[]; readon
           <div data-region="rest-picture">
             <PlacePicture art={pump ? scenePictureKey("a4-rest", 1) : "thing/rest"} frame={frame} at={at}>{!pump && <PageLife on="rest" lamp={<Art artKey="thing/rest" w={Math.round(frame.w * at.k)} h={Math.round(frame.h * at.k)} fit="fill" />} />}</PlacePicture>
           </div>
-          {velvet && <Person who={{ ...HOME_PEOPLE.velvet, shadow: false }} x={room.w * 0.9} feet={room.h - band + 4} h={Math.round(330 * at.k)} />}
+          {velvet && <Person who={{ ...HOME_PEOPLE.velvet, shadow: false }} x={room.w * 0.885} feet={room.h - band + 4} h={Math.round(330 * at.k)} />}
           {props.children}
           {hung.map(({ t, px, x, top: y }) => {
             const does: Placed["does"] = t.once ? { looks: t.k, onLook: look } : { takes: t.k };

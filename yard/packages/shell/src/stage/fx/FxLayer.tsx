@@ -64,12 +64,12 @@ const POP_RISE = 36;
  * A blow's number on the figure it hit: there on the blow's own frame and hit in a little further, still while the blow is
  * read, then up and away. Its sign is an element of its own (`data-fx-sign`), for a game whose sheet leaves it out.
  */
-function OnBody(props: { readonly it: Pop; readonly since: number; readonly left: number; readonly glyphs: GlyphSet }) {
-  const { it, since, left } = props;
+function OnBody(props: { readonly it: Pop; readonly since: number; readonly left: number; readonly strays: number; readonly glyphs: GlyphSet }) {
+  const { it, since, left, strays } = props;
   const going = it.still ? 0 : Math.min(1, Math.max(0, 1 - left / ON_BODY.goes));
   const slam = it.still ? 1 : 1 + 0.25 * (1 - ease(Math.min(1, since / ON_BODY.lands)));
   return (
-    <div data-fx="pop" data-fx-of={it.of} data-fx-who={it.who} data-fx-still={it.still ? "true" : undefined} style={{ position: "absolute", left: it.at.x, top: it.at.y - POP_RISE * going ** 2, opacity: 1 - going, transform: `translate(-50%, -50%) scale(${slam})` }}>
+    <div data-fx="pop" data-fx-of={it.of} data-fx-who={it.who} data-fx-still={it.still ? "true" : undefined} style={{ position: "absolute", left: it.at.x + strays, top: it.at.y - POP_RISE * going ** 2, opacity: 1 - going, transform: `translate(-50%, -50%) scale(${slam})` }}>
       <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: "0.12em", fontSize: popSize(it), lineHeight: 1, whiteSpace: "nowrap", color: it.force > 0.45 ? "var(--game-pop-hot, inherit)" : undefined, textShadow: "var(--game-pop-edge, 0 0 4px var(--ink), 0 2px 0 var(--ink))" }}>
         {it.of === "blocked" && <Glyph glyphs={props.glyphs} name={props.glyphs["guard"] === undefined ? "block" : "guard"} size="0.72em" />}
         <span>
@@ -180,7 +180,7 @@ export function FxLayer(props: FxLayerProps) {
             </div>
           );
         }
-        if (it.room !== null) return <OnBody key={it.id} it={it} since={(t - it.from) / factor} left={(it.until - t) / factor} glyphs={props.glyphs} />;
+        if (it.room !== null) return <OnBody key={it.id} it={it} since={(t - it.from) / factor} left={(it.until - t) / factor} strays={props.drawnAt?.(it.who)?.strays ?? 0} glyphs={props.glyphs} />;
         // At motion off the number stands still beside the plate until it goes.
         const dy = it.still ? 0 : -36 * ease(f);
         const opacity = it.still || f <= 0.8 ? 1 : 1 - (f - 0.8) / 0.2;

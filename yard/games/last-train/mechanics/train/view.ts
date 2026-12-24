@@ -18,7 +18,7 @@ import { aflame, carWords } from "./words.ts";
 /** Why a carriage sits out the next pass: a foe stands on it, it was told to miss one turn (`sitOut`, a foe's `freeze`), or Drag. */
 export type Sits = "boarder" | "rest" | "drag";
 
-/** One carriage as the player sees it. `sits`: why it sits out the next pass, or null. `chip`: what it will do there. */
+/** One carriage as the player sees it. `sits`: why the card coupled there, or laid there this turn, sits out the next pass, or null. `chip`: what it will do there. */
 export type FlatcarView = {
   readonly flatcar: number;
   readonly card: { readonly uid: number; readonly name: string; readonly key: string; readonly paint: Paint | null } | null;
@@ -127,8 +127,10 @@ export function trainObserve(game: Game, s: TrainState, cards: Readonly<Record<s
     if (uid === undefined) {
       const l = s.laid.find((x) => x.flatcar === f);
       const c = l === undefined ? undefined : cards[String(l.card)];
-      const chip = l === undefined ? "empty" : ((c === undefined ? null : doesNow(game, coupledOn, l!.card, c, { flatcar: f, coupled: loaded })) ?? "A dead carriage.");
-      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true }, boarded, sits: null, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0 });
+      // A foe felled by a card climbs onto one laid the same turn (forecast.ts `arrives`), which then couples and does nothing.
+      const sits: Sits | null = l !== undefined && boarded && !(coupledOn !== null && holdsNow(coupledOn, "worksBoarded")) ? "boarder" : null;
+      const chip = l === undefined ? "empty" : sits !== null ? `Sits out: ${SITS[sits]}.` : ((c === undefined ? null : doesNow(game, coupledOn, l.card, c, { flatcar: f, coupled: loaded })) ?? "A dead carriage.");
+      flatcars.push({ flatcar: f, card: null, laid: l === undefined ? null : { ...named(l.card), stays: l.read === true || boarded }, boarded, sits, chip, cows: 0, herd: 0, alight: null, goesOut: false, last: 0 });
       continue;
     }
     // What the train remembers of a carriage is kept by its card, so it goes with the card when two change places.
@@ -172,7 +174,7 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   const said = (c: { readonly name: string; readonly paint: Paint | null }): string => `${c.name}${c.paint === null ? "" : ` (${c.paint})`}`;
   for (const f of v.flatcars) {
     if (f.card !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.card)}. ${f.chip}${aboard(f.cows)}${f.last > 0 ? ` It last dealt ${f.last}.` : ""}`);
-    else if (f.laid !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.laid)}, coupled this turn: it activates as your turn ends${f.laid.stays ? ", and it stays, for a card you played counted it" : ", and until then you can take it back"}. ${f.chip}`);
+    else if (f.laid !== null) lines.push(`  Carriage ${f.flatcar}: ${said(f.laid)}, coupled this turn: ${f.sits === null ? "it activates as your turn ends, and " : ""}${f.laid.stays ? `it stays, for ${f.boarded ? "a foe stands on it" : "a card you played counted it"}` : `until ${f.sits === null ? "then" : "your turn ends"} you can take it back`}. ${f.chip}`);
     else lines.push(`  Carriage ${f.flatcar}: empty.`);
   }
   if (v.cab > 0) lines.push(`  In the cab: ${v.cab === 1 ? "1 cow" : `${v.cab} cows`}, for the next card you couple.`);

@@ -122,6 +122,17 @@ describe("a card laid in the turn", () => {
     expect(refusal(armoured, `lift:${hand[1]!}`)).toBe("a card you played counted Headbutt, so it stays on carriage 1");
   });
 
+  // Regression (2026-12-24): a card laid behind the train took the Devil on as he climbed aboard, and was then taken back
+  // with its energy, so he stood on an empty carriage and nothing sat out.
+  it("promise 2: it stays once a foe has climbed onto it", () => {
+    const { s, hand } = fightWith(game, { hand: ["headbutt", "brace"], energy: 3 });
+    const laid = lay(s, hand[0]!, 1);
+    trainIn(laid).boarders["1"] = read(s).enc.enemies[0]!.uid;
+    expect(refusal(laid, `lift:${hand[0]!}`)).toBe("a foe stands on Headbutt, so it stays on carriage 1");
+    expect(refusal(laid, `lay:${hand[0]!}@2`)).toBe("a foe stands on Headbutt, so it stays on carriage 1");
+    expect(viewOf(laid).flatcars[0]!.laid).toMatchObject({ stays: true });
+  });
+
   it("is what a foe that names a carriage goes for, as it will be when the foe acts", () => {
     const { s, hand } = fightWith(game, { hand: ["headbutt", "brace"], cars: ["brace"], foes: "second", energy: 3 });
     // The heeler snaps at the back carriage.

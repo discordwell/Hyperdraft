@@ -9,7 +9,7 @@ import { beforeAll, expect, it } from "vitest";
 import type { FlagId } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { RAGMAN_PAYING, WORD_OUT } from "../../../content-noir/src/act1/flags.ts";
-import { HisInFight } from "../../src/shared/ui/His.tsx";
+import { Corner } from "../../src/shared/ui/Corner.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import { FrameContext } from "../../src/shared/layout/phone.ts";
@@ -46,7 +46,7 @@ it("counts on its tab the lines it marks, and none once it has been open", () =>
   const page = (what: ReactElement): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(FrameContext.Provider, { value: frameAt(1728, 934) }, what)));
   const open = (): string => page(createElement(Drawers, { kind: "casebook" }));
   const marks = (): number => tagsWith(open(), { "data-new": "true" }).length;
-  const onTab = (): string | undefined => /data-control="casebook"[^]*?<small>(\d+)<\/small>/.exec(page(createElement(HisInFight, { purse: false, u: 1 })))?.[1];
+  const onTab = (): string | undefined => /data-control="casebook"[^]*?<small>(\d+)<\/small>/.exec(page(createElement(Corner)))?.[1];
   expect(marks()).toBe(s.casebook().flatMap((d) => d.notes).length);
   expect(onTab()).toBe(String(marks()));
   store.readCasebook();

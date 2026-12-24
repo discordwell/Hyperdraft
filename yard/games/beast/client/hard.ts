@@ -1,4 +1,4 @@
-// What the hard setting does, said from the pack's own economy on the new-run page's HARD (game.ts `GameWords.hard`;
+// What the hard setting does, said from the pack's own economy (game.ts `GameWords.hard`;
 // ask T7-hard-healing: the shell said "less healing" for a game whose rests heal the same on both difficulties). The
 // template's line, with where the healing is less said exactly (beast heals after a boss alone, and less on Hard), and
 // the hard setting's junk card, which core puts in every Hard deck (run/new-run.ts, `content.hardJunk`; ask
@@ -6,7 +6,7 @@
 
 import type { Economy } from "../../../packages/core/src/index.ts";
 
-/** What Hard does, in a line of its own on the page a run begins on, whichever setting is picked (as asked, 2026-12-23). */
+/** What Hard does, in a line of its own under HARD on the title (as asked, 2026-12-23; under its button alone, 2026-12-24). */
 export const ON_HARD = "On Hard, more come in, they hit harder, and one card in your deck can't be played.";
 
 export function hardLine(e: Pick<Economy, "healAfterCase" | "bossHealMissing">): string {

@@ -40,6 +40,8 @@ export type FxRequest =
   | { readonly fx: "closed"; readonly words: string }
   /** What somebody loses, at his chest, as large as it is much; `blocked`: what his Block took of a blow it stopped whole. `nth`: which of a row. */
   | { readonly fx: "loss"; readonly unit: UnitRef; readonly n: number; readonly blocked: boolean; readonly nth: number }
+  /** Block goes from one of you to the other. */
+  | { readonly fx: "shield"; readonly from: UnitRef; readonly to: UnitRef; readonly n: number }
   /** What it pays flies into the purse. */
   | { readonly fx: "coins"; readonly gold: number }
   | { readonly fx: "stamp"; readonly target: string; readonly text: string; readonly size: "sm" | "lg"; readonly id?: string; readonly hold?: number }
@@ -78,8 +80,8 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
     return { fx: "loss", unit: e.target, n: through > 0 ? through : e.absorbed, blocked: through === 0, nth: d.cue.t === "event" ? (d.cue.blow?.nth ?? 0) : 0 };
   },
   hp: (e) => (e.cause === "heal" ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta}`, dir: "up" } : e.cause === "damage" ? null : { fx: "loss", unit: e.unit, n: -e.delta, blocked: false, nth: 0 }),
-  // The shield falls on his plate as a stamp (PlateParts.tsx `BlockShield`).
-  block: null,
+  // The shield falls on his plate as a stamp (PlateParts.tsx `BlockShield`); one that covers somebody else flies there first.
+  block: (e) => (e.from === undefined || e.delta <= 0 ? null : { fx: "shield", from: e.from, to: e.unit, n: e.delta }),
   status: (e) => (e.delta > 0 ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta} ${e.status.toUpperCase()}`, dir: "up" } : null),
   energy: null,
   drunk: (e) => (e.delta > 0 ? { fx: "pop", target: "[data-region=drunk]", text: `DRUNK ${e.after}`, dir: "up" } : null),

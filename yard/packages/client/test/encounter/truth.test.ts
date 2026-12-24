@@ -466,7 +466,7 @@ describe("the look's three cases (screen look 1, 2026-12-04)", () => {
   });
 
   // Defect 2: with a closing spend staged every chip still showed a hit that would not land.
-  it("defect 2: a closing spend staged clears every chip, the tag, the hatch and the tell", async () => {
+  it("defect 2: with a closing spend staged everybody pauses, and the tag, the hatch and the tell are gone", async () => {
     await assets();
     // The wine cellar's executable example before its last action, which closes the case (SPEC §11.1 beat 10).
     const t = testStore();
@@ -481,9 +481,9 @@ describe("the look's three cases (screen look 1, 2026-12-04)", () => {
     t.store.setStaging(parseSpendPayload(closing.action.payload)!.spend, parseSpendPayload(closing.action.payload)!.optionalFirst);
     markup = render(t.store);
     expect([...drawnHits(markup).values()].flat()).toEqual([]);
-    // No chip over a head or in the room: nothing acts after the case closes (rule 39).
-    expect(markup).not.toContain("data-intent-of=");
-    expect(markup).not.toContain("data-scene-chips=");
+    // Nothing acts after the case closes (rule 39): over every head and in the room stands the pause, and nothing else.
+    const signs = tagsWith(markup, {}).flatMap((t) => (/^<[a-z]+[^>]* data-chip-sym="([^"]*)"/.exec(t)?.[1] ?? []));
+    expect(new Set(signs)).toEqual(new Set(["hesitate"]));
     expect(drawnTag(markup).loss).toBe(0);
     expect(markup).not.toContain("data-hp-loss=");
     expect(markup).not.toContain("data-tell=");

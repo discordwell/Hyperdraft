@@ -15,6 +15,7 @@ import { useTip } from "../../shared/ui/Tip.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { Words } from "../../shared/ui/Words.tsx";
 import { Face } from "./parts.tsx";
+import { Plus } from "../../shared/ui/card/Name.tsx";
 
 const isSymbol = (name: string): name is SymbolName => name in SYMBOLS;
 
@@ -29,6 +30,7 @@ function Thing(props: { readonly door: DoorView; readonly act: number }) {
   return (
     <span className="door-thing">
       <Art assetKey={pic} act={props.act} fit={relic !== undefined ? "contain" : "cover"} />
+      {card !== undefined && <Plus face={card} corner />}
       {sign !== null && (
         <span className="door-thing-sign">
           <Sym name={sign} size={24} />

@@ -126,7 +126,7 @@ function planKey(progress: CaseProgress, bag: Bag, optionalFirst: boolean, defea
   for (const d of defeatDoneKeys) k.push(idOf(d));
   k.push(bag.wilds, ...bag.counts, progress.beats.length);
   for (const b of progress.beats) {
-    k.push(b.any === true ? -b.steps.length : b.steps.length);
+    k.push(b.any === true ? -b.steps.length : b.steps.length, b.nextTurn === true ? 1 : 0);
     for (const st of b.steps) {
       const goal = symbolGoalOf(st.def);
       k.push(idOf(st.key), st.filled ? 1 : 0, st.placed, goal === null ? 0 : idOf(goal));
@@ -157,7 +157,9 @@ function sameKey(a: readonly number[], b: readonly number[]): boolean {
 function searchPlacement(progress: CaseProgress, bag: Bag, optionalFirst: boolean, defeatDoneKeys: readonly StepKey[], hold: boolean, wishes: readonly Wish[]): PlacementPlan {
   const total = bagSize(bag);
   const search = new BeatSearch(progress.beats, new Set(defeatDoneKeys), hold, wishes);
-  const start = progress.beats.findIndex((b) => b.steps.some((s) => !s.filled));
+  const open = progress.beats.findIndex((b) => b.steps.some((s) => !s.filled));
+  // One that waits for the next turn takes nothing in this one (content BeatDef `nextTurn`).
+  const start = progress.beats[open]?.nextTurn === true ? -1 : open;
   const optional = openOptional(progress.optional, optionalFirst);
 
   // Rule 42: put first, the optional step takes as many as it can, which ones chosen for the case's sake. Otherwise the
@@ -209,6 +211,7 @@ export function holdsNow(progress: CaseProgress, defeatDoneKeys: readonly StepKe
       return goal === null || goal.count - s.placed > 0;
     });
     if (waiting.length === 0) continue;
+    if (b.nextTurn === true) return false;
     return waiting.every((s) => symbolGoalOf(s.def) === null);
   }
   return false;
@@ -380,7 +383,7 @@ class BeatSearch {
       const held = this.hold ? holdFrom(this.beats, bi + 1, rest, this.done) : EMPTY_TAKE;
       return { filled, progress: progress + takeSize(held), steps, held };
     }
-    const next = this.from(bi + 1, rest);
+    const next = this.beats[bi + 1]?.nextTurn === true ? NO_WALK : this.from(bi + 1, rest);
     return { filled: filled + next.filled, progress: next.progress, steps: [...steps, ...next.steps], held: next.held };
   }
 }
@@ -393,6 +396,8 @@ class BeatSearch {
 function holdFrom(beats: readonly BeatState[], from: number, bag: Bag, done: ReadonlySet<StepKey>): Take {
   const room: { accepts: readonly boolean[]; left: number }[] = [];
   for (const b of beats.slice(from)) {
+    // Nothing waits for a beat that opens as a turn starts, nor past it.
+    if (b.nextTurn === true) break;
     for (const s of b.steps) {
       if (s.filled || done.has(s.key)) continue;
       const goal = symbolGoalOf(s.def);

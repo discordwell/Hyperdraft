@@ -525,6 +525,74 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.grains({ at: 0, span: 0.05, count: 8, dur: [0.002, 0.005], freq: [1500, 5000], q: 2, db: [-6, 0] });
     steel(s, 0.22, s.vary(1250, 0.05), 0.22, 0.7);
   }, 1),
+  // A chain off SCP-2317 (2026-12-24): its lock springs, the links run down over the rail faster and faster, and it lies in
+  // a heap, as long as it is seen to fall (client/chained.tsx `FALLS_MS`).
+  "chain.falls": fx(760, -4, (s) => {
+    latch(s, 0, 0.9);
+    let at = 0.1;
+    for (let i = 0; i < 13; i++) {
+      steel(s, at, s.vary(i % 2 === 0 ? 1180 : 940, 0.06), 0.05, 0.28 + 0.03 * i);
+      at += 0.062 - 0.0032 * i;
+    }
+    thump(s, 0.57, 120, 0.12, 0.5);
+    steel(s, 0.57, s.vary(290, 0.04), 0.16, 0.8);
+    s.grains({ at: 0.57, span: 0.12, count: 12, dur: [0.003, 0.008], freq: [900, 2800], q: 4, db: [-16, -5] });
+  }),
+  // SCP-1471's step from the far end of the room: no foot in it, only what the walls give back, twice, and it dies away slowly.
+  "follows.room": fx(1500, -16, (s) => {
+    for (const [at, a] of [[0, 1], [0.17, 0.65]] as const) {
+      s.burst({ at, dur: 0.12, type: "bandpass", freq: s.vary(620, 0.05), q: 1.1, attack: 0.01, peak: a });
+      s.tone({ type: "triangle", freq: s.vary(290, 0.04), to: 190, at, dur: 0.14, attack: 0.008, peak: 0.5 * a });
+      s.burst({ at: at + 0.02, dur: 2.6, type: "bandpass", freq: 760, to: 330, q: 0.7, attack: 0.04, peak: 0.55 * a });
+    }
+  }),
+  // The same step close by: a hard heel, the flat of the foot after it, and two claws that touch down last. No room round it.
+  "follows.step": fx(320, 0.5, (s) => {
+    s.footfall(0, 0.9, 1500);
+    s.tone({ type: "triangle", freq: s.vary(230, 0.04), to: 150, at: 0, dur: 0.06, attack: 0.001, peak: 0.6 });
+    s.footfall(0.17, 0.5, 2100);
+    for (const at of [0.215, 0.245]) s.burst({ at, dur: 0.009, type: "bandpass", freq: s.vary(3300, 0.06), q: 3, attack: 0.0004, peak: 0.5 });
+  }),
+  // It is right behind him: one dry breath let out through bone at his ear, and its teeth meet. No voice in it.
+  "follows.behind": fx(900, -8, (s) => {
+    const breath = s.noise(0, 0.72);
+    s.chain(breath, s.filter("bandpass", 2900, 1.4, { to: 1300, at: 0, until: 0.7 }), s.swell(0, 0.22, 0.12, 0.36, 0.8));
+    s.chain(s.noise(0, 0.72), s.filter("bandpass", 5200, 2), s.swell(0.04, 0.2, 0.1, 0.32, 0.22));
+    for (const [at, f] of [[0.74, 1650], [0.785, 1320]] as const) s.modal(at, [{ f: s.vary(f, 0.03), decay: 0.03, amp: 0.8 }, { f: s.vary(f * 2.3, 0.03), decay: 0.016, amp: 0.4 }]);
+  }),
+  // Its blow: both arms come down through the air, and the jaws shut as they land (0.3 s on, with the blow itself), bone on bone over the weight of it.
+  "follows.strikes": fx(760, 5, (s) => {
+    s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 300, to: 1300, q: 1.2, attack: 0.2, peak: 0.55 });
+    thump(s, 0.3, 58, 0.34, 1);
+    s.burst({ at: 0.3, dur: 0.2, type: "lowpass", freq: 900, to: 260, q: 0.8, attack: 0.001, peak: 0.8 });
+    for (const [at, f, a] of [[0.3, 760, 0.8], [0.322, 1080, 0.6]] as const) s.modal(at, [{ f: s.vary(f, 0.02), decay: 0.07, amp: a }, { f: f * 2.4, decay: 0.035, amp: a * 0.5 }, { f: f * 4.1, decay: 0.02, amp: a * 0.3 }]);
+  }),
+  // SCP-939 looks for him by ear (2026-12-24, as asked: "a creature that lives by hearing must be heard itself"): both its
+  // ears go round three times, thin dry skin through the air, low and then higher, and snap taut where each turn ends (skin/foe-acts.ts `SEARCHES`).
+  "hunts.listens": fx(1420, -6.5, (s) => {
+    for (const [at, dur, f] of [[0, 0.24, 620], [0.3, 0.42, 860], [0.8, 0.42, 700]] as const) {
+      s.chain(s.noise(at, dur), s.filter("bandpass", f, 1.3, { to: f * 1.9, at, until: at + dur }), s.swell(at, dur * 0.55, dur * 0.1, dur * 0.35, 0.7));
+      s.grains({ at: at + 0.02, span: dur * 0.85, count: Math.round(dur * 46), dur: [0.004, 0.011], freq: [f * 1.6, f * 3.4], q: 4, db: [-15, -6], accel: 0.7 });
+      s.burst({ at: at + dur, dur: 0.05, type: "lowpass", freq: s.vary(1500, 0.06), to: 420, q: 1, attack: 0.001, peak: 0.85 });
+      s.tone({ type: "triangle", freq: s.vary(f * 0.42, 0.04), to: f * 0.26, at: at + dur, dur: 0.07, attack: 0.001, peak: 0.6 });
+    }
+  }),
+  // It goes down for its leap: its claws take hold, two and two, a breath is drawn in through all its teeth, and it is off the floor (0.4 s on) and in the air.
+  "hunts.leaps": fx(980, -8, (s) => {
+    for (const at of [0, 0.024, 0.1, 0.122]) s.burst({ at, dur: 0.011, type: "bandpass", freq: s.vary(3100, 0.1), q: 2.5, attack: 0.0004, peak: 0.8 });
+    s.chain(s.noise(0.05, 0.34), s.filter("bandpass", 1500, 1.8, { to: 4200, at: 0.05, until: 0.38 }), s.swell(0.05, 0.27, 0.03, 0.04, 0.6));
+    growl(s, 0.08, 0.32, 105, 0.6);
+    scrape(s, 0.4, 0.07, 3600, 2300, 0.9);
+    thump(s, 0.4, 120, 0.09, 0.8);
+    s.burst({ at: 0.44, dur: 0.5, type: "bandpass", freq: 330, to: 980, q: 1.1, attack: 0.2, peak: 0.5 });
+  }),
+  // It is back: its front feet, its hind feet with its weight on them, its claws sliding to a stop, and it blows out through its nose.
+  "hunts.lands": fx(520, -4, (s) => {
+    for (const [at, w, f] of [[0, 0.6, 1900], [0.04, 0.5, 2100], [0.13, 0.8, 1500], [0.16, 0.7, 1600]] as const) s.footfall(at, w, f);
+    thump(s, 0.13, 82, 0.12, 0.8);
+    scrape(s, 0.17, 0.13, 3300, 1900, 0.4);
+    s.burst({ at: 0.33, dur: 0.15, type: "bandpass", freq: 780, to: 380, q: 1.4, attack: 0.02, peak: 0.55 });
+  }),
 
   // ---- The door, and a thing caged
   // He slams the door: steel on steel, a boom in the frame, and the latch.
@@ -746,7 +814,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     s.chain(o, s.filter("lowpass", 700, 1), s.swell(0.02, 0.05, 0.4, 0.1, 0.8));
     bell(s, 0.1, 3520, 0.3, 0.3);
   }, 1),
-  // Spare Key: a ring of keys.
+  // Doorstop: a ring of keys.
   "keys.jingle": fx(480, -6, (s) => {
     for (let i = 0; i < 9; i++) s.modal(i === 0 ? 0 : s.between(0, 0.35), [{ f: s.between(3000, 6500), decay: s.between(0.05, 0.12), amp: s.between(0.4, 1) }]);
   }, 1),
@@ -1240,7 +1308,7 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
  * again when a sound here is drawn anew.
  */
 const THROWS: { readonly [K in BeastSound]?: number } = {
-  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "comes.arms": 17, "bars.shiver": 2, "hype.up": 17, "lands.rug": 1, "lands.person": 2,
+  "card.play": 2, "card.shuffle": 1, "card.back": 6, "card.spent": 21, "rot.comes": 2, "thing.lunge": 5, "comes.paws": 2, "comes.heap": 6, "comes.arms": 17, "bars.shiver": 2, "chain.falls": 2, "follows.step": 1, "follows.strikes": 2, "hype.up": 17, "lands.rug": 1, "lands.person": 2,
   "hit.blocked": 6, "block.breaks": 2, "plan.walks": 2, "plan.lands": 1, "tape.winds": 1,
 };
 

@@ -274,7 +274,9 @@ function checkPlay(seen: Observation, card: HandCardView, play: LegalAction, sta
         break;
       }
       case "block": {
-        const got = of("block").filter((t) => t.e.unit.unit === "player" && t.e.delta > 0).reduce((n, t) => n + t.e.delta, 0);
+        // Where your Block covers somebody else, what the card says lands on him, from you (Walk Tuesday Home, The Other Mr. Sloane,
+        // 2026-12-24); what comes back to you from him is no card's.
+        const got = of("block").filter((t) => t.e.delta > 0 && (t.e.from ?? t.e.unit).unit === "player").reduce((n, t) => n + t.e.delta, 0);
         if (got !== total) say(`gained ${got} Block, shown ${total}`);
         break;
       }
@@ -479,8 +481,8 @@ function checkEnemyTurn(state: GameState): { checked: boolean; bad: string[] } {
   return { checked: true, bad };
 }
 
-/** What a fight's own rule, printed over it, takes from a card: Ten Cards draws and looks at nothing, and on the way home your Block covers Tuesday. */
-const FIGHT_TAKES: Readonly<Record<string, RegExp>> = { ten_cards: /: (?:drew|revealed) 0, /, walk_tuesday_home: /: gained 0 Block, / };
+/** What a fight's own rule, printed over it, takes from a card: Ten Cards draws and looks at nothing. */
+const FIGHT_TAKES: Readonly<Record<string, RegExp>> = { ten_cards: /: (?:drew|revealed) 0, / };
 
 describe("the screen tells the truth over random encounters", () => {
   it("every number in a playable hand card's text is what playing it does", () => {

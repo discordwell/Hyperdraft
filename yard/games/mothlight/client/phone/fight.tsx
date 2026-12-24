@@ -26,7 +26,7 @@ import { Played, clearOf, standsOf } from "../flight.tsx";
 import { Rises } from "../rises.tsx";
 import { HandFull, handFullAt, LostCard, OnOne, lostToDark } from "../lantern.tsx";
 import type { Outcome } from "../outcome.tsx";
-import { Loss, Mouths, outcomeOf, sameFor, wonBy } from "../outcome.tsx";
+import { Loss, Mouths, aloneOn, outcomeOf, sameFor, wonBy } from "../outcome.tsx";
 import { HERO, encounterOf, enemyId, enemyPlate, faceOf, foesOn, heroPlate, intentOf, marksOf, presentedHand, tellerOf } from "../table.tsx";
 import { lockOn, lockedLine } from "../locks.tsx";
 import type { HandCard, Placed } from "../table.tsx";
@@ -134,6 +134,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
       card: designRect(e.currentTarget),
       blocked: () => m.shell.replayKind === "other",
       aims: aims(playsOf(m.legal, uid)),
+      middle: !aims(playsOf(m.legal, uid)),
       onDrop: (card, target) => {
         const key = playAt(playsOf(m.legal, card), target);
         if (key !== null) act(key);
@@ -176,8 +177,8 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         const f = l.figures.find((x) => x.id === id)!;
         const name = e?.name ?? "Pip";
         const takes = e === undefined ? null : takesOf(e.uid);
-        const would = tried ?? (e === undefined || dragged !== null ? null : outcomeOf(m.obs, takes));
-        const taken = e === undefined ? null : would?.foes[e.uid];
+        const alone = e === undefined ? null : outcomeOf(m.obs, goes.find((x) => x.target === e.uid)?.key ?? null), would = tried ?? alone;
+        const taken = e === undefined ? null : tried === null ? aloneOn(alone, e.uid) : tried.foes[e.uid];
         const next = e === undefined ? null : would?.next[e.uid];
         const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden);
         const turns = JSON.stringify(then) !== JSON.stringify(plate.intent), sign = signAt(f, plate);
@@ -187,7 +188,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
             {e !== undefined && <IntentRow figure={id} intent={then} u={0.86} joined={NO_PRESS} named style={{ ...signOf(m.acted, id, plate.hp), ...(turns ? { ...AIMED_LOOK, borderRadius: 8 } : {}), position: "absolute", left: sign.x, top: Math.max(sign.y, intentsFrom), transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", pointerEvents: "none", minHeight: 0, margin: 0 }} />}
             <PhonePlate plate={plate} name={name} rect={f.plate} more={id !== HERO ? null : <SetChips habits={enc.habits.length} next={enc.nextTurn.length} />} />
             {id === HERO ? <Loss at={{ ...f, plate: { ...f.plate, x: f.plate.x + f.plate.w * 0.3, y: f.plate.y + 28 } }} lost={yours === null || yours.you === 0 ? null : yours.you} gets={yours?.gets ?? []} /> : taken != null && <Loss arrow={pointing && over === id ? box.size.w : null} over={dragged === null && e !== undefined && namesOf(enemies).includes(e) ? NAME_H.phone : 0} at={dragged === null ? f : { ...f, plate: { ...f.plate, y: f.intent.y + OVER_THUMB } }} {...taken} />}
-            <Column figure={id} name={name} line={`Health ${plate.hp} of ${plate.maxHp}.`} rows={id === HERO ? [...rowsOf(plate), ...set] : rowsOf(plate)} rect={r} plays={takes ?? onSea} ringed={e !== undefined && goes.some((x) => x.target === e.uid)} lit={dragged !== null && over === id} over={id === HERO ? "foes" : enemies.length === 1 ? "pip and more" : "pip"} />
+            <Column figure={id} name={name} line={`Health ${plate.hp} of ${plate.maxHp}.`} rows={id === HERO ? [...rowsOf(plate), ...set] : rowsOf(plate)} rect={r} plays={takes ?? onSea} ringed={e !== undefined && goes.some((x) => x.target === e.uid)} falls={e !== undefined && alone?.foes[e.uid]?.falls === true} lit={dragged !== null && over === id} over={id === HERO ? "foes" : enemies.length === 1 ? "pip and more" : "pip"} />
           </div>
         );
       })}
@@ -221,7 +222,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         <Played played={m.played} small stands={stands} lamp={lamp} clear={clear} pace={paceOf(m)} />
         <Rises played={m.played} replays={m.shown !== m.obs} stands={stands} clear={clear} pace={paceOf(m)} />
         <Burnt uids={m.burnt} o={o} x={l.boat.w + 4} y={l.bandTop - 46} small />
-        <HandFull hand={hand.hand.length} x={handFullAt(l)} y={l.hand.y - 3} small />
+        <HandFull hand={hand.hand.length} crowded={m.crowded} x={handFullAt(l)} y={l.hand.y - 3} pace={paceOf(m)} small />
         <UndoButton style={at(l.undo)} />
         {choice === null ? (
           <>

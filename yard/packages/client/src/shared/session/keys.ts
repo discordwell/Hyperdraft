@@ -7,3 +7,5 @@
 export const STORAGE_PREFIX = "yard.noir.";
 export const SAVE_KEY = `${STORAGE_PREFIX}save`;
 export const SETTINGS_KEY = `${STORAGE_PREFIX}settings`;
+/** The random id a browser's recorded runs go under, made with the first of them (runlog.ts). */
+export const PLAYER_KEY = `${STORAGE_PREFIX}player`;

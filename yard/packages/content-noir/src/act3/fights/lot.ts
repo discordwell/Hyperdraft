@@ -3,6 +3,7 @@
 
 import type { ActionDef, EnemyDef, Op, SymbolsGoal } from "@yard/core";
 import { SYMBOLS, caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
+import { DROWNED_MEN } from "../../act2/flags.ts";
 import { DOT } from "../../act2/people.ts";
 import { slot } from "../../act1/fights/fight.ts";
 import type { Fight } from "../../act2/fight.ts";
@@ -20,6 +21,8 @@ const LOT = stepKey("lot_thirty_one");
 const PRICE = 15;
 /** How often the two of them go higher, together. */
 const BIDS = 3;
+/** Whom Doc told you about (act2/callers.ts) is on the roll, as in the Reading Room: whichever of the two an act has, his answer is worth the same. */
+const MEN_KNOWN = 2;
 
 const any = (n: number): SymbolsGoal => symbols(n, ...(SYMBOLS as readonly [(typeof SYMBOLS)[number], ...(typeof SYMBOLS)[number][]]));
 const up1: Op = { op: "rewriteStep", step: { step: "key", key: LOT }, to: { grow: 1 } };
@@ -51,7 +54,7 @@ export const lotThirtyOne: Fight = {
     beats: [
       together(step(LOT, "Lot thirty-one", [any(3)], { at: 0.34, pose: "lips", subject: { person: PRYCE } })),
       together(
-        step("the_first_page_of_the_roll", "The first page of the roll", [symbols(3, "book", "lens")], { at: 0.22, pose: "book", faces: "left", subject: { person: DOT } }),
+        step("the_first_page_of_the_roll", "The first page of the roll", [symbols(3, "book", "lens")], { at: 0.22, pose: "book", faces: "left", subject: { person: DOT }, startProgress: [{ flag: DROWNED_MEN, amount: MEN_KNOWN }] }),
         step("out_with_the_books", "Out with the books", [symbols(3, "boot", "key")], { at: 0.3, pose: "boot" }),
       ),
     ],
@@ -67,7 +70,7 @@ export const lotThirtyOne: Fight = {
   people: [{ id: PRYCE, name: "Mr. Pryce" }],
   leads: [
     {
-      def: { id: leadId("a3_52_lot_thirty_one"), act: 3, kind: "midpoint", title: "Lot Thirty-One", lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: LOT_THIRTY_ONE }, reads: [] },
+      def: { id: leadId("a3_52_lot_thirty_one"), act: 3, kind: "midpoint", title: "Lot Thirty-One", lifespan: 6, cold: { cold: "vanish" }, target: { kind: "case", case: LOT_THIRTY_ONE }, reads: [DROWNED_MEN] },
       says: "The Trust's selling its books tonight, before the judge can read them. I'm lot thirty-one.",
       by: "bust/dot",
       story: { channel: "door" },

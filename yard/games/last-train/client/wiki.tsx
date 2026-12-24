@@ -37,7 +37,7 @@ import type { Riding } from "./road.tsx";
 import { aspectDrawn } from "./staged.tsx";
 import type { Aboard, FoePlace, Model, TrainLayout, Trouble } from "./shape.tsx";
 import { faceOf, pageObs } from "./shape.tsx";
-import type { HandCard } from "./table.tsx";
+import type { HandCard, TrainCard } from "./table.tsx";
 import { HER_HALF, encounterOf, flatcarCards, laysOf, placeOf, playsOf, presentedHand, viewAt } from "./table.tsx";
 
 // ---- cards ---------------------------------------------------------------------------------------------------------
@@ -338,8 +338,9 @@ export function why(m: Model): WhyState | null {
   if (enc === null || fight === null) return null;
   const hand = (presentedHand(m)?.hand ?? []).map((h) => (playsOf(m.legal, h.uid).length + laysOf(m.legal, h.uid).length > 0 ? cardLabel(h) : `${cardLabel(h)} (not now)`));
   const train = flatcarCards(m).map((f) => {
-    const on = f.coupled === null ? null : `${f.coupled.name}${f.coupled.sits === null ? "" : `, ${SITS[f.coupled.sits]}`}`;
-    const laid = f.marked === null ? null : `${f.marked.name}, coupled this turn`;
+    const out = (c: TrainCard): string => (c.sits === null ? "" : `, ${SITS[c.sits]}`);
+    const on = f.coupled === null ? null : `${f.coupled.name}${out(f.coupled)}`;
+    const laid = f.marked === null ? null : `${f.marked.name}, coupled this turn${out(f.marked)}`;
     return `carriage ${f.flatcar}: ${[on, laid].filter((x) => x !== null).join("; ") || "empty"}`;
   });
   const foes = enc.enemies.map((e) => {

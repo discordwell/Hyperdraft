@@ -44,6 +44,8 @@ class Knot {
   hasAttribute(name: string) { return this.attrs.has(name); }
   toggleAttribute(name: string, on: boolean) { on ? this.attrs.set(name, "") : this.attrs.delete(name); }
   appendChild(k: Knot) { return this.insertBefore(k, null); }
+  prepend(k: Knot) { this.insertBefore(k, this.firstChild); }
+  remove() { this.parentNode?.removeChild(this); }
   insertBefore(k: Knot, before: Knot | null) {
     k.parentNode?.removeChild(k);
     k.parentNode = this;

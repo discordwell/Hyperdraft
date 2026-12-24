@@ -123,8 +123,8 @@ export type WorkScratch = {
   /** 2026-12-22: the ore dug and shaken loose before this Work, and what blasts had taken of it: a blast takes of its own Work's alone (dig.ts `burnOre`). */
   readonly before: { readonly ore: number; readonly burnt: number };
   /**
-   * 2026-12-22: what the next card's hits give the foes they land on, by that card's block (`statusByNext`: Wedge, Scoring
-   * Iron). The Work's strike gives it; one that waits for the first hit ("dealt") is spent by it.
+   * 2026-12-22: what the next card's hits give the foes they land on, by that card's block (`statusByNext`: Wedge, Starter
+   * Crack). The Work's strike gives it; one that waits for the first hit ("dealt") is spent by it.
    */
   readonly onHits: HitGives[][];
   /** The tier each block last fired at this Work, null for one that has not: what a standing rider's own size reads, and which edges fired. */
@@ -162,7 +162,7 @@ export type Slot = {
 };
 
 /** How a strike is made: `stoned` a foe turned to stone by the hit's own card does not snap; `spends` the status its foe loses as the hit lands, which lifts no hit of its own; `block` and `edge` the hitting card's, which riders read. */
-export type StrikeOpts = { readonly stoned?: boolean; readonly spends?: StatusWord; readonly block?: number; readonly edge?: boolean; /** One of a hit on several foes, made one foe at a time; a hit given several foes is one already. */ readonly sweeps?: boolean };
+export type StrikeOpts = { readonly stoned?: boolean; readonly spends?: StatusWord; readonly block?: number; readonly edge?: boolean; /** One of a hit on several foes, made one foe at a time; a hit given several foes is one already. */ readonly sweeps?: boolean; /** One of a hit on every foe there is of a kind (`WorkCtx.sweep`). */ readonly every?: boolean };
 
 /** One hit a card landed, as a standing rider reads it (`onHit`). */
 export type Hit = { readonly card: number; readonly block: number; readonly edge: boolean; readonly foe: FoeRef; readonly amount: number };
@@ -187,6 +187,8 @@ export type WorkCtx = {
   readonly front: (by?: Placed) => FoeRef | undefined;
   /** Hits each foe still standing for what `amount` gives it, with the snap and the riders (work.ts `strike`). */
   readonly strike: (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, opts?: StrikeOpts) => void;
+  /** What each hit of an op that strikes `foes`, as the Work found them, one at a time is told of them all. */
+  readonly sweep: (foes: readonly FoeRef[]) => Pick<StrikeOpts, "sweeps" | "every">;
   /** A sized hit at `tier`, a tier higher per `litTier` against a lit foe. */
   readonly sized: (tier: Tier, size: Size) => (foe: FoeRef) => number;
   /** The blocks `at` names from a card whose last block is `end` (work.ts `reach`). Nothing points left. */
@@ -210,7 +212,7 @@ export type FireCtx = WorkCtx & {
   /** It was built in this fire. */
   readonly fresh: boolean;
   /** `strike` with this card as the striker, its block and whether it is an edge filled in. */
-  readonly hit: (foes: readonly FoeRef[], amount: (foe: FoeRef) => number, how?: Pick<StrikeOpts, "stoned" | "spends" | "sweeps">) => void;
+  readonly hit: (foes: readonly FoeRef[], amount: (foe: FoeRef) => number, how?: Pick<StrikeOpts, "stoned" | "spends" | "sweeps" | "every">) => void;
   /**
    * "After this Work" (2026-12-22): `act` is done once the whole row has fired, the card on the face last of all. Every
    * card's go left to right as they fired, one for each fire, and `x` keeps the tier this fire had; Long Shift's rounds come
@@ -248,11 +250,11 @@ export type OpHandler<K extends PoolOpName> = {
   readonly worth: (op: OpOf<K>, n: number, thing: Built, r: Reading) => number;
   /** The counts it grows with (scales.ts `courseScales`); empty for none. */
   readonly scales: (op: OpOf<K>) => readonly ScaleWord[];
-  /** While its thing stands: a hit a card landed this Work (Quarryman's Bar, Brittle Ground). */
+  /** While its thing stands: a hit a card landed this Work (Rock Breaker, Brittle Ground). */
   readonly onHit?: (op: OpOf<K>, x: StandCtx, hit: Hit) => void;
   /** While its thing stands: a foe fell to a card's hit this Work, holding `held` of each status as it fell (Fault Line). */
   readonly onFall?: (op: OpOf<K>, x: StandCtx, foe: FoeRef, held: Readonly<Partial<Record<StatusWord, number>>>) => void;
-  /** While its thing stands: how much more a hit a card is about to land is for (Quarryman's Bar). */
+  /** While its thing stands: how much more a hit a card is about to land is for (Rock Breaker). */
   readonly liftsHit?: (op: OpOf<K>, x: StandCtx, hit: Omit<Hit, "amount">) => number;
 };
 

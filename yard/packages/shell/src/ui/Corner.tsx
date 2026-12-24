@@ -197,6 +197,7 @@ export function CornerLayer(props: { readonly box: DesignBox; readonly fight: bo
       ref={el}
       data-region="corner"
       data-at-once=""
+      {...(overWiki ? { "data-over-wiki": "" } : {})}
       inert={props.inert || (under && !overWiki)}
       style={{ position: "absolute", top: 0, right: 0, zIndex: overWiki ? Z.corner : under ? LAYER.panel : drawer !== null ? LAYER.drawer : LAYER.page }}
       onClickCapture={(e) => {

@@ -8,11 +8,18 @@
 // the Yard Bull's arrival stood over the road kid). A row that stands off what
 // it is about runs a dashed tail down to it.
 
-import type { Mark } from "@yard/core";
+import type { Content, IntentView, Mark, PlanActor, PlanArrival, TellView } from "@yard/core";
 import type { ChipSlot } from "../shared/layout/encounter.ts";
-import { CHIP_H } from "../shared/layout/encounter.ts";
+import { BAND, CHIP_H, RAIL } from "../shared/layout/encounter.ts";
+import { enemyShare } from "../shared/layout/figures.ts";
+import type { Rect } from "../shared/layout/screens.ts";
 import { standAt } from "../shared/layout/stand.ts";
+import { stepsOf } from "./beats.ts";
+import { intentChips, tellChips } from "./chips.ts";
+import { chipBox } from "./LineBubble.tsx";
 import type { EncounterModel, Extra } from "./model.ts";
+import type { ScreenPlan } from "./plan.ts";
+import { plannedIntent } from "./plan.ts";
 
 /** The gap a row keeps over what stands under it, beside an enemy's column, and over another row. */
 const GAP = 6;
@@ -24,6 +31,11 @@ const FIT = 0.62;
 export const ROOM_W = 96;
 /** About a door chip's width with one or two faces and a count, at u = 1. */
 export const DOOR_W = 120;
+/** What each face after the second adds to a door chip, and what "≤" before its count does, at u = 1. */
+const FACE_W = 22;
+const MOST_W = 16;
+/** About a door chip's width at u = 1 with that many faces, its count drawn as the most that come ("≤3") or not. Placed as two faces, three and "≤3" ran off the picture's right edge behind a fourth fighter. */
+export const doorW = (faces: number, most: boolean): number => DOOR_W + Math.max(0, faces - 2) * FACE_W + (most ? MOST_W : 0);
 /** About an intent chip's width at u = 1 (a glyph and a number, its small print), and the gap between two in a row. */
 const CHIP_W = 84;
 const CHIP_GAP = 6;
@@ -41,7 +53,7 @@ export function arrivalW(chips: number, justIn: boolean): number {
 }
 
 /** A door's row where what he comes in to do is told with it: its smaller chips and what stops them (IntentChips.tsx Ahead). */
-export const doorAheadW = (chips: number): number => DOOR_W + AHEAD * (18 + (chips + 0.5) * (CHIP_W + CHIP_GAP));
+export const doorAheadW = (door: number, chips: number): number => door + AHEAD * (18 + (chips + 0.5) * (CHIP_W + CHIP_GAP));
 
 /** A door's row behind the one whose fall opens it: a glyph and a face. */
 export const doorFallW = DOOR_W + CHIP_W + CHIP_GAP;
@@ -97,20 +109,94 @@ export function standSpec(m: EncounterModel, waiting: readonly Extra[], at: Mark
   return { spot: { x: l.backdrop.w, y: l.floor - l.figureH }, foot: l.floor - l.figureH - gap, w, tail: "aside", coming: true, edge: true };
 }
 
+/** The row of a wave's tell: over the figures that wait for it, else at its way in; with what one of them comes in to do, wider. */
+export function tellSpec(m: EncounterModel, content: Content, tell: TellView): WaySpec {
+  const ctx = { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
+  const door = doorW(tellChips(tell, ctx)[0]!.faces.length, tell.upTo !== null);
+  const first = tell.arrivals.find((a) => a.first !== undefined)?.first;
+  const waiting = m.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave);
+  const w = first === undefined ? door : doorAheadW(door, m.layout.phone === true ? 0 : intentChips(first, ctx).length);
+  return standSpec(m, waiting, tell.at, Math.max(...tell.arrivals.map((a) => enemyShare(content, a.enemy))), w);
+}
+
+type Arriving = PlanActor & { readonly arrival: PlanArrival };
+
+/** Whoever the end of the turn brings in. */
+export const arriving = (plan: ScreenPlan | null): Arriving[] => plan?.plan.actors.flatMap((a) => (a.arrival === null ? [] : [{ ...a, arrival: a.arrival }])) ?? [];
+
+/**
+ * The figure in the picture of each of them: the one that waits there for his wave, else his shadow under the sign at the
+ * door (stage/scene.ts `standersOf`), which steps aside for the fighters. Regression (a player, 2026-12-24, Glass Plates):
+ * two who came in as the turn ended had their moves over the men at the door while their shadows stood across the room.
+ */
+export function figuresFor(m: EncounterModel, comes: readonly Arriving[]): readonly (Extra | undefined)[] {
+  const waiting = m.extras.filter((e) => e.kind === "waiting"), taken = new Set<Extra>();
+  return comes.map(({ arrival: a }) => {
+    const figure = a.waiting !== null ? waiting[a.waiting] : waiting.find((e) => a.wave !== null && e.wave === a.wave && e.id === a.enemy && !taken.has(e));
+    if (figure !== undefined) taken.add(figure);
+    return figure;
+  });
+}
+
+/** The row of one the end of the turn brings in: over his figure (`figuresFor`), else at the way he comes by. */
+export function arrivalSpec(m: EncounterModel, content: Content, a: Arriving, figure: Extra | undefined, chips: number): WaySpec {
+  return standSpec(m, figure === undefined ? [] : [figure], a.arrival.from, enemyShare(content, a.arrival.enemy), arrivalW(chips, a.justIn));
+}
+
+/** How many chips the move of one who comes in takes: his face alone where it is not picked yet, none where he shows nothing. */
+export function arrivalChips(m: EncounterModel, plan: ScreenPlan, a: PlanActor): number {
+  const move: IntentView | null = a.unknown ? null : plannedIntent(plan, a);
+  return a.unknown ? 1 : move === null ? 0 : intentChips(move, { actor: a.statuses, you: m.pv.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) }).length;
+}
+
+/** Where each fighter's own row stands, as wide as its chips and the just-in mark make it, within its stretch. Regression (2026-12-24): at Dutch Albrecht's Funeral the arrow of the first man's grey chip lay on the last word of the rule's slip. */
+export function rowsAt(m: EncounterModel): Rect[] {
+  const u = m.layout.u;
+  return m.layout.chips.map((c, i) => {
+    const e = m.enc.enemies[i], one = chipBox(c, u);
+    const n = e?.intent === null || e === undefined ? 1 : intentChips(e.intent, { actor: e.statuses, you: m.pv.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) }).length;
+    const w = Math.max(one.w, Math.min(Math.max(c.w, one.w), arrivalW(n, e?.justIn === true) * u));
+    return { x: c.align === "end" ? c.x + c.w - w : c.align === "start" ? c.x : Math.max(c.x, c.over - w / 2), y: one.y, w, h: one.h };
+  });
+}
+
+/**
+ * Where every row stands that is no fighter's own as his turn begins: the room's at its place, who the door tells, and who
+ * comes in as the turn ends; for whatever finds a place beside them (the rule's slip, Says.tsx).
+ */
+export function waysAt(m: EncounterModel, content: Content, plan: ScreenPlan | null, file: readonly Rect[]): Rect[] {
+  const { at, intent, tell } = m.enc.scene;
+  const comes = arriving(plan), figures = figuresFor(m, comes);
+  const rows = comes.flatMap((a, i) => ((chips) => (chips === 0 ? [] : [arrivalSpec(m, content, a, figures[i], chips)]))(arrivalChips(m, plan!, a)));
+  const specs = [...(at === null || intent === null ? [] : [roomSpec(m, at)]), ...(tell === null || comes.some((a) => a.arrival.wave === tell.wave) ? [] : [tellSpec(m, content, tell)]), ...rows];
+  const u = m.layout.u;
+  return placeWays(m, specs, file).map((s) => ({ x: s.over - s.rowW / 2, y: s.foot - CHIP_H * u, w: s.rowW, h: CHIP_H * u }));
+}
+
 /**
  * Places each row in order: clear of every enemy's chip column, above whatever stands under it, and above every row
- * before it that it overlaps; where there is no room above that row under the run bar, beside it instead.
+ * before it that it overlaps; where there is no room above that row under the run bar, beside it instead. `file`: the
+ * case's file as the page draws it, with the tabs that hang from it: no row lies on them, whose circles one plans by.
+ * Regression (a reader with a phone, 2026-12-24): at Down Number Nine the grey 18 of the man in the cage lay over "Talk the miner out".
  */
-export function placeWays(m: EncounterModel, specs: readonly WaySpec[]): WaySlot[] {
+export function placeWays(m: EncounterModel, specs: readonly WaySpec[], file: readonly Rect[] = m.layout.phone === true ? [m.layout.band] : []): WaySlot[] {
   const placed: WaySlot[] = [];
   for (const s of specs) {
-    const over = placeOne(m, s, placed, []);
-    const slot = over.crowded ? placeOne(m, s, [], placed).slot : over.slot;
+    const over = placeOne(m, s, placed, [], file);
+    const slot = over.crowded ? placeOne(m, s, [], placed, file).slot : over.slot;
     // Stacked over a row about the same spot (the drain's arrivals and the tell at the drain), it shares that row's tail.
     const shared = placed.some((p) => p.tail && Math.abs(p.over - slot.over) < 2 && Math.hypot(p.spot.x - slot.spot.x, p.spot.y - slot.spot.y) < 4);
     placed.push(shared ? { ...slot, tail: false } : slot);
   }
   return placed;
+}
+
+/** Where the names of the Habits in play stand on a desk: at most four and the "+N", in columns of as many as the rail is high (InPlayRail.tsx). Regression (a reader, 2026-12-24): the lamp's Exposed 2 lay on a Habit's name. */
+export function habitsAt(m: EncounterModel): Rect[] {
+  const l = m.layout.inPlay, n = Math.min(5, m.pv.habits.length);
+  if (n === 0) return [];
+  const rows = Math.max(1, Math.floor(l.h / RAIL.row));
+  return [{ x: l.x, y: l.y, w: l.w * Math.ceil(n / rows), h: Math.min(n, rows) * RAIL.row }];
 }
 
 type Span = { readonly from: number; readonly to: number; readonly foot: number };
@@ -119,7 +205,7 @@ type Span = { readonly from: number; readonly to: number; readonly foot: number 
  * One row: `before`, rows it stands above where it overlaps them; `beside`, rows it steps aside from as it does from an
  * enemy's column. `crowded`: standing above `before` would put it under the run bar, where it is pushed back down.
  */
-function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], beside: readonly WaySlot[]): { readonly slot: WaySlot; readonly crowded: boolean } {
+function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], beside: readonly WaySlot[], file: readonly Rect[]): { readonly slot: WaySlot; readonly crowded: boolean } {
   const l = m.layout;
   const u = l.u;
   const half = (s.w * u) / 2;
@@ -128,7 +214,9 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   // On a phone the IN PLAY rail stands from the stage's top beside the left column: a row keeps off it as off a column
   // (unit hermark-phone, mend r1: a wave's clock lay over the rail's MORE).
   const rail: Span[] = l.phone === true && m.pv.habits.length > 0 ? [{ from: l.inPlay.x, to: l.inPlay.x + l.inPlay.w, foot: l.inPlay.y + l.inPlay.h }] : [];
-  const columns = [...enemies, ...rail, ...beside.map((p) => ({ from: p.over - p.rowW / 2, to: p.over + p.rowW / 2, foot: p.foot }))].sort((a, b) => a.from - b.from);
+  // His health hangs under the file there, over the heads of who waits at the left: who comes in, and what the room does, is told beside it.
+  const slip: Span[] = l.phone === true && l.health !== undefined ? [{ from: l.health.x, to: l.health.x + l.health.w, foot: l.health.y + l.health.h }] : [];
+  const columns = [...enemies, ...rail, ...slip, ...beside.map((p) => ({ from: p.over - p.rowW / 2, to: p.over + p.rowW / 2, foot: p.foot }))].sort((a, b) => a.from - b.from);
   // The free stretches along the chips' line, between the columns and the screen's edges.
   const gaps: { from: number; to: number }[] = [];
   // On a phone the left column (the piles under the left thumb) stands from the foot up: a row keeps right of it, so it
@@ -169,12 +257,18 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   if (s.coming && under(l.scene.x, l.scene.w)) foot = Math.min(foot, l.scene.y - GAP * u);
   // Above every row placed before it that it would overlap (the drain's arrivals and the wave's tell, both at the drain).
   for (const p of before) if (p.over - p.rowW / 2 < x + half && p.over + p.rowW / 2 > x - half) foot = Math.min(foot, p.foot - CHIP_H * u - GAP * u);
-  // Under the run bar; the room's chips under the case band's strip too.
-  const top = (!s.coming && under(l.band.x, l.band.w) ? Math.max(l.band.y + l.band.h, l.runBar.y + l.runBar.h) : l.runBar.y + l.runBar.h) + CHIP_H * u + 4;
+  // Under the run bar and the case's file, and on a desk under the names of the Habits in play; the room's chips under the
+  // whole of the band's strip, and under the tags that hang from the steps, wherever the file is still being drawn.
+  // Regression (a player, 2026-12-24): on the Mayor's Special the clock lay over what the speech does as it is filled.
+  const tags = m.enc.beats.some((b) => b.steps.some((x) => !x.filled && (x.onFillParts.length > 0 || x.life !== undefined))) ? (BAND.tab - BAND.pad) * u : 0;
+  const lids = [l.runBar.y + l.runBar.h, ...[...file, ...(l.phone === true ? [] : habitsAt(m)), ...(s.coming ? [] : [{ ...l.band, h: l.band.h + tags }])].filter((r) => under(r.x, r.w)).map((r) => r.y + r.h)];
+  const top = Math.max(...lids) + CHIP_H * u + 4;
   const crowded = foot < top && before.some((p) => p.over - p.rowW / 2 < x + half && p.over + p.rowW / 2 > x - half && p.foot - CHIP_H * u < top + GAP * u);
   foot = Math.max(top, foot);
   const to = s.edge === true ? { x: spot.x, y: foot - (CHIP_H * u) / 2 } : spot;
-  const off = Math.hypot(to.x - x, to.y - foot) >= 12 * u;
+  // Pushed down under the names of the Habits, straight below its place, it needs no line back to it through them.
+  const below = foot > to.y && Math.abs(to.x - x) <= 2;
+  const off = !below && Math.hypot(to.x - x, to.y - foot) >= 12 * u;
   const tail = s.tail === "far" ? off : off && Math.abs(x - x0) > 2;
   return { slot: { x: span.from, w: span.to - span.from, foot, over: x, align: "centre", spot: to, tail, rowW: 2 * half }, crowded };
 }

@@ -15,7 +15,7 @@ import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/regist
 import { thingNames } from "../../../packages/wiki/src/registry.ts";
 import type { Role, RoleOf, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
-import { CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HARD_BETWEEN, HARD_HP, LAST_FREE, LESS, MISS_FROM, MORE, REST, REST_HP, SOUR_DAYS, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
+import { CASES_GROW, DEAD_FROM, ELITES_GROW, FAVORS, HARD_BETWEEN, HARD_HP, LAST_BLOWS, LAST_FREE, LESS, MISS_FROM, MORE, REST, REST_HP, SOUR_DAYS, deadAt, eco, floor, lastWave, missAt, noir, pays, tune, wilds } from "./numbers.ts";
 import { QUESTIONS } from "./questions.ts";
 
 /** The game's numbered rules, as the pages its terms' `rules` name. */
@@ -580,13 +580,13 @@ export const terms: GameTerms = {
       name: "Open steps",
       forms: ["open steps?", "(?<!walk(?:ing)? the )(?<=the (?:next|open|first|last) )beats?"],
       short: "The steps you can fill now. Those joined by a plus are open together, and the next ones open when they are all done.",
-      page: ["Fill steps that are open together in any order.", "When the last of them fills, symbols you have left over go on to the next steps at once.", "Something may happen as the next steps open."],
+      page: ["Fill steps that are open together in any order.", "When the last of them fills, symbols you have left over go on to the next steps at once, unless the next one says it opens the turn after.", "Something may happen as the next steps open."],
     }),
     row({
       id: "defeat",
       name: "Defeat",
       short: "A step that fills when you beat the enemy it names.",
-      page: ["Its sign is a red burst with their face in it.", "It counts whether you beat them before the step opened or after.", "An enemy that leaves the fight counts as beaten.", "Where a step also takes symbols, either way will do."],
+      page: ["Its sign is somebody flat on the floor, with their face.", "It counts whether you beat them before the step opened or after.", "An enemy that leaves the fight counts as beaten.", "Where a step also takes symbols, either way will do."],
     }),
     row({
       id: "held",
@@ -646,7 +646,7 @@ export const terms: GameTerms = {
       page: [
         "The number is what will really land if you end your turn now. It already counts Grit, Exposed and Shaken, but not your Block.",
         "2×8 means two hits of 8.",
-        "A dashed mark with 0 means it won't happen as things stand.",
+        "Two upright bars, a pause, mean it does nothing this turn as things stand. Point at them to see why.",
         "Some enemies show what stops the move beside it.",
         "Click an enemy to see the moves it makes, in order.",
       ],
@@ -693,7 +693,7 @@ export const terms: GameTerms = {
       id: "incoming",
       name: "HP you'll lose",
       forms: ["incoming"],
-      short: "The number by your heart: the HP you will lose if you end your turn now, after your Block.",
+      short: "The number by the broken heart: the HP you will lose if you end your turn now, after your Block.",
       page: ["It adds up every hit the enemies and the Scene show, and what the cards left in your hand will do to you.", "It counts your Block as each hit lands.", "It changes as you play, so play a card and look at it again."],
     }),
     row({ id: "hesitate", forms: ["hesitates?"], short: "An enemy that hesitates does nothing on its turn.", page: ["Some cards make an enemy hesitate instead of doing what it showed.", "Only that one move is lost. The next turn it goes on with the move after."] }),
@@ -831,6 +831,7 @@ export const terms: GameTerms = {
         `Leads go cold a day sooner. Each act has ${eco.hard.elites} elites, and you must follow the first.`,
         `Elites and bosses have ${HARD_HP} more HP, and waves come a turn sooner.`,
         "In Acts 2 and 3 everybody has more health and hits harder, and every step asks for more symbols.",
+        `From Act ${LAST_BLOWS} on, closing an ordinary case doesn't stop a swing that's already coming.`,
         `You heal ${eco.healAfterCase.hard} after a case instead of ${eco.healAfterCase.regular}, and ${HARD_BETWEEN} of what you have lost between acts.`,
         "A Hangover starts in your deck.",
         "It pays the same.",

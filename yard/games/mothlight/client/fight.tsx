@@ -5,7 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { EncounterView, Observation } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
-import type { ActionKey, Legal, ViewProps } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, Legal, PlateModel, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -24,7 +24,7 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Dress } from "./dress.tsx";
 import type { Shape } from "./engine.tsx";
 import type { TurnEnd } from "./turn-end.ts";
-import type { Layout } from "./table.tsx";
+import type { Layout, Placed } from "./table.tsx";
 import { Boat } from "./boat.tsx";
 import { LightString } from "./string.tsx";
 import type { WickView } from "../mechanics/wick.ts";
@@ -45,7 +45,7 @@ import type { Sum } from "../mechanics/road.ts";
 import { whyNot } from "./wiki.tsx";
 import { ARROW, lightOn } from "./skin/aim.ts";
 import type { After, Outcome } from "./outcome.tsx";
-import { Loss, Mouths, afterAll, outcomeOf, sameFor, wonBy } from "./outcome.tsx";
+import { Loss, Mouths, afterAll, aloneOn, outcomeOf, sameFor, wonBy } from "./outcome.tsx";
 import { END_W, HAND_WORDS, HERO, LOOK, encounterOf, enemyId, enemyPlate, faceOf, foesOn, handLay, heroPlate, intentOf, layoutOf, marksOf, onSwell, presentedHand, tellerOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -209,6 +209,19 @@ function EndTurn({ says, says: { cost, wick }, action, ready, dress }: { readonl
   );
 }
 
+/** A foe itself, over its plate: pointed at, it says what its plate says, and the wiki lights it whole. It takes no press. */
+function Body({ at: f, plate, name }: { readonly at: Placed; readonly plate: PlateModel; readonly name: string }) {
+  const tip = useTip({ title: name, line: plate.tip ?? `Health ${plate.hp} of ${plate.maxHp}.` }, { focusable: false, ...(plate.page === undefined ? {} : { page: plate.page }) });
+  const w = Math.min(f.plate.w, f.height * 1.1);
+  return <div {...tip} data-body-of={f.id} aria-hidden="true" style={at({ x: f.feet.x - w / 2, y: f.feet.y - f.height, w, h: f.height })} />;
+}
+
+/** How large a card that does something to the foes is while it is carried over them, in hand cards: at a hand card's size it hid one whole. */
+const CARRIED = 0.68;
+
+/** How large the sign over a foe is, about: two numbers side by side. */
+const SIGN = { w: 110, h: 30 } as const;
+
 export const framedOf = (dress: Dress | null, box: Props["box"]): Layout["window"] | null => dress?.frame.window(box) ?? null;
 
 export function Fight(props: Props & { readonly dress?: Dress | null }) {
@@ -230,9 +243,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   // What the card in hand would do: where it is held now; or, picked up or read, what it does with no foe to choose, and
   // to each foe it can be played at.
-  const ways = shown === null || dragged ? [] : waysOf(m.legal, shown);
+  const every = shown === null ? [] : waysOf(m.legal, shown), ways = dragged ? [] : every;
   const tried = outcomeOf(m.obs, heldKey ?? ways.find((w) => w.at === TABLE)?.key ?? null);
-  const onFoe = (uid: number): Outcome | null => tried ?? outcomeOf(m.obs, shown === m.aim ? (ways.find((w) => w.at === enemyId(uid))?.key ?? null) : null);
+  const alone = (at: string): Outcome | null => outcomeOf(m.obs, every.find((w) => w.at === at)?.key ?? null);
+  const onFoe = (uid: number): Outcome | null => tried ?? (dragged || shown === m.aim ? alone(enemyId(uid)) : null);
+  const falls = (at: string): boolean => enemies.some((e) => enemyId(e.uid) === at && alone(at)?.foes[e.uid]?.falls === true);
   // The turn's end as it would leave it: said on the button that ends it, before the card is let go of.
   const goes = heldKey !== null ? [heldKey] : shown === m.aim || ways.some((w) => w.at === TABLE) ? ways.map((w) => w.key) : [];
   const yours = tried ?? sameFor(goes.map((key) => outcomeOf(m.obs, key)));
@@ -248,7 +263,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     const lock = lockOn(m, h.uid);
     return { uid: h.uid, face: faceOf(h), aims: aims(ways), ...(lock === null ? {} : { over: (seen: number) => <Lock on={lock} size={40} seen={seen} /> }), ways, says: costSays(h.cost, ways, enc), ...(choice !== null ? { answer } : ways.length > 0 ? {} : h.waits && h.playable ? { waits: true } : { tip: whyNot(m, h) }) };
   });
-  const lost = cards.length > 0 && lostToDark(enc, wickOf(enc)), laid = cards.length + (lost ? 1 : 0), spots = onSwell(layHand(laid, l.hand.w, handLay(l.window.h, laid)));
+  const lost = cards.length > 0 && lostToDark(enc, wickOf(enc)), laid = cards.length + (lost ? 1 : 0), card = handLay(l.window.h, laid), spots = onSwell(layHand(laid, l.hand.w, card));
   const stands = standsOf(held.hand, spots, l.hand), lamp = { x: hero.feet.x + hero.height * 0.42, y: hero.feet.y - hero.height * 0.36 }, clear = clearOf(hero, enemies.map((e) => placed(enemyId(e.uid))));
   const places = enemies.map((e) => {
     const f = placed(enemyId(e.uid));
@@ -267,16 +282,19 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const f = placed(enemyId(e.uid));
         const plate = enemyPlate(e, v, enc.intentsHidden, marksOf(tellerOf(m, e.uid), e.uid));
         const would = onFoe(e.uid);
-        const taken = would?.foes[e.uid];
+        const taken = tried === null ? aloneOn(would, e.uid) : tried.foes[e.uid];
         // Its move as the play would leave it, ringed like the card's targets where it is not the move it has now.
         const next = would?.next[e.uid];
         const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden, plate.page);
         const turns = JSON.stringify(then) !== JSON.stringify(plate.intent), sign = signAt(f, plate);
         return (
           <div key={e.uid} data-foe="" data-coming={isComing(m, e.uid)}>
+            <Body at={f} plate={plate} name={e.name} />
+            {/* What it is about to do stays in sight while anything is explained. */}
+            <span data-tip-clear="" style={at({ x: sign.x - SIGN.w / 2, y: sign.y - SIGN.h, ...SIGN })} />
             <IntentRow figure={plate.figure} intent={then} u={1} style={{ ...signOf(m.acted, plate.figure, plate.hp), position: "absolute", left: sign.x, top: sign.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
-            <Plate plate={plate} name={e.name} rect={f.plate} />
-            {taken !== undefined && <Loss at={f} arrow={aimedAt === f.id ? box.size.w : null} over={namesOf(enemies).includes(e) ? NAME_H.desk : 0} {...taken} />}
+            <Plate plate={plate} name={e.name} rect={f.plate} clear />
+            {taken !== undefined && <Loss at={f} arrow={aimedAt === f.id ? box.size.w : null} over={namesOf(enemies).includes(e) ? NAME_H.desk : 0} carried={dragged} {...taken} />}
           </div>
         );
       })}
@@ -310,7 +328,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {enc.unused?.includes("energy") !== true && <Lights n={v === null || v.turn === 0 ? null : v.energy} will={dragged || shown === m.aim ? energyAfter(m, shown, dragged ? waysOf(m.legal, shown ?? -1).map((w) => w.key) : goes) : null} turn={v?.turn ?? 0} catches={!m.waits && wickSaid(wickOf(enc), { energy: v?.energy ?? enc.energy, statuses: enc.statuses }).lit} at={{ x: 20, y: l.hand.y - 40 }} played={m.played} stands={stands} pace={paceOf(m)} line="Pays for the cards you play this turn." />}
       <Burnt uids={m.burnt} o={o} x={24} y={l.stage.y + l.stage.h - 6} />
       <Played played={m.played} stands={stands} lamp={lamp} clear={clear} pace={paceOf(m)} />
-      <HandFull hand={cards.length} x={handFullAt(l)} y={l.hand.y - 8} />
+      <HandFull hand={cards.length} crowded={m.crowded} x={handFullAt(l)} y={l.hand.y - 8} pace={paceOf(m)} />
       {/* Before the hand: it says when each card goes under, and the hand, as it measures itself, sets them going. */}
       <Swell pace={paceOf(m)} />
       <Hand
@@ -325,7 +343,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         table={{ rect: l.ground, says: "the sea" }}
         ask={choice === null ? undefined : askOf(choice)}
         places={[...places, { name: HERO, says: "Pip", rect: hero.plate }]}
-        ring={lightOn}
+        ring={(place, lit) => lightOn(place, lit, falls(place))}
+        byMiddle
+        heldOver={(place) => (place === TABLE && tried !== null && Object.keys(tried.foes).length > 0 ? { w: CARRIED * card.w, h: CARRIED * card.h } : null)}
         arrow={{ ...ARROW, in: under }}
         kindWord={(c) => c.face.kind === "power"}
       />

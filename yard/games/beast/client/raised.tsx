@@ -22,6 +22,7 @@ import { createPortal } from "react-dom";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { Card } from "./pictured.tsx";
+import { titleOf } from "../../../packages/shell/src/ui/card/name.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TIP_PRESS_MS, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { whenHeld } from "../../../packages/shell/src/ui/hold.ts";
@@ -52,7 +53,7 @@ export function raisedOf(c: CardFaceView, uid: number, o: Pick<Observation, "run
   if (u.from.text === u.to.text && u.from.cost === u.to.cost && loudNumber(o, c) === loudNumber(o, { card: c.card, tier })) return null;
   const up: CardFaceView = { ...c, tier, upgraded: true, cost: u.to.cost, text: u.to.text, tierMark: c.tierMark.word === null ? { word: null, plus: c.tierMark.plus + 1 } : c.tierMark, upgrade: null };
   const face = readAgainst(faceOf(up, uid, o), faceOf({ ...c, text: u.from.text }, uid, o));
-  return { face, said: { title: `${c.name}, made better`, line: face.text } };
+  return { face, said: { title: `${titleOf(face)}, made better`, line: face.text } };
 }
 
 // ---- which card is open -------------------------------------------------------------------------------------------------

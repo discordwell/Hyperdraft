@@ -103,7 +103,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.next ------------------------------------------------------------------------------------------------
   {
     id: "next-empty",
-    title: "Read the Grain lifts the second card to its right and not the first, and the Chisel's lift does nothing with no card in the next block",
+    title: "Staircase lifts the second card to its right and not the first, and the Chisel's lift does nothing with no card in the next block",
     teaches: [],
     setup: fight(4, [card("Grain", "grain"), card("PickA", "pick"), card("Chisel", "chisel")], { enemies: { Bear: 1 } }),
     script: [
@@ -122,7 +122,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     // Two Lamp-eaters stand: the Picks strike the first, the Chisel the one behind it.
     setup: fight(17, [card("Grain", "grain"), card("PickA", "pick", 4), card("Chisel", "chisel"), card("PickB", "pick", 4)], { enemies: { Eater: 1 } }),
     script: [
-      // Read the Grain lifts the Chisel a tier and PickB two; the Chisel lifts PickB once more. 24, 8 and 60: past
+      // Staircase lifts the Chisel a tier and PickB two; the Chisel lifts PickB once more. 24, 8 and 60: past
       // roots-metal each tier adds 12, as the step into it did (promise 4: a later gained tier adds no less than the first).
       work("{Grain}@0,{PickA}@1,{Chisel}@2,{PickB}@3"),
       { expect: [events("fired:1@0/Grain", "fired:4@1/PickA", "fired:2@2/Chisel", "fired:7@3/PickB"), { check: "enemyHp", enemy: "Eater", is: 54 }] },
@@ -265,7 +265,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "fold-flat",
-    title: "Raise the Fold keeps its block when it is broken, takes no hit while it is down, and stands up again when it next activates",
+    title: "Ring Wall keeps its block when it is broken, takes no hit while it is down, and stands up again when it next activates",
     teaches: [],
     setup: fight(4, [card("Fold", "fold"), card("PickA", "pick")], { enemies: { Bear: 1 } }),
     script: [
@@ -274,7 +274,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       {
         expect: [
           events("fired:1@0/Fold", "built:1@0/Fold", "rang:1@0/Fold", "fired:1@2/PickA", "walled:10@0/Fold", "flat:1@0/Fold"),
-          seen("blocks.0.stands.name", "Raise the Fold"),
+          seen("blocks.0.stands.name", "Ring Wall"),
           seen("blocks.0.stands.flat", true),
           seen("blocks.0.free", false),
           // The Fold rings as it is built, so the Bear strikes twice.
@@ -357,7 +357,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "face-too-soft",
-    title: "A level 1 Pick is too low for the caves' seam and hits instead, and lifted a level by a Read the Grain, as the second card to its right, it digs",
+    title: "A level 1 Pick is too low for the caves' seam and hits instead, and lifted a level by a Staircase, as the second card to its right, it digs",
     teaches: [],
     // The Shell-Beast: the stone Pick is the first card laid to strike it, so its hit gets in.
     setup: fight(9, [card("PickA", "pick"), card("Grain", "grain"), card("BraceA", "brace")], { enemies: { Shell: 1 } }),
@@ -390,7 +390,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     teaches: [],
     setup: fight(
       4,
-      // Three different found cards (the Prop, Read the Grain, Swing Through): too few for the found cards' draw (course.found-draw).
+      // Three different found cards (the Prop, Staircase, Once More): too few for the found cards' draw (course.found-draw).
       [card("Prop", "prop"), card("PickA", "pick"), card("BraceA", "brace"), card("PickB", "pick"), card("BraceB", "brace"), card("Mattock", "mattock"), card("Chisel", "chisel"), card("PickC", "pick"), card("BraceC", "brace"), card("Grain", "grain"), card("Swing", "swing"), card("PickD", "pick"), card("BraceD", "brace"), card("PickE", "pick")],
       {
         shuffles: [["Prop", "PickA", "BraceA", "PickB", "BraceB", "Mattock", "Chisel", "PickC", "BraceC", "Grain", "Swing", "PickD", "BraceD", "PickE"]],
@@ -419,7 +419,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
       },
     ),
     script: [
-      // Four blocks and two over are six; Read the Grain, Swing Through (two of them, counted once), Topple and Dazzle are four different found cards, one card more.
+      // Four blocks and two over are six; Staircase, Once More (two of them, counted once), Topple and Dazzle are four different found cards, one card more.
       { expect: [seen("len", 4), { check: "hand", is: ["Grain", "SwingA", "Topple", "PickA", "BraceA", "SwingB", "PickB"] }, { check: "pile", pile: "draw", is: ["Dazzle", "BraceB", "Mattock"] }] },
     ],
   },
@@ -454,7 +454,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   // ---- course.first-hand (a pile) ---------------------------------------------------------------------------------
   {
     id: "first-hand",
-    title: "The first hand opens with the first two cards that stand, Raise the Fold waits its turn, and the rest come in the shuffle's order",
+    title: "The first hand opens with the first two cards that stand, Ring Wall waits its turn, and the rest come in the shuffle's order",
     teaches: [],
     setup: fight(
       4,
@@ -565,7 +565,7 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "sand",
-    title: "Sand the Blocks sands its own block and the two left empty: next turn a Mattock over those two gains 2 levels once, and a Pick where the Brace lay none",
+    title: "Salt the Ice sands its own block and the two left empty: next turn a Mattock over those two gains 2 levels once, and a Pick where the Brace lay none",
     teaches: [],
     setup: fight(7, [card("Salt", "salt"), card("BraceA", "brace"), card("PickA", "pick"), card("Mattock", "mattock")], { enemies: { Tor: 1 } }),
     script: [

@@ -156,6 +156,7 @@ a.kw-symbol:not(.chip) svg.g, .sym svg.g { width: 0.95em; height: 0.95em; vertic
 .cf-bar { background: var(--bar); color: var(--cream); padding: 5px 8px 4px 40px; border-radius: 6px 6px 0 0; min-height: 34px; display: flex; align-items: center; }
 .cf-junk .cf-bar { color: var(--ink); padding-left: 10px; }
 .cf-title { font: 22px/1 var(--display); text-transform: uppercase; color: inherit; text-decoration: none; letter-spacing: 0.02em; }
+.cf-plus { font-weight: 400; font-size: 1.4em; line-height: 0; vertical-align: -0.09em; margin-left: 1px; color: var(--yellow); -webkit-text-stroke: 0.05em currentColor; }
 a.cf-title:hover { color: var(--yellow); }
 .cf-cost { position: absolute; left: -8px; top: -9px; width: 40px; height: 40px; border-radius: 50%; background: var(--yellow); border: 3px solid var(--slate-dark); color: var(--slate-dark); font: 26px/34px var(--display); text-align: center; box-shadow: 2px 2px 0 var(--charcoal); }
 .cf-up .cf-cost { background: var(--yellow); }
@@ -397,6 +398,12 @@ ol.steps li { margin: 6px 0; }
 .tile:hover { transform: translate(-2px, -2px); color: var(--ink); box-shadow: 6px 6px 0 var(--red); }
 .tile-pics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; }
 .tile-pics .pic { border: 2px solid var(--slate-dark); }
+/* A part's paintings side by side, as high as each other, with their captions. */
+.paintings { display: flex; flex-wrap: wrap; gap: 16px; margin: 8px 0 16px; }
+.paintings figure { margin: 0; }
+.pic-painting { height: min(360px, 60vw); width: fit-content; max-width: 100%; border: 3px solid var(--slate-dark); }
+.pic-painting img { width: auto; max-width: 100%; }
+.paintings figcaption { font-size: 14px; margin-top: 4px; }
 /* A part's pictures as the fight's page shows them, each with its number and what it says. */
 .own-signs { list-style: none; margin: 4px 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .own-signs li { display: inline-flex; align-items: center; gap: 8px; }

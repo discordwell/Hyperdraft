@@ -19,7 +19,7 @@ import { pageRate } from "./pace.ts";
 export const RAISED = 14;
 /** How large one picked up is beside one only pointed at: a little less, as it stands higher. */
 const HELD_AT = 0.92;
-/** How far under the others' feet one pointed at stands: it is upright, so the hand's foot has the room, and its head stays under the landing signs (line.tsx `landRect`). */
+/** How far under the others' feet one pointed at stands: it is upright, so the hand's foot has the room, and its head stays under the landing signs (land.tsx). */
 const LOWER = 6;
 /** The lean of a card picked up, in degrees, and the most one leans into its speed. */
 const UP = 3;

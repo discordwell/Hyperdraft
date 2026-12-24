@@ -25,7 +25,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   9: "**Junk** cannot be played or spent, shows no symbols, and says when it leaves your deck.",
   10: "Spending a card never does its text, only its Spent: text, so a spent Drink adds no Drunk and gives no energy.",
   11: "Every card has one upgraded version, printed in full. A card can be upgraded once.",
-  151: "An effect may make a symbol wild, such as a book under Little Black Book. It is then a wild everywhere: any one symbol on a step or for a pair, and no kind for Hunch, nor where a card counts different symbols (rule 2).",
+  151: "An effect may make a symbol wild, such as a book under Little Black Book. It is then a wild everywhere (rule 2).",
   196: "**Once a turn:** once played, this card stays in your discard pile until your turn ends.",
 
   // The turn
@@ -95,7 +95,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   62: "An enemy stops advancing a meter when it is defeated.",
   63: "Some intents add a Junk card to your discard pile or to the top of your draw pile.",
   154: "**Incoming** is what the coming enemy turn will do to you if you end your turn now: the shown hits of the Scene and of every enemy that will live to act, in all, after your Block absorbs what it can as each hit lands.",
-  155: "An intent shows its action as a glyph and a number; an arrival shows who and how many. An action that would do nothing if you end your turn now, such as one whose enemy will not live to act, shows its glyph dashed with 0.",
+  155: "An intent shows its action as a glyph and a number; an arrival shows who and how many. One who does nothing if you end your turn now, whatever the reason, shows a pause.",
   176: "**Waves:** a case's enemies come in waves. The first is on the board from turn 1. Each later wave comes in on its turn, when a step's on-fill effect calls it, or when the room is cleared, whichever is first.",
   177: "A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before, and first acts in that turn's enemy turn. A wave due on an earlier wave's turn comes the turn after.",
   178: "A wave due on \"turn N or N+1\" comes in on either at even odds, by a coin tossed as the intents of turn N−1 are shown.",
@@ -104,7 +104,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   184: "**Bystanders:** a person in the picture who is not in the fight, or an enemy waiting for its wave, is a bystander. Nothing targets, hits or counts one. A person may leave the picture as a step fills.",
   // Traits (story v2 BUILD R6, rule 192 there; story v3 section 5's words; Her Mark stage 4, wave b, 2026-12-10): the next
   // free number as it landed, after the hot tip (187).
-  188: "**Traits:** an enemy may carry a trait, such as *Amphibious* or *Diving Dress*, drawn where statuses sit. A trait has no count, never changes and does nothing by itself; its tooltip says what it means, and an effect that spares the trait's bearers names them.",
+  188: "**Traits:** an enemy may carry a trait, such as *Amphibious* or *Diving Dress*, drawn where statuses sit. Its tooltip says what it means, and an effect that spares its bearers names them.",
 
   // Damage and statuses
   64: "An attack is damage from an Attack card or from an enemy's attack intent. Damage from Skills, Habits, relics and the Scene is not an attack.",
@@ -121,7 +121,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   75: "**Shaken:** its owner deals a third less attack damage.",
   76: "Exposed and Shaken each lose 1 stack at the end of their owner's side's turn: yours at the end of your turn, enemies' after the Scene acts. An enemy keeps the Exposed you put on it the first time.",
   77: "**Bleeding:** its owner loses HP equal to its stacks when its turn starts (for an enemy, when it acts), then Bleeding loses 1 stack. Block does not stop it.",
-  78: "The statuses are Grit, Exposed, Shaken and Bleeding. Stacks of one status add up. Block (rule 72) and Drunk (rule 80) are not statuses, though Drunk shows under you as a debuff while it costs something (rule 172). A card's miss and dead symbols (rules 167, 168) show on the card.",
+  78: "The statuses are Grit, Exposed, Shaken and Bleeding. Stacks of one status add up. Block (rule 72) and Drunk (rule 80) are not statuses, though Drunk shows under you as a debuff while it costs something (rule 172).",
   79: "Each status an effect applies triggers whatever watches for it before the next status is applied. Applying 0 stacks applies nothing, and a status a rule adds triggers nothing.",
   156: "A status \"you apply\" is one from your cards, Habits or relics. An effect that watches for statuses put on you, and any enemy's effect that watches for statuses, counts a status from anyone, unless it names an enemy.",
 
@@ -138,7 +138,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   170: "A card is rolled for a miss and for dead symbols as it is drawn, never when it is played. Both show before you act: an Attack card that will miss says \"Miss\" where its damage would be, and a card with dead symbols shows none.",
   171: "A card's miss and dead symbols end when your turn has ended (after rule 21) or when it leaves your hand, so a card kept in your hand is clear the next turn.",
   172: "While your Drunk gives either chance, a debuff under you shows it with both, such as \"Drunk 5: 40% miss, 20% dead symbols\". Until the enemy turn is over it also shows the Drunk your next turn will read if you end your turn now, with what your end of turn and the shown intents add (rules 47 and 154), and the turn after that if you drink no more, such as \"then Drunk 4: 20% miss, 20% dead symbols\". It adds \"if no enemy adds Drunk\" when an enemy can (rule 143), warns when hidden intents may add more, and shows nothing when the case ends first.",
-  174: "A card rolled to miss or with dead symbols is otherwise a card in your hand like any other: it counts wherever your hand's cards are counted, and an effect may move it out of your hand.",
+  174: "A card rolled to miss or with dead symbols is otherwise a card in your hand like any other.",
 
   // Scry and the window
   85: "Your **window** is the cards on top of your draw pile that you have seen, in order. You can look at it at any time. A card that scries counts it after its own scry.",

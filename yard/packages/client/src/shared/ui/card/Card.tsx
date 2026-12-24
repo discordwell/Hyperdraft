@@ -31,7 +31,8 @@ import { wordDiff } from "./diff.ts";
 import { installCardCss } from "./style.ts";
 import type { TermWay } from "../Words.tsx";
 import { Words } from "../Words.tsx";
-import { cardWords } from "./words.ts";
+import { NameLines, Plus, bareName } from "./Name.tsx";
+import { cardName, cardWords } from "./words.ts";
 import { RarityCorner, rarityCornerRoom, rarityFrame } from "./rarity.tsx";
 
 installCardCss();
@@ -42,12 +43,10 @@ export type CardProps = {
   readonly w: number;
   readonly h: number;
   readonly uid?: number | undefined;
-  /** False knocks the cost disc out (SPEC §4.2 `playable`); the spend band stays live. */
+  /** False knocks the cost disc out (SPEC §4.2 `playable`). */
   readonly playable?: boolean | undefined;
   readonly paired?: boolean | undefined;
   readonly temporary?: boolean | undefined;
-  /** Makes the spend band a one-press SPEND (SPEC §1 #2). */
-  readonly onSpend?: (() => void) | undefined;
   /** Keyword tooltips on pointing; off where the card is too small to point at words. */
   readonly tips?: boolean | undefined;
   /**
@@ -222,9 +221,10 @@ type NameStep = { readonly px: number; readonly wrap: boolean };
  * tidy look, 2026-12-06): in Study an upgrade whose cost changes draws two cost discs, and with the rarity's corner its
  * name stepped down on one line to 11 px (The Long Con+), 12 (Crime Scene+) and 14 (Rumor Mill+) against 18.
  */
-function nameSteps(narrow: boolean, words: boolean, tall: boolean, scale: number, wordless: boolean): readonly NameStep[] {
+function nameSteps(narrow: boolean, words: boolean, tall: boolean, scale: number, wordless: boolean, turned: boolean): readonly NameStep[] {
   const one = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: false }));
   const two = (px: readonly number[]) => px.map((n) => ({ px: n, wrap: true }));
+  if (turned) return [...one([18, 17, 16, 15, 14, 13]), ...(words ? [] : one([12, 11])), ...two([12, 11])];
   if (wordless) return two([16, 15, 14, 13, 12, 11]);
   // Where there is height for it, two lines at the least size read come before anything smaller, on a face not seen larger than it is drawn.
   const read = tall && words && 15 * scale < READ ? two([READ]) : [];
@@ -239,6 +239,12 @@ const nameLines = (wordless: boolean): number => (wordless ? 3 : 2);
  * card of the hand alike, and its cost, its name and its picture have the room; the card that stands up says them.
  */
 export const wordsStand = (w: number, h: number): boolean => w >= (h < 200 ? 118 : 108);
+/**
+ * Narrower than this a card of the hand has its name turned, down its side, with its symbols one under another: cards
+ * drawn beside one the pointer rests on have the room that is left there. Regression (measured, 2026-12-24): their names
+ * were broken into three pieces of a word.
+ */
+export const TURNED = 58;
 /** Whether a card `w` wide takes the smaller type and marks. */
 const narrowAt = (w: number): boolean => w < 136;
 /** How tall the band of symbols at a card's foot is, and how far over its edge it stands (style.ts `.enc-band`). */
@@ -325,24 +331,25 @@ export function Card(props: CardProps) {
   // name stands outside the part that can shrink, so an upgraded card never reads as plain.
   // Regression (2026-12-03, VERIFY-client defect 3): at 120 by 180 nine texts were cut mid-sentence and about 70
   // names were cut with no ellipsis; at 152 by 212 seventeen upgraded names lost their "+".
-  const nameWords = f.name.trim().split(" ");
+  const nameWords = bareName(f).trim().split(" ");
   const tall = wordsRead(h) && props.textFloor === undefined;
   const scale = props.scale ?? 1;
   const wordless = props.wordless === true;
-  const names = nameSteps(narrow, nameWords.length > 1, tall, scale, wordless);
+  const turned = wordless && w < TURNED;
+  const names = nameSteps(narrow, nameWords.length > 1, tall, scale, wordless, turned);
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: { name: 0, text: 0 } });
   const fonts = useFontsIn();
   const paired = props.paired === true;
   // Skin B's frame (B3's card): the type is a coloured name bar, not a shape.
   const bar = skin.parts.cardFrame === "bar";
-  const pad = narrow ? 5 : 7;
+  const pad = turned ? Math.max(1, Math.min(4, Math.floor(w / 8))) : narrow ? 5 : 7;
   // A's window holds the whole 3:1 strip; B's is 2:1 and shows the strip's middle, as B3's cards crop the painting.
   const strip = (w - 2 * pad) / (bar ? 2 : 3);
   const arts: readonly number[] = bar && narrow && strip < TALL_ART * h ? [(TALL_ART * h) / strip, ...ART_STEPS] : ART_STEPS;
   /** The steps before the strip's own height: a picture grown into spare room, the first thing a text takes back. */
   const grown = arts.length - ART_STEPS.length;
   const texts = textSteps(narrow, tall, scale, props.textFloor ?? 0, grown);
-  const fitKey = `${f.name}|${f.upgraded}|${f.cost}|${f.rarity}|${f.text}|${props.was?.text ?? ""}|${props.was?.cost ?? ""}|${w}|${h}|${paired}|${fonts}|${scale}|${props.textFloor ?? 0}|${wordless}`;
+  const fitKey = `${cardName(f)}|${f.cost}|${f.rarity}|${f.text}|${props.was?.text ?? ""}|${props.was?.cost ?? ""}|${w}|${h}|${paired}|${fonts}|${scale}|${props.textFloor ?? 0}|${wordless}`;
   const now = fit.key === fitKey ? fit.fit : (FITTED.get(fitKey) ?? { name: 0, text: 0 });
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -364,16 +371,25 @@ export function Card(props: CardProps) {
   const junk = f.type === "junk";
   const stroke = 3;
   // The spend band sits inside the paper card, 5 px in, so on the ink table both halves read as one card.
-  const band = junk ? 0 : bandH(w);
-  const disc = slim ? 20 : narrow ? 22 : 26;
+  const symbolSize = turned ? Math.max(6, Math.min(18, w - 2 * pad - 2)) : narrow ? 18 : 20;
+  /** How many of its symbols, those struck and the mark of dead ones too, stand side by side: on a turned card what fits, the rest under them. */
+  const marksOnBand = props.marks !== undefined && props.marks.dead.length > 0 ? props.marks.dead.length + 1 : f.symbols.length + (f.struck?.length ?? 0);
+  const abreast = Math.max(1, Math.floor((w - 2 * pad + 2) / (symbolSize + 6)));
+  const band = junk ? 0 : turned ? 8 + (symbolSize + 4) * Math.max(1, Math.ceil(marksOnBand / abreast)) : bandH(w);
+  const disc = turned ? Math.max(8, Math.min(22, w - 2 * pad - 2)) : slim ? 20 : narrow ? 22 : 26;
+  /** The width a turned name leaves its picture, and whether that is any to see. */
+  const beside = w - 2 * pad - disc - 4;
+  const pictured = !turned || beside >= 10;
   const nameStep = names[now.name]!;
   const nameSize = nameStep.px;
+  // On two lines the "+" goes with the last word, so the first has the bar's whole width; at the last size, where a word may be cut, it stands outside.
+  const inside = nameStep.wrap && now.name < names.length - 1;
   const { px: textSize, art } = texts[now.text]!;
   const artH = Math.round(strip * arts[art]!);
   const knocked = props.playable === false;
   const marks = props.marks;
   const dead = marks !== undefined && marks.dead.length > 0;
-  const stamp = narrow ? 30 : 36;
+  const stamp = turned ? Math.min(30, beside + 6) : narrow ? 30 : 36;
   const radius = Math.min(skin.cardRadius, w / 12);
   // Its tag hangs on the picture's foot. A picture that gave the words all its height leaves the tag no place but the name's
   // foot, which it covered (a list of cards, 2026-12-23): the bar's colour says the type there.
@@ -403,12 +419,12 @@ export function Card(props: CardProps) {
         {f.upgraded && <path d={bar ? barFramePath(f.type, w - 10, h - 10, 1.5, Math.max(1, radius - 4)) : framePath(f.type, w - 10, h - 10, 1.5)} transform="translate(5 5)" style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
       </svg>
       {/* The owner, 2026-12-06 (BRIEF 5.14): "Also card rarity should have a visual indication." */}
-      <RarityCorner rarity={rarity} w={w} radius={bar ? radius + stroke / 2 : 0} cut={!bar && f.type === "attack" ? Math.round(w * 0.11) : undefined} />
-      <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band + (junk ? pad : 8), display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
+      {!turned && <RarityCorner rarity={rarity} w={w} radius={bar ? radius + stroke / 2 : 0} cut={!bar && f.type === "attack" ? Math.round(w * 0.11) : undefined} />}
+      <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band + (junk ? pad : turned ? pad + 2 : 8), display: "flex", flexDirection: turned ? "row" : "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
         <div
           className={bar ? "enc-bar" : undefined}
           data-bar={bar ? f.type : undefined}
-          style={{ display: "flex", alignItems: "center", gap: slim ? 3 : 5, minHeight: disc, flex: "none", paddingRight: (bar ? (slim ? 2 : 4) : 0) + rarityCornerRoom(rarity, w), ...(bar ? { ...BAR[f.type], borderRadius: Math.max(2, radius - 4) } : {}), ...(wordless ? { flexWrap: "wrap", rowGap: 1, padding: "0 3px 2px" } : {}) }}
+          style={{ display: "flex", alignItems: "center", gap: slim ? 3 : 5, minHeight: disc, flex: "none", paddingRight: (bar ? (slim ? 2 : 4) : 0) + rarityCornerRoom(rarity, w), ...(bar ? { ...BAR[f.type], borderRadius: Math.max(2, radius - 4) } : {}), ...(turned ? { flexDirection: "column", width: pictured ? disc + 2 : "100%", minHeight: 0, padding: "1px 0 2px" } : wordless ? { flexWrap: "wrap", rowGap: 1, padding: "0 3px 2px" } : {}) }}
         >
           {f.cost === null ? (
             <svg width={disc} height={disc} viewBox="0 0 24 24" aria-label="no cost" style={{ flex: "none" }}>
@@ -428,35 +444,17 @@ export function Card(props: CardProps) {
               data-cost-changed={props.was !== undefined && props.was.cost !== f.cost ? "true" : undefined}
               data-playable={knocked ? "false" : "true"}
               aria-label={`costs ${f.cost}${knocked ? ", cannot be played now" : ""}`}
-              style={{ width: disc, height: disc, fontSize: narrow ? 17 : 20 }}
+              style={{ width: disc, height: disc, fontSize: turned ? Math.round(disc * 0.77) : narrow ? 17 : 20 }}
             >
               {f.cost}
             </span>
             </>
           )}
-          <span className="display" style={{ flex: wordless ? "1 0 100%" : 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameSize, lineHeight: 1 }}>
-            <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={{ minWidth: 0, whiteSpace: nameStep.wrap ? "normal" : "nowrap", overflow: "hidden", maxHeight: nameLines(wordless) * nameSize, overflowWrap: nameStep.wrap && now.name < names.length - 1 ? "normal" : "anywhere" }}>
-              {nameStep.wrap && f.upgraded && nameWords.length > 1 ? (
-                // On two lines the "+" stands at its last word's end, so the first line has the bar's whole width.
-                <>
-                  {nameWords.slice(0, -1).join(" ")}{" "}
-                  <span style={{ whiteSpace: "nowrap" }}>
-                    {nameWords[nameWords.length - 1]}
-                    <span data-plus="true">+</span>
-                  </span>
-                </>
-              ) : (
-                <>
-                  {f.name}
-                  {nameStep.wrap && f.upgraded && <span data-plus="true">+</span>}
-                </>
-              )}
+          <span className="display" data-turned={turned ? "true" : undefined} style={{ flex: wordless && !turned ? "1 0 100%" : 1, minWidth: 0, minHeight: 0, display: "flex", alignItems: "center", fontSize: nameSize, lineHeight: 1, ...(turned ? { writingMode: "vertical-rl" } : {}) }}>
+            <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={{ minWidth: 0, minHeight: 0, whiteSpace: nameStep.wrap ? "normal" : "nowrap", overflow: "hidden", ...(turned ? { maxWidth: nameLines(false) * nameSize } : { maxHeight: nameLines(wordless) * nameSize }), overflowWrap: nameStep.wrap && now.name < names.length - 1 ? "normal" : "anywhere" }}>
+              {inside ? <NameLines face={f} /> : bareName(f)}
             </span>
-            {f.upgraded && !nameStep.wrap && (
-              <span data-plus="true" style={{ flex: "none" }}>
-                +
-              </span>
-            )}
+            {!inside && <Plus face={f} />}
           </span>
         </div>
         {!bar && (
@@ -475,27 +473,29 @@ export function Card(props: CardProps) {
             {typeTag}
           </div>
         )}
-        <div style={{ position: "relative", ...(wordless ? { flex: 1, minHeight: 0 } : { height: artH, flex: "none", marginBottom: bar ? (artH === 0 ? 1 : 6) : 0 }) }}>
-          {/* Bare board until its picture has come: the card's own paper there was a white box. */}
-          <div style={{ position: "absolute", inset: 0, overflow: "hidden", border: "var(--stroke-hair) solid var(--card-frame)", borderRadius: bar ? 2 : 0, background: "var(--form-under)" }}>
-            <div style={{ position: "absolute", inset: 0 }}>
-              <Art assetKey={`card/${f.card}`} act={props.act} within={props.trueSize === true ? { w, h: wordless ? h : artH } : undefined} />
+        {pictured && (
+          <div style={{ position: "relative", ...(wordless ? { flex: 1, minHeight: 0 } : { height: artH, flex: "none", marginBottom: bar ? (artH === 0 ? 1 : 6) : 0 }) }}>
+            {/* Bare board until its picture has come: the card's own paper there was a white box. */}
+            <div style={{ position: "absolute", inset: 0, overflow: "hidden", border: "var(--stroke-hair) solid var(--card-frame)", borderRadius: bar ? 2 : 0, background: "var(--form-under)" }}>
+              <div style={{ position: "absolute", inset: 0 }}>
+                <Art assetKey={`card/${f.card}`} act={props.act} within={props.trueSize === true ? { w, h: wordless ? h : artH } : undefined} />
+              </div>
             </div>
+            {marks?.miss === "misses" ? (
+              <Stamp sym="miss" kind="harm" tip={words("miss")} size={stamp} attrs={{ "data-misses-stamp": "true" }} />
+            ) : marks?.miss === "paid" ? (
+              <Stamp sym="miss" kind="help" tip={{ title: "Paid to hit", line: `It would have missed this turn. Iron Liver makes it cost ${marks.missPaid ?? 1} more, and it hits.` }} size={stamp} attrs={{ "data-miss-paid": "true" }} />
+            ) : null}
+            {marks?.refused === true && <Stamp sym="refused" kind="hurt" tip={words("refused")} size={stamp} attrs={{ "data-refused-stamp": "true" }} />}
+            {bar && (typeWord || props.temporary === true) && (
+              // B3's type tag (compose.py card): level, centred on the window's foot, in the type's colour.
+              // Regression (unit hermark-phone, mend r1): a reward's faces at 750 by 340 drew "attack" at 10.6 px.
+              <span className="display enc-type-tag" style={props.textFloor === undefined ? BAR[f.type] : { ...BAR[f.type], fontSize: `max(var(--fs-2xs), ${(props.textFloor * PHONE.text) / PHONE.rules}px)` }}>
+                {typeTag}
+              </span>
+            )}
           </div>
-          {marks?.miss === "misses" ? (
-            <Stamp sym="miss" kind="harm" tip={words("miss")} size={stamp} attrs={{ "data-misses-stamp": "true" }} />
-          ) : marks?.miss === "paid" ? (
-            <Stamp sym="miss" kind="help" tip={{ title: "Paid to hit", line: `It would have missed this turn. Iron Liver makes it cost ${marks.missPaid ?? 1} more, and it hits.` }} size={stamp} attrs={{ "data-miss-paid": "true" }} />
-          ) : null}
-          {marks?.refused === true && <Stamp sym="refused" kind="hurt" tip={words("refused")} size={stamp} attrs={{ "data-refused-stamp": "true" }} />}
-          {bar && (typeWord || props.temporary === true) && (
-            // B3's type tag (compose.py card): level, centred on the window's foot, in the type's colour.
-            // Regression (unit hermark-phone, mend r1): a reward's faces at 750 by 340 drew "attack" at 10.6 px.
-            <span className="display enc-type-tag" style={props.textFloor === undefined ? BAR[f.type] : { ...BAR[f.type], fontSize: `max(var(--fs-2xs), ${(props.textFloor * PHONE.text) / PHONE.rules}px)` }}>
-              {typeTag}
-            </span>
-          )}
-        </div>
+        )}
         {/* A Paired card keeps the PAIRED tab's strip at the text's foot, so the fit steps the text down rather than
             run it under the tab. Regression (2026-12-03, VERIFY-client-b defect 4): at 1280 Rough Up read "Apply 1
             EXPOS" with the tab over the rest. */}
@@ -505,30 +505,12 @@ export function Card(props: CardProps) {
           </div>
         )}
       </div>
-      {paired && <PairedTab bottom={band + 6} size={narrow ? 13 : 15} />}
-      {!junk &&
-        (props.onSpend === undefined ? (
-          <div className="enc-band" style={{ height: band }}>
-            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} struck={f.struck} was={props.was?.symbols} lit={props.lit} size={narrow ? 18 : 20} />}
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="enc-band"
-            data-spend={props.uid}
-            aria-label={`Spend ${f.name}: ${f.symbols.join(" ") || "1 wild"}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              props.onSpend?.();
-            }}
-            style={{ height: band }}
-          >
-            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} struck={f.struck} lit={props.lit} size={narrow ? 18 : 20} />}
-            <span className="enc-band-say" aria-hidden="true" style={{ display: "inline-flex", ...({ "--cut": "var(--band)" } as object) }}>
-              <Sym name="spend" size={narrow ? 15 : 17} />
-            </span>
-          </button>
-        ))}
+      {paired && pictured && <PairedTab bottom={band + 6} size={narrow ? 13 : 15} />}
+      {!junk && (
+        <div className="enc-band" data-turned={turned ? "true" : undefined} style={{ height: band, ...(turned ? { left: pad, right: pad, bottom: pad } : {}) }}>
+          {dead ? <DeadSymbols marks={marks!} size={symbolSize} /> : <Symbols symbols={f.symbols} struck={f.struck} was={props.was?.symbols} lit={props.lit} size={symbolSize} />}
+        </div>
+      )}
     </div>
   );
 }

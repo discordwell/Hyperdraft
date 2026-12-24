@@ -485,6 +485,10 @@ describe("a finger's open words", () => {
       expect(more).toHaveLength(1);
       expect(more[0]).toMatch(/min-height:44px/);
       expect(markup).toContain(">MORE</button>");
+      // Its title has the room its marks leave, however few words stand under it: held to its longest word, one of a map's
+      // stops with no line under it stood one word wide and as high as the screen (played by thumb, 2026-12-24).
+      expect(markup).toMatch(/flex:1 0 min-content[^>]*>Weak</);
+      expect(markup).not.toMatch(/[";]width:min-content[^>]*>Weak</);
       // Touchable, and never past the box's edges.
       const tip = tagsWith(markup, { id: "yard-tip" })[0]!;
       for (const rule of ["pointer-events:auto", "max-width:min(calc(var(--fs-sm) * 300 / 14), calc(100% - 16px))", "max-height:calc(100% - 16px)", "overflow-y:auto"]) expect(tip).toContain(rule);
