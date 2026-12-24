@@ -1,9 +1,10 @@
-# Harrow, 1931: the build in which every relic is good by itself (3e338e7b0), read by 09:34 UTC on 23 December 2026
+# Harrow, 1931: the build in which Benny and Mr. Sloane can be answered (d6ed69aaf, out since 23:05 UTC), read by 23:42 UTC on 23 December 2026
 
-- **A strong human should win about seven runs in ten on Hard.** Our strongest test player won 22 of 30 (56 to 86 in 100). From the same starts it won 18 on the build before (528b4ca99).
-- **A player with a person's habits wins as often:** 21 of 30 (52 to 83), and 16 of the same 30 on the build before. Both players lean the same way, toward easier; either alone could be chance.
-- **The better relics are used, not passed by.** Both players end a run with 11 of them and go into seven hard rooms a run, more than before (5 and 6).
-- **The hard rooms are the soft part.** They take 6 to 9 health and ended none of 418 meetings. Only Nobody Move bites, for the strongest player (20).
-- **Runs end in Act 2,** 11 of the 17 lost ones, 4 of them at Election Night. The three last bosses take 10 to 12 health and ended 2 of 45 meetings; The Ashworth House takes 1 to 4.
-- **What to change first:** the last bosses, then the hard rooms that take little: Pour Night, The Undertaker, The Croupier, Ashworth's Mirrors, Benny's Envelope and Soldier Dace.
-- How: 60 runs on Hard from the same 30 starts by two test players that see only what a player sees. Old Badge, the one boss relic changed, was passed over each time the strongest player was offered it; that is how it prices a card less in hand and says nothing yet about the relic.
+- **A strong human should win about six runs in ten on Hard.** Our strongest test player won 12 of 20 (39 to 78 in 100) on the build of the early evening. Only single cases have changed since, and whole runs have not been played again.
+- **Benny is worth thinking about.** His case takes 9 health and ended one fight of 24. When he puts money on the table, telling him no is right in four turns of five and saves about 4 health. When he pours a drink, stopping him can be 6 health better or 10 worse. That is from nine turns played both ways, so read it as a first word.
+- **Pour Night is as dear as it was:** 10 health, and it ended two fights of 24. This morning it took 4 from the same decks.
+- **The Undertaker has become too cheap.** He took 6 health and now takes 1; 17 of 22 fights cost nothing. His sons no longer put him back on his feet, and the box with your best card does not make up for it.
+- **The Other Mr. Sloane still asks nothing:** 15 of 16 fights cost no health. In the version that comes next he takes up to 26 from a deck that arrives with under 70 health, and nothing from most others.
+- **The Last Rally** took 18 health on the build of the early evening. It is being changed tonight and was left out here.
+- **What to change first:** The Undertaker. His sons are to get him up again, beside the box; that is being made.
+- How: each case put before twelve decks that real runs brought to that very case, on the day they met it, two deals each, on Hard, by the strongest test player. It sees only what a player sees. Health is what was lost less what keepsakes gave back.

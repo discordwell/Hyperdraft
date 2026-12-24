@@ -79,7 +79,7 @@ export type Weather = {
   knock: number;
 };
 
-export const WARM = tint("#ffc766"), GOLD = tint("#ffdf9c"), PALE = tint("#fff1cf"), INK = tint("#02060f"), SMOKE = tint("#9fb0c9");
+export const WARM = tint("#ffc766"), MOONLIT = tint("#ded2ff"), GOLD = tint("#ffdf9c"), PALE = tint("#fff1cf"), INK = tint("#02060f"), SMOKE = tint("#9fb0c9");
 const WARMTH = new THREE.Color("#ffb75a"), HOT = new THREE.Color("#ffe3ad");
 const TAU = Math.PI * 2;
 /** Most Flame drawn as sparks of its own; past it the lantern only burns brighter. */
@@ -124,7 +124,7 @@ function actor(art: string, edge: THREE.IUniform<number>) {
   const moves = mover(model);
   group.add(moves.bob);
   if (pip === null) answerToLight(model.root, edge);
-  return { group, moves, line: foe?.line ?? null, tie: foe?.tie ?? null, wades: foe?.wades ?? false, sinks: false, art, pip, told, lamps: foe?.lamps ?? [], stands: [0, 0] as readonly [across: number, up: number], eyes: foe === null ? [] : eyesOf(foe.root, foe.halos) };
+  return { group, moves, line: foe?.line ?? null, tie: foe?.tie ?? null, lifted: foe?.lifted ?? (() => 0), wades: foe?.wades ?? false, sinks: false, art, pip, told, lamps: foe?.lamps ?? [], stands: [0, 0] as readonly [across: number, up: number], eyes: foe === null ? [] : eyesOf(foe.root, foe.halos) };
 }
 
 export type Show = ReturnType<typeof makeShow>;
@@ -357,7 +357,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       a.pip?.worn(s.tells?.worn ?? 0, s.tells?.fed ?? 0, time === 0 ? undefined : falteringAt(performance.now()));
       if (a.pip === null) a.told.now = s.tells ?? {};
       // Its light, its shadow and what strikes it go with it where a move of its own takes it.
-      const [across, up] = (a.stands = a.moves.animate(time, s.attack, s.hit, s.act, s.away));
+      const moved = a.moves.animate(time, s.attack, s.hit, s.act, s.away), high = a.lifted();
+      const [across, up] = (a.stands = [moved[0], moved[1] + high]);
       const x = s.x + across * s.size, y = s.y - down + up * s.size;
       group.position.z = Math.max(s.attack, Math.min(1, Math.abs(across) - 0.5)) * 0.75;
       group.updateWorldMatrix(true, true);
@@ -381,7 +382,9 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
           if (eyes.length < 4) eyes.push({ x: at.x, y: at.y, z: 0.6, reach: 0.9 + wide, power: (0.34 + 0.5 * flares) * awake * burns, color: eye.color });
         }
       }
-      air.put("dot", x, ground + 0.02, s.size * 1.25, s.size * 0.16, 0, INK, (0.5 * s.alpha * (1 - s.sunk) * (1 - Math.min(1, Math.max(0, under)))) / (1 + Math.max(0, up)), 0, 0, -2.5);
+      air.put("dot", x, ground + 0.02 + 0.1 * high, (s.size * 1.25) / (1 + 1.3 * high), (s.size * 0.16) / (1 + 1.3 * high), 0, INK, (0.5 * s.alpha * (1 - s.sunk) * (1 - Math.min(1, Math.max(0, under)))) / (1 + Math.max(0, up)), 0, 0, -2.5);
+      // One that hangs high over the water is seen in it small and far off: a pale crescent that the swell pulls about.
+      if (high > 0.02) for (let i = -4; i <= 4; i++) air.put("dot", x + (0.075 * i + 0.012 * Math.sin(time * 1.9 + i * 1.7)) * s.size, ground + (0.045 + 0.003 * i * i + 0.006 * Math.sin(time * 2.3 + i)) * s.size, s.size * 0.15, s.size * (i === 0 ? 0.07 : 0.045), 0, MOONLIT, s.alpha * Math.min(1, high * 2) * (1 - 0.13 * Math.abs(i)), 1, 0, -2.4);
     }
     const ties = [...cast.values()].flatMap((a) => (a.tie !== null && a.group.visible ? [a.tie] : []));
     if (ties.length === 2) join(ties[0]!, ties[1]!);

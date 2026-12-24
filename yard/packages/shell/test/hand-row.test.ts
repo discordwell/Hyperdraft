@@ -196,8 +196,9 @@ describe("a raised card", () => {
     const row = [0, 1, 2, 3].map((i) => ({ x: i * 100, w: 100 }));
     const { x, w, by } = goAside(row, 1, 220, within(400));
     // Larger than in the row, and no more than that.
-    expect([Math.round(x), w]).toEqual([93, 120]);
-    expect(row.map((s, i) => Math.round(s.x + by[i]!))).toEqual([0, 100, 213, 307]);
+    expect([Math.round(x), w]).toEqual([90, 120]);
+    // The last one lies under nobody, so it cannot show less: it stands whole at the row's end.
+    expect(row.map((s, i) => Math.round(s.x + by[i]!))).toEqual([0, 100, 210, 300]);
   });
 });
 
@@ -307,6 +308,31 @@ describe("the card under the pointer while cards come and go", () => {
         });
   });
 
+  // Told by a lead (2026-12-23): where the last one had come narrower, the card pointed at reached 26 px out past it once the
+  // pointer had gone on to its neighbour, and past the row's end.
+  it("has none out past a last one that stands narrower, and each comes up as large as it would whole", () => {
+    let narrow = 0;
+    for (const room of [660, ...ROOMS])
+      for (const n of [5, 6, 8, 9, 11]) {
+        const was = lay(room, uids(n));
+        each(was.uids, (_, at) => {
+          for (const x of points(was, at)) {
+            const now = kept(was, room, uids(n + 1), x), end = now.spots.at(-1)!;
+            if (end.full !== undefined) narrow++;
+            const says = `one to ${n} in ${room}: on ${at} at ${Math.round(x)}`;
+            each(now.spots, (s, i) => {
+              expect(s.x + s.w, says).toBeLessThanOrEqual(end.x + end.w);
+              expect(s.full ?? s.w, says).toBe(was.spots[0]!.w);
+              const { w, by } = goAside(now.spots, i, RAISED.w, within(room));
+              expect(w, `${says}, ${i} up`).toBeGreaterThanOrEqual(1.2 * was.spots[0]!.w);
+              each(now.spots, (o, k) => k > i && expect(o.x + by[k]! + o.w, `${says}, ${i} up`).toBeLessThanOrEqual(room + 0.5));
+            });
+          }
+        });
+      }
+    expect(narrow).toBeGreaterThan(100);
+  });
+
   it("is laid as wide as the others again, that card, once the pointer has gone, and as wide as the row has room for when the next one comes", () => {
     const was = lay(1277, uids(9));
     const x = was.spots[7]!.x + 60;
@@ -380,6 +406,32 @@ describe("the card under the pointer while cards come and go", () => {
         expect(now.spots.map((s) => s.w)).toEqual([1, 2, 3, 4, 5, 6].map((u) => wide.get(u)));
         expect(now.spots.slice(0, 5).map((s) => s.x)).toEqual(hand.spots.map((s) => s.x));
       }
+  });
+
+  // Regression (2026-12-23): in a hand that stands in the middle of its room the middle of the third of five cards is the end
+  // of the third of six, so one was drawn, the mouse stirred by a px, and the next card was up.
+  it("has the pointer as deep in it as it was, or a quarter of the way through its place, so that it takes more than a stir to leave it", () => {
+    const deep = (was: Row<Strip>, now: Row<Strip>, x: number, says: string): void => {
+      const uid = under(was, x)!, [had, has] = [answers(was.spots, was.uids.indexOf(uid)), answers(now.spots, now.uids.indexOf(uid))];
+      const [at, quarter] = [x + (now.off ?? 0), (has.to - has.from) / 4];
+      expect(at - has.from, says).toBeGreaterThanOrEqual(Math.min(quarter, x - had.from) - 1e-6);
+      expect(has.to - at, says).toBeGreaterThanOrEqual(Math.min(quarter, had.to - x) - 1e-6);
+    };
+    // Cards that cannot be covered, side by side about the middle of 1000 px.
+    const side = (n: number): Row<Strip> => {
+      const step = Math.min(204, 1010 / n);
+      return { uids: uids(n), spots: uids(n).map((_, i) => ({ x: Math.round(500 + (i - n / 2) * step), w: Math.round(step - 22) })) };
+    };
+    const five = stays(side(5), side(6), 500, { room: { ...within(1000), tight: 11 }, wide: 236, gives: 1 });
+    expect(five.spots).toEqual(side(6).spots);
+    for (const x of [500, 501, 510, 490]) expect(under(five, x), `at ${x}`).toBe(3);
+    for (const n of [3, 5, 6, 7, 8])
+      for (const more of [1, 2, 3])
+        each(uids(n), (_, at) => {
+          for (const x of points(side(n), at)) deep(side(n), stays(side(n), side(n + more), x, { room: { ...within(1000), tight: 11 }, wide: 236, gives: 1 }), x, `${more} to ${n}, on ${at} at ${Math.round(x)}`);
+        });
+    for (const room of ROOMS)
+      for (const n of [5, 7, 8, 9, 11]) each(uids(n), (_, at) => points(lay(room, uids(n)), at).forEach((x) => deep(lay(room, uids(n)), kept(lay(room, uids(n)), room, uids(n + 1), x), x, `one to ${n} in ${room}, on ${at} at ${Math.round(x)}`)));
   });
 
   it("is laid anew when nothing of it is left, or the pointer is on none of it", () => {

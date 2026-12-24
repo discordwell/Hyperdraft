@@ -33,11 +33,28 @@ it("no road is drawn over a stop it does not lead to, nor across another", () =>
   }
 });
 
-it("at rest nothing beside the map keeps the words of a relic away from it", () => {
+const chart = (map: ReturnType<typeof mapOf>, relics: readonly string[]): string => {
   const store = new Store({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer });
-  const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Chart, { map: mapOf(1), act: 1, relics: [], open: {}, room: ROOM })));
-  expect(page).toContain("choose a relic");
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Chart, { map, act: 1, difficulty: "hard", relics: relics as never, open: {}, room: ROOM })));
+};
+it("at rest nothing beside the map keeps the words of a relic away from it", () => {
+  const page = chart(mapOf(1), []);
+  expect(page).toContain('data-kind="chest"');
   expect(page).not.toContain("data-tip-clear");
+});
+// In Climbing Irons all the stops of the next row were lit alike, and none said that it costs 5 health (a stranger, 2026-12-23).
+// Then the mark never showed: the core lists the ways the irons open among the roads.
+it("a stop that only a climb leads to says what that costs, and no other does", () => {
+  for (let n = 1; n <= 10; n++) {
+    const fresh = newRun(game, { seed: seed(n), difficulty: "hard" }), page = fresh.run.map!, from = page.stops.find((s) => s.row === 0 && s.kind === "fight")!;
+    const dear = (relics: readonly string[]): readonly string[] => {
+      const map = observe(game, { ...fresh, run: { ...fresh.run, relics: relics as never, map: { ...page, at: from.id, taken: [from.id] } } }).run.map!;
+      expect(map.next.length, `seed ${n}`).toBe(relics.length > 0 ? page.stops.filter((s) => s.row === 1).length : from.to.length);
+      return chart(map, relics).split('data-stop="').slice(1).flatMap((x) => (x.includes("m-climb") ? [x.slice(0, x.indexOf('"'))] : [])).sort();
+    };
+    expect(dear(["irons"]), `seed ${n}`).toEqual(page.stops.filter((s) => s.row === 1 && !from.to.includes(s.id)).map((s) => s.id).sort());
+    expect(dear([]), `seed ${n}`).toEqual([]);
+  }
 });
 
 it("the words of a stop hide none of the way it lights, where a side of that has room for them", () => {

@@ -305,7 +305,7 @@ for (const e of errors) fault("the page's sound", e);
 for (const [i, st] of steps.entries()) {
   const till = steps[i + 1]?.t ?? Number.POSITIVE_INFINITY;
   const got = heard.filter((h) => h.t >= st.t && h.t < till);
-  const own = got.filter((h) => h.from === "touch" && h.sound !== "ui.over");
+  const own = got.filter((h) => h.from === "touch" && h.sound !== "ui.over" && h.sound !== "ui.sand");
   const turns = got.filter((h) => h.from === "page");
   // A press is answered from its click; a card taken up, from when the mouse went down on it.
   const from = (/^(press|let go)/.test(st.what) ? clicks.findLast((c) => c >= st.t && c < Math.min(till, st.t + 1200)) : undefined) ?? st.t;
@@ -314,7 +314,7 @@ for (const [i, st] of steps.entries()) {
   // Before the first press a page may not sound.
   const unheard = got.filter((h) => h.outcome !== "played" && h.outcome !== "locked" && (h.from === "touch" || h.from === "page"));
   if (unheard.length > 0) fault(st.what, "not played", unheard.map((h) => `${h.sound} ${h.outcome}`));
-  if (/in hand$/.test(st.what) && got.some((h) => h.sound === "ui.over")) fault(st.what, "the pointer is heard with a card in the air");
+  if (/in hand$/.test(st.what) && got.some((h) => h.sound === "ui.over" || h.sound === "ui.sand")) fault(st.what, "the pointer is heard with a card in the air");
 }
 
 if (o.tape !== undefined) {

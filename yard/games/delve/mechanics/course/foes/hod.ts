@@ -6,7 +6,7 @@ export const hod: Foe = {
   says: () => "He drops a stone on every block you leave empty.",
   more: [
     "He drops them as his turn comes, on every block where no card was laid this Work and nothing stands, whichever move he makes.",
-    "A card that digs breaks a stone and fires. Any other card laid on one breaks it and does not fire.",
+    "A card that digs breaks a stone and activates. Any other card laid on one breaks it and does not activate.",
   ],
   counted: (x, done) => {
     x.me.own = Object.fromEntries(done.laid.flatMap((l) => Array.from({ length: l.width }, (_, i) => [l.at + i, 1] as const)));

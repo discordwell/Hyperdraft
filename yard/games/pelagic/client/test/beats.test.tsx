@@ -328,11 +328,11 @@ describe("a look nobody is asked about (a practised Whisk eats as the turn ends)
     // He looks as he joins, too, and that one she is asked about.
     const joined = stepLaid(held, `play:${uid}`);
     const played = stepLaid(joined.state, engine.legal(joined.after).find((l) => l.key.startsWith("scryPlace:"))!.key).state;
-    const inner = structuredClone(played.inner) as unknown as { screen: { enc: { piles: { unseen: number[]; discard: number[] }; mech: { fall: { fall: number; followers: { id: number; card: number; isNew: boolean }[] } } } } };
+    const inner = structuredClone(played.inner) as unknown as { screen: { enc: { piles: { hand: { uid: number }[]; unseen: number[]; discard: number[] }; mech: { fall: { fall: number; followers: { id: number; card: number; isNew: boolean }[] } } } } };
     const { piles, mech: { fall } } = inner.screen.enc;
     fall.fall = 9;
-    // Two cards for him to look at, however far down the deck the fight has come.
-    piles.unseen.push(...piles.discard.splice(0));
+    // Two cards for him to look at and three more to draw, however far down the deck the fight has come.
+    piles.unseen.push(...piles.discard.splice(0), ...piles.hand.splice(3).map((c) => c.uid));
     // He has been out there since the turn before, so he may eat.
     const whisk = fall.followers.find((f) => f.card === uid)!;
     whisk.isNew = false;

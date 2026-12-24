@@ -56,6 +56,8 @@ export type Start = {
   readonly difficulty: string;
   readonly salt: number;
   readonly log?: { readonly id: string; readonly hash?: string; readonly profile?: unknown; readonly tuning?: string; readonly coldOpen?: string };
+  /** The named tuning of the game the run is played under, where one was asked for; a log's own stands in the log. */
+  readonly tuning?: string;
   /** In place of a run, a fight set up by hand (position.ts). */
   readonly position?: Position;
   /** A run gone through again: its actions by their keys, in the player's place. */
@@ -251,7 +253,7 @@ export async function playerOf(ask: Ask): Promise<Player> {
   return {
     plays,
     play: async (start, cut) => {
-      const tuning = start.log?.tuning;
+      const tuning = start.tuning ?? start.log?.tuning;
       const its = tuning === undefined ? game : core.withNamedTuning(game, tuning as Parameters<typeof core.withNamedTuning>[1]);
       return playOne(ask.game, its, await make(its, start.salt), start, plays, config.overrides, ask.acts, cut);
     },
@@ -366,6 +368,7 @@ async function playOne(id: string, game: Game, player: Bot, start: Start, plays:
     seed: start.seed,
     difficulty: start.difficulty,
     salt: start.salt,
+    ...(start.tuning === undefined ? {} : { tuning: start.tuning }),
     ...(log === undefined ? {} : { start: log.id }),
     ...(position === undefined ? {} : { start: position.id, mech: state.run.mech }),
     ...(at === undefined ? {} : { start: at.id, ...(began?.had === undefined ? {} : { had: began.had }), ...(began?.gave === undefined ? {} : { gave: began.gave }) }),

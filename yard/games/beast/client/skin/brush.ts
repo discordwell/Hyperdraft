@@ -19,6 +19,32 @@ export const PLACES = [
   { deep: "#111a32", steel: "#345771", light: "#61ffda", signal: "#ff7546", label: "THE YARD" },
 ] as const;
 
+/** Act 1's rooms (skin/rooms/): the inks of each, by its name in its backdrop's key. */
+export const ROOM_INKS = {
+  laundry: { deep: "#16303a", steel: "#7fb0b4", light: "#d8fff2", signal: "#ffb35c" },
+  boiler: { deep: "#1c0d0c", steel: "#6b3a2c", light: "#ff8a3c", signal: "#ffd05a" },
+  padded: { deep: "#2c2017", steel: "#cbb389", light: "#fff0cf", signal: "#ff9f6e" },
+  showers: { deep: "#161d38", steel: "#a9b9d8", light: "#eef6ff", signal: "#7cc4ff" },
+  isolation: { deep: "#1a1630", steel: "#a59dc2", light: "#e6f58c", signal: "#fff48a" },
+  fire_door: { deep: "#17181d", steel: "#a6a8ab", light: "#ff5a40", signal: "#ff3a22" },
+  crates: { deep: "#11130f", steel: "#8f9a68", light: "#ffdf8c", signal: "#ffb93c" },
+  cupboard: { deep: "#130f26", steel: "#8f7cc9", light: "#ffe9a8", signal: "#f2b338" },
+  gym: { deep: "#0d1c17", steel: "#d9a254", light: "#fff3c0", signal: "#ff6b35" },
+  lockers: { deep: "#161226", steel: "#d4a83e", light: "#ffe27a", signal: "#ffb52e" },
+  nine: { deep: "#0b0b0d", steel: "#8d8982", light: "#ffecc4", signal: "#ffb84a" },
+  old_wing: { deep: "#0d130d", steel: "#8f9359", light: "#f7e58c", signal: "#c9bd68" },
+} as const satisfies Readonly<Record<string, Inks>>;
+export type RoomName = keyof typeof ROOM_INKS;
+
+/** The room a backdrop is, or null for the hall and the later acts' places. */
+export function roomNamed(backdrop: string): RoomName | null {
+  const name = backdrop.replace(/^bg\/cells\//, "");
+  return name !== backdrop && name in ROOM_INKS ? (name as RoomName) : null;
+}
+
+/** A place's light and dark, a room's own where it is one. */
+const inksAt = (backdrop: string): Inks => { const room = roomNamed(backdrop); return room === null ? placeInks(backdrop) : ROOM_INKS[room]; };
+
 /** A place's inks, by its backdrop's name. */
 export const placeInks = (backdrop: string): (typeof PLACES)[number] => (/yard|a3|act.?3/i.test(backdrop) ? PLACES[2] : /office|a2|act.?2/i.test(backdrop) ? PLACES[1] : PLACES[0]);
 
@@ -27,12 +53,12 @@ export const placeInks = (backdrop: string): (typeof PLACES)[number] => (/yard|a
  * the window's foot. The place's own dark with a little of its lamps in it; the room he steps into has its own floor's.
  */
 export function floorOf(backdrop: string): { readonly near: string; readonly far: string } {
-  const { deep, light } = backdrop === CONTAINMENT ? { deep: shades["floor"]!.at(-1) as string, light: shades["tile"]![4] as string } : placeInks(backdrop);
+  const { deep, light } = backdrop === CONTAINMENT ? { deep: shades["floor"]!.at(-1) as string, light: shades["tile"]![4] as string } : inksAt(backdrop);
   return { near: `color-mix(in srgb, ${deep} 94%, ${light})`, far: `color-mix(in srgb, ${deep} 60%, #000)` };
 }
 
 /** What steel drawn over a room takes that room's light from (cage.ts): set on the page the room is behind. */
-export const litBy = (backdrop: string): CSSProperties => ({ ["--lamp" as string]: backdrop === CONTAINMENT ? LAMPS : placeInks(backdrop).light });
+export const litBy = (backdrop: string): CSSProperties => ({ ["--lamp" as string]: backdrop === CONTAINMENT ? LAMPS : inksAt(backdrop).light });
 
 export function brush(paint: Pen, inks: Inks) {
   const { deep, signal } = inks;

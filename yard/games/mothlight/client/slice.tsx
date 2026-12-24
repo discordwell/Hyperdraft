@@ -48,7 +48,7 @@ export function stoodBy({ before, after, shown }: Pick<Committed<Shape>, "before
   const fell = new Set<number>();
   const read = (entries: Committed<Shape>["shown"]): void => { for (const x of entries) if ("block" in x) read(x.children); else if (x.e === "defeated" && x.up === undefined) fell.add(x.enemy); };
   read(shown);
-  return before.screen.enemies.filter((e) => !fell.has(e.uid)).map(({ uid, enemy }) => ({ uid, enemy }));
+  return before.screen.enemies.filter((e) => !fell.has(e.uid)).map(({ uid, enemy, maxHp }) => ({ uid, enemy, maxHp }));
 }
 
 /** A keeper on its way in, as the replay's own beats tell of it (beats.tsx). */

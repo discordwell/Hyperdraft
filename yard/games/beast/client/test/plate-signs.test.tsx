@@ -63,6 +63,16 @@ describe("a thing's plate", () => {
     expect(desk()).toEqual({ shown: ["keys", "deck", "cornered"], folded: ["creeped", "jittery", "spooked", "doors"], more: "4" });
   });
 
+  // As asked, 2026-12-23: the bodies come first, and a plate never rises over the feet it stands under.
+  it("folds in a crowded room what does not stand in its one row, and a held card only brings out what it changes", () => {
+    const crowded = { ...BOX, w: 130, h: 56 };
+    expect(desk({ box: crowded })).toEqual({ shown: ["keys"], folded: ["deck", "cornered", "creeped", "jittery", "spooked", "doors"], more: "6" });
+    const preview = { fright: 5, panic: 0, push: 9, inCage: false, marks: { spooked: 5, creeped: 2, jittery: 3 } } as unknown as PlayPreview["things"][string];
+    expect(desk({ box: crowded, preview }).shown).toEqual(["keys", "spooked"]);
+    // With room for more rows, it takes them.
+    expect(desk({ box: { ...crowded, h: 104 } }).more).toBe("4");
+  });
+
   it("leaves out a mark his figure wears", () => {
     expect(desk({ onBody: wornBy({ inCage: false }, { in3D: true }) })).toEqual({ shown: ["deck", "cornered", "creeped"], folded: ["jittery", "spooked", "doors"], more: "3" });
   });

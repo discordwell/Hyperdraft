@@ -4,7 +4,7 @@ import { actionId, addBlock, dealHit, enemyDef, loseBlock, opsIn, pushEffect, sh
 import { MOULT } from "../kinds.ts";
 import { LUNGE, TUNING } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PLAYER, SELF, comeIn, mends, might, plates, say, shows, soft, spare, unit, yourTurn } from "./own.ts";
+import { NEXT, PLAYER, SELF, comeIn, mends, might, plates, say, shows, soft, spare, unit, yourTurn } from "./own.ts";
 
 export type WoodRule =
   /** Its charge, stopped whole by Shell, puts it on its back. */
@@ -28,7 +28,7 @@ export type WoodRule =
   | { readonly is: "throws" }
   | { readonly is: "rasps"; readonly on: string }
   | { readonly is: "lid"; readonly shell: number; readonly heals: number; readonly then: string }
-  | { readonly is: "limbs"; readonly drop: number };
+  | { readonly is: "limbs" };
 
 const has = (a: At, e: At["e"], is: WoodRule["is"]): boolean => {
   const data = enemyDef(a.es.game.content, e.enemy).mech?.[MOULT] as unknown as { readonly rules: readonly { readonly is: string }[] } | undefined;
@@ -158,7 +158,7 @@ export const WOOD: Table<WoodRule> = {
   },
   // n: steps down; more: what its sand has grown by; done: the sand has taken health this turn.
   pit: {
-    words: { name: "The pit", says: (r) => `You slide a step each turn, two if the sand takes health. Each step adds ${r.more} to your hits; ${r.deep} down, it bites for ${r.bite}. A moult puts you back at the top.` },
+    words: { name: "The pit", says: (r) => `You slide a step each turn: ${r.more} more on your hits for each, and ${r.deep} down it bites for ${r.bite}. A moult puts you back at the top.`, more: () => "You slide two steps if the sand takes health." },
     from: (r) => r.from,
     live: true,
     put: (a, r) => (a.mine.n >= r.deep ? "jaws" : null),
@@ -211,7 +211,7 @@ export const WOOD: Table<WoodRule> = {
   },
   // in: it is behind its lid; done: it has had it.
   lid: {
-    words: { name: "Shuts its door", says: (r) => `At half its health it goes in, once, behind a lid of ${r.shell} Shell. The hit that sends it in takes it no lower than half. In there it heals ${r.heals} a turn and cannot smell you. Break the lid and it comes out to strike next turn.` },
+    words: { name: "Shuts its door", says: (r) => `At half its health it shuts itself in, once: a lid of ${r.shell} Shell, and it heals ${r.heals} a turn. Break the lid and it comes out.`, more: () => "The hit that sends it in takes it no lower than half. In there it cannot smell you. When it has come out it strikes next turn." },
     put: (a) => (a.mine.in ? "shut" : null),
     // The blow that would have carried it past half meets the door.
     takes: ({ e, mine }, _r, n) => (mine.done ? n : Math.min(n, e.block + Math.max(0, e.hp - Math.floor(e.maxHp / 2)))),
@@ -249,9 +249,8 @@ export const WOOD: Table<WoodRule> = {
   },
 };
 
-const NEXT: DeedOf = { says: (n) => `${n} next turn`, now: (a) => a.hitsNext().all };
 export const WOOD_DEEDS = {
-  winds: { says: (n) => (n > 0 ? `${n} next turn` : "winds up"), now: (a) => a.hitsNext().all },
+  winds: { ...NEXT, says: (n) => (n > 0 ? NEXT.says(n) : "winds up") },
   // The same with a reason of its own: it stops to see, it sits behind its door, he takes hold of what moves the claw.
   looks: NEXT, behind: NEXT, ropes: NEXT,
   lies: { says: () => "does nothing" },
@@ -297,5 +296,5 @@ export const WOOD_DEEDS = {
   },
   trips: { says: () => "you draw 1 card fewer", does(a) { a.s.beasts.fewer = 1; say(a, "trips", 1, "You draw one fewer."); } },
   shut: { says: (n) => `heals ${n}`, does(a, now) { mends(a.es, a.e, now, "lid"); say(a, "shut", now, null); } },
-  out: { says: (n) => `${n} next turn`, now: (a) => a.hitsNext().all },
+  out: NEXT,
 } satisfies Record<string, DeedOf>;

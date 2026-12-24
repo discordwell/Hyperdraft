@@ -100,7 +100,9 @@ const WITH = "virtual:yard-client-with";
  * What reads a game's pages in Node (the harness's page checks, which draw them through the shell's own Page) takes the
  * client and its own module from here, so the two share one React. `C`: the client's type as the caller reads it (the
  * whole `GameClient` needs the DOM's types, which a Node project of the loader's has not). `plugins`: vite's, for a
- * reader that marks the modules as they load.
+ * reader that marks the modules as they load. What the client fetches behind its title (src/app/later.ts) is here with it:
+ * afterwards nothing more can be fetched, and a page that waits for it would be drawn empty (2026-12-23: a game's pages held
+ * no mark at all).
  */
 export async function loadClientWith<T, C extends ShellClient = ShellClient, A = never>(m: Manifest, other: string, also?: string, plugins: readonly Plugin[] = []): Promise<{ readonly client: C; readonly other: T; readonly also: A | null }> {
   const c = clientOf(m);
@@ -112,7 +114,7 @@ export async function loadClientWith<T, C extends ShellClient = ShellClient, A =
     enforce: "pre" as const,
     resolveId: (id: string) => (id === WITH ? `\0${WITH}` : null),
     // `also`: a third module in the same graph (the heard check's shell part, which a plant hands in from its own root).
-    load: (id: string) => (id === `\0${WITH}` ? `export { default as client } from ${JSON.stringify(module)};\nexport * as other from ${JSON.stringify(other)};\n${also === undefined ? "export const also = null;" : `export * as also from ${JSON.stringify(also)};`}\n` : null),
+    load: (id: string) => (id === `\0${WITH}` ? `import client from ${JSON.stringify(module)};\nexport { client };\nawait client.art?.part?.want();\nexport * as other from ${JSON.stringify(other)};\n${also === undefined ? "export const also = null;" : `export * as also from ${JSON.stringify(also)};`}\n` : null),
   };
   const r = await runnerImport<{ readonly client: C; readonly other: T; readonly also: A | null }>(WITH, {
     root: SHELL,

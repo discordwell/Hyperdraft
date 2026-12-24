@@ -86,7 +86,7 @@ export type Spot = { readonly x: number; readonly feetY: number; readonly chestY
 /** How far from a figure's middle toward its front a blow from over it lands (`Fx` `over`). Regression (a player's look, 2026-12-22): shot from the train above, the first of two foes standing close had the star burst on the second. */
 const ON_BODY = 0.3;
 
-/** How far inside its drawing's far end a painted star has its middle, in px at 1440 wide. */
+/** How far inside its drawing's far end a star in it has its middle, in px at 1440 wide. */
 const IN_STAR = 24;
 /** How much larger than its number's own star a blow built up to its fullest bursts. */
 const BUILT_UP = 1.6;
@@ -146,7 +146,7 @@ export class FxLayer {
           const { x, y } = this.at(f, sp, spots, k) ?? { x: f.over === true ? sp.x + (sp.skin - sp.x) * ON_BODY : sp.skin, y: sp.feetY - sp.height * f.high };
           // A blow the game built up to bursts as much larger, as it does on a stage of models (cinema/marks.ts).
           const size = f.size * (1 + BUILT_UP * (f.force ?? 0));
-          const r = f.painted === true ? 0 : size * k * grow;
+          const r = f.starred === true ? 0 : size * k * grow;
           if (r > 0.5) {
             L.poly(star(x, y, r, 0.42, 7, e * 0.002)).fill({ color: PAPER }).stroke({ color: INK, width: Math.max(2.5, 4 * k), join: "miter" });
             L.poly(star(x, y, r * 0.42, 0.5, 7, e * 0.002 + 0.2)).fill({ color: INK });
@@ -245,7 +245,7 @@ export class FxLayer {
     if (was !== undefined) return was;
     const tip = f.by == null ? null : (spots.get(f.by)?.tip ?? null);
     if (tip === null) return null;
-    if (f.kind === "impact" && f.painted === true) {
+    if (f.kind === "impact" && f.starred === true) {
       const star = { x: tip.x + victim.side * IN_STAR * k, y: tip.y };
       this.struck.set(f, star);
       return star;
