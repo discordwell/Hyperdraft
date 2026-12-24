@@ -717,7 +717,7 @@ function AtTheDome(props: { readonly kase: string; readonly name: string; readon
     <div {...tip} role="img" aria-label={props.name} data-region="at-the-dome" data-case={kase} style={{ position: "absolute", left: props.x - broad / 2, top: props.y - tall, width: broad, height: tall }}>
       <span style={{ position: "absolute", left: "50%", top: "100%" }}>
         <StopFigure who={{ art: cutOut(who) }} most={{ tall, broad }} />
-        <DoesTag kase={kase} hard={props.hard} px={px} y={0} />
+        <DoesTag kase={kase} hard={props.hard} px={px} y={0} left={tall * 0.36} />
       </span>
     </div>
   );
@@ -736,17 +736,17 @@ function AtTheEnd(props: { readonly map: MapFacts; readonly geo: ZineGeometry; r
   return (
     <div data-region="at-the-end" aria-hidden="true" style={{ position: "absolute", left: p.x, top: p.y + ring * BOSS_IN_RINGS.foot, pointerEvents: "none" }}>
       <StopFigure who={{ art: cutOut(who) }} most={most} edge={props.w - 2 - p.x} />
-      <DoesTag kase={last.case!} hard={props.hard} px={px} y={2} />
+      <DoesTag kase={last.case!} hard={props.hard} px={px} y={2} left={ring * 0.6} />
     </div>
   );
 }
 
-/** What a boss does, as his place's sign has it before anybody is in his fight: its thing and the number that counts. */
-function DoesTag(props: { readonly kase: string; readonly hard: boolean; readonly px: number; readonly y: number }) {
+/** What a boss does, as his place's sign has it before anybody is in his fight: its thing and the number that counts. `left`: the most of it to the left of its middle, where a wide one would lie on what stands there. */
+function DoesTag(props: { readonly kase: string; readonly hard: boolean; readonly px: number; readonly y: number; readonly left: number }) {
   const key = trickOf({ case: props.kase }), sign = key === null ? null : spotSign(key, props.hard);
   if (key === null || sign === null) return null;
   return (
-    <span data-does={key} className="display" style={tagAt(0, props.y, props.px)}>
+    <span data-does={key} className="display" style={{ ...tagAt(0, props.y, props.px), transform: `translateX(max(-50%, ${-props.left}px))` }}>
       <Glyph name={thingGlyph(sign.thing)} size={props.px} />
       {sign.figure.n}
     </span>
