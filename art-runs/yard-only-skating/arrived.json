@@ -1,7 +1,13 @@
 {
  "card.bail_out": "cf24195c9b5e7558",
  "card.bank_it": "dda3a15e6c9efa9c",
+ "card.bluntslide": "11a64a44a8bfaf96",
+ "card.centrifuge": "10a9efae0fe215c4",
  "card.drop_in": "aef101dde891f7be",
+ "card.ledge_hog": "f00151617704e74e",
+ "card.red_mist": "606949704bb9bbc7",
+ "card.victory_lap": "39ba1f36f266768d",
+ "card.yank": "8da81a2e0039c046",
  "relic.gift_foresight": "1f1694cd3cd96d76",
  "relic.wire_pads": "56f0ed044c1d07fb"
 }

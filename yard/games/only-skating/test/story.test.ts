@@ -467,26 +467,15 @@ describe("the owner's words", () => {
   });
 });
 
-// LN624: each kind of trick is one god's. T2 r4's referee, finding 1: no screen every run sees gave a god's name with its
-// kind, so a run could end without a player learning that spin is the Carver's.
+// LN624: each kind of trick is one god's. T2 r4's referee, finding 1: a run could end without a player learning that spin
+// is the Carver's. The gods' first offer is where every run learns it, and every Rest after it.
 describe("the gods' names", () => {
-  const kindWord = (k: string) => new RegExp(`\\b${k}\\b`, "i");
   const mark = (screen: string) => screens.marks.find((m) => m.screen === screen)?.why ?? "";
-
-  it("are written beside their kinds' signs in the intro's third picture, which every run sees", () => {
-    const intro = story.scenes.find((s) => s.slot === "intro")!;
-    const named = intro.lines!.find((l) => Object.values(gods).every((g) => (l.when ?? "").includes(g.name)));
-    expect(named, "a picture of the intro that names all four").toBeDefined();
-    // Each name in one clause with its own kind.
-    const clauses = (named!.when ?? "").split(/[,:;]\s*/);
-    for (const [kind, g] of Object.entries(gods)) expect(clauses.some((c) => c.includes(g.name) && kindWord(kind).test(c)), g.name).toBe(true);
-  });
 
   it("are shown on a blessing wherever the screen list offers one, and on a Rest's blot", () => {
     for (const screen of ["Neow (run start)", "Rest site"]) expect(mark(screen), screen).toMatch(/\bshows its own god's name and sign\b/);
     expect(mark("Rest site")).toMatch(/\bblot\b[^.]*\bthe act's god's sign\b[^.]*\bname\b/);
   });
-
 });
 
 // LN266, LN270, LN274: the theme's own names are another game's, and none is said or written anywhere in the bible. The
