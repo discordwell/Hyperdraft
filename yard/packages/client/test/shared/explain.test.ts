@@ -151,9 +151,9 @@ describe("a held explanation", () => {
 
   it("opens the wiki at a page and closes, and stays for a thing with none", () => {
     const { tips, opened } = page();
-    tips.hold(held(tips, "Undo"), "mouse");
-    tips.wiki(pageOf({ title: "Undo", line: "" }));
-    expect(titles(tips)).toEqual(["Undo"]);
+    tips.hold(held(tips, "Ida's paper"), "mouse");
+    tips.wiki(pageOf({ title: "Ida's paper", line: "" }));
+    expect(titles(tips)).toEqual(["Ida's paper"]);
     tips.wiki(pageOf({ title: "Exposed 2", line: "" }));
     expect(opened).toEqual(["t:exposed"]);
     expect(tips.chain()).toHaveLength(0);
