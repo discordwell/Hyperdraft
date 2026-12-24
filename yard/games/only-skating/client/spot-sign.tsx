@@ -31,21 +31,21 @@ import { cornerSizes } from "./margins.ts";
 import { UNSURE, WORSE_INK } from "./num.tsx";
 import { isPileKey } from "./pile.tsx";
 import { markGlyph, payMark, signRows, thingGlyph } from "./place-marks.ts";
-import type { FightLayout, GlyphName, Kind, LineView, Paid } from "./shape.tsx";
+import type { FightLayout, Kind, LineView, Paid } from "./shape.tsx";
 import { kindGlyph } from "./shape.tsx";
 import { u, unit, unitOf } from "./unit.ts";
 import type { Numbers } from "./would.ts";
 
 // ---- what a rule does -------------------------------------------------------------------------------------------------------
 
-/** What a kind gives where it counts for more (mechanics/line/tuning.ts `spot`), as its picture with its number, and in words. */
-const GIVES: { readonly [K in Kind]: { readonly glyph?: GlyphName; readonly n: string; readonly says: string } } = (() => {
+/** What a kind gives where it counts for more (mechanics/line/tuning.ts `spot`), in the words under it. The sign has the kind alone: how much is in every number the page shows of a card before it is played. */
+const GIVES: { readonly [K in Kind]: string } = (() => {
   const t = lineTuning(game);
   return {
-    spin: { n: "+1/3", says: "Each spin adds a third to the multiplier here, in place of a quarter." },
-    grind: { glyph: "guard", n: `+${t.spot.grindBlock}`, says: `Each grind gives ${t.spot.grindBlock} more Block here.` },
-    hands: { glyph: "closing", n: `\u2212${t.spot.handsOff}`, says: `Each Grip you hold takes ${t.spot.handsOff} off the closing-in hit here.` },
-    flip: { n: `+${t.spot.flipSaves}`, says: "Each flip keeps one more symbol on the bar here when you ride." },
+    spin: "Each spin adds a third to the multiplier here, in place of a quarter.",
+    grind: `Each grind gives ${t.spot.grindBlock} more Block here.`,
+    hands: `Each Grip you hold takes ${t.spot.handsOff} off the closing-in hit here.`,
+    flip: "Each flip keeps one more symbol on the bar here when you ride.",
   } as const;
 })();
 
@@ -59,10 +59,7 @@ const GIVES: { readonly [K in Kind]: { readonly glyph?: GlyphName; readonly n: s
 const DESK = { x: 28, y: 22, h: 50, thing: 34, n: 34, near: 9, end: [11, 13], mark: 30, markN: 30, gap: 9, pad: 12, price: 40, pay: 26, payN: 26, said: { h: 98, thing: 48, n: 44, end: [18, 20], words: 35, pad: [20, 24] } } as const;
 const TOUCH = { x: 10, y: 7, h: 36, thing: 23, n: 23, near: 6, end: [7, 8], mark: 19, markN: 19, gap: 6, pad: 7, price: 28, pay: 17, payN: 18, said: { h: 56, thing: 28, n: 26, end: [10, 10], words: 20, pad: [11, 14] } } as const;
 type Size = { readonly [K in keyof typeof DESK]: K extends "said" ? (typeof DESK | typeof TOUCH)["said"] : K extends "end" ? readonly [number, number] : number };
-const formOf = (box: Pick<DesignBox, "form">): "desk" | "phone" => (box.form === "phone" ? "phone" : "desk");
 const sizeOf = (box: Pick<DesignBox, "form">): Size => (box.form === "phone" ? TOUCH : DESK);
-/** What the kinds that count for more are drawn at, the largest first: three or four of them never at that one, and all of them at the first that has the sign end clear of whoever stands first (`kindsAt`). */
-const KINDS_AT = { desk: [DESK, { ...DESK, mark: 25, markN: 27, gap: 6 }, { ...DESK, mark: 20, markN: 20, gap: 4 }], phone: [TOUCH, { ...TOUCH, mark: 16, markN: 16, gap: 4 }] } as const;
 /** On a phone the press reaches past the sign, up to the page's edge and under it, to a finger's 44. */
 const REACH = { up: 7, down: 4 } as const;
 
@@ -131,28 +128,18 @@ const FIGURE = 0.44;
  * mark each, what it pays and the kinds that count for more. Regression (2026-12-24): on a phone who is next in hung over
  * the coin a landing costs in the Private View.
  */
-export function signEnd(line: LineView, price: Seen | null, box: Pick<DesignBox, "form">, kz: Size = KINDS_AT[formOf(box)][signHas(line).kinds.length > 2 ? 1 : 0]): number {
-  const z = sizeOf(box), { says, over, kinds, pays } = signHas(line), sign = says?.sign, marks = sign?.marks ?? [];
+export function signEnd(line: LineView, price: Seen | null, box: Pick<DesignBox, "form">): number {
+  const z = sizeOf(box), { says, over, kinds, pays } = signHas(line), sign = says?.sign, marks = (sign?.marks ?? []).filter(onSign);
   if (says === null && over === null && kinds.length === 0) return z.x;
   const wide = (n: string | undefined, px: number): number => (n === undefined ? 0 : n.length * FIGURE * px);
   const costs = price !== null || marks.some((m) => m.does === "costs") ? [z.price * 1.65] : [];
   const does = [...costs, ...marks.filter((m) => m.does !== "costs").map((m) => z.mark + (m.n === undefined ? 0 : z.gap / 2 + wide(m.n, z.markN)))];
   const paid = pays.map(payMark).filter((x) => x.glyphs.length > 0).map((x) => x.glyphs.length * (z.pay + z.gap / 2) + wide(`${x.n}`, z.payN));
-  const more = kinds.map((k) => kz.mark + (line.spot.bonus ? (GIVES[k].glyph === undefined ? 0 : kz.gap / 3 + kz.mark * 0.8) + kz.gap / 3 + wide(GIVES[k].n, kz.markN * 0.86) : 0));
+  const more = kinds.map(() => z.mark);
   const groups = [does, paid, more].filter((x) => x.length > 0), all = groups.flat();
   const paper = all.length === 0 ? 0 : 2 * z.pad + all.reduce((a, b) => a + b, 0) + (all.length - 1) * z.gap + (groups.length - 1) * (1.5 + z.gap);
   const thing = says === null && over === null ? 0 : z.end[0] + z.end[1] + z.thing + (sign?.n === undefined ? 0 : z.near + wide(sign.n, z.n)) + (sign?.kind === undefined ? 0 : z.near + z.n * 0.86) + (sign?.card === undefined ? 0 : z.near + z.thing * 0.8);
   return z.x + thing + paper;
-}
-
-/**
- * What the kinds of a place's sign are drawn at on this page. Regression (2026-12-24, the Last Park at 1440 by 900): with
- * all four of them the sign ended under what Velvet was about to do.
- */
-export function kindsAt(line: LineView, price: Seen | null, box: DesignBox, foes: FightLayout["foes"]): Size {
-  const z = sizeOf(box), k = unitOf(box), row = FOE_ROW[formOf(box)], all: readonly Size[] = KINDS_AT[formOf(box)].slice(signHas(line).kinds.length > 2 ? 1 : 0);
-  const to = Math.min(Infinity, ...foes.filter((f) => f.intent.y / k - row.h < z.y + z.h).map((f) => f.intent.x / k - row.half));
-  return all.find((at) => signEnd(line, price, box, at) <= to) ?? all.at(-1)!;
 }
 
 /** A sentence in so many lines of about one length: the break that leaves the longest line shortest. */
@@ -220,6 +207,8 @@ export const costOf = (marks: readonly SpotMark[]): number | null => {
   const n = marks.find((m) => m.does === "costs")?.n?.replace(/^\u2212/, "");
   return n === undefined || !/^\d+$/.test(n) ? null : Number(n);
 };
+/** What of a rule the sign has on it in a fight; the rest is under the pointer. */
+export const onSign = (m: SpotMark): boolean => m.wordsOnly !== true;
 /** The price of a landing here (costs.ts `Costs.place`), or, before there is one, what the sign says it is. */
 function Costs(props: { readonly marks: readonly SpotMark[]; readonly size: Size; readonly price: Seen | null }) {
   const { marks, price, size } = props;
@@ -252,17 +241,14 @@ function Pays(props: { readonly pays: readonly SpotPay[]; readonly either: boole
 const StruckOut = () => <span aria-hidden="true" style={{ position: "absolute", left: -2, right: -2, top: "50%", borderTop: "2px solid currentColor", transform: "rotate(-24deg)" }} />;
 const Stroke = (props: { readonly size: Size }) => <span aria-hidden="true" style={{ width: 1.5, height: u(props.size.h * 0.55), background: "currentColor", opacity: 0.28, flex: "none" }} />;
 
-/** A kind that counts for more here, with what it gives. */
+/** A kind that counts for more here; what it gives is under the pointer. */
 function Favours(props: { readonly line: LineView; readonly kind: Kind; readonly size: Size; readonly struck: boolean }) {
-  const { kind: k, size: z, line } = props, gives = GIVES[k];
+  const { kind: k, size: z, line } = props;
   // Where the bonus is not the place's, a card or a part of hers reads the kind all the same.
-  const bonus = line.spot.bonus;
-  const tip = useTip({ title: KIND_NAME[k].title, line: props.struck ? "It counted for more here. That has been eaten for this fight." : `${bonus ? gives.says : `This place is for ${KIND_NAME[k].many}, which something of yours looks for.`} The sign is no trick of yours, so it pays no debt.` }, { focusable: false, acts: false });
+  const tip = useTip({ title: KIND_NAME[k].title, line: props.struck ? "It counted for more here. That has been eaten for this fight." : `${line.spot.bonus ? GIVES[k] : `This place is for ${KIND_NAME[k].many}, which something of yours looks for.`} The sign is no trick of yours, so it pays no debt.` }, { focusable: false, acts: false });
   return (
     <span {...tip} data-favours={k} role="img" aria-label={`${KIND_NAME[k].title} here`} style={{ position: "relative", ...inRow(z.gap / 3), opacity: props.struck ? 0.45 : 1 }}>
       <Glyph name={kindGlyph(k)} style={square(z.mark)} />
-      {bonus && gives.glyph !== undefined && <Glyph name={gives.glyph} style={square(z.mark * 0.8)} />}
-      {bonus && <span style={{ fontSize: u(z.markN * 0.86), lineHeight: 1 }}>{gives.n}</span>}
       {props.struck && <StruckOut />}
     </span>
   );
@@ -379,11 +365,10 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const bad = then === null || then.sign === null ? says?.sign.bad === true : then.sign.bad === true;
   const ink = bad ? WORSE_INK : lit || goes ? "var(--hot)" : undefined;
   const open = (first || asked) && says !== null, text = says === null ? null : saidOn(says, box, props.l), beside = text?.beside ?? null;
-  const kindSize = kindsAt(line, props.price, box, props.l.foes);
   /** The sentence stands over what the sign says after its thing, or ends before it does: that waits until it has folded. */
-  const short = open && (beside !== null || text!.end < signEnd(line, props.price, box, kindSize) * unitOf(box));
+  const short = open && (beside !== null || text!.end < signEnd(line, props.price, box) * unitOf(box));
   const card = says?.sign.card === undefined ? null : props.card(says.sign.card), thing = says === null ? null : { thing: row!.thing, figure: says.sign, then: then?.sign ?? null, card };
-  const marks = says?.sign.marks ?? [], costs = props.price !== null || marks.some((m) => m.does === "costs"), paying = pays.some((x) => payMark(x).glyphs.length > 0), paper = !short && (costs || marks.length > 0 || paying || kinds.length > 0);
+  const marks = (says?.sign.marks ?? []).filter(onSign), costs = props.price !== null || marks.some((m) => m.does === "costs"), paying = pays.some((x) => payMark(x).glyphs.length > 0), paper = !short && (costs || marks.length > 0 || paying || kinds.length > 0);
   const end = `0 ${u(z.end[1])} 0 ${u(z.end[0])}`;
   return (
     <div data-region="place-sign" {...{ [SAYS_PLACE]: "" }} {...(trick === null ? {} : { "data-spot-trick": trick.key, "data-trick-state": trick.state })} {...(props.lit && !gone ? { "data-lit": "true" } : {})} {...(then !== null && lit !== props.lit ? { "data-would-light": String(lit) } : {})} style={{ position: "absolute", left: u(z.x), top: u(z.y), zIndex: "var(--z-live)", pointerEvents: "none", opacity: spoilt || says?.sign.rests === true ? 0.5 : 1, transition: "opacity var(--would-ms, 0ms)" }}>
@@ -407,7 +392,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
                 {(costs || marks.length > 0) && paying && <Stroke size={z} />}
                 <Pays pays={pays} either={row?.either === true} size={z} off={goes} />
                 {(costs || marks.length > 0 || paying) && kinds.length > 0 && <Stroke size={z} />}
-                {kinds.map((k) => <Favours key={k} line={line} kind={k} size={kindSize} struck={spotEaten(spot)} />)}
+                {kinds.map((k) => <Favours key={k} line={line} kind={k} size={z} struck={spotEaten(spot)} />)}
               </>
             ) : undefined}
           </Strip>

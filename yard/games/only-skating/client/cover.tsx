@@ -11,7 +11,7 @@ import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
-import { storyFrom } from "./next.ts";
+import { storyFrom } from "./newcomer.ts";
 import { paceOf, usePaceVars } from "./pace.ts";
 import type { Shape } from "./shape.tsx";
 import { ART, PLATE, TITLE_STILL } from "./shape.tsx";

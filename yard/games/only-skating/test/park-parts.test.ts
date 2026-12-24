@@ -116,7 +116,7 @@ describe("the last boss's parts", () => {
         const hit = (x: GameState): number => blowOf(read(game, x), boss(x)!)!.n * blowOf(read(game, x), boss(x)!)!.times;
         const view = observe(game, s).screen;
         const says = view.view === "encounter" ? view.enemies.find((e) => e.uid === boss(s)!.uid)!.traits!.find((t) => t.id === "turns_top")!.says : "";
-        const top = Number(/^It takes no more than (\d+) health this turn\.$/.exec(says)![1]);
+        const top = Number(/^You lose no more than (\d+) health to it this turn\.$/.exec(says)![1]);
         tops.push(top);
         expect(hit(worn(5000)), `${difficulty}, turn ${turn}`).toBeLessThanOrEqual(top);
         // Two hits of a move share the top, so one health of it can be left over.
