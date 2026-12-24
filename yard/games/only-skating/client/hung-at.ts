@@ -7,10 +7,10 @@ import type { Share } from "./shape.tsx";
 
 export type PieceAt = { readonly hangs: Share; readonly over: Share; readonly stands: number };
 export const PIECES: Readonly<Record<Kind, PieceAt>> = {
-  spin: { hangs: { x: 0.372, y: 0.2 }, over: { x: 0.088, y: 0.075 }, stands: 0.36 },
-  grind: { hangs: { x: 0.492, y: 0.24 }, over: { x: 0.168, y: 0.05 }, stands: 0.487 },
-  hands: { hangs: { x: 0.612, y: 0.2 }, over: { x: 0.248, y: 0.075 }, stands: 0.614 },
-  flip: { hangs: { x: 0.732, y: 0.24 }, over: { x: 0.328, y: 0.05 }, stands: 0.741 },
+  spin: { hangs: { x: 0.372, y: 0.2 }, over: { x: 0.08, y: 0.02 }, stands: 0.36 },
+  grind: { hangs: { x: 0.492, y: 0.24 }, over: { x: 0.135, y: 0 }, stands: 0.487 },
+  hands: { hangs: { x: 0.612, y: 0.2 }, over: { x: 0.19, y: 0.02 }, stands: 0.614 },
+  flip: { hangs: { x: 0.732, y: 0.24 }, over: { x: 0.245, y: 0 }, stands: 0.741 },
 };
 /** How far under its ring a piece's foot is, how high it stands in the pool, and where the pool's bottom is, as shares of the stage's height. */
 export const TALL = 0.236;

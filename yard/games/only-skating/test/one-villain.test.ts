@@ -40,7 +40,7 @@ describe("one villain, and the bosses on the way to him", () => {
     expect(bosses.length).toBeGreaterThanOrEqual(2);
     for (const { act, kase, spot, room, named, words } of bosses) {
       expect(words.length, kase).toBeGreaterThan(0);
-      const dealt = (c: Condition): boolean => c.cond === "boss" && (c.case as string) === kase && c.dealt;
+      const dealt = (c: Condition): boolean => c.cond === "boss" && (c.case as string) === kase && c.is;
       const stray = played.filter((p) => named.test(p.said) && (p.act !== act || !p.when.some(dealt))).map((p) => `${p.panel}: ${p.said}`);
       const others = <T,>(of: Readonly<Record<string, T>>, his: (id: string) => boolean): readonly T[] => Object.entries(of).filter(([id]) => !his(id)).map(([, x]) => x);
       const elsewhere: readonly unknown[] = [
