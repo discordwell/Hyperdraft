@@ -86,6 +86,11 @@ export async function mounted(node: ReactNode) {
   };
   Object.assign(doc, { body, documentElement: body, head: new Knot(doc, 1, "head"), activeElement: body, defaultView: win });
   vi.stubGlobal("window", win);
+  // A test that hears the page's keys itself has put its own there.
+  if (!("addEventListener" in globalThis)) {
+    vi.stubGlobal("addEventListener", win.addEventListener);
+    vi.stubGlobal("removeEventListener", win.removeEventListener);
+  }
   vi.stubGlobal("document", doc);
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
   vi.stubGlobal("getComputedStyle", () => ({}));
@@ -94,7 +99,7 @@ export async function mounted(node: ReactNode) {
   leave = () => act(async () => root.unmount());
   await act(async () => root.render(node));
   let under: Knot | null = null;
-  const fire = (type: string, target: Knot | null, relatedTarget: Knot | null) => act(async () => void (target !== null && body.hears.get(type)?.({ type, target, relatedTarget, bubbles: true, preventDefault() {}, stopPropagation() {} })));
+  const fire = (type: string, target: Knot | null, relatedTarget: Knot | null, how: object = {}) => act(async () => void (target !== null && body.hears.get(type)?.({ type, target, relatedTarget, bubbles: true, preventDefault() {}, stopPropagation() {}, ...how })));
   return {
     /** The mouse goes onto the first element with this attribute, or off the page where there is none. */
     point: async (attr: string, value = "") => {
@@ -103,12 +108,15 @@ export async function mounted(node: ReactNode) {
       await fire("pointerout", from, under);
       if (from === null) await fire("pointerover", under, null);
     },
-    /** It clicks where it is. */
-    click: () => fire("click", under, null),
+    /** It clicks where it is, `how`: what the browser says of it. */
+    click: (how: object = {}) => fire("click", under, null, how),
+    /** The style each element with this attribute has now. */
+    styles: (attr: string) => body.all().filter((k) => k.attrs.has(attr)).map((k) => ({ ...k.style }) as Readonly<Record<string, unknown>>),
     /** The attributes of every element of a kind (`img`), as they stand now, a custom property of its style as `style --name`. */
     of: (name: string) => body.all().filter((k) => k.nodeName === name.toUpperCase()).map((k) => Object.fromEntries(k.attrs)),
-    /** A click on the first element that carries `attr`, as React hands it to what listens there. */
-    press: (attr: string, e: Readonly<Record<string, unknown>>) => {
+    /** A click on the first element that carries `attr`, as React hands it to what listens there; with the attribute's value, a pointer goes down on it, `how`: what the browser says of it. */
+    press: (attr: string, e: string | Readonly<Record<string, unknown>>, how: object = {}) => {
+      if (typeof e === "string") return fire("pointerdown", body.all().find((k) => k.attrs.get(attr) === e) ?? null, null, how);
       const at = body.all().find((k) => k.attrs.has(attr))!;
       const props = (at as unknown as Record<string, { readonly onClick: (e: unknown) => void }>)[Object.keys(at).find((k) => k.startsWith("__reactProps"))!]!;
       return act(async () => props.onClick(e));

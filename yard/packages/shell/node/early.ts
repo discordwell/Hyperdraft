@@ -9,6 +9,7 @@ import type { Asked, EarlyPage, EarlyTitles, Grid, Kept, Row } from "../src/app/
 import { ANSWERS, EARLY, KEPT_PRESS, LATER, SHEET, STILL, askedName, drawingMark, keptName, numberMark, rounded } from "../src/app/early.ts";
 import type { Face } from "../src/app/early-draw.tsx";
 import type { GameClient, GameShape } from "../src/game.ts";
+import { startsHere } from "../src/app/starts.ts";
 import type { Form } from "../src/layout/screens.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { SKIN_STYLE } from "../src/theme/css.ts";
@@ -121,7 +122,7 @@ const ASKED: readonly Partial<Asked>[] = [{}, { notice: true }, { save: true }, 
 /** The small copies of the pictures a game's title and new-run page show, and of the scenes they paint in code, by their addresses and names there. */
 async function stillsOf(game: Client, draw: Draw): Promise<Readonly<Record<string, string>>> {
   const boxes = (game.forms ?? (["desk"] as const)).flatMap((form) => boxesOf(form, game.fillsWindow === true));
-  const shown = draw.shownOn([draw.titleOf(game, NEW_TITLE), draw.newRunOf(game, NEW_RUN)], boxes);
+  const shown = draw.shownOn([draw.titleOf(game, NEW_TITLE), ...(startsHere({ game }) ? [] : [draw.newRunOf(game, NEW_RUN)])], boxes);
   const made = [...[...shown.pictures].map(async ([url, across]) => [url, await stillFrom(fileOf(url), across)] as const), ...[...shown.paintings].map(async ([name, paint]) => [name, await stillOfPainting(paint())] as const)];
   return Object.fromEntries((await Promise.all(made)).flatMap(([name, still]) => (still === null ? [] : [[name, still] as const])));
 }
@@ -130,7 +131,7 @@ async function stillsOf(game: Client, draw: Draw): Promise<Readonly<Record<strin
 export type Built = {
   /** It has the page a run is planned from, and both pages lead to it. */
   readonly planned?: boolean;
-  /** It records runs, and the new-run page says so to one who never started any. */
+  /** It records runs, and the title or the new-run page says so to one who never started any. */
   readonly records?: boolean;
   /** Where its page has a picture a client loaded in Node names by its address there; null for one it has not. */
   readonly urlOf?: (address: string) => string | null;
@@ -176,7 +177,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
         rowAt,
       );
     };
-    const drawnFor = (k: Kept) => drawnAs(draw.titleOf(game, k, planned));
+    const drawnFor = (k: Kept) => drawnAs(draw.titleOf(game, k, planned, records));
     const put = (k: Kept) => (at[`${form} ${keptName(k)}`] = pageAt(drawnFor(k)));
     // How many runs he finished matters where a layout counts their marks; else the marks' row is as wide as five, unseen.
     const beside = (n: number) => JSON.stringify(drawnFor(kept({ runs: n })).texts).replace(/<span[^>]*data-past-run=.*?<\/svg><\/span>/g, "");
@@ -189,7 +190,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
     // A run that is won is the last he finished, so there is a line on his wins beside it.
     for (const device of [null, ...devices.keys()]) for (const n of counts) put(kept({ save: "won", device, runs: n, streak: true }));
     try {
-      for (const hard of [false, true])
+      for (const hard of startsHere({ game }) ? [] : [false, true])
         for (const some of ASKED) {
           const asked = { ...NEW_RUN, ...some, hard };
           if (records || !asked.notice) at[`${form} ${askedName(asked)}`] = pageAt(drawnAs(draw.newRunOf(game, asked, planned)));
@@ -214,7 +215,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
   });
   const { skin } = draw.lookOf(game);
   const contentHash = Object.fromEntries([null, ...game.engine.variants.map((v) => v.name)].map((v) => [v ?? "", game.engine.contentHash(v)]));
-  return { ns: game.ns, schema: game.engine.schema, contentHash, carries: game.engine.migrateSave !== undefined, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), deals: game.engine.deals !== undefined, records, at, pages, rows, drawings, drawn, upright, stills: Object.fromEntries(left), busy: draw.busyLine(title) };
+  return { ns: game.ns, schema: game.engine.schema, contentHash, carries: game.engine.migrateSave !== undefined, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), starts: startsHere({ game }), deals: game.engine.deals !== undefined, records, at, pages, rows, drawings, drawn, upright, stills: Object.fromEntries(left), busy: draw.busyLine(title) };
 }
 
 /**
