@@ -40,7 +40,7 @@ function look(s: LtState): LtObs {
   const legal = o.legal.map((l) => ({ key: l.key as unknown as ActionKey, action: { t: "inner" as const, action: l.action } }));
   if (o.screen.view !== "encounter") return { inner: o, lays: [], seam: [], fight: null, legal };
   const mech = o.screen.mech as Record<string, unknown>;
-  return { inner: o, lays: [], seam: [], legal, fight: { train: mech["train"] as TrainView, ash: (mech["ash"] ?? null) as AshView | null, energy: o.screen.energy, highballCost: 0, end: null, highball: null, wide: null, pulls: { highball: { energy: 0, cinders: 0, why: null }, wide: { energy: 0, cinders: 0, why: null } }, makes: { passes: 1, alight: 2, turns: 1 }, unreached: {}, fewerCinders: 0, aim: null, foes: {} } };
+  return { inner: o, lays: [], seam: [], legal, fight: { train: mech["train"] as TrainView, ash: (mech["ash"] ?? null) as AshView | null, energy: o.screen.energy, highballCost: 0, end: null, highball: null, wide: null, pulls: { highball: { energy: 0, cinders: 0, why: null, would: null }, wide: { energy: 0, cinders: 0, why: null, would: null } }, makes: { passes: 1, alight: 2, turns: 1 }, unreached: {}, fewerCinders: 0, aim: null, foes: {} } };
 }
 
 function present(s: LtState): LtView {
@@ -62,6 +62,7 @@ const client = {
     update: (l: object) => l,
   },
   stage,
+  views: {},
 } as unknown as GameClient<Shape>;
 
 /** The fight's markup for a state at a box, as the store presents it at rest. */
@@ -184,7 +185,7 @@ describe("the signs on a card too small for its words", () => {
   it("have a number that waits for something apart from one that is given", () => {
     expect(gives("graze")).toBe("guard 7, + / (guard 10)");
     expect(gives("powder_car")).toBe("hit 6, + / (hit 18)");
-    expect(gives("clinkers_rake")).toBe("(hit 9), (draw 1) / for 1, (hit 7), (draw 1)");
+    expect(gives("clinkers_rake")).toBe("(hit 9), (draw 1) / for 1, (hit 7), (heat 3)");
     expect(gives("hot_box")).toBe("heat 2, guard 6 / heat 2, (guard 2)");
     expect(gives("insurance_job")).toBe("(energy 2), (draw 2) / (energy 1), (draw 1)");
   });

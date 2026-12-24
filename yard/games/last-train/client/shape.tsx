@@ -106,7 +106,9 @@ export type ThroughEvent = { readonly e: "through"; readonly n: number };
 export type LeavesEvent = { readonly e: "leaves"; readonly to: string };
 /** The empty boxcars that ride from a fight's start (`boxcars`), told as it opens: by carriage, the card each is. The train's own log says nothing of them (mechanics/train/index.ts `boxcarsRide`). */
 export type RidesEvent = { readonly e: "rides"; readonly cars: Readonly<Record<string, number>> };
-export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent | RidesEvent;
+/** A card on its way back to the hand from the carriage it burned up on as the turn ended, in the same step (engine.tsx `withBurntBack`). */
+export type BurntBackEvent = Extract<GameEvent, { readonly e: "cardMoved" }> & { readonly burntOn: number };
+export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent | RidesEvent | BurntBackEvent;
 
 /**
  * The block the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events
@@ -126,8 +128,12 @@ export const inPictures = (panels: readonly EndingPanel[]): readonly EndingPanel
 
 /** The lever's notches past End turn. */
 export type Pull = Exclude<Lever, "end">;
-/** What pulling the lever to a notch costs in energy, the Cinders it drops into the ash pan, and why it cannot be pulled there now, as a player reads it (null: it can). */
-export type PullPrice = { readonly energy: number; readonly cinders: number; readonly why: string | null };
+/**
+ * What pulling the lever to a notch costs in energy, the Cinders it drops into the ash pan, and why it cannot be pulled
+ * there now, as a player reads it (null: it can). `would`: what it does, or would do were there the energy for it; null
+ * for a pull that does nothing, and off a turn.
+ */
+export type PullPrice = { readonly energy: number; readonly cinders: number; readonly why: string | null; readonly would: TurnAhead | null };
 
 /** A fight as the screen reads it beside the pack's encounter view. */
 export type FightObs = {

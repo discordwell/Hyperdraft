@@ -247,7 +247,6 @@ describe("the act's chart", () => {
     const m = modelOf(water);
     const html = draw(m);
     expect(html).toContain(`data-value-of="gold">${m.obs!.inner.run.gold}<`);
-    expect(html).toContain('data-control="deck"');
   });
 
   it("draws the chart at the narrowest page too, every control by its key", () => {

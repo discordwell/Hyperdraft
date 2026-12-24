@@ -13,7 +13,7 @@ import { BETWEEN, FIGHT } from "../../src/shared/app/parts.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
 import type { Frame } from "../../src/shared/layout/screens.ts";
-import { frameFor } from "../../src/shared/layout/screens.ts";
+import { frameFor, frameOf } from "../../src/shared/layout/screens.ts";
 import type { Speed } from "../../src/shared/timeline/durations.ts";
 import { cellarSession } from "../../src/shared/hooks/fixtures.ts";
 import type { ManualClock } from "../../src/shared/timeline/clock.ts";
@@ -25,6 +25,13 @@ await Promise.all([BETWEEN.load(), FIGHT.load()]);
 
 export function frameAt(w: number, h: number): Frame {
   const f = frameFor({ w, h });
+  if (!f.ok) throw new Error("no frame");
+  return f.frame;
+}
+
+/** A phone held sideways. */
+export function phoneFrame(): Frame {
+  const f = frameOf({ w: 844, h: 390 });
   if (!f.ok) throw new Error("no frame");
   return f.frame;
 }

@@ -22,3 +22,11 @@ char.lost.attack.webp -filter -diff -merge
 char.lost.hit.webp -filter -diff -merge
 char.old_no.attack.webp -filter -diff -merge
 char.old_no.hit.webp -filter -diff -merge
+char.no_flip.attack.webp -filter -diff -merge
+char.no_flip.hit.webp -filter -diff -merge
+char.no_grind.attack.webp -filter -diff -merge
+char.no_grind.hit.webp -filter -diff -merge
+char.no_hands.attack.webp -filter -diff -merge
+char.no_hands.hit.webp -filter -diff -merge
+char.no_spin.attack.webp -filter -diff -merge
+char.no_spin.hit.webp -filter -diff -merge

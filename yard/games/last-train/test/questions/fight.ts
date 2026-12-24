@@ -502,7 +502,7 @@ export const PROOFS: Proofs = {
       const left = SHOVEL_BETTER - (Number(actOf("steam_hammer", "played", "spend").n));
       const heat = (left + SHOVEL_BETTER) * TRIPLE;
       return {
-        setup: fightOf("a1_gate", BULL, [...STRIKE, ...spare(3), c("Coal2", "coal_shovel", true), c("Boiler", "runaway_boiler", true), c("Laid", "steam_hammer"), ...spare(7, 4)], { hp: 50 }),
+        setup: fightOf("a1_gate", BULL, [...STRIKE, ...spare(4), c("Coal2", "coal_shovel", true), c("Boiler", "runaway_boiler", true), c("Laid", "steam_hammer"), ...spare(7, 5)], { hp: 50 }),
         script: [
           ...strikes("Bull"),
           end(),
@@ -510,7 +510,7 @@ export const PROOFS: Proofs = {
           play("Coal2"),
           play("Boiler"),
           now(seen("heat", heat)),
-          end(wins ? "{Laid}@1" : "{Spare4}@1"),
+          end(wins ? "{Laid}@1" : "{Spare5}@1"),
           wins ? now(ended("victory"), hp(50 - blow("yard_bull", 1) + eco.healAfterCase.regular)) : now(hp(50 - blow("yard_bull", 1) - boils(heat) - (blow("yard_bull", 2) - BRACE_CAR))),
         ],
       };
@@ -628,7 +628,7 @@ export const PROOFS: Proofs = {
       { setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), ...spare(9)]), script: [end("{Head}@1"), after(pile("discard", "Spare1", "Spare2", "Spare3", "Spare4", "Head")), now(car(1, null))] },
       {
         setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(4), c("Oil", "kerosene"), ...spare(9, 5)]),
-        script: [end("{Head}@1"), play("Oil"), end(), now(car(1, "headbutt")), end(), now(events("burnUp:0@0/Head", "run:0")), now(car(1, null))],
+        script: [end("{Head}@1"), play("Oil"), end(), now(car(1, "headbutt")), end(), now(events("burnUp:0@0/Head", "returned:0/Head", "run:0")), now(car(1, null))],
       },
       {
         setup: fightOf("a1_hangman", HANGMAN, [c("Rear", "headbutt"), c("Cow", "cowcatcher", true), ...spare(3), ...BLAST, ...spare(12, 4)]),
@@ -1536,7 +1536,7 @@ export const PROOFS: Proofs = {
     shows: "One Heeler felled, the fight goes on; the second felled, it is won. The Town felled with its model standing, it is won once the house it threw is gone.",
     plays: [
       {
-        setup: fightOf("a1_heelers", HEELERS, [...STRIKE, ...spare(3), ...STRIKE.map((d) => ({ ...d, label: `${d.label}2` })), ...spare(3, 4)]),
+        setup: fightOf("a1_heelers", HEELERS, [...STRIKE, ...spare(4), ...STRIKE.map((d) => ({ ...d, label: `${d.label}2` })), ...spare(3, 5)]),
         script: [...strikes("HeelerA"), now(foesAre("HeelerB")), end(), play("Coal2"), now(foesAre("HeelerB")), play("Strike2", "HeelerB"), now(ended("victory"))],
       },
       { setup: fightOf("a2_town", THROWN, [...spare(5), ...KILLER, ...spare(11, 6)]), script: [end(), now(foesAre("Town", "Model1")), ...kill("Town"), now(foesAre("House")), end(), end(), now(ended("victory"))] },

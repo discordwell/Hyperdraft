@@ -17,8 +17,12 @@ describe("the Bull Bar's cards", () => {
     bull_bar: { says: "Play: Gain # Block and deal # damage. Couple: Gain # Block. Deal # damage for each carriage that gained you Block this pass.", grows: [SCALE_COUNTS.walls] },
     buffer_stop: { says: "Play: Gain # Block now and # more next turn. Couple: Gain # Block; # if this is your back carriage." },
     pressure_cooker: {
-      says: "Play: Lose all your Block. Generate # Heat for each. Couple for #: Each Block you still have as your turn starts becomes # Heat.",
+      says: "Play: Lose all your Block. Generate # Heat for each. Couple for #: Gain # Block. Each Block you still have as your turn starts becomes # Heat.",
       grows: [SCALE_COUNTS.block],
+    },
+    sleeping_car: {
+      says: "Play: Gain # Block. If you still have any as your next turn starts, draw # cards. Couple: Gain # Block. If you still have any as your turn starts, draw a card.",
+      plus: "Play: Gain # Block. If you still have any as your next turn starts, draw # cards. Couple: Gain # Block. If you still have any as your turn starts, draw # cards.",
     },
     armour_plate: { says: "Play: Gain # Block, plus # for each carriage a foe is going for. Couple: Gain # Block, plus # for each carriage a foe is going for.", grows: [SCALE_COUNTS.named] },
     cow_tipping: {
@@ -73,13 +77,27 @@ describe("Bull Bar, played and coupled", () => {
     });
   });
 
-  it("Pressure Cooker: all your Block as Heat, now, or as each turn starts", () => {
+  it("Pressure Cooker: all your Block as Heat, now, or as each turn starts, with a little of its own", () => {
     bothTiers("pressure_cooker", (k, n) => {
       const s = scene({ hand: [k], block: 9 }).play(k);
       expect([s.block, s.heat]).toEqual([0, 9 * n("played", "heat")]);
       const next = scene({ cars: [k, "brace"], foes: [hits(3)], block: 9 }).end();
-      expect([next.block, next.heat]).toEqual([2, 6 * n("coupled", "while")]);
+      expect([next.block, next.heat]).toEqual([2 + n("coupled", "block"), 6 * n("coupled", "while")]);
     });
+  });
+
+  it("Sleeping Car: Block, and cards if some of it is left as the next turn starts, the first time or every time", () => {
+    for (const [k, played, coupled] of [["sleeping_car", 2, 1], ["sleeping_car+", 2, 2]] as const) {
+      const s = scene({ hand: [k], foes: [hits(4)] }).play(k);
+      const next = s.end();
+      expect([s.block, next.hand.length, next.block]).toEqual([k === "sleeping_car" ? 7 : 10, 5 + played, 0]);
+      expect(next.change({ block: 9 }).end().hand, "the next turn alone").toHaveLength(5);
+      expect(scene({ hand: [k], foes: [hits(10)] }).play(k).end().hand).toHaveLength(5);
+      // Coupled, its own 2 Block is there for the foes of the turn after.
+      const bed = scene({ cars: [k], foes: [hits(1)], block: 2 }).end();
+      expect([bed.hand.length, bed.block, bed.end().hand.length]).toEqual([5 + coupled, 2, 5 + coupled]);
+      expect(scene({ cars: [k], foes: [hits(3)], block: 2 }).end().hand).toHaveLength(5);
+    }
   });
 
   it("Armour Plate: more for each carriage they go for, the card counted as your turn stands", () => {

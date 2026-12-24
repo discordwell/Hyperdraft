@@ -23,6 +23,7 @@ import {
   continueRetired,
   createLog,
   encSim,
+  cloneState,
   foldEvents,
   gameForRun,
   legalAction,
@@ -70,7 +71,7 @@ import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
 import { NO_RIDING, ridingAfter, ridingNext } from "./rail/parts.ts";
 import { lastWordsOf } from "./said.ts";
-import type { AshView, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TrainView } from "./shape.tsx";
+import type { AshView, BurntBackEvent, FightObs, Lay, LeavesEvent, LtAction, LtEvent, LtObs, LtState, LtView, Pull, PullPrice, RidesEvent, RoadDid, RoadObs, RunTrain, Shape, Started, StopSeen, TrainView, TurnAhead } from "./shape.tsx";
 import { BLOCK, berthOfPayload, isHouse, layKey, liftKey, openKey, readKey } from "./shape.tsx";
 import { ALIGHT_ALREADY } from "./words.tsx";
 
@@ -121,8 +122,19 @@ function pullRefused(g: Game, s: GameState, lever: Pull): string | null {
   return lever === "wide" ? ALIGHT_ALREADY : "No carriage holds a card yet, so there is no pass to make.";
 }
 
-/** A pull's price as the module reckons it (payload.ts `whistlePrice`), and why it can't be made. */
-const pullPrice = (g: Game, s: GameState, ctx: TrainCtx, lever: Pull): PullPrice => ({ energy: leverCost(ctx, lever), cinders: whistlePrice(ctx, { lays: [], lever }).cinders ?? 0, why: pullRefused(g, s, lever) });
+/** A pull's price as the module reckons it (payload.ts `whistlePrice`), why it can't be made, and what it would do. */
+function pullPrice(g: Game, s: GameState, ctx: TrainCtx, lever: Pull, pulled: TurnAhead | null): PullPrice {
+  const energy = leverCost(ctx, lever);
+  return { energy, cinders: whistlePrice(ctx, { lays: [], lever }).cinders ?? 0, why: pullRefused(g, s, lever), would: pulled ?? wereItPaid(g, s, lever, energy) };
+}
+
+/** What a pull there is too little energy for would do, were there just enough; null for one that does nothing. */
+function wereItPaid(g: Game, s: GameState, lever: Pull, energy: number): TurnAhead | null {
+  const paid = cloneState(s);
+  if (paid.screen.screen !== "encounter" || paid.screen.enc.player.energy >= energy) return null;
+  paid.screen.enc.player.energy = energy;
+  return pulls(g, paid, lever) ? turnAhead(g, paid, payloadOf({ lays: [], lever })) : null;
+}
 
 /** The sight set on a foe, as the pack's own act. */
 const aimAct = (foe: number): Action => ({ t: "mech", id: TRAIN, payload: aimPayload(foe) });
@@ -198,6 +210,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
   // What holds once the cards laid are coupled, as they are before the lever's pass.
   const then: TrainCtx = { ...ctx, s: { ...ts, cars: { ...ts.cars, ...Object.fromEntries(ts.laid.map((l) => [at(l.flatcar), l.card])) } } };
   const ahead = (lever: Lever) => (legal.some((l) => l.key === endKey(lever)) ? turnAhead(g, s.inner, payloadOf({ lays: [], lever })) : null);
+  const [highball, wide] = [ahead("highball"), ahead("wide")];
   const fight: FightObs = {
     train,
     ash: (o.screen.mech?.[ASH] ?? null) as unknown as AshView | null,
@@ -205,9 +218,9 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     highballCost: leverCost(ctx, "highball"),
     fewerCinders: holding(ctx, "fewerCinders", 0),
     end: ahead("end"),
-    highball: ahead("highball"),
-    wide: ahead("wide"),
-    pulls: { highball: pullPrice(g, s.inner, ctx, "highball"), wide: pullPrice(g, s.inner, ctx, "wide") },
+    highball,
+    wide,
+    pulls: { highball: pullPrice(g, s.inner, ctx, "highball", highball), wide: pullPrice(g, s.inner, ctx, "wide", wide) },
     makes: { passes: 1 + holding(then, "morePasses", 0), alight: holding(then, "alightTimes", 2), turns: 1 + holding(then, "burnLate", 0) },
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
@@ -410,6 +423,19 @@ function withBoxcars(entries: readonly LogEntry[], after: Observation): readonly
   const cars = Object.fromEntries((train?.flatcars ?? []).flatMap((f) => (f.card?.key === BOXCAR ? [[String(f.flatcar), f.card.uid]] : [])));
   if (Object.keys(cars).length === 0) return entries;
   const walked = (xs: readonly LogEntry[]): LogEntry[] => xs.flatMap((x): LogEntry[] => ("block" in x ? [{ ...x, children: walked(x.children) }] : x.e === "encounterStarted" ? [x, { e: "rides", cars } satisfies RidesEvent as unknown as GameEvent] : [x]));
+  return walked(entries);
+}
+
+/** A step's log with every card that burned up in it, and is back in the hand as the next turn starts, told with the carriage it burned on (shape.tsx `BurntBackEvent`). */
+function withBurntBack(entries: readonly LogEntry[]): readonly LogEntry[] {
+  const on = new Map<number, number>();
+  const walked = (xs: readonly LogEntry[]): LogEntry[] =>
+    xs.map((x): LogEntry => {
+      if ("block" in x) return { ...x, children: walked(x.children) };
+      if (trainEvent(x) && x.ev === "burnUp" && x.about?.card !== undefined) on.set(x.about.card as number, flatcarOf(x)!);
+      const burntOn = x.e === "cardMoved" && x.to === "hand" ? on.get(x.card as number) : undefined;
+      return burntOn === undefined ? x : ({ ...x, burntOn } as BurntBackEvent);
+    });
   return walked(entries);
 }
 
@@ -708,7 +734,7 @@ export const engine: Engine<Shape> = {
     for (const k of ["cars", "boarders", "lays", "pan", "riding", "thrown"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
-  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBoxcars(withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner), after.inner)] as unknown as Log<LtEvent>,
+  shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBurntBack(withBoxcars(withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner), after.inner))] as unknown as Log<LtEvent>,
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   // A scene between acts is said by its own pages as they come (pages.tsx `over`), not all at once with the step.

@@ -8,6 +8,7 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { PHONE } from "../shared/layout/phone.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
+import { Fact } from "../run/parts.tsx";
 import { Card } from "../shared/ui/card/Card.tsx";
 import { favorLine } from "../shared/ui/His.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
@@ -33,9 +34,9 @@ export function Favors(props: { readonly m: EncounterModel }) {
   return (
     <div data-region="favors">
       {head !== null && (
-        <div className="enc-line enc-panel" style={{ position: "absolute", left: head.x, top: head.y, padding: "0 4px", boxShadow: "none", zIndex: "var(--z-live)" }}>
-          {rack.length === 1 ? "OWES YOU ONE" : "OWE YOU ONE"}
-        </div>
+        <span className="enc-panel" style={{ position: "absolute", left: head.x, top: head.y, padding: "0 4px", boxShadow: "none", zIndex: "var(--z-live)" }}>
+          <Fact sym="owed" n={rack.length} tone="spot" size={Math.max(16, 20 * m.layout.u)} tip={{ title: rack.length === 1 ? "Owes you one" : "They owe you one", line: "Ask any time on your turn, once, for nothing. Or spend the favor on the case." }} />
+        </span>
       )}
       {rack.map((f, i) => (
         <CallingCard key={f.card.uid} m={m} face={f.card} rect={rects[i]!} raised={raised === i} staged={snap.staging.spend.includes(f.card.uid as CardUid)} />

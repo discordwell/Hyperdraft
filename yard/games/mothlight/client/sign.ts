@@ -15,4 +15,5 @@ export function actedBy({ cue, beats, dur }: Pick<Delivered<GameEvent>, "cue" | 
   return who == null ? was : { ...was, [who]: Math.round(dur) };
 }
 
-export const signOf = (acted: Acted, who: FigureId): CSSProperties => (acted[who] === undefined ? {} : { animation: `sign-deed ${acted[who]}ms linear both` });
+/** `hp`: with its last health its sign goes too; it means to do nothing more (from film, 2026-12-24: a dying ray's warning hung over the water it had gone into). */
+export const signOf = (acted: Acted, who: FigureId, hp: number): CSSProperties => (hp <= 0 ? { opacity: 0, transition: "opacity 140ms ease-out" } : acted[who] === undefined ? {} : { animation: `sign-deed ${acted[who]}ms linear both` });

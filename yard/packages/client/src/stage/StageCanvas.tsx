@@ -128,7 +128,8 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       app.current = a;
       // How long each enemy steps out to strike and Augie dashes to his, so the store times an act and a play by them,
       // and where his hand is (stage/reach.ts).
-      stageReach(store).set({ step: (uid) => a.stepOut(uid), dash: (uid) => a.dash(uid), hand: () => ((p) => (p === null ? null : { x: latest.current.x + p.x, y: latest.current.y + p.y }))(a.hand()), chest: (who) => ((c) => (c === null ? null : { ...c, x: latest.current.x + c.x, y: latest.current.y + c.y }))(a.chest(who)), foot: (uid) => a.foot(uid), enters: (uid) => a.enters(uid) });
+      const onPage = <P extends { readonly x: number; readonly y: number }>(p: P | null): P | null => (p === null ? null : { ...p, x: latest.current.x + p.x, y: latest.current.y + p.y });
+      stageReach(store).set({ step: (uid) => a.stepOut(uid), dash: (uid) => a.dash(uid), hand: () => onPage(a.hand()), chest: (who) => onPage(a.chest(who)), struck: (who) => onPage(a.struck(who)), foot: (uid) => a.foot(uid), enters: (uid) => a.enters(uid) });
       if (hooked()) hooks.__yardStage = { session, probe: () => a.probe(), ready: () => a.ready(), draw: () => a.draw1(), covers: (pts) => a.covers(pts) };
       const l = latest.current;
       a.layout(l.w, l.h, l.resolution, l.scene);

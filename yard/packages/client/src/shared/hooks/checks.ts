@@ -132,7 +132,7 @@ function offScreen(): string[] {
 
 /**
  * The controls that move the game on (`data-move-on`: END TURN, a scry's or a hand choice's DONE, SKIP, a relic, LEAVE,
- * Study's DONE, FOLLOW, the map's and the file's way back, the office door, a passage's page, a day off's BACK and
+ * Study's DONE, FOLLOW, the map's and the file's way back, the office door (the wall's map while somebody sells at the door), a passage's page, a day off's BACK and
  * REST, the summary's NEW RUN and TITLE, Room 9's GO ON) stand whole inside the window and nothing covers them: their
  * middle and four points near their corners are theirs. Only those a press would send count: an enabled one, not
  * under a screen drawn over it (`inert`), and none while a press-anywhere card covers the screen (an act's card, a

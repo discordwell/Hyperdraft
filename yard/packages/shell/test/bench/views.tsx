@@ -11,7 +11,7 @@ import { SLOTS } from "./engine.tsx";
 import { Fight, fireKey } from "./fight.tsx";
 import { PhoneFight } from "./phone/fight.tsx";
 import { DeskFence, PhoneFence } from "./fence.tsx";
-import { PhoneMapDrawer, PhoneReward, PhoneRest, PhoneRun, PhoneStudy } from "./phone/pages.tsx";
+import { PhoneReward, PhoneRest, PhoneRun, PhoneStudy } from "./phone/pages.tsx";
 import { phoneScene } from "./phone/table.ts";
 
 /** The bench's model as the template's: the chassis's observation and view, and the chassis's own legal actions. */
@@ -33,7 +33,6 @@ const formed =
   };
 
 const PHONE_SERVICES: Readonly<Record<string, ComponentType<ViewProps<TShape>>>> = { study: PhoneStudy };
-const PHONE_DRAWERS: Readonly<Record<string, ComponentType<ViewProps<TShape>>>> = { map: PhoneMapDrawer };
 
 /** The shop on the box's form (fence.tsx), its deck open to take a card out as the bench's slice holds it. */
 function FormFence(props: ViewProps<Shape>) {
@@ -53,7 +52,9 @@ export const views: Views<Shape> = {
   reward: formed(template.reward, PhoneReward),
   rest: template.rest === null ? null : formed(template.rest, PhoneRest),
   services: Object.fromEntries(Object.entries(template.services).map(([k, v]) => [k, k === "fence" ? FormFence : formed(v, PHONE_SERVICES[k])])),
-  drawers: Object.fromEntries(Object.entries(template.drawers).map(([k, v]) => [k, formed(v, PHONE_DRAWERS[k])])),
+  drawers: Object.fromEntries(Object.entries(template.drawers).map(([k, v]) => [k, formed(v)])),
+  corner: formed(template.corner!),
+  full: template.full!,
   route: (m, shell) => template.route(asTemplate(m), shell),
   over: () => null,
   stage: (m, box) => (box.form === "phone" ? phoneScene(asTemplate(m), box, SLOTS) : template.stage(asTemplate(m), box)),

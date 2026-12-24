@@ -20,12 +20,13 @@ import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { cardLineOf } from "../../mechanics/line/data.ts";
 import { creditsOf, CREDITS } from "../credits.ts";
 import { hardLine, regularLine, underIt } from "../hard.ts";
-import { registryOf, rulesTexts, termsOf, words } from "../index.tsx";
+import { keywordsOf, registryOf, rulesTexts, termsOf, words } from "../index.tsx";
 import { faceKind } from "../table.tsx";
 
 const tc = { game, combat: null };
 const tiers = Array.from({ length: Math.max(1, topTier(game)) + 1 }, (_, t) => t);
 const cards = Object.values(game.content.cards);
+const keywords = keywordsOf(game);
 
 /** Every rules text the shell marks keywords in: each card at each tier a run reaches, each part, each blessing's words. */
 const texts: readonly string[] = [
@@ -46,8 +47,8 @@ describe("the keywords", () => {
   it("explain only terms the rules text a player sees says", () => {
     // A keyword is marked in rules text and nowhere else, so one no card, part or gift says is never seen.
     // One said both ways ("Land:", "when you land") is two keywords that mark each other's.
-    const shown = new Set(texts.flatMap((t) => keywordsIn(t, words.keywords).map((k) => k.keyword.name.toLowerCase())));
-    expect(Object.keys(words.keywords).filter((k) => !shown.has(k.toLowerCase()))).toEqual([]);
+    const shown = new Set(texts.flatMap((t) => keywordsIn(t, keywords).map((k) => k.keyword.name.toLowerCase())));
+    expect(Object.keys(keywords).filter((k) => !shown.has(k.toLowerCase()))).toEqual([]);
   });
 
   it("mark a capitalised term only where the text says it so", () => {
@@ -64,7 +65,7 @@ describe("the keywords", () => {
     // The guard catches such a word: under the shell's keyword matcher, which marks any case, a Hold planted as a keyword
     // marks every text that says "hold" in another sense (the old Wind Up's "the line holds"; since T4 r4 the readers'
     // "you hold a Grip"); as a term written "Hold", it marks none of them.
-    const withHold = { ...words.keywords, Hold: "planted" };
+    const withHold = { ...keywords, Hold: "planted" };
     const oldWindUp = "If the line holds a spin trick when it lands, it turns a half turn more.";
     const caught = [...texts, oldWindUp].filter((t) => keywordsIn(t, withHold).some((k) => k.keyword.name === "Hold" && !t.slice(k.start, k.end).startsWith("Hold")));
     expect(caught).toContain(oldWindUp);
@@ -75,7 +76,7 @@ describe("the keywords", () => {
 
   it("read the pack's own rules text, every term kept being one some text says", () => {
     expect(rulesTexts(game).length).toBeGreaterThan(cards.length);
-    expect(Object.keys(words.keywords).length).toBeGreaterThan(0);
+    expect(Object.keys(keywords).length).toBeGreaterThan(0);
   });
 
   // 2026-12-19, LN605: the owner's spin figures (x1.25, x1.5, x1.75, x4 at the 720) and LN619's closing-in hit, said as
@@ -87,7 +88,7 @@ describe("the keywords", () => {
     expect(terms["Grip"]).toContain("wipe out");
     // The keywords are those of the terms the rules text says, each meaning the term's own.
     // A keyword is the word as the text says it: one of its term's forms, its first letter in either case.
-    for (const [k, v] of Object.entries(words.keywords)) expect(v, k).toBe(terms[k] ?? terms[`${k.charAt(0).toLowerCase()}${k.slice(1)}`]);
+    for (const [k, v] of Object.entries(keywords)) expect(v, k).toBe(terms[k] ?? terms[`${k.charAt(0).toLowerCase()}${k.slice(1)}`]);
     expect(words.block?.line).toBe(terms["Block"]);
   });
 });
@@ -181,7 +182,7 @@ describe("the credits", () => {
 describe("every string a player reads here", () => {
   const registry = registryOf(game);
   const strings = [
-    ...Object.values(words.keywords),
+    ...Object.values(keywords),
     ...registry.terms.flatMap((t) => [t.name, t.short, ...t.page]),
     ...Object.values(words.drawers),
     ...Object.values(words.kinds ?? {}),
@@ -199,7 +200,7 @@ describe("every string a player reads here", () => {
 
   it("holds no rule id, stage or workshop word", () => {
     const WORKSHOP = [/\(rule\b/i, /\b[a-z]+\.[a-z][a-z-]+\b/, /\b(?:LN|L|B|T|A|G|F|W|P)\d+\b/, /\bdraft\b/i, /\bmeasured\b/i, /\bstand-?in\b/i, /\bplaceholder\b/i, /\bTODO\b/, /\bslice\b/i, /\bharness\b/i, /\bprobe\b/i];
-    expect([...strings, ...Object.keys(words.keywords)].filter((s) => WORKSHOP.some((re) => re.test(s)))).toEqual([]);
+    expect([...strings, ...Object.keys(keywords)].filter((s) => WORKSHOP.some((re) => re.test(s)))).toEqual([]);
   });
 
   it("calls the map the Map", () => {

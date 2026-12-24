@@ -23,6 +23,7 @@ import { firstPast, readLast, readSettings } from "../session/save.ts";
 import { fingerCanTouch } from "../theme/touch.ts";
 import type { PressAt } from "../ui/again.ts";
 import { isAgain } from "../ui/again.ts";
+import { watchScript } from "./lost.ts";
 import { dropNext, nextRun } from "./newest.ts";
 import { readWindow } from "./window.ts";
 
@@ -359,9 +360,10 @@ const PICTURE_MS = 500;
  * picture back that was already there, a quarter of a second at the middle and over a second on a busy machine (ADDENDUM-289).
  */
 export function startScript(root: HTMLElement): void {
+  // The link is the page's last word (node/early.ts), and this runs just before it is read.
+  if (document.readyState === "loading") return addEventListener("DOMContentLoaded", () => startScript(root), { once: true });
   const link = document.querySelector<HTMLLinkElement>(`link[${LATER}]`);
-  // The page names it after the title's own script (node/early.ts), so it is read once the page is.
-  if (link === null) return document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", () => startScript(root), { once: true }) : undefined;
+  if (link === null) return;
   let begun = false;
   const begin = () => {
     if (begun) return;
@@ -370,6 +372,7 @@ export function startScript(root: HTMLElement): void {
     script.type = "module";
     script.crossOrigin = link.crossOrigin;
     script.src = link.href;
+    watchScript(script, root);
     document.head.append(script);
   };
   // A page nobody looks at paints nothing, and a browser that does not know the link has fetched nothing yet.

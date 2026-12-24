@@ -300,6 +300,8 @@ export type EndStep = "laid" | "lever" | "end" | "hand";
  *   alone.
  * - `stops`: Block stands to stop the whole of the hit now landing. Set before Block and read once the hit has landed, so
  *   it is false whenever nothing is landing.
+ * - `returned`: the cards that came back to the hand this turn, and none that was drawn; absent until one does. One that comes
+ *   back in the foes' turn counts for the turn after it.
  * - `landing`: what becomes of the foe's hit now landing (`Landing`), null whenever nothing is. The forecast reads it as core
  *   tells the hit.
  * - `hitFoes`: the foes something hit this turn (the smoke lifts, 3.9). `reached`: the health each foe's hits have taken
@@ -335,6 +337,7 @@ export type TurnTally = {
   counted: boolean;
   stops: boolean;
   landing: Landing | null;
+  returned?: number[];
 };
 
 /**
@@ -357,6 +360,7 @@ export type Landing = { readonly struck: Lay | null; none: number; readonly took
  * - `tuned`: the cards that work as if upgraded for the rest of the fight. `worn`: what each carriage has taken of the hits
  *   on it, for one that `holds` so much in all.
  * - `notes`: a number a foe's own word keeps, by a name of its own. `worked`: how often each card's carriage has activated.
+ * - `blockLeft`: the Block she still had (`n`) as a turn started (`turn`), before it went; absent until she has some.
  */
 export type FightTally = {
   count: Counted;
@@ -370,6 +374,7 @@ export type FightTally = {
   worn: Record<string, number>;
   notes: Record<string, number>;
   worked: Record<string, number>;
+  blockLeft?: { readonly turn: number; readonly n: number };
 };
 
 /**
@@ -397,7 +402,8 @@ export type Promised = { draw: number; energy: number; block: number; hand: numb
  * - `alight`: the cars on fire, by card uid as text: the turn ends each has left. 2 when lit in the player's own turn or
  *   by the lever, 1 when a foe lit it; a car already alight keeps its count. An alight car fires once more in its own
  *   turn of a pass, a repeat, from a root of its own (`run.ts` `FIRE`), as Cowbell's does. As a turn ends each count
- *   falls by 1; at 0 the car burns up: it is destroyed and every foe takes `burnUp` damage.
+ *   falls by 1; at 0 the car burns up: it is destroyed, every foe takes `burnUp` damage, and its card is back in the hand
+ *   as the next turn starts.
  * - `cows`: the cows aboard each car, by card uid as text (none: no key). Each adds 1 to every damage and Block number the
  *   car's Couple side prints, once for each time the number is dealt or gained. When a car leaves the train, whichever
  *   way, its cows climb onto the next car behind it, or the next ahead, or into the `cab`; the next card coupled takes

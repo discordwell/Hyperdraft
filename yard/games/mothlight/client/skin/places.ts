@@ -30,8 +30,8 @@ export type Within = {
 
 /** A lamp that burns over a place's water, from the water up, and how strong: it has its road there. `way`: where its beam goes over the sea. */
 export type Lamp = { readonly at: THREE.Vector3; power: number; readonly way: THREE.Vector2; beam: number };
-/** What the last page's place is told before a frame: how long it has been there, in ms, where Pip's feet are on the glass, and how much of the picture from its top the page leaves free. */
-export type Arrives = { readonly ms: number; readonly time: number; readonly half: number; readonly feet: { readonly x: number; readonly y: number }; readonly free: number };
+/** What a place that a page stands in is told before a frame: how long it has been there, in ms, where Pip's feet are on the glass, how much of the picture from its top the page leaves free, and where the water lay before it came. */
+export type Arrives = { readonly ms: number; readonly time: number; readonly half: number; readonly feet: { readonly x: number; readonly y: number }; readonly free: number; readonly water: number };
 /** From where it is seen then: the water on the glass, the eye and the moon (night.ts `Frame.view`), how much of the morning, how far Pip lifts his lantern, what of his light reaches the water, and what else lights it. */
 export type Seen = { readonly ground: number; readonly view: NonNullable<Frame["view"]>; readonly dawn: number; readonly lifts: number; readonly pool: number; /** How far what stands before it hides Pip from the water. */ readonly hides: number; readonly glows: readonly Glow[] };
 

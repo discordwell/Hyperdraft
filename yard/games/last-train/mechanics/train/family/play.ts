@@ -13,6 +13,7 @@
 import type { Act, Hold, TrainCtx } from "../../types.ts";
 import { SCALE_COUNTS } from "../../types.ts";
 import { holding, holdsNow, useUp } from "../holds.ts";
+import { isBack, isPlayed } from "../lays.ts";
 import type { Family } from "../rows.ts";
 import { aCarriage, alone, clause, numberWord, ordinal, times } from "../say.ts";
 import { dataOfCard } from "../side.ts";
@@ -27,8 +28,10 @@ export function startsPlay(ctx: TrainCtx, card: number): void {
   const paid = Math.max(0, ctx.port.cost(card) - costsLess(ctx, card));
   useUp(ctx, "cheaper");
   turn.back = null;
+  isPlayed(ctx, card);
   if (paid === 0 || !holdsNow(ctx, "comesBack")) return;
   turn.back = card;
+  isBack(ctx, card);
   turn.less[String(card)] = (turn.less[String(card)] ?? 0) + holding(ctx, "comesBack", 0);
   useUp(ctx, "comesBack");
 }
@@ -65,7 +68,7 @@ function whichCards(a: Hold, verb: "play" | "lay"): { readonly cards: string; re
 /** How many cards of a turn a rule is worth: those of its limit, or `most`. */
 const uses = (a: Hold, most: number): number => Math.min(a.uses ?? a.first ?? most, most);
 
-export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "cheaper" | "comesBack" | "oweHealth" | "playCinders" | "freeLays" | "laidTimes" | "swingLay"> = {
+export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "cheaper" | "comesBack" | "oweHealth" | "playCinders" | "freeLays" | "freeBack" | "laidTimes" | "swingLay"> = {
   acts: {},
   tallies: {
     cardsPlayed: {
@@ -74,6 +77,8 @@ export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "
       many: "cards you've played this turn",
       asks: (least) => `if you've played ${least === 1 ? "a card" : `${numberWord(least)} cards`} this turn`,
       mean: 2,
+      // A turn in which she only lays cards is one of three once she has a train.
+      found: 0.6,
       grows: SCALE_COUNTS.cardsPlayed,
     },
     laid: {
@@ -144,6 +149,8 @@ export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "
       },
       worth: (a) => uses(a, 2) * 2,
     },
+    // Two cards of a turn that had one come back, one turn in four.
+    freeBack: { stack: "any", says: () => alone("every card that came back to your hand costs nothing to lay that turn"), worth: () => PRICE.energy / 2 },
     laidTimes: { stack: "most", says: (a) => alone(`cards you lay activate ${times(a.n)} as they couple`), worth: (a) => (a.n - 1) * ONE_MORE },
     swingLay: { stack: "any", says: () => alone("you may lay a card on a loaded carriage", "the old card comes back to your hand"), worth: () => 1 },
   },

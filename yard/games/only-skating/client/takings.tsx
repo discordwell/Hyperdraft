@@ -146,8 +146,7 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
     if (had?.place !== "encounter" || place === "encounter" || pace === 0 || over === null) return;
     const home = designRect(over);
     const gone = [...document.querySelectorAll<HTMLElement>("[data-place-pays] [data-flies-to]")].flatMap((from, i) => {
-      const there = document.querySelector(from.getAttribute("data-flies-to")!), part = from.closest('[data-spot-pays="part"]') !== null;
-      const goal = part ? (there?.lastElementChild ?? there) : there;
+      const goal = document.querySelector(from.getAttribute("data-flies-to")!);
       if (goal === null) return [];
       const a = designRect(from), b = designRect(goal), copy = copyOf(from);
       Object.assign(copy.style, { position: "absolute", margin: "0", left: `${a.x - home.x}px`, top: `${a.y - home.y}px`, width: `${a.w}px`, height: `${a.h}px` });
@@ -155,13 +154,11 @@ export function Takings(props: { readonly model: Model; readonly purse: (waits: 
       const by = { x: b.x + b.w / 2 - a.x - a.w / 2, y: b.y + b.h / 2 - a.y - a.h / 2 };
       const time = { duration: PAYS.way * pace, delay: (PAYS.read + PAYS.apart * i) * pace };
       const goes = copy.animate([{ transform: "translate(0, 0) scale(1)" }, { transform: `translate(${by.x * 0.4}px, ${by.y * 0.3}px) scale(1.7)`, offset: 0.4 }, { transform: `translate(${by.x}px, ${by.y}px) scale(1)` }], { ...time, easing: "ease-in", fill: "both" });
-      // A part is on its nail only once it is there.
-      const waits = !part ? null : goal.animate([{ opacity: 0 }, { opacity: 0 }], { duration: time.delay + time.duration });
       goes.onfinish = () => {
         copy.remove();
         knock(goal, PACE.letGo * pace);
       };
-      return [() => (goes.cancel(), waits?.cancel(), copy.remove())];
+      return [() => (goes.cancel(), copy.remove())];
     });
     return () => gone.forEach((end) => end());
   }, [place]);

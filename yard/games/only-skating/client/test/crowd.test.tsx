@@ -51,21 +51,24 @@ describe("the crowd on the page", () => {
       const m = page(asked, size);
       expect(m, `${size}`).toContain(CROWD_ASKS);
       expect([...m.matchAll(/data-action-key="mech:line:call:(\w+)"/g)].map((x) => x[1])).toEqual(["flip", "spin", "grind", "hands"]);
-      expect(m).toContain("3 cards in your deck");
+      // How many of her deck, under each; the words are under the pointer.
+      expect(m).toMatch(/data-glyph="deck"[^>]*>.*?<\/svg>3</);
+      expect(m).toContain("3 cards of your deck put");
       expect(m).toContain('data-card-zone="hand"');
       expect(sign(m)).toBeNull();
     }
   });
 
   // Regression (2026-12-23, a player's film): RIDE ON was there to press while they asked, and their turn played behind the question.
-  it("keeps the turn from ending while they ask, and says so at the button", () => {
+  it("keeps the turn from ending while they ask, and says so under the pointer", () => {
     for (const size of SIZES) {
       const button = (s: GameState): string => /<button[^>]*data-control="end-turn"[^>]*>/.exec(page(s, size))![0];
       expect(button(asked), `${size}`).toMatch(/disabled/);
       expect(button(asked)).not.toContain("data-action-key");
-      expect(page(asked, size)).toContain("Answer them first");
+      // Their four answers are lit and it is not: nothing more is said of it on the page.
+      expect(page(asked, size)).not.toContain("data-off-sign");
+      expect(button(asked)).toMatch(/data-tip-line="[^"]+"/);
       expect(button(called("flip"))).toContain('data-action-key="endTurn:ride"');
-      expect(page(called("flip"), size)).not.toContain("Answer them first");
     }
   });
 

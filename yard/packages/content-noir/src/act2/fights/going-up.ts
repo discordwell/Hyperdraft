@@ -32,7 +32,7 @@ const slot = (enemy: EnemyId, own: EnemySlot["ownStep"] = null): EnemySlot => ({
 export const goingUp: Fight = {
   kase: {
     id: GOING_UP, name: "Going Up", act: 2, tier: "normal", street: false,
-    mech: says("The car holds three. Drop a man, and the doors open for the next one.", "One off, one on", { rule: { id: "coat", who: FITCH, step: IN_HIS_COAT, less: DOWN } }),
+    mech: says("The car holds three. Drop a man, and the doors open for the next one.", "One off, one on", { pic: "lift", n: 3 }, { rule: { id: "coat", who: FITCH, step: IN_HIS_COAT, less: DOWN } }),
     place: { plate: "bg/case/going_up", mirror: false, ways: [] },
     opening: null,
     people: [{ who: CLEO, at: { x: 0.035, lift: 0.05 } }],

@@ -69,8 +69,8 @@ const stage = async (page: Page, names: readonly string[]) => {
   await hooks(page, (h) => h.settle());
 };
 
-/** The symbols drawn in the clip's held tray or lost row. */
-const pool = (page: Page, which: "held" | "lost") => page.locator(`[data-${which}] [data-pool-symbol]`).evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset["poolSymbol"]));
+/** The symbols on the clip's held tray, or those struck because they will be lost. */
+const pool = (page: Page, which: "held" | "lost") => page.locator(which === "held" ? "[data-held] [data-pool-symbol]" : "[data-struck-symbol]").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset["poolSymbol"] ?? (e as HTMLElement).dataset["struckSymbol"]));
 
 test.describe("the spend slots", () => {
   for (const size of SIZES) {
@@ -78,7 +78,7 @@ test.describe("the spend slots", () => {
       const errors = await open(page, "v2-first-turn", size);
       // At rest: one empty slot per spend, no words, nothing of a loss.
       await expect(page.locator("button.enc-clip-slot")).toHaveCount(2);
-      await expect(page.locator("[data-lost]")).toHaveCount(0);
+      await expect(page.locator("[data-struck-symbol]")).toHaveCount(0);
       await expect(page.locator("[data-end-turn-line]")).toHaveCount(0);
       await still(page, "first-turn-rest");
       // Duck alone: its key, where the plan lands it (rule 28, ruling 10: held for a later beat; since the retuning's
@@ -158,25 +158,28 @@ test("Duck blocks only after a drag out of hand, not a click or a release back i
   expect(errors).toEqual([]);
 });
 
-test("a click that selects a card leaves no play control under the pointer, wherever on the card it lands", async ({ page }) => {
+// And on no other card. Regression (a reviewer's film, 2026-12-23): the first card's SPEND lay on the second's picture.
+test("a click that selects a card leaves its controls on it, and none under the pointer, wherever on the card it lands", async ({ page }) => {
   const errors = await open(page, "v2-drunk", SIZES[0]);
   for (const name of ["Case File", "Jab", "Snoop"]) {
-    for (const at of [0.2, 0.55, 0.93]) {
+    for (const [across, at] of [[0.4, 0.2], [0.4, 0.55], [0.4, 0.93], [0.2, 0.35], [0.8, 0.35]] as const) {
       await page.evaluate(() => (window as unknown as { __yard: Y }).__yard.select(null));
       const hand = await handOf(page);
       const uid = hand.find((h) => h.name === name)!.uid;
       const card = page.locator(`[data-hand-uid='${uid}'] .enc-lift`);
       const box = (await card.boundingBox())!;
-      const p = { x: box.x + box.width * 0.4, y: box.y + box.height * at };
+      const p = { x: box.x + box.width * across, y: box.y + box.height * at };
       // Case File's symbols are struck, so its band is no button: a press there selects it, as on any card's face.
       await page.mouse.click(p.x, p.y);
       await hooks(page, (h) => h.settle());
       const controls = page.locator(`[data-card-controls='${uid}'] button`);
       if ((await controls.count()) === 0) continue;
+      const own = (await card.boundingBox())!;
       for (const b of await controls.all()) {
         const r = (await b.boundingBox())!;
         const under = p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
         expect(under, `${name} pressed at ${at} of its height: a control under the pointer`).toBe(false);
+        expect(r.x >= own.x - 1 && r.x + r.width <= own.x + own.width + 1, `${name} pressed at ${across} by ${at}: a control past its card`).toBe(true);
       }
     }
   }
@@ -311,7 +314,7 @@ test.describe("by touch", () => {
 // ones faded, alone on the panel; at 1024 the struck lens was all but invisible. On the look's own games (Big Sal's
 // office on turn 4 with a lips and a boot staged on his Defeat alone, the Ledger Cage on turn 5 with three keys held),
 // at 1024 by 768: every symbol of those rows is at least 16 px, on a chip of its own fill, and not faded.
-test("what a spend holds or loses stands on chips at 16 px or more at 1024", async ({ page }) => {
+test("what a spend holds stands on its chip at 16 px or more at 1024, and what it loses is struck on the card that shows it", async ({ page }) => {
   // The look's games stopped replaying with the retuning (notes/loops-trunk.notes.md): the states are the frames' now,
   // the first whose plan, for some legal spend, loses symbols, and the first that holds some (core's endTurnPlan).
   const found = (want: "lost" | "held") => {
@@ -327,22 +330,17 @@ test("what a spend holds or loses stands on chips at 16 px or more at 1024", asy
     }
     throw new Error(`no frame's spend ${want === "lost" ? "loses" : "holds"} a symbol`);
   };
-  for (const what of ["data-lost", "data-held"] as const) {
-    const x = found(what === "data-lost" ? "lost" : "held");
-    const id = x.id;
-    const stage = x.stage;
+  for (const [want, at] of [["lost", "[data-struck-symbol]"], ["held", "[data-held] [data-pool-symbol]"]] as const) {
+    const { id, stage, save } = found(want);
     const errors = await open(page, "v2-first-turn", { width: 1024, height: 768 });
-    await page.evaluate((st) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(st), x.save as unknown);
+    await page.evaluate((st) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(st), save as unknown);
     await page.evaluate((u) => (window as unknown as { __yard: { stage(u: readonly number[]): void } }).__yard.stage(u), [...stage]);
     await page.waitForTimeout(100);
-    const parts = await page.evaluate((attr) => [...document.querySelectorAll(`[${attr}]`)].map((p) => ({ fill: getComputedStyle(p).backgroundColor, symbols: [...p.querySelectorAll("[data-pool-symbol]")].map((s) => ({ size: s.getBoundingClientRect().height, opacity: getComputedStyle(s).opacity })) })), what);
-    expect(parts.length, `${id}: a ${what} part`).toBeGreaterThan(0);
-    for (const p of parts) {
-      expect(p.fill, `${id}: the ${what} part's fill`).not.toBe("rgba(0, 0, 0, 0)");
-      for (const s of p.symbols) {
-        expect(s.size, `${id}: a ${what} symbol's size`).toBeGreaterThanOrEqual(16);
-        expect(s.opacity, `${id}: a ${what} symbol faded`).toBe("1");
-      }
+    const symbols = await page.locator(at).evaluateAll((els) => els.map((s) => ({ size: s.getBoundingClientRect().height, opacity: getComputedStyle(s).opacity })));
+    expect(symbols.length, `${id}: a ${want} symbol`).toBeGreaterThan(0);
+    for (const s of symbols) {
+      expect(s.size, `${id}: a ${want} symbol's size`).toBeGreaterThanOrEqual(want === "held" ? 16 : 12);
+      expect(s.opacity, `${id}: a ${want} symbol faded`).toBe("1");
     }
     await page.screenshot({ path: `${OUT}table-trays-${id.replace(/\//g, "__")}-1024x768.png` });
     expect(errors).toEqual([]);

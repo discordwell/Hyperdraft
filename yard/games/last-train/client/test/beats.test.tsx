@@ -17,7 +17,7 @@ import { ROOMS } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import type { FightKey } from "../../content/keys.ts";
 import { EXAMPLE, card, fight } from "../../content/keys.ts";
-import type { AshState, TrainRun } from "../../mechanics/types.ts";
+import type { AshState, TrainRun, TrainState } from "../../mechanics/types.ts";
 import { ASH, TRAIN } from "../../mechanics/types.ts";
 import { paintedAtWork, stage } from "../art.tsx";
 import { audio } from "../audio.ts";
@@ -201,6 +201,17 @@ describe("the cue table on the train's whistle", () => {
       // It changes from one picture to the other as a thing does: at once, and never swelling into its rest.
       expect(stage.looks(`car_${kind}`).rigid, kind).toBe(true);
     }
+  });
+
+  // Regression (the same day): a draw is told outside the carriage's own block, so one whose whole work is a draw was never seen at it.
+  it("shows a carriage that only draws in its picture at work, and one with nothing to do as it stands", () => {
+    const own = structuredClone(fightStart(game, EXAMPLE.fight)) as LtState;
+    for (const [uid, kind] of [[HB[0], "mail_car"], [SHOVEL, "get_off_my_train"]] as const) own.inner.run.deck[uid as CardUid] = { ...own.inner.run.deck[uid as CardUid]!, card: card(kind) };
+    const { state, laid } = steps(own, [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: SHOVEL, flatcar: 2 }), "endTurn:"]);
+    // As it is coupled, when what it draws comes next turn, and in the turn after.
+    for (const turn of [laid, stepLaid(state, "endTurn:").laid]) expect(first(turn, posed(FIG.car(1), "mail_car")).b).toMatchObject({ as: "attack" });
+    expect(paintedAtWork("get_off_my_train")).toBe(true);
+    expect(first(laid, posed(FIG.car(2), "get_off_my_train")).b).not.toHaveProperty("as");
   });
 
   it("activates carriage 1 before carriage 2: each carriage's card pose, then its shot at the foe it hits, its hit after it; a carriage that hits nothing holds", () => {
@@ -387,6 +398,23 @@ describe("the new hand with Motion off", () => {
     const train = then[first(then, (b) => b.beat === "scenery" && b.cue === "pass").i]!.at;
     expect(dealt).toHaveLength(5);
     expect(train - dealt.at(-1)!.at).toBeGreaterThanOrEqual(150);
+  });
+});
+
+describe("a carriage that burned up", () => {
+  it("has its card fly from where it stood into the next hand, before the first card drawn, and never to the discard pile", () => {
+    const s = structuredClone(steps(fightStart(game, EXAMPLE.fight), [layKey({ card: HB[0], flatcar: 1 }), layKey({ card: BR[0], flatcar: 2 }), "endTurn:"]).state);
+    if (s.inner.screen.screen !== "encounter") throw new Error("no fight");
+    (s.inner.screen.enc.mech![TRAIN] as unknown as TrainState).alight = { [HB[0]]: 1, [BR[0]]: 1 };
+    const { state, laid } = stepLaid(s, "endTurn:");
+    const flown = beats(laid).flatMap(({ i, b }) => (b.beat === "card" ? [{ i, uid: b.uid, from: b.from, to: b.to }] : []));
+    const burnt = flown.filter((c) => c.uid === HB[0] || c.uid === BR[0]);
+    expect(burnt.map(({ uid, from, to }) => [uid, from, to])).toEqual([[HB[0], ZONE.car(1), ZONE.hand], [BR[0], ZONE.car(2), ZONE.hand]]);
+    const drawn = flown.find((c) => c.to === ZONE.hand && !burnt.includes(c))!;
+    expect(burnt.at(-1)!.i).toBeLessThan(drawn.i);
+    // Slowly enough to be seen, one behind the other.
+    expect(laid[burnt[1]!.i]!.at - laid[burnt[0]!.i]!.at).toBeGreaterThanOrEqual(50);
+    expect(state.inner.screen.screen === "encounter" && state.inner.screen.enc.piles.hand.slice(0, 2).map((h) => h.uid)).toEqual([HB[0], BR[0]]);
   });
 });
 
