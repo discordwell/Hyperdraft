@@ -265,7 +265,7 @@ function heldNow(tc: TextCtx, effect: Effect): string | null {
 function runConditionHolds(es: NonNullable<TextCtx["combat"]>["es"], cond: Condition): boolean | null {
   if (cond.cond === "flag") return es.run.flags.includes(cond.flag) === cond.set;
   if (cond.cond === "piece") return kitHolds(es.run.kit, cond.kind) === cond.held;
-  if (cond.cond === "boss") return dealtBoss(es.game, es.run, cond.case) === cond.dealt;
+  if (cond.cond === "boss") return dealtBoss(es.game, es.run, cond.case) === cond.is;
   return null;
 }
 
@@ -313,7 +313,7 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
     case "piece":
       return `${cond.held ? "if" : "unless"} the kit holds the ${cond.kind}`;
     case "boss":
-      return `${cond.dealt ? "if" : "unless"} ${tc.game.content.cases[cond.case]?.name ?? cond.case} is this run's`;
+      return `${cond.is ? "if" : "unless"} ${tc.game.content.cases[cond.case]?.name ?? cond.case} is this run's`;
   }
 }
 

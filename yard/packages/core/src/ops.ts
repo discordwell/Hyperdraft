@@ -188,8 +188,8 @@ export type Condition =
   | { readonly cond: "busy" }
   /** Rules 105, 107, 139, 193: the kit holds (held: true) or does not hold a piece of this kind. */
   | { readonly cond: "piece"; readonly kind: PieceKind; readonly held: boolean }
-  /** This run was dealt that boss for his act (run/deal.ts), whichever act it is in now, or (dealt: false) was dealt another: a scene that shows him is his runs' alone. */
-  | { readonly cond: "boss"; readonly case: CaseId; readonly dealt: boolean };
+  /** This run was dealt that boss for his act (run/deal.ts), whichever act it is in now, or (is: false) was dealt another: a scene that shows him is his runs' alone. */
+  | { readonly cond: "boss"; readonly case: CaseId; readonly is: boolean };
 
 export type CompareCondition = Extract<Condition, { readonly cond: "compare" }>;
 
