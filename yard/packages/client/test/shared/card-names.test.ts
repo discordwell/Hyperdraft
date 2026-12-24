@@ -62,10 +62,10 @@ describe("no page reads a card's bare name", () => {
     expect(bare).toEqual([]);
   });
 
-  it("and a picture of a card with no name on it has the + in its corner", () => {
+  it("and a picture of a card has its name with it, or the + in its corner", () => {
     const drawn = globSync("packages/client/src/**/*.tsx", { cwd: YARD }).map((f) => [f, readFileSync(join(YARD, f), "utf8")] as const).filter(([, src]) => src.includes("`card/${") && /<Art\b/.test(src));
     expect(drawn.length).toBeGreaterThan(2);
-    expect(drawn.filter(([, src]) => !/<Plus\b/.test(src)).map(([f]) => f)).toEqual([]);
+    expect(drawn.filter(([, src]) => !/<(Plus|NameLines|TabName)\b/.test(src)).map(([f]) => f)).toEqual([]);
   });
 });
 
