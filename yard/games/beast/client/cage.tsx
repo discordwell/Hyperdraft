@@ -845,6 +845,8 @@ export function MoreSigns(props: { readonly figure: string; readonly name: strin
 
 /** How tall the mark is that a stamp comes down on, which the shell sizes it by. */
 export const STAMPS = 32;
+/** The shell's stamp on a mark `h` tall (stage/fx/FxLayer.tsx): how large it is, and how far over the mark it stands. */
+export const stampOn = (h: number): { readonly size: number; readonly over: number } => ({ size: Math.max(28, Math.min(48, h * 1.4)), over: 6 });
 /** Where the stamp of one in the cage comes down: over the number that stands on its plate's edge. Inside the plate, whose top moves with its rows. */
 export const StampsOver = (props: { readonly figure: string }) => <span data-numbers-of={props.figure} aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: -40, height: STAMPS, pointerEvents: "none" }} />;
 
