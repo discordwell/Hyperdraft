@@ -60,7 +60,9 @@ function piece(r: Raster, u: number, row: number, w: number, seed: number, hers:
   sash(r, [x+2, y+1, z-2], w-4, ROW-1, hers ? I.greyHair : FRAMES[(seed>>>4)%FRAMES.length]!, hers ? 0 : light, hers ? [2, 1] : panes, lit ? I.roseLight : I.deep, lit ? Math.round(8*near)-7 : -4);
   if (!hers) return;
   // Drawn back to both sides, and held there.
-  for (const right of [false, true]) for (const [v, wide] of [[5, 3], [7, 2], [9, 3], [11, 5]] as const)
-    r.box(right ? x+w-4-wide : x+4, y+v, z-4, wide, v === 11 ? ROW-14 : 2, 1, I.scarf, "weave", v === 7 ? -2 : 0);
+  r.moves({ what: "hangs", holds: 0 }, () => {
+    for (const right of [false, true]) for (const [v, wide] of [[5, 3], [7, 2], [9, 3], [11, 5]] as const)
+      r.box(right ? x+w-4-wide : x+4, y+v, z-4, wide, v === 11 ? ROW-14 : 2, 1, I.scarf, "weave", v === 7 ? -2 : 0);
+  });
   r.box(x+3, y+ROW-4, z-5, w-6, 2, 1, I.scarf, "weave", 1);
 }

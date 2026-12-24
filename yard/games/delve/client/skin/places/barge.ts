@@ -1,7 +1,7 @@
 // The Shell-Beast: a barge that carried a house's roof down, pulled up on the shore and propped. Its tiles have slid out of it.
 
 import { GROUND, INK as I, tone } from "../../skin.tsx";
-import { groundAt } from "../land.ts";
+import { FAR, groundAt } from "../land.ts";
 import { noise, type Raster, type V3 } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { ease, level } from "./level.ts";
@@ -16,6 +16,8 @@ function behind(r: Raster) {
   // Fog, and it is brightest where it comes in.
   level(r, 0, r.h, I.basalt, (x) => -1-5*ease(x, .3, .6), 34, 8);
   shine(r, I.paperDim, (x, up) => .62*(1-ease(x/r.w, .1, .6))*(1-.5*Math.abs(up/r.h-.6)), 5);
+  // It goes by, over the barge and under it.
+  for (const [up, high] of [[FAR, 9], [r.h*.79, r.h*.21]] as const) r.stirs({ what: "glints", long: 14, apart: 28, by: 1, each: 7, goes: "one" }, r.w*.18, up, r.w*.24, high);
   r.layer();
   const high = Math.round((r.h-KEEL)*.62), planks = 6, n = 30;
   // Seen from the side: each plank a little longer than the one under it, and the bow higher than the middle.

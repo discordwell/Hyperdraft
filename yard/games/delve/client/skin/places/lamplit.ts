@@ -27,12 +27,13 @@ function behind(r: Raster) {
 
 /** A tin lamp with a hood, one side open: not the brass ones that stand on the floor. Its light ends on its step. */
 function lamp(r: Raster, x: number, y: number, z: number) {
-  const lit = glow([Math.round(r.w/2+x+z*5/8)+3, Math.round(y-x/4+z/2)+3], 17, 1.3);
+  const about = [Math.round(r.w/2+x+z*5/8)+3, Math.round(y-x/4+z/2)+3] as const, lit = glow(about, 17, 1.3);
   shine(r, I.gold, (a, up) => .75*lit(a, up));
   r.box(x, y, z, 6, 1, 5, I.iron, "steel", -2);
   r.box(x+1, y+1, z+1, 4, 5, 3, I.flame, "bed", 2);
   r.box(x, y+6, z, 6, 2, 5, I.iron, "steel", -3);
   r.box(x+2, y+8, z+1, 2, 2, 2, I.iron, "steel", -4);
+  r.stirs({ what: "dims", most: 3, about, reach: 17, flat: 1.3 }, about[0]-17, about[1]-13, 34, 26);
 }
 
 export const lamplit: PlaceArt = { behind, paving: (seed) => (seed%4 ? tone(GROUND.salt.top, -2) : I.slateDeep) };

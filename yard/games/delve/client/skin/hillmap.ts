@@ -15,7 +15,7 @@ import { B, DEEP, PLACE, bedsOf, cellsOf, darker, foes, furnish, grid, hollowed,
 import { implement } from "./equipment.ts";
 import { kingPicture } from "./king-comes.ts";
 import { fir, house, lampPost, star } from "./land.ts";
-import { Raster, noise, type Lives } from "./voxels.ts";
+import { Raster, noise, type Kind } from "./voxels.ts";
 
 /** What a room is to Wren: dug by her, one her tunnel's end touches, one further on, or one she has gone past. */
 export type RoomState = "dug" | "next" | "ahead" | "passed";
@@ -287,7 +287,7 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
   // What goes on in the open rock while she stands and looks: nothing of it in a room ahead, which stays still and clear.
   const cols = Math.ceil(w / B), open = Array.from({ length: cols * Math.ceil(h / B) }, (_, i) => isOpen((i % cols) * B, Math.floor(i / cols) * B));
   const openAt = (x: number, y: number): boolean => open[Math.floor((h - 1 - y) / B) * cols + Math.floor(x / B)] === true;
-  const lives = (what: Lives["what"], s: Seat, open = true) => void r.living.push({ what, x: s.x, y: h - s.y - s.h, w: s.w, h: s.h, ...(open ? { open: openAt } : {}) });
+  const lives = (what: Kind, s: Seat, open = true) => void r.living.push({ what, x: s.x, y: h - s.y - s.h, w: s.w, h: s.h, ...(open ? { open: openAt } : {}) });
   seats.forEach((s, i) => {
     if (!dug(i)) return;
     lives("breath", { x: s.x - 2 * B, y: s.y - 2 * B, w: s.w + 4 * B, h: s.h + 4 * B });
