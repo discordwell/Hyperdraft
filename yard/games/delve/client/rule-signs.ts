@@ -44,7 +44,7 @@ const MENDER = (f: Foe): Rule | null => ((f.n ?? 0) > 0 ? { glyph: "got-up", tit
 const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | undefined } = {
   bear: () => ({ glyph: "hears", title: "Hears you" }),
   bearer: () => ({ glyph: "stopped", title: "His shield" }),
-  climber: () => ({ glyph: "must-hit", title: "Hit it" }),
+  climber: () => ({ glyph: "must-hit", title: "Must be hit" }),
   crawler: () => ({ glyph: "crawler", title: "Hangs over a block" }),
   dam: (f) => ({ glyph: "snap-past", n: f.snaps, title: `Snaps back ${f.snaps}` }),
   delver: DIGGER,
@@ -69,7 +69,7 @@ const RULES: { readonly [ask: string]: ((f: Foe, at: RuleAt) => Rule | null) | u
   ringstone: (f, at) => (f.front && at.ring > 1 ? { glyph: "turned", title: "The ring turns" } : null),
   serpent: (f, at) => (f.n === undefined ? null : ((n) => ({ glyph: "coil" as const, n, title: `One card, ${n} at most` }))(toCoilsEnd(at.hp, f.n))),
   shell: () => ({ glyph: "gets-in", n: 1, title: "One card gets in" }),
-  stone: (f) => ({ glyph: "stuck", n: f.n ?? 0, said: `${f.n ?? 0}/${SPLITS}`, title: `${f.n ?? 0} of ${SPLITS} stuck` }),
+  stone: (f) => ({ glyph: "stuck", n: f.n ?? 0, said: `${f.n ?? 0}/${SPLITS}`, title: "Cards stick in it" }),
   stowe: () => ({ glyph: "claim", title: "Takes a card" }),
   tender: MENDER,
   tender2: MENDER,

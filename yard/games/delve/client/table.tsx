@@ -1753,9 +1753,9 @@ export const LINE_U = 0.8;
 /**
  * The scale the one sign of a foe's rule stands at, whatever room the rest of his line has (2026-12-24, as asked: "15.5 px at
  * least on a phone with four foes; what does not fit there is smaller plates' health bar, not the sign"): its number 15.6 px and
- * its drawing 17 on a phone, 18 and 20 on a desk.
+ * its drawing 17 on a phone, 21.6 and 24 on a desk, where it is as large as his health.
  */
-export const RULE_U = { phone: 0.87, desk: 1 } as const;
+export const RULE_U = { phone: 0.87, desk: 1.2 } as const;
 
 /** A status chip with `digits` in its number, and with Names on its name under it. */
 export const chipItem =
