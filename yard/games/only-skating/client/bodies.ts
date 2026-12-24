@@ -4,7 +4,7 @@
 
 import type { HowDone } from "../../../packages/core/src/index.ts";
 import type { BlowBy, Falls, GoesBy, HurtBy, IdlesBy, Strikes } from "../../../packages/shell/src/cinema/figure/index.ts";
-import { liesAfter, riseFrom } from "../../../packages/shell/src/cinema/figure/falls.ts";
+import { fallBack, liesAfter, riseFrom } from "../../../packages/shell/src/cinema/figure/falls.ts";
 import type { Swing } from "../../../packages/shell/src/game.ts";
 import { GOES_DOWN } from "../../../packages/shell/src/stage/timing.ts";
 import { game } from "../content/index.ts";
@@ -24,7 +24,7 @@ type ByItself = {
   readonly foot: "foe.step.man" | "foe.step.heavy" | "foe.step.felt" | "foe.step.iron" | "foe.step.many" | null;
   /** What he wears, as it is heard with a blow that strikes him; and what of it is heard last of all as he lies. */
   readonly plate?: "foe.plate" | "foe.frame";
-  readonly lies?: "foe.door" | "foe.wreck" | "foe.lid";
+  readonly lies?: "foe.door" | "foe.wreck" | "foe.lid" | "foe.rod";
   /** What he does otherwise than `STRIKES` has it, and how far his face is turned to her as he stands, degrees. */
   readonly strikes?: Partial<Strikes>;
   readonly looks?: number;
@@ -87,6 +87,8 @@ export const BODIES = {
   critic: { falls: "topples", goes: "runs", foot: "foe.step.man", away: 20, top: 1.07, strikes: { blow: "stars", knife: "stars", reach: "cut", guard: "sharpen", [BOOT]: "boot" } },
   // Rings on ten feet, and all it has is its teeth (the shell's cinema/figure/crawl.ts). Under the lamp its hide is redder and its plates lighter than they were painted.
   crawler: { tint: 0xdfeae6, falls: "rolls", goes: "scuttles", foot: "foe.step.many", comes: { pose: "surfaces", ms: 780 }, flees: { pose: "sinks", ms: 350 }, top: 1.02 },
+  // The one villain: white, stooped, a ruff round his neck and a train over one arm, and in his other hand a rod with a little carved hand to it, which he pushes people off his floor with. He keeps to where he stands, or as good as: the rod is as long as he is. Each of his moves is told by how he has it.
+  lord: { falls: "lets", goes: "shuffles", foot: "foe.step.man", lies: "foe.rod", looks: 18, away: 20, top: 1.09, strikes: { blow: "prods", reach: "prods", order: "snaps", carts: "tips", pieces: "drops" } },
   // She hangs in the air on her board, one hand in her pocket: it is out of there only where she no longer holds herself up (`hauled`: at 1, what has hold of her has her by the collar). She goes over the floor without a step.
   velvet: { falls: "dropped", goes: "glides", foot: null, top: 1.09, raises: true, strikes: { blow: "pushes", fist: "pushes", reach: "proffers", offer: "proffers", held: "hauled", sit: "seated", [BOOT]: "pushes" } },
   // Scuff, on a board of her own file's.
@@ -147,6 +149,10 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   velvet: { body: "velvet", tall: 1 },
   // The largest man of his act: over the height he was drawn at, and the cleaver stands over that.
   cook: { body: "cook", tall: 1.13 },
+  // His crown as high as he was drawn; the ruff stands a hand's breadth over that.
+  lord: { body: "lord", tall: 0.98 },
+  lord_collection: { body: "lord", tall: 0.98 },
+  lord_deep: { body: "lord", tall: 0.98 },
   critic: { body: "critic", tall: 1 },
   crawler: { body: "crawler", tall: 1.06 },
   // The same creature that has eaten: more than twice as big, the rings behind its neck pushed apart, pale as what is stretched, and slow.
@@ -185,10 +191,10 @@ export const fleesBy = (foe: string): { readonly pose: string; readonly ms: numb
   return row === null || row.posed ? null : (row.flees ?? null);
 };
 
-/** From the end of the blow that fells a foe until he lies on the stones, ms at Normal: as long as his body takes for it. */
-export const fallsFor = (foe: string): number => {
+/** From the end of the blow that fells a foe until he lies on the stones, ms at Normal: as long as his body takes for it. `back`: where he will be up again from it by himself. */
+export const fallsFor = (foe: string, back = false): number => {
   const row: Body | null = hasLegs(foe) ? BODIES[WHOSE[foe]!.body] : null;
-  return row === null || row.posed ? GOES_DOWN.fall : liesAfter(row.falls);
+  return row === null || row.posed ? GOES_DOWN.fall : liesAfter(back ? fallBack(row.falls) : row.falls);
 };
 
 /** Whether a foe holds something up before his head as he stands (`ByItself`). */

@@ -14,6 +14,8 @@ export type Hour = {
   readonly haze: { readonly her: XYZ; readonly them: XYZ };
   /** Where the rose light behind the people stands, where the place's own ground would swallow the edge it draws on them (lamp.ts `ROSE`). */
   readonly rose?: XYZ;
+  /** The colour of that light where fires stand behind the people: what is steel throws it back whole as it turns, and a cleaver was pink in it. */
+  readonly burns?: number;
   /** What comes down. */
   readonly falls: 'ash' | 'rain' | 'embers' | 'nothing';
   /** No Man's Land only: whether its flares and its searchlight are up. */
@@ -55,7 +57,7 @@ export const HOURS: Readonly<Record<string, Hour>> = {
   // It came down all night and it is not snow.
   'ash-snow': { sky: [1.9, 1.86, 1.84], far: .5, rim: [1, .72, .42], haze: { her: [.42, .46, .5], them: [.4, .42, .44] }, falls: 'ash', flares: false },
   // Forty fires, and one of them is his.
-  'cook-fires': { sky: [.96, .4, .3], far: .6, rim: [1, .42, .14], haze: { her: [.26, .28, .4], them: [.26, .14, .1] }, falls: 'embers', flares: false },
+  'cook-fires': { sky: [.96, .4, .3], far: .6, rim: [1, .42, .14], haze: { her: [.26, .28, .4], them: [.26, .14, .1] }, burns: 0xff7e33, falls: 'embers', flares: false },
 
   // ---- Holy Ground.
   // High over the smoke, the last red going out of the sky and the wind getting up.
