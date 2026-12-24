@@ -102,7 +102,7 @@ function Foot({ model, o, box, send, won, why }: Page & { readonly won: boolean;
 }
 
 /** The stone that says what lost the fight: how wide, how far from the side of the page, and how large its words. */
-const STONE = { desk: { w: 660, side: 28, words: 20, padding: "22px 34px 30px" }, phone: { w: 480, side: PHONE.edge, words: 15, padding: "16px 26px 20px" } } as const;
+const STONE = { desk: { w: 660, side: 28, words: 20, padding: "22px 34px 30px" }, phone: { w: 480, side: PHONE.edge, words: 15, padding: "22px 34px 22px" } } as const;
 
 /** The RULES control's place at the top of the page, which the stone stays under. */
 const STONE_UNDER = 62;
