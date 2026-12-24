@@ -247,7 +247,7 @@ const HER_LAST = { dip: 40, alone: 3000 } as const;
 
 /**
  * What gives under one who is scratched (rail/stumble.ts), and how long after the blow it is heard, ms: as his foot or his
- * wheel is down again. So far under the blow itself, dB, and on a carriage's later turns not at all.
+ * wheel is down again.
  */
 const GIVES: Readonly<Record<Stumbler, { readonly sound: Give; readonly after: number; readonly rate?: number }>> = {
   dog: { sound: "gives.claws", after: 45 },
@@ -258,9 +258,10 @@ const GIVES: Readonly<Record<Stumbler, { readonly sound: Give; readonly after: n
   boat: { sound: "gives.hull", after: 60 },
   flier: { sound: "gives.wings", after: 40 },
 };
+/** `under`: how much quieter it is asked for than it is made, dB; `most`: how many kinds are heard for one cue. */
 const GIVEN = { under: -3, most: 2 } as const;
 
-/** What gives under those a cue scratches, one of a kind, and two at the most. */
+/** What gives under those a cue scratches, one of a kind: the first time the train goes by, and not again on its later turns, which are heard quieter. */
 function given(at: At, hits: readonly (Extract<Beat, { readonly beat: "hit" }>)[], how: Omit<SoundAsk, "sound">): readonly SoundBeat[] {
   if (at.level === "off" || (how.gain ?? 0) < 0) return [];
   const sounds = new Map<Sound, SoundBeat>();
