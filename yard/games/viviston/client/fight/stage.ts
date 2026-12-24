@@ -1097,6 +1097,7 @@ export class Stage {
     // Far back is a little higher.
     for (const f of late) { const p = at.get(f.id) as Spot; at.set(f.id, { x: p.x, y: Math.max(this.bar + 0.62 * this.bulk(f), p.y - 0.3 * this.bulk(f)) }); }
     this.inWall(v, at, () => true); const slab = slabIn(v); if (slab !== undefined && !this.drags(slab.id)) { const q = this.slabs.lies(this.sky); at.set(slab.id, { x: q.x, y: q.y }); }
+    if (this.trial) for (const f of off) { const how = this.slackness(f.id), p = at.get(f.id), /* one that stands before a bay keeps its height there, and on a phone there is no room below it */ [wide, low] = moved(f) ? [10, 0] : [26, this.phone ? 0 : 34]; if (how > 0 && p !== undefined) at.set(f.id, { x: p.x + (this.o.calm ? 0 : wide * how * this.k * Math.sin(this.now * 1.9 + f.slot)), y: p.y + low * how * this.k }); }
     // While a hand is up nothing that could take it moves.
     if (this.grab !== null) for (const f of off) { const p = this.still.get(f.id); if (p !== undefined && !moved(f) && f.id !== this.grab.id && at.has(f.id)) at.set(f.id, { ...p }); }
     // The ship on the cable is hauled in with it.
@@ -2739,7 +2740,7 @@ export class Stage {
     const seen = standing.filter((f) => !this.bare(f));
     /** Where a shot from there ends at the ring of a ship. */
     const rim = (id: string, from: Spot): Spot => { const p = this.p(id), far = Math.hypot(from.x - p.x, from.y - p.y) || 1, r = Math.min(far, this.radius(id) + 8 * z); return { x: p.x + ((from.x - p.x) / far) * r, y: p.y + ((from.y - p.y) / far) * r }; };
-    const fresh: Omit<Warned, "at">[] = [], /** Of each bay where a part of a blow gets past what stands before it: so much, and whether all of that is blunt. */ comesThrough = new Map<number, { readonly n: number; readonly blunt: boolean; readonly dim: number }>();
+    const goesBy = new Set<number>(), fresh: Omit<Warned, "at">[] = [], /** Of each bay where a part of a blow gets past what stands before it: so much, and whether all of that is blunt. */ comesThrough = new Map<number, { readonly n: number; readonly blunt: boolean; readonly dim: number }>();
     if (busy) this.warns(g, t);
     if (!busy) {
       const come = this.grab === null ? null : rules.ends(this.asIs), held = caughtIn(rules, v);
@@ -2799,6 +2800,7 @@ export class Stage {
           const through = off || harmless ? n : this.getsPast(then, end, f, a, rib, n), had = this.softened(v, f, a, rib, a.n)?.n ?? (this.rest === null ? a.n : this.getsPast(this.asIs, this.rest, f, a, rib, a.n));
           // Stopped whole, it leaves nothing on her: her bay is whole, and the line ends at what stands there. Only where a hand can take the blow itself does it stand there to be taken, struck through.
           const stopped = through <= 0 && a.t !== "lob"; if (stopped && !this.moves.some((m) => m.to === id)) return;
+          if (!off && !harmless && through > 0 && a.t !== "lob") goesBy.add(rib);
           if (through < n) { const had = comesThrough.get(rib); comesThrough.set(rib, { n: (had?.n ?? 0) + through, blunt: had?.blunt !== false && this.strikesWith(f, a) === "block", dim: Math.max(had?.dim ?? 0, dim) }); }
           numbers.push({ id, text: `${stopped ? n : (soft?.n ?? through)}`, ...(through < n && !stopped ? { full: n } : {}), was: had, with: weapon, as: soft === null ? this.strikesWith(f, a) : "edge", ...(soft === null ? {} : { soft: { whole: n, hand: soft.hand } }), ...(waits ? (this.iconic ? { dots: a.in ?? 1 } : { note: when(a.in ?? 1) }) : harmless || stopped ? (this.iconic ? { struck: true as const } : { note: "does nothing" }) : {}), at: !this.trial || a.t === "lob" ? { x: to.x, y: to.y - (a.t === "lob" ? 4 : harmless ? 34 : 24) * z } : /* on its rib, also when something stands before it: over that it hung in the black, and stayed there when it was carried off (asked for so, 2026-12-23) */ { x: lands.get(id)?.x ?? this.metAt(rib).x, y: this.metAt(rib).y - (harmless ? 34 : 24) * z }, ...(this.trial && a.t !== "lob" ? { rib } : {}), to: muzzle, ...(off ? { off: true as const } : {}), color: off || harmless || stopped ? C.bone : "#ffc9bd", alpha: off ? 0.32 : Math.max(0.35, harmless || stopped ? 0.75 * dim : dim) });
         });
@@ -2807,6 +2809,7 @@ export class Stage {
       }
       for (const { x, y } of comesDown) icon(t, "missile", x - 13 * z, y - 13 * z, 26 * z, "#ffc9bd");
       for (const [id, all] of fans) { const f = foeOf(v, id)!, p = this.p(id); this.fan(g, id, this.hulls?.gun(id) ?? { x: p.x, y: p.y + this.radius(f.id) * 0.7 }, all); }
+      if (end !== null && this.grab === null) { const struck = new Set(then.foes.flatMap((f) => f.acts.flatMap((a) => (this.runs(f, a) && a.t !== "lob" ? [this.aim(f, a)] : [])))); this.standsBy = new Set(v.foes.flatMap((f) => (rules.caught(v, f) && !this.great(f) && (f.rib === null || !struck.has(f.rib)) && [...goesBy].some((rib) => this.moves.some((m) => m.key === `put:${f.id}:${rib}`)) ? [f.id] : []))); }
       // What gets past a container goes on through it, into her (asked for so, 2026-12-24).
       for (const [rib, { n, blunt, dim }] of comesThrough) { const id = this.before(then, rib)!, { x, y } = this.frontOf(rib), foot = { x, y: y + (foeOf(then, id) === undefined ? 0.5 * this.crate(id) : 0.4 * this.radius(id)) }, to = blunt ? this.dents(rib) : this.woundAt(rib); for (const c of [g, t]) this.way(c, foot, to, false, (c === g ? 1 : 0.6) * dim, false, false, false, blunt, n); }
       // A shot she has made somebody fire at a ship is seen like theirs, in the light of her own guns (a player had it only in the sum, 2026-12-22).
@@ -3068,6 +3071,10 @@ export class Stage {
   /** The numbers on her armour as drawn last: what each comes to, and the blows it is made of. */
   private readonly sums = new Map<string, { readonly n: number; readonly as: Struck; readonly ids: readonly string[]; readonly full?: number; readonly soft?: Soft }>();
   /** Which of the two kinds of blow this is, and that a missile is one: what stands beside its number (asked for so, 2026-12-23). */
+  /** The ships she holds that stand before no blow while one gets past them into her, and could be set before it. Such a one hangs loose in her hands, lower and swinging along her bays, until it stands there or nothing gets in: beginners caught a ship and let the next blow go by it (asked for so, 2026-12-24). None is chosen: which ship, and before which bay, is not said. */
+  private standsBy: ReadonlySet<string> = new Set();
+  private readonly slacks = new Map<string, number>();
+  private slackness(id: string): number { const to = this.standsBy.has(id) ? 1 : 0, was = this.slacks.get(id) ?? 0, is = this.o.calm || Math.abs(to - was) < 0.01 ? to : was + (to - was) * (1 - Math.exp(-3 * this.passed)); this.slacks.set(id, is); return is; }
   /** How much of a blow gets past what stands before this bay, by the end of the turn that follows from `see`; all of it where nothing stands there. A container before a Raider's blow looked like an answer to it: the way of the blow ended there, and 23 stood on her as before (asked for so, 2026-12-24). */
   private getsPast(see: Fight, end: Tried | null, f: Foe, a: Act, rib: number, n: number): number {
     if (end === null || a.t === "lob" || this.before(see, rib) === null || f.acts.filter((q) => q.t !== "lob" && this.aim(f, q) === rib).length > 1) return n;
