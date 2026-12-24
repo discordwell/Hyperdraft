@@ -45,6 +45,12 @@ const staysLit = (table: Table, made: Move | null): ReadonlySet<string> => {
 
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
 const STILL = 22; // px apart two touches still are one place
+
+/** On the word that hangs over the upper edge of a held thing, or as near below it as a finger lands that means it. */
+const atUpperEdge = (target: Element | null, y: number): boolean => {
+  const box = target?.closest('[data-thing]')?.getBoundingClientRect();
+  return !!box && y < box.top + box.height * 0.22;
+};
 const SLACK = 7; // px a finger or mouse may wander in a tap
 /** px a thing must have come from where it was taken up before letting go of it means anything. */
 const AWAY = { hand: 40, table: 20 };
@@ -717,9 +723,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
       all.forEach(make);
       return;
     }
-    // A word stands at what is held and says what it does now (the board marks that with `data-lets`): touched there it does that, and is not put
-    // back (kindling, 2026-12-24).
-    if (s.by === 'tap' && !s.ways && s.aim !== null && id !== null && id === s.hold?.source && mount?.querySelector('[data-lets]')) {
+    // A word hangs over the upper edge of what is held and says what it does now (the board marks that with `data-lets`): touched there it does that.
+    // Anywhere else on it puts it back, as in every game, for a tap on a card never spends it (the owner, December 2026).
+    if (s.by === 'tap' && !s.ways && s.aim !== null && id !== null && id === s.hold?.source && mount?.querySelector('[data-lets]') && atUpperEdge(target, y)) {
       if (at - markedAt.current > TWICE_MS) give(s.aim);
       return;
     }
