@@ -55,6 +55,8 @@ export type Blow = {
   readonly face?: string;
   /** The other hand lets go of what he carries for it. */
   readonly frees?: true;
+  /** What flies off it goes over to her in the second half of its time: it is struck by then, and he stays in it until that is with her. */
+  readonly looses?: true;
   /** How far what he carries runs back through his hand by the time it lands, in his heights: a long thing ends where he strikes and not behind it. */
   readonly slides?: number;
   /** How far past whoever he strikes it ends, in his heights: it takes hold of that one from behind. */
@@ -366,7 +368,7 @@ export const BLOWS = {
     drawn: { hips: { ahead: -0.05, down: 0.01, faces: 58 }, trunk: { bent: -8, turned: -20 }, head: { faces: 34, down: 0 }, front: foot(0.13), back: foot(-0.14), hand: hand(-4, 0.72), holds: -142, other: HIP },
     lands: { hips: { ahead: 0.05, down: 0.04, faces: 50 }, trunk: { bent: 20, turned: 18 }, head: { faces: 26, down: -4 }, front: foot(0.2), back: foot(0, 20), hand: hand(8, 1), holds: 4, other: HIP },
     hangs: { trunk: { bent: 3 }, hand: { at: 8 }, holds: 22 },
-    face: "sour",
+    looses: true, face: "sour",
     waits: { pose: { hips: { ahead: -0.03, down: 0.01, faces: 60 }, trunk: { bent: -5, turned: -12 }, head: { faces: 34, down: 0 }, front: foot(0.13), back: foot(-0.12), hand: hand(0, 0.78), holds: -122, other: HIP }, open: 0 },
   },
   /** Its nib up before his eyes, and his thumb to that: he has it up till then, and looks for what is wrong with it. */
