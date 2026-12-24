@@ -49,9 +49,11 @@ import { berthWorth } from "./worth.ts";
 export const TRAIN_ACTS = { backCar: "back-car", buck: "buck" } as const;
 
 /** The commons Buck may hold out at the first switch, one from each row: what hits, what grows or goes off, what guards.
- *  Each does something by itself in a bare deck, laid or played (2026-12-23, 65 fights of Act 1 for each: Mail Car and
- *  Hot Box were worse there than no card). */
-export const BUCKS_CARDS: readonly (readonly CardKey[])[] = [["trip_hammer", "rivet_gun"], ["cowhand", "powder_car"], ["graze", "cowcatcher"]];
+ *  Each does something by itself in a bare deck, laid or played, and none makes the first fight cost somebody new half as
+ *  much again as the middle one (players/picks.ts). Mail Car and Hot Box were worse there than no card (2026-12-23), and so
+ *  was Graze (2026-12-24): coupled it waits for the third card of a turn, which three energy hardly pays for, and Buck says
+ *  to couple it on and see what it does. */
+export const BUCKS_CARDS: readonly (readonly CardKey[])[] = [["trip_hammer", "rivet_gun"], ["cowhand", "powder_car"], ["bull_bar", "cowcatcher"]];
 
 /** Where the Berth's card rides, as the run's state and the payloads name it: "berth_2" is carriage 2. */
 const ON = "berth_";

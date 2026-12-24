@@ -11,7 +11,7 @@ import { LASTS, aCarriage, alone, clause, numberWord, often, opening, times } fr
 import { hit } from "../strike.ts";
 import { hearsRow, holdRow, tallyRow } from "../table.ts";
 import type { Pricing } from "../worth.ts";
-import { FELLS, MEANS } from "../worth.ts";
+import { FELLS, MEANS, TURNS } from "../worth.ts";
 
 /** Whom a hit lands on, after "damage". */
 const TO: Readonly<Record<NonNullable<ActOf<"hit">["to"]>, string>> = { all: " to every foe", aboard: " to every foe standing on a carriage", heard: " to that foe" };
@@ -86,9 +86,10 @@ function onSays(a: Listen, w: Saying): string {
   return `${opening(hearsOf(a).map(hearsRow), a)}${asks}, ${inner(a.then, w)}`;
 }
 
-/** How often in a turn a listener answers. */
+/** How often a listener answers: in a turn, or for one a card played has left for so many times (`uses`), in the fight it has left. */
 function answersOften(a: Listen, v: Pricing): number {
   const often = hearsOf(a).reduce((n, h) => n + hearsRow(h).often, 0) * (a.when === undefined ? 1 : v.found(a.when));
+  if (a.uses !== undefined) return Math.min(a.uses, often * (a.till === "fight" ? TURNS / 2 : 1));
   if (a.nth !== undefined) return a.nth.reduce((n, k) => n + Math.min(1, often / k), 0);
   if (a.every !== undefined) return often / a.every;
   return a.first === undefined ? often : Math.min(a.first, often);

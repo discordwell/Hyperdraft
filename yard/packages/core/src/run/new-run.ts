@@ -14,6 +14,7 @@ import { createLog } from "../engine/log.ts";
 import type { EventBlock } from "../events.ts";
 import { initRunMech } from "../mechanic.ts";
 import { startDay } from "./days.ts";
+import { midway } from "../math.ts";
 import type { MetCases } from "./deal.ts";
 import { bossesShown, dealFor, metIn } from "./deal.ts";
 import { cardsToCarve, drawStartRelics, foundTier, openDraft, openFirstChoice } from "./rewards.ts";
@@ -55,7 +56,7 @@ export const OPENED = 3;
 export function withOpened<P extends Profile>(profile: P, state: GameState): P {
   const now = state.screen.screen === "encounter" ? state.screen.enc.caseId : state.run.lastEncounter?.case;
   const shown = bossesShown(state.run);
-  const at = (Math.max(profile.runsPlayed, ...Object.values(profile.met ?? {})) + profile.runsPlayed + 1) / 2;
+  const at = midway(Math.max(profile.runsPlayed, ...Object.values(profile.met ?? {})), profile.runsPlayed + 1);
   return { ...profile, ...(shown.length === 0 ? {} : { met: { ...profile.met, ...Object.fromEntries(shown.map((c) => [c, at])) } }), opened: [...new Set([...state.run.closed, ...(now === undefined ? [] : [now])])].slice(0, OPENED) };
 }
 

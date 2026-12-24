@@ -29,6 +29,8 @@ export const BLOCK_WORDS: { readonly word: string; readonly line: string } = { w
 export const HEAT_LINE: string = term("heat").short;
 /** The ash pan's: the owner's own words (wiki/terms.ts). */
 export const PAN_LINE: string = term("ash-pan").short;
+/** Said under it while it hangs aslant. Regression (a stranger's look, 2026-12-24): it tipped, and its explanation was the level pan's. */
+export const PAN_TIPS = "It tips now: your next hand needs a shuffle.";
 
 const TRAIN = trainTuning(game);
 
@@ -50,7 +52,7 @@ export const often = (n: number): string => (n === 2 ? "twice" : `${n} times`);
 
 /** What Wide open does, and what it costs him later (shape.tsx `FightObs.makes`). Regression (a player's look, 2026-12-22): "activates twice, in it and in your next turn's" took three readings. */
 export const wideLine = (m: { readonly passes: number; readonly alight: number; readonly turns: number }): string =>
-  `Sets your whole train alight. Every carriage activates ${often(m.passes * m.alight)} now and ${often(m.alight)} ${m.turns === 1 ? "next turn" : `on each of your next ${m.turns} turns`}, then burns up: it is destroyed and deals ${TRAIN.burnUp} damage to every foe.`;
+  `Every carriage is set alight, and activates ${often(m.passes * m.alight)} now and ${often(m.alight)} ${m.turns === 1 ? "next turn" : `on each of your next ${m.turns} turns`}. Then it burns up for ${TRAIN.burnUp} damage to every foe, and its card comes back to your hand.`;
 
 /** Why it can't be pulled again: all there is to say of it then. */
 export const ALIGHT_ALREADY = "Your whole train is alight already.";
@@ -61,6 +63,10 @@ export const IDLE_LINE = "No carriage is coupled yet, so played now it does noth
 /** The Cinders a pull drops. Regression (two players' looks, 2026-12-21): "It can throw Cinders", where the number is known. */
 // 2026-12-23: "It drops 2 Cinders into your ash pan." is the owner's own sentence.
 export const throwsLine = (cinders: number): string => ` It drops ${cinders === 0 ? "no Cinder" : cinders === 1 ? "1 Cinder" : `${cinders} Cinders`} into your ash pan.`;
+
+/** On the carriage a foe will climb onto in place of one the turn fells (claimed.tsx). */
+// 2026-12-24, as asked: this sentence, on the carriage he will take.
+export const climbsHere = (who: string, he: "he" | "it"): string => `If ${who} falls this turn ${he} climbs on here. This carriage does nothing while ${he} stands on it.`;
 
 /** The arm's grip, pointed at: the two ways to pull it. */
 export const LEVER_GRIP = { mouse: "Pull it to a notch and let go, or press the notch itself.", touch: "Pull it to a notch and let go, or tap the notch itself.", keys: "Press a notch to end the turn there." } as const;

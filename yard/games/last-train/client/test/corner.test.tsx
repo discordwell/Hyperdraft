@@ -60,7 +60,8 @@ describe("the corner of a run's page", () => {
     for (const [kind, id] of pages)
       for (const [form, size] of FORMS) {
         const markup = redrawOver(drawnAt(id, size, form).store, size, form);
-        expect(signsIn(markup), `${kind} (${id}) on a ${form}`).toEqual(FOUR);
+        // UNDO stands before them where the page has none of its own.
+        expect(signsIn(markup).filter((c, i) => i > 0 || c !== "undo"), `${kind} (${id}) on a ${form}`).toEqual(FOUR);
         expect(cornerIn(markup).slice(0, 80), kind).not.toContain("inert");
         // The bar keeps the corner's place at its end, after the last thing she holds.
         const bar = markup.slice(markup.lastIndexOf('data-region="run-bar"'), markup.lastIndexOf('data-region="corner"'));
@@ -85,10 +86,10 @@ describe("the corner of a run's page", () => {
 });
 
 describe("the act's chart over a page", () => {
-  const over = (id: string, [form, size]: readonly [Form, Size]) => {
+  const over = (id: string, [form, size]: readonly [Form, Size], alone = false) => {
     const { store } = drawnAt(id, size, form);
     store.openDrawer("map");
-    return { store, page: createElement(OverPage, { store, box: boxAt(size, form) }) };
+    return { store, page: createElement(OverPage, { store, box: boxAt(size, form), alone }) };
   };
 
   it.each(FORMS)("says what every stop is, where she is and who waits, and takes no press, on a %s", async (...at) => {
@@ -102,6 +103,17 @@ describe("the act's chart over a page", () => {
     expect(drawn.filter((d) => d["data-stop-state"] === "open").map((d) => d["data-stop"]).sort()).toEqual([...run.map!.next].map(String).sort());
     // Nothing it says of a stop is about a press.
     expect(drawn.map((d) => `${d["data-tip-line"]} ${d["aria-label"]}`).filter((x) => /\bpress\b|\bgo to\b/i.test(x))).toEqual([]);
+  });
+
+  // Regression (a player's look, 2026-12-24): over a stop with a choice, a wreck and a pick-up, whose choices are weighed
+  // against what comes next, no way ahead was lit.
+  it.each([...pages, ["a choice", "run-stop"], ["a wreck", "run-wreck"], ["a pick-up", "run-pickup"]])("lights the stops she can go to from here over %s (%s)", async (_, id) => {
+    const { store, page } = over(id, DESK, true);
+    const map = pageObs(modelOf(store))!.inner.run.map!;
+    const ahead = map.stops.filter((s) => s.been === undefined && (map.at === null ? s.row === 0 : map.paths.some(([a, b]) => a === map.at && b === s.id)));
+    expect(ahead.length).toBeGreaterThan(0);
+    const lit = (await mounted(page)).of("div").filter((d) => d["data-stop-state"] === "open");
+    expect(lit.map((d) => d["data-stop"]).sort()).toEqual(ahead.map((s) => String(s.id)).sort());
   });
 
   const pressMap = async (page: Awaited<ReturnType<typeof mounted>>): Promise<unknown> => (await page.point("data-control", "map"), page.click());

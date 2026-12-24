@@ -280,7 +280,7 @@ describe("Copycow coupled: does what the carriage ahead of it does", () => {
 
 // ---- Drag ------------------------------------------------------------------------------------------------------------
 
-describe("Sand the Rails, and a Drag that doesn't stick", () => {
+describe("Release the Brakes, and a Drag that doesn't stick", () => {
   it("played, it clears every Drag, and says how much came off; with none it says nothing", () => {
     const game = gameWith({ coal_shovel: { cost: 0, played: [{ do: "drag", n: "none" }, guards(4)] } });
     const { s, hand } = stood(game, { hand: ["coal_shovel"], cars: ["headbutt", "headbutt"], drag: 2 });
@@ -299,7 +299,7 @@ describe("Sand the Rails, and a Drag that doesn't stick", () => {
     expect(fired(ends(game, state).events)).toEqual([1, 2, 3]);
   });
 
-  it("Sand Dome: the first 2 Drag each fight don't stick, whoever lays them", () => {
+  it("Butter Dish: the first 2 Drag each fight don't stick, whoever lays them", () => {
     const debt: Rule = { do: "on", hears: "fight", then: [{ do: "drag", n: 1 }] };
     const drags = gameOfFoes({ drags: { name: "Drags", role: "regular", hp: 300, data: { at: "ahead" }, cycle: [move("Lay", null, [word("drag", 2)])] } });
     const game = gameWith({}, bolts({ do: "while", what: "dragSlips", n: 2 }, debt), drags);
@@ -449,7 +449,7 @@ describe("a turn starts and ends", () => {
     const { s } = stood(game, { hand: [], cars: ["salvage_crew", "steam_hammer"], drag: 2 });
     const { said, state } = ends(game, s);
     expect(said.cars.map((c) => [c.when, c.flatcar])).toEqual([["end", 1]]);
-    expect([said.next, encOf(game, state).player.energy, handOf(game, state).length]).toEqual([{ draw: 1, energy: 1, block: 0 }, 4, 6]);
+    expect([said.next, encOf(game, state).player.energy, handOf(game, state).length]).toEqual([{ draw: 1, energy: 1, block: 0, back: 0 }, 4, 6]);
   });
 
   it("two Overtimes each have the one ahead, and a turn's end inside it goes round no more", () => {
@@ -787,5 +787,27 @@ describe("in company", () => {
     const { s, hand } = stood(game, { hand: ["coal_shovel"] });
     const after = playsAsSaid(game, s, `play:${hand[0]!}`);
     expect([encOf(game, after).player.block, handOf(game, after), trainIn(after, game).resting]).toEqual([1, [], []]);
+  });
+});
+
+describe("the times this carriage has activated", () => {
+  const game = gameWith({ coal_shovel: { coupled: [{ do: "heat", n: 1, per: "worked", plus: 2 }] }, brace: { coupled: [] }, rivet_gun: { cost: 0, played: [{ do: "activate", who: "rear", times: 2 }] } });
+  const heat = (s: GameState): number => trainIn(s, game).heat;
+
+  it("are its own, over the whole fight and by whatever made it, the one it is in among them", () => {
+    const { s, draw } = stood(game, { hand: [], cars: ["brace", "coal_shovel"], draw: ["rivet_gun"] });
+    const once = endsAsSaid(game, s).state;
+    const again = playsAsSaid(game, once, `play:${draw[0]!}`);
+    // 3, then 4 and 5, then 6 in the pass after.
+    expect([heat(once), heat(again), heat(endsAsSaid(game, again).state)]).toEqual([3, 3 + 4 + 5, 3 + 4 + 5 + 6]);
+  });
+
+  it("are kept by the card: taken off and coupled again, it goes on from where it was", () => {
+    const off = gameWith({ coal_shovel: { cost: 1, coupled: [{ do: "heat", n: 1, per: "worked", plus: 2 }] }, rivet_gun: { cost: 0, played: [{ do: "destroy", who: "rear", to: "hand" }] } });
+    const { s, draw, cars } = stood(off, { hand: [], cars: ["coal_shovel"], draw: ["rivet_gun"] });
+    const first = endsAsSaid(off, s).state;
+    const back = playsAsSaid(off, first, `play:${draw[0]!}`);
+    const { state } = endsAsSaid(off, back, `${cars[0]!}@1`);
+    expect([trainIn(first, off).heat, trainIn(state, off).heat]).toEqual([3, 3 + 4 + 5]);
   });
 });

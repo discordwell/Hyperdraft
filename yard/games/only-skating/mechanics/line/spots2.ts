@@ -12,7 +12,7 @@ import { cardLineOf, symbolsAt } from "./data.ts";
 import { lastTrick } from "./effects.ts";
 import { comesTo } from "./grows.ts";
 import { lineEnemyOp } from "./foes.ts";
-import { landingOf } from "./landing.ts";
+import { landingUntold } from "./landing.ts";
 import { grabber } from "./ride.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
@@ -24,7 +24,7 @@ const gap = (hard: boolean): readonly [number, number] => (hard ? GAP.hard : GAP
 /** How far a line goes: its points times the multiplier that stands on it, whatever put that up. What a part or a blessing adds to every landing after that is no part of it: a good one would put the far lip behind her for good. */
 const goesFar = (l: Pick<Landing, "trickPoints" | "times" | "plainPoints">): number => Math.floor(l.trickPoints * l.times + l.plainPoints);
 /** The same of the line as it stands. */
-const farNow = ({ es, s }: SpotAt): number => (s.cards.length === 0 || theirs(es).length === 0 ? 0 : goesFar(landingOf(es, s, theirs(es)[0]!)));
+const farNow = ({ es, s }: SpotAt): number => (s.cards.length === 0 || theirs(es).length === 0 ? 0 : goesFar(landingUntold(es, s, theirs(es)[0]!)));
 /** The health it costs her to come down on the far side, whoever falls to it. */
 const drop = (hard: boolean): number => (hard ? 6 : 4);
 /** The one on the far side of it, while there is anybody on hers. */
@@ -107,7 +107,7 @@ const held = (hard: boolean): number => (hard ? 5 : 3);
 /** What a ride with the line as it is drags him for, half of what it would land on him for; null with nobody's hand on her, or nothing on the line to ride with. */
 function drag({ es, s }: SpotAt): { readonly him: number; readonly n: number } | null {
   const him = s.cards.length > 0 ? grabber(es, s) : null;
-  return him === null ? null : { him: him as number, n: Math.floor(landingOf(es, s, him as number).deals / 2) };
+  return him === null ? null : { him: him as number, n: Math.floor(landingUntold(es, s, him as number).deals / 2) };
 }
 /** What he bites her for as she drags him for so much. */
 const biteOf = (hard: boolean, dragged: number): number => Math.floor(dragged / (hard ? 10 : 20));
@@ -474,7 +474,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     name: "Over go the pots",
     thing: "pots",
     sign: (_, at) => {
-      const each = at === null || at.s.cards.length === 0 ? 0 : landingOf(at.es, at.s, null, POTS).deals;
+      const each = at === null || at.s.cards.length === 0 ? 0 : landingUntold(at.es, at.s, null, POTS).deals;
       return figure(null, each === 0 ? [{ does: "strikes", n: HALF }, { does: "costs" }] : [strikes(each), ...(onHer(each) === 0 ? [] : [costs(onHer(each))])]);
     },
     allFight: true,

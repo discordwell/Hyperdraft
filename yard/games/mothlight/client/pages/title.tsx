@@ -109,9 +109,12 @@ export function givesOf(store: ReturnType<typeof useStore>): string | null {
   return left === null ? null : `Your run${left.where === null ? "" : ` ${left.where}`} ends${left.ends > 1 ? `, and your ${left.ends} wins in a row on ${DIFFICULTY_NAME[left.difficulty]}` : ""}.`;
 }
 
+/** So long after a board has asked, a press on it is still the press that made it ask: a double click never gives a run up. */
+const NO_ANSWER_MS = 500;
+
 /** Regular, Hard and Tutorial. With a run saved, Regular and Hard say first what a new one gives up, and begin at a second press; a press anywhere else, or Escape, leaves it. */
 function Starts({ send, lit }: { readonly send: Props["send"]; readonly lit: readonly Start[] }) {
-  const store = useStore(), [asks, setAsks] = useState<Difficulty | null>(null), boards = useRef<HTMLDivElement>(null);
+  const store = useStore(), [asks, setAsks] = useState<Difficulty | null>(null), boards = useRef<HTMLDivElement>(null), asked = useRef(0);
   useEffect(() => {
     if (asks === null) return;
     const away = (e: PointerEvent): void => { if (!(e.target instanceof Element && boards.current?.contains(e.target) === true && e.target.closest("[data-asks]") !== null)) setAsks(null); };
@@ -122,7 +125,8 @@ function Starts({ send, lit }: { readonly send: Props["send"]; readonly lit: rea
   }, [asks]);
   const gives = givesOf(store);
   const start = (difficulty: Difficulty) => () => {
-    if (gives !== null && asks !== difficulty) return setAsks(difficulty);
+    if (gives !== null && asks !== difficulty) return (asked.current = performance.now(), setAsks(difficulty));
+    if (gives !== null && performance.now() - asked.current < NO_ANSWER_MS) return;
     // Somebody offered deals takes one, or none, on the first page of the run.
     if (difficulty === "hard" && offered(store)) return send({ kind: "newRunPage" });
     send({ kind: "newRun", difficulty, variant: null });

@@ -2,7 +2,7 @@
 // health than any fight takes, who only ends their turn, and the signs over each foe are read as the game's own page
 // draws them (`Reader`).
 
-import type { Difficulty, EnemyDef, Game, GameState } from "@yard/core";
+import type { Difficulty, EnemyDef, EnemyId, Game, GameState } from "@yard/core";
 import { legalActions, observe, step } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import { pickOdds } from "../behaviour.ts";
@@ -88,8 +88,8 @@ export function aloneIn(game: Game, foe: string, act: number): { readonly game: 
   const all = Object.values(c.cases).filter((x) => x.enemies.length > 0 && x.enemies.every((e) => e.cast === null));
   // A room with data of its own has it for its own foes.
   const at = all.find((x) => x.act === act && x.tier === "normal" && x.mech === undefined) ?? all.find((x) => x.act === act && x.tier === "normal") ?? all.find((x) => x.act === act) ?? all[0]!;
-  const slot = { ...at.enemies[0]!, enemy: foe, cast: null } as (typeof at.enemies)[number] & { skip?: number };
-  delete slot.skip;
+  // What else a slot says is of the one it was written for: how it opens, its health there, what it needs to stand there.
+  const slot = { enemy: foe as EnemyId, cast: null, ownStep: at.enemies[0]!.ownStep };
   return { game: { ...game, content: { ...c, cases: { ...c.cases, [at.id]: { ...at, enemies: [slot], waves: [] } } } }, caseId: at.id };
 }
 
@@ -155,6 +155,26 @@ function courseOf(def: EnemyDef, all: readonly (readonly Turn[])[]): Course {
   return turns.length === Math.min(...all.map((x) => x.length)) ? { turns } : { turns, then: picksFrom(def, all, turns.length) };
 }
 
+/** How many of a kind come in later before they are told as one: they would fill a table with the same line. */
+const MANY = 4;
+/** One kind of foe that keeps coming in, each doing what the first of them did, told once with when they come. */
+function foldAgain(rows: readonly FightRow[]): FightRow[] {
+  const later = (foe: string): readonly FightRow[] => rows.filter((r) => r.foe === foe && r.from !== undefined && r.when === undefined);
+  const as = (c: Course | undefined, first: Course | undefined): boolean => (c === undefined || first === undefined ? c === first : same(c.turns, first.turns.slice(0, c.turns.length)));
+  const folds = new Map([...new Set(rows.map((r) => r.foe))].flatMap((foe) => {
+    const all = later(foe), [first] = all;
+    return first === undefined || all.length < MANY || !all.every((r) => as(r.regular, first.regular) && as(r.hard, first.hard)) ? [] : [[first, all] as const];
+  }));
+  const folded = new Set([...folds.values()].flat());
+  return rows.flatMap((r): FightRow[] => {
+    const all = folds.get(r);
+    if (all === undefined) return folded.has(r) ? [] : [r];
+    const turns = [...new Set(all.map((x) => x.from!))], { from, ...one } = r;
+    const every = turns.length > 2 && turns.every((t, i) => t === from! + i);
+    return [{ ...one, when: every ? `More of them every turn from turn ${from} on` : `More of them on turn${turns.length === 1 ? ` ${from}` : `s ${turns.slice(0, -1).join(", ")} and ${turns.at(-1)}`}` }];
+  });
+}
+
 /** A fight's rows on both difficulties, played on these runs of luck. */
 export function rowsOf(game: Game, caseId: string, read: Reader, seeds: readonly number[] = SEEDS): FightRow[] {
   const on = (d: Difficulty, some: readonly number[]): Played[][] => some.map((seed) => playFight(game, caseId, d, read, seed));
@@ -173,7 +193,7 @@ export function rowsOf(game: Game, caseId: string, read: Reader, seeds: readonly
     return { foe: r.foe, ...(r.from > 1 ? { from: r.from } : {}), regular: easy, ...(h === null || same(h, easy) ? {} : { hard: h }) };
   });
   const more = numbered(hard[0]!).filter(([r, k]) => course(regular, r.foe, k) === null).map(([r, k]): FightRow => ({ foe: r.foe, ...(r.from > 1 ? { from: r.from } : {}), when: "Only on Hard", regular: course(hard, r.foe, k)! }));
-  return [...rows, ...more];
+  return foldAgain([...rows, ...more]);
 }
 
 /**

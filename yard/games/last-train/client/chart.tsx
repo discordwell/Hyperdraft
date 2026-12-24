@@ -38,7 +38,7 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
-import { CARRIAGE_SHORT, foePage } from "./wiki.tsx";
+import { CARRIAGE_SHORT, foePage, standingPage } from "./wiki.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { RIDERS } from "../content/riders.ts";
@@ -56,6 +56,7 @@ import { BILL, trainNow } from "./road.tsx";
 import { Standing, TrainAlone } from "./staged.tsx";
 import { startPage } from "./start.tsx";
 import { StopPage } from "./stop.tsx";
+import { toldExtra, waysInWords } from "./told.tsx";
 import { stopOf } from "./stopnow.ts";
 import { giftOver } from "./gift.tsx";
 import type { BarNumbers } from "./going.ts";
@@ -250,6 +251,9 @@ const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them put Dr
 /** Who tells her what stands at the Unknown stops: the rider whose rule it is. */
 const TELLS = Object.values(RIDERS).find((r) => r.rules.some((x) => x.do === "while" && x.what === "knowsUnknown"))?.name;
 
+/** What the run knows of the stops ahead (shape.tsx `RoadObs.known`), and her health, which a price there is said against. */
+export type Knows = { readonly known: NonNullable<LtObs["road"]>["known"]; readonly hp: number };
+
 /** How a stop stands on the way she plans: marked on it, how many of its stops going there would close, whether she has marked one before, and whether the chart is only looked at. */
 export type Planned = Parameters<SheetProps["said"]>[2];
 
@@ -257,8 +261,11 @@ export type Planned = Parameters<SheetProps["said"]>[2];
  * What a stop of the chart says (`map` as `chartWords` has it): what is won there, where its foes stand and how it stands
  * for her now, in its tooltip and to a screen reader.
  */
-export function stopSaid(map: MapFacts, act: number, id: string, state: StopState, plan: Planned, bosses?: Bosses): StopSaid {
+export function stopSaid(map: MapFacts, act: number, id: string, state: StopState, plan: Planned, bosses?: Bosses, run?: Knows): StopSaid {
   const s = map.stops.find((x) => x.id === id)!;
+  // What can be done at an Unknown she has been told of, while a way leads there.
+  const there = KNOWN(s) && state !== "shut" ? run?.known?.[id] : undefined;
+  const ways = there === undefined ? undefined : toldExtra(there, run!.hp);
   const last = s.kind === LAST_STOP;
   const boss = last ? waitingAt(act, bosses) : null;
   const word = boss !== null ? boss.name : (map.kinds[s.kind] ?? s.kind);
@@ -275,7 +282,7 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
   const trouble = foesOf(s);
   const stand = trouble === null || !ahead ? foes : foes.map((x) => `${x}: ${FOES_DO[trouble]}`);
   const told = ahead && KNOWN(s) && TELLS !== undefined ? `${TELLS} knows what it is.` : "";
-  const line = [boss !== null ? `The boss at the end of Act ${act}.` : (s.name ?? ""), s.pays === undefined ? cap(says) : "", told, ...stand, s.left?.says ?? "", s.waits?.says ?? "", state === "taken" || state === "shut" || s.pays?.relic !== true ? "" : FITTING_LINE, now[state]].map(sentence).filter((x) => x !== "").join(" ");
+  const line = [boss !== null ? `The boss at the end of Act ${act}.` : (s.name ?? ""), s.pays === undefined && there === undefined ? cap(says) : "", told, ...stand, s.left?.says ?? "", s.waits?.says ?? "", state === "taken" || state === "shut" || s.pays?.relic !== true ? "" : FITTING_LINE, now[state]].map(sentence).filter((x) => x !== "").join(" ");
   const named = s.name === undefined || last ? word : `${word}, ${s.name}`;
   const where = foes.map((x) => `, ${x.toLowerCase()}`).join("");
   // To whoever cannot see it, the name says what is won there and what was left there too.
@@ -289,11 +296,14 @@ export function stopSaid(map: MapFacts, act: number, id: string, state: StopStat
     shut: `${stop}, no way goes there now`,
   };
   return {
-    tip: { title: s.pays === undefined || says === "" ? word : `${word}: ${says}`, line },
+    tip: { title: s.pays === undefined || says === "" ? word : `${word}: ${says}`, line, extra: ways },
     label: label[state],
     ...(boss === null ? {} : { page: boss.page }),
+    ...(there === undefined ? {} : { page: standingPage(there.key) }),
     // An Unknown she has been told of says what stands there while a way leads to it.
-    ...(KNOWN(s) && state !== "shut" ? { name: s.name! } : {}),
+    ...(KNOWN(s) && state !== "shut"
+      ? { named: { name: s.name!, tip: { title: s.name!, line: "", extra: ways }, label: `${s.name!}. ${there === undefined ? "" : waysInWords(there)}`.trim(), page: standingPage(there?.key) } }
+      : {}),
   };
 }
 
@@ -880,7 +890,7 @@ export function sheetOf(m: Model, o: Observation, map: MapFacts, parts: RunParts
     phone,
     boss: { ...waitingAt(act, bosses), hauls: act === 1 && pageObs(m)?.road?.train.hauled === true },
     foesOf: (id) => foesOf(map.stops.find((s) => s.id === id)!),
-    said: (id, state, plan) => stopSaid(said, act, id, state, plan, bosses),
+    said: (id, state, plan) => stopSaid(said, act, id, state, plan, bosses, { known: pageObs(m)?.road?.known, hp: o.run.hp }),
     runTo: to !== map.at ? to : null,
     late: () => pageLate(m),
     board: to !== null && to !== map.at ? null : boardOf(m, o, parts, phone, drink),
@@ -968,6 +978,14 @@ export function mapPlace(box: DesignBox): Rect {
 }
 
 /**
+ * The act's map as it is called up over a page. While the stop she stands at asks something of her she can go nowhere yet,
+ * and the run's own map names no stop as the next (core `mapView`); here those its ways lead to are the next ones all the
+ * same, for they are what her choice is weighed against. Regression (a player's look, 2026-12-24): over a stop with a
+ * choice, a wreck and a pick-up no way ahead was lit, and over a fight, a reward and the shop they were.
+ */
+const calledUp = (o: Observation, map: NonNullable<ReturnType<typeof mapOf>>): MapFacts => (map.next.length > 0 ? map : { ...map, next: oneOn(o).map((s) => s.id) });
+
+/**
  * The act's chart over any page of a run, to be read and left: the sheet of the chart's own page, with where she is, the
  * ways that are open and whoever waits at the end, and the way she plans as she marked it there. Nothing on it is pressed.
  */
@@ -981,7 +999,7 @@ export function MapOver(props: Props) {
   const owes = map.owes ?? [];
   return (
     <div data-region="chart" style={{ position: "absolute", inset: 0, ...(phone ? {} : framed(props.box.size.w)) }}>
-      <Sheet {...sheetOf(m, o, map, NO_PARTS, null, phone)} runTo={null} board={null} look w={w} h={h} foot={phone ? <PhoneOwes owes={owes} /> : <OwedSlips owes={owes} />} />
+      <Sheet {...sheetOf(m, o, calledUp(o, map), NO_PARTS, null, phone)} runTo={null} board={null} look w={w} h={h} foot={phone ? <PhoneOwes owes={owes} /> : <OwedSlips owes={owes} />} />
     </div>
   );
 }
