@@ -180,7 +180,7 @@ const HAS: Readonly<Record<string, BodyKind>> = {
   rat_swarm: "heap",
   scp_173: "stone", scp_1471: "stone", tapper: "stone",
   // The small fry (2026-12-24; fodder/).
-  balloons: "small", king: "small", pin: "small", scout: "small", scrap: "small", gorilla: "small", penguin: "small", suit: "small", lizard: "paws",
+  balloons: "small", king: "small", pin: "small", scout: "small", scrap: "small", gorilla: "small", penguin: "small", suit: "small", hut: "small", lizard: "small", gull: "small",
   director: "person",
 };
 /** How a body stands `ms` after a blow landed on it, or null once it has it out of its body. */

@@ -289,6 +289,8 @@ export const STANCES = {
   strains: (t: number): FoePose => ({ attack: 0.5 * ease(t, 0, 260) + 0.2 * sin(t / 70) * ease(t, 160, 320), tall: 1 + 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 55), wide: 1 - 0.06 * ease(t, 0, 260), tip: 0.2 * ease(t, 0, 260) + 0.03 * sin(t / 45), across: -0.12 * ease(t, 0, 260) }),
   // One of the small fry in the cage while it holds (2026-12-24): each does there what is its own to do (fodder/).
   penned: ofItsBody,
+  // How many meals SCP-1779 has had of his money (fodder/lizard.ts), and SCP-3586 when it came out of another one, with no tag on its ankle (gull.ts).
+  fed_1: ofItsBody, fed_2: ofItsBody, fed_3: ofItsBody, no_tag: ofItsBody,
   // And before its second blow, and before the one it has wound up for: `braced` is its first.
   braced_2: ofItsBody, braced_3: ofItsBody,
   // Everything in a cage that will burst as he ends the turn shoves at its bars, all together (2026-12-22).
@@ -455,7 +457,7 @@ export const shutAs = (k: number): Stance => SHUT[Math.min(Math.max(0, k), SHUT.
 /** The keys there is room for on the Doorman's ring as it is drawn, in the order they go on. */
 export const RING = [1, 2, 3, 4, 5, 6, 7] as const;
 /** Whether a stance is a number drawn on a body, a key, a card in a memory, an eye shut, an arm in a wall, a door let open or a place in a line, and no way to stand. */
-export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || /^(key|lit|mem|eye|behind|net|loud|pose|arm|sting)_\d$/.test(so);
+export const isKey = (so: Stance): boolean => so === "counts_two" || so === "shoulders" || so === "back_turned" || so === "winds_up" || so === "unseen" || so === "has_card" || so === "spent_gas" || so === "has_line" || so === "in_wall" || so === "let_in" || so === "closed" || so === "folded" || so === "empty" || so === "no_tag" || /^(key|lit|mem|eye|behind|net|loud|pose|arm|sting|fed)_\d$/.test(so);
 /** The keys on his ring now, and those he has turned, as the words of his art key; none for a thing with no ring. */
 export const keysOn = (ring: { readonly hung: number; readonly turned: number } | undefined): readonly Stance[] =>
   ring === undefined ? [] : RING.flatMap((n) => [...(n <= ring.hung ? [`key_${n}` as const] : []), ...(n <= ring.turned ? [`lit_${n}` as const] : [])]);
@@ -543,6 +545,9 @@ export const READY: Readonly<Record<string, Stance | Readonly<Record<string, Sta
   pin: { "Hop on Your Foot": "braced", Clatter: "braced_3" },
   scout: { "Open Fire": "braced", "Everything They've Got": "braced_2", "Fire at Will": "braced_3" },
   scrap: { "Laser Cutter": "braced", Pliers: "braced_2" },
+  hut: { Kick: "braced", "Slam the Door": "braced_2", "Kick and Slam": "braced_3" },
+  lizard: { Bite: "braced", "Snap, Snap": "braced_2", "Go for Your Pocket": "braced_3" },
+  gull: { Peck: "braced", "Beat Its Wings": "braced_2" },
   director: { "Hold Him": "orders", "Stand Aside": "orders", "Shutters Down": "switches" },
 };
 /** The posture a thing has before a move of its own that will hit him; null for one that has none: the Hard rooms' and the bosses', but O-5's (the Doorman has `DOORMAN_READY`). */
