@@ -235,7 +235,7 @@ export function CardsBeside(props: BesideProps) {
   const first = useTip({ title: act?.title ?? "", line: "Pick a card first." });
   const deed = act !== undefined && (
     <span data-list-act="" onClickCapture={once} style={{ display: "inline-flex", flex: "none", maxWidth: "100%" }}>
-      <ActionButton actionKey={takes} {...(takes === null ? { tip: first } : {})} control={act.control ?? LISTS.act} onPressed={done} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap, padding: "0 12px", fontSize: "var(--fs-md)" } : { minHeight: 48, minWidth: 160 }) }}>
+      <ActionButton pays actionKey={takes} {...(takes === null ? { tip: first } : {})} control={act.control ?? LISTS.act} onPressed={done} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap, padding: "0 12px", fontSize: "var(--fs-md)" } : { minHeight: 48, minWidth: 160 }) }}>
         {(has(picked)?.word ?? act.word)}
       </ActionButton>
     </span>

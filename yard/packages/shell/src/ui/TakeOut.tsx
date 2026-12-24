@@ -119,10 +119,11 @@ export type TakeOutProps = {
   /** The deck as the game lists it. Absent: as the shell does (CardsBeside.tsx). */
   readonly list?: TakeOutList;
   /**
-   * Of a list: the card picked stays large when the pointer goes over others on its way to the button, a second press on it
-   * takes it out as the button does, and Escape, the other button and a press beside it put it back before they shut the deck (CardList.tsx `useTaken`).
+   * Of a list: the card picked stays large when the pointer goes over others on its way to the button, and a second press on
+   * it, Escape, the other button and a press beside it put it back before they shut the deck. As asked, 2026-12-24: no press
+   * on the card takes it out, "not the first, not the second", but the button alone (CardList.tsx `useTaken`).
    */
-  readonly twice?: boolean;
+  readonly holds?: boolean;
   /** The way back where it is a step of the game's own ("Go back", "That's everything"): its action's key, its word, and what it says. */
   readonly back?: { readonly key: ActionKey; readonly word: string; readonly tip: TipWords };
 };
@@ -215,21 +216,16 @@ function GamesDeck(props: TakeOutProps & { readonly list: TakeOutList }) {
   const [picked, setPicked] = useState<number | null>(props.first ?? null);
   const [pointed, point] = useState<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
-  const store = useStore(), twice = props.twice === true, putBack = () => setPicked(null);
-  usePutBack(twice && picked !== null, putBack);
+  const store = useStore(), holds = props.holds === true, putBack = () => setPicked(null);
+  usePutBack(holds && picked !== null, putBack);
   useEscape(props.onBack);
   const going = props.cards.find((c) => c.uid === picked && c.key !== null) ?? null;
-  const take = (e: MouseEvent) => {
-    once(e);
-    props.onTaken?.(going!.uid);
-    store.send({ kind: "act", key: going!.key! });
-  };
   const first = useTip({ title: props.words.take, line: "Pick a card first." });
   // A sign under the card is no line of words.
   const { gone } = props.words;
   const does = useTip({ title: props.words.take, line: typeof gone === "string" ? gone : "" });
-  // The one pointed at stands large, and the one picked again once the pointer has left it, or all the while (`twice`).
-  const [one, other] = twice ? [picked, pointed] : [pointed, picked];
+  // The one pointed at stands large, and the one picked again once the pointer has left it, or all the while (`holds`).
+  const [one, other] = holds ? [picked, pointed] : [pointed, picked];
   const large = props.cards.find((c) => c.uid === one) ?? props.cards.find((c) => c.uid === other) ?? null;
   const draw = props.draw ?? ((c: TakeOutCard, at: TakeOutAt) => <Card face={c.face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} pick tips kindWord={false} />);
   // On a page a few hundred px tall the large card gives way to what stands under it.
@@ -243,7 +239,7 @@ function GamesDeck(props: TakeOutProps & { readonly list: TakeOutList }) {
     const drawn = lay === null ? props.list.tab(c, { n, selected }) : draw(c, { ...lay.card, n, zone: props.zone, large: false, selected });
     // One that stays in is pressed to be read, and says why beside the list.
     return (
-      <UiButton key={c.uid} control={c.key === null ? `${TAKE_OUT.reads}${c.uid}` : TAKE_OUT.pick(c.uid)} label={`${c.key === null ? "Read" : "Pick"} ${titleOf(c.face)}. ${[saidText(c.face.text, store.game.glyphs), c.key === null ? (c.why ?? "It stays in your deck.") : ""].join(" ").trim()}`} selected={selected} onClick={(e) => (twice && selected && going !== null ? take(e) : setPicked(c.uid))} attrs={{ [TAP_WHOLE]: "", ...(phone ? { "data-list-card": "" } : {}), ...(c.key === null ? { "data-stays-in": "" } : {}) }} style={{ ...BARE, ...(phone ? { display: "block", width: "100%", textAlign: "left" } : { display: "flex" }), ...(c.key === null ? { opacity: 0.6 } : {}) }}>
+      <UiButton key={c.uid} control={c.key === null ? `${TAKE_OUT.reads}${c.uid}` : TAKE_OUT.pick(c.uid)} label={`${c.key === null ? "Read" : "Pick"} ${titleOf(c.face)}. ${[saidText(c.face.text, store.game.glyphs), c.key === null ? (c.why ?? "It stays in your deck.") : ""].join(" ").trim()}`} selected={selected} onClick={(e) => (selected ? holds && !(e.detail > 1) && putBack() : setPicked(c.uid))} attrs={{ [TAP_WHOLE]: "", ...(phone ? { "data-list-card": "" } : {}), ...(c.key === null ? { "data-stays-in": "" } : {}) }} style={{ ...BARE, ...(phone ? { display: "block", width: "100%", textAlign: "left" } : { display: "flex" }), ...(c.key === null ? { opacity: 0.6 } : {}) }}>
         {drawn}
       </UiButton>
     );
@@ -254,7 +250,7 @@ function GamesDeck(props: TakeOutProps & { readonly list: TakeOutList }) {
   const line = phone && why !== null ? why : phone && comes !== "" ? comes : props.words.stays !== undefined && props.cards.some((c) => c.key === null) ? props.words.stays : (props.words.under ?? null);
   const ask = <Ask words={props.words} sign={props.signs?.ask} line={line} />, back = <Back back={props.back} onBack={props.onBack} />;
   return (
-    <Over top={props.top} ask={props.words.ask} outside={twice && picked !== null ? putBack : props.onBack}>
+    <Over top={props.top} ask={props.words.ask} outside={holds && picked !== null ? putBack : props.onBack}>
       <div className="col" style={{ flex: phone ? "1 1 0" : "0 1 auto", minWidth: 0, minHeight: 0, gap: phone ? 0 : at.gap, alignItems: "center", justifyContent: phone ? "flex-start" : "center" }}>
         {phone ? (
           // Back stands on the ask's row, so the column beside the deck is the picked card's whole.
@@ -288,7 +284,7 @@ function GamesDeck(props: TakeOutProps & { readonly list: TakeOutList }) {
           </span>
         )}
         <span onClickCapture={once} style={{ display: "inline-flex", maxWidth: "100%" }}>
-          <ActionButton actionKey={going?.key ?? null} {...(going === null ? { tip: first } : props.signs !== undefined ? { tip: does } : { tip: null })} control={TAKE_OUT.take} onPressed={() => going !== null && props.onTaken?.(going.uid)} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(phone ? { fontSize: "var(--fs-md)", padding: "0 14px", minHeight: PHONE.tap } : {}) }}>
+          <ActionButton pays actionKey={going?.key ?? null} {...(going === null ? { tip: first } : props.signs !== undefined ? { tip: does } : { tip: null })} control={TAKE_OUT.take} onPressed={() => going !== null && props.onTaken?.(going.uid)} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(phone ? { fontSize: "var(--fs-md)", padding: "0 14px", minHeight: PHONE.tap } : {}) }}>
             <span className="display">{going?.says?.take ?? props.words.take}</span>
             {going?.says === undefined ? props.price : going.says.price}
           </ActionButton>

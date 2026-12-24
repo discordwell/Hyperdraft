@@ -38,6 +38,9 @@ export const ATTR = {
   /** A control by its name, a control that takes an action by the action's key, a control that moves the game on. */
   control: "data-control",
   actionKey: "data-action-key",
+  /** On the button that pays or gives something up; and on a thing it is asked for, by the same action's key: a press on the thing itself sends nothing (ui/CardList.tsx `useTaken`). */
+  pays: "data-pays",
+  goods: "data-goods",
   /** On what takes no press now: why, in a word or two ("9 short"), said where it is pressed (ui/refused.ts). A press on it opens nothing. */
   whyNot: "data-why-not",
   moveOn: "data-move-on",
@@ -193,6 +196,7 @@ export function attrIs(name: string, value: string): string {
 /** Selectors a gesture names (game.ts Gesture): a control that takes an action, a card, a drop target, a named control. */
 export const sel = {
   action: (key: string): string => attrIs(ATTR.actionKey, key),
+  goods: (key: string): string => attrIs(ATTR.goods, key),
   card: (uid: number): string => attrIs(ATTR.cardUid, String(uid)),
   drop: (target: string): string => attrIs(ATTR.drop, target),
   control: (name: string): string => attrIs(ATTR.control, name),
