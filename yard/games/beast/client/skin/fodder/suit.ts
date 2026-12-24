@@ -353,15 +353,17 @@ export const suit: Build = kit => {
   const scratches = [0, 1, 2].map(n => { const slash = kit.joint(kit.body, -26, 34, 24), g = new THREE.TorusGeometry(15, .62, 5, 26, 1.5); slash.shape(lit(0xfff4d8, 1.2), g.scale(1, 1, .5).rotateZ(2.3), 0, 0, n * 2.4); return slash; });
   const rings = [0, 1, 2].map(() => { const ring = hoop(0x9fd4ff, .05); kit.body.add(ring); return ring; });
 
-  let was = 0, there = 1, through: number | null = null, puffs = 0;
+  let was = 0, there = 1, through: number | null = null, puffs = 0, claws = false, struck = -9;
   const beads: Bead[] = [], own = who * 2.9, turned = new THREE.Matrix4(), flatten = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion();
   const clock = new Clock();
   kit.move((stage, attack, hit) => {
     const time = clock.at(stage);
     const dt = max(0, min(.1, time - was)), t = time === 0 ? 0 : time + own; was = time;
-    const first = kit.stands('braced', time), second = kit.stands('braced_2', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), penned = max(kit.stands('penned', time), shoves, mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), runs = min(1, abs(mood.flees)), w1 = kit.wears('braced', time), w2 = kit.wears('braced_2', time), claws = w2 > w1;
+    const first = kit.stands('braced', time), second = kit.stands('braced_2', time), sleeps = kit.stands('sleeps', time), shoves = kit.stands('shoves', time), penned = max(kit.stands('penned', time), shoves, mood.down), blow = min(1, max(0, attack)) * (1 - min(1, 3 * shoves)), runs = min(1, abs(mood.flees)), w1 = kit.wears('braced', time), w2 = kit.wears('braced_2', time);
+    // The fight lets go of how he stood as the blow lands, and he is still on his way home from it.
+    if (max(w1, w2) > .3) { claws = w2 > w1; if (blow > .02) struck = time; }
     // A move that hits nobody has no way to stand before it: he cases the place.
-    cases = max(w1, w2) < .3 ? min(1, 2.2 * blow) : 0;
+    cases = time - struck > 1.2 ? min(1, 2.2 * blow) : 0;
     // A shot leaves as its blow sets out.
     const setOut = outset.since(time, claws ? 0 : blow, w1);
     kicks = claws ? 0 : outBy(setOut);
@@ -450,7 +452,9 @@ export const suit: Build = kit => {
     for (const { m, of } of umbra) { m.matrix.identity(); for (let o: THREE.Object3D | null = of; o !== null && o !== kit.body; o = o.parent) { o.updateMatrix(); m.matrix.premultiply(o.matrix); } }
 
     for (const [k, star] of flashes.entries()) { const on = !claws && setOut > .03 && setOut < .16 && (k === 1 || there > .5); star.visible = on; star.scale.setScalar(on ? .8 + .5 * sin(time * 90 + k) ** 2 : 1e-4); star.rotation.set(0, 0, floor(time * 30) * 1.3); }
-    scratches.forEach((slash, n) => { const u = claws ? ease(blow, .3 + n * .16, .62 + n * .16) : 0; if (!shown(slash, u > .02 && attack > 0)) return; slash.position.set(-20 - 4.4 * n, 30 + 1.4 * n, 26); slash.scale.setScalar(.6 + .4 * u); slash.rotation.z = -1 + u; });
+    // Her claws go over him again and again for as long as she is at him.
+    const lash = (time * 3.4) % 1;
+    scratches.forEach((slash, n) => { const u = claws && blow > .55 && lash < .8 ? ease(lash, n * .1, .26 + n * .1) : 0; if (!shown(slash, u > .02)) return; slash.position.set(-20 - 4.4 * n, 30 + 1.4 * n, 26); slash.scale.setScalar((.6 + .4 * u) * (1 - ease(lash, .6, .8) * .7)); slash.rotation.z = -1 + u; });
     const since = through === null ? 9 : time - through;
     rings.forEach((ring, n) => { const u = (since - n * .09) / .5; ring.visible = u > 0 && u < 1; ring.scale.setScalar(ring.visible ? 2 + 15 * u : 1e-4); ring.position.set(0, 68, 6); ring.material.opacity = ring.visible ? .8 * (1 - u) : 0; });
   });
