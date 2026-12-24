@@ -233,7 +233,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.grown, "Grown", "status", ["Grown"], MARK_SAID.grown, ["Grown on a kin is +1/+1 for each food it ate, and for each 1 it Grew."], "hunt-eats grows"),
     row(TERM.grow, "Grow N", "symbol", ["Grows? [0-9]+", "Grows?"], "Every later strike of the hunter's is N bigger, until the fight ends.", ["Most hunters Grow 1 on turn 1.", "A kin that Grows N gets +N/+N."], "grows stages"),
     row(TERM.grows, "Grows N", "term", ["grows? [0-9]+", "grows?", "grown", "growth"], "+N power and +N toughness until it leaves your floor.", [
-      "A follower grows 1 for each food it eats.",
+      "A follower grows 1 for each food it eats, a Young one once it is grown.",
     ], "grow fed"),
     // ---- food
     row(TERM.fall, "Food", "term", ["food"], "What both sides eat to grow. It lies in one heap on the sand, and whatever sinks leaves more.", [
@@ -246,7 +246,8 @@ export function termsOf(g: Game): GameTerms {
       "Without that food a kin skips its Eat and shows its next move, and the hunter strikes without one.",
       "Its Eat tires a kin, so it cannot block in your next turn.",
     ], "hunt-eats hunt-eat-shown hunt-eat-gone tapped"),
-    row(TERM.eat, "Eat", "term", ["eats?", "eating", "eaten", "eaters?", "ate"], `Told to eat, a follower takes up to ${t.eat} food as your turn ends. It grows 1 for each, and is tired.`, [
+    row(TERM.eat, "Eat", "term", ["eats?", "eating", "eaten", "eaters?", "ate"], `Told to eat, a follower takes up to ${t.eat} food as your turn ends, and is tired.`, [
+      "It grows 1 for each. What a Young one eats goes into growing up first.",
       "Followers eat in the order you told them to, and all of them before any of yours strikes.",
       "A follower that gulps eats too: a card that waits for one to eat hears both.",
     ], "eat fed tapped gulp"),

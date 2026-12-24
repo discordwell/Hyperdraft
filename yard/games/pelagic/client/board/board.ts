@@ -182,7 +182,7 @@ export type Board = {
   readonly fish: readonly Fish[];
   /** Those of hers that can do nothing now but wait. */
   readonly idle: ReadonlySet<number>;
-  /** The strikes that come and have no guard yet, and those of hers that may still stand before one of them, besides what they are told: new ones too, and one that strikes and guards. */
+  /** The strikes that come and have no guard yet, and those of hers at home that may still stand before one of them, new ones too. One that strikes and may still guard has a shield of its own in the water (shield.ts). */
   readonly open: ReadonlySet<StrikeRef>;
   readonly shields: ReadonlySet<number>;
   readonly kin: readonly Kin[];
@@ -502,7 +502,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const mayDo = (f: Fish): readonly OrderChoice[] => (o.turn?.choices[f.id] ?? []).flatMap((w) => (w.key === null || w.order.kind === "w" ? [] : [w.order]));
   const guarded = new Set(fish.flatMap((f) => (f.order.guards === undefined ? [] : [f.order.guards])));
   const open = new Set(lanes.flatMap((l) => ((l.comes || l.hidden) && !l.flags.includes("squeeze") && l.guards.length === 0 && !guarded.has(l.ref) ? [l.ref] : [])));
-  const shields = (f: Fish): boolean => f.order.guards === undefined && f.pulled === null && f.dies !== "now" && !f.leaves && mayDo(f).some((x) => x.kind === (f.order.kind === "w" ? "g" : f.order.kind) && x.guards !== undefined && open.has(x.guards));
+  const shields = (f: Fish): boolean => f.order.kind === "w" && f.pulled === null && f.dies !== "now" && !f.leaves && mayDo(f).some((x) => x.kind === "g" && open.has(x.guards!));
 
   const acting = m.local?.act ?? null;
   const wins = after !== null && hunter !== null && (hunter.dies || hunter.leaves) && after.hp > 0;

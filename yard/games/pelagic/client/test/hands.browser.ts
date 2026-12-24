@@ -161,10 +161,10 @@ for (const form of (["desk", "phone"] as const).filter((x) => o.form === undefin
       const all = (t.choices[x.id] ?? []).filter((c) => c.key !== null);
       const had = t.draft.orders.find((q) => q.follower === x.id) ?? { kind: "w" as const, guards: undefined };
       const acts = (kind: string): boolean => kind === "s" || kind === "e";
-      // A place is a lane, or strike, eat and rest. One that may strike or eat and still guard (the Grouper, once she has
-      // played a trick) keeps the other half of what it does: a fight with one in it came up as the cards changed (2026-12-23).
+      // A place is a lane, or strike, eat and rest. One that may strike or eat and still guard (the Grouper,
+      // practised) keeps the other half of what it does, its guard also as it goes home (turn.tsx `putAt`).
       const given = (c: (typeof all)[number]): (typeof all)[number] => {
-        const both = c.order.kind === "g" && acts(had.kind) ? { kind: had.kind, guards: c.order.guards } : acts(c.order.kind) && had.guards !== undefined ? { kind: c.order.kind, guards: had.guards } : null;
+        const both = c.order.kind === "g" && acts(had.kind) ? { kind: had.kind, guards: c.order.guards } : acts(c.order.kind) && had.guards !== undefined ? { kind: c.order.kind, guards: had.guards } : c.order.kind === "w" && acts(had.kind) && had.guards !== undefined ? { kind: "g" as const, guards: had.guards } : null;
         return all.find((q) => both !== null && q.order.kind === both.kind && q.order.guards === both.guards) ?? c;
       };
       const ways = all.filter((c) => (c.order.kind === "g" || c.order.guards === undefined) && nameOf(c.order) !== nameOf(had) && !(c.order.kind === "g" && c.order.guards === had.guards));

@@ -24,6 +24,7 @@ import type { Actor, Rope, Scene } from "./scene.ts";
 import { inInk } from "./scene.ts";
 import { eyeAt } from "./size.ts";
 import { paintAnswers } from "./skin-answers.ts";
+import { paintShields } from "./shield.ts";
 import { paintBoarding, paintPale } from "./skin-pale.ts";
 import { paintStalks } from "./parts.ts";
 import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
@@ -394,6 +395,7 @@ function paintPlaces(g: G, s: Scene, act: Act): void {
   paintAnswers(g, s);
   // Who would come with the card in the hand, and the kin still to come (skin-pale.ts).
   paintPale(g, s, act);
+  paintShields(g, s);
 
   // The shade under the heap, and under the fish in the hand.
   g.save();
@@ -498,8 +500,8 @@ export const paintOver = passing((g, s, act) => {
     if (a.fade < 0.1 || s.behind(a) > 0.4) continue;
     const kin = b.kin.find((k) => k.fig === a.id);
     if (a.fresh > 0.02) fizzing(g, a.x, a.y, a.w, a.h, s.calm ? 0.3 : clock, clamp(a.fresh));
-    // A kin's is over the mouth its own strike leaves.
-    if (a.shield > 0.02) ready(g, a.x + a.f * a.w * 0.5, a.y + (a.side === "hunt" ? -a.h * 0.3 - 13 : a.h * 0.24), 13.5 * Math.max(1, a.s), a.side === "hunt" ? C.hunt : C.foam, s.calm ? 0.5 : clock, clamp(a.shield) * clamp(a.fade));
+    // That of a kin that strikes is over the mouth its strike leaves.
+    if (a.shield > 0.02) ready(g, a.x + a.f * a.w * 0.5, a.y + (kin?.does === "strike" ? -a.h * 0.3 - 13 : a.h * 0.24), 13.5 * Math.max(1, a.s), a.side === "hunt" ? C.hunt : C.foam, s.calm ? 0.5 : clock, clamp(a.shield) * clamp(a.fade));
     // A hunter that goes takes its threads with it.
     const stings = a.on === null && a.hangs === null && !a.gone && a.end === null && !(a.id === b.hunter?.fig && s.past.dead.has(a.id)) ? stungOn(b, a.id) : 0;
     if (stings > 0) stingers(g, a.x, a.y, a.w, a.h, a.rot, stings, clock + a.seed, clamp(a.fade) * (1 - 0.5 * clamp(a.dead)));

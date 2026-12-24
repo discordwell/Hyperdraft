@@ -7,6 +7,7 @@
 import type { CardDef, CardFaceView, CardId } from "../../../packages/core/src/index.ts";
 import { mechCardHead, mechCardText, tierMark } from "../../../packages/core/src/index.ts";
 import type { CardFace } from "../../../packages/shell/src/game.ts";
+import { setCardFace } from "../../../packages/shell/src/ui/card/faces.ts";
 import { wordDiff } from "../../../packages/shell/src/ui/card/diff.ts";
 import { game } from "../content/index.ts";
 import type { HandView } from "../mechanics/fall/observe.ts";
@@ -15,7 +16,7 @@ import { cardOf, faceAt, wholeCost } from "../mechanics/fall/data.ts";
 import { grownIn } from "../mechanics/fall/words.ts";
 import { eitherOf } from "../skin/marks.ts";
 import type { CardHead, CardKind, Colour, ManaCost, PgFace } from "./shape.tsx";
-import { ART } from "./shape.tsx";
+import { ART, THING } from "./shape.tsx";
 
 /** The colours in the order every cost and every source draws them. */
 const ORDER: readonly Colour[] = ["glow", "drift", "heat"];
@@ -162,6 +163,18 @@ export function printedFaceOf(cardId: string, tier: number): PgFace | null {
   const def = game.content.cards[cardId as CardId] as CardDef | undefined;
   return def === undefined ? null : printedFace(def, tier);
 }
+
+/**
+ * What the frame round one of her cards wears that is drawn without its face: a follower in the water, a slip of the deck's
+ * page. The wiki opened over the page reads there which card it is, practised and all (the shell's wiki/lit-read.ts); it
+ * showed the plain Bosun for Bosun+ (a stranger, 2026-12-24). On the frame, not on what explains itself in it, or a held
+ * explanation there would draw the card's words and its upgrades too.
+ */
+export function wearsCard(el: Element | null, card: string, tier: number): void {
+  const face = el === null ? null : printedFaceOf(card, tier);
+  if (face !== null) setCardFace(el!, face);
+}
+export const asItIs = (c: { readonly card: string; readonly tier: number }): { readonly "data-thing": string; readonly ref: (el: Element | null) => void } => ({ "data-thing": THING.card(c.card), ref: (el) => wearsCard(el, c.card, c.tier) });
 
 /**
  * The faces a card becomes when it is practised (LN528, LN2094: a right click or a hold on a card offered or chosen shows

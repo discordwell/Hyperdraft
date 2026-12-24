@@ -25,14 +25,15 @@ import { Glyph, useGlyphTitle } from "../../../../packages/shell/src/ui/Glyph.ts
 import type { HandSpot } from "../../../../packages/shell/src/ui/hand/lay.ts";
 import { NarrowFace } from "../../../../packages/shell/src/ui/hand/NarrowFace.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { IntentChipView } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { foeLine, heroLine, withLine } from "../after.tsx";
-import { asInHand, printedFaceOf } from "../cards.tsx";
+import { asInHand, printedFaceOf, wearsCard } from "../cards.tsx";
 import type { GlyphName, Held, Model, OrderChoice, Shape, TurnView } from "../shape.tsx";
-import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE } from "../shape.tsx";
+import { CONTROL, DROP, FIG, KEY, SPARED, THING, VALUE, ZONE, orderText } from "../shape.tsx";
 import { ORDER, RISE } from "../foes.ts";
 import { TERM, besideLanes, handRow, layoutFor, slotsOf, statusChips, termShort } from "../table.tsx";
 import { game } from "../../content/index.ts";
@@ -63,6 +64,7 @@ import { edgeOf } from "./skin-pale.ts";
 import { DOOM, LOSS, PLATE, TAKES, heapAt } from "./skin-paint.ts";
 import type { Pin } from "./pins.ts";
 import { boxesOf, marksOf, nextTags, restPins, tagOf, tagged } from "./pins.ts";
+import { shieldR } from "./shield.ts";
 import type { Corner } from "./stings.ts";
 import { RULE_BACK, Struck, useCrossing, whyNot } from "./crossed.tsx";
 import { LentRow, REACHED, reached } from "./lent.tsx";
@@ -95,10 +97,21 @@ type Props = {
 };
 
 /** An element that rides on the animals: at its place at rest until the stage moves it. */
-function Pinned(props: { readonly name: string; readonly at: Pin | undefined; readonly k: number; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string | undefined>>; readonly children?: ReactNode }) {
+function Pinned(props: { readonly name: string; readonly at: Pin | undefined; readonly k: number; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string | undefined>>; /** One of hers, which is a card: the wiki reads here which (cards.tsx `wearsCard`). */ readonly of?: { readonly kind: string; readonly tier: number; readonly high: number }; readonly children?: ReactNode }) {
   if (props.at === undefined) return null;
+  const pin = live.pin(props.name), { of } = props;
+  // Wider than high, or the wiki took a tall animal for a card whose words are read on the page.
+  const wide: CSSProperties = of === undefined ? {} : { display: "flex", justifyContent: "center", minWidth: of.high * 1.4 };
   return (
-    <div ref={live.pin(props.name)} {...props.attrs} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", ...props.style, transform: placed(props.at, props.k) }}>
+    <div
+      ref={(el) => {
+        pin(el);
+        if (of !== undefined) wearsCard(el, of.kind, of.tier);
+      }}
+      {...(of === undefined ? {} : { "data-thing": followerPage(of.kind) })}
+      {...props.attrs}
+      style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", ...wide, ...props.style, transform: placed(props.at, props.k) }}
+    >
       {props.children}
     </div>
   );
@@ -386,6 +399,7 @@ export function Water(props: Props) {
   // stands at its end, for which the cards make room as they will once it is one of them (CLIENT.md 3.5).
   const riser = useRiser(m, b);
   const inHand = live.scene?.hand?.id ?? pick;
+  const shieldUp = live.shieldUp();
   const heldFish = inHand === null || !b.planning ? undefined : b.fish.find((f) => f.id === inHand);
   const layout = box === null ? null : layoutFor(m, box);
   const last = box === null || layout === null || riser === null ? undefined : slotsOf(box, layout, handRow(m).length + 1).at(-1);
@@ -434,17 +448,19 @@ export function Water(props: Props) {
     send({ kind: "act", key });
   };
 
-  const grab = (f: Fish) => (e: ReactPointer<HTMLElement>): void => {
+  /** Takes hold of one of hers; or, `shield`, of its shield alone, where it strikes or eats and guards besides (shield.ts). */
+  const grab = (f: Fish, shield = false) => (e: ReactPointer<HTMLElement>): void => {
     if (e.button !== 0 || !e.isPrimary || !latest.current.board.planning || latest.current.m.shell.replayKind === "other") return;
     const touch = e.pointerType !== "mouse";
     const from = onWater(water.current, e, u);
-    const a = live.scene?.actor(f.fig);
-    if (a === undefined) return;
+    const a = shield ? live.shieldAt(f.id) : live.scene?.actor(f.fig);
+    if (a == null) return;
     const off = { x: a.x - from.x, y: a.y - from.y };
     const start = { x: e.clientX, y: e.clientY, at: performance.now() };
     let moved = false;
     if (!touch) tips.lifted(e.pointerId);
-    live.take(f.id, { x: a.x, y: a.y }, { touch, stuck: false });
+    if (shield) live.takeShield(f.id, { touch, stuck: false });
+    else live.take(f.id, { x: a.x, y: a.y }, { touch, stuck: false });
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -479,6 +495,7 @@ export function Water(props: Props) {
         // A tap or a click takes it up, and the next puts it down; a finger that rested on it was reading it.
         live.drop(true);
         if (touch && performance.now() - start.at > READS) return;
+        if (shield) return live.takeShield(f.id, { touch, stuck: true });
         latest.current.send({ kind: "local", msg: { t: "pick", follower: latest.current.m.local.pick === f.id ? null : f.id } });
         return;
       }
@@ -498,10 +515,15 @@ export function Water(props: Props) {
 
   /** With a fish picked up: the next press on the water puts it there, or takes up the fish it lands on. */
   const placeIt = (e: ReactPointer<HTMLElement>): void => {
-    if (pick === null || e.button !== 0) return;
+    if ((pick === null && !live.shieldUp()) || e.button !== 0) return;
     e.preventDefault();
     const p = onWater(water.current, e, u);
     live.carry(p);
+    if (pick === null) {
+      const put = live.drop();
+      if (put !== null) give(put);
+      return;
+    }
     // The seabed and a lane are small and soon full: a press there puts the fish there, whoever stands in it already.
     const small = live.scene?.hand?.order.kind ?? "w";
     const crowdedPlace = small === "e" || small === "g" || (live.scene?.hand?.does ?? null) !== null;
@@ -578,7 +600,7 @@ export function Water(props: Props) {
       data-verdict={b.verdict ?? undefined}
       data-looms={looming ?? undefined}
       onPointerMove={(e) => {
-        if (pick !== null && e.pointerType === "mouse") live.carry(onWater(water.current, e, u));
+        if ((pick !== null || shieldUp) && e.pointerType === "mouse") live.carry(onWater(water.current, e, u));
       }}
       style={{ ...at(stage), overflow: "hidden", pointerEvents: "none", touchAction: "none" }}
     >
@@ -604,6 +626,9 @@ export function Water(props: Props) {
         <FishAnchor key={f.id} f={f} reached={reached(f) || f.id === meant} box={boxes.get(f.fig)} pin={pin(`fig:${f.fig}`)} k={k} planning={b.planning} line={fishSaid(f, b, (id) => names.get(id) ?? "a follower", { guard: b.lanes.some((l) => may(f.id, { kind: "g", guards: l.ref })) })} n={i + 1} picked={pick === f.id} naming={naming} send={props.send} onDown={grab(f)} onPick={() => props.send({ kind: "local", msg: { t: "pick", follower: pick === f.id ? null : f.id } })} />
       ))}
 
+      {/* The shield of one that strikes or eats and still guards, to be put before a strike, or taken away from one. */}
+      {b.planning && b.fish.map((f) => (f.view.both || f.order.kind !== "g" && f.order.guards !== undefined) && <ShieldAnchor key={f.id} f={f} pin={pin(`shield:${f.id}`)} k={k} r={shieldR(u)} onDown={grab(f, true)} />)}
+
       <Rooms board={b} u={u} k={k} size={small} held={props.held?.rooms ?? 0} seat={props.seat} />
 
       {/* Those that ride on them, each right over its host: what it brings is read here, and a hand on it is a hand on its host. */}
@@ -615,7 +640,7 @@ export function Water(props: Props) {
       {acting !== undefined && <div data-region="acting" onPointerDown={() => props.send({ kind: "local", msg: { t: "act", follower: null } })} style={{ position: "absolute", inset: 0, pointerEvents: "auto", zIndex: 1 }} />}
 
       {/* The next press puts the fish picked up where it lands. */}
-      {pick !== null && <div data-region="places" onPointerDown={placeIt} style={{ position: "absolute", inset: 0, pointerEvents: "auto", cursor: "grabbing", zIndex: 6 }} />}
+      {(pick !== null || shieldUp) && <div data-region="places" onPointerDown={placeIt} style={{ position: "absolute", inset: 0, pointerEvents: "auto", cursor: "grabbing", zIndex: 6 }} />}
       {picked !== undefined &&
         placesOf(b, u, ways, rest)
           .filter((q) => may(picked.id, q.order) && !sameOrder(q.order, t?.draft.orders.find((o) => o.follower === picked.id) ?? { kind: "w" }))
@@ -682,6 +707,7 @@ export function Water(props: Props) {
             {/* The sword it will have, if it lives through it. */}
             {gives?.who === f.fig && !b.playing && <span data-gets={gives.n} style={{ marginLeft: 5, display: "inline-flex", alignItems: "center", gap: 2, color: "var(--game-glow)" }}><Glyph name="sword" size={Math.round(size * 0.95)} />+{gives.n}</span>}
             {f.adds > 0 && !b.playing && f.dies !== "now" && <span data-adds={f.adds} style={{ marginLeft: 5, display: "inline-flex", alignItems: "center", gap: 1, color: "var(--game-glow)" }}><Glyph name="strike" size={Math.round(size * 0.85)} />+{f.adds}</span>}
+            {!b.playing && f.view.both && f.dies !== "now" && <Both f={f} size={Math.round(size * 0.8)} />}
             {!b.playing && (math || heldId === f.id) && <FishNote f={f} board={b} size={small} />}
             {f.view.young !== null && <Young need={f.view.young} ate={f.ate} size={Math.round(size * 0.46)} />}
             {f.view.strikes > 1 && f.order.kind === "s" && f.dies === null && <span data-strikes={f.view.strikes} style={{ marginLeft: 4, display: "inline-flex", alignItems: "center", gap: 1, fontSize: Math.round(size * 0.86) }}><Glyph name="strike" size={Math.round(size * 0.8)} />×{f.view.strikes}</span>}
@@ -896,13 +922,12 @@ function FishAnchor(props: { readonly f: Fish; /** The card in the hand reaches 
     onFocus: () => point(true),
     onBlur: () => point(false),
   });
-  const card: Record<string, string> = f.view.card === null ? {} : { "data-card-uid": String(f.view.card), "data-card-zone": ZONE.floor };
+  const card = f.view.card === null ? {} : { "data-card-uid": String(f.view.card), "data-card-zone": ZONE.floor };
   return (
-    <Pinned name={`fig:${f.fig}`} at={props.pin} k={k} style={{ zIndex: 2 }} attrs={{ "data-named": act === null ? undefined : "" }}>
+    <Pinned name={`fig:${f.fig}`} at={props.pin} k={k} of={{ ...f.view, high: props.box?.h ?? 0 }} style={{ zIndex: 2 }} attrs={{ "data-named": act === null ? undefined : "", ...card }}>
       <button
         type="button"
         {...tip}
-        {...card}
         {...SPARED}
         data-control={CONTROL.follower(f.id)}
         data-figure-of={f.fig}
@@ -918,6 +943,26 @@ function FishAnchor(props: { readonly f: Fish; /** The card in the hand reaches 
     </Pinned>
   );
 }
+
+/** What a hand takes a shield by: as large as a finger, over what is drawn (shield.ts). There is none where the stage has none. */
+function ShieldAnchor(props: { readonly f: Fish; readonly pin: Pin | undefined; readonly k: number; readonly r: number; readonly onDown: (e: ReactPointer<HTMLElement>) => void }) {
+  const { f, k } = props;
+  const o = ORDER.g;
+  const tip = besides(useTip({ title: o.word, line: o.line() }, { page: THING.term(o.term) }), { onPointerDown: props.onDown });
+  const side = Math.max(PHONE.tap, 2.4 * props.r * k);
+  return (
+    <Pinned name={`shield:${f.id}`} at={props.pin ?? { x: 0, y: 0, fade: 0 }} k={k} style={{ zIndex: 4 }}>
+      <button type="button" {...tip} tabIndex={-1} data-control={CONTROL.shield(f.id)} data-stands={f.order.guards} aria-label={`${f.name}'s shield${f.order.guards === undefined ? "" : ", before a strike"}`} style={{ ...bare, width: side, height: side, cursor: "grab", touchAction: "none", outline: "none" }} />
+    </Pinned>
+  );
+}
+
+/** What one that can strike or eat and still guard does of the two: what it is told to is lit, the other is still open. */
+const Both = (props: { readonly f: Fish; readonly size: number }) => {
+  const { order } = props.f;
+  const sign = (name: GlyphName, on: boolean): ReactNode => <span data-given={on ? "" : undefined} style={{ display: "inline-flex", ...(on ? { color: "var(--game-glow)" } : { opacity: 0.42 }) }}><Glyph name={name} size={props.size} /></span>;
+  return <span data-both={orderText(order)} style={{ marginLeft: 5, display: "inline-flex", alignItems: "center", gap: 2 }}>{sign(order.kind === "e" ? "eat" : "strike", order.kind === "s" || order.kind === "e")}{sign("guard", order.guards !== undefined)}</span>;
+};
 
 /** One that is not there yet: its numbers under its pale shape. `read`: it joins by itself once the turn is ended, and says so. */
 function GhostAnchor(props: { readonly x: Ghost; readonly at: Pt; readonly k: number; readonly size: number; readonly read: boolean }) {
@@ -990,7 +1035,7 @@ function RiderAnchor(props: { readonly g: Rider; readonly host: Fish; readonly b
     onPointerLeave: (e) => e.pointerType === "mouse" && look(false),
   });
   return (
-    <Pinned name={`fig:${g.fig}`} at={props.pin} k={props.k} style={{ zIndex: looked ? 3 : 2 }} attrs={{ "data-named": itself === null ? undefined : "" }}>
+    <Pinned name={`fig:${g.fig}`} at={props.pin} k={props.k} of={{ ...g.view, high: props.box?.h ?? 0 }} style={{ zIndex: looked ? 3 : 2 }} attrs={{ "data-named": itself === null ? undefined : "" }}>
       <div {...tip} role="img" aria-label={`${g.name}, ${g.pale ? "would ride" : "rides"} on ${host.name}`} data-rider={g.id} data-on={host.id} data-pale={g.pale ? "" : undefined} data-tip-clear={g.pale ? "" : undefined} data-goes={g.goes ?? undefined} style={{ ...bare, ...(itself === null ? {} : NAMED), boxSizing: "border-box", width: props.box?.w, height: props.box?.h, cursor: act !== null ? "pointer" : props.grabs ? "grab" : "default", touchAction: "none", ...(g.pale ? { pointerEvents: "none" } : {}) }} />
     </Pinned>
   );

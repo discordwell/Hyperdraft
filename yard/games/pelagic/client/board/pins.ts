@@ -181,7 +181,8 @@ export const tagged = (b: Pick<Board, "kin">, lane: LaneWay["lane"]): boolean =>
 
 export function livePins(s: Scene): ReadonlyMap<string, Pin> {
   const lanes = [...s.lanes].map(([ref, l]) => [`lane:${ref}`, tagOf(s.board, s.m, l.way, l)] as const);
-  return new Map([...lanes, ...figurePins(s), ...swifts(s.swiftWays())]);
+  const shields = [...s.shields].map(([id, x]) => [`shield:${id}`, { x: x.x, y: x.y, fade: x.lit }] as const);
+  return new Map([...lanes, ...figurePins(s), ...swifts(s.swiftWays()), ...shields]);
 }
 
 const swifts = (ways: readonly (Way | null)[]): readonly (readonly [string, Pin])[] =>
