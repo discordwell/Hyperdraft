@@ -522,6 +522,19 @@ def test_the_warning_stands_still_when_the_hero_has_fallen():
     assert not game.core.over and GAME.board(game, "p1")["you"]["threat_from_their_hearth"] == 0
 
 
+def test_the_warning_stands_still_when_the_keeper_is_about_to_fall():
+    """A blow is shown with whoever it kills still there: their Hearth Keeper let them take a stone back after a burn, was gone once their
+    power had been tried, and the move was refused as a fault of the game (one match in 120, found 2026-12-24)."""
+    game, me, foe = table("Mage", "Hunter")
+    lay(game, foe, "old_river", "horned_king", "aimed_shot")
+    make(game, "end")
+    keeper, s = stand(game, foe, "hearth_keeper"), game.core.sides[foe]
+    s.tended, s.mana = "burn", 9
+    assert GAME.board(game, "p1")["you"]["threat_from_their_hearth"] == 3
+    next(m for m in s.board if m.id == keeper).hp = 0
+    assert GAME.board(game, "p1")["you"]["threat_from_their_hearth"] == 0
+
+
 def test_what_a_die_decides_is_no_part_of_the_warning():
     game, me, foe = table("Mage", "Druid")
     stand(game, me, "trapper")
