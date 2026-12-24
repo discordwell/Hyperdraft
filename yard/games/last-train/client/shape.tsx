@@ -106,7 +106,9 @@ export type ThroughEvent = { readonly e: "through"; readonly n: number };
 export type LeavesEvent = { readonly e: "leaves"; readonly to: string };
 /** The empty boxcars that ride from a fight's start (`boxcars`), told as it opens: by carriage, the card each is. The train's own log says nothing of them (mechanics/train/index.ts `boxcarsRide`). */
 export type RidesEvent = { readonly e: "rides"; readonly cars: Readonly<Record<string, number>> };
-export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent | RidesEvent;
+/** A card on its way back to the hand from the carriage it burned up on as the turn ended, in the same step (engine.tsx `withBurntBack`). */
+export type BurntBackEvent = Extract<GameEvent, { readonly e: "cardMoved" }> & { readonly burntOn: number };
+export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent | RidesEvent | BurntBackEvent;
 
 /**
  * The block the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events

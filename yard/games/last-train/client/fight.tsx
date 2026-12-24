@@ -1073,7 +1073,7 @@ export function Fight(props: Props) {
         const alight = alightNow(f);
         const marks = (
           <>
-            {gone !== null && <GoneMark at={gone} now={alight} times={fight?.makes?.alight ?? 2} chip={spot.chip} />}
+            {gone !== null && <GoneMark gone={gone} now={alight} times={fight?.makes?.alight ?? 2} chip={spot.chip} />}
             <CowsMark n={f.coupled?.cows ?? 0} herd={f.coupled?.herd ?? 0} />
           </>
         );
@@ -1083,6 +1083,8 @@ export function Fight(props: Props) {
             {/* On a phone a finger's size at least about its middle: ten flatcars at 750 by 340 stood 43.5 wide, 43 tall at 712 by 300 (last-train-phone verify r1). */}
             {f.coupled === null && f.marked === null && aim === null && <FreeFlatcar flatcar={f.flatcar} rect={phone === null ? spot.drop : pressed(spot.drop)} />}
             {f.coupled !== null && f.coupled.kind !== null && !hasOwnCar(f.coupled.kind) && <CarLoad flatcar={f.flatcar} card={f.coupled} car={spot.box} />}
+            {/* Where a card that burned up on it comes back from (beats.tsx), with nothing on it any more. */}
+            <span data-zone={ZONE.car(f.flatcar)} aria-hidden="true" style={{ ...at(spot.chip), pointerEvents: "none" }} />
             {/* The carriage pointed at: its words stand clear of its small card and of what it does over that. */}
             {phone === null && top !== null && rest?.on === "carriage" && rest.flatcar === f.flatcar && <span data-tip-clear="" aria-hidden="true" style={{ ...at(raised), pointerEvents: "none" }} />}
             {f.coupled !== null && f.coupled.sits !== null && <SitsOut flatcar={f.flatcar} rect={spot.box} />}
@@ -1126,7 +1128,7 @@ export function Fight(props: Props) {
           </span>
           <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
             <Counter glyph="draw" n={held.draw} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
-            {turn !== null && <NextTurn of="draw" n={turn.next.draw} />}
+            {turn !== null && <NextTurn of="draw" n={turn.next.draw} back={turn.next.back} />}
             <Counter glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
           </span>
           {pan > 0 && <span className="row"><Pan n={pan} /></span>}
@@ -1450,7 +1452,7 @@ function PhoneParts(props: {
       <PhoneBandGround l={l} />
       <GroundCount r={p.piles[0]}>
         <Counter style={PILE_FILL} glyph="draw" n={held.draw} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
-        {props.next !== null && <NextTurn of="draw" n={props.next.draw} corner />}
+        {props.next !== null && <NextTurn of="draw" n={props.next.draw} back={props.next.back} corner />}
       </GroundCount>
       <GroundCount r={p.piles[1]}>
         <Counter style={PILE_FILL} glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
