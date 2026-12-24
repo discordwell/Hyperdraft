@@ -189,8 +189,9 @@ describe("the fight on a phone", () => {
       expect(markup).not.toContain('data-peekable="');
       const names = tabs.map((t) => /aria-label="([^"]*)"/.exec(t)![1]!.replaceAll("&#x27;", "'"));
       const slots = phoneHandSlots(l, names, names.map((x) => WIDE.get(x)!));
+      const hand = boxOf(tagsWith(markup, { "data-zone": ZONE.hand })[0]!), within = (r: Rect, o: { readonly x: number; readonly y: number }): Rect => ({ ...r, x: o.x + r.x, y: o.y + r.y });
       tabs.forEach((t, i) => {
-        near(boxOf(t), slots.slots[i]!, `${at(s)} tab ${i + 1}`);
+        near(within(boxOf(t), hand), within(slots.slots[i]!, l.hand), `${at(s)} tab ${i + 1}`);
         expect(Math.min(slots.slots[i]!.w, slots.slots[i]!.h)).toBeGreaterThanOrEqual(TAP);
       });
       // The piles: one control, where the layout puts it, a finger's size; none of the desk's three.
