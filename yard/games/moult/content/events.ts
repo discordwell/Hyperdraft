@@ -131,7 +131,7 @@ export const EVENTS: readonly EventDef[] = [
   // Most people leave the old one behind: they are bigger than it is.
   {
     id: "cupboard", act: 2, name: "Left in the Rooms", who: "cheale", leave: "Walk on",
-    says: "People who cast here leave the old shell behind. She keeps it a month, and then sells it.",
+    says: "People who moult here leave the old shell behind. She keeps it a month, and then sells it.",
     choices: [
       { label: "Buy one, and wear it over your own", pays: [{ gold: 12 }], gets: [{ wears: 8, lasts: 5 }] },
       { label: "Carry off the one too heavy to sell", pays: [{ health: 9 }], gets: [{ stands: 12, lasts: 3 }] },

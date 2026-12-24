@@ -67,7 +67,10 @@ export const linksOf = (text: Marked): Address[] => [...new Set([...text.matchAl
 export type Waits = { readonly act?: number; readonly met?: readonly string[]; readonly secret?: true; readonly unsaid?: true };
 
 /** How far the player has come, over all their runs on this device. */
-export type Reached = { readonly act: number; readonly met: ReadonlySet<string> };
+export type Reached = { readonly act: number; /** The foes met. */ readonly met: { has(id: string): boolean } };
+
+/** As far as anybody can come: for a client without runs, where nothing is still ahead. */
+export const ALL_SEEN: Reached = { act: Infinity, met: { has: () => true } };
 
 /** Whether an entry is open by what the player has seen. */
 export const isOpen = (w: Waits | undefined, at: Reached): boolean =>
@@ -92,7 +95,14 @@ type Entry = {
 export type Side = { /** "Play", "Couple": as the game says it. */ readonly side?: string; readonly text: Marked; readonly cost?: string };
 
 /** A card as found, and as it becomes: two tiers in most games, one where nothing can be bettered, more where it can be twice. */
-export type Tier = { readonly name?: string; readonly cost?: string; readonly text: readonly Side[] };
+export type Tier = {
+  readonly name?: string;
+  /** As it stands on the card: "2", or words and signs of the game's own ("2 Torpedoes", "{1}{B}"). */
+  readonly cost?: string;
+  /** The cost as one number, where it is no plain number itself: the list of cards is sorted and cut down by it. */
+  readonly worth?: number;
+  readonly text: readonly Side[];
+};
 
 /** Things that belong together, under a line that says why: "It makes Heat. These use it:". */
 export type Row = { readonly head: string; readonly with: readonly Address[] };
@@ -283,7 +293,7 @@ export type PageEntry = Entry & { readonly text: readonly Marked[] };
 export type Ask = { readonly id: string; readonly on: Address; readonly q: string; readonly a: Marked; /** Other ways to ask the same. Nothing shows them. */ readonly also?: readonly string[] };
 
 /** A sign that stands on the page, without its number: the list of signs says them all. */
-export type SignEntry = { readonly sign: string; readonly name: string; readonly line: string; readonly to?: Address };
+export type SignEntry = { readonly sign: string; readonly name: string; readonly line: string; readonly to?: Address; /** The head it stands under with the others of its kind: "On a card". Absent: it stands over a foe. */ readonly under?: string };
 
 /** One step of how a turn goes. What it speaks of stands beside it: cards, foes, signs, drawn by the game itself. */
 export type Step = { readonly head: string; readonly text: Marked; readonly shows?: readonly Pic[] };

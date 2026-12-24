@@ -2,7 +2,7 @@
 // without another of the game's words in it, what the cards are about, what a foe looks like. Tips on play are in
 // hints.ts, what the bestiary tells in leaves.ts, and every number here is read from the game.
 
-import type { CardDef, CaseDef } from "../../../packages/core/src/index.ts";
+import type { CardDef } from "../../../packages/core/src/index.ts";
 import { cardTextAt } from "../../../packages/core/src/index.ts";
 import type { Address, EventEntry, EventKind, Row, SignEntry, StopEntry } from "../../../packages/wiki/src/entries.ts";
 import type { OwnEntries, OwnFoe } from "../../../packages/wiki/src/entries-own.ts";
@@ -20,8 +20,6 @@ import { game } from "../content/index.ts";
 import { PEOPLE } from "../content/people.ts";
 import { jarCards } from "../content/potions.ts";
 import { OFFER, isLoy } from "../mechanics/beasts/loy.ts";
-import type { RoomData } from "../mechanics/beasts.ts";
-import { MOULT } from "../mechanics/kinds.ts";
 import { TUNING } from "../mechanics/moult.ts";
 import { hints } from "./hints.ts";
 import { LAST, said } from "./run.ts";
@@ -86,7 +84,7 @@ const GROUPS: OwnEntries["groups"] = [
   { id: "junk", name: "What gets into your deck", chip: "Junk", line: "You don't want these. Some choices and some foes put them there." },
 ];
 /** What a card of the game's own mechanic does, by its text, as one looks for it. */
-const DOES: readonly (readonly [string, RegExp])[] = [["damage", /\bdeals? |as damage|damage to/i], ["every foe", /every foe/i], ["shell", /\bgain[^.]*Shell/i], ["might", /Might/], ["moult", /\bmoult/i], ["draw", /\bdraw/i], ["energy", /energy/i], ["limbs", /\blimb/i], ["the cast", /\bcast/i], ["soft", /\bSoft\b/], ["heal", /\bheal/i]];
+const DOES: readonly (readonly [string, RegExp])[] = [["damage", /\bdeals? |as damage|damage to/i], ["every foe", /every foe/i], ["shell", /\bgain[^.]*Shell/i], ["might", /Might/], ["moult", /\bmoult/i], ["draw", /\bdraw/i], ["energy", /energy/i], ["limbs", /\blimb/i], ["the old shell", /\bold shell/i], ["soft", /\bSoft\b/], ["heal", /\bheal/i]];
 const textOf = (id: string): string => { const c = content.cards[id as never] as CardDef; return `${cardTextAt({ game, combat: null }, c, 0)} ${c.type === "junk" ? "" : cardTextAt({ game, combat: null }, c, 1)}`; };
 
 // ---- the foes -------------------------------------------------------------------------------------------------------
@@ -182,7 +180,7 @@ const QUESTIONS: OwnEntries["questions"] = [
   { id: "moult-cannot", on: "t:moult", q: "Why can't I moult?", a: "With no [[t:holds|Shell]] on there is nothing to climb out of. Put some on first.", also: ["moult button does nothing", "moult is greyed out"] },
   { id: "limb-back", on: "t:limb", q: "How do I get a limb back?", a: "The first [[t:moult|moult]] of a turn grows them all back.", also: ["I lost an arm", "grow back a limb", "regrow limbs"] },
   { id: "limb-cards", on: "t:limb", q: "Why do I draw fewer cards?", a: "You lost a limb. You draw one card fewer each turn for every one that is gone.", also: ["why is my hand smaller", "only four cards"] },
-  { id: "cast-for", on: "t:cast", q: "What is the old shell for?", a: "It lies there until a card uses it. Stood up, it takes the hits before you do.", also: ["what does the cast do", "empty shell"] },
+  { id: "cast-for", on: "t:cast", q: "What is the old shell for?", a: "It lies there until a card uses it. Stood up, it takes the hits before you do.", also: ["what does the old shell do", "empty shell"] },
 ];
 
 /** The way to win (hints.ts) that each kind of deck is, by what the cards themselves say they serve. */
@@ -199,11 +197,9 @@ const goesOfBoss = (to: Address): readonly Row[] => Object.values(content.relics
   return to === `r:${r.id}` && foes.length > 0 ? [{ head: "Only this boss leaves it", with: [...new Set(foes)] }] : [];
 });
 
-/** Who comes into a fight later, on Hard, does so only from one stop of the act on (content/foes/kit.ts `late`). */
-const when: OwnEntries["when"] = (fight, foe) => {
-  const room = content.cases[fight as never] as CaseDef, late = (room.mech?.[MOULT] as unknown as RoomData | undefined)?.late;
-  const n = (room.hardWaves ?? []).flatMap((w) => w.enemies).filter((e) => e.enemy === foe).length;
-  return n === 0 || late === undefined ? undefined : `Only on Hard, from stop ${late.from} of the act on, as your turn 2 ends${n > 1 ? `: ${n} of them` : ""}`;
+/** The thing whose picture says best what a word means. */
+const SHOWS: OwnEntries["shows"] = {
+  moult: "c:skinoff", holds: "c:plate", limb: "c:arm", cast: "c:claw", grit: "c:crusher", exposed: "c:pickin", shaken: "c:show", bleeding: "c:stick", soft: "c:slip", energy: "c:pay", goes: "c:eat",
 };
 
 export const entries: OwnEntries = {
@@ -213,7 +209,7 @@ export const entries: OwnEntries = {
     relicHow: { common: "In hard fights, oysters and shops.", uncommon: "In hard fights, oysters and shops.", rare: "The same places, less often.", fence: "Only in shops.", boss: "Only a boss leaves them. Most take something, too.", starter: "You start with it." },
     rarities: { fence: "shop" },
     helper: { name: "The bestiary", pic: "e:watchman" },
-    examples: ["how do I get a limb back", "a name, a number, a word", "snail", "why did it attack me", "14 damage", "what does Moult do"],
+    examples: ["how do I get a limb back", "why can't I moult", "snail", "why did it attack me", "14 damage", "what is the old shell for"],
   },
   sections: {
     how: { pic: "page/her" }, cards: { pic: "c:crusher" }, foes: { pic: "e:stag" }, relics: { pic: "r:stone" }, events: { pic: "event/scales" }, words: { pic: "glyph:moult" },
@@ -221,6 +217,7 @@ export const entries: OwnEntries = {
   },
   how: HOW,
   plain: PLAIN,
+  shows: SHOWS,
   first: ["holds", "moult", "grit", "soft", "limb", "cast", "energy"],
   wordGroups: [
     { id: "fight", name: "In a fight", words: ["holds", "moult", "soft", "limb", "cast", "energy", "goes"] },
@@ -239,7 +236,6 @@ export const entries: OwnEntries = {
   foes: FOES,
   aims: { limbs: "your limbs", cast: "your old shell", shell: "your Shell", hand: "your cards", relics: "your relics" },
   unsaid: Object.keys(content.enemies).filter((id) => LAST.is(id)),
-  when,
   events, eventKinds, stops,
   questions: QUESTIONS,
   signs: keyOfSigns(),

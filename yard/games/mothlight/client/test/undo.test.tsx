@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { Difficulty } from "../../../../packages/core/src/index.ts";
 import { Session } from "../../../../packages/shell/src/session/session.ts";
 import type { Shape } from "../engine.tsx";
+import { stoodAt } from "../../../../packages/shell/src/session/stood.ts";
+import { undoLine } from "../../../../packages/shell/src/ui/UndoButton.tsx";
+import { placesAhead } from "../ahead.ts";
 import client from "../index.tsx";
 
 const begun = (difficulty: Difficulty, seed = 1): Session<Shape> =>
@@ -31,7 +34,7 @@ function reach(difficulty: Difficulty, there: (s: Session<Shape>) => boolean): S
 
 // The owner, 2026-12-24: "It should also let you undo shopping decisions and choices when you haven't moved on yet".
 describe.each(["regular", "hard"] as const)("on %s", (difficulty) => {
-  it("what a shop sold can be taken back on the chart too, and not once Pip has sailed", () => {
+  it("what a shop sold can be taken back on the chart too, and once Pip has sailed on Regular alone", () => {
     const s = reach(difficulty, (x) => at("fence")(x) && keys(x).some((k) => /^buy(Card|Relic)/.test(k)));
     const { gold, deck, relics } = s.obs().run, from = s.undoDepth();
     press(s, /^buy(Card|Relic)/);
@@ -44,7 +47,7 @@ describe.each(["regular", "hard"] as const)("on %s", (difficulty) => {
     expect([s.obs().run.gold, s.obs().run.deck, s.obs().run.relics]).toEqual([gold, deck, relics]);
     press(s, /^leaveFence/);
     press(s, /^travel/);
-    expect(s.undoDepth()).toBe(0);
+    expect(s.undoDepth()).toBe(difficulty === "regular" ? from + 2 : 0);
   });
 
   it("a card taken after a fight can be put back from the chart", () => {
@@ -76,4 +79,22 @@ it("a rest at a cove and an answer in the dark water can be taken back", () => {
     s.undo();
     expect([s.obs().run, s.obs().road]).toEqual([run, road]);
   }
+});
+
+it("the place Undo leads back into stays ready till Pip sails", () => {
+  const s = reach("regular", (x) => at("fence")(x)), shop = `shop-${s.obs().run.act}`;
+  press(s, /^leaveFence/);
+  expect(placesAhead(s.obs())).toContain(shop);
+});
+
+it("Undo says where it leads in the game's own words", () => {
+  const says = (s: Session<Shape>): string => undoLine({ to: stoodAt(client, s.undoTo()!), before: s.undoName()! }, "yet");
+  const cove = reach("regular", (x) => at("board")(x) && keys(x).includes("offDuty:study"));
+  press(cove, /^offDuty:study/);
+  expect(says(cove)).toBe("Back to the cove: before Practise.");
+  const shop = reach("regular", at("fence"));
+  // The stop one sailed from was a fight, and it said "Back to Harbour Seal: before Go to the Shop." (2026-12-24)
+  expect(says(shop)).toMatch(/^Back to the map: before Go to the Shop/);
+  press(shop, /^leaveFence/);
+  expect(says(shop)).toBe("Back to the shop: before Leave the shop.");
 });

@@ -14,6 +14,7 @@ import { actionDef, activeTriggers, answerOf, calledWaves, caseDef, caseHere, de
 import type { Clock } from "./clock.ts";
 import { cameAnyway, timeCost } from "./clock.ts";
 import { lastingValue, wonWorth } from "./lasting.ts";
+import { aboveTheLoss } from "./loss.ts";
 
 export type EvalWeights = {
   readonly win: number;
@@ -875,11 +876,11 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
  * The value of a sample at a leaf: after the enemy turn, or an encounter that has ended. `ctx` holds what the
  * search's root knows (LeafContext): a Habit it saw in hand is worth its value while it is in play here. What the fight
  * has done to the run's deck for good counts at every leaf the run lives through (lasting.ts), and past a fight's
- * ordinary length so does the time (clock.ts).
+ * ordinary length so does the time (clock.ts). However low that comes, it stays over a death's (loss.ts).
  */
 export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
   const v = fightValue(es, w, ctx);
-  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : v + lastingValue(es) - timeCost(ctx.clock, es);
+  return es.enc.outcome === "loss" || es.run.hp <= 0 ? v : aboveTheLoss(v + lastingValue(es) - timeCost(ctx.clock, es), w.loss);
 }
 
 /** He is about to make the move he told of a turn before, and it can still be stopped (EvalWeights.told). */

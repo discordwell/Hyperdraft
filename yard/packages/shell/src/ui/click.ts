@@ -46,11 +46,14 @@ export function swallowReleaseClick(on: EventTarget = window, pass?: (e: Event) 
 }
 
 /**
- * The click a press was meant as, where the browser makes none (ui/kept-click.ts) or one that lands elsewhere (ui/drag.ts):
- * a true one, which every guard on a press's click meets as it would the browser's.
+ * The click a press was meant as, where the browser makes none (ui/kept-click.ts), one that lands elsewhere (ui/drag.ts) or
+ * one too early (ui/kept-press.ts): a true one, which every guard on a press's click meets as it would the browser's.
+ * `mark` has it before it is made.
  */
-export function clickFor(on: EventTarget, at: Pick<PointerEvent, "clientX" | "clientY">): void {
-  on.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window, detail: 1, clientX: at.clientX, clientY: at.clientY }));
+export function clickFor(on: EventTarget, at: Pick<PointerEvent, "clientX" | "clientY">, mark?: (click: Event) => void): void {
+  const click = new MouseEvent("click", { bubbles: true, cancelable: true, view: window, detail: 1, clientX: at.clientX, clientY: at.clientY });
+  mark?.(click);
+  on.dispatchEvent(click);
 }
 
 /**

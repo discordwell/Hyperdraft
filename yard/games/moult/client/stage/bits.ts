@@ -270,7 +270,7 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
       return true;
     }
     case "cloud": {
-      // Quicklime, as the book draws a cloud: round after round in one line of ink, flat within; it stands, and goes from its edge.
+      // Burning Powder, as the book draws a cloud: round after round in one line of ink, flat within; it stands, and goes from its edge.
       const n = 11, wide = b.size * (0.13 + 0.05 * b.force), k = ease.out(part(u, 0, 110)), goes = part(u, 330, 640);
       if (goes >= 1) return false;
       const rounds = Array.from({ length: n }, (_, i) => {

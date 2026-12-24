@@ -8,12 +8,14 @@
 // handler, the hosted run-log service and the reader take them unchanged; a shell game's header names its game by its
 // manifest id and its start by its setup and profile, and names no cold open (the chassis's own word): `coldOpen` is
 // written empty because format 1 asks for it. An action an undo may still take back stays home until an action that
-// cannot be undone settles it, so a line sent is never withdrawn and every chunk is append-only. The whole recorder is
-// plain JSON, saved with the run. Pure: no DOM, no Node.
+// cannot be undone settles it (on Regular the one that wins an act's last fight, session/way.ts), so a line sent is never
+// withdrawn and every chunk is append-only. A run that ended is written whole, and one gone back into after that only
+// adds: its next line says after which action it goes on (@yard/protocol RunLogAction.back). The whole recorder is plain
+// JSON, saved with the run. Pure: no DOM, no Node.
 
 import type { ClientInfo, Look, RunLogAction } from "@yard/protocol";
 import type { ActionKey, Difficulty, Engine, GameShape, RecordStart, StateOf } from "../game.ts";
-import { HASH_EVERY, RUNLOG_FORMAT } from "../../../protocol/src/runlog/format.ts";
+import { HASH_EVERY, RUNLOG_FORMAT, standing } from "../../../protocol/src/runlog/format.ts";
 import { stateHash } from "../../../protocol/src/runlog/hash.ts";
 
 /** What a header says of the run's start: the setup, and the profile the engine started it from. */
@@ -43,6 +45,8 @@ export type RecordHeader = {
   readonly start: string;
   readonly source: "live";
   readonly client?: ClientInfo;
+  /** The run could go back freely (@yard/protocol RunLogHeader.free). */
+  readonly free?: true;
 };
 
 export type RecordFooter = {
@@ -54,6 +58,8 @@ export type RecordFooter = {
   readonly undo?: readonly string[];
   readonly look?: readonly Look[];
   readonly ms?: number;
+  /** @yard/protocol RunLogFooter.back. */
+  readonly back?: number;
 };
 
 export type RecordLine = RecordHeader | RunLogAction | RecordFooter;
@@ -75,10 +81,15 @@ export type RecordState = {
   readonly lastAt: number | null;
   /** How long the replay of that action ran before the player could act; absent until it ends. */
   readonly wait?: number;
+  /** The number of the last settled action that stands, where the run was gone back into after its end; absent: they all do. */
+  readonly back?: number;
   /** Lines already handed out in chunks, and the next chunk's number. */
   readonly sent: number;
   readonly chunk: number;
 };
+
+/** The characters of lines one chunk carries at most: a page being hidden sends 64 KB and no more, and an act of a run that can go back freely is sent at once. */
+const CHUNK_CHARS = 40_000;
 
 /** Look-ups kept between two actions; the next is kept as "more" and the rest dropped (as @yard/protocol's LOOK_CAP). */
 export const LOOK_CAP = 64;
@@ -86,6 +97,11 @@ export const LOOK_CAP = 64;
 const noWait = (s: RecordState): RecordState => {
   const { wait: _, ...rest } = s;
   return rest;
+};
+/** Gone back to after the action of this number, or (undefined) to where every settled action stands. */
+const goneTo = (s: RecordState, back: number | undefined): RecordState => {
+  const { back: _, ...rest } = s;
+  return back === undefined ? rest : { ...rest, back };
 };
 
 /** The game as the record needs it: its id, and the engine's build and hash. */
@@ -107,6 +123,7 @@ export function recordHeader<G extends GameShape>(game: RecordGame<G>, init: Rec
     start: stateHash(state),
     source: "live",
     ...(init.client === null ? {} : { client: init.client }),
+    ...(init.setup.difficulty === "regular" ? { free: true as const } : {}),
   };
 }
 
@@ -140,22 +157,29 @@ export class RunRecord<G extends GameShape> {
     return this.s.lines[0] as RecordHeader;
   }
 
-  /** Actions recorded so far, tentative ones included. */
-  private actions(): number {
-    return this.s.lines.length - 1 + this.s.tentative.length;
+  /** The settled actions, and all of them that stand where none was gone back over since. */
+  private settled(): RunLogAction[] {
+    return this.s.lines.flatMap((l) => (l.t === "act" ? [l] : []));
+  }
+
+  /** The number of the last action recorded, tentative ones included: no number is given twice. */
+  /** How many steps the run has taken that stand. */
+  actions(): number {
+    return this.settled().length + this.s.tentative.length;
   }
 
   get finished(): boolean {
-    return this.s.lines[this.s.lines.length - 1]?.t === "end";
+    return this.s.back === undefined && this.s.tentative.length === 0 && this.s.lines[this.s.lines.length - 1]?.t === "end";
   }
 
   /**
-   * One action the engine took, as `after` stands once it is: `undoable` is whether an undo may take it back now; any
-   * other action settles every action before it.
+   * One action the engine took, as `after` stands once it is: `undoable` is whether it may be taken back now, by an undo
+   * or with its whole turn; any other action settles every action before it.
    */
   commit(key: ActionKey, after: StateOf<G>, undoable: boolean): void {
     if (this.finished) return;
     const at = this.now?.() ?? null;
+    if (this.again(key, at)) return;
     const n = this.actions() + 1;
     const s = this.s;
     const line: RunLogAction = {
@@ -167,10 +191,20 @@ export class RunRecord<G extends GameShape> {
       ...(s.undo.length > 0 ? { undo: s.undo } : {}),
       ...(s.look.length > 0 ? { look: s.look } : {}),
       ...(n % HASH_EVERY === 0 ? { hash: stateHash(after) } : {}),
+      ...(s.back === undefined ? {} : { back: s.back }),
     };
     const tentative = [...s.tentative, { line, lastAt: s.lastAt }];
-    const base = noWait(s);
+    const base = goneTo(noWait(s), undefined);
     this.s = undoable ? { ...base, tentative, undo: [], look: [], lastAt: at } : { ...base, lines: [...s.lines, ...tentative.map((x) => x.line)], tentative: [], undo: [], look: [], lastAt: at };
+  }
+
+  /** Whether the action is the one gone back over last in a run that had ended: it stands again as it was written, and with the last of them the end. */
+  private again(key: ActionKey, at: number | null): boolean {
+    if (this.s.back === undefined || this.s.tentative.length > 0) return false;
+    const all = standing(this.settled()), next = all.findIndex((a) => a.n > this.s.back!);
+    if (all[next]?.key !== key) return false;
+    this.s = { ...goneTo(noWait(this.s), next === all.length - 1 ? undefined : all[next]!.n), lastAt: at };
+    return true;
   }
 
   /** The player can act again: the next action carries how long the replay of the last one held them as its `wait`. */
@@ -184,9 +218,14 @@ export class RunRecord<G extends GameShape> {
   undo(): void {
     const t = this.s.tentative;
     const last = t[t.length - 1];
-    if (last === undefined) return;
+    if (last === undefined) {
+      // One written already stays, and the next line says that it was gone back over.
+      const all = standing(this.settled(), this.s.back);
+      if (all.length > 0) this.s = { ...goneTo(noWait(this.s), all.at(-2)?.n ?? 0), lastAt: null };
+      return;
+    }
     this.s = {
-      ...noWait(this.s),
+      ...goneTo(noWait(this.s), last.line.back),
       tentative: t.slice(0, -1),
       undo: [...(last.line.undo ?? []), ...this.s.undo, last.line.key],
       look: [...(last.line.look ?? []), ...this.s.look],
@@ -194,6 +233,26 @@ export class RunRecord<G extends GameShape> {
       // The time runs again from the action before the one taken back, and so does the wait for its replay.
       ...(last.line.wait === undefined ? {} : { wait: last.line.wait }),
     };
+  }
+
+  /** The last `n` actions were never taken: unlike an undo, nothing after them says that they were. */
+  forget(n: number): void {
+    const first = this.s.tentative[this.s.tentative.length - n];
+    if (first === undefined) return;
+    this.s = {
+      ...goneTo(noWait(this.s), first.line.back),
+      tentative: this.s.tentative.slice(0, -n),
+      undo: first.line.undo ?? [],
+      look: first.line.look ?? [],
+      lastAt: first.lastAt,
+      ...(first.line.wait === undefined ? {} : { wait: first.line.wait }),
+    };
+  }
+
+  /** Every action but the last `n` is settled: nothing takes them back any more. */
+  settle(n: number): void {
+    const from = Math.max(0, this.s.tentative.length - n);
+    if (from > 0) this.s = { ...this.s, lines: [...this.s.lines, ...this.s.tentative.slice(0, from).map((x) => x.line)], tentative: this.s.tentative.slice(from) };
   }
 
   /** The player looked at something: the same look twice in a row counts once; past LOOK_CAP the rest are one "more". */
@@ -206,28 +265,39 @@ export class RunRecord<G extends GameShape> {
   /** The footer: the run ended (won or lost) or was abandoned, as `state` stands. Settles every action first. */
   finish(state: StateOf<G>, result: "won" | "lost" | "abandoned", endedAt: string | null): void {
     if (this.finished) return;
+    const n = this.actions();
     const lines = [...this.s.lines, ...this.s.tentative.map((x) => x.line)];
     const at = this.now?.() ?? null;
     const footer: RecordFooter = {
       t: "end",
-      n: lines.length - 1,
+      n,
       hash: stateHash(state),
       endedAt,
       summary: { result },
       ...(this.s.undo.length > 0 ? { undo: this.s.undo } : {}),
       ...(this.s.look.length > 0 ? { look: this.s.look } : {}),
       ...(at !== null && this.s.lastAt !== null ? { ms: Math.max(0, Math.round(at - this.s.lastAt)) } : {}),
+      ...(this.s.back === undefined ? {} : { back: this.s.back }),
     };
-    this.s = { ...this.s, lines: [...lines, footer], tentative: [], undo: [], look: [] };
+    this.s = { ...goneTo(this.s, undefined), lines: [...lines, footer], tentative: [], undo: [], look: [] };
   }
 
-  /** The settled lines not yet handed out, as the next chunk; null when there are none. */
-  takeChunk(): RecordChunk | null {
-    const fresh = this.s.lines.slice(this.s.sent);
-    if (fresh.length === 0) return null;
-    const chunk: RecordChunk = { runId: this.header.runId, chunk: this.s.chunk, lines: fresh };
-    this.s = { ...this.s, sent: this.s.lines.length, chunk: this.s.chunk + 1 };
-    return chunk;
+  /** The settled lines not yet handed out, as the next chunks; none when there are none. */
+  takeChunks(): RecordChunk[] {
+    const out: RecordLine[][] = [];
+    let room = 0;
+    for (const l of this.s.lines.slice(this.s.sent)) {
+      const chars = JSON.stringify(l).length;
+      if (chars > room) {
+        out.push([]);
+        room = CHUNK_CHARS;
+      }
+      out.at(-1)!.push(l);
+      room -= chars;
+    }
+    const chunks = out.map((lines, i): RecordChunk => ({ runId: this.header.runId, chunk: this.s.chunk + i, lines }));
+    this.s = { ...this.s, sent: this.s.lines.length, chunk: this.s.chunk + chunks.length };
+    return chunks;
   }
 
   /** Every line so far, tentative actions included (the browser's history, a test). */

@@ -28,7 +28,9 @@ const peek = (s: CageState): PlainState | undefined => s.fam?.plain;
 /** A trophy's plain use, where it has one here. */
 const useOf = (k: TrophyKey): PlainUse | undefined => (PLAIN as Partial<Readonly<Record<TrophyKey, PlainUse>>>)[k];
 const USES = Object.entries(PLAIN) as readonly (readonly [TrophyKey, PlainUse])[];
-const heldOn = (r: RuleCtx["r"], on: PlainUse["on"]): typeof USES => USES.filter(([k, u]) => u.on === on && r[k]);
+const usesOn = new Map<PlainUse["on"], typeof USES>();
+for (const [, { on }] of USES) if (!usesOn.has(on)) usesOn.set(on, USES.filter(([, u]) => u.on === on));
+const heldOn = (r: RuleCtx["r"], on: PlainUse["on"]): typeof USES => (usesOn.get(on) ?? []).filter(([k]) => r[k]);
 
 /** The loose thing with the most nerve, the first on the board on a tie. */
 const hardest = (all: readonly ThingView[]): readonly ThingView[] => all.reduce<readonly ThingView[]>((best, th) => (best[0] === undefined || th.nerve > best[0].nerve ? [th] : best), []);

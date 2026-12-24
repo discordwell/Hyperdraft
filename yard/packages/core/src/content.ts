@@ -1592,6 +1592,8 @@ export type RowScene = {
   readonly act: ActNo;
   /** The row, counted from 0 as the spacing counts (`MapSpacing`); the map shows it as row + 1, the run's day. */
   readonly row: number;
+  /** Only a run these hold for sees it, or has done what it does. Absent: every run. */
+  readonly when?: readonly Condition[];
   /** Its pictures, each the first choice whose conditions hold (rule 105), as an act's cutscenes are. */
   readonly panels: readonly EndingSlot[];
   /**
