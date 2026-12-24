@@ -188,12 +188,12 @@ export const bilgePump = part({
 // ---------------------------------------------------------------------------
 // With one place of their own.
 
-/** What it weighs when it is drawn: `fell`: how often it was thrown or broke in this fight; `iron`: what it took from the ships it broke. */
-const weighs = (a: Hand | Card, n: { readonly x: number; readonly more: number }): number => n.x + n.more * Number(a.ever["fell"] ?? 0) + Number(a.ever["iron"] ?? 0);
+/** What it weighs when it is drawn: `iron`: what it has gained in this fight. */
+const weighs = (a: Hand | Card, n: { readonly x: number }): number => n.x + Number(a.ever["iron"] ?? 0);
 export const paperweight = part({
   id: "paperweight", name: "Hull Iron", family: "taken", rarity: "common", looks: "plate", grip: 0, places: 1, n: { x: 7, more: 7 },
-  // It counts by its own throws (asked for so, 2026-12-24): the first is one container's, the third is three.
-  text: "Can't grab. Another hand can grab it and throw it in the same turn, like a missile of {x}. Each time it is thrown, it comes back {more} larger.",
+  // It grows by its own hits (asked for so, 2026-12-24): one ship a turn makes 7, 14, 21, and whoever throws it through three makes three steps at once.
+  text: "Can't grab. Another hand can grab it and throw it in the same turn, like a missile of {x}. It comes back {more} larger for each ship it hits.",
   job: "the stone that comes home",
   // The engine does the rest: such a thing takes a place, and goes among the spent when it breaks or nobody holds it.
   on: {
@@ -203,11 +203,11 @@ export const paperweight = part({
       if (x) c.memo(x, "swift", 1);
       if (x && has(a, "paperweight", "own")) c.memo(x, "free", 1);
     },
-    goesHome: (c, card, n, broke, back) => {
-      const iron = has(card, "paperweight", "metal") ? broke : 0;
+    goesHome: (c, card, n, { hit, broke }, back) => {
+      const more = n.more * hit + (has(card, "paperweight", "metal") ? broke : 0);
       c.ever(card, "soon", 1);
-      if (iron > 0) c.ever(card, "iron", Number(card.ever["iron"] ?? 0) + iron);
-      if (back) c.grow(back, n.more + iron);
+      c.ever(card, "iron", Number(card.ever["iron"] ?? 0) + more);
+      if (back) c.grow(back, more);
       return weighs(card, n);
     },
   },

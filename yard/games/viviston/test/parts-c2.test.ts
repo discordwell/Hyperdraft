@@ -8,7 +8,7 @@ import { resultOf } from "../fight/door.ts";
 import { start } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
 import type { Rank } from "../rules/types.ts";
-import { allowed, ask, board as laid, events, K, press, stowKey, type Board } from "./board.ts";
+import { allowed, ask, board as laid, events, K, night, press, stowKey, type Board } from "./board.ts";
 
 type Shot = { readonly rib: number; readonly n: number; readonly t?: string; readonly in?: number };
 type Post = { readonly hull?: number; readonly pull?: number; readonly shots?: readonly Shot[] };
@@ -184,6 +184,17 @@ describe("Hull Iron", () => {
     expect([hull(round(s), "f2"), lies(round(s))?.n]).toEqual([100 - first, first + more]);
     const t = board({ hand: ["paperweight:0", "longNose+own"], foes: [{}] }), id = lies(t)?.id;
     expect(lies(press(t, `grab:a1:${id}`, `throw:${id}:f2`))?.n).toBe(first + more - 1);
+  });
+  it("larger for each ship it hits: three, thrown by a Long Lance or by a Stoop that breaks up", () => {
+    const by = (hand: string): number | undefined => lies(round(board({ hand: ["paperweight:0", hand], foes: [{}, {}, {}] })))?.n;
+    expect([by("palm"), by("longNose"), by("bigLoudOne+own")]).toEqual([first + more, first + 3 * more, first + 3 * more]);
+  });
+  // The page asks what a press would do before it is made: that must leave the iron as it is (2026-12-24).
+  it("is not larger for a throw that was only looked at", () => {
+    const lie = board({ hand: ["paperweight+metal:0", "bigLoudOne"], foes: [{}] }), id = lies(lie)?.id, s = press(lie, `grab:a1:${id}`), aloft = press(s, `throw:${id}:f2`);
+    night(aloft); night(aloft);
+    expect(lies(press(aloft, "end"))?.n).toBe(first + more);
+    expect(lies(press(s, "drop:a1", "end"))?.n).toBe(first);
   });
   it("takes a place, held or not; Hung Outside: none while it is held", () => {
     const s = board({ hand: ["paperweight", "palm"], foes: [{}] });

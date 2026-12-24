@@ -410,22 +410,21 @@ export const jackInTheBox = part({
 // Uncommons.
 
 export const bigLoudOne = part({
-  id: "bigLoudOne", name: "Stoop", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: { more: 7 },
+  id: "bigLoudOne", name: "Stoop", family: "taken", rarity: "uncommon", looks: "battery", grip: 3, places: 1, n: {},
   // It counts by the throws of the turn (asked for so, 2026-12-24): alone it is one container, late.
-  text: "Can throw a container, wreck or missile in the turn it grabs it. It lands as the turn ends, {more} larger for every other throw of this turn.",
+  text: "Can throw what it grabs at once. It lands as the turn ends, larger by the number of every other throw of this turn.",
   job: "one blow out of all that is thrown in a turn",
   on: {
     again: (c, _a, _n, id) => c.thing(id) !== undefined,
-    hurls: (c, a, n, id, to) => {
+    hurls: (c, a, _n, id, to, own) => {
       const x = c.thing(id);
       if (!x || !c.foe(to)) return false;
       c.words(x, a);
-      // This throw has been counted already.
-      c.grow(x, n.more * (c.s.now.threw - 1), a.id);
+      c.grow(x, (c.s.now.flung ?? 0) - own, a.id);
       c.loft(x, to);
       return true;
     },
-    alsoThrown: (c, x, n) => c.grow(x, n.more),
+    alsoThrown: (c, x, _n, t) => c.grow(x, t.n),
   },
   own: {
     name: "Breaks Up", grip: 4, text: "It hits every ship.",
@@ -438,17 +437,17 @@ export const bigLoudOne = part({
 });
 
 export const longNose = part({
-  id: "longNose", name: "Long Lance", family: "taken", rarity: "uncommon", looks: "horn", grip: 6, places: 2, n: { less: 1 },
-  // One throw at the whole row (asked for so, 2026-12-24): a hand that only throws harder decides nothing.
-  text: "Can throw a container, wreck or missile in the turn it grabs it. It hits every ship from there to the right, each for its full number.",
+  id: "longNose", name: "Long Lance", family: "taken", rarity: "uncommon", looks: "horn", grip: 6, places: 2, n: { more: 7, less: 1 },
+  // One throw at the whole row, harder with each ship it goes through (asked for so, 2026-12-24).
+  text: "Can throw what it grabs at once, through every ship to the right, each {more} harder than the last.",
   job: "one throw through the whole row",
   on: {
     again: (c, _a, _n, id) => c.thing(id) !== undefined,
-    pierces: (c, _a, _n, id) => c.thing(id) !== undefined,
+    pierces: (c, _a, n, id) => (c.thing(id) ? n.more : undefined),
     fliesOn: (c, _a, _n, id, done) => (c.thing(id) ? behind(c, done.at(-1) ?? null)?.id : undefined) ?? null,
   },
   own: {
-    name: "Comes Round", grip: 7, text: "After the last ship it comes back to this hand, {less} smaller for each ship it hit.",
+    name: "Comes Round", grip: 7, text: "Then it comes back to this hand, {less} smaller for each ship.",
     on: {
       comesBack: (c, _a, _n, id) => (c.thing(id) ? "whole" : undefined),
       threw: (c, a, n, t) => { const x = c.thing(t.id); if (x && c.held(a).includes(x.id)) c.grow(x, -n.less * t.hit.length, a.id); },
