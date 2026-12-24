@@ -1,0 +1,548 @@
+"""What `src/wiki/about/mtg.py` says of the cards of the eight decks, played on the table from a position laid by hand."""
+from __future__ import annotations
+
+import re
+
+import pytest
+from played import plays, unplayed
+
+from src.cards import ALL_CARDS
+from src.wiki import about
+from src.wiki.about import mtg as said
+from tests.table.mtg_table import Passer, do, labels, names, table
+
+ELVES, CUB, LYNX, RIDDLER = "Llanowar Elves", "Badgermole Cub", "Sunspine Lynx", "Quantum Riddler"
+SENTINEL, REGENT, HELLKITE, CLAW = "Sentinel of the Nameless City", "Marang River Regent", "Nova Hellkite", "Hired Claw"
+WALL, REVENANT = "Demon Wall", "Qarsi Revenant"
+VIVIEN = ("Vivien Reid", {"counters": {"loyalty": 5}})
+
+
+def one(match, name: str, side: str = "") -> dict:
+    """The card of this name, on this side's table if one is named."""
+    board = match.board()
+    there = [i for part in ("creatures", "lands", "others") for i in board[side][part]] if side else board["cards"]
+    return next(board["cards"][i] for i in there if board["cards"][i]["name"] == name)
+
+
+def size(match, name: str, side: str = "you") -> tuple[int, int]:
+    c = one(match, name, side)
+    return c["power"], c["toughness"]
+
+
+def life(match) -> tuple[int, int]:
+    return match.board()["you"]["life"], match.board()["foe"]["life"]
+
+
+def may(match, *parts: str) -> bool:
+    return any(all(p in l for p in parts) for l in labels(match))
+
+
+def go(match, *parts: str) -> None:
+    """The first move whose label holds all of these."""
+    do(match, next(l for l in labels(match) if all(p in l for p in parts)))
+
+
+def on(match) -> None:
+    """Whatever is asked in between is let happen."""
+    while (idle := next((l for l in labels(match) if l.startswith(("Go on without", "Let ", "No blocks"))), None)) and not match.ended:
+        do(match, idle)
+
+
+def attack(match, *names_: str) -> None:
+    for name in names_:
+        do(match, f"Attack them with {name}")
+    do(match, "Declare the attack")
+    on(match)
+
+
+def rest(match) -> None:
+    """The end of my turn and all of theirs."""
+    do(match, "End turn")
+    on(match)
+    assert match.board()["active"] == "you" and match.board()["ask"]["kind"] == "main", match.board()["ask"]
+
+
+def choose(match) -> None:
+    """The first that may be chosen, until it is enough."""
+    while match.board()["ask"]["kind"] in ("choice", "target"):
+        do(match, next((l for l in labels(match) if l.startswith("Done")), next(l for l in labels(match) if not l.startswith("Do not"))))
+
+
+def held(match) -> int:
+    """How many cards they hold."""
+    return match.board()["foe"]["hand_size"]
+
+
+def pick(match, *wants: str) -> None:
+    """The first choice that names one of these, for each of them."""
+    for want in wants:
+        go(match, want)
+
+
+# ------------------------------------------------------------------------------------------------ made out of the cards
+
+@plays("mtg", *(f"Can I aim {n} at the player?" for n in said._BURNS))
+@pytest.mark.parametrize("name", said._BURNS)
+def test_whom_a_burn_spell_may_hit(name):
+    match = table({"board": ["Mountain"] * 3 + ["Plains"], "hand": [name]}, {"board": ["Fecund Greenshell", VIVIEN]})
+    hit = {"any target": {"player", "creature", "walker"}, "target creature or planeswalker": {"creature", "walker"}, "target creature": {"creature"}}[said.burnt(name)]
+    can = {what for what, sign in (("player", "on them"), ("creature", "Greenshell"), ("walker", "Vivien")) if may(match, f"Cast {name}", sign)}
+    assert can == hit
+    go(match, f"Cast {name}", "Greenshell")
+    deals = int(re.search(r"It deals (\d)", said._BURNS[name])[1])
+    assert one(match, "Fecund Greenshell", "foe")["damage"] == deals
+    assert life(match)[0] == (23 if name == "Lightning Helix" else 20)
+
+
+def test_what_more_the_burn_spells_do():
+    match = table({"board": ["Mountain"] * 6, "hand": ["Shock", "Burst Lightning"]}, {"board": [REGENT, "Mightform Harmonizer"]})
+    go(match, "Cast Shock", "Harmonizer"), go(match, "Cast Burst Lightning", "Harmonizer")
+    assert names(match, "foe", "graveyard") == ["Mightform Harmonizer"], "2 and 2 add up"
+    match = table({"board": ["Mountain"] * 2, "hand": ["Combustion Technique"], "graveyard": ["Firebending Lesson"] * 2}, {"board": ["Mightform Harmonizer"]})
+    go(match, "Cast Combustion Technique")
+    assert names(match, "foe", "exile") == ["Mightform Harmonizer"], "2, and 2 Lessons"
+    match = table({"board": ["Mountain"] * 5, "hand": ["Firebending Lesson"]}, {"board": ["Fecund Greenshell"]})
+    go(match, "Cast Firebending Lesson", "kick") if may(match, "Cast Firebending Lesson", "kick") else go(match, "Firebending Lesson", "{4}")
+    assert one(match, "Fecund Greenshell", "foe")["damage"] == 5
+
+
+def answered(spell: str, mine: str, *, lands: list[str], theirs: list[str], cast: str = "", **more) -> bool:
+    """Whether I may counter this spell of theirs as they cast it."""
+    match = table({"board": lands, "hand": [mine], **more}, {"board": theirs, "hand": [spell]}, active="foe", bot=lambda: Passer([cast or f"Cast {spell}"]))
+    return may(match, f"Cast {mine}")
+
+
+@plays("mtg", *(f"What can {n} counter?" for n in said._COUNTERS))
+def test_what_a_spell_counters():
+    lands = {"Disdainful Stroke": ["Island"] * 2, "Spell Snare": ["Island"], "Negate": ["Island"] * 2}
+    their = ["Forest", "Forest", "Island", "Island", "Island", "Island", "Swamp"]
+    counted = {"Disdainful Stroke": {RIDDLER, "Ouroboroid"}, "Spell Snare": {CUB, "Negate"}, "Negate": {"Stock Up"}}
+    for name, can in counted.items():
+        for spell in (RIDDLER, "Ouroboroid", CUB, "Stock Up"):
+            assert answered(spell, name, lands=lands[name], theirs=their) == (spell in can), (name, spell)
+    for name in ("Disdainful Stroke", "Spell Snare"):  # with warp, for two Islands
+        assert answered(RIDDLER, name, lands=lands[name], theirs=["Island"] * 2, cast="Cast Quantum Riddler") == (name == "Disdainful Stroke")
+
+
+VERGES = [n for n in said._ALL if n.endswith(" Verge")]
+
+
+@plays("mtg", *(f"Why does {n} give only {said._COLOUR[said.verge(n)[0]]} mana?" for n in VERGES))
+@pytest.mark.parametrize("name", VERGES)
+def test_a_verge_gives_its_second_colour_only_beside_its_kinds(name):
+    first, second, kinds = said.verge(name)
+    for beside in ("Soulstone Sanctuary", *kinds, *(n for n in said._ALL if said._subtypes(n) & set(kinds))):
+        match = table({"board": [name, beside]}, {})
+        gives = {l.rsplit(" ", 1)[1] for l in labels(match) if l.startswith(f"Tap {name}")}
+        assert gives == ({first, second} if beside != "Soulstone Sanctuary" else {first}), beside
+    match = table({"hand": [name]}, {})
+    do(match, f"Play {name}")
+    assert not one(match, name).get("tapped")
+
+
+PAID = [n for n in said._ALL if "you may pay 2 life" in ALL_CARDS[n].text and said._subtypes(n)]
+EARLY = [n for n in said._ALL if "unless you control two or fewer other lands" in ALL_CARDS[n].text]
+
+
+@plays("mtg", *(f"Pay 2 life for {n}?" for n in PAID), *(f"Why does {n} come tapped?" for n in EARLY))
+def test_lands_that_come_tapped():
+    for name in PAID:
+        for paid in (True, False):
+            match = table({"hand": [name], "board": ["Mountain"] * 4 + [LYNX]}, {})
+            do(match, f"Play {name}")
+            go(match, f"{name}: Pay 2 life" if paid else f"{name}: Tapped")
+            assert life(match)[0] == (18 if paid else 20) and bool(one(match, name).get("tapped")) != paid
+    for name in EARLY:
+        for others in (2, 3):
+            match = table({"hand": [name], "board": ["Mountain"] * others}, {})
+            do(match, f"Play {name}")
+            assert bool(one(match, name).get("tapped")) == (others == 3)
+
+
+# ------------------------------------------------------------------------------------------------ red
+
+@plays("mtg", "Does Hired Claw deal its damage when it stays home?", "Does Soulstone Sanctuary stay a creature?")
+def test_hired_claw_and_soulstone_sanctuary():
+    match = table({"board": [CLAW, CLAW] + ["Mountain"] * 4}, {})
+    assert not may(match, "Hired Claw", "Put a +1/+1 counter")
+    attack(match, "Hired Claw (1 of 2)")
+    assert life(match)[1] == 20 - 1 - 2, "both deal 1, and one of them attacks"
+    go(match, "Hired Claw (1 of 2)", "+1/+1 counter")
+    assert not may(match, "Hired Claw (1 of 2)", "+1/+1 counter")
+
+    match = table({"board": [(CLAW, {"tapped": True}), "Soulstone Sanctuary"] + ["Mountain"] * 4}, {})
+    go(match, "Soulstone Sanctuary", "becomes")
+    attack(match, "Soulstone Sanctuary")
+    assert life(match)[1] == 20 - 3 - 1, "it is a Lizard too"
+    assert not one(match, "Soulstone Sanctuary").get("tapped") and may(match, "Tap Soulstone Sanctuary")
+    do(match, "End turn")
+    assert size(match, "Soulstone Sanctuary") == (3, 3), "it stays one"
+    match = table({"board": ["Soulstone Sanctuary"] + ["Swamp"] * 8, "hand": ["Unholy Annex"]}, {})
+    do(match, "Cast Unholy Annex"), go(match, "Soulstone Sanctuary", "becomes"), do(match, "End turn")
+    assert life(match) == (22, 18), "and a Demon"
+
+
+@plays("mtg", "Why does Burnout Bashtronaut hit for twice its power?", "Burst Lightning now for 2 damage, or keep it for 4?")
+def test_bashtronaut_and_burst_lightning():
+    match = table({"board": ["Burnout Bashtronaut"] + ["Mountain"] * 6, "hand": ["Shock"]}, {"board": [SENTINEL]}, bot=lambda: Passer([f"{SENTINEL} blocks"]))
+    go(match, "Burnout Bashtronaut", "{2}"), go(match, "Burnout Bashtronaut", "{2}")
+    assert size(match, "Burnout Bashtronaut") == (3, 1)
+    attack(match, "Burnout Bashtronaut")
+    assert life(match)[1] == 17, "one alone cannot block it"
+    for lands, deals in ((4, 2), (5, 4)):
+        match = table({"board": ["Mountain"] * lands, "hand": ["Burst Lightning"]}, {})
+        kicked = [l for l in labels(match) if l.startswith("Cast Burst Lightning") and "them" in l]
+        assert len(kicked) == (2 if lands == 5 else 1), kicked
+        do(match, kicked[-1])
+        assert life(match)[1] == 20 - deals, kicked
+
+
+@plays("mtg", "Does Hexing Squelcher stop their counterspells?")
+def test_hexing_squelcher():
+    def cast(board: list[str], spell: str) -> bool:
+        match = table({"board": board + ["Mountain"] * 6, "hand": [spell]}, {"board": ["Island"] * 3, "hand": ["Three Steps Ahead"]},
+                      bot=lambda: Passer(["Cast Three Steps Ahead on your"]))
+        do(match, f"Cast {spell}")
+        return spell in names(match, "you", "creatures")
+    assert not cast([], "Tersa Lightshatter")
+    assert cast(["Hexing Squelcher"], HELLKITE) and cast([], "Hexing Squelcher")
+    match = table({"board": ["Mountain"], "hand": ["Shock"]}, {"board": ["Hexing Squelcher", CLAW]})
+    go(match, "Cast Shock", CLAW), go(match, "Pay")
+    assert life(match)[0] == 18 and names(match, "foe", "graveyard") == [CLAW]
+
+
+@plays("mtg", "Nova Hellkite with warp for 3, or wait for 5 mana?")
+def test_nova_hellkite():
+    match = table({"board": ["Mountain"] * 5, "hand": [HELLKITE]}, {"board": [ELVES, "Fecund Greenshell"]})
+    casts = [l for l in labels(match) if l.startswith(f"Cast {HELLKITE}")]
+    assert len(casts) == 2, casts
+    match = table({"board": ["Mountain"] * 3, "hand": [HELLKITE], "library": ["Mountain"] * 9}, {"board": [ELVES, CUB], "library": ["Mountain"] * 9})
+    go(match, f"Cast {HELLKITE}"), go(match, ELVES)
+    assert names(match, "foe", "graveyard") == [ELVES]
+    attack(match, HELLKITE)
+    assert life(match)[1] == 16
+    do(match, "End turn")
+    assert names(match, "you", "exile") == [HELLKITE]
+    match = table({"board": ["Mountain"] * 5, "hand": [HELLKITE], "library": ["Mountain"] * 9}, {"board": [ELVES, ELVES], "library": ["Mountain"] * 9})
+    do(match, next(l for l in casts if "warp" in l.lower() or "{2}{R}" in l)), go(match, ELVES), do(match, "End turn")
+    while match.board()["active"] != "you":
+        do(match, next(l for l in labels(match) if l.startswith(("Let", "No blocks"))))
+    go(match, f"Cast {HELLKITE}"), go(match, ELVES)
+    assert names(match, "foe", "creatures") == []
+    do(match, "End turn")
+    assert names(match, "you", "creatures") == [HELLKITE], "now it stays"
+
+
+@plays("mtg", "Why did my own Sunspine Lynx hurt me?", "Can anybody gain life while Sunspine Lynx is there?", "Is Multiversal Passage a basic land?")
+def test_sunspine_lynx_and_multiversal_passage():
+    match = table({"board": ["Mountain"] * 4 + ["Soulstone Sanctuary"], "hand": [LYNX, "Multiversal Passage"]}, {"board": ["Swamp", "Restless Reef", "Watery Grave"]})
+    do(match, "Play Multiversal Passage"), go(match, "Swamp")
+    go(match, "Pay 2 life")
+    assert "Swamp" in str(one(match, "Multiversal Passage")), one(match, "Multiversal Passage")
+    do(match, f"Cast {LYNX}")
+    assert life(match) == (20 - 2 - 2, 20 - 2)
+    match = table({"board": [LYNX, "Mountain", "Plains"], "hand": ["Lightning Helix"]}, {"board": ["Qarsi Revenant"]}, active="you")
+    do(match, "Cast Lightning Helix on them")
+    assert life(match) == (20, 17)
+    match = table({"board": [LYNX, "Qarsi Revenant"]}, {})
+    attack(match, "Qarsi Revenant")
+    assert life(match) == (20, 17), "lifelink gives nothing"
+    match = table({"board": ["Demolition Field", "Island", "Island"]}, {"board": ["Multiversal Passage", "Swamp"]})
+    assert may(match, "Demolition Field", "Multiversal Passage") and not may(match, "Demolition Field", "their Swamp")
+
+
+@plays("mtg", "What can Demolition Field destroy?")
+def test_demolition_field():
+    match = table({"board": ["Demolition Field", "Island", "Island"], "library": ["Island"] * 5}, {"board": ["Restless Reef"], "library": ["Swamp"] * 5}, bot=lambda: Passer(["Swamp", "Search"]))
+    go(match, "Demolition Field", "Restless Reef") if may(match, "Demolition Field", "Restless Reef") else go(match, "Demolition Field")
+    for _ in range(4):
+        if match.board()["ask"]["kind"] == "choice":
+            go(match, "Island") if may(match, "Island") else do(match, labels(match)[0])
+    assert names(match, "foe", "graveyard") == ["Restless Reef"] and "Demolition Field" in names(match, "you", "graveyard")
+    assert len(names(match, "you", "lands")) == 3
+
+
+@plays("mtg", "Which cards should I throw away with Tersa Lightshatter?")
+def test_tersa():
+    match = table({"board": ["Mountain"] * 3, "hand": ["Tersa Lightshatter", "Forest", "Forest"], "library": ["Shock"] * 5}, {})
+    do(match, "Cast Tersa Lightshatter")
+    pick(match, "Choose your Forest (1", "Choose your Forest (2", "Done")
+    assert names(match, "you", "graveyard") == ["Forest"] * 2 and names(match, "you", "hand") == ["Shock"] * 2
+    for lie in (6, 7):
+        match = table({"board": ["Mountain", "Tersa Lightshatter"], "graveyard": ["Shock"] * lie}, {})
+        attack(match, "Tersa Lightshatter")
+        assert may(match, "Cast Shock") == (lie == 7)
+
+
+# ------------------------------------------------------------------------------------------------ what takes, and gives back
+
+@plays("mtg", "How do I get back what Aang's Iceberg took?", "What can Seam Rip take?", "Do I get my card back from Deep-Cavern Bat?", "What can Get Lost destroy?")
+def test_what_takes_a_card_gives_it_back():
+    match = table({"board": ["Plains"] * 3, "hand": ["Aang's Iceberg"]}, {"board": [SENTINEL]}, active="foe", bot=lambda: Passer(["Attack"]))
+    do(match, "Cast Aang's Iceberg"), on(match) if not may(match, SENTINEL) else go(match, SENTINEL)
+    on(match)
+    assert names(match, "foe", "creatures") == [] and life(match)[0] == 20, "it was on its way"
+    match = table({"board": ["Island"] * 5 + ["Plains"] * 5 + ["Swamp"], "hand": ["Aang's Iceberg", "Get Lost"]}, {"board": [SENTINEL, "Forest"]})
+    do(match, "Cast Aang's Iceberg"), go(match, SENTINEL)
+    assert names(match, "foe", "exile") == [SENTINEL]
+    assert may(match, "Cast Get Lost", "Iceberg") and not may(match, "Cast Get Lost", "Forest") and not may(match, "Cast Get Lost", "Plains")
+    go(match, "Cast Get Lost", "Iceberg")
+    assert names(match, "foe", "creatures") == [SENTINEL] and names(match, "foe", "others") == ["Map"], "it comes as if just cast"
+    assert names(match, "you", "others") == ["Map", "Map"]
+
+    match = table({"board": ["Plains"] * 4 + ["Forest"], "hand": ["Seam Rip", "Get Lost"]}, {"board": [CUB, SENTINEL, "Swamp"]})
+    do(match, "Cast Seam Rip")
+    assert [l for l in labels(match) if l.startswith("Choose")] == [f"Choose their {CUB}"], "the only one that costs so little"
+    go(match, CUB)
+    assert names(match, "foe", "creatures") == [SENTINEL]
+    go(match, "Cast Get Lost", "Seam Rip")
+    assert sorted(names(match, "foe", "creatures")) == [CUB, SENTINEL, "Swamp"], "back, and it wakes a land as it comes"
+    match = table({"board": ["Plains"], "hand": ["Seam Rip"]}, {"board": ["Island"] * 2, "hand": [RIDDLER]}, active="foe", bot=lambda: Passer([f"Cast {RIDDLER}"]))
+    on(match)
+    assert RIDDLER in names(match, "foe", "exile") + names(match, "foe", "creatures")
+
+    match = table({"board": ["Mountain"], "hand": ["Shock", SENTINEL]}, {"board": ["Swamp"] * 2, "hand": ["Deep-Cavern Bat"]}, active="foe", bot=lambda: Passer(["Cast Deep-Cavern Bat", f"Choose their {SENTINEL}", "Done"]))
+    on(match) if match.board()["ask"]["kind"] != "respond" else None
+    seen = names(match, "you", "hand")
+    if may(match, "Cast Shock"):
+        go(match, "Cast Shock", "Bat")
+        on(match)
+    assert "Deep-Cavern Bat" in names(match, "foe", "graveyard") and SENTINEL in names(match, "you", "hand"), seen
+
+
+def test_seam_rip_leaves_a_warped_riddler_and_takes_a_token():
+    match = table({"board": ["Plains"], "hand": ["Seam Rip"], "library": ["Plains"] * 9}, {"board": ["Forest"] * 3 + [ELVES], "hand": [SENTINEL], "library": ["Forest"] * 9}, active="foe", bot=lambda: Passer([f"Cast {SENTINEL}"]))
+    on(match)
+    do(match, "Cast Seam Rip")
+    assert {l for l in labels(match) if l.startswith("Choose")} == {f"Choose their {ELVES}", "Choose their Map"}
+    match = table({"board": ["Plains"], "hand": ["Seam Rip"]}, {"board": [RIDDLER, ELVES]})
+    do(match, "Cast Seam Rip")
+    assert not may(match, RIDDLER), "5, however it was paid for"
+
+
+@plays("mtg", "What does Day of Judgment leave standing?", "Day of Judgment now, or wait one more turn?", "What does Ultima do besides destroying?")
+def test_what_all_creatures_die_from():
+    stays = ["Soul-Guide Lantern", "Unholy Annex", VIVIEN]
+    match = table({"board": ["Plains"] * 4 + ["Forest"] * 3 + [ELVES], "hand": ["Earthbender Ascension", "Day of Judgment"]}, {"board": [REGENT, CUB, *stays]})
+    do(match, "Cast Earthbender Ascension"), go(match, "Choose your Forest (1")
+    do(match, "Cast Day of Judgment")
+    assert names(match, "you", "creatures") == names(match, "foe", "creatures") == [] and names(match, "you", "graveyard") == ["Day of Judgment", ELVES]
+    assert len(names(match, "foe", "others")) == 3 and len(names(match, "you", "lands")) == 8, "the land is back, and the fetched one came"
+
+    match = table({"board": ["Plains"] * 5 + [CLAW], "hand": ["Ultima", "Plains"]}, {"board": [REGENT, *stays]})
+    do(match, "Cast Ultima"), on(match)
+    assert names(match, "foe", "creatures") == [] and names(match, "foe", "others") == ["Unholy Annex", "Vivien Reid"], "the artifact goes too"
+    assert "Plains" in names(match, "you", "hand") and match.board()["turn"] > 9, "the turn was over at once"
+
+
+@plays("mtg", "How do I play around No More Lies?")
+def test_no_more_lies():
+    for lands, comes in ((5, False), (6, True)):
+        match = table({"board": ["Mountain"] * lands, "hand": ["Tersa Lightshatter"]}, {"board": ["Island", "Plains"], "hand": ["No More Lies"]}, bot=lambda: Passer(["Cast No More Lies"]))
+        do(match, "Cast Tersa Lightshatter")
+        if comes:
+            do(match, "No More Lies: Pay {3}")
+        elif match.board()["ask"]["kind"] == "choice":
+            do(match, "No More Lies: Don't pay")
+        assert names(match, "you", "creatures") == ["Tersa Lightshatter"] * comes and names(match, "you", "exile") == ["Tersa Lightshatter"] * (not comes)
+
+
+@plays("mtg", "Does Stock Up count as drawing cards?", "When do I draw two cards for The Unagi of Kyoshi Island?", "Quantum Riddler with warp, or wait for 5 mana?")
+def test_what_counts_as_drawing():
+    unagi = "The Unagi of Kyoshi Island"
+    match = table({"board": ["Island"] * 3 + [RIDDLER], "hand": ["Stock Up"], "library": ["Forest"] * 9}, {"board": [unagi]})
+    do(match, "Cast Stock Up")
+    choose(match)
+    assert names(match, "you", "hand") == ["Forest"] * 2 and held(match) == 0
+    match = table({"board": ["Island"] * 5, "hand": [RIDDLER, "Forest", "Forest"], "library": ["Forest"] * 9}, {"board": [unagi], "library": ["Forest"] * 9})
+    casts = [l for l in labels(match) if l.startswith(f"Cast {RIDDLER}")]
+    assert len(casts) == 2, casts
+    do(match, casts[0])
+    assert held(match) == 0, "the first this turn"
+
+    match = table({"board": ["Island"] * 2, "hand": [RIDDLER], "library": ["Island"] * 9}, {"board": [unagi], "library": ["Forest"] * 9})
+    go(match, f"Cast {RIDDLER}")
+    assert names(match, "you", "hand") == ["Island"] * 2, "an empty hand: one more"
+    assert held(match) == 2, "my second card this turn"
+    assert not may(match, f"Attack them with {RIDDLER}")
+    rest(match)
+    assert names(match, "you", "exile") == [RIDDLER]
+    match = table({"board": ["Island"] * 5, "hand": [RIDDLER], "library": ["Island"] * 9}, {"library": ["Forest"] * 9})
+    do(match, casts[1]), rest(match)
+    before = len(names(match, "you", "hand"))
+    go(match, f"Cast {RIDDLER}"), rest(match)
+    assert len(names(match, "you", "hand")) > before and names(match, "you", "creatures") == [RIDDLER]
+    match = table({"board": ["Mountain"] * 4, "hand": ["Shock"]}, {"board": [unagi]})
+    go(match, "Cast Shock", "Unagi")
+    assert match.board()["ask"]["kind"] == "choice" or "Shock" in names(match, "you", "graveyard")
+    assert "damage" not in one(match, unagi) or not one(match, unagi)["damage"], "4 more, or nothing happens"
+    flash = table({"board": ["Island"] * 5, "hand": [unagi]}, {"board": [ELVES]}, active="foe", bot=lambda: Passer(["Attack"]))
+    assert may(flash, f"Cast {unagi}")
+
+
+@plays("mtg", "Marang River Regent as a creature, or Coil and Catch?")
+def test_marang_river_regent():
+    match = table({"board": ["Island"] * 6, "hand": [REGENT, "Forest"], "library": ["Swamp"] * 9}, {})
+    go(match, "Coil and Catch")
+    choose(match)
+    assert len(names(match, "you", "hand")) == 3 and match.board()["you"]["library"] == 9 - 3 + 1, "it went into the library"
+    match = table({"board": ["Island"] * 6, "hand": [REGENT]}, {"board": [SENTINEL, CUB, "Forest"]})
+    do(match, f"Cast {REGENT}")
+    assert not may(match, "Choose their Forest")
+    pick(match, SENTINEL, CUB)
+    choose(match)
+    assert names(match, "foe", "creatures") == [] and held(match) == 2
+    match = table({"board": ["Island"] * 4, "hand": [REGENT]}, {}, active="foe", at="end_step")
+    assert may(match, "Coil and Catch"), "in their turn too"
+
+
+@plays("mtg", "Can I choose several lines of Three Steps Ahead?", "When should I cast Consult the Star Charts?")
+def test_spells_with_more_lines():
+    def lines(lands: int) -> set[str]:
+        match = table({"board": ["Island"] * lands + [(CUB, {"tapped": True})], "hand": ["Three Steps Ahead"]}, {"board": ["Mountain"] * 6, "hand": [HELLKITE]}, active="foe",
+                      bot=lambda: Passer([f"Cast {HELLKITE}"]))
+        said_ = [l.lower() for l in labels(match) if l.startswith("Cast Three Steps Ahead")]
+        return {" ".join(word for word, sign in (("counter", "counter target"), ("copy", "copy of"), ("draw", "draw two")) if sign in l) for l in said_}
+    assert lines(2) == set()
+    assert lines(3) == {"counter", "draw"}
+    assert lines(4) == {"counter", "draw", "copy"}
+    assert lines(5) == {"counter", "draw", "copy", "counter draw"}
+    for lands, taken in ((3, 1), (4, 2)):
+        match = table({"board": ["Island"] * lands, "hand": ["Consult the Star Charts"], "library": ["Forest"] * 9}, {}, active="foe", at="end_step")
+        do(match, [l for l in labels(match) if l.startswith("Cast Consult")][-1])
+        assert len(match.board()["ask"]["options"]) == lands
+        choose(match)
+        assert names(match, "you", "hand").count("Forest") - (match.board()["active"] == "you") == taken
+
+
+# ------------------------------------------------------------------------------------------------ black
+
+@plays("mtg", "Bitter Triumph: throw a card away, or pay 3 life?", "What can Qarsi Revenant do in the graveyard?")
+def test_bitter_triumph_and_the_revenant_thrown_away_for_it():
+    lands = ["Swamp"] * 5
+    match = table({"board": [*lands, (ELVES, {"tapped": True})], "hand": ["Bitter Triumph", REVENANT]}, {"board": [SENTINEL, VIVIEN]})
+    assert may(match, "Bitter Triumph", SENTINEL) and may(match, "Bitter Triumph", "Vivien")
+    go(match, "Bitter Triumph", SENTINEL), go(match, "discard a card"), go(match, REVENANT)
+    assert life(match) == (20, 20) and names(match, "foe", "graveyard") == [SENTINEL]
+    go(match, REVENANT, ELVES)
+    assert names(match, "you", "exile") == [REVENANT]
+    do(match, "End turn"), on(match)
+    attack(match, ELVES)
+    assert life(match) == (21, 19), "it heals from now on, and not for this turn only"
+    match = table({"board": lands, "graveyard": [REVENANT]}, {"board": [ELVES]}, active="foe", at="end_step")
+    assert not may(match, REVENANT), "only in my main phase"
+    match = table({"board": lands, "hand": ["Bitter Triumph", REVENANT]}, {"board": [SENTINEL]})
+    go(match, "Bitter Triumph"), go(match, "pay 3 life")
+    assert life(match) == (17, 20) and names(match, "you", "hand") == [REVENANT]
+
+
+@plays("mtg", "How can Demon Wall attack?", "Should I put the -1/-1 counter for Requiting Hex?")
+def test_demon_wall_and_requiting_hex():
+    match = table({"board": ["Swamp"] * 6 + [WALL]}, {})
+    assert not may(match, "Attack")
+    go(match, WALL, "{5}{B}")
+    assert size(match, WALL) == (5, 5) and may(match, f"Attack them with {WALL}")
+    for top, comes in (("Shock", True), ("Swamp", False)):
+        match = table({"board": ["Forest"] * 4 + [WALL], "hand": [SENTINEL], "library": [top] * 5}, {})
+        do(match, f"Cast {SENTINEL}"), go(match, "Map", WALL)
+        if may(match, "Map: "):
+            go(match, "Map: ")
+        assert may(match, f"Attack them with {WALL}") == comes
+    match = table({"board": ["Swamp", WALL, ELVES], "hand": ["Requiting Hex"]}, {"board": [SENTINEL, CUB, CLAW]})
+    assert not may(match, "Requiting Hex", SENTINEL)
+    go(match, "Requiting Hex", "blight", CUB), go(match, WALL)
+    assert life(match) == (22, 20) and names(match, "foe", "graveyard") == [CUB]
+    assert size(match, WALL) == (2, 2) and may(match, f"Attack them with {WALL}")
+    match = table({"board": ["Swamp", WALL, ELVES], "hand": ["Requiting Hex"]}, {"board": [CUB]})
+    go(match, "Requiting Hex", "blight", CUB), go(match, ELVES)
+    assert ELVES in names(match, "you", "graveyard")
+
+
+@plays("mtg", "Which creatures can Shoot the Sheriff not kill?")
+def test_shoot_the_sheriff():
+    all_ = [n for n in said._ALL if "Creature" in str(ALL_CARDS[n].characteristics.types).title()]
+    match = table({"board": ["Swamp"] * 2, "hand": ["Shoot the Sheriff"]}, {"board": [*all_, "Soulstone Sanctuary"] + ["Mountain"] * 4})
+    safe = {n for n in all_ if not may(match, "Shoot the Sheriff", n)}
+    assert safe == set(said.outlaws()) == {CLAW}
+    match = table({"board": ["Swamp"] * 2, "hand": ["Shoot the Sheriff"]}, {"board": ["Soulstone Sanctuary"] + ["Mountain"] * 4}, active="foe", bot=lambda: Passer(["Soulstone Sanctuary: "]))
+    assert not may(match, "Shoot the Sheriff")
+
+
+@plays("mtg", "When does The End cost less?", "What do I get for the evidence at Deadly Cover-Up?")
+def test_what_takes_every_copy():
+    copies = {"board": [ELVES], "hand": [ELVES, "Forest"], "graveyard": [ELVES], "library": [ELVES, ELVES] + ["Forest"] * 9}
+
+    def every(match) -> None:
+        while match.board()["ask"]["kind"] in ("choice", "target") and may(match, ELVES):
+            go(match, ELVES) if any(ELVES in l and not l.startswith("Do not") for l in labels(match)) and not may(match, "Do not choose") else do(match, next((l for l in labels(match) if l.startswith("Choose")), "Done"))
+        if may(match, "Done"):
+            go(match, "Done")
+    for left in (6, 5):
+        match = table({"board": ["Swamp"] * 2, "hand": ["The End"], "life": left}, dict(copies))
+        assert may(match, "Cast The End") == (left == 5)
+    go(match, "Cast The End"), every(match)
+    assert names(match, "foe", "exile") == [ELVES] * 5 and held(match) == 2, "one card drawn for the one out of the hand"
+
+    match = table({"board": ["Swamp"] * 5, "hand": ["Deadly Cover-Up"], "graveyard": ["Doomsday Excruciator"]}, dict(copies))
+    do(match, "Cast Deadly Cover-Up (collect evidence 6)"), go(match, "Doomsday Excruciator")
+    every(match)
+    assert names(match, "foe", "creatures") == [] and names(match, "foe", "exile") == [ELVES] * 5
+    match = table({"board": ["Swamp"] * 5 + [CUB], "hand": ["Deadly Cover-Up"]}, {"board": [REGENT]})
+    do(match, "Cast Deadly Cover-Up")
+    assert names(match, "you", "creatures") == names(match, "foe", "creatures") == []
+
+
+@plays("mtg", "Why do I lose 2 life every turn?")
+def test_unholy_annex():
+    match = table({"board": ["Swamp"] * 3, "hand": ["Unholy Annex"]}, {})
+    before = len(names(match, "you", "hand"))
+    do(match, "Cast Unholy Annex"), do(match, "End turn")
+    assert life(match) == (18, 20) and len(names(match, "you", "hand")) == before
+    match = table({"board": ["Swamp"] * 3 + [WALL], "hand": ["Unholy Annex"]}, {})
+    do(match, "Cast Unholy Annex"), do(match, "End turn")
+    assert life(match) == (22, 18)
+    match = table({"board": ["Swamp"] * 8, "hand": ["Unholy Annex"]}, {})
+    do(match, "Cast Unholy Annex"), go(match, "Unlock Ritual Chamber")
+    assert size(match, "Demon") == (6, 6)
+
+
+@plays("mtg", "How long do I live after Doomsday Excruciator?")
+def test_doomsday_excruciator():
+    match = table({"board": ["Swamp"] * 2}, {"board": ["Swamp"] * 6, "hand": ["Doomsday Excruciator"], "library": ["Swamp"] * 30}, active="foe", bot=lambda: Passer(["Cast Doomsday Excruciator"]))
+    on_ = lambda: next((l for l in labels(match) if l.startswith(("Go on without", "Let ", "No blocks", "End turn"))), None)
+    left = []
+    while not match.ended:
+        board = match.board()
+        if board["ask"]["kind"] == "main" and (not left or left[-1] != (board["you"]["library"], board["foe"]["library"])):
+            left.append((board["you"]["library"], board["foe"]["library"]))
+        do(match, on_())
+    assert left[0] == (5, 6) and match.ended.winner == match.board()["you"]["id"], left  # theirs is empty first
+    assert [a for a, _ in left] == list(range(5, 5 - len(left), -1)), "one card a turn: six turns, and the seventh would be too many"
+
+
+@plays("mtg", "Does Harvester of Misery hit my own creatures?", "Who should draw the three cards of Insatiable Avarice?")
+def test_harvester_and_avarice():
+    hand = {"board": ["Swamp"] * 5 + [CUB], "hand": ["Harvester of Misery"]}
+    match = table(hand, {"board": [ELVES, SENTINEL]})
+    do(match, "Cast Harvester of Misery")
+    assert names(match, "you", "creatures") == ["Harvester of Misery"] and names(match, "foe", "creatures") == [SENTINEL] and size(match, SENTINEL, "foe") == (1, 2)
+    match = table(hand, {"board": [ELVES, SENTINEL]}, active="foe", at="end_step")
+    go(match, "Harvester of Misery", ELVES)
+    assert names(match, "foe", "creatures") == [SENTINEL] and CUB in names(match, "you", "creatures")
+
+    draw, both = "Target player draws three", "Search your library"
+    for me, them, lands in ((20, 3, 3), (20, 20, 5)):
+        match = table({"board": ["Swamp"] * lands, "hand": ["Insatiable Avarice"], "library": ["Swamp"] * 9 + ["Shock"], "life": me}, {"life": them})
+        lines = [l for l in labels(match) if l.startswith("Cast Insatiable Avarice")]
+        if them == 3:
+            do(match, next(l for l in lines if "on them" in l and draw in l))
+            assert match.ended and match.ended.winner == match.board()["you"]["id"]
+        else:
+            do(match, next(l for l in lines if "on you" in l and draw in l and both in l)), go(match, "Choose your Shock")
+            assert life(match) == (17, 20) and names(match, "you", "hand").count("Shock") == 1 and len(names(match, "you", "hand")) == 3
+
+
+def test_every_question_is_played_and_every_card_has_one():
+    assert unplayed("mtg") == ([], [])
+    without = set(said._ALL) - {a.card for a in about.read("mtg")}
+    assert all("Land" in str(ALL_CARDS[n].characteristics.types).title() for n in without), without
