@@ -30,6 +30,8 @@ import { BODIES, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
 import { both } from './foe-pose.ts';
 import { NOTHING, type Sight } from '../../../../packages/shell/src/cinema/sight.ts';
 import { FIRST_NAMES } from './names.ts';
+import { bodiesNow, hasBodies, onBodies, type Man, type Runs } from './body/man.ts';
+import { makeStill } from './body/still.ts';
 import { coatOf, type MothCoat } from './moth-coats.ts';
 
 // The 3D cast. `makeCast` builds Codex's eight figures of beast-v0.5 (LN367) as they were, and every figure of the acts
@@ -138,6 +140,13 @@ export type Figure = {
   readonly lens?: (held: number) => void;
   /** Stands the Beast in a stance of a picture's own (hero.ts `poses`): only he does. */
   readonly poses?: Hero['poses'];
+  /** Whether his bodies are here by now where his picture stands, or finer ones than he stands in, and what that waits for (the shell's cinema/scene.tsx `Cast`): only he does. */
+  readonly stale?: () => boolean;
+  readonly comes?: Promise<unknown>;
+  /** What the run and whoever plays have the line in him go by (body/man.ts), once he is out of the paintings: only he does. */
+  readonly runs?: (so: Partial<Runs>) => void;
+  /** The middle of his head, where that is not the drawn one's. */
+  readonly face?: THREE.Object3D;
 };
 
 /** The start of a head that finds the lens, over the ms since: thrown up in a frame or three, and down again to stay. */
@@ -164,6 +173,9 @@ function foePlays(name: string): boolean | "goes" {
   const act = foeActOf(name);
   return act === null ? false : act.aim === "none" ? true : "goes";
 }
+
+/** Whether the last of him that was built was his picture: whoever comes after it begins as it stands. */
+let stoodStill = false;
 
 /** `close`: the Beast's raised hand held in by his head, for a stage with no room beside him; every other figure as it is. */
 export function makeCast(key: string, close = false): Figure {
@@ -208,7 +220,7 @@ export function makeCast(key: string, close = false): Figure {
   const body = joint(rig);
   const facing = kind === 'hero' ? 1 : -1;
   let turn = .4;
-  let hero: Hero | null = null;
+  let hero: Hero | null = null, man: Man | null = null;
   let ended: Act | null = null, won: Won | null = null;
   let goes: Goes | null = null;
   // An arm that keeps its place in the room however its body turns, and how far off what it holds is, in its own heights.
@@ -726,7 +738,8 @@ export function makeCast(key: string, close = false): Figure {
       // The act a won fight ends in goes on for as long as its picture stands.
       if (act !== null) ended = act;
       else if (won !== null) act = { ...(ended?.name === WON[won] ? ended : { name: WON[won], began: -1, to: null, blows: { landed: 0, of: 0, next: 0 } }), at: 1 };
-      return hero.act(time, act, room);
+      man?.pales(mood.pale);
+      return hero.act(time, act, room, { leans: hero.plays(act) ? 0 : attack, hit });
     }
     for (const [so, way] of ways) root.position.z -= farBack(so) * into(way, time);
     if (pose !== null) {
@@ -764,6 +777,18 @@ export function makeCast(key: string, close = false): Figure {
     still.position.copy(middle);
   }
   measured = true;
+  // Out of the paintings (body/two.ts): he goes where the drawn one's joints go, and that one is unseen. Until his bodies are here it is his picture that does, and between two movements of his the stage builds him anew (the shell's `Cast.stale`).
+  let waits: Pick<Figure, 'stale' | 'comes'> = {};
+  if (hero !== null && hasBodies()) {
+    const here = bodiesNow();
+    man = here === null ? makeStill() : here.makes(here.files, stoodStill);
+    stoodStill = here === null;
+    root.add(man.root);
+    root.updateMatrixWorld(true);
+    hero.dress(man, { unit: rig.scale.x, across: rig.position.x });
+    waits = { stale: () => bodiesNow() !== here };
+    if (here === null) waits = { ...waits, comes: new Promise(done => { const stop = onBodies(() => { stop(); done(null); }); }) };
+  }
   const becomes = (next: string): boolean => {
     const [figure, stances] = unstanced(next);
     if (figure !== unstanced(key)[0] || coatOf(next) !== coatOf(key)) return false;
@@ -777,7 +802,7 @@ export function makeCast(key: string, close = false): Figure {
     return true;
   };
   const fears = (is: boolean) => { feared = is ? 1 : 0; };
-  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses };
+  if (hero !== null) return { root, animate, becomes, plays: actGoes, sees: (at) => { sight = at; }, fears, wins: (so) => { won = so; }, watches: (is) => { if (gazes !== is) left = is || last === 0 ? null : last; gazes = is; }, poses: hero.poses, ...(man === null ? {} : { runs: man.runs, face: man.face }), ...waits };
   const looks = (held: number): void => { lens = ways.get('sleeps')?.on === true || mood.down > 0 ? 0 : held; };
   return { root, animate, becomes, lens: looks, plays: foePlays, fears };
 }
