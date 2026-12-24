@@ -23,7 +23,7 @@ import { drags, putDown } from "../ui/drag.ts";
 import type { PressAt } from "../ui/again.ts";
 import { swallowReleaseClick, useOpenedByPress } from "../ui/click.ts";
 import { isKept } from "../ui/kept-press.ts";
-import { Settling, clickSettled, pressSettled, watchKeys, watchSettling, wouldTake } from "../ui/settle.ts";
+import { Settling, clickSettled, keySettled, pressSettled, watchKeys, watchSettling, wouldTake } from "../ui/settle.ts";
 import { useFinished } from "./finished.ts";
 import { kindOfPointer } from "./input.ts";
 import { CornerLayer, UndoAlone } from "../ui/Corner.tsx";
@@ -402,12 +402,15 @@ export function begun(was: boolean, page: PageKind, scene: Pick<StageScene, "fig
   return was || present === null || scene === null || scene.figures.every((f) => f.kind !== "fighter" || present.has(f.id));
 }
 
+/** The files of the introduction he sees next (store.ts `storyNext`): they come before the stage of the fight behind it (main.tsx). */
+export const storyAhead = (store: Pick<Store<GameShape>, "storyNext" | "game">): readonly string[] => store.storyNext.flatMap((key) => filesOf(store.game.art, key));
+
 /** Fetches the pictures the player meets next behind the page (art/ahead.ts), by what the run shows now. */
-function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"]): void {
+function useNextPictures(store: Store<GameShape>, obs: Snapshot<GameShape>["obs"], intro: Intro | null): void {
   const { game } = store;
   useEffect(() => {
-    if (!sparing()) ahead.next(() => comesNext(game, obs, pagesNow().ids, Object.keys(leftStills())));
-  }, [game, obs]);
+    if (!sparing()) ahead.next(() => comesNext(game, obs, pagesNow().ids, Object.keys(leftStills()), storyAhead(store)));
+  }, [store, obs, intro]);
   useEffect(() => () => ahead.stop(), []);
 }
 
@@ -616,19 +619,18 @@ export function App() {
   // A drawer open is drawn over the page as a panel is: the page under it is not at rest, and its controls are covered.
   useBodyFacts(store, snap, kind, intro !== null ? "intro" : (over?.name ?? (s.drawer === null ? null : `drawer:${s.drawer}`)));
 
-  useNextPictures(store, snap.obs);
+  useNextPictures(store, snap.obs, intro);
   useFinished(s.jump ?? 0);
 
-  // What the fights are drawn with comes behind the title (later.ts), and at once when he goes on from it. A fight he
-  // comes to first says it is on its way, in place of a page with nobody on it; a page of the introduction or a panel over
-  // the fight is something to read meanwhile, and is drawn as it is.
+  // What the fights are drawn with comes behind the title and the introduction's pictures (main.tsx), and at once when he
+  // goes on to the run. A fight he comes to first says it is on its way, in place of a page with nobody on it; a page of the
+  // introduction or a panel over the fight is something to read meanwhile, and is drawn as it is.
   const part = useMemo(() => (Stage === null ? null : stagePart(store.game.stage)), [Stage, store]);
   const partComing = useComingPart(part);
   const alone = useAlone(store.game, intro, s.screen === "game");
-  const none = alone || store.passing;
   useEffect(() => {
-    if (s.screen !== "title" && !none) void part?.want();
-  }, [part, s.screen, none]);
+    if (s.screen === "game" && intro === null) void part?.want();
+  }, [part, s.screen, intro === null]);
   const waits = partComing && s.screen === "game" && kind === "fight" && intro === null && Over === undefined;
   // Under the introduction, a game whose pages wait for what they need (`GameClient.needs`) draws nothing of a fight whose
   // stage is on its way: the pictures of its hand would have the line before the one he looks at, and before the stage.
@@ -912,8 +914,9 @@ export function App() {
         replayPress.current = null;
       }}
       onClickCapture={(e) => {
-        // A key's click (detail 0) comes from the control the focus is on, so nothing has come up under it.
-        const early = settling !== null && e.detail !== 0 && !clickSettled(settling, e.target, e.timeStamp);
+        // A click with no detail is a key's, or the page's own (`click()`), of a press that was asked as it was made.
+        const goes = e.detail !== 0 ? clickSettled : e.nativeEvent.isTrusted ? keySettled : null;
+        const early = settling !== null && goes !== null && !goes(settling, e.target, e.timeStamp);
         // One kept for this page while it came is a press of its own (ui/kept-press.ts).
         if ((!swallowClick.current || isKept(e.nativeEvent)) && !early && !store.waits) return;
         swallowClick.current = false;

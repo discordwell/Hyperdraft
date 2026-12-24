@@ -17,6 +17,7 @@ import { LOUD_FS, TRACK } from "./letters.ts";
 import { SAYS_LOUD, nameSize, wordsSize } from "./reads.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PALETTE } from "./skin/palette.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
 import { ENAMEL_CSS } from "./enamel.tsx";
 import { DRAWER_CSS, GLASS, KEY_CSS, WAY_BACK_CSS } from "./keys.ts";
@@ -112,7 +113,7 @@ export const gloss: Skin = {
   // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
   // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
   // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23).
-  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${LOUD_FS.lg}px; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } ${KEY_CSS}${DRAWER_CSS}${WAY_BACK_CSS}${ENAMEL_CSS}${WAYS_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; } .card-now { --now-more: ${PALETTE.pink}; -webkit-text-stroke: 0.045em currentColor; }`,
+  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${asText(LOUD_FS.lg)}; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${k === "title" ? `${px}px` : asText(px)}`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: ${asText(16)}; --fs-lg: ${asText(23)}; } } ${KEY_CSS}${DRAWER_CSS}${WAY_BACK_CSS}${ENAMEL_CSS}${WAYS_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; } .card-now { --now-more: ${PALETTE.pink}; -webkit-text-stroke: 0.045em currentColor; }`,
 };
 
 /** A button that holds more than its own words: the loud face writes capitals alone, so what else stands in it is in the plain one. */

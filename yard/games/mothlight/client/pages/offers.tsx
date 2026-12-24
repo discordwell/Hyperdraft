@@ -279,7 +279,7 @@ function Things(props: PageProps & { readonly choice: Choice }) {
         </>
       }
     >
-      <div className="things" data-region="options" data-of={lanterns ? "lantern" : "relic"} data-modelled={lanterns && sea ? "" : undefined}>
+      <div className="things" data-region="options" data-of={lanterns ? "lantern" : "relic"} data-modelled={sea ? "" : undefined}>
         {choice.options.map((r, n) => (
           <Thing n={n} key={r.relic} relic={r} {...(phone ? { picked: picked === r.relic, pick: () => setPicked(picked === r.relic ? null : r.relic) } : {})} k={keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic)} asks={lanterns ? ASKS[r.relic] : undefined} />
         ))}

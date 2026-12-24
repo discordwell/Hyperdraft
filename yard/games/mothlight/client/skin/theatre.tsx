@@ -19,6 +19,7 @@ import { placeOf } from "./foes.ts";
 import type { Tell, Tells } from "./foes/kit.ts";
 import { flareAt } from "./foes/kit.ts";
 import { makeFray } from "./fray.ts";
+import { holds } from "./held.ts";
 import { comingAfter } from "./heirs.ts";
 import { makeWares } from "./wares.ts";
 import { drewPlaces, drewSea, placeDrawn, standsHome } from "../drawn.ts";
@@ -32,7 +33,7 @@ import { onStall } from "../stall.ts";
 import { Drift } from "./drift.ts";
 import type { Aims, Does, Mood } from "./light.ts";
 import { holdOf } from "./heft.ts";
-import { AHEAD, AT, CATCHES, DEED, DOES, PACE, PAGE, PLACES, WARES, WARMED, addsOf, aimsOf, beaconAt, bringsOf, ebbsOf, eclipseOf, say, struckOf } from "./light.ts";
+import { AHEAD, AT, CATCHES, DEED, DOES, HOLDS, PACE, PAGE, PLACES, WARES, WARMED, addsOf, aimsOf, beaconAt, bringsOf, ebbsOf, eclipseOf, say, struckOf } from "./light.ts";
 import type { Kind } from "./numbers.ts";
 import { makeNumbers } from "./numbers.ts";
 import type { Place } from "./places.ts";
@@ -543,6 +544,8 @@ export function Crossing(props: StageProps) {
       }
       told.keep(new Set([...now.scene.figures.map((f) => f.id), ...director.rigs.keys()]));
       opened = true;
+      const inHand = now.scene.scenery?.[HOLDS];
+      holds(inHand === undefined ? null : `relic/${inHand}`);
       coming = page !== PAGE.fight ? String(now.scene.scenery?.[AHEAD] ?? "").split(" ").filter((id) => id !== "").map((id) => `enemy/${id}`).concat(String(now.scene.scenery?.[WARES] ?? "").split(" ").filter((id) => id !== "").map((id) => `relic/${id}`)) : comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
       places = [now.scene.scenery?.[AT], ...String(now.scene.scenery?.[PLACES] ?? "").split(" ")].filter((p): p is Place => typeof p === "string" && isPlace(p));
       met = false;
