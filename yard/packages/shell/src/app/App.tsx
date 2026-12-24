@@ -719,7 +719,7 @@ export function App() {
       {/* The game's Tutorial, by the way it is played (game.ts `lessonOf`). */}
       {taughtBy === "guided" && <TutorialLayer page={kind} covered={inert.page || waits || !began.current} />}
       {/* Its box says what "Show me" shows too (lookback/show.ts), in a game that teaches otherwise. */}
-      {(taughtBy === "lesson" || store.lesson() !== null) && <LessonLayer page={kind} covered={inert.page || waits} />}
+      {(taughtBy === "lesson" || store.lesson() !== null) && <LessonLayer covered={inert.page || waits} />}
       {taughtBy === "boards" && <BoardsLayer covered={inert.page || waits} />}
       {taughtBy === "coached" && <CoachedLayer page={kind} covered={under.page || wikiOpen || waits} frame={frame} box={f.size} />}
       {/* The game's wiki, over every layer but the tooltips' (wiki/Layer.tsx). */}
