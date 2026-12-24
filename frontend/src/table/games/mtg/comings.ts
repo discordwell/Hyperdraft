@@ -4,15 +4,17 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
+import { atRest } from '../../kit/Over';
 import { has, outOf, type Card, type MagicBoard } from '../../magic';
+import { climbs, great, useRise } from '../../magic/rises';
 import { burst, ring, wool, type Bit, type Bits } from '../../magic/bits';
-import { jolts } from '../../magic/felt';
+import { gives, jolts } from '../../magic/felt';
 import { INK, LAND } from './cloth/dye';
 import { manaOf } from './cut';
 import { FOLDS, folds, laysOn, lifted, sewn, stripOf, type Laid } from './flights';
 import { coloursOf } from './threads';
 
-const WEAVES = 320, WALKER = 400, SETTLES = 200, ROWS = 14, GOES = 170, SPUN = 260;
+const WEAVES = 320, WALKER = 400, GREAT = 430, SETTLES = 200, ROWS = 14, GOES = 170, SPUN = 260;
 /** ms from getting up until a land stands: as long as the frame slides it. */
 const RISES = 290;
 
@@ -21,7 +23,12 @@ const RISES = 290;
 export const walks = (card: Card | undefined): boolean => has(card, 'Planeswalker') && !has(card, 'Creature');
 /** ms from his card's going until he stands, with his loyalty. */
 export const STANDS = GOES + WALKER + 170;
-const weighs = (card: Card | undefined): number => (walks(card) ? ((card!.printed ?? card!.cost ?? '').match(/[^{}]+/g) ?? []).reduce((sum, pip) => sum + (/^\d+$/.test(pip) ? Number(pip) : 1), 0) : Number(card?.power ?? 1));
+const weighs = (card: Card | undefined): number => (walks(card) ? card!.value ?? 1 : great(card) ? Math.max(card!.value ?? 0, card!.power ?? 0) : Number(card?.power ?? 1));
+const weaving = (card: Card | undefined): number => (walks(card) ? WALKER : great(card) ? GREAT : WEAVES);
+/** How long one that may end the match stands before the others when it has come down, and how long it goes to its place among them; ms. */
+const ALONE = 300, JOINS = 260;
+/** ms from its card's going until a creature stands and what it does as it comes may begin. */
+export const standsIn = (card: Card | undefined): number => GOES + weaving(card) + (great(card) ? 50 + ALONE : 0);
 
 /** The shuttle, back and forth over the row that is being woven. */
 const shuttle = (x: number, y: number, w: number, h: number, colours: readonly string[], after: number, weaves: number): Bit => ({
@@ -65,8 +72,8 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
   // Before the page is drawn anew: what is played now is still in the hand or held up, or hangs over the table, and goes on from there.
   const up = useRef<{ board: MagicBoard; seen: boolean; cards: Map<string, Laid>; hung: Map<string, Laid> }>({ board, seen: true, cards: new Map(), hung: new Map() });
   if (up.current.board !== board) {
-    const { board: old, seen, cards } = up.current, had = new Set([...old.you.lands, ...old.foe.lands, ...old.stack.map((it) => it.card)]);
-    const comes = still() || lookingBack ? [] : [...board.stack.flatMap(({ kind, card: of, by }) => (kind === 'spell' && of ? [[of, by] as const] : [])), ...(['you', 'foe'] as const).flatMap((who) => board[who].lands.map((id) => [id, who] as const))];
+    const { board: old, seen, cards } = up.current, had = new Set([...old.you.lands, ...old.foe.lands, ...old.you.creatures, ...old.foe.creatures, ...old.stack.map((it) => it.card)]);
+    const comes = still() || lookingBack ? [] : [...board.stack.flatMap(({ kind, card: of, by }) => (kind === 'spell' && of ? [[of, by] as const] : [])), ...(['you', 'foe'] as const).flatMap((who) => [...board[who].lands, ...board[who].creatures /* one that a spell puts there is held up before it comes */].map((id) => [id, who] as const))];
     // What happens at once was never seen to lie on the table: until then it is where it was let go of.
     const hung = new Map(old.stack.flatMap(({ id, card: of, kind, by }) => {
       const lies = kind === 'spell' && of && !still() ? el(`thing:${id}`) : undefined, face = lies?.querySelector<HTMLElement>('.ty-face');
@@ -100,13 +107,17 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
         jolts(table.querySelectorAll<HTMLElement>('.ty-woven, .ty-plates'), 0, 1, 2, RISES);
         continue;
       }
-      const thing = el(`thing:${id}`), on = thing?.querySelector<HTMLCanvasElement>('.ty-on'), walker = walks(card(id)), weaves = walker ? WALKER : WEAVES, power = weighs(card(id)), from = up.current.cards.get(id) ?? spells.get(id), out = from || !step ? null : outOf(id, step, before.board, board), maker = out && !still() ? el(out)?.getBoundingClientRect() ?? spells.get(out.slice(6))?.rect : undefined, /* a spell is gone by now */ after = nth++ * 130 + (still() ? 0 : from ? GOES : maker?.width ? SPUN - 60 : 0);
+      const thing = el(`thing:${id}`), on = thing?.querySelector<HTMLCanvasElement>('.ty-on'), walker = walks(card(id)), big = great(card(id)), weaves = weaving(card(id)), power = weighs(card(id)), from = up.current.cards.get(id) ?? spells.get(id), out = from || !step ? null : outOf(id, step, before.board, board), maker = out && !still() ? el(out)?.getBoundingClientRect() ?? spells.get(out.slice(6))?.rect : undefined, /* a spell is gone by now */ after = nth++ * 130 + (still() ? 0 : from ? GOES : maker?.width ? SPUN - 60 : 0);
       if (!thing) continue;
       const late = (after + weaves + 40) / 1000;
       if (!still()) stop(thing); // it does not slide in, it is woven where it stands
-      const r = thing.getBoundingClientRect(), x = r.left - home.left, y = r.top - home.top;
-      say('weave', { after: after / 1000, pan: pan(x + r.width / 2) });
-      say('beater', { after: late, pan: pan(x + r.width / 2), gain: Math.min(3, power * 0.7 - 2) });
+      // One that may end the match comes down before the row, as large as one that stands alone, and then takes its place in it.
+      const place = thing.getBoundingClientRect(), k = Number(thing.style.getPropertyValue('--k')) || 1, grow = big ? Math.max(1.2, Math.min(2.2, 1.15 / k, (home.width * 0.5) / place.width)) : 1, half = (place.width * grow) / 2, mid = place.left + place.width / 2;
+      const ahead = big ? { x: Math.max(home.left + half + 8, Math.min(home.right - half - 8, mid)) - mid, y: (board.you.creatures.includes(id) ? -0.04 : 0.065) * home.height } : { x: 0, y: 0 };
+      const r = new DOMRect(mid + ahead.x - half, place.bottom + ahead.y - place.height * grow, half * 2, place.height * grow), x = r.left - home.left, y = r.top - home.top;
+      say('weave', { after: after / 1000, pan: pan(x + r.width / 2), pitch: big ? -5 : 0 });
+      if (big) say('arrives', { after: late, pan: pan(x + r.width / 2) * 0.5, gain: Math.min(2, (power - 8) * 0.7) });
+      else say('beater', { after: late, pan: pan(x + r.width / 2), gain: Math.min(3, power * 0.7 - 2) });
       if (still()) continue;
       if (from) becomes(from, own.current!, home, r, weaves);
       // What nobody played is woven of a thread that runs there from where it was: its pile, or who made it.
@@ -118,19 +129,35 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
       on?.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], time);
       thing.dataset.weaves = ''; // that it can be used is seen when it stands
       setTimeout(() => { delete thing.dataset.weaves; }, after + weaves);
+      const settles = big ? ALONE : SETTLES, [high, wide] = big ? [26, 1.08] : [9, 1.03];
       thing.querySelector<HTMLElement>('.ty-lift')?.animate([
-        { transform: 'translateY(-9px)' }, { transform: 'translateY(-9px) scale(1.03)', offset: weaves / (weaves + SETTLES), easing: 'cubic-bezier(.6,0,1,.6)' },
-        { transform: 'scale(1.07, .93)', offset: (weaves + 50) / (weaves + SETTLES) }, { transform: 'scale(.985, 1.02)', offset: 0.88 }, { transform: 'none' },
-      ], { duration: weaves + SETTLES, delay: after, fill: 'backwards', composite: 'add' });
+        { transform: `translateY(${-high}px)` }, { transform: `translateY(${-high}px) scale(${wide})`, offset: weaves / (weaves + settles), easing: 'cubic-bezier(.6,0,1,.6)' },
+        { transform: big ? 'scale(1.13, .87)' : 'scale(1.07, .93)', offset: (weaves + 50) / (weaves + settles) }, { transform: 'scale(.985, 1.02)', offset: 0.88 }, { transform: 'none' },
+      ], { duration: weaves + settles, delay: after, fill: 'backwards', composite: 'add' });
+      if (big) {
+        const goes = after + weaves + 50 + ALONE, time = { duration: goes + JOINS, composite: 'add' as const }, joins = (there: string): Keyframe[] => [{ transform: there, zIndex: 700 }, { transform: there, zIndex: 700, offset: goes / (goes + JOINS), easing: 'cubic-bezier(.5,0,.2,1)' }, { transform: 'translate(0, 0) scale(1)', zIndex: 0 }];
+        thing.animate(joins(`translate(${ahead.x / k}px, ${ahead.y / k}px) scale(${grow})`), time);
+        table.querySelector(`.ty-plate[data-of="${CSS.escape(id)}"]`)?.animate(joins(`translate(${ahead.x}px, ${ahead.y}px) scale(1)`), time);
+      }
       // The tag and not the plate: that stands where it is by its transform, and a scale would move it.
-      table.querySelector<HTMLElement>(`.ty-plate[data-of="${CSS.escape(id)}"] .ty-tag`)?.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.12, offset: 0.6 }, { opacity: 1, scale: 1 }], { duration: 190, delay: after + weaves + (walker ? 90 : 0), fill: 'backwards', easing: 'ease-out' });
+      const plate = table.querySelector<HTMLElement>(`.ty-plate[data-of="${CSS.escape(id)}"]`);
+      plate?.querySelector('.ty-called')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: after + weaves, fill: 'backwards' });
+      plate?.querySelector('.ty-tag')?.animate([{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1.12, offset: 0.6 }, { opacity: 1, scale: 1 }], { duration: 190, delay: after + weaves + (walker ? 90 : 0), fill: 'backwards', easing: 'ease-out' });
       const colours = coloursOf(on), foot = y + r.height * 0.97, down = after + weaves + 50;
       bits.current?.add([
         shuttle(x, y, r.width, r.height, colours, after, weaves), ring(x + r.width / 2, foot, r.width * 0.62, '#f3e8cc', down),
         ...burst(wool, { x: x + r.width * 0.2, y: foot, dx: -1, dy: -0.35, n: 3 + power, speed: 240 + power * 26, colours, after: down, size: 0.7, wide: 0.5, lives: 460 }),
         ...burst(wool, { x: x + r.width * 0.8, y: foot, dx: 1, dy: -0.35, n: 3 + power, speed: 240 + power * 26, colours, after: down, size: 0.7, wide: 0.5, lives: 460 }),
       ]);
-      if (power >= 4) jolts(table.querySelectorAll<HTMLElement>('.ty-woven, .ty-plates'), 0, 1, power * 0.6, down);
+      if (big) {
+        // The ground gives under it: whoever stands near is thrown a little aside.
+        bits.current?.add([ring(x + r.width / 2, foot, r.width * 1.25, colours[0] ?? '#dcb25c', down + 60, 520)]);
+        for (const other of table.querySelectorAll<HTMLElement>('.ty-fig:not([data-ghost])')) {
+          const o = other.getBoundingClientRect(), dx = o.left + o.width / 2 - r.left - r.width / 2, far = Math.hypot(dx, o.bottom - r.bottom);
+          if (other !== thing && far < home.width * 0.5) gives(other.querySelector<HTMLElement>('.ty-lift'), dx, -Math.abs(dx) * 0.35 - 20, 5 * (1 - far / (home.width * 0.5)), { after: down + far * 0.12, grow: Number(other.style.getPropertyValue('--k')) || 1 });
+        }
+      }
+      if (power >= 4) jolts(table.querySelectorAll<HTMLElement>('.ty-woven, .ty-plates'), 0, 1, big ? Math.min(9, power * 0.9) : power * 0.6, down);
     }
 
     for (const who of ['you', 'foe'] as const) for (const id of board[who].others) {
@@ -199,6 +226,33 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
     timer = setTimeout(breath, 3000);
     return () => clearTimeout(timer);
   }, [own, yours]);
+}
+
+/** What lifts a whole row runs along it as a thread from whoever does it, to both sides, and each goes up as it is reached, a note higher than the last. */
+export function useClimbs(own: RefObject<HTMLElement>, bits: RefObject<Bits | null>): void {
+  const { el } = usePlay<MagicBoard>(), rise = useRise();
+  useLayoutEffect(() => {
+    const home = own.current?.getBoundingClientRect(), table = own.current?.parentElement;
+    if (!rise?.row.length || !home || !table) return;
+    if (still()) return say('grow', { gain: -2 });
+    const { by, row, much } = rise, k = Math.min(1, much / 6), on = (id: string) => el(`thing:${id}`)?.querySelector<HTMLCanvasElement>('.ty-on');
+    const footOf = (id: string) => { const it = el(`thing:${id}`), r = it && atRest(it, () => it.getBoundingClientRect()) /* who does it may be on its way yet */; return r?.width ? { x: r.left + r.width / 2 - home.left, y: r.bottom - home.top - 4 } : null; };
+    const first = by ? footOf(by) : null, colours = coloursOf(by ? on(by) : null), last: Partial<Record<-1 | 1, { x: number; y: number; at: number }>> = {}, begins = Math.max(0, row[0].late - (row[1].late - row[0].late) * 1.6);
+    if (by) el(`thing:${by}`)?.querySelector<HTMLElement>('.ty-lift')?.animate([{ transform: 'none' }, { transform: `scale(${1 + 0.05 + k * 0.09}, ${1 + 0.02 + k * 0.05})`, offset: 0.4 }, { transform: 'none' }], { duration: 330, delay: begins, easing: 'ease-out', composite: 'add' });
+    row.forEach(({ id, late }, i) => {
+      const at = footOf(id);
+      say('climb', { after: late / 1000, pitch: climbs(i, row.length), pan: at ? (at.x / (home.width || 1)) * 1.2 - 0.6 : 0, gain: k * 5 - 5 + (i / row.length) * 2 });
+      if (!at) return;
+      const side = first && at.x < first.x ? -1 : 1, from = last[side] ?? (first && { ...first, at: begins }), dye = colours[i % Math.max(1, colours.length)] ?? '#dcb25c';
+      if (from && id !== by) bits.current?.add([{ ...sewn(from.x, from.y, { dx: at.x - from.x, dy: at.y - from.y, high: 14 + 16 * k }, Math.max(60, late - from.at), dye, 3 + 3 * k), after: from.at }]);
+      if (id !== by) last[side] = { ...at, at: late };
+      el(`thing:${id}`)!.querySelector<HTMLElement>('.ty-lift')?.animate([{ transform: 'none', easing: 'cubic-bezier(.2,.8,.4,1)' }, { transform: `translateY(${-5 - 9 * k}px) scale(${1.04 + 0.09 * k})`, offset: 0.34, easing: 'cubic-bezier(.5,0,.8,.6)' }, { transform: 'scale(1.02, .98)', offset: 0.78 }, { transform: 'none' }], { duration: 300, delay: Math.max(0, late - 40), composite: 'add' });
+      table.querySelector<HTMLElement>(`.ty-plate[data-of="${CSS.escape(id)}"] .ty-pt`)?.animate([{ scale: '1' }, { scale: String(1.2 + 0.25 * k), offset: 0.3 }, { scale: '1' }], { duration: 340, delay: late, easing: 'ease-out' });
+      bits.current?.add(burst(wool, { x: at.x, y: at.y - 6, dx: 0, dy: -1, wide: 0.7, n: 3 + 5 * k, speed: 220 + 200 * k, colours: ['#a3c277', '#dcb25c', dye], after: late, size: 0.6 + 0.2 * k, falls: 500, lives: 420 }));
+    });
+    // One rise, once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rise?.key]);
 }
 
 /** A blossom opens on its tree. */

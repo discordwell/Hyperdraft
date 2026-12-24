@@ -99,7 +99,11 @@
     "is borrowing worth it",
     "is debt a trap",
     "is borrowing even worth it",
-    "when is it good to borrow"
+    "when is it good to borrow",
+    "is borrowing good",
+    "should i borrow in the first turn",
+    "borrow now or tomorrow",
+    "is debt bad"
    ]
   },
   {
@@ -119,7 +123,10 @@
     "should i wait with the attack",
     "is it a good time to attack",
     "how do i know if i should attack",
-    "when is it safe to attack"
+    "when is it safe to attack",
+    "is it good to attack every turn",
+    "should i keep my traders at home",
+    "should i attack or keep them as blockers"
    ]
   },
   {
@@ -137,7 +144,11 @@
     "how do i kill something that big",
     "i cant get rid of their big trader",
     "what to do against a giant trader",
-    "one big trader is killing me"
+    "one big trader is killing me",
+    "how do i get rid of their biggest",
+    "what kills a big one",
+    "hedgehog against elephant",
+    "how do i kill a trader with much health"
    ]
   },
   {
@@ -148,7 +159,11 @@
     "what should i play",
     "best first turn",
     "what to do on turn 1",
-    "what do i play on turn one"
+    "what do i play on turn one",
+    "what is a good first turn",
+    "what do i do in the first turn",
+    "how do i start well",
+    "first turn what to play"
    ]
   },
   {
@@ -164,7 +179,9 @@
     "i am new which deck",
     "simple deck to learn",
     "which deck do i take first",
-    "recommended deck for first time"
+    "recommended deck for first time",
+    "which deck is the easiest",
+    "what deck should i take first"
    ]
   },
   {
@@ -173,7 +190,15 @@
    "also": [
     "should i block",
     "block or let it through",
-    "when should i block"
+    "when should i block",
+    "which trader should i block with",
+    "who should block",
+    "is it good to block",
+    "is blocking worth it",
+    "should i let it hit me",
+    "which one do i put in front",
+    "is it worth to block with a trader that has debt",
+    "block with a trader in debt"
    ]
   }
  ]

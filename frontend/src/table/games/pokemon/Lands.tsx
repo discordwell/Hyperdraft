@@ -189,7 +189,7 @@ export function Lands() {
     if (!prev || prev.board === board || !prev.step || !step || lookingBack || prev.back || step.undoes !== null || !layer.current) return;
     if (step !== prev.step && step.n !== prev.step.n + 1) return;
     const moves = !still(), held = play.landed.current;
-    if (moves) energyCame(prev.board, board).slice(0, 8).forEach((came, i) => flyBead(layer.current!, play, came, i, held && step.source === held.id && held.rect.width ? held.rect : undefined));
+    if (moves) energyCame(prev.board, board).slice(0, 8).forEach((came, i) => flyBead(layer.current!, play, came, i, held && came.id === held.id && held.rect.width ? held.rect : undefined));
     if (moves) handCame(prev.board, board, step).forEach((c, i, all) => { if (c.from !== 'deck') joinsHand(play, c.id, c.from, i, c.from === 'prizes' && !board.you.prizes_left && i === all.length - 1 ? ENDS_MS + 350 : 0); });
     const power = step === prev.step ? null : usesPower(prev.board, step), user = power && play.el(`thing:${power}`);
     if (moves && user) gathers(layer.current, user, prev.board.cards[power]?.type ?? 'Colorless');

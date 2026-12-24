@@ -1,6 +1,7 @@
 /** The bell and the spool: End turn and Undo. While a strike is aimed the bell stirs, for it rings as soon as the strike is let go. */
 import { useEffect, useRef, useState } from 'react';
 import { Controls, usePlay } from '../../kit';
+import { read, write } from '../../memory';
 import { underLights, usePlan } from './layout';
 import { Bell, Spool } from './signs';
 
@@ -8,6 +9,7 @@ const BELL = 'The bell ends your turn, once you have answered what you are asked
 const STRIKE = 'Attacking ends your turn.'; // the lead's words, 2026-12-24
 const RESTS_MS = 600; // whoever strikes at once is told by the bell, and whoever waits there reads it too
 const REST = 4; // px
+const STRUCK = 'hyperdraft:table:kindling-struck', KNOWS = 3; // how often they have struck; after that the bell alone says it, for the words lay across the enemy at every blow (2026-12-24)
 const BESIDE = 236; // px it needs to the left of a finger, where neither that nor the number over the enemy is covered
 
 export function Tools() {
@@ -22,7 +24,13 @@ export function Tools() {
 
 /** What a strike does besides, under a pointer that rests with it, or a held finger. */
 export function StrikeSays() {
-  const { aimed, by, pointer } = usePlay(), waits = aimed?.kind === 'attack' && by !== 'tap', own = useRef<HTMLElement>(null);
+  const { aimed, by, pointer, table: { step, page } } = usePlay(), waits = aimed?.kind === 'attack' && by !== 'tap' && read(STRUCK, 0) < KNOWS, own = useRef<HTMLElement>(null);
+  const seen = useRef(step?.n ?? 0);
+  useEffect(() => {
+    if (!step || step.n <= seen.current) return;
+    seen.current = step.n;
+    if (step.kind === 'attack' && step.by === 'you' && !page?.watch) write(STRUCK, read(STRUCK, 0) + 1);
+  }, [step, page]);
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
     if (!waits) return;

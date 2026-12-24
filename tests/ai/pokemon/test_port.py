@@ -272,7 +272,7 @@ def test_an_attack_that_asks_for_energy_says_what_it_comes_to_with_what_was_thro
     C.make(g, ("attack", "0"))
     for thrown in range(4):
         a = plate(g, 0, "Hail Blade")
-        assert (a["now"], a["now_most"], GAME.board(g, SEATS[0])["ask"]["comes_to"]) == (60 * thrown, 240, 60 * thrown) and "made_of" not in a
+        assert (a["now"], a["now_most"], GAME.board(g, SEATS[0])["ask"]["lay"]["harm"][0]) == (60 * thrown, 240, 60 * thrown) and "made_of" not in a
         C.make(g, next(m for m in C.moves(g) if m[0] == "pick"))
     assert g.asked is None and g.seats[1].active.damage == 240
 
