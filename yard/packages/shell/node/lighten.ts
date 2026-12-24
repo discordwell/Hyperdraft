@@ -80,7 +80,7 @@ async function pressed(picture: Buffer, to: Picture): Promise<Buffer> {
 }
 
 /** Which picture is for what, by the surfaces that have it. */
-function uses(gltf: Gltf): ReadonlyMap<number, "colour" | "bumps" | "shine"> {
+export function uses(gltf: Gltf): ReadonlyMap<number, "colour" | "bumps" | "shine"> {
   const of = new Map<number, "colour" | "bumps" | "shine">();
   const put = (at: { readonly index: number } | undefined, use: "colour" | "bumps" | "shine"): void => {
     const texture = at === undefined ? undefined : gltf.textures?.[at.index], image = texture === undefined ? undefined : sourceOf(texture);
@@ -96,8 +96,21 @@ function uses(gltf: Gltf): ReadonlyMap<number, "colour" | "bumps" | "shine"> {
   return of;
 }
 
-/** The same figure, light. */
-export async function lighten(glb: Buffer, by: Recipe): Promise<Buffer> {
+/** The triangles of a shape that stay, of all of them; `corners`: each corner's place; `asks`: its way and its place on the pictures. */
+export type Fewer = (list: Uint32Array, corners: Float32Array, asks: Float32Array) => Uint32Array;
+
+/** Each corner's way and its place on the pictures, five numbers a corner; nought where it has none. */
+function asksOf(count: number, ways: Uint8Array, laid: Uint8Array): Float32Array {
+  const way = new Int8Array(ways.buffer), at = new Uint16Array(laid.buffer), asks = new Float32Array(count * 5);
+  for (let i = 0; i < count; i++) {
+    for (let c = 0; c < 3; c++) asks[i * 5 + c] = (way[(i * way.length) / count + c] ?? 0) / 127;
+    for (let c = 0; c < 2; c++) asks[i * 5 + 3 + c] = (at[(i * at.length) / count + c] ?? 0) / 65535;
+  }
+  return asks;
+}
+
+/** The same figure, light; `fewer`: of its triangles only those that says stay (asked of a file made light already). */
+export async function lighten(glb: Buffer, by: Recipe, fewer?: Fewer): Promise<Buffer> {
   await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
   const { gltf, bin } = open(glb), parts = new Map<View, Buffer>();
   const pack = (view: View, data: Uint8Array, count: number, stride: number, mode: "ATTRIBUTES" | "TRIANGLES", filter?: "EXPONENTIAL" | "OCTAHEDRAL"): void => {
@@ -110,7 +123,9 @@ export async function lighten(glb: Buffer, by: Recipe): Promise<Buffer> {
     const count = gltf.accessors[attributes.POSITION]!.count;
     if (indices === undefined) throw new Error("a shape of it has no list of triangles");
     const read = gltf.accessors[indices]!, view = gltf.bufferViews[read.bufferView]!, old = plain(view, bin);
-    const list = Uint32Array.from(read.componentType === SHORT ? new Uint16Array(old.buffer, read.byteOffset ?? 0, read.count) : new Uint32Array(old.buffer, read.byteOffset ?? 0, read.count));
+    const all = Uint32Array.from(read.componentType === SHORT ? new Uint16Array(old.buffer, read.byteOffset ?? 0, read.count) : new Uint32Array(old.buffer, read.byteOffset ?? 0, read.count));
+    const bytes = (at: number | undefined): Uint8Array => (at === undefined ? new Uint8Array() : plain(gltf.bufferViews[gltf.accessors[at]!.bufferView]!, bin));
+    const list = fewer === undefined ? all : fewer(all, new Float32Array(bytes(attributes.POSITION).buffer), asksOf(count, bytes(attributes["NORMAL"]), bytes(attributes["TEXCOORD_0"])));
     // In the order a card draws them: neighbours lie side by side in the file, and pack to less.
     const [place, kept] = MeshoptEncoder.reorderMesh(list, true, true);
     for (const [name, at] of Object.entries(attributes)) {
@@ -126,6 +141,7 @@ export async function lighten(glb: Buffer, by: Recipe): Promise<Buffer> {
     }
     const short = kept <= 65_535, packed = short ? Uint16Array.from(list) : list;
     read.componentType = short ? SHORT : 5125;
+    read.count = list.length;
     delete read.byteOffset;
     pack(view, new Uint8Array(packed.buffer), list.length, packed.BYTES_PER_ELEMENT, "TRIANGLES");
   }

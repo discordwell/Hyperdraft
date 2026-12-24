@@ -1339,8 +1339,10 @@ const ON_EDGE = { display: "flex", flexWrap: "wrap", alignItems: "center", rowGa
  * Regression (2026-12-23, by finger at 844 by 390): "Down the stairs" lay over half of UNDO, whose word read "NDO"; and an
  * Ultimate stood in a phone's button as a row of its own, which pushed what the landing costs her out under the foe's plate.
  */
-export function EdgeMarks(props: { readonly end: Pick<End, "trick" | "longest"> & Partial<Pick<End, "ultimates">>; readonly then?: EndNumbers | null; readonly phone?: boolean; readonly beside?: number | undefined; readonly inRow?: boolean; /** How far over the button they stand, past their own distance. */ readonly up?: number }) {
-  const { end: e, then = null } = props, p = props.phone === true, px = p ? 13 : 19;
+export function EdgeMarks(props: { readonly end: Pick<End, "trick" | "longest"> & Partial<Pick<End, "ultimates" | "after">>; readonly then?: EndNumbers | null; readonly phone?: boolean; readonly beside?: number | undefined; readonly inRow?: boolean; /** How far over the button they stand, past their own distance. */ readonly up?: number }) {
+  const { then = null } = props, p = props.phone === true, px = p ? 13 : 19;
+  // What the place takes of her health is on the button already where nothing else takes any with it.
+  const e = isAll(props.end.trick, props.end.after?.takes) && (then === null || (then.after !== UNSURE && then.mark === `\u2212${then.after?.takes}`)) ? { ...props.end, trick: undefined } : props.end;
   const best = bestLine(e, then), was = e.longest ?? 0, will = longestThen(e, then), stars = e.ultimates?.length ?? 0;
   if (e.trick === undefined && best === 0 && stars === 0) return null;
   const most = e.trick?.mark?.most === true, tall = p ? (most ? 23 : EDGE_H) : most ? 40 : 25;
@@ -1371,6 +1373,8 @@ export function EdgeMarks(props: { readonly end: Pick<End, "trick" | "longest"> 
     </span>
   );
 }
+/** Whether a trick only costs her health, and that is the whole of what the end takes. */
+const isAll = (trick: End["trick"], takes: number | undefined): boolean => trick?.mark?.does === "costs" && trick.pays === undefined && trick.mark.most !== true && trick.mark.n === `\u2212${takes}`;
 /** One pay as its pictures and its number. */
 function Pay(props: { readonly pay: SpotPay; readonly size: number }) {
   const { glyphs, n } = payMark(props.pay);
@@ -1575,7 +1579,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; /** Those who s
           <Harm after={priced.after} own={priced.own} thenOwn={thenOwn} hp={hp} glyph={15} {...(lit ? { ink: ON_LIT } : {})} then={thenAfter} />
         </span>
       )}
-      {priced?.trick !== undefined && <EdgeMarks end={{ trick: priced.trick }} then={then ?? null} phone={props.noteBeside !== undefined} beside={props.noteBeside?.right} />}
+      {priced?.trick !== undefined && <EdgeMarks end={{ trick: priced.trick, after: priced.after }} then={then ?? null} phone={props.noteBeside !== undefined} beside={props.noteBeside?.right} />}
       {priced !== null && props.noteBeside !== undefined && <RideHurtsRow now={hurts} then={then?.hurts} wide={props.noteBeside.room} most={PHONE.text} style={{ position: "absolute", right: props.noteBeside.right, bottom: `calc(100% + ${EDGE_OFF + (priced.trick === undefined ? 0 : EDGE_H + 2)}px)` }} />}
       {priced !== null && claimsOf(priced).map((s, i) => <Claim key={i} says={s} />)}
     </>
