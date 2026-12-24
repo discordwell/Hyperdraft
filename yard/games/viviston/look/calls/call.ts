@@ -25,6 +25,7 @@ export type Room = {
   readonly of: (part: string) => (Spot & { readonly r: number }) | null;
   /** The container it is about, where it is about one: its place behind her ribs, and its picture. */
   readonly box: { readonly id: string; readonly picture: string };
+  /** The picture of the piece of a ship that she would give back, where there is one: the last she took. */ readonly piece: string;
 };
 /** Where a thing hangs from a hand, the middle of its upper edge. */
 export type Web = Spot & { readonly turn: number };
@@ -55,7 +56,7 @@ export const onThem = (who: Extract<Somebody, { cut: string }>, [x, y]: P): read
 /** `mid`: the middle of what has come; `side`: of another thing; `unit`: pixels of the page for one of it; `her`: where she lies, if not as at a dock; `words`: how wide the words at the upper left are. */
 export type Lay = { readonly mid: readonly [number, number]; readonly side?: readonly [number, number]; readonly unit: number; readonly who?: Somebody; readonly her?: (box: DesignBox) => Stand; readonly words?: number; readonly answers: Readonly<Record<string, Stands>> };
 export type Call = {
-  readonly pictures: (box: string) => readonly string[];
+  readonly pictures: (box: string, piece: string) => readonly string[];
   /** What is heard besides what is told of it. */ readonly hears?: readonly Cue[];
   /** A wound of hers: which rib, and how wide it is open. */ readonly wound?: readonly [rib: number, open: number];
   /** A container of hers is out of its rack for it. */ readonly box?: true;

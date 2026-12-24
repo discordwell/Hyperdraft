@@ -11,6 +11,7 @@ const ARM = { w: 780, h: 280, mid: 140.5, elbow: 468, wrist: 83.5 };
 const HANDS = {
   'hand-grip': { wrist: [127, 187.5, 71.5], whole: [165, 196, 75.5], palm: [300, 230], wide: 126 }, /* it hangs over a thing from above, the fingers before it */ 'hand-hold': { wrist: [156, 104.5, 52.5], whole: [190, 110, 53.5], palm: [351, 139], wide: 126 },
   /* it strikes */ 'hand-fist': { wrist: [74, 159.5, 72.5], whole: [108, 165.4, 74], palm: [286, 204], wide: 126 }, 'hand-open': { wrist: [41, 253, 56], whole: [89, 257.5, 53.5], palm: [270, 260], wide: 92 }, 'hand-flat': { wrist: [105, 167, 53], whole: [153, 159.5, 58.5], palm: [240, 170], wide: 84 },
+  /* the open one after a blast: painted over it, so nothing of it moves as the one goes over into the other, and with more room for its thumb */ 'hand-burnt': { wrist: [41, 313, 56], whole: [89, 317.5, 53.5], palm: [270, 320], wide: 92 },
 } as const;
 /** How much smaller the open hand is on a hull: its fingers are long. */
 const OPENS = 0.70;
@@ -50,7 +51,7 @@ const roundly = (a: Spot, e: Spot, b: Spot): number => { const x1 = e.x - a.x, y
 const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** All that an arm of hers is painted with, asked for at once. */
-export const brings = (): Promise<unknown> => Promise.all(['arm', 'thumb', 'hold-thumb', ...Object.keys(HANDS)].map(picture));
+export const brings = (): Promise<unknown> => Promise.all(['arm', 'thumb', 'hold-thumb', ...Object.keys(HANDS).filter((name) => name !== 'hand-burnt')].map(picture));
 export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement): Promise<Arms> {
   await brings();
   const arm = await picture('arm'), hands: Record<Hand, HTMLImageElement | HTMLCanvasElement> = { 'hand-grip': await picture('hand-grip'), 'hand-hold': await picture('hand-hold'), 'hand-open': await picture('hand-open'), 'hand-fist': await picture('hand-fist'), 'hand-flat': await picture('hand-flat') };
@@ -59,9 +60,11 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   // A hand with a part comes when it is first drawn; until then it is empty.
   const asked = new Set<string>(), wants = (part: string, name: string): void => { if (asked.has(name)) return; asked.add(name); gripIn(part).then(({ picture, held: g }) => { hands[name] = picture; grips[name] = { wrist: g.wrist, whole: g.whole, palm: g.heel, wide: 1 / g.s, keeps: g }; drawn = ''; }, (e: unknown) => console.warn('her part did not come', e)); };
 
+  /** Whether the burnt hand is here; it is asked for when it is first wanted, and until then she has an open one. */
+  const burns = (): boolean => { if (hands['hand-burnt'] === undefined && !asked.has('hand-burnt')) { asked.add('hand-burnt'); picture('hand-burnt').then((im) => { hands['hand-burnt'] = im; drawn = ''; }, (e: unknown) => console.warn('her burnt hand did not come', e)); } return hands['hand-burnt'] !== undefined; };
   function posed(r: Reach, now: number, calm: boolean): Pose {
     const its = gripOf(r.part); if (its !== null) wants(r.part!, its);
-    const on = r.on, holds = on !== null && on.is !== 'wound', hangs = on?.hull === 'box', kept = its, /* on a wound and on a container her hand is bare */ keeps = kept !== null && (on === null || (holds && !hangs)) ? grips[kept]?.keeps : undefined, hand: Hand = keeps !== undefined ? kept! : r.fist === true ? 'hand-fist' : hangs ? 'hand-hold' : /* it lets go as this turn ends, and is half open */ holds && r.loose === true ? 'hand-open' : holds ? /* round a spar her fingers close */ (r.round === true ? 'hand-fist' : 'hand-grip') : on === null && r.lit > 0.5 ? 'hand-open' : 'hand-flat', H = grips[hand]!, half = H.wrist[2], slope = Math.atan2(H.whole[1] - H.wrist[1], H.whole[0] - H.wrist[0]), shy = r.tremble * (calm ? 0 : 1) * 2.2, slack = keeps !== undefined && r.loose === true, s = ((r.size * (holds ? HOLDS : 1)) / H.wide) * (hand === 'hand-open' && holds ? OPENS : 1);
+    const on = r.on, holds = on !== null && on.is !== 'wound', hangs = on?.hull === 'box', kept = its, /* on a wound and on a container her hand is bare */ keeps = kept !== null && (on === null || (holds && !hangs)) ? grips[kept]?.keeps : undefined, hand: Hand = keeps !== undefined ? kept! : r.fist === true ? 'hand-fist' : hangs ? 'hand-hold' : /* it lets go as this turn ends, and is half open */ holds && r.loose === true ? 'hand-open' : holds ? /* round a spar her fingers close */ (r.round === true ? 'hand-fist' : 'hand-grip') : r.burnt === true && burns() ? 'hand-burnt' : on === null && r.lit > 0.5 ? 'hand-open' : 'hand-flat', H = grips[hand]!, half = H.wrist[2], slope = Math.atan2(H.whole[1] - H.wrist[1], H.whole[0] - H.wrist[0]), shy = r.tremble * (calm ? 0 : 1) * 2.2, slack = keeps !== undefined && r.loose === true, s = ((r.size * (holds ? HOLDS : 1)) / H.wide) * (hand === 'hand-open' && holds ? OPENS : 1);
     const palm = { x: r.palm.x + shy * Math.sin(now * 41), y: r.palm.y + shy * Math.sin(now * 53 + 1) }, dx = palm.x - r.root.x, dy = palm.y - r.root.y, dir = dx < 0 ? -1 : 1;
     // On her back it lies along it, on a wound it lies aslant, and what it holds it takes in the middle.
     const rests = on === null && r.pushes !== true && Math.abs(dy) < 1.2 * r.size, plain = hangs ? (dir > 0 ? 0 : Math.PI) : rests ? (dir > 0 ? 0.10 + 0.10 * r.tired : Math.PI - 0.10 - 0.10 * r.tired) : on === null ? (dy > 0 ? Math.PI / 2 - dir * 0.35 : Math.atan2(dy, dx)) : holds ? Math.atan2(on.y - palm.y, on.x - palm.x) : Math.PI / 2 + dir * 0.6;

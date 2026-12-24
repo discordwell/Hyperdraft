@@ -47,13 +47,14 @@ export const bait = row(0, 'pull', null), baitOne = row(1, 'pull', 'go'), baitTw
 const some = (n: number): number => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
 /** It was that one: what was in the stack flies off on every side, and all that was out goes with it. */
 export const baitBlast: Call = {
-  pictures: () => [...PICTURES, 'burst'],
+  pictures: () => [...PICTURES, 'burst', 'hand-burnt'],
   desk: { mid: [1080, 232], unit: 1, her: lies, answers: { let: { at: ANSWERS.desk[0] } } },
   phone: { mid: [560, 112], unit: 0.44, answers: { let: { at: ANSWERS.phone[0] } } },
   at({ mid, unit, now }, t) {
     const open = 1 - (1 - Math.min(1, t / 900)) ** 3, fades = soft(260, 1500, t);
     return {
-      hands: [], deeds: {},
+      // The hand that pulled it out is still up there; in the flash its fingertips are burnt (asked for so, 2026-12-24).
+      hands: [{ near: mid.x - 150 * unit, does: (own) => ({ ...own, size: 1.5 * own.size, palm: { x: mid.x - 96 * unit, y: mid.y + mix(118, 150, fades) * unit }, on: null, lit: 1, burnt: t > 200 }) }], deeds: {},
       draw(g, art) {
         const burst = art('burst'), wide = 520 * mix(0.3, 1.25, open) * unit, high = (wide * burst.height) / burst.width;
         for (let i = 0; i < 18; i++) {
