@@ -824,7 +824,7 @@ export function Fight(props: Props) {
                 {mech !== null && <OwesMark line={mech.line} foe={uid} relics={o.run.relics} />}
                 <LosesTurn on={stopped.has(uid)}>{(waits) => <IntentRow figure={plate.figure} intent={waits ?? intentOf(e, enc)} u={1} />}</LosesTurn>
                 <PaysHere traits={e.traits} />
-                {debtOn(mech, uid) !== null && <Asks ways={debtOn(mech, uid)!.ways} asks={debtOn(mech, uid)!.asks} then={would?.then.debts[String(debtOn(mech, uid)!.id)] ?? null} px={20} style={OVER_HIM} />}
+                {debtOn(mech, uid) !== null && <Asks debt={debtOn(mech, uid)!} then={would?.then.debts[String(debtOn(mech, uid)!.id)] ?? null} px={20} style={OVER_HIM} />}
                 <FallsMark falls={fallsWith(would, uid)} size={24} />
               </span>
             )}

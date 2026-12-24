@@ -241,8 +241,8 @@ export function lotsIn(l: NextLine, room: number, phone: boolean): number {
 
 /** Who is next in along a desk's top: how far down it reaches, the least and the most it takes on a narrow page and on a wide one; how high a foe's signs stand over their foot and what his debt asks over those, and how far they reach to a side where they are four; in px. */
 const NEXT_IN = { down: 53, room: [226, 283], row: 27, asks: 24, half: 104 } as const;
-/** How much lower a foe's row of signs may stand than 6 over his crown to clear who is next in: 4 of it are his crown's. */
-const LOWERS = 10;
+/** How much lower a foe's row of signs may stand than 6 over his crown to clear who is next in (4 of it are his crown's), and the air it leaves under them where that is enough. */
+const LOWERS = 10, AIR = 4;
 /**
  * Where a foe's row of signs has its foot: a row that is in the way of who is next in by no more than `LOWERS` stands that
  * much lower (2026-12-23, The Brooms and the Oathless at 1024 by 768: 3 px of a row sent who is next in onto the place's
@@ -250,7 +250,7 @@ const LOWERS = 10;
  */
 export function clearOfNext(y: number, asks: boolean): number {
   const clear = NEXT_IN.down + NEXT_IN.row + (asks ? NEXT_IN.asks : 0);
-  return y < clear && y >= clear - LOWERS ? clear : y;
+  return y < clear + AIR && y >= clear - LOWERS ? Math.max(clear, Math.min(clear + AIR, y + LOWERS)) : y;
 }
 /**
  * Where who is next in stands along a desk's top: how far off the page's right edge, and what it may take from there. At
