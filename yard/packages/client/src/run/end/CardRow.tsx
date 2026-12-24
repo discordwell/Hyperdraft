@@ -19,6 +19,15 @@ export function grouped(deck: readonly CardView[]): { readonly card: CardView; r
   return [...out.values()].sort((a, b) => (a.card.type < b.card.type ? -1 : a.card.type > b.card.type ? 1 : byName(a.card, b.card)));
 }
 
+/** A picture on the row (style.ts `.end-cards`): on a phone never narrower than it is high, for a finger, so that a large deck takes two rows. */
+const PICTURE = { size: 84, gap: 3 } as const;
+
+/** How much higher than one row the deck lies on a phone, in a row `w` wide. */
+export function deckOver(deck: readonly CardView[], w: number): number {
+  const rows = Math.ceil(grouped(deck).length / Math.floor((w + PICTURE.gap) / (PICTURE.size + PICTURE.gap)));
+  return Math.max(0, rows - 1) * (PICTURE.size + PICTURE.gap);
+}
+
 function Card(props: { readonly card: CardView; readonly n: number; readonly act: number }) {
   const { card, n } = props;
   const tip = useTip(cardWords(card));

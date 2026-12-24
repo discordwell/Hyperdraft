@@ -50,7 +50,7 @@ import { cues } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLines } from "../fight.tsx";
 import client, { termsOf } from "../index.tsx";
-import { rideLines } from "../bill-words.ts";
+import { sumLine } from "../bill-words.ts";
 import { sumWords } from "../line.tsx";
 import { DEBT_MEANS } from "../gods.ts";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
@@ -252,9 +252,9 @@ describe("the sticker", () => {
     expect(ride.words).toBe(mechOf(engine.observe(s))!.line.ride.words);
     expect(ride.after!.wipeOut).toBe(true);
     const t = sticker(page(s));
-    const lines = rideLines(ride, s.run.hp, read(game, s).enc.player.block);
-    expect(lines.some((x) => x.startsWith("You wipe out: "))).toBe(true);
-    for (const x of lines) expect(t.tag.replaceAll("&#x27;", "'")).toContain(x);
+    expect(t.tag).toMatch(/data-tip-line="[^"]*wipe out/);
+    expect(t.inner).toContain(`data-tip-line="${sumLine(ride, read(game, s).enc.player.block)!}"`);
+    expect(sumLine(ride, 0)).toContain("for the wipe-out");
     expect(t.inner).toContain(`−${ride.after!.takes}<`);
     // It is one price: nothing else on it is taken off.
     expect(t.inner.replace(/<[^>]*>/g, " ").match(/−/g)).toHaveLength(1);
@@ -313,6 +313,10 @@ describe("a foe's intent", () => {
       expect(c.glyph).not.toBe(WAITS_CHIP.glyph);
       expect(c.tip.startsWith(JUST_IN)).toBe(false);
     }
+  });
+  it("says at once how he stands in the place, just in or not", () => {
+    const at = { ...base(), justIn: true, traits: [{ id: "at_front", name: "At the front", says: "He hits once for each." }] } as unknown as EnemyView;
+    expect(intentOf(at, { intentsHidden: false })!.chips.find((c) => c.glyph === "first")!.tip).toBe("At the front. He hits once for each.");
   });
 });
 

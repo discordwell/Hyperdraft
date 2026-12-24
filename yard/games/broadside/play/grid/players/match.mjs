@@ -76,7 +76,7 @@ export function worth(M, s, T) {
 /** What can reach each side of the other this turn, together with what is there: [{ keys, n: past the armor }], the best first. */
 export function strikes(M, s) {
   const from = (p) => { const c = p.back ? M.recalled(s, p) : s; return M.ways(c, c === s ? p : c.ships.find((q) => q.id === p.id)) } // one that went on by itself is sent from where it was as the turn began
-  const free = M.ships(s, 1).filter((p) => !p.sent && !p.rests).map((p) => { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0); return { p, k, to: k && Math.abs(p.x - M.him(s).x) + Math.abs(p.y - M.him(s).y) <= p.go + 7 ? from(p) : null } }).filter((q) => q.to), out = []
+  const free = M.ships(s, 1).filter((p) => !p.sent && !p.rests).map((p) => { const K = M.shipOf(p.card), k = p.gun ? p.load && M.loose(s, p) : K.works || (p.load > 0 ? K.once : 0); return { p, k, to: k && Math.abs(p.x - M.him(s).x) + Math.abs(p.y - M.him(s).y) <= p.go + 7 ? from(p) : null } }).filter((q) => q.to), out = []
   for (const q of M.sides(s)) {
     let n = 0; const keys = []
     for (const { p, k, to: all } of free) { const to = M.reaches(s, p, q, all); if (to === null) continue; n += k; if (to) keys.push(`send:s${p.id}:${to}`) }
@@ -87,10 +87,11 @@ export function strikes(M, s) {
 /** Orders of a turn without the wheel, done to s itself: what is out strikes together or comes home, the hand goes out on the side where the other lies, and the guns fire when he is before them. keep: orders to leave. */
 export function quick(M, s, keep = 0) {
   if (s.over) return s
+  for (const p of M.ships(s, 1)) if (p.gun && !p.load && s.orders > keep) M.act(s, `load:s${p.id}`)
   const [best] = strikes(M, s); if (best && best.n > 0) for (const k of best.keys) M.act(s, k)
-  for (const p of M.ships(s, 1)) if (!p.sent) { const K = M.shipOf(p.card); if (K.beside && !p.load && [2, 3].slice(0, K.beside).some((off) => [[2, -off], [0, -off], [-2, -off], [2, off], [0, off], [-2, off]].some(([t, o]) => { const [x, y] = M.cell(s, t, o); return M.act(s, `send:s${p.id}:c${x + s.ox},${y + s.oy}`) }))) continue; if (!K.stays && ((p.fuel !== null && p.fuel <= 1) || (K.once && !p.load))) for (let b = 0; b < 6; b++) if (!s.bays[b] && M.act(s, `send:s${p.id}:b${b}`)) break }
+  for (const p of M.ships(s, 1)) if (!p.sent) { const K = M.shipOf(p.card); if (K.beside && !p.load && [2, 3].slice(0, K.beside).some((off) => [[2, -off], [0, -off], [-2, -off], [2, off], [0, off], [-2, off]].some(([t, o]) => { const [x, y] = M.cell(s, t, o); return M.act(s, `send:s${p.id}:c${x + s.ox},${y + s.oy}`) }))) continue; if (!K.stays && ((p.fuel !== null && p.fuel <= 1) || (K.once && !p.load && !p.gun))) for (let b = 0; b < 6; b++) if (!s.bays[b] && M.act(s, `send:s${p.id}:b${b}`)) break }
   const h = M.him(s), [t, o] = M.rel(M.next(s, s), h.x, h.y), before = t > 0 && t < 14 && Math.abs(o) < 3 /* he lies ahead: a torpedo leaves by the bow */, bays = o < 0 ? [1, 0, 2, 4, 3, 5] : [4, 3, 5, 1, 0, 2], g = bears(M, s, h) ?? bears(M, M.next(s, s), M.next(h, s))
-  if (g?.k > g?.armor && s.orders > keep) M.act(s, 'fire')
+  if ((g?.k > g?.armor || M.ships(s, 1).some((p) => p.gun && p.load && M.atHim(s, p))) && s.orders > keep) M.act(s, 'fire')
   const load = () => { for (const b of bays) if (s.orders > keep) M.act(s, `load:${b}`) }
   for (const c of s.hand.slice().sort((a, b) => (shipWorth(M, b.id) || 6) - (shipWorth(M, a.id) || 6))) { const cost = M.costs(s, c); if (M.isOrder(c.id) || (cost && s.orders - cost < keep)) continue; if (!M.isShip(c.id)) load(); if (M.CARDS[c.id].mine) { const [l] = M.lays(s, c); if (l) M.act(s, l[0]); continue } if (before && M.CARDS[c.id].torp && M.act(s, `card:${c.uid}:bow`)) continue; for (const b of bays.filter((b) => !s.guns[b]).concat(bays.filter((b) => s.guns[b]))) if (!s.bays[b] && M.act(s, `card:${c.uid}:${b}`)) break }
   load(); for (const [k] of M.twices(s)) if (s.orders - M.RULES.twice >= keep) M.act(s, k)
@@ -107,7 +108,7 @@ export function odds(A) {
 /** first: the one in the chair orders before the other, who will see all but the swing. Otherwise the other's open orders are in s already, and only that swing is not known. */
 export function* thinking(M, s, T, how = HARD, first = true) {
   const root = M.blind(s), see = look(M, root), stats = thinking.stats; let steps = 0; const beat = () => ++steps % 24 === 0
-  const fire = root.bays.some((c) => c?.what === 'gun') || M.loads(root).length > 0 || root.hand.some((c) => M.gunOf(c.id)), start = { keys: [], said: [], mid: root }
+  const fire = root.bays.some((c) => c?.what === 'gun') || root.ships.some((p) => p.gun) || M.loads(root).length > 0 || root.hand.some((c) => M.gunOf(c.id)), start = { keys: [], said: [], mid: root }
   const name = (mid, k) => { const [w, a, ...at] = k.split(':'); return w === 'card' ? `${mid.hand.find((c) => c.uid === a)?.id}:${at.join(':')}` : k }
   const more = (p, keys) => { const mid = M.clone(p.mid), said = p.said.slice(); for (const k of keys) { said.push(name(mid, k)); if (!M.act(mid, k)) return null } return { keys: [...p.keys, ...keys], said, mid } }
   const weigh = (p) => { const c = M.clone(p.mid); M.end(c, true); stats.ends++; p.b = worth(M, c, T) + p.keys.length * T.does; return p }

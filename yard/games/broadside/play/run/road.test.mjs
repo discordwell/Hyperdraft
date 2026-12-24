@@ -1,5 +1,5 @@
 // node --test run/road.test.mjs, from play/. What whoever sails a run can see, with every toy that brings ROAD (README.md). A few seconds.
-import test from 'node:test'
+import { test } from '../_bench/parts.mjs'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
@@ -217,6 +217,10 @@ test('every choice of a signal costs and gives what the table says', () => {
   assert.ok(seen >= 20)
 })
 // (23 December: "one ship still in its hangar" gave an order card, and whoever picked mines up had a Spread.)
+test('a card that a signal names by its kind and how rare it is exists for whoever comes there', () => {
+  for (const [signal, { acts, choices }] of Object.entries(SIGNALS)) for (const [, , { card }] of Object.values(choices)) for (const act of acts) { if (!card) continue
+    const [kind, how, { is } = {}] = card, T = full.ROAD; assert.ok(Object.entries(T.cards).some(([id, [k, r]]) => k === kind && r === how && (is ?? id) === id && (T.from?.[id] ?? 1) <= act + 1), `${signal}, act ${act + 1}: no card is of kind ${kind} and ${how}`) }
+})
 test('what a signal says lies there is what one gets', () => {
   for (const id of Object.keys(SIGNALS)) if (Object.values(SIGNALS[id].choices).some(([, , g]) => g.card?.[2])) {
     let n = 0; for (let seed = 1; n < 4; seed++) { const s = goes(R, R.start(seed), (v) => v.act > SIGNALS[id].acts.at(-1) || v.choices && v.stop.signal === id, dice(seed, id)); if (s?.here?.signal === id) { n++; assert.ok(id === 'mines' ? s.here.card === R.refitted('mine') : R.isShip(s.here.card), `${id}: ${s.here.card}`) } }

@@ -1,10 +1,10 @@
-# Last Train: the Riverboat Queen's second game (live since 12:31, 99f4f62a10), read by 12:42 UTC on 24 December 2026
+# Last Train: the Devil in three ways (live since 14:23, a4e7c69dd), read by 14:49 UTC on 24 December 2026
 
-- **On Hard a strong human should win about seven runs in ten.** Our strongest test player won 14 of 20 and one with a person's habits 12, on a build of this morning.
-- **At half her health the Queen bets on your Block, and a person sees it.** Three readers who had never met her said so from the blue chip and the shield on her sign, before anybody pointed at them. Two of them would have laid out just the Block she asked for.
-- **Why she changes is a guess.** Her box names the half only when it can come before the bet is won. A reader whose bet was won first had read that she would bet 40 next, and got a blue 12.
-- **Her second game is short.** She falls in about seven turns, and only two of them are on Block. In ten fights of 24 it was one turn or none. It is also the easier one: more than half of the bets on Block are won, and about a quarter of those on damage.
-- **The Copy Works asks how hard you let your own train work.** Half of the decks lose hardly anything to it, three strong trains lost about 50 health. Its sword shows only its own hit now, so that the sum is right.
-- **What to change first:** let the Queen's red box always say what happens at half her health. If her second game is to be felt more, let it begin at two thirds.
-- **Then the first two fights,** which still take about 20 health together.
-- How: the Queen was fought from 24 starts of `?trial&start=queen` by our strongest test player, and three readers looked at pictures of the live page. The whole runs are 40 on Hard on f489b6751, by two test players that see only what a player sees. Whole runs with the two new bosses in them were not played.
+- **On Hard a strong human should win a little more than half of the runs.** A test player with a person's habits won 11 of 20, and 13 of the same 20 on the build before.
+- **The three Devils lie close together.** On his horse he takes 16 health, at his table 15 and in the moon 10. Who comes to him with 40 health or more gets past nearly always, whichever way he fights.
+- **Each is hard for somebody else.** The horse is dear for a train of up to five carriages, which pays three times what a longer one does. The table is dear for a deck of fewer than 23 cards, and so is the moon.
+- **In the moon a big deck pays next to nothing.** She keeps her cards and her energy over the dark turn and spends them all at full moon.
+- **Lost runs end in every act:** two in Act 1, four in Act 2 and three in Act 3. Both that ended in Act 1 went into their last fight with 4 health.
+- **Milk It, Moove Over and Go Down Swinging are played and hardly ever coupled.** Two of the coupled sides are being made bolder.
+- **What to change first:** those coupled sides. If one of the Devils is to change, it is the one in the moon, for the big decks.
+- How: twenty whole runs on Hard by the player with habits. For the Devil, 27 decks that whole runs had brought to his door, each dealt twice before each of his three ways, played by our strongest test player. Nobody has played the two new ones by hand. The three cards were read on 52aa14755.

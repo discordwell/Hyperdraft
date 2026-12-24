@@ -31,6 +31,8 @@ export function reach(t) {
     // while something else is in the hand, a press on her ship may send that there: then it is put down first
     const q = t.ship(id); return q ? up(point([sc.px(sc.flat(q.cell))], (x, y) => t.takes(x, y) === id && !(t.held && t.under(x, y)?.key))) ?? (t.held ? press(empty()) : null) : null
   }
+  /** That thing of the run's pages is still coming up, itself or with what it lies in: with few pictures a second that takes longer than COMES. What moves for ever comes to no end and is not waited for. */
+  const comes = (key) => { const e = root.querySelector(`[data-road="${key}"]`); return !!e && root.getAnimations({ subtree: true }).some((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity && a.effect.target?.contains(e)) }
   /** The pages of the run: what is not on this one is on the other, the chart or what lies at the stop, or in one of its lists. late: what is there and not yet seen is no longer waited for. */
   function page(key, late) {
     const [what] = key.split(':'), at = (k) => `[data-road="${k}"]`, own = button(at(key)); if (!own && !late && root.querySelector(at(key))) return null
@@ -44,6 +46,6 @@ export function reach(t) {
   }
   return async (key) => {
     for (const from = performance.now(); t.moves; await wait(50)) if (performance.now() - from > PATIENCE) return null
-    for (const from = performance.now(); ; await wait(100)) { const late = performance.now() - from > COMES, does = next(key, late); if (does || late) return does } // a page or a card may still be coming up
+    for (const from = performance.now(); ; await wait(100)) { const past = performance.now() - from, late = past > PATIENCE || (past > COMES && !comes(key)), does = next(key, late); if (does || late) return does } // a page or a card may still be coming up
   }
 }

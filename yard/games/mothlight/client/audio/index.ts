@@ -97,7 +97,8 @@ export const audio: GameAudio<Shape> = {
   },
   muffled: failsNow,
   // A fight begun and a fight ended have their own.
-  page: (from, to) => (to === "fight" || from === "fight" || to === "ending" ? null : turned()),
+  // To the chart he flies up (passages.ts), and no paper turns.
+  page: (from, to) => (to === "fight" || from === "fight" || to === "ending" || (from === "reward" && to === "run") ? null : turned()),
   // What the mouse goes over is only just heard; a press, a card taken up and a thing that does not give are felt.
   touch: byHand((what, on) => {
     switch (what) {

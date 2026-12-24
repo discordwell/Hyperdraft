@@ -67,10 +67,10 @@ const DO = {
   /** at: where it ends; on: every place it lands on; deep: on a small ship and not on a great one; near: it stands beside what it shoots at, so it looks at it first, and the shot is there AIM and NEAR later */
   fire(p, { at: end, on = [end], deep = false, near = false, again = false } = {}) {
     const winds = !near && p.side === 'them' && !calm ? DRAWS : 0; if (again) p.out = null; const a = { ...p.at0 }, on1 = (t) => (again ? 1 : smooth(0, AIM, t)), // again: it looks there already
-      k = GUN[p.kind] ?? GUN.gunboat, dx = end[0] - a.x, dz = end[1] - a.z, d = Math.hypot(dx, dz) || 1, way = Math.atan2(dz, dx) - a.turn, turns = near && !p.turret && !p.it.swarm ? wrap(way) : 0, from = p.turret ? (j) => { const c = Math.cos(way), n = Math.sin(way), z = j % 2 ? -1.1 : 1.1; return [p.it.turns.at[0] + c * 11 - n * z, 2.2, n * 11 + c * z] } : (j) => [k.from[0], k.from[1], (k.from[2] ?? 0) * (j % 2 ? -1 : 1)]; sound('snap', p, winds); if (p.turret) p.aim = Math.atan2(dz, dx)
+      k = GUN[p.kind] ?? GUN.gunboat, dx = end[0] - a.x, dz = end[1] - a.z, d = Math.hypot(dx, dz) || 1, way = Math.atan2(dz, dx) - a.turn, turns = near && !p.turret && !p.it.swarm ? wrap(way) : 0, from = p.turret ? (j) => { const c = Math.cos(way), n = Math.sin(way), z = j % 2 ? -1.1 : 1.1; return [p.it.turns.at[0] + c * 11 - n * z, 2.2, n * 11 + c * z] } : (j) => [k.from[0], k.from[1], (k.from[2] ?? 0) * (j % 2 ? -1 : 1)]; sound(k.says ?? 'snap', p, winds); if (p.it.charged) p.spent = true; if (p.turret) p.aim = Math.atan2(dz, dx)
     const c = Math.cos(turns), n = Math.sin(turns), aimed = ([x, y, z]) => [x * c - z * n, y, x * n + z * c]
     on.forEach((q, i) => { for (let j = 0; j < k.n; j++) shots.push({ fly: near ? NEAR : FLY, p, t0: clock + winds + (near && !again ? AIM : 0) + (i * 0.05 + j * 0.06) * (on.length > 3 ? 0.6 : 1), a: at(p, ...aimed(from(j))), b: V(q[0] + (rnd(i, j) - 0.5) * 9, deep ? 1 : 18, q[1] + (rnd(i, j + 5) - 0.5) * 9), k, light: p.it.light }) })
-    const kick = (t) => (winds ? (t < winds ? 3.2 * quick(t / winds) : lerp(3.2, -1.6, quick((t - winds) / 0.09)) * (1 - smooth(0.12, 0.5, t - winds))) : bump((near && !again ? t - AIM : t) / 0.5))
+    const kick = (t) => (k.kick ?? 1) * (winds ? (t < winds ? 3.2 * quick(t / winds) : lerp(3.2, -1.6, quick((t - winds) / 0.09)) * (1 - smooth(0.12, 0.5, t - winds))) : bump((near && !again ? t - AIM : t) / 0.5))
     return { len: near ? 0.95 : 0.7 + winds, end: {}, f: (t) => put(p, { turn: a.turn + turns * on1(t) * (1 - smooth(0.55, 0.95, t)), x: a.x - dx / d * 3 * kick(t), z: a.z - dz / d * 3 * kick(t), roll: 0.08 * Math.max(0, kick(t)) }) }
   },
   /** The mass takes a torpedo that comes by: it has stayed a little short of its place (`comes`), and now the last of its way and the quarter it turns are one curve, the engine full on, and what it leaves behind it shows it for as long as three breaths */
@@ -134,7 +134,7 @@ const DO = {
 /** the seconds from one mark that goes out to the next: they are all out soon after the last blow */
 const OUT = 0.085, outs = (p) => Math.min(OUT, 0.18 / Math.max(1, p.shown ?? 1))
 /** How many hits it takes and how many are left, as the rules have it: at rest its marks say that, and what was torn out of it stays torn out until it is mended */
-export function counts(p, { hull = 1, hullMax = 1, fuel = null, rests = false } = {}) { p.fuel = fuel; p.rests = rests; p.lives = p.shown = hull; p.whole = hullMax; if (hull >= hullMax) p.bite = null; else p.bite ??= bite(p, Math.cos(p.seed), Math.sin(p.seed)); if (p.hull.lost) p.hull.lost = 0 }
+export function counts(p, { hull = 1, hullMax = 1, fuel = null, rests = false, load = 1 } = {}) { p.fuel = fuel; p.spent = !!p.it.charged && !load; p.rests = rests; p.lives = p.shown = hull; p.whole = hullMax; if (hull >= hullMax) p.bite = null; else p.bite ??= bite(p, Math.cos(p.seed), Math.sin(p.seed)); if (p.hull.lost) p.hull.lost = 0 }
 const bite = (p, x, z) => { const { long, wide } = p.it, d = Math.hypot(x * wide, z * long) || 1; return [x * wide / d * long * 0.42, z * long / d * wide * 0.42, Math.min(long, wide) * 0.2] }
 /** where the blow from there meets it: a hard point of light, and a few plates that go on past it */
 const met = (p, ux, uz) => { const r = Math.min(p.it.long, p.it.wide) * p.k * 0.4; prick(V(p.at0.x - ux * r, 7, p.at0.z - uz * r), p.it.light, 1.1) }
@@ -180,7 +180,8 @@ function one(p, i, ux, uz) { const [X, Y, Z] = p.hull.where[i] ?? [0, 0, 0], q =
 /** how each of them shoots: how many, from where, how high it goes, how thick */
 const GUN = {
   torpedoBoat: { n: 2, from: [10, 1, 5.2], high: 0, w: 2 }, gunboat: { n: 2, high: 0, w: 2.4 }, chaser: { n: 2, from: [6, 1.8, 0.7], high: 0, w: 1.4 }, monitor: { n: 1, from: [14.6, 1.4, 0], high: 0, w: 5 }, breaker: { n: 2, from: [13, 3, 2], high: 0, w: 2.4 }, flight: { n: 5, from: [3, 4, 4], high: 0, w: 1.1 }, carrier: { n: 2, from: [0, 4, 3], high: 0, w: 1.6 }, screen: { n: 2, from: [6, 3, 5], high: 0, w: 1.6 }, minelayer: { n: 1, from: [12, 1, 0], high: 0, w: 1.6 }, boarder: { n: 2, from: [12, 1, 2], high: 0, w: 1.6 },
-  fighters: { n: 4, from: [4, 5, 5], high: 0, w: 1.3 }, leadFlight: { n: 4, from: [4, 5, 5], high: 0, w: 1.5 }, guardFlight: { n: 5, from: [0, 5, 8], high: 0, w: 1.3 }, drones: { n: 4, from: [6, 4, 3], high: 0, w: 1.2 }, bombers: { n: 3, from: [4, 4, 6], high: 0, w: 3.4 }, corvette: { n: 2, from: [6, 1.6, 6.6], high: 0, w: 1.8 }, frigate: { n: 4, from: [14.4, 3.1, 3.2], high: 0, w: 2.6 }, destroyer: { n: 2, from: [6, 1, 5.8], high: 0, w: 1.8 },
+  fighters: { n: 4, from: [4, 5, 5], high: 0, w: 1.3 }, leadFlight: { n: 4, from: [4, 5, 5], high: 0, w: 1.5 }, guardFlight: { n: 5, from: [0, 5, 8], high: 0, w: 1.3 }, drones: { n: 4, from: [6, 4, 3], high: 0, w: 1.2 }, bombers: { n: 3, from: [4, 4, 6], high: 0, w: 3.4 }, corvette: { n: 2, from: [6, 1.6, 6.6], high: 0, w: 1.8 }, frigate: { n: 4, from: [14.4, 3.1, 3.2], high: 0, w: 2.6 }, ...Object.fromEntries([['cannon', 2, [15, 1.4, 2.3]], ['cannonLong', 2, [18, 1.4, 0]], ['cannonClose', 4, [11.5, 1.4, 1.7]]].map(([id, n, from]) => [id, { n, from, high: 0, w: 5.5, kick: 5, says: 'gun' }])), // nothing holds it: its own shot throws it back
+  destroyer: { n: 2, from: [6, 1, 5.8], high: 0, w: 1.8 },
 }
 /** HERS. A ship of his that was taken is hers from then on: her pale paint, her light in its engines. r: how far the paint has come from [x, z] on it, all of it when nobody says; for whoever shows one again after the fight it is the same call (the lead, 2026-12-23, of a stranger: "My pod took a Gunship, I cheered, and it stayed red") */
 export function hers(p, r = 1e3, [x, z] = [0, 0]) {
@@ -311,7 +312,7 @@ function lie(p, dt) {
   if (it.swarm) { const [back, r] = it.swarm.burns; if (r) for (const [i, [X, Y, Z, h]] of p.hull.where.entries()) burn(p, X + back * Math.cos(h), Y, Z + back * Math.sin(h), r, p.low ? p.hull.fire[i] : p.run, h) }
   for (const [X, Z, r] of it.jets) burn(p, X, 0.3, Z, r, Math.max(p.run, it.burns ?? 0))
   trail(p)
-  for (const [X, Y, Z, r, blink] of it.lamps) light.glow(at(p, X, Y, Z), r * 1.9 * k, l.lamp, (1 - p.dark) * (1 - p.ruin) * (1 - 0.7 * (p.tired ?? 0)) * (blink ? 0.35 + 0.65 * Math.max(0, Math.sin(clock * blink + p.seed)) : 1), { halo: 0.55 })
+  if (!p.spent) for (const [X, Y, Z, r, blink] of it.lamps) light.glow(at(p, X, Y, Z), r * 1.9 * k, l.lamp, (1 - p.dark) * (1 - p.ruin) * (1 - 0.7 * (p.tired ?? 0)) * (blink ? 0.35 + 0.65 * Math.max(0, Math.sin(clock * blink + p.seed)) : 1), { halo: 0.55 })
 }
 
 /** Whoever leans on a great ship at u along it, on the side v is on */

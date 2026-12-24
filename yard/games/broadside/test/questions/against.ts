@@ -305,6 +305,21 @@ export const PROOFS: Proofs = {
       const rolls = copy(held); rolls.hand = [{ uid: "r", id: "roll" }]; const over = press(rolls, "his:", "card:r:me"); expect(shuts(over)[4]).toBeNull(); const q = turn(over); expect(shuts(q)).toEqual([null, "boarded", null, null, null, null]); expect(shuts(turn(q))[1]).toBe("taken"); expect(shuts(turn(held))[1]).toBe("taken");
     },
   },
+  "loose-needs-fire": {
+    says: "fact", shows: "a loose Gun and a loose Close Gun at his side, without Fire and with it, beside a Gun in a bay",
+    run() {
+      const lie = (id: string) => { const s = duel([0, -6, 0]); s.him.lights = s.him.lightsMax = 40; s.hand = [{ uid: "l", id: "loose" }] as State["hand"]; s.bays[1] = gun(id); s.bays[0] = gun(); const q = press(s, "his:", "card:l:gun1"); return press(q, `send:s${q.ships[0]!.id}:him:4`); };
+      const q = lie("gun"), id = `s${q.ships[0]!.id}`, mute = ends(q), fired = ends(q, "fire"); expect(hit(mute.events, "him")).toEqual([]); expect(hit(fired.events, "him", id)).toHaveLength(1); expect(fired.events.some((e) => e.t === "gun" && e.id === "me")).toBe(true);
+      const then = press(fired.state, "his:"); expect(can(then, "fire")).toBe(false); const full = press(then, `load:${id}`); expect(full.orders).toBe(then.orders - 1); expect(can(full, "fire")).toBe(true); const c = lie("close"); expect(hit(ends(c).events, "him", `s${c.ships[0]!.id}`)).toHaveLength(1);
+    },
+  },
+  "loose-lost": {
+    says: "no", shows: "a loose Gun that a ship of his breaks, the pile after it, and the deck of the run after the fight",
+    run() {
+      const s = duel([0, -9, 0]); s.hand = [{ uid: "l", id: "loose" }] as State["hand"]; s.bays[1] = gun(); const q = press(s, "his:", "card:l:gun1"), [p] = q.ships; expect(q.pile).toEqual(["loose"]); out(q, q.him, "corvette", [p!.x + 1, p!.y], p!.id); const { state, events } = ends(q); expect(gone(events, `s${p!.id}`)).toBe("destroyed"); expect(state.gone).toEqual(["gun"]);
+      const c = first(captainHere), f = copy(c) as Run & { fight: State }; f.fight.gone = ["gun"]; expect([...fought(f).deck].sort()).toEqual([...fought(c).deck].sort());
+    },
+  },
   "jettison-back": {
     says: "yes", shows: "Jettison with a Torpedo and a mine of a Mine Rack in the hand, and the hand of the turn after",
     run() {
