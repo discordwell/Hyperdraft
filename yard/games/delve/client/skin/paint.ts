@@ -55,10 +55,11 @@ export function picture(r: Raster, light: Lighting = 0, foot = 0) {
   // and one that lies with the graphics process is waited for while that draws the stage.
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   const image = ctx.createImageData(r.w, r.h), { data } = image, cells = new Uint32Array(data.buffer), { pixels } = r;
-  // Cells beside each other are mostly of one ink: each ink is looked up once for its run.
-  for (let i = 0, was = "", now = 0; i < pixels.length; i++) {
-    const ink = pixels[i]!;
-    if (ink !== was) now = ink === "" ? 0 : bytesOf(ink, light);
+  // Cells beside each other are mostly of one ink: each ink is looked up once for its run. A cell that has none is open, and
+  // of some no painter ever said so (`Raster.contact` where the picture has no view of its own, as the won room's rock).
+  for (let i = 0, was: string | undefined = "", now = 0; i < pixels.length; i++) {
+    const ink: string | undefined = pixels[i];
+    if (ink !== was) now = ink ? bytesOf(ink, light) : 0;
     was = ink;
     cells[i] = now;
   }
