@@ -121,6 +121,9 @@ export const hints: Hints = {
     beast_stage_dive: { cards: cards("lights_out", "encore"), line: "Play them first: Stage Dive counts the Loud of every card before it this turn." },
     beast_flicker: { cards: cards("look_behind", "night_terrors"), line: "Double the Chills first. It turns each one into 3 Fright, and they are gone." },
     beast_double_up: { cards: cards("put_up_bars", "steel_bars"), line: "It doubles the bars that are up, so play it after them." },
+    beast_got_your_nose: { cards: cards("hello", "surprise"), line: "Small scares first: bring a thing to exactly 5 from breaking, and this card comes back to do the same to the next one." },
+    beast_tug_of_war: { cards: cards("surprise", "slam"), line: "Run the small ones in and leave the largest outside: it holds the door on them. Once it is in the cage itself it pulls no more." },
+    beast_switcheroo: { cards: cards("surprise", "steel_bars"), line: "It asks for no Fright at all, so keep it for the one that is hardest to break. Run a small one in first, then change them, and have bars for the large one." },
     beast_deluxe_cage: { cards: cards("wall_of_sound", "crowd_barrier"), line: "It adds half again to every card that puts up bars, so the largest gain most." },
   },
 };
