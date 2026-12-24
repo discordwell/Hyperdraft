@@ -175,7 +175,6 @@ type Begins = Difficulty | Told;
 
 /** What the title's buttons do, by their names. */
 export type Press = "continue" | Begins | "tutorial" | "wiki" | "settings" | "credits";
-export const isTold = (what: Press): what is Told => what.startsWith("deal-");
 
 /** Somebody who may tell the next run on Hard, on the title: his picture and what is different his way, once the game has come. */
 export type TitleTeller = Teller & { readonly face?: ReactNode; readonly line?: string; readonly has?: string | null };
@@ -196,7 +195,7 @@ export type TitleFacts = {
   readonly hard?: string;
   readonly press: (what: Press) => void;
   /** The press the page is still bringing the game for. */
-  readonly pressed?: Press | null;
+  readonly pressed?: string | null;
   /** What a save that cannot be continued says, and how many rows of the menu it takes. */
   readonly note?: { readonly node: ReactNode; readonly rows: number } | null;
 };
