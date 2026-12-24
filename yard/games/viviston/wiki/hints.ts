@@ -87,8 +87,8 @@ export const hints: Hints = {
   // Those that saved most in counted fights of acts 2 and 3.
   ways: [
     {
-      name: "Throw at everybody", cards: ["bigLoudOne", "sling", "longNose"],
-      lines: ["A Casting Rod throws in the turn it grabs, and lands harder for every other throw of that turn. Made better as Breaks Up, it hits every ship.", "So throw all you can in one turn. A Sling throws as it grabs, too, and a Long Lance hits every ship to the right of the first."],
+      name: "Throw at everybody", cards: ["letterbox", "bigLoudOne", "sling"],
+      lines: ["A Shutter Trap made better as All Shutters grabs all the blows of a ship as one missile, once a fight. Next turn you can throw that.", "A Casting Rod made better as Breaks Up hits every ship, with the numbers of all you throw that turn. So throw the missile and all else in one turn."],
     },
     {
       name: "Squeeze again and again", cards: ["politeCough", "oneWithButtons"],
