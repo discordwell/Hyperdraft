@@ -31,7 +31,7 @@ export const PHONE_CSS = [
   // A won run's wagers on a phone 300 px high (views.tsx `Ending`, its `low`): the slab is all the room over her belt.
   `[data-form="phone"] [data-region="ending"]:has(> [data-low]) { padding: 2px 4px !important; }`,
   `[data-form="phone"] [data-region="ending"] > [data-low] { padding: 6px 10px !important; gap: 6px !important; }`,
-  `[data-form="phone"] [data-ending]:not(:has([data-region="deals"])) button { font-size: ${asText(14)} !important; padding: 0 14px !important; }`,
+  `[data-form="phone"] [data-ending] [data-region="why-lost"] button { font-size: ${asText(14)} !important; padding: 0 14px !important; }`,
   `[data-form="phone"] [data-region="ending"] p { font-size: ${asText(15)} !important; }`,
   `[data-form="phone"] [data-stage-line] * { font-size: ${asText(13)} !important; line-height: 1.3 !important; }`,
   // The dark foot of an explanation's two stones lay on the tops of its first line. Regression (a phone's explanations held
