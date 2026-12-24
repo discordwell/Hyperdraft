@@ -38,10 +38,10 @@ afterEach(() => vi.unstubAllGlobals());
 
 const pointer = (type: string, x: number, y: number, pointerType: string, at = 0) => Object.defineProperty(Object.assign(new Event(type), { pointerId: 1, isPrimary: true, pointerType, button: 0, buttons: 1, clientX: x, clientY: y }), "timeStamp", { value: at });
 /** The card, taken `by` a point of it and brought to where its middle is at `to`: what it was over there, and what it was let go on. */
-function brought(by: readonly [number, number], to: { readonly x: number; readonly y: number }, pointerType: string, from = "hand") {
+function brought(by: readonly [number, number], to: { readonly x: number; readonly y: number }, pointerType: string, takes?: (target: string) => boolean) {
   const store = new DragStore(), drops: (string | null)[] = [];
   const at = [to.x - CARD.w / 2 + by[0], to.y - CARD.h / 2 + by[1]] as const;
-  startDrag({ uid: 7, from, event: pointer("pointerdown", CARD.x + by[0], CARD.y + by[1], pointerType) as unknown as PointerEvent, card: CARD, blocked: () => false, onDrop: (_, target) => (drops.push(target), "taken"), store });
+  startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", CARD.x + by[0], CARD.y + by[1], pointerType) as unknown as PointerEvent, card: CARD, blocked: () => false, onDrop: (_, target) => (drops.push(target), "taken"), ...(takes === undefined ? {} : { takes }), store });
   win.dispatchEvent(pointer("pointermove", at[0], at[1], pointerType));
   const over = store.get()?.over ?? null;
   win.dispatchEvent(pointer("pointerup", at[0], at[1], pointerType, 1000));
@@ -59,6 +59,18 @@ for (const kind of ["mouse", "touch"])
 
 it("is still in the hand while its middle is, though the pointer that has it by its head is well out of it", () => {
   for (const by of TAKEN) expect(brought(by, { x: 240, y: 570 }, "mouse").over, `taken at ${by.join()}`).toBeNull();
+});
+
+it("a near miss counts, by half the card, for the nearest place; a clear one goes home", () => {
+  expect(brought([4, 4], { x: 400 + 55, y: 200 }, "mouse")).toEqual({ over: "right", drops: ["right"] });
+  expect(brought([4, 4], { x: 400 + 65, y: 200 }, "mouse").over).toBeNull();
+  expect(brought([116, 166], { x: 240, y: 300 + 55 }, "touch").over).toBe("left");
+  expect(brought([116, 166], { x: 260, y: 300 + 65 }, "touch").over).toBeNull();
+});
+
+it("a place that would refuse it is none: it is over the next one that takes it, or over nothing", () => {
+  expect(brought([4, 4], { x: 260, y: 200 }, "mouse", (t) => t === "left")).toEqual({ over: "left", drops: ["left"] });
+  expect(brought([4, 4], { x: 330, y: 200 }, "mouse", (t) => t === "left").over).toBeNull();
 });
 
 it("a place that goes by the pointer takes it where the pointer is, and not where its middle is", () => {
