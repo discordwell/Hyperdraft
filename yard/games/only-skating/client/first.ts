@@ -40,7 +40,10 @@ const missing = (list: readonly (string | null)[]): readonly string[] => list.fi
 // Her run begins some hundred ms after she asked for it, and its story with it; for so long the city waits to see.
 cityAfter(async () => {
   for (let looks = 0; looks < 20 && mayBegin(); looks++) await new Promise((r) => setTimeout(r, 50));
-  for (const url of missing(storyNow())) await preloadArt([url]);
+  const looked = missing(storyNow());
+  for (const url of looked) await preloadArt([url]);
+  // The last of them beside the city: she comes to it before all of that is here.
+  if (looked.length > 0) void story();
 });
 
 type Errand = { readonly name: string; readonly go: () => Promise<unknown> };

@@ -44,9 +44,10 @@ async function firstVisit(press: string): Promise<readonly string[]> {
 const at = (list: readonly string[], name: string): number => { const i = list.findIndex((a) => a.includes(name.replace("/", "."))); return i < 0 ? Infinity : i; };
 const pictures = INTRO.screens!.map((s) => s.picture!);
 
-it.each(["", "at once"])("the picture of the story she looks at and the next one, and then the city (pressed: '%s')", async (press) => {
+it.each(["", "at once"])("the picture of the story she looks at and the next one, then the city beside the last of them, then all else (pressed: '%s')", async (press) => {
   const list = await firstVisit(press);
-  expect([at(list, pictures[0]!), at(list, pictures[1]!), at(list, "the city")]).toEqual([0, 1, 2]);
+  expect([at(list, pictures[0]!), at(list, pictures[1]!)]).toEqual([0, 1]);
+  expect([at(list, pictures[2]!), at(list, "the city")].toSorted()).toEqual([2, 3]);
 });
 
 it.each([["on the page before the script", ""], ["on the title, as the tutorial's things come", "scuff"]])("a run begun %s: the whole kerb before a foe, and nothing of the tutorial before her fight's", async (_, press) => {
