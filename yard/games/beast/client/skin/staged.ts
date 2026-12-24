@@ -46,6 +46,9 @@ export type Moth = {
   readonly shade?: Shade;
 };
 
+/** Somebody else of the cast, by the key of his figure (cast.ts): his middle, how tall he is, and how far into a blow. */
+export type Other = { readonly who: string; readonly at: At; readonly tall: number; readonly turn?: Turn; readonly blow?: number };
+
 export type Thing = { readonly name: PropName | SceneryName; readonly at: At; readonly size?: number; readonly turn?: Turn; readonly shade?: Shade };
 
 export type Lamp = {
@@ -66,6 +69,7 @@ export type Staged = {
   readonly eye: { readonly from: At; readonly to: At; readonly sees: number; readonly tips?: number };
   readonly him?: Body;
   readonly moths?: readonly Moth[];
+  readonly others?: readonly Other[];
   readonly things?: readonly Thing[];
   readonly lamp?: Lamp;
   /** What the picture is about, for a place that shows a part of it; where the rays come from, if from elsewhere. */
@@ -850,5 +854,27 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     kind: "calm", eye: { from: [0, 0, 2], to: [0, 0, 0], sees: 31 }, middle: [0.5, 0.5],
     things: [{ name: "let_go", at: [0.02, 0.24, 0], size: 0.95 }, { name: "mic", at: [0.06, -0.22, 0.1], size: 1.9, turn: [0.3, 0, 0.5] }],
     marks: [["dash", 0.42, 0.68, 0.16, 1.5]],
+  },
+  // Low in the hall: a long snout out between the bars, and the rope that has it.
+  got_your_nose: {
+    kind: "hall", eye: { from: [-1.5, 0.05, 3.3], to: [-0.6, -0.08, 0.5], sees: 21 }, middle: [0.55, 0.54], burst: [0.4, 0.24],
+    others: [{ who: "enemy/beast_scp_939", at: [0, 0.2, 0], tall: 1.4, turn: [0.8] }],
+    things: [
+      { name: "noose", at: [-0.52, -0.15, 0.78], turn: [-0.35, 0.35] },
+      ...[-1.14, -0.78, -0.42, -0.06, 0.3].map((x) => ({ name: "bar", at: [x, 0.15, 0.6], size: 1.3 }) as const),
+    ],
+  },
+  // Down one side of the rope: SCP-939 has its near end and SCP-682 its far one, and the cage's door is between them.
+  tug_of_war: {
+    kind: "bars", tone: 1, eye: { from: [-1.1, 0.5, 2.5], to: [0.0, -0.1, -0.3], sees: 32 }, middle: [0.5, 0.52], floor: 0.45,
+    others: [{ who: "enemy/beast_a3_scp_682", at: [1.2, 0.0, -1.5], tall: 1.2, turn: [0.45] }, { who: "enemy/beast_scp_939", at: [-1.15, 0.0, 0.5], tall: 1.0, turn: [-Math.PI + 0.35] }],
+    things: [{ name: "tug_rope", at: [0, 0, 0] }, { name: "way_out", at: [0.25, 0.3, -0.4], size: 1.1, turn: [-0.87] }],
+  },
+  // A side of the cage that turns about its middle: what stands on the one side of it goes in as what is on the other comes out.
+  switcheroo: {
+    kind: "bars", tone: 2, eye: { from: [0, 0.38, 3.2], to: [0, 0.02, 0], sees: 26 }, middle: [0.45, 0.4], floor: 0.6,
+    others: [{ who: "enemy/beast_a2_scp_049", at: [-0.36, 0.02, 0.24], tall: 0.95, turn: [0.6] }, { who: "enemy/beast_a2_scp_3199", at: [0.45, 0.06, -0.2], tall: 1.1, turn: [0.5] }],
+    things: [{ name: "turn_gate", at: [0, 0.12, 0] }],
+    marks: [["arrow", 0.19, 0.8, 0.24, 3.3], ["arrow", 0.81, 0.32, 0.24]],
   },
 };
