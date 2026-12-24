@@ -650,12 +650,14 @@ export function laidFoes(m: { readonly obs: Observation | null; readonly shown: 
   const come = (newest?.enemies ?? []).filter((e) => !page.enemies.some((x) => x.uid === e.uid) && shown.some((x) => x.uid === e.uid));
   if (come.length === 0) return page;
   if (!page.enemies.some((e) => shown.some((x) => x.uid === e.uid))) return { ...page, enemies: newest!.enemies };
-  // Each in his own place of the row: a man called to stand before his caller, or the end of it.
+  // Each in his own place of the row: a man called to stand before his caller, or the end of it. Where one fell for good just there he takes
+  // that one's place, and nobody is moved up for a dead man: whoever brought the Cook his next pot stood on the hand with his cleaver till the turn was over.
   const enemies = [...page.enemies];
   for (const e of [...come].reverse()) {
     const after = shown.slice(shown.findIndex((x) => x.uid === e.uid) + 1);
-    const at = enemies.findIndex((x) => after.some((y) => y.uid === x.uid));
-    enemies.splice(at < 0 ? enemies.length : at, 0, e);
+    const found = enemies.findIndex((x) => after.some((y) => y.uid === x.uid)), at = found < 0 ? enemies.length : found, beside = enemies[at - 1];
+    const fell = beside !== undefined && [shown, newest!.enemies].every((all) => !all.some((x) => x.uid === beside.uid));
+    enemies.splice(fell ? at - 1 : at, fell ? 1 : 0, e);
   }
   return { ...page, enemies };
 }
@@ -759,7 +761,7 @@ export const sceneOf: SceneOf = (m, box) => {
       ...foes.map((e): StageFigure => {
         const f = placeOf(l, e.uid as number);
         const figure = look.figureArt(e.enemy as string);
-        const ready = heldNow(e, m.view) ? HELD : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
+        const ready = heldNow(e, m.view) ? HELD : (m.view?.encounter?.turn ?? 0) > enc.turn ? undefined : readyWith(e, enc), shows = framedBy(m, f.uid), now = m.view?.encounter?.enemies.find((x) => x.uid === e.uid), block = now?.block ?? e.block;
         const his = { ...(bare(e, enc, o.run.difficulty === "hard") ? { grim: 1 } : {}), ...(e.enemy === foe("velvet") ? { cold: 1 } : {}), ...((now?.hp ?? e.hp) * 4 < e.maxHp || ending ? { fright: 1 } : {}), ...(block > 0 ? { pane: 1 } : {}), ...(e.enemy === "critic" ? writes(enc, m) : {}) };
         return { id: FIG.foe(f.uid), art: figure, faces: "left", feet: local(f.feet), height: f.height, weight: weightOf(e.enemy as string), kind: "fighter", dark: false, ...(ready === undefined ? {} : { ready }), ...(shows === null ? {} : { shows }), ...(Object.keys(his).length > 0 ? { mood: his } : {}), ...lifts(figure) };
       }),

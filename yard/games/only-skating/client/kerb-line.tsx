@@ -38,7 +38,7 @@ import { markGlyph } from "./place-marks.ts";
 import type { FightLayout, Kind, LineTurn, LineView } from "./shape.tsx";
 import { CONTROL, KINDS, TERM, VALUE, ZONE, foeOfFigure, kindGlyph, ultimatesOn } from "./shape.tsx";
 import { FRAMED_EDGE } from "./skin.tsx";
-import { figure, partsSaid, whole, wholeFigure } from "./sum.tsx";
+import { ClosingHit, figure, partsSaid, whole, wholeFigure } from "./sum.tsx";
 import type { Extra, Tally } from "./tally.ts";
 import { tallyOf } from "./tally.ts";
 import type { Takes as Taken } from "./takes.tsx";
@@ -79,6 +79,12 @@ export type LineChip = {
   readonly unsure?: true;
   /** A foe has just taken it off the line. */
   readonly wiped?: true;
+  /** It says what happens as she rides. */
+  readonly rides?: true;
+  /** The card she looks at does something with it: it counts for more by that card, or its Ride happens. */
+  readonly lit?: true;
+  /** It adds the next closing-in hit to the multiplier: that hit, and how many times over. */
+  readonly closes?: { readonly n: number; readonly by: number };
   /** What the line as it stands costs her of it for good, were it landed. */
   readonly loses?: { readonly mark: SpotMark; readonly says: string };
 };
@@ -187,6 +193,7 @@ export function Stuck(props: { readonly card: LineChip; readonly room?: number }
         {beside && put}
         {adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>)}
       </span>
+      {t.closes !== undefined && t.loses === undefined && <span style={{ position: "absolute", top: 1, right: CARD.w - room + 1 }}><ClosingHit n={t.closes.n} by={t.closes.by} h={17} /></span>}
       {t.loses !== undefined && (
         <span data-loses={t.loses.mark.does} style={{ position: "absolute", top: 0, right: 0, display: "inline-flex", alignItems: "center", gap: 1, padding: "1px 3px", borderBottomLeftRadius: 3, background: "var(--paper)", color: WORSE_ON_PAPER, fontSize: 13 }}>
           <Glyph name={markGlyph(t.loses.mark)} size={13} />
@@ -503,11 +510,13 @@ const heldLine = (): DragState | null => { const d = drags.get(); return d?.from
 const lineGoesHome = (): DragBack | null => { const b = drags.getBack(); return b?.from === ZONE.line ? b : null; };
 
 /** One card on it, with its words. */
+/** Round one that the card she looks at does something with: the multiplier's gold. */
+const LIT: CSSProperties = { boxShadow: "0 0 0 2px var(--game-spin), 0 0 9px 2px var(--game-spin)" };
 function CardOn(props: { readonly card: LineChip; readonly words: TipWords; readonly phone: boolean; readonly up: boolean; readonly room: number; readonly style: CSSProperties; readonly drawn: CSSProperties }) {
   const { card: t, up } = props;
   return (
-    <Told off={props.phone} words={props.words} attrs={{ role: "img", "aria-label": `${t.name}: ${addsWords(t)}`, "data-stuck": t.uid, ...(t.stale === undefined ? {} : { "data-worn": String(t.stale) }), ...(up ? { "data-same": "" } : {}), ...(t.comes === true ? { "data-comes": "" } : {}) }} style={props.style}>
-      <span style={{ ...props.drawn, transition: "translate var(--short) var(--ride-ease)", ...(up ? { translate: `0 ${u(-8)}` } : {}) }}><Stuck card={t} room={props.room} /></span>
+    <Told off={props.phone} words={props.words} attrs={{ role: "img", "aria-label": `${t.name}: ${addsWords(t)}`, "data-stuck": t.uid, ...(t.stale === undefined ? {} : { "data-worn": String(t.stale) }), ...(up ? { "data-same": "" } : {}), ...(t.comes === true ? { "data-comes": "" } : {}), ...(t.lit === true ? { "data-lit": "" } : {}) }} style={props.style}>
+      <span style={{ ...props.drawn, transition: "translate var(--short) var(--ride-ease)", ...(up || t.lit === true ? { translate: `0 ${u(-8)}` } : {}), ...(t.lit === true ? LIT : {}) }}><Stuck card={t} room={props.room} /></span>
     </Told>
   );
 }
