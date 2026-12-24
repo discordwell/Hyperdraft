@@ -23,7 +23,9 @@
 // meanwhile for the game's sheet, and no press does anything. A page that makes a picture of its own may ask for a moment
 // too (`Views.whole`).
 //
-// The page that stood before the script (early.ts) gives way to the one he asked for on it in the same way (`AtOnce.first`).
+// The page that stood before the script (early.ts) is no picture. It stays itself, over the page he asked for on it, which is
+// drawn under it, until that one is whole, and gives way to it then as any page does (`AtOnce.first`). It is the longest of
+// these waits, and the control he pressed fills meanwhile (ui/press-fill.ts); a browser without the pictures has it too.
 //
 // Until the browser has its picture the page that goes is the one on the glass, so React goes on reading the store as that
 // page had it (`Store.page`), whatever comes meanwhile; keys go nowhere (`Store.turning` "goes"), a press is kept for the page
@@ -40,6 +42,7 @@ import { speedFactor } from "../stage/timing.ts";
 import { lastPress } from "../ui/click.ts";
 import { byHand } from "../ui/kept-press.ts";
 import { notBegun, seenFirst } from "../ui/seen-first.ts";
+import type { Over } from "./early.ts";
 import type { Snapshot, Store } from "./store.ts";
 import type { Lacks, Looks } from "./whole.ts";
 import { LACKS_NOTHING, LONGEST_MS, LOOKS, fetchNeeded, untilWhole } from "./whole.ts";
@@ -203,17 +206,16 @@ const markWaits = (on: boolean): void => void (typeof document === "undefined" |
 /** Makes a change without a turn: the page is the new one as it returns, unless it waits for what it needs. */
 export type AtOnce = ((change: () => void) => void) & {
   /**
-   * The page that stood before the script (early.ts) gives way to the one `draw` brings, as any page does to the next: its
-   * picture stands until that one is whole. Resolves as `draw` has run.
+   * The page that stood before the script (`over`) gives way to the one `draw` brings. That one is drawn as this returns, under
+   * the other, which stands and hears what it lacks until it is whole.
    */
-  readonly first: (draw: () => void) => Promise<void>;
+  readonly first: (draw: () => void, over: Over) => void;
 };
 
-/** Turns the store's pages (`Store.page`) by what the browser lends; a page with nothing to lend is left as it is. */
+/** Turns the store's pages (`Store.page`) by what the browser lends; with nothing lent each page still waits for what it needs. */
 export function installTurns<G extends GameShape>(store: Store<G>, clock: Standing, lent: TurnWorld | null = browserTurns(), waits: (on: boolean) => void = markWaits, looks: Looks = LOOKS): AtOnce {
   const { needs } = store.game, game = store.game as unknown as GameClient<GameShape>;
   const world = game.turn === false ? null : lent;
-  if (world === null && needs === undefined) return Object.assign((change: () => void) => change(), { first: async (draw: () => void) => draw() });
   const listeners = new Set<() => void>();
   const followers = new Set<() => void>();
   const tell = () => {
@@ -256,8 +258,14 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
     if (!goes) stand(false);
   };
 
-  /** The page gives way by the browser's picture of it, and `draw` draws the next one under that. `how` null: how it goes is known only once that one is whole. */
-  function turn(how: Way | null, draw: () => void = () => world!.draw(tell)): void {
+  /** What the page drawn now still lacks, where he has not seen it: he comes from `from`. */
+  function lacksFrom(from: Stands): () => Lacks {
+    const lacks = looks.lacks(store, looks.slow());
+    return () => (goes || store.passing ? { files: ["the page itself"], made: false } : isNew(from, shown.stands) ? lacks() : LACKS_NOTHING);
+  }
+
+  /** The page gives way by the browser's picture of it, and `draw` draws the next one under that. `ends`: what the page that goes is called while its picture is taken. */
+  function turn(how: Way, draw: () => void = () => world!.draw(tell), ends = how): void {
     const mine = ++turns, from = shown.stands, until = (since ?? looks.now()) + LONGEST_MS;
     since = null;
     goes = true;
@@ -277,22 +285,19 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       without = null;
       to = shown.stands;
       // From here on and not before: the sheet moves the page that comes, and would have moved the one that goes out of its picture.
-      if (how === null) under = mine;
-      else world!.dress(how);
+      world!.dress(how);
       draw();
     };
     /** The page that comes is whole, or has had its time: what stands there by now may be another than was drawn first. */
     const whole = () => {
       if (under !== mine) return;
       free();
-      if (how === null || to.page !== shown.stands.page || to.over !== shown.stands.over) world!.dress(turnOf(game, from, shown.stands, shown.snap.shell.settings.speed) ?? CUT);
+      if (to.page !== shown.stands.page || to.over !== shown.stands.over) world!.dress(turnOf(game, from, shown.stands, shown.snap.shell.settings.speed) ?? CUT);
     };
     const holds = (still: () => void): Promise<void> | null => {
       if (mine !== turns || unseen !== mine) return null;
-      const lacks = looks.lacks(store, looks.slow());
-      const now = (): Lacks => (goes || store.passing ? { files: ["the page itself"], made: false } : isNew(from, shown.stands) ? lacks() : LACKS_NOTHING);
       // What the game says that page needs has a limit of its own (`wait`).
-      const here = untilWhole(now, { ...looks, until: () => (goes ? Infinity : until), told: still });
+      const here = untilWhole(lacksFrom(from), { ...looks, until: () => (goes ? Infinity : until), told: still });
       if (here === null) return void whole(), null;
       under = mine;
       stand(true);
@@ -320,7 +325,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       world!.dress(null);
     };
     const begin = () => {
-      const t = world!.begin(change, how ?? CUT, holds);
+      const t = world!.begin(change, ends, holds);
       late = world!.after(LATEST_MS, () => {
         change();
         t.end();
@@ -330,7 +335,7 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       t.gone.then(over, over);
     };
     const { views } = store.game;
-    const ready = () => how === null || store.box === null || store.getSnapshot().shell.screen !== "game" || views.whole?.(store.getSnapshot().model, store.box) !== false;
+    const ready = () => store.box === null || store.getSnapshot().shell.screen !== "game" || views.whole?.(store.getSnapshot().model, store.box) !== false;
     if (ready()) return begin();
     let asks = () => {};
     const most = world!.after(HOLD_MS, () => {
@@ -425,18 +430,54 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
       cuts = false;
     }
   };
-  const first = async (draw: () => void): Promise<void> => {
-    if (world === null || world.hidden() || clock.frozen()) return draw();
-    // What goes wrong as it draws is said by who asked for it: the browser would only give its picture up.
-    await new Promise<void>((drawn, fails) =>
-      turn(null, () => {
-        try {
-          drawn(draw());
-        } catch (error) {
-          fails(error);
-        }
-      }),
-    );
+  const first = (draw: () => void, over: Over): void => {
+    const from = shown.stands, until = looks.now() + LONGEST_MS, go = clock.stand();
+    const nobody = (): boolean => clock.frozen() || (world?.hidden() ?? false);
+    // What changes on the page under it is no turn, and its moves stand at their first instant: nobody sees any of it.
+    const mine = (unseen = under = ++turns), moves = new Set<Animation>();
+    const still = (): void => {
+      for (const a of looks.moves()) if (!over.page.contains((a.effect as KeyframeEffect | null)?.target ?? null)) moves.add(a);
+      for (const a of moves) if (a.playState === "running") a.pause();
+    };
+    const held = (): readonly Animation[] => [...moves].filter((a) => a.playState !== "idle");
+    const began = (): void => {
+      if (unseen === mine) unseen = 0;
+      go();
+      seen();
+    };
+    /** The page under it is on the glass, and it goes off that at once, or fades for so many ms. */
+    const cut = (ms = 0): void => {
+      over.off(ms);
+      store.turning = null;
+      free();
+    };
+    const gives = (): void => {
+      over.whole();
+      const { settings } = shown.snap.shell, still = nobody() || levelOf(settings.motion) === "off";
+      const way = world === null || still ? null : turnOf(game, from, shown.stands, settings.speed);
+      if (way === null) {
+        // A game that turns its pages itself begins with the title as it draws it, on which he has pressed nothing. Regression
+        // (filmed 2026-12-24): as the title he had pressed on went in one frame, his button turned grey and the others lit up.
+        cut(still ? 0 : TURN_MS.over);
+        return void (nobody() ? (held().forEach((a) => a.play()), began()) : seenFirst(held(), began, looks.next));
+      }
+      free();
+      // It has yet to be photographed, with the page that comes under it: no name a game's sheet gives a piece of either is for this.
+      turn(way, () => (over.off(), held().forEach((a) => a.play())), CUT);
+      go();
+    };
+    store.turning = "comes";
+    try {
+      draw();
+    } catch (error) {
+      cut();
+      began();
+      throw error;
+    }
+    const here = nobody() ? null : untilWhole(lacksFrom(from), { ...looks, until: () => (goes ? Infinity : until), told: ({ files, made }) => (still(), over.lacks(files.length + Number(made))) });
+    if (here === null) return gives();
+    stand(true);
+    void here.then(gives);
   };
   return Object.assign(atOnce, { first });
 }
