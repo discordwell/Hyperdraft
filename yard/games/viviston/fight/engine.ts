@@ -811,6 +811,10 @@ export class Fight implements C {
       this.hurt(g, act.n, f.id);
     }
   }
+  cross(rib: number, blows: readonly { readonly by: string; readonly at: string; readonly n: number }[]): void {
+    for (const { by, at, n } of blows) this.ev.push({ t: "gun", id: by, to: at, n, rib });
+    for (const { by, at, n } of blows) { const g = this.foe(at); if (g) this.hurt(g, n, by); }
+  }
   enter(kind: string, /** The place that was kept for it. */ kept?: number, /** What it cost her in this run, where it comes back, and how much harder it hits now. */ blood?: number, harder = 0): Foe | undefined {
     const { s } = this;
     const k = this.k.foes.get(kind);

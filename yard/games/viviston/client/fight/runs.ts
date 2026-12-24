@@ -9,6 +9,8 @@ const soft = (x: number): number => { const k = clamp(x); return k * k * (3 - 2 
 const OUT = 0.6;
 /** So far she draws back, as a share of how far she goes; and in seconds how fast she comes home from it, and the ship into its bay. */
 const BACK = 0.45, HOME = 0.2, FALLS = 0.42;
+/** So far it is turned out there: it lies across her way. */
+const ACROSS = 1.35;
 /** How far out of her place she is, 1 for as far as she goes: `t` seconds after she met it, less than 0 before that. */
 export function surges(t: number, lead: number): number {
   if (t < -lead || t > 7 * HOME) return 0;
@@ -26,7 +28,7 @@ export class Runs {
     const out = new Map(had);
     for (const { id, to, at, lead, far } of this.all) {
       const t = now - at, on = t < 0 ? soft((1 + t / lead) / OUT) : 1 - soft(t / FALLS), hit = t < 0 ? 0 : Math.sin(Math.PI * clamp(t / FALLS)), a = out.get(id) ?? { x: 0, y: 0, lean: 0, how: 0 };
-      out.set(id, { x: a.x + to.x * on + 1.2 * far * hit, y: a.y + to.y * on - 0.5 * far * hit, lean: a.lean - 0.5 * hit, how: Math.max(a.how, on) });
+      out.set(id, { x: a.x + to.x * on + 1.2 * far * hit, y: a.y + to.y * on - 0.5 * far * hit, lean: a.lean - ACROSS * on - 0.4 * hit, how: Math.max(a.how, on) });
     }
     return out;
   }

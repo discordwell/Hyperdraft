@@ -2352,13 +2352,18 @@ export class Stage {
   private brow(): Spot { const { under } = this.o.her, tail = under(-9999), head = under(9999), long = (head?.x ?? 0) - (tail?.x ?? 0); return head === null ? this.rib(0) : { x: head.x + 0.27 * long, y: head.y + 0.16 * long }; }
   /** She sets out for the ship that is held out before her brow, and is there in `lead` seconds; the harder, the farther (Dead Ahead: asked for so, 2026-12-24). */
   runsDown(id: string, lead: number, harm: number): void {
-    if (this.o.calm || !this.pos.has(id)) return; const p = this.p(id), brow = this.brow(), far = (24 + 1.2 * Math.min(25, harm)) * this.k, r = this.radius(id), x = Math.min(this.w - 0.9 * r, brow.x + far + 0.75 * r);
+    if (this.o.calm || !this.pos.has(id)) return; const p = this.p(id), brow = this.brow(), far = (36 + 1.6 * Math.min(25, harm)) * this.k, x = Math.min(this.w - 40 * this.z, brow.x + far + 22 * this.z);
     this.downs.add(id, { x: x - p.x, y: brow.y - p.y }, far, this.now, lead); this.o.her.tell({ runs: { lead: lead / this.rate, far } }); this.happens = { at: () => this.p(id), until: this.now + lead + 0.9 };
   }
   /** And meets it: plates fly, and for a moment all of it stands still. */
   runDown(id: string, harm: number): void {
-    const p = this.p(id), z = this.z, how = Math.min(1, harm / 20); this.shake(id, 1); this.add({ k: "bits", x: p.x - 0.5 * this.radius(id), y: p.y, n: 12 + Math.round(26 * how), color: "#c9d3dc", from: this.now, life: 0.8, seed: this.now * 7 + p.x }); if (this.o.calm) return;
-    this.add({ k: "ring", x: p.x - 0.5 * this.radius(id), y: p.y, r: (60 + 60 * how) * z, color: "rgba(255,214,170,.6)", from: this.now, life: 0.35 }); this.jolt(0.35 + 0.65 * how); this.stop = { left: 0.03 + 0.05 * how, owes: 0 };
+    const p = this.p(id), z = this.z, how = Math.min(1, harm / 20); this.shake(id, 1); this.add({ k: "bits", x: p.x - 18 * z, y: p.y, n: 12 + Math.round(26 * how), color: "#c9d3dc", from: this.now, life: 0.8, seed: this.now * 7 + p.x }); if (this.o.calm) return;
+    this.add({ k: "ring", x: p.x - 18 * z, y: p.y, r: (60 + 60 * how) * z, color: "rgba(255,214,170,.6)", from: this.now, life: 0.35 }); this.jolt(0.35 + 0.65 * how); this.stop = { left: 0.03 + 0.05 * how, owes: 0 };
+  }
+  /** Two blows meet before that bay (False Rib: asked for so, 2026-12-24). */
+  clash(rib: number, harm: number): void {
+    const p = this.stops(rib), z = this.z, how = Math.min(1, harm / 20); this.add({ k: "bits", x: p.x, y: p.y, n: 14 + Math.round(20 * how), color: "#ffd9a0", from: this.now, life: 0.8, seed: this.now * 7 + harm }); if (this.o.calm) return;
+    this.add({ k: "ring", x: p.x, y: p.y, r: (54 + 40 * how) * z, color: "rgba(255,214,170,.6)", from: this.now, life: 0.35 }); this.jolt(0.3 + 0.5 * how); this.stop = { left: 0.03 + 0.05 * how, owes: 0 };
   }
   shake(id: string, how: number): void { const q = this.pos.get(id); if (q !== undefined) q.shake = how; }
   jolt(how: number): void { if (!this.o.calm) this.quake = Math.max(this.quake, how); }

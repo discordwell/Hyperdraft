@@ -700,6 +700,8 @@ export interface C {
   weaken(f: SeenFoe, x: number): void;
   /** It, or its wreck, fires what it was about to, at a foe; without `at`, each shot at whoever is weakest then. */
   firesAt(f: SeenFoe | SeenThing, at?: SeenFoe): void;
+  /** These blows meet before that bay, and all at once each lands on the ship it is told for: a ship that breaks by one has struck too. */
+  cross(rib: number, blows: readonly { readonly by: string; readonly at: string; readonly n: number }[]): void;
   /** It breaks, as if its hull were gone. */
   breakFoe(f: SeenFoe, by: Hand | string): void;
   /** Another foe comes; six at the most. */

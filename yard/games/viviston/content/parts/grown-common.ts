@@ -525,7 +525,7 @@ export const falseRib = part({
       if (ships.length < n.ships) return;
       keep(c, a, { ...gap, met: ships });
       // Each is struck by the next one, all at once: who breaks by it has struck too. A missile whose ship is gone hits the first of them.
-      for (const b of blows) { const f = c.foe(ships[Math.max(0, ships.indexOf(b.by) + ships.length - 1) % ships.length] ?? null); if (f) c.hurt(f, b.n, b.by); }
+      c.cross(rib, blows.flatMap((b) => { const f = c.foe(ships[Math.max(0, ships.indexOf(b.by) + ships.length - 1) % ships.length] ?? null); return f ? [{ by: b.by, at: f.id, n: b.n }] : []; }));
       return true;
     },
     // Not before: what else they had for this turn would be lost.
