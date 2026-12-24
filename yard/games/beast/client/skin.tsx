@@ -212,16 +212,25 @@ function loudOver(f: CardFace, room: number | null) {
   return room === null || room < LOUD_NAMED_ROOM ? chip : <NamedUnder glyph="loud">{chip}</NamedUnder>;
 }
 
+/** The card its number stands in: its height, its least width, and the edge of the one behind it. */
+const COUNT_CARD = { h: 28, w: 21, behind: 3 } as const;
+
 /**
- * What an offered card counts and how many cards of the deck give it (in-deck.ts), on paper in the ink's line, so that
- * it is not taken for the card's own noise; a 0 in the colour of less (as asked, 2026-12-24).
+ * What an offered card counts and how many cards of the deck give it (in-deck.ts): the number in a card before one more,
+ * as the deck's own sign has them, and what it counts on paper behind it; a 0 in the colour of less (as asked, 2026-12-24).
+ * Regression (2026-12-24): on one paper, the loudspeaker first, Stage Dive's nine loud cards read as its own Loud 9.
  */
 export function InDeckSign(props: { readonly on: InDeck; readonly ref?: Ref<HTMLSpanElement> } & HTMLAttributes<HTMLSpanElement>) {
   const { on, style, ...rest } = props;
+  const edge = `1.5px solid ${PALETTE.ink}`;
   return (
-    <span {...rest} className="display" data-in-deck={on.glyph} data-n={on.n} role="img" aria-label={`In your deck: ${on.n}`} style={{ display: "inline-flex", alignItems: "center", gap: 3, flex: "none", height: 24, boxSizing: "border-box", padding: "0 7px 0 4px", borderRadius: 12, border: `1.5px solid ${PALETTE.ink}`, background: PALETTE.paper, color: PALETTE.ink, fontSize: 18, lineHeight: 1, ...style }}>
-      <Glyph name={on.glyph} size={18} />
-      <span {...(on.n === 0 ? { className: "card-now", "data-by": "less" } : {})}>{on.n}</span>
+    <span {...rest} className="display" data-in-deck={on.glyph} data-n={on.n} role="img" aria-label={`In your deck: ${on.n}`} style={{ display: "inline-flex", alignItems: "center", flex: "none", boxSizing: "content-box", height: COUNT_CARD.h, paddingTop: COUNT_CARD.behind, color: PALETTE.ink, fontSize: 18, lineHeight: 1, ...style }}>
+      <span data-count-card="" style={{ position: "relative", zIndex: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minWidth: COUNT_CARD.w, height: COUNT_CARD.h, padding: "0 3px", borderRadius: 3, border: edge, background: PALETTE.paper, boxShadow: `${COUNT_CARD.behind}px -${COUNT_CARD.behind}px 0 -1.5px ${PALETTE.paper}, ${COUNT_CARD.behind}px -${COUNT_CARD.behind}px 0 0 ${PALETTE.ink}` }}>
+        <span {...(on.n === 0 ? { className: "card-now", "data-by": "less" } : {})}>{on.n}</span>
+      </span>
+      <span style={{ display: "inline-flex", alignItems: "center", boxSizing: "border-box", height: 23, padding: `0 5px 0 ${COUNT_CARD.behind + 3}px`, borderRadius: "0 11px 11px 0", border: edge, borderLeft: "none", background: PALETTE.paper }}>
+        <Glyph name={on.glyph} size={17} />
+      </span>
     </span>
   );
 }

@@ -53,9 +53,12 @@ function page(s: GameState, w: number, h: number): string {
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
 }
-/** The signs on a page: what each counts, its number, and whether that is in the colour of less. */
+/**
+ * The signs on a page: what each counts, its number, and whether that is in the colour of less. The number leads, in a card.
+ * Regression (2026-12-24): a loudspeaker with a 9 behind it, for nine loud cards of the deck, read as the card's own Loud 9.
+ */
 const signs = (markup: string): readonly string[] =>
-  [...markup.matchAll(/data-in-deck="(\w+)" data-n="(\d+)"(.*?)<\/span><\/span>/g)].map(([, glyph, n, rest]) => `${glyph} ${n}${rest!.includes('data-by="less"') ? " less" : ""}`);
+  [...markup.matchAll(/data-in-deck="(\w+)" data-n="(\d+)"[^>]*><span data-count-card=""[^>]*>(<span.*?>)\2<\/span><\/span><span[^>]*><svg/g)].map(([, glyph, n, rest]) => `${glyph} ${n}${rest!.includes('data-by="less"') ? " less" : ""}`);
 
 const DECK: readonly Put[] = ["surprise", "surprise", "put_up_bars", "duck", "night_terrors", "night_terrors", "cold_spot", "steel_bars"];
 const SIZES = [["a desk", 1728, 934], ["a phone", 750, 340]] as const;
@@ -82,7 +85,7 @@ describe("the sign of an offered card", () => {
     // Cells, things in the cage, cards played and aims.
     for (const k of ["surprise", "tally_marks", "head_count", "lean_on_it", "peekaboo", "put_up_bars"] as const) expect([k, counts(k)]).toEqual([k, null]);
     // Every card it is on has it in its words.
-    const WORD: Readonly<Record<string, RegExp>> = { Chills: /Chills/, Hype: /Hype/, Loud: /Loud|loud|noise/, bars: /bars/, "cards used up": /used up/ };
+    const WORD: Readonly<Record<string, RegExp>> = { Chills: /Chill/, Hype: /Hype/, Loud: /Loud|loud|noise/, bars: /bars?\b/, "cards used up": /used up/ };
     for (const k of KIND_KEYS)
       for (const tier of [0, 1] as const) {
         const it = countedBy(o, { card: kindId(k), tier })?.it;
