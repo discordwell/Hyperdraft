@@ -209,7 +209,7 @@ describe("the cue table", () => {
     // A forfeit as it lands on him, and a card SCP-106 gives back (client/beats.tsx).
     for (const s of ["dare.forfeit", "rot.gives"] as const) played.add(s);
     // A heavy blow's own tail, and Block as it gives way (client/beats.tsx).
-    for (const s of ["blow.deep", "block.breaks"] as const) played.add(s);
+    for (const s of ["blow.deep", "block.breaks", "floor.thud"] as const) played.add(s);
     // Each kind of thing as it comes for him (client/beats.tsx `comesAs`).
     for (const s of Object.values(COMES_SOUND)) played.add(s);
     // As it walks in, by its kind or as anybody (client/beats.tsx `entersBeats`), and as its blow lands on him (`landsAs`).
@@ -292,8 +292,8 @@ describe("the mechanic's own sounds", () => {
   // a thing's turn on him; the rooms between fights, and what is done at a stop.
   const NEIGHBOURS: Readonly<Record<string, readonly BeastSound[]>> = {
     "the hand": ["card.draw", "card.play", "card.spent", "card.lift", "card.over", "card.back", "rot.comes", "rot.takes", "rot.gives", "ui.full", "ui.dud", "ui.press", "ui.over", "him.no"],
-    "a card of its own": ["nose.honk", "rope.creaks", "swap.pop", "card.play", "beast.leaps", "beast.honk", "fright.land", "thing.runs", "thing.winds", "bars.up", "bars.shiver", "show.popper", "show.confetti", "keys.jingle"],
-    "a scare": ["card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
+    "a card of its own": ["floor.thud", "nose.honk", "rope.creaks", "swap.pop", "card.play", "beast.leaps", "beast.honk", "fright.land", "thing.runs", "thing.winds", "bars.up", "bars.shiver", "show.popper", "show.confetti", "keys.jingle"],
+    "a scare": ["floor.thud", "card.play", "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.flees", "thing.found", "thing.prized", "megaphone.blast", "status.star"],
     "the cage and its door": ["cage.rattle", "bars.shiver", "bars.up", "bars.rod", "bars.down", "bars.taken", "bars.broken", "bars.cut", "chain.falls", "fall.locks", "fall.fire", "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head", "thing.calms", "status.cornered"],
     "a boss's fall": ["door.boss", "fall.photograph", "fall.ears", "fall.sheet", "fall.cameras", "film.off", "film.on", "fall.shell", "fall.locks", "fall.fire"],
     "the show": ["hype.up", "hype.spent", "show.power", "show.megaphone", "show.louder", "show.popper", "show.confetti", "crowd.wild", "show.bullhorn", "show.hush", "show.muffled", "ring.light", "keys.jingle", "keys.clink"],
@@ -301,7 +301,7 @@ describe("the mechanic's own sounds", () => {
     "a thing's turn": ["thing.winds", "thing.lunge", "hit.beast", "hit.blocked", "block.breaks", "blow.deep", "block.up", "status.cornered", "status.counted", "fright.land"],
     "what comes for him": ["thing.lunge", "comes.paws", "comes.heap", "comes.stone", "comes.person", "comes.rug", "comes.legs", "hit.beast", "cage.rattle"],
     "who walks in": ["thing.arrive", "thing.arrive.boss", "door.opens", "fight.start", ...KIND_ENTERS],
-    "what lands on him": ["hit.beast", "hit.blocked", "block.breaks", "blow.deep", ...KIND_LANDS],
+    "what lands on him": ["floor.thud", "hit.beast", "hit.blocked", "block.breaks", "blow.deep", ...KIND_LANDS],
     "SCP-1471's fight": ["follows.room", "follows.step", "follows.behind", "follows.strikes", "follows.message", "card.play", "card.draw", "beast.honk", "fright.land", "hit.beast", "hit.blocked", "blow.deep", "block.up"],
     "SCP-939's fight": ["hunts.listens", "hunts.leaps", "hunts.lands", "card.play", "card.draw", "beast.honk", "fright.land", "fright.panic", "thing.runs", "hit.beast", "hit.blocked", "blow.deep", "block.up"],
     "SCP-3125's room": ["room.left", "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs", "thing.lunge", "fright.panic", "door.shut"],
