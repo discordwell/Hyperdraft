@@ -315,12 +315,12 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
     return lieOver(rail, rect(s.x - tall / 8, s.y - tall, tall / 4, tall));
   });
   // The cards in play: where they would lie on him or on those, a count of them under his health (InPlayRail.tsx), or, where
-  // the pile of cards gone for good is in its way there, beside the column if that is clear of him. Regression (a player
+  // the pile of cards gone for good is in its way there, beside the column, over his back at the most. Regression (a player
   // with a phone, 2026-12-24): under what the band plays in the Dance the one number lay on the other.
   const under = { ...margin, x: E.edge, w: leftColumnW, h: PHONE.tap };
   const beside = { ...margin, w: PHONE.tap, h: PHONE.tap };
   const goneTop = H_ - E.edge - PHONE_PILES.exhausted.bottom - PHONE_PILES.exhausted.h;
-  const folded = bottom(under) > goneTop && !onHim(beside) && !onSomebody && !favors.some((r) => lieOver(beside, r)) ? beside : under;
+  const folded = bottom(under) > goneTop + GAP && right(beside) <= augieX + GAP && !onSomebody && !favors.some((r) => lieOver(beside, r)) ? beside : under;
   const inPlay = !onHim(margin) && !onSomebody && !favors.some((r) => lieOver(margin, r)) ? margin : folded;
 
   return {
