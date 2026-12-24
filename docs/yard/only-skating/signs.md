@@ -255,7 +255,7 @@ the park. Everything else that was a word, and what stands there now:
 | LAND on a thing (bells, pots, hole) | "each", "on the pots" | the thing and the number it takes |
 | Under a debt's Bailiff | "or" between its ways | a thin stroke |
 | By the wheel, once a turn | "First card −1", "First grind 0", on a phone "1st −1" | a card's back, or the kind's sign, with the energy's drop: −1, 0 |
-| Over RIDE ON | "Whistled: land the line" | tape over RIDE ON, the whistle on it; LAND stays lit |
+| Over RIDE ON | "Whistled: land the line" | tape over RIDE ON, the stop plate on it; LAND stays lit |
 | Over RIDE ON in the park | "Answer them first" | tape over RIDE ON; the four answers are lit |
 | Beside LAND, at Hold It | "Ride it once first." (said twice) | LAND struck through, with the ride's arrow and a 1 |
 | Over the crowd's wish | "next +0.25" | the wanted kind's sign and +0.25 |
