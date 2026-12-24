@@ -2,6 +2,7 @@
 // fault (played through by thumb at 844 by 390, 2026-12-24).
 
 import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import type { ComponentType } from "react";
 import { expect, it, vi } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
@@ -105,4 +106,19 @@ it("a plate of signs stays on its own card, however many it lays", () => {
   expect(plateOf(eight).map((x) => [x.kinds.length, x.n])).toEqual([[4, 2]]);
   expect(plateScale(60, 120)).toBe(1);
   for (const wide of [120, 160, 240]) expect(wide * plateScale(wide, 120)).toBeLessThan(120);
+});
+
+// Regression (2026-12-24, 844 by 390): Wheels stood on the Shop's last shelf, under the fold, so nobody saw whose shop it is, nor that she was glad of what they bought.
+it("Wheels stands in her shop beside the shelves that scroll, and not on one of them", () => {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.loadFixture(client.frames.scripted().find((f) => f.id === "shop")!.save as Shape["state"]);
+  store.settleNow();
+  const at = createElement(PHONE_PAGES.fence as ComponentType<ViewProps<Shape>>, { box, model: store.getSnapshot().model, send: () => undefined });
+  const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, at)));
+  const from = html.search(/<div data-region="fence"[^>]*overflow-y:auto/);
+  let deep = 0, to = from;
+  for (const tag of html.slice(from).matchAll(/<(\/?)div\b/g)) if ((deep += tag[1] === "" ? 1 : -1) === 0) { to = from + tag.index; break; }
+  const shelves = html.slice(from, to), her = html.search(/data-wheels="shop"/);
+  expect([from > 0, shelves.includes("data-zone="), her > 0]).toEqual([true, true, true]);
+  expect(her > to || her < from).toBe(true);
 });
