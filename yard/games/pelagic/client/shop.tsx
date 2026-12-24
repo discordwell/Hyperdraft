@@ -290,7 +290,7 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
   const place: CSSProperties = { display: "flex", flex: `0 1 ${tile}px`, minWidth: 0 };
   const faint = props.sold ? { "data-faint": "" } : {};
   const inner = (
-    <span className="col" data-told="" style={{ height: "100%", alignItems: "stretch", gap: 4, padding: phone ? "17px 22px 24px" : "18px 30px 30px", paddingTop: `calc(${phone ? 17 : 18}px + 24px * var(--text-more, 0))` }}>
+    <span className="col" data-told="" style={{ height: "100%", alignItems: "stretch", gap: 4, padding: phone ? "17px 22px 24px" : "18px 30px 30px", paddingTop: `calc(${phone ? 17 : 18}px + 24px * var(--text-more, 0))`, paddingBottom: `calc(${phone ? 24 : 30}px + 24px * var(--text-more, 0))` }}>
       <Shell w={tile} h={phone ? 116 : wide ? 150 : 124} seed={props.relic} />
       <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
         <span aria-hidden="true" {...faint} {...(props.sold ? {} : { "data-home": ART.relic(props.relic) })} style={{ width: pic, height: pic, flex: "none" }}>
