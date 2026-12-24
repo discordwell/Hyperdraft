@@ -27,7 +27,7 @@ import { arrivalCost } from "../noise/index.ts";
 import { cardData, frontOf, isNight, metalOf, widthOf } from "./data.ts";
 import { counted, driveTimes, foldGives, perCount, temperTiers } from "./standing.ts";
 import { moveHit } from "./foes/hits.ts";
-import { drawLength } from "./foes/holds.ts";
+import { closedUp, drawLength } from "./foes/holds.ts";
 import { oreCarried } from "./foes/noonman.ts";
 import { foesOwn, shutBlocks, worksLeft } from "./foes/index.ts";
 import { countAtLeaf, fedCount, feedWeight, freeBeside, freeLeft, freeRight, guardsNow, isLight, isOtherWall, lightStands, onCourse, rise, works as isWorking } from "./ops/counts.ts";
@@ -594,7 +594,9 @@ function foesHold(es: EncSim, r: Reading, turns: number, foeHp: number): number 
   return v;
 }
 
-export function courseValue(es: EncSim, now: CourseState, oreShare = 1, leaf: Leaf = LEAF): number {
+export function courseValue(es: EncSim, was: CourseState, oreShare = 1, leaf: Leaf = LEAF): number {
+  // A block that has burnt is there until her next turn starts, and is worth nothing now (Burn That Bridge).
+  const now = closedUp(was);
   // What lies under a foe's shield works again once he turns it or falls, so it is priced as it stands without him, less
   // the next Work, in which it does nothing.
   const under = new Set(now.built.filter((x) => !isWorking(x)).map((x) => x.uid));

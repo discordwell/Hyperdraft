@@ -169,6 +169,37 @@ describe("Is That All? and Put It Back in the air", () => {
   });
 });
 
+describe("Burn That Bridge in the air", () => {
+  const ROW: Row = ["pick", null, { stands: { kind: "wall", health: 9 } }, null, { stands: "cairn" }];
+
+  it("has every free block framed; over one, that one is a gap, and what stands right of it says where it goes", () => {
+    const { s, hand: [bridge] } = turn(ROW, ["bridge"]);
+    const spots = engine.observe(s).turn!.spots[bridge!]!;
+    expect([spots.flatMap((x, at) => ("key" in x ? [at] : [])), held(s, bridge!).idle.size]).toEqual([[0, 1, 3, 5], 0]);
+    const moves = (html: string) => [...html.matchAll(/data-moves="([0-9-]+)"/g)].map((m) => m[1]);
+    for (const form of ["desk", "phone"] as const) {
+      const none = page(s, form, bridge!), first = page(s, form, bridge!, 1), last = page(s, form, bridge!, 5);
+      expect([all(none, "data-gap"), moves(none), takes(none) > 0], form).toEqual([[], [], true]);
+      expect([all(first, "data-gap"), moves(first)], form).toEqual([[1], ["2-1", "4-3"]]);
+      // Nothing stands right of the last block.
+      expect([all(last, "data-gap"), moves(last)], form).toEqual([[5], []]);
+    }
+  });
+
+  it("laid, two of them move a thing two blocks, and the foe says that it runs into the gap", () => {
+    const { s } = turn(["bridge", "bridge", null, { stands: "wall" }], []), after = engine.observe(s).turn!;
+    expect(after.burns).toEqual({ gaps: [0, 1], moves: [{ uid: expect.any(Number), at: 3, to: 1, width: 1 }] });
+    expect(after.after.foes.map((f) => [f.back, f.gap])).toEqual([[[10, 10], true]]);
+    expect(page(s, "desk", null)).toContain("It runs into the gap and is hit 2 times, for 20 in all.");
+  });
+
+  it("with three blocks it is pale in the hand and says why", () => {
+    const { s, hand: [bridge] } = turn(["pick", null, null], ["bridge"], { before: (_, c) => void (c.len = 3) }), o = engine.observe(s);
+    expect(pressCard(o.turn, null, bridge!)).toEqual({ why: "Your row needs these three." });
+    for (const form of ["desk", "phone"] as const) expect(page(s, form, null).split('data-hand-card="').slice(1).map((x) => x.includes("data-pale")), form).toEqual([true]);
+  });
+});
+
 describe("Both Hands in the air", () => {
   it("has a free block between two of the same card marked strongest and the two thinner, those that stand too", () => {
     for (const twin of ["pick", { stands: "cairn" }] as const) {

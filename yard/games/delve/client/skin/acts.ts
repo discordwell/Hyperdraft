@@ -190,6 +190,7 @@ export const ACTS: Readonly<Record<string, Row>> = {
   delve_grease: ["rub", "here", null, in_("ore", .5, I.gold), { of: "sparks", ink: I.gold }],
   delve_lastjob: ["pat", "block", null, null, { of: "job" }],
   delve_putback: ["stack", "face", in_("stone", 1), null, dust],
+  delve_bridge: ["plant", "block", in_("timber", 1.05), null, sparks, crack],
   delve_bothhands: ["both", "foe", in_("pick", 1.3), in_("pick", 1.3), { of: "sparks", ink: I.rime }],
   delve_findgrain: ["pry", "block", in_("spade", 1.2), null, crack],
   delve_gap: ["look", "block", in_("staff", 1.3), null, { of: "prop", item: in_("gap") }, along],

@@ -32,7 +32,7 @@ import { allOps, countWords, leftInHand, onCourse, timesWord } from "./counts.ts
 import { packOre } from "./dig.ts";
 import { is, reachedDo, stub } from "./family.ts";
 import type { Family, FireCtx, OpHandler, PortSlice, Slot, WorkCtx, WorkScratch } from "./family.ts";
-import { mark, rowMarks, setMarks } from "./marks.ts";
+import { gapsOf, mark, rowMarks, setMarks } from "./marks.ts";
 
 type RowOp = "again" | "acrossGap" | "climb" | "sand" | "fireHand" | "drawNext" | "countLaid" | "keep" | "returnNext" | "hits" | "pull" | "thaw" | "halfGuard" | "doubleGuard" | "reachToWalls" | "oreOnFall" | "forgeFree" | "spendOre" | "mend" | "exhaustJunk" | "lastJob" | "pair" | "burnBlock";
 
@@ -516,7 +516,14 @@ export const ROW_OPS: Family<RowOp> = {
     },
     (o, s) => `if the two cards beside it are the same, both activate ${s.n(o.n) === 1 ? "again" : `${timesWord(s.n(o.n))} more`}`,
   ),
-  burnBlock: stub("P-neutral", "burnBlock", { size: is.size }),
+  // Burn That Bridge (2026-12-24): the block burns as the card activates and stands as a gap till her next turn, when the
+  // course closes up over it (foes/holds.ts `closeGaps`). Each go of it hits each foe once more; one block goes.
+  burnBlock: op<"burnBlock">(
+    { size: is.size },
+    (o, x) => mark(x.c, { gaps: [...gapsOf(x.c), { card: x.s.uid, block: x.b, size: sizeAt(x.r.t, o.size, x.tier), hit: [] }] }),
+    // 2026-12-24, the words as asked.
+    (o, s) => `this block is gone for the fight. No hit reaches you this turn, and foes that try take ${s.n(o.size)}`,
+  ),
 };
 
 // ---- the real port ----------------------------------------------------------------------------------------------------

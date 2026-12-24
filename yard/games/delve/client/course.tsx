@@ -44,7 +44,7 @@ import { OVER_ROW } from "./plan.ts";
 import { unitOf } from "./skin/rooms.ts";
 import { emptyChips, sandWords } from "./left.tsx";
 import type { Raised } from "./lifts.tsx";
-import { Betweens, Gains, OreLeft, frameOf, useHeldPlaces } from "./held-places.tsx";
+import { Betweens, Burnt, Gains, OreLeft, frameOf, useHeldPlaces } from "./held-places.tsx";
 import { GivesTag, Ledges, RAISED, liftingOf } from "./lifts.tsx";
 import { AdderRow, liesOn, piecesOn } from "./adder.tsx";
 import { CREEPS, STIRS, STIRS_CSS, FoeThings, GONE, LEAVES, MOVED_CSS, OverMark, overWidth, cutStones, holesIn, doneTo, goesBy, headsOver, movedBy, overStanding, riseOver, WallStruck, type DoneTo, type OverIt } from "./foe-things.tsx";
@@ -1490,6 +1490,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
       <Ledges lifting={lifting} lifts={shownTurn?.lifts ?? []} nameOf={nameOf} quiet={held !== null} bearers={[...laid.filter((b) => b.uid !== dragged), /* One with a card on it (One Last Job) gives its levels still. */ ...standing(() => true)]} course={l.course} phone={phone} />
       {lying !== undefined && <AdderRow pieces={pieces} was={lying.pieces} full={full} l={l} front dark={standsDark(m, lying.uid)} />}
       <SignMarks on={signs} names={names} course={l.course} bearers={bearers} air={dragged} phone={phone} inRow={new Set([...wornAt.values()].map((x) => x.uid))} holes={holes} picked={held === null ? null : turn?.holders[held] === undefined ? "other" : { left: turn.holders[held] }} slides={isPhone(l) && l.phone.scrolls} />
+      {fired === 0 && shownTurn?.burns !== undefined && <Burnt burns={shownTurn.burns} course={l.course} phone={phone} />}
       {held !== null && <Betweens between={places.between} over={row === lies ? null : (row.laid.find((x) => x.uid === held)?.at ?? null)} course={l.course} />}
       {held !== null && <Gains gains={places.gains} lies={lands === undefined ? null : { at: lands.at, width: widthOf(lands.uid) }} course={l.course} phone={phone} />}
       {/* While a card is held, a laid card's blocks say whether they take it, as a free block does: a press there puts the

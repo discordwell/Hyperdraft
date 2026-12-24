@@ -684,6 +684,10 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return "A thing that stood is laid over and goes to the discard pile.";
     case "downed":
       return "A thing that stood is thrown down, and goes to the discard pile.";
+    case "gone":
+      return "A burnt block is gone for the fight.";
+    case "bridged":
+      return `A hit of ${n} falls into the gap.`;
     case "widened":
       return n === 1 ? "You gain a block." : `You gain ${n} blocks.`;
     case "shied":
@@ -808,6 +812,7 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
     if (ev === "passedOn") return `The ${n} Cracks of what fell go on to ${foe}.`;
     if (ev === "behind") return `${n} of ${foe}'s blow comes from behind you.`;
     if (ev === "wallHits") return `${card ?? "A wall"}${at} hits ${foe}.`;
+    if (ev === "bridged") return `${foe}'s hit of ${n} falls into the gap${a.block === undefined ? "" : ` at block ${a.block + 1}`}.`;
     if (ev === "packed") return `The ${n} ore ${foe} carried ${n === 1 ? "is" : "are"} yours.`;
     return null;
   }
@@ -828,6 +833,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card}${at} blows up ${n} ore.`;
     case "putBack":
       return `${card}${at} puts ${n} ore back in the seam.`;
+    case "gone":
+      return `${a.block === undefined ? "A block" : `Block ${a.block + 1}`} has burnt, and is gone for the fight.`;
     // The noise a ring makes as the noise's tuning sets it (T5 r6 F4: under ring-and-a-half it said 1).
     case "rang":
       return `${card}${at} rings: ${noiseNumber(a.ring ?? 1)} noise.`;

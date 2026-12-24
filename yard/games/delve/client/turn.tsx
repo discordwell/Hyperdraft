@@ -16,7 +16,8 @@ import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.t
 import { countEdges, edgesOn, onBlocks } from "../mechanics/course/ops/edges.ts";
 import { driveHits, foldCounted, foldGives, foldsStanding, temperMore, temperTiers } from "../mechanics/course/standing.ts";
 import { fedCount } from "../mechanics/course/ops/counts.ts";
-import { heldCards } from "../mechanics/course/foes/holds.ts";
+import { closedUp, heldCards } from "../mechanics/course/foes/holds.ts";
+import { gapsOf as burntIn } from "../mechanics/course/ops/marks.ts";
 import { againIdle } from "../mechanics/course/ops/index.ts";
 import { handStays } from "../mechanics/course/ops/row.ts";
 import { stepsAt } from "../mechanics/course/tiers.ts";
@@ -218,7 +219,7 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview
     const seen = !down && e.intentHidden === true && now !== undefined && now.intentHidden !== true ? now.intent : null;
     const counts = countsRow.has(e.uid as number);
     const planned = !counts || down || lost || e.justIn === true ? undefined : plan?.actors.find((a) => a.uid === e.uid)?.intent;
-    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), ...(snaps.has(e.uid as number) ? { snaps: [...snaps.get(e.uid as number)!].map(([n, times]) => ({ n, times })) } : {}), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...(ran.has(e.uid as number) ? { flees: true as const } : {}), ...(dims.has(e.uid as number) && !down ? { dims: true as const } : {}), lost, hit: !counts && !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: then.hits.filter((h) => h.by === "wall" && h.foe === (e.uid as number)).map((h) => h.amount), ...(harmsNone(game) ? { sent: true as const } : {}), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0) };
+    return { uid: e.uid as number, ...(planned == null ? {} : { counted: planned }), ...(snaps.has(e.uid as number) ? { snaps: [...snaps.get(e.uid as number)!].map(([n, times]) => ({ n, times })) } : {}), hp: now?.hp ?? 0, block: now?.block ?? 0, down, ...(ran.has(e.uid as number) ? { flees: true as const } : {}), ...(dims.has(e.uid as number) && !down ? { dims: true as const } : {}), lost, hit: !counts && !down && !lost && was1 !== null && is1 !== null && !sameHits(is1, was1) ? is1 : null, back: then.hits.filter((h) => (h.by === "wall" || h.by === "gap") && h.foe === (e.uid as number)).map((h) => h.amount), ...(harmsNone(game) ? { sent: true as const } : {}), ...(then.hits.some((h) => h.by === "gap") ? { gap: true as const } : {}), guarded: then.hits.reduce((a, h) => (h.by === "guard" && h.foe === (e.uid as number) ? a + h.amount : a), 0), seen, bite: then.bites.reduce((n, b) => (b.foe === (e.uid as number) ? n + b.n : n), 0) };
   });
   const won = after.screen.screen === "encounter" && after.screen.enc.outcome === "victory";
   // The walls as the Work leaves them (T7 r2 fixer, 2026-12-09, looker-rules 5: a standing wall's mend, at the tier the
@@ -371,6 +372,15 @@ function wantsMore(data: CourseCardData, uid: number, p: Preview, walled: boolea
 
 /** The ore the Work as laid puts back in the seam (Put It Back, 2026-12-24). */
 const putBackIn = (p: Preview | null): number => (p === null ? 0 : flat(p.events).reduce((n, e) => n + (e.e === "mech" && e.by === COURSE && e.ev === "putBack" ? e.n : 0), 0));
+
+/** The blocks the Work as laid burns, and where what stands right of them will stand (Burn That Bridge, 2026-12-24). */
+function burnsIn(game: Game, p: Preview | null): Pick<CourseTurn, "burns"> {
+  if (p === null || p.after.screen.screen !== "encounter" || p.after.screen.enc.outcome !== null) return {};
+  const c = courseOf(encSim({ game, state: p.after, log: createLog(false) })), gaps = [...new Set(burntIn(c).map((g) => g.block))];
+  if (gaps.length === 0) return {};
+  const then = new Map(closedUp(c).built.map((b) => [b.uid as number, b.at]));
+  return { burns: { gaps, moves: c.built.flatMap((b) => ((to) => (b.at < 0 || to === undefined || to === b.at ? [] : [{ uid: b.uid as number, at: b.at, to, width: b.width }]))(then.get(b.uid as number))) } };
+}
 
 /** Each card laid on a thing that stands and gains nothing by going again (One Last Job, 2026-12-24): all it does is throw it down. */
 function fallsOf(game: Game, inner: GameState, p: Preview | null, row: readonly Laid[]): Idle[] {
@@ -656,6 +666,7 @@ export const turnOf: TurnOf = (game, inner, row, reads = "all", made) => {
     guards: guardsOf(said),
     dug: dugOf(said),
     putBack: putBackIn(said),
+    ...burnsIn(game, said),
     lit: said?.lit ?? [],
     beside: besideOf(inner, course, fires),
     scales: scalesOf(game, inner, payload),

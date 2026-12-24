@@ -2,14 +2,14 @@
 // it does back. A blow at Wren goes through them from the one nearest the foes (index.ts `beforeBlock`); one that comes
 // down on a wall's own block strikes that wall alone (course/foes, 2026-12-22).
 
-import type { CardUid, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, LandedOnYou } from "../../../../packages/core/src/index.ts";
 import { emitMech } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseState, CourseTuning, WallStruck } from "../types.ts";
 import { COURSE } from "../types.ts";
 import { cardData, dataFn } from "./data.ts";
 import { getsUp } from "./deals.ts";
 import { onCourse } from "./ops/counts.ts";
-import { rowMarks } from "./ops/marks.ts";
+import { gapsOf, mark, rowMarks } from "./ops/marks.ts";
 import { falls, gained, hitBacks, unbattered } from "./ops/walls.ts";
 import { cardName, coursePort, emitAbout, hitOutside } from "./port.ts";
 import { sizeAt, standingTier } from "./tiers.ts";
@@ -63,6 +63,20 @@ export function tellWalls(es: EncSim, c: CourseState, struck: readonly WallStruc
   const by = struck[0]?.by;
   if (by === undefined) return;
   for (const back of hitBacks(c, dataFn(es.game), courseTuning(es.game), struck.map((w) => w.at))) hitOutside(es, c, by, back);
+}
+
+/**
+ * A foe's hit has fallen into a gap (Burn That Bridge, 2026-12-24): told, and the foe is hit once for each bridge burnt, the
+ * first time a hit of its own falls there. A foe felled so does no more: core's attack stops at the hit under way.
+ */
+export function tellGap(es: EncSim, c: CourseState, hit: LandedOnYou): void {
+  const [first] = gapsOf(c);
+  if (first === undefined || hit.source.src !== "enemy") return;
+  const by = hit.source.enemy;
+  emitAbout(es, "bridged", hit.amount, { card: first.card, block: first.block, foe: by });
+  const due = gapsOf(c).filter((g) => !g.hit.includes(by));
+  mark(c, { gaps: gapsOf(c).map((g) => (g.hit.includes(by) ? g : { ...g, hit: [...g.hit, by] })) });
+  for (const g of due) if (es.enc.enemies.some((e) => e.uid === by)) hitOutside(es, c, by, { card: g.card, block: g.block, width: 1, laid: false, edge: false, amount: g.size });
 }
 
 function tellStruck(es: EncSim, c: CourseState, w: WallStruck): void {

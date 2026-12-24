@@ -309,7 +309,7 @@ export function handOf(es: EncSim, t: CourseTuning): HandCard[] {
     if (inst === undefined || t.dead.includes(inst.card)) continue;
     const data = cardData(es.game, inst.card);
     if (data === null || data.unlaid === true) continue;
-    out.push({ uid: h.uid, card: inst.card, width: widthOf(es, h.uid, data, t), tier: metalOf(es, h.uid), kind: data.kind, digs: data.digs ?? 0, ...(data.on === undefined ? {} : { on: data.on }) });
+    out.push({ uid: h.uid, card: inst.card, width: widthOf(es, h.uid, data, t), tier: metalOf(es, h.uid), kind: data.kind, digs: data.digs ?? 0, ...(data.on === undefined ? {} : { on: data.on }), ...(data.ops.some((op) => op.op === "burnBlock") ? { burns: true as const } : {}) });
   }
   return out;
 }

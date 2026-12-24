@@ -199,6 +199,30 @@ export function Gains(props: { readonly gains: readonly Gain[]; readonly lies: {
   });
 }
 
+/**
+ * The blocks a laid card burns, dark at the card's edges, and by each thing that stands right of one the arrow of where it
+ * will stand, with that place marked thinner (Burn That Bridge, 2026-12-24, as asked).
+ */
+export function Burnt(props: { readonly burns: NonNullable<NonNullable<DelveObs["turn"]>["burns"]>; readonly course: CourseBox & { readonly gap: number }; readonly phone: boolean }) {
+  const { burns, course, phone } = props;
+  return (
+    <>
+      {burns.gaps.map((at) => <span key={`gap-${at}`} data-gap={at} aria-hidden="true" style={{ ...place(cellAt(course, at)), borderRadius: 3, background: INK.soot, boxShadow: `0 0 0 ${phone ? 3 : 7}px ${INK.soot}`, pointerEvents: "none", zIndex: 1 }} />)}
+      {burns.moves.map(({ uid, at, to, width }) => {
+        const r = cellAt(course, at, width);
+        return (
+          <Fragment key={`moves-${uid}`}>
+            <span aria-hidden="true" style={{ ...place(cellAt(course, to, width)), borderRadius: 6, outline: "var(--stroke-hair) solid var(--focus)", outlineOffset: phone ? 1 : 3, pointerEvents: "none", zIndex: 3 }} />
+            <span data-moves={`${at}-${to}`} aria-hidden="true" className="display" style={{ position: "absolute", left: r.x, top: r.y + r.h / 2, translate: "-50% -50%", display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", minWidth: phone ? 20 : 28, height: phone ? 18 : 24, padding: "0 4px", ...enamel("moss"), fontSize: phone ? 14 : 18, pointerEvents: "none", zIndex: 4 }}>
+              {at - to > 1 ? `←${at - to}` : "←"}
+            </span>
+          </Fragment>
+        );
+      })}
+    </>
+  );
+}
+
 /** What the held card would leave of the ore, beside the ore's own number. */
 export const OreLeft = (props: { readonly n: number }) => (
   <span data-ore-left={props.n} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", boxSizing: "border-box", width: SEAM_TAKEN_W, height: 20, ...enamel("moss"), fontSize: 16, lineHeight: 1, pointerEvents: "none" }}>

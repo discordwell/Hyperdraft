@@ -626,6 +626,8 @@ export type CourseState = {
   foes?: { [uid: string]: FoeState };
   /** 2026-12-22: the blocks a fallen Hall Miner gave back, which join the course as Wren's next turn starts (course/foes/holds.ts). Absent: none. */
   back?: number;
+  /** 2026-12-24 (Burn That Bridge): how many blocks have burnt this fight; her draw counts them still (course/foes/holds.ts `drawLength`). Absent: none. */
+  burntBlocks?: number;
   /** 2026-12-22: the blocks a foe left a stone on, each with that foe's uid; it outlasts the foe (course/foes/stones.ts). Absent: none. */
   stones?: { [block: string]: number };
   /** The walls that are pieces of the King's house (course/foes/kinghouse.ts), by their uids: which piece each is, from 0. One that breaks or is thrown down is gone. Absent: none. */
@@ -864,7 +866,7 @@ export type FoesInWork = {
 export type StoodFoe = { readonly uid: number; readonly enemy: string; readonly hp: number };
 
 /** A foe's hit on the course, told after the hit: each wall it struck, nearest the foes first. */
-export type CourseDue = { readonly walls: readonly WallStruck[] };
+export type CourseDue = { readonly walls: readonly WallStruck[]; /** It fell into the gap of a burnt block, and struck nothing (Burn That Bridge). */ readonly fell?: true };
 
 /**
  * A wall a foe's hit struck: what it took, how many times as hard (a battering hit's), the status it gives the foe
@@ -965,6 +967,8 @@ export type HandCard = {
   readonly digs: number;
   /** It goes on a thing that stands and on no free block (`CourseCardData.on`). Absent: on free blocks. */
   readonly on?: "standing";
+  /** The block it lies on is gone for the fight after this turn (the op `burnBlock`). Absent: it is not. */
+  readonly burns?: true;
 };
 
 /** What the row's rules read (row.ts): the course's blocks and the hand. Built from the state by the course module. */
@@ -1211,6 +1215,8 @@ export const COURSE_EVENTS = {
   lamped: "walls beside a Lamp Niche hold a light while they stand (n: the walls; about: the card that lit them)",
   again: "after the Work everything standing fires once more (n: the things that fire)",
   hushed: "the fight's noise fell (n: the noise)",
+  bridged: "a foe's hit fell into the gap of a burnt block, and struck neither Wren nor a wall (n: what it was for; about: the foe, the card that burnt the block, and the block)",
+  gone: "a burnt block is gone, and the course has closed up over it (n: 1; about: the card that burnt it, and the block it was)",
   // 2026-12-22, the foes' round.
   sign: "a foe did what its own rule does to something of Wren's (n: the number of it, or 1; about: the foe and the card or block, `own` the whole of it, `FoeSign`)",
   raised: "a card gained a tier for the rest of the run (n: the tiers; about: that card)",
