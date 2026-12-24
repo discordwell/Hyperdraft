@@ -1,4 +1,4 @@
-// The sky of the title and of the new-run page: the moon, and the Devil, who has noticed, riding before it as its shadow.
+// The sky of the title: the moon, and the Devil, who has noticed, riding before it as its shadow.
 // He gallops with the train and now and then tips his hat. While the train stands he is his painting, so the page's own
 // (../night.tsx) and this are one picture.
 

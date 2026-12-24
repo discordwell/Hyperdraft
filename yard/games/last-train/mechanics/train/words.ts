@@ -17,12 +17,13 @@
 // leaves the train, whichever way, is "destroyed". What a foe is about to do is said as what it does: it "is
 // going for" a carriage. "Aim" and "sight" are the player's.
 
-import type { CardDef, Game, RelicDef, RelicId } from "../../../../packages/core/src/index.ts";
+import type { CardDef, Game, RelicDef, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { wordsOf } from "../../../../packages/core/src/index.ts";
 import type { AshTuning, CardData, Rule, TrainTuning } from "../types.ts";
 import { BOXCAR, CINDER } from "../../content/keys.ts";
 import { ASH_TUNING, ashTuning } from "../ash/tuning.ts";
 import { relicRules, relicSays } from "./bolted.ts";
+import { capWithout } from "./carriages.ts";
 import { cardData, dataOf } from "./data.ts";
 import { faceWords } from "./face.ts";
 import { ownAt, ownWords } from "./own.ts";
@@ -36,7 +37,7 @@ export function aflame(ends: number | undefined, activates: number, goesOut = fa
   if (ends === undefined) return "";
   const when = ends <= 1 ? "as this turn ends" : ends === 2 ? "as your next turn ends" : `${numberWord(ends - 1)} turns from now`;
   const then = goesOut ? `its fire goes out ${when}` : `${activates > 0 ? "" : "it "}burns up ${when}`;
-  return ` Alight: ${activates > 0 ? `it activates ${times(activates)} each pass, and ` : ""}${then}.`;
+  return ` Alight: ${activates > 0 ? `it activates ${times(activates)}, and ` : ""}${then}.`;
 }
 
 /** The words of one side of a card at a tier: its own sentence where it has one, else its acts'. */
@@ -50,13 +51,15 @@ function sideWords(d: CardData, side: Face, tier: 0 | 1, t: TrainTuning, a: AshT
 
 /**
  * A train card's words at a tier, from its data: both sides, or once when they do the same. `cost`: what playing it
- * costs, where it is known; a card that costs less than the least a lay does says what laying it costs. Regression (two
- * players' looks, 2026-12-21): a card marked 0 took 1 energy to lay, and nothing on it said so. `cinders`: those she
- * has now, for a card in the hand: what it does played happens now, so it says that number.
+ * costs, where it is known, and `lays`: what laying it does, as printed or, in the hand, now; where the two differ the
+ * card says what laying it costs. Regressions: (two players' looks, 2026-12-21) a card marked 0 took 1 energy to lay, and
+ * nothing on it said so; (a stranger's fight, 2026-12-24) one that came back to the hand with a Knuckle Coupler was marked
+ * 1 and laid for nothing. `cinders`: those she has now, for a card in the hand: what it does played happens now, so it
+ * says that number.
  */
-export function dataWords(d: CardData, tier: number, t: TrainTuning = TRAIN_TUNING, cost: number | null = null, a: AshTuning = ASH_TUNING, cinders?: number): string {
+export function dataWords(d: CardData, tier: number, t: TrainTuning = TRAIN_TUNING, cost: number | null = null, a: AshTuning = ASH_TUNING, cinders?: number, lays: number | null = cost === null ? null : Math.max(cost, t.layFloor)): string {
   const k = tierOf(tier);
-  const lay = cost !== null && cost < t.layFloor ? ` for ${t.layFloor}` : "";
+  const lay = lays === null || lays === cost ? "" : ` for ${lays}`;
   const coupled = sideWords(d, "coupled", k, t, a);
   if (JSON.stringify(d.played[k]) === JSON.stringify(d.coupled[k])) return `${lay === "" ? "Play or couple" : `Play for ${cost}, or couple${lay}`}: ${coupled}`;
   return `Play: ${sideWords(d, "played", k, t, a, undefined, cinders)} Couple${lay}: ${coupled}`;
@@ -73,34 +76,37 @@ function burnWith(game: Game, relics: readonly string[]): number {
  * held is the owner's own sentence (2026-12-23): "if you still hold it when your turn ends, it burns you for 2 and is gone". `burn`: what
  * it burns her for, less where a fitting she has softens it. `played`: the damage it deals where something lets it be
  * played now, or null. Regression (a player's look, 2026-12-22): the face named the Gloves in a fight that has none, in so
- * many words that its picture was a strip.
+ * many words that its picture was a strip. `lays`: what laying it costs now, in the hand.
  */
-export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING, burn: number = a.burn, played: number | null = null): string {
+export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING, burn: number = a.burn, played: number | null = null, lays: number = t.layFloor): string {
   const held = `If you still hold it when your turn ends, it ${a.cinders === "burn" ? `burns you for ${burn} and is gone` : "goes to your discard pile"}.`;
-  return `${played === null ? "Can't be played." : `Play: Deal ${played} damage, and it's gone.`} ${held} Lay it for ${t.layFloor} as a dead carriage.`;
+  return `${played === null ? "Can't be played." : `Play: Deal ${played} damage, and it's gone.`} ${held} Coupled for ${lays}, it does nothing.`;
 }
 
 /**
  * Hard's junk card (content `hardJunk`, the Ear Tag): that it never leaves the deck, in the game's words
  * (`words.hardJunk`), then its lay at the train's lay floor. Regression (ask
- * T7-ear-tag-words): its face said it can't be played and named no lay, yet laying it took 1 energy.
+ * T7-ear-tag-words): its face said it can't be played and named no lay, yet laying it took 1 energy. `lays`: what that costs now, in the hand.
  */
-export function hardJunkWords(game: Game, t: TrainTuning = TRAIN_TUNING): string {
+export function hardJunkWords(game: Game, t: TrainTuning = TRAIN_TUNING, lays: number = t.layFloor): string {
   const stays = wordsOf(game).hardJunk ?? "It never leaves your deck.";
-  return `${stays} Can't be played; lay it for ${t.layFloor} as a dead carriage.`;
+  return `${stays} Can't be played. Coupled for ${lays}, it does nothing.`;
 }
 
 /** An empty boxcar's words: nobody plays or lays one. */
 const BOXCAR_WORDS = "It rides at the back from the start of the fight. It does nothing, and it takes a hit like any carriage. Once it's destroyed, it's gone for the fight.";
 
-/** A card's words at a tier (the module's `cardText`), read with the relics `held` where it is in a run; null for a card that is no train card. `now`: in the hand in a fight, what a Cinder deals played, or null where none can be, and how many she has. */
-export function cardWords(game: Game, card: CardDef, tier: number, held: readonly string[] = [], now: { readonly deals: number | null; readonly cinders: number } | null = null): string | null {
-  if (card.id === CINDER) return cinderWords(trainTuning(game), ashTuning(game), burnWith(game, held), now?.deals ?? null);
+/** What a card's words in the hand read of the fight: what a Cinder deals played, or null where none can be, how many she has, and what playing this card and laying it cost now. */
+export type InHand = { readonly deals: number | null; readonly cinders: number; readonly costs: number; readonly lays: number };
+
+/** A card's words at a tier (the module's `cardText`), read with the relics `held` where it is in a run; null for a card that is no train card. `now`: in the hand in a fight (`InHand`). */
+export function cardWords(game: Game, card: CardDef, tier: number, held: readonly string[] = [], now: InHand | null = null): string | null {
+  if (card.id === CINDER) return cinderWords(trainTuning(game), ashTuning(game), burnWith(game, held), now?.deals ?? null, now?.lays);
   if (card.id === BOXCAR) return BOXCAR_WORDS;
-  if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, trainTuning(game));
+  if (card.type === "junk" && card.id === game.content.hardJunk) return hardJunkWords(game, trainTuning(game), now?.lays);
   if (card.type === "junk" || !("base" in card)) return null;
   const d = cardData(card);
-  return d === null ? null : dataWords(d, tier, trainTuning(game), (tier > 0 ? card.upgraded : card.base).cost, ashTuning(game), now?.cinders);
+  return d === null ? null : dataWords(d, tier, trainTuning(game), now?.costs ?? (tier > 0 ? card.upgraded : card.base).cost, ashTuning(game), now?.cinders, now?.lays);
 }
 
 /** A card's words where it stands on the train, or would: its Couple side at its tier, read at the place, and whether it is alight there; null for a card with no train data (a dead carriage). */
@@ -114,7 +120,10 @@ export function fittingWords(rules: readonly Rule[], says?: string, t: TrainTuni
   return says === undefined ? faceWords(rules, "coupled", t, undefined, a) : ownWords(says, rules, { face: "coupled", t, ash: a, place: null, cows: 0 });
 }
 
-/** A relic's words in this game (the module's `relicText`), or null for one that is no fitting of the train's. */
-export function relicWords(game: Game, relic: RelicDef): string | null {
-  return relic.mech === undefined ? null : fittingWords(relicRules(relic), relicSays(relic), trainTuning(game), ashTuning(game));
+/**
+ * A relic's words in this game (the module's `relicText`), or null for one that is no fitting of the train's. `run`: the run
+ * that has it or is offered it, whose other fittings move how long its train can get.
+ */
+export function relicWords(game: Game, relic: RelicDef, run?: RunState): string | null {
+  return relic.mech === undefined ? null : fittingWords(relicRules(relic), relicSays(relic), { ...trainTuning(game), cap: capWithout(game, relic, run) }, ashTuning(game));
 }

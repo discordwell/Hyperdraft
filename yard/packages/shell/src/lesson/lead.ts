@@ -1,6 +1,6 @@
 // Leads through a first lesson: a few positions on the game's own board with one order each, and every end of a turn
 // pressed by whoever learns. It knows no game: a position is a state of somebody's rules, an order is a key, and where
-// they lie is a `Table`. HOLD FAST's, lifted (living, 2026-12-23); the battleship game's lesson is where it comes from.
+// they lie is a `Table`. Lifted from a game (2026-12-23); the battleship game's lesson is where it comes from.
 
 /** How a fight ended in the middle of a step. */
 export type Fought = "won" | "lost";

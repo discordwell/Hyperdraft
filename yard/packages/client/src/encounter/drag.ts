@@ -13,9 +13,9 @@
 //
 // By touch (DESIGN 1.1 rule 3): a card a finger presses takes no pan
 // (`touch-action: none`, styles.ts `.enc-hand-card`, the clip's cards), the
-// finger is captured to it, and a drag the browser or the page takes away (a
-// turned phone, a hidden page, a lost pointer) springs back and drops nothing.
-// The shell's ui/drag.ts does the same for its games.
+// finger is captured to it, and a drag that is taken away (Escape, the mouse's
+// other button, a turned phone, a hidden page, a lost pointer) springs back and
+// drops nothing: the shell's one rule for its games and this one (ui/taken-away.ts).
 
 import type { CardUid, EnemyUid } from "@yard/core";
 import type { Store } from "../shared/app/store.ts";
@@ -25,10 +25,11 @@ import type { Rect } from "../shared/layout/screens.ts";
 import type { EncounterModel } from "./model.ts";
 import { CARRIED } from "./carry.ts";
 import { tips } from "../shared/ui/Tip.tsx";
+import { untilTakenAway } from "../../../shell/src/ui/taken-away.ts";
 import { cannotPlay } from "./why.ts";
 import { answerKey } from "./answer.ts";
 import type { Goes, Held, Places, Zone } from "./places.ts";
-import { NOWHERE, OPTIONAL, ROOM, SLOT, aimedIn, boxAt, manAt, placesOf, stepAt, stopsHim } from "./places.ts";
+import { NOWHERE, OPTIONAL, ROOM, SLOT, aimedIn, boxAt, manAt, nowKey, placesOf, stepAt, stopsHim } from "./places.ts";
 import { paced } from "../shared/app/pace.ts";
 
 export type Point = { readonly x: number; readonly y: number };
@@ -111,7 +112,8 @@ export function hitTest(m: EncounterModel, places: Places, x: number, y: number,
   const [slot, room] = [places.get(SLOT)?.goes, places.get(ROOM)?.goes];
   if (inside(l.clip, x, y)) return slot ?? NOWHERE;
   if (room !== undefined && inside(l.stage, x, y)) return room;
-  if (on.length > 0) return NOWHERE;
+  // Over a man's head and above the room's frame, a card for the room goes to it as it does beside him.
+  if (on.length > 0 && room === undefined) return NOWHERE;
   const near = [
     ...page.map(({ goes, r }) => ({ goes, far: beside(r, x, y), middle: 0 })),
     ...men,
@@ -143,9 +145,10 @@ export function placeTakes(m: EncounterModel, places: Places, place: { readonly 
 /**
  * Which of its places the card goes to with its middle at `client` (window pixels), a box or a step first: they stand
  * before what is behind them. `near`: a card let go a little beside a place is caught by it; a raised one under the
- * mouse goes only to what it points at.
+ * mouse goes only to what it points at. Carried out of the window it goes home from there, however near a place is.
  */
 export function under(m: EncounterModel, places: Places, client: Point, near = true): Goes | typeof NOWHERE {
+  if (typeof window !== "undefined" && (client.x < 0 || client.y < 0 || client.x > window.innerWidth || client.y > window.innerHeight)) return NOWHERE;
   let best: { readonly takes: Goes | typeof NOWHERE; readonly far: number } | null = null;
   const page: Spotted[] = [];
   for (const el of document.querySelectorAll<HTMLElement>(PLACES)) {
@@ -336,7 +339,7 @@ export function drop(store: Store, m: EncounterModel, s: Pick<DragState, "uid" |
     else store.stage(s.uid, s.step ?? null);
     return store.getSnapshot().staging.spend.includes(s.uid) ? "staged" : "refused";
   }
-  const key = stopsHim(s.zone) ? answerKey(s.target!, s.uid, s.zone === "ahead") : m.playsOf(s.uid).find((o) => o.target === s.target)?.key;
+  const key = s.zone === "now" ? nowKey(s.uid, s.step ?? null) : stopsHim(s.zone) ? answerKey(s.target!, s.uid, s.zone === "ahead") : m.playsOf(s.uid).find((o) => o.target === s.target)?.key;
   if (key === undefined) return "none";
   if (s.from === "clip") store.unstage(s.uid);
   return store.press(key) === null ? "played" : "refused";
@@ -409,7 +412,7 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
   const wide = typeof window === "undefined" ? true : window.innerWidth >= window.innerHeight;
   const resized = () => {
     if (e.pointerType !== "mouse" && window.innerWidth >= window.innerHeight !== wide) {
-      cancel(new Event("turned"));
+      lost();
       return;
     }
     if (!dragging || frame !== null) return;
@@ -419,14 +422,10 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     });
   };
   const stop = () => {
+    away();
     window.removeEventListener("pointermove", move, { capture: true });
     window.removeEventListener("pointerup", up, { capture: true });
-    window.removeEventListener("pointercancel", cancel, { capture: true });
-    window.removeEventListener("pointerdown", other, { capture: true });
-    window.removeEventListener("blur", cancel);
-    window.removeEventListener("orientationchange", cancel);
     window.removeEventListener("resize", resized);
-    document.removeEventListener("visibilitychange", hidden);
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null;
   };
@@ -455,21 +454,14 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     if (went !== "played") dragStore.caught(null);
     if (went === "none" || (went === "refused" && from === "hand")) dragStore.springBack(released);
   };
-  /** The drag is taken away (a turned phone, a hidden page, a lost pointer): the card springs back, nothing drops. */
-  const cancel = (event: Event) => {
-    if ("pointerId" in event && event.pointerId !== e.pointerId) return;
+  /** The drag is taken away: the card springs back, nothing drops. */
+  const lost = () => {
     stop();
     const s = dragStore.get();
     dragStore.set(null);
     if (dragging && s !== null) dragStore.springBack(s);
   };
-  const hidden = (event: Event) => {
-    if (document.visibilityState === "hidden") cancel(event);
-  };
-  // A press of another pointer, while this one's release never came (a finger lifted off the glass's edge): over.
-  const other = (ev: PointerEvent) => {
-    if (ev.pointerId !== e.pointerId && ev.isPrimary) cancel(new Event("lost"));
-  };
+  const away = untilTakenAway({ pointerId: e.pointerId, held: () => dragging, lost });
   // A finger's press is held to the card it pressed (a mouse's is not: its hover tooltips stay as they were).
   if (e.pointerType !== "mouse" && typeof Element !== "undefined" && e.target instanceof Element) {
     try {
@@ -481,10 +473,5 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
   // On the window, in its capture: nothing on the page under the pointer can keep its moves and release from the drag.
   window.addEventListener("pointermove", move, { capture: true });
   window.addEventListener("pointerup", up, { capture: true });
-  window.addEventListener("pointercancel", cancel, { capture: true });
-  window.addEventListener("pointerdown", other, { capture: true });
-  window.addEventListener("blur", cancel);
-  window.addEventListener("orientationchange", cancel);
   window.addEventListener("resize", resized);
-  document.addEventListener("visibilitychange", hidden);
 }

@@ -497,6 +497,11 @@ export class Tips {
     if (!mouse && again && actsOf(anchor)) return;
     e.preventDefault();
     e.stopPropagation();
+    // A press beside what has the focus takes it away, and this one is swallowed: the control whose words are closed gives it up here.
+    // Regression (by finger, 2026-12-24): LAND held to read it, its words closed by a tap beside them, and the page went on
+    // showing what that landing would do.
+    const has = (this.on.doc as Partial<Document> | null)?.activeElement as HTMLElement | null | undefined;
+    if (has != null && open?.from?.closest?.(ACTING)?.contains(has) === true) has.blur();
     if (this.on.win !== null) swallowReleaseClick(this.on.win);
     // A finger's second tap on a word whose explanation is open: its page (rule 4 by finger), where it stands in nothing
     // that acts and the build holds one.
@@ -508,8 +513,8 @@ export class Tips {
    * asks, and its lift does nothing: at a stop, on the map, on what costs something, on the end of a turn.
    *
    * 2026-12-23, as asked. Regression (a run played by finger, 2026-12-23): a card picked up and put down on a place with a
-   * slow press was not put down. The place's name opened instead, and the next tap only closed that. Regression (Harrow by
-   * finger, 2026-12-24): since UNDO goes back over a stop's choices too, a finger held on one to ask took it, and its coin
+   * slow press was not put down. The place's name opened instead, and the next tap only closed that. Regression (another
+   * game by finger, 2026-12-24): since UNDO goes back over a stop's choices too, a finger held on one to ask took it, and its coin
    * was spent.
    */
   private slowPress(p: Press): boolean {

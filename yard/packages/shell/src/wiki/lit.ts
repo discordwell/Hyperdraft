@@ -8,7 +8,7 @@ import type { CardAt } from "./lit-read.ts";
 import { litOn } from "./lit-read.ts";
 import type { LitThing } from "./lit-thing.ts";
 
-export { cardsIn, standsAt, together } from "./lit-read.ts";
+export { cardsIn, moreLit, standsAt, standsIn, together } from "./lit-read.ts";
 export type { LitKind, LitThing, Stands } from "./lit-thing.ts";
 
 /** Everything on the page that leads somewhere. `root`: the page's box (`[data-region="app"]`). `cards`: what the numbers on it stand for (`cardsIn`). */

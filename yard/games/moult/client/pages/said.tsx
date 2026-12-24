@@ -42,6 +42,10 @@ function wholeLines(tip: HTMLElement, most: number): number {
   return Math.max(most / 2, ...[...range.getClientRects()].filter((r) => r.width > 0 && r.height < 60 * k).map((r) => (r.bottom - a.top) / k + tip.scrollTop + 2).filter((y) => y <= most));
 }
 
+/** What it would say without the relics that change it. */
+export const Lacks = (props: { readonly by: readonly string[]; readonly says: string }): ReactNode =>
+  <span className="m-without">Without {props.by.map((name, i) => <b key={name}>{i === 0 ? "" : i === props.by.length - 1 ? " and " : ", "}{name}</b>)}: {props.says}</span>;
+
 /** What it becomes, its new words marked; and where her relics change what is printed on it, which they are and what that is. */
 export const Becomes = (props: { readonly face: CardFace; readonly relics: readonly string[] }): ReactNode => {
   const up = betterWith(props.face, props.relics), { printed, by } = underRelics(props.face, props.relics), head = useRef<HTMLSpanElement>(null);
@@ -65,7 +69,7 @@ export const Becomes = (props: { readonly face: CardFace; readonly relics: reado
         <span className="m-entry-says" data-words="rules"><RulesText text={up.text} was={props.face.text} size={15} tips={false} /></span>
       </span>
     )}
-    {by.length > 0 && <span className="m-without">Without {by.map((name, i) => <b key={name}>{i > 0 && " and "}{name}</b>)}: {printed}</span>}
+    {by.length > 0 && <Lacks by={by} says={printed} />}
   </div>;
 };
 

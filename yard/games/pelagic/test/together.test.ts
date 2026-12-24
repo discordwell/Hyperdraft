@@ -52,14 +52,52 @@ describe("what sank", () => {
     w.cast("sinking", { name: ["immortal-jelly"] }).cast("sinking", { name: ["wreckfish"] });
     expect(w.floor.find((f) => f.startsWith("wreckfish"))).toBe("wreckfish 4/4");
   });
-  it("is in the spent pile for what it does as it joins, where it is the one that made room", () => {
-    const w = at({ floor: Array(6).fill("pup^3") as string[], hand: ["bloody-belly", "old-bones"] }).cast("bloody-belly");
+  it("is in the spent pile for what it does as it leaves, where it is the one that made room", () => {
+    const w = at({ floor: Array(6).fill("pup^3") as string[], hand: ["bloody-belly", "old-bones", "krill"] }).cast("bloody-belly", { on: "pup" }).cast("krill", { on: "bloody-belly" });
     expect(w.hand).toEqual(["bloody-belly"]);
   });
   it("is what the Bit of Amber raises: the biggest that sank last turn, and no follower that never stood", () => {
     const w = at({ floor: ["krill"], hand: ["sinking"], spent: ["grouper"], deck: SAFE, keepsakes: ["bit-of-amber"] }).cast("sinking", { name: ["krill"] }).end();
     // (Sinking's two fry stand there too.)
     expect(w.floor.map((f) => f.split(" ")[0])).toEqual(["fry", "fry", "krill"]);
+  });
+});
+
+describe("a source that sinks", () => {
+  // Regression (played on the Mac, 2026-12-24): Quake and Squat Lobster sink sources, and four practised cards that wait
+  // for anything to sink took no notice.
+  const sunk = (more: Parameters<typeof at>[0]): Water => at({ sources: ["source-glow", "source-glow"], ...more, hand: ["quake", ...(more.hand ?? [])] }).cast("quake", { name: ["source-glow", "source-glow"] });
+  it("is something that sank, for a card that says anything", () => {
+    expect(sunk({ hand: ["scraps+"] }).cast("scraps+").food).toBe(4);
+    expect(sunk({ hand: ["kitefin-shark+"] }).cast("kitefin-shark+").dealt).toBe(2 * 3 + 2);
+    expect(sunk({ floor: ["king-crab+"] }).dealt).toBe(2 * 3 + 2 * 2);
+    expect(sunk({ floor: ["grenadier+"] }).floor).toEqual(["grenadier 4/3"]);
+  });
+  it("is no follower that sank, and leaves no food", () => {
+    expect(sunk({ hand: ["kitefin-shark"] }).cast("kitefin-shark").dealt).toBe(2 * 3);
+    expect(sunk({ floor: ["king-crab"] }).dealt).toBe(2 * 3);
+    expect(sunk({}).food).toBe(0);
+  });
+});
+
+describe("a card that names several and plays itself", () => {
+  // Regression (played on the Mac, 2026-12-24): One Body and its like did nothing and were spent.
+  const waits = (card: string, more: Parameters<typeof at>[0]): Water => at({ ...more, hand: ["leave-it-to-wait+", card] }).cast("leave-it-to-wait+", { name: [card] }).end();
+  it("takes as few as it can, your biggest where it helps", () => {
+    expect(waits("one-body", { floor: ["krill", "wreckfish", "rockfish"] }).floor).toEqual(["krill 1/1", "wreckfish 6/6"]);
+    expect(waits("one-body+", { floor: ["krill", "wreckfish", "rockfish"] }).floor).toEqual(["krill 1/1", "wreckfish 6/6"]);
+    expect(waits("upwelling", { floor: ["krill", "wreckfish"] }).hand).toContain("wreckfish");
+    expect(waits("undertow+", { floor: ["krill", "wreckfish"] }).hand).toContain("wreckfish");
+    expect(waits("jet-away+", { floor: ["krill", "wreckfish"] }).floor).toEqual(["krill 1/1"]);
+  });
+  it("sinks one source, or your smallest", () => {
+    const w = waits("quake", { floor: ["krill"], sources: ["source-glow", "source-glow", "source-glow"] });
+    expect([w.dealt, w.s.sources.length]).toEqual([3, 2]);
+    expect(waits("down-they-go", { floor: ["krill", "wreckfish"] }).floor).toEqual(["wreckfish 4/4"]);
+  });
+  it("does nothing where there are too few, and asks her as ever when she plays it", () => {
+    expect(waits("one-body", { floor: ["krill"] }).floor).toEqual(["krill 1/1"]);
+    expect(at({ floor: ["krill"], hand: ["down-they-go"] }).cast("down-they-go").floor).toEqual(["krill 1/1"]);
   });
 });
 

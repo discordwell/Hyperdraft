@@ -18,7 +18,8 @@ import { HERS, OWN_END, TOUCHES, goesOf, hard, partsOf, toldOf } from "../ends.t
 import { weightOf } from "../foes.ts";
 import { SINKS, comingOf } from "../looms.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
-import { sameHunt } from "./board.ts";
+import { sameHunt, strikesPart } from "./board.ts";
+import { bodiesOf, partGoal } from "./parts.ts";
 import { swiftWays } from "./swift.ts";
 import type { BossNow } from "./boss.ts";
 import type { Heft } from "../blow.ts";
@@ -31,7 +32,7 @@ import { isHeld, newWorks, stepWorks, stings, works } from "./works.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
 import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, slipAt } from "./holdfast.ts";
-import { INSIDE, holdsPiece, inkedAt, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
+import { INSIDE, holdsPiece, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Cast, Tip } from "./cast.ts";
 import type { End } from "./end.ts";
 import { bedded, darkOf, laidAt, lampOf } from "./end.ts";
@@ -42,13 +43,13 @@ import type { Does, Refusal } from "./hold.ts";
 import type { Looms } from "./looms.ts";
 import { comesIn, gloomAt, isOver, looms } from "./looms.ts";
 import type { Fore, Measure, Pt, Way } from "./measure.ts";
-import { FORE, TAU, along, clamp, inZone, lerp, reachX, smooth, straight, swimway } from "./measure.ts";
+import { COUNTED, FORE, TAU, along, clamp, inZone, lerp, lowest, reachX, smooth, straight, swimway } from "./measure.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Score } from "./rehearse.ts";
 import { GORE } from "./skin-gloves.ts";
 import { edgeOf } from "./skin-pale.ts";
 import type { SparksNow } from "./sparks.ts";
-import { eats, falling, growsUp, pours, rising } from "./feeds.ts";
+import { eats, falling, growsUp, pays, pours, rising } from "./feeds.ts";
 import { behindLights, farOff, glareAt, jets, jetted, lampAt, newSparks, rests, stepSparks } from "./sparks.ts";
 import { RUN, homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.ts";
 import type { Over } from "./numbers.ts";
@@ -57,13 +58,13 @@ import { overHer } from "./pins.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
 import type { LaneWay, Spots, Stand } from "./stand.ts";
-import { MAREN, TIRED, atItsSide, atTheTop, ghostsAt, attackers, atTable, bites, buried, byHunter, carried, landsAt, den, dives, falls, fishScale, fishSize, folds, grown, guardSpot, homes, hunterSize, isUnder, kinSize, laneWays, levels, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomIn, roomy, stations, struckAt, swordAt, waves } from "./stand.ts";
+import { MAREN, TIRED, atItsSide, atTheTop, ghostsAt, attackers, atTable, bites, buried, byHunter, carried, landsAt, den, dives, falls, fishScale, fishSize, folds, grown, guardSpot, homes, hunterSize, inkedAt, isUnder, kinSize, laneWays, levels, nextSeen, nextWays, actsAt, berth, buttonAt, edgeAt, hangAt, placesOfSix, postOf, ringOf, roomIn, roomy, stations, struckAt, swordAt, tallOf, waves } from "./stand.ts";
 
 /** The fish in the hand: where it is and the order it would take there, or, `does`, that it would Act or rise at once. `stuck`: carried by a click, not a press. */
 export type Hand = { readonly id: number; x: number; y: number; order: OrderChoice; does: Does | null; /** What it was told before it was taken up: the board draws it as it would be where it is. */ readonly told: OrderChoice; side: 1 | -1; no: number; refused: Refusal | null; readonly since: number; readonly touch: boolean; readonly stuck: boolean };
 
 type Pose = "tense" | "reach" | "coil" | "strike" | "hit" | "leave" | "dead" | "tired" | "doze";
-type Goal = { x: number; y: number; rot: number; s: number; f: number; w: number; z: number; up: number; fade: number; beside: boolean } & Record<Pose, number>;
+export type Goal = { x: number; y: number; rot: number; s: number; f: number; w: number; z: number; up: number; fade: number; beside: boolean } & Record<Pose, number>;
 
 const still = (x: number, y: number): Goal => ({ x, y, rot: 0, s: 1, f: 1, w: 9, z: 3, up: 0, fade: 1, beside: false, tense: 0, reach: 0, coil: 0, strike: 0, hit: 0, leave: 0, dead: 0, tired: 0, doze: 0 });
 
@@ -180,12 +181,14 @@ export type RunNow = Moving & {
   /** How far along its way it is stopped, where nothing of it gets through. */
   stop: number | null;
   way: Way | null; end: Pt | null; from: number | null;
+  /** The part of the hunter it goes for, by its uid; null for the hunter itself. */
+  to: number | null;
   /** From how far along its way it is drawn: past the others of its rank, in a crowd (stand.ts `ranks`). */
   seen: number;
 };
 export type Place = Moving & { key: string; order: OrderChoice["kind"] | "rise"; cx: number; cy: number; rx: number; ry: number; square: number; ok: boolean; over: boolean; lit: number; on: number };
 /** Food. `of`: whose mouth it is meant for; `hop`: when it sets out for it; `by`: who has it now and swallows it. */
-export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null; /** On its way down to the heap, or up from there to whoever gulps it: from where and since when. */ falls: (Pt & { readonly at: number; readonly secs: number }) | null; /** Her Kettle burns it as her turn ends: it simmers, `heat` of the way. */ hot: boolean; heat: number };
+export type Pearl = Moving & { x: number; y: number; r: number; readonly i: number; alpha: number; w: number; gone: boolean; of: FigureId | null; hop: number; by: FigureId | null; /** On its way down to the heap, or up from there to whoever gulps it: from where and since when. */ falls: (Pt & { readonly at: number; readonly secs: number }) | null; /** Her Kettle burns it as her turn ends: it simmers, `heat` of the way. */ hot: boolean; heat: number; /** The held card would take it for its cost, so far lit; and where the card is that has taken it (Paid in Fish). */ lit: number; paid: Pt | null };
 /** Her current as it breaks on the kin that holds the fish that throws it, and the still water behind that kin. */
 export type StopNow = Moving & { open: number; fish: number; way: Way | null; rest: Way | null };
 /** A mote of what happens. */
@@ -258,6 +261,10 @@ export class Scene {
   }
   readonly actors = new Map<FigureId, Actor>();
   readonly lanes = new Map<StrikeRef, LaneNow>();
+  /** The next turn's strikes, and how much of them the water shows: instead of this turn's while they are looked at (live.ts `glance`), and all through a turn that has none. */
+  next: ReadonlyMap<StrikeRef, LaneWay> = new Map();
+  glance = 0;
+  glances = false;
   readonly ropes = new Map<number, Rope>();
   readonly runs = new Map<number, RunNow>();
   readonly stops = new Map<number, StopNow>();
@@ -268,6 +275,8 @@ export class Scene {
   /** The hunter's tail, by the fish it is told to hit; the foam in each of her places, by the place. */
   readonly tails = new Map<number, Own>();
   readonly foams = new Map<number, Own & { next: boolean }>();
+  /** The signs in her places, by the place: how far each has come down on its cords. */
+  readonly signs = new Map<number, Own>();
   backs: Back[] = [];
   /** Those still to come that are only a light yet, by their place in the line. */
   readonly fars = new Map<string, Far>();
@@ -366,6 +375,11 @@ export class Scene {
   /** Mana comes from there, or, null, out of the card let go (live.ts). */
   springs: (p: Pt | null) => void = () => {};
   enterFrom: (Pt & { readonly uid?: number }) | null = null;
+  /** Whether one that comes has to be told whose place it takes (hand.tsx, whose.tsx), and when the open water last refused one for that: her six places answer (skin-places.ts). */
+  calls = false;
+  /** The empty places the card held would hang a sign in, from 0, and those it hangs one in as it is marked now. */
+  offers: { readonly of: readonly number[]; readonly marked: readonly number[]; /** How many food it would take for its cost (Paid in Fish). */ readonly food: number } = { of: [], marked: [], food: 0 };
+  refused = -9;
   /** A source sets out for its place over the cup, which is the page's to show (live.ts `lays`). */
   lays: (to: string, secs: number) => void = () => {};
   /** The cards in her arms go into her ink (`uid:colours`, by +), which is the page's to show too (live.ts `wrings`). */
@@ -418,6 +432,7 @@ export class Scene {
       this.stops.clear();
       this.tails.clear();
       this.foams.clear();
+      this.signs.clear();
       this.backs = [];
       this.fars.clear();
       this.holes.clear();
@@ -525,9 +540,10 @@ export class Scene {
           if (this.hand?.id !== q.fish) shove(me, f?.dies === "end" ? -420 : -90);
           puff(k.x - k.w * 0.5, k.y, 20);
         }
-        if (f?.strike?.at === "h" || (f?.past ?? 0) > 0) {
+        const part = f === undefined ? null : strikesPart(b, f);
+        if (part !== null || f?.strike?.at === "h" || (f?.past ?? 0) > 0) {
           const run = this.runs.get(q.fish);
-          shove(b.hunter === null ? undefined : this.actor(b.hunter.fig), 60 + 12 * Math.min(12, f?.strike?.n ?? 0));
+          shove(part !== null ? this.actor(part.fig) : b.hunter === null ? undefined : this.actor(b.hunter.fig), 60 + 12 * Math.min(12, f?.strike?.n ?? 0));
           if (run?.end != null) puff(run.end.x, run.end.y, 22);
         }
       } else {
@@ -632,7 +648,7 @@ export class Scene {
     if (!b.playing && !telling) {
       for (let i = live.length + this.owed; i < n; i++) {
         const p = heapAt(i, n, 11);
-        this.pearls.push({ v: {}, x: m.food.x + p.x, y: m.food.y + p.y - (fresh ? 0 : 60), r: fresh ? 11 : 1, i: this.made++, alpha: 1, w: 7, gone: false, of: null, hop: 0, by: null, falls: null, hot: false, heat: 0 });
+        this.pearls.push({ v: {}, x: m.food.x + p.x, y: m.food.y + p.y - (fresh ? 0 : 60), r: fresh ? 11 : 1, i: this.made++, alpha: 1, w: 7, gone: false, of: null, hop: 0, by: null, falls: null, hot: false, heat: 0, lit: 0, paid: null });
       }
       for (const p of live.slice(Math.max(0, n - this.owed))) p.gone = true;
       this.simmer();
@@ -719,6 +735,8 @@ export class Scene {
     stepWorks(this);
     stepOnward(this, dt);
     this.hush = clamp(this.hush + (this.quiet ? 1 : -1) * dt * 4);
+    const seen = nextSeen(this.board, this.glances) && this.looms === null && !this.quiet && this.clock >= this.arrives;
+    this.glance = this.calm ? Number(seen) : clamp(this.glance + (seen ? 1 : -1) * dt * 7);
   }
 
   /** Whether one of her arms is up with her ink: from when she is in her place, till she falls. */
@@ -992,7 +1010,7 @@ export class Scene {
       case "lunge": {
         const id = ofFish(b.who);
         if (at === undefined || id === null) return;
-        const held = at.id !== this.board.hunter?.fig;
+        const held = at.id !== this.board.hunter?.fig && !this.isPart(at.id);
         // One that strikes again is not down yet, whatever becomes of it in the end.
         this.past.felled.delete(a.id);
         this.past.felled.delete(at.id);
@@ -1022,7 +1040,7 @@ export class Scene {
         // What the kin it met gives back.
         if (a.side === "hunt") return lands(this, at, undefined, { x: at.x + at.w * 0.4, y: at.y, dx: -1, dy: 0 }, blow, secs);
         const id = ofFish(b.who)!;
-        if (at.id !== this.board.hunter?.fig) {
+        if (at.id !== this.board.hunter?.fig && !this.isPart(at.id)) {
           const kin = ofFoe(at.id)!;
           this.ropes.delete(kin);
           this.past.met.add(kin);
@@ -1074,6 +1092,8 @@ export class Scene {
           this.shed(a.x, Math.min(a.y, m.food.y - 34), n);
         });
         return;
+      case "pays":
+        return pays(this, n, secs);
       case "falls": {
         // Food a creature puts in comes out of it, a card's out of the card let go; what else is Maren's falls from over the heap.
         const from = b.to === "card" && this.enterFrom !== null ? this.enterFrom : (b.to?.startsWith("<") === true ? this.keptAt(b.to.slice(1)) : null) ?? (a.id === FIG.hero ? { x: m.food.x, y: m.food.y - 260 } : a);
@@ -1411,6 +1431,62 @@ export class Scene {
           for (let i = 0; i < 4; i++) this.after(i * 0.1, () => this.fizz(a.x - a.w * 0.1, a.y, 7));
         });
         this.after(this.calm ? 0 : secs, () => (a.play = a.gone ? a.play : null));
+        return;
+      }
+      // One of her bodies is down: the others shudder, and come up for more.
+      case "partFell":
+        for (const [i, q] of bodiesOf(this).entries()) this.after(this.calm ? 0 : i * secs * 0.12, () => {
+          q.play = { hit: 0.2, coil: 1 };
+          q.shake = this.calm ? 0 : 0.8;
+          this.ring(q.x, q.y, q.w * 0.62);
+          this.after(this.calm ? 0 : secs * 0.6, () => (q.play = q.gone ? q.play : null));
+        });
+        return;
+      // The brood gives, and each of the others takes it.
+      case "broods":
+        a.play = { strike: 1, coil: 0 };
+        for (const q of bodiesOf(this)) if (q !== a) {
+          this.shoot(a, q, secs * 0.6, 13);
+          this.after(this.calm ? 0 : secs * 0.6, () => {
+            q.swell = 0.16;
+            this.ring(q.x, q.y, q.w * 0.5);
+          });
+        }
+        this.after(this.calm ? 0 : secs * 0.7, () => (a.play = a.gone ? a.play : null));
+        return;
+      case "blinds": {
+        // Her lamp goes off in the colour it burns in, and what gives that colour is dark from then on (pool.tsx).
+        a.play = { strike: 1, coil: 0, tense: 0 };
+        this.after(this.calm ? 0 : secs * 0.25, () => {
+          this.burst(a.x + a.f * a.w * 0.36, a.y, WATER.theirs, 20, 300);
+          this.ring(a.x + a.f * a.w * 0.36, a.y, a.w * 0.7);
+        });
+        this.after(secs * 0.7, () => (a.play = a.gone ? a.play : null));
+        return;
+      }
+      case "secondLamp": {
+        // Hit to the quick, she has the other one open too.
+        a.tween = null;
+        a.play = { hit: 1, coil: 0, strike: 0.5, tense: 0 };
+        a.shake = this.calm ? 0 : 1.1;
+        this.mood.quake = Math.max(this.mood.quake, 0.9);
+        for (let i = 0; i < 2; i++) this.after(this.calm ? 0 : 0.1 + i * 0.12, () => this.ring(a.x, a.y, a.w * (0.5 + 0.26 * i)));
+        this.after(secs, () => (a.play = a.gone ? a.play : null));
+        return;
+      }
+      case "splits": {
+        // It draws itself together, and comes apart in the middle.
+        a.tween = null;
+        a.play = { hit: 0.6, coil: 1, strike: 0, tense: 0 };
+        this.after(this.calm ? 0 : secs * 0.3, () => {
+          this.counted = 1;
+          a.play = a.gone ? a.play : { hit: 1, coil: 0, strike: 0.3, tense: 0 };
+          a.shake = this.calm ? 0 : 1.3;
+          this.mood.quake = Math.max(this.mood.quake, 1);
+          this.burst(a.x + a.w * 0.06, a.y, WATER.theirs, 34, 420);
+          for (let i = 0; i < 3; i++) this.after(this.calm ? 0 : i * 0.1, () => this.ring(a.x + a.w * 0.06, a.y, a.w * (0.3 + 0.2 * i)));
+        });
+        this.after(secs, () => (a.play = a.gone ? a.play : null));
         return;
       }
       case "steals": {
@@ -2164,6 +2240,10 @@ export class Scene {
     const run = this.runs.get(id);
     return run?.way != null && run.from === null && run.stop === null ? run.way : straight(this.nose(a), this.runEnd(id, hunter));
   }
+  /** Whether a figure is one of the hunter's other bodies, which hers go for where it hangs. */
+  private isPart(id: FigureId): boolean {
+    return this.board.kin.some((k) => k.part && k.fig === id);
+  }
   /** Where a fish's own strike comes to the hunter. */
   private runEnd(fish: number, hunter: Actor): Pt {
     return this.runs.get(fish)?.end ?? struckAt(this.board, this.m, hunter.w * 0.42);
@@ -2570,7 +2650,7 @@ export class Scene {
   shed(x: number, y: number, n: number): readonly Pearl[] {
     // Under what is spoken for: what one has at its mouth stays there (2026-12-23: it left for the next one's as more fell).
     const first = this.pearls.findIndex((p) => !p.gone && p.by === null && p.of !== null);
-    const all = Array.from({ length: n }, (_, j): Pearl => ({ v: {}, x: x + (j - (n - 1) / 2) * 20, y: y + 8, r: 2, i: this.made++, alpha: 1, w: 6, gone: false, of: null, hop: 0, by: null, falls: null, hot: this.board.food.simmers > 0, heat: 0 }));
+    const all = Array.from({ length: n }, (_, j): Pearl => ({ v: {}, x: x + (j - (n - 1) / 2) * 20, y: y + 8, r: 2, i: this.made++, alpha: 1, w: 6, gone: false, of: null, hop: 0, by: null, falls: null, hot: this.board.food.simmers > 0, heat: 0, lit: 0, paid: null }));
     this.pearls.splice(first < 0 ? this.pearls.length : first, 0, ...all);
     return all;
   }
@@ -2610,6 +2690,7 @@ export class Scene {
     if (!b.playing) for (const f of b.fish) this.holes.set(f.fig, f.view.holes);
     const at = homes(b, m);
     const ways = laneWays(b, at, m);
+    if (nextSeen(b, this.glances)) this.next = nextWays(b, at, m);
     for (const [ref, way] of ways) {
       const was = this.lanes.get(ref);
       if (was === undefined) this.lanes.set(ref, { v: {}, way, open: 0, stop: way.way.len, past: 0, surge: -1, live: false, guarded: false, nip: 0, prey: null, came: 0, done: false });
@@ -2808,7 +2889,8 @@ export class Scene {
       const spent = past.struck.has(k.uid) || (k.does === "eat" && past.fed.has(k.fig));
       const g = { ...still(h.x, h.y), f: -1, dead: doomed ? 1 : 0, w: 8, z: 2 };
       const sway = (hz: number, by: number): number => (this.calm ? 0 : by * Math.sin(this.clock * hz + c.seed));
-      if ((k.tapped && !past.hunt) || (spent && !doomed)) {
+      if (k.part) partGoal(k, g, sway);
+      else if ((k.tapped && !past.hunt) || (spent && !doomed)) {
         // Tired, it cannot block. One that will strike all the same is bright and tense and looks at her; only one that is done
         // is dim (Pelagic's screen, 2026-12-22: a dark squid was read as out of it, and struck).
         const wakes = !spent && !eaten && (k.does === "strike" || k.does === "hidden");
@@ -2851,7 +2933,8 @@ export class Scene {
         g.rot -= clamp((hand.y - g.y) / 900, -0.3, 0.3) * 0.8;
         g.s = 1.04;
       }
-      if (doomed && !spent) {
+      if (doomed && k.part) g.rot = -0.22 + sway(1.6, 0.06);
+      else if (doomed && !spent) {
         // One that dies of its own strike still throws it: it is pale, and faces her.
         const strikes = this.lanes.get(k.uid)?.live === true && holding === undefined;
         g.tense = strikes ? 0.5 : 0;
@@ -2877,9 +2960,13 @@ export class Scene {
       const felled = h.dies && !b.playing;
       const turned = turnedBy(this, H);
       H.goal = { ...still(lair.x + (loses && !this.calm ? 12 + 5 * Math.sin(this.clock * 7) : 0), lair.y), f: -1, rot: loses ? 0.02 : 0.1, w: 6, z: 2, tense: (h.does === "strike" || h.does === "hidden") && !felled ? 1 : 0, dead: felled ? 1 : 0, leave: h.leaves && !b.playing && h.own?.count?.what === "toughness" ? 0.2 : 0 };
+      // Her sail is down, and what hangs from it goes on.
+      if (h.body !== null && h.body.plate.toughness === 0 && !felled) Object.assign(H.goal, { y: H.goal.y + 10, tense: 0, doze: 1 });
       if (rests(h) && !this.calm && !b.playing) H.goal.s = 1.015 + 0.035 * Math.sin(this.clock * 2.6);
       // What its rule has put on it is seen on it.
       if (h.own !== null && h.own.grown > 0) H.goal.s = 1 + Math.min(0.24, h.own.grown / 300);
+      // Larger, it lies lower, so that its back stays where it was, clear of the signs over it.
+      if (h.own !== null && h.own.grown > 0) H.goal.y = Math.max(H.goal.y, lowest(m, tallOf(h)!, H.goal.s));
       // While he has his sword he lies along the strike it makes, the point of it where that begins; without it he cannot keep still.
       if (levels(h) && !felled) {
         const wild = this.calm ? 0 : turned;
@@ -3148,10 +3235,17 @@ export class Scene {
     return [...all.map(({ x, y }) => ({ x, y })), ...Array.from({ length: Math.max(0, short) }, (_, i) => ({ x: this.m.food.x + 24 * (i - (short - 1) / 2), y: this.m.food.y }))];
   }
 
+  /** `n` food off the top of the heap, for a card that takes it. */
+  top(n: number): readonly Pearl[] {
+    const loose = this.loose();
+    const stay = Math.max(0, loose.length - this.claims().length);
+    return [...loose.slice(0, stay).reverse(), ...loose.slice(stay)].slice(0, n);
+  }
+
   /** The food nobody has in its mouth. */
   private loose(): Pearl[] {
     // What is eaten is taken from the end: first what lay there before what fell this turn, where that is to be burnt.
-    const all = this.pearls.filter((p) => !p.gone && p.by === null);
+    const all = this.pearls.filter((p) => !p.gone && p.by === null && p.paid === null);
     return all.some((p) => p.hot) ? [...all.filter((p) => p.hot), ...all.filter((p) => !p.hot)] : all;
   }
 
@@ -3301,6 +3395,13 @@ export class Scene {
       follow(x, "open", to, 5, dt);
       if (to === 0 && x.open < 0.03) this.foams.delete(i);
     }
+    const hung = [...b.floor.signs, ...this.offers.marked];
+    for (const i of hung) if (!this.signs.has(i)) this.signs.set(i, { v: {}, open: 0 });
+    for (const [i, x] of this.signs) {
+      const hangs = hung.includes(i);
+      follow(x, "open", hangs ? 1 : 0, 9, dt, hangs ? 0.5 : undefined);
+      if (!hangs && (x.open < 0.03 || this.calm)) this.signs.delete(i);
+    }
 
     // Those still to come that are only a light yet draw nearer as their turn does.
     const lights = edgeOf(b, m).kin.slice(this.arrived).filter(bites);
@@ -3315,16 +3416,17 @@ export class Scene {
     stepBottom(this, dt);
 
     // Each clear run at the hunter. An attacker someone will hold goes for him too, until the line snaps on and cuts it off.
-    const free = new Map<number, Pick<RunNow, "n" | "free" | "lost" | "cut" | "from">>();
+    const free = new Map<number, Pick<RunNow, "n" | "free" | "lost" | "cut" | "from" | "to">>();
     if (!past.attack) for (const f of b.fish) {
-      if (f.strike === null && f.lost && !past.met.has(-f.id)) free.set(f.id, { n: (f.then ?? f.plate).power, free: true, lost: true, cut: null, from: null });
+      if (f.strike === null && f.lost && !past.met.has(-f.id)) free.set(f.id, { n: (f.then ?? f.plate).power, free: true, lost: true, cut: null, from: null, to: null });
       if (f.strike === null || past.met.has(-f.id)) continue;
       const by = [...want].find(([, fish]) => fish === f.id)?.[0];
       if (by === undefined) {
-        if (f.strike.at === "h" && (f.strike.n > 0 || f.cut !== null)) free.set(f.id, { n: f.strike.n, free: true, lost: false, cut: f.cut, from: null });
+        const part = strikesPart(b, f);
+        if ((part !== null || f.strike.at === "h") && (f.strike.n > 0 || f.cut !== null)) free.set(f.id, { n: f.strike.n, free: true, lost: false, cut: f.cut, from: null, to: part?.uid ?? null });
       } else if (this.ropes.get(by)?.on !== true) {
-        if (!b.playing) free.set(f.id, { n: f.strike.n, free: false, lost: false, cut: null, from: null });
-      } else if (f.past > 0) free.set(f.id, { n: f.past, free: true, lost: false, cut: null, from: by });
+        if (!b.playing) free.set(f.id, { n: f.strike.n, free: false, lost: false, cut: null, from: null, to: null });
+      } else if (f.past > 0) free.set(f.id, { n: f.past, free: true, lost: false, cut: null, from: by, to: null });
     }
     for (const [id, r] of free) {
       const run = this.runs.get(id);
@@ -3367,14 +3469,16 @@ export class Scene {
     }
     const H = b.hunter === null ? undefined : this.actor(b.hunter.fig);
     const ids = [...this.runs.keys()].sort((p, q) => (this.actor(FIG.follower(p))?.y ?? 0) - (this.actor(FIG.follower(q))?.y ?? 0));
-    ids.forEach((id, i) => {
+    ids.forEach((id) => {
       const r = this.runs.get(id)!;
       const from = r.from === null ? this.actor(FIG.follower(id)) : this.actor(FIG.foe(r.from));
       if (from === undefined) return;
       const S = r.from === null ? { x: from.x + from.w * 0.5, y: from.y + from.w * 0.5 * Math.sin(from.rot) } : { x: from.x + from.w * 0.46, y: from.y };
       // Down to one that lies under the foot of the water, a strike comes from above.
-      const at = struckAt(b, m, (H?.size.w ?? 300) * 0.38);
-      const aside = i - (ids.length - 1) / 2;
+      const part = r.to === null ? undefined : this.actor(FIG.foe(r.to));
+      const at = part === undefined ? struckAt(b, m, (H?.size.w ?? 300) * 0.38) : { x: part.x - part.w * 0.3, y: part.y };
+      const same = ids.filter((o) => this.runs.get(o)!.to === r.to);
+      const aside = same.indexOf(id) - (same.length - 1) / 2;
       const high = tall(b.hunter) && H !== undefined;
       // One that is gone by then is swum through: the strike comes out on the other side, and dies away there. One behind the
       // glare of its lights is not come to at all.
@@ -3405,6 +3509,13 @@ export class Scene {
     const pull = hand !== null && this.may(hand.id, { kind: "e" }) ? hand : null;
     this.mood.heap = stay;
     const hot = Math.min(stay, loose.filter((p) => p.hot).length);
+    for (const p of this.pearls) if (p.paid !== null && !p.gone) {
+      if (p.falls !== null && dt < 1) rising(this, p, p.paid);
+      else p.gone = true;
+    }
+    // The food the card in the hand would take is counted out over the heap, in rows.
+    const takes = this.offers.food === 0 || b.playing ? [] : this.top(b.food.paid ?? this.offers.food);
+    const under = Math.max(0, stay - takes.length);
     for (const p of this.pearls) if (p.by !== null) {
       const e = this.actor(p.by);
       if (e === undefined) continue;
@@ -3437,6 +3548,11 @@ export class Scene {
           x += ((pull.x - x) / d) * s;
           y += ((pull.y - y) / d) * s + this.mood.hold * 3 * Math.sin(this.clock * 4 + i * 1.7);
         }
+        if (takes.includes(p)) {
+          const j = i - under, row = Math.floor(j / COUNTED.n), here = Math.min(COUNTED.n, takes.length - row * COUNTED.n);
+          x = m.food.x + (j - row * COUNTED.n - (here - 1) / 2) * COUNTED.step;
+          y = m.food.y + (under === 0 ? 11 : heapAt(under - 1, under, 11).y) - 29 - row * COUNTED.step;
+        }
         to = { x, y };
       } else {
         const c = claims[loose.length - 1 - i]!;
@@ -3454,6 +3570,7 @@ export class Scene {
       }
       follow(p, "r", 11, 10, dt, 0.6);
       follow(p, "heat", p.hot ? 1 : 0, 6, dt);
+      follow(p, "lit", takes.includes(p) ? 1 : 0, 14, dt);
     });
     for (const p of this.pearls) if (p.gone) {
       p.alpha -= dt * 7;
@@ -3523,7 +3640,7 @@ export class Scene {
     const on = hand === null || hand.does !== null ? null : hand.order;
     type P = Pick<Place, "key" | "order" | "cx" | "cy" | "rx" | "ry" | "square" | "ok" | "over">;
     const list: P[] = [
-      { key: "s", order: "s", cx: m.zone.cx, cy: m.zone.cy, rx: (m.zone.r - m.zone.l) / 2, ry: (m.zone.b - m.zone.t) / 2, square: 3.4, ok: may({ kind: "s" }), over: on?.kind === "s" },
+      { key: "s", order: "s", cx: m.zone.cx, cy: m.zone.cy, rx: (m.zone.r - m.zone.l) / 2, ry: (m.zone.b - m.zone.t) / 2, square: 3.4, ok: may({ kind: "s" }), over: on?.kind === "s" && on.at === undefined },
       { key: "w", order: "w", cx: m.wait.x, cy: m.wait.y, rx: m.wait.rx, ry: m.wait.ry, square: 5, ok: f !== undefined && (hand !== null || f.order.kind !== "w"), over: on?.kind === "w" },
       { key: "bed", order: "e", cx: m.food.x, cy: m.food.y - 16, rx: 268, ry: 54, square: 2.4, ok: may({ kind: "e" }), over: on?.kind === "e" },
     ];
@@ -3531,6 +3648,11 @@ export class Scene {
       const n = b.fish.filter((x) => x.id !== hand?.id && postOf(b, x)?.ref === ref).length;
       const q = guardSpot(l.way, n, n + 1, m);
       list.push({ key: `g>${ref}`, order: "g", cx: q.x, cy: q.y, rx: 74, ry: l.way.rows > 4 ? 30 : 38, square: 2.2, ok: may({ kind: "g", guards: ref }) && (l.live || (on?.kind === "g" && on.guards === ref)), over: on?.kind === "g" && on.guards === ref });
+    }
+    // Each part of a hunter that is several bodies, while a fish is held that may strike it.
+    for (const k of b.kin) {
+      const a = k.part && k.dies !== "end" && hand !== null ? this.actor(k.fig) : undefined;
+      if (a !== undefined && !a.gone) list.push({ key: `s@${k.uid}`, order: "s", cx: a.x, cy: a.y, rx: a.w * 0.5 + 18, ry: a.h * 0.5 + 12, square: 2.6, ok: may({ kind: "s", at: k.uid }), over: on?.kind === "s" && on.at === k.uid });
     }
     // Over the hand, while one that may rise is held: where it would hang.
     if (hand !== null && f?.rise?.can === true) {

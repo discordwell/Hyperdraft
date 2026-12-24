@@ -367,6 +367,8 @@ export type SpotArrival = { readonly does: "lift" | "rope" | "collect" | "frame"
 
 /** What the line's `spotDone` carries: what the trick pays, and what moves on the stage as it is done. */
 export type SpotDone = { readonly pays: readonly SpotPay[]; readonly thing: string; /** Where the thing is left, 0 to 1. */ readonly rests: number };
+/** What its `decayed` carries: what came off the bar, by kind. */
+export type Decayed = { readonly off: BarRead };
 /** What its `spotMoved` carries: how far along the row's own thing is now, or the `thing` that moves whole. */
 export type SpotMoved = { readonly at: number; readonly thing?: string };
 
@@ -692,7 +694,7 @@ export const LINE_EV = {
   grip: "grip",
   /** A wipe-out; n: the health it cost. */
   wipedOut: "wipedOut",
-  /** Decay; n: the symbols it took. */
+  /** Decay; n: the symbols it took; about.own: which (`Decayed`). */
   decayed: "decayed",
   /** Velvet stopped at 1; then the Receiver stood up (n: his uid). */
   velvet: "velvet",
@@ -800,8 +802,8 @@ export type Blow = { readonly n: number; readonly times: number };
 export type EndPrice = {
   readonly payload: string;
   readonly words: string;
-  /** What of `words` is no part of what the ride takes off her, which the page says from the step itself, a line for each thing. */
-  readonly more?: string;
+  /** What of `words` is no part of what the ride takes off her, which the page says from the step itself: a sentence for each thing, the first of them first. */
+  readonly more?: readonly string[];
   /** The energy her next turn is short of for falling off, where that costs her any. */
   readonly less?: number;
   /** Health their turn would take, the closing-in hit and the wipe-out included. */
@@ -814,6 +816,8 @@ export type EndPrice = {
   readonly godTrick: GodTrick | null;
   /** The Block she would have left that the Receiver, or its arm, takes. */
   readonly collected: number;
+  /** Who takes it and how much each: of two who would, the first leaves the second none. */
+  readonly collectors?: readonly { readonly foe: number; readonly n: number }[];
   /** Its next move's hits after that, as it will show them. */
   readonly nextBlow?: Blow;
   /** The spot's trick, where this ride does it. */

@@ -364,6 +364,8 @@ limit, its motion, undo and a save continued).
 - A whole run clicked through the real controls, the page's observation equal to a Node copy after every action, and
   every executable example clicked (`e2e/act1.spec.ts`): the joint between the client's session and the engine on
   every action, which the loops test only on the two sides of the frame file.
+- One act of a run by itself, in minutes (`e2e/acts.spec.ts`): `node packages/client/e2e/find-run.ts hard 1 20 [dot]` lists how runs go,
+  `YARD_FLAT=1 YARD_RUN=hard:5 YARD_ACT=3 YARD_SIZE=1280x720 YARD_E2E_PORT=9908 pnpm --filter @yard/client e2e acts.spec` plays one, a line an action in `test-results/acts`; by a finger with `YARD_SIZE=844x390 YARD_TOUCH=1`.
 - The sound following a played run and a loss's cut to Room 9 (`audio.spec.ts`): heard on transitions, not states.
 - A lost run's account, Room 9 then the summary, and the title's profile count after it (`run-screens`, `screens`):
   the client's own history, written as a run is played, which a save does not carry.
