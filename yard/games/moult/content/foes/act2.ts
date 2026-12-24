@@ -151,7 +151,7 @@ export const fights2: CaseDef[] = [
   fight(2, "a2_men", "The Victualler's Men", "normal", "victuallers_man", "victuallers_man", "victuallers_man"),
   or(fight(2, "a2_beetles", "Two Blackbeetles", "normal", "blackbeetle@bites", "blackbeetle@bites"), "blackbeetle", "blackbeetle@feelers"),
   // Shell enough for the hook and the bite, and somebody comes who undoes it strap by strap.
-  late(or(fight(2, "a2_cellar", "Spitter and Long-legs", "normal", "spitter", "long_legs@line"), "spitter@walks_up", "long_legs@hook"), DEEP, { comes: ["dubber@picks"], after: 1 }),
+  late(or(fight(2, "a2_cellar", "Spitter and Long-legs", "normal", "spitter", "long_legs@line"), "spitter@walks_up", "long_legs@hook"), DEEP, { comes: ["dubber@picks"] }),
   // The Men wait for her to be bare, and she can moult before they are ready. Here they have the mallet out as she walks in: Shell first.
   late(or(fight(2, "a2_tank", "Spitter and the Men", "normal", "spitter", "victuallers_man", "victuallers_man"), "spitter@bite", "victuallers_man", "victuallers_man"), DEEP, { opens: ["", "victuallers_man@opens", "victuallers_man@opens"] }),
   // The Man leaves her alone until somebody is dead or she is bare. So it matters what she has on when the first of these falls.
