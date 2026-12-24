@@ -35,7 +35,7 @@ export type HaspRule =
   | { readonly is: "hair"; readonly on: string }
   /** The suits from the front, and which of them this one has on. */
   | { readonly is: "queues"; readonly suits: readonly string[]; readonly at: number }
-  | { readonly is: "knocks"; readonly at: number; readonly falls: number; readonly more: number }
+  | { readonly is: "knocks"; /** Cards to the first fall, and from one to the next. */ readonly first: number; readonly at: number; readonly falls: number; readonly more: number }
   | { readonly is: "door"; readonly on: string; readonly each: number; /** What each card puts on the blow through the gap. */ readonly gap?: number }
   /** `drops`: what it has to lose in a turn to drop them, or null for one that never does. */
   | { readonly is: "robs"; readonly each: number; readonly drops: number | null }
@@ -301,13 +301,13 @@ export const HASP: Table<HaspRule> = {
   },
   // n: knocks since the last fall; more: falls so far; in: it listens, and each card is two.
   knocks: {
-    words: { name: "Answers knocks", says: (r) => `Every ${ordinal(r.at)} card or moult brings the ceiling down on all, you too: ${r.falls}, and ${r.more} more each time.`, more: () => "An old shell in front of you does not stop it." },
+    words: { name: "Answers knocks", says: (r) => `After ${r.first} cards or moults, then every ${r.at}, the ceiling falls on you both: ${r.falls}, and ${r.more} more each time.`, more: () => "An old shell in front of you does not stop it." },
     card: knocked,
     // Her shell hits the floor. By hand and by `knows` this was the cheapest hard fight of the act, over on the turn of her first moult (2026-12-24).
     moulted: knocked,
     acted: (a, _r, move) => void (a.mine.in = move === "listens"),
     // One who stood behind a cast of 40 took the 29 all the same, and had 14 health left (a hand, 2026-12-23).
-    marks: ({ mine, s }, r) => [{ id: "count", name: "Cards to go", n: cardsTo(mine, r), says: `${cardsTo(mine, r) === 1 ? "The next one" : `In ${counted(cardsTo(mine, r), "card")}`}: ${r.falls + r.more * mine.more}${s.stand === null ? "" : ", past your old shell"}.${mine.in ? " Each counts for two now." : ""}` }],
+    marks: ({ mine, s }, r) => [{ id: "count", name: "Cards to go", n: cardsTo(mine, r), says: `${cardsTo(mine, r) === 1 ? "The next one" : `In ${counted(cardsTo(mine, r), "card")}`}: ${r.falls + r.more * mine.more}${s.stand === null ? "" : ", past your old shell"}.${mine.in ? " Each counts twice now." : ""}` }],
   },
   // n: cards it has counted.
   door: {
@@ -416,12 +416,14 @@ export const HASP: Table<HaspRule> = {
   },
 };
 
-const ordinal = (n: number): string => (["sixth", "seventh", "eighth", "ninth", "tenth"][n - 6] ?? `${n}th`);
+type Knocks = Extract<HaspRule, { readonly is: "knocks" }>;
+/** The knocks the next fall takes, the first one fewer: at eight a strong hand had the beast dead before anything came down (a stranger and five hands, 2026-12-24). */
+const due = (mine: At["mine"], r: Knocks): number => (mine.more === 0 ? r.first : r.at);
 /** One more knock, or two while it listens: with the last of them the ceiling comes down. */
-function knocked(a: At, r: { readonly at: number; readonly falls: number; readonly more: number }): void {
+function knocked(a: At, r: Knocks): void {
   const { es, mine } = a;
   mine.n += mine.in ? 2 : 1;
-  if (mine.n < r.at) return;
+  if (mine.n < due(mine, r)) return;
   const n = r.falls + r.more * mine.more;
   Object.assign(mine, { n: 0, more: mine.more + 1 });
   say(a, "ceiling", n, "The ceiling comes down.");
@@ -429,7 +431,7 @@ function knocked(a: At, r: { readonly at: number; readonly falls: number; readon
   for (const e of [...es.enc.enemies]) dealHit(es, SELF.source, null, unit(e), n, false);
 }
 /** The cards she has still to play before the ceiling comes down. */
-const cardsTo = (mine: At["mine"], r: { readonly at: number }): number => Math.ceil((r.at - mine.n) / (mine.in ? 2 : 1));
+const cardsTo = (mine: At["mine"], r: Knocks): number => Math.ceil((due(mine, r) - mine.n) / (mine.in ? 2 : 1));
 
 /** What the Robber has besides by the time it drops, told as it climbs: what it takes on the way up, if anything is there. With no card left to draw it said 36, and 30 came. */
 function stillTakes(a: At): number {
