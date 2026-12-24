@@ -30,6 +30,7 @@ import type { Play, Proofs } from "../helpers/proof.ts";
 import { DROVE, ONE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, forecast, healthOf, heat, layNow, many, now, play, seen, townAfter } from "../helpers/proof.ts";
 import type { Sign } from "../helpers/signs.ts";
 import { closedAndOpened, signsOf } from "../helpers/signs.ts";
+import { edit } from "../helpers/train-fixture.ts";
 import {
   BLAST, HP, KILLER, STRIKE, after, aim, ashEvents, blast, block, blow, boarded, bolted, canPlay, cinders, cindersAre, climbs, deadOn, ended, enemyBlock, energy, fling, foeHp, foesAre, hand, hp, inDeck, kill, loose, pile,
   panIs, sits, spare, strength, strikes, turn,
@@ -1215,21 +1216,21 @@ export const PROOFS: Proofs = {
     says: "fact",
     shows: "With no Highball it drops its Cinders on turns 1 and 4, and has 1 Strength for each beside what it gains by its moves. A Highball drops one more, and it hits 1 harder that turn.",
     plays: [
-      { setup: fightOf("a2_furnace", FURNACE, spare(30)), script: [end(), now(panIs(LUMPS), strength("Furnace", LUMPS + 2)), end(), now(panIs(LUMPS)), end(), now(panIs(LUMPS)), end(), now(panIs(2 * LUMPS))] },
-      { setup: fightOf("a2_furnace", FURNACE, [c("Head", "headbutt"), ...spare(29)]), script: [end("{Head}@1:hb"), now(hp(HP - blow("bessemer", 1) - 1), panIs(LUMPS + 1), strength("Furnace", LUMPS + 1 + 2))] },
+      { setup: fightOf("a2_furnace", FURNACE, spare(30)), script: [end(), now(panIs(LUMPS), strength("Furnace", LUMPS + 1)), end(), now(panIs(LUMPS)), end(), now(panIs(LUMPS)), end(), now(panIs(2 * LUMPS))] },
+      { setup: fightOf("a2_furnace", FURNACE, [c("Head", "headbutt"), ...spare(29)]), script: [end("{Head}@1:hb"), now(hp(HP - blow("bessemer", 1) - 1), panIs(LUMPS + 1), strength("Furnace", LUMPS + 1 + 1))] },
     ],
   },
   "furnace-cool": {
     says: "fact",
     shows: "Clinker's Rake burns one out of the pan, and it has 1 Strength less at once. When the draw pile runs out and the pan is shuffled in, it has none for the pan.",
     plays: [
-      { setup: fightOf("a2_furnace", FURNACE, [...spare(5), c("Rake", "clinkers_rake"), ...spare(24, 5)]), script: [end(), now(panIs(LUMPS), strength("Furnace", LUMPS + 2)), play("Rake", "Furnace"), now(panIs(LUMPS - 1), strength("Furnace", LUMPS + 1))] },
-      { setup: fightOf("a2_furnace", FURNACE, spare(10)), script: [end(), end(), now(ashEvents("tipped:4"), panIs(0), strength("Furnace", 2 + 2))] },
+      { setup: fightOf("a2_furnace", FURNACE, [...spare(5), c("Rake", "clinkers_rake"), ...spare(24, 5)]), script: [end(), now(panIs(LUMPS), strength("Furnace", LUMPS + 1)), play("Rake", "Furnace"), now(panIs(LUMPS - 1), strength("Furnace", LUMPS))] },
+      { setup: fightOf("a2_furnace", FURNACE, spare(10)), script: [end(), end(), now(ashEvents("tipped:4"), panIs(0), strength("Furnace", 1 + 1))] },
     ],
   },
   "furnace-burst": {
     says: "fact",
-    shows: "A Highball fills the pan to ten on turn 2: it loses 10 health for each, deals none, and the pan is empty. Nine on turn 1 were not enough.",
+    shows: "One Cinder short, it attacks. With enough it loses health for each, deals no damage, and the pan is empty. The next time it takes more.",
     run: () => {
       const { at, step, per } = FOES.bessemer.data.bursts!;
       const fed = (s: GameState, n: number): GameState => edit(s, (es) => void ((es.enc.mech![ASH] as unknown as { pan: number }).pan = n), game);

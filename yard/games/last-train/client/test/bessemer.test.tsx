@@ -73,7 +73,7 @@ const step = (s: LtState, key: string) => {
 describe("Old Bessemer's signs", () => {
   it("show the hit it lands or the burst it makes, at each notch of the lever", () => {
     const seen = new Set<string>();
-    for (const [pan, cars] of [[0, 3], [6, 4], [9, 1], [10, 0]] as const) {
+    for (const [pan, cars] of [[0, 3], [4, 4], [7, 1], [8, 0]] as const) {
       const s = furnace(pan, cars);
       for (const notch of ["end", "highball", "wide"] as const) {
         const key = endsOf(modelOf(s).legal)[KEY[notch]];
@@ -92,31 +92,31 @@ describe("Old Bessemer's signs", () => {
     expect([...seen].sort()).toEqual(["bursts", "hit"]);
   });
 
-  it("count the Cinders it bursts at now: 10, and 15 once it has", () => {
-    const s = furnace(10, 0);
-    expect(badge(s)).toContain("10");
-    expect(badge(step(s, endsOf(modelOf(s).legal).endTurn!).state)).toContain("15");
+  it("count the Cinders it bursts at now: 8, and 12 once it has", () => {
+    const s = furnace(8, 0);
+    expect(badge(s)).toContain("8");
+    expect(badge(step(s, endsOf(modelOf(s).legal).endTurn!).state)).toContain("12");
   });
 });
 
 describe("its burst, played", () => {
   it("has the pan's Cinders go to it, then its health with its own picture, and its fall after that", () => {
     const { engine } = client;
-    for (const hp of [560, 100]) {
-      const s = furnace(10, 0);
+    for (const hp of [500, 80]) {
+      const s = furnace(8, 0);
       if (s.inner.screen.screen === "encounter") s.inner.screen.enc.enemies[0]!.hp = hp;
       const [before, r] = [engine.observe(s), step(s, endsOf(modelOf(s).legal).endTurn!)];
       const after = engine.observe(r.state);
-      const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, after), panels: [] }, { engine, cues, obs: after, before, timing: { level: "full", reach: () => 0 } }, "normal");
+      const { cues: laid } = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, after), panels: [] }, { engine, cues, obs: after, before, timing: { level: "light", reach: () => 0 } }, "normal");
       const beats = laid.flatMap((c) => c.beats.map((b) => ({ at: c.at, b })));
       const [it] = [FIG.foe(1)];
       const fed = beats.find(({ b }) => b.beat === "status" && b.glyph === COAL.fed)!;
       const hit = beats.find(({ b }) => b.beat === "hit" && b.who === it)!;
-      expect([fed.b, hit.b]).toMatchObject([{ who: it, delta: 10 }, { amount: 100 }]);
-      expect(hit.at - fed.at).toBeGreaterThanOrEqual(fedFor(10));
+      expect([fed.b, hit.b]).toMatchObject([{ who: it, delta: 8 }, { amount: 80 }]);
+      expect(hit.at - fed.at).toBeGreaterThanOrEqual(fedFor(8));
       expect(beats.filter(({ at, b }) => at === hit.at && (b.beat === "pose" || b.beat === "scenery")).map(({ b }) => (b.beat === "pose" ? b.pose : (b as { cue: string }).cue))).toEqual(["burst", "bursts"]);
       const falls = beats.find(({ b }) => b.beat === "defeat");
-      if (hp > 100) expect(falls).toBeUndefined();
+      if (hp > 80) expect(falls).toBeUndefined();
       else expect(falls!.at).toBeGreaterThan(hit.at);
     }
   });
