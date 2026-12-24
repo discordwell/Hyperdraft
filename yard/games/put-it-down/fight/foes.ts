@@ -76,7 +76,7 @@ export type Trip = { readonly takes: number; readonly lets: readonly string[]; r
  */
 export const TRIPS: readonly Trip[] = [
   { takes: 8, lets: ["sitter", "boy"], then: ["widow", "boy"] },
-  { takes: 9, lets: ["boy", "aunt", "aunt"], then: ["keeper", "sitter"] },
+  { takes: 8, lets: ["boy", "aunt", "aunt"], then: ["keeper", "sitter"] },
 ];
 /** After so many turns each time one more gets out: on Hard, and on Regular. */
 export const RISES = { hard: 2, regular: 3 } as const;
