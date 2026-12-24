@@ -7,6 +7,7 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable, Settings, SoundAsk, Weight } from "../../../packages/shell/src/game.ts";
+import { TURNS_BY } from "../../../packages/shell/src/stage/fx/fx.ts";
 import { CROSSES, STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { ACT_LEAD, windowPause } from "../../../packages/shell/src/stage/weight.ts";
 import { NOTE_HZ, SWINGS } from "../audio/patches.ts";
@@ -478,11 +479,11 @@ function rowAt(cue: Cue<GameEvent>, way: "from" | "to"): number {
   return Math.min(7, Math.max(0, row.indexOf(cue.event)));
 }
 
-/** A card's flight: drawn, each of a hand a little higher than the one before, and heard again as it is turned up half way; played; or put away, each a little lower. */
+/** A card's flight: drawn, each of a hand a little higher than the one before, and heard again as it is edge on; played; or put away, each a little lower. */
 function cardAsks(b: BeatOf<"card">, cue: Cue<GameEvent>): readonly Ask[] {
   if (b.to === ZONE.hand) {
     const rate = 1 + 0.035 * rowAt(cue, "to");
-    return [{ sound: "card.draw", rate }, ...(b.turns === true ? [{ sound: "card.flip" as const, after: FLIGHT / 2, rate, gain: -5 }] : [])];
+    return [{ sound: "card.draw", rate }, ...(b.turns === true ? [{ sound: "card.flip" as const, after: (FLIGHT * TURNS_BY) / 2, rate, gain: -5 }] : [])];
   }
   if (b.to === ZONE.line) return [{ sound: "card.play" }];
   return [b.to === ZONE.exhausted ? { sound: "card.gone" } : { sound: "card.slide", rate: 1 - 0.03 * rowAt(cue, "from") }];

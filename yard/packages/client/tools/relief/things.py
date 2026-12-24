@@ -104,7 +104,27 @@ def stick():
     return brushed(im, 7)
 
 
-DRAWS = {"chair": chair, "cue": cue, "stick": stick}
+def leg():
+    """The turned leg of a table, torn out with the square end that held it. He has it by the foot."""
+    im = np.zeros((200, 900, 4), np.float32)
+    im[..., :3] = WOOD[1]
+    post = lambda x0, x1, wa, wb: stroke(im, (x0, 100), (x1, 100), wa, wb, WOOD)
+    post(20, 60, 40, 52)
+    post(58, 330, 40, 62)
+    for x, w in ((330, 84), (356, 70), (520, 96), (548, 78)):
+        post(x, x + 32, w, w)
+    post(374, 524, 66, 92)
+    post(566, 860, 104, 104)
+    # The pin that held the frame is still in it, and the end is broken wood.
+    stroke(im, (640, 70), (652, 70), 12, 12, WOOD * 0.6)
+    stroke(im, (760, 70), (772, 70), 12, 12, WOOD * 0.6)
+    pale = np.array([[150, 96, 52], [196, 140, 84], [226, 176, 116], [244, 206, 150]], np.float32)
+    for y, far in ((58, 884), (78, 872), (98, 896), (118, 876), (138, 888)):
+        stroke(im, (852, y), (far, y), 20, 6, pale)
+    return brushed(im, 11)
+
+
+DRAWS = {"chair": chair, "cue": cue, "stick": stick, "leg": leg}
 
 
 def picture(spec, art):

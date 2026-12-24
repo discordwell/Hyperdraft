@@ -141,7 +141,7 @@ of three decks. **To check him:** `test/{bosses,map,story,place-sign,spots1,pack
 `client/test/{doors,ahead,place-sign,facts}.test.tsx`, and `players/proof.ts --fights a1-clock` against decks that break the game.
 
 ## 1. The Pay Wagon (`a1-boss`): built
-> **Block a man's whole hit: the Wagon loses 40 health but hits 4 harder.**
+> **Block a man's whole hit: the Wagon loses 40 health but hits 3 harder.**
 - **On the stage, before a card:** the strongbox stands in the arch of the only gate with its doors open. Two Troopers
   stand in the row before it, hands out, a 2 over each. The rest of the Levy queue behind them to the booth with the
   lamp in it, where it says NEXT.
@@ -158,10 +158,10 @@ of three decks. **To check him:** `test/{bosses,map,story,place-sign,spots1,pack
   never behind. The Block is there for her landings alone: what the men tear off is health.
   Until 2026-12-24 a plate came off its Block first. Over 24 fights of the careful player (12 decks, two shuffles each, on
   Hard) that was 13.1 health in 3.0 turns, and past its Block it is 15.4 in 3.1, no run ended in either: the 40 stays.
-- **Its guns:** there is one behind each plate. From turn 2 the Wagon fires every turn, for 10 with all its plates on, and
-  each plate that is off makes it 4 more: as her next turn begins a barrel runs out of its side, and the number over it goes
+- **Its guns:** there is one behind each plate. From turn 2 the Wagon fires every turn, for 5 with all its plates on, and
+  each plate that is off makes it 3 more: as her next turn begins a barrel runs out of its side, and the number over it goes
   up. So the men she stops are what takes it apart and what makes it dangerous, and nobody can stand behind Block for long.
-  Two men stopped on turn 1 and three on turn 2 are 200 off it, and 18 and then 30 coming at her. Felling them is safe and
+  Two men stopped on turn 1 and three on turn 2 are 200 off it, and 11 and then 20 coming at her. Felling them is safe and
   slow.
 - **The doors are its second room:** what a landing on turn 1 leaves standing has 270 before it on turn 2. It needs no
   other.
@@ -203,7 +203,8 @@ of three decks. **To check him:** `test/{bosses,map,story,place-sign,spots1,pack
 - **Lacks:** a foe who can't be named while others stand before him; what a foe's hit came to, told to the row; a call
   that brings a number of men, into the places before the caller.
 - **To make it harder or easier:** its shot with every plate on (`content/act1.ts`) and what each plate adds
-  (`GUN`, `mechanics/line/spots-bosses.ts`). The plate's own 40 as well: 5 more on it is a shorter fight for everybody and most for the weak.
+  (`GUN`, `mechanics/line/spots-bosses.ts`). To a beginner on Hard a point of the shot is 0.7 health a fight and a point of a
+  plate's gun 1.5; 70 less health is 2, and 70 less Block as much. The plate's own 40 as well: 5 more on it is a shorter fight for everybody and most for the weak.
 
 **The guns came on 24 December.** Until then its cannon fired on turns 2, 4 and 6, for 8, 13 and 18, and a player wrote that it
 never threatened: his men hit for 2, the cannon fired once, and the right last click was always the last man. It took 3 to 4
@@ -228,6 +229,31 @@ that is the choice each turn: three felled, or three plates. When the plates are
 40 came off: it was the Wagon's Block first, so the same man was worth 40 health on turn 1 and none on turn 2. Now the
 sentence says both, a man tears off health and nothing else, his sign lights by itself, and the Wagon's bar has what is left.
 For one great landing it is the same sum as before; what is new is that the men can end it with its Block still up.
+
+**Its guns came down on 24 December.** They were 10 with every plate on and 4 more for each that is off. Before the same decks of
+a beginner's on Hard that was twice what the other two bosses of the act take, and which of the three stands there is drawn. (The
+beginner is a simulated one, who plays one card at a time by what looks best now and takes cards by chance.) It is not the length: it is
+over in three turns, sooner than the other two. Half of the health went to what the plates add, a third to the shot itself, and most of it on
+turn 2, when three men and a shot of 17 meet 13 Block. Most of those it ended fell on turn 3, to a shot of 27 and more.
+
+| The same 36 decks, 51 health | Health | Ended | Turns |
+|---|---|---|---|
+| the Pay Wagon with 10 and 4 | 13.2 | 17 of 144 | 2.9 |
+| **with 5 and 3** | **8.0** | **9 of 144** | **2.9** |
+| the Town Clock | 6.6 | 1 of 144 | 3.1 |
+| the Giant at the Gate | 7.9 | 9 of 144 | 4.0 |
+
+Also tried, as shares of what 10 and 4 take, on the same deals: 5 and 4 take 0.70 of it, 6 and 3 0.63, 5 and 4 with 420 health 0.63, 10 and 3 0.88, 400 health
+alone 0.83, 200 Block alone 0.82; 5 and 3, over all four deals, 0.61. A turn-1 kill is as rare as it was, 4 fights of 144. Somebody who plays every hand as it lies
+pays the Wagon 12.0 now (18.1 before), the Clock 12.1 and the Giant 10.0. The careful player with eleven good decks paid 14.6 before and 9.1 with it, the middle
+one of them 6 and 4.
+
+Both sides of a man's work still weigh. Counted with one of them taken away, from the same decks: with 5 and 3 a fight takes 5.9, with plates that add
+nothing to the guns 2.9, with plates that take nothing off its health 15.4, and with men who go home empty-handed 6.7 (10.4, 5.1, 20.5 and 10.8 before). So
+a plate gives three times what it costs, it costs as large a part of the fight as it did, and letting a man work is about as good as felling
+him. A player who only ever plays her Block first pays 7.4, one who weighs it 5.5.
+
+Regular has its own numbers and they stay (2, and 1 for each plate). A beginner's decks there pay the Wagon 0.3, the Clock 2.0 and the Giant 1.4.
 
 ## The Town Clock (`a1-clock`, the other boss of Act 1): built
 > **Every trick of hers moves its hand an hour. The hour is in her multiplier, and as her turn ends it strikes: she loses as
@@ -316,10 +342,10 @@ between the two on Hard, and a little over the second on Regular; it was not cou
   hammer waits at 8 for the landing. Landing every turn is as dear. So one end or the other is cheap now, and what she
   takes now is dear the next time; whoever takes them in turn is never hit for more than 16.
 - **What she sees as she plays:** the hammer of the end she points at goes up over him and its number lights, and the other
-  sinks. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
+  sinks; neither goes up for a landing that fells him. What each takes stands on it, with whatever halves his blow; LAND and RIDE ON each say their own. The heavier it
   is, the larger is its head.
 - **His end:** he comes apart into the stones he was built of, to the left and to the right, and the way between is open.
-  On the page after he lies so beside his name.
+  On the page after a picture of that hangs beside his name (`felled.giant.webp`: his two heaps before the gate as it is painted).
 - **There:** 850 health on Hard, 343 on Regular.
 - **To make it harder or easier:** his health, and then `HAMMERS.by`. If the hammers only grew a small deck would always be
   dead: it can't outlast them.
@@ -555,9 +581,10 @@ first step and what of it gets past Block, the step from which he stays down, an
 - **Some of the sand gets past her Block:** 4 health a step. Nobody goes down there for nothing.
 - **On turn 1 he tips it only if she rides on.** Nothing falls on her there that she didn't choose, and riding at once is
   still worth something: it is one of the two steps.
-- **What she sees as she plays:** ×2 on the sign and on the wall, his blow as it stands over him, already with the step it
-  will come from, on his plate what he gets back up with, LAND with the landing multiplied, whether he stays down and one
-  step's blow, RIDE ON with ×3 and the blow of that step.
+- **What she sees as she plays:** ×2 on the sign and on the wall, which turn together, over him what he hits for if she
+  rides, on every turn, on his plate what he gets back up with, LAND with the landing multiplied, whether he stays down and
+  its price with the hit and the sand it is made of, RIDE ON with ×3 and the price of that step. When he gets back up the
+  words over him have the stair beside them and 2/3: how deep she was, of how deep it takes.
 - **Why he does it:** he owns the pool. Whoever wants to go deeper in it does so under his sand.
 - **It asks a small deck** to put two or three small lines together before it lands them once.
 - **It asks a big deck** when to go down: two turns for its Block, its Grip and a move that costs him his turn. No landing

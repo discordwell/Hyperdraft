@@ -145,7 +145,7 @@ const COVERS: Readonly<Record<string, Cover>> = {
   nosebone: { back: 'ships', look: [20, -6, 1], from: [26, -30, .98], at: .4, fill: .92, put: [-.18,.08], lean: 10, sun: [-.6, .5, 0], pose: (s) => { s.ride[4] = -.7; s.ride[3][0] += 8; s.ride[0][0] -= 6; } },
   take_the_hit: { back: 'sky', from: [8, -14, 1.6], at: 0, fill: .92, put: [.05, 0], lean: -4, sun: [-.1, .1, 0], trick: { act: 'trick' },
     pose: (s) => { s.at = [-64, 8]; s.tip = -.42; s.loose = 1; s.feet = 6; s.ride = [[-12, 38, 0], .3, .3, [18, 52, 10], 1.4, 0, [6, 36, 14], [8, 72, 14]]; },
-    with: ({ all, cast }) => { burst(all, ROSE, [-22, 94, -14], 62, { n: 20, round: 8, wide: 3.2, from: 7 }); return [cast('unbending', 88, 0, -8, 118, 0, 'attack')]; } },
+    with: ({ all, cast }) => { burst(all, ROSE, [-22, 110, -60], 62, { n: 20, round: 8, wide: 3.2, from: 7 }); return [cast('unbending', 88, 0, -8, 118, 0, 'attack')]; } },
   death_grip: { back: 'spires', from: [14,-8,.9], at: .34, she: 'aside', fill: .95, put: [0,.1], sun: [.8, .4, .3],
     with: ({ all, stance, her }) => { const [x, y] = stance.ride[3]; bones(all, [stance.at[0]+x-27, stance.at[1]+y-9, 0], 2.1); bones(all, [stance.at[0]+x+24, stance.at[1]+y-9, 0], 2.1); return [her.getObjectByName('board')!, her.getObjectByName('stance')!]; } },
   white_knuckles: { back: 'roofs', from: [4, 4, 1.1], at: 0, she: 'aside', fill: .56, put: [0, .14], trick: { act: 'trick' }, sun: [.5, .4, .4],

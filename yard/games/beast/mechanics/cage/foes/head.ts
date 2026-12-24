@@ -1,4 +1,4 @@
-// The Head of the Table (2026-12-22): it takes one point at a time, so while it is loose his turn is laid out by turns, a
+// Dr. Gears (2026-12-22): he takes one point at a time, so while he is loose his turn is laid out by turns, a
 // card he aims and then one he doesn't. Turned round twice the same day: everyone waited for it, which cost more than it
 // gave, and then it went in last, which changed no turn at all for somebody who knew it.
 
@@ -8,14 +8,14 @@ import type { Foe } from "./foe.ts";
 const said = (aimed: boolean) => ({ aimed: aimed ? 1 : 0 });
 
 /** Why an aimed card cannot be played now, said after "cannot play:" and on the card's hover. */
-export const NOT_TWICE = "the Head of the Table takes one thing at a time: play a card you don't aim first";
+export const NOT_TWICE = "Dr. Gears takes one thing at a time: play a card you don't aim first";
 
 export const head: Foe = {
-  says: () => "One thing at a time: while it's loose, you can't aim two cards in a row.",
+  says: () => "One thing at a time: while he's loose, you can't aim two cards in a row.",
   more: [
     "After a card you aim, play one you don't, and then you can aim again.",
     "Your turn's first card can be either.",
-    "Once it's in the cage you can aim any card.",
+    "Once he's in the cage you can aim any card.",
   ],
   enters: (x) => void (x.me.own = said(false)),
   starts: (x) => void (x.me.own = said(false)),

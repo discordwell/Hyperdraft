@@ -180,6 +180,26 @@ describe("the effects layer", () => {
     expect(fx.flying(9)).toBe(false);
   });
 
+  // Pelagic's first ten minutes as film, 2026-12-24: a drawn card, face up and nearly home, lay on its back again as the
+  // next card made the row close up.
+  it("keeps a drawn card face up once it is turned, though its place in the hand moves on its way", () => {
+    const { clock, fx, play, page } = make();
+    play([{ e: "move", uid: 9, from: "draw", to: "hand", turns: true }, { e: "hurt", who: "e1", amount: 1 }]);
+    const at = '[data-card-uid="9"][data-card-zone="hand"]', place = { x: 560, y: 700, w: 120, h: 180 };
+    page.set(at, place);
+    clock.advance(16);
+    const card = fx.active().find((it) => it.kind === "card");
+    if (card?.kind !== "card" || card.keys === null) throw new Error("the card did not take off");
+    const face = () => /data-fx-face="(\w+)"/.exec(renderToStaticMarkup(createElement(FxLayer, { fx, glyphs: {} } as never)))?.[1];
+    expect(face()).toBe("down");
+    clock.advance((card.until - card.goes) * 0.75);
+    expect(face()).toBe("up");
+    page.set(at, { ...place, x: 500 });
+    clock.advance(16);
+    expect(fx.flying(9)).toBe(true);
+    expect(face()).toBe("up");
+  });
+
   // The X5b check, 2026-12-08, played by mouse on a loaded machine: at a fight's start the first two cards drawn came
   // into the hand with no flight, every time. A long frame ended their cues before the hand drew them, and a waiting
   // card was dropped with its cue. It waits as long as its place takes, hidden in place, and then flies from the pile.
@@ -247,30 +267,6 @@ describe("the effects layer", () => {
     clock.advance(1);
     expect(Math.abs(poseAt(card().keys!, fx.now()!).x - seen.x)).toBeLessThan(6);
     expect(poseAt(card().keys!, card().until)).toEqual(moved);
-  });
-
-  // Filmed 2026-12-24: every card drawn made the row close up, and each card on its way began its turn anew for it, so its
-  // face went up and down four times over.
-  it("turns each card of a hand up once, half way, however often the row closes up under it", () => {
-    const { clock, fx, play, page } = make();
-    const uids = [21, 22, 23, 24, 25], faces = new Map<number, string[]>(uids.map((uid) => [uid, []])), up = new Map<number, number>();
-    play([...uids.map((uid) => ({ e: "move", uid, from: "draw", to: "hand", gap: 70, turns: true }) as const), { e: "hurt", who: "e1", amount: 1 }, { e: "hurt", who: "e1", amount: 1 }]);
-    const come: number[] = [];
-    for (let ms = 0; ms <= 600; ms += 10) {
-      // The hand draws the cards that have come, in the middle of the page.
-      for (const it of fx.active()) if (it.kind === "card" && !come.includes(it.uid)) come.push(it.uid);
-      come.forEach((uid, i) => page.set(`[data-card-uid="${uid}"][data-card-zone="hand"]`, { x: 800 - 65 * come.length + 130 * i, y: 700, w: 120, h: 180 }));
-      const markup = renderToStaticMarkup(createElement(FxLayer, { fx, glyphs: {} }));
-      for (const [, uid, face] of markup.matchAll(/data-fx-uid="(\d+)".*?data-fx-face="(\w+)"/g)) {
-        const seen = faces.get(Number(uid))!;
-        if (seen.at(-1) !== face) seen.push(face!);
-        if (face === "up" && !up.has(Number(uid))) up.set(Number(uid), ms);
-      }
-      clock.advance(10);
-    }
-    expect([...faces.values()]).toEqual(uids.map(() => ["down", "up"]));
-    const times = uids.map((uid) => up.get(uid)!);
-    times.slice(1).forEach((t, i) => expect(Math.abs(t - times[i]! - 70)).toBeLessThanOrEqual(10));
   });
 
   it("at motion off flies nothing, and a blow's number is a mark that does not move while it stands", () => {

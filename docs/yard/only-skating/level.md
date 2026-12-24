@@ -56,7 +56,7 @@ the Deep End are `DEEP`, his health, his own blow and what a piece hits for in T
 of 150 for the first, 70 more for each next one, 25 more for each turn over the fire), the Last Park's are `PARK_LEVEL`, the
 hard rooms' are in `spots-hard.ts`. All the Receiver does to her in one turn has a top, `turn`: 35 health on Hard while it is
 in Velvet and until its first turn out, then 10 more a turn up to 60 (26, 7 and 45 on Regular), her own Block not counted.
-Act 1's numbers have not moved but for the Pay Wagon's guns, `GUN`: 10 every turn from turn 2 and 4 more for each plate that is off (2 and 1 on
+Act 1's numbers have not moved but for the Pay Wagon's guns, `GUN`: 5 every turn from turn 2 and 3 more for each plate that is off (2 and 1 on
 Regular), and its 470 health where it had 430 (280 on Regular, as before). Its second last fight, the Town Clock, has 684 before the level, 1,149 on Hard, and strikes by `CLOCK`
 (the hour from turn 2, through Block; half of it on Regular). Its third, the Giant at the Gate, has 506 before the level, 850 on Hard, and hits by `HAMMERS`
 (8 as the fight opens, then 8 up for the hammer that hit and 8 down for the other; 4 and 4 on Regular).
@@ -92,7 +92,7 @@ the fights won:
 | Act 3 | 4.5, 4.3 | 4.9, 5.3 | Lord Alabaster 20.9, 5.2 |
 
 The Town Clock, fought on 24 December from twelve doors of the same player, takes between 10.1 (1,080 health) and 13.7 (1,260) in 3.5 turns and more where the Pay Wagon takes
-9.3 in 3.0 since it has its guns (3.9 in 2.8 before; the table is from before). The Giant at the Gate, from twelve other doors that day, takes
+9.3 in 3.0 since it has its guns (3.9 in 2.8 before; the table is from before). Both that and the 13.2 below are with its first guns, 10 and 4 a plate; with 5 and 3 it takes a good third less (`bosses.md`). The Giant at the Gate, from twelve other doors that day, takes
 14.6 in 4.4 turns where the Pay Wagon takes 13.2 in 3.1 from the same twelve; nobody fell to either. With a person's habits Suet takes 22.9 and Lord Alabaster 20.4. The Last Park takes 39 from the strongest and from habits
 alike, in 6.8 turns for the strongest: 28 of it for the cards she has out as the Receiver stands up again, and 9 for its
 blows, which are shown a turn ahead.

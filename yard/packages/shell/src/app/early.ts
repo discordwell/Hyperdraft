@@ -365,6 +365,9 @@ const WAYS = Object.values(START_CONTROL).map(named);
 /** Whether these presses begin a run, or ask first: the page is only gone through (main.tsx). */
 export const beginsRun = (presses: readonly string[]): boolean => presses.some((p) => p === START || p === BEGINS.regular || p === BEGINS.hard);
 
+/** Whether these presses lead away from the page they were made on: its picture stands until the page they lead to is whole (turn.ts `first`). */
+export const leaves = (presses: readonly string[]): boolean => presses.some((p) => p === START || WAYS.includes(p));
+
 /** A button as this file and the script both find it: by the control or the setting it is. */
 function nameOf(el: Element | null): string | null {
   const [control, setting] = [el?.getAttribute("data-control"), el?.getAttribute("data-setting")];
@@ -548,6 +551,9 @@ export function startScript(root: HTMLElement): void {
     const map = files.querySelector('script[type="importmap"]');
     if (map !== null) document.head.append(map);
     document.head.append(files);
+    // The letters of the pages after the title. Regression (measured on the owner's line, 2026-12-24): the script asked for the
+    // last face of a game as it stood there, 16 KB, and waited 1.1 s for it before its first page.
+    document.fonts.forEach((face) => face.status === "unloaded" && void face.load().catch(() => {}));
     if ((globalThis as Leaves).yardBuild !== undefined) return;
     const build = ((globalThis as Leaves).yardBuild = fetch(new URL(BUILD_FILE, document.baseURI), { cache: "no-store" }));
     // Without it the page does not know its build, and says so where it reads it.
@@ -583,6 +589,9 @@ export function startScript(root: HTMLElement): void {
   });
   void Promise.all([asked, seen]).then(begin);
 }
+
+/** What he has pressed on the page before the script so far. */
+export const pressedSoFar = (): readonly string[] => (globalThis as Leaves).yardEarly?.presses() ?? [];
 
 /** What he did before the script stood: the presses it makes for him, in order, and the button the keyboard is on. */
 export type Left = { readonly presses: readonly string[]; readonly on: string | null; readonly moves: ReadonlyMap<string, number> };

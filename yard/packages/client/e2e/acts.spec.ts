@@ -189,6 +189,11 @@ class Book {
     const two = copy.next();
     const soon = await pressSoon(this.page, two.key, two.action);
     await waitIdle(this.page);
+    // A press the page takes a moment after what moved has come to rest is taken too.
+    if (soon === "meant" && (await this.stands(copy))) {
+      await this.page.waitForTimeout(250);
+      await waitIdle(this.page);
+    }
     let took = false;
     let came = soon === "nothing" ? "nothing to press yet" : typeof soon === "string" ? "it only hurried" : `card ${soon.card} had come under the hand, which had lain still for ${soon.ms} ms`;
     if (!(await this.stands(copy))) {
