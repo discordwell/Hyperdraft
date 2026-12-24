@@ -634,7 +634,7 @@ function show(beat: Beat, s: Stage) {
       return;
     }
     case 'place': {
-      const at = s.rect('place:place');
+      const at = s.rect('kin:place');
       const card = cardOf(b.id);
       if (!at || !card) return;
       // Carried over in its frame, and hung on the nail: at 0.4 s, as it is heard.
