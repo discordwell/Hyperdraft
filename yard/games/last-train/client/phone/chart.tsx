@@ -11,9 +11,11 @@ import type { CSSProperties } from "react";
 import { useRef, useState } from "react";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
+import { asText } from "../../../../packages/shell/src/theme/text.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { useOpenedByPress } from "../../../../packages/shell/src/ui/click.ts";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
+import { useTextPx } from "../../../../packages/shell/src/ui/text-px.ts";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
 import type { BerthItem } from "../chart.tsx";
 import { BerthAnother, BerthCards, BerthHead, BerthPicked, BerthTrain, CAB_WALL, OWES_SAID, Owes, berthTitle, mapOf, runParts, sheetOf } from "../chart.tsx";
@@ -44,6 +46,7 @@ export function PhoneRunBody(props: { readonly model: Model; readonly size: Size
   // The second of two quick taps on what was taken before it marks no way on it. Regression (by finger, 2026-12-23).
   useOpenedByPress();
   useOpens(chart, m, "no strip");
+  const tx = useTextPx();
   const o = pageObs(m)?.inner;
   if (o === undefined) return null;
   const map = mapOf(o);
@@ -54,7 +57,7 @@ export function PhoneRunBody(props: { readonly model: Model; readonly size: Size
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: 0, background: CAB_WALL }} />
       {map !== null && (
         <div data-region="chart" style={at(L.sheet)}>
-          <Sheet {...sheetOf(m, o, map, parts, props.drink ?? null, true)} w={L.sheet.w} h={L.sheet.h} foot={<PhoneOwes owes={map.owes ?? []} />} />
+          <Sheet {...sheetOf(m, o, map, parts, props.drink ?? null, true, tx)} w={L.sheet.w} h={L.sheet.h} foot={<PhoneOwes owes={map.owes ?? []} />} />
         </div>
       )}
       {L.column !== null && (
@@ -82,7 +85,7 @@ export function PhoneOwes(props: { readonly owes: readonly string[] }) {
           ))}
         </TipButton>
       )}
-      <TipButton words={OWES_SAID} data-control="chart-owes" data-owed={owes.join("\n")} aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...paper, minHeight: TAP, padding: "0 12px", fontSize: 14, alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 5 }}>
+      <TipButton words={OWES_SAID} data-control="chart-owes" data-owed={owes.join("\n")} aria-expanded={open} onClick={() => setOpen(!open)} style={{ ...paper, minHeight: TAP, padding: "0 12px", fontSize: asText(14), alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 5 }}>
         {bill && <Standing art={BILL} h={20} style={{ flex: "none" }} />}
         OWED
       </TipButton>
@@ -91,14 +94,14 @@ export function PhoneOwes(props: { readonly owes: readonly string[] }) {
 }
 
 /** A control of the column: a tap tall, the column wide. */
-const COLUMN_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", minWidth: 0, minHeight: TAP + 4, padding: "4px 8px", justifyContent: "center", fontSize: 14, lineHeight: 1.2, flex: "none" };
+const COLUMN_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", minWidth: 0, minHeight: TAP + 4, padding: "4px 8px", justifyContent: "center", fontSize: asText(14), lineHeight: 1.2, flex: "none" };
 
 /** The Berth's choice in the column: its heading, and each card it can take, whole, one under another; then the carriages the one picked may ride, over it. */
 function BerthPick(props: { readonly berth: readonly BerthItem[]; readonly o: Observation }) {
   return (
     <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <BerthHead berth={props.berth} o={props.o} style={{ height: "auto", minHeight: TAP, minWidth: TAP }}>
-        <span style={{ fontSize: 13, whiteSpace: "normal", lineHeight: 1.2 }}>
+        <span style={{ fontSize: asText(13), whiteSpace: "normal", lineHeight: 1.2 }}>
           <Words text={berthTitle(props.berth, props.o)} />
         </span>
       </BerthHead>

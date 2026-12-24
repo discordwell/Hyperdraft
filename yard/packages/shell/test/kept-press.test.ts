@@ -65,7 +65,10 @@ function turning(goes: Thing, comes: Thing, more: Partial<{ -readonly [K in keyo
     comes: () => {
       store.turning = "came";
       seen();
+      while (after.length > 0) after.shift()!();
     },
+    /** What was pressed turns the page again. */
+    goes: () => void (store.turning = "goes"),
   };
 }
 
@@ -159,6 +162,28 @@ it("UNDO pressed while the page turns takes back, whatever turned it and whateve
   expect(pressed(ground(), { interceptsInput: () => true, undoesNow: () => false }), "what plays cannot be taken back").toEqual([]);
   expect(pressed(ground(), { interceptsInput: () => true }, [300, 300]), "not on it").toEqual([]);
   expect(pressed(control("undo")), "the page that goes is no picture yet, and its UNDO has taken it").toEqual([]);
+});
+
+// Regression (two who took this in, 2026-12-24): of six quick presses on UNDO over one change of page five took a step back.
+it("UNDO pressed over and over while the page turns takes a step back for each, on the page the one before led to", () => {
+  const undo = control("undo"), page = turning(ground(), ground(), {}, null, { goes: undo, comes: undo });
+  const press = (times: number) => {
+    for (let i = 0; i < times; i++) (page.down(), page.up());
+  };
+  press(3);
+  expect(page.clicks).toEqual([]);
+  page.comes();
+  expect(page.clicks, "steps within one page").toHaveLength(3);
+  // Each step leads to another page from here on.
+  undo.addEventListener("click", page.goes);
+  page.goes();
+  press(2);
+  page.comes();
+  expect(page.clicks).toHaveLength(4);
+  press(1);
+  for (let pages = 0; pages < 3; pages++) page.comes();
+  expect(new Set(page.clicks)).toEqual(new Set(["undone"]));
+  expect(page.clicks, "one of the two is left as he presses once more").toHaveLength(6);
 });
 
 // Regression (2026-12-24, in a browser): the page that comes is drawn for a while before it stands on the glass, and a press

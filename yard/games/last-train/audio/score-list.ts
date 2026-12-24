@@ -32,3 +32,9 @@ export const secondsOf = (s: Pick<Score, "joints">): number => s.joints * BEAT;
  */
 const [BAR_S, FROM, BARS, SPEED] = [8 / 3, 8, 16, 2 ** (-5 / 12)];
 export const WON = { id: "won", lufs: -20, speed: SPEED, from: FROM * BAR_S, long: BARS * BAR_S, seconds: (BARS * BAR_S) / SPEED } as const;
+
+/**
+ * What a slow line has of the track until its first fight is all there (client/audio.ts): its bars 1 to 16 as they are,
+ * which close on themselves as its bars 56 and 57 do, in a ninth of its bytes. `kbit`: of each format, thousands of bits a second.
+ */
+export const OPENS = { id: "opens", lufs: -18.6, seconds: 16 * BAR_S, kbit: { webm: 48, m4a: 64 } } as const;

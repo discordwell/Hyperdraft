@@ -196,7 +196,7 @@ describe("what is promised for the next turn", () => {
     for (const uid of hand) now = playsAsSaid(game, now, `play:${uid}`);
     expect([handOf(game, now).length, block(game, now)]).toEqual([1, 5]);
     const { said, state } = endsAsSaid(game, now);
-    expect(said.next).toEqual({ draw: 3, block: 5, energy: 1, back: 0 });
+    expect(said.next).toEqual({ draw: 3, block: 5, energy: 1, back: 0, drawn: null });
     expect([handOf(game, state).length, block(game, state), energy(game, state)]).toEqual([HAND + 3, 5, 4]);
     const after = endsAsSaid(game, state).state;
     expect([handOf(game, after).length, block(game, after), energy(game, after)]).toEqual([HAND, 0, 3]);
@@ -227,7 +227,7 @@ describe("what is promised for the next turn", () => {
     const game = gameWith({ salvage_crew: { coupled: [{ do: "on", hears: "lost", who: "others", then: [next("energy", 1), next("draw", 1)] }] }, headbutt: { coupled: [] } });
     const { s } = fightWith(game, { foes: "second", hand: [], cars: ["salvage_crew", "headbutt"] });
     const { said, state } = endsAsSaid(game, s);
-    expect(said.next).toEqual({ draw: 1, block: 0, energy: 1, back: 0 });
+    expect(said.next).toEqual({ draw: 1, block: 0, energy: 1, back: 0, drawn: null });
     expect([energy(game, state), handOf(game, state).length]).toEqual([4, HAND + 1]);
     const told = flat(endTurn(s, "", game).events).flatMap((e) => (e.e === "mech" ? [e.ev] : []));
     expect(told.filter((ev) => ["loose", "later", "laterEnergy"].includes(ev))).toEqual(["loose", "laterEnergy", "later"]);
@@ -500,7 +500,7 @@ describe("in company", () => {
     const { s, hand } = fightWith(game, { hand: ["salvage_crew"], energy: 1 });
     const { said, state } = endsAsSaid(game, lay(game, s, hand[0]!, 1));
     // Once as it couples and once in the pass.
-    expect([said.daisy.own, said.next]).toEqual([4, { draw: 1, energy: 1, block: 0, back: 0 }]);
+    expect([said.daisy.own, said.next]).toEqual([4, { draw: 1, energy: 1, block: 0, back: 0, drawn: null }]);
     expect([energy(game, state), handOf(game, state).length]).toEqual([5, HAND + 2]);
   });
 

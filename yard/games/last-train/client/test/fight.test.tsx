@@ -117,7 +117,7 @@ function look(s: LtState): LtObs {
       highball: ahead(HIGHBALL),
       wide: null,
       pulls: { highball: { energy: highballCost(ctx), cinders: 0, why: legal.some((l) => l.key === HIGHBALL) ? null : "Not now.", would: null }, wide: { energy: 3, cinders: 0, why: "Not now.", would: null } },
-      makes: { passes: 1, alight: 2, turns: 1 }, unreached: {},
+      makes: { passes: 1, alight: 2, turns: 1 }, unreached: {}, coming: {},
       fewerCinders: 0,
       aim: aimOf(ctx),
       foes: Object.fromEntries(enc.enemies.map((e) => [String(e.enemy), foeDataOf(game, e.enemy, o.run.difficulty)])),
@@ -127,7 +127,7 @@ function look(s: LtState): LtObs {
 
 function present(s: LtState): LtView {
   const t = trainOf(s.inner);
-  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: t === null || t === undefined ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, lays: laidOn(t), pan: 0, thrown: null, burst: null, bets: [] };
+  return { inner: playerView(s.inner), cars: { ...(t?.cars ?? {}) } as Record<string, number>, boarders: { ...(t?.boarders ?? {}) } as Record<string, number>, riding: t === null || t === undefined ? NO_RIDING : { alight: t.alight, cows: t.cows, cab: t.cab }, lays: laidOn(t), pan: 0, thrown: null, burst: null, bets: [], beside: null, moon: null };
 }
 
 /** The game's cards are its tickets, as its page wears them (index.tsx). */
@@ -333,7 +333,9 @@ describe("the fight page", () => {
       const over = select(els, `[data-card-zone="${ZONE.car(n)}"]`)[0]!.parent!;
       expect([said.attrs["data-tip"], said.attrs["data-tip-line"]], `carriage ${n}`).toEqual([over.attrs["data-tip"], over.attrs["data-tip-line"]]);
     }
-    expect(select(els, `[data-carriage-said="3"]`)).toEqual([]);
+    // Regression (a stranger's look, 2026-12-24): under a card coupled this turn it said nothing.
+    expect(select(els, `[data-carriage-said="3"]`).map((e) => [e.attrs["data-tip"], e.attrs["data-tip-line"]?.includes("Coupled this turn.")])).toEqual([[m.obs!.inner.run.deck.find((c) => (c.uid as unknown as number) === third)!.name, true]]);
+    expect(select(els, `[data-carriage-said="4"]`)).toEqual([]);
   });
 
   it("shows the energy left with the laid cards paid, and HIGHBALL with its price, pressed only while the engine offers it", () => {
