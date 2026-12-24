@@ -83,16 +83,17 @@ function asked(m: SpotMark | undefined): readonly string[] {
   }
 }
 
-/** What an end costs her now, all of it, in one sentence, from the step: her health, her Grip, a wipe-out, coin, cards and the energy of her next turn. */
-export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "gains" | "goesOn" | "trick">>, hp: number | null = null): string {
+/** What an end costs her now, all of it, in one sentence, from the step: her health, her Grip, a wipe-out, coin, cards and the energy of her next turn. `ends`: that her turn is over with it, where no name over the words says so. */
+export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "gains" | "goesOn" | "trick">>, hp: number | null = null, ends = false): string {
   const a = end.after;
-  if (a === null) return "Their next moves are hidden, so you can't know what you take.";
+  if (a === null) return `${ends ? "You end your turn, and their" : "Their"} next moves are hidden, so you can't know what you take.`;
   // Regression (2026-12-23, a fresh player): the sticker said "−0" of a ride that would have killed her, for what is left after Bail Money has paid.
   if (a.bail !== undefined) return `That takes all your health: Bail Money pays all your coin, ${a.coin}, and you stand up at ${a.bail}.`;
   // An end that takes all her health ends the run, and says so (T7 r2, first-timer 8).
   if (hp !== null && a.takes >= hp && hp > 0) return `That takes ${a.takes} of your health, all you have left: you go down, and the run is over.`;
   const energy = end.bill?.parts.find((p) => p.why === "energy");
   const costs = [
+    ...(ends ? ["end your turn"] : []),
     ...(a.takes > 0 ? [`take ${a.takes}`] : end.gains !== undefined ? [`get ${end.gains} health back`] : []),
     // "Lose", not "spend": a Bailiff's hook takes a Grip too, where she spends none (T7 r6, first-timer 14).
     ...(a.grip > 0 ? [`lose ${a.grip === 1 ? "a Grip" : `${a.grip} Grip`}`] : []),
@@ -102,14 +103,15 @@ export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "
     ...(energy === undefined ? [] : [`begin your next turn with ${energy.n} energy`]),
   ];
   const on = end.goesOn === true;
+  if (ends && costs.length === 1) costs.push("take nothing");
   return costs.length === 0 ? (on ? "Your turn goes on." : "You take nothing.") : `You ${andList(costs)}${on ? ", and your turn goes on" : ""}.`;
 }
 
 // ---- the two controls ----------------------------------------------------------------------------------------------------------
 
 const both = (...said: readonly string[]): string => said.filter((s) => s !== "").join(" ");
-/** What a landing says: what it does to them, and what it costs her. `his`: the health of the one it is on, null on the place's thing. */
-export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => both(e.brings ? "What's in her comes out." : doesLine(e, name, his), afterLine(e, hp));
+/** What a landing says: what it does to them, and what it costs her, her turn first unless that goes on or the fight is won by it. `his`: the health of the one it is on, null on the place's thing. */
+export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => both(e.brings ? "What's in her comes out." : doesLine(e, name, his), afterLine(e, hp, e.goesOn !== true && !e.wins));
 /** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words, else `covers`), and what it costs her. */
 export const rideLine = (e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick">>, name: Names, hp: number | null, covers: string | null = null): string =>
   both(doesLine({ ...e, foe: null }, name, null) || (e.after === null ? "" : (e.rides?.more[0] ?? covers ?? "")), afterLine(e, hp));

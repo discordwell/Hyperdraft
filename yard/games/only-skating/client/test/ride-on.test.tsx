@@ -22,6 +22,7 @@ import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import type { DebtRun, LineState } from "../../mechanics/types.ts";
 import { LINE } from "../../mechanics/types.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
+import type { FightOpts } from "../../test/helpers/fight.ts";
 import { debtIn, edit, endTurn as endTurnIn, fightOf, inHand, play, read } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, tricksFor, unhurt, viewOf as turnView } from "../../test/helpers/spots.ts";
 import { script } from "../facts.tsx";
@@ -142,6 +143,15 @@ it("says which debt goes where Kick Out lands the line as they hit, as LAND does
   for (const line of says(short)) expect(line).not.toContain("lets one go");
 });
 
+// Regression (2026-12-24, the same answers): the words said the debt goes, LAND's bar had him gone, and with RIDE ON pointed at he kept a full one.
+it("has a Bailiff who goes with his debt gone on his bar, by RIDE ON with Kick Out as by LAND", () => {
+  const owes = (r: DebtRun): DebtRun => ({ ...r, blessings: [{ id: "regrowth", god: "hands", act: 1, debt: 1 }], owed: [{ id: 1, god: "hands", blessing: "regrowth", act: 1, from: "stash" }], nextId: 2 });
+  const s = ["kick_out", "hang_on"].reduce((s, k) => play(game, s, inHand(game, s, k)[0]!).state, plantHand(game, unhurt(fightOf(game, fight("a1-first-boots"), [...STARTER, "kick_out", "hang_on"], { debt: owes })), ["kick_out", "hang_on"], 9));
+  const his = debtIn(game, s).standing[0]!.uid, foes = read(game, s).enc.enemies.map((e) => ({ uid: e.uid as number, hp: e.hp, max: e.maxHp }));
+  expect(read(game, endTurn(s)).enc.enemies.some((e) => e.uid === his)).toBe(false);
+  for (const e of turnOf(s)!.ends) expect(leftsOf(turnOf(s), null, e.key, foes).get(his as number), e.key).toMatchObject({ falls: true, signs: ["debt"] });
+});
+
 /** A trick in the line. */
 const TRICKED = { cards: [{ uid: 1, key: "kickflip", tier: 0, points: 5, plain: false, put: { spin: 0, grind: 0, hands: 0, flip: 1 } }], trickPoints: 5, bar: { spin: 0, grind: 0, hands: 0, flip: 1 } };
 
@@ -245,18 +255,20 @@ describe("RIDE ON's number", () => {
   // Regression (2026-12-24, somebody new at the Prizefighter): four falls in one turn took four energy of the next, and nothing on RIDE ON or on LAND showed it.
   it("shows by every end what falls off a card leave of the next turn's energy, and nothing where it is what every turn has", () => {
     const falls = "hospital_flip";
-    for (const [n, relics] of [[0, []], [1, []], [4, []], [0, ["loose_trucks"]], [1, ["loose_trucks"]]] as const) {
-      let s = edit(game, plantHand(game, fightOf(game, fight("a1-example"), Array.from({ length: 12 }, () => falls), { hp: 90, parts: relics }), Array.from({ length: Math.max(1, n) }, () => falls)), (es) => {
+    // Whatever gives energy every turn: Loose Trucks, Frenzy, and Pay to Play in the fight it is paid for.
+    const frenzy = (r: DebtRun): DebtRun => ({ ...r, blessings: [{ id: "frenzy", god: "spin", act: 1, debt: 1 }], letGo: [1], nextId: 2 });
+    for (const [n, more, has] of [[0, 0, {}], [1, 0, {}], [4, 0, {}], ...[0, 1, 2].flatMap((n) => [[n, 1, { parts: ["loose_trucks"] }], [n, 1, { debt: frenzy }], [n, 2, { parts: ["loose_trucks"], debt: frenzy }], [n, 2, { parts: ["sponsors_sticker"], gold: 90 }]] as const)] as readonly (readonly [number, number, FightOpts])[]) {
+      let s = edit(game, plantHand(game, fightOf(game, fight("a1-example"), Array.from({ length: 12 }, () => falls), { hp: 90, ...has }), Array.from({ length: Math.max(1, n) }, () => falls)), (es) => {
         es.enc.player.energy = 9;
         for (const f of es.enc.enemies) f.hp = f.maxHp = 900;
       });
       for (let i = 0; i < n; i++) s = unhurt(play(game, s, inHand(game, s, falls)[0]!).state);
       if (n === 0) s = lineFor(s, 12);
       s = edit(game, s, (es) => void ((es.enc.mech![LINE] as unknown as LineState).grip = 9));
-      const usual = 3 + relics.length;
+      const usual = 3 + more;
       for (const e of turnOf(s)!.ends) {
         const begins = read(game, endTurnIn(game, s, e.key.replace("endTurn:", "")).state).enc.player.energy;
-        expect([begins, e.bill.parts.filter((p) => p.why === "energy").map((p) => [p.n, p.usual])], `${e.key} after ${n} falls, ${relics.join()}`).toEqual([Math.max(0, usual - n), n === 0 ? [] : [[begins, usual]]]);
+        expect([begins, e.bill.parts.filter((p) => p.why === "energy").map((p) => [p.n, p.usual])], `${e.key} after ${n} falls, ${JSON.stringify(has)}`).toEqual([Math.max(0, usual - n), n === 0 ? [] : [[begins, usual]]]);
         const strip = costsOf(turnOf(s), null, null, { hp: s.run.hp, block: 0 }, null).strips.get(e.key);
         if (e.kind === "land") expect(strip!.some((p) => p.part.why === "energy")).toBe(n > 0);
       }
