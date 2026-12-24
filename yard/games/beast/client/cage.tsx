@@ -213,6 +213,8 @@ export function Count(props: {
   /** Drawn before the number and outside its field: the minus of a price; and after it, "+?" where part of it is hidden. */
   readonly prefix?: string;
   readonly suffix?: string | undefined;
+  /** As large as at the normal words, whatever the player's TEXT: where more than one sign shares a narrow place. */
+  readonly keeps?: boolean;
 }) {
   const tip = useTip(props.tip);
   const labels = useSnap().shell.settings.labels;
@@ -223,7 +225,7 @@ export function Count(props: {
   const label = `${props.tip.title}. ${props.tip.line}`;
   const chip = (props.chip !== undefined && props.chip !== false) || tone !== "plain";
   const tight = (props.size ?? 18) <= 14;
-  const read = useRead(!tight);
+  const read = useRead(!tight && props.keeps !== true);
   const size = read(props.size ?? 18);
   return (
     <span {...tip} {...(thing === null ? {} : { "data-thing": thing })} {...props.attrs} role="img" aria-label={label} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", lineHeight: 1, flex: "none", maxWidth: "100%" }}>
@@ -1296,22 +1298,24 @@ function DoorsUnder(props: { readonly o: EndOffer }) {
 function DoorUnder(props: { readonly o: EndOffer; readonly then?: EndOffer | undefined; readonly held: DoorTrophies }) {
   const { o, then, held } = props;
   if (then?.oneHand !== undefined && (then.does === "none" || then.does === "shut") && then.hits.bars === 0) return null;
-  if (then === undefined || (then.does === o.does && then.tramples === o.tramples)) return <DoorDoes o={o} held={held} />;
-  return <span data-door-then={then.does} data-preview="" style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 3, ...IN_THE_AIR }}><DoorDoes o={then} held={held} air /></span>;
+  // With the largest words on a desk these signs each took a row of their own, and the price under them stood off the page's foot (2026-12-24).
+  const keeps = pricedEnd(then ?? o);
+  if (then === undefined || (then.does === o.does && then.tramples === o.tramples)) return <DoorDoes o={o} held={held} keeps={keeps} />;
+  return <span data-door-then={then.does} data-preview="" style={{ display: "inline-flex", alignItems: "center", gap: 6, borderRadius: 3, ...IN_THE_AIR }}><DoorDoes o={then} held={held} keeps={keeps} air /></span>;
 }
 
-function DoorDoes(props: { readonly o: EndOffer; readonly held: DoorTrophies; /** Only as the card in the air would have it: nothing is claimed of the end as it is. */ readonly air?: boolean }) {
-  const o = props.o;
+function DoorDoes(props: { readonly o: EndOffer; readonly held: DoorTrophies; /** `Count`'s. */ readonly keeps: boolean; /** Only as the card in the air would have it: nothing is claimed of the end as it is. */ readonly air?: boolean }) {
+  const { o, keeps } = props;
   // Bars put up with nothing in the cage wait for his next turn: END TURN's own words say it (`endLine`), and a count
   // stands here only of what the end changes. Regression (the first player, shot 0085, 2026-12-22): six bars stood again on his next turn, and nothing had told him.
   // A4 r3 (LN719): the bars that will break, beside what the door does, so the cut is on the screen before the press.
   const gone = o.does === "holds" || (o.does === "open" && o.stays !== undefined) ? o.stays!.breaks : o.hits.bars;
-  const breaks = gone === 0 ? null : <Count glyph="bars" tone="warn" size={15} prefix="−" n={gone} field={VALUE.breaks(o.payload)} attrs={{ "data-door-breaks": String(gone) }} tip={{ title: `${gone} ${gone === 1 ? "bar breaks" : "bars break"}`, line: o.does === "holds" ? heldIn(o) : o.stays !== undefined ? burstSaid(o, props.held.waned).join(" ") : breaksLine(o) }} />;
+  const breaks = gone === 0 ? null : <Count glyph="bars" tone="warn" size={15} keeps={keeps} prefix="−" n={gone} field={VALUE.breaks(o.payload)} attrs={{ "data-door-breaks": String(gone) }} tip={{ title: `${gone} ${gone === 1 ? "bar breaks" : "bars break"}`, line: o.does === "holds" ? heldIn(o) : o.stays !== undefined ? burstSaid(o, props.held.waned).join(" ") : breaksLine(o) }} />;
   if (o.does === "none" || o.does === "holds") return breaks;
   if (o.does === "open")
     return (
       <>
-        <Count glyph="waits" tone="his" size={15} n={null} attrs={{ "data-door-does": "open" }} tip={{ title: STAYS_OPEN.slice(0, -1), line: WAITS_THERE }} />
+        <Count glyph="waits" tone="his" size={15} keeps={keeps} n={null} attrs={{ "data-door-does": "open" }} tip={{ title: STAYS_OPEN.slice(0, -1), line: WAITS_THERE }} />
         {breaks}
       </>
     );
@@ -1320,21 +1324,21 @@ function DoorDoes(props: { readonly o: EndOffer; readonly held: DoorTrophies; /*
     return (
       <>
         {breaks}
-        {o.stays?.loosens === true && <Count glyph="chain" tone="warn" size={15} n={null} attrs={{ "data-tears-off": "" }} tip={{ title: "One more chain", line: `${o.stays.name} tears it off as the bars give, so it pushes harder next turn.` }} />}
+        {o.stays?.loosens === true && <Count glyph="chain" tone="warn" size={15} keeps={keeps} n={null} attrs={{ "data-tears-off": "" }} tip={{ title: "One more chain", line: `${o.stays.name} tears it off as the bars give, so it pushes harder next turn.` }} />}
       </>
     );
   if (o.does === "burst")
     return (
       <Claimed claims={claims}>
-        <Count glyph="burst" tone="warn" size={15} n={o.out.length} field={VALUE.lets(o.payload)} attrs={{ "data-door-does": "burst" }} tip={{ title: `${cap(numberWord(o.out.length))} ${o.out.length === 1 ? "gets" : "get"} out`, line: o.stays === undefined ? `${cap(burstClause(o.out.length, props.held.waned))}. ${breaksLine(o)}`.trim() : burstSaid(o, props.held.waned).join(" ") }} />
-        {o.tramples !== undefined && <Count glyph="scare" tone="his" size={15} n={o.tramples} attrs={{ "data-tramples": String(o.tramples) }} tip={{ title: `${o.tramples} Fright on everything`, line: tramplesSaid(o.tramples) }} />}
+        <Count glyph="burst" tone="warn" size={15} keeps={keeps} n={o.out.length} field={VALUE.lets(o.payload)} attrs={{ "data-door-does": "burst" }} tip={{ title: `${cap(numberWord(o.out.length))} ${o.out.length === 1 ? "gets" : "get"} out`, line: o.stays === undefined ? `${cap(burstClause(o.out.length, props.held.waned))}. ${breaksLine(o)}`.trim() : burstSaid(o, props.held.waned).join(" ") }} />
+        {o.tramples !== undefined && <Count glyph="scare" tone="his" size={15} keeps={keeps} n={o.tramples} attrs={{ "data-tramples": String(o.tramples) }} tip={{ title: `${o.tramples} Fright on everything`, line: tramplesSaid(o.tramples) }} />}
         {breaks}
       </Claimed>
     );
   return (
     <Claimed claims={claims}>
       {/* In a room one hand long the button itself says that the door shuts. */}
-      {o.oneHand === undefined && <Count glyph="shut" tone={o.clears || o.caught.length > 0 ? "his" : "warn"} size={15} n={null} attrs={{ "data-door-does": "shut" }} tip={shutSays(o, props.held.padlock)} />}
+      {o.oneHand === undefined && <Count glyph="shut" tone={o.clears || o.caught.length > 0 ? "his" : "warn"} size={15} keeps={keeps} n={null} attrs={{ "data-door-does": "shut" }} tip={shutSays(o, props.held.padlock)} />}
       {breaks}
     </Claimed>
   );

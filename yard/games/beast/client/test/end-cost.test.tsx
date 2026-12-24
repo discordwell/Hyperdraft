@@ -10,6 +10,7 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import type { TextSize } from "../../../../packages/shell/src/theme/text.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
 import { observe, step } from "../../../../packages/core/src/index.ts";
@@ -47,9 +48,9 @@ const two = ((): GameState => {
 })();
 
 /** The page, with a card of the hand in the air where one is named. */
-function page(s: GameState, w: number, h: number, held: number | null = null): string {
+function page(s: GameState, w: number, h: number, held: number | null = null, text: TextSize = "normal"): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
+  store.setSettings({ speed: "instant", text });
   store.loadFixture(s as Shape["state"]);
   store.settleNow();
   if (held !== null) store.send({ kind: "local", msg: { t: "aim", card: held } });
@@ -130,6 +131,21 @@ describe("what an end of the turn costs", () => {
       expect(words).toContain(String(hold.takes));
       expect(words).toContain(`${hold.hits.afterBlock} reaches you.`);
     }
+  });
+
+  // Regression (1728 by 934 and 1280 by 720, 2026-12-24): with the words at their largest "2 get out" and "-10 bars" took a
+  // row each under END TURN, and the price in the third stood off the page's foot.
+  it("grows with the player's words, and what the door does over it keeps to one row", () => {
+    const sizes = (text: TextSize, block: number) => {
+      const markup = page(given(moths, { caged: [1], bars: 2, block }), 1728, 934, null, text);
+      const from = markup.indexOf('<span data-end-under="press"');
+      const at = (sign: string) => Number(/font-size:([\d.]+)px/.exec(markup.slice(markup.indexOf(sign, from)))![1]);
+      return { door: [at("data-door-does"), at("data-door-breaks")], price: block > 0 ? 0 : at('data-costs="press"') };
+    };
+    expect(sizes("largest", 0).door).toEqual(sizes("normal", 0).door);
+    expect(sizes("largest", 0).price).toBeGreaterThan(sizes("normal", 0).price);
+    // With no price under them there is room for two rows of them.
+    expect(sizes("largest", 300).door[0]).toBeGreaterThan(sizes("normal", 300).door[0]!);
   });
 
   // Regression (a fresh player on Hard, 2026-12-23): a burst door with a 1 stood beside the health lost, and pointing there told of the health alone.
