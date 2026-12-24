@@ -397,6 +397,7 @@ export const terms: GameTerms = {
         "When your draw pile runs out and your discard pile is shuffled into it, every Cinder in your ash pan goes in too. With nothing in your discard pile there is no shuffle, and they stay.",
         "What burns, counts or discards Cinders takes those in your hand first, then those in your ash pan.",
         `With ${card("slingshot")} or ${fit("asbestos_gloves")} you can throw one out of your ash pan at a foe, for free.`,
+        `${foe("bessemer")} has 1 Strength for each Cinder in it.`,
         "It is empty when the fight ends.",
       ],
       rules: ["ash.throw", "ash.pan", "ash.hand", "ash.gone"],
@@ -1066,6 +1067,7 @@ export const terms: GameTerms = {
     "e:brand_inspector": ["inspector", "the inspector"],
     "e:hangman": ["hangman"],
     "e:company_town": ["the town"],
+    "e:bessemer": ["bessemer", "furnace"],
     "e:town_model": ["model t", "t-bone", "t bone"],
   },
 };
