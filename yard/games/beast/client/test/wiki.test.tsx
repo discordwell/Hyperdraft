@@ -13,8 +13,10 @@ import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.t
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { NewRun } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { cornerKey } from "../../../../packages/shell/src/app/corner.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ASKS } from "../../../../packages/shell/src/lookback/WhyLost.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
 import { playerSaid } from "../../../../packages/wiki/src/said.ts";
@@ -163,6 +165,13 @@ describe("the ask box, asked in a player's own words", () => {
     const file = parseAskFile(JSON.parse(JSON.stringify(shellAskFile(game, "beast", client.words.title, terms))))!;
     for (const pages of [file.pages, termPages(terms)])
       for (const x of pages.flatMap((p) => p.questions ?? [])) for (const q of [x.q, ...(x.also ?? [])]) expect([q, questionAsked(q, pages, compiled)?.question.id]).toEqual([q, x.id]);
+  });
+
+  it("calls a control of the page what the page calls it, where an answer sends a player to one", () => {
+    const answer = (id: string): string => Object.values(QUESTIONS).flat().find((q) => q.id === id)!.a;
+    expect(answer("why-lost")).toContain(`Press ${ASKS} `);
+    expect(cornerKey(/or (\w),/.exec(answer("see-deck"))![1]!)).toBe("deck");
+    for (const id of ["try-again", "leave-a-fight"]) expect(answer(id)).toContain("UNDO");
   });
 
   // Regression (2026-12-21): the first was refused by the site's ask and answered with Monster in the Vents by the page;
