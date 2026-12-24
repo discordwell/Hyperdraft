@@ -66,12 +66,12 @@ export function stepsOf(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): R
     const more = (f.view.young === null ? 0 : 5 + f.view.young * (px * 0.46 + 2)) + (f.adds > 0 ? px * 2.4 : 0) + (f.goes === "in" || f.eaten !== null ? 4 + px : 0) + (f.view.both ? 7 + px * 1.6 : 0);
     const half = (plateWide(px, f.plate, f.then) - (saysOnlyThen(m, f) ? plateWide(px, f.plate, null) - px * 0.9 : 0) + more) / 2;
     const [x, y] = [p.x * m.k + stepAside(m, p, f), p.y * m.k];
-    // A few pixels: whoever is out at her side stays where it is.
+    // A few pixels, or as much as the signs beside the numbers of one that does two things take: whoever is out at her side stays where it is.
     const past = x + half + 2 - price.l;
     const beside = y + high / 2 > price.t && y - high / 2 < price.b;
     // One that strikes from right by it and can still guard says so in signs, and has the water ahead of it to write them in.
     const on = f.view.both && beside && x > (price.l + price.r) / 2 ? Math.max(0, price.r + half + 2 - x) : 0;
-    const back = on > 0 ? -on : f.then !== null && past > 0 && past < px && beside ? past : 0;
+    const back = on > 0 ? -on : past > 0 && beside && ((f.then !== null && past < px) || (f.view.both && past < px * 2)) ? past : 0;
     // What its guests give it hangs under its numbers (lent.tsx).
     return [{ f, half, x: x - back, y, aside: x - back - p.x * m.k, foot: high + (f.lent.length > 0 ? lentTall(markSize(m)) : 1) }];
   });
