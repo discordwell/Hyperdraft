@@ -62,7 +62,7 @@ function wall(side: -1 | 1, out: number, low: number, high: number) {
 /** The stones it is capped with, standing out over it; the last ones have gone down with the rest. */
 function cap({ put, roll }: Making): void {
   const heap = new Heap();
-  for (const [side, from, to] of [[-1, 1.3, 3.6], [1, 1.36, 6.4]] as const) for (let x = from; x < to;) { const w = 0.62 + 0.3 * roll(); hewn(heap, [side * (x + w / 2), TOP + 0.05, -THICK / 2], [w - 0.015, 0.13, THICK + 0.16], x * 5 + side, "#8b949f", x === from ? (side < 0 ? 1 : -1) : 0, [0, 0, x === from ? side * -0.03 : 0]); x += w; }
+  for (const [side, from, to] of [[-1, 1.3, 3.6], [1, 1.36, 8.3]] as const) for (let x = from; x < to;) { const w = 0.62 + 0.3 * roll(); hewn(heap, [side * (x + w / 2), TOP + 0.05, -THICK / 2], [w - 0.015, 0.13, THICK + 0.16], x * 5 + side, "#8b949f", x === from ? (side < 0 ? 1 : -1) : 0, [0, 0, x === from ? side * -0.03 : 0]); x += w; }
   put(heap);
 }
 
@@ -133,16 +133,16 @@ function race({ near, light, onFrame, maps }: Making): void {
   onFrame(({ did }) => { water.uniforms["stood"]!.value.set(0, -0.12, did("stand", 300, 620)); });
 }
 
-/** The stone he carries off, from beside the water: it goes with him. */
+/** The stone he carries off, from beside the water: he has it against his coat. */
 const TAKEN: V3 = [-0.52, 0.2, 1.62];
 function taken({ far, stuff, onFrame }: Making): void {
   const heap = new Heap();
-  hewn(heap, [0, 0, 0], [0.34, 0.21, 0.24], 4.2, "#7f8b99", 1);
+  hewn(heap, [0, 0, 0], [0.29, 0.19, 0.2], 4.2, "#b9c3cc", 1);
   const m = heap.mesh(stuff()), at = new THREE.Vector3(), rests = new THREE.Vector3(...TAKEN);
   far.add(m);
   onFrame(({ did, pip }) => {
     const up = did("stone", 330, 520);
-    m.position.lerpVectors(rests, at.set(pip.x + 0.02, pip.y - 0.42, pip.z + 0.08), up);
+    m.position.lerpVectors(rests, at.set(pip.x - 0.01, pip.y - 0.16, pip.z + 0.19), up);
     m.rotation.set(0.1 * (1 - up), 0.5 - 0.5 * up, 0.12 - 0.2 * up);
   });
 }
@@ -224,5 +224,5 @@ export const gap = (): Scene => ({
     stone: [{ from: 0, ms: 340, to: { at: [-0.62, 0.36, 1.5], as: "reaches", look: [62, -14] }, over: 0.12 }, { from: 430, ms: 620, to: { at: [-1.02, 0.86, 1.3], as: "sails", look: [30, 4], beats: 1 } }],
     swim: [{ from: 0, ms: 420, to: { at: [0.02, -0.02, -1.5], as: SWIMS, look: [160, 0] }, over: 0.5 }, { from: 420, ms: 1100, to: { at: [0.16, -0.36, -6.5] } }],
   },
-  pieces: [wall(-1, 3.5, 0, 4), wall(-1, 3.5, 4, 8), wall(1, 6.2, 0, 4), wall(1, 6.2, 4, 8), cap, fallen, race, taken, spray, weed, ring, wake, hills, ({ mist }) => { mist([0, 0.7, -3], 7, 1.6, "#4f8a9c", 0.35); }],
+  pieces: [wall(-1, 3.5, 0, 4), wall(-1, 3.5, 4, 8), wall(1, 8.2, 0, 4), wall(1, 8.2, 4, 8), cap, fallen, race, taken, spray, weed, ring, wake, hills, ({ mist }) => { mist([0, 0.7, -3], 7, 1.6, "#4f8a9c", 0.35); }],
 });
