@@ -64,15 +64,14 @@ const hull = (points: [number, number][]): Box => {
   return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
 };
 
-/** The windows the land was painted for (scripts/minecraft-art/land.mjs). */
-export const PAINTED = { desk: { w: 2100, h: 934, dpr: 1 }, phone: { w: 390, h: 960, dpr: 2 } };
+/** The windows the land was painted for (scripts/minecraft-art/door.mjs), and a block there, px. The phone's is wider than a phone: in a low one the lanes do not reach its edges. */
+export const PAINTED = { desk: { w: 2100, h: 934, block: 934 / 8.25 }, phone: { w: 640, h: 960, block: 390 / 4.58 } };
 const MIDDLE = 0.402; // how far down a phone the camera looks
 const unit = (w: number, h: number) => (isPhone(w) ? Math.min(w / 4.58, h / 9.3) : Math.min(w / 15.25, h / 8.25));
 
 /** Where that painting lies in a window of this size. */
-function paintedBox(w: number, h: number): Box {
-  const of = isPhone(w) ? PAINTED.phone : PAINTED.desk;
-  const k = unit(w, h) / unit(of.w, of.h);
+function paintedBox(w: number, h: number, px: number): Box {
+  const of = isPhone(w) ? PAINTED.phone : PAINTED.desk, k = px / of.block;
   return { left: (w - of.w * k) / 2, top: isPhone(w) ? (h - of.h * k) * MIDDLE : h - of.h * k, width: of.w * k, height: of.h * k };
 }
 
@@ -85,13 +84,14 @@ export const isPhone = (w: number) => w < 700;
 /** A phone, held upright or on its side: cards are too small there for their names (minecraft.css asks the same of the window). */
 export const isSmall = () => isPhone(window.innerWidth) || window.innerHeight <= 500;
 
-export function placesOf(w: number, h: number): Places {
+/** `px`: how large a block is seen, where the window does not say it (the paintings). */
+export function placesOf(w: number, h: number, px = unit(w, h)): Places {
   const phone = isPhone(w);
   const L = layoutOf(phone);
   const cam = phone
-    ? camera({ target: L.at(L.cx, L.floor + 6, L.z[1] + L.W[1] / 2), yaw: -90, pitch: 50, dist: 26, px: unit(w, h), cx: w / 2, cy: h * MIDDLE, w, h })
+    ? camera({ target: L.at(L.cx, L.floor + 6, L.z[1] + L.W[1] / 2), yaw: -90, pitch: 50, dist: 26, px, cx: w / 2, cy: h * MIDDLE, w, h })
     : (() => {
-      const o = { target: L.at(L.w / 2, L.floor + 20, L.back + 33), pitch: 27, dist: 25, px: unit(w, h), cx: w / 2, cy: 0, w, h };
+      const o = { target: L.at(L.w / 2, L.floor + 20, L.back + 33), pitch: 27, dist: 25, px, cx: w / 2, cy: 0, w, h };
       const foot: P3 = [L.w / 2 / U, -L.floor / U, (L.d - L.back - 3) / U];
       return camera({ ...o, cy: h + 3 - camera(o).project(foot)[1] });
     })();
@@ -109,7 +109,7 @@ export function placesOf(w: number, h: number): Places {
     return hull([...ground, ...far]);
   };
   return {
-    w, h, phone, tight: phone ? w <= 380 : h <= LOW, L, cam, size: set.size, painted: paintedBox(w, h),
+    w, h, phone, tight: phone ? w <= 380 : h <= LOW, L, cam, size: set.size, painted: paintedBox(w, h, px),
     square: (who, q) => L.square(side(who), q),
     line: (lane) => (phone ? null : Math.min(cam.project(L.spot(lane, 0.5, [1, 1, 0.68][lane]))[1], foot - (h <= LOW ? 20 : 26))),
     foot,

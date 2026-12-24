@@ -4,7 +4,7 @@ import { defineGame } from '../../module';
 import { Bits, Picture, Sign } from './art';
 import { beat, goesOn, tell } from './beats';
 import { MOBS, bare, dies, type Kind, type McBoard, type McCard } from './board';
-import { DeckFace, Morning } from './Door';
+import { Land, Leader, Stander } from './Door';
 import { Ending } from './Ending';
 import { Face } from './Face';
 import { isSmall } from './scene/places';
@@ -70,8 +70,9 @@ export default defineGame<McBoard>({
   Board: World,
   Face,
   Ending,
-  Picture: Morning,
-  DeckFace,
+  Picture: Land,
+  DeckFace: Stander,
+  DeckStands: Leader,
   opening: MEET_MS,
   terms: { ...words.keywords, Tired: words.spoken.Tired, Frozen: words.spoken.Frozen },
   says: (_, where) => (where === 'hand' && !isSmall() ? ['name'] : []),

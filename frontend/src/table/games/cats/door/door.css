@@ -123,10 +123,28 @@
 .cats-peek[data-out] > .cats-peek-up { translate: 0 var(--deep); }
 .cats-filled { animation: cats-came .2s .62s backwards; }
 
+/* Those who are at home come into sight together. */
+.cats-home[data-arriving] :is(.cats-house, .cats-basketed, .cats-peek, .cats-curtain) { visibility: hidden; }
+.cats-home[data-arriving] :is(.cats-came, .cats-whole) { animation: none; }
+.cats-leaps { opacity: 0; }
+.cats-glance { opacity: 0; }
+
 /* The room lies over the page while that turns (cover.ts): over all of it, but for the strip. */
 .cats-cover { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; transition: opacity .24s ease-out; font-family: var(--t-font); }
 .cats-cover[data-thins] { opacity: 0; }
-.cats-cover * { animation: none !important; }
+.cats-cover :not(.cats-waits *) { animation: none !important; }
+/* Whoever sits on a shelf there looks about until the match has come, however busy the page is. */
+.cats-cover .cats-waits { --waits: 3.8s .2s infinite; --to: 1; }
+.cats-cover [data-who=foe] .cats-waits { --waits: 4.6s .7s infinite; --to: -1; }
+.cats-cover .cats-lives .cats-waits:not([data-still]) .cats-tail { animation: cats-tail 2.4s ease-in-out infinite; }
+.cats-cover .cats-lives .cats-waits .cats-nod { animation: cats-waits ease-in-out var(--waits); }
+.cats-cover .cats-lives .cats-waits .cats-shut { animation: cats-waits-shut var(--waits); }
+.cats-cover .cats-waits .cats-glance { animation: cats-waits-first var(--waits); }
+.cats-cover [data-who=you] .cats-waits .cats-right, .cats-cover [data-who=foe] .cats-waits .cats-left { animation-name: cats-waits-then; }
+@keyframes cats-waits { 0%, 6%, 46%, 54%, 94%, 100% { transform: none; } 14%, 38% { transform: rotate(calc(var(--to) * -6deg)); } 62%, 86% { transform: rotate(calc(var(--to) * 6deg)); } }
+@keyframes cats-waits-first { 0%, 9%, 41.01%, 100% { opacity: 0; } 9.01%, 41% { opacity: 1; } }
+@keyframes cats-waits-then { 0%, 57%, 89.01%, 100% { opacity: 0; } 57.01%, 89% { opacity: 1; } }
+@keyframes cats-waits-shut { 0%, 8%, 10.01%, 48%, 52.01%, 100% { opacity: 0; } 8.01%, 10%, 48.01%, 52% { opacity: 1; } }
 
 /* They are off: what is written goes with them. */
 .t-table[data-game=cats] .t-door :is(.t-door-head, .t-door-seats, .t-door-foot) { transition: opacity .2s; }

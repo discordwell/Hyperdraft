@@ -3,8 +3,13 @@ import type { Mats, Stuff } from './board';
 import { STUFFS } from './board';
 
 export const slug = (name: string) => name.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-/** The painting of the empty land that stands there until the scene does. */
-export const landOf = (phone: boolean) => `/minecraft/land${phone ? '-phone' : ''}.webp`;
+/** The paintings of the empty land (scripts/minecraft-art/door.mjs): the door's own, and for a wide window a small one that is there at once. */
+export const paintingOf = (phone: boolean, light: 'day' | 'dusk' | 'night' = 'day') => `/minecraft/door/land${phone ? '-phone' : ''}-${light}.webp`;
+let stands = false;
+/** The door's own has been seen, and is the one the match begins with. */
+export const landStands = () => { stands = true; };
+/** The land that stands there until the scene does. */
+export const landOf = (phone: boolean) => (phone || stands ? paintingOf(phone) : '/minecraft/land.webp');
 export const picture = (name: string) => `/minecraft/${slug(name)}.webp`;
 
 /** Pictures that are here already, by their address: the server lets none be kept, so the page keeps them itself. */
@@ -18,7 +23,7 @@ export function ahead(addresses: readonly string[]): void {
     asked.add(address);
     void (async () => {
       try {
-        const answer = await fetch(address);
+        const answer = await fetch(address, { priority: 'low' }); // what stands on the page goes before it
         if (!answer.ok) throw new Error(String(answer.status));
         const image = new Image();
         image.src = URL.createObjectURL(await answer.blob());

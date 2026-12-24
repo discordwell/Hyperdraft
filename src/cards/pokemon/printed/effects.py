@@ -223,7 +223,8 @@ def thunder_wave(g: Game, me: int, a: Attack) -> None:
 
 def call_duskulls(g: Game, me: int, a: Attack) -> None:
     fallen = [c for c in g.seats[me].discard if g.cards[c].name == "Duskull"]
-    g.picks(me, "recover", "Put Duskull on your Bench", fallen, 0, min(3, g.room(me)), _duskulls, where="discard")
+    g.picks(me, "recover", "Put Duskull on your Bench", fallen, 0, min(3, g.room(me)), _duskulls, where="discard",
+            label="Put {} on the Bench")
 
 
 def _duskulls(g: Game, me: int, got: tuple) -> None:

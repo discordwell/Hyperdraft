@@ -175,28 +175,45 @@ def gives(g: Game, me: int) -> dict[str, int]:
     return dict([next(iter(each.items()))]) if len(each) > 1 and g.alike(tuple(each)) else each
 
 
+def to_attach(g: Game, a: C.Ask) -> list[str]:
+    """The Energy cards out of the deck that this question puts on Pokémon, one each time it is asked."""
+    if a.source == "Infernal Reign":  # as they are found, and not as they lie in the deck
+        return sorted(c for c in g.seats[a.seat].deck if g.cards[c].name == "Fire Energy")[:a.data[0]]
+    if a.source == "Electric Generator":
+        return list(a.data[0])
+    return [a.data[0]] if a.source == "Crispin" else []
+
+
+def pile_of(g: Game, a: C.Ask) -> str:
+    """Where the cards lie that a question is about. The rules ask for cards that are all alike by their number, in words."""
+    if a.then is not C._so_many:
+        return a.where
+    s, first = g.seats[a.seat], a.data[0][0]
+    return next((name for name, pile in (("deck", s.deck), ("discard", s.discard), ("hand", s.hand)) if first in pile), "energy")
+
+
 def laid(g: Game, a: C.Ask) -> Optional[dict[str, Any]]:
     """A question that comes again until several things are named, which a page may gather first and then answer in one go.
 
     ``many`` are due. Damage counters of ``each`` and an ``energy`` are laid down, any number on one Pokémon; ``put`` is where the
     counters of this attack lie. Else ``of`` lists what can be taken, by the option that stands for it: cards alike are one option,
     and the next of them is asked for once the first is taken. At least ``least`` must be. ``harm`` is what an attack does to their
-    Active when so many are taken, ``hits`` what it does to each it can be aimed at."""
+    Active when so many are taken, ``hits`` what it does to each it can be aimed at. ``counted``: the rules ask how many, and one
+    answer takes them all. ``cards`` are the Energy cards that are laid down."""
     if a.kind == "counter":
         return {"many": a.data[0], "each": 10, "put": dict(Counter(a.data[1]))}
-    if a.kind == "attach" and a.source == "Infernal Reign":
-        return {"many": a.data[0], "energy": TYPES["R"]}
-    if a.kind == "attach" and a.source == "Electric Generator":
-        return {"many": min(a.data[1], len(a.data[0])), "energy": TYPES["L"]}
+    if a.kind == "attach" and (cards := to_attach(g, a)):
+        return {"many": min(a.data[1], len(cards)) if a.source == "Electric Generator" else len(cards), "energy": TYPES[g.cards[cards[0]].type], "cards": cards}
+    if a.then is C._so_many:
+        high, low = int(a.options[0]), int(a.options[-1])
+        return {"many": high, "least": low, "of": {a.data[0][0]: list(a.data[0][:high])}, "got": 0, "does": a.label, "counted": True}
     many = least = 0
     if a.then is C._pick_more:
         got, pool, low, high = a.data[:4]
         if high < 2:
             return None
         many, least = high - len(got), max(0, low - len(got))
-        of = {o: [c for c in pool if g.cards[c].name == g.cards[o].name] for o in a.options}
-        if a.where != "hand":  # one's own hand is all there to be touched, a pile no more than can be taken
-            of = {o: alike[:many] for o, alike in of.items()}
+        of = {o: [c for c in pool if g.cards[c].name == g.cards[o].name][:many] for o in a.options}  # no more than can be taken
         return {"many": many, "least": least, "of": of, "got": len(got), "does": a.label}
     me, front = a.seat, g.seats[a.seat].active
     if a.source == "Hail Blade":
@@ -208,6 +225,10 @@ def laid(g: Game, a: C.Ask) -> Optional[dict[str, Any]]:
         return {"many": many, "least": many, "of": {o: [o] for o in a.options}, "got": int(a.data[0] is not None),
                 "hits": {o: g.dealt(me, front, g.mon(o), 90) for o in a.options}}
     return None
+
+
+# Abilities that cost nothing and only bring something out of the deck: what there is to choose is asked next.
+FINDS = frozenset({"Recon Directive", "Quick Search", "Boom Boom Groove", "Shivery Chill", "Tandem Unit"})
 
 
 def only_asks(g: Game, me: int, i: int) -> bool:
@@ -439,24 +460,24 @@ class Pokemon(TableGame):
     def _ask(g: Game, a: C.Ask, shown: Any, cards: dict[str, Any]) -> dict[str, Any]:
         """The question before the person. ``where`` is what the options are, so the board can light them up where
         they lie: in play, in the hand, attached Energy, cards from the deck or the discard pile, or plain words."""
-        if a.where in ("deck", "discard", "hand", "energy"):
-            for o in a.options:
+        where, lay = pile_of(g, a), laid(g, a)
+        counted = lay is not None and lay.get("counted", False)
+        options = list(lay["of"]) if counted else list(a.options)
+        s, looked = g.seats[a.seat], [shown(c) for c in a.look]
+        picked = [shown(c) for c in a.data[0]] if a.then is C._pick_more and where != "play" else []
+        if where == "energy":
+            for o in options:
                 shown(o)
-        looked = [shown(c) for c in a.look]
-        picked = [shown(c) for c in a.data[0]] if a.then is C._pick_more and a.where != "play" else []
-        if a.where in ("deck", "discard"):
-            s = g.seats[a.seat]
-            there = Counter(g.cards[c].name for c in a.look or (s.deck if a.where == "deck" else s.discard) if c not in picked)
-            for o in a.options:
-                cards[o]["copies_here"] = there[g.cards[o].name]
-        lay = laid(g, a)
-        for each in lay.get("of", {}).values() if lay and a.where in ("deck", "discard", "hand") else ():
-            for c in each:
+        elif (pile := {"deck": a.look or s.deck, "discard": s.discard, "hand": s.hand}.get(where)) is not None:
+            there = Counter(g.cards[c].name for c in pile if c not in picked)
+            for c in (*options, *(c for alike in (lay or {}).get("of", {}).values() for c in alike)):
                 shown(c)
-                if a.where != "hand":
-                    cards[c]["copies_here"] = there[g.cards[c].name]
-        return {"words": a.prompt, "where": a.where, "options": list(a.options), "picked": picked, "source": a.source or None,
-                "option_words": list(a.words) or None, "may_stop": a.stop, "looked_at": looked, "lay": lay,
+                cards[c]["copies_here"] = there[g.cards[c].name]
+        for c in (lay or {}).get("cards", ()):
+            shown(c)
+        return {"words": a.prompt, "where": where, "options": options, "picked": picked, "source": a.source or None,
+                "option_words": list(a.words) if a.words and not counted else None,
+                "may_stop": "None" if counted and not lay["least"] else a.stop, "looked_at": looked, "lay": lay,
                 "gives": gives(g, a.seat) if a.source == "Adrena-Brain" and a.where == "play" else None,
                 "final": [o for o in a.options if Pokemon._lasts(g, a.seat, o)]}
 
@@ -528,6 +549,8 @@ class Pokemon(TableGame):
             "ability_silenced": card.ability is not None and ability is None}
         if whose == me and ability is not None and ability.name == "Adrena-Brain" and not cards[m.id]["ability_used"]:
             cards[m.id]["gives"] = gives(g, me)
+        if whose == me and ability is not None and ability.name in FINDS:
+            cards[m.id]["ability_finds"] = True
         if whose == me == g.mover and ability is not None and ability.takes is not None:
             cards[m.id]["attaches"] = ability.takes(g, me)
         if m.id in down(g):

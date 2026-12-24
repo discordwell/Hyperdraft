@@ -7,6 +7,7 @@ from what its seat may know (``core.redeal``)."""
 from __future__ import annotations
 
 import random
+import re
 import time
 from typing import Any, Callable, Optional
 
@@ -34,6 +35,7 @@ MORE = 16       # blocks with one guard more that are played out
 LOOKED = ("Scry", "Explore", "Which on top?")
 DRAWN = 1.3
 #: What only ever answers something: never used at leisure in one's own main phase.
+LIFE_FOR_A_BODY = re.compile(r"Sacrifice.*: gain .*life$")
 WAITS = {"Temur Battle Rage", "Adanto Vanguard", "Selfless Spirit", "Experiment One", "Falkenrath Aristocrat"}
 
 
@@ -284,9 +286,36 @@ class Mind:
         a = g.ask
         if a.kind not in ("main", "respond"):
             return [("pick", o) for o in answers(g, a)]
-        moves = [m for m in sensible(g, a.seat, D.priority_moves(g, a.seat)) if not waits(g, m)]
+        moves = self.spared(g, [m for m in sensible(g, a.seat, D.priority_moves(g, a.seat)) if not waits(g, m)])
         lands = sorted((m for m in moves if m[0] == "land"), key=lambda m: missed(g, a.seat, m[1]))
         return [PASS] + lands + [m for m in moves if m[0] != "land"]     # the first of two equal lines is played
+
+    def spared(self, g: D.Game, moves: list[tuple]) -> list[tuple]:
+        """``moves`` without a body given up for nothing but life (Ravenous Baloth, Bottle Gnomes), as long as the seat would
+        live without it and the body stay: that can be done just as well when it is needed (2026-12-24, seen on Hard)."""
+        buys = {m: bodies for m in moves if (bodies := self.given(g, m))}
+        if not buys:
+            return moves
+        let = self.roll(self.after(g, PASS), False)
+        if let.over == 1 - self.seat:
+            return moves
+        stays = {i for i in let.bf if let.obj[i].ctl == self.seat}
+        return [m for m in moves if m not in buys or buys[m] - stays]
+
+    def given(self, g: D.Game, move: tuple) -> frozenset[str]:
+        """The bodies of which ``move`` turns one into life, and into nothing else; none for any other move."""
+        if move[0] != "act" or not LIFE_FOR_A_BODY.match(g.obj[move[1]].card.acts[move[2]].label):
+            return frozenset()
+        h = self.after(g, move)
+        paid = frozenset(g.bf) - frozenset(h.bf)
+        if h.ask is not None and h.ask.kind == "choice" and h.ask.seat == self.seat:        # which of them
+            paid = frozenset(h.ask.options)
+            D.apply(h, ("pick", h.ask.options[0]))
+        end = self.settled(h)
+        foe = 1 - self.seat
+        same = end.life[foe] == g.life[foe] and len(end.hand[self.seat]) == len(g.hand[self.seat]) and set(end.bf) < set(g.bf) and all(
+            end.obj[i].plus == g.obj[i].plus for i in end.bf)
+        return paid if same else frozenset()
 
     def attack_after(self, line: list[tuple]) -> list[tuple]:
         """The attack this line leads to, when it ends by going to combat."""

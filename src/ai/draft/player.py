@@ -72,7 +72,7 @@ class Player:
         if a.prompt in LOOKED:
             return ("pick", mind.looked_at(g, a))
         if a.kind == "respond":
-            moves = sensible(g, self.seat, D.priority_moves(g, self.seat))
+            moves = mind.spared(g, sensible(g, self.seat, D.priority_moves(g, self.seat)))
             if not moves or self.level.get("own") and g.active != self.seat:
                 return PASS
             if a.window == "stack":

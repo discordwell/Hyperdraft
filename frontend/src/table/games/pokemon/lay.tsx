@@ -7,6 +7,7 @@ import { usePlay } from '../../kit';
 import { Tick } from '../../kit/icons';
 import type { Laying } from '../../module';
 import { Bead } from './signs';
+import type { Move } from '../../types';
 import type { Lay, PokemonBoard, Question, Strike, Type } from './types';
 
 type Laid = ReadonlyMap<string, number>;
@@ -29,7 +30,7 @@ export function lays(board: PokemonBoard, laid: Laid): Laying | null {
   if (!lay) return null;
   if (lay.of) return chooses(board.ask!, lay, lay.of, laid);
   const due = lay.many, n = sum(laid);
-  if (lay.energy) return { due, ready: true, word: n ? `Attach ${n}` : 'Attach none' };
+  if (lay.energy) return { due, ready: n > 0 || board.ask!.may_stop !== null, word: n ? `Attach ${n}` : 'Attach none' };
   const down = fallen(board, laid);
   const over = n > 0 && (worth(board, down) >= board.you.prizes_left || board.foe.bench.every((id) => down.includes(id)));
   return { due, ready: n === due || over, word: n === due ? `Place all ${n}` : over ? `Place ${n}` : `${due - n} left to place` };
@@ -39,7 +40,7 @@ export function lays(board: PokemonBoard, laid: Laid): Laying | null {
 const doing = (does: string, n: number) => does.replace(/^Put \{\} on the Bench$/, 'Bench {}').replace('{}', String(n));
 
 /** Several are chosen, each once. Of cards alike the rules ask for one at a time, always the first that is left. */
-function chooses(ask: Question, { many, least = 0, does = '{}', harm, hits }: Lay, of: Record<string, string[]>, laid: Laid): Laying {
+function chooses(ask: Question, { many, least = 0, does = '{}', harm, hits, counted }: Lay, of: Record<string, string[]>, laid: Laid): Laying {
   const n = laid.size, next = new Map<string, number>();
   const as = new Map(Object.entries(of).flatMap(([option, all]) => all.map((id) => [id, option] as const)));
   const ids = [...laid.keys()].filter((id) => as.has(id)).map((id) => {
@@ -48,7 +49,18 @@ function chooses(ask: Question, { many, least = 0, does = '{}', harm, hits }: La
     return `pick|${of[option][k]}`;
   });
   const all = harm ? `Strike for ${harm[Math.min(n, many)]}` : hits ? 'Strike' : n ? doing(does, n) : ask.may_stop ?? doing(does, least || 1);
-  return { due: many, ready: n >= least, word: n && n < least ? `${least - n} more` : all, once: true, as, ids: n < many ? [...ids, 'stop'] : ids };
+  return { due: many, ready: n >= least, word: n && n < least ? `${least - n} more` : all, once: true, as, ids: counted ? [`pick|${n}`] : n < many ? [...ids, 'stop'] : ids };
+}
+
+/** The cards of the question that is open lie in the tray: out of the deck, the discard pile or the hand, to be taken or to be laid on Pokémon. What
+ * stands on the table is touched there, and who begins the match goes from the hand to its place. */
+export const inTray = ({ ask, phase }: PokemonBoard): boolean => !!ask && phase !== 'setup' && (/^(deck|discard|hand)$/.test(ask.where) || !!ask.lay?.cards);
+
+/** The answers as the tray gives them: of cards alike any one stands for how many are taken, and an Energy card goes onto each Pokémon that may have it. */
+export function trayMoves(all: Move[], { ask }: PokemonBoard): Move[] {
+  const lay = ask?.lay;
+  if (lay?.counted) return all.filter((m) => m.id === `pick|${lay.many}`).map((m) => ({ ...m, targets: [...ask!.options] }));
+  return lay?.cards ? all.concat(lay.cards.flatMap((card) => all.filter((m) => m.kind !== 'stop' && m.source === null && m.targets.length === 1).map((m) => ({ ...m, source: card })))) : all;
 }
 
 /** What is laid out on this Pokémon and not made yet. `left`: the HP it then has, where that is less than it has now. */
@@ -86,7 +98,7 @@ export function LaidOn({ id, name }: { id: string; name: string }) {
   );
 }
 
-/** What is still to be laid, over the hand. */
+/** The damage counters that are still to be laid, over the hand. */
 export function Tray({ board }: { board: PokemonBoard }) {
   const { laid, laying } = usePlay<PokemonBoard>();
   const lay = board.ask!.lay!;
@@ -95,9 +107,9 @@ export function Tray({ board }: { board: PokemonBoard }) {
   return (
     <div className="pk-asked pk-tray" data-asks="" aria-label={board.ask!.words} data-ready={laying.ready ? '' : undefined}>
       {Array.from({ length: lay.many }, (_, i) => (
-        <span key={i} data-laid={i >= lay.many - n ? '' : undefined}>{lay.energy ? <Bead type={lay.energy} /> : <b className="pk-counter">{lay.each}</b>}</span>
+        <span key={i} data-laid={i >= lay.many - n ? '' : undefined}><b className="pk-counter">{lay.each}</b></span>
       ))}
-      <strong>{lay.energy ? 'for your Pokémon' : 'for their Bench'}</strong>
+      <strong>for their Bench</strong>
     </div>
   );
 }
