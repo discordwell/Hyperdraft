@@ -197,6 +197,9 @@
 .kin-at { position: absolute; translate: -50% -50%; z-index: 2; pointer-events: none; }
 /* The heart, the paws and the marks say what they mean themselves (`data-own-touch`, kit/signs.ts); a press goes through them to the creature. */
 .kin-part { position: absolute; translate: -50% -50%; z-index: 3; }
+.kin-hit { position: absolute; inset: 0; }
+.kin-being:has(> .kin-hit) { pointer-events: none; }
+.kin-being > :is(.kin-hit, .kin-cups, .kin-part, .kin-reach) { pointer-events: auto; }
 /* The finger stands over the head, where nothing of the creature is: this lies under it and is pressed as the creature is. */
 .kin-reach { position: absolute; z-index: 1; width: max(calc(var(--s) * 1.5), 38px); height: max(calc(var(--s) * 1.5), 38px); translate: -50% -50%; border-radius: 50%; }
 .kin-mouth, .t-place.kin-mouth { position: absolute; left: 0; top: calc(var(--down) * var(--u)); width: calc(var(--wide) * var(--u)); translate: -50% 0; }
@@ -590,9 +593,8 @@
 .kin-walks > span[data-turned] { transform: scaleX(-1); }
 .kin-walks i { position: absolute; background: #1d1736; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
 @keyframes kin-walks { from { translate: 0 0; scale: 1; opacity: .85; } 78% { translate: var(--dx) var(--dy); scale: var(--k); opacity: 1; } 100% { translate: var(--dx) var(--dy); scale: var(--k); opacity: 0; } }
-/* And back again: the one that stood there goes dark, and the shadow goes up to where it hangs, or fades where none will. */
-.kin-walks[data-back] { animation: kin-walks var(--goes) reverse both; }
-.kin-walks[data-back=fades] { animation: kin-walks var(--goes) reverse both, kin-fades .24s var(--goes) forwards; }
+/* And back again: the one that stood there goes dark, and the shadow goes to where it hangs, or fades there. */
+.kin-walks[data-back] { animation: kin-walks var(--goes) reverse both, kin-fades .2s var(--goes) forwards; }
 .kin-darkens { position: absolute; transform-origin: 50% 100%; animation: kin-darkens .07s both; }
 .kin-darkens[data-turned] { --m: -1; }
 @keyframes kin-darkens { from { transform: scale(var(--m, 1), 1); filter: brightness(2.2); } 60% { transform: scale(var(--m, 1), 1); filter: brightness(.3); opacity: 1; } 100% { transform: scale(var(--m, 1), 1); filter: brightness(.08); opacity: 0; } }

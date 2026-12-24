@@ -1,5 +1,6 @@
 /** What is seen for each thing that happens: a card burns at a mouth, light flies into its cups, a blow lands, the fallen burn and go up in smoke. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Painting, usePlay } from '../../kit';
 import { say } from '../../audio';
 import { leapMs, still } from '../../kit/motion';
@@ -218,7 +219,7 @@ function Behind({ at, children }: { at: Stood; children: ReactNode }) {
   return at.behind ? <span className="kin-behind" style={{ height: px(footOf(at)) }}>{children}</span> : <>{children}</>;
 }
 
-/** What has fallen, burning from its feet up. `burns` null: not seen yet, only made ready, or the browser would leave a hole where it stood. */
+/** What has fallen, burning from its feet up. `burns` null: not seen yet, only made ready, or the browser would leave a hole where it stood. Its `form` is its key: who was made smaller by the last blow burns as what it became. */
 function Ash({ of, at, form, mirror, burns, lies }: { of: HTMLElement; at: Stood; form: string; mirror: boolean; burns: number | null; lies?: string }) {
   const own = `url(${paper(form)})`;
   return (
@@ -435,7 +436,7 @@ function show(beat: Beat, s: Stage) {
         const { x, y } = beside(at, own.form, turned(own.form, towards(who) as 1 | -1), b.struck ? -d : 0, at.y + (0.06 + jitter(k, 32) * 0.16) * h, size);
         s.add(<Rides at={at} frames={moved.frames} ms={moved.ms}><Wound n={b.took} x={x} y={y} size={size} ms={ms} /></Rides>, ms);
       }
-      if (b.last && at.body && own?.form) s.add(<Ash of={at.body} at={at} form={own.form} mirror={turned(own.form, towards(who) as 1 | -1)} burns={null} />, 1600, undefined, `ash:${b.id}`);
+      if (b.last && at.body && own?.form) s.add(<Ash key={own.form} of={at.body} at={at} form={own.form} mirror={turned(own.form, towards(who) as 1 | -1)} burns={null} />, 1600, undefined, `ash:${b.id}`);
       if (b.struck && f > 0.25) {
         shakes(s, d, f);
         blows(s, who, d, f * 0.6, 30);
@@ -503,13 +504,14 @@ function show(beat: Beat, s: Stage) {
       const side = sideOf(b.id), mirror = turned(b.from, towards(side) as 1 | -1);
       const goes = (b.vast ? 330 : 270) * quick, dark = goes * 0.22, stands = goes * 0.75; // (kin-walks, from its end: all dark after 22 of 100)
       const hung = s.hangs(b.from, side), full = s.casts(b.from, side), wall = hung?.at ?? { ...full, x: between(full.w / 2, full.x, Math.max(full.w / 2, s.wide - full.w / 2)) };
-      s.add(<Behind at={old}>
+      const walls = s.all('.kin-walls')[0]; // behind all that stands on the table: the smaller one steps out in front of it
+      if (walls) s.add(createPortal(<Behind at={old}>
         <img className="kin-darkens" src={paper(b.from)} alt="" decoding="sync" data-turned={mirror ? '' : undefined} style={{ left: px(old.x - old.w / 2), top: px(old.y - old.h / 2), width: px(old.w), height: px(old.h), animationDuration: `${dark}ms` }} />
-        <span className="kin-walks" data-back={hung ? 'hangs' : 'fades'} style={{ left: px(wall.x - wall.w / 2), top: px(wall.y - wall.h / 2), width: px(wall.w), height: px(wall.h), '--dx': px(old.x - wall.x), '--dy': px(old.y + old.h / 2 - (wall.y + wall.h / 2)), '--k': (old.h / wall.h).toFixed(3), '--goes': `${goes}ms` } as CSSProperties}>
+        <span className="kin-walks" data-back="" style={{ left: px(wall.x - wall.w / 2), top: px(wall.y - wall.h / 2), width: px(wall.w), height: px(wall.h), '--dx': px(old.x - wall.x), '--dy': px(old.y + old.h / 2 - (wall.y + wall.h / 2)), '--k': (old.h / wall.h).toFixed(3), '--goes': `${goes}ms` } as CSSProperties}>
           <Dark form={b.from} mirror={mirror} />
         </span>
-      </Behind>, goes + (hung ? 0 : 240));
-      run(hung?.el, [{ opacity: 0 }, { opacity: 0 }], { duration: goes }); // the shadow that hangs there from now on is the one that went there
+      </Behind>, walls), goes + 200);
+      run(hung?.el, [{ opacity: 0 }, { opacity: 0, offset: (goes * 0.7) / 500 }, { opacity: 1 }], { duration: 500 }); // the shadow that hangs there from now on is the one that went there
       run(bodyOf(el), [
         { filter: 'brightness(.08)', opacity: 0, transform: 'none' }, { filter: 'brightness(.08)', opacity: 0, transform: 'none', offset: 0.2 }, { filter: 'brightness(.08)', opacity: 1, transform: 'scale(1.04, .97)', offset: 0.24 },
         { filter: 'brightness(.12)', opacity: 1, transform: 'scale(.97, 1.04)', offset: 0.45 }, { filter: 'brightness(1.5)', opacity: 1, transform: 'scale(1.07, .92)', offset: 0.62 }, { filter: 'brightness(1)', opacity: 1, transform: 'none' },
@@ -576,7 +578,7 @@ function show(beat: Beat, s: Stage) {
       const burns = 520 * quick;
       if (to.body && b.form) {
         const lies = b.force ? thrown(b.struck ? d : 0, Math.min(to.h, 360 * unit), b.struck ? force(b.force) : 0.2, to.behind) : undefined; // as the last blow left it
-        s.add(<Ash of={to.body} at={to} form={b.form} mirror={turned(b.form, towards(side) as 1 | -1)} burns={burns} lies={lies} />, burns + 80, undefined, `ash:${b.id}`);
+        s.add(<Ash key={b.form} of={to.body} at={to} form={b.form} mirror={turned(b.form, towards(side) as 1 | -1)} burns={burns} lies={lies} />, burns + 80, undefined, `ash:${b.id}`);
       }
       s.add(<Sparks x={to.x} y={to.y + to.h * 0.3} w={to.w * 0.9} h={to.h * 0.9} n={Math.round(10 + to.h / (30 * unit))} size={12 * unit} colours={SPARK} delay={40} over={burns} />, burns + 900);
       if (card?.size === 'vast') {

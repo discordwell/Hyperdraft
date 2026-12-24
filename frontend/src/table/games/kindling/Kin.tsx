@@ -2,7 +2,7 @@
 import type { CSSProperties } from 'react';
 import { Place, Thing, useArrival, usePlay } from '../../kit';
 import type { Who } from '../../types';
-import { measure, paper, shadow, turned } from './figures';
+import { measure, outline, paper, shadow, turned } from './figures';
 import { Mouth, useHalves } from './Halves';
 import { LEAST, at, least, u, usePlan } from './layout';
 import { Picture } from './Picture';
@@ -107,6 +107,8 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       onPointerEnter={(e) => { halves.comes('body'); if (e.pointerType === 'mouse') onPoint?.(id, e); }} onPointerLeave={(e) => { halves.comes(null); if (e.pointerType === 'mouse') onPoint?.(null, e); }}
       style={{ width: u(h * m.r), height: vast ? `calc(${gap} + ${u(h - cut)})` : u(h) }}
     >
+      {/* Two of the vast overlap where they face each other: a wing is whose it is, and the empty corner of the other's picture is not in its way (2026-12-24). */}
+      {vast && <i className="kin-hit" style={{ clipPath: outline(c.form, turned(c.form, half.faces), (share) => u(h * share)) }} />}
       <i className="kin-foot" />
       {!front && grows && <i className="kin-looms" data-turned={turned(grows.form, half.faces) ? '' : undefined}
         style={{ width: u(h * 1.5 * (measure(grows.form).shadow?.r ?? 1)), height: u(h * 1.5), WebkitMaskImage: `url(${shadow(grows.form)})`, maskImage: `url(${shadow(grows.form)})` }} />}
@@ -144,7 +146,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
     <Place name={own && !eats ? `mouth_${id}` : undefined} theirs={who === 'foe' ? `mouth_${id}` : undefined} exact className="kin-spot" data-front={front ? '' : undefined}
       data-size={size} data-glows={doing === 'feed' || (doing === 'play' && halves.meant) ? 'on' : eats || halves.meant || also === 'lay' ? '' : undefined} style={{ ...at(plan, point), '--h': u(h) } as CSSProperties}>
       {body}
-      {own && <Mouth id={id} halves={halves} lower={part} whole={[h, part[1], Math.max(h * m.r, part[2])]} />}
+      {own && <Mouth id={id} halves={halves} lower={part} whole={[vast ? h - cut + half.front[1] - half.edge : h, part[1], Math.max(h * m.r, part[2])]} />}
     </Place>
   );
 }
