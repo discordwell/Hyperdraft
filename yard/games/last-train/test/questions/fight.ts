@@ -30,6 +30,7 @@ import type { Play, Proofs } from "../helpers/proof.ts";
 import { DROVE, ONE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, forecast, healthOf, heat, layNow, many, now, play, seen, townAfter } from "../helpers/proof.ts";
 import type { Sign } from "../helpers/signs.ts";
 import { closedAndOpened, signsOf } from "../helpers/signs.ts";
+import { edit } from "../helpers/train-fixture.ts";
 import {
   BLAST, HP, KILLER, STRIKE, after, aim, ashEvents, blast, block, blow, boarded, bolted, canPlay, cinders, cindersAre, climbs, deadOn, ended, enemyBlock, energy, fling, foeHp, foesAre, hand, hp, inDeck, kill, loose, pile,
   panIs, sits, spare, strength, strikes, turn,
@@ -137,6 +138,9 @@ const RUSTLERS = { Rustler: 1, Second: 2 };
 const COYOTES = { CoyoteA: 1, CoyoteB: 2 };
 const VULTURES = { VultureA: 1, VultureB: 2, VultureC: 3 };
 const HANGMAN = { Engine: 1, Hook: 2 };
+const FURNACE = { Furnace: 1 };
+/** The Cinders Old Bessemer drops into the ash pan on its first turn. */
+const LUMPS = FOES.bessemer.cycle[0]!.does.flatMap((d) => ("train" in d && d.train === "ash" ? [d.n ?? 0] : []))[0]!;
 const INSPECTOR = { Inspector: 1 };
 const BULL = { Bull: 1 };
 const GANG = { Gang: 1 };
@@ -295,7 +299,7 @@ export const PROOFS: Proofs = {
   },
   "cinder-why": {
     says: "fact",
-    shows: `A Highball with a carriage drops one, and so does Wide open. Open Her Up played drops them as its Highball does, and Second Wind played drops ${BLOWS}. As carriages, each of the two drops one as it couples and one in the pass. The cards that give any, played or laid, are those the answer names, and no foe in any fight gives one.`,
+    shows: `A Highball with a carriage drops one, and so does Wide open. Open Her Up played drops them as its Highball does, and Second Wind played drops ${BLOWS}. As carriages, each of the two drops one as it couples and one in the pass. The cards that give any, played or laid, are those the answer names, and no foe in any fight gives one but Old Bessemer.`,
     plays: [
       ...([":hb", ":wo"] as const).map((lever): Play => ({ setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(14)]), script: [end("{Head}@1"), now(cindersAre(0)), end(lever), now(ashEvents("dropped:1"), panIs(1))] })),
       { setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(4), c("Open", "open_her_up"), ...spare(9, 5)]), script: [end("{Head}@1"), play("Open"), now(ashEvents("dropped:1"), panIs(1))] },
@@ -318,6 +322,10 @@ export const PROOFS: Proofs = {
       expect([...throws].sort()).toEqual((Object.keys(KINDS) as CardKey[]).filter((k) => a.includes(KINDS[k].name)).sort());
       for (const [room, foes] of Object.entries(ROOMS)) {
         let s = buildExampleState(game, fightOf(room as FightKey, Object.fromEntries(foes.map((_, i) => [`Foe${i + 1}`, i + 1])), spare(15)));
+        if (room === "a2_furnace") {
+          expect(inPan(take(s, "endTurn:").state)).toBeGreaterThan(0);
+          continue;
+        }
         for (let turn = 1; turn <= 6 && s.screen.screen === "encounter"; turn++) {
           s = take(s, turn === 1 ? "endTurn:1@1,2@2,3@3" : "endTurn:").state;
           expect([cardsOf(s, CINDER), inPan(s)], room).toEqual([[], 0]);
@@ -1203,6 +1211,40 @@ export const PROOFS: Proofs = {
       { setup: hookedThenWon, script: [end("{Rear}@1"), now(foesAre("Engine", "Hook")), ...kill("Engine"), now(ended("victory"), turn(2))] },
       { setup: fightOf("a1_hangman", HANGMAN, [...BLAST, ...spare(12)]), script: [...strikes("Hook"), now(foesAre("Engine")), end(), now(hp(HP - blow("hangman", 1)), foesAre("Engine"))] },
     ],
+  },
+  "furnace-pan": {
+    says: "fact",
+    shows: "With no Highball it drops its Cinders on turns 1 and 4, and has 1 Strength for each beside what it gains by its moves. A Highball drops one more, and it hits 1 harder that turn.",
+    plays: [
+      { setup: fightOf("a2_furnace", FURNACE, spare(30)), script: [end(), now(panIs(LUMPS), strength("Furnace", LUMPS + 1)), end(), now(panIs(LUMPS)), end(), now(panIs(LUMPS)), end(), now(panIs(2 * LUMPS))] },
+      { setup: fightOf("a2_furnace", FURNACE, [c("Head", "headbutt"), ...spare(29)]), script: [end("{Head}@1:hb"), now(hp(HP - blow("bessemer", 1) - 1), panIs(LUMPS + 1), strength("Furnace", LUMPS + 1 + 1))] },
+    ],
+  },
+  "furnace-cool": {
+    says: "fact",
+    shows: "Clinker's Rake burns one out of the pan, and it has 1 Strength less at once. When the draw pile runs out and the pan is shuffled in, it has none for the pan.",
+    plays: [
+      { setup: fightOf("a2_furnace", FURNACE, [...spare(5), c("Rake", "clinkers_rake"), ...spare(24, 6)]), script: [end(), now(panIs(LUMPS), strength("Furnace", LUMPS + 1)), play("Rake", "Furnace"), now(panIs(LUMPS - 1), strength("Furnace", LUMPS))] },
+      { setup: fightOf("a2_furnace", FURNACE, spare(10)), script: [end(), end(), now(ashEvents("tipped:4"), panIs(0), strength("Furnace", 1 + 1))] },
+    ],
+  },
+  "furnace-burst": {
+    says: "fact",
+    shows: "One Cinder short, it attacks. With enough it loses health for each, deals no damage, and the pan is empty. The next time it takes more.",
+    run: () => {
+      const { at, step, per } = FOES.bessemer.data.bursts!;
+      const fed = (s: GameState, n: number): GameState => edit(s, (es) => void ((es.enc.mech![ASH] as unknown as { pan: number }).pan = n), game);
+      const start = buildExampleState(game, fightOf("a2_furnace", FURNACE, spare(30)));
+      const foeOn = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc.enemies[0]!.hp : 0);
+      const short = take(fed(start, at - 1), "endTurn:").state;
+      expect([foeOn(short), short.run.hp]).toEqual([healthOf("bessemer"), HP - blow("bessemer", 1) - (at - 1)]);
+      let s = take(fed(start, at), "endTurn:").state;
+      expect([foeOn(s), s.run.hp, inPan(s)]).toEqual([healthOf("bessemer") - at * per, HP, 0]);
+      const again = take(fed(s, at + step - 1), "endTurn:").state;
+      expect(foeOn(again)).toBe(foeOn(s));
+      s = take(fed(s, at + step), "endTurn:").state;
+      expect(foeOn(s)).toBe(healthOf("bessemer") - at * per - (at + step) * per);
+    },
   },
   "vulture-bag": {
     says: "fact",

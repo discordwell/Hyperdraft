@@ -1032,8 +1032,9 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   /**
    * The words of a relic this module reads by its id, from its data (RelicDef.mech; ask delve A3-relic-words), or null
    * for a relic it leaves to the chassis. Every screen that words a relic reads them in place of its passives' words.
+   * `run`: the run it is held in or offered to, for words that say what it comes to there; absent, the relic by itself.
    */
-  readonly relicText?: (game: Game, relic: RelicDef) => string | null;
+  readonly relicText?: (game: Game, relic: RelicDef, run?: RunState) => string | null;
   /**
    * The game's word for a card's tier (X4c; ask T4-tier-word): delve's slate, bluesilver, salt-iron, roots-metal. A card
    * then reads by the word, "Pick (bluesilver)", with no "+" (core observe.ts `tierMark`, the one reading of every
@@ -2304,9 +2305,9 @@ export function mechCardHead(game: Game, card: CardDef, tier: number, now?: Card
 }
 
 /** A relic's words from the module that reads it (Mechanic.relicText), the defining module's first, or null. */
-export function moduleRelicText(game: Game, relic: RelicDef): string | null {
+export function moduleRelicText(game: Game, relic: RelicDef, run?: RunState): string | null {
   const { defining, risk } = game.rules.mechanics;
-  return defining.relicText?.(game, relic) ?? risk?.relicText?.(game, relic) ?? null;
+  return defining.relicText?.(game, relic, run) ?? risk?.relicText?.(game, relic, run) ?? null;
 }
 
 /** The game's word for a tier from the first module that words tiers (X4c), or null: the chassis marks it with "+". */

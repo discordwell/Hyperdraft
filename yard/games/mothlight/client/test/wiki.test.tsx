@@ -95,6 +95,6 @@ describe("a card that can't be played", () => {
     expect(refusal({ name: "Letters Home", cost: null }, 3)).toBe("Letters Home can't be played.");
     expect(refusal({ name: "Breakwater", cost: 2 }, 1)).toBe("It costs 2 energy, and you have 1.");
     expect(refusal({ name: "Breakwater", cost: 2 }, 0)).toBe("It costs 2 energy, and you have none.");
-    expect(refusal({ name: "Break the Dam", cost: 0 }, 1, "You have no Block to lose.")).toBe("You have no Block to lose.");
+    expect(refusal({ name: "Breakers", cost: 0 }, 1, "You have no Block to lose.")).toBe("You have no Block to lose.");
   });
 });

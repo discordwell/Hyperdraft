@@ -41,8 +41,8 @@ After a change: `pnpm wiki:check --game mothlight`, `test/terms.test.ts`, `test/
    | Card | Now | The engine | Proposed |
    | --- | --- | --- | --- |
    | Ink Cloud+ | Apply 1 Shaken to every foe, and 2 Bleeding, 1 more for each card in your hand. | The Bleeding goes to every foe too. | Apply 1 Shaken and 2 Bleeding to every foe, 1 more Bleeding for each card in your hand. |
-   | Feeding Frenzy | Whenever a card marks a foe, deal 14 damage to it. | Once for each kind of mark: Easy Target sets it off twice. | For each kind of mark a card puts on a foe, deal 14 damage to it. |
-   | Twice Tomorrow | Whatever you set for next turn happens twice. | So does what was set before you played it. | Everything set for next turn happens twice. |
+   | Feeding Frenzy | Whenever a card marks a foe, deal 14 damage to it. | Once for each kind of mark: Red Buoy sets it off twice. | For each kind of mark a card puts on a foe, deal 14 damage to it. |
+   | High Water | Whatever you set for next turn happens twice. | So does what was set before you played it. | Everything set for next turn happens twice. |
    | Candle Stub | The wick catches 2 more times. | No Flame comes of it. Only ending the turn on 1 gives Flame, once. | The page of "the wick catches" says so; the card may stay. |
    | Firefly | Deal 4 damage. Burns. | It is also gone when the turn ends, unburned. | Deal 4 damage. Burns. Gone when your turn ends. |
 

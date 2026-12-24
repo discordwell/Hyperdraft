@@ -222,7 +222,7 @@ function fall(es: EncSim, s: Fight, e: EnemyState): void {
 const relicRules = (es: EncSim, of: Rule): number[] => staticsOf(es, "mech").flatMap((x) => (x.id === WICK && x.of === of ? [x.n] : []));
 const yourTurn = (es: EncSim): boolean => es.enc.phase === "player";
 const light = (es: EncSim, s: Fight): number => (yourTurn(es) ? es.enc.player.energy : s.light);
-/** The cards left in your hand: under the Hungry Fire those the turn's end throws away have burned by then. */
+/** The cards left in your hand: under the Ember Grate those the turn's end throws away have burned by then. */
 const left = (es: EncSim, s: Fight): number => (!yourTurn(es) ? s.left : es.enc.piles.hand.length - (relicRules(es, "grate").length === 0 ? 0 : handAtEndOfTurn(es).thrown.length));
 /** A hit word (ops.ts AttackOp `flags`): this blow comes down with everything its foe has nailed on. */
 export const PLANKS = "planks";
@@ -340,7 +340,7 @@ function join(es: EncSim): void {
   }
 }
 
-/** The health a foe comes into this fight with: a part of it is gone before the Spoiled Bait. */
+/** The health a foe comes into this fight with: a part of it is gone before the Wrecker's Lamp. */
 const healthOf = (es: EncSim, id: EnemyId): number => {
   const whole = enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id), es.game.content.cases[es.enc.caseId]);
   return relicRules(es, "wreck").reduce((hp, n) => hp - Math.floor(hp / n), whole);
