@@ -279,9 +279,9 @@ describe("Milk Teeth", () => {
 });
 
 describe("Heave-Ho", () => {
-  it("throws 8 harder for each other hand on the thing", () => {
-    expect(hull(press(board({ hand: ["heaveHo", "palm"], foes: [{}], crates: 1, on: { a0: "c0", a1: "c0" } }), "throw:c0:f1"))).toBe(100 - 7 - 8);
-    expect(hull(press(board({ hand: ["heaveHo", "heaveHo"], foes: [{}], crates: 1, on: { a0: "c0", a1: "c0" } }), "throw:c0:f1"))).toBe(100 - 7 - 8);
+  it("throws 16 harder for each other hand on the thing", () => {
+    expect(hull(press(board({ hand: ["heaveHo", "palm"], foes: [{}], crates: 1, on: { a0: "c0", a1: "c0" } }), "throw:c0:f1"))).toBe(100 - 7 - 16);
+    expect(hull(press(board({ hand: ["heaveHo", "heaveHo"], foes: [{}], crates: 1, on: { a0: "c0", a1: "c0" } }), "throw:c0:f1"))).toBe(100 - 7 - 16);
   });
   it("not when it has had its act and another hand throws", () => {
     const s = press(board({ hand: ["heaveHo", "palm"], foes: [{}], crates: 1, on: { a1: "c0" } }), "grab:a0:c0", "throw:c0:f1");
@@ -289,11 +289,11 @@ describe("Heave-Ho", () => {
   });
   it("Down the Line: hands on those hands count, all the way", () => {
     const s = board({ hand: ["heaveHo+own", "palm", "palm", "palm"], foes: [{}], crates: 1, on: { a0: "c0", a1: "c0", a2: "a1", a3: "a2" } });
-    expect(hull(press(s, "throw:c0:f1"))).toBe(100 - 7 - 24);
+    expect(hull(press(s, "throw:c0:f1"))).toBe(100 - 7 - 3 * 16);
   });
   it("Follow Through: they all hold the foe; of its wreck, only the strongest", () => {
     const at = (h: number) => press(board({ hand: ["heaveHo+metal:2", "palm", "palm"], foes: [{ hull: h, pull: 5 }, {}], crates: 1, on: { a0: "c0", a1: "c0" } }), "throw:c0:f1");
-    expect([hull(at(50)), held(at(50), "f1"), ask(at(50)).caught(at(50).foes[0] as State["foes"][number])]).toEqual([50 - 7 - 8, ["a0", "a1"], true]);
+    expect([hull(at(50)), held(at(50), "f1"), ask(at(50)).caught(at(50).foes[0] as State["foes"][number])]).toEqual([50 - 7 - 16, ["a0", "a1"], true]);
     expect(held(at(10), wreck(at(10))?.id ?? "")).toEqual(["a1"]);
   });
 });
