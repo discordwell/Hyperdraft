@@ -1240,6 +1240,7 @@ describe("Carmine's ink over her draw pile", () => {
 
   it("frenzies from the turn after her draw pile has run out", () => {
     const w = third({ deck: ["krill", "krill", "krill", "coelacanth", "sperm-whale"] });
+    w.es.run.hp = 200;
     expect([under(w).length, own(w).turned, own(w).later, endAhead(w.es, "")!.own!.turned]).toEqual([2, null, "When your draw pile runs out he frenzies.", w.es.enc.turn + 1]);
     expect(told(w, () => w.end())).toContain("Your draw pile has run out, and he frenzies from the next turn.");
     const view = fallView(w.es, w.s);
