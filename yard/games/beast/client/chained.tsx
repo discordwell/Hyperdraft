@@ -9,6 +9,7 @@
 // cut-out. The measures are the sketch's, in a desk's pixels from the middle of the rail.
 
 import { useEffect, useId, useRef, useState } from "react";
+import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import type { Rect, StageFigure } from "../../../packages/shell/src/game.ts";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -314,13 +315,14 @@ const HOLDS_CSS = `@keyframes beast-lock-springs { 0% { transform: rotate(0deg) 
  * The seven of them on the cell the Doorman is carried off in for good, all open, in that cage's own box: they hang on it as
  * `Chains` left them, and go with it (door.tsx `CellGoes`).
  */
-export function OpenLocks(props: { readonly cage: Rect; readonly theatre: boolean }) {
+export function OpenLocks(props: { readonly cage: Rect }) {
+  const theatre = useOwnStage();
   const { k, x } = stoodAt({ ...props.cage, x: 0, y: 0 }, 0, 0, false);
   return (
     <div data-open-locks={String(CHAINS.of)} aria-hidden="true">
       {Array.from({ length: CHAINS.of }, (_, i) => (
         <div key={i} style={{ position: "absolute", left: x + spot(i) * k, top: (LOCK_AT + LOOSE.lower) * k, ...hangs("off", i, k) }}>
-          <LockDrawn is="off" k={k} theatre={props.theatre} />
+          <LockDrawn is="off" k={k} theatre={theatre} />
         </div>
       ))}
     </div>
