@@ -74,6 +74,8 @@ export type Known = {
   /** The same ships on Hard. */
   readonly hard: ReadonlyMap<string, Kind>;
 };
+/** What a ship plans, where the blow that takes turns to come has had them (`Coming.ready`). */
+export const due = (plan: readonly Act[]): readonly Act[] => plan.map((a) => (a.t !== "load" && (a.in ?? 0) > 0 ? { ...a, in: 0 } : a));
 /** A kind of ship as it is in this fight. */
 export const kindIn = (k: Known, s: Pick<State, "hard">, id: string): Kind | undefined => (s.hard === true ? k.hard : k.foes).get(id);
 
@@ -2541,7 +2543,11 @@ export class Fight implements C {
     if (s.comes === undefined || s.comes.length === 0) return;
     const alone = !s.foes.some((f) => !this.kind(f).meek), lets = s.foes.some((f) => this.kind(f).lets === true), near = s.comes.map((x): Coming => { if (x.sent && lets) return x; const { sent: _, ...own } = x; return { ...own, in: Math.max(0, x.in - 1) }; }), next = alone ? Math.min(...near.flatMap((x) => (x.sent ? [] : [x.in]))) : 0, now = (x: Coming): boolean => x.in <= (x.sent ? 0 : next);
     s.comes = near.filter((x) => !now(x));
-    for (const x of near) if (now(x) && this.enter(x.kind, x.slot, x.blood, x.harder) === undefined) s.comes = [...s.comes, { ...x, in: x.sent ? 0 : 1 }].sort((a, b) => a.slot - b.slot);
+    for (const x of near) if (now(x)) {
+      const f = this.enter(x.kind, x.slot, x.blood, x.harder), k = f && this.kind(f);
+      if (k === undefined) s.comes = [...s.comes, { ...x, in: x.sent ? 0 : 1 }].sort((a, b) => a.slot - b.slot);
+      else if (x.ready === true) f!.next = due(k.plan(f!, s.turn, (n) => this.roll(n), k.n, this));
+    }
   }
   /** They have not seen her yet: they do nothing, and show nothing. */
   private unseen(): boolean {
@@ -2591,7 +2597,7 @@ export class Fight implements C {
     this.s.deck = this.shuffle(this.s.deck);
     // Who comes later has its place from the start, and nobody else gets it. Where there are more of them than the row has places, they wait behind it.
     const behind = foes.length > RULES.foes ? RULES.row : 0;
-    if (arrives.length > 0) this.s.comes = arrives.map(({ foe, turn }) => ({ kind: foes[foe] as string, in: turn - 1, slot: behind + foe }));
+    if (arrives.length > 0) this.s.comes = arrives.map(({ foe, turn, ready }) => ({ kind: foes[foe] as string, in: turn - 1, slot: behind + foe, ...(ready === undefined ? {} : { ready }) }));
     if (back.length > 0) this.s.comes = back.map((x, i) => ({ ...x, in: 0, slot: foes.length + i, sent: true }));
     for (const [i, kind] of foes.entries()) if (!arrives.some((x) => x.foe === i)) this.enter(kind);
     // The ship that lets them out has as many of them as there are.

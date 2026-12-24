@@ -4,7 +4,7 @@
 import { fill } from "../rules/fill.ts";
 import { plusOf } from "../rules/plus.ts";
 import type { Known } from "./engine.ts";
-import { bruise, Fight, heldBy, kindIn, newFoe, RULES } from "./engine.ts";
+import { bruise, due, Fight, heldBy, kindIn, newFoe, RULES } from "./engine.ts";
 import { fullHull, repays } from "./types.ts";
 import type { Act, Card, Face, Foe, Part, SeenFoe, State, Thing, ThingKind } from "./types.ts";
 
@@ -179,8 +179,8 @@ export const cardText = (k: Known, c: Pick<Card, "card" | "way" | "learned">): s
 /** Who is still to come: what is always said of its kind, what it will do in its first turn if the dice do not choose that, and when that is (asked for so, 2026-12-23). */
 function late(k: Known, s: State, x: NonNullable<State["comes"]>[number]): Told {
   const kind = kindIn(k, s, x.kind); if (kind === undefined) return { title: k.book.name(x.kind), words: "" };
-  const f = new Fight(k, structuredClone(s)), it = newFoe("", x.kind, kind, x.slot, fullHull(kind, s.hulls ?? 1) + (x.blood ?? 0)), turn = s.turn + x.in;
-  const does = new Set([0, 1, 2, 3, 4, 5].map((n) => plans(k, s, it, f.planned(it, kind.plan(it, turn, (below) => n % below, kind.n, f), turn).map((a) => ({ ...a, ...(a.rib === undefined ? {} : { rib: null }) })))));
+  const f = new Fight(k, structuredClone(s)), it = newFoe("", x.kind, kind, x.slot, fullHull(kind, s.hulls ?? 1) + (x.blood ?? 0)), turn = s.turn + x.in, plan = (n: number) => kind.plan(it, turn, (below) => n % below, kind.n, f);
+  const does = new Set([0, 1, 2, 3, 4, 5].map((n) => plans(k, s, it, f.planned(it, x.ready === true ? due(plan(n)) : plan(n), turn).map((a) => ({ ...a, ...(a.rib === undefined ? {} : { rib: null }) })))));
   return { title: k.book.name(x.kind), words: fill(kind.text, { ...kind.n, hits: s.hits }), now: [...(x.sent === true && (x.blood ?? 0) > 0 ? [`Took ${x.blood} blood from you in this run. You get ${repays(x.blood ?? 0)} back when it breaks.`] : []), x.in <= 1 ? "Comes next turn." : `Comes in ${x.in} turns.`, does.size === 1 ? [...does][0]! : ""].filter((q) => q !== "").join(" ") };
 }
 

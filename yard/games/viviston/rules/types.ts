@@ -144,7 +144,7 @@ export type Group = {
 /** A ship that comes back, and the blood it has cost her. */
 export type ComesBack = { readonly kind: string; readonly blood: number };
 /** `foe`: its place among the foes of the group. `turn`: the turn it is there for the first time. */
-export type Arrives = { readonly foe: number; readonly turn: number };
+export type Arrives = { readonly foe: number; readonly turn: number; /** Its blow that takes turns to come has had them by then: it lands in the turn the ship comes (asked for so, 2026-12-24). */ readonly ready?: true };
 
 export type Choice<U extends Use = Use> = { readonly id: string; readonly price: readonly U[]; readonly gain: readonly U[]; /** What has happened, and is no offer: where one stands nothing can be passed by, and it can always be pressed. */ readonly must?: true };
 

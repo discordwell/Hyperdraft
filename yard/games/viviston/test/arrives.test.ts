@@ -1,13 +1,13 @@
 // Not all of them at once, asked for so on 2026-12-23: one of the ships of a fight can come on turn 3 or 4.
 
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { forecast, RULES, start } from "../fight/engine.ts";
 import type { State } from "../fight/types.ts";
 import { tell } from "../fight/words.ts";
 import { ask, end, events, K } from "./board.ts";
 
-const meet = (foes: readonly string[], turn: number, hull = 1): State => start(K, {
-  seed: 5, group: "", act: 1, rank: "fight", foes, arrives: [{ foe: foes.length - 1, turn }], deck: Array.from({ length: 12 }, (_, i) => ({ uid: `c${i}`, id: "palm", way: null })), people: [], places: ["plain", "plain", "plain", "plain", "plain"],
+const meet = (foes: readonly string[], turn: number, hull = 1, ready?: true): State => start(K, {
+  seed: 5, group: "", act: 1, rank: "fight", foes, arrives: [{ foe: foes.length - 1, turn, ...(ready && { ready }) }], deck: Array.from({ length: 12 }, (_, i) => ({ uid: `c${i}`, id: "palm", way: null })), people: [], places: ["plain", "plain", "plain", "plain", "plain"],
   blood: 70, max: 70, containers: 3, lights: 40, city: 0, hits: 1, hulls: hull, begins: [], carry: {},
 });
 const kinds = (s: State): string[] => s.foes.map((f) => f.kind);
@@ -48,4 +48,27 @@ it("whoever is still to come says who it is, what it will do and when", () => {
   const s = meet(["greaser", "tagalong"], 3), of = (x: State): string => { const { title, words, now } = tell(K, x, "late1"); return [title, words, now].join(" | "); };
   expect(of(s)).toMatch(/^tagalong \| Lets three missiles go.* \| Comes in 2 turns\. /);
   expect(of(end(s))).toContain("Comes next turn.");
+});
+
+// Asked for so, 2026-12-24: whoever has spent everything on the first ships has nothing left for the next one.
+describe("a ship that comes with its blow ready", () => {
+  const blow = (s: State) => s.foes.find((f) => f.kind === "ram")?.acts.map((a) => [a.t, a.in ?? 0]);
+
+  it("strikes in the turn it comes, and takes its turns from then on", () => {
+    const s = meet(["picket", "ram"], 2, 1, true), two = end(s), three = end(two);
+    expect(blow(two)).toEqual([["shot", 0]]);
+    expect(events(two, "end")).toContainEqual(expect.objectContaining({ t: "batter", by: two.foes[1]!.id }));
+    expect(blow(three)).toEqual(blow(end(meet(["picket", "ram"], 2))));
+    expect(blow(three)).not.toEqual([["shot", 0]]);
+  });
+
+  it("does so too where she broke the others and it comes sooner", () => {
+    expect(blow(end({ ...meet(["picket", "ram"], 4, 1, true), foes: [] }))).toEqual([["shot", 0]]);
+  });
+
+  it("says so while it is still an outline", () => {
+    const now = (ready?: true): string => tell(K, meet(["picket", "ram"], 2, 1, ready), "late1").now as string;
+    expect(now(true)).toMatch(/^Comes next turn\. Strikes for \d+, nobody knows where\./);
+    expect(now()).toMatch(/^Comes next turn\. Strikes for \d+, nobody knows where in 2 turns\./);
+  });
 });
