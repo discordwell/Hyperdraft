@@ -4,7 +4,7 @@
 .t-table[data-game=draft] .t-lesson > p::after { content: ''; position: absolute; inset: -2px 5px 5px; border: 2px solid #c9402f; border-radius: 0 0 10px 10px; pointer-events: none; }
 @media (min-width: 701px) { .t-table[data-game=draft] .t-lesson > p { padding: 10px 40px 17px; font-size: 24px; } }
 @media (max-width: 700px) {
-  .t-table[data-game=draft] .t-lesson > p { padding: 16px 13px 9px 15px; font-size: 16px; }
+  .t-table[data-game=draft] .t-lesson > p { padding: 16px 13px 9px 15px; font-size: 16px; } .t-table[data-game=draft] .t-lesson > p:first-child { padding-block: 6px 12px; } /* one sentence by itself has no steps over it */
   .t-table[data-game=draft] .t-lesson > p::after { inset: -2px 3px 3px; border-width: 1.5px; }
   .t-table[data-game=draft] .t-lesson > .t-lesson-steps { left: 21px; top: 6px; }
 }
