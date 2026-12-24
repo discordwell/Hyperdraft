@@ -17,6 +17,8 @@ export const MIDDLES: Readonly<Record<string, readonly [across: number, down: nu
   "card/clear_your_head": [38, 45],
   // The table, with the man at its far side who falls and his own hat at the near one.
   "card/cut_me_in": [48, 20],
+  // The bald man with his hand over his mouth, and the edge of the photograph.
+  "card/dig_up_dirt": [48, 35],
   // The bottle and the hat: the one lies at the upper left, over the other.
   "card/duck": [31, 16],
   // The big man's face between his two palms; his hat is near the upper edge.
@@ -45,6 +47,8 @@ export const MIDDLES: Readonly<Record<string, readonly [across: number, down: nu
   "card/the_long_con": [45, 50],
   // The fist, and under it the blade in the turned folds.
   "card/twist_the_knife": [42, 50],
+  // His eyes, the mouthpiece, and the hand on the red stain.
+  "card/word_gets_around": [46, 25],
 };
 
 /** The CSS `object-position` of the picture `key`, or null for one cut from its middle. */

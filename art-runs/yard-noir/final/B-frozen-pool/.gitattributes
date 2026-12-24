@@ -235,6 +235,7 @@ card.clear_your_head.webp -filter -diff -merge
 card.company_credit.webp -filter -diff -merge
 card.cup_of_coffee.webp -filter -diff -merge
 card.cut_me_in.webp -filter -diff -merge
+card.dig_up_dirt.webp -filter -diff -merge
 card.duck.webp -filter -diff -merge
 card.everybody_freeze.webp -filter -diff -merge
 card.good_scotch.webp -filter -diff -merge
@@ -280,6 +281,7 @@ card.talk_him_down.webp -filter -diff -merge
 card.the_long_con.webp -filter -diff -merge
 card.torn_page.webp -filter -diff -merge
 card.twist_the_knife.webp -filter -diff -merge
+card.word_gets_around.webp -filter -diff -merge
 char.agnes_bloor.idle.webp -filter -diff -merge
 char.alderman_fitch.idle.webp -filter -diff -merge
 char.amos_crale.attack.webp -filter -diff -merge
@@ -554,6 +556,7 @@ relic.black_cloth.webp -filter -diff -merge
 relic.dot_beside_you.webp -filter -diff -merge
 relic.dots_way_with_a_lock.webp -filter -diff -merge
 relic.duchess.webp -filter -diff -merge
+relic.gin_mill.webp -filter -diff -merge
 relic.his_rates_in_print.webp -filter -diff -merge
 relic.phone_off_the_hook.webp -filter -diff -merge
 relic.shiner.webp -filter -diff -merge
