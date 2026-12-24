@@ -16,7 +16,7 @@ export const SHORTS: Readonly<Record<string, Short>> = {
   bigLoudOne: { as: "Throws at once, lands late, larger", own: "Its throw hits every ship, late", metal: "Its throw lands late and catches" },
   bilgePump: "A container saves her while it holds",
   boa: { as: "Grips a ship {x:times} as hard each turn", metal: "Squeezes only when it lets go", both: "Squeezes only when it lets go" },
-  bootScraper: { as: "Can't hold. Hits a free ship {more} harder", own: "Can't hold. Stows what it breaks" },
+  bootScraper: { as: "Can't hold. +{more} a caught ship", own: "Can't hold. Stows what it breaks" },
   captainsChair: { as: "Its caught ship strikes a ship", own: "Every caught ship strikes a ship" },
   churchOrgan: { as: "Throws all her containers along", metal: "Throws all that is in her bays along" },
   coatHooks: { as: "Catches any ship, costs a new hand", own: "Catches any ship, then the next" },

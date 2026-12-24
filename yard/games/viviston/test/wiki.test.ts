@@ -239,10 +239,10 @@ describe("the wiki", () => {
     const onBack = (way: string, foes: { hull: number }[]): number[] => press(board({ hand: [`churchOrgan${way}`], foes, crates: 4 }), "grab:a0:c0", "end", "throw:c0:f1").things.filter((x) => x.kind === "crate").map((x) => x.n);
     const last = [{ hull: 2 * LAW.crate }], more = [...last, { hull: 100 }];
     expect([onBack("", last), onBack("", more), onBack("+own", more)]).toEqual([[LAW.crate, LAW.crate], [], [LAW.crate, LAW.crate, LAW.crate]]);
-    const lost = (on: Record<string, string>, foes: object[]): number => 60 - (press(board({ hand: ["bootScraper+metal:8", "palm"], foes: [...foes, { hull: 60 }], on }), "strike:a0:f1").foes.at(-1)?.hull ?? 0);
-    const free = lost({}, []);
-    expect([lost({ a1: "f1" }, []), lost({ a1: "f2" }, [{ hull: 1 }]), lost({}, [])]).toEqual([8, free - 1, free]);
-    expect(lost({}, [])).toBeGreaterThan(8);
+    const lost = (on: Record<string, string>, foes: object[]): number => 60 - (press(board({ hand: ["bootScraper+metal:8", "palm:9"], foes: [...foes, { hull: 60, pull: 5 }], on }), "strike:a0:f1").foes.at(-1)?.hull ?? 0);
+    // Ram Head: the one it hits is none of the others, caught or not; and it is asked of the first ship only.
+    const harder = Number(PARTS["bootScraper"]?.n["more"]);
+    expect([lost({}, []), lost({ a1: "f1" }, []), lost({ a1: "f2" }, [{ hull: 1 }])]).toEqual([8, 8, 8 + harder - 1]);
   });
 
   it("counts what she has in a run by the way it has grown", () => {

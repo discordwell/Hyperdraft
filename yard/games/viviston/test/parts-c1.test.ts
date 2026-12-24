@@ -189,14 +189,20 @@ describe("taken commons", () => {
     expect(arm(press(board({ hand: ["frontDoor+metal:3"], crates: 1, foes: [{ shots: [shot(0, 20)] }] }), "grab:a0:c0", "end"), "a0").grip).toBe(1);
   });
 
-  it("Boot Scraper: hits for its grip, holds nothing, and is done", () => {
-    const more = Number(TAKEN.bootScraper.n.more);
+  it("Ram Head: hits for its grip, holds nothing, and is done", () => {
     const s = board({ hand: ["bootScraper:7", "palm"], crates: 1 });
     expect(allowed(s, "grab:a0:f1") || allowed(s, "grab:a0:c0")).toBe(false);
     const t = press(s, "strike:a0:f1");
-    expect(hulls(t)).toEqual([93 - more]);
+    expect(hulls(t)).toEqual([93]);
     expect(allowed(t, "strike:a0:f1")).toBe(false);
-    expect(hulls(press(s, "grab:a1:f1", "strike:a0:f1"))).toEqual([93]);
+  });
+  // It was harder where no hand held the ship it hits (asked for so, 2026-12-24).
+  it("Ram Head: 7 harder for each other ship that is caught, not for one that is only held, nor for the one it hits", () => {
+    const s = board({ hand: ["bootScraper:7", "palm:3", "palm:3", "palm:3"], foes: [{}, { pull: 2 }, { pull: 3 }, { pull: 9 }] });
+    expect(hulls(press(s, "grab:a1:f4", "strike:a0:f1"))).toEqual([93, 100, 100, 100]);
+    expect(hulls(press(s, "grab:a1:f2", "strike:a0:f1"))).toEqual([100 - 14, 100, 100, 100]);
+    expect(hulls(press(s, "grab:a1:f2", "grab:a2:f3", "strike:a0:f1"))).toEqual([100 - 21, 100, 100, 100]);
+    expect(hulls(press(s, "grab:a1:f2", "grab:a2:f3", "strike:a0:f2"))).toEqual([100, 100 - 14, 100, 100]);
   });
   it("Boot Scraper, grown its own way: the wreck is in a cubicle, whoever held the foe, or drifts with none free", () => {
     const at = (o: object) => press(board({ hand: ["bootScraper+own", "palm"], foes: [{ hull: 7 }, {}], ...o }), "grab:a1:f1", "strike:a0:f1"), s = at({});
@@ -205,8 +211,8 @@ describe("taken commons", () => {
     expect(at({ cubicles: [0], crates: 1 }).things.find((x) => x.kind === "wreck")?.home).toBe(null);
   });
   it("Boot Scraper, Both Boots: what is over goes on, each foe once", () => {
-    expect(hulls(press(board({ hand: ["bootScraper+metal:7"], foes: [{ hull: 2 }, { hull: 1 }, {}] }), "strike:a0:f1"))).toEqual([96 - Number(TAKEN.bootScraper.n.more)]);
-    expect(hulls(press(board({ hand: ["bootScraper+metal:7"], foes: [{}, { hull: 2 }] }), "strike:a0:f2"))).toEqual([95 - Number(TAKEN.bootScraper.n.more)]);
+    expect(hulls(press(board({ hand: ["bootScraper+metal:7"], foes: [{ hull: 2 }, { hull: 1 }, {}] }), "strike:a0:f1"))).toEqual([96]);
+    expect(hulls(press(board({ hand: ["bootScraper+metal:7"], foes: [{}, { hull: 2 }] }), "strike:a0:f2"))).toEqual([95]);
   });
 
   it("Letterbox: takes a shot out of the foe's plan and has it as a shell; not from a caught foe", () => {

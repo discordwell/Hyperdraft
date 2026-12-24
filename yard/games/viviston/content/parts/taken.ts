@@ -192,21 +192,23 @@ export const frontDoor = part({
   },
 });
 
-const scrape = (c: C, a: Hand, n: { readonly more: number }, id: string): number => c.power(a) + (c.holders(id).length === 0 ? n.more : 0);
+const scrape = (c: C, a: Hand, n: { readonly more: number }, id: string | null): number => c.power(a) + n.more * c.s.foes.filter((f) => f.id !== id && c.caught(f)).length;
 export const bootScraper = part({
-  id: "bootScraper", name: "Ram Head", family: "taken", rarity: "common", looks: "horn", grip: 9, places: 1, n: { more: 6 },
-  text: "Can't hold. Hits a ship for its grip, and {more} harder if no hand holds that ship.",
-  job: "hurts what cannot be held",
+  id: "bootScraper", name: "Ram Head", family: "taken", rarity: "common", looks: "horn", grip: 7, places: 1, n: { more: 7 },
+  // By the other ships that are caught, where it was by the hands on the one it hits: the more she holds fast, the harder it is (asked for so, 2026-12-24).
+  text: "Can't hold. Hits a ship for its grip, and {more} harder for each other ship that is caught.",
+  job: "the more ships are held fast, the harder it hits the one that is not",
+  now: { text: "Hits a free ship for {sum} now.", n: (c, a, n) => { const sum = scrape(c, a, n, null); return sum === c.power(a) ? null : { sum }; } },
   on: {
     canGrab: () => false,
     strike: (c, a, n, id) => { const f = c.foe(id); if (f) c.hurt(f, scrape(c, a, n, id), a); },
   },
   own: {
-    name: "Clean Break", grip: 11, text: "If that ship breaks, its wreck is stowed at once.",
+    name: "Clean Break", grip: 9, text: "If that ship breaks, its wreck is stowed at once.",
     on: { anyBroke: (c, a, _n, what) => { const x = what.by === a.id ? c.thing(what.wreck) : undefined; if (x) c.stow(x); } },
   },
   metal: {
-    name: "Carries Through", grip: 12, text: "If that ship breaks, the rest of the hit goes to the next ship to the right.",
+    name: "Carries Through", grip: 9, text: "If that ship breaks, the rest of the hit goes to the next ship to the right.",
     on: {
       strike: (c, a, n, id) => {
         const done: string[] = [];

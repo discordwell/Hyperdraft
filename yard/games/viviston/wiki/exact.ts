@@ -122,7 +122,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "The one with the most grip pays. If there is no other hand on it, this one does.",
   },
   bootScraper: {
-    as: "It is limp after. It cannot take hold of anything. A ship that is caught with no hand on it is not held.",
+    as: "It is limp after. It cannot take hold of anything. The ship it hits is not one of the others, caught or not. A ship that is caught with no hand on it is caught, too.",
     own: "Even if another hand held that ship: it lets go. With no cubicle free, the wreck is left as by any other hit.",
     metal: "On and on, as long as something is left over. Each ship once. Whether the hit is harder is asked of the first ship only.",
   },
