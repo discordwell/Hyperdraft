@@ -67,6 +67,8 @@ export type Stands = {
   readonly looks?: number | undefined;
   /** How far its front is turned from the one who plays, to the side it goes off to for good, degrees: less for one whose file shows nothing of its back. */
   readonly away?: number | undefined;
+  /** How much of the light behind him is left on him as his blow lands, 0 to 1: one in flat plates turns them to it with his back, and all of each is as bright then as that lamp is. Absent: all of it. */
+  readonly rim?: number | undefined;
   /** What it makes of a move of whoever plays, by its name, where it copies them (copies.ts). Absent: it does not. */
   readonly copies?: ((name: string) => Copy | null) | undefined;
   /** What it does once in a while as it only stands there and is not ready for a blow (idles.ts). Absent: it breathes. */
@@ -191,8 +193,8 @@ function mouthOf(model: THREE.Object3D, toward: 1 | -1): THREE.Object3D | null {
 }
 
 const LYING_MS = 1e4;
-/** In what share of its way down a thing of his is off him. */
-const LETS_GO = 0.12;
+/** In what share of its way down a thing of his is off him; and a piece of what he bears, off the rest of that. */
+const LETS_GO = 0.12, PARTS = 0.3;
 /** Where a thing that goes its own way is at a moment of that (joints.ts `Apart`). */
 function apartAt({ goes }: Apart, by: number): readonly [number, number, number, number, number] {
   const next = goes.findIndex(([at]) => at > by), b = goes[next === -1 ? goes.length - 1 : next]!, a = goes[next === -1 ? goes.length - 1 : Math.max(0, next - 1)]!, u = b[0] > a[0] ? (by - a[0]) / (b[0] - a[0]) : 1;
@@ -392,12 +394,12 @@ export function stand(figure: Figure, as: Stands): Cast {
   // What goes its own way as he falls, and where each of it stands as he does; and what of that is off him now.
   const pieces = Object.entries(figure.apart).flatMap(([name, way]) => {
     const bone = model.getObjectByName(name);
-    return bone === undefined || way.goes.length === 0 ? [] : (bones.hold(bone), [{ bone, way, stood: standsOf(bone, root) }]);
+    return bone === undefined || way.goes.length === 0 ? [] : (bones.hold(bone), [{ bone, way, lets: bone.parent?.name === figure.bears ? PARTS : LETS_GO, stood: standsOf(bone, root) }]);
   }), gone = new Set<THREE.Object3D>();
   /** Each on its own way to the floor, `by` of it, 0 to 1. */
   function comesApart(by: number, left: number): void {
-    for (const { bone, way, stood } of pieces) {
-      const k = soft(clamp((by - way.goes[0]![0]) / LETS_GO)) * left;
+    for (const { bone, way, lets, stood } of pieces) {
+      const k = soft(clamp((by - way.goes[0]![0]) / lets)) * left;
       if (k === 0) continue;
       gone.add(bone);
       const [x, y, z, turned, tipped] = apartAt(way, clamp(by)), now = standsOf(bone, root), rad = THREE.MathUtils.degToRad;
@@ -709,7 +711,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       // What he held is out of his hands. Hers, with nothing in them, are as she has them.
       if (felled && figure.rides === null) for (const side of [1, -1] as const) fingers?.(side, soft(clamp((felled.ms / lands - OPENS[0]) / (OPENS[1] - OPENS[0]))) * left);
       makes?.(look(time, { told, hit, swing, blow, idle: copied, free: does === "stands" && (waits.far === 0 || waits.blow?.waits?.keeps === true) }));
-      behind.value = THREE.MathUtils.lerp(1, LYING_LIT, clamp(Math.abs(lies)));
+      behind.value = THREE.MathUtils.lerp(swing && blow ? THREE.MathUtils.lerp(1, as.rim ?? 1, soft(swing.at) * swing.left) : 1, LYING_LIT, clamp(Math.abs(lies)));
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);
       pictures?.follows();
       hangs?.(time, root.localToWorld(under.set(0, as.ground, 0)).y, felled ? (fallen!.spreads ?? 0) * left : 0, felled ? (fallen!.shuts ?? 0) * left : 0, gone);

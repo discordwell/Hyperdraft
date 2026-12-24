@@ -172,13 +172,14 @@ Twelve rooms, two meetings a deck, from boards that runs brought to the end of A
 
 | | before | now | the worst single turn of the 24, before and now |
 |---|---|---|---|
-| the first ten cards | 15.7, 5.0 | 25.4, 4.9 (two fell) | 27, 42 |
-| cards at random | 10.6, 3.7 | 11.6, 3.8 | 23, 33 |
-| cards chosen | 12.0, 3.3 | 10.4, 3.1 | 19, 24 |
+| the first ten cards | 15.7, 5.0 | 29.4, 4.8 (two fell) | 27, 46 |
+| cards at random | 10.6, 3.7 | 12.3, 3.8 | 23, 33 |
+| cards chosen | 12.0, 3.3 | 11.4, 3.1 | 19, 27 |
 
-A Greedygut's Bite is 40, the Bought's Lash Out 28, a Trooper's Bayonet 21, a Privateer's Fee 20. Two or three of those in one turn would
-end a middling deck that saw them come, so the men of a room take turns (`ORDERS2`): the first hard moves of a room are 50 health at
-the most, all of them together with nobody felled. Before that it was up to 69 at the Flyover. The act's first fight used to have its second Greedygut step
+A Greedygut's Bite is 40, the Bought's Lash Out 28, a Trooper's Bayonet 21, a Privateer's Fee 20. All of them at once
+would end a middling deck that saw them come (69 at the Flyover), and in whole runs 16 of 37 fights were over in two or three turns, before a
+third move is made. So the hardest move of a room comes on her second turn, from as many of them as make 50 together with nobody
+felled (`HARD_ORDERS2`). In Gravy and The Long Trench that is the Greedygut's Bite, and the other waits. The act's first fight used to have its second Greedygut step
 in with his teeth in her, and that alone cost a chosen deck 20 more, so he takes hold of her first.
 
 Regular's Act 2 stays as it was, since a newcomer's small deck is just whom this meets. There whoever steps in still hits

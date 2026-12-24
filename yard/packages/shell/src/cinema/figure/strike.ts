@@ -60,6 +60,8 @@ function sunk(a: Pose, by: Sinks, far: number | Felt): Pose {
 const STRIKES: Readonly<Record<Part, readonly [number, number]>> = { front: [0, 0.8], back: [0, 0.9], hips: [0, 0.92], head: [0, 1], trunk: [0.08, 1], other: [0, 1], hand: [0.12, 1], holds: [0.2, 1], bears: [0, 1], rides: [0, 0.9], grips: [0, 0.6] };
 const GATHERS: Readonly<Record<Part, readonly [number, number]>> = { hand: [0, 0.8], holds: [0, 0.8], other: [0, 0.8], trunk: [0.05, 0.85], head: [0, 0.7], hips: [0.1, 0.95], back: [0.3, 1], front: [0.35, 1], bears: [0.1, 1], rides: [0.1, 1], grips: [0.2, 1] };
 
+/** How much sooner his hand is off what he bears than it is down, as he falls. */
+const OFF_IT = 3;
 const lerpBorne = (a: Borne, b: Borne, k: number): Borne => mixed(a, b, k) as Borne;
 
 /** How far of a kind of body whose arm hangs in one piece it can be pushed out, and whose leg is one piece it can be set out and drawn, as shares of its height and of the leg. */
@@ -427,17 +429,19 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
   })();
   /** How he has it in this frame before any blow: where it stands, or as his way over the floor has it. */
   let goesWith: Borne = STOOD, heldOut = 0;
-  /** Has it so, never in the floor, no further from him than his arm is long, his hand on it. */
-  function bears(p: Borne): void {
+  /** Has it so, never in the floor, no further from him than his arm is long, his hand on it. `held`: how much of his hold there still is, 0 to 1. */
+  function bears(p: Borne, held = 1): void {
     if (borne === null) return;
     const { bone, limb, rest, middle, corners } = borne, turn = about(X, rad(p.leans ?? 0)).multiply(about(Z, -toward * rad(p.tips))), at = middle.clone().add(new THREE.Vector3(toward * (p.ahead + heldOut), p.up, p.out ?? 0).multiplyScalar(tall));
     const placed = (point: THREE.Vector3): THREE.Vector3 => point.clone().sub(middle).applyQuaternion(turn).add(at);
     at.y += Math.max(0, ground - Math.min(...corners.map((c) => placed(c).y)));
-    const from = standsOf(limb.bones[0], root).at, most = (limb.long[0] + limb.long[1]) * HOLDS, off = placed(limb.rest[2].at).sub(from), level = Math.sqrt(Math.max(0, most * most - off.y * off.y - off.z * off.z));
-    at.x += THREE.MathUtils.clamp(off.x, -level, level) - off.x;
-    const grip = placed(limb.rest[2].at);
-    reaches(idle!, grip, angleOf(grip.clone().sub(from)));
-    put(limb.bones[2], turn.clone().multiply(limb.rest[2].turn), root);
+    if (held > 0) {
+      const from = standsOf(limb.bones[0], root).at, most = (limb.long[0] + limb.long[1]) * HOLDS, off = placed(limb.rest[2].at).sub(from), level = Math.sqrt(Math.max(0, most * most - off.y * off.y - off.z * off.z));
+      at.x += (THREE.MathUtils.clamp(off.x, -level, level) - off.x) * held;
+      const hand = standsOf(limb.bones[2], root), grip = hand.at.lerp(placed(limb.rest[2].at), held);
+      reaches(idle!, grip, angleOf(grip.clone().sub(from)));
+      put(limb.bones[2], hand.turn.slerp(turn.clone().multiply(limb.rest[2].turn), held), root);
+    }
     put(bone, turn.clone().multiply(rest.turn), root);
     move(bone, placed(rest.at), root);
   }
@@ -661,6 +665,10 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
       // All of the way down is his here, whatever his coat takes of a blow's.
       pose(between(from, { ...ends, hips: { ...ends.hips, down: ends.hips.down / (crouch || 1) } }, (name) => share[name]), sits > 0, Math.max(most(far), sits, stood.far), 0, 0, 1 - stood.far);
       leaves = false;
+      // What he bore is let go where the blow has it, and stands up again from there while it opens.
+      for (const piece of loose) piece.opens((piece.by.gape ?? 0) * Math.min(1, far.holds));
+      settle(root);
+      bears(lerpBorne(from.bears ?? STOOD, STOOD, hands), 1 - soft(Math.min(1, OFF_IT * hands)));
     },
     rises(from, to, by, lies) {
       settle(root);
