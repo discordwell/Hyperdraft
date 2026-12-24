@@ -70,7 +70,7 @@ function Dark({ of, up, lift }: { readonly of: Props["model"]["obs"]; readonly u
   return !wanted ? null : <i className="hf-dark" data-up={up} aria-hidden="true" />;
 }
 /** So long after the dark begins to go she is seen well enough, and the ships far off with her, ms. */
-const SEEN = 200;
+const SEEN = 140;
 /** As a fight begins she comes out of the dark with the doors of her back open, and they fall shut; one that goes on has them shut (asked for so, 2026-12-23). The great one of the last act comes in a sound of its own. */
 function useDoors(fight: Fight | null, up: boolean, lowers: boolean, won: boolean | null): Pick<Told, "open" | "swings"> {
   const since = useRef(0); useEffect(() => { if (up) since.current = performance.now(); }, [up]);

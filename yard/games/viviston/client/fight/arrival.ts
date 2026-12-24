@@ -31,7 +31,7 @@ const NEARLY = 0.15;
 /** They wait so long for her doors at the most, s. */
 const HOLDS = 12;
 /** How large they are seen when they are seen first, and how much nearer they come from there however long it takes. */
-const FAR = 0.13, NEARER = 0.12, CREEPS = 1.1;
+const FAR = 0.14, NEARER = 0.3, CREEPS = 1.3;
 
 const share = (x: number): number => Math.max(0, Math.min(1, x));
 const soft = (x: number): number => { const k = share(x); return k * k * (3 - 2 * k); };
@@ -79,7 +79,7 @@ export class Arrival {
     // From where it sets out it is never seen to stop: it creeps on until then.
     const crept = NEARER * (1 - Math.exp(-Math.max(0, now - (this.began ?? now) - Math.max(0, takes + t) * this.quick) / CREEPS)), far = FAR + crept, u = 1 - left;
     const how = this[people](u, Math.max(0, t / slow), nth), size = far + (1 - far) * how.size, from = this.from(people, nth, to, page), way = far * 0.8 + (1 - far * 0.8) * how.way;
-    return { at: { x: from.x + (to.x - from.x) * way, y: from.y + (to.y - from.y) * way + how.falls * page.z }, size, lean: how.lean, dark: 0.5 * (1 - share(u / 0.4)), flash: how.flash, over: t >= MANNER[people].rests * slow };
+    return { at: { x: from.x + (to.x - from.x) * way, y: from.y + (to.y - from.y) * way + how.falls * page.z }, size, lean: how.lean, dark: 0.35 * (1 - share(u / 0.4)), flash: how.flash, over: t >= MANNER[people].rests * slow };
   }
   /** The point of the sky out of which it comes. */
   private from(people: People, nth: number, to: Spot, { w, h, bar }: Over): Spot {
