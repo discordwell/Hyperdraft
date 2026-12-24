@@ -108,10 +108,10 @@ export const GATE_ACT = 3;
 
 /**
  * What an Unknown is drawn as from the room before it on (content/map.ts `odd`; as asked, 2026-12-24): a room one hand
- * long wears shut eyes, since everything outside his cage sleeps in every one of them, and a fight the fight's cross.
+ * long wears a shut eye, since everything outside his cage sleeps in every one of them, and a fight the fight's cross.
  */
 const OPENED = { asleep: "odd-asleep", fight: "odd-fight" } as const;
-/** The word for a room that wears shut eyes. */
+/** The word for a room that wears the shut eye. */
 export const ASLEEP_WORD = "Asleep";
 
 /** The run's map with each Unknown he has seen into under the kind it is drawn as. */

@@ -1345,8 +1345,10 @@ function PhoneEnds(props: { readonly ends: CageTurn["ends"]; readonly hp: number
   const gate = useEndGate(), points = useEndPointed(props.point);
   if (press === null && over === null) return null;
   const then = (o: CageTurn["ends"][number]) => props.then.find((x) => x.payload === o.payload);
-  const { top, bottom } = props.l.phone.split;
-  const whole = props.l.ends;
+  const { split } = props.l.phone, whole = props.l.ends;
+  // The prizes under HOLD DOOR take a second row there: its height comes from the taller button under it.
+  const more = over !== null && takesPrizes(over, then(over)) ? 12 : 0;
+  const top = { ...split.top, h: split.top.h + more }, bottom = { ...split.bottom, y: split.bottom.y + more, h: split.bottom.h - more };
   if (press !== null && over?.payload === "enter") {
     // The two choices at the open door, of one size (cage.tsx `DoorChoices`).
     const h = Math.floor((whole.h - 6) / 2);
@@ -1379,6 +1381,9 @@ function pxIn(words: string, w: number, most: number): number {
   return px;
 }
 
+/** Whether HOLD DOOR says what he takes home by it, now or as the card in the air would have it (a room one hand long). */
+const takesPrizes = (o: CageTurn["ends"][number], then: CageTurn["ends"][number] | undefined): boolean => o.payload === "hold" && [o, then].some((x) => (x?.oneHand?.pays.length ?? 0) > 0);
+
 function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly hp: number; readonly then?: CageTurn["ends"][number] | undefined; readonly waits?: Awaited; /** At the open door of SCP-3125's room: END TURN walks away. */ readonly atDoor?: true; readonly noHold: string | null; readonly free: Free | null; readonly lit?: boolean; readonly r: Rect }) {
   const o = props.o;
   const face = END_FACE[o.payload];
@@ -1388,8 +1393,9 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly hp: n
   const main = props.atDoor === true ? o.payload === "enter" : o.payload === "press";
   const tall = props.r.h >= 80;
   // END TURN under HOLD DOOR has its marks on a line of the button's whole width: up to four stand there, and beside the
-  // disc the price ran out of the button (2026-12-22).
-  const under = !tall && face.glyph === null && props.atDoor !== true;
+  // disc the price ran out of the button (2026-12-22). So has HOLD DOOR where it has prizes to say (as seen, 2026-12-24).
+  const prizes = takesPrizes(o, props.then);
+  const under = !tall && (face.glyph === null || prizes) && props.atDoor !== true;
   // What the button says in a room one hand long is longer (cage.tsx `endWords`): beside HOLD DOOR its disc stands smaller for it.
   const words = face.word ?? endWords(props.then ?? o), long = under && words.length > END_TURN_WORDS.length;
   const disc = long ? 22 : Math.min(tall ? (o.oneHand === undefined ? 44 : 32) : 32, props.r.h - (under ? 20 : 12));
@@ -1398,7 +1404,7 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly hp: n
   const sinks = o.payload === "enter" || o.sinks === undefined ? null : <SinksTab name={o.sinks.name} w={props.r.w - 12} narrow={!tall} />;
   const named = (
     <>
-      {face.glyph === null ? <EndFace size={props.atDoor ? Math.min(26, disc) : disc} lit={props.lit === true} /> : <Glyph name={face.glyph} size={Math.min(26, disc)} />}
+      {face.glyph === null ? <EndFace size={props.atDoor ? Math.min(26, disc) : disc} lit={props.lit === true} /> : <Glyph name={face.glyph} size={prizes ? 18 : Math.min(26, disc)} />}
       <span style={{ display: "flex", flexDirection: "column", alignItems: tall ? "center" : "flex-start", gap: 2 }}>
         <FreeCards free={props.free} inControl={tall ? "wide" : "narrow"} />
         <span {...(face.word !== null || words === endWords(o) ? {} : { "data-preview": "" })} className="display" style={{ fontSize: wordPx, lineHeight: 1, whiteSpace: "nowrap", ...(face.word !== null || words === endWords(o) ? {} : IN_THE_AIR) }}>

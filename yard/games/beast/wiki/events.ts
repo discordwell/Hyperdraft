@@ -103,7 +103,7 @@ export const eventKinds: readonly EventKind[] = [
   { id: "storeroom", name: "After your first fight", line: "Take one trophy, or none.", pic: "glyph:trophy" },
   {
     id: "one-hand", name: "Unknown rooms, one hand long", stop: "unknown", pic: "glyph:lids",
-    line: "The map shows shut eyes from the room before. Everything outside your cage is asleep, and walking on costs nothing. A card that frightens a thing wakes it, and noise doesn't. You get every prize you reach, and no other prize money or cards but what a dare wins.",
+    line: "The map shows a shut eye from the room before. Everything outside your cage is asleep, and walking on costs nothing. A card that frightens a thing wakes it, and noise doesn't. You get every prize you reach, and no other prize money or cards but what a dare wins.",
   },
   { id: "fight", name: "Unknown rooms with a fight", stop: "unknown", pic: "glyph:fight", line: "The map shows a fight's cross from the room before. They pay as any fight does. Two of them never come in a row." },
 ];
@@ -118,7 +118,7 @@ const more = (word: string): readonly string[] => runParts(game)[0]!.lines.filte
 const WORDS: Readonly<Record<string, string>> = { rest: "rest", shop: "shop" };
 /** What a player types for a stop before they know its name here. */
 const ASKS: Readonly<Record<string, readonly string[]>> = {
-  "hard-fight": ["elite", "elites"], unknown: ["question mark", "?", "mystery", "event", "events", "what is an unknown room", "what does the question mark on the map mean"], lockers: ["treasure", "chest", "free trophy"],
+  "hard-fight": ["elite", "elites"], unknown: ["question mark", "?", "mystery", "event", "events", "what is an unknown room", "what does the question mark on the map mean", "closed eye", "what does the eye on the map mean"], lockers: ["treasure", "chest", "free trophy"],
   rest: ["campfire", "sleep", "heal", "upgrade a card", "what does a rest do", "what can I do at a rest"], shop: ["merchant", "store", "buy", "vending machine", "remove a card"], boss: ["last fight", "stairs", "gate"],
 };
 const asks = (id: string): Pick<StopEntry, "asks"> => (ASKS[id] === undefined ? {} : { asks: ASKS[id] });

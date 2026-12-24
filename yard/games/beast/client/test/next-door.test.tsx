@@ -1,5 +1,5 @@
 // From the room before it one sees what an Unknown is (content/map.ts `odd`; as asked, 2026-12-24): a room one hand long
-// wears shut eyes on the plan and a fight the fight's cross, and each says so when pointed at; one further off is a question
+// wears a shut eye on the plan and a fight the fight's cross, and each says so when pointed at; one further off is a question
 // mark still. What the plan showed is what he walks into, and what it says of a sleeping room is true of every one.
 
 import { createElement } from "react";
@@ -61,7 +61,7 @@ function drawn(markup: string, id: string): { readonly sign: string; readonly ti
 }
 
 describe("an Unknown, from the room before it", () => {
-  it("wears shut eyes where everything sleeps and the fight's cross where it is a fight, on a desk and on a phone, and further off a question mark", () => {
+  it("wears a shut eye where everything sleeps and the fight's cross where it is a fight, on a desk and on a phone, and further off a question mark", () => {
     const seen = { asleep: 0, fight: 0, unknown: 0 };
     for (const [i, s] of BOARDS.entries())
       for (const [w, h] of [[1728, 934], [844, 390]] as const) {
@@ -112,7 +112,7 @@ describe("an Unknown, from the room before it", () => {
     expect(view(UNKNOWN_STOP)).toBe("");
   });
 
-  // What the shut eyes say, of every room that wears them: somebody sleeps outside the cage, and to end the one hand with no
+  // What the shut eye says, of every room that wears it: somebody sleeps outside the cage, and to end the one hand with no
   // card played takes no health and gives nothing, also where some are in the cage as he walks in.
   it("is true of every room one hand long, on both settings", () => {
     for (const id of ROOMS)
