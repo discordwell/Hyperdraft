@@ -8,7 +8,7 @@ import type { Act, Told } from "../stage/director.ts";
 import { graphicsOf } from "../stage/graphics.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
-import { type Easel, easel } from "./easel.ts";
+import { type Easel, type Size, easel } from "./easel.ts";
 import { drawFaint } from "./faint.ts";
 import { paintedTexture } from "./painted-texture.ts";
 import { rehearsal } from "./rehearsal.ts";
@@ -349,7 +349,7 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   }
   const unseen = title ? undefined : rehearsal(renderer,actors,camera);
   const cast = new Map<string,ReturnType<typeof actor>>();
-  let width = 0, height = 0;
+  let width = 0, height = 0, own: Size = [1,1];
   // The buffer at the stage's resolution for the window and the design box's scale (stage/resolution.ts), as the 2D stage
   // draws it, under the 3D stage's own caps. Regression (the join of block world's two lines, 2026-12-13): read at the
   // window's pixel ratio alone, a stage in a box scaled to 1.2 drew 1440 buffer pixels across where 1728 show
@@ -362,6 +362,7 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
     const nextWidth = Math.max(1,Math.round(canvas.clientWidth * ratio));
     const nextHeight = Math.max(1,Math.round(canvas.clientHeight * ratio));
     if (width === nextWidth && height === nextHeight && wholeNow === whole) return;
+    own = [nextWidth,Math.max(1,Math.round(Math.round(canvas.clientHeight * whole) * ratio))];
     wholeNow = whole;
     width = nextWidth;
     height = nextHeight;
@@ -525,7 +526,7 @@ export function world(on:HTMLCanvasElement | Easel, style:Cinema, backdrop:strin
   const body = (id:string) => cast.get(id)?.body ?? {low:-.5,high:.5};
   /** How bright the motes are, 0 to 1. */
   const dust = (light:number) => { motes.material.opacity = light; };
-  return {size,look,lens,sees,place,rename,plays,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
+  return {size,/** The canvas's size with nothing under the stage's foot. */ own: () => own,look,lens,sees,place,rename,plays,built,stands,body,draw,dust,camera,shots,mouthOf,chestOf,
     /** Where the figures stand, for one a game builds, moves and takes away itself. */
     actors, destroy() {
     release(actors);
