@@ -121,7 +121,7 @@ What a rule does is one of these, always with the same picture. The first three 
 | takes | he takes a trick of hers | `seized` |
 | harder | he hits her harder | `hit` |
 | up | he gets up again | `gets_up` |
-| plate | a plate comes off the Pay Wagon, for so much | `plate` |
+| plate | a plate comes off the Pay Wagon, for so much, with a minus | `plate` |
 | coin | it costs her so much coin | `fee` |
 | short | so many cards fewer in her next hand | `shorthanded` |
 | thrown | a card of hers is out of her deck for good | `deck` |
@@ -160,7 +160,7 @@ on the map and under the pointer, and not on the sign in a fight.
 | Health and Safety | `rules` | 12+: what a landing must be for the Inspector | a landing that big | **harder** +3, for each turn she rides |  |
 | The Reading Room | `lamp` | 2/3: tricks played this turn | the next trick is the third | (**not here** 0) |  |
 | Old No | `signs` | (3: signs that stand) | a landing that takes one down | (**gets up**) |  |
-| The Pay Wagon | `doors` | (2: men who still want their pay) | her Block stops all of a man's hit | **plate** 40; **harder** +4, on every shot from her next turn |  |
+| The Pay Wagon | `doors` | (2: men who still want their pay) | her Block stops all of a man's hit | **plate** −40; **harder** +4, on every shot from her next turn |  |
 | The Town Clock | `hour` | 5: the hour its hand shows | never | none: what the hour costs stands over the clock, in LAND and on RIDE ON |  |
 | The Giant at the Gate | `hammers` | none: what each takes stands on the hammer itself, and on LAND and RIDE ON | never | **heavier** +8, a hammer: the one that hit her |  |
 
@@ -210,7 +210,7 @@ on the map and under the pointer, and not on the sign in a fight.
 | Private View | `cloth` | the kind her bar has most of, and by how many; none while two are level | in the colour of a loss while this line would clear the room | what clearing it costs with the bar as it is: **health** −16, **coin** 50 or **short** 2 |  |
 | Lord Alabaster, The Clean Floor | `marks` | 2/4: marks on his floor, of those it wants before she can land on him; from then on only how many | it has them | **hits them** 160, 80 a mark, as the turn ends; **health** −2, 1 a mark, 2 on the last floor |  |
 | Lord Alabaster, The Deep End | `deep` | ×2: what the step she is on counts, for her landing and his blow alike | on every step under the first | (**hits them** harder, **you** harder), **costs you health** −4, what a landing's sand takes past her Block, from turn 2; RIDE ON has the next step's ×3 and its own sand |  |
-| Lord Alabaster, The Collection | `hung` | (4: pieces of the park still over the pool) | never | **harder** +25, a piece that falls, while one hangs; **points** ×2, those of a kind whose piece is down, from the first that is |  |
+| Lord Alabaster, The Collection | `hung` | (4: pieces of the park still over the pool) | never | (**harder** +25, a piece that falls, while one hangs): it stands on each of them; **points** ×2, those of a kind whose piece is down, from the first that is |  |
 
 ### The Last Park
 

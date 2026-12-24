@@ -6,6 +6,7 @@ import { expect, it, vi } from "vitest";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import type { HandLies } from "../hand-on.ts";
 import { HAND_PLACE, KEPT_MS, SETS_OUT_MS, useHandOn } from "../hand-on.ts";
+import { Once } from "../once.tsx";
 import { HAND_ROW } from "../table.tsx";
 
 const ROOM = 1300;
@@ -37,6 +38,35 @@ it("the card the pointer rests on is up again once another was played by its num
   expect(up()).toBe(3);
   await act(async () => on.zone.onPointerLeave({ pointerType: "mouse" } as unknown as PointerEvent));
   expect(up()).toBeNull();
+});
+
+// Regression (a machine that leaves the mouse where it pressed, 2026-12-24): the stop of the map she went on by lay where the
+// second card of the fight came to lie. It stood up, and the fight's first page told what playing it would do.
+it("a fight that comes brings no card up under a mouse that only lies there", async () => {
+  let on!: ReturnType<typeof useHandOn>, lies!: HandLies, goes!: (page: "map" | "fight") => void;
+  const Hand = () => {
+    on = useHandOn();
+    on.zone.ref.current = ZONE;
+    lies = on.lay([1, 2, 3, 4, 5], ROOM, HAND_ROW, null, false);
+    return null;
+  };
+  const Pages = () => {
+    const [page, setPage] = useState<"map" | "fight">("map");
+    goes = setPage;
+    return <Once key={page}>{page === "fight" && <Hand />}</Once>;
+  };
+  const { tells, of } = await mounted(<Pages />);
+  const mouse = (clientX: number) => ({ pointerType: "mouse", clientX, clientY: 700, target: null }) as unknown as PointerEvent;
+  await tells("pointermove", mouse(ROOM / 2));
+  await tells("pointerdown", mouse(ROOM / 2));
+  await act(async () => goes("fight"));
+  await act(async () => on.zone.onPointerEnter(mouse(ROOM / 2)));
+  expect(lies.at).toBe(-1);
+  expect(of("body")[0]).toHaveProperty("data-mouse-lies");
+  await tells("pointermove", mouse(ROOM / 2 + 6));
+  await act(async () => on.zone.onPointerMove(mouse(ROOM / 2 + 6)));
+  expect(lies.at).toBe(2);
+  expect(of("body")[0]).not.toHaveProperty("data-mouse-lies");
 });
 
 // Regression (Act 1 played on the page, 2026-12-24): a Scry answered by the mouse gave the focus back to the first card, which stood up
@@ -119,6 +149,25 @@ it("cards keep their places for the thumb that has played one, and a press as th
     await wait(100);
     await act(async () => void (picks = thumb()));
     expect(picks).toBe(at(moved[1] + 10));
+    await tells("pointerup", {});
+
+    // On a page slow to draw they are seen to close up later than they do, and the thumb goes by what it sees.
+    vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => setTimeout(() => f(performance.now()), SETS_OUT_MS));
+    const stood = seen();
+    stood.delete(5);
+    await press(stood.get(6)! + 10);
+    await tells("pointerup", {});
+    await act(async () => plays([1, 2, 4, 6, 7]));
+    await wait(KEPT_MS);
+    const gone = [...stood].find(([uid, x]) => ![uid, undefined].includes(at(x + 10)))!;
+    const late = () => on.finger({ type: "pointerdown", clientX: gone[1] + 10, timeStamp: performance.now(), target: new Place(at(gone[1] + 10)) } as unknown as PointerEvent);
+    await wait(2 * SETS_OUT_MS + 100);
+    await act(async () => void (picks = late()));
+    expect(picks).toBe(gone[0]);
+    await tells("pointerup", {});
+    await wait(SETS_OUT_MS);
+    await act(async () => void (picks = late()));
+    expect(picks).toBe(at(gone[1] + 10));
   } finally {
     vi.useRealTimers();
   }
