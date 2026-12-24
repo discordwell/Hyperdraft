@@ -34,6 +34,13 @@ export const oreInks = (metal: number): CSSProperties => {
   return ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
 };
 
+/** A gem in its metal's inks: the one sign of ore on every page, her belt, the map and the seam's block (as asked, 2026-12-24). */
+export const Nugget = (props: { readonly metal: number; readonly size: number; readonly style?: CSSProperties }) => (
+  <span style={{ display: "inline-flex", ...oreInks(props.metal), ...props.style }}>
+    <Glyph name="ore" size={props.size} />
+  </span>
+);
+
 /**
  * Ore of one metal: the nugget filled with the metal's ink, its veins paper, and the count beside it,
  * with its words in a tooltip. A metal the skin has no ink for keeps the glyph's own slate.
@@ -41,9 +48,7 @@ export const oreInks = (metal: number): CSSProperties => {
 export function OreCount(props: { readonly metal: number; readonly n: number; readonly field?: string | undefined; readonly size?: number | undefined }) {
   return (
     <>
-      <span style={{ display: "inline-flex", ...oreInks(props.metal) }}>
-        <Glyph name="ore" size={props.size ?? 18} />
-      </span>
+      <Nugget metal={props.metal} size={props.size ?? 18} />
       <span data-value-of={props.field}>{props.n}</span>
     </>
   );

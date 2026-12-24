@@ -15,7 +15,7 @@ import { CLOSE_TIP } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { OPENS_ONLY, RulesButton, SettingsButton } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { type TipWords, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { GOLD_LINE, ORE_LINE, UNKEPT, dugWords, kitDoes, metalHex, oreInks, oreItems, oreWords } from "../bar.tsx";
+import { GOLD_LINE, Nugget, ORE_LINE, UNKEPT, dugWords, kitDoes, metalHex, oreItems, oreWords } from "../bar.tsx";
 import { STILL_CSS, frameCell as cellAt, usePixels } from "../card.tsx";
 import { FoundSign, dealsInCards } from "../found.tsx";
 import { Flights } from "../gave.tsx";
@@ -105,11 +105,6 @@ function Gold(props: { readonly n: number; readonly short: number; readonly paid
   );
 }
 
-const Nugget = (props: { readonly metal: number; readonly size: number; readonly style?: CSSProperties }) => (
-  <span style={{ display: "inline-flex", ...oreInks(props.metal), ...props.style }}>
-    <Glyph name="ore" size={props.size} />
-  </span>
-);
 type OreHeld = { readonly metal: number; readonly n: number; readonly dug: number };
 /** One metal of her ore by its nugget, and the ore of it won in this fight, dashed until the fight is won. */
 function Metal(props: { readonly x: OreHeld; readonly phone: boolean; readonly back: boolean; readonly tip?: ReturnType<typeof useTip> }) {

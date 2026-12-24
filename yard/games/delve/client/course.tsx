@@ -16,6 +16,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Nugget, oreInks } from "./bar.tsx";
 import { Card } from "./card.tsx";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -167,7 +168,7 @@ function Block(props: {
   // it, by name with its words, which take no press of their own; over a laid card, only the marks, under its name.
   const phone = isPhone(l);
   const sand = b.sand === undefined || props.covered ? null : b.sand;
-  const rows: readonly Listed[] = !phone ? props.signs : [...props.signs, ...(b.rime ? [{ glyph: "frozen", ...FROZEN }] : []), ...(sand === null ? [] : [{ glyph: "tier", n: sand, ...sandWords(sand) }]), ...(seamHere === null ? [] : [{ glyph: "seam", n: course.seam.ore, title: seamHere.title, line: seamHere.line }]), ...builtListed(built), ...props.listed];
+  const rows: readonly Listed[] = !phone ? props.signs : [...props.signs, ...(b.rime ? [{ glyph: "frozen", ...FROZEN }] : []), ...(sand === null ? [] : [{ glyph: "tier", n: sand, ...sandWords(sand) }]), ...(seamHere === null ? [] : [{ glyph: "ore", pic: <Nugget metal={course.seam.metal} size={20} />, n: course.seam.ore, title: seamHere.title, line: seamHere.line }]), ...builtListed(built), ...props.listed];
   // Its page in the wiki: the card that stands on it, else the block's.
   // Where its own line says its frost, no row under it says the same again (2026-12-23).
   const says = b.rime && s === null && words === rest && !props.covered;
@@ -273,7 +274,7 @@ function Aimed(props: { readonly cell: Rect; readonly held: Spot; readonly at: n
 }
 
 /**
- * The seam's ore left, on its face. While a thing built on the last block covers the face, or a card laid there will,
+ * The seam's ore left, on its face: the gem in its metal, as ore has everywhere (as asked, 2026-12-24: "the gem as the one sign for ore, over the seam too, in the metal's colour"). While a thing built on the last block covers the face, or a card laid there will,
  * the chip is dashed and says so: the ore stays under it and nothing digs it (T7 r2 fixer, 2026-12-09, looker-rules 4:
  * a wall laid on the face said the face digs, and once it stood the seam's ore was gone from the screen).
  */
@@ -282,8 +283,8 @@ function SeamChip(props: { readonly course: CourseView; readonly cover?: { reado
   const said = seamSaid(props.course, props.cover ?? null, props.unfired === true, props.floor, props.soft ?? null, props.diggers);
   // With Names on, the chip and its name stand on a plate of the tooltip's inks: "Seam" lay half on the seam block's pale
   // top, white on it at 1.9:1 (G2 r2, looker-screen 8).
-  const plate = useSnap().shell.settings.labels ? { style: NAMED_CHIP } : {};
-  return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed={said.dashed} tip={{ title: said.title, line: said.line }} {...plate} />;
+  const plate = useSnap().shell.settings.labels ? NAMED_CHIP : {};
+  return <Chip glyph="ore" n={seam.ore} field={VALUE.seam} dashed={said.dashed} tip={{ title: said.title, line: said.line }} style={{ ...oreInks(seam.metal), ...plate }} />;
 }
 
 /**
@@ -759,16 +760,17 @@ function FaceMark(props: { readonly course: CourseView; readonly dig: FaceDig | 
     const chip = <SeamChip course={props.course} cover={props.cover === null ? null : { name: props.cover, now: false }} unfired={props.unfired} floor={props.floor} diggers={props.diggers} soft={props.soft} />;
     return props.says === undefined || props.says === null ? chip : <span {...saysAttrs(props.says)} style={{ display: "contents" }}>{chip}</span>;
   }
-  return <Chip glyph="ore" n={props.dig.took} dashed u={0.75} tip={digSaid(props.course, props.dig)} />;
+  return <Chip glyph="ore" lead={<span aria-hidden="true">+</span>} n={props.dig.took} dashed u={0.75} tip={digSaid(props.course, props.dig)} style={oreInks(props.course.seam.metal)} />;
 }
 
 /** The words of the face's marks while a laid card covers it, as rows of its block's list on a phone (`FaceMark`'s chips). */
 export function faceMarkListed(course: CourseView, dig: FaceDig | null, cover: string | null, unfired: boolean, floor: number | null, soft: Soft | null, diggers: string = STARTER_DIGGERS): readonly Listed[] {
+  const pic = <Nugget metal={course.seam.metal} size={20} />;
   if (dig === null) {
     const seam = seamSaid(course, cover === null ? null : { name: cover, now: false }, unfired, floor, soft, diggers);
-    return [{ glyph: "seam", n: course.seam.ore, title: seam.title, line: seam.line }];
+    return [{ glyph: "ore", pic, n: course.seam.ore, title: seam.title, line: seam.line }];
   }
-  return [{ glyph: "ore", n: dig.took, ...digSaid(course, dig) }];
+  return [{ glyph: "ore", pic, n: dig.took, ...digSaid(course, dig) }];
 }
 
 /** The dig's chip on the face: what the card there takes. */
@@ -1341,7 +1343,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
             ))}
             {/* After the wall's hit, which a card held on a phone's next block would lie over (2026-12-23). */}
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}
-            {loosed?.at === at && <Chip glyph="ore" lead={<span aria-hidden="true">+</span>} n={loosed.n} tip={looseWords(loosed.name, loosed.n, loosed.blast)} />}
+            {loosed?.at === at && <Chip glyph="ore" lead={<span aria-hidden="true">+</span>} n={loosed.n} tip={looseWords(loosed.name, loosed.n, loosed.blast)} style={oreInks(course.seam.metal)} />}
             {/* The health a wall laid now stands with, where the Work builds and mends it (T7 r5 fixer, 2026-12-09, looker-rules 6). */}
             {wall !== null && wall.health > 0 && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={wall.health} field={VALUE.wallAfter(at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: wallLine(wall) }} />}
             {back !== null && <BackChip said={back} />}
