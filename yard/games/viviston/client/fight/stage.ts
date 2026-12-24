@@ -3431,7 +3431,7 @@ export class Stage {
       else if (e.k === "home") {
         // It comes off the hull, turns over and falls into her; whoever is spared the way sees it where it goes in.
         const u = this.o.calm ? 1 : ease(q), way = e.to.x < e.x ? -1 : 1, by = { x: (e.x + e.to.x) / 2 + way * 90 * z, y: Math.min(e.y, e.to.y) + 0.2 * Math.abs(e.to.y - e.y) }, x = (1 - u) ** 2 * e.x + 2 * u * (1 - u) * by.x + u * u * e.to.x, y = (1 - u) ** 2 * e.y + 2 * u * (1 - u) * by.y + u * u * e.to.y;
-        t.globalAlpha = faint * Math.min(1, (1 - q) * 6); t.save(); t.translate(x, y); t.rotate(way * (this.o.calm ? 0 : 7 * (1 - u))); this.shell(t, 96 * z, false); t.restore(); write(t, `${e.n}`, x, y, 38 * z, C.good);
+        t.globalAlpha = faint * Math.min(1, (1 - q) * 6); t.save(); t.translate(x, y); t.rotate(way * (this.o.calm ? 0 : 7 * (1 - u))); /* as it lay there */ wreck(t, "pike", 54 * z); t.restore(); write(t, `${e.n}`, x, y, 38 * z, C.good);
       }
       else if (e.k === "returns") {
         // Left of her and past the head of the wall, so that nobody loses it out of sight.
