@@ -514,6 +514,8 @@ class Floor:
         self.tell("leave", id=p.id, to=to, debt=p.debt)
         if p.id in self.blocks:
             del self.blocks[p.id]
+        if p.id in self.sent:       # Chapter Eleven brings it back at once: it has only just come then
+            self.sent.remove(p.id)
         if not p.id.startswith("t"):
             owner = self.seats[p.owner]
             if to == "hand" and len(owner.hand) < HAND_MOST:
