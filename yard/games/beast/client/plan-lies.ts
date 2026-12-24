@@ -163,7 +163,10 @@ export function bossPageOf(sheet: Sheet, last: Room, title: string, phone: boole
   const px = Math.min(p.px, Math.max(PAGE_PX_LEAST, Math.floor((10 * (free - 2 * PAGE_IN.sides)) / longest) / 10));
   const w = Math.round(Math.max(p.least, longest * px + 2 * PAGE_IN.sides));
   const y = sheet.stands ? BESIDE : -Math.min(p.over, sheet.paper.y - 4);
-  const words = PAGE_IN.pin + lines.length * px * PAGE_IN.line, clear = (sheet.stands ? last.box.y + 2 * sheet.pitch.y : last.box.y - p.edge) - p.edge - y;
+  const x = Math.round(sheet.stands ? beside + (free - w) / 2 : Math.min(sheet.paper.w - w - p.edge, last.cx - w / 2));
+  // Down to the first room under any part of it.
+  const under = Math.min(...[...sheet.rooms.values()].filter((r) => r.box.x < x + w && x < r.box.x + r.box.w).map((r) => r.box.y));
+  const words = PAGE_IN.pin + lines.length * px * PAGE_IN.line, clear = (sheet.stands ? last.box.y + 2 * sheet.pitch.y : under - p.edge) - p.edge - y;
   const picture = Math.round(Math.max(0, Math.min(p.picture, clear - words - PAGE_IN.foot)));
-  return { x: Math.round(sheet.stands ? beside + (free - w) / 2 : Math.min(sheet.paper.w - w - p.edge, last.cx - w / 2)), y, w, h: Math.round(words + picture + PAGE_IN.foot), px, picture };
+  return { x, y, w, h: Math.round(words + picture + PAGE_IN.foot), px, picture };
 }

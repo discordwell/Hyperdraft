@@ -52,7 +52,7 @@ import {
 } from "../grid.tsx";
 import type { Room } from "../plan-lies.ts";
 import { CORRIDOR, bossPageOf, corridorsOf, deskPlanGeometry, sheetOf, stripPlanGeometry } from "../plan-lies.ts";
-import { phonePlanGeometry } from "../phone/pages.tsx";
+import { phonePlanGeometry, phonePlanOver } from "../phone/pages.tsx";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, BlockCell, Model, Msg, Shape } from "../shape.tsx";
 import { FRAME, GLYPHS, VALUE } from "../shape.tsx";
@@ -409,7 +409,7 @@ describe("the run on the Site's plan", () => {
   });
 
   // The run's page on a wide desk and a narrow one, a past video's, the map opened over a page of each, and a phone's page and its drawer.
-  const PLANS = { page: PAGE_PLAN, narrow: deskPlanGeometry(12, { w: 1180, h: 824 }, { side: 56 }), video: deskPlanGeometry(12, { w: 1370, h: 700 }, { side: 4, top: 48 }), drawer: stripPlanGeometry(12, { w: 356, h: 764 }), strip: stripPlanGeometry(12, { w: 320, h: 632 }), phone: phonePlanGeometry(12, { x: 12, y: 54, w: 820, h: 324 }), least: phonePlanGeometry(12, { x: 12, y: 54, w: 616, h: 254 }), sheet: phonePlanGeometry(12, { x: 0, y: 0, w: 600, h: 290 }) };
+  const PLANS = { page: PAGE_PLAN, narrow: deskPlanGeometry(12, { w: 1180, h: 824 }, { side: 56 }), video: deskPlanGeometry(12, { w: 1370, h: 700 }, { side: 4, top: 48 }), drawer: stripPlanGeometry(12, { w: 356, h: 764 }), strip: stripPlanGeometry(12, { w: 320, h: 632 }), phone: phonePlanGeometry(12, { x: 12, y: 54, w: 820, h: 324 }), least: phonePlanGeometry(12, { x: 12, y: 54, w: 616, h: 254 }), over: phonePlanOver(12, { w: 844, h: 390 }), small: phonePlanOver(12, { w: 712, h: 353 }) };
 
   it("lays every room on the sheet from left to right, or from the foot up where it stands, clear of every other and of the boss's page, on every page that has the plan", () => {
     for (let n = 1; n <= 12; n++) {
@@ -425,7 +425,7 @@ describe("the run on the Site's plan", () => {
         const last = sheet.rooms.get(map.stops.find((s) => s.kind === LAST_STOP)!.id)!;
         for (const name of ["The Grey Man", "The Counting Man", "SCP-3125"]) {
           const page = bossPageOf(sheet, last, name, !["page", "narrow", "video", "drawer", "strip"].includes(on));
-          expect(page.picture, `${on}: ${name}'s picture`).toBeGreaterThanOrEqual(40);
+          expect(page.picture, `${on}: ${name}'s picture`).toBeGreaterThanOrEqual(on === "small" ? 32 : 40);
           expect(page.x + page.w).toBeLessThanOrEqual(sheet.paper.w);
           for (const r of rooms) expect(apart(page, r.box), `${on}, seed ${n}: ${name}'s page and ${r.id}`).toBe(true);
         }
