@@ -2,7 +2,7 @@
 
 import { part } from "../../fight/types.ts";
 import type { C, Hand, SeenFoe } from "../../fight/types.ts";
-import { lids } from "./taken.ts";
+import { lids } from "./lid.ts";
 
 // A part can grow both ways, and then a hook that both ways change is called for each. So where the ways bend the same
 // moment, the moment is the part's own and the ways change only its numbers.
@@ -458,6 +458,7 @@ export const deadAhead = part({
   text: "Each turn, this hand rams the ship it holds in front of the bay nearest your head: {each} for each container in your bays.",
   job: "a ship at her head is run down by all she carries",
   now: { text: "Rams for {sum} now.", n: (c, a, n) => { const f = ahead(c, a); return f === undefined ? null : { sum: rams(c, a, n, f) }; } },
+  seat: { bays: () => [0], text: "Rams for {sum}", n: (c, a, n, id) => { const f = ahead(c, a); return f === undefined || f.id !== id ? null : { sum: rams(c, a, n, f) }; } },
   on: {
     after: (c, a, n) => {
       const f = ahead(c, a);
@@ -497,17 +498,21 @@ const strikesAt = (c: C, bays: readonly number[]): readonly Blow[] =>
 const landsAt = (c: C, bays: readonly number[]): readonly Blow[] => c.s.things.flatMap((x) => (typeof x.land === "number" && x.air <= 0 && bays.includes(x.land) ? [{ by: x.by ?? x.id, n: x.n }] : []));
 /** The ships that strike so and are there, as they stand in their row. */
 const shipsIn = (c: C, blows: readonly Blow[]): readonly string[] => c.s.foes.filter((f) => blows.some((b) => b.by === f.id)).toSorted((p, q) => p.slot - q.slot).map((f) => f.id);
+/** The unguarded bays where a hand laid there would have the blows of two ships or more. */
+const meets = (c: C, a: Hand, n: { readonly ships: number; readonly wide: number }, rib: number): boolean => {
+  if (c.front(rib) !== undefined) return false;
+  const bays = gapAt(c, a, rib, n.wide);
+  return shipsIn(c, [...landsAt(c, bays), ...strikesAt(c, bays)]).length >= n.ships;
+};
 export const falseRib = part({
   id: "falseRib", name: "False Rib", family: "grown", rarity: "common", looks: "rib", grip: 3, places: 1, n: { ships: 2, wide: 0, still: 0 },
   // For a bay that is struck twice, where every other answer is for one blow (asked for so, 2026-12-24).
   text: "Can grab an unguarded bay that {ships:word} or more ships strike: they strike each other instead.",
   job: "two blows at one place meet there",
+  // Nothing has to stand there: they glow while the hand is pointed at.
+  seat: { bays: (c, a, n) => (a.on === null && !a.acted ? c.s.wounds.flatMap((_, rib) => (meets(c, a, n, rib) ? [rib] : [])) : []), text: "", n: () => null },
   on: {
-    canGrab: (c, a, n, id) => {
-      if (id[0] !== "r" || c.front(ribOf(id)) !== undefined) return undefined;
-      const bays = gapAt(c, a, ribOf(id), n.wide);
-      return shipsIn(c, [...landsAt(c, bays), ...strikesAt(c, bays)]).length >= n.ships ? true : undefined;
-    },
+    canGrab: (c, a, n, id) => (id[0] === "r" && meets(c, a, n, ribOf(id)) ? true : undefined),
     grab: (c, a, n, id) => { if (id[0] === "r") keep(c, a, { turn: c.s.turn, bays: gapAt(c, a, ribOf(id), n.wide) }); },
     // A missile is gone by the time its blow is asked about.
     after: (c, a) => { const gap = gapOf(c, a); if (gap !== null) keep(c, a, { ...gap, lands: landsAt(c, gap.bays) }); },

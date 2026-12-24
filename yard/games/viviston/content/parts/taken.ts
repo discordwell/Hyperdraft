@@ -1,13 +1,10 @@
 // What she tears off them: the taken commons and uncommons. The words and the exact rules: C1 and C2 of the pool.
 
-import { NUMBERS } from "../numbers.ts";
 import { NEVER, part, squeezed } from "../../fight/types.ts";
-import type { Act, Broken, C, Card, Hand, Hit, SeenFoe } from "../../fight/types.ts";
-import type { Way } from "../../rules/types.ts";
+import type { Broken, C, Card, Hand, Hit, SeenFoe, Throw } from "../../fight/types.ts";
+import { NUMBERS } from "../numbers.ts";
+import { biggest, has, lidded } from "./lid.ts";
 
-/** Whether a hand has these words, its own or learned. */
-const has = (a: Hand | Card, card: string, way?: Way): boolean =>
-  [a, ...a.learned].some((l) => l.card === card && (way === undefined || l.way === way || l.way === "both"));
 const isWound = (id: string | null): id is string => id !== null && id[0] === "w";
 const ribOf = (id: string): number => Number(id.slice(1));
 /** Her other hands that hold something and can squeeze it. */
@@ -310,13 +307,6 @@ export const looseOne = part({
   metal: { name: "Answers Blows", grip: 3, text: "So it does each time a ship strikes: that ship.", on: { foeFires: (c, a, n, f) => { if (!a.limp) c.hurt(f, lance(c, a, n, c.holders(f.id).length), a); } } },
 });
 
-/** The largest of what a foe fires this turn; of equals the first. */
-const biggest = (f: SeenFoe): Act | undefined =>
-  f.acts.reduce<Act | undefined>((p, q) => ((q.t === "shot" || q.t === "lob" || q.t === "blast") && (q.in ?? 0) <= 0 && q.n !== undefined && q.n > (p?.n ?? 0) ? q : p), undefined);
-/** Whether the lid is on this foe: the one it holds, or with Every Lid all of that name. */
-const lidded = (c: C, a: Hand, f: SeenFoe): boolean => c.held(a).some((id) => id === f.id || (c.foe(id)?.kind === f.kind && has(a, "kettleLid", "own")));
-/** Whether a Heavy Lid in this hand keeps that blow of that ship back. */
-export const lids = (c: C, a: Hand, f: SeenFoe, act: Act): boolean => has(a, "kettleLid") && lidded(c, a, f) && act === biggest(f);
 export const kettleLid = part({
   id: "kettleLid", name: "Heavy Lid", family: "taken", rarity: "common", looks: "furnace", grip: 2, places: 1, n: {},
   text: "Caught or not, the ship it holds does not strike its largest blow. With only one, it does not strike at all.",
@@ -416,9 +406,10 @@ const crashed = (c: C, t: Throw): readonly SeenFoe[] => [t.id, t.hit[0] ?? null]
 const strikesWith = (c: C, a: Hand, id: string, at: SeenFoe): void => { const it = c.foe(id) ?? c.thing(String(a.memo[`wreck ${id}`] ?? "")); if (it && c.foe(at.id)) c.firesAt(it, at); };
 const jams = (c: C, a: Hand, n: { readonly blows: number; readonly turns: number }, t: Throw): void => {
   if (t.kind !== "foe") return;
-  const [one, other] = crashed(c, t), met = t.hit[0];
+  const [one, other] = crashed(c, t), met = t.hit[0], crash = `${c.s.turn}.${c.s.now.threw}`;
   // Two such hands are one crash.
-  if (n.blows > 0 && one !== undefined && met !== undefined && c.s.arms.find((b) => has(b, "pileUp", "own") && (b.id === a.id || !b.limp))?.id === a.id) {
+  if (n.blows > 0 && one !== undefined && met !== undefined && !c.s.arms.some((b) => b.memo["crash"] === crash)) {
+    c.memo(a, "crash", crash);
     strikesWith(c, a, t.id, other ?? one);
     strikesWith(c, a, met, one);
   }

@@ -512,9 +512,21 @@ export type FoeHooks<N = Numbers> = {
  * What a way changes. A hook given here takes the place of the part's own of that name. Its text stands under the part's own, unless it
  * begins with "Instead:"; then it takes their place.
  */
-export type PartWay<N> = { readonly name: string; readonly text: string; readonly n?: Partial<N>; readonly grip?: number; readonly places?: number; readonly on?: Hooks<N>; readonly now?: Showing<N>; /** Grown so, it gives something wherever it is put. */ readonly gives?: "anywhere" };
+export type PartWay<N> = { readonly name: string; readonly text: string; readonly n?: Partial<N>; readonly grip?: number; readonly places?: number; readonly on?: Hooks<N>; readonly now?: Showing<N>; readonly seat?: Seat<N>; /** Grown so, it gives something wherever it is put. */ readonly gives?: "anywhere" };
 /** What the words cannot say because it changes: a line under them, its numbers counted from the state. null: there is nothing to say now. */
 export type Showing<N> = { readonly text: string; n(c: C, a: Hand, n: N): Numbers | null; /** What stands there instead for as long as `n` says null. */ readonly or?: string };
+/**
+ * Where a ship or a thing has to stand for the words of a part to do something. Asked of every hand of hers, whatever it holds, on the board as it
+ * would be (`seats` in engine.ts): `id` stands where it would stand, and `c` answers as it would then. The page lights those bays before it is let go.
+ */
+export type Seat<N> = {
+  /** The bays its words speak of now, whether anything stands there or not. */
+  bays(c: C, a: Hand, n: N): readonly number[];
+  /** What it gives there, in two or three words: "Pull {was} to {is}". */
+  readonly text: string;
+  /** Its numbers if `id` stands where it stands now; null: it gives nothing there. */
+  n(c: C, a: Hand, n: N, id: string): Numbers | null;
+};
 
 export type PartOf<N> = {
   readonly id: string;
@@ -537,6 +549,7 @@ export type PartOf<N> = {
   readonly own?: PartWay<N>;
   readonly metal?: PartWay<N>;
   readonly now?: Showing<N>;
+  readonly seat?: Seat<N>;
   readonly on?: Hooks<N>;
 };
 export type Part = PartOf<any>;

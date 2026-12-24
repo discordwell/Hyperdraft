@@ -41,12 +41,12 @@ const SEEN = 0.72;
 /** What a hand is wide for its height, about. */
 const ASPECT = 0.8;
 
-/** `groups`: what is written on each of them; the first are her hands, and they have what height the others leave. `bar`: so high is the bar over all of it. */
-export function listed(box: Pick<DesignBox, 'size' | 'form'>, groups: readonly Group[], bar: number): Listed {
+/** `groups`: what is written on each of them; the first are her hands, and they have what height the others leave. `bar`: so high is the bar over all of it. `says`: so high is the title as it is written there; what is under it begins where it ends. With somebody who comes back it lay under the words of what was pointed at, and in a narrow window under the first row (2026-12-24). */
+export function listed(box: Pick<DesignBox, 'size' | 'form'>, groups: readonly Group[], bar: number, says = 0): Listed {
   const phone = box.form === 'phone', of = phone ? 'phone' : 'desk', { w, h } = box.size, z = phone ? SIZES.phone : { ...SIZES.desk, hand: [Math.min(1, w / 1665) * SIZES.desk.hand[0], SIZES.desk.hand[1]] as const }, [air] = AIR[of], name = NAMED[of], side = phone ? 6 : 40;
   // On a desk she lies at the foot of the page with what is pointed at beside her, on a phone at the right of the list.
   const long = phone ? 190 : Math.min(600, w * 0.36), stand: Stand = { x: w - (phone ? 6 : 30) - 0.5 * long, y: h - (phone ? 6 : 14) - 0.234 * long, w: long }, back = stand.y + BACK * long;
-  const foot = phone ? h : back - 140, col = 300, title: Area = phone ? { x: w - col, y: bar + 4, w: col - 8, h: 52 } : { x: side + 14, y: bar + 8, w: w - 2 * side - 200, /* clear of what closes it, where there is no bar */ h: bar > 0 ? 42 : 58 };
+  const ends = (least: number, under: number): number => (says > least ? says + under : least), foot = phone ? h : back - 140, col = 300, title: Area = phone ? { x: w - col, y: bar + 4, w: col - 8, h: ends(52, 4) } : { x: side + 14, y: bar + 8, w: w - 2 * side - 200, /* clear of what closes it, where there is no bar */ h: ends(bar > 0 ? 42 : 58, 12) };
   const over = phone ? 74 : 132, raised: Area = { x: stand.x - 0.4 * long, y: back - over, w: 0.8 * long, h: over };
   const place: Area = phone ? { x: w - col, y: title.y + title.h, w: col - 8, h: back - 78 - title.y - title.h } : { x: side + 14, y: foot + 14, w: w - long - 30 - side - 14 - 24, h: h - foot - 82 };
   const more: Area = phone ? { x: 0, y: h - 26, w: w - col - 8, h: 26 } : { x: place.x + place.w, y: foot + 6, w: stand.x - 110 - place.x - place.w, h: 30 };
