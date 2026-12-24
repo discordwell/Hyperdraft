@@ -1998,10 +1998,12 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const room = roomNow(m);
   const dare: DareView | null = shownTurn?.dare ?? ((enc.mech?.["dare"] as unknown as DareView | undefined) ?? null);
   const aim = m.aim;
-  // What a card held, dragged or pointed at would make the numbers.
-  const pvKey = drag !== null || aim !== null ? heldKey : previewKey(m.legal, peek, null);
+  // What a card held, dragged or pointed at would make the numbers. With the pointer on a key that ends the turn no card counts:
+  // the press there plays none, so every number is the turn's as it is (the shell's rule, ui/hand/TurnEnds.tsx).
+  // Regression (2026-12-24): with Stampede carried onto END TURN it said 11, and the press took 18.
+  const pvKey = onEnd !== null ? null : drag !== null || aim !== null ? heldKey : previewKey(m.legal, peek, null);
   const preview: PlayPreview | null = pvKey === null ? null : (nowTurn?.previews[pvKey] ?? null);
-  const card = drag?.uid ?? aim ?? peek;
+  const card = onEnd !== null ? null : (drag?.uid ?? aim ?? peek);
   const burst = m.told?.burst === true;
   const he = changing(m);
   const things = comesInDark(m) ? [] : standing(m).filter((e) => !unfolding(m) || (e.enemy as string) !== BOSSES_LATER.enemies.scp3125);

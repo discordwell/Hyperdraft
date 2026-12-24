@@ -50,6 +50,8 @@ it("says what the turn costs as it is once the mouse is on it, and that is what 
   await page.tells("pointermove", mouse(l.stage.x + l.stage.w / 2, l.stage.y + 60));
   expect([drags.get()?.carried, costs()], "over the room, what it would be with the card played").not.toEqual([true, asItIs]);
   await page.tells("pointermove", onEnd);
+  // Off the card's place first, as the mouse goes: this page tells of one it comes onto from nowhere alone.
+  await page.point("data-none");
   await page.point("data-control", "end-turn", onEnd);
   expect([drags.get()?.carried, costs(), page.styles("data-preview-of").length]).toEqual([true, asItIs, 0]);
   await page.press("data-control", "end-turn", { ...onEnd, buttons: 1 });
