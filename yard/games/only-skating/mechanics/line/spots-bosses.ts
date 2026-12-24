@@ -96,8 +96,10 @@ type MarksDo = { readonly n: number; readonly her: number; readonly him: number;
 function marksDo(at: SpotAt, end?: Extract<SpotEnd, { readonly landing: Landing }>): MarksDo {
   const [uid, l] = [lordOf(at), end?.landing];
   const lord = uid === null ? null : enemyByUid(at.es, uid as EnemyUid);
-  // Where it fells him the marks are paid for as he falls: an Attendant the landing carries on to after him has rubbed his out by then.
-  const falls = lord === null ? -1 : (l?.fells.indexOf(lord.uid) ?? -1), n = marksLeft(at, falls < 0 ? l?.fells : l!.fells.slice(0, falls));
+  // Where it fells him the marks are paid for as he falls: an Attendant the landing carries on to after him has rubbed his out by then,
+  // and so has one it felled before him who is up again (Encore: LAND said 11 health, and the two rubbed two out).
+  const falls = lord === null ? -1 : (l?.fells.indexOf(lord.uid) ?? -1), before = falls < 0 ? l?.fells : l!.fells.slice(0, falls);
+  const n = marksLeft(at, before?.filter((uid) => !l!.up.includes(uid)));
   const her = n * offHer(at);
   if (lord === null || falls >= 0) return { n, her, him: 0, he: "fallen" };
   const him = n * lords(LORD.him, isHard(at.es));
@@ -257,6 +259,8 @@ const collectorOf = ({ es }: Pick<SpotAt, "es">): number | null => kindOf(es, "l
 const standsYet = ({ es, now }: SpotAt): readonly number[] => COLLECTION.hp.slice(now.n + 1).map((hp) => (isHard(es) ? hp : Math.round(hp * REGULAR.hp)));
 /** Each piece by its name: what of the park it is. */
 export const PIECE: Readonly<Record<Kind, string>> = { spin: "bowl", grind: "rail", hands: "stairs", flip: "ramp" };
+/** One of them and what it does: "The rail comes loose", "The stairs come loose". */
+const itsPiece = (k: Kind, one: string, many: string): string => `The ${PIECE[k]} ${PIECE[k].endsWith("s") ? many : one}`;
 
 export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
   // She carries their back pay, says the Colonel at the gate. A man who can't get it out of her takes it out of the box it
@@ -659,13 +663,13 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
     joined: (at) => {
       for (const k of bringsDown(at.now.on, at.s.cards.at(-1)?.put ?? {})) {
         at.now.on[KINDS.indexOf(k)] = LOOSE;
-        moved(at.es, pieceHits(isHard(at.es)), 1, () => `The ${PIECE[k]} comes loose.`, undefined, `loose-${k}`);
+        moved(at.es, pieceHits(isHard(at.es)), 1, () => `${itsPiece(k, "comes", "come")} loose.`, undefined, `loose-${k}`);
       }
     },
     counts: (at, _, card) => (piecesAt(at, DOWN).some((k) => card.put[k] > 0) ? COLLECTION.counts : 1),
     countsSays: (at, card) => {
       const kind = piecesAt(at, DOWN).find((k) => card.put[k] > 0)!;
-      return `The ${PIECE[kind]} is down, so ${doubles(kind)}.`;
+      return `${itsPiece(kind, "is", "are")} down, so ${doubles(kind)}.`;
     },
     // One number over his head: what he drops on her, and his own hit with it.
     attack: (at, uid, as) => {
@@ -685,7 +689,7 @@ export const BOSS_SPOTS: Readonly<Record<string, SpotRow>> = {
       if (lord === null || enemyByUid(at.es, lord as EnemyUid)?.intent?.hesitate === true) return;
       for (const k of piecesAt(at, LOOSE)) {
         at.now.on[KINDS.indexOf(k)] = FALLS;
-        moved(at.es, pieceHits(isHard(at.es)), 1, () => `The ${PIECE[k]} comes down on you.`, lord, `fall-${k}`);
+        moved(at.es, pieceHits(isHard(at.es)), 1, () => `${itsPiece(k, "comes", "come")} down on you.`, lord, `fall-${k}`);
       }
     },
     turnStarts: ({ now }) => void (now.on = now.on.map((x) => (x === FALLS ? DOWN : x))),

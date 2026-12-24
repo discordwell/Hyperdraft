@@ -87,12 +87,18 @@ function asked(m: SpotMark | undefined): readonly string[] {
   }
 }
 
-/** What an end costs her now, all of it, in one sentence, from the step: her health, her Grip, a wipe-out, coin, cards and the energy of her next turn. `ends`: that her turn is over with it, where no name over the words says so. */
-export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "gains" | "goesOn" | "trick">>, hp: number | null = null, ends = false): string {
-  const a = end.after;
-  if (a === null) return `${ends ? "You end your turn, and their" : "Their"} next moves are hidden, so you can't know what you take.`;
+/**
+ * What an end costs her now, all of it, in one sentence, from the step: her health, her Grip, a wipe-out, coin, cards, the
+ * energy of her next turn, and what Decay takes. `ends`: that her turn is over with it, where no name over the words says so.
+ *
+ * Regression (2026-12-24, somebody new in the Deep Pool): Decay stood among the things a ride does besides, of which RIDE ON
+ * says one, so it was left out wherever the ride did anything else.
+ */
+export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "gains" | "goesOn" | "trick" | "rides">>, hp: number | null = null, ends = false): string {
+  const a = end.after, decays = end.rides?.decays === undefined ? "." : `, and ${end.rides.decays}`;
+  if (a === null) return `${ends ? "You end your turn, and their" : "Their"} next moves are hidden, so you can't know what you take${end.rides?.decays === undefined ? "." : `, only that ${end.rides.decays}`}`;
   // Regression (2026-12-23, a fresh player): the sticker said "−0" of a ride that would have killed her, for what is left after Bail Money has paid.
-  if (a.bail !== undefined) return `That takes all your health: Bail Money pays all your coin, ${a.coin}, and you stand up at ${a.bail}.`;
+  if (a.bail !== undefined) return `That takes all your health: Bail Money pays all your coin, ${a.coin}, and you stand up at ${a.bail}${decays}`;
   // An end that takes all her health ends the run, and says so (T7 r2, first-timer 8).
   if (hp !== null && a.takes >= hp && hp > 0) return `That takes ${a.takes} of your health, all you have left: you go down, and the run is over.`;
   const energy = end.bill?.parts.find((p) => p.why === "energy");
@@ -108,7 +114,7 @@ export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "
   ];
   const on = end.goesOn === true;
   if (ends && costs.length === 1) costs.push("take nothing");
-  return costs.length === 0 ? (on ? "Your turn goes on." : "You take nothing.") : `You ${andList(costs)}${on ? ", and your turn goes on" : ""}.`;
+  return costs.length === 0 ? (on ? "Your turn goes on." : `You take nothing${decays}`) : `You ${andList(costs)}${on ? ", and your turn goes on" : ""}${decays}`;
 }
 
 // ---- the two controls ----------------------------------------------------------------------------------------------------------
@@ -126,12 +132,12 @@ export const landLine = (e: End, name: Names, his: number | null, hp: number | n
   const does = andSo(e.brings ? "What's in her comes out." : doesLine(e, name, his), doorLine(e));
   return both(andSo(does, e.fixes === undefined ? "" : `${does === "" ? "" : "and "}${e.fixes.says}`), afterLine(e, hp, e.goesOn !== true && !e.wins));
 };
-/** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words, else `covers`), and what it costs her. */
+/** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words, else, with nothing for Decay to take, `covers`), and what it costs her. */
 export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick">>, name: Names, hp: number | null, covers: string | null = null): string {
   const does = doesLine({ ...e, foe: null }, name, null), off = e.bill.parts.find((p) => p.why === "line")?.n ?? 0;
   // What goes off her line is said whatever else the ride does: no number of health holds it (Crumple Zone).
   const line = off === 0 ? "" : `Their hits take ${off} ${off === 1 ? "point" : "points"} off your line.`;
-  return both(does || (e.after === null || off > 0 ? "" : (e.rides?.more[0] ?? covers ?? "")), line, afterLine(e, hp));
+  return both(does || (e.after === null || off > 0 ? "" : (e.rides?.more[0] ?? (e.rides?.decays === undefined ? covers : null) ?? "")), line, afterLine(e, hp));
 }
 
 /** What each cause is in the sum: after its number. */
