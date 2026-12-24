@@ -17,7 +17,8 @@ import type { Out } from "./limbs.ts";
 import { limbLine } from "./limbs.ts";
 import { discard, glass, isWhole, learn, learnt, putBy, sized, widen } from "./glass.ts";
 import type { Fore, Measure, Pt, Step } from "./measure.ts";
-import { FORE, SHUT, lerp } from "./measure.ts";
+import { FORE, ROOF, SHUT, lerp } from "./measure.ts";
+import { topsOf } from "./size.ts";
 import { WATER, armOf, tentacle } from "./skin-paint.ts";
 
 /** One animal as it is drawn now: `h` its height in the stage's units, `f` which way it faces (1 right, -1 left), `roll` how far over it has rolled on its own length (1: belly up), `light` 0 to 1, `pale` 0 to 1; `glass` how clear it has gone, 0 to 1, and `dark` how dark it is inside that; `shape` how much of it is only its shape against the water, 0 to 1. */
@@ -31,6 +32,8 @@ type Shown = {
   readonly apart?: { readonly k: number; readonly long: number; readonly up: boolean; readonly flat?: number };
   /** What blows have left on it (blows.ts `Mark`): seen on the bodies drawn so far, and nowhere beside them. */
   readonly sores?: readonly { readonly on: Spot; readonly look: readonly Dot[]; readonly alpha: number }[];
+  /** What stands over it at the page's edge: past `x` across nothing of it, or not its `face`, is drawn over `y`. It dips as far as its posture would have it go there. */
+  readonly under?: Pt & { readonly face: boolean };
   /** The page asks where its eye is (`marks`, `eye`). */
   readonly eye?: boolean;
   /** Whom its long arms reach for, and how much of the way there each has gone (skin/cephalopods.ts `Aim`). */
@@ -143,19 +146,21 @@ function foremost(art: string, of?: number): Fore {
 }
 
 /** An animal as the fight draws it, and what of it the page asks the place of. */
-type Made = { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null; readonly maw: T.Object3D | null; readonly eye: T.Object3D | null; readonly arms: readonly T.Object3D[]; /** What else of it the page asks the place of: Maren's wrists, the jelly in Mother Holdfast's lap, where her arms leave her. */ readonly named: readonly T.Object3D[]; /** Its meshes, and the part each is of. */ readonly parts: readonly (readonly [T.Mesh, string | null])[]; /** Those of them that are not the ink round it. */ readonly skin: readonly T.Mesh[]; /** What it strikes with from where it is, and whether that is out. */ readonly reaches: ReturnType<ReturnType<typeof makeCast>["reaches"]>; out: boolean };
+type Made = { readonly art: string; readonly group: T.Group; readonly model: ReturnType<typeof makeCast>; readonly flip: number; readonly tip: T.Object3D | null; readonly maw: T.Object3D | null; readonly eye: T.Object3D | null; /** How far over the middle of its eye its face goes, in its heights. */ readonly brow: number; readonly arms: readonly T.Object3D[]; /** What else of it the page asks the place of: Maren's wrists, the jelly in Mother Holdfast's lap, where her arms leave her. */ readonly named: readonly T.Object3D[]; /** Its meshes, and the part each is of. */ readonly parts: readonly (readonly [T.Mesh, string | null])[]; /** Those of them that are not the ink round it. */ readonly skin: readonly T.Mesh[]; /** What it strikes with from where it is, and whether that is out. */ readonly reaches: ReturnType<ReturnType<typeof makeCast>["reaches"]>; out: boolean };
 const partOf = (node: T.Object3D | null): string | null => (node === null ? null : ((node.userData["part"] as string | undefined) ?? partOf(node.parent)));
 function grown(art: string, act: Act, torn: boolean): Made {
   const model = makeCast(art, act, torn);
   // While it stands by itself, and not as it winds up for its first strike, where the frame has no time for it.
   for (const n of [undefined, 1]) measured(art, n, model);
+  const subject = subjectOf(art);
+  if (subject?.flip === true) topsOf(art, model);
   const parts: (readonly [T.Mesh, string | null])[] = [];
   model.root.traverse((node) => node instanceof T.Mesh && parts.push([node, partOf(node)]));
   const group = new T.Group();
   // It rolls on its own length first, then turns in the water.
   group.rotation.order = "ZYX";
   group.add(model.root);
-  return { art, group, model, eye: eyeIn(art, model), flip: subjectOf(art)?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null, maw: model.root.getObjectByName("maw") ?? null, arms: Array.from({ length: ARMS }, (_, i) => model.root.getObjectByName(`arm${i}`)).filter((x) => x !== undefined), named: NAMED.flatMap((name) => model.root.getObjectByName(name) ?? []), parts, skin: parts.flatMap(([mesh]) => (mesh.material instanceof T.Material && mesh.material.side === T.BackSide ? [] : [mesh])), reaches: model.reaches(), out: false };
+  return { art, group, model, eye: eyeIn(art, model), brow: 2.2 * (subject === null ? 0 : (eyeOf(subject.id)?.r ?? 0)), flip: subject?.flip === false ? 1 : -1, tip: model.root.getObjectByName("tip") ?? null, maw: model.root.getObjectByName("maw") ?? null, arms: Array.from({ length: ARMS }, (_, i) => model.root.getObjectByName(`arm${i}`)).filter((x) => x !== undefined), named: NAMED.flatMap((name) => model.root.getObjectByName(name) ?? []), parts, skin: parts.flatMap(([mesh]) => (mesh.material instanceof T.Material && mesh.material.side === T.BackSide ? [] : [mesh])), reaches: model.reaches(), out: false };
 }
 
 /** Its colour is laid on by how much there is under it: where nothing has been drawn it is not seen. */
@@ -191,6 +196,32 @@ function undo(a: Made): void {
   for (const { root } of a.reaches) release(root);
   release(a.group);
 }
+
+/** How far what is seen of an animal, as it is held now, goes over a roof that lies past `x` across the view at the height `y`, and before that rises (measure.ts `ROOF`). */
+function overRoof(a: Made, x: number, y: number, face: boolean): number {
+  let most = 0;
+  if (face) {
+    if (a.eye === null) return 0;
+    a.eye.getWorldPosition(reach);
+    return Math.max(0, reach.y + a.brow * a.group.scale.y - y - ROOF.slope * Math.max(0, x - reach.x));
+  }
+  a.model.root.traverseVisible((node) => {
+    if (!(node instanceof T.Mesh)) return;
+    const { matrixWorld } = node, geometry = node.geometry as T.BufferGeometry;
+    const { array, count, itemSize, version } = geometry.getAttribute("position") as T.BufferAttribute;
+    if (geometry.boundingSphere === null) geometry.computeBoundingSphere();
+    // What cannot come so far up is not looked at more closely; of what bends as it moves nobody knows that.
+    if (version === 0 && reach.copy(geometry.boundingSphere!.center).applyMatrix4(matrixWorld).y + geometry.boundingSphere!.radius * matrixWorld.getMaxScaleOnAxis() < y + most) return;
+    const e = matrixWorld.elements;
+    for (let i = 0; i < count * itemSize; i += 2 * itemSize) {
+      const [px, py, pz] = [array[i]!, array[i + 1]!, array[i + 2]!];
+      const up = e[1]! * px + e[5]! * py + e[9]! * pz + e[13]! - y;
+      if (up > most) most = Math.max(most, up - ROOF.slope * Math.max(0, x - (e[0]! * px + e[4]! * py + e[8]! * pz + e[12]!)));
+    }
+  });
+  return most;
+}
+const reach = new T.Vector3();
 
 /** Its arm goes down the way of its strike, out of where it hangs; the one that hangs there is not drawn meanwhile. Null brings it in. */
 function reachOut(a: Made, out: Out | undefined, m: Measure): void {
@@ -443,6 +474,14 @@ export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLC
             return { x: q.x * unit, y: -q.y * unit, rot: q.rot, light: q.light };
           });
         }
+        if (x.limb !== undefined || a.out) reachOut(a, x.limb, m);
+        // One far below the signs, as nearly all of the kin are, needs no look.
+        if (x.under !== undefined && x.y - 1.5 * x.h < x.under.y) {
+          a.group.updateMatrixWorld(true);
+          const over = overRoof(a, (x.under.x - m.W / 2) * unit, (m.H / 2 - x.under.y) * unit, x.under.face);
+          a.group.position.y -= over;
+          if (over > 0 && x.limb !== undefined) reachOut(a, x.limb, m);
+        }
         if (x.eye === true && a.eye !== null) {
           a.group.updateMatrixWorld(true);
           marks.set(eyeMark(x.id), onStage(a.eye.getWorldPosition(at)));
@@ -466,7 +505,6 @@ export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLC
             marks.set(arm.name, onStage(arm.children.at(-1)!.localToWorld(at.set(0, 0, 0))));
           });
         }
-        if (x.limb !== undefined || a.out) reachOut(a, x.limb, m);
         if (a.tip !== null) {
           a.group.updateMatrixWorld(true);
           a.tip.getWorldPosition(at);

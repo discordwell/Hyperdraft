@@ -7,14 +7,14 @@ import { subjectOf } from "../../skin/cast.ts";
 import { cornerRoom } from "../frame.ts";
 import type { StrikeRef } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin, Lane, Ghost } from "./board.ts";
-import type { Measure, Pt, Way } from "./measure.ts";
-import { TOP, along, clamp, inZone, lerp, letter, plateH, plateWide, ruleLetter, lifeBox, lifeLeft, reachX, stagesAt, swimway } from "./measure.ts";
+import type { Measure, Pt, Tall, Way } from "./measure.ts";
+import { TOP, along, clamp, inZone, lerp, letter, plateH, plateWide, ruleLetter, lifeBox, lifeLeft, reachX, stagesAt, swimway, wayThrough } from "./measure.ts";
 import { slotsBox, slotsEnd } from "./ink/skin-arms.ts";
 import { hangsAt } from "./parts.ts";
 import { plateOf } from "./own.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Size } from "./size.ts";
-import { sizeOf } from "./size.ts";
+import { RESTS, eyeAt, highOf, sizeOf } from "./size.ts";
 
 /** Where the player let a fish go: in the attack zone (0 to 1 across and down), on a side of the food, and when (the newest keeps its place). */
 export type Spot = { readonly x: number; readonly y: number; readonly side: 1 | -1; readonly at: number };
@@ -32,7 +32,8 @@ export const carried = (k: Pick<Kin, "art">): boolean => animal(k.art) === "spon
 /** Kin that wave their arms, and have them a size bigger with every wave (skin/pool/hunters_bottom.ts). */
 export const waves = (k: Pick<Kin, "art">): boolean => animal(k.art) === "waver";
 /** Its two of its last legs, turned up over it like hooks: what they hold lies on its back. */
-export const backOf = (m: Measure): Pt => ({ x: m.hunter.x + 24, y: m.hunter.y - (m.phone ? 60 : 68) });
+export const backOf = (m: Measure): Pt => ({ x: m.hunter.x + 24, y: m.hunter.y - (m.phone ? 60 : ONBACK) });
+const ONBACK = 68;
 
 type Homed = Pick<Kin, "uid" | "does" | "tapped" | "art" | "then"> & { readonly view: Pick<Kin["view"], "growth"> };
 /**
@@ -86,8 +87,15 @@ export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "co
   const pitch = n < 2 ? 0 : Math.min(Math.max(92, tall), 216 / (n - 1));
   // Where the hunter lies lower than the water would have him (measure.ts), those at the front do too, the last of them where it was.
   // On a phone a little less, so that their numbers and the marks beside them keep clear of who waits behind.
-  const low = (i: number): number => (m.phone ? 0.7 : 1) * (n < 2 ? m.low / 2 : m.low * (1 - i / (n - 1)));
-  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : under ? 14 : 176) : deep && under ? -100 : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) + low(i) }));
+  // Never by so much that the numbers of a crowd of them come over one another.
+  const lower = Math.min(m.low, 64);
+  const low = (i: number): number => (m.phone ? 0.7 : 1) * (n < 2 ? lower / 2 : lower * (1 - i / (n - 1)));
+  let last = -Infinity;
+  strikes.forEach((k, i) => {
+    // Two or three have the room to stay as far apart as their bodies are high.
+    last = Math.max(y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) + low(i), deep || m.phone ? -Infinity : last + 70);
+    at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : under ? 14 : 176) : deep && under ? -100 : 0), y: last });
+  });
   // Eaters along the seabed, a second row over the first past three of them, its place under who strikes taken last.
   const eat = m.phone ? 208 : 178;
   eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i < 3 ? i * eat : ((i + 1) % 3) * eat + 40), y: y(i < 3 ? 604 : 494) }));
@@ -458,7 +466,7 @@ export const falls = (k: { readonly art: string }): boolean => animal(k.art) ===
 /** One whose sword is the longest thing in the water: he lies back, so that all of it is seen, and it points along the strike it makes. */
 export const levels = (h: Pick<Hunter, "art"> | null): boolean => h !== null && animal(h.art) === "broadbill";
 /** How far back he lies, and how much his sword dips toward Maren. */
-const LEVELLED = { back: 78, rot: -0.27 } as const;
+const LEVELLED = { back: 78, low: 20, rot: -0.27 } as const;
 /** Those that lie further in than where a hunter's middle is: a long one, or one with others hanging under it, to be seen whole. */
 const IN_BY: Readonly<Record<string, number>> = { war_sail: 96, fire_body: 96, flasher: 24 };
 /** Where the point of his sword is as he lies there, and how it is turned. */
@@ -469,14 +477,29 @@ export function swordAt(b: Pick<Board, "hunter">, m: Measure): Pt & { readonly r
   return { x: lair.x - half * Math.cos(rot), y: lair.y - half * Math.sin(rot), rot };
 }
 
+/** How far in from where a hunter's middle is this one's lies, and how it is turned there. */
+const liesIn = (h: Pick<Hunter, "art">): { readonly by: number; readonly rot: number } => (levels(h) ? { by: LEVELLED.back, rot: LEVELLED.rot } : { by: trails(h) ? AHEAD : (IN_BY[animal(h.art)] ?? 0), rot: RESTS });
+/** Those that hold their head up have no eye that their drawing knows of: all of the head is their face. */
+const HEADS_UP: readonly string[] = ["sea_lion", "hooded_seal"];
+/** How high whoever hunts here comes over where it lies, for the signs over it (measure.ts): with what it carries on its back. */
+export function tallOf(h: Pick<Hunter, "art" | "boss"> | null | undefined): Tall | undefined {
+  if (h === null || h === undefined) return undefined;
+  const size = sizeOf(h.art, h.boss ? "boss" : "hunter");
+  const { by, rot } = liesIn(h);
+  const back = animal(h.art) === "carrier_crab" ? ONBACK + highOf("sponge", kinSize({ art: "sponge" }).h, 0) : 0;
+  const eye = eyeAt(h.art);
+  const face = HEADS_UP.includes(animal(h.art)) ? highOf(h.art, size.h, rot) : eye === null ? 0 : eye.x * size.w * Math.sin(rot) + (2.2 * eye.r - eye.y * Math.cos(rot)) * size.h;
+  const low = levels(h) ? LEVELLED.low : 0;
+  return { top: (from) => Math.max(highOf(h.art, size.h, rot, from + by), back) - low, face: face - low, phone: h.boss ? 92 : 80 };
+}
+
 /** Where the hunter is this turn. */
 export function den(b: Pick<Board, "hunter">, m: Measure): Pt {
   const h = b.hunter;
-  if (atTheTop(h)) return { x: m.hunter.x, y: cornerRoom(m.phone).foot / m.k + hunterSize(b).h * 0.5 - 4 };
-  if (trails(h)) return { x: m.hunter.x - AHEAD, y: m.hunter.y };
-  if (levels(h)) return { x: m.hunter.x - LEVELLED.back, y: m.hunter.y + 20 };
+  if (atTheTop(h)) return { x: m.hunter.x, y: m.phone ? m.roof.y + hunterSize(b).h * 0.5 - 4 : m.hunter.y };
   // Only its back is seen there, dark along the foot of the water.
-  return isUnder(h) ? { x: m.hunter.x, y: m.H - hunterSize(b).h * 0.62 } : { x: m.hunter.x - (h === null ? 0 : (IN_BY[animal(h.art)] ?? 0)), y: m.hunter.y };
+  if (isUnder(h)) return { x: m.hunter.x, y: m.H - hunterSize(b).h * 0.62 };
+  return h === null ? m.hunter : { x: m.hunter.x - liesIn(h).by, y: m.hunter.y + (levels(h) ? LEVELLED.low : 0) };
 }
 
 /** What the water still shows of one that has dived, its back along the foot of it: its middle, and how large that is. */
@@ -493,6 +516,44 @@ export function struckAt(b: Pick<Board, "hunter">, m: Measure, w: number): Pt {
   // Of one with a sword it is his head she strikes at, not the point of that.
   if (levels(b.hunter)) return { x: lair.x - 74, y: lair.y - 6 };
   return isUnder(b.hunter) ? { x: lair.x - 190, y: m.H - 30 } : { x: lair.x - w, y: lair.y + 14 };
+}
+
+/** How far a strike that is meant for one of hers keeps from Maren's body on its way behind her, and how far apart two of them pass her. */
+const PASSES = { clear: 36, apart: 12 } as const;
+/**
+ * The way of a strike that leaves Maren alone, from its foe to whom it bites. It turns off its lane at `stop`. One behind Maren
+ * it comes to round her, in one bend: over her head to those above, and under her and her life to those below; so it is
+ * never drawn through her, and it ends at the side of that one, which is seen whole.
+ */
+export function roundHer({ way, row, rows }: Pick<LaneWay, "way" | "row" | "rows">, stop: number, prey: Pt & Size, m: Measure): Way {
+  const { x, y } = m.maren;
+  const [rx, ry] = [MAREN().w / 2, MAREN().h / 2];
+  const side = (p: Pt): Pt => {
+    const d = Math.hypot(p.x - prey.x, p.y - prey.y) || 1;
+    return { x: prey.x + ((p.x - prey.x) / d) * prey.w * 0.46, y: prey.y + ((p.y - prey.y) / d) * prey.h * 0.5 };
+  };
+  const over = prey.y < y + 40;
+  const life = lifeBox(m, { moves: true, doubt: false, marks: 0 });
+  // Those that pass her on one side lie beside each other there, in the order of their lanes.
+  const beside = Math.min(PASSES.apart, 48 / rows) * (over ? rows - 1 - row : row);
+  const at = over
+    ? { x, y: y - ry - PASSES.clear - beside }
+    : { x: Math.max(x, lifeLeft(m, m.marenBar.x, life, true) / m.k + life.w / m.k + 24), y: Math.min(m.H - 16, Math.max(y + ry + PASSES.clear, m.marenBar.y + life.h / 2 / m.k + 24) + beside) };
+  const behind = prey.x < x - rx * 0.5;
+  // It turns off early enough to be clear of her as it gets to her.
+  const from = along(way, behind ? Math.min(stop, reachX(way, at.x + Math.max(150, rx + Math.abs(along(way, stop).y - at.y)))) : stop);
+  const lane = way.pts.filter((p) => p.s < from.s - 4);
+  if (!behind) {
+    const to = side(from);
+    return wayThrough([...lane, ...swimway(from, { x: from.x + from.dx * 70, y: from.y + from.dy * 70 }, { x: lerp(from.x, to.x, 0.55), y: to.y }, to).pts]);
+  }
+  const to = side({ x: x - rx, y: at.y });
+  const [near, far] = [(from.x - at.x) * 0.5, (at.x - to.x) * 0.5];
+  return wayThrough([
+    ...lane,
+    ...swimway(from, { x: from.x + from.dx * near, y: from.y + from.dy * near }, { x: at.x + near, y: at.y }, at).pts,
+    ...swimway(at, { x: at.x - far, y: at.y }, { x: lerp(to.x, at.x, 0.3), y: lerp(to.y, at.y, 0.45) }, to).pts.slice(1),
+  ]);
 }
 
 /** A strike's lane: its way from the foe to Maren, its width and where a guard first stands in it. */
