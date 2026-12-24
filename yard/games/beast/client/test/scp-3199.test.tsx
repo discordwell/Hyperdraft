@@ -13,6 +13,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { edit, putIn } from "../../test/helpers/cage-fixture.ts";
 import type { FoeFight } from "../../test/helpers/foe-fight.ts";
 import { foeFight, press } from "../../test/helpers/foe-fight.ts";
 import { DRESS } from "../dress.tsx";
@@ -22,7 +23,8 @@ import client from "../index.tsx";
 import type { BeastEvent, BeastObs, BeastState, CageTold, Model, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
 import { toldAfter } from "../slice.tsx";
-import { enemyShown, sceneWith, standing, thingNow } from "../table.tsx";
+import type { PhoneFightLayout } from "../phone/fight.tsx";
+import { enemyShown, fightLayout, sceneWith, standing, thingNow } from "../table.tsx";
 import { READ } from "../skin.tsx";
 import { turnOf } from "../turn.tsx";
 
@@ -118,6 +120,18 @@ describe("SCP-3199's brood", () => {
       const fists = [...markup.matchAll(/data-intent-of="[^"]*"/g)].length, hits = [...markup.matchAll(/data-chip-glyph="hit"/g)].length;
       expect([fists, hits]).toEqual([things.length, things.filter((x) => x.foe?.egg !== true).length]);
     }
+  });
+
+  // Regression (seen on the page, 2026-12-24): two of them in the cage each peck and lay, and on a phone the fist of the second
+  // lay over the egg of the first.
+  it("has room for a fist and an egg in the sign of each of two in a phone's cage", () => {
+    const f = after(2);
+    const s = edit(f.s, (es, c) => es.enc.enemies.slice(0, 2).forEach((e) => putIn(es, c, e.uid)), f.game);
+    const l = fightLayout(DRESS, storeOf({ ...f, s }).getSnapshot().model as Model, boxOf(844, 390)) as PhoneFightLayout;
+    const signs = l.things.filter((t) => t.stand === "cage").map((t) => l.phone.intents.get(t.uid)!);
+    expect(signs).toHaveLength(2);
+    for (const r of signs) expect(r.w).toBeGreaterThanOrEqual(80);
+    expect(Math.abs(signs[0]!.x - signs[1]!.x)).toBeGreaterThanOrEqual(80);
   });
 
   it("has all its pecks together on END TURN", () => {

@@ -55,7 +55,7 @@ export const ROW_LINES: Lines<"again" | "acrossGap" | "climb" | "sand" | "fireHa
   oreOnFall: (op) => `${g("void")}+${op.n}${g("ore")}`,
   forgeFree: () => `${g("forge")}0${g("ore")}`,
   spendOre: (op, tier, t) => `-${op.n}${g("ore")}: ${op.then.map((x) => thenLine(x, tier, t)).join(" ")}`,
-  // At most this much of what the foes' last turn took.
+  // At most this much of what last turn took.
   mend: (op, tier, t) => `${g("health")}≤${sizeAt(t, op.size, tier)}`,
   exhaustJunk: () => `${g("exhausted")}${g("card")}`,
 };

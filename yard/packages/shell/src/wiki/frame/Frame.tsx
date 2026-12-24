@@ -2,6 +2,7 @@
 // is the shell's store (wiki/store.ts), the cards, the pictures and the signs are the ones the game's own pages draw, and
 // under it stands the page itself, stepped back (wiki/StepBack.tsx).
 
+import type { ComponentType } from "react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Entries, TurnSign } from "../../../../wiki/src/entries.ts";
 import type { Meant } from "../../../../wiki/src/registry.ts";
@@ -19,6 +20,8 @@ import { paintedOf, useFoePicture } from "../../ui/Foe.tsx";
 import { Glyph } from "../../ui/Glyph.tsx";
 import { against } from "../../ui/Tip.tsx";
 import { Card } from "../../ui/card/Card.tsx";
+import type { ExplainAt } from "../../ui/explain.ts";
+import { ExplainContext } from "../../ui/explain.ts";
 import { chassisOf } from "../../ui/sort.ts";
 import { hostedPage } from "../ask-site.ts";
 import { litNow } from "../Framed.tsx";
@@ -58,11 +61,12 @@ const TALL = 1.4;
 /** From this width on a card says its kind: on a phone's smallest its picture is a strip, and the kind's word lay over the name. */
 const KIND_FROM = 110;
 
-function CardOf(props: CardLook) {
+/** The card of the game's pages: its own, where its dress has one. */
+const cardBy = ({ Card: Own = Card }: WikiFrame): ComponentType<CardLook> => (props) => {
   const faces = facesOf(useStore(), props.id), face = faces[Math.min(props.tier, faces.length - 1)];
   // Its words lead to their pages by the frame's own listener, and open no explanation of the page's.
-  return face === undefined ? null : <Card face={face} w={props.w} h={Math.round(props.w * TALL)} read tips={false} textLeast={15} wordsFirst kindWord={props.w >= KIND_FROM} />;
-}
+  return face === undefined ? null : <Own face={face} w={props.w} h={Math.round(props.w * TALL)} read tips={false} textLeast={15} wordsFirst kindWord={props.w >= KIND_FROM} />;
+};
 
 /** A foe as it stands: on the floor of its box, and as large as the box lets it be. */
 function FoeOf(props: { readonly foe: string; readonly w: number; readonly h: number }) {
@@ -88,14 +92,17 @@ function PicOf(props: PicLook) {
   return face.glyph === null ? null : <SignOf name={face.glyph} size={Math.round(Math.min(w, h) * 0.8)} />;
 }
 
+/** A picture as the game draws it itself, over what the frame has for it. */
+const picBy = ({ Pic: Own }: WikiFrame): ComponentType<PicLook> => (Own === undefined ? PicOf : (props) => <Own {...props} otherwise={<PicOf {...props} />} />);
+
 /** Its name stands beside it wherever it is drawn. */
 const SignOf = (props: SignLook) => <Glyph name={props.name} size={props.size} title="" />;
 
 const drawOf = (store: Store<GameShape>, dress: WikiFrame): Draw => ({
-  Card: CardOf,
+  Card: cardBy(dress),
   shape: 1 / TALL,
   tiers: (id) => facesOf(store, id).length,
-  Pic: PicOf,
+  Pic: picBy(dress),
   Sign: SignOf,
   ...(dress.Eyes === undefined ? {} : { Eyes: dress.Eyes }),
   ...(dress.Placed === undefined ? {} : { Placed: dress.Placed }),
@@ -135,6 +142,12 @@ const Plan = () => (
     />
   </div>
 );
+
+/**
+ * What stands in the wiki is the wiki's to press, and opens no explanation of the page's own. Regression (by finger at 844x390,
+ * 2026-12-24): a tap on a card of the list opened the card's explanation over the wiki, and never the card's page.
+ */
+const IN_WIKI: ExplainAt = { depth: 0, held: false };
 
 const NAV: Nav = {
   open: (page) => wiki.open(page),
@@ -189,26 +202,28 @@ export function WikiFrameView(props: { readonly state: WikiState; readonly entri
   const difficulty = seen?.run?.difficulty ?? store.lastDifficulty;
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: Z.frame, pointerEvents: "none" }}>
-      <WikiRoot
-        w={w}
-        draw={draw}
-        css={dress.css}
-        stack={state.stack}
-        lit={lit}
-        hard={difficulty === "hard"}
-        reached={reached}
-        form={form}
-        box={size}
-        home={`${location.origin}${location.pathname}`}
-        nav={NAV}
-        types={types}
-        shuts={!hasCorner(game.views, snap)}
-        lost={lost}
-        tutorial={tutorial}
-        Plan={Plan}
-        why={why}
-        answers={hostedPage()}
-      />
+      <ExplainContext.Provider value={IN_WIKI}>
+        <WikiRoot
+          w={w}
+          draw={draw}
+          css={dress.css}
+          stack={state.stack}
+          lit={lit}
+          hard={difficulty === "hard"}
+          reached={reached}
+          form={form}
+          box={size}
+          home={`${location.origin}${location.pathname}`}
+          nav={NAV}
+          types={types}
+          shuts={!hasCorner(game.views, snap)}
+          lost={lost}
+          tutorial={tutorial}
+          Plan={Plan}
+          why={why}
+          answers={hostedPage()}
+        />
+      </ExplainContext.Provider>
     </div>
   );
 }

@@ -461,6 +461,24 @@ describe("delve's cue table", () => {
     expect(seen(at("off")(comes).beats)).toEqual([{ beat: "arrive", who, from: "right" }]);
   });
 
+  // 2026-12-24, as asked: a boss comes in with "each its own kind before the common arrival, under half a second". Five of them
+  // came in with one and the same sound. Regression: the eight treads of The King's house were all heard at once.
+  it("has every boss come in with a sound of his own, and The King's house tread by tread", () => {
+    const view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [] } }, row: [], fired: 0 } as unknown as DelveView;
+    const bosses = Object.entries(game.content.enemies).filter(([, e]) => e.role === "boss").map(([id]) => id);
+    const sounds = bosses.map((def) => {
+      const comes = { e: "arrived", enemy: 3, def, name: "", hp: 100, cast: null, from: null } as unknown as DelveEvent, obs = { foes: [{ uid: 3, enemy: def }], inner: { screen: { view: "encounter", enemies: [] } } } as unknown as DelveObs;
+      const laid = layoutReplay<Shape>(view, { shown: [{ block: "encounterStart", label: "", children: [comes] }], panels: [] }, { engine: { fold: (v) => v }, cues, obs, timing: { level: "light", reach: () => 0 } }, "normal").cues;
+      return laid.flatMap((c) => c.beats).flatMap((b) => (b.beat === "sound" ? [b] : []));
+    });
+    const own = sounds.map((all) => all.filter((b) => (b.after ?? 0) < 500).map((b) => `${b.sound} ${b.rate ?? 1}`).join(", "));
+    // The King in gold comes by the King's own gate.
+    expect(new Set(own.filter((_, i) => bosses[i] !== "delve_kinggold")).size, own.join("\n")).toBe(bosses.length - 1);
+    for (const [i, all] of sounds.entries()) expect(all.filter((b) => b.sound === "foe.arrive.boss"), bosses[i]).toHaveLength(1);
+    const treads = sounds[bosses.indexOf("delve_kinghouse")]!.filter((b) => b.sound === "blow.deep").map((b) => b.after ?? 0);
+    expect(Math.min(...treads.slice(1).map((t, i) => t - treads[i]!))).toBeGreaterThan(200);
+  });
+
   // 2026-12-23, as asked: "whoever comes at a notch comes AT the notch: the crack in the bar is heard as it is passed, and the one it calls is seen to answer it".
   it("breaks a notch of The King's bar aloud as his health falls past it, and has the man who will step for it look up then", () => {
     const he = { uid: 3, enemy: "delve_stowe", hp: 500, maxHp: 980, block: 0, statuses: {} }, view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [{ uid: 1, hp: 9, block: 0, statuses: {} }, he] } }, row: [], fired: 0 } as unknown as DelveView;
