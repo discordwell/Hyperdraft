@@ -22,7 +22,7 @@ import { FAR, STRIKE } from "../../mechanics/cage/foes/scp_1471.ts";
 import { audio } from "../audio.ts";
 import { HEAD } from "../corners.ts";
 import { Films } from "../filming.tsx";
-import { SKULL, blowOn } from "../from-far.ts";
+import { SCP_1471, SKULL, blowOn } from "../from-far.ts";
 import client from "../index.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { heldFace } from "../phone/fight.tsx";
@@ -31,7 +31,7 @@ import { wonModel } from "../room-behind.tsx";
 import type { CageTold, Model, Shape } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import type { FightLayout } from "../table.tsx";
-import { carriedOff, lastShut, layoutOf, sceneOf } from "../table.tsx";
+import { carriedOff, cellBox, lastShut, layoutOf, sceneOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
 
 const HAND = ["duck", "put_up_bars", "surprise"] as const;
@@ -191,7 +191,7 @@ describe("SCP-1471 in the cage", () => {
     const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, storage: null, replayer: createReplayer });
     store.loadFixture(f.s as Shape["state"]);
     store.send({ kind: "act", key: "endTurn:press" as never });
-    let slammed = 0, off = 0, cell: number | null = null;
+    let slammed = 0, off = 0, where = 0, cell: number | null = null;
     for (let t = 0; store.replayer.busy() && t < 6000; t += 100, clock.advance(100)) {
       const m = store.getSnapshot().model, l = layoutOf(m, boxOf([w, h])) as FightLayout | null;
       if (l === null || l.stands === undefined) break;
@@ -201,9 +201,14 @@ describe("SCP-1471 in the cage", () => {
         expect(l.cage.y, `${t} ms`).toBeLessThan(s!.feet.y - s!.height);
         expect(l.cage.y, `${t} ms`).toBeGreaterThanOrEqual(l.stage.y);
         cell = l.cage.h;
+        where = (s!.feet.x - l.cage.x) / l.cage.w;
       } else if (carriedOff(m)) {
         off++;
         expect(l.stood!.h, `${t} ms`).toBe(cell);
+        // As in the cage, a bar between its eyes and none over them; and all of the cell in the window.
+        const b = cellBox({ stands: [s!], enemies: [SCP_1471], g: f.game });
+        expect((s!.feet.x - b.x) / b.w, `${t} ms`).toBeCloseTo(where, 1);
+        expect(b.x + b.w, `${t} ms`).toBeLessThanOrEqual(l.window.x + l.window.w);
       }
       const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxOf([w, h]) })));
       expect(markup, `${t} ms`).not.toContain('data-chip-glyph="steps"');
@@ -224,6 +229,8 @@ describe("the moment it falls", () => {
     store.loadFixture(f.s as Shape["state"]);
     const within = (what: ReactNode) => createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, what);
     const Camera = () => createElement(Films, { m: useSnap().model as unknown as Model });
+    const heard = new Map<string, number>(), began = clock.now();
+    store.replayer.subscribe((d) => (d.beats ?? []).forEach((b) => b.beat === "sound" && b.sound.startsWith("film.") && heard.set(b.sound, d.at! - began + (b.after ?? 0))));
     const page = await mounted(within(createElement(Camera))), seen: Seen[] = [], left = [...presses];
     await page.after(() => store.send({ kind: "act", key: "endTurn:press" as never }));
     for (let t = 0; store.replayer.busy() && t < 8000; t += FRAME) {
@@ -235,18 +242,20 @@ describe("the moment it falls", () => {
       if (left[0]?.(now) === true) await page.after(() => { left.shift(); store.replayer.skip(); });
       await page.after(() => clock.advance(FRAME));
     }
-    return { seen, id, box, after: store.getSnapshot().model };
+    return { seen, heard, id, box, after: store.getSnapshot().model };
   }
   const dark = (x: Seen): boolean => x.rec === "off";
 
   it.each(SIZES)("puts REC, the corners and it out together for half a second, all else as it was, and has them back before anything moves: %s", async (_, w, h) => {
-    const { seen } = await won("scp_1471", [w, h]), still = seen.filter((x) => x.still), off = seen.filter(dark);
+    const { seen, heard } = await won("scp_1471", [w, h]), still = seen.filter((x) => x.still), off = seen.filter(dark);
     for (const x of seen) expect([x.corners, x.there], `${x.t} ms`).toEqual([!dark(x), !dark(x)]);
     expect(off.length * FRAME).toBeGreaterThanOrEqual(LAST_DOOR.boss.still / 3 - FRAME);
     expect(off.at(-1)!.t - off[0]!.t, "once, and not in pieces").toBe((off.length - 1) * FRAME);
     // It stands in the shut cage before and after, and what is besides them never changes.
     for (const [side, xs, least] of [["before", still.filter((x) => x.t < off[0]!.t), 700], ["after", still.filter((x) => x.t > off.at(-1)!.t), 200]] as const) expect(xs.length * FRAME, side).toBeGreaterThan(least);
     expect(off.every((x) => x.still)).toBe(true);
+    // His camera is heard as it goes off, and as it goes on again.
+    for (const [sound, t] of [["film.off", off[0]!.t], ["film.on", off.at(-1)!.t + FRAME]] as const) expect(Math.abs(heard.get(sound)! - t), `${sound} ${heard.get(sound)}`).toBeLessThanOrEqual(2 * FRAME);
     const [last] = still.filter((x) => x.t < off[0]!.t).slice(-1);
     for (const x of off) expect(x.rest === last!.rest, `${x.t} ms`).toBe(true);
   });

@@ -74,13 +74,16 @@ it("has the Doorman's last door the loudest of all, and what he fought by under 
   for (const way of ["chains", "fire"] as const) expect(loud["his door"]! - loud[way]!, `${way} ${JSON.stringify(loud)}`).toBeGreaterThan(4);
 });
 
-// 2026-12-24, as asked: what each act's boss is made of goes down with it "under the door's slam and never over it", and is heard.
+// 2026-12-24, as asked: what each act's boss is made of goes down with it "under the door's slam and never over it", and is
+// heard. SCP-1471 does not go down: his camera clicks off and on, "nothing louder than what is there".
 it("has every boss's own fall under the door that shuts it in, and none of them lost beneath it", async () => {
-  const loud = await moments(AUDIO, { door: BOSS_SLAM, "the door on one": slam(0), ...Object.fromEntries(Object.values(BOSS_FALLS).map((sound) => [sound, [{ sound }]])) } as Record<string, readonly SoundAsk[]>, PLAYED.settings);
-  for (const sound of Object.values(BOSS_FALLS)) {
-    expect(loud["door"]! - loud[sound]!, `${sound} ${JSON.stringify(loud)}`).toBeGreaterThan(4);
-    expect(loud["door"]! - loud[sound]!, `${sound} ${JSON.stringify(loud)}`).toBeLessThan(11);
-    expect(loud["the door on one"]! - loud[sound]!, `${sound} ${JSON.stringify(loud)}`).toBeGreaterThan(1.5);
+  const falls = Object.values(BOSS_FALLS).flat();
+  const loud = await moments(AUDIO, { door: BOSS_SLAM, "the door on one": slam(0), ...Object.fromEntries(falls.map(({ sound }) => [sound, [{ sound }]])) } as Record<string, readonly SoundAsk[]>, PLAYED.settings);
+  for (const { sound, as } of falls) {
+    const under = loud["door"]! - loud[sound]!, says = `${sound} ${JSON.stringify(loud)}`;
+    expect(under, says).toBeGreaterThan(as === "down" ? 4 : 11);
+    expect(under, says).toBeLessThan(as === "down" ? 11 : 20);
+    expect(loud["the door on one"]! - loud[sound]!, says).toBeGreaterThan(1.5);
   }
 });
 

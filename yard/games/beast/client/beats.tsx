@@ -54,7 +54,7 @@ import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
 import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, LEAPS, LEAPT_HOME, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, UNLOCKS, foeActOf, halvedWeight } from "./skin/foe-acts.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS, WALKS_OFF } from "./room-door.ts";
-import { LAST_DOOR, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
+import { LAST_DOOR, offAir, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
 import { CHANGES, FURNACE_OPENS, HIS_STILL, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
 import { ALL_ALONG, LAYS, PALM, ROOM_ACTS, WIPES, roomMove } from "./skin/room-acts.ts";
@@ -775,9 +775,10 @@ function cellBeats(caught: readonly number[], at: At, locked: boolean, last: Las
   const forGood = risenIn(caught, at);
   const force = forGood === null ? slamFor(last, caught.length) : 1;
   // What an act's boss is made of goes down with him, as he does (2026-12-24, as asked): once, however many of them there are.
-  const own = caught.map((uid) => BOSS_FALLS[standing(uid, at)?.def?.id ?? ""]).find((x) => x !== undefined);
+  const own = caught.map((uid) => BOSS_FALLS[standing(uid, at)?.def?.id ?? ""]).find((x) => x !== undefined) ?? [];
+  const when = { down: GOES_DOWN, ...offAir(at.level === "off" ? readMs(caught.length) : LAST_DOOR.boss.still) };
   const door = forGood !== null ? [...HIS_SLAM, ...HIS_FALLS[forGood]] : last === "boss" ? BOSS_SLAM : locked ? [] : slam(force);
-  const heard = [...door, ...(own === undefined ? [] : [{ sound: own, after: GOES_DOWN }])].map((s): Beat => ({ beat: "sound", ...s }));
+  const heard = [...door, ...own.map(({ sound, as }) => ({ sound, after: when[as] }))].map((s): Beat => ({ beat: "sound", ...s }));
   const falls = caught.map((uid, i): Beat => ({ beat: "defeat", who: thingFigure(uid), how: "fall", weight: weightOf(thingFigure(uid), at), ...(i === 0 && force > 0 ? { force } : {}) }));
   // Held at every motion level, the heads it holds its number: at off a hold with no number holds nothing, and the page
   // cut to the reward as the door shut. Regression (G2 r1 p1, the first-timer, 2026-12-17): the Tenant's cell stood 250

@@ -27,7 +27,8 @@ import { AT_THE_DOOR } from "../../content/hard.ts";
 import { blowForce, carries, cues } from "../beats.tsx";
 import { GATE_WAYS } from "../../mechanics/types.ts";
 import { BOSSES_LATER } from "../acts.ts";
-import { LAST_DOOR } from "../last-door.ts";
+import { LAST_DOOR, offAir } from "../last-door.ts";
+import { SCP_1471 } from "../from-far.ts";
 import type { BeastEvent, BeastObs, CageTold, CageTurn, CageView, DareView, Model, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
 import { ACT_LEAD, CHASE, DOOR, DOOR_WINS, FALLS, FALLS_MS, THUMB, WON, staying } from "../skin/acts.ts";
@@ -367,15 +368,16 @@ describe("beast's cue table on the cage", () => {
     expect(new Set(own).size).toBe(GATE_WAYS.length);
   });
 
-  // 2026-12-24, as asked: all six fell with one and the same sound; what each is made of goes down with it.
+  // 2026-12-24, as asked: all six fell with one and the same sound; what each is made of goes down with it. SCP-1471 does not go
+  // down: his camera is heard as it goes off and on again over it.
   it("has each act's boss go down with a sound of its own, as its figure does, once however many of it one door shuts in", () => {
     const { view, obs } = handOpen();
     const bosses = game.content.acts.slice(0, 2).flatMap((a) => bossesOf(a).map((b) => game.content.cases[b.fallback]!.enemies.map((e) => e.enemy as string).find((e) => PACK_BOSSES.has(e))!));
     const own = bosses.map((enemy) => {
       const room = { ...obs, screen: { ...enc(obs), enemies: [1, 2].map((uid) => ({ uid, enemy, intent: null })) } } as unknown as BeastObs;
       const slam = layOut(view, [block("endTurn", cage("shut", 2), caged(1), caged(2))], room, room).find((c) => eventOf(c)?.e === "defeated")!;
-      const falls = beatsOf(slam, "sound").filter((s) => s.sound.startsWith("fall."));
-      expect(falls.map((s) => s.after), enemy).toEqual([GOES_DOWN]);
+      const falls = beatsOf(slam, "sound").filter((s) => /^(fall|film)\./.test(s.sound)), { off, on } = offAir(LAST_DOOR.boss.still);
+      expect(falls.map((s) => s.after), enemy).toEqual(enemy === SCP_1471 ? [off, on] : [GOES_DOWN]);
       return falls[0]!.sound;
     });
     expect(new Set(own).size).toBe(6);
@@ -670,7 +672,7 @@ describe("beast's cue table on the cage", () => {
     expect(plain.page).toBeGreaterThan(plain.win + 500);
     for (const enemy of ["beast_grey", BOSSES_LATER.enemies.director as string]) {
       const boss = told(room(enemy));
-      expect(boss, enemy).toMatchObject({ door: DOOR_WINS, heard: ["door.boss", BOSS_FALLS[enemy]], force: 1, does: [THUMB], wins: 1, won: true });
+      expect(boss, enemy).toMatchObject({ door: DOOR_WINS, heard: ["door.boss", ...BOSS_FALLS[enemy]!.map((x) => x.sound)], force: 1, does: [THUMB], wins: 1, won: true });
       expect(boss.turns, enemy).toBeGreaterThanOrEqual(1000);
       // His cell is carried off as he has his thumb up: the stage walks the longest way there is in 900 ms (director.ts `walkMax`).
       expect(boss.page - boss.turns, enemy).toBeGreaterThanOrEqual(900);

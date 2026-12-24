@@ -46,6 +46,12 @@ function thump(s: Synth, at: number, f: number, dur: number, peak = 1): void {
   s.burst({ at, dur: Math.min(0.04, dur * 0.4), type: "bandpass", freq: Math.max(600, f * 8), q: 1, attack: 0.001, peak: peak * 0.5 });
 }
 
+/** The button of his camera, small and dry, `high` times as high as it is made. */
+function camButton(s: Synth, at: number, high: number): void {
+  s.burst({ at, dur: 0.012, type: "bandpass", freq: s.vary(1900 * high, 0.04), q: 2, attack: 0.0005, peak: 1 });
+  s.modal(at, [{ f: s.vary(1150 * high, 0.03), decay: 0.028, amp: 0.55 }, { f: s.vary(2700 * high, 0.03), decay: 0.014, amp: 0.3 }]);
+}
+
 /** His camera with nothing else to hear: the hiss of its tape, its motor turning over, so many seconds, and the button. The hiss is even to the end: a burst of it died away in the middle, and left a lamp's hum (seen drawn, 2026-12-23). */
 const camTape = (secs: number): Patch => fx(secs * 1000 + 40, -20, (s) => {
   s.chain(s.noise(0, secs), s.filter("highpass", 3400, 0.5), s.filter("lowpass", 9000, 0.5), s.swell(0, 0.2, secs - 0.21, 0.01, 0.3));
@@ -683,12 +689,16 @@ export const DRAWN: { readonly [K in BeastSound]: Patch } = {
     }
     for (const [at, peak] of [[0.27, 0.8], [0.72, 0.45]] as const) s.modal(at, [{ f: s.vary(1720, 0.03), decay: 0.2, amp: peak }, { f: s.vary(2790, 0.03), decay: 0.14, amp: peak * 0.6 }, { f: s.vary(4300, 0.03), decay: 0.07, amp: peak * 0.3 }]);
   }, 1),
-  // SCP-1471: its hair runs down to the floor, all of it, with no weight in it; the bare skull leans on a bar, and its teeth meet.
-  "fall.hair": fx(980, -2, (s) => {
-    s.chain(s.noise(0, 0.72), s.filter("bandpass", 4300, 0.8, { to: 850, at: 0, until: 0.66 }), s.swell(0, 0.14, 0.2, 0.36, 0.9));
-    s.grains({ at: 0.06, span: 0.56, count: 46, dur: [0.003, 0.009], freq: [2200, 5600], q: 3, db: [-22, -12], accel: 0.9 });
-    for (const [at, f, a] of [[0.62, 700, 1], [0.8, 1650, 0.6], [0.835, 1320, 0.5]] as const) s.modal(at, [{ f: s.vary(f, 0.02), decay: 0.075, amp: a }, { f: f * 2.4, decay: 0.035, amp: a * 0.5 }, { f: f * 4.1, decay: 0.02, amp: a * 0.3 }]);
-  }, 1),
+  // SCP-1471 is only there while he films (client/filming.tsx): the button of his camera let go, and its little motor runs down
+  // to nothing; then the motor comes up to speed, and the button is pressed home.
+  "film.off": fx(210, -4, (s) => {
+    camButton(s, 0, 0.75);
+    s.chain(s.osc("sawtooth", 118, 0.012, 0.18, 34), s.filter("bandpass", 520, 1.1, { to: 190, at: 0.012, until: 0.19 }), s.swell(0.012, 0.004, 0.05, 0.12, 0.5));
+  }, 2),
+  "film.on": fx(230, -4, (s) => {
+    s.chain(s.osc("sawtooth", 60, 0, 0.17, 236), s.filter("bandpass", 700, 1.1, { to: 1700, at: 0, until: 0.17 }), s.swell(0, 0.13, 0.02, 0.02, 0.5));
+    camButton(s, 0.165, 1.5);
+  }, 2),
   // SCP-3199: the shell it came out of and still wears goes, crack by crack, its pieces rain on the floor of the cage, and the wet under it settles.
   "fall.shell": fx(980, -1, (s) => {
     for (const [i, at] of [0, 0.07, 0.115, 0.145].entries()) {

@@ -646,7 +646,9 @@ export function cellBox(props: { readonly stands: readonly Stand[]; readonly ene
   // One thing: as before, a little wider than it reaches. A cell of more: round all of them, one cell (`cellGroups`).
   const most = props.stands.length === 1 ? Math.round(tall * 1.4) : Number.POSITIVE_INFINITY;
   const w = Math.round(Math.max(tall * 0.8, Math.min(most, to - from + tall * 0.1)));
-  const x = (from + to) / 2;
+  // SCP-1471, carried off as tall as it stood, stands in its cell as in the cage: a bar between its eyes, none over them (2026-12-24).
+  const aside = props.stands.length === 1 && props.enemies[0] !== "" && sizeOf(props.enemies[0]!, props.g).lies?.whole === true ? (1 - CAGE_BODY) / 2 : 0;
+  const x = (from + to) / 2 + aside * w;
   return { x: x - w / 2, y: first.feet.y - h, w, h };
 }
 

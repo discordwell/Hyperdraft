@@ -50,7 +50,9 @@ export const SOUNDS = [
   // The Doorman shut in for good: the seven locks of his chains, and his furnace
   "fall.locks", "fall.fire",
   // An act's boss shut in: what he is made of, as it goes down with him
-  "fall.photograph", "fall.ears", "fall.sheet", "fall.cameras", "fall.hair", "fall.shell",
+  "fall.photograph", "fall.ears", "fall.sheet", "fall.cameras", "fall.shell",
+  // SCP-1471 shut in: his camera goes off, and on again
+  "film.off", "film.on",
   // SCP-1471: a step as the room gives it back, the same step close by, it right behind him, and its blow
   "follows.room", "follows.step", "follows.behind", "follows.strikes", "follows.message",
   // SCP-939: its ears going round for him, it going down and off the floor, and all four feet back on it
@@ -307,12 +309,14 @@ export const BOSS_SLAM: readonly (SoundAsk & { readonly sound: BeastSound })[] =
 
 /**
  * What an act's boss goes down with behind that door, by its enemy id (2026-12-24, as asked: "what he is made of goes down
- * with him"): heard from the moment its figure goes down (client/skin/foe-bodies.ts `GOES_DOWN`), under the slam and never
- * over it, and over before he turns to his camera.
+ * with him"): under the slam and never over it, and over before he turns to his camera. `down`: heard from the moment its
+ * figure goes down (client/skin/foe-bodies.ts `GOES_DOWN`). SCP-1471 does not go down: it is only there while he films, and
+ * his camera is heard as it goes `off` and `on` again (client/last-door.ts `offAir`).
  */
-export const BOSS_FALLS: Readonly<Record<string, BeastSound>> = {
-  [thingId("grey")]: "fall.photograph", [`${PREFIX}scp_939`]: "fall.ears", [`${PREFIX}scp_2006`]: "fall.sheet",
-  [`${PREFIX}a2_director`]: "fall.cameras", [`${PREFIX}a2_scp_1471`]: "fall.hair", [`${PREFIX}a2_scp_3199`]: "fall.shell",
+export const BOSS_FALLS: Readonly<Record<string, readonly { readonly sound: BeastSound; readonly as: "down" | "off" | "on" }[]>> = {
+  [thingId("grey")]: [{ sound: "fall.photograph", as: "down" }], [`${PREFIX}scp_939`]: [{ sound: "fall.ears", as: "down" }], [`${PREFIX}scp_2006`]: [{ sound: "fall.sheet", as: "down" }],
+  [`${PREFIX}a2_director`]: [{ sound: "fall.cameras", as: "down" }], [`${PREFIX}a2_scp_3199`]: [{ sound: "fall.shell", as: "down" }],
+  [`${PREFIX}a2_scp_1471`]: [{ sound: "film.off", as: "off" }, { sound: "film.on", as: "on" }],
 };
 
 /** The door that shuts the Doorman in for good (client/unlocks.ts `HIS_STILL`; 2026-12-24, as asked: "the loudest and the stillest of all"): a boss's, lower, with the floor and every bar of the cage under it. */
