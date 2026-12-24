@@ -970,7 +970,7 @@ def test_the_three_kinds_of_doors():
 
 @plays("scp", "How do I see how hot a card is?", "Can I see what was burned?", "How many cells are there?", "Is there a limit for crew, gear and posts?")
 def test_what_lies_open_and_how_much_there_is_room_for():
-    at = At("zero 3", hand=FIVE, crew="sato sato sato sato sato sato sato", gone="sato")
+    at = At("zero 3", hand=FIVE, crew="kane sato sato sato sato sato sato sato", posts="vela", gone="sato")
     for seat in SEATS:
         shown = GAME.board(Game(at.s), seat)
         assert "'heat': 3" in repr(shown) and "Chief Sato" in repr(shown)
