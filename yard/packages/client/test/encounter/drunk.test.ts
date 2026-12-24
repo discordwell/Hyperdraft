@@ -75,10 +75,10 @@ describe("drinking on the encounter screen", () => {
       expect(inner(markup, 'data-region="drunk"')).toBe("5 40% 20%");
       // The tooltip: the chances as the next turn starts, and that it drops by one a turn.
       expect(chip[0]).toContain('data-tip="Drunk 5"');
-      expect(chip[0]).toContain("aria-label=\"Drunk 5. As your next turn starts, each Attack you draw misses on 40% and each card loses its symbols on 20%. Then it drops by 1.\"");
+      expect(chip[0]).toContain("aria-label=\"Drunk 5. Nothing in this hand misses. As your next turn starts, each Attack you draw misses on 40% and each card loses its symbols on 20%. Then it drops by 1.\"");
       // Ruling 26: a card drawn later in the turn comes clean, in the tooltip's small line, which says no chance twice.
-      expect(drunkChip(e.drinking, e.drunk).tip.math).toMatch(/come clean\./);
-      expect(drunkChip(e.drinking, e.drunk).tip.math).not.toContain("%");
+      expect(drunkChip(e.drinking, e.drunk, e.hand).tip.math).toMatch(/come clean\./);
+      expect(drunkChip(e.drinking, e.drunk, e.hand).tip.math).not.toContain("%");
       // Nothing stands under END TURN any more (ui-v2 D19).
       expect(markup).not.toContain("data-end-turn-line");
       expect(markup).not.toContain("enc-glass");
@@ -110,7 +110,7 @@ describe("drinking on the encounter screen", () => {
     const ghost = tagsWith(markup, { "data-drink-preview": "5" });
     expect(ghost).toHaveLength(1);
     expect(ghost[0]).toContain('data-tip="Drunk 5 after this card"');
-    expect(ghost[0]).toMatch(/aria-label="Drunk 5 after this card\. Next turn reads Drunk 5: 40% miss, 20% dead symbols[^"]*"/);
+    expect(ghost[0]).toMatch(/aria-label="Drunk 5 after this card\. As your next turn starts, each Attack you draw misses on 40% and each card loses its symbols on 20%\."/);
     expect(text(markup)).not.toMatch(/FEWER SPEND|DRUNK STAYS|BLURRED|REELING|BILL/);
   });
 

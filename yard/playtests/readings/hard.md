@@ -1,15 +1,15 @@
 # How hard is Hard
 
-Whole runs on Hard, 24 December 2026, 20:04 UTC. Renewed whenever a game is counted again.
+Whole runs on Hard, 24 December 2026, 20:20 UTC. Renewed whenever a game is counted again.
 
-**How many of a beginner's runs end in Act 1:** Last Train 13 of 40, Harrow 15 of 40, Pelagic 33 of 40, Mothlight 104 of 200, Only Skating 9 of 40, Everybody Back In 5 of 38, Delve! 11 of 40, Hold Fast 51 of 96, PONDEROUS 14 of 40, Moult 72 of 72. A beginner wins 0 to 28 of 100 runs.
+**How many of a beginner's runs end in Act 1:** Last Train 13 of 40, Harrow 15 of 40, Pelagic 33 of 40, Mothlight 109 of 200, Only Skating 9 of 40, Everybody Back In 5 of 38, Delve! 11 of 40, Hold Fast 51 of 96, PONDEROUS 14 of 40, Moult 72 of 72. A beginner wins 0 to 28 of 100 runs.
 
 | Game | Strongest | By habit | Beginner | Build and day |
 |---|---|---|---|---|
-| Last Train | 16 of 20 (0 / 2 / 2) | 12 of 20 (3 / 4 / 1) | 7 of 40 (13 / 14 / 6) | `eff252a21` (strongest, by habit), 24 Dec; `b3321a8ed` (beginner), 24 Dec |
+| Last Train | 16 of 20 (0 / 0 / 4) | 11 of 20 (3 / 5 / 1) | 7 of 40 (13 / 14 / 6) | `b3321a8ed`, 24 Dec |
 | Harrow | 9 of 20 (0 / 3 / 8) | 12 of 20 (0 / 3 / 5) | 1 of 40 (15 / 17 / 7) | `d7f74b14e` (strongest, by habit), 24 Dec; `8920fcf48` (beginner), 24 Dec |
 | Pelagic | 9 of 20 (1 / 2 / 8) | 7 of 20 (2 / 7 / 4) | 0 of 40 (33 / 7 / 0) | `aa7fa108f` (strongest, by habit), 24 Dec; `2f8cee671` (beginner), 24 Dec |
-| Mothlight | 10 of 20 (1 / 3 / 6) | 5 of 20 (1 / 8 / 6) | 0 of 200 (104 / 96 / 0) | `210c32ca6`, 24 Dec |
+| Mothlight | 6 of 20 (0 / 6 / 8) | 4 of 20 (1 / 8 / 7) | 0 of 200 (109 / 91 / 0) | `3f2ce1b55`, 24 Dec |
 | Only Skating | 14 of 20 (0 / 1 / 4 / 1) | 11 of 20 (1 / 1 / 4 / 3) | 11 of 40 (9 / 16 / 4) | `4dd27c423` (strongest), 24 Dec; `e381be605` (by habit, beginner), 24 Dec |
 | Everybody Back In | 5 of 20 (0 / 9 / 6) | 4 of 20 (3 / 8 / 5) | 0 of 38 (5 / 31 / 2) \* | `826ff2068`, 24 Dec |
 | Delve! | 12 of 20 (0 / 6 / 2) | 12 of 20 (0 / 4 / 4) | 0 of 40 (11 / 25 / 4) | `1be741fbc` (strongest), 24 Dec; `826ff2068` (by habit, beginner), 24 Dec |
