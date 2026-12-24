@@ -13,13 +13,16 @@ import type { Snapshot, Store } from "../shared/app/store.ts";
 import { plateOf } from "../shared/assets/resolve.ts";
 import { encounterLayout } from "../shared/layout/encounter.ts";
 import type { Frame, Rect } from "../shared/layout/screens.ts";
-import { stageStands } from "../stage/reach.ts";
+import { stageStands, wayIn } from "../stage/reach.ts";
 import type { Place } from "../stage/SoftPlace.tsx";
 import { SoftPlace } from "../stage/SoftPlace.tsx";
+import { onFoot } from "./on-foot.ts";
 
-/** How long the picture grows, and how long it goes, in ms at Normal. */
+/** How long the picture grows, and how long the lamp takes to come up out of the dark, in ms at Normal. */
 const GROW_MS = 300;
 const LIGHT_MS = 240;
+/** The picture lies over the same place, drawn: it is off before he is in it, or he would come up out of it like a ghost. */
+const OFF_MS = 80;
 const LATE_MS = 4000;
 
 /** Where a picture stands in its card: the card's window on it, and the whole picture's own rectangle behind that, in the page's px. */
@@ -57,6 +60,8 @@ type Way = { readonly id: number; /** The picture that grows; null: the dark. */
 function useWay(store: Store, page: { readonly current: HTMLElement | null }): readonly [Way | null, (w: null) => void] {
   const [way, setWay] = useState<Way | null>(null);
   const n = useRef(0);
+  /** The door is still to be heard, as he comes in at it. */
+  const door = useRef(false);
   useEffect(
     () =>
       store.timeline.subscribe((d) => {
@@ -65,11 +70,26 @@ function useWay(store: Store, page: { readonly current: HTMLElement | null }): r
         const after = store.getSnapshot().obs;
         if (after?.screen.view !== "encounter") return;
         const at = after.screen.case.id;
+        const walks = !d.snap && onFoot(after, store.game.content);
         if (e.e === "leadGone" && e.why === "followed") {
           const from = cardOf(e.lead, at, page.current);
           setWay({ id: ++n.current, from });
           if (from !== null) sound("carry");
-        } else if (e.e === "encounterStarted") setWay((w) => w ?? { id: ++n.current, from: null });
+          // Into the dark the door goes as he presses; into a picture of the place, as he is seen to come in at it.
+          else if (walks) sound("door");
+          door.current = from !== null;
+        } else if (e.e === "encounterStarted") {
+          setWay((w) => w ?? { id: ++n.current, from: null });
+        } else return;
+        if (walks) wayIn(store).set("outside");
+      }),
+    [store],
+  );
+  useEffect(
+    () =>
+      wayIn(store).heard(() => {
+        if (wayIn(store).get() === "comes" && door.current) sound("door");
+        door.current = false;
       }),
     [store],
   );
@@ -128,7 +148,7 @@ function Over(props: { readonly way: Way; readonly place: Place | null; readonly
   }, []);
   useLayoutEffect(() => {
     if (!goes || box.current === null) return;
-    const light = box.current.animate([{ opacity: 1 }, { opacity: 0 }], { duration: paced(LIGHT_MS), fill: "forwards" });
+    const light = box.current.animate([{ opacity: 1 }, { opacity: 0 }], { duration: paced(place === null ? LIGHT_MS : OFF_MS), fill: "forwards" });
     light.finished.then(props.onGone, () => undefined);
     return () => light.cancel();
   }, [goes]);

@@ -98,7 +98,7 @@ export function Piles(props: { readonly m: EncounterModel; readonly reduced: boo
   const store = useStore();
   const fx = fxOf(store);
   const lying = (kind: "draw" | "discard", n: number) => Math.max(0, n - fx.coming(kind));
-  const landed = () => `${fx.coming("draw")} ${fx.coming("discard")}`;
+  const landed = () => `${fx.coming("draw")} ${fx.coming("discard")} ${fx.blockOf()}`;
   useSyncExternalStore(fx.subscribe, landed, landed);
   const at = pilePlaces(props.m.layout.leftColumn.w, phone);
   // As the case closes it goes from here to the hand's left end by itself (ComesAlong.tsx).
@@ -108,7 +108,7 @@ export function Piles(props: { readonly m: EncounterModel; readonly reduced: boo
   return (
     <div data-region="piles" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
       {/* Those he has seen on top of it lie there too. */}
-      {pile("draw", lying("draw", pv.window.length + pv.unseen.length))}
+      {pile("draw", fx.blockOf() ?? lying("draw", pv.window.length + pv.unseen.length))}
       {pile("discard", lying("discard", pv.discard.length))}
       {pv.exhausted.length > 0 && pile("exhausted", pv.exhausted.length)}
     </div>

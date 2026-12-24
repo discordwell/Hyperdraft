@@ -26,12 +26,13 @@ import { runEventCue, runMarkCue } from "../../shared/timeline/cue.ts";
 import { encounterCues, encounterMarkCues } from "../cues.ts";
 import type { FxRequest } from "../cues.ts";
 import { stepsOf } from "../beats.ts";
-import { BOSS, BREATH, CLOSED_AT, COIN, FILE, HAND_OUT_EVERY, QUIET, STAMP, SYMBOL_FLIGHT, SYMBOL_PRESS, coinsOf, homecomings } from "../../shared/timeline/durations.ts";
+import { BOSS, BREATH, CLOSED_AT, COIN, FILE, HAND_OUT_EVERY, LAID, QUIET, STAMP, SYMBOL_FLIGHT, SYMBOL_PRESS, coinsOf, homecomings } from "../../shared/timeline/durations.ts";
 import { endsOnStamp } from "../../shared/timeline/blows.ts";
 import { StageClock } from "../../stage/clock.ts";
 import { lossSize } from "../../shared/theme/weight.ts";
 import type { Chest } from "../../stage/reach.ts";
-import { stageReach } from "../../stage/reach.ts";
+import { paced } from "../../shared/app/pace.ts";
+import { stageReach, wayIn } from "../../stage/reach.ts";
 import { dragOf } from "../drag.ts";
 
 /** A played card in Augie's hand, against its size in yours. */
@@ -271,6 +272,8 @@ export class EncounterFx {
   private readonly time: StageClock;
   /** A boss on his way in as his fight opens; `t0` is his first step, null while others come before him. */
   private boss: { readonly session: number; readonly uid: number; t0: number | null; lit: boolean } | null = null;
+  /** Since when the table is being laid under Augie's way into a case (stage/reach.ts `wayIn`), and whether that has been told to the ear. */
+  private lays: { readonly t0: number; told: boolean } | null = null;
   private readonly deeds = new Map<number, Deed>();
   /** The fight is ending, and once its case closes: when that began, and the words of its stamp. `along`: the card that comes along to the next case, from where it lay and since when; `from` null while Augie still has it in his hand. */
   private ending: { readonly session: number; readonly how: Ending; closes: { readonly t0: number; readonly words: string } | null; readonly along: { readonly uid: CardUid; from: Rect | null; t0: number } | null } | null = null;
@@ -307,8 +310,16 @@ export class EncounterFx {
     this.time = new StageClock(store.clock, store.timeline);
     this.hears(store.timeline.replayId(), store.timeline.view());
     store.timeline.subscribe((d) => this.onCue(d));
+    const way = wayIn(store);
+    if (!store.timeline.busy()) way.set(null);
+    way.heard(() => {
+      this.lays = way.get() === "comes" ? { t0: this.now(), told: false } : null;
+      if (this.lays !== null) this.loop();
+      this.bump();
+    });
     store.timeline.onSettle(() => {
       if (!this.still) this.boss = null;
+      if (way.get() === "outside") way.set(null);
       dragOf(store).caught(null);
       this.letGo();
     });
@@ -320,6 +331,7 @@ export class EncounterFx {
       this.deeds.clear();
       this.ending = null;
       this.boss = null;
+      way.set(null);
       this.holds(store.timeline.view());
       this.bump();
     });
@@ -447,6 +459,28 @@ export class EncounterFx {
     const named = BOSS.light + BOSS.comes + BOSS.name;
     return t < 0 ? "dark" : t < BOSS.light ? "steps" : t < BOSS.light + BOSS.comes ? "light" : t < named ? "name" : t < named + TABLE ? "table" : null;
   };
+
+  /** His table as he comes into a case: `away` while he is outside it, `laid` under his walk (styles.ts), null once he stands and all of it lies there. */
+  getTable = (): "away" | "laid" | null => (this.lays !== null ? "laid" : wayIn(this.store).get() === "outside" ? "away" : null);
+
+  /** How the laying of the table goes on: his feet and the case's file are heard with it, and when both he and it are there it is over. */
+  private laying(t: number): void {
+    const l = this.lays;
+    if (l === null) return;
+    const walk = stageReach(this.store).get()?.walks() ?? null;
+    if (!l.told && (walk !== null || t > l.t0 + LAID.after)) {
+      l.told = true;
+      walk?.lands.forEach((ms, nth) => sound("tread", { inMs: paced(ms), nth }));
+      sound("file", { inMs: paced(Math.max(0, l.t0 + LAID.after - t)) });
+    }
+    if (walk === null && t > l.t0 + LAID.after + LAID.all) wayIn(this.store).set(null);
+  }
+
+  /** How many cards the block he comes in with has, until the case shuffles it; null from then on. */
+  blockOf(): number | null {
+    for (const { cue } of this.store.timeline.pending()) if (cue.t === "event" && cue.event.e === "shuffled") return cue.event.from === "deck" && cue.within.includes("encounterStart") ? cue.event.order.length : null;
+    return null;
+  }
 
   /** Who he is. */
   bossUid(): number | null {
@@ -597,10 +631,11 @@ export class EncounterFx {
         stageReach(this.store).get()?.enters(boss.uid);
       }
       if (phase === null && boss?.t0 !== null) this.boss = null;
+      this.laying(t);
       this.bump();
       const closing = this.ending?.closes ?? null;
       const along = this.ending?.along ?? null;
-      if (this.boss === null && (along === null || t > along.t0 + ALONG_MS) && this.items.length === 0 && this.arrivals.size === 0 && (closing === null || t > closing.t0 + CLOSED_AT + 100)) {
+      if (this.boss === null && this.lays === null && (along === null || t > along.t0 + ALONG_MS) && this.items.length === 0 && this.arrivals.size === 0 && (closing === null || t > closing.t0 + CLOSED_AT + 100)) {
         this.looping = false;
         return false;
       }
@@ -640,8 +675,11 @@ export class EncounterFx {
     if (c.t === "event" && (c.event.e === "stepWorked" || c.event.e === "beatOpened")) this.placing = null;
     if (d.snap) {
       this.boss = null;
+      wayIn(this.store).set(null);
       return;
     }
+    // His first hand is dealt onto a table that lies there, wherever he is.
+    if (c.t === "event" && c.event.e === "turnStarted" && wayIn(this.store).get() === "outside") wayIn(this.store).set("comes");
     if (this.boss !== null && c.t === "event" && c.event.e === "arrived" && c.event.enemy === this.boss.uid) {
       this.boss.t0 = this.time.of(d).t;
       this.loop();
