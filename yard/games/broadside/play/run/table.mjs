@@ -41,8 +41,9 @@ export const FIGHT = {
   steel: 2, mended: 0,
   offer: { cards: 3, first: { seldom: 85, old: 15 }, odds: { plain: 62, seldom: 33, old: 5 }, refitted: [0, 0.25, 0.5] /* by act: how likely a card comes refitted */ },
 }
-/** For each ship of theirs that was taken in a fight that is won. (The lead, 2026-12-23, after a stranger's Gunship was "simply gone": "brings steel after a won fight, and it is seen".) */
-export const TAKEN = { steel: 1 }
+/** For a ship of theirs that was taken in a fight that is won. (The lead, 2026-12-23, after a stranger's Gunship was "simply gone": "brings steel after a won fight, and it is seen".)
+ *  Only for the first in a fight (24 December 2026, for the Mac: "nothing that is kept past a fight gets better by staying in a fight that is won"): a captain sends small ships until the last turn, and whoever left him alive had a steel for each. */
+export const TAKEN = { steel: 1, ships: 1 }
 /** A captain who is beaten leaves one card of three, or none; and besides that the part of his that stands beside him on the map, or his yard crew stays and mends this share of what the match with him took, or neither; where he has no part for her, the crew comes without asking. Steel comes anyway. The cards are those of his own deck, each kind of card once: uncommon, rare or refitted, by these `odds`; where he has too few, others of its kinds.
  *  Whoever has got away, he or she, leaves steel and no choice. (It was one thing of all this, so that a part is a choice. The lead, 2026-12-23: a run gave four to eight cards and nobody could build on anything; "a beaten captain leaves one of three cards of his deck ALWAYS, or none, and besides that his part OR his crew".)
  *  (The crew mended 4, and a captain takes 3 on the way: every match began whole, no hit was ever carried on, and Cover was empty. The lead, 2026-12-23.) */
@@ -84,9 +85,9 @@ export const SIGNALS = {
   convoy: { name: 'Three of their haulers, loaded with cut-up freighters', acts: [0, 1, 2], choices: { all: ['Break all three', { next: 'tailed' }, { steel: 6 }], one: ['Break the last one', {}, { steel: 1 }] } },
   workshop: { name: 'Lights in the rubble: a workshop', acts: [0, 1], choices: { pay: ['Give them steel', { steel: 2 }, { refit: 1 }], wait: ['Break the rubble for them, and wait', { next: 'tailed' }, { refit: 1 }], on: ['Go on', {}, {}] } },
   frozen: { name: 'A ship deep in the rubble, something on its hull', acts: [1, 2], choices: { ram: ['Break it out', { hull: 3 }, { part: 1 }], cut: ['Cut up what stands out of the rubble', {}, { steel: 2 }] } },
-  shut: { name: 'A gap they have closed, ships waiting behind it', acts: [0, 1], choices: { open: ['Push it open', { hull: 2 }, { card: [1, 'old', { ship: 1 }] }], on: ['Go on', {}, {}] } },
+  shut: { name: 'A gap they have closed, ships waiting behind it', acts: [1] /* the one rare ship is met from act 2 on */, choices: { open: ['Push it open', { hull: 2 }, { card: [1, 'old', { ship: 1 }] }], on: ['Go on', {}, {}] } },
   hangar: { name: 'A broken carrier, its flights aboard', acts: [1], choices: { load: ['Take them all, and overfill her hangar', { jammed: 1 }, { card: [0, 'seldom', { ship: 1, refitted: 1 }] }], cut: ['Cut up its hull', {}, { steel: 2 }] } },
-  depot: { name: 'A depot of theirs, the guard is out', acts: [2], choices: { load: ['Load what fits, and more', { jammed: 1 }, { card: [2, 'old'] }], burst: ['Go over it', { hull: 2 }, { steel: 5 }], on: ['Go on', {}, {}] } },
+  depot: { name: 'A depot of theirs, the guard is out', acts: [2], choices: { load: ['Load what fits, and more', { jammed: 1 }, { card: [2, 'seldom'] }], burst: ['Go over it', { hull: 2 }, { steel: 5 }], on: ['Go on', {}, {}] } },
   berth: { name: 'An empty foundry, as long as she is', acts: [2], choices: { lie: ['Lie in it', { next: 'tailed' }, { hull: 6 }], strip: ['Take the steel off its walls', {}, { steel: 2 }] } },
 }
 

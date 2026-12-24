@@ -444,7 +444,7 @@ const BYSTANDERS: Readonly<Record<string, Bystander>> = {
     why: "an old man standing bent a little over his drum, a little shorter than the detective (story v2 A6: 0.95 with his drum)",
     canvas: "square",
     look: "A stooped old working man of sixty-five with a white walrus moustache and a grimed, weathered face under a black cloth cap. A heavy grey wool jacket over a faded blue work shirt, dark trousers caked pale grey at the knees, black boots. A chipped white enamel tin cup of coffee in his hands.",
-    pose: "standing at his oil drum, both hands holding the tin cup out over the drum's small flames for the warmth, not looking up, tired and patient, three-quarter view facing screen-right. The oil drum is part of the figure: a dented oil drum of plain grey steel, as tall as his hip, its base level with his feet, in front of him at screen-right, a dented tin coffee pot standing on its rim, with a few small flames at its open top, white and pale lemon yellow, painted as flat shapes with no glow, no sparks and no smoke",
+    pose: "standing at his oil drum, both hands holding the tin cup out over the drum's small flames for the warmth, not looking up, tired and patient, three-quarter view facing screen-right. The oil drum is part of the figure: a dented oil drum of plain grey steel, as tall as his hip, its base level with his feet, in front of him at screen-right, two potatoes in their skins lying on its rim, with a few small flames at its open top, white and pale lemon yellow, painted as flat shapes with no glow, no sparks and no smoke",
     act: 2,
   },
   // Top-up 4's look (2026-12-07): try 1 faced right (amendments.json); try 2's clay came gold-ochre (hue.py red+orange 51%, the
@@ -708,16 +708,16 @@ const BYSTANDERS: Readonly<Record<string, Bystander>> = {
     act: 3,
     thing: { ref: { file: "bust.hale.png", sentence: "The reference image is a head-and-shoulders portrait of a man; it is not part of the scene. The face in the framed portrait on the easel is his, smiling as he smiles there. Nothing else in the picture comes from the reference. This is a new painting, not an edit of the reference." } },
   },
-  // Coffee on the Picket Line: the strikers' coffee urn up on the strikebreakers' wagon, so Get the coffee back points at it.
+  // Coffee on the Picket Line: the strikers' coffee, in a milk can, up on the strikebreakers' wagon, so Get the coffee back points at it.
   coffee_wagon: {
     name: "The strikebreakers' wagon",
-    who: "the back of a coal company's flatbed wagon with the strikers' coffee urn up on it, at a picket line",
+    who: "the back of a coal company's flatbed wagon with the strikers' coffee up on it in a tall milk can, at a picket line",
     cases: ["picket_coffee"],
     facing: "left",
     share: 0.9,
-    why: "a wagon's bed at a man's waist, the urn on it to the height of a man's head",
+    why: "a wagon's bed at a man's waist, the can on it to the height of a man's head",
     canvas: "square",
-    look: "The tail end of a plain wooden flatbed wagon of weathered grey-brown boards, its tailboard up, standing on two big spoked wooden wheels with iron rims, the wheels' feet on the ground; up on its bed a big dented steel coffee urn with a brass spigot and two handles, a few chipped white enamel tin cups hung on its handles, and a coil of rope beside it. No horse and nobody on the wagon.",
+    look: "The tail end of a plain wooden flatbed wagon of weathered grey-brown boards, its tailboard up, standing on two big spoked wooden wheels with iron rims, the wheels' feet on the ground; up on its bed a tall dented steel milk can, narrow at the neck and open, with no lid and no tap, a ladle hung on its rim, a few chipped white enamel tin cups beside it, and a coil of rope. No horse and nobody on the wagon.",
     pose: "standing still, the tail end of the wagon toward us and a little toward screen-left, three-quarter view",
     act: 2,
     thing: {},

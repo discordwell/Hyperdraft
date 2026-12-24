@@ -77,6 +77,9 @@ export const road: MapRules = {
     first: ["fight"],
     beforeLast: ["cove", "shop", "dark", "ambush"],
     lastFork: "cove",
+    // After an act's first fight a cove is in reach, from every way (2026-12-24): the second room of Act 2 ended 45 of the 85
+    // beginners who came to it, with 33 health and no way to more.
+    forks: [{ row: 1, kind: "cove", acts: [2, 3, 4] }],
     from: { hard: 3, cove: 4, shop: 3, wreck: 3, dark: 1, ambush: 1 },
     notTwice: ["hard", "cove", "shop", "wreck", "ambush"],
   },
@@ -93,7 +96,7 @@ export type Plan = "glow" | "guard" | "ash" | "brine" | "tide" | "wing";
 /** What a fight ahead starts with: on each foe, or on Pip. `fights`: how many, or the act's own beacon. */
 export type Omen = {
   readonly fights: number | "beacon";
-  readonly foes?: { readonly bleeding?: number; readonly flame?: number; /** Damage to each of them as it begins. */ readonly hit?: number };
+  readonly foes?: { readonly bleeding?: number; readonly flame?: number };
   readonly you?: { readonly flame?: number; readonly draw?: number; readonly energy?: number };
 };
 

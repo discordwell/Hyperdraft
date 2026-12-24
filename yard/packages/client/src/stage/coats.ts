@@ -1,6 +1,6 @@
 // Another coat for the next of a trade: one more man in the same painting, in cloth of other colours. Only what he wears is
-// dyed: his skin, his hair and what he carries stay as painted. The colours are those the same painter gave others. Nobody
-// needs it who is painted as several people (assets/acts `painted`).
+// dyed: his skin, his hair and what he carries stay as painted. The colours are those the same painter gave others. Where a
+// trade is painted as several people (assets/acts `painted`, `mates`) each needs one only once they have all been.
 //
 // Regression (2026-12-24): one fell and the next of his trade was the same man with all his health, as if nobody had been struck.
 
@@ -109,6 +109,9 @@ export const COATS: Readonly<Record<string, readonly (readonly Dye[])[]>> = {
   ],
   mail_sorter: [
     [{ hue: [0.95, 0.05], sat: [0.14, 2], light: ANY, to: [0.6, 1, 0, 0.95] }],
+  ],
+  visitor_1: [
+    [{ hue: [0.96, 0.05], sat: [0.45, 2], light: [0, 0.72], to: [0.62, 0.65, 0, 0.75] }],
   ],
   clinic_orderly: [
     [{ hue: [0.23, 0.08], sat: [0.04, 2], light: ANY, to: [0.6, 1.4, 0.08, 0.92] }],

@@ -142,7 +142,7 @@ const PLAIN: OwnEntries["plain"] = {
   incoming: "The health you lose if you end your turn now. What you have blocked is taken off already.",
   "odd-rule": "A rule that holds in this one fight only. You read it as the fight begins.",
   lead: "Something to follow up today. It takes you to a case. Its card shows the symbol that case asks for most, and what it pays.",
-  "off-duty": `A day without a case. You rest, study or go to the shop, and you have ${eco.offDutyPerAct} of them in each act.`,
+  "off-duty": `A day without a case. You rest, study or go to the shop, and you have ${eco.offDutyPerAct} of them in each act, never two days running.`,
   "goes-cold": "Its last day is over. The lead is gone, comes back harder, or changes something later.",
   sours: "You let it wait too long. It is harder now, and gives you fewer cards to choose from.",
   consequence: "If you leave this lead alone, something happens later. The lead says what.",
@@ -616,7 +616,7 @@ const signs: readonly SignEntry[] = [
     { sign: "pickTwo", name: "Two cards", line: "Pick 2 of the cards offered.", to: "t:card-reward" },
     { sign: "copy", name: "A second copy", line: "One more of a card you have, just like it.", to: "t:deck" },
     { sign: "closed", name: "Closed today", line: "You can't go there today.", to: "t:off-duty" },
-    { sign: "dayOff", name: "Days off left", line: "Resting, studying and shopping take a whole day each.", to: "t:off-duty" },
+    { sign: "dayOff", name: "Days off left", line: "Resting, studying and shopping take a whole day each. You can't take a day off two days running.", to: "t:off-duty" },
     { sign: "log", name: "Pages to come", line: "How many more pages you choose a card from." },
   ]),
   ...under("In the corner of the page", [

@@ -20,7 +20,7 @@ const EDGE = 0.028;
 /** Where her hull starts and ends, and where her wheel dips, as shares of her picture's width. */
 const HULL = { bow: 0.1, stern: 0.995, wheel: 0.9 } as const;
 /** The land's end is at her bow this long after she falls, and the land has all of her by the end of `takes` (falls.ts `QUEEN`). */
-export const GROUNDS = { ms: 900, takes: [900, 1500] } as const;
+export const GROUNDS = { ms: 650, takes: [650, 1250] } as const;
 /** How many flecks of light lie on it, and how far apart they come round again, px at scale 1. */
 const FLECKS = 46;
 const ROUND = 2300;
@@ -49,7 +49,7 @@ export class River {
     this.berth = berth;
   }
 
-  /** She falls at `t`. */
+  /** She falls at `t`, that may be yet to come. */
   grounds(t: number, way: number): void {
     if (this.berth !== null) this.fell = { at: t, way, far: 0 };
   }
@@ -132,7 +132,7 @@ export class River {
       const h = (1.7 + 2.6 * c) * k * (1 + (g.moving ? 0.25 * Math.sin(g.clock / 300 + i) : 0));
       pen.at(x, y).poly([-half, 0, -0.4 * half, -h, 0.5 * half, -0.8 * h, half, 0, 0.4 * half, h, -0.5 * half, 0.9 * h], row < 0.22 ? night.low : c > 0.72 ? INK.brim : c > 0.4 ? INK.steel : INK.slateDeep);
     }
-    if (boat !== null && this.fell === null) this.hull(g, boat, berth);
+    if (boat !== null && (this.fell === null || t < this.fell.at)) this.hull(g, boat, berth);
   }
 
   /** The water before her hull, what her bow turns over and what her wheel throws up. */

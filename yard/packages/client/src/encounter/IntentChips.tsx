@@ -199,7 +199,7 @@ export function Ahead(props: { readonly m: EncounterModel; readonly uid: number 
     <span data-ahead-of={uid ?? undefined} data-ahead={next.action} role="group" aria-label={`Next turn: ${countFirst(next.text)}`} style={{ display: "inline-flex" }}>
       <Next u={u}>
       {!(uid === null && m.layout.phone === true) && nextTurnChips(intentChips(next, props.ctx)).map(struck ? strike(uid === null ? "" : m.enemyName(uid), true) : (c) => c).map((c, i) => (
-        <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later presses />
+        <IntentChip key={i} chip={c} u={u} m={m} reduced={props.reduced} later presses />
       ))}
       <Later m={m} uid={uid} move={next} u={u} reduced={props.reduced} />
       </Next>
@@ -321,13 +321,13 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   const placed = fit !== null && fit.key === key;
   const slot = placed ? fit.slot : props.slot;
   const presses = props.row.onClick !== undefined;
-  const drawn = (c: Chip, i: number) => <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} acts={props.acts} presses={presses} />;
+  const drawn = (c: Chip, i: number) => <IntentChip key={i} chip={c} u={u} m={m} reduced={props.reduced} acts={props.acts} presses={presses} />;
   // The last of several is what goes over the others where they are too many for one line.
   const first = props.tail === undefined && !justIn && props.door !== true && chips.length > 1 ? chips.length - 1 : chips.length;
   const tail = after.length === 0 ? props.tail : (
     <Next u={u * AHEAD}>
       {(props.stopped !== true ? nextTurnChips(after) : after).map((c, i) => (
-        <IntentChip key={i} chip={c} u={u * AHEAD} act={m.act} reduced={props.reduced} later acts={props.acts} presses={presses} />
+        <IntentChip key={i} chip={c} u={u * AHEAD} m={m} reduced={props.reduced} later acts={props.acts} presses={presses} />
       ))}
       {props.tail}
     </Next>
@@ -373,10 +373,12 @@ function JustInMark(props: { readonly u: number; /** The case has only just open
 }
 
 /** One chip: its glyph, number, faces and riders, with its tooltip on hover, focus and long-press. `later`: the turn after's (rule 54); `presses`: its row opens a panel on a click. */
-export function IntentChip(props: { readonly chip: Chip; readonly u: number; readonly act: number; readonly reduced: boolean; readonly later?: boolean; readonly acts?: boolean | undefined; readonly presses?: boolean }) {
+export function IntentChip(props: { readonly chip: Chip; readonly u: number; readonly m: Pick<EncounterModel, "act" | "comesAs">; readonly reduced: boolean; readonly later?: boolean; readonly acts?: boolean | undefined; readonly presses?: boolean }) {
   const { chip: c, u } = props;
   // While aiming, a finger's tap on a chip plays on its enemy, as its row's click does; its words open on a hold.
   const tip = useTip(c.tip, { reduced: props.reduced, holderClicks: props.presses === true, ...(props.acts === true ? { acts: true } : {}) });
+  // Who comes in is shown by the face he will come in with.
+  const comes = c.sym === "arrive" || c.sym === "again";
   const said = `${c.sym} ${c.times ?? ""} ${c.n ?? ""}`;
   const [shows, setShows] = useState({ said, sym: c.sym, changed: 0 });
   if (shows.said !== said) setShows({ said, sym: c.sym, changed: shows.sym === c.sym ? shows.changed + 1 : 0 });
@@ -396,7 +398,7 @@ export function IntentChip(props: { readonly chip: Chip; readonly u: number; rea
         c.faces.length === 0 ? undefined : (
           <span style={{ display: "inline-flex", marginRight: 2 * u }}>
             {c.faces.map((f, k) => (
-              <EnemyFace key={f} enemy={f} act={props.act} size={30 * u} style={k > 0 ? { marginLeft: -8 * u } : {}} />
+              <EnemyFace key={f} enemy={comes ? props.m.comesAs(f) : f} act={props.m.act} size={30 * u} style={k > 0 ? { marginLeft: -8 * u } : {}} />
             ))}
           </span>
         )

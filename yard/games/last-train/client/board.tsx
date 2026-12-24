@@ -11,7 +11,7 @@ import type { SoundAsk } from "../../../packages/shell/src/game.ts";
 import { CREDITS_DRAWER } from "../../../packages/shell/src/ui/Credits.tsx";
 import type { TrainSound } from "../audio/sounds.ts";
 import type { Coming } from "./arrival.ts";
-import { comesNow, comingIn, fightOf } from "./arrival.ts";
+import { CASTS_FROM, SETTLES_MS, comesNow, comingIn, fightOf } from "./arrival.ts";
 import { INK } from "./skin.tsx";
 import { sounds } from "./heard-now.ts";
 import { voiceOf } from "./heard.ts";
@@ -93,12 +93,16 @@ export const FlapsCss = () => <style>{CSS}</style>;
 export const rowWidth = (cells: number, u: number): number => cells * u * (1 + FLAP.gap) - u * FLAP.gap;
 const boardSize = (cells: number, u: number): { readonly w: number; readonly h: number } => ({ w: rowWidth(cells, u) + 2 * u * (BOARD.pad + BOARD.rim), h: u * (FLAP.h + 2 * (BOARD.pad + BOARD.rim)) });
 
-/** How long before he stands there he is heard: as long as it takes him to say who he is. */
-const VOICE_MS = 700;
-/** So many wagons are heard to stand as they are cast, in shares of his coming from the middle of it. */
-const CASTS = { n: 5, from: 0.05, each: 0.055 } as const;
+/** How long before he stands there he is heard: his voice is at its loudest as his line and his plates come. */
+const VOICE_MS = 550;
+/** The tune of Doctor Sulfur's organ as he comes: how far apart its notes are, ms, and how high each is. */
+const ORGAN = { beat: 330, tune: [1, 1.5, 0.75, 1.5, 1.12, 1.68, 0.75, 1.68] } as const;
+/** So many wagons are heard to stand as they are cast, in shares of its way to its line, from when it is on the page (`CASTS_FROM`). */
+const CASTS = { n: 5, from: 0.045, each: 0.05 } as const;
 const FLAPS_HEARD = { name: { sound: "board.flap" satisfies TrainSound }, small: { sound: "board.flap" satisfies TrainSound, gain: -9, rate: 1.2 } } as const satisfies Readonly<Record<string, SoundAsk>>;
 
+/** Under a moon her train runs low (layout.tsx), and the board has only the row of its plates to stand in: it goes by before them. */
+const OVER_PLATES: CSSProperties = { zIndex: 1 };
 /** How wide a flap is: a boss's name as large as the page has room for, a hard fight's foe smaller. */
 const FLAP_AT = { desk: { boss: 46, hard: 27 }, phone: { boss: 24, hard: 16 } } as const;
 
@@ -163,24 +167,42 @@ export function NameBoard(props: { readonly m: Parameters<typeof comingIn>[0]; r
       sounds(voiceOf(String(boss.enemy), { dip: 6 }));
       // Her first bet is set down as she draws level (rail/pot.ts).
       if (by.how === "boat") sounds({ sound: "scrip.in", after: pressed ? 0 : VOICE_MS, gain: -2 });
+      // A low bell as he stands in the moon, and says his line.
+      if (by.how === "rises") sounds({ sound: "goes.bell", after: pressed ? 0 : VOICE_MS - SETTLES_MS, rate: 0.5, dip: 6 });
     }, pressed ? 0 : Math.max(0, by.beside - VOICE_MS));
+    return () => clearTimeout(at);
+  }, [pressed]);
+  // His fairground organ is heard long before he is there, low note and high, nearer and nearer.
+  useEffect(() => {
+    if (by === null || by.how !== "wagon" || pressed || by.beside === 0) return;
+    const late = by.beside < 1500 ? 0 : 0.22 * by.beside;
+    const at = setTimeout(() => {
+      const every = ORGAN.beat, n = Math.floor((by.beside - VOICE_MS - late) / every);
+      for (let i = 0; i < n; i++) sounds({ sound: i % 2 === 0 ? "voice.tuba" : "voice.horn", after: every * i, rate: ORGAN.tune[i % ORGAN.tune.length]!, gain: -16 + (12 * i) / n });
+    }, late);
     return () => clearTimeout(at);
   }, [pressed]);
   // What casts a train as it comes is heard at it, wagon by wagon (rail/copies.ts), unless a press has it all there.
   useEffect(() => {
     if (by === null || by.how !== "casts" || pressed) return;
+    // It stands level as it says its line (rail/arrival.ts).
+    const comes = by.beside - SETTLES_MS;
     const at = setTimeout(() => {
       sounds({ sound: "fire.catch", rate: 0.75, gain: -3 });
-      for (let i = 0; i < CASTS.n; i++) sounds({ sound: "train.couple", after: Math.round((CASTS.from + CASTS.each * i) * by.beside), rate: 0.8 + 0.05 * i, gain: -6 });
-    }, 0.5 * by.beside);
+      for (let i = 0; i < CASTS.n; i++) sounds({ sound: "train.couple", after: Math.round((CASTS.from + CASTS.each * i) * comes), rate: 0.8 + 0.05 * i, gain: -6 });
+    }, CASTS_FROM * comes);
     return () => clearTimeout(at);
   }, [pressed]);
+  // The moon comes up behind her with a cold breath.
+  useEffect(() => {
+    if (by?.how === "rises" && by.beside > 0) sounds({ sound: "voice.cold", rate: 0.7, dip: 4 });
+  }, []);
   useEffect(() => {
     if (pressed && !gone) over();
   }, [pressed]);
   if (by === null || board === null || gone || pressed || boss === undefined) return null;
   return (
-    <div style={{ position: "absolute", left: props.at.left, width: props.at.right - props.at.left, top: 0, height: props.at.foot, overflow: "hidden", pointerEvents: "none" }}>
+    <div style={{ position: "absolute", left: props.at.left, width: props.at.right - props.at.left, top: 0, height: props.at.foot, overflow: "hidden", pointerEvents: "none", ...(by.how === "rises" ? OVER_PLATES : {}) }}>
       <FlapsCss />
       <Passing name={boss.name} how={by.how} board={board} at={{ ...props.at, left: 0, right: props.at.right - props.at.left, clear: props.at.clear - props.at.left }} phone={props.phone} onGone={over} />
     </div>

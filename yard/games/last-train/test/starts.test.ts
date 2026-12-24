@@ -1,4 +1,5 @@
-// The fights the game opens by themselves (content/starts.ts): the Slag Run, its state made with no client.
+// The fights the game opens by themselves (content/starts.ts): the Slag Run, the three cards of Milk It's and those of You're
+// Hired's, their state made with no client.
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, GameState } from "../../../packages/core/src/index.ts";
@@ -10,7 +11,7 @@ import { card, fight } from "../content/keys.ts";
 import { STARTS, startState } from "../content/starts.ts";
 import type { TrainRun } from "../mechanics/types.ts";
 import { TRAIN, at } from "../mechanics/types.ts";
-import { fightTrain, walkTo, winFight } from "./helpers/chart-walk.ts";
+import { fightTrain, take, walkTo, winFight } from "./helpers/chart-walk.ts";
 
 const kindOf = (s: GameState, uid: number): string => s.run.deck[uid as never]!.card;
 const enc = (s: GameState) => {
@@ -37,11 +38,11 @@ describe("the Slag Run, opened by itself", () => {
     const train = fightTrain(s);
     const uid = (f: number): string => String(train.cars[at(f)]!);
     expect([train.cows[uid(1)], train.alight[uid(3)], train.alight[uid(1)]]).toEqual([1, 2, undefined]);
-    // Cowhand's 2 and Buckshot's three 1s, all on the weakest foe.
-    expect(enc(s).enemies.map((e) => e.maxHp - e.hp)).toEqual([5, 0]);
+    // Cowhand's 2 and Buckshot's three 1s, each with its cow, all on the weakest foe.
+    expect(enc(s).enemies.map((e) => e.maxHp - e.hp)).toEqual([8, 0]);
   });
 
-  it("shows two carriages aimed at, the one that hit hardest and the front one, and the foes set them alight for one more turn end", () => {
+  it("shows two carriages aimed at, the one that hits hardest and the front one, and the foes set them alight for one more turn end", () => {
     const s = start();
     const train = fightTrain(s);
     const front = train.cars[at(1)]!;
@@ -75,5 +76,76 @@ describe("the Slag Run, opened by itself", () => {
     const second = won.run.map!.stops.find((x) => x.row === 1)!;
     const on = walkTo(won, second.id).state;
     expect([on.run.act, on.run.map!.taken.length]).toEqual([2, 2]);
+  });
+});
+
+describe("Twice Cooked, All Change! and Carry On, opened by themselves", () => {
+  const cook = (): GameState => startState(game, "cook", 7);
+
+  it("opens on turn 1 with all three in the hand, and Twice Cooked coupled, where neither the foes' fire nor its own Play line reaches it", () => {
+    const s = cook();
+    expect([s.run.act, enc(s).caseId, enc(s).turn]).toEqual([2, fight("a2_slag"), 1]);
+    expect(enc(s).piles.hand.map((h) => kindOf(s, h.uid))).toEqual(STARTS.cook.hand);
+    expect(STARTS.cook.hand).toEqual(expect.arrayContaining(["twice_cooked", "all_change", "carry_on"]));
+    expect([STARTS.cook.coupled.indexOf("twice_cooked"), STARTS.cook.coupled.length]).toEqual([3, 5]);
+  });
+
+  it("has the carriages the Ladles set alight back in the hand of turn 3, upgraded", () => {
+    const s = take(take(cook(), "endTurn:").state, "endTurn:").state;
+    const back = enc(s).piles.hand.filter((h) => s.run.deck[h.uid]!.tier > 0).map((h) => kindOf(s, h.uid));
+    expect(back).toHaveLength(2);
+  });
+});
+
+describe("Milk It, Moove Over and Go Down Swinging, opened by themselves", () => {
+  const milk = (runSeed = 7): GameState => startState(game, "milk", runSeed);
+
+  it("opens on turn 1 with all three in the hand, and Go Down Swinging coupled too", () => {
+    const s = milk();
+    expect([s.run.act, enc(s).caseId, enc(s).turn]).toEqual([2, fight("a2_committee"), 1]);
+    expect(enc(s).piles.hand.map((h) => kindOf(s, h.uid))).toEqual(STARTS.milk.hand);
+    expect(STARTS.milk.hand).toEqual(expect.arrayContaining(["milk_it", "moove_over", "go_down_swinging"]));
+    expect(STARTS.milk.coupled).toContain("go_down_swinging");
+  });
+
+  // The Committee Man destroys the front carriage in his turn: Buffalo Wings hits every foe as it goes.
+  it("does the front carriage's Play line as the foes destroy it", () => {
+    const s = milk();
+    const front = fightTrain(s).cars[at(1)]!;
+    const r = take(s, "endTurn:");
+    expect(r.events.flatMap((e) => (e.e === "mech" && e.ev === "line" ? [e.about?.card] : []))).toEqual([front]);
+    expect(fightTrain(r.state).cars[at(1)]).toBeUndefined();
+  });
+});
+
+describe("You're Hired, Déjà Moo and Look, No Hooves, opened by themselves", () => {
+  it("opens on turn 1 with all three in the hand, and a foe about to hit that the first of them fells: he rides along", () => {
+    const s = startState(game, "hired", 7);
+    expect([s.run.act, enc(s).caseId, enc(s).turn]).toEqual([2, fight("a2_repo"), 1]);
+    const hand = enc(s).piles.hand.map((h) => kindOf(s, h.uid));
+    expect(hand).toEqual(STARTS.hired.hand);
+    expect(hand).toEqual(expect.arrayContaining(["youre_hired", "deja_moo", "look_no_hooves"]));
+    const [bailiff] = enc(s).enemies;
+    const r = step(game, s, { t: "play", card: enc(s).piles.hand[0]!.uid, target: bailiff!.uid }, { events: false });
+    if (!r.ok) throw new Error("the card is not played");
+    expect(enc(r.state).enemies.map((e) => e.uid)).not.toContain(bailiff!.uid);
+    expect(kindOf(r.state, fightTrain(r.state).cars[at(5)]!)).toBe("hired_hand");
+  });
+});
+
+describe("Dead Ringers and Cowpower, opened by themselves", () => {
+  it("opens on turn 1 with both in the hand and Heat for the Steam Hammer, and has the energy to play one Dead Ringers, lay the other and play Cowpower", () => {
+    let s = startState(game, "ringers", 7);
+    expect([s.run.act, enc(s).caseId, enc(s).turn]).toEqual([2, fight("a2_gang"), 1]);
+    const { hand } = enc(s).piles;
+    expect(hand.map((h) => kindOf(s, h.uid))).toEqual(STARTS.ringers.hand);
+    const hp = enc(s).enemies[0]!.hp;
+    s = take(s, `play:${hand[0]!.uid}`).state;
+    expect([hp - enc(s).enemies[0]!.hp, Object.keys(fightTrain(s).cars)]).toEqual([6, ["1", "2", "3", "4", "5", "6"]]);
+    const heat = fightTrain(s).heat;
+    s = take(s, `play:${hand[2]!.uid}`).state;
+    expect(fightTrain(s).heat - heat).toBe(3 + 4);
+    s = take(s, `endTurn:${hand[1]!.uid}@7`).state;
+    expect(Object.values(fightTrain(s).cars).map((uid) => kindOf(s, uid))).toContain("dead_ringers");
   });
 });

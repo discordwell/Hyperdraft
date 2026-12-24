@@ -1,6 +1,6 @@
 // What the cards, relics and jars that were renamed on 2026-12-24 were called before (names.md), by address: whoever types the
 // old name in the wiki finds them (packages/wiki/src/entries-own.ts `once`). It is read by the search alone, and can go after
-// January 2027.
+// January 2027. The Shell Soup Pot's old name is left out: no kettle in any game, nor a word for one (the owner, 2026-12-24).
 
 import type { OwnEntries } from "../../../packages/wiki/src/entries-own.ts";
 
@@ -39,7 +39,6 @@ export const once: NonNullable<OwnEntries["once"]> = {
   "r:ticket": "Weighbridge Ticket",
   "r:creel": "Creel",
   "r:oil": "Tilting Oil",
-  "r:kettle": "Fish Kettle",
   "r:broom": "Broom Handle",
   "r:sledge": "Long Sledge",
   "r:bolt": "Broken Bolt",
