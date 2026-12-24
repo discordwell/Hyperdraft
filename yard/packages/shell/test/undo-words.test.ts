@@ -34,10 +34,6 @@ describe("the Undo button's words", () => {
     expect(line(store)).toBe("You can't take back your last move, because it showed you something you hadn't seen.");
   });
 
-  it("names a bargain by what it gives, without the sentences of what is owed for it", () => {
-    expect(undoLine({ to: { stop: "the rest" }, before: "More, for Land 4 flips in one line. Until then his Bailiff is in every fight." }, "yet")).toBe("Back to the rest: before More.");
-  });
-
   it("starts each fight with nothing to undo yet, after the steps of the page before it", () => {
     const { store } = testStore();
     store.newRun("hard", { seed: 1, mode: "fixture" });

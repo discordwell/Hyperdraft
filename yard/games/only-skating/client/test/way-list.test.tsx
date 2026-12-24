@@ -102,6 +102,9 @@ describe("UNDO", () => {
     for (const x of ["rode on", "finished fixing", "walked on"]) expect(said).toContain(x);
     expect([...said].some((x) => /^put .+ on top$/.test(x)) || ![...said].some((x) => /on top/i.test(x))).toBe(true);
     expect([...said].filter((x) => x.startsWith("landed on")).every((x) => !x.includes(":"))).toBe(true);
+    // A bargain goes by what it gives: what is owed for it is a sentence or two of its own.
+    expect([...said].filter((x) => /^took \w+$/.test(x)).length).toBeGreaterThan(2);
+    expect([...said].some((x) => x.includes(", for "))).toBe(false);
   }, 60_000);
 });
 
