@@ -422,7 +422,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const shared = uses("energy") || v.hand.some((h) => h.why === null) ? null : sharedReason(v.hand.map((h) => h.why));
   lines.push(shared === null ? "Hand:" : `Hand (${shared}):`);
   if (v.hand.length === 0) lines.push("  empty");
-  for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null || h.why === shared ? "" : ` [cannot play: ${h.why}]`}`);
+  for (const h of v.hand) lines.push(`  ${card(h)}${h.rule === undefined ? "" : ` [${h.rule}]`}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null || h.why === shared ? "" : ` [cannot play: ${h.why}]`}`);
   // Said while a draw or two would reach it. Regression (a test player of Mothlight's, 2026-12-23): nothing said that a full hand takes no more.
   if (v.hand.length >= v.handCap - 2) lines.push(`Your hand holds ${v.handCap} cards at most: once it is full nothing more is drawn, and a card made does not reach it.`);
   if (v.rack !== undefined) lines.push("Owes you one (once: ask any time on your turn, for nothing; or spend like a card):", ...v.rack.map(({ card: f }) => `  ${f.name} [${f.symbols.join(" ")}]: ${f.text}${f.why === null ? "" : ` [cannot ask: ${f.why}]`}`));

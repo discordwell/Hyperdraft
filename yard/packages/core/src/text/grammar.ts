@@ -452,13 +452,12 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
  * V10: how many times a hit lands, after its amount: "" once, "twice",
  * "3 times"; a count reads "once for each <this>", or ", and again for each
  * <this>" after a hit it always has, outside combat and, in it, the number it
- * comes to, or its words at 0 (countedShown), and in the hand both: "3 times
- * (once for each turn of this encounter)".
+ * comes to, or its words at 0 (countedShown).
  */
 export function hitsPhrase(tc: TextCtx, hits: Amount): string {
   if (typeof hits === "number") return hits === 1 ? "" : times(hits);
   const shown = countedShown(tc, hits);
-  return shown === null ? hitsRule(tc, hits) : words(shown === 1 ? "" : times(shown), besideHits(tc, hits));
+  return shown === null ? hitsRule(tc, hits) : shown === 1 ? "" : times(shown);
 }
 
 /** How a count of hits is worked out: "once for each turn of this encounter"; after a hit it always has, ", and again for each filled step", "twice, and again for each filled step". */
@@ -466,20 +465,6 @@ function hitsRule(tc: TextCtx, hits: Exclude<Amount, number>): string {
   const { base, per, of } = hits;
   if (base === 0) return `${times(per)} for each ${eachPhrase(tc, of)}`;
   return `${base === 1 ? "" : times(base)}, and ${per === 1 ? "again" : `${times(per)} more`} for each ${eachPhrase(tc, of)}`;
-}
-
-/** The rule of a counted number of hits in brackets, to stand beside it on a card in your hand; nothing anywhere else. */
-export function besideHits(tc: TextCtx, hits: Amount): string {
-  if (tc.inHand !== true || typeof hits === "number") return "";
-  return `(${hits.base === 1 ? "once" : ""}${hitsRule(tc, hits)})`;
-}
-
-/** The rule of a counted amount in brackets, to stand beside its number on a card in your hand; nothing anywhere else. */
-export function besideAmount(tc: TextCtx, amount: Amount): string {
-  if (tc.inHand !== true || typeof amount === "number") return "";
-  const { base, per, of } = amount;
-  if (equals(amount)) return `(equal to ${equalPhrase(tc, of)})`;
-  return `(${base === 0 ? "" : `${base}, ${per < 0 ? "minus" : "plus"} `}${Math.abs(per)} for each ${eachPhrase(tc, of)})`;
 }
 
 /** What is a height and not things you count off: Grit, Block, Drunk, energy. */
@@ -522,8 +507,8 @@ function countedShown(tc: TextCtx, amount: Exclude<Amount, number>): number | nu
  * your window", "4 damage, plus 4 for each different status on the target",
  * "Grit equal to your Drunk". `noun` takes the count: (n) => "card"/"cards".
  * `fix` turns a known number into the shown number (computeHit for damage).
- * `after` goes right after the noun: "2 damage to you". In the hand the number
- * comes first and its rule beside it: "9 damage (3 for each card in your window)".
+ * `after` goes right after the noun: "2 damage to you". Where the number is
+ * known it stands alone: how it is worked out is the card's `rule` (text/hand.ts).
  */
 export function quantity(
   tc: TextCtx,
@@ -540,7 +525,7 @@ export function quantity(
   // At 0 the words say what the card waits on (countedShown), unless the number shown is not 0: an attack's Grit on a
   // count of 0 (the doubled pool's review, 2026-12-20: Stiff-Arm at 0 Block and 5 Grit read its words and dealt 5).
   const shown = shownAmount(tc, amount);
-  if (shown !== null && (shown !== 0 || (opts.fix !== undefined && opts.fix(0) !== 0))) return words(known(shown), besideAmount(tc, amount));
+  if (shown !== null && (shown !== 0 || (opts.fix !== undefined && opts.fix(0) !== 0))) return known(shown);
   const { base, per, of } = amount;
   if (equals(amount) && opts.things !== true) return words(noun(2), after, "equal to", equalPhrase(tc, of));
   if (base === 0) return words(`${per}`, noun(per), after, "for each", eachPhrase(tc, of));
