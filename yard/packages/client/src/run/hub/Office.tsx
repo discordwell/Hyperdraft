@@ -22,6 +22,7 @@ import { usePace } from "../../shared/app/pace.ts";
 import type { Cutscene } from "../../shared/app/seam.ts";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { WIDE, isPhone, spare } from "../../shared/layout/screens.ts";
+import { useTextFactor } from "../../shared/theme/text.ts";
 import { ActionButton } from "../../shared/ui/Button.tsx";
 import type { ShareBox } from "../../shared/assets/catalog.ts";
 import { isReal } from "../../shared/assets/resolve.ts";
@@ -516,10 +517,11 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
   const snap = useSnap();
   const his = useHis();
   const [following, setFollowing] = useState<string | null>(null);
+  const more = useTextFactor();
   const n = Math.max(1, props.board.leads.length);
   const W = props.frame.size.w;
   const H = props.frame.size.h;
-  // Past 1440 the cards grow with the page, in width and height alike, and stand nearer its middle.
+  // Past 1440 the cards grow with the page, in width and height alike, and stand nearer its middle. They grow with his words too.
   const wide = spare(props.frame) / WIDE.w;
   const must = props.board.mustFollow?.lead ?? null;
   const on = dayWayOn(props.obs, store.game.content, snap.dayCase);
@@ -528,8 +530,8 @@ function CaseFile(props: { readonly obs: Observation; readonly board: BoardView;
   // On a phone the cards stand from under his tabs down to the foot's row (or the day's way on over it), and the
   // folder joins the foot's row, so a card's facts and FOLLOW stay on the screen (unit hermark-phone, verify r1).
   const phone = isPhone(props.frame);
-  const w = Math.min(phone ? PHONE_CARD_W : 250 * (1 + wide), (W - his.column - 16 - (n - 1) * 12) / n);
-  const deskH = Math.min(430 * (1 + wide), H - 180);
+  const w = Math.min(phone ? PHONE_CARD_W : 250 * (1 + wide) * more, (W - his.column - 16 - (n - 1) * 12) / n);
+  const deskH = Math.min(430 * (1 + wide) * more, H - 180);
   const top = phone ? 56 : wide > 0 ? Math.max(96, (H - deskH) * 0.42) : 96;
   const h = phone ? H - top - (way === null ? 20 + 44 + 8 : 84 + 48 + 8) : deskH;
   const x0 = Math.max(his.column, (W - (n * w + (n - 1) * 12)) / 2);
