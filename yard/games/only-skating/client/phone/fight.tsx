@@ -62,7 +62,7 @@ import type { SmallCard } from "../card-plus.tsx";
 import { CardPile, PILE_PHONE, PileDoor } from "../pile.tsx";
 import { Foretold, Num, WOULD_FRAMES, wouldPace } from "../num.tsx";
 import { costWith, endThen, fallsWith, hitsMore, landsWith, useWould } from "../would.ts";
-import { herOf, holdsPart, stampOf } from "../fight.tsx";
+import { herOf, holdsPart, stampOf, stamped } from "../fight.tsx";
 import { Hung } from "../hung.tsx";
 import { SCUFFED, Scuffed } from "../scuffed.tsx";
 import { HandStamp } from "../line.tsx";
@@ -568,7 +568,7 @@ export function PhoneFight(props: Props) {
             const feeds = choice === null && feedOf(m.legal, h.uid) !== null;
             const stamp = stampOf(h, mech, holdsPart(o, "locals_only"));
             const full = costWith(would, h.uid) ?? plannedCost(mech?.line ?? null, h.uid, aim === h.uid);
-            const drawn = faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech));
+            const drawn = stamped(faceOf(full === null ? h : { ...h, cost: full }, h.uid, herOf(o, mech)), stamp);
             return (
               <div key={h.uid} {...{ [HAND_PLACE]: h.uid }} {...(stamp?.barred === true ? { "data-roped": "" } : {})} style={{ position: "absolute", left: p.x + (lies.way?.by[i] ?? 0), top: 0, width: p.w, height: card.h, zIndex: i + 1 }}>
                 <div style={{ position: "absolute", inset: 0, ...(air === h.uid ? { opacity: 0 } : {}) }}>
@@ -598,7 +598,7 @@ export function PhoneFight(props: Props) {
       {peeked !== null && (
         <div data-peek="" data-peek-of={peeked.uid} aria-hidden="true" style={{ position: "absolute", left: l.hand.x + lies.way!.x, top: l.hand.y + card.h - peekH, width: peekW, height: peekH, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--shadow))", ...LETTER }}>
           <Scuffed counts={mech?.line.worn[String(peeked.uid)]} uid={peeked.uid}>
-            <Card face={faceOf(peeked, -1)} w={peekW} h={peekH} zone="peek" playable={peeked.playable} kindWord={false} />
+            <Card face={stamped(faceOf(peeked, -1), peekStamp)} w={peekW} h={peekH} zone="peek" playable={peeked.playable} kindWord={false} />
           </Scuffed>
           {peekStamp !== null && <HandStamp stamp={peekStamp} left={4} top={4} />}
         </div>

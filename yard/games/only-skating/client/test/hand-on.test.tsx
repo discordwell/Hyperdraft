@@ -87,7 +87,7 @@ it("cards keep their places for the thumb that has played one, and a press as th
     expect(seen()).not.toEqual(was);
 
     // The thumb that set out before they closed up comes down where another stands now.
-    const moved = [...was].find(([uid, x]) => at(x + 10) !== uid)!;
+    const moved = [...was].find(([uid, x]) => ![uid, undefined].includes(at(x + 10)))!;
     const thumb = () => on.finger({ type: "pointerdown", clientX: moved[1] + 10, timeStamp: performance.now(), target: new Place(at(moved[1] + 10)) } as unknown as PointerEvent);
     await wait(SETS_OUT_MS - 50);
     let picks: number | null = null;

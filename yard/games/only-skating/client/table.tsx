@@ -914,6 +914,12 @@ export const faceOf = (c: Parameters<FaceOf>[0], uid: number = c.uid ?? 0, her?:
  */
 const VIEW_OF = new WeakMap<CardFace, CardFaceView>();
 export const viewOfFace = (face: CardFace): CardFaceView | undefined => VIEW_OF.get(face);
+/** `face` drawn otherwise, still the face of the card it was. */
+export function redrawn(face: CardFace, now: CardFace): CardFace {
+  const view = VIEW_OF.get(face);
+  if (view !== undefined) VIEW_OF.set(now, view);
+  return now;
+}
 
 // ---- statuses and plates ------------------------------------------------------------------------------------------------
 

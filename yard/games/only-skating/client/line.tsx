@@ -518,15 +518,18 @@ function Times(props: { readonly ink: string; readonly line: LineView; readonly 
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
 export type Stamp = { readonly glyph: GlyphName; readonly says: string | null; /** What it means, under the pointer and a held finger. */ readonly line: string; /** She can't play it this turn, whatever she pays. */ readonly barred?: true };
 
+/** What a stamp says on a card whose trick would score nothing now. */
+export const NOTHING = "0";
 /**
  * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: on a
- * phone's narrow card its number alone, but for one that takes something from her, which says what.
+ * narrow card its number alone, but for one that takes something from her, which says what, and one that scores nothing,
+ * whose sign says why: the 0 stands where its points do (signs.tsx `scoringNothing`), and never over what it costs.
  */
 export function HandStamp(props: { readonly stamp: Stamp; readonly left: number; readonly top: number; readonly brief?: boolean }) {
   return (
     <span data-stale="" aria-hidden="true" className="display" style={{ position: "absolute", left: props.left, top: props.top, display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--hot)", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
-      {(props.brief !== true || props.stamp.says === null || props.stamp.says.startsWith("\u2212")) && <Glyph name={props.stamp.glyph} size={props.brief === true ? 14 : 18} />}
-      {props.stamp.says}
+      {(props.brief !== true || props.stamp.says === null || props.stamp.says === NOTHING || props.stamp.says.startsWith("\u2212")) && <Glyph name={props.stamp.glyph} size={props.brief === true ? 14 : 18} />}
+      {props.brief === true && props.stamp.says === NOTHING ? null : props.stamp.says}
     </span>
   );
 }

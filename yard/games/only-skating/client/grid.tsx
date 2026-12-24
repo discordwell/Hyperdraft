@@ -177,7 +177,7 @@ const partyName = (p: PartyId): string => {
 const AT_SPOT: Readonly<Record<SpotShape, string>> = { stairs: "on the stairs", rail: "at a rail", ledges: "on the ledges", bowl: "in a bowl", ramp: "on a ramp", gap: "at a gap", floor: "on the floor" };
 
 /** The most letters of what a stop holds that stand in its title, which is in capitals: a stash's three things are a sentence, and lead its words. */
-const IN_TITLE = 26;
+const IN_TITLE = 40;
 /**
  * What a stop says when pointed at: its kind and what it holds and pays ("Fight: 15 coin and a card"), then its name and
  * who waits there, where ("Boots on the Stair. The Levy, on the stairs."). The act's boss: his name, and what he does.
@@ -689,10 +689,20 @@ const DOME: Readonly<Record<number, { readonly wide: number; readonly up: number
 /** How large a boss may stand at the road's end, and how far below its middle his feet are, in the last stop's rings: under the sign of what he does who stands before the dome (`AT_THE_DOME`). */
 const BOSS_IN_RINGS = { tall: 1.24, broad: 1.45, foot: 0.46 } as const;
 /**
- * Where he whose dome it is stands before it: so many stops tall, and off the last stop so many stops to the left and
- * rings up, between the roads' last column and the head of whoever waits there.
+ * Where he whose dome it is stands before it: so many stops tall and broad, and off the last stop so many stops to the left
+ * and rings up, between the roads' last column and the head of whoever waits there (`beforeHisDome`).
  */
-const AT_THE_DOME = { tall: 1.15, left: 0.6, up: 0.95 } as const;
+const AT_THE_DOME = { tall: 1.15, broad: 0.92, left: 0.6, up: 0.95 } as const;
+/**
+ * The middle of him along the road: his place, or further on where whoever stands at a stop before the last would stand
+ * over him. Regression (the lead, on a phone at 844 by 390, 2026-12-24): the roads' columns are nearer each other there,
+ * and in Act 2 he stood behind the shop with nothing of him to be seen but his sign.
+ */
+export function beforeHisDome(map: MapFacts, geo: ZineGeometry): number {
+  const last = map.stops.find((s) => s.kind === LAST_STOP)!, end = geo.at(last.id).x;
+  const taken = map.stops.filter((s) => s !== last && !isBelow(s)).map((s) => geo.at(s.id).x + (geo.figure.broad * geo.sizeOf(s, false)) / geo.stop / 2);
+  return Math.min(end, Math.max(end - geo.stop * AT_THE_DOME.left, ...taken.map((x) => x + (geo.stop * AT_THE_DOME.broad) / 2)));
+}
 /** The dome's picture: its shape, its foot's share off the bottom, and the share of its width the dome fills. */
 const DOME_PICTURE = { wide: 1200 / 480, foot: 0.03, fills: 0.95 } as const;
 
@@ -714,7 +724,7 @@ function Dome(props: { readonly map: MapFacts; readonly geo: ZineGeometry; reado
       <div data-region="dome" aria-hidden="true" style={{ position: "absolute", left, top, width: Math.min(wide, props.w - left), height: high, overflow: "hidden", pointerEvents: "none", maskImage: "linear-gradient(#000 84%, transparent)" }}>
         <Art artKey="thing/dome" w={wide} h={high} fit="contain" />
       </div>
-      {him !== undefined && <AtTheDome kase={him.case} name={him.name} act={him.act} hard={props.hard} x={p.x - geo.stop * AT_THE_DOME.left} y={p.y - geo.sizeOf(last, false) * AT_THE_DOME.up} tall={tall} />}
+      {him !== undefined && <AtTheDome kase={him.case} name={him.name} act={him.act} hard={props.hard} x={beforeHisDome(map, geo)} y={p.y - geo.sizeOf(last, false) * AT_THE_DOME.up} tall={tall} />}
     </>
   );
 }
@@ -724,7 +734,7 @@ function AtTheDome(props: { readonly kase: string; readonly name: string; readon
   const { kase, tall } = props, who = bossFoe(kase), key = trickOf({ case: kase });
   const tip = useTip({ title: withWay(`${props.name}, Act\u00a0${props.act}`, kase), line: key === null ? "" : (spotSays(key, props.hard)?.says ?? "") }, { focusable: false });
   if (who === null) return null;
-  const broad = tall * 0.8, px = Math.max(14, Math.round(tall * 0.24));
+  const broad = (tall * AT_THE_DOME.broad) / AT_THE_DOME.tall, px = Math.max(14, Math.round(tall * 0.24));
   return (
     <div {...tip} role="img" aria-label={props.name} data-region="at-the-dome" data-case={kase} style={{ position: "absolute", left: props.x - broad / 2, top: props.y - tall, width: broad, height: tall }}>
       <span style={{ position: "absolute", left: "50%", top: "100%" }}>
