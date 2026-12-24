@@ -186,14 +186,26 @@ export function noteSpent(es: EncSim, uids: readonly CardUid[]): void {
   es.enc.turnState.spentNow = [...(es.enc.turnState.spentNow ?? []), ...uids];
 }
 
-/** A step of the case filled: the cards whose face says so come back from the discard pile and cost nothing (content CardFace.returns), as far as the hand has room. */
+/**
+ * A step of the case filled: the cards whose face says so come back from the discard pile and cost nothing (content
+ * CardFace.returns), as far as the hand has room. The one being played, which may have filled it, comes back as its play
+ * finishes (encounter.ts finishCardPlay).
+ */
 export function comeBackOnStep(es: EncSim): void {
   const { piles } = es.enc;
-  for (const uid of piles.discard.filter((u) => faceOf(es.game, es.run, u)?.returns === "stepFilled")) {
+  const comes = (u: CardUid): boolean => faceOf(es.game, es.run, u)?.returns === "stepFilled";
+  if (piles.resolving !== null && comes(piles.resolving)) es.enc.turnState.comesBack = "free";
+  for (const uid of piles.discard.filter(comes)) {
     if (piles.hand.length >= es.game.content.economy.handCap) return;
-    toHandOrDiscard(es, uid);
-    piles.hand.find((h) => h.uid === uid)!.free = true;
+    toHandFree(es, uid);
   }
+}
+
+/** To the hand, where it costs nothing until it is used; with the hand full, to the discard pile like any other. */
+export function toHandFree(es: EncSim, uid: CardUid): void {
+  toHandOrDiscard(es, uid);
+  const back = es.enc.piles.hand.find((h) => h.uid === uid);
+  if (back !== undefined) back.free = true;
 }
 
 /** Rule 6 as V13 extends it: a card Exhausted from the hand by an effect, until the encounter ends. */

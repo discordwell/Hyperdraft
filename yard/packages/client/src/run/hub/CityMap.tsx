@@ -30,7 +30,7 @@ import { useTip } from "../../shared/ui/Tip.tsx";
 import { undoPlace } from "../../shared/ui/Undo.tsx";
 import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
-import { LeadCard, OpenDays, daysOf, useCardWords } from "../LeadCard.tsx";
+import { LeadCard, OpenDays, SOURED, daysOf, useCardWords } from "../LeadCard.tsx";
 import { dayWayOn, mustToday } from "./way-on.ts";
 import { DayPlace } from "./WayPress.tsx";
 import { Fact, PayCoin } from "../parts.tsx";
@@ -154,7 +154,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
       )}
       {l.soured && (
         <span className="lemon">
-          <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} />
+          <Fact sym="sour" tone="spot" size={16} focusable={false} tip={{ title: "Soured", line: SOURED }} />
         </span>
       )}
       <PinTag lead={l} day={props.day} act={props.act} />
@@ -192,7 +192,7 @@ export function CaseCrop(props: { readonly caseId: string; readonly act: number 
 
 /** The act's day strip at small size (§3.3): twelve cells, the days past struck, today lit, the boss's day marked. */
 export function DayStrip(props: { readonly day: number; /** The days off he can still take in the act. */ readonly off: number; readonly style: React.CSSProperties; readonly glow?: boolean; readonly ahead?: AheadView }) {
-  // The days a fight the rules fix takes for itself, ringed as on a wall calendar; the boss's has its star.
+  // The days a fight the rules fix takes for itself, ringed as on a wall calendar; the boss's, under his face, is red.
   const due = (props.ahead?.days ?? []).filter((d) => d.kind !== "boss");
   const says = due.map((d) => d.kind === "late" ? ` Day ${d.day} is “${d.name}”.` : ` “${d.name}” ${d.day <= props.day ? "can't wait another day" : `can wait until day ${d.day}`}.`).join("");
   const tip = useTip({ page: "t:day", title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: `One lead or one day off a day. ${props.off === 0 ? "No days" : props.off === 1 ? "1 day" : `${props.off} days`} off left.${says}` });
@@ -202,7 +202,7 @@ export function DayStrip(props: { readonly day: number; /** The days off he can 
     <div {...tip} className="day-strip" data-region="day-strip" data-days-off={props.off} role="img" aria-label={`Day ${props.day} of ${DAYS_PER_ACT}`} style={props.style}>
       {Array.from({ length: DAYS_PER_ACT }, (_, i) => (
         <span key={i} data-past={i + 1 < props.day ? "true" : undefined} data-today={i + 1 === props.day ? "true" : undefined} data-glow={props.glow === true && i + 1 === props.day ? "true" : undefined} data-boss={i + 1 === DAYS_PER_ACT ? "true" : undefined} data-due={due.some((d) => d.day === i + 1) ? "true" : undefined}>
-          {i + 1 === DAYS_PER_ACT ? "✶" : i + 1}
+          {i + 1}
         </span>
       ))}
       {pad.node}

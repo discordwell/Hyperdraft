@@ -6,7 +6,7 @@
 // down, and everything that has an entry stays lit with its name; one points at a thing and its answer stands beside it".
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { LitThing, Stands } from "../lit-thing.ts";
+import type { LitThing, Part, Stands } from "../lit-thing.ts";
 import { cls, useShut } from "./bits.tsx";
 import { cap } from "./made.ts";
 import type { LitPage } from "./state.ts";
@@ -47,25 +47,28 @@ export function tagOf(t: Pick<LitThing, "to" | "kind" | "wears">, name: string, 
   return ` ${plain(t.wears)} `.includes(` ${plain(name)} `) ? null : name;
 }
 
-/** A name to be written: how large it is, on what, and where the plate under a figure begins. */
-export type Name = { readonly w: number; readonly h: number; readonly of: Flat; readonly seam?: number; readonly foe: boolean };
+/** A name to be written: how large it is, on what, where words and numbers stand on that, and where the plate under a figure begins. */
+export type Name = { readonly w: number; readonly h: number; readonly of: Flat; readonly reads?: readonly Flat[]; readonly seam?: number; readonly foe: boolean };
+const partOf = (b: Flat, r: Part): Flat => ({ x: b.x + r.x * b.w, y: b.y + r.y * b.h, w: r.w * b.w, h: r.h * b.h });
 const cut = (a: Flat, b: Flat): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
 /**
  * Where each name is written, at its thing: under a foe, else on the seam between it and its plate, else over its head; on
- * the lower edge of anything else, else inside it, else on its upper edge. The first of these that covers nothing one reads
- * there (`keep`: the cards and the small signs) and no name written before it; where there is none, the one that covers least.
+ * the lower edge of anything else, else inside it, else on its upper edge, else under it or beside it. The first of these
+ * that covers nothing one reads there (`keep`, the cards and the small signs, and what is written on the things) and no name
+ * written before it; where there is none, the one that covers least.
  */
 export function namesAt(names: readonly Name[], keep: readonly Flat[], room: { readonly w: number; readonly h: number }): readonly { readonly x: number; readonly y: number }[] {
-  const put: Flat[] = [];
+  const put: Flat[] = [], read = [...keep, ...names.flatMap((n) => n.reads ?? [])];
   return names.map(({ w, h, of, seam, foe }) => {
-    const x = Math.max(0, Math.min(room.w - w, of.x + (of.w - w) / 2));
-    const low = of.y + of.h, ways = foe ? [low + 2, ...(seam === undefined ? [] : [seam - h - 1]), of.y - h - 2, low - h] : [low - h / 2, low - h - 3, of.y - h / 2];
+    const x = Math.max(0, Math.min(room.w - w, of.x + (of.w - w) / 2)), mid = of.y + (of.h - h) / 2;
+    const low = of.y + of.h, on = (...ys: readonly number[]) => ys.map((y) => ({ x, y }));
+    const ways = foe ? on(low + 2, ...(seam === undefined ? [] : [seam - h - 1]), of.y - h - 2, low - h) : [...on(low - h / 2, low - h - 3, of.y - h / 2, low + 2), { x: of.x + of.w + 4, y: mid }, { x: of.x - w - 4, y: mid }];
     let best: { readonly at: Flat; readonly hides: number } | null = null;
-    for (const y of ways) {
-      if (y < 0 || y + h > room.h) continue;
-      const at = { x, y, w, h };
-      const hides = keep.reduce((n, b) => n + cut(at, b), 0) + put.reduce((n, b) => n + 2 * cut(at, b), 0);
+    for (const way of ways) {
+      if (way.y < 0 || way.y + h > room.h || way.x < 0 || way.x + w > room.w) continue;
+      const at = { ...way, w, h };
+      const hides = read.reduce((n, b) => n + cut(at, b), 0) + put.reduce((n, b) => n + 2 * cut(at, b), 0);
       if (best === null || hides < best.hides - 1) best = { at, hides };
       if (hides < 1) break;
     }
@@ -95,7 +98,7 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
     tags.sort((a, b) => Number(lit.things[b.i]!.kind === "foe") - Number(lit.things[a.i]!.kind === "foe"));
     const drawn = (b: Box): Flat => ({ x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k });
     const keep = order.filter((i) => lit.things[i]!.kind === "card" || lit.things[i]!.kind === "sign").map((i) => drawn(at[i]!));
-    const names = tags.map(({ el, i }): Name => ({ w: el.offsetWidth, h: el.offsetHeight, of: drawn(at[i]!), foe: lit.things[i]!.kind === "foe", ...(at[i]!.seam === undefined ? {} : { seam: at[i]!.seam! * k }) }));
+    const names = tags.map(({ el, i }): Name => ({ w: el.offsetWidth, h: el.offsetHeight, of: drawn(at[i]!), reads: (lit.things[i]!.reads ?? []).map((r) => partOf(drawn(at[i]!), r)), foe: lit.things[i]!.kind === "foe", ...(at[i]!.seam === undefined ? {} : { seam: at[i]!.seam! * k }) }));
     namesAt(names, keep, { w: box.w * k, h: box.h * k }).forEach((p, n) => {
       const { el } = tags[n]!, { of } = names[n]!;
       el.style.left = `${p.x - of.x}px`;

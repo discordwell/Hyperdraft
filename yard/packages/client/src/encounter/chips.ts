@@ -133,6 +133,9 @@ function hitMath(p: Extract<PartView, { part: "hit" }>, ctx: IntentContext): str
 /** What stands on a hit's chip: its number; or, where that is worked out with what your next turn makes anew, the least it can be and a plus, or a question mark where that is nothing. */
 export const hitNumber = (p: Extract<PartView, { part: "hit" }>): string => (p.more === undefined ? String(p.perHit) : p.more.least > 0 ? `${p.more.least}+` : "?");
 
+/** A move in the rules' own words ("Two Swings 10x2"), its hits counted first as its chip has them ("Two Swings 2×10"). */
+export const countFirst = (text: string): string => text.replace(/(\d+)x(\d+)/g, "$2×$1");
+
 /** The hit's per-hit number in words: "Punch 5", "Two Swings 2×10". */
 function hitTitle(name: string, p: Extract<PartView, { part: "hit" }>): string {
   return `${name} ${p.hits > 1 ? `${p.hits}×${hitNumber(p)}` : hitNumber(p)}`;

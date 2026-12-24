@@ -65,7 +65,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 26. **Hunch:** if the cards you spend in a turn, Both cards included, show 4 different symbols in all, you get 1 wild, and if they show all 5 you get 2.
 27. A card you let go on a step puts its symbols there. The game places all your other spent symbols and wilds to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step, so the order you pick cards in never matters.
 28. Symbols no open step takes are lost, except when the open beat had only a Defeat left before they were placed: then they are held for later steps, up to what those still need, and placed when the next beat opens.
-29. **Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and none of this turn's symbols or wilds went onto a step or was held, you get 1 wild, which is placed on the case; symbols held on an earlier turn and placed this turn as a beat opens are not this turn's.
+29. **Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and the case had no use for any symbol they showed, or for a Hunch's wilds, you get 1 wild, which is placed on the case, whatever the optional step took and whatever a Fill put there this turn.
 
 ### 2.4 The case
 
@@ -84,7 +84,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 40. **(order)** The game checks for victory after every hit, every step that fills and every enemy that is defeated or flees, and then whether the room is cleared (rule 180).
 41. An **optional step** sits beside the case, never has to be filled, pays something small when it fills, and disappears when the encounter ends.
 42. The optional step gets symbols only if you choose to fill it first, and then it takes as many of this turn's symbols and wilds as it can, chosen to leave the case the most it can use, and the rest go to the case as usual.
-43. When an optional step fills, its printed reward happens at once, except a card or relic it gives, which comes when the case closes, after the case's own (rule 96).
+43. When an optional step fills, its printed reward happens at once, except a card or relic it gives, which comes when the case closes, after the case's own (rule 96); what you have that happens whenever a step fills happens then too.
 44. A **Rewrite** replaces an unfilled step with the step it shows and keeps the progress already on it, up to the new step's size.
 45. A Rewrite aimed at a step that is already filled does nothing.
 181. **Passing by fighting:** when an ordinary case's room is cleared and no wave is left to come, the case is passed: it closes as if its last step had filled, with the same rewards.
@@ -118,7 +118,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 177. A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before and first acts in that turn's enemy turn; a wave due on an earlier wave's turn comes the turn after.
 178. A wave due on "turn N or N+1" comes in on either at even odds, by a coin with its own keyed roll, tossed as the intents of turn N−1 are shown.
 179. The tell: during the turn before a wave comes in on its turn, the screen shows who comes, fixed as the tell first shows, and how many, with rule 55's cap where it can still cut them, and where from.
-180. The room is cleared whenever no enemy is on the board in a case with enemies, and then the first wave still to come, in the case's order, comes in at once.
+180. The room is cleared whenever no enemy is on the board in a case with enemies, and then the first wave still to come, in the case's order, comes in at once; while beaten people lie there who will get up, a wave with a turn of its own waits for that turn.
 184. **Bystanders:** a person in the picture who is not in the fight, or an enemy waiting for its wave, is a bystander. Nothing targets, hits or counts one. A person may leave the picture as a step fills.
 188. **Traits:** an enemy may carry a trait, such as *Amphibious* or *Diving Dress*, drawn where statuses sit. A trait has no count, never changes and does nothing by itself; its tooltip says what it means, and an effect that spares the trait's bearers names them.
 
@@ -174,7 +174,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 92. A wild shares a symbol with every card, and a card with no symbols shares none.
 93. A card stays Paired until it leaves your hand, and playing or spending its neighbour does not change that.
 94. "Paired:" text on a card applies only while that card is Paired.
-157. A card that "becomes Paired" as you draw it is the drawn card only, not the card to its left that it pairs with, so Matchbook gives Block once per draw.
+157. A card you draw that pairs with the one to its left counts as one card that "becomes Paired", so Matchbook gives its Block once; a card in your hand that something makes Paired, or that comes back to it Paired, counts too.
 163. A spent card counts as Paired if it was Paired when it left your hand.
 
 ### 2.10 Encounters and the run
@@ -213,7 +213,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 185. Each act sets a calendar flag on days 5 and 9, and the ordinary cases that read them bring harder people.
 116. The board never holds more than 4 leads that are not follow-ups, so when another one arrives, the one of them with the earliest last day (the older on a tie, never the midpoint or Hard's first elite) is pushed out first, and a lead pushed out vanishes, never souring or setting a flag.
 117. Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan, their last day being the day they join plus their lifespan.
-118. A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**, which sets a flag that changes a named later case, after which the lead's own case can no longer be played. A consequence whose flag no case still to come reads vanishes instead, and the lead shows that it vanishes.
+118. A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that still pays its gold and its relic but gives 3 cards to choose from instead of 5, and vanishes if it goes cold in turn; or it has a **consequence**, which sets a flag that changes a named later case, after which the lead's own case can no longer be played. A consequence whose flag no case still to come reads vanishes instead, and the lead shows that it vanishes.
 119. Following a lead plays its case, and following one route of a split lead (rule 147) closes the other route.
 120. Each act's midpoint lead is day 4's new lead. It never goes cold, and you must follow it on the act's last free day if it is still open then: day 11, or day 10 in an act with a late case.
 121. Each act offers 2 elite leads, the first arriving on a rolled day of 2, 3 or 5 (on Act 1's day 2, as one of the three leads) and the second on a rolled day from 6 to 9.
@@ -226,7 +226,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 123. A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.
 124. **Rare pity:** a bonus that starts at −5 points rises by 1 for each common card offered and resets to −5 when a rare is offered, and it is added to the rare chance and taken from the common chance, the rare chance never going below 0, so the three chances always add up to 100%.
 125. In Act 2 each common or uncommon card offered has a 25% chance to come upgraded, and in Act 3 a 50% chance.
-126. The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, one boss relic you do not own from under the counter, and one card removal, never of your last Attack card, with new stock on every visit.
+126. The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, one boss relic you do not own from under the counter, and one card removal, never of your last Attack card, with new stock after a visit where you bought something, and with each new act.
 127. Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a Fence-only relic 150), the boss relic 350, and a removal 75 plus 25 for each removal already bought this run.
 195. **Somebody at the office door:** On each board day from the act's second on which no caller comes, somebody stands at the office door with one thing to sell for gold: a card that suits your deck, upgraded; a relic; the pick of a few rare cards; an upgrade, a removal or a second copy of a card; every Jab and Duck upgraded; somebody who owes you one; max health; your health back; or a day more on your leads. What the Fence sells too costs half as much again. Buying takes no day, you need not answer, he is gone when the day is, and each comes once an act.
 128. You start each run with 99 gold.
@@ -262,7 +262,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 147. A **split lead** shows one text and two routes, each with its own case and its own hint symbol by rule 113.
 148. The harder version of a soured lead is its case with every wave's turn 1 earlier, never before turn 2, and its largest symbol step (as rule 136 picks it) asking for 1 more symbol, on top of any Hard changes.
 149. Each day's new lead, other than the midpoint and the elite leads, is drawn from the act's leads that are not follow-ups and have not been offered, and is a street lead when none is left or when the lead drawn names a case already on the board.
-150. Your **profile** records how many runs you have finished and how far each got; it chooses only the Room 9 scene, Act 1's cold-open variant (an unseen one first) and Strand's warning, and a seeded replay names that variant, so the profile never changes what a seed deals.
+150. Your **profile** records how many runs you have finished and how far each got; it chooses only the Room 9 scene, Act 1's cold-open variant (an unseen one first) and Strand's warning, and a seeded replay names that variant. The cases met last time are kept back, so the same seed can open on others; the cards and the odds never change by it.
 161. Without a profile, as in a simulation, Act 1's cold-open variant is chosen by a roll on the run's seed.
 
 ## 3. The numbers

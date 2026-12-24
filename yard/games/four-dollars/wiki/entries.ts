@@ -43,6 +43,7 @@ const HOW: OwnEntries["how"] = {
 
 /** A word said to somebody who knows none of the others. Those whose own line in terms.ts does that already stand there alone. */
 const PLAIN: OwnEntries["plain"] = {
+  hard: "From Act 2 on everybody has more health and hits harder. Elites and bosses have more from the start, others come in a turn sooner, leads go cold a day sooner, and you heal less. It pays the same.",
   grit: "Every hit does that much more damage, until the fight is over. They can have it, too.",
   exposed: "Every hit on whoever has it does half as much again. It wears off, a turn at a time.",
   shaken: "Whoever has it hits a third less hard. It wears off, a turn at a time.",
@@ -92,7 +93,7 @@ const PLAIN: OwnEntries["plain"] = {
   lead: "Something to follow up today. It takes you to a case, and its card says what that asks for and what it pays.",
   "off-duty": `A day without a case. You rest, study or go to the shop, and you have ${eco.offDutyPerAct} of them in each act.`,
   "goes-cold": "Its last day is over. The lead is gone, comes back harder, or changes something later.",
-  sours: "You let it wait too long. It is harder now, and pays money but no card.",
+  sours: "You let it wait too long. It is harder now, and gives you fewer cards to choose from.",
   consequence: "If you leave this lead alone, something happens later. The lead says what.",
   midpoint: "The big lead of the act. It comes on day 4 and stays until you follow it.",
   elite: "A harder case with a red ring round it on the map. It pays more money, and one of two relics.",

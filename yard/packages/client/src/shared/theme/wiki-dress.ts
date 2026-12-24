@@ -66,6 +66,7 @@ export const WIKI_DRESS = `
 .wk .wk-rar { border-radius: 0; box-shadow: 0 0 0 1.5px var(--slip-ink); }
 
 /* a place is a photograph, and who stands there stands on it */
+.wk .wk-one-event .wk-scenic { border-radius: 0; box-shadow: 0 0 0 9px var(--slip-lit), 0 0 0 10px var(--w-line), 13px 14px 0 9px color-mix(in srgb, var(--paper-shade) 45%, transparent); margin: 10px; }
 .wk .wk-scene { overflow: visible; margin: 14px 0 6px 6px; border: 9px solid var(--slip-lit); box-shadow: 0 0 0 1px var(--w-line), ${LIES}; }
 .wk .wk-scene::before { ${clip(34, "44px", -34)} }
 .wk .wk-scene .wk-ground { overflow: hidden; background: var(--slip-ink); }

@@ -15,6 +15,7 @@ import type { CaseView, RuleSign } from "@yard/mechanics";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { cardName } from "../shared/ui/card/words.ts";
 import { stepsOf } from "./beats.ts";
+import { countFirst } from "./chips.ts";
 import type { Then } from "./places.ts";
 
 /** The plan the screen draws, and whether a spend is staged: with one, only moves that land are drawn. */
@@ -244,7 +245,7 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   // In a deal where what is thrown away is out of the deck for good, that is what the row says (the panel's "The hatchet takes 1").
   if (h.discards.length > 0) rows.push(["HAND", `${h.discards.join(", ")} ${enc.goneAtEnd === undefined ? "to the discard pile" : "to the hatchet"}`]);
   if (h.keeps.length > 0) rows.push(["KEEP", h.keeps.join(", ")]);
-  const threats = doing(plan).map((a) => `${actorName(a, enc, enemyName)}: ${a.intent.text}`);
+  const threats = doing(plan).map((a) => `${actorName(a, enc, enemyName)}: ${countFirst(a.intent.text)}`);
   rows.push(["THEN", threats.length === 0 ? "no shown threats" : threats.join("; ")]);
   const you = onYou(plan);
   const { total, afterBlock } = coming(plan);

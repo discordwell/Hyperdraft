@@ -26,7 +26,7 @@ const solving = (...ids: readonly string[]): DeckEntry[] => deckOf(...SOLVE, ...
 
 const stateOf = (s: Setup): GameState => structuredClone(buildRunExampleState(noir, s).state);
 /** A case whose people have been in the room a turn, so they act from turn 1. */
-const inside = (c: string, deck: readonly DeckEntry[], more: Partial<InCase> = {}): GameState => stateOf(inCase(c, { deck, shuffles: [], enemies: {}, ...more }));
+export const inside = (c: string, deck: readonly DeckEntry[], more: Partial<InCase> = {}): GameState => stateOf(inCase(c, { deck, shuffles: [], enemies: {}, ...more }));
 /** A case as the game starts it. */
 function starting(c: string, deck: readonly DeckEntry[], more: Partial<InCase> = {}): GameState {
   const s = inCase(c, { deck, shuffles: [], enemies: {}, ...more });
@@ -36,7 +36,7 @@ function starting(c: string, deck: readonly DeckEntry[], more: Partial<InCase> =
 const relics = (...ids: readonly string[]) => ids.map(relicId);
 
 const going = (s: GameState): boolean => s.screen.screen === "encounter";
-const fightOf = (s: GameState) => {
+export const fightOf = (s: GameState) => {
   if (s.screen.screen !== "encounter") throw new Error(`no fight on the screen: ${s.screen.screen}`);
   return s.screen.enc;
 };
@@ -66,7 +66,7 @@ const foe = (s: GameState, id: string): EnemyState => {
 };
 const lying = (s: GameState, id: string): boolean => (fightOf(s).down ?? []).some((d) => d.enemy.enemy === id);
 /** Somebody worn down to this, as if he had been hit for the rest before. */
-function worn(s: GameState, id: string, hp = 1): GameState {
+export function worn(s: GameState, id: string, hp = 1): GameState {
   const n = structuredClone(s);
   for (const e of fightOf(n).enemies) if (e.enemy === id) e.hp = hp;
   return n;
@@ -76,9 +76,9 @@ const rested = (s: GameState, hp = HP): GameState => {
   n.run.hp = hp;
   return n;
 };
-const cardIn = (s: GameState, uid: CardUid): string => String(s.run.deck[uid]?.card);
+export const cardIn = (s: GameState, uid: CardUid): string => String(s.run.deck[uid]?.card);
 /** A card of the hand, or somebody who owes you one, by its id, at this enemy where it wants one. */
-function plays(s: GameState, id: string, at?: string): GameState {
+export function plays(s: GameState, id: string, at?: string): GameState {
   const { piles, rack } = fightOf(s);
   const uid = [...piles.hand.map((h) => h.uid), ...(rack ?? []).map((r) => r.card)].find((u) => cardIn(s, u) === id);
   if (uid === undefined) throw new Error(`no ${id} to play`);
@@ -546,11 +546,11 @@ export const AGAINST: Proofs = {
   },
   "boss-how": {
     says: "fact",
-    shows: "The Ragman beaten with Dot's page open and not filled: the case is closed, though somebody of his stands. In court Ashworth gets up once first, and his second fall closes it with your own step open. Only the Ashworth House goes on without its boss, and says so.",
+    shows: "The Ragman beaten with Dot's page open and not filled: the case is closed. In court Ashworth gets up once first, and his second fall closes it with your own step open. Only the Ashworth House goes on without its boss, and says so.",
     plays: [],
     pack: () => {
       const s = solves(inside(LOFT, solving("jab", "jab", "jab")), (x) => filled(x, "the_wire_cage"));
-      expect([filled(s, "dots_page"), filled(s, "defeat_the_ragman"), fightOf(s).enemies.length > 1]).toEqual([false, false, true]);
+      expect([filled(s, "dots_page"), filled(s, "defeat_the_ragman")]).toEqual([false, false]);
       const over = beats(s, "ragman");
       expect(over.screen.screen).toBe("reward");
       expect(over.run.lastEncounter).toMatchObject({ result: "victory" });

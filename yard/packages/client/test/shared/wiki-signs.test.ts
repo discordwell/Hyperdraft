@@ -16,7 +16,7 @@ import { QUESTIONS } from "../../../../games/four-dollars/wiki/questions.ts";
 import { inCase, card, endTurn, expect as check, play } from "../../../wiki/src/examples/dsl.ts";
 import { tellChip } from "../../src/encounter/chips.ts";
 import { heartOf } from "../../src/encounter/plan.ts";
-import { LeadCard } from "../../src/run/LeadCard.tsx";
+import { LeadCard, SOURED, daysOf } from "../../src/run/LeadCard.tsx";
 import { DaysOff } from "../../src/run/hub/dayoff.tsx";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import { Store } from "../../src/shared/app/store.ts";
@@ -186,6 +186,9 @@ describe("the questions the wiki answers about what is on the screen", () => {
     const [was, is] = [fresh, back].map((l) => l.pays.map((p) => ({ gold: p.goldRange, relic: p.relic, cards: p.takes.map((t) => t.slots.length) }))) as [unknown[], unknown[]];
     expect(was).toEqual([{ gold: { min: 28, max: 40 }, relic: true, cards: [5] }]);
     expect(is).toEqual([{ gold: { min: 28, max: 40 }, relic: true, cards: [3] }]);
+    // Regression: the lemon, the soured lead's sign and the lead's days said it pays no card.
+    const offers = (l: LeadView): number => l.pays[0]!.takes[0]!.slots.length;
+    for (const said of [daysOf(fresh, 5).after, SOURED, SYMBOLS.sour.line]) expect(said).toContain(`${offers(back)} cards, not ${offers(fresh)}`);
     // Whatever sours is an elite's, so this holds for every lemon there is.
     const sours = Object.values(noir.content.leads).filter((l) => l.cold.cold === "sour");
     expect(sours.length).toBeGreaterThan(5);
