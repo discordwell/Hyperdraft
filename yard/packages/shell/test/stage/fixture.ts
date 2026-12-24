@@ -79,7 +79,8 @@ export function scene(cast: readonly Cast[], o: { readonly width?: number; reado
 
 export type FxEvent =
   | { readonly e: "strike"; readonly who: FigureId; readonly at: readonly FigureId[]; readonly hits: number; readonly swing: Swing; readonly past?: true }
-  | { readonly e: "hurt"; readonly who: FigureId; readonly amount: number; readonly blocked?: boolean }
+  /** `holds`: its cue goes on for so long after it; `home`: as the hit beat has it. */
+  | { readonly e: "hurt"; readonly who: FigureId; readonly amount: number; readonly blocked?: boolean; readonly holds?: number; readonly home?: number }
   /** A number that changes with the cue before it, which nothing on the stage shows. */
   | { readonly e: "hp"; readonly who: FigureId; readonly hp: number }
   | { readonly e: "fall"; readonly who: FigureId; readonly how: "fall" | "flee" }
@@ -146,7 +147,7 @@ export const fixtureCues: CueTable<FxShape> = {
       case "strike":
         return [{ beat: "attack", who: e.who, at: e.at, hits: e.hits, swing: e.swing, weight: w(e.who), ...(e.past === true ? { past: true } : {}) }];
       case "hurt":
-        return [{ beat: "hit", who: e.who, amount: e.amount, blocked: e.blocked === true, by: null }];
+        return [{ beat: "hit", who: e.who, amount: e.amount, blocked: e.blocked === true, by: null, ...(e.home === undefined ? {} : { home: e.home }) }, ...(e.holds === undefined ? [] : [{ beat: "hold", ms: e.holds } as const])];
       case "count":
         return [{ beat: "hold", ms: e.ms, press: e.over === true ? "over" : "ends" }];
       case "pace":
