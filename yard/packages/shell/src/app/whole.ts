@@ -1,0 +1,112 @@
+// A page comes whole. Until what it is drawn with is here the page before it stays on the glass, its pressed button with it,
+// and the new one is drawn under it and fetches its own (app/turn.ts). As asked for every game (the Mac, 2026-12-24, on a
+// line of 130 KB a second, 350 ms away): "Nothing is shown half. ... A page or an opening begins when the pictures it needs
+// are here. Until then the page before it stays, with its pressed button and the bar. If they are not here after five
+// seconds, an opening is left out, and a page comes with each picture's small copy in its place, never with an empty box."
+//
+// What a page needs is read off the page itself, so no game has to say it: the pictures one can see on it, the files asked
+// for beside its markup (art/coming.ts), the part of the script it says is loading, and on a slow line its stage until that
+// has drawn. A game names only what none of these shows (`GameClient.needs`).
+
+import { LANES } from "../art/ahead.ts";
+import { hasCome, toCome } from "../art/coming.ts";
+import { preloadArt } from "../art/resolve.ts";
+import type { Needs } from "../game.ts";
+import { PICTURES_MS, takes } from "./early.ts";
+
+/** The longest a page is waited for, ms, from when it was to come. */
+export const LONGEST_MS = 5000;
+/** How long what this machine makes itself (the stage, a picture drawn in code) may still take once the last file is here, ms: a slow machine shows the page before it. */
+export const MADE_MS = 700;
+/** What a stage may fetch and not say so, KB: on a slow line its first drawing is waited for as long as this takes besides. */
+const UNTOLD_KB = 200;
+/** A line that brings so many KB, one picture, in more than `PICTURES_MS` is a slow one. */
+const PICTURE_KB = 100;
+/** How many looks in a row find nothing missing: a picture that lands may have the page ask for one more. */
+const CALM = 2;
+
+/** What a page that is drawn still lacks: the files it shows that are on their way, by name, and whether this machine is still making something for it. */
+export type Lacks = { readonly files: readonly string[]; readonly made: boolean };
+export const LACKS_NOTHING: Lacks = { files: [], made: false };
+
+/** What is told of the page's stage (app/store.ts). */
+export type Staged = { readonly scene: unknown; readonly stageApi: { ready(): Promise<void> } | null; readonly stageSays: boolean };
+
+/** What the turns ask of the page and of the line it comes over. */
+export type Looks = {
+  readonly now: () => number;
+  /** Calls back with the next picture the page draws. */
+  readonly next: (then: () => void) => void;
+  /** Whether a picture takes long enough on this line to be missed. On any other a page waits for its files and for nothing else: a stage draws itself in as it always has. */
+  readonly slow: () => boolean;
+  /** How long what this machine makes may still take once the last file is here, ms. */
+  readonly makes: () => number;
+  /** Reads what the page drawn now lacks, for one page that comes. */
+  readonly lacks: (store: Staged, slow: boolean) => () => Lacks;
+};
+
+export const LOOKS: Looks = {
+  now: () => performance.now(),
+  next: (then) => void requestAnimationFrame(then),
+  slow: () => takes(PICTURE_KB) > PICTURES_MS,
+  makes: () => MADE_MS + takes(UNTOLD_KB),
+  lacks: lacking,
+};
+
+/** The name of a file has an ending; what a game says it is making has none ("the stage", "act/push"). */
+const isFile = (name: string): boolean => /\.\w{2,5}(?:[?#]|$)/.test(name);
+
+/** Reads what the page lacks. Its stage is asked once whether it has drawn what it stands there with. */
+export function lacking(store: Staged, slow: boolean): () => Lacks {
+  const drawn = new Map<object, boolean>();
+  const stage = (): boolean => {
+    const api = store.stageApi;
+    if (store.scene === null) return false;
+    if (api === null) return !store.stageSays;
+    if (!drawn.has(api)) {
+      const on = (): void => void drawn.set(api, true);
+      drawn.set(api, false);
+      api.ready().then(on, on);
+    }
+    return drawn.get(api) !== true;
+  };
+  return () => {
+    const names = toCome(), files = names.filter(isFile);
+    const loading = typeof document !== "undefined" && document.querySelector("[data-loading-page]") !== null;
+    return { files: loading ? [...files, "the script"] : files, made: slow && (stage() || files.length < names.length) };
+  };
+}
+
+/**
+ * Resolves once the page just drawn is whole, at `until` at the latest; null where it is whole already. `told` hears at every
+ * look what is missing. What this machine makes has `makes` after the last file: the files are what the line is slow at.
+ */
+export function untilWhole(lacks: () => Lacks, at: { readonly until: () => number; readonly told?: (l: Lacks) => void } & Pick<Looks, "now" | "next" | "makes">): Promise<void> | null {
+  const first = lacks();
+  if (first.files.length === 0 && !first.made) return null;
+  const makes = at.makes();
+  return new Promise((whole) => {
+    let [calm, files, since] = [0, "", at.now()];
+    const look = (l: Lacks): void => {
+      const now = at.now(), names = l.files.join(" ");
+      if (names !== files) [files, since] = [names, now];
+      calm = l.files.length === 0 && (!l.made || now - since >= makes) ? calm + 1 : 0;
+      at.told?.(l);
+      if (calm >= CALM || now >= at.until()) return whole();
+      at.next(() => look(lacks()));
+    };
+    look(first);
+  });
+}
+
+/** Fetches what a page needs and is not here, in its order, a few at a time; null where all of it is here. */
+export function fetchNeeded(needs: Needs): Promise<unknown> | null {
+  if (needs === null || needs instanceof Promise) return needs;
+  const own = needs.filter((n) => n instanceof Promise);
+  const urls = needs.filter((n): n is string => typeof n === "string" && !hasCome(n));
+  if (own.length === 0 && urls.length === 0) return null;
+  const lane = async (): Promise<void> => {
+    for (let url = urls.shift(); url !== undefined; url = urls.shift()) await preloadArt([url]);
+  };
+  return Promise.allSettled([...own, ...Array.from({ length: LANES }, lane)]);
+}

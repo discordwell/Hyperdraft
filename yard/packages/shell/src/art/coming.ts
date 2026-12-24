@@ -10,8 +10,8 @@ export type { Painted };
 /** The addresses that have landed on this page. */
 const landed = new Set<string>();
 
-/** The pictures the page asks for outside its own markup (the stage's, a page that loads its picture first), and how many ask for each. */
-const asked = new Map<string, number>();
+/** The pictures the page asks for outside its own markup (the stage's, a page that loads its picture first), and how many ask for each: all of them, and those who show it now. */
+const asked = new Map<string, { readonly all: number; readonly shown: number }>();
 
 /** Whether markup is being made of a page none of whose pictures has come (`asIfNoneCame`). */
 let noneCame = false;
@@ -145,17 +145,22 @@ export function keep(url: string): void {
   if (kept.size > KEPT) kept.delete(kept.keys().next().value!);
 }
 
-/** The page asks for a picture that is no `<img>` of its markup: waited for until the call this returns is made. */
-export function askFor(url: string): () => void {
+/**
+ * The page asks for a picture that is no `<img>` of its markup: waited for until the call this returns is made. Not `shown`:
+ * it has the line before what comes ahead, but no page stands without it (`toCome`), as a part of the script or a later screen's picture.
+ */
+export function askFor(url: string, shown = true): () => void {
   if (hasCome(url)) return () => {};
-  asked.set(url, (asked.get(url) ?? 0) + 1);
+  const count = (by: 1 | -1): void => {
+    const had = asked.get(url) ?? { all: 0, shown: 0 }, all = had.all + by;
+    if (all > 0) asked.set(url, { all, shown: had.shown + (shown ? by : 0) });
+    else asked.delete(url);
+  };
+  count(1);
   let open = true;
   return () => {
-    if (!open) return;
+    if (open) count(-1);
     open = false;
-    const left = (asked.get(url) ?? 1) - 1;
-    if (left > 0) asked.set(url, left);
-    else asked.delete(url);
   };
 }
 
@@ -193,6 +198,26 @@ export function letGo(standing = false): void {
 export function awaited(): readonly string[] {
   const images = typeof document === "undefined" ? [] : Array.from(document.images).filter((i) => !i.complete && i.src !== "");
   return [...asked.keys(), ...images.map((i) => i.src)];
+}
+
+/** Whether an image lies on the page, has a size there and is under nothing he reads first. By the page and not by the window: as one page gives way to the next it may be moved out of the window whole (app/turn.ts). */
+function inSight(img: Element, page: DOMRect | undefined): boolean {
+  if (img.closest("[inert]") !== null) return false;
+  if (page === undefined || page.width === 0 || page.height === 0) return true;
+  const r = img.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && r.right > page.left && r.left < page.right && r.bottom > page.top && r.top < page.bottom;
+}
+
+/**
+ * What the page shows is still on its way (app/whole.ts): what is asked for outside its markup, and each image that can be
+ * seen and whose picture is not here, or not unpacked. The lower rows of a long list are not waited for.
+ */
+export function toCome(): readonly string[] {
+  const names = new Set([...asked].flatMap(([url, { shown }]) => (shown > 0 ? [url] : [])));
+  if (typeof document === "undefined") return [...names];
+  const page = document.querySelector('[data-region="app"]')?.getBoundingClientRect();
+  for (const i of Array.from(document.images)) if (i.src !== "" && (!i.complete || i.dataset["artComing"] === "") && inSight(i, page)) names.add(i.src);
+  return [...names];
 }
 
 /** How often a wait for a quiet page looks, and how often in a row it must find nothing on its way. */

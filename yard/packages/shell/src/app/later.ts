@@ -26,7 +26,7 @@ let made = 0;
 
 export function later<T>(fetch: () => Promise<T>, again: readonly number[] = AGAIN_MS): Later<T> {
   const told = new Set<() => void>();
-  // Named among what the page waits for (art/coming.ts), so no picture of a page further on is fetched beside it.
+  // Named among what is on its way (art/coming.ts), so no picture of a page further on is fetched beside it.
   const name = `script:${++made}`;
   let now: Now<T> = { it: null, lost: false };
   let coming: Promise<boolean> | null = null;
@@ -49,7 +49,7 @@ export function later<T>(fetch: () => Promise<T>, again: readonly number[] = AGA
     want: () => {
       if (now.it !== null) return Promise.resolve(true);
       if (coming !== null) return coming;
-      const over = askFor(name);
+      const over = askFor(name, false);
       coming = get().then((got) => {
         over();
         coming = null;

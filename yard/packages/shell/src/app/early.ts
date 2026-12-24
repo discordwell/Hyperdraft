@@ -365,6 +365,9 @@ const WAYS = Object.values(START_CONTROL).map(named);
 /** Whether these presses begin a run, or ask first: the page is only gone through (main.tsx). */
 export const beginsRun = (presses: readonly string[]): boolean => presses.some((p) => p === START || p === BEGINS.regular || p === BEGINS.hard);
 
+/** Whether these presses lead away from the page they were made on: its picture stands until the page they lead to is whole (turn.ts `first`). */
+export const leaves = (presses: readonly string[]): boolean => presses.some((p) => p === START || WAYS.includes(p));
+
 /** A button as this file and the script both find it: by the control or the setting it is. */
 function nameOf(el: Element | null): string | null {
   const [control, setting] = [el?.getAttribute("data-control"), el?.getAttribute("data-setting")];
@@ -583,6 +586,9 @@ export function startScript(root: HTMLElement): void {
   });
   void Promise.all([asked, seen]).then(begin);
 }
+
+/** What he has pressed on the page before the script so far. */
+export const pressedSoFar = (): readonly string[] => (globalThis as Leaves).yardEarly?.presses() ?? [];
 
 /** What he did before the script stood: the presses it makes for him, in order, and the button the keyboard is on. */
 export type Left = { readonly presses: readonly string[]; readonly on: string | null; readonly moves: ReadonlyMap<string, number> };
