@@ -176,8 +176,8 @@ describe("a lost run's ending", () => {
         expect(quiet).toEqual({ alive: [HERO] });
         store.loadFixture(run);
         const opens = stageScene(modelOf(store), box)!;
-        // He is alone there: who runs in, who waits and who lies dead on the floor is another in every run.
-        expect(JSON.parse(JSON.stringify({ ...opens, figures: opens.figures.filter((f) => f.id === HERO) }))).toEqual(JSON.parse(JSON.stringify(halted)));
+        // He is alone there: who runs in, who waits and who lies dead on the floor is another in every run. And he sits on that floor, till the next run has him up.
+        expect(JSON.parse(JSON.stringify({ ...opens, figures: opens.figures.filter((f) => f.id === HERO), won: "sits" }))).toEqual(JSON.parse(JSON.stringify(halted)));
         rooms.add(halted.backdrop);
       }
       expect(rooms.size).toBe(coldOpens.length);

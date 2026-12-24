@@ -22,8 +22,8 @@ const HEAD = { drawn: 29, wide: 0.05 } as const;
 const PAST = 0.03;
 /** How high his belt is, a share of the way to his hips: the line's handle is there. */
 const BELT = 1.02;
-/** How long he takes from the pose his picture stood in to his own breathing, in seconds. */
-const EASES = 1.4;
+/** How long he takes from the pose his picture stood in to his own breathing, and from the floor to his feet, in seconds. */
+const EASES = { still: 1.4, floor: 0.6 } as const;
 
 export function makeTwo(files: Files, after = false): Two {
   const root = new THREE.Group(), place = new THREE.Group(), pose = poseOf(), clock = lineClock(), cut = makeCut();
@@ -37,8 +37,8 @@ export function makeTwo(files: Files, after = false): Two {
   place.add(hat, face);
   const middle = 0.5 * HIM.tall, { now } = cut;
   let runs: Runs = RUNS, line: Line = { at: 0, off: 0, runs: 0 };
-  // As he stands in his picture, and when he began to go on from it.
-  let was: Pose | null = null, since: number | null = null;
+  // The pose he comes out of (his picture's, or sat on the floor), since when, and how long that takes him.
+  let was: Pose | null = null, since: number | null = null, eases: number = EASES.still, sat: Pose | null = null;
 
   const nose = new THREE.Vector3(), other = new THREE.Vector3(), way = new THREE.Vector3(), turn = new THREE.Quaternion();
   now.across = (right) => {
@@ -56,13 +56,17 @@ export function makeTwo(files: Files, after = false): Two {
 
   function stands(him: Drawn, built: Built, told: Told): void {
     posed(him, built, host.measure, pose);
-    if (after && told.time === 0 && was === null) was = copied(pose);
-    if (after && was !== null && told.time > 0) {
+    if (after && told.time === 0 && was === null) [was, eases] = [copied(pose), EASES.still];
+    // From the floor he gets up again: the next run is on, and he does not stand there from one picture to the next.
+    const sits = him.plays?.motion === "falls";
+    if (sat !== null && !sits) [was, since, eases] = [told.time === 0 ? null : sat, told.time, EASES.floor];
+    if (was !== null && told.time > 0) {
       since ??= told.time;
-      const w = (told.time - since) / EASES;
+      const w = (told.time - since) / eases;
       if (w >= 1 || told.act !== null) was = null;
       else toward(pose, was, 1 - THREE.MathUtils.smoothstep(w, 0, 1));
     }
+    sat = sits ? copied(pose) : null;
     const { spot } = pose, { time } = told, moves = clock.now({ ...told, calm: runs.calm });
     line = runs.still === null ? moves : { at: runs.still, off: 0, runs: 0 };
     // Turned over it is about his middle; his feet are his ground.
