@@ -97,7 +97,7 @@ const LOST_DARE = [card("Dare", "last_to_leave"), card("Surprise", "surprise"), 
 
 /** A Night Guard made Jumpy, Starstruck and all else a card makes a thing, and run into a cage with no bars by the last of it. */
 const MARKED = fight(fightId("monitor"), { Big: 1, G: 2 }, [card("Treat", "trick_or_treat"), card("Stars", "selfie"), card("Like", "like_sub"), card("Hide", "musical_chairs"), card("Duck", "duck"), card("Plus", "plus_one"), ...rest(6)]);
-const MARKING = plays("Treat", "Stars>G", "Like", "Hide", "Plus>G");
+const MARKING = plays("Like", "Treat", "Stars>G", "Hide", "Plus>G");
 
 export const PROOFS: Proofs = {
   // ---- the noise, and what makes it land again ------------------------------------------------------------------------

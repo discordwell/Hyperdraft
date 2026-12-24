@@ -400,7 +400,7 @@ export const PROOFS: Proofs = {
         ["cool_down", null, 2, ["confetti"]],
         ["premiere", "Big", 2, ["confetti"]],
       ] as readonly (readonly [KindKey, string | null, number, (readonly TrophyKey[])?])[]
-    ).map(([card, on, left, relics = []]) => ({ setup: fight("a2_rot", ["Big"], [c("Shot", "reaction_shot"), c("Card", card), DUCK, ...S(2)], { relics }), script: [play("Shot"), now(hype(4)), play("Card", on), now(hype(left))] })),
+    ).map(([card, on, left, relics = []]) => ({ setup: fight("a2_rot", ["Big"], [c("Shot", "reaction_shot"), c("Card", card), DUCK, ...S(3)], { relics }), script: [play("Shot"), now(hype(4)), play("Card", on), now(hype(left))] })),
     run: () => {
       const spend = Object.values(game.content.cards).filter((x) => /spend/i.test(cardTextAt({ game, combat: null }, x, 0)));
       expect(spend.map((x) => x.name).sort()).toEqual([...saying(...SPENDS), game.content.cards[kindId("big_reveal")]!.name].sort());

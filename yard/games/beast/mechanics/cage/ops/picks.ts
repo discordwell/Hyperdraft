@@ -169,7 +169,7 @@ export const picks: Family = {
   text,
   worth,
   grows: { pickDraw: "your Hype" },
-  line: () => null,
+  line: (ev, n) => (ev === "picks:laid" ? `Free Samples: ${n === 1 ? "1 card" : `${n} cards`} to pick from.` : null),
   counts: () => [],
   value: () => 0,
   at: {},

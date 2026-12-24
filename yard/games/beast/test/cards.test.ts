@@ -383,8 +383,8 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   },
   big_reveal: (t) => {
     const price = num("big_reveal", t, "pickDraw");
-    const { s, uid } = one("eyes", "big_reveal", t, (_es, c) => void (c.hype = price + 1));
-    const open = play(s, uid).state, wanted = read(open).enc.piles.unseen[1]!;
+    const { s, uid } = one("eyes", "big_reveal", t, (_es, c) => void (c.hype = price + 1), { filler: 10 });
+    const open = play(s, uid).state, wanted = read(open).enc.piles.unseen.at(-1)!;
     const after = act(open, `chooseCard:${wanted}`).state;
     expect([cageIn(open).hype, cageIn(after).hype, read(after).enc.piles.hand.at(-1)!.uid]).toEqual([price + 1, 1, wanted]);
   },
