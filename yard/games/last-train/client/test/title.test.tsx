@@ -179,16 +179,41 @@ describe("the tutorial", () => {
     }
   });
 
-  it("is over once its last lesson is taught and that turn has played out, or its fight is won or lost, and not before", () => {
+  it("is over once its fight is won or lost, and not before", () => {
     for (const badly of [false, true]) {
       const { store } = browser(false);
       store.openTutorial();
       store.settleNow();
       const end = () => endOf(modelOf(store), store.guidedOver());
-      for (let i = 0; i < 80 && end() === null; i++) step(store, badly);
+      for (let i = 0; i < 80 && end() === null; i++) {
+        expect(encounterOf(modelOf(store).obs)).not.toBeNull();
+        step(store, badly);
+      }
       expect(end()).toBe(badly ? "lost" : "won");
-      expect(store.guidedOver() || modelOf(store).lesson?.over).toBe(true);
+      expect(store.guidedOver()).toBe(true);
     }
+  });
+
+  // Regression (a stranger's look, 2026-12-24): it ended a second after Wide open was pulled, with the dog on his last 6
+  // health: neither the second turn on fire nor the win it brings was ever seen.
+  it("goes on past its last lesson: the train she set alight has its second turn, and the fight its end", () => {
+    const { store } = browser(false);
+    store.openTutorial();
+    store.settleNow();
+    const end = () => endOf(modelOf(store), store.guidedOver());
+    const press = (key: string | null | undefined) => (expect(key == null ? "nothing to press" : store.press(key as never)).toBeNull(), store.settleNow());
+    const held = (name: string) => encounterOf(modelOf(store).obs)!.hand.find((c) => c.name === name)!.uid as unknown as number;
+    const lay = (name: string, on: number) => press(laysOf(modelOf(store).legal, held(name)).find((l) => l.flatcar === on)?.key);
+    const butt = () => press(playsOf(modelOf(store).legal, held("Headbutt")).find((p) => p.target !== null)?.key);
+    const lever = (to: "endTurn" | "highball" | "wide") => press(endsOf(modelOf(store).legal)[to]);
+    (lay("Trip Hammer", 1), butt(), lay("Brace", 2), lever("endTurn"));
+    (lay("Brace", 3), butt(), lever("highball"));
+    expect(modelOf(store).lesson!.step).toBe("wide");
+    lever("wide");
+    expect([modelOf(store).lesson!.over, encounterOf(modelOf(store).obs)?.turn, end()]).toEqual([true, 4, null]);
+    expect(modelOf(store).obs!.fight!.train.flatcars.some((f) => f.alight !== null)).toBe(true);
+    lever("endTurn");
+    expect(end()).toBe("won");
   });
 
   it("ends on the title, which says how that went and lights what comes next", () => {

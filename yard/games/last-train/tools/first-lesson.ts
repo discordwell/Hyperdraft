@@ -96,6 +96,7 @@ async function go(way: Way, picture?: string): Promise<boolean> {
 }
 const END = '[data-control="end-turn"]:not([disabled])';
 const HIGHBALL = '[data-control="highball"]:not([disabled])';
+const WIDE = '[data-control="wide-open"]:not([disabled])';
 const free = (ways: readonly Way[], to: Way["to"]): Way | undefined => ways.filter((w) => w.to === to).at(to === "carriage" ? -1 : 0);
 
 const url = new URL(o.url);
@@ -182,12 +183,12 @@ for (let n = 0; n < 60; n++) {
   const carriage = free(ways, "carriage");
   const any = foe ?? carriage ?? free(ways, "ground");
   const pictured = step === null ? undefined : `${step}-held`;
-  const wants: Way | "end" | "highball" | undefined = o.else
+  const wants: Way | "end" | "highball" | "wide" | undefined = o.else
     ? step === "foe" ? carriage ?? free(ways, "ground") : step === "lay" ? free(ways, "ground") ?? foe ?? "end" : step === "after" || step === "highball" ? "end" : any
-    : step === "foe" ? foe : step === "lay" ? carriage : step === "highball" ? "highball" : any;
-  if (wants === "highball") {
-    if (!(await press(HIGHBALL))) break;
-    say("    HIGHBALL");
+    : step === "foe" ? foe : step === "lay" ? carriage : step === "highball" || step === "wide" ? step : any;
+  if (wants === "highball" || wants === "wide") {
+    if (!(await press(wants === "wide" ? WIDE : HIGHBALL))) break;
+    say(`    ${wants === "wide" ? "WIDE OPEN" : "HIGHBALL"}`);
   } else if (wants === undefined || wants === "end") {
     if (!(await press(END))) break;
     say("    END TURN");
