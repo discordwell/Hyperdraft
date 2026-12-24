@@ -100,6 +100,8 @@ describe("Group Photo, before it is let go", () => {
     expect([tags(rests, "data-goes"), tags(rests, "data-cell-then"), tags(rests, "data-cell-pays")]).toEqual([[], [], [["0", false], ["1", false]]]);
     expect(tags(held, "data-goes")).toEqual([["3", true]]);
     expect(tags(held, "data-cell-then")).toEqual([["0", true], ["0", true]]);
+    // Regression (2026-12-24): a stroke through the number alone made the 1 a plus sign, so it goes over the coin as well.
+    expect([rests, held].map((html) => tags(html, "data-gone-stroke").length)).toEqual([0, 2]);
     // One thing is loose, so its tag had one price; with them it goes on to where they come to.
     expect(tags(rests, "data-rung").map((x) => x[0])).toEqual(["1"]);
     expect(tags(held, "data-rung").filter((x) => x[1])).toEqual([["3", true]]);

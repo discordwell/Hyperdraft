@@ -156,10 +156,11 @@ export function BonusSign(props: { readonly step: Step; readonly won: boolean; r
   const { left, top } = tagAt(props.rect, phone, phone && props.over === true, props.gate === true), under = (phone ? TAG_H.phone : TAG_H.desk) + 1;
   const lit = step.now !== "open", size = phone ? 12 : 17;
   return (
-    <div {...tip} {...thingAttr("t:bonus")} role="img" aria-label={`${words.title}. ${words.line}`} data-step={step.now} {...(then === undefined ? {} : { "data-preview": "", "data-step-then": then })} {...(lit ? { "data-lit": "" } : {})} {...(props.clear === true ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...SLIP, position: "absolute", left, top: top + under, transform: `translateX(-50%)${props.tight === true ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: `50% ${-under}px`, gap: phone ? 2 : 4, padding: phone ? "3px 5px" : "5px 9px", fontSize: size, zIndex: 2, ...(lit ? SLIP_LIT : {}), ...(then === undefined ? {} : { outline: `1.5px dashed ${PALETTE.ink}`, outlineOffset: -1.5 }), ...(then === "lost" ? { textDecoration: "line-through", textDecorationThickness: phone ? 2 : 3 } : {}) }}>
+    <div {...tip} {...thingAttr("t:bonus")} role="img" aria-label={`${words.title}. ${words.line}`} data-step={step.now} {...(then === undefined ? {} : { "data-preview": "", "data-step-then": then })} {...(lit ? { "data-lit": "" } : {})} {...(props.clear === true ? { "data-tip-clear": "" } : { [TIP_SPARE]: "" })} className="display" style={{ ...SLIP, position: "absolute", left, top: top + under, transform: `translateX(-50%)${props.tight === true ? ` rotate(${TILT}deg)` : ""}`, transformOrigin: `50% ${-under}px`, gap: phone ? 2 : 4, padding: phone ? "3px 5px" : "5px 9px", fontSize: size, zIndex: 2, ...(lit ? SLIP_LIT : {}), ...(then === undefined ? {} : { outline: `1.5px dashed ${PALETTE.ink}`, outlineOffset: -1.5 }) }}>
       <Glyph name="liked" size={size + 1} />
       <Glyph name={PAID_IN[step.gives.kind]} size={size} />
       {step.gives.n > 0 && <span>{step.gives.kind === "card" ? `+${step.gives.n}` : step.gives.n}</span>}
+      {then === "lost" && <span style={{ position: "absolute", left: 6, right: 6, top: 0, bottom: 0 }}><GoneStroke phone={phone} /></span>}
     </div>
   );
 }
@@ -252,6 +253,14 @@ export function CountPay(props: { readonly tally: Tally; readonly at: { readonly
 }
 
 /**
+ * What a slip pays is gone with the card held: one stroke from edge to edge over the sign and its number. Regression (seen
+ * on a still, 2026-12-24): a stroke through the number alone made a 1 a plus sign.
+ */
+function GoneStroke({ phone }: { readonly phone: boolean }) {
+  return <span aria-hidden="true" data-gone-stroke="" style={{ position: "absolute", left: -1, right: -1, top: "50%", height: phone ? 2 : 3, borderRadius: 2, background: PALETTE.pink, transform: "translateY(-50%) rotate(-16deg)", pointerEvents: "none" }} />;
+}
+
+/**
  * A shut cell's tag: what it pays. `i`: its place among the fight's cells; `at`: the tag's middle. `then`: what it pays with
  * the card held played, where that is not the same: dashed, and what is gone struck through, so nobody counts a head there
  * and in the cage too (Group Photo; as asked, 2026-12-24).
@@ -263,8 +272,11 @@ export function CellPay(props: { readonly i: number; readonly pays: number; read
   return (
     <div {...tip} role="img" aria-label={`This cell pays ${props.pays}. ${PAID}`} data-cell-pays={String(props.i)} {...(drops ? { "data-preview": "", "data-cell-then": String(then) } : {})} className="display" style={{ ...SLIP, position: "absolute", left: props.at.x, top: props.at.y, transform: "translate(-50%, -50%)", gap: 2, padding: phone ? "4px 5px 2px" : "6px 8px 4px", fontSize: phone ? 12 : 17, zIndex: 2, ...(drops ? { outline: `1.5px dashed ${PALETTE.ink}`, outlineOffset: -1.5 } : {}) }}>
       <Strip small />
-      <Glyph name="prize" size={phone ? 12 : 18} />
-      <span data-value-of={VALUE.cellPays(props.i)} style={drops ? { textDecoration: "line-through", textDecorationThickness: phone ? 2 : 3 } : undefined}>{pays}</span>
+      <span style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 2 }}>
+        <Glyph name="prize" size={phone ? 12 : 18} />
+        <span data-value-of={VALUE.cellPays(props.i)}>{pays}</span>
+        {drops && <GoneStroke phone={phone} />}
+      </span>
       {drops && then > 0 && <span>{then}</span>}
     </div>
   );
