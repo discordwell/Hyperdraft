@@ -132,7 +132,8 @@ export function keyNow(plays: Plays, now: Pick<HandNow, "by" | "over" | "marked"
   const { over, marked } = now;
   if (over === null ? now.by === "up" : over === DROP.stage) return plays.at.get(DROP.stage) ?? plays.any?.go(marked) ?? null;
   if (over === null) return null;
-  return plays.at.get(over) ?? (plays.any?.of.includes(over) === true ? plays.any.go(marked.includes(over) ? marked.filter((d) => d !== over) : [...marked, over]) : null);
+  // Over a thing it has marked, the play as it stands: a press there only takes the mark back, and the mouse rests there after it marked.
+  return plays.at.get(over) ?? (plays.any?.of.includes(over) === true ? plays.any.go(marked.includes(over) ? marked : [...marked, over]) : null);
 }
 
 /** The places pressed in turn, with the card up, to make the play `key`: its own place, else each thing it names and then the water. */
