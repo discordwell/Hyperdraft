@@ -1,5 +1,5 @@
-// What moves by itself on a page that is a painted picture (the map, a Rest, what a fight pays): the lamp's light, her on her
-// stop, and the city's small things as they come (life.ts). It lies on the picture, under the dark a page lays over that and
+// What moves by itself on a page that is a painted picture (a Rest, what a fight pays): the lamp's light and the
+// city's small things as they come (life.ts). It lies on the picture, under the dark a page lays over that and
 // under everything on it.
 
 import type { CSSProperties, ReactNode } from "react";
@@ -35,29 +35,6 @@ const CSS = `
   opacity: .88;
   animation: life-rest-breathe 3.8s ease-in-out infinite;
 }
-.life-sky {
-  inset: 0;
-  container-type: size;
-}
-.life-plate {
-  left: 50%;
-  top: 50%;
-  width: max(100cqw, 177.78cqh);
-  height: max(100cqh, 56.25cqw);
-  transform: translate(-50%, -50%);
-}
-.life-sky span { position: absolute; }
-.life-map-beam {
-  left: calc(var(--x) - 8%);
-  bottom: calc(100% - var(--y));
-  width: 16%;
-  height: 58%;
-  transform-origin: 50% 100%;
-  background: conic-gradient(from -9deg at 50% 100%, rgba(214, 236, 255, 0) 0deg, rgba(214, 236, 255, .7) 6deg, rgba(236, 246, 255, .9) 9deg, rgba(214, 236, 255, .7) 12deg, rgba(214, 236, 255, 0) 18deg, rgba(214, 236, 255, 0) 360deg);
-  mask-image: linear-gradient(to top, #000, rgba(0, 0, 0, .55) 55%, transparent);
-  opacity: 0;
-  animation: life-map-search 2.6s cubic-bezier(.33, 0, .67, 1) both;
-}
 .life-reward-shine {
   left: -11%;
   top: 36%;
@@ -78,15 +55,6 @@ const CSS = `
   mix-blend-mode: screen;
   opacity: 0;
   animation: life-cart-lantern 2.6s linear both;
-}
-.life-map-window {
-  left: 56.6%;
-  top: 21.4%;
-  width: 7.9%;
-  height: 6%;
-  --wall: rgb(24, 28, 39);
-  background: linear-gradient(90deg, var(--wall) 0 18%, transparent 18% 40%, var(--wall) 40% 60%, transparent 60% 81%, var(--wall) 81%);
-  animation: life-map-window-dark 3.4s linear both;
 }
 .life-lamp {
   inset: 0;
@@ -118,11 +86,6 @@ const CSS = `
   0%, 100% { opacity: .65; transform: translate(-50%, -50%) rotate(-2deg) scale(.94); }
   50% { opacity: .92; transform: translate(-50%, -50%) rotate(2deg) scale(1.04); }
 }
-@keyframes life-map-search {
-  0% { opacity: 0; transform: rotate(-34deg); }
-  16%, 82% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(24deg); }
-}
 @keyframes life-reward-cross {
   0% { opacity: 0; transform: translateX(-81%) skewX(-9deg); }
   14% { opacity: .54; }
@@ -134,13 +97,6 @@ const CSS = `
   0% { opacity: 0; transform: translateX(-50%); }
   25%, 75% { opacity: 1; }
   100% { opacity: 0; transform: translateX(245%); }
-}
-@keyframes life-map-window-dark {
-  0% { clip-path: inset(0 100% 0 0); animation-timing-function: step-end; }
-  2% { clip-path: inset(0 66% 0 0); animation-timing-function: step-end; }
-  11% { clip-path: inset(0 33% 0 0); animation-timing-function: step-end; }
-  20%, 84% { clip-path: inset(0); opacity: 1; }
-  100% { clip-path: inset(0); opacity: 0; }
 }
 @keyframes life-lamp-sways {
   0%, 100% { transform: rotate(-1.4deg); }
@@ -159,20 +115,15 @@ const CSS = `
   58% { opacity: .19; transform: translateY(24%) scaleY(.72); }
   100% { opacity: 0; transform: translateY(92%) scaleY(1); }
 }
-.life-her { display: block; width: 100%; height: 100%; animation: life-her 3.6s ease-in-out infinite alternate; }
-@keyframes life-her { 0% { transform: translateX(-13%) rotate(-3deg); } 100% { transform: translateX(13%) rotate(3deg); } }
-@media (prefers-reduced-motion: reduce) { .life-layer { display: none; } .life-her { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .life-layer { display: none; } }
 `;
 
 /** Whether anything may move by itself, by the player's setting. */
 const useMoves = (): boolean => levelOf(useSnap().shell.settings.motion) !== "off";
 
-/** Where a searchlight stands under the open sky of an act's picture, as shares of it. */
-const SKY: Readonly<Record<number, { readonly x: string; readonly y: string }>> = { 1: { x: "45%", y: "37%" }, 2: { x: "46%", y: "43%" }, 3: { x: "50%", y: "46%" } };
-
-/** Over the picture, as large as it is. `sky`: the act whose picture it is, where that has one; `lamp`: a Rest's picture again, for the lamp in it to swing. */
-export function PageLife(props: { readonly on: Exclude<Seen, "fight">; readonly sky?: number; readonly lamp?: ReactNode }) {
-  const { on, lamp } = props, moves = useMoves(), sky = props.sky === undefined ? undefined : SKY[props.sky];
+/** Over the picture, as large as it is. `lamp`: a Rest's picture again, for the lamp in it to swing. */
+export function PageLife(props: { readonly on: Exclude<Seen, "fight">; readonly lamp?: ReactNode }) {
+  const { on, lamp } = props, moves = useMoves();
   const [n, setN] = useState<number | null>(null);
   useEffect(() => (moves ? onSmall(setN) : undefined), [moves]);
   if (!moves) return null;
@@ -189,21 +140,8 @@ export function PageLife(props: { readonly on: Exclude<Seen, "fight">; readonly 
       )}
       {on === "rest" && <span className="life-rest-pool" style={LAMP} />}
       {small === "light" && on === "rest" && <span key={n} className="life-rest-cart" />}
-      {small === "light" && on !== "rest" && sky === undefined && <span key={n} className="life-reward-shine" />}
-      {sky !== undefined && (
-        <span className="life-sky">
-          <span className="life-plate">
-            {small === "light" && <span key={n} className="life-map-beam" style={{ "--x": sky.x, "--y": sky.y } as CSSProperties} />}
-            {small === "window" && <span key={n} className="life-map-window" />}
-          </span>
-        </span>
-      )}
+      {small === "light" && on === "reward" && <span key={n} className="life-reward-shine" />}
       {small === "lamp" && <span key={`dust-${n}`} className="life-dust" />}
     </span>
   );
-}
-
-/** She rolls to and fro where she waits. */
-export function ToAndFro(props: { readonly children: ReactNode }) {
-  return <span className={useMoves() ? "life-her" : undefined}>{props.children}</span>;
 }

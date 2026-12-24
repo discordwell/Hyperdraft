@@ -520,4 +520,32 @@ export const PROOFS: Proofs = {
       expect(seen).toEqual([["flip"], ["flip", "spin"], ["flip", "spin", "hands"]]);
     },
   },
+  "what-to-buy": {
+    says: "fact",
+    shows: "the first card taken out costs the price named, and it leaves the deck one card smaller",
+    run: (a) => {
+      const s = shop(1);
+      if (s.screen.screen !== "fence") throw new Error("no shop");
+      expect(a).toContain(`for ${s.screen.stock.removalPrice} coin`);
+      const out = legal(s).find((k) => k.startsWith("removeCard:"));
+      expect(out, "a card can be taken out").toBeDefined();
+      expect(deckOf(act(game, s, out!).state).length).toBe(deckOf(s).length - 1);
+    },
+  },
+  "where-is-the-shop": {
+    says: "fact",
+    shows: "over many maps of Acts 1 to 3 there is a shop on each, a road to one from every first stop, and later stops from which none leads to one",
+    run: () => {
+      let past = 0;
+      for (const act of [1, 2, 3] as const)
+        for (const n of SEEDS) {
+          const { stops } = makeMap(game, { ...runOf(n), act }, act);
+          expect(stops.filter((x) => x.kind === "shop").length, `act ${act}, seed ${n}`).toBeGreaterThan(0);
+          const leads = (id: string): boolean => stops.find((x) => x.id === id)!.to.some((t) => stops.find((x) => x.id === t)?.kind === "shop" || leads(t));
+          for (const x of stops.filter((y) => y.row === 0)) expect(x.kind === "shop" || leads(x.id), `act ${act}, seed ${n}, ${x.id}`).toBe(true);
+          past += stops.filter((x) => !leads(x.id)).length;
+        }
+      expect(past).toBeGreaterThan(0);
+    },
+  },
 };
