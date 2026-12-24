@@ -14,7 +14,7 @@ import scalesCheck from "../../../packages/lint/src/mechanic/scales.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { plan } from "../bible/plan.ts";
 import type { CardKey } from "../content/keys.ts";
-import { CARD_KEYS, CINDER, card } from "../content/keys.ts";
+import { BOTTLE_KEYS, CARD_KEYS, CINDER, card } from "../content/keys.ts";
 import { RELICS } from "../content/relics.ts";
 import { ash } from "../mechanics/ash/index.ts";
 import { ASH_TUNING } from "../mechanics/ash/tuning.ts";
@@ -156,7 +156,7 @@ describe("scales: what each train card grows with (12.6)", () => {
     expect([stated.state, stated.faults ?? []]).toEqual(["pass", []]);
     const v = await saidCheck.run(g, ctx);
     expect([v.state, v.faults ?? []]).toEqual(["pass", []]);
-    expect(v.examined).toBe(CARD_KEYS.length);
+    expect(v.examined).toBe(CARD_KEYS.length + BOTTLE_KEYS.length);
   });
 });
 

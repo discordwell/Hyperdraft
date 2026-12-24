@@ -407,6 +407,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   /** The cards that come up from her next turn's start on, and whether her hand took no more; and how many of them the turn draws with nothing from the train. */
   const drawn = { n: 0, full: false };
   let own = 0;
+  /** The cards that come up before anything a drawn card does. */
+  let opens = 0;
   let keeps = false;
   let lit = 0;
   /** What the lever's Highball drops into the pan, and whether the last event told of that Highball: its Cinders are the next. */
@@ -749,7 +751,8 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         left = null;
         beforeDraw = moment();
         heldThen = heldNow();
-        own = mechDraw(es, game.content.tuning.draw) - s.next.draw;
+        opens = mechDraw(es, game.content.tuning.draw);
+        own = opens - s.next.draw;
         break;
       default:
         break;
@@ -796,6 +799,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   // What she is given is what her hand has room for. Regression (a look, 2026-12-24): with ten cards kept against the Devil
   // in the moon, HIGHBALL said 3 cards and none came.
   const given = next.draw + passes.draw;
+  // Where her ash pan goes into the draw, a Cinder that comes up on this copy need not come up: what one of them draws is
+  // not counted. Regression (2026-12-24, Clinker's Cap and a hand the Baggage Car kept): "at least 5" was said and 4 came.
+  const loose = tips && flatActs([...boltedOf(game, state.run).flatMap((b) => b.rules), ...Object.values(state.run.deck).flatMap((c) => cardData(game.content.cards[c.card]!)?.coupled.flat() ?? [])]).some((a) => a.do === "on" && hearsOf(a).includes("cinderDrawn"));
   const read = {
     byFoes: byThen,
     byNext: { ...cameNow(), block: byThen.block, draw: drawn.full ? Math.min(given, Math.max(0, drawn.n - own)) : given, energy: next.energy - spared + passes.energy },
@@ -810,7 +816,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
     drops,
     pan: panOf(es),
     tips,
-    next: { ...next, back: returned.length, drawn: keeps ? { ...drawn, sure: true } : null },
+    next: { ...next, back: returned.length, drawn: keeps ? { full: drawn.full, n: loose ? Math.min(drawn.n, opens) : drawn.n, sure: !loose } : null },
     fromPile: coupledNow().filter((f) => blind.includes(s.cars[at(f)]!)),
     drag: s.drag,
     sitsOut: es.enc.outcome === null ? heldNow() : heldThen,
@@ -1056,7 +1062,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     cinders: { n: r.cinders, sure: !r.unseen && r.blinded === null && same((x) => x.cinders) },
     drops: r.drops,
     pan: { n: r.pan, sure: !r.unseen && r.blinded === null && same((x) => x.pan), tips: r.tips },
-    next: { ...r.next, drawn: r.next.drawn === null ? null : { ...r.next.drawn, n: Math.min(...reads.map((x) => x.next.drawn?.n ?? 0)), sure: !r.unseen && r.blinded === null && same((x) => x.next.drawn?.n) } },
+    next: { ...r.next, drawn: r.next.drawn === null ? null : { ...r.next.drawn, n: Math.min(...reads.map((x) => x.next.drawn?.n ?? 0)), sure: !r.unseen && r.blinded === null && reads.every((x) => x.next.drawn?.sure !== false) && same((x) => x.next.drawn?.n) } },
     fromPile: r.fromPile,
     drag: r.drag,
     sitsOut: r.sitsOut,

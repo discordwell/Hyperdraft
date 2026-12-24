@@ -34,6 +34,7 @@
   "hound": { "x": -0.608, "up": 0.920, "wide": 0.227 },
   "mail_engine": { "x": -0.353, "up": 0.927, "wide": 0.293 },
   "mail_van": { "x": -0.002, "up": 0.833, "wide": 0.267 },
+  "medicine_show": { "x": -0.350, "up": 0.563, "wide": 0.205 },
   "milk_train": { "x": -0.864, "up": 0.780, "wide": 0.213, "right": true },
   "model_one": { "x": -0.071, "up": 0.687, "wide": 0.227 },
   "model_two": { "x": -0.033, "up": 0.967, "wide": 0.240 },

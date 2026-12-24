@@ -56,6 +56,12 @@ const big = (k: FoeKey): readonly number[] => {
 const after = (turns: readonly number[]): readonly number[] => turns.map((t) => t + 1);
 const before = (turns: readonly number[]): readonly number[] => turns.map((t) => t - 1);
 
+/** How many bottles Doctor Sulfur hands out on a turn. */
+const bottlesOn = (turn: number): number => {
+  const { rounds, turns } = (FOES.medicine_show.data as { readonly bottles: { readonly rounds: readonly (readonly string[])[]; readonly turns: number } }).bottles;
+  return rounds[Math.min(rounds.length - 1, Math.floor((turn - 1) / turns))]!.length;
+};
+
 /** "On turns 2, 4 and 6", as a line says it. */
 const NAMED = /turns? \d+(?:(?:, | and | to | or )\d+)*/g;
 const numbers = (text: string): number[] => (text.match(/\d+/g) ?? []).map(Number);
@@ -90,6 +96,7 @@ const TURN_CLAIMS: Readonly<Partial<Record<FoeKey, readonly (readonly number[] |
   trestle_foreman: [when("sawyer", word("cut"))],
   sawyer: [when("sawyer", word("cut"))],
   devil_table: [when("devil_table", word("serve"))],
+  medicine_show: [TURNS.filter((t) => bottlesOn(t) === 2)],
 };
 
 /** What else a line says of a foe that its row can hold, on both difficulties. */
