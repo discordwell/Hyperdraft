@@ -39,7 +39,7 @@ import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { arrivedStyle, useAlong } from "../../../packages/shell/src/ui/presence.ts";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { TipProps, TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAKES_CLICKS, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { termPage, useTerms } from "../../../packages/shell/src/wiki/terms.ts";
@@ -77,6 +77,11 @@ export const ULTIMATE = bibleWord("feat/four-of-a-kind", "Ultimate");
 export const SKATE_WITH_HER = bibleWord("fight/redeem", "Skate with her");
 /** The turn's two ends, as their buttons say them: the line landed on a foe, or her riding on through their turn (bible `fight/end-on-a-foe`, `fight/end-turn`). */
 export const LAND = bibleWord("fight/end-on-a-foe", "Land");
+/**
+ * A press on LAND lands though an explanation is open, which closes with it (ui/Tip.tsx `tapWhilePinned`): the button says
+ * what it does, and nobody presses it to be rid of the words. Regression (played by thumb, 2026-12-24): it only closed them.
+ */
+export const LANDS_THROUGH = { "data-tip-through": "" } as const;
 export const RIDE_ON = bibleWord("fight/end-turn", "Ride on");
 
 /** Each kind's name, one and many, as the line's words say it (line/words.ts `KIND_WORD`), and as a title. */
@@ -142,7 +147,7 @@ export function useTermTip(term: string | null, words: (t: { readonly name: stri
         tip.onPointerDown(e);
       },
       onClick: (e: ReactMouseEvent<HTMLElement>) => {
-        if (by.current.type !== "mouse" || liftedAt > by.current.lift || e.currentTarget.parentElement?.closest(LABEL_OF) != null) return;
+        if (by.current.type !== "mouse" || liftedAt > by.current.lift || e.currentTarget.parentElement?.closest(LABEL_OF) != null || e.currentTarget.closest(`[${TAKES_CLICKS}]`) !== null) return;
         e.stopPropagation();
         openWiki(page);
       },
@@ -1188,7 +1193,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
       actionKey={e.key}
       tip={tip}
       // No tooltip lies over it, the line's own above all: it is what she reads the line for (shell `placeTip`).
-      attrs={{ "data-tip-clear": "", "data-land": FIG.foe(e.foe ?? 0), [ATTR.goesWith]: FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(ready ? { "data-ready": "true" } : {}), ...(idle ? { "data-idle": "true" } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
+      attrs={{ "data-tip-clear": "", ...LANDS_THROUGH, "data-land": FIG.foe(e.foe ?? 0), [ATTR.goesWith]: FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(ready ? { "data-ready": "true" } : {}), ...(idle ? { "data-idle": "true" } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
       style={{ ...at({ ...props.rect, h: props.rect.h + more }), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : idle ? "color-mix(in srgb, var(--paper) 55%, var(--game-iron))" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : aimed || idle ? "var(--game-iron)" : fatal ? WORSE_INK : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: phone ? 1 : isFlat(props.rect.w, phone) ? 2 : 0, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: aimed ? "none" : "auto", ...(props.fell && !aimed ? { outline: `${phone ? 2 : 3}px solid ${lit ? "var(--ink)" : "var(--hot)"}`, outlineOffset: phone ? 0 : -1 } : {}), ...(ready ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived), ...(aimed ? { opacity: 0.5 } : {}) }}
     >
       {ready && <style>{PULSE}</style>}

@@ -1551,7 +1551,7 @@ const HEAD: CSSProperties = { display: "flex", alignItems: "flex-start", gap: 6 
  */
 const FINGER_HEAD: CSSProperties = { ...HEAD, flexWrap: "wrap", position: "sticky", top: -PAD.y, zIndex: 1, margin: `-${PAD.y}px -${PAD.x}px 0`, padding: `${PAD.y}px ${PAD.x}px 0`, background: "inherit" };
 /** Its title breaks between words only: as wide as its longest, and then all the room its controls leave. */
-const FINGER_TITLE: CSSProperties = { width: "min-content", flex: "1 0 auto", maxWidth: "100%", paddingTop: 6 };
+const FINGER_TITLE: CSSProperties = { flex: "1 0 min-content", maxWidth: "100%", paddingTop: 6 };
 
 /** A width for words, `px` at a sentence of `SENTENCE`: it grows with the letters of the game's tips, so a line holds as many words. */
 const asWide = (px: number): string => `calc(var(--fs-sm) * ${px} / ${SENTENCE})`;

@@ -22,7 +22,7 @@ import type { FoeTrait } from "../../../packages/core/src/index.ts";
 import { GOES_WITH_IT, HOLD, STRUCK } from "./beats.tsx";
 import { landingOn, placeTimes, playbackOf } from "./playback.ts";
 import { payMark, thingGlyph } from "./place-marks.ts";
-import { Claim, EdgeMarks, LAND, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
+import { Claim, EdgeMarks, LAND, LANDS_THROUGH, LandHarm, afterLine, claimsOf, tookWords, written } from "./line.tsx";
 import { Num, ON_PAPER, wayInk } from "./num.tsx";
 import { figure, whole } from "./sum.tsx";
 import type { End, FightLayout, Landed, LineTurn, LineView, Paid, PlacePaid, Share, SkateObs } from "./shape.tsx";
@@ -303,7 +303,7 @@ function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly paid: P
 }
 
 /** What of the trick stands on the page over the stage: the button on a thing she can land on, and the rule's numbers. The ring round the thing is the stage's own (skin/chalk.ts). */
-export function SpotThing(props: { readonly line: LineView; readonly paid: Paid | null; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly live: boolean; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined } | undefined }) {
+export function SpotThing(props: { readonly line: LineView; readonly paid: Paid | null; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes" | "kerb">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly live: boolean; /** A card that goes anywhere on the stage is up: a press here plays it, as one on a foe's landing does (fight.tsx `StageTake`). */ readonly taken?: boolean; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined } | undefined }) {
   const trick = props.line.spot.trick;
   if (trick === null) return null;
   const { at: to, own } = thingAt(props.l, trick.key);
@@ -313,7 +313,7 @@ export function SpotThing(props: { readonly line: LineView; readonly paid: Paid 
   const under = UNDER_THE_RULE + (props.line.next.length > 0 ? NEXT_IN : 0);
   const p = props.phone === true ? { x: to.x, y: Math.min(Math.max(to.y, under), props.l.kerb.y - OVER_KERB) } : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
-  if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} thing={rowOf(props.line.spot.trick?.key ?? "")?.thing ?? ""} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} then={props.then?.end} {...(props.phone === true ? { phone: true } : {})} />;
+  if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} thing={rowOf(props.line.spot.trick?.key ?? "")?.thing ?? ""} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} taken={props.taken === true} then={props.then?.end} {...(props.phone === true ? { phone: true } : {})} />;
   if (!drawn) return null;
   return (
     <>
@@ -342,7 +342,7 @@ const NEXT_IN = 27;
 const OVER_KERB = 24;
 
 /** The button that lands the line on the thing in the row that is no foe, and the place it is dropped on. */
-function ThingMark(props: { readonly end: End; readonly name: string; /** The place's thing, as its glyph has it. */ readonly thing: string; readonly at: Point; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly phone?: boolean; readonly then?: EndNumbers | null | undefined }) {
+function ThingMark(props: { readonly end: End; readonly name: string; /** The place's thing, as its glyph has it. */ readonly thing: string; readonly at: Point; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly taken?: boolean; readonly phone?: boolean; readonly then?: EndNumbers | null | undefined }) {
   const e = props.end;
   const then = props.then == null ? undefined : written(props.then.deals ?? undefined);
   const p = props.phone === true;
@@ -357,8 +357,8 @@ function ThingMark(props: { readonly end: End; readonly name: string; /** The pl
       <ActionButton
         actionKey={e.key}
         tip={tip}
-        attrs={{ "data-tip-clear": "", "data-land": "thing", ...(props.ringed ? { "data-ringed": "true" } : {}) }}
-        style={{ ...at(rect), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${p ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: p ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "auto", ...(props.ringed ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}) }}
+        attrs={{ "data-tip-clear": "", ...LANDS_THROUGH, "data-land": "thing", ...(props.ringed ? { "data-ringed": "true" } : {}) }}
+        style={{ ...at(rect), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${p ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: p ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: props.taken === true ? "none" : "auto", ...(props.ringed ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}) }}
       >
         <span className="display" style={{ display: "inline-flex", alignItems: "baseline", gap: p ? 4 : 7, fontSize: p ? 12 : "var(--fs-md)", lineHeight: 1 }}>
           {LAND}

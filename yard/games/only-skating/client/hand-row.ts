@@ -32,7 +32,7 @@ export type HandRules = {
   readonly sight: number;
 };
 
-export type HandRow = Row<HandPlace> & { readonly room: number; readonly rules: HandRules };
+export type HandRow = Row<HandPlace> & { readonly room: number; readonly rules: HandRules; /** Cards have gone out of it and nobody has closed up yet (`rowLeft`). */ readonly open?: true };
 
 /** What is left of a gap while a card comes up beside it: the shell's own (`goAside`). */
 const TIGHT = 4;
@@ -103,6 +103,15 @@ export function rowAfter(was: HandRow, uids: readonly number[], x: number): Hand
   const { room, rules } = was, now = handRowOf(uids, room, rules), [a, b] = now.spots;
   const wide = Math.max(...was.spots.map((p) => Math.max(largeOf(p, rules), p.w * AT_LEAST)));
   return { room, rules, ...stays(was, now, x, { room: { left: 0, right: room }, wide, gives: a === undefined || b === undefined ? 1 : Math.min(1, SIGHT_LEAST / (b.x - a.x)) }) };
+}
+
+/**
+ * The row once cards have gone out of it and nobody has moved: the others each where it was seen, `by` so far out of its
+ * place, and more of it in sight where the one after it is gone.
+ */
+export function rowLeft(was: HandRow, uids: readonly number[], by: readonly number[] = []): HandRow {
+  const spots = was.spots.map((p, i) => ({ ...p, x: p.x + (by[i] ?? 0) })).filter((_, i) => uids.includes(was.uids[i]!));
+  return { uids, room: was.room, rules: was.rules, open: true, spots: spots.map((p, i) => ({ ...p, inSight: inSight(spots, i) })) };
 }
 
 /** How far inside a card the pointer counts as on it, where it came onto one that had gone aside. */

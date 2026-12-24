@@ -33,7 +33,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { InPlay } from "../../../packages/shell/src/ui/InPlay.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TAKES_CLICKS, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { EncounterView } from "../../../packages/core/src/index.ts";
 import { capitalize, cardLabel, gameForRun } from "../../../packages/core/src/index.ts";
@@ -171,6 +171,29 @@ export function StageTake(props: { readonly card: string; readonly actionKey: Ac
     <ActionButton actionKey={props.actionKey} tip={tip} control={CONTROL.playHere} attrs={{ tabIndex: "-1" }} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "none", zIndex: "var(--z-live)" }}>
       {props.says && <span style={{ position: "absolute", /* Between her plate and the first foe's landing, which it would lie on. */ left: props.touch ? "43%" : "46%", top: "50%", transform: "translate(-50%, -50%)", padding: "6px 14px", borderRadius: "var(--radius)", background: "var(--ink)", color: "var(--paper)", whiteSpace: "nowrap" }}>{props.touch ? "TAP TO PLAY" : "CLICK TO PLAY"}</span>}
     </ActionButton>
+  );
+}
+
+/**
+ * What stands over `StageTake`: the place's sign, who is next in, the line. While a card with no foe to pick is up
+ * (`takes`) the whole stage waits for it, so a press on any of these plays the card as one beside them does, and its words
+ * open by a hold or the mouse's rest; a button among them keeps its own press. Regression (played by thumb, 2026-12-24): the
+ * sign of Old No's lay where every fight before took the tap, which opened twelve lines over her and played nothing.
+ */
+export function OverStage(props: { readonly takes: ActionKey | null; readonly act: (key: ActionKey) => void; readonly children: ReactNode }) {
+  const { takes, act } = props;
+  return (
+    <div
+      {...(takes === null ? {} : { [TAKES_CLICKS]: "" })}
+      style={{ display: "contents" }}
+      onClick={(e) => {
+        if (takes === null || e.detail === 0 || (e.target as Element).closest("button, [data-action-key]") !== null) return;
+        e.stopPropagation();
+        act(takes);
+      }}
+    >
+      {props.children}
+    </div>
   );
 }
 
@@ -853,11 +876,12 @@ export function Fight(props: Props) {
         );
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} says={teach} />}
+      <OverStage takes={takes} act={act}>
       {mech !== null && <Line line={mech.line} then={would?.then.line ?? rides} gets={gets} same={looksAt} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={17} />} cards={stayOn(lineChips(mech.line, o, m.wiped), would == null ? rides : null)} turn={o.turn} rect={l.line} asksAt={l.hero.feet.x + l.hero.height * 0.5} to={l.hero.plate.x + l.hero.plate.w} gripSaid={speaksOfGrip(held.hand)} dealt={dealt} land={act} blocked={blocked} />}
       {mech !== null && <PlaceSign key={trick?.key ?? "none"} line={mech.line} place={wayOf(String(enc.case.id)) ?? enc.case.name} lit={trick !== null && wouldDo(o.turn, trick)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} fresh={fresh} card={(uid) => cardSeen(o, uid)} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
-      {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} />}
+      {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} live={m.shell.replayKind !== "other"} taken={takes !== null} />}
       {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} />}
       {mech !== null && dealt && <NextIn line={mech.line} room={nextIn.room} style={{ right: nextIn.right, top: TOP_LINE }} />}
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} />}
@@ -895,6 +919,7 @@ export function Fight(props: Props) {
         </div>
       )}
       </div>
+      </OverStage>
       <div data-region="band" style={{ position: "absolute", ...band, background: "var(--ink)", color: "var(--paper)" }}>
         <div style={{ position: "absolute", left: margin, top: 44, width: 2 * PILE_DESK.w + PILES_GAP, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
           <Wheel n={dealt ? (presented?.energy ?? null) : null} then={would?.then.energy} />
@@ -910,7 +935,7 @@ export function Fight(props: Props) {
           {...on.zone}
           onPointerDownCapture={(e) => {
             touched.current = e.pointerType === "touch";
-            pressed.current = lies.under(e, touched.current);
+            pressed.current = touched.current ? on.meant(e) : lies.under(e, false);
             if (!touched.current || lies.row.spots[0]?.narrow === true) on.pressing();
           }}
           onPointerDown={(e) => {

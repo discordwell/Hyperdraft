@@ -11,6 +11,7 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { ATTR } from "../../../packages/shell/src/page.ts";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { CURVE, PACE, paceOf } from "./pace.ts";
+import { RAISES, TAB } from "./raise.tsx";
 import type { Model, SkateObs } from "./shape.tsx";
 import { CONTROL, pageObs } from "./shape.tsx";
 import { DEALS_MS, HOLDS } from "./turns.ts";
@@ -31,6 +32,17 @@ export function copyOf(el: HTMLElement): HTMLElement {
   return copy;
 }
 
+/** The same of what is taken, at the size it stands there: one raised to be read (raise.tsx) is larger than it is laid out. */
+function pictureOf(thing: HTMLElement): HTMLElement {
+  const copy = copyOf(thing), grown = thing.offsetWidth === 0 ? 1 : designRect(thing).w / thing.offsetWidth;
+  copy.querySelector(`[${TAB}]`)?.remove();
+  if (thing.closest(`[${RAISES}]`) === null) return copy;
+  Object.assign(copy.style, { width: `${thing.offsetWidth}px`, height: `${thing.offsetHeight}px`, transform: `scale(${grown})`, transformOrigin: "0 0" });
+  const at = document.createElement("div");
+  at.append(copy);
+  return at;
+}
+
 /** The picture of what a press takes: the card or the part pressed itself, or the one a closer look shows. */
 function lift(pressed: Element): Lifted | null {
   const control = pressed.closest<HTMLElement>(`[${ATTR.actionKey}]`);
@@ -43,8 +55,8 @@ function lift(pressed: Element): Lifted | null {
   // Bought out of a closer look, it is gone from the shelf it lay on.
   const from = closer === null ? control : (document.querySelector<HTMLElement>(`[${ATTR.control}="closer:${CSS.escape(key)}"]`) ?? thing);
   // Of the things one may be taken of, the others are left lying.
-  const rest = closer !== null || !verb.startsWith("take") ? [] : [...document.querySelectorAll<HTMLElement>(`[${ATTR.actionKey}^="${verb}:"]`)].filter((x) => x !== control);
-  return { copy: copyOf(thing), at: designRect(thing), from, rest };
+  const rest = closer !== null || !verb.startsWith("take") ? [] : [...document.querySelectorAll<HTMLElement>(`[${ATTR.actionKey}^="${verb}:"], [${RAISES}^="${verb}:"]`)].filter((x) => !x.contains(control));
+  return { copy: pictureOf(thing), at: designRect(thing), from, rest };
 }
 
 /** Where the page a stop opens comes out of: that stop's middle in the window (turns.ts), or, off any other page, the pointer's own place. */
