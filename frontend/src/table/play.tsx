@@ -564,6 +564,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
     return to !== null && spots.has(to) ? to : null;
   }, [game]);
 
+  /** Letting go there does not answer yet (`GameModule.asksFirst`). */
+  const asksFirst = useCallback((leads: readonly Move[] | undefined) => !!game.asksFirst && !!leads?.length && leads.every((m) => game.asksFirst!(m, live.current.board)), [game]);
+
   /** The lit spot under a point; with `near`, the closest one within a fingertip. What is held and aimed at things finds
    * the nearest thing anyway: the gap between two units is no way to miss. */
   const spotAt = useCallback((x: number, y: number, near: boolean): Spot | null => {
@@ -597,8 +600,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (athome(x, y)) return null;
     if (near || (held && hasThings(q))) {
       let best: [number, Spot] | null = null;
-      for (const spot of q.spots.keys()) {
-        if (!near && !spot.startsWith('thing:')) continue;
+      for (const [spot, leads] of q.spots) {
+        if ((!near && !spot.startsWith('thing:')) || asksFirst(leads)) continue;
         const r = home?.get(spot) ?? el(spot)?.getBoundingClientRect();
         if (!r) continue;
         const far = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
@@ -607,7 +610,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (best) return best[1];
     }
     return q.spots.has(TABLE) ? TABLE : null;
-  }, [mount, onself, athome, ledBy]);
+  }, [mount, onself, athome, ledBy, asksFirst]);
 
   /** What lies under a point that the game says the held thing cannot go to now, and why. */
   const refusedUnder = useCallback((x: number, y: number): { spot: Spot; why: string } | null => {
@@ -897,6 +900,9 @@ export function PlayProvider({ game, table, children, strip, over }: {
         if (no) {
           drop();
           note(no.why, no.spot);
+        } else if (was?.hand && spot !== null && asksFirst(s.asked.spots.get(spot))) {
+          setBy('click');
+          note(BESIDE, POINTER);
         } else if (spot !== null) {
           letGoOn.current = s.hold.source && under && spot !== thing(under) ? { source: s.hold.source, on: under, n: s.table.step?.n ?? 0 } : null;
           give(spot);
