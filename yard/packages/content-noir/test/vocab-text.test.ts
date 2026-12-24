@@ -206,7 +206,7 @@ describe("bible part 4: relics that use section 10's additions", () => {
       relic([on("drinkPlayed", [{ op: "restoreSymbols" }])]),
       "Whenever you play a Drink card, the leftmost card in your hand with dead symbols gets them back.",
     ],
-    ["Open Tab (V34c)", relic([], [{ mod: "deadSpendWild" }]), "Cards with dead symbols can be spent, and each shows 1 wild."],
+    ["Open Tab (V34c)", relic([], [{ mod: "deadSpendWild" }]), "A card that lost its symbols can be spent, and shows 1 wild."],
     [
       "Bootlegger's Truck (V35)",
       relic([on("cardMissed", [{ op: "damage", amount: 5, times: 1, target: allEnemies }])]),

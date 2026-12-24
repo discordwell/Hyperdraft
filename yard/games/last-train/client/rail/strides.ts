@@ -70,6 +70,18 @@ export const bentAt = (down: number): number => Math.min(1, Math.max(0, (down - 
 /** Where in its stride a figure is, in strides: each has its own step. */
 export const strideAt = (stride: number, salt: number): number => stride / (STRIDE_MS * (0.97 + 0.06 * frac(salt * 7.31))) + frac(salt * 0.73);
 
+/** Where in a stride a foot that slips comes down: as it lands. */
+const SLIPS = 0.52;
+/** How many ms of the stride further on it comes down so. */
+export function toLanding(stride: number, salt: number): number {
+  const u = SLIPS - frac(strideAt(stride, salt));
+  return (u < 0 ? u + 1 : u) * STRIDE_MS * (0.97 + 0.06 * frac(salt * 7.31));
+}
+
+/** How far down a point goes as the legs before it (`trips`; behind it: less than 0) go from under a drawing `tall` high, in the same px: its body goes down as one, the legs under it fold, and the other end stands. `along`: 0 at its head to 1 at its tail; `up`: from the ground, as a share of `tall`. */
+export const foldsAt = (trips: number, tall: number, along: number, up: number): number =>
+  Math.abs(trips) * tall * (trips > 0 ? 1 - along : along) * Math.min(1, Math.max(0, up / (1 - BENDS)));
+
 /** The loop as it goes round over the head, once in two strides: its far end rises and falls, and it opens and closes. */
 export function whirl(u: number): Loop {
   const a = (u / 2) * TURN;
