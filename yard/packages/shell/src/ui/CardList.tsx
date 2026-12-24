@@ -9,6 +9,7 @@ import { StoreContext } from "../app/context.tsx";
 import type { Size } from "../game.ts";
 import { wiki } from "../wiki/store.ts";
 import { ScrollMore } from "./ScrollMore.tsx";
+import { rightClickPutsBack } from "./Tip.tsx";
 
 /** A game's sizes for its lists, in design px. */
 export type ListSizes = {
@@ -76,7 +77,11 @@ export function usePutBack(up: boolean, back: () => void): void {
       put.current();
     };
     for (const what of ["keydown", "contextmenu"]) window.addEventListener(what, on, { capture: true });
-    return () => ["keydown", "contextmenu"].forEach((what) => window.removeEventListener(what, on, { capture: true }));
+    const over = rightClickPutsBack();
+    return () => {
+      over();
+      ["keydown", "contextmenu"].forEach((what) => window.removeEventListener(what, on, { capture: true }));
+    };
   }, [up]);
 }
 

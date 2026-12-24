@@ -53,6 +53,18 @@ function handOf(s: GameState): readonly (CardFaceView & { readonly uid: number }
 afterEach(() => openRaised(null));
 
 describe("a card's raised face", () => {
+  // As asked, 2026-12-24: under the words on such a card the shell said that a right click keeps them open.
+  it("takes the right click of its card for itself, and says so, as the room does while a card is picked up", () => {
+    const store = storeOn(moths()), taken = 'data-right-click="taken"';
+    const cards = page(store).match(/<span data-raisable="[^>]*>/g)!;
+    expect(cards.length).toBeGreaterThan(0);
+    expect(cards.filter((c) => !c.includes(taken))).toEqual([]);
+    const room = (): string => /<div data-region="fight"[^>]*>/.exec(page(store))![0];
+    expect(room()).not.toContain(taken);
+    store.send({ kind: "local", msg: { t: "aim", card: handOf(moths())[0]!.uid } });
+    expect(room()).toContain(taken);
+  });
+
   it("is the observation's own face one tier up, drawn by faceOf, and none where nothing would change", () => {
     const o = engine.observe(moths());
     const card = o.run.deck.find((c) => c.upgrade !== null && c.upgrade.from.text !== c.upgrade.to.text)!;
