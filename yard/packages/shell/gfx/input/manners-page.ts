@@ -10,9 +10,10 @@ import type { MANNERS } from "../card-manners.ts";
 
 /**
  * Which manner it breaks. `anew`: none, but its hand forgets which card is up at every save it opens; `unplayed`: as `anew`,
- * and no card of it can be played; `own`: none, but its fight has rules of its own, whose save holds no cards an engine of ours would know.
+ * and no card of it can be played; `own`: none, but its fight has rules of its own, whose save holds no cards an engine of ours would know;
+ * `busy`: none, but its machine is busy and passes one card over the first time a pointer goes along; `grown`: none, but some cards stand larger once they are better.
  */
-export type Fault = (typeof MANNERS)[number] | "anew" | "unplayed" | "own";
+export type Fault = (typeof MANNERS)[number] | "anew" | "unplayed" | "own" | "busy" | "grown";
 type Owned = { readonly uid: number; readonly card: string; tier: number };
 type Save = { readonly run: { readonly deck: Record<string, Owned>; readonly nextCardUid: number }; readonly screen: { readonly screen: string; readonly enc?: { readonly pending: null; readonly piles: { readonly hand: readonly { readonly uid: number }[]; readonly unseen: readonly number[]; readonly discard: readonly number[] } } } };
 
@@ -52,6 +53,16 @@ export function putUp(fault: Fault | null, list: boolean, picks = false): void {
     return `<span class="face" data-card-uid="${says.uid ?? c.uid}" data-card-zone="${zone}" data-card="${k.name}"><b class="card-cost" style="width: 14px">1</b><b data-card-name="">${k.name}${says.count === undefined || says.count < 2 ? "" : `<i> x${says.count}</i>`}</b>${says.words === false ? "" : `<span data-words="rules" style="font-size: ${px(says.size ?? 16)}">${says.dots === true ? `${words.split(" ")[0]} ...` : marked}</span>`}</span>`;
   };
 
+  /** The cards a pointer came over one after the other, and whether the busy machine has passed one over. */
+  let gone: number[] = [], passed = false;
+  const passes = (card: number): boolean => {
+    if (gone.at(-1) !== card) {
+      if (gone.length > 4) passed = true;
+      gone = gone.at(-1) === card - 1 ? [...gone, card] : [card];
+    }
+    return !passed && gone.length > 4;
+  };
+
   function drawHand(): void {
     const { piles } = now.screen.enc!, held = piles.hand.map((h) => now.run.deck[h.uid]!), room = innerWidth - 120, foot = innerHeight - 10;
     const raisedW = fault === "covered" || fault === "flat" ? 0 : RAISED.w;
@@ -69,7 +80,7 @@ export function putUp(fault: Fault | null, list: boolean, picks = false): void {
     at.append(zone);
     zone.onpointermove = (e) => {
       const card = (e.target as Element).closest<HTMLElement>("[data-hand-card]")?.dataset["handCard"];
-      if (card === undefined || (e.movementX === 0 && e.movementY === 0) || e.clientY > foot || (fault === "skips" && Number(card) % 4 === 3)) return;
+      if (card === undefined || (e.movementX === 0 && e.movementY === 0) || e.clientY > foot || (fault === "skips" && Number(card) % 4 === 3) || (fault === "busy" && passes(Number(card)))) return;
       const was = [kept.on, kept.now] as const;
       kept.reads(Number(card), e.clientX - 60);
       if (was[0] !== kept.on || was[1] !== kept.now) draw();
@@ -99,7 +110,7 @@ export function putUp(fault: Fault | null, list: boolean, picks = false): void {
       document.querySelectorAll(".large").forEach((l) => l.remove());
       const r = listed.getBoundingClientRect(), place = fault === "wanders" ? { x: 900, y: r.top + r.left / 8 } : fault === "covered" ? { x: 700, y: 90 } : { x: 900, y: 90 };
       const shown = better && fault !== "unmarked" ? [c.tier, c.tier + 1] : [better ? c.tier + 1 : c.tier];
-      at.insertAdjacentHTML("beforeend", shown.map((tier, i) => `<div class="large" style="left: ${px(place.x + i * 250)}; top: ${px(place.y)}; pointer-events: none">${face(c, "large", tier > c.tier ? { tier } : {})}</div>`).join(""));
+      at.insertAdjacentHTML("beforeend", shown.map((tier, i) => `<div class="large" style="left: ${px(place.x + i * 250)}; top: ${px(place.y)};${fault === "grown" && tier > c.tier && c.uid % 2 === 0 ? " width: 290px;" : ""} pointer-events: none">${face(c, "large", tier > c.tier ? { tier } : {})}</div>`).join(""));
     };
   }
 

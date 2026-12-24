@@ -543,6 +543,11 @@ async function along(page: Page, row: ReturnType<typeof rowOf>, rest: CardsNow, 
     look();
   }, { tells, lay: row.map(({ uid, y, w, h }) => ({ uid, y, w, h })) });
   const go = async (a: number, by: number, slow: boolean): Promise<readonly (string | null)[]> => {
+    // The quick way ended on its last card, which is not where the slow one begins.
+    if (slow) {
+      await away(page, rest.window);
+      await atRest(page);
+    }
     await page.evaluate(() => void ((window as unknown as { __read: unknown[] }).__read.length = 0));
     for (let k = 0; k <= Math.round((to - from) / step); k++) {
       await page.mouse.move(a + k * by, y);
@@ -673,7 +678,9 @@ async function listRead(page: Page, list: Listed, o: MannersOpts, say: (m: Manne
     const now = await point(f), plain = (g: Face): string => g.name.replace(/\+$/, "").trim();
     // Its own place in the list grown, or a face of it anywhere else that is larger than the list's.
     const shows = now.faces.filter((g) => (g.uid === f.uid || plain(g) === plain(f)) && (area(g) > 1.2 * area(f) || places.some((p) => same(p, g)))).sort((a, b) => area(b) - area(a));
-    large.push(shows.find((g) => !g.tip) ?? shows[0] ?? null);
+    // Beside today's card its better version may stand, and larger: where today's stands is the place.
+    const stand = shows.filter((g) => !g.tip);
+    large.push(stand.find((g) => !g.marked && g.name.endsWith("+") === f.name.endsWith("+")) ?? stand[0] ?? shows[0] ?? null);
     const beside = shows.filter((g) => !g.tip || shows.every((x) => x.tip));
     if (beside.length > pair) pair = beside.length;
     marked ||= beside.some((g) => g.marked);

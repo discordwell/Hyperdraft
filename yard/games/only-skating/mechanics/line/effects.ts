@@ -659,9 +659,8 @@ export const ACTS: Readonly<Record<ActKey, ActRow>> = {
     apply: (at, n) => {
       if (at.s.cards.length === 0) return false;
       at.s.laps = (at.s.laps ?? 0) + 1;
-      emitMech(at.es, LINE, LINE_EV.lapped, n);
-      const step = (ev: string): Op => ({ op: "mech", id: LINE, ev, n: 1 });
-      at.ops.push(...Array.from({ length: n }, () => step(LAP.rides)), step(LAP.ends));
+      const step = (ev: string, n = 1): Op => ({ op: "mech", id: LINE, ev, n });
+      at.ops.push(...Array.from({ length: n }, (_, i) => step(LAP.rides, i + 1)), step(LAP.ends));
       return true;
     },
     say: (n) => `everything in your line that says Ride happens${n === 1 ? "" : n === 2 ? " twice" : ` ${numberWord(n)} times`} now`,
