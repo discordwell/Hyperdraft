@@ -295,8 +295,10 @@ const GATE_CHAIN = {
   kept: KEPT,
 } as const;
 
-/** His second form, for each way he comes (ways.ts). */
+/** His second form, for each way he comes (ways.ts). A way stands on the first's until it has its own. */
 export const RISEN: Readonly<Record<GateWay, EnemyId>> = { queue: foeId("gate_two"), chains: foeId("gate_two"), fire: foeId("gate_fire") };
+/** Only the first way's lets in who waits at the gate, so in no other does anybody wait there. */
+const letsIn = (way: GateWay): boolean => RISEN[way] === RISEN.queue;
 
 /** The Front Gate's own case, whose picture all three ways stand before. */
 const GATE = caseId(`${PREFIX}a3_gate`);
@@ -335,10 +337,10 @@ function caseOf(p: Piece): CaseDef {
     ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(foeId), 3)),
     ...hardBlowOf(3, p),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }),
-    ...(p.calls === undefined ? (atDoor.includes("scp_1048") ? { calls: BUILDS.map(foeId) } : {}) : { calls: p.calls.map(foeId) }),
+    ...(p.calls === undefined || (p.comes !== undefined && !letsIn(p.comes)) ? (atDoor.includes("scp_1048") ? { calls: BUILDS.map(foeId) } : {}) : { calls: p.calls.map(foeId) }),
     ...(slips.length === 0 ? {} : { slips: slips.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),
-    ...(p.comes === undefined ? {} : { queue: true as const, waited: WAITED, gate: { ...GATE_CHAIN, risen: RISEN[p.comes], comes: p.comes } }),
+    ...(p.comes === undefined ? {} : { ...(letsIn(p.comes) ? { queue: true as const, waited: WAITED } : {}), gate: { ...GATE_CHAIN, risen: RISEN[p.comes], comes: p.comes } }),
   };
   const data: CaseData | null = Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);

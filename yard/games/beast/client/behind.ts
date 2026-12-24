@@ -82,10 +82,20 @@ export function lastCaseOf(g: Game, o: Dealt, act: number = o.run.act): CaseDef 
   return kase === undefined ? undefined : g.content.cases[kase];
 }
 
+/**
+ * Whether the Doorman fights this run without what it walked past (2026-12-24): in two of his three ways (content/act3/
+ * ways.ts) nobody waits at his door, so no page says that anybody does.
+ */
+function comesAlone(g: Game, o: Dealt): boolean {
+  const last = lastCaseOf(g, o, lastActOf(g));
+  const data = last === undefined ? undefined : caseDataOf(g, last.id);
+  return data?.gate !== undefined && data.queue !== true;
+}
+
 export function behindOf(g: Game, o: (Observation & Dealt) | null): Behind {
   const map = o?.run.map;
   const passed = g.content.map?.passed ?? {};
-  if (o === null || map === undefined || Object.keys(passed).length === 0) return NONE;
+  if (o === null || map === undefined || Object.keys(passed).length === 0 || comesAlone(g, o)) return NONE;
   const cases = Object.values(g.content.cases) as CaseDef[];
   const held = new Set<string>(o.run.flags);
   const named = o.run.flagNames ?? {};
@@ -143,8 +153,16 @@ export function behindHisDoors(g: Game, o: Dealt | null): readonly string[] {
   return o === null || gate === undefined ? [] : byFlags(g, gate, new Set<string>(o.run.flags));
 }
 
+/** The plans of runs at whose end nobody waits for having been walked past (`comesAlone`): their Hard rooms leave nothing. */
+const LEAVE_NOTHING = new WeakSet<MapFacts>();
+
 /** The run's map with what its route left behind said on its stops (page.ts `MapStopFacts.left`, `.waits`). */
 export function mapWithBehind(g: Game, map: MapFacts, o: Observation | null): MapFacts {
+  if (o !== null && comesAlone(g, o)) {
+    const plan = { ...map };
+    LEAVE_NOTHING.add(plan);
+    return plan;
+  }
   const b = behindOf(g, o);
   if (b.left.length === 0 && b.waits === null) return map;
   const last = (map.kinds[LAST_STOP] ?? "last fight").toLowerCase();
@@ -187,7 +205,8 @@ export function moreAhead(g: Game, o: Pick<Observation, "screen" | "run"> | null
  * won ending's bar still said it "is waiting further on". `names`: who is behind his doors already (`behindHisDoors`).
  */
 /** The kinds of stop whose fights leave something behind when walked past (content `MapRules.passed`): beast's Hard rooms. */
-export function leavingKinds(g: Game): ReadonlySet<string> {
+export function leavingKinds(g: Game, map: MapFacts): ReadonlySet<string> {
+  if (LEAVE_NOTHING.has(map)) return new Set();
   const passed: Readonly<Record<string, unknown>> = g.content.map?.passed ?? {};
   const kinds = g.content.map?.kinds ?? {};
   return new Set(Object.entries(kinds).flatMap(([k, d]) => (d.does.does === "fight" && (d.does.cases ?? []).some((c) => passed[c as string] !== undefined) ? [k] : [])));
@@ -215,7 +234,7 @@ function reachFrom(map: Pick<MapFacts, "paths">, from: string): ReadonlySet<stri
  */
 export function walksPast(g: Game, map: MapFacts, to: string): readonly string[] {
   if (map.at === null) return [];
-  const kinds = leavingKinds(g);
+  const kinds = leavingKinds(g, map);
   const now = reachFrom(map, map.at);
   const then = reachFrom(map, to);
   return map.stops.flatMap((s) => (s.id !== to && kinds.has(s.kind) && s.been === undefined && now.has(s.id) && !then.has(s.id) ? [s.id] : []));
