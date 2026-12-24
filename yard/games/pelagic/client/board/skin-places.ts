@@ -13,7 +13,7 @@ import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Scene } from "./scene.ts";
 import type { G } from "./skin-paint.ts";
 import { WATER } from "./skin-paint.ts";
-import { berth, fishSize, placesOfSix } from "./stand.ts";
+import { berth, fishSize, hollowOf, placesOfSix } from "./stand.ts";
 
 /** How a place looks now: how clear it lies, how much of its animal's shape it keeps, how much it calls. */
 type Look = { free: number; away: number; calls: number };
@@ -23,11 +23,8 @@ const seen = new WeakMap<Scene, Seen>();
 const EASE = 7;
 const ANSWER = 0.62;
 
-/** The hollow: wide as a small animal, and no wider than its column. */
-const wide = (s: Scene): number => Math.min(62, s.m.col / 2 - 5);
-
 function hollow(g: G, x: number, y: number, r: number, look: Look, swell: number): void {
-  const edge = clamp(lerp(0.2, 0.62, look.free) + 0.38 * look.calls + 0.3 * swell);
+  const edge = clamp(lerp(0.3, 0.62, look.free) + 0.6 * look.calls + 0.3 * swell);
   g.save();
   g.translate(x, y + 6);
   g.scale(1 + 0.09 * swell, 0.72 * (1 + 0.09 * swell));
@@ -41,7 +38,7 @@ function hollow(g: G, x: number, y: number, r: number, look: Look, swell: number
   g.fill();
   g.globalAlpha *= edge;
   g.strokeStyle = C.foam;
-  g.lineWidth = 2 + look.free + look.calls + 1.5 * swell;
+  g.lineWidth = 2 + look.free + 2 * look.calls + 1.5 * swell;
   g.beginPath();
   g.arc(0, 0, r - 2, 0, TAU);
   g.stroke();
@@ -66,6 +63,7 @@ export function paintSix(g: G, s: Scene, act: Act): void {
   const whose = new Map<number, Fish>();
   const six = placesOfSix(s.spots, b.fish);
   for (const f of b.fish) if (six.has(f.id)) whose.set(six.get(f.id)!, f);
+  const wide = hollowOf(m);
   const since = clock - s.refused;
   const swell = since < 0 || since > ANSWER ? 0 : s.calm ? 1 : Math.sin((Math.PI * since) / ANSWER);
   was.six.forEach((look, i) => {
@@ -82,11 +80,18 @@ export function paintSix(g: G, s: Scene, act: Act): void {
     if (alpha < 0.02) return;
     g.save();
     g.globalAlpha *= alpha;
-    hollow(g, p.x, p.y, wide(s), look, swell);
+    hollow(g, p.x, p.y, wide, look, swell);
     if (f !== undefined && look.away > 0.02) {
       const size = fishSize(f);
-      drawFlat(g, { art: f.art, x: p.x, y: p.y, h: size.h * Math.min(0.8, (wide(s) * 1.7) / size.w), rot: 0, f: 1, roll: 0 }, act, 0.34 * look.away, WATER.pale);
+      drawFlat(g, { art: f.art, x: p.x, y: p.y, h: size.h * Math.min(0.8, (wide * 1.7) / size.w), rot: 0, f: 1, roll: 0 }, act, 0.34 * look.away, WATER.pale);
     }
     g.restore();
+    // One that is out can be let go on where it is, as on its place.
+    if (a !== undefined && look.away * look.calls > 0.02) {
+      g.save();
+      g.globalAlpha *= alpha * look.away * look.calls;
+      hollow(g, a.x, a.y - 6, Math.max(wide, a.w * 0.56), look, swell);
+      g.restore();
+    }
   });
 }

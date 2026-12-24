@@ -95,10 +95,11 @@ function playsFull(view: HandView, takes: (key: ActionKey) => boolean, marked: r
   const split = (all: readonly string[]) => ({ place: both ? undefined : all.find((d) => hers.includes(d)), told: both ? all : all.filter((d) => !hers.includes(d)) });
   const { place, told } = split(marked);
   const put = (drop: string, k: ActionKey | null): void => void (k !== null && !at.has(drop) && at.set(drop, k));
+  const gives = (drop: string): void => (put(drop, key(told, drop)), put(DROP.seat(thingAt(drop).id), key(told, drop)));
   const isWay = told.some((d) => d === small || d === whole);
   const more = told.length === 0 || (!isWay && told.length < most);
   // Nobody to name, or somebody named: the next of hers is whose place it takes. Unasked it comes whole.
-  if (names.length === 0 || told.length > 0) for (const d of hers) if (!told.includes(d)) put(d, key(told, d));
+  if (names.length === 0 || told.length > 0) for (const d of hers) if (!told.includes(d)) gives(d);
   if (place !== undefined) for (const d of tells) if (more && (d === small || d === whole || most - told.length === 1)) put(d, key([...told, d], place));
   if (tells.length === 0) return { at };
   const of = [...(more ? tells.filter((d) => told.length === 0 || (d !== small && d !== whole)) : told), ...(place !== undefined ? [place] : told.length === 0 && names.length > 0 && !both ? hers : [])];

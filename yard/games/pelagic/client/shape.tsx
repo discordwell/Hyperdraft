@@ -622,6 +622,8 @@ export const DROP = {
   source: (uid: number) => `s${uid}`,
   card: cardPlace,
   way: (w: "whole" | "young") => `way:${w}`,
+  /** The place on the floor of one of hers that is out, at a strike or a guard: what is let go there takes it as on that one. */
+  seat: (id: number) => `seat:${id}`,
   pearl: (c: Colour) => `pearl:${c}`,
   act: "act",
   rise: "rise",

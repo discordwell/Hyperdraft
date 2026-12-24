@@ -206,6 +206,9 @@ export function cellOf(i: number, m: Measure): Pt & { readonly rx: number; reado
   return { x: IN + m.left + m.col * (col + 0.5), y: top + (row + 0.5) * high, rx: m.col / 2, ry: high / 2 };
 }
 
+/** Half as wide as the hollow of a place is seen: a small animal, and no wider than its column. */
+export const hollowOf = (m: Measure): number => Math.min(62, m.col / 2 - 5);
+
 /** Where one that makes room for a seventh goes down: beside the heap. */
 export const edgeAt = (m: Measure, i = 0): Pt => ({ x: m.food.x - 150 - i * 104, y: m.y(604) });
 

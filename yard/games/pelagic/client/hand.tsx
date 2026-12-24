@@ -17,14 +17,14 @@ import type { CompiledTerms } from "../../../packages/wiki/src/registry.ts";
 import type { FallView, HandView } from "../mechanics/fall/observe.ts";
 import type { Colour } from "../mechanics/types.ts";
 import { COLOURS, COLOUR_WORD } from "../mechanics/types.ts";
-import type { Board } from "./board/board.ts";
+import type { Board, Fish } from "./board/board.ts";
 import { playingOf } from "./board/board.ts";
 import { live, sentence } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { measureOf } from "./board/measure.ts";
 import { boxesOf } from "./board/pins.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
-import { restOf } from "./board/stand.ts";
+import { berth, hollowOf, placesOfSix, restOf } from "./board/stand.ts";
 import { faceInHand } from "./cards.tsx";
 import { PHONE_LINE_W } from "./frame.ts";
 import { packOf } from "./gestures.tsx";
@@ -149,6 +149,16 @@ export function boxesAt(b: Board, u: Measure, yields: boolean): ReturnType<typeo
   return boxesOf(stands, u, restOf(stands, u, live.spots, live.scene?.hand?.id ?? null));
 }
 
+/** Whether one of hers is out of its place: at a strike, a guard, the food. */
+export const isOut = (f: Fish): boolean => f.order.kind !== "w";
+/** The place of one of hers on the floor, in px of the water. */
+export function seatOf(b: Board, u: Measure, id: number): Rect | null {
+  const i = placesOfSix(live.spots, b.fish).get(id);
+  if (i === undefined) return null;
+  const [p, r] = [berth(i, u), hollowOf(u)];
+  return { x: (p.x - r) * u.k, y: (p.y + 6 - r * 0.72) * u.k, w: 2 * r * u.k, h: 1.44 * r * u.k };
+}
+
 /** Everything a card may be let go on but the water itself, the last over the first. `planning`: she plans her turn, so Maren may take ink. */
 export function placesOf(o: { readonly board: Board; readonly u: Measure; readonly stage: Rect; readonly fall: FallView; readonly held: CardHeld | null; readonly given: number; readonly planning: boolean; readonly pool: Rect; readonly sources: readonly Laid[]; readonly spent: readonly Laid[] }): readonly Place[] {
   const { board: b, u, stage, fall, held } = o;
@@ -183,6 +193,11 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     ...b.kin.flatMap((x) => swims(DROP.foe(x.uid), x.name, [x.fig])),
     // A guest's back is its host's too, but for a card that names the guest itself.
     ...b.fish.flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)]).map((p) => (yields.has(f.id) ? { ...p, exact: true, line: `It takes the place of ${f.name}, who sinks.` } : p))),
+    // The place of one that is out is hers too.
+    ...b.fish.filter((f) => yields.has(f.id) && isOut(f)).flatMap((f): readonly Place[] => {
+      const r = seatOf(b, u, f.id);
+      return r === null ? [] : [{ name: DROP.seat(f.id), says: `the place of ${f.name}`, rect: { ...r, x: r.x + stage.x, y: r.y + stage.y }, exact: true, line: `It takes the place of ${f.name}, who sinks.` }];
+    }),
     ...b.fish.flatMap((f) => f.riders.filter((g) => named.has(g.id)).flatMap((g) => swims(DROP.follower(g.id), g.name, [g.fig]))),
     ...ways.map((w): Place => ({ name: DROP.way(w), says: w, rect: wayAt[w], line: w === "whole" ? "It comes whole." : `It comes as a 1/1 for ${view?.young?.cost ?? 0} mana, and does nothing its card says until it has eaten ${view?.young?.food ?? 0} food.` })),
     { name: DROP.pool, says: "your sources", rect: o.pool, exact: true },
@@ -213,8 +228,9 @@ export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): 
   if (place === DROP.stage) return { borderStyle: "none", borderRadius: 0, ...(colourAt(card?.now.over ?? null) === undefined ? EDGE : { background: "none", boxShadow: "none" }) };
   if (colourAt(place) !== undefined || place.startsWith("way:")) return { borderStyle: "none", background: "none" };
   if (place === DROP.pool) return { borderStyle: "dashed", borderColor: "var(--game-glow)", borderRadius: 14, background: "none" };
-  // Whose place it may take: not what the card is for, so the ring of it is a thin one, and stands only as it is chosen.
-  if (!lit && card !== null && takesPlace(card.view).some((id) => DROP.follower(id) === place) && !(card.now.marked.length === 0 && namesOf(card.view).includes(place))) return { borderWidth: 2, borderStyle: "dashed", borderColor: PLATE.open, borderRadius: "46%", background: "none", boxShadow: "none", opacity: 0.6, animation: `${RING_COMES} var(--pg-ring) ease-out` };
+  // Whose place it may take: her six places are lit for that in the water (board/skin-places.ts).
+  if (!lit && card !== null && takesPlace(card.view).some((id) => DROP.follower(id) === place) && !(card.now.marked.length === 0 && namesOf(card.view).includes(place))) return { borderStyle: "none", background: "none" };
+  if (!lit && place.startsWith("seat:")) return { borderStyle: "none", background: "none" };
   return { borderWidth: lit ? 5 : 3, borderStyle: "solid", borderColor: lit ? PLATE.marked : PLATE.open, boxShadow: (lit ? PLATE.landing : PLATE.aimed).boxShadow, borderRadius: place.startsWith("card:") ? 11 : "46%", background: "none", animation: `${RING_COMES} var(--pg-ring) ease-out` };
 };
 
