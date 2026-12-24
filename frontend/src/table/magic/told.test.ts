@@ -52,10 +52,12 @@ it('what nobody played comes from where it was: its pile, who made it, or the li
 
 // Burst Lightning let go in the middle of the table burned one's own Hired Claw, which lay nearest (2026-12-24).
 it('a spell that hurts asks first when it is let go on your own, and one that helps does not', () => {
-  const texts = { burn: 'Kicker {4}\nThis spell deals 2 damage to any target.', kill: 'Destroy target creature or planeswalker.', shrink: 'Target creature gets -3/-3 until end of turn.', path: 'Exile target creature. Its controller gains life.',
+  const texts = { burn: 'Kicker {4}\nThis spell deals 2 damage to any target.', kill: 'Destroy target creature or planeswalker.', shrink: 'Target creature gets -3/-3 until end of turn.', path: 'Exile target creature. Its controller gains life.', hold: "Enchant creature\nWhen this Aura enters, tap enchanted creature.\nEnchanted creature doesn't untap during its controller's untap step.", back: "Return target nonland permanent to its owner's hand.",
+    count: 'This spell deals damage equal to 2 plus the number of Lesson cards in your graveyard to target creature.', charm: 'Choose one —\n• This spell deals 4 damage to target player.\n• Target creature gains double strike until end of turn.',
     blink: 'Exile target creature you control, then return it to the battlefield.', grow: 'Target creature gets +3/+3 until end of turn.', bite: 'Target creature you control deals damage equal to its power to target creature you don\u2019t control.' };
-  const table = { you: { id: 'p1', ...side(['cub']) }, foe: { id: 'p2', ...side(['elf']) }, cards: Object.fromEntries(Object.entries(texts).map(([id, text]) => [id, { text }])) } as unknown as MagicBoard;
-  const asks = (source: string, at: string, kind = 'cast') => magic.asksFirst!({ kind, source, targets: [at] } as unknown as Move, table);
-  expect(Object.keys(texts).filter((id) => asks(id, 'cub'))).toEqual(['burn', 'kill', 'shrink', 'path']);
+  const table = { you: { id: 'p1', ...side(['cub']) }, foe: { id: 'p2', ...side(['elf']) }, cards: Object.fromEntries(Object.entries(texts).map(([id, text]) => [id, { text, modes: id === 'charm' ? ['This spell deals 4 damage to target player.', 'Target creature gains double strike until end of turn.'] : [] }])) } as unknown as MagicBoard;
+  const asks = (source: string, at: string, kind = 'cast', modes: number[] = []) => magic.asksFirst!({ kind, source, targets: [at], modes } as unknown as Move, table);
+  expect(Object.keys(texts).filter((id) => asks(id, 'cub', 'cast', id === 'charm' ? [1] : []))).toEqual(['burn', 'kill', 'shrink', 'path', 'hold', 'back', 'count']);
+  expect(asks('charm', 'p1', 'cast', [0])).toBe(true);
   expect([asks('burn', 'elf'), asks('burn', 'p2'), asks('burn', 'p1'), asks('burn', 'cub', 'act')]).toEqual([false, false, true, false]);
 });

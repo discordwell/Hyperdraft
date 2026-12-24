@@ -1,10 +1,10 @@
 /** A match won: their deck lies open on the table. One card of it is in your hand when the next match begins. */
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { say } from '../../../audio';
 import { MagicFace } from '../../../magic';
 import { draft, type Settled } from './api';
 import { Cloth, Disc, PeopleDefs, Person } from '../car';
-import { Slices } from './piles';
+import { Slices, pays } from './piles';
 import type { PartProps } from './RunPage';
 import { goesTo } from './feel';
 import { Theirs } from './Theirs';
@@ -19,7 +19,9 @@ const DRAWN_MS = 90;
 const seatOf = (root: HTMLElement | null): DOMRect => root?.querySelector('.dr-window .dr-bust')?.getBoundingClientRect() ?? new DOMRect(innerWidth - 60, 30, 44, 62);
 
 export function Spoils({ run, does, show }: PartProps<Settled>) {
-  const { name, cards } = run.spoils!;
+  const { name } = run.spoils!, { lands } = run.deck;
+  // What your lands pay for comes first, and the rest is pale (the critic, 2026-12-24: 23 cards lay there alike, and 22 of them he could not pay).
+  const cards = useMemo(() => [...run.spoils!.cards].sort((a, b) => Number(pays(run.cards[b], lands)) - Number(pays(run.cards[a], lands))), [run.spoils, run.cards, lands]);
   const watch = run.guest !== null;
   const [held, setHeld] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,7 +58,7 @@ export function Spoils({ run, does, show }: PartProps<Settled>) {
         <div ref={own} className="dr-spread" style={{ '--w': `${size.width}px`, '--across': size.across } as CSSProperties}>
           <div className="dr-pack-cards">
             {cards.map((n) => (n === held ? <span key={n} className="dr-hole" /> : (
-              <div key={n} {...asCard(n)} className="dr-pack-card" data-glide={n}><MagicFace id={n} card={run.cards[n]} size="large" /></div>
+              <div key={n} {...asCard(n)} className="dr-pack-card" data-pale={pays(run.cards[n], lands) ? undefined : ''} data-glide={n}><MagicFace id={n} card={run.cards[n]} size="large" /></div>
             )))}
           </div>
         </div>

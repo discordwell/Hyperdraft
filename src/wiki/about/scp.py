@@ -60,9 +60,9 @@ def price(door: Card, crew: Card) -> int | None:
 def _use(card: Card) -> Row:
     """What it does and when: its words, and the rule of its kind that they do not say."""
     name, text = card.name, card.text
-    also = [f"what does {name} do", f"how do i use {name}", f"how does {name} work", f"what is {name} for", f"is {name} good", f"when is {name} good"]
+    also = [f"what does {name} do", f"how do i use {name}", f"how does {name} work", f"what is {name} for"]
     advised = card.key in WHEN or card.key in LAY
-    also += [] if advised else [f"when should i play {name}", f"when can i play {name}"]
+    also += [] if advised else [f"when should i play {name}", f"when can i play {name}", f"is {name} good", f"when is {name} good"]
     if card.kind == C.BOSS:
         return (name, f"What does {name} do?", f"{text} Your leader is there from the start and stays to the end.", *also, f"{name} ability")
     if card.kind == MONSTER:
@@ -165,7 +165,7 @@ RULES: tuple[Row, ...] = (
     ("Captain Nora Rem", "Does Captain Nora Rem's heat come when the thieves turn back?", "Yes. It comes when the break-in begins: 1 heat on every laid card but the one they go for. A break-in into the office heats them all.", "nora rem and the office", "nora rem turn back", "why did all cards get hotter", "where does the heat come from"),
     # ---- doors
     ("The Black Vault", "Can Sister Redline walk through The Black Vault?", "Yes, through any closed door, however strong, once a turn. Two of your cards burn at random, so you need two in your hand, and more for what lies behind it.", "sister redline can she walk through the black vault", "sister redline and walls", "sister redline and the front desk", "sister redline twice"),
-    ("The Black Vault", "Why must I pay for The Black Vault again?", "It opens again when the thieves' turn ends. All other doors stay closed.", "black vault opened again", "black vault pay twice", "why is the black vault open"),
+    ("The Black Vault", "Why must I pay for The Black Vault again?", "It opens again when the thieves' turn ends. All other doors stay closed.", "black vault opened again", "black vault pay twice", "why is the black vault open", "black vault keeps opening", "the black vault is open again"),
     ("Last-Door Protocol", "Does a door they have broken still count for Last-Door Protocol?", "Yes. A broken door stays closed, so it counts: 2 stronger for each other closed door before the same place. A wrecked one is gone and counts no more.", "last-door protocol and broken doors", "last-door protocol how strong", "where do i put last-door protocol"),
     ("The Recursive Hallway", "Does The Recursive Hallway stay stronger?", "Yes, 1 for each time it was broken, for the rest of the match. Going past it with [The Borrowed Lock] or [Sister Redline] is no breaking, and it does not grow.", "recursive hallway how strong", "recursive hallway and borrowed lock", "recursive hallway grows"),
     ("The Bureaucratic Labyrinth", "How do I make The Bureaucratic Labyrinth weaker?", "Hold fewer cards when you stand before it: it has strength 1 and 1 more for each card in your hand. Play your cards first. For the guards it holds best while their hand is full.", "bureaucratic labyrinth how strong", "labyrinth and cards in hand", "labyrinth too strong"),
@@ -319,6 +319,32 @@ WHEN = {
     "rotation": "When a hot lie and a cold monster lie there: after it the monster lies in the heat and can be locked up at once.",
     "drill": "On a monster that was laid last turn: 3 heat and the lock take two actions together.",
     "intake": "In your first turns: it saves you an action every turn from then on.",
+    "zero": "Early, before the cell with your monster: it is strong for its 2 money, and once it is closed it stays closed.",
+    "lattice": "Before a cell that must hold for one turn: 6 strong for 1 money. When it is broken it is gone, so do not lean on it twice.",
+    "hallway": "Early, and where they come often: each time they break it, it is 1 stronger the next time.",
+    "team": "When they have a breaker on the table that they need: if they walk on through it, one of the crew is arrested.",
+    "choir": "When other alarms of yours are closed already: it gives 1 more heat for each. Alone it is still a strong door for 1 money.",
+    "theater": "Before a hot lie: once they are past it they cannot turn back, and must open the card.",
+    "budget": "Early, if you mean to have three or four cells full: it pays 1 money for each laid card in every turn. For one cell it is too slow.",
+    "coverstory": "When you need money for a door or a lock-up in the same turn. Better not with monsters in your hand, for then they know what to look for in the office.",
+    "lowalarm": "At any time: it costs nothing to close, so it still guards a cell when your money is gone.",
+    "desk": "At any time: it costs nothing to close, so it still guards a cell when your money is gone.",
+    "siren": "When several cards of yours lie there: if they walk on through it, each of the others gets 1 heat as well.",
+    "theatre": "Early, in a deck that lies much: each lie they open draws you 2 cards.",
+    "labyrinth": "While they hold many cards, for it is 1 stronger for each. Once their hand is small it is hardly a door any more.",
+    "janitor": "When your doors make them turn back again and again. It is a poor first card, for early on there is little to turn back from.",
+    "auditor": "In your first turns: it pays 1 money for every break-in, and there is one nearly every turn.",
+    "deepwell": "When one card is missing, a door or the monster that ends the match: you see six and take one.",
+    "sato": "When they close a wall that nobody in your crew breaks. If you can choose, wait until you have the money to go on in the same turn.",
+    "cross": "When they close a door that shoots and nobody in your crew breaks it. If you can choose, wait until you have the money to go on in the same turn.",
+    "noname": "When they close an alarm that you do not want to walk through. It is the cheapest of the crew, so have it early.",
+    "defector": "When doors of a kind bar the way that nobody in your crew breaks: he breaks every kind, but he costs 3.",
+    "van": "Early, if you mean to break in more than once a turn: each time you have 2 money more for the doors.",
+    "briefcase": "Early: every turn a card you do not need is 3 money, a second [Chief Sato] for example. Do not sell so many that a lie finds your hand empty.",
+    "sprint": "In your first turns, to find somebody who breaks doors: you see five cards and take two, for one action and no money.",
+    "bell": "When your hand is small: three cards for 1 money. As the Red Rite you may keep it, for when it burns it still draws 2.",
+    "motorcade": "Early. Then go for a cell, let them pay for a door and turn back: that is 3 money for you, once a turn.",
+    "lucid": "When you do not know what lies in the cells: every door she breaks shows her the card, before you decide to go on.",
 }
 LAY = {
     "answerbox": "Where they are sure to open it, even cold: it burns 3 cards. With 2 heat it takes a whole hand.",
@@ -332,6 +358,12 @@ LAY = {
     "mold": "As early as you can: 1 heat is enough, and locked up it draws 3 cards.",
     "moon": "When two or three other cells are warm. Alone it needs 5 heat.",
     "patient": "Behind doors: if they steal it, you lose half of your next turn.",
+    "saint": "Where they will come anyway: they lose 2 cards before they can carry it out, and with fewer than two in the hand they have lost. If they have many, put a door before it, for it is 2 points for them.",
+    "rain": "When they have saved much money: if they steal it, all of that is gone. It is 2 points for them all the same, so put a door before it.",
+    "vending": "Early: it is only 1 point, but it brings you 5 money when you lock it up.",
+    "knife": "When their hand is small: whoever gets it, they lose 2 cards, also when you lock it up. If they hold only one, that wins you the match.",
+    "static": "When other cards of yours lie there: whoever gets it, each of them has 2 more heat. So lock it up first, and the next one is ready.",
+    "heaven": "When something good lies in your discard pile, such as [The Rewritten Report]: whoever gets it takes two cards back, so keep it from them.",
 }
 
 

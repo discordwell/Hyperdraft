@@ -95,6 +95,7 @@ class Act(NamedTuple):
     exhaust: bool = False
     targets: Optional[Callable] = None  # (state, seat, robot, piece) -> ids
     price: Optional[Callable] = None  # (state, seat, target) -> what it costs beside ``cost``
+    lacks: Optional[Callable] = None  # (state, seat, robot, piece) -> why there are none of its ``targets``
 
 
 def says(c: Card) -> str:
@@ -593,8 +594,9 @@ def strike(s: State, i: int, r: Robot, n: int, by: Optional[tuple[int, Robot]] =
     return n
 
 
-def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None) -> None:
-    """A workshop loses ``n`` to ``cause``, a card's name or "overtime". ``by``: the robot that got through to it."""
+def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None, fires: Optional[str] = None) -> None:
+    """A workshop loses ``n`` to ``cause``, a card's name or "overtime". ``by``: the robot that got through to it; ``fires``: the
+    one that does it from where it stands."""
     if n > 0:
         if 0 < s.seats[i].life <= n:
             s.cause = cause
@@ -602,7 +604,7 @@ def hurt(s: State, i: int, n: int, cause: str, by: Optional[str] = None) -> None
             key = i, cause, by or ""
             s.dealt = {**s.dealt, key: s.dealt.get(key, 0) + min(n, s.seats[i].life)}
         s.seats[i].life -= n
-        note(s, "workshop", seat=SEATS[i], amount=n, by=by, cause=cause)
+        note(s, "workshop", seat=SEATS[i], amount=n, by=by, cause=cause, fires=fires)
 
 
 def did_most(s: State) -> Optional[tuple[str, str, int]]:
@@ -861,8 +863,9 @@ def _all_attack(c: State) -> State:
 
 def their_answer(s: State) -> State:
     """What the board foretells: a copy in which the turn has ended, the next one has begun and everybody over there has attacked in
-    it, met as in ``blow_back``. By the rules' own turns, with all that fires between the two; what a card asks there is left alone.
-    ``blow_back`` is what the bot weighs, thousands of times a turn, and leaves that out."""
+    it, met as in ``blow_back``. By the rules' own turns, with all that fires between the two; what a card asks over there as the
+    turn begins (Sentinel Crane) is answered so that the blow is the hardest. ``blow_back`` is what the bot weighs, thousands of
+    times a turn, and leaves that out."""
     c = forecast(s) if s.sent else clone(s)
     if c.phase == "over":
         return c
@@ -871,6 +874,17 @@ def their_answer(s: State) -> State:
     if c.phase == "ending":
         c.asks = []
         _pass(c)
+    d = c.active
+    _unasked(c)
+    while c.asks and c.phase != "over" and c.asks[0].seat == d:
+        met: list[tuple[int, State]] = []
+        for m in moves(c):
+            t = clone(c)
+            do(t, m)
+            u = clone(t)
+            u.asks = []
+            met.append((_all_attack(u).seats[1 - d].life, t))
+        c = min(met, key=lambda x: x[0])[1]
     if c.phase == "over":
         return c
     c.asks = []
@@ -1036,7 +1050,7 @@ def _act_refused(s: State, i: int, r: Optional[Robot], p: Optional[Piece], act: 
     if act.cost > s.seats[i].compute:
         return f"Costs {act.cost}, you have {s.seats[i].compute}"
     if act.targets is not None and not act.targets(s, i, r, p):
-        return "Nothing to do it to"
+        return str(act.lacks(s, i, r, p))
     return None
 
 

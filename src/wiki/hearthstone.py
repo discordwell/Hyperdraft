@@ -107,7 +107,7 @@ MANUAL = (
         ("What if my hand is full?", "It holds {HAND} cards. One drawn into a full hand goes to the graveyard.",
          "how many cards can i hold", "hand size limit", "drew a card and it went straight to the graveyard", "card went to the discard", "my card was burned when i drew it"),
         ("What if my deck is empty?", "Every draw takes back your oldest stone instead. Without a stone it hurts your hero: {ONE} the first time, then {TWO}, then "
-         "{THREE}, and so on.", "ran out of cards in my deck now what", "no cards left to draw", "deck runs out", "why do i lose life when i draw"),
+         "{THREE}, and so on.", "ran out of cards in my deck now what", "no cards left to draw", "deck runs out", "why do i lose life when i draw", "what happens when my deck is empty"),
     ), "test_a_turn_as_the_wiki_tells_it"),
     ("playing", "Playing cards", (
         "A card costs the mana in its corner. A minion joins your side of the table. A spell does what it says and goes to the graveyard. "
@@ -124,7 +124,7 @@ MANUAL = (
          "how do i use my hero power", "the circle below my portrait", "round button under my hero", "hero ability"),
         ("What if I take up a second weapon?", "The first one breaks."),
         ("Can I play a card that has nothing to aim at?", "A minion, yes: it comes, and the rest does not happen. A spell, no: one that makes a minion larger wants a minion, and you let go of it there.",
-         "a card wont go on the table", "it lets me take the card but i cant put it down"),
+         "a card wont go on the table", "it lets me take the card but i cant put it down", "wont go on the table", "golden oath wont go on the table"),
         ("What if a card would cost less than {ZERO}?", "It costs {ZERO}."),
     ), "test_playing_cards_as_the_wiki_tells_it"),
     ("fighting", "Fighting", (
@@ -140,7 +140,7 @@ MANUAL = (
         ("Why did their minion attack at once?", "It has Charge, or Rush, which lets it attack minions in the turn it comes.",
          "why did their minion attack right away", "their minion attacked the turn it came"),
         ("Why did my minion die?", "It had no health left. When minions fight, both are hurt, the one that attacks as well: look at the Attack of the other one first.",
-         "why did my minion die when i attacked with it", "my attack hurt my own minion", "do they hit back", "does the other one strike back", "my minion was killed"),
+         "why did my minion die when i attacked with it", "my attack hurt my own minion", "do they hit back", "does the other one strike back", "my minion was killed", "attacked his guy and mine died too", "my minion died when it attacked"),
         ("Do minions heal after the turn?", "No. Damage stays until something heals it.",
          "does damage heal", "does health come back", "do minions regenerate", "does damage stay"),
         ("Why did my hit do nothing?", "The minion had a Shield, and the first damage it takes does nothing. The next hit counts.",
