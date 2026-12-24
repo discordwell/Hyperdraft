@@ -29,21 +29,16 @@ const DARK: Readonly<Partial<Record<ActNo, { readonly alone: number; readonly no
 };
 
 /**
- * How an act's ordinary rooms grow from its third stop to its eighth. The first act's grow towards one health, on Hard, the
- * small ones most; the second's, whose foes come one after another, each by so many hundredths. A lantern kept lit has 7
- * Flame by the seventh fight and 12 by the sixteenth, and with it real decks ended a third of the first act's late rooms on
- * turn 1 and 17 in 100 of the second's ("The next two groups each died in one turn": a stranger who kept theirs lit,
- * 2026-12-23); now 6 and 10 in 100. The third act needs none: 11 in 100, and one room in seven ends such a run.
+ * The health that waits in every ordinary room at the end of an act, on Hard: from its third stop to its eighth each room's
+ * foes grow towards it, the small ones most. A lantern kept lit has 7 Flame by the seventh fight, and with it real decks
+ * ended a third of the first act's late rooms on turn 1 ("The next two groups each died in one turn": a stranger who kept
+ * theirs lit, 2026-12-23); now 6 in 100, and 2 in 100 in the dark. The other acts have foes who come after the first: 17 and 11 in 100 there, and runs
+ * end in their ordinary rooms as it is (`players`, who has a test player that keeps its lantern now, the same day).
  */
-const LATE: Readonly<Partial<Record<ActNo, { readonly to: number } | { readonly by: number }>>> = { 1: { to: 140 }, 2: { by: 30 } };
+const LATE: Readonly<Partial<Record<ActNo, number>>> = { 1: 140 };
 const GROWS = [3, 8] as const;
 /** No foe grows to more than so many times itself, or a Sprat would come to what a Bollard is. */
 const MOST = 2.5;
-/** What a room written with so much of its foes' health, who have `waits` between them, has at the end of its act. */
-function lateHealth(act: ActNo, written: number, waits: number): number {
-  const late = LATE[act];
-  return late === undefined ? written : "by" in late ? written + 100 * late.by : Math.max(written, Math.round(Math.min(MOST, late.to / waits) * 100) * 100);
-}
 
 /** What to hold back as the first foes fall, by who comes after them. Those who fear the light come bare to 1 energy, as anyone does who is not named. */
 const BARE: Readonly<Partial<Record<EnemyId, Bare>>> = {
@@ -58,7 +53,7 @@ function coast(act: ActNo, name: string, ...list: readonly Fight[]): ActDef {
     const id = caseId(`moth_${act}_${f.key}`);
     cases.set(f, id);
     const written = 10_000 + 100 * f.more, waits = f.foes.reduce((sum, at) => sum + enemies.find((e) => e.id === (typeof at === "string" ? at : at[0]))!.hardBaseHp!, 0);
-    const late = f.tier === "normal" ? lateHealth(act, written, waits) : written;
+    const late = f.tier === "normal" ? Math.max(written, Math.round(Math.min(MOST, (LATE[act] ?? 0) / waits) * 100) * 100) : written;
     const dark = DARK[act]?.[f.tier === "normal" && f.foes.length === 1 && f.then.length < 2 ? "alone" : f.tier as "normal" | "elite" | "boss"] ?? 0;
     fights.push({
       id, name: f.title, act, tier: f.tier, street: false,
