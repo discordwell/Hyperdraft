@@ -63,7 +63,7 @@ import { PlaceSign, besideSign, saidOn, signEnd, signFoot } from "../spot-sign.t
 import { FallenWords, FoePlate, shortOf, walksOff } from "../fallen.tsx";
 import { FightKerb } from "../kerb-fight.tsx";
 import { kerbFalls } from "../kerb.tsx";
-import { BlowMarks, FourLit, LandingCount, WillHit, chestIn } from "../sum.tsx";
+import { BlowMarks, FourLit, LandingCount, MakesRoom, WillHit, chestIn } from "../sum.tsx";
 import { pinnedOf } from "../signs.tsx";
 import { asksFirst, landingAt, landings, offSign, skateEnd } from "../line.tsx";
 import { Foretold, WOULD_FRAMES, wouldPace } from "../num.tsx";
@@ -540,8 +540,10 @@ export function PhoneFight(props: Props) {
       <ThrownCards flung={m.flung ?? null} deck={o.run.deck} l={l} phone />
       <FallenWords fallen={m.fallen ?? null} short={shortOf(trick)} at={overFallen(l, m.fallen ?? null)} size={20} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
-      {(held.inPlay.length > 0 || styleHeld !== null) && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={{ ...at(styles), ...(hangsHere(trick) ? { justifyContent: "flex-end" } : {}) }} {...styleLies(styleHeld, onHer, true)} />}
-      {held.inPlay.length > 0 && <CutPlus on={`${held.inPlay.map(faceTitle).join()} ${styles.w}`} />}
+      <MakesRoom landed={counted.landed} obs={counted.obs}>
+        {(held.inPlay.length > 0 || styleHeld !== null) && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone zone={ZONE.inPlay} style={{ ...at(styles), ...(hangsHere(trick) ? { justifyContent: "flex-end" } : {}) }} {...styleLies(styleHeld, onHer, true)} />}
+        {held.inPlay.length > 0 && <CutPlus on={`${held.inPlay.map(faceTitle).join()} ${styles.w}`} />}
+      </MakesRoom>
       {/* The gods' moment while a step replays, else the fight's own line until her first action (T7 r6, first-timer 2). */}
       <LetOff said={m.said} on="phone" stage={l.stage} wide={box.size.w} top={0.3} />
       {speaks && (

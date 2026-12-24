@@ -8,7 +8,7 @@
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/phone.test.tsx
 
 import { createElement } from "react";
-import type { ComponentType } from "react";
+import type { ComponentProps, ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CardUid, GameState } from "../../../../packages/core/src/index.ts";
@@ -406,6 +406,30 @@ describe("every page of a run on a phone", () => {
       const top = Number(/data-region="in-play"[^>]*?[;"]top:(\d+)px/.exec(html)?.[1]), high = Number(/data-region="in-play"[^>]*?[;"]height:(\d+)px/.exec(html)?.[1]);
       expect(top + high, `${w}x${h}`).toBeLessThanOrEqual(thingAt(l, "a2-boss").at.y - 12);
     }
+  });
+
+  // Regression (seen on film, 2026-12-24): the plaques of her Styles lay over the sum as it climbed, and over the whole of it.
+  it("puts her Styles in play away from her first trick until the blow, where the sum climbs", () => {
+    const state = lineFor(edit(game, spotFight("a3-deep", {}, [...STARTER, "muscle_memory"]), (es) => {
+      const p = es.enc.piles, style = [...p.hand.map((c) => c.uid), ...p.unseen].find((u) => es.run.deck[u]!.card === "muscle_memory")!;
+      p.habits = [style];
+      p.hand = p.hand.filter((c) => c.uid !== style);
+      p.unseen = p.unseen.filter((u) => u !== style);
+    }), 5);
+    const box = phoneBox(844, 390);
+    /** Whether the sum is up and whether the Styles are, `t` ms into a landing. */
+    const at = (t: number): { readonly sum: boolean; readonly styles: boolean } => {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: (...of) => ({ ...fakeReplayer(...of), progress: () => ({ replay: 1, t, factor: 1, total: 99999 }) }) });
+      store.loadFixture(state as Shape["state"]);
+      store.settleNow();
+      const model = store.getSnapshot().model, foe = model.view!.encounter!.enemies[0]!.uid as number;
+      const html = renderToStaticMarkup(
+        createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(PhoneFight, { box, model: { ...model, landed: { foe, replay: 1, at: 0 } }, send: () => {} } as ComponentProps<typeof PhoneFight>))),
+      );
+      expect(html).toContain('data-region="in-play"');
+      return { sum: html.includes("data-landing-count"), styles: !/<div data-makes-room[^>]*opacity:0[^>]*><div data-region="in-play"/.test(html) };
+    };
+    expect([1, 300, 99_000].map(at)).toEqual([{ sum: true, styles: false }, { sum: true, styles: false }, { sum: false, styles: true }]);
   });
 
   it("draws every card of the line on a phone, and one thing to hold for all it says", () => {

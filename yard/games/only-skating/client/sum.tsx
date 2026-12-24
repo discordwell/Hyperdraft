@@ -285,16 +285,28 @@ export function WillHit(props: { readonly layout: FightLayout; readonly wide: nu
 /** A landing counted: `at` is beside her (the count's left, and the middle of its number), `unit` its size against a desk's, `on` whom she lands on, by uid: where its number stands on him, and `wide` the page. */
 type Counted = { readonly landed: Landed | null; readonly obs: SkateObs; readonly at: Point; /** The Town Clock's dial, where it stands. */ readonly dial?: Point | null; readonly unit?: number; readonly on: (uid: number) => Point | null; readonly wide: number };
 
-/**
- * The count beside her. Nothing of it takes a press: a press anywhere skips to the blow.
- */
-export function LandingCount(props: Counted) {
+/** The landing being counted, how it is played back and how far that is; null with none. */
+function useCount(props: Pick<Counted, "landed" | "obs">): { readonly p: Playback; readonly t: number; readonly level: Parameters<typeof playbackOf>[1] } | null {
   const level = levelOf(useSnap().shell.settings.motion);
   const t = useSince(props.landed);
   if (props.landed === null || t === null) return null;
   const landing = props.landed.own ?? landingOn(props.obs, props.landed.foe);
-  if (landing === null || landing.tally.length === 0) return null;
-  const p = playbackOf(landing, level);
+  return landing === null || landing.tally.length === 0 ? null : { p: playbackOf(landing, level), t, level };
+}
+
+/** What a phone keeps where the count climbs: it is gone from her first trick until the blow. */
+export function MakesRoom(props: Pick<Counted, "landed" | "obs"> & { readonly children: ReactNode }) {
+  const c = useCount(props), away = c !== null && c.t >= 0 && c.t < c.p.hit;
+  return <div data-makes-room={away ? "gone" : ""} style={{ transition: "opacity 120ms linear", ...(away ? { opacity: 0 } : {}) }}>{props.children}</div>;
+}
+
+/**
+ * The count beside her. Nothing of it takes a press: a press anywhere skips to the blow.
+ */
+export function LandingCount(props: Counted) {
+  const c = useCount(props);
+  if (props.landed === null || c === null) return null;
+  const { p, t, level } = c;
   // On whom she hits, the shell draws it from the blow's own frame on; a landing on a thing of the place leaves it to go off.
   const on = props.landed.foe === null || level === "off" ? null : props.on(props.landed.foe);
   const goes = level === "off" || on !== null ? 0 : 160, gone = goes === 0 ? 0 : clamp01((t - p.hit) / goes);
