@@ -41,6 +41,7 @@ import { GrowPage } from "../look/grow.tsx";
 import { AskFurther, AskHome, AskRoom } from "../look/asked.tsx";
 import { LOOK_SIGNAL_CSS } from "../look/signal-css.ts";
 import { LOOK_FIELD_CSS } from "../look/field-css.ts";
+import { url } from "../look/art.ts";
 import { LOOK_PICKED_CSS } from "../look/picked-css.ts";
 import { FieldPage } from "../look/field.tsx";
 import { CrossingPage } from "../look/seam.tsx";
@@ -151,6 +152,8 @@ export default defineGame<Shape>({
   // Its save says it too, so that the title that stands before the script has the same line under Continue, and its buttons stay where they are.
   goesOn: (obs) => TITLE_WORDS.waits(null, obs.difficulty === "hard", obs.act, obs.day),
   forms: ["desk", "phone"],
+  // What a phone held upright shows until it is turned: she herself, small and quiet in the dark (asked for so, 2026-12-24).
+  cover: { scene: () => <img alt="" src={url("bays-sperm")} style={{ position: "absolute", left: "7%", width: "86%", top: "41%" }} /> },
   fillsWindow: true,
   // The page opens on its title, for everybody; the trial stands behind its word in the address (asked for so, 2026-12-23).
   ...(TRIAL ? { opensOn: "look" } : {}),
