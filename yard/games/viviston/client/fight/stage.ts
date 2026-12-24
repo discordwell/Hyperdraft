@@ -22,7 +22,7 @@ import type { Weapon } from "../weapons.ts";
 import { NO_HOLD, takesOf, weaponOf } from "../weapons.ts";
 import { BLOWS, mark, missile, type Way } from "./blows.ts";
 import { type Aim, type Away, Strikes, stand as goesTo, turn as turned } from "./strikes.ts";
-import { Runs } from "./runs.ts";
+import { adrift, Runs } from "./runs.ts";
 import { Hauls, type Taker, TOOLS } from "./takes.ts";
 import { Bends, type Dent } from "./bends.ts";
 import { RULES } from "../../fight/engine.ts";
@@ -35,7 +35,7 @@ import { makeHulls, piece } from "./hulls.ts";
 import { columnsOf, type Free, SIGN, type Stood } from "./blow-column.ts";
 import { HAND, fine, fromUnder, hidden, inRing, noted as notes } from "./finger.ts";
 import { C, OWED, dark, type Face, GAINS, NAMES, NAMES_PHONE, TAKES, UNDER, drop, even, fold, font, grounded, named, palm, pitch, plated, quote, speech, standing, under, wiped, write } from "./ink.ts";
-import { city, ray } from "./city.ts";
+import { city, glare, ray } from "./city.ts";
 import type { PutsCity } from "../../look/city/on-board.ts";
 import { among, type Grasp, grasp, PLACED, sized, strewn } from "./grasp.ts";
 import { Clasps } from "./clasps.ts";
@@ -59,7 +59,7 @@ import type { Mark } from "./marks.ts";
 import { aside, beside } from "./marks.ts";
 import { shows, torn as tornLoose } from "./shows.ts";
 import { apart, bayOf, linked, pairOf, ROPES, winds } from "./chains.ts";
-import { behind, DRAWN, grazes, hooked, moorings, moved, near, sign, tag } from "./kinds.ts";
+import { behind, convoy, DRAWN, grazes, hooked, moorings, moved, near, sign, tag } from "./kinds.ts";
 import type { Line } from "./teach.ts";
 import { asNow, carries, END, known, leads, learnt, line, saw, stays } from "./teach.ts";
 import { takes } from "./taken.ts";
@@ -174,7 +174,7 @@ export type Fx =
   | { readonly k: "pours"; readonly x: number; readonly y: number; readonly to: Spot; readonly text: string; readonly px: number; readonly from: number; readonly life: number }
   | { readonly k: "mark"; readonly x: number; readonly y: number; readonly weapon: Weapon; readonly color: string; readonly from: number; readonly life: number }
   | { readonly k: "chips"; /** The kind of ship they come from. */ readonly of?: string | undefined; /** They come from all along this, to both sides of the place, and fly off mostly the way it goes. */ readonly line?: Spot | undefined; readonly x: number; readonly y: number; /** Which way most of them go. */ readonly way: Spot; readonly n: number; readonly size: number; readonly color: string; readonly from: number; readonly life: number; readonly seed: number }
-  | { readonly k: "ray"; readonly a: Spot; readonly b: Spot; readonly r: number; readonly from: number; readonly life: number }
+  | { readonly k: "ray"; readonly a: Spot; readonly b: Spot; readonly r: number; /** From so wide a city: each of its mirrors sends its own, and they meet. */ readonly wide?: number; readonly from: number; readonly life: number }
   | { readonly k: "bits"; readonly x: number; readonly y: number; readonly n: number; readonly color: string; readonly from: number; readonly life: number; readonly seed: number }
   | { readonly k: "dust"; readonly x: number; readonly y: number; readonly from: number; readonly life: number; readonly seed: number }
   /** A planter that is broken: how it lay, how long it is, and which way what grew in it drifts on, by the second. */
@@ -1929,7 +1929,7 @@ export class Stage {
     for (const [id, q] of this.pos) if (q.seen !== this.now && this.now - q.seen > 1.2) this.pos.delete(id);
     this.strikes.ready(this.armed(v), soon); this.hauls.ready(this.takers(v), soon);
     this.strikes.follows((hand) => (handOf(v, hand) === undefined ? null : this.wrist(hand)), this.now); this.astray = this.hauls.away(this.now, this.strikes.away(this.now, this.place, this.z), this.place, this.z, (hand) => { if (this.playing !== null) { v.arms = v.arms.filter((a) => a.id !== hand); this.shorn.add(hand); } });
-    this.astray = this.downs.away(this.now, this.astray);
+    this.astray = this.downs.away(this.now, this.astray); if (!this.o.calm) this.astray = adrift(v.foes.filter((f) => (f.still ?? 0) > 0 && f.kind !== HANGS && ROPES[f.kind] === undefined && handsOn(v, f.id).length === 0), this.now, this.astray);
     this.hushes(v); for (const { hand, on } of this.clasps.shut(this.now)) this.clasped(hand, on);
     for (const q of this.quills.strikes(this.now)) this.knocks(q);
     this.tightens(v); if (!this.o.calm) this.raises(this.sees(v), dt);
@@ -2482,6 +2482,11 @@ export class Stage {
   }
   /** Three ships at once have stood here: the tail of the third lies where the city would be, so for this fight it is lower down, before her head, and on a phone above what is said over the button (asked for so, 2026-12-24). Where Appeal or Absolute stands it hangs under the foot of their wall: over that, in the grey, neither could be read. */
   private crowded: "ships" | "wall" | null = null;
+  /** The city turns its light on that ship: out of the small window where that is there, and else out of its picture in the bar, from every mirror at once (Burning Glass: asked for so, 2026-12-24). */
+  glares(id: string): void {
+    const b = this.p(id), r = this.radius(id) * 0.8, bar = this.view !== null && this.watches(this.view) ? undefined : document.querySelector(`[data-value-of="lights"]`)?.getBoundingClientRect(), host = this.host.getBoundingClientRect(), k = host.width > 0 ? this.w / host.width : 1;
+    this.add({ k: "ray", b, r, from: this.now, ...(bar === undefined ? { a: this.window, life: 0.9 } : { a: { x: (bar.left + 0.3 * bar.width - host.left) * k, y: (bar.top + 0.5 * bar.height - host.top) * k }, wide: 0.5 * bar.width * k, life: 1.1 }) });
+  }
   get window(): Spot { return { x: this.w - 118 * this.z, y: this.crowded === null ? this.bar + 74 * this.z : this.phone ? this.h * (this.crowded === "wall" ? 0.53 : 0.38) : this.bar + 400 * this.z }; }
   /** What she loses rises from the drop itself, left of all that is written beside it: it stood on top of "4 ships burn us for 5 a turn", and neither could be read (the lead, 2026-12-23). One number for what several ships take one after the other: it grows. */
   loses(n: number): void {
@@ -2673,7 +2678,7 @@ export class Stage {
     }
     this.sign(t, v, then, seen, end, busy ? null : rules.next(then), eye);
     for (const f of seen) this.foe(g, t, f, end?.state ?? null, about !== null && !about.has(f.id) ? 0.45 : 1, end !== null && f.kind === HANGS ? this.weighs(f, end) : 0);
-    moorings(g, v, eye, quiet);
+    moorings(g, v, eye, quiet); convoy(g, this.strung(v, then), eye, quiet);
     if (this.legible < 1) for (const c of [g, t]) { c.save(); c.globalCompositeOperation = "destination-in"; c.fillStyle = `rgba(0,0,0,${this.legible})`; c.fillRect(-this.w, -this.h, 3 * this.w, 3 * this.h); c.restore(); }
     this.entry?.light(t, this.w, this.h, this.now);
     if (walled(v)) this.wall ??= new Niches();
@@ -2987,10 +2992,20 @@ export class Stage {
     }
     t.restore();
   }
+  /** When a line went out to each ship that lies on one now. */
+  private readonly lines = new Map<string, number>();
+  /** The lines between ships, and those there would be if one let go here. As one goes out the ship on it is pulled up short (Convoy Line: asked for so, 2026-12-24). */
+  private strung(v: Fight, then: Fight): readonly { readonly from: string; readonly to: string; readonly since: number | null }[] {
+    const { rules } = this.o, on = rules.tows(v), key = (q: { readonly from: string; readonly to: string }): string => `${q.from} ${q.to}`, fresh = on.filter((q) => !this.lines.has(key(q)));
+    for (const k of [...this.lines.keys()]) if (!on.some((q) => key(q) === k)) this.lines.delete(k);
+    for (const q of fresh) { this.lines.set(key(q), this.now); const a = this.pos.get(q.from), b = this.pos.get(q.to); if (a !== undefined && b !== undefined && !this.o.calm) { b.vx += (a.x - b.x) * 1.1; b.vy += (a.y - b.y) * 1.1; b.shake = 0.7; } }
+    if (fresh.length > 0) this.voice({ t: "strung", n: fresh.length });
+    return [...on.map((q) => ({ ...q, since: this.lines.get(key(q)) ?? null })), ...(then === v ? [] : rules.tows(then).filter((q) => !on.some((o) => key(o) === key(q))).map((q) => ({ ...q, since: null })))].filter((q) => this.pos.has(q.from) && this.pos.has(q.to));
+  }
   /** What it takes to catch a ship, or that it is caught, or cannot be, and beside that what becomes of it. */
   private holdsAt(t: CanvasRenderingContext2D, f: Foe, how: { readonly caught: boolean; readonly far: boolean; readonly need: number | null; readonly grip: number; readonly will: number; readonly warns: boolean; readonly loosens: (Token & { readonly says: string }) | null; /** What her hands have on it next turn with those that wait until then. */ readonly rises: { readonly grip: number; readonly pull: number; readonly says: string } | null; readonly only: boolean }): void {
-    const { rules } = this.o, v = this.view as Fight, { caught, far, need, grip, will } = how, never = this.uncatchable(f) && need === null, at = this.catchAt(f), m = this.mark(f), z = this.z;
-    const is: (Token & { readonly says: string }) | null = never && rules.haulers(f.kind) !== null ? /* a hand struck out stood at the Barrier, which asks for hands (2026-12-24) */ ((on) => ({ icon: "draws" as const, n: on > 0 ? `${on}/${rules.haulers(f.kind)}` : `${rules.haulers(f.kind)}`, says: rules.means(v, f, "hands") }))(handsOn(v, f.id).length) : never ? { icon: "never", says: rules.means(v, f, "never") } : far ? { icon: "far", dots: rules.reach(v, f)?.by == null ? 1 : 0, says: rules.means(v, f, "far") } : caught ? { icon: "caught", color: HERS, /* what it falls to stands behind what it is now, as at her blood: "10/12" was taken for now (asked for so, 2026-12-23) */ ...(how.loosens?.n === undefined ? {} : { n: `${grip}/${need}` }), says: rules.means(v, f, "caught") } : need === null ? null : /* the ring with its number is the sign, and no fist beside it (the owner's choice, asked for so, 2026-12-23) */ /* what it comes to next turn stands in its place, not beside it (asked for so, 2026-12-24) */ { ...(how.rises !== null && will === grip ? { dots: 1 } : {}), n: will !== grip ? `${grip}→${will}/${need}` : how.rises !== null ? `${grip > 0 ? grip : ""}→${how.rises.grip}/${need}` : grip > 0 ? `${grip}/${need}` : `${need}`, ...(how.warns ? { color: WARN } : {}), says: how.rises !== null && will === grip ? how.rises.says : rules.means(v, f, "catch") };
+    const { rules } = this.o, v = this.view as Fight, { caught, far, need, grip, will } = how, never = this.uncatchable(f) && need === null, at = this.catchAt(f), m = this.mark(f), z = this.z, had = rules.pull(v, f), eased = !caught && had !== null && need !== null && need < had;
+    const is: (Token & { readonly says: string }) | null = never && rules.haulers(f.kind) !== null ? /* a hand struck out stood at the Barrier, which asks for hands (2026-12-24) */ ((on) => ({ icon: "draws" as const, n: on > 0 ? `${on}/${rules.haulers(f.kind)}` : `${rules.haulers(f.kind)}`, says: rules.means(v, f, "hands") }))(handsOn(v, f.id).length) : never ? { icon: "never", says: rules.means(v, f, "never") } : far ? { icon: "far", dots: rules.reach(v, f)?.by == null ? 1 : 0, says: rules.means(v, f, "far") } : caught ? { icon: "caught", color: HERS, /* what it falls to stands behind what it is now, as at her blood: "10/12" was taken for now (asked for so, 2026-12-23) */ ...(how.loosens?.n === undefined ? {} : { n: `${grip}/${need}` }), says: rules.means(v, f, "caught") } : need === null ? null : /* the ring with its number is the sign, and no fist beside it (the owner's choice, asked for so, 2026-12-23) */ /* what it comes to next turn stands in its place, not beside it (asked for so, 2026-12-24) */ { ...(how.rises !== null && will === grip ? { dots: 1 } : {}), n: will !== grip ? `${grip}→${will}/${need}` : /* what is in the hand would make it easier to catch (Convoy Line: asked for so, 2026-12-24) */ eased ? `${had}→${need}` : how.rises !== null ? `${grip > 0 ? grip : ""}→${how.rises.grip}/${need}` : grip > 0 ? `${grip}/${need}` : `${need}`, ...(how.warns ? { color: WARN } : eased ? { color: C.good } : {}), says: how.rises !== null && will === grip ? how.rises.says : rules.means(v, f, "catch") };
     const more = this.drags(f.id) ? [] : [...(how.loosens === null ? [] : [how.loosens]), /* it cannot be caught yet, and can then */ ...(how.rises !== null && need === null ? [{ n: `→${how.rises.grip}/${how.rises.pull}`, dots: 1, says: how.rises.says }] : []), ...(this.besides_.get(f.id) ?? [])];
     // One that blocks for her has nothing on it: what is said of it stands before its number.
     // No ring stands round it, so that it is free next turn is said by an icon and not by a number of the ring.
@@ -3961,7 +3976,7 @@ export class Stage {
           if (e.color === PLATE && !this.phone && this.o.her.shard?.(t, Math.floor(w * 97) % (/* an engine or half a bow comes off only where a hull breaks */ e.n > 14 ? 8 : 4), (e.size > 11 && e.n <= 12 ? /* in her grip it only sheds slivers */ 3.4 : 7.5) * s, e.of) === true) { t.restore(); continue; }
           t.beginPath(); t.moveTo(-s, -s * 0.5); t.lineTo(s * 0.5, -s * (0.3 + 0.5 * w)); t.lineTo(s, s * 0.35); t.lineTo(-s * 0.4 * u, s * 0.6); t.closePath(); t.fill(); t.stroke(); t.restore();
         }
-      } else if (e.k === "ray") { t.globalAlpha = faint; ray(t, e.a, e.b, e.r, q, z); }
+      } else if (e.k === "ray") { t.globalAlpha = faint; if (e.wide === undefined) ray(t, e.a, e.b, e.r, q, z); else glare(t, e.a, e.wide, e.b, e.r, q, z); }
       // Fine stuff thrown off: most of it dust, drawn out while it is quick, and nothing falls out here.
       else if (e.k === "bits") {
         t.strokeStyle = e.color; t.lineCap = "round";

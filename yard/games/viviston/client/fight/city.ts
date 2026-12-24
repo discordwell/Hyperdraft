@@ -31,3 +31,16 @@ export function ray(t: CanvasRenderingContext2D, a: Spot, b: Spot, wide: number,
   const c = t.createRadialGradient(b.x, b.y, 0, b.x, b.y, wide * 1.3); c.addColorStop(0, `rgba(255,240,205,${0.75 * on})`); c.addColorStop(0.4, `rgba(255,214,140,${0.3 * on})`); c.addColorStop(1, "rgba(255,190,100,0)"); t.fillStyle = c; t.beginPath(); t.arc(b.x, b.y, wide * 1.3, 0, 7); t.fill();
   t.restore();
 }
+/** Every mirror of the city on one ship: fine rays out of all of it, which meet there one after the other and leave it white. `wide`: how wide the city is. */
+export function glare(t: CanvasRenderingContext2D, a: Spot, wide: number, b: Spot, r: number, q: number, z: number): void {
+  const fades = Math.min(1, (1 - q) / 0.4), many = 26;
+  t.save(); t.globalCompositeOperation = "lighter"; t.lineCap = "round";
+  for (let i = 0; i < many; i++) {
+    const on = Math.min(1, Math.max(0, (q - 0.012 * i) / 0.1)) * fades; if (on <= 0) continue;
+    const u = ((i * 0.618) % 1) * 2 - 1, v = ((i * 0.382 + 0.2) % 1) * 2 - 1, from = { x: a.x + 0.5 * wide * u, y: a.y + 0.16 * wide * v }, to = { x: b.x + 0.12 * r * v, y: b.y + 0.12 * r * u };
+    const c = t.createLinearGradient(from.x, from.y, to.x, to.y); c.addColorStop(0, `rgba(255,226,170,${0.35 * on})`); c.addColorStop(1, `rgba(255,248,228,${0.8 * on})`);
+    t.strokeStyle = c; t.lineWidth = (i % 5 === 0 ? 2.4 : 1.1) * z; t.beginPath(); t.moveTo(from.x, from.y); t.lineTo(to.x, to.y); t.stroke();
+  }
+  const met = Math.min(1, q / 0.3) * fades, c = t.createRadialGradient(b.x, b.y, 0, b.x, b.y, r * 1.5); c.addColorStop(0, `rgba(255,252,240,${0.95 * met})`); c.addColorStop(0.25, `rgba(255,228,170,${0.6 * met})`); c.addColorStop(0.6, `rgba(255,170,90,${0.2 * met})`); c.addColorStop(1, "rgba(255,150,70,0)");
+  t.fillStyle = c; t.beginPath(); t.arc(b.x, b.y, r * 1.5, 0, 7); t.fill(); t.restore();
+}

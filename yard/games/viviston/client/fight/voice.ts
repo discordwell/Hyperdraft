@@ -175,6 +175,8 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       case "looms": looms = e.by ?? null; return sound.thins(n);
       // She goes for a ship with all she has: her breath, held.
       case "ram": return sound.brace({ gain: -2 });
+      // A line goes out from ship to ship and is taut at once.
+      case "strung": return sound.taut({ gain: -3 });
       // The city asks for a quarter of itself, over the radio; the ship it hits says the rest.
       case "city": return sound.word();
       // What holds is heard as a weight that she takes in the bone; what does not says so as it is gone (asked for so, 2026-12-23).

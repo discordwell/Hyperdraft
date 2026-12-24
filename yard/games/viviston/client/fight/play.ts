@@ -358,7 +358,7 @@ function happen({ e, takes, last, shatters: broken, hull }: Beat, s: Stage, v: F
     case "dark": if (e.left !== undefined) v.lights = e.left; break;
     // She goes for the ship that is held out before her brow, and the hurt that comes next is the blow itself (Dead Ahead: asked for so, 2026-12-24).
     case "ram": s.runsDown(e.to ?? "", takes / 1000, n); break;
-    case "city": s.add({ k: "ray", a: s.window, b: at(e.to ?? ""), r: s.radius(e.to ?? "") * 0.8, from: now, life: 0.9 }); break;
+    case "city": s.glares(e.to ?? ""); break;
     case "blast": { s.goesOff(id); s.jolt(1); const hit = later.find((q) => HITS.has(q.e.t) && q.e.by === id); if (hit !== undefined) seen.add(hit.e); /* its blow needs no mark */ break; }
     case "block": case "blank": case "wound": case "batter": {
       if (ribAt !== null) s.fallen(e.by ?? "", ribAt);

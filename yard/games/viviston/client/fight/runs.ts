@@ -1,6 +1,7 @@
 // She runs a ship down: the hand that has it swings it out before her brow, she draws back, goes into it with all she carries, and it is thrown back into its bay
 // (Dead Ahead: asked for so, 2026-12-24).
 import type { Spot } from "./arms-types.ts";
+import type { Foe } from "./seam.ts";
 import type { Away } from "./strikes.ts";
 
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
@@ -32,4 +33,10 @@ export class Runs {
     }
     return out;
   }
+}
+/** A ship that does nothing this turn, though nobody holds it, has lost its way and rolls about its middle (Pile-Up: asked for so, 2026-12-24). */
+export function adrift(all: readonly Foe[], now: number, had: ReadonlyMap<string, Away>): ReadonlyMap<string, Away> {
+  if (all.length === 0) return had; const out = new Map(had);
+  for (const f of all) { const a = out.get(f.id) ?? { x: 0, y: 0, lean: 0, how: 0 }; out.set(f.id, { ...a, lean: a.lean + 0.34 * Math.sin(1.3 * now + f.slot) }); }
+  return out;
 }
