@@ -187,7 +187,7 @@ export const passedDown = (d: CourseCardData): CourseCardData => ({
 
 /**
  * The deal's bound: a card whose words say "the next card" or "every card to the right" fires once a Work, whatever
- * stands before it. Without it a Swing Through before a Swing Through before a Shim doubled again with each card added.
+ * stands before it. Without it a Once More before a Once More before a Step Up doubled again with each card added.
  * A Brace asks whether "a card to the right" digs, so it says neither.
  */
 const saysEither = (d: CourseCardData, own: number): boolean =>
@@ -230,7 +230,7 @@ const HITS: ReadonlySet<CourseOp["op"]> = new Set<CourseOp["op"]>([
 ]);
 const hurtsNone = (ops: readonly CourseOp[]): CourseOp[] => ops.filter((op) => !HITS.has(op.op)).map((op) => (op.op === "foldMend" ? { ...op, who: null } : op));
 
-/** A card as a run under the deal plays it: with no hit, so its face says none; the walls by a Raise the Fold gain and strike nobody. */
+/** A card as a run under the deal plays it: with no hit, so its face says none; the walls by a Ring Wall gain and strike nobody. */
 export const harmless = (d: CourseCardData): CourseCardData => ({ ...d, ops: hurtsNone(d.ops), ...(d.onBuild === undefined ? {} : { onBuild: hurtsNone(d.onBuild) }), ...(d.onFace === undefined ? {} : { onFace: hurtsNone(d.onFace) }) });
 
 /**
@@ -258,7 +258,7 @@ export function sendBack(es: EncSim, c: CourseState, blow: LandedOnYou, struck: 
 /** How often a card or a thing fires in a Work, where a deal has a word on it (`WorkRules.fires`). */
 export function firesRule(game: Game): Pick<WorkRules, "fires"> {
   if (passesDown(game)) return { fires: (s, times) => (saysEither(s.data, s.tier) ? 1 : times) };
-  // What fires the laid card once more (a Guide Stone before it) still does; with no card left in the hand it does not fire.
+  // What fires the laid card once more (a Twin Cairn before it) still does; with no card left in the hand it does not fire.
   if (oneCard(game)) return { fires: (s, times, left) => (!s.laid ? times : left === 0 ? 0 : left + times - 1) };
   return {};
 }

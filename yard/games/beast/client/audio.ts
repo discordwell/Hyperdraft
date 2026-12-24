@@ -16,16 +16,18 @@ import { closing } from "./script-shots.ts";
 import { unlit } from "./all-along.ts";
 import { inQuiet } from "./quiet.ts";
 import { refuse, refusedBy, stoodUp } from "./skin/no.ts";
-import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, soundOf, touchSound } from "../audio/cues.ts";
+import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, follows, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
+import { FAR } from "../mechanics/cage/foes/scp_1471.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { LAST_TURN } from "../content/act3/script.ts";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { lastDoor } from "./last-door.ts";
+import { stepsOf } from "./from-far.ts";
 import { FEAR, FEAR_BED, isAfraid } from "./low-health.tsx";
 import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
-import { hisLamps, standOf } from "./table.tsx";
+import { cageOf, hisLamps, standOf, turnShown } from "./table.tsx";
 import { tapeNow } from "./rewind.tsx";
 import { justPaid, wonModel } from "./room-behind.tsx";
 import { endOf, moveOf, rewardPart } from "./turns.ts";
@@ -81,6 +83,17 @@ const theyThin = (m: Model): boolean => {
   const o = m.shown ?? m.obs;
   return m.told?.script?.turn === LAST_TURN && m.told.script.over === true && o?.screen.view === "encounter" && o.screen.enemies.some((e) => e.enemy === BOSSES_LATER.enemies.spider && standOf(m, e.uid as unknown as number) === "loose");
 };
+
+/** The steps SCP-1471 still has to go, as the page shows it; null where it is not, or not loose. */
+const stepsLeft = (m: Model): number | null => (turnShown(m)?.cage ?? cageOf(m.shown ?? m.obs))?.things.map(stepsOf).find((n) => n !== null) ?? null;
+/**
+ * The step it has just taken, heard as it is seen to take it (2026-12-24). Nothing as it stands there at first, as a step is
+ * taken back, or as it has struck and is far away again: that is silent, as asked.
+ */
+function stepHeard(from: Model, to: Model): readonly (SoundAsk & { readonly sound: BeastSound })[] {
+  const [was, now] = [stepsLeft(from), stepsLeft(to)];
+  return was === null || now === null || now >= was || (was === FAR && now === 1) ? [] : follows(now);
+}
 
 /** What the page itself makes heard: `Heard`'s, and the card held as it comes over what it can be played on. */
 function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: BeastSound }) | null {
@@ -187,7 +200,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     // How one page becomes the next is heard as what his camera does (turns.ts; 2026-12-23), and so is each picture of a
     // story laid over a page, and of a run's end.
     // A run that is won ends in one sound, its own (`run.won`), and one lost to a blow stops at the fight's own picture: his desk fell in that (beats.tsx `fallsBeats`).
-    page: (from, to, o, m) => (from === "fight" && o?.screen.view === "over" && (o.screen.result === "won" || (m !== null && tapeNow(m) !== null)) ? null : turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost")),
+    // A page come back to by UNDO is not heard to open, and nothing on it is heard again.
+    page: (from, to, o, m) => (m?.shell.back === true || (from === "fight" && o?.screen.view === "over" && (o.screen.result === "won" || (m !== null && tapeNow(m) !== null))) ? null : turnSound(from, to, o?.screen.view === "over" && o.screen.result === "lost")),
     over: (from, to, o) => {
       // The opening's first picture comes as its page does, and is heard with it.
       if (to === "intro:0") return null;
@@ -210,17 +224,20 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
       return lastDoor(m.won?.shown) === "boss" ? 80 : m.told?.won === true ? HUM : 20;
     },
     model: (from, to) => {
+      if (to.shell.back === true && from.obs !== to.obs) return null;
       if (from.scene !== to.scene && to.obs?.screen.view === "over") return TURN_SOUND.shutter;
       // As the page goes, not at the press: it stands until the card he took is in his deck (stops.ts `keeps`; 2026-12-23).
       if (rewardPart(from.shown ?? from.obs) === "card" && rewardPart(to.shown ?? to.obs) === "trophy") return TURN_SOUND.swing;
-      return modelSound(from, to);
+      const own = modelSound(from, to), step = stepHeard(from, to);
+      return step.length === 0 ? own : own === null ? step : [own, ...step];
     },
     // LN673 (2026-12-20): a bed's file is fetched when its bed is first wanted, as block world's are. Regression (the
     // Mac's browser check of the hosted build): the press that unlocks sound on the title made every bed's element, and
     // the browser fetched all seven beds (about 15 MB) before the run had played one.
     loads: "wanted",
-    // The bed of the fight behind START is fetched while the run is set up, and nothing on the title (asked for so, 2026-12-23).
-    fetches: (page) => (page === "newRun" ? [bedFor("fight", { act: 1, boss: false })].filter((id) => beds[id] !== undefined) : []),
+    // The bed of a run's first fight is fetched on the page the run is started from, once that page's own plays: on a first
+    // visit that fight had no music for 4.5 s (asked for so, 2026-12-23). Since 2026-12-24 the title starts the runs.
+    fetches: (page) => (page === "title" || page === "newRun" ? [bedFor("fight", { act: 1, boss: false })].filter((id) => beds[id] !== undefined) : []),
   };
 }
 

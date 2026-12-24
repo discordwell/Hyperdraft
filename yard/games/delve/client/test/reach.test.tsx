@@ -23,7 +23,7 @@ import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
 import { alone } from "../../test/helpers/alone.ts";
-import { courseOf, marksOf, pastWalls, reachingMoves } from "../table.tsx";
+import { courseOf, encounterOf, marksHere, marksOf, pastWalls, reachingMoves } from "../table.tsx";
 
 const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
 
@@ -63,19 +63,25 @@ const thief = Object.values(game.content.enemies).find((e) => e.name === "Lamp-t
 
 /** The blows over the foes' heads, by their signs. */
 const chipsOf = (page: string) => [...page.matchAll(/data-chip-glyph="(hit|reach)"/g)].map((m) => m[1]);
+/** What the first foe's hover says of the hits it has that pass walls: its row's title on the page, and its words. */
+function reachSaid(s: DelveState): { readonly listed: boolean; readonly line: string | undefined } {
+  const o = engine.observe(s), e = encounterOf(o.inner)!.enemies[0]!;
+  const mark = marksHere(o, e, o.turn!.after).find((k) => k.glyph === "reach");
+  return { listed: mark !== undefined && new RegExp(`data-lists="[^"]*${mark.tip.title}`).test(render(s)), line: mark?.tip.line };
+}
 const walls = (s: DelveState) => (courseOf(engine.observe(s))?.blocks ?? []).flatMap((b) => (b.stands?.wall === true ? [b.stands.health] : []));
 
 describe("a foe whose hits pass walls", () => {
-  it("the Lamp-thief's Snatch takes health and leaves every wall whole, and its plate says so before it does and the walls while it stands", () => {
+  it("the Lamp-thief's Snatch takes health and leaves every wall whole, and its hover says so before it does and the walls while it stands", () => {
     // It slips in first, past a Work with nothing laid, and shows its Snatch as the walls go up.
     const laid = layAll(press(fight("delve_fight_306", ["wall", "wall", "brace", "pick", "pick"]), KEY.work), "wall");
     if (laid.inner.screen.screen !== "encounter") throw new Error("no fight");
     const next = laid.inner.screen.enc.enemies[0]!.intent?.action;
     expect(thief.pattern.actions.find((a) => a.id === next)?.name).toBe("Snatch");
     const before = render(laid);
-    // Over its head, in the arrow's place, and listed under it.
+    // Over its head, in the arrow's place, and in its hover.
     expect(chipsOf(before)).toEqual(["reach"]);
-    expect(before).toContain(html("Its Snatch reaches past your walls. Your Guard still takes it first."));
+    expect(reachSaid(laid)).toEqual({ listed: true, line: "Its Snatch reaches past your walls. Your Guard still takes it first." });
     // The fight itself.
     const built = engine.observe(laid).turn!.after.walls.map((w) => w.health);
     const struck = press(laid, KEY.work);
@@ -99,7 +105,7 @@ describe("a foe whose hits pass walls", () => {
     expect(pastWalls(engine.observe(s))).toBeNull();
     const page = render(s);
     expect(page).toContain(html(wallLine(null)));
-    expect(page).toContain(html("Its Snatch reaches past your walls, but a card on your blocks makes them take it this turn."));
+    expect(reachSaid(s)).toEqual({ listed: true, line: "Its Snatch reaches past your walls, but a card on your blocks makes them take it this turn." });
     // Its blow is a plain one that turn, and says no more that it passes them.
     const snatch = press(fight("delve_fight_306", ["wall", "getbehind", "getbehind", "getbehind", "getbehind"]), KEY.work);
     expect([snatch, layAll(snatch, "getbehind")].map((x) => chipsOf(render(x)))).toEqual([["reach"], ["hit"]]);
@@ -111,25 +117,24 @@ describe("a foe whose hits pass walls", () => {
     // 2026-12-22 (the foes' round): the Foreman's Sweep passes walls on Regular as on Hard, where it did on Hard alone.
     for (const d of ["regular", "hard"] as const) expect(of(d, foe("Foreman")), d).toEqual([{ name: "Sweep", whole: true }]);
     // No foe's reach is Hard's alone now, so a Sweep that lands as the wolf's Bite on Hard says which of the two is read.
-    const move = (enemy: string, name: string) => game.content.enemies[enemy as EnemyId]!.pattern!.actions.find((a) => a.name === name)! as { effect: ActionDef["effect"]; hardEffect?: ActionDef["effect"] };
-    const sweep = move(foe("Foreman"), "Sweep");
-    const was = sweep.hardEffect;
+    // The content never changes under a run (core's `fact`), so it is another Sweep that stands in the Foreman's pattern here.
+    const actions = (enemy: string) => game.content.enemies[enemy as EnemyId]!.pattern!.actions as readonly ActionDef[] as ActionDef[];
+    const his = actions(foe("Foreman")), at = his.findIndex((a) => a.name === "Sweep"), was = his[at]!;
     try {
-      sweep.hardEffect = move("delve_wolf", "Bite").effect;
+      his[at] = { ...was, hardEffect: actions("delve_wolf").find((a) => a.name === "Bite")!.effect };
       expect([of("regular", foe("Foreman")), of("hard", foe("Foreman"))]).toEqual([[{ name: "Sweep", whole: true }], []]);
     } finally {
-      sweep.hardEffect = was!;
+      his[at] = was;
     }
     expect(of("hard", "delve_wolf")).toEqual([]);
     expect(of("hard", foe("The King")).map((x) => [x.name, x.whole])).toEqual([["Stand in the Dark", true], ["Great Blow", false]]);
   });
 
-  it("on the meadow's dark says such a hit passes Guard too, and in the light that Guard takes it first", () => {
+  // 2026-12-24, as asked: Guard meets every hit, so the dark on the meadow takes nothing from this line.
+  it("says that Guard still takes such a hit first, in the meadow's dark and in the light", () => {
     const foe = { uid: 2, name: "Great Digger", front: false, night: false, snaps: 0 };
-    const said = (lit: boolean, hat = false) => marksOf({ ...foe, lit }, "fell", null, hat, { moves: [{ name: "Dig Under", whole: true }], held: false }).find((k) => k.glyph === "reach")!.tip.line;
-    expect(said(false)).toBe("Its Dig Under reaches past your walls, and from the dark past your Guard too.");
-    expect(said(true)).toBe("Its Dig Under reaches past your walls. Your Guard still takes it first.");
-    expect(said(false, true)).toBe(said(true));
+    const said = (lit: boolean) => marksOf({ ...foe, lit }, "fell", null, false, { moves: [{ name: "Dig Under", whole: true }], held: false }).find((k) => k.glyph === "reach")!.tip.line;
+    expect([said(false), said(true)]).toEqual(Array(2).fill("Its Dig Under reaches past your walls. Your Guard still takes it first."));
     expect(marksOf({ ...foe, lit: true }, "fell").some((k) => k.glyph === "reach")).toBe(false);
   });
 });

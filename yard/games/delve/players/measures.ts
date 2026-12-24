@@ -229,7 +229,7 @@ export type ForkRun = RunRecord & { readonly deck: string; readonly control: str
 const wonRun = (r: RunRecord): boolean => r.result === "won";
 
 /**
- * The road whose cards a kind is (synthesis 2.4): the cairn road's Drive Home and Cairn, the mason's Raise the Fold,
+ * The road whose cards a kind is (synthesis 2.4): the cairn road's Drive Home and Cairn, the mason's Ring Wall,
  * Drystone Wall and Topple, the smith's Temper, Hone and edges. Null for every other card.
  */
 export function roadOfKind(key: string): Road | null {

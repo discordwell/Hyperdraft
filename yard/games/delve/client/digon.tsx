@@ -18,15 +18,11 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { DIG_ON, digOnOreWords } from "../mechanics/course/digon.ts";
-import { timesWord } from "../mechanics/course/words.ts";
 import { type ArrivalView, oneOf } from "../mechanics/noise/index.ts";
-import { game } from "../content/index.ts";
-import { noiseTuning } from "../mechanics/noise/tuning.ts";
-import { stepsInWords } from "../mechanics/noise/waits.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { metalInk } from "./bar.tsx";
 import { figureAspect, look } from "./art.tsx";
-import { useLively } from "./lively.ts";
+import { useFilms, useLively } from "./lively.ts";
 import { useComes } from "./won.tsx";
 import type { OpenFace } from "./shape.tsx";
 import { doingArt } from "./foe-looks.ts";
@@ -51,7 +47,10 @@ export function RoomOpens(props: { /** The room is the fight's own, which stays 
   return props.stays === true ? <style>{css}</style> : <OutOfDark long={1.6} z={-1} css={css} />;
 }
 /** The act's map after it, out of the same dark. */
-export const MapOpens = () => (useLively() ? <OutOfDark long={1.2} z={2} css="" /> : null);
+export function MapOpens() {
+  const [opens] = useState(useFilms());
+  return opens ? <OutOfDark long={1.2} z={2} css="" /> : null;
+}
 
 function OutOfDark(props: { readonly long: number; readonly z: number; readonly css: string }) {
   return (
@@ -61,16 +60,18 @@ function OutOfDark(props: { readonly long: number; readonly z: number; readonly 
   );
 }
 
-/** Numbers in a list: "20, 42 and 66". */
-const listed = (ns: readonly number[]): string => `${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}`;
-
-/** What a press does, in words: the ore, who waits for it and when he comes in, and how often more she may. */
+/**
+ * What a press does, in words: the ore, and what it makes of him who waits, or whom it wakes. As asked (2026-12-24): "what
+ * she gets, what it makes of him; the rest to the wiki", which has how often she may, the price and when he steps in.
+ */
 export function digOnWords(f: OpenFace): string {
   if (f.left === 0) return "This seam is dug out.";
   const { who, was } = f.more;
-  const goes = was === null ? `Its noise wakes ${oneOf(who.name)} with ${who.hp} health, which joins ${f.boss} and steps in front of him ${stepsInWords(noiseTuning(game))}.` : `The ${was.name} waiting with ${f.boss} comes with ${who.hp} health, not ${was.hp}${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.`;
-  const grown = was === null ? "" : grewWords(f.grew, was, f.boss);
-  return `${grown === "" ? "" : `${grown} `}Take ${digOnOreWords(f)} at ${f.loud} noise. ${goes} You can do this ${timesWord(f.left)}${f.made > 0 ? " more" : ""} here${f.left > 1 ? `, to ${listed(f.steps)} health` : ""}. Once you take or skip what's offered, you leave the seam.`;
+  const makes =
+    was === null
+      ? `The noise wakes ${oneOf(who.name)} with ${who.hp} health. It goes to wait with ${f.boss}.`
+      : `The ${was.name} waiting with ${f.boss} grows from ${was.hp} health to ${who.hp}${who.hit === was.hit ? "" : `, and its hits from ${was.hit} to ${who.hit}`}.${grewWords(f.grew, was)}`;
+  return `You get ${digOnOreWords(f)}. ${makes}`;
 }
 
 /** What Skip's tooltip adds while she may still dig on and the choice is the page's last (2026-12-23: a first-time player lost the face to it, and nothing had said so). */
@@ -118,7 +119,7 @@ function OreFlies(props: { readonly h: number; readonly metal: number }) {
  */
 type Dug = { readonly n: number | null; readonly before: OpenFace | null; readonly heard: boolean };
 function useDug(face: OpenFace): Dug {
-  const lively = useLively();
+  const lively = useFilms();
   const [seen, setSeen] = useState<Dug & { readonly face: OpenFace }>({ face, n: null, before: null, heard: true });
   if (face.made !== seen.face.made) {
     const dug = face.made > seen.face.made && lively;

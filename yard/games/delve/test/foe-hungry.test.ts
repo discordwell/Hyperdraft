@@ -92,7 +92,7 @@ describe("the Lamp-eater eats her newest light and grabs her", () => {
     expect([onMender(t), onMender(none)], "Lamp in the Eyes strikes once for each light").toEqual([1, 0]);
   });
 
-  it("a Waymark's light goes out and the Cairn stays and counts; it burns there again when the eater falls", () => {
+  it("a Lamp Cairn's light goes out and the Cairn stays and counts; it burns there again when the eater falls", () => {
     const f = fight([{ stands: "waymark" }], { foes: [EATER, { key: "tender" }] });
     const cairns = (s: GameState) => fedCount(courseIn(s, game), dataFn(game), "cairn");
     const t = asShown(f);

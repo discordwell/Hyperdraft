@@ -6,7 +6,7 @@
 
 import type { Rect } from "../../../../packages/shell/src/game.ts";
 import type { Opening } from "../shape.tsx";
-import { textW, wrap } from "./rect.tsx";
+import { lineW, wrap } from "./rect.tsx";
 
 /** What a place keeps from whatever stands beside it, over a plate for the tag on its corner (Wren's health after the turn), and past the last block for what stands out there (a shield's rim). */
 const GAP = 8;
@@ -34,14 +34,14 @@ export const ON_GROUND = { pad: { x: 10, y: 6 }, over: 12, gap: 4, most: 30, lea
 export function openingOn(ground: Rect, o: Pick<Opening, "over" | "title">): (Rect & { readonly px: number }) | null {
   const { pad, over, gap, most, least, lead } = ON_GROUND;
   const w = ground.w - 2 * pad.x;
-  const overs = o.over === null ? { lines: 0, fits: true } : wrap(o.over.toUpperCase(), over, w, "caps");
+  const overs = o.over === null ? { lines: 0, fits: true } : wrap(o.over, over, w, "display");
   if (!overs.fits) return null;
   for (let px = most; px >= least; px--) {
-    const title = wrap(o.title.toUpperCase(), px, w, "caps");
+    const title = wrap(o.title, px, w, "display");
     const h = Math.ceil((title.lines * px + overs.lines * over) * lead + (overs.lines > 0 ? gap : 0) + 2 * pad.y);
     if (!title.fits || h > ground.h) continue;
     const whole = title.lines === 1 && overs.lines < 2;
-    const wide = whole ? Math.min(ground.w, Math.ceil(Math.max(textW(o.title.length, px, "caps"), textW(o.over?.length ?? 0, over, "caps"))) + 2 * pad.x) : ground.w;
+    const wide = whole ? Math.min(ground.w, Math.ceil(Math.max(lineW(o.title, px, "display"), lineW(o.over ?? "", over, "display"))) + 2 * pad.x) : ground.w;
     return { x: Math.round(ground.x + (ground.w - wide) / 2), y: Math.round(ground.y + (ground.h - h) / 2), w: wide, h, px };
   }
   return null;

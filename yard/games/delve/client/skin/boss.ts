@@ -11,7 +11,7 @@ import type { Blow } from "./foes.ts";
 import { modelOf } from "./cast.ts";
 import { surface } from "./paint.ts";
 import { chance, chip, type View } from "./pieces.ts";
-import { Model, cached } from "./voxels.ts";
+import { Model, Raster, cached, type Standing } from "./voxels.ts";
 
 export const clamp = (x: number) => Math.min(1, Math.max(0, x));
 export const part = (t: number, a: number, b: number) => clamp((t-a)/(b-a));
@@ -29,6 +29,20 @@ export type Sprite = { readonly img: HTMLCanvasElement; readonly x: number; read
 export const sprite = (m: Model, k = 1): Sprite => { const s = m.stand(false, k); return { img: surface(s.raster), x: s.x, y: s.raster.h-s.y }; };
 export const put = (v: View, s: Sprite, x: number, y: number, alpha = 1) =>
   v.stamp(s.img, (Math.round(x/v.unit)-s.x)*v.unit, (Math.round(y/v.unit)-s.y)*v.unit, s.img.width*v.unit, s.img.height*v.unit, alpha);
+
+/** A picture in one of several, and where its own corner is there, in cells from the left and up. */
+export type Laid = Standing & { readonly u: number; readonly v: number };
+/** Pictures laid over one another, the later over the earlier. */
+export function laid(all: readonly Laid[]): Standing {
+  const parts = all.map(p => ({ ...p, u: Math.round(p.u), v: Math.round(p.v) }));
+  const left = Math.min(...parts.map(p => p.u-p.x)), foot = Math.min(...parts.map(p => p.v-p.y));
+  const w = Math.max(...parts.map(p => p.u-p.x+p.raster.w))-left, h = Math.max(...parts.map(p => p.v-p.y+p.raster.h))-foot, r = new Raster(w, h);
+  for (const p of parts) {
+    const a = p.u-p.x-left, b = h-(p.v-p.y-foot)-p.raster.h;
+    for (let j = 0; j < p.raster.h; j++) for (let i = 0; i < p.raster.w; i++) { const ink = p.raster.pixels[j*p.raster.w+i]!; if (ink !== "") r.pixels[(b+j)*w+a+i] = ink; }
+  }
+  return { raster: r, x: -left, y: -foot };
+}
 
 /** A thing turned so many degrees about its joint, in the plane of the stage. */
 export const turned = (degrees: number, build: (m: Model) => void): Model => {
@@ -75,6 +89,8 @@ export class Boss {
   protected fell: (Body & { readonly t0: number }) | null = null;
   /** How long (ms) his fall takes. */
   protected readonly falls: number = 0;
+  /** The ore of the fight is in him, and is dug out of him. */
+  readonly holdsOre: boolean = false;
 
   /** The room is his: he stands in it, or has just gone down in it. */
   get here(): boolean { return this.who !== null; }

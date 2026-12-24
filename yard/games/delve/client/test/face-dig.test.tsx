@@ -3,8 +3,8 @@
 // digs from a dig rule of its own (client/table.tsx `digFires`, `faceSoft`: the card's printed digs at each fire's tier,
 // up to the seam's ore before the Work), and the fight digs by the module's (ops/dig.ts `dig`, `digsHere`). They parted:
 // - Keld's Stamp: a Pick digs no more and hits, and the face said it dug;
-// - the Auger digs a seam of any metal (`deep`), and the face said it was too soft and hit;
-// - Dowsing to its left adds ore, Hammer and Gad digs the seam out first, a Pick after Follow the Vein digs first, and
+// - the Deep Drill digs a seam of any metal (`deep`), and the face said it was too soft and hit;
+// - Behind the Ore to its left adds ore, Strip the Seam digs the seam out first, a Pick after Follow the Vein digs first, and
 //   the face counted the ore the seam held before the Work.
 // Held here over every card that digs, laid on the face at two tiers, on a soft seam and a hard one, with and without
 // Keld's Stamp, alone and after each card that changes the seam or fires it twice.
@@ -98,7 +98,7 @@ function lays(): Lay[] {
 }
 
 describe("the face's dig is the fight's dig (LN446, LN457)", () => {
-  it("finds every card that digs, the Auger that digs any metal among them", () => {
+  it("finds every card that digs, the Deep Drill that digs any metal among them", () => {
     expect(DIGGERS).toEqual(expect.arrayContaining(["pick", "mattock", "auger"]));
     expect((KINDS.auger.course as CourseCardData).deep).toBe(true);
   });
@@ -120,7 +120,7 @@ describe("the face's dig is the fight's dig (LN446, LN457)", () => {
       const said = digFires(o);
       const want = took === 0 ? null : { took, hits: fires.filter((n) => n === 0).length };
       if (JSON.stringify(said) !== JSON.stringify(want)) wrong.push(`${where}: the face says ${JSON.stringify(said)}, the fight digs ${JSON.stringify(fires)}`);
-      // Its words name no share of a seam smaller than the dig (Dowsing adds ore in the Work).
+      // Its words name no share of a seam smaller than the dig (Behind the Ore adds ore in the Work).
       const share = said === null ? null : /digs (\d+) of the seam's (\d+)/.exec(digWords(o.turn!.course, said));
       if (share !== null && Number(share[1]) > Number(share[2])) wrong.push(`${where}: the face's words say it digs ${share[1]} of its ${share[2]}`);
       // The face says the card is too soft only where it digs nothing, and says why whenever a seam with ore was too

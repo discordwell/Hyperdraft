@@ -12,10 +12,12 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
-import { step } from "../../../../packages/core/src/index.ts";
+import { observe, step } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
-import { edit, putIn, read } from "../../test/helpers/cage-fixture.ts";
+import { edit, putIn, read, toHand } from "../../test/helpers/cage-fixture.ts";
 import { game as pack } from "../../content/index.ts";
+import type { KindKey } from "../../mechanics/cage/cards.ts";
+import { kindId } from "../../mechanics/cage/cards.ts";
 import client from "../index.tsx";
 import type { EndOffer, Shape } from "../shape.tsx";
 import { turnOf } from "../turn.tsx";
@@ -43,11 +45,13 @@ const two = ((): GameState => {
   return s;
 })();
 
-function page(s: GameState, w: number, h: number): string {
+/** The page, with a card of the hand in the air where one is named. */
+function page(s: GameState, w: number, h: number, held: number | null = null): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(s as Shape["state"]);
   store.settleNow();
+  if (held !== null) store.send({ kind: "local", msg: { t: "aim", card: held } });
   const b = boxFor({ w, h }, h < 500 ? "phone" : "desk");
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
@@ -163,5 +167,47 @@ describe("what an end of the turn costs", () => {
     expect(o.hits.unknown).toBe(true);
     for (const [w, h] of [[1728, 934], [750, 340]] as const) expect(row(page(s, w, h), "press").text).toBe(o.costs === 0 ? "−?HEALTH" : `−${o.costs}+?HEALTH`);
     expect(costTip(o).line).toContain("it may be more");
+  });
+});
+
+// As asked (2026-12-24): a dare that the turn's end would lose said its 7 health once it lay there, and nothing while it was
+// still in the air.
+describe("a dare this turn's end would lose", () => {
+  const DARES = ["bet_i_can", "winner_takes", "last_to_leave", "bet_cant"] as const satisfies readonly KindKey[];
+  const dared = (k: KindKey, x: Setup): { readonly s: GameState; readonly uid: number } => {
+    const s = encounterState(pack, { caseId: "beast_moths" as CaseId, difficulty: "regular", soured: false, deck: [...deck, { card: kindId(k), upgraded: false, tier: 0 }], relics: [], flags: [], hp: 70 } as never, 1);
+    const uid = Number(Object.entries(s.run.deck).find(([, c]) => c.card === kindId(k))![0]);
+    return { s: edit(given(s, x), (es) => void toHand(es, uid as never), pack), uid };
+  };
+  const SETUPS: readonly (readonly [string, Setup])[] = [["one in, the bars hold", { caged: [0], bars: 60, block: 99 }], ["one in, short", { caged: [0], bars: 1, block: 99 }], ["all in", { caged: [0, 1, 2], bars: 60, block: 99 }], ["nobody in", { block: 99 }]];
+
+  it("costs in the air what it costs once it lies there, and what the press then takes", () => {
+    let lost = 0;
+    for (const [name, x] of SETUPS)
+      for (const k of DARES) {
+        const { s, uid } = dared(k, x), l = observe(pack, s).legal.find((y) => y.action.t === "play" && Number(y.action.card) === uid);
+        if (l === undefined) continue;
+        const r = step(pack, s, l.action, { events: false });
+        if (!r.ok) throw new Error("refused");
+        const says = (ends: readonly EndOffer[]) => ends.filter((o) => o.dare.lost.length > 0).map((o) => [o.payload, o.costs]);
+        const air = turnOf(pack, s)!.previews[l.key as string]!.ends ?? [], down = pressed(r.state);
+        expect([name, k, says(air)]).toEqual([name, k, says(down)]);
+        for (const o of air) expect([name, k, o.payload, o.costs]).toEqual([name, k, o.payload, r.state.run.hp - end(r.state, o.payload).run.hp]);
+        lost += air.length;
+      }
+    expect(lost).toBeGreaterThan(3);
+  });
+
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("shows it under the end while the card is held, on %s", (_, w, h) => {
+    const { s, uid } = dared("last_to_leave", { caged: [0], bars: 60, block: 99 });
+    const then = turnOf(pack, s)!.previews[`play:${uid}`]!.ends!.find((o) => o.payload === "press")!;
+    expect(then.costs).toBeGreaterThan(pressed(s)[0]!.costs);
+    const drawn = (m: string): boolean => /data-costs="press"[^>]*data-preview=""/.test(m);
+    const up = page(s, w, h, uid), lies = page(s, w, h);
+    expect([drawn(lies), drawn(up)]).toEqual([false, true]);
+    expect(row(up, "press").text.endsWith(`−${then.costs}HEALTH`)).toBe(true);
+    // A card that takes no dare leaves the end as it is.
+    const duck = Number(Object.entries(s.run.deck).find(([, c]) => c.card === kindId("duck"))![0]);
+    expect(drawn(page(s, w, h, duck))).toBe(false);
   });
 });

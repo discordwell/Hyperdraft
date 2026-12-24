@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, EnemyDef, EnemySlot, Game, MapRules } from "../../../packages/core/src/index.ts";
-import { indexById, newRun, seed } from "../../../packages/core/src/index.ts";
+import { bossesOf, indexById, newRun, seed } from "../../../packages/core/src/index.ts";
 import { makeBot, newStats, playMeasuredRun } from "../../../packages/sim/src/index.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 import { story } from "../bible/story.ts";
@@ -46,7 +46,7 @@ const scene = (id: CaseId) => story.scenes.find((s) => s.key === SCENE_OF[id])!;
 const words = (s: string) => s.trim().split(/\s+/).length;
 
 describe("act one's fights", () => {
-  it("holds three cold opens, three middles, its boss, two harder fights and a plain pool of at least ten, each case once", () => {
+  it("holds three cold opens, three middles, its bosses, two harder fights and a plain pool of at least ten, each case once", () => {
     expect(ACT_ONE.coldOpens).toHaveLength(3);
     expect(ACT_ONE.middles).toHaveLength(3);
     expect(ACT_ONE.elites).toHaveLength(2);
@@ -54,7 +54,7 @@ describe("act one's fights", () => {
     const ids = ACT_ONE.cases.map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ACT_ONE.cases.every((c) => c.act === 1)).toBe(true);
-    expect([...ACT_ONE.coldOpens, ...ACT_ONE.middles, ACT_ONE.boss, ...ACT_ONE.elites, ...ACT_ONE.pool].sort()).toEqual([...ids].sort());
+    expect([...ACT_ONE.coldOpens, ...ACT_ONE.middles, ...bossesOf(ACT_ONE.act).map((b) => b.fallback), ...ACT_ONE.elites, ...ACT_ONE.pool].sort()).toEqual([...ids].sort());
   });
 
   it("names a foe that exists in every slot and wave, kept or new", () => {
@@ -97,6 +97,13 @@ describe("act one's new foes", () => {
       for (const id of [...e.pattern.opener, ...(e.pattern.then.kind === "cycle" ? e.pattern.then.order : [])]) expect(ids.has(id), `${e.name} ${id}`).toBe(true);
       for (const a of e.pattern.actions) expect(a.effect.some((op) => op.op === "attack"), `${e.name} ${a.name}`).toBe(a.how !== undefined);
     }
+  });
+
+  // As asked, 2026-12-23: "the stones Face In only as they open, then Lean and Topple by turns."
+  it("the Leaning Stones face in once, as they open, and strike on every turn after", () => {
+    const { pattern } = ACT_ONE_ENEMIES.find((e) => e.name === "Leaning Stone")!;
+    const name = (id: string) => pattern.actions.find((a) => a.id === id)!.name;
+    expect([pattern.opener.map(name), pattern.then.kind === "cycle" && pattern.then.order.map(name)]).toEqual([["Face In"], ["Lean", "Topple"]]);
   });
 
   it("the Stone Ring's set-up lands within the turns a set-up may wait (boss.due-within), and it holds no wall for good", () => {

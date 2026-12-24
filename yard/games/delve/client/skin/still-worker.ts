@@ -1,18 +1,21 @@
-// The cards' pictures drawn beside the page (stills.ts sends what it wants, and shows what comes back): a page busy with a
-// fight's frames keeps no picture waiting, and no frame of it waits for a picture.
+// The cards' pictures, and what stands behind the next pages (grounds.ts), drawn beside the page (stills.ts sends what it
+// wants, and shows what comes back): a page busy with a fight's frames keeps no picture waiting, and no frame of it waits
+// for a picture.
 
 import { Asked, type Ask } from "./asked.ts";
+import { groundCells, isGround, type Cells } from "./ground.ts";
 import { still } from "./still.ts";
 import { cardOf } from "./still-key.ts";
 
 /** What the page is told: that this worker can draw, and then each picture, or why there is none. */
-export type Told = "ready" | { readonly key: string; readonly blob: Blob } | { readonly key: string; readonly wrong: string };
+export type Told = "ready" | { readonly key: string; readonly blob: Blob } | { readonly key: string; readonly cells: Cells } | { readonly key: string; readonly wrong: string };
 
-const asked = new Asked(), tell = (told: Told) => self.postMessage(told);
+const asked = new Asked(), tell = (told: Told) => (self as unknown as Worker).postMessage(told, typeof told !== "string" && "cells" in told ? [told.cells.cells.buffer, ...told.cells.masks.map((mask) => mask.buffer)] : []);
 let busy = false;
 
 async function draw(key: string): Promise<Told> {
   try {
+    if (isGround(key)) return { key, cells: groundCells(key) };
     const { card, w, h } = cardOf(key), canvas = new OffscreenCanvas(w, h);
     for (const _ of still(canvas.getContext("2d", { willReadFrequently: true })!, card));
     return { key, blob: await canvas.convertToBlob() };

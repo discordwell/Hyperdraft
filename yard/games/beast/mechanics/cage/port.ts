@@ -11,16 +11,17 @@
 import type { ActionDef, ActionId, CardFace, CardUid, CaseDef, EffectSource, EncSim, EnemyId, EnemySlot, EnemyState, EnemyUid, FoeAttack, Game, Json, StatusKey, StatusStacks, UnitRef } from "../../../../packages/core/src/index.ts";
 import { addBlock, addEnemy, arrivalOrigin, beginModuleChoice, caseDef, changeStacks, computeHit, dealHit, defeatEnemies, defOf, drawCards, emitMech, enemyDef, enemyId, healEnemy, healPlayer, hesitate, hitFactors, loseBlock, loseHp, mechFoeAttack, nextAction, resume, rngKeys, rollFrom, showAgain, showMove, statusTableOf, toExhausted, toHandOrDiscard, toldWave, useUpAsPlayed, usedUpAsPlayed, waveSlots } from "../../../../packages/core/src/index.ts";
 import { BAG, CORNERED, COUNTED, STARSTRUCK } from "../../content/keys.ts";
-import type { CagePort, CageState, CardInfo, ThingData, ThingView } from "../types.ts";
+import type { CagePort, CageState, CardInfo, FoeState, ThingData, ThingView } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { handToBox, outOfBox, usedUp } from "./box.ts";
 import { firstBlockIsQuiet, drawsNothing } from "./deals.ts";
 import { remake } from "./made.ts";
+import { cardSaid } from "./named.ts";
 import { cageOps, caseDataOf, hidersIn, runRow, thingDataOf } from "./data.ts";
 import { cageTuning } from "./tuning.ts";
 import { ringAhead } from "./ring.ts";
 import { SIGN, signText } from "./foes/words.ts";
-import { cageSay, thingName } from "./words.ts";
+import { biggestOn, cageSay, thingName } from "./words.ts";
 
 /** A thing with no cage data plays as a Safe thing that pushes with nothing (the cage's check reports it). */
 const NO_DATA: ThingData = { push: 0, cls: "safe" };
@@ -41,7 +42,8 @@ export const shownHit = (es: EncSim, e: EnemyState): { readonly hit: number; rea
 /** The move a thing shows, or undefined for none and for one it loses. */
 const moveShown = (es: EncSim, e: EnemyState): ActionDef | undefined => (e.intent === null || e.intent.hesitate ? undefined : moveOf(es, e));
 const moveOf = (es: EncSim, e: EnemyState): ActionDef | undefined => enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent?.action);
-const watchedNow = (es: EncSim, uid: number): boolean => (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes?.[uid]?.lostBy === "watched";
+const foeNow = (es: EncSim, uid: number): FoeState | undefined => (es.enc.mech?.[CAGE] as unknown as CageState | undefined)?.foes?.[uid];
+const watchedNow = (es: EncSim, uid: number): boolean => foeNow(es, uid)?.lostBy === "watched";
 
 function largestHit(action: ActionDef | undefined): { readonly hit: number; readonly times: number } {
   let best = { hit: 0, times: 0 };
@@ -115,10 +117,8 @@ function comesTo(es: EncSim, e: EnemyState, turns: number, more: number): number
 
 /** How much harder a thing of this push pushes on Hard in this fight: nothing at the front gate, in a room one hand long, or for one that pushes nothing. */
 export function hardPushIn(game: Game, c: Pick<CaseDef, "id" | "act">, push: number): number {
-  const more = cageTuning(game).hardPush[c.act - 1]!;
-  if (push === 0 || more === 0) return 0;
-  const { gate, oneHand } = caseDataOf(game, c.id);
-  return gate === undefined && oneHand === undefined ? more : 0;
+  const { gate, oneHand, push: more = cageTuning(game).hardPush[c.act - 1]! } = caseDataOf(game, c.id);
+  return push === 0 || gate !== undefined || oneHand !== undefined ? 0 : more;
 }
 
 /**
@@ -174,7 +174,7 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
     enemy: e.enemy,
     nerve: e.maxHp,
     left: e.hp,
-    push: pushOn(es, d.push),
+    push: pushOn(es, d.push) / 2 ** (foeNow(es, e.uid)?.halved ?? 0),
     cls: d.cls,
     hides: hiders.has(e.enemy),
     counts: d.counts ?? 0,
@@ -222,7 +222,7 @@ export function cardInfo(es: EncSim, card: CardUid | null): CardInfo | null {
  * pile (core's `window`, which only `topdeck` fills in this game), the discard shuffled in beneath them when nothing
  * else is left, and never the cards put back: with nothing below them it draws fewer. So a card put back waits for the
  * next hand, as the card that puts it back says, and a second card put back goes on top of the first. Before, the second
- * Read Me the Rules drew the card the first put back, so putting back twice undid the first put-back (the reordering L26
+ * New Plan drew the card the first put back, so putting back twice undid the first put-back (the reordering L26
  * asks never to be). Regression (A1 r2, the verifier's finding 2): a draw with nothing below took the cards put back, so
  * the card's "it waits for your next hand" was false on a thin pile.
  */
@@ -296,6 +296,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     emit: () => undefined,
     sign: () => touch(true),
     strikeFlat: (_by, n) => touch(n > 0),
+    lands: real.lands,
     card: real.card,
     firstCard: real.firstCard,
     loseNerveFrom: (uid, n) => port.loseNerve(uid, n),
@@ -331,6 +332,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
     deck: real.deck,
     take: () => touch(true),
     remake: () => (touch(true), true),
+    biggestOn: real.biggestOn,
     give: (cards) => touch(cards.length > 0),
     letOut: (kinds) => {
       touch(kinds.length > 0);
@@ -362,7 +364,7 @@ export function nerveGone(es: EncSim, uid: number, n: number): void {
  * `tell`.
  */
 export function cagePort(es: EncSim, card: CardUid | null): CagePort {
-  const cardName = (uid: number): string => defOf(es.game, es.run, uid as CardUid).name;
+  const cardName = (uid: number): string => cardSaid(es, uid as CardUid);
   const find = (uid: number): EnemyState | undefined => es.enc.enemies.find((e) => e.uid === uid);
   const by: EffectSource | undefined = card === null ? undefined : { src: "card", card, attack: false };
   const lose = (uid: number, n: number, from: EffectSource | undefined): number => {
@@ -392,7 +394,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     },
     cage: (uids) => void defeatEnemies(es, uids.map(asUid), "caged"),
     corner: (uid, stacks) => setStacks(uid, CORNERED, Math.max(0, stacks)),
-    // A3 r1 (synthesis 3, B6): each Starstruck stacks, read by Short Circuit and counted by Never Seen This Before; it
+    // A3 r1 (synthesis 3, B6): each Starstruck stacks, read by Meet and Greet and counted by One More Thing; it
     // lasts until the thing is caged (content/statuses.ts: no tick, no cap).
     star: (uid) => {
       if (find(uid) !== undefined) changeStacks(es, enemyUnit(uid), STARSTRUCK, 1);
@@ -438,6 +440,10 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     strikeFlat: (uid, amount) => {
       if (amount > 0 && find(uid) !== undefined) dealHit(es, { src: "enemy", enemy: asUid(uid) }, enemyUnit(uid), PLAYER, amount, false);
     },
+    lands: (uid, amount) => {
+      const e = find(uid);
+      return e === undefined ? 0 : computeHit(amount + hardBlowOn(es, e.enemy, { amount, times: 1, flags: [] }), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+    },
     // ---- the pool's verbs (A3 r1 contract; types.ts `CagePort`) ----
     card: () => cardInfo(es, card),
     firstCard: () => es.enc.turnState.played === 0,
@@ -475,6 +481,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     deck: () => [...es.enc.piles.hand.map((h) => h.uid), ...es.enc.piles.window, ...es.enc.piles.unseen, ...es.enc.piles.discard].flatMap((uid) => cardInfo(es, uid) ?? []),
     take: (uid) => toExhausted(es, uid as CardUid),
     remake: (uid, to, n) => remake(es, uid as CardUid, to, n),
+    biggestOn: (uid) => biggestOn(es, uid as CardUid),
     give: (cards) => {
       for (const uid of cards) toHandOrDiscard(es, uid as CardUid);
     },

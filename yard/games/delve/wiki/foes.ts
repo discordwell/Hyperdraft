@@ -4,7 +4,10 @@
 // it can fall behind them.
 
 import type { CaseDef, EnemyDef, EnemyId } from "../../../packages/core/src/index.ts";
+import type { KingsWay } from "../content/act3/ways.ts";
+import { KING_COMES } from "../content/act3/ways.ts";
 import { game } from "../content/index.ts";
+import type { Piece } from "../content/kit.ts";
 import { KIT, KIT_DOES, KIT_FLAGS, pieceOf } from "../content/kit.ts";
 import { caseData, isNight } from "../mechanics/course/data.ts";
 import { ruleOf } from "../mechanics/course/foes/index.ts";
@@ -16,13 +19,18 @@ const firstAct = (e: EnemyDef): number => Math.min(...e.acts);
 
 // ---- what a fight gives ------------------------------------------------------------------------------------------------
 
+const HE_COMES: Readonly<Record<KingsWay, string>> = { men: "behind his men", house: "in his house", gold: "in gold" };
+/** What a thing does to The King, by the ways he comes (2026-12-24): the wiki is read beside any run, so it says all three, those it does the same in together. */
+const doesTo = (piece: Piece): string[] =>
+  [...new Set(Object.values(KIT_DOES[piece]))].map((does) => `Against the King ${KING_COMES.filter((k) => KIT_DOES[piece][k.way] === does).map((k) => HE_COMES[k.way]).join(" and ")}: ${does}`);
+
 /** A keeper's thing, as the fight that gives it says it; what it does to the last boss is said in his own act alone. */
 const given = (fight: CaseDef): string[] =>
   fight.onClose.flatMap((op) => {
     const piece = op.op === "setFlag" ? pieceOf(op.flag) : null;
     if (piece === null) return [];
     const name = KIT_FLAGS.find((f) => f.id === KIT[piece])!.name!;
-    return [`Won, it gives ${name.replace(/^The /, "the ")}.${fight.act === LAST ? ` ${KIT_DOES[piece]}` : ""}`];
+    return [`Won, it gives ${name.replace(/^The /, "the ")}.`, ...(fight.act === LAST ? doesTo(piece) : [])];
   });
 
 /** The fights that give a keeper's thing, each by its id with what the plan of a run says of it after its foes. */
