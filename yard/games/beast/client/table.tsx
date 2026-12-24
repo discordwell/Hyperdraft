@@ -107,6 +107,14 @@ export const playedGame = (o: Pick<Observation, "run">): Game => gameAt(o);
 export const turnShown = (m: Pick<Model, "obs" | "shown">): CageTurn | null => m.shown?.turn ?? m.obs?.turn ?? null;
 
 /**
+ * Whether the end he pressed has been paid for: its first blow has landed on him, and the number that said so goes with it
+ * (as asked, 2026-12-24). Regression (filmed that day): "-5 HEALTH" stood on under END TURN for half a second after it had
+ * come off him, through the walk home and into his next hand. A blow that answers a card of his ends no turn.
+ */
+export const endPaid = (m: Pick<Model, "obs" | "shown" | "told">): boolean =>
+  (m.told?.struck?.length ?? 0) > 0 && m.shown !== null && encounterOf(m.shown)?.turn !== encounterOf(m.obs)?.turn;
+
+/**
  * The cage's view as the page shows it: the turn's while a fight waits on the player, else the observation's own
  * (`screen.mech.cage`), so a page between turns (a pending choice, a save, a step being replayed) still draws its cage.
  */

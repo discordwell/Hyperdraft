@@ -1,5 +1,6 @@
-// What the page does with a thing's blow: the sign over it goes with it. Regression (one blow of SCP-2006's filmed,
-// 2026-12-24): the sign stayed over an empty floor.
+// What the page does with a thing's blow: the sign over it goes with it, and END TURN's price goes as it lands.
+// Regressions (one blow of SCP-2006's filmed, 2026-12-24): the sign stayed over an empty floor, and "-5 HEALTH" stood
+// under END TURN into his next hand.
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/blow-lands.test.tsx
 
 import { createElement } from "react";
@@ -16,7 +17,7 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
-import { encounterOf } from "../table.tsx";
+import { encounterOf, endPaid } from "../table.tsx";
 
 /** A fight on the first seed whose first turn, ended as it is dealt, costs him health; and the page over it. */
 function costly(form: "desk" | "phone", w: number, h: number) {
@@ -40,17 +41,25 @@ function costly(form: "desk" | "phone", w: number, h: number) {
 }
 
 describe.each([["desk", 1728, 934], ["phone", 844, 390]] as const)("a turn ended into a blow: %s", (form, w, h) => {
-  it("has its sign marked to go with the one who hits", () => {
+  it("has its price under END TURN until the first blow lands, and not after; and the sign goes with the one who hits", () => {
     const { store, clock, markup } = costly(form, w, h);
     expect(store.send({ kind: "act", key: "endTurn:press" as never })).toBeNull();
     const model = (): Model => store.getSnapshot().model as unknown as Model;
-    let seen = 0;
+    const seen = { before: 0, struck: 0 };
     for (let t = 0; t < 600 && model().shown !== null; t++) {
-      const page = markup(), by = model().told?.strikes;
+      const page = markup(), struck = (model().told?.struck?.length ?? 0) > 0;
+      expect(/HEALTH</.test(page), `${t * 25} ms in`).toBe(!struck);
+      const by = model().told?.strikes;
       if (by !== undefined) expect(page.slice(page.indexOf(`data-steps-with="${by}"`)), "its sign").toMatch(new RegExp(`^data-steps-with="${by}"[^>]*>[^]{0,40}<div role="group" data-intent-of="${by}"`));
-      if (by !== undefined) seen++;
+      seen[struck ? "struck" : "before"]++;
       clock.advance(25);
     }
-    expect(seen).toBeGreaterThan(5);
+    expect(Math.min(seen.before, seen.struck)).toBeGreaterThan(5);
   });
+});
+
+it("is paid for by the blows of an end alone, not by a thing's answer to a card", () => {
+  const of = (turn: number | null) => (turn === null ? { screen: { view: "runOver" } } : { screen: { view: "encounter", turn } }) as unknown as Model["obs"];
+  const at = (shown: number | null, now: number | null, struck: readonly string[]) => endPaid({ shown: shown === null ? null : of(shown), obs: of(now), told: { ran: [], burst: false, struck } } as unknown as Model);
+  expect([at(2, 3, ["e1"]), at(2, null, ["e1"]), at(2, 3, []), at(2, 2, ["e1"]), at(null, 3, ["e1"])]).toEqual([true, true, false, false, false]);
 });
