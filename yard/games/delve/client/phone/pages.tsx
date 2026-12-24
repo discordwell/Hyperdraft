@@ -22,14 +22,15 @@ import type { PhoneFightLayout } from "./fight.tsx";
 
 // ---- her frame --------------------------------------------------------------------------------------------------------
 
-/** What of her frame (../frame/frame.tsx) lies over a page `size` large: the belt and the pack on it, the corner's stones, and the rock under them, pressed down to `depthTo` where that leaves a finger room. */
-function frameParts({ w, h }: Size, depthTo = Infinity): readonly Part[] {
-  const { w: sw, h: sh } = STONE.phone, belt = BELT.phone + LIP.phone, x = w - sw, deep = Math.min(h - belt, depthTo) - cornerFoot("phone");
+/** What of her frame (../frame/frame.tsx) lies over a page `size` large: the belt and the pack on it, the corner's stones, and the rock under them, pressed down to `depthTo` where that leaves a finger room. Between fights UNDO's stone may lie on that rock (corner.tsx). */
+function frameParts({ w, h }: Size, depthTo = Infinity, fight = false): readonly Part[] {
+  const { w: sw, h: sh } = STONE.phone, belt = BELT.phone + LIP.phone, x = w - sw, from = cornerFoot("phone") + (fight ? 0 : sh), deep = Math.min(h - belt, depthTo) - from;
   return [
     part("belt", "area", { x: 0, y: h - belt, w, h: belt }),
     part("pack", "control", { x: w - PILES.phone.right, y: h - belt, w: PILES.phone.right, h: belt }, { in: "belt", px: 19 }),
     ...CORNER.map((name, i) => part(CORNER_CONTROL[name], "control", { x, y: 1 + i * sh, w: sw, h: sh })),
-    ...(deep < sh ? [] : [part("depth", "control", { x, y: cornerFoot("phone"), w: sw, h: deep })]),
+    ...(fight ? [] : [part("undo", "control", { x, y: cornerFoot("phone"), w: sw, h: sh })]),
+    ...(deep < sh ? [] : [part("depth", "control", { x, y: from, w: sw, h: deep })]),
   ];
 }
 
@@ -61,7 +62,7 @@ export type FightNeeds = { /** Its cards' names, and how many blocks each takes.
 /** The fight's page as parts, from its phone layout: what the tests hold and the wireframes draw. */
 export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { readonly handScrolls: boolean } {
   const { size } = l;
-  const parts: Part[] = [...frameParts(size, l.course.y - GAP)];
+  const parts: Part[] = [...frameParts(size, l.course.y - GAP, true)];
   // The stage is the picture behind the figures: a layer under the page's parts.
   parts.push(part("stage", "picture", l.stage, { layer: -1 }));
   for (const c of l.phone.columns) {

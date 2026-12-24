@@ -132,7 +132,7 @@ const RUN_BAR: BarNeeds = { fight: false, trophies: 9, behind: true, owed: true,
 describe("the run bar on a phone", () => {
   it("stands every item inside the box and none over another, folding what the row has no room for", () => {
     for (const s of SIZES)
-      for (const need of [FIGHT_BAR, RUN_BAR, { ...RUN_BAR, trophies: 0, behind: false, owed: false, cells: false, variant: false }, { ...FIGHT_BAR, map: false, unsaved: false }]) {
+      for (const need of [FIGHT_BAR, RUN_BAR, { ...RUN_BAR, undo: true }, { ...RUN_BAR, trophies: 0, behind: false, owed: false, cells: false, variant: false }, { ...FIGHT_BAR, map: false, unsaved: false }]) {
         const bar = phoneBar(s, need);
         keep(bar, `the bar (${need.fight ? "fight" : "run"}, folds ${bar.folds.join(" ")})`);
         // Every item is a finger's size across and the bar's height down: 48, the shell's phone bar.
@@ -143,11 +143,28 @@ describe("the run bar on a phone", () => {
   it("keeps the battery, UNDO and the keys at one place, whatever the left side holds", () => {
     for (const s of SIZES) {
       const at = rightCorner(s.w);
-      for (const need of [FIGHT_BAR, { ...FIGHT_BAR, trophies: 0, behind: false }]) {
+      for (const need of [FIGHT_BAR, { ...FIGHT_BAR, trophies: 0, behind: false }, { ...RUN_BAR, undo: true }]) {
         const bar = phoneBar(s, need);
-        for (const [name, r] of [["undo", at.first], ["map", at.map], ["rules", at.rules], ["settings", at.settings], ["health", at.health]] as const) expect(bar.parts.find((p) => p.name === name)?.r, `${name} at ${s.w}`).toEqual(r);
+        for (const [name, r] of [["undo", at.undo], ["map", at.map], ["rules", at.rules], ["settings", at.settings], ["health", at.health]] as const) expect(bar.parts.find((p) => p.name === name)?.r, `${name} at ${s.w}`).toEqual(r);
       }
     }
+  });
+
+  // As asked, 2026-12-24: his cells do not go for a place that is mostly empty. On Regular UNDO always stands there, so they have one of their own wherever the rest can make room.
+  it("has his cells beside UNDO, and nothing moves as UNDO comes; only where the row is full do they stand in its place while it does not", () => {
+    const own = new Set<boolean>();
+    for (const s of SIZES)
+      for (const need of [RUN_BAR, { ...RUN_BAR, unsaved: false }, { ...RUN_BAR, trophies: 1, behind: false, owed: false, variant: false, unsaved: false }]) {
+        const without = phoneBar(s, need), withIt = phoneBar(s, { ...need, undo: true });
+        const others = (page: Page) => page.parts.filter((p) => p.name !== "cells" && p.name !== "undo");
+        expect(others(withIt), `${s.w}`).toEqual(others(without));
+        const [now, then] = [without, withIt].map((page) => page.parts.find((p) => p.name === "cells")?.r);
+        expect(now, `${s.w}`).toBeDefined();
+        if (then !== undefined) expect(then, `${s.w}`).toEqual(now);
+        if (need.unsaved === false && s.w >= 711) expect(then, `${s.w}`).toBeDefined();
+        own.add(then !== undefined);
+      }
+    expect([...own].sort()).toEqual([false, true]);
   });
 
   it("gives up nothing a choice is made by: health, the purse, the deck, the trophies or a key", () => {
@@ -157,10 +174,9 @@ describe("the run bar on a phone", () => {
     }
   });
 
-  it("says all three counts of his channel in a first fight on the phone most hold, and folds no more than the last of them once he has trophies", () => {
+  it("says all three counts of his channel in a first fight on the phone most hold, with trophies too", () => {
     const plain = { ...FIGHT_BAR, behind: false, variant: false, unsaved: false };
-    expect(phoneBar({ w: 844, h: 390 }, { ...plain, trophies: 0 }).folds).toEqual([]);
-    expect(phoneBar({ w: 844, h: 390 }, plain).folds).toEqual(["subscribed"]);
+    for (const trophies of [0, plain.trophies]) expect(phoneBar({ w: 844, h: 390 }, { ...plain, trophies }).folds, `${trophies} trophies`).toEqual([]);
   });
 });
 
