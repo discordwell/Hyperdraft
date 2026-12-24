@@ -278,8 +278,9 @@ const LEAST: Readonly<Record<Orient, number>> = { across: 40, down: 32 };
 /**
  * A phone's page is short, and the act is on it whole where its stops can be `least` across: there the rings stand nearer
  * each other and one open now has no room more, for what is pressed is the room round a ring (`press`), not the ring.
+ * Beside the gods' offer the act has six tenths of the page, and is whole there too.
  */
-export const ON_PHONE = { least: 32, gap: 4, name: 20 } as const;
+export const ON_PHONE = { least: 26, gap: 4, name: 20 } as const;
 
 /**
  * Where each stop stands in a box of `w` by `h` (design px, its centre), and how large: the act's rows along the long
@@ -545,13 +546,17 @@ export function ZineMap(props: ZineMapProps) {
   );
 }
 
+/** A stop pointed at: a finger that has gone up again points at nothing (pointed.ts). */
+const UP = (how: string): string => `[data-region="map"] [data-far]${how} img { filter: none } [data-region="map"] :is(button, [data-stop-been="taken"])[data-stop]${how} { translate: 0 -6px }`;
+
 /**
  * Whoever stands at a stop past the ones she may go to next, until it is pointed at or she plans by it: whole, with less of
  * his colour and his light, a little less so on a phone, where he is half as large. His base keeps all of its red. A stop pointed at is picked up off the paper. One she has
  * left behind is print: whoever stood there is on the paper and no longer on it.
  */
-const QUIET = `[data-region="map"] [data-far] img { filter: saturate(.5) brightness(.85) } [data-form="phone"] [data-region="map"] [data-far] img { filter: saturate(.7) brightness(.95) } [data-region="map"] [data-far]:is(:hover, :focus-visible) img { filter: none }
-[data-region="map"] [data-stop] { transition: translate .12s ease-out } [data-region="map"] :is(button, [data-stop-been="taken"])[data-stop]:is(:hover, :focus-visible) { translate: 0 -6px }
+const QUIET = `[data-region="map"] [data-far] img { filter: saturate(.5) brightness(.85) } [data-form="phone"] [data-region="map"] [data-far] img { filter: saturate(.7) brightness(.95) }
+[data-region="map"] [data-stop] { transition: translate .12s ease-out }
+${UP(":is(:active, :focus-visible)")} @media (hover: hover) { ${UP(":hover")} }
 [data-region="map"] [data-stop-been="passed"] img { filter: grayscale(1) contrast(1.1) !important; opacity: .3 !important } [data-region="map"] [data-below][data-stop-been="passed"] img { opacity: .45 !important }`;
 
 type Road = "walked" | "cased" | "open" | "ahead" | "down" | "behind";

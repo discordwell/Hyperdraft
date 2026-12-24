@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { P, random } from './palette.ts';
-import { fineCloth, both, box, cord, egg, group, loft, mesh, plate, ring, rod, type Pt } from './materials.ts';
+import { fineCloth, both, box, cord, egg, group, loft, mesh, plate, rod, type Pt } from './materials.ts';
 
 // A pinned width of fabric with deep lengthwise folds. Torn fibres follow
 // the last row of triangles, including the places where the hem has split.
@@ -33,72 +33,6 @@ export function hanging(p: T.Object3D, dye: number, width: number, top: number, 
 
 // Pairs of shaped lames ride over one another. Each has a turned lower lip
 // and an arris down the middle. The gorget is the widest part of the neck.
-export function cuirass(p: T.Group, rank = 0) {
-  loft(p, P.shadow, [[-11, 15, 11], [5, 14, 12], [23, 22, 13], [30, 17, 10]]);
-  for (let i = 0; i<4; i++) {
-    const y = 1+i*3.29, w = 15.47+i*.95;
-    loft(p, P.iron, [[y, w, 12.8], [y+.62, w+.54, 13.42], [y+4.2, w-.78, 12.53]], .79, .023);
-    loft(p, P.nickel, [[y, w+.36, 13], [y+.61, w+.68, 13.6]], .79, .018);
-  }
-  loft(p, P.iron, [[10, 15, 13], [13, 19, 15], [20, 22.9, 16], [26, 23.3, 14], [30, 18, 11], [33, 11, 8]], .87, .022);
-  for (const sign of both) {
-    const q = group(p); q.scale.x = sign;
-    for (let j = 0; j<5; j++) {
-      const t = j/4;
-      const line: Pt[] = [[1.2+8.7*t, 10+2*t, 13.2-1.1*t],
-        [2+14*t, 19, 16.38-4.4*t*t], [2+18*t, 25, 14.85-5*t*t], [2+13*t, 30, 11-4*t*t]];
-      cord(q, P.nickel, line, .68-j*.063);
-      cord(q, P.shadow, line.map(([x, y, z]) => [x+.66, y, z]), .34);
-    }
-    // Tassets guard the outside of the thighs.
-    const hip = group(q, 14, 0, 1);
-    hip.rotation.z = .27; hip.rotation.y = .28;
-    for (let i = 0; i<4; i++) {
-      const a = -i*3.74;
-      plate(hip, P.iron, [[-7, a+2], [6, a+1], [7, a-4], [-1, a-6.74], [-7, a-5]], 7+i*.42, 2.2, .58);
-      cord(hip, P.nickel, [[-7, a-5, 9.51+i*.42], [-1, a-6.74, 9.51+i*.42], [7, a-4, 9.51+i*.42]], .38, false);
-      egg(hip, P.brass, 4, a-2, 9.96+i*.42, .51);
-    }
-    // The clavicle ends in a short, angular collar. No shoulder dome.
-    for (let i = 0; i<3; i++) {
-      const a = 26-i*3;
-      plate(q, P.iron, [[13, a+5], [17, a+6], [25, a+3], [28, a-2], [23, a-5], [18, a-2]], 5, 3, .74);
-      rod(q, P.steel, [18, a+5.9, 8.35], [25, a+3, 8.35], .46);
-      egg(q, P.brass, 24, a, 8.83, .69);
-    }
-  }
-  for (let j = 0; j<3; j++) {
-    const w = 16-j*2.2, y = 27.9+j*2.34;
-    loft(p, P.iron, [[y, w, 12-j], [y+2, w-.6, 12-j], [y+4, w-3, 10-j]], .76, .021);
-    loft(p, j === 2 ? P.bronze : P.nickel, [[y, w+.4, 12.6-j], [y+.59, w+.53, 12.7-j]], .76, .019);
-  }
-  const hoses=group(p);
-  hoses.name='future:neck-cables';
-  for(const d of both) {
-    cord(hoses,P.deep,[[d*6,36,7],[d*10,32,10],[d*16,29,10],[d*20,25,8]],1.68);
-    for(let j=0;j<4;j++) rod(hoses,P.nickel,[d*(9+2*j),33-j,10],[d*(9.6+2*j),32.6-j,10],1.81);
-  }
-  const wear = Math.sin(rank*2.41);
-  for (let i = 0; i<4+Math.round(wear*2); i++) {
-    const x = 4.5+i*1.31-1.67*wear;
-    rod(p, P.deep, [x, 19, 16.95], [x+6, 25-i*.61, 13.91], .31, .05);
-    rod(p, P.pewter, [x+.32, 19, 16.94], [x+6.32, 25-i*.61, 13.91], .11, .03);
-  }
-  // Two short lengths of old chain pin the half cloak across the chest.
-  for (let j = 0; j<25; j++) {
-    const u = (j-12)/12;
-    ring(p, j%3 ? P.bronze : P.brass, u*17, 19+9*u*u, 17.35-7*u*u, 1.06, .29).rotation.y = j%2 ? 1.13 : .18;
-  }
-  hanging(p, P.shadow, 17, 27, -24, -10, 8, 1.3, 6);
-  const seam = hanging(p, P.bone, 6.76, 2, -31+4*wear, 15.16, 6+3*wear, 1.25, 1.62-4*wear);
-  for (const j of [3, 45]) cord(p, P.khaki, Array.from({ length: 20 }, (_, i) => {
-    const [x, y, z] = seam(j, i); return [x, y, z+.26] as Pt;
-  }), .24);
-  box(p, P.hide, 0, 1, 14.9, 27, 4.21, 4, .75);
-  box(p, P.bronze, 0, 1, 17.32, 6.61, 4.6, 1, .43);
-  box(p, P.iron, 0, 1, 18, 4.9, 2.94, .6);
-}
-
 export function harness(parent: T.Object3D, arm: boolean, lower: boolean) {
   const g = group(parent);
   const r = arm ? (lower ? 6.72 : 7.08) : (lower ? 7.47 : 8.31);

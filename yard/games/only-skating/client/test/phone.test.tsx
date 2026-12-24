@@ -249,7 +249,8 @@ describe("the fight's layout on a phone", () => {
   it("stands the cards to draw and UNDO left of her hand, and the played ones and the tail right of it, at every phone size", () => {
     for (const [w, h] of SIZES) {
       const l = phoneLayoutOf(phoneBox(w, h), fights[0]!.foes, "holy-ground"), at = `${w}x${h}`;
-      expect(PILES.undo * l.u, at).toBeLessThanOrEqual(l.hand.x + 0.5);
+      // With a gap: the first card of a short hand stands beside UNDO, not against it.
+      expect(l.hand.x - PILES.undo * l.u, at).toBeGreaterThanOrEqual(8 * l.u);
       expect(l.hand.x + l.hand.w, at).toBeLessThanOrEqual(w - (PILES.played + PILE_HALF) * l.u);
       expect(l.endColumn, at).toMatchObject({ x: l.hand.x + l.hand.w, w: w - l.hand.x - l.hand.w });
       expect(l.endColumn.h, at).toBeGreaterThanOrEqual(2 * PRESS);
@@ -496,6 +497,16 @@ describe("the act's page on a phone", () => {
       const last = Math.max(...street), column = Math.max(...street.filter((x) => x < last));
       expect(him, `seed ${n}`).toBeGreaterThan(column + g.figure.broad / 2);
       expect(him, `seed ${n}`).toBeLessThanOrEqual(last);
+    }
+  });
+
+  // Regression (played by thumb at 844 by 390, 2026-12-24): beside the gods' offer, which takes two fifths of the page, it
+  // stood upright, cut above and below.
+  it.each([[932, 430], [844, 390]])("is whole beside the gods' offer too at %d by %d, and lies on its side as it always does", (w, h) => {
+    for (let n = 1; n <= 12; n++) {
+      const map = { stops: newRun(game, { seed: seed(n), difficulty: "hard" }).run.map!.stops, kinds: {}, paths: [] } as unknown as MapFacts, room = { w: w - Math.round(0.4 * w), h: h - 54 };
+      expect(zineSize(map, room), `seed ${n}`).toEqual(room);
+      expect(zineGeometry(map, room.w, room.h, game, true).orient, `seed ${n}`).toBe("across");
     }
   });
 

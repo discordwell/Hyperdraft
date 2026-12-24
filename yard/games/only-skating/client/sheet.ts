@@ -177,7 +177,8 @@ button { transition: translate var(--let-go) ease-out, filter var(--let-go) ease
 }
 /* What her coin does not reach is dark, as in the hand, and less so while it is read. */
 [data-dear] { filter: saturate(.45) brightness(.6); transition: filter .12s ease-out; }
-[data-dear]:hover, [data-dear]:has(:focus-visible) { filter: saturate(.7) brightness(.85); }
+[data-dear]:is(:active, :has(:focus-visible)) { filter: saturate(.7) brightness(.85); }
+@media (hover: hover) { [data-dear]:hover { filter: saturate(.7) brightness(.85); } }
 /* What is given for nothing (raise.tsx): the one she has chosen is lifted and the others go dark (the owner's sheet, 2026-12-24). */
 [data-raises] { transition: translate .12s ease-out, filter .12s ease-out; }
 [data-raises][data-raised] { translate: 0 calc(var(--u, 1px) * -16); z-index: 1; }
@@ -277,6 +278,11 @@ body:has([data-region="fight"][data-lands]) [data-region="lesson"] { visibility:
 body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] { pointer-events: none; }
 body:has([data-peek-of]) [data-region="lesson"][data-form="phone"] button { opacity: 0.4; }
 [data-region="lesson"][data-good] [data-is="skip"] { display: none; }
+/* SKIP hangs in the page's corner, where the signs of a run are, at every step and size, and the button that goes on is in the box: a thumb that pressed NEXT and
+   came down there once more ended the lesson (played by thumb, 2026-12-24). It hangs by the page and not by the box, so nothing may move the box by a transform. */
+[data-region="lesson"] [data-is="skip"] { position: fixed; top: 10px; right: 12px; background: var(--paper); color: var(--on-paper); box-shadow: 2px 3px 6px var(--shadow); }
+[data-region="lesson"][data-form="phone"] [data-is="skip"] { top: 2px; right: 6px; }
+[data-region="lesson"][data-form="phone"][data-low][data-waits] { transform: none; left: 0; right: 64px; margin-inline: auto; }
 /* While she lands, the sum at her side (sum.tsx) is the only one: the stone is empty (the owner's sheet, 2026-12-24). */
 [data-region="fight"] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { transition: opacity 120ms linear; }
 [data-region="fight"][data-lands] [data-goes=""]:is([data-zone="line"], :has([data-zone="line"])) { opacity: 0; }

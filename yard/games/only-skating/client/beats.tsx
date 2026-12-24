@@ -394,7 +394,11 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, BossMove | /**
     plate: { sounds: [{ sound: "foe.block", rate: 0.84 }], ms: 150 },
   },
   // The iron man has the bell, and it comes over the square to her (skin/clock.ts `ON`; spot-board.tsx `Struck`).
-  "a1-clock": { bell: { sounds: [{ sound: "clock.strikes", after: STRUCK.on }], ms: STRUCK.there } },
+  // The hand comes loose, runs back over its teeth and drops on one (hour-at.ts).
+  "a1-clock": {
+    bell: { sounds: [{ sound: "clock.strikes", after: STRUCK.on }], ms: STRUCK.there },
+    falls: { sounds: [...[0, 130, 220, 290].map((after, i): SoundAsk => ({ sound: "foe.breech", rate: 1.3 - i * 0.12, gain: -5, after })), { sound: "foe.block", rate: 0.7, gain: -4, after: 385 }], ms: 420 },
+  },
   // One of his two hammers goes up over him, and his blow follows (skin/giant.ts).
   "a1-giant": { hammer_lands: LIFTS, hammer_rides: LIFTS },
   // The next pot is pushed in along the road and set down on the fire.
@@ -721,7 +725,7 @@ function landingBeats(entries: readonly (GameEvent | Block<GameEvent>)[], landed
   if (landing !== null && landing.tally.length > 0) {
     const p = playbackOf(landing, at.level);
     return [
-      ...p.steps.map((s): Beat => ({ beat: "pose", who: HERO, pose: inLine(cardSlug(s.key)), as: AS.trick, after: s.at, ms: Math.round(s.ms * 1.2) })),
+      ...p.steps.flatMap((s): readonly Beat[] => (s.hour === undefined ? [{ beat: "pose", who: HERO, pose: inLine(cardSlug(s.key)), as: AS.trick, after: s.at, ms: Math.round(s.ms * 1.2) }] : [{ beat: "sound", sound: "clock.strikes", gain: -5, after: s.at }])),
       { beat: "pose", who: HERO, pose: slam(landing.seven20, p.force), as: AS.trick, after: p.counted, ...(hits.length > 0 ? {} : { ms: Math.round((p.hit - p.counted) / SLAM_LANDS) }) },
       ...p.steps.flatMap((s): readonly Beat[] => (s.mark === undefined ? [] : [{ beat: "sound", sound: "case.floor", rate: 1.25 - 0.1 * Math.min(6, s.mark.on), gain: -5, after: s.at }])),
       { beat: "hold", ms: p.hit, press: "ends" },
