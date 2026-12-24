@@ -93,7 +93,7 @@ export function spacingOf(rules: MapRules, act?: ActNo): MapSpacing {
     const here = (k: StopKind) => rules.kinds[k] === undefined || kindInAct(rules.kinds[k]!, act);
     const through: Record<number, StopKind> = {};
     for (const [r, k] of Object.entries(sp.through)) if (here(k)) through[Number(r)] = k;
-    return { first: sp.first.filter(here), beforeLast: sp.beforeLast.filter(here), notTwice: sp.notTwice.filter(here), from: sp.from, through, ...(sp.lastFork !== undefined && here(sp.lastFork) ? { lastFork: sp.lastFork } : {}) };
+    return { first: sp.first.filter(here), beforeLast: sp.beforeLast.filter(here), notTwice: sp.notTwice.filter(here), from: sp.from, through, ...(sp.lastFork !== undefined && here(sp.lastFork) ? { lastFork: sp.lastFork } : {}), ...(sp.forks === undefined ? {} : { forks: sp.forks.filter((f) => here(f.kind) && (f.acts?.includes(act) ?? true)) }) };
   }
   const plain = kinds.filter(([, d]) => isPlainFight(d)).map(([k]) => k);
   const rests = kinds.filter(([, d]) => isRest(d)).map(([k]) => k);
@@ -107,8 +107,14 @@ export function spacingOf(rules: MapRules, act?: ActNo): MapSpacing {
     from: { ...from, ...given.from },
     through: given.through ?? {},
     ...(given.lastFork === undefined ? {} : { lastFork: given.lastFork }),
+    ...(given.forks === undefined ? {} : { forks: given.forks }),
   };
 }
+
+/** The kind each way can turn to on a row (`MapSpacing.lastFork` on the last, `forks` on another), or undefined where none is asked for. */
+const forkOn = (rules: MapRules, sp: MapSpacing, row: number): StopKind | undefined => (row === rules.rows - 1 ? sp.lastFork : sp.forks?.find((f) => f.row === row)?.kind);
+/** The first row a kind may stand on where it stands: on a row that asks for it as a fork, that row. */
+const fromOn = (rules: MapRules, sp: MapSpacing, kind: StopKind, row: number): number => (forkOn(rules, sp, row) === kind ? Math.min(row, sp.from[kind] ?? 0) : (sp.from[kind] ?? 0));
 
 /** A stop's id: its row from 1 and its place in the row as a letter ("2b"). */
 export const stopId = (row: number, col: number): StopId => `${row + 1}${String.fromCharCode(97 + col)}`;
@@ -240,6 +246,7 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
   for (let r = 0; r < rules.rows; r++) {
     const parentsOf = (c: number): number[] => (r === 0 ? [] : to[r - 1]!.flatMap((outs, p) => (outs.includes(c) ? [p] : [])));
     const next = rowSet(r + 1);
+    const fork = forkOn(rules, sp, r), ahead = r + 1 < rules.rows ? forkOn(rules, sp, r + 1) : undefined;
     for (let c = 0; c < widths[r]!; c++) {
       const parents = parentsOf(c);
       const parentKinds = new Set(parents.map((p) => kinds[r - 1]![p]!));
@@ -247,18 +254,18 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
       let options = usable.filter(
         (k) =>
           (set === null || set.includes(k)) &&
-          (sp.from[k] ?? 0) <= r &&
+          fromOn(rules, sp, k, r) <= r &&
           !(sp.notTwice.includes(k) && parentKinds.has(k)) &&
           // A kind the next row must hold and may not meet twice is kept off this row.
-          !(r + 1 < rules.rows && next !== null && ((next.length === 1 && next[0] === k) || (r === rules.rows - 2 && k === sp.lastFork)) && sp.notTwice.includes(k)),
+          !(((next?.length === 1 && next[0] === k) || k === ahead) && sp.notTwice.includes(k)),
       );
       if (set !== null && set.length > 0 && options.length === 0) options = set.filter((k) => !(sp.notTwice.includes(k) && parentKinds.has(k)));
       const siblings = new Set(parents.flatMap((p) => to[r - 1]!.at(p)!.filter((x) => x < c).map((x) => kinds[r]![x]!)));
       if (r === 0) for (let x = 0; x < c; x++) siblings.add(kinds[0]![x]!);
       const fresh = options.filter((k) => !siblings.has(k));
-      // The last stop a way here leads to, with none of the last fork's kind before it, is that kind.
-      const owed = r === rules.rows - 1 && sp.lastFork !== undefined && options.includes(sp.lastFork) && parents.some((p) => to[r - 1]![p]!.at(-1) === c && !to[r - 1]![p]!.some((x) => x < c && kinds[r]![x] === sp.lastFork));
-      const pick = owed ? [sp.lastFork!] : fresh.length > 0 ? fresh : options;
+      // The last stop a way here leads to, with none of the fork's kind before it, is that kind.
+      const owed = fork !== undefined && options.includes(fork) && parents.some((p) => to[r - 1]![p]!.at(-1) === c && !to[r - 1]![p]!.some((x) => x < c && kinds[r]![x] === fork));
+      const pick = owed ? [fork] : fresh.length > 0 ? fresh : options;
       // A kind drawn nowhere else (weight 0) still stands where its row's spacing names it alone: evenly among such.
       const weights = pick.map((k) => rules.kinds[k]?.weight ?? 1);
       kinds[r]![c] = pick.length === 0 ? fallback : pick[rollWeighted(run.seed, key, n++, weights.every((w) => w === 0) ? weights.map(() => 1) : weights)]!;
@@ -392,7 +399,7 @@ function meetCounts(
   for (let r = 0; r < rules.rows; r++) for (let c = 0; c < widths[r]!; c++) ways[r]![c] = r === 0 ? 1 : parents(r, c).reduce((t, p) => t + ways[r - 1]![p]!, 0);
   const at = (k: StopKind): [number, number][] => kinds.flatMap((row, r) => row.flatMap((x, c): [number, number][] => (x === k ? [[r, c]] : [])));
   const fits = (k: StopKind, r: number, c: number): boolean => {
-    if (sp.through[r] !== undefined || (r === rules.rows - 1 && sp.lastFork !== undefined)) return false;
+    if (sp.through[r] !== undefined || forkOn(rules, sp, r) !== undefined) return false;
     const set = rowSet(r);
     if (set !== null && !set.includes(k)) return false;
     if ((sp.from[k] ?? 0) > r || !usable.includes(k)) return false;
@@ -565,7 +572,7 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
     } else if (sp.through[r] !== undefined && (s.kind !== sp.through[r] || rowOf(page, r).length !== held)) out.push(`row ${r + 1} is ${held === 1 ? "one" : held} ${sp.through[r]} every path runs through, and holds ${rowOf(page, r).map((x) => x.kind).join(", ")}`);
     else if (r === 0 && sp.through[0] === undefined && sp.first.length > 0 && !sp.first.includes(s.kind)) out.push(`${s.id} is a ${s.kind} in the first row (${sp.first.join(", ")} only)`);
     else if (r === rules.rows - 1 && sp.through[r] === undefined && sp.beforeLast.length > 0 && !sp.beforeLast.includes(s.kind)) out.push(`${s.id} is a ${s.kind} before the last fight (${sp.beforeLast.join(", ")} only)`);
-    if (s.detour !== true && (sp.from[s.kind] ?? 0) > r && sp.through[r] === undefined) out.push(`${s.id} is a ${s.kind} before row ${(sp.from[s.kind] ?? 0) + 1}`);
+    if (s.detour !== true && fromOn(rules, sp, s.kind, r) > r && sp.through[r] === undefined) out.push(`${s.id} is a ${s.kind} before row ${(sp.from[s.kind] ?? 0) + 1}`);
     for (const t of s.to) if (s.detour !== true && sp.notTwice.includes(s.kind) && byId.get(t)?.kind === s.kind) out.push(`${s.id} and ${t} are both ${s.kind}, two in a row`);
     const d = rules.kinds[s.kind];
     if (d === undefined) out.push(`${s.id} is of no kind the game names (${s.kind})`);
@@ -577,13 +584,16 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
     if (s.case !== null && rules.follows?.[s.case] !== undefined) out.push(`${s.id} holds the follow-up ${s.case} as the map is made, before any route has met ${rules.follows[s.case]}`);
     if (d?.does.does === "prize") for (const c of d.does.cards ?? []) if (game.content.cards[c] === undefined) out.push(`${s.id} is a ${s.kind} that offers ${c}, which is not a card of the game`);
   }
-  // The last fork (`MapSpacing.lastFork`).
-  if (sp.lastFork !== undefined)
-    for (const s of rowOf(page, rules.rows - 2)) {
+  // The rows every way can turn to one kind on (`MapSpacing.lastFork`, `forks`).
+  for (let r = 1; r < rules.rows; r++) {
+    const fork = forkOn(rules, sp, r), where = r === rules.rows - 1 ? "before the last fight" : `on row ${r + 1}`;
+    if (fork === undefined) continue;
+    for (const s of rowOf(page, r - 1)) {
       const ends = s.to.map((t) => byId.get(t)?.kind);
-      if (!ends.includes(sp.lastFork)) out.push(`${s.id} leads to no ${sp.lastFork} before the last fight`);
-      else if (ends.length > 1 && ends.every((k) => k === sp.lastFork)) out.push(`${s.id} leads to nothing but ${sp.lastFork} before the last fight`);
+      if (!ends.includes(fork)) out.push(`${s.id} leads to no ${fork} ${where}`);
+      else if (ends.length > 1 && ends.every((k) => k === fork)) out.push(`${s.id} leads to nothing but ${fork} ${where}`);
     }
+  }
   // The kinds' counts (`MapRules.counts`): how many, and by how many routes each is reached.
   if (rules.counts !== undefined) {
     const into = new Map<string, number>();
@@ -1100,7 +1110,9 @@ export function prizePay(game: Game, prize: Extract<StopDoes, { does: "prize" }>
   // The game's own words for its money and its relic (ask beast T4-money-words: its map said "40 gold" of prize money).
   const w = wordsOf(game);
   const things = (prize.oneOf?.of ?? []).filter((t) => everGiven(game, t)).map((t) => thingSaid(t, w));
-  const says = andList([...((prize.gold ?? 0) > 0 ? [sumSaid(w, prize.gold ?? 0)] : []), ...(relics > 0 ? [article(relicWord(w))] : []), ...(prize.oneOf === undefined ? [] : [`one of ${Math.min(prize.oneOf.shows, things.length)}: ${orList(things)}`]), ...card]);
+  // It lies there with fewer than it names (played by thumb, 2026-12-24: "One of 3:" stood before five things).
+  const shows = prize.oneOf?.shows ?? 0;
+  const says = andList([...((prize.gold ?? 0) > 0 ? [sumSaid(w, prize.gold ?? 0)] : []), ...(relics > 0 ? [article(relicWord(w))] : []), ...(prize.oneOf === undefined ? [] : [shows < things.length ? `a choice of ${shows} of these: ${orList(things)}` : `one of ${things.length}: ${orList(things)}`]), ...card]);
   return { says, pays: { gold: prize.gold ?? 0, relic: relics > 0, card: card.length > 0, takes: [] } };
 }
 

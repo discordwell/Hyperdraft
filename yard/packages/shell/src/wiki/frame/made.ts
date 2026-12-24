@@ -2,7 +2,7 @@
 // what of it goes together. Made once a file.
 
 import type { Address, AnyEntry, Ask, CardEntry, Course, Entries, FightEntry, FightRow, FoeEntry, Group, HintAt, Kind, Pic, Reached, RelicEntry, SectionId, SignEntry, StopEntry, WordEntry } from "../../../../wiki/src/entries.ts";
-import { SECTIONS, allEntries, bare, hintsOf, isOpen, linksOf, pathOf, placeOf, signsOf } from "../../../../wiki/src/entries.ts";
+import { SECTIONS, allEntries, bare, hintsOf, isOpen, linksOf, pathOf, placeOf, signsOf, wayIn, wayName } from "../../../../wiki/src/entries.ts";
 import type { Index } from "../../../../wiki/src/find.ts";
 import { indexOf } from "../../../../wiki/src/find.ts";
 import { PLAN_PAGE, WHY_PAGE, questionOf } from "../places.ts";
@@ -92,7 +92,7 @@ export const tabOf = (w: Wiki, s: SectionId): string => w.e.sections[s]?.short ?
 export type Place =
   | { readonly on: "table" }
   | { readonly on: "now" }
-  | { readonly on: "entry"; readonly to: Address; readonly ask: string | null }
+  | { readonly on: "entry"; readonly to: Address; readonly ask: string | null; /** The one of its ways that is told before the others (entries.ts `wayAt`). */ readonly way: string | null }
   | { readonly on: "section"; readonly id: SectionId; readonly query: URLSearchParams }
   | { readonly on: "side"; readonly cards: readonly string[] }
   | { readonly on: "question"; readonly q: string }
@@ -123,14 +123,15 @@ export function placeFrom(w: Wiki, asked: string | null): Place {
   if (page === PLAN_PAGE) return { on: "section", id: "plan", query: new URLSearchParams() };
   const q = questionOf(page);
   if (q !== null) return { on: "question", q };
-  if (w.at.has(page)) return { on: "entry", to: page as Address, ask: null };
+  const { to, way } = wayIn(page);
+  if (w.at.has(to)) return { on: "entry", to: to as Address, ask: null, way };
   const [path = "", query = ""] = page.split("?");
   const with_ = new URLSearchParams(query);
   if (path === NOW) return { on: "now" };
   if (path.startsWith(SIDE)) return { on: "side", cards: path.slice(SIDE.length).split(",").map((s) => w.paths.get(`/cards/${s}`)?.slice(2)).filter((id) => id !== undefined) };
   const at = placeOf(path, w.paths);
   if (at === null) return { on: "nothing" };
-  return "to" in at ? { on: "entry", to: nowAt(w, at.to) as Address, ask: with_.get("ask") } : { on: "section", id: at.section, query: with_ };
+  return "to" in at ? { on: "entry", to: nowAt(w, at.to) as Address, ask: with_.get("ask"), way: with_.get("way") } : { on: "section", id: at.section, query: with_ };
 }
 
 /** The address of a place behind the game's own: what a link carries, and what "Copy its address" copies. */
@@ -138,7 +139,8 @@ export function addressOf(w: Wiki, asked: string | null): string {
   const page = nowAt(w, asked);
   if (page === null) return "#/how";
   if (page === PLAN_PAGE) return "#/plan";
-  return `#${w.at.has(page) ? pathOf(page as Address) : page.startsWith("/") ? page : "/how"}`;
+  const { to } = wayIn(page);
+  return `#${w.at.has(to) ? `${pathOf(to as Address)}${page.slice(to.length)}` : page.startsWith("/") ? page : "/how"}`;
 }
 
 /** The section a place stands in, for the shelf. */
@@ -243,7 +245,7 @@ export function lineOf(x: AnyEntry, tier = 0): string {
     case "e": return x.it.rule;
     case "r": return bare(x.it.text);
     case "t": return x.it.plain ?? bare(x.it.short);
-    case "v": return x.it.text !== undefined ? bare(x.it.text) : (x.it.ways ?? []).map((w) => w.name).join(" · ");
+    case "v": return x.it.text !== undefined ? bare(x.it.text) : (x.it.ways ?? []).map(wayName).join(" · ");
     case "s": return x.it.line;
     case "d": return x.it.line;
     case "u": return bare(x.it.text[0] ?? "");

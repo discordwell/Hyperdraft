@@ -143,7 +143,7 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
             <span>
               TUTORIAL <span className="teach-at">{said.at + 1} OF {said.of}</span>
             </span>
-            {!end && !phone && <LeaveTutorial />}
+            {!end && (!phone || over) && <LeaveTutorial />}
           </div>
           {!playing && (
             <p>
@@ -169,8 +169,8 @@ export function EncounterTeach(props: { readonly m: EncounterModel }) {
           )}
         </aside>
       </div>
-      {/* On a phone the way out hangs left of the corner's signs, where no card he picks up comes. Regression (a look at a phone, 2026-12-24): the third and the fourth card lay over it. */}
-      {!end && phone && (
+      {/* On a phone the way out hangs left of the corner's signs, where no card he picks up comes, until the case closes and its file comes to the middle: then it stands in the words, as at the desk. Regression (a look at a phone, 2026-12-24): the third and the fourth card lay over it. */}
+      {!end && phone && !over && (
         <div className="teach-out" style={{ right: `calc(var(--tabs-right) + ${signsOf(snap, true).length} * (var(--tab-w) + var(--tab-gap)))` }}>
           <LeaveTutorial />
         </div>

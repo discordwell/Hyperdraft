@@ -386,13 +386,14 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-way { padding: 14px 18px; border-radius: 8px; background: var(--w-raise); }
 /* what it asks stands at the right of its name, and under it where that is a whole sentence */
 .wk-way header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; }
-.wk-way b { font-size: 22px; }
+.wk-way b { font-size: 22px; } .wk-way.wk-asked-for { box-shadow: inset 5px 0 0 var(--w-hot); }  .wk-waysof + .wk-big { margin-top: 22px; }
 .wk-way p { margin: 5px 0 0; font-size: 19px; }
 .wk-asks { padding: 3px 9px; font-style: normal; font-weight: 650; font-size: 16px; border-radius: 4px; background: var(--w-badge); color: var(--w-badge-ink); }
 .wk-root .wk-waylines { list-style: none; margin: 0 0 8px; padding: 0; } .wk-waylines li { display: flow-root; padding: 7px 0; border-top: 2px solid var(--w-paper-2); text-wrap: pretty; }
 .wk-waylines li > b { margin-right: 4px; } .wk-root .wk-waylines .wk-asks { margin: 0 4px 0 0; padding: 1px 8px; font-size: .92em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .wk-root .wk-waylines > [hidden] { display: none; } [data-form="desk"] .wk-shown .wk-waylines { font-size: 19px; }
 .wk-also { margin-top: 40px; }
+.wk-fewcards { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0 14px; } .wk-fewcards a { text-decoration: none; }
 @media (hover: hover) { .wk-relic:hover { background: var(--w-raise); } .wk-evt:hover .wk-scenic { transform: scale(1.05); } .wk-stop:hover b, .wk-rl a:hover { color: var(--w-hot); } }
 
 /* words */

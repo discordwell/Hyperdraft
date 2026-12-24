@@ -11,6 +11,7 @@ import { useAir } from "../app/air.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { hisPlaces, NO_PAGE } from "../layout/his.ts";
 import type { His } from "../layout/his.ts";
+import type { KeptAt } from "../layout/encounter.ts";
 import { KEPT } from "../layout/encounter.ts";
 import { PHONE_ENC } from "../layout/encounter-phone.ts";
 import { useFrameNow } from "../layout/phone.ts";
@@ -137,7 +138,7 @@ export const favorLine = (text: string, symbols: readonly string[]): string => `
 /** Somebody who owes you one: his calling card, half under the leaf. */
 function OwesYou(props: { readonly f: FavorView }) {
   const { f } = props;
-  const tip = useTip({ page: "t:favor", title: `${f.name} owes you one`, line: favorLine(f.text, f.card.symbols) });
+  const tip = useTip({ page: `c:${f.card.card}`, title: `${f.name} owes you one`, line: favorLine(f.text, f.card.symbols) });
   return (
     <span {...tip} className="leaf-card display" data-owes={f.favor} role="img" aria-label={`${f.name} owes you one. ${f.text}`}>
       {f.name.toUpperCase()}
@@ -147,22 +148,40 @@ function OwesYou(props: { readonly f: FavorView }) {
 
 export const Owed = (props: { readonly run: RunView }) => <>{props.run.favors?.map((f) => <OwesYou key={f.favor} f={f} />)}</>;
 
-/** What he keeps, as the things themselves: on a phone the first, and how many. */
-export function Kept(props: { readonly run: RunView; readonly size: number; readonly first?: boolean; readonly style?: CSSProperties }) {
+/**
+ * What he keeps where there is no room for the things themselves: a relic's sign and how many. Held, it says which.
+ * Regression (a first player on a phone, 2026-12-24): the first of them stood there with the count, and Loaded Dice and a 2 read as two dice.
+ */
+function KeptSign(props: { readonly run: RunView; readonly size: number; readonly style?: CSSProperties }) {
+  const store = useStore();
+  const { relics } = props.run;
+  const [first] = relics;
+  const nameOf = (r: (typeof relics)[number]): string => (r.off === true ? `${r.name} (off for this fight)` : r.name);
+  const tip = useTip(relics.length === 1 ? { page: `r:${first!.relic}`, title: nameOf(first!), line: first!.text } : { page: "t:relic", title: `${relics.length} relics`, line: `${relics.map(nameOf).join(", ")}. Press to read them.` });
+  return (
+    <button type="button" {...tip} className="relic-shelf his-kept" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${relics.length}`} style={{ ...props.style, "--cut": "var(--ink)" } as CSSProperties}>
+      <Sym name="relic" size={props.size} />
+      <span data-relic-count={relics.length}>{relics.length}</span>
+    </button>
+  );
+}
+
+/** What he keeps, as the things themselves; `sign`, on a phone, as one sign and how many. */
+export function Kept(props: { readonly run: RunView; readonly size: number; readonly sign?: boolean; readonly style?: CSSProperties }) {
   const store = useStore();
   const { relics, act } = props.run;
   const n = relics.length;
   // A place nothing lies in yet: what he takes flies there.
   if (n === 0) return <span className="relic-shelf his-kept" style={{ ...props.style, minHeight: props.size, minWidth: props.size }} />;
+  if (props.sign === true) return <KeptSign run={props.run} size={props.size} {...(props.style === undefined ? {} : { style: props.style })} />;
   return (
     <button type="button" className="relic-shelf his-kept" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${n}`} style={props.style}>
-      {(props.first === true ? relics.slice(0, 1) : relics).map((r) => (
+      {relics.map((r) => (
         <span key={r.relic} data-off={r.off} style={{ position: "relative", width: props.size, height: props.size }}>
           <RelicEmblem relic={r.relic} name={r.off === true ? `${r.name}: tagged, and off for this fight` : r.name} text={r.text} act={act} size={props.size} focusable={false} />
           {r.off === true && <Sym name="tag" size={18} style={{ position: "absolute", right: -5, bottom: -5, color: "var(--spot-on-ink)" }} />}
         </span>
       ))}
-      {props.first === true && n > 1 && <span data-relic-count={n}>{n}</span>}
     </button>
   );
 }
@@ -197,7 +216,7 @@ export function HisThings(props: { readonly home?: boolean; readonly obs?: Obser
         <>
           <div className="his-under" style={{ left: h.leaf.x, top: under, width: h.leaf.w, height: h.block.y - under - 8 }}>
             <Owed run={run} />
-            <Kept run={run} size={phone ? 44 : Math.round(Math.min(64, run.relics.length > 9 ? 44 : 64) * h.k)} first={phone} />
+            <Kept run={run} size={phone ? 44 : Math.round(Math.min(64, run.relics.length > 9 ? 44 : 64) * h.k)} sign={phone} />
             {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? 24 : Math.round(44 * h.k)} />}
             <VariantMark />
           </div>
@@ -219,7 +238,7 @@ export function HisThings(props: { readonly home?: boolean; readonly obs?: Obser
  * In a fight the case's file has the corner and the leaf stays away: what he keeps lies at the top right, beside the signs. His
  * purse lies there too while it is asked for (`purse`): a step is paid with it, or the case pays.
  */
-export function HisInFight(props: { readonly purse: boolean; readonly u: number; readonly style?: CSSProperties }) {
+export function HisInFight(props: { readonly purse: boolean; readonly u: number; /** How what he keeps lies there; none on a phone. */ readonly kept?: KeptAt | undefined; readonly style?: CSSProperties }) {
   const snap = useSnap();
   const phone = useFrameNow()?.form === "phone";
   const { u } = props;
@@ -227,18 +246,18 @@ export function HisInFight(props: { readonly purse: boolean; readonly u: number;
   if (t === null) return null;
   const { run } = t;
   const teller = witnessOf(run.tuning?.name);
-  const n = run.relics.length + (teller === null ? 0 : 1);
-  const size = phone ? 30 : Math.round((n > 6 ? KEPT.small : KEPT.side) * u);
+  const size = Math.round(props.kept?.side ?? 30);
+  const two = props.kept?.rows === 2;
   return (
     <div data-region="run-bar" className="his" style={{ zIndex: "var(--z-live)", ...props.style }}>
-      <div className="fight-kept">
+      <div className="fight-kept" data-rows={two ? 2 : undefined}>
         <span className="fight-purse" data-out={props.purse ? "true" : undefined}>
           <Purse gold={t.gold} coming={t.coming} />
         </span>
-        {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? PHONE_ENC.kitSlot : Math.round(30 * u)} />}
+        {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? PHONE_ENC.kitSlot : two ? size : Math.round(30 * u)} />}
         {teller !== null && !phone && <TellerPhoto teller={teller} rule={run.tuning?.deal ?? ""} act={run.act} />}
         <VariantMark fight />
-        <Kept run={run} size={size} first={phone} style={{ flexWrap: "nowrap", gap: KEPT.gap }} />
+        <Kept run={run} size={size} sign={phone} style={two ? { display: "grid", gridTemplateRows: "auto auto", gridAutoFlow: "column", gap: `4px ${KEPT.gap}px` } : { flexWrap: "nowrap", gap: KEPT.gap }} />
       </div>
       {snap.saveError !== null && <span className="his-unsaved small">Not saving: this browser blocked storage.</span>}
     </div>

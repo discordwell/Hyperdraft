@@ -27,8 +27,9 @@ export const beasts1: EnemyDef[] = [
     hp: 24,
     moves: [move("stab", "Stab", "knife", strikes(9)), move("sticks", "Sticks on a body", null, does("body", 1))],
     order: { cycle: ["stab", "stab", "sticks"] },
+    put: [move("without", "Has no body to stick on", null, does("lies", 0))],
     lunge: move("lunge", "Runs in", "knife", strikes(11)),
-    rules: [{ is: "bodies", n: 3 }],
+    rules: [{ is: "bodies", n: 3, each: 2 }],
   }),
   beast("bombardier", "Bombardier", {
     hp: 38,
@@ -140,7 +141,7 @@ export const beasts1: EnemyDef[] = [
 
 /**
  * The Watchman and the Trap-jaw are the first two stops of every run and teach, so they open one way; so do the Pismires, who make one move.
- * On Hard five rooms open a run: the first of them alone, and the second has company by the end of turn 2 (mechanics/beasts.ts `isFirst`).
+ * On Hard five rooms open a run, and nobody joins the first two (mechanics/beasts.ts `isEarly`): from the third stop on somebody comes by the end of turn 2.
  * Who comes was picked by 36 early decks, six deals of each, through 24 such rooms: the five cost them 2 to 5 health.
  */
 export const fights1: CaseDef[] = [
@@ -155,8 +156,9 @@ export const fights1: CaseDef[] = [
   late(fight(1, "a1_seam", "Squire and Pismires", "normal", "pismire", "pismire", "squire@watches"), DEEP, { comes: ["sexton"], soon: 1, after: 3 }),
   // The Corpse-carrier wears their dead on its back.
   late(or(fight(1, "a1_heap", "Bombardier and Corpse-carrier", "normal", "bombardier@refills", "corpse_carrier"), "bombardier", "corpse_carrier@sticks"), DEEP, { comes: ["pismire", "pismire", "pismire"], soon: 2 }),
-  // One big moult does for the pair. These two come for her while she is Soft from it.
-  late(or(fight(1, "a1_sextons", "The Sextons", "normal", "sexton", "sexton_hen@digs"), "sexton", "sexton_hen"), DEEP, { comes: ["ked", "trapjaw"], soon: 1, after: 1 }),
+  // One big moult does for the pair. These two come for her while she is Soft from it. (A Ked came to a small deck too, for a day: killed, it was a
+  // grave for the Sexton to fill, and it ended 12 of 34 fights of one who does not climb out yet, and none without it.)
+  late(or(fight(1, "a1_sextons", "The Sextons", "normal", "sexton", "sexton_hen@digs"), "sexton", "sexton_hen"), DEEP, { comes: ["ked", "trapjaw"], after: 1 }),
   // One wide blow out of a big moult does for them all, and the cast of it is what the Squire comes for. A fifth pismire was too many: weak decks lost 3 of 24 fights, and none before.
   late(fight(1, "a1_pismires", "Four Pismires", "normal", "pismire", "pismire", "pismire", "pismire"), DEEP, { comes: ["squire"] }),
   // One Ked has her as she walks in: moult for little at once, or bear it. The cast of that moult is what the Squire is waiting for.
@@ -165,8 +167,9 @@ export const fights1: CaseDef[] = [
   late(or(fight(1, "a1_longface", "Snail-hunter and Trap-jaw", "normal", "snail_hunter", "trapjaw@stings"), "snail_hunter@squeaks", "trapjaw"), DEEP, { comes: ["ked", "ked"] }),
   // These are got rid of by many small moults, and that is how the jaws would have her.
   late(or(fight(1, "a1_flies", "Snail-hunter and Keds", "normal", "snail_hunter@squeaks", "ked", "ked"), "snail_hunter", "ked", "ked"), DEEP, { comes: ["trapjaw"] }),
-  // She sits in Shell here until the charge is stopped, and then strikes once. One of these reaches past Shell, the other bites while she is Soft.
-  late(or(fight(1, "a1_waiting", "Watchman and Squire", "normal", "watchman", "squire@watches"), "watchman@shove", "squire"), DEEP, { comes: ["trapjaw", "snail_hunter@squeaks"], soon: 1 }),
+  // She sits in Shell here until the charge is stopped, and then strikes once, and the Snail-hunter reaches past Shell. (The Trap-jaw came with it for a
+  // day, from turn 3 on wherever the room stood: it ended 47 of 50 fights of somebody who does not climb out yet, and cost one who knows 7 health.)
+  late(or(fight(1, "a1_waiting", "Watchman and Squire", "normal", "watchman", "squire@watches"), "watchman@shove", "squire"), DEEP, { comes: ["snail_hunter@squeaks"] }),
   // These two want one big blow each. The blow that would do for two small ones springs the one and heats the other.
   late(or(fight(1, "a1_tempers", "Trap-jaw and Bombardier", "normal", "trapjaw", "bombardier@refills"), "trapjaw@stings", "bombardier"), DEEP, { comes: ["pismire", "pismire"], soon: 1 }),
   // He is at a grave as she walks in: moult or kill him, or three grubs come up. Nobody here minds how long she sits in Shell; the Snail-hunter does. (Two of them, and the picture held seven.)

@@ -16,6 +16,7 @@ import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSettin
 import type { Accepted } from "../session/session.ts";
 import type { WayList } from "../session/lines.ts";
 import { endsWith, linesOf, stepLines } from "../session/lines.ts";
+import { seenIn } from "../session/seen.ts";
 import type { Leads } from "../session/stood.ts";
 import { placeOf, stoodAt } from "../session/stood.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
@@ -33,6 +34,7 @@ import type { PressAt } from "../ui/again.ts";
 import type { Settling } from "../ui/settle.ts";
 import { CORNER_DRAWERS } from "./corner.ts";
 import { pageHeld } from "./held.ts";
+import type { Later } from "./later.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
 import { standsAt } from "./stands.ts";
@@ -289,6 +291,8 @@ export class Store<G extends GameShape> {
   private resumed = false;
   /** Whether a stage draws the fights (the app's parts): with none, every figure stands. */
   hasStage = false;
+  /** What its fights are drawn with and the title is not (stage/Stage.tsx `stagePart`), as the app draws them; null where the page has it all. */
+  stagePart: Later<unknown> | null = null;
   /** When each control came into the open, of a game whose controls settle before they take a press (ui/settle.ts); else null. */
   settling: Settling | null = null;
 
@@ -329,7 +333,7 @@ export class Store<G extends GameShape> {
       level: () => levelOf(this.settings.motion),
       ...(deps.letGo === undefined ? {} : { letGo: deps.letGo }),
       stands: (who) => figureAt(this.scene, who),
-      ...(handMoves === false ? {} : { plays: () => handMoves?.plays ?? HAND_MOVES.plays, waits: handMoves?.waits ?? HAND_MOVES.waits }),
+      ...(handMoves === false ? {} : { plays: () => handMoves?.plays ?? HAND_MOVES.plays, waits: handMoves?.waits ?? HAND_MOVES.waits, strikes: handMoves?.strikes ?? HAND_MOVES.strikes }),
       ...(numbers === undefined ? {} : { numbers, page: () => this.pageNow() }),
       ...(stamps === undefined ? {} : { stamps }),
     });
@@ -421,7 +425,7 @@ export class Store<G extends GameShape> {
     if (s !== null) return s.mode !== "run" || s.over() ? null : { left: (p) => s.leftOn(p), obs: s.obs(), difficulty: s.runKept()?.difficulty ?? this.last, counts: s.runKept()?.fought === true && this.counts(s.variant()) };
     const env = this.slot.env;
     if (env === null || this.isOver(env.state)) return null;
-    return { left: (p) => this.game.engine.profiles.left?.(p, env.state) ?? p, obs: this.game.engine.observe(env.state), difficulty: env.run?.difficulty ?? this.last, counts: (env.run?.fought === true || this.opensOnFight(env.state)) && this.counts(env.variant) };
+    return { left: (p) => this.game.engine.profiles.left?.(p, env.state) ?? p, obs: seenIn(this.game.engine, env.state), difficulty: env.run?.difficulty ?? this.last, counts: (env.run?.fought === true || this.opensOnFight(env.state)) && this.counts(env.variant) };
   }
 
   /** The run a new one gives up, for the new-run page to say so before he presses; null when it gives up none. */
@@ -433,7 +437,7 @@ export class Store<G extends GameShape> {
   /** Where a run stands, for its save and the title to say (stands.ts); null with none to say. */
   private standsAt(state: G["state"]): string | null {
     try {
-      return standsAt(this.game, this.game.engine.observe(state));
+      return standsAt(this.game, seenIn(this.game.engine, state));
     } catch {
       return null;
     }
@@ -442,7 +446,7 @@ export class Store<G extends GameShape> {
   /** Whether a saved state's page is a fight: the first fight of a run left the moment it began, or of a save that says nothing of it. */
   private opensOnFight(state: G["state"]): boolean {
     try {
-      return this.isFight(this.game.engine.observe(state), state);
+      return this.isFight(seenIn(this.game.engine, state), state);
     } catch {
       return false;
     }
@@ -1405,7 +1409,7 @@ export class Store<G extends GameShape> {
   /** Whether a saved run has ended: nothing is legal in it. */
   private isOver(state: G["state"]): boolean {
     try {
-      return this.game.engine.legal(this.game.engine.observe(state)).length === 0;
+      return this.game.engine.legal(seenIn(this.game.engine, state)).length === 0;
     } catch {
       return false;
     }
@@ -1441,8 +1445,14 @@ export class Store<G extends GameShape> {
 
   /** Whether the title and the new-run page are only gone through: the run he asked for before the script stood is about to begin (main.tsx). No stage is built for them, so its canvas does not come before what the run opens with. */
   passing = false;
-  /** No run began: the page he is on is the one he stays on. */
-  stay(): void {
+  /**
+   * The page he is on is the one he stays on, unless the run he asked for begins within a few pictures of it (`next`): a game
+   * may hold its button down itself before it does. Regression (2026-12-24): one did, so the title before the script went with
+   * its button half filled, and the story came seconds later by a turn of its own.
+   */
+  stay(next: (then: () => void) => void = (then) => then(), pictures = 3): void {
+    if (!this.passing || this.atWork()) return;
+    if (pictures > 0) return next(() => this.stay(next, pictures - 1));
     this.passing = false;
     this.emit();
   }
@@ -1666,7 +1676,7 @@ export class Store<G extends GameShape> {
     const { engine } = this.game;
     let state = engine.newRun({ seed: TUTORIAL_SEED, difficulty: "regular", variant: this.defaultVariant() }, engine.profiles.fresh);
     for (let i = 0; i < TUTORIAL_STEPS; i++) {
-      const obs = engine.observe(state);
+      const obs = seenIn(engine, state);
       if (this.isFight(obs, state)) return state;
       const next = engine.legal(obs)[0];
       const r = next === undefined ? null : engine.step(state, next.key);
@@ -1882,7 +1892,7 @@ export class Store<G extends GameShape> {
     const { engine } = this.game;
     const only: GameClient<G>["engine"] = Object.assign(Object.create(engine) as GameClient<G>["engine"], {
       legal: (obs: ObsOf<G>) => engine.legal(obs).filter(({ key }) => opens(obs, key)),
-      step: ((s, key) => (opens(engine.observe(s), key) ? engine.step(s, key) : { ok: false, reason: NO_LONGER_POSSIBLE })) as typeof engine.step,
+      step: ((s, key) => (opens(seenIn(engine, s), key) ? engine.step(s, key) : { ok: false, reason: NO_LONGER_POSSIBLE })) as typeof engine.step,
     });
     this.begin(Session.fixture({ ...this.game, engine: only }, state, this.profileNow()), this.game.slice.init());
     this.under = under;
@@ -1937,7 +1947,7 @@ export class Store<G extends GameShape> {
     this.saveKept();
     this.clearing = opens !== undefined && on.clears === true;
     if (opens !== undefined) {
-      const from = engine.observe(opens.before);
+      const from = seenIn(engine, opens.before);
       this.lastKind = "other";
       this.replayer.play({ shown: engine.shown(opens.log, from, session.obs()), expected: session.view(), kind: "other", panels: [], before: from, ...(this.clearing ? { after: CLEARS.offMs + CLEARS.emptyMs } : {}) });
     }

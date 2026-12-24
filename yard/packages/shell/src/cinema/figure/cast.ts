@@ -775,12 +775,12 @@ export function stand(figure: Figure, as: Stands): Cast {
       // What he held is out of his hands, where he lets go of it. Hers, with nothing in them, are as she has them.
       if (felled && figure.rides === null && falls.keeps === undefined && figure.opens === null) for (const side of [1, -1] as const) fingers?.(side, soft(clamp((felled.ms / lands - OPENS[0]) / (OPENS[1] - OPENS[0]))) * left);
       // One who goes over with it still in his fist has that open once he lies, and his other hand is as it was.
-      if (felled) for (const side of [1, -1] as const) {
+      if (felled && falls.keeps === undefined) for (const side of [1, -1] as const) {
         const its = figure.opens?.[side];
         if (its !== undefined) fingers?.(side, (LOOSE - its.shut) * soft(clamp((felled.ms / (falls.apart ?? lands) - its.from) / its.over)) * left);
       }
       makes?.(look(time, { told, hit, swing, blow, idle: copied, free: does === "stands" && (waits.far === 0 || waits.blow?.waits?.keeps === true || waits.blow?.waits?.face === undefined) }));
-      behind.value = THREE.MathUtils.lerp(swing && blow ? THREE.MathUtils.lerp(1, as.rim ?? 1, soft(swing.at) * swing.left) : 1, LYING_LIT, clamp(Math.abs(lies)));
+      behind.value = THREE.MathUtils.lerp(swing && blow ? THREE.MathUtils.lerp(1, as.rim ?? 1, soft(swing.at) * clamp(swing.left * 2)) : 1, LYING_LIT, clamp(Math.abs(lies)));
       fly?.(felled && felled.left > 0.6 && felled.ms >= lands ? Math.min(LYING_MS, felled.ms) - lands : null);
       pictures?.follows();
       hangs?.(time, root.localToWorld(under.set(0, as.ground, 0)).y, felled ? (fallen!.spreads ?? 0) * left : 0, felled ? (fallen!.shuts ?? 0) * left : 0, gone);

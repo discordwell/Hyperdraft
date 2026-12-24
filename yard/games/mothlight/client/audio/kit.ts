@@ -19,6 +19,8 @@ export function hz(name: string): number {
   return 440 * 2 ** ((midi - 69) / 12);
 }
 
+/** How much faster a sound is played to be `n` semitones higher. */
+export const semitones = (n: number): number => 2 ** (n / 12);
 export const db = (x: number): number => 10 ** (x / 20);
 
 /**

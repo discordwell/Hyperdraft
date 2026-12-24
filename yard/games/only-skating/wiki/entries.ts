@@ -26,6 +26,7 @@ import type { Kind } from "../mechanics/types.ts";
 import { KINDS } from "../mechanics/types.ts";
 import { caseParts } from "./index.ts";
 import { ASKS } from "./questions.ts";
+import { MORE_SIGNS, SIGN_LOOKS, placeLooks } from "./sign-looks.ts";
 
 const { content } = game, { economy: eco, tuning } = content;
 const t = lineTuning(game), d = debtTuning(game);
@@ -179,8 +180,9 @@ const RULES: Readonly<Record<string, string>> = {
   knight_captain: "His Great Hammer hits harder each time he swings it.",
   inspector: `A landing under ${foeLineOf(game, enemyId("inspector"))!.habit!.n} does nothing to him.`,
   old_no: "He gets up again for as long as one of his signs stands. Each sign costs you health for one kind of trick.",
-  pay_wagon: "You reach it only through its men. Stop a man with your Block and he tears a plate off it, but then its guns hit harder.",
-  town_clock: "Each trick you play moves its hand one hour on, and after twelve comes one. As your turn ends it strikes: the later the hour, the more health you lose, and Block doesn't stop it.",
+  pay_wagon: "You reach it only through its men. When your Block stops all of a man's hit, the Wagon loses health, but its guns hit harder.",
+  town_clock: "Each trick you play moves its hand one hour on, and after twelve comes one. The later the hour, the bigger your landing, and the more health you lose as your turn ends. Block doesn't stop that. Land, and the hand drops back to one.",
+  giant: "One hammer comes down if you land, the other if you ride on. The one that hits gets heavier and the other lighter. Block stops it.",
   cook: "You can't land on him while a pot hangs before him. Bring your line up to the pot's heat, and land on that: it tips over him.",
   prizefighter: "The more you have landed on him, or have waiting to land, the harder he hits. Block stops it.",
   provost: "He blows his Whistle, and you can't ride on next turn. That is the turn he fires his Pistol.",
@@ -197,7 +199,7 @@ const RULES: Readonly<Record<string, string>> = {
   mummer: "Your Cue hits twice as hard if you ride on.",
   framer: "Ride on while he shows Frame It, and your best trick counts only if you land on him.",
   lord: "You can't land on him until your tricks have left marks on his floor. Each turn every mark costs him a lot of health, and you a little.",
-  lord_collection: "A piece of the park hangs over you for each kind of trick. Your first trick of a kind brings its piece down on you, and from then on that kind counts double.",
+  lord_collection: "A piece of the park hangs over you for each kind of trick. Your first trick of a kind brings its piece down on you, and from your next turn on that kind's points count double, in the line already too.",
   lord_deep: `Each ride takes you a step deeper into the pool. There your landing counts two, three, four times over, and so does his blow. He stays down only if you fell him from step ${DEEP.bottom} or deeper.`,
   no_grind: "Each grind you play costs you health while this sign stands.",
   no_hands: "Each hand trick you play costs you health while this sign stands.",
@@ -213,17 +215,17 @@ const LOOKS: Readonly<Record<string, string>> = {
   trooper: SOLDIER, front_trooper: SOLDIER, deep_trooper: SOLDIER, unpaid: SOLDIER, sergeant: SOLDIER,
   provost: "policeman officer black coat peaked cap pistol", marshal: "policeman officer cape black coat peaked cap pistol",
   sister: "nun pointed white hood beard sword bell door shield", wright: "hood one glowing eye mechanic wrench censer smoke robe",
-  attendant: SWEEPER, crater_attendant: SWEEPER, deep_attendant: SWEEPER, knight: "knight armour hammer bell", knight_captain: "knight armour cape hammer bell", oathless: "old man armour book sword paper",
+  attendant: SWEEPER, crater_attendant: SWEEPER, deep_attendant: SWEEPER, knight: "knight armour hammer bell door", knight_captain: "knight armour hammer bell door", oathless: "old man armour book sword paper",
   shrine_walker: "church house on legs", pay_wagon: "tank cannon tracks cage chest", many: "monk hood brown robe worms fingers", handful: "pink fingers hand spider", bedtime: "grandfather clock nightcap candle eye", inspector: "many eyes hard hat orange vest clipboard", quiet: "pink face green grey robe librarian", lost: "treasure chest arms legs eyes", old_no: "black sack heap eyes red no entry signs",
   no_spin: `${SIGN} arrow`, no_grind: `${SIGN} rail`, no_hands: `${SIGN} hand`, no_flip: `${SIGN} arrow`, brute: "orc ogre big crate armour bib", cook: "orc ogre big red apron cleaver pot lid", crawler: "grub worm maggot woodlouse teeth armour", swarm_mother: "big grub worm maggot woodlouse teeth armour", bought: "blue skater claws long fingers cap board", privateer: "pirate hat cutlass paper", huntsman: "green hood cloak rifle wheels belt",
-  mummer: "straw man scarecrow thatch roof planks", seer: "long white mask spear cape", critic: "top hat long nose red coat giant feather quill pen", framer: "skeleton cap black coat gold picture frame", lord: ALABASTER, lord_collection: ALABASTER, lord_deep: `${ALABASTER} pool cart`, velvet: "woman purple coat horns collar skateboard", receiver: "black shadow devil horns scythe", town_clock: "tower clock face iron man hat hammer", prizefighter: "huge old man boxer white moustache taped fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
+  mummer: "straw man scarecrow thatch roof planks", seer: "long white mask spear cape", critic: "top hat long nose red coat giant feather quill pen", framer: "skeleton cap black coat gold picture frame", lord: ALABASTER, lord_collection: ALABASTER, lord_deep: `${ALABASTER} pool cart`, velvet: "woman purple coat horns collar skateboard", receiver: "black shadow devil horns scythe", town_clock: "tower clock face iron man hat hammer", giant: "stone giant statue golem castle wall battlements two hammers gate", prizefighter: "huge old man boxer white moustache taped fists", rails_bailiff: BAILIFF, bailiff_spin: BAILIFF, bailiff_grind: BAILIFF, bailiff_hands: BAILIFF, bailiff_flip: BAILIFF,
 };
 /**
  * Whose blow is another with every trick she plays or every ride, and the Bailiffs, whose blow goes by the act and by what
  * she owes: a list of their turns would say a number that is not so.
  */
-const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "prizefighter", "lord_deep", ...Object.values(BAILIFF_OF)];
-const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: LOOKS[id] }), ...(BY_WHAT_SHE_DOES.includes(id) ? { turns: false as const } : {}) }]));
+const BY_WHAT_SHE_DOES: readonly string[] = ["town_clock", "giant", "prizefighter", "lord_deep", ...Object.values(BAILIFF_OF)];
+const FOES: Readonly<Record<string, OwnFoe>> = Object.fromEntries(Object.keys(content.enemies).map((id): [string, OwnFoe] => [id, { ...(RULES[id] === undefined ? {} : { rule: RULES[id] }), ...(LOOKS[id] === undefined ? {} : { looks: [LOOKS[id], placeLooks[id]].filter((x) => x !== undefined).join(", ") }), ...(BY_WHAT_SHE_DOES.includes(id) ? { turns: false as const } : {}) }]));
 /** Lord Alabaster fights in three ways and has one name: each way by its own, as the map and the fight say it. */
 const WAYS: OwnEntries["beside"] = { ...Object.fromEntries((["lord", "lord_collection", "lord_deep"] as const).map((id) => [`e:${id}`, wayOf(Object.values(content.cases).find((c) => c.enemies.some((e) => e.enemy === id))!.id)!])), "e:velvet": content.cases[caseId("a4_park")]!.name };
 
@@ -316,7 +318,7 @@ const signs: readonly SignEntry[] = [
   { sign: "fee", name: "Fee", line: "It costs you that much coin if you ride on, or health if you can't pay." },
   { sign: "net", name: "Net", line: "Ride on with that many points in your line, or more, and you lose a Grip.", to: "t:grip" },
   { sign: "collect", name: "Collects", line: "It takes the Block you have left, and wears it." },
-  { sign: "floor", name: "Clears the floor", line: "The place gives you no bonus any more in this fight.", to: "t:spot" },
+  { sign: "cleared", name: "Eats the place", line: "The place gives you no bonus any more in this fight.", to: "t:spot" },
   { sign: "sand", name: "Sand", line: "Your next landing does that much less.", to: "t:sand" },
   { sign: "sign", name: "Sign here", line: "It puts a card in your hand." },
   { sign: "letter", name: "Bad news", line: "He says you'll get hurt. Ride on without losing any health, and he leaves." },
@@ -327,6 +329,7 @@ const signs: readonly SignEntry[] = [
   { sign: "god-grind", name: capital(godName("grind")), line: "A debt to the Scab, or his Bailiff.", to: "t:the-scab" },
   { sign: "god-hands", name: capital(godName("hands")), line: "A debt to the Catch, or his Bailiff.", to: "t:the-catch" },
   { sign: "god-flip", name: capital(godName("flip")), line: "A debt to the Kick, or his Bailiff.", to: "t:the-kick" },
+  ...MORE_SIGNS,
 ];
 
 /** The thing whose picture says best what a word means. */
@@ -362,7 +365,7 @@ const PEOPLE: OwnEntries["pages"] = [
   },
 ];
 /** The sign a word has on the game's pages, where the word does not name it itself. */
-const WORD_SIGNS: OwnEntries["wordSigns"] = { bar: "times", block: "guard", coin: "gold", "draw-pile": "draw", "discard-pile": "discard", "hard-fight": "hard", "the-crowd": "crowd", spot: "stairs" };
+const WORD_SIGNS: OwnEntries["wordSigns"] = { bar: "times", block: "guard", coin: "gold", "draw-pile": "draw", "discard-pile": "discard", "hard-fight": "hard", "the-crowd": "crowd", spot: "at-flight", "up-late": "up_late", "dead-hang": "held", "skate-with-her": "skate" };
 
 export const entries: OwnEntries = {
   say: {
@@ -404,6 +407,8 @@ export const entries: OwnEntries = {
   unsaid: ["receiver"],
   everyday: ["v:more", "v:again"],
   fightLines,
+  // What the hour does is told with its fight, which stands on the same page.
+  lineIs: (line, id) => (id === "town_clock" && line.startsWith("Strikes the Hour: ") ? "tabled" : undefined),
   events, eventKinds, stops,
-  signs,
+  signs, signLooks: SIGN_LOOKS,
 };

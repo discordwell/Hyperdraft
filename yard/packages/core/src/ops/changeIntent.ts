@@ -23,13 +23,13 @@ export function hesitate(es: EncSim, uid: EnemyUid): boolean {
  * The enemy shows another of its moves in place of the one it shows, and makes that one at its turn; its pattern cursor is
  * untouched, and a turn lost to a Hesitate stays lost. A verb a module calls for a foe whose rule changes its mind in the
  * middle of a turn (beast and delve, 2026-12-22; its `FoeRules.move` answers for the turns to come). False when it has no
- * move to show or shows that one.
+ * move to show or shows that one. `how`: what the event says of it.
  */
-export function showMove(es: EncSim, uid: EnemyUid, action: ActionId): boolean {
+export function showMove(es: EncSim, uid: EnemyUid, action: ActionId, how: { readonly goaded?: true } = {}): boolean {
   const intent = es.enc.enemies.find((e) => e.uid === uid)?.intent;
   if (intent === null || intent === undefined || intent.action === action) return false;
   intent.action = action;
-  es.log.emit({ e: "intent", actor: uid, action, hesitate: intent.hesitate });
+  es.log.emit({ e: "intent", actor: uid, action, hesitate: intent.hesitate, ...how });
   return true;
 }
 
@@ -54,6 +54,22 @@ export function showAgain(es: EncSim, uid: EnemyUid): boolean {
   if (e === undefined || e.intent === null) return false;
   e.cursor.first = [e.intent.action, ...(e.cursor.first ?? [])];
   return true;
+}
+
+/**
+ * What an enemy shows on its next turns: these moves, `turns` times over, before its order goes on from where it stood. One
+ * that moves more than once a turn has a move of each of its times in `moves`. Turns it was to do them in already count, so
+ * two that ask the same of one turn are one. A verb a module calls once the foes have acted, and before they show what is
+ * next (`hooks.foesDone`): called sooner, a foe that moves again would make the move in the same turn.
+ */
+export function showsNext(es: EncSim, uid: EnemyUid, moves: readonly ActionId[], turns: number): void {
+  const e = es.enc.enemies.find((x) => x.uid === uid);
+  if (e === undefined || moves.length === 0) return;
+  const first = e.cursor.first ?? [];
+  let there = 0;
+  while (there < turns && moves.every((m, i) => first[there * moves.length + i] === m)) there += 1;
+  const more = Array.from({ length: turns - there }, () => moves).flat();
+  if (more.length > 0) e.cursor.first = [...more, ...first];
 }
 
 export const changeIntent: OpModule<"changeIntent"> = {

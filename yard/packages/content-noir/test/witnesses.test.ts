@@ -347,7 +347,7 @@ describe("Old Tuesday", () => {
       if (v.view !== "encounter") throw new Error(v.view);
       for (const c of v.hand) {
         const did = hp(s) - hp(play(game, s, c.uid as number, 1));
-        expect([c.miss, c.twice, did]).toEqual(c.miss === "misses" ? ["misses", undefined, 0] : [null, true, 6]);
+        expect([c.miss, c.twice, did]).toEqual(c.miss === "misses" ? ["misses", undefined, 0] : [null, "deal", 6]);
         if (did === 0) misses += 1;
         else hits += 1;
       }

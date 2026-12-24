@@ -7,16 +7,26 @@ import { enemies, fights } from "./coasts.ts";
 // ---- the chart ---------------------------------------------------------------------------------------------------
 
 const ROWS = 9;
-/** The first row a fight of the act's heavier half may stand on: the first few find a run with ten weak cards. */
-const HEAVY_FROM = 3;
+/** The first row, by act and counted from 0, a fight of its heavier half may stand on: the first few find a run with ten weak cards, in Act 1 the first five (2026-12-24). */
+const HEAVY_FROM: Readonly<Record<ActNo, number>> = { 1: 5, 2: 3, 3: 3, 4: 3 };
+
+/**
+ * Rooms of the lighter half that wait all the same, and the first row each may stand on, counted from 0. Act 2 opens on The Drowned Choir, The Porch or The Cistern:
+ * over 200 of a beginner's runs its first two rooms ended 72 of 152 meetings, 40 of 96 in the first, and there these three ended 2 of 26, The Long
+ * Stair, The Nave and Weathercock 13 of 31. The other five ended 42 of 65 wherever they stood. Whoever knows the game loses 8 to 10 health in either
+ * room and nobody falls there (`players`, 2026-12-24).
+ */
+const WAITS: Readonly<Record<string, number>> = {
+  moth_2_stair: 1, moth_2_nave: 1, moth_2_mast: 1, moth_2_pool: 3, moth_2_pier: 3, moth_2_stoup: 3, moth_2_pulpit: 3, moth_2_rafters: 3,
+};
 
 const weight = (kase: (typeof fights)[number]): number =>
   kase.enemies.reduce((sum, slot) => { const foe = enemies.find(enemy => enemy.id === slot.enemy)!; return sum + (foe.hardBaseHp ?? foe.hp); }, 0);
 
-/** The heavier half of each act's ordinary fights, by the health that waits there. */
+/** The heavier half of each act's ordinary fights, by the health that waits there, and those of the lighter half that are harder than they look. */
 const caseRows: Readonly<Record<CaseId, number>> = Object.fromEntries(([1, 2, 3] as ActNo[]).flatMap(act => {
   const plain = fights.filter(kase => kase.act === act && kase.tier === "normal").sort((a, b) => weight(a) - weight(b));
-  return plain.slice(Math.ceil(plain.length / 2)).map(kase => [kase.id, HEAVY_FROM] as const);
+  return plain.flatMap((kase, n) => { const from = n >= Math.ceil(plain.length / 2) ? HEAVY_FROM[act] : WAITS[kase.id]; return from === undefined ? [] : [[kase.id, from] as const]; });
 }));
 
 /**
@@ -67,6 +77,9 @@ export const road: MapRules = {
     first: ["fight"],
     beforeLast: ["cove", "shop", "dark", "ambush"],
     lastFork: "cove",
+    // After an act's first fight a cove is in reach, from every way (2026-12-24): the second room of Act 2 ended 45 of the 85
+    // beginners who came to it, with 33 health and no way to more.
+    forks: [{ row: 1, kind: "cove", acts: [2, 3, 4] }],
     from: { hard: 3, cove: 4, shop: 3, wreck: 3, dark: 1, ambush: 1 },
     notTwice: ["hard", "cove", "shop", "wreck", "ambush"],
   },

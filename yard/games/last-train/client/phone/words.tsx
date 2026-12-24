@@ -18,6 +18,9 @@ export function freeFlatcarLine(kind: InputKind): string {
 /** A marked card's way back to the hand. */
 export const TAKE_BACK = { mouse: "Press it to take it back, or drag it to another carriage.", touch: "Tap it to take it back, or slide it to another carriage." } as const;
 
+/** How a carriage that can be moved goes to another place. */
+export const MOVE_IT = { mouse: "You can drag this carriage to another place", touch: "You can slide this carriage to another place" } as const;
+
 /** What a hand card says while the game waits for you to choose a card from the hand. */
 export const CHOOSE_LINE = { tap: "Tap it to choose it.", press: "Press it to choose it.", no: "You can't choose it now." } as const;
 

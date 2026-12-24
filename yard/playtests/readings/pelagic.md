@@ -1,10 +1,10 @@
-# Pelagic: the nine new cards (the live build d0c906545), read by 13:40 UTC on 24 December 2026
+# Pelagic: the four hard fights of Act 1 (live since 19:23, 058d46761), read by 19:26 UTC on 24 December 2026
 
-- **A strong human should win a little under half the runs on Hard.** Our strongest test player won 9 of 20 and one who plays by habit won 7. On the build before it was 8 and 9.
-- **Stargazer is the best of the new cards.** Our players take it nine times in fourteen, and four of the five runs that had to take it were won.
-- **Trade Teeth is a sound card that our players pass over.** Where they must take it, it is played once a fight, and three of eight runs were won.
-- **Four of them lie in the hand:** No Vacancy, Paid in Fish, Cuttlefish and Manta are played in one fight of three at most. It Grows Back is played every second fight, and each time it costs 10 health.
-- **Taking all nine makes a run no better and no worse:** 8 of 20 won, and 9 with free choice. Carmine then ends eight of the twelve lost runs, two of eleven with free choice.
-- **One small deck goes on for ever:** Everything She Knows+ twice, King Tide and Quake+. It is a find; leave it.
-- **What to change first:** No Vacancy, which was played twice in 31 turns that began with it in the hand.
-- How: Hard only, the same twenty starts played whole three times: by our strongest player and by one who plays by habit on aa7fa108f, and by the strongest with every new card taken on 80e72c2c4. The rules of the live build are the same. All see only what a player sees.
+- **A strong human should win a little under half the runs on Hard.** Our strongest test player won 9 of 20 and the one that chooses as people do 7.
+- **Somebody new does not win, and mostly ends in Act 1.** None of a beginner's 40 runs on Hard was won and 33 ended there. On Regular it won none of 20, 11 ended in Act 1 and 3 got as far as Act 3.
+- **What ends a beginner in Act 1 on Regular is the hard fights,** 8 of the 11, and five of those at Blue Shark. An ordinary fight takes 7 health, a hard one 33.
+- **On Hard no hard fight of Act 1 is cheap for a beginner:** Mind the Tail takes 54 health, Carmine's Biggest 49, Blue Shark 46, The Long One 40. Even the mildest ends one try in four.
+- **For somebody good the order is another.** The Long One is the dearest at 17, Mind the Tail and Carmine's Biggest take 15, Blue Shark 10, and nobody is ended by any of them.
+- **Stargazer is the best of the new cards.** No Vacancy, Paid in Fish, Cuttlefish and Manta mostly lie in the hand.
+- **What to change first:** the hard fights of Act 1 on Regular, for somebody new.
+- How: whole runs on Hard on aa7fa108f and 2f8cee671, on Regular on 2f8cee671. The four hard fights were set before the 31 decks a beginner brought to its first one, three times each, and before 19 decks of the strongest, 25 fights a room, on abfcb5338. The live build has the same foes; it says more about a move it refuses. The players see only what a player sees.
