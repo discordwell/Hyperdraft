@@ -503,15 +503,18 @@ describe("the land going by", () => {
     });
 
     // Regression (a first visit filmed on the owner's line, 2026-12-24): the land came as the chart gave way to the first
-    // fight, over the same strip, and the moon jumped to another place in one picture.
-    it("comes as softly where the page changes under it, before it comes or on its way", async () => {
-      const { come, frame } = await onItsWay();
-      for (let i = 0; i < 20; i++) frame({ page: "run" });
-      await come();
-      const seen = [frame({ page: "fight" }), frame({ page: "fight" }), frame({ page: "run" }), frame({ page: "run" })];
-      expect(seen[0]).toBeLessThan(0.1);
-      for (const [i, a] of seen.slice(1).entries()) expect(a - seen[i]!).toBeLessThan(0.2);
-      expect(seen.at(-1)).toBeGreaterThan(seen[0]!);
+    // fight, over the same strip, and the moon jumped to another place in one picture. As slow as elsewhere, it let the
+    // painting's fence and track be seen through the fight's field.
+    it("comes in no one picture where the page changes under it, and is whole before that page is", async () => {
+      for (const before of [0, 4]) {
+        const { land, come, frame } = await onItsWay();
+        for (let i = 0; i < 20; i++) frame({ page: "run" });
+        await come();
+        const seen = [0, ...Array.from({ length: before }, () => frame({ page: "run" }))];
+        while (!land.ready()) seen.push(frame({ page: "fight" }));
+        for (const [i, a] of seen.slice(1).entries()) expect(a - seen[i]!, `${before} on the chart`).toBeLessThan(0.6);
+        expect((seen.length - 1 - before) * 50, `${before} on the chart`).toBeLessThanOrEqual(200);
+      }
     });
 
     it("is there at once where nobody has looked at the painting, and where nothing moves", async () => {
