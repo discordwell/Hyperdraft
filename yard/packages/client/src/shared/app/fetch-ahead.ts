@@ -101,9 +101,11 @@ export function installFetchAhead(store: Store): void {
     } else story ??= openingErrands(filesOf(next.story ?? [], here.act), STAGE.got() === null && slowLine());
     const tells = story === null ? [] : [{ ...code("the opening", OPENING), alone: false }, ...story];
     // Before a run the first scene's place has the line to itself, then what every run opens on, then each part of the code;
-    // one that is asked for already opens before its place is seen. In a run, the code of what is on screen has it, and the
-    // rest of the deck waits.
-    const place = here.encounter === null && snap.coming === null ? pictures.splice(0, 1).map((p) => ({ ...p, alone: true })) : [];
+    // one that is asked for already opens before its place is seen. In a fight whose page is still to come its place has it,
+    // for that is all he sees until then; then the code of what is on screen, and the rest of the deck waits.
+    const [enc, awaited] = [here.encounter, here.prologue === null && FIGHT.got() === null];
+    const seen = enc !== null ? (awaited ? filesOf([enc.stage.place.plate], here.act).map(pictureErrand) : []) : snap.coming === null ? pictures.splice(0, 1) : [];
+    const place = seen.map((p) => ({ ...p, alone: true }));
     const opens = here.encounter !== null ? [] : [{ name: "a run's first words", alone: true, go: () => Promise.all([OPENING.load(), ...filesOf(beatKeys({ phase: "black" }), here.act).map((url) => pictureErrand(url).go())]) }];
     const scene = [...opens, code("the fight", FIGHT), ...(here.encounter === null ? [title] : []), code("the stage", STAGE), ...pictures];
     ahead.want([...first, ...place, ...(openingFirst() ? tells : []), ...scene], far, [...tells, ...pictured, ...(here.encounter === null ? [] : [code("the run's screens", BETWEEN)]), ...filesOf(next.soon, here.act).map(pictureErrand)]);

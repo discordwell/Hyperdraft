@@ -4,6 +4,7 @@
 
 import { noir, noirStory } from "@yard/content-noir";
 import { beforeEach, expect, it, vi } from "vitest";
+import type { Store } from "../../src/shared/app/store.ts";
 import { CATALOG } from "../../src/shared/assets/catalog.gen.ts";
 
 const asked: string[] = vi.hoisted(() => []);
@@ -18,8 +19,8 @@ const freshParts = () => vi.doMock("../../src/shared/app/parts.ts", async () => 
 /** The browser's word on what the line has brought: ten files of 60 KB, each in so many ms. */
 const line = (ms: number) => vi.spyOn(performance, "getEntriesByType").mockReturnValue(Array.from({ length: 10 }, (_, i) => ({ transferSize: 60_000, responseStart: i * ms, responseEnd: (i + 1) * ms })) as unknown as PerformanceEntryList);
 
-/** A new player's first run on such a line, from its press on: what was asked for, in its order. */
-async function firstRun(ms: number): Promise<readonly string[]> {
+/** What somebody new begins on such a line, from its press on: what was asked for, in its order. */
+async function firstRun(ms: number, begins: (store: Store) => unknown = (store) => store.newRun("regular")): Promise<readonly string[]> {
   vi.resetModules();
   freshParts();
   asked.length = 0;
@@ -28,7 +29,7 @@ async function firstRun(ms: number): Promise<readonly string[]> {
   await initAssets(noir.content, async () => ({ style: "B", source: "test", real: Object.fromEntries(CATALOG.map((r) => r.key.replaceAll("/", ".")).map((k) => [k, `${k}.webp`])), standins: {} }), async () => null);
   const { installFetchAhead } = await import("../../src/shared/app/fetch-ahead.ts");
   const { store } = (await import("./store-runs.ts")).testStore();
-  store.newRun("regular");
+  await begins(store);
   installFetchAhead(store);
   for (let i = 0; i < 60; i++) await new Promise((r) => setTimeout(r, 0));
   return [...asked];
@@ -56,4 +57,10 @@ it("on a fast one: the fight first, which the opening's first beat takes a pictu
   const list = await firstRun(5);
   for (const of of ["FIGHT", "STAGE", "bodies/char.augie.idle"]) expect(at(list, of), of).toBeLessThan(at(list, panels[0]!));
   expect(at(list, panels.at(-1)!)).toBeLessThan(Infinity);
+});
+
+it("the tutorial: its place alone, which is all there is to see until the fight's page has come", async () => {
+  const list = await firstRun(500, async (store) => (await import("../../src/run/teach/course.ts")).startLessons(store, "title"));
+  expect(list[0]).toMatch(/bg\.case\./);
+  expect(list[1]).toBe("FIGHT");
 });
