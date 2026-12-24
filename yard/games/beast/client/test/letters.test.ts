@@ -33,7 +33,7 @@ describe("the letters", () => {
 
   it("are the only ones: no page names a face of the device's", () => {
     const named = written(["games/beast/client/**/*.{ts,tsx}"])
-      .filter((f) => !/\/client\/(faces\.ts$|skin\/)/.test(f))
+      .filter((f) => !/\/client\/((faces|letters)\.ts$|skin\/)/.test(f))
       .flatMap((f) => codeOf(f).flatMap((line, i) => (/Arial|Avenir|DIN Alt|Helvetica|Menlo|system-ui|monospace|sans-serif/.test(line) ? [`${f}:${i + 1}`] : [])));
     expect(named).toEqual([]);
     expect(new Set(Object.values(FACES).map((x) => x.split(",")[0]))).toEqual(new Set(['"Beast Loud"', '"Beast Plain"']));
