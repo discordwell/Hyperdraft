@@ -15,7 +15,7 @@ import { Entry, EntrySlip } from "./Entry.tsx";
 import type { EntrySpot, Form, Measure } from "./lay.ts";
 import { PHONE_SLIP, WORDS_PX, slipIn, slipOf } from "./lay.ts";
 
-/** Over a foe it is its cost and its name alone and hangs above its middle, so that he, what he is about to do and what it would do to him can be read. */
+/** Over a foe it is its cost and its name alone and hangs above its middle, or above the finger, so that he, what he is about to do and what it would do to him can be read. */
 export const OVER_A_FOE = { w: 168, h: 46, above: 24 } as const;
 /** A finger's card hangs over the finger. */
 const FINGER = 22;
@@ -49,7 +49,8 @@ export function Dragged(props: { readonly cards: readonly HandCard[]; /** What s
   // Let go over nothing, it goes back into its place as any slip does (ui/hand/moves.ts).
   if (held === null) return hides;
   const laid = slipFor(card, props.spots[props.cards.indexOf(card)]!, props.measure), face = { ...card.face, uid: -1 };
-  const small = held.over !== null && held.over !== TABLE, r = heldAt(drawnAt(held, small ? OVER_A_FOE : laid));
+  const small = held.over !== null && held.over !== TABLE, foot = props.phone ? held.y - (held.at ?? held).y : 0;
+  const r = heldAt(drawnAt(held, small ? { ...OVER_A_FOE, above: OVER_A_FOE.above + foot } : laid));
   return (
     <>
       {hides}
