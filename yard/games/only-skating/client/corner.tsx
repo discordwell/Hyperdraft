@@ -18,6 +18,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { pagesNow } from "../../../packages/shell/src/wiki/pages.ts";
 import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { termPage } from "../../../packages/shell/src/wiki/terms.ts";
+import { placeNow } from "./bar.tsx";
 import { CardPicture, smallCard } from "./card-plus.tsx";
 import { ROW, room } from "./kerb-bar.tsx";
 import { KerbSign, STENCIL } from "./kerb.tsx";
@@ -124,7 +125,7 @@ export function Corner(props: ViewProps<Shape> & { readonly isMap: boolean }) {
         <DeckSign deck={o.run.deck} owed={o.gods.owed.map((d) => d.god)} w={s.deck} />
         <span data-value-of={VALUE.deck} style={{ ...STENCIL, ...room(2), fontSize: s.n }}>{n}</span>
       </DeckButton>
-      <MapButton opens={DRAWER.map} here={isMap && m.shell.drawer === null} tip={{ title: "Map", line: isMap ? "You're on it." : `Every stop of the act and the roads between them.${key("map")}` }} style={bare(phone)}>
+      <MapButton opens={DRAWER.map} here={isMap && m.shell.drawer === null} tip={{ title: `Map of Act ${o.run.act}${placeNow(o) === null ? "" : `, ${placeNow(o)}`}`, line: isMap ? "You're on it." : `Every stop of the act and the roads between them.${key("map")}` }} style={bare(phone)}>
         <FoldedMap w={s.sign * SIGNS.map} h={s.sign * SIGNS.paper} />
       </MapButton>
       <WikiButton page={wikiPage(o)} s={s} />

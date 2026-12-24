@@ -5,6 +5,8 @@
 import type { CSSProperties } from "react";
 import type { Place } from "../mechanics/types.ts";
 import type { Model } from "./shape.tsx";
+import { enamelCss } from "./enamel.ts";
+import { shelvesCss } from "./shelves.ts";
 import { PLACE } from "./skin/cut.ts";
 import { GROUND, tone } from "./skin.tsx";
 import { FIRST } from "./skin/theatre.tsx";
@@ -48,19 +50,21 @@ export function blockCss(): string {
   return `
 :root { ${boardVars("fell")} }
 ${(["fell", "salt", "hall"] as const).map((p) => `[data-stone="${p}"] { ${boardVars(p)} }`).join("\n")}
-${BUTTON} { --side: 5px; --side-ink: var(--game-ink-work-deep); border-width: var(--stroke); border-color: var(--game-ink-key); border-radius: 0; padding-bottom: calc(3px + var(--side)); box-shadow: inset 0 calc(-1 * var(--side)) 0 var(--side-ink), 0 3px 0 var(--game-ink-key); transition: translate 90ms ease-out, box-shadow 90ms ease-out; }
+${enamelCss(BUTTON)}
+${shelvesCss()}
+${BUTTON} { padding-bottom: calc(3px + var(--side)); transition: translate 90ms ease-out, box-shadow 90ms ease-out; }
 ${BUTTON}:is([data-work-look], [data-thing]) { --side: 7px; }
-[data-region="run-bar"] ${BUTTON} { --side: 4px; }
-${BUTTON}:is([data-selected="true"], [data-danger="true"]) { --side-ink: color-mix(in srgb, var(--game-ink-key) 45%, transparent); }
-${LIVE}:active { translate: 0 ${DOWN}px; box-shadow: inset 0 calc(${DOWN - 1}px - var(--side)) 0 var(--side-ink), 0 0 0 var(--game-ink-key); transition-duration: 0s; }
-.mine-title ${BUTTON} { --side-ink: var(--game-ink-coal); }
+${BUTTON}:is([data-selected="true"], [data-danger="true"]) { --side-ink: color-mix(in srgb, var(--game-ink-key) 45%, transparent); --light: color-mix(in srgb, var(--paper) 45%, transparent); }
+${LIVE}:active { translate: 0 ${DOWN}px; --side: 2px; --drop: 0px; transition-duration: 0s; }
+.mine-title ${BUTTON} { --side-ink: var(--game-ink-coal); --light: transparent; }
+.mine-title ${BUTTON}:disabled { opacity: .45; }
 /* It is still under a pointer that pressed its upper edge. */
 :is(${LIVE}, ${FIRST}):active::after { content: ""; position: absolute; inset: -${DOWN + 2}px 0 auto; height: ${DOWN + 2}px; }
 /* The deck opened to give a card up, and a trade's two cards, lie on a board over the page, where it was a blur of it. A press beside the board is still one on them. */
 ${SHEETS} { background: var(--board) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 ${SHEETS}:not([data-form="phone"] *) { margin: auto; width: fit-content; height: fit-content; max-height: calc(100% - 88px); background: transparent !important; }
 ${SHEETS}:not([data-form="phone"] *)::before { content: ""; position: absolute; z-index: -1; inset: -100vmax; background: color-mix(in srgb, var(--ground) 60%, transparent); }
-/* The run bar over the page takes a press all the while. */
+/* Her belt takes a press all the while. */
 [data-stone]:not([data-form="phone"] *):has(${SHEETS}) { clip-path: inset(0); }
 ${SHEETS}:not([data-form="phone"] *)::after { content: ""; position: absolute; z-index: -1; inset: 0; background: var(--board); border: var(--stroke) solid var(--ink); box-shadow: ${CUT}; }
 `;

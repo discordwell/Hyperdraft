@@ -42,7 +42,6 @@ import { glyphs } from "../glyphs.tsx";
 import { SHEET } from "../sheet.ts";
 import type { FightPlace } from "../shape.tsx";
 import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, kindGlyph, mechOf, VALUE } from "../shape.tsx";
-import { KERB } from "../kerb.tsx";
 import { KIND_FOR, LINE_UID, SKATE_WITH_HER } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";

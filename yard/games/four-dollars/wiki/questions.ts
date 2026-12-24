@@ -100,7 +100,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "stop-attack", q: "How do I stop an enemy from attacking?", a: "Beat it first, or make it hesitate with a card such as Bluff. Some enemies also show, beside their move, what they take to sit a turn out.", also: ["can I cancel an attack", "how do I make an enemy skip its turn", "can I stun an enemy", "how do I stop an attack"] },
   ],
   "t:intent": [
-    { id: "intent-more", q: "Why did an enemy hit me for more than it showed?", a: "The number is what each hit takes, so 2×8 is 16. Other enemies, the Scene and Bleeding take HP too. The number by your heart adds up every hit after your Block, but not Bleeding.", also: ["why did he hit me for more than it said", "why did I take more damage than the number", "the attack did more than it showed"] },
+    { id: "intent-more", q: "Why did an enemy hit me for more than it showed?", a: "The number is what each hit takes, so 2×8 is 16. Other enemies, the Scene and Bleeding take HP too. The number by the broken heart adds up every hit after your Block, but not Bleeding.", also: ["why did he hit me for more than it said", "why did I take more damage than the number", "the attack did more than it showed"] },
   ],
   "t:just-in": [{ id: "justin-acts", q: "Does an enemy that comes in on my turn attack right away?", a: "No. It sits out the enemy turn that follows and acts on the one after.", also: ["do new enemies attack straight away", "just in enemy attack"] }],
   "t:tell": [

@@ -5,6 +5,7 @@
 
 import * as THREE from "three";
 import type { Aimed, Told } from "../../stage/director.ts";
+import { shaken } from "../../stage/weight.ts";
 import type { Blow, Borne, Foot, Hand, Pose, Sinks } from "./blows.ts";
 import { BLOWS, SEEN } from "./blows.ts";
 import type { Fallen } from "./falls.ts";
@@ -197,6 +198,8 @@ type Of = {
   readonly looks: number;
   /** How much of what a pose takes his hips down is his (read.ts `Figure`). */
   readonly crouch: number;
+  /** Whether what he holds keeps its broad side to us (read.ts `Figure`). */
+  readonly broad: boolean;
   readonly jaws: Jaws | null;
   /** What he bears (read.ts `Figure`), and its pieces, each on its pin. */
   readonly bears: string | null;
@@ -460,7 +463,13 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     // What would go through the floor runs up through his hands instead, its end along the floor.
     const under = ground - standsOf(bone, root).at.y - Math.sin(rad(angle)) * long, slid = slides === null ? 0 : under > 0 && angle < 0 && Math.sin(rad(angle)) < -0.3 ? Math.max(slides, under / -Math.sin(rad(angle)) / tall) : slides;
     if (slid !== 0 && weaponBone !== null && weaponBone !== bone) move(weaponBone, standsOf(weaponBone, root).at.addScaledVector(way(angle), -slid * tall), root);
-    if (weaponBone === null || weaponRest === null || weaponBone === bone || holdsWeapon(striking)) return;
+    if (weaponBone === null || weaponRest === null || weaponBone === bone) return;
+    if (is.broad) {
+      // The vane of a feather is a stick from its edge: it stays in the picture's plane, and the shaft turns in his fist.
+      const tilts = about(Z, toward * rad(angle - angleOf(weapon.end))), end = weapon.end.clone().normalize().applyQuaternion(tilts);
+      put(weaponBone, new THREE.Quaternion().setFromUnitVectors(end, way(angle)).multiply(tilts).multiply(weaponRest.turn), root);
+    }
+    if (holdsWeapon(striking)) return;
     // What hangs on a bone beside the hand goes with the hand.
     const by = standsOf(bone, root), moved = by.turn.clone().multiply(grip.turn.clone().invert());
     put(weaponBone, moved.clone().multiply(weaponRest.turn), root);
@@ -620,7 +629,7 @@ export function strikerOf({ root, over, round, model, toward }: Frames, is: Of, 
     }
     // The foot he pushed off with stays where it stood as he set out, and both where they stand from the blow on, however the stage carries him.
     const behind = blow.drawn.back.ahead - went * (1 - (blow.drags ?? 0)), stays = (p: Pose): Pose => ({ ...p, back: { ...p.back, ahead: behind - gone }, front: { ...p.front, ahead: p.front.ahead - gone } });
-    const u = at * 2 - 1, sinks = blow.gives === undefined ? 1 - (1 - held) ** 2 : soft(part(held, GIVEN, 1)), sank = sunk(sunk(blow.lands, blow.hangs, sinks * (1 - off)), THROWN, off);
+    const u = at * 2 - 1, sinks = blow.shakes === true ? shaken(held) : blow.gives === undefined ? 1 - (1 - held) ** 2 : soft(part(held, GIVEN, 1)), sank = sunk(sunk(blow.lands, blow.hangs, sinks * (1 - off)), THROWN, off);
     const lands = blow.gives === undefined ? sank : { ...sank, other: between(sank, { ...sank, other: blow.gives.fetches }, () => sinks).other }, to = stays(lifted(blow, lands, lifts.get(blow) ?? 0));
     if (left >= 1) return { pose: between(blow.drawn, to, (name) => (name === "hand" || name === "holds" ? part(u, ...STRIKES[name]) ** 1.6 : soft(part(u, ...STRIKES[name])))), on: 1, slid: (blow.slides ?? 0) * soft(part(u, 0.4, 1)) };
     const g = 1 - left, home = between(to, rest, (name) => soft(part(g, ...GATHERS[name])));

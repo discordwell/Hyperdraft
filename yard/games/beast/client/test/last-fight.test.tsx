@@ -136,9 +136,10 @@ describe("the Doorman lets himself out", () => {
 
       const then = at.settled();
       expect(then.page, name).toContain(OUT);
-      // At Instant no bubble came up, so his line stands with the fight's; at Normal one has said it, and it is not said again.
-      expect(then.page, name).toContain(line);
-      expect(at.settled({ speed: "normal", motion: "lively" }).page, name).not.toContain(line);
+      // At Instant no bubble came up, so his line stands with the fight's, in short rows beside the corner; at Normal one has said it, and it is not said again.
+      const read = (page: string) => page.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+      expect(read(then.page), name).toContain(line);
+      expect(read(at.settled({ speed: "normal", motion: "lively" }).page), name).not.toContain(line);
       expect(then.page, name).toContain(`data-intent-of="${is}"`);
       expect(then.figures.map((f) => f.id), name).toEqual(["hero", ROOM_DOOR, is]);
     }
@@ -164,7 +165,7 @@ describe("the Doorman lets himself out", () => {
       };
       for (const [told, kind] of [[(x: GameEvent) => x.e === "defeated", "down"], [arrives("beast_a3_gate_two"), "fighter"]] as const) {
         const { figures, page } = at.after(told);
-        expect(figures.find((f) => f.id === was), name).toMatchObject({ kind, feet: { x }, height: stood.height });
+        expect(figures.find((f) => f.id === was), name).toMatchObject({ kind, feet: { x: expect.closeTo(x, 6) }, height: stood.height });
         expect(page, name).toContain(`data-his-cell="${kind === "down" ? "shut" : "open"}"`);
         cage(page);
         const l = at.laid();

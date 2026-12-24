@@ -42,9 +42,6 @@ const readFrom = new WeakMap<Shape["obs"], GameState>();
 const readAs = new WeakMap<GameState, Shape["obs"]>();
 export const stateOf = (o: Shape["obs"]): GameState | null => readFrom.get(o) ?? null;
 
-/** The state each step was taken from, by its log: what `Engine.undoable` is asked with. */
-const takenFrom = new WeakMap<object, GameState>();
-
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
 const runOf = (setup: { readonly seed: number; readonly difficulty: Difficulty; readonly variant: string | null }, profile: Profile): RunSetup => ({ seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) });
@@ -88,7 +85,6 @@ export const engine: Engine<Shape> = {
     if (!r.ok) return { ok: false, reason: "That is no longer possible." };
     const chance = r.state.screen.screen === "over" && r.state.screen.result !== "won" ? chanceOf(g, state, key) : null;
     if (chance !== null) lost.set(r.state, chance);
-    takenFrom.set(r.events, state);
     return { ok: true, state: r.state, action: l.action, log: r.events };
   },
   present: (state) => playerView(state),
@@ -105,8 +101,8 @@ export const engine: Engine<Shape> = {
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
   own: (action) => OWN.has(action.t),
-  undoable: (action, log, before = takenFrom.get(log)) => {
-    if (before === undefined || before.screen.screen === "encounter") return undoable(action, asBlocks(log));
+  undoable: (action, log, before) => {
+    if (before.screen.screen === "encounter") return undoable(action, asBlocks(log));
     const take = (from: GameState): GameState | null => ((r) => (r.ok ? r.state : null))(step(played(from), from, action));
     return goesBack({ before, take, shows: engine.observe });
   },

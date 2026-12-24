@@ -337,9 +337,10 @@ describe("an attack", () => {
     const d = stage([{ id: "e1", height: 340 }]);
     const lead = ACT_LEAD.medium + 150;
     d.beat({ ...(attack("e1", ["hero"], { swing: "shot" }) as Extract<Beat, { beat: "attack" }>), flies: 150 }, 0, lead);
-    const kick = () => look(d, "e1", ACT_LEAD.medium).x - rig(d, "e1").slot.final();
+    const kick = (since: number) => look(d, "e1", ACT_LEAD.medium + since).x - rig(d, "e1").slot.final();
     expect(d.fx.filter((f) => f.kind === "shot")).toMatchObject([{ who: "e1", to: "hero", t0: ACT_LEAD.medium, lands: lead }]);
-    expect(kick(), "the gun kicks as it goes off").toBeCloseTo(16, 0);
+    expect(kick(0), "the gun lies as it was aimed on the picture of the shot").toBeCloseTo(kick(-1), 0);
+    expect(kick(60), "and kicks after it").toBeCloseTo(16, 0);
     d.beat(hit("hero", 12, { by: "medium" }), lead, 400);
     expect(d.fx.filter((f) => f.kind === "shot"), "the blow it lands with shoots no second one").toHaveLength(1);
     expect(d.fx.some((f) => f.kind === "muzzle" || f.kind === "tracer")).toBe(false);

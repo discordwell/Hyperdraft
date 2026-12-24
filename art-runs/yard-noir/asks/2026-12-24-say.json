@@ -1,0 +1,313 @@
+{
+ "how": "One act, one glance: the thing that is done, seen at the instant it happens, and that instant only. How the picture is built comes from where the eye is, which is the first sentence, and from nowhere else. The first picture sent with this shows how it is painted. Nothing that is on it belongs in the new one: not its people, not its things, not its colours, not the way it is built. A second picture, where there is one, shows who somebody is or what a thing looks like, never how he stands. What the picture tells stands in the middle third of the width and round the middle of the height, for it is also shown cut to an upright piece, the middle third, and to a flat strip. What stands at the sides or along the upper and the lower edge may only add to it. Of the detective only what is named is seen. He is known by three things: the tan trench coat, the brown fedora with its cream band, the white tape round the knuckles of his LEFT hand. The right one is bare. Where he faces us, his left hand is at the right of the picture; where we look through his own eyes or down on his back, it is at the left. A card's picture goes to all four edges, with no border. One clear flat ground colour, the one named. One light, the one named, warm white to cream and never orange. Blood only where it is named, dark red, as a stain, a thread or drops, and never a wound. No text, letters or numbers.",
+ "send": "For whoever sends these, not for the painter: send a row's `what` with the `how`, and the one or two pictures it names, nothing else. Seventeen pictures painted again under their own keys (one, the last, for the first time), because each says something else than its card does: a stranger was shown every card's name and picture and guessed. The most often met come first: five common cards, then the uncommon, then the rare ones. `hand` is the picture to send first; `same_person_as`, where there is one, is sent second. `where` says where it stands on the screen and what of it is always seen, in shares of the width from the left and of the height from the top; it is for judging what comes back. Send with none of these: sheet.augie, bust.augie, char.augie.*, or the card's own painting of today. They bring back what is to go. Nor the sentence of the older lists 'One subject, seen close, against a flat painted ground, with no props, scenery or other figures'.",
+ "cut_out_says": "The two relics are cut out: only the thing, on a fully transparent ground, no floor, no shadow, no light round it. None of the cards is: each fills its whole frame.",
+ "subjects": [
+  {
+   "key": "card.shake_him_down",
+   "what": "Seen from the floor two steps in front of him, looking up, at the instant the papers come out: a skinny man hangs upside down by his ankles, and somebody shakes him. Nearest and largest: one folded sheet of cream paper, falling at us, half unfolded, just under his head. In the very middle his face, upside down, straight to us, mouth wide open, black hair hanging down. His navy striped jacket has slipped down round his shoulders and hangs open on both sides of his head like a bell, and out of its two inside pockets pour the papers: six or seven folded sheets and one long envelope, each as large as his face, falling to the left and right of it. His legs go up and away from us, smaller and smaller, to two big fists round his ankles at the upper edge; of the man they belong to nothing else is seen. One light from the upper left, on the papers and on his face. The ground is a strong emerald green, flat. The papers are blank writing paper, cream white, never green and never in a bundle. Only paper falls. It is spoiled if one of them could be taken for money.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. About 176 by 66 pixels in a hand of five on the desk, where the middle 67% of the height is seen, and 110 by 55 in a hand of eight. In a hand of nine or more the window stands upright, about 90 by 145: the whole height, and only the middle third of the width. His face is at 50% across, 42% down. The nearest sheet is at 54% across, 70% down, about a quarter of the width. The other papers fall between 28% and 72% across.",
+   "cut_out": false,
+   "hand": "card.public_record",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Shake the Truth Out. Common, for two kinds of deck. The card says: Deal 6 damage. If you have 4 or more Grit, Fill 1. Today coins, banknotes and a watch fall out of him, and the stranger was sure that it pays money. What it shakes out is a step of the case.",
+   "note": "Public Record is paper in the air in large plain sheets; its books, its three men and its red are not wanted. He stays the man who hangs by his ankles: by that one knows the card. Not Rough Up, where he is held by the coat, from the side."
+  },
+  {
+   "key": "card.pass_the_hat",
+   "what": "Seen from among the friends who hold the hat, right behind it, at the instant a fist goes into it from the other side and gets no farther. Nearest and largest, in the middle: a big dark green felt hat with a black band, held up on its edge before us like a shield, so that we look straight on the top of its crown, with the brim standing all round it. In the middle of the crown four knuckles press out toward us through the felt, like a fist under a blanket, and the felt is stretched into short folds round them. Six hands grip the brim, from the left, from the right and from below, arms running away from us, in sleeves of different colours: red, white and navy ones, and at the lower left a tan one with white tape round the knuckles. Over the upper brim, smaller, the face of the big man who struck, straight to us: teeth clenched, eyes round with surprise; his shoulder in rough grey-blue goes down behind the hat, and his arm is hidden by it. One light from the upper left, on the crown and on the knuckles in the felt. The ground is a strong chrome yellow, on the lemon side, flat. Nothing is in the hat but the fist. It is spoiled if the hat is held open upward as for a collection, if it is on a head, or if the fist comes through the felt.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. About 176 by 66 pixels in a hand of five on the desk, where the middle 67% of the height is seen, and 110 by 55 in a hand of eight. In a hand of nine or more the window stands upright, about 90 by 145: the whole height, and only the middle third of the width. The knuckles in the felt are at 50% across, 55% down. The hat goes from 34% to 66% across and from 34% to 88% down, the striker's eyes are at 50% across, 25% down, so that his face, the crown and the hands on the brim are there in all of them.",
+   "cut_out": false,
+   "hand": "card.over_the_side",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Pass the Hat. Common, Fixer. The card says: Gain 4 Block, plus 4 for each Paired card in your hand. Today a coin falls into a hat held out in a crowd, and the stranger was sure that it collects money. It is a guard, the better the more friends hold it.",
+   "note": "Over the Side has two arms that run away from us; the trunk, the rail and the blue are not wanted. The hat stays, and stays green on yellow. The eye is with those who hold it: through the striker's eyes one saw an arm in a hat, as if he drew a lot from it, and Keep an Eye Out has the striker's side already. The Chalked Hat has a hat from behind too: brown, on a head, on green, two hands and no face right behind it."
+  },
+  {
+   "key": "card.keep_an_eye_out",
+   "what": "Seen from close beside the man who strikes, who stands at our left, outside the picture, at the instant his club lands on a dustbin lid. Nearest and largest: the lid, round, of grey galvanised iron with a few rings pressed into it and a bent handle in its middle, held up straight before us as a shield; its upper rim runs across the picture a little above the middle, and it fills everything below. A short dark wooden club comes in from the upper left corner, and its end lies on the lid left of the middle, in a fresh dent, with three short bright scratches round it. Over the lid's upper rim, in the middle, one eye of the detective looks straight at us, wide awake, under a raised grey eyebrow; the brim of his brown fedora, with a little of its cream band, comes down slantwise and hides the other eye. At the right the four fingers of his left hand come over the rim and hold it, white tape round the knuckles. One light from the upper left, on the lid and in the eye. The ground is a strong deep teal, flat. It is spoiled if both eyes are seen, or if the lid could be a drum or a pan.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. About 176 by 44 pixels in a hand of five on the desk, where the middle 44% of the height is seen, and 110 by 27 in a hand of eight. In a hand of nine or more the window stands upright, about 90 by 145: the whole height, and only the middle third of the width. The eye is at 50% across, 36% down, the lid's rim just under it at 43%, the club's end at 40% across, 60% down: all three lie in the narrow strip of a hand of five and in the upright piece of a full hand. The taped fingers are at 68% across, 45% down.",
+   "cut_out": false,
+   "hand": "card.haymaker",
+   "same_person_as": "card.eyes_open",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Keep an Eye Out. Common, Legwork. The card says: At the start of your turn, gain 3 Block for each enemy about to attack. A Habit. Today an eye looks through a hole in a newspaper, and one expects to look at the top of the deck. It is a guard against everybody who is about to strike.",
+   "note": "Haymaker is the thing right before our eyes, large, with him close behind it; its fist, its blue and its bared teeth are not wanted. Eyes Open is his eye and his hat. It is seen from beside the striker, not through his eyes: his club comes from the left. Stare Down is on the same teal: there both his eyes look down at us out of shadow, here it is one, in the light, over grey iron."
+  },
+  {
+   "key": "card.see_through_him",
+   "what": "Seen from a hand's breadth in front of it: a single playing card hangs in the air right before our eyes, the instant after it was flicked at us. Nearest and largest, in the very middle: that card, upright, leaning a very little to the right, its whole face to us; it is almost as high as the picture. On it one laughing jester from the knees up, in a cap of three points, red, yellow and blue, a gold bell on each point, his arms thrown wide. The card is cream, with a plain thin red line for a frame, and its corners are empty. Far behind it at the left, quite small, a hand with white tape round the knuckles in a tan sleeve, the finger still stretched out that flicked it. One light from the upper left; the card's edge shines cream. The ground is a strong deep teal, flat. It is spoiled if there is a second card, or any letter, number or sign on it: only the jester.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. About 176 by 88 pixels in a hand of five on the desk, where the middle 89% of the height is seen, and 110 by 73 in a hand of eight. In a hand of nine or more the window stands upright, about 90 by 145: the whole height, and only the middle third of the width. The card's middle is at 50% across, 50% down; it goes from 34% to 66% across and from 8% to 92% down. The jester's face is at 50% across, 34% down. The hand is at 15% across, 52% down.",
+   "cut_out": false,
+   "hand": "card.three_card_monte",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Anything Goes. Common, Scholar. The card says: Every symbol in your hand is wild this turn. Its key is older than its name: on the screen it is Anything Goes. Today a smiling man holds out one hand and crosses the fingers of the other behind his back: that is a liar, and one expects something against an enemy. The joker stands for whatever one needs, and so does every card in the hand that turn.",
+   "note": "Three-Card Monte is how a playing card and its cream are painted here; its man, its table, its pips and its plum are not wanted. Cross-Reference is a fan of three portraits in a hand and lies in the same decks: so here there is one card, and nobody holds it."
+  },
+  {
+   "key": "card.off_the_books",
+   "what": "Seen through his own eyes, looking down at his left arm, at the instant the pencil makes its mark. Nearest and largest: his left forearm lying across the picture from the left edge, the tan coat sleeve pushed back, and on it a wide, stiff, bright white shirt cuff, which fills the middle; right of it his left hand, closed, white tape round the knuckles. From the lower right corner his right hand, bare, no tape on it, comes up in front of it and holds a short stub of a yellow pencil, and its point stands at the end of one thick dark stroke on the white cuff. There is only that one stroke. Behind the arm, at the upper edge, half cut off, a thick dark green account book lies shut with a strap buckled round it. One light from the upper left, on the cuff. The ground is a clear signal red: the table, flat and plain. It is spoiled if a page is torn, if the book is open, or if there is more on the cuff than the one stroke.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. About 176 by 88 pixels in a hand of five on the desk, where the middle 89% of the height is seen, and 110 by 73 in a hand of eight. In a hand of nine or more the window stands upright, about 90 by 145: the whole height, and only the middle third of the width. The pencil's point and the stroke are at 50% across, 50% down, the cuff goes from 34% to 64% across. The shut book lies between 30% and 72% across, above 24% down.",
+   "cut_out": false,
+   "hand": "card.over_the_side",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Off the Books. Common, for every deck. The card says: Fill 1 on the optional step. Exhaust. Today two hands tear a page out of an account book, and one expects to lose a card. It fills a place on the step beside the case.",
+   "note": "Over the Side is his two hands before his own eyes, in his own sleeves; the trunk, the rail and the blue are not wanted. Not Sealed Letter: there the tape is on the wrong hand, and it is a sheet of paper. Blue Pencil, Shorthand and Get It in Writing are a hand that writes on paper: here there is no paper at all."
+  },
+  {
+   "key": "card.dig_up_dirt",
+   "what": "Seen through his own eyes, at the instant he holds a photograph up before a whole room. Nearest, at the left: his left hand, white tape round the knuckles, a little of a tan sleeve, holding the photograph up by its lower corner. It is turned to them, so we see its back: plain cream card with a narrow scalloped white edge, as photographs have, smeared with wet dark brown earth, and one clod is just falling off its corner. In the middle, an arm's length behind it and largest of all, the nearest of them: a heavy bald man in a wine-red jacket and a white collar, his face straight to us, his eyes wide open and fixed on the photograph, his hand clapped flat over his mouth. Right of him and a step further back two more, smaller, one behind the other, with the same eyes and the same hand over the mouth. One light from the upper left, on the photograph's edge and on the three faces. The ground is a strong chrome yellow, on the lemon side, flat. It is spoiled if there is a bin or a glove, or if one sees what is on the photograph.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. About 176 by 66 pixels in a hand of five on the desk, where the middle 67% of the height is seen, and 110 by 55 in a hand of eight. In a hand of nine or more the window stands upright, about 90 by 145: the whole height, and only the middle third of the width. The heavy man's eyes are at 50% across, 36% down, his hand over his mouth at 50% across, 56% down. The photograph's middle is at 25% across, 46% down and its right edge touches the middle third. The two others are at 75% and 89% across, 42% down.",
+   "cut_out": false,
+   "hand": "card.bluff",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Dig Up Dirt. Uncommon, for two kinds of deck. The card says: Apply 1 Exposed to all enemies, plus 1 for each filled step. Today a glove pulls a torn photograph out of a dustbin, and one expects a card back from the discard pile. It leaves every enemy exposed.",
+   "note": "Bluff is a frightened face straight to us, past a hand that is near; its thumb, its cream and the hat at its edge are not wanted, and the man is another one, bald and in wine red, or the two cards are one picture. In Everybody Freeze the hands go up; here they go over the mouths."
+  },
+  {
+   "key": "card.bleed_him_dry",
+   "what": "Seen from an arm's length beside it, at the height of a hand that hangs down, at the instant a drop leaves the finger. Nearest and largest, in the very middle: that hand, open and limp, pale, its fingers pointing down, in a white shirt cuff and a grey pin-striped sleeve that comes in from the upper edge. The cuff is soaked dark red; two thin red threads run from under it over the back of the hand and down two fingers. Under the longest finger three large round drops hang in the air one below the other, and at the lower edge they have made a small round pool with a pale light on it. Of the man there is no more than the arm. One light from the upper left, on the hand. The ground is a strong bottle green, flat. No wound is seen. It is spoiled if there is a wallet, a coin or a chip in it, or if the hand is a fist.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. About 176 by 66 pixels in a hand of five on the desk, where the middle 67% of the height is seen, and 110 by 27 in a hand of eight. In a hand of nine or more the window stands upright, about 90 by 145: the whole height, and only the middle third of the width. The hand's middle is at 50% across, 42% down, the cuff at 20% down, the fingertip at 62%, the drops from 67% to 82%. All of it stands between 36% and 64% across.",
+   "cut_out": false,
+   "hand": "card.a_little_pressure",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Bleed Him Dry. Uncommon, Grifter. The card says: Apply 2 Bleeding, plus 2 for each different status on the target. Today an empty wallet is shaken out beside a stack of chips, and one expects to take his money. It makes him bleed.",
+   "note": "A Little Pressure is a hand lying open, large and in clear light; its glove, its pen and its table are not wanted. One for the Road and Lit Stick are a fist with a split knuckle: this hand is open and hangs."
+  },
+  {
+   "key": "card.twist_the_knife",
+   "what": "Seen from a hand's breadth beside the fist, from low over a man's back, looking a little down on it, at the instant the fist turns. In the middle: a fist in a black leather glove, upright on the handle of a knife, the thumb pressed on the handle's dark wooden end, the wrist bent hard round. Between the fist and the cloth two fingers' breadth of the blade are seen, broad and bright; the rest is in. The back is a shirt, sky blue with thin white stripes, and fills the lower three quarters of the picture from side to side. Round the blade the cloth is wound up by the turn: deep folds run out from it on all sides, all bent the same way, like water going down a drain, and the stripes with them. Close round the blade a dark red stain, no larger than the fist. One light from the upper left, on the steel and along the folds. Above the back is the ground, a pale cream like fresh paper, flat, and the black glove stands out against it. No face, no arm twisted, no open wound. It is spoiled if no steel is seen, or if the folds run out straight, for then nothing turns.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. About 176 by 44 pixels in a hand of five on the desk, where the middle 44% of the height is seen, and a strip of 110 by 14 in a hand of eight. In a hand of nine or more the window stands upright, about 90 by 145: the whole height, and only the middle third of the width. The fist is at 50% across, from 20% to 50% down, a fifth of the width; the bright steel at 50% across, 54% down; the stain and the bent folds round it from 58% down. The folds are strongest within a third of the width, so that steel and turn are seen in the strip and in the upright piece.",
+   "cut_out": false,
+   "hand": "card.low_blow",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Twist the Knife. Uncommon, Grifter. The card says: Apply 3 Bleeding. Deal 4 damage, plus 3 for each Bleeding on the target. Today a man's arm is twisted behind his back and there is no knife. It hurts more the more he bleeds already.",
+   "note": "Low Blow is a fist in striped cloth that bunches round it; its razor, its red and its men are not wanted. Kidney Punch, when it is painted again, has folds that run out straight like a star, in a white jacket: here they are bent, and the shirt is blue."
+  },
+  {
+   "key": "card.stack_the_deck",
+   "what": "Seen from a hand's breadth before the corner of a deck of cards, with the eye just a little higher than the deck, at the instant two more are laid on it. Nearest and largest, in the middle: the deck, squared and thick as a brick, its hundred cream edges in clear light, its topmost back red with a plain pattern of diamonds. Over it, with a finger's breadth of air between, two cards, red backs up, are held flat, one a hair's breadth over the other so that one counts two, between the thumb and two fingers of a bare right hand in a tan sleeve that comes down from the upper left. They are straight above the deck, about to lie on it. One light from the upper left; the two cards throw one thin shadow on the deck. The ground is a strong plum, flat, and the table's top the same plum, a little deeper. It is spoiled if the cards are fanned, if a card's face is seen, or if there is a box.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. About 176 by 44 pixels in a hand of five on the desk, where the middle 44% of the height is seen, and a strip of 110 by 14 in a hand of eight. In a hand of nine or more the window stands upright, about 90 by 145: the whole height, and only the middle third of the width. The gap between the two cards and the deck is at 50% across, 47% down; the two cards lie at 42%, the fingers on them at 36%, the deck from 52% to 92% down and from 32% to 70% across.",
+   "cut_out": false,
+   "hand": "card.two_fingers",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Stack the Deck. Uncommon, for two kinds of deck. The card says: Put 2 cards from your hand on top of your draw pile. Next turn, gain 2 energy. Today it is a ballot box crammed with votes: another trick, and no card in it. Two cards of the hand go on top of the draw pile.",
+   "note": "Two Fingers has the eye near the table, a thing large before it and a hand beside, on this same plum; its glass and its whiskey are not wanted. Palm a Card is a hand with a fan of these red backs: here nothing is fanned, and the deck is a block. The hand is the right one, without tape: it comes from across the table, where his right is at the left."
+  },
+  {
+   "key": "card.word_gets_around",
+   "what": "Seen from the other side of a table, at the height of his chin, at the instant he hears it: a man at the telephone, straight to us, chest up. In the middle, largest: the man, in a white shirt with a navy tie, his mouth half open, his eyes wide and empty. His right hand, at the left of the picture, holds the black receiver at his ear, and before it, near to us, the black mouthpiece of the same candlestick telephone stands up from the lower edge as high as his collar. His left hand is pressed flat on his chest as on a stab, and between its fingers the white shirt has turned red, a stain a little larger than the hand. No knife, and nobody else: only the telephone. One light from the upper left, on his face and on the shirt. The ground is a strong plum, flat. It is spoiled if anybody whispers, if there is a second telephone, or if the stain is so small that it could be a flower.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. About 176 by 44 pixels in a hand of five on the desk, where the middle 44% of the height is seen, and 110 by 27 in a hand of eight. In a hand of nine or more the window stands upright, about 90 by 145: the whole height, and only the middle third of the width. His eyes are at 50% across, 32% down, the receiver at 40% across, 36% down, the mouthpiece at 36% across, 58% down, the hand on the red stain at 52% across, 62% down: the ear and the stain are both in the strip and in the upright piece.",
+   "cut_out": false,
+   "hand": "card.bad_alibi",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Words Cut Deep. Uncommon, Grifter. The card says: Each time you apply any Exposed to an enemy, apply 4 Bleeding to it. A Habit. Its key is older than its name: on the screen it is Words Cut Deep. Today four people whisper into four telephones, and one expects that something spreads to everybody. Whoever is exposed by a word bleeds from it.",
+   "note": "Bad Alibi is a man straight to us, chest up, in the same light, with a hand near his face; its lamp, its ticket and its cream are not wanted. One telephone stays from today's picture. Rumor Mill and Loose Lips are the ones that whisper."
+  },
+  {
+   "key": "card.cut_me_in",
+   "what": "Seen straight down from the lamp over a round table, at the instant he has shoved it into them and all three go over at once. In the middle and largest: the table, round, bare red-brown wood, a few playing cards sliding off it with their red backs up. Round it three men fall on their backs, each thrown straight away from the table with his chair, one to the left, one to the right and one to the upper edge: the soles of their shoes are next to the table, their heads farthest from it, their arms flung out, their mouths open, their faces turned up to us, their hats flying. Their suits are navy, plum and mustard yellow. At the lower edge the man who did it, seen only from above, with his face to the table: the round top of a brown fedora with a cream band, two tan shoulders, and both his arms stretched out, the hands flat against the table's rim, white tape round the knuckles of the left one, which is at the left. One light from the upper left. The ground is a strong bottle green: the floor, flat, no boards. The three who fall and the table make one star. It is spoiled if anybody still sits, if there is money on the table or if a hand takes something.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. About 176 by 44 pixels in a hand of five on the desk, where the middle 44% of the height is seen, and 110 by 27 in a hand of eight. In a hand of nine or more the window stands upright, about 90 by 145: the whole height, and only the middle third of the width. The table's middle is at 50% across, 48% down, a third of the width. The men at the left and right are at 18% and 82% across, 48% down; the third is at 50% across, 16% down; the fedora at 50% across, 86% down. The strip shows the table and two of them, the upright piece the third, the table and the hat.",
+   "cut_out": false,
+   "hand": "card.duck",
+   "same_person_as": "card.duck",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Everybody Gets Theirs. Uncommon, Fixer. The card says: Whenever you spend a Paired card, deal 6 damage to all enemies. A Habit. Its key is older than its name: on the screen it is Everybody Gets Theirs. Today three hands reach for a stack of banknotes, and one expects money. It hits every enemy at once.",
+   "note": "Duck is his hat and his shoulders from straight above; the bottle and the blue are not wanted. Roundhouse is one arm and two faces, from the front: here all three fall, each another way. Duck looks to the lower edge, he to the upper: so the tape changes sides."
+  },
+  {
+   "key": "card.one_for_the_road",
+   "what": "Seen from the pavement, lying on our back, through the eyes of the man he has just knocked down, at the instant he steps over us, drinking up as he goes. Nearest and largest, a little under the middle: the sole of his brown shoe, dark and worn, in the air over us. Behind it he goes up like a tower, straight to us: grey trousers, the open tan trench coat, and high up, smaller, his head thrown back under the brown fedora with its cream band. His bare right hand, at the left of his face, tips the last of a glass of whiskey into his mouth: the glass is as large as his face, and the light shines through it, bright amber against the dark sky. His left hand, at the right, hangs at his side, still a fist, white tape round the knuckles. One light from the upper left, on the coat, the glass and the edge of the sole. The ground is a strong plum: the night sky, flat. It is spoiled if we look at him level, if the glass is lost, or if it is held out to somebody.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. About 176 by 88 pixels in a hand of five on the desk, where the middle 89% of the height is seen, and 110 by 73 in a hand of eight. In a hand of nine or more the window stands upright, about 90 by 145: the whole height, and only the middle third of the width. The shoe's sole is at 52% across, 68% down, about a fifth of the width. The glass at his mouth is at 47% across, 20% down. He stands between 35% and 65% across, so all of him is in the upright piece.",
+   "cut_out": false,
+   "hand": "card.plant_a_tail",
+   "same_person_as": "card.inside_man",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "One for the Road. Uncommon, Bruiser. The card says: Deal 7 damage. Gain 1 Grit. Drink. Today it is a fist with a glass, and beside Lit Stick, a fist with a stick of dynamite, the two are one picture. It is a blow and a last drink.",
+   "note": "Plant a Tail is the eye on the pavement and a shoe very near; its wet street, its shine and its blue are not wanted. The Inside Man is him from the front, with his grey trousers, his shoes and the tape on his left hand, where it belongs; Walk It Off has it on the wrong hand. Dutch Courage is him drinking, chest up, from the side: here the shoe is the largest thing."
+  },
+  {
+   "key": "card.clear_your_head",
+   "what": "Seen from an arm's length in front of him, level with his face, at the instant he empties his hat. Nearest and largest, a little right of the middle: his brown fedora with its cream band. His left hand, white tape round the knuckles, holds it from above by the crown and shakes it out, its opening turned down and a little toward us, so that we see into the dark hollow under the brim. Out of the hollow fall four or five crumpled balls of white paper, each as large as a fist, one under the other. Left of the hat and a little behind it, partly hidden by its brim, his face, bareheaded, dark hair with grey at the temples standing up, his eyes shut, his mouth a little open: he breathes out. Under it a little of the tan collar. One light from the upper left, on the paper and on his forehead. The ground is a strong deep teal, flat. It is spoiled if there is water or a basin, or if the papers are sheets: they are balls, thrown away for good.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. About 176 by 44 pixels in a hand of five on the desk, where the middle 44% of the height is seen, and no picture in a hand of eight. In a hand of nine or more the window stands upright, about 90 by 145: the whole height, and only the middle third of the width. The hat is at 55% across, 40% down, the first paper balls at 55% across, from 58% to 72% down, the others below them. His face is at 30% across, 42% down, its near half inside the middle third.",
+   "cut_out": false,
+   "hand": "card.sweet_talk",
+   "same_person_as": "card.sweet_talk",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Clear Your Head. Uncommon, for every deck. The card says: Exhaust up to 2 cards from your hand. Gain 1 energy for each card Exhausted this case. Exhaust. Today he holds his head in a basin of cold water, and one expects to get sober; Black Coffee does that. It throws cards away for good and pays energy for them.",
+   "note": "Sweet Talk is his face, near, with the hat pushed back so that one sees his hair; her fur, her hand and the pink are not wanted. In Shake the Truth Out flat sheets fall, on emerald; here it is balls out of a hat."
+  },
+  {
+   "key": "relic.shiner",
+   "what": "One thing, seen straight from the front and leaning a little to the right: a small square shaving mirror in a thick frame of bright nickel with round corners. What it throws back fills the whole glass from side to side: a man's eye, one only, very large, and the skin round it. It is a black eye: swollen half shut, the lid and the skin round it deep violet with a rim of yellow-green, and between the lids the white and a dark iris that looks straight at us. That it is a mirror one sees by the frame and by one broad pale streak of light slantwise across one corner of the glass. No nose, no second eye, no handle, no hand. One light from the upper left. It is cut out: only this thing, on a fully transparent ground, with no floor, no shadow and no light round it.",
+   "where": "One of the things he keeps, a sign without a frame: 46 pixels high in a fight, 30 when he has more than six of them, 72 at the most in the office, larger only where it is offered. It lies on dark and on light. Centred, filling about 80% of the canvas, clear margins all round.",
+   "cut_out": true,
+   "hand": "relic.hip_flask",
+   "same_person_as": null,
+   "size": [
+    1024,
+    1024
+   ],
+   "drawn": [
+    512,
+    512
+   ],
+   "for": "Shiner. Uncommon relic. It says: Whenever an enemy attacks you, deal 2 damage to it for each health it took. Today it is a pipe with a little mirror in its bowl beside a fan of cards, a cheat's tool that hardly anybody knows. The stranger asked whether the word means a black eye, and could make nothing of the pipe. In the mirror it is a black eye, and it is thrown back.",
+   "note": "Hip Flask is bright metal, plain and leaning, painted to be read small; it is not in the picture. Square on purpose: Monocle, Pocket Loupe and Pawnbroker's Loupe are round glasses. Not red: A Dark Window, Marked Deck and Breath Mints are red and square already, and at 30 pixels they would be four."
+  },
+  {
+   "key": "card.everybody_freeze",
+   "what": "Seen from the doorway, through the eyes of the man who has just come in and shouted, at the instant everybody at the table has let go. Nearest and largest, in the middle: a big man in a white shirt and a dark green waistcoat, sitting straight to us behind the table's edge, both hands up beside his hat, the palms open to us, his eyes round, and a cigar just falling out of his open mouth. Left and right of him, a little further back and smaller, two more, one in navy, one in mustard yellow, with their hands up in the same way. Six open palms stand in one row across the picture. What they have dropped hangs in the air under their hands: three playing cards, their red backs to us, and a short black leather club. One hard white light straight from the door where we stand, on the palms and faces. The ground behind them is a clear signal red, flat, no shadow on it. It is spoiled if anybody moves or runs, if there is a gun, or if there is a trumpet.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. About 176 by 88 pixels in a hand of five on the desk, where the middle 89% of the height is seen, and 110 by 73 in a hand of eight. In a hand of nine or more the window stands upright, about 90 by 145: the whole height, and only the middle third of the width. The big man's face is at 50% across, 42% down, his two palms at 38% and 62% across, 34% down, so that he is whole in the upright piece. The other two are at 19% and 81% across, 46% down.",
+   "cut_out": false,
+   "hand": "card.process_of_elimination",
+   "same_person_as": null,
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "Everybody Freeze. Rare, Grifter. The card says: Make every enemy Hesitate. Exhaust. Today a trumpeter stops playing in a beam of light: one man, and what one sees is the trumpet. It stops every enemy for a turn.",
+   "note": "Process of Elimination is three men in a row with the middle one straight to us; its cream and its calm are not wanted. In Make an Example people throw up their hands at a man who flies: here everybody looks at us. In Dig Up Dirt the hands are over the mouths."
+  },
+  {
+   "key": "relic.gin_mill",
+   "what": "One thing, seen from slightly above at a three-quarter angle: an old wooden coffee mill that makes gin. A square box of red-brown wood; on it a round brass funnel; upside down in the funnel, its neck in it, a fat bright green glass bottle, half full, without a label; at the right side of the box a brass crank with a wooden knob. The little drawer in the front of the box stands open, and in it stands a small glass, filled to the brim with something clear. The bottle is as high as the box. One light from the upper left, bright on the bottle's shoulder and on the brass. It is cut out: only this thing, on a fully transparent ground, with no floor, no shadow and no light round it.",
+   "where": "One of the things he keeps, a sign without a frame: 46 pixels high in a fight, 30 when he has more than six of them, 72 at the most in the office, larger only where it is offered. It lies on dark and on light. Centred, filling about 80% of the canvas, clear margins all round.",
+   "cut_out": true,
+   "hand": "relic.ink_blotter",
+   "same_person_as": null,
+   "size": [
+    1024,
+    1024
+   ],
+   "drawn": [
+    512,
+    512
+   ],
+   "for": "Gin Mill. Boss relic. It says: Gain 1 more energy each turn. At the start of each case, your Drunk becomes 5. Today it is a key on a ring with a little bell. The key is one of the five signs one spends in this game, so it promises something with locks. A gin mill is a bar that sells what is forbidden.",
+   "note": "Ink Blotter is red-brown wood and brass, painted to be read small. The green bottle, upside down, has to be seen first: without it this is a coffee mill and says that one gets sober."
+  },
+  {
+   "key": "card.chalked_hat",
+   "what": "Seen through his own eyes, at the instant he sets a hat on another man's head from behind. Nearest and largest, in the middle: the hat, a worn brown felt hat with a brown band, the one in the second picture, its back to us, and on the band, right before our eyes, a rough smear of lemon yellow chalk, broad and bright. His two hands hold it by the brim, tan sleeves running away from us from the lower corners, white tape round the knuckles of the left one. Under the hat the back of the other man's head and neck and the shoulders of a black overcoat; he has not noticed yet. Beyond him, small, at the left and at the right, two men have turned round and stare at the hat, not at us, and each has a fist up already. One light from the upper left, on the chalk. The ground is a strong bottle green, flat. The chalk is a blurred patch: no ring, no cross, no sign. It is spoiled if there is an open palm, or if the hat has the detective's cream band.",
+   "where": "On the card, in the window under its name; nothing is laid over it there. About 176 by 22 pixels in a hand of five on the desk, where the middle 22% of the height is seen, and no picture in a hand of eight. In a hand of nine or more the window stands upright, about 90 by 145: the whole height, and only the middle third of the width. The smear of chalk is at 50% across, 50% down, so that it is there even in the strip of 22. The hat goes from 32% to 68% across and from 24% to 62% down, the taped hand is at 31% across, 58% down. The two who stare are at 13% and 87% across, 40% down.",
+   "cut_out": false,
+   "hand": "card.over_the_side",
+   "same_person_as": "person.marked_man",
+   "size": [
+    1672,
+    941
+   ],
+   "drawn": [
+    768,
+    432
+   ],
+   "for": "The Chalked Hat. Special, for every deck. The card says: The others swing at him, not at you. Still in your hand when your turn ends: gain 2 Shaken and apply 2 Grit to all enemies. One fight of Act 3, where he is given it every turn. It has no picture of its own today: it shows Chalked Palm's, a useless card, and the stranger had no idea what it does. Whoever wears the hat is the one they swing at.",
+   "note": "A new file: until now the page shows card.chalked_palm for it, by one entry in the client's catalog (CARD_LIKE), and that entry goes when this comes. Chalked Palm keeps its picture. person.marked_man is the man the hat comes from: he is sent second for the hat and its chalk only, and is not in the picture. Sealed Letter is not sent: its tape is on the wrong hand; the sleeves are in Over the Side."
+  }
+ ]
+}

@@ -9,7 +9,7 @@
 // - `examples`, `exampleWords`: the rules' executable examples (examples/), each shown with the rules bible/rules.json
 //   says it shows, and the sentences for what the cage and the dares show in them (./examples.ts).
 // - `pictures`: the picture table, each thing's picture where the art run's final is named otherwise than its id;
-//   `drawings`, the people drawn in code where none is painted.
+//   `drawings`, the people drawn in code where none is painted; `cardPictures`, what draws the cards' own shots.
 // - `credits`, `licence`, `basedOn`: the client's own list (../client/credits.ts), the notice that the wiki is shared
 //   under CC BY-SA 4.0 (./notice.ts), and the last boss's page linking its credit.
 // - The glossary's terms are the game's registry (./terms.ts), read by the wiki's loader beside this module.
@@ -59,7 +59,6 @@ const rules = (...ids: string[]): number[] =>
   });
 
 const DOOR = cageTuning(game).doorPrice;
-const PAYS = dareTuning(game).paysPerHead;
 const FORFEIT = dareTuning(game).forfeit;
 const STEP = dareTuning(game).step;
 /** What a Hard fight walked past sets (content/map.ts `PLAN.passed`): its flag's meaning, the same for every Hard room. */
@@ -88,13 +87,10 @@ const ACT_PLATE: Readonly<Record<number, string>> = { 1: "bg/cells/hall", 2: "bg
 
 /**
  * The picture table (W1 r1, looker-rules F1, looker-screen 1: no page showed a picture): each key the wiki names whose
- * art run final is named otherwise, as the client draws it. The three cards the style painted (client/art.tsx
- * `CARD_FINAL`); every fight's place, its room's plate or its act's; and the people the style drew, by their figures.
+ * art run final is named otherwise, as the client draws it: every fight's place, its room's plate or its act's; and the
+ * people the style drew, by their figures. A card has its own shot (`cardPictures`), as in the game.
  */
 const PICTURES: Readonly<Record<string, string>> = {
-  "card/beast_last_to_leave": "card/last_to_leave",
-  "card/beast_prize": "card/the_prize",
-  "card/beast_hundred_days": "card/hundred_days",
   ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, ROOMS[c.id] === undefined ? ACT_PLATE[c.act]! : `bg/cells/${ROOMS[c.id]!}`])),
   "person/beast_keeper": "char/keeper/idle",
   "person/beast_runner": "char/runner/idle",
@@ -143,7 +139,7 @@ export const wikiData: PackWikiData = {
       // stops; looker-first-timer 5: the basics named Stores and never said what it is.
       "Things show their intents before they act, but one that hides shows its intent only once a card is aimed at it. Block stops their hits until your next turn.",
       "After a fight you take one of a few cards or skip them. Your health carries over. Three acts, each ending in a boss. Lose all your health and the run is over.",
-      `Each act is a map of stops: Fights, Hard fights, Unknown stops, which hold a fight too, Rests, Shops and Stores, which offer a choice of ${STORES} trophies. Trophies are this game's relics.`,
+      `Each act is a map of stops: Fights, Hard fights, Unknown stops, most of them rooms one hand long, Rests, Shops and Stores, which offer a choice of ${STORES} trophies. Trophies are this game's relics.`,
     ],
     different: [
       {
@@ -177,7 +173,7 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Short on bars",
-        text: `You choose. Hold the door: you lose ${DOOR} health for each bar short, and Block does not stop it. Or let the cage burst: everything in it gets out at half the Fright it breaks at, Cornered. Its hits break the bars first, a bar for each point, and only the rest reaches you. Bars it does not break stay up. A Cornered thing hits harder for each time it got out.`,
+        text: `You choose. Hold the door: you lose ${DOOR} health for each bar short, and Block does not stop it. Or let the cage burst: everything in it gets out at half the Fright it breaks at, and hits half again as hard for each time it got out. Its hits break the bars first, a bar for each point, and only the rest reaches you. Bars it does not break stay up.`,
         rules: rules("cage.short", "cage.cornered"),
       },
       {
@@ -188,14 +184,14 @@ export const wikiData: PackWikiData = {
       {
         title: "The last door wins",
         // W1 r2, looker-first-timer 4: a room that clears may bring more in, and the fight goes on.
-        text: "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear. As the fight is won, each cell pays prize money by the square of its head count, and the fullest cell counts the cards you choose from: one more than it held.",
+        text: "A fight is won when its last thing is shut in and no more are left to come in: some rooms bring in more as they clear. As the fight is won, each cell pays prize money by the square of how many are in it, and the fullest cell counts the cards you choose from: one more than it held.",
         rules: rules("cage.win"),
       },
       {
         title: "Dares",
         // W1 r1 (looker-rules F16): a dare lost by the door that clears the room lands its forfeit at the next fight. W1 r2
         // (looker-first-timer 6): "when you took it" read as the forfeit.
-        text: `A dare card bets that the next door you shut holds a number of things or more. Won, it pays ${PAYS} prize money for each thing it bets on. Lost, you lose ${FORFEIT} health at the start of the next turn, and ${STEP} more for each other dare open when you played this one. Lost by the door that clears the room, the forfeit lands at the start of your next fight, or at once in the run's last fight.`,
+        text: `A dare card bets on the next door you shut: that it holds a number of things or more, that the bars hold it with only a few to spare, or that the cage is calm. Won, it pays prize money. Lost, you lose ${FORFEIT} health at the start of the next turn, and ${STEP} more for each other dare open when you played this one. Lost by the door that clears the room, the forfeit lands at the start of your next fight, or at once in the run's last fight.`,
         rules: rules("dare.bet", "dare.won", "dare.lost", "dare.step", "dare.cleared"),
       },
       {
@@ -205,9 +201,9 @@ export const wikiData: PackWikiData = {
       },
       // W1 r1, looker-first-timer surprises 1 to 3: what changed outcomes in Act 1 that the front page did not say.
       {
-        title: "Counts only some cards read",
-        text: "Hype and the big noise do nothing by themselves: only the cards and trophies that name them use them. A Creeped Out thing takes as much Fright as its Creeped Out with your first card each turn.",
-        rules: rules("cage.hype", "cage.big-noise"),
+        title: "Hype and Chills",
+        text: "Hype does nothing by itself: only the cards and trophies that name it use it. Each Chill frightens its thing 1 every turn, with your first card.",
+        rules: rules("cage.hype"),
       },
       ...(LOOSE_AHEAD
         ? [
@@ -230,6 +226,7 @@ export const wikiData: PackWikiData = {
   baseline: fileURLToPath(new URL("./coverage.json", import.meta.url)),
   pictures: PICTURES,
   drawings: DRAWINGS,
+  cardPictures: "yard/games/beast/client/skin/plain/cards.ts",
   glyphs: GLYPHS,
   mechChips,
   // What the game takes from elsewhere, the same list its client's credits page draws (../client/credits.ts), then the

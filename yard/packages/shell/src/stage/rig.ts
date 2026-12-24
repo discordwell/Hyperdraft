@@ -7,7 +7,7 @@
 // body's mesh, actors.ts), the figure sways about its feet, and no two figures in a room breathe in step. A figure with
 // one drawing (a stand-in) leans as each pose would, so it still idles, flinches and lunges.
 
-import type { MotionLevel, Weight } from "../game.ts";
+import type { Lies, MotionLevel, Weight } from "../game.ts";
 import type { Rig } from "./director.ts";
 import { TURNED } from "./light.ts";
 import { MOTION } from "./weight.ts";
@@ -161,6 +161,10 @@ export type Sample = {
   readonly whole: number;
   /** The body's deformation, or null for none (the drawing as it is). */
   readonly body: Body | null;
+  /** The scenery takes it past the stage's edge (scenery.ts `Carry.past`): nothing holds its drawing inside. */
+  readonly past?: true;
+  /** It is turned round for now, to go the way it does not face: its drawing is seen from its other side. */
+  readonly about?: boolean;
   readonly pose: string;
   /**
    * The drawing it just left and how much of the way back it still has to come (`left`, 1 on the cut to 0), or null:
@@ -182,6 +186,8 @@ export type Sample = {
   readonly rim: number;
   /** How much of it shows, 0 to 1. */
   readonly alpha: number;
+  /** How it lies on the ground (StageFigure.lies) and how far over it is, 0 as it stood to 1; none for one that does not. */
+  readonly lies?: Lies & { readonly over: number };
   /** Px from its feet's middle to where its shadow lies: none, unless the scenery draws it in another pose (scenery.ts `Carry.pose`). */
   readonly under?: number;
 };
@@ -251,8 +257,10 @@ function poseLean(r: Rig, t: number, pose: string): number {
   const cut = r.pose.cutAt(t);
   if (cut === null || cut.from === pose) return to;
   const from = standInLean(r, cut.from);
-  if (from === to) return to;
-  return from + (to - from) * smooth(0, 1, (t - cut.t) / (cut.blend ?? STAND_IN_BLEND));
+  const ms = cut.blend ?? STAND_IN_BLEND;
+  // A thing's change is a cut (`FigureLooks.rigid`), and no share of no time is a number.
+  if (from === to || ms === 0) return to;
+  return from + (to - from) * smooth(0, 1, (t - cut.t) / ms);
 }
 
 /** The light a figure keeps as it lies over: 1 upright, `TURNED.light` all the way. */
@@ -265,7 +273,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const raised = o.own === true ? 0 : (r.lifts[pose] ?? 0) * r.height;
   if (o.reduced || o.level === "off") {
     // No idles and no walks: everyone is where they end, as they end.
-    return { x: r.slot.final() + (o.carry?.dx ?? 0), y: r.feetY - raised + (o.carry?.dy ?? 0), ground: r.feetY + (o.carry?.dy ?? 0), rotation: r.side * TURNED.lean * r.turn.final(), low: false, skew: 0, sx: 1, sy: 1, whole: 1, body: null, pose, from: null, ink: r.ink.at(t), stone: r.stone.at(t), flash: false, drain: 0, split: 0, pool: r.pool.final(), value: r.value.final() * dimmed(r.turn.final()), rim: r.rim.final(), alpha: r.alpha.final() };
+    return { x: r.slot.final() + (o.carry?.dx ?? 0), y: r.feetY - raised + (o.carry?.dy ?? 0), ground: r.feetY + (o.carry?.dy ?? 0), rotation: r.side * TURNED.lean * r.turn.final(), low: false, skew: 0, sx: 1, sy: 1, whole: 1, body: null, pose, from: null, ink: r.ink.at(t), stone: r.stone.at(t), flash: false, drain: 0, split: 0, pool: r.pool.final(), value: r.value.final() * dimmed(r.turn.final()), rim: r.rim.final(), alpha: r.alpha.final(), ...(r.laid === null ? {} : { lies: { ...r.laid, over: 1 } }) };
   }
   const scale = o.scale ?? 1;
   const lively = o.level === "lively";
@@ -312,6 +320,7 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
     sy: (1 - squash - (idle?.squash ?? 0)) * waitBreath * grow * whole * (idle?.grow ?? 1),
     whole,
     body: quiet ? null : body,
+    about: r.about.at(t) > 0,
     pose,
     from,
     ink: r.ink.at(t),
@@ -323,5 +332,6 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
     value: r.value.at(t) * dimmed(r.turn.at(t)),
     rim: r.rim.at(t),
     alpha: r.alpha.at(t),
+    ...(r.laid === null ? {} : { lies: { ...r.laid, over: r.over.at(t) } }),
   };
 }

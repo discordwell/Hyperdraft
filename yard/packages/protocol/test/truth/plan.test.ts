@@ -178,7 +178,7 @@ describe("the plan after a staged spend is what ending the turn with it does", (
             const inNow = plan.actors.some((a) => a.arrival !== null && a.arrival.wave === tell.wave);
             // A plan that closes the case ends the encounter in this step. The told wave may still come in on the way and
             // fall in the same step (the doubled pool's merge, 2026-12-20: in the coal cellar Closing Argument's hit on the
-            // filled step clears the room, the told rats come in, and Cut Me In's hit on the spend clears them too): the
+            // filled step clears the room, the told rats come in, and Everybody Gets Theirs's hit on the spend clears them too): the
             // screen shows the case closing and no tell, and nobody is left to act. Before, nothing your spend set off could
             // clear a room, and this line read "the plan closes the case, and the told wave came".
             if (plan.closes && real.state.screen.screen === "encounter") bad.push(`${at}: the plan closes the case, and the encounter goes on`);

@@ -1,9 +1,11 @@
 // The form inside the pad (run/Settings.tsx): its sheets, its navy binding with the staples and two tacks, and what is
 // written on it. On the desk it is drawn in its own pixels, 812 by 900, and set smaller whole; on a phone it is the page.
 
+import { OVER_WINDOW } from "../../shared/layout/screens.ts";
+
 export const PAD_CSS = `
-.pad-let { position: absolute; inset: 0; z-index: var(--z-dialog); overflow: hidden; pointer-events: none; outline: none; }
-.pad-let::before { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--paper-shade) 40%, transparent); }
+.pad-let { position: absolute; inset: 0; z-index: var(--z-dialog); pointer-events: none; outline: none; }
+.pad-let::before { content: ""; position: absolute; inset: ${OVER_WINDOW}; background: color-mix(in srgb, var(--paper-shade) 40%, transparent); }
 .pad-let[data-drawer="open"]::before { animation: pad-dim calc(200ms * var(--pace)) linear; }
 .pad-let[data-drawer="going"]::before { animation: pad-dim calc(130ms * var(--pace)) linear reverse forwards; }
 @keyframes pad-dim { from { opacity: 0; } }

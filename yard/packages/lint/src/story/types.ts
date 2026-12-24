@@ -44,6 +44,8 @@ export type Line = {
   readonly dates?: readonly Dated[];
   /** The run flag it is said with, or, with "!" before it, without: a scene that turns on what the run has done holds both. */
   readonly only?: string;
+  /** The scene of the boss it is said about, where an act has several: only a run dealt that one hears it. A line with none is said for any. */
+  readonly boss?: SceneKey;
 };
 
 /** What an optional step pays at once when it fills (default 10). A flag it sets is not a pay. */
@@ -83,6 +85,8 @@ export type Scene = {
   /** What its words lean on, introduced before it or in it (rule 1). */
   readonly names?: { readonly people?: readonly PersonId[]; readonly objects?: readonly ObjectId[]; readonly facts?: readonly FactId[] };
   readonly shows?: readonly Shown[];
+  /** Its picture shows its act's own boss: a run dealt another of the act's hears its words without that picture. */
+  readonly showsBoss?: true;
   /**
    * What its pictures show in place of a line (docs/yard/harness/WORDS.md rule 2: a fact the story needs is a picture):
    * a hint at the genre turn with its plain cover story, where the story once said it.

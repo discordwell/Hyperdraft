@@ -6,6 +6,7 @@ import type { CardUid, DrinkingView, IfClearedView, Statuses } from "@yard/core"
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
 import { answerKey, answersHim } from "./answer.ts";
+import type { DragState } from "./drag.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 
 export type PlayControl =
@@ -22,6 +23,20 @@ export function playControl(options: readonly PlayOption[]): PlayControl {
     return o.target === null ? { kind: "play", key: o.key } : { kind: "playOn", key: o.key, target: o.target };
   }
   return { kind: "aim", options };
+}
+
+/** Whether a card let go there is played: over an answer slot, a step or the clip it does something else, and nothing of its play comes. */
+export const playsThere = (drag: Pick<DragState, "zone"> | null): boolean => drag === null || drag.zone === null || drag.zone === "play";
+
+/**
+ * The plays the page shows beforehand (falling health, statuses, who falls, the energy left): of a card being aimed the one
+ * on whoever is in focus, of a card carried over somebody the one on him, else every one it has. Regression (a player,
+ * 2026-12-24): over the box that stops him the page showed the stop and the blow at once.
+ */
+export function shownPlays(options: readonly PlayOption[], drag: Pick<DragState, "zone" | "target"> | null, focus: number | null, aiming: boolean): readonly PlayOption[] {
+  if (!playsThere(drag)) return [];
+  if (aiming) return options.filter((o) => o.target === focus);
+  return drag?.target != null ? options.filter((o) => o.target === drag.target) : options;
 }
 
 /** Each enemy's statuses that the play changes, as they stand after it (the preview's ghost chips, SPEC §6.4). */
@@ -65,7 +80,8 @@ export function clearsAll(session: Session | null, options: readonly PlayOption[
 
 function clearedBy(session: Session | null, o: PlayOption, board: readonly { readonly uid: number }[]): IfClearedView | null {
   const p = session === null || board.length === 0 ? null : session.previewPlay(o.key);
-  if (p === null || p.cleared === null) return null;
+  // One raised where he fell is up again: the room is not clear.
+  if (p === null || p.cleared === null || p.cleared.then === "up") return null;
   const down = new Set<number>();
   for (const { e } of eventsOf(p.events)) if (e.e === "defeated") down.add(e.enemy);
   return board.every((x) => down.has(x.uid)) ? p.cleared : null;

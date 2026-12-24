@@ -13,12 +13,13 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { mounted } from "../../../../packages/shell/test/mounted.ts";
 import type { CourseRun } from "../../mechanics/types.ts";
 import { audioOf } from "../audio.ts";
 import { Climbs, climbMs, isClimbWhole, useClimb, useEndingAhead, useLights, wayUp } from "../climb.tsx";
 import { engine } from "../engine.tsx";
+import { besideHer } from "../frame/herself.tsx";
+import { overBelt } from "../frame/room.ts";
 import client from "../index.tsx";
 import { digFrame, digRoom, dugOf } from "../lastdig.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
@@ -28,7 +29,6 @@ import type { Dug, Hollow } from "../skin/lastdig.ts";
 import { ROWS, mouthOf } from "../skin/lastdig.ts";
 import { takeBeds } from "../skin/quiet.ts";
 import type { Raster } from "../skin/voxels.ts";
-import { BAR } from "../views.tsx";
 import { script } from "./scripted.ts";
 
 vi.mock("../skin/alive.ts", async (real) => ({ ...(await real<typeof import("../skin/alive.ts")>()), live: () => () => {} }));
@@ -49,10 +49,10 @@ const box = (w: number, h: number, form: "desk" | "phone"): DesignBox => {
 };
 // The last two do not fill their windows.
 const BOXES = [box(1728, 934, "desk"), box(844, 390, "phone"), box(1024, 900, "desk"), box(1000, 380, "phone")];
-/** A page's body under the strip on top, and its picture's measure. */
+/** A page's body over her belt, and its picture's measure. */
 function pageAt(b: DesignBox, dug: Dug) {
-  const form = b.form!, bar = form === "phone" ? PHONE.bar : BAR, reached = dug.hollows.at(-1)!.act;
-  return { form, body: { w: b.size.w, h: b.size.h - bar, top: bar }, measure: digFrame(digRoom({ w: b.size.w, h: b.size.h - bar }, form, reached, false, false)!, form, b.scale, reached) };
+  const form = b.form!, body = overBelt(b.size, form), reached = dug.hollows.at(-1)!.act;
+  return { form, body: { ...body, top: 0 }, measure: digFrame(digRoom(body, besideHer(b).from, form, reached, false, false)!, form, b.scale, reached) };
 }
 const wayOf = (b: DesignBox, dug: Dug, speed: "normal" | "fast" = "normal") => {
   const { form, body, measure } = pageAt(b, dug);
@@ -302,7 +302,7 @@ describe("the page she comes up to", () => {
       expect(page, b.form).toContain("data-climbs");
       expect(said(page), b.form).toBe(said(still));
       const up = moves(page);
-      for (const control of ["again", "choose-run", CONTROL.toTitle]) {
+      for (const control of ["again", "new-hard", CONTROL.toTitle]) {
         const tag = [...page.matchAll(/<button[^>]*>/g)].map((m) => m[0]).filter((t) => t.includes(`data-control="${control}"`));
         expect([tag.length, tag[0]?.includes("disabled"), up.includes(`data-control="${control}"`)], `${b.form}, ${control}`).toEqual([1, false, false]);
       }

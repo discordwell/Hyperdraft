@@ -355,7 +355,7 @@ class Live {
         if (board.nears) s.dusks = s.clock;
       }
     } else {
-      if (s.m.W !== m.W || s.m.H !== m.H || s.m.k !== m.k) s.measure(m);
+      if (s.m.W !== m.W || s.m.H !== m.H || s.m.k !== m.k || s.m.hunter.y !== m.hunter.y) s.measure(m);
       else s.m = m;
       if (s.board !== board) {
         const had = new Set(s.actors.keys());

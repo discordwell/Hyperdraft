@@ -32,9 +32,9 @@ function OnIt(props: { readonly figure: string; readonly chip: Chip; readonly si
 }
 
 /** `vellum`: it lies on the page and not on the ground of the picture. */
-export function AtFeet(props: { readonly plate: PlateModel; readonly name: string; readonly rect: Rect; readonly written: Written; readonly vellum?: boolean; /** The shell Loy goes into next. */ readonly ahead?: Ahead | null }) {
+export function AtFeet(props: { readonly plate: PlateModel; readonly name: string; /** A foe's page in the wiki. */ readonly page?: string; readonly rect: Rect; readonly written: Written; readonly vellum?: boolean; /** The shell Loy goes into next. */ readonly ahead?: Ahead | null }) {
   const { plate: p, written } = props, arrived = useAlong(p.figure), health = `health ${p.hp} of ${p.maxHp}`, all = signsOn(p);
-  const tip = useTip({ title: props.name, line: p.tip ?? `Health ${p.hp} of ${p.maxHp}.`, extra: rulesOf(toldOf(p)) }, { focusable: true });
+  const tip = useTip({ title: props.name, line: p.tip ?? `Health ${p.hp} of ${p.maxHp}.`, extra: rulesOf(toldOf(p)) }, { focusable: true, ...(props.page === undefined ? {} : { page: props.page }) });
   return (
     <div {...tip} data-plate-of={p.figure} data-plate-owner={p.owner} data-tip-clear="" className="m-feet" data-vellum={props.vellum === true ? "" : undefined} data-wraps={written.rows === undefined ? undefined : ""} role="group" aria-label={`${props.name}, ${p.instead?.said ?? health}`} style={{ ...at(props.rect), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       <span className="m-life">
