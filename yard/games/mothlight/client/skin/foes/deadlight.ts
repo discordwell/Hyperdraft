@@ -132,6 +132,8 @@ export const deadLight: Build = (kit) => {
   lower.vessel(slate, 0, 0, 0, [[17, -7], [22.6, -4], [22, 0], [19.6, 1]], 36);
   drum(lower, 0, 0.52); drum(upper, 0.52, 1);
   doorAndWindows(lower, upper);
+  // Larger than a lighthouse has it: who sits in it is whom the fight is with.
+  top.scale.setScalar(1.35);
   lampRoom(top, true);
   // What sits in there is no lamp: it looks out where the pane is gone.
   const its = face(kit, top, 0, 16, 2, 0.33, { rays: 0.35 });

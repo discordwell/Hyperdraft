@@ -14,15 +14,15 @@ import { makePip } from "./pip.ts";
 
 type V3 = THREE.Vector3Tuple;
 /** How high on the glass the eye is, how far behind it, and how far under it the sea lies. The glass is five high, 0 in its middle. */
-const EYE = 1.2, BACK = 5, SEA = -9.6;
+const EYE = 0.88, BACK = 5, SEA = -9.6;
 /** The gallery's floor and its rail's top; the middle it goes round, and how far out from that the rail runs. */
 const DECK = -1.95, RAIL = -0.42, ROUND = { x: 0.9, z: 3.2 }, OUT = 5.95;
 /** The lamp room's own middle. */
 const ROOM = { x: 3.85, z: 1.0 };
 /** Where the ferry is seen on the glass, and how long she is, in the world. */
-const HER = { x: 0.98, y: 0.5, long: 9.2 };
+const HER = { x: 0.98, y: 0.3, long: 9.2 };
 /** Where the Eclipse is, and how tall. */
-const IT = { x: 0.86, y: 1.72, tall: 1.55, far: 150 };
+const IT = { x: 0.82, y: 1.34, tall: 1.34, far: 150 };
 
 const IRON = "#24354c", RED = "#8f3a38", BRASS = "#a07a42", PLATE = "#2a4152";
 const WARM = new THREE.Color("#ffb75a");
