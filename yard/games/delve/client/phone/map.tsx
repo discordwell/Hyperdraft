@@ -14,7 +14,7 @@ import { StopHead, StopReach, mapLayout, type StopWho } from "../../../../packag
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { AtBoss, AtNext, MapHeads, WalkEvent } from "../shape.tsx";
 import { metalInk } from "../bar.tsx";
-import { mapWho } from "../heads.tsx";
+import { mapWho, whoSaid } from "../heads.tsx";
 import { WaitMark } from "../waits.tsx";
 import { Arrives, StandsIn } from "../walk.tsx";
 import { PayMark, mapGlyphs, markH, paysAhead, stopPays, wayWords } from "../grid.tsx";
@@ -47,11 +47,11 @@ export function acrossCentres(map: MapFacts, box: Rect): { readonly stop: number
   return { stop: g.stop, under: g.under, at };
 }
 
-function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly word: string; readonly who: StopWho | undefined; readonly k: ActionKey | undefined; readonly c: { readonly x: number; readonly y: number }; readonly size: number; readonly here: boolean; readonly reach: Rect | undefined; readonly badge: boolean; readonly cell: number }) {
+function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly word: string; readonly who: StopWho | undefined; readonly says: string | undefined; readonly k: ActionKey | undefined; readonly c: { readonly x: number; readonly y: number }; readonly size: number; readonly here: boolean; readonly reach: Rect | undefined; readonly badge: boolean; readonly cell: number }) {
   const { s } = props;
   // The ore a plain fight ahead pays, in its metal's ink.
   const pay = !props.badge || s.been !== undefined ? undefined : stopPays(s).map((p) => ({ glyph: "ore" as const, ink: p.metal === undefined ? undefined : metalInk(p.metal) }))[0];
-  const words = wayWords(s, props.word, props.who?.name);
+  const words = wayWords(s, props.word, props.says);
   const tip = useTip(words, props.k === undefined ? { acts: false, focusable: false } : undefined);
   const open = props.k !== undefined;
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (props.state === "next" ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
@@ -111,11 +111,11 @@ export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonl
       {map.stops.map((s) => {
         const at = signs.get(s.id);
         if (at === undefined) return null;
-        return <StopMark key={s.id} s={s} state={states.get(s.id)!} word={map.kinds[s.kind] ?? s.kind} who={who[s.id]} k={props.open[s.id]} c={at} size={size} here={map.at === s.id} reach={reach(s)} badge={props.tags !== true} cell={cell} />;
+        return <StopMark key={s.id} s={s} state={states.get(s.id)!} word={map.kinds[s.kind] ?? s.kind} who={who[s.id]} says={whoSaid(props.heads?.[s.id])} k={props.open[s.id]} c={at} size={size} here={map.at === s.id} reach={reach(s)} badge={props.tags !== true} cell={cell} />;
       })}
       {props.tags === true && paysAhead(map).map((s) => {
         const at = signs.get(s.id);
-        return at === undefined ? null : <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} who={props.heads?.[s.id]?.name} x={at.x} y={at.y} size={size} high={markH(size)} faint={states.get(s.id) === "passed"} />;
+        return at === undefined ? null : <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} who={whoSaid(props.heads?.[s.id])} x={at.x} y={at.y} size={size} high={markH(size)} faint={states.get(s.id) === "passed"} />;
       })}
       {here !== undefined && <HereSpot hero={props.hero} room={here} />}
       {here !== undefined && <StandsIn at={here} />}

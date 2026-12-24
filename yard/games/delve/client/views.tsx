@@ -79,6 +79,7 @@ import { Given } from "./gave.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { EventPlace } from "./places.tsx";
 import { KingPage } from "./king-page.tsx";
+import { KingSign } from "./king-sign.tsx";
 import { kingAsked, kingStartOf, leaveKing } from "./king.ts";
 import { Climbs, LitHouse, isClimbWhole, useClimb, useEndingAhead, useLights } from "./climb.tsx";
 import { BestWork, DEALS_H, DigPicture, DigSpots, WAYS_H, clearOf, digRoom, dugOf, oneLine, useDigFrame } from "./lastdig.tsx";
@@ -642,6 +643,7 @@ function Run(props: Props) {
           <Leftover legal={rest} />
         </div>
       )}
+      {o.king !== undefined && <KingSign comes={o.king} size={props.box.size} />}
       <MapOpens />
     </Page>
   );
@@ -1069,7 +1071,7 @@ function Ending(props: Props) {
         </button>
       )}
       <button type="button" {...tip} data-control={CONTROL.toTitle} data-move-on="title" style={quiet} onClick={() => props.send({ kind: "title" })}>
-        {setOut !== null && kingAsked() ? "Other packs" : "Back to the title"}
+        {setOut !== null && kingAsked() !== null ? "Other packs" : "Back to the title"}
       </button>
     </div>
   );
@@ -1523,7 +1525,7 @@ function AtTheEntrance(props: { readonly children: ReactNode; /** Its page's siz
 /** The title, or at the last fight's own address the page that lays out three packs for it (king.ts). */
 function Entrance(props: Props) {
   const [atKing, setAtKing] = useState(kingAsked);
-  if (atKing) return <KingPage box={props.box} send={props.send} onTitle={() => (leaveKing(), setAtKing(false))} />;
+  if (atKing !== null) return <KingPage box={props.box} way={atKing} send={props.send} onTitle={() => (leaveKing(), setAtKing(null))} />;
   return <AtTheEntrance size={props.box.size}><Title /></AtTheEntrance>;
 }
 

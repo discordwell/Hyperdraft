@@ -18,6 +18,7 @@ import { STONE, WALL, overBelt } from "./frame/room.ts";
 import { layerOf, waysAhead } from "./grid.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { HillPicture, deskPlaces, phonePlaces } from "./hillmap.tsx";
+import { KingSign } from "./king-sign.tsx";
 import { usePace } from "./lively.ts";
 import { PhoneMap, acrossCentres } from "./phone/map.tsx";
 import type { Model, Shape } from "./shape.tsx";
@@ -67,6 +68,7 @@ export function MapOver({ box, model }: ViewProps<Shape>) {
         </div>
       )}
       {phone && o !== null && <Depth o={o} size={box.size} phone cell={frameCell(px, true)} to={H} fight={false} open={() => store.openDrawer(DRAWER.stats)} />}
+      {o?.king !== undefined && <KingSign comes={o.king} size={box.size} {...(phone ? { phone } : {})} />}
       <Stones w={W} phone={phone} open={{ name: "map", shuts: shut }} />
       {phone && (
         <button type="button" {...tip} data-control="drawer-close" aria-label="Close" onClick={close} className="display" style={{ position: "absolute", left: 4, top: 4, width: STONE.phone.w, height: STONE.phone.h, minHeight: 0, padding: 0, background: "none", border: 0, boxShadow: "none", color: "var(--paper)", fontSize: 20, textShadow: `0 1px 0 ${INK.coal}, 0 0 4px ${INK.coal}` }}>

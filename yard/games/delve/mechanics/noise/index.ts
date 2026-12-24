@@ -17,7 +17,7 @@
 // (`value`), and its events have words of their own (`tell`).
 
 import type { CaseDef, CaseId, EncSim, EncounterKey, EnemyId, EnemyState, EnemyUid, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RunState, Words } from "../../../../packages/core/src/index.ts";
-import { addBlock, addEnemy, applyStatus, arrivalOrigin, caseDef, changeStacks, emitMech, enemyDef, enemyId, enemyMaxHp, gainGold, statusTableOf } from "../../../../packages/core/src/index.ts";
+import { addBlock, addEnemy, applyStatus, arrivalOrigin, caseDef, changeStacks, dealtAct, emitMech, enemyDef, enemyId, enemyMaxHp, gainGold, statusTableOf } from "../../../../packages/core/src/index.ts";
 import type { NoiseCaseData, NoiseEvent, NoiseRun, NoiseState, Told, Wait, WaitRoom } from "../types.ts";
 import { COURSE, NOISE } from "../types.ts";
 import { placeOf } from "../course/foes/arrive.ts";
@@ -585,9 +585,9 @@ function clearedSay(es: EncSim, s: Json, heard: readonly MechEvent[]): void {
 }
 
 /** The fight of the boss of the act the run is in: where what a won fight leaves behind it waits. */
-export const bossOf = (game: Game, run: Pick<RunState, "act">): CaseDef | undefined => {
+export const bossOf = (game: Game, run: Pick<RunState, "act" | "deal">): CaseDef | undefined => {
   const act = game.content.acts.find((a) => a.act === run.act);
-  return act === undefined ? undefined : game.content.cases[act.boss.fallback];
+  return act === undefined ? undefined : game.content.cases[dealtAct(act, run).boss.fallback];
 };
 
 const inSentence = (name: string): string => name.replace(/^The /, "the ");
@@ -596,7 +596,7 @@ const inSentence = (name: string): string => name.replace(/^The /, "the ");
 export const THE_BOSS = "the boss of this act";
 
 /** The foe he is, whose head the pages show. */
-export const bossFoe = (game: Game, run: Pick<RunState, "act">): string => bossOf(game, run)?.enemies.find((e) => game.content.enemies[e.enemy]?.role === "boss")?.enemy ?? "";
+export const bossFoe = (game: Game, run: Pick<RunState, "act" | "deal">): string => bossOf(game, run)?.enemies.find((e) => game.content.enemies[e.enemy]?.role === "boss")?.enemy ?? "";
 
 /** What the noise had told or owed, and not brought in. */
 const unmet = (n: NoiseState): readonly Wait[] => [...n.told.map(({ kind, level, more }) => ({ kind, level, ...(more === undefined ? {} : { more }) })), ...(n.owed === null ? [] : [{ kind: n.sends, level: n.owed }])];

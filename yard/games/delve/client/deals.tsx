@@ -6,7 +6,7 @@ import type { CSSProperties, ComponentProps } from "react";
 import type { DealDress, DealMark } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { dealLetters } from "../../../packages/shell/src/ui/Deals.tsx";
-import { Named } from "./named.tsx";
+import { Named, namedIn } from "./named.tsx";
 import { INK, tone } from "./skin.tsx";
 
 /** A drawing cut in stone, a character a block. */
@@ -119,4 +119,6 @@ function NoWager(props: { readonly held: boolean; readonly phone: boolean }) {
   );
 }
 
-export const DEALS_DRESS: DealDress = { Card: Wager, Mark: Chip, words: { wall: "Wagers", none: { title: "No deal", line: "Defend the house with no wager." }, closed: "Win on Hard and your next run can take a wager." } };
+// Regression (every sign held by a finger, 2026-12-23): a wager's words name cards ("Brace"), which a mouse read by pointing at
+// the name; a finger held there got the wager's own words, and nothing of the card.
+export const DEALS_DRESS: DealDress = { Card: Wager, Mark: Chip, shows: (deal) => namedIn(deal.face).extra, words: { wall: "Wagers", none: { title: "No deal", line: "Defend the house with no wager." }, closed: "Win on Hard and your next run can take a wager." } };

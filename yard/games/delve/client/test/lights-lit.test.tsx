@@ -125,7 +125,7 @@ describe("LN442 fault 1: Light the Room beside the course says what it does", ()
     expect(said.title).toBe("Light the Room");
     expect(said.line).toContain("still lit for the rest of the fight");
     expect(said.line).toContain("one of the lights lit");
-    expect(said.line).toContain("As each Work starts it lifts every card you lay");
+    expect(said.line).toContain("As each Work starts it lifts the card on your first block, and with three lights or more every card you lay");
     expect(said.line).not.toMatch(/grows by one|hits every foe/);
   });
 });

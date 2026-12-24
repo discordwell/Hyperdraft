@@ -7,7 +7,7 @@ import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
-import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
+import type { Size } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { DealInBar } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
@@ -18,6 +18,7 @@ import { STILL_CSS, frameCell as cellAt, usePixels } from "../card.tsx";
 import { FoundSign, dealsInCards } from "../found.tsx";
 import { Flights } from "../gave.tsx";
 import { hurried } from "../hurry.ts";
+import { kingAt } from "../king-sign.tsx";
 import { usePace } from "../lively.ts";
 import { namedIn } from "../named.tsx";
 import { Cells } from "../painted.tsx";
@@ -31,7 +32,6 @@ import { PLACE } from "../skin/cut.ts";
 import { keepsake } from "../skin/keepsakes.ts";
 import { coinsIn } from "../stall-times.ts";
 import { depthWords, keepersHeld, runCounts } from "../stats.tsx";
-import { handTop } from "../table.tsx";
 import { keepsakePage } from "../things.tsx";
 import { useWon } from "../won.tsx";
 import { Stones } from "./corner.tsx";
@@ -231,17 +231,11 @@ export function Lip(props: { readonly w: number; readonly rock: Rock; readonly p
   );
 }
 
-/**
- * Where he who waits at the bottom of the run stands on every plan: at the foot of the rock at the right edge, under its last layer, where her lamp comes
- * down to him (as asked, 2026-12-24: "one fixed place on all three plans, at a desk and on a phone"). A fight's hand lies over it on a desk.
- */
-export const bottomAt = (s: Size, form: "desk" | "phone"): Rect => (form === "phone" ? { x: s.w - 44, y: s.h - 98, w: 44, h: 48 } : { x: s.w - 60, y: handTop(s) + 4, w: 60, h: 72 });
-
-/** The rock at the right edge, open as deep as she has come: pressed, it says how far this run is. Its layers end over `bottomAt`; on a desk a fight's hand lies over the rock under them. What a finger presses of it is as wide as the stones, down to `to`. */
+/** The rock at the right edge, open as deep as she has come: pressed, it says how far this run is. Its layers end over the King's place (../king-sign.tsx); on a desk a fight's hand lies over the rock under them. What a finger presses of it is as wide as the stones, down to `to`. */
 export function Depth(props: { readonly o: DelveObs; readonly size: Size; readonly phone: boolean; readonly cell: number; readonly to: number; readonly fight: boolean; readonly open: () => void }) {
   const { o, phone, cell } = props, { w: W, h: H } = props.size, form = phone ? "phone" : "desk", tip = useTip(depthWords(o)), { act, row } = runCounts(o);
   const deep = Math.min(LAYERS.all, (act - 1) * LAYERS.act + Math.max(1, row)), cells = (d: number) => Math.round(d / cell);
-  const w = WALL[form], top = cornerFoot(form) - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, bed = H - BELT[form] - bottomAt(props.size, form).y + (phone ? 2 : 10), lampAt = turf + ((deep - 0.5) * (h - bed - turf)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
+  const w = WALL[form], top = cornerFoot(form) - (phone ? 6 : 3), h = H - BELT[form] - top, turf = 5 * cell, bed = H - BELT[form] - kingAt(props.size, phone).y + (phone ? 2 : 10), lampAt = turf + ((deep - 0.5) * (h - bed - turf)) / LAYERS.all, pressed = Math.max(w, phone ? STONE.phone.w : 0), under = phone ? 6 : 0;
   const free = Math.min(H - BELT[form], props.to) - top - under, at = { "data-region": "depth", "data-depth": `${act}.${row}` };
   const style: CSSProperties = { all: "unset", position: "absolute", left: W - pressed, top: top + under, width: pressed, height: Math.max(0, free), zIndex: props.fight && !phone ? 1 : "var(--z-live)" };
   const drawn = (

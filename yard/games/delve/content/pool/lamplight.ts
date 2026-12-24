@@ -9,7 +9,7 @@
 // course (the Lampstone, Glowworm Jar) are told apart on the face (T12; B5.29-look-alike).
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
-import { LIFT, LIFT_NEXT } from "../../mechanics/course/tiers.ts";
+import { LIFT, LIFT_NEXT, NEXT_LEVEL } from "../../mechanics/course/tiers.ts";
 
 const s = (m: number, plus = 0) => ({ m, plus });
 
@@ -45,12 +45,15 @@ export const LAMPLIGHT_KINDS = {
   // 2026-12-23, by what an act costs: it gave its block back, so it cost nothing and lifted every card after it, and most
   // decks held it whatever else they did. It takes two blocks in the Work it is laid, which a deck of lights has back by the
   // next, and one with no other light never does.
+  // 2026-12-24, by a count of first fights on Hard (24 starts): a run that took it lost 16 to 20 health in its first fight,
+  // whatever came with it but Moonstone, and a deck with two plain cards in place of the pair lost 8. It took two of five
+  // blocks and gave nothing before the third light. So the next card gains a level from the first Work on.
   lightroom: {
     name: "Light the Room",
     width: 2,
     type: "skill",
     rarity: "rare",
-    course: { kind: "spike", arch: "lamplight", beside: true, ops: [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 3 }, LIFT_NEXT], spike: { grows: 0, ring: "ring" } },
+    course: { kind: "spike", arch: "lamplight", beside: true, ops: [{ op: "light" }, NEXT_LEVEL, { op: "tierPer", at: "right", count: "light", per: "rise", from: 3 }], spike: { grows: 0, ring: "ring" } },
   },
   // A Lampstone that draws: it goes beside the course after its Work, still shining, and its draw comes as it is built.
   // 2026-12-22: one light more for each foe that has fallen, so it starts as one and grows by winning. A light for each foe

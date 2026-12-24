@@ -27,6 +27,7 @@ import { KIT_FLAGS } from "../../content/kit.ts";
 import { WaysOn, placeOfAct } from "../grid.tsx";
 import type { Rock } from "../hillmap.tsx";
 import { HOUSE_W, HillPicture, phonePlaces, useHillCell } from "../hillmap.tsx";
+import { KingSign } from "../king-sign.tsx";
 import { Plank, PlankSign } from "../plank.tsx";
 import { OfferedPair } from "../pair.tsx";
 import type { DelveObs, Model, Shape } from "../shape.tsx";
@@ -191,6 +192,7 @@ export function PhoneRun(props: Props) {
       <HillPicture {...rock} walk={walk} />
       <PlaceHead o={o} r={head} rock={rock} />
       <PhoneMap map={map} open={stops} places={places} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} walk={m.walk ?? null} high={rock.room.h} form="phone" />
+      {o.king !== undefined && <KingSign comes={o.king} size={props.box.size} phone />}
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       <MapOpens />

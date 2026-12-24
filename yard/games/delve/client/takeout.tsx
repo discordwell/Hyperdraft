@@ -137,11 +137,14 @@ function OutCard(props: { readonly going: Going; readonly at: TakeOutAt; readonl
   );
 }
 
-/** The same on a phone, a strip; one that stays in says why. */
+/** The same on a phone, a strip; one that stays in says why. A tap picks it, and a hold opens its words. */
 function OutStrip(props: { readonly going: Going; readonly selected: boolean; readonly o: DelveObs }) {
   const { going, o } = props, { card, key, alike = 1 } = going;
+  // Regression (every sign held by a finger, 2026-12-23): held, a card of this deck said nothing and was not picked either, on
+  // a phone, where its marked words are read by a hold on the card.
+  const f = faceOf(card, uidOf(card), o.inner), tip = useListed(f.said, cardPage(f.face));
   return (
-    <span {...goes(going, false)} style={{ display: "block", height: "100%", borderRadius: 8, ...(props.selected ? { outline: "3px solid var(--focus)" } : {}) }}>
+    <span {...tip} {...goes(going, false)} style={{ display: "block", height: "100%", borderRadius: 8, ...(props.selected ? { outline: "3px solid var(--focus)" } : {}) }}>
       <Strip card={card} o={o.inner} alike={alike}>
         {key === null && <span data-words="rules" style={{ fontSize: 15, lineHeight: 1.2 }}>{staysWhy(card, playedGame(o.inner))}</span>}
       </Strip>
