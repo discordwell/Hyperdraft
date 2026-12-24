@@ -574,7 +574,7 @@ export function endRow(w: number, of: { readonly broken: number; readonly price:
 }
 
 /** The most the price of an end that takes half or more of his health is written at, and what its colour has at each side. */
-const HALF = { px: 20, side: 5 } as const;
+const HALF = { px: 18, side: 5 } as const;
 /** The same row for such an end (cage.tsx `takesHalf`): the price as large as there is room for in `w`, and the rare marks; the bars lost are in the button's words. */
 export function halfRow(w: number, of: { readonly price: string; readonly rare: number }): { readonly px: number; readonly side: number } {
   const room = w - 2 * HALF.side - of.rare * (END_ROW.glyph + textW("2", TEXT_LEAST, "display") + END_ROW.gap);
