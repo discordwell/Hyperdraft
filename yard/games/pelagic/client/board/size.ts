@@ -22,6 +22,15 @@ const OF_THEIR_OWN: Readonly<Record<string, Partial<Record<Role, (typeof BODY)[R
   glim: { boss: { body: 330, w: 410, h: 276 } },
   gloves: { boss: { body: 316, w: 430, h: 288 } },
   holdfast: { boss: { body: 400, w: 480, h: 320 } },
+  sea_lion: { boss: { body: 380, w: 450, h: 286 } },
+  flasher: { boss: { body: 380, w: 480, h: 272 } },
+  war_sail: { boss: { body: 340, w: 460, h: 240 } },
+  war_mouth: { kin: { body: 200, w: 176, h: 236 }, boss: { body: 200, w: 176, h: 236 } },
+  war_sting: { kin: { body: 200, w: 176, h: 236 }, boss: { body: 200, w: 176, h: 236 } },
+  war_brood: { kin: { body: 200, w: 176, h: 236 }, boss: { body: 200, w: 176, h: 236 } },
+  fire_body: { boss: { body: 400, w: 640, h: 300 } },
+  // As large as it was when it was a part of the whole.
+  fire_half: { kin: { body: 262, w: 305, h: 220 }, boss: { body: 262, w: 305, h: 220 } },
 };
 
 const known = new Map<string, Size>();

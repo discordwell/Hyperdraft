@@ -445,7 +445,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     return m === null ? [] : (blowOf({ ev: m.ev, n: m.n, ...ownOf(m) }, i) ?? []);
   }));
   /** Whether some of her draw pile lies in his ink. */
-  const inks = fallIn(at.before ?? at.obs)?.fall.hunter?.own?.word === "inks";
+  const overPile = fallIn(at.before ?? at.obs)?.fall.hunter?.own?.word === "inks";
   /** Where a blow told at `i` lands: on the core's hit before it, or on itself where that is all there is of it. */
   const lands = (i: number, foe: number): number => {
     let first = i;
@@ -803,9 +803,9 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         const to = e.to === "resolving" ? (settles(kids, i, e.card) ?? (standingZone(e.card, at) === ZONE.exhausted ? null : "exhausted")) : e.from === "resolving" ? null : e.to;
         const by = drawnBy.get(i);
         // Of her draw pile the next lie in Carmine's ink, where he has one, and go from there. One he takes is seen to sink in it (inked.tsx).
-        if (inks && e.from === "window" && to === "exhausted") return [];
+        if (overPile && e.from === "window" && to === "exhausted") return [];
         const passes = kids.some((x, j) => j !== i && !isBlock(x) && x.e === "cardMoved" && x.card === e.card);
-        const [out, into] = inks && !passes ? [e.from === "window" ? ZONE.inked : null, to === "window" ? ZONE.inked : null] : [null, null];
+        const [out, into] = overPile && !passes ? [e.from === "window" ? ZONE.inked : null, to === "window" ? ZONE.inked : null] : [null, null];
         const a = to === null ? null : by !== undefined ? keptZone(by) : (out ?? zoneOf(e.from, e.card, at));
         const z = to === null ? null : (into ?? zoneOf(to, e.card, at));
         // A source goes to its place as the token it will be (pool.tsx), and is laid as it is there: a card would lie over the cup it fills.
