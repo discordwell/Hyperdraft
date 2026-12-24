@@ -8,8 +8,9 @@ import { chassisOf } from "../ui/sort.ts";
  * A turn of a fight, by its number and the fight's name, or a stop by the name the game gives it, as it goes into a
  * sentence ("the shop", "The Bum Steer"). `before`: what the player had yet to do as he came there ("you bought anything");
  * "you chose" where absent. `chart`: it is the act's map, between two stops. `sign`: a glyph of the game's (`GameClient.glyphs`).
+ * `line`: all that the way back's list says of it, where the game has better words than the shell's "The shop: before you chose" and "The Bum Steer: from its start".
  */
-export type Stood = ({ readonly turn: number; readonly fight: string } | { readonly stop: string; readonly before?: string; readonly chart?: true }) & { readonly sign?: string };
+export type Stood = ({ readonly turn: number; readonly fight: string } | { readonly stop: string; readonly before?: string; readonly chart?: true }) & { readonly sign?: string; readonly line?: string };
 
 /** Where one press of UNDO leads: the place, where the game can say it, and the name of the step it stands before. */
 export type Leads = { readonly to: Stood | null; readonly before: string };

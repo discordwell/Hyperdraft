@@ -170,6 +170,7 @@ export class Fight implements C {
   private asking: string[] = [];
   /** What is on its way out of a hand for good, so that it does not drift meanwhile. */
   private going: string | null = null;
+  squeezing = false;
   /** The kind of ship whose doing this is just now: the blood it takes is what that one costs her. */
   private doer: string | null = null;
   private readonly k: Known;
@@ -703,7 +704,7 @@ export class Fight implements C {
   // -------------------------------------------------------------------------
   // Foes.
 
-  hurt(g: SeenFoe, x: number, by: Hand | string, whole = x): number {
+  hurt(g: SeenFoe, x: number, by: Hand | string, whole = x, squeeze = by === "hands"): number {
     const f = g as Foe;
     const { s } = this;
     if (!s.foes.includes(f)) return 0;
@@ -712,12 +713,14 @@ export class Fight implements C {
     for (const a of s.arms) if (holds(a, f.id)) for (const d of this.defs(a)) if (d.on.hurts !== undefined) y = d.on.hurts(this, a, d.n, y, f, who);
     for (const m of this.crew) if (m.d.on.hurts !== undefined) for (let i = this.times(m); i > 0; i--) y = m.d.on.hurts(this, null, m.d.n, y, f, who);
     const k = this.kind(f);
-    if (k.hooks.felt !== undefined) this.foeCall(f, "felt", y, who);
+    if (k.hooks.felt !== undefined) this.foeCall(f, "felt", y, squeeze ? "hands" : who);
     if (k.hooks.hurts !== undefined) y = k.hooks.hurts(this, f, k.n, y, who, Math.max(y, whole));
     y = Math.max(0, Math.floor(y));
     f.hull -= y;
     f.lost += y;
     this.ev.push({ t: "hurt", id: f.id, n: y, by: who, left: Math.max(0, f.hull) });
+    const was = this.squeezing;
+    this.squeezing = squeeze;
     if (y > 0) {
       for (const a of s.arms.slice()) if (holds(a, f.id) && this.inPlay(a)) {
         for (const d of this.defs(a)) this.call(d, "hurtHeld", a, null, f, y, who);
@@ -726,6 +729,7 @@ export class Fight implements C {
       this.all("anyHurt", f, y, who);
       if (s.foes.includes(f)) this.foeCall(f, "hurt", y, who);
     }
+    this.squeezing = was;
     if (f.hull <= 0) this.breaks(f, who);
     return y;
   }
@@ -1181,8 +1185,15 @@ export class Fight implements C {
       if (typeof r === "number") x = r;
     }
     const f = this.foe(id);
-    const k = f && this.kind(f);
-    return f && k?.hooks.squeezed !== undefined ? k.hooks.squeezed(this, f, k.n, x, a) : x;
+    return f ? this.squeezeOn(a, f, x) : x;
+  }
+  squeezeOn(a: Hand, f: SeenFoe, x: number): number {
+    const k = this.kind(f as Foe);
+    return k.hooks.squeezed !== undefined ? k.hooks.squeezed(this, f, k.n, x, a) : x;
+  }
+  squeezes(a: Hand, f: SeenFoe, x: number): number {
+    const y = this.squeezeOn(a, f, x);
+    return y > 0 ? this.hurt(f, y, a, y, true) : 0;
   }
   /** What a squeeze of `x` does to it. `hands`: what each of them gives to it, one after the other. */
   private press1(id: string, x: number, hands: Given): void {

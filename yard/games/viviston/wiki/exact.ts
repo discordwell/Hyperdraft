@@ -244,9 +244,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "Each ship that this throw breaks, wherever it was thrown. The wreck stays where it is.",
   },
   politeCough: {
-    as: "Whichever ship they hold, as the turn ends. With no other hand on a ship it does not squeeze, but it still catches. Each squeeze is by its whole grip, and a hurt of its own. For catching it is its grip once. Told to squeeze by another hand, it squeezes as often again.",
+    as: "Whichever ship they hold, as the turn ends. With no other hand on a ship it does not squeeze, but it still catches. Each squeeze is by its whole grip, and a hurt of its own. For catching it is its grip once. Told to squeeze by another hand, it squeezes as often again. What a ship's line says of squeezing holds for each of them. A Tether it hauls in by one length, like any hand.",
     own: "So a hand on its own ship adds one squeeze more than a hand on another ship.",
-    metal: "First the one it holds, then the one to the right, and so on. With more squeezes than ships it goes round again.",
+    metal: "First the one it holds, then the one to the right, and so on. With more squeezes than ships it goes round again. One that is out of reach is passed over, unless a hand is on it.",
   },
   sundayBest: {
     as: "What was struck loses nothing, and nothing goes through. The ship is hurt by the blow's number. For a missile that is the ship that let it go. Something you threw does not come back. A blow at a wound it holds goes in as always.",
@@ -317,7 +317,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   boa: {
     as: "On the first turn it squeezes with its plain grip, on the next that is doubled, and on every turn after it is doubled again, up to where the words say. What is doubled is the grip it has left, and that still falls by 1 a turn, unless another hand holds it.",
     own: "The next ship it takes hold of before it is spent. It may let go of the wreck for that.",
-    metal: "All its doubled squeezes added up, and that twice. Also when it slips.",
+    metal: "All its doubled squeezes added up, and that twice, as one squeeze: a ship's line about squeezing is asked on the turn it lets go. Also when it slips.",
   },
   lastGasp: {
     as: "Before anything else doubles it. A hand that another hand holds does not tire, so it stays there.",

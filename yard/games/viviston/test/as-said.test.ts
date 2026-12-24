@@ -7,6 +7,7 @@ import { meet } from "./questions/proof.ts";
 import { GROUPS } from "../content/groups.ts";
 import { Fight, step } from "../fight/engine.ts";
 import type { Act, State } from "../fight/types.ts";
+import { tell } from "../fight/words.ts";
 
 /** What a player sees of a board as a turn ends. */
 const seen = (s: State): unknown => ({ blood: s.blood, wounds: s.wounds.map((w) => w.n), foes: s.foes.map((f) => [f.id, f.hull]), things: s.things.filter((x) => x.land === null).map((x) => [x.id, x.n]) });
@@ -88,5 +89,59 @@ describe("a hand that throws has thrown, also when the thing comes back to it", 
   it("holds what came back, and no ship by a Follow-Through beside it", () => {
     const s = press(board({ hand: ["longNose", "heaveHo+metal"], foes: [{}], crates: 1, on: { a0: "c0", a1: "c0" } }), "throw:c0:f1");
     expect(s.arms.map((a) => [a.on, ...a.also])).toEqual([["c0"], ["f1"]]);
+  });
+});
+
+describe("what a part calls a squeeze is one to the ship, as a hand's is", () => {
+  const hulls = (s: State): readonly number[] => s.foes.map((f) => f.hull);
+  /** What the first ship loses as the turn ends, with a Triple Edge of 4 on it and a hand of 1 on another ship, so that it squeezes three times. */
+  const triple = (kind: string, more: Partial<Parameters<typeof board>[0]> = {}, way = ""): readonly number[] => {
+    const s = board({ hand: [`politeCough${way}:4`, "palm:1"], foes: [{ kind, hull: 100 }, { hull: 100 }], on: { a0: "f1", a1: "f2" }, blood: 900, ...more });
+    return hulls(press(s, "end")).map((n) => 100 - n);
+  };
+  it("a Triple Edge hurts no Halcyon, squeezes a Slick for half, and not the Edict on its turn without squeezing", () => {
+    expect(triple("post")).toEqual([12, 1]);
+    expect(triple("hospital")[0]).toBe(0);
+    expect(triple("greaser")).toEqual([6, 1]);
+    expect([1, 2, 3, 4].map((turn) => triple("weDontDoThatHere", { turn })[0])).toEqual([12, 12, 0, 12]);
+  });
+  it("on the chain it tears at the Capstan, and hauls in a Tether by one length, like any hand", () => {
+    const chained = board({ hand: ["politeCough:4", "palm:1"], foes: [{ kind: "capstan", hull: 300 }, "chain"], on: { a0: "f2", a1: "f2" }, blood: 900 });
+    expect(hulls(press(chained, "end"))[0]).toBe(300 - 12 - 1);
+    const tied = board({ hand: ["politeCough:4", "palm:1"], foes: ["properDistance", { kind: "cable", hull: 6 }], on: { a0: "f2", a1: "f2" }, blood: 900 });
+    expect(hulls(press(tied, "end"))[1]).toBe(6 - 1 - 1);
+  });
+  it("its Passing Cuts leave out a ship that no hand can reach", () => {
+    const s = board({ hand: ["politeCough+metal:4", "palm:1"], foes: [{ kind: "cable", hull: 6 }, { kind: "properDistance", hull: 80 }, { hull: 100 }], on: { a0: "f3", a1: "f3" }, blood: 900 });
+    expect(hulls(press(s, "end"))).toEqual([6, 80, 100 - 12 - 1]);
+  });
+  /** What a One Contraction has done to this ship once it lets go, and what it said that would be. */
+  const once = (kind: string, more: Partial<Parameters<typeof board>[0]> = {}): readonly number[] => {
+    let s = press(board({ hand: ["boa+metal:6"], foes: [{ kind, hull: 100 }, {}], on: { a0: "f1" }, blood: 900, ...more }), "end");
+    const says = /\d+/.exec(String(tell(K, s, "a0")?.now))?.[0];
+    return [100 - hulls(press(s, "drop:a0"))[0]!, Number(says)];
+  };
+  it("a One Contraction is held to the same, and says before it lets go what it will do", () => {
+    expect(once("post")).toEqual([12, 12]);
+    expect(once("hospital")).toEqual([0, 0]);
+    expect(once("weDontDoThatHere", { turn: 2 })).toEqual([0, 0]);
+    expect(once("weDontDoThatHere", { turn: 3 })).toEqual([12, 12]);
+  });
+  it("neither shoves a ship into the hands by Norm, nor is a hit to a Tightening Line", () => {
+    const s = (people: readonly string[], line = "dogLead"): State => press(board({ hand: ["politeCough:4", `${line}:3`, "palm:1"], foes: [{ hull: 100 }, { hull: 100 }], on: { a0: "f1", a1: "f1", a2: "f2" }, people }), "end");
+    expect(hulls(s(["norm"]))).toEqual(hulls(s([])));
+    expect(s([], "dogLead+metal").arms[1]?.grip).toBe(s([]).arms[1]?.grip);
+    const cut = (people: readonly string[]): State => press(board({ hand: ["politeCough+metal:4", "palm:1"], foes: [{ hull: 100 }, { hull: 100 }], on: { a0: "f1", a1: "f2" }, people }), "end");
+    expect(hulls(cut(["norm"]))).toEqual(hulls(cut([])));
+  });
+  it("a hit of a hand that holds the ship is no squeeze", () => {
+    const s = (people: readonly string[]): State => press(board({ hand: ["sorryGun:2", "palm:3", "palm:5"], foes: [{ hull: 60 }], crates: 1, on: { a0: "f1", a1: "f1", a2: "c0" }, people }), "drop:a2");
+    expect([hulls(s([])), hulls(s(["norm"]))]).toEqual([[55], [50]]);
+  });
+  it("what drifts as Loose Plate and what a Feeding Palm eats is what came off the ship", () => {
+    const plate = (kind: string): number => press(board({ hand: ["fishSlice+metal:7"], foes: [{ kind, hull: 100 }], on: { a0: "f1" }, blood: 900 }), "end").things.find((x) => x.kind === "shell" && x.land === null)?.n ?? 0;
+    expect([plate("post"), plate("greaser"), plate("hospital")]).toEqual([7, 4, 0]);
+    const eats = (kind: string): number => { const s = (on: string): number => press(board({ hand: ["secondBreakfast:4", "palm:8"], foes: [{ kind, hull: 100, acts: [] }], on: { [on]: "f1", ...(on === "a0" ? { a1: "f1" } : {}) }, blood: 30 }), "end").blood; return s("a0") - s("a1"); };
+    expect([eats("post"), eats("greaser")]).toEqual([4, 2]);
   });
 });
