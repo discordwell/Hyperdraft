@@ -213,6 +213,16 @@ const runsOff: FoeAct = {
 };
 
 /**
+ * A pin of SCP-6409's goes over as the ball is in, and is out of the fight (2026-12-24; fodder/king.ts has how each falls): it lies there
+ * while the others come down, and then they are swept off to the right, all of them together, as in an alley.
+ */
+export const GOES_OVER = "goesOver";
+export const GOES_OVER_MS = 1500;
+/** When what sweeps them comes, in ms. */
+const SWEPT = 980;
+const goesOver: FoeAct = { ms: GOES_OVER_MS, aim: "none", at: (t) => ({ up: leap(t, 0, L, 0.07), own: ease(t, 150, 520), across: 14 * (max(0, t - SWEPT) / (GOES_OVER_MS - SWEPT)) ** 2 }) };
+
+/**
  * SCP-939 comes for him through the air (2026-12-24): one leap for each Loud card he played, and each lands by itself. The
  * cage stands between them, so it goes over the top of it, there and back, and never past its front; from one blow to the next
  * it is thrown back off him and comes down on him again.
@@ -607,7 +617,7 @@ export const unstanced = (key: string): readonly [key: string, stances: readonly
 
 const isAct = (name: string): name is SignKind => Object.hasOwn(FOE_ACTS, name);
 /** The act a move's name says, or null. */
-export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === LEAPS ? leapsAt : name === BARES ? baresAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
+export const foeActOf = (name: string): FoeAct | null => (name === ANSWERS ? answers : name === RUNS_OFF ? runsOff : name === GOES_OVER ? goesOver : name === UNLOCKS ? unlocks : name === SEAMS ? seams : name === SEARCHES ? searches : name === LEAPS ? leapsAt : name === BARES ? baresAt : isAct(name) ? FOE_ACTS[name] : isRoomAct(name) ? ROOM_ACTS[name] : null);
 
 /** Where a body stands from its place, tipped on its foot and grown from the floor: its middle, half its height over the floor at rest. */
 export function middleOf(p: FoePose): readonly [across: number, up: number] {

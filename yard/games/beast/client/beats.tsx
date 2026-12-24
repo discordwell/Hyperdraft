@@ -53,7 +53,7 @@ import { bodyKind, slamOf, type BodyKind, GOES_DOWN } from "./skin/foe-bodies.ts
 import { FRY_COMES } from "../audio/fry.ts";
 import { ENTERS_SOUND, type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
-import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, LEAPS, LEAPT_HOME, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, UNLOCKS, foeActOf, halvedWeight } from "./skin/foe-acts.ts";
+import { ANSWERS, BARES, BARES_FOR, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, GOES_OVER, GOES_OVER_MS, LEAPS, LEAPT_HOME, RUNS_OFF, RUNS_OFF_MS, SEAMS, SEARCHES, SEARCHES_MS, UNLOCKS, foeActOf, halvedWeight } from "./skin/foe-acts.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS, WALKS_OFF } from "./room-door.ts";
 import { LAST_DOOR, offAir, THUMB_AT, THUMB_MS, WON_SOUND, lastDoor, slamFor, wonAct } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
@@ -240,6 +240,17 @@ function runsOut(uid: number, cue: EventCue, at: At): readonly Beat[] {
     { beat: "sound", sound: "thing.flees" },
     { beat: "defeat", who: thingFigure(uid), how: "flee", weight: weightOf(thingFigure(uid), at), by: { pose: RUNS_OFF, ms: RUNS_OFF_MS, waits: last ? RUNS_OFF_MS + FLIGHT.quiet : FLIGHT.next } },
   ];
+}
+
+/** Whether a thing falls over by the rule of another (mechanics/cage/foes/king.ts): its sign is told before it goes. */
+const fallsOver = (uid: number, cue: EventCue): boolean => earlier(cue).some((x) => { const s = signIn(x); return s !== null && s.kind === "topples" && "thing" in s.on && s.on.thing === uid; });
+/**
+ * A pin goes over as the ball runs in, and every other with it (2026-12-24; skin/foe-acts.ts `GOES_OVER`): the page goes on as they are swept off.
+ * Regression (filmed, 2026-12-24): they started back one after another and stood, and only then fell as whatever is beaten falls.
+ */
+function goesOver(uid: number, cue: EventCue): readonly Beat[] {
+  const { list, i } = placeOf(cue), last = !list.slice(i + 1).some((e) => e.e === "defeated" && fallsOver(e.enemy as number, cue));
+  return [{ beat: "defeat", who: thingFigure(uid), how: "flee", weight: "small", by: { pose: GOES_OVER, ms: GOES_OVER_MS, waits: last ? 1050 : 0 } }];
 }
 
 /** Who was shut in the cell a cue's event opens (mechanics/cage/foes/masked.ts), by the uid each was caged under: those that come in right after it. */
@@ -953,6 +964,8 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     if (sign === null) return [];
     // One whose Fright rolled off it rolled as it was hit (`frightBeats`).
     if (sign.kind === "rolls" && rolledAsHit(cue, sign.foe)) return [];
+    // The pins go over as they leave the fight, all at once (`goesOver`): the first is heard for all, and the rest make a mark each.
+    if (sign.kind === "topples" && "thing" in sign.on && at.level !== "off") return [...(earlier(cue).some((x) => signIn(x)?.kind === "topples") ? [{ beat: "sound", sound: "status.other", instead: true } as const] : []), ...stampOn(thingFigure(sign.on.thing), SIGN_GLYPH[sign.kind], at)];
     const act = ruleBeats(sign, "cell" in sign.on ? letOut(cue) : "bars" in sign.on ? justIn(cue) : [], at);
     const heard: readonly Beat[] = sign.kind === "givesBack" && isInWall(sign.foe, at) ? [{ beat: "sound", sound: "rot.gives", instead: true }] : sign.kind === "feeds" ? [{ beat: "sound", ...FURNACE.burns, instead: true }] : sign.kind === "strikes" ? [{ beat: "sound", ...FOLLOWS_STRIKES, instead: true }] : sign.kind === "breaksIn" ? [{ beat: "sound", ...BREAKS_IN, instead: true }] : [];
     // SCP-3199's egg is there to be seen, and so is what comes out of it.
@@ -1399,6 +1412,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (e.how === "fled" && standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.door) return walksOff(at);
       if (e.how === "fled" && staysIn((standing(e.enemy as number, at)?.def?.id ?? "") as string)) return [];
       if (e.how === "fled") return runsOut(e.enemy as number, cue, at);
+      if (at.level !== "off" && fallsOver(e.enemy as number, cue)) return goesOver(e.enemy as number, cue);
       return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
     }
     // An act's end: what he did last at a stop has been seen, and its closing comes over the page (views.tsx `overOf`). What the
