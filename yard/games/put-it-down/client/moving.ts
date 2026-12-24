@@ -8,6 +8,7 @@ import { BODY, CABIN, type Grip, LEGS_UP, type Lay, type Pose, THICK, type Two, 
 import { SUM, type Stood, fallIn, goesUp, long, standClear, wide } from "../fight/talks.ts";
 import { COMES, GLAD, HERS_LATER, JAMS, PRESS, falls, isOnAt, passes, setsDown, when } from "../fight/times.ts";
 import { type Painted, figureOf, painted, shapeOf } from "./art.tsx";
+import { isHere } from "./ahead.ts";
 import { HUE, INK } from "./skin.tsx";
 import { iron } from "../fight/marks.tsx";
 import { glyphs } from "./glyphs.tsx";
@@ -78,7 +79,9 @@ const REACH: readonly { readonly to: number; readonly at: readonly [number, numb
 export function holdAt(l: Lay, e: End, h: number, knee = 0, back = 0): { readonly way: number; readonly box: readonly string[] } {
   const s = e === 0 ? 1 : -1, ground = l.floor, up = Math.max(18, ground - yOf(l, h) + 4);
   const all = holdsOf(e);
-  const way = REACH.findIndex((r) => up < r.to);
+  const best = REACH.findIndex((r) => up < r.to);
+  // One whose picture is still on its way is not to be seen: he holds it as in the nearest that is here.
+  const way = all.map((p, i) => ({ i, far: Math.abs(i - best) + (isHere(p.url) ? 0 : 9) })).reduce((a, b) => (b.far < a.far ? b : a), { i: best, far: 9 }).i;
   const x = l.x[e] + s * 14;
   return { way, box: all.map((p, i) => {
     const r = REACH[i]!, u = Math.max(0, Math.min(1, (up - r.at[0]) / (r.at[1] - r.at[0])));
@@ -91,7 +94,8 @@ export function holdAt(l: Lay, e: End, h: number, knee = 0, back = 0): { readonl
 
 /** What the two do when it is down, one after the other, by their pictures. */
 export const AFTER = ["glad", "cheers", "rests"] as const;
-export const afterOf = (e: End): readonly { readonly way: (typeof AFTER)[number]; readonly p: Painted }[] => AFTER.flatMap((way) => ((p) => (p === null ? [] : [{ way, p }]))(painted(`mover.${e}.${way}`)));
+/** None of them until all are here: they hold on, as they did. */
+export const afterOf = (e: End): readonly { readonly way: (typeof AFTER)[number]; readonly p: Painted }[] => ((all) => (all.every(({ p }) => isHere(p.url)) ? all : []))(AFTER.flatMap((way) => ((p) => (p === null ? [] : [{ way, p }]))(painted(`mover.${e}.${way}`))));
 /** One of the two with nothing in his hands: he stands beside the end of the piano that is on the floor, or sits with his back against it. */
 export const gladAt = (l: Lay, e: End, /** Nothing asks for it any more: pages.tsx still says 0. */ _: 0, { way, p }: ReturnType<typeof afterOf>[number], up = 0, squash = 0): string => `translate(${l.x[e] + (e === 0 ? -1 : 1) * (way === "rests" ? p.w / 2 - 10 : 46) - p.w / 2}px, ${l.floor - p.h - up}px) scale(${1 + squash * 0.5}, ${1 - squash})`;
 

@@ -138,14 +138,11 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
       <div aria-hidden="true" className="card-window" style={{ position: "absolute", left: 0, top: 0, width: w, height: back, overflow: "hidden" }}>{face.art !== null && <Art artKey={face.art} w={sight === undefined ? Math.max(w, Math.round(back * 1.5)) : seen} h={back} style={sight === undefined ? {} : { position: "absolute", left: 0, top: 0, width: seen }} />}</div>
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: back, height: 3, background: RARE[face.rarity] ?? INK.bone }} />
       {face.cost !== null && ([0, 1] as const).map((e) => {
-        const by = CARDS[face.id ?? ""]?.by ?? "his";
-        const n = by === "both" ? face.cost! / 2 : (by === "his") === (e === 0) ? face.cost! : 0;
-        // Free: one flat key without a number says whose it is.
-        const flat = face.cost === 0 && (by === "both" || (by === "his") === (e === 0));
+        const { n, flat } = asks(face, e);
         return n === 0 && !flat ? null : (
           <span key={e} data-key-cost="" role="img" data-playable={playable ? "true" : "false"} aria-label={`costs ${e === 0 ? "him" : "her"} ${n}`} style={{ position: "absolute", ...(e === 0 ? { left: 9 } : { right: w - seen + (sight === undefined ? 9 : 5) }), top: 0, display: "flex", gap: 6 }}>
             {Array.from({ length: Math.max(1, n) }, (_, i) => (
-              <span key={i} className="display" style={{ width: black.w, height: flat ? Math.round(black.h * 0.74) : black.h, boxSizing: "border-box", borderRadius: "0 0 5px 5px", background: INK.lacquer, borderBottom: `${Math.round(black.h * (flat ? 0.2 : 0.3))}px solid ${HUE[e]}`, boxShadow: "2px 3px 5px rgb(0 0 0 / 0.5), inset 2px 0 0 #4a4852", display: "flex", alignItems: "flex-end", justifyContent: "center", paddingBottom: 3, color: INK.ivory, fontSize: Math.round(black.w * 0.8), lineHeight: 1 }}>{flat ? 0 : i === n - 1 ? n : ""}</span>
+              <Black key={i} e={e} w={black.w} h={black.h} flat={flat}>{flat ? 0 : i === n - 1 ? n : ""}</Black>
             ))}
           </span>
         );
@@ -168,6 +165,21 @@ export function Key({ face: said0, w, h, zone, playable = true, selected = false
     </div>
   );
 }
+
+/** How many black keys a card asks of the one at that end. Free: one flat key without a number says whose it is. */
+function asks(face: CardFace, e: 0 | 1): { readonly n: number; readonly flat: boolean } {
+  const by = CARDS[face.id ?? ""]?.by ?? "his", its = by === "both" || (by === "his") === (e === 0);
+  return { n: !its ? 0 : by === "both" ? face.cost! / 2 : face.cost!, flat: its && face.cost === 0 };
+}
+const Black = ({ e, w, h, flat, children }: { readonly e: 0 | 1; readonly w: number; readonly h: number; readonly flat: boolean; readonly children: ReactNode }) => (
+  <span className="display" style={{ width: w, height: flat ? Math.round(h * 0.74) : h, boxSizing: "border-box", borderRadius: "0 0 5px 5px", background: INK.lacquer, borderBottom: `${Math.round(h * (flat ? 0.2 : 0.3))}px solid ${HUE[e]}`, boxShadow: "2px 3px 5px rgb(0 0 0 / 0.5), inset 2px 0 0 #4a4852", display: "flex", alignItems: "flex-end", justifyContent: "center", paddingBottom: 3, color: INK.ivory, fontSize: Math.round(w * 0.8), lineHeight: 1 }}>{children}</span>
+);
+/** The same before a card's name in a phone's list, where the shell's own number did not say which of the two pays. */
+export const Costs = ({ face }: { readonly face: CardFace }) => (
+  <span data-key-cost="" role="img" aria-label={([0, 1] as const).flatMap((e) => (asks(face, e).n > 0 || asks(face, e).flat ? [`costs ${e === 0 ? "him" : "her"} ${asks(face, e).n}`] : [])).join(", ")} style={{ display: "inline-flex", gap: 3 }}>
+    {([0, 1] as const).map((e) => ((a) => (a.n > 0 || a.flat) && <Black key={e} e={e} w={20} h={27} flat={a.flat}>{a.n}</Black>)(asks(face, e)))}
+  </span>
+);
 
 /** What it comes to now, at the corner of its picture where no black key ends. */
 const Comes = ({ now, left, right, foot, low }: { readonly now: Now; readonly left: boolean; readonly right: number; readonly foot: number; readonly low: boolean }) => ((h) => (

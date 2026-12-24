@@ -26,7 +26,11 @@ const SHOWN: readonly (readonly [string, () => Shape["state"], Page])[] = [
   ["the hand", RUN.fight, views.fight!], ["the draw pile", RUN.fight, views.drawers["draw"]!], ["the deck", RUN.chart, views.drawers["deck"]!],
 ];
 /** The keys on a page, each with whether it is tuned and what stands behind its name. */
-const keysOf = (html: string): readonly { readonly tuned: boolean; readonly behind: string }[] => html.split(/(?= data-card=")/).slice(1).map((key) => ({ tuned: key.includes('data-upgraded="true"'), behind: /data-plus="true"[^>]*>(\++)</.exec(key)?.[1] ?? "" }));
+const keysOf = (html: string): readonly { readonly tuned: boolean; readonly behind: string }[] => [
+  ...html.split(/(?= data-card=")/).slice(1).map((key) => ({ tuned: key.includes('data-upgraded="true"'), behind: /data-plus="true"[^>]*>(\++)</.exec(key)?.[1] ?? "" })),
+  // On a phone the deck a key is picked out of is lines of the shell's, which say a name with its + in one.
+  ...[...html.matchAll(/data-card-line="([^"]*)"(.*?)data-words="rules"/gs)].map(([, name, line]) => ((after) => ({ tuned: after === "+", behind: after }))(line!.split(name!)[1]!.startsWith("+") ? "+" : "")),
+];
 
 it.each(WINDOWS)("on a %s of %o every tuned key has its + wherever keys are shown, and no other key has one", (form, size) => {
   for (const [name, run, page] of SHOWN) {

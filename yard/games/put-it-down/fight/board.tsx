@@ -13,6 +13,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { type Place, TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { isHere } from "../client/ahead.ts";
 import { Alive } from "../client/alive.tsx";
 import { type Painted, figureOf, painted, whole } from "../client/art.tsx";
 import { IDLE, TALL, WIDE, afterOf, boxAt, chipAt, gladAt, grandAt, gripOf, hasten, holdAt, holdsOf, moverAt, play, settle, shadeAt } from "../client/moving.ts";
@@ -278,7 +279,8 @@ function looks(w: Body, ev: Ev | null, old?: Body, gone = false, ropes: -1 | 0 |
   if (ropes !== 0) return ((p) => (p === null ? [] : [{ p, from: 0, flip: FACES["stands"] !== ropes }]))(painted(`foe.${w.id}.ties`));
   const out: Look[] = [];
   for (const { from, ways, to } of scenes(w, ev, old, gone)) {
-    const way = ways.find((x) => painted(`foe.${w.id}.${x}`) !== null), p = way === undefined ? figureOf(w.id, "sits", "stands") : painted(`foe.${w.id}.${way}`);
+    // As he is first of what he was painted doing; but nobody is shown by a picture that is still on its way, for he was not to be seen at all then.
+    const all = ways.filter((x) => painted(`foe.${w.id}.${x}`) !== null), way = [...all, "sits", "stands"].find((x) => ((p) => p !== null && isHere(p.url))(painted(`foe.${w.id}.${x}`))) ?? all[0], p = way === undefined ? figureOf(w.id, "sits", "stands") : painted(`foe.${w.id}.${way}`);
     if (p === null) return [];
     const flip = to !== 0 && way !== undefined && FACES[way] !== undefined && FACES[way] !== to, last = out.at(-1);
     if (last === undefined || last.p.url !== p.url || last.flip !== flip) out.push({ p, from, flip });
@@ -298,7 +300,7 @@ const Flat = ({ w }: { readonly w: Body }) => ((n) => <Art artKey={`foe/${w.id}`
 const Figure = ({ w, ev, old, gone = false, ropes = 0 }: { readonly w: Body; readonly ev: Ev | null; readonly old?: Body | undefined; readonly gone?: boolean; /** He holds on by his rope, to that side. */ readonly ropes?: -1 | 0 | 1 }) => <div className={isThing(w) ? undefined : IDLE.body} style={{ width: "100%", height: "100%", transformOrigin: "50% 100%", animationDelay: ((n) => `${-(n * 0.83) % 3.1}s, ${-(n * 3.7) % 11}s`)(Number(w.uid.slice(1))) }}>{((all) => {
   if (all.length === 0) return <Flat w={w} />;
   // Left alone he does something of his own now and then: a spoonful, the fan, a look at the watch.
-  const own = ev === null && !gone && w.hung !== true && ropes === 0 ? painted(`foe.${w.id}.${w.place >= 0 ? "sits" : "stands"}.waits`) : null, after = `${-(Number(w.uid.slice(1)) * 2.9) % 9}s`;
+  const does = ev === null && !gone && w.hung !== true && ropes === 0 ? painted(`foe.${w.id}.${w.place >= 0 ? "sits" : "stands"}.waits`) : null, own = does !== null && isHere(does.url) ? does : null, after = `${-(Number(w.uid.slice(1)) * 2.9) % 9}s`;
   // The last of them is how he is when the moment is over; ../client/moving.ts shows each in its time.
   return <>{all.map((x, i) => <span key={i} data-from={x.from} data-tall={x.p.h - (x.p.low ?? 0)} style={{ position: "absolute", inset: 0, opacity: i === all.length - 1 ? 1 : 0 }}><Cut p={x.p} flip={x.flip} now={own === null ? undefined : IDLE.rests} after={after} /></span>)}{own !== null && <Cut p={own} now={IDLE.waits} after={after} />}</>;
 })(looks(w, ev, old, gone, ropes))}</div>;

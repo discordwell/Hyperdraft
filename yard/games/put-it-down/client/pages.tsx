@@ -348,7 +348,6 @@ export function PickPage(props: Props) {
         zone={page.why}
         words={PICKS[page.why]}
         price={page.price > 0 ? <Minutes n={page.price} /> : null}
-        wide
         onBack={() => props.send(legal.has("back") ? { kind: "act", key: key("back") } : { kind: "undo" })}
         cards={obs.deck.map((c) => ({ uid: uidOf(c.uid), copy: `${c.id}+${c.level}`, face: faceOf(c.id, c.level, uidOf(c.uid)), key: page.cards.includes(c.uid) ? key(`pick:${c.uid}`) : null, why: page.why === "upgrade" ? "It is tuned already." : null }))}
         {...(phone ? {} : { list: { sizes: LISTED, tabLeast: 0, tab: () => null } })}
@@ -363,7 +362,7 @@ export function PickPage(props: Props) {
 const list = { why: "", top: 0, at: 0 };
 function Stays({ why, left }: { readonly why: string; readonly left: number }) {
   useLayoutEffect(() => {
-    const el = document.querySelector('[data-region="take-out-deck"]');
+    const el = document.querySelector(`[data-region="take-out-deck"], [data-region="${why}-list"]`);
     if (el === null) return;
     // The list is given its room at the foot a frame after it stands there: put down once, it came to rest where it ended without that.
     const to = list.why === why && Date.now() - list.at < 60_000 ? list.top : 0;

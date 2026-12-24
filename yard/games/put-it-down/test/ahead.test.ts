@@ -13,4 +13,7 @@ test("all of them, each once, and the first fight's first", () => {
   const last = Math.max(...["bg.fight", "grand", "foe.sitter.slides", "foe.aunt.puts", "foe.boy.slides"].map((n) => all.indexOf(n))), first = Math.min(...["bg.offer", "bg.lost", "bg.won"].map((n) => all.indexOf(n)));
   expect(last).toBeLessThan(first);
   expect(all.indexOf("grand")).toBeGreaterThanOrEqual(0);
+  // What they come to that landing with, before anything that is seen a moment later. Regression (12-24, on a slow line): a landing of the floors above and four keys came before its people.
+  const comes = Math.max(...["bg.fight.low", "grand", "mover.0.shoulder", "mover.1.shoulder", "foe.sitter.sits", "foe.aunt.stands", "foe.boy.climbs"].map((n) => all.indexOf(n)));
+  expect(comes).toBeLessThan(Math.min(...["mover.0.low", "card.brace", "bg.fight"].map((n) => all.indexOf(n))));
 });

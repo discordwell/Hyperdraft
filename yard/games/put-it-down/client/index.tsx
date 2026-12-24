@@ -9,20 +9,19 @@ import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { GROUP_NAMES, KINDS, WAY, words } from "../content/words.ts";
 import { playOf } from "../fight/board.tsx";
-import { ENDS, type Fight } from "../fight/beam.ts";
+import type { Fight } from "../fight/beam.ts";
 import { CARDS } from "../fight/cards.ts";
 import { terms } from "../wiki/terms.ts";
 import { allHere, isHere } from "./ahead.ts";
-import { art, figureOf, painted, stage, whole } from "./art.tsx";
+import { NEXT, art, figureOf, painted, stage, whole } from "./art.tsx";
 import type { Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine, losesRun } from "./engine.ts";
 import { FightPage } from "./fight.tsx";
 import { glyphs } from "./glyphs.tsx";
-import { Key } from "./key.tsx";
+import { Costs, Key } from "./key.tsx";
 import { lesson } from "./lesson.ts";
 import { audio } from "./music.ts";
 import { DeckDrawer, EndPage, EventPage, MapDrawer, MapPage, OfferPage, PickPage, RestPage, SeamPage, ShopPage, mapOf, pileOf } from "./pages.tsx";
-import { holdsOf } from "./moving.ts";
 import { RunCorner, faceOf, floorNow, landingNow, uidOf } from "./parts.tsx";
 import { SettingsPage } from "./settings.tsx";
 import { skins } from "./skin.tsx";
@@ -57,11 +56,13 @@ function gesture(at: string): Gesture {
 /** Somebody by the name the shell's own pages ask for him: as he stands on the landing. The lift one meets at every stop is the open one. */
 const figure = (key: string): string | null => ((id) => (id === "cage" ? whole("lift.open") : (figureOf(id, "stands", "sits")?.url ?? whole(`foe.${id}`))))(key.replace(/^enemy\//, ""));
 
-/** What a landing can't be seen without as they come to it: itself, the two with the piano, whoever gets on, and the keys that are dealt. On a slow line they stand at the door on the map till it is here. */
-function landingNeeds(o: Shape["obs"]): readonly string[] {
-  if (!("at" in o.page) || o.page.at !== "fight") return [];
-  const f = o.page.fight as Fight, all = [landingNow(o).replaceAll("/", "."), "grand", "grand.leg", ...f.hand.map((uid) => `card.${f.cards.find((c) => c.uid === uid)!.id}`)];
-  return [...all.map(whole), ...ENDS.flatMap(holdsOf).map((p) => p.url), ...f.who.flatMap(({ id }) => ["walks", "climbs", "stands", "sits"].map((way) => painted(`foe.${id}.${way}`)?.url))].filter((url) => url != null);
+/** What a landing can't be seen without as they come to it: itself, the piano, the two as they carry it in, and whoever gets on. On a slow line they stand at the door on the map till it is here. The keys are dealt when everybody stands, and their pictures come right behind. */
+function landingComes(o: Shape["obs"]): Promise<void> | null {
+  if (!("at" in o.page) || o.page.at !== "fight") return null;
+  const f = o.page.fight as Fight, urls = (of: readonly (string | null | undefined)[]): readonly string[] => of.filter((url) => url != null);
+  const all = urls([...[landingNow(o).replaceAll("/", "."), "grand", "grand.leg", "mover.0.shoulder", "mover.1.shoulder"].map(whole), ...f.who.flatMap(({ id }) => ["walks", "climbs", "stands", "sits"].map((way) => painted(`foe.${id}.${way}`)?.url))]);
+  const comes = allHere(all, urls(f.hand.map((uid) => whole(`card.${f.cards.find((c) => c.uid === uid)!.id}`))));
+  return all.every(isHere) ? null : comes;
 }
 
 /** How long a key that was taken is seen to go down before the page goes on. */
@@ -69,7 +70,7 @@ const SINKS_MS = 170;
 const sinks = (e: PageEvent, level: MotionLevel = "light"): readonly Beat[] => (level !== "off" && ((e.e === "card" && e.what === "added") || e.e === "artifact") ? [{ beat: "hold", ms: SINKS_MS }] : []);
 
 /** Wherever the shell draws a card itself, in the wiki and in a held explanation, it is a key of the piano too. */
-const look: Skin = { ...skins.skins[0], card: { whole: ({ face, w, h, zone, narrow, inSight, playable, selected, tips }) => <Key face={face} w={w} h={h} zone={zone ?? "page"} playable={playable} selected={selected} tips={tips} sight={narrow ? inSight : undefined} /> } };
+const look: Skin = { ...skins.skins[0], card: { cost: (face) => <Costs face={face} />, whole: ({ face, w, h, zone, narrow, inSight, playable, selected, tips }) => <Key face={face} w={w} h={h} zone={zone ?? "page"} playable={playable} selected={selected} tips={tips} sight={narrow ? inSight : undefined} /> } };
 const skin: SkinSet = { skins: [look], pick: () => look };
 
 export default defineGame<Shape>({
@@ -87,7 +88,8 @@ export default defineGame<Shape>({
   },
   engine,
   fillsWindow: true,
-  needs: (page, obs) => ((urls) => (urls.every(isHere) ? null : allHere(urls)))(page === "fight" && obs !== null ? landingNeeds(obs) : []),
+  nextPictures: () => NEXT,
+  needs: (page, obs) => (page === "fight" && obs !== null ? landingComes(obs) : null),
   forms: ["desk", "phone"],
   skin,
   glyphs,
