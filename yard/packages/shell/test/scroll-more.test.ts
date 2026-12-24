@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { StripTook } from "../src/ui/ScrollMore.tsx";
-import { PHONE_STRIP, footGiven, stripStands } from "../src/ui/ScrollMore.tsx";
+import { PHONE_STRIP, footGiven, onwards, stripStands } from "../src/ui/ScrollMore.tsx";
 
 /** A list 300 px tall in its drawer whose one control stands at `top`, 44 px tall; `holds`: what the list scrolls over. */
 function drawer(top: number, holds: number) {
@@ -69,5 +69,38 @@ describe("the strip under a list that scrolls", () => {
       // What it holds is as tall as the list, whatever that is.
       expect(settled(strips((strip) => ({ h: 300 - (strip ? STRIP : 0), holds: 300 - (strip ? STRIP : 0) + out }))), `${out} px out, as tall as its room`).toBe(true);
     }
+  });
+});
+
+/** A list `tall` px high, drawn at `k`, with rows of cards `row` px high and `down` px from one to the next, scrolled to `at`. */
+function cards(tall: number, rows: number, row: number, down: number, k = 1) {
+  let at = 0;
+  const rect = (y: number, h: number) => ({ top: 100 + k * y, bottom: 100 + k * (y + h), height: k * h }) as DOMRect;
+  const all = Array.from({ length: rows }, (_, i) => ({ getBoundingClientRect: () => rect(4 + i * down - at, row) }));
+  const el = { clientHeight: tall, offsetHeight: tall, getBoundingClientRect: () => rect(0, tall), querySelectorAll: () => all } as unknown as HTMLElement;
+  const most = Math.max(0, 4 + rows * down - tall);
+  /** The rows that stand whole, and then a press on the cue. */
+  return () => {
+    const whole = Array.from({ length: rows }, (_, i) => i + 1).filter((n) => 4 + (n - 1) * down >= at && 4 + (n - 1) * down + row <= at + tall);
+    at = Math.min(most, at + onwards(el));
+    return whole;
+  };
+}
+
+describe("a press on the cue that more is below", () => {
+  // Regression (played by a machine at 1440 by 900, 2026-12-24): 26 cards in six rows, three to a screen, took three screens.
+  it("goes on by whole rows of cards, each seen whole and none passed over", () => {
+    for (const k of [1, 0.8]) {
+      const next = cards(788, 6, 244, 262, k);
+      expect([next(), next()], `drawn at ${k}`).toEqual([[1, 2, 3], [4, 5, 6]]);
+    }
+    const phone = cards(290, 5, 224, 236);
+    expect(Array.from({ length: 5 }, phone)).toEqual([[1], [2], [3], [4], [5]]);
+  });
+  it("goes on by most of a screen where a row is higher than the list, and where there are no cards", () => {
+    const next = cards(200, 3, 300, 320);
+    next();
+    expect(next()).toEqual([]);
+    expect(onwards({ clientHeight: 300, offsetHeight: 300, getBoundingClientRect: () => ({ top: 0, height: 300 }), querySelectorAll: () => [] } as unknown as HTMLElement)).toBe(240);
   });
 });
