@@ -340,6 +340,8 @@ export const FOES = {
   framer: { party: "keepers", act: 3, kind: "plain", sim: "attendant3" },
   oathless: { party: "turncoats", act: 3, kind: "hard", sim: "oathless" },
   lord: { party: "keepers", act: 3, kind: "boss", sim: "lord" },
+  // The same man, fighting another way (`BOSSES`).
+  lord_collection: { party: "keepers", act: 3, kind: "boss", sim: "none", looks: "lord" },
   // The same man in his other way to fight (`BOSSES` "a3-deep"): his own health and moves.
   lord_deep: { party: "keepers", act: 3, kind: "boss", sim: "lord", looks: "lord" },
   // Every act: each god's collector (2.8). His health and hit are the debt's by
@@ -398,6 +400,7 @@ export const BOSSES: Readonly<Record<string, FightSpec>> = {
   "a1-boss": { act: 1, tier: "boss", party: "conscripts", spot: "gap", first: false },
   "a2-boss": { act: 2, tier: "boss", party: "brutes", spot: "bowl", first: false },
   "a3-boss": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, way: { name: "The Clean Floor" } },
+  "a3-collection": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name: "The Collection", opens: "Now you're standing under it." } },
   "a3-deep": { act: 3, tier: "boss", party: "keepers", spot: "bowl", first: false, like: "a3-boss", way: { name: "The Deep Pool", opens: "It's deeper than it looks." } },
   // The Last Park (2.10): every spot's bonus and the Ultimate bonus; Velvet, the rails' Bailiffs, then the Receiver.
   "a4-park": { act: 4, tier: "boss", party: "collectors", spot: "bowl", first: false },

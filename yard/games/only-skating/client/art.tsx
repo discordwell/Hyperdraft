@@ -42,13 +42,15 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
 );
 
-/** Everybody cut out close and small, by name (`foe/trooper`, `person/mentor`; skin/render/wiki.ts): the map's, one who has no final among them. */
+/** Everybody cut out close and small, by name (`foe/trooper`, `person/mentor`; skin/render/wiki.ts): the map's, one who has no final among them; and each foe's head, for a sign (`sign/trooper`). */
 const CUT_OUT: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/wiki/{foe,person}.*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "").replace(".", "/"), url]),
+  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/vigil/wiki/{foe,person,sign}.*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, "").replace(".", "/"), url]),
 );
 export const CUT_OUTS: readonly string[] = Object.keys(CUT_OUT).sort();
 /** A foe cut out, by the figure he is. */
 export const cutOut = (foe: string): string => `foe/${finalIdOf(foe) ?? foe}`;
+/** His head alone, for where he stands small beside a number. */
+export const headOf = (foe: string): string => `sign/${finalIdOf(foe) ?? foe}`;
 
 /** The finals this client names, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
@@ -76,7 +78,7 @@ const SAME_FIGURE: Readonly<Record<string, string>> = {
 /** The art run's id a figure key is drawn by (`char.<id>.<pose>`): Scuff's keys `player`, a foe its own or `SAME_FIGURE`'s; null for no figure. */
 export function finalIdOf(key: string): string | null {
   if (heroGodsOf(key) !== null) return HERO_ART;
-  const id = figureId(key);
+  const id = figureId(looksLike(key));
   return id === null ? null : (SAME_FIGURE[id] ?? looksLike(id));
 }
 
@@ -168,12 +170,12 @@ export const art: ArtTable = {
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key): Drawn => {
-    // The title's picture of her, by its file's name, is her drawing until it is here.
-    const figure = key.startsWith(`char/${HERO_ART}/`) ? "hero" : key;
-    // A picture with no drawing of its own (the undercity's people) leaves its place empty until it is here.
-    const none = FINALS[key.replaceAll("/", ".")] === undefined ? null : NOTHING;
-    return (size) => sized(standIn(figure, "idle") ?? none ?? standInOrMissing(figure, "idle"), size);
+    // Whoever has a picture is nobody else until it is here: his place stands empty. So does that of a picture with no drawing of its own.
+    const final = (FINALS[key.replaceAll("/", ".")] ?? CUT_OUT[key]) !== undefined, drawn = final && figureId(key) !== null ? null : standIn(key, "idle");
+    return (size) => sized(drawn ?? (final ? NOTHING : standInOrMissing(key, "idle")), size);
   },
+  // A desk's window is wider than a story picture: what it cannot show is cut from the ground, never from their heads.
+  middle: (key) => (key.startsWith("scene/") ? [0.5, 0.1] : null),
 };
 
 /**
@@ -198,8 +200,8 @@ export const stage: StageTable = {
     return painted.length > 0 ? painted : posesOf(id);
   },
   // A hit flashes one frame of bone; a beaten foe prints out of register and is gone.
-  // A boss comes to a stop that is felt.
-  looks: (key) => ({ hit: "flash", defeat: "split", ...(heroGodsOf(key) === null ? {} : { blocks: "stands" as const }), ...(BOSSES.has(key) ? { enters: "brakes" as const } : {}) }),
+  // A boss comes to a stop that is felt; she comes on her board.
+  looks: (key) => ({ hit: "flash", defeat: "split", ...(heroGodsOf(key) === null ? {} : { blocks: "stands" as const, enters: "glides" as const }), ...(BOSSES.has(key) ? { enters: "brakes" as const } : {}) }),
   // Every backdrop is its picture: a place's vigil final, or its stand-in drawn.
   backdrop: (key) => ({ picture: key }),
   pool: "rings",

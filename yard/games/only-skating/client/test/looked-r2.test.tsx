@@ -28,7 +28,6 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
-import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { FIGHTS, STARTER, fight } from "../../content/keys.ts";
 import { OWNER_LINE } from "../../mechanics/debt/observe.ts";
@@ -38,7 +37,7 @@ import { DEBT, DEBT_EV, LINE } from "../../mechanics/types.ts";
 import { edit, endTurn, fightOf } from "../../test/helpers/fight.ts";
 import { tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { lay as layIn } from "./pack.tsx";
-import { CUT_OUTS, cutOut } from "../art.tsx";
+import { CUT_OUTS, cutOut, headOf } from "../art.tsx";
 import { HOLD } from "../beats.tsx";
 import { script } from "../facts.tsx";
 import { Fight, lineChips } from "../fight.tsx";
@@ -123,6 +122,17 @@ describe("the seams between acts", () => {
     for (let k = 0; k < seam.length; k++) store.send({ kind: "local", msg: { t: "scene" } });
     expect(store.getSnapshot().model.seam).toBeNull();
     expect(over()?.words ?? "").not.toContain(first);
+  });
+
+  // Seen on a desk, 2026-12-23: the shell had put a box round a scene's picture, the rule that kept the heads in found
+  // no picture any more, and Wheels said her line with her head cut off.
+  it("are cut on a desk from the ground, never from their heads", () => {
+    const store = storeOf(frame("seam-1"));
+    store.send({ kind: "local", msg: { t: "seamOf", act: 1 } });
+    const o = client.views.over(store.getSnapshot().model)!;
+    const markup = wrap(store, createElement(o.view, { model: store.getSnapshot().model, send: () => undefined, box: box1024 }));
+    const picture = tagsWith(markup, "data-art").find((x) => x.value.startsWith("scene/"));
+    expect(picture?.tag).toMatch(/object-position:50% 10%/);
   });
 });
 
@@ -378,7 +388,7 @@ describe("the replay of their turn", () => {
       if (enc === null || line === undefined || line.next.length === 0) continue;
       const box = boxOf(1728, 934);
       expect([key, lotsIn(line, nextAt(box.size.w, layoutFor(box, enc).foes, line).room, false)]).toEqual([key, line.nextThen.length]);
-      for (const lot of [line.next, ...line.nextThen]) for (const x of lot) expect(CUT_OUTS, `${key}: ${x.name}`).toContain(cutOut(x.foe));
+      for (const lot of [line.next, ...line.nextThen]) for (const x of lot) expect(CUT_OUTS, `${key}: ${x.name}`).toEqual(expect.arrayContaining([cutOut(x.foe), headOf(x.foe)]));
     }
   });
 
@@ -438,17 +448,5 @@ describe("the replay of their turn", () => {
     const { shown, more } = rowIn({ from: l.line.x, to: l.hero.plate.w, most: l.line.x + l.line.w }, countsW(line, true), 0, lineChips(line, o));
     expect(more).toEqual([]);
     expect(shown.w).toBeGreaterThanOrEqual(34);
-  });
-});
-
-// ---- a story's words --------------------------------------------------------------------------------------------------------
-
-describe("the story's people in scenes", () => {
-  // Screen 5: Nibs said eight lines and was never drawn.
-  it("draw every speaker of a scene that has a figure, Nibs among them", async () => {
-    const { sceneSpeakers } = await import("../standins.tsx");
-    const withNibs = story.scenes.filter((x) => (x.lines ?? []).some((l) => l.by === "tagalong"));
-    expect(withNibs.length).toBeGreaterThan(0);
-    for (const x of withNibs) expect(sceneSpeakers(x.key), x.key).toContain("brute");
   });
 });

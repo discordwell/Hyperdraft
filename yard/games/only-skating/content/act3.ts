@@ -25,7 +25,7 @@ import type { ActPack, FoeKey } from "./keys.ts";
 import { foe } from "./keys.ts";
 import { LEVEL, REGULAR, STEPS_IN } from "./level.ts";
 import { DEEP } from "../mechanics/line/deep-pool.ts";
-import { LORD } from "../mechanics/line/spots-bosses.ts";
+import { COLLECTION, LORD } from "../mechanics/line/spots-bosses.ts";
 
 /** What a Forewarned foe shows where its intent would stand (core trait, rule 188): its move is hidden while her line rides. */
 const FOREWARNED = { id: "forewarned", name: "Forewarned", says: "Its move is hidden while your line rides. Land, and the next turn shows it." } as const;
@@ -79,6 +79,12 @@ export const FOES3: readonly Foe[] = [
     key: "lord", name: castName("boss-3"), hp: LORD.floor[0] / LEVEL[3].boss.hp, data: { party: "keepers", role: "boss" },
     cycle: [move("Call an Attendant", "reach", [summon("deep_attendant", 2, { before: "one" }), hit(LORD.hits.calls)]), move("Off the Floor, Please", "reach", [hit(LORD.hits.comes)])],
   },
+  // The Collection: he stands alone, and all he has to do is wait. What hangs over her hits harder than he does
+  // (mechanics/line/spots-bosses.ts).
+  {
+    key: "lord_collection", name: castName("boss-3"), hp: COLLECTION.hp / LEVEL[3].boss.hp, data: { party: "keepers", role: "boss" },
+    cycle: [move("Please Don't Touch", "reach", [hit(COLLECTION.own / LEVEL[3].boss.hit)])],
+  },
   // Alone, with one blow that is as big as she is deep (mechanics/line/deep-pool.ts, where his numbers are as well).
   {
     key: "lord_deep", name: castName("boss-3"), hp: DEEP.hp / LEVEL[3].boss.hp, data: { party: "keepers", role: "boss" },
@@ -118,6 +124,7 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-famous": ["deep_attendant", "seer"],
   // He is there from the start, behind the two with the cloths.
   "a3-boss": ["deep_attendant", "deep_attendant", "lord"],
+  "a3-collection": ["lord_collection"],
   // And alone, where it is the pool that is against her.
   "a3-deep": ["lord_deep"],
 };

@@ -21,7 +21,7 @@ import { PLAN_PAGE, openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { storyFrom } from "./next.ts";
 import { paceOf, usePaceVars } from "./pace.ts";
 import type { Shape } from "./shape.tsx";
-import { ART, PLATE } from "./shape.tsx";
+import { ART, PLATE, TITLE_STILL } from "./shape.tsx";
 import { SPRAYED, SprayedName } from "./sprayed.tsx";
 import { CoverPicture } from "./skin/site.tsx";
 import { rides } from "./touches.ts";
@@ -32,7 +32,7 @@ const UNDER = underIt(game.content);
 /** Where she rides, by the page's form. */
 const RIDES = {
   desk: { x: 0.72, wheels: 0.87, tall: 0.46 },
-  phone: { x: 0.8, wheels: 0.92, tall: 0.53 },
+  phone: { x: 0.775, wheels: 0.92, tall: 0.53 },
 } as const;
 
 /** The words on a desk are laid out in the px of this page, and drawn as much smaller as his is. */
@@ -48,9 +48,6 @@ function wordsOn(form: "desk" | "phone", w: number, h: number, newRun: boolean) 
   const y = newRun ? 4 : 10;
   return { k: 1, w, h, name: { x: 12, y, scale }, under: Math.round(y + SPRAYED.h * scale) };
 }
-
-/** Her still as the live picture has her in its first frame: so many times her height there, its middle and its foot beside hers (both of that height). */
-const STILL = { size: 2.07, across: -0.037, under: 0.14 } as const;
 
 /** On her way out of the picture (skin/cover.tsx `LEAVES`) this long, in ms at Normal, she is past its edge, and what comes next comes from behind her. */
 const LEAVES_MS = 420;
@@ -110,14 +107,14 @@ export function Cover(props: ViewProps<Shape>) {
   const still = store.clock.frozen() || levelOf(shell.settings.motion) === "off";
   const [up, setUp] = useState(false);
   const { leaves, onClickCapture } = useRideOut(store.clock, still ? 0 : paceOf(shell.settings), up);
-  const side = tall * STILL.size;
+  const side = { w: tall * TITLE_STILL.wide, h: tall * TITLE_STILL.high };
   return (
     <div style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
         <Art artKey={PLATE.home} w={w} h={h} fit="cover" />
         {/* She stands where the live picture will have her, and is gone before it comes: two of her are never seen through each other. */}
-        <div data-cover-still="" style={{ position: "absolute", left: w * at.x + tall * STILL.across - side / 2, top: h * at.wheels + tall * STILL.under - side, width: side, height: side, opacity: up ? 0 : 1 }}>
-          <Art artKey={`char/${ART.hero}/idle`} w={side} h={side} fit="contain" />
+        <div data-cover-still="" style={{ position: "absolute", left: w * at.x - side.w * TITLE_STILL.x, top: h * at.wheels - side.h * TITLE_STILL.wheels, width: side.w, height: side.h, opacity: up ? 0 : 1 }}>
+          <Art artKey={`char/${ART.hero}/${TITLE_STILL.pose}`} w={side.w} h={side.h} fit="contain" />
         </div>
         {!unavailable() && <CoverPicture still={still} at={at} clock={store.clock} leaves={leaves} onUp={() => setUp(true)} onTrick={rides} />}
         {/* The page's own dark under the words, gone by the time it reaches her. */}

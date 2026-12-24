@@ -106,6 +106,8 @@ const set: SpotSet = {
     // It pours, for as long as anybody stands there to see it.
     const fall = falling(118, 330, clock);
     const stream = k.pin(.452, .52, 1.7); fall.position.set(0, 60, 0); fall.renderOrder = 3; stream.add(fall);
+    // His other ways to fight have them out (hung.ts).
+    tip.name = heap.name = stream.name = 'pours';
     const dust = shine(stream, 460, 260, [0, -70, 20], [.86, .7, .42], 's=.42*pow(max(0.,1.-length(q)),1.4)*(.5+1.4*(texture2D(smog,st*vec2(.6,.4)+vec2(time*.03,-time*.05)).g-.2));', clock);
 
     // ---- what the fight does to it: her wheels' black tracks for every trick she does, and the lord's two loads of sand ----

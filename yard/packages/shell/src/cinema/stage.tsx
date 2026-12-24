@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import type { Vector3 } from "three";
 import { stageGaveUp } from "./available.ts";
-import { type Cinema, type Shot as Flown, unavailable, world } from "./scene.tsx";
+import { type Cinema, litAt, type Shot as Flown, unavailable, world } from "./scene.tsx";
 import type { Rect, Shot, StageProps, StageProbe, Travelled } from "../game.ts";
 import { StandardStage } from "../stage/Stage.tsx";
 import { StageDriver } from "../stage/driver.ts";
 import type { Rig } from "../stage/director.ts";
+import { ease } from "../stage/motion.ts";
 import { levelOf } from "../stage/level.ts";
 import { graphicsOf } from "../stage/graphics.ts";
 import { frameEnd } from "../stage/frame-end.ts";
@@ -26,10 +28,14 @@ const NEARS = {by:.06, over:3600};
 const same = (a:Shot, b:Shot): boolean => a.part.x === b.part.x && a.part.y === b.part.y && a.part.h === b.part.h && a.who.join() === b.who.join();
 /** A cut's part, `k` of its way nearer: about its own middle. */
 const nearer = ({x,y,w,h}:Rect, k:number): Rect => { const off = NEARS.by*k; return {x:x+w*off/2,y:y+h*off/2,w:w*(1-off),h:h*(1-off)}; };
-/** One that passes the row (`Cinema.clears`): how far behind it, how much of its light and size it loses, how far up the ground, as a share of its height, and how fast it goes over to that, ms. */
-const BEHIND = {far:1.6, dark:.46, small:.05, up:.035, over:140};
+/** One on its way behind the row (`Cinema.clears`): how far behind it, how much of its light and size it loses, how far up the ground (in fifths of the picture's height, the same for a low one, whose back would else be lost behind his fellow's), and how fast it goes over to that, ms. */
+const BEHIND = {far:1.6, dark:.46, small:.09, up:.36, over:150};
+/** One on its way past others to whom it strikes comes nearer than the row: as far down the ground, and as much larger. */
+const NEARER = {down:.2, large:.05};
 /** How far before the row one that strikes goes. */
 const BEFORE = 1.6;
+/** Whoever stands further right in the row stands nearer to the one who plays, by this much of the way between them, so that of two who stand close one is all before the other. */
+const ROW = .25;
 
 /** Which figure the mouse is on, or null. A finger points at none: what it tapped last stays under it for the browser. */
 const pointedAt = ():string | null => matchMedia("(hover: hover)").matches ? document.querySelector(`[${ATTR.points}]:hover`)?.getAttribute(ATTR.points) ?? null : null;
@@ -51,7 +57,12 @@ export function makeStage(style:Cinema) {
     const driver = new StageDriver(clock,replay,{poses:table.poses,looks:table.looks,pictured:()=>true,
       plays:(who,name)=>scene.plays(who,name),
       gait:who=>{ const rig = director.rigs.get(who); return rig === undefined ? null : scene.gait(who,rig.art); },
-      front:(who,pose,using=null)=>{ const rig = director.rigs.get(who), reach = rig !== undefined && pose.startsWith("attack") ? scene.reach(who,rig.art,using) : null; return rig === undefined || reach === null ? null : reach*UNIT*rig.height; },
+      falls:who=>scene.falls(who),
+      rises:who=>scene.rises(who),
+      strikes:who=>scene.strikes(who),
+      answers:who=>scene.answers(who),
+      watches:who=>scene.watches(who),
+      front:(who,pose,using=null,by=null,to)=>{ const rig = director.rigs.get(who), reach = rig !== undefined && pose.startsWith("attack") ? scene.reach(who,rig.art,using,by,to) : null; return rig === undefined || reach === null ? null : reach*UNIT*rig.height; },
       drawn:who=>{ const {low,high} = scene.body(who); return {unit:UNIT,foot:MIDDLE+low*UNIT,tall:(high-low)*UNIT}; },
       renamed:(was,who)=>scene.rename(was,who)});
     const director = driver.director;
@@ -61,13 +72,13 @@ export function makeStage(style:Cinema) {
     catch (error) { console.warn("Using illustrated stage",error); fail(true); stageGaveUp(); return; }
     const told = new Told(clock,ids => latest.current.onPresent(ids));
     let active = true, renders = 0, previous = -100;
-    // How far each is behind the row, 0 to 1, and when that was so.
-    const behind = new Map<string,{part:number;at:number}>();
-    function behindOf(rig:Rig,stamp:number) {
-      const was = behind.get(rig.who) ?? {part:0,at:stamp};
-      const step = Math.max(0,stamp-was.at)/BEHIND.over;
-      const part = director.passing(rig,stamp) ? Math.min(1,was.part+step) : Math.max(0,was.part-step);
-      behind.set(rig.who,{part,at:stamp});
+    // How far each is out of the row, -1 all of the way behind it to 1 all of the way before it, and when that was so.
+    const lanes = new Map<string,{part:number;at:number}>();
+    function laneOf(rig:Rig,stamp:number) {
+      const was = lanes.get(rig.who) ?? {part:0,at:stamp};
+      const step = Math.max(0,stamp-was.at)/BEHIND.over, to = director.lane(rig,stamp,BEHIND.over);
+      const part = was.part+Math.max(-step,Math.min(step,to-was.part));
+      lanes.set(rig.who,{part,at:stamp});
       return part;
     }
     // Where each shot under way left its gun, kept from the frame it did.
@@ -80,6 +91,14 @@ export function makeStage(style:Cinema) {
         left.set(fx,from);
         return [{art:rig.art,tall:rig.height*5/latest.current.scene.rect.h,from,to:fx.to === null ? null : scene.chestOf(fx.to),ms:stamp-fx.t0,flight:fx.lands-fx.t0,lasts:fx.t1-fx.t0}];
       });
+    }
+    // Where each blow under way landed: what struck ends there on the first frame of it, and its light stays there.
+    const landed = new WeakMap<object,Vector3|null>();
+    function landedAt({took}:Rig):Vector3|null {
+      if (took === null || took.by === null) return null;
+      const at = landed.get(took) ?? scene.tipOf(took.by);
+      landed.set(took,at);
+      return at;
     }
     // When the scene fell quiet, in stage time: what holds still in it stands as it was then.
     let since:number | null = null;
@@ -146,13 +165,14 @@ export function makeStage(style:Cinema) {
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
         const up = (height/2-pose.y+rig.height*MIDDLE*pose.whole+rise-director.punchDownAt(stamp))*unit;
         scene.lens(rig.who,rig.who === pointed && act === null,passed);
-        const past = style.clears ? behindOf(rig,stamp) : 0;
+        const lane = style.clears ? laneOf(rig,stamp) : 0, past = ease.inOut(Math.max(0,-lane)), before = ease.inOut(Math.max(0,lane));
         const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? (now+rig.seed.phase*OWN_TIME)/1000 : 0,attack,hit,guard,shot === null || shot.who.includes(rig.who) ? pose.alpha : 0,(rig.dark ? .18 : pose.value)*(1-BEHIND.dark*past),act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp),blow.bend);
         if (style.clears) {
-          group.position.z = past > 0 ? -BEHIND.far : BEFORE*Math.min(1,group.position.z*4);
-          group.position.y += BEHIND.up*past*size*unit;
-          group.scale.multiplyScalar(1-BEHIND.small*past);
+          group.position.z = past > 0 ? -BEHIND.far : BEFORE*Math.min(1,group.position.z*4) + ROW*Math.max(0,rig.slot.final()-width/2)*unit;
+          group.position.y += BEHIND.up*past-NEARER.down*before;
+          group.scale.multiplyScalar(1-BEHIND.small*past+NEARER.large*before);
         }
+        scene.lifted(rig.who,Math.max(0,pose.ground-pose.y)*unit);
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
         group.rotation.z = -pose.rotation-pose.skew*.45;
@@ -167,6 +187,7 @@ export function makeStage(style:Cinema) {
         return {id:rig.who,pose:pose.pose,x,y,place:pose.x,skew:pose.skew,rotation:pose.rotation,rise,flash:pose.flash,alpha:pose.alpha,
           box:{x:x-size*.5,y:y-size,w:size,h:size},...(act ? {act:{name:act.name,at:act.at}} : {})};
       });
+      for (const rig of director.rigs.values()) scene.lightAt(rig.who,director.bentAt(rig,stamp).light > 0 ? landedAt(rig) : null);
       if (flash.current) flash.current.style.opacity = String(.62 * jolt * jolt);
       scene.shots?.draw(reduced ? [] : shotsAt(stamp));
       const [right,down] = director.quakeAt(stamp);
@@ -235,7 +256,7 @@ export function makeStage(style:Cinema) {
   useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form,props.under,props.clears]);
   if (failed) return <StandardStage {...props} />;
   return <div ref={whole} data-region="stage" aria-hidden="true" style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h+(props.scene.below ?? 0),overflow:"hidden",transformOrigin:"0 0"}}>
-    <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} style={{display:"block",width:"100%",height:"100%"}} />
+    <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} data-widest={litAt(style,backdrop)?.widest} style={{display:"block",width:"100%",height:"100%"}} />
     <div ref={flash} style={{position:"absolute",inset:0,opacity:0,background:FLASH_LIGHT}} />
     <div style={{position:"absolute",inset:0,background:"linear-gradient(to top,#071529a0,transparent 12%),radial-gradient(ellipse at center,transparent 57%,#01071666)"}} />
   </div>;

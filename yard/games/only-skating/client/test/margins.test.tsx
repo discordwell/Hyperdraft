@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { besideHealth } from "../kerb-fight.tsx";
 import { lengthOn } from "../kerb.tsx";
 import { marginOf } from "../margins.ts";
 import { phoneCard, phoneLayoutOf, phoneRow } from "../phone/table.ts";
@@ -40,6 +41,18 @@ describe.each(PAGES)("a fight at %i by %i", (w, h) => {
         expect(r.x).toBeGreaterThanOrEqual(f.plate.x);
         expect(r.x + r.w).toBeLessThanOrEqual(f.plate.x + f.plate.w);
       }
+  });
+
+  // The first of three Bailiffs stood so near the end of the stone that is hers that his marks were two thirds of the others' (2026-12-23).
+  it.skipIf(phone)("has room beside each of three Bailiffs' health for his two marks", () => {
+    const marks = besideHealth({ statuses: [0, 1], block: 0 });
+    for (const f of layoutOf(box, ["bailiff_grind", "bailiff_hands", "bailiff_flip"].map((enemy, i) => ({ uid: i + 1, enemy })), "holy-ground").foes) {
+      const r = healthRect(f.plate, f.feet.x, marks);
+      expect(r.w, `foe ${f.uid}`).toBeGreaterThanOrEqual(Math.min(f.plate.w, 160));
+      expect(Math.abs(r.x + r.w / 2 - f.feet.x), `foe ${f.uid}`).toBeLessThanOrEqual(28);
+      expect(r.x).toBeGreaterThanOrEqual(f.plate.x);
+      expect(r.x + r.w).toBeLessThanOrEqual(f.plate.x + f.plate.w);
+    }
   });
 
   it("ends each stretch of the wall on a joint or well inside a stone", () => {

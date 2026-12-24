@@ -150,7 +150,7 @@ export const foeFigures = (high: number, wide: number, phone: boolean, low = fal
  */
 export function StonePlate(props: ComponentProps<typeof Plate> & { readonly high: number; /** Its part of the stone, where `rect` does not say. */ readonly wide?: number; /** One of this fight's signs has three rows: every foe's health stands as high as his whose has. */ readonly low?: boolean; /** What the landing pointed at leaves him, where it runs on to him. */ readonly then?: number | undefined }) {
   const { high, wide: across, low, then, ...rest } = props, p = rest.plate, wide = rest.rect?.w ?? across ?? 200, phone = useForm() === "phone";
-  const px = foeFigures(high, wide, phone, low), beside = p.statuses.length * MARK.w + (p.block > 0 ? MARK.shield : 0);
+  const px = foeFigures(high, wide, phone, low), beside = besideHealth(p);
   const u = rest.u ?? Math.min(1.05 * (high / STONE), Math.max(MARK.least, (wide - String(p.hp).length * 0.4 * px - 12) / Math.max(1, beside)));
   const drawn = (
     <span data-hp="" style={{ ...STENCIL, fontSize: px, flex: "none", ...(then === undefined ? {} : { maskImage: "none" }) }}>
@@ -167,3 +167,5 @@ export function StonePlate(props: ComponentProps<typeof Plate> & { readonly high
 }
 /** What a mark on a foe and his Block's shield take beside his number with the gap before them, in a mark's own unit, and the least of that. */
 const MARK = { w: 48, shield: 44, least: 0.72 } as const;
+/** What a foe's marks and his Block's shield take beside his number at the size they are drawn at where there is room, in px. */
+export const besideHealth = (p: { readonly statuses: readonly unknown[]; readonly block: number }): number => p.statuses.length * MARK.w + (p.block > 0 ? MARK.shield : 0);

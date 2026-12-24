@@ -53,11 +53,11 @@ export function signAt(wide: number, phone: boolean): Point {
   return { x: marginOf(wide, phone), y: phone ? 3 : TOP_LINE };
 }
 
-/** The sentence's size, and how many lines it stands in: two everywhere but in the Last Park on a narrow page, where a man stands close to her. */
+/** The sentence's size, and how many lines it stands in: two everywhere but on a desk in the Last Park, where Velvet stands close to her: her signs stood behind the end of two. Three of the largest would reach down to Scuff's head with what is said under them. */
 export function sentenceIn(key: string, wide: number, phone: boolean): { readonly px: number; readonly lines: number } {
   if (phone) return { px: wide < 760 ? 14 : 15, lines: 2 };
-  if (key === "a4-park" && wide < 1400) return { px: 22, lines: 3 };
-  return { px: Math.round(Math.max(22, Math.min(32, 22 + ((wide - 1024) * 10) / 704))), lines: 2 };
+  const px = Math.round(Math.max(22, Math.min(32, 22 + ((wide - 1024) * 10) / 704)));
+  return key === "a4-park" ? { px: wide < 1400 ? 22 : Math.min(px, 28), lines: 3 } : { px, lines: 2 };
 }
 const LEAD = 1.14;
 /** What is round the sentence, over it and beside it. */
@@ -75,8 +75,8 @@ export const sentenceEnd = (key: string, says: string, wide: number, phone: bool
 };
 /** How wide a letter of it is, of its size, with the space after it. */
 const LETTER = 0.4;
-/** How far her hat reaches over the height a page gives her, and her head to the side of her feet, as shares of that height. */
-const HEAD = { over: 0.1, side: 0.17 } as const;
+/** How far her hair reaches over the height a page gives her, and how far to the side of her feet the sentence keeps off, its margin more: her face, which she holds out before her, ends at .36. As shares of that height. */
+const HEAD = { over: 0.05, side: 0.32 } as const;
 /** How high a foe's row of signs is on a phone, and how far it reaches to a side where it holds two. */
 const FOE_SIGNS = { h: 21, half: 42 } as const;
 /**
@@ -286,7 +286,7 @@ export function PlaceSign(props: { readonly line: LineView; readonly place: stri
   const pays = says === null || gone ? [] : says.pays;
   const means = says === null ? undefined : signMeans(says.sign, pays, row?.either === true);
   const tip = useTip(
-    says === null ? { title: props.place, line: `${spotLine(spot)}${over === null ? "" : over === "done" ? " You did it." : " It can't be done any more."}` } : { title: props.place, line: `${says.rule}${says.note === null ? "" : ` Now: ${says.note}.`}`, extra: means },
+    says === null ? { title: props.place, line: over === null ? spotLine(spot) : `${trick!.says} ${over === "done" ? "You did it." : "It can't be done any more."}` } : { title: props.place, line: `${says.rule}${says.note === null ? "" : ` Now: ${says.note}.`}`, extra: means },
     // While the sentence stands a tap only folds it.
     { anchor: () => whole.current, acts: first },
   );
