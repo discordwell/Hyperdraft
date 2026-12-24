@@ -1029,7 +1029,7 @@ function BesideReach(props: { readonly r: Rect; readonly rows: readonly Listed[]
  */
 export const workPressed = (): void => tips.clear();
 
-/** Work, at the course's far end: enabled exactly while it is legal; W presses it too. */
+/** Work, at the course's far end: enabled exactly while it is legal; E presses it too. */
 /**
  * Work's own look, a block of the voxel world (L61: the control a player touches most is drawn in the game's own
  * character, and keeps its plain word): Wren's mustard face with the keyline round it and the block's deeper side under it,
@@ -1070,7 +1070,7 @@ function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null
   const won = props.turn?.after.won === true;
   // The course as the cards and the keywords name it (T7 r4 fixer, 2026-12-09, looker-first-timer F5: Work called it "your row").
   // Work's page in the wiki is its term's (a hold's explanation goes there; its click is the Work's).
-  const tip = useTip({ title: "Work", line: won ? "Everything on the blocks activates, block by block from the left, and the fight ends." : "Everything on the blocks activates, block by block from the left. Then the foes act.", key: "W" }, { page: "t:work" });
+  const tip = useTip({ title: "Work", line: won ? "Everything on the blocks activates, block by block from the left, and the fight ends." : "Everything on the blocks activates, block by block from the left. Then the foes act.", key: "E" }, { page: "t:work" });
   const phone = isPhone(props.l);
   const face = workFace(props.l.work.w, props.l.work.h, phone);
   return (

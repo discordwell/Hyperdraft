@@ -1180,23 +1180,23 @@ describe("a drop and a key", () => {
     expect(shown).toEqual({ why: AWAY_LINE, at: 0, n: 1, point: { x: 640, y: 240 } });
   });
 
-  it("works the row on W while Work is legal, and only then (M32)", () => {
+  it("works the row on E, and on W until the wiki has that key, while Work is legal, and only then (M32)", () => {
     const st = startFight(1, "regular");
     const o = engine.observe(st);
     const m = { obs: o, shown: o, view: engine.present(st), legal: o.legal, aim: null, dug: [], shell: {} } as unknown as Model;
     const sent: unknown[] = [];
     const key = (k: string, mods: Partial<KeyboardEvent> = {}) => ({ key: k, ctrlKey: false, metaKey: false, altKey: false, ...mods }) as KeyboardEvent;
-    // T7 r11 fixer, 2026-12-11 (looker-screen 5): a Work pressed shuts the tooltip open over it, by W as by a press.
+    // T7 r11 fixer, 2026-12-11 (looker-screen 5): a Work pressed shuts the tooltip open over it, by its key as by a press.
     tips.show(tips.id(), { title: "Work", line: "Everything on the blocks activates." }, {} as HTMLElement, false);
-    expect(views.keys!(key("w"), m, (x) => sent.push(x))).toBe(true);
+    expect(views.keys!(key("e"), m, (x) => sent.push(x))).toBe(true);
     expect(tips.get()).toBeNull();
     tips.show(tips.id(), { title: "Work", line: "Everything on the blocks activates." }, {} as HTMLElement, false);
     workPressed();
     expect(tips.get()).toBeNull();
     expect(sent).toEqual([{ kind: "act", key: KEY.work }]);
     expect(views.keys!(key("W"), m, (x) => sent.push(x))).toBe(true);
-    expect(views.keys!(key("w", { metaKey: true }), m, (x) => sent.push(x))).toBe(false);
-    expect(views.keys!(key("w"), { ...m, legal: m.legal.filter((l) => l.key !== KEY.work) }, (x) => sent.push(x))).toBe(false);
+    expect(views.keys!(key("e", { metaKey: true }), m, (x) => sent.push(x))).toBe(false);
+    expect(views.keys!(key("e"), { ...m, legal: m.legal.filter((l) => l.key !== KEY.work) }, (x) => sent.push(x))).toBe(false);
     expect(sent).toHaveLength(2);
   });
 });
