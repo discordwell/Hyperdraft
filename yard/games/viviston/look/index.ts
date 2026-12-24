@@ -1,4 +1,5 @@
 // The new look on trial, behind the seam: she is a whale who carries her cargo behind her ribs. On in this branch; `?her=old` shows the body before it.
+import { pictured } from '../client/first/stands.ts';
 import type { Her, HerBody, Loosens, Told } from '../client/ship.ts';
 import type { Arms } from '../client/fight/arms-types.ts';
 import type { Way } from '../client/fight/blows.ts';
@@ -24,11 +25,12 @@ export const whale: HerBody = {
   async prepare() { /* a few pictures, and nothing to make */ },
   make(host, how) {
     let it: Her | null = null;
-    // Her arms are wanted as soon as she is there: they are sent for with her.
-    void theArms().then((m) => m.brings()).catch(() => undefined); const made = theWhale().then(async (m) => (it = await m.makeHer(host, how)));
+    const made = theWhale().then(async (m) => (it = await m.makeHer(host, how)));
+    // Her arms are wanted as soon as she is there: they are sent for with her. While her picture stands for her she comes first (measured 2026-12-24).
+    void (pictured() ? made.then((her) => her.whole?.()) : Promise.resolve()).then(() => theArms()).then((m) => m.brings()).catch(() => undefined);
     return {
       coming: () => it === null || it.coming(), place: (id, level) => it?.place(id, level) ?? null, under: (x) => it?.under(x) ?? null, pick: (x, y) => it?.pick(x, y) ?? null, paint: (box) => it?.paint(box) ?? null, canvas: () => it?.canvas() ?? null, /* before she is there no door of hers has fallen */ falls: () => it?.falls() ?? 0, grown: (x) => it?.grown(x) ?? 1, haul: async (what) => (await (await made).haul?.(what)) ?? null, cranes: () => it?.cranes?.() ?? null,
-      tell: async (what: Told) => { await (await made).tell(what); },
+      tell: async (what: Told) => { await (await made).tell(what); }, whole: async () => { await (await made).whole?.(); },
     };
   },
   shard(g, n, long, of) {

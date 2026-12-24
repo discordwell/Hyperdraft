@@ -48,6 +48,10 @@ export type Props = ViewProps<Shape>;
 export type PageOf<K extends string> = Extract<Observation["page"], { readonly at: K }>;
 export type AskOf<K extends string> = Extract<Observation["page"], { readonly ask: K }>;
 export const isPhone = (box: DesignBox): boolean => box.form === "phone";
+/** The narrowest desk page: a window narrower than this gets the whole page smaller. */
+export const NARROWEST = 1440;
+/** The box a page is laid out in. */
+export const laidIn = (box: DesignBox): DesignBox => { const k = box.size.w / NARROWEST; return isPhone(box) || k >= 1 ? box : { ...box, size: { w: NARROWEST, h: box.size.h / k }, scale: box.scale * k }; };
 /** The bar's height, in the page's own pixels. */
 export const barOf = (box: DesignBox): number => (isPhone(box) ? 40 : 54);
 /** The stops a pilot makes in an act, the middle of many runs. */
