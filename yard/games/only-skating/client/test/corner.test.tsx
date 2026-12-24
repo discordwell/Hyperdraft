@@ -3,13 +3,13 @@
 // kind the scripted frames come to, so a page added later is asked for them too. From yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/corner.test.tsx
 
-import { createElement } from "react";
+import { Fragment, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import { DrawerLayer, Page } from "../../../../packages/shell/src/app/App.tsx";
 import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
-import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { StoreContext, useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import type { KeyPress } from "../../../../packages/shell/src/app/keys.ts";
 import { hasCorner } from "../../../../packages/shell/src/app/corner.ts";
 import { routeKey } from "../../../../packages/shell/src/app/keys.ts";
@@ -26,7 +26,7 @@ import { route } from "../laid.tsx";
 import { cornerSizes } from "../margins.ts";
 import { overPictures } from "../over.tsx";
 import type { Shape } from "../shape.tsx";
-import { CONTROL, DRAWER, pageObs } from "../shape.tsx";
+import { CONTROL, DRAWER, offerOf, pageObs } from "../shape.tsx";
 
 const SIZES = [[1728, 934], [1024, 768], [844, 390], [712, 300]] as const;
 const FOUR = [CONTROL.deck, CONTROL.map, CONTROL.wiki, CONTROL.settings];
@@ -62,9 +62,9 @@ const stops = (html: string): Map<string, string> => new Map([...html.matchAll(n
 
 /** Whether a scene's pictures stand over the page. */
 const inScene = (m: ReturnType<Store<Shape>["getSnapshot"]>["model"]): boolean => m.scene < overPictures(m).length;
-/** Whether the page she is on is the map itself. */
-const isMap = (store: Store<Shape>): boolean => { const { model: m } = store.getSnapshot(); return route(m).view === "run" && !inScene(m); };
 const DESK = boxAt(SIZES[0]);
+/** Whether the page she is on is the map itself, the whole of it. */
+const isMap = (store: Store<Shape>, box = DESK): boolean => { const { model: m } = store.getSnapshot(); return route(m).view === "run" && !inScene(m) && !(box.form === "phone" && offerOf(pageObs(m)).length > 0); };
 /** One key as the page hears it: D and M press the sign that stands live there (the shell's app/corner.ts). */
 function hit(store: Store<Shape>, key: string, more: Partial<KeyPress> = {}): void {
   const { corner } = drawn(store, DESK);
@@ -118,7 +118,7 @@ describe.each(SIZES)("at %i by %i", (w, h) => {
   it.each(PAGES)("%s (%s) has the map over it, whole, and stands as it was after", (_kind, _id, save) => {
     const store = opened(save), send = sendOf(store), before = drawn(store, box), { obs, legal, model } = store.getSnapshot(), now = () => store.getSnapshot().shell.drawer;
     const sign = (html: string): string => new RegExp(`<button[^>]*data-control="${CONTROL.map}"[^>]*>`).exec(html)![0];
-    if (isMap(store)) {
+    if (isMap(store, box)) {
       // This page is the map: its sign stands there pressed, and neither lays another over it.
       expect(sign(before.corner)).toContain('aria-pressed="true"');
       hit(store, "m");
@@ -138,7 +138,10 @@ describe.each(SIZES)("at %i by %i", (w, h) => {
       expect(drawer, "the whole page").toMatch(new RegExp(`data-region="drawer-map"[^>]*left:0(px)?;top:0(px)?;width:${box.size.w}px`));
       expect([...seen.keys()].sort()).toEqual(map.stops.map((s) => s.id as string).sort());
       if (map.at != null) expect(seen.get(map.at)).toContain('aria-current="location"');
-      for (const id of map.next) expect(seen.get(id), "a way still open").toContain('data-stop-been="next"');
+      // Regression (2026-12-24): from a Rest, where she chooses to heal or to fix, and from its Fix, the map lit no way on.
+      const ways = map.after ?? map.next;
+      expect(ways, "where she goes from here").not.toHaveLength(0);
+      expect([...seen].filter(([, a]) => a.includes('data-stop-been="next"')).map(([id]) => id).sort()).toEqual([...ways].sort());
       expect(seen.get(map.stops.find((s) => s.kind === LAST_STOP)!.id), "who waits at the end").toMatch(/aria-label="[^"]+"/);
       expect(drawer, "nothing on it goes anywhere").not.toContain("data-action-key");
       shut();
@@ -189,6 +192,43 @@ it("the deck's key on the map's page opens the deck, and the map's gives that pa
   const { model } = store.getSnapshot(), Up = client.views.drawers[DRAWER.map]!;
   await mounted(within(store, DESK, createElement(Up, { box: DESK, model, send: sendOf(store) })));
   expect(now()).toBeNull();
+});
+
+// Regression (2026-12-24, walked at both sizes): with a gift of the gods up large on the map's own page, its sign stood lit
+// over a map gone dark, and it and M did nothing; and on a phone, the offer beside the map cut the act's end off.
+describe.each([SIZES[0], SIZES[2]])("the gods' offer on the map's page, at %i by %i", (w, h) => {
+  const box = boxAt([w, h]), save = client.frames.scripted().find((f) => f.id === "run-offer")!.save;
+  async function page() {
+    for (const listens of ["addEventListener", "removeEventListener"]) vi.stubGlobal(listens, () => undefined);
+    vi.stubGlobal("CSS", { escape: (s: string) => s });
+    const store = opened(save), send = sendOf(store);
+    function Whole() {
+      const { shell, model } = useSnap(), Up = shell.drawer === null ? undefined : client.views.drawers[shell.drawer];
+      return createElement(Fragment, null, createElement(Page, { box }), Up === undefined ? null : createElement("div", { "data-region": `drawer-${shell.drawer}` }, createElement(Up, { box, model, send })), createElement(CornerLayer, { box, panel: null, inert: false, fight: false }));
+    }
+    const on = await mounted(within(store, box, createElement(Whole)));
+    Object.assign(document.body, { matches: () => false });
+    const regions = () => on.of("div").map((x) => x["data-region"]);
+    const press = async (name: string) => (await on.point("data-control", name), await on.click());
+    return { on, press, up: () => regions().includes("closer"), map: () => regions().includes("drawer-map"), lit: () => on.of("button").find((x) => x["data-control"] === CONTROL.map)!["aria-pressed"] !== undefined };
+  }
+
+  it("the map comes up over a gift brought up large, which lies there as it was after", async () => {
+    const p = await page(), gift = p.on.of("button").map((x) => x["data-control"]!).find((c) => c?.startsWith("closer:"))!;
+    await p.press(gift);
+    expect([p.up(), p.lit(), p.map()]).toEqual([true, false, false]);
+    await p.press(CONTROL.map);
+    expect([p.up(), p.map()]).toEqual([true, true]);
+    await p.press(CONTROL.map);
+    expect([p.up(), p.map()]).toEqual([true, false]);
+  });
+
+  it(box.form === "phone" ? "the map comes up whole over the offer beside it" : "the map stands whole over the offer: its sign is lit, and lays none over it", async () => {
+    const p = await page(), beside = box.form === "phone";
+    expect(p.lit()).toBe(!beside);
+    await p.press(CONTROL.map);
+    expect(p.map()).toBe(beside);
+  });
 });
 
 it("a press on a sign opens what it says, and the same press shuts it", async () => {
