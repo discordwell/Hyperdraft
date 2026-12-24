@@ -189,7 +189,7 @@ function fills(f: Fight): number {
 
 /**
  * How many times what is written on them they want it on this floor: two and a half times as much on the twelfth as on the first. The lift's people are their own measure.
- * Set so that on Hard a player who thinks each turn through wins 27 of 100 whole runs with the first ten, 48 with keys taken by chance and 72 with the keys he picks (12-24).
+ * Set so that on Hard a player who thinks each turn through wins 27 of 100 whole runs with the first ten, 54 with keys taken by chance and 83 with the keys he picks (12-24).
  */
 export const wants = (floor: number): number => 1 + 0.15 * Math.min(11, floor);
 export const door: FightDoor<Fight> = {

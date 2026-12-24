@@ -62,13 +62,13 @@ describe("there and back", () => {
     expect(wants(once)).toEqual({ sitter: 90 - 4 * 2 });
     expect(wants(act(once, "lift:0=5"))).toEqual({ sitter: 82 - (8 + 12) * 2 });
   });
-  test("To and Fro: a pull the other way counts 9 places more, the first one and one the same way none", () => {
+  test("To and Fro: a pull the other way counts 14 places more, the first one and one the same way none", () => {
     const f = with1("rock", [["sitter", 4, 90]]);
     const to = act({ ...f, shut: [false, true] }, "lift:1=5");
     expect(wants(to)).toEqual({ sitter: 82 });
     const next = act(quietly(to), "end");
     next.who[0]!.place = 4;
-    expect(wants(act({ ...next, hold: [9, 9] }, "lift:0=5"))).toEqual({ sitter: 82 - 14 * 2 });
+    expect(wants(act({ ...next, hold: [9, 9] }, "lift:0=5"))).toEqual({ sitter: 82 - 19 * 2 });
     expect(wants(act(next, "lift:1=5"))).toEqual({ sitter: 82 - 5 * 2 });
   });
   test("As We Were: whoever was on it when the turn began stands there again, and what he lost stays lost", () => {
@@ -87,7 +87,7 @@ describe("crates", () => {
     const hit = (f: Fight): number => 90 - wants(act({ ...f, hold: [9, 9] }, "lift:1=5"))["night"]!;
     const f = landing([7, 7], [["night", 4, 90], ["crate", 0]], ["longway", "longway"]);
     expect(hit(f)).toBe(20 + 4 * 2);
-    expect(hit(act(f, "play:c1"))).toBe(20 + 4 * 2 + 18);
+    expect(hit(act(f, "play:c1"))).toBe(20 + 4 * 2 + 29);
     expect(hit({ ...f, just: { ...f.just, crash: 14 } })).toBe(20 + 4 * 2 + 14);
   });
   test("Round Again: a crate that fell off is on the other end when the turn is over", () => {
@@ -95,9 +95,9 @@ describe("crates", () => {
     expect(place(f, "crate")).toBe(0);
   });
   test("Counterweight: an end can hang 2 rungs low for nothing", () => expect(lowBy(act(with1("counter", [["sitter", 1]], "@e1"), "lift:1=3"), 1)).toBe(2));
-  test("Crate Under It carries 2 there for the rest of the fight", () => {
+  test("Crate Under It carries 3 there for the rest of the fight", () => {
     const f = with1("prop", [["sitter", 4]], "@e1");
-    expect([heldBy(f, 1), heldBy(act(f, "end"), 1), f.gone]).toEqual([7, 7, []]);
+    expect([heldBy(f, 1), heldBy(act(f, "end"), 1), f.gone]).toEqual([8, 8, []]);
   });
 });
 
@@ -107,9 +107,9 @@ describe("sitting together", () => {
     const f = act(with1("quiet", [["sitter", 4, 60], ["widow", 5, 60]]), "end");
     expect([f.who[0]!.weight, wants(f)]).toEqual([3, { sitter: 60, widow: 60 }]);
   });
-  test("Keep Playing takes 6 more each time a turn ends", () => {
+  test("Keep Playing takes 10 more each time a turn ends", () => {
     const f = act(with1("tune", [["sitter", 4, 90]]), "end");
-    expect([wants(f), wants(act(f, "end"))]).toEqual([{ sitter: 76 }, { sitter: 56 }]);
+    expect([wants(f), wants(act(f, "end"))]).toEqual([{ sitter: 68 }, { sitter: 36 }]);
   });
 });
 

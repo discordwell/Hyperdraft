@@ -119,8 +119,8 @@ export function Key({ face, w, h, zone, playable = true, selected = false, tips 
       {face.upgraded && narrow && <span style={{ position: "absolute", right: w - seen, top: back - 26, height: 26, padding: "3px 6px 0 2px", boxSizing: "border-box", borderRadius: "6px 0 0 0", background: INK.ivory, fontSize: 18, lineHeight: 1 }}><Fork /></span>}
       <div style={{ position: "absolute", left: narrow ? 3 : 10, right: w - seen + (narrow ? 3 : 10), top: back + (low ? 5 : phone ? 6 : 9), bottom: lip + (low ? 0 : narrow ? 2 : 6), display: "flex", flexDirection: "column", gap: 4, overflow: "hidden" }}>
         <span ref={called} className="display" data-card-name="true" style={{ lineHeight: 1.05, flex: "none" }}>
-          {/* The fork stays by the last word. */}
-          {forked ? <>{title.slice(0, last)}<span style={{ whiteSpace: "nowrap" }}>{title.slice(last)}<Fork /></span></> : title}
+          {/* The owner, 12-24: "cards should show if they have an upgrade or not. Little + next to the card title!" It stays by the last word, and the fork behind it where there is room. */}
+          {face.upgraded ? <>{title.slice(0, last)}<span style={{ whiteSpace: "nowrap" }}>{title.slice(last)}<span data-plus="true" style={{ marginLeft: "0.08em", color: INK.rust, fontSize: `max(1.15em, ${low ? 14 : 17}px)`, lineHeight: 0, letterSpacing: "-0.05em" }}>{"+".repeat(face.tier ?? 1)}</span>{forked && <Fork />}</span></> : title}
         </span>
         {sight === undefined && (
           <div ref={text} className="card-text" data-words="rules" style={{ flex: 1, minHeight: 0, fontSize: size, lineHeight: phone && size < 14 ? 1.15 : 1.2, overflow: "hidden" }}><RulesText text={face.text} size={size} tips={tips} was={face.was?.text} /></div>
@@ -137,5 +137,5 @@ const RARE: Readonly<Record<string, string>> = { common: INK.bone, starter: INK.
 
 /** A key that has been tuned: the tuner's fork. */
 const Fork = () => (
-  <svg role="img" aria-label="tuned" data-plus="true" viewBox="0 0 12 20" style={{ width: "0.6em", height: "1em", marginLeft: "0.25em", verticalAlign: "-2px" }}><path d="M2 1v8q0 3 4 3t4-3V1M6 12v7" fill="none" stroke={INK.rust} strokeWidth="2.4" strokeLinecap="round" /></svg>
+  <svg role="img" aria-label="tuned" viewBox="0 0 12 20" style={{ width: "0.6em", height: "1em", marginLeft: "0.25em", verticalAlign: "-2px" }}><path d="M2 1v8q0 3 4 3t4-3V1M6 12v7" fill="none" stroke={INK.rust} strokeWidth="2.4" strokeLinecap="round" /></svg>
 );
