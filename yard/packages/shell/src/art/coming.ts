@@ -4,6 +4,9 @@
 // poses are asked for once nothing on the page is waited for (`quiet`), and what the player meets next is fetched only
 // while the page waits for nothing (ahead.ts).
 
+import type { Painted } from "./sent.ts";
+export type { Painted };
+
 /** The addresses that have landed on this page. */
 const landed = new Set<string>();
 
@@ -25,9 +28,6 @@ export function asIfNoneCame<T>(draw: () => T): T {
     noneCame = false;
   }
 }
-
-/** A picture painted in code, as pixels: rows from the top, each pixel its red, green and blue, and with `clear` a fourth byte, how much of it is there. */
-export type Painted = { readonly w: number; readonly h: number; readonly rgb: Uint8Array; readonly clear?: true };
 
 /**
  * The title's own pictures, each written once more very small, by the address of the picture it is a copy of: the build

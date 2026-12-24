@@ -49,18 +49,24 @@ const asBuilt = (m: Manifest, module: string, before: readonly Plugin[] = [], af
   server: { fs: { allow: [YARD] } },
 });
 
-/** One module of a game's client (`module`, an absolute path), loaded as the build would load it and without the client: what draws its cards for the wiki, in a second where the client takes many. */
-export async function loadClientPart<T>(m: Manifest, module: string): Promise<T> {
+/**
+ * One module of a game's client (`module`, an absolute path), loaded as the build would load it and without the client: what
+ * draws its cards for the wiki, in a second where the client takes many; and the files it was loaded from (`filesOf`).
+ */
+export async function loadClientPart<T>(m: Manifest, module: string): Promise<{ readonly part: T; readonly files: readonly string[] }> {
   const { runnerImport } = await import("vite");
-  return (await runnerImport<T>(module, asBuilt(m, module))).module;
+  const r = await runnerImport<T>(module, asBuilt(m, module));
+  return { part: r.module, files: filesOf(module, r.dependencies) };
 }
+
+/** The files a module was loaded from: itself and every module it imports that vite loaded (a package's own, which vite leaves to Node, are not among them). */
+const filesOf = (module: string, dependencies: readonly (string | null)[]): readonly string[] => [module, ...dependencies.filter((f): f is string => f !== null && f !== "")];
 
 /** The id a client is loaded under with its drawings' part (`loadDrawingClient`). */
 const DRAWS = "virtual:yard-client-draws";
 
 /**
- * The game's client module as `loadShellClient` loads it, and the files it was loaded from: the module itself and every
- * module it imports that vite loaded (a package's own, which vite leaves to Node, are not among them).
+ * The game's client module as `loadShellClient` loads it, and the files it was loaded from (`filesOf`).
  */
 async function importShellClient(m: Manifest, draws = false): Promise<{ readonly client: ShellClient; readonly files: readonly string[] }> {
   const c = clientOf(m);
@@ -76,7 +82,7 @@ async function importShellClient(m: Manifest, draws = false): Promise<{ readonly
   const r = await runnerImport<{ readonly default: ShellClient }>(draws ? DRAWS : module, asBuilt(m, module, draws ? [entry] : []));
   const client = r.module.default;
   if (client.id !== m.id) throw new Error(`${m.id}'s client module says it is ${client.id}`);
-  return { client, files: [module, ...r.dependencies.filter((f): f is string => typeof f === "string" && f !== "")] };
+  return { client, files: filesOf(module, r.dependencies) };
 }
 
 /**

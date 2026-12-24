@@ -81,9 +81,9 @@ const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
 /** A rule's words without the Markdown bold its book marks its terms with. */
 const plain = (s: string): string => s.replace(/\*\*/g, "");
 
-/** A module's rules as pages, titled as the game says (registry.ts `ruleTitles`), else by the last part of each id ("course.work-order": "Work order"). */
+/** A module's rules as pages, titled as the game says (registry.ts `ruleTitles`), else as the rule itself says (core `title`), else by the last part of each id ("course.work-order": "Work order"). */
 export function moduleRules(game: Game, titles: Readonly<Record<string, string>> = {}): AskRule[] {
-  const rules = modulesOf(game).flatMap((m) => rulesOf(game, m).map((r) => ({ id: r.id, title: titles[r.id] ?? cap((r.id.split(".").at(-1) ?? r.id).replace(/-/g, " ")), text: plain(r.text) })));
+  const rules = modulesOf(game).flatMap((m) => rulesOf(game, m).map((r) => ({ id: r.id, title: titles[r.id] ?? r.title ?? cap((r.id.split(".").at(-1) ?? r.id).replace(/-/g, " ")), text: plain(r.text) })));
   for (const id of Object.keys(titles)) if (!rules.some((r) => r.id === id)) throw new Error(`a title is given for the rule ${id}, which the game does not have`);
   return rules;
 }

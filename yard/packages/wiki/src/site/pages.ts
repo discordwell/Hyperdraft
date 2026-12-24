@@ -376,8 +376,8 @@ function cardsIndex(model: Model): string {
   const pool = hasEnergyPool(model.game);
   const rarities = RARITY_ORDER.filter((r) => sorted.some((c) => c.def.rarity === r));
   const kws = model.terms.filter((t) => model.cards.some((c) => c.terms.includes(t))).sort((x, y) => x.name.localeCompare(y.name));
-  const controls = `<form class="filters" data-gallery-for="cards" onsubmit="return false">
-<button type="button" class="fold" aria-expanded="true">Filter and sort</button>
+  const controls = `<form class="filters folded" data-gallery-for="cards" onsubmit="return false">
+<button type="button" class="fold" aria-expanded="false">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="name or text"></label>
 ${manyDecks(model) ? `${select("deck", "Deck", decks.map((d) => [d, deckName(model, d)]))}\n` : ""}${headed(model) ? "" : select("type", "Type", typesOf(sorted).map((t) => [t, t]))}
 ${pool ? select("cost", "Cost", costs.map((c) => [String(c), String(c)])) : ""}
@@ -521,8 +521,8 @@ function relicsIndex(model: Model): string {
   const sorted = [...model.relics].sort((x, y) => RARITY_ORDER.indexOf(x.def.rarity) - RARITY_ORDER.indexOf(y.def.rarity) || x.def.name.localeCompare(y.def.name));
   const rarities = RARITY_ORDER.filter((r) => sorted.some((x) => x.def.rarity === r));
   const kws = model.terms.filter((t) => model.relics.some((r) => r.terms.includes(t))).sort((x, y) => x.name.localeCompare(y.name));
-  const controls = `<form class="filters" data-gallery-for="relics" onsubmit="return false">
-<button type="button" class="fold" aria-expanded="true">Filter and sort</button>
+  const controls = `<form class="filters folded" data-gallery-for="relics" onsubmit="return false">
+<button type="button" class="fold" aria-expanded="false">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="name or text"></label>
 ${select("rarity", "Rarity", rarities.map((r) => [r, cap(relicRarity(r))]))}
 ${select("kw", "Keyword", kws.map((t) => [t.id, t.name]))}
@@ -648,8 +648,8 @@ function enemiesIndex(model: Model): string {
   // A box for each act folded away, so that opening one opens no later one.
   const away = [...new Set(list.filter((e) => e.spoiler).map((e) => firstMet(e.def)))].sort((x, y) => x - y);
   const acts = [...new Set(list.flatMap((e) => e.def.acts))].sort();
-  const controls = `<form class="filters" data-gallery-for="enemies" onsubmit="return false">
-<button type="button" class="fold" aria-expanded="true">Filter and sort</button>
+  const controls = `<form class="filters folded" data-gallery-for="enemies" onsubmit="return false">
+<button type="button" class="fold" aria-expanded="false">Filter and sort</button>
 <label class="f f-q">Find <input type="search" data-f="q" placeholder="${model.own.foe === undefined ? "name or intent" : "name"}"></label>
 ${select("act", "Act", acts.map((n) => [String(n), `Act ${n}`]))}
 ${select("role", "Role", kinds)}

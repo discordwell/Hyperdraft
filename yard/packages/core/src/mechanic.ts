@@ -467,8 +467,8 @@ export type ClearedSay<S extends Json = Json> = { readonly most: number; readonl
 /** The most times one module may hold a cleared room open in a fight (X4c): a room held longer is a fight that does not end. */
 export const CLEARED_MOST = 3;
 
-/** One rule a module states, with its text (A.3). */
-export type MechRule = { readonly id: string; readonly text: string };
+/** One rule a module states, with its text (A.3). `title`: what a page of the rules calls it, in the words the screen uses; absent, the last part of its id ("course.work-order": "Work order"). */
+export type MechRule = { readonly id: string; readonly text: string; readonly title?: string };
 
 /**
  * Where a card's `mech` operation is worded for a run (Mechanic.cardOp's `text`): the game, and the relics the run holds,

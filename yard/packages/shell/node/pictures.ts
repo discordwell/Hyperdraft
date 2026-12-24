@@ -13,8 +13,7 @@ import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, ren
 import { availableParallelism } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import type { Plugin } from "vite";
-import type { Painted } from "../src/art/coming.ts";
-import type { SentTable } from "../src/art/sent.ts";
+import type { Painted, SentTable } from "../src/art/sent.ts";
 import { SENT, sentRow } from "../src/art/sent.ts";
 
 /** The WebP quality of a copy: at 82 the paintings of three games measured 0.99 of their own likeness (SSIM), at about half their weight. */
