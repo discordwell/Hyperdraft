@@ -415,7 +415,7 @@ class Live {
   floor: HTMLElement | null = null;
 
   /** What the page paints into the water beside the scene, a frame at a time: Maren's arms (../ink.tsx). */
-  painter: { under(g: CanvasRenderingContext2D, s: Scene, act: Act): void; over(g: CanvasRenderingContext2D, s: Scene, act: Act): void } | null = null;
+  painter: { under(g: CanvasRenderingContext2D, s: Scene, act: Act): void } | null = null;
   onStage(draw: (() => void) | null): void {
     this.stage = draw;
   }

@@ -30,7 +30,7 @@ import { cornerRoom } from "../frame.ts";
 import { along, letter, lifeBox, lifeLeft, measureOf, plateH, plateWide, stagesAt, nearWay } from "../board/measure.ts";
 import { tallOf } from "../board/size.ts";
 import { restPins, seenAt } from "../board/pins.ts";
-import { COLOURS, signsAt } from "../board/ink/painter.ts";
+import { COLOURS, orbsAt, signsAt } from "../board/ink/painter.ts";
 import { slotsAt, slotsBox } from "../board/ink/skin-arms.ts";
 import { Scene } from "../board/scene.ts";
 import { markAt, markSize, platesAt, ruleAt, stingCorners } from "../board/stings.ts";
@@ -549,18 +549,37 @@ describe("where everyone stands", () => {
   });
 
   // Regression (a stranger's run, 2026-12-23): over two cards lay five signs in a heap, "two overlap", and which card gave what could not be seen.
-  it("keeps what each card in her arms gives off every other's, whichever of them is asked", () => {
+  it("keeps what each card in her arms gives off every other's, whichever of them is asked and gives nothing yet", () => {
     const met: string[] = [];
     for (const [form, sizes] of [["desk", SIZE_GRID], ["phone", PHONE_GRID]] as const) for (const [w, h] of sizes) {
       const u = at(modelOf(turns[0]!), boxOf(w, h, form)).u;
       for (const n of [2, 3]) for (const asked of [null, ...Array.from({ length: n }, (_, i) => i)]) {
-        const all = Array.from({ length: n }, (_, i) => signsAt(n, u, i, i === asked ? COLOURS : ["heat"], i === asked)).flat();
+        const all = Array.from({ length: n }, (_, i) => (i === asked ? [] : signsAt(n, u, i, ["heat"]))).flat();
         for (const a of all) if (a.y < a.r) met.push(`${n} at ${w}x${h}: over the top`);
         // A sign and its number are about four times as wide as half its height; a hair of its round ends may touch.
         for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) if (Math.abs(a.x - b.x) < 1.7 * (a.r + b.r) && Math.abs(a.y - b.y) < 0.75 * (a.r + b.r)) met.push(`${n} at ${w}x${h}, ${asked === null ? "none" : `card ${asked}`} asked`);
       }
     }
     expect([...new Set(met)]).toEqual([]);
+  });
+
+  // Regression (a stranger, 2026-12-24): the three things a card of no colour may do were three small signs on the card, "too small to hit".
+  it("holds a card of no colour out three choices in the open water, each large enough for a finger", () => {
+    for (const [form, sizes] of [["desk", SIZE_GRID], ["phone", PHONE_GRID]] as const) for (const [w, h] of sizes) {
+      const u = at(modelOf(turns[0]!), boxOf(w, h, form)).u;
+      for (const n of [1, 2, 3]) {
+        const what = `${n} at ${w}x${h}`;
+        const all = orbsAt(n, u);
+        expect(all.map((o) => o.c), what).toEqual(COLOURS);
+        expect(all[0]!.x - all[0]!.r, `${what}: clear of her arms`).toBeGreaterThan(slotsBox(n, u).r);
+        expect(all[2]!.x + all[2]!.r, `${what}: clear of the hunter`).toBeLessThan(u.front);
+        for (const [i, o] of all.entries()) {
+          expect(2 * o.r * u.k, what).toBeGreaterThanOrEqual(form === "phone" ? 44 : 60);
+          expect(o.y - o.r, `${what}: under the water's edge`).toBeGreaterThan(0);
+          if (i > 0) expect(o.x - all[i - 1]!.x, `${what}: apart`).toBeGreaterThan(2 * o.r);
+        }
+      }
+    }
   });
 
   // Regression (a stranger's play, 2026-12-23): "the ball's number plate lies over Maren's face", and one let go over her lay
