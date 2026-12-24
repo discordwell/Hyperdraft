@@ -1,29 +1,14 @@
-// The events and the stops of the road as the one wiki reads them (yard-trunk packages/wiki/src/entries.ts `Entries`:
-// `events`, `eventKinds`, `stops`): the rows of road.ts and parts.ts in its form. An event is `v:<id>`, a stop `s:<id>`.
-// The names in a text are left bare: whoever writes the file links them. Its types stand here until this branch has that
-// file, field for field, and give way to it then.
+// The events and the stops of the road as the one wiki reads them (packages/wiki/src/entries.ts `Entries`: `events`,
+// `eventKinds`, `stops`): the rows of road.ts and parts.ts in its form. An event is `v:<id>`, a stop `s:<id>`.
+// The names in a text are left bare: whoever writes the file links them.
 //
 // 2026-12-24, the owner: "if I had the cow who reveals unknown events, to actually be able to look up what those are in the wiki!"
 
+import type { Address, EventEntry, EventKind, StopEntry, Way } from "../../../packages/wiki/src/entries.ts";
 import { EVENTS } from "../content/events/index.ts";
 import { STOPS, stopSays } from "./parts.ts";
 import type { Happening, HappeningWay } from "./road.ts";
 import { HAPPENINGS } from "./road.ts";
-
-type Address = `${"e" | "u" | "v"}:${string}`;
-type Entry = { readonly id: string; readonly name: string; readonly waits?: { readonly act?: number }; readonly asks?: readonly string[] };
-export type Way = { readonly name: string; readonly asks?: string; readonly gives: string; readonly leads?: readonly Address[] };
-export type EventEntry = Entry & {
-  readonly kind: string;
-  readonly act?: number;
-  readonly pic?: string;
-  readonly says?: { readonly by?: string; readonly text: string };
-  readonly text?: string;
-  readonly ways?: readonly Way[];
-  readonly note?: string;
-};
-export type EventKind = { readonly id: string; readonly name: string; readonly line?: string; readonly stop?: string; readonly pic?: string };
-export type StopEntry = Entry & { readonly line: string; readonly pic?: string; readonly text?: readonly string[]; readonly word?: string };
 
 /** The sign a stop has on the map, by the id it is listed under: the client's own (client/chart.tsx `mapGlyphs`). */
 const SIGN: Readonly<Record<string, string>> = { fight: "hit", "hard-fight": "elite", "pick-up": "flatcar", wreck: "relic", water: "water", shop: "shop", unknown: "unknown" };
