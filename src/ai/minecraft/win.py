@@ -29,10 +29,10 @@ def seen(w: World, seat: int) -> World:
     return out
 
 
-def winning(w: World, nodes: int) -> Optional[tuple]:
+def winning(w: World, nodes: int, now: bool = False) -> Optional[tuple]:
     """The acts with which the side to move surely wins before the other moves; ``nodes`` acts are tried. None: there is no
-    such line, or it was not found. ``w`` is the world as somebody sees it (``seen``)."""
-    me = w.me
+    such line, or it was not found. ``w`` is the world as somebody sees it (``seen``). ``now``: without what comes at the turn's end."""
+    me, whole = w.me, nodes
     start = far(w, me)
     if start > HOPELESS:
         nodes = min(nodes, 100)
@@ -48,11 +48,11 @@ def winning(w: World, nodes: int) -> Optional[tuple]:
         if i in taken:
             break
         taken.add(i)
-        if here.ask is None:
+        if here.ask is None and not now:
             after = here.copy()  # a fire that burns on, a price they pay as their turn begins
             C.apply(after, END)
             if after.over == me:
-                return (*line, END)
+                return winning(w, whole, now=True) or (*line, END)  # a blow that wins now goes first
         for act in _able(here):
             if nodes <= 0:
                 return None
