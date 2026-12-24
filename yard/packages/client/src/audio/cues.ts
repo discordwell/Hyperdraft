@@ -58,6 +58,7 @@ export type Heard = {
   readonly db?: number;
   readonly note?: number;
   readonly detune?: number;
+  readonly duck?: Duck;
 };
 
 /** What a sound may read besides its event. Never game state. */
@@ -86,6 +87,8 @@ export type SoundCtx = {
   readonly pairs: boolean;
   /** What he stands on. */
   readonly floor: "wood" | "stone";
+  /** He walks into this case: its file is laid under his walk and tells itself then (told.ts `file`). */
+  readonly laid?: true;
   /** The page this is heard over: a calendar's leaf is torn where there is a calendar. */
   readonly screen: ScreenKind;
   /** A picture has just told that something flies to where he keeps it (`fly`). */
@@ -99,6 +102,9 @@ type Pick<K extends GameEventKind> = (e: EventOf<K>, c: SoundCtx) => readonly So
 
 const one = (id: SoundId, more: Omit<Sound, "id"> = {}): readonly Sound[] => [{ id, ...more }];
 const none: readonly Sound[] = [];
+
+/** A case's file on the table: what is played gives way to it. */
+export const CASE_OPENS = { note: 0, duck: { db: -6, holdMs: 700 } } as const;
 
 /** How long after the last each of several goes that go together, where no picture says it. */
 const EACH = 46;
@@ -151,7 +157,6 @@ const onHim = (u: UnitRef): boolean => u.unit === "player";
 
 export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = {
   cardMoved: (e, c) => {
-    if (e.along === true) return one("card.tap");
     if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return one("card.draw", { detune: 40 * Math.min(e.index, 9) });
     if (e.from === "hand" && e.to === "resolving") return one("card.play");
     if (e.to === "exhausted") return one("card.exhaust", { delay: EACH * c.nth });
@@ -251,7 +256,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   meter: (e) => Array.from({ length: Math.min(Math.abs(e.delta), 6) }, (_, i) => ({ id: "pen.scratch" as const, delay: 200 * i })),
   meterFull: () => one("case.sting", { note: 0, duck: { db: -12, holdMs: 500 } }),
   // A boss's own steps open his (`arrived`): nothing sounds before them.
-  encounterStarted: (e, c) => (c.content.cases[e.case]?.tier === "boss" ? none : one("case.open", { note: 0, duck: { db: -6, holdMs: 700 } })),
+  encounterStarted: (e, c) => (c.laid === true || c.content.cases[e.case]?.tier === "boss" ? none : one("case.open", CASE_OPENS)),
   // Silent: a tick every turn was the sound of a timer (screen look 3, defect 10, 2026-12-05; the owner, 2026-12-04,
   // BRIEF 5.4: "I don't want a timer"). The new hand's cards make their draws.
   turnStarted: "silent",

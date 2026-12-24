@@ -26,7 +26,7 @@ import { SpeakerFace, StoryLines, useHold } from "../hub/parts.tsx";
 import { MapOver } from "../hub/MapOver.tsx";
 import { Casebook } from "./Casebook.tsx";
 import { Words } from "../../shared/ui/Words.tsx";
-import { CAME, byName, forNothing } from "../../shared/ui/card/words.ts";
+import { byName } from "../../shared/ui/card/words.ts";
 
 type Sort = "symbol" | "type" | "cost";
 
@@ -54,7 +54,7 @@ function Faces(props: { readonly cards: readonly Listed<CardView>[]; readonly ac
     <div className="drawer-cards" style={{ ["--face-k" as string]: k }}>
       {props.cards.map((c) => (
         <div key={c.id} data-card-uid={c.now.uid} data-listed={c.id} style={{ position: "relative" }}>
-          <ScaledCard face={c.now} act={props.act} textFloor={floor} more={c.more} />
+          <ScaledCard face={c.now} act={props.act} textFloor={floor} />
           <Many n={c.n} />
         </div>
       ))}
@@ -116,8 +116,6 @@ function DrawerOf(props: { readonly kind: DrawerKind }) {
   if (props.kind === "help") return <Help />;
   if (obs === null) return null;
   const act = obs.run.act;
-  // The card that comes along to the next case is first, as it will lie in that hand.
-  const along = obs.run.deck.find((c) => c.uid === obs.run.along);
   const teller = witnessOf(obs.run.tuning?.name);
   const enc = snap.encounter;
   switch (props.kind) {
@@ -137,7 +135,7 @@ function DrawerOf(props: { readonly kind: DrawerKind }) {
               ))}
             </div>
           }
-          parts={[{ cards: [...(along === undefined ? [] : [{ id: String(along.uid), now: forNothing(along), n: 1, more: CAME }]), ...listed(sortedDeck(obs.run.deck.filter((c) => c !== along), sort))] }]}
+          parts={[{ cards: listed(sortedDeck(obs.run.deck, sort)) }]}
         />
       );
     case "relics":

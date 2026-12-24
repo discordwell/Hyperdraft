@@ -239,8 +239,8 @@ Files: `run/Reward.tsx`, `Flights.tsx`, `cues.ts`, `style.ts`, `shared/ui/RunBar
 
 **5. The way out, FOLLOW (25).**
 Now: the lead's page is cut away, then black, then the fight.
-Shall be: the other cards drop, 160. The lead's picture grows out of its card over the page in 320 and lies on top until the stage has drawn its first frame. Then it goes as light, 240. Never a black frame. If the lead shows a face and no place: the card goes, dark, the lamp comes up.
-Sound: `place` as it grows.
+Shall be: the other cards drop, 160. The lead's picture grows out of its card over the page in 320 and lies on top until the stage has drawn its first frame. Then the place stands there empty, his block of cards in its corner. The door is heard, and he comes in at the left on his own feet and in his own colours, at the pace he has (`stage/director.ts`, `awaited`). Once he is well in, the table is laid under his walk, each thing from its nearest edge, 160 each and 35 apart (`encounter/fx/fx.ts` `laying`): the file from above, his bar and hand from below, the energy from the left, the clip and END TURN from the right. What is said, and the slip of the odd rule, wait until he stands. The foes come from the right in the same time, and the first card is dealt when it always was. If the lead shows a face and no place, or it is the office's door: what was pressed keeps its paint, the light goes, and the lamp comes up on him in his first stride. The first case of a run, a boss's, and one that begins with him lying, sitting or in water have ways in of their own.
+Sound: `carry` as it grows, `door` on the first picture he is seen in, or on the press where it goes dark, `tread` at each stride, `file` as the file comes.
 Why: he goes there. It is the one thing carried across.
 Files: `run/hub/Office.tsx` (the case file), `run/LeadCard.tsx`, `shared/app/App.tsx`.
 

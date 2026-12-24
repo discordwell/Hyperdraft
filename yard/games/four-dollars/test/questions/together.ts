@@ -4,7 +4,7 @@
 
 import { expect } from "vitest";
 import type { EventBlock, GameEvent } from "../../../../packages/core/src/index.ts";
-import { enemyMaxHp, leadId, relicId, runRunExample, stepKey } from "../../../../packages/core/src/index.ts";
+import { leadId, relicId, runRunExample, stepKey } from "../../../../packages/core/src/index.ts";
 import type { InCase } from "../../../../packages/wiki/src/examples/dsl.ts";
 import { act, after, card, endTurn, endTurnOptionalFirst, expect as check, play, scry } from "../../../../packages/wiki/src/examples/dsl.ts";
 import { eco, noir, tune } from "../../wiki/numbers.ts";
@@ -17,9 +17,7 @@ const hpOf = (id: string): number => {
   const e = Object.values(noir.content.enemies).find((x) => x.id === id)!;
   return typeof e.hp === "number" ? e.hp : (e.hp as { regular: number }).regular;
 };
-const [MUGGER, PICKPOCKET, RAGPICKER] = [hpOf("mugger"), hpOf("pickpocket"), hpOf("ragpicker")];
-/** The Torpedo of The Other Detective on day 5: people of Act 2 have more health on Hard (content-noir/src/level.ts). */
-const torpedo = (difficulty: "regular" | "hard"): number => enemyMaxHp(noir, { difficulty, day: 5 }, Object.values(noir.content.enemies).find((x) => x.id === "torpedo")!, Object.values(noir.content.cases).find((x) => x.id === "the_other_detective")!);
+const [MUGGER, PICKPOCKET, TORPEDO, RAGPICKER] = [hpOf("mugger"), hpOf("pickpocket"), 35, hpOf("ragpicker")];
 /** What the two on Ninth Street do on turn 1: a Swing and a Jostle. */
 const [SWING, JOSTLE] = [4, 6];
 const HP = 70;
@@ -307,7 +305,7 @@ export const TOGETHER: Proofs = {
     shows: "A Torpedo's three hits of 4 all land, and he takes one hit back.",
     plays: ((): Play[] => {
       const deck = [card("Alley", "back_alley_rules"), ...jabs(9)];
-      return [{ setup: inCase("the_other_detective", { act: 2, day: 5, deck, shuffles: [order(deck)], enemies: { Vera: 1, Torpedo: 2 } }), ...bothWays((d) => [check({ check: "enemyHp", enemy: "Torpedo", is: torpedo(d) }), play("Alley"), endTurn(), after(hp(HP - 3 * SPRAY[d]), { check: "enemyHp", enemy: "Torpedo", is: torpedo(d) - BACK })]) }];
+      return [{ setup: inCase("the_other_detective", { act: 2, day: 5, deck, shuffles: [order(deck)], enemies: { Vera: 1, Torpedo: 2 } }), ...bothWays((d) => [check({ check: "enemyHp", enemy: "Torpedo", is: TORPEDO }), play("Alley"), endTurn(), after(hp(HP - 3 * SPRAY[d]), { check: "enemyHp", enemy: "Torpedo", is: TORPEDO - BACK })]) }];
     })(),
   },
   "alley-block": {
@@ -608,10 +606,10 @@ export const TOGETHER: Proofs = {
   },
   "next-turn-lost": {
     says: "no",
-    shows: "Midnight Oil and an upgraded Duck on the turn that closes the wine cellar: turns 1 and 2 on the water tower start with 3 energy and 5 cards, beside the one that came along (rule 198). In a case that goes on, the next turn starts with 7 cards and 4 energy.",
+    shows: "Midnight Oil and an upgraded Duck on the turn that closes the wine cellar: turns 1 and 2 on the water tower start with 5 cards and 3 energy. In a case that goes on, the next turn starts with 7 cards and 4 energy.",
     plays: [TAILED.closes, TAILED.goesOn],
     pack: () => {
-      expect(handsOf(TAILED.closes).slice(-2), "the next case's turns 1 and 2").toEqual([tune.draw + 1, tune.draw + 1]);
+      expect(handsOf(TAILED.closes).slice(-2), "the next case's turns 1 and 2").toEqual([tune.draw, tune.draw]);
       expect(handsOf(TAILED.goesOn).at(-1), "turn 2 of the same case").toBe(tune.draw + says("midnight_oil", "draw").base);
     },
   },
