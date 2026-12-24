@@ -90,7 +90,12 @@ export function homes(b: Pick<Board, "kin" | "hunter"> & Partial<Pick<Board, "co
   // Never by so much that the numbers of a crowd of them come over one another.
   const lower = Math.min(m.low, 64);
   const low = (i: number): number => (m.phone ? 0.7 : 1) * (n < 2 ? lower / 2 : lower * (1 - i / (n - 1)));
-  strikes.forEach((k, i) => at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : under ? 14 : 176) : deep && under ? -100 : 0), y: y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) + low(i) }));
+  let last = -Infinity;
+  strikes.forEach((k, i) => {
+    // Two or three have the room to stay as far apart as their bodies are high.
+    last = Math.max(y((n < 2 ? 436 : (m.phone ? 462 : 474) - ((n - 1) * pitch) / 2 + i * pitch) + (n === 2 ? -4 : 0)) + low(i), deep || m.phone ? -Infinity : last + 70);
+    at.set(k.uid, { x: m.front + (deep && i % 2 === 1 ? (m.phone ? 146 : under ? 14 : 176) : deep && under ? -100 : 0), y: last });
+  });
   // Eaters along the seabed, a second row over the first past three of them, its place under who strikes taken last.
   const eat = m.phone ? 208 : 178;
   eats.forEach((k, i) => at.set(k.uid, { x: m.front - 60 + (i < 3 ? i * eat : ((i + 1) % 3) * eat + 40), y: y(i < 3 ? 604 : 494) }));
