@@ -61,7 +61,7 @@ describe("the Lake Eel's Shock", () => {
   });
 
   it("asks in the design's words, 4 on Regular and 6 on Hard", () => {
-    expect([false, true].map((hard) => saysOf("delve_eel", hard))).toEqual(["4 a block.", "6 a block (8 in a harder fight), and 3 a block from the card that fells it."].map((n) => `Its shock runs your row's longest unbroken stretch, ${n}`));
+    expect([false, true].map((hard) => saysOf("delve_eel", hard))).toEqual(["4 a block.", "6 a block (8 in a harder fight)."].map((n) => `Its shock runs your row's longest unbroken stretch, ${n}`));
   });
 
   it("goes Shock, Bite, Shock, Coil, and its next Shock is counted anew", () => {
@@ -91,28 +91,8 @@ describe("the Lake Eel's Shock", () => {
   });
 });
 
-// 2026-12-22: on Hard most Eels fell in the Work they came in, so the stretch was asked of nobody.
-describe("the Lake Eel's last Shock, as it falls on Hard", () => {
-  const low = [{ ...EEL, hp: 5 }, { key: "hod", move: "Shore Up" }];
-  const last = (row: Row, opts: Parameters<typeof foeFight>[2] = {}, foes: readonly FoePut[] = low) => {
-    const t = asShown(foeFight(foes, row, { hard: true, lit: true, ...opts }));
-    return [t.signs.flatMap((s) => (s.kind === "runs" && "block" in s.on ? [[s.on.block + 1, s.on.to! + 1, s.n]] : [])), t.lost];
-  };
-
-  it("runs from the card that felled it back to the first empty block, 3 for each, and past that nothing", () => {
-    expect(last(["pick"])).toEqual([[[1, 1, 3]], 3]);
-    expect(last(["lamp", "lamp", "pick", "lamp"])).toEqual([[[1, 3, 9]], 9]);
-    expect(last(["lamp", null, "pick", "lamp"]), "the gap is before the card").toEqual([[[3, 3, 3]], 3]);
-    expect(last([{ stands: "cairn" }, "pick"]), "a thing that stands holds its block").toEqual([[[1, 2, 6]], 6]);
-    expect(last(["lamp", "pick"], { hard: false })).toEqual([[], 0]);
-  });
-
-  it("is met by Guard and by walls laid before the card", () => {
-    expect(last(["wall", "pick"])).toEqual([[[1, 2, 6]], 0]);
-    expect(Number(last(["brace", "pick"])[1])).toBeLessThan(6);
-  });
-
-  it("does not come from one felled from beside the course or with its move lost", () => {
-    expect(last(["pick"], {}, [{ ...low[0]!, stilled: true }, low[1]!])).toEqual([[], 0]);
-  });
+// 2026-12-23: on Hard it shocked once more as it fell, 3 a block, which nobody played otherwise for.
+it("does nothing to her as it falls, on Hard either", () => {
+  const t = asShown(foeFight([{ ...EEL, hp: 5 }, { key: "hod", stilled: true }], ["lamp", "lamp", "pick"], { hard: true, lit: true }));
+  expect([t.signs, t.lost]).toEqual([[], 0]);
 });

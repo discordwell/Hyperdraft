@@ -14,8 +14,8 @@ import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
 import type { OneHand, Rung } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { hardPushIn } from "../mechanics/cage/port.ts";
-import { hardMore, share } from "./pack.ts";
+import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
+import { bossHeals, hardMore, hardNerve, share } from "./pack.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** A name after "a", by its sound: "an Office Security", "a Night Guard" (W1 r2, looker-rules F13: "a Office Security"). */
@@ -133,7 +133,7 @@ export function caseParts(game: Game, caseId: string): OwnPart[] {
   const data = caseDataOf(game, caseId);
   if (data.oneHand !== undefined) out.push(oneHandPart(game, c, data.oneHand, data.plain ?? []));
   else if (c.tier !== "boss" || c.act < Math.max(...game.content.acts.map((a) => a.act))) {
-    out.push({ title: "Prize money", lines: ["As the fight is won, each cell pays prize money by the square of its head count."] });
+    out.push({ title: "Prize money", lines: ["As the fight is won, each cell pays prize money by the square of how many are in it."] });
   }
   const room: string[] = [];
   const hiders = [...hidersIn(game, caseId)];
@@ -169,6 +169,31 @@ function hardPushSaid(game: Game, id: string, push: number): string {
   return ` On Hard it pushes with ${same ? `${[...by.values()][0]!}${elsewhere ? ` in ${and([...by.keys()].map((a) => `Act ${a}`))}` : ""}` : and([...by].map(([a, n]) => `${n} in Act ${a}`))}.`;
 }
 
+/**
+ * How much harder its moves hit on Hard, in the fights it is met in (content/hard.ts `hardBlowOf`): in which acts where the
+ * others have none, and "up to" where its fights differ. Regression (2026-12-23): the Doorman's page said "On Hard only its
+ * Fright to break changes", and each of his moves hits 3 harder there.
+ */
+function hardBlowSaid(game: Game, id: string): string | null {
+  const blows = fightsOf(game, id).filter((c) => caseDataOf(game, c.id).oneHand === undefined).map((c) => ({ act: c.act, n: hardBlowIn(game, c, id, 1, 2) }));
+  const most = Math.max(0, ...blows.map((b) => b.n));
+  if (most === 0) return null;
+  const acts = [...new Set(blows.filter((b) => b.n > 0).map((b) => b.act))];
+  const there = blows.filter((b) => acts.includes(b.act));
+  const where = there.length === blows.length ? "" : ` in ${acts.length === 1 ? "Act" : "Acts"} ${and(acts.map(String))}`;
+  return `On Hard, each of its moves that hits you hits ${there.every((b) => b.n === most) ? "" : "up to "}${most} harder${where} from turn two on, shared out over its hits.`;
+}
+
+/** The fights a thing is met in, the one it rises in when another falls among them. */
+const fightsOf = (game: Game, id: string): CaseDef[] => Object.values(game.content.cases).filter((c) => caseDataOf(game, c.id).gate?.risen === id || roomOf(game, c).includes(id));
+
+/** Whether no run meets it: every fight it is in is a Hard one that no stop of a map deals, kept for the worked examples (content/map.ts `KINDS.hard`). */
+function neverMet(game: Game, id: string): boolean {
+  const dealt = Object.values(game.content.map?.kinds ?? {}).flatMap(({ does }) => (does.does === "fight" ? (does.cases ?? []) : []));
+  const fights = fightsOf(game, id);
+  return fights.length > 0 && fights.every((c) => c.tier === "elite" && !dealt.includes(c.id));
+}
+
 /** A thing's own part: what it asks (cage/foes), how hard it pushes in the cage, its class, whether it hides, and its count. */
 export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   const t = thingDataOf(game, enemyId);
@@ -179,7 +204,10 @@ export function enemyParts(game: Game, enemyId: string): OwnPart[] {
     const rooms = hidesIn(game, enemyId);
     if (rooms.length > 0) lines.push(`It hides in ${and(rooms)}: there its intent shows once a card is aimed at it.`);
   }
-  if (t.counts !== undefined) lines.push(`It counts: after each of its moves its count rises by ${t.counts}, and each of its hits lands harder by its count.`);
+  const harder = hardBlowSaid(game, enemyId);
+  if (harder !== null) lines.push(harder);
+  if (neverMet(game, enemyId)) lines.push("No stop on any map holds it, so a run never meets it.");
+  if (t.counts !== undefined) lines.push(`Each of its moves, even one a prize takes, makes every hit after it ${t.counts} harder.`);
   return [{ title: "In the cage", lines }];
 }
 
@@ -204,7 +232,7 @@ export function mapStops(game: Game): OwnStop[] {
           ? `It holds no fight: it offers a choice of ${d.relics ?? 0} trophies, and you take one or leave both.`
           : d.does === "fence"
             ? "It sells trays, two things on each, sold together at one price. It also takes one card a visit out of your deck, for prize money."
-            : `It gives one of two: rest, and heal ${pct(eco.restHeal)} of your maximum health, rounded down, no more than you are missing; or Read, and make ${eco.studyUpgrades} of your cards better.`;
+            : `It gives one of two: rest, and heal ${pct(eco.restHeal)} of your full health, rounded down; or Read, and make as many as ${eco.studyUpgrades} of your cards better.`;
     const said = k.hidden === true ? `${k.word} stops` : k.word.endsWith("s") ? k.word : `${k.word}s`;
     out.push({ id: k.word.toLowerCase().replace(/[^a-z]+/g, "-"), name: k.word, line, said: [said] });
   }
@@ -220,7 +248,9 @@ export const ONE_HAND_ROOMS = "Most are one hand long, and pay what their own si
 
 /**
  * Each kind of thing whose own rule is another on Hard (mechanics/cage/foes `says`), by the act it is met in, with what it
- * does there. 2026-12-22, a reader who planned a Hard run: the run's page named the nerve and the card and none of these.
+ * does there; before them, whose nerve is more there by its own data (content/hard.ts `hardNerveOf`). 2026-12-22, a reader
+ * who planned a Hard run: the run's page named the nerve and the card and none of these. 2026-12-23: it said that nothing
+ * but the big ones breaks later.
  */
 function hardRules(game: Game): OwnPart[] {
   return game.content.acts.flatMap(({ act }): OwnPart[] => {
@@ -229,7 +259,9 @@ function hardRules(game: Game): OwnPart[] {
       const hard = here.has(e.id) ? saysOf(e.id, true) : null;
       return hard === null || hard === saysOf(e.id, false) ? [] : [`${e.name}: ${hard}`];
     });
-    return lines.length === 0 ? [] : [{ title: `On Hard in Act ${act}`, lines: ["These ask more of you than on Regular. Each one's own page has both.", ...lines], act }];
+    const later = Object.values(game.content.enemies).flatMap((e) => (here.has(e.id) && e.hardBaseHp !== undefined ? [e.name] : []));
+    const breaks = later.length === 0 ? [] : [`More Fright to break: ${and(later)}.`];
+    return lines.length + later.length === 0 ? [] : [{ title: `On Hard in Act ${act}`, lines: ["These ask more of you than on Regular. Each one's own page has both.", ...breaks, ...lines], act }];
   });
 }
 
@@ -260,7 +292,7 @@ export function runParts(game: Game): OwnPart[] {
   const first = game.content.firstChoice;
   const lie = first?.relics?.length ?? 0;
   const sure = (first?.sureRelics ?? []).map((id) => game.content.relics[id]!.name);
-  const always = sure.length === 0 ? "" : ` At least one of them is ${orList(sure)}, which help any deck.`;
+  const always = sure.length === 0 ? "" : ` At least one of them is ${orList(sure)}.`;
   const lockers = first === undefined || lie === 0 ? null : `After your first fight, three lockers of a low-security storeroom stand open, with ${first.drawRelics ?? lie} of ${lie} trophies in them, drawn at random.${always} Take one, or leave them.`;
   const starter = game.content.starterDeck;
   const counts = new Map<string, number>();
@@ -275,17 +307,17 @@ export function runParts(game: Game): OwnPart[] {
         "Each act is a map of rows. You choose one stop a row, along the paths between them, and you see every stop's kind before you choose it. The act's boss stands at the end, where every path meets.",
         `A Fight or Hard fight stop holds a fight. ${mostOneHand(game) ? "Most Unknown stops are one hand long, and the rest are fights, never two in a row" : "Every Unknown stop holds a fight too"}.`,
         ...(storeSays === null ? [] : [storeSays]),
-        `A Rest stop gives one of two: rest, and heal ${pct(eco.restHeal)} of your maximum health, rounded down, no more than you are missing; or Read, and make ${eco.studyUpgrades} of your cards better.`,
+        `A Rest stop gives one of two: rest, and heal ${pct(eco.restHeal)} of your full health, rounded down; or Read, and make as many as ${eco.studyUpgrades} of your cards better.`,
         ...plannedStops(game),
         `A Shop stop has ${eco.fence.relics + (eco.fence.secondShelf?.cards ?? 0)} trays with two things on each, and you buy a tray whole or not at all. ${eco.fence.relics} hold a trophy and a card, and ${eco.fence.secondShelf?.cards ?? 0} hold a card only the Shop sells and another card. A tray costs what the dearer of its two things costs, and one tray is at half price. A common card costs ${eco.cardPrice.common} prize money, an uncommon ${eco.cardPrice.uncommon} and a rare ${eco.cardPrice.rare}; its own cards cost ${pct(eco.fence.secondShelf?.price?.markup ?? 0)} more. A common trophy costs ${eco.relicPrice.common}, an uncommon ${eco.relicPrice.uncommon} and a rare ${eco.relicPrice.rare}. It takes one card a visit out of your deck, for ${eco.removal.base} prize money, and ${eco.removal.step} more for each card taken out before.`,
         ...(lockers === null ? [] : [lockers]),
-        `Between the acts you heal ${pct(eco.bossHealMissing.regular)} of the health you are missing (on Hard ${pct(eco.bossHealMissing.hard)}).`,
+        `Between the acts you heal ${bossHeals("regular")} your missing health.`,
       ],
     },
     {
       title: "The starter deck",
       lines: [
-        `You start with ${starter.length} cards: ${and(named)}.${junk === undefined ? "" : ` On Hard the deck also holds ${junk}.`}`,
+        `You start with ${starter.length} cards: ${and(named)}.`,
         `These are starter cards. No fight, Stores or Shop offers a starter card: they offer ${and(rarities)} cards. Read makes a starter card better as it does any other.`,
         "The Shop takes a starter card out of your deck as it does any other, but never the last Put Up Bars, Duck or Hello, Everybody!.",
       ],
@@ -295,9 +327,9 @@ export function runParts(game: Game): OwnPart[] {
       // Rounded up as core/run/difficulty.ts does (mulBpsCeil): 29 nerve is 32 on Hard. W1 r1, looker-rules. W1 r2,
       // looker-rules F9: by the thing's own role, so a moth beside a Hard fight's thing or a boss keeps its nerve.
       lines: [
-        `On Hard, a thing whose role is Hard fight or Boss takes ${pct(eco.hard.eliteBossHp)} of the Fright to break it, rounded up. Every other thing breaks where it always does, in a Hard fight or a boss's fight too.`,
+        `On Hard, each boss and each Hard fight's big thing takes at least ${hardNerve} more Fright to break.`,
         ...(junk === undefined ? [] : [`Your deck also holds ${junk}, which the Shop never takes out.`]),
-        `Between the acts you heal ${pct(eco.bossHealMissing.hard)} of the health you are missing, not ${pct(eco.bossHealMissing.regular)}.`,
+        `Between the acts you heal ${bossHeals("hard")} your missing health, not all of it.`,
         ...hardMore,
       ],
     },
