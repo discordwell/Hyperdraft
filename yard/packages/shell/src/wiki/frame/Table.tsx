@@ -53,42 +53,60 @@ export function tagOf(t: Pick<LitThing, "to" | "kind" | "wears">, name: string, 
 /** What a name says once: a kind of thing, and each foe, of two of a kind too, however many places it stands in (a phone has its plate apart from its figure). */
 export const namedAs = (t: Pick<LitThing, "to" | "kind" | "who">, i: number): string => (t.who !== undefined ? `${t.to} ${t.who}` : t.kind === "foe" ? `${t.to} #${i}` : t.to);
 
-/** A name to be written: how large it is, on what, where words and numbers stand on that, and where the plate under a figure begins. */
-export type Name = { readonly w: number; readonly h: number; readonly of: Flat; readonly reads?: readonly Flat[]; readonly seam?: number; readonly foe: boolean };
+/** A name to be written: how large it is, on what, where words and numbers stand on that, and where the plate under a figure begins. `stop`: that is a stop of the map. */
+export type Name = { readonly w: number; readonly h: number; readonly of: Flat; readonly reads?: readonly Flat[]; readonly seam?: number; readonly foe: boolean; readonly stop?: true | undefined };
 const partOf = (b: Flat, r: Part): Flat => ({ x: b.x + r.x * b.w, y: b.y + r.y * b.h, w: r.w * b.w, h: r.h * b.h });
 const cut = (a: Flat, b: Flat): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
-/** What a place for a name costs: a px² of something one reads there, of a name written before it, a px to one side, and each place that would have been better. */
-const COST = { hides: 4, name: 8, aside: 6, way: 60 } as const;
+/** What a place for a name costs: a px² of something one reads there, of a stop round its sign, of a name written before it, a px to one side, and each place that would have been better; beside a stop it could be the next one's. */
+const COST = { hides: 4, edge: 1, name: 8, aside: 6, way: 60, beside: 240 } as const;
+/** A stop's sign stands in the middle of its box, and round it so much on each side, a share of it, is edge. Where the stops stand close a name lies on that, so far in at the most, px. */
+const EDGE = { share: 0.15, px: 4 } as const;
+const signOf = (b: Flat): Flat => partOf(b, { x: EDGE.share, y: EDGE.share, w: 1 - 2 * EDGE.share, h: 1 - 2 * EDGE.share });
+type Placed = { readonly at: Flat; /** What it lies on there that one reads, or another name, as `COST` has it. */ readonly covers: number };
 
 /**
  * Where each name is written, at its thing: under a foe, else on the seam between it and its plate, else over its head; on
- * the lower edge of anything else, else inside it, else on its upper edge, else under it or beside it. Where that covers
- * something one reads there (`keep`: the cards, the plates and the small signs; and the words and numbers on the things) or
- * another name, it goes to one side, past it, or to the next of them.
+ * the lower edge of anything else, else inside it, else on its upper edge, else under it or beside it; and at a stop of the
+ * map under it, else over it, else on its edge or beside it. Where that covers something one reads there (`keep`: the cards,
+ * the plates and the small signs; and the words and numbers on the things), the sign of one of the map's `stops`, its own
+ * too (the coordinator, 2026-12-24: "a name gives way to a sign, never the other way round"), or another name, it goes to one
+ * side, past it, or to the next of them. The names choose in their order; one that finds no free place chooses before the
+ * others, where that leaves less covered.
  */
-export function namesAt(names: readonly Name[], keep: readonly Flat[], room: { readonly w: number; readonly h: number }): readonly { readonly x: number; readonly y: number }[] {
-  const put: Flat[] = [], read = [...keep, ...names.flatMap((n) => n.reads ?? [])];
-  return names.map(({ w, h, of, seam, foe }) => {
-    const x = Math.max(0, Math.min(room.w - w, of.x + (of.w - w) / 2)), low = of.y + of.h, on = (...ys: readonly number[]) => ys.map((y) => ({ x, y }));
-    const beside = [of.x + of.w + 4, of.x - w - 4].map((at) => ({ x: at, y: of.y + (of.h - h) / 2 }));
-    const ways = foe ? on(low + 2, ...(seam === undefined ? [] : [seam - h - 1]), of.y - h - 2, low - h) : [...on(low - h / 2, low - h - 3, of.y - h / 2, low + 2), ...beside];
-    let best: { readonly at: Flat; readonly cost: number } | null = null;
-    ways.forEach((way, n) => {
-      if (way.y < 0 || way.y + h > room.h) return;
-      const over = (at: Flat, all: readonly Flat[]): number => all.reduce((sum, b) => sum + cut(at, b), 0);
-      const past = way.x !== x ? [] : [...read, ...put].filter((b) => cut({ ...way, w, h }, b) > 0).flatMap((b) => [b.x + b.w + 2, b.x - w - 2]);
-      for (const to of [way.x, ...past]) {
-        // To one side it is still its name while half of it stands at the thing.
-        if (to < 0 || to + w > room.w || (to !== way.x && Math.min(to + w, of.x + of.w) - Math.max(to, of.x) < Math.min(w, of.w) / 2)) continue;
-        const at = { x: to, y: way.y, w, h }, cost = COST.hides * over(at, read) + COST.name * over(at, put) + COST.aside * Math.abs(to - way.x) + COST.way * n;
-        if (best === null || cost < best.cost) best = { at, cost };
-      }
-    });
-    const at = (best as { readonly at: Flat } | null)?.at ?? { x, y: Math.max(0, Math.min(room.h - h, low - h)), w, h };
-    put.push(at);
-    return { x: at.x, y: at.y };
+export function namesAt(names: readonly Name[], keep: readonly Flat[], room: { readonly w: number; readonly h: number }, stops: readonly Flat[] = []): readonly { readonly x: number; readonly y: number }[] {
+  const read = [...keep, ...names.flatMap((n) => n.reads ?? []), ...stops.map(signOf)];
+  const lay = (order: readonly number[]) => {
+    const at = new Map<number, Placed>();
+    for (const i of order) at.set(i, placeOf(names[i]!, read, stops, [...at.values()].map((p) => p.at), room));
+    const worst = order.reduce((a, b) => (at.get(b)!.covers > at.get(a)!.covers ? b : a), order[0] ?? 0);
+    return { at, order, worst, covers: [...at.values()].reduce((sum, p) => sum + p.covers, 0) };
+  };
+  let last = lay(names.map((_, i) => i)), best = last;
+  for (let n = names.length; n > 0 && best.covers > 0 && last.order[0] !== last.worst; n--) {
+    last = lay([last.worst, ...last.order.filter((i) => i !== last.worst)]);
+    if (last.covers < best.covers) best = last;
+  }
+  return names.map((_, i) => ({ x: best.at.get(i)!.at.x, y: best.at.get(i)!.at.y }));
+}
+
+function placeOf({ w, h, of, seam, foe, stop }: Name, read: readonly Flat[], stops: readonly Flat[], put: readonly Flat[], room: { readonly w: number; readonly h: number }): Placed {
+  const x = Math.max(0, Math.min(room.w - w, of.x + (of.w - w) / 2)), low = of.y + of.h, on = (...ys: readonly number[]) => ys.map((y) => ({ x, y }));
+  const beside = [of.x + of.w + 4, of.x - w - 4].map((at) => ({ x: at, y: of.y + (of.h - h) / 2 }));
+  const ways = foe ? on(low + 2, ...(seam === undefined ? [] : [seam - h - 1]), of.y - h - 2, low - h) : stop ? [...on(low + 2, of.y - h - 2, low - EDGE.px, of.y - h + EDGE.px), ...beside] : [...on(low - h / 2, low - h - 3, of.y - h / 2, low + 2), ...beside];
+  let best: (Placed & { readonly cost: number }) | null = null;
+  ways.forEach((way, n) => {
+    if (way.y < 0 || way.y + h > room.h) return;
+    const over = (at: Flat, all: readonly Flat[]): number => all.reduce((sum, b) => sum + cut(at, b), 0);
+    const past = way.x !== x ? [] : [...read, ...stops, ...put].filter((b) => cut({ ...way, w, h }, b) > 0).flatMap((b) => [b.x + b.w + 2, b.x - w - 2]);
+    for (const to of [way.x, ...past]) {
+      // To one side it is still its name while half of it stands at the thing.
+      if (to < 0 || to + w > room.w || (to !== way.x && Math.min(to + w, of.x + of.w) - Math.max(to, of.x) < Math.min(w, of.w) / 2)) continue;
+      const at = { x: to, y: way.y, w, h }, covers = COST.hides * over(at, read) + COST.edge * over(at, stops) + COST.name * over(at, put), cost = covers + COST.aside * Math.abs(to - way.x) + COST.way * n + (stop && n > 3 ? COST.beside : 0);
+      if (best === null || cost < best.cost) best = { at, covers, cost };
+    }
   });
+  return best ?? { at: { x, y: Math.max(0, Math.min(room.h - h, low - h)), w, h }, covers: 0 };
 }
 
 /** `on`: which thing is pointed at, -1 for none. */
@@ -114,8 +132,8 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
     // A card is read wherever it lies: a phone's ticket of it, 62 px high, is no "card" by its shape, and a foe's name lay on it.
     const whole = (i: number): boolean => lit.things[i]!.kind !== "thing" || lit.things[i]!.face !== undefined;
     const keep = order.flatMap((i) => (!tagged.has(i) && whole(i) ? [drawn(at[i]!)] : [...(at[i]!.signs ?? []).map(drawn), ...(tagged.has(i) ? [] : reads(i))]));
-    const names = tags.map(({ el, i }): Name => ({ w: el.offsetWidth, h: el.offsetHeight, of: drawn(at[i]!), reads: reads(i), foe: lit.things[i]!.kind === "foe", ...(at[i]!.seam === undefined ? {} : { seam: at[i]!.seam! * k }) }));
-    namesAt(names, keep, { w: box.w * k, h: box.h * k }).forEach((p, n) => {
+    const names = tags.map(({ el, i }): Name => ({ w: el.offsetWidth, h: el.offsetHeight, of: drawn(at[i]!), reads: reads(i), foe: lit.things[i]!.kind === "foe", stop: lit.things[i]!.stop, ...(at[i]!.seam === undefined ? {} : { seam: at[i]!.seam! * k }) }));
+    namesAt(names, keep, { w: box.w * k, h: box.h * k }, order.filter((i) => lit.things[i]!.stop === true).map((i) => drawn(at[i]!))).forEach((p, n) => {
       const { el } = tags[n]!, { of } = names[n]!;
       el.style.left = `${p.x - of.x}px`;
       el.style.top = `${p.y - of.y}px`;
@@ -123,7 +141,7 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
   });
   // What is small is lit as by a lamp; what is as high as the page has corners of its own, with something in them.
   const holes = order.map((i) => {
-    const b = at[i]!, { kind, face } = lit.things[i]!, crisp = kind === "card" || kind === "sign" || face !== undefined, whole = kind === "thing" && b.h > 0.7 * box.h;
+    const b = at[i]!, { kind, face, stop } = lit.things[i]!, crisp = kind === "card" || kind === "sign" || stop === true || face !== undefined, whole = kind === "thing" && b.h > 0.7 * box.h;
     // A small figure, one on a phone, would lie wholly in its hole's soft edge.
     const m = crisp || whole ? 2 : Math.min(b.w, b.h) * k < 40 ? 8 : -4, width = Math.max(2, b.w * k + 2 * m), height = Math.max(2, b.h * k + 2 * m);
     return { i, crisp, hole: <rect key={i} x={b.x * k - m} y={b.y * k - m} width={width} height={height} rx={crisp || whole ? 8 : Math.min(width, height) / 2.6} /> };
@@ -162,7 +180,7 @@ export function Table(props: { readonly lit: LitPage; readonly on: number; reado
             type="button"
             data-wk-lit={i}
             data-wk-lit-to={t.to}
-            className={cls("wk-lit", `wk-lit-${t.kind}`, t.kind === "sign" && "wk-small", i === on && "wk-on")}
+            className={cls("wk-lit", `wk-lit-${t.kind}`, (t.kind === "sign" || t.stop === true) && "wk-small", i === on && "wk-on")}
             aria-label={name || t.title}
             style={{ left: b.x * k, top: b.y * k, width: b.w * k, height: b.h * k, zIndex: over.get(i) }}
             onFocus={() => props.onPoint(i)}

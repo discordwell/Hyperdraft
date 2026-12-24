@@ -14,7 +14,7 @@
 
 import type { Form } from "../layout/screens.ts";
 import { ATTR } from "../page.ts";
-import type { LitThing, Part, Pile, Stands } from "./lit-thing.ts";
+import type { LitKind, LitThing, Part, Pile, Stands } from "./lit-thing.ts";
 
 /** What a client's page says of a thing on it. */
 export type LitOn = {
@@ -87,11 +87,22 @@ const area = (r: Pick<DOMRect, "width" | "height">): number => r.width * r.heigh
 /** A card is at the least so high for its width of 1, though the page's foot may cut a hand's cards; what lies flatter is a card as it lies once played. */
 const FACE = 0.75;
 /** The least a foe's figure measures, in the page's px; under it, it is its sign or its name. */
-const FIGURE = { desk: { w: 90, h: 70 }, phone: { w: 44, h: 56 } } as const;
+const FIGURE = { desk: { w: 90, h: 70 }, phone: { w: 44, h: 56 }, /** One no plate belongs to, who stands in no fight: he who waits by the map is drawn small. */ alone: { w: 40, h: 40 } } as const;
 /** What is smaller either way, in the page's px, is not drawn to be seen. */
 const DRAWN = 8;
-/** Up to this height a thing is a sign: it stands crisp and says no name, for it is small and its neighbours are near. */
+/** Up to this height a thing is a sign: it stands crisp and says no name, for it is small and its neighbours are near. A stop of the map is none, however small it is drawn. */
 const SIGN_H = 60;
+/**
+ * What a thing is, by where it leads and by how large it is drawn, in the page's px. `face`: it is drawn as a card; `stop`:
+ * it is a stop of the run's map; `fights`: it is of somebody who has a plate there.
+ * Regression (the coordinator, 2026-12-24, both games' maps: "A stop on the map counts as a thing"): on a phone every stop
+ * was lit and none said what it is, but for the foes, and one kind of those said it three times; and the King, who waits by
+ * the map, had no name.
+ */
+export const kindOf = (t: { readonly to: string; readonly w: number; readonly h: number; readonly face: boolean; readonly stop: boolean; readonly fights: boolean }, form: Form): LitKind => {
+  const least = FIGURE[t.fights ? form : "alone"];
+  return t.face && t.w >= 60 ? "card" : t.stop ? "thing" : t.to.startsWith("e:") && t.w >= least.w && t.h >= least.h ? "foe" : t.h < SIGN_H ? "sign" : "thing";
+};
 /** How far one part of a thing may stand under the other, in the page's px; a plate that names whose it is, further: a figure can stand high over its own. */
 const NEAR = { any: 24, plate: 90 } as const;
 
@@ -226,7 +237,7 @@ function thingsOn(page: HTMLElement, on: LitOn, form: Form, cards: ReadonlyMap<s
     const says = parts.find((p) => p.says !== "") ?? main;
     const zone = card?.el.closest(`[${ATTR.cardZone}]`)?.getAttribute(ATTR.cardZone) ?? null;
     const who = ownerOf(parts) ?? (main.to.startsWith("e:") ? under(main.r) : null);
-    const kind = card !== null && main.r.height > FACE * main.r.width && w >= 60 ? "card" : main.to.startsWith("e:") && w >= FIGURE[form].w && h >= FIGURE[form].h ? "foe" : h < SIGN_H ? "sign" : "thing";
+    const stop = stopOf(main.el) !== null, kind = kindOf({ to: main.to, w, h, face: card !== null && main.r.height > FACE * main.r.width, stop, fights: who !== null }, form);
     return {
       to: main.to,
       kind,
@@ -241,6 +252,7 @@ function thingsOn(page: HTMLElement, on: LitOn, form: Form, cards: ReadonlyMap<s
       ...(card === null ? {} : { face: card.face }),
       ...(zone === null ? {} : { zone }),
       ...(who === null ? {} : { who }),
+      ...(stop && kind === "thing" ? { stop } : {}),
       ...(main.el.closest(`[${ATTR.intentOf}]`) === null || main.to.startsWith("e:") ? {} : { meant: true }),
     };
   });
