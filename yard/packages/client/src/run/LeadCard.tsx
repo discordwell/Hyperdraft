@@ -29,7 +29,7 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { Fact, Given, JobStamp, PayCoin, PayMark, owesTip } from "./parts.tsx";
+import { Fact, Given, JobStamp, PayCoin, PayMark, owesTip, pickFact } from "./parts.tsx";
 import { RarityCorner } from "../shared/ui/card/rarity.tsx";
 import { NameLabel } from "../shared/ui/NameUnder.tsx";
 import { PieceMark } from "../shared/ui/Piece.tsx";
@@ -190,14 +190,14 @@ function PayMarks(props: { readonly pay: LeadPay; readonly elite: boolean; reado
   return (
     <span className="pay-gets">
       <PayCoin pay={p} size={size} data={{ "pay-gold": p.gold }} {...(p.upFront === true ? { line: "Yours as you take the case." } : {})} />
-      {p.card && <Fact size={size} sym="gift" {...(p.picks === undefined ? {} : { n: p.picks })} tip={p.picks === undefined ? { title: "A card", line: "Pick a card for your deck when the case closes." } : { title: `${p.picks} cards`, line: `Pick ${p.picks} of the cards offered when the case closes.` }} data={{ "pay-card": "true" }} />}
+      {p.card && <Fact size={size} {...pickFact(p.picks)} tip={p.picks === undefined ? { title: "A card", line: "Pick a card for your deck when the case closes." } : { title: `${p.picks} cards`, line: `Pick ${p.picks} of the cards offered when the case closes.` }} data={{ "pay-card": "true" }} />}
       {p.relic && <Fact size={size} sym="relic" tip={props.elite ? { page: "t:elite", title: "Hard case: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "" }} data={{ "pay-relic": "true" }} />}
       {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and
           gains more power): an elite's take, a Habit first (the maintainer's ruling, 2026-12-07), with the rare corner
           the cards carry; its own card reward joins it as one choice (rule 100, the one tuning, 2026-12-08). */}
       {p.takes.map((take, k) => (
         <span key={`take${k}`} style={{ position: "relative", display: "inline-flex" }}>
-          <Fact size={size} sym="gift" tip={{ page: "t:elite", title: "Extra pay", line: takeLine(take.slots) }} data={{ "pay-take": take.tier, "pay-take-cards": take.slots.length }} />
+          <Fact size={size} sym="pickOne" tip={{ page: "t:elite", title: "Extra pay", line: takeLine(take.slots) }} data={{ "pay-take": take.tier, "pay-take-cards": take.slots.length }} />
           {/* On a phone the rare corner is drawn only: its pad would lie over the pay's own, whose words say the rares. */}
           <RarityCorner rarity="rare" w={24} radius={2} fit={12} quiet={props.phone} />
         </span>

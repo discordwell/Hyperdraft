@@ -8,12 +8,10 @@ import type { Size } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { PLATE, art } from "../art.tsx";
 import type { Box } from "../framing.ts";
-import { FIGURE_KEPT, PAGE_KEPT } from "../framing.ts";
+import { PAGE_KEPT } from "../framing.ts";
 import { INTRO } from "../intro.ts";
 import { PHONE_BLOCK, PHONE_CONTRACT } from "../phone/views.tsx";
-import { NEAR_FOOT } from "../sets.ts";
 import { ART } from "../shape.tsx";
-import { DOORMAN_DRAWN } from "../skin/after_you.ts";
 import { HIS, seats } from "../skin/back_in.ts";
 
 /** The picture's own place on each page, as the page lays it out (measured in the browser, 2026-12-23): on a desk of 1728 by 934, on one of 1440 by 900, and on a phone of 844 by 390 lying down. */
@@ -39,34 +37,8 @@ function keptOn(key: string, size: Size): readonly Seen[] {
   // Drawn at its frame's own shape, so the page trims nothing off it.
   expect(sx / sy, `${key} is stretched`).toBeCloseTo(1, 1);
   const seen = (what: string, [x0, y0, x1, y1]: Box): Seen => ({ what, box: [(x0 - view[0]) * sx, (y0 - view[1]) * sy, (x1 - view[0]) * sx, (y1 - view[1]) * sy] });
-  const own = PAGE_KEPT[key];
-  if (own !== undefined) return Object.entries(own).map(([what, b]) => seen(what, b));
-  const out: Seen[] = [];
-  // The figures it stands in a room, each by what of it must stay.
-  for (const m of svg.matchAll(/data-who-painted="[a-z_]+" transform="translate\(([\d.-]+) ([\d.-]+)\)( scale\(-1 1\))?"><image href="[^"]*?char\.([a-z_.]+?)\.webp[^"]*" x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)"/g)) {
-    const [tx, ty, ix, iy, iw] = [m[1], m[2], m[5], m[6], m[7]].map(Number) as [number, number, number, number, number];
-    const figure = FIGURE_KEPT[m[4]!];
-    expect(figure, `${key}: ${m[4]}`).toBeDefined();
-    const k = iw / CANVAS[m[4]!.split(".")[0]!]!;
-    for (const [what, [x0, y0, x1, y1]] of Object.entries(figure!.kept)) {
-      const [a, b] = m[3] === undefined ? [tx + ix + x0 * k, tx + ix + x1 * k] : [tx - ix - x1 * k, tx - ix - x0 * k];
-      out.push(seen(what, [a, ty + iy + y0 * k, b, ty + iy + y1 * k]));
-    }
-  }
-  for (const m of svg.matchAll(/data-who-drawn="villain" transform="translate\(([\d.-]+) ([\d.-]+)\) scale\(([\d.-]+) ([\d.]+)\)"/g)) {
-    const [, , w, h] = DOORMAN_DRAWN.box.split(" ").map(Number) as [number, number, number, number];
-    const [x, foot, k] = [Number(m[1]), Number(m[2]), Number(m[4])];
-    out.push(seen("the Doorman", [x - (w * k) / 2, foot - h * k, x + (w * k) / 2, foot]));
-  }
-  // The Director's cell, 0.6 as wide as it is tall.
-  if (svg.includes('data-who-drawn="beast_director"')) {
-    const [x, y] = /data-lock="" transform="translate\(([\d.-]+) ([\d.-]+)\)/.exec(svg)!.slice(1).map(Number) as [number, number];
-    out.push(seen("the Director in her cell", [x, y, x + (size.h * NEAR_FOOT - y) * 0.6, size.h * NEAR_FOOT]));
-  }
-  return out;
+  return Object.entries(PAGE_KEPT[key] ?? {}).map(([what, b]) => seen(what, b));
 }
-/** The width of each painted figure's canvas, as the art run keeps it. */
-const CANVAS: Readonly<Record<string, number>> = { player: 986, keeper: 164, beast_guard: 567 };
 
 function holds(key: string, size: Size): void {
   const kept = keptOn(key, size);

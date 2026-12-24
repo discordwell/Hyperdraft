@@ -26,13 +26,14 @@ export const tells = (begun: boolean): boolean => expected && !begun;
 /**
  * Fetches the paintings one after another, and has everything the shell fetches behind the page wait for all of them (its
  * sound, its wiki, the pictures of what comes next), until what this returns is called: the opening is left. One that
- * does not come its own page asks for again.
+ * does not come its own page asks for again. Only the first is what the opening begins on: it is held back for that one
+ * (the shell's app/whole.ts), and each page after it for its own as it is turned to.
  * Regression (2026-12-23, filmed on a slow line): START ended the fetching of the paintings, and a toy drawing stood in
  * their frame on every page but the first.
  */
 export function fetchNow(urls: readonly string[]): () => void {
   if (sparing()) return () => {};
-  const asked = urls.map((url) => ({ url, over: askFor(url) }));
+  const asked = urls.map((url, n) => ({ url, over: askFor(url, n === 0) }));
   const img = new Image();
   const fetch = (n: number): void => {
     const one = asked[n];

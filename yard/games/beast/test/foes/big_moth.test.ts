@@ -1,4 +1,4 @@
-// The Floodlight Moth (mechanics/cage/foes/big_moth.ts): its push is on the bars from outside too.
+// The Angle Grinder (mechanics/cage/foes/big_moth.ts): its push is on the bars from outside too.
 
 import { describe, expect, it } from "vitest";
 import { cageIn } from "../helpers/cage-fixture.ts";
@@ -7,7 +7,7 @@ import { asShown, foeFight, lineOf, playIn, viewOf } from "../helpers/foe-fight.
 
 const leaning = (f: FoeFight): number[] => f.things.flatMap((_, i) => (lineOf(f, i).leans === true ? [i] : []));
 
-describe("the Floodlight Moth", () => {
+describe("the Angle Grinder", () => {
   it("pushes nothing while the cage is empty, and 10 each from outside once something is in it", () => {
     const empty = foeFight(["big_moth", "big_moth", "eyes"]);
     expect([viewOf(empty).push, leaning(empty)]).toEqual([0, []]);

@@ -35,6 +35,8 @@ import type { Frame, Point, Rect } from "./screens.ts";
 import { between, bottom, rect, right, spare } from "./screens.ts";
 import { STAGE, markLift, seatAt, standAt } from "./stand.ts";
 import { skin } from "../theme/skin.ts";
+import type { TextSize } from "../theme/text.ts";
+import { textPx } from "../theme/text.ts";
 import { phoneEncounterLayout } from "./encounter-phone.ts";
 import { hisPlaces } from "./his.ts";
 
@@ -67,6 +69,8 @@ export type EncounterCounts = {
   readonly rowK?: number;
   /** How much of the floor between them the enemies' row has crossed, 0 to 1 (a room rule's `near`: dummies who walk while nobody looks). */
   readonly near?: number;
+  /** How many lots of enemies have come into the emptied room before those who stand there (shared/app/store.ts `KnownEnemy.floor`): they take other places than the last. */
+  readonly floor?: number;
   /**
    * The run carries the last act's kit (rule 189): the phone's fight bar draws its four slots beside the relics, and
    * takes that much more of the top strip from the case band (encounter-phone.ts).
@@ -82,6 +86,8 @@ export type EncounterCounts = {
   readonly pays?: number;
   /** How many letters the odd rule has while its slip lies under the band (Says.tsx); none after the first turn, and none on a phone. */
   readonly says?: number;
+  /** How large he has the words: the slip's letters. */
+  readonly text?: TextSize;
   /** A band plays (Tune.tsx): on a phone its sign hangs first under the file. */
   readonly tune?: true;
   /** How many people owe you one: each a calling card (Favors.tsx). None: no ground is kept for them. */
@@ -117,6 +123,8 @@ export type EncounterLayout = {
   /** Laid out for the phone form (encounter-phone.ts): the hand is a row of tabs, the strip holds the band and the bar. */
   readonly phone?: true;
   readonly runBar: Rect;
+  /** How what he keeps lies in it; none on a phone, where the first stands for all. */
+  readonly kept?: KeptAt;
   /** The strip under the run bar that the case band's panel and its on-fill tabs stand in: no head rises into it. */
   readonly caseBand: Rect;
   /**
@@ -243,8 +251,15 @@ export function rowFit(row: readonly RowFigure[]): number {
  * The enemies' centres as shares of the width; the first at `clear` or right of it, the row then drawn together toward
  * its right end (screen look 3, defect 8, 2026-12-05: with four in a row the first stood 0.14 of the width from Augie, and
  * his boot or jab landed in that enemy's face). `near`: how much of the way from there to `clear` the whole row has come.
+ * `floor`: one or two who come into the emptied room leave free the one of the three places where the last man fell, and
+ * one alone keeps his feet off the head he lies with that way. Nobody rises out of him (2026-12-24).
  */
-export function enemyCentres(n: number, clear = 0, near = 0): number[] {
+export function enemyCentres(n: number, clear = 0, near = 0, floor = 0): number[] {
+  if (floor > 0 && near === 0 && (n === 1 || n === 2)) {
+    const [first, second, third] = enemyCentres(3, clear) as [number, number, number];
+    const odd = floor % 2 === 1;
+    return n === 1 ? [odd ? second + (third - second) / 5 : first] : odd ? [second, third] : [first, third];
+  }
   const base = n <= STAGE.enemyX.length ? STAGE.enemyX.slice(0, n) : Array.from({ length: n }, (_, i) => CROWD.from + (i * (CROWD.to - CROWD.from)) / (n - 1));
   const from = base[0];
   const to = base[base.length - 1];
@@ -491,10 +506,29 @@ const WIDER_ENDS = 1.2;
 export const STANDS = 14;
 /** What is kept free over the row for the card that stands up (`RAISED_K`). */
 const RISES = { low: 24, high: 42 } as const;
-/** What he keeps, beside the tabs: a thing's side and the gap after it, at u = 1. */
-export const KEPT = { side: 46, gap: 7, small: 30 } as const;
-/** How wide the row of `n` things is. */
-export const keptRow = (n: number, u: number): number => n * ((n > 6 ? KEPT.small : KEPT.side) * u + KEPT.gap);
+/** What he keeps, beside the tabs: a thing's side and the gap after it, at u = 1; `two`, its side where they lie in two rows. */
+export const KEPT = { side: 46, gap: 7, small: 30, two: 26 } as const;
+/** The photograph on what he keeps, and the gap after it (ui/his/style.ts `.fight-kept .leaf-photo`). */
+const PHOTO = 54;
+/** The room the file of six steps, the longest there is, needs at u = 1 to be read. */
+const FILE_W = 640;
+/** How what he keeps lies there: how large each thing is, in one row or in two, and how wide it is in all, with the kit of the last act. */
+export type KeptAt = { readonly rows: 1 | 2; readonly side: number; readonly w: number };
+/**
+ * `n` things in the `room` they share with the case's file: in one row, small where they are many. In the last act, whose last
+ * file is the longest and whose kit lies there too, they are small and then in two rows where it would be drawn too small to
+ * read (2026-12-24, the last case with thirteen things: its steps at two thirds of their size on a page of 1440, at two fifths
+ * on one of 1024). One of them is the photograph of whoever tells it, which keeps its size and stands by itself.
+ */
+export function keptAt(n: number, kit: boolean, u: number, room: number): KeptAt {
+  const row = (side: number): KeptAt => ({ rows: 1, side, w: n * (side + KEPT.gap) + (kit ? 4 * 32 * u + 26 : 0) });
+  const small = row(KEPT.small * u), large = n > 6 ? small : row(KEPT.side * u);
+  const leaves = (k: KeptAt): boolean => k.w + FILE_W * u <= room;
+  if (!kit || leaves(large)) return large;
+  if (n < 4 || leaves(small)) return small;
+  const side = KEPT.two * u;
+  return { rows: 2, side, w: Math.ceil((n - 1) / 2) * (side + KEPT.gap) + PHOTO + 2 * side + KEPT.gap + 12 };
+}
 /**
  * An enemy's plate is at most this wide at u = 1 (ui-v2's mocks: 176), and Augie's this wide, standing this share of
  * its width left of his feet (ui-v2 final/tools/screen.js: 262 and 0.42; wider here, for a status row that holds his
@@ -611,7 +645,8 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const more = spare(f);
   // Over the picture at its right end: the paper tabs, and what he keeps beside them.
   const his = hisPlaces(f.size);
-  const barW = Math.ceil(his.tabs + 12 + keptRow(c.kept ?? 0, u) + (c.kit === true ? 4 * 32 * u : 0));
+  const kept = keptAt(c.kept ?? 0, c.kit === true, u, W_ - 2 * BAND.inset * u - his.tabs - 12);
+  const barW = Math.ceil(his.tabs + 12 + kept.w);
   const runBar = rect(W_ - barW, 0, barW, Math.ceil(his.tab.h));
   // The case band: its panel at the top left, one tray tall, and the strip it stands in down to its tabs' feet.
   const bandTop = BAND.inset * u;
@@ -663,7 +698,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const augieX = spot.x;
   const augieH = figureH * spot.scale;
   const clear = markLift(c.augie) > 0 ? 0 : (augieX + AUGIE_AHEAD[c.pose ?? "idle"] * W_ * (augieH / ((STAGE.feet - STAGE.head) * unit)) + ENEMY_AHEAD * figureH * Math.max(1, c.heights[0] ?? 1) * Math.min(1, c.rowK ?? 1) + ROW_CLEAR * u) / W_;
-  const shares = enemyCentres(c.heights.length, clear, c.near).map((at, i) => (seats[i] ? seats[i].x / W_ : at));
+  const shares = enemyCentres(c.heights.length, clear, c.near, c.floor).map((at, i) => (seats[i] ? seats[i].x / W_ : at));
   const slotW = slotShare(Math.max(1, c.heights.length), clear) * W_;
   const enemySlots = shares.map((s) => rect(s * W_ - slotW / 2, below, slotW, feetY - below));
   const enemyFeet = shares.map((s, i) => ({ x: s * W_, y: seats[i]?.y ?? feetY }));
@@ -730,7 +765,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   // who stands by, and before the detective under the row of badges, where there is no room over it.
   const ip = { x: x(N.inPlay.x, W.inPlay.x), w: x(N.inPlay.w, W.inPlay.w) };
   const lines = c.pays ?? 0;
-  const slip = c.says === undefined ? 0 : slipTall(c.says, SLIP.widths[0] * u, SLIP.size * u, PAYS.tabs * u);
+  const slip = c.says === undefined ? 0 : slipTall(c.says, SLIP.widths[0] * u, textPx(SLIP.size, c.text ?? "normal") * u, PAYS.tabs * u);
   const paysFoot = lines === 0 ? 0 : bottom(band) + (PAYS.tabs + 2 * PAYS.pad + lines * PAYS.line + (lines - 1) * PAYS.gap) * u;
   const railTop = Math.max(below, bottom(band) + slip, paysFoot + slip) + 8;
   const standBy = (c.by ?? []).map((mark) => {
@@ -779,6 +814,7 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   return {
     u,
     runBar,
+    kept,
     caseBand,
     band,
     backdrop: rect(0, 0, W_, H_),

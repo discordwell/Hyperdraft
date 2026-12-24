@@ -489,6 +489,8 @@ export type LineState = {
   keeps: boolean;
   /** The biggest landing that has reached each foe, whole, by its uid in order from 1 (`seen` is measured against it). */
   biggestOn: number[];
+  /** The biggest landing of this fight, as LAND said it. */
+  biggest?: number;
   /** The kind she told the Last Park's crowd she came for (`crowd.ts`), or null: before she has, and in every other fight. */
   called: Kind | null;
   /** The Receiver has stood up (promise 31). */
@@ -528,6 +530,8 @@ export type LineState = {
   plays: number;
   /** Foes, by uid, who lose the move they show next (`flinch` in their own turn): it is taken as her turn starts. */
   flinch: number[];
+  /** Every foe has lost this turn by a trick she rode with (Chicken): nobody closes in until her next one. */
+  blinked?: true;
   /** What each foe has hit her for since she last landed on it, while she holds the Hit List. */
   owes?: Owes[];
   /** Bail Money has just paid: nothing but what she pays herself hurts her until her next turn, and it pays no second time. */
@@ -569,8 +573,8 @@ export type LineState = {
 
 /** What the line keeps in the run between fights: what the run counts of its tricks, on any board (`tally`); the kind the next fight counts for nothing (`boards.ts`, No.); the bar Long Ride Home starts the next one with, the points the Notched Deck has given each card for good, by uid, what whoever came up out of the undercity with her has done, and how many times over the last landing that won a fight could have won all of it. */
 export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; readonly company?: Company; readonly over?: number | null; readonly tally?: RunTally; readonly refused?: Kind; readonly marks?: ActMarks; readonly record?: Remembered };
-/** Her biggest landing at an ordinary fight of the run, and the most tricks she has landed in one line. */
-export type Remembered = { readonly best: number; readonly longest?: number };
+/** Her biggest landing at an ordinary fight of the run, as LAND said it, and which fight that was (a case's id); and the most tricks she has landed in one line. */
+export type Remembered = { readonly best: number; readonly at?: string; readonly longest?: number };
 /** What the spots of an act have left her with, by name with how much of each: gone as the next act begins. */
 export type ActMarks = { readonly act: number; readonly of: Readonly<Partial<Record<ActMark, number>>> };
 /** `tip`: the act's next hard fight pays more. `licence`: a Privateer's, taken off him. `home`: men sent home, each so much off the act's boss. `unseen`: nobody can say it was her. */
@@ -734,6 +738,8 @@ export const LINE_EV = {
   fed: "fed",
   /** A card's clause happened, or a part of hers did something; n: how much; about.card or about.relic: whose. A Style in play and a part in the run bar light on it. */
   fired: "fired",
+  /** What a Style did brought the moment it answers again, and it does not answer itself: its circle ends here; about.card: whose. Its plaque is struck through. */
+  stopped: "stopped",
 } as const;
 export type LineEv = (typeof LINE_EV)[keyof typeof LINE_EV];
 
@@ -743,7 +749,7 @@ export type LineEv = (typeof LINE_EV)[keyof typeof LINE_EV];
 export const BLESSINGS = ["frenzy", "edge", "bloodIn", "callus", "overgrowth", "regrowth", "more", "again", "afterglow", "foresight", "loophole", "upTheSleeve"] as const;
 export type BlessingId = (typeof BLESSINGS)[number];
 
-/** A blessing she holds, which works from the taking: its god, the act it was taken in, and its debt. */
+/** A blessing she holds, which works from the taking: its god, the act it was taken in, and its debt (0: paid for as she took it). */
 export type Blessing = { readonly id: BlessingId; readonly god: Kind; readonly act: number; readonly debt: number };
 
 /** Where a debt was opened: a blessing at the stash, a Rest or the pump room; a card; a foe (the Oathless). */
@@ -823,6 +829,8 @@ export type EndPrice = {
   readonly words: string;
   /** What of `words` is no part of what the ride takes off her, which the page says from the step itself: a sentence for each thing, the first of them first. */
   readonly more?: readonly string[];
+  /** What Decay takes off the bar as her next turn starts, in a sentence of `words`: "Decay takes a spin."; absent where it takes nothing. */
+  readonly decays?: string;
   /** The energy her next turn is short of for falling off, where that costs her any. */
   readonly less?: number;
   /** Health their turn would take, the closing-in hit and the wipe-out included. */
@@ -912,7 +920,7 @@ export type ChipperView = { readonly fed: boolean; readonly n: number; readonly 
  * own (`adds`), and how many times over they all count (`times`, 0 for not at all), with what that comes `from`, in a sentence; how
  * often all of it happens (`goes`), and why (`again`).
  */
-export type Brings = { readonly adds: number; readonly times: number; readonly from: string | null; readonly goes: number; readonly again: string | null };
+export type Brings = { readonly adds: number; readonly times: number; readonly from: string | null; readonly goes: number; readonly again: string | null; /** Done so often already that none of its symbols is left: it is no trick any more, and has nothing of what her parts give a trick. */ readonly bare?: true };
 
 /** The line as a screen reads it (`observe`'s `mech.line`). */
 export type LineView = {
@@ -1185,6 +1193,8 @@ export type DebtTuning = {
   readonly manners: { readonly cut: number; readonly rot: number; readonly grip: number };
   /** The Last Park's rails' Bailiffs (LN633): how many, their health and first hit; `rails` (built) or `own` (Scuff's debts only). */
   readonly park: { readonly bailiffs: "rails" | "own"; readonly rails: number; readonly hp: number; readonly hit: number };
+  /** What a blessing takes there and then, where it is no debt (`price.ts` `healthFor`). */
+  readonly atOnce: { readonly hp: number };
   /** Each blessing's numbers, by id. */
   readonly blessings: Readonly<Partial<Record<BlessingId, Readonly<Record<string, number>>>>>;
   readonly weigh: Weigh;

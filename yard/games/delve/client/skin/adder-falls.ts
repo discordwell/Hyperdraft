@@ -1,12 +1,13 @@
 // The Adder's fall (2026-12-24): the blow throws its head back, its neck goes slack from the head down, the head comes down
-// flat on the ground, and the neck falls round before it and lies still. The rest of it, out over the blocks she has just
-// knocked it off (../adder.tsx), lies there with it. What is left in the room after has the end of it over the cut edge of the ground.
+// flat on the ground, and the rest of it, which reached up to there from the end of the row (../adder.tsx), slides after it and
+// lies stretched out behind it, over the cut edge of the ground where there is room under that. So the room after has it.
 
 import { INK as I } from "../skin.tsx";
 import { HEAD, LINK, headOf, type HeadAt } from "./adder.ts";
 import { Boss, both, burst, corner, fall, out, part, put, type Hall, type Sprite, type Stands } from "./boss.ts";
 import { plain, tallOf } from "./cast.ts";
 import { surface } from "./paint.ts";
+import type { Edge, Left } from "./remains.ts";
 import { Model, Raster, cached, type V3 } from "./voxels.ts";
 
 /** Its fall from its start (ms): its head is thrown back, meets the ground, meets it again, its neck lies, its tongue slips out, and it is still. */
@@ -59,12 +60,12 @@ function body(m: Model, way: readonly At[], turned: number, up: number) {
   }
 }
 
-/** Its neck as it stands (the figure's, adder.ts), thrown back, bent over with its head on the ground, and as it lies there; the last place of each is in its head. */
+/** Its neck as it stands (the figure's, adder.ts), thrown back, bent over with its head on the ground, and as it lies there, stretched out from the edge to its head; the last place of each is in its head. */
 const deep = 10;
 const STANDS: readonly At[] = [[0, 0, deep, 5.1], [-1, 8, deep, 4.9], [1, 15, deep, 4.7], [7, 21, deep, 4.6], [14, 23, deep, 4.6], [24, 24, deep, 4.6]];
 const BACK: readonly At[] = [[0, 0, deep, 5.1], [1, 8, deep, 4.9], [5, 16, deep, 4.7], [13, 23, deep, 4.6], [22, 26, deep, 4.6], [32, 28, deep, 4.6]];
-const HANGS: readonly At[] = [[0, 0, deep, 5.1], [0, 9, deep, 4.9], [5, 19, 7, 4.7], [20, 25, 4, 4.6], [38, 20, 4, 4.6], [40, 6, 4, 4.6]];
-const LIES: readonly At[] = [[0, 2, 4, 5.1], [5, 4.4, -13, 4.9], [23, 4.4, -23, 4.8], [43, 4.4, -18, 4.7], [51, 4.6, -4, 4.6], [38, 5, 4, 4.6]];
+const HANGS: readonly At[] = [[0, 0, deep, 5.1], [-1, 8, deep, 4.9], [2, 15, deep, 4.7], [9, 17, 9, 4.6], [18, 13, 8, 4.6], [26, 7, 7, 4.6]];
+const LIES: readonly At[] = [[0, 3.6, 5, 5.1], [5, 4.4, 9, 4.9], [10, 4.4, 11, 4.8], [15, 4.4, 11, 4.7], [21, 4.6, 9, 4.6], [28, 5, 7, 4.6]];
 /** Which of them its neck is on its way between, `e` ms in, each place of it by itself: the higher, the sooner it is slack. */
 function neckAt(e: number): readonly At[] {
   const n = STANDS.length - 1;
@@ -91,35 +92,56 @@ const built = (e: number, tail: readonly At[] = []): Model => {
 };
 
 type Pic = { readonly raster: Raster; readonly x: number; readonly y: number };
-export const falling = (e: number, k: number): Pic => built(e).stand(false, k);
 const seen = (p: Pic): Sprite => ({ img: surface(p.raster), x: p.x, y: p.raster.h - p.y });
-const still = cached(3, (k) => seen(falling(FALL.all, Number(k))));
 
-/** The end of it, thinner and thinner: along the ground. */
-const TAIL: readonly At[] = [[-26, 1.2, -22, .7], [-19, 2.2, -14, 2], [-10, 3.6, -3, 3.9]];
-/** The place on the ground, at the height `y`, that is seen `right` of the figure's own corner and `up` over it. */
+/** The place that is seen `right` of the figure's own corner and `up` over it, for one that is at the height `y`. */
 const seenAt = (right: number, up: number, y: number, r: number): At => { const z = (up - y + right / 4) / (.5 + .625 / 4); return [right - .625 * z, y, z, r]; };
-/** Or forward over the edge, `down` cells under its corner, and hanging there `free` cells more. It goes down close by its head, so that it lies on nothing of hers at the left. */
+/** The rest of it, from its end to its foot, thinner and thinner: along the ground. */
+const TAIL: readonly At[] = [seenAt(-52, 1, 1, .7), seenAt(-44, -2, 1.6, 1.7), seenAt(-36, -3, 2.4, 2.7), seenAt(-28, -2, 3, 3.6), seenAt(-20, 0, 3.4, 4.2), seenAt(-13, 1, 3.8, 4.6), seenAt(-6, 3, 4, 4.9)];
+/** Or forward over the edge, `down` cells under its corner, and hanging there `free` cells more. */
 function hanging(down: number, free: number): readonly At[] {
   const right = -17 - .12 * down, [x, , z] = seenAt(right, 3 - down, 3, 1), low = (u: number): At => [x + 2.6 * Math.sin(u * 5), 1 - free * u, z - 3.5, mix(4, .7, u ** 1.4)];
   return [low(1), low(.72), low(.42), low(.16), seenAt(right, 4 - down, 3.4, 4.3), seenAt(right + 1, 4.4 - down * .62, 4.4, 4.6), seenAt(right * .72, 4.4 - down * .22, 4.4, 4.9)];
 }
-/** What is left of it, for the room it was felled in (rock.ts) and the pictures of a run (cut.ts), `k` cells to one of its own: its picture, where its middle is from the left and its foot from the bottom. */
-export const lies = cached(6, (key): { readonly raster: Raster; readonly x: number; readonly foot: number } => {
-  const [k, at, free] = JSON.parse(key) as [number, number, number], bare = falling(FALL.all, k), mid = bare.raster.w / 2 - bare.x;
-  const p = built(FALL.all, free >= 12 * k ? hanging((bare.y + at) / k, Math.min(34, free / k - 5)) : TAIL).stand(false, k);
-  return { raster: p.raster, x: p.x + mid, foot: p.y - bare.y };
+/** Its end is so large on the blocks, where it has come off the piece before it, and lies so high over them. */
+const CUT = 3.7, ROW = 2.7;
+/** Or as it stood: from the end of the row, `dx` left of its foot and `dy` under it, up to there (the page's, adder.ts `neckTo`). */
+const standing = (dx: number, dy: number): readonly At[] =>
+  ([[0, 0, CUT], [.05, 0, 4.6], [.32, .01, 5], [.55, .1, 5.2], [.74, .28, 5.2], [.92, .6, 5.2], [1, .92, 5.2]] as const).map(([u, v, r]) => seenAt(dx * (u - 1), dy * (v - 1) + 3, 3, r));
+/** On its way from the one to the other, `e` ms in: slack from its head on. */
+const slides = (e: number, from: readonly At[], to: readonly At[]): readonly At[] =>
+  from.map((a, i) => { const u = both(part(e, FALL.lands - 260 + 55 * (from.length - i), FALL.slack)); return a.map((v, k) => mix(v, to[i]![k]!, u)) as unknown as At; });
+const ART = "enemy/delve_adder";
+/** So many cells under its foot's place its own part of it lies, `k` to one of its own. */
+const low = cached(3, (k) => built(FALL.all).stand(false, Number(k)).y);
+/** The way it lies in the end, from its end to its foot, on ground that is cut off so (remains.ts). */
+const rest = (k: number, { at, free }: Edge): readonly At[] => (free >= 12 * k ? hanging((low(String(k)) + at) / k, Math.min(34, free / k - 5)) : TAIL);
+const still = cached(6, (key): Pic => { const [k, at, free] = JSON.parse(key) as [number, number, number]; return built(FALL.all, rest(k, { at, free })).stand(false, k); });
+/** What is left of it, for the room it was felled in (rock.ts) and the pictures of a run (cut.ts), `k` cells to one of its own. */
+export const lies = cached(6, (key): Left => {
+  const [k] = JSON.parse(key) as [number], { raster, x, y } = still(key), own = corner(ART, k), bare = built(FALL.all).stand(false, k);
+  return { raster, x: x + bare.raster.w / 2 - bare.x, foot: y - bare.y, feet: { x: x - own.x, up: y - own.up } };
 });
 
 export class Adder extends Boss {
   protected override readonly falls = FALL.all;
+  protected override readonly thrown = [FALL.back, FALL.lands] as const;
+  /**
+   * Its neck, which the page draws while it stands, from the end of the row up to it. 2026-12-24, as asked: "The shape it fells into
+   * stays: stretched out, the neck over the edge, on both pages." It lay so in the fight, and coiled up on the page after.
+   */
+  override hasNeck(): boolean { return this.fell !== null; }
 
   override fallen(v: Hall, _stands: Stands, front: boolean) {
-    const f = this.fell;
+    const f = this.goingTo(v.t);
     if (f === null || !front) return;
-    const e = v.t - f.t0, k = Math.max(1, Math.round(f.height / v.unit)) / tallOf(f.art), c = k * v.unit, foot = corner(plain(f.art), k);
-    const home = f.x + foot.x * v.unit, floor = f.y - foot.up * v.unit;
-    put(v, e >= FALL.all ? still(String(k)) : seen(falling(e, k)), home, floor);
+    const e = v.t - f.t0, k = Math.max(1, Math.round(f.height / v.unit)) / tallOf(f.art), c = k * v.unit, foot = corner(ART, k), edge = this.rests?.edge ?? { at: 0, free: 0 };
+    const home = f.x + foot.x * v.unit, floor = f.y - foot.up * v.unit, [a, b] = v.spots.slice(-2);
+    if (e >= FALL.all) put(v, seen(still(JSON.stringify([k, edge.at, edge.free]))), home, floor);
+    else {
+      const to = rest(k, edge), row = a === undefined || b === undefined ? to : standing((home - (b + (b - a) / 2)) / c, (v.tread.y - ROW * c - floor) / c);
+      put(v, seen(built(e, slides(e, row, to)).stand(false, k)), home, floor);
+    }
     burst(v, part(e, FALL.lands, FALL.lands + 260), 180, 10, home + 16 * c, floor - 4 * c, 40 * c, 7 * c, [I.granite, I.tile]);
   }
 }

@@ -31,7 +31,8 @@ export const PAGES = later(() => import("./between.ts"));
 /** What the page he goes to is drawn with, while it is not here (by its name: the shell's `GameClient.needs`). */
 export function pageNeeds(page: string): Promise<unknown> | null {
   const kind = page.split(":")[0]!;
-  if (PAGES.now().it !== null || kind === "title" || kind === "newRun") return null;
+  // The story and what lies over a page are drawn with what the title came with.
+  if (PAGES.now().it !== null || ["title", "newRun", "intro", "over"].includes(kind)) return null;
   if (kind === "fight" && document.querySelector('[data-form="phone"]') === null) return null;
   return PAGES.want();
 }
