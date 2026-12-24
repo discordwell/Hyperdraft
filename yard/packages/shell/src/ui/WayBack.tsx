@@ -6,7 +6,7 @@
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useStore } from "../app/context.tsx";
-import type { DesignBox } from "../game.ts";
+import type { DesignBox, Form } from "../game.ts";
 import type { Line } from "../session/lines.ts";
 import { PHONE } from "../theme/css.ts";
 import { closes } from "./click.ts";
@@ -15,8 +15,9 @@ import { focusQuietly } from "./Tip.tsx";
 
 /** How long the pointer rests on a line before the page shows it, and how long it may be off every line before the page is as it stands. */
 const REST_MS = 120, OFF_MS = 160;
-/** The room between the list and the button, and to the page's edge, design px; the list's width, its inner edge and a line's least height. */
-const GAP = 6, EDGE = 8, WIDE = { desk: 320, phone: 264 } as const, PAD = 6, TALL = { desk: 30, phone: PHONE.tap } as const;
+/** The room between the list and the button, and to the page's edge, design px; the list's width, its inner edge and a line's least height, where the game says neither. */
+const GAP = 6, EDGE = 8, PAD = 6;
+const SHELLS: Readonly<Record<"tall" | "wide", Readonly<Record<Form, number>>>> = { wide: { desk: 320, phone: 264 }, tall: { desk: 30, phone: PHONE.tap } };
 
 /** The share of a line that shows at the end of a list too long for its room, its words cut through: so one sees that there are more below. */
 const CUT = 0.65;
@@ -24,8 +25,8 @@ const CUT = 0.65;
 const most = (room: number, tall: number): number => PAD + (Math.floor((room - PAD) / tall - CUT) + CUT) * tall;
 
 /** Where the list stands: up from a button in the page's lower half, down from one above, its side at the button's. */
-function placed(box: DesignBox, by: HTMLElement | null): CSSProperties {
-  const { w, h } = box.size, form = box.form === "phone" ? "phone" : "desk", width = WIDE[form], tall = TALL[form];
+function placed(box: DesignBox, by: HTMLElement | null, width: number, tall: number): CSSProperties {
+  const { w, h } = box.size;
   const page = by?.closest<HTMLElement>('[data-region="app"]')?.getBoundingClientRect(), at = by?.getBoundingClientRect();
   if (page === undefined || at === undefined || at.width === 0) return { right: EDGE, top: EDGE, width, maxHeight: most(h - 2 * EDGE, tall) };
   const k = page.width / w, [left, right, top, bottom] = [(at.left - page.left) / k, (at.right - page.left) / k, (at.top - page.top) / k, (at.bottom - page.top) / k];
@@ -39,7 +40,8 @@ export function WayBack(props: { readonly box: DesignBox }) {
   const store = useStore();
   const open = store.wayList();
   const el = useRef<HTMLDivElement>(null);
-  const [at] = useState(() => placed(props.box, open?.by ?? null));
+  const form = props.box.form === "phone" ? "phone" : "desk", own = store.game.wayBack, { wide, tall } = own ?? SHELLS;
+  const [at] = useState(() => placed(props.box, open?.by ?? null, wide[form], tall[form]));
   const wait = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Whether the press under way began beside the list. The hold that opened it goes on over this layer: a finger's long
   // press sends a `contextmenu` here at half a second, or a click as it lifts, and neither is a press beside the list.
@@ -128,16 +130,23 @@ export function WayBack(props: { readonly box: DesignBox }) {
             role="menuitem"
             data-way={l.at}
             data-way-where={l.where}
+            {...(own === undefined ? {} : { "aria-label": l.says })}
             {...(l.where === "here" ? { "aria-current": "step" as const } : {})}
             onPointerEnter={(e) => points(e, l)}
             onPointerMove={(e) => points(e, l)}
             onClick={(e) => goes(e, l)}
-            style={{ ...ROW, minHeight: TALL[phone ? "phone" : "desk"], padding: phone ? "4px 8px" : "3px 8px", cursor: "pointer", ...(l.where === "ahead" ? { opacity: 0.62 } : {}), ...(pointed === l.at ? { background: "color-mix(in srgb, currentColor 18%, transparent)", opacity: 1 } : {}), ...(l.where === "here" ? { fontWeight: 700, boxShadow: "inset 3px 0 0 currentColor" } : {}) }}
+            style={{ ...ROW, minHeight: tall[form], padding: phone ? "4px 8px" : "3px 8px", cursor: "pointer", ...(l.where === "ahead" ? { opacity: 0.62 } : {}), ...(pointed === l.at ? { background: "color-mix(in srgb, currentColor 18%, transparent)", opacity: 1 } : {}), ...(l.where === "here" ? { fontWeight: 700, boxShadow: "inset 3px 0 0 currentColor" } : {}) }}
           >
-            <span aria-hidden="true" style={{ flex: "none", width: 20, height: 20, display: "grid", placeItems: "center" }}>
-              {l.sign !== null && store.game.glyphs[l.sign] !== undefined && <Glyph name={l.sign} size={18} />}
-            </span>
-            <span>{l.says}</span>
+            {own !== undefined ? (
+              <own.Line line={l} {...open.on(l.at)} />
+            ) : (
+              <>
+                <span aria-hidden="true" style={{ flex: "none", width: 20, height: 20, display: "grid", placeItems: "center" }}>
+                  {l.sign !== null && store.game.glyphs[l.sign] !== undefined && <Glyph name={l.sign} size={18} />}
+                </span>
+                <span>{l.says}</span>
+              </>
+            )}
           </button>
         ))}
         <p style={{ margin: 0, padding: "6px 8px 4px 36px", fontSize: "var(--fs-xs)", lineHeight: 1.25, opacity: 0.8 }}>{ends}</p>

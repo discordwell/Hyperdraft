@@ -3,7 +3,7 @@
 
 import type { WordEntry } from "../../../../../wiki/src/entries.ts";
 import { bare } from "../../../../../wiki/src/entries.ts";
-import { Cards, Copy, Exact, Gl, Head, Plain, SmallAsks, Things, To, cls } from "../bits.tsx";
+import { Cards, Copy, Exact, Gl, Head, Plain, SmallAsks, Things, To, cls, unsaid } from "../bits.tsx";
 import { cap, entry, headOf, once, untold } from "../made.ts";
 import { useFrame } from "../state.ts";
 
@@ -79,7 +79,7 @@ export function WordPage(props: { readonly id: string; readonly ask: string | nu
   const { cards, relics } = w.speaking(x.id);
   const some = few(cards.length > SOME ? cards.filter((c) => c.starts === undefined) : cards, SOME);
   const more = cards.length > some.length;
-  const said = plainly(x), short = bare(x.short);
+  const said = plainly(x), exact = x.exact ?? [], besides = bare(x.short) === said ? null : unsaid(x.short, exact);
   return (
     <div className="wk-one-word">
       <div className="wk-wordtop">
@@ -98,7 +98,7 @@ export function WordPage(props: { readonly id: string; readonly ask: string | nu
       </div>
       <div className="wk-cols">
         <SmallAsks on={`t:${x.id}`} asked={props.ask} />
-        <Exact lines={[...(short === said ? [] : [x.short]), ...(x.exact ?? [])]} later={x.later} of={`t:${x.id}`} />
+        <Exact lines={[...(besides === null ? [] : [besides]), ...exact]} later={x.later} of={`t:${x.id}`} />
       </div>
       {some.length > 0 && (
         <section className={cls("wk-friends")}>

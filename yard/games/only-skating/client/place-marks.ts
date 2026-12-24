@@ -9,6 +9,9 @@ import type { GlyphName } from "./shape.tsx";
 /** The thing of a place as its glyph (client/skin/spot-things.ts), beside `GLYPHS` as the parties' faces are. */
 export const thingGlyph = (thing: string): string => `at-${thing}`;
 
+/** The same struck out: over one the place's rule passes over (mechanics/line/spot-verbs.ts `NO_PART`). */
+export const notThingGlyph = (thing: string): string => `off-${thing}`;
+
 /** Each thing a place's rule can do, by its one picture, and that picture in words. */
 export const DOES: { readonly [K in SpotDoes]: { readonly glyph: GlyphName; readonly says: string } } = {
   spares: { glyph: "spares", says: "doesn't hit you" },
