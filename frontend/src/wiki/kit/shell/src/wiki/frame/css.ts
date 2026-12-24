@@ -47,6 +47,7 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-prose { max-width: 880px; }
 .wk-prose > p { margin: 0 0 12px; font-size: 19px; }
 .wk-prose > .wk-big { font-size: 24px; }
+.wk-pictured > .wk-pic { float: right; margin: 0 0 12px 28px; max-width: 46%; }
 .wk-smalls { margin: 0 0 26px; }
 .wk-prose .wk-smalls { margin-top: 26px; }
 .wk-smalls > p { margin: 0 0 8px; font-size: 19px; }
@@ -57,7 +58,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-rail { position: absolute; left: 0; top: 0; bottom: 0; width: ${D.rail}px; display: flex; flex-direction: column; padding: ${D.back.y}px 0 6px; background: var(--w-deep); }
 .wk-back { display: block; position: relative; width: ${D.back.w}px; margin: 0 auto 6px ${D.back.x}px; text-align: center; }
 .wk-hole { display: block; border-radius: 4px; box-shadow: 0 0 0 3px var(--w-paper); background: var(--w-raise); }
-.wk-aslist .wk-hole { display: grid; place-items: center; color: var(--w-ink); }
+/* A sheet with its own ink: a dress may set the shelf's ink anew, and not the plate it would stand on. (Regression, 2026-12-24.) */
+.wk-aslist .wk-hole { display: grid; place-items: center; background: var(--w-paper); color: var(--w-paper-ink); }
 .wk-lab { display: block; font-size: 17px; line-height: 1; padding: 9px 0 0; }
 .wk-tabs { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; }
 .wk-tab { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; padding-bottom: 3px; text-decoration: none; color: var(--w-ink-2); }
@@ -150,6 +152,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-shows > .wk-gl { flex: none; padding: 8px; box-sizing: content-box; border-radius: 8px; background: var(--w-deep); color: var(--w-hot); }
 .wk-leads { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 20px; }
 .wk-leads .wk-go { margin: 0; }
+/* What an answer leads to stays in sight at its foot, however long the answer is: SEE IT lay under the box's edge at 1728 by 934. */
+[data-form="desk"] .wk-shown:not(.wk-alone) .wk-leads { position: sticky; bottom: -26px; margin-bottom: -26px; padding: 12px 0 26px; background: var(--w-paper); }
 .wk-shown .wk-sq { border-top: 2px solid var(--w-paper-2); padding-top: 10px; margin: 10px 0 0; }
 .wk-shown .wk-sq p { font-size: 17px; }
 .wk-shown.wk-alone { height: auto; min-height: 0; overflow: visible; padding: 0; border: 0; }
@@ -333,6 +337,8 @@ ${HEADS} { font-family: var(--w-head); font-weight: var(--w-head-weight); text-t
 .wk-tc { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; padding: 9px 6px 8px 10px; border-left: 1.5px solid var(--w-faint); }
 .wk-tc > i { flex-basis: 100%; padding-top: 2px; font-style: normal; font-size: 15px; line-height: 1.15; color: var(--w-ink-2); }
 .wk-tc .wk-sg { gap: 3px; padding: 0 6px; }
+.wk-any { align-items: center; gap: 4px 20px; } .wk-any > p { flex-basis: 100%; margin: 0; font-size: 15px; line-height: 1.15; color: var(--w-ink-2); }
+.wk-any > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 16px; } .wk-any > span > b { font-size: 16px; color: var(--w-ink-2); }
 .wk-tc.wk-nowt { background: color-mix(in srgb, var(--w-hot) 20%, transparent); }
 .wk-tsum span { padding: 6px 8px; font-size: 16px; color: var(--w-ink-2); }
 .wk-tsum b { padding: 4px 10px; font-size: 24px; line-height: 1.1; }
@@ -483,7 +489,7 @@ ${SMALL} .wk-rule { gap: 18px; padding: 12px 0 8px; } ${SMALL} .wk-rule .wk-big 
 ${SMALL} .wk-tn, ${SMALL} .wk-trow, ${SMALL} .wk-tsum { grid-template-columns: 100px repeat(var(--w-turns, 8), minmax(0, 1fr)); } ${SMALL} .wk-tn::before { left: 112px; } ${SMALL} .wk-tw .wk-pic { display: none; } ${SMALL} .wk-tc { padding: 5px 3px 5px 5px; gap: 2px; } ${SMALL} .wk-tc .wk-sg { height: 25px; padding: 0 4px; font-size: 14px; } ${SMALL} .wk-tc .wk-sg b { font-size: 16px; } ${SMALL} .wk-tc > i { display: none; } ${SMALL} .wk-tw b { font-size: 14px; } ${SMALL} .wk-tsum span { font-size: 13px; }
 ${SMALL} .wk-onetop { gap: 18px; } ${SMALL} .wk-side h1 { margin-bottom: 8px; } ${SMALL} .wk-wd dt { width: 112px; } ${SMALL} .wk-wd dd { margin-left: 120px; } ${SMALL} .wk-cols { gap: 18px 24px; } ${SMALL} .wk-cols > * { flex-basis: 280px; }
 ${SMALL} .wk-side .wk-wd dt { float: none; width: auto; padding: 4px 0 0; } ${SMALL} .wk-side .wk-wd dd { margin-left: 0; padding: 2px 0 8px; }
-${SMALL} .wk-steps, ${SMALL} .wk-firsts, ${SMALL} .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } ${SMALL} .wk-ph { height: 150px; } ${SMALL} .wk-ph-row { gap: 12px; } ${SMALL} .wk-step2 p, ${SMALL} .wk-hards p { font-size: 16px; } ${SMALL} .wk-first .wk-gl { padding: 0; }
+${SMALL} .wk-steps, ${SMALL} .wk-firsts, ${SMALL} .wk-hards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } ${SMALL} .wk-ph { height: 150px; } ${SMALL} .wk-ph > em { left: 6px; top: 6px; width: 30px; height: 30px; font-size: 19px; } ${SMALL} .wk-ph-row { gap: 12px; } ${SMALL} .wk-step2 p, ${SMALL} .wk-hards p { font-size: 16px; } ${SMALL} .wk-first .wk-gl { padding: 0; }
 ${SMALL} .wk-abouts, ${SMALL} .wk-wrongs { grid-template-columns: minmax(0, 1fr); } ${SMALL} .wk-allw { columns: 4; } ${SMALL} .wk-allw a { min-height: 40px; } ${SMALL} .wk-rg { grid-template-columns: repeat(2, minmax(0, 1fr)); } ${SMALL} .wk-stops { grid-template-columns: repeat(4, minmax(0, 1fr)); } ${SMALL} .wk-eg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } ${SMALL} .wk-evt b { font-size: 17px; } ${SMALL}.wk-root blockquote { font-size: 19px; }
 [data-form="phone"] .wk-planned { left: ${P.gut - 6}px; } ${SMALL} .wk-wordtop { gap: 16px; margin: 6px 0 16px; } ${SMALL} .wk-wordtop .wk-big { font-size: 19px; }
 ${SMALL} .wk-nfs { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; } ${SMALL} .wk-nf { gap: 12px; padding: 9px 10px; } ${SMALL} .wk-nf-name { margin-bottom: 6px; } ${SMALL} .wk-nf-name b { font-size: calc(22px * var(--w-k)); } ${SMALL} .wk-nf-name span { font-size: 17px; }

@@ -204,7 +204,8 @@ function Shows(props: { readonly of: AnyEntry }) {
     }
   })();
   if (drawn === null) return null;
-  const sign = x !== of && of.kind === "t" ? of.it.sign : undefined;
+  // A stop is drawn by its sign already.
+  const sign = x !== of && x.kind !== "s" && of.kind === "t" ? of.it.sign : undefined;
   return (
     <div className="wk-shows">
       {drawn}

@@ -271,6 +271,7 @@
   .t-door-foot { position: sticky; bottom: 0; z-index: 5; margin: auto -16px 0; padding: 10px 16px max(12px, env(safe-area-inset-bottom)); background: var(--t-ground); } /* it takes its own room, so nothing stays under it */
   .t-lesson { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; height: 64px; padding: 0 6px 6px; }
   .t-lesson > p { grid-column: 1; align-self: stretch; align-content: center; padding: 14px 10px 3px 12px; font-size: 16.5px; line-height: 1.1; text-align: left; }
+  .t-table .t-lesson.t-lesson > p[data-long] { padding-block: 14px 0; font-size: 13.5px; line-height: 1.02; }
   .t-lesson-steps { position: absolute; z-index: 1; left: 19px; top: 6px; gap: 6px; }
   .t-lesson-steps i { width: 7px; height: 7px; background: color-mix(in srgb, var(--t-panel-ink) 25%, transparent); }
   .t-lesson-steps i[data-is=done] { background: var(--t-panel-ink); }
