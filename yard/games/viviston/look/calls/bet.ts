@@ -9,7 +9,7 @@ import { bowed, type Call, hung, placed } from './call.ts';
 const RAIDER = { k: 0.7, mid: [594, 112], hold: [236, 120], thick: 46, deck: [640, 52], fires: [[1168, 80], [1168, 125]], high: 60, turn: 0.07 } as const;
 export const bet: Call = {
   pictures: () => ['ship-1', 'beak-1', 'jaw-1', 'fire'],
-  desk: { mid: [1080, 262], unit: 1, her: lies, answers: { hold: { at: [96, 256, 400], thing: [668, 176, 230, 96, 4] }, lose: { at: [96, 384, 400], thing: [960, 176, 380, 120, 4] } } },
+  desk: { mid: [1080, 262], unit: 1, her: lies, answers: { hold: { at: [96, 250, 400], thing: [668, 176, 230, 96, 4] }, lose: { at: [96, 396, 400], thing: [960, 176, 380, 120, 4] } } },
   phone: { mid: [560, 118], unit: 0.44, answers: { hold: { at: [16, 120, 210], thing: [376, 82, 104, 44, 4] }, lose: { at: [16, 200, 210], thing: [500, 80, 170, 54, 4] } } },
   at({ mid, unit, now }, t, moved) {
     // It comes past her, is caught, and pulls: her hand gives a little, and has it again. When the bet is lost it goes off with what it has won.
