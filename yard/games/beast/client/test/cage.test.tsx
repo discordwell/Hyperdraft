@@ -753,15 +753,13 @@ describe("a dare judged as the replay plays", () => {
     expect(markup).toContain('data-dare-now="open"');
   });
 
-  // Regression (the coordinator's walk of One to One, 2026-12-23): a dare lost as its room clears is told `owed`, and
-  // `last` in the run's last fight. Both were heard, and their chips stood open until the page was gone.
+  // Regression (the coordinator's walk of One to One, 2026-12-23): a dare lost as its room clears is told `owed`. It
+  // was heard, and its chip stood open until the page was gone.
   it("are struck as they are heard lost, by the end of the fight too", () => {
     const open = [{ bet: 3, forfeit: 7, pays: 15, now: "open" }, { bet: 2, forfeit: 9, pays: 9, now: "open" }] as unknown as DareView["open"];
     const struck = (told: ReturnType<typeof toldAfter>): number => render(createElement(DareChips, { dare: { open, due: [], mat: null }, things: [], owed: [], box: BOX, told: told?.dares ?? [] })).split("data-struck=").length - 1;
-    for (const ev of ["owed", "last"]) {
-      const first = toldAfter(null, cue(ev));
-      expect([struck(null), struck(first), struck(toldAfter(first, cue(ev)))]).toEqual([0, 1, 2]);
-    }
+    const first = toldAfter(null, cue("owed"));
+    expect([struck(null), struck(first), struck(toldAfter(first, cue("owed")))]).toEqual([0, 1, 2]);
   });
 
   // A dare a door of his own judged in the turn is told again as the turn ends, before those the last door judges.

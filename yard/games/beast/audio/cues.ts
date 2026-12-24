@@ -437,7 +437,6 @@ export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
   ahead: "bars.up",
   lost: "dare.lost",
   owed: "dare.lost",
-  last: "dare.lost",
   // Its sign snaps; the bonk is heard as the loss lands on him (client/beats.tsx).
   forfeit: "dare.snaps",
   mat: "dare.mat",

@@ -904,8 +904,8 @@ export const terms: GameTerms = {
       forms: ["forfeits?"],
       short: `What a lost dare costs: ${dare.forfeit} health, and ${dare.step} more for each dare still open when you take it.`,
       page: [
-        "It lands at the start of the next turn. When the door that lost the dare cleared the room, it lands as your next fight starts; in the run's last fight it lands at once, but never takes your last health.",
-        "Nothing forgives a forfeit. Stunt Mat halves it, rounded down.",
+        "It lands at the start of the next turn. When the door that lost the dare cleared the room, it lands as your next fight starts; in the run's last fight nothing is owed.",
+        "Nothing else forgives a forfeit. Stunt Mat halves it, rounded down.",
       ],
       rules: ["dare.step", "dare.lost", "dare.cleared"],
     }),

@@ -16,6 +16,10 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { soundOf } from "../../audio/cues.ts";
+import { game } from "../../content/index.ts";
+import type { DareState } from "../../mechanics/types.ts";
+import { DARE } from "../../mechanics/types.ts";
+import { edit } from "../../test/helpers/cage-fixture.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import { audio } from "../audio.ts";
 import { GOING } from "../beats.tsx";
@@ -114,6 +118,24 @@ describe("the run's last fight won", () => {
         expect(arts, `${at} ms`).not.toContain(stanced(ROOM_DOOR_ART, "closed"));
       }
     expect(fights.at(-1)!.m.told?.gate).toBe("leaves");
+  });
+
+  // As asked (2026-12-24): once the run is won nothing costs anything any more. Two dares lost as he walked away took 17 of
+  // his health in the won run, and held the page so long that he stood at home again before it went.
+  it("costs him nothing for a dare still open or a forfeit booked, however little health he has, and tells of none", () => {
+    for (const [how, from, plain] of [["walked away", atTheDoor(), away], ["the spiders shut in", caught(press(cageBursts(caughtPart()), "endTurn:press")), won]] as const)
+      for (const hp of [1, 10, 60]) {
+        const owing = edit(from, (es) => {
+          es.run.hp = hp;
+          const d = es.enc.mech![DARE] as unknown as DareState;
+          d.open.push({ bet: 99, forfeit: 7, pays: 5, card: -1, from: 0 });
+          d.due.push(10);
+        }, game) as BeastState;
+        const after = press(owing, ends(owing));
+        expect([after.screen.screen === "over" && after.screen.result, after.run.hp], `${how} at ${hp}`).toEqual(["won", hp]);
+        const t = told(owing, ends(owing));
+        expect([t.heard, t.turns], `${how} at ${hp}`).toEqual([plain.heard, plain.turns]);
+      }
   });
 
   it("cuts to the ending at once with motion reduced", () => {
