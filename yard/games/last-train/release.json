@@ -1,14 +1,14 @@
 {
- "commit": "7d8004d5d6f0dc37a305fa1e3962e5b8f03e2170",
+ "commit": "901c79296c750e4256c4eec0555422820e54e5dc",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-24T18:35:52Z",
+ "moved": "2026-12-24T18:59:41Z",
  "news": {
-  "said": "The wiki's shelf is your train",
-  "at": "2026-12-24T18:35:52Z"
+  "said": "A start that stopped the page",
+  "at": "2026-12-24T18:59:41Z"
  }
 }
