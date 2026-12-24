@@ -15,7 +15,7 @@ import type { BeastSound } from "../audio/cues.ts";
 import { closing } from "./script-shots.ts";
 import { unlit } from "./all-along.ts";
 import { inQuiet } from "./quiet.ts";
-import { refuse, refusedBy, stoodUp } from "./skin/no.ts";
+import { refuse, refusedBy } from "./skin/no.ts";
 import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, follows, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { FAR } from "../mechanics/cage/foes/scp_1471.ts";
@@ -173,7 +173,6 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     event: (e) => soundOf(e, BOSSES),
     beat: beatSoundOf(HERO),
     touch: (what, on) => {
-      if (what === "refused" && on.kind === "card" && stoodUp(on.id)) return asked(touchSound("back", on.kind, on.id));
       // What is refused is seen as it is heard, and one No is over before the next is told.
       if (what === "refused" && !refuse(refusedBy(on.kind, on.id), performance.now())) return null;
       const sound = touchSound(what, on.kind, on.id);

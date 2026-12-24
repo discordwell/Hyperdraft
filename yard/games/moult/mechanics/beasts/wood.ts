@@ -217,8 +217,11 @@ export const WOOD: Table<WoodRule> = {
     worth: (a, r) => (a.mine.n >= r.deep ? -6 : 0),
   },
   halves: {
-    words: { name: "Sheds in halves", says: () => `It sheds as you do, the back half and then the front: 1 Might for every ${TUNING.per} Shell. Then it eats your old shell too, and heals.` },
+    // n: the Shell it had on as its last turn ended, which counts double as hers does. By hand, 2026-12-24: five meetings, nobody more than 2 health poorer.
+    // It lay there growing plate one turn in four, and what it shed was worth 3 Might.
+    words: { name: "Sheds in halves", says: () => `It sheds as you do, half by half: 1 Might for every ${TUNING.per} Shell, 2 if it was on last turn. Then it eats your old shell too, and heals.` },
     begins: (a, r) => plates(a.es, a.e, r.wears, r.is),
+    acted: (a) => void (a.mine.n = a.e.block),
   },
   either: {
     words: { name: "Two blows", says: () => "One if you end your turn in Shell, the other if you end it Soft." },
@@ -339,6 +342,9 @@ export const WOOD: Table<WoodRule> = {
   },
 };
 
+/** The Might in so much Shell that the Slater sheds: what it still had on from its last turn counts double. */
+const shedGives = (a: At, sheds: number): number => Math.floor((sheds + Math.min(sheds, a.mine.n)) / TUNING.per);
+
 export const WOOD_DEEDS = {
   tosses: {
     says: () => "throws your old shell at you",
@@ -368,7 +374,7 @@ export const WOOD_DEEDS = {
   watches: { says: () => "gets into your old shell if one lies there" },
   back: {
     says: (n) => `gains ${n} Might`,
-    now: (a) => Math.floor(Math.floor(a.e.block / 2) / TUNING.per),
+    now: (a) => shedGives(a, Math.floor(a.e.block / 2)),
     does(a, now) {
       loseBlock(a.es, unit(a.e), Math.floor(a.e.block / 2));
       say(a, "halfCast", now, "The back half comes off.");
@@ -377,7 +383,7 @@ export const WOOD_DEEDS = {
   },
   front: {
     says: (n) => `gains ${n} Might`,
-    now: (a) => Math.floor(a.e.block / TUNING.per),
+    now: (a) => shedGives(a, a.e.block),
     does(a, now) {
       say(a, "halfCast", now, "The front half comes off, and it eats it.");
       might(a.es, a.e, now, "halves");
