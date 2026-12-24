@@ -10,7 +10,7 @@ import { type Call, dyed, type G, hung, placed, shines } from './call.ts';
 /** In dots of the hand, that is seen the other way round: its size, the tip of its finger, from where on its arm goes on down as far as the page does; and how large it is. */
 const HAND = { w: 480, h: 523, tip: [162, 121], goes: 440, k: 0.92 } as const;
 /** In dots of his picture: where his gloves meet, and how large he is. */
-const HE = { gloves: [62, 24], k: 0.52 } as const;
+const HE = { gloves: [134, 24], k: 0.274 } as const;
 /** In dots of his ship: its size, where it is broken, and for each half how far it has drifted from there and how it lies. */
 const SHIP = { w: 1185, h: 242, broken: 610, k: 0.42, halves: [{ from: 0, to: 640, x: -46, y: -14, turn: 0.2 }, { from: 580, to: 1185, x: 62, y: 34, turn: -0.3 }] } as const;
 const LONG = 1180, made = new WeakMap<object, HTMLCanvasElement>();
@@ -42,7 +42,7 @@ export const afloat: Call = {
         g.fillStyle = '#6d675c'; for (let i = 0; i < 9; i++) { const a = i * 2.4 + now * 0.03, r = (70 + 17 * i) * unit; hung(g, { x: wreck.x + Math.cos(a) * r * 1.5, y: wreck.y + Math.sin(a) * r * 0.5 }, a * 3 + now * 0.2, unit * (0.7 + 0.12 * (i % 4)), [0, 0], () => { g.beginPath(); g.moveTo(-7, -2); g.lineTo(5, -4); g.lineTo(8, 2); g.lineTo(-4, 4); g.closePath(); g.fill(); }); }
         g.globalAlpha = 1;
         // Another of them is out of it, and holds up both arms.
-        if (found > 0.01) hung(g, { x: wreck.x + 40 * unit, y: wreck.y - (30 + 34 * found) * unit }, 0.3 - 0.2 * found, 0.2 * unit, HE.gloves as P, () => { g.globalAlpha = found; g.drawImage(art('pilot-holds'), 0, 0); g.globalAlpha = 1; });
+        if (found > 0.01) hung(g, { x: wreck.x + 40 * unit, y: wreck.y - (30 + 34 * found) * unit }, 0.3 - 0.2 * found, 0.105 * unit, HE.gloves as P, () => { g.globalAlpha = found; g.drawImage(art('pilot-holds'), 0, 0); g.globalAlpha = 1; });
       },
       draw(g, art, _web, near) {
         const im = art('fight-finger');

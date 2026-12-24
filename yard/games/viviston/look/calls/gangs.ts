@@ -3,7 +3,7 @@ import { AT } from '../../client/signals/moments.ts';
 import { comes, mix, rings, soft } from '../../client/signals/scene.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
-import { type Call, hung, type Lay, placed } from './call.ts';
+import { type Call, hung, type Lay, placed, shines } from './call.ts';
 
 /** In the dots of the picture: how large one is, its middle, and where it is torn; of each ship its middle, how long and how thick it is and which way it lies, for the pointer; and where a hand of hers has it, half as thick as it is there. */
 const TWO = { k: 0.66, mid: [560, 366], torn: [424, 552] } as const;
@@ -27,7 +27,7 @@ export const gangs: Call = {
       deeds: { slick: holds(SHIPS.slick), boarder: holds(SHIPS.boarder) },
       draw(g, art, _web, near) {
         const dark = mix(0.14, 1, soft(0, met * 0.8, t));
-        g.filter = `brightness(${(dark * (1 + 0.18 * Math.max(near('slick'), near('boarder')))).toFixed(2)})`; hung(g, at, turn, k, TWO.mid, () => g.drawImage(art('two-gangs'), 0, 0)); g.filter = 'none';
+        shines(g, dark * (1 + 0.18 * Math.max(near('slick'), near('boarder')))); hung(g, at, turn, k, TWO.mid, () => g.drawImage(art('two-gangs'), 0, 0)); g.filter = 'none';
         if (tears <= 0) return;
         // What flies off where they grind on one another.
         const beat = Math.floor(now * 14), part = now * 14 - beat, wide = 70 * unit;
