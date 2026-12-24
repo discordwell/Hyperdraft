@@ -45,6 +45,7 @@ const blame = (by: LieBy[] = []): string => by.map(({ name, cards, pays }) => (p
 export const SAYS = {
   money: (whose: string, n: number) => `${whose} money: ${n}. It pays for cards and for doors.`,
   actions: (whose: string, n: number) => `${whose} actions left this turn: ${n}.`,
+  actionsNext: (whose: string, n: number) => `${whose} actions next turn: ${n}.`,
   thievesCards: (n: number) => `The thieves' cards: ${n}. When one must burn and there is none, the guards win.`,
   /** 2026-12-23: it speaks of what lies there. On a monster you know, how much of what it needs is there; on a lie you know, what the heat adds; else both. */
   heat: (n: number, on: Card | undefined) => {
@@ -65,6 +66,8 @@ export const SAYS = {
   gone: (whose: string, n: number) => `${whose} thrown-away cards: ${n}. When the deck is empty, they are shuffled into a new one.`,
   drop: (keeps: number, over: number) => `You may keep ${keeps} cards. Carry ${over} out of your hand to throw ${over === 1 ? 'it' : 'them'} away.`,
   strength: (n: number) => `Strength ${n}. Power breaks it, and every money paid adds 1 to the power.`,
+  /** `purse`: what the thieves have for it. */
+  closed: (who: string | undefined, n: number, purse: number) => (who ? `Once it is closed, ${who} breaks it for ${n || 'no'} money${n > purse ? `, and they have ${purse}` : ''}.` : 'Nobody of their crew can break it.'),
   risk: (cards: string, money: string, office = false, by?: LieBy[], ends = false) => `What ${office ? 'a card that is no monster' : 'a lie'} would take now: ${cards} of the thieves' cards${money === '0' ? '' : ` and ${money} of their money`}.${blame(by)}${ends ? ' If it takes more than they have, the guards win.' : ''}`,
   purse: (n: number) => `${n} money for the doors of this break-in only.`,
   suspect: ({ name, need, worth, ...words }: Suspect, hot: boolean) => `${name}. ${words.text ? `${toReader(words)} ` : ''}Stolen, it is worth ${worth}. It needs ${need} heat${hot ? ': hot enough here for the guards to lock it up.' : '.'}`,
@@ -170,6 +173,8 @@ export interface Shown extends Beat {
   /** So much of its time the great curtain hangs: something comes of it in the house (`sent-ways.ts`). All of it if not said. */
   holds?: number;
 }
+/** The thieves have looked behind a curtain (`Peek`). */
+export interface Looked extends Beat { kind: 'look'; card: string; place: string }
 export interface Brought { side: 'guards' | 'thieves'; what: 'money' | 'cards'; n: number }
 type Raw = Record<string, unknown> & { what: string };
 
@@ -268,6 +273,15 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
       const lie = card.kind !== 'monster', tape = board.run?.door !== null ? 'They turn back' : lie ? 'They believed it' : 'They let it lie';
       return { kind: 'back', place: b.place, tape, lasts: 2.2, sound: 'away', set: { run: null }, says: null }; // written on the curtain (`Room`)
     }
+    case 'look': { // the guards know what lies there, and see that the thieves do now (`scp-laid-known`)
+      const card = b.card as string | null;
+      if (sideOf(board, 'thieves') !== 'you' || !card || !known(after.cards[card]) || place < 1) return null;
+      const { kind } = after.cards[card];
+      return {
+        kind: 'look', card, place: b.place as string, lasts: 1.5, sound: null, // the one in the cell stays shut until this one is gone: through an open door the name was read before it tore
+        says: `Behind the curtain of ${placeName(place).toLowerCase()}: ${name(card)}, ${kind === 'monster' ? 'a monster' : 'a lie'}`,
+      } satisfies Looked;
+    }
     case 'lock': {
       const { burned, burns, pays, had, brings, hand, set } = cameOf(b, all, board);
       return {
@@ -299,7 +313,8 @@ export function beat(raw: Record<string, unknown>, board: Scp, step: Step<Scp>):
     }
     case 'wreck': return { kind: 'wreck', words: 'Wrecked', targets: b.card ? [b.card as string] : [], says: `${name(b.card) ?? 'A door'} is wrecked` };
     case 'lost': return { kind: 'lost', words: 'Lost', targets: [b.card as string], says: `${name(b.card)} is lost` };
-    case 'show': return { kind: 'show', cards: b.cards, says: `Shown: ${((b.cards as string[]) ?? []).map(name).join(', ')}` };
+    case 'show': // theirs are read, as many as there are; your own you know. They stood for a quarter of a second (2026-12-24).
+      return { kind: 'show', cards: b.cards, ...(sideOf(board, 'guards') === 'foe' && { lasts: 2 + 0.6 * ((b.cards as string[]) ?? []).length }), says: `Shown: ${((b.cards as string[]) ?? []).map(name).join(', ')}` };
     default: return null;
   }
 }

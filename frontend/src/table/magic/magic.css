@@ -179,7 +179,7 @@
 @keyframes mx-under { from { opacity: 0; translate: 0 40%; } }
 .mx-unit[data-same] { margin-left: calc(var(--w) * -.7); }
 .mx-tab { width: calc(var(--w) * .27); height: calc(var(--w) * .3); overflow: hidden; border: 3px solid var(--edge); border-bottom: 0; border-radius: 7px 7px 0 0; background: var(--edge); }
-.mx-spent { position: absolute; left: 50%; top: 40%; z-index: 4; translate: -50% -50%; font-size: calc(var(--w) * .26); } .mx-spent .mx-pip { background: var(--mx-ink); color: #fff; box-shadow: 0 0 0 2px #fff; }
+.mx-spent { position: absolute; left: 50%; top: 40%; z-index: 4; translate: -50% -50%; font-size: calc(var(--w) * .19); } .mx-spent .mx-pip { background: var(--mx-ink); color: #fff; box-shadow: 0 0 0 2px #fff; }
 .mx-skull { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; border-radius: inherit; background: rgb(30 8 16 / .5); color: #fff; font-size: min(70px, calc(var(--w) * .38)); pointer-events: none; }
 .mx-other { position: relative; width: calc(var(--w) * .56); aspect-ratio: .84; flex: none; }
 /* What the fight would bring: a guest that is not there yet. */
@@ -206,8 +206,7 @@
 .mx-could i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-style: normal; font-size: 20px; }
 .mx-could i[data-whose=you] { background: var(--t-bad); } .mx-could i[data-whose=foe] { background: var(--t-good); } .mx-could i[data-whose=none] { background: #6d747b; }
 
-/* In a crowd on a phone: the painting, the numbers and the signs; the name comes with a hold. So it does where three signs would lie on it. */
-@container (max-width: 100px) { .mx .mx-unit > .mx-unit-in:has(> .mx-signs > i:nth-child(3)) > .mx-name { display: none; } }
+/* In a crowd on a phone: the painting, the numbers and the signs; the name comes with a hold. */
 @container (max-width: 62px) {
   .mx .mx-unit > .mx-unit-in > .mx-name { display: none; }
   .mx .mx-unit > .mx-unit-in > .mx-pt { min-width: 0; padding: .1em .25em 0; font-size: 14px; }
@@ -305,6 +304,8 @@
 [data-busy] :is(.mx-asked, .ty-offer) { pointer-events: none; } /* answered: it only stands there until what comes of it does */
 .mx-asked p { font: 700 20px/1.25 var(--t-font); }
 .mx :is(.mx-unit, .mx-other) > .t-chosen { right: 5px; top: 5px; } /* the question lies over the edge */
+.mx-less { --hit: 46px; position: absolute; left: -9px; bottom: -9px; z-index: 6; display: grid; place-items: center; width: var(--hit); height: var(--hit); padding: 0; border: 0; background: none; cursor: pointer; }
+.mx-less i { display: grid; place-items: center; width: 66%; height: 66%; border-radius: 50%; background: #fff; color: var(--mx-ink); box-shadow: 0 0 0 2.5px var(--mx-ink), 0 2px 6px rgb(0 0 0 / .45); font: 900 21px/1 var(--t-font); } .mx-less:hover i { background: var(--t-can); color: #fff; }
 .mx-count { display: inline-flex; gap: 5px; margin-left: 10px; vertical-align: -.05em; } .mx-count i { width: .72em; height: .72em; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--t-aim); } .mx-count i[data-got] { background: var(--t-aim); }
 .mx-asked-from { flex: none; width: 62px; height: 46px; overflow: hidden; border-radius: 8px; }
 .mx-answers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .mx-answers .t-button { min-height: 48px; font-size: 19px; background: #ece7da; color: var(--mx-ink); } .mx-answers .t-main { background: var(--t-accent); color: var(--t-accent-ink); }
@@ -359,7 +360,7 @@
   .mx-buttons { right: 6px; left: 6px; bottom: 6px; width: auto; display: flex; align-items: flex-end; gap: 6px; }
   .mx-buttons .t-controls { flex: 1; flex-direction: row; } .mx-buttons .t-controls .t-end { flex: 1; min-height: 46px; font-size: 16px; }
   .mx-beside { gap: 4px; } .mx-small.t-button { min-height: 44px; font-size: 13px; }
-  .mx-stack { right: 6px; width: 104px; top: 38cqh; } .mx-stack[data-left] { left: 6px; } .mx-item { width: 104px; } .mx-item:not([data-next]) { width: 92px; margin-right: 12px; } .mx-item + .mx-item { margin-top: -120px; } .mx-stack[data-apart] .mx-item + .mx-item { margin-top: 12px; }
+  .mx-stack { right: 6px; width: 104px; top: 38cqh; } .mx-stack[data-left] { left: 6px; } .mx-stack[data-low] { top: 71cqh; } .mx-item { width: 104px; } .mx-item:not([data-next]) { width: 92px; margin-right: 12px; } .mx-item + .mx-item { margin-top: -120px; } .mx-stack[data-apart] .mx-item + .mx-item { margin-top: 12px; }
   .mx-ability { font-size: 11px; } .mx-ability .t-painting { height: 54px; }
   .mx-asked { left: 50%; right: auto; bottom: 88px; width: max-content; max-width: 94cqw; transform: translateX(-50%); --mx-from: 0 18px; } .mx-asked[data-kind=mulligan] { width: min(94cqw, 380px); } .mx-asked[data-kind=mulligan] > div, .mx-asked[data-kind=mulligan] .mx-answers { width: 100%; flex-wrap: nowrap; } .mx-asked[data-kind=mulligan] .t-button { flex: 1; padding: 6px 8px; font-size: 17px; } .mx-asked p { font-size: 16px; } .mx-asked-from { width: 56px; height: 44px; }
   .mx-buried { right: 6px; left: 6px; top: auto; bottom: 94px; width: auto; height: 34cqh; justify-content: center; align-items: flex-end; } .mx-laid, .mx-laid section { gap: 5px; } .mx-laid section { width: calc(var(--across) * (var(--card) + 5px) - 5px); } .mx-laid section > b { margin-bottom: 2px; font-size: 14px; line-height: 17px; }

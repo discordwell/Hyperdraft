@@ -165,6 +165,30 @@ const plates = (stage: Stage, lie: Map<string, Box>, but?: string): Box[] => [..
   return c ? [{ ...o, x: c.x + o.x, y: c.y + o.y }] : [];
 });
 
+/** The arrows to the depths a held boat can go to stand in its line, and aside or a little higher where the numbers of whoever lies there
+ * already would be under one: on a phone it lay over them (2026-12-24). */
+function useSteps(root: React.RefObject<HTMLElement>, stage: React.RefObject<Stage>, lie: React.RefObject<Map<string, Box>>, held: string | undefined, m: Metrics) {
+  useLayoutEffect(() => {
+    const signs = root.current?.querySelectorAll<HTMLElement>('.dp-step');
+    if (!signs?.length || !stage.current) return;
+    const taken = plates(stage.current, lie.current!, held), { left, top } = root.current!.getBoundingClientRect(), start = m.lead + (m.phone ? 92 : 130) /* the name of the depth */, end = m.phone ? m.W - 4 : m.middle;
+    for (const sign of signs) {
+      sign.style.translate = '';
+      const all = [...sign.querySelectorAll(':scope > svg:first-child, :scope > .dp-plate')].map((e) => e.getBoundingClientRect()), from = Math.min(...all.map((r) => r.left)) - left, to = Math.max(...all.map((r) => r.right)) - left;
+      const up = Math.min(...all.map((r) => r.top)) - top, down = Math.max(...all.map((r) => r.bottom)) - top, box = { w: to - from + 6, h: down - up + 6 };
+      const cost = (dx: number, dy: number) => (from + dx < start || to + dx > end ? Infinity : taken.reduce((n, o) => n + covers({ x: (from + to) / 2 + dx, y: (up + down) / 2 + dy, ...box }, o), 0) + (Math.abs(dx) + 2 * Math.abs(dy)) * STEP_KEEPS);
+      let best = { dx: 0, dy: 0, cost: Infinity };
+      for (const dy of [0, -0.3, 0.3]) for (let k = -STEP_ASIDE; k <= STEP_ASIDE; k++) {
+        const it = { dx: k * box.w / 4, dy: dy * m.pitch, cost: cost(k * box.w / 4, dy * m.pitch) };
+        if (it.cost < best.cost || (it.cost === best.cost && Math.abs(it.dx) < Math.abs(best.dx))) best = it;
+      }
+      if (best.dx || best.dy) sign.style.translate = `${Math.round(best.dx)}px ${Math.round(best.dy)}px`;
+    }
+  });
+}
+const STEP_ASIDE = 16; // quarters of its own width it may stand off to either side
+const STEP_KEEPS = 0.6; // px² of a number it rather covers than to stand a pixel further off
+
 /** So wide is what a shot comes to, written over a finger, against the height of its plates. */
 const TOLD = { sure: 2.9, perhaps: 5.4 };
 /** Open water over the finger that points at `id`, or beside it: a thumb covers the boat itself and all that lies under it. */
@@ -348,6 +372,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   /** What the shot under a finger may cost the boat that fires it. */
   const cost = mark && held?.finger ? dearer(may.get(held.id), held.card.left ?? 0) : undefined;
   const lie = useSpread(play, stage, boats, m, focus);
+  useSteps(root, stage, lie, held?.id, m);
   const again = secondTap(play), taps = again === null ? null : aim === TABLE ? 'sea' : aim!.startsWith('thing:') ? aim!.slice(6) : held?.launches ? 'ghost' : 'step';
   const mine = !!held && isBoat(held.card);
   /** The boat under the pointer answers. */

@@ -176,11 +176,11 @@ def _looks(game: str, signs: list[dict], words: list[dict]) -> list[dict]:
             continue
         if not says:
             word = by[sign["to"]]
-            word["asks"] = [*word.get("asks", []), *looks, *map(meaning, looks)]
+            word["asks"] = [*word.get("asks", []), *looks, *map(meaning, looks), f"{looks[0]} icon symbol sign picture"]
         else:
             id = f"sign-{slug(key)}"  # `{heart 3 ×}` has no letter that `{heart 3}` has not
             id += f"--{n + 1}" if (n := sum(re.sub(r"--\d+$", "", a["id"]) == id for a in out)) else ""
-            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": looks[1:]})
+            out.append({"id": id, "on": "u:signs", "q": meaning(looks[0]), "a": says, "also": [*looks[1:], f"{looks[0]} icon symbol sign picture"]})
     return out
 
 
@@ -188,7 +188,21 @@ def _against(wiki: WikiPayload, mark: Mark) -> list[dict]:
     """What helps against each deck, as one asks for it."""
     helps = wiki.hints.helps if wiki.hints else {}
     return [{"id": f"against-{slug(d.id)}", "on": f"d:{slug(d.id)}", "q": f"What helps against {d.name}?", "a": mark(helps[d.id]),
-             "also": [f"how do I beat {d.name}", f"how do I win against {d.name}", f"how do I kill {d.name}", f"how do I stop {d.name}", f"what do I do against {d.name}", f"what is good against {d.name}", f"I lose to {d.name}"]} for d in wiki.decks if d.id in helps]
+             "also": [f"how do I beat {d.name}", f"how do I win against {d.name}", f"how do I kill {d.name}", f"how do I stop {d.name}", f"what do I do against {d.name}", f"what is good against {d.name}", f"I lose to {d.name}",
+                      *(f"how do I beat {x}" for x in _short(d.name, wiki))]} for d in wiki.decks if d.id in helps]
+
+
+def _short(name: str, wiki: WikiPayload) -> list[str]:
+    """What one calls a deck for short: the last word of its name, if no other deck has it, and no card."""
+    *more, last = name.split()
+    return [last] if more and sum(last in d.name.split() for d in wiki.decks) == 1 and not any(last in c.face.name for c in wiki.cards) else []
+
+
+def _with(wiki: WikiPayload, mark: Mark) -> list[dict]:
+    """How each deck wins, out of its own line."""
+    return [{"id": f"with-{slug(d.id)}", "on": f"d:{slug(d.id)}", "q": f"How do I win with {d.name}?", "a": mark(d.line),
+             "also": [f"how do I play {d.name}", f"what does {d.name} do", f"is {d.name} good", f"what is {d.name}",
+                      *(f"how do I win with {x}" for x in _short(d.name, wiki))]} for d in wiki.decks if d.id and d.line]
 
 
 def _kinds(game: str, line: str) -> list[str]:
@@ -293,6 +307,13 @@ def _shelf(e: dict) -> dict:
     return out
 
 
+def _own_first(asks: list[dict]) -> list[dict]:
+    """A question typed as it stands finds its own answer: no other one is also asked in just these words."""
+    plain = lambda said: " ".join(re.findall(r"[a-z]+|[0-9]+", re.sub("['’]", "", said.lower())))
+    own = {plain(a["q"]) for a in asks}
+    return [{**a, "also": [w for w in a["also"] if plain(w) == plain(a["q"]) or plain(w) not in own]} if "also" in a else a for a in asks]
+
+
 def entries(wiki: WikiPayload) -> dict:
     mark, hints = _marker(wiki), wiki.hints
     to = lambda name: f"c:{slug(name)}"
@@ -312,7 +333,7 @@ def entries(wiki: WikiPayload) -> dict:
               **({"first": i + 1} if i < FIRST else {}), **({"sign": sign} if (sign := signs.get(slug(g.term))) else {}),
               **({"shows": to(card)} if (card := shows.get(slug(g.term))) else {})} for i, g in enumerate(wiki.glossary)]
     listed = _signs_in_words(wiki.game, [sign for s in wiki.manual if s.id == "signs" for sign in _signs(s.paragraphs)], words)
-    asks = [*_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), *_against(wiki, mark), *_looks(wiki.game, listed, words)]
+    asks = _own_first([*_asks(wiki, pages, {c.face.name: to(c.face.name) for c in wiki.cards}, mark), *_with(wiki, mark), *_against(wiki, mark), *_looks(wiki.game, listed, words)])
     out = {
         "v": 1,
         "game": {"id": wiki.game, "title": wiki.title},

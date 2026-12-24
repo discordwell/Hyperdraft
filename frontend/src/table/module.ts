@@ -19,6 +19,8 @@ export interface DoorTopProps {
   onLearn?: () => void;
   /** The tutorial is being dealt. */
   busy: boolean;
+  /** While a deck that is ready is picked it lies aside, small, and this brings it back. */
+  back?: () => void;
 }
 
 export type CardOf<B extends Board> = B['cards'][string];
@@ -111,6 +113,10 @@ export interface Laying {
   ready: boolean;
   /** What the big button says. */
   word: string;
+  /** Each thing takes one, and a second press takes it back. */
+  once?: boolean;
+  /** The id of the move that says "no more", where fewer than are due are laid. Default: the one of kind `stop`. */
+  stop?: string;
 }
 
 export interface GameModule<B extends Board = Board> {
@@ -139,8 +145,8 @@ export interface GameModule<B extends Board = Board> {
    * then the page does without them. What they are, in a few words. */
   seasoned?: { kinds: readonly string[]; are: string };
 
-  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
-  Picture?: ComponentType<{ you: string; foe: string }>;
+  /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. `picks`: the decks lie there to be picked, and not only a `DoorTop`. */
+  Picture?: ComponentType<{ you: string; foe: string; picks?: boolean }>;
   /** Paints that picture ahead, where the game draws it itself: the shelf stands until it is done, and the box that was pressed opens into the
    * picture and not into the ground. Whoever pressed waits for it: end it yourself when it takes long. */
   paints?: () => Promise<unknown>;
@@ -231,6 +237,9 @@ export interface GameModule<B extends Board = Board> {
   endWord?: (move: Move, board: B) => string;
   /** What it does, said under the pointer or a held finger where its word does not say it all. Default: nothing. */
   endSays?: (move: Move, board: B) => string | undefined;
+  /** Whether a move ends the turn as well: while it is pointed out the big button makes it, with that word on it, for that is what it
+   * would do anyhow. Default: none does, and the button puts back what is held. */
+  endsToo?: (move: Move) => boolean;
   /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
   pickWord?: (move: Move, board: B) => string;
   /** Whether one click on a thing that answers the game's question, or whose one use asks for nothing (a hero's power), is the whole move: Undo
@@ -277,6 +286,9 @@ export interface GameModule<B extends Board = Board> {
   /** The spot that answers for another one, to a card that is held and cannot go to that itself: the cell for a door before it.
    * `spots`: those it can go to ("place:cell/2", "thing:k7"), each with its moves. What answers is lit and takes the card as the spot itself does. */
   leads?: (spot: string, spots: ReadonlyMap<string, readonly Move[]>, board: B, held: string) => string | null;
+  /** Your moves as a hand is to find them: another `placement` for one, or one once more from a card of the hand that something on the table
+   * takes (`source`). They keep their `id`: what is made is the server's own move. Default: as they came. */
+  moves?: (all: Move[], board: B) => Move[];
   /** What is said when a card out of the hand is let go on the board where nothing takes it and nothing there says why: where it goes. Default: nothing. */
   elsewhere?: (spots: ReadonlyMap<string, readonly Move[]>, board: B) => string | null;
   /** What stands over the answers to a question that nothing on the board leads to ("Choose two"). `was`: the board before the last step. Default: "Choose one". */

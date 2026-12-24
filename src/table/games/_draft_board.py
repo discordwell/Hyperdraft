@@ -80,7 +80,18 @@ def side(game: DraftGame, s: int, me: int, show: Any) -> dict[str, Any]:
         "pool": {c: g.pool[s].count(c) for c in "WUBRGC" if c in g.pool[s]}, "mana": mana,
         "land_drop": g.active == s and g.lands[s] < 1,
         "bodies": [show(i) for i in held if g.obj[i].card.creature and g.obj[i].card.evoke is None],  # the creatures in the hand that come to stay, for the tutorial
+        "first_lands": [show(i) for i in _first_lands(g, s, held)],  # and the lands to play first
     }
+
+
+def _first_lands(g: D.Game, s: int, held: list[str]) -> list[str]:
+    """Of the lands in the hand those that make a colour the cheapest creature there still waits for; all of them when none does."""
+    lands = [i for i in held if g.obj[i].card.land]
+    made = {c for i in g.bf if g.obj[i].ctl == s and g.obj[i].card.land for c in g.obj[i].card.taps or ""}
+    for body in sorted((g.obj[i].card for i in held if g.obj[i].card.creature), key=lambda card: card.mv):
+        if right := [i for i in lands if body.colors.difference(made).intersection(g.obj[i].card.taps or "")]:
+            return right
+    return lands
 
 
 def _passing(g: D.Game, o: D.Obj) -> set[str]:
@@ -190,8 +201,9 @@ def ask(game: DraftGame, me: int, show: Any) -> Optional[dict[str, Any]]:
     waits = D.being_aimed(g, a.seat) if a.window == "trigger" else None        # its targets are asked for one after another
     prompt = a.prompt if a.kind != "mulligan" else BEGINS[g.active == me]
     return {"kind": "divide" if a.window == "order" else kind, "prompt": prompt, "source": show(source) if source else None,
-            "options": options, "picked": [t for t in waits.tg if t is not None] if waits else [], "least": int(None not in a.options),
-            "most": len(waits.specs) if waits else 1}
+            "options": options, "picked": [t for t in waits.tg if t is not None] if waits else [] if a.again else list(a.got),
+            "least": int(None not in a.options), "most": len(waits.specs) if waits else 1,
+            **({"lay": {"of": a.of, "got": list(a.got), "again": a.again, "more": D.one_more(g, me)}} if a.of > 1 else {})}
 
 
 def came_of(was: dict[str, Any], now: dict[str, Any], thrown: Any) -> str:

@@ -47,7 +47,20 @@
 [data-dress=car] .mx-far .mx-heaps { padding-bottom: calc(var(--sill) + 4px); } [data-dress=car] .mx-near .mx-heaps { padding-top: calc(var(--sill) + 6px); } [data-dress=car] .mx-heaps .t-pile { width: 6cqh; }
 [data-dress=car] .mx-heaps .t-pile-count { background: #fdf6e6; color: var(--mx-ink); box-shadow: 0 0 0 2px var(--mx-ink); border-radius: 7px; font: 700 15px/1.2 var(--t-font); }
 /* A phone on its side: End turn lay over your piles, and a finger on the library ended the turn (finger, 2026-12-23). */
-@media (min-width: 701px) and (max-height: 500px) { [data-dress=car] .mx-near .mx-heaps { padding-right: 156px; } }
+@media (min-width: 701px) and (max-height: 500px) {
+  [data-dress=car] .mx-near .mx-heaps { padding-right: 156px; }
+  /* The strips are 40 px high there: heads, names and dice are as large as they let them be, and none is cut through (the critic, 2026-12-24). */
+  .mx[data-dress=car] { --sill: 7px; --rail: 270px; }
+  [data-dress=car] .mx-far .mx-horizon { padding: 4px 0 calc(var(--sill) + 3px); } [data-dress=car] .mx-near .mx-horizon { padding: calc(var(--sill) + 3px) 0 4px; }
+  .dc-foe { width: 34px; } .dc-foe .dr-person { top: 1px; } [data-dress=car] .mx-player { gap: 6px; }
+  [data-dress=car] .dr-die { width: 50px; } [data-dress=car] .dr-die > b { font-size: 22px; -webkit-text-stroke-width: 3px; }
+  [data-dress=car] .mx-player[data-who] .mx-who, [data-dress=car] .mx-player[data-who=foe]:has(.dr-lamp) .mx-who { left: 146px; font-size: 17px; }
+  [data-dress=car] .mx-mana { left: 200px; font-size: 16px; }
+  [data-dress=car] .mx-far .mx-player[data-who] .mx-who, [data-dress=car] .mx-far .mx-mana { top: calc(50% - var(--sill) / 2); bottom: auto; translate: 0 -50%; }
+  [data-dress=car] .mx-near .mx-player[data-who] .mx-who, [data-dress=car] .mx-near .mx-mana { top: calc(50% + var(--sill) / 2); bottom: auto; translate: 0 -50%; }
+  [data-dress=car] .mx-player .dr-lamp, [data-dress=car] .mx-player[data-who=foe] .dr-lamp { width: 36px; height: 54px; }
+  [data-dress=car] .mx-life em, [data-dress=car] .mx-life .t-then { font-size: 21px; -webkit-text-stroke-width: 4px; }
+}
 [data-dress=car] .mx-backs { top: -18px; right: 156px; } [data-dress=car] .mx-far:has(.mx-exile) .mx-backs { right: 222px; } /* between the last window and the piles */ [data-dress=car] .mx-backs > .mx-back { width: 44px; } [data-dress=car] .mx-backs > .mx-back:has([data-won]) { width: 74px; margin: 20px 0 0 2px; }
 
 /* a creature: as wide as its painting is, and a row leaves little above and below it */
@@ -94,9 +107,11 @@
   [data-dress=car] .mx-player { padding-left: 4px; gap: 0; } .dc-foe { width: 40px; } [data-dress=car] .dr-die { width: 48px; } [data-dress=car] .dr-die > b { font-size: 21px; -webkit-text-stroke-width: 3px; } [data-dress=car] .mx-player .dr-lamp { width: 32px; height: 50px; } [data-dress=car] .mx-player[data-who=foe] .dr-lamp { position: absolute; left: 92px; bottom: var(--sill); height: 50px; } .t-table[data-game=draft] :is(.mx-unit, .mx-other) > .t-chosen { top: 24px; font-size: 17px; } [data-dress=car] .mx-player .mx-who { display: none; }
   [data-dress=car] .mx-life em, [data-dress=car] .mx-life .t-then { left: calc(100% - 3px); gap: 3px; font-size: 21px; -webkit-text-stroke-width: 4px; } [data-dress=car] .mx-life .t-then { left: calc(100% + 8px); } [data-dress=car] .mx-life :is(em, .t-then)::before { width: 11px; height: 14px; } [data-dress=car] .mx-player:has(.dr-lamp) .mx-life :is(em, .t-then) { top: calc(50% - 24px); } /* over the lamp, which stays */
   [data-dress=car] .mx-mana { display: none; } [data-dress=car] .mx-heaps { gap: 9px; } [data-dress=car] .mx-heaps .t-pile { width: 24px; } [data-dress=car] .mx-heaps .t-pile-count { font-size: 11px; box-shadow: 0 0 0 1.5px var(--mx-ink); }
+  [data-dress=car] .mx-heaps:has(.mx-exile) { display: grid; grid-template-columns: 24px 21px; align-content: center; gap: 5px 9px; } [data-dress=car] .mx-heaps:has(.mx-exile) .t-pile { width: auto; } [data-dress=car] .mx-heaps:has(.mx-exile) .t-pile:first-child { grid-row: 1 / 3; align-self: center; } /* three side by side were 13 px wide: the exiled cards lie under the graveyard */
   [data-dress=car] .mx-backs { top: -30px; right: auto; } [data-dress=car] .mx-backs > .mx-back { width: 30px; } [data-dress=car] .mx-backs > .mx-back:has([data-won]) { width: 34px; margin: 28px 0 0; } .t-table[data-game=draft] .mx-unit-in { border-width: 3px; } .t-table[data-game=draft] .mx-unit { border-radius: 9px; }
   [data-dress=car] .mx-buttons { width: auto; right: 8px; bottom: 6px; } [data-dress=car] .t-controls:not(:has(.t-end)) { padding-right: 92px; } [data-dress=car] .t-controls .t-end { flex: none; width: 82px; min-height: 82px; font-size: 15px; padding: 7px; } [data-dress=car] .t-controls .t-undo { width: 58px; min-height: 58px; font-size: 14px; padding: 0; }
   .t-table[data-game=draft] .mx-name, .t-table[data-game=draft] :is([data-frame=W], [data-frame=M]) > .mx-unit-in > .mx-name { top: 0; bottom: auto; padding: .25em .4em .9em; background: linear-gradient(rgb(16 14 40 / .84) 45%, transparent); font-size: max(11px, min(8cqw, 170cqw / var(--chars, 16))); } .t-table[data-game=draft] .mx-signs { top: auto; bottom: 3px; left: 3px; max-width: 52cqw; } .t-table[data-game=draft] .mx-counters { top: 19px; }
+  .t-table[data-game=draft] .mx-signs:has(> i:nth-child(3)) { gap: 1px; max-width: 58cqw; } .t-table[data-game=draft] .mx-signs:has(> i:nth-child(3)) > i { width: 15px; height: 15px; } /* three of them lie under the name and not on it (the critic, 2026-12-24: Vampire Nighthawk had lost his) */
   /* In a fight the lanes fill the table: it lies across your hand, which has nothing to do just then. */
   .t-table[data-game=draft]:has(.mx[data-fight]) .t-announce-card { top: auto; bottom: max(94px, (100dvh - var(--t-strip)) * .388 - 174px); } /* over the buttons, and where there is room over the foot of the hand */
 }

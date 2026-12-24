@@ -24,6 +24,15 @@ def _old_programs(s, i, r, p):
     return list(seen.values())
 
 
+def _no_old(s, i, r, p):
+    """Why there is none: nothing was run yet, or all of it costs too much, or finds nothing to run on."""
+    seat = s.seats[i]
+    if not seat.spent:
+        return "You have run no program in this match"
+    least = min(_old_price(s, i, x) for x in seat.spent)
+    return f"The cheapest costs {least}, you have {seat.compute}" if least > seat.compute else "None you can pay for finds anything to run on"
+
+
 def _old_price(s, i, x):
     return C.price(s, i, s.names[x])
 
@@ -102,9 +111,9 @@ CARDS = (
     chassis("Subroutine Core", 3, 3, 7, 2, "+2 power this turn each time you run a program.",
             on={"program": _this_turn(2)}),
     chassis("Containment Scribe", 3, 1, 6, 2, "Each time you run a program, their workshop loses 2.",
-            on={"program": lambda s, i, r, p, card: C.hurt(s, 1 - i, 2, "Containment Scribe")}),
+            on={"program": lambda s, i, r, p, card: C.hurt(s, 1 - i, 2, "Containment Scribe", fires=r.id)}),
     chassis("Loop Engine", 4, 3, 8, 2, "", acts=(
-        C.Act("Run a program again that you ran before in this match", _once_more, targets=_old_programs, price=_old_price),)),
+        C.Act("Run a program again that you ran before in this match", _once_more, targets=_old_programs, price=_old_price, lacks=_no_old),)),
     chassis("Recursive Sentinel", 5, 4, 10, 3, "The first program you run each turn runs twice.", on={"twice": True}),
     chassis("Endurance Frame", 9, 5, 12, 3, "Costs 1 less for each program you have run this match.",
             on={"price": lambda s, i: -len(s.seats[i].spent)}),
@@ -114,7 +123,7 @@ CARDS = (
     weapon("Logic Lance", 2, 4, 1, "In a fight its robot hits the chassis, past every part on it.", needle=True),
     weapon("Heuristic Lance", 2, 3, 1, "+1 power for good each time you run a program.",
            on={"program": lambda s, i, r, p, card: setattr(p, "plus", p.plus + 1)}),
-    weapon("Cipher Rotor", 3, 5, 2, "What its robot knocks off goes to your hand.", on={"takes_parts": True}),
+    weapon("Cipher Rotor", 3, 5, 2, "What its robot knocks off goes to your hand, if this part stays on.", on={"takes_parts": True}),
     # armour and gadgets
     armour("Containment Lattice", 2, 0, 5, "Weld it on a robot of theirs. While it is outermost, that robot cannot "
            "attack or block.", on={"shuts": True}, keeps="gone"),

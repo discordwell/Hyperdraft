@@ -813,9 +813,7 @@ def reckon(f: Floor, seat: int) -> tuple[int, int, dict[str, int]]:
     is left out (``forecast``)."""
     if f.winner is not None or f.phase == "deal":
         return 0, f.seats[seat].capital, {}
-    g = f.copy()
-    g.log = []
-    g.quiet, g.ask, g.phase, g.sent, g.blocks = True, None, "main", [], {}
+    g = _left_alone(f)
     s = g.seats[seat]
     while g.winner is None:
         last, paid = g.active == seat, s.paid
@@ -823,6 +821,26 @@ def reckon(f: Floor, seat: int) -> tuple[int, int, dict[str, int]]:
         if last:
             return s.paid - paid, s.capital, takes(g.log, seat)
     return 0, s.capital, takes(g.log, seat)
+
+
+def next_cash(f: Floor, seat: int) -> int:
+    """The Cash ``seat`` has as its next turn begins, if nobody does anything more: with what its cards give it then."""
+    if f.winner is None and f.phase != "deal":
+        g = _left_alone(f)
+        _finish(g)
+        if g.winner is None and g.active != seat:
+            _finish(g)
+        if g.winner is None:
+            return g.seats[seat].cash
+    return min(CASH_MOST, f.seats[seat].cash_most + 1)
+
+
+def _left_alone(f: Floor) -> Floor:
+    """A copy on which nothing is asked, lined up or sprung any more: its turns can be ended one after the other."""
+    g = f.copy()
+    g.log = []
+    g.quiet, g.ask, g.phase, g.sent, g.blocks = True, None, "main", [], {}
+    return g
 
 
 def ready_again(f: Floor, p: Piece) -> None:
@@ -1024,6 +1042,7 @@ def apply(f: Floor, move: Move) -> Optional[str]:
             return "You cannot repay that much"
         f.cash(me, -move[2])
         f.clear(p, move[2])
+        f.settle()      # a hurt Bull Calf may have lived on the Health of its Debt
         return None
     if kind == "use":
         p = f.find(move[1])
@@ -1171,7 +1190,7 @@ def turns_up(f: Floor, move: Move) -> bool:
     kind = move[0]
     if kind in ("end", "keep"):
         return True
-    if kind in ("swap", "pick", "repay", "send", "back", "block", "unblock"):
+    if kind in ("swap", "pick", "send", "back", "block", "unblock"):
         return False
     if not f.quiet and may_spring(f, move):
         return True

@@ -4,6 +4,7 @@
  * synth from what is in `audio/stuff.ts`; the crackle of the fire is that of the yard's Last Train.
  */
 import type { MagicBoard } from '../../magic';
+import { crack } from '../../magic/crack';
 import { hears } from '../../magic/hears';
 import type { Palette, Voice } from '../../audio';
 import { bell, creak, drone, embers, flame, knock, MODES, note, paper, struck, thud, wood } from '../../audio/stuff';
@@ -76,6 +77,20 @@ const voices: Record<string, Voice> = {
     }
   }),
   beater: v(260, -6, (s) => beam(s, 0, s.vary(118, 0.05))),
+  arrives: v(1500, 1, (s) => s.hall(1.2, 1300, -11, () => { // one that may end the match sets its foot down: all of the loom takes it, and the warp goes on shaking
+    beam(s, 0, 74, 1.3);
+    thud(s, 0, 52, 0.42, 1.1);
+    wood(s, 0.004, 147, 1, 0.3);
+    s.burst({ at: 0, dur: 0.16, type: 'bandpass', freq: s.vary(640, 0.06), to: 260, q: 0.6, attack: 0.001, peak: 1.6 });
+    cloth(s, 0.02, 0.5, 1100, 160, 0.8);
+    for (const [i, name] of (['D2', 'A2', 'D3', 'F3'] as const).entries()) gut(s, 0.05 + i * 0.03, note(name), 1.1, 0.6 - i * 0.08);
+    threads(s, 0.04, 0.4, 16, 700, 2600, 0.45, 1.5);
+  }), 2),
+  climb: v(330, -10, (s) => { // a thread is drawn up under one after the other
+    gut(s, 0, note('D4'), 0.28, 0.9);
+    wood(s, 0, 294, 0.45, 0.06);
+    threads(s, 0, 0.05, 4, 1500, 3200, 0.35);
+  }),
   bloom: v(620, -11, (s) => { // a flower opens on the cloth
     threads(s, 0, 0.13, 9, 900, 2600, 0.5, 0.8);
     gut(s, 0.03, note('D4'), 0.5, 0.8);
@@ -189,6 +204,7 @@ const voices: Record<string, Voice> = {
     s.burst({ at: 0, dur: 0.07, type: 'bandpass', freq: 1100, q: 0.6, attack: 0.001, peak: 1.2 });
     embers(s, 0.05, 0.5, 16, 0.6);
   }),
+  bolt: v(1100, -1, crack), // out of the sky over the hall
   slay: v(420, -3, (s) => { // shears, driven in
     struck(s, { at: 0, f: s.vary(1240, 0.03), ring: 0.16, peak: 0.55, modes: MODES.steel, dull: 0.8 });
     beam(s, 0, s.vary(104, 0.04), 1.1);

@@ -12,7 +12,7 @@ interface Behind {
   heat: number;
   card: Card;
 }
-type Raw = { what: string; card?: string | null; worth?: number; behind?: Behind[] };
+type Raw = { what: string; winner?: string; card?: string | null; worth?: number; behind?: Behind[] };
 
 /** The last step in which the thieves stood at this curtain and turned back, since the card that is there now was laid. */
 export function turnedBack(steps: readonly Step<Scp>[], place: string): Step<Scp> | null {
@@ -37,7 +37,7 @@ export function Story({ steps, onRound }: { steps: readonly Step<Scp>[]; onRound
   const guards = sideOf(last, 'guards') === 'you', behind = told.behind ?? [];
   if (!behind.length) { // every curtain has been opened: then the last one
     const open = raws.filter((b) => b.what === 'steal' || b.what === 'lock' || b.what === 'lie').pop(), card = open?.card ? last.cards[open.card] : undefined;
-    if (!open || !known(card)) return null;
+    if (!open || !known(card) || (told.winner === 'you' && open.what !== 'lie')) return null; // what won it hangs on the wall itself (`Ending`)
     return <div className="scp-story"><p>The last curtain</p><div><Opened card={card} late={0}><b data-lie={open.what === 'lie' ? '' : undefined}>{open.what === 'lie' ? 'A lie' : `${open.what === 'steal' ? 'Stolen' : 'Locked up'} +${open.worth}`}</b></Opened></div></div>;
   }
   return (

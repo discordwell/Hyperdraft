@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { Step } from '../../types';
-import { lineOf, roundsOf, turningOf, wentBy, type Round } from './rounds';
+import { roundsOf, tellOf, turningOf, wentBy, type Round } from './rounds';
 import { Story } from './Story';
 import type { CatCard, CatsBoard, House, Who } from './types';
 
@@ -54,7 +54,7 @@ const card = (id: string) => (CARDS[id] ? ({ key: id, name: CARDS[id] } as CatCa
 function line(best: string, other: string, place: Round['place'], winner: Who, was: { you?: House; foe?: House }, is: { you?: House; foe?: House }, without: Partial<Round['without']>, beats: object[] = []) {
   const [before, after] = [was, is].map(({ you = house({}), foe = house({}) }) => ({ you, foe })) as unknown as CatsBoard[], lead = ({ you, foe }: CatsBoard) => you.score - foe.score, swing = lead(after) - lead(before);
   const round = { round: 1, n: 1, place, winner, best, other, swing, before, after, beats, without: { cats: {}, sick: {}, ...without } } as unknown as Round;
-  return `${lineOf(round, card)}. ${wentBy(swing)}.`;
+  return `${tellOf(round, card).line}. ${wentBy(swing)}.`;
 }
 const four = ['a', 'b', 'c', 'd'];
 const sends = (by: string, does: string, side: Who, from: string, to: string, cats = four, to_side = side) => cats.map((cat) => ({ kind: 'moves', cat, sent_by: by, does, side, place: from, to_side, to_place: to }));
@@ -81,6 +81,15 @@ it('names who made a bowl sick, and says so where it was sick already', () => {
   expect(line('phantom', 'toby', 'bowl', 'foe', { you: well }, { you: sick }, { cats: { hairball: 2 }, sick: { you: 3 } }, [{ kind: 'fills', cat: 'hairball', side: 'you' }])).toBe('Hairball came to your bowl, and everybody there got sick. 17 points their way.');
   expect(line('phantom', 'toby', 'bowl', 'you', { you: sick }, { you: house({ bowl: [...four, 'hairball', 'phantom', 'toby'], each: [0, 2, -1], sick: true }) }, { sick: { you: 6 }, won: 1 })).toBe('The Phantom beat Toby for the bowl, but everybody there is sick. 2 points their way.');
   expect(line('kevin', 'x', 'bowl', 'foe', { foe: house({ bowl: four }) }, { foe: house({ bowl: ['kevin'], couch: [...four, 'x'] }) }, { cats: { kevin: 0 } }, [{ kind: 'sick', side: 'foe' }, ...sends('kevin', 'drives', 'foe', 'bowl', 'couch', [...four, 'x'])])).toBe('Loud Kevin drove 5 cats from their bowl to their couch. 9 points your way.'); // well again before the round is over
+});
+
+it('the head over a round is that of the cat its line tells of', () => { // 2026-12-24: the Doctor sent ten cats away, and another cat looked down on it
+  const board = (turn: number, foe: number, trick: object | null) => ({ turn, rounds: 2, you: house({}), foe: house({ couch: ['b'], more: foe }), trick, cards: { a: card('phantom'), b: card('landlord') } });
+  const steps = [board(1, 0, { by: 'you' }), board(2, 5, { by: 'you' }), board(3, 9, null)].map((b, n) => ({
+    n, undoes: null, board: b, beats: n ? [{ kind: 'fight', winner: 'you', lead: 'a', answer: 'b', place: 'bowl', without: n === 1 ? { cats: { b: 0 }, sick: {}, won: -5 } : { cats: {}, sick: {}, won: 0 } }] : [],
+  })) as unknown as Step<CatsBoard>[];
+  const { container } = render(<Story steps={steps} onRound={() => {}} />);
+  expect([...container.querySelectorAll('.cats-story-cat')].map((head) => head.getAttribute('data-look'))).toEqual(['b', 'a']);
 });
 
 it('says beside who won what brought half of it or more', () => {

@@ -84,8 +84,8 @@ rule("Hero of Bladehold", attacks(lambda c: c.token("Soldier", 2, tapped=True, a
 
 
 def _tap_kithkin(c):
-    for _ in range(3):
-        c.tap(c.pick([o.id for o in mine(c.g, c.ctl) if named(o, "Kithkin") and not o.tapped], "Tap a Kithkin"))
+    for one in c.picks([o.id for o in mine(c.g, c.ctl) if named(o, "Kithkin") and not o.tapped], "Tap three Kithkin", 3):
+        c.tap(one)
 
 
 rule("Cloudgoat Ranger", etb(tokens("Kithkin Soldier", 3)),

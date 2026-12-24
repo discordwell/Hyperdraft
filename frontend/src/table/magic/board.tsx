@@ -14,17 +14,20 @@ import { Arrow, CardBack, Controls, Hand, MoveButton, Painting, Pile, Place, Que
 import { changeAt, diesByDefault, fatesOf } from '../kit/compare';
 import { Tick } from '../kit/icons';
 import { still } from '../kit/motion';
-import { Blows } from './Blows';
+import { standsBeside } from './beside';
+import { Blows, standsIn } from './Blows';
 import { InAir, clockOf, metIn, useAir, useFallen, useFlying, useForetold } from './clock';
 import { Face } from './face';
 import { fit } from './fit';
 import { useGift } from './gift';
 import type { Point } from '../kit/drift';
+import { Rises, useRises } from './rises';
 import { boundFor, goesOn, goingsOf, takesOver, useHeldUp, useStepsAside, type Going } from './held';
 import { covers, keeps } from './kept';
 import { Known, knownBy } from './known';
 import { Undone, comesToNothing } from './countered';
 import { plain, type Dress } from './dress';
+import { Less, withLaid } from './lay';
 import { Loose } from './loose';
 import { Cost, Pip, frameOf, landColour, withSigns } from './mana';
 import { giftOf } from './rules';
@@ -71,10 +74,13 @@ function useSoon(): Play<MagicBoard> {
 
 /** Pointed out, or already chosen while the next is asked for. */
 function useChosen(id: string): boolean {
-  const { marked, board } = usePlay<MagicBoard>();
-  return !!marked?.targets.includes(id) || !!board.ask?.picked.includes(id);
+  const { marked, board, laid } = usePlay<MagicBoard>();
+  return !!marked?.targets.includes(id) || !!board.ask?.picked.includes(id) || (laid.has(id) && !board.ask?.lay?.again);
 }
 const Chosen = () => <span className="t-chosen" data-say="Chosen. Press it again to take it back."><Tick /></span>;
+
+/** Of the cards of the hand, one that is to be thrown away. */
+const Picked = ({ id }: { id: string }) => (useChosen(id) ? <Chosen /> : null);
 
 // ------------------------------------------------------------------------------------------------ what stands on the table
 
@@ -95,7 +101,7 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
   const crosses = crossesTo(fate);
   const hurt = ((preview?.board as MagicBoard | undefined)?.cards[id]?.damage ?? 0) - (card?.damage ?? 0);
   const worn = board.you.others.concat(board.foe.others).filter((o) => board.cards[o]?.on === id);
-  const [p, t] = card?.base ?? [], art = card ? drawn(card.art) : null, body = useCovered(art);
+  const [p, t] = card?.base ?? [], art = card ? drawn(card.art) : null, body = useCovered(art), rises = useRises(id), is = rises?.was ?? card, late = rises?.late; // one of a row that rises has its new numbers as it is reached
   const fresh = waits(ghost && preview ? (preview.board as MagicBoard) : board, id);
   const more = (now: number | undefined, printed: number | undefined) => (now === undefined || printed === undefined || now === printed ? undefined : now > printed ? 'up' : 'down');
   const counters = card?.counters?.['+1/+1'], pays = !ghost && spent(board, preview?.board as MagicBoard | undefined, id);
@@ -109,10 +115,10 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
       <span ref={body} className="mx-unit-in">
         <Painting art={art} width={250} focus="50% 28%" />
         <b className="mx-name" style={{ '--chars': card?.name?.length ?? 1 } as CSSProperties}>{card?.name}</b>
-        <Signs card={card} waits={fresh} />
+        <Signs card={is} waits={fresh} />
         {(card?.power !== undefined || (ghost && has(card, 'Creature'))) && (
           <span className="mx-pt">
-            <span data-way={more(card?.power, p)}>{ghost ? card?.power ?? '?' : <Stat of={`${id}.power`} label="Power" floats={false} />}</span><i>/</i><span data-way={more(card?.toughness, t)}>{ghost ? card?.toughness ?? '?' : <Stat of={`${id}.toughness`} label="Toughness" floats={false} />}</span>
+            <span data-way={more(is?.power, p)}>{ghost ? card?.power ?? '?' : <Stat of={`${id}.power`} label="Power" floats={false} late={late} />}</span><i>/</i><span data-way={more(is?.toughness, t)}>{ghost ? card?.toughness ?? '?' : <Stat of={`${id}.toughness`} label="Toughness" floats={false} late={late} />}</span>
           </span>
         )}
         {!!counters && <span className="mx-counters" data-say={countersSay(card!)}><Stat of={`${id}.counters.+1/+1`} /></span>}
@@ -124,6 +130,7 @@ function Creature({ id, ghost = false, doom, maybe, mark, same }: { id: string; 
       {maybe && <span className="mx-skull" data-say="It may die: that depends on what is still to be chosen."><Question /></span>}
       {pays && !falls && <span className="mx-spent" data-say={SPENT}><Pip of="T" /></span>}
       {chosen && <Chosen />}
+      <Less id={id} />
       {mark}
     </Thing>
   );
@@ -201,18 +208,19 @@ function Player({ who, name, fight }: { who: Who; name: string; fight: Combat | 
   const [least, most] = fight?.result?.between?.[who] ?? [fight?.result?.[who], fight?.result?.[who]];
   // A move weighed in a fight is told with its blows: the life a ninja's coming gives them is a part of how that fight ends.
   const whole = fightOf(preview?.board as MagicBoard | undefined)?.result, change = whole ? null : preview?.change(`${who}.life`);
-  const { then: will, went } = useArrival(side.life, least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !change ? { least, most, asked: !!board.ask /* told anew then: a part of it may have come true already */ } : null, 0), after = will ?? went;
-  const to = typeof change?.to === 'number' ? change.to : null, says = lifeSays(board, who, after ?? (to === null ? null : { least: to, most: to }), after && fight);
+  const { then: will, went } = useArrival(side.life, least !== undefined && most !== undefined && (least !== side.life || most !== side.life) && !change ? { least, most, asked: !!board.ask /* told anew then: a part of it may have come true already */ } : null, 0);
+  const to = typeof change?.to === 'number' ? change.to : null, dies = to !== null && to <= 0 && side.life > 0; // a spell that wins is told like a blow that does (the critic, 2026-12-24: "-1" beside the die read "d1")
+  const after = will ?? went ?? (dies ? { least: to!, most: to! } : null), says = lifeSays(board, who, after ?? (to === null ? null : { least: to, most: to }), after && !dies ? fight : null);
   const waits = board.ask?.kind === 'mulligan' ? board.active === who : who === 'you' && table.yours; // before the first turn, who begins
   return (
     <Thing id={side.id} className="mx-player" data-who={who} data-low={side.life <= 5 ? '' : undefined} label={name} data-say={says}>
       {Portrait && <Portrait who={who} name={name} deck={table.page!.decks[who].id} waits={waits} />}
       <span className="mx-who">{name}</span>
       <span className="mx-life" data-say={says}>
-        <Here.Provider value={(whole ? { ...play, preview: { ...preview!, change: () => null } } : play) as unknown as Play}><Life
+        <Here.Provider value={(whole || dies ? { ...play, preview: { ...preview!, change: () => null } } : play) as unknown as Play}><Life
           who={who} broken={side.life <= 0 && !coming} now={<span ref={play.bind(`stat:${who}.life`)} data-above="" data-late={felt}><Stat of={`${who}.life`} label="Life" held late={felt} floats={false} /></span>}
           after={after && (
-            <em data-way={after.least < side.life ? 'bad' : 'good'} data-dead={after.most <= 0 ? '' : undefined} data-went={will ? undefined : ''} title={after.least < after.most ? 'It depends on what is still to be chosen' : undefined}>
+            <em data-way={after.least < side.life ? 'bad' : 'good'} data-dead={after.most <= 0 ? '' : undefined} data-went={will || dies ? undefined : ''} title={after.least < after.most ? 'It depends on what is still to be chosen' : undefined}>
               {after.least <= 0 ? <Skull /> : after.least}{after.most > Math.max(0, after.least) && <><i>–</i>{after.most}</>}
             </em>
           )}
@@ -295,7 +303,8 @@ function hangs(id: string, lies: HTMLElement | null): Hangs | null {
 
 /** The spells and abilities on their way. A spell stays where it was read or let go, until it goes from there to its place or to whom
  *  it is aimed at; an ability goes out from the card that has it. Only what waits for your answer, and what comes from nowhere on the
- *  table, lies in a pile at the right, the next one on top, or at the left where it would lie on what it is aimed at. */
+ *  table, lies in a pile at the right, the next one on top, or at the left where it would lie on what it is aimed at or on what is asked
+ *  for; on a phone, where that can be the whole row, over the hand. */
 function Stack() {
   const play = usePlay<MagicBoard>(), { board, card, el, table, game } = play, Held = game.Face, asks = table.yours || table.lookingBack;
   const box = useRef<HTMLDivElement>(null), stands = useRef(new Map<string, Hangs | null>()), was = useRef(new Map<string, DOMRect>()), told = useRef<string | null>(null);
@@ -310,8 +319,11 @@ function Stack() {
   useLayoutEffect(() => {
     const own = box.current;
     if (own && top) {
-      const wide = own.offsetWidth + 16, ends = top.targets.filter((t) => !here.has(t)).flatMap((t) => el(`thing:${t}`)?.getBoundingClientRect() ?? []);
-      own.toggleAttribute('data-left', ends.some((r) => r.right > window.innerWidth - wide) && !ends.some((r) => r.left < wide));
+      const wide = own.offsetWidth + 16, asked = asks ? board.ask?.options.flatMap((o) => (o.card && el(`thing:${o.card}`)?.closest('.mx-row') ? [o.card] : [])) ?? [] : [];
+      const ends = [...top.targets.filter((t) => !here.has(t)), ...asked].flatMap((t) => el(`thing:${t}`)?.getBoundingClientRect() ?? []);
+      const right = ends.some((r) => r.right > window.innerWidth - wide), left = ends.some((r) => r.left < wide);
+      own.toggleAttribute('data-left', right && !left);
+      own.toggleAttribute('data-low', right && left && asked.length > 0);
     }
     // What hung over the table and has to be answered after all goes to the side.
     for (const it of side) {
@@ -450,28 +462,39 @@ export function Buried() {
 
 /** What the thing in the hand can do besides: one place for each of its abilities, beside it. */
 export function Uses() {
-  const { hold, asked, table, card, el } = usePlay<MagicBoard>();
+  const { hold, asked, table, card, el, game, board } = usePlay<MagicBoard>();
   const box = useRef<HTMLDivElement>(null);
   const chosen = hold?.picked[0]?.startsWith('place:use:') ? hold.picked[0].slice(6) : null; // what is being aimed is said beside it
   const source = hold && (!hold.picked.length || chosen) ? hold.source : null;
   const names = chosen ? [chosen] : [...asked.spots.keys()].filter((s) => s.startsWith('place:use:')).map((s) => s.slice(6));
   const all = [...new Set(table.moves.flatMap((m) => (m.placement?.startsWith('use:') ? [m.placement] : [])))];
-  const shown = source !== null && names.length > 0;
+  const shown = source !== null && names.length > 0, fights = asked.spots.has('place:front');
+  /** Where it first stood for this card: it stays there while the card goes. */
+  const stood = useRef<{ of: string; left: number; top: number } | null>(null);
   useLayoutEffect(() => {
-    const own = box.current;
-    const at = source === null ? null : el(`thing:${source}`)?.getBoundingClientRect();
-    if (!own || !at || !shown) return;
-    const wide = own.offsetWidth;
+    const own = box.current, at = source === null ? null : el(`thing:${source}`)?.getBoundingClientRect();
+    if (!shown || !source) stood.current = null;
+    if (!own || !at || !shown || stood.current?.of === source) return;
+    const hand = el(`thing:${source}`)!.closest<HTMLElement>('[data-hand]'), of = hand?.getBoundingClientRect(), lies = hand ? [...hand.querySelectorAll('[data-thing]')].map((e) => e.getBoundingClientRect().bottom) : [];
+    const spot = standsBeside({
+      card: at, label: { width: own.offsetWidth, height: own.offsetHeight }, fights, row: el('place:home')?.getBoundingClientRect() ?? null, window: { width: window.innerWidth, height: window.innerHeight },
+      hand: of ? new DOMRect(of.left, of.top, of.width, Math.max(of.bottom, ...lies) - of.top) : null,
+      buttons: [...own.parentElement!.querySelectorAll('.t-controls .t-button, .mx-beside .t-button, .ty-beside .t-button')].map((e) => e.getBoundingClientRect()).filter((r) => r.width),
+    });
     const home = own.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };
-    own.style.left = `${Math.min(Math.max(6, at.left + at.width / 2 - wide / 2), window.innerWidth - wide - 6) - home.left}px`;
-    own.style.top = `${Math.max(6, at.top - home.top - own.offsetHeight - 12)}px`;
+    stood.current = { of: source, ...spot };
+    own.style.left = `${spot.left - home.left}px`;
+    own.style.top = `${spot.top - home.top}px`;
   });
   return (
     <div ref={box} className="mx-uses" data-open={shown ? '' : undefined}>
       {all.map((name) => {
         const which = name.slice(4), uses = source === null ? undefined : card(source)?.uses;
         const use = uses?.find((u) => u.id === which) ?? uses?.[Number(which)];
-        return <Place key={name} name={name} exact={!!use?.id} asks className="mx-use" data-off={names.includes(name) ? undefined : ''}>{use && <><Cost of={use.cost} />{use.tap && <Pip of="T" />}<b>{withSigns(use.label)}</b></>}</Place>;
+        if (use) return <Place key={name} name={name} exact={!!use.id} asks className="mx-use" data-off={names.includes(name) ? undefined : ''}><Cost of={use.cost} />{use.tap && <Pip of="T" />}<b>{withSigns(use.label)}</b></Place>;
+        // Another way to cast it: the game has the words, and of a whole sentence the strip has the beginning and whoever points at it the rest.
+        const other = table.moves.find((m) => m.source === source && m.placement === name), way = other && (game.modeName?.(other, board) ?? other.label), whole = typeof way === 'string' ? way : undefined;
+        return <Place key={name} name={name} exact={!!other} asks className="mx-use" data-off={names.includes(name) ? undefined : ''} data-own-touch={whole?.includes(': ') ? '' : undefined} data-say={whole?.includes(': ') ? whole : undefined}>{way && <b>{whole ? withSigns(whole.split(': ')[0]) : way}</b>}</Place>;
       })}
     </div>
   );
@@ -530,10 +553,10 @@ export function useStays(asks: ReactNode): ReactNode {
 
 /** A question the game asks, with the answers that are on no card. */
 export const Asked = () => useStays(asked(usePlay<MagicBoard>()));
-function asked({ board, table, card }: Play<MagicBoard>): ReactNode {
+function asked({ board, table, card, laid }: Play<MagicBoard>): ReactNode {
   const { ask } = board;
   if (!table.yours || !ask || !['choice', 'target', 'divide', 'mulligan'].includes(ask.kind) || giftOf(table.moves)) return null; // what is only given stands on the big button
-  const words = table.moves.filter((m) => ['choose', 'mark', 'keep', 'mulligan'].includes(m.kind) && !m.targets.length);
+  const words = ask.lay ? [] : table.moves.filter((m) => ['choose', 'mark', 'keep', 'mulligan'].includes(m.kind) && !m.targets.length);
   const source = ask.source ? card(ask.source) : undefined;
   const ends = table.moves.filter((m) => m.placement !== null && m.placement in TO), { about } = ask;
   if (ends.length) return <LookedAt moves={ends} />;
@@ -541,7 +564,7 @@ function asked({ board, table, card }: Play<MagicBoard>): ReactNode {
     <div className="mx-asked" data-asks="" data-kind={ask.kind} data-about={about}>
       {about ? <span data-look={about}><Face id={about} card={card(about)} size="unit" /></span> : source && <span className="mx-asked-from" data-look={ask.source!}><Painting art={drawn(source.art)} width={90} /></span>}
       <div>
-        {!!ask.prompt && <p>{withSigns(asking(ask.prompt, source?.text))}{(ask.most ?? 1) > 1 && ask.kind === 'target' && <Count of={ask.most!} got={ask.picked.length} />}</p>}
+        {!!ask.prompt && <p>{withSigns(asking(ask.prompt, source?.text))}{ask.lay ? <Count of={ask.lay.of} got={ask.lay.got.length + [...laid.values()].reduce((sum, n) => sum + n, 0)} /> : (ask.most ?? 1) > 1 && ask.kind === 'target' && <Count of={ask.most!} got={ask.picked.length} />}</p>}
         {words.length > 0 && <div className="mx-answers">{words.map((m) => <MoveButton key={m.id} move={m} className={m.kind === 'keep' ? 't-main' : ''} says={m.kind === 'choose' ? answerSays(m, board, ask.picked.length > 0) : undefined}>{answerOf(m, source?.name, ask.picked.length > 0)}</MoveButton>)}</div>}
       </div>
     </div>
@@ -643,15 +666,15 @@ function Half({ who, fight, held, row, spots }: { who: Who; fight: Combat | null
 }
 
 /** The board of a match, in `dress`. */
-export const magicTable = (dress: Dress) => (props: BoardProps<MagicBoard>) => <Worn.Provider value={dress}><InAir><Felt {...props} /></InAir></Worn.Provider>;
+export const magicTable = (dress: Dress) => (props: BoardProps<MagicBoard>) => <Worn.Provider value={dress}><InAir><Rises lands={standsIn}><Felt {...props} /></Rises></InAir></Worn.Provider>;
 
 /** Until a blow is felt the table stands as it did before it. */
 function Felt({ board, table }: BoardProps<MagicBoard>) {
-  const play = usePlay<MagicBoard>(), flying = useFlying(), before = useRef(board), now = flying.length ? before.current : board;
+  const play = usePlay<MagicBoard>(), flying = useFlying(), before = useRef(board), stands = flying.length ? before.current : board, now = useMemo(() => withLaid(stands, play.laid), [stands, play.laid]);
   useEffect(() => {
     if (!flying.length) before.current = board;
   }, [flying, board]);
-  const held = useMemo(() => (table.beat?.kind !== 'blow' ? play : { ...play, board: now, lands: play.lands && 0, card: (id: string) => now.cards[id] ?? play.card(id) }), [play, now, table.beat]);
+  const held = useMemo(() => (table.beat?.kind !== 'blow' && now === board ? play : { ...play, board: now, lands: play.lands && 0, card: (id: string) => now.cards[id] ?? play.card(id) }), [play, now, board, table.beat]);
   return <Here.Provider value={held as unknown as Play}><Table board={now} table={table} /></Here.Provider>;
 }
 
@@ -728,7 +751,7 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
       <i className="mx-passes" />
       <Stack />
       <Blows />
-      <Hand className="mx-hand" fan={9}>{(c) => <Face id={c.id} card={card(c.id)} size="hand" />}</Hand>
+      <Hand className="mx-hand" fan={9}>{(c) => <><Face id={c.id} card={card(c.id)} size="hand" /><Picked id={c.id} /></>}</Hand>
       <Buried />
       <Buttons />
       {Tells && !page.watch && <Tells asked={board.ask?.kind === 'mulligan'} />}
