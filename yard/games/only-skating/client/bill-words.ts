@@ -8,7 +8,7 @@ import { andList, capitalize } from "../../../packages/core/src/index.ts";
 import { numberWord } from "../mechanics/line/say.ts";
 import type { SpotMark } from "../mechanics/types.ts";
 import type { BillPart } from "./bill.ts";
-import { metByBlock, stands } from "./bill.ts";
+import { metByBlock, spared, stands } from "./bill.ts";
 import { hitOf, leavesAt } from "./line.tsx";
 import type { End, Took } from "./shape.tsx";
 
@@ -27,6 +27,8 @@ export function partLine(p: BillPart): string {
     case "mends": return `You get ${n} back.`;
     case "block": return `${n} more Block comes with it.`;
     case "bares": return `You lose ${n} Block first.`;
+    case "line": return `Their hits take ${n} ${n === 1 ? "point" : "points"} off your line, not off you.`;
+    case "learns": return `${p.name ?? "This"} has ${n} more points for good.`;
   }
 }
 
@@ -108,11 +110,25 @@ export function afterLine(end: Pick<End, "after"> & Partial<Pick<End, "bill" | "
 // ---- the two controls ----------------------------------------------------------------------------------------------------------
 
 const both = (...said: readonly string[]): string => said.filter((s) => s !== "").join(" ");
-/** What a landing says: what it does to them, and what it costs her. `his`: the health of the one it is on, null on the place's thing. */
-export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => both(e.brings ? "What's in her comes out." : doesLine(e, name, his), afterLine(e, hp));
+/** A sentence with more told in it, not after it: an end is told in two. */
+const andSo = (said: string, more: string): string => (said === "" || more === "" ? said + more : `${said.replace(/\.$/, "")}, ${more}`);
+/** What is left over of it, and whether whoever is next in comes for that (On the Nose). */
+function doorLine({ door }: End): string {
+  if (door === undefined) return "";
+  return door.shuts === 0 ? `with ${door.spare} left over, more than ${door.most}: whoever is next in comes.` : `with ${door.spare === 0 ? "nothing" : door.spare} left over: ${door.shuts === 1 ? "whoever is next in stays" : `the next ${numberWord(door.shuts)} lots stay`} out.`;
+}
+/** What a landing says: what it does to them and for her cards, and what it costs her. `his`: the health of the one it is on, null on the place's thing. */
+export const landLine = (e: End, name: Names, his: number | null, hp: number | null): string => {
+  const does = andSo(e.brings ? "What's in her comes out." : doesLine(e, name, his), doorLine(e));
+  return both(andSo(does, e.fixes === undefined ? "" : `${does === "" ? "" : "and "}${e.fixes.says}`), afterLine(e, hp));
+};
 /** What a ride says: what it does to them or, where it does nothing, the first thing it does besides (the line's own words, else `covers`), and what it costs her. */
-export const rideLine = (e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick">>, name: Names, hp: number | null, covers: string | null = null): string =>
-  both(doesLine({ ...e, foe: null }, name, null) || (e.after === null ? "" : (e.rides?.more[0] ?? covers ?? "")), afterLine(e, hp));
+export function rideLine(e: Pick<End, "after" | "bill" | "rides" | "took" | "gone"> & Partial<Pick<End, "gains" | "trick">>, name: Names, hp: number | null, covers: string | null = null): string {
+  const does = doesLine({ ...e, foe: null }, name, null), off = e.bill.parts.find((p) => p.why === "line")?.n ?? 0;
+  // What goes off her line is said whatever else the ride does: no number of health holds it (Crumple Zone).
+  const line = off === 0 ? "" : `Their hits take ${off} ${off === 1 ? "point" : "points"} off your line.`;
+  return both(does || (e.after === null || off > 0 ? "" : (e.rides?.more[0] ?? covers ?? "")), line, afterLine(e, hp));
+}
 
 /** What each cause is in the sum: after its number. */
 const SUM: { readonly [K in BillPart["why"]]?: (p: BillPart, e: Pick<End, "cards">) => string } = {
@@ -125,7 +141,7 @@ export function sumLine(e: Pick<End, "after" | "bill" | "cards">, block: number)
   const takes = [...(hits > 0 ? [`${hits} from their hits`] : []), ...b.parts.flatMap((p) => (p.n > 0 && SUM[p.why] !== undefined ? [`${p.n} ${SUM[p.why]!(p, e)}`] : []))];
   if (e.after === null) return takes.length === 0 ? null : `${capitalize(andList(takes))}, and whatever their hidden moves do.`;
   const stopped = Math.min(metByBlock(b), stands(b, block)), back = b.parts.filter((p) => p.why === "mends").reduce((n, p) => n + p.n, 0);
-  const less = [...(stopped > 0 ? [`the ${stopped} your Block takes`] : []), ...(back > 0 ? [`the ${back} you get back`] : [])];
+  const less = [...(stopped > 0 ? [`the ${stopped} your Block takes`] : []), ...(spared(b) > 0 ? [`the ${spared(b)} your line takes`] : []), ...(back > 0 ? [`the ${back} you get back`] : [])];
   if (takes.length === 0) return back > 0 ? `You get ${back} back.` : null;
   if (takes.length === 1 && less.length === 0) return `All of it${takes[0]!.replace(/^\d+/, "")}.`;
   return `${andList(takes)}${less.length === 0 ? "" : `, less ${andList(less)}`}.`;

@@ -17,12 +17,13 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight } from "../../content/keys.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import type { DebtRun, LineState } from "../../mechanics/types.ts";
-import { LINE } from "../../mechanics/types.ts";
+import { LINE, LINE_EV } from "../../mechanics/types.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
-import { debtIn, edit, endTurn as endTurnIn, fightOf, inHand, play, read } from "../../test/helpers/fight.ts";
+import { debtIn, edit, endTurn as endTurnIn, fightOf, inHand, mechEvents, play, read } from "../../test/helpers/fight.ts";
 import { lineFor, spotFight, tricksFor, unhurt, viewOf as turnView } from "../../test/helpers/spots.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
@@ -35,7 +36,11 @@ import { endsOn } from "../fight.tsx";
 import { encounterOf, intentOf } from "../table.tsx";
 import { LandMark } from "../land.tsx";
 import { afterLine, landLine, partLine, rideLine, sumLine } from "../bill-words.ts";
+import { engine } from "../engine.tsx";
+import { laidChips, lessOff } from "../fight.tsx";
 import type { End, Shape } from "../shape.tsx";
+import { mechOf } from "../shape.tsx";
+import { litTricks, numbersOf, playLooked, played, ridden } from "../would.ts";
 import { RideOn } from "../tail.tsx";
 import { turnOf } from "../turn.tsx";
 
@@ -354,4 +359,53 @@ describe("a gift of the gods that a landing pays for", () => {
     expect(sumLine(landing, read(game, s).enc.player.block)).toContain(`1 to ${blessingDef(id).name}`);
     expect(partLine(landing.bill.parts.find((p) => p.why === "asks")!)).toBe("It takes 1 health.");
   });
+});
+
+describe("a ride past Crumple Zone and One of These Days", () => {
+  const up = (keys: readonly CardKey[], o: { readonly block?: number; readonly fixed?: readonly CardKey[] } = {}): GameState => {
+    const dealt = edit(game, unhurt(fightOf(game, fight("a1-first-boots"), [...STARTER, ...keys])), (es) => { for (const c of Object.values(es.run.deck)) if (o.fixed?.includes(c.card as string as CardKey) === true) Object.assign(c, { tier: 1 }); });
+    return edit(game, keys.reduce((s, k) => play(game, s, inHand(game, s, k)[0]!).state, plantHand(game, dealt, keys, 9)), (es) => void (es.enc.player.block = o.block ?? 0));
+  };
+  const line = (s: GameState): LineState => read(game, s).enc.mech![LINE] as unknown as LineState;
+  const points = (s: GameState): number => line(s).trickPoints + line(s).plainPoints;
+
+  it("says how many points go off the line in her place, and its parts and the blows come to what she takes", () => {
+    for (const [keys, o] of [[["nine_hundred", "crumple_zone"], {}], [["crumple_zone"], {}], [["crumple_zone"], { fixed: ["crumple_zone"] }], [["nine_hundred", "crumple_zone"], { block: 3, fixed: ["crumple_zone"] }]] as const) {
+      const s = up(keys, o), ride = rideOf(s)!, after = endTurn(s), block = read(game, s).enc.player.block, off = ride.bill.parts.find((p) => p.why === "line")!;
+      expect(off.n, keys.join()).toBe(points(s) - points(after));
+      expect(comesTo(ride.bill, block), keys.join()).toBe(s.run.hp - after.run.hp);
+      expect(ride.after!.takes).toBe(s.run.hp - after.run.hp);
+      expect(face(s).parts).toContain(`line ${off.n}`);
+    }
+    const s = up(["nine_hundred", "crumple_zone"]);
+    expect(rideOf(s)!.after!.takes).toBe(0);
+    expect(rideLine(rideOf(s)!, () => "him", s.run.hp)).toMatch(/(^| )Their hits take \d+ points off your line\. You take nothing\.$/);
+  });
+
+  it("strikes the points that would go off each trick of the line, down to what the ride leaves it", () => {
+    const s = up(["nine_hundred", "crumple_zone"]), o = engine.observe(s), left = ridden(o)!, chips = laidChips(mechOf(o)!.line, o, [], left, true);
+    expect(chips.map((c) => [c.had, c.points])).toEqual(line(s).cards.map((c, i) => [c.points, line(endTurn(s)).cards[i]!.points]));
+    const hits = mechEvents(endTurnIn(gameOf(s), s).events).flatMap((e) => (e.ev === LINE_EV.crumpled ? [e.n] : []));
+    expect(hits.length).toBeGreaterThan(1);
+    expect(lessOff(mechOf(o), hits)!.line.cards.map((c) => c.points)).toEqual(line(endTurn(s)).cards.map((c) => c.points));
+  });
+
+  it("says beside the fall what it makes One of These Days, the once", () => {
+    const s = up(["one_of_these_days"]), after = endTurn(s);
+    expect(face(s).parts).toContain("learns 5");
+    expect(rideOf(s)!.bill.parts.find((p) => p.why === "learns")).toMatchObject({ name: "One of These Days", n: points(after) - points(s) });
+    expect(face(edit(game, after, (es) => void (es.enc.player.block = 0))).parts.some((p) => p.startsWith("learns"))).toBe(false);
+  });
+});
+
+it("lights the tricks that From the Top would bring back while it is held, and those of the landing she points at once it lies there", () => {
+  const s = plantHand(game, unhurt(fightOf(game, fight("a1-first-boots"), [...STARTER, "kickflip", "salad_grind", "from_the_top"])), ["kickflip", "salad_grind", "from_the_top"], 9);
+  const put = (x: GameState, k: CardKey): GameState => play(game, x, inHand(game, x, k)[0]!).state;
+  const two = put(put(s, "kickflip"), "salad_grind"), o = engine.observe(two), uid = inHand(game, two, "from_the_top")[0]!;
+  const then = played(two, playLooked(o, uid, null)!)!, uids = (x: GameState): number[] => (read(game, x).enc.mech![LINE] as unknown as LineState).cards.map((c) => c.uid as number);
+  expect([...litTricks(o, { now: numbersOf(o)!, then }, null)].filter((x) => uids(two).includes(x))).toEqual([uids(two)[0]]);
+  expect(litTricks(o, null, null).size).toBe(0);
+  const three = put(two, "from_the_top"), on = engine.observe(three), land = on.turn!.ends.find((e) => e.kind === "land")!.key;
+  expect([...litTricks(on, null, land)].sort()).toEqual([uids(three)[0], uids(three)[2]].sort());
+  expect(laidChips(mechOf(on)!.line, on, [], null, false, litTricks(on, null, land)).map((c) => c.lit === true)).toEqual([true, false, true]);
 });

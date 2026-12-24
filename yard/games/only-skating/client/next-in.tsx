@@ -10,6 +10,7 @@ import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import type { Lot, SpotArrival } from "../mechanics/types.ts";
+import { numberWord } from "../mechanics/line/say.ts";
 import { cutOut, headOf } from "./art.tsx";
 import { Deed, Splash, Strip, splashIn, u, unitOf } from "./cost.tsx";
 import { useTermTip } from "./line.tsx";
@@ -120,14 +121,29 @@ function Mug(props: { readonly foe: string; readonly size: number }) {
   return <span data-mug={foe} style={{ boxSizing: "border-box", flex: "none", width: u(size), height: u(size), background: `${url === null ? "" : `url("${url}") 50% 0/cover no-repeat, `}${COSTS.slate}`, outline: `${u(1.5)} solid ${COSTS.ink}` }} />;
 }
 
-/** Who steps in next. `room`: what it may take, in px of the page as drawn. `at`: where it hangs. */
-export function NextIn(props: { readonly line: NextLine; readonly at: CSSProperties; readonly room: number; readonly phone?: boolean }) {
+/** A lot of them; `out`: her landing keeps them out, and they are struck through. */
+function Kept(props: { readonly out: boolean; readonly style: CSSProperties; readonly children: ReactNode }) {
+  return (
+    <span {...(props.out ? { "data-stays-out": "" } : {})} style={{ ...props.style, position: "relative" }}>
+      <span style={{ display: "contents" }}>{props.children}</span>
+      {props.out && (
+        <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: "absolute", inset: `${u(-1)} ${u(-3)}`, width: `calc(100% + ${u(6)})`, height: `calc(100% + ${u(2)})`, background: `color-mix(in srgb, ${COSTS.sheet} 55%, transparent)` }}>
+          <path d="M3 10L97 90M3 90L97 10" stroke={COSTS.theirs} strokeWidth={6} vectorEffect="non-scaling-stroke" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+/** Who steps in next. `room`: what it may take, in px of the page as drawn. `at`: where it hangs. `out`: so many of the lots stay out (would.ts `staysOut`): they are crossed out. */
+export function NextIn(props: { readonly line: NextLine; readonly at: CSSProperties; readonly room: number; readonly phone?: boolean; readonly out?: number }) {
   const { next, nextThen, nextHits, nextSwing, nextSays, nextDoes, nextComes } = props.line;
-  const phone = props.phone === true, z = NEXT[phone ? "phone" : "desk"];
+  const phone = props.phone === true, z = NEXT[phone ? "phone" : "desk"], out = props.out ?? 0;
   const all = next.length > 1 || (next[0]?.n ?? 0) > 1 ? " between them" : "";
   const comes = nextSays !== null ? `. ${nextSays}` : nextSwing > 0 ? `. They hit you for ${nextSwing}${all} as they come.` : nextDoes !== null || nextComes !== null ? "." : ", and they do nothing the turn they come.";
+  const stays = out === 0 ? "" : out === 1 ? "Land now and they stay out. " : `Land now and the next ${numberWord(out)} lots stay out. `;
   const now = nextDoes === null ? comes : `${comes} ${nextDoes.asks}`;
-  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${lotNames(next)}`, line: `${nextComes ?? "Clear the room and they step in."} Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}${nextThen.length === 0 ? "" : ` After them: ${nextThen.map(lotNames).join("; then ")}.`}` }));
+  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${lotNames(next)}`, line: `${stays}${nextComes ?? "Clear the room and they step in."} Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}${nextThen.length === 0 ? "" : ` After them: ${nextThen.map(lotNames).join("; then ")}.`}` }));
   if (next.length === 0) return null;
   const shown = nextShown(props.line, props.room, phone), rest = heads(nextThen.slice(shown.lots)), much = doesMuch(props.line);
   const row: CSSProperties = { display: "inline-flex", alignItems: "center", gap: u(z.gap) };
@@ -143,19 +159,21 @@ export function NextIn(props: { readonly line: NextLine; readonly at: CSSPropert
     <span {...tip} {...attrs} data-next-in="" style={{ position: "absolute", top: u(z.y), zIndex: "var(--z-live)", ...props.at }}>
       <Strip h={z.h} f={z.word} end="Next" endPad={`0 ${u(z.wordPad)}`} pad={`0 ${u(z.pad)}`}>
         <span style={row}>
-          {lot(next, z.head, shown.each)}
-          {nextSwing > 0 && <span style={{ display: "inline-flex", padding: `0 ${u(hit.air)}` }}><Splash w={hit.w} h={hit.h} f={hit.f} attrs={{ "data-next-hits": hit.says }}>{hit.says}</Splash></span>}
-          {nextDoes !== null && (
-            // Pale while the line as it stands gives him nothing to do.
-            <Deed h={z.deed} attrs={{ "data-next-does": nextDoes.does, "data-n": much ?? "" }} style={{ opacity: nextDoes.n === 0 ? 0.45 : 1 }}>
-              <Glyph name={nextDoes.mark !== undefined ? markGlyph(nextDoes.mark) : nextDoes.kind === undefined ? DEED_GLYPH[nextDoes.does] : `no-${nextDoes.kind}`} style={{ width: "1em", height: "1em" }} />
-              {much}
-            </Deed>
-          )}
+          <Kept out={out > 0} style={row}>
+            {lot(next, z.head, shown.each)}
+            {nextSwing > 0 && <span style={{ display: "inline-flex", padding: `0 ${u(hit.air)}` }}><Splash w={hit.w} h={hit.h} f={hit.f} attrs={{ "data-next-hits": hit.says }}>{hit.says}</Splash></span>}
+            {nextDoes !== null && (
+              // Pale while the line as it stands gives him nothing to do.
+              <Deed h={z.deed} attrs={{ "data-next-does": nextDoes.does, "data-n": much ?? "" }} style={{ opacity: nextDoes.n === 0 ? 0.45 : 1 }}>
+                <Glyph name={nextDoes.mark !== undefined ? markGlyph(nextDoes.mark) : nextDoes.kind === undefined ? DEED_GLYPH[nextDoes.does] : `no-${nextDoes.kind}`} style={{ width: "1em", height: "1em" }} />
+                {much}
+              </Deed>
+            )}
+          </Kept>
           {nextThen.slice(0, shown.lots).map((l, i) => (
             <span key={i} data-next-then="" style={row}>
               <span aria-hidden="true" style={{ flex: "none", width: u(1.5), height: u(z.stroke), background: COSTS.ink, opacity: 0.45 }} />
-              {lot(l, z.head, true)}
+              <Kept out={out > i + 1} style={row}>{lot(l, z.head, true)}</Kept>
             </span>
           ))}
           {rest > 0 && <span data-next-rest={rest}>+{rest}</span>}

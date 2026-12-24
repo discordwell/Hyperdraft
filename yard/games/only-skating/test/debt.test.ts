@@ -175,7 +175,8 @@ describe("the blessings the debt acts on (promise 43)", () => {
         s = edit(shipped, plantHand(shipped, s, [...deck.slice(-1), "ollie"]), (es) => (es.enc.player.energy = 9));
         for (const c of [...deck.slice(-1), "ollie"]) {
           const uid = inHand(shipped, s, c)[0];
-          if (uid !== undefined && observe(shipped, s).legal.some((l) => l.action.t === "play" && l.action.card === uid)) s = play(shipped, s, uid).state;
+          const can = observe(shipped, s).legal.find((l) => l.action.t === "play" && l.action.card === uid);
+          if (can !== undefined) s = act(shipped, s, can.key).state;
         }
         // Some ask her something first, or land by themselves: nothing to ride on with.
         if (observe(shipped, s).legal.some((l) => l.key === "endTurn:ride")) observe(shipped, endTurn(shipped, s, "ride").state);
