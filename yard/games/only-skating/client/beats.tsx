@@ -1154,6 +1154,11 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
     case LINE_EV.wipedOut:
       // What it takes is a blow like any other: the number at her body on the frame she comes off, and her bar with it.
       return [...(e.n > 0 ? [{ ...hurts(e.n), beat: "hit", who: HERO, amount: e.n, blocked: false, by: null } as const] : []), move(WIPE_OUT_POSE, AS.wipeOut), stamp(HERO, "wipeout")];
+    case LINE_EV.crumpled:
+      // Her line takes it in her place: how much, at her, and the line's own numbers fall with it (slice.tsx `crumpledAt`).
+      return e.n > 0 ? [stamp(HERO, "line", e.n)] : [];
+    case LINE_EV.shut:
+      return [stamp(HERO, "shut")];
     case LINE_EV.decayed:
       return [hold(HOLD.line, at.level)];
     case LINE_EV.velvet: {
@@ -1223,7 +1228,7 @@ function debtBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
   switch (e.ev) {
     case DEBT_EV.owed:
     case DEBT_EV.taken:
-      return [stamp(HERO, "debt")];
+      return e.n === 0 ? [] : [stamp(HERO, "debt")];
     case DEBT_EV.bailiff:
       return [hold(HOLD.bailiff, at.level)];
     case DEBT_EV.letGo: {

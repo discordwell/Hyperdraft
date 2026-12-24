@@ -8,12 +8,17 @@
 // Regression (played by thumb and by mouse, 2026-12-24): after RIDE ON was pressed and their turn was over, the line said what
 // one more ride would leave (67 where it was 20, 37 where it was 10) and the foes' bars had lost their marks, until something
 // else was touched.
+// So it is with a page that comes (`usePageCame`): what lies where the mouse was pressed is pointed at by nobody until the
+// mouse goes from there, and stands as everything beside it does.
+// Regression (2026-12-24, a machine that fidgets): a press on a stop of the map led to a fight whose second card came to lie
+// under the mouse. It stood up, and the fight began with 2 of its 3 energy, a trick on the line, a hit on the foe's bar and
+// RIDE ON at −13 where it was −9.
 
 import type { FocusEvent, PointerEvent } from "react";
 import { useLayoutEffect } from "react";
 import { inputKind, kindOfPointer } from "../../../packages/shell/src/app/input.ts";
 
-type Points = Pick<PointerEvent, "pointerType"> & Partial<Pick<PointerEvent, "clientX" | "clientY">>;
+type Points = { readonly pointerType: string } & Partial<Pick<PointerEvent, "clientX" | "clientY">>;
 type At = { readonly x: number; readonly y: number };
 
 /** How far a mouse goes from where a turn's end found it before it points again, and how far off a page that moves under it can put it, in px. */
@@ -30,8 +35,40 @@ const atRest = (e: Points): boolean => {
   return false;
 };
 
+/** Where the mouse is, and where it lay as the page came, until it goes from there. */
+let mouse: At | null = null, lay: At | null = null;
+/** On the page's root while it lies there. */
+const LIES = "data-mouse-lies";
+/** Before a rule for what is under the mouse (`:hover`) that lifts it or makes it larger. */
+export const WENT_THERE = `:where(:root:not([${LIES}]))`;
+const goes = (e: globalThis.PointerEvent): void => {
+  if (e.pointerType !== "mouse") return;
+  mouse = where(e);
+  if (lay === null || near(mouse, lay, STILL)) return;
+  lay = null;
+  document.documentElement.removeAttribute(LIES);
+};
+let heard: unknown = null;
+function hear(): void {
+  if (globalThis.window === undefined || heard === window) return;
+  heard = window;
+  for (const type of ["pointermove", "pointerdown"] as const) window.addEventListener(type, goes, { capture: true, passive: true });
+}
+hear();
+
+/** Whether the mouse only lies there since the page came. */
+export const onlyLies = (e: Points): boolean => near(where(e), lay, STILL);
+
+function pageCame(): void {
+  hear();
+  lay = inputKind() === "touch" ? null : mouse;
+  if (lay !== null) document.documentElement.setAttribute(LIES, "");
+}
+/** For a page: as it comes, and with each new `part` of it, nobody points at what lies under the mouse. */
+export const usePageCame = (part?: number): void => useLayoutEffect(pageCame, [part]);
+
 /** Whether an `enter` or an `over` is somebody's: a mouse that came after a finger is one only once it moves. */
-export const pointsAt = (e: Points): boolean => kindOfPointer(e.pointerType) === "touch" || (inputKind() !== "touch" && !atRest(e));
+export const pointsAt = (e: Points): boolean => kindOfPointer(e.pointerType) === "touch" || (inputKind() !== "touch" && !atRest(e) && !onlyLies(e));
 
 /** `off`, once the finger that is down goes up, wherever that is. */
 export function tillUp(e: Points, off: () => void): void {
@@ -48,7 +85,7 @@ export const pointing = (on: () => void, off: () => void) => ({
     tillUp(e, off);
   },
   onPointerMove: (e: Points): void => {
-    if (e.pointerType === "mouse" && !atRest(e)) on();
+    if (e.pointerType === "mouse" && !atRest(e) && !onlyLies(e)) on();
   },
   onPointerLeave: (e: Points): void => {
     // It has gone off it, or only what lay under it has gone: then it still rests there.
@@ -67,6 +104,7 @@ export const pointing = (on: () => void, off: () => void) => ({
 export function useAnswered(turn: number | null, off: () => void): void {
   useLayoutEffect(() => {
     rests = last;
+    pageCame();
     off();
     // `off` is the same for every turn.
   }, [turn]);

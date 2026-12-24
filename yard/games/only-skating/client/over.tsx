@@ -21,6 +21,7 @@ import { KerbStone, kerbH, kerbOf } from "./kerb.tsx";
 import { marginOf, underCorner } from "./margins.ts";
 import type { EndingKey, Model, Shape } from "./shape.tsx";
 import { pageObs } from "./shape.tsx";
+import { usePageCame } from "./pointed.ts";
 import { bibleScene, pictureOf, scenePictureKey } from "./slice.tsx";
 import { StoryDots, StoryPage } from "./story-page.tsx";
 import { TakeBack } from "./take-back.tsx";
@@ -148,6 +149,7 @@ export function SceneOver(props: Props) {
   const picture = pictures[n], ending = m.ending ?? null, burns = markBurns(ending, useSeenEndings(ending)), store = useStore();
   const go = useRef<HTMLButtonElement>(null);
   useEffect(() => go.current?.focus({ preventScroll: true }), [n]);
+  usePageCame(n);
   if (picture === undefined) return null;
   const { seam, scenes } = roadPictures(m), level = levelOf(m.shell.settings.motion);
   const front = burns && picture.picture === scenePictureKey("a4-down", 2) ? { front: <Mark moves={level !== "off" && !store.clock.frozen()} /> } : {};
@@ -180,6 +182,7 @@ export function RestedOver(props: Props) {
   const heal = props.model.rest?.heal ?? 0, { box } = props, { iron, stone } = kerbOf(box), k = unitOf(box), phone = box.form === "phone";
   const tip = useTip({ title: "Go on", line: `You rested and healed ${heal}. Go on to what comes next.` });
   const go = (): void => props.send({ kind: "local", msg: { t: "restSeen" } });
+  usePageCame();
   return (
     <div onClick={go} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)", background: "var(--back)", color: "var(--on-back)", ...unit(k) }}>
       <div data-region="rested" className="display" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: iron + stone, display: "flex", alignItems: "center", justifyContent: "center", gap: u(phone ? 10 : 20), fontSize: u(phone ? 80 : 170), lineHeight: 1 }}>

@@ -89,9 +89,9 @@ const LETS = 600, ON_HER = 70;
 /** How much larger it lies in the pool, nearer than it hung; how high her head is over the coping; how far up it is drawn first, and how it leans as it slides off her. */
 const STANDS = 1.16, HEAD = .2, DRAWN = .04, LEANS = -.3;
 
-/** What a thing as heavy as that knocks out of the ground: it goes out flat to both sides, and thins. */
-const DUST = `float n=.85+puff(vec2(q.x*1.5-sign(q.x)*push*.9,q.y*1.1+push*.5)), wide=.3+.68*sqrt(push), high=(.4+.55*push)*(1.-.45*abs(q.x));
-  c=vec3(.8,.78,.7)*(.72+.35*n); a=.95*n*(1.-push)*(1.-smoothstep(wide*.45,wide,abs(q.x)))*(1.-smoothstep(high*.25,high,st.y));`;
+/** What a thing as heavy as that knocks out of the ground: it goes out flat to both sides, before it and past its ends, and thins. */
+const DUST = `float n=.85+puff(vec2(q.x*1.5-sign(q.x)*push*.9,q.y*1.1+push*.5)), wide=.42+.56*sqrt(push), high=(.45+.5*push)*(1.-.4*abs(q.x));
+  c=vec3(.8,.78,.7)*(.72+.35*n); a=.8*n*(1.-push)*(1.-smoothstep(wide*.4,wide,abs(q.x)))*smoothstep(-.1,.35,abs(q.x))*(1.-smoothstep(high*.25,high,st.y));`;
 
 const set: SpotSet = {
   ...pool,
@@ -109,7 +109,7 @@ const set: SpotSet = {
       // Every second link seen edge on.
       for (let y = 22, n = 0; y<560; y += 15, n++) { if (n%2) rod(chain, P.iron, [0, y-9, 0], [0, y+9, 0], 2.7, 2.7, 5); else ring(chain, P.scrap, 0, y, 0, 7, 2.4); }
       cord(chain, P.iron, [[0, 14, 0], [0, -2, 0], [9, -10, 0], [4, -19, 0], [-6, -17, 0]], 3.6, false);
-      const dust = sheet(k.pin(at.stands, FLOOR, 3.36), 620, 190, [0, 80, 0], { value: i*7 }, false, DUST);
+      const dust = sheet(k.pin(at.stands, FLOOR, 3.62), 860, 230, [0, 100, 0], { value: i*7 }, false, DUST);
       // Over her head it hangs before the dome's ribs, as dark as it is: a light goes there with it.
       const lamp = halo(k.pin(at.hangs.x, at.hangs.y, 3.2), 230, [0, 0, 0], '.62,.58,.42', { value: 0 });
       push(dust, 0); push(lamp, 0);

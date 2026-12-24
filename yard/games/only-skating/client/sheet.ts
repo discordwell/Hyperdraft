@@ -14,6 +14,7 @@ import { icons } from "./skin/flat.ts";
 import { PALETTE, STICKER } from "./skin/inks.ts";
 import { WEAR } from "./worn.ts";
 import { TURNS } from "./turns.ts";
+import { WENT_THERE } from "./pointed.ts";
 
 /** League Gothic is drawn a quarter larger than a size says (skin.tsx): the size that comes out `px` high. */
 const gothic = (px: number): string => `${px / 1.25}px`;
@@ -131,7 +132,7 @@ ${GO} { display: grid; place-items: center; box-sizing: border-box; padding: 0 0
 [data-form="phone"] ${GO} { padding: 0 0 ${px(9)} ${px(6)}; font-size: ${px(25.3)}; }
 ${LEAVES} { height: ${px(56)}; min-width: 0; min-height: 0; margin: 0; padding: 0 ${px(20)} !important; border: none; border-radius: 0; background: var(--paper-of), #e9dfc6; background-blend-mode: multiply; color: #171b25; clip-path: polygon(0 5%,99% 0,100% 95%,1% 100%); font-family: var(--font-display); font-size: ${px(33.6)} !important; letter-spacing: 0; line-height: 1; opacity: 1; transition: transform .12s ease-out; }
 [data-form="phone"] ${LEAVES} { height: 44px; min-width: 40px; padding: 0 ${px(9)} !important; font-size: ${px(23)} !important; }
-@media (hover: hover) { ${LEAVES}:hover { transform: rotate(-2deg) translateY(-4px); filter: none; translate: none; } }
+@media (hover: hover) { ${WENT_THERE} ${LEAVES}:hover { transform: rotate(-2deg) translateY(-4px); filter: none; translate: none; } }
 [data-region="intro-picture"], [data-region="scene-picture"] { overflow: hidden; }
 :is([data-region="intro-picture"], [data-region="scene-picture"]) > div > :first-child { animation: skate-nearer 6000ms linear both; }
 @keyframes skate-nearer { to { scale: 1.04; } }
@@ -173,7 +174,7 @@ button { transition: translate var(--let-go) ease-out, filter var(--let-go) ease
 @media (hover: hover) {
   button:hover:not(:disabled) { outline: none; }
   ${PLAIN}:hover { translate: 0 -1px; filter: brightness(1.22); opacity: 1; transition-duration: var(--grab); }
-  [data-raises]:not([data-raised]):has(> button:hover:not(:disabled)) { translate: 0 calc(var(--u, 1px) * -8); }
+  ${WENT_THERE} [data-raises]:not([data-raised]):has(> button:hover:not(:disabled)) { translate: 0 calc(var(--u, 1px) * -8); }
 }
 /* What her coin does not reach is dark, as in the hand, and less so while it is read. */
 [data-dear] { filter: saturate(.45) brightness(.6); transition: filter .12s ease-out; }
@@ -256,7 +257,7 @@ ${ON}:focus-visible { outline: none; filter: brightness(1.35); }
 ${ON}:disabled { opacity: 1 !important; border: none; background: var(--tail) 0 0 / 100% 100% no-repeat; color: var(--game-bone); cursor: default; }
 ${OVER} { pointer-events: auto; min-width: 0; min-height: 0; margin: 0; padding: 0; border: none; border-radius: 0; background: none; transition: transform .12s ease-out; }
 [data-form="phone"] ${OVER} { min-height: 44px; }
-@media (hover: hover) { ${OVER}:hover { transform: rotate(-2deg) translateY(-4px); } }
+@media (hover: hover) { ${WENT_THERE} ${OVER}:hover { transform: rotate(-2deg) translateY(-4px); } }
 ${OVER}:active { transform: translateY(2px); }
 /* The question is a line of ink on the rules' paper, in the page's own letters. */
 [data-wiki-ask] [data-wiki-question] { font: inherit; font-size: 18px !important; border: none; border-bottom: 2px solid currentColor; border-radius: 0; background: none; color: inherit; }
@@ -269,7 +270,7 @@ ${OVER}:active { transform: translateY(2px); }
 /* The lesson's words stand where neither she nor what they speak of is, at every step (two eyes, 2026-12-24: over her they hid the trick they asked for,
    and on the wall under her the line they speak of). They hang from the page's top between her and the first foe, and are away while she lands, for the sum climbs there. */
 [data-region="lesson"][data-form="desk"] { left: 29.5%; transform: none; max-width: 15.5%; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; padding: 4px 6px 8px 14px; }
-[data-region="lesson"][data-form="phone"]:not([data-low][data-waits]) { left: 23%; transform: none; max-width: 25%; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; padding: 0 4px 5px 10px; }
+[data-region="lesson"][data-form="phone"]:not([data-low][data-waits]) { left: 23%; transform: none; max-width: 22.7%; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; padding: 0 4px 5px 10px; }
 [data-region="lesson"]:is([data-form="desk"], :not([data-low][data-waits])) > p { order: 1; flex: 1 0 100%; }
 body:has([data-region="fight"][data-lands]) [data-region="lesson"] { visibility: hidden; }
 /* The step that asks her to read the place's sentence, which hangs over both, has them on her tray, whose cards are still to come. */
@@ -296,7 +297,7 @@ ${row(`${LAID.phone} > [data-status-row] { position: absolute; left: 50%; transl
 [data-form="phone"] ${FOES} { position: relative; }
 ${TAILS} { transform-origin: 0 70%; transition: transform .12s ease-out, filter .12s ease-out !important; }
 ${LANDS}, [data-answer] > * { transition: translate .12s ease-out; }
-@media (hover: hover) { ${RIDES}:hover { transform: rotate(-1.6deg) translateY(-4px); } [data-land]:hover > *, [data-answer]:hover > * { translate: 0 -5px; } }
+@media (hover: hover) { ${WENT_THERE} ${RIDES}:hover { transform: rotate(-1.6deg) translateY(-4px); } ${WENT_THERE} :is([data-land], [data-answer]):hover > * { translate: 0 -5px; } }
 [data-land][data-points] > * { translate: 0 -5px; }
 ${RIDES}:active { transform: rotate(1deg) translateY(3px); transition-duration: 0s !important; }
 :is([data-land], [data-answer]):active > * { translate: 0 2px; transition-duration: 0s; }
