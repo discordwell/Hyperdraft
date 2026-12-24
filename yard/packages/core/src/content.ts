@@ -193,6 +193,8 @@ export type RelicDef = {
   readonly fights?: number;
   /** It works in such a fight and in no other, and only such a fight counts against `fights`: "in your next hard case". Its triggers, that is; what it does to a run between fights it always does. */
   readonly against?: CaseTier;
+  /** Two that say the same here never stand in one choice while there are others to draw: they have the same catch. Absent: it stands beside any. */
+  readonly apart?: string;
 };
 
 /**
@@ -1190,6 +1192,8 @@ export type Economy = {
    * (`RunState.leftBehind`). Absent: it is drawn as any other.
    */
   readonly leftLast?: true;
+  /** The same for a rare card offered and left (a game whose `RunState.leftBehind` keeps cards). Absent: it is drawn as any other. */
+  readonly raresLeftLast?: true;
   readonly daysPerAct: number; // 12 (rule 106)
   readonly offDutyPerAct: number; // 4 (rule 109)
   /**
