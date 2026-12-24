@@ -211,25 +211,12 @@ button.enc-block { --tick: 1.05; }
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 6px;
 }
-.enc-zone {
-  position: absolute; pointer-events: none; border: var(--stroke-heavy) dashed var(--paper);
-  display: flex; align-items: flex-start; justify-content: center;
-}
-/* The room, for a card that names nobody: its frame comes in as the card is lifted, in the red of what is played on
-   somebody, heavier where the play fells one of them, and whole once the card is over it. It lies on the floor's own
-   layer, as the rings do, so that no number is under it. The ring on the one it will hit closes on him. */
-.enc-zone-play { animation: enc-zone-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); --from: 0, 22px; border-color: var(--aim-ring); outline: 2px solid var(--aim-halo); }
-.enc-zone-play[data-strong="true"] { box-shadow: inset 0 0 0 4px var(--aim-halo), inset 0 0 0 9px var(--aim-ring); }
-@keyframes enc-zone-in { from { transform: translate(var(--from)); } }
+/* The room, for a card that names nobody (RoomFrame.tsx): its frame comes in as the card is lifted. It lies on the floor's
+   own layer, as the rings do, and the ring on the one it will hit closes on him. */
+.enc-room { position: absolute; left: 0; top: 0; pointer-events: none; animation: enc-room-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+@keyframes enc-room-in { from { transform: translate(0, 22px); } }
 [data-aim-solid] { transform-box: fill-box; transform-origin: center; animation: enc-ring-closes calc(90ms * var(--pace)) cubic-bezier(0.3, 0, 0.9, 0.6); }
 @keyframes enc-ring-closes { from { transform: scale(1.25); } }
-.enc-zone[data-hot="true"] { border-style: solid; }
-.enc-zone-label {
-  margin-top: 10px; padding: 2px 14px; background: var(--ink); color: var(--paper);
-  font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: var(--track-display);
-  border: var(--stroke) solid var(--paper);
-}
-.enc-zone[data-hot="true"] .enc-zone-label { background: var(--aim-ring); color: var(--aim-halo); border-color: var(--aim-halo); }
 /* The case band (ui-v2 D9 to D11; final/tools/screen.css #band): one panel of tiles at the picture's top left, every
    size a multiple of the screen's u (--u, set on the panel). A tray holds a beat of steps open together. */
 .enc-case {

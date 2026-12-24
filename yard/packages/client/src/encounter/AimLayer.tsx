@@ -11,9 +11,9 @@ import type { Rect } from "../shared/layout/screens.ts";
 import { UP } from "./drag.ts";
 import { handPlaces } from "./hand-places.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
-import { at as placed } from "./place.ts";
 import type { Held, Places } from "./places.ts";
 import { ROOM, boxAt, manAt, placesOf, stopsHim } from "./places.ts";
+import { RoomFrame } from "./RoomFrame.tsx";
 import type { Aim } from "./targeting.ts";
 
 /** The point on a target the line ends at: its chest (the mock's 45% down from the head). */
@@ -91,11 +91,7 @@ export function AimLayer(props: { readonly m: EncounterModel; readonly options: 
           return <Ring key={e.uid} uid={e.uid} at={e.feet} rx={e.rx} u={u} on={e.uid === solid || (stops && held?.zone === spot!.goes.zone && held.target === e.uid)} strong={spot?.strong === true} stops={stops} />;
         })}
       </svg>
-      {room !== undefined && (
-        <div className="enc-zone enc-zone-play" data-zone="play" data-hot={held?.zone === "play" ? "true" : undefined} data-strong={room.strong ? "true" : undefined} style={placed({ x: l.stage.x + 8, y: l.stage.y + 8, w: l.stage.w - 16, h: l.stage.h - 16 })}>
-          {carried && <span className="enc-zone-label">PLAY ▲</span>}
-        </div>
-      )}
+      {room !== undefined && <RoomFrame m={m} hot={held?.zone === "play"} strong={room.strong} />}
       {from !== null && to !== null && (
         <svg data-region="aim-line" data-aim-from={`${Math.round(from.x)},${Math.round(from.y)}`} data-aim-to={`${Math.round(to.x)},${Math.round(to.y)}`} aria-hidden="true" width={W} height={H} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", overflow: "visible" }}>
           <path d={`M${from.x} ${from.y} Q ${(from.x + to.x) / 2} ${Math.min(from.y, to.y) - 120 * u} ${to.x} ${to.y}`} style={{ fill: "none", stroke: "var(--aim-halo)", strokeWidth: 7 * u, strokeLinecap: "round", strokeDasharray: `${10 * u} ${7 * u}`, opacity: 0.55 }} />

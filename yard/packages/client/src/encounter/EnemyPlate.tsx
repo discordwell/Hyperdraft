@@ -219,7 +219,8 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const ends = off ? undefined : kept ? props.plan?.plan.foes[uid as EnemyUid]?.hp : props.plan?.plan.struck?.[uid as EnemyUid];
   // Under a card held out to him both stand, what the card leaves him and then what the turn's end does. Regression (Crates
   // Off the Molly B., 2026-12-24): a Haymaker over the man under the hook put its 35 where the crate's 35 had stood, and he had 23 coming.
-  const last = ends !== undefined && ends < (cut ?? e.hp) ? ends : undefined;
+  // And while it is over nobody his bar says that alone.
+  const last = could === null && ends !== undefined && ends < (cut ?? e.hp) ? ends : undefined;
   const to = cut ?? last;
   const then = cut === undefined ? undefined : last;
   const after = off ? ", flees after this card" : to === undefined ? "" : `, ${to} ${cut === undefined ? "as this turn ends" : "after this card"}${then === undefined ? "" : `, then ${then} as this turn ends`}`;

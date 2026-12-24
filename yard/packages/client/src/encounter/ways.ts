@@ -271,11 +271,11 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   if (s.coming && under(l.scene.x, l.scene.w)) foot = Math.min(foot, l.scene.y - GAP * u);
   // Above every row placed before it that it would overlap (the drain's arrivals and the wave's tell, both at the drain).
   for (const p of before) if (p.over - p.rowW / 2 < x + half && p.over + p.rowW / 2 > x - half) foot = Math.min(foot, p.foot - CHIP_H * u - GAP * u);
-  // Under the run bar and the case's file, and on a desk under the names of the Habits in play; the room's chips under the
+  // Under the buttons of the run bar and the case's file, and on a desk under the names of the Habits in play; the room's chips under the
   // whole of the band's strip, and under the tags that hang from the steps, wherever the file is still being drawn.
   // Regression (a player, 2026-12-24): on the Mayor's Special the clock lay over what the speech does as it is filled.
   const tags = m.enc.beats.some((b) => b.steps.some((x) => !x.filled && (x.onFillParts.length > 0 || x.life !== undefined))) ? (BAND.tab - BAND.pad) * u : 0;
-  const lids = [l.runBar.y + l.runBar.h, ...[...file, ...(l.phone === true ? [] : habitsAt(m)), ...(s.coming ? [] : [{ ...l.band, h: l.band.h + tags }])].filter((r) => under(r.x, r.w)).map((r) => r.y + r.h)];
+  const lids = [0, ...[l.runBar, ...file, ...(l.phone === true ? [] : habitsAt(m)), ...(s.coming ? [] : [{ ...l.band, h: l.band.h + tags }])].filter((r) => under(r.x, r.w)).map((r) => r.y + r.h)];
   const top = Math.max(...lids) + CHIP_H * u + 4;
   const crowded = foot < top && before.some((p) => p.over - p.rowW / 2 < x + half && p.over + p.rowW / 2 > x - half && p.foot - CHIP_H * u < top + GAP * u);
   foot = Math.max(top, foot);

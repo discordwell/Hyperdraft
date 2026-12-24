@@ -143,11 +143,13 @@ for (const [where, frame] of [["a desk", frameAt(1728, 934)], ["a phone", phoneF
     const plates = () => render(store, frame).split(/(?=data-enemy-uid=")/).slice(1);
     const bars = () => plates().map((x) => /role="img" aria-label="[^"]* HP [^"]*"[^>]*>.*?<\/span><\/span>/s.exec(x)![0].replace(/aria-label="[^"]*"/, ""));
     const said = (what: string) => plates().map((x) => new RegExp(`data-hp-${what}="(\\w+)"`).exec(x)?.[1] ?? null);
-    const [before, ends] = [bars(), said("cut")];
+    // The crate that hangs over the first of them, until he is asked about.
+    const ends = said("cut");
+    expect(ends[0]).not.toBeNull();
     expect(said("could")).toEqual(enc(store).enemies.map(() => null));
     store.select(uid);
-    expect(bars()).toEqual(before);
-    expect(said("cut")).toEqual(ends);
+    expect(bars().filter((b) => b.includes("data-preview"))).toEqual([]);
+    expect(said("cut")).toEqual([null, null]);
     const each = said("could").map(Number);
     expect(each).toHaveLength(2);
     enc(store).enemies.forEach((e, i) => expect(each[i]).toBeLessThan(e.hp));
