@@ -40,10 +40,10 @@ export const DREAD_DECK: readonly PoolKey[] = ["under_bed", "cold_spot", "overni
 export const CROWD_DECK: readonly PoolKey[] = ["pile_in", "bump", "plus_one", "last_one", "squeeze_in", "head_count", "tug_of_war"];
 
 /** The Build (8.1): the keepers, the bars, and the bars' readers (F8; LN256). */
-export const BUILD_DECK: readonly PoolKey[] = ["scaffolding", "steel_bars", "double_up", "rattle", "measure", "check_locks"];
+export const BUILD_DECK: readonly PoolKey[] = ["scaffolding", "steel_bars", "double_up", "rattle", "measure"];
 
 /** The Giveaway (8.1): the give-aways, the used-up cards, and the reader of the count (F8). */
-export const GIVEAWAY_DECK: readonly PoolKey[] = ["give_away", "gift_card", "prize", "bargain_bin", "bars_house", "free_samples", "last_to_leave"];
+export const GIVEAWAY_DECK: readonly PoolKey[] = ["give_away", "prize", "bargain_bin", "bars_house", "free_samples", "last_to_leave"];
 
 /**
  * The bridges (A3 r2; judge-buildable 3.6, judge-bold B18 and B20): a card that turns one route's count into another's is

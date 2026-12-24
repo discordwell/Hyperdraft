@@ -701,8 +701,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "used-self",
       q: "Does a card count itself when it is used up?",
-      a: `No. It counts the cards used up before it, and the one you give up as you play it. If ${cardName("gift_card")}+ is the first card you use up, it gives its ${betterBlock("gift_card")} Block and no more. With the trophy ${trophy("must_go")}, each card it counts is ${GIVEAWAY_TROPHIES.must_go.times}.`,
-      also: [`Does ${cardName("gift_card")}+ count itself?`, `Does ${cardName("bury_tape")} give Hype for itself?`, "Is the card I am playing one of the cards used up?"],
+      a: `No. It counts the cards used up before it, and the one you give up as you play it. If ${cardName("bury_tape")} is the first card you use up, it gives ${cardSays("bury_tape", "hypeByUsed")} Hype, for the one you give up with it. With the trophy ${trophy("must_go")}, each card it counts is ${GIVEAWAY_TROPHIES.must_go.times}.`,
+      also: [`Does ${cardName("bury_tape")} count itself?`, `Does ${cardName("bury_tape")} give Hype for itself?`, "Is the card I am playing one of the cards used up?"],
     },
   ],
   "t:sponsor": [

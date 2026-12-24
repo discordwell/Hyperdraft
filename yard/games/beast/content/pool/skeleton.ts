@@ -349,8 +349,8 @@ export const SPIKES = {
   volume: { count: "this turn's Loud", scalers: ["air_horn", "wall_of_sound"], partners: ["make_noise", "lights_out", "encore", "jump_scare", "mosh_pit"], trophies: ["popper", "whistle"], part: "P-volume" },
   dread: { count: "Chills on what is loose", scalers: ["flicker"], partners: ["under_bed", "overnight", "night_terrors", "boo", "double_feature"], trophies: ["creepy_doll", "bedtime"], part: "P-dread" },
   crowd: { count: "things in the cage", scalers: ["packed_house", "head_count"], partners: ["pile_in", "bump", "plus_one", "last_one", "help_me_out", "squeeze_in"], trophies: ["clicker", "name_tags"], part: "P-crowd" },
-  build: { count: "your bars", scalers: ["double_up", "rattle"], partners: ["scaffolding", "steel_bars", "measure", "check_locks", "cage_match"], trophies: ["toolbox", "padlock"], part: "P-build" },
-  giveaway: { count: "cards used up this fight", scalers: ["bargain_bin", "warehouse"], partners: ["give_away", "gift_card", "prize", "free_samples", "last_to_leave", "giveaway"], trophies: ["gift_bag", "prize_wheel", "must_go"], part: "P-giveaway" },
+  build: { count: "your bars", scalers: ["double_up", "rattle"], partners: ["scaffolding", "steel_bars", "measure", "cage_match"], trophies: ["toolbox", "padlock"], part: "P-build" },
+  giveaway: { count: "cards used up this fight", scalers: ["bargain_bin", "warehouse"], partners: ["give_away", "prize", "free_samples", "last_to_leave", "giveaway"], trophies: ["gift_bag", "prize_wheel", "must_go"], part: "P-giveaway" },
 } as const satisfies Readonly<Record<Route, SpikeSkel>>;
 
 // ---- the split: parts that share no file -------------------------------------------------------------------------------

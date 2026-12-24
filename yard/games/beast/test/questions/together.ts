@@ -516,7 +516,6 @@ export const PROOFS: Proofs = {
     says: "no",
     shows: "Lost Episodes with one card given up gives 3 Hype, for that card alone, and 6 with Everything Must Go.",
     plays: [
-      { setup: EYES([card("Gift1", "gift_card", true), card("Gift2", "gift_card", true), ...rest(3)]), script: [...plays("Gift1"), now(block(betterBlock("gift_card"))), ...plays("Gift2"), now(block(2 * betterBlock("gift_card") + 2))] },
       { setup: EYES([card("Tape", "bury_tape"), card("Reader", "unboxing"), card("Given", "surprise"), ...rest(3)]), script: [...plays("Tape"), choose("Given"), now(seen("hype", says("bury_tape", "hypeByUsed")), { check: "pile", pile: "exhausted", is: ["Given", "Tape"] })] },
       { setup: EYES([card("Tape", "bury_tape"), card("Reader", "unboxing"), card("Given", "surprise"), ...rest(3)], held("must_go")), script: [...plays("Tape"), choose("Given"), now(seen("hype", 2 * says("bury_tape", "hypeByUsed")))] },
     ],
