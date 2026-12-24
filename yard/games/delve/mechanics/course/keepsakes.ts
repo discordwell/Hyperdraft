@@ -65,7 +65,8 @@ export const KEEP = {
   hardhat: { less: 3, every: 1 },
   // 2026-12-22 (the cards round): the first card left in the hand stays; rime is Salt the Ice's to answer.
   saltpouch: { cards: 1 },
-  strap: { loose: 1 },
+  // As asked, 2026-12-24: once a fight, for its first dig. Paid for each dig, it was worth more the longer a won fight went on.
+  strap: { loose: 2 },
   oresack: { ore: 1, quiet: 2 },
   file: { less: 1 },
   // 2026-12-22: half of a wolf's or the Great Tor's snap of 6, as before; a hit that reaches past walls loses as much.
@@ -158,7 +159,7 @@ export const POINTS: Readonly<Record<KeepsakePoint, string>> = {
   turnStart: "as Wren's turn starts, with es: n is 0, given back as the health the foes lost (Splitting Wedges: every foe with Cracks loses its Cracks in health now, which atPoint does; Frost Wedge: every foe with Cracks gains half its Cracks again first)",
   firstHand: "a fight's first turn: n is the cards drawn, given back unchanged (Rooster draws its card through core's encounterStart, content/keepsakes/core.ts)",
   draw: "each turn: n is the cards drawn, given back unchanged (Heavy Pack's two cards are core's drawPerTurn, which the course's draw already adds)",
-  dig: "a card's dig on the face: n is the ore it dug, given back as the ore shaken loose beside it (Pick Strap: 1 for a dig of any ore), which the dig adds as ore beyond the seam's own",
+  dig: "a card's dig, from any block, its ore in the fight's count already: n is the ore it dug, given back as the ore shaken loose beside it (Pick Strap: by the fight's first dig), which the dig adds as ore beyond the seam's own",
   digs: "a card's digs on the face, `card` the card: n is its digs (a Pick's 1), given back as its digs (Keld's Stamp: a Pick's 0)",
   seam: "a fight's seam as it opens: n is its ore, given back as what it holds (Bottomless Sack: twice)",
   close: "a fight won, read in the course's close with es: n is the ore paid, given back with more (Ore Sack: 1, and 2 when nothing arrived). With es it also adds Heavy Pack's Rubble to the deck",
@@ -191,7 +192,7 @@ export const CALLERS: Readonly<Record<KeepsakePoint, string>> = {
   turnStart: "course/index.ts hooks.turnStart (P-rules)",
   firstHand: "none needed",
   draw: "none needed",
-  dig: "course/ops/dig.ts, each dig on the face (P-lode)",
+  dig: "course/ops/dig.ts, each dig (P-lode)",
   digs: "every read of a card's digs: course/ops/dig.ts in a Work, the row's data (keptRow, P-rules), data.ts handOf outside one with es (P-lode, P-rules, P-roads)",
   seam: "course/index.ts init, the seam's ore (P-rules)",
   close: "course/index.ts run.close (P-rules)",
@@ -382,7 +383,7 @@ export function atPoint(point: KeepsakePoint, x: KeepsakeCtx): number {
       if (x.es !== undefined && has("frostwedge")) frostCracks(x.es);
       return x.n + (x.es !== undefined && has("splitting") ? splitCracks(x.es) : 0);
     case "dig":
-      return has("strap") && x.n > 0 ? KEEP.strap.loose : 0;
+      return has("strap") && x.n > 0 && x.c?.dug === x.n ? KEEP.strap.loose : 0;
     case "digs":
       return has("stamp") && isPick(x.card) ? 0 : x.n;
     case "seam":
@@ -666,7 +667,7 @@ export const KEEPSAKE_WORDS: Readonly<Record<CourseKeepsake, string>> = {
   hardhat: `Foes' hits do ${KEEP.hardhat.every} less. From the dark they do ${KEEP.hardhat.less} less.`,
   saltpouch: `Each turn, the first ${KEEP.saltpouch.cards === 1 ? "card left in your hand stays" : `${said(KEEP.saltpouch.cards)} cards left in your hand stay`} there for next turn.`,
   // A3 r2 (the true-text C5): its loose ore rings as Struck Lode's does.
-  strap: `Each dig on the last block also shakes ${KEEP.strap.loose} ore loose, for 1 noise.`,
+  strap: `The first dig of each fight also shakes ${KEEP.strap.loose} ore loose, for 1 noise.`,
   oresack: `Each fight you win pays ${KEEP.oresack.ore} ore more, or ${KEEP.oresack.quiet} if no foe joined it.`,
   file: `Raising a tool at the forge costs ${KEEP.file.less} ore less.`,
   // 2026-12-22: only Act 1's foes snap, so it is the hits no wall meets, which every act has.

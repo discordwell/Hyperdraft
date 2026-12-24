@@ -89,7 +89,7 @@ export const hints: Hints = {
       // wiki/questions.ts on Burst the Vein, noise.heard. 10 of 30 won, the fewest of the five.
       name: "Ore, with Burst the Vein",
       lines: ["Dig a lot in one Work and lay Burst the Vein in the same row: it hits every foe for all of that ore, and half of the ore goes up in the blast.", "Follow the Vein and Strip the Seam dig from any block. All this is loud, so be ready for the foe that wakes."],
-      cards: own("burst", "auger", "follow", "gad", "shake", "tailings"),
+      cards: own("burst", "auger", "follow", "gad", "motherlode", "tailings"),
       relics: own("strap", "bottomless"),
     },
   ],

@@ -7,7 +7,7 @@ import { actionDef, attackNow, computeHit, dealHit, emitMech, enemyByUid, enemyD
 import type { AtBlock, Built, CourseState, FoeHit, FoeRef, FoeSign, FoeState, FoesInWork, LaidCard, Tallied, WorkPort } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { RISE } from "../../../content/statuses.ts";
-import { comesForward, drawnIn, workNoise } from "../../noise/index.ts";
+import { comesForward, darkRise, drawnIn, workNoise } from "../../noise/index.ts";
 import { noiseTuning } from "../../noise/tuning.ts";
 import { withBehind } from "../behind.ts";
 import { caseData, courseOf, dataFn, inLamplight, workRules } from "../data.ts";
@@ -332,6 +332,7 @@ function ctxOf(es: EncSim, c: CourseState, foe: FoeRef, me: FoeState, was: Enemy
     meets: (amount) => (e === null ? amount : meets(es, c, e, amount)),
     rise: e?.statuses[RISE] ?? 0,
     drawn: drawnIn(es),
+    darkRise: darkRise(es),
     show: (name) => {
       if (e !== null) showMove(es, e.uid, moveIdOf(es.game, e.enemy, name));
     },

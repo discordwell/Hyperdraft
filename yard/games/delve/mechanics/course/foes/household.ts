@@ -35,10 +35,13 @@ function nearest(want: number, free: readonly number[]): number | null {
  * can be holds for all its fires together (2026-12-22: Double Shift after an Anvil made it 80, and killed from full
  * health on turn 1). His Rise is added after, so the most holds with it in, and once it is past the most this is below
  * nothing (2026-12-24: cut at nothing, the pick struck for nothing while his sign said his Rise).
+ *
+ * On Regular the dark's own steps raise the most, once it has drawn in (as asked, 2026-12-24): nine cards that make walls and
+ * Guard met 30 a turn for as long as she liked, and the fight at The Miners had no end.
  */
 function struck(x: FoeCtx, tiers: number, times = 1): number {
   const n = (k: keyof typeof MINERS_PICK): number => onEither(MINERS_PICK[k], x.hard ? "hard" : "regular");
-  return Math.min((n("from") + n("tier") * tiers + x.rise) * times, n("most")) - x.rise;
+  return Math.min((n("from") + n("tier") * tiers + x.rise) * times, n("most") + (x.hard ? 0 : x.darkRise)) - x.rise;
 }
 
 const [from, tier, most] = [MINERS_PICK.from, MINERS_PICK.tier, MINERS_PICK.most];
@@ -52,6 +55,7 @@ export const household: Foe = {
     "In the Old Country the pick he lays on turns 2 and 4 goes in under a wall of yours. That is the wall with the most health as your turn starts, of two alike the one further right. His pick strikes as the Work comes to that block, and that wall does not meet it: your Guard so far does, and every other wall. With no wall standing it is block 3.",
     `It activates when the Work comes to its block, for ${from[0]} and ${tier[0]} more a level, at most ${most[0]} in one Work; on Hard for ${from[1]} and ${tier[1]} more a level, at most ${most[1]} in one Work. Your Guard so far meets it, then the walls standing by then.`,
     "It gains what a Pick laid there would gain, and a card that has the next one activate twice doubles it, up to the same most. It is no tool of yours, so Temper lifts it and does not count it.",
+    "On Regular that most goes up by the Rise the dark has given him, once it has drawn in.",
     "That is all he does that turn. Felled or stilled before the Work comes to it, it does not activate. The Miners behind him make their moves. Of two who came in together, the second opened further on in the order of his moves.",
   ],
   has: ({ mines }, thing) => (mines === undefined ? null : mines === "next" ? "Next turn he digs under your thickest wall." : `His pick is under your ${thing(mines)}, which does not meet it.`),

@@ -753,9 +753,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "muffled-loose-ore",
       q: "Does a Muffle quiet ore I shake loose?",
-      a: "No. It quiets the digs to its right, and ore shaken loose is no dig. Shake Loose and Struck Lode are heard after a Muffle as they are without one.",
+      a: "No. It quiets the digs to its right, and ore shaken loose is no dig. Burst the Vein and Struck Lode are heard after a Muffle as they are without one.",
       also: [
-        "Does Muffle work on Shake Loose?",
+        "Does Muffle work on Burst the Vein?",
         "Does Muffle quiet Struck Lode?",
         "Is loose ore quiet after a Muffle?",
         "Can I shake ore loose without noise?",
@@ -1112,7 +1112,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       id: "lode-and-loose-ore",
       q: "Does Struck Lode hit for ore I shake loose?",
       a: "No. Only ore that a card digs makes it hit. Ore shaken loose is no dig, not even what it shakes loose itself each turn.",
-      also: ["Does Shake Loose set off Struck Lode?", "Does loose ore count as ore dug for Struck Lode?", "Does Struck Lode hit for its own loose ore?"],
+      also: ["Does Burst the Vein set off Struck Lode?", "Does loose ore count as ore dug for Struck Lode?", "Does Struck Lode hit for its own loose ore?"],
     },
   ],
 
@@ -1317,7 +1317,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "miner-cairn",
       q: "Do my Cairns make the King's Miner's pick hit harder?",
-      a: `Yes, if they stand left of his pick. Each level they give adds ${MINERS_PICK.tier[0]} to its blow, ${MINERS_PICK.tier[1]} on Hard, but it never strikes for more than ${MINERS_PICK.most[0]} in one turn.`,
+      a: `Yes, if they stand left of his pick. Each level they give adds ${MINERS_PICK.tier[0]} to its blow, ${MINERS_PICK.tier[1]} on Hard, but it strikes for no more than ${MINERS_PICK.most[0]} in one turn. On Regular that goes up too once the dark draws in.`,
       also: ["Why does his pick hit me for so much?", "Does he get stronger when I make my cards stronger?"],
     },
   ],
