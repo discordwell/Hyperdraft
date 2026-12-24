@@ -15,11 +15,12 @@ import { FORMS_LAID } from "../shape.tsx";
 const ACTS = ["a1-boss", "a2-boss", "a3-boss", "a4-park"].map((key) => ({ key, maps: Array.from({ length: 20 }, (_, n) => ({ stops: DOORS[key]!(n + 1).run.map!.stops, kinds: {}, paths: [] }) as unknown as MapFacts) }));
 
 // Regression (the lead on the owner's screen, 2026-12-24): at the stop before the boss his base hung over the sheet's edge and
-// stood half on the wall; in Acts 2 and 3 the lowest row's did the same at a phone's foot.
-it.each([[1728, 934], [1440, 800], [1280, 720], [932, 430], [844, 390], [667, 375]])("every base lies on the paper with some of it round it, in every act, at %d by %d", (w, h) => {
+// stood half on the wall; in Acts 2 and 3 the lowest row's did the same at a phone's foot, and beside the gods' offer there,
+// where the act runs down the page, the first of a row's.
+it.each([[1728, 934, 0], [1440, 800, 0], [1280, 720, 0], [932, 430, 0], [844, 390, 0], [667, 375, 0], [932, 430, 372], [844, 390, 334], [667, 375, 280]])("every base lies on the paper with some of it round it, in every act, at %d by %d with %d of it taken", (w, h, taken) => {
   const fits = boxOf({ w, h }, FORMS_LAID);
   if (!fits.ok) throw new Error(`${w} by ${h} draws no box`);
-  const phone = fits.box.form === "phone", all = mapRoom(fits.box);
+  const phone = fits.box.form === "phone", { w: whole, h: high } = mapRoom(fits.box), all = { w: whole - taken, h: high };
   for (const { key, maps } of ACTS)
     for (const [n, map] of maps.entries()) {
       const room = phone ? zineSize(map, all) : all, sheet = sheetOf(room.w, room.h, phone), on = phone ? { x: 0, y: 0, ...room } : sheet, geo = zineGeometry(map, on.w, on.h, undefined, phone);
@@ -34,7 +35,7 @@ it.each([[1728, 934], [1440, 800], [1280, 720], [932, 430], [844, 390], [667, 37
       for (const s of map.stops) {
         const p = geo.at(s.id), size = geo.sizeOf(s, true), end = s.kind === LAST_STOP;
         // The undercity's stand in their hole, which is on the paper.
-        if (geo.below !== null && p.y > geo.below.y) continue;
+        if (geo.below !== null && (geo.orient === "across" ? p.y > geo.below.y : p.x > geo.below.x)) continue;
         lies(s.id, p, end ? BOSS_BASE : 1, end ? baseEnds(size, geo.stop, BOSS_IN_RINGS.foot, BOSS_BASE) : baseEnds(size, geo.stop));
       }
       const her = startOf(map.stops.filter((s) => !map.stops.some((x) => (x as unknown as { to: readonly string[] }).to.includes(s.id))).map((s) => geo.at(s.id)), geo);
