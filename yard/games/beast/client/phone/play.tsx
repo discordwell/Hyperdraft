@@ -44,7 +44,7 @@ import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { look } from "../art.tsx";
 import { listAsked } from "../card-now.ts";
 import { Card, SignUntil, useCardPicture } from "../pictured.tsx";
-import { STRUCK, idleNow, mayBeMore, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, COSTS_NOTHING, END_TURN_WORDS, endWords, hitOnly, walksFree, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, EndHeals, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, IN_THE_AIR, endsThen, EndsAsSaid, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink, takesHalf, useEndPointed, WARN } from "../cage.tsx";
+import { STRUCK, idleNow, mayBeMore, MoreSigns, StampsOver, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, ForfeitFlies, EndGives, LandsOn, doorsTip, COSTS_NOTHING, END_TURN_WORDS, endWords, hitOnly, walksFree, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, EndHeals, CostsNothing, RisksWin, RISKS_WIN, HOLD_WORDS, useEndGate, endLine, pricedEnd, EndCostWords, IN_THE_AIR, endsThen, EndsAsSaid, gateLit, gateUp, EXACT, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, FreeCards, FREE_TIP, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore, Brink, takesHalf, useEndPointed, WARN } from "../cage.tsx";
 import { downTo, faceAcross, liesIn } from "../skin/pictures.ts";
 import { CHALK, HOLDS, PALETTE, READ, withoutLoud } from "../skin.tsx";
 import { healthPx } from "../battery.tsx";
@@ -1351,7 +1351,7 @@ function PhoneEnds(props: { readonly ends: CageTurn["ends"]; readonly hp: number
   const top = { ...split.top, h: split.top.h + more }, bottom = { ...split.bottom, y: split.bottom.y + more, h: split.bottom.h - more };
   if (press !== null && over?.payload === "enter") {
     // The two choices at the open door, of one size (cage.tsx `DoorChoices`).
-    const h = Math.floor((whole.h - 6) / 2);
+    const h = Math.floor((whole.h - 4) / 2);
     return (
       <div data-region="ends" role="group" aria-label="The end of your turn" {...gate} style={{ ...box(whole), zIndex: "calc(var(--z-live) + 1)" }}>
         <EndButton o={over} hp={props.hp} atDoor noHold={null} free={null} r={{ x: 0, y: 0, w: whole.w, h }} />
@@ -1400,17 +1400,21 @@ function EndButton(props: { readonly o: CageTurn["ends"][number]; readonly hp: n
   const words = face.word ?? endWords(props.then ?? o), long = under && words.length > END_TURN_WORDS.length;
   const disc = long ? 22 : Math.min(tall ? (o.oneHand === undefined ? 44 : 32) : 32, props.r.h - (under ? 20 : 12));
   const wordPx = props.atDoor ? 18 : o.payload === "press" ? pxIn(words, props.r.w - 14 - (tall ? 0 : disc + 6), 20) : 17;
+  // At the open door each says a line or two under its words, in what the sign leaves of the button (as asked, 2026-12-24).
+  const atDoorW = props.r.w - 12 - 26 - 6;
   const marks = o.payload === "enter" || props.atDoor || waits ? null : <EndMarks o={o} hp={props.hp} then={props.then} w={props.r.w - 12 - (tall || under ? 0 : 32) - (o.sinks === undefined || tall ? 0 : 27)} />;
   const sinks = o.payload === "enter" || o.sinks === undefined ? null : <SinksTab name={o.sinks.name} w={props.r.w - 12} narrow={!tall} />;
   const named = (
     <>
       {face.glyph === null ? <EndFace size={props.atDoor ? Math.min(26, disc) : disc} lit={props.lit === true} /> : <Glyph name={face.glyph} size={prizes ? 18 : Math.min(26, disc)} />}
-      <span style={{ display: "flex", flexDirection: "column", alignItems: tall ? "center" : "flex-start", gap: 2 }}>
+      <span style={{ display: "flex", flexDirection: "column", alignItems: tall ? "center" : "flex-start", gap: props.atDoor ? 1 : 2 }}>
         <FreeCards free={props.free} inControl={tall ? "wide" : "narrow"} />
         <span {...(face.word !== null || words === endWords(o) ? {} : { "data-preview": "" })} className="display" style={{ fontSize: wordPx, lineHeight: 1, whiteSpace: "nowrap", ...(face.word !== null || words === endWords(o) ? {} : IN_THE_AIR) }}>
           {props.atDoor && o.payload === "press" ? WALK_AWAY_WORDS : words}
         </span>
         {o.payload === "enter" && <EndHeals o={o} px={14} />}
+        {o.payload === "enter" && <RisksWin px={pxIn(RISKS_WIN, atDoorW - 6, 14)} />}
+        {props.atDoor && o.payload === "press" && o.costs === 0 && <CostsNothing px={pxIn(COSTS_NOTHING, atDoorW, 14)} />}
         {!under && marks}
         {!under && sinks}
       </span>

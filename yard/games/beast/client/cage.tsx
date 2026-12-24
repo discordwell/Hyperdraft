@@ -1232,6 +1232,13 @@ export const EndCostWords = ({ o, then = false, word, fist }: { readonly o: EndO
 /** What going in gives him back, on its own key: "+38 HEALTH" (`EndOffer.heals`; 2026-12-24, as asked: the open door says it). Nothing where he lacks none. */
 export const EndHeals = ({ o, px }: { readonly o: EndOffer; readonly px: number }) => (o.heals === undefined ? null : <span data-heals={String(o.heals)} className="display" style={{ fontSize: px, lineHeight: 1, whiteSpace: "nowrap" }}>+{o.heals}&nbsp;HEALTH</span>);
 
+/** That walking on, or away, costs nothing, under the words of its key (as asked, 2026-12-24: the same words in the same hand under both). */
+export const CostsNothing = ({ px, line = 1 }: { readonly px: string | number; readonly line?: string | number }) => <span data-costs-nothing="" className="display" style={{ fontSize: px, lineHeight: line, whiteSpace: "nowrap" }}>{COSTS_NOTHING}</span>;
+
+/** What a loss in SCP-3125's room takes, on GO IN in the colour of harm (as asked, 2026-12-24); its hover has the sentence (room-words.ts `LOST_THERE`). */
+export const RISKS_WIN = "Risks your win";
+export const RisksWin = ({ px }: { readonly px: number }) => <span data-risks="" className="display" style={{ ...WARN, padding: "0 3px", fontSize: px, lineHeight: `${px + 1}px`, whiteSpace: "nowrap" }}>{RISKS_WIN}</span>;
+
 /** What is drawn only for a card in the air, dashed in his chalk as a meter's preview is (`Ghost`). */
 export const IN_THE_AIR: CSSProperties = { outline: `1.5px dashed ${HIS}`, outlineOffset: 2 };
 
@@ -1341,7 +1348,7 @@ function RoomUnder(props: { readonly o: EndOffer; readonly then: EndOffer | unde
   const said = (
     <>
       {pays.map((r) => <HomeSign key={`${r.heads ?? ""}/${r.push ?? ""}/${r.pays}`} r={r} size={18} />)}
-      {walksFree(o) && <span data-costs-nothing="" className="display" style={{ fontSize: read(PRICE_PX), lineHeight: "21px", whiteSpace: "nowrap" }}>{COSTS_NOTHING}</span>}
+      {walksFree(o) && <CostsNothing px={read(PRICE_PX)} line="21px" />}
     </>
   );
   return homeKey(o) === homeKey(props.o) ? said : <span data-preview="" style={{ display: "inline-flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 4, borderRadius: 3, ...IN_THE_AIR }}>{said}</span>;
@@ -1534,7 +1541,7 @@ function DoorChoices(props: { readonly press: EndOffer; readonly enter: EndOffer
   const b = props.box;
   const gate = useEndGate();
   const goes = useTip({ ...ENTER_TIP, key: GO_IN_KEY }), leaves = useTip({ title: props.press.name, line: "", key: PRESS_KEY });
-  const h = Math.min(72, Math.floor((b.h - GAP) / 2));
+  const h = Math.min(84, Math.floor((b.h - GAP) / 2));
   const face: CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: b.w, height: h, padding: "0 6px", minHeight: 0, boxSizing: "border-box", whiteSpace: "nowrap", fontSize: LOUD_FS.lg };
   const icon = Math.min(34, h - 16);
   return (
@@ -1544,11 +1551,15 @@ function DoorChoices(props: { readonly press: EndOffer; readonly enter: EndOffer
         <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, lineHeight: 1 }}>
           <span className="display">{GO_IN_WORDS}</span>
           <EndHeals o={props.enter} px={17} />
+          <RisksWin px={17} />
         </span>
       </ActionButton>
       <ActionButton actionKey={props.disabled ? null : props.press.key} moveOn="end-turn" control={CONTROL.endTurn} tip={leaves} style={face}>
         <DiscFace size={icon} mark="next" />
-        <span className="display">{WALK_AWAY_WORDS}</span>
+        <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, lineHeight: 1 }}>
+          <span className="display">{WALK_AWAY_WORDS}</span>
+          {props.press.costs === 0 && <CostsNothing px={17} />}
+        </span>
       </ActionButton>
     </div>
   );

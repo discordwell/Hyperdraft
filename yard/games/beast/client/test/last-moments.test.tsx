@@ -255,6 +255,26 @@ it("says on GO IN what health it gives him back, and gives it before he goes to 
   expect(endsNow(e.observe(whole).turn!, e.legal(e.observe(whole))).map((x) => x.heals)).toEqual([undefined, undefined]);
 });
 
+// As asked (2026-12-24): what walking away costs stands under its words, as under WALK ON, and on GO IN what is at stake.
+it("says under WALK AWAY that it costs nothing, as it does, and on GO IN what a loss there takes", () => {
+  const e = client.engine, hurt = edit(atTheDoor(), (es) => { es.run.maxHp = 70; es.run.hp = 32; }, game) as BeastState;
+  for (const from of [hurt, atTheDoor()]) {
+    const enter = endsNow(e.observe(from).turn!, e.legal(e.observe(from))).find((x) => x.payload === "enter")!;
+    for (const [w, h, form] of [[1728, 934, "desk"], [844, 390, "phone"], [712, 300, "phone"], [667, 331, "phone"]] as const) {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: createReplayer }), b = boxFor({ w, h }, form);
+      if (!b.ok) throw new Error("no box");
+      store.loadFixture(JSON.parse(JSON.stringify(from)) as BeastState);
+      const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+      const on = (control: string): string => new RegExp(`<button[^>]*data-control="${control}".*?</button>`, "s").exec(markup)![0];
+      const says = (control: string) => ["data-costs-nothing", "data-risks", "data-heals"].filter((x) => on(control).includes(x));
+      expect([w, says("end-turn"), says("go-in")]).toEqual([w, ["data-costs-nothing"], enter.heals === undefined ? ["data-risks"] : ["data-risks", "data-heals"]]);
+    }
+    // The night is won, and pays; nothing is taken.
+    const { run, screen } = press(from, "endTurn:press");
+    expect([run.hp, run.gold >= from.run.gold, screen.screen === "encounter"]).toEqual([from.run.hp, true, false]);
+  }
+});
+
 // As asked (2026-12-24): the machine's window opened at the picture's top right, under the strip's keys and over his health and the
 // prices of the cells he had shut.
 it("opens the machine's window under the strip and over no number and no sign that counts, whether he shuts the spiders in or not", () => {
