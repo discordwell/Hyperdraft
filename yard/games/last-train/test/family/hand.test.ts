@@ -646,7 +646,7 @@ describe("the foes that take something", () => {
     expect([endsAsSaid(game, s).said.acts[0]!.robs, endTurn(s, "", game).state.run.gold]).toEqual([3, 0]);
   });
 
-  it("the Cold Front halves the Heat the turn's end leaves, rounded down, and nothing hears it spent", () => {
+  it("the Ice Car halves the Heat the turn's end leaves, rounded down, and nothing hears it spent", () => {
     const game = gameOfFoes(taker(move("Blow Cold", null, [word("halve")])), ["taker"], gameWith({ headbutt: { coupled: [{ do: "heat", n: 2 }, { do: "on", hears: "spent", then: [{ do: "block", n: 5 }] }] } }));
     const { s, hand } = fightWith(game, { foes: "second", hand: ["headbutt"] });
     const hot = lay(game, edit(s, (_es, t) => void (t.heat = 7), game), hand[0]!, 1);

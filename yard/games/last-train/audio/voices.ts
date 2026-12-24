@@ -191,7 +191,7 @@ export const VOICES = {
   "voice.clown": fx(430, -8, (s) => {
     for (const [at, k] of [[0, 1], [0.15, 0.84]] as const) throat(s, { at, pitch: [[0, 300 * k], [0.02, 372 * k], [0.11, 340 * k]], loud: [[0, 0], [0.01, 1], [0.08, 0.8], [0.11, 0]], hollows: [[720, 4, 1], [1480, 5, 0.9], [2600, 5, 0.3]], buzz: "square" });
   }),
-  // The Cold Front: a breath with the winter in it.
+  // The Ice Car: a breath with the winter in it.
   "voice.cold": fx(900, -6, (s) => {
     for (const [f, q] of [[640, 7], [1290, 10], [2350, 9]] as const) s.chain(s.noise(0, 0.85), s.filter("bandpass", f, q, { to: f * 1.35, at: 0, until: 0.3 }), s.swell(0, 0.18, 0.08, 0.55, 2.4));
     s.grains({ at: 0.16, span: 0.3, count: 7, dur: [0.01, 0.03], freq: [3200, 5600], q: 18, db: [-14, -6] });

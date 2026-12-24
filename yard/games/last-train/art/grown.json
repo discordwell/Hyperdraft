@@ -185,8 +185,8 @@
    "name": "Condenser",
    "paint": "lemon",
    "card": "Where we see it from: a hand's breadth from the mouth of a pipe, at the height of the bucket under it, looking past the drop at the one who is waiting for it. Right of the middle, coming down from the top edge, is the end of a thick pale steel pipe, and from its lip hangs one single huge round drop, glowing lemon-white, heavy, pure heat, as large as a head. It has already grown a neck and will fall this moment. Close behind it and left of it, just as large, is the face of Clinker, the small soot-black stoker: both his eyes are fixed on the drop, so near that he squints, his brows are up, his tongue is between his teeth, and he does not breathe. Under his chin, along the foot of the picture, he holds up a tin bucket in both hands. Behind him, soft and out of focus, stands where it comes from: a fat round tank, bright lemon yellow, with a domed lid, and the four big turns of a pale steel coil. Nobody else is in the picture. Made as small as a stamp it still reads as one bright drop, and a black face squinting at it. It is dark and close here, and the drop is the lamp. It lights his nose, his teeth and the inside of the bucket, and it stands twice more, tiny, in his two eyes. On the tank behind him lies one dull lemon gleam; between the turns of the coil there is only iron-blue night and a breath of steam. Everything that counts is within a hand's breadth.",
-   "car": "A condenser car: a flatcar carrying one giant tin of condensed milk, a low fat drum with pale steel rims, wider than it is high, and on its near side one plain white cow, side-on, as on any tin of milk. Out of a hole at the back of its lid, toward screen-right, comes one very thick drinking straw, which climbs, turns one great loop in the air above the tin and goes down into a second hole at the front of the same lid. From the front hole one fat drip of thick white milk has run down over the rim. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle half of the deck's length. The whole drum is freshly painted a bright lemon yellow, a cool greenish yellow with pale lime in its shadows, the colour of the cars that make Heat; the straw is bone white.",
-   "work": "the straw has sprung stiff and wide, swollen fat all round its loop, lemon-white light blazes out of both holes, and at the front one, where the straw dives back in, thick white milk splashes up round it like a crown; the drum is squashed down a little and bulges at its sides"
+   "car": "A condenser car: a flatcar carrying a still for steam: toward screen-left one fat round iron tank with a domed lid; from the top of the lid one very thick pipe, which bends over toward screen-right and comes down, on a low stand, in an upright coil of four big round turns, one on the other, and ends in a short spout; and under the spout, at the back, one small slate iron bucket. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle two-thirds of the deck's length. The tank and its lid are freshly painted a bright lemon yellow, a cool greenish yellow with pale lime in its shadows, the colour of the cars that make Heat; the pipe and the coil are pale steel.",
+   "work": "the whole coil glows lemon-white from its top to its spout, the domed lid has jumped up on the tank with a ring of white steam round it, and one huge round lemon-white drop falls out of the spout into the bucket with a splash of light"
   },
   "copycow": {
    "name": "Copycow",
@@ -231,10 +231,9 @@
   "cut_loose": {
    "name": "Cut Loose",
    "paint": "bone",
-   "coat": "band",
    "card": "Where we see it from: from the front edge of the carriage that is left behind, over the coupling, looking after the train. Two giant shear blades, bone white with pale steel edges, reach into the picture from the lower right, so near that their handles are outside it; they stand wide open in the middle like the beak of a great bird, and whoever holds them is not to be seen. They have just cut. Between their points hangs what is left of the coupling: one short thick iron link cut clean through, its cut face bright, a few sparks falling from it, and a hand's breadth of nothing behind it. From there the empty rails run away from us, straight to the horizon, and there, just left of the middle and already small, goes the rest of the train without us, seen from behind: the last car's square back with one round tail lamp, and a tuft of steam over it. Nobody is in the picture. Made as small as a stamp it still reads as two white blades wide open like a beak, and between them, tiny, a train that has gone. It is a clear, hard iron-blue night with a small white moon straight overhead and hardly any steam: rails, blades and the edge of the deck under us are edged in white, their shadows fall straight down, and the flat ground on both sides is empty, blue and without an end. Near is an arm's length, far is a mile, and the mile is growing.",
-   "car": "A shears car: a flatcar carrying a giant pair of pale steel shears lying open in an X above its deck, their two round handles ringed in deep plum.",
-   "work": "the shears snapped shut, blades together, a sharp lemon-white flash at their tips"
+   "car": "A shears car: a flatcar carrying one giant pair of shears that stands upright in the middle of the deck on its two great round finger rings, side by side, held by a low slate iron saddle: from the rings two thick arms cross at one big round pale steel bolt, and above it the two broad blades stand up wide open, one leaning toward screen-left and one toward screen-right, like a beak that opens to the sky. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle half of the deck's length. The rings, the arms and the backs of both blades are freshly painted bone white, the colour of the cars that guard the train; the cutting edges are bare pale steel.",
+   "work": "the two blades have snapped shut, straight up, with a sharp lemon-white flash of four points at their tips; the two rings have come together under them, and the two halves of one thick iron link, cut clean through, fly off, one toward screen-left and one toward screen-right"
   },
   "dine_and_dash": {
    "name": "Dine and Dash",
@@ -249,6 +248,11 @@
    "card": "A short stout steam locomotive with two front ends and no back, side-on, bone white all over: one round boiler runs out to the left and another just like it to the right, each with a tall flared smokestack, a round lamp and a slanted cowcatcher at its end, and between them in the middle stands one small square cab. It is leaving in both directions at once: both stacks throw up a fat round puff of white steam, both lamps blaze lemon-white, and sparks fly from its pale steel wheels at both ends. Out of the one window of the cab a black-and-white cow has put her head and looks calmly to the left, chewing. The engine is the one big shape, the same at both ends, and fills four fifths of the picture's height. Behind it the iron-blue night of the reference, blurred to soft shapes, with a pale halo of light close round it and a few small slanting lemon-white sparks.",
    "car": "A double-ended car: a flatcar carrying a short stout steam locomotive with two front ends and no back: one round boiler runs forward toward screen-left and another just like it runs back toward screen-right, each with a tall flared smokestack on top and a round lamp and a slanted cowcatcher at its end, and between them in the middle stands one small square cab with a curved roof and one open window, dark and empty. It has no wheels of its own: it sits flat on its belly on one long low slate cradle. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up three quarters of the deck's length. Both boilers, both smokestacks, both cowcatchers and the cab are freshly painted bone white, the colour of the cars that guard the train; the lamps and the bands round the boilers are pale steel.",
    "work": "both ends pull at once, each its own way: the two boilers have reared up steeply at their outer ends, away from each other, a fat round puff of white steam bursts from each smokestack with lemon-white light at its root, both lamps blaze lemon-white, and the roof of the cab has jumped off into the air between them"
+  },
+  "ear_tag": {
+   "name": "Ear Tag",
+   "paint": "lemon",
+   "card": "Where we see it from: as near as a fly that has settled on her cheek, looking up at what hangs from her ear. In the middle of the picture, large, two thirds of its height, hangs one cattle tag, bright lemon yellow, a narrow neck and a broad square body with rounded corners, held by a round pale steel stud through the lower edge of a brown ear that comes in from the top right and is far too near to be seen whole. The tag is quite blank. Its edges are worn, one corner is chewed, and there is a scratch across it: it has been on there for years, and they put it there in the yards. Behind it and left of it, just as large but softer, is one eye of Daisy's, dark, wet and long-lashed in brown-and-white hide, and it has turned as far back as it will go, so that the white shows, and looks at the tag sideways, with cold dislike. That is all: no nose, no horns, no second eye, and nobody else. Made as small as a stamp it still reads as one blank yellow tag, and one eye that looks at it sideways. It is a dull evening under low cloud, violet and grey, with no moon, no lamp and no sparks. The light comes from everywhere and is flat; it is the only picture of them all in which nothing shines, and just the tag has its own cold colour. In the eye stands, bent and tiny, the pale line of a fence. A finger's length to the tag, two to the eye."
   },
   "emergency_brake": {
    "name": "Emergency Brake",
@@ -407,7 +411,7 @@
   "insurance_job": {
    "name": "Insurance Job",
    "paint": "jade",
-   "card": "A tall, costly and very ugly vase, glazed bright jade green, with a fat belly, a thin neck and two big curled handles, on a pale stone plinth much too small for it, and it is just tipping over to the right. The cow at its left, black and white, side-on, facing left, has given it a push with her hind end. She looks the other way, up at the sky, with wide innocent eyes, as if she had heard a bird. The vase has been through this before: two old cracks run across its belly, neatly glued, with one strip of white sticking plaster. The vase is as tall as the cow, leans out clear against the sky, and is seen first; together they fill four fifths of the picture's height. Behind it the iron-blue night of the reference, blurred to soft shapes, with a pale halo of light close round it and a few small slanting lemon-white sparks.",
+   "card": "Where we see it from: from flat on the planks of the deck, at the height of a hoof, as the only witness would have seen it. In front, right of the middle, large, lies a big round railway lantern of bright jade green iron on its side: pale glass globe, thick bars, domed hood, its little door open, and one small flame running out of it over the planks like spilled milk. Over it stand four legs of a brown-and-white cow, as tall as gateposts, and her belly goes across the top of the picture like a beam; everything above that is outside it, and who she is nobody could swear. One hind hoof is still a little off the planks, just behind the lantern, and is being put down very slowly. The tail hangs quite still. Between her legs, as through a gate, one sees the next carriage, the last one of the train, a flatcar piled with worthless old crates, and it burns from end to end. Nobody else is in the picture. Made as small as a stamp it still reads as a green lantern lying on its side between four cow's legs, and a fire behind them. The fire back there is tall, lemon-white and pale blue and lights everything from behind: the legs stand before it as dark plum posts with bright edges, and their long shadows come over the planks toward us, one to each side of the lantern. The green iron has one line of light along its hood. Above the flames a violet night, full of smoke. A hand's breadth to the glass, a carriage's length to the fire.",
    "car": "A vase car: a flatcar carrying one tall, costly and very ugly vase on a square pale stone plinth much too small for it: a fat round belly, a thin neck with a wide mouth, and two big handles at its sides, curled like a ram's horns. It has been broken before: two old cracks run across its belly, neatly glued, with one strip of white sticking plaster over the longer one. On the deck beside the plinth, toward screen-right, a slate dustpan and a little brush are laid out ready. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle half of the deck's length. The vase, handles and all, is freshly glazed a bright jade green, a cool bluish green, the colour of the cars that bring cards; the plinth is pale grey.",
    "work": "what a pity: the vase has gone over toward screen-left and burst into six big curved pieces that fly up and outward, one curled handle still whole among them, with a bright lemon-white star in their middle, and out of it two fat plain white envelopes leap up into the air; the plinth and the dustpan stand where they stood"
   },
@@ -616,7 +620,7 @@
   "scrap_heap": {
    "name": "Scrap Heap",
    "paint": "azure",
-   "card": "A drum kit, and every piece of it is a wreck. In the middle, its flat face full to us, stands the great round end of a dented boiler, bright glossy azure blue, for the bass drum; on top of it stand two battered buckets of the same blue, upside down, and at each side, on a crooked pipe, a bent spoked railway wheel hangs aslant for a cymbal. Behind it all sits the drummer, a black-and-white cow, upright, her head and shoulders over the buckets, with half a broken plank in each front hoof for a drumstick. One has just hit the left-hand wheel, with a lemon-white flash. She is chewing, her eyes half closed. The blue disc with a pale wheel on each side is one wide shape, four fifths of the picture's height. Behind it the violet dusk of the reference, blurred to soft shapes, with a pale halo of light close round it and a few small slanting lemon-white sparks.",
+   "card": "Where we see it from: from over the cow's shoulders, on top of the heap, looking down between her horns at what she has just pushed off. At the foot of the picture, large and cut by it, are the back of her black-and-white head, two short horns and two ears laid forward: she stands on the summit of a steep jagged heap of broken carriages, and her brow has just given the last push. From under her nose the heap falls away from us: a cracked carriage side of bright glossy azure blue planks, a piece of a roof of the same blue standing on its corner, a buckled slate frame. Down over it, in the middle of the picture, bounds the heaviest piece she had, one thick pale steel axle with a railway wheel at each end, turning end over end, clear in the air, a burst of sparks where it struck last. At the bottom of it all, small, on the edge of the deck, stands an imp who had just climbed up there, looks up at it with his mouth wide open and has both arms before his face. Nobody else is in the picture. Made as small as a stamp it still reads as two horns in front, a huge barbell tumbling down, and a tiny man at the bottom. A pale lime moon stands right behind us, high: it lies full and flat on the blue planks, on both wheels and on his face, and throws the shadow of heap, cow and horns down before us over the deck and across him, larger than he is. Past the edge of the deck the bottle-green ground tears by. One looks down as from a roof: three man's heights, and it is falling fast.",
    "car": "A drum-kit car: a flatcar carrying a drum kit made of wrecked railway iron, turned full to the viewer: in the middle, on its edge, the great round end of a dented boiler with a pale steel rim, for the bass drum; on top of it two battered buckets, upside down, with two halves of a broken plank laid across them for drumsticks; and at each side a crooked iron pipe standing in a slate block, with one bent spoked railway wheel hung aslant on its top for a cymbal. Nobody sits at it. It rises above the deck about one and a half times as high as the flatcar itself is from its wheels to its deck, and takes up the middle two-thirds of the deck's length. The whole round face of the boiler end and both buckets are freshly painted a bright azure blue, the colour of the cars that strike; the wheels are pale steel, the pipes slate.",
    "work": "somebody has hit everything at once: both halves of the plank have come down on the buckets and jump up again, the boiler's round face bulges out with a ring of lemon-white light round its rim, both wheels are flung right over on their pipes, and a sharp lemon-white flash of four points stands on the front one"
   },
@@ -850,14 +854,15 @@
    }
   },
   "cold_front": {
-   "name": "The Cold Front",
-   "like": "imp",
-   "who": "The Cold Front, a snowman, the only one in Cow Hell",
-   "look": "A big snowman who has come to Hell and means to last: two huge balls of hard-packed snow, one on the other, and a round head on top, standing in a round tin washtub that catches his drips. He has two curved icicles for horns, one long icicle for a nose, two round dark slate pebbles for eyes, a line of small pebbles for a tight, offended mouth, and a thick knitted scarf. One arm, a bare forked stick, holds up over him a lady's small frilled sunshade against the heat; the other stick is set on his hip. He shines a little, and here and there he has begun to drip. It is read by its silhouette: a fat snowman in a tub, under a sunshade. The snow is white with pale blue shade, the icicles pale blue, the stick arms deep plum, the tub pale steel, the sunshade bone white; the scarf, and the frill of the sunshade, are deep raspberry pink, a cool bluish pink and never scarlet.",
+   "name": "The Ice Car",
+   "like": "train",
+   "wide": true,
+   "who": "The Ice Car, the Devil's refrigerator car, which rides up beside her with its door open to put her fire out",
+   "look": "A short, tall ice car, about twice as long as it is high: thick plank walls under a low rounded roof, on two small four-wheeled iron trucks, a coupler at each end. Hard snow lies along the roof like a fat cushion, a few thick icicles under its edge. In the middle of the near side the heavy door is slid wide open. In the doorway, on a snowy sill, stands the iceman, short and round in a huge shaggy sheepskin coat. He is an imp at first sight, his whole face bare: grey-green, a scowling mouth, a jutting pointed chin, a short blunt nose, two long pointed ears sticking out sideways from under his fur cap, two small horns through it. His knitted scarf is tied below the chin. Big pale steel tongs in his mittens hold one square block of ice. There is only ice in the car, and no face on it. The planks are bone white, frame, door and trucks slate iron, the snow white, the ice pale blue; the scarf and one broad band along the car's side are deep raspberry pink, a cool bluish pink and never scarlet.",
    "poses": {
-    "idle": "standing in his washtub under the sunshade, one stick hand on his hip, frowning, one fat drop just hanging from the end of his nose",
-    "attack": "the cold snap: he leans far out over the edge of his tub toward screen-left with his cheeks puffed and blows from a round mouth one broad rolling blast of white frost, with four long pale blue icicles flying in it like darts; the scarf and the sunshade are blown back behind him",
-    "hit": "his round head has popped straight up off his shoulders and hangs in the air above the scarf, its pebble eyes and its mouth wide open; the sunshade is blown inside out, lumps of snow fly off his middle, and the washtub tips back with a splash of water over its edge"
+    "idle": "side-on and level on its wheels, the door open, the iceman in it with the block of ice held ready in his tongs, glaring toward screen-left, his ears drooping with cold",
+    "attack": "the cold snap: the iceman leans far out of the doorway and has slung his block of ice off the open tongs, and it strikes ahead of the car's left-hand end with a sharp lemon-white flash at its corner; out of the open door behind him rolls one thick blast of white frost, bending toward screen-left along the car's side, and his scarf streams back",
+    "hit": "rocked back with its left-hand wheels in the air; the whole fat cushion of snow has slid off the roof and come down in front of the open door, on top of the iceman: only his fur cap with its two horns and his two mittens, still holding up the tongs, stick out of the heap; three icicles have snapped off and fly"
    }
   },
   "committee_man": {
@@ -1679,7 +1684,6 @@
    "card.high_steaks": "90ec0abf1e4a",
    "card.holy_cow": "8df9f4ab4a78",
    "card.hot_hooves": "9c6710e5fc6a",
-   "card.insurance_job": "f99793b11c25",
    "card.iron_hide": "6e371343b86e",
    "card.loading_dock": "a1997695bbd8",
    "card.mad_cow": "afe4d1018cdc",
@@ -1692,7 +1696,6 @@
    "card.round_trip": "a15d196228ca",
    "card.round_up": "cac3b55522be",
    "card.sacred_cow": "744e9a1c7415",
-   "card.scrap_heap": "73f0302707d5",
    "card.slingshot": "f9d3663fbb35",
    "card.smoke_signals": "5c718b5ec637",
    "card.spare_parts": "94e1966db419",
@@ -1746,8 +1749,6 @@
    "char.car_chew_the_cud.idle": "de174d6f1f42",
    "char.car_circle_the_wagons.attack": "cd1689dfe97d",
    "char.car_circle_the_wagons.idle": "255e7d721d2e",
-   "char.car_condenser.attack": "c80cdcefb06e",
-   "char.car_condenser.idle": "d6f201f7cb4d",
    "char.car_copycow.attack": "80933ebf869c",
    "char.car_copycow.idle": "e1e809520012",
    "char.car_cow_pie.attack": "fdac9ca223a9",
@@ -1861,9 +1862,6 @@
    "char.chair.attack": "9c24662cb339",
    "char.chair.hit": "5d252933e4f0",
    "char.chair.idle": "10a5a623ab71",
-   "char.cold_front.attack": "6dd11be5b1cf",
-   "char.cold_front.hit": "243a19260b2c",
-   "char.cold_front.idle": "a012f33947c4",
    "char.cow_on_the_line.idle": "8403564fd3c7",
    "char.cow_tipper.attack": "f7a3554a800c",
    "char.cow_tipper.hit": "904d026cd86a",
@@ -2007,6 +2005,7 @@
    "card.cowcatcher": "780f7e55c03e",
    "card.cowhand": "7add70cbac92",
    "card.cut_loose": "33b7f6f37163",
+   "card.ear_tag": "c5b66719c3ac",
    "card.emergency_brake": "11cd8ab0dce7",
    "card.firebox_blast": "ce90c7c107d4",
    "card.flywheel": "031bdcfb17ed",
@@ -2019,6 +2018,7 @@
    "card.headbutt": "f80a5a344dae",
    "card.hot_box": "38ef4a1a6b28",
    "card.hot_lunch": "fc7648aba4e6",
+   "card.insurance_job": "4649f196666d",
    "card.kerosene": "bb33455eb733",
    "card.loose_coupling": "9139934dddb8",
    "card.mail_car": "b3b4f80f9647",
@@ -2035,6 +2035,7 @@
    "card.rivet_gun": "759549d31464",
    "card.sand_the_rails": "214422b37407",
    "card.scalding_jet": "9cfb2845069b",
+   "card.scrap_heap": "687ed5ae066c",
    "card.semaphore": "cbc015955963",
    "card.shake_the_grate": "684e27404dc2",
    "card.slag_shot": "f9de1a4b3190",
@@ -2060,8 +2061,10 @@
    "char.car_branding_iron.idle": "7af705832a62",
    "char.car_cattle_car.idle": "80dc91be1aad",
    "char.car_clinkers_rake.idle": "6cb7871e6a82",
+   "char.car_condenser.idle": "563607cffcb3",
    "char.car_cowcatcher.attack": "7b858346d01d",
    "char.car_cowcatcher.idle": "96a71b03773d",
+   "char.car_cut_loose.idle": "7de27aa07c30",
    "char.car_firebox_blast.idle": "a9e7dfa2d2a9",
    "char.car_flywheel.idle": "b1b3ee4124c4",
    "char.car_full_freight.attack": "4faf118b17d8",
@@ -2098,6 +2101,7 @@
    "char.car_switchback.idle": "8ba38f48dbb6",
    "char.car_tune_up.idle": "f2c4f47a7bb0",
    "char.car_whistle_stop.idle": "dfcf41fd10c7",
+   "char.cold_front.idle": "2b64018cb856",
    "char.committee_man.attack": "d1f259a883c5",
    "char.committee_man.hit": "ef556a4a5ad6",
    "char.committee_man.idle": "e8ef872b681c",
@@ -2141,7 +2145,5 @@
    "relic.salvage_hook": "b6dbc1bef60c"
   }
  },
- "refused": {
-  "char.cold_front.idle": "2b64018cb856"
- }
+ "refused": {}
 }
