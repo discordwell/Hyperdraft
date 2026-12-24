@@ -300,8 +300,8 @@ describe("UNDO between two cases", () => {
   it("says on the list what was taken at a reward and bought in a shop, and that nothing was", () => {
     const line = (store: Store, what: string) => {
       store.openWay(true);
-      const { says, took } = store.way()!.lines.find((l) => l.says.startsWith(what))!;
-      return { says, took };
+      const { says, took, day } = store.way()!.lines.find((l) => l.says.startsWith(what))!;
+      return { says, took, day };
     };
     const reward = (last: "takeCard" | "skipCard") => {
       const { store, clock, press } = at(won(1, 3, "the_gray_homburg"));
@@ -315,6 +315,7 @@ describe("UNDO between two cases", () => {
       return { ...line(store, "Reward"), gained: [...run.relics.filter((r) => !relics.some((x) => x.relic === r.relic)).map((r) => ({ name: r.name, art: `relic/${r.relic}` })), ...cards], cards };
     };
     const took = reward("takeCard");
+    expect(took.day, "the reward was the day before").toBe(3);
     expect(took.cards).toHaveLength(1);
     expect(took).toMatchObject({ says: "Reward", took: took.gained });
     const left = reward("skipCard");
