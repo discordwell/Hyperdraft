@@ -10,13 +10,13 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { gzipSync } from "node:zlib";
+import { brotliCompressSync, gzipSync } from "node:zlib";
 import type { GameState, Manifest } from "@yard/core";
-import { gameArg, readManifest } from "../../core/node/manifest.ts";
+import { clientOf as clientPart, gameArg, pathIn, readManifest } from "../../core/node/manifest.ts";
 import { loadShellClient } from "../../shell/node/load.ts";
 import type { EntriesFrom } from "../src/build-entries.ts";
 import { buildEntries } from "../src/build-entries.ts";
-import type { Entries } from "../src/entries.ts";
+import type { Entries, Pic } from "../src/entries.ts";
 import { allEntries, entryFaults, readEntries } from "../src/entries.ts";
 import type { OwnEntries } from "../src/entries-own.ts";
 import { termsOf } from "../src/game-terms.ts";
@@ -24,16 +24,25 @@ import type { Hints } from "../src/hints.ts";
 import { loadTermsFile } from "../src/load-terms.ts";
 import { straysOf } from "../src/made/strays.ts";
 import type { Reader } from "../src/made/turns.ts";
+import type { PackWikiData } from "../src/pack.ts";
+import { packSource } from "../src/pack.ts";
 import { loadPlan } from "../src/plan/load.ts";
 import type { Meant } from "../src/registry.ts";
 import { unmetRows } from "../src/said.ts";
+import type { WikiGame } from "../src/build.ts";
+import { packGame } from "./ask.ts";
 import { wikiFrom } from "./which-game.ts";
 
-type Client = { readonly engine: { observe(s: unknown): unknown; readonly pack?: { enter?(s: GameState): unknown } }; readonly wiki?: { meant?(o: unknown, foe: number): readonly Meant[] | null } };
+type Client = { readonly glyphs?: Readonly<Record<string, { readonly title: string }>>; readonly art: { picture(key: string): string | null }; readonly engine: { observe(s: unknown): unknown; readonly pack?: { enter?(s: GameState): unknown } }; readonly wiki?: { meant?(o: unknown, foe: number): readonly Meant[] | null } };
 
-/** The signs the game's own page draws over a foe, read off its client. */
-export async function readerOf(m: Manifest, unhidden: Reader["unhidden"] = (s) => s): Promise<Reader> {
-  const { engine, wiki } = (await loadShellClient(m)) as unknown as Client;
+type Source = ReturnType<WikiGame["source"]>;
+type SignWords = NonNullable<EntriesFrom["wiki"]["signWords"]>;
+
+/** What is read off the game's client: the signs its own page draws over a foe, what its table of signs calls each, and whether it has a picture (`EntriesFrom.draws`). */
+async function clientOf(m: Manifest, unhidden: Reader["unhidden"] = (s) => s): Promise<{ readonly read: Reader; readonly glyphs: SignWords; readonly draws: (pic: Pic) => boolean }> {
+  const c = clientPart(m);
+  // A client that is an app of its own says it in one file, which Node runs.
+  const { engine, wiki, art, glyphs = {} } = (c?.kind === "app" ? ((await import(pathToFileURL(join(m.root, c.dir, "src/wiki-side.ts")).href)) as { readonly default: unknown }).default : await loadShellClient(m)) as Client;
   const meant = wiki?.meant;
   if (meant === undefined) throw new Error(`${m.id}'s client says no signs of its foes (shell game.ts WikiParts.meant)`);
   let last: { readonly of: GameState; readonly obs: unknown } | null = null;
@@ -41,7 +50,13 @@ export async function readerOf(m: Manifest, unhidden: Reader["unhidden"] = (s) =
     if (last?.of !== s) last = { of: s, obs: engine.observe(engine.pack?.enter?.(s) ?? s) };
     return meant(last.obs, foe);
   };
-  return { signs, unhidden };
+  // A checkout can stand without a game's paintings, and then nothing says which of them there are.
+  const painted = m.art === undefined || existsSync(join(m.root, `${m.art.run}/final/${m.art.style}`));
+  return {
+    read: { signs, unhidden },
+    glyphs: (sign) => (glyphs[sign] === undefined ? null : { name: glyphs[sign].title, line: "" }),
+    draws: (pic) => (pic.startsWith("glyph:") ? glyphs[pic.slice("glyph:".length)] !== undefined : !painted || art.picture(pic) !== null),
+  };
 }
 
 async function moduleAt<T>(m: Manifest, file: string): Promise<T | null> {
@@ -49,19 +64,36 @@ async function moduleAt<T>(m: Manifest, file: string): Promise<T | null> {
   return existsSync(at) ? ((await import(pathToFileURL(at).href)) as T) : null;
 }
 
-/** Everything a game's entries are made of. */
-export async function entriesFrom(m: Manifest): Promise<EntriesFrom> {
-  const { game: wiki } = await wikiFrom(m, "a wiki's entries");
-  const { game, own: wikiOwn, art, comesBack } = wiki.source();
+/**
+ * What the game's own wiki module says of it, over the game a player plays: the wiki in the game holds back what its site
+ * leaves out (`PackWikiData.comesBack`). A game whose module exports a whole wiki alone (the first game's) is read as that.
+ */
+async function sourceOf(m: Manifest): Promise<Source> {
+  const data = m.wiki == null ? {} : ((await import(pathToFileURL(pathIn(m, m.wiki)).href)) as { readonly wikiData?: PackWikiData }).wikiData;
+  if (data === undefined) return (await wikiFrom(m, "a wiki's entries")).game.source();
+  return packSource({ title: m.title, game: await packGame(m) }, data, (await loadTermsFile(m))?.terms);
+}
+
+/** Everything a game's entries are made of. `odds: false` leaves out how likely one sees each thing, which takes the longest. */
+export async function entriesFrom(m: Manifest, { odds = true } = {}): Promise<EntriesFrom> {
+  const { game, own: wikiOwn, art, comesBack } = await sourceOf(m);
   const given = await loadTermsFile(m);
   const all = termsOf(game, given?.terms ?? { game: m.id, terms: [] });
   const unmet = new Set(given === null ? [] : unmetRows(game, given.terms, m.title));
   const own = (await moduleAt<{ readonly entries: OwnEntries }>(m, "entries.ts"))?.entries ?? {};
-  // A game that lists its events in a file of their own gives them there (`events`, `eventKinds`, `stops`).
-  const road = await moduleAt<Pick<OwnEntries, "events" | "eventKinds" | "stops">>(m, "events.ts");
+  // A game that lists its events in a file of their own gives them there (`events`, `eventKinds`, `stops`): what a stop
+  // says there stands before what entries.ts says of it, which fills what is left open.
+  const { events, eventKinds, stops } = (await moduleAt<Pick<OwnEntries, "events" | "eventKinds" | "stops">>(m, "events.ts")) ?? {};
   const hints = (await moduleAt<{ readonly hints: Hints }>(m, "hints.ts"))?.hints;
-  const plan = (await loadPlan(m, wiki))?.plan;
-  return { id: m.id, title: m.title, ...(m.hook === undefined ? {} : { hook: m.hook }), game, terms: { ...all, terms: all.terms.filter((t) => !unmet.has(t.id)) }, ...(given?.rules === undefined ? {} : { rules: given.rules }), wiki: { own: wikiOwn, signWords: art.glyphWords, ...(comesBack === undefined ? {} : { comesBack }) }, own: { ...own, ...(road === null ? {} : { ...(road.events === undefined ? {} : { events: road.events }), ...(road.eventKinds === undefined ? {} : { eventKinds: road.eventKinds }), ...(road.stops === undefined ? {} : { stops: road.stops }) }) }, ...(hints === undefined ? {} : { hints }), ...(plan === undefined ? {} : { plan }), read: await readerOf(m, own.unhidden) };
+  const plan = odds ? (await loadPlan(m))?.plan : undefined;
+  const { read, glyphs, draws } = await clientOf(m, own.unhidden);
+  return {
+    id: m.id, title: m.title, ...(m.hook === undefined ? {} : { hook: m.hook }), game,
+    terms: { ...all, terms: all.terms.filter((t) => !unmet.has(t.id)) }, ...(given?.rules === undefined ? {} : { rules: given.rules }),
+    wiki: { own: wikiOwn, signWords: (sign) => art.glyphWords(sign) ?? glyphs(sign), ...(comesBack === undefined ? {} : { comesBack }) },
+    own: { ...own, ...(events === undefined ? {} : { events }), ...(eventKinds === undefined ? {} : { eventKinds }), ...(stops === undefined ? {} : { stops: stops.map((s) => ({ ...own.stops?.find((x) => x.id === s.id), ...s })) }) },
+    ...(hints === undefined ? {} : { hints }), ...(plan === undefined ? {} : { plan }), read, draws,
+  };
 }
 
 export const entriesFor = async (m: Manifest): Promise<Entries> => buildEntries(await entriesFrom(m));
@@ -93,7 +125,7 @@ export async function writeEntries(m: Manifest, dir: string, say: (line: string)
 function told(e: Entries, text: string): string[] {
   const counts = Object.entries(e).flatMap(([k, v]) => (Array.isArray(v) && v.length > 0 ? [`${v.length} ${k}`] : []));
   const kb = (n: number): string => `${Math.round(n / 1024)} KB`;
-  return [`${e.game.title}: ${counts.join(", ")}`, `${kb(Buffer.byteLength(text))}, ${kb(gzipSync(text).length)} packed`, ...entryFaults(e).map((f) => `- ${f}`)];
+  return [`${e.game.title}: ${counts.join(", ")}`, `${kb(Buffer.byteLength(text))}, ${kb(brotliCompressSync(text).length)} packed as the site sends it, ${kb(gzipSync(text).length)} by gzip`, ...entryFaults(e).map((f) => `- ${f}`)];
 }
 
 if (import.meta.main) {
@@ -120,5 +152,5 @@ if (import.meta.main) {
     writeFileSync(join(resolve(out), "entries.json"), text);
   }
   if (say !== undefined) console.log(JSON.stringify(allEntries(e).find((x) => x.to === say)?.it ?? null, null, 1));
-  for (const line of [...told(e, text), ...straysOf(from.own, e).map((x) => `- ${x}`)]) console.log(line);
+  for (const line of [...told(e, text), ...straysOf(from, e).map((x) => `- ${x}`)]) console.log(line);
 }

@@ -41,7 +41,8 @@ function table(state: GameState | null, storage: KeyValueStore = memoryStore()) 
   if (state !== null) store.loadFixture(state as Shape["state"]);
   else {
     store.newRun("hard", { seed: 3, intro: false });
-    store.press("takeRelic:moth_flint");
+    // Whichever lantern this seed is offered first.
+    store.press(store.getSnapshot().model.legal.find((l) => l.key.startsWith("takeRelic:"))!.key);
     clock.advance(4000);
   }
   store.settleNow();
@@ -167,7 +168,7 @@ describe("what a fight tells the line", () => {
     return { flares, gust };
   };
   it("a relic that goes off, once each time, and no other", () => {
-    // The Moon Dial goes off as turn 2 starts, the Storm Glass never.
+    // The Fast Clock goes off as turn 2 starts, the Deep Pockets never.
     const { flares } = after(fight(["fold", "fold", "beam", "beam", "wake", "red", "red", "red", "red", "red"], { relics: ["dial", "coat"] }), "endTurn:");
     expect(flares["moth_dial"]).toBe(1);
     expect(flares["moth_coat"]).toBeUndefined();
@@ -177,7 +178,7 @@ describe("what a fight tells the line", () => {
     const works: readonly (readonly [string, readonly string[], readonly string[]])[] = [
       ["candle", ["beam", "fold", "fold", "fold", "fold"], ["play:2", "play:1:e1"]],
       ["grate", ["fold", "fold", "fold", "fold", "fold"], ["endTurn:"]],
-      ["dial", ["current", "fold", "fold", "fold", "fold"], ["play:1:e1"]],
+      ["dial", ["current", "fold", "fold", "fold", "fold"], ["play:1"]],
     ];
     for (const [relic, hand, keys] of works) {
       expect.soft(after(fight([...hand], { relics: [relic], foes: [400] }), ...keys).flares[`moth_${relic}`] ?? 0, relic).toBeGreaterThan(0);

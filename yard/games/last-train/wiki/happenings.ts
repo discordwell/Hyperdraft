@@ -48,8 +48,8 @@ function way(act: ActNo, c: Pick<Choice, "name" | "steps" | "was">): Way {
 
 export const eventKinds: readonly EventKind[] = [
   { id: "unknown", name: "At an Unknown", line: "You see what it is when you get there. None comes twice in a run.", stop: "unknown", pic: "glyph:unknown" },
-  { id: "rider", name: "At a Pick-up", line: "Two riders wait, and you take one. She brings one more carriage and helps you for the rest of the run.", stop: "pick-up", pic: "glyph:pickup" },
-  { id: "wreck", name: "At a Wreck", stop: "wreck", pic: "glyph:find" },
+  { id: "rider", name: "At a Pick-up", line: "Two riders wait, and you take one. The one you take brings one more carriage and helps you for the rest of the run.", stop: "pick-up", pic: "glyph:flatcar" },
+  { id: "wreck", name: "At a Wreck", stop: "wreck", pic: "glyph:relic" },
   { id: "deal", name: "The Devil's offer", line: "He stands at an Unknown now and then, and he may come back with another.", stop: "unknown" },
 ];
 
@@ -66,5 +66,6 @@ export const events: readonly EventEntry[] = [
   { id: "devils-offer", name: "The Devil's offer", kind: "deal", ways: OFFER_KEYS.map((k) => way(2, OFFERS[k])) },
 ];
 
-const KIND_OF: Readonly<Record<string, string>> = { fight: "fight", "hard-fight": "hard", "pick-up": "pickup", wreck: "find", water: "water", shop: "shop", unknown: "unknown" };
-export const stops: readonly StopEntry[] = STOPS.map((s) => ({ id: s.id, name: s.name, line: s.line, pic: `glyph:${KIND_OF[s.id] ?? s.id}`, word: s.id }));
+/** The sign the map draws a stop by (client/chart.tsx `mapGlyphs`), where it has another name than the stop. */
+const SIGN_OF: Readonly<Record<string, string>> = { fight: "hit", "hard-fight": "elite", "pick-up": "flatcar", wreck: "relic" };
+export const stops: readonly StopEntry[] = STOPS.map((s) => ({ id: s.id, name: s.name, line: s.line, pic: `glyph:${SIGN_OF[s.id] ?? s.id}`, word: s.id }));

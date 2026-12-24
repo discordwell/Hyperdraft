@@ -10,10 +10,10 @@ import { makeGuest } from "./cove-pip.ts";
 import { beach } from "./cove-beach.ts";
 import { choir } from "./cove-choir.ts";
 import { cliff } from "./cove-cliff.ts";
-import { planOf } from "./cove-plan.ts";
+import { planOf, seatOn } from "./cove-plan.ts";
 import type { CovePlan } from "./cove-plan.ts";
 import type { Light, V3 } from "./cove-stuff.ts";
-import { Heap, makeLight, makeStuff, mix, ramp, sin } from "./cove-stuff.ts";
+import { Heap, makeLight, makeStuff, mix, ramp, sin, unshade } from "./cove-stuff.ts";
 
 /** What an act's own cove is made of. */
 export type Cove = {
@@ -88,9 +88,10 @@ export function makeCove(act: 1 | 2 | 3): Elsewhere {
   return {
     skies: cove.skies, root,
     grow() { pieces[made]?.(making); made = Math.min(pieces.length, made + 1); return made < pieces.length; },
-    leave() { lantern.shadow.dispose(); lantern.dispose(); making.ember.dispose(); },
+    rests() { unshade(lantern); },
+    leave() { unshade(lantern); lantern.dispose(); making.ember.dispose(); },
     hosts: {
-      water: cove.water, near,
+      water: cove.water, near, seat: (half, does) => seatOn(act, half, does === "stands" ? "sits" : does),
       glow: (): Glow => ({ x: flame.x, y: flame.y + cove.water, z: flame.z, reach, power: power * burn, color: light.warm.value }),
     },
     set(f) {

@@ -108,6 +108,17 @@ press and one run. Nothing has to be written for it.
   does not, for the newer build may not open that run, and an ending stays until he leaves it.
 - A game begins a run by `send({ kind: "newRun", ... })`, as before. A page under `?hooks=1` stays the build it was opened on.
 
+## A page that stops
+
+Where a page of the game throws as it is drawn, React takes everything away, and the player had an empty window. Now it says "The
+page stopped. Your run is saved." with GO ON under it (`src/app/stopped.tsx`): the press loads the page anew and opens the run
+where it was saved. If it stops again within half a minute, the button leads to the title instead. Nothing has to be written for
+it. The error is the page's own still: the console has it, and a check that listens for `pageerror` hears it. For such a check the
+page is `[data-region="stopped"]`.
+
+A game's own stage that throws is caught before that, and the shell's drawing stands in its place (`src/stage/Stage.tsx`); so is a
+part of the script that does not come (`src/app/later.ts`), which only says that it is lost.
+
 ## The title over a saved run
 
 `goingOn(shell.save)` (`src/app/going-on.ts`) gives the button on the run the browser holds: its label, its words, and whether it
@@ -286,4 +297,5 @@ engines.
 
 `pnpm yard hand --game <id>` reads the hand and every list of cards as a pointer meets them, in three windows at once, in a
 minute or two (`gfx/card-manners.ts` says what is asked of them). For a page that is open already, `cardManners(page)` there
-gives the same lines.
+gives the same lines. What it could not read (the hand of a game whose fight is no engine's here) is a line of its own, `not
+looked at: ...`, and is never counted as well.

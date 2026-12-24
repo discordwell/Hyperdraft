@@ -19,7 +19,7 @@ line for the lead to read.
 | **4. One becomes the heart.** Asked first: what is always or never done, what do all wins share, where is it safe to wait? | One message, with what is still wrong. He picks; if he is away, the lead does | 2 h 20 |
 | **Then what lies underneath** (section 5), five to ten minutes, **and the world gets a toy.** Before a name, a line or any other picture: one paragraph, from his own sentences, of what one would see in the middle of a good fight, the thing the game is about large in it. `pnpm yard picture --game X` asks him one thing at a time. First the hand: that scene in six manners, one his if he named one. Then, in the hand he takes, the thing itself in six designs that differ in shape, in what they do and from where one looks. The design he takes gives the fight, the map, one card and the people. Meanwhile the rules are built in grey | Two numbered pages, one after the other, yes or no. If he will answer only once, one (`--once`). If he is away the lead picks, and the page stays open for him | 15 min a page |
 | **5. The real fight.** See "Two ways in" | The fight on its page, as soon as it plays. Done when two who never saw it have told its rules back | 3 h 8 |
-| **6. Act 1,** New Run to its boss, 25 to 40 cards. Then all games side by side, a sheet each of title, fight, map, reward, shop and settings (`pnpm yard film games`): what two have in common goes from the newer | The game. "Small pool: judge the turn" | three acts in 23 min, once |
+| **6. Act 1,** from the title to its boss, 25 to 40 cards. Then all games side by side, a sheet each of title, fight, map, reward, shop and settings (`pnpm yard film games`): what two have in common goes from the newer | The game. "Small pool: judge the turn" | three acts in 23 min, once |
 | **7. The pool, Acts 2 and 3, look, sound,** side by side, in parts | A build whenever something is better | a pool: 10 h |
 | **8. Polish,** before any new card. Each moment of [BAR.md](BAR.md) is filmed on the hosted build (`pnpm yard film`, [how](../../yard/harness/film/README.md)) and marked (section 6). Mended in this order: the first minute, the fight, what a run meets ten times, the rare things; in each, what stands at 0 first | A build for each thing mended | |
 | **9. He plays.** His run is read within the hour and the worst thing is mended | What changed because of him | |
@@ -75,20 +75,21 @@ The pool is as large as its jobs.
 
 ## 3. Balance
 
+**Two pages hold it: [BALANCE.md](BALANCE.md).** The first is for whoever designs: eleven things to have in mind and the numbers to begin with. The second is for
+whoever tests: one question, the command that counts its answer (`pnpm yard count`), one line back. Nobody needs both.
+
 - **Before the difficulty is set, the turn without end is looked for:** a small deck, and all that gives an act, a card or energy back.
   He found Only Skating's in one run. Such a turn pays less each time round, or its halves are met far apart. `pnpm yard heads --game X`
   prints what it finds first, in one minute (`pnpm sim:loops --game X` alone; `--variant NAME` under one of its deals).
 - **Then two test players, from the first table on:** one takes what looks best, as a newcomer does, and one knows what things are worth.
   `pnpm yard heads --game X` says how far each gets on Hard, in about two minutes more. The first sets Act 1, with strangers; the second
   sets the last act. A game with rules of its own writes both in `players/run.ts` (`yard/games/README.md`).
-- **Does the deck matter?** The one who knows plays the same runs on Hard three times: with the cards it chooses, with cards by chance, with the
-  first deck alone. About 4 in 5, 2 in 5 and at most 1 in 5 is right. Where the three lie close, look first at how long a fight lasts: one of two
+- **Does the deck matter?** The same player plays the same runs on Hard with the cards it chooses, with cards by chance, with the
+  first deck alone (`pnpm yard count decks`). About 4 in 5, 2 in 5 and at most 1 in 5 is right. Where the three lie close, look first at how long a fight lasts: one of two
   turns shows the cards one began with and no other, and no price or number mends that. Then whether four cards of one kind win more than a mixed four.
 - **The players' lead reads every hosted build:** where runs end, for the strongest player and for one that takes every gift; what wins
   share; how many acts each side had, turn by turn (this count is being built); what is never taken, and what always is. Lines, never a gate.
 - **More than one way to win.** The reading forces each kind of deck and says how often it wins. Several must, and no one card does it.
-- **The strongest player has an exam:** wherever a person has played, it wins at least as often, and finds the deck that person won with.
-  Until it passes, its word on a single card counts for nothing.
 - **Answer with foes and rivals.** Foes hit harder before they get more health. A weak card gets its own idea raised, or goes. It never
   gets a plain number added.
 
@@ -176,5 +177,6 @@ beside it. Whoever designs, writes or orders a picture gets his words, `under.md
 |---|---|
 | A lead | This page, `HIS-WORDS.md` |
 | A builder | One page: the job, when it is done, his words about this thing, the calls it needs with one finished example, the command that shows it. One job, then the agent ends |
-| A designer | `HIS-WORDS.md` and the real cards he names, quoted |
+| A designer | `HIS-WORDS.md`, [BALANCE.md](BALANCE.md) page one, and the real cards he names, quoted |
+| A tester | [BALANCE.md](BALANCE.md) page two, the game, and one question |
 | A fresh player | Nothing of all this: a link and "tell me what you see", or a picture and "what is this, and where is it?" |
