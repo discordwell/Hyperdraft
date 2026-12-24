@@ -467,4 +467,14 @@ describe("what his sign says", () => {
     ]);
     expect(signSays(s).join("\n")).toContain("You keep the energy and the cards you don't use for your next turn. He hits 4 harder for each card you keep.");
   });
+
+  // Regression (found beside the cord, 2026-12-24): made to do his move again, he keeps its moon, and his sign said the next one.
+  it("is the same moon again where a Déjà Moo has him do his move again, his cord pulled or not", () => {
+    for (const [turns, foeHp, comes, next] of [[0, 1600, 0, "dark, and nothing can hurt him"], [2, 1600, 2, "full, and he takes double"], [2, 801, 2, "full, and he takes double"]] as const) {
+      const s = under(turns, [], { hand: ["deja_moo", "headbutt"], foeHp });
+      const twice = playsAsSaid(game, s, plays(s, "deja_moo"));
+      const out = playsAsSaid(game, twice, plays(twice, "headbutt"));
+      expect([signSays(out).join("\n"), light(end(out).state)], `moon ${turns}, ${foeHp} health`).toEqual([expect.stringContaining(`Next turn it is ${next}.`), comes]);
+    }
+  });
 });

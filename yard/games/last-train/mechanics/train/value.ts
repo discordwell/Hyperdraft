@@ -230,6 +230,7 @@ function dryPort(real: TrainPort, leaf: Leaf, foes: FoeView[], hp: Map<number, F
   return {
     foes: views,
     names: real.names,
+    next: real.next,
     shown: (uid) => {
       if (at.order?.foe === uid && at.turns > at.order.turns) return at.order.place + at.turns - at.order.turns - 1;
       const now = real.shown(uid);

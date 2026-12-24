@@ -150,6 +150,7 @@ export function fakePort(f: FakeFight): TrainPort {
     foes: () => f.foes.filter((x) => x.hp > 0).map(view),
     names: (foe) => f.foes.find((x) => x.uid === foe && x.hp > 0)?.names ?? [],
     shown: (foe) => f.foes.find((x) => x.uid === foe && x.hp > 0)?.shown ?? null,
+    next: () => null,
     hits: () => f.hits,
     hand: () =>
       f.hand.map((uid): HandCard => {
