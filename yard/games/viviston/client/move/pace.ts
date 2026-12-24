@@ -18,6 +18,8 @@ let back = false, jump = 0;
 export function cameBy(shell: Pick<ShellState, "back" | "jump">): void { back = shell.back === true && (back || shell.jump !== jump); jump = shell.jump ?? 0; }
 /** The page is one that is gone back to: until something other than Undo is pressed there it stands finished, nobody comes in again and nothing sounds again (asked for so, 2026-12-24). */
 export const stands = (): boolean => back;
+/** Counts the times one went to another page or moment by the way back: what stays on the page from one of them to the next is put where it goes when this has changed. */
+export const jumps = (): number => jump;
 /** `pace()` for what plays as a page comes: 0 where it stands finished. */
 export const opening = (): number => (back ? 0 : pace());
 /** For so long after its first picture, `since`, what such a page draws by itself is put where it goes and does not go there: she and her places may come a picture or two later. */

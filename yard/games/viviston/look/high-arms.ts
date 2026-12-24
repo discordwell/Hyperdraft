@@ -77,7 +77,10 @@ const FROM_WRIST = 1.1, /** and that by which one lies on a ship */ OF_PALM = 0.
 /** Those that hold a ship change places among themselves, so that the highest number is drawn last and lies in front; every other one stays where it is in the row (asked for so, 2026-12-24). */
 export function byNumber<T extends { readonly r: Pick<Reach, 'weighs'> }>(all: readonly T[]): readonly T[] { const held = all.filter((q) => q.r.weighs !== undefined).sort((a, b) => a.r.weighs! - b.r.weighs!); let i = 0; return all.map((q) => (q.r.weighs === undefined ? q : held[i++]!)); }
 /** A hand that is a part itself (`grips.ts`), as large as the others or a little smaller. */
-function itself(c: HTMLCanvasElement, g: Own): Grip {
+function itself(c: HTMLCanvasElement, g: Own): Grip { let it = grown.get(c); if (it === undefined) grown.set(c, (it = measured(c, g))); return it; }
+/** Each is measured once, and not in every fight and on every page looked at. */
+const grown = new WeakMap<HTMLCanvasElement, Grip>();
+function measured(c: HTMLCanvasElement, g: Own): Grip {
   const dots = dotsOf(c).filter(([x]) => x > g.whole[0]), ys = dots.map(([, y]) => y), far = Math.max(...dots.map(([x]) => x)) - g.whole[0], across = Math.max(...ys) - Math.min(...ys), less = Math.max(SMALLEST, Math.min(1, (LONGEST * g.knuckles) / far, (BROADEST * g.knuckles) / across)), wide = g.knuckles / less;
   return { wrist: g.wrist, whole: g.whole, palm: [g.whole[0] + FROM_WRIST * wide, g.whole[1]], wide, hand: Math.max(g.whole[0] + 30, g.heel[0]), own: true, ...(g.hung === undefined ? {} : { hung: g.hung }), over: g.over ?? [g.whole[0] + OF_PALM * wide, g.whole[1]] };
 }
