@@ -2649,6 +2649,13 @@ export class Stage {
   private returning(): number { return this.fx.reduce((sum, e) => (e.k !== "returns" ? sum : sum + Math.round(e.n * (1 - Math.max(0, Math.min(1, (this.now - e.from - REPAYS.waits - REPAYS.flies) / REPAYS.runs))))), 0); }
   /** Her blood in the picture before, and when it last grew less: the drop beats then, once; and when a drop of it last came back to her. */
   private pulse = { blood: 0, at: -9, back: -9 };
+  /** The numbers of the end of this turn that an act has moved, each with when: those answer with the beat her blood has. A hand on a wound moved the arrow at her blood, far from the hand, and nothing led there (asked for so, 2026-12-24). */
+  private readonly moved = new Map<string, { readonly n: number; readonly turn: number; readonly at: number; readonly up: boolean }>();
+  /** How much of its beat this number still has; `n`: what it is without the act in the hand, null while nobody can say. */
+  private answers(id: string, n: number | null, turn: number): { readonly beat: number; readonly up: boolean } {
+    const had = this.moved.get(id); if (n !== null && (had === undefined || had.turn !== turn || had.n !== n)) this.moved.set(id, { n, turn, up: n > (had?.n ?? n), at: had !== undefined && had.turn === turn ? this.now : -9 });
+    const it = this.moved.get(id); return { beat: this.o.calm || it === undefined ? 0 : Math.exp(-6 * (this.now - it.at)), up: it?.up === true };
+  }
   /** Where something stands that has no place of its own. */
   get middle(): Spot { return { x: this.w * 0.5, y: this.bar + 250 * this.k }; }
   front(rib: number): Spot { return this.frontOf(rib); }
@@ -3567,7 +3574,7 @@ export class Stage {
     const z = this.z, w = v.wounds[r]!, p = this.woundAt(r), rest = this.rest ?? end, adds = (it: Tried | null): number => it?.events.reduce((n, e) => n + (e.t === "wound" && e.rib === r ? (e.n ?? 0) : 0), 0) ?? 0, struck = adds(end), was = adds(rest);
     if (end !== null) { if (w.n > 0) this.promised.set(r, end.state.wounds[r]!.n); else this.promised.delete(r); }
     const size = end?.state.wounds[r]!.n ?? this.promised.get(r) ?? w.n, before = rest?.state.wounds[r]!.n ?? size;
-    this.grown.delete(r); if (this.grab === null) this.anchors.delete(`grown${r}`);
+    const moved = this.answers(`w${r}`, end === null ? null : before, v.turn); this.grown.delete(r); if (this.grab === null) this.anchors.delete(`grown${r}`);
     t.save(); t.globalAlpha = alpha;
     if (w.n > 0) {
       const a = (30 + Math.min(34, w.n * 1.7)) * z, b = (15 + Math.min(20, w.n)) * z, c = t.createRadialGradient(p.x, p.y, 0, p.x, p.y, a);
@@ -3583,11 +3590,11 @@ export class Stage {
       if (this.o.her.rests === true) { /* on trial the rib itself reddens, less wide than its crack, which is what one sees (asked for so, 2026-12-23) */ const far = 30 * z, wide = Math.min(far, (p.wide ?? 2 * far) / 2), glow = t.createRadialGradient(0, 0, 4 * z, 0, 0, far), css = struck > 0 ? "226,40,48" : "120,220,150"; glow.addColorStop(0, `rgba(${css},.42)`); glow.addColorStop(0.55, `rgba(${css},.22)`); glow.addColorStop(1, `rgba(${css},0)`); /* and never over the pieces beside it (asked for so, 2026-12-23) */ t.save(); t.translate(p.x, p.y); t.scale(wide / far, 1); t.fillStyle = glow; t.beginPath(); t.ellipse(0, 0, far, far, 0, 0, 7); t.fill(); t.restore(); }
       else { t.setLineDash([8 * z, 7 * z]); t.lineDashOffset = this.o.calm ? 0 : -this.now * 14 * z; t.beginPath(); t.ellipse(p.x, p.y, 54 * z, 33 * z, 0, 0, 7); t.stroke(); t.setLineDash([]); }
     }
-    if (w.n > 0) this.drips(t, size, before, p, /* the word was too long for the foot of a rib (asked for so, 2026-12-23) */ p.wide === undefined ? "shut" : "0");
+    if (w.n > 0) this.drips(t, size, before, p, /* the word was too long for the foot of a rib (asked for so, 2026-12-23) */ p.wide === undefined ? "shut" : "0", moved);
     else if (struck > 0 || was > 0) {
       const near = [...v.arms.map((a) => this.p(a.id)), ...v.things.flatMap((q) => (q.home === null ? [this.p(q.id)] : [])), ...v.wounds.flatMap((q, i) => (i !== r && q.n > 0 ? [this.woundAt(i)] : []))];
       const at = { ...this.put(`grown${r}`, () => clearest((p.wide !== undefined ? /* up and down her rib, for pieces stand to both sides */ [[0, 0], [0, 66]] : [[0, 0], [-44, 0], [44, 0], [-62, 40], [-62, -38], [-14, -46], [38, -44], [-92, 14], [66, -30], [0, 62]]).map(([x = 0, y = 0]) => ({ x: p.x + x * z, y: p.y + y * z })), near, 44 * z)), r: 27 * z, ...(p.wide === undefined ? {} : { wide: p.wide }) };
-      this.grown.set(r, at); this.drips(t, size, before, at, "0");
+      this.grown.set(r, at); this.drips(t, size, before, at, "0", moved);
     }
     t.restore();
   }
@@ -3600,13 +3607,15 @@ export class Stage {
   /** Whether she is dead when the turn after this one ends, if nothing is done in it: the numbers of her wounds are red then. */
   private grave = false;
   /** So much bleeds in each turn, from the next one on: a drop and a number, both in the middle of `at`. `wide`: no more room than this is free there, and the number stands alone in it, the drop small over it (asked for so, 2026-12-23). `none`: what stands there for nought. */
-  private drips(t: CanvasRenderingContext2D, n: number, was: number, at: Spot & { readonly wide?: number }, none: string): void {
-    const z = this.z, text = n > 0 ? `${n}` : none, most = n > 0 || at.wide !== undefined ? 38 * z : 26 * z; t.font = font(most); /* it bleeds from the next turn on, and the drop at her blood is what goes now: one dot after the number tells them apart (asked for so, 2026-12-23) */ const dot = this.iconic && n > 0 ? 0.54 * most : 0, long = t.measureText(text).width + dot, px = at.wide === undefined ? most : Math.min(most, (most * (at.wide - 6 * z)) / long), alone = at.wide !== undefined;
+  private drips(t: CanvasRenderingContext2D, n: number, was: number, at: Spot & { readonly wide?: number }, none: string, moved: { readonly beat: number; readonly up: boolean }): void {
+    const z = this.z, text = n > 0 ? `${n}` : none, most = n > 0 || at.wide !== undefined ? 38 * z : 26 * z, alone = at.wide !== undefined; t.font = font(most); /* it bleeds from the next turn on, and the drop at her blood is what goes now: one dot after the number tells them apart (asked for so, 2026-12-23) */ const dot = this.iconic && n > 0 ? 0.54 * most : 0, own = t.measureText(text).width, long = own + dot;
+    // As large with two figures as with one: a 16 was written smaller than a 7, and the worst wound was the one least seen (asked for so, 2026-12-24). The dot alone reaches out of the room there is.
+    const rests = at.wide === undefined ? most : Math.min(most, (most * (at.wide - 3 * z)) / Math.max(own, t.measureText("00").width)), px = rests * (1 + 0.45 * moved.beat);
     if (n <= 0) { this.then(t, text, was, n, false, at.x, at.y, px, C.good); return; }
-    const r = (alone ? 5 : 7.5) * z, left = at.x - (long - 3 * r) / 2, x = alone ? at.x : left - 2 * r, y = alone ? at.y - 0.5 * px - 1.1 * r : at.y;
-    drop(t, x, y, 1.4 * r, "rgba(9,16,18,.82)"); drop(t, x, y, r, C.hurt); const color = this.grave ? C.hurt : C.chalk;
-    if (alone) this.then(t, text, was, n, false, at.x - (0.5 * dot * px) / most, at.y, px, color); else this.then(t, text, was, n, false, left, at.y, px, color, "left");
-    if (dot > 0) turns(t, 1, alone ? at.x + ((0.5 * long - dot) * px) / most : left + long - dot, at.y, px, color);
+    const r = (alone ? 5 : 7.5) * z, left = at.x - (long - 3 * r) / 2, x = alone ? at.x : left - 2 * r, y = alone ? at.y - 0.5 * rests - 1.1 * r : at.y;
+    drop(t, x, y, 1.4 * r, "rgba(9,16,18,.82)"); drop(t, x, y, r, C.hurt); const color = moved.beat > 0.05 ? (moved.up ? C.hurt : C.good) : this.grave ? C.hurt : C.chalk;
+    if (alone) this.then(t, text, was, n, false, at.x, at.y, px, color); else this.then(t, text, was, n, false, left, at.y, px, color, "left");
+    if (dot > 0) turns(t, 1, alone ? at.x + (0.5 * own * px) / most : left + long - dot, at.y, px, color);
   }
   /** The names of the arms that are not plain, each under its place, as marks: what a drag says hid two of them on a phone, once any hand could sit in every arm (2026-12-23). */
   private armNames(v: Fight): Mark[] {
@@ -4032,9 +4041,9 @@ export class Stage {
     drop(t, x, y, 21 * z * (1 + 0.45 * beat + 0.3 * back), C.wound); write(t, has, x + 34 * z, y, 62 * z, beat > 0.3 ? "#ffb3a5" : back > 0.05 ? C.good : C.chalk, "left"); const wide = t.measureText(`${has}`).width;
     if (lost) { write(t, "→0", x + 34 * z, y - 60 * z, 58 * z * (this.o.calm ? 1 : 1 + 0.07 * Math.sin(this.now * 6)), "#ffffff", "left"); return; }
     t.globalAlpha = this.legible;
-    const was = this.rest?.state.blood ?? after;
+    const was = this.rest?.state.blood ?? after, moved = this.answers("blood", end === null ? null : was, v.turn);
     // On a phone her first hand is close by. Where her arms stand on her back the first of them would stand in it: there it is over her blood (asked for so, 2026-12-23).
-    if (after !== v.blood || was !== after) { const over = this.trial, px = (this.phone ? 28 : 38) * z; this.then(t, `→${after}`, was, after, true, over ? x - 22 * z : x + (this.phone ? 38 : 46) * z + wide, over ? y - 52 * z : y + 4 * z, px, after < v.blood ? OURS : C.good, "left");
+    if (after !== v.blood || was !== after) { const over = this.trial, px = (this.phone ? 28 : 38) * z; this.then(t, `→${after}`, was, after, true, over ? x - 22 * z : x + (this.phone ? 38 : 46) * z + wide, over ? y - 52 * z : y + 4 * z, px * (1 + 0.45 * moved.beat), after >= v.blood || (moved.beat > 0.05 && moved.up) ? C.good : OURS, "left");
       // What a blunt blow takes at once stands apart from what her wounds bleed: a hand on a wound helps only against the one of them (asked for so, 2026-12-23).
       const took = this.iconic && this.fate !== null && !this.busy ? this.fate.end.events : [], sum = (of: (e: Ev, i: number) => boolean): number => took.reduce((n, e, i) => n + (of(e, i) ? (e.n ?? 0) : 0), 0), block = sum((e) => e.t === "batter"), bleeds = sum((e) => e.t === "bleed" && e.rib != null), burn = sum((e, i) => e.t === "bleed" && e.rib == null && took[i - 1]?.t !== "batter");
       if (block > 0) { t.font = font(px); const all = [{ icon: "block" as const, n: block, says: `Blunt blows take ${block} as this turn ends, and leave no wound.` }, ...(bleeds > 0 ? [{ icon: "bleeds" as const, n: bleeds, says: `Your wounds bleed ${bleeds} as this turn ends.` }] : []), ...(burn > 0 ? [{ icon: "burn" as const, n: burn, says: `Ships burn you for ${burn} as this turn ends.` }] : [])]; this.puts(t, { id: "blood" }, all.map((q) => ({ ...q, color: OURS })), { x: (over ? x - 22 * z : x + (this.phone ? 38 : 46) * z + wide) + t.measureText(`→${after}`).width + 16 * z, y: over ? y - 52 * z : y + 4 * z }, "left"); }
