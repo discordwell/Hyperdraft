@@ -70,7 +70,7 @@ const words = (lines: readonly number[], opens = true): Settable => ({
 
 describe("the height of a face of words", () => {
   // A hand's card at 1728 by 934: 159 by 204, 158 px of them under its name.
-  const share = (w: Settable, short?: "first" | "sentences", room = 158, h = 204) => shareFace(w, h, room, 90, 15.5, short, 0);
+  const share = (w: Settable, short?: "first" | "sentences", room = 158, h = 204) => shareFace(w, h, room, 90, 15.5, short);
 
   it("is the picture's as far as the words leave it, and the words' as large as they stand in what is left", () => {
     const few = share(words([1])), many = share(words([1, 2, 1]));

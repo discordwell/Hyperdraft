@@ -1239,12 +1239,6 @@ export type FaceReads = {
   readonly one?: true;
   readonly first?: number;
   readonly nameLeast?: number;
-  /**
-   * How high the words' part is at the least where a picture stands over it, with `one`: so all pictures are of one height
-   * but those of the cards with more to say, whatever other cards lie beside them. Absent, each picture has all that its own
-   * card's words leave.
-   */
-  readonly level?: number;
 };
 
 /** A game's own marks in the frame's slots; the shell's are drawn where a slot is absent. */
