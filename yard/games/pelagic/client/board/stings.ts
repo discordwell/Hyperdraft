@@ -43,11 +43,12 @@ export function stepAside(m: Measure, at: Pin | undefined, x: Fish | Kin): numbe
 /** Whether a phone, which has no room for both, writes only what the turn makes of one of hers. */
 export const saysOnlyThen = (m: Measure, f: Pick<Fish, "then" | "order">): boolean => m.phone && f.then !== null && (f.order.kind === "e" || f.order.kind === "w");
 
-/** Where the price of the ink stands under the places in her arms (ink.tsx `InkPrice`): its left end and its rows, in screen pixels. */
-function priceAt(b: Board, m: Measure): { readonly l: number; readonly t: number; readonly b: number } {
+/** Where the price of the ink stands under the places in her arms (ink.tsx `InkPrice`), in screen pixels. */
+function priceAt(b: Board, m: Measure): Box {
   const [box, size] = [slotsBox(Math.max(1, b.maren.arms), m), Math.round(letter(m, 24, 15))];
   const t = (box.b - 4) * m.k;
-  return { l: ((box.l + box.r) / 2) * m.k - size * 4, t, b: t + size * 1.42 };
+  const mid = ((box.l + box.r) / 2) * m.k;
+  return { l: mid - size * 4, r: mid + size * 4, t, b: t + size * 1.42 };
 }
 
 /**
@@ -62,12 +63,15 @@ export function stepsOf(b: Board, m: Measure, pins: ReadonlyMap<string, Pin>): R
   const all = b.fish.flatMap((f) => {
     const p = pins.get(`plate:${f.fig}`);
     if (p === undefined || p.fade === 0) return [];
-    const more = (f.view.young === null ? 0 : 5 + f.view.young * (px * 0.46 + 2)) + (f.adds > 0 ? px * 2.4 : 0) + (f.goes === "in" || f.eaten !== null ? 4 + px : 0);
+    const more = (f.view.young === null ? 0 : 5 + f.view.young * (px * 0.46 + 2)) + (f.adds > 0 ? px * 2.4 : 0) + (f.goes === "in" || f.eaten !== null ? 4 + px : 0) + (f.view.both ? 7 + px * 1.6 : 0);
     const half = (plateWide(px, f.plate, f.then) - (saysOnlyThen(m, f) ? plateWide(px, f.plate, null) - px * 0.9 : 0) + more) / 2;
     const [x, y] = [p.x * m.k + stepAside(m, p, f), p.y * m.k];
     // A few pixels: whoever is out at her side stays where it is.
     const past = x + half + 2 - price.l;
-    const back = f.then !== null && past > 0 && past < px && y + high / 2 > price.t && y - high / 2 < price.b ? past : 0;
+    const beside = y + high / 2 > price.t && y - high / 2 < price.b;
+    // One that strikes from right by it and can still guard says so in signs, and has the water ahead of it to write them in.
+    const on = f.view.both && beside && x > (price.l + price.r) / 2 ? Math.max(0, price.r + half + 2 - x) : 0;
+    const back = on > 0 ? -on : f.then !== null && past > 0 && past < px && beside ? past : 0;
     // What its guests give it hangs under its numbers (lent.tsx).
     return [{ f, half, x: x - back, y, aside: x - back - p.x * m.k, foot: high + (f.lent.length > 0 ? lentTall(markSize(m)) : 1) }];
   });

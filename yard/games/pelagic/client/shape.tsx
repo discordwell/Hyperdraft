@@ -670,6 +670,8 @@ export const CONTROL = {
   endTurn: "end-turn",
   math: "math",
   follower: (id: number) => `follower:${id}`,
+  /** The shield of one that strikes or eats and still guards, taken up by itself. */
+  shield: (id: number) => `shield:${id}`,
   place: (o: OrderChoice) => DROP.place(o),
   rise: DROP.rise,
   /** The number of a strike a Dazzle lies on, where that is picked up. */

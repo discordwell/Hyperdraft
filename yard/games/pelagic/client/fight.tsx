@@ -43,6 +43,7 @@ import { unwritten } from "./board/onward.ts";
 import { seenAt } from "./board/pins.ts";
 import { turnCosts, winCosts, winSaid } from "./board/said.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
+import { actOf } from "./board/shield.ts";
 import { giveSeat, homes, kinSize, restOf, tallOf } from "./board/stand.ts";
 import { Bait, Water, fallen, useHeld, useLooming, useMath, useRiser } from "./board/water.tsx";
 import { faceInHand, faceOf } from "./cards.tsx";
@@ -700,11 +701,21 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   return true;
 };
 
-/** The key that puts a fish in the place of `kind`: for a guard, the strike after the one it guards now, round and round. Null where it may not go there. */
+/**
+ * The key that puts a fish in the place of `kind`: for a guard, the strike after the one it guards now, round and round.
+ * One that does two things does the other alone once the letter of the one is pressed again, a guard's past the last
+ * strike. Null where it may not go there.
+ */
 export function orderByKey(t: TurnView, follower: number, kind: OrderChoice["kind"]): ActionKey | null {
   const ways = (t.choices[follower] ?? []).filter((c) => c.order.kind === kind && c.key !== null && (kind === "g" || c.order.guards === undefined));
-  const now = orderOf(t.draft, follower).guards ?? null;
-  const to = ways[kind === "g" ? (ways.findIndex((c) => c.order.guards === now) + 1) % Math.max(1, ways.length) : 0];
+  const had = orderOf(t.draft, follower);
+  const now = had.guards ?? null;
+  const at = ways.findIndex((c) => c.order.guards === now);
+  if (now !== null && had.kind !== "g") {
+    if (kind === had.kind) return KEY.order(follower, { kind: "g", guards: now });
+    if (kind === "g" && at === ways.length - 1) return KEY.order(follower, actOf(had));
+  }
+  const to = ways[kind === "g" ? (at + 1) % Math.max(1, ways.length) : 0];
   // One that can strike or eat and still guard does both, put where it does the second.
   return to === undefined ? null : KEY.order(follower, putAt(t, follower, to.order));
 }

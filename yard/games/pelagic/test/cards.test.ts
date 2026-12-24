@@ -48,8 +48,11 @@ const CARDS: Readonly<Record<string, Rows>> = {
   grouper: {
     // Each trick gives him +1 power this turn.
     plain: [[{ floor: ["grouper"], hand: ["scraps"] }, (w) => w.cast("scraps"), { floor: ["grouper 3/3"] }]],
-    // Each trick gives him +1 power this turn, and he can strike and still guard. (The hunter strikes for 4 with Through, and 1 is lost at a guard.)
-    practised: [[{ floor: ["grouper+"], hand: ["scraps"] }, (w) => w.cast("scraps").end([["grouper+", "s>h"]]), { dealt: 3, hurt: 0 }]],
+    // He can strike and still guard. Each trick gives him +1 power this turn. (The hunter strikes for 4 with Through, and 1 is lost at a guard.)
+    practised: [
+      [{ floor: ["grouper+"] }, (w) => w.end([["grouper+", "s>h"]]), { dealt: 2, hurt: 0 }],
+      [{ floor: ["grouper+"], hand: ["scraps"] }, (w) => w.cast("scraps").end([["grouper+", "s>h"]]), { dealt: 3, hurt: 0 }],
+    ],
   },
   goatfish: {
     // When he joins, look at your top two cards and take one.
