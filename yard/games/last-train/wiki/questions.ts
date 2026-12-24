@@ -46,8 +46,8 @@ const DRAGS = listed(Object.values(FOES).filter((f) => f.act < 3 && f.cycle.some
 const TOWN = FOES.company_town.data.town!;
 const BURSTS = FOES.bessemer.data.bursts!;
 const QUEENS = FOES.riverboat_queen.data.bets!;
-/** What Doctor Sulfur hands out: for how many turns each round of it lasts, and what each bottle gives. */
-const SHOW = FOES.medicine_show.data.bottles!;
+/** The first turn Doctor Sulfur hands out so many bottles on, and what each of them gives. */
+const bottlesFrom = (n: number): number => FOES.medicine_show.data.bottles!.findIndex((b) => b.length === n) + 1;
 const [ENERGY, DRAWS] = [BOTTLES.horsepower.played[0][0].n, BOTTLES.eye_opener.played[0][0].n];
 /** The Block Doctor Sulfur's third act gives him. */
 const ACTS = FOES.medicine_show.cycle.map((m) => m.name);
@@ -318,7 +318,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "queen-miss", q: `Do I have to meet every bet of ${theFoe("riverboat_queen")}?`, a: "No. If you don't, she hits you once for the number she bet, and Block stops that like any other hit. Her next bet is low again. So meet the low ones, and let a high one go when you have the Block for it. Save some Block cards for when she bets on that.", also: ["how do I beat the Riverboat Queen", "what if I can't deal enough damage to the Riverboat Queen", "does Block stop the Riverboat Queen", "should I miss a bet on purpose"] },
   ],
   "e:medicine_show": [
-    { id: "show-bottle", q: `What are the bottles ${theFoe("medicine_show")} gives me?`, a: `Free cards for this turn only: one a turn, two from turn ${SHOW.turns + 1} and three from turn ${2 * SHOW.turns + 1}. ${BOTTLES.horsepower.name} gives you ${ENERGY} energy, and ${BOTTLES.eye_opener.name} draws ${DRAWS} cards. For each one you drink, he does this turn's act once more.`, also: ["what does Horsepower do", "what does Eye-Opener do", "what is the bottle in my hand", "why did Doctor Sulfur act twice", "why does he hit me twice"] },
+    { id: "show-bottle", q: `What are the bottles ${theFoe("medicine_show")} gives me?`, a: `Free cards for this turn only: one on turn ${bottlesFrom(1)}, two from turn ${bottlesFrom(2)} and three from turn ${bottlesFrom(3)}. ${BOTTLES.horsepower.name} gives you ${ENERGY} energy, and ${BOTTLES.eye_opener.name} draws ${DRAWS} cards. For each one you drink, he does this turn's act once more.`, also: ["what does Horsepower do", "what does Eye-Opener do", "what is the bottle in my hand", "why did Doctor Sulfur act twice", "why does he hit me twice"] },
     { id: "show-left", q: "What happens to a bottle I don't drink?", a: `${theFoe("medicine_show")} drinks it after his act and has 1 more Strength for the rest of the fight. Then it is gone: it goes to none of your piles.`, also: ["why does Doctor Sulfur get stronger", "what does the bottle over Doctor Sulfur mean", "what if I leave the bottle", "where did my bottle go"] },
     { id: "show-which", q: "Which bottles should I drink?", a: `Look at his act first. As ${ACTS[0]} a bottle costs you one more big hit, and as ${ACTS[1]} three small ones, each with all the Strength he has. As ${ACTS[2]} he doesn't hit you, but gets ${SHOW_CURE} more Block. Drink when you can block that or do without the damage, and drink them all when they let you beat him this turn.`, also: ["how do I beat Doctor Sulfur", "should I drink the bottle", "is it better to leave the bottle", "when do I drink Doctor Sulfur's bottles"] },
     { id: "show-keep", q: "Can I couple a bottle, or keep it for later?", a: "No. A bottle is played this turn or it is his. Nothing brings one back to your hand.", also: ["why can't I couple a bottle", "can I keep Horsepower", "can I put a bottle on my train"] },
@@ -414,8 +414,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "blanket-held", q: `Does ${card("ash_blanket")} give Block for the Cinders that burn me?`, a: `Yes. Coupled, it gives ${PER_CINDER} Block for each Cinder that burns, whatever burns it. The ones in your hand burn before the foes act, so that Block meets their hits.`, also: ["is it good to hold Cinders with Ash Blanket", "does Ash Blanket work at the end of the turn"] },
   ],
   "c:deja_moo": [
-    { id: "moo-which", q: `Which card does a coupled ${card("deja_moo")} do again?`, a: `The last card you played, this turn or an earlier one. Once each turn, as you couple it or in the pass, it does that card's Play line at the foe your sight is on. A Highball doesn't have it do so. Its carriage shows the card.`, also: ["what does Déjà Moo repeat", "which card does Deja Moo play", "why does Déjà Moo do nothing", "does Déjà Moo work in a highball"] },
+    { id: "moo-which", q: `Which card does a coupled ${card("deja_moo")} do again?`, a: `The last card you played, this turn or an earlier one, leaving out any ${card("deja_moo")}. Once each turn, as you couple it or in the pass, it does that card's Play line at the foe your sight is on. A Highball doesn't have it do so. Its carriage shows the card.`, also: ["what does Déjà Moo repeat", "which card does Deja Moo play", "why does Déjà Moo do nothing", "does Déjà Moo work in a highball"] },
     { id: "moo-played", q: `Does ${card("deja_moo")} count as playing a card?`, a: `No. Nothing that waits for you to play a card hears it, and the card itself stays where it is. A ${card("holy_cow")} it does uses up that card's once a fight.`, also: ["does Déjà Moo set off Trip Hammer", "does Déjà Moo cost energy"] },
+    { id: "moo-hooves", q: `What if the last card I played was ${card("look_no_hooves")}?`, a: `Then a coupled ${card("deja_moo")} does that each turn: no hand, and your train activates four times. Highball, and you draw your hand in the turn after. Play another card from it to end this.`, also: ["why do I never draw a hand again", "how do I get my hand back from Déjà Moo", "Déjà Moo and Look, No Hooves"] },
     { id: "moo-foe", q: `What does a foe do once ${card("deja_moo")} is over?`, a: "It goes on with the move that would have come next.", also: ["does Déjà Moo skip the foe's next move", "does a foe lose its turn to Déjà Moo"] },
   ],
   "c:youre_hired": [
@@ -424,8 +425,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "hired-full", q: "What if I hire a foe and every carriage is full?", a: "He goes to your hand as a card, and you can play it or couple it for its cost.", also: ["where does a hired foe go", "why is there a Hired Hand in my hand"] },
   ],
   "c:look_no_hooves": [
-    { id: "hooves-cards", q: `Do I get any cards with ${card("look_no_hooves")} coupled?`, a: "Only those your train draws or brings back to your hand. What it draws in the passes at the start of your turn is there to play that turn.", also: ["why do I have no cards", "why did I draw no hand", "why is my hand empty"] },
-    { id: "hooves-stop", q: `How do I draw a hand again after I couple ${card("look_no_hooves")}?`, a: "Take its carriage off your train, or let a foe destroy it. From your next turn you draw a hand and make one pass, as before.", also: ["how do I get rid of Look, No Hooves", "can I stop Look, No Hooves"] },
+    { id: "hooves-cards", q: `Do I get any cards with ${card("look_no_hooves")} coupled?`, a: "Your hand in the turn after each Highball, and any turn what your train draws or brings back to your hand. What it draws in the passes at the start of your turn is there to play that turn.", also: ["why do I have no cards", "why did I draw no hand", "why is my hand empty"] },
+    { id: "hooves-stop", q: `How do I draw a hand again after I couple ${card("look_no_hooves")}?`, a: "Highball or pull Wide open, and you draw one in the turn after. To have one every turn again, take its carriage off your train, or let a foe or a fire destroy it.", also: ["how do I get rid of Look, No Hooves", "can I stop Look, No Hooves"] },
   ],
   // ---- the run --------------------------------------------------------------------------------------------------------
   "t:berth": [

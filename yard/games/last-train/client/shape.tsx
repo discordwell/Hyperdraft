@@ -33,7 +33,7 @@ import { TRAIN } from "../mechanics/types.ts";
 import type { Lesson, Miss, Step } from "./lesson.ts";
 import type { Riding } from "./rail/parts.ts";
 import { game } from "../content/index.ts";
-import { drawnAs } from "../content/keys.ts";
+import { MADE_IN_A_FIGHT, drawnAs } from "../content/keys.ts";
 import type { RiderKey } from "../content/riders.ts";
 import type { StartId } from "../content/starts.ts";
 
@@ -113,7 +113,9 @@ export type LeavesEvent = { readonly e: "leaves"; readonly to: string };
 export type RidesEvent = { readonly e: "rides"; readonly cars: Readonly<Record<string, number>> };
 /** A card on its way back to the hand from the carriage it burned up on as the turn ended, in the same step (engine.tsx `withBurntBack`). */
 export type BurntBackEvent = Extract<GameEvent, { readonly e: "cardMoved" }> & { readonly burntOn: number };
-export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent | RidesEvent | BurntBackEvent;
+/** A bottle left in the hand, on its way to the foe who drinks it, by his uid (engine.tsx `withBottlesTaken`). */
+export type TakenEvent = Extract<GameEvent, { readonly e: "cardMoved" }> & { readonly takenBy: number };
+export type LtEvent = GameEvent | WordsEvent | SoakEvent | ThroughEvent | LeavesEvent | RidesEvent | BurntBackEvent | TakenEvent;
 
 /**
  * The block the client's engine adds to a shown log (engine.tsx `shown`): `car` holds one car's fire, its acts' events
@@ -349,13 +351,14 @@ export type BerthSet = { readonly flatcar: number; readonly name: string };
 
 /**
  * The deck a run keeps: every card of the run's deck but those that leave it when the fight ends (a card whose
- * definition `leaves` at the encounter: the Cinders a highball throws). Regression (early slice, verifier r3 finding
- * 7): the fight's deck count said 15 for a deck of 12 and three Cinders.
+ * definition `leaves` at the encounter: the Cinders a highball throws; and one made for the fight, `MADE_IN_A_FIGHT`).
+ * Regression (early slice, verifier r3 finding 7): the fight's deck count said 15 for a deck of 12 and three Cinders. Again
+ * (a stranger's look, 2026-12-24): it said 27 for a deck of 18, with every bottle Doctor Sulfur had handed out.
  */
 export function keptDeck<C extends { readonly card: CardFaceView["card"] }>(deck: readonly C[]): readonly C[] {
   return deck.filter((c) => {
     const def = cardDef(game.content, c.card);
-    return def.type !== "junk" || def.leaves !== "encounter";
+    return (def.type !== "junk" || def.leaves !== "encounter") && !MADE_IN_A_FIGHT.has(c.card);
   });
 }
 
@@ -599,7 +602,7 @@ export const GLYPHS = [
   // what a foe has of its own, on its plate (foe-signs.ts `TRAIT_SIGNS`)
   "air", "pricks", "twice", "mends", "mad", "then", "house", "bursts", "beside", "moon-dark", "moon-half", "moon-full",
   // the turn as it is laid out (ahead.tsx)
-  "falls", "later", "aim", "light", "in-the-way", "play-line", "move", "change", "label", "hire", "passes", "no-hand",
+  "falls", "later", "ever", "aim", "light", "in-the-way", "play-line", "move", "change", "label", "hire", "passes", "no-hand",
   // Rattled, on a foe's plate by the status's id
   "shaken",
   // the chart

@@ -15,7 +15,7 @@ export const CAP = "hired_cap";
 
 const INK = `stroke="${DRAW.line}" stroke-width="2.500" stroke-linejoin="round"`;
 /** The cap facing left: `long` wide and `tall` high over all, its band `band` wide with its middle `at` from the left and its lower edge `up` from the foot of the peak. */
-const DRAWN = { long: 88, tall: 58, band: 68, at: 52, up: 13 } as const;
+export const DRAWN = { long: 88, tall: 58, band: 68, at: 52, up: 13 } as const;
 const SVG = [
   `<svg xmlns="http://www.w3.org/2000/svg" width="${DRAWN.long * 3}" height="${DRAWN.tall * 3}" viewBox="1 2 ${DRAWN.long} ${DRAWN.tall}">`,
   `<path d="M22 42L27 13Q55 -4 84 13L88 42Z" fill="${PAINT.azure}" ${INK}/>`,
@@ -27,6 +27,14 @@ const SVG = [
 export const CAP_URL = svgUrl(SVG);
 /** Where the cap's picture is held, as a share of its width: the middle of its band. */
 export const CAP_AT = DRAWN.at / DRAWN.long;
+
+/**
+ * How a foe wears it (rail/caps.json), in shares of the foe's height from its feet: the cap's middle `x` across and its lower
+ * edge `up`, as `wide` as the head; `right` for one that faces that way. `feet`: where its feet are in its own picture at
+ * rest, as a share of that picture's width, as the stage finds them.
+ */
+type Worn = { readonly x: number; readonly up: number; readonly wide: number; readonly feet: number; readonly right?: boolean };
+export const capOf = (foe: string): Worn | undefined => (CAPS as Readonly<Record<string, Worn>>)[drawnAs(foe)];
 
 /**
  * How tall one stands on its carriage: that share of the engine's height, or so much over its small card, from its feet to
@@ -44,12 +52,15 @@ export function hiredOn(foes: readonly { readonly flatcar: number; readonly foe:
     const deck = standsOn(on, 0, l.bar.h, l.rail);
     const height = Math.min(Math.max(STANDS.tall * l.engine.height, STANDS.past * (deck - on.chip.y)), (STANDS.wide[form] * on.box.w) / aspect(art), deck - l.bar.h - 4);
     const feet = { x: on.feet.x, y: deck };
-    const stands: StageFigure = { id: `hired:${flatcar}`, art, faces: "left", feet, height, weight: "medium", kind: "fighter", dark: false, rides: FIG.car(flatcar) };
-    const cap = (CAPS as Readonly<Record<string, { readonly x: number; readonly up: number; readonly wide: number; readonly right?: boolean }>>)[drawnAs(foe)];
+    const cap = capOf(foe);
+    // As it was painted, for the cap is set on it so. Regression (2026-12-24): one that had faced Daisy from the left of her
+    // was turned about on its carriage, and its cap hung beside its head.
+    const faces = cap?.right === true ? "right" : "left";
+    const stands: StageFigure = { id: `hired:${flatcar}`, art, faces, feet, height, weight: "medium", kind: "fighter", dark: false, rides: FIG.car(flatcar) };
     if (cap === undefined) return [stands];
     const k = (cap.wide * height) / DRAWN.band;
     const tall = DRAWN.tall * k;
     // Its foot is just before its wearer's, which draws it in front, and the stage lifts it to the head.
-    return [stands, { ...stands, id: `cap:${flatcar}`, art: CAP, faces: cap.right === true ? "right" : "left", feet: { x: feet.x + cap.x * height, y: feet.y + 0.5 }, height: tall, lifts: { idle: (cap.up * height - DRAWN.up * k) / tall } }];
+    return [stands, { ...stands, id: `cap:${flatcar}`, art: CAP, feet: { x: feet.x + cap.x * height, y: feet.y + 0.5 }, height: tall, lifts: { idle: (cap.up * height - DRAWN.up * k) / tall } }];
   });
 }

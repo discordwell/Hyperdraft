@@ -9,7 +9,7 @@ import type { Draw, Pool } from "../../../packages/wiki/src/plan/plan.ts";
 import type { StepOf } from "../content/events/rows.ts";
 import { WRECK } from "../content/events/wreck.ts";
 import { game } from "../content/index.ts";
-import { BOTTLE_KEYS, HIRED, bottle, card } from "../content/keys.ts";
+import { BOTTLE_KEYS, HIRED, MADE_IN_A_FIGHT, bottle, card } from "../content/keys.ts";
 import { LEAN } from "../content/lean.ts";
 import { fittingsOf } from "../mechanics/road/steps.ts";
 import { trainRunOf } from "../mechanics/road/state.ts";
@@ -85,8 +85,7 @@ const SIGNS: NonNullable<OwnPlan["signs"]> = {
 };
 
 /** The cards that have left the offers: a run saved before then plays on with them. */
-const bottles: ReadonlySet<string> = new Set(BOTTLE_KEYS.map(bottle));
-const gone = Object.values(game.content.cards).filter((d) => d.type !== "junk" && d.rarity === "special" && !bottles.has(d.id) && String(d.id) !== HIRED);
+const gone = Object.values(game.content.cards).filter((d) => d.type !== "junk" && d.rarity === "special" && !MADE_IN_A_FIGHT.has(d.id));
 
 export const own: OwnPlan = {
   signs: SIGNS,

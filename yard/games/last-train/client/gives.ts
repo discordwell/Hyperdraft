@@ -65,7 +65,8 @@ const RULES: readonly (MarkRule & Pick<Sign, "of">)[] = [
   { find: /each card you couple does its Play line/i, glyph: "couple", text: () => "", of: "play-line" },
   { find: /(?<!each card you couple )(?:(?:next|first) (?:(two|three) cards|card) you couple [\w ]*)?\bdo(?:es)? (?:its|their) Play lines?(?: (twice|three times))?/, glyph: "play-line", text: (m) => (m[2] !== undefined ? (m[2] === "twice" ? "×2" : "×3") : /you couple/.test(m[0]) ? String(COUNTED[m[1] ?? ""] ?? 1) : "") },
   { find: /does the Play lines? of/, glyph: "play-line", text: () => "" },
-  { find: /draw no hand/i, glyph: "no-hand", text: () => "" },
+  // Look, No Hooves coupled: what gives the hand back stands between it and what the train does for it, and is said by pointing.
+  { find: /draw no hand|draw a hand only(?: after a Highball\. As each turn starts,)?/i, glyph: "no-hand", text: () => "" },
   { find: /your train activates (\w+) times/i, glyph: "passes", text: (m) => String(COUNTED[m[1]!] ?? m[1]) },
   { find: /joins your train/i, glyph: "hire", text: () => "" },
   { find: /you can move your carriages/i, glyph: "move", text: () => "" },
