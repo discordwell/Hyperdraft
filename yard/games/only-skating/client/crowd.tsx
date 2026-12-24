@@ -65,7 +65,7 @@ function Answer(props: { readonly ask: NonNullable<CrowdView["asks"]>[number]; r
 }
 
 /** A phone's room less tall than this has its signs smaller, and in larger words sooner: the last line lay on her hand. */
-const LOW = 205;
+const LOW = 215;
 /** What whoever has turned up in the crowd takes of a phone's right end, in px of the page as drawn. */
 const GUEST = 76;
 
@@ -77,7 +77,7 @@ export function CrowdAsk(props: { readonly crowd: CrowdView; readonly says: Said
   const low = p && props.rect.h < LOW * text, z = ANSWER[low ? "low" : p ? "phone" : "desk"], k = page === null ? 1 : unitOf(page);
   const guest = p && props.guest === true ? GUEST : 0, w = Math.min(z.w, (props.rect.w / k - 2 * z.side - guest - z.gap * (asks.length - 1)) / asks.length);
   return (
-    <div ref={box} data-region="crowd" role="group" aria-label={CROWD_ASKS} style={{ ...at(props.rect), zIndex: "calc(var(--z-live) + 1)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: low ? 4 : p ? 6 : 18, /* A phone's signs in the corner are not under what is said. */ padding: p ? `${underCorner(props.rect.w, true)}px 12px 4px` : "0 40px", boxSizing: "border-box", background: "color-mix(in srgb, var(--ink) 72%, transparent)", color: "var(--paper)" }}>
+    <div ref={box} data-region="crowd" role="group" aria-label={CROWD_ASKS} style={{ ...at(props.rect), zIndex: "calc(var(--z-live) + 1)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: low ? 2 : p ? 6 : 18, /* A phone's signs in the corner are not under what is said. */ padding: p ? `${underCorner(props.rect.w, true)}px 12px 4px` : "0 40px", boxSizing: "border-box", background: "color-mix(in srgb, var(--ink) 72%, transparent)", color: "var(--paper)" }}>
       {props.says !== null && <Captions lines={[props.says]} />}
       <p data-words="prompt" className="display" style={{ margin: 0, display: "flex", alignItems: "center", gap: 12, fontSize: low ? "var(--fs-md)" : p ? "var(--fs-lg)" : asText(34), lineHeight: 1.1, textAlign: "center" }}>
         <Glyph name="crowd" size={p ? 22 : 44} />
@@ -87,7 +87,7 @@ export function CrowdAsk(props: { readonly crowd: CrowdView; readonly says: Said
         {asks.map((a) => <Answer key={a.kind} ask={a} step={props.crowd.step} z={z} w={w} beside={p} />)}
       </div>
       {/* On a phone it lies on the kerb's iron, over what stands there: on a ground of its own, as what is said has. */}
-      <p data-words="prompt" style={{ margin: 0, fontSize: p ? "var(--fs-sm)" : "var(--fs-lg)", textAlign: "center", ...(p ? { padding: "0 10px", borderRadius: "var(--radius)", background: "var(--caption, var(--ink))" } : {}) }}>{crowdRule(props.crowd.step)}</p>
+      <p data-words="prompt" style={{ margin: 0, fontSize: p ? "var(--fs-sm)" : "var(--fs-lg)", textAlign: "center", ...(p ? { padding: "0 10px", lineHeight: 1.15, borderRadius: "var(--radius)", background: "var(--caption, var(--ink))" } : {}) }}>{crowdRule(props.crowd.step)}</p>
     </div>
   );
 }
