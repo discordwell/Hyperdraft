@@ -301,26 +301,45 @@ pots in four turns, hotter ones than now, and him in the fifth, 19 health.
 Only one newcomer in the kept runs came as far as him, so nothing is known of how he meets one.
 
 ## 2b. The Prizefighter (`a2-ring`): built
-> **The more you have hurt him, the harder he hits: 1 more for each 50 health.**
+> **The more you have hurt him, the harder he hits: 1 more for each 90 health.**
 
 Act 2's second boss: a run meets him or Suet. Built on 2026-12-24 in `mechanics/line/spots-bosses.ts`, where his blow's
 numbers are (`PUNCH`); his health is in `content/act2.ts`.
-- **On the stage, before a card:** a huge man alone, bent over, his taped fists hanging at his knees, in a ring roped off
-  with chains beside the crater she rides the rim of. The Levy stand behind the chains with money on it.
-- **The rule:** as her turn ends he hits her once, after her landing: 8, and 1 more for each 50 health he has lost. That
+- **On the stage, before a card:** a huge old man alone, bent over, his taped fists hanging at his knees, in a dish of
+  earth on four chains beside the crater she rides the rim of. The Levy stand behind the ropes with money on it. The ring
+  is a painting (`bg.ring`, `client/skin/painted.ts`), he is a figure drawn in code in his painting's colours.
+- **The rule:** as her turn ends he hits her once, after her landing: 8, and 1 more for each 90 health he has lost. That
   landing counts. Block stops it, and no turn that goes by makes it more. He never gets health back.
 - **What she sees as she plays:** over his head the blow as it is now, and on LAND, large, the one that comes back if she
   lands this, live with every card, or that he falls. RIDE ON has today's blow and the closing in, as in every fight.
 - **He stands up.** With every third of his health he stands up straighter and hits another way: a jab, a hook, both fists.
   His size on the page is how much is off him.
-- **It is no reason not to land.** 100 off him is 2 more in his blow for the rest of the fight, less than one trick's Block.
+- **It is no reason not to land.** 100 off him is 1 more in his blow for the rest of the fight, less than one trick's Block.
   Small landings behind Block win: slower, and each turn asks for a little more Block than the last. What costs her is a
   middling landing with no Block left after it.
 - **It asks a small deck** to have Block and points in the same turn. **It asks a big deck** whether this is the landing that
   fells him, or one ride more is worth 8 and the closing in.
-- **A turn-1 kill** is a line of 2,400 on turn 1.
+- **A turn-1 kill** is a line of 4,500 on turn 1.
 - **To make him harder or easier:** his health first; then `PUNCH.each`, which is all of the last third of the fight.
-- **On Regular:** 1,560 health, 4 and 1 more for each 60.
+- **On Regular:** 2,925 health, 4 and 1 more for each 115.
+- **LAND's number is his blow as it will come:** it is read off a copy of the landing, so what a card does as she lands is in
+  it (Yank halves it), as `asksAfter` says.
+
+Counted by the careful player on Hard, one fight from each of the same dozen decks of act 2, small ones and big ones:
+
+| Counted | Turns | Health | Fights lost | Hardest for |
+| --- | --- | --- | --- | --- |
+| 2,400 health, 8 and 1 for each 50 | 4.7 | 10.6 | 1 of 12 | a small deck with a Bailiff behind her |
+| 3,400, 10 and 1 for each 70 | 5.8 | 11.7 | 0 of 12 | the same, and one that lands small |
+| Suet, for comparison | 7.2 | 12.5 | 0 of 11 | other decks than these: a middling one on turn 13 |
+
+He hits for 8 at the start and not 10, since many a deck can do nothing about the first turn's blow. Then half of the decks
+the strongest player brought him took nothing from him at 2,400, where Suet took 13: he was over before he had stood up. So
+he has 4,500, and 1 more for each 90, which leaves his last blow where it was, at 57.
+- **Played, in the engine, at 3,400:** *a strong deck with long grinds* rode five turns for nothing, landed 1,787 on turn 6, then had 34 to
+  45 coming each turn, and won on turn 11. *A small one with a Bailiff behind her* landed through him on turn 3, rode three
+  more and brought the old man down on turn 7. *A weak one* landed 190 a turn behind 18 to 20 Block: about seventeen turns,
+  and it holds.
 
 ## 3. Lord Alabaster (`a3-boss`): built
 > **Each trick marks his floor. Each turn a mark costs him 80 and you 1 health.**
@@ -334,10 +353,13 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
   still standing rubs one of them out. Then every mark left costs him 80, and her 1. No Block helps.
 - **He won't set foot on a clean floor,** in case the first mark on it is his. She can't land on him until there are four.
   The marks reach him wherever he stands.
-- **He has it filled in.** When he falls, to a landing of any size or to the marks, those marks cost her what they cost,
-  the sand comes down over them, and at her next turn he gets up beside a clean floor. There are two loads, so there are
-  three floors: 600 health, then 900, then 1,300. A mark costs her 1 on the first two and 2 on
+- **He has it filled in.** When he falls, to a landing of any size or to the marks, those marks cost her what they cost
+  there and then, the sand comes down over them, and he is up beside a clean floor in the same moment. There are two loads,
+  so there are three floors: 600 health, then 900, then 1,300. A mark costs her 1 on the first two and 2 on
   the last, and the sentence on the board says which. When he falls on the last it is over, and those marks cost nothing.
+- **No time lies between two floors.** Where her turn goes on after a landing (a Double Set), her next tricks are marks on
+  the new floor, and with four of them she can land on him again. He used to be off it until her next turn: he stood there
+  with 900 health, no landing reached him, nothing said why, and what she did meanwhile cost her health and him none.
 - **What she sees as she plays:** a mark at each trick, the number on the floor going up by 1, and under it how many more
   he waits for, then how many the cloths will rub out. Land and Ride say what the marks will take from both of them.
 - **What he does himself:** he calls an Attendant back, up to two of them, and hits for 7, then comes for her with 10, turn about.
@@ -347,7 +369,7 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
 - **It asks a big deck** what one more trick is worth. No landing is too big for him and none is made smaller: it is
   worth one floor. The next floor is clean, so a line that lands by itself reaches nobody on it, and she has to go and
   make four more marks, the last ones at twice the price.
-- **No turn-1 kill.** Turn 3 is the soonest.
+- **No turn-1 kill** from one landing a turn: turn 3 is the soonest. A deck whose turn goes on after it lands can be quicker.
 - **On Regular:** 65 in 100 of his health, a mark costs him 52, three marks bring him out, and one costs her 1, 1 and 2.
 
 - **Tried first:** three floors of 2,400 each, a mark at 1 all through, him in reach from the start, and two marks off for
@@ -420,6 +442,18 @@ scene before it, the reward and the story are the ones of every way; his first l
   that counts double throughout.
 - **A turn-1 kill** has to be 7,000 with no kind doubled.
 - **On Regular:** 65 in 100 of his health, 10 a piece, 8 for his own blow.
+- **To make it harder or easier:** `COLLECTION.piece`. Every deck pays it once for each kind it wants, so it is felt by all of
+  them; `own` is felt by a deck that has no Block, and `hp` by one that is slow.
+
+| Counted on Hard, the strongest test player, twelve decks at his door | Health | The middle fight | Turns | Runs it ended |
+|---|---|---|---|---|
+| 8,000 health, 24 a piece, 20 his own | 32.7 | 38 | 3.9 | 2 of 12 |
+| **as he is:** 7,000, 20 and 16 | 29.7 | 34 | 3.9 | 1 of 12, by a debt's Bailiff after he had fallen |
+
+That player rides on under two and three pieces at once, on a turn that brings little Block. Of the same decks, played by
+hand with one or two kinds a turn: *18 cards, 42 health:* three turns, 5 health. *15 cards, 60 health:* three turns and
+nothing, behind 121 Block and then 429. *20 cards, 40 health:* four turns, 1 health. *14 cards, 63 health and hardly any
+Block:* 27 for the first two pieces and 7 a turn after that, two big landings, and at 15 health he still had 3,609.
 
 ## 4. Velvet and the Receiver (`a4-park`): built
 > **Each time it gets up it hits you with every card you landed or still hold.**
