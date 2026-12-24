@@ -166,7 +166,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Takes Anything:** an acid gland under the skin feeds the drums, and a wreck softens in them as well.
 - **Metal, Pressed Dry:** slate faces bring the plates right together, and what is left bursts out as a green mist that freezes on every ship's weapons.
 
-### Late Throw (`bigLoudOne`), off a Peregrine
+### Casting Rod (`bigLoudOne`), off a Peregrine
 - **Was:** the spar that carries a Peregrine up before it drops.
 - **Joined:** her bone has grown into its foot. One long muscle runs up the inside of the curve.
 - **Moves:** the spar bends far back under the load and lets go at the highest point. The load hangs over the fight until the turn ends, comes down on the ship, and is larger when it lands.
@@ -216,7 +216,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Recovered:** one long clear filament still joins the slice to her. When the container breaks, it draws the pieces in, and on her back they are one container again.
 - **Metal, Sealed Off:** the slice spreads out behind the container and closes on the rib, and the wound there runs dry.
 
-### Blow Catcher (`letterbox`), off a Conclave
+### Shutter Trap (`letterbox`), off a Conclave
 - **Was:** the door in a Conclave's hair line, which opens for one moment.
 - **Joined:** the collar is all round the frame. A muscle holds each leaf open, and one catch holds both.
 - **Moves:** the leaves slide apart, a blow comes in, and they shut on it. Its broken-off head lies inside as a missile. The catch has dropped, and the leaves stay shut for the rest of the fight.
@@ -232,7 +232,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Comes Round:** a long tendon goes with the load, and swings what is left of it in a wide curve back to the root.
 - **Metal, Gathers Wrecks:** a broad slate head goes ahead of the load, and takes the wreck of each ship along.
 
-### Follow-Up Lance (`looseOne`), off a Rank
+### Twin Lance (`looseOne`), off a Rank
 - **Was:** one of the guides that make a Rank's blades fall as one.
 - **Joined:** on two hinged bars that join it to the shoulder of the next arm, so that it always lies as that arm lies. The collar is round the hinges.
 - **Moves:** another arm closes on a ship. The lance leans over by the same angle in the same moment, and its point goes into that ship.
@@ -240,7 +240,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Half Release:** a membrane ties the load in the hand to the foot of the lance, and half its weight goes into the thrust.
 - **Metal, Answers Blows:** a slate feeler stands out in front, a blow bends it, and the point goes into whoever struck.
 
-### Strike Block (`kettleLid`), off an Edict
+### Heavy Lid (`kettleLid`), off an Edict
 - **Was:** the slab with which an Edict closes whatever it has forbidden.
 - **Joined:** the slab lies in two square guides, bone grown round both. A muscle on each side pushes it along.
 - **Moves:** the slab slides across a ship's largest weapon and stops. The weapon comes forward, meets it, and goes back. The smaller weapons beside it go on.
@@ -288,7 +288,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 - **Own, Second Reply:** the pin runs in a bed of cartilage, and the door turns once more for the next blow.
 - **Metal, Full Rebuttal:** slate rods go to a smaller door at each other shoulder, and all of them turn.
 
-### Full Volley (`churchOrgan`), off a Rank
+### Broadside (`churchOrgan`), off a Rank
 - **Was:** the eight blades of a Rank, in the frame that lets them fall as one.
 - **Joined:** right under the racks. Eight muscles hold the blades up, one each. Under the blades run the clamps of all her racks.
 - **Moves:** she throws. All eight blades fall in the same moment, every clamp opens, and every container leaves the racks behind the throw.
@@ -300,7 +300,7 @@ part is in `client/whose.ts`, which wrecks carry it in `content/parts/found.ts`.
 
 Nothing a player reads was changed.
 
-- **Four take two places** in a fight and are twice as wide as the others: Long Lance, Override, Full Volley, Breaker's Saw.
+- **Four take two places** in a fight and are twice as wide as the others: Long Lance, Override, Broadside, Breaker's Saw.
 - **Not to be seen in any picture:** which ship has the least hull, "once a fight" before it has happened, and that a grip counts differently for catching.
 
 ## The first ten
@@ -313,9 +313,9 @@ The Parting Blow has a picture already. Of these, whatever rests waits until it 
 | 2 | Chain Stopper | shut on a wreck, two bars down, the third falling | common, act 1; the one machine without muscle, so the filaments must carry the picture |
 | 3 | Ram Plate | one step back on its slide, a saw stopped against it | common; her armour, and the first piece that stands off her |
 | 4 | Lure Magnet | the ring turned to one rib, three weapons pointing there | common; Bitaxi spar and her bone as one row |
-| 5 | Blow Catcher | the two leaves shut, the broken head inside | common; the first piece of the Court, and how dark and plain it may be |
-| 6 | Strike Block | the slab over the weapon, the weapon against it | common; shows that a part works on a ship and not on her |
+| 5 | Shutter Trap | the two leaves shut, the broken head inside | common; the first piece of the Court, and how dark and plain it may be |
+| 6 | Heavy Lid | the slab over the weapon, the weapon against it | common; shows that a part works on a ship and not on her |
 | 7 | Perch | an arm latched and slack, a fresh one unfolding behind | the only one whose rule is about her other arms |
 | 8 | Sap Press | plates half closed on a red container, green in the vessels | glass and living green in a machine that works |
 | 9 | Hostage Line | a corvette held across a rib, engines burning | common; a whole ship in the picture, for scale |
-| 10 | Full Volley | eight blades down, the racks open, all containers leaving | the largest; if this one holds together, all do |
+| 10 | Broadside | eight blades down, the racks open, all containers leaving | the largest; if this one holds together, all do |

@@ -384,7 +384,7 @@ export const wisdomTooth = part({
 });
 
 export const churchOrgan = part({
-  id: "churchOrgan", name: "Full Volley", family: "taken", rarity: "rare", looks: "battery", grip: 4, places: 2, n: { twice: 2 },
+  id: "churchOrgan", name: "Broadside", family: "taken", rarity: "rare", looks: "battery", grip: 4, places: 2, n: { twice: 2 },
   // They come back if it breaks the ship: whatever throws hard feeds it (asked for so, 2026-12-24).
   text: "When it throws at a ship, every container in your bays is thrown at it, too. If it breaks, they are in your bays again.",
   job: "the whole delivery as one throw",
