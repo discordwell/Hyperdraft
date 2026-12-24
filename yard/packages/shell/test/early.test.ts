@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readManifest } from "../../core/node/manifest.ts";
 import type { EarlyTitle } from "../node/early.ts";
-import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, withEarlyTitle } from "../node/early.ts";
+import { clientForEarly, dressFor, pageOf, quietMarkup, scriptOf, titlesOf, withEarlyTitle, withStart } from "../node/early.ts";
 import { shellGameIds } from "../node/load.ts";
 import type { Asked, EarlyTitles, Kept, Row } from "../src/app/early.ts";
 import { askedNow, earlyMarkup, keptNow, leftStills, markupAt, standEarly, startScript } from "../src/app/early.ts";
@@ -211,12 +211,15 @@ describe("the app's script", () => {
     const started: string[] = [];
     let painted = (_name: string) => {};
     const link = { href: "a.js", crossOrigin: "anonymous", relList: { supports: () => o.knows ?? true } };
-    vi.stubGlobal("document", { hidden: o.hidden ?? false, querySelector: () => link, createElement: () => ({}), head: { append: (s: { src: string }) => started.push(s.src) } });
+    vi.stubGlobal("document", { hidden: o.hidden ?? false, querySelector: () => link, createElement: () => new EventTarget(), head: { append: (s: { src: string }) => started.push(s.src) } });
     vi.stubGlobal("PerformanceObserver", class {
+      private readonly on: (seen: { getEntriesByName(n: string): readonly string[] }) => void;
       constructor(on: (seen: { getEntriesByName(n: string): readonly string[] }) => void) {
-        painted = (name) => on({ getEntriesByName: (n) => (n === name ? [n] : []) });
+        this.on = on;
       }
-      observe() {}
+      observe({ type }: { type: string }) {
+        if (type === "paint") painted = (name) => this.on({ getEntriesByName: (n) => (n === name ? [n] : []) });
+      }
     });
     startScript({ hasAttribute: () => o.title } as unknown as HTMLElement);
     return { started, painted: (name: string) => painted(name) };
@@ -269,6 +272,12 @@ describe("the page it is written into", () => {
     const page = withEarlyTitle(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>'), t, () => null);
     expect(page).toContain('<link rel="modulepreload" crossorigin data-early-script href="./assets/index-1.js">');
     expect(page).not.toContain('<script type="module"');
+  });
+
+  it("starts the script of a page without a title too, and watches it", async () => {
+    const page = withStart(html.replace("</head>", '<script type="module" crossorigin src="./assets/index-1.js"></script></head>'), await scriptOf(null));
+    expect(page).toContain('<link rel="modulepreload" crossorigin data-early-script href="./assets/index-1.js">');
+    expect(page).toMatch(/<\/div><script>[^]*Try again[^]*<\/script>\s*<\/body>/);
   });
 
   it("is refused where it has no place", () => {

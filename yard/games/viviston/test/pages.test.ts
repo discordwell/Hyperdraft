@@ -171,6 +171,12 @@ test("a boss's fight that is lost says how much of the ship was left", () => {
   expect(END.lostLine("Everything in Its Place", { left: 20, of: 265 })).toBe("Against Everything in Its Place. It had 20 of 265 left.");
   expect(END.lostLine("The Picket", null)).toBe("Against the Picket.");
 });
+// 2026-12-24: lost to twelve ships that come by threes, the page said that it had 7 of 7 left, which is one of them.
+test("a boss that is many ships has so many of them left, with those that have yet to come", () => {
+  const kinds = Array.from({ length: 12 }, () => "muster"), foes = [1, 2, 3].map((i) => ({ id: `f${i}`, kind: "muster", hull: 7, max: 7 })), comes = Array.from({ length: 6 }, () => ({ kind: "muster" }));
+  expect(nearOf(foes, [{ t: "hurt", id: "f2", left: 0 }, { t: "hurt", id: "f3", left: 2 }], kinds, comes)).toEqual({ left: 8, of: 12, ships: true });
+  expect(END.lostLine("The Muster", { left: 8, of: 12, ships: true })).toBe("Against the Muster. It had 8 of 12 ships left.");
+});
 
 // 2026-12-23: the title gave her parts names of its own, so at the first press all of her was another's and made anew: she vanished and stood small on the chart.
 test("no picture of the page that goes, and of her on it, is laid over the page that comes", () => {
