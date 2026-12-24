@@ -85,7 +85,7 @@ function dress(): void {
 }
 /** A page out of what comes behind the title. It is not gone to before that is here: what stands for it says so to the shell (`app/whole.ts`), and is never seen. */
 const useLesson = (): boolean => useSyncExternalStore(hear, learns, learns);
-const behind = <T,>(use: () => T | null) => (page: (from: T) => View<Shape>): View<Shape> => (props) => { const from = use(), Of = from === null ? null : page(from); return Of === null ? <i data-loading-page="" /> : <Of {...props} />; };
+const behind = <T,>(use: () => T | null) => (page: (from: T) => View<Shape>): View<Shape> => (props) => { const from = use(), Of = from === null ? null : page(from); return Of === null ? <i data-loading-page="bare" /> : <Of {...props} />; };
 const inFight = behind<Fights>(useFights), late = behind<Rest>(useRest);
 const styled = (page: View<Shape>): View<Shape> => {
   const Of = fitted(page);
