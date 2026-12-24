@@ -1,7 +1,7 @@
 // A finger held on a card of the hand reads it: standing still it opens the card's explanation, as a hold on anything
 // does (Tip.tsx), and sliding along the row it reads each card it passes large. Going up out of the row it takes the card
 // it read last along the row with it, as a drag, or the card it held if it went straight out. A finger that moves before
-// the hold is the drag's or the row's (ui/drag.ts).
+// the hold is the drag's or the row's (ui/drag.ts), unless the hand has it read at once (`atOnce`).
 
 import { swallowReleaseClick } from "../click.ts";
 import { cancelDrags } from "../drag.ts";
@@ -61,6 +61,11 @@ export type FingerRead = {
   readonly read: (uid: number | null) => void;
   /** The finger left the row by its top with this card. */
   readonly lift: (uid: number, at: PointerEvent) => void;
+  /**
+   * A finger that slides along the row reads it at once, with no hold before, for a hand whose press starts no drag: the
+   * card is taken only out of the row by its top, and it is always the one read. A tap that slips on its card is still a tap.
+   */
+  readonly atOnce?: boolean;
 };
 
 /**
@@ -107,7 +112,7 @@ export function readByFinger(o: FingerRead): void {
     if (e.pointerId !== id) return;
     if (uid === null) {
       if (!strays(e)) return;
-      if (!held) {
+      if (!held && o.atOnce !== true) {
         if (!stood(e)) return stop();
         letGo();
         hold();
@@ -120,14 +125,14 @@ export function readByFinger(o: FingerRead): void {
     way.push({ x: e.clientX, y: e.clientY });
     if (e.clientY < o.row().top) {
       stop();
-      o.lift(straight(way) ? o.uid : along.uid, e);
+      o.lift(o.atOnce !== true && straight(way) ? o.uid : along.uid, e);
       return;
     }
     show(along.uid);
   };
   const up = (e: PointerEvent) => {
     if (e.pointerId !== id) return;
-    if (uid !== null) swallowReleaseClick();
+    if (uid !== null && (held || uid !== o.uid || o.atOnce !== true)) swallowReleaseClick();
     stop();
   };
   const gone = (e: Event) => {

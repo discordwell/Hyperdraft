@@ -11,7 +11,8 @@ import { PEOPLE } from "../content/people.ts";
 import { jarCards, jars } from "../content/potions.ts";
 import type { Begins, RoomData } from "../mechanics/beasts.ts";
 import { moreOf } from "../mechanics/beasts.ts";
-import { CAST, MAN, OPEN, SHELLS } from "../mechanics/beasts/loy.ts";
+import { CAST, LOYS, MAN, OPEN, SHELLS, YOU, isLoy, shellsOf } from "../mechanics/beasts/loy.ts";
+import { counted } from "../mechanics/beasts/own.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Cost, EventDef, Gain } from "../mechanics/road.ts";
 import { tell } from "../mechanics/road.ts";
@@ -24,8 +25,8 @@ const list = (xs: readonly string[], and = "and"): string => (xs.length < 2 ? (x
 const range = (g: number | { readonly min: number; readonly max: number }): string => (typeof g === "number" ? `${g}` : `${g.min} to ${g.max}`);
 const percent = (n: number): string => `${n / 100}%`;
 
-/** Who waits only at the end: the last fight, and every shape he has in it. */
-export const LAST = { fight: "a3_loy", is: (foe: string): boolean => foe === "loy" || foe.startsWith("loy_") } as const;
+/** What waits only at the end: the ways the last fight goes, and every shape Loy has in them. */
+export const LAST = { fight: (id: string): boolean => (LOYS as readonly string[]).includes(id), is: isLoy } as const;
 
 // ---- the road -------------------------------------------------------------------------------------------------------
 
@@ -70,7 +71,7 @@ const eventLines = (e: EventDef): string[] => [
 ];
 
 const PLACE_IDS = ["wood", "hasp", "king"] as const;
-const namesOf = (act: number, tier: string): string[] => [...new Set(Object.values(content.cases).filter((c) => c.act === act && c.tier === tier && (c.id as string) !== LAST.fight).map((c) => c.name))];
+const namesOf = (act: number, tier: string): string[] => [...new Set(Object.values(content.cases).filter((c) => c.act === act && c.tier === tier && !LAST.fight(c.id as string)).map((c) => c.name))];
 /** Into which of its rooms somebody more comes, on Hard, and from which stop on (content/foes/kit.ts `late`). */
 function laterIn(act: number): readonly string[] {
   const rooms = Object.values(content.cases).filter((c) => c.act === act && c.hardWaves !== undefined);
@@ -103,14 +104,16 @@ function shell(whole: Game, id: string): string[] {
 const end = (): OwnPart => ({
   title: "The last fight, which tells the end", act: 3,
   lines: [
-    "At the end of the third act stands Perkin Loy, in the shells he has to hand: the King’s, then the boss you broke in the second act, then the one you broke in the first, then your own old one. Break one and he runs for the next.",
+    `At the end of the third act stands Perkin Loy. Loy fights in one of ${counted(LOYS.length, "way")}, and the map says which from the act’s first step: ${list(LOYS.map((id) => `“${content.cases[id as never]!.name}”`), "or")}.`,
     ...LEAVES[MAN]!,
+    `**${content.cases[LOYS[0] as never]!.name}.** Loy is in the shells he has to hand: the King’s, then the boss you broke in the second act, then the one you broke in the first, then your own old one. Break one and he runs for the next.`,
     ...shell(game, SHELLS.king),
-    "**Then the boss of your second act:** one of the next three.", ...SHELLS.second.flatMap((id) => shell(game, `loy_${id}`)),
-    "**Then the boss of your first act:** one of the next three.", ...SHELLS.first.flatMap((id) => shell(game, `loy_${id}`)),
+    "**Then the boss of your second act:** one of the next.", ...shellsOf(content, 2).flatMap((id) => shell(game, id)),
+    "**Then the boss of your first act:** one of the next.", ...shellsOf(content, 1).flatMap((id) => shell(game, id)),
     "**Then yours.**", ...shell(game, SHELLS.hers),
     "**Between two shells** he is in the open.", ...shell(game, OPEN),
     "**If you have left a cast** he takes that first.", ...shell(game, CAST),
+    `**${content.cases[LOYS[1] as never]!.name}.** Loy is in your old shell from the start.`, ...shell(game, YOU),
   ],
 });
 

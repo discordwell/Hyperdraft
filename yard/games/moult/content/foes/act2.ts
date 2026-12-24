@@ -117,6 +117,13 @@ export const beasts2: EnemyDef[] = [
     lunge: move("lunge", "Prods you", "hook", strikes(6, 4)),
     rules: [{ is: "cooks", at: 8, per: 10, eats: 41 }], grows: { ladle: 3, cleaver: 4, skewers: 2, lunge: 2 },
   }),
+  beast("upholsterer", "The Upholsterer", {
+    acts, hp: 530, role: "boss",
+    // Much, little and what is between: neither no Shell nor all of it does for the three.
+    moves: [move("cuts", "Cuts a piece", "knife", strikes(8, 2), does("names", 14)), move("folds", "Folds it round you", "hook", strikes(5, 3), does("names", 4)), move("tacks", "Tacks it down", "bite", strikes(4, 5), does("names", 10))],
+    lunge: move("lunge", "Pins you", "bite", strikes(5, 4), does("names", 10)),
+    rules: [{ is: "measures" }], grows: { cuts: 2, folds: 2, tacks: 1, lunge: 1 },
+  }),
 ];
 
 /** What the beasts put in her deck. */
@@ -149,4 +156,5 @@ export const fights2: CaseDef[] = [
   fight(2, "a2_nine", "Number Nine", "boss", "number_nine@shut"),
   fight(2, "a2_robber", "The Robber", "boss", "robber"),
   fight(2, "a2_victualler", "The Victualler", "boss", "victualler"),
+  fight(2, "a2_upholsterer", "The Upholsterer", "boss", "upholsterer"),
 ];

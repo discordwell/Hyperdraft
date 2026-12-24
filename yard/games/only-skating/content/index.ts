@@ -8,7 +8,7 @@
 
 import type { ActDef, CardDef, Content, Economy, Game, JunkCardDef, Mechanic, NamedTuning, StatusTable, Words } from "../../../packages/core/src/index.ts";
 import { cardId, indexById, withDeals } from "../../../packages/core/src/index.ts";
-import { rules } from "../../../packages/mechanics/src/index.ts";
+import { chassis } from "../../../packages/mechanics/src/chassis.ts";
 import { boards } from "../deals/index.ts";
 import { DUES_STATUS, SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
 import { debt } from "../mechanics/debt/index.ts";
@@ -234,4 +234,4 @@ const AS_IT_IS: NamedTuning = { name: "as-it-is", title: "Your own board", about
  * It changes several times a day while somebody is in the middle of a run, so a run saved by any earlier build goes on
  * where this one can still show it (`anyBuild`; client/engine.tsx `migrateSave`).
  */
-export const game: Game = { content, tunings: withDeals({ base: content, list: [AS_IT_IS] }, boards(content)), anyBuild: true, rules: { ...rules, mechanics: { defining: held(line), risk: held(debt) } }, statuses: STATUSES, words, deckKinds: DECK_KINDS };
+export const game: Game = { content, tunings: withDeals({ base: content, list: [AS_IT_IS] }, boards(content)), anyBuild: true, rules: { ...chassis, mechanics: { defining: held(line), risk: held(debt) } }, statuses: STATUSES, words, deckKinds: DECK_KINDS };
