@@ -99,7 +99,7 @@ function Mark(props: { readonly sign: NeedSign; readonly at: (typeof AT)[keyof t
         <circle cx={r} cy={r} r={r} style={{ fill: "var(--game-ink-plum-deep)", opacity: sign.lit ? 1 : 0.82 }} />
         {sign.lit ? <circle cx={r} cy={r} r={r - line} style={{ fill: "var(--game-ink-bone)" }} /> : <circle cx={r} cy={r} r={r - line} style={{ fill: "none", stroke: "currentColor", strokeWidth: line, strokeDasharray: `${dash * DASHES.drawn} ${dash * (1 - DASHES.drawn)}` }} />}
       </svg>
-      <Glyph name={SAYS[sign.need].glyph} size={size * 0.68} style={{ position: "relative" }} />
+      <Glyph name={SAYS[sign.need].glyph} size={size * 0.72} style={{ position: "relative" }} />
       {props.children}
     </span>
   );
