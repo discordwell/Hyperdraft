@@ -21,14 +21,18 @@ import { PaysList } from "./PaysList.tsx";
 import { RuleSign, signWords } from "./RuleSign.tsx";
 import { rowsAt, waysAt } from "./ways.ts";
 import { lastBlows } from "./plan.ts";
+import { useLaid } from "./laid.ts";
 
 const saysOf = (m: EncounterModel) => (m.enc.mech?.["case"] as CaseView | undefined)?.says ?? null;
 
 /** Where the slip lies, once out: under the file or, where that is over somebody's face, beside it; in the page's pixels from the file's corner. */
-type Lies = { readonly beside: boolean; readonly x: number; readonly y: number; readonly w: number };
+type Lies = { readonly beside: boolean; readonly x: number; readonly y: number; readonly w: number; /** How much of it is blank over its words. */ readonly top: number };
 
 /** How much more a chip on the slip's words costs than a head under it. */
 const SIGNS_COST = 6;
+
+/** What its words keep under a sign that stands on its blank head, in parts of its letters' size. */
+const UNDER_SIGN = 0.3;
 
 /** How much of a phone's slip hangs from the file at the least: the file may be short there, and it comes out right of his health. */
 const PHONE_HANGS = 24;
@@ -51,27 +55,39 @@ export function slipAt(m: EncounterModel, ways: readonly Rect[], letters: number
   // every man's, what the room does, at its own place in the picture, who comes next, over the heads that wait, and who
   // comes in as this turn ends (`waysAt`). At the Undertaker's the room's lay on the rule's own words, at Lindauer's the
   // next one's (2026-12-23), at Down Number Nine the last (a reader, 2026-12-24). On a phone his health hangs there too.
-  const signs = [...rowsAt(m), ...ways, ...(health === undefined ? [] : [health])];
-  const covers = (l: Lies): number => {
+  const own = [...rowsAt(m), ...(health === undefined ? [] : [health])];
+  const signs = [...own, ...ways];
+  const covers = (l: Lies): { readonly all: number; readonly signs: number } => {
     const [x, y] = [band.x + l.x, band.y + l.y];
-    const h = l.beside ? slipTall(letters, l.w, size, SLIP.foot * size) : slipTall(letters, l.w, size, top);
-    const on = (of: readonly Rect[]) => of.reduce((n, f) => n + Math.max(0, Math.min(x + l.w, f.x + f.w) - Math.max(x, f.x)) * Math.max(0, Math.min(y + h, f.y + f.h) - Math.max(y, f.y)), 0);
-    return on(faces) + SIGNS_COST * on(signs);
+    const foot = y + slipTall(letters, l.w, size, l.top);
+    const on = (of: readonly Rect[], from: number) => of.reduce((n, f) => n + Math.max(0, Math.min(x + l.w, f.x + f.w) - Math.max(x, f.x)) * Math.max(0, Math.min(foot, f.y + f.h) - Math.max(from, f.y)), 0);
+    // One whose words stand lower has the signs in `ways` on its blank head, off its words.
+    const marks = on(own, y) + on(ways, l.top > top ? y + l.top : y);
+    return { all: on(faces, y) + SIGNS_COST * marks, signs: marks };
   };
   const x = SLIP.in * u;
   const least = Math.min(SLIP.widths[0] * u, backdrop.w - 2 * (band.x + x));
   const from = Math.max(least, Math.min(file.w - 2 * x, SLIP.widths[2] * u));
   // As wide as one of its widths, or up to the next head or row of chips, where that leaves it room.
   const upTo = (at: number, atLeast: number): number[] => [...faces, ...signs].map((f) => f.x - band.x - at - SLIP.in * u).filter((w) => w >= atLeast && w <= SLIP.widths.at(-1)! * u);
-  const under = [from, least, ...[...SLIP.widths.map((w) => w * u), ...upTo(x, least)].sort((a, b) => a - b).filter((w) => w > least && band.x + x + w < backdrop.w - band.x - x)].map((w): Lies => ({ beside: false, x, y: file.h, w }));
+  const under = [from, least, ...[...SLIP.widths.map((w) => w * u), ...upTo(x, least)].sort((a, b) => a - b).filter((w) => w > least && band.x + x + w < backdrop.w - band.x - x)].map((w): Lies => ({ beside: false, x, y: file.h, w, top }));
   // Or from further along the file's foot, right of a head that stands under it: tall men at a table (2026-12-23: over both Sloanes).
   const past = [...faces, ...signs].map((f) => f.x + f.w + SLIP.in * u - band.x).filter((at) => at > x && at < file.w - (phone === true ? PHONE_HANGS : SLIP.widths[0] * u * 0.5));
-  const along = past.flatMap((at) => [...SLIP.widths.map((w) => w * u), ...upTo(at, least * (phone === true ? 0.6 : 0.75))].filter((w) => band.x + at + w < backdrop.w - band.x - x).map((w): Lies => ({ beside: false, x: at, y: file.h, w })));
+  const along = past.flatMap((at) => [...SLIP.widths.map((w) => w * u), ...upTo(at, least * (phone === true ? 0.6 : 0.75))].filter((w) => band.x + at + w < backdrop.w - band.x - x).map((w): Lies => ({ beside: false, x: at, y: file.h, w, top })));
   // As many rows as the file is tall.
   const rows = Math.max(1, Math.floor((file.h - 2 * SLIP.foot * size) / (SLIP.row * size)));
   const wide = (Math.ceil(letters / rows) * SLIP.wide + 2 * SLIP.side + 2) * size;
-  const beside: Lies[] = phone === true || band.x + file.w + wide > m.layout.runBar.x ? [] : [{ beside: true, x: file.w, y: 0, w: wide }];
-  return [...under, ...beside, ...along].reduce((best, l) => (covers(l) < covers(best) - 1 ? l : best));
+  const beside: Lies[] = phone === true || band.x + file.w + wide > m.layout.runBar.x ? [] : [{ beside: true, x: file.w, y: 0, w: wide, top: SLIP.foot * size }];
+  const best = [...under, ...beside, ...along].reduce((a, l) => (covers(l).all < covers(a).all - 1 ? l : a));
+  if (covers(best).signs <= 1) return best;
+  // No place is clear of them all: then the sign of the room, or of who comes in, stands on the slip's blank head, and its words
+  // begin under it. Regression (a phone, 2026-12-24): the clock at the Mayor's Special lay on the rule's "Everyone" and its 8.
+  const lower = [...under, ...along].flatMap((l): Lies[] => {
+    const over = ways.filter((r) => r.x < band.x + l.x + l.w && r.x + r.w > band.x + l.x);
+    const from = Math.max(...over.map((r) => r.y + r.h), 0) - band.y - l.y + UNDER_SIGN * size;
+    return from > l.top ? [{ ...l, top: from }] : [];
+  });
+  return lower.reduce((a, l) => (covers(l).all < covers(a).all - 1 ? l : a), best);
 }
 
 /** How long the slip takes to go back under the file, as styles.ts .enc-says has it. */
@@ -79,12 +95,27 @@ const BACK = 107;
 
 const NO_PRESS: ReadonlySet<string> = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock"]);
 
+/** Said once more as the last other step fills: from here on any symbol goes on the man himself (laid.ts). */
+const onHimNow = (worth: number): string => `Now any symbol goes on him too, each worth ${worth} of his health.`;
+
+/** That line from the moment his step opens before the player's eyes, until `fold`. */
+function useOpens(m: EncounterModel): { readonly line: string | null; readonly fold: () => void } {
+  const laid = useLaid(m, null);
+  const open = laid?.open === true;
+  const id = m.enc.case.id;
+  const [seen, setSeen] = useState({ id, open, line: null as string | null });
+  if (seen.id !== id || seen.open !== open) setSeen({ id, open, line: seen.id === id && open ? onHimNow(laid!.worth) : null });
+  return { line: seen.line, fold: () => setSeen((x) => ({ ...x, line: null })) };
+}
+
 /**
  * Whether the slip lies out from under the file: from the first card he is dealt until his first press of anything once the
- * fight waits for him, or for one who comes back to a turn already begun, not at all. No clock takes it away.
+ * fight waits for him, or for one who comes back to a turn already begun, not at all. No clock takes it away. It comes out
+ * once more with a line of its own as any symbol begins to go on the man himself (`useOpens`).
  */
 function useSlip(m: EncounterModel): { readonly line: string; readonly out: boolean; readonly there: boolean; readonly waits: boolean } | null {
-  const line = saysOf(m)?.line ?? null;
+  const opens = useOpens(m);
+  const said = opens.line ?? saysOf(m)?.line ?? null;
   const snap = useSnap();
   const first = m.enc.turn <= 1;
   const [dealt, setDealt] = useState(() => m.hand.length > 0);
@@ -92,13 +123,19 @@ function useSlip(m: EncounterModel): { readonly line: string; readonly out: bool
   // The case his press folded it in, until its first turn is over.
   const [folded, setFolded] = useState<string | null>(null);
   if (!first && folded !== null) setFolded(null);
-  const out = first && dealt && folded !== m.enc.case.id && !snap.turnBegun && snap.staging.spend.length === 0;
+  const out = opens.line !== null || (first && dealt && folded !== m.enc.case.id && !snap.turnBegun && snap.staging.spend.length === 0);
+  // What it says as it goes back is what it said out there.
+  const spoke = useRef(said);
+  if (out) spoke.current = said;
+  const line = out ? said : (spoke.current ?? said);
   useEffect(() => {
     if (!out || !m.live) return;
     const press = (e: PointerEvent | KeyboardEvent) => {
       // A look at his deck or the map is no press on the fight: the slip lies as it lay when he comes back.
       if (ofTheCorner(e) || overThePage(e.target)) return;
-      if ("key" in e ? !NO_PRESS.has(e.key) : e.button === 0) setFolded(m.enc.case.id);
+      if ("key" in e ? NO_PRESS.has(e.key) : e.button !== 0) return;
+      opens.fold();
+      if (first) setFolded(m.enc.case.id);
     };
     window.addEventListener("pointerdown", press, { capture: true });
     window.addEventListener("keydown", press, { capture: true });
@@ -168,7 +205,7 @@ export function UnderFile(props: { readonly m: EncounterModel; /** Whether tabs 
     <>
       {slip !== null && at !== null && (
         <div ref={el} data-region="says" className="enc-slip" data-beside={at.beside ? "true" : undefined} data-out={slip.out ? "true" : undefined} style={{ left: at.x / fit, top: at.beside ? 0 : "100%", width: at.w, fontSize: size, ...(fit < 1 ? { transform: `scale(${1 / fit})` } : {}) }}>
-          <span role="note" className="enc-says" style={at.beside ? undefined : { paddingTop: top }}>
+          <span role="note" className="enc-says" style={at.beside ? undefined : { paddingTop: at.top }}>
             {slip.line}
           </span>
         </div>

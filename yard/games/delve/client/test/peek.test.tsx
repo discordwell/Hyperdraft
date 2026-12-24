@@ -193,6 +193,8 @@ describe("a peek", () => {
     const peek = open.slice(open.indexOf('data-region="peek"'));
     expect(peek).not.toContain("data-action-key");
     expect(peek).not.toContain("<button");
+    // A right click closes it, so its words do not say that one keeps them open.
+    expect(open).toMatch(/<div[^>]* data-right-click="taken"[^>]* data-region="peek"/);
   });
 
   // Regression (G2 r1 p1, looker-first-timer F8, looker-screen 3): the raised face was drawn as any card is, and over an

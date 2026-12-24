@@ -17,7 +17,9 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { EVENTS, betOf, givesOf } from "../../content/events.ts";
 import { swingPayload } from "../../mechanics/course/digsite.ts";
+import { COURSE } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
+import type { Sign } from "../event.ts";
 import client from "../index.tsx";
 import { heldBy, namedIn } from "../named.tsx";
 import type { DelveObs, DelveState, Shape } from "../shape.tsx";
@@ -78,6 +80,30 @@ describe("the card a page shows is the one that lands in the pack", () => {
       }
     }
     expect([...metals].sort(), "each act's own metal, and the one below it").toEqual(["1:1", "2:2", "2:3", "3:3", "3:4"]);
+  });
+
+  // Regression (found as an event's choices became signs, 2026-12-24): the camp said "16 health back" to one who lacked 5.
+  it("at every event: how much a choice's signs and its sentence say it takes and gives", () => {
+    const has = (s: DelveState) => {
+      const o = engine.observe(s), { run } = o.inner;
+      return { hp: run.hp, gold: run.gold, raise: (s.inner.run.mech?.[COURSE] as { free?: number } | undefined)?.free ?? 0, ore: Object.values(o.ore).reduce((a, n) => a + n, 0), noise: 0, card: run.deck.length, keepsake: run.relics.length };
+    };
+    type Has = ReturnType<typeof has>;
+    const after = (b: Has, xs: readonly Sign[]): Has =>
+      xs.reduce((a, x) => (x.k === "card" ? { ...a, card: a.card + 1 } : x.k === "goes" ? { ...a, card: a.card - 1 } : x.k === "keepsake" ? { ...a, keepsake: a.keepsake + 1 } : { ...a, [x.k]: a[x.k] + x.n }), b);
+    let healed = 0;
+    for (const e of EVENTS) for (const i of e.choices.keys()) for (const act of e.acts) for (const seed of SEEDS) for (const lacks of [0, 5, 40]) {
+      const full = eventAt(e.id, { act, gold: 300, seed }), s = eventAt(e.id, { act, gold: 300, seed, hp: full.inner.run.maxHp - lacks });
+      const before = engine.observe(s), c = before.event!.choices[i]!, key = choiceKey(before, i), where = `${e.id} in act ${act}, seed ${seed}, ${lacks} health short: ${choiceLine(c)}`;
+      if (c.walk || key === undefined) continue;
+      const ways = c.ways.map((w) => after(has(s), [...c.pays, ...w.gets]));
+      expect(ways, where).toContainEqual(has(step(s, key)));
+      for (const x of c.ways.flatMap((w) => w.gets)) if (x.k === "hp") {
+        expect(choiceLine(c), where).toContain(x.n < 0 ? `lose ${-x.n} health` : `${x.n} health back`);
+        if (x.n > 0) healed++;
+      }
+    }
+    expect(healed).toBeGreaterThan(0);
   });
 
   it("at every place one digs: a card in the rock", () => {

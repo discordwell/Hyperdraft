@@ -8,6 +8,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Observation } from "@yard/core";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
+import { AGAIN_MS } from "../../../shell/src/ui/again.ts";
 import type { Finger, Point } from "./finger.ts";
 import { centre, finger, hold, tap } from "./finger.ts";
 import { frameObs, loadFrame } from "./frames.ts";
@@ -42,7 +43,9 @@ const asItIs = (page: Page): Promise<string> =>
         const r = e.getBoundingClientRect();
         return `${["data-raised", "data-hand-uid", "data-action-key", "data-region", "data-up", "data-selected"].map((a) => e.getAttribute(a) ?? "").join(" ")} ${Math.round(r.x)},${Math.round(r.y)}`;
       });
-    return JSON.stringify([y.observation(), parts], null, 1);
+    // What his deck would show with a card he looks at counts it no longer (the symbols at the foot of the cards' page).
+    const counted = [...document.querySelectorAll("[data-count]")].map((e) => `${e.className} ${e.getAttribute("aria-label")}`);
+    return JSON.stringify([y.observation(), parts, counted], null, 1);
   });
 
 /** Where a finger beside it would press something of the page: the middle of each control under it, whatever would spend something first. */
@@ -69,11 +72,18 @@ async function pressesBeside(page: Page, f: Finger, name: string, opens: () => P
   const wrong: string[] = [];
   for (let n = 0; n < most; n++) {
     for (const taps of [1, 2]) {
+      // Not the second of two quick taps, where the last one was made.
+      await page.waitForTimeout(AGAIN_MS + 100);
       await opens();
       await expect.poll(() => lies(page), name).not.toBeNull();
       await rests(page);
       const at = (await under(page))[n];
-      if (at === undefined) return (await page.keyboard.press("Escape"), { over, wrong });
+      if (at === undefined) {
+        await page.keyboard.press("Escape");
+        // The page under it takes a press again a moment later (shared/ui/aim.ts).
+        await rests(page);
+        return { over, wrong };
+      }
       if (taps === 1) over.push(at.on);
       for (let k = 0; k < taps; k++) await tap(f, at);
       await page.waitForTimeout(150);
@@ -114,8 +124,9 @@ test("in a fight with a card raised, a press beside anything open plays nothing"
     if (r.wrong.length > 0) break;
   }
   expect(wrong).toEqual([]);
-  // The map leaves the raised card's own PLAY in sight beside it.
-  expect(over["map"]?.[0], JSON.stringify(over)).toMatch(/^play/);
+  // Beside the map lies END TURN, and beside others the raised card's own PLAY.
+  expect(over["map"]?.[0], JSON.stringify(over)).toMatch(/^endTurn/);
+  expect(Object.values(over).flat().some((on) => on.startsWith("play:")), JSON.stringify(over)).toBe(true);
   // Words held open are no other: the tap that shuts them presses nothing.
   const was = await asItIs(page);
   await hold(page, f, await centre(page, "[data-region=player-plate] [data-tip], [data-region=player-plate]"));

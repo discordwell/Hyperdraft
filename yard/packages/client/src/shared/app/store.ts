@@ -10,7 +10,7 @@ import { toldDayOff, type JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { NoteDay } from "../session/found.ts";
 import { unread } from "../session/found.ts";
-import type { Committed, Session } from "../session/session.ts";
+import type { Committed, Session, Stands } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.ts";
 import type { ClientProfile } from "../session/profile.ts";
 import { ENEMY_PRESS, NEW_CLIENT_PROFILE } from "../session/profile.ts";
@@ -158,6 +158,8 @@ export type Snapshot = {
   readonly aiming: CardUid | null;
   /** While aiming, the enemy pointed at or moved to with Left and Right; null means the first target. */
   readonly aimAt: number | null;
+  /** The card being aimed is given to a man for what stops him, and not played: on a phone, where more than one would take it. */
+  readonly aimStops: boolean;
   readonly drawer: DrawerKind | null;
   /** The Fence's REMOVE A CARD dialog and the card picked in it (SPEC §7.4). */
   readonly removal: { readonly pick: CardUid | null } | null;
@@ -178,6 +180,8 @@ export type Snapshot = {
   readonly undoDepth: number;
   /** What the next UNDO takes back, by name ("Kickflip bought"), or null. */
   readonly undoTakes: string | null;
+  /** Why his last step stands where nothing goes back, or null. */
+  readonly stands: Stands | null;
   /** He can open the way back as a list (REGULAR), and it is open. */
   readonly wayThere: boolean;
   readonly wayOpen: boolean;
@@ -401,6 +405,7 @@ export class Store {
   private selected: CardUid | null = null;
   private aiming: CardUid | null = null;
   private aimAt: number | null = null;
+  private aimStops = false;
   private drawer: DrawerKind | null = null;
   /** Where the wall map was gone to from by its sign, which goes back there. */
   private mapFrom: Hub | null = null;
@@ -533,6 +538,7 @@ export class Store {
       selected: this.selected,
       aiming: this.aiming,
       aimAt: this.aiming === null ? null : this.aimAt,
+      aimStops: this.aiming !== null && this.aimStops,
       drawer: this.drawer,
       removal: this.removal,
       pickedUp: this.pickedUp,
@@ -545,6 +551,7 @@ export class Store {
       suggested: this.session?.suggested() ?? null,
       undoDepth: this.session?.undoDepth() ?? 0,
       undoTakes: this.session?.undoTakes() ?? null,
+      stands: this.session?.stands() ?? null,
       wayThere: this.session?.wayThere() ?? false,
       wayOpen: this.wayOpen,
       turnBegun: this.session?.turnBegun() ?? false,
@@ -1642,6 +1649,9 @@ export class Store {
     // A card has to be chosen from the hand, and every card left in it is staged: they lie in the hand again to be chosen
     // from (a player's log, 2026-12-23: empty places, END TURN gray, and nothing to press).
     const waits = enc.pending !== null && enc.pending.choice !== "scryPlace" && !obs.legal.some((l) => l.action.t === "doneChoosing");
+    // A card that may go on the case at once, over the limit, leaves the slot it was put in.
+    const asked = enc.pending === null || enc.pending.choice === "scryPlace" ? [] : (enc.pending.cards ?? []).map((c) => c.card);
+    spend = spend.filter((u) => !asked.includes(u));
     if (waits && enc.hand.length > 0 && enc.hand.every((h) => spend.includes(h.uid))) spend = spend.filter((u) => !enc.hand.some((h) => h.uid === u));
     if (enc.pending === null) {
       while (spend.length > 0 && s.endTurnKey(spend, optionalFirst) === null) {
@@ -1683,11 +1693,12 @@ export class Store {
     if (this.selected !== null) this.select(null);
   }
 
-  aim(uid: CardUid): void {
+  aim(uid: CardUid, stops = false): void {
     this.selected = uid;
     this.caseName = null;
     this.aiming = uid;
     this.aimAt = null;
+    this.aimStops = stops;
     this.emit();
   }
 

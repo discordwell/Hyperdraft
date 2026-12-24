@@ -734,6 +734,26 @@ describe("the bodies out of files", () => {
     }
   });
 
+  // Regression (2026-12-24): the hand he had behind him went down to the floor before him the long way round, up and over his head.
+  it("brings a free hand down to the floor and not up over the head first, whoever falls on his hands and however he stood", async () => {
+    for (const [key, row] of Object.entries(WHOSE) as [string, NonNullable<(typeof WHOSE)[string]>][]) {
+      const body: Body = BODIES[row.body];
+      if (body.posed || body.falls !== "lets") continue;
+      const strikes = { ...STRIKES, ...body.strikes }, of = (cast: Cast, name: string): number => cast.root.getObjectByName(name)!.getWorldPosition(new Vector3()).y, high = (cast: Cast): number => of(cast, "fist1") - of(cast, "sleeve1");
+      for (const ready of [undefined, ...Object.keys(body.strikes ?? {})]) for (const back of [false, true]) {
+        const cast = stand(await read(row.body), { height: 1, ground: 0, turn: -33, falls: body.falls, goes: body.goes, strikes }), told = { struck: null, walked: null, ...(ready === undefined ? {} : { ready }) };
+        for (let i = 0; i < 40; i++) cast.animate(1 + i * 0.02, 0, 0, null, told);
+        settle(cast.root);
+        const stood = high(cast);
+        for (let ms = 20; ms <= 900; ms += 40) {
+          cast.animate(1.8 + ms / 1000, 0, 0, null, { ...told, felled: { ms, left: 1, ...(back ? { back: true, again: true } : {}) } });
+          settle(cast.root);
+          expect(high(cast) - stood, `${key} out of ${ready ?? "rest"}, ${ms} ms`).toBeLessThan(0.05);
+        }
+      }
+    }
+  });
+
   it("has the ground it lies on under everybody of every fight, on a desk and on a phone", () => {
     const cases = game.content.cases as unknown as Readonly<Record<string, { readonly enemies: readonly { readonly enemy: string }[] }>>;
     const boxes = [[{ size: { w: 1728, h: 934 }, form: "desk" }, layoutOf], [{ size: { w: 844, h: 390 }, form: "phone" }, phoneLayoutOf]] as unknown as readonly (readonly [DesignBox, LayoutOf])[];

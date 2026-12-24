@@ -16,6 +16,8 @@ export type StageReach = {
   readonly hand: () => { readonly x: number; readonly y: number } | null;
   /** The chest of Augie or of a foe where he stands now, how wide he is, and the way he looks, in the screen's px; null for one who is not there. */
   readonly chest: (who: "augie" | number) => Chest | null;
+  /** Augie's face in the pose he rests in, in the screen's px, or null while he is not drawn: not where a blow of his takes him, so what keeps off it does not hop with him. */
+  readonly face: () => { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
   /** Where the blow that has just fallen on somebody landed, in the screen's px, or null while none is drawn. */
   readonly struck: (who: "augie" | number) => { readonly x: number; readonly y: number } | null;
   /** A foe who stands in the room unseen comes in from its edge now (a boss, as his light comes). */

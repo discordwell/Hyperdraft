@@ -30,9 +30,11 @@ const GRITS = card("test_grits", ["lips"], { cost: 0, keywords: [], effect: [{ o
 /** Makes him Hesitate; and turns him on his own. */
 const HOLDS = card("test_holds", ["lips"], { cost: 0, keywords: [], effect: [{ op: "changeIntent", target: { sel: "chosen" }, to: "hesitate" }] } as unknown as ReturnType<typeof face>);
 const FRIEND = card("test_friend", ["lips"], { cost: 0, keywords: [], effect: [{ op: "turnAround", target: { sel: "chosen" } }] } as unknown as ReturnType<typeof face>);
+/** Shows you the next two cards. */
+const SCRIES = card("test_scries", ["lips"], { cost: 0, keywords: [], effect: [{ op: "scry", n: 2 }] } as unknown as ReturnType<typeof face>);
 /** Eight Block as the case opens. */
 const AWNING: RelicDef = { id: relicId("test_awning"), name: "test_awning", rarity: "common", passives: { triggers: [{ on: "encounterStart", when: null, effect: [{ op: "block", amount: 8 }] }], statics: [] } };
-const game: Game = { ...noir, content: { ...noir.content, relics: { ...noir.content.relics, [AWNING.id]: AWNING }, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [KNOWS.id]: KNOWS, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [FLURRY.id]: FLURRY, [GRITS.id]: GRITS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND } } };
+const game: Game = { ...noir, content: { ...noir.content, relics: { ...noir.content.relics, [AWNING.id]: AWNING }, cards: { ...noir.content.cards, [SWEEP.id]: SWEEP, [KNOWS.id]: KNOWS, [PUNCH.id]: PUNCH, [HEAVY.id]: HEAVY, [LOOKS.id]: LOOKS, [NOTHING.id]: NOTHING, [BOTH.id]: BOTH, [COUNTS.id]: COUNTS, [FLURRY.id]: FLURRY, [GRITS.id]: GRITS, [HOLDS.id]: HOLDS, [FRIEND.id]: FRIEND, [SCRIES.id]: SCRIES } } };
 
 const start = (id: string, deck: CardDef = SWEEP, flags: readonly FlagId[] = [], hp = 900, relics: readonly RelicId[] = [], difficulty: "regular" | "hard" = "regular", length = 20): GameState =>
   buildExampleState(game, { case: caseId(id), difficulty, act: 3, hp, gold: 0, deck: Array.from({ length }, (_, i) => ({ label: `c${i}`, card: deck.id, upgraded: false })), relics: [...relics], flags, shuffles: [], picks: [], enemies: {} });
@@ -598,6 +600,17 @@ describe("Act 3's rooms", () => {
     expect(intentOf(s)).toBe("Has You by the Lapels");
   });
 
+  // Regression (2026-12-24): the one in the doorway went on showing his 12 after a scry had held him, while the sum said 0.
+  it("Lindauer's: a scry holds them all there and then, so nobody shows a blow that does not come", () => {
+    const s = act(start("after_hours_at_lindauers", SCRIES), "endTurn:");
+    expect(seen(s).incoming.total).toBeGreaterThan(0);
+    const looking = act(s, `play:${seen(s).hand[0]!.uid}`);
+    const held = act(looking, legalActions(game, looking)[0]!.key);
+    expect(seen(held).enemies.flatMap((e) => (e.intent === null || e.intent.hesitate ? [] : [e.intent.text]))).toEqual([]);
+    expect(seen(held).incoming.total).toBe(0);
+    expect(act(held, "endTurn:").run.hp).toBe(held.run.hp);
+  });
+
   // Regression (a player, 2026-12-23): two of them hit for 26 each on turn 4, and nothing on turn 3 had said so.
   it("Lindauer's: whoever takes his last step shows the blow it brings him to, a whole turn before it lands", () => {
     const swing = "has_you_by_the_lapels";
@@ -733,20 +746,27 @@ describe("Act 3's rooms", () => {
     const swings = (x: GameState) => seen(x).enemies.map((e) => (e.intent?.parts.length ?? 0) > 0);
     const sign = (x: GameState) => ((n) => [n.short, n.sign.n])((seen(x).mech as unknown as { case: { now: { short: string; sign: { n: string } } } }).case.now);
     expect(seen(s).enemies.map((e) => e.holds?.map((c) => c.card))).toEqual(Array.from({ length: 5 }, () => [HEAVY.id]));
+    // Regression (the Wake, 2026-12-24): the sign said how many stand up next turn and nobody's row said who. He shows the
+    // blow he comes up with behind what he does now, and one on his feet already shows it once.
+    const rises = (x: GameState) => seen(x).enemies.map((e) => e.next !== undefined);
     expect(sign(s)).toEqual(["Another stands up next turn", "+1"]);
+    expect(rises(s)).toEqual([true, false, false, false, false]);
     // A lens for the second of them.
     s = act(s, legalActions(game, s).find((l) => l.action.t === "answer" && l.action.enemy === seen(s).enemies[1]!.uid)!.key);
     expect(seen(s).hand.filter((c) => c.card === HEAVY.id).map((c) => c.cost)).toEqual([0]);
     expect(seen(s).enemies[1]!.answer, "he has nothing more to give").toBeUndefined();
     expect(sign(s)).toEqual(["2 more stand up next turn", "+2"]);
+    expect(rises(s)).toEqual([true, true, false, false, false]);
     s = act(s, "endTurn:");
     expect(s.run.hp).toBe(900);
     expect(swings(s)).toEqual([true, true, false, false, false]);
     // The second of them was the next to stand, and is up.
     expect(sign(s)).toEqual(["Nobody else stands up next turn", "+0"]);
+    expect(rises(s)).toEqual([false, false, false, false, false]);
     s = act(s, "endTurn:");
     expect(swings(s)).toEqual([true, true, false, false, false]);
     expect(sign(s)).toEqual(["Another stands up next turn", "+1"]);
+    expect(rises(s)).toEqual([false, false, true, false, false]);
     s = act(s, "endTurn:");
     expect(swings(s)).toEqual([true, true, true, false, false]);
   });
@@ -962,6 +982,14 @@ describe("Act 3's rooms", () => {
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked" });
     expect(s.run.gold).toBe(150);
   });
+
+  it("Five at Table: the card The Old One-Two has you spend names one of them dead, over the limit", () => {
+    let s = act(start("five_at_table", noir.content.cards["the_old_one_two" as keyof typeof noir.content.cards] as CardDef), "endTurn:");
+    const limit = seen(s).spendLimit;
+    s = act(s, legalActions(game, s).find((l) => l.action.t === "play")!.key);
+    s = act(s, `chooseCard:${seen(s).hand[0]!.uid}>@e2`);
+    expect([seen(s).enemies.some((e) => e.uid === 2), seen(s).spendLimit]).toEqual([false, limit]);
+  });
 });
 
 describe("the Reading Room", () => {
@@ -1002,6 +1030,17 @@ describe("the Reading Room", () => {
     expect(lost(punch(s, seen(s).enemies.find((e) => e.enemy === "lamplighter")!.uid))).toBe(0);
     // On Regular it only burns the one.
     expect(lost(start("the_reading_room", PUNCH))).toBe(0);
+  });
+
+  // Regression (2026-12-24): a card that would go off in your hand was the one burned, and the fire's own blow was called that card's.
+  it("on Hard what the fire hits for is the fire's, and what goes off in your hand is each card's own", () => {
+    const s = start("the_reading_room", noir.content.cards["lit_stick" as CardDef["id"]]!, [], 900, [], "hard");
+    const { hand, incoming } = seen(s);
+    const each = incoming.fromHand![0]!.total;
+    expect(incoming.fromHand!.map((x) => [x.card, x.total])).toEqual(hand.slice(1).map((c) => [c.uid, each]));
+    const heat = seen(start("the_reading_room", NOTHING, [], 900, [], "hard")).incoming.early!.total;
+    expect(incoming.early!.total).toBe(heat);
+    expect(s.run.hp - act(s, "endTurn:").run.hp).toBe(incoming.lost);
   });
 
   it("pays ten for every book left, and the burned card is out of the deck", () => {

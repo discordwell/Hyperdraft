@@ -636,9 +636,9 @@ describe("Cairn Mortar", () => {
     const b = press([["wall", 0]], held), bare = press([["wall", 0]], { game: pack });
     expect([bare.health(0), b.health(0)]).toEqual([2 * M(1), 3 * M(1)]);
   });
-  it("Landslide throws no wall that is no Cairn by its own words, and a Rocking Stone hits for the walls too", () => {
+  it("Landslide throws the walls down with the Cairns (2026-12-24), and a Rocking Stone hits for the walls too", () => {
     const b = press([["landslide", 0]], { ...held, standing: [wall(4), ["throughstone", 5, { health: 10 }]] });
-    expect([b.health(4) === null, b.health(5)]).toEqual([false, null]);
+    expect([b.health(4), b.health(5)]).toEqual([null, null]);
     expect(press([["foot", 0]], { ...held, standing: [wall(4), wall(5)] }).hurt[0]).toBe(3 * M(1));
   });
 });

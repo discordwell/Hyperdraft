@@ -71,7 +71,7 @@ describe("the cards left in the hand", () => {
   it("Set Aside laid: the cards that will stay wear it, with the tier they gain, at the desk and on a phone, and they stay", () => {
     const { s, uids } = dealt(["aside", "brace", "pick", "wall", "pick", "brace"], [[0, 0], [1, 1]]);
     const stays = [uids[2]!, uids[3]!];
-    expect(turnOf(s).left).toEqual({ stay: stays.map((uid) => ({ uid, up: 1 })), fires: [], gone: [] });
+    expect(turnOf(s).left).toEqual({ stay: stays.map((uid) => ({ uid, up: 1 })), fires: [], gone: [], works: [] });
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect(uids.slice(2).map((u) => marks(page, u).length)).toEqual([1, 1, 0, 0]);
@@ -151,7 +151,7 @@ describe("the cards left in the hand", () => {
   });
 
   it("a card both kept and thrown wears both, its throw first; the order is said as a person says it", () => {
-    expect(handChips({ stay: [{ uid: 7, up: 2 }], fires: [{ uid: 7, tier: 2, times: 2 }], gone: [] }, 7).map((c) => [c.glyph, c.mark])).toEqual([["fires", "1st"], ["kept", "+2"]]);
+    expect(handChips({ stay: [{ uid: 7, up: 2 }], fires: [{ uid: 7, tier: 2, times: 2 }], gone: [], works: [] }, 7).map((c) => [c.glyph, c.mark])).toEqual([["fires", "1st"], ["kept", "+2"]]);
     expect([1, 2, 3, 4, 11, 12, 21].map(nth)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "21st"]);
   });
 });
@@ -181,7 +181,7 @@ describe("a card that finds nothing says so before Work, in words of its own", (
   it("Clear the Rubble with no card left, Crust of Bread with nothing lost, Bright as Day with no light", () => {
     const { s, uids } = dealt(["noon", "crust", "pick"], [[0, 0], [1, 1]]);
     const said = turnOf(s).idle.filter((x) => x.why === "empty").map((x) => idleWords(x, KINDS[x.uid === uids[0] ? "noon" : "crust"].course).line);
-    expect(said).toEqual(["No light is lit, or no card that hits is left in your hand, so nothing activates from it.", "The foes' last turn took nothing from you or your walls, so it heals nothing and hits for nothing."]);
+    expect(said).toEqual(["No light is lit, or no card that hits is left in your hand, so nothing activates from it.", "Last turn took nothing from you or your walls, so it heals nothing and hits for nothing."]);
     expect(idleWords({ at: 0, uid: 1, why: "empty" }, KINDS.clear.course).line).toBe("No card is left in your hand as it activates, so it hits for nothing.");
     expect(idleWords({ at: 0, uid: 1, why: "empty" }, KINDS.burst.course).line).toBe("You dig no ore this Work, and have dug none beyond the seam's own, so it hits for nothing.");
   });

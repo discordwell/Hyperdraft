@@ -16,6 +16,7 @@ import { glyphGroups, textParts } from "../src/ui/card/keywords.ts";
 import { Glyph, glyphErrors } from "../src/ui/Glyph.tsx";
 import { IntentRow, UNREAD_GLYPH } from "../src/ui/plate/IntentChips.tsx";
 import { Plate } from "../src/ui/plate/Plate.tsx";
+import { Words } from "../src/ui/Words.tsx";
 import { METRICS } from "../src/theme/css.ts";
 import { faceOf, plates, tiny, tinySkin } from "./fixture/game.tsx";
 import { newRun, observe } from "./fixture/engine.ts";
@@ -147,6 +148,15 @@ describe("a card", () => {
     expect(text("Hit it 3, +2 for each. Draw 2 cards.")).toBe("Hit it_3, +2 for each. Draw 2 cards.");
     const m = render(testStore().store, createElement(Card, { face: face({ text: "Hit a thing 8.", was: { text: "Hit a thing 5.", cost: null } }), w: 152, h: 212 }));
     expect(m).toContain('thing\u00a0<span style="white-space:nowrap"><mark class="card-new">8</mark>.</span>');
+  });
+
+  // Seen on a hand card, 2026-12-24: "for each turn (?" and under it "now)".
+  it("joins what something counts to now into one word, on a card and in a sentence", () => {
+    const text = (t: string) => textParts(t, { Chill: "Cold." }).map((p) => (p.t === "glyph" ? p.name : p.text)).join("").replaceAll("\u00a0", "_");
+    expect(text("Hit 3 for each turn (? now). Now draw 2 cards.")).toBe("Hit 3 for each turn (?_now). Now draw 2 cards.");
+    expect(text("Hit 3 for each turn (4 now).")).toBe("Hit 3 for each turn (4_now).");
+    const said = render(testStore().store, createElement(Words, { text: "3 for each turn (4 now), and what is there now." }));
+    expect(said).toBe("3 for each turn (4\u00a0now), and what is there now.");
   });
 
   it("splits rules text into words, keywords (any case, plural) and glyphs", () => {

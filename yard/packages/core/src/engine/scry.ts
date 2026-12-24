@@ -17,7 +17,7 @@
 import type { CardUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState } from "../state.ts";
-import { runShuffled } from "../mechanic.ts";
+import { runScried, runShuffled } from "../mechanic.ts";
 import { drive, pause } from "./interpreter.ts";
 import { fireHook, staticTotal } from "./triggers.ts";
 import { shuffleDiscardIntoDraw, turnUp } from "./zones.ts";
@@ -53,6 +53,7 @@ export function beginScry(es: EncSim, n: number, take?: 1): void {
   // Rule 90 (teeth, 2026-12-07, carried to the one-panel scry at the join: two players expected Dead to Rights' Grit
   // from a scry that found the pile empty): a scry with nothing to show still counts for "whenever you scry".
   if (revealed.length === 0 && piles.window.length === 0) {
+    runScried(es);
     fireHook(es, { on: "scried" });
     return;
   }
@@ -93,6 +94,7 @@ export function placeScried(es: EncSim, window: readonly CardUid[]): void {
   turnUp(es);
   enc.pending = null;
   es.stack.push(...pending.stack);
+  runScried(es);
   fireHook(es, { on: "scried" });
   if (pending.choice.shuffledAt !== null) runShuffled(es);
   drive(es);

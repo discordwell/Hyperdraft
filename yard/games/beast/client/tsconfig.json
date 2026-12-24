@@ -1,5 +1,5 @@
 {
-  "//": "The client template's own TypeScript project (a game's T7 copies the folder; the paths reach the same files from games/<id>/client). React and Vite come from the shell's package: pnpm hoists nothing to yard/node_modules. Every .ts file of the client is held too, a module no page imports yet (G2's fixtures.ts, parity.ts) among them; the test config is the vitest's own.",
+  "//": "The client template's own TypeScript project (a game's T7 copies the folder; the paths reach the same files from games/<id>/client). React and Vite come from the shell's package: pnpm hoists nothing to yard/node_modules. Every .ts file of the client is held too, a module no page imports yet (G2's fixtures.ts, parity.ts) among them; the test config is the vitest's own, and lookback.worker.ts, which runs the strong player of packages/sim, whose files read from the disk in Node, is held with the test that imports it.",
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["es2023", "dom", "dom.iterable"],
@@ -11,5 +11,5 @@
     "paths": { "*": ["../../../packages/shell/node_modules/@types/*", "../../../packages/shell/node_modules/*"] }
   },
   "include": ["**/*.tsx", "**/*.ts"],
-  "exclude": ["node_modules", "test", "vitest.config.ts"]
+  "exclude": ["node_modules", "test", "vitest.config.ts", "lookback.worker.ts"]
 }

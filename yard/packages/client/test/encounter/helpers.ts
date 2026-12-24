@@ -29,9 +29,9 @@ export function frameAt(w: number, h: number): Frame {
   return f.frame;
 }
 
-/** A phone held sideways. */
-export function phoneFrame(): Frame {
-  const f = frameOf({ w: 844, h: 390 });
+/** A phone held sideways, of the common size where none is named. */
+export function phoneFrame(w = 844, h = 390): Frame {
+  const f = frameOf({ w, h });
   if (!f.ok) throw new Error("no frame");
   return f.frame;
 }

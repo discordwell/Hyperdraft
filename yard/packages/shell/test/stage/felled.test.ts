@@ -89,6 +89,25 @@ describe("whoever ends the fight on one who stands on lower ground", () => {
   });
 });
 
+// Regression (filmed in one game, 2026-12-24): one who goes over slowly, all in one piece, hung upright in the air for most of
+// a second, thrown up by the blow that felled him, with what he had let go of standing in the air beside him.
+describe("one who goes over from where his feet are", () => {
+  it("is not thrown off the ground or along it by the heaviest blow, as another is", () => {
+    const thrown = [true, false].map((stays) => {
+      const m = mount(CAST, { motion: "full", prune: false, env: { falls: (who) => (who === "hero" ? null : [{ at: 860, hard: 1 }]), stays: () => stays } });
+      m.play(blow({ e: "fell", who: "e1", amount: 12, force: 1 }));
+      m.settle();
+      const hit = m.cues.find((c) => c.d.beats.some((b) => b.beat === "hit"))!.t, from = hit + HELD(1), { lift, knock } = m.driver.director.rigs.get("e1")!;
+      const falling = [100, 200, 300, 450, 600, 800].map((ms) => from + ms);
+      return { up: Math.max(...falling.map((t) => -lift.at(t))), along: Math.abs(knock.at(from + 860) - knock.at(from)) };
+    });
+    expect(thrown[0]!.up).toBeLessThan(1);
+    expect(thrown[0]!.along).toBeLessThan(1);
+    expect(thrown[1]!.up).toBeGreaterThan(10);
+    expect(thrown[1]!.along).toBeGreaterThan(10);
+  });
+});
+
 // Regression (a boss who sits down as he falls, filmed 2026-12-24): a big blow had him in the air for the whole of his fall, so he sat down
 // a head's height over the floor and slid along it sitting.
 it("has one who takes longer to go down than a blow throws him do the rest of it on the ground, where he came down", () => {
@@ -157,8 +176,8 @@ describe("the ground a fight ends on", () => {
 describe("whoever falls among others who lie there", () => {
   const THREE: Cast[] = [{ id: "e1", art: "blob", x: 700 }, { id: "e2", art: "blob", x: 860 }, { id: "e3", art: "blob", x: 1020 }];
   /** Her one blow after another on all three, the last of them built up to and the last of the fight; from where to where each lies, as wide as `lies` says, and where she stops. */
-  function ends(lies: readonly [number, number], force: number, travels: { readonly foot: number; readonly after: number } | null = null) {
-    const m = mount(THREE, { motion: "full", prune: false, env: { falls: (who) => (who === "hero" ? null : [{ at: 320, hard: 1 }]), lain: (who) => (who === "hero" ? null : lies) } }), d = m.driver.director;
+  function ends(lies: readonly [number, number], force: number, travels: { readonly foot: number; readonly after: number } | null = null, motion: "full" | "reduced" = "full") {
+    const m = mount(THREE, { motion, prune: false, env: { falls: (who) => (who === "hero" ? null : [{ at: 320, hard: 1 }]), lain: (who) => (who === "hero" ? null : lies) } }), d = m.driver.director;
     d.ground = { floor: 650, raised: [] };
     d.travels = travels;
     m.play(THREE.map(({ id }, i) => {
@@ -176,6 +195,12 @@ describe("whoever falls among others who lie there", () => {
       const { lie } = ends(lies, force);
       for (const [one, next] of [[lie[0]!, lie[1]!], [lie[1]!, lie[2]!]] as const) expect(next[0] - one[1], `${lies} thrown ${force}: ${JSON.stringify(lie)}`).toBeGreaterThan(0);
     }
+  });
+
+  // Regression (filmed, 2026-12-24): with motion off the second and the third lay in one heap, and the first was gone before the page was.
+  it("comes to lie clear of them with motion off too, where nobody is thrown", () => {
+    const { lie } = ends([-20, 150], 1, null, "reduced");
+    for (const [one, next] of [[lie[0]!, lie[1]!], [lie[1]!, lie[2]!]] as const) expect(next[0] - one[1], JSON.stringify(lie)).toBeGreaterThan(0);
   });
 
   it("leaves her the ground past him, with room between, and both of them in the picture", () => {

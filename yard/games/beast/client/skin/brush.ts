@@ -69,6 +69,7 @@ export const ROOM_INKS = {
   flagpole: { deep: "#0d0e28", steel: "#7c7ac0", light: "#fff0d4", signal: "#ffb890" },
   watchtower: { deep: "#09181c", steel: "#6c9a90", light: "#e8f0a8", signal: "#ffb850" },
   gatehouse: { deep: "#18100e", steel: "#b8985c", light: "#d8ffe8", signal: "#8cf0cc" },
+  garage: { deep: "#07110f", steel: "#7f9a90", light: "#e6fff0", signal: "#ffc27a" },
   brass_lift: { deep: "#0f0b12", steel: "#a8906c", light: "#fff0cc", signal: "#ffb070" },
   curtain: { deep: "#160916", steel: "#b05868", light: "#ffe8b8", signal: "#ffb878" },
   shadow_board: { deep: "#1e0b0a", steel: "#c87850", light: "#fff0c8", signal: "#ffc080" },

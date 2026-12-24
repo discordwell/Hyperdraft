@@ -11,7 +11,8 @@ import { billNumbers, comesTo, heldByBlock } from "./bill.ts";
 import type { N } from "./num.tsx";
 import { UNSURE } from "./num.tsx";
 import { leavesAt, outOf, upAt } from "./line.tsx";
-import type { End, LineTurn } from "./shape.tsx";
+import { thingGlyph } from "./place-marks.ts";
+import type { End, LineTurn, TookBy } from "./shape.tsx";
 import { DROP, END, readEnd } from "./shape.tsx";
 import type { EndNumbers, Would } from "./would.ts";
 import { endThen, endWith, landsWith, sureOf } from "./would.ts";
@@ -72,13 +73,14 @@ const blowsBy = (w: Way, uid: number): Blows => ({ n: w.bill.blows.has(uid) ? w.
 /**
  * What stands over each while she points at no end: what he does to her if she lands and he is still there, the most of it
  * where that hangs on whom she lands on, and what riding makes of it. One number where riding is no other than a landing, and
- * the ride's where no landing leaves him his turn to have: he falls by it, or she has nothing to land.
+ * the ride's where no landing leaves him his turn to have (he falls by it, or she has nothing to land), and where he hits
+ * her after a landing on one of them and not after one on another: LAND on each says that.
  */
 function restOf(ride: Way | undefined, lands: readonly Way[]): ReadonlyMap<number, Blows & { readonly ride?: Blows }> {
   const much = (x: Blows): number => (typeof x.n === "number" ? x.n : Infinity);
   return new Map([...new Set([...(ride === undefined ? [] : [ride]), ...lands].flatMap((w) => [...w.bill.blows.keys()]))].map((uid) => {
     const rides = ride === undefined ? undefined : blowsBy(ride, uid), there = lands.filter((w) => w.theirs && (w.bill.blows.has(uid) || !w.out(uid))).map((w) => blowsBy(w, uid));
-    if (rides !== undefined && (there.length === 0 || there.some((x) => x.n === rides.n))) return [uid, rides];
+    if (rides !== undefined && (there.length === 0 || there.some((x) => x.n === rides.n || (x.n === 0 && there.some((y) => y.n !== 0))))) return [uid, rides];
     const most = there.reduce<Blows>((a, b) => (much(b) > much(a) ? b : a), there[0] ?? { n: 0, held: false });
     return [uid, rides === undefined ? most : { ...most, ride: rides }];
   }));
@@ -134,14 +136,14 @@ export function costsOf(turn: LineTurn | null, would: Would | null, asked: strin
   return { blows, prices, tail, place, strips };
 }
 
-/** The parts as a landing's strip has room for them beside its price: the energy, which no price holds, and then what is most of it. */
+/** The parts as a landing's strip has room for them beside its price: what is most of it first. */
 export const byWeight = (parts: readonly SeenPart[]): readonly SeenPart[] => {
-  const weighs = (p: SeenPart): number => (p.part.why === "energy" ? Infinity : typeof p.n === "number" ? p.n : 0);
+  const weighs = (p: SeenPart): number => (typeof p.n === "number" ? p.n : 0);
   return [...parts].sort((a, b) => (weighs(a) === weighs(b) ? 0 : weighs(b) - weighs(a)));
 };
 
-/** What stands beside a price as a sign and no number: it is all the end takes, and one number stands on a control once. */
-export const isAll = (p: SeenPart, comes: Comes | null): boolean => !p.pale && !["bares", "block", "grip", "mends", "energy"].includes(p.part.why) && typeof p.n === "number" && comes !== null && typeof comes === "object" && "n" in comes && comes.n === p.n;
+/** What stands beside a price as a sign and no number: it is all the end takes, and one number stands on a control once. Beside another part, of the `row` it lies in, it has its number: a sign without one among them took nothing, to who read it on a phone (2026-12-24). */
+export const isAll = (p: SeenPart, comes: Comes | null, row: readonly SeenPart[]): boolean => row.length === 1 && !p.pale && !["bares", "block", "grip", "mends", "energy"].includes(p.part.why) && typeof p.n === "number" && comes !== null && typeof comes === "object" && "n" in comes && comes.n === p.n;
 
 /** What an end comes to, as its price is written: so much, nothing, health gained, all she has (`fatal`), Bail Money's, or what nobody can know. */
 export type Comes = { readonly n: N; readonly fatal: boolean } | { readonly gains: number } | { readonly stands: number } | "hidden";
@@ -157,21 +159,38 @@ function comesOf(e: Pick<EndNumbers, "after" | "gains">, bill: Bill | null, hp: 
   return { n: bill === null || block === UNSURE ? takes : Math.max(takes, comesTo(bill, block)), fatal: true };
 }
 
-/** What it leaves a foe with, on his bar: what it takes is scraped off the red, and the number stands at the end of what is left. */
-export type Left = { readonly hp: number; readonly max: number; readonly leaves: number; /** He is out of the fight with it. */ readonly falls: boolean; /** The health he gets back up with. */ readonly up: number | null; /** The card looked at makes it so. */ readonly would: boolean };
+/**
+ * What it leaves a foe with, on his bar: what it takes is scraped off the red, and the number stands at the end of what is left.
+ * `signs`: what takes him out of the fight, or has a hand in what he loses beside her blow (`signOf`). `sure`: it is the end
+ * she points at, so all the bars together say what that one does to them all; at rest each says what landing on him does, and
+ * where that takes others with him a sign for each of them stands after his own.
+ * Regression (2026-12-24, somebody who added up nineteen turns): of three Pressed Men each was marked as fallen, and nobody
+ * could tell which two of them one landing fells; and a line of 32 felled a Crawler of 36 with nothing at him to say why.
+ */
+export type Left = { readonly hp: number; readonly max: number; readonly leaves: number; /** He is out of the fight with it. */ readonly falls: boolean; /** The health he gets back up with. */ readonly up: number | null; readonly signs: readonly string[]; readonly sure: boolean; /** The how manieth of them it reaches, where it is the end she points at. */ readonly nth: number; /** The card looked at makes it so. */ readonly would: boolean };
 
-/** What an end does to one of them: null where it does nothing to him. */
-function leftOf(e: End, foe: { readonly uid: number; readonly hp: number; readonly max: number }): Left | null {
+/** What does it to him, as a picture: the place's own thing for what its rule does, the debt for one who came for it and is paid, and for her blow that he goes down. */
+type Hand = TookBy | "blow" | typeof UNSURE | undefined;
+const signOf = (by: Hand, thing: string | null): string => (by === "place" && thing !== null ? thingGlyph(thing) : by === "debt" ? "debt" : "falls");
+/** What stands on a bar: what does it to him, and after it, where the bar speaks for one landing among others, a sign for each he takes with him. A landing that wins says so on itself. */
+const signsOf = (is: Pick<Left, "falls" | "up">, by: Hand, others: readonly Hand[], thing: string | null): readonly string[] =>
+  is.up !== null ? ["gets_up"] : !is.falls ? (by === "place" ? [signOf(by, thing)] : []) : [signOf(by, thing), ...others.map((x) => signOf(x, thing))];
+
+/** What an end does to one of them: null where it does nothing to him. `sure`: she points at it. */
+function leftOf(e: End, foe: { readonly uid: number; readonly hp: number; readonly max: number }, sure: boolean, thing: string | null): Left | null {
   const t = e.took.find((x) => x.uid === foe.uid);
   if (t === undefined) return null;
-  const his = { foe: foe.uid, took: e.took }, up = t.twice === true ? null : upAt(his);
-  return { hp: foe.hp, max: foe.max, leaves: leavesAt(his, foe.hp), falls: t.goes === true || (t.falls && up === null), up, would: false };
+  const his = { foe: foe.uid, took: e.took }, up = t.twice === true ? null : upAt(his), falls = t.goes === true || (t.falls && up === null);
+  const others = sure || e.wins || e.foe !== foe.uid ? [] : e.took.filter((x) => x !== t && outOf(x)).map((x) => x.by);
+  // What the place does comes after her blow.
+  const over = (e.over ?? []).findIndex((x) => x.uid === foe.uid), nth = !sure ? 0 : over < 0 ? (e.over?.length ?? 0) : over;
+  return { hp: foe.hp, max: foe.max, leaves: leavesAt(his, foe.hp), falls, up, signs: signsOf({ falls, up }, t.by, others, thing), sure, nth, would: false };
 }
 
 /** What a card itself does to one of them, as it is played (Stomp lands the line there and then); null where it does nothing to him, or nobody can know. */
 export function struckBy(would: Would, foe: { readonly uid: number; readonly hp: number; readonly max: number }): Left | null {
   const then = would.then.foes[foe.uid], hp = then === undefined ? 0 : then === UNSURE ? UNSURE : then.hp;
-  return hp === UNSURE || hp >= foe.hp ? null : { hp: foe.hp, max: foe.max, leaves: hp, falls: then === undefined, up: null, would: true };
+  return hp === UNSURE || hp >= foe.hp ? null : { hp: foe.hp, max: foe.max, leaves: hp, falls: then === undefined, up: null, signs: then === undefined ? ["falls"] : [], sure: true, nth: 0, would: true };
 }
 
 /**
@@ -181,7 +200,7 @@ export function struckBy(would: Would, foe: { readonly uid: number; readonly hp:
  * the fight all the same where every landing takes him away (the Ditch's flood). `each`: what a card held for one of them
  * does on each (would.ts `useOnEach`), while it is over none.
  */
-export function leftsOf(turn: LineTurn | null, would: Would | null, asked: string | null, foes: readonly { readonly uid: number; readonly hp: number; readonly max: number }[], each: ReadonlyMap<string, Would> = new Map()): ReadonlyMap<number, Left> {
+export function leftsOf(turn: LineTurn | null, would: Would | null, asked: string | null, foes: readonly { readonly uid: number; readonly hp: number; readonly max: number }[], each: ReadonlyMap<string, Would> = new Map(), thing: string | null = null): ReadonlyMap<number, Left> {
   const ends = turn?.ends ?? [], pointed = would === null ? ends.find((e) => e.key === asked) : undefined;
   const lands = ends.filter((e) => e.kind === "land" || e.kind === "thing"), ride = ends.find((e) => e.kind === "ride");
   const landsThen = Object.entries(would?.then.ends ?? {}).filter(([key]) => readEnd(key)?.t === "land" || key === END.thing).map(([, x]) => x);
@@ -189,12 +208,13 @@ export function leftsOf(turn: LineTurn | null, would: Would | null, asked: strin
     const card = each.get(DROP.foe(f.uid)) ?? would, struck = card === null ? null : struckBy(card, f);
     if (struck !== null) return [[f.uid, struck]];
     const e = pointed ?? (lands.length === 0 ? ride : (lands.find((x) => x.foe === f.uid) ?? (lands.every((x) => x.took.some((t) => t.uid === f.uid && outOf(t))) ? lands[0] : undefined)));
-    const now = e === undefined ? null : leftOf(e, f);
+    const now = e === undefined ? null : leftOf(e, f, pointed !== undefined, thing);
     if (would === null) return now === null ? [] : [[f.uid, now]];
     const then = endWith(would, `endTurn:land:${f.uid}`);
-    if (then === null && landsThen.length > 0 && landsThen.every((x) => x !== UNSURE && x.out[f.uid] === true)) return [[f.uid, { hp: f.hp, max: f.max, leaves: 0, falls: true, up: null, would: now?.falls !== true }]];
+    if (then === null && landsThen.length > 0 && landsThen.every((x) => x !== UNSURE && x.out[f.uid] === true)) return [[f.uid, { hp: f.hp, max: f.max, leaves: 0, falls: true, up: null, signs: [signOf(landsThen.map((x) => (x === UNSURE ? x : x.by[f.uid]))[0], thing)], sure: false, nth: 0, would: now?.falls !== true }]];
     if (then === null || then.leaves === UNSURE || then.down === UNSURE || then.up === UNSURE || then.goes === UNSURE) return [];
-    const is: Left = { hp: f.hp, max: f.max, leaves: then.leaves as number, falls: then.down === true, up: then.down === true ? null : (then.up as number | null), would: false };
-    return [[f.uid, { ...is, would: now === null || now.leaves !== is.leaves || now.falls !== is.falls || now.up !== is.up }]];
+    const falls = then.down === true, up = falls ? null : (then.up as number | null), others = then.wins === true ? [] : Object.keys(then.out).filter((uid) => Number(uid) !== f.uid && then.out[uid] === true).map((uid) => then.by[uid]);
+    const is: Left = { hp: f.hp, max: f.max, leaves: then.leaves as number, falls, up, signs: signsOf({ falls, up }, then.by[f.uid], others, thing), sure: false, nth: 0, would: false };
+    return [[f.uid, { ...is, would: now === null || now.leaves !== is.leaves || now.up !== is.up || String(now.signs) !== String(is.signs) }]];
   }));
 }

@@ -25,10 +25,9 @@ import { glyphs } from "../glyphs.tsx";
 import { stopWords } from "../grid.tsx";
 import client from "../index.tsx";
 import { SKATE_H } from "../land.tsx";
-import { rideLines } from "../bill-words.ts";
-import { afterLine, tookWords } from "../line.tsx";
+import { afterLine, partLine, rideLine } from "../bill-words.ts";
 import { vigil } from "../skin.tsx";
-import type { Shape } from "../shape.tsx";
+import type { Shape, Took } from "../shape.tsx";
 import { mechOf, pageObs } from "../shape.tsx";
 import { beatenOf, wonOf } from "../diary.ts";
 import { bibleScene } from "../slice.tsx";
@@ -97,9 +96,10 @@ describe("the secret ending's pictures (looker-rules 2)", () => {
 describe("a mend on their turn (looker-rules 3)", () => {
   it("is said apart from the hit, and a foe mended whole is said too", () => {
     const name = () => "Wright 1";
-    expect(tookWords([{ uid: 1, hp: 0, falls: false, healed: 6 }], name)).toBe("their turn heals Wright 1 back up by 6");
-    expect(tookWords([{ uid: 1, hp: 2, falls: false, healed: 4 }], name)).toBe("Wright 1 takes 6, and their turn heals 4 of it");
-    expect(tookWords([{ uid: 1, hp: 6, falls: false }], name)).toBe("Wright 1 takes 6");
+    const says = (took: Took): string => rideLine({ took: [took], after: { takes: 0, blocked: 0, coin: 0, grip: 0, wipeOut: false, held: 0 }, bill: { blows: [], parts: [] } }, name, 60);
+    expect(says({ uid: 1, hp: 0, falls: false, healed: 6 })).toBe("Their turn heals Wright 1 back up by 6. You take nothing.");
+    expect(says({ uid: 1, hp: 2, falls: false, healed: 4 })).toBe("Wright 1 takes 6, and their turn heals 4 of it. You take nothing.");
+    expect(says({ uid: 1, hp: 6, falls: false })).toBe("Wright 1 takes 6. You take nothing.");
   });
 });
 
@@ -229,8 +229,7 @@ describe("a fight's own line (first-timer 2)", () => {
 
 describe("what a first-timer read wrong (first-timer 8, 10, 11, 12, 14)", () => {
   it("says Closing in comes with every turn ended without landing, not only a ride", () => {
-    const after = { takes: 4, blocked: 0, coin: 0, grip: 0, wipeOut: false, held: 0 };
-    expect(rideLines({ after, bill: { blows: [], parts: [{ why: "closes", n: 4 }] } }, 60, 0)).toEqual(["They close in for 4. It doubles each turn you don't land."]);
+    expect(partLine({ why: "closes", n: 4 })).toBe("They close in for 4. It doubles each turn you don't land.");
   });
 
   it("names who the boss is on its stop", () => {
@@ -276,12 +275,14 @@ describe("a boss beaten", () => {
     expect((["a1-boss", "a2-boss", "a3-boss"] as const).map((k) => beaten(k)?.enemy)).toEqual(["pay_wagon", "cook", "lord"]);
   });
 
-  // Regression (seen on the page after The Deep Pool, 2026-12-24): he who fights in another way than his first had a blank slab lying beside his name.
+  // Regression (seen on the page after The Deep End, 2026-12-24): he who fights in another way than his first had a blank slab lying beside his name.
   it("lies beside his name in a picture of him, whichever way he fought", () => {
     const store = storeOf(fightOf(game, fight("a3-boss"), STARTER, { act: 3 }));
     const lies = (enemy: string, phone: boolean): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(FightWon, { coin: 0, boss: { enemy, name: "he" }, phone })));
     for (const phone of [false, true]) {
       for (const kase of Object.keys(BOSSES)) expect(lies(bossFoe(fight(kase as keyof typeof BOSSES))!, phone), kase).toContain("<img");
+      // Regression (2026-12-24): the Two Brothers, who have neither a lying picture nor a standing one, had the grey slab of a missing picture there.
+      for (const kase of Object.keys(BOSSES)) expect(lies(bossFoe(fight(kase as keyof typeof BOSSES))!, phone), kase).not.toContain("data:image/svg");
       const pictures = ["lord", "lord_deep", "lord_collection"].map((k) => /src="([^"]+)"/.exec(lies(k, phone))?.[1]);
       expect(new Set(pictures).size).toBe(1);
     }

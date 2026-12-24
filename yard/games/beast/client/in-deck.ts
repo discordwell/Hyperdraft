@@ -22,10 +22,11 @@ type OfCard = Pick<CardFaceView, "card" | "tier"> & { readonly uid?: number };
 const COUNTED = [
   { term: T.creeped, glyph: "creeped", it: "Chills", one: "gives them", more: "give them" },
   { term: T.hype, glyph: "hype", it: "Hype", one: "gives it", more: "give it" },
-  { term: T.loud, glyph: "loud", it: "Loud", one: "gives it", more: "give it" },
+  // As asked, 2026-12-24: the cards that are Loud 2 or more, never their Loud added up; what counts it sees one turn's cards.
+  { term: T.loud, glyph: "loud", it: "Loud", counts: "the Loud of this turn's cards", one: "is Loud 2 or more", more: "are Loud 2 or more" },
   { term: T.bars, glyph: "bars", it: "bars", one: "puts them up", more: "put them up" },
   { term: T.used, glyph: "exhausted", it: "cards used up", one: "is used up or uses one up", more: "are used up or use one up" },
-] as const satisfies readonly { readonly term: string; readonly glyph: GlyphName; readonly it: string; readonly one: string; readonly more: string }[];
+] as const satisfies readonly { readonly term: string; readonly glyph: GlyphName; readonly it: string; readonly counts?: string; readonly one: string; readonly more: string }[];
 type Counted = (typeof COUNTED)[number];
 
 /** Words that read bars for a rule of the door's and count none. */
@@ -44,16 +45,16 @@ export function countedBy(o: Run | null, c: OfCard): Counted | null {
 
 /** Whether a card gives it, now or later in the fight. A word that only makes more of what is there (Double your Hype) gives none. */
 export function gives(o: Run | null, c: OfCard, what: Counted): boolean {
-  if (what.term === T.loud) return loudNumber(o, c) !== null;
+  if (what.term === T.loud) return (loudNumber(o, c) ?? 0) >= 2;
   const face = faceDef(o, c);
   if (what.term === T.used && face !== null && (face.keywords.includes("exhaust") || face.effect.some((op) => op.op === "exhaustFromHand"))) return true;
   return wordsOf(o, c).some((ev) => makes(ev, what.term) && !reads(ev, what.term));
 }
 
-/** Names as a list, each once, with how many of it. */
-function named(cards: readonly CardView[]): string {
+/** Names as a list, each once, with how many of it; `own`: the number of its own a card is said with. */
+function named(cards: readonly CardView[], own: (c: CardView) => string): string {
   const n = new Map<string, number>();
-  for (const c of cards) n.set(cardLabel(c), (n.get(cardLabel(c)) ?? 0) + 1);
+  for (const c of cards) n.set(cardLabel(c) + own(c), (n.get(cardLabel(c) + own(c)) ?? 0) + 1);
   return [...n].map(([name, k]) => (k === 1 ? name : `${name} ×${k}`)).join(", ");
 }
 
@@ -63,7 +64,7 @@ export function inDeck(o: Run | null, c: OfCard): InDeck | undefined {
   if (o === null || what === null) return undefined;
   const by = o.run.deck.filter((d) => gives(o, d, what)), n = by.length;
   // Exact wording asked for, 2026-12-24: "It counts Chills. 3 of your cards give them:" and their names.
-  return { glyph: what.glyph, n, line: `It counts ${what.it}. ${n === 0 ? `None of your cards ${what.one}.` : `${n} of your cards ${n === 1 ? what.one : what.more}: ${named(by)}`}` };
+  return { glyph: what.glyph, n, line: `It counts ${"counts" in what ? what.counts : what.it}. ${n === 0 ? `None of your cards ${what.one}.` : `${n} of your cards ${n === 1 ? what.one : what.more}: ${named(by, (d) => (what.term === T.loud ? ` ${loudNumber(o, d)}` : ""))}`}` };
 }
 
 /** The face of a card offered (a reward, the Shop, a phone's sheet of either): as `faceOf` draws it, with its sign. */

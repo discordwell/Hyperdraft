@@ -18,7 +18,6 @@ const BONE = 0xa9a4b4, CLAW = 0xe6e0d8, BLOOD = 0xb02432, VINE = 0x5a9048;
 const deg = Math.PI/180;
 const shield: readonly (readonly [number, number])[] = [[0, 1.02], [.42, .84], [.84, .8], [.82, .1], [.6, -.46], [0, -.98], [-.6, -.46], [-.82, .1], [-.84, .8], [-.42, .84]];
 const heart: readonly (readonly [number, number])[] = Array.from({ length: 48 }, (_, i) => { const t = i/48*Math.PI*2; return [.054*16*Math.sin(t)**3, .054*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))] as const; });
-const drop: readonly (readonly [number, number])[] = Array.from({ length: 40 }, (_, i) => { const t = i/40*Math.PI*2; return [.72*Math.sin(t)*Math.sin(t/2)**1.6, .95*Math.cos(t)] as const; });
 const bolt: readonly (readonly [number, number])[] = ([[.12, 1], [-.5, -.08], [-.06, -.08], [-.2, -1], [.5, .2], [.06, .2], [.4, 1]] as const).map(([x, y]) => [x*1.05, y*1.1] as const);
 
 /** A playing card, its face to you. */
@@ -37,10 +36,13 @@ export const GIFT_SHOTS: Readonly<Record<BlessingId, GiftShot>> = {
     const teeth = Array.from({ length: 28 }, (_, i) => { const a = (i*360/28)*deg, r = i%2 === 0 ? 1.04 : .8, b = a+(i%2 === 0 ? .16 : 0); return [Math.cos(b)*r, Math.sin(b)*r] as const; });
     k.cut(C.bright, teeth, .08); k.ring(C.dark, .58, .035, { at: [0, 0, .07] }); k.rod(C.red, [0, 0, -.1], [0, 0, .12], .34); k.rod(C.black, [0, 0, -.11], [0, 0, .14], .12);
   } },
-  // Harder hits for her own blood: a drop and the knife that let it.
-  bloodIn: { god: 'spin', from: [22, -14], build(k) {
-    k.cut(BLOOD, drop, .5, { at: [-.24, -.02, 0], size: .98 }, [], .12); k.ball(glow(0xffb8b8), .07, { at: [-.48, -.36, .4], size: [.8, 1.6, .4] });
-    const at = k.sub({ at: [.5, .12, .22], turn: [0, 0, -14] }); at.cut(C.bright, [[-.13, -.1], [.13, -.1], [.13, .7], [0, 1.02], [-.13, .7]], .07); at.box(C.gold, .56, .1, .2, { at: [0, -.16, 0] }); at.rod(C.mud, [0, -.2, 0], [0, -.74, 0], .085); at.ball(C.gold, .12, { at: [0, -.8, 0] });
+  // Harder hits for a little health: a boxing glove, mended with a plaster. (24 December 2026, ADDENDUM-424: nothing the
+  // gods give her or do to her reads as somebody who has hurt herself; so no drop of blood and no blade here.)
+  bloodIn: { god: 'spin', from: [18, -10], build(k) {
+    const at = k.sub({ at: [-.02, .02, 0], turn: [0, 0, -14], size: 1.04 });
+    at.ball(C.red, .66, { at: [-.02, .34, 0], size: [1.05, 1, .82] }); at.ball(C.red, .48, { at: [.3, 0, .02], size: [.9, 1.05, .85] }); at.ball(C.red, .27, { at: [-.44, .1, .4], size: [.78, 1.5, .8], turn: [0, 0, -24] });
+    at.rod(C.red, [.04, -.62, 0], [.04, -.1, 0], .42, .5); at.rod(C.cream, [.04, -1, 0], [.04, -.6, 0], .47, .45); at.ring(C.dark, .46, .035, { at: [.04, -.62, 0], turn: [90, 0, 0] });
+    const strip = at.sub({ at: [.16, .48, .55], turn: [-14, 10, 38] }); strip.box(C.cream, .84, .24, .06); strip.box(C.stone, .26, .2, .08);
   } },
   // Block every turn: a shield of stone.
   callus: { god: 'grind', from: [26, -16], build(k) { k.cut(C.steel, shield, .2, { at: [0, 0, -.05], size: 1.06 }); k.cut(C.cream, shield, .3, { size: .9 }, [], .06); k.ball(C.slate, .3, { at: [0, .08, .16], size: [1, 1, .6] }); for (const [x, y] of [[-.5, .54], [.5, .54], [0, -.6]] as const) k.ball(C.dark, .08, { at: [x, y, .2] }); } },

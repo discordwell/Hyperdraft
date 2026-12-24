@@ -4,10 +4,11 @@
 // from the first; a card wears its sign alone only where the page draws no 3D.
 
 import type { ComponentProps, CSSProperties } from "react";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { ART_STEPS, GLYPH_WINDOW, NARROW_UNDER, Card as Plain, windowHeight } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { pictureGround } from "./art.tsx";
 import { glyphs } from "./glyphs.tsx";
 import type { GlyphName } from "./shape.tsx";
@@ -67,11 +68,37 @@ const under = (card: string, glyph: string | null): string => {
 const LATE_CSS = `.card[style*="${UNDER}"] .card-window { background: var(${UNDER}); } .card[style*="${WAITS}"] .card-window > img[data-art^="act/"] { visibility: hidden; } .card[style*="${CAME}"] .card-window > img[data-art^="act/"] { animation: picture-in ${FADES}ms ease-out; } @keyframes picture-in { from { opacity: 0; } }`;
 if (typeof document !== "undefined") document.head.appendChild(Object.assign(document.createElement("style"), { id: "beast-picture-late", textContent: LATE_CSS }));
 
-/** What a card's style says while its picture is late: nothing for one that was there as the card was first drawn. */
+/**
+ * What a card's style says while its picture is late: nothing for one that was there as the card was first drawn, and nothing
+ * once it has faded in. Regression (filmed, 2026-12-24): the style stayed, and with it the sign under the picture; the hand
+ * that flies away as a turn ends is a copy of the hand, in which the fade began again, so the signs were seen once more.
+ */
 function useLate(card: string | null, glyph: string | null): CSSProperties {
-  const waits = useStill(shots, card === null ? null : keyOf(card)) === "waiting", seen = useRef<{ readonly card: string | null; readonly late: boolean } | null>(null);
+  const waits = useStill(shots, card === null ? null : keyOf(card)) === "waiting", seen = useRef<{ readonly card: string | null; readonly late: boolean } | null>(null), [faded, setFaded] = useState<string | null>(null);
   if (seen.current?.card !== card) seen.current = { card, late: waits };
-  return card === null || !seen.current!.late ? {} : ({ [UNDER]: under(card, glyph), [waits ? WAITS : CAME]: 1 } as CSSProperties);
+  const came = seen.current!.late && !waits;
+  useEffect(() => {
+    if (!came) return;
+    const over = setTimeout(() => setFaded(card), FADES);
+    return () => clearTimeout(over);
+  }, [card, came]);
+  return card === null || !seen.current!.late || faded === card ? {} : ({ [UNDER]: under(card, glyph), [waits ? WAITS : CAME]: 1 } as CSSProperties);
+}
+
+/**
+ * The sign of a card whose picture is still to come, on that picture's ground in the window `w` by `h` of a face too small
+ * for a whole card (a phone's hand, a strip, a tray's row): nothing once the picture is there. Regression (filmed,
+ * 2026-12-24): there the ground stood bare for as long as seven seconds.
+ */
+export function SignUntil(props: { readonly card: string | null; readonly glyph: string | null; readonly w: number; readonly h: number }) {
+  const { card, glyph, w, h } = props;
+  const waits = useStill(shots, card === null ? null : keyOf(card)) === "waiting";
+  if (!waits || glyph === null) return null;
+  return (
+    <span aria-hidden="true" data-picture-sign={glyph} style={{ position: "absolute", left: 0, top: 0, width: w, height: h, display: "grid", placeItems: "center", color: PALETTE.ink, pointerEvents: "none" }}>
+      <Glyph name={glyph} size={Math.round(0.72 * Math.min(w, h))} />
+    </span>
+  );
 }
 
 export function Card(props: ComponentProps<typeof Plain>) {

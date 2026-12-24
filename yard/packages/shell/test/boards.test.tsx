@@ -49,6 +49,29 @@ describe("the lesson's course", () => {
     expect(nowOf(store)).toEqual({ at: 1, of: 2, wrong: 0 });
   });
 
+  // Regression (Delve played by mouse, 2026-12-24): a board stood on till all of its try was played, and no mark was full past the last.
+  it("fills a step's mark where the game says it is seen done, and goes on from there, or at once on a press", () => {
+    const quick = { ...taught, boards: steps.map((s) => ({ ...s, done: () => 100 })) }, open = (speed: "normal" | "fast") => {
+      const { store, clock } = testStore({ game: quick, storage: memoryStore(), speed });
+      store.openTutorial();
+      store.press("end");
+      clock.advance(1);
+      return { store, clock };
+    };
+    for (const [speed, k] of [["normal", 1], ["fast", 0.5]] as const) {
+      const { store, clock } = open(speed);
+      expect(nowOf(store)).toEqual({ at: 0, of: 2, wrong: 0 });
+      clock.advance(110 * k);
+      expect(nowOf(store)).toEqual({ at: 0, of: 2, wrong: 0, done: true });
+      clock.advance(430 * k);
+      expect(nowOf(store)).toEqual({ at: 1, of: 2, wrong: 0 });
+    }
+    const { store, clock } = open("normal");
+    clock.advance(110);
+    store.press("end");
+    expect(nowOf(store)).toEqual({ at: 1, of: 2, wrong: 0 });
+  });
+
   // The page turns to each page it is told of (app/turn.ts).
   it("tells the page of no page between: not the title after it, before the run", () => {
     const { store } = testStore({ game: taught, storage: memoryStore() });

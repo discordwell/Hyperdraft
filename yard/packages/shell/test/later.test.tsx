@@ -91,7 +91,7 @@ describe("a part that comes later", () => {
   });
 
   // Regression (2026-12-23): on the owner's line the wiki stood in the way of the first fight's own pictures for a second.
-  it("lets the page he has gone on to have its pictures first: only the stage comes at once", async () => {
+  it("lets the page he has gone on to have its pictures first: only the stage comes at once, its turn having come", async () => {
     let still = () => {};
     const [stage, wiki] = [byHand(), byHand()];
     let done = false;
@@ -110,6 +110,18 @@ describe("a part that comes later", () => {
     still();
     await turns();
     expect(done).toBe(true);
+  });
+
+  // Regression (measured on the owner's line, 2026-12-24).
+  it("lets the pages before the run have their pictures first in a game with no stage too", async () => {
+    const wiki = byHand();
+    let clear = () => {};
+    void behindTitle(null, [later(wiki.fetch)], new Promise<void>((r) => (clear = r)), () => Promise.resolve());
+    await turns();
+    expect(wiki.asks).toHaveLength(0);
+    clear();
+    await turns();
+    expect(wiki.asks).toHaveLength(1);
   });
 
   it("has the line to itself: the pictures of a page that is gone are let go, those of the page on screen are not", () => {
@@ -179,6 +191,9 @@ describe("a fight he comes to before its stage", () => {
     expect(stagePart(tiny.stage)).toBeNull();
     vi.stubGlobal("location", undefined);
     expect(stagePart(tiny.stage)).toBeNull();
+    // Regression (2026-12-24): a game that draws every fight in its own page had 172 KB of canvas fetched before its own pictures.
+    vi.stubGlobal("location", { search: "" });
+    expect(stagePart({ ...tiny.stage, pages: [] })).toBeNull();
   });
 
   it("has its stage built only once the introduction's first picture stands, so START is answered at once", () => {

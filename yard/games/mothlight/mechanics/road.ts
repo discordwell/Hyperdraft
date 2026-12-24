@@ -219,7 +219,8 @@ export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, c
     case "allGold": return [{ cost: true, icon: "gold", n: -run.gold, sums: [["gold", signed(-run.gold)]], text: `Give all your ${MONEY} (${run.gold})` }];
     case "health": return [change.n === "all" ? { cost: false, icon: "health", sums: [["health", signed(run.maxHp - run.hp)]], text: "Heal to full" } : { cost: change.n < 0, icon: "health", sums: [["health", signed(change.n < 0 || run.hp >= run.maxHp ? change.n : Math.min(change.n, run.maxHp - run.hp))]], text: change.n < 0 ? `Lose ${-change.n} health` : `Heal ${run.hp >= run.maxHp ? change.n : Math.min(change.n, run.maxHp - run.hp)}` }];
     case "mostHealth": return [{ cost: change.n < 0, icon: "most", sums: [["most", signed(change.n)]], text: change.n < 0 ? `Lose ${-change.n} max health` : `Gain ${change.n} max health, and heal as much` }];
-    case "lantern": return [{ cost: false, icon: "lantern", n: change.n, sums: [["lantern"], ["flame", lit === 0 ? signed(flameOf(change.n, game)) : `${flameOf(lit, game)} → ${flameOf(lit + change.n, game)}`]], text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
+    // "For the next fight" is on the button since 2026-12-24: a stranger paid 5 health for "4 → 6" and took it to be for good.
+    case "lantern": return [{ cost: false, icon: "lantern", n: change.n, sums: [["lantern"], ["flame", `${lit === 0 ? signed(flameOf(change.n, game)) : `${flameOf(lit, game)} → ${flameOf(lit + change.n, game)}`} for the next fight`]], text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
     case "lanternOut": return [
       lit < (change.least ?? 1) ? { cost: true, icon: "dark", sums: [["dark", signed(-(change.least ?? 1))]], text: `Put out a lantern with ${lights(change.least ?? 1)}` }
         : paidToKeep(game, run) !== null ? { cost: true, icon: "gold", n: -paidToKeep(game, run)!, sums: [["gold", signed(-paidToKeep(game, run)!)], ["lantern"]], text: `Pay ${buttons(paidToKeep(game, run)!)}, and your lantern stays lit` }
@@ -297,8 +298,12 @@ export const foesOf = (game: Game, id: CaseId): string[] => [...new Set(caseDef(
 /** Who waits at a fight the run knows of, and who comes after them: "Barnacle, then Wax Acolyte". The beacon's always, by the name of the fight where they are several, and the others by the lantern's light; null at any other stop. */
 export function waitingAt(game: Game, run: RunState, r: Json | null, stop: MapStop): string | null {
   const id = stop.kind === LAST_STOP ? bossCase(game, run) : run.map!.taken.includes(stop.id) || sees(game, run, r, stop) ? caseAt(run.map!, stop) : null;
-  if (id === null) return null;
-  if (stop.kind === LAST_STOP && caseDef(game.content, id).enemies.length > 1) return caseDef(game.content, id).name;
+  return id === null ? null : roomSaid(game, id, stop.kind === LAST_STOP);
+}
+
+/** A fight by who stands in it, and who comes after them; the beacon's by its own name where they are several. */
+export function roomSaid(game: Game, id: CaseId, beacon: boolean): string {
+  if (beacon && caseDef(game.content, id).enemies.length > 1) return caseDef(game.content, id).name;
   const named = (foes: readonly EnemyId[]): string => list([...new Set(foes)].map((foe) => {
     const n = foes.filter((x) => x === foe).length, { name } = enemyDef(game.content, foe);
     return n === 1 ? name : `${n} ${pluralOf(name)}`;

@@ -15,6 +15,7 @@ import type { CardUid } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { fxOf } from "./fx/fx.ts";
+import { askedOf, reachedBy } from "./asked.ts";
 import { controlsBeside, handPlaces } from "./hand-places.ts";
 import { pairLine, tiedToNext } from "./pairs.ts";
 import { playersNow } from "./showing.tsx";
@@ -67,6 +68,26 @@ export function Cuffs(props: { readonly m: EncounterModel; readonly rectOf: (uid
     return (
       <span key={h.uid} {...tip} onPointerDown={under} onClick={under} data-cuff-link="true" className="enc-cuff-link" aria-hidden="true" style={at({ x: 0, y: 0, w: side, h: side }, { zIndex: 14, transform: `translate(${x - side / 2}px, ${a.y + a.h * hangs - side / 2}px)` })}>
         <Sym name="cuff" size={side * 0.72} />
+      </span>
+    );
+  });
+}
+
+/**
+ * From the card he holds out to each card beside it that it would have him spend (The Old One-Two): the same link as a pair
+ * of cuffs, with the sign of a spend on it, there while he holds it.
+ */
+export function Reach(props: { readonly m: EncounterModel; readonly from: number | null; readonly to: ReadonlySet<number>; readonly rectOf: (uid: CardUid, i: number) => Rect | undefined; readonly side?: number; readonly hangs?: number }) {
+  const { m, from, to, rectOf, side = LINK * 1.3, hangs = 0.36 } = props;
+  const at0 = m.hand.findIndex((h) => h.uid === from);
+  if (at0 === -1) return null;
+  return m.hand.map((h, i) => {
+    const b = to.has(h.uid) ? rectOf(h.uid, i) : undefined;
+    if (b === undefined) return null;
+    const x = i > at0 ? b.x : b.x + b.w;
+    return (
+      <span key={h.uid} data-reach={h.uid} className="enc-cuff-link enc-reach" aria-hidden="true" style={at({ x: 0, y: 0, w: side, h: side }, { zIndex: "var(--z-inspect)", transform: `translate(${x - side / 2}px, ${b.y + b.h * hangs - side / 2}px)` })}>
+        <Sym name="spend" size={side * 0.68} />
       </span>
     );
   });
@@ -155,6 +176,10 @@ export function Hand(props: { readonly m: EncounterModel }) {
   });
   useFirstChain(m, ties.length > 0);
   const tags = handTags(m);
+  // The cards beside the one he holds out that it would have him spend, or those an open choice asks for.
+  const source = dragOf(store).get()?.uid ?? up ?? chosen;
+  const would = reachedBy(store.currentSession(), m, source);
+  const asked = new Set(askedOf(m).map((c) => c.card as number));
   const pulls = new Set(m.live ? pullsOf(m) : []);
   const veiled = m.live && m.enc.pending?.choice === "scryPlace";
   // The veil covers every card's rect too: a card and its cost disc stand a little above the hand's row.
@@ -168,9 +193,10 @@ export function Hand(props: { readonly m: EncounterModel }) {
       {m.hand.map((h, i) => {
         const r = rects.get(h.uid);
         if (r === undefined) return null;
-        return <HandCard key={h.uid} up={up === h.uid} controls={up === h.uid ? controls : null} m={m} slot={h} index={i} rect={r} box={boxes.get(h.uid) ?? r} tied={tied.has(h.uid) || (m.hand[i - 1] !== undefined && tied.has(m.hand[i - 1]!.uid))} spendable={spendable.has(h.uid)} pulls={pulls.has(h.uid)} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
+        return <HandCard key={h.uid} up={up === h.uid} controls={up === h.uid ? controls : null} m={m} slot={h} index={i} rect={r} box={boxes.get(h.uid) ?? r} tied={tied.has(h.uid) || (m.hand[i - 1] !== undefined && tied.has(m.hand[i - 1]!.uid))} spendable={spendable.has(h.uid)} pulls={pulls.has(h.uid)} asked={asked.has(h.uid) ? "now" : would.has(h.uid) ? "would" : undefined} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
       })}
       <Cuffs m={m} rectOf={(uid) => boxes.get(uid)} />
+      <Reach m={m} from={source} to={would} rectOf={(uid) => boxes.get(uid)} />
       {ties.map((t) => (
         <Chain key={t.uid} x={t.x} y={t.y} lean={t.lean} up={t.up} line={pairLine(m.pairReaders)} />
       ))}

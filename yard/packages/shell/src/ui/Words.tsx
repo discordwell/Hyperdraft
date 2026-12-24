@@ -29,7 +29,7 @@ import { termNamed, termPage, useTerms } from "../wiki/terms.ts";
 import { installCardCss } from "./card/style.ts";
 import { EXPLAIN_DEPTH, ExplainContext } from "./explain.ts";
 import type { Held, TipProps, TipWords } from "./Tip.tsx";
-import { ACTING, tips, useTip } from "./Tip.tsx";
+import { ACTING, RIGHT_CLICK, tips, useTip } from "./Tip.tsx";
 
 /** How a term in a sentence answers: a popout and a page (`tip`), a button to its page (`link`), or marked alone (`mark`). */
 export type TermWay = "tip" | "link" | "mark";
@@ -52,7 +52,9 @@ export function wordOnPage<T extends Pick<TipProps, "onPointerDown" | "onPointer
   return {
     ...tip,
     ref: (el: HTMLElement | null) => {
-      if (el !== null) el.setAttribute("data-tip-acts", String(inActing(el)));
+      if (el === null) return;
+      el.setAttribute("data-tip-acts", String(inActing(el)));
+      el.setAttribute(RIGHT_CLICK, inActing(el) ? "outer" : "own");
     },
     onPointerDown: (e: PointerEvent<HTMLElement>) => void (e.pointerType !== "mouse" && inActing(e.currentTarget) ? undefined : tip.onPointerDown(e)),
     onPointerUp: (e: PointerEvent<HTMLElement>) => void (e.pointerType !== "mouse" && inActing(e.currentTarget) ? undefined : tip.onPointerUp(e)),
@@ -252,21 +254,23 @@ export function InWord(props: { readonly text: string; readonly words: TipWords;
  */
 export function Words(props: { readonly text: string; readonly not?: string | undefined; readonly way?: TermWay | undefined }): ReactNode {
   const terms = useTerms();
-  if (terms === null) return props.text;
+  // What something counts to now is one word to a line's end, as on a card (card/keywords.ts `STOPS_ON`).
+  const text = props.text.replaceAll(" now)", "\u00a0now)");
+  if (terms === null) return text;
   const hits = findTerms(terms, props.text).filter((h) => h.term.id !== props.not);
-  if (hits.length === 0) return props.text;
+  if (hits.length === 0) return text;
   const out: ReactNode[] = [];
   let at = 0;
   hits.forEach((h, i) => {
-    if (h.start > at) out.push(props.text.slice(at, h.start));
-    const word = <TermWord key={h.start} text={props.text.slice(h.start, h.end)} term={h.term} way={props.way} />;
+    if (h.start > at) out.push(text.slice(at, h.start));
+    const word = <TermWord key={h.start} text={text.slice(h.start, h.end)} term={h.term} way={props.way} />;
     // A button is a box of its own, and a line may break behind it: what is written on to the word stays on its line.
     // Regression (a stranger's look, 2026-12-24): a page's first sentence ended in a full stop alone on a line.
-    const on = props.way === "link" ? (/^\S+/.exec(props.text.slice(h.end, hits[i + 1]?.start))?.[0] ?? "") : "";
+    const on = props.way === "link" ? (/^\S+/.exec(text.slice(h.end, hits[i + 1]?.start))?.[0] ?? "") : "";
     out.push(on === "" ? word : <span key={h.start} style={{ whiteSpace: "nowrap" }}>{word}{on}</span>);
     at = h.end + on.length;
   });
-  if (at < props.text.length) out.push(props.text.slice(at));
+  if (at < text.length) out.push(text.slice(at));
   return <>{out}</>;
 }
 

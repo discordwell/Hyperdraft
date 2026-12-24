@@ -17,9 +17,10 @@ import { LOUD_FS, TRACK } from "./letters.ts";
 import { SAYS_LOUD, nameSize, wordsSize } from "./reads.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PALETTE } from "./skin/palette.ts";
+import { asText } from "../../../packages/shell/src/theme/text.ts";
 import { useCardPart } from "../../../packages/shell/src/ui/Words.tsx";
 import { ENAMEL_CSS } from "./enamel.tsx";
-import { DRAWER_CSS, GLASS, KEY_CSS } from "./keys.ts";
+import { DRAWER_CSS, GLASS, KEY_CSS, WAY_BACK_CSS } from "./keys.ts";
 import { WAYS_CSS } from "./title-ways-css.ts";
 import { NamedUnder } from "./named.tsx";
 import type { InDeck } from "./in-deck.ts";
@@ -112,7 +113,7 @@ export const gloss: Skin = {
   // A rule's word on a card is bold by its outline and as wide as any other word: in the bold face, which is wider, four
   // faces of a hand of eight took a line more of words and had no picture (as asked, 2026-12-23).
   // Bold alone marks it there; the dotted line under it is for running text (as asked, 2026-12-23).
-  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${LOUD_FS.lg}px; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${px}px`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: 16px; --fs-lg: 23px; } } ${KEY_CSS}${DRAWER_CSS}${ENAMEL_CSS}${WAYS_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; } .card-now { --now-more: ${PALETTE.pink}; -webkit-text-stroke: 0.045em currentColor; }`,
+  sheet: `${STAND_INS} :root { --track-display: ${TRACK}em; } :root, button, input, select, textarea { text-rendering: geometricPrecision; } button { font-size: ${asText(LOUD_FS.lg)}; } h1, h2, h3, .display { ${Object.entries(LOUD_FS).map(([k, px]) => `--fs-${k}: ${k === "title" ? `${px}px` : asText(px)}`).join("; ")}; } @media (hover: hover) { .tip { --fs-sm: ${asText(16)}; --fs-lg: ${asText(23)}; } } ${KEY_CSS}${DRAWER_CSS}${WAY_BACK_CSS}${ENAMEL_CSS}${WAYS_CSS}p[data-caption] { background: ${GLASS} !important; border-radius: 0 !important; } [data-plus] { color: var(--plus, ${PALETTE.pink}); } .card-text { text-wrap: pretty; } .card-text .kw { font-weight: inherit; -webkit-text-stroke: 0.045em currentColor; } .card-text .kw:not(.kw-in) { border-bottom: none; } .card-now { --now-more: ${PALETTE.pink}; -webkit-text-stroke: 0.045em currentColor; }`,
 };
 
 /** A button that holds more than its own words: the loud face writes capitals alone, so what else stands in it is in the plain one. */
@@ -155,25 +156,50 @@ export const noiseInOf = (f: CardFace): boolean => (f as Partial<BeastFace>).noi
 /** Whether a face's own words say it is quiet. */
 export const quietOf = (f: CardFace): boolean => (f as Partial<BeastFace>).quiet === true;
 
+/**
+ * The horn a face wears: its number, and `hush` where something keeps the card quiet now, the number it would have and whether a
+ * Hold It In saves it up; `soFar`, it is what a Hold It In has saved. Null for a card with none.
+ */
+export type Horn = { readonly n: number; readonly hush?: "saved" | "quiet"; readonly soFar?: true };
+export function hornOf(f: CardFace): Horn | null {
+  const { hushed, saves } = f as Partial<BeastFace>, loud = loudOf(f), soFar = saves === true ? { soFar: true as const } : {};
+  return hushed !== undefined ? { n: hushed.n, hush: hushed.saved ? "saved" : "quiet", ...soFar } : loud === null ? null : { n: loud, ...soFar };
+}
+
 /** The same face without either, for a page that draws its Loud among marks of its own (fight.tsx `NarrowCard`). */
-export const withoutLoud = (f: CardFace): CardFace & Pick<BeastFace, "loud" | "quiet"> => ({ ...f, loud: null, quiet: false });
+export const withoutLoud = (f: CardFace): CardFace & Pick<BeastFace, "loud" | "quiet" | "hushed"> => ({ ...f, loud: null, quiet: false, hushed: undefined });
+
+/** The line through the horn of a card that makes no noise now: over the horn alone, so the number beside it is read. */
+export const Struck = () => <span aria-hidden="true" data-struck="" style={{ position: "absolute", left: -3, right: -3, top: "50%", height: 0, borderTop: `3px solid ${PALETTE.pink}`, transform: "translateY(-50%) rotate(-38deg)", pointerEvents: "none" }} />;
 
 /**
  * The Loud mark: a speaker and the number in the ink, on paper. It is what a card in the hand says of its noise, and the
  * tip of the word "Loud" shows it (`termMark`). A quiet card wears none: a card without a mark is quiet (as asked, 2026-12-23).
  * `edged`: over a picture, an edge of paper round it. `fresh`: new on a card made better, ringed as the shell rings a new
- * cost. `by`: more or less now than the card prints, its number in that colour.
+ * cost. `by`: more or less now than the card prints, its number in that colour. `struck`: the card makes no noise now, so the
+ * horn is struck through and says what it would be (as asked, 2026-12-24).
  */
-function LoudMark(props: { readonly n: number; readonly by?: "more" | "less" | undefined; readonly small?: boolean | undefined; readonly edged?: boolean | undefined; readonly fresh?: boolean | undefined; readonly ref?: Ref<HTMLSpanElement> } & HTMLAttributes<HTMLSpanElement>) {
-  const { n, by, small = false, edged = false, fresh = false, ...rest } = props;
+function LoudMark(props: { readonly n: number; readonly by?: "more" | "less" | undefined; readonly small?: boolean | undefined; readonly edged?: boolean | undefined; readonly fresh?: boolean | undefined; readonly struck?: boolean | undefined; readonly ref?: Ref<HTMLSpanElement> } & HTMLAttributes<HTMLSpanElement>) {
+  const { n, by, small = false, edged = false, fresh = false, struck = false, ...rest } = props;
   const px = small ? 14 : 18, edge = edged ? 1.5 : 0;
   const rings = [...(edged ? [`0 0 0 ${edge}px ${PALETTE.paper}`] : []), ...(fresh ? [`0 0 0 ${edge + 3}px var(--focus)`] : [])];
   return (
-    <span {...rest} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 1, flex: "none", height: small ? 20 : 24, padding: small ? "0 4px 0 2px" : "0 6px 0 3px", borderRadius: 12, ...(rings.length === 0 ? {} : { boxShadow: rings.join(", ") }), background: PALETTE.ink, color: PALETTE.paper, fontSize: small ? READ : 18, lineHeight: 1 }}>
-      <svg width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: speakerSvg(n) }} />
+    <span {...rest} className="display" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 1, flex: "none", height: small ? 20 : 24, padding: small ? "0 4px 0 2px" : "0 6px 0 3px", borderRadius: 12, ...(rings.length === 0 ? {} : { boxShadow: rings.join(", ") }), background: PALETTE.ink, color: PALETTE.paper, fontSize: small ? READ : 18, lineHeight: 1 }}>
+      <span style={{ position: "relative", display: "inline-flex" }}>
+        <svg width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: speakerSvg(n) }} />
+        {struck && <Struck />}
+      </span>
       {by === undefined ? <span>{n}</span> : <span className="card-now" data-by={by} style={{ "--now-more": PALETTE.chalkLight } as CSSProperties}>{n}</span>}
     </span>
   );
+}
+
+/** What a card's horn says, pointed at. */
+export function hornTip({ n, hush, soFar }: Horn, noiseIn: boolean): { readonly title: string; readonly line: string } {
+  if (hush === "saved") return { title: "Quiet now", line: `You hold Hold It In: this card makes no noise, and Hold It In saves up its Loud ${n}.` };
+  if (hush === "quiet") return { title: "Quiet now", line: `This card makes no noise now. It would be Loud ${n}.` };
+  if (soFar === true) return { title: `Loud ${n} so far`, line: `The Loud your other cards kept in since you got this one. ${n > 0 ? `Play it, and everything not shut in takes ${n} Fright, in the cage or out. ` : ""}Each time it leaves your hand it starts again from 0.` };
+  return { title: `Loud ${n}`, line: `Once it has done its job, everything ${noiseIn ? "else " : ""}not shut in takes ${n} Fright, in the cage or out.` };
 }
 
 /**
@@ -181,12 +207,16 @@ function LoudMark(props: { readonly n: number; readonly by?: "more" | "less" | u
  * `cage.loud`): everything else takes it where the card's own number has it in it (`noiseIn`). A part of the card
  * (`useCardPart`): the pointer resting on it opens its tip, and a finger's press is the card's.
  */
-export function Loud(props: { readonly n: number; readonly was?: CardFace["was"] | undefined; readonly noiseIn?: boolean; readonly small?: boolean; readonly edged?: boolean }) {
-  const { n, was } = props;
-  const tip = useCardPart({ title: `Loud ${n}`, line: `Once it has done its job, everything ${props.noiseIn === true ? "else " : ""}not shut in takes ${n} Fright, in the cage or out.` });
+export function Loud(props: { readonly horn: Horn; readonly was?: CardFace["was"] | undefined; readonly noiseIn?: boolean; readonly small?: boolean; readonly edged?: boolean }) {
+  const { horn, was } = props, { n } = horn;
+  const tip = useCardPart(hornTip(horn, props.noiseIn === true));
+  if (horn.hush !== undefined) return <LoudMark {...tip} n={n} small={props.small} edged={props.edged} struck data-quiet-now={n} role="img" aria-label={`Loud ${n}, quiet now`} />;
   // On a card made better, a mark that is not what it was is marked as the shell marks a new word.
-  const other = was !== undefined && (was.cost ?? 0) !== n, fresh = other && was.now !== true;
-  return <LoudMark {...tip} n={n} small={props.small} edged={props.edged} fresh={fresh} by={!other || fresh ? undefined : n < (was.cost ?? 0) ? "less" : "more"} data-loud={n} data-new={fresh ? "" : undefined} role="img" aria-label={`Loud ${n}`} />;
+  // Regression (seen on Hype Man+ in the wiki, 2026-12-24): read by the shell, a card's `cost` is its price in energy and no
+  // card of his has one, so every loud card made better wore the ring, a reward's too, "3" beside "3".
+  const before = (was?.of === undefined ? was?.cost : loudOf(was.of)) ?? 0;
+  const other = was !== undefined && before !== n, fresh = other && was.now !== true;
+  return <LoudMark {...tip} n={n} small={props.small} edged={props.edged} fresh={fresh} by={!other || fresh ? undefined : n < before ? "less" : "more"} data-loud={n} data-new={fresh ? "" : undefined} role="img" aria-label={`Loud ${n}${horn.soFar === true ? " so far" : ""}`} />;
 }
 
 /** The mark a card wears for a word of the game's, in that word's own tip: who has only seen the mark knows it there. */
@@ -206,10 +236,10 @@ const LOUD_NAMED_ROOM = 38;
  * the shell does not write the sentence it cut from the words again.
  */
 function loudOver(f: CardFace, room: number | null) {
-  const n = loudOf(f);
-  if (n === null) return quietOf(f) ? <></> : null;
+  const horn = hornOf(f);
+  if (horn === null) return quietOf(f) ? <></> : null;
   if (room !== null && room < LOUD_ROOM) return null;
-  const chip = <Loud n={n} was={f.was} noiseIn={noiseInOf(f)} edged={room !== null} />;
+  const chip = <Loud horn={horn} was={f.was} noiseIn={noiseInOf(f)} edged={room !== null} />;
   return room === null || room < LOUD_NAMED_ROOM ? chip : <NamedUnder glyph="loud">{chip}</NamedUnder>;
 }
 

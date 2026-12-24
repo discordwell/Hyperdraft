@@ -39,7 +39,7 @@ const PARTS = [ATTR.plateOf, ATTR.intentOf, ATTR.goesWith] as const;
 const PART = PARTS.map((of) => `[${of}]`).join(",");
 
 type Way = { readonly x: number; readonly y: number };
-/** The parts under way, each with how far its old place is from its new one, in the page's own px. */
+/** The parts under way, each with how far its old place is from its new one, in the page's own px; one that steps out with its figure, how far out it is. */
 const carried = new Map<HTMLElement, Way>();
 /** Where each part was drawn right before the page stood it elsewhere, until it sets out from there. */
 let stood: ReadonlyMap<HTMLElement, DOMRect> | null = null;
@@ -78,12 +78,21 @@ function wayOf(part: HTMLElement, was: DOMRect | undefined, away: Away): Way {
  * Takes the parts of each figure on its way to a new place along, from where they stood to where they stand now, and
  * lets those go whose figure has come. Regression (filmed in the fourth game, 2026-12-23): at every kill the plates and
  * the intents of the foes who closed up went out for 0.7 to 1.1 s.
+ * With one who steps out of its place to strike goes only what a game marks so (page.ts `stepsWith`), across alone: the
+ * rest of its parts wait where it comes home to.
  */
 export function carryParts(away: ReadonlyMap<FigureId, Away>, page: ParentNode = document): void {
   const before = stood, was = new Map(carried);
   stood = null;
   carried.clear();
-  for (const [who, how] of away)
+  for (const [who, how] of away) {
+    if (how.steps === true) {
+      for (const part of page.querySelectorAll<HTMLElement>(attrIs(ATTR.stepsWith, who))) {
+        carried.set(part, how);
+        part.style.translate = `${how.x}px`;
+      }
+      continue;
+    }
     for (const part of page.querySelectorAll<HTMLElement>(PARTS.map((of) => attrIs(of, who)).join(","))) {
       // One inside another goes with that; one in the run's bar stands there, wherever its figure goes.
       if (part.parentElement?.closest(PART) != null || part.closest('[data-region="run-bar"]') !== null) continue;
@@ -91,5 +100,6 @@ export function carryParts(away: ReadonlyMap<FigureId, Away>, page: ParentNode =
       carried.set(part, way);
       part.style.translate = `${way.x * how.left}px ${way.y * how.left}px`;
     }
+  }
   for (const part of was.keys()) if (!carried.has(part)) part.style.translate = "";
 }
