@@ -31,7 +31,7 @@ function hire(): Worker {
 }
 
 /** Everybody at work before there is any: the door paints as soon as it is there. */
-export async function warm(): Promise<void> {
+export function warm(): void {
   while (canBake && hands < HANDS) idle.push(hire());
 }
 
