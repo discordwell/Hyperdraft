@@ -1,31 +1,37 @@
-// What is fetched while nobody waits for it: the pictures of this look, those that a run meets first before the others; and while she is on the chart the hands of the docks she can go to next, each in its own skin
-// (asked for so, 2026-12-23: at the first dock of a run the hands came seconds after their numbers).
+// What is made ahead while nobody waits for it, out of pictures that are here or are sent for with it: the skins of the hands at the docks she can go to next (asked for so, 2026-12-23: at the first dock of a run the hands came
+// seconds after their numbers), the shapes of her own hands and what a fight needs long for as it opens. Which pictures come, and in which order, is said in `needs.ts`.
 import { useEffect } from 'react';
-import type { Observation } from '../rules/observe.ts';
+import { quiet } from '../../../packages/shell/src/art/coming.ts';
 import { idle } from '../client/her-layer.tsx';
-import { NAMES, url } from './art.ts';
+import type { Observation } from '../rules/observe.ts';
+import { drawingsOpen, outlines } from '../ship-painted/ahead.ts';
 import { holds } from './holds.ts';
-import { pageStands } from './needs.ts';
+import { theArms } from './late.ts';
 import { SKINS, dressed, firstOf } from './skins.tsx';
-import { sentFor } from './there.ts';
 
-/** Hands and containers, then all that is held out at a dock or grown, then who stands there. */
-const ORDER = [/^(hold|hand|box)-/, /^(part|arm)-/, /^who-/] as const;
-const nth = (name: string): number => { const i = ORDER.findIndex((r) => r.test(name)); return i < 0 ? ORDER.length : i; };
-/** All of them, a few at a time and behind everything else. */
-export async function lookAhead(): Promise<void> {
-  const left = [...NAMES].sort((a, b) => nth(a) - nth(b)), next = async (): Promise<void> => { for (let name = left.shift(); name !== undefined; name = left.shift()) { await pageStands(); await sentFor(url(name), true); } };
-  await Promise.all([next(), next(), next()]);
-}
-export function useDocksAhead(obs: Observation | null): void {
+function useDocks(obs: Observation | null): void {
   const act = obs?.act ?? 0, docks = obs !== null && 'at' in obs.page && obs.page.at === 'chart' ? obs.chart.stops.filter((s) => s.kind === 'port' && s.open).map((s) => s.id).join() : '';
   useEffect(() => {
     if (docks === '') return; let on = true;
     void (async () => {
       for (const at of docks.split(',')) for (let i = 0, first = firstOf(act, at); i < SKINS.length; i++) for (const src of [holds(false), holds(true)]) {
-        await new Promise<void>((done) => idle(done)); if (!on) return; await dressed(src, SKINS[(first + i) % SKINS.length]!).catch(() => undefined);
+        await quiet(); await new Promise<void>((done) => idle(done)); if (!on) return; await dressed(src, SKINS[(first + i) % SKINS.length]!).catch(() => undefined);
       }
     })();
     return () => { on = false; };
   }, [act, docks]);
+}
+let opened = false;
+/** What her hands are drawn with, and the ships and the shields: made once, in pieces, each when `stands` settles. */
+async function opens(stands: () => Promise<void>): Promise<void> { if (opened) return; opened = true; await stands(); await theArms().then((m) => m.shapes()).catch(() => undefined); await drawingsOpen(stands); }
+const foesIn = (obs: Observation | null): string => (obs !== null && 'at' in obs.page && obs.page.at === 'fight' ? (obs.page.fight as { readonly foes: readonly { readonly kind: string }[] }).foes.map((f) => f.kind).join() : '');
+/** `obs`: what the page shows; `newest`: where the run is already, while the page before still plays its end; `kept`: on the title the run that Continue goes on with. */
+export function useAhead(obs: Observation | null, newest: Observation | null, kept: Observation | null): void {
+  useDocks(obs);
+  const chart = newest !== null && 'at' in newest.page && newest.page.at === 'chart', foes = foesIn(newest ?? kept), goesOn = newest === null && foes !== '';
+  // Once what is seen first has come: this has the line behind it.
+  useEffect(() => { if (foes !== '') void quiet().then(() => outlines(foes.split(','))); }, [foes]);
+  // While the chart is read, and while the title waits for a fight's pictures: as that opened the page stood still for it (measured 2026-12-24: three seconds of the seven that it lay in the dark).
+  useEffect(() => { if (goesOn) void opens(() => new Promise((done) => idle(done))); }, [goesOn]);
+  useEffect(() => { if (!chart) return; const soon = setTimeout(() => idle(() => void opens(quiet)), 900); return () => clearTimeout(soon); }, [chart]);
 }

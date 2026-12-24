@@ -9,6 +9,7 @@ import { Aura } from "./aura.ts";
 import { TURNS, bayAt } from "../../rules/cubicles.ts";
 import { dims } from "../../ship/dead.ts";
 import { weighs } from "../../ship/struck.ts";
+import { quiet } from "../../../../packages/shell/src/art/coming.ts";
 import { pace } from "../../ship/watch.ts";
 import { ready } from "../../ship-painted/ahead.ts";
 import { painted } from "../art.ts";
@@ -598,8 +599,8 @@ export class Stage {
       for (const { id, i } of begun) { this.berths.set(id, her.stacks === true ? `box:${i}` : hers[inLine.findIndex((q) => q.i === i)]!.id); /* a fight from an older build knows of no cubicles: there each stands where she has it */ if (v.cubicles?.[i] !== undefined) this.first.set(id, v.cubicles[i]!); this.paint(id); }
     }
     for (const q of mine) if (!this.paints.has(q.id)) this.paint(q.id);
-    // Asked for now, so that it is here when one is torn.
-    if (this.trial) for (const q of mine) torn(this.paint(q.id));
+    // Asked for as soon as the page waits for nothing, so that it is here when one is torn.
+    if (this.trial) void quiet().then(() => { for (const q of mine) torn(this.paint(q.id)); });
     // One that held a blow before the page was opened is as it was; and a whole one has no dent of the fight before.
     if (this.playing === null) for (const q of v.things) if (q.kind === "crate" && q.n > 0) { const whole = this.o.rules.crates.n, bent = this.bends.struck(q.id); if (q.n < whole && !bent) this.bends.dent(q.id, 0, 1 - q.n / whole, -99); else if (q.n >= whole && bent) this.bends.mends(q.id); }
     // It is dented back in her as it was in the hand (asked for so, 2026-12-24).
