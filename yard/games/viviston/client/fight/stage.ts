@@ -1298,10 +1298,10 @@ export class Stage {
   private leans(id: string): number { return (this.sways.get(id)?.turn ?? Math.max(-0.35, Math.min(0.35, (this.pos.get(id)?.vx ?? 0) * 0.0009))) + (this.astray.get(id)?.lean ?? 0) + this.tips.lean(id, this.now); }
   /** Its place; and a hand that holds a ship keeps its place on the plates when the ship leans, on trial (asked for so, 2026-12-23). One that is only on its way there does so the more the nearer it is. */
   private goesRound(id: string): Spot {
-    const q = this.place(id), f = this.trial && id[0] === "a" && this.view !== null ? this.grasped(handOf(this.view, id)?.on ?? null) : undefined, h = this.home.get(id), lean = f === undefined ? 0 : this.leans(f.id); if (f === undefined || h === undefined || Math.abs(lean) < 0.002) return q;
+    const q = this.place(id), a = id[0] === "a" && this.view !== null ? handOf(this.view, id) : undefined, f = this.trial && a !== undefined && !this.handGoesAlone(a) ? this.grasped(a.on) : undefined, h = this.home.get(id), lean = f === undefined ? 0 : this.leans(f.id); if (f === undefined || h === undefined || Math.abs(lean) < 0.002) return q;
     const c = this.place(f.id), to = turned({ x: q.x - c.x, y: q.y - c.y }, lean), near = Math.max(0, 1 - Math.hypot(q.x - h.x, q.y - h.y) / (90 * this.k)); return { x: q.x + (c.x + to.x - q.x) * near, y: q.y + (c.y + to.y - q.y) * near };
   }
-  private out(id: string): Away | undefined { return this.astray.size === 0 ? undefined : (this.astray.get(id) ?? (id[0] === "a" && this.view !== null ? this.astray.get(handOf(this.asSeen, id)?.on ?? "") : undefined)); }
+  private out(id: string): Away | undefined { return this.astray.size === 0 ? undefined : (this.astray.get(id) ?? (id[0] === "a" && this.view !== null && !this.handGoesAlone(handOf(this.view, id)) ? this.astray.get(handOf(this.asSeen, id)?.on ?? "") : undefined)); }
   /** Her free hands, from left to right. */
   private freed(v: Fight): readonly Hand[] { return v.arms.filter((a) => a.on === null && this.grab?.id !== a.id).toSorted((a, b) => (this.home.get(a.id)?.x ?? 0) - (this.home.get(b.id)?.x ?? 0)); }
   /** The hand under the pointer comes up towards it at once and opens, the two beside it make a little room, and the others stay; as soon as the pointer is gone all of them are back (asked for so, 2026-12-23). A finger that has not moved yet does the same, and the hand comes out from under it. That is only seen: what is pressed is where it belongs, or it would slip from under the pointer. */
@@ -1678,6 +1678,8 @@ export class Stage {
     const { grab, mouse } = this, v = this.asSeen, on = grab === null || grab.id !== grab.hand || !grab.moved ? null : (handOf(v, grab.hand)?.on ?? null); if (on === null || thingOf(v, on) !== undefined) return null;
     const p = this.p(on); return Math.hypot(p.x - mouse.x, p.y - mouse.y) > (isWound(on) ? WOUND * this.z : this.radius(on) + 26 * this.z) ? on : null;
   }
+  /** Whether this hand is pulled and goes without what it holds: it is off that, or that was taken up and the hand alone goes on to another. Swayed by the lean of the ship it had left, it flew out over the next one (asked for so, 2026-12-24). */
+  private handGoesAlone(a: Hand | undefined): boolean { const { grab } = this; return a !== undefined && a.on !== null && grab !== null && grab.hand === a.id && (this.offWhat() === a.on || (grab.id === a.on && this.lift === a.id)); }
   /** Whether it is near no other ship, which would be meant and says why it cannot be had. There is nothing else there, and it lets go (asked for so, 2026-12-24: a stranger wanted one to let go, "and found no way"). */
   private pulledOff(): boolean { const on = this.offWhat(); return on !== null && this.hullAt(this.mouse, ASIDE_OF * this.k, (f) => f.id !== on) === null; }
   /** Over what will not have it the hand is off its ship all the same: the board shows that ship without it, or nothing says that it comes loose (asked for so, 2026-12-24). */
@@ -3865,7 +3867,7 @@ export class Stage {
     const strains = (a: Hand): number => { const f = foeOf(v, a.on); return f === undefined ? 0 : this.tugs(f); };
     const pulls = new Set(calm && this.trial && !this.busy && this.grab === null ? this.pullable(v).map((a) => a.id) : []);
     const reach = (its: Hand): Reach => {
-      /* one that is pulled off its ship has nothing, and is led like any other: it went on pointing back at the ship it had left, with its arm bent over the next one (asked for so, 2026-12-24) */ const a: Hand = its.on !== null && this.grab?.hand === its.id && this.offWhat() === its.on ? { ...its, on: null } : its;
+      /* one that is pulled off its ship has nothing, and is led like any other: it went on pointing back at the ship it had left, with its arm bent over the next one (asked for so, 2026-12-24) */ const a: Hand = this.handGoesAlone(its) ? { ...its, on: null } : its;
       const p = this.p(a.id), dragged = this.grab?.id === a.id || this.grab?.hand === a.id, slot = this.home.get(`slot${a.id}`) ?? p, up = a.on !== null || dragged, fist = this.now < (this.fists.get(a.id) ?? 0), look = rules.looks(a), /* one that takes hold next turn stands open before the plates (asked for so, 2026-12-24) */ has = a.on !== null && a.laid !== true, to = has || dragged ? 1 : 0;
       const shut = this.shut.get(a.id) ?? 0, next = calm ? to : (this.clasps.how(a.id, this.now) ?? shut + ((has ? 1 : 0) - shut) * (1 - Math.exp(-this.passed * 10.5)));
       this.shut.set(a.id, next);
