@@ -237,8 +237,8 @@ describe("the wiki", () => {
     const later = (first: string) => { const s = end(press(post, first, "drop:a0")); return ["a0", "a1"].filter((a) => allowed(s, `grab:${a}:xf1.0`)).length; };
     expect(later("grab:a0:xf1.0")).toBeLessThan(later(`grab:a0:${air}`));
     const onBack = (way: string, foes: { hull: number }[]): number[] => press(board({ hand: [`churchOrgan${way}`], foes, crates: 4 }), "grab:a0:c0", "end", "throw:c0:f1").things.filter((x) => x.kind === "crate").map((x) => x.n);
-    const last = [{ hull: 2 * LAW.crate }], more = [...last, { hull: 100 }];
-    expect([onBack("", last), onBack("", more), onBack("+own", more)]).toEqual([[LAW.crate, LAW.crate], [], [LAW.crate, LAW.crate, LAW.crate]]);
+    const last = [{ hull: 2 * LAW.crate }], more = [...last, { hull: 100 }], all = [LAW.crate, LAW.crate, LAW.crate], stays = [{ hull: 100 }];
+    expect([onBack("", last), onBack("", more), onBack("", stays), onBack("+own", stays)]).toEqual([all, all, [], all]);
     const lost = (on: Record<string, string>, foes: object[]): number => 60 - (press(board({ hand: ["bootScraper+metal:8", "palm:9"], foes: [...foes, { hull: 60, pull: 5 }], on }), "strike:a0:f1").foes.at(-1)?.hull ?? 0);
     // Ram Head: the one it hits is none of the others, caught or not; and it is asked of the first ship only.
     const harder = Number(PARTS["bootScraper"]?.n["more"]);
@@ -309,7 +309,7 @@ describe("the wiki", () => {
     const to = (text: string) => leadsTo(text, undefined, true);
     expect(to("It hits the next ship.")).toContain("t:next");
     for (const other of ["Caught through the next turn.", "Filled at the next draw.", "It stays so until the next."]) expect(to(other), other).not.toContain("t:next");
-    expect(to("Grow one part further.")).toContain("t:further");
+    expect(to("Make one part better.")).toContain("t:further");
     expect(to("Of two as large, the one further left.")).not.toContain("t:further");
     expect(to("A wound gets smaller.")).toContain("t:number");
     for (const other of ["Can't be hurt while a smaller one stands.", "It makes its blows 2 larger."]) expect(to(other), other).not.toContain("t:number");
@@ -598,7 +598,7 @@ const PLAYED: { readonly [K in (typeof QUESTIONS)[keyof typeof QUESTIONS][number
     expect(end(board({ hand: [], blood: 3, foes: [{ kind: "tick", acts: [{ t: "graze", n: 3, always: true }] }] })).over).toBe("lost");
     // Of every ship that scrapes, on its own first turn: caught, it goes on exactly where its line says so.
     const blood = (kind: string, caught: boolean): number => { const x = board({ hand: [], foes: [caught ? { kind, caught } : kind] }); return x.foes[0]?.acts.some((a) => a.t === "graze") ? x.blood - end(x).blood : 0; };
-    const scrapers = Object.keys(book.foes).filter((kind) => sheetOf(kind).pull < NEVER && blood(kind, false) > 0 && /burns us/i.test(sheetOf(kind).rule));
+    const scrapers = Object.keys(book.foes).filter((kind) => sheetOf(kind).pull < NEVER && blood(kind, false) > 0 && /burns you/i.test(sheetOf(kind).rule));
     expect(scrapers.length).toBeGreaterThan(0);
     for (const kind of scrapers) expect(blood(kind, true) > 0, kind).toBe(/(even caught|caught or not)/i.test(sheetOf(kind).rule));
   },
@@ -752,8 +752,9 @@ const NAMED: Readonly<Record<string, () => void>> = {
     expect([out(), press()]).toEqual([1, true]); s = end(s); expect(out()).toBe(all);
   },
   chain: () => {
-    const s = board({ hand: ["palm:9", "palm:4", "sling:9"], foes: ["capstan", "chain"], crates: 1, on: { a0: "f2", a1: "f2", a2: "c0" } }), most = ask(s).pullOf(s.foes[1]!);
-    expect(end(s).foes.map((f) => f.hull)).toEqual([s.foes[0]!.hull - (13 - most), s.foes[1]!.hull]);
+    const s = board({ hand: ["palm:9", "palm:4", "sling:9"], foes: ["capstan", "chain"], crates: 1, on: { a0: "f2", a1: "f2", a2: "c0" } });
+    expect(end(s).foes.map((f) => f.hull)).toEqual([s.foes[0]!.hull - 13, s.foes[1]!.hull]);
+    const t = board({ hand: ["palm:3"], foes: ["capstan", "chain"], on: { a0: "f2" } }); expect(end(t).foes.map((f) => f.hull)).toEqual([t.foes[0]!.hull - 3, t.foes[1]!.hull - 1]);
     expect([allowed(s, "throw:c0:f1"), allowed(s, "throw:c0:f2")]).toEqual([true, false]);
   },
   usualChannels: () => {

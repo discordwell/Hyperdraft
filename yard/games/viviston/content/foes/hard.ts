@@ -9,7 +9,7 @@ import { dropsWhenCaught, graze, GRAZES, row, strewn } from "./common.ts";
 /** What is it worth to know? One hand that takes hold tells her where, for that turn; every hand on it makes it worse, and catching it is no help. */
 export const seenAndNotHeard = foe({
   act: 1, hull: 46, pull: 12, wreck: 12, parts: CARRIES.seenAndNotHeard, frees: "tam", n: { first: 8.5, big: 11, small: 5, more: 2 },
-  text: "We can't tell where it will strike until a hand takes hold of it that turn. Every hand on it makes its blows {more} larger. Even caught, it strikes.",
+  text: "You can't tell where it will strike until a hand takes hold of it that turn. Every hand on it makes its blows {more} larger. Even caught, it strikes.",
   plan: (_f, turn, _roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: null, n: x, always: true });
     return turn === 1 ? [shot(n.first)] : turn % 2 === 1 ? [shot(n.big)] : [shot(n.small), shot(n.small)];
@@ -39,7 +39,7 @@ function mostly(c: C, did: readonly Did[]): { readonly what: "threw" | "held" | 
 /** What would you mind least having done to you? And not the same thing for ever. */
 export const ifEveryoneDidThat = foe({
   act: 1, blunt: true, hull: 66, pull: 12, wreck: 12, parts: CARRIES.ifEveryoneDidThat, frees: "pim", n: { first: 9.5, hit: 13, thrown: 5, more: 1 },
-  text: "Does back what we did most last turn: throws, squeezes, or takes a container. Every turn running that it's the same, it throws or takes one more.",
+  text: "Does back what you did most last turn: throws, squeezes, or takes a container. Every turn running that it's the same, it throws or takes one more.",
   plan: (f, turn, roll, n, c) => {
     const last = mostly(c, c.s.didLast), more = Math.max(0, Number(f.memo["run"] ?? 1) - 1) * n.more;
     const acts: Act[] = [{ t: "shot", rib: roll(5), n: turn === 1 ? n.first : n.hit }];
@@ -109,9 +109,9 @@ const freeOn = (turn: number, n: { readonly free: number; readonly every: number
 /** What gets worse if you hurry? And if you don't, there are more behind you. */
 export const thankYouForWaiting = foe({
   act: 2, blunt: true, hull: 92, pull: 17, wreck: 14, parts: CARRIES.thankYouForWaiting, frees: "sixtieth", n: { hit: 8.5, free: 2, every: 2 },
-  text: "Strikes once, and once more for each act of ours in a turn after the first {free:word}. Every {every:word} turns that's one fewer.",
+  text: "Strikes once, and once more for each act of yours in a turn after the first {free:word}. Every {every:word} turns that's one fewer.",
   plan: (_f, turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }, { t: "queue", n: freeOn(turn, n) }],
-  does: { queue: { text: "One more blow for each act of ours after the first {n:word}. Letting go is free.", run: () => {} } },
+  does: { queue: { text: "One more blow for each act of yours after the first {n:word}. Letting go is free.", run: () => {} } },
   on: {
     // Where the others would go is settled as the turn begins, so that nothing is thrown while she acts.
     turn: (c, f) => { let ribs = ""; for (let i = 0; i < 12; i++) ribs += c.roll(5); c.memo(f, "ribs", ribs); },
@@ -128,7 +128,7 @@ const thickOn = (turn: number, n: { readonly most: number; readonly least: numbe
 /** What have you got that's small? And the longer it takes, the smaller it has to be. One of the two that burn (common.ts): it rubs along us, and only its breaking ends that. */
 export const leastSaid = foe({
   act: 2, hull: 80, pull: 17, wreck: 14, parts: CARRIES.leastSaid, frees: "luis", n: { most: 6, least: 3, hit: 4.5, wide: 3, bays: 2, graze: 3 },
-  text: "Caught or not, it burns us for {graze} a turn, and nothing hurts it by more than {most}: no throw, no hit, no hand's grip. Every turn that's one less, down to {least}.",
+  text: "Caught or not, it burns you for {graze} a turn, and nothing hurts it by more than {most}: no throw, no hit, no hand's grip. Every turn that's one less, down to {least}.",
   plan: (_f, turn, roll, n) => [...row(roll, turn % 2 === 1 ? n.bays : n.wide, n.hit), { t: "shrug", n: thickOn(turn, n), always: true }, graze(n.graze)],
   does: { ...GRAZES, shrug: { text: "Nothing hurts it by more than {n} this turn.", run: () => {} } },
   on: {
@@ -160,7 +160,7 @@ export const lightsOutAtNine = foe({
 /** What can you finish in two turns? */
 export const wipeYourFeet = foe({
   act: 3, hull: 154, pull: 26, wreck: 14, parts: CARRIES.wipeYourFeet, frees: "colin", n: { first: 19, big: 28, small: 4, wide: 5, more: 5 },
-  text: "Caught or not, it passes over us every second turn: every hand lets go, and our containers go back. Each hand that did makes its next blow {more:hits} larger.",
+  text: "Caught or not, it passes over you every second turn: every hand lets go, and your containers go back. Each hand that did makes its next blow {more:hits} larger.",
   plan: (f, turn, roll, n) => {
     const shot = (x: number): Act => ({ t: "shot", rib: roll(5), n: x });
     if (turn % 2 === 0) return [...row(roll, n.wide, n.small), { t: "tidy", always: true }];
@@ -168,7 +168,7 @@ export const wipeYourFeet = foe({
   },
   does: {
     tidy: {
-      text: "Passes over us.",
+      text: "Passes over you.",
       run: (c, f) => {
         c.memo(f, "opened", c.s.arms.filter((a) => a.on !== null).length);
         const crates = c.s.things.filter((x) => x.kind === "crate" && x.home === null);

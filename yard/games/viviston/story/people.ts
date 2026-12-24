@@ -32,9 +32,9 @@ export const PEOPLE = {
     pic: "Ulla Brandt, who moored ships with her own arms for eleven years, at cards after the shift with three friends, and winning: a terrato, a rigger, long and lean, all reach, without a face, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; ivory and slate. She holds one hand of cards, spread, with one eye on it and the others on everybody else, and a thin tentacle with an eye at its tip looks round the lamp. Cards and cans drift. The others, one of them with six arms round a short trunk and no legs, one with a plain machine arm, are quite used to her and look at their own cards.",
   },
   keepDry: {
-    name: "Keep Dry", was: "carried containers, two at a time", from: "hard",
+    name: "Orrek", was: "carried containers, two at a time", from: "hard",
     look: "A Melk who asked for a human body, with two pairs of shoulders to carry with.",
-    pic: "Keep Dry, who was born one of a warlike alien people, deserted, asked for a human body and carried containers with it, two at a time; it is brand new, and he is very careful with it: a gigantic, broad, gentle young man with dark bronze skin without a single line or scar, a shaven head, a strong jaw and astonished light eyes. The one change: four arms, two complete pairs of mighty shoulders one below the other, perfectly made, because he did not see why anybody would stop at two. A rough brown jersey that somebody has knitted with four sleeves. On three of his hands he balances a stencilled freight crate without legible text; with the fourth he touches his own new ear.",
+    pic: "Orrek, who was born one of a warlike alien people, deserted, asked for a human body and carried containers with it, two at a time; it is brand new, and he is very careful with it: a gigantic, broad, gentle young man with dark bronze skin without a single line or scar, a shaven head, a strong jaw and astonished light eyes. The one change: four arms, two complete pairs of mighty shoulders one below the other, perfectly made, because he did not see why anybody would stop at two. A rough brown jersey that somebody has knitted with four sleeves. On three of his hands he balances a stencilled freight crate without legible text; with the fourth he touches his own new ear.",
   },
   sixtieth: {
     name: "The Sixtieth", was: "told Bitaxi ships when to strike", from: "hard",
@@ -64,7 +64,7 @@ export const PEOPLE = {
 
   // The great ones.
   // Terratos: a body thought out for heavy work in hard vacuum and free fall, one mouth, some with a human face, seen doing ordinary things, and nobody
-  // finds them strange. Asked for so by the owner, 2026-12-23 (WORLD.md has the words). The other three are Ulla, Fourth Gate and Little Norm.
+  // finds them strange. Asked for so by the owner, 2026-12-23 (WORLD.md has the words). The other three are Ulla, Fourth Gate and Norm.
   bernadette: {
     name: "Bernadette Sloan", was: "rigger, lifted whole ships by herself", from: "hard", great: true,
     look: "A terrato, a lifter: a barrel, with two tentacles that can stop a ship.",
@@ -72,7 +72,7 @@ export const PEOPLE = {
   },
   // The name and the fingers: asked for so by the owner, 2026-12-23.
   obuya: {
-    name: "Doctor Weight", was: "the surgeon who grew us", from: "boss", great: true,
+    name: "Doctor Weight", was: "the surgeon who grew you", from: "boss", great: true,
     look: "Fingers that divide, and divide again, down to the width of a nerve.",
     pic: "Doctor Weight, a xenosurgeon of about sixty, a tall, spare, very upright woman with dark brown skin, close-cropped white hair and a calm, exact face. The one change: her hands. The fingers are half as long again as ours, each with one joint more, and at the last joint every finger divides into three finer ones. She holds both hands before her chest. A long, plain surgical coat of steel grey with a high collar, sleeves to the elbow.",
   },
@@ -82,7 +82,7 @@ export const PEOPLE = {
     pic: "Low Fever, an officer of an ancient, cold, alien court, who had a human body made for himself and was put off his ship because it is too warm: a very tall, very straight, ageless man with skin of an exact, even, pale platinum colour, silver-white hair drawn back without one strand out of place, and a face so symmetrical that one looks twice. The one change is that he is warm, and it shows from across a room: from the breastbone up through the throat, and in the ears, the nose, the lips and all ten fingers, a deep rose light glows through the skin from inside, as through a hand held before a strong lamp, with the fine branching of the veins dark in it, while the brow, the cheekbones and the shoulders stay pale platinum; a faint steam rises from his shoulders in the cold, and his eyes are half closed with pleasure. A severe, pale gold robe of state, open at the throat and breast, and round it, clutched with both hands, an enormous, cheap, tartan wool blanket.",
   },
   wilf: {
-    name: "Wilf Okafor", was: "left us and came back", from: "signal", great: true,
+    name: "Wilf Okafor", was: "left you and came back", from: "signal", great: true,
     look: "Two arms, two legs, knees: a single human body, and quite new.",
     pic: "Wilf Okafor, who was one of four hundred people in one single great body, and stepped out of it, and has gone back to being one man: thirty-one, slight, shy, dark brown skin, short hair, a very ordinary, very kind face. The one change is that he has none: two arms, two legs, ten fingers, the most ordinary human body there is, and quite new: he has one trouser leg rolled up and is looking at his own knee with quiet amazement, and then at us. A cardigan, a shirt buttoned one button wrong.",
   },
@@ -140,9 +140,9 @@ export const PEOPLE = {
     pic: "Lucian Abbey, a sign-writer who forged cargo marks on scrap iron, thirty-five, thin, elegant, exacting, dark brown skin, a small pointed beard, one eye narrowed at us as if we were spelled wrong. The one change: the fingertips of his right hand, each of which runs out into a fine, pointed brush of his own sable-black hair, and each brush is wet with its own colour, which comes from within the finger: signal red, white, cobalt blue, black and gold. An old velvet jacket, spotless but for the right cuff.",
   },
   ifeoma: {
-    name: "Great-Aunt Ifeoma", was: "retired admiral, ships still wait for her", from: "anywhere",
+    name: "Admiral Ifeoma", was: "retired, ships still wait for her", from: "anywhere",
     look: "The pattern of her gown goes on over her skin.",
-    pic: "Great-Aunt Ifeoma, a retired admiral, an immense, magnificent lady past eighty, one hand on her hip, looking at us as at somebody who is late. The one change: the pattern of her gown goes on over her skin without a break, fine gold figures on dark brown, over face, neck, arms and hands. A wide gown and a huge tied head-wrap of the same cloth, violet, orange and gold, gold rings, gold sandals.",
+    pic: "Admiral Ifeoma, a retired admiral, an immense, magnificent lady past eighty, one hand on her hip, looking at us as at somebody who is late. The one change: the pattern of her gown goes on over her skin without a break, fine gold figures on dark brown, over face, neck, arms and hands. A wide gown and a huge tied head-wrap of the same cloth, violet, orange and gold, gold rings, gold sandals.",
   },
   // The bartender with feathers: asked for so by the owner, 2026-12-23.
   fatoumata: {
@@ -156,7 +156,7 @@ export const PEOPLE = {
     pic: "Fourth Gate, who served the Court for sixty years as a living gate, reading a bedtime story to a child of his, in a different voice for each animal: a terrato, broad and flat as a round door and ridged like a bulkhead, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; rust red, worn smooth along the edge where the gate closed. A child lies against him, nearly asleep; one tentacle holds a small picture book before the nearest eyes, another has the blanket, a third holds on to the wall.",
   },
   sunny: {
-    name: "Sunny Ramaswamy", was: "bookmaker, bets that we are slow", from: "anywhere",
+    name: "Sunny Ramaswamy", was: "bookmaker, bets that you are slow", from: "anywhere",
     look: "Antlers, in velvet, with the stakes hung on them.",
     pic: "Sunny Ramaswamy, a bookmaker who pays when fights go badly, a plump, splendid, amused Tamil woman of fifty with one eyebrow up. The one change: a pair of tall, slim, finely branching antlers that rise from her piled-up black hair, still in soft dark brown velvet, and hung with thin gold chains and dozens of tiny brass tags without writing. A close-draped evening gown of heavy aubergine silk, rings on every finger. She holds up three fingers.",
   },
@@ -172,9 +172,9 @@ export const PEOPLE = {
     pic: "Wiebke Harms, a butcher who splits wrecks, a tall, rosy, strong woman of forty-four with thick blonde plaits pinned round her head and a level look. The one change: the nail of her right forefinger is a boning knife, and it is as long as her whole forearm: one straight, slim blade of clear, honey-coloured horn, two fingers wide where it leaves the finger, tapering to a point, honed to an edge one can see, the sun shining right through it so that it glows amber along its whole length. She holds that hand up in front of her breast and the blade lies slantwise across her dark clothes from one side of her body to the other, wholly visible, its flat towards us, as calmly as one shows a good tool. Every other nail is short and scrubbed. Dark ox-blood clothes, and over them a plain heavy white cloth wrapped once round the hips.",
   },
   norm: {
-    name: "Little Norm", was: "shoved ships about in dry dock", from: "anywhere",
+    name: "Norm", was: "shoved ships about in dry dock", from: "anywhere",
     look: "A terrato, and the largest there is.",
-    pic: "Little Norm, who shoves ships about in dry dock, in the shower after his shift: a terrato, a pusher, short, square, all shoulder, a dark, bearded human face set deep between them, eyes shut, singing, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; olive black. Water hangs about him in beads and rags, as it does without a down. With the tip of one immense tentacle he holds, very carefully, a dainty pink bottle of hair care with a flower on it, and has a small white crown of foam.",
+    pic: "Norm, who shoves ships about in dry dock, in the shower after his shift: a terrato, a pusher, short, square, all shoulder, a dark, bearded human face set deep between them, eyes shut, singing, built for heavy work in hard vacuum: hide like a tyre with tread where it grips, one mouth, eyes where a load can come from under lids that shut airtight, fins that give off heat, nothing for show; olive black. Water hangs about him in beads and rags, as it does without a down. With the tip of one immense tentacle he holds, very carefully, a dainty pink bottle of hair care with a flower on it, and has a small white crown of foam.",
   },
 } as const satisfies Record<string, Person>
 
