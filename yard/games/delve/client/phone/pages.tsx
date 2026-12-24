@@ -20,7 +20,7 @@ import { CRUSHER, HONESTY, type CartAt } from "../skin/stall.ts";
 import { GAP, phoneCardSheet, phoneHandSlots, READ_FACE_LEAST, READ_FACE_MOST, SHEET_FACE_LEAST } from "./fight.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 import type { Shelves } from "../stall.tsx";
-import { across, placesOf, widths } from "../wide.ts";
+import { placesOf, widths } from "../wide.ts";
 
 // ---- her frame --------------------------------------------------------------------------------------------------------
 
@@ -608,8 +608,10 @@ export type WareAt = { readonly group: "first" | "own" | "keepsake"; readonly r:
 
 type ShelfRow = { readonly w: number; readonly laid: readonly { readonly group: WareAt["group"]; readonly x: number; readonly w: number }[]; readonly caption: { readonly x: number; readonly w: number } | null; readonly span: number };
 const keepsakeW = (w: number): number => Math.round(w * KEEPSAKE_WIDER);
+/** How much wider a card stands on the shelf for each block over one: at a whole block's, one of three left room for no other (its blocks stand at its foot instead). */
+const BLOCK_WIDER = 0.55;
 
-/** The wares in one row from 0, each card `w` wide a block, `gap` between two of a group. */
+/** The wares in one row from 0, a card of one block `w` wide, `gap` between two of a group. */
 function shelfRow(need: TraderNeeds, w: number, gap: number): ShelfRow {
   const laid: { readonly group: WareAt["group"]; readonly x: number; readonly w: number }[] = [];
   let x = 0;
@@ -619,7 +621,7 @@ function shelfRow(need: TraderNeeds, w: number, gap: number): ShelfRow {
     if (laid.length > 0) x += WARE_GROUP_GAP;
     const from = x;
     for (let i = 0; i < n; i++) {
-      const ww = group === "keepsake" ? keepsakeW(w) : across(w, need.takes?.[group][i] ?? 1, gap);
+      const ww = group === "keepsake" ? keepsakeW(w) : Math.round(w * (1 + BLOCK_WIDER * ((need.takes?.[group][i] ?? 1) - 1)));
       laid.push({ group, x, w: ww });
       x += ww + (i < n - 1 ? gap : 0);
     }

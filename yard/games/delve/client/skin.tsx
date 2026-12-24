@@ -214,15 +214,15 @@ export const blocksPinned = (what: string | undefined): number => Number(what?.s
 /**
  * The blocks a card takes, small, at the foot of a face `w` by `h` that is not as wide as they are, as the ground has them
  * under a card of the hand. As asked, 2026-12-24: "where a list has no room for that ... the same row of small blocks at
- * its foot that the hand's card has".
+ * its foot that the hand's card has". They stand in the foot and not over its edge, where a ware's price lay on them.
  */
 export function Blocks(props: { readonly n: number; readonly w: number; readonly h: number }) {
   const { n, w, h } = props;
   if (n < 2 || w > 0.6 * n * h) return null;
-  const one = Math.min(26, (w - 12) / n), tall = Math.max(8, Math.round(one * 0.42));
+  const one = Math.min(26, (w - 12) / n);
   return (
-    <span data-blocks={n} aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: -tall / 2, display: "flex", justifyContent: "center", gap: 2, pointerEvents: "none" }}>
-      {Array.from({ length: n }, (_, i) => <span key={i} style={{ width: one - 2, height: tall, boxSizing: "border-box", background: INK.stone, border: `1.5px solid ${INK.key}`, boxShadow: `inset 0 2px 0 ${INK.paper}` }} />)}
+    <span data-blocks={n} aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: 0, display: "flex", justifyContent: "center", gap: 2, pointerEvents: "none" }}>
+      {Array.from({ length: n }, (_, i) => <span key={i} style={{ width: one - 2, height: 8, boxSizing: "border-box", background: INK.stone, border: `1.5px solid ${INK.key}`, boxShadow: `inset 0 2px 0 ${INK.paper}` }} />)}
     </span>
   );
 }

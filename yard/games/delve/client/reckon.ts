@@ -23,7 +23,7 @@ export type Printed = { readonly title: string; /** Behind it, as large as the n
 
 /** The size a title stands at on a face, on one line and with its pluses behind it: the largest of its steps that holds it. */
 export function titleOn({ title, plus = "", rarity }: Pick<Printed, "title" | "plus" | "rarity">, { w, h }: Size, reads: Pick<Reads, "name"> = readsAt(w, h)): NameStep {
-  const across = w - 2 * padOf(w) - 4 - rarityCornerRoom(rarity, w) - ems(plus, "names", TRACK) * reads.name;
+  const across = w - 2 * padOf(w) - 4 - rarityCornerRoom(rarity, Math.min(w, h)) - ems(plus, "names", TRACK) * reads.name;
   const step = lineNameSteps(reads.name).find((s) => ems(title, "names", s.track === undefined ? TRACK : Number.parseFloat(s.track)) * s.px <= across);
   if (step === undefined) throw new Error(`${title} fits at no size on ${w} by ${h}`);
   return step;
