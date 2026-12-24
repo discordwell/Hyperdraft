@@ -55,8 +55,8 @@ export function behind({ w: whole, h }: Size, bent: CageBent, body: number, bars
     else out.push({ ...strip, line, ink: counts ? "steel" : "pale" });
   };
   const up = Math.min(bars.up, MOST), held = Math.min(MOST, bars.up + (bars.more ?? 0)), wall = Math.min(MOST, bars.wall ?? 0);
-  // The frame they stand in comes and goes with the first of them.
-  const frame = up <= FRONT ? null : bars.dropped === undefined ? 0 : bars.dropped(FRONT);
+  // The frame they stand in comes and goes with the first of them, and is there from the start where a wall asks for them.
+  const frame = wall > FRONT ? 0 : up <= FRONT ? null : bars.dropped === undefined ? 0 : bars.dropped(FRONT);
   if (frame !== null) {
     const rail = (from: readonly [number, number, number], to: readonly [number, number, number], bows: boolean): void => {
       const n = bows && bent.bow !== 0 ? BENDS : 1;

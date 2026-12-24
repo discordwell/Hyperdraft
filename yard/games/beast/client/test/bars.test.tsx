@@ -8,20 +8,16 @@ import { rodHeard, rodsAt } from "../door.tsx";
 import type { CageTold, PlayPreview, Rods } from "../shape.tsx";
 import { rodsOf, thingFigure } from "../shape.tsx";
 import { toldAfter } from "../slice.tsx";
-import type { Strip } from "../skin/cage-back.ts";
-import { FRONT, MOST, behind } from "../skin/cage-back.ts";
+import { FRONT, MOST } from "../skin/cage-back.ts";
 import { openCage } from "../skin/cage.ts";
+import { SIZE, back, behindOf, stands } from "./rods-behind.ts";
 
 type Cue = Parameters<typeof toldAfter>[1];
 const cue = (ev: string, n: number): Cue => ({ cue: { t: "event", event: { e: "mech", by: "cage", ev, n } } }) as unknown as Cue;
-const WHOLE = { bow: 0, gate: 1 } as const, SIZE = { w: 300, h: 200 } as const;
-/** The cage as it stands on a stage, right of him: what is drawn before whoever is in it, and what behind. */
-const front = (bars: Rods): string => openCage(SIZE, WHOLE, 0.8, bars);
-const back = (bars: Rods): readonly Strip[] => behind(SIZE, WHOLE, 0.8, bars, { x: 420, y: 380, stage: { w: 1700, h: 580 } });
+/** What is drawn before whoever is in the cage. */
+const front = (bars: Rods): string => openCage(SIZE, { bow: 0, gate: 1 }, 0.8, bars);
 const drawn = (up: number, more = 0): string => front({ up, more }) + JSON.stringify(back({ up, more }));
 const paths = (s: string): string[] => s.match(/<path[^>]*>/g)!;
-/** A bar behind, of whatever ink: the frame there lies, and none of its rails stands. */
-const stands = ({ line }: Strip): boolean => Math.abs(line.at(-1)![1] - line[0]![1]) > 40;
 
 describe("the open cage's bars", () => {
   it("looks different with each bar more, up to 30", () => {
@@ -64,7 +60,7 @@ describe("the open cage's bars", () => {
   });
 
   it("draws those that do not count yet pale, each in its own place, and as steel the day they do", () => {
-    const pale = (up: number, old: number): readonly number[] => [front({ up, old }).split("data-pale-rod").length - 1, back({ up, old }).filter((s) => s.ink === "pale").length];
+    const pale = (up: number, old: number): readonly number[] => [front({ up, old }).split("data-pale-rod").length - 1, behindOf({ up, old }).pale];
     expect([pale(12, 0), pale(12, 4), pale(12, 6), pale(12, 9), pale(12, 12)]).toEqual([[6, 6], [2, 6], [0, 6], [0, 3], [0, 0]]);
     expect(back({ up: 12, old: 12 })).toEqual(back({ up: 12 }));
     // The four that count stand as they stood.
@@ -80,10 +76,8 @@ describe("the open cage's bars", () => {
 
   it("leaves a place empty for each rod a wall still needs, and a held card's dashes fill them first", () => {
     const at = (up: number, wall: number, more = 0): readonly number[] => {
-      const s = front({ up, wall, more }), empties = /<g data-empty-rod.*?<\/g>/g, b = back({ up, wall, more });
-      // Behind, a place left empty is the two ends its bar would sit in; and of a held one's dashes there are as many as places they stand at.
-      const behindEmpty = b.filter((x) => x.ink === "steel" && !stands(x)).length / 2, behindHeld = new Set(b.filter((x) => x.ink === "held").map((x) => `${x.dark} ${Math.round(x.line[0]![0] / 2)}`)).size;
-      return [(s.match(empties)?.length ?? 0) + behindEmpty, s.replace(empties, "").split('stroke-dasharray="').length - 1 + behindHeld];
+      const s = front({ up, wall, more }), empties = /<g data-empty-rod.*?<\/g>/g, b = behindOf({ up, wall, more });
+      return [(s.match(empties)?.length ?? 0) + b.empty, s.replace(empties, "").split('stroke-dasharray="').length - 1 + b.held];
     };
     expect([at(0, 12), at(4, 6), at(4, 6, 2), at(6, 12), at(6, 12, 4), at(6, 12, 6), at(6, 0)]).toEqual([[12, 0], [2, 0], [0, 2], [6, 0], [2, 4], [0, 6], [0, 0]]);
     expect(at(6, 14)).toEqual([8, 0]);
