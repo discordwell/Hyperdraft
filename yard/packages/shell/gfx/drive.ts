@@ -33,25 +33,42 @@ export async function still(page: Page, timeout = 30_000): Promise<void> {
  * A point of the first element `sel` names (or the `nth`, the last at -1) where the element itself is the one hit, its
  * middle first: a person presses a card of a fanned hand on the part the row leaves in sight (ui/hand.ts), never its
  * middle under the next card. Null when no point of it is in sight.
+ *
+ * Where that point lies on a marked word (ui/Words.tsx `.kw`) inside the element, it is one beside the words: at another
+ * height of its middle, else anywhere. A finger's tap on such a word may read it and press nothing (a trader's stall,
+ * 2026-12-23: a tap on a word bought the keepsake). With words all over it, the point stays.
  */
 export async function seenPoint(page: Page, sel: string, nth = 0): Promise<{ readonly x: number; readonly y: number; readonly dx: number; readonly dy: number } | null> {
   return page.evaluate(([s, nth]) => {
     const all = document.querySelectorAll(s);
     const el = all[nth < 0 ? all.length + nth : nth] ?? null;
     if (el === null) return null;
-    const r = el.getBoundingClientRect();
+    // A card of a hand answers at its place in the row, wherever its face has gone aside for a raised one (ui/hand/Hand.tsx).
+    const place = el.closest("[data-hand-card]");
+    const r = (place?.querySelector("button") ?? el).getBoundingClientRect();
     const mine = (x: number, y: number) => {
       const h = document.elementFromPoint(x, y);
-      return h !== null && (el === h || el.contains(h));
+      return h !== null && (el === h || el.contains(h) || (place !== null && h.closest("[data-hand-card]") === place));
     };
     // `x`, `y` in the window; `dx`, `dy` from the element's corner, as a locator's click takes a position.
-    const at = (x: number, y: number) => ({ x, y, dx: x - r.left, dy: y - r.top });
-    const ys = [0.5, 0.35, 0.65, 0.2, 0.8].map((f) => r.top + r.height * f);
-    for (const y of ys) {
-      if (mine(r.left + r.width / 2, y)) return at(r.left + r.width / 2, y);
-      for (let x = r.left + 3; x < r.right - 2; x += 4) if (mine(x, y)) return at(x, y);
-    }
-    return null;
+    const own = el.getBoundingClientRect();
+    const at = (x: number, y: number) => ({ x, y, dx: x - own.left, dy: y - own.top });
+    const ys = [0.5, 0.35, 0.65, 0.2, 0.8].map((f) => r.top + r.height * f), middle = r.left + r.width / 2;
+    const first = (ok: (x: number, y: number) => boolean) => {
+      for (const y of ys) {
+        if (ok(middle, y)) return at(middle, y);
+        for (let x = r.left + 3; x < r.right - 2; x += 4) if (ok(x, y)) return at(x, y);
+      }
+      return null;
+    };
+    const beside = (x: number, y: number) => {
+      const word = mine(x, y) ? document.elementFromPoint(x, y)!.closest(".kw") : el;
+      return word === null || (word !== el && !el.contains(word) && !(place?.contains(word) ?? false));
+    };
+    const p = first(mine);
+    if (p === null || beside(p.x, p.y)) return p;
+    const y = ys.find((y) => beside(middle, y));
+    return y === undefined ? (first(beside) ?? p) : at(middle, y);
   }, [sel, nth] as const);
 }
 

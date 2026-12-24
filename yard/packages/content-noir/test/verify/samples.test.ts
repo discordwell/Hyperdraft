@@ -408,6 +408,6 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
     const o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("not in the study");
     expect(o.screen.meter?.result).toBe('"The locked cabinet" now asks 4 of book, and set *letter_burned*');
-    expect(o.screen.optional?.reward).toBe("gives 10 gold and sets *cufflink*");
+    expect(o.screen.optional?.reward).toBe("gives $10 and sets *cufflink*");
   });
 });

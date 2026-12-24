@@ -29,7 +29,7 @@ describe("the letters of a desk's page", () => {
   });
 
   it("write a rule's word as large as the sentence it is in, and bold", () => {
-    const word = /\.kw \{[^}]*\}/.exec(CARD_CSS)![0];
+    const word = /^\.kw \{[^}]*\}/m.exec(CARD_CSS)![0];
     expect(word).toMatch(/font-weight: [67]00/);
     expect(word).not.toMatch(/caps|font-size/);
   });

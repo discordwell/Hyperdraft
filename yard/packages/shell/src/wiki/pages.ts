@@ -77,6 +77,9 @@ export function foesStood(ids: readonly string[]): void {
   emit();
 }
 
+/** The foes that have stood in front of the player, as pages. */
+export const stoodNow = (): ReadonlySet<string> => stood;
+
 /** A run has come to this act: its pages open, and those of the acts before it. */
 export function reachAct(act: number): void {
   if (!(act > reached)) return;

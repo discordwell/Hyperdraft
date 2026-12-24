@@ -32,8 +32,8 @@ export const bearer: Foe = {
   more: [
     "He comes in without his shield up, so your first Work has the whole course. After that one Work in three is under it, the one before his Bash; on Hard two in three, since he keeps it up through his Bash and lowers it with his Shove. If neither half did more harm, he covers the right one.",
     "What counts is the harm the two halves did in the Work before he sets it, to any foe, by hits or by the Cracks they laid.",
-    "A card laid under it does not fire, unless it digs there: then it digs, and does nothing else. A card that stands is not built.",
-    "What stands there already stays, and does nothing while the shield is over it: it neither fires nor counts, a wall there takes no hit, and a light there is not lit. It works again once he lowers the shield. Things beside the course are not covered.",
+    "A card laid under it does not activate, unless it digs there: then it digs, and does nothing else. A card that stands is not built.",
+    "What stands there already stays, and does nothing while the shield is over it: it neither activates nor counts, a wall there takes no hit, and a light there is not lit. It works again once he lowers the shield. Things beside the course are not covered.",
     "A card partly under the shield is under it. On a course of an odd length the middle block is under it on either side.",
     "If he loses his move, the shield stays as it is, up or down. It is gone when he falls.",
   ],

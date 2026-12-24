@@ -2,7 +2,7 @@
 // what of her is lit, or what she would be with it.
 
 import type { ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef } from "react";
 import { askFor } from "../../../packages/shell/src/art/coming.ts";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { Arrival } from "./arrive.ts";
@@ -20,19 +20,29 @@ import { answered, nextFrame } from "../ship/waits.ts";
 import type { Her as Living, Mark, Part, Told, View } from "./ship.ts";
 import { body as made } from "./ship.ts";
 
-/** The layers behind the page, which fill the window: the water, what a page draws on it, her arms that hold, her, and those of her hands that come before her. */
-export function under(): { readonly water: HTMLElement; readonly sheet: HTMLElement; readonly hold: HTMLElement; readonly her: HTMLElement; readonly front: HTMLElement } {
+const LAYERS = ["water", "sheet", "hold", "her", "front"] as const;
+/** The layers behind a page, which fill the window: the water, what a page draws on it, her arms that hold, her, and those of her hands that come before her. */
+export type Layers = { readonly [K in (typeof LAYERS)[number]]: HTMLElement };
+export function layersIn(at: HTMLElement): Layers {
+  for (const name of LAYERS) at.append(Object.assign(document.createElement("div"), { className: `hf-${name}` }));
+  return layersOf(at);
+}
+function layersOf(at: HTMLElement): Layers {
+  const [water, sheet, hold, her, front] = [...at.children] as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+  return { water, sheet, hold, her, front };
+}
+/** Those of the page. A component asks for its own (`useSea`), for it may stand in what lies open over the page. */
+export function under(): Layers {
   let at = document.getElementById("hf-under");
   // The build drew it into the page's first picture (`first/first.tsx`).
   if (at !== null && at.parentElement !== document.body) takeOver(at);
   if (at === null) {
     at = document.createElement("div");
     at.id = "hf-under";
-    for (const name of ["water", "sheet", "hold", "her", "front"]) at.append(Object.assign(document.createElement("div"), { className: `hf-${name}` }));
     document.body.prepend(at);
+    return layersIn(at);
   }
-  const [water, sheet, hold, her, front] = [...at.children] as [HTMLElement, HTMLElement, HTMLElement, HTMLElement, HTMLElement];
-  return { water, sheet, hold, her, front };
+  return layersOf(at);
 }
 
 /** She is never cut off (asked for so, 2026-12-23): what is pointed at brings her this much nearer, and no nearer than her whole height has room for. */
@@ -137,7 +147,7 @@ const look = (view: View): void => {
 };
 /** Puts her at a place of the page, whole. */
 export function standAt(box: DesignBox, stand: Stand): void { look({ is: "whole", at: inWindow(box, stand), long: stand.w * box.scale }); }
-const inWindow = (box: DesignBox, { x, y }: Stand): { x: number; y: number } => ({ x: x * box.scale + box.offset.x, y: y * box.scale + box.offset.y });
+export const inWindow = (box: DesignBox, { x, y }: Stand): { x: number; y: number } => ({ x: x * box.scale + box.offset.x, y: y * box.scale + box.offset.y });
 /** A part's place in the window, on a page that she is on. */
 export const placeOf = (part: string): ReturnType<Living["place"]> => (ship === null || under().her.style.visibility === "hidden" ? null : ship.place(part));
 
@@ -158,8 +168,14 @@ export type HerProps = Body & {
   /** Parts that are out of sight for now (a container that a hand has lifted), by id. She is not built again for it. */
   readonly hidden?: readonly string[];
 };
+/**
+ * Where a page is drawn: its layers, and she in them. What lies open over the page has all of it for itself (`opened.tsx`),
+ * so that the page under it keeps its own as it is: the hand that is picked there, and her with it.
+ */
+export type Sea = { readonly under: () => Layers; readonly her: () => Living | null; readonly bear: (what: Borne) => void; readonly Her: (props: HerProps) => ReactNode; /** It lies open over a page. */ readonly over: boolean };
 /** Her, on this page: every way of drawing her goes through here (`ship.ts`). */
-export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, dead = false, preview = true, open: opens = true, swings = true, hidden = [] }: HerProps): ReactNode {
+export const Her = (props: HerProps): ReactNode => { const Of = useSea().Her; return <Of {...props} />; };
+function HerHere({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, dead = false, preview = true, open: opens = true, swings = true, hidden = [] }: HerProps): ReactNode {
   const { maybe, lit, will } = usePoint(), view = risen(asked, far);
   // In the new look the very containers that something pointed at would cost light up behind her ribs.
   const pays = wanted ? Math.min(containers, will?.containers ?? containers) : containers;
@@ -267,3 +283,5 @@ export function Tendon({ box }: { readonly box: DesignBox }): ReactNode {
   // The page is drawn larger or smaller than the window: the tendon is reckoned in the window's pixels.
   return <svg className="hf-tendon" aria-hidden="true"><g transform={`scale(${1 / box.scale}) translate(${-box.offset.x} ${-box.offset.y})`}><path ref={shade} className="shade" /><path ref={path} className="cord" /></g></svg>;
 }
+export const SeaContext = createContext<Sea>({ under, her, bear, Her: HerHere, over: false });
+export const useSea = (): Sea => useContext(SeaContext);

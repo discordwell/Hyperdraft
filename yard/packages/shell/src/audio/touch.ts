@@ -23,6 +23,8 @@ const CARD = "[data-card-uid]";
 const THING = "[data-touched]";
 /** What takes no press now. */
 const SHUT = `:disabled, [aria-disabled=true], [data-cant], [${ATTR.whyNot}]`;
+/** A card of the hand raised over its row (ui/hand/Hand.tsx): it is that card still, wherever on it the pointer is. */
+const RAISED = "[data-raised]";
 /** What stands on the page and is not of it: a card in the air, its way back, a cut card's copy. */
 const NOT_THERE = "[data-drag-ghost], [data-drag-back], [data-fx]";
 
@@ -32,6 +34,8 @@ export type Thing = { readonly on: Touched; readonly live: boolean };
 /** Reads what stands at `el`: a card that can be pressed before the control that holds it, else the control. */
 export function thingAt(el: Element | null): Thing | null {
   if (el === null || el.closest(NOT_THERE) !== null) return null;
+  const raised = el.closest(RAISED);
+  if (raised !== null) return { on: { kind: "card", id: raised.getAttribute("data-raised")!, zone: "hand" }, live: raised.closest(SHUT) === null };
   const control = el.closest(CONTROL);
   const card = el.closest(CARD);
   const zone = card?.getAttribute("data-card-zone") ?? undefined;

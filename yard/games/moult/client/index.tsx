@@ -6,6 +6,7 @@
 // build hands in (packages/shell/vite.config.ts), so the copy needs no edit.
 
 import type { LogEntry } from "../../../packages/core/src/index.ts";
+import { signs } from "./signs/key.ts";
 import { howFar, whatBeat } from "../../../packages/protocol/src/index.ts";
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
@@ -29,16 +30,18 @@ import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
 import { pileOf, seeBetter } from "./pages/deck.tsx";
 import { installArrows } from "./pages/arrows.ts";
+import { installTabKeys } from "./pages/tabkeys.ts";
 import { Upright } from "./pages/figures.tsx";
 import { withFeats } from "./pages/feats.ts";
 import { turn } from "./pages/leaf.ts";
 import { withMore } from "./pages/more.ts";
 import { tileOf, views } from "./views.tsx";
 import { cardFace, terms, upgradesOf } from "./pack.tsx";
-import { faceOf } from "./table.tsx";
+import { SHELL_SAYS, faceOf } from "./table.tsx";
 
 installLook();
 installArrows();
+installTabKeys();
 
 const env = import.meta.env as Readonly<Record<string, string | undefined>>;
 /** The game the build is of; a test outside a build reads the template's own name. */
@@ -54,7 +57,7 @@ const client: GameClient<Shape> = {
     hook: env["VITE_YARD_HOOK"] ?? null,
     drawers: { deck: "Deck", map: "Map", relics: "Relics", draw: "Draw pile", discard: "Discard pile" },
     keywords: {},
-    block: { word: "Shell", line: "Stops damage. What is left stays on from turn to turn." },
+    block: { word: "Shell", line: SHELL_SAYS },
     terms,
     // What each kind of card means, its kind tag's tooltip (ask T7-kind-tip): never the card's name again.
     kinds: { attack: "Played to hit a foe.", skill: "Played for what it does, then discarded.", habit: "Stays in play once played, for the rest of the fight.", junk: "Takes a place in your hand and cannot be played." },
@@ -74,7 +77,8 @@ const client: GameClient<Shape> = {
   // What a phone held upright shows until it is turned.
   cover: { scene: Upright },
   upgradesOf,
-  wiki: { cardFace },
+  // `signs`: for the key of our own wiki (wiki/index.ts), which no other part of the shell asks for.
+  wiki: { cardFace, ...{ signs } },
   sort: { face: (c) => faceOf(c as never) },
   skin: skins,
   art,

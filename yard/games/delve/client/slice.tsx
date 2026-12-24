@@ -9,7 +9,6 @@ import type { CardView } from "../../../packages/core/src/index.ts";
 import { dugBy, paysAt } from "./place-times.ts";
 import type { Committed, Slice } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { atBunk } from "./bunk.tsx";
 import { forgeOffers, forgePlaces, forgeStands, forgeTiles } from "./views.tsx";
 import { hintsAfter } from "./hints.tsx";
 import { lineKeyOf } from "./table.tsx";
@@ -80,10 +79,6 @@ export function openingOf(step: Pick<Committed<Shape>, "before" | "after" | "sho
   // Over a boss's name, that this is the act's last fight (T7 r7 fixer, 2026-12-10, looker-first-timer F7: the Great Tor
   // opened like any fight, and nothing said it was the last of Act 1).
   if (fresh && boss !== undefined) return { over: `Act ${actWord(step.after.inner.run.act)}'s last fight`, title: boss.name };
-  // LN117 (2) (2026-12-11, the maintainer): a fight the run went straight on to, with no run page before it (a row of
-  // the map with one way on, core run/days.ts `startDay`), opens with its name over its first frame, and a harder one
-  // says that it is.
-  if (wentStraightOn(step)) return { over: game.content.cases[after.case.id]?.tier === "elite" ? "A harder fight" : null, title: after.case.name };
   // Any other fight opens with its room's name over the stage, and says nothing more (2026-12-23, content/told.ts).
   return fresh ? { over: null, title: after.case.name } : null;
 }
@@ -100,19 +95,6 @@ export function handOpened(step: Pick<Committed<Shape>, "before" | "after">, loc
   if (now.view !== "encounter" || (was.view === "encounter" && was.case.id === now.case.id)) return { hand: last, more: [] };
   const uids = now.hand.map((c) => c.uid as unknown as number);
   return { hand: uids.length, more: last === null || uids.length <= last ? [] : uids.slice(last) };
-}
-
-/**
- * Whether a step went straight on to a fight of this act that the player did not choose: from a page that was not the
- * run page, or from the bunk's as its night was spent (a row of the map with one way on, taken as the step came to it: core
- * run/days.ts `startDay`; LN117 (2)). An act's first fight and its boss open by their own lines, and are not these.
- */
-export function wentStraightOn(step: Pick<Committed<Shape>, "before" | "after">): boolean {
-  const was = step.before.inner.screen;
-  const after = step.after.inner.screen;
-  if (after.view !== "encounter" || (was.view === "board" && !atBunk(step.before)) || (was.view === "encounter" && was.case.id === after.case.id)) return false;
-  if (step.before.inner.run.act !== step.after.inner.run.act) return false;
-  return !after.enemies.some((e) => game.content.enemies[e.enemy]?.role === "boss");
 }
 
 const leavesReward = (step: Pick<Committed<Shape>, "before" | "after">): boolean => step.before.inner.screen.view === "reward" && step.after.inner.screen.view !== "reward";
@@ -160,11 +142,10 @@ export function nightOf(step: Pick<Committed<Shape>, "before" | "after" | "actio
   const card = (o: Committed<Shape>["before"]) => o.inner.run.deck.find((c) => String(c.uid) === uid);
   const was = card(step.before);
   const is = card(step.after);
-  const tiles = forgeTiles(step.before, step.before.legal).length;
-  if (on === "sit" && is !== undefined) return { on, tiles, uid: is.uid as unknown as number, tier: is.tier };
+  if (on === "sit" && is !== undefined) return { on, uid: is.uid as unknown as number, tier: is.tier };
   if (on !== "burn" || was === undefined) return null;
   const copies = (o: Committed<Shape>["before"]) => o.inner.run.deck.filter((c) => c.card === was.card && c.tier === was.tier).length;
-  return { on, tiles, card: was, n: copies(step.before) - copies(step.after) };
+  return { on, card: was, n: copies(step.before) - copies(step.after) };
 }
 
 /** What a step gave to keep at an event, dug or chosen at, at the trader's, or on a night at the forge (`night`); null for any other step. */

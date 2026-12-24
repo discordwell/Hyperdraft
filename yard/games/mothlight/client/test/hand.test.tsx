@@ -141,3 +141,21 @@ it("a card a thief takes flies to that thief's beak, and back from there as it f
     expect(does(weak, "play", thief.uid).beats).toContainEqual({ beat: "card", uid: card.uid, from: card.by, to: "hand" });
   }
 });
+
+it("the last card played flies to the Sexton as the turn ends, goes under his spade and not down a throat, and comes back as he falls", () => {
+  const does = (s: Shape["state"], wants: string) => {
+    const before = client.engine.observe(s), key = client.engine.legal(before).find((l) => l.key === wants)!.key, r = client.engine.step(s, key);
+    if (!r.ok) throw new Error(r.reason);
+    const obs = client.engine.observe(r.state), cues = cuesOf(client.engine.shown(r.log, before, obs)), at = { view: client.engine.present(s), obs, before, level: "lively" } as const;
+    return { state: r.state, cues, beats: cues.flatMap((cue) => client.cues.beats(cue, at)) };
+  };
+  const cards = Array.from({ length: 10 }, () => "beam"), first = room(cards, { room: "2_under" }), sexton = enc(first).enemies[0]!.uid;
+  const turn = does(does(first, `play:1:${enemyId(sexton)}`).state, "endTurn:");
+  expect(turn.cues.flatMap((cue) => playedBy(cue, null) ?? [])).toContainEqual({ uid: 1, to: "taken" });
+  expect(turn.beats).toContainEqual({ beat: "own", move: say.takes, who: enemyId(sexton), ms: 0 });
+  expect(turn.beats.filter((b) => b.beat === "pose" && b.pose.startsWith("gulp"))).toEqual([]);
+  const weak = structuredClone(turn.state);
+  enc(weak).enemies.find((e) => e.uid === sexton)!.hp = 1;
+  const blow = client.engine.legal(client.engine.observe(weak)).find((l) => l.action.t === "play" && l.action.target === sexton)!.key;
+  expect(does(weak, blow).beats).toContainEqual({ beat: "card", uid: 1, from: "taken", to: "hand" });
+});

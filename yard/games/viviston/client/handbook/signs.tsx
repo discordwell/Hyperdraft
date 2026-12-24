@@ -2,6 +2,7 @@
 // page, is read at once without turning anything, and the whole wiki is one press away (asked for so, 2026-12-23).
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
+import { closes } from "../../../../packages/shell/src/ui/click.ts";
 import { picture } from "../../look/art.ts";
 import { BODY } from "../../look/body/sperm.ts";
 import { doors, nowAt } from "../../look/doors.ts";
@@ -78,7 +79,7 @@ export function Signs({ on, go, close }: { readonly on: OnPage; readonly go: (pa
   const list = (lines: readonly SignLine[], rows: number): ReactNode => lines.length > 0 && <ul style={{ ["--rows" as string]: Math.min(rows, lines.length) }}>{lines.map(row)}</ul>;
   return (
     <Hovers go={go}>
-      <div ref={root} className="hb hb-signs" data-shelf="how" tabIndex={-1}>
+      <div ref={root} className="hb hb-signs" data-shelf="how" tabIndex={-1} /* a press beside them takes them away (asked for so by the owner, 2026-12-24) */ onClick={(e) => { if (e.target instanceof Element && e.target.closest("a, button, li") === null) closes(close)(e); }}>
         <header><h1>{BOOK.signs}</h1><button type="button" className="hb-signs-close" aria-label={BOOK.close} onClick={close}><Mark name="close" size={24} /></button></header>
         <div>{list(page, page.length > 10 && k === 1 ? 7 : 5)}{list(bar.filter((s) => s.id !== "siege" || harderAt(on.lights) > 0), 5)}</div>
         <footer><button type="button" className="hb-press" data-control="wiki-whole" onClick={() => go(null)}>{BOOK.whole}</button></footer>

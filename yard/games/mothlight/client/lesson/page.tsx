@@ -79,7 +79,7 @@ function Led({ box, model }: Props): ReactNode {
   }, [store]);
   return (
     <span ref={mark} data-still-lesson={pace === 0 ? "" : undefined}>
-      <style>{`${lessonStyle}\n[data-region="lesson"] { --u: ${unitOf(box)}px; }`}</style>
+      <style>{`${lessonStyle}\n[data-region="lesson"] { --u: ${unitOf(box)}px; }${said !== null && said.at + 1 < said.of ? '\n[data-region="lantern"] [data-on="win"] { display: none; }' : ""}`}</style>
     </span>
   );
 }

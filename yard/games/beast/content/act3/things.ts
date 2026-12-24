@@ -174,9 +174,9 @@ export const KEY_STEP = 4;
  * for good" and "what comes back is less each time"). A deck with few bars ran him in, burst the cage and met him at half
  * his nerve again, for as long as it liked. Cornered is every thing's; the nerve is his own (`ThingData.wanes`).
  */
-const OUT_AGAIN = { name: "Out Again", says: "Each time your cage bursts, he gets out with half as much nerve left as the time before, and hits half again as hard." };
+const OUT_AGAIN = { name: "Out Again", says: "Each time your cage bursts, he gets out needing half as much Fright as the time before, and hits half again as hard." };
 /** What his door does where a turn's Block holds (`swing`), as his wiki page says it: in the fight END TURN and he show it (2026-12-22). */
-const SWINGS_BACK = { name: "His Own Door", says: `Block his whole hit, and his door swings back on him: ${DOOR_SWINGS} Fright. It shuts him in, whatever the bars, if that is the last of his nerve.` };
+const SWINGS_BACK = { name: "His Own Door", says: `Block his whole hit, and his door swings back on him: ${DOOR_SWINGS} Fright. It shuts him in, whatever the bars, if that breaks him.` };
 /** The things out at which his door lets nobody more in: the row a fight's screen lays. */
 const OUT_MOST = 3;
 /** The turn his little door stands open: the first in his line comes in, while fewer than three things are out, and he hits nobody, his next hit over his head. */

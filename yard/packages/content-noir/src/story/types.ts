@@ -118,8 +118,6 @@ export type DayOffStory = {
   /** At most 15 words. */
   readonly line: Words;
   readonly lineWhen?: readonly When<Words>[];
-  readonly hands?: HandOn;
-  readonly knows: readonly Circle[];
 };
 
 /**

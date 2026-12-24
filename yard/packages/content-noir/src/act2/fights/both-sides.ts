@@ -49,9 +49,9 @@ export const bothSides: Fight = {
     id: BOTH_SIDES, name: "Both Sides of the Street", act: 2, tier: "normal", street: false,
     // It is always the day before the vote, so nobody has had longer to get ready.
     grows: { days: [2, 9], healthBps: [10000, 10000] },
-    mech: says(`A Special you hit comes for you. Until you stop the truck it hits you and the strikers, ${TRUCK} harder each turn.`, "A Special you hit comes for you", {
+    mech: says(`A Special you hit comes for you. Until you stop the truck it hits you and the strikers, ${TRUCK} harder each turn.`, "A Special you hit comes for you", { pic: "fist" }, {
       rule: {
-        id: "two_sides", third: { until: STOP_IT, short: "The truck is coming" },
+        id: "two_sides", third: { until: STOP_IT, short: "The truck is coming", sign: { pic: "truck", n: `+${TRUCK}` } },
         sides: [
           { who: STRIKER, against: [SPECIAL, STRAKE], at: { ...movesOf(DEPUTIES, picketSign), [STRAKE]: picketSign[DEPUTIES.length]!.id }, alone: holdsTheLine.id },
           { who: SPECIAL, against: [STRIKER], at: movesOf(PICKET, axeHandle), alone: comes.id, spare: comes.id },

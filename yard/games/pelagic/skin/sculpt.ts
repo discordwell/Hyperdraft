@@ -126,6 +126,8 @@ export class Joint extends T.Group {
   distant = false
   /** One seen larger than any other: no corner of it shows. Its joints are so too. */
   smooth = false
+  /** The other way it can lie, as `bends` laid it. */
+  protected bent: Bend | null = null
   /** It is a flat drawing's (profile.ts), where no part of it can lie half over another. */
   readonly flat: boolean = false
   detail: boolean
@@ -155,6 +157,45 @@ export class Joint extends T.Group {
       j.xyz = []; j.normal = []; j.pigment = []; j.triangles = []; j.inner = []
     })
   }
+  /** All of it that is there runs along one line; it can lie along another too (`lies`), and whatever hangs on it goes with it. */
+  bends(from: readonly Knot[], to: readonly Knot[]) { this.bent = bend(from, to) }
+  /**
+   * How far it has gone over to its other line, 0 to 1; how much of it is pale, from its end inward; and how pale the rest
+   * is. Costs nothing while none of them changes.
+   */
+  lies(over: number, tip: number, wan: number) {
+    const mesh = this.children.find((c): c is T.Mesh<T.BufferGeometry> => c instanceof T.Mesh)
+    if (!mesh || !this.lain && !over && !tip && !wan) return
+    const g = mesh.geometry, { bent } = this, all = this.lain ??= { over: 0, tip: 0, wan: 0, of: layings(g, bent) }
+    if (bent && Math.abs(all.over - over) > .001) {
+      all.over = over
+      for (const [name, [rest, other]] of Object.entries(all.of.lines)) {
+        const at = g.getAttribute(name) as T.BufferAttribute, to = at.array
+        for (let i = 0; i < to.length; i++) to[i] = rest[i]! + (other[i]! - rest[i]!) * over
+        at.needsUpdate = true
+      }
+      for (const j of this.children) if (j instanceof Joint) {
+        const rest = j.userData['rest'] as T.Vector3 | undefined ?? (j.userData['rest'] = j.position.clone())
+        j.position.copy(rest).lerp(bent.at(rest).v, over)
+      }
+    }
+    if (Math.abs(all.tip - tip) + Math.abs(all.wan - wan) > .001) {
+      Object.assign(all, { tip, wan })
+      const at = g.getAttribute('pigment') as T.BufferAttribute, to = at.array, { pigment: was, along } = all.of
+      for (let i = 0; i < along.length; i++) {
+        const k = Math.max(wan, WAN.most * paleAt(along[i]!, tip))
+        for (let n = 0; n < 3; n++) to[4 * i + n] = was[4 * i + n]! + (WAN.ink[n]! - was[4 * i + n]!) * k
+      }
+      at.needsUpdate = true
+    }
+  }
+  /** How much of its colour a corner of it still has, 0 to 1. */
+  colourAt(corner: number): number {
+    if (!this.lain) return 1
+    const { tip, wan, of } = this.lain
+    return 1 - Math.min(1, Math.max(wan, WAN.most * paleAt(of.along[corner] ?? 0, tip)) / WAN.most)
+  }
+  private lain: { over: number, tip: number, wan: number, readonly of: ReturnType<typeof layings> } | null = null
   /** `under`: how much of its underside's colour each corner has, where that is not the side that lies below. */
   paint(g: T.BufferGeometry, color: string, finish = 0, underside?: string, under?: readonly number[], to = this.triangles) {
     const v = g.getAttribute('position'), n = g.getAttribute('normal')
@@ -257,6 +298,48 @@ export class Joint extends T.Group {
     this.paint(new T.SphereGeometry(1, 14, 6, 0, 2 * PI, 0, PI / 2).rotateX(LID).scale(r * 1.05, r, r), color, finish, belly)
     this.tube(lash, lashOf(r), 1)
   }
+}
+
+/** What is left of the colour of an arm of Maren's without strength, and how far it has gone there. */
+export const WAN = { color: '#edf3f2', ink: new T.Color('#edf3f2').convertLinearToSRGB().toArray(), most: .95 } as const
+/** Whether what lies `along` of the way from an arm's root to its end is pale, where `tip` of it is, from its end inward. */
+const paleAt = (along: number, tip: number) => T.MathUtils.smoothstep(along, 1 - 1.14 * tip, 1.14 - 1.14 * tip)
+
+/** From one line to another with as many knots: where a point beside the first lies beside the second, and how what points somewhere there is turned. */
+export type Bend = { at(v: T.Vector3): { readonly v: T.Vector3, readonly turn: T.Quaternion, /** How much thinner it is there. */ readonly k: number, /** How far along what is seen of it. */ readonly along: number } }
+const FINE = 72
+function bend(from: readonly Knot[], to: readonly Knot[]): Bend {
+  const line = (knots: readonly Knot[]) => {
+    const curve = new T.CatmullRomCurve3(knots.map(([x, y, z]) => new T.Vector3(x, y, z))), n = knots.length - 1
+    return Array.from({ length: FINE + 1 }, (_, i) => {
+      const u = i / FINE, k = Math.min(n - 1, Math.floor(u * n)), way = curve.getTangent(u)
+      const up = new T.Vector3(-way.y, way.x, 0).normalize(), front = new T.Vector3().crossVectors(way, up).normalize()
+      return { at: curve.getPoint(u), r: Math.max(.05, T.MathUtils.lerp(knots[k]![3], knots[k + 1]![3], u * n - k)), turn: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(way, up, front)) }
+    })
+  }
+  const [a, b] = [line(from), line(to)], far = [0]
+  for (let i = 1; i < a.length; i++) far.push(far[i - 1]! + a[i]!.at.distanceTo(a[i - 1]!.at))
+  return {
+    at(v) {
+      let i = 0, near = Infinity
+      // Beside a line that rolls up, the turn it lies on is the one it is as far from as that is thick.
+      a.forEach((q, n) => { const d = q.at.distanceTo(v) / (q.r + 1); if (d < near) [near, i] = [d, n] })
+      const [p, q] = [a[i]!, b[i]!], k = q.r / p.r, turn = q.turn.clone().multiply(p.turn.clone().invert())
+      // Its first sixth is under her skin.
+      return { v: v.clone().sub(p.at).multiplyScalar(k).applyQuaternion(turn).add(q.at), turn, k, along: Math.max(0, (far[i]! / far.at(-1)! - .16) / .84) }
+    },
+  }
+}
+/** Each corner of a drawing as it lies and as it would lie bent, how far along it is, and its own colours. */
+function layings(g: T.BufferGeometry, by: Bend | null) {
+  const pigment = Float32Array.from(g.getAttribute('pigment').array), points = g.getAttribute('position'), at = new T.Vector3()
+  const to = Array.from({ length: points.count }, (_, i) => by?.at(at.fromBufferAttribute(points, i).clone()))
+  const lines = !by ? {} : Object.fromEntries(['position', 'normal', 'outward'].map(name => {
+    const all = g.getAttribute(name), rest = Float32Array.from(all.array), other = new Float32Array(rest.length)
+    to.forEach((q, i) => (name === 'position' ? q!.v : at.fromBufferAttribute(all, i).applyQuaternion(q!.turn)).toArray(other, 3 * i))
+    return [name, [rest, other] as const]
+  }))
+  return { lines, pigment, along: to.map(q => q?.along ?? 0) }
 }
 
 /** How far a lid that is down has come past the middle of the eye, as an angle on it. */

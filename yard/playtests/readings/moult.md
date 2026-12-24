@@ -1,9 +1,10 @@
-# Moult: the build whose late rooms open with a blow (a63e28c49) and the mended Dowager (983742206), read by hand by 14:23 UTC on 23 December 2026
+# Moult: the same five starts by hand on Hard (93e55f0000), read by 01:40 UTC on 24 December 2026
 
-- **A strong human still wins on Hard with a finished deck.** All 28 late fights were won: 24 on the first build, four against The Dowager on the second. They are doors of runs that had won before, so this says how the fights play, not how many runs are won.
-- **The first turn is a question again.** In 15 fights that open with a blow the first moult came on turn 1 in 13, and in 11 the room decided it. On the build before, waiting for turn 2 was the habit. The blows are paid in jars: 11 health in all 15 fights, but a jar in 12 of them.
-- **The best opening is the Sabre Wasp's:** a full shell is what makes her worse. The weakest is Two Coursers: 54 damage at once asks for a jar, not for a choice.
-- **Perkin Loy is a real last fight now.** He struck from his last shell in all five fights (one of five before), took 7 to 14 turns and 0 to 57 health. Four of five readers call him hard but fair.
-- **The Dowager's new rule is a wall more than a question.** She holds at a quarter in the turn she climbs out, but she does nothing in it, so a strong deck waits a turn and loses nothing.
-- **What to change first:** let The Dowager strike as she climbs out; let one Courser run while the other looks; give the Doorhead and the Master Gunner something to do on turn 1; and say that Loy's falling shell is not yet his strike.
-- How: nine readers, each playing card by card from the first turn of late fights, with the decks finished runs had there. They had notes of the earlier fight at the same door, which helps them a little. The computer players were not run on these builds.
+- **A strong human wins most runs on Hard.** Four of five were won, as many as on the build before (df02c35a40).
+- **The first two rooms ask nothing.** Trap-jaw and Lousy Watchman cost nobody any health in ten meetings. In the whole wood 22 of 28 ordinary rooms cost nothing. Annis Thrupp is what hurts there, when her Cutter finds you Soft on turn 2.
+- **Who comes in during a fight is seen a turn before, and it changes the turn.** The five played in a terminal, and one line of it misled them all: the dead Blackbeetles getting up without their heads read as two fresh ones. The game's own page shows it right.
+- **Perkin Loy is lighter than he was, and still the one who ends a run.** He took 9, 3, 0 and 11 from the winners, where the same starts paid 44, 48, 19 and 26 before. The deck that lost was built on Bill of Fare: every card is gone for the fight once played, and none that gives Shell was left for his last two shells.
+- **What felt unfair:** nothing says how many shells Loy still has to come. Three of the five named it.
+- **What you take decides the run.** On the same 24 starts the game's own strongest computer player won none with the starting deck, two with cards picked by chance and seven with cards it chose.
+- **What to change first:** show how many shells Loy still has, which the next build does, and give the first two rooms something to lose.
+- How: five readers, each playing one run card by card from the start, on the starts of the page before. Room by room for older builds: [moult-rooms.md](moult-rooms.md).

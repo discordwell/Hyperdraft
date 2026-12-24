@@ -19,6 +19,9 @@ export function shadeStops(s: { readonly bandTop: number; readonly unit: number;
   return { top: Math.min(s.bandTop - s.unit * 0.08, full - 1), full, edge };
 }
 
+/** It as a gradient, of a box that begins at `st.top`. */
+export const shadeCss = (st: ShadeStops): string => `linear-gradient(to bottom, ${[st.top, (st.top + st.full) / 2, st.full, st.edge].map((y) => `color-mix(in srgb, var(--stage-shade) ${Math.round(shadeAt(y, st) * 100)}%, transparent) ${Math.round(y - st.top)}px`).join(", ")})`;
+
 /** The shade's strength at screen row `y`, 0 to 1. */
 export function shadeAt(y: number, st: ShadeStops): number {
   const a = st.full < st.edge ? skin.stage.shadeAlpha : 1;

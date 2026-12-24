@@ -22,7 +22,7 @@ const STAYS = (Object.keys(KINDS) as KindKey[]).filter((k) => {
 
 export const DOUBLE_OR_NOTHING: DealFile = {
   name: "Double or Nothing",
-  face: "The course is twice as long, and you start with twice as many edges and Braces. No edge can touch another edge. No wall and nothing that stays on its block can be laid.",
+  face: "The course is twice as long, and you start with twice as many tools and Braces. No tool can touch another tool. No wall and nothing that stays on its block can be laid.",
   sets: {
     "tuning.mech.course.lengths": COURSE_TUNING.lengths.map((n) => n * LONGER),
     starterDeck: STARTER.filter((k) => k !== "wall").flatMap((k) => (TWICE.includes(k) ? [k, k] : [k])).map(kindId),

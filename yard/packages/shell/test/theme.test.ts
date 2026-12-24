@@ -58,13 +58,14 @@ describe("the skins' tokens", () => {
   });
 
   // A component reads its colours, sizes and faces through var(--...). A name the skin does not define would draw
-  // nothing (or the browser's default), and a palette reset could never reach it.
+  // nothing (or the browser's default), and a palette reset could never reach it. One that says what stands without it is
+  // a game's to set (`var(--plate-rows, 6px)`).
   it("reads no custom property in the shell that the skin does not define", () => {
     const defined = new Set(Object.keys(skinVars(tinySkin)));
     const fs = files(SHELL_SRC).map((f) => ({ rel: relative(YARD, f), text: readFileSync(f, "utf8") }));
     const local = new Set<string>();
     for (const { text } of fs) for (const m of text.matchAll(/["'`\s{;(](--[a-z0-9-]+)["']?\s*:/g)) local.add(m[1]!);
-    const bad = fs.flatMap(({ rel, text }) => [...text.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]!).filter((v) => !defined.has(v) && !local.has(v) && !/^--(hp|rarity|game)-/.test(v)).map((v) => `${rel}: ${v}`));
+    const bad = fs.flatMap(({ rel, text }) => [...text.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((m) => m[1]!).filter((v) => !defined.has(v) && !local.has(v) && !/^--(hp|rarity|game)-/.test(v)).map((v) => `${rel}: ${v}`));
     expect(bad).toEqual([]);
   });
 

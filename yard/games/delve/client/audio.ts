@@ -19,7 +19,7 @@ import { MINERS, drawMiners, type MinersId } from "../audio/miners.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { placed } from "./blow-sounds.ts";
 import { saidNow } from "./no.ts";
-import { bossNears, nextMusic, takeBeds } from "./skin/quiet.ts";
+import { bossNears, climbing, musicAfter, takeBeds } from "./skin/quiet.ts";
 import type { DelveEvent, Model, Shape } from "./shape.tsx";
 import { walksOn } from "./turns.ts";
 import { onSounds } from "./walk.tsx";
@@ -94,10 +94,11 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
   return {
     sounds: SOUND_TABLE,
     beds: { ...beds, ...MINING } as Readonly<Record<string, AudioBed>>,
-    event: eventSound,
+    // Her steps are heard as a lost run's page climbs, and nothing over them (climb.tsx).
+    event: (e) => (e.e === "runEnded" && climbing() !== null ? null : eventSound(e)),
     beat: (b) => (b.beat === "hit" || b.beat === "status" || b.beat === "defeat" ? null : beatSound(b)),
     page: (from, to, _, model) => {
-      if (from === "fight") nextMusic();
+      if (from === "fight") musicAfter();
       const act = from === "run" && to === "fight" && model !== null ? bossAct(model) : null;
       // Once the page has asked for his music.
       if (act !== null) queueMicrotask(() => bossNears(act));

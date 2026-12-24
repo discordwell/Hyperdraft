@@ -7,13 +7,16 @@ import { stageResolution } from "../../../../packages/shell/src/stage/resolution
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
+import { STILL } from "../../../../packages/shell/src/app/early.ts";
+import { paintedStill } from "../../../../packages/shell/src/art/coming.ts";
 import { useEarlyPainting } from "../../../../packages/shell/src/art/use-coming.ts";
 import { GROUND, INK as I, tone, type Lighting } from "../skin.tsx";
 import type { Night, Place } from "../shape.tsx";
 import { HERO, HERO_OUT } from "../shape.tsx";
 import { useLively } from "../lively.ts";
 import { live } from "./alive.ts";
-import { flat, surface } from "./paint.ts";
+import { STEP } from "./lives.ts";
+import { cellsOf, surface, written } from "./paint.ts";
 import { DigScene, ROWS, type DigRoom } from "./digs.ts";
 import { brink, grassAt, room as placeRoom, unitOf } from "./rooms.ts";
 import { OVER_ROW, groundOf, rowOf, type Hour } from "../plan.ts";
@@ -27,9 +30,10 @@ import { cached, type Raster } from "./voxels.ts";
 import { wayside, type Glows, type How, type Stop } from "./wayside.ts";
 import { entrance, garden, roadside, titleHero } from "./world.ts";
 import { batch, type Stamp } from "./batch.ts";
-import { NAME, name } from "./name.ts";
+import { benchTop, type Bench } from "./bench.ts";
+import { NAME, lantern, name } from "./name.ts";
 import { keepsTime, knocks, nearing } from "./quiet.ts";
-import { KNOCK, TitleLife, knocksBy } from "./title.ts";
+import { KNOCK, TitleLife, knocksBy, titleStill } from "./title.ts";
 
 /**
  * The voxel stage's buffer for a box `w` by `h` at the app's `scale`, on a screen of `dpr`. On a phone it takes the shell's
@@ -51,8 +55,8 @@ export function fitCanvas(canvas: HTMLCanvasElement, w: number, h: number, scale
   }
 }
 
-/** The scenes painted whole behind a page: the title's mine entrance, the garden a run begins in, the reward room, the stall by the road, the bunk at night, an event's place, and The King's hall. */
-type Scene = "title" | "garden" | "reward" | "trader" | "rest" | "event" | "king";
+/** The scenes painted whole behind a page: the title's mine entrance, the garden a run begins in, the reward room, the stall by the road, the bunk at night, an event's place, The King's hall, and her workbench. */
+type Scene = "title" | "garden" | "reward" | "trader" | "rest" | "event" | "king" | "bench";
 
 /** A scene as wide as its page's shape, in texels. The page paints it again when it is given another. */
 type Painting = (w: number, h: number) => Raster;
@@ -60,7 +64,8 @@ type Painting = (w: number, h: number) => Raster;
 /** How wide a scene on a page `w` by `h` is painted, in texels. */
 export const texelsAcross = (w: number, h: number): number => Math.round(ROWS*w/h);
 
-function Scenery({ scene, paints, light = 0, wears }: { scene: Scene; paints: Painting; light?: Lighting; wears?: CSSProperties }) {
+/** `of`: the size of its one painting, for a scene that is the same in every window and only cut by it (`wears` says where). */
+function Scenery({ scene, paints, light = 0, wears, of }: { scene: Scene; paints: Painting; light?: Lighting; wears?: CSSProperties; of?: { readonly w: number; readonly h: number } }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const form = useForm(), lively = useLively();
   useLayoutEffect(() => {
@@ -69,10 +74,11 @@ function Scenery({ scene, paints, light = 0, wears }: { scene: Scene; paints: Pa
     function paint() {
       const { clientWidth: w, clientHeight: h } = el;
       if (!w || !h) return;
-      fitCanvas(el, w, h, 1, form);
+      if (of === undefined) fitCanvas(el, w, h, 1, form);
+      else [el.width, el.height] = [of.w, of.h];
       const ctx = el.getContext("2d")!;
       rests();
-      rests = live(ctx, paints(texelsAcross(w, h), ROWS), light, lively);
+      rests = live(ctx, of === undefined ? paints(texelsAcross(w, h), ROWS) : paints(of.w, of.h), light, lively);
     }
     paint();
     const resize = new ResizeObserver(paint);
@@ -81,22 +87,29 @@ function Scenery({ scene, paints, light = 0, wears }: { scene: Scene; paints: Pa
       resize.disconnect();
       rests();
     };
-  }, [scene, paints, light, form, lively]);
+  }, [scene, paints, light, form, lively, of]);
   return <canvas ref={canvas} data-cinema={scene} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated", ...wears }} />;
 }
 
-/** The title's scene as it was last painted, which what lives on it is drawn over. */
-const mines = cached(2, key => entrance(...JSON.parse(key) as [number, number]));
-const mine: Painting = (w, h) => mines(JSON.stringify([w, h]));
+/** The title's painting: as wide as the widest page shows of it, three to one, with her where a share of it is a whole cell. */
+const MINE = { w: 500, h: ROWS } as const;
+/** The title's scene as it was painted, which what lives on it is drawn over. */
+const mine: Painting = (() => {
+  let made: Raster | null = null;
+  return () => made ??= entrance(MINE.w, MINE.h);
+})();
+/**
+ * How every page lays the title's painting: over the whole of itself and cut at its sides, she at her own share of its width.
+ * It is how the copy that stands before the script lies too (`useEarlyPainting`), so the one takes the other's place cell for
+ * cell in any window (2026-12-23: the lamps and the stones jumped by up to 14 cells there).
+ */
+const LAID: CSSProperties = { objectFit: "cover", objectPosition: `${100*titleHero.x}% ${100*titleHero.y}%` };
 
 /** The title's scene. Until the page's script has come and paints it, the page shows it as the build painted it (the YARD kit, 2026-12-22: half the title was plain blue for nine seconds on the owner's line). */
 export function Descent() {
-  const early = useEarlyPainting("title", shape => {
-    const mine = entrance(Math.round(168*shape), 168);
-    return flat(mine, "hero", "idle", mine.w*titleHero.x, mine.h*titleHero.y, mine.h*titleHero.height);
-  }, titleHero);
+  const early = useEarlyPainting("title", () => titleStill(MINE.w, MINE.h), titleHero);
   return <>
-    <Scenery scene="title" paints={mine} wears={early} />
+    <Scenery scene="title" paints={mine} of={MINE} wears={{ ...LAID, ...early }} />
     <AtTheGate />
   </>;
 }
@@ -120,17 +133,10 @@ function AtTheGate() {
       ctx.drawImage(image, x, y, w, h);
     };
     const draw = () => life?.draw(stamp, () => ctx.clearRect(0, 0, el.width, el.height), performance.now()-began, lively);
-    function fit() {
-      const { clientWidth: w, clientHeight: h } = el;
-      if (!w || !h) return;
-      [el.width, el.height] = [texelsAcross(w, h), ROWS];
-      ctx!.imageSmoothingEnabled = false;
-      life = new TitleLife(el.width, ROWS, mine(el.width, ROWS));
-      draw();
-    }
-    fit();
-    const resize = new ResizeObserver(fit);
-    resize.observe(el);
+    [el.width, el.height] = [MINE.w, MINE.h];
+    ctx.imageSmoothingEnabled = false;
+    life = new TitleLife(MINE.w, MINE.h, mine(MINE.w, MINE.h));
+    draw();
     const early = setTimeout(() => lively && life?.ready(), KNOCK.first/2);
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
@@ -147,10 +153,9 @@ function AtTheGate() {
       stood = { began, seen: performance.now() };
       cancelAnimationFrame(frame);
       clearTimeout(early);
-      resize.disconnect();
     };
   }, [lively]);
-  return <canvas ref={canvas} data-at-the-gate="" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", imageRendering: "pixelated", pointerEvents: "none" }} />;
+  return <canvas ref={canvas} data-at-the-gate="" aria-hidden="true" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", ...LAID, imageRendering: "pixelated", pointerEvents: "none" }} />;
 }
 
 /** A scene under a page's own things, in none of their room. */
@@ -256,6 +261,12 @@ const hall: Painting = (w, h) => placeRoom("hall", w, h);
 /** The King's hall as his fight has it, with nobody in it (king-page.tsx). */
 export function KingsHall() {
   return <Behind scene="king" place="hall" paints={hall} />;
+}
+
+/** Her workbench, the settings' (bench.ts), with nothing on it that moves. */
+export function Workbench({ bench }: { readonly bench: Bench }) {
+  const paints = useMemo((): Painting => () => benchTop(JSON.stringify(bench)), [bench]);
+  return <Behind scene="bench" paints={paints} />;
 }
 
 /** The trader's stall by the road (world.ts `roadside`; 2026-12-23), on the act's own ground, its cart where the page's wares stand on it. Nobody is there. */
@@ -500,11 +511,30 @@ export function Theatre(props: StageProps) {
   </div>;
 }
 
-/** The name as the page stands it: a picture written into the page, so that it is there before the script and the same after it. */
-const NAMED = (() => {
+/** A picture of the page's rules, written into the page: before the script it is the build's own small copy of it, which has the same cells (as a drawing the name was 85 kB of the page, 2026-12-23). */
+const inRules = (key: string, paints: () => Raster): (() => string) => {
   let made: string | null = null;
-  return () => made ??= `url("data:image/svg+xml,${encodeURIComponent(name().svg({ w: NAME.w, h: NAME.h })).replace(/'/g, "%27")}")`;
-})();
+  return () => `url("${paintedStill(key, () => cellsOf(paints())) ?? (made ??= written(paints()))}")`;
+};
+/** The name as the page stands it, there before the script and the same after it; and its lantern's light. */
+const NAMED = inRules("name", name), FLICKERS = inRules("lantern", () => lantern().looks);
+/** Where the name stands: in the place of the title's words for it, and of the page's behind NEW RUN. */
+const NAME_AT = ":is(.mine-title [data-region=title] h1,.mine-title [data-region=new-run]>h2)";
+/**
+ * The lantern by the name flickers as every lamp here does (2026-12-23, as asked: "something small in it lives from the first
+ * moment"), by the page's rules alone, so that it does before the script too and goes on as that comes. With motion off, the
+ * game's or the system's, it burns as painted. For the skin's sheet (index.tsx), which both pages have.
+ */
+export function lanternCss(): string {
+  const { many, seen } = lantern(), at = (n: number) => `{background-position-x:${rounded(100*n/(many-1))}%}`;
+  const steps = seen.flatMap((n, i) => i === 0 || n !== seen[i-1] ? [`${rounded(100*i/seen.length)}%${at(n)}`] : []);
+  return `${NAME_AT}::after{content:"";position:absolute;inset:0;background-size:${100*many}% 100%;background-repeat:no-repeat}
+@media (prefers-reduced-motion:no-preference){.mine-title[data-lively] ${NAME_AT.replaceAll(".mine-title ", "")}::after{animation:delve-lantern ${Math.round(seen.length*STEP)}ms step-end infinite}}
+[${STILL}] ${NAME_AT}::after{animation:none!important}
+@keyframes delve-lantern{${steps.join("")}}
+`;
+}
+const rounded = (x: number): number => Math.round(x*1e3)/1e3;
 /** How far down the title's page what is written under the name begins, px. */
 const titleLine = (h: number, phone: boolean) => phone ? Math.round(h*.4) : Math.round(h/2)-136;
 /**
@@ -519,7 +549,8 @@ export function nameStyle(w: number, h: number, phone: boolean): string {
   return `
   .mine-title [data-region=title]{isolation:isolate;justify-content:flex-start!important;padding-top:${line}px!important}
   .mine-title [data-words=story]{text-shadow:0 1px 3px ${I.coal},0 0 8px ${I.coal}}
-  :is(.mine-title [data-region=title] h1,.mine-title [data-region=new-run]>h2){position:absolute;z-index:-1;left:${phone ? 0 : half/2-wide/2}px;top:${line-NAME.line*cell}px;width:${wide}px;height:${NAME.h*cell}px;margin:0;overflow:hidden;color:transparent;text-shadow:none;background:${NAMED()} 0 0/100% 100% no-repeat;image-rendering:pixelated}
+  ${NAME_AT}::after{background-image:${FLICKERS()}}
+  ${NAME_AT}{position:absolute;z-index:-1;left:${phone ? 0 : half/2-wide/2}px;top:${line-NAME.line*cell}px;width:${wide}px;height:${NAME.h*cell}px;margin:0;overflow:hidden;color:transparent;text-shadow:none;background:${NAMED()} 0 0/100% 100% no-repeat;image-rendering:pixelated}
 `;
 }
 

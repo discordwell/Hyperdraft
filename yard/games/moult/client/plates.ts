@@ -1,52 +1,74 @@
-// The plates under a row of figures, by the signs that are written on them. Where a plate's signs do not fit beside one
-// another the plates give one another room, then the signs move closer, and then more rows of them open below, for which the hand
-// begins lower. The health's own line stands where it is whatever is written under it: a foe's lay on the picture's frame as
-// a second row of signs lifted it (2026-12-23).
+// The lines at the feet of everybody in a fight, on the plain ground under the figures: whose they are, the health, and under it by
+// its sign and its number each thing that is on them. No word stands there: a sign says what it is where it is pointed at (the owner,
+// 2026-12-23: "an icon with numbers is all you need"). Nothing is left out: where a row is full the signs stand closer, and then are a
+// little smaller. A line never lies under somebody else. Nothing here reads a page: how wide a number is, is handed in.
 
-import type { PlateModel, Rect } from "../../../packages/shell/src/game.ts";
+/** What is left between two places, the narrowest a health reads at with its bar, and how far a line may stand out of the middle under its owner, a share of its width. */
+export const GAP = 10, PLATE_LEAST = 132;
+const STRAYS = 0.3;
+/** How large the signs are, how far one is from the next, and one's line from the next one's: more than between two signs, or they read as one line. */
+export type Set = { readonly sign: number; readonly apart: number; readonly between: number };
+/** How wide the ground and its letters are taken, px: the health's number and what it is out of, a sign's number and how far it is from its sign; the least a bar is long. */
+export type Letters = { readonly health: number; readonly most: number; readonly name: number; readonly number: number; readonly to: number; readonly bar: number; /** From where there is room to where there is little. */ readonly sets: readonly Set[] };
+export const DESK: Letters = { health: 22, most: 14, name: 19, number: 20, to: 3, bar: 60, sets: [{ sign: 30, apart: 13, between: 30 }, { sign: 30, apart: 9, between: 20 }, { sign: 27, apart: 7, between: 12 }] };
+export const PHONE: Letters = { health: 17, most: 14, name: 16, number: 17, to: 2, bar: 18, sets: [{ sign: 26, apart: 10, between: 12 }, { sign: 26, apart: 6, between: 8 }, { sign: 24, apart: 5, between: 6 }, { sign: 24, apart: 2, between: 4 }, { sign: 24, apart: 0, between: 4 }] };
 
-/** A sign's width on a plate, with its number: the shell's (ui/plate/PlateParts.tsx `ChipFace`) at the size it has on this page, with no room at its left (book/sheet.ts), and each figure as wide as a 4, the widest. */
-export const signWide = (c: PlateModel["statuses"][number]): number => 31 + (c.shown === "none" ? 0 : 2 + 13.7 * (String(c.n).length + (c.shown === "adds" ? 1 : 0)));
+/** What is on somebody: how wide the number beside its sign is, 0 for none. */
+export type Sign = { readonly key: string; readonly number: number };
+/** What is to be drawn under one: with its feet in the middle of it, its health's own width, its name's, and how wide its line lies where there is room. */
+export type Owner = { readonly mid: number; readonly health: number; readonly name: number; readonly long: number; readonly signs: readonly Sign[] };
+/** Where its line lies, how its signs stand on it, and whether its name does. */
+export type Line = { readonly x: number; readonly w: number; readonly named: boolean; readonly sign: number; readonly apart: number };
 
-/** The narrowest a plate reads at, and what is left between two. */
-export const PLATE_LEAST = 132, GAP = 10;
-/** What a plate leaves bare round what is on it, both sides. */
-const PAD = 6;
+/** How wide so many signs are, side by side. */
+export const across = (signs: readonly Sign[], by: Letters, { sign, apart }: Set): number => signs.reduce((n, s) => n + sign + (s.number === 0 ? 0 : by.to + s.number), apart * Math.max(0, signs.length - 1));
 
-/** How far a plate may stand from its place under its beast before its signs go into a further row: one reads by it whose it is. */
-export const STRAYS = 40;
+/** So many lines beside one another, each as near under its owner as the others leave it, or none where there is no room for them. */
+function beside(mids: readonly number[], wide: readonly number[], from: number, to: number, between: number): readonly number[] | null {
+  const before = wide.map((_, i) => wide.slice(0, i).reduce((n, w) => n + w + between, 0)), last = to - before.at(-1)! - wide.at(-1)!;
+  if (last < from) return null;
+  // Those that would lie on one another share what they give way.
+  const heaps: { at: number; n: number }[] = [];
+  for (const [i, mid] of mids.entries()) {
+    let heap = { at: mid - wide[i]! / 2 - before[i]!, n: 1 };
+    while (heaps.length > 0 && heaps.at(-1)!.at > heap.at) { const p = heaps.pop()!; heap = { at: (p.at * p.n + heap.at * heap.n) / (p.n + heap.n), n: p.n + heap.n }; }
+    heaps.push(heap);
+  }
+  return heaps.flatMap((h) => Array.from({ length: h.n }, () => Math.max(from, Math.min(last, h.at)))).map((at, i) => Math.round(at + before[i]!));
+}
 
-/** A plate where the row has it, and how wide its signs are. */
-export type Stands = { readonly plate: Rect; readonly signs: readonly number[] };
-export type Signs = { /** How many rows of them the fullest plate has. */ readonly rows: number; /** What is left between two, px. */ readonly apart: number };
+/** The lines of a row from left to right, between `from` and `to`. */
+export function linesAt(row: readonly Owner[], from: number, to: number, by: Letters): readonly Line[] {
+  if (row.length === 0) return [];
+  const mids = row.map((o) => o.mid), about = by.sets[0]!.apart / 2, least = row.map((o) => o.health + about + by.bar);
+  const own = (at: readonly number[], wide: readonly number[]): boolean => at.every((x, i) => Math.abs(x + wide[i]! / 2 - mids[i]!) <= STRAYS * wide[i]! && mids.every((m, k) => k === i || m <= x || m >= x + wide[i]!));
+  const wideIn = (set: Set): readonly number[] => row.map((o, i) => Math.max(least[i]!, across(o.signs, by, set)));
+  const fits = (wide: readonly number[], set: Set): boolean => { const at = beside(mids, wide, from, to, set.between); return at !== null && own(at, wide); };
+  const set = by.sets.find((s) => fits(wideIn(s), s)) ?? by.sets.find((s) => beside(mids, wideIn(s), from, to, s.between) !== null) ?? by.sets.at(-1)!;
+  let wide = wideIn(set);
+  // A foe's name wherever there is room for it: three grubs without room for theirs took the Sexton's away, whose line was three times
+  // as long as it (the lead, 2026-12-23). Then the bars, as long as they may be.
+  const named = row.map((o, i) => (o.name === 0 ? Infinity : o.name + about + least[i]!));
+  for (const [i, w] of named.entries()) { const longer = wide.map((x, k) => (k === i ? Math.max(x, w) : x)); if (fits(longer, set)) wide = longer; }
+  for (const part of [1, 0.75, 0.5, 0.25]) { const longer = row.map((o, i) => Math.max(wide[i]!, least[i]! + (o.long - least[i]!) * part)); if (fits(longer, set)) { wide = longer; break; } }
+  // Five on a narrow phone have a bar as short as that takes, and all of their signs.
+  if (beside(mids, wide, from, to, set.between) === null) {
+    const bare = row.map((o) => Math.max(o.health + about + 6, across(o.signs, by, set))), room = to - from - set.between * (row.length - 1), sum = bare.reduce((n, w) => n + w, 0);
+    wide = bare.map((w) => (sum > room ? (w * room) / sum : w + (room - sum) / row.length));
+  }
+  const at = beside(mids, wide, from, to, set.between)!;
+  return row.map((_, i) => ({ x: at[i]!, w: Math.floor(wide[i]!), named: wide[i]! >= named[i]!, sign: set.sign, apart: set.apart }));
+}
 
-/** How many rows signs take on a plate so wide. */
-export function rowsOf(signs: readonly number[], wide: number, apart: number): number {
+/** On a place that is as wide as it is: how the signs stand there, and on how many rows. */
+export function signsIn(signs: readonly Sign[], wide: number, by: Letters): { readonly sign: number; readonly apart: number; readonly rows: number } {
+  if (signs.length === 0) return { sign: by.sets[0]!.sign, apart: by.sets[0]!.apart, rows: 0 };
+  const one = by.sets.find((s) => across(signs, by, s) <= wide), { sign, apart } = one ?? by.sets.at(-1)!;
   let rows = 1, at = 0;
-  for (const w of signs) [rows, at] = at > 0 && at + w > wide - PAD ? [rows + 1, w + apart] : [rows, at + w + apart];
-  return rows;
-}
-/** The narrowest plate they stand on in so many rows. */
-function leastFor(signs: readonly number[], rows: number, apart: number): number {
-  const runs = signs.flatMap((_, i) => signs.slice(i).map((_, k) => signs.slice(i, i + k + 1).reduce((n, w) => n + w, apart * k)));
-  return Math.max(PLATE_LEAST, Math.ceil(PAD + Math.min(...runs.filter((w) => rowsOf(signs, w + PAD, apart) <= rows), Number.POSITIVE_INFINITY)));
-}
-
-/** The plates of a row, left to right, between `from` and `to`. */
-export function platesOf(row: readonly Stands[], from: number, to: number): Signs & { readonly plates: readonly Rect[] } {
-  const ways = [1, 2, 3, 4].flatMap((rows) => [4, 0].map((apart) => {
-    const least = row.map((s) => (s.signs.length === 0 ? PLATE_LEAST : leastFor(s.signs, rows, apart)));
-    // From the right each gets thinner under its own beast first, and only then gives way to the left; and none past the row's start.
-    const plates = row.reduceRight<Rect[]>((right, { plate: p }, i) => {
-      const end = right.length === 0 ? to : right[0]!.x - GAP, mid = p.x + p.w / 2, w = Math.round(Math.max(least[i]!, Math.min(p.w, (end - mid) * 2)));
-      return [{ ...p, x: Math.round(Math.min(mid - w / 2, end - w)), w }, ...right];
-    }, []);
-    for (let i = 0, at = from; i < plates.length; i++) {
-      plates[i] = { ...plates[i]!, x: Math.max(at, plates[i]!.x) };
-      at = plates[i]!.x + plates[i]!.w + GAP;
-    }
-    const last = plates.at(-1);
-    return { rows: Math.max(1, ...plates.map((p, i) => rowsOf(row[i]!.signs, p.w, apart))), apart, plates, fits: last === undefined || last.x + last.w <= to, own: plates.every(({ x, w }, i) => Math.abs(x + w / 2 - row[i]!.plate.x - row[i]!.plate.w / 2) <= STRAYS) };
-  }));
-  return ways.find((w) => w.fits && w.own) ?? ways.find((w) => w.fits) ?? ways.at(-1)!;
+  for (const s of signs) {
+    const w = sign + (s.number === 0 ? 0 : by.to + s.number);
+    if (at > 0 && at + w > wide) [rows, at] = [rows + 1, 0];
+    at += w + apart;
+  }
+  return { sign, apart, rows };
 }

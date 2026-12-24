@@ -12,7 +12,7 @@ export type Pays = { readonly health: number; readonly gold: number };
 export const PASS_WORDS = {
   pass: "PASS",
   heal: (n: number) => `Heal ${n}`,
-  catch: (n: number) => `${n} catch`,
+  catch: (n: number) => `+${n} catch`,
   tip: (p: Pays) => ({ title: "Pass", line: `Take no card.${p.health > 0 ? ` You heal ${p.health} and get ${p.gold} catch.` : ` You get ${p.gold} catch.`}` }),
 } as const;
 

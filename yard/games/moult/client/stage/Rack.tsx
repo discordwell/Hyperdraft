@@ -12,6 +12,7 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { AGAIN, AT_A_FOE } from "../hand/lay.ts";
 import { INK } from "../inks.ts";
 import { useMeanings } from "../pages/meaning.tsx";
 import { faceOf } from "../table.tsx";
@@ -24,8 +25,8 @@ export function rackPlaces(rack: Rect): readonly Rect[] {
   return Array.from({ length: PLACES }, (_, i) => ({ x: rack.x + gap, y: Math.round(rack.y + gap + i * (h + gap)), w: rack.w - gap * 2, h: Math.floor(h) }));
 }
 
-/** A place as a spot of the hand's row, which stands at `row`. */
-export const spotIn = (place: Rect, row: Rect): HandSpot => ({ x: place.x - row.x, y: place.y - row.y, w: place.w, h: place.h, narrow: false, inSight: place.w });
+/** A place as a spot of the hand's row, which stands at `row`. A jar is raised where it stands and as large: its words are told beside it. */
+export const spotIn = (place: Rect, row: Rect): HandSpot => ({ x: place.x - row.x, y: place.y - row.y, w: place.w, h: place.h, narrow: false, inSight: place.w, lifted: { w: place.w, h: place.h } });
 
 /** The hand's row with the jars that stand past its right end: a card past the end makes the hand scroll and cuts it off. */
 export const rowWith = (row: Rect, places: readonly Rect[]): Rect => ({ ...row, w: Math.max(row.w, ...places.map((p) => p.x + p.w - row.x)) });
@@ -36,10 +37,6 @@ export function jarCard(r: RackView, ways: readonly Way[]): HandCard {
   const why = ways.length > 0 ? undefined : (r.card.why ?? undefined);
   return { uid, face: faceOf(r.card, uid), ways, why, says: null, tip: { title: r.card.name, line: `${r.card.text} ${why ?? "Costs nothing. Used once."}` } };
 }
-
-/** What a card or a jar that is picked up says on itself: the words the lead asked for, 2026-12-23. */
-export const AGAIN = "Press again to use it";
-export const AT_A_FOE = "Press a foe";
 
 /** Picked up it stands out of its place, and put back it is seen to go back. */
 export function Lifts(props: { readonly up: boolean; readonly by: readonly [x: number, y: number]; readonly children: ReactNode }): ReactNode {
@@ -91,12 +88,12 @@ export function EmptyPlaces(props: { readonly rack: Rect; readonly places: reado
   );
 }
 
-/** What a jar does, beside it, while it is pointed at: on its right, or on its left where the page (`wide`) ends there. */
+/** What a jar does, beside it, while it is pointed at: on its right, or on its left where the page (`wide`) ends there. Drawn from its place's corner. */
 export function JarSays(props: { readonly wide: number; /** The jar's own words, for the meanings of the rules in them. */ readonly says: string; readonly tip: { readonly title: string; readonly line: string }; readonly by: Rect; readonly foot: number }) {
   const { by, tip } = props;
   const means = useMeanings(props.says);
   return (
-    <span className="tip" data-peek="" aria-hidden="true" style={{ position: "absolute", left: by.x + by.w + 12 + 300 <= props.wide ? by.x + by.w + 12 : by.x - 12 - 300, bottom: `calc(100% - ${props.foot}px)`, width: 300, boxSizing: "border-box", padding: "9px 12px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)", lineHeight: 1.3 }}>
+    <span className="tip" data-peek="" aria-hidden="true" style={{ position: "absolute", left: by.x + by.w + 12 + 300 <= props.wide ? by.w + 12 : -12 - 300, bottom: by.y + by.h - props.foot, width: 300, boxSizing: "border-box", padding: "9px 12px", background: "var(--ink)", color: "var(--paper)", border: "var(--stroke-hair) solid var(--line)", pointerEvents: "none", zIndex: "calc(var(--z-live) + 2)", lineHeight: 1.3 }}>
       <span className="display" style={{ display: "block", fontSize: "var(--fs-lg)" }}>{tip.title}</span>
       {tip.line}
       {means?.node}

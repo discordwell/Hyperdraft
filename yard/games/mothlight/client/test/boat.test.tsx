@@ -16,8 +16,10 @@ import { game } from "../../content/index.ts";
 import { roadOf } from "../../mechanics/road.ts";
 import client from "../index.tsx";
 import { aboard } from "../phone/aboard.tsx";
+import { berthOf } from "../berth.ts";
 import { topOf } from "../table.tsx";
 import { CLOTHS, HOLDS, PEGS, RAIL } from "../road/lighter.ts";
+import { buttons } from "../../content/economy.ts";
 
 /** A shop of the scripted frames, with a purse and the lights sold on the run. */
 function shop(gold: number, sold = 0): GameState {
@@ -35,6 +37,8 @@ function draw(state: GameState, [w, h]: readonly [number, number]): string {
   store.loadFixture(state as never);
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Page, { box: r.box })));
 }
+/** A price as it stands on a page: a button, and how many (the owner's rule, 2026-12-23: a picture and its number). */
+const price = (n: number): string => `<span class="money" role="img" aria-label="${buttons(n)}"`;
 const count = (html: string, what: RegExp): number => [...html.matchAll(what)].length;
 const SIZES = { desk: [1728, 934], phone: [844, 390] } as const;
 
@@ -46,7 +50,9 @@ describe.each(Object.entries(SIZES))("on a %s", (_, size) => {
     expect(count(draw(shop(9999), size), /data-out=""/g)).toBe(0);
     const dark = draw(shop(0), size);
     expect(count(dark, /data-out=""/g)).toBe(all.filter((x) => !x.sold).length);
-    for (const x of all) expect(dark, String(x.price)).toMatch(new RegExp(`>${x.price}<`));
+    for (const x of all) expect(dark, `${x.price}`).toContain(price(x.price));
+    // A stranger, 2026-12-23: "'Remove a card' shows no price."
+    expect(dark).toMatch(new RegExp(`Remove a card( |<span>)${price(screen.removalPrice)}`));
   });
 
   it("hangs each light she has bought on her rail, as many as there is room for", () => {
@@ -66,6 +72,8 @@ describe("the boat in a phone's window", () => {
       const left = at.x + (x - card.w / 2) * at.scale, top = at.y + (y - 4 + hem) * at.scale;
       expect(top).toBeGreaterThanOrEqual(topOf(box));
       expect(left).toBeGreaterThanOrEqual(inset);
+      // Regression (2026-12-23): on a window too narrow for all five, Pip's boat lay over the first card's words.
+      if (at.w > w) expect(left).toBeGreaterThanOrEqual(berthOf(box, false).w);
       expect(left + card.w * at.scale).toBeLessThanOrEqual(at.w - inset);
       // From 390 high on, its price stands over the page's buttons as the page opens.
       if (h >= 390) expect(at.y + (y - 4 + hem + card.h + foot * 0.8) * at.scale).toBeLessThanOrEqual(h - (inset === 0 ? 0 : 21) - 50);

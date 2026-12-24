@@ -4,19 +4,18 @@
 // a module.
 
 import type { Rules } from "@yard/core";
-import { coreOps } from "@yard/core";
-import { caseGoals, caseModule, caseOps } from "./case/index.ts";
-import { drinkModule, drinkOps } from "./drink/index.ts";
+import { caseGoals, caseModule } from "./case/index.ts";
+import { chassis } from "./chassis.ts";
+import { drinkModule } from "./drink/index.ts";
 
 export const rules: Rules = {
-  ops: { ...coreOps, ...caseOps, ...drinkOps },
-  goals: caseGoals,
+  ...chassis,
   mechanics: { defining: caseModule, risk: drinkModule },
 };
 
 export { caseGoals, caseModule, drinkModule };
 export type { EventAt, EventChoice, EventCost, EventDef, EventGain, EventHub } from "./events/index.ts";
 export { costWords, eventAt, eventFaults, eventHub, gainWords } from "./events/index.ts";
-export type { CaseRoom, CaseRules } from "./case/rooms/rule.ts";
+export type { CaseRoom, CaseRules, RuleSign } from "./case/rooms/rule.ts";
 export type { CaseView } from "./case/index.ts";
 export { endTurnSpend, hasOpenOptional, spendOptions, spendSets, spendableCards } from "./case/index.ts";

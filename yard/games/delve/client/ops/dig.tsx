@@ -1,7 +1,6 @@
 // Family `dig`'s lines on a card's face (A3 r1; part P-lode, 2026-12-12): one an op of mechanics/course/ops/dig.ts, in
-// glyphs and numbers at a tier (client/ops/line.tsx); the card's sentence is its tooltip. The dig's glyph marks
-// what a card digs, as a digger's "{digs}N" does (table.tsx `faceLine`), the seam's what it adds to the seam, and "→" the next block, as the course's
-// own lines draw it.
+// glyphs and numbers at a tier (client/ops/line.tsx). The dig's glyph marks what a card digs, the seam's what it adds
+// to the seam, and "→" the next block, as the course's own lines draw it.
 
 import { digAt, sizeAt } from "../../mechanics/course/tiers.ts";
 import type { Lines } from "./line.tsx";

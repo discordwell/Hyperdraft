@@ -1,48 +1,25 @@
-// The run bar on a phone (T7 r5, unit phone, 2026-12-20): what the desk's bar holds (bar.tsx `RunBar`), each a thing a
-// finger presses a tap's size (`screen.phone-press-size`) in a row that fits a phone held on its side
-// (`screen.phone-fits`): the act, her health (her plate says it in a fight), her coin on every page of a run (LN294), her
-// board parts (two drawn, more as one count), what she owes the gods as her cracked board with the count, her blessings
-// as one count with the mark of each god whose she holds (LN612), what the route left behind, the deck and the map. The
-// desk's god marks, its spot and its act's place each a mark under a tap wide, and its row ran past 750 px.
+// What the kerb holds on a phone in fewer things than a desk's (kerb-bar.tsx), each a tap's size
+// (`screen.phone-press-size`): her board parts (two drawn, more as one count), what she owes the gods as her cracked board
+// with the count, and her blessings as one count with the mark of each god whose she holds (LN612).
 
-import type { ReactNode } from "react";
-import type { ViewProps } from "../../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
-import { ATTR } from "../../../../packages/shell/src/page.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingHeld } from "../../../../packages/shell/src/ui/Offer.tsx";
-import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
-import { BarItem, RunBar as ShellRunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { DebtBoard, placeNow, blessingState, blessingsByGod, useBarStands } from "../bar.tsx";
-import { Takings } from "../takings.tsx";
-import { BehindItem } from "../grid.tsx";
-import { GODS_INK, DEBT_MEANS, godName, owedWords } from "../offer.tsx";
-import type { Gods, Shape } from "../shape.tsx";
-import { ART, CONTROL, FIG, TERM, VALUE, godGlyph, pageObs } from "../shape.tsx";
-import { usePhoneTermTip } from "./line.tsx";
+import { DebtBoard, blessingState, blessingsByGod } from "../bar.tsx";
+import { GODS_INK, DEBT_MEANS, godName, owedWords } from "../gods.ts";
+import type { Gods } from "../shape.tsx";
+import { ART, TERM, VALUE, godGlyph } from "../shape.tsx";
+import { usePhoneTermTip } from "./term-tip.ts";
 
 /** The most board parts drawn one by one on a phone's bar; more are one count. */
 const PARTS_DRAWN = 2;
-/** The gap between the bar's things: a phone's row has no room for the desk's 14. */
-const GAP = 6;
 /** A part's picture on the bar, and the gap that keeps each one's press room (ThingHeld pads it to a tap) clear of the next. */
 const PART_PX = 24;
 const PART_GAP = PHONE.tap - PART_PX;
 
 /** A thing on the bar a finger taps for its words: a tap's size, its contents in its middle. */
 const TAP = { display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 3, minWidth: PHONE.tap, minHeight: PHONE.tap, flex: "none" } as const;
-
-/** The act at the bar's left: "ACT 1", its place in its words. */
-function Act(props: { readonly act: number; readonly place: string | null }) {
-  const place = props.place;
-  const tip = useTip({ title: `Act ${props.act}${place === null ? "" : `: ${place}`}`, line: "Four acts, each with its boss at the end of the map." }, { focusable: false });
-  return (
-    <span {...tip} data-region="act" role="img" aria-label={`Act ${props.act}${place === null ? "" : `, ${place}`}`} className="display" style={{ ...TAP, whiteSpace: "nowrap", color: "var(--game-brass, var(--hot))" }}>
-      ACT {props.act}
-    </span>
-  );
-}
 
 /** Her board parts: the first two drawn, more as one count whose words name each. */
 export function PhoneParts(props: { readonly parts: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
@@ -102,45 +79,5 @@ export function PhoneBlessings(props: { readonly gods: Gods }) {
       ))}
       <span data-value-of={VALUE.blessings}>{held}</span>
     </span>
-  );
-}
-
-/**
- * The run bar on a phone, across the box's top at PHONE.bar. `fight` leaves her health to her plate; `map` false leaves
- * the map's button off (the run page, which is the map); `middle` stands between its two ends (the piles' prompt in a
- * fight, a rest just taken).
- */
-export function PhoneBar(props: ViewProps<Shape> & { readonly fight?: boolean; readonly map?: boolean; readonly middle?: ReactNode }) {
-  useBarStands();
-  const m = props.model;
-  const o = pageObs(m);
-  if (o === null) return null;
-  const hp = m.view?.hp ?? o.run.hp;
-  const gold = m.view?.gold ?? o.run.gold;
-  const deck = o.run.deck.length;
-  const send = props.send;
-  return (
-    <ShellRunBar
-      style={{ position: "absolute", left: 0, top: 0, width: props.box.size.w, height: PHONE.bar, boxSizing: "border-box", gap: GAP, padding: `0 ${PHONE.edge - 4}px` }}
-      left={
-        <>
-          <Act act={o.run.act} place={placeNow(o)} />
-          {props.fight !== true && <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />}
-          <Takings model={m} purse={(waits) => <span style={{ display: "contents" }} {...(waits ? { [ATTR.valueWaits]: "" } : {})}><BarItem glyph="gold" n={gold} valueOf={VALUE.gold} label={`Coin ${gold}`} tip={{ title: `${gold} coin`, line: "Spent at a shop." }} /></span>} />
-          <PhoneParts parts={o.run.relics} />
-        </>
-      }
-      {...(props.middle === undefined ? {} : { middle: props.middle })}
-      right={
-        <>
-          <PhoneDebts gods={o.gods} />
-          <PhoneBlessings gods={o.gods} />
-          <BehindItem o={o} />
-          <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />
-          {o.run.map !== undefined && props.map !== false && <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => send({ kind: "drawer", open: "map" })} tip={{ title: "Map", line: "Every stop of the act and the roads between them." }} />}
-        </>
-      }
-      variant={o.run.tuning?.name ?? null}
-    />
   );
 }
