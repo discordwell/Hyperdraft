@@ -77,7 +77,7 @@ export const wayOf = (kind: string): Way | null => (wanted ? (shipOf(kind, 0)?.w
 
 /** The ships of the Melk are corvettes; the others, and all that is no picture, as before. */
 export function withCorvettes(host: HTMLElement, hulls: Hulls): Hulls {
-  const over = canvas(); host.append(over); let it: Hulls | null = null, size: Parameters<Hulls['size']> | null = null, last: Parameters<Hulls['draw']> | null = null, late = true;
+  const over = canvas(); over.dataset['ships'] = ''; host.append(over); let it: Hulls | null = null, size: Parameters<Hulls['size']> | null = null, last: Parameters<Hulls['draw']> | null = null, late = true;
   /* it is told whose ships these are, and that is known with the first picture */ let told = (): void => undefined; const first = new Promise<void>((done) => (told = done));
   void Promise.all([theShips(), first]).then(async ([m]) => { it = await m.corvettesOn(over, hulls, [...new Set(last?.[0].map((q) => q.kind))]); if (size !== null) it.size(...size); if (last !== null) it.draw(...last); }, (e: unknown) => { late = false; console.warn('the corvettes did not come', e); });
   const now = (): Hulls => it ?? hulls;

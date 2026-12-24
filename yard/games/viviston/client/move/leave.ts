@@ -14,7 +14,7 @@ const GOES = { sheet: 380, water: 700 } as const;
 /** What React has taken away is put back by its picture alone, and fades. */
 function fade(el: HTMLElement, into: HTMLElement, ms: number): void {
   el.dataset["leaves"] = "";
-  into.append(el);
+  if (el.parentNode !== into) into.append(el);
   el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).finished.then(() => el.remove(), () => el.remove());
 }
 function layer(): HTMLElement {
@@ -44,6 +44,17 @@ export function boardGoes(host: HTMLElement): void {
   for (const c of all) g?.drawImage(c, 0, 0, it.width, it.height);
   it.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
   fade(it, under().front, TURN.goes * k);
+}
+/** The scenery of a place, behind all that is in its layer, goes as softly as its page does. Where the next page is at the same place it has put in its own, and nothing goes. */
+export function sceneryGoes(all: readonly (readonly [HTMLElement, HTMLElement])[], stays: () => boolean): void {
+  queueMicrotask(() => {
+    const k = opening(); if (k === 0 || document.hidden || stays()) return;
+    for (const [el, host] of all) {
+      const holder = document.createElement("div");
+      holder.style.cssText = "position:absolute;inset:0"; holder.append(el);
+      drift(el); host.prepend(holder); fade(holder, host, TURN.goes * k);
+    }
+  });
 }
 /** Where a page lies in the window. Read at the press, while nothing has changed yet and it costs nothing. */
 const lies = (page: HTMLElement): DOMRect => { const p = pressed(); return p?.page?.el === page ? p.page.at : page.getBoundingClientRect(); };
@@ -81,7 +92,7 @@ export const leaving = (page: HTMLElement | null): (() => void) | undefined => {
 
 /** What drifts goes on from where it is, though it is put in anew: its time is that of the window. */
 function drift(el: HTMLElement): void {
-  for (const x of [el, ...el.querySelectorAll<HTMLElement>(".hf-fog")]) if (x.matches(".hf-sky, .hf-fog")) x.style.animationDelay = `${-Math.round(performance.now())}ms`;
+  for (const x of [el, ...el.querySelectorAll<HTMLElement>(".hf-fog")]) if (x.matches(".hf-sky, .hf-fog, .lk-dust")) x.style.animationDelay = `${-Math.round(performance.now())}ms`;
 }
 /** The layers behind the pages: what is taken out of them goes softly, and what is put into them comes so. */
 export function softly(): void {

@@ -51,7 +51,7 @@ function covers({ k, x, y }: Lens): Lens {
 }
 const css = ({ k, x, y }: Lens): string => `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${k.toFixed(5)})`;
 /** A fight's sheets lie beside hers: her hands and all numbers go with her. The ships come from elsewhere, and are where they are in the window. */
-const board = (): readonly HTMLElement[] => { const at = document.getElementById("hff"); return at === null ? [] : inside(at).filter((el) => !el.matches(".hff-back, .hff-hulls")); };
+const board = (): readonly HTMLElement[] => { const at = document.getElementById("hff"); return at === null ? [] : inside(at).filter((el) => !el.matches(".hff-back, .hff-hulls, [data-ships]")); };
 /** The dark a fight comes out of, for as long as it stands (`fight.tsx`). */
 const dark = (): HTMLElement | null => document.querySelector<HTMLElement>('.hf-dark[data-up="false"]');
 
