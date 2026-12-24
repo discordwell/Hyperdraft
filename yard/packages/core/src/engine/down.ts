@@ -153,6 +153,7 @@ export function stand(es: EncSim, d: DownState, hp: number): void {
   const at = es.enc.enemies.findIndex((x) => x.uid > e.uid);
   es.enc.enemies.splice(at === -1 ? es.enc.enemies.length : at, 0, e);
   es.log.emit({ e: "stoodUp", enemy: e.uid, hp: e.hp });
+  es.game.rules.goals.renew(es);
   // What a relic gives everyone who comes in, it gives him again.
   runPushed(es, () => fireHook(es, { on: "enemyArrived", enemy: e.uid }));
 }

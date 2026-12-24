@@ -92,6 +92,10 @@ async function eachNoteClear(page: Page, where: string, shot: string, full = fal
           if (e.closest("[inert]") !== null || e.getBoundingClientRect().width === 0) continue;
           if (cross(e.getBoundingClientRect())) out.push(`${n.getAttribute("data-note")} over ${e.outerHTML.slice(0, 90)}`);
         }
+        // Regression (2026-12-24, on film): "Fill the steps to close the case." lay over Augie's whole head. Only the stage draws him.
+        const his = (window as unknown as { __yardStage?: { probe(): { face: { x: number; y: number; w: number; h: number } | null } } }).__yardStage?.probe().face ?? null;
+        const stage = document.querySelector("[data-region=backdrop] canvas:not([data-cinema])")?.getBoundingClientRect();
+        if (his !== null && stage !== undefined && cross(new DOMRect(stage.x + his.x, stage.y + his.y, his.w, his.h))) out.push(`${n.getAttribute("data-note")} over Augie's face`);
         if (thing !== null && cross(thing.getBoundingClientRect())) out.push(`${n.getAttribute("data-note")} over its own thing`);
         // Its line ends on the thing it is about, and runs over nothing else a hand goes to.
         const own = [...(thing?.querySelectorAll(".hot-label, [data-pin-tag]") ?? []), ...(thing === null ? [] : [thing.getBoundingClientRect().width === 0 ? thing.closest("button")! : thing])].map((e) => e.getBoundingClientRect());

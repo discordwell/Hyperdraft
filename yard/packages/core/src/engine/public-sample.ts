@@ -26,12 +26,13 @@ import { projectView } from "../view.ts";
 import type { MechanicId } from "../mechanic.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { hash32, shuffled } from "../rng.ts";
+import { hash32, rollShuffle, shuffled } from "../rng.ts";
 import { answerOf } from "./answer.ts";
 import { cloneState } from "./clone.ts";
+import { blowsToCome } from "./enemy-turn.ts";
 import { createLog } from "./log.ts";
 import { caseDef, encSim, enemyDef } from "./lookup.ts";
-import { HESITATE, effectiveAction, intentHidden, nextAction } from "./intents.ts";
+import { HESITATE, aboutToAttack, aboutToSwing, intentHidden, moveFor } from "./intents.ts";
 import { forecastTurn } from "./forecast.ts";
 
 /**
@@ -70,18 +71,60 @@ export function publicSample(game: Game, state: GameState, sampleSeed: Seed): Ga
   const es = encSim({ game, state: s, log: createLog(false) });
   // What the screen shows, read before any pick changes; the forecast reads nothing hidden.
   const shown = forecastTurn(es);
+  // A case with every step filled that is still open waits for somebody's blow, whoever's it is: so it does in the sample.
+  const waits = blowsToCome(es);
   for (const e of enc.enemies) {
     if (e.intent === null) continue;
     const plain = !intentHidden(es, e.uid) && !e.intent.hesitate;
     if (plain && shown.enemies.get(e.uid)?.shown === true) continue;
-    // A plain intent that is not shown never does anything: its redraw must show nothing too.
+    // A plain intent that is not shown never does anything: its redraw must show nothing too, and be no blow that a room holds
+    // back for now (Lindauer's after a scry), for a card may ask whether he is about to attack.
     const asks = JSON.stringify(answerOf(es, e));
-    redraw(es, { actor: "enemy", uid: e.uid }, enemyDef(game.content, e.enemy).pattern, e.cursor, () => (!plain || forecastTurn(es).enemies.get(e.uid)?.shown !== true) && JSON.stringify(answerOf(es, e)) === asks);
+    const nothing = (): boolean => !aboutToAttack(es, e) && forecastTurn(es).enemies.get(e.uid)?.shown !== true;
+    redraw(es, { actor: "enemy", uid: e.uid }, enemyDef(game.content, e.enemy).pattern, e.cursor, () => (!plain || nothing()) && JSON.stringify(answerOf(es, e)) === asks);
   }
+  if (waits && !blowsToCome(es)) supposeHidden(game, s, 0);
   // The Scene's intent is never hidden and never Hesitates (rule 49), so only an action that never does anything hides it.
   const pattern = caseDef(game.content, enc.caseId).scene.pattern;
   if (enc.scene.intent !== null && pattern !== null && !shown.scene.shown) redraw(es, { actor: "scene" }, pattern, enc.scene.cursor, () => !forecastTurn(es).scene.shown);
   return s;
+}
+
+const hiddenMovers = (es: EncSim) => es.enc.enemies.filter((e) => e.intent !== null && intentHidden(es, e.uid));
+
+/** How many ways `supposeHidden` can lay the moves the player does not see: none where he sees them all. */
+export function waysHidden(game: Game, s: GameState): number {
+  if (s.screen.screen !== "encounter") return 0;
+  const es = encSim({ game, state: s, log: createLog(false) });
+  const n = hiddenMovers(es).length;
+  return n === 0 ? 0 : blowsToCome(es) ? n + 1 : 2;
+}
+
+/**
+ * The moves the player does not see, as unlike the other ways as they can be: in the first everybody who has one takes up a
+ * blow, in the second a move that is none, as far as his pattern has one that the same thing stops (with blows alone, or none,
+ * another than the first). A case that waits for a blow (`blowsToCome`) has somebody swing in every way: after the first, each
+ * of them alone in turn. What comes the same in every way does not hang on a hidden move, so it may be told.
+ */
+export function supposeHidden(game: Game, s: GameState, way: number): void {
+  if (s.screen.screen !== "encounter") return;
+  const es = encSim({ game, state: s, log: createLog(false) });
+  const waits = blowsToCome(es);
+  hiddenMovers(es).forEach((e, i) => {
+    const was = e.intent!, asks = JSON.stringify(answerOf(es, e));
+    const swings = way === 0 || (waits && i === way - 1);
+    const can = enemyDef(game.content, e.enemy).pattern.actions.map((a): ShownIntent => ({ action: a.id, hesitate: was.hesitate })).filter((x) => {
+      e.intent = x;
+      return JSON.stringify(answerOf(es, e)) === asks;
+    });
+    const blow = (x: ShownIntent): boolean => {
+      e.intent = x;
+      return aboutToSwing(es, e);
+    };
+    const [first] = [...can.filter(blow), ...can];
+    e.intent = (swings ? first : (can.find((x) => !blow(x)) ?? can.findLast((x) => x !== first))) ?? was;
+  });
+  if (waits && way > 0 && !blowsToCome(es)) supposeHidden(game, s, 0);
 }
 
 /**
@@ -108,7 +151,7 @@ function redraw(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Pat
   for (let k = 0; k < (rolled ? NOTHING_TRIES : 1); k++) {
     Object.assign(cursor, before);
     const at: EncSim = k === 0 ? es : { ...es, run: { ...es.run, seed: seed(hash32(es.run.seed, rngKeys.sampleIntent(), k)) } };
-    set({ action: effectiveAction(es, actor, nextAction(at, actor, pattern, cursor, es.enc.turn)), hesitate });
+    set({ action: moveFor(at, actor, pattern, cursor, es.enc.turn), hesitate });
     if (same()) return;
   }
   Object.assign(cursor, was);
@@ -213,35 +256,61 @@ export function redrawPiles(s: GameState, sampleSeed: Seed): void {
 export type UnseenKind = (card: CardInstance) => string;
 const byCard: UnseenKind = (c) => `${c.card} ${c.tier}`;
 
-/** The kinds of card among those nobody has seen, in an order that says nothing of how they lie. A pile that is empty is dealt again from the spent one. */
-function kindsUnseen(s: GameState, kind: UnseenKind): readonly (readonly CardUid[])[] {
-  if (s.screen.screen !== "encounter") return [];
-  const { unseen, discard } = s.screen.enc.piles;
+/** The kinds of card among these, in an order that says nothing of how they lie. */
+function kindsOf(s: GameState, uids: readonly CardUid[], kind: UnseenKind): readonly (readonly CardUid[])[] {
   const of = new Map<string, CardUid[]>();
-  for (const uid of [...(unseen.length > 0 ? unseen : discard)].sort((a, b) => a - b)) {
+  for (const uid of [...uids].sort((a, b) => a - b)) {
     const k = kind(s.run.deck[uid]!);
     of.set(k, [...(of.get(k) ?? []), uid]);
   }
-  return [...of].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, uids]) => uids);
+  return [...of].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, those]) => those);
+}
+
+/** With no more than this left of the unseen cards, what is drawn in a turn may reach the spent ones, shuffled in again. */
+const NEAR_THE_END = 5;
+/** The kinds among the cards nobody has seen, and among the spent ones where they may be dealt again this turn. */
+function kindsUnseen(s: GameState, kind: UnseenKind): { readonly unseen: readonly (readonly CardUid[])[]; readonly spent: readonly (readonly CardUid[])[] } {
+  if (s.screen.screen !== "encounter") return { unseen: [], spent: [] };
+  const { unseen, discard } = s.screen.enc.piles;
+  return { unseen: kindsOf(s, unseen, kind), spent: unseen.length > NEAR_THE_END ? [] : kindsOf(s, discard, kind) };
 }
 
 /** How many ways `redrawOtherwise` can deal the unseen cards: with each kind of them on top once, and never fewer than three. */
-export const waysUnseen = (s: GameState, kind: UnseenKind = byCard): number => Math.max(3, kindsUnseen(s, kind).length);
+export function waysUnseen(s: GameState, kind: UnseenKind = byCard): number {
+  const { unseen, spent } = kindsUnseen(s, kind);
+  return Math.max(3, unseen.length, spent.length);
+}
 
 /**
  * `redrawPiles`, with the unseen cards as unlike the other ways as they can lie: the `way`th kind of them on top, then one
- * of each kind after it in turn. What comes the same in every way does not hang on a card nobody has seen, so it may be
- * told; what a seeded shuffle or two have in common may only be likely.
+ * of each kind after it in turn; and where the pile is near its end, a seed that deals the `way`th kind of the spent cards
+ * first. What comes the same in every way does not hang on a card nobody has seen, so it may be told; what a seeded shuffle
+ * or two have in common may only be likely.
  */
 export function redrawOtherwise(s: GameState, way: number, kind: UnseenKind = byCard): void {
-  const kinds = kindsUnseen(s, kind);
+  const { unseen: kinds, spent } = kindsUnseen(s, kind);
   redrawPiles(s, seed(way + 1));
-  if (s.screen.screen !== "encounter" || s.screen.enc.piles.unseen.length === 0) return;
+  if (s.screen.screen !== "encounter") return;
+  const { enc } = s.screen;
+  if (spent.length > 1) {
+    const first = spent[way % spent.length]!;
+    // Regression (2026-12-24): with two cards in the spent pile and none to draw, three seeds dealt the same one first, and the page
+    // said what The Other Mr. Sloane would do with it.
+    for (let k = 0; k < SEEDS_TRIED; k++) {
+      const at = seed(hash32(seed(way + 1), rngKeys.sampleUnseen(), k));
+      if (!first.includes(rollShuffle({ ...s.run, seed: at }, rngKeys.shuffle(enc.key, enc.shuffles + 1), enc.piles.discard)[0]!)) continue;
+      s.run = { ...s.run, seed: at };
+      break;
+    }
+  }
+  const n = enc.piles.unseen.length;
+  if (n === 0) return;
   const out: CardUid[] = [];
-  for (let k = 0; out.length < s.screen.enc.piles.unseen.length; k++) for (let i = 0; i < kinds.length; i++) out.push(...kinds[(way + i) % kinds.length]!.slice(k, k + 1));
+  for (let k = 0; out.length < n; k++) for (let i = 0; i < kinds.length; i++) out.push(...kinds[(way + i) % kinds.length]!.slice(k, k + 1));
   // With one kind alone the cards themselves take turns on top.
-  s.screen.enc.piles.unseen = kinds.length > 1 ? out : [...out.slice(way % out.length), ...out.slice(0, way % out.length)];
+  enc.piles.unseen = kinds.length > 1 ? out : [...out.slice(way % n), ...out.slice(0, way % n)];
 }
+const SEEDS_TRIED = 200;
 
 /** What several ways it could go have in common, in order: what is sure of them all. */
 export function inCommon(ways: readonly (readonly string[])[]): readonly string[] {
