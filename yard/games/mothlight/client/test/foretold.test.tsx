@@ -85,9 +85,8 @@ describe("the card a foe takes as the turn ends", () => {
     expect(first).toBeDefined();
     for (const on of FORMS) expect(html(state, on).match(/data-taken-by="foe-thief"/g)).toHaveLength(1);
     // It is the one that goes.
-    const after = play(state, "endTurn:"), left = JSON.stringify([page(after).hand, page(after).draw, page(after).discard]);
-    expect(left).toContain('"uid":');
-    expect(left).not.toMatch(new RegExp(`"uid":${first}\\b`));
+    const { took } = enc(play(state, "endTurn:")).mech!["foes"] as unknown as { readonly took: Readonly<Record<string, readonly number[]>> };
+    expect(Object.values(took).flat()).toEqual([first]);
     const way = client.engine.observe(state).legal.find((l) => l.key.startsWith(`play:${first}`))!.key;
     const [second] = marked(play(state, way));
     expect(second).toBeDefined();
