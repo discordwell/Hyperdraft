@@ -7,6 +7,7 @@ import type { Cue } from '../../client/signals/heard.ts';
 import { mix } from '../../client/signals/scene.ts';
 import type { sound } from '../../client/sound/mouth.ts';
 import { turnedBy } from '../hull.ts';
+import type { Round } from '../people.ts';
 import type { Rest } from '../rests.ts';
 import type { P } from '../ships.ts';
 import { lies } from '../stand.ts';
@@ -27,9 +28,10 @@ export type Room = {
   readonly box: { readonly id: string; readonly picture: string };
   /** The picture of the piece of a ship that she would give back, where there is one: the last she took. */ readonly piece: string;
   /** The place of the cubicle that she would lose. */ readonly rack: string;
+  /** Whoever came aboard first, where they are painted: the picture, and the round window over their face, in widths of it. */ readonly first: { readonly picture: string; readonly head: Round } | null;
 };
 /** What of hers a scene is about. */
-export type About = Pick<Room, 'box' | 'piece' | 'rack'>;
+export type About = Pick<Room, 'box' | 'piece' | 'rack' | 'first'>;
 /** Where a thing hangs from a hand, the middle of its upper edge. */
 export type Web = Spot & { readonly turn: number };
 /** A hand that does something: the one whose arm grows out of her nearest to `near`. `lies` is how it would lie folded. */
@@ -47,19 +49,20 @@ export type Moved = { readonly id: string; readonly at: Spot; readonly go: numbe
 export type Moment = {
   /** Null: none of the arms along her back is seen; the page draws those that do something, large, behind her. */ readonly hands: readonly Doing[] | null;
   /** Draws what is behind her. */ readonly behind?: (g: G, art: Art, near: (id: string) => number) => void; /** That goes on as far down as it goes: it stands beside her. */ readonly beside?: true;
+  /** How wide her wound (`Call.wound`) is open by now, if not as wide as it was. */ readonly wound?: number;
   /** By the answer they are. An answer without one is only pressed. */ readonly deeds: Readonly<Record<string, Deed>>;
   /** Draws what is there, after her hands; `web`: where a thing hangs from each of `hands`, `wrist`: where one is tied round its arm; `near`: how plainly each answer is pointed at, 0 to 1. */ readonly draw?: (g: G, art: Art, web: (hand: number) => Web | null, near: (id: string) => number, wrist: (hand: number) => Web | null) => void;
 };
 /** Where an answer stands: left, top, width. `thing`: the place of what it is about, that is pressed and pulled too: left, top, width, height, and how far it is turned, in degrees. In the pixels of the page the scene is laid for (`LAID`). */
 type Stands = { readonly at: readonly [number, number, number]; readonly thing?: readonly [number, number, number, number, number]; /** Its lines end at the right. */ readonly right?: true };
 /** Somebody who has come to talk to her: large, by themselves on her dark page, and no hand holds them. In a painting of their own (`people.ts`), that fills the page's left side from the bar down and ends at `to`, or stands in its lower right corner and begins at `from`; or cut free, their left, top and height, seen the other way round where they are `turned`, and out into the dark at the foot, or down to their own feet where they are `whole`: so many dots wide, 1000 high (asked for so, 2026-12-23). */
-export type Somebody = { readonly id: string; readonly to: number } | { readonly id: string; readonly from: number } | { readonly cut: string; readonly at: readonly [number, number, number]; readonly turned?: number; readonly whole?: number };
+export type Somebody = { readonly id: string; readonly to: number } | { /** Whoever came aboard first, whole, on the ground at that side. */ readonly aboard: true; readonly to: number } | { readonly id: string; readonly from: number } | { readonly cut: string; readonly at: readonly [number, number, number]; readonly turned?: number; readonly whole?: number };
 /** Where a dot of somebody cut free is on the page, their picture 1000 dots high and, where it is turned round, `turned` wide. */
 export const onThem = (who: Extract<Somebody, { cut: string }>, [x, y]: P): readonly [number, number] => { const [left, top, high] = who.at, k = high / 1000; return [left + (who.turned === undefined ? x : who.turned - x) * k, top + y * k]; };
 /** `mid`: the middle of what has come; `side`: of another thing; `unit`: pixels of the page for one of it; `her`: where she lies, if not as at a dock; `words`: how wide the words at the upper left are. */
 export type Lay = { readonly mid: readonly [number, number]; readonly side?: readonly [number, number]; readonly unit: number; readonly who?: Somebody; /** Who has come with them, cut free too. */ readonly too?: Extract<Somebody, { cut: string }>; readonly her?: (box: DesignBox) => Stand; readonly words?: number; readonly answers: Readonly<Record<string, Stands>> };
 export type Call = {
-  readonly pictures: (box: string, piece: string) => readonly string[];
+  readonly pictures: (about: About) => readonly string[];
   /** What is heard besides what is told of it. */ readonly hears?: readonly Cue[];
   /** A wound of hers: which rib, and how wide it is open. */ readonly wound?: readonly [rib: number, open: number];
   /** A container of hers is out of its rack for it. */ readonly box?: true;

@@ -34,7 +34,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 const { CALLS } = await import("../look/calls/index.ts"), { fitted } = await import("../look/calls/call.ts");
 const got = boxOf({ w: 1440, h: 800 }, ["desk", "phone"], undefined, true); if (!got.ok) throw new Error(got.reason);
-const box = got.box, ABOUT = { box: { id: "box:0", picture: "box-0" }, piece: "loose-jaw", rack: "cubicle:3" };
+const box = got.box, ABOUT = { box: { id: "box:0", picture: "box-0" }, piece: "loose-jaw", rack: "cubicle:3", first: { picture: "who-tam", head: [0.5, 0.29, 0.34] } } as const;
 
 // Regression (2026-12-24): she and her hands waited for every picture of the event, and on a slow line the words stood six seconds beside an empty page.
 describe.each(Object.keys(CALLS))("%s", (id) => {
@@ -51,7 +51,7 @@ describe.each(Object.keys(CALLS))("%s", (id) => {
     expect(page.hands()).toBe(5); await goes(4000); expect(page.begun()).toBe(true);
   });
   it("each picture that is there is seen, whatever the others do", async () => {
-    here = () => true; await stands(); await goes(4000); const seen = call.pictures(ABOUT.box.picture, ABOUT.piece).filter((name) => drawn.includes(imageOf(name) as Drawn));
+    here = () => true; await stands(); await goes(4000); const seen = call.pictures(ABOUT).filter((name) => drawn.includes(imageOf(name) as Drawn));
     for (const one of seen) { frames = []; drawn.length = 0; images.clear(); here = (name) => name === one; await stands(); /* the last piece of a scene comes in after two seconds */ await goes(3000); expect(drawn.includes(imageOf(one) as Drawn), one).toBe(true); }
   });
 });
