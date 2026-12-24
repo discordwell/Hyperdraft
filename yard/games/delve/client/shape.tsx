@@ -21,7 +21,7 @@
 // counts (`RunCounts`), the drawers by name (`DRAWER`), the new frames (`FRAME`, parity.ts), their controls, values and
 // glyphs, and the rest's picture (`HOUSE_ART`).
 
-import type { CaseId, EnemyId, Action, CardView, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
+import type { CaseId, EnemyId, Action, CardView, Game, GameEvent, GameState, HubView, IntentView, MapView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, Size, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Counted, Fire, Lift, Struck } from "../mechanics/course/forecast.ts";
 import type { FoeNow } from "../mechanics/course/names.ts";
@@ -153,8 +153,10 @@ export type DelveObs = {
   readonly fell?: { readonly name: string; readonly kind: string; readonly by?: DelveTook };
   /** On the run's last page, won or lost: her way through it stop by stop, what waited below, and her biggest Work (mechanics/course/dug.ts, 2026-12-23); absent on every other page. */
   readonly dig?: Dig;
-  /** Between fights: the stops she has made in this act, for its map (mechanics/course/dug.ts, 2026-12-23); absent in a fight and on the run's last page. */
+  /** The stops she has made in this act, for its map, which opens over every page (mechanics/course/dug.ts, 2026-12-23 and 24); absent on the run's last page. */
   readonly dug?: readonly DugStop[];
+  /** Where the act has no map yet (a run's first page, where its pair of cards is chosen): the map as the act's first day will make it, with what its signs show. Absent on every other page. */
+  readonly ahead?: { readonly map: MapView; readonly heads?: MapHeads; readonly king?: KingComes };
   /**
    * On the board while the run stands at an event (A4 r3, 2026-12-19; LN469, LN480; event.ts): the event, its choices,
    * and what the one taken did; absent on every other page.
@@ -747,6 +749,9 @@ export const DROP = { block: (at: number) => `block:${at}`, near: (at: number) =
 export const CONTROL = {
   work: "work",
   deck: "deck",
+  // The corner's two of the game's own (2026-12-24; frame/corner.tsx): the deck by its sign, and the act's map over any page.
+  deckSign: "deck-sign",
+  map: "map",
   toTitle: "to-title",
   draw: "draw-pile",
   discard: "discard-pile",
@@ -759,7 +764,7 @@ export const CONTROL = {
 } as const;
 
 /** G2: the game's drawers by name (Views.drawers; index.tsx `words.drawers` names each). The shell adds its settings. */
-export const DRAWER = { deck: "deck", draw: "draw", discard: "discard", stats: "stats" } as const;
+export const DRAWER = { deck: "deck", map: "map", draw: "draw", discard: "discard", stats: "stats" } as const;
 
 /**
  * The numbers the screen shows, by the field its `data-value-of` names, beside the shell's own for a figure
@@ -866,6 +871,8 @@ export const GLYPHS = [
   "trade",
   // This browser keeps nothing of the run (2026-12-23)
   "unkept",
+  // The act's map, in the corner of every page (2026-12-24)
+  "map",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
@@ -1078,7 +1085,7 @@ export type SceneOf = (m: Model, box: DesignBox) => StageScene | null;
 export type Keys = (e: KeyboardEvent, m: Model, send: Send<Shape>) => boolean;
 
 /** Her frame round every page of a run, over a page of `size`: her gold, her ore, her keepsakes, the deck, how deep she is, the rules and the settings. `depthTo`: how far down a finger presses that depth, where the page has a press of its own under it. */
-export type FrameProps = { readonly model: Model; readonly send: Send<Shape>; readonly size: Size; readonly depthTo?: number };
+export type FrameProps = { readonly model: Model; readonly send: Send<Shape>; readonly size: Size; /** The page is the act's map itself. */ readonly here?: boolean; readonly depthTo?: number };
 
 /** The forge's offers on a page between fights (`BoardView.hub`, `RewardView.hub`): each a control with its key. */
 export type Forge = readonly HubView[];

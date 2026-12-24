@@ -4,7 +4,7 @@
 
 import type { CSSProperties } from "react";
 import { useMemo } from "react";
-import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
+import type { Rect } from "../../../packages/shell/src/game.ts";
 import type { Form, Size } from "../../../packages/shell/src/layout/screens.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { mapLayout } from "../../../packages/shell/src/ui/RunMap.tsx";
@@ -23,7 +23,8 @@ import type { About, Hill, Room, RoomState } from "./skin/hillmap.ts";
 import { hillMap, lampIn, wayInto } from "./skin/hillmap.ts";
 
 type Point = { readonly x: number; readonly y: number };
-type Open = Readonly<Record<string, ActionKey>>;
+/** The ways open from where she stands, by their stops. */
+type Open = Readonly<Record<string, unknown>>;
 
 // ---- where the rooms lie ---------------------------------------------------------------------------------------------
 
@@ -180,12 +181,12 @@ function HerLamp(props: { readonly hill: Hill; readonly cell: number; readonly w
 }
 
 /** What the act's rock is drawn from, over `room`, the whole of the page over her belt. */
-export type Rock = { readonly map: MapFacts; readonly open: Open; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form };
+export type Rock<Way = unknown> = { /** It is drawn over another page (map-over.tsx), and keeps a picture of its own. */ readonly over?: true; readonly map: MapFacts; readonly open: Readonly<Record<string, Way>>; readonly act: number; readonly dug: readonly DugStop[]; readonly heads: MapHeads | undefined; readonly places: HillPlaces; readonly room: Size; readonly form: Form };
 /** The picture of it, on a screen of `px` of its own pixels to one of the page's. */
 function rockPicture(rock: Rock, px: number): Picture & { readonly hill: Hill; readonly cell: number } {
   const { map, open, act, dug, heads, places, room, form } = rock, cell = cellOf(room.h, px, CELLS[form]);
   const hill = hillOf(map, open, act, dug, heads ?? {}, places, room, cell);
-  return { region: "section", of: JSON.stringify(hill), parts: () => hillMap(hill), hill, cell };
+  return { region: rock.over === true ? "section-over" : "section", of: JSON.stringify(hill), parts: () => hillMap(hill), hill, cell };
 }
 /** Paints an act's rock before its page comes: while what she comes from still stands (offered.tsx). */
 export const paintRockAhead = (rock: Rock, px: number): void => paintAhead(rockPicture(rock, px));

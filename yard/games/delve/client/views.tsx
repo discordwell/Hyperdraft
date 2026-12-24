@@ -67,7 +67,9 @@ import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { FORGE_W, Forge, onLedge } from "./forge.tsx";
 import type { ForgeLay } from "./forge.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { ActMap, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
+import { cornerKeys } from "./frame/corner.tsx";
+import { ActMap, layerOf, mapStands, placeOfAct, stopsOpen } from "./grid.tsx";
+import { MapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { HillPicture, deskPlaces, isRockWhole } from "./hillmap.tsx";
 import { DrawnAhead, rockOf, useFirstBehind, useFirstPictures } from "./offered.tsx";
@@ -579,7 +581,7 @@ export function Page(props: Props & { readonly region: string; readonly body?: C
         {props.children}
         {her !== null && <Herself model={props.model} hers={phone ? narrowIn(box) : hersIn(box)} phone={phone} {...her} />}
       </div>
-      <Frame model={props.model} send={props.send} size={box.size} />
+      <Frame model={props.model} send={props.send} size={box.size} here={props.region === "run"} />
     </>
   );
 }
@@ -619,7 +621,7 @@ export function mapBox(box: Box): Rect {
 }
 
 /** What the run page's rock is drawn from on a desk (hillmap.tsx), its box `size`; null without a map. */
-export function deskRock(m: Model, size: Size): Rock | null {
+export function deskRock(m: Model, size: Size): Rock<ActionKey> | null {
   const o = pageObs(m), { layer: { map }, stops } = runParts(m);
   return o === null || map === undefined ? null : { map, open: stops, act: o.inner.run.act, dug: o.dug ?? [], heads: o.heads, places: deskPlaces(map, mapBox({ size, form: "desk" })), room: overBelt(size, "desk"), form: "desk" };
 }
@@ -1549,7 +1551,8 @@ export const views: Views<Shape> = {
   ending: Ending,
   deals: DEALS_DRESS,
   // G2 (the architect, 2026-12-12): the statistics drawer is stats.tsx's, opened at the rock's edge (DRAWER.stats).
-  drawers: { [DRAWER.deck]: inDrawer(Deck), [DRAWER.draw]: inDrawer(DrawPile), [DRAWER.discard]: inDrawer(DiscardPile), [DRAWER.stats]: inDrawer(Stats) },
+  drawers: { [DRAWER.deck]: inDrawer(Deck), [DRAWER.map]: inDrawer(MapOver), [DRAWER.draw]: inDrawer(DrawPile), [DRAWER.discard]: inDrawer(DiscardPile), [DRAWER.stats]: inDrawer(Stats) },
+  own: [DRAWER.map],
   settings: SettingsBench,
   route,
   over: () => null,
@@ -1558,5 +1561,5 @@ export const views: Views<Shape> = {
     return view === "ending" ? isClimbWhole() : rock === null || isRockWhole(rock, pixelsOf(box));
   },
   stage: sceneOf,
-  keys: (e, m, send) => route(m).view === "fight" && fightKeys(e, m, send),
+  keys: (e, m, send) => cornerKeys(e, route(m).view !== "run" && mapStands(pageObs(m)), send) || (route(m).view === "fight" && fightKeys(e, m, send)),
 };

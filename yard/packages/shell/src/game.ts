@@ -466,6 +466,8 @@ export type Views<G extends GameShape> = {
   readonly drawers: Readonly<Record<string, View<G>>>;
   /** Those of them that hold a list of cards with the one pointed at large beside it (ui/CardList.tsx): on a desk they stand wide (ui/Drawer.tsx `wideDrawer`). */
   readonly wide?: readonly string[];
+  /** Those of them the game draws whole, its ground, its name and its close mark too, in place of the shell's drawer round them (ui/Drawer.tsx): a map that lies at one side of the page. Opened and shut as the others are. */
+  readonly own?: readonly string[];
   /** The game's own page of settings, drawn in place of the shell's drawer (ui/Settings.tsx) and opened and shut as it is. */
   readonly settings?: View<G>;
   route(model: ModelOf<G>, shell: ShellState): Route;

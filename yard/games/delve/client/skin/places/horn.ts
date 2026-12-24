@@ -68,6 +68,8 @@ function washing(r: Raster) {
   const { x, z } = groundAt(r, r.w*.33, 19, 1), high = 23, long = 46;
   for (const c of [0, long]) r.box(x, 0, z+c, 2, high+2, 2, I.wood, "grain", -4, c);
   r.box(x, high, z, 1, 1, long, I.greyHair, "weave", -2);
+  r.moves({ what: "hangs", holds: 0, blown: true }, () => {
   for (const [c, d, a, w, ink] of [[2, 10, 0, 26, I.paper], [18, 9, 0, 6, I.azure], [18, 3, 6, 16, I.azure], [24, 3, 6, 18, I.azure], [33, 9, 0, 17, I.scarf], [30, 15, 3, 4, I.scarf]] as const)
     for (let b = a; b < a+w; b += 4) r.box(x-b-4, high-(b%8 < 4 ? 0 : 1), z+c, 4, 1, d, ink, "weave", b%8 < 4 ? -1 : -3);
+  });
 }

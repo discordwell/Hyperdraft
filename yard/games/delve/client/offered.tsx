@@ -23,6 +23,7 @@ import { besideHer } from "./frame/herself.tsx";
 import { faceUnder } from "./fight.tsx";
 import { overBelt, phoneRoom } from "./frame/room.ts";
 import { placeOfAct } from "./grid.tsx";
+import { mapOver } from "./map-over.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { paintRockAhead } from "./hillmap.tsx";
 import { stripPic } from "./listed.tsx";
@@ -40,7 +41,7 @@ import { bunkBehind, gardenBehind, stallBehind, stopBehind } from "./skin/theatr
 import { stopOf } from "./skin/wayside.ts";
 import { shelvesOf, stallLayout, stallOf } from "./stall.tsx";
 import { courseOf, handCardOf, layoutOfModel, sceneOf } from "./table.tsx";
-import { CARD, OFFERED, deskRock } from "./views.tsx";
+import { CARD, OFFERED, deskRock, route } from "./views.tsx";
 
 /** A card a page offers, and how wide it is laid out there, in the page's px; `pic`: the size of its picture where it stands as a strip of a list (listed.tsx). */
 export type Offered = { readonly card: string; readonly w: number; readonly pic?: Size };
@@ -184,8 +185,11 @@ export function* aheadOf(m: Model, box: DesignBox): Generator<Ahead | null, void
     yield null;
     const map = way.page();
     yield map && rockAt(map);
-    if (map !== null) return;
+    if (map !== null) break;
   }
+  // And the act's map as it would open over this page, a night spent over the map too.
+  const over = route(m).view === "run" ? null : mapOver(m, box);
+  yield over && { rock: over.rock };
 }
 
 /** Has what the page after this one shows drawn next: what is known of it at once, and one way on looked behind in an idle moment. It stands beside the page, which is not drawn anew for it. */

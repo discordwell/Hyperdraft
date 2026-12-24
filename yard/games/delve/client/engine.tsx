@@ -7,7 +7,7 @@
 // `step` are deterministic.
 
 import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation, Profile } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, dealTable, fightHeal, foldEvents, gameForRun, healAfterCase, hubAtOf, knownVariant, legalAction, legalActions, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, NEW_PROFILE, SCHEMA, contentHash, dealTable, fightHeal, foldEvents, gameForRun, healAfterCase, hubAtOf, knownVariant, legalAction, legalActions, makeMap, mapView, newRun, observe, parseDealBook, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf } from "../../../packages/core/src/index.ts";
 import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
@@ -323,9 +323,10 @@ function grewOf(g: Game, state: GameState): Pick<AtBoss, "grew"> {
   return grew === null ? {} : { grew };
 }
 
-/** Between fights, who waits with the act's boss (mechanics/noise/waits.ts); in a fight and at the run's end nobody. */
+/** Who waits with the act's boss (mechanics/noise/waits.ts), for the act's map, which opens over a fight too; in his own fight and at the run's end nobody. */
 function atBossOf(g: Game, state: GameState): { readonly atBoss?: AtBoss } {
-  if (state.screen.screen === "encounter" || state.screen.screen === "over") return {};
+  const { map } = state.run, his = map?.stops.some((s) => s.id === map.at && s.kind === LAST_STOP) !== false;
+  if (state.screen.screen === "over" || (state.screen.screen === "encounter" && his)) return {};
   const who = waitsView(g, state.run);
   return who === null ? {} : { atBoss: { boss: THE_BOSS, foe: bossFoe(g, state.run), who, ...grewOf(g, state) } };
 }
@@ -339,6 +340,20 @@ function headsOf(g: Game, state: GameState): Pick<DelveObs, "heads" | "king"> {
     const who = waitingAt(g, state.run, s);
     return who === null ? [] : [[s.id, who] as const];
   })) };
+}
+
+/** What a run's first page shows of the act's map: none is made before the act's first day, so it is made here as that day will make it, once a run. */
+const ahead = new WeakMap<GameState["run"], NonNullable<DelveObs["ahead"]>>();
+function aheadOf(g: Game, state: GameState): Pick<DelveObs, "ahead"> {
+  const { run, screen } = state;
+  if (run.map !== undefined || screen.screen === "encounter" || screen.screen === "over") return {};
+  const had = ahead.get(run);
+  if (had !== undefined) return { ahead: had };
+  const then: GameState = { ...state, run: { ...run, map: makeMap(g, run) } }, map = mapView(g, then.run);
+  if (map === null) return {};
+  const made = { map, ...headsOf(g, then) };
+  ahead.set(run, made);
+  return { ahead: made };
 }
 
 /** Between fights, who waits in the next one, and which stops that may be: the first fight on each way open to the run. */
@@ -427,9 +442,9 @@ const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> 
   return fell === undefined ? {} : { fell };
 };
 
-/** On the run's last page, her way through it; between fights, her way through the act. */
+/** On the run's last page, her way through it; on every other, her way through the act, which its map shows. */
 const digSeen = (g: Game, state: GameState): Pick<DelveObs, "dig" | "dug"> =>
-  state.screen.screen === "over" ? { dig: digOf(g, state.run) } : state.screen.screen === "board" ? { dug: dugHere(g, state.run) } : {};
+  state.screen.screen === "over" ? { dig: digOf(g, state.run) } : { dug: dugHere(g, state.run) };
 
 /** The foes that stand on a page, from the left. */
 const standingOn = (o: Observation): readonly number[] => (o.screen.view === "encounter" ? o.screen.enemies.map((e) => e.uid as unknown as number) : []);
@@ -669,7 +684,7 @@ function observed(s: DelveState, reads: "all" | "forecast"): DelveObs {
   const g = gameOf(s);
   const inner = observe(g, s.inner);
   const turn = turnOf(g, s.inner, s.row, reads, inner);
-  const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(hubAtOf(s.inner)?.screen === "reward" ? { heals: { n: healAfterCase(g, s.inner.run), byAct: new Set(g.content.acts.map((a) => fightHeal(g.content, a.act)[s.inner.run.difficulty])).size > 1 } } : {}), ...fellOf(g, s, inner), ...digSeen(g, s.inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...wonOf(g, s.inner), ...foesOf(g, s.inner, inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...headsOf(g, s.inner), ...faceOf(g, s.inner) };
+  const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(hubAtOf(s.inner)?.screen === "reward" ? { heals: { n: healAfterCase(g, s.inner.run), byAct: new Set(g.content.acts.map((a) => fightHeal(g.content, a.act)[s.inner.run.difficulty])).size > 1 } } : {}), ...fellOf(g, s, inner), ...digSeen(g, s.inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...wonOf(g, s.inner), ...foesOf(g, s.inner, inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...headsOf(g, s.inner), ...aheadOf(g, s.inner), ...faceOf(g, s.inner) };
   seen.set(o, { state: s, ifs: new Map() });
   return o;
 }

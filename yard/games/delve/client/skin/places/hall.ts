@@ -4,7 +4,7 @@
 
 import type { InPlace } from "../../plan.ts";
 import { GROUND, INK as I } from "../../skin.tsx";
-import { groundAt, hall as hallOf, hallWall, herRoof } from "../land.ts";
+import { FAR, groundAt, hall as hallOf, hallWall, herRoof } from "../land.ts";
 import type { Raster } from "../voxels.ts";
 import type { PlaceArt } from "./index.ts";
 import { beam, glow, shine } from "./light.ts";
@@ -85,7 +85,8 @@ export const hall: PlaceArt = {
     herRoof(r, x-half, 8, near, u);
   },
   light(r) {
-    const { at, foot, hangs } = lotOf(r);
+    const { at, foot, hangs } = lotOf(r), low = Math.max(foot, FAR);
     shine(r, I.lamp, (x, up) => up > hangs+6 ? 0 : .5*beam([at, hangs+7], [at+4, foot-22], [9, 66], .55)(x, up)+.1*glow([at, foot+12], 60)(x, up));
+    r.stirs({ what: "dims", most: 3, about: [at, hangs+8], reach: 34 }, at-18, low, 38, Math.min(r.h, hangs+24)-low);
   },
 };

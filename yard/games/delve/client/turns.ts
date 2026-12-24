@@ -5,6 +5,7 @@
 // in, where she stands; and anywhere else it fades.
 
 import { TURN_MS } from "../../../packages/shell/src/app/turn.ts";
+import { CORNER } from "./frame/room.ts";
 
 /** The part of a page's name while a list is open over it: the deck at the crusher and at the bunk's fire, the forge's in the night (views.tsx `route`). */
 export const OPENED = "opened";
@@ -59,13 +60,13 @@ ${AT_HOME}::view-transition-new(delve-under) { mix-blend-mode: normal; animation
 const OVER_CSS = `html[data-goes-from="fight"]:is([data-goes-to^="reward"], [data-goes-to="ending"]) [data-region="fx"] { visibility: hidden; }\n`;
 
 /**
- * From one page of a run to the next her belt, the rock at the right edge and its two stones stay where they are: each is a
+ * From one page of a run to the next her belt, the rock at the right edge and the corner's stones stay where they are: each is a
  * picture of its own over the one that closes in or goes off, whole until that one is all but gone, and under it the next
  * page's takes presses.
  */
 const IN_RUN = `html[data-goes-from]${PAGE("from", "goes")}${PAGE("to", "goes")}`;
-const STAYS_CSS = ["belt", "depth", "stone", 'stone"] + [data-region="stone']
-  .map((piece, i) => `${IN_RUN} [data-region="run-bar"] > [data-region="${piece}"] { view-transition-name: delve-stays-${i} !important; }
+const STAYS_CSS = ['[data-region="belt"]', '[data-region="depth"]', ...CORNER.map((name) => `[data-stone="${name}"]`)]
+  .map((piece, i) => `${IN_RUN} [data-region="run-bar"] > ${piece} { view-transition-name: delve-stays-${i} !important; }
 ::view-transition-old(delve-stays-${i}) { animation: delve-stays var(--turn-ms) both; }\n`)
   .join("") + "@keyframes delve-stays { 80% { opacity: 1; } to { opacity: 0; } }\n";
 

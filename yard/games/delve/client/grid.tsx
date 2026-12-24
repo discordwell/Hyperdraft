@@ -24,7 +24,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { PLACES, TIER_NAMES } from "../mechanics/types.ts";
 import { metalInk } from "./bar.tsx";
-import type { AtBoss, AtNext, GlyphName, MapHeads, Model, Place, Shape, WalkEvent } from "./shape.tsx";
+import type { AtBoss, AtNext, DelveObs, GlyphName, MapHeads, Model, Place, Shape, WalkEvent } from "./shape.tsx";
 import { mapWho, whoSaid } from "./heads.tsx";
 import type { HillPlaces } from "./hillmap.tsx";
 import { edgeOf } from "./answers.ts";
@@ -49,6 +49,15 @@ export const mapOf = (o: Observation | null): NonNullable<Observation["run"]["ma
 export function layerOf(m: Model): RunLayer<string> {
   const map = mapOf((m.shown ?? m.obs)?.inner ?? null);
   return map === null ? { passed: [], open: [] } : { passed: [], open: [], map };
+}
+
+/** Whether there is a map to open over a page: over every page of a run, and not over the lesson's boards, which belong to none. */
+export const mapStands = (o: DelveObs | null): boolean => o?.ahead !== undefined || mapOf(o?.inner ?? null) !== null;
+
+/** The ways on from where she stands, by their stops: what is lit on the map where no way is taken from it (map-over.tsx). */
+export function waysAhead(map: MapFacts): Readonly<Record<string, true>> {
+  const from = (id: string): boolean => (map.at === null ? !map.paths.some(([, to]) => to === id) : map.paths.some(([a, to]) => a === map.at && to === id));
+  return Object.fromEntries((map.next ?? map.stops.map((s) => s.id).filter(from)).map((id) => [id, true]));
 }
 
 /** The map's stops open now, each by the legal action that goes there (a `travel`). */
@@ -170,7 +179,7 @@ export const markH = (signs: number): number => (signs >= 56 ? 28 : 22);
 export const markTop = (y: number, size: number): number => y + size * 0.56 - 2;
 
 /** What a stop pays, side by side under its sign; its sentence a tooltip, as the stop's own says it. */
-function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly who: string | undefined; readonly x: number; readonly y: number; readonly size: number; readonly high: number; readonly faint: boolean }) {
+export function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly who: string | undefined; readonly x: number; readonly y: number; readonly size: number; readonly high: number; readonly faint: boolean }) {
   const tip = useTip(wayWords(props.stop, props.word, props.who), { focusable: false });
   return (
     <span

@@ -94,7 +94,7 @@ function PhonePage(props: Props & { readonly region: string; readonly her?: OnPa
         {props.children}
         {her !== null && <OnHerRock model={model} box={props.box} her={her} />}
       </div>
-      <Frame model={model} send={props.send} size={size} />
+      <Frame model={model} send={props.send} size={size} here={props.region === "run"} />
     </>
   );
 }
