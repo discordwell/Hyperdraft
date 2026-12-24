@@ -14,6 +14,7 @@ import { sameHunt } from "./board.ts";
 import { isIn } from "./looms.ts";
 import { WRITTEN, comeIn, setsOut } from "./onward.ts";
 import type { Measure, Pt } from "./measure.ts";
+import { along } from "./measure.ts";
 import type { Pin } from "./pins.ts";
 import { livePins } from "./pins.ts";
 import type { Does, Refusal } from "./hold.ts";
@@ -248,15 +249,21 @@ class Live {
   /** What is said still, or is about to be. */
   private later: ReturnType<typeof setTimeout> | undefined;
   /** Says why she may not let go what she holds where it is: `stays` for as long as it is held there. */
-  private refuses(s: Scene, h: Hand, stays: boolean): void {
+  private refuses(s: Scene, h: Pick<Hand, "id" | "x" | "y" | "refused">, stays: boolean): void {
     if (h.refused === null) return;
     this.say(h.refused === "act" || h.refused === "rise" ? sentence(s.fish(h.id)?.[h.refused]?.why) : REFUSED[h.refused === "empty" && s.board.food.now > 0 ? "taken" : h.refused], "water", { x: h.x, y: h.y - 58 }, stays);
   }
-  /** Why one of hers does not go up to her hand, said at it: for the key `r`. */
-  stays(id: number): void {
-    const f = this.scene?.fish(id);
-    const a = f === undefined ? undefined : this.scene!.actor(f.fig);
-    if (f !== undefined && a !== undefined) this.say(f.rise === null ? REFUSED.stays : sentence(f.rise.why), "water", { x: a.x, y: a.y - 58 });
+  /** Why one of hers does not go where a key would have it, said at it: what it is told when it is carried there. */
+  denies(id: number, to: OrderChoice["kind"] | "rise"): void {
+    const s = this.scene;
+    const f = s?.fish(id);
+    const a = f === undefined ? undefined : s!.actor(f.fig);
+    if (s === null || f === undefined || a === undefined) return;
+    const { zone, food, H } = s.m;
+    const way = [...s.lanes.values()][0]?.way.way;
+    const there: Readonly<Record<typeof to, Pt | null>> = { s: { x: zone.cx, y: zone.cy }, e: { x: food.x - 80, y: food.y }, g: way === undefined ? null : along(way, way.len * 0.6), w: null, rise: { x: food.x - 80, y: H + 80 } };
+    const p = there[to];
+    this.refuses(s, { id, x: a.x, y: a.y, refused: p === null ? null : refusedAt(s, p, f) }, false);
   }
   said = (): Word | null => this.word;
   /** Where a card was let go last, in the page's units (hand.tsx `useEnterFrom`). */

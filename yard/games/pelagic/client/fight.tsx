@@ -655,7 +655,7 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   const kind = PLACE_KEYS[key];
   if (t !== null && m.local.pick !== null && kind !== undefined) {
     const next = orderByKey(t, m.local.pick, kind);
-    if (next === null) return true;
+    if (next === null) return live.denies(m.local.pick, kind), true;
     // Put down first, so an UNDO of the order finds an empty hand.
     send({ kind: "local", msg: { t: "pick", follower: null } });
     send({ kind: "act", key: next });
@@ -663,7 +663,7 @@ export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
   }
   if (t !== null && m.local.pick !== null && key === "r") {
     const up = riseKey(fish.find((x) => x.id === m.local.pick) ?? null);
-    if (up === null) return live.stays(m.local.pick), true;
+    if (up === null) return live.denies(m.local.pick, "rise"), true;
     risesSaid("done");
     send({ kind: "local", msg: { t: "pick", follower: null } });
     send({ kind: "act", key: up });

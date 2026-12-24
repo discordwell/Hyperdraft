@@ -355,23 +355,34 @@ describe("a fish held where it may not act", () => {
     live.leave();
   });
 
-  it("says it over the hand of one that has no Rise, and of a tired one before a strike", () => {
-    // Regression (2026-12-24, by mouse): a Rockfish dragged down into the hand swam back without a word, and so did a tired one led before a strike.
-    const s = turns.find((q) => mechOf(engine.observe(q))!.fall.followers.some((f) => f.ready))!;
-    const { b: real, u } = at(modelOf(s));
-    const kin = { ref: 77, foe: 77, fig: "e77", amount: 2, times: 1, flags: [], comes: true, lands: 2, reaches: 2, guards: [], hidden: false, tapped: false } as unknown as Board["lanes"][number];
-    const id = real.fish.find((x) => !x.fresh)!.id;
-    const b: Board = { ...real, fish: real.fish.map((f) => (f.id === id ? { ...f, rise: null, tapped: true, order: { kind: "w" } } : f)), kin: [{ ...(real.kin[0] ?? spare), uid: 77, fig: "e77", does: "strike", tapped: false, holds: null } as Board["kin"][number]], lanes: [kin] };
-    live.show(b, u, (_, o) => o.kind === "w", (_, place) => place);
+  it("says it over the hand of one that has no Rise, of a tired one before a strike, and for a key as for a hand", () => {
+    // Regression (2026-12-24, by mouse): a Rockfish dragged down into the hand swam back without a word, and so did a tired one led before a strike; no letter that was refused said why.
+    const w = new Water({ hunt: "a1-first-stragglers", floor: ["moray", "rockfish"], food: 3 });
+    w.follower("moray").tapped = true;
+    const m = modelOf({ inner: w.state, draft: NO_DRAFT, spending: false });
+    const { b, u } = at(m);
+    const t = engine.observe({ inner: w.state, draft: NO_DRAFT, spending: false }).turn!;
+    live.show(b, u, (fish, o) => (t.choices[fish] ?? []).some((c) => c.key !== null && sameOrder(c.order, o)), (_, place) => place);
     live.scene!.settle();
-    const way = live.scene!.lanes.get(77)!.way.way;
-    for (const [to, why] of [[{ x: u.food.x - 80, y: u.H + 70 }, REFUSED.stays], [along(way, way.len * 0.4), REFUSED.tired]] as const) {
+    const [moray, rockfish] = [w.follower("moray").id, w.follower("rockfish").id];
+    const way = [...live.scene!.lanes.values()][0]!.way.way;
+    const hand = { x: u.food.x - 80, y: u.H + 70 };
+    const tired = "It is tired this turn";
+    for (const [id, to, why] of [[rockfish, hand, REFUSED.stays], [moray, hand, tired], [moray, along(way, way.len * 0.4), REFUSED.tired], [moray, { x: u.zone.cx, y: u.zone.cy }, REFUSED.tired]] as const) {
       live.take(id, null, { touch: false, stuck: false });
       live.carry(to);
       expect(live.drop()?.order).toEqual({ kind: "w" });
       expect(live.said()?.text).toBe(why);
       live.leave();
     }
+    for (const [id, key, why] of [[rockfish, "r", REFUSED.stays], [moray, "r", tired], [moray, "a", REFUSED.tired], [moray, "e", REFUSED.tired], [moray, "g", REFUSED.tired], [rockfish, "a", undefined]] as const) {
+      live.hush();
+      const sent: Input<Msg>[] = [];
+      fightKeys!({ key, ctrlKey: false, metaKey: false, altKey: false } as KeyboardEvent, { ...m, local: { ...m.local, pick: id } }, (x) => void sent.push(x));
+      expect(live.said()?.text, `${key} for ${id}`).toBe(why);
+      expect(sent.length > 0, `${key} for ${id}`).toBe(why === undefined);
+    }
+    live.leave();
   });
 
   it("goes as the fish is led away, however long it was held there, and with the next press once it is let go", async () => {
