@@ -1066,6 +1066,14 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
       also: ["How often does One of These Days get better?", "Does One of These Days keep its points after the fight?", `Does a fall from ${card("hospital_flip")} count for it?`],
     },
   ],
+  "c:on_the_nose": [
+    {
+      id: "to-spare",
+      q: `What does “to spare” mean on ${card("on_the_nose")}?`,
+      a: `What is left of the landing once everybody on the stage is down. A line of 50 on a foe with 44 health has 6 to spare. His Block counts, and with two foes it is what is left after the second. One card keeps out one lot, and if they were the last, you have won.`,
+      also: ["Does On the Nose work with nobody left to come?", "Does On the Nose count both foes?", "Do two of On the Nose keep out two lots?", "Can On the Nose win the fight?"],
+    },
+  ],
   "c:doing_great": [
     {
       id: "weakest-hit",

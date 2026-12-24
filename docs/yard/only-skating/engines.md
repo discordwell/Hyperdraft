@@ -37,6 +37,7 @@ it does something no other does, it may be far too strong for a turn, and what e
 | **Crumple Zone** (1) | On a ride the hits that pass her Block take the line's points and not her health, so a big line is what she hides behind; fixed, they are halved. | The points, which are what she would have landed. |
 | **One of These Days** (1) | The first fall of a fight with it in the line makes it a better trick for the rest of the run; fixed, by the length of that line. | Once a fight. The fall costs what a fall costs. |
 | **You're Doing Great** (1) | The foe she picks turns to his weakest hit, now and for as long as the line lasts; fixed, that hit goes stale as well, down to nothing. | The line's own end. The weak hit has its own trick, and he goes on making it. |
+| **On the Nose** (1) | A landing that clears the room with 10 or less left over keeps whoever is next in out of it, so a fight of three rooms can be two, or one. Two in the line keep out two. | It has to fit: the bigger the line, the harder. |
 
 Played out for 35 turns in all three acts on Hard, riding on was the better answer in 12 of them with a lap in the hand and
 landing in 20, so a lap leaves the question open and needs no price of its own.

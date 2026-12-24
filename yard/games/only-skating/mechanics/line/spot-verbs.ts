@@ -384,11 +384,12 @@ export function callOff(es: EncSim, n = Infinity): void {
   for (const w of es.enc.waves.filter((x) => x.came === 0).slice(0, n)) w.came = 1;
 }
 
-/** The fight as it is for whoever steps in after a landing that keeps the first of them out (`Landing.shuts`): to be read and not changed. */
+/** The fight as it is for whoever steps in after a landing that keeps the first of them out (`Landing.door`): to be read and not changed. */
 export function pastShut(es: EncSim, landing: Landing | null): EncSim {
-  if (landing?.shuts === undefined) return es;
+  const shuts = landing?.door?.shuts ?? 0;
+  if (shuts === 0) return es;
   const past = { ...es, enc: { ...es.enc, waves: es.enc.waves.map((w) => ({ ...w })) } };
-  callOff(past, landing.shuts);
+  callOff(past, shuts);
   return past;
 }
 

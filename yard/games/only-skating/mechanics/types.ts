@@ -645,10 +645,8 @@ export type Landing = {
   readonly up: readonly number[];
   /** The health and Block it takes off the foes in all: what is past a foe's last health, or past Velvet's 1, takes nothing. */
   readonly takes: number;
-  /** Where it clears the room, landed on one of them: what of it would go on past the last of them. */
-  readonly spare?: number;
-  /** How many of the lots still to come its cards keep out for it (On the Nose); absent, none. */
-  readonly shuts?: number;
+  /** Where it clears the room with somebody still to come and a card of the line would keep them out (On the Nose): how much of it is left over, how much may be, and how many lots stay out. */
+  readonly door?: { readonly spare: number; readonly most: number; readonly shuts: number };
   /** What it takes, health and Block, off one who still stands after it, by uid: whoever it passes on to as well. */
   readonly hurts: Readonly<Record<number, number>>;
   /** What Dead Hang holds that this landing pays: 0 when it ends the fight (promise 14). */

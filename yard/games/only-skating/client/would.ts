@@ -44,6 +44,8 @@ export type EndNumbers = {
   readonly by: Readonly<Record<string, Maybe<TookBy | "blow">>>;
   /** The cards it puts on top of her draw pile, by uid (`End.back`). */
   readonly back: Readonly<Record<string, Maybe<true>>>;
+  /** What is left over of it, and whom that keeps out (`End.door`); null where no card of its line asks. */
+  readonly door: Maybe<{ readonly spare: N; readonly most: N; readonly shuts: N } | null>;
   readonly wins: Maybe<boolean>;
   readonly goesOn: Maybe<boolean>;
   /** It does the spot's trick. */
@@ -94,7 +96,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
   const hp = new Map(o.screen.enemies.map((e) => [e.uid as number, e.hp]));
   const ends = (o.turn?.ends ?? []).map((e): [string, EndNumbers] => {
     const on = e.took.find((t) => t.uid === e.foe);
-    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on !== undefined && outOf(on), goes: on?.goes === true, out: Object.fromEntries(e.took.filter(outOf).map((t) => [t.uid, true as const])), by: Object.fromEntries(e.took.map((t) => [t.uid, t.by ?? ("blow" as const)])), back: Object.fromEntries((e.back ?? []).map((uid) => [uid, true as const])), wins: e.wins, goesOn: e.goesOn === true, trick: e.trick !== undefined, mark: e.trick?.mark?.n ?? null, after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
+    return [e.key, { deals: e.deals, foe: e.foe, leaves: e.foe === null ? 0 : leavesAt(e, hp.get(e.foe) ?? 0), up: upAt(e), down: on !== undefined && outOf(on), goes: on?.goes === true, out: Object.fromEntries(e.took.filter(outOf).map((t) => [t.uid, true as const])), by: Object.fromEntries(e.took.map((t) => [t.uid, t.by ?? ("blow" as const)])), back: Object.fromEntries((e.back ?? []).map((uid) => [uid, true as const])), door: e.door ?? null, wins: e.wins, goesOn: e.goesOn === true, trick: e.trick !== undefined, mark: e.trick?.mark?.n ?? null, after: e.after, own: e.own ?? 0, gains: e.gains ?? 0, bill: billNumbers(e.bill) }];
   });
   return {
     hp: o.run.hp,
@@ -440,4 +442,10 @@ export function comesBack(o: SkateObs, w: Would | null, asked: string | null): R
   const now = new Set(backs(w.now));
   return new Set(backs(w.then).filter((uid) => !now.has(uid)).map(Number));
 }
-const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, out: {}, by: {}, back: {}, wins: false, goesOn: false, own: 0, trick: false, mark: UNSURE, after: UNSURE, gains: 0, bill: UNSURE };
+/** How many of the lots still to come stay out, as far as she can tell now (On the Nose): by the landing she points at, else by the one that keeps out the most; with the card she looks at played. */
+export function staysOut(o: SkateObs, w: Would | null, asked: string | null): number {
+  const doors = w === null ? (o.turn?.ends ?? []).map((e): [string, EndNumbers["door"]] => [e.key, e.door ?? null]) : Object.entries(w.then.ends).map(([key, e]): [string, EndNumbers["door"]] => [key, e === UNSURE ? null : e.door]);
+  const by = new Map(doors.map(([key, d]) => [key, d === null || d === UNSURE || d.shuts === UNSURE ? 0 : d.shuts]));
+  return (asked === null ? undefined : by.get(asked)) ?? Math.max(0, ...by.values());
+}
+const NOTHING_SURE: EndNumbers = { deals: UNSURE, foe: null, leaves: UNSURE, up: null, down: false, goes: false, out: {}, by: {}, back: {}, door: null, wins: false, goesOn: false, own: 0, trick: false, mark: UNSURE, after: UNSURE, gains: 0, bill: UNSURE };

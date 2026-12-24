@@ -166,6 +166,8 @@ export type End = {
   } | null;
   /** The cards it puts on top of her draw pile (From the Top), by uid; absent, none. */
   readonly back?: readonly number[];
+  /** A landing that clears the room with a card in it that may keep out who is next in (On the Nose): `Landing.door`. */
+  readonly door?: { readonly spare: number; readonly most: number; readonly shuts: number };
   /** What a ride does besides what it takes off her (the line's words), a sentence for each thing. */
   readonly rides?: { readonly more: readonly string[] };
   /** Where `after` is hidden, the health the end itself takes off her before any of them moves; absent where it takes none. */
@@ -273,7 +275,7 @@ export type Ends = { readonly how: "won"; readonly after: number } | { readonly 
  * hand is on the stage (line/hand.ts), and nothing is said over it. `best`: the run's biggest landing; `left`: the boss
  * who stood as the run was lost (end.tsx).
  */
-export type Local = { readonly aim: number | null; /** The card played in the last step, by its action's key; none for any other step. */ readonly play?: string | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** A boss comes in, in the step replayed: when that began. */ readonly comes?: Pick<Landed, "replay" | "at"> | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: Ends | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** A card taken off her next hand, in the step replayed. */ readonly draws?: Draws | null; readonly lifted?: Lifted | null; readonly wiped?: Wiped; /** The points of her line their hits have taken so far (Crumple Zone), in the step replayed. */ readonly crumpled?: number; readonly framed?: Framed; /** Her own cards thrown at her, in the step replayed. */ readonly flung?: Flung | null; readonly seam?: readonly SeamPicture[] | null; /** The ending a frame asks for (`Msg`); a run's own is written down (diary.ts). */ readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; };
+export type Local = { readonly aim: number | null; /** The card played in the last step, by its action's key; none for any other step. */ readonly play?: string | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** A boss comes in, in the step replayed: when that began. */ readonly comes?: Pick<Landed, "replay" | "at"> | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: Ends | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** A card taken off her next hand, in the step replayed. */ readonly draws?: Draws | null; readonly lifted?: Lifted | null; readonly wiped?: Wiped; /** The points of her line their hits have taken so far (Crumple Zone), in the step replayed. */ readonly crumpled?: readonly number[]; readonly framed?: Framed; /** Her own cards thrown at her, in the step replayed. */ readonly flung?: Flung | null; readonly seam?: readonly SeamPicture[] | null; /** The ending a frame asks for (`Msg`); a run's own is written down (diary.ts). */ readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -304,7 +306,7 @@ export type Model = {
   readonly lifted?: Lifted | null;
   readonly draws?: Draws | null;
   readonly wiped?: Wiped;
-  readonly crumpled?: number;
+  readonly crumpled?: readonly number[];
   readonly framed?: Framed;
   readonly flung?: Flung | null;
   readonly seam?: readonly SeamPicture[] | null;
@@ -618,6 +620,7 @@ export const GLYPHS = [
   "unreached", "kept",
   // who is held to his weakest hit (You're Doing Great)
   "praised",
+  "shut",
   // the same trick again in one line
   "stale",
   // the undercity's: how late she has kept one up, the hush, a sign against each kind, and what is eaten

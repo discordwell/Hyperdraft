@@ -62,7 +62,7 @@ import { kerbFalls } from "../kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, WillHit, chestIn } from "../sum.tsx";
 import { asksFirst, landingAt, landings, offSign, skateEnd } from "../line.tsx";
 import { Foretold, WOULD_FRAMES, wouldPace } from "../num.tsx";
-import { comesBack, costWith, endThen, landsWith, useOnEach, useOnHer, useWould } from "../would.ts";
+import { comesBack, costWith, endThen, landsWith, staysOut, useOnEach, useOnHer, useWould } from "../would.ts";
 import { BESIDE_HIM, Body, FigureAnchor, figureRect, herOf, holdsPart, overIron, stampOf, stamped } from "../fight.tsx";
 import { Hung, hungFoot } from "../hung.tsx";
 import { SCUFFED, Scuffed } from "../scuffed.tsx";
@@ -351,7 +351,7 @@ export function PhoneFight(props: Props) {
   const dealt = presented !== null && presented.turn > 0;
   const laid = laidFoes(m) ?? enc;
   const foes = standing(laid, v);
-  const mech = lessOff(mechOf(o), m.crumpled ?? 0);
+  const mech = lessOff(mechOf(o), m.crumpled);
   const crowd = mech?.line.crowd ?? null;
   const chipper = mech?.line.chipper ?? null;
   const opening = openingLines(enc, mech?.line ?? null, boardLine(o, deal));
@@ -372,7 +372,7 @@ export function PhoneFight(props: Props) {
   const { asked, costs, moves, lefts, lost, stops, thing } = endsOn(o, enc, would, { theirs, line: lineHeld ? { over } : null, ride: asksRide, thing: asksThing, foe: dragged !== null || aim !== null ? null : overFoe, held: { each: onEach, on: over } });
   const back = comesBack(o, would, asked);
   const pointed = asked === null ? undefined : o.turn?.ends.find((e) => e.key === asked);
-  const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, true, besides([...lands.values()], costs), nearest(l.foes) / l.u, landRoom(l, box.size.w));
+  const look = landLook(Math.min(...l.foes.map((f) => f.plate.w)) / l.u, true, besides([...lands.values()], costs, would), nearest(l.foes) / l.u, landRoom(l, box.size.w));
   // What each will do, over his head: nobody's over another's.
   const { does, rows } = overRows(l, foes.map((e) => ({ uid: e.uid as number, intent: overHead(e, enc, { costs, lost, moves }), over: costs.blows.get(e.uid as number), stops: stops.has(e.uid as number) })), box.size.w);
   const asksOver = (uid: number): CSSProperties | null => asksAt({ x: rows.get(uid)!, y: does.get(uid)!.foot }, box.size.w);
@@ -500,7 +500,7 @@ export function PhoneFight(props: Props) {
       {trick !== null && trick.state === "open" && <SpotThing line={mech!.line} paid={m.paid ?? null} turn={o.turn} then={would === null ? undefined : { spot: would.then.spot, end: endThen(would, END.thing)?.then }} l={l} legal={legal} name={name} hp={m.obs?.run.hp ?? null} block={enc.block} price={costs.prices.get(END.thing)} parts={costs.strips.get(END.thing) ?? []} onAsk={setAsksThing} live={!theirs} taken={takes !== null} takes={mark(DROP.thing)} phone />}
       {trick !== null && <Hung trick={trick} then={would?.then.spot} stage={l.stage} paid={m.paid ?? null} named={(m.comes ?? null) !== null} hard={o.run.difficulty === "hard"} phone />}
       <div style={aside ? { ...ASIDE, opacity: 0 } : ASIDE}>
-        {mech !== null && dealt && <NextIn line={mech.line} phone {...phoneNext(mech.line, costs.place, box, l, fresh)} />}
+        {mech !== null && dealt && <NextIn line={mech.line} out={staysOut(o, would, asked)} phone {...phoneNext(mech.line, costs.place, box, l, fresh)} />}
       </div>
       {mech !== null && <Companion line={mech.line} relics={o.run.relics} pops={m.pops ?? []} hero={l.hero} looks={looks} phone />}
       {/* Under what her parts do and what is said, which stand over it. */}

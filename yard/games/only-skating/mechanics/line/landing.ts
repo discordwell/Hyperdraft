@@ -214,8 +214,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
   }
 
   const carry = reckon(es, s, foe as EnemyUid | null, deals, falls !== null);
-  // What carries on past the last of them is hers to know, and may keep the next lot out.
-  const { spare } = carry, toCome = lotsLeft(es), shuts = spare === undefined ? 0 : Math.min(toCome, keepsOut(es, s, spare)), endsFight = carry.clears && toCome === shuts;
+  const toCome = lotsLeft(es), door = carry.spare === undefined || toCome === 0 ? null : keepsOut(es, s, carry.spare), shuts = Math.min(toCome, door?.shuts ?? 0), endsFight = carry.clears && toCome === shuts;
   const landing: Landing = {
     deals,
     trickPoints: line.tricks,
@@ -230,8 +229,7 @@ function landed(es: EncSim, s: LineState, foe: number | null, on: ThingNow | nul
     takes: carry.takes,
     hurts: carry.hurts,
     endsFight,
-    ...(spare === undefined ? {} : { spare }),
-    ...(shuts === 0 ? {} : { shuts }),
+    ...(door === null ? {} : { door: { spare: carry.spare!, most: door.most, shuts } }),
     heldLands: endsFight ? 0 : s.held,
     ...(falls === null ? {} : { pours: falls.pours }),
     ...(carry.putsDown ? { keeps: wouldTake(es, s.cards).length } : {}),
@@ -402,9 +400,10 @@ export function landingShares(es: EncSim, s: LineState): { readonly card: CardUi
 export function deal(es: EncSim, s: LineState, foe: number): Landing {
   const l = landingUntold(es, s, foe);
   beforeBlow(es, s, l);
-  if (l.shuts !== undefined) {
-    callOff(es, l.shuts);
-    emitMech(es, LINE, LINE_EV.shut, l.shuts, undefined, { foe: foe as EnemyUid });
+  const shuts = l.door?.shuts ?? 0;
+  if (shuts > 0) {
+    callOff(es, shuts);
+    emitMech(es, LINE, LINE_EV.shut, shuts, undefined, { foe: foe as EnemyUid });
   }
   // Blood In's health is its price, paid as she lands and before the hits: a landing that ends the fight pays it too
   // (T5 r7 finding 5; core `loseHp` takes nothing once the fight has an outcome).

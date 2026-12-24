@@ -21,9 +21,9 @@ import type { CardKey } from "../../content/keys.ts";
 import { STARTER, fight } from "../../content/keys.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
 import type { DebtRun, LineState } from "../../mechanics/types.ts";
-import { LINE } from "../../mechanics/types.ts";
+import { LINE, LINE_EV } from "../../mechanics/types.ts";
 import { plantHand } from "../../test/helpers/fixture.ts";
-import { debtIn, edit, endTurn as endTurnIn, fightOf, inHand, play, read } from "../../test/helpers/fight.ts";
+import { debtIn, edit, endTurn as endTurnIn, fightOf, flat, inHand, play, read } from "../../test/helpers/fight.ts";
 import { lineFor, tricksFor, unhurt } from "../../test/helpers/spots.ts";
 import { script } from "../facts.tsx";
 import client from "../index.tsx";
@@ -319,13 +319,15 @@ describe("a ride past Crumple Zone and One of These Days", () => {
     }
     const s = up(["nine_hundred", "crumple_zone"]);
     expect(rideOf(s)!.after!.takes).toBe(0);
-    expect(rideLine(rideOf(s)!, () => "him", s.run.hp)).toMatch(/^Their hits take \d+ points off your line\. You take nothing\.$/);
+    expect(rideLine(rideOf(s)!, () => "him", s.run.hp)).toMatch(/ Their hits take \d+ points off your line\. You take nothing\.$/);
   });
 
   it("strikes the points that would go off each trick of the line, down to what the ride leaves it", () => {
     const s = up(["nine_hundred", "crumple_zone"]), o = engine.observe(s), left = ridden(o)!, chips = laidChips(mechOf(o)!.line, o, [], left, true);
     expect(chips.map((c) => [c.had, c.points])).toEqual(line(s).cards.map((c, i) => [c.points, line(endTurn(s)).cards[i]!.points]));
-    expect(lessOff(mechOf(o), points(s) - points(endTurn(s)))!.line.cards.map((c) => c.points)).toEqual(line(endTurn(s)).cards.map((c) => c.points));
+    const hits = flat(endTurnIn(gameOf(s), s).log).flatMap((e) => (e.e === "mech" && e.by === LINE && e.ev === LINE_EV.crumpled ? [e.n] : []));
+    expect(hits.length).toBeGreaterThan(1);
+    expect(lessOff(mechOf(o), hits)!.line.cards.map((c) => c.points)).toEqual(line(endTurn(s)).cards.map((c) => c.points));
   });
 
   it("says beside the fall what it makes One of These Days, the once", () => {

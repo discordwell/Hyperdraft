@@ -249,14 +249,14 @@ describe("On the Nose", () => {
   it("keeps whoever is next in out where the landing fits, and lets them in where it is one too much", () => {
     const [fits, over, short] = [room(["kickflip", "on_the_nose"], 10), room(["kickflip", "on_the_nose"], 11), room(["kickflip", "on_the_nose"], -1)] as const, lots = come(fits);
     expect(lots).toBe(3);
-    expect([fits, over, short].map((s) => [price(s).spare ?? null, price(s).shuts ?? 0])).toEqual([[10, 1], [11, 0], [null, 0]]);
+    expect([fits, over, short].map((s) => [price(s).door?.spare ?? null, price(s).door?.shuts ?? 0])).toEqual([[10, 1], [11, 0], [null, 0]]);
     // The one after the next steps into the empty room.
     expect([fits, over, short].map((s) => come(land(s)))).toEqual([lots - 2, lots - 1, lots]);
   });
 
   it("wins the fight where nobody comes after them, and the landing says so before", () => {
     const last = edit(game, room(["on_the_nose"], 0), (es) => es.enc.waves.forEach((w, i) => void (w.came = i === es.enc.waves.length - 1 ? 0 : 1)));
-    expect([price(last).shuts, price(last).endsFight]).toEqual([1, true]);
+    expect([price(last).door?.shuts, price(last).endsFight]).toEqual([1, true]);
     expect(land(last).screen.screen).not.toBe("encounter");
   });
 

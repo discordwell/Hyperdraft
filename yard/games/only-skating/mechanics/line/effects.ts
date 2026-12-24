@@ -1072,9 +1072,11 @@ export function fire(es: EncSim, s: LineState, on: Exclude<Moment, "play">, brin
   for (const uid of [...es.enc.piles.habits]) run(es, s, uid, null, on, brings);
 }
 
-/** How many lots the cards of the line keep out if the landing clears the room with so much to spare: each that says so of that much or more, one. */
-export const keepsOut = (es: EncSim, s: LineState, spare: number): number =>
-  s.cards.filter((c) => clausesOf(es, c.uid as CardUid).some((x) => x.on === "land" && x.do.some((d) => d.act === "keepsOut" && wornAct(d.act, d.n, countsFor(c)) >= Math.max(1, spare)))).length;
+/** What the cards of the line that keep somebody out come to for a landing that clears the room with so much to spare: the most any of them lets it have, and how many of them it fits, one lot for each; null where none does. */
+export function keepsOut(es: EncSim, s: LineState, spare: number): { readonly most: number; readonly shuts: number } | null {
+  const each = s.cards.flatMap((c) => clausesOf(es, c.uid as CardUid).flatMap((x) => (x.on !== "land" ? [] : x.do.flatMap((d) => (d.act === "keepsOut" ? [wornAct(d.act, d.n, countsFor(c))] : [])))));
+  return each.length === 0 ? null : { most: Math.max(...each), shuts: each.filter((most) => most >= Math.max(1, spare)).length };
+}
 
 /** Whether a card in the line or a Style in play listens for a moment. */
 export const listens = (es: EncSim, s: LineState, on: Moment): boolean => [...s.cards.map((c) => c.uid as CardUid), ...es.enc.piles.habits].some((uid) => clausesOf(es, uid).some((c) => c.on === on));

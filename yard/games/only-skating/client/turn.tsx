@@ -304,6 +304,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     ...(end.t === "ride" || (land ?? thing) === null ? {} : { over: goesOver(g, state, r.blows, (land ?? thing)!.landing, thing !== null) }),
     ...(r.stops.size === 0 || r.won ? {} : { stops: [...r.stops] }),
     ...(r.back.size === 0 || r.won ? {} : { back: [...r.back] }),
+    ...(land?.landing.door === undefined ? {} : { door: land.landing.door }),
     // Their turn did not come (the landing won the fight): nothing in it is hidden.
     after: hidden ? null : known,
     ...(end.t !== "ride" || line === null ? {} : { rides: { more: line.ride.more ?? [] } }),
