@@ -617,8 +617,13 @@ export type CageState = {
   through?: number[];
   /** Hiders a card has been aimed at this fight, by uid (10): their intents show from then on. */
   found: number[];
-  /** Cards drawn this turn beside the deal's five, whatever drew them: the port's `draw` counts them (Extra! Extra!). */
+  /**
+   * The extra cards (Extra! Extra!, Check the Locks): every card that came to his hand this turn beside the deal's five,
+   * whoever brought it. The port counts them (`extra`), and the turn's start those that came before the first deal.
+   */
   drawn: number;
+  /** The cards things took from his hand this turn, by uid: one that comes back the same turn is no extra card. */
+  tookNow?: number[];
   /** Cards played this turn whose Loud landed at Party Popper's size or more (`popperLoud`): it draws at the `popperNth`. */
   popperCount: number;
   /**
@@ -868,8 +873,8 @@ export type CagePort = {
   readonly letOut: (kinds: readonly string[]) => readonly { readonly uid: number; readonly turn: number }[];
   /** Every card left in his hand goes in the box, less those that stay in it by their own word (box.ts). */
   readonly handToBox: (box: CardUid[]) => void;
-  /** The cards of the box go back to his hand (box.ts). */
-  readonly fromBox: (uids: readonly CardUid[]) => void;
+  /** The cards of the box go back to his hand (box.ts); the last `kept` of them are the hand he kept, and no extra cards. */
+  readonly fromBox: (uids: readonly CardUid[], kept: number) => void;
 };
 
 /**
