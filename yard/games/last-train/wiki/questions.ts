@@ -46,6 +46,8 @@ const BURSTS = FOES.bessemer.data.bursts!;
 const QUEENS = FOES.riverboat_queen.data.bets!;
 /** The Cinders it drops into the ash pan itself. */
 const ASH = FOES.bessemer.cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "ash" ? [d.n ?? 0] : []))[0]!;
+/** What the Copy Works' other hit begins at, before what its copies give. */
+const COPIES = FOES.copy_works.cycle.flatMap((m) => m.does).flatMap((d) => ("train" in d && d.train === "copies" ? [d.n ?? 0] : []))[0]!;
 /** An act's stops on the map, its boss the last. */
 const STOPS = game.content.map!.rows + 1;
 const JUNK = game.content.cards[game.content.hardJunk]!.name;
@@ -309,6 +311,12 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "furnace-pan", q: `Why does ${foe("bessemer")} hit so hard?`, a: `It has 1 Strength for each Cinder in your ash pan, and your Highball drops more in. It drops ${ASH} in itself on its first turn and every third turn after. Like most foes it also gains Strength with each move.`, also: ["how does Old Bessemer get stronger", "what do Cinders do for Old Bessemer", "why is Old Bessemer getting stronger", "should I Highball against Old Bessemer"] },
     { id: "furnace-cool", q: `How do I make ${foe("bessemer")} weaker?`, a: `Get the Cinders out of your ash pan. Burn them with a card, like ${card("clinkers_rake")}. They also leave the pan when your discard pile is shuffled into your draw pile.`, also: ["how do I beat Old Bessemer", "how do I cool Old Bessemer down", "what works against Old Bessemer"] },
     { id: "furnace-burst", q: `When does ${foe("bessemer")} burst?`, a: `When its turn comes and there are ${BURSTS.at} Cinders or more in your ash pan. It loses ${BURSTS.per} health for each of them and doesn't attack that turn. The next time it takes ${BURSTS.at + BURSTS.step}, and ${BURSTS.step} more each time after that.`, also: ["what does the broken ring on Old Bessemer mean", "what does the number on Old Bessemer mean", "how do I make Old Bessemer burst", "should I fill my ash pan"] },
+  ],
+  "e:copy_works": [
+    { id: "copies-hit", q: `How hard do ${theFoe("copy_works")}' copies hit?`, a: `For half the damage their carriages have dealt since the turn began, all in one hit. ${foe("copy_works")} casts them on its first turn and every second turn after. On the turns between, it hits you for ${COPIES} and its Strength, and adds that half. A carriage that deals no damage adds nothing, and cards you play don't count.`, also: ["why does the Copy Works hit so hard", "what do the copies do", "how much damage do the copies do", "do played cards count for the copies"] },
+    { id: "copies-highball", q: `When should I Highball against ${theFoe("copy_works")}?`, a: `On a turn when it casts. The copies don't hit that turn, so nothing comes back to you. On a turn when they hit, half of what your Highball deals comes back.`, also: ["should I Highball against the Copy Works", "how do I beat the Copy Works", "is it bad to Highball at the Copy Works"] },
+    { id: "copies-gone", q: "How do I get rid of a copy?", a: `It goes when its carriage goes, whatever takes the carriage off your train. Go Wide open on a turn when ${theFoe("copy_works")} casts, and your carriages burn up before the copies hit again.`, also: ["can I destroy the copies", "can I hit the copies", "does Wide open work against the Copy Works", "what happens to a copy when my carriage burns up"] },
+    { id: "copies-new", q: "Does a carriage I just coupled have a copy?", a: `Not until ${theFoe("copy_works")} casts again. It casts every second turn, for every carriage that has no copy yet, those you coupled that turn too.`, also: ["which carriages get copied", "when does the Copy Works copy my carriages", "why does this carriage have no copy"] },
   ],
   "e:vulture": [
     { id: "vulture-bag", q: `Which carriage does a ${foe("vulture")} take?`, a: `The one that gained the most Block in your last pass, or your back carriage if none did. It hits hardest the turn after, so let it take a card you can spare. You get the card back when that ${foe("vulture")} falls.`, also: ["what do the birds take", "how do I keep my Block carriage from the Vulture", "why did the Vulture take my Cowcatcher"] },

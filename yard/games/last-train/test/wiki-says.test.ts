@@ -107,6 +107,7 @@ const CLAIMS: Readonly<Record<string, () => void>> = {
     expect(on("bessemer", "ash")).toEqual([1, 4, 7]);
   },
   company_town: () => expect([on("company_town", "build"), on("company_town", "hit"), on("company_town", "car-hit", "back")]).toEqual([[1, 2], EIGHT, EIGHT]),
+  copy_works: () => expect([on("copy_works", "cast"), on("copy_works", "hit")]).toEqual([[1, 3, 5, 7], EIGHT]),
   town_model: () => expect(signs("town_model", "grit").map((s) => Number(s.n)).filter((n) => n < 2)).toEqual([]),
   outrider: () => expect(on("outrider", "car-hit", "blue")).toEqual([2, 4, 6, 8]),
   outrider_white: () => expect(on("outrider_white", "car-hit", "white")).toEqual([1, 3, 5, 7]),

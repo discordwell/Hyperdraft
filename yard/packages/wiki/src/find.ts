@@ -14,12 +14,15 @@ import type { AnyEntry, Ask, Entries, HintAt, SectionId, Turn } from "./entries.
 import { SECTION_OF, allEntries, bare, hintsOf } from "./entries.ts";
 
 /** Words that carry nothing of what is asked. */
-const STOP = new Set("a an the and or of to in on at is are was be been am i im me my we you your it its this that these those do does did how what whats why when where which who whom with without for from by as if then than so can could will would should shall may might must have has had get got gets there their they them he she his her about into out up down any some all just only please tell show".split(" "));
+const STOP = new Set("a an the and or of to in on at is are was be been am i im me my we you your it its this that these those do does did how what whats why when where which who whom with without for from by as if then than so can could will would should shall may might must have has had get got gets there their they them he she his her about into out up down any some all just only please tell show mean means meaning meant".split(" "));
 
 /** That something does not happen: told apart from its opposite, and said in many ways. */
 const NOT = new Set("not no nothing never none cant cannot wont dont doesnt didnt isnt arent wasnt couldnt wouldnt shouldnt havent hasnt aint unable".split(" "));
 
-/** Words of other games, and of every day, for what these games call otherwise: each leads to the word on its right as well. */
+/**
+ * Words of other games, and of every day, for what these games call otherwise: each leads to the word on its right as well.
+ * A game whose words are others gives its own list (`Entries.same`): in a card game attack and damage are two things.
+ */
 const SAME: Readonly<Record<string, string>> = {
   enemy: "foe", enemies: "foe", monster: "foe", monsters: "foe", opponent: "foe", mob: "foe", artifact: "relic", artifacts: "relic", trinket: "relic", item: "relic", items: "relic", trophy: "relic",
   armor: "block", armour: "block", shield: "block", defense: "block", defence: "block", hp: "health", life: "health", lives: "health", heart: "health", cash: "money", coins: "money", coin: "money", gold: "money", price: "cost",
@@ -29,16 +32,16 @@ const SAME: Readonly<Record<string, string>> = {
 };
 
 /** Forms of a word that its ending does not tell. */
-const ONCE: Readonly<Record<string, string>> = {
+const ONCE: ReadonlyMap<string, string> = new Map(Object.entries({
   laid: "lay", lain: "lay", lost: "lose", won: "win", took: "take", taken: "take", went: "go", gone: "go", burnt: "burn", broke: "break", broken: "break", built: "build", dealt: "deal", drew: "draw", drawn: "draw",
   fell: "fall", fallen: "fall", held: "hold", kept: "keep", made: "make", paid: "pay", sold: "sell", spent: "spend", stood: "stand", threw: "throw", thrown: "throw", died: "die", dies: "die", dead: "die", ran: "run",
   chose: "choose", chosen: "choose", grew: "grow", grown: "grow", gave: "give", given: "give", struck: "strike", beaten: "beat", lit: "light", bought: "buy", came: "come", saw: "see", seen: "see", found: "find", bit: "bite", bitten: "bite",
   men: "man", women: "woman", people: "person", mice: "mouse", wolves: "wolf", knives: "knife", feet: "foot", teeth: "tooth", oxen: "ox", geese: "goose", better: "good", best: "good", worse: "bad", worst: "bad",
-};
+}));
 
 /** A word without its ending: "hits", "hitting" and "hit" are looked for as one. */
 export function stem(word: string): string {
-  const w = ONCE[word] ?? word;
+  const w = ONCE.get(word) ?? word;
   const a = w.length >= 6 && w.endsWith("ies") ? `${w.slice(0, -3)}y` : w;
   for (const end of ["ing", "ed", "es", "s", "e"]) if (a.length >= end.length + 3 && a.endsWith(end)) return a.slice(0, -end.length);
   return a;
@@ -72,6 +75,8 @@ export type Index = {
   readonly stands: ReadonlyMap<string, number>;
   /** What this game has a word of its own for, by what its players call it: "wagon", "flatcar". */
   readonly called: ReadonlyMap<string, readonly string[]>;
+  /** What other games call it, by their word. */
+  readonly same: ReadonlyMap<string, string>;
 };
 
 /** What kind of answer a question wants: a reason is no number, and "can I" is not "how do I". */
@@ -84,9 +89,9 @@ function kindOf(line: string): string {
 }
 
 const withStems = (ts: readonly string[]): ReadonlySet<string> => new Set(ts.flatMap((t) => [t, stem(t)]));
-const wayOf = (text: string): Way => {
+const wayOf = (same: Index["same"]) => (text: string): Way => {
   const own = sought(text);
-  return { own, words: withStems(own.flatMap((t) => [t, SAME[t] ?? t])), kind: kindOf(text) };
+  return { own, words: withStems(own.flatMap((t) => [t, same.get(t) ?? t])), kind: kindOf(text) };
 };
 /** From so many letters on, a text says much that nobody asks it for. */
 const LONG = 60;
@@ -136,13 +141,14 @@ export function indexOf(e: Entries): Index {
   const words = new Map(e.words.map((w) => [w.id, w.name]));
   const all = allEntries(e), at = new Map(all.map((x) => [x.to, x.it])), names = new Map(all.map((x): [string, string] => [x.to, x.it.name]));
   const said = (fields: readonly Field[]): Field[] => fields.filter((f) => f.text !== "");
+  const same = new Map(Object.entries(e.same ?? SAME)), way = wayOf(same);
   const docs = [
-    ...all.map((entry): Doc => ({ to: entry.to, entry, name: entry.it.name, section: SECTION_OF[entry.kind], fields: said(fieldsOf(e, entry, fights, words)), ways: (entry.it.asks ?? []).map(wayOf) })),
+    ...all.map((entry): Doc => ({ to: entry.to, entry, name: entry.it.name, section: SECTION_OF[entry.kind], fields: said(fieldsOf(e, entry, fights, words)), ways: (entry.it.asks ?? []).map(way) })),
     ...hintsOf(e).map((h): Doc => ({ to: h.to, entry: null, name: h.head, section: "hints", fields: said(hintFields(h, names)), ways: [] })),
   ];
   const asks = e.asks.map((ask): AskDoc => {
     const on = at.get(ask.on);
-    return { ask, ways: [ask.q, ...(ask.also ?? [])].map(wayOf), answer: withStems(tokens(bare(ask.a))), about: withStems([on?.name ?? "", ...(on?.asks ?? [])].flatMap(sought)) };
+    return { ask, ways: [ask.q, ...(ask.also ?? [])].map(way), answer: withStems(tokens(bare(ask.a))), about: withStems([on?.name ?? "", ...(on?.asks ?? [])].flatMap(sought)) };
   });
   const stands = new Map<string, number>();
   const count = (all: Iterable<string>): void => {
@@ -158,7 +164,7 @@ export function indexOf(e: Entries): Index {
       called.set(stem(one), [...(called.get(stem(one)) ?? []), ...tokens(it.name).filter((t) => !STOP.has(t))]);
     }
   }
-  return { docs, asks, stands, called };
+  return { docs, asks, stands, called, same };
 }
 
 /** Whether one letter apart: "strenght" is a swap and so two apart, which a longer word forgives too. */
@@ -199,7 +205,7 @@ const TELLS = { not: 0.5, unknown: 0.15 } as const;
 const tellsOf = (index: Index, w: string): number => Math.log(1 + (index.docs.length + index.asks.length) / (1 + (index.stands.get(stem(w)) ?? 0))) * (w === "not" ? TELLS.not : 1);
 
 function typed(index: Index, word: string): Typed {
-  const s = stem(word), same = [SAME[word] ?? SAME[s], ...(index.called.get(s) ?? [])].filter((x) => x !== undefined);
+  const s = stem(word), same = [index.same.get(word) ?? index.same.get(s), ...(index.called.get(s) ?? [])].filter((x) => x !== undefined);
   const known = (): boolean => {
     for (const w of index.stands.keys()) if (w.startsWith(word) || (word.length >= 5 && w.length >= 4 && near(word, w))) return true;
     return false;
@@ -240,7 +246,7 @@ function answers(index: Index, line: readonly Typed[], kind: string, way: Way, b
   for (const w of way.own) {
     const tells = tellsOf(index, w);
     own += tells;
-    if (line.some((t) => t.word === w || t.stem === stem(w) || t.same.includes(w) || t.same.includes(stem(w)) || SAME[w] === t.word)) used += tells;
+    if (line.some((t) => t.word === w || t.stem === stem(w) || t.same.includes(w) || t.same.includes(stem(w)) || index.same.get(w) === t.word)) used += tells;
   }
   return all === 0 ? 0 : (got / all) * (1 - OTHER.words + OTHER.words * (own === 0 ? 0 : used / own)) * (kind !== "" && way.kind !== "" && kind !== way.kind ? OTHER.kind : 1);
 }

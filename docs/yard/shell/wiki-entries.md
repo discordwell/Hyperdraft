@@ -109,6 +109,7 @@ is not said before either. Rules that give away a second life or the end go into
 | `asks` | Small questions in a newcomer's words, about thirty of them, each on the page of what it is about. The search puts their answers first |
 | `plans`, `mistakes` | What a run can be about, and what beginners do wrong with what to do instead. The search finds each by its own words and by the names it links to, so none has to be written a second time as a question |
 | `pages` | Explanations with no other place. One thing has one entry: what an event or a stop tells is no page as well |
+| `same` | What players of other games say for what this one calls otherwise: `{ "mana": "energy" }`. Left out, the search has the roguelikes' list (monster is foe, armor is block, attack is damage); `{}` takes it away. A single thing's other names stand in its own `asks` |
 | `moved` | Addresses that lead to another entry, for what still opens the old one: `{ "u:steakhouse": "v:steakhouse" }` |
 
 A foe's turns:

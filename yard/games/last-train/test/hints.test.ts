@@ -80,6 +80,7 @@ const TURN_CLAIMS: Readonly<Partial<Record<FoeKey, readonly (readonly number[] |
   model_two: [when("model_two", (d) => "hit" in d && d.through === true)],
   auditor: [when("auditor", word("board:third")), when("auditor", word("bill"))],
   turntable: [when("turntable", word("turn")), when("turntable", word("turn")).slice(1), when("turntable", word("drag")), after(when("turntable", word("drag")))],
+  copy_works: [when("copy_works", word("cast")), when("copy_works", word("copies"))],
   tie_burner: [big("tie_burner")],
   hound: [when("hound", (d) => word("pack")(d) && "n" in d && d.n === Math.max(...FOES.hound.cycle.flatMap((m) => m.does).map((x) => ("n" in x ? (x.n ?? 0) : 0))))],
   night_rider: [when("night_rider", (d) => "block" in d), big("night_rider")],

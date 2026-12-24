@@ -96,6 +96,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   turntable: { ...MACHINE, voice: "voice.horn", by: "by.steam" },
   company_town: { ...ENGINE, rate: 0.78 },
   bessemer: { ...ENGINE, rate: 0.7, by: "by.fire" },
+  copy_works: { ...MACHINE, rate: 0.82, by: "by.hammer" },
   town_model: { ...MACHINE, voice: "voice.motor", rate: 1.15 },
   company_house: { voice: "voice.horn", on: "wood", falls: "falls.machine" },
 
@@ -139,6 +140,7 @@ const GOES_BY: Readonly<Record<string, GoesBy>> = {
   // Its boards come down, and her wheels go over them.
   company_house: { lies: "goes.house", parts: [["goes.house", 60, { dip: 8 }], ["train.clatter", 430]] },
   bessemer: { lies: "goes.bursts", parts: [["goes.screams", 0, { dip: 14, rate: 0.7, gain: -2 }], ["goes.house", 430, { rate: 0.8, dip: 8 }], ["goes.bursts", 760, { rate: 0.86, dip: 18 }], ["goes.ploughs", 860, { gain: -2 }], ["train.couple", 980, { rate: 0.7 }]] },
+  copy_works: { lies: "goes.house", parts: [["voice.machine", 0, { dip: 14, rate: 0.8 }], ["by.hammer", 460, { rate: 1.1, dip: 6 }], ["fire.catch", 520, { rate: 0.8 }], ["goes.screams", 980, { rate: 0.7, gain: -5 }], ["goes.house", 1450, { rate: 0.86, dip: 16 }], ["goes.ploughs", 2060, { gain: -5 }]] },
   riverboat_queen: { lies: "goes.bursts", parts: [["whistle.long", 0, { rate: 0.8, gain: -6, dip: 14 }], ["goes.bursts", 420, { rate: 1.1, dip: 18 }], ["goes.house", 640, { dip: 8 }], ["goes.ploughs", 880], ["falls.machine", 1150, { rate: 0.85, gain: -3 }]] },
   devil: { lies: "goes.horse", parts: [["goes.horse", 0, { alone: UP_AGAIN_MS + 250 }], ["goes.thrown", 480], ["goes.hat", UP_AGAIN_MS]] },
   devil_aboard: { lies: "goes.devil", parts: [["falls.devil", 0, { dip: 14 }], ["goes.devil", 700, { dip: 18 }], ["whistle.long", 1050, { gain: -5 }]] },

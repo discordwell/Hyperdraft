@@ -155,6 +155,7 @@ function signPages(): Readonly<Record<string, string>> {
     rob: "t:money",
     halve: "t:heat",
     ash: "t:ash-pan",
+    cast: "t:train",
     arrive: "t:intent",
     bet: "e:riverboat_queen",
   };

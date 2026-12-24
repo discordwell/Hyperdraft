@@ -47,8 +47,9 @@ const actsIn = (xs: readonly LogEntry[]): (readonly GameEvent[])[] => xs.flatMap
 /** The Cinders the lever's own Highball dropped, told right after it and in no carriage's block. */
 function droppedIn(events: readonly LogEntry[]): number {
   const told = events.flatMap((b) => ("block" in b && b.block === "endTurn" ? b.children : []));
-  const next = told[told.findIndex((x) => "e" in x && x.e === "mech" && x.by === TRAIN && x.ev === "highball") + 1];
-  return next !== undefined && "e" in next && next.e === "mech" && next.by === ASH && next.ev === "dropped" ? next.n : 0;
+  const lever = told.findIndex((x) => "e" in x && x.e === "mech" && x.by === TRAIN && x.ev === "highball");
+  const next = told[lever + 1];
+  return lever >= 0 && next !== undefined && "e" in next && next.e === "mech" && next.by === ASH && next.ev === "dropped" ? next.n : 0;
 }
 
 /** What the engine did with the same end: the health of each foe that stood, Daisy's as the fight left it, and the counts. */

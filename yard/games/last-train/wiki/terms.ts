@@ -1087,6 +1087,7 @@ export const terms: GameTerms = {
     "e:riverboat_queen": ["queen", "the queen", "riverboat", "steamboat", "boat"],
     "e:company_town": ["the town"],
     "e:bessemer": ["bessemer", "furnace"],
+    "e:copy_works": ["copies", "the copies", "copy", "iron copy"],
     "e:town_model": ["model t", "t-bone", "t bone"],
     "e:company_house": ["the house", "thrown house", "house call"],
   },

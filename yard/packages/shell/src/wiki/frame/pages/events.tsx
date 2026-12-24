@@ -9,6 +9,7 @@ import { bare } from "../../../../../wiki/src/entries.ts";
 import { Copy, Exact, Head, Pic, Plain, SmallAsks, Things, To, Txt, Wide, cls, useShut } from "../bits.tsx";
 import { actName, cap, entry, headOf, once, picOf, untold } from "../made.ts";
 import { reading, useFrame, useReading } from "../state.ts";
+import { Speaking } from "./words.tsx";
 
 /** Every way through an event, what it asks and what it gives. */
 export function WaysOf(props: { readonly of: EventEntry }) {
@@ -210,6 +211,7 @@ export function StopPage(props: { readonly id: string; readonly ask: string | nu
       {kinds.map((k) => (
         <OfKind key={k.id} kind={k} events={w.e.events.filter((v) => v.kind === k.id && !untold(w.at.get(`v:${v.id}`), reached))} />
       ))}
+      {word !== null && <Speaking of={word} />}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 // rails: his nose goes down, he ploughs the earth up, his tender runs up on him, his boiler bursts, and his crane, coming
 // on behind, goes over with him. The town on wheels loses its houses from the back to the front and goes down on its nose.
 // The furnace's pot comes off its pins, and its own wagon runs onto it. The steamboat's boilers go, and she runs aground.
+// The Copy Works casts itself on its own roof.
 // The Devil's horse runs out from under him, and he gets up where he fell; at the last his knees give, he falls on his
 // face, and the green goes out of the sky from the horizon up. The land takes whatever lies on it, and her train runs on.
 //
@@ -16,6 +17,7 @@ import { standsOf } from "../../content/keys.ts";
 import { UP_AGAIN_MS } from "../arrival.ts";
 import { RAMS_MS } from "../blow.ts";
 import { DRAW, INK } from "../skin.tsx";
+import { HOT, IRON, inked } from "./iron.ts";
 import { goesBy } from "./land.ts";
 import type { Point } from "./marks.ts";
 import { Pen, out, over, scrap } from "./marks.ts";
@@ -58,6 +60,8 @@ type Part = {
   /** How high it stands, and how large, 1 as painted. */
   readonly tall?: Track;
   readonly size?: Track;
+  /** It is cast in iron, and this is how white-hot it is, 1 to 0. */
+  readonly cast?: Track;
   /** The part it is fixed to: it goes wherever that one goes. */
   readonly on?: string;
   /** From when until when it is drawn; absent: all along. */
@@ -342,6 +346,32 @@ const QUEEN: Way = {
 };
 
 /**
+ * The Copy Works: the iron of all it had cast has run back into it (copies.ts `RECALLS`), and it casts once more: its arm
+ * flies round and knocks on its own roof. A smaller Copy Works grows up there, and is too heavy: the house goes down under it
+ * to its eaves, and the great wheel is knocked off its wagon and rolls over all of it and away ahead of her, both oxen in it.
+ */
+const WORKS_AT = [1950, 2600] as const;
+const COPY_WORKS: Way = {
+  art: "enemy/copy_works",
+  pose: "cast",
+  shape: 1.21,
+  lies: 2600,
+  parts: [
+    { name: "wagon", about: [0.5, 0.98], turn: [[0, 0], [460, 0], [500, 0.5], [560, -0.4], [640, 0], [1250, 0], [1480, -1.4, "in"], [1620, 1, "out"], [1760, 0, "in"]], y: [[1480, 0], [1560, 0.008], [1700, 0]], left: WORKS_AT },
+    { name: "house", cut: [0.005, 0.27, 0.135, 0.1, 0.14, 0.06, 0.16, 0.06, 0.155, -0.02, 0.255, -0.02, 0.25, 0.06, 0.275, 0.07, 0.275, 0.13, 0.305, 0.17, 0.31, 0.14, 0.365, 0.14, 0.365, 0.215, 0.402, 0.28, 0.385, 0.315, 0.368, 0.315, 0.368, 0.81, 0.03, 0.81, 0.045, 0.32, 0.005, 0.305], about: [0.2, 0.81], tall: [[1000, 1], [1150, 0.97], [1250, 0.98], [1480, 0.36, "in"], [1560, 0.44, "out"], [1660, 0.38, "in"]], turn: [[980, 0], [1070, 1.6], [1160, -1.8], [1250, 1.4], [1480, 0]], left: WORKS_AT },
+    { name: "small", pose: "idle", cut: box(-0.02, -0.02, 1.02, 1.02), about: [0.5, 1], x: [[0, -0.283]], y: [[0, -0.725], [1250, -0.715], [1480, -0.33, "in"], [1560, -0.38, "out"], [1660, -0.34, "in"]], size: [[520, 0], [860, 0.42, "out"], [980, 0.4]], turn: [[980, 0], [1070, 2.4], [1160, -3], [1250, 3], [1480, -6], [1660, -9]], cast: [[520, 1], [1000, 1], [1750, 0]], from: 520, left: WORKS_AT },
+    { name: "arm", pose: "idle", cut: [0.15, 0.2, 0.3, 0.11, 0.42, 0.04, 0.54, 0.03, 0.68, -0.02, 0.93, -0.02, 0.93, 0.21, 0.75, 0.21, 0.7, 0.14, 0.5, 0.265, 0.385, 0.335, 0.33, 0.34, 0.24, 0.272, 0.15, 0.27], about: [0.204, 0.24], turn: [[0, 0], [150, 9, "out"], [460, -168, "in"], [550, -150, "out"], [640, -162, "in"]], size: [[150, 1], [460, 0.6, "in"]], y: [[1250, 0], [1480, 0.36, "in"], [1560, 0.32, "out"], [1660, 0.355, "in"]], left: WORKS_AT },
+    { name: "wheel", cut: [0.402, 0.28, 0.383, 0.235, 0.41, 0.17, 0.45, 0.12, 0.5, 0.09, 0.58, 0.04, 0.67, 0.02, 0.76, 0.035, 0.85, 0.08, 0.93, 0.16, 0.985, 0.27, 1.015, 0.4, 1.02, 0.5, 1.01, 0.6, 0.98, 0.7, 0.93, 0.76, 0.87, 0.755, 0.84, 0.81, 0.495, 0.81, 0.47, 0.755, 0.39, 0.755, 0.368, 0.757, 0.368, 0.315, 0.385, 0.315], mended: [{ shape: Array.from({ length: 32 }, (_, i) => [0.668 + 0.322 * Math.cos((i * Math.PI) / 16), 0.44 + 0.387 * Math.sin((i * Math.PI) / 16)]).flat(), ink: DRAW.iron }], about: [0.668, 0.44], turn: [[1480, 0], [2600, -400, "in"]], x: [[1480, 0], [2600, -2.3, "in"]], y: [[1480, 0], [1690, -0.26, "out"], [2060, 0.158, "in"], [2140, 0.11, "out"], [2220, 0.158, "in"]] },
+  ],
+  bursts: [
+    { on: "house", at: [0.1, 0.2], t: 460, ms: 260, r: 0.07 },
+    { on: "house", at: [0.2, 0.7], t: 1480, ms: 460, r: 0.17 },
+  ],
+  hiss: { on: "house", at: [0.2, 0.6], t: 1700, ms: 1100, r: 0.036 },
+  jolts: [460, 1480, 2060],
+};
+
+/**
  * The Devil's horse, that rears where it stands. Its rider is on it until he is thrown (`THROWN`), and goes from it whole:
  * under him are its saddle, the cloth under that and its belly, in the painting's own colours.
  */
@@ -423,7 +453,7 @@ export function fallOf(art: string): Way | undefined {
 }
 
 /** The ways by what tells them (beats.tsx): whose they are, and by his fall, his coming, or the train's running into it. */
-export const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [TOWN_TWO.art]: TOWN_TWO, [FOLDS.art]: FOLDS, [BESSEMER.art]: BESSEMER, [BESSEMER_TWO.art]: BESSEMER_TWO, [QUEEN.art]: QUEEN, [HORSE.art]: HORSE, [LAST.art]: LAST };
+export const FALLS: Readonly<Record<string, Way>> = { [HANGMAN.art]: HANGMAN, [CRANE.art]: CRANE, [TOWN.art]: TOWN, [TOWN_TWO.art]: TOWN_TWO, [FOLDS.art]: FOLDS, [BESSEMER.art]: BESSEMER, [COPY_WORKS.art]: COPY_WORKS, [BESSEMER_TWO.art]: BESSEMER_TWO, [QUEEN.art]: QUEEN, [HORSE.art]: HORSE, [LAST.art]: LAST };
 export const COMES: Readonly<Record<string, Way>> = { [THROWN.art]: THROWN };
 export const RUNS: Readonly<Record<string, Way>> = { [RUN_INTO.art]: RUN_INTO };
 const wayOf = (art: string, how: "falls" | "comes" | "run"): Way | undefined => (how === "falls" ? fallOf(art) : how === "comes" ? COMES[art] : RUNS[art]);
@@ -452,7 +482,7 @@ const CLOD = { every: 34, ms: 620 } as const;
 const HISS_EVERY = 90;
 
 /** A part cut out: its picture, and where the picture's painted part lies in it. */
-type Cut = { readonly texture: Texture; readonly art: PoseArt };
+type Cut = { readonly texture: Texture; readonly hot?: Texture; readonly art: PoseArt };
 type Base = { readonly x: number; readonly y: number; readonly turn: number; readonly k: number };
 type Under = { readonly way: Way; readonly who: FigureId; readonly base: Base; from: number; readonly sprites: ReadonlyMap<string, Container>; readonly far: Map<string, number>; readonly clods: Point[]; readonly lead: Point; readonly drop: number; readonly rail: number; readonly room: number; shook: number; ran: number; /** Once she comes to a stand and would not come past it (`quickerBy`): all of it goes by so much quicker. */ quick: number | null };
 
@@ -515,7 +545,9 @@ export class Falls {
         const key = Falls.key(w, p);
         const o = this.cuts.has(key) ? null : this.outlines.of(w.art, p.pose ?? w.pose);
         if (o === null) continue;
-        const cut = { texture: cutOut(o.art, w, p), art: o.art };
+        const plain = cutOut(o.art, w, p);
+        const whole = { texture: plain, left: 0, top: 0, right: plain.width, bottom: plain.height };
+        const cut: Cut = p.cast === undefined ? { texture: plain, art: o.art } : { texture: inked(whole, IRON), hot: inked(whole, HOT), art: o.art };
         this.cuts.set(key, cut);
         const sprite = this.front.addChild(new Sprite(cut.texture));
         sprite.position.set(-9000, -9000);
@@ -602,11 +634,12 @@ export class Falls {
     root.rotation = at.turn;
     root.scale.set(at.k);
     for (const p of way.parts) {
-      const { texture, art: a } = this.cuts.get(Falls.key(way, p))!;
+      const { texture, hot, art: a } = this.cuts.get(Falls.key(way, p))!;
       const [ax, ay] = [a.left + p.about[0] * (a.right - a.left), a.top + p.about[1] * (a.bottom - a.top)];
       const part = new Container();
       const s = part.addChildAt(new Sprite(texture), 0);
       s.position.set(a.left - PAD - ax, a.top - PAD - ay);
+      if (hot !== undefined) part.addChild(new Sprite(hot)).position.copyFrom(s.position);
       const on = p.on === undefined ? undefined : sprites.get(p.on);
       (on ?? root).addChild(part);
       sprites.set(p.name, part);
@@ -719,6 +752,7 @@ export class Falls {
         c.rotation = (valueAt(p.turn, now) * Math.PI) / 180;
         const size = valueAt(p.size, now, 1);
         c.scale.set(size, size * valueAt(p.tall, now, 1));
+        if (p.cast !== undefined) c.children[1]!.alpha = valueAt(p.cast, now);
         c.visible = (p.from === undefined || now >= p.from) && (p.until === undefined || now < p.until) && !(p.name === "rider" && thrown);
       }
       this.shadow(u, now, g.rail - u.rail);
@@ -827,7 +861,10 @@ export class Falls {
     this.front.destroy({ children: true });
     this.sky.destroy();
     this.back.destroy();
-    for (const c of this.cuts.values()) c.texture.destroy(true);
+    for (const c of this.cuts.values()) {
+      c.texture.destroy(true);
+      c.hot?.destroy(true);
+    }
   }
 }
 

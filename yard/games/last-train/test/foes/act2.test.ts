@@ -40,6 +40,7 @@ describe("Act 2's foes", () => {
     turntable: { at: "ahead", hard: ["180", "hit 21, +1", "turn, hit 18, +1", "drag 2, hit 15, block 10"], regular: ["153", "hit 19, +1", "turn, hit 16, +1", "drag 2, hit 14, block 10"] },
     company_town: { at: "alongside", hard: ["560", "town 13"], regular: ["490", "town 11"] },
     bessemer: { at: "alongside", hard: ["500", "hit 18, ash 4, +2", "hit 9x2, +2", "hit 24, +2"], regular: ["438", "hit 15, ash 4, +2", "hit 8x2, +2", "hit 20, +2"] },
+    copy_works: { at: "alongside", hard: ["420", "hit 20, cast, +1", "copies 14, +1"], regular: ["368", "hit 17, cast, +1", "copies 12, +1"] },
     town_model: { at: "ahead", hard: ["40", "hit 11, +2", "car:rear 11, +2"], regular: ["35", "hit 9, +2", "car:rear 9, +2"] },
     company_house: { at: "ahead", hard: ["50", "crash"], regular: ["44", "crash"] },
   });
@@ -101,6 +102,8 @@ describe("what Act 2's foes say, they do", () => {
       ["a2_town", 1, 3, same("13")],
       ["a2_furnace", 0, 2, same("15, 15")],
       ["a2_furnace", 0, 5, same("bursts for 80")],
+      ["a2_copies", 0, 1, { whole: "casts 5, 20", short: "casts 1, 20", burning: "casts 3, 20", none: "20" }],
+      ["a2_copies", 0, 2, same("15")],
     ];
     for (const [k, n, turn, want] of rows) expect([k, n, turn, does(braces(k, "hard"), n, turn)]).toEqual([k, n, turn, want]);
   });

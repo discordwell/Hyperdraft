@@ -98,6 +98,7 @@ export function copyTrain(s: TrainState): TrainState {
       lineup: turn.lineup === null ? null : [...turn.lineup],
       landing: turn.landing === null ? null : { ...turn.landing, took: [...turn.landing.took], gone: [...turn.landing.gone] },
       ...(turn.returned === undefined ? {} : { returned: [...turn.returned] }),
+      ...(turn.copied === undefined ? {} : { copied: { ...turn.copied } }),
     },
     fight: {
       ...fight,
