@@ -57,3 +57,4 @@ shade([wob(X-62,Y-3,104,10),wob(X-10,Y+4,54,9)]); put(boy,X-boy.width/2,Y-boy.he
 man=figure('foe.night.sits',1.42,-1.5); X,Y=893*s*2,(off+feet(893)*s)*2
 shade([wob(X-30,Y+30,300,13,90)]); put(man,X-man.width/2,Y-man.height+58)
 x,y,w=392,104,928; h=round(w*9/16); big.crop((2*x,2*y,2*(x+w),2*(y+h))).resize((1672,941),Image.LANCZOS).save(OUT); print((x,y,w,h))
+Image.open(OUT).crop((40,0,1545,941)).resize((1200,750),Image.LANCZOS).save(f'{G}/cover.webp',quality=82)  # for the shelf and a sent link (game.json)

@@ -1,6 +1,8 @@
 {
   "id": "put-it-down",
   "title": "Put It Down",
+  "icon": { "picture": "yard/games/put-it-down/key.png", "crop": [112, 425, 180], "ground": "#2f6f62" },
+  "cover": "yard/games/put-it-down/cover.webp",
   "hook": "Two movers carry a grand piano up forty floors because the lift is broken, and on every floor somebody wants it put down.",
   "pack": {
     "module": "yard/games/put-it-down/content/index.ts",
