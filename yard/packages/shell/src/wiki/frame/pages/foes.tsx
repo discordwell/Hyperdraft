@@ -97,17 +97,33 @@ const turnAt = (l: Line, turn: number): Turn | null => l.course.turns[turn - (l.
 
 /** The most turns a table shows. */
 const MOST_TURNS = 8;
+/** So many turns wide at the least is the place in its own row for the moves one of which it makes, as the luck falls. */
+const LUCK_ROOM = 3;
+/** The last turn of the fight that a row can tell. */
+const lastTold = (l: Line): number => l.course.turns.length + (l.row.from ?? 1) - 1;
+/** The least and the most it takes on a turn: as told, else by whichever of its moves the luck picks. */
+const takesOn = (l: Line, t: number): readonly [number, number] => {
+  const told = turnAt(l, t), some = l.course.then?.moves.map((m) => m.takes ?? 0) ?? [];
+  if (told !== null || t <= lastTold(l) || some.length === 0) return [told?.takes ?? 0, told?.takes ?? 0];
+  return [Math.min(...some), Math.max(...some)];
+};
+/** What a fight takes on each of its first `n` turns if nothing of it is stopped: from yourself the least and the most, and from what else is yours. */
+export const unstopped = (rows: readonly FightRow[], hard: boolean, n: number): readonly { readonly takes: number; readonly most: number; readonly other: number }[] => {
+  const lines = linesOf(rows, hard), all = (of: (l: Line) => number): number => lines.reduce((s, l) => s + of(l), 0);
+  return Array.from({ length: n }, (_, i) => ({ takes: all((l) => takesOn(l, i + 1)[0]), most: all((l) => takesOn(l, i + 1)[1]), other: all((l) => turnAt(l, i + 1)?.takesOther ?? 0) }));
+};
 
 function Track(props: { readonly rows: readonly FightRow[]; readonly me: string }) {
   const { w, hard, form } = useFrame();
   const { say } = w.e;
   // Whose page it is stands first: what it does on a turn is what one came to see.
   const lines = [...linesOf(props.rows, hard)].sort((a, b) => Number(b.row.foe === props.me) - Number(a.row.foe === props.me));
-  const n = Math.min(MOST_TURNS, Math.max(0, ...lines.map((l) => l.course.turns.length + (l.row.from ?? 1) - 1)));
+  const n = Math.min(MOST_TURNS, Math.max(0, ...lines.map(lastTold)));
   const turns = Array.from({ length: n }, (_, i) => i + 1);
-  const sum = turns.map((t) => lines.reduce((s, l) => ({ takes: s.takes + (turnAt(l, t)?.takes ?? 0), other: s.other + (turnAt(l, t)?.takesOther ?? 0) }), { takes: 0, other: 0 }));
+  const sum = unstopped(props.rows, hard, n);
   const told = lines.some((l) => l.course.turns.some((t) => t.takes !== undefined || t.takesOther !== undefined));
-  const picked = lines.filter((l) => l.course.then !== undefined);
+  const inRow = (l: Line): boolean => l.course.then !== undefined && n - lastTold(l) >= LUCK_ROOM;
+  const picked = lines.filter((l) => l.course.then !== undefined && !inRow(l));
   return (
     <>
       {n > 0 && (
@@ -130,7 +146,7 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
                     {l.row.when !== undefined ? <i>{l.row.when}</i> : (l.row.from ?? 1) > 1 && <i>comes on turn {l.row.from}</i>}
                   </b>
                 </To>
-                {turns.map((t) => {
+                {(inRow(l) ? turns.slice(0, lastTold(l)) : turns).map((t) => {
                   const turn = turnAt(l, t);
                   return (
                     <div key={t} className={cls("wk-tc", turn !== null && turn.signs.length === 0 && "wk-nowt")}>
@@ -139,6 +155,18 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
                     </div>
                   );
                 })}
+                {inRow(l) && (
+                  <div className="wk-tc wk-any" style={{ gridColumn: `span ${n - lastTold(l)}` }}>
+                    <p>{l.course.then!.line}</p>
+                    {l.course.then!.moves.map((m, j) => (
+                      <span key={j}>
+                        <TurnSigns turn={m} at />
+                        {m.name}
+                        {m.chance !== undefined && <b>{pct(m.chance)}%</b>}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}
@@ -147,10 +175,10 @@ function Track(props: { readonly rows: readonly FightRow[]; readonly me: string 
               <span>If you stop none of it</span>
               {sum.map((s, i) => (
                 <b key={i}>
-                  {s.takes > 0 ? s.takes : s.other > 0 ? "" : "–"}
+                  {s.most > s.takes ? `${s.takes} to ${s.most}` : s.takes > 0 ? s.takes : s.other > 0 ? "" : "–"}
                   {s.other > 0 && (
                     <i>
-                      {s.takes > 0 && "+"}
+                      {s.most > 0 && "+"}
                       {s.other} {form !== "desk" ? "" : (say.other ?? "")}
                     </i>
                   )}
