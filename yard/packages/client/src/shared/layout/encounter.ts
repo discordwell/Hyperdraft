@@ -179,6 +179,8 @@ export type EncounterLayout = {
   readonly card: { readonly w: number; readonly h: number };
   readonly clip: Rect;
   readonly clipSlots: readonly Rect[];
+  /** On a phone, more places than lie side by side: the clip is one of them, and what is spent lies in it as slips (encounter-phone.ts `phoneSlipRects`). */
+  readonly slips?: true;
   /** One spend slot's size, for `spendSlotRects`. */
   readonly spendSlot: { readonly w: number; readonly h: number };
   readonly endTurn: Rect;

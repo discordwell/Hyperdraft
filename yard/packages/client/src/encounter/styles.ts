@@ -328,6 +328,7 @@ button.enc-block { --tick: 1.05; }
 .enc-box[data-box="next"] { border-style: dashed; }
 /* The spend slots (ui-v2 D19): a dashed outline with the spend glyph; a staged card is a small card in it. */
 button.enc-clip-slot { background: none; color: color-mix(in srgb, var(--slip-ink) 75%, transparent); border: var(--stroke) dashed color-mix(in srgb, var(--slip-ink) 62%, transparent); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
+.enc-clip-place { display: grid; place-items: center; box-sizing: border-box; pointer-events: none; color: color-mix(in srgb, var(--slip-ink) 62%, transparent); border: 1.5px dashed color-mix(in srgb, var(--slip-ink) 55%, transparent); border-radius: 3px; }
 button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background: var(--card); color: var(--on-card); border-radius: var(--radius); overflow: hidden; min-height: 0; min-width: 0; transform: rotate(-2deg); }
 /* The slot a card lifted by its symbols goes into: a button to press. */
 /* The slot the card he has in hand would lie in, as the steps are marked. */

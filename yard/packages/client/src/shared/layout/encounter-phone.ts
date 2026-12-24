@@ -35,6 +35,12 @@ export const PHONE_ENC = {
   endTurn: 124,
   /** A spend slot in the clip: a small card's picture over its symbols, a press wide. */
   slot: { w: 44, h: 48 },
+  /**
+   * How many slots lie side by side. Where he can spend more, the clip keeps their width, as tall as the hand, and is one
+   * place to let go on: what is spent lies in it as slips of its symbols (`phoneSlipRects`). Regression (a player with a
+   * phone, 2026-12-24): Dot's ten slots took the foot of the screen, and the hand was tabs with a number and a symbol.
+   */
+  slots: 2,
   /** The left column's width: the energy burst and the piles, each a press. */
   column: 56,
   /** At the top right: the first thing he keeps, how many there are, and the corner's four signs. */
@@ -135,6 +141,21 @@ export function phoneSlotRects(clip: Rect, slot: { readonly w: number; readonly 
   return Array.from({ length: n }, (_, i) => rect(from + i * (slot.w + TAB_GAP), clip.y, slot.w, slot.h));
 }
 
+/** How far the slips keep from the clip's edge and from each other. */
+const SLIPS = { edge: 4, gap: 3, rows: 3 } as const;
+
+/**
+ * Where what is spent lies in a clip of more places than `PHONE_ENC.slots`: `n` slips under each other, in two columns where
+ * he can spend more than three, and never larger for being few: those that lie there stay where they are as the next comes.
+ */
+export function phoneSlipRects(clip: Rect, n: number, limit: number): Rect[] {
+  const columns = Math.max(n, limit) > SLIPS.rows ? 2 : 1;
+  const rows = Math.max(SLIPS.rows, Math.ceil(n / columns));
+  const w = (clip.w - 2 * SLIPS.edge - (columns - 1) * SLIPS.gap) / columns;
+  const h = (clip.h - 2 * SLIPS.edge - (rows - 1) * SLIPS.gap) / rows;
+  return Array.from({ length: n }, (_, i) => rect(clip.x + SLIPS.edge + Math.floor(i / rows) * (w + SLIPS.gap), clip.y + SLIPS.edge + (i % rows) * (h + SLIPS.gap), w, h));
+}
+
 export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const u = symbolScale(f);
   const W_ = f.size.w;
@@ -155,13 +176,12 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const endTurn = rect(W_ - E.edge - E.endTurn, rowY, E.endTurn, E.row);
   // The undo press stands left of END TURN (SpendClip.tsx), a press square.
   const undoW = PHONE.tap + 12;
-  const slots = Math.max(1, c.spendSlots);
-  const clipW = TAB_GAP + slots * (E.slot.w + TAB_GAP);
-  const clip = rect(endTurn.x - undoW - GAP - clipW, rowY, clipW, E.row);
-  const clipSlots = phoneSlotRects(clip, E.slot, c.spendSlots);
+  const slips = c.spendSlots > E.slots;
+  const clipW = TAB_GAP + Math.min(E.slots, Math.max(1, c.spendSlots)) * (E.slot.w + TAB_GAP);
+  const clipX = endTurn.x - undoW - GAP - clipW;
   const leftColumnW = E.column;
   const handX = E.edge + leftColumnW + 2 * GAP;
-  const handW = Math.max(0, clip.x - 2 * GAP - handX);
+  const handW = Math.max(0, clipX - 2 * GAP - handX);
   // One row of tabs while each is a press wide; a bigger hand takes a second row over the first, each a press tall.
   const perRow = Math.max(1, Math.floor((handW + TAB_GAP) / (PHONE.tap + TAB_GAP)));
   const rows = c.hand > perRow ? 2 : 1;
@@ -170,6 +190,9 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   const tabH = rows === 1 ? E.row + shown : PHONE.tap;
   const handY = rows === 1 ? rowY - shown : H_ - E.edge - 2 * PHONE.tap - TAB_GAP;
   const hand = rect(handX, handY, handW, H_ - E.edge - handY);
+  const trial = (globalThis as { __dotWay?: string }).__dotWay ?? "d"; // TRIAL
+  const clip = slips && trial === "d" ? rect(clipX, handY, clipW, hand.h) : rect(clipX, rowY, clipW, E.row);
+  const clipSlots = slips ? Array.from({ length: c.spendSlots }, () => clip) : phoneSlotRects(clip, E.slot, c.spendSlots);
   const tableTop = handY - (rows === 1 ? E.stands : 0) - GAP;
   const handCards: Rect[] = [];
   if (c.hand > 0) {
@@ -333,6 +356,7 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
     card,
     clip,
     clipSlots,
+    ...(slips ? { slips: true as const } : {}),
     spendSlot: E.slot,
     endTurn,
   };
