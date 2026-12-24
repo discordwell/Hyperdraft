@@ -1328,7 +1328,7 @@ export const REFUSED = {
   tooDear: (least: number, has: number): string => `the cheapest here asks ${least} prize money, and you have ${has}`,
   allKept: (): string => "something keeps every loose thing from walking in",
   // You Won a House! (2026-12-24): where nobody can wait for him in the next fight, and who does not move.
-  noHouse: { boss: "your next fight is a boss's, and nobody can wait for you there", last: "this is your last fight, so nobody can wait for you in the next" } satisfies Readonly<Record<NoHouse, string>>,
+  noHouse: { boss: "your next fight is a boss's, and nobody can wait for you there", act: "your next fight is in the next act, and nobody can wait for you there", last: "this is your last fight, so nobody can wait for you in the next" } satisfies Readonly<Record<NoHouse, string>>,
   staysHome: (): string => "a boss never moves out",
   // A used-up card that would do nothing now (cage.picks' edge, index.ts `spentForNothing`): its own act's reason, and
   // its noise's where it has a Loud (a card of Loud 1 under Indoor Voice).

@@ -293,7 +293,7 @@ describe("You Won a House!", () => {
     expect([ways(alone, "house"), refused(alone, "house")]).toEqual([[], "a boss never moves out"]);
   });
 
-  it("is refused at an act's last fight before its boss, and at the run's last, and nowhere else on the plan", () => {
+  it("is refused at an act's last fight before its boss and in the boss's room, and nowhere else on the plan", () => {
     const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
     for (const act of game.content.acts.map((a) => a.act) as readonly ActNo[])
       for (const n of SEEDS) {
@@ -303,10 +303,10 @@ describe("You Won a House!", () => {
           const why = noHouse(game, { ...base, act, map: { ...map, at: stop.id } });
           const ahead = aheadOf(map, stop.id);
           // The guard post is met on every way (content/map.ts `through`), so before it a fight is always ahead.
-          const want = stop.id === map.stops.at(-1)!.id ? (act === game.content.acts.at(-1)!.act ? "last" : null) : map.stops.some((x) => x.kind === "post" && ahead.has(x.id)) ? null : "boss";
+          const want = stop.id === map.stops.at(-1)!.id ? (act === game.content.acts.at(-1)!.act ? "last" : "act") : map.stops.some((x) => x.kind === "post" && ahead.has(x.id)) ? null : "boss";
           expect([act, n, stop.kind, why]).toEqual([act, n, stop.kind, want]);
         }
       }
-    expect(REFUSED.noHouse).toEqual({ boss: "your next fight is a boss's, and nobody can wait for you there", last: "this is your last fight, so nobody can wait for you in the next" });
+    expect(REFUSED.noHouse).toEqual({ boss: "your next fight is a boss's, and nobody can wait for you there", act: "your next fight is in the next act, and nobody can wait for you there", last: "this is your last fight, so nobody can wait for you in the next" });
   });
 });

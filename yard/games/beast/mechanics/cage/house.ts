@@ -10,19 +10,21 @@ import { addEnemy, aheadOf, arrivalOrigin, enemyDef, enemyId, mapRulesOf } from 
 import type { CageRun, CageState, Housed } from "../types.ts";
 import { oneHandOf } from "./one-hand.ts";
 
-/** Why nobody can wait for him: the next fight is a boss's, or there is none. */
-export type NoHouse = "boss" | "last";
+/** Why nobody can wait for him: the next fight is a boss's, it is in the next act, or there is none. */
+export type NoHouse = "boss" | "act" | "last";
 
 /**
  * Whether his next fight has room for one who moves out, as the plan says it: null where it has, and off a plan. Where no
  * fight is left on any way to the act's boss, that boss's is the next; and the last act's boss is the run's last fight.
+ * Out of any other act's boss's room nobody comes along either (as asked, 2026-12-24): the next act's first room, made for
+ * a deck that has just come there, cost two fifths more health with one more in it, over 58 decks on Hard.
  */
 export function noHouse(game: Game, run: RunState): NoHouse | null {
   const { map } = run;
   const rules = mapRulesOf(game);
   if (map === undefined || map.at === null || rules === null) return null;
   const last = map.stops.at(-1)!;
-  if (map.at === last.id) return game.content.acts.some((a) => a.act > run.act) ? null : "last";
+  if (map.at === last.id) return game.content.acts.some((a) => a.act > run.act) ? "act" : "last";
   const ahead = aheadOf(map, map.at);
   // What is behind a question mark may be no fight, so it is not counted on.
   const fights = map.stops.some((s) => s.id !== last.id && ahead.has(s.id) && rules.kinds[s.kind]?.does.does === "fight" && rules.kinds[s.kind]?.hidden !== true);
