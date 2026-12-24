@@ -40,7 +40,7 @@ function PartSign(props: { readonly part: PartKey; readonly relics: Relics; read
   const tip = useTip({ title: held?.name ?? "", line: [held?.text ?? "", props.says ?? ""].join(" ").trim() }, { page: `r:${props.part}` });
   return held === undefined ? null : (
     <span {...tip} data-part-note={props.part} role="img" aria-label={held.name} style={{ display: "inline-flex", alignItems: "center", gap: u(8), pointerEvents: "auto", whiteSpace: "nowrap" }}>
-      <Art artKey={ART.part(held.relic)} w={px} h={px} fit="cover" style={ROUND} />
+      <span aria-hidden="true" style={{ flex: "none", width: u(SIGN.d), height: u(SIGN.d) }}><Art artKey={ART.part(held.relic)} w={px} h={px} fit="contain" style={ROUND} /></span>
       {props.children}
     </span>
   );
