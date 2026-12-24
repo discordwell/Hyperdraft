@@ -1677,25 +1677,26 @@ export class Stage {
       for (const [at, k] of [[0, 1], [0.72, 1], [1, 0]]) G.addColorStop(at, `rgba(190,224,246,${(a * k).toFixed(3)})`);
       return G;
     };
-    const skin = (y: number, turn: number) => {
-      g.moveTo(x0, y);
-      for (let x = x0; x <= x1; x += 14) g.lineTo(x, y + Math.sin(x * 0.021 + turn + this.T * 0.5) * 3 + Math.sin(x * 0.009 - this.T * 0.31 + turn * 2) * 3);
+    const from = x0 - 20, to = x1 + 20, wave = (x: number, y: number, turn: number) => y + Math.sin(x * 0.021 + turn + this.T * 0.5) * 3 + Math.sin(x * 0.009 - this.T * 0.31 + turn * 2) * 4;
+    const skin = (y: number, turn: number, back = false) => {
+      for (let i = 0, n = Math.ceil((to - from) / 14); i <= n; i++) { const x = mix(from, to, (back ? n - i : i) / n); g.lineTo(x, wave(x, y, turn)); }
     };
     g.save();
+    g.globalCompositeOperation = 'screen';
     g.beginPath();
     skin(top, 0);
-    g.lineTo(x1, foot);
-    for (let x = x1; x >= x0; x -= 14) g.lineTo(x, foot + Math.sin(x * 0.021 + 2 + this.T * 0.5) * 3 + Math.sin(x * 0.009 - this.T * 0.31 + 4) * 3);
+    skin(foot, 2, true);
     g.closePath();
-    g.globalCompositeOperation = 'screen';
-    g.fillStyle = across(0.2);
+    g.fillStyle = across(0.15);
     g.fill();
-    g.lineWidth = m.phone ? 1.6 : 2.2;
-    g.strokeStyle = across(0.55);
-    for (const [y, turn] of [[top, 0], [foot, 2]]) {
+    for (const [y, turn, k] of [[top, 0, 1], [foot, 2, 0.5]]) { // the light breaks in its skins, more in the upper one
       g.beginPath();
       skin(y, turn);
-      g.stroke();
+      for (const [wide, a] of [[0.24 * m.pitch, 0.06], [0.1 * m.pitch, 0.08], [m.phone ? 1.4 : 1.8, 0.5]]) {
+        g.lineWidth = wide;
+        g.strokeStyle = across(a * k);
+        g.stroke();
+      }
     }
     g.restore();
   }

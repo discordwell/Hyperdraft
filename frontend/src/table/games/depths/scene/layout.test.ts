@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import type { Card, DepthsBoard } from '../board-state';
 import { steps } from '../match-played';
 import { bodyOf, covers, numbersOf, spread, tall } from './crowd';
-import { Berths, measure, type Berth, type Metrics } from './layout';
+import { Berths, measure, openWater, type Berth, type Metrics } from './layout';
 
 const boat = (name: string, depth: number): Card => ({ name, kind: 'boat', power: 1, hull: 2, depth, seen: true, known: true, art: '' }) as unknown as Card;
 /** So many boats of either side at one depth of a phone: how much of a boat's length lies over its neighbour's, at worst. */
@@ -61,4 +61,18 @@ it('a boat that is held over a depth is shown in the gap that it gets there, and
   expect(after.get('f0')).toEqual(shown);
   for (const id of ['a', 'b', 'c', 't']) expect(after.get(id)).toMatchObject({ x: before.get(id)!.x, y: before.get(id)!.y, long: before.get(id)!.long });
   expect(berths.lay(sea(all), m).get('f0')).toMatchObject({ x: before.get('f0')!.x, y: before.get('f0')!.y }); // taken back, she lies where she lay
+});
+
+it('finds open water at the door: no part of a Flagship lies behind a tile or a word', () => { // critic-13c: mine had its tower under a deck, theirs was cut off by the row
+  const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
+  const doors = [ // the title, the sentence, both pictures with their words, both rows of decks, and the foot, as measured on the page
+    { w: 1728, h: 934, water: 210, taken: [box(132, 88, 330, 96), box(132, 205, 462, 84), box(132, 315, 219, 306), box(371, 400, 224, 136), box(901, 315, 218, 306), box(1139, 400, 249, 136), box(132, 637, 460, 107), box(901, 637, 460, 107), box(785, 787, 814, 64)] },
+    { w: 1280, h: 720, water: 163, taken: [box(48, 88, 290, 84), box(48, 193, 396, 52), box(48, 267, 168, 236), box(236, 322, 204, 128), box(677, 267, 168, 236), box(865, 322, 218, 128), box(48, 519, 442, 103), box(677, 519, 442, 103), box(0, 636, 1280, 84)] },
+  ];
+  for (const sea of doors) for (const thin of [2.6, 3.4, 5]) for (const near of [{ x: 300, y: sea.h }, { x: sea.w, y: sea.water }]) {
+    const { x, y, w } = openWater(sea, thin, near), h = w / thin;
+    expect(w).toBeGreaterThan(sea.w * 0.1);
+    expect(y - h / 2).toBeGreaterThan(sea.water);
+    expect(sea.taken.filter((t) => t.x < x + w / 2 && t.x + t.w > x - w / 2 && t.y < y + h / 2 && t.y + t.h > y - h / 2)).toEqual([]);
+  }
 });

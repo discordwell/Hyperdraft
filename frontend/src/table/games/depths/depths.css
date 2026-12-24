@@ -281,8 +281,8 @@
 .dp-door canvas { position: absolute; inset: 0; width: 100%; height: 100%; animation: t-in .5s; }
 .dp-door::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(6 22 32 / .28), rgb(6 22 32 / 0) 34%); }
 /* Each Flagship lies in open water (DoorSea measures it), as large as that lets it be: yours rides, theirs goes by in the dark and is gone again. */
-.dp-door-boat { position: absolute; left: var(--mine-x); top: var(--mine-y); width: min(var(--mine-w), 38vw, var(--mine-h) * var(--thin)); translate: -50% -50%; }
-.dp-door-boat[data-dark] { left: var(--theirs-x); top: var(--theirs-y); width: min(var(--theirs-w), 38vw, var(--theirs-h) * var(--thin)); }
+.dp-door-boat { position: absolute; left: var(--mine-x); top: var(--mine-y); width: var(--mine-w); translate: -50% -50%; }
+.dp-door-boat[data-dark] { left: var(--theirs-x); top: var(--theirs-y); width: var(--theirs-w); }
 .dp-door-boat > .dp-pic-hull { position: static; display: block; width: 100%; } .dp-door-boat > .dp-pic-hull[data-dark] { transform: scaleX(-1); }
 @media (prefers-reduced-motion: no-preference) {
   .dp-door-boat { animation: dp-comes-up .6s cubic-bezier(.2, .8, .3, 1) backwards; }
@@ -291,7 +291,7 @@
 }
 @keyframes dp-comes-up { from { opacity: 0; transform: translateY(44px) rotate(-3deg) scale(.92); } }
 @keyframes dp-ride { from { translate: 0 -6px; rotate: -.9deg; } to { translate: 0 7px; rotate: .8deg; } }
-@keyframes dp-goes-by { 0% { translate: 24% 4%; opacity: 0; } 6%, 92% { opacity: 1; } 50% { translate: 0 0; } 100% { translate: -24% 5%; opacity: 0; } }
+@keyframes dp-goes-by { 0% { translate: 52% 4%; opacity: 0; } 8%, 92% { opacity: 1; } 100% { translate: -12% -2%; opacity: 0; } }
 .t-table[data-game=depths] .t-door-head h1 { font: 400 clamp(64px, 9vw, 132px)/.86 var(--dp-face); text-transform: uppercase; letter-spacing: .01em; color: #fff9e4; text-shadow: 0 3px 0 rgb(12 36 46 / .7), 0 0 40px rgb(8 34 44 / .55); }
 .t-table[data-game=depths] .t-door-head > p { font-weight: 600; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 16px rgb(8 30 40 / .8); }
 .t-table[data-game=depths] .t-door-head > .t-door-record { align-self: start; color: #fff9e4; text-shadow: 0 1px 2px rgb(8 30 40 / .9), 0 0 14px rgb(8 30 40 / .8); }

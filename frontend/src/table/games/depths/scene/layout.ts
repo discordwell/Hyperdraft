@@ -99,6 +99,8 @@ const STAYS = 1.35, AND = 2;
 /** At so many places along her row a gap is looked for; and by so many of her lengths she eases aside. */
 const STEPS = 18, EASES = [0, -0.07, 0.07, -0.14, 0.14, -0.22, 0.22, -0.32, 0.32];
 
+/** The torpedo looks this far out of her tube: it is seen as well, right across the water. */
+const tip = (m: Metrics): number => (m.phone ? 12 : 30);
 /** The height of an ordinary number. */
 const plate = (m: Metrics): number => (m.phone ? 27 : 38);
 const rowsOf = ({ you, foe, cards }: DepthsBoard): Rows => DEPTHS.map((d) => ({ you: you.boats.filter((id) => cards[id]?.depth === d), foe: foe.boats.filter((id) => cards[id]?.depth === d) }));
@@ -196,7 +198,7 @@ export class Berths {
     for (let turn = 0; turn < 2; turn++) {
       for (const b of [...out.values()]) {
         const me = lie.get(b.id)!, near = [...out.values()].filter((o) => o.id !== b.id && Math.abs(o.depth - b.depth) < 2).map((o) => lie.get(o.id)!), half = b.long / 2, off = b.y - m.band[b.depth];
-        const [lo, hi] = [Math.min(b.x, m.left + half), Math.max(b.x, (b.depth === LOWEST && m.W >= 700 ? m.right - 150 : m.right) - half)];
+        const [lo, hi] = [Math.min(b.x, m.left + half), Math.max(b.x, (b.depth === LOWEST && m.W >= 700 ? m.right - 150 : m.right - (b.who === 'you' ? tip(m) : 0)) - half)];
         let best = { dx: 0, dy: 0 }, least = Infinity;
         for (const to of EASES) for (const up of b.depth === 0 ? [0] : [0, -0.12, 0.12]) {
           const dx = clamp(b.x + to * b.long, lo, hi) - b.x, dy = clamp(off + up * m.pitch, -0.33 * m.pitch, (b.depth === LOWEST ? 0 : 0.33) * m.pitch) - off;
@@ -254,7 +256,7 @@ export class Berths {
   /** From where to where a side lies at a depth. */
   private reaches(m: Metrics, d: number, who: Who, rows: Rows, board: DepthsBoard): [number, number] {
     const needs = (side: Who) => rows[d][side].reduce((sum, id) => sum + lengthOf(board.cards[id], side) * m.boat, 0), [from, end] = this.span(m, who, needs('you'), needs('foe'));
-    return [from, d === LOWEST && m.W >= 700 ? Math.min(end, m.right - 150) : end]; // the big button stands there
+    return [who === 'foe' ? Math.max(from, m.left + tip(m)) : from, d === LOWEST && m.W >= 700 ? Math.min(end, m.right - 150) : who === 'you' ? Math.min(end, m.right - tip(m)) : end]; // at Crush the big button stands there
   }
 
   /** Its own half, and of the other's what its row needs and that one leaves. */
@@ -301,4 +303,19 @@ export class Berths {
     this.wants.set(id, best / m.W);
     return best / m.W;
   }
+}
+
+type Spot = { x: number; y: number; w: number; h: number };
+/** Where the largest boat fits that touches nothing `taken`, as near to `near` as can be: on its half of the page, under the water. `goes` is how far she moves ahead, in lengths of herself. */
+export function openWater(sea: { w: number; h: number; water: number; taken: Spot[] }, thin: number, near: { x: number; y: number }, goes = 0): { x: number; y: number; w: number } {
+  const AIR = 14, STEP = 10, right = near.x > sea.w / 2;
+  for (let w = Math.min(sea.w * 0.3, 470); w > 40; w *= 0.94) {
+    const h = w / thin; let best = null, far = Infinity;
+    for (let y = sea.water + AIR + h / 2; y <= sea.h - AIR - h / 2; y += STEP) for (let x = right ? sea.w / 2 : w / 2 + AIR; x <= (right ? sea.w - w / 2 : sea.w / 2); x += STEP) {
+      const d = Math.hypot(x - near.x, y - near.y);
+      if (d < far && !sea.taken.some((t) => t.x < x + w / 2 + AIR && t.x + t.w > x - w * (0.5 + goes) - AIR && t.y < y + h / 2 + AIR && t.y + t.h > y - h / 2 - AIR)) { best = { x, y, w }; far = d; }
+    }
+    if (best) return best;
+  }
+  return { x: near.x, y: near.y, w: 0 };
 }
