@@ -156,6 +156,21 @@ const GRID = 24;
 export type Place = { readonly note: Box; readonly from: Point; readonly to: Point };
 
 /**
+ * How large each note was as it was drawn, on a page as wide as this one; null before it has been. Each has its own.
+ * Regression (2026-12-24, an act played by a finger): every note was taken to be as large as the one that stood there. A long one that
+ * had no room gave way to a short one, whose size then gave it room again, and so on without end, until the page went blank for good.
+ */
+export class NoteSizes {
+  private readonly known = new Map<string, { readonly w: number; readonly h: number }>();
+  drawn(line: string, page: number, size: { readonly w: number; readonly h: number }): void {
+    if (size.w > 0 && size.h > 0) this.known.set(`${page} ${line}`, size);
+  }
+  of(line: string, page: number): { readonly w: number; readonly h: number } | null {
+    return this.known.get(`${page} ${line}`) ?? null;
+  }
+}
+
+/**
  * The note's box and its line, from the note's edge nearest the thing to just inside the thing's own edge. The one rule
  * for every note: it never lies over what it names, nor on one of `never`, and its line ends on what it names. The places
  * tried, nearest first and then in order of preference: above the thing, below it, to its right, to its left, each
@@ -163,8 +178,8 @@ export type Place = { readonly note: Box; readonly from: Point; readonly to: Poi
  * that stands over nothing in `keep` wins, its line counted with it. When none does, any place in the window: the one
  * over the least of `keep`, and of those the one with the shortest line. Null when there is none at all: the note waits.
  */
-export function placeNote(thing: Box, size: { readonly w: number; readonly h: number }, keep: readonly Box[], bounds: Box, never: readonly Box[] = []): Place | null {
-  const { w, h } = size;
+export function placeNote(thing: Box, size: { readonly w: number; readonly h: number; /** How much of `h` its turn makes. */ readonly tilt?: number }, keep: readonly Box[], bounds: Box, never: readonly Box[] = []): Place | null {
+  const { w, h, tilt = 0 } = size;
   const midX = thing.x + thing.w / 2;
   const midY = thing.y + thing.h / 2;
   const xs = [midX - w / 2, thing.x, thing.x + thing.w - w];
@@ -174,7 +189,9 @@ export function placeNote(thing: Box, size: { readonly w: number; readonly h: nu
   const clear = (p: Point): boolean => {
     const note = { x: clamp(p.x, bounds.x, bounds.x + bounds.w - w), y: clamp(p.y, bounds.y, bounds.y + bounds.h - h), w, h };
     if (overlap(note, thing) > 0) return false;
-    const { from, to } = arrowBetween(note, thing);
+    const line = arrowBetween(note, thing);
+    const from = atPaper(line.from, note, tilt);
+    const { to } = line;
     const over = (k: Box) => overlap(note, k) + within(from, to, k) * ARROW_W;
     if (never.some((k) => over(k) > 0)) return false;
     const cost = keep.reduce((sum, k) => sum + over(k), 0);
@@ -200,6 +217,12 @@ export function placeNote(thing: Box, size: { readonly w: number; readonly h: nu
   best = null;
   for (let y = bounds.y; y <= bounds.y + bounds.h - h; y += GRID) for (let x = bounds.x; x <= bounds.x + bounds.w - w; x += GRID) clear({ x, y });
   return best;
+}
+
+/** Where a line that leaves by the note's top or foot meets the turned paper, whose edge lies higher at its right end and lower at its left. */
+function atPaper(from: Point, note: Box, tilt: number): Point {
+  const off = tilt / 2 - tiltOf(from.x - (note.x + note.w / 2));
+  return from.y === note.y ? { ...from, y: from.y + off } : from.y === note.y + note.h ? { ...from, y: from.y - tilt + off } : from;
 }
 
 /** From the note's edge facing the thing to just inside the thing's facing edge, along whichever axis parts them. */
