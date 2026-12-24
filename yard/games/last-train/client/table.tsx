@@ -6,7 +6,7 @@
 
 import type { ActionId, CardDef, CardFaceView, EnemyDef, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel, cardTextAt, tierMark } from "../../../packages/core/src/index.ts";
-import type { ActionKey, DesignBox, FigureId, Intent, IntentChip, Legal, PlateModel, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, DesignBox, FigureId, Intent, IntentChip, Legal, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import { PRESS } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import { aimedAt } from "../mechanics/train/aim.ts";
@@ -216,8 +216,9 @@ export function dropsOf(l: TrainLayout): readonly { readonly name: string; reado
  * aimed at him, and let go anywhere else it "lies as before" (the owner, 2026-12-24). A foe on a carriage the card can't be laid on takes it on the carriage too.
  * Regression (a player's run, 2026-12-22): three Headbutts dropped on the carriage under the Brand Inspector went back to
  * the hand with no word why.
+ * `hangs`: how far the middle of one that is dragged lies from the pointer that has it (`underPointer`).
  */
-export function placesOf(l: TrainLayout, held: { readonly name: string; readonly lays: ReturnType<typeof laysOf>; /** It is played on the open ground too. */ readonly ground?: boolean }, loaded: ReadonlyMap<number, string>, foeName: (uid: number) => string, /** The carriages that have taken a card this turn (shape.tsx `FightObs.took`). */ took: readonly number[] = []): readonly Place[] {
+export function placesOf(l: TrainLayout, held: { readonly name: string; readonly lays: ReturnType<typeof laysOf>; /** It is played on the open ground too. */ readonly ground?: boolean; readonly hangs?: Point | null }, loaded: ReadonlyMap<number, string>, foeName: (uid: number) => string, /** The carriages that have taken a card this turn (shape.tsx `FightObs.took`). */ took: readonly number[] = []): readonly Place[] {
   const phone = isPhoneLayout(l);
   const near = phone ? SLIP.phone : SLIP.desk;
   return dropsOf(l).flatMap((d): readonly Place[] => {
@@ -228,7 +229,8 @@ export function placesOf(l: TrainLayout, held: { readonly name: string; readonly
       // Slid up on a phone, a card hangs before the train: over a carriage that is full it is as good as over the ground.
       if (phone && held.ground === true && on !== undefined && !over) return [];
       const line = over ? `Couple ${held.name} here, and ${on ?? "its card"} comes back to your hand.` : `Couple ${held.name} here.`;
-      return [{ name: d.name, rect: carDrop(l, car.flatcar, held.lays.some((x) => x.flatcar === car.flatcar)), says: `carriage ${car.flatcar}`, exact: true, near, line, ...(on === undefined ? {} : { shut: took.includes(car.flatcar) ? "1 CARD A TURN" : "FULL" }) }];
+      const rect = held.ground === true && held.hangs != null ? underPointer(l, car.flatcar, held.hangs) : carDrop(l, car.flatcar, held.lays.some((x) => x.flatcar === car.flatcar));
+      return [{ name: d.name, rect, says: `carriage ${car.flatcar}`, exact: true, near, line, ...(on === undefined ? {} : { shut: took.includes(car.flatcar) ? "1 CARD A TURN" : "FULL" }) }];
     }
     const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name);
     if (foe === undefined) return [];
@@ -236,6 +238,22 @@ export function placesOf(l: TrainLayout, held: { readonly name: string; readonly
     const deck = held.lays.some((x) => x.flatcar === under) ? undefined : l.cars.find((c) => c.flatcar === under)?.drop;
     return [{ name: d.name, says: foeName(foe.uid), ...(deck === undefined ? { rect: d.rect } : { rect: around(d.rect, deck), near }) }];
   });
+}
+
+/**
+ * A carriage's place for a card that is played on the open ground as well: where its middle is on it, and where that hangs
+ * (`hangs`, off the pointer that has it) while the pointer is on a carriage. So it goes on past the train, down or up and at the
+ * train's ends outward, and whoever lets go with the pointer on a carriage never plays the card on the ground beside that.
+ * Regression (a player's tutorial, 2026-12-24): a Brace taken by its head and let go in a third of a second with the mouse on
+ * an empty carriage hung with its middle under the rail, on the open ground, and was played there and spent.
+ */
+export function underPointer(l: TrainLayout, flatcar: number, hangs: Point): Rect {
+  const own = carDrop(l, flatcar, true);
+  const [x0, x1] = [own.x - (flatcar === 1 ? Math.max(0, -hangs.x) : 0), own.x + own.w + (flatcar === l.cars.length ? Math.max(0, hangs.x) : 0)];
+  // The carriages the pointer may be on with the middle over this one.
+  const under = l.cars.map((c) => carDrop(l, c.flatcar, true)).filter((r) => r.x + hangs.x < x1 && r.x + r.w + hangs.x > x0);
+  const [y0, y1] = [Math.min(own.y, ...under.map((r) => r.y + hangs.y)), Math.max(own.y + own.h, ...under.map((r) => r.y + r.h + hangs.y))];
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
 /** The box round two. */
