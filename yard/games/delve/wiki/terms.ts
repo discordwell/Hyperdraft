@@ -700,6 +700,7 @@ export const terms: GameTerms = {
       kind: "keyword",
       forms: ["In your first hand"],
       short: "It is always among the cards you draw on the first turn of a fight.",
+      page: [],
       rules: ["course.first-hand"],
     }),
     row({
