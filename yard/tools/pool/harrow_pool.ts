@@ -71,7 +71,9 @@ function tagsOf(c: Exclude<CardDef, { type: "junk" }>): { readonly makes: Set<st
         case "fill": makes.add("fill"); amount(op.n); break;
         case "hunch": makes.add("hunch").add("fill"); break;
         case "changeIntent": makes.add("hesitate"); break;
+        case "pin": makes.add("fill"); reads.add("kill"); break;
         case "call": makes.add("who-comes"); break;
+        case "sleepOn": makes.add("fill"); reads.add("pitch"); break;
         case "goad": makes.add("who-swings"); break;
         case "turnAround": makes.add("hesitate").add("damage"); break;
         case "drink": makes.add("drink"); break;

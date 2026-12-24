@@ -4,8 +4,8 @@
 // played (or spent) through the real `step` in a small hand-built state.
 
 import { describe, expect, it } from "vitest";
-import type { CardDef, CardFace, Content, Effect, GameState, HabitFace, Op, PlayableCardDef } from "@yard/core";
-import { cardId, cardText, cardUid, loopOf, observe, OPS_ALLOWED_IN, relicId, spendAction, stepKey, triggerFeedsItself, upgradeText } from "@yard/core";
+import type { CardDef, CardFace, Content, Effect, EnemyDef, GameState, HabitFace, Op, PlayableCardDef } from "@yard/core";
+import { actionId, cardId, cardText, cardUid, enemyId, loopOf, observe, OPS_ALLOWED_IN, relicId, spendAction, stepKey, triggerFeedsItself, upgradeText } from "@yard/core";
 import { scholarCards } from "../src/cards/scholar.ts";
 import { bridgeCards } from "../src/cards/bridges.ts";
 import { laidAsideCards } from "../src/cards/laid-aside.ts";
@@ -17,14 +17,25 @@ const slotOf = (enemy: typeof POST) => ({ enemy, cast: null, ownStep: null });
 const one = (key: string, s: (typeof ALL)[number]) => ({ key, goals: [symbolsGoal(1, s)] as never });
 const optional = (size: number) => ({ key: stepKey("o"), name: "o", goal: symbolsGoal(size, "book") as never, reward: [] });
 
+const MORNING: HabitFace = { cost: 0, keywords: [], effect: [], passives: { triggers: [{ on: "turnStart", when: null, effect: [{ op: "fill", n: 1 }] }], statics: [] } } as never;
 const testCards: CardDef[] = [
   sym("s_boot", "boot"), sym("s_lens", "lens"), sym("s_lips", "lips"), sym("s_key", "key"), sym("s_book", "book"), sym("s_wild", "wild"),
   sym("s_bootlens", "boot", "lens"), sym("s_lipskey", "lips", "key"), sym("s_lipskeybook", "lips", "key", "book"),
   // The doubled pool's tests: a free card that gains 2 Grit (Mean Streak's hook).
   skill("s_grit", ["lips"], [{ op: "gainGrit", n: 2 }]),
+  // Pin It on Him: what fells a man, what sends him off, and a man who goes by himself.
+  skill("s_fell", ["lips"], [{ op: "damage", amount: 60, times: 1, target: { sel: "chosen" } }]),
+  skill("s_scare", ["lips"], [{ op: "flee", target: { sel: "chosen" } }]),
+  // Sleep on It: a Fill, and a Habit that Fills as each turn starts.
+  skill("s_fill", ["lips"], [{ op: "fill", n: 1 }]),
+  { ...skill("s_morning", ["lips"], []), type: "habit", base: MORNING, upgraded: MORNING } as CardDef,
 ];
+const RUNNER = enemyId("sb_runner"), RISER = enemyId("sb_riser");
+const idle = { id: actionId("wait"), name: "Wait", effect: [] };
+const man = (id: typeof RUNNER, more: Partial<EnemyDef>): EnemyDef => ({ id, name: String(id), acts: [1], role: "test", hp: 34, pattern: { actions: [idle], opener: [], then: { kind: "cycle", order: [idle.id] }, swaps: [] }, triggers: [], ...more }) as EnemyDef;
 
 const G = gameWith({
+  enemies: [man(RUNNER, { pattern: { actions: [{ id: actionId("run"), name: "Run", effect: [{ op: "flee", target: { sel: "self" } }] }], opener: [], then: { kind: "cycle", order: [actionId("run")] }, swaps: [] } }), man(RISER, { getsUp: { times: 1, in: 1, hp: 20 } as never })],
   cards: [...scholarCards, ...bridgeCards, ...testCards],
   cases: [
     caseOf("sb_arena", { enemies: [POST, POST], steps: [big] }),
@@ -36,6 +47,7 @@ const G = gameWith({
     caseOf("sb_dummy_steps", { enemies: [DUMMY, POST], steps: [one("a", "lips"), one("b", "key"), big] }),
     // Two open steps side by side: what is on them is torn off again (The Murder Weapon). Enemy 1 has 5 HP.
     caseOf("sb_two", { enemies: [DUMMY, POST], steps: [{ key: "left", goals: [symbolsGoal(4, ...ALL)] as never }, { key: "right", goals: [symbolsGoal(4, ...ALL)] as never }, { key: "later", goals: [symbolsGoal(4, ...ALL)] as never }], beats: [[0, 1], [2]] }),
+    caseOf("sb_pin", { enemies: [RUNNER, RISER, DUMMY, POST], steps: [{ key: "him", goals: [{ goal: "defeat", enemy: RUNNER, count: 1 }] as never }, big] }),
     caseOf("sb_door", { enemies: [POST], steps: [big], waves: [{ enemies: [slotOf(DUMMY), slotOf(POST)], turn: 4 }, { enemies: [slotOf(POST)], turn: null }, { enemies: [slotOf(POST)], turn: 9, onItsTurn: true }] }),
     caseOf("sb_steps2", { enemies: [POST, POST], steps: [one("a", "lips"), one("b", "key"), big] }),
   ],
@@ -517,7 +529,7 @@ describe("Come On In", () => {
 
   it("brings the next wave in now and hits each of them and nobody else; who stands sits the enemy turn out", () => {
     const s = at(false);
-    const printed = (up: boolean) => cardText({ game: G, combat: null }, G.content.cards["come_on_in"] as PlayableCardDef, up);
+    const printed = (up: boolean) => cardText({ game: G, combat: null }, G.content.cards[cardId("come_on_in")] as PlayableCardDef, up);
     expect([printed(false), printed(true)]).toEqual(["The next wave comes in now. Deal 12 damage to each of them.", "The next wave comes in now. Deal 12 damage to each of them. Fill 1 for each of them."]);
     const after = play(G, s, 1);
     expect(room(after)).toEqual([["post", 0, false], ["post", 12, true]]);
@@ -538,6 +550,95 @@ describe("Come On In", () => {
     const s = play(G, edit(at(true, ["duchess"]), () => {}), 1);
     expect(enc(s).progress.beats[0]!.steps[0]!.placed).toBe(2);
     expect(room(s).slice(1)).toEqual([["post", 18, true]]);
+  });
+});
+
+describe("Pin It on Him", () => {
+  const at = (up = false) => begin(["pin_it_on_him", "pin_it_on_him", "s_fell", "s_scare", "s_fell"], { up, case: "sb_pin" });
+  const big = (s: GameState) => enc(s).progress.beats[1]!.steps[0]!.placed;
+  const on = (s: GameState) => { const v = observe(G, s).screen; return v.view === "encounter" ? v.enemies.map((e) => e.pinned ?? 0) : []; };
+
+  it("says so, and is Exhausted unless it is better", () => {
+    const printed = (up: boolean) => cardText({ game: G, combat: null }, G.content.cards[cardId("pin_it_on_him")] as PlayableCardDef, up);
+    expect([printed(false), printed(true)]).toEqual(["When you defeat the target or make it flee, Fill 1 for each 10 health it has now. Exhaust.", "When you defeat the target or make it flee, Fill 1 for each 10 health it has now."]);
+    expect([enc(play(G, at(), 1, 1)).piles.exhausted, enc(play(G, at(true), 1, 1)).piles.exhausted]).toEqual([[1], []]);
+  });
+
+  it("is read as it is played, shows on him, and goes on the step his fall opens", () => {
+    const pinned = play(G, at(), 1, 1);
+    expect(on(pinned)).toEqual([3, 0, 0, 0]);
+    // 34 health, a wild for each 10; the step that asks for his fall fills first, and the wilds are not lost on it.
+    const fell = play(G, pinned, 3, 1);
+    expect([big(fell), enc(fell).pinsDue]).toEqual([3, undefined]);
+  });
+
+  it("counts as he is made to flee, and not as he goes by himself", () => {
+    const pinned = play(G, at(), 1, 1);
+    expect(big(play(G, pinned, 4, 1))).toBe(3);
+    const gone = end(G, pinned);
+    expect([enc(gone).enemies.some((e) => e.enemy === RUNNER), big(gone)]).toEqual([false, 0]);
+    // On their turn too: he bleeds out before he can run.
+    expect(big(end(G, edit(pinned, (s) => void (enc(s).enemies[0]!.statuses.bleeding = 40))))).toBe(3);
+  });
+
+  it("pays once for a man who gets up again, and two pins on one man pay both", () => {
+    const twice = play(G, edit(play(G, play(G, at(), 1, 2), 2, 2), (s) => void (enc(s).player.energy = 3)), 3, 2);
+    const his = (s: GameState) => enc(s).progress.held.wilds;
+    // His fall fills nothing, and a Defeat step alone is open: the wilds are held for the step after it.
+    expect(his(twice)).toBe(6);
+    const again = edit(end(G, twice), (s) => void (enc(s).player.energy = 3));
+    expect(on(again).slice(0, 1)).toEqual([0]);
+  });
+
+  it("cannot be played on a man of less than 10 health, and says why where there is nobody else", () => {
+    const plays = (s: GameState) => observe(G, s).legal.flatMap((l) => (l.action.t === "play" && l.action.card === 1 ? [l.action.target] : []));
+    expect(plays(at())).toEqual([1, 2, 4]);
+    const weak = edit(at(), (s) => enc(s).enemies.forEach((e) => void (e.hp = Math.min(e.hp, 9))));
+    expect(plays(weak)).toEqual([]);
+    const v = observe(G, weak).screen;
+    expect(v.view === "encounter" ? v.hand[0]!.why : null).toBe("nobody here has enough health to pin it on");
+  });
+});
+
+describe("Sleep on It", () => {
+  const at = (up = false, more: Entry[] = []) => begin(["sleep_on_it", "s_bootlens", "s_book", "s_book", "s_book", ...more], { up });
+  const slept = (s: GameState) => end(G, play(G, s, 1));
+  const placed = (s: GameState) => enc(s).progress.beats[0]!.steps[0]!.placed;
+  const view = (s: GameState) => { const v = observe(G, s).screen; if (v.view !== "encounter") throw new Error("no fight"); return v; };
+  const shows = (s: GameState) => view(s).hand[0]!.symbols;
+
+  it("says so", () => {
+    const printed = (up: boolean) => cardText({ game: G, combat: null }, G.content.cards[cardId("sleep_on_it")] as PlayableCardDef, up);
+    expect([printed(false), printed(true)]).toEqual(["If you use none of your spend limit this turn, each symbol you spend next turn counts twice.", "If you use none of your spend limit this turn, everything you put on the case next turn counts twice."]);
+  });
+
+  it("the turn after a night with nothing spent, each symbol stands on its card twice and counts twice, for that turn", () => {
+    const said = view(play(G, at(), 1));
+    expect([said.sleepsOn, said.twice]).toEqual(["symbols", undefined]);
+    const next = setHand(slept(at()), [2, 3]);
+    expect([view(next).sleepsOn, view(next).twice, shows(next)]).toEqual([undefined, "symbols", ["boot", "boot", "lens", "lens"]]);
+    const spent = end(G, next, [2, 3]);
+    expect([placed(spent), view(spent).twice]).toEqual([6, undefined]);
+    // Both in one night count twice, not four times.
+    expect(shows(setHand(end(G, play(G, play(G, begin(["sleep_on_it", "sleep_on_it", "s_book"]), 1), 2)), [3]))).toEqual(["book", "book"]);
+  });
+
+  it("is lost with a card spent as the turn ends, and with one given to an enemy, after which it cannot be played", () => {
+    expect(view(end(G, play(G, at(), 1), [3])).twice).toBeUndefined();
+    const paid = edit(at(), (s) => void (enc(s).turnState.answered = 1));
+    expect(view(paid).hand[0]!.why).toBe("you have used some of your spend limit this turn");
+    const after = edit(play(G, at(), 1), (s) => void (enc(s).turnState.answered = 1));
+    expect([view(after).sleepsOn, view(end(G, after)).twice]).toEqual([undefined, undefined]);
+  });
+
+  it("upgraded, a Fill, a Hunch and the wild of a bad hand count twice too, a Habit's Fill as the turn starts among them", () => {
+    const fills = (up: boolean) => {
+      const open = slept(play(G, setHand(at(up, ["s_fill", "s_morning"]), [1, 7]), 7));
+      const on = setHand(open, [6]);
+      return [placed(open), placed(play(G, on, 6)) - placed(open), view(on).hand[0]!.text];
+    };
+    expect(fills(false)).toEqual([1, 1, "Fill 1."]);
+    expect(fills(true)).toEqual([2, 2, "Fill 2."]);
   });
 });
 

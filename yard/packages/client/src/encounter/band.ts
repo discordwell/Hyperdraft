@@ -20,6 +20,7 @@ import type { SymbolName } from "../shared/theme/symbols.ts";
 import { grantMark, mechNumber, partSymbol, words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { plainLine } from "../shared/ui/flags.ts";
+import { pageOfRoom } from "../shared/wiki/pages.ts";
 import type { Laid } from "./laid.ts";
 import { laidOf } from "./laid.ts";
 import { clearedFlags, rewriteDelta, rewriteLine, signed } from "./chips.ts";
@@ -106,6 +107,8 @@ export type BandInputs = {
   readonly ahead?: { readonly symbols: number; readonly fills: boolean };
   /** The staged spend's landing (core's endTurnPlan `landing`): each step's count after it, and the steps it fills. */
   readonly preview: SpendLanding | null;
+  /** How many symbols lie on a step once the card in hand is played where it is held (targeting.ts `putOn`): penciled in as a spend's are. */
+  readonly put?: ReadonlyMap<StepKey, number>;
   /** Where the rival's meter stands once the turn is ended as it is planned (core's endTurnPlan `meter`), or null where nothing is planned. */
   readonly meterNext?: number | null;
   readonly meanings: Readonly<Record<string, string>>;
@@ -310,8 +313,9 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       const state: TileState = filled || beatState === "done" ? "done" : beatState;
       const after = afterOf(inp.preview, s.key, false);
       const laid = here?.step === s.key && state !== "done" ? here : null;
-      const w = ways(s.goals, placed, after, laid);
-      const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
+      const played = inp.put?.get(s.key);
+      const w = ways(s.goals, placed, played === undefined ? after : Math.max(played, after ?? 0), laid);
+      const ghost = ways(s.goals, placed, after).reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
       const over = filled && (p === undefined ? s.over : p.over) === true;
       const lost = filled && (p?.lost === true || (p === undefined && s.life?.lost === true));
       const found = filled && !over && !lost ? foundIn(enc.case.id, s.key) : null;
@@ -413,7 +417,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
 
   const summary = enc.beats.map((b) => and(b.steps.map((s) => s.name))).join(", then ");
   const name = inp.title ?? enc.case.name;
-  return { name, beats, optional, meter, fist, tip: { page: "t:case", title: name, line: sentence(summary) } };
+  return { name, beats, optional, meter, fist, tip: { page: pageOfRoom(enc.case.id) ?? "t:case", title: name, line: sentence(summary) } };
 }
 
 /** A move somebody shows, whose it is (null: the room's), and whether he makes it only in the turn after. */

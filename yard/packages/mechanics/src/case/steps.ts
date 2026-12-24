@@ -6,7 +6,7 @@ import { blowsToCome, caseDef, comeBackOnStep, defeatEnemy, drive, endsWith, fir
 import type { HookEvent } from "@yard/core";
 import { givesWay, renew } from "./lays.ts";
 import { stepComplete, stepDone } from "./progress.ts";
-import { placeHeld } from "./spend.ts";
+import { fillWilds, placeHeld, twiceOver } from "./spend.ts";
 import { ruleOf, ruleState } from "./rooms/played.ts";
 
 /**
@@ -106,8 +106,21 @@ export function settle(es: EncSim): void {
   if (givesWay(es)) return;
   // fillStep settles again afterwards, so every complete step fills in order, beat after beat as each opens.
   const ready = openSteps(es.enc.progress).find((s) => stepComplete(es, s));
-  if (ready !== undefined) fillStep(es, ready.key, false);
-  else checkVictory(es);
+  if (ready !== undefined) return fillStep(es, ready.key, false);
+  checkVictory(es);
+  payPins(es);
+}
+
+/** Whoever you pinned it on is gone, and the steps his going fills are filled: his wilds go to the case as it is now (Pin It on Him). */
+function payPins(es: EncSim): void {
+  while (es.enc.outcome === null && es.enc.pinsDue !== undefined) {
+    const [due, ...rest] = es.enc.pinsDue;
+    if (rest.length === 0) delete es.enc.pinsDue;
+    else es.enc.pinsDue = rest;
+    if (due === undefined) return;
+    es.log.emit({ e: "pinPaid", enemy: due.enemy, n: twiceOver(es, due.n) });
+    fillWilds(es, due.n);
+  }
 }
 
 /** Rule 39: every step filled sets enc.outcome to "victory" (unless the player already lost, rule 69), once nobody has a blow to land first (core `blowsToCome`). A case with no step (X4b) is never cracked: it is won by clearing the room. */

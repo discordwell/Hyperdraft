@@ -19,7 +19,7 @@ import { faceBox, speakerHead } from "./LineBubble.tsx";
 import { tuneBox, tuneEnd } from "./Tune.tsx";
 import { PaysList } from "./PaysList.tsx";
 import { RuleSign, signWords } from "./RuleSign.tsx";
-import { rowsAt, waysAt } from "./ways.ts";
+import { habitsAt, rowsAt, waysAt } from "./ways.ts";
 import { lastBlows } from "./plan.ts";
 import { useLaid } from "./laid.ts";
 
@@ -55,7 +55,8 @@ export function slipAt(m: EncounterModel, ways: readonly Rect[], letters: number
   // every man's, what the room does, at its own place in the picture, who comes next, over the heads that wait, and who
   // comes in as this turn ends (`waysAt`). At the Undertaker's the room's lay on the rule's own words, at Lindauer's the
   // next one's (2026-12-23), at Down Number Nine the last (a reader, 2026-12-24). On a phone his health hangs there too.
-  const own = [...rowsAt(m), ...(health === undefined ? [] : [health])];
+  // And on a desk the Habits in play, which hang right under the file: once it is out again in mid case they lay on its first words (2026-12-24).
+  const own = [...rowsAt(m), ...(health === undefined ? [] : [health]), ...(phone === true ? [] : habitsAt(m))];
   const signs = [...own, ...ways];
   const covers = (l: Lies): { readonly all: number; readonly signs: number } => {
     const [x, y] = [band.x + l.x, band.y + l.y];

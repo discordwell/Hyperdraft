@@ -18,6 +18,7 @@ import { stepsOf } from "./beats.ts";
 import { countFirst } from "./chips.ts";
 import type { Wants } from "./Holds.tsx";
 import type { Then } from "./places.ts";
+import { twiceWords } from "./twice.ts";
 
 /** The plan the screen draws, and whether a spend is staged: with one, only moves that land are drawn. */
 export type ScreenPlan = { readonly plan: EndTurnPlan; readonly staged: boolean };
@@ -276,6 +277,7 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
     ["CASE", plan.closesThen === true ? `${placed}. The case closes before your next turn.` : !plan.closes ? placed : lastBlows(plan) ? `${placed}. The case closes once these have landed.` : `${placed}. The case closes, and nothing acts after it.`],
   ];
   if (l.hunch + l.floor > 0) rows.push(["WILD", `+${l.hunch + l.floor}`]);
+  if (enc.sleepsOn !== undefined && !plan.closes) rows.push(["SLEEP", staged.length > 0 ? "a card is spent, so nothing counts twice next turn" : `next turn ${twiceWords(enc.sleepsOn)}`]);
   if (l.held.symbols.length + l.held.wilds > 0) rows.push(["HELD", `${poolWords(l.held)}, placed as the next steps open`]);
   if (l.lost.symbols.length + l.lost.wilds > 0) rows.push(["LOST", `${poolWords(l.lost)}. ${lostWhy(l, enc, l.lost.symbols.length + l.lost.wilds === 1 ? "it" : "them")}`]);
   if (plan.closes && !lastBlows(plan)) return rows;

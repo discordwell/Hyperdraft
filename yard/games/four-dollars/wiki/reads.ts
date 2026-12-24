@@ -134,6 +134,9 @@ export const BRAKE = given(WHEEL.to, "step after a crash").name;
 
 // ---- the run ------------------------------------------------------------------------------------------------------------
 
+const ERRANDS = given(noir.content.jobs?.kinds[jobId("errand")], "a Crook's Errand");
+/** What a Crook's Errand pays in Act 1, "$45 to $60". */
+export const ERRAND_PAYS = given(ERRANDS.pays?.[0]?.map((w) => (typeof w.gold === "object" ? `$${w.gold.min} to $${w.gold.max}` : null))[0] ?? undefined, "pay of a Crook's Errand");
 export const CASH = given(noir.content.jobs?.kinds[jobId("cash_up_front")], "Cash Up Front");
 /** Act 1's calendar: the day some of its cases first bring one man more. */
 export const MORE_MEN = number(noir.content.acts[0].calendar?.[0]?.from, "a day on Act 1's calendar");
